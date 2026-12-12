@@ -101,7 +101,9 @@ struct Settled {
 
 impl Space for Settled {
     fn ground_y(&self, pos: Pos) -> f32 {
-        self.land.ground_y(pos)
+        self.towns
+            .raised_floor(pos)
+            .unwrap_or_else(|| self.land.ground_y(pos))
     }
 
     fn distance(&self, a: Pos, b: Pos) -> f32 {

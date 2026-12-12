@@ -14,6 +14,21 @@ use solvane_rules::world_rules::LifeAct;
 use solvane_rules::{Fight, Rules, UnitId};
 use std::collections::BTreeMap;
 
+/// Mutate only via Host::change_standing. Keep the existing wire map.
+#[derive(Clone, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(transparent)]
+pub(crate) struct Standings(BTreeMap<String, f32>);
+
+impl Standings {
+    pub(super) fn from_save(save: &solvane_rules::save::CharacterSave) -> Self {
+        Self(save.standing.clone())
+    }
+
+    pub(super) fn write_to(&self, save: &mut solvane_rules::save::CharacterSave) {
+        save.standing.clone_from(&self.0);
+    }
+}
+
 /// The alliance of monsters and outlaws (`factions.json` alliances): foes
 /// of every town's watch.
 const MONSTERS: &str = "monsters";
@@ -64,18 +79,18 @@ impl Host {
         let Some(p) = self.players.get(&who) else {
             return 0.0;
         };
-        p.kit.standing.get(faction).copied().unwrap_or(0.0)
+        p.kit.standing.0.get(faction).copied().unwrap_or(0.0)
     }
 
     /// Fills in the standing a kit has no number for yet (a demo kit, an old
     /// save, a faction added since) from its people and class.
     pub(super) fn fill_standing(rules: &Rules, kit: &mut super::Kit) -> Result<(), String> {
         for f in &rules.factions.factions {
-            if !kit.standing.contains_key(&f.id) {
+            if !kit.standing.0.contains_key(&f.id) {
                 let v = rules
                     .starting_standing(&kit.race, &kit.class, None, &f.id)
                     .map_err(|e| e.to_string())?;
-                kit.standing.insert(f.id.clone(), v);
+                kit.standing.0.insert(f.id.clone(), v);
             }
         }
         Ok(())
@@ -369,7 +384,7 @@ impl Host {
             let Some(p) = self.players.get_mut(&who) else {
                 return;
             };
-            let v = p.kit.standing.entry(f.clone()).or_insert(0.0);
+            let v = p.kit.standing.0.entry(f.clone()).or_insert(0.0);
             let was = *v;
             *v = (*v + by).clamp(lo, hi);
             let by = *v - was;
@@ -484,12 +499,13 @@ mod tests {
     fn a_threatening_faction_warns_first_and_attacks_one_who_stays() {
         let mut h = host();
         let me = h.join("Ava", [0.0; 3], 0.0);
-        h.players
-            .get_mut(&me)
-            .unwrap()
-            .kit
-            .standing
-            .insert("valenport_yeomanry".into(), -1000.0);
+        h.change_standing(
+            me,
+            &[(
+                "valenport_yeomanry".into(),
+                -1000.0 - h.standing_of(me, "valenport_yeomanry"),
+            )],
+        );
         assert_eq!(
             h.rules
                 .tier_of(h.standing_of(me, "valenport_yeomanry"))
@@ -549,12 +565,13 @@ mod tests {
         let mut h = host();
         let me = h.join("Ava", [0.0, 0.0, 0.0], 0.0);
         // Allied with the yeomanry: they aid the player against bandits.
-        h.players
-            .get_mut(&me)
-            .unwrap()
-            .kit
-            .standing
-            .insert("valenport_yeomanry".into(), 1200.0);
+        h.change_standing(
+            me,
+            &[(
+                "valenport_yeomanry".into(),
+                1200.0 - h.standing_of(me, "valenport_yeomanry"),
+            )],
+        );
         let before = (
             h.standing_of(me, "cliff_bandits"),
             h.standing_of(me, "valenport_yeomanry"),
@@ -627,6 +644,28 @@ mod tests {
         };
         h.spawn_camps(vec![camp], |_, _, _| Ok(0.0)).unwrap();
         h.mobs().find(|m| m.camp == 0).unwrap().unit
+    }
+
+    #[test]
+    fn faction_updates_stay_in_the_host_and_keep_the_wire_format() {
+        let mut h = host();
+        let me = h.join("Wren", [0.0; 3], 0.);
+        h.change_standing(me, &[("valenport_guard".into(), -1e6)]);
+        let saved = serde_json::to_value(&h.player(me).unwrap().kit).unwrap();
+        assert_eq!(
+            saved["standing"]["valenport_guard"],
+            h.rules.factions.range.min
+        );
+        let back: super::super::Kit = serde_json::from_value(saved).unwrap();
+        assert_eq!(back.standing, h.player(me).unwrap().kit.standing);
+        for source in [
+            include_str!("host_quests.rs"),
+            include_str!("host_bank.rs"),
+            include_str!("host_trade.rs"),
+            include_str!("faction_ui.rs"),
+        ] {
+            assert!(!source.contains("kit.standing"));
+        }
     }
 
     #[test]
@@ -776,12 +815,13 @@ mod tests {
             !h.fight.unit(guard).engaged(),
             "a human the Guard likes walks past"
         );
-        h.players
-            .get_mut(&me)
-            .unwrap()
-            .kit
-            .standing
-            .insert("valenport_guard".into(), -1500.0);
+        h.change_standing(
+            me,
+            &[(
+                "valenport_guard".into(),
+                -1500.0 - h.standing_of(me, "valenport_guard"),
+            )],
+        );
         assert_eq!(
             h.rules.tier_of(h.standing_of(me, "valenport_guard")).guards,
             Guards::Attack

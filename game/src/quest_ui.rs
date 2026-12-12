@@ -201,7 +201,9 @@ impl QuestUi {
         who: PlayerId,
         near: Option<&str>,
     ) -> Vec<Intent> {
-        let Some(p) = host.player(who) else { return vec![] };
+        let Some(p) = host.player(who) else {
+            return vec![];
+        };
         let (log, level) = (&p.kit.quests, p.kit.level);
         let mut out = vec![];
         let now = frame.time;
@@ -391,8 +393,15 @@ impl QuestUi {
         let l = page.left.min + vec2(56.0, 44.0);
         let lw = page.left.width() - 112.0;
         let switch = Rect::from_min_size(l + vec2(lw - 136., 0.), vec2(136., 38.));
-        let label = if self.factions.open { "Quests" } else { "Factions" };
-        if ui.button("journal-section", switch, label, ButtonKind::Normal, true).clicked {
+        let label = if self.factions.open {
+            "Quests"
+        } else {
+            "Factions"
+        };
+        if ui
+            .button("journal-section", switch, label, ButtonKind::Normal, true)
+            .clicked
+        {
             self.factions.open = !self.factions.open;
         }
         if self.factions.open {

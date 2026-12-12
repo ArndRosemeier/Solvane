@@ -783,7 +783,12 @@ fn demo_character_with_faith(
     use solvane_rules::save::{Body, Look, NewCharacter};
     let deity = match faith {
         Some(id) => Some(id.to_owned()),
-        None => rules.deities_of(people, class).map_err(bad)?.first().cloned().flatten(),
+        None => rules
+            .deities_of(people, class)
+            .map_err(bad)?
+            .first()
+            .cloned()
+            .flatten(),
     };
     let mut c = rules
         .new_character(
@@ -1462,12 +1467,15 @@ fn prepare_play(
     let coop_demo = setting("SOLVANE_DEMO").is_some_and(|v| v == "coop");
     let guest_demo = setting("SOLVANE_DEMO").is_some_and(|v| v == "coop-guest");
     let faction_demo = setting("SOLVANE_DEMO").as_deref() == Some("factions");
-    let forest_start = faction_demo && setting("SOLVANE_FACTION_RACE").is_some_and(|p| p != "human");
+    let forest_start =
+        faction_demo && setting("SOLVANE_FACTION_RACE").is_some_and(|p| p != "human");
     let character = if guest_demo {
         Some(demo_character(rules, "Wren", "human", "paladin", 10)?)
     } else if faction_demo {
         if setting("SOLVANE_SAVES").is_none() {
-            return Err(bad("Set SOLVANE_SAVES to a scratch directory for the factions demo"));
+            return Err(bad(
+                "Set SOLVANE_SAVES to a scratch directory for the factions demo",
+            ));
         }
         let people = setting("SOLVANE_FACTION_RACE").unwrap_or_else(|| "human".into());
         let (class, faith) = match people.as_str() {
@@ -1475,7 +1483,9 @@ fn prepare_play(
             "elf" | "sylvan" => ("ranger", None),
             _ => return Err(bad("SOLVANE_FACTION_RACE expects human, elf or sylvan")),
         };
-        Some(demo_character_with_faith(rules, "Liora", &people, class, 1, faith)?)
+        Some(demo_character_with_faith(
+            rules, "Liora", &people, class, 1, faith,
+        )?)
     } else {
         character
     };
@@ -1745,6 +1755,24 @@ fn prepare_play(
     let watch_demo = setting("SOLVANE_DEMO").is_some_and(|v| v == "watch");
     let mut watch_stood: Option<f32> = None;
     let mut faction_opened = false;
+    let mut walk_step = 0;
+    let approach = match setting("SOLVANE_FACTION_WALK").as_deref() {
+        Some(kind @ ("stairs" | "road")) if forest_start => {
+            let stairs = kind == "stairs";
+            Some((
+                stairs,
+                map_towns
+                    .pineward_walk(stairs)
+                    .ok_or_else(|| bad("missing Pineward"))?,
+            ))
+        }
+        Some(_) => {
+            return Err(bad(
+                "SOLVANE_FACTION_WALK expects stairs or road and a woodland starter",
+            ))
+        }
+        None => None,
+    };
     let mut land_gap_told = false;
     // SOLVANE_DEMO=augments: the augment book opens, Searing goes on the
     // first ability, the old-and-new page, then the timed change (augment_ui.rs).
@@ -2110,6 +2138,7 @@ fn prepare_play(
         let here = area.map.continent.as_deref().unwrap_or("veridia");
         !c.place.as_ref().is_some_and(|p| p.map == here)
     });
+    let mut start_pitch = -9.;
     if new_here
         && !joining
         && setting("SOLVANE_START").is_none()
@@ -2125,6 +2154,9 @@ fn prepare_play(
         })?;
         start.at = [end.at[0], end.at[2]];
         start.yaw_deg = end.yaw_deg;
+        if home.spot.as_deref() == Some("gate") {
+            start_pitch = -1.;
+        }
         solvane_game::glog!(
             "solvane: a new {people} begins in {}",
             home.place.as_deref().unwrap_or("the world")
@@ -2164,11 +2196,7 @@ fn prepare_play(
         .filter(|p| p.map == map_id)
     {
         // (In a dungeon: on its floor, not on the hill above.)
-        feet0 = Vec3::new(
-            p.feet[0],
-            solvane_game::dungeon::ground_under(&continent, p.feet[0], p.feet[2], p.feet[1]) + 0.05,
-            p.feet[2],
-        );
+        feet0 = Vec3::new(p.feet[0], map_towns.restore_floor(p.feet) + 0.05, p.feet[2]);
         start.yaw_deg = p.yaw_deg;
     }
     // Gravestones remember whose world they stand in (host_death.rs).
@@ -2422,6 +2450,8 @@ fn prepare_play(
     let (mut clicks_tried, mut clicks_right) = (0usize, 0usize);
     // SOLVANE_SHOT=face: the camera on the player's face and no HUD, for painting portraits.
     let face_shot = setting("SOLVANE_SHOT").is_some_and(|v| v == "face");
+    let landscape = setting("SOLVANE_SHOT").is_some_and(|v| v == "landscape");
+    let hide_hud = face_shot || landscape;
 
     // The demo: walk from the start towards the lookout, pull its gnoll
     // with Flash of Dawn, fight it with auto-attack and Sun-Lance Smite,
@@ -2580,7 +2610,7 @@ fn prepare_play(
     let mut controls = Controls::default();
     let mut cam = Cam {
         orbit: 0.0,
-        pitch: -9.0,
+        pitch: start_pitch,
         distance: 6.2,
         yaw: start.yaw_deg,
         indoors: 0.0,
@@ -2844,7 +2874,7 @@ fn prepare_play(
                     let off = 2.2 * w.0.div_ceil(2) as f32 * side;
                     let y = p.yaw_deg.to_radians();
                     let (x, z) = (p.feet[0] - y.cos() * off, p.feet[2] + y.sin() * off);
-                    ([x, solvane_game::dungeon::ground_under(&continent, x, z, p.feet[1]) + 0.05, z], p.yaw_deg)
+                    ([x, map_towns.ground_under([x, p.feet[1], z]) + 0.05, z], p.yaw_deg)
                 }));
             }
             Session::Guest(g) => {
@@ -3592,7 +3622,7 @@ fn prepare_play(
                 world,
                 me,
                 feet,
-                ground_at(&continent, feet),
+                map_towns.ground_under(feet.to_array()),
             );
             world.walk(me, moving)?;
             drawn_yaw = turned;
@@ -4185,7 +4215,30 @@ fn prepare_play(
                 world.check("the starter meets the live watch", now < t + 2.0
                     || nearest < if forest_start { 50.0 } else { 6.0 });
                 world.report("watch_seconds", now - t);
-                if !faction_opened && now > t + 6.0 {
+                if let Some((stairs, (from, to, yaw))) = approach {
+                    let elapsed = now - t;
+                    if walk_step == 0 && elapsed >= 3.0 {
+                        if stairs {
+                            host.put_player(who, from.to_array(), yaw);
+                        }
+                        walk_step = 1;
+                    }
+                    if walk_step == 1 && elapsed >= 4.0 && !arrival.waiting() {
+                        host.apply_intent(who, Intent::Move { forward: 1.0, right: 0.0 });
+                        walk_step = 2;
+                    }
+                    let remaining = (to - feet).dot((to - from).normalize());
+                    if walk_step == 2 && remaining < 0.25 {
+                        host.apply_intent(who, Intent::Move { forward: 0.0, right: 0.0 });
+                        walk_step = 3;
+                    }
+                    world.report("pineward_remaining_m", remaining);
+                    world.report("pineward_height_error_m", feet.y - to.y);
+                    world.check(
+                        "the starter reaches the far side or porch",
+                        elapsed < 12.0 || (walk_step == 3 && feet.distance(to) < 1.0),
+                    );
+                } else if !landscape && !faction_opened && now > t + 6.0 {
                     quest_ui.show_faction(id);
                     faction_opened = true;
                 }
@@ -4898,7 +4951,7 @@ fn prepare_play(
                 click_targets(world, &host, &bodies, &wildlife, my_unit)
             };
             tm.update(world, cfg, &marks, &spots, &bodies)?;
-            if !inv_ui.open && !face_shot {
+            if !inv_ui.open && !hide_hud {
                 tm.draw_loose(frame, world, cfg);
             }
             target_marks_seen = target_marks_seen.max(tm.shown);
@@ -4918,7 +4971,7 @@ fn prepare_play(
         if !frozen {
             numbers.tick(frame.dt);
         }
-        if !inv_ui.open && !face_shot {
+        if !inv_ui.open && !hide_hud {
             numbers_seen = numbers_seen.max(combat_hud.numbers(frame, world, &numbers));
         }
         // The HUD (moon-glass skin). The inventory screen has the whole frame: no HUD under it.
@@ -4942,7 +4995,7 @@ fn prepare_play(
         world.report("chart_cells", charting.chart.seen_count());
         world.report("chart_places", charting.chart.places.len());
         if let Some(v) = view::combat(&host, who)
-            .filter(|_| !inv_ui.open && !face_shot && !map_ui.open && !cheat_ui.open)
+            .filter(|_| !inv_ui.open && !hide_hud && !map_ui.open && !cheat_ui.open)
         {
             let walk = view::hud(&host, who);
             let party = view::party(&host, who);
@@ -5012,7 +5065,7 @@ fn prepare_play(
             }
         }
         // The minimap over the HUD, or the map screen instead of it.
-        if !inv_ui.open && !face_shot {
+        if !inv_ui.open && !hide_hud {
             let party: Vec<[f32; 2]> = host
                 .players()
                 .filter(|(p, _)| *p != who)
@@ -5523,7 +5576,7 @@ fn prepare_play(
             for i in quest_ui.draw(frame, &quest_book, &host, who, speak_near) {
                 session.act(&mut host, who, i);
             }
-            if !map_ui.open && !quest_ui.open() && !face_shot {
+            if !map_ui.open && !quest_ui.open() && !hide_hud {
                 let inspect_near = pocket_world
                     .as_ref()
                     .and_then(|pw| pw.inspect_near([feet.x, feet.z]));
@@ -5614,7 +5667,7 @@ fn prepare_play(
             if character.is_some() {
                 shown.push((Window::Menu, paused && !settings_open));
             }
-            if let Some(w) = top_bar.draw(frame, &menu_skin, &keys, &shown) {
+            if let Some(w) = (!landscape).then(|| top_bar.draw(frame, &menu_skin, &keys, &shown)).flatten() {
                 let was_open = shown.iter().any(|(s, open)| *s == w && *open);
                 inv_ui.open = false;
                 quest_ui.journal = false;

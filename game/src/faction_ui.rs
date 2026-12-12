@@ -31,6 +31,7 @@ fn score(value: f32) -> String {
 pub(super) struct FactionPage {
     pub(super) open: bool,
     selected: usize,
+    selected_id: Option<&'static str>,
     lowest_first: bool,
 }
 
@@ -52,6 +53,7 @@ impl FactionPage {
 
     pub(super) fn select(&mut self, rules: &Rules, faction: &str) {
         self.lowest_first = false;
+        self.selected_id = None;
         self.selected = rules
             .factions
             .factions
@@ -91,6 +93,15 @@ impl FactionPage {
         }
         if self.lowest_first {
             rows.sort_by(|a, b| a.1.total_cmp(&b.1));
+            // A live quest reward can reorder this page while it is open.
+            if !sort_hit.clicked {
+                if let Some(id) = self.selected_id {
+                    self.selected = rows
+                        .iter()
+                        .position(|(f, _)| f.id == id)
+                        .unwrap_or_default();
+                }
+            }
         }
         let which = if self.lowest_first {
             "Lowest first"
@@ -194,6 +205,7 @@ impl FactionPage {
             );
         }
         let (f, value) = rows[self.selected];
+        self.selected_id = Some(&f.id);
         detail(ui, page, rules, f, value);
     }
 }

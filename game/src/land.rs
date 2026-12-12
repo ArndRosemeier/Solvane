@@ -2124,6 +2124,9 @@ impl Land {
     /// gate. Only the tiles touching the grove visit its planting sites.
     fn populate_pineward(&self, tile: &mut Tile) {
         let Some(towns) = &self.towns else { return };
+        if !towns.near_pineward(tile.min(), tile.max()) {
+            return;
+        }
         let Some(grove) = towns.pineward() else {
             return;
         };
@@ -2132,7 +2135,7 @@ impl Land {
         if centre.distance_squared(centre.clamp(tile.min(), tile.max())) > 32.0 * 32.0 {
             return;
         }
-        let Some(town) = towns.plan_of("oakhaven") else {
+        let Some(town) = towns.plan_of(crate::pineward::TOWN) else {
             return;
         };
         Self::pineward_plants(

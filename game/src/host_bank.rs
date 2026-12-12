@@ -225,7 +225,8 @@ mod tests {
             .faction
             .clone())
         .unwrap();
-        h.player_mut_for_test(me).kit.standing.insert(f, 900.0);
+        let increase = 900.0 - h.standing_of(me, &f);
+        h.change_standing(me, &[(f, increase)]);
         h.apply_intent(me, mv(Loc::Vault(0), Loc::Vault(40)));
         assert!(h
             .player(me)

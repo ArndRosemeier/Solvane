@@ -154,9 +154,9 @@ pub struct Kit {
     /// Quests taken and done.
     #[serde(default)]
     pub quests: solvane_rules::quests::QuestLog,
-    /// Faction standing, by faction id (quests change it).
+    /// Mutate only via Host::change_standing during play.
     #[serde(default)]
-    pub standing: BTreeMap<String, f32>,
+    pub(crate) standing: factions::Standings,
     /// The GM switch: the game master's powers (`gm.json`) are on the bar,
     /// for testing ([`crate::intent::Intent::Gm`]).
     #[serde(default)]

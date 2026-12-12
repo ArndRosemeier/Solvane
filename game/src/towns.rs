@@ -223,6 +223,8 @@ struct MapTown {
 pub struct MapTowns {
     land: Arc<Continent>,
     towns: Vec<MapTown>,
+    // Mutate only via MapTowns::pineward on a planning or loading thread.
+    pineward: OnceLock<Option<crate::pineward::Grove>>,
 }
 
 impl MapTowns {
@@ -246,7 +248,62 @@ impl MapTowns {
                 }
             })
             .collect();
-        MapTowns { land, towns }
+        MapTowns {
+            land,
+            towns,
+            pineward: OnceLock::new(),
+        }
+    }
+
+    /// Reject distant tiles and saved positions before asking for a town plan.
+    pub(crate) fn near_pineward(&self, min: Vec2, max: Vec2) -> bool {
+        self.towns.iter().any(|t| {
+            let p = &self.land.map.places[t.place];
+            if p.id != crate::pineward::TOWN {
+                return false;
+            }
+            let at = Vec2::from_array(p.at);
+            at.distance_squared(at.clamp(min, max)) < t.reach * t.reach
+        })
+    }
+
+    pub(crate) fn pineward(&self) -> Option<&crate::pineward::Grove> {
+        self.pineward
+            .get_or_init(|| {
+                let town = self.plan_of(crate::pineward::TOWN)?;
+                crate::pineward::Grove::plan(&town.plan, &self.land)
+            })
+            .as_ref()
+    }
+
+    /// A straight, controller-driven check from the road or a staircase landing.
+    pub fn pineward_walk(&self, stairs: bool) -> Option<(Vec3, Vec3, f32)> {
+        let g = self.pineward()?;
+        let (mut from, mut to) = g.walk(stairs);
+        from.y = self.land.height(from.x, from.z) + 0.05;
+        if !stairs {
+            to.y = self.land.height(to.x, to.z);
+        }
+        Some((from, to, g.approach().1))
+    }
+
+    /// Never wait for the background town planner while playing.
+    pub(crate) fn raised_floor(&self, feet: [f32; 3]) -> Option<f32> {
+        self.pineward.get()?.as_ref()?.floor(feet)
+    }
+
+    pub fn ground_under(&self, [x, y, z]: [f32; 3]) -> f32 {
+        self.raised_floor([x, y, z])
+            .unwrap_or_else(|| crate::dungeon::ground_under(&self.land, x, z, y))
+    }
+
+    /// During a load the roofs and the physical floors are not in the world yet.
+    pub fn restore_floor(&self, feet: [f32; 3]) -> f32 {
+        let at = Vec2::new(feet[0], feet[2]);
+        if self.near_pineward(at, at) {
+            self.pineward();
+        }
+        self.ground_under(feet)
     }
 
     /// The `k`th town, planned on the continent's ground and water.
@@ -278,13 +335,31 @@ impl MapTowns {
     /// Prepare collision and combat sight together, off the play thread.
     /// PreparedTown consumes its private boxes during handover. Reuse the
     /// same Engine recipe once per plan, including its open interiors.
-    fn prepare(&self, k: usize, plan: &TownPlan, look: TownLook) -> EngineResult<PreparedTown> {
+    fn prepare(
+        &self,
+        k: usize,
+        plan: &TownPlan,
+        look: TownLook,
+    ) -> EngineResult<(PreparedTown, Option<crate::pineward::Homes>, InsideLights)> {
         let height = |x: f64, z: f64| self.land.height(x as f32, z as f32) as f64;
         let town = prepare_town(plan, &height, look, true)?;
+        let mut lights = InsideLights::of(plan);
+        let homes = if self.land.map.places[self.towns[k].place].id == crate::pineward::TOWN {
+            self.pineward().map(|g| g.prepare()).transpose()?
+        } else {
+            None
+        };
+        if let Some(h) = &homes {
+            lights.lanterns.extend_from_slice(&h.lamps);
+        }
         self.towns[k].cover.get_or_init(|| {
-            crate::space::TownCover::new(town_solids_on(plan, look.interiors, &height))
+            let mut solids = town_solids_on(plan, look.interiors, &height);
+            if let Some(h) = &homes {
+                solids.extend(h.cover());
+            }
+            crate::space::TownCover::new(solids)
         });
-        Ok(town)
+        Ok((town, homes, lights))
     }
 
     /// A sight query never starts or waits for town preparation.
@@ -455,6 +530,7 @@ type TownBuild = std::thread::JoinHandle<EngineResult<Option<Built>>>;
 struct Built {
     planned: Arc<Planned>,
     town: PreparedTown,
+    homes: Option<crate::pineward::Homes>,
     lights: InsideLights,
     /// Its farm animals, read and made ready on the thread too.
     herds: Option<crate::livestock::Planting>,
@@ -788,9 +864,11 @@ impl NearTowns {
             vertices: usize::MAX,
             solids: usize::MAX,
         };
-        let mut town = towns.prepare(k, plan, self.look())?;
+        let (mut town, homes, lights) = towns.prepare(k, plan, self.look())?;
+        if let Some(mut h) = homes {
+            while !h.spawn_some(world, &mut here.spawned, all.solids)? {}
+        }
         while !town.spawn_some(world, &mut here.spawned, all)? {}
-        let lights = InsideLights::of(plan);
         for step in [Last::Lights, Last::Livestock, Last::Cats, Last::Smoke] {
             self.finish(world, &planned, &lights, step, &mut here)?;
         }
@@ -856,8 +934,7 @@ impl NearTowns {
                     let Some(planned) = towns.planned(k) else {
                         return Ok(None);
                     };
-                    let town = towns.prepare(k, &planned.plan, look)?;
-                    let lights = InsideLights::of(&planned.plan);
+                    let (town, homes, lights) = towns.prepare(k, &planned.plan, look)?;
                     // The animal models are read here, not in a frame.
                     let herds = (shelf.as_ref())
                         .map(|s| s.prepare(&planned.plan))
@@ -865,6 +942,7 @@ impl NearTowns {
                     Ok(Some(Built {
                         planned,
                         town,
+                        homes,
                         lights,
                         herds,
                     }))
@@ -889,9 +967,16 @@ impl NearTowns {
             }
             Stage::Arriving(mut built, mut here) => {
                 let t = std::time::Instant::now();
-                let done = built
-                    .town
-                    .spawn_some(world, &mut here.spawned, self.hand_over)?;
+                let done = if let Some(h) = built.homes.as_mut() {
+                    if h.spawn_some(world, &mut here.spawned, self.hand_over.solids)? {
+                        built.homes = None;
+                    }
+                    false
+                } else {
+                    built
+                        .town
+                        .spawn_some(world, &mut here.spawned, self.hand_over)?
+                };
                 let ms = t.elapsed().as_secs_f32() * 1000.0;
                 self.arrivals.frames += 1;
                 self.arrivals.worst_slice_ms = self.arrivals.worst_slice_ms.max(ms);

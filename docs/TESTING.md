@@ -89,7 +89,7 @@ level 10 (`Kit::default()`), muted, on default settings, keeping no options or s
 | `gate` | A GM opens the Gate to a line of `data/world/veridia/destinations.json` (`SOLVANE_GATE_TO=<id>`, default `oakhaven`) and walks through. `SOLVANE_GATE_SINK=<m>`: the far door that deep. | `gate.rs` |
 | `inn` | Needs `SOLVANE_START=<town>:inn` (or another open house): walks in through the door. | `main.rs` |
 | `quests` | Before a quest giver: hail, take the quest, open the journal. `SOLVANE_QUEST_GIVER=<person id>`. | `quest_check.rs` |
-| `factions` | With a scratch `SOLVANE_SAVES`, check a new Morvath human necromancer beside the watch, then open J → Factions. `SOLVANE_FACTION_RACE=elf` or `sylvan` keeps a new ranger at the woodland start. Leave the start unset. Check `watch_seconds` reaches at least 8 and inspect `starter_standing`. | `main.rs` |
+| `factions` | With a scratch `SOLVANE_SAVES`, check a new Morvath human necromancer beside the watch, then open J → Factions. `SOLVANE_FACTION_RACE=elf` or `sylvan` keeps a new ranger at the woodland start. For either woodland race, `SOLVANE_FACTION_WALK=road` passes under the bridge and `stairs` walks up to a porch. Check `watch_seconds` exceeds 12 for either walk. Leave the start unset. Check `watch_seconds` reaches at least 8 and inspect `starter_standing`. | `main.rs` |
 | `watch` | With `SOLVANE_START=<town>`: before the first guard of the watch once it stands. | `main.rs` |
 | `trade` | Before a vendor: wares, buy, sell, buy back; then a second player trades with them. `SOLVANE_VENDOR=<person id>`. | `trade_check.rs` |
 | `services` | A level 10 paladin visits the town's innkeeper (bind, meal, room with a gravestone waiting), grave-keeper, banker (vault in and out) and Hall of Arms master (learns a lesson). Use `SOLVANE_START=valenport`; town runs need the PC. | `services_check.rs` |
@@ -158,6 +158,7 @@ All optional; combine freely with a demo.
 | `SOLVANE_WILD=<kind>[:n]` | 45 m from the nearest group of that wild animal kind, facing it (error if none within 4 km). |
 | `SOLVANE_CAMP=<camp id>[:<bearing>,<metres>,<height>[,<camera metres>]]` | A shot of a mob camp (`encounters.json`) from that bearing and distance; the player waits out of sight with aggro off and no bot plays. |
 | `SOLVANE_VIEW=<turn>,<pitch>` | Holds the follow camera turned and tilted (degrees), for sky and scenery shots. |
+| `SOLVANE_SHOT=landscape` | Suppress the HUD and menu bar for calibration at the normal follow camera. |
 | `SOLVANE_SHOT=face` | Camera on the player's face, no HUD (portraits). |
 | `SOLVANE_HERD=<n>` or `<stock>[:<n>]` | Camera on the n-th nearest planted herd (`sheep`, `swine:1`, ...). |
 | `SOLVANE_CAT=<n>` or `perched[:n]` | Camera on the n-th nearest town cat. |

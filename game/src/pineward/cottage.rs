@@ -515,11 +515,14 @@ pub(super) fn cottage(variant: u32) -> EngineResult<Mesh> {
     })?;
     // Appending carries per-point surfaces into the same draw. Keep the
     // window frames and timber dark while the glass glows at dusk.
-    glass.set_surface_material(SurfaceMaterial {
-        roughness: 0.34,
-        emission: 2.4,
-        ..SurfaceMaterial::DEFAULT
-    });
+    glass.set_surface_material(
+        SurfaceMaterial {
+            roughness: 0.34,
+            emission: engine::settlement::draw::NIGHT_WINDOW_GLOW,
+            ..SurfaceMaterial::DEFAULT
+        }
+        .on_glow_channel(engine::settlement::draw::NIGHT_WINDOW_GLOW_CHANNEL),
+    );
     m.append_translated(&glass, Vec3::ZERO)?;
     Ok(m)
 }

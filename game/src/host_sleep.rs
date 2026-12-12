@@ -90,9 +90,10 @@ impl Host {
                     // A watch can span a whole city. Its first gate can be far
                     // outside the sleep radius of a player at another post.
                     if camp.watch.is_some() {
-                        camp.mobs.iter().map(|m| {
-                            flat(*p, [at[0] + m.at[0], 0.0, at[2] + m.at[1]])
-                        }).fold(f32::INFINITY, f32::min)
+                        camp.mobs
+                            .iter()
+                            .map(|m| flat(*p, [at[0] + m.at[0], 0.0, at[2] + m.at[1]]))
+                            .fold(f32::INFINITY, f32::min)
                     } else {
                         flat(*p, at)
                     }
