@@ -117,6 +117,20 @@ pub struct StarterRing {
     pub note: String,
     /// Its groups, placed in this order where their level fits.
     pub groups: Vec<RingLine>,
+    /// Stronger beasts that walk the whole ring now and then.
+    #[serde(default)]
+    pub roamers: Vec<RingRoamer>,
+}
+
+/// A boss (bestiary `bosses`) that walks a circuit of a start town's ring:
+/// out for `out_s` of every `every_s` seconds, to keep newcomers on their
+/// toes (Arnd, 2026-12-12).
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RingRoamer {
+    pub boss: String,
+    pub every_s: f32,
+    pub out_s: f32,
 }
 
 /// So many groups of a recipe in a start town's ring.
@@ -410,6 +424,14 @@ impl LifeData {
                     }
                 }
             }
+            for r in &ring.roamers {
+                if !(r.out_s > 0.0 && r.every_s >= r.out_s) {
+                    story_why.push(format!(
+                        "starter_rings.json {town}: {} out_s > 0 and every_s >= out_s",
+                        r.boss
+                    ));
+                }
+            }
         }
         if !story_why.is_empty() {
             return Err(AreaError(story_why.join("; ")));
@@ -701,6 +723,9 @@ pub struct PlannedCamp {
     /// Part of a start town's ring (`starter_rings.json`): it comes back
     /// sooner after a kill.
     pub starter: bool,
+    /// Out only part of the time: `[every_s, out_s, phase_s]` (a start
+    /// town's roamer); `None`: whenever its `active` hours say.
+    pub window: Option<[f32; 3]>,
 }
 
 /// Everything the plan put on the land: the habitat pockets and the camps.
@@ -1095,8 +1120,103 @@ fn plant_starter_rings(
                 )));
             }
         }
+        for (k, r) in ring.roamers.iter().enumerate() {
+            let mid = (from + st.outer_m) * 0.5;
+            let start = rng.f32() * std::f32::consts::TAU;
+            let walk = ring_circuit(continent, place, town, keep, mid, start).ok_or_else(|| {
+                AreaError(format!(
+                    "starter_rings.json {town}: no walkable circuit for {} round the ring",
+                    r.boss
+                ))
+            })?;
+            let at = walk[0];
+            let ri = continent.region_index(at[0], at[1]);
+            let region = &map.regions[ri];
+            let route: Vec<P2> = walk.iter().map(|q| [q[0] - at[0], q[1] - at[1]]).collect();
+            let phase = (hash3(tseed, k as i64, 0xB055) % 10_000) as f32 / 10_000.0 * r.every_s;
+            out.push(PlannedCamp {
+                id: format!("{town}_roamer_{k}"),
+                name: r.boss.clone(),
+                region: region.id.clone(),
+                recipe: format!("roamer:{}", r.boss),
+                at,
+                level: st.levels[1].round() as u32,
+                seed: (hash3(tseed, k as i64, 0x5EED) >> 32) as u32,
+                site: None,
+                stage: CampStage::default(),
+                patrol: Some((route, [6.0, 20.0])),
+                mobs: vec![PlannedMob {
+                    creature: r.boss.clone(),
+                    // The boss's own level (the game reads it from the bestiary).
+                    level: 0,
+                    role: None,
+                    at: [0.0, 0.0],
+                    yaw_deg: 0.0,
+                }],
+                pocket: None,
+                faction: None,
+                active: vec!["always".into()],
+                starter: true,
+                window: Some([r.every_s, r.out_s, phase]),
+            });
+        }
     }
     Ok(())
+}
+
+/// A circuit round a start town at about `mid` m from its middle: sixteen
+/// points a step apart, each moved in or out to walkable ground, joined by
+/// legs a walker can take, back to the first where it can (round a mesa
+/// the cliffs leave an arc, walked there and back). `None` if what can be
+/// joined is under 400 m long.
+fn ring_circuit(
+    continent: &Continent,
+    place: &Place,
+    town: &str,
+    keep: Option<(P2, f32)>,
+    mid: f32,
+    start: f32,
+) -> Option<Vec<P2>> {
+    let walkable = |p: P2| {
+        // Over roads too: a circuit round a town crosses the roads out of it.
+        open_walk(continent, p, Some(town)) && keep.is_none_or(|(c, m)| dist(c, p) >= m)
+    };
+    let leg_ok = |a: P2, b: P2| {
+        let n = (dist(a, b) / 8.0).ceil().max(1.0) as usize;
+        (1..=n).all(|k| {
+            let f = k as f32 / n as f32;
+            walkable([a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f])
+        })
+    };
+    // From each of the sixteen bearings in turn (cliffs can cut a
+    // bearing off): the longest chain wins.
+    let chain = |first: usize| {
+        let mut pts: Vec<P2> = Vec::new();
+        for i in first..first + 16 {
+            let a = start + i as f32 * std::f32::consts::TAU / 16.0;
+            let found = [0.0, 50.0, -50.0, 100.0, -100.0, 150.0, -150.0, 200.0]
+                .iter()
+                .find_map(|dr| {
+                    let r = mid + dr;
+                    let p = [place.at[0] + r * a.sin(), place.at[1] + r * a.cos()];
+                    (walkable(p) && pts.last().is_none_or(|&l| leg_ok(l, p))).then_some(p)
+                });
+            if let Some(p) = found {
+                pts.push(p);
+            }
+        }
+        // Close the loop where the last leg allows it.
+        if pts.len() >= 2 && leg_ok(pts[pts.len() - 1], pts[0]) {
+            pts.push(pts[0]);
+        }
+        pts
+    };
+    let pts = (0..16)
+        .map(chain)
+        .max_by_key(|p| p.len())
+        .unwrap_or_default();
+    let length: f32 = pts.windows(2).map(|w| dist(w[0], w[1])).sum();
+    (length >= 400.0).then_some(pts)
 }
 
 /// The level of a camp of `region` where the field says `level`: inside
@@ -1596,6 +1716,7 @@ fn make(
         faction: recipe.faction.clone(),
         active: vec!["always".into()],
         starter: false,
+        window: None,
     })
 }
 

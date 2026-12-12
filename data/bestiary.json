@@ -5488,6 +5488,86 @@
         }
       ],
       "note": "Named rare (data/world/veridia/rares.json): A scabbed, one-eared cur that leads Valenport's alley packs."
+    },
+    {
+      "id": "brinejaw",
+      "name": "Brinejaw",
+      "zone": "valenport_the_harbor_wards",
+      "place": "Overland, roaming the land round Valenport",
+      "level": 8,
+      "rank": "veteran",
+      "family": "beast",
+      "hp": 1.6,
+      "damage": 1.2,
+      "region": "veridia",
+      "relic_templates": [],
+      "abilities": [],
+      "rotation": [
+        {
+          "ability": "rend"
+        }
+      ],
+      "note": "A harbour mastiff gone feral, big as a pony, coat black with tar. A start town's roamer (starter_rings.json): walks the whole ring now and then to keep newcomers on their toes."
+    },
+    {
+      "id": "rootgore",
+      "name": "Rootgore",
+      "zone": "brambleford_vale",
+      "place": "Overland, roaming the fields round Brambleford",
+      "level": 9,
+      "rank": "veteran",
+      "family": "ursine",
+      "hp": 1.6,
+      "damage": 1.2,
+      "region": "veridia",
+      "relic_templates": [],
+      "abilities": [],
+      "rotation": [
+        {
+          "ability": "maul"
+        }
+      ],
+      "note": "An old razorback the size of a cart, rust-red bristles and broken tusks. A start town's roamer (starter_rings.json): walks the whole ring now and then to keep newcomers on their toes."
+    },
+    {
+      "id": "ashmane",
+      "name": "Ashmane",
+      "zone": "oakhaven_the_pineward_march",
+      "place": "Overland, roaming the woods round Oakhaven",
+      "level": 10,
+      "rank": "veteran",
+      "family": "beast",
+      "hp": 1.6,
+      "damage": 1.2,
+      "region": "veridia",
+      "relic_templates": [],
+      "abilities": [],
+      "rotation": [
+        {
+          "ability": "rend"
+        }
+      ],
+      "note": "A huge wolf with an ash-grey mane who hunts alone round the town. A start town's roamer (starter_rings.json): walks the whole ring now and then to keep newcomers on their toes."
+    },
+    {
+      "id": "cinderhide",
+      "name": "Cinderhide",
+      "zone": "grom_vash_the_red_crags",
+      "place": "Overland, roaming the scrub below Grom-Vash",
+      "level": 9,
+      "rank": "veteran",
+      "family": "ursine",
+      "hp": 1.6,
+      "damage": 1.2,
+      "region": "veridia",
+      "relic_templates": [],
+      "abilities": [],
+      "rotation": [
+        {
+          "ability": "maul"
+        }
+      ],
+      "note": "A crag warthog scorched black by a grass fire, too mean to die. A start town's roamer (starter_rings.json): walks the whole ring now and then to keep newcomers on their toes."
     }
   ]
 }
