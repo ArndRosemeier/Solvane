@@ -11,8 +11,8 @@ use super::{Event, Host, Refused, TRADE_M};
 use crate::intent::PlayerId;
 use serde::{Deserialize, Serialize};
 use solvane_rules::death::Recover;
-use solvane_rules::inventory::ItemOp;
-use solvane_rules::services::Offer;
+use solvane_rules::inventory::{Goods, ItemOp, Loc, Thing};
+use solvane_rules::services::{Offer, SCROLL_KIND};
 
 /// What a player asks of a service person (a quests.json person id).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -24,13 +24,29 @@ pub struct ServiceOp {
     pub ability: Option<String>,
 }
 
-/// An ability a hall master can teach the player now or later.
+/// Where the player stands with one of their class's abilities.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Lore {
+    /// On the sheet already.
+    Known,
+    /// The level is reached: learn it here now.
+    Learn,
+    /// Not reached yet: its scroll is for sale, to scribe at that level.
+    Scroll,
+    /// Its scroll is in the player's bags (scribe it from there).
+    InBags,
+}
+
+/// One of the class's abilities as its hall master lists it: every one, the
+/// learned and the far-off too (Arnd, 2026-12-12).
 #[derive(Clone, Debug, PartialEq)]
 pub struct Lesson {
     pub ability: String,
     pub name: String,
     pub level: u32,
+    /// Copper, for the lesson or the scroll; 0 when there is nothing to buy.
     pub price: u64,
+    pub lore: Lore,
     pub not_now: Option<String>,
 }
 
@@ -61,8 +77,13 @@ pub struct Desk {
     /// The coin waiting in the player's gravestone, if they have one.
     pub stone_coin: Option<u64>,
     pub purse: u64,
-    /// A hall master's: the abilities waiting to be learned, in level order.
+    /// A hall master's: every ability of the player's class, in level order.
     pub lessons: Vec<Lesson>,
+    /// The player's class and level (the lessons' icons, far-off ones greyed).
+    pub class: String,
+    pub level: u32,
+    /// What this hall's scrolls are called ("Scroll", "Manual").
+    pub scroll_word: String,
     /// A hall master's hall, and why they teach this player nothing if so.
     pub hall: Option<String>,
     pub not_yours: Option<String>,
@@ -145,6 +166,11 @@ impl Host {
             lessons,
             hall,
             not_yours,
+            class: p.kit.class.clone(),
+            level: p.kit.level,
+            scroll_word: (self.rules.scroll_name(&p.kit.class).split_whitespace().next())
+                .unwrap_or("Scroll")
+                .to_string(),
         })
     }
 
@@ -183,17 +209,33 @@ impl Host {
         let Some(def) = rules.classes.get(class) else {
             return Ok((vec![], Some(h.name.clone()), None));
         };
+        let carried: std::collections::BTreeSet<String> = (p.inventory.cells().into_iter())
+            .filter_map(|(_, s)| match s.map(|s| &s.thing) {
+                Some(Thing::Goods(g)) if g.kind == SCROLL_KIND => Some(g.id.clone()),
+                _ => None,
+            })
+            .collect();
         let mut out = vec![];
-        for a in def
-            .abilities
-            .iter()
-            .filter(|a| p.kit.untrained.contains(&a.id))
-        {
-            let list = rules
-                .price(&rules.quests.trainers.price, a.level)
-                .map_err(|e| e.0)?;
-            let price = rules.buy_price(list, 1, m);
-            let not_now = if cold {
+        for a in &def.abilities {
+            let lore = if p.kit.untrained.contains(&a.id) {
+                Lore::Learn
+            } else if a.level <= p.kit.level {
+                Lore::Known
+            } else {
+                Lore::Scroll
+            };
+            let scroll = rules.scroll(class, &a.id).map_err(|e| e.0)?;
+            let lore = match lore {
+                Lore::Learn | Lore::Scroll if carried.contains(&scroll.id) => Lore::InBags,
+                l => l,
+            };
+            let price = match lore {
+                Lore::Learn | Lore::Scroll => rules.buy_price(scroll.value, 1, m),
+                _ => 0,
+            };
+            let not_now = if price == 0 {
+                None
+            } else if cold {
                 Some("Win more standing first".to_string())
             } else if price > p.inventory.coin() {
                 Some("You cannot pay for it".to_string())
@@ -205,6 +247,7 @@ impl Host {
                 name: a.name.clone(),
                 level: a.level,
                 price,
+                lore,
                 not_now,
             });
         }
@@ -285,6 +328,35 @@ impl Host {
         let Some(p) = self.players.get_mut(&who) else {
             return;
         };
+        match l.lore {
+            Lore::Learn => {}
+            Lore::Known => {
+                return self.service_refused(who, format!("You know {} already", l.name));
+            }
+            Lore::InBags => {
+                let why = format!("Its scroll is in your bags: scribe it at level {}", l.level);
+                return self.service_refused(who, why);
+            }
+            Lore::Scroll => {
+                let thing = match rules.scroll(&p.kit.class, ability) {
+                    Ok(g) => Thing::Goods(g),
+                    Err(e) => return self.service_refused(who, e.0),
+                };
+                let buy = ItemOp::Buy {
+                    thing,
+                    count: 1,
+                    price: l.price,
+                };
+                if let Err(r) = p.inventory.apply(rules, buy) {
+                    return self.service_refused(who, r.message());
+                }
+                return self.emit(Event::ScrollBought {
+                    who,
+                    ability: ability.to_string(),
+                    paid: l.price,
+                });
+            }
+        }
         if p.inventory.apply(rules, ItemOp::Pay(l.price)).is_err() {
             return self.service_refused(who, "You cannot pay for it".into());
         }
@@ -295,6 +367,49 @@ impl Host {
             ability: ability.to_string(),
             paid: l.price,
         });
+    }
+
+    /// Whether `who` may scribe the scroll `g` now; the words why not.
+    pub fn can_scribe(&self, who: PlayerId, g: &Goods) -> Result<(), String> {
+        let p = self.player(who).ok_or(Refused::UnknownPlayer.message())?;
+        let (class, a) = self.rules.scroll_ability(g).ok_or("That is no scroll")?;
+        if class != p.kit.class {
+            return Err(format!("Only a {class} can learn {}", a.name));
+        }
+        if a.level > p.kit.level {
+            return Err(format!("Scribe it at level {}", a.level));
+        }
+        if !p.kit.untrained.contains(&a.id) {
+            return Err(format!("You know {} already", a.name));
+        }
+        Ok(())
+    }
+
+    /// `who` scribes the scroll at `from` (it is used up): its ability goes
+    /// on the sheet with no more coin, as if learned from the hall master.
+    pub(super) fn scribe(&mut self, who: PlayerId, from: Loc) {
+        let checked = (|| {
+            let p = self.player(who).ok_or(Refused::UnknownPlayer.message())?;
+            let g = match p.inventory.get(from).map(|s| &s.thing) {
+                Some(Thing::Goods(g)) => g,
+                _ => return Err("That is no scroll".to_string()),
+            };
+            self.can_scribe(who, g)?;
+            let (_, a) = self.rules.scroll_ability(g).expect("checked");
+            Ok(a.id.clone())
+        })();
+        let ability = match checked {
+            Ok(a) => a,
+            Err(why) => return self.service_refused(who, why),
+        };
+        let rules = self.rules;
+        let p = self.players.get_mut(&who).expect("checked");
+        if let Err(r) = p.inventory.apply(rules, ItemOp::Give { from, count: 1 }) {
+            return self.service_refused(who, r.message());
+        }
+        p.kit.untrained.remove(&ability);
+        self.refit(who);
+        self.emit(Event::Scribed { who, ability });
     }
 }
 
@@ -462,7 +577,15 @@ mod tests {
         let unit = h.player(me).unwrap().unit;
         let desk = h.desk(me, "sergeant_hale_brack").unwrap();
         assert!(!desk.lessons.is_empty() && desk.not_yours.is_none());
-        let l = desk.lessons[0].clone();
+        // Every ability of the class is listed, the learned and far-off too.
+        let all = rules().classes["paladin"].abilities.len();
+        assert_eq!(desk.lessons.len(), all);
+        assert!(desk.lessons.iter().any(|l| l.lore == Lore::Known));
+        assert!(desk.lessons.iter().any(|l| l.lore == Lore::Scroll));
+        let l = (desk.lessons.iter())
+            .find(|l| l.lore == Lore::Learn)
+            .cloned()
+            .unwrap();
         assert!(l.price > 0 && l.not_now.is_none());
         let has = |h: &Host| {
             h.fight()
@@ -495,5 +618,67 @@ mod tests {
             .unwrap()
             .not_yours
             .is_some());
+    }
+
+    #[test]
+    fn a_scroll_bought_ahead_is_scribed_at_its_level() {
+        use crate::host::{Kit, XpFrom};
+        let (mut h, _) = host_at_inn();
+        let me = h
+            .join_as("Ysolde", Kit::new("wizard", "human", 1), [0.0, 0.0, 0.0], 0.0)
+            .unwrap();
+        h.grant_coin(me, 10_000_000);
+        h.set_quest_person("magister_ilsa_crane", [1.0, 0.0, 1.0]);
+        let desk = h.desk(me, "magister_ilsa_crane").unwrap();
+        // The nearest ability not reached yet.
+        let far = (desk.lessons.iter())
+            .find(|l| l.lore == Lore::Scroll && l.level > 1)
+            .cloned()
+            .unwrap();
+        let purse = h.inventory(me).unwrap().coin();
+        h.apply_intent(
+            me,
+            Intent::Service(ServiceOp {
+                person: "magister_ilsa_crane".into(),
+                offer: Offer::Train,
+                ability: Some(far.ability.clone()),
+            }),
+        );
+        assert!(events(&mut h)
+            .iter()
+            .any(|e| matches!(e, Event::ScrollBought { .. })));
+        assert_eq!(h.inventory(me).unwrap().coin(), purse - far.price);
+        let scroll_at = |h: &Host| {
+            h.inventory(me).unwrap().cells().into_iter().find_map(|(loc, s)| {
+                matches!(s.map(|s| &s.thing), Some(Thing::Goods(g)) if g.kind == SCROLL_KIND)
+                    .then_some(loc)
+            })
+        };
+        let at = scroll_at(&h).expect("the scroll is in the bags");
+        let lore = |h: &Host| {
+            (h.desk(me, "magister_ilsa_crane").unwrap().lessons.into_iter())
+                .find(|l| l.ability == far.ability)
+                .unwrap()
+                .lore
+        };
+        assert_eq!(lore(&h), Lore::InBags, "not sold twice");
+        // Too early to scribe: it stays in the bags.
+        h.apply_intent(me, Intent::Scribe { from: at });
+        assert!(events(&mut h)
+            .iter()
+            .any(|e| matches!(e, Event::ServiceRefused { .. })));
+        assert!(scroll_at(&h).is_some());
+        // At its level it is scribed, used up, and on the sheet.
+        let need: f32 = (1..far.level).map(|l| rules().xp_to_next(l)).sum();
+        h.grant_xp(me, need, XpFrom::Quest { id: "test".into() });
+        let at = scroll_at(&h).unwrap();
+        h.apply_intent(me, Intent::Scribe { from: at });
+        assert!(events(&mut h)
+            .iter()
+            .any(|e| matches!(e, Event::Scribed { .. })));
+        assert!(scroll_at(&h).is_none(), "scribing uses it up");
+        assert_eq!(lore(&h), Lore::Known);
+        let unit = h.player(me).unwrap().unit;
+        assert!((h.fight().unit(unit).sheet().abilities.iter()).any(|a| a.id == far.ability));
     }
 }

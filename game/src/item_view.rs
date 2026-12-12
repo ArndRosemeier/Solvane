@@ -92,6 +92,8 @@ pub struct Card {
     pub quest: bool,
     /// An augment rune the player can learn now: a click learns it.
     pub learn: bool,
+    /// An ability scroll the player can scribe now: a click scribes it.
+    pub scribe: bool,
 }
 
 /// The inventory screen.
@@ -310,8 +312,13 @@ fn capital(s: &str) -> String {
     }
 }
 
-/// The picture of an augment rune's card icon (`augment:<id>`): its augment's emblem.
+/// The picture of an augment rune's card icon (`augment:<id>`): its
+/// augment's emblem; of an ability scroll's (`scroll:<class>/<id>`): the
+/// ability's icon.
 pub fn rune_icon(icon: &str) -> Option<String> {
+    if let Some(a) = icon.strip_prefix("scroll:") {
+        return Some(format!("icons/abilities/{a}.webp"));
+    }
     icon.strip_prefix("augment:")
         .map(|a| format!("icons/augments/{a}.webp"))
 }
@@ -366,6 +373,7 @@ fn card(host: &Host, who: PlayerId, s: &Stack, upgrade: bool) -> Option<Card> {
                 broken: s.durability <= rules.items.durability.broken_at,
                 quest: false,
                 learn: false,
+                scribe: false,
             }
         }
         Thing::Goods(g) if rules.rune_augment(g).is_some() => {
@@ -404,6 +412,36 @@ fn card(host: &Host, who: PlayerId, s: &Stack, upgrade: bool) -> Option<Card> {
                 broken: false,
                 quest: false,
                 learn: matches!(can, Some(Ok(()))),
+                scribe: false,
+            }
+        }
+        Thing::Goods(g) if rules.scroll_ability(g).is_some() => {
+            let (sclass, a) = rules.scroll_ability(g).expect("checked");
+            let can = host.can_scribe(who, g);
+            let word = (rules.scroll_name(sclass).split_whitespace().next()).unwrap_or("Scroll");
+            let mut lines: Vec<Line> = vec![(
+                format!("{word}: level {} {} ability", a.level, capital(sclass)),
+                "quiet",
+            )];
+            lines.push(match &can {
+                Ok(()) => ("Click to scribe it: you learn it".into(), "gold"),
+                Err(why) => (why.clone(), "bad"),
+            });
+            let sells = (g.value as f32 * rules.economy.sell_ratio).round() as u64;
+            lines.push((format!("Sells for {}", coin_text(sells.max(1))), "quiet"));
+            Card {
+                id: s.id,
+                name: g.name.clone(),
+                icon: format!("scroll:{sclass}/{}", a.id),
+                rarity: None,
+                count: s.count,
+                lines,
+                upgrade: false,
+                wear: vec![],
+                broken: false,
+                quest: false,
+                learn: false,
+                scribe: can.is_ok(),
             }
         }
         Thing::Goods(g) => {
@@ -443,6 +481,7 @@ fn card(host: &Host, who: PlayerId, s: &Stack, upgrade: bool) -> Option<Card> {
                 broken: false,
                 quest: wanted.is_some() || only_quest,
                 learn: false,
+                scribe: false,
             }
         }
         Thing::Bag(b) => Card {
@@ -457,6 +496,7 @@ fn card(host: &Host, who: PlayerId, s: &Stack, upgrade: bool) -> Option<Card> {
             broken: false,
             quest: false,
             learn: false,
+            scribe: false,
         },
     })
 }

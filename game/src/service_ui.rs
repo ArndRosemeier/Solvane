@@ -4,7 +4,7 @@
 //! The prices and whether an offer can be had come from the host
 //! ([`Host::desk`]); this file only draws them.
 
-use crate::host::{Desk, ServiceOp};
+use crate::host::{Desk, Lore, ServiceOp};
 use crate::intent::Intent;
 use engine::egui::{pos2, vec2, Align2, Pos2, Rect};
 use engine::prelude::*;
@@ -19,8 +19,8 @@ pub struct ServiceUi {
     dir: PathBuf,
     open: Option<String>,
     key: String,
-    /// The page of a hall master's lessons.
-    page: usize,
+    /// The page of a hall master's lessons (chosen when the window opens).
+    page: Option<usize>,
 }
 
 /// What an offer is called on its button, and what it does, for the player.
@@ -48,7 +48,7 @@ impl ServiceUi {
             dir: ui_dir.to_path_buf(),
             open: None,
             key: "F".into(),
-            page: 0,
+            page: None,
         })
     }
 
@@ -58,7 +58,7 @@ impl ServiceUi {
 
     pub fn open_with(&mut self, person: &str) {
         self.open = Some(person.to_string());
-        self.page = 0;
+        self.page = None;
     }
 
     pub fn close(&mut self) {
@@ -214,81 +214,124 @@ impl ServiceUi {
                 }));
             }
             if let Some(why) = &o.not_now {
-                ui.label(
+                ui.label_colored(
                     pos2(b.min.x - 12.0, b.center().y),
                     Align2::RIGHT_CENTER,
                     why,
-                    "bad",
+                    "body",
+                    ui.skin().color("bad"),
                 );
             }
             y = row.max.y + 12.0;
         }
-        // A hall master: the abilities waiting, a page at a time.
+        // A hall master: every ability of the class, a page at a time; the
+        // reached ones are learned here, the far-off ones sold as scrolls.
         if let Some(hall) = &d.hall {
             ui.label(pos2(right.min.x, y), Align2::LEFT_TOP, hall, "heading");
+            if d.not_yours.is_none() && !d.lessons.is_empty() {
+                let known = (d.lessons.iter()).filter(|l| l.lore == Lore::Known).count();
+                let n = format!("{known} of {} known", d.lessons.len());
+                ui.label(pos2(right.max.x, y + 6.0), Align2::RIGHT_TOP, &n, "quiet");
+            }
             y += 36.0;
             if let Some(why) = &d.not_yours {
                 ui.paragraph(pos2(right.min.x, y), right.width(), why, "quiet");
-            } else if d.lessons.is_empty() {
-                let line =
-                    "You have learned all there is for your level. Come back when you have grown.";
-                ui.paragraph(pos2(right.min.x, y), right.width(), line, "quiet");
             }
-            const PAGE: usize = 5;
+            const PAGE: usize = 6;
             let pages = d.lessons.len().div_ceil(PAGE).max(1);
-            self.page = self.page.min(pages - 1);
-            for (i, l) in d
-                .lessons
-                .iter()
-                .enumerate()
-                .skip(self.page * PAGE)
-                .take(PAGE)
-            {
-                let row = Rect::from_min_size(pos2(right.min.x, y), vec2(right.width(), 68.0));
+            // Opens on the page of the first thing to learn now, else the
+            // first scroll for sale.
+            let first = (d.lessons.iter().position(|l| l.lore == Lore::Learn))
+                .or_else(|| d.lessons.iter().position(|l| l.lore == Lore::Scroll))
+                .unwrap_or(0);
+            let shown = self.page.unwrap_or(first / PAGE).min(pages - 1);
+            self.page = Some(shown);
+            for (i, l) in d.lessons.iter().enumerate().skip(shown * PAGE).take(PAGE) {
+                let row = Rect::from_min_size(pos2(right.min.x, y), vec2(right.width(), 60.0));
                 ui.glass_panel(row, [6.0, 6.0, 6.0, 6.0]);
-                ui.label(
-                    row.min + vec2(18.0, 10.0),
-                    Align2::LEFT_TOP,
-                    &l.name,
-                    "heading",
-                );
-                let sub = match &l.not_now {
-                    Some(why) => format!("Level {}   {why}", l.level),
-                    None => format!("Level {}   {}", l.level, coin_text(l.price)),
+                let icon = format!("icons/abilities/{}/{}.webp", d.class, l.ability);
+                let glyph = if self.dir.join(&icon).is_file() {
+                    Glyph::Image(&icon)
+                } else {
+                    Glyph::Text(&l.name[..1])
                 };
-                let style = if l.not_now.is_some() { "bad" } else { "quiet" };
-                ui.label(row.min + vec2(18.0, 40.0), Align2::LEFT_TOP, &sub, style);
+                // Abilities not reached yet are greyed.
+                let far = l.level > d.level;
+                ui.medallion(
+                    ("service-lesson", l.ability.as_str()),
+                    pos2(row.min.x + 34.0, row.center().y),
+                    22.0,
+                    glyph,
+                    "",
+                    l.lore == Lore::Learn,
+                    !far,
+                );
+                let name_at = pos2(row.min.x + 68.0, row.min.y + 8.0);
+                let alpha = if far { 0.6 } else { 1.0 };
+                ui.label_faded(name_at, Align2::LEFT_TOP, &l.name, "heading", alpha);
+                let word = &d.scroll_word;
+                let (state, color) = match (l.lore, &l.not_now) {
+                    (Lore::Known, _) => ("Known".to_string(), "good"),
+                    (_, Some(why)) => (why.clone(), "bad"),
+                    (Lore::Learn, None) => ("Ready to learn".to_string(), "gold"),
+                    (Lore::Scroll, None) => (format!("{word} for sale"), "text_quiet"),
+                    (Lore::InBags, None) if far => (format!("{word} in your bags"), "text_quiet"),
+                    (Lore::InBags, None) => {
+                        (format!("{word} in your bags: click it to scribe"), "gold")
+                    }
+                };
+                let sub = format!("Level {}   {state}", l.level);
+                ui.label_colored(
+                    row.min + vec2(68.0, 36.0),
+                    Align2::LEFT_TOP,
+                    &sub,
+                    "body",
+                    ui.skin().color(color),
+                );
                 let b = Rect::from_min_size(
-                    pos2(row.max.x - 160.0, row.min.y + 15.0),
+                    pos2(row.max.x - 160.0, row.min.y + 11.0),
                     vec2(142.0, 38.0),
                 );
-                if ui
-                    .button(
-                        ("service-learn", i),
-                        b,
-                        "Learn",
-                        ButtonKind::Primary,
-                        l.not_now.is_none(),
-                    )
-                    .clicked
-                {
-                    asked = Some(Intent::Service(ServiceOp {
-                        person: d.person.clone(),
-                        offer: Offer::Train,
-                        ability: Some(l.ability.clone()),
-                    }));
+                let button = match l.lore {
+                    Lore::Learn => Some("Learn".to_string()),
+                    Lore::Scroll => Some(format!("Buy {}", word.to_lowercase())),
+                    Lore::Known | Lore::InBags => None,
+                };
+                if let Some(label) = button {
+                    ui.label(
+                        pos2(b.min.x - 14.0, b.center().y),
+                        Align2::RIGHT_CENTER,
+                        &coin_text(l.price),
+                        "body",
+                    );
+                    if ui
+                        .button(
+                            ("service-learn", i),
+                            b,
+                            &label,
+                            ButtonKind::Primary,
+                            l.not_now.is_none(),
+                        )
+                        .clicked
+                    {
+                        asked = Some(Intent::Service(ServiceOp {
+                            person: d.person.clone(),
+                            offer: Offer::Train,
+                            ability: Some(l.ability.clone()),
+                        }));
+                    }
                 }
-                y = row.max.y + 10.0;
+                y = row.max.y + 6.0;
             }
             if pages > 1 {
                 let b = Rect::from_min_size(pos2(right.min.x, y + 4.0), vec2(120.0, 34.0));
                 if ui
-                    .button("service-prev", b, "Back", ButtonKind::Normal, self.page > 0)
+                    .button("service-prev", b, "Back", ButtonKind::Normal, shown > 0)
                     .clicked
                 {
-                    self.page -= 1;
+                    self.page = Some(shown - 1);
                 }
-                let n = format!("{} / {pages}", self.page + 1);
+                let n = format!("{} / {pages}", shown + 1);
                 ui.label(
                     pos2(b.max.x + 60.0, b.center().y),
                     Align2::CENTER_CENTER,
@@ -302,11 +345,11 @@ impl ServiceUi {
                         b2,
                         "More",
                         ButtonKind::Normal,
-                        self.page + 1 < pages,
+                        shown + 1 < pages,
                     )
                     .clicked
                 {
-                    self.page += 1;
+                    self.page = Some(shown + 1);
                 }
             }
         }
