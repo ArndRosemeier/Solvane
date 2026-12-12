@@ -1805,6 +1805,11 @@ impl<'r> Fight<'r> {
         self.say(|| format!("{name} answers the summons"));
     }
 
+    /// Lays a status on `holder` from outside any ability (a meal at an inn).
+    pub fn give_status(&mut self, holder: UnitId, def: &StatusDef) {
+        self.apply_status(holder, holder, def);
+    }
+
     fn apply_status(&mut self, user: UnitId, holder: UnitId, def: &StatusDef) {
         if !self.units[holder].alive {
             return;

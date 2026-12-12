@@ -15,6 +15,7 @@
   },
   "recovery": {
     "walk_back": {
+      "reach": 3.0,
       "clears_penalty": true,
       "returns_coin": true,
       "debt_removed": 0.5

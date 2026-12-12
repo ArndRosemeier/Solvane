@@ -95,6 +95,7 @@ level 10 (`Kit::default()`), muted, on default settings, keeping no options or s
 | `tree`, `fence` | Put 5 m before the nearest trunk (fence), walk straight at it; checks the body stops against it. | `solids_check.rs` |
 | `swim` | Put on a beach before deep water: walk in, swim out, dive, come up, swim back. | `swim_check.rs` |
 | `climb` | Put before the nearest tall wall (house, town wall, cliff): climb up, then down. | `climb_check.rs` |
+| `death` | Walks a few metres east, falls (cheat Die), lies with the release panel up, releases, wakes at the bind point, runs back to the gravestone and recovers it. | `death_check.rs` |
 | `coop` | A friend joins from this same process and fights beside the player (in-memory relay, no server). | `coop.rs` |
 | `coop-guest` | This window is the guest; a host without a screen runs in the same process. | `coop.rs` |
 | `front` | The front end scripted: create a character (`SOLVANE_FRONT_PEOPLE`, default `orc`; `SOLVANE_FRONT_CLASS`, default `shaman`), enter, save. `SOLVANE_FRONT_SHOT=<people>[,..]` shows each in creation. | `front.rs` |

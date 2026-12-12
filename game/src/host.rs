@@ -60,6 +60,11 @@ mod xp;
 pub mod trade;
 #[path = "host_exchange.rs"]
 pub mod exchange;
+#[path = "host_death.rs"]
+mod death;
+#[path = "host_services.rs"]
+pub mod services;
+pub use services::{Desk, DeskOffer, ServiceOp};
 pub use exchange::{Exchange, ExchangeEnd, ExchangeOp, Offer, Offered};
 pub use trade::{Sold, Stall, TradeOp, BUYBACK_KEPT, TRADE_M};
 pub use climb::{yaw_into_wall, Climbing};
@@ -81,9 +86,6 @@ pub use xp::XpFrom;
 /// The rules tick: the host steps 20 times a second (combat.json `tick`).
 pub const TICK_HZ: f32 = 20.0;
 
-/// Seconds a dead player lies before getting up again at their start (M1;
-/// death and the gravestone follow death.json in M4).
-pub const PLAYER_REVIVE_S: f32 = 8.0;
 
 /// Seconds a corpse without loot stays before it fades ([`CORPSE_LOOT_S`] with loot).
 pub const CORPSE_S: f32 = 30.0;
@@ -160,6 +162,10 @@ pub struct Kit {
     /// The two action bars (`solvane_rules::bars`).
     #[serde(default)]
     pub bars: solvane_rules::bars::ActionBars,
+    /// Where they fell and have not recovered yet (`death.json`): while it
+    /// stands they are Tether-Fractured (host_death.rs).
+    #[serde(default)]
+    pub gravestone: Option<solvane_rules::death::Gravestone>,
 }
 
 impl Kit {
@@ -178,6 +184,7 @@ impl Kit {
             gm: false,
             augments: Default::default(),
             bars: Default::default(),
+            gravestone: None,
         }
     }
 
@@ -229,12 +236,14 @@ pub enum Refused {
     AlreadyThere,
     ChoosePlace,
     NoOne,
+    NoFallen,
 }
 
 impl Refused {
     pub fn message(self) -> &'static str {
         match self {
             Refused::NoOne => "There is no one by that name here",
+            Refused::NoFallen => "There is no fallen ally near to raise",
             Refused::InTheAir => "You are in the air",
             Refused::UnknownPlayer => "No such player",
             Refused::NoTarget => "You have no target",
@@ -406,6 +415,20 @@ pub enum Event {
         players: [PlayerId; 2],
         why: ExchangeEnd,
     },
+    /// A town service was given (`morning`: the inn's room moved the
+    /// clock to the morning, which only a player alone does).
+    Served {
+        who: PlayerId,
+        person: String,
+        offer: solvane_rules::services::Offer,
+        paid: u64,
+        morning: bool,
+    },
+    /// A town service was turned down; a line for the player says why.
+    ServiceRefused {
+        who: PlayerId,
+        why: String,
+    },
     /// A trade was turned down; a line for the player says why.
     TradeRefused {
         who: PlayerId,
@@ -488,6 +511,31 @@ pub enum Event {
         who: PlayerId,
         said: String,
     },
+    /// `who` fell: a gravestone stands at `at` with `coin` copper from the
+    /// purse (and an older stone's coin when `merged`).
+    Fell {
+        who: PlayerId,
+        at: [f32; 3],
+        coin: u64,
+        merged: bool,
+    },
+    /// `who` released: they got up at their bind point.
+    Released {
+        who: PlayerId,
+    },
+    /// `who` was raised where they lay (by `by`, a resurrection).
+    Raised {
+        who: PlayerId,
+        by: PlayerId,
+    },
+    /// `who`'s gravestone is recovered: the coin came back, the echo
+    /// penalty is gone, `debt_off` of the debt with it.
+    Recovered {
+        who: PlayerId,
+        how: solvane_rules::death::Recover,
+        coin: u64,
+        debt_off: f32,
+    },
     /// `who` is put at `to` at once (they got up at home after dying).
     PutAt {
         who: PlayerId,
@@ -560,6 +608,8 @@ pub struct Avatar {
     pub buyback: Vec<trade::Sold>,
     /// A trade with another player, open or asked (host_exchange.rs).
     pub exchange: Option<exchange::Exchange>,
+    /// Who they are raising with the resurrection being cast (host_death.rs).
+    pub raising: Option<(String, PlayerId)>,
 }
 
 /// A made character's looks, for drawing them on other players' screens.
@@ -671,6 +721,8 @@ pub struct Host {
     /// The continent's map: which region a player stands in.
     world_map: Option<std::sync::Arc<solvane_areas::world::WorldMap>>,
     players: BTreeMap<PlayerId, Avatar>,
+    /// Whose world this is (gravestones remember it: host_death.rs).
+    world: String,
     fight: Fight<'static>,
     mobs: BTreeMap<UnitId, Mob>,
     camps: Vec<Camp>,
@@ -767,6 +819,7 @@ impl Host {
             sites,
             world_map: None,
             players: BTreeMap::new(),
+            world: String::new(),
             fight,
             mobs: BTreeMap::new(),
             camps: vec![],
@@ -880,6 +933,11 @@ impl Host {
         self.tick
     }
 
+    #[cfg(test)]
+    pub(crate) fn player_mut_for_test(&mut self, who: PlayerId) -> &mut Avatar {
+        self.players.get_mut(&who).unwrap()
+    }
+
     /// Seconds of game time.
     pub fn time_s(&self) -> f32 {
         self.tick as f32 / TICK_HZ
@@ -961,6 +1019,7 @@ impl Host {
                 respec: None,
                 buyback: vec![],
                 exchange: None,
+                raising: None,
             },
         );
         self.settle_bars(who);
@@ -1344,6 +1403,15 @@ impl Host {
             }
             Intent::UseAbility(id) => {
                 let target = self.fight.unit(unit).target();
+                // A resurrection needs someone fallen near (host_death.rs).
+                let rez = (self.fight.unit(unit).sheet().abilities.iter())
+                    .find(|a| a.id == id)
+                    .and_then(|a| a.effects.resurrect.clone());
+                if let Some(rez) = rez {
+                    if !self.aim_raise(who, &id, &rez) {
+                        return;
+                    }
+                }
                 if let Some(ab) = self
                     .fight
                     .unit(unit)
@@ -1426,6 +1494,7 @@ impl Host {
                 self.fight.stop_cast(unit);
                 self.drain_fight();
             }
+            Intent::Release => self.release(who),
             Intent::Loot { corpse, index } => {
                 self.loot(who, corpse as UnitId, index.map(|i| i as usize))
             }
@@ -1434,6 +1503,7 @@ impl Host {
             Intent::AcceptQuest(quest) => self.accept_quest(who, &quest),
             Intent::AbandonQuest(quest) => self.abandon_quest(who, &quest),
             Intent::Trade(op) => self.trade(who, op),
+            Intent::Service(op) => self.serve(who, op),
             Intent::Exchange(op) => self.exchange_op(who, op),
             Intent::Item(op) => {
                 if items::player_may(&op) {
@@ -2073,26 +2143,8 @@ impl Host {
             self.respawned.push(unit);
             self.emit(Event::MobSpawned { unit });
         }
-        let mut up = vec![];
-        for p in self.players.values() {
-            if p.dead_since.is_some_and(|t| now - t >= PLAYER_REVIVE_S) {
-                up.push(p.unit);
-            }
-        }
-        for unit in up {
-            self.fight.revive(unit, 1.0);
-            let mut put = None;
-            if let Some((who, p)) = self.players.iter_mut().find(|(_, p)| p.unit == unit) {
-                p.dead_since = None;
-                p.teleport = Some(p.home);
-                p.forced = None;
-                self.fight.set_pos(unit, p.home);
-                put = Some((*who, p.home));
-            }
-            if let Some((who, to)) = put {
-                self.emit(Event::PutAt { who, to });
-            }
-            self.drain_fight();
+        if !self.mirror {
+            self.death_tick(now);
         }
     }
 
@@ -2134,6 +2186,7 @@ impl Host {
             }
             self.emit(Event::Fight(e.clone()));
             self.portal_fight_event(&e);
+            self.raise_fight_event(&e);
         }
         for (unit, killer) in died {
             self.roll_loot(unit, killer);
@@ -2144,6 +2197,7 @@ impl Host {
         for who in fell {
             self.death_wear(who);
             self.death_debt(who);
+            self.bury(who);
         }
     }
 

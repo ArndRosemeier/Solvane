@@ -120,6 +120,10 @@ pub struct CharacterSave {
     pub place: Option<Whereabouts>,
     /// Where it gets up after dying.
     pub bind: Option<Whereabouts>,
+    /// Where it fell last and has not yet recovered (`death.json`): while
+    /// it stands, the character is Tether-Fractured.
+    #[serde(default)]
+    pub gravestone: Option<crate::death::Gravestone>,
     /// Seconds played.
     pub played_s: f64,
     /// The GM switch: the game master's powers (`gm.json`) are on its bar.
@@ -320,6 +324,7 @@ impl Rules {
             home_world: n.world.clone(),
             place: None,
             bind: None,
+            gravestone: None,
             played_s: 0.0,
             gm: false,
             augments: Default::default(),

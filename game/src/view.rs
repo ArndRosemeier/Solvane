@@ -623,6 +623,88 @@ pub fn log_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, Tone)>
         Event::Cheated { who: w, said } if *w == who => {
             return Some((format!("Cheat: {said}"), Tone::Notice));
         }
+        Event::Fell {
+            who: w,
+            coin,
+            merged,
+            ..
+        } if *w == who => {
+            let mut line = "You have fallen. A gravestone marks the spot".to_string();
+            if *coin > 0 {
+                line.push_str(&format!(
+                    "; it holds {}",
+                    solvane_rules::inventory::coin_text(*coin)
+                ));
+            }
+            if *merged {
+                line.push_str(". Your older stone has crumbled into it");
+            }
+            line.push_str(". Your echo is torn: your gear serves you less until you recover it");
+            return Some((line, Tone::Taken));
+        }
+        Event::Released { who: w } if *w == who => {
+            return Some((
+                "You wake at your bind point. Walk back to your gravestone, rest at an inn, or see a temple's grave-keeper to recover it".into(),
+                Tone::Notice,
+            ));
+        }
+        Event::Raised { who: w, by } if *w == who => {
+            let name = host.player(*by).map_or("Someone".into(), |p| p.name.clone());
+            return Some((format!("{name} raises you from death"), Tone::Reward));
+        }
+        Event::Raised { who: w, by } if *by == who => {
+            let name = host.player(*w).map_or("them".into(), |p| p.name.clone());
+            return Some((format!("You raise {name}"), Tone::Reward));
+        }
+        Event::Recovered {
+            who: w,
+            how,
+            coin,
+            debt_off,
+        } if *w == who => {
+            let mut line = how.line().to_string();
+            if *coin > 0 {
+                line.push_str(&format!(
+                    ", with {}",
+                    solvane_rules::inventory::coin_text(*coin)
+                ));
+            }
+            if *debt_off >= 1.0 {
+                line.push_str(&format!(
+                    ". {} of your Ashen debt is lifted",
+                    debt_off.round() as i64
+                ));
+            }
+            return Some((line, Tone::Reward));
+        }
+        Event::Served {
+            who: w,
+            person,
+            offer,
+            paid,
+            morning,
+        } if *w == who => {
+            use solvane_rules::services::Offer;
+            let name = (host.quests().and_then(|b| b.person(person)))
+                .map_or(person.clone(), |p| p.name.clone());
+            let what = match offer {
+                Offer::Bind => format!("{name} writes your name in the book: you are bound here"),
+                Offer::Room if *morning => "You sleep the night through and wake rested".to_string(),
+                Offer::Room => "You rest a while and rise refreshed".to_string(),
+                Offer::Meal => "A hot meal by the fire: you are Well-Fed".to_string(),
+                Offer::Recall => format!("{name} says the rites over your gravestone"),
+                Offer::Bank | Offer::Train => return None,
+            };
+            let paid = if *paid > 0 {
+                format!(" ({})", solvane_rules::inventory::coin_text(*paid))
+            } else {
+                String::new()
+            };
+            return Some((format!("{what}{paid}"), Tone::Reward));
+        }
+        Event::ServiceRefused { who: w, why } if *w == who => {
+            return Some((why.clone(), Tone::Quiet));
+        }
         Event::Debt { who: w, added } if *w == who => {
             let owed = host.player(who).map_or(*added, |p| p.kit.debt.max(*added));
             return Some((

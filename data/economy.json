@@ -105,6 +105,11 @@
       "level": 15,
       "note": "Plain riding horse with common tack. Mounts from level 15."
     },
+    "inn_meal": {
+      "hours": 0.01,
+      "level": "player",
+      "note": "A hot meal at an inn: Well-Fed (services.json meal)."
+    },
     "kindling": {
       "hours": 0.002,
       "level": "player"

@@ -53,6 +53,16 @@ impl Host {
                 self.fight.refill(unit);
                 "Health and power full".to_string()
             }
+            Cheat::Die if self.fight.unit(unit).alive() => {
+                let hp = self.fight.unit(unit).hp();
+                let unhurt = self.fight.unhurt(unit);
+                self.fight.set_unhurt(unit, false);
+                self.fight.harm(unit, hp + 1.0, Cause::Status("cheat".into()));
+                self.fight.set_unhurt(unit, unhurt);
+                self.drain_fight();
+                "You died".to_string()
+            }
+            Cheat::Die => "You are already dead".to_string(),
             Cheat::KillTarget => match self.fight.unit(unit).target() {
                 Some(t) if t != unit && self.fight.unit(t).alive() => {
                     let hp = self.fight.unit(t).hp();

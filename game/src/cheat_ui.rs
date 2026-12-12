@@ -337,6 +337,9 @@ impl CheatUi {
                 if b("kill", 6.0, &kill, ButtonKind::Danger, v.target.is_some()) {
                     pick = Some(CheatPick::Cheat(Cheat::KillTarget));
                 }
+                if b("die", 7.0, "Die (try death and the gravestone)", ButtonKind::Danger, true) {
+                    pick = Some(CheatPick::Cheat(Cheat::Die));
+                }
                 // Level.
                 let cap = v.level_cap.max(1) as f32;
                 let mut level = self.level.clamp(1.0, cap);

@@ -82,7 +82,11 @@ pub fn sheet_for(
 ) -> Result<Sheet, String> {
     let race = kit.race.as_str();
     let gear = rules
-        .worn_gear(&inv.owner.class, &inv.worn(), fractured)
+        .worn_gear(
+            &inv.owner.class,
+            &inv.worn(),
+            fractured || kit.gravestone.is_some(),
+        )
         .map_err(|e| e.to_string())?;
     let mut s = rules
         .player_sheet_with(&inv.owner.class, race, inv.owner.level, &gear, "normal")

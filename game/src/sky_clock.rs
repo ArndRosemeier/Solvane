@@ -34,6 +34,18 @@ impl SkyClock {
         (world.hour_of(world_s) as f32, day as f32)
     }
 
+    /// The next time after `world_s` that the sky shows `hour` (today's if
+    /// it is still to come, else tomorrow's): a night at an inn.
+    pub fn next_hour(world: &WorldFile, world_s: f64, hour: f64) -> f64 {
+        let day = (world_s / world.clock.day_s).floor().max(0.0) as u64;
+        let today = world.world_s_at(day, hour);
+        if today > world_s {
+            today
+        } else {
+            world.world_s_at(day + 1, hour)
+        }
+    }
+
     /// The world time one sky hour after `world_s` (the F8 key: see dusk
     /// and night without waiting for them). Hours run at each phase's own
     /// pace, so this is not a fixed number of seconds.
