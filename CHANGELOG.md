@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.327 (2026-12-12)
+- Cast spells now gather in a translucent rift in front of the caster. The plane brightens as the spell leaves its centre, then fades inside the closing rim. Interruptions dim the rift without a release flash. (#309)
+
 ## 0.326 (2026-12-12)
 - **25 new story pockets across Veridia** (issue 223 part 2): the Drain Mouth, Smugglers' Steps, Old Mariner's Barrow Field, the Bandit's Chine, Harpy Ledges, Briar-Hollow Thicket, the Mill Pond, Barrow Hill, Goblin Scrap Heap, Split-Tooth Ravine, Spider Hollow, the Highland Shrine, Red-Briar Bandit Fort, Crocodile Bend, Giant's Path, Mist Ferry, Hyena Gulch, Red-Scrub Flats, Canyon Cairns, a Drake Nest, the Blood-Fang Outcamp, Bone-Cairn Ridge, Nomad Oasis Outskirts, the Dust-Devil Pan and the Contested Pillar. Each has its lore to discover and its own creatures (story_life.json). They are built from data alone: the new pocket kind `composed` lays habitat pockets as parts and dresses them with the new AssetGenerator landmarks (drain mouth, cliff stairs, ferry pier and punt, goblin scrap, shrine altar, contested pillar) and existing props. Frames and paint-over targets in `calibration/pockets/shots/story` and `reference/story`.
 

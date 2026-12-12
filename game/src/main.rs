@@ -358,6 +358,7 @@ fn combat_intents(
 struct Blows<'a> {
     host: &'a Host,
     fx: &'a SpellFx,
+    rifts: &'a Rifts,
     swing: BTreeMap<UnitId, f32>,
 }
 
@@ -375,7 +376,8 @@ impl Timing for Blows<'_> {
             .abilities
             .iter()
             .find(|a| a.id == ability);
-        if let Some(s) = a.and_then(|a| self.fx.travel_s(self.host.fight(), unit, a, distance_m)) {
+        let flight_m = self.rifts.flight_distance(unit, ability, distance_m);
+        if let Some(s) = a.and_then(|a| self.fx.travel_s(self.host.fight(), unit, a, flight_m)) {
             return s.min(2.5);
         }
         match a {
@@ -4409,6 +4411,7 @@ fn prepare_play(
             &Blows {
                 host: &host,
                 fx: &spell_fx,
+                rifts: &rifts,
                 swing: swing_times,
             },
         );
@@ -4524,11 +4527,10 @@ fn prepare_play(
                 }
                 Event::Fight(fe) => {
                     let played = spell_fx.played;
-                    spell_fx.on_event(world, fe, &bodies, host.fight());
+                    spell_fx.on_event(world, fe, &bodies, host.fight(), &mut rifts, now);
                     if let Some(review) = &mut spells {
                         review.event(world, fe, spell_fx.played > played);
                     }
-                    rifts.on_event(fe, host.fight(), &spell_fx.table, now);
                     bard_music.on_event(fe);
                     wildlife.on_fight_event(world, fe)?;
                     match fe {
@@ -4727,7 +4729,7 @@ fn prepare_play(
             }
         }
 
-        rifts.update(world, &bodies, now)?;
+        rifts.update(world, now)?;
         parts.mark(world, "events, effects, music");
         // 5. Camera and HUD (the inventory screen turns the camera to face the player).
         if let (Some(w), Some(l), Some(inv)) = (
