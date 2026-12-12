@@ -23,6 +23,8 @@
   },
   "item_value_per_point": 3.0,
   "sell_ratio": 0.25,
+  "sell_floor": 1,
+  "sell_note": "A vendor pays value × sell_ratio for a piece, rounded down, but never under sell_floor copper a piece (a stack: count × sell_floor), so nothing a player picks up is worthless.",
   "kills_per_hour": 50,
   "wage": {
     "a": 247.5,

@@ -6,7 +6,7 @@
 //! levels across its region's band, Loom-Forged pieces in a capital, the
 //! plain vendor bag, and now and then one augment rune. Prices are one formula ([`Rules::trade_mod`],
 //! [`Rules::buy_price`], [`Rules::sell_price`]): value × (1 + m) to buy and
-//! value × sell_ratio × (1 − m) to sell, where m is the faction tier's and
+//! value × sell_ratio × (1 − m) to sell (never under `sell_floor` a piece), where m is the faction tier's and
 //! the buyer's race's modifier, clamped; a tier with no price refuses trade.
 //!
 //! Everything here is a pure function of the rules and its inputs, so the
@@ -219,10 +219,14 @@ impl Rules {
     }
 
     /// Copper a vendor pays for `count` of a thing worth `value` at modifier
-    /// `m` (better standing, better price).
+    /// `m` (better standing, better price). Nothing a vendor takes is
+    /// worthless: each piece fetches at least `economy.sell_floor` copper
+    /// (Arnd, 2026-12-12: eight trophies had sold for 2 copper), so a stack
+    /// never pays less than its count times the floor.
     pub fn sell_price(&self, value: u64, count: u32, m: f32) -> u64 {
-        (value as f64 * count as f64 * self.economy.sell_ratio as f64 * (1.0 - m as f64)).floor()
-            as u64
+        let each = value as f64 * self.economy.sell_ratio as f64 * (1.0 - m as f64);
+        let paid = (each * count as f64).floor() as u64;
+        paid.max(self.economy.sell_floor * count as u64)
     }
 
     /// Checks `economy.json` → `trades` against the items.
