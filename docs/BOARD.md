@@ -17,6 +17,7 @@ Clothing references · [Results](clothing/Clothing-results.md) · [Earlier revie
 | 9 | [Solvane #248](https://github.com/ArndRosemeier/Solvane/issues/248) | On hold | Retain #244 files and steering branch. Arnd will start the next assignment when ready for a combined comparison. |
 | 10 | [Engine #356](https://github.com/ArndRosemeier/Engine/issues/356#issuecomment-7638812257) | Cloud Codex · [PR #359](https://github.com/ArndRosemeier/Engine/pull/359) | Ground cache reuse, fewer detail sets sorted, restored close-ups. `0bea25f` passed CI. Paths released. [Benchmark branch](https://github.com/ArndRosemeier/Engine/compare/f93a92c...8defe2b) for later comparison only. |
 | 11 | [Solvane #342](https://github.com/ArndRosemeier/Solvane/issues/342) | Local Astra, Skycost, Shadows, Profile | Solvane codex/horizon-{play,canopy,ridge,port} @ 568e6395. Pineward, Gnollcrag, Valenport art and pacing. Astra owns integration and release files. Avoid #223. |
+| 12 | [Solvane #344](https://github.com/ArndRosemeier/Solvane/issues/344) | Local Astra, Profile, Shadows, Skycost | Solvane codex/horizon-{play,mill,crag,fen} @ 568e6395. Brambleford, Grom-Vash, Fen. Astra owns integration, guards and release files after #343. Avoid #223. |
 
 **Shared release files.** Fetch main before each landing. Coordinate VERSION, CHANGELOG.md, pins and lockfiles on the relevant issues.
 
