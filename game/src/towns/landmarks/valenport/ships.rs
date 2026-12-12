@@ -261,7 +261,7 @@ fn wharf(h: &HarbourPlan, land: &Continent, art: &mut Art) -> EngineResult<()> {
         }
         // A timber gin at the end of the pier, with crossed stays and a
         // brass-bound tackle carrying a sling over the water.
-        let post = |x, y, z| here(deck + x, y, -3.6 + z);
+        let post = |x: f32, y: f32, z: f32| here(deck + x, y, -3.6 + z);
         for d in [-0.55, 0.55] {
             beam(&mut oak, post(0., 0., d), post(0., 5.3, d), 0.33, dark)?;
             beam(&mut oak, post(0., 0., d * 3.), post(0., 2.8, d), 0.23, tan)?;

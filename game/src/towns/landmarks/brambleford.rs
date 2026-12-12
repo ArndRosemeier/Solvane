@@ -31,9 +31,27 @@ fn frame(water: f32) -> Place {
     Place::new(AXLE.x, water, AXLE.y).with_yaw_deg((-REACH.y).atan2(REACH.x).to_degrees())
 }
 
+/// A short towpath following the dry rim of the pond and the opposite
+/// bank. Fade it out into the hay meadow. The same strip rejects trees.
+pub(crate) fn towpath(x: f32, z: f32) -> f32 {
+    use solvane_areas::noise::smoothstep;
+    if !(846.0..878.0).contains(&x) || !(-1465.0..-1410.0).contains(&z) {
+        return 0.;
+    }
+    let along = z + 1440.;
+    let axis = 857. + 0.53 * along + (along * 0.27).sin() * 1.25;
+    let width = 0.85 + (along * 0.41).sin() * 0.14;
+    (1. - smoothstep(width, width + 0.7, (x - axis).abs()))
+        * smoothstep(-1463., -1456., z)
+        * (1. - smoothstep(-1421., -1410., z))
+}
+
 /// Reserve the building, wheel race and a narrow walk around the walls.
 /// Willows can still frame the view on either side.
 pub(crate) fn clears(x: f32, z: f32) -> bool {
+    if towpath(x, z) > 0. {
+        return true;
+    }
     let d = Vec2::new(x, z) - AXLE;
     if d.length_squared() > 56.0 * 56.0 {
         return false;

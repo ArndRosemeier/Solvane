@@ -415,7 +415,9 @@ impl MapTowns {
             // and take out the crop without erasing the riverbank.
             paint.grain = 0.;
             paint.wild = 0.;
-            paint.green = paint.green.min(0.65);
+            let wear = landmarks::towpath(x, z);
+            paint.green = paint.green.min(0.65) * (1. - wear);
+            paint.earth = paint.earth.max(wear * 0.86);
         }
         Some(paint)
     }

@@ -11,7 +11,7 @@ mod brambleford;
 mod grom_vash;
 mod valenport;
 
-pub(crate) use brambleford::clears;
+pub(crate) use brambleford::{clears, towpath};
 
 // One frame for all cross beams, stringers, rail spans and inclined colliders.
 // a and b are on the centreline. Lift is measured normal to the span.
@@ -154,8 +154,8 @@ mod tests {
         let towns = MapTowns::new(land.clone());
         for (name, min_parts, min_solids) in [
             ("brambleford", 8, 6),
-            ("grom_vash", 6, 3),
-            ("valenport", 10, 17),
+            ("grom_vash", 8, 7),
+            ("valenport", 12, 27),
         ] {
             let town = towns.plan_of(name).unwrap();
             let art = Art::prepare(name, &town.plan, &land).unwrap().unwrap();

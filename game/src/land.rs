@@ -2144,8 +2144,8 @@ impl Land {
             ("willow", 843., -1410., 1.12),
             ("willow", 825., -1447., 0.83),
             ("willow", 810., -1456., 0.9),
-            ("willow", 858., -1425., 0.85),
-            ("willow", 850., -1454., 0.93),
+            ("willow", 860., -1425., 0.85),
+            ("willow", 847., -1452., 0.93),
             ("willow", 867., -1417., 1.13),
             ("oak", 832., -1410., 1.03),
             ("oak", 814., -1419., 0.92),
@@ -2164,7 +2164,8 @@ impl Land {
                 let (dx, dz) = angle.sin_cos();
                 let off = if j == 0 { 0. } else { 1.4 + j as f32 * 0.42 };
                 let (x, z) = (x + off * dx, z + off * dz);
-                if !tile.contains(x, z) || clears(x, z) || c.water_level(x, z).is_some()
+                if !tile.contains(x, z) || clears(x, z)
+                    || c.water_level(x, z).is_some_and(|w| w >= c.height(x, z))
                     || c.road_at(x, z).is_some_and(|r| r.distance < r.width_m * 0.5 + 2.)
                 {
                     continue;
