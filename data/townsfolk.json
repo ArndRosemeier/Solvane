@@ -362,6 +362,429 @@
       },
       "hair": "#3b2618",
       "pose": "idle"
+    },
+    "bess_marlowe": {
+      "wear": [
+        "briefs",
+        "med-tunic",
+        "med-hose",
+        "med-belt",
+        "leather-boots",
+        "med-jerkin"
+      ],
+      "colours": {
+        "med-tunic": "#d8c8a4",
+        "med-jerkin": "#6a4a2c",
+        "med-hose": "#4a3b2e"
+      },
+      "hair": "#2a1a10",
+      "pose": "idle"
+    },
+    "brother_anselm": {
+      "wear": [
+        "briefs",
+        "med-tunic",
+        "med-hose",
+        "med-belt",
+        "leather-boots",
+        "med-mantle"
+      ],
+      "colours": {
+        "med-tunic": "#e2dccb",
+        "med-mantle": "#5a6478",
+        "med-hose": "#3b3a40"
+      },
+      "hair": "#5b4030",
+      "pose": "idle"
+    },
+    "mercer_quill": {
+      "wear": [
+        "briefs",
+        "med-tunic",
+        "med-hose",
+        "med-belt",
+        "medieval-boots",
+        "med-mantle"
+      ],
+      "colours": {
+        "med-tunic": "#3e3a52",
+        "med-mantle": "#6b2a2a",
+        "med-hose": "#2a2a30"
+      },
+      "hair": "#8a6a44",
+      "pose": "idle"
+    },
+    "captain_dorran_vell": {
+      "wear": [
+        "briefs",
+        "med-gambeson",
+        "med-hose",
+        "med-belt",
+        "medieval-boots",
+        "med-mantle"
+      ],
+      "colours": {
+        "med-gambeson": "#7a6a4a",
+        "med-mantle": "#5a2020"
+      },
+      "hair": "#bdb3a3",
+      "pose": "guard"
+    },
+    "magister_ilsa_crane": {
+      "wear": [
+        "briefs",
+        "wizard-robe",
+        "med-belt",
+        "leather-boots"
+      ],
+      "colours": {
+        "wizard-robe": "#2a3a6a"
+      },
+      "hair": "#3a2a20",
+      "pose": "idle"
+    },
+    "sister_maelis": {
+      "wear": [
+        "briefs",
+        "med-tunic",
+        "med-hose",
+        "med-belt",
+        "leather-boots",
+        "med-mantle"
+      ],
+      "colours": {
+        "med-tunic": "#e8e0c8",
+        "med-mantle": "#b08a3a"
+      },
+      "hair": "#6b5a44",
+      "pose": "idle"
+    },
+    "finch_tollaway": {
+      "wear": [
+        "briefs",
+        "med-tunic",
+        "med-hose",
+        "med-belt",
+        "leather-boots",
+        "med-jerkin",
+        "med-mantle"
+      ],
+      "colours": {
+        "med-tunic": "#5a6a3a",
+        "med-jerkin": "#3a2a1c",
+        "med-mantle": "#2e3a2a"
+      },
+      "hair": "#1a1410",
+      "pose": "idle"
+    },
+    "the_pale_scholar": {
+      "wear": [
+        "briefs",
+        "wizard-robe",
+        "med-belt",
+        "medieval-boots"
+      ],
+      "colours": {
+        "wizard-robe": "#1e1a22"
+      },
+      "hair": "#9a8a70",
+      "pose": "idle"
+    },
+    "hob_greaves": {
+      "wear": [
+        "briefs",
+        "med-tunic",
+        "med-hose",
+        "med-belt",
+        "leather-boots",
+        "med-jerkin"
+      ],
+      "colours": {
+        "med-tunic": "#d8c8a4",
+        "med-jerkin": "#6a4a2c",
+        "med-hose": "#4a3b2e"
+      },
+      "hair": "#2a1a10",
+      "pose": "idle"
+    },
+    "mother_wren": {
+      "wear": [
+        "briefs",
+        "med-tunic",
+        "med-hose",
+        "med-belt",
+        "leather-boots",
+        "med-mantle"
+      ],
+      "colours": {
+        "med-tunic": "#e2dccb",
+        "med-mantle": "#5a6478",
+        "med-hose": "#3b3a40"
+      },
+      "hair": "#5b4030",
+      "pose": "idle"
+    },
+    "aldous_penny": {
+      "wear": [
+        "briefs",
+        "med-tunic",
+        "med-hose",
+        "med-belt",
+        "medieval-boots",
+        "med-mantle"
+      ],
+      "colours": {
+        "med-tunic": "#3e3a52",
+        "med-mantle": "#6b2a2a",
+        "med-hose": "#2a2a30"
+      },
+      "hair": "#8a6a44",
+      "pose": "idle"
+    },
+    "sergeant_hale_brack": {
+      "wear": [
+        "briefs",
+        "med-gambeson",
+        "med-hose",
+        "med-belt",
+        "medieval-boots",
+        "med-mantle"
+      ],
+      "colours": {
+        "med-gambeson": "#7a6a4a",
+        "med-mantle": "#5a2020"
+      },
+      "hair": "#bdb3a3",
+      "pose": "guard"
+    },
+    "liesl_ambrose": {
+      "wear": [
+        "briefs",
+        "med-tunic",
+        "med-hose",
+        "med-belt",
+        "leather-boots",
+        "med-jerkin",
+        "med-mantle"
+      ],
+      "colours": {
+        "med-tunic": "#5a6a3a",
+        "med-jerkin": "#3a2a1c",
+        "med-mantle": "#2e3a2a"
+      },
+      "hair": "#3a2a20",
+      "pose": "idle"
+    },
+    "tilly_goodbarrel": {
+      "wear": [
+        "briefs",
+        "med-tunic",
+        "med-hose",
+        "med-belt",
+        "leather-boots",
+        "med-jerkin"
+      ],
+      "colours": {
+        "med-tunic": "#d8c8a4",
+        "med-jerkin": "#6a4a2c",
+        "med-hose": "#4a3b2e"
+      },
+      "hair": "#6b5a44",
+      "pose": "idle"
+    },
+    "elder_bramwell_hollis": {
+      "wear": [
+        "briefs",
+        "med-tunic",
+        "med-hose",
+        "med-belt",
+        "leather-boots",
+        "med-mantle"
+      ],
+      "colours": {
+        "med-tunic": "#e2dccb",
+        "med-mantle": "#5a6478",
+        "med-hose": "#3b3a40"
+      },
+      "hair": "#1a1410",
+      "pose": "idle"
+    },
+    "dora_thistledown": {
+      "wear": [
+        "briefs",
+        "med-tunic",
+        "med-hose",
+        "med-belt",
+        "medieval-boots",
+        "med-mantle"
+      ],
+      "colours": {
+        "med-tunic": "#3e3a52",
+        "med-mantle": "#6b2a2a",
+        "med-hose": "#2a2a30"
+      },
+      "hair": "#9a8a70",
+      "pose": "idle"
+    },
+    "pip_quickfinger": {
+      "wear": [
+        "briefs",
+        "med-tunic",
+        "med-hose",
+        "med-belt",
+        "leather-boots",
+        "med-jerkin",
+        "med-mantle"
+      ],
+      "colours": {
+        "med-tunic": "#5a6a3a",
+        "med-jerkin": "#3a2a1c",
+        "med-mantle": "#2e3a2a"
+      },
+      "hair": "#2a1a10",
+      "pose": "idle"
+    },
+    "old_mags_orchard": {
+      "wear": [
+        "briefs",
+        "med-tunic",
+        "med-hose",
+        "med-belt",
+        "leather-boots",
+        "med-mantle"
+      ],
+      "colours": {
+        "med-tunic": "#e8e0c8",
+        "med-mantle": "#b08a3a"
+      },
+      "hair": "#5b4030",
+      "pose": "idle"
+    },
+    "grukka_ashbelly": {
+      "wear": [
+        "briefs",
+        "med-tunic",
+        "med-hose",
+        "med-belt",
+        "leather-boots",
+        "med-jerkin"
+      ],
+      "colours": {
+        "med-tunic": "#d8c8a4",
+        "med-jerkin": "#6a4a2c",
+        "med-hose": "#4a3b2e"
+      },
+      "hair": "#8a6a44",
+      "pose": "idle"
+    },
+    "bone_mother_shazra": {
+      "wear": [
+        "briefs",
+        "med-tunic",
+        "med-hose",
+        "med-belt",
+        "leather-boots",
+        "med-mantle"
+      ],
+      "colours": {
+        "med-tunic": "#e2dccb",
+        "med-mantle": "#5a6478",
+        "med-hose": "#3b3a40"
+      },
+      "hair": "#bdb3a3",
+      "pose": "idle"
+    },
+    "vorg_tallybone": {
+      "wear": [
+        "briefs",
+        "med-tunic",
+        "med-hose",
+        "med-belt",
+        "medieval-boots",
+        "med-mantle"
+      ],
+      "colours": {
+        "med-tunic": "#3e3a52",
+        "med-mantle": "#6b2a2a",
+        "med-hose": "#2a2a30"
+      },
+      "hair": "#3a2a20",
+      "pose": "idle"
+    },
+    "warmaster_drogg": {
+      "wear": [
+        "briefs",
+        "med-gambeson",
+        "med-hose",
+        "med-belt",
+        "medieval-boots",
+        "med-mantle"
+      ],
+      "colours": {
+        "med-gambeson": "#7a6a4a",
+        "med-mantle": "#5a2020"
+      },
+      "hair": "#6b5a44",
+      "pose": "guard"
+    },
+    "seer_kaltha": {
+      "wear": [
+        "briefs",
+        "med-tunic",
+        "med-hose",
+        "med-belt",
+        "leather-boots",
+        "med-mantle"
+      ],
+      "colours": {
+        "med-tunic": "#e8e0c8",
+        "med-mantle": "#b08a3a"
+      },
+      "hair": "#1a1410",
+      "pose": "idle"
+    },
+    "dread_oath_morgul": {
+      "wear": [
+        "briefs",
+        "wizard-robe",
+        "med-belt",
+        "medieval-boots"
+      ],
+      "colours": {
+        "wizard-robe": "#1e1a22"
+      },
+      "hair": "#9a8a70",
+      "pose": "idle"
+    },
+    "nell_hopwood": {
+      "wear": [
+        "briefs",
+        "med-tunic",
+        "med-hose",
+        "med-belt",
+        "leather-boots",
+        "med-jerkin"
+      ],
+      "colours": {
+        "med-tunic": "#d8c8a4",
+        "med-jerkin": "#6a4a2c",
+        "med-hose": "#4a3b2e"
+      },
+      "hair": "#2a1a10",
+      "pose": "idle"
+    },
+    "hedge_master_orrin": {
+      "wear": [
+        "briefs",
+        "wizard-robe",
+        "med-belt",
+        "leather-boots"
+      ],
+      "colours": {
+        "wizard-robe": "#2a3a6a"
+      },
+      "hair": "#5b4030",
+      "pose": "idle"
     }
   },
   "watch": {

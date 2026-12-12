@@ -2,6 +2,45 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.304 (2026-12-12)
+- **Sea-cliffs of the Sundered Coast vary from afar.** Their height rises and falls along the coast, big coves bite into the land, and in places the cliff gives way to a steep grassy slope, so the coast no longer reads as one even wall from the sea.
+
+## 0.303 (2026-12-12)
+- **Vendors remember** what was bought off their tables when you save and load: a piece you bought stays gone until the next day. Your buy-back list is kept with your character. Tables now restock by the world's own day, so a night at the inn brings fresh stock.
+
+## 0.302 (2026-12-12)
+- **Straight hair** no longer shows a bright streak through the strands when ambient occlusion is on. The character creator now keeps the scene's ambient occlusion setting.
+
+## 0.301 (2026-12-12)
+- **Party chat** appears above the combat log when another player joins. Press Enter to write, Enter again to send or Escape to cancel.
+- **Bram** can join a solo game as a temporary warrior with `SOLVANE_COMPANION=bram`. He follows and assists in fights. Ask him to wait or follow in party chat with “Bram, wait here” or “Bram, follow me”. He pauses with you and leaves when the session ends.
+
+## 0.300 (2026-12-12)
+- **Clothing edges** keep more skin under moving hems and between boots and trousers. The wardrobe checks each covering garment separately. An offline check measures holes in the dressed silhouette.
+
+## 0.299 (2026-12-12)
+- **Character creation** now opens on a portrait. Switch between Face and Body, turn with a drag and zoom with the wheel or the on-screen controls. Four groups expose all 22 face sliders, with a reset for each group. Choose eye colour, use the whole hair and skin palettes, or undo a roll.
+- **Five builds** give a starting point for adjusting shoulders, chest, waist, hips and thighs independently of height. Clothes and armour follow the build, including on co-op characters. Existing saves keep their proportions.
+- **Avatar materials** add local complexion colour, softer highlights, round or slit irises, groom shading and woven, leather and metal finishes. Each people has its own tunic colours.
+
+## 0.298 (2026-12-12)
+- **The last small copies of the same random numbers** (dedup sweep, Arnd: "please sweep those too"). The sound-variant and music pickers each carried their own xorshift64* (3 copies) and the loading tunnel and portal doorways the same 0..1 hash (2 copies); they now share `game/src/rng.rs` (`xorshift64_star`, `hash_unit32`), with a test pinning the numbers. Bit-identical: every pick and pattern stays where it was. The rift hash and the named-mob roll use other constants and stay their own.
+
+## 0.297 (2026-12-12)
+- **UI clicks never get lost, and every window is one kind of thing** (Arnd: cheat menu buttons sometimes dead, "a modal concept that is used everywhere"). The cause was in Engine: each skin click area was an egui Area named by its slot number in the frame, so a HUD part appearing or vanishing (target ring, hotbar, a tooltip) shifted the numbers and an old, stale area sat over the cheat menu's buttons and took the click (a test lost 162 of 200 clicks). Engine 0.296 replaces that with one input router: press, release, drag, drop, right click, wheel and Escape go to what is drawn on top, by drawing order, and `ui.window` gives every window a floor that keeps clicks and the wheel from the world, an optional modal dim, the round close button and Escape (topmost window first, then the game). Every Solvane window now uses it: cheat menu, pause and options (modal), inventory, loot, trade, player trade, bank, services, death, action bars, augments, quest talk and journal, wonders, world map, gate, place menu. The click-rule test refuses raw Escape, raw button reads and hand-made `.block(` floors (pockets.rs, neon's, still to move: issue #253).
+
+## 0.296 (2026-12-12)
+- **Mobs stand where the game puts them** (the "mobs stand on the land" misses in town runs: 28 at Valenport, 40 in the vendors run). The check measured a mob against the bare land, while the mob loop lifts a mob afloat in deep water; a newly spawned mob also ignored the water. One height (`dungeon::body_y`: the land, a dungeon's floor, or afloat) now places mobs and checks them, and a verify run reports the first miss (`mob_land_gap_first`). PC run at Valenport: 220,178 checks, none failed.
+
+## 0.295 (2026-12-12)
+- **Death, inns, grave-keepers, bankers and hall masters** (Arnd: follow the town-services recommendations, no rested XP). A fall leaves a gravestone holding the purse; release wakes the player at their bind point, and until the stone is recovered worn gear serves less (the Echo). Walking back is free; a temple's grave-keeper or a room at an inn recall it for coin; cleric Reviviscence and paladin Oath of Revival raise a fallen friend where they lie. 26 new people in five towns (`data/services.json`, quests.json `serves`/`hall`, with painted portraits): innkeepers bind, feed (Well-Fed) and rent rooms that pass the night when alone; bankers keep one vault per character (32 cells, 16 more in the inner sanctum at Warmly) and the Heirloom Chest shared by the characters of one computer, which never goes into a host's world; hall masters (Arms, Faith, Roads, Arcane, and the Dusk Lodge, open in Grom-Vash and behind a cellar door in Valenport) teach the abilities a level brings, for coin. Old saves keep every ability they have. Demos `SOLVANE_DEMO=death` and `services`; seams in `systems/SERVICES.md`; shots in `calibration/services/`.
+
+## 0.294 (2026-12-12)
+- **One copy of the small things** (Arnd: "we might have a generalization problem again"; Toolbox dedup, issue #250). Engine 0.295 brings `engine::rng` (one seeded generator and hash), `parallel::spawn_background`/`Job` (a background thread is always low priority) and `engine::env` (one meaning for every switch). The game now uses them: the 8 copies of the SplitMix64 dice in the game go through `engine::rng` with the same numbers; every game thread starts through `spawn_background` (7 of them were not low priority and could take a core from the frame: land prepare, remote player bodies, the music streams, the cheat menu's log, the start town plan); one data-file loader `data_file::read_json` replaces 21 copies of read, parse and name-the-file; `engine::env::verify_run()` replaces 15 hand reads of `ENGINE_VERIFY`; the land code shares one `dist`, `dist2` and `seg_dist` (`areas::world`). The click-rule test scans each line once and stays under 100 ms again. Engine 0.294 comes along (oak and pine bark, charred deadwood, moss).
+
+## 0.293 (2026-12-11)
+- **How test runs steer a character, written down** (Arnd, for Codex): `docs/TESTING.md`, linked from `AGENTS.md`. The intents a test sends and `Host::put_player`, every `SOLVANE_DEMO` script, start places and camera switches, how to write a new scripted check, verify runs and `report.json`, `hitch.log` and the game log, the cheat menu, and the rules for runs on Arnd's PCs (worktrees, lock files, two runs at most, muted).
+
 ## 0.292 (2026-12-11)
 - **Towns rise above their rivers** (Arnd chose this after the Valenport flood fix): a town's levelled ground rises toward the river's surface plus its bank over 60 m from the levee, so riverside streets slope up to the wall and never lie under the water beside them (`Continent::padded`; the fast test `a_river_past_a_low_town_stays_in_its_bed` checks the town beside the levee).
 - **Town streets without loose stones** (the pale bumps on Valenport's streets): towns painted their streets on the region's road set, which carries loose stones. Streets now have their own recipe role `town_street` (else the road's set without its stones), and the palette refuses a street set with stones. Valenport's streets are pale limestone setts (new set `limestone_setts`). Paint-over target and shots: `calibration/town-streets/`.

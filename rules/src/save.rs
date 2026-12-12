@@ -120,6 +120,13 @@ pub struct CharacterSave {
     pub place: Option<Whereabouts>,
     /// Where it gets up after dying.
     pub bind: Option<Whereabouts>,
+    /// Where it fell last and has not yet recovered (`death.json`): while
+    /// it stands, the character is Tether-Fractured.
+    #[serde(default)]
+    pub gravestone: Option<crate::death::Gravestone>,
+    /// Abilities within reach but not yet learned from a hall master.
+    #[serde(default)]
+    pub untrained: std::collections::BTreeSet<String>,
     /// Seconds played.
     pub played_s: f64,
     /// The GM switch: the game master's powers (`gm.json`) are on its bar.
@@ -131,6 +138,9 @@ pub struct CharacterSave {
     /// The two action bars (`bars.rs`).
     #[serde(default)]
     pub bars: crate::bars::ActionBars,
+    /// What it sold to vendors lately, newest first, to buy back (`trade.rs`).
+    #[serde(default)]
+    pub buyback: Vec<crate::trade::Sold>,
 }
 
 /// A mob that is dead in a host's world, and how long until it is back.
@@ -158,6 +168,9 @@ pub struct WorldSave {
     /// Boss ids killed for good.
     #[serde(default)]
     pub bosses_killed: Vec<String>,
+    /// What was taken off vendors' tables on the day it was saved (`trade.rs`).
+    #[serde(default)]
+    pub sold_off: Vec<crate::trade::SoldOff>,
 }
 
 /// What a player picks on the creation screen.
@@ -320,10 +333,13 @@ impl Rules {
             home_world: n.world.clone(),
             place: None,
             bind: None,
+            gravestone: None,
+            untrained: Default::default(),
             played_s: 0.0,
             gm: false,
             augments: Default::default(),
             bars: Default::default(),
+            buyback: vec![],
         })
     }
 }
@@ -397,6 +413,7 @@ impl WorldSave {
             clock_s: 0.0,
             dead: vec![],
             bosses_killed: vec![],
+            sold_off: vec![],
         }
     }
 
@@ -530,6 +547,30 @@ impl SaveDir {
         let t = std::fs::read_to_string(&p)
             .map_err(|e| err(format!("Cannot read {}: {e}", p.display())))?;
         WorldSave::from_json(&t, game).map(Some)
+    }
+
+    /// The machine's Heirloom Chest (`economy.json` bank): shared by every
+    /// character saved here, never part of a character's save.
+    pub fn heirloom_path(&self) -> PathBuf {
+        self.root.join("heirloom.json")
+    }
+
+    /// The Heirloom Chest's cells (empty if it was never saved).
+    pub fn load_heirloom(&self) -> Result<Vec<Option<crate::inventory::Stack>>, SaveError> {
+        let p = self.heirloom_path();
+        if !p.exists() {
+            return Ok(vec![]);
+        }
+        let t = std::fs::read_to_string(&p)
+            .map_err(|e| err(format!("Cannot read {}: {e}", p.display())))?;
+        serde_json::from_str(&t).map_err(|e| err(format!("{} is broken: {e}", p.display())))
+    }
+
+    pub fn save_heirloom(&self, cells: &[Option<crate::inventory::Stack>]) -> Result<PathBuf, SaveError> {
+        let p = self.heirloom_path();
+        let text = serde_json::to_string_pretty(cells).map_err(|e| err(e.to_string()))?;
+        write_rotating(&p, &text, self.backups)?;
+        Ok(p)
     }
 
     /// Deletes a character: its file moves to `<name>.json.deleted` (the

@@ -158,7 +158,7 @@ fn root() -> PathBuf {
 }
 
 fn setting(name: &str) -> Option<String> {
-    std::env::var(name).ok().filter(|v| !v.trim().is_empty())
+    engine::env::text(name)
 }
 
 /// Whether this run is silent. Arnd (2026-12-08): test runs start mute.
@@ -173,7 +173,7 @@ fn muted() -> EngineResult<bool> {
             "SOLVANE_MUTE is `{other}`: use 1 (mute) or 0 (heard)"
         ))),
         None => {
-            Ok(std::env::var_os("ENGINE_VERIFY").is_some() || setting("SOLVANE_DEMO").is_some())
+            Ok(engine::env::verify_run() || setting("SOLVANE_DEMO").is_some())
         }
     }
 }
@@ -318,10 +318,10 @@ fn click_pick(
 
 /// The fight keys (as bound in Settings): Tab targets the next foe, 1..8 (the bar shown)
 /// use the abilities on the arc, the auto-attack key (` by default) toggles auto-attack,
-/// Escape clears the target. Engine's keys lack Escape, so that comes from egui.
+/// Escape (when no window took it) clears the target.
 fn combat_intents(
     input: &Input,
-    ctx: &engine::egui::Context,
+    escape_for_game: bool,
     bar: &[Option<String>],
     auto_attack: bool,
     keys: &Keys,
@@ -340,7 +340,7 @@ fn combat_intents(
             out.push(Intent::UseAbility(id.clone()));
         }
     }
-    let esc = ctx.input(|i| i.key_pressed(engine::egui::Key::Escape));
+    let esc = escape_for_game;
     if input.pressed(keys.get(Action::AutoAttack)) {
         out.push(Intent::AutoAttack(!auto_attack));
     }
@@ -987,7 +987,7 @@ fn main() -> EngineResult<()> {
     // The player's settings (Settings screen; options.json beside the saves).
     // Test runs play on the defaults and keep nothing (SOLVANE_OPTIONS=<file>
     // gives them a file).
-    let test_run = std::env::var_os("ENGINE_VERIFY").is_some() || setting("SOLVANE_DEMO").is_some();
+    let test_run = engine::env::verify_run() || setting("SOLVANE_DEMO").is_some();
     let prefs = Rc::new(RefCell::new(
         Prefs::load(options::path(&default_save_root(), test_run)).map_err(bad)?,
     ));
@@ -1019,7 +1019,7 @@ fn main() -> EngineResult<()> {
     // out); SOLVANE_TITLE_PICK=continue shoots the shatter instead,
     // =settings opens the Settings screen over the room.
     let title_demo = demo.as_deref() == Some("title");
-    let direct = (std::env::var_os("ENGINE_VERIFY").is_some() || demo.is_some())
+    let direct = (engine::env::verify_run() || demo.is_some())
         && !front_demo
         && !title_demo;
     let mut front = if direct {
@@ -1037,7 +1037,7 @@ fn main() -> EngineResult<()> {
                 Some(list) => {
                     let mut steps = vec![(0.5, Step::NewCharacter)];
                     for (i, p) in list.split(',').enumerate() {
-                        steps.push((1.0 + 3.0 * i as f32, Step::People(p.trim().into())));
+                        steps.push((1.0 + 3.0 * i as f32, Step::preview(p)?));
                     }
                     steps
                 }
@@ -1264,13 +1264,10 @@ fn main() -> EngineResult<()> {
                     // continent, the start town's plan, the creature models)
                     // while this one keeps the window answering under the
                     // loading view; it is finished here once ready.
-                    let load = std::thread::Builder::new()
-                        .name("play load".into())
-                        .spawn(move || {
-                            engine::parallel::background_thread();
-                            prepare_play(rules, Some(c), front_demo, how)
-                        })
-                        .map_err(|e| bad(format!("play load thread: {e}")))?;
+                    let load = engine::parallel::spawn_background("play load", move || {
+                        prepare_play(rules, Some(c), front_demo, how)
+                    })
+                    .map_err(|e| bad(format!("play load thread: {e}")))?;
                     loading_play = Some(load);
                 }
                 return Ok(());
@@ -1357,7 +1354,7 @@ fn main() -> EngineResult<()> {
                 solvane_game::loading::way_in(&frame.ui, f.skin(), t.way_camera(world), frame.time);
                 // Its cost on the main thread (verify runs read it back).
                 let ms = t0.elapsed().as_secs_f32() * 1000.0;
-                if ms > way_ms && std::env::var_os("ENGINE_VERIFY").is_some() {
+                if ms > way_ms && engine::env::verify_run() {
                     eprintln!("solvane: the passage in the wall took {ms:.2} ms");
                 }
                 way_ms = way_ms.max(ms);
@@ -1532,12 +1529,10 @@ fn prepare_play(
     let map_towns = Arc::new(solvane_game::towns::MapTowns::new(continent.clone()));
     if let Some(id) = start_town_hint(&area, character.as_ref(), joining) {
         let towns = map_towns.clone();
-        std::thread::Builder::new()
-            .name("start town plan".into())
-            .spawn(move || {
-                towns.plan_of(&id);
-            })
-            .map_err(|e| bad(format!("start town plan thread: {e}")))?;
+        engine::parallel::spawn_background("start town plan", move || {
+            towns.plan_of(&id);
+        })
+        .map_err(|e| bad(format!("start town plan thread: {e}")))?;
     }
     // Which region a player stands in, and the towns one arrives at.
     let world_map = Arc::new(continent.map.clone());
@@ -1599,13 +1594,10 @@ fn prepare_play(
     let wonders_job = {
         let file = wonders_file.clone();
         let warrens = continent.dungeons.clone();
-        std::thread::Builder::new()
-            .name("wonders".into())
-            .spawn(move || {
-                engine::parallel::background_thread();
-                solvane_game::wonders::prepare(&file, &warrens)
-            })
-            .map_err(|e| bad(format!("wonders thread: {e}")))?
+        engine::parallel::spawn_background("wonders", move || {
+            solvane_game::wonders::prepare(&file, &warrens)
+        })
+        .map_err(|e| bad(format!("wonders thread: {e}")))?
     };
     let mut wonders_job = Some(wonders_job);
     let mut wonders: Option<solvane_game::wonders::Wonders> = None;
@@ -1670,7 +1662,7 @@ fn prepare_play(
     // The front-end demo plays no bot: it only enters, saves and loads back.
     let demo = !front_demo
         && setting("SOLVANE_DEMO")
-            .map_or_else(|| std::env::var_os("ENGINE_VERIFY").is_some(), |v| v != "0");
+            .map_or_else(engine::env::verify_run, |v| v != "0");
     // SOLVANE_DEMO=items: no walk and no long fight, only the items pass
     // (a one-hit gnoll in front of the player, its loot, the inventory screen).
     let items_demo = setting("SOLVANE_DEMO").is_some_and(|v| v == "items");
@@ -1732,12 +1724,19 @@ fn prepare_play(
     // SOLVANE_DEMO=trade: before a vendor, open the wares, buy, sell, buy back (trade_check.rs).
     let trade_demo = setting("SOLVANE_DEMO").is_some_and(|v| v == "trade");
     let mut trade_check = solvane_game::trade_check::TradeCheck::default();
+    // SOLVANE_DEMO=services: innkeeper, grave-keeper, banker, hall master (services_check.rs).
+    let services_demo = setting("SOLVANE_DEMO").is_some_and(|v| v == "services");
+    let mut services_check = solvane_game::services_check::ServicesCheck::default();
     // SOLVANE_DEMO=tree or fence: walk at the nearest trunk or fence (solids_check.rs).
     // Times the player was found inside a solid and put beside it.
     let mut stepped_out = 0u32;
     let mut solids_check =
         solvane_game::solids_check::SolidsCheck::from_setting(setting("SOLVANE_DEMO").as_deref());
     let solids_demo = solids_check.is_some();
+    // SOLVANE_DEMO=death: fall, release, walk back to the stone (death_check.rs).
+    let mut death_check =
+        solvane_game::death_check::DeathCheck::from_setting(setting("SOLVANE_DEMO").as_deref());
+    let death_demo = death_check.is_some();
     // SOLVANE_DEMO=swim: walk into deep water, swim, dive, come back (swim_check.rs).
     let mut swim_check =
         solvane_game::swim_check::SwimCheck::from_setting(setting("SOLVANE_DEMO").as_deref());
@@ -1825,6 +1824,10 @@ fn prepare_play(
             .map(|p| (p.id.clone(), p.name.clone()))
             .collect(),
     )?;
+    // Death: the fallen player's panel and the gravestones in the world
+    // (death_ui.rs, gravestone.rs; the rules in host_death.rs).
+    let death_ui = solvane_game::death_ui::DeathUi::new(&root().join("ui"))?;
+    let mut gravestones = solvane_game::gravestone::Gravestones::default();
     // The Wonders of Veridia book (U, wonders_ui.rs).
     let mut wonders_ui = solvane_game::wonders_ui::WondersUi::new(
         &root().join("ui"),
@@ -2129,6 +2132,12 @@ fn prepare_play(
         );
         start.yaw_deg = p.yaw_deg;
     }
+    // Gravestones remember whose world they stand in (host_death.rs).
+    host.set_world(format!(
+        "{}@{}",
+        front::WORLD,
+        character.as_ref().map_or("Lorenzo", |c| c.name.as_str())
+    ));
     let who = match &character {
         // A guest's player arrives with the host's world.
         _ if joining => PlayerId(0),
@@ -2149,6 +2158,10 @@ fn prepare_play(
         }
         None => host.join("Lorenzo", feet0.to_array(), start.yaw_deg),
     };
+    // This machine's Heirloom Chest, for its own player only (host_bank.rs).
+    if character.is_some() && !joining {
+        host.set_heirloom(who, saves.load_heirloom().map_err(|e| bad(e.0))?);
+    }
     if character.is_some() && !joining {
         let laid = host.restore_world(&world_save);
         solvane_game::glog!(
@@ -2293,13 +2306,15 @@ fn prepare_play(
     let mut belt_lantern = solvane_game::lantern::BeltLantern::new()?;
     // Armour and clothes: the worn items as garments on the player (when the wardrobe export is there).
     let outfit_looks = item_looks.clone();
-    let mut wardrobe = rig
-        .garments
-        .as_ref()
-        .map(|d| solvane_game::outfit::Wardrobe::new(d, rig.model.clone()));
+    let mut wardrobe = rig.wardrobe();
     let mut inv_ui = InventoryUi::new(&root().join("ui"), item_looks.clone())?;
     // Vendors' trading window (trade_ui.rs): the talk key by a vendor opens it.
     let mut trade_ui = solvane_game::trade_ui::TradeUi::new(&root().join("ui"), item_looks.clone())?;
+    // Innkeepers' and grave-keepers' window (service_ui.rs): the talk key by them opens it.
+    let mut service_ui = solvane_game::service_ui::ServiceUi::new(&root().join("ui"))?;
+    let bank_book = quest_book.clone();
+    let is_banker =
+        move |id: &str| bank_book.person(id).is_some_and(|p| p.serves.as_deref() == Some("banker"));
     // The world map (M) and the minimap: the land as far as the character
     // has charted it (systems/MAP.md). SOLVANE_MAP=open opens the map at
     // the start (shots), =<zoom> opens it that close (1..6).
@@ -2457,6 +2472,17 @@ fn prepare_play(
         .as_ref()
         .map_or_else(|| "Lorenzo".to_string(), |c| c.name.clone());
     let options = |name: &str| net::host_options(rules, version(), front::WORLD, name);
+    // A temporary travelling companion in an otherwise solo game. Prepare
+    // the character here, before the frame loop, just like a visiting player.
+    let companion = in_process && !demo && !front_demo
+        && setting("SOLVANE_COMPANION").is_some_and(|v| v.eq_ignore_ascii_case("bram"));
+    let mut local_friend = if in_process && (coop_demo || companion) {
+        let level = if coop_demo { 10 } else { host.player(who).expect("host").kit.level };
+        Some((demo_character(rules, "Bram", "warrior", level)?, stand_in()))
+    } else {
+        None
+    };
+    let mut party_ui = solvane_game::party_ui::PartyUi::default();
     let code_file = setting("SOLVANE_COOP_CODE_FILE");
     // Other players' bodies.
     let mut others = Others::new(
@@ -2472,6 +2498,8 @@ fn prepare_play(
 
     let mut body: Option<EntityId> = None;
     let mut mob_bodies: BTreeMap<UnitId, MobBody> = BTreeMap::new();
+    // Whether the first mob off the land was reported (verify runs).
+    let mut mob_gap_told = false;
     // Bodies whose skeleton has no head joint (no look-at for them).
     let mut headless = BTreeSet::new();
     let mut most_looking = 0usize;
@@ -2615,7 +2643,7 @@ fn prepare_play(
     // so this only keeps the window answering (events, the progress bar);
     // verify runs (fixed 1/60 s frames, slow software GPU) take bigger steps.
     let load_budget =
-        std::time::Duration::from_millis(if std::env::var_os("ENGINE_VERIFY").is_some() {
+        std::time::Duration::from_millis(if engine::env::verify_run() {
             400
         } else {
             100
@@ -2669,7 +2697,7 @@ fn prepare_play(
             version(),
             c,
         )))
-    } else if coop_demo && in_process {
+    } else if local_friend.is_some() {
         Session::Hosting(Box::new(HostSide::open(
             net::memory_hub(&relay, &my_name),
             options(&my_name),
@@ -2777,6 +2805,7 @@ fn prepare_play(
                     solvane_game::glog!("solvane: in-process host: {n:?}");
                 }
             }
+            Some(Peer::Guest(_)) if companion && paused && rules.session.pause.solo => {}
             Some(Peer::Guest(bg)) => {
                 for n in bg.step(frame.dt, |x, z| continent.height(x, z), &make) {
                     solvane_game::glog!("solvane: in-process friend: {n:?}");
@@ -2790,23 +2819,24 @@ fn prepare_play(
         for n in notices {
             match n {
                 Notice::Opened { code } => {
-                    combat_hud.say(
-                        format!("Friends can join your world with the code {code}"),
-                        "gold",
-                    );
-                    if let Some(f) = &code_file {
+                    if !companion {
+                        combat_hud.say(
+                            format!("Friends can join your world with the code {code}"),
+                            "gold",
+                        );
+                    }
+                    if let Some(f) = code_file.as_ref().filter(|_| !companion) {
                         if let Err(e) = std::fs::write(f, &code) {
                             return Err(bad(format!("SOLVANE_COOP_CODE_FILE {f}: {e}")));
                         }
                     }
-                    if coop_demo && in_process && peer.is_none() {
-                        let c = demo_character(rules, "Bram", "warrior", 10)?;
+                    if let Some((c, copy)) = local_friend.take() {
                         peer = Some(Peer::Guest(Box::new(net::BotGuest::join(
-                            net::memory_hub(&relay, "Bram"),
+                            net::memory_hub(&relay, &c.name),
                             &code,
                             version(),
                             c,
-                            stand_in(),
+                            copy,
                         ))));
                     }
                     solvane_game::glog!("solvane: the world is open to friends, code {code}");
@@ -2861,7 +2891,7 @@ fn prepare_play(
             if let Session::Guest(g) = &mut session {
                 g.leave();
             }
-            if std::env::var_os("ENGINE_VERIFY").is_some() {
+            if engine::env::verify_run() {
                 return Err(bad(format!("co-op: {reason}")));
             }
             relaunch(Some(&format!("Back from co-op: {reason}.")));
@@ -3052,53 +3082,26 @@ fn prepare_play(
         // 1. Intents: the bot on the rules tick, or the keys once a frame.
         // Escape with nothing targeted opens the game menu; a solo game pauses
         // under it (session.json pause), co-op never does.
-        let esc = frame
-            .ui
-            .ctx()
-            .input(|i| i.key_pressed(engine::egui::Key::Escape));
+        // Escape goes to the topmost window first (it closes itself: loot,
+        // trade, a player trade, books, the map, the cheat menu ...); only
+        // an Escape no window took is the game's.
+        let party = !demo && session.active() && host.in_party();
+        let show_chat = party && !paused && !inv_ui.open && !map_ui.open && !cheat_ui.open;
+        let chatting = party_ui.keys(
+            frame,
+            show_chat && host.player(who).is_some_and(|p| p.dead_since.is_none()),
+        );
+        let esc = !chatting && frame.ui.escape_for_game();
         let targeting = view::combat(&host, who).is_some_and(|v| v.target.is_some());
-        // Ctrl+Shift+F12 opens the cheat menu; Escape shuts it first.
-        let cheat_esc = !demo && cheat_ui.keys(frame);
-        let esc = esc && !cheat_esc;
-        // Escape shuts an open loot window first.
-        let shut_loot = esc && loot_click.open().is_some();
-        if shut_loot {
-            loot_click.close();
+        // Ctrl+Shift+F12 opens the cheat menu.
+        if !demo && !chatting {
+            cheat_ui.keys(frame);
         }
-        // And the trading window.
-        let shut_trade = esc && !shut_loot && trade_ui.open().is_some();
-        if shut_trade {
-            trade_ui.close();
-        }
-        // And a trade with another player (calls it off).
-        let shut_exchange =
-            esc && !shut_loot && !shut_trade && host.exchange(who).is_some();
-        if shut_exchange {
-            session.act(
-                &mut host,
-                who,
-                Intent::Exchange(solvane_game::host::ExchangeOp::Cancel),
-            );
-        }
-        if character.is_some()
-            && esc
-            && !shut_loot
-            && !shut_trade
-            && !shut_exchange
-            && (paused || !targeting)
-            && !inv_ui.open
-            && !quest_ui.open()
-            && !aug_ui.open
-            && !bar_ui.open
-            && !map_ui.open
-            && portal_menu.is_none()
-            && !prefs.borrow().ui.open
-            && !cheat_ui.open
-        {
+        if character.is_some() && esc && (paused || !targeting) {
             paused = !paused;
         }
-        // Co-op never pauses (session.json pause).
-        let frozen = paused && rules.session.pause.solo && !session.active();
+        // A local companion pauses with its player. Remote friends never pause.
+        let frozen = paused && rules.session.pause.solo && (!session.active() || companion);
         let sim_steps = if frozen { 0 } else { frame.sim.steps };
         if !frozen {
             played_s += frame.dt as f64;
@@ -3107,6 +3110,8 @@ fn prepare_play(
         }
         // Camps live by the hour of the day (who sleeps, who keeps watch).
         host.set_hour(SkyClock::sky_of(&rules.world, clock_s).0);
+        // Vendors restock by the world's day (host_trade.rs).
+        host.set_clock(clock_s);
         for _ in 0..sim_steps {
             world.begin_sim_step();
             host.tick();
@@ -3122,6 +3127,7 @@ fn prepare_play(
                 && !quest_demo
                 && !watch_demo
                 && !trade_demo
+                && !services_demo
                 && !aug_demo
                 && !bars_demo
                 && !inn_demo
@@ -3129,6 +3135,7 @@ fn prepare_play(
                 && !solids_demo
                 && !swim_demo
                 && !climb_demo
+                && !death_demo
             {
                 if let (Some(p), Some(v)) = (host.player(who).cloned(), view::combat(&host, who)) {
                     let at = v
@@ -3152,13 +3159,15 @@ fn prepare_play(
         }
         // The day and hour are on the minimap's plaque (world_map.rs).
         // Co-op: the code friends join with, and who is here.
+        let chat_hint = if party { "   Enter to chat" } else { "" };
         let coop_line = match &session {
+            Session::Hosting(_) if companion => Some(format!("Local party{chat_hint}")),
             Session::Hosting(hs) => hs.code().map(|c| {
                 let n = hs.guests().len();
                 let max = rules.session.party.max_players.saturating_sub(1);
-                format!("Co-op code {c}   {n} of {max} friends here")
+                format!("Co-op code {c}   {n} of {max} friends here{chat_hint}")
             }),
-            Session::Guest(_) => Some("Guest in a friend's world".to_string()),
+            Session::Guest(_) => Some(format!("Guest in a friend's world{chat_hint}")),
             Session::Solo => None,
         };
         if let Some(line) = coop_line {
@@ -3292,7 +3301,7 @@ fn prepare_play(
         sounds.mix(world, &levels);
         soundtrack.set_level(levels.soundtrack);
         bard_music.set_level(levels.bard);
-        if !demo && !paused {
+        if !demo && !paused && !chatting {
             let me_xz = world.world_transform(me)?.w_axis.truncate();
             map_ui.keys(frame, [me_xz.x, me_xz.z], keys.get(Action::Map));
             inv_ui.keys(
@@ -3300,13 +3309,8 @@ fn prepare_play(
                 keys.get(Action::Inventory),
                 keys.get(Action::Bags),
             );
-            aug_ui.keys(&frame.input, frame.ui.ctx(), keys.get(Action::Augments));
-            bar_ui.keys(
-                &frame.input,
-                frame.ui.ctx(),
-                keys.get(Action::ActionBars),
-                bar_shown,
-            );
+            aug_ui.keys(&frame.input, keys.get(Action::Augments));
+            bar_ui.keys(&frame.input, keys.get(Action::ActionBars), bar_shown);
             if frame.input.pressed(keys.get(Action::SwitchBar)) && !bar_ui.open {
                 bar_shown = (bar_shown + 1) % bars::BARS;
             }
@@ -3331,6 +3335,25 @@ fn prepare_play(
                 inv_ui.open = false;
                 quest_ui.close_talk();
             }
+            // By an innkeeper or a grave-keeper, their services.
+            let service_near = (talk_near.as_deref())
+                .filter(|id| quest_book.person(id).is_some_and(|p| p.serves.is_some()))
+                .filter(|id| !is_banker(id));
+            // By a banker, the vaults.
+            let banker_near = (talk_near.as_deref()).filter(|id| is_banker(id));
+            if trade_ui.bank_keys(&frame.input, frame.ui.ctx(), banker_near, keys.get(Action::Talk))
+                && trade_ui.bank_open().is_some()
+            {
+                quest_ui.close_talk();
+                service_ui.close();
+            }
+            if service_ui.keys(&frame.input, frame.ui.ctx(), service_near, keys.get(Action::Talk))
+                && service_ui.open().is_some()
+            {
+                inv_ui.open = false;
+                trade_ui.close();
+                quest_ui.close_talk();
+            }
             // By another player (and no townsperson), the talk key asks them to trade.
             let player_near = talk_near
                 .is_none()
@@ -3345,11 +3368,11 @@ fn prepare_play(
             ) {
                 session.act(&mut host, who, i);
             }
-            let speak_near = talk_near.as_deref().filter(|_| vendor_near.is_none() || talking);
+            let speak_near = (talk_near.as_deref())
+                .filter(|_| (vendor_near.is_none() && service_near.is_none() && banker_near.is_none()) || talking);
             wonders_ui.keys(&frame.input, frame.ui.ctx(), keys.get(Action::Wonders));
             for i in quest_ui.keys(
                 &frame.input,
-                frame.ui.ctx(),
                 speak_near,
                 keys.get(Action::Journal),
                 keys.get(Action::Talk),
@@ -3387,9 +3410,12 @@ fn prepare_play(
         // Where a left click landed this frame (resolved once the bodies are known).
         let mut click_at: Option<Vec2> = None;
         if !demo && !paused {
+            // Still send key releases if the player opened chat while moving.
+            let empty = chatting.then(Input::default);
+            let input = empty.as_ref().unwrap_or(&frame.input);
             let yaw = host.player(who).map_or(0.0, |p| p.yaw_deg);
             for i in controls.intents(
-                &frame.input,
+                input,
                 frame.dt,
                 yaw,
                 &mut cam,
@@ -3400,14 +3426,14 @@ fn prepare_play(
                 session.act(&mut host, who, i);
             }
             click_at = click.update(
-                frame.input.mouse_clicked(MouseButton::Left),
-                frame.input.mouse_down(MouseButton::Left),
-                frame.input.mouse_down(MouseButton::Right),
-                frame.input.cursor(),
+                input.mouse_clicked(MouseButton::Left),
+                input.mouse_down(MouseButton::Left),
+                input.mouse_down(MouseButton::Right),
+                input.cursor(),
                 frame.dt,
             );
             let (fight_keys, h) =
-                combat_intents(&frame.input, frame.ui.ctx(), &bar_ids, auto_attack, &keys);
+                combat_intents(input, esc, &bar_ids, auto_attack, &keys);
             held = h;
             // While the bars are being arranged, their keys cast nothing.
             let fight_keys: Vec<Intent> = fight_keys
@@ -3421,12 +3447,8 @@ fn prepare_play(
                     i => session.act(&mut host, who, i),
                 }
             }
-            // (The cheat menu's Library takes the wheel while it is open.)
-            let scroll = if cheat_ui.open {
-                0.0
-            } else {
-                frame.ui.ctx().input(|i| i.smooth_scroll_delta.y)
-            };
+            // The wheel zooms only when no list, map or window is under the pointer.
+            let scroll = frame.ui.wheel_for_game();
             cam.distance = (cam.distance * (-scroll * 0.003).exp()).clamp(2.0, 14.0);
         }
 
@@ -3887,11 +3909,15 @@ fn prepare_play(
                 let models = creature_models.looks.models_of(&m.creature).map_err(bad)?;
                 let model = models[m.variant % models.len()].clone();
                 let cm = &creature_models.models[&model];
-                // On the land, or on a dungeon's floor (the host knows the height).
+                // On the land, on a dungeon's floor or afloat, as when it moves.
                 let at = Vec3::new(
                     m.feet[0],
-                    solvane_game::dungeon::ground_under(
-                        &continent, m.feet[0], m.feet[2], m.feet[1],
+                    solvane_game::dungeon::body_y(
+                        &continent,
+                        m.feet[0],
+                        m.feet[2],
+                        m.feet[1],
+                        cm.height_m,
                     ),
                     m.feet[2],
                 );
@@ -3946,10 +3972,9 @@ fn prepare_play(
             mobs_held += held as u32;
             // A mob that stands still keeps its ground.
             if f.x != mb.feet.x || f.z != mb.feet.z || o.teleport.is_some() {
-                f.y = solvane_game::dungeon::ground_under(&continent, f.x, f.z, f.y);
-                // In deep water it swims after you, back and head out.
+                // On the ground; in deep water it swims after you, back and head out.
                 let tall = creature_models.models[&mb.model].height_m;
-                f.y = land::afloat_y(continent.water_level(f.x, f.z), f.y, tall);
+                f.y = solvane_game::dungeon::body_y(&continent, f.x, f.z, f.y, tall);
             }
             mb.feet = f;
             let scale = creature_models.models[&mb.model].scale;
@@ -4092,7 +4117,11 @@ fn prepare_play(
         // when the blow lands.
         let events = host.take_events();
         for e in &events {
+            party_ui.on_event(&e.event, now);
             if let Some(c) = swim_check.as_mut() {
+                c.saw(&e.event, who);
+            }
+            if let Some(c) = death_check.as_mut() {
                 c.saw(&e.event, who);
             }
             doorways.on_event(world, &e.event, now)?;
@@ -4107,6 +4136,13 @@ fn prepare_play(
                 combat_hud.say(line, style);
             }
             trade_check.saw(&e.event, who);
+            services_check.saw(&e.event, who);
+            // A room at an inn, rented alone: the night passes.
+            if let Event::Served { who: w, morning: true, .. } = &e.event {
+                if *w == who && !session.active() {
+                    clock_s = SkyClock::next_hour(&rules.world, clock_s, rules.services.room.wake_hour as f64);
+                }
+            }
             if let Some(p) = host.player(who) {
                 aug_ui.on_event(&e.event, who, &p.inventory.owner.class, now);
                 let sheet = host.fight().unit(p.unit).sheet();
@@ -4467,15 +4503,12 @@ fn prepare_play(
         {
             let ctx = frame.ui.ctx();
             // raw pointer: only a sound, for a click the UI took.
-            if ctx.input(|i| i.pointer.primary_clicked()) && ctx.wants_pointer_input() {
+            if ctx.input(|i| i.pointer.primary_clicked()) && frame.ui.pointer_over_ui() {
                 sounds.ui(world, "click")?;
             }
-            let open = inv_ui.open
-                || quest_ui.open()
-                || aug_ui.open
-                || bar_ui.open
-                || paused
-                || map_ui.open;
+            // Any window (inventory, books, map, trade, menus ...): one sound
+            // when the first opens and when the last closes.
+            let open = frame.ui.windows_open() > 0 || paused;
             if open != ui_open {
                 sounds.ui(world, if open { "open" } else { "close" })?;
                 ui_open = open;
@@ -4503,7 +4536,7 @@ fn prepare_play(
             let feet = world.world_transform(me)?.w_axis.truncate();
             let under_rock = continent.dungeon_at(feet.x, feet.z).is_some()
                 && feet.y < continent.height(feet.x, feet.z) - 1.0;
-            let toggle = !paused
+            let toggle = !paused && !chatting
                 && !frame.ui.ctx().wants_keyboard_input()
                 && frame.input.pressed(keys.get(Action::Lantern));
             let hour = SkyClock::sky_of(&rules.world, clock_s).0;
@@ -4868,6 +4901,11 @@ fn prepare_play(
                 inv_ui.open = true;
             }
         }
+        if show_chat && !paused {
+            if let Some(intent) = party_ui.draw(frame, &menu_skin) {
+                session.act(&mut host, who, intent);
+            }
+        }
         // The minimap over the HUD, or the map screen instead of it.
         if !inv_ui.open && !face_shot {
             let party: Vec<[f32; 2]> = host
@@ -4921,13 +4959,7 @@ fn prepare_play(
             }
         }
         // G opens the GM's Gate, like its place on the bar.
-        if !demo
-            && !paused
-            && portal_menu.is_none()
-            && !inv_ui.open
-            && !quest_ui.open()
-            && !aug_ui.open
-        {
+        if !demo && !paused && !chatting && portal_menu.is_none() && frame.ui.windows_open() == 0 {
             let typing = frame.ui.ctx().wants_keyboard_input();
             let gate_on = (slot_ids.iter()).find(|id| gate_spells.contains(*id));
             if let (Some(id), true, false) =
@@ -5005,6 +5037,12 @@ fn prepare_play(
         }
         if let Some(c) = swim_check.as_mut() {
             for i in c.step(&mut host, who, feet, &*continent, now) {
+                host.apply_intent(who, i);
+            }
+            c.check(world);
+        }
+        if let Some(c) = death_check.as_mut() {
+            for i in c.step(&mut host, who, feet, now) {
                 host.apply_intent(who, i);
             }
             c.check(world);
@@ -5265,6 +5303,9 @@ fn prepare_play(
             for i in inv_ui.draw(frame, &v) {
                 session.act(&mut host, who, i);
             }
+            if inv_ui.loot_closed {
+                loot_click.close();
+            }
         }
         // The trading window: shut when its vendor is out of reach (or the
         // player died); otherwise their table laid out and drawn.
@@ -5313,15 +5354,75 @@ fn prepare_play(
                 trade_ui.exchange_hint(frame, &a.name);
             }
         }
+        // A service person's window: shut out of reach (or dead), else their desk.
+        let service_near = (talk_near.as_deref())
+            .filter(|id| quest_book.person(id).is_some_and(|p| p.serves.is_some()))
+            .map(str::to_string);
+        // A banker's vaults: shut out of reach, else drawn.
+        let banker_near = service_near.clone().filter(|id| is_banker(id));
+        let service_near = service_near.filter(|id| !is_banker(id));
+        if let Some(b) = trade_ui.bank_open().map(str::to_string) {
+            match (host.bank_counter(who, &b), item_view::bank(&host, who, &b)) {
+                (Ok(_), Some(bv)) => {
+                    inv_ui.open = false;
+                    world.report("bank cells", bv.vault.len());
+                    for i in trade_ui.draw_bank(frame, &bv) {
+                        session.act(&mut host, who, i);
+                    }
+                }
+                (Err(why), _) => {
+                    trade_ui.close_bank();
+                    combat_hud.say(why, view::Tone::Quiet.style());
+                }
+                (Ok(_), None) => trade_ui.close_bank(),
+            }
+        } else if let (Some(b), false, None) = (banker_near.as_deref(), inv_ui.open, &exchange) {
+            if let Some(p) = quest_book.person(b) {
+                trade_ui.bank_hint(frame, &p.name);
+            }
+        }
+        if let Some(v) = service_ui.open().map(str::to_string) {
+            match host.desk(who, &v) {
+                Err(why) => {
+                    service_ui.close();
+                    combat_hud.say(why, view::Tone::Quiet.style());
+                }
+                Ok(desk) => {
+                    world.report("service offers", desk.offers.len());
+                    if let Some(i) = service_ui.draw(frame, &desk) {
+                        session.act(&mut host, who, i);
+                    }
+                }
+            }
+        } else if let (Some(v), false, None, None) =
+            (service_near.as_deref(), inv_ui.open, &exchange, trade_ui.open())
+        {
+            if let Some(p) = quest_book.person(v) {
+                let kind = (p.serves.as_deref()).and_then(|k| rules.service(k).ok());
+                service_ui.hint(frame, &p.name, kind.map_or("", |k| k.name.as_str()));
+            }
+        }
         if let (Some(p), Some(w)) = (host.player(who).filter(|_| !inv_ui.open), wonders.as_ref()) {
             wonders_ui.draw(frame, &w.sites, &p.kit.discovered);
         }
+        gravestones.sync(world, &host, who)?;
+        if let Some(i) = death_ui.draw(frame, &host, who) {
+            session.act(&mut host, who, i);
+        }
         if let Some(p) = host
             .player(who)
-            .filter(|_| !inv_ui.open && trade_ui.open().is_none() && !exchanging)
+            .filter(|_| {
+                !inv_ui.open
+                    && trade_ui.open().is_none()
+                    && trade_ui.bank_open().is_none()
+                    && service_ui.open().is_none()
+                    && !exchanging
+            })
         {
             let (log, level) = (p.kit.quests.clone(), p.kit.level);
-            let speak_near = talk_near.as_deref().filter(|_| vendor_near.is_none() || talking);
+            let speak_near = (talk_near.as_deref()).filter(|_| {
+                (vendor_near.is_none() && service_near.is_none() && banker_near.is_none()) || talking
+            });
             for i in quest_ui.draw(frame, &quest_book, &log, level, speak_near) {
                 session.act(&mut host, who, i);
             }
@@ -5579,6 +5680,20 @@ fn prepare_play(
             }
             trade_check.check(world, now);
         }
+        if services_demo {
+            for i in services_check.step(
+                world,
+                &mut host,
+                who,
+                &folk,
+                &mut service_ui,
+                &mut trade_ui,
+                now,
+            ) {
+                session.act(&mut host, who, i);
+            }
+            services_check.check(world, now);
+        }
         let mut bot_done = bot.phase() == solvane_game::bot::FightPhase::Done;
         if hud_demo {
             for i in hud_check.step(&mut host, who, &slot_ids, now) {
@@ -5644,17 +5759,32 @@ fn prepare_play(
         if let Some(s) = world.anim_state(me) {
             states_seen.insert(s.to_string());
         }
-        for b in mob_bodies.values() {
+        for (u, b) in &mob_bodies {
             let p = world.world_transform(b.entity)?.w_axis.truncate();
-            // On the land, or under it on a dungeon's floor.
-            let land = continent.height(p.x, p.z);
-            let floor = continent
-                .dungeon_at(p.x, p.z)
-                .and_then(|w| w.floor_below([p.x, p.y + 1.5, p.z], 5.0));
-            world.check(
-                "mobs stand on the land",
-                (p.y - land).abs() < 0.3 || floor.is_some_and(|f| (p.y - f).abs() < 0.3),
-            );
+            // Where the land, a dungeon's floor or the water holds it (the
+            // height the mob loop puts it at).
+            let tall = creature_models.models[&b.model].height_m;
+            let want = solvane_game::dungeon::body_y(&continent, p.x, p.z, p.y, tall);
+            let on_land = (p.y - want).abs() < 0.3;
+            if !on_land && !mob_gap_told {
+                // The first one that went wrong, for the verify report.
+                mob_gap_told = true;
+                let m = host.mob(*u);
+                world.report(
+                    "mob_land_gap_first",
+                    format!(
+                        "{} at {:.1} {:.1} {:.1}, belongs at {want:.1} (land {:.1}, water {:?}), alive {}",
+                        m.map_or("?", |m| m.creature.as_str()),
+                        p.x,
+                        p.y,
+                        p.z,
+                        continent.height(p.x, p.z),
+                        continent.water_level(p.x, p.z),
+                        host.fight().unit(*u).alive()
+                    ),
+                );
+            }
+            world.check("mobs stand on the land", on_land);
         }
         if bot.phase() == solvane_game::bot::FightPhase::Done {
             done_at.get_or_insert(now);
@@ -5726,7 +5856,7 @@ fn prepare_play(
             }
             // Loading takes a varying number of frames: a co-op verify run
             // asks for plenty and ends here, once its checks have run.
-            if std::env::var_os("ENGINE_VERIFY").is_some() {
+            if engine::env::verify_run() {
                 world.request_exit();
             }
         }
@@ -5799,6 +5929,7 @@ fn prepare_play(
             if paused {
                 let line = match &session {
                     Session::Solo => None,
+                    Session::Hosting(_) if companion => Some("Local party with Bram".to_string()),
                     Session::Hosting(hs) => Some(match hs.code() {
                         Some(c) => format!("Friends join with the code {c}"),
                         None => "Opening the world to friends...".to_string(),
@@ -5875,7 +6006,13 @@ fn prepare_play(
                         new.chart = charting.save();
                         // A guest saves its character; the world is the host's.
                         let guest = session.guest();
-                        let wrote = saves.save_character(&new).and_then(|_| {
+                        // The Heirloom Chest first: a crash between the two keeps
+                        // a thing twice rather than losing it.
+                        let chest = match host.heirloom_of(who).filter(|_| !guest) {
+                            Some(cells) => saves.save_heirloom(&cells).map(|_| ()),
+                            None => Ok(()),
+                        };
+                        let wrote = chest.and_then(|_| saves.save_character(&new)).and_then(|_| {
                             if guest {
                                 return Ok(());
                             }
@@ -5966,8 +6103,9 @@ fn place_menu(
     let s = ui.size();
     let h = 150.0 + places.len() as f32 * 62.0;
     let panel = Rect::from_center_size(pos2(s.x * 0.5, s.y * 0.42), vec2(380.0, h));
-    ui.block("place_menu", panel);
-    ui.titled_panel(panel, title);
+    let closed = ui
+        .window(engine::ui_skin::Window::titled("place_menu", panel, title).no_close_button())
+        .closed;
     let b = |k: f32| {
         Rect::from_min_size(
             pos2(panel.min.x + 40.0, panel.min.y + 80.0 + k * 62.0),
@@ -5992,10 +6130,7 @@ fn place_menu(
             true,
         )
         .clicked
-        || frame
-            .ui
-            .ctx()
-            .input(|i| i.key_pressed(engine::egui::Key::Escape))
+        || closed
     {
         pick = Some(None);
     }
@@ -6027,10 +6162,11 @@ fn game_menu(
     use engine::egui::{pos2, vec2, Align2, Rect};
     let ui = frame.ui.skin(skin, now).design_height(900.0);
     let s = ui.size();
-    ui.dim(0.55);
     let panel = Rect::from_center_size(pos2(s.x * 0.5, s.y * 0.5), vec2(340.0, 566.0));
-    ui.block("game_menu", panel);
-    ui.titled_panel(panel, "Paused (Esc)");
+    // Escape or the close button resume, like the Resume button.
+    let closed = ui
+        .window(engine::ui_skin::Window::titled("game_menu", panel, "Paused (Esc)").modal())
+        .closed;
     let b = |k: f32| {
         Rect::from_min_size(
             pos2(panel.min.x + 40.0, panel.min.y + 80.0 + k * 66.0),
@@ -6038,9 +6174,10 @@ fn game_menu(
         )
     };
     let mut pick = None;
-    if ui
-        .button("gm_resume", b(0.0), "Resume", ButtonKind::Primary, true)
-        .clicked
+    if closed
+        || ui
+            .button("gm_resume", b(0.0), "Resume", ButtonKind::Primary, true)
+            .clicked
     {
         pick = Some(MenuPick::Resume);
     }

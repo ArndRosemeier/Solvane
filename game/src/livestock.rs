@@ -76,10 +76,9 @@ impl StockSpec {
 
 /// A number 0..1 from a herd's seed and an animal's place in it.
 fn draw(seed: u64, i: u64) -> f32 {
-    let mut z = seed ^ i.wrapping_mul(0x9E37_79B9_7F4A_7C15);
-    z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
-    z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
-    ((z ^ (z >> 31)) >> 40) as f32 / (1u64 << 24) as f32
+    engine::rng::unit_of_u64(engine::rng::mix64(
+        seed ^ i.wrapping_mul(0x9E37_79B9_7F4A_7C15),
+    ))
 }
 
 fn data_path(root: &Path) -> PathBuf {
@@ -95,9 +94,7 @@ fn models_dir(root: &Path) -> PathBuf {
 /// stock without one.
 fn load_specs(root: &Path) -> Result<BTreeMap<String, StockSpec>, String> {
     let path = data_path(root);
-    let text = std::fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
-    let file: AnimalsFile =
-        serde_json::from_str(&text).map_err(|e| format!("{}: {e}", path.display()))?;
+    let file: AnimalsFile = crate::data_file::read_json(&path)?;
     let missing: Vec<&str> = (Stock::ALL.iter())
         .map(|s| s.key())
         .filter(|k| !file.stock.contains_key(*k))

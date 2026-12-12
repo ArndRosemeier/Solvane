@@ -132,9 +132,7 @@ pub enum Part {
 impl WondersFile {
     pub fn load(data: &Path) -> Result<WondersFile, String> {
         let p = data.join("wonders.json");
-        let text = std::fs::read_to_string(&p).map_err(|e| format!("{}: {e}", p.display()))?;
-        let f: WondersFile =
-            serde_json::from_str(&text).map_err(|e| format!("{}: {e}", p.display()))?;
+        let f: WondersFile = crate::data_file::read_json(&p)?;
         let mut ids = BTreeSet::new();
         for pl in &f.places {
             if !f.kinds.contains_key(&pl.kind) {

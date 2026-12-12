@@ -480,9 +480,7 @@ const DTYPES: [DamageType; 15] = [
 impl SoundBook {
     pub fn load(root: &Path) -> Result<Self, String> {
         let path = root.join("../data/sounds.json");
-        let text =
-            std::fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
-        serde_json::from_str(&text).map_err(|e| format!("{}: {e}", path.display()))
+        crate::data_file::read_json(&path)
     }
 
     /// The files of a set, relative to `assets/sounds/`.
@@ -952,6 +950,7 @@ impl SoundBook {
             Event::LevelUp { who, learned, .. } if *who == own && !learned.is_empty() => {
                 out.push(ui("learn").after(1.6));
             }
+            Event::Trained { who, .. } if *who == own => out.push(ui("learn")),
             Event::Said { who, .. } if *who == own => out.push(ui("said")),
             Event::Quest { who, news } if *who == own => {
                 use solvane_rules::quests::News;
@@ -1446,19 +1445,16 @@ impl Bank {
         let (ask, asked) = channel::<String>();
         let (give, got) = channel();
         let from = dir.clone();
-        std::thread::Builder::new()
-            .name("sounds".into())
-            .spawn(move || {
-                // Decoding must never take a core from the frame.
-                engine::parallel::background_thread();
-                for file in asked {
-                    let r = Sound::load(from.join(&file)).map_err(|e| e.to_string());
-                    if give.send((file, r)).is_err() {
-                        break;
-                    }
+        // Decoding must never take a core from the frame.
+        engine::parallel::spawn_background("sounds", move || {
+            for file in asked {
+                let r = Sound::load(from.join(&file)).map_err(|e| e.to_string());
+                if give.send((file, r)).is_err() {
+                    break;
                 }
-            })
-            .expect("the sound loader thread starts");
+            }
+        })
+        .expect("the sound loader thread starts");
         Bank {
             dir,
             ask,
@@ -1649,11 +1645,7 @@ impl Sounds {
     }
 
     fn rand(&mut self) -> f32 {
-        // xorshift64*: enough for picking variants.
-        self.rng ^= self.rng >> 12;
-        self.rng ^= self.rng << 25;
-        self.rng ^= self.rng >> 27;
-        ((self.rng.wrapping_mul(0x2545_f491_4f6c_dd1d) >> 40) as f32) / (1u64 << 24) as f32
+        engine::rng::unit_of_u64(crate::rng::xorshift64_star(&mut self.rng))
     }
 
     fn between(&mut self, r: [f32; 2]) -> f32 {

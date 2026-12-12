@@ -90,9 +90,7 @@ pub fn model_id(creature: &str, v: usize) -> String {
 impl HumanoidSpec {
     pub fn load(data: &Path) -> Result<HumanoidSpec, String> {
         let path = data.join(FILE);
-        let text =
-            std::fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
-        serde_json::from_str(&text).map_err(|e| format!("{}: {e}", path.display()))
+        crate::data_file::read_json(&path)
     }
 
     /// Every creature, faction, people and weapon named exists, and every
@@ -245,7 +243,7 @@ impl Humanoids {
             return Ok(true);
         }
         self.prepare(creature)?;
-        if std::env::var_os("ENGINE_VERIFY").is_some_and(|v| !v.is_empty()) {
+        if engine::env::verify_run() {
             // A verify run steps time by itself: it waits for the thread
             // (started early by `prepare`, so mostly done by now).
             let rx = self.building.remove(&faction).expect("prepared above");
@@ -280,12 +278,9 @@ impl Humanoids {
             self.rules,
             faction.clone(),
         );
-        std::thread::Builder::new()
-            .name(format!("humanoids {faction}"))
-            .spawn(move || {
-                engine::parallel::background_thread();
-                let _ = tx.send(build(root, spec, book, items, rules, f));
-            })?;
+        engine::parallel::spawn_background(format!("humanoids {faction}"), move || {
+            let _ = tx.send(build(root, spec, book, items, rules, f));
+        })?;
         self.building.insert(faction, rx);
         Ok(())
     }
@@ -474,12 +469,7 @@ fn build(
     for ((people, _), plans) in groups {
         let body = plans[0].body;
         let base = Base::find(&root, &people, body).map_err(|e| e.to_string())?;
-        let mut model = AnimatedModel::load_with(
-            base.dir.join(&base.file),
-            &base.dir,
-            &EngineLimits::default(),
-        )
-        .map_err(|e| e.to_string())?;
+        let mut model = base.crowd_model().map_err(|e| e.to_string())?;
         let mut clips: BTreeSet<String> = spec.life.values().cloned().collect();
         for p in &plans {
             let c = style_clips(spec.creatures[&p.creature].style)?;
@@ -500,12 +490,6 @@ fn build(
             let mut m = wardrobe.dress(&wear).map_err(|e| e.to_string())?;
             let look = crate::townsfolk::rolled_look(&base, body, p.seed, None);
             character::dress(&mut m, &base, &look).map_err(|e| e.to_string())?;
-            for skin in ["skin", "head"] {
-                m.set_look(skin, SurfaceLook::skin());
-            }
-            for hair in ["hair", "eyelashes", "eyebrows", "beard", "lashes"] {
-                m.set_look(hair, SurfaceLook::hair());
-            }
             let clips = style_clips(k.style)?;
             let hit_s = m
                 .find_clip(&clips.attack)

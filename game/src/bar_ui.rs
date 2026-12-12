@@ -11,7 +11,7 @@ use crate::host::Event;
 use crate::intent::{Intent, PlayerId};
 use engine::egui::{pos2, vec2, Align2, Pos2, Rect};
 use engine::prelude::*;
-use engine::ui_skin::ButtonKind;
+use engine::ui_skin::{ButtonKind, Window};
 use solvane_rules::bars::{ActionBars, BARS, SLOTS};
 use solvane_rules::data::Ability;
 use std::path::Path;
@@ -146,14 +146,12 @@ impl BarUi {
         })
     }
 
-    /// The key (N as bound in Settings) opens and closes it, Escape closes it.
-    /// `shown` is the bar the HUD shows: the window opens on it.
-    pub fn keys(&mut self, input: &Input, ctx: &engine::egui::Context, key: Key, shown: usize) {
+    /// The key (N as bound in Settings) opens and closes it (Escape and the
+    /// close button shut its window). `shown` is the bar the HUD shows: the
+    /// window opens on it.
+    pub fn keys(&mut self, input: &Input, key: Key, shown: usize) {
         if input.pressed(key) {
             self.toggle(shown);
-        }
-        if self.open && ctx.input(|i| i.key_pressed(engine::egui::Key::Escape)) {
-            self.open = false;
         }
     }
 
@@ -233,19 +231,7 @@ impl BarUi {
         let size = ui.size();
         self.width = size.x;
         if self.open {
-            let ctx = frame.ui.ctx();
-            // raw pointer: presses and right-clicks count only on a socket the
-            // arc reports hovered (screen: `mine`); the rest is drag and drop.
-            let input = ctx.input(|i| {
-                (
-                    i.pointer.primary_down(),
-                    i.pointer.primary_pressed(),
-                    i.pointer.primary_released(),
-                    i.pointer.secondary_clicked(),
-                    i.smooth_scroll_delta.y,
-                )
-            });
-            self.screen(&ui, v, now, input, &mut out);
+            self.screen(&ui, v, now, &mut out);
         }
         self.notes.retain(|(_, at)| now - at < 6.0);
         let (y0, n) = if self.open { (40.0, 1) } else { (190.0, 2) };
@@ -261,7 +247,6 @@ impl BarUi {
         ui: &SkinUi,
         v: &BarView,
         now: f32,
-        (down, pressed_now, released, right_click, wheel): (bool, bool, bool, bool, f32),
         out: &mut Vec<Intent>,
     ) {
         let size = ui.size();
@@ -270,7 +255,7 @@ impl BarUi {
         let age = now - self.opened_at;
         let fade = ease_out(age / 0.35);
         let full = Rect::from_min_size(Pos2::ZERO, size);
-        ui.block("action-bars", full);
+        let win = ui.window(Window::bare("action-bars", full).no_close_button());
         let bw = size.x.max(size.y * 16.0 / 9.0);
         let back = Rect::from_center_size(full.center(), vec2(bw, bw * 9.0 / 16.0));
         ui.picture(back, "img/augments/backdrop.webp", fade);
@@ -331,8 +316,9 @@ impl BarUi {
             .floor()
             .max(1.0);
         let max_scroll = (v.abilities.len() as f32 - visible).max(0.0);
-        let over_list = pointer.is_some_and(|p| p.x < 420.0);
-        if over_list && wheel.abs() > 0.0 {
+        let list = Rect::from_min_max(pos2(0.0, lay.list_top), pos2(420.0, lay.list_bottom));
+        let wheel = ui.wheel_rect("bars-list", list).wheel.y;
+        if wheel.abs() > 0.0 {
             self.scroll = (self.scroll - wheel / 60.0).clamp(0.0, max_scroll);
         }
         self.scroll = self.scroll.clamp(0.0, max_scroll);
@@ -391,9 +377,14 @@ impl BarUi {
             if hit.hovered {
                 hovered = Some(a.id.clone());
             }
-            if hit.pressed && self.press.is_none() && !locked && down {
-                if let Some(p) = pointer {
-                    self.press = Some((From::List(a.id.clone()), p));
+            if !locked && self.press.is_none() {
+                if hit.drag_started {
+                    self.press = Some((From::List(a.id.clone()), pointer.unwrap_or(at)));
+                    self.dragging = true;
+                } else if hit.clicked {
+                    // A click: pick it (again: put it down); the next click
+                    // on a socket places it.
+                    self.picked = if picked { None } else { Some(a.id.clone()) };
                 }
             }
         }
@@ -507,32 +498,32 @@ impl BarUi {
             if let Some(id) = bars.get(bar, i) {
                 hovered = Some(id.to_string());
             }
-            // Presses and right-clicks only when the socket itself is under
-            // the pointer, not a window drawn over the arc.
-            let mine = arc.hovered == Some(i);
-            if mine && right_click && !locked && bars.get(bar, i).is_some() {
-                new_bars.clear(bar, i);
-                changed = true;
+        }
+        // Clicks, right-clicks and drags on the sockets themselves (the arc
+        // reports them only when it is on top under the pointer).
+        if !locked {
+            if let Some(i) = arc.secondary_clicked {
+                if bars.get(bar, i).is_some() {
+                    new_bars.clear(bar, i);
+                    changed = true;
+                }
             }
-            if mine && pressed_now && !locked && self.press.is_none() {
+            if let Some(i) = arc.clicked.filter(|_| self.press.is_none()) {
                 if let Some(p) = self.picked.take() {
                     // An ability picked by a click goes where the next click lands.
                     new_bars.place(&p, bar, i);
                     changed = true;
-                } else if bars.get(bar, i).is_some() {
-                    if let Some(p) = pointer {
-                        self.press = Some((From::Socket(bar, i), p));
-                    }
+                }
+            }
+            if let Some(i) = arc.drag_started.filter(|_| self.press.is_none()) {
+                if bars.get(bar, i).is_some() {
+                    self.press = Some((From::Socket(bar, i), pointer.unwrap_or(lay.socket(i))));
+                    self.dragging = true;
                 }
             }
         }
 
-        // Drags: lift after a few points of movement; drop on a socket, or off the arc.
-        if let (Some((_, from)), Some(p)) = (&self.press, pointer) {
-            if down && p.distance(*from) > 6.0 {
-                self.dragging = true;
-            }
-        }
+        // Drags: drop on a socket, or off the arc.
         let drag_id = match &self.press {
             Some((From::List(id), _)) => Some(id.clone()),
             Some((From::Socket(b, s), _)) => bars.get(*b, *s).map(str::to_string),
@@ -546,10 +537,10 @@ impl BarUi {
                 ui.medallion("bars-drag", p, 36.0, glyph, "", true, true);
             }
         }
-        if released || !down {
+        if ui.released_anywhere() {
             if let Some((src, _)) = self.press.take() {
                 if self.dragging {
-                    match (src, drop_at(pointer)) {
+                    match (src, arc.released.or(drop_at(pointer))) {
                         (From::List(id), Some(i)) => {
                             new_bars.place(&id, bar, i);
                             changed = true;
@@ -564,13 +555,6 @@ impl BarUi {
                         }
                         (From::List(_), None) => {}
                     }
-                } else if let From::List(id) = src {
-                    // A click: pick it (again: put it down).
-                    self.picked = if self.picked.as_deref() == Some(id.as_str()) {
-                        None
-                    } else {
-                        Some(id)
-                    };
                 }
             }
             self.dragging = false;
@@ -624,7 +608,7 @@ impl BarUi {
             Glyph::Close,
             "",
         );
-        if close.clicked {
+        if close.clicked || win.closed {
             self.open = false;
         }
 

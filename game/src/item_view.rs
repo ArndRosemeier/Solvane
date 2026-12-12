@@ -682,7 +682,6 @@ pub fn trade(host: &Host, who: PlayerId, vendor: &str) -> Option<TradeView> {
             .map(|i| inv.repair_cost(rules, Loc::Worn(i)))
             .sum()
     });
-    let day_s = solvane_rules::trade::DAY_S as f32;
     Some(TradeView {
         vendor: vendor.to_string(),
         name: person.name.clone(),
@@ -697,7 +696,7 @@ pub fn trade(host: &Host, who: PlayerId, vendor: &str) -> Option<TradeView> {
         cells,
         coin,
         repair_all,
-        restock_in_s: day_s - host.time_s() % day_s,
+        restock_in_s: host.restock_in_s() as f32,
         talk: host.quests().is_some_and(|b| b.has_talk(vendor)),
     })
 }
@@ -799,6 +798,71 @@ pub fn exchange(host: &Host, who: PlayerId) -> Option<ExchangeView> {
         mine: offer(me),
         theirs: offer(1 - me),
         cells,
+        coin: inv.coin(),
+    })
+}
+
+/// One cell of the bank window: the vault, the Heirloom Chest or the bags.
+#[derive(Clone, Debug, PartialEq)]
+pub struct BankCell {
+    pub at: Loc,
+    pub card: Option<Card>,
+    /// An inner-sanctum cell that takes nothing now (things in it still come out).
+    pub locked: bool,
+}
+
+/// The bank window at one banker.
+#[derive(Clone, Debug, PartialEq)]
+pub struct BankView {
+    pub banker: String,
+    pub name: String,
+    pub title: String,
+    pub people: String,
+    pub greeting: String,
+    pub vault: Vec<BankCell>,
+    /// The vault's own cells; the rest are the inner sanctum's.
+    pub vault_slots: usize,
+    pub sanctum_open: bool,
+    /// "...opens to those who stand Warmly with the Merchant Guild".
+    pub sanctum_line: String,
+    /// Empty where the chest was not laid in (a guest on another's world).
+    pub heirloom: Vec<BankCell>,
+    pub cells: Vec<BankCell>,
+    pub coin: u64,
+}
+
+/// The bank window for `who` at `banker` (`None` if they cannot use it now).
+pub fn bank(host: &Host, who: PlayerId, banker: &str) -> Option<BankView> {
+    let rules = host.rules();
+    let door = host.bank_counter(who, banker).ok()?;
+    let person = host.quests()?.person(banker)?;
+    let inv = host.inventory(who)?;
+    let slots = rules.economy.bank.slots as usize;
+    let cell = |(at, s): (Loc, Option<&Stack>)| {
+        let locked = matches!(at, Loc::Vault(i) if i as usize >= slots) && !door.sanctum;
+        BankCell {
+            at,
+            card: s.and_then(|s| card(host, who, s, false)),
+            locked,
+        }
+    };
+    let with = door.sanctum_with.clone().unwrap_or_else(|| "the city".into());
+    Some(BankView {
+        banker: banker.to_string(),
+        name: person.name.clone(),
+        title: person.title.clone(),
+        people: person.people.clone(),
+        greeting: plain_words(&person.hail, host, who),
+        vault: inv.vault(rules).into_iter().map(cell).collect(),
+        vault_slots: slots,
+        sanctum_open: door.sanctum,
+        sanctum_line: if door.sanctum {
+            format!("The inner sanctum is open to you: you stand Warmly with {with}")
+        } else {
+            format!("The inner sanctum opens to those who stand Warmly with {with}")
+        },
+        heirloom: inv.heirloom().into_iter().map(cell).collect(),
+        cells: inv.cells().into_iter().map(cell).collect(),
         coin: inv.coin(),
     })
 }

@@ -119,21 +119,18 @@ impl TownUses {
         });
         let (tx, rx) = channel();
         let count = ids.len();
-        std::thread::Builder::new()
-            .name("town uses".into())
-            .spawn(move || {
-                engine::parallel::background_thread();
-                for (id, _) in ids {
-                    let uses = towns
-                        .plan_of(&id)
-                        .map(|p| uses_of(&id, &p.plan))
-                        .unwrap_or_default();
-                    if tx.send(uses).is_err() {
-                        return;
-                    }
+        engine::parallel::spawn_background("town uses", move || {
+            for (id, _) in ids {
+                let uses = towns
+                    .plan_of(&id)
+                    .map(|p| uses_of(&id, &p.plan))
+                    .unwrap_or_default();
+                if tx.send(uses).is_err() {
+                    return;
                 }
-            })
-            .expect("a thread for the towns' uses");
+            }
+        })
+        .expect("a thread for the towns' uses");
         TownUses {
             rx,
             list: Vec::new(),
@@ -145,7 +142,7 @@ impl TownUses {
     /// Takes what the thread found since last time. In verify runs it waits
     /// for all of it, so the same frames show the same icons.
     pub fn poll(&mut self) {
-        let wait = std::env::var_os("ENGINE_VERIFY").is_some();
+        let wait = engine::env::verify_run();
         while self.arrived < self.towns {
             let got = if wait {
                 self.rx.recv().ok()

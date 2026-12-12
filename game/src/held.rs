@@ -197,7 +197,7 @@ impl Held {
         if self.cache.contains_key(file) || self.unreadable.contains(file) {
             return Ok(true);
         }
-        let read = if std::env::var_os("ENGINE_VERIFY").is_some_and(|v| !v.is_empty()) {
+        let read = if engine::env::verify_run() {
             read_model(&self.root, file)
         } else if let Some(rx) = self.reading.get(file) {
             match rx.try_recv() {
@@ -208,13 +208,10 @@ impl Held {
         } else {
             let (tx, rx) = channel();
             let (root, name) = (self.root.clone(), file.to_string());
-            std::thread::Builder::new()
-                .name(format!("held {file}"))
-                .spawn(move || {
-                    engine::parallel::background_thread();
-                    // (The holder may be gone by now: then nobody wants the model.)
-                    let _ = tx.send(read_model(&root, &name));
-                })?;
+            engine::parallel::spawn_background(format!("held {file}"), move || {
+                // (The holder may be gone by now: then nobody wants the model.)
+                let _ = tx.send(read_model(&root, &name));
+            })?;
             self.reading.insert(file.to_string(), rx);
             return Ok(false);
         };

@@ -21,7 +21,7 @@ checksum = "366ffbaa4442f4684d91e2cd7c5ea7c4ed8add41959a31447066e279e432b618"
 [[package]]
 name = "actors-core"
 version = "0.1.0"
-source = "git+https://github.com/ArndRosemeier/Actors?rev=331b44aa9e489feebaf9e066e97cb198cdaa0bdf#331b44aa9e489feebaf9e066e97cb198cdaa0bdf"
+source = "git+https://github.com/ArndRosemeier/Actors?rev=932264ea35d7268774a68c38183bdfce530fc652#932264ea35d7268774a68c38183bdfce530fc652"
 dependencies = [
  "indexmap",
  "regex",
@@ -813,7 +813,7 @@ dependencies = [
 [[package]]
 name = "engine"
 version = "0.1.0"
-source = "git+https://github.com/ArndRosemeier/Engine?rev=f293ea911d2240299f8e8ed4c6cc0f7de15e0bec#f293ea911d2240299f8e8ed4c6cc0f7de15e0bec"
+source = "git+https://github.com/ArndRosemeier/Engine?rev=57a57c8d1e7c1c9d4e2ce3728e5e1a38143c16e3#57a57c8d1e7c1c9d4e2ce3728e5e1a38143c16e3"
 dependencies = [
  "ash",
  "bytemuck",
@@ -3979,7 +3979,7 @@ checksum = "a28ac98ddc8b9274cb41bb4d9d4d5c425b6020c50c46f25559911905610b4a88"
 [[package]]
 name = "wgpu"
 version = "25.0.2"
-source = "git+https://github.com/ArndRosemeier/Engine?rev=f293ea911d2240299f8e8ed4c6cc0f7de15e0bec#f293ea911d2240299f8e8ed4c6cc0f7de15e0bec"
+source = "git+https://github.com/ArndRosemeier/Engine?rev=57a57c8d1e7c1c9d4e2ce3728e5e1a38143c16e3#57a57c8d1e7c1c9d4e2ce3728e5e1a38143c16e3"
 dependencies = [
  "arrayvec",
  "bitflags 2.13.2",
@@ -4006,7 +4006,7 @@ dependencies = [
 [[package]]
 name = "wgpu-core"
 version = "25.0.2"
-source = "git+https://github.com/ArndRosemeier/Engine?rev=f293ea911d2240299f8e8ed4c6cc0f7de15e0bec#f293ea911d2240299f8e8ed4c6cc0f7de15e0bec"
+source = "git+https://github.com/ArndRosemeier/Engine?rev=57a57c8d1e7c1c9d4e2ce3728e5e1a38143c16e3#57a57c8d1e7c1c9d4e2ce3728e5e1a38143c16e3"
 dependencies = [
  "arrayvec",
  "bit-set",

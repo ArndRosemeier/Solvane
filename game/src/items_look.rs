@@ -84,8 +84,7 @@ impl ItemLooks {
     }
 
     fn load_path(path: &Path) -> Result<ItemLooks, String> {
-        let text = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
-        serde_json::from_str(&text).map_err(|e| format!("{}: {e}", path.display()))
+        crate::data_file::read_json(path)
     }
 
     /// The model file of a held item base at a material tier (the nearest built tier), relative

@@ -82,12 +82,18 @@ pub fn sheet_for(
 ) -> Result<Sheet, String> {
     let race = kit.race.as_str();
     let gear = rules
-        .worn_gear(&inv.owner.class, &inv.worn(), fractured)
+        .worn_gear(
+            &inv.owner.class,
+            &inv.worn(),
+            fractured || kit.gravestone.is_some(),
+        )
         .map_err(|e| e.to_string())?;
     let mut s = rules
         .player_sheet_with(&inv.owner.class, race, inv.owner.level, &gear, "normal")
         .map_err(|e| e.to_string())?;
     s.name = name.to_string();
+    // Abilities not yet learned from a hall master stay off the sheet.
+    s.abilities.retain(|a| !kit.untrained.contains(&a.id));
     rules
         .apply_augments(&mut s, &inv.owner.class, &kit.augments)
         .map_err(|e| e.to_string())?;
@@ -344,6 +350,9 @@ impl Host {
 
     /// One op on `who`'s things; refits them when something worn changed.
     pub(super) fn item_op(&mut self, who: PlayerId, op: ItemOp) {
+        if let Err(why) = self.bank_allows(who, &op) {
+            return self.emit(Event::ServiceRefused { who, why });
+        }
         let Some(p) = self.players.get_mut(&who) else {
             return;
         };

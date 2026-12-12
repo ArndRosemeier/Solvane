@@ -63,7 +63,17 @@ impl Host {
                 people: save.people.clone(),
                 look: save.look.clone(),
             });
+            if let Some(b) = &save.bind {
+                p.home = b.feet;
+            }
+            p.kit.gravestone = save.gravestone.clone();
+            p.kit.untrained = save.untrained.clone();
+            p.buyback = save.buyback.clone();
+            p.buyback.truncate(super::trade::BUYBACK_KEPT);
         }
+        // A stone left in another world is recalled; one here keeps the echo.
+        self.recall_foreign_stone(who);
+        self.refit(who);
         Ok(who)
     }
 
@@ -91,6 +101,15 @@ impl Host {
         out.gm = p.kit.gm;
         out.augments = p.kit.augments.clone();
         out.bars = p.kit.bars.clone();
+        out.gravestone = p.kit.gravestone.clone();
+        out.untrained = p.kit.untrained.clone();
+        out.buyback = p.buyback.clone();
+        out.bind = Some(Whereabouts {
+            world: world.into(),
+            map: map.into(),
+            feet: p.home,
+            yaw_deg: p.yaw_deg,
+        });
         // A dead player is saved where they get up.
         let feet = if p.dead_since.is_some() {
             p.home
@@ -134,6 +153,7 @@ impl Host {
                 })
             })
             .collect();
+        base.sold_off = self.sold_off();
         base.clock_s = clock_s;
         base.saved_at = now;
         base.game = game.into();
@@ -143,6 +163,9 @@ impl Host {
     /// Puts a saved world back: the mobs that were dead stay dead (gone, no
     /// corpse) until their time is up. Returns how many were laid down.
     pub fn restore_world(&mut self, w: &WorldSave) -> usize {
+        // Vendors' tables of the saved day keep what was bought off them.
+        self.set_clock(w.clock_s);
+        self.restore_sold_off(&w.sold_off);
         let t = self.time_s();
         let mut n = 0;
         let units: Vec<_> = self.mobs.keys().copied().collect();

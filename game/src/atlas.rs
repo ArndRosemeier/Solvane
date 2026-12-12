@@ -125,8 +125,7 @@ pub struct AtlasLook {
 impl AtlasLook {
     pub fn load(data: &Path) -> Result<AtlasLook, String> {
         let p = data.join("looks/atlas.json");
-        let t = std::fs::read_to_string(&p).map_err(|e| format!("{}: {e}", p.display()))?;
-        serde_json::from_str(&t).map_err(|e| format!("{}: {e}", p.display()))
+        crate::data_file::read_json(&p)
     }
 
     pub fn roof(&self, cover: &str) -> Rgb {
@@ -171,8 +170,7 @@ pub struct Knowledge {
 impl Knowledge {
     pub fn load(data: &Path, world: &str) -> Result<Knowledge, String> {
         let p = data.join(format!("world/{world}/knowledge.json"));
-        let t = std::fs::read_to_string(&p).map_err(|e| format!("{}: {e}", p.display()))?;
-        serde_json::from_str(&t).map_err(|e| format!("{}: {e}", p.display()))
+        crate::data_file::read_json(&p)
     }
 
     /// Whether every citizen knows the name of region `id`.
@@ -213,8 +211,7 @@ pub struct AtlasMeta {
 impl AtlasMeta {
     pub fn load(dir: &Path) -> Result<AtlasMeta, String> {
         let p = dir.join("atlas.json");
-        let t = std::fs::read_to_string(&p).map_err(|e| format!("{}: {e}", p.display()))?;
-        serde_json::from_str(&t).map_err(|e| format!("{}: {e}", p.display()))
+        crate::data_file::read_json(&p)
     }
 
     /// The level's pixel of a map point (fractional).

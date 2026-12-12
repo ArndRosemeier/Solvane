@@ -16,6 +16,8 @@ pub struct PlayerId(pub u8);
 /// What a player wants, sent when it changes (not every frame).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub enum Intent {
+    /// One group message. Only the host can supply the sender.
+    PartyChat(String),
     /// Hold a move: `forward` and `right` from -1 to 1, relative to the
     /// player's facing. Zero stops. Cancels auto-run when `forward` is not 0.
     Move { forward: f32, right: f32 },
@@ -67,6 +69,8 @@ pub enum Intent {
     Cheat(Cheat),
     /// Stop the cast in progress.
     StopCast,
+    /// Fallen: stop waiting at the body and get up at the bind point.
+    Release,
     /// Take loot from a corpse (the mob's unit id): one thing, or all of it.
     Loot { corpse: u32, index: Option<u32> },
     /// Speak to a named person (a quests.json id) standing near.
@@ -86,6 +90,8 @@ pub enum Intent {
     /// Buy, sell, buy back or mend at a vendor standing near (the host sets
     /// every price).
     Trade(crate::host::TradeOp),
+    /// Ask a town service person (innkeeper, grave-keeper) for a service.
+    Service(crate::host::ServiceOp),
     /// Trade with another player: ask, answer, lay things and coin on the
     /// table, accept, cancel (`host_exchange.rs`).
     Exchange(crate::host::ExchangeOp),
@@ -108,6 +114,8 @@ pub enum Cheat {
     SetLevel(u32),
     /// Health and every pool full, cooldowns as they are.
     Heal,
+    /// The player dies at once (to try death, release and the gravestone).
+    Die,
     /// The current target dies at once (no XP: nobody killed it).
     KillTarget,
     /// Puts the player at `feet`, facing `yaw_deg` (the game waits for the
