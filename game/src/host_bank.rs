@@ -125,7 +125,7 @@ impl Host {
         if puts_in {
             let with = door.sanctum_with.unwrap_or_else(|| "the city".into());
             return Err(format!(
-                "The inner sanctum opens to those {with} holds Warmly"
+                "The inner sanctum opens to those who stand Warmly with {with}"
             ));
         }
         Ok(())

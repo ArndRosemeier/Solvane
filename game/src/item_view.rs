@@ -824,7 +824,7 @@ pub struct BankView {
     /// The vault's own cells; the rest are the inner sanctum's.
     pub vault_slots: usize,
     pub sanctum_open: bool,
-    /// "Opens to those the Merchant Guild holds Warmly".
+    /// "...opens to those who stand Warmly with the Merchant Guild".
     pub sanctum_line: String,
     /// Empty where the chest was not laid in (a guest on another's world).
     pub heirloom: Vec<BankCell>,
@@ -858,9 +858,9 @@ pub fn bank(host: &Host, who: PlayerId, banker: &str) -> Option<BankView> {
         vault_slots: slots,
         sanctum_open: door.sanctum,
         sanctum_line: if door.sanctum {
-            format!("The inner sanctum is open to you: {with} holds you Warmly")
+            format!("The inner sanctum is open to you: you stand Warmly with {with}")
         } else {
-            format!("The inner sanctum opens to those {with} holds Warmly")
+            format!("The inner sanctum opens to those who stand Warmly with {with}")
         },
         heirloom: inv.heirloom().into_iter().map(cell).collect(),
         cells: inv.cells().into_iter().map(cell).collect(),

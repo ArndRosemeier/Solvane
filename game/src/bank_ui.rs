@@ -294,9 +294,9 @@ impl TradeUi {
             self.close_bank();
         }
         ui.label(
-            pos2(x0, 812.0),
-            Align2::LEFT_CENTER,
-            "One vault is yours in all of Veridia: any banker opens it.",
+            pos2(mid.center().x, mid.max.y - 18.0),
+            Align2::CENTER_BOTTOM,
+            "One vault is yours in all of Veridia: any banker opens it",
             "quiet",
         );
         if let Some((c, at)) = tip {
@@ -375,6 +375,10 @@ impl TradeUi {
                     accepts: !c.locked,
                 },
             );
+            // An inner-sanctum cell that takes nothing now says so.
+            if c.locked && c.card.is_none() {
+                ui.label(rect.center(), Align2::CENTER_CENTER, "Sanctum", "quiet");
+            }
             if let Some(k) = hit.dropped_from {
                 out.push((n, k, false));
             } else if hit.clicked && c.card.is_some() {
