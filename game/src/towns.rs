@@ -277,9 +277,13 @@ impl MapTowns {
     }
 
     /// A straight, controller-driven check from the road or a staircase landing.
-    pub fn pineward_walk(&self, stairs: bool) -> Option<(Vec3, Vec3, f32)> {
+    pub fn pineward_walk(&self, route: &str) -> Option<(Vec3, Vec3, f32)> {
         let g = self.pineward()?;
+        let stairs = route != "road";
         let (mut from, mut to) = g.walk(stairs);
+        if route == "inside" {
+            to = g.inside();
+        }
         from.y = self.land.height(from.x, from.z) + 0.05;
         if !stairs {
             to.y = self.land.height(to.x, to.z);
@@ -350,7 +354,7 @@ impl MapTowns {
             None
         };
         if let Some(h) = &homes {
-            lights.lanterns.extend_from_slice(&h.lamps);
+            lights.cottage_lamps.extend_from_slice(&h.lamps);
         }
         self.towns[k].cover.get_or_init(|| {
             let mut solids = town_solids_on(plan, look.interiors, &height);
@@ -466,6 +470,12 @@ fn light_inside(world: &mut World, lights: &InsideLights, here: &mut Here) -> En
                 .start(ParticleEmitter::flames(at, 0.35))?,
         );
     }
+    // Close-set lamps on either side of the door share a small room.
+    for &at in &lights.cottage_lamps {
+        here.lamps.push(
+            world.add_lamp(Lamp::point(at, Color::rgb(255, 230, 200), 0.62, 3.8).flicker(0.08))?,
+        );
+    }
     for &at in &lights.lanterns {
         (here.lamps).push(
             world.add_lamp(Lamp::point(at, Color::rgb(255, 212, 170), 3.5, 9.0).flicker(0.15))?,
@@ -481,6 +491,7 @@ fn light_inside(world: &mut World, lights: &InsideLights, here: &mut Here) -> En
 pub struct InsideLights {
     pub fires: Vec<Vec3>,
     pub lanterns: Vec<Vec3>,
+    cottage_lamps: Vec<Vec3>,
 }
 
 impl InsideLights {

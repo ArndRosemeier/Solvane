@@ -133,7 +133,8 @@
     {
       "id": "grasping_vines",
       "name": "Grasping Vines",
-      "level": 3,
+      "level": 1,
+      "mana_cost_level": 3,
       "costs": [
         {
           "resource": "mana",

@@ -119,7 +119,8 @@
     {
       "id": "clinging_darkness",
       "name": "Clinging Darkness",
-      "level": 4,
+      "level": 1,
+      "mana_cost_level": 4,
       "costs": [
         {
           "resource": "mana",

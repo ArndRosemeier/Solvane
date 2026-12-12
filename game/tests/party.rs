@@ -149,6 +149,13 @@ fn three_recruits_follow_party_requests_and_the_magician_assists() {
     server.host.apply_intent(lead, Intent::AutoAttack(true));
     for _ in 0..240 {
         advance(&mut server, &mut bots, 1);
+        // The summon takes 3 s and its cooldown exceeds this entire pull.
+        // Repeated starts here mean Orin kept breaking the cast on approach.
+        let uses = &server.host.fight().unit(mage).metrics.uses;
+        assert!(
+            uses.get("summon_elemental").copied().unwrap_or(0) <= 1,
+            "{uses:?}"
+        );
         for e in server.host.recent_events() {
             if let Event::Fight(FightEvent::Used {
                 unit,
@@ -159,6 +166,16 @@ fn three_recruits_follow_party_requests_and_the_magician_assists() {
             {
                 if *unit == mage && *target == foe {
                     eprintln!("Orin assisted with {ability}");
+                    // Count only results replicated back to the authoritative host.
+                    for who in [lead, bram, nessa, orin] {
+                        let p = server.host.player(who).unwrap();
+                        let metrics = &server.host.fight().unit(p.unit).metrics;
+                        eprintln!(
+                            "{} at {:.2}s, damage {:.0}, healed {:.0}, taken {:.0}, abilities {:?}",
+                            p.name, server.host.time_s(), metrics.damage_done, metrics.healing_done,
+                            metrics.damage_taken, metrics.uses
+                        );
+                    }
                     assert!(bots.iter().all(|b| b.world().players().count() == 4));
                     return;
                 }

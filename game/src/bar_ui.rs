@@ -695,6 +695,7 @@ impl BarUi {
         y += 26.0;
         let mut facts = vec![match a.target {
             solvane_rules::data::TargetKind::Enemy => "on a foe".to_string(),
+            solvane_rules::data::TargetKind::Ally => "on a friend or yourself".to_string(),
             solvane_rules::data::TargetKind::Caster => "on yourself".to_string(),
         }];
         if a.cooldown > 0.0 {

@@ -89,7 +89,7 @@ level 10 (`Kit::default()`), muted, on default settings, keeping no options or s
 | `gate` | A GM opens the Gate to a line of `data/world/veridia/destinations.json` (`SOLVANE_GATE_TO=<id>`, default `oakhaven`) and walks through. `SOLVANE_GATE_SINK=<m>`: the far door that deep. | `gate.rs` |
 | `inn` | Needs `SOLVANE_START=<town>:inn` (or another open house): walks in through the door. | `main.rs` |
 | `quests` | Before a quest giver: hail, take the quest, open the journal. `SOLVANE_QUEST_GIVER=<person id>`. | `quest_check.rs` |
-| `factions` | With a scratch `SOLVANE_SAVES`, check a new Morvath human necromancer beside the watch, then open J → Factions. `SOLVANE_FACTION_RACE=elf` or `sylvan` keeps a new ranger at the woodland start. For either woodland race, `SOLVANE_FACTION_WALK=road` passes under the bridge and `stairs` walks up to a porch. Check `watch_seconds` exceeds 12 for either walk. Leave the start unset. Check `watch_seconds` reaches at least 8 and inspect `starter_standing`. | `main.rs` |
+| `factions` | With a scratch `SOLVANE_SAVES`, check a new Morvath human necromancer beside the watch, then open J → Factions. `SOLVANE_FACTION_RACE=elf` or `sylvan` keeps a new ranger at the woodland start. For either woodland race, `SOLVANE_FACTION_WALK=road` passes under the bridge and `stairs` walks up to a porch. `inside` continues through the green cottage door to Rowan. Check `watch_seconds` exceeds 12 and `pineward_stock` is positive indoors. Leave the start unset. Check `watch_seconds` reaches at least 8 and inspect `starter_standing`. | `main.rs` |
 | `watch` | With `SOLVANE_START=<town>`: before the first guard of the watch once it stands. | `main.rs` |
 | `trade` | Before a vendor: wares, buy, sell, buy back; then a second player trades with them. `SOLVANE_VENDOR=<person id>`. | `trade_check.rs` |
 | `services` | A level 10 paladin visits the town's innkeeper (bind, meal, room with a gravestone waiting), grave-keeper, banker (vault in and out) and Hall of Arms master (learns a lesson). Use `SOLVANE_START=valenport`; town runs need the PC. | `services_check.rs` |
@@ -107,6 +107,40 @@ level 10 (`Kit::default()`), muted, on default settings, keeping no options or s
 | `title` | The title screen: a plate picked at 8 s, New Character at 12 s. `SOLVANE_TITLE_PICK=continue`, `settings` or `none`. | `title.rs` |
 
 The module comment at the top of each `*_check.rs` has the exact verify command it was made for.
+
+## First-hour routes
+
+The accelerated playtest is a slow check. After approval, follow the PC rules
+below and run it from the workspace root with a fresh local report path.
+
+```powershell
+$env:SOLVANE_MUTE = "1"
+cargo run --locked -p solvane_game --example first_hour -- "$env:TEMP\first-hour.json"
+```
+
+This plays a human paladin, elf magician, halfling ranger and orc warrior.
+Each starts with a new character, takes the market errand, chooses a side,
+visits a landmark, hunts and loots local targets and tries to finish the
+town story. Once the story ends the character continues hunting for the
+rest of the simulated hour. The report lists level times, earned XP by
+source, travel, combat, recovery, deaths, abilities used and upgrades
+actually equipped. A fallen character releases at the bind point and
+resumes the quest using the existing journal. An incomplete route makes the command fail after
+the report is written.
+
+Use these figures to spot progression gaps. The host resolves ordinary
+intents at 20 Hz with the generated starter patrols, NPC posts and map
+sites. The driver knows destinations and targets. It skirts nearby patrols on flat ground
+and allows five seconds to read each reply.
+It omits other camps, guards, town geometry, navigation choices and
+terrain. Check the real approach separately using the muted native runs.
+For companion effectiveness, the slow party test plays three actual
+guest seats over the memory relay. Run it with `--nocapture` to see each
+player's damage, healing and actions at the magician's first offensive cast.
+
+```powershell
+cargo test --locked -p solvane_game --test party -- --ignored --nocapture
+```
 
 ## Party chat and Bram
 

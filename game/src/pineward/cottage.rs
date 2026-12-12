@@ -1,12 +1,44 @@
 //! Pineward cottages, in metres above the deck. The front gable faces -Z.
 //! See calibration/pineward/concept/{approach,porch}.png.
 
-use crate::land::{add_box, quad};
+use crate::land::{add_box, add_cylinder, quad};
 use engine::prelude::*;
 use engine::rng::SplitMix64;
 use std::f32::consts::{FRAC_PI_2, PI};
 
-const WALL: f32 = 2.28;
+const WALL: f32 = 2.54;
+const HALF: f32 = 2.05;
+pub(super) const DEPTH: f32 = 1.6;
+const JAMB: f32 = 0.79;
+const HEAD: f32 = WALL - 0.18;
+
+/// Local metres from the deck centre. Mutate only via cottage.
+pub(super) struct Cottage {
+    pub mesh: Mesh,
+    pub lining: Mesh,
+    pub room: Mesh,
+    pub solids: Vec<(Place, Vec3)>,
+    pub lamps: [Vec3; 2],
+}
+
+type Boxes = Vec<(Place, Vec3)>;
+
+/// A standing timber supplies the exact same box to movement and sight.
+/// Wall and door frames turn about Y only.
+fn timber(
+    m: &mut Mesh,
+    boxes: &mut Boxes,
+    frame: Mat4,
+    centre: [f32; 3],
+    size: [f32; 3],
+    color: Color,
+) -> EngineResult<()> {
+    let at = frame.transform_point3(centre.into());
+    let dir = frame.transform_vector3(Vec3::Z);
+    let p = Place::new(at.x, at.y, at.z).with_yaw_deg(dir.x.atan2(dir.z).to_degrees());
+    boxes.push((p, Vec3::from_array(size) * 0.5));
+    block(m, frame, centre, size, color)
+}
 
 fn block(
     m: &mut Mesh,
@@ -31,23 +63,46 @@ fn brace(m: &mut Mesh, frame: Mat4, a: Vec3, b: Vec3, width: f32, wood: Color) -
 /// split the visible grain along the cut of each board.
 fn siding(
     m: &mut Mesh,
+    lining: &mut Mesh,
+    boxes: &mut Boxes,
     frame: Mat4,
     half: f32,
     rise: f32,
+    doorway: bool,
     rng: &mut SplitMix64,
 ) -> EngineResult<()> {
     let back = rgb(53, 38, 28);
     let pine = rgb(133, 95, 64);
-    block(
-        m,
-        frame,
-        [0., WALL / 2., 0.07],
-        [half * 2., WALL, 0.14],
-        back,
-    )?;
+    // Build the two piers separately. Neither backing, grain nor collider
+    // can span the threshold. Only the gable above is full width.
+    if doorway {
+        let pier = (half - JAMB) * 0.5;
+        for side in [-1., 1.] {
+            let at = frame * Mat4::from_translation(Vec3::X * (side * (JAMB + pier)));
+            siding(m, lining, boxes, at, pier, 0., false, rng)?;
+        }
+        timber(
+            m,
+            boxes,
+            frame,
+            [0., (WALL + HEAD) * 0.5, 0.07],
+            [JAMB * 2., WALL - HEAD, 0.14],
+            back,
+        )?;
+    } else {
+        timber(
+            m,
+            boxes,
+            frame,
+            [0., WALL / 2., 0.07],
+            [half * 2., WALL, 0.14],
+            back,
+        )?;
+    }
     // The triangular gables are carried on the two end walls only.
     let gable = if rise > 0. { 9 } else { 0 };
-    for row in 0..12 + gable {
+    let first = if doorway { 12 } else { 0 };
+    for row in first..12 + gable {
         let (y, h, width) = if row < 12 {
             (row as f32 * WALL / 12., WALL / 12., half)
         } else {
@@ -62,6 +117,22 @@ fn siding(
         } else {
             (width - half / 9.).max(0.035)
         };
+        // The inside faces are lighter sawn timber, with a reveal
+        // between courses. Close the triangular gables from within too.
+        let inside = |x, y| Vec3::new(x, y, 0.142);
+        let edge = if row < 12 { y + h - 0.006 } else { y + h };
+        quad(
+            lining,
+            &frame,
+            [
+                inside(-width, y),
+                inside(width, y),
+                inside(top, edge),
+                inside(-top, edge),
+            ],
+            Vec3::Z,
+            rgb(183, 199, 205).lerp(rgb(246, 244, 230), (z + 0.026) * 70.),
+        )?;
         quad(
             m,
             &frame,
@@ -103,7 +174,38 @@ fn siding(
     Ok(())
 }
 
-fn window(m: &mut Mesh, glass: &mut Mesh, frame: Mat4, scale: f32) -> EngineResult<()> {
+/// The two sides of each frosted sash have opposite lighting schedules.
+fn window(
+    m: &mut Mesh,
+    glass: &mut Mesh,
+    day: &mut Mesh,
+    frame: Mat4,
+    scale: f32,
+) -> EngineResult<()> {
+    let inward = Mat4::from_translation(Vec3::Z * 0.147) * Mat4::from_rotation_y(PI);
+    sash(
+        m,
+        glass,
+        frame,
+        scale,
+        [rgb(255, 194, 88), rgb(255, 154, 58)],
+    )?;
+    sash(
+        m,
+        day,
+        frame * inward,
+        scale,
+        [rgb(63, 104, 121), rgb(125, 170, 195)],
+    )
+}
+
+fn sash(
+    m: &mut Mesh,
+    glass: &mut Mesh,
+    frame: Mat4,
+    scale: f32,
+    pane: [Color; 2],
+) -> EngineResult<()> {
     let at = frame * Mat4::from_scale(Vec3::splat(scale));
     let frame = rgb(80, 51, 30);
     let trim = rgb(150, 106, 61);
@@ -112,12 +214,7 @@ fn window(m: &mut Mesh, glass: &mut Mesh, frame: Mat4, scale: f32) -> EngineResu
     for s in [-1., 1.] {
         block(m, at, [s * 0.378, 0., -0.09], [0.084, 1.04, 0.12], trim)?;
         block(m, at, [0., s * 0.467, -0.108], [0.97, 0.097, 0.19], trim)?;
-        for row in [-1., 1.] {
-            let glow = if row > 0. {
-                rgb(255, 154, 58)
-            } else {
-                rgb(255, 194, 88)
-            };
+        for (row, glow) in [(-1., pane[0]), (1., pane[1])] {
             block(
                 glass,
                 at,
@@ -132,96 +229,320 @@ fn window(m: &mut Mesh, glass: &mut Mesh, frame: Mat4, scale: f32) -> EngineResu
     Ok(())
 }
 
-fn entrance(m: &mut Mesh, glass: &mut Mesh, front: Mat4, paint: Color) -> EngineResult<()> {
+/// A pair of plank doors latched back against the jambs. Keep both leaves
+/// inside, out of the way of people crossing the porch to the bridge.
+fn entrance(
+    m: &mut Mesh,
+    glass: &mut Mesh,
+    boxes: &mut Boxes,
+    front: Mat4,
+    paint: Color,
+) -> EngineResult<Vec3> {
     let iron = rgb(42, 38, 31);
     let oak = rgb(138, 92, 52);
-
-    block(
-        m,
-        front,
-        [0., 1.02, -0.040],
-        [1.11, 2.04, 0.05],
-        rgb(44, 30, 18),
-    )?;
-    for i in -3..=3 {
-        let tint = paint.lerp(oak, if i % 2 == 0 { 0.14 } else { 0.04 });
+    for side in [-1., 1.] {
         block(
             m,
             front,
-            [i as f32 * 0.144, 1.03, -0.078],
-            [0.138, 1.98, 0.045],
-            tint,
-        )?;
-    }
-    for s in [-1., 1.] {
-        block(m, front, [s * 0.56, 1.06, -0.09], [0.105, 2.12, 0.19], oak)?;
-        block(
-            m,
-            front,
-            [0., 1.04 + s * 1.01, -0.115],
-            [1.32, 0.118, 0.198],
+            [side * (JAMB + 0.045), HEAD / 2., -0.07],
+            [0.105, HEAD, 0.16],
             oak,
         )?;
-        block(
+        let leaf = front
+            * Mat4::from_translation(Vec3::new(side * (JAMB - 0.04), 0., 0.43))
+            * Mat4::from_rotation_y(side * FRAC_PI_2);
+        timber(
             m,
-            front,
-            [-0.343, 1.04 + s * 0.67, -0.121],
-            [0.38, 0.058, 0.04],
-            iron,
+            boxes,
+            leaf,
+            [0., HEAD / 2., 0.],
+            [0.76, HEAD - 0.09, 0.052],
+            paint,
         )?;
-        block(
-            m,
-            front,
-            [-0.46, 1.04 + s * 0.67, -0.134],
-            [0.049, 0.14, 0.037],
-            iron,
-        )?;
-    }
-    block(m, front, [0.361, 1.01, -0.12], [0.08, 0.26, 0.058], iron)?;
-    block(
-        m,
-        front,
-        [0.342, 1.01, -0.176],
-        [0.115, 0.045, 0.077],
-        rgb(190, 130, 54),
-    )?;
-    // A lantern hanging clear of the lintel from an oak peg.
-    block(m, front, [0.73, 2.147, -0.254], [0.079, 0.088, 0.57], oak)?;
-    block(m, front, [0.73, 2.024, -0.415], [0.023, 0.19, 0.023], iron)?;
-    block(
-        glass,
-        front,
-        [0.73, 1.81, -0.415],
-        [0.154, 0.238, 0.154],
-        rgb(255, 205, 118),
-    )?;
-    for s in [-1., 1.] {
-        block(
-            m,
-            front,
-            [0.73, 1.81 + s * 0.131, -0.415],
-            [0.222, 0.034, 0.222],
-            iron,
-        )?;
-        for t in [-1., 1.] {
+        for i in -2..=2 {
+            let shade = paint.lerp(oak, if i % 2 == 0 { 0.14 } else { 0.04 });
             block(
                 m,
-                front,
-                [0.73 + s * 0.077, 1.81, -0.415 + t * 0.077],
+                leaf,
+                [i as f32 * 0.15, HEAD / 2., -0.034],
+                [0.144, HEAD - 0.12, 0.018],
+                shade,
+            )?;
+        }
+        for y in [0.34, HEAD - 0.34] {
+            block(m, leaf, [0., y, -0.056], [0.74, 0.055, 0.029], iron)?;
+        }
+        block(
+            m,
+            leaf,
+            [-side * 0.28, 1.05, -0.071],
+            [0.06, 0.21, 0.08],
+            rgb(178, 125, 49),
+        )?;
+    }
+
+    // Split firewood tucked beneath the flower boxes.
+    for side in [-1., 1.] {
+        for row in 0..3 {
+            for i in 0..4 - row {
+                let centre = Vec3::new(
+                    side * 1.38 + (i as f32 + row as f32 * 0.5 - 1.5) * 0.17,
+                    0.089 + row as f32 * 0.144,
+                    -DEPTH - 0.22,
+                );
+                let length = 0.30 + ((row * 3 + i) % 4) as f32 * 0.026;
+                let log = Mesh::cylinder(centre, Vec3::Z, 0.088, length, 8, rgb(82, 56, 35))?;
+                let cut = Mesh::cylinder(
+                    centre - Vec3::Z * (length / 2.),
+                    Vec3::Z,
+                    0.069,
+                    0.01,
+                    8,
+                    rgb(171, 126, 76),
+                )?;
+                m.append_translated(&log, Vec3::ZERO)?;
+                m.append_translated(&cut, Vec3::ZERO)?;
+            }
+        }
+    }
+    block(m, front, [0.86, 2.29, -0.24], [0.079, 0.088, 0.54], oak)?;
+    lamp(m, glass, Vec3::new(0.86, 1.96, -DEPTH - 0.41))
+}
+
+/// Model and light share one anchor, inside and out.
+fn lamp(m: &mut Mesh, glass: &mut Mesh, centre: Vec3) -> EngineResult<Vec3> {
+    let iron = rgb(42, 38, 31);
+    m.add_box(centre + Vec3::Y * 0.21, [0.023, 0.19, 0.023], iron)?;
+    glass.add_box(centre, [0.154, 0.238, 0.154], rgb(255, 205, 118))?;
+    for s in [-1., 1.] {
+        m.add_box(centre + Vec3::Y * (s * 0.131), [0.222, 0.034, 0.222], iron)?;
+        for t in [-1., 1.] {
+            m.add_box(
+                centre + Vec3::new(s * 0.077, 0., t * 0.077),
                 [0.014, 0.25, 0.014],
                 iron,
             )?;
         }
     }
+    Ok(centre)
+}
+
+/// Bryn's supper roll in clay. Five green bowls and Kit's pale one
+/// separated at the end of the shelf, each with a slipped rim.
+fn supper_roll(m: &mut Mesh) -> EngineResult<()> {
+    let rim = rgb(218, 192, 132);
+    for i in 0..6 {
+        let (x, glaze) = if i == 5 {
+            (0.826, rgb(195, 207, 204))
+        } else {
+            (-0.81 + i as f32 * 0.294, rgb(45, 99, 94))
+        };
+        let at = Mat4::from_translation(Vec3::new(x, 1.952, 1.30));
+        let point = |k: i32, r: f32, h: f32| {
+            let (s, c) = (k as f32 * PI / 6.).sin_cos();
+            Vec3::new(r * c, h, r * s)
+        };
+        for k in 0..12 {
+            let out = point(k, 1., 0.) + point(k + 1, 1., 0.);
+            for (r, y, top, h, color, normal) in [
+                (0.057, 0., 0.121, 0.088, glaze, out - Vec3::Y),
+                (0.121, 0.088, 0.127, 0.104, rim, out),
+                (0.127, 0.104, 0.111, 0.104, rim, Vec3::Y),
+                (0.111, 0.104, 0.045, 0.013, glaze, Vec3::Y - out),
+            ] {
+                quad(
+                    m,
+                    &at,
+                    [
+                        point(k, r, y),
+                        point(k + 1, r, y),
+                        point(k + 1, top, h),
+                        point(k, top, h),
+                    ],
+                    normal,
+                    color,
+                )?;
+            }
+        }
+        add_cylinder(m, &at, Vec3::new(0.113, 0.013, 0.113), glaze)?;
+    }
     Ok(())
+}
+
+/// A wool runner leads to the keeper's shelves. The other house is a bunk
+/// for the night watch. Keep a clear aisle and space to stand by the desk.
+fn furnish(
+    m: &mut Mesh,
+    lining: &mut Mesh,
+    glass: &mut Mesh,
+    boxes: &mut Boxes,
+    variant: u32,
+    paint: Color,
+) -> EngineResult<Vec3> {
+    let oak = rgb(110, 67, 40);
+    let honey = rgb(169, 113, 59);
+    let flax = rgb(221, 193, 147);
+    let green = rgb(65, 93, 73);
+    let red = rgb(137, 54, 32);
+    let beam = rgb(181, 176, 171);
+    let board = rgb(242, 231, 206);
+    let room = Mat4::IDENTITY;
+    // Shaded beams tie the gables together. A brass lantern hangs
+    // above the work surface, off the player's line of sight.
+    for z in [-1.22, 0.42, 1.28] {
+        lining.add_box([0., WALL - 0.06, z], [3.84, 0.14, 0.155], beam)?;
+    }
+    m.add_box([0., 0.014, -0.15], [1.32, 0.022, 2.25], paint)?;
+    for side in [-1., 1.] {
+        for dx in [0.49, 0.60] {
+            m.add_box([side * dx, 0.027, -0.15], [0.039, 0.007, 2.22], flax)?;
+        }
+        for i in 0..17 {
+            let x = -0.6 + i as f32 * 0.075;
+            m.add_box([x, 0.014, -0.15 + side * 1.15], [0.028, 0.014, 0.096], flax)?;
+        }
+    }
+    // Shelves at the rear hold cloth, books with gilded spines, and jars.
+    for s in [-1., 1.] {
+        lining.add_box([s * 0.986, 1.20, 1.41], [0.105, 2.4, 0.09], beam)?;
+        brace(
+            lining,
+            room,
+            Vec3::new(s * 0.986, 1.98, 1.426),
+            Vec3::new(s * 0.55, 2.43, 1.426),
+            0.076,
+            beam,
+        )?;
+    }
+    for y in [0.88, 1.40, 1.92] {
+        lining.add_box([0., y, 1.30], [2.09, 0.064, 0.30], board)?;
+        m.add_box([0., y - 0.007, 1.148], [2.09, 0.022, 0.015], paint)?;
+        for s in [-1., 1.] {
+            m.add_box([s * 0.98, y - 0.105, 1.29], [0.08, 0.16, 0.22], oak)?;
+            m.add_box([s * 0.98, y - 0.095, 1.177], [0.033, 0.033, 0.012], flax)?;
+        }
+    }
+    if variant == 1 {
+        supper_roll(m)?;
+    } else {
+        // The watch keeps spare blankets rolled and buckled for the road.
+        for s in [-1., 1.] {
+            let centre = Vec3::new(s * 0.46, 2.073, 1.30);
+            m.append_translated(
+                &Mesh::cylinder(centre, Vec3::X, 0.12, 0.80, 12, green)?,
+                Vec3::ZERO,
+            )?;
+            for dx in [-0.275, 0.275] {
+                m.append_translated(
+                    &Mesh::cylinder(centre + Vec3::X * dx, Vec3::X, 0.125, 0.045, 12, honey)?,
+                    Vec3::ZERO,
+                )?;
+            }
+        }
+    }
+    for i in 0..8 {
+        let x = -0.83 + i as f32 * 0.104;
+        let h = 0.27 + ((i * 3) % 5) as f32 * 0.026;
+        let color = [red, green, oak, paint][i % 4];
+        m.add_box([x, 1.432 + h / 2., 1.29], [0.099, h, 0.225], color)?;
+        m.add_box([x, 1.495, 1.175], [0.094, 0.015, 0.01], flax)?;
+        m.add_box([x, 1.395 + h, 1.175], [0.094, 0.011, 0.01], flax)?;
+        m.add_box([x, 1.435 + h, 1.284], [0.078, 0.009, 0.203], flax)?;
+    }
+    for (x, y, color) in [
+        (0.23, 1.432, green),
+        (0.52, 1.432, red),
+        (-0.74, 0.912, honey),
+        (-0.45, 0.912, green),
+    ] {
+        let at = Mat4::from_translation(Vec3::new(x, y, 1.30));
+        add_cylinder(m, &at, Vec3::new(0.21, 0.24, 0.21), color)?;
+        block(m, at, [0., 0.124, -0.105], [0.103, 0.085, 0.012], flax)?;
+        block(m, at, [0., 0.13, -0.112], [0.068, 0.013, 0.004], oak)?;
+        add_cylinder(
+            m,
+            &(at * Mat4::from_translation(Vec3::Y * 0.204)),
+            Vec3::new(0.216, 0.018, 0.216),
+            honey,
+        )?;
+        add_cylinder(
+            m,
+            &(at * Mat4::from_translation(Vec3::Y * 0.24)),
+            Vec3::new(0.14, 0.056, 0.14),
+            oak,
+        )?;
+    }
+    for i in 0..3 {
+        m.add_box(
+            [0.58, 0.96 + i as f32 * 0.089, 1.30],
+            [0.49 - i as f32 * 0.035, 0.09, 0.27],
+            [green, flax, red][i],
+        )?;
+    }
+    // A low chest and an iron latch beneath the shelves.
+    timber(m, boxes, room, [0., 0.29, 1.19], [1.28, 0.58, 0.50], oak)?;
+    m.add_box([0., 0.60, 1.19], [1.32, 0.08, 0.52], honey)?;
+    m.add_box([0., 0.50, 0.924], [0.125, 0.18, 0.04], rgb(57, 48, 38))?;
+    if variant == 1 {
+        // A writing desk with an open register, ink and a roll of maps.
+        timber(m, boxes, room, [-1.44, 0.4, 0.24], [0.82, 0.80, 1.50], oak)?;
+        m.add_box([-1.44, 0.83, 0.24], [0.89, 0.09, 1.55], honey)?;
+        for s in [-1., 1.] {
+            m.add_box([-1.39, 0.90, 0.23 + s * 0.135], [0.44, 0.045, 0.26], flax)?;
+        }
+        for i in 0..5 {
+            m.add_box(
+                [-1.46 + i as f32 * 0.039, 0.925, 0.082],
+                [0.008, 0.006, 0.17],
+                oak,
+            )?;
+        }
+        m.append_translated(
+            &Mesh::cylinder(
+                [-1.59, 0.961, 0.76],
+                Vec3::Y,
+                0.078,
+                0.172,
+                9,
+                rgb(39, 44, 55),
+            )?,
+            Vec3::ZERO,
+        )?;
+        m.append_translated(
+            &Mesh::cylinder([-1.4, 0.948, -0.26], Vec3::X, 0.073, 0.67, 10, flax)?,
+            Vec3::ZERO,
+        )?;
+    } else {
+        timber(
+            m,
+            boxes,
+            room,
+            [-1.43, 0.225, 0.33],
+            [0.88, 0.45, 2.01],
+            oak,
+        )?;
+        m.add_box([-1.43, 0.51, 0.33], [0.83, 0.14, 1.98], flax)?;
+        m.add_box([-1.43, 0.649, 1.05], [0.67, 0.14, 0.40], flax)?;
+        m.add_box([-1.43, 0.59, -0.02], [0.86, 0.08, 1.31], green)?;
+        for z in [-0.5, -0.42, 0.51] {
+            m.add_box([-1.43, 0.633, z], [0.85, 0.01, 0.036], flax)?;
+        }
+    }
+    lamp(m, glass, Vec3::new(-1.06, WALL - 0.43, 0.42))
 }
 
 /// Roof planes run along Z. Each shingle covers the next course with
 /// a raised, irregular drip edge. The solid underlay closes the gaps.
-fn roof(m: &mut Mesh, ridge: f32, moss: Color, rng: &mut SplitMix64) -> EngineResult<()> {
+fn roof(
+    m: &mut Mesh,
+    boxes: &mut Boxes,
+    ridge: f32,
+    moss: Color,
+    rng: &mut SplitMix64,
+) -> EngineResult<()> {
     let bark = rgb(71, 46, 29);
     let wood = rgb(116, 76, 45);
-    let angle = ((ridge - WALL) / 2.05).atan();
+    let angle = ((ridge - WALL) / HALF).atan();
     let slope = 2.41 / angle.cos();
     let run = slope / 9.;
     let start = -2.12;
@@ -231,6 +552,13 @@ fn roof(m: &mut Mesh, ridge: f32, moss: Color, rng: &mut SplitMix64) -> EngineRe
     for s in [-1., 1.] {
         let frame = Mat4::from_translation(Vec3::Y * ridge) * Mat4::from_rotation_z(-s * angle);
         let x = s * slope * 0.5;
+        // Use pitched boxes, as for the stairs. The camera's upward ray
+        // can now see the ceiling and the combat cover uses the same planes.
+        let centre = frame.transform_point3(Vec3::new(x, -0.072, mid));
+        let plane = Place::new(centre.x, centre.y, centre.z)
+            .with_yaw_deg(90.)
+            .with_pitch_deg(s * angle.to_degrees());
+        boxes.push((plane, Vec3::new(end - start, 0.144, slope) * 0.5));
         block(
             m,
             frame,
@@ -430,9 +758,13 @@ fn post(m: &mut Mesh, centre: Vec3, rng: &mut SplitMix64) -> EngineResult<()> {
     Ok(())
 }
 
-pub(super) fn cottage(variant: u32) -> EngineResult<Mesh> {
+pub(super) fn cottage(variant: u32) -> EngineResult<Cottage> {
     let mut m = Mesh::new();
+    let mut lining = Mesh::new();
+    let mut room = Mesh::new();
+    let mut solids = Vec::new();
     let mut glass = Mesh::new();
+    let mut day = Mesh::new();
     let mut rng = SplitMix64::new(u64::from(variant));
     let (ridge, paint, moss) = match variant % 3 {
         0 => (4.11, rgb(117, 64, 33), rgb(111, 123, 55)),
@@ -440,16 +772,31 @@ pub(super) fn cottage(variant: u32) -> EngineResult<Mesh> {
         _ => (4.19, rgb(143, 83, 44), rgb(132, 137, 68)),
     };
     let oak = rgb(102, 68, 43);
-    let front = Mat4::from_translation(-Vec3::Z * 1.6);
-    let back = Mat4::from_translation(Vec3::Z * 1.6) * Mat4::from_rotation_y(PI);
-    for wall in [front, back] {
-        siding(&mut m, wall, 2.05, ridge - WALL, &mut rng)?;
-        block(&mut m, wall, [0., 2.26, -0.092], [4.34, 0.18, 0.18], oak)?;
+    let front = Mat4::from_translation(-Vec3::Z * DEPTH);
+    let back = Mat4::from_translation(Vec3::Z * DEPTH) * Mat4::from_rotation_y(PI);
+    for (wall, doorway) in [(front, true), (back, false)] {
+        siding(
+            &mut m,
+            &mut lining,
+            &mut solids,
+            wall,
+            HALF,
+            ridge - WALL,
+            doorway,
+            &mut rng,
+        )?;
+        block(
+            &mut m,
+            wall,
+            [0., WALL - 0.09, -0.092],
+            [4.34, 0.18, 0.18],
+            oak,
+        )?;
         for s in [-1., 1.] {
             brace(
                 &mut m,
                 wall,
-                Vec3::new(s * 1.45, 2.31, -0.088),
+                Vec3::new(s * 1.45, WALL, -0.088),
                 Vec3::new(s * 0.50, ridge - 0.53, -0.088),
                 0.112,
                 oak,
@@ -459,23 +806,41 @@ pub(super) fn cottage(variant: u32) -> EngineResult<Mesh> {
     for s in [-1., 1.] {
         let side =
             Mat4::from_translation(Vec3::X * (s * 2.045)) * Mat4::from_rotation_y(-s * FRAC_PI_2);
-        siding(&mut m, side, 1.6, 0., &mut rng)?;
-        block(&mut m, side, [0., 2.136, -0.08], [3.92, 0.17, 0.15], oak)?;
+        siding(
+            &mut m,
+            &mut lining,
+            &mut solids,
+            side,
+            DEPTH,
+            0.,
+            false,
+            &mut rng,
+        )?;
+        block(
+            &mut m,
+            side,
+            [0., WALL - 0.14, -0.08],
+            [3.92, 0.17, 0.15],
+            oak,
+        )?;
         for t in [-1., 1.] {
             post(&mut m, Vec3::new(2.013 * s, WALL * 0.5, t * 1.54), &mut rng)?;
             brace(
                 &mut m,
                 side,
                 Vec3::new(1.54 * t, 1.54, -0.07),
-                Vec3::new(1.09 * t, 2.11, -0.07),
+                Vec3::new(1.09 * t, WALL - 0.15, -0.07),
                 0.104,
                 oak,
             )?;
         }
         let side_light = side * Mat4::from_translation(Vec3::new(-s * 0.25, 1.27, 0.));
-        window(&mut m, &mut glass, side_light, 1.06)?;
+        window(&mut room, &mut glass, &mut day, side_light, 1.06)?;
         let pane = front * Mat4::from_translation(Vec3::new(s * 1.34, 1.32, 0.));
-        window(&mut m, &mut glass, pane, 0.89)?;
+        window(&mut room, &mut glass, &mut day, pane, 0.89)?;
+        // The pine is directly behind the shelves. Look out on either side.
+        let rear = back * Mat4::from_translation(Vec3::new(s * 1.46, 1.57, 0.));
+        window(&mut room, &mut glass, &mut day, rear, 0.8)?;
         if s < 0. || variant % 3 == 1 {
             herb_box(
                 &mut m,
@@ -491,19 +856,28 @@ pub(super) fn cottage(variant: u32) -> EngineResult<Mesh> {
             &mut m,
             bracket,
             Vec3::new(0., 1.61, 0.),
-            Vec3::new(0.48, 2.144, 0.),
+            Vec3::new(0.48, WALL - 0.14, 0.),
             0.104,
             oak,
         )?;
     }
     window(
-        &mut m,
+        &mut room,
         &mut glass,
-        front * Mat4::from_translation(Vec3::new(0., 2.81, 0.)),
-        0.72,
+        &mut day,
+        front * Mat4::from_translation(Vec3::new(0., WALL + 0.45, 0.)),
+        0.64,
     )?;
-    entrance(&mut m, &mut glass, front, paint)?;
-    roof(&mut m, ridge, moss, &mut rng)?;
+    let porch = entrance(&mut m, &mut glass, &mut solids, front, paint)?;
+    let inside = furnish(
+        &mut room,
+        &mut lining,
+        &mut glass,
+        &mut solids,
+        variant,
+        paint,
+    )?;
+    roof(&mut m, &mut solids, ridge, moss, &mut rng)?;
     m.set_surface_material(SurfaceMaterial {
         roughness: 0.87,
         ..SurfaceMaterial::DEFAULT
@@ -523,6 +897,21 @@ pub(super) fn cottage(variant: u32) -> EngineResult<Mesh> {
         }
         .on_glow_channel(engine::settlement::draw::NIGHT_WINDOW_GLOW_CHANNEL),
     );
-    m.append_translated(&glass, Vec3::ZERO)?;
-    Ok(m)
+    room.append_translated(&glass, Vec3::ZERO)?;
+    day.set_surface_material(
+        SurfaceMaterial {
+            roughness: 0.36,
+            emission: engine::settlement::draw::INSIDE_PANE_GLOW * 0.55,
+            ..SurfaceMaterial::DEFAULT
+        }
+        .on_glow_channel(engine::settlement::draw::DAYLIGHT_GLOW_CHANNEL),
+    );
+    room.append_translated(&day, Vec3::ZERO)?;
+    Ok(Cottage {
+        mesh: m,
+        lining,
+        room,
+        solids,
+        lamps: [porch, inside],
+    })
 }

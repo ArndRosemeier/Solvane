@@ -1,0 +1,680 @@
+//! Accelerated first-hour route. The host owns combat, equipment, quest
+//! progress, spawns and rewards. Travel is a flat, unobstructed lower bound.
+//! See docs/TESTING.md for the scope of the measurement.
+use serde::Serialize;
+use solvane_areas::destinations::Starts;
+use solvane_game::{
+    camps,
+    encounters::{CreatureLooks, EncountersFile},
+    gate::Land,
+    host::{quest_places, upgrades, Event, Host, Motion, OpenGround, XpFrom, TICK_HZ},
+    humanoids::HumanoidSpec,
+    intent::{Intent, PlayerId},
+    life_camps,
+    towns::MapTowns,
+    townsfolk::post_spot,
+};
+use solvane_rules::{
+    fight::FightEvent,
+    quests::{News, QuestBook, StepKind},
+    save::{Body, Look, NewCharacter},
+    ItemOp, Rules, UnitId,
+};
+use std::{collections::BTreeMap, path::PathBuf, sync::Arc};
+const DT: f32 = 1. / TICK_HZ;
+const ME: PlayerId = PlayerId(0);
+const HOUR: u64 = 3600 * TICK_HZ as u64;
+type Point = [f32; 3];
+fn dist(a: Point, b: Point) -> f32 {
+    (a[0] - b[0]).hypot(a[2] - b[2])
+}
+
+#[derive(Default, Serialize)]
+struct Record {
+    town: String,
+    people: String,
+    class: String,
+    elapsed_s: u32,
+    level: u32,
+    levels_at_s: BTreeMap<u32, u32>,
+    quest_xp: f32,
+    kill_xp: f32,
+    discovery_xp: f32,
+    nonkill_percent: f32,
+    travel_m: f32,
+    travel_s: f64,
+    combat_s: f64,
+    recovery_s: f64,
+    other_s: f64,
+    kills: u32,
+    deaths: u32,
+    death_log: Vec<(u32, String, u32)>,
+    hand_ins_s: Vec<u32>,
+    upgrades: Vec<String>,
+    quests: Vec<String>,
+    abilities: BTreeMap<String, u32>,
+    problems: Vec<String>,
+}
+struct Route {
+    h: Host,
+    book: Arc<QuestBook>,
+    sites: BTreeMap<String, Point>,
+    log: Record,
+    prey: Vec<String>,
+    start: Point,
+}
+impl Route {
+    fn feet(&self) -> Point {
+        self.h.player(ME).unwrap().feet
+    }
+    fn level(&self) -> u32 {
+        self.h.player(ME).unwrap().kit.level
+    }
+    fn act(&mut self, i: Intent) {
+        self.h.apply_intent(ME, i);
+    }
+    fn walk(&mut self, to: Point, stop: f32) {
+        let at = self.feet();
+        let go = dist(at, to) > stop;
+        if go {
+            self.act(Intent::Face {
+                yaw_deg: (to[0] - at[0]).atan2(to[2] - at[2]).to_degrees(),
+            });
+        }
+        self.act(Intent::Move {
+            forward: if go { 1. } else { 0. },
+            right: 0.,
+        });
+    }
+    // Walk around visible packs instead of running through every patrol
+    // on a direct line to the destination. Never steer away from the goal.
+    fn approach(&mut self, to: Point, stop: f32) {
+        let at = self.feet();
+        let dx = to[0] - at[0];
+        let dz = to[2] - at[2];
+        let len = dx.hypot(dz);
+        if len <= stop {
+            self.walk(to, stop);
+            return;
+        }
+        let (x, z) = (dx / len, dz / len);
+        let mut turn = 0.;
+        let mut near = 46.;
+        for m in self.h.mobs().filter(|m| !m.gone && m.dead_since.is_none()) {
+            let (rx, rz) = (m.feet[0] - at[0], m.feet[2] - at[2]);
+            let ahead = rx * x + rz * z;
+            let side = rx * z - rz * x;
+            if ahead > 0.
+                && ahead < near
+                && ahead < len - stop
+                && side.abs() < 23.
+                && dist(m.feet, to) > stop.max(13.)
+            {
+                near = ahead;
+                turn = -side.signum() * (28. - side.abs()) / near.max(6.);
+            }
+        }
+        let yaw_deg = x.atan2(z).to_degrees() + turn.atan().to_degrees();
+        self.act(Intent::Face { yaw_deg });
+        self.act(Intent::Move {
+            forward: 1.,
+            right: 0.,
+        });
+    }
+    fn tick(&mut self, activity: &str) -> Result<(), String> {
+        if self.h.tick_count() >= HOUR {
+            return Err("time limit".into());
+        }
+        let at = self.feet();
+        let o = self.h.move_order(ME).unwrap();
+        let mut feet = o.teleport.unwrap_or(at);
+        for i in [0, 2] {
+            feet[i] += o.velocity[i] * DT;
+        }
+        self.h.report_motion(
+            ME,
+            Motion {
+                feet,
+                velocity: o.velocity,
+                grounded: true,
+                ..Default::default()
+            },
+        );
+        if o.teleport.is_none() {
+            self.log.travel_m += dist(at, feet);
+        }
+        let live: Vec<_> = self
+            .h
+            .mobs()
+            .filter(|m| !self.h.dozing(m.unit))
+            .map(|m| m.unit)
+            .collect();
+        for u in live {
+            if let Some(o) = self.h.mob_order(u, DT) {
+                let mut pos = o.teleport.unwrap_or(self.h.mob(u).unwrap().feet);
+                for i in [0, 2] {
+                    pos[i] += o.velocity[i] * DT;
+                }
+                self.h.report_mob(u, pos, false);
+            }
+        }
+        self.h.tick();
+        match activity {
+            "combat" => self.log.combat_s += f64::from(DT),
+            "recovery" => self.log.recovery_s += f64::from(DT),
+            "travel" => self.log.travel_s += f64::from(DT),
+            _ => self.log.other_s += f64::from(DT),
+        }
+        let me = self.h.player(ME).unwrap().unit;
+        for e in self.h.take_events() {
+            match e.event {
+                Event::Xp {
+                    who: ME,
+                    earned,
+                    from,
+                    ..
+                } => match from {
+                    XpFrom::Quest { .. } => self.log.quest_xp += earned,
+                    XpFrom::Discovery { .. } => self.log.discovery_xp += earned,
+                    XpFrom::Kill { .. } => {
+                        self.log.kills += 1;
+                        self.log.kill_xp += earned;
+                    }
+                },
+                Event::LevelUp { who: ME, level, .. } => {
+                    self.log.levels_at_s.insert(level, self.h.time_s() as u32);
+                }
+                Event::Quest {
+                    who: ME,
+                    news: News::Completed { quest, .. },
+                } => {
+                    self.log.hand_ins_s.push(self.h.time_s() as u32);
+                    self.log.quests.push(quest);
+                }
+                Event::Fight(FightEvent::Used { unit, ability, .. }) if unit == me => {
+                    *self.log.abilities.entry(ability).or_default() += 1
+                }
+                Event::Fight(FightEvent::Died { unit, killer }) if unit == me => {
+                    self.log.deaths += 1;
+                    self.log.death_log.push((
+                        self.h.time_s() as u32,
+                        self.h.unit_name(killer).into(),
+                        self.level(),
+                    ));
+                }
+                _ => {}
+            }
+        }
+        if self.h.player(ME).unwrap().dead_since.is_some() {
+            return Err(format!("died at {:.0} s", self.h.time_s()));
+        }
+        Ok(())
+    }
+    fn threat(&self) -> Option<UnitId> {
+        let p = self.h.player(ME).unwrap();
+        self.h
+            .mobs()
+            .filter(|m| {
+                let u = self.h.fight().unit(m.unit);
+                u.alive() && u.engaged() && u.target() == Some(p.unit) && !m.returning
+            })
+            .min_by(|a, b| dist(a.feet, p.feet).total_cmp(&dist(b.feet, p.feet)))
+            .map(|m| m.unit)
+    }
+    fn go(&mut self, to: Point) -> Result<(), String> {
+        while dist(self.feet(), to) > 1.5 {
+            if let Some(u) = self.threat() {
+                self.fight(u)?;
+                continue;
+            }
+            self.approach(to, 1.5);
+            self.tick("travel")?;
+        }
+        self.walk(to, 1.5);
+        Ok(())
+    }
+    fn equip(&mut self) {
+        let rules = self.h.rules();
+        for loc in upgrades(rules, self.h.inventory(ME).unwrap()) {
+            let inv = self.h.inventory(ME).unwrap();
+            let Some(item) = inv
+                .cells()
+                .into_iter()
+                .find(|(at, _)| *at == loc)
+                .and_then(|(_, s)| s)
+                .and_then(|s| s.thing.gear())
+            else {
+                continue;
+            };
+            if !inv.is_upgrade(rules, item) {
+                continue;
+            }
+            let name = item.name.clone();
+            let before = inv.clone();
+            self.act(Intent::Item(ItemOp::Equip { from: loc }));
+            if self.h.inventory(ME).unwrap() != &before {
+                self.log.upgrades.push(name);
+            }
+        }
+    }
+    fn fight(&mut self, u: UnitId) -> Result<(), String> {
+        let me = self.h.player(ME).unwrap().unit;
+        self.act(Intent::Target(Some(u as u32)));
+        self.act(Intent::AutoAttack(true));
+        let began = self.h.time_s();
+        while self.h.fight().unit(u).alive() {
+            let mob = self.h.mob(u).unwrap();
+            if self.h.time_s() - began > 120. || mob.returning {
+                return Err(format!(
+                    "lost engagement with {} at level {}",
+                    mob.creature,
+                    self.level()
+                ));
+            }
+            let pos = mob.feet;
+            let unit = self.h.fight().unit(me);
+            if !unit.casting() {
+                let skill = self.h.fight().suggested_ability(me).map(str::to_owned);
+                if unit.sheet().ranged_weapon {
+                    let here = self.feet();
+                    let home = mob.home;
+                    self.act(Intent::Face {
+                        yaw_deg: (pos[0] - here[0]).atan2(pos[2] - here[2]).to_degrees(),
+                    });
+                    let d = dist(here, pos);
+                    let forward = if skill.is_some() {
+                        0.
+                    } else if d < 10. && dist(home, here) < 32. {
+                        -1.
+                    } else if d > 23. {
+                        1.
+                    } else {
+                        0.
+                    };
+                    self.act(Intent::Move { forward, right: 0. });
+                } else {
+                    self.walk(pos, if skill.is_some() { f32::INFINITY } else { 1.8 });
+                }
+                if let Some(id) = skill {
+                    self.act(Intent::UseAbility(id));
+                }
+            }
+            self.tick("combat")?;
+        }
+        self.act(Intent::AutoAttack(false));
+        self.walk(self.feet(), 0.);
+        let at = self.h.mob(u).unwrap().feet;
+        if self.threat().is_none() {
+            self.go(at)?;
+            self.act(Intent::Loot {
+                corpse: u as u32,
+                index: None,
+            });
+            self.equip();
+        }
+        Ok(())
+    }
+    fn hunt(&mut self, targets: &[String]) -> Result<(), String> {
+        let me = self.h.player(ME).unwrap().unit;
+        self.walk(self.feet(), 0.);
+        let began = self.h.time_s();
+        while self.h.fight().unit(me).hp() < self.h.fight().max_hp(me) * 0.95
+            && self.h.time_s() - began < 45.
+            && self.threat().is_none()
+        {
+            self.tick("recovery")?;
+        }
+        let here = self.feet();
+        let wanted = if targets.is_empty() {
+            &self.prey[..]
+        } else {
+            targets
+        };
+        let candidate = self
+            .h
+            .mobs()
+            .filter(|m| {
+                wanted.contains(&m.creature)
+                    && !m.returning
+                    && ((!m.gone && m.dead_since.is_none()) || self.h.dozing(m.unit))
+                    && solvane_areas::places::out_at(&self.h.camps()[m.camp].active, self.h.hour())
+                    && m.level <= self.level() + 1
+                    && m.level + 3 >= self.level()
+                    && dist(self.start, m.feet) < 1800.
+            })
+            .min_by_key(|m| {
+                (
+                    (dist(
+                        if self.h.dozing(m.unit) {
+                            m.home
+                        } else {
+                            m.feet
+                        },
+                        here,
+                    ) + m.level.abs_diff(self.level()) as f32 * 65.
+                        + (self.h.camps()[m.camp].mobs.len() - 1) as f32 * 320.
+                        + if m.level > self.level() { 220. } else { 0. })
+                        as u32,
+                    m.unit,
+                )
+            })
+            .map(|m| m.unit);
+        let Some(u) = candidate else {
+            if self.h.mobs().any(|m| {
+                wanted.contains(&m.creature)
+                    && m.level <= self.level() + 1
+                    && m.level + 3 >= self.level()
+                    && dist(self.start, m.feet) < 1800.
+            }) {
+                for _ in 0..TICK_HZ as usize {
+                    self.tick("waiting")?;
+                }
+                return Ok(());
+            }
+            return Err(format!(
+                "no suitable local prey at level {} for {}",
+                self.level(),
+                wanted.join(", ")
+            ));
+        };
+        // A sleeping patrol has no live target. Travel to its moving home
+        // until the host wakes it, then use its live position.
+        while self.h.dozing(u) || dist(self.feet(), self.h.mob(u).unwrap().feet) > 18. {
+            if let Some(add) = self.threat() {
+                return self.fight(add);
+            }
+            let m = self.h.mob(u).unwrap();
+            self.approach(if self.h.dozing(u) { m.home } else { m.feet }, 18.);
+            self.tick("travel")?;
+        }
+        self.fight(u)
+    }
+    fn talk(&mut self, person: &str, key: Option<&str>) -> Result<(), String> {
+        self.go(self
+            .h
+            .quest_person(person)
+            .ok_or_else(|| format!("missing post {person}"))?)?;
+        self.act(match key {
+            Some(k) => Intent::Ask {
+                person: person.into(),
+                keyword: k.into(),
+            },
+            None => Intent::Hail {
+                person: person.into(),
+            },
+        });
+        // Allow five seconds to read each reply.
+        for _ in 0..(5. * TICK_HZ) as usize {
+            self.tick("talk")?;
+        }
+        Ok(())
+    }
+    fn quest(&mut self, id: &str) -> Result<(), String> {
+        let q = self
+            .book
+            .quest(id)
+            .ok_or_else(|| format!("missing quest {id}"))?
+            .clone();
+        while self.level() < q.requires.level {
+            self.hunt(&[])?;
+        }
+        let key = self
+            .book
+            .person(&q.giver)
+            .unwrap()
+            .topics
+            .iter()
+            .find(|(_, t)| t.offer.as_deref() == Some(id))
+            .ok_or_else(|| format!("no offer for {id}"))?
+            .0
+            .clone();
+        if !self
+            .h
+            .player(ME)
+            .unwrap()
+            .kit
+            .quests
+            .active
+            .contains_key(id)
+        {
+            self.talk(&q.giver, Some(&key))?;
+            self.act(Intent::AcceptQuest(id.into()));
+        }
+        let mut talks = 0;
+        loop {
+            let log = &self.h.player(ME).unwrap().kit.quests;
+            if log.done.contains(id) {
+                break;
+            }
+            let step = log
+                .active
+                .get(id)
+                .ok_or_else(|| format!("could not take {id}"))?
+                .step;
+            if talks > q.steps.len() + 1 {
+                return Err(format!("stalled at {id} step {step}"));
+            }
+            let Some(s) = q.steps.get(step) else {
+                self.talk(q.turn_in.as_ref().unwrap_or(&q.giver), None)?;
+                talks += 1;
+                continue;
+            };
+            match s.kind {
+                StepKind::Talk => {
+                    self.talk(s.to.as_ref().unwrap(), s.keyword.as_deref())?;
+                    talks += 1;
+                }
+                StepKind::Explore => {
+                    self.go(self.sites[s.place.as_ref().unwrap()])?;
+                    self.tick("travel")?;
+                    talks += 1;
+                }
+                StepKind::Collect | StepKind::Kill => self.hunt(&s.targets)?,
+            }
+        }
+        self.equip();
+        Ok(())
+    }
+    fn play(&mut self, line: &[&str]) -> Result<(), String> {
+        while self.h.tick_count() < HOUR {
+            let result = if let Some(id) = line.get(self.log.quests.len()) {
+                self.quest(id)
+            } else {
+                self.hunt(&[])
+            };
+            if self.h.player(ME).unwrap().dead_since.is_some() {
+                self.act(Intent::Release);
+                self.walk(self.feet(), 0.);
+                self.tick("recovery")?;
+            } else {
+                result?;
+            }
+        }
+        Ok(())
+    }
+    fn finish(mut self, line: &[&str]) -> Record {
+        if let Err(reason) = self.play(line) {
+            if reason != "time limit" {
+                self.log.problems.push(reason);
+            }
+        }
+        self.log.elapsed_s = self.h.time_s() as u32;
+        self.log.level = self.level();
+        let r = &mut self.log;
+        let nonkill = r.quest_xp + r.discovery_xp;
+        r.nonkill_percent = 100. * nonkill / (nonkill + r.kill_xp).max(1.);
+        if r.quests.len() < line.len() {
+            r.problems
+                .push(format!("next quest {}", line[r.quests.len()]));
+        }
+        if r.upgrades.is_empty() {
+            r.problems.push("no equipped upgrade".into());
+        }
+        self.log
+    }
+}
+const ROUTES: [(&str, &str, [&str; 6]); 4] = [
+    (
+        "human",
+        "paladin",
+        [
+            "the_linnet_by_land",
+            "linnet_customs",
+            "the_lighthouse_watch",
+            "broken_seal",
+            "cargo_wax",
+            "bell_at_dusk",
+        ],
+    ),
+    (
+        "elf",
+        "magician",
+        [
+            "one_bowl_short",
+            "watchers_lanterns",
+            "kits_way_home",
+            "pine_echo",
+            "whistle_cord",
+            "the_answering_call",
+        ],
+    ),
+    (
+        "halfling",
+        "ranger",
+        [
+            "a_pie_for_twenty",
+            "common_hedge",
+            "a_song_for_the_stones",
+            "trampled_rows",
+            "harvest_twine",
+            "the_last_sheaf",
+        ],
+    ),
+    (
+        "orc",
+        "warrior",
+        [
+            "the_full_jar",
+            "jar_watch",
+            "the_water_road",
+            "thirst_tracks",
+            "kiln_clay",
+            "the_seventh_cup",
+        ],
+    ),
+];
+
+fn main() -> Result<(), String> {
+    let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
+    let path = std::env::args_os().nth(1).ok_or("pass a report path")?;
+    let rules: &'static Rules = Box::leak(Box::new(
+        Rules::load(data.clone()).map_err(|e| e.to_string())?,
+    ));
+    let area = solvane_game::land::game_area().map_err(|e| e.to_string())?;
+    let continent = Arc::new(
+        solvane_game::land::game_continent(&data, area.clone(), 8.).map_err(|e| e.to_string())?,
+    );
+    let towns = Arc::new(MapTowns::new(continent.clone()));
+    let encounters =
+        EncountersFile::load(&data.join("encounters.json")).map_err(|e| e.to_string())?;
+    let land = Land::new(continent.clone(), towns.clone(), &encounters);
+    let starts = Starts::load(&data, "veridia").map_err(|e| e.to_string())?;
+    let book = Arc::new(
+        QuestBook::load(data.join("world/veridia/quests.json"), rules)
+            .map_err(|e| e.to_string())?,
+    );
+    let plan = life_camps::plan_for_continent(&data, area.clone(), continent.clone())?;
+    let mut looks =
+        CreatureLooks::load(&data.join("looks/creatures.json")).map_err(|e| e.to_string())?;
+    HumanoidSpec::load(&data)?.register(&mut looks);
+    let map = Arc::new(continent.map.clone());
+    let mut records = vec![];
+    for (people, class, line) in ROUTES {
+        let spot = starts.of(people).unwrap();
+        let town = spot.place.as_deref().unwrap();
+        let mut start = land.start(spot)?.at;
+        start[1] = 0.;
+        let mut h = Host::new(rules, OpenGround, area.region_name(), area.sites())
+            .with_world_map(map.clone());
+        let town_plan = towns.plan_of(town).unwrap();
+        for p in book.people_of(town) {
+            let xz = post_spot(&town_plan.plan, &p.post)
+                .ok_or_else(|| format!("{} missing {}", town, p.post))?;
+            h.set_quest_person(&p.id, [xz[0] as f32, 0., xz[1] as f32]);
+        }
+        h.set_quests(book.clone());
+        let places = quest_places(&map, &book)?;
+        let sites = places
+            .iter()
+            .map(|p| (p.id.clone(), [p.at[0], 0., p.at[1]]))
+            .collect();
+        h.set_quest_places(places);
+        // Use the real starter patrols, levels, respawns and pack sizes.
+        let camps: Vec<_> = plan
+            .camps
+            .iter()
+            .filter(|c| c.starter && dist([c.at[0], 0., c.at[1]], start) < 1000.)
+            .cloned()
+            .collect();
+        let prey = camps
+            .iter()
+            .flat_map(|c| c.mobs.iter().map(|m| m.creature.clone()))
+            .collect();
+        camps::spawn(&mut h, camps, &looks, |_, _| 0., |_, _, _| Ok(0.))?;
+        let hero = rules
+            .new_character(
+                &NewCharacter {
+                    name: "Rill".into(),
+                    people: people.into(),
+                    class: class.into(),
+                    deity: rules.deities_of(people, class).unwrap()[0].clone(),
+                    look: Look {
+                        body: Body::F,
+                        height_m: rules.character.races[people].height_m.iter().sum::<f32>() * 0.5,
+                        face_seed: 3,
+                        face: Default::default(),
+                        skin_tone: 0.,
+                        hair: String::new(),
+                        beard: String::new(),
+                        hair_colour: "#5a3c26".into(),
+                        skin_colour: String::new(),
+                        eye_colour: "#4a6b8a".into(),
+                    },
+                    world: "Veridia".into(),
+                    seed: 11,
+                },
+                "first-hour",
+                0,
+            )
+            .map_err(|e| e.to_string())?;
+        h.join_saved(&hero, start, 0.)?;
+        let log = Record {
+            class: class.into(),
+            town: town.into(),
+            people: people.into(),
+            ..Default::default()
+        };
+        let result = Route {
+            h,
+            book: book.clone(),
+            sites,
+            log,
+            prey,
+            start,
+        }
+        .finish(&line);
+        println!("{}", serde_json::to_string(&result).unwrap());
+        records.push(result);
+    }
+    let passed = records.iter().all(|r| r.problems.is_empty());
+    let report = serde_json::json!({
+        "passed": passed,
+        "routes": records,
+        "scope": "Flat travel, generated starter rings, solo host, 5 s per dialogue. On death, release and resume from bind."
+    });
+    std::fs::write(path, serde_json::to_vec_pretty(&report).unwrap()).map_err(|e| e.to_string())?;
+    if !passed {
+        return Err("incomplete routes (see report)".into());
+    }
+    Ok(())
+}

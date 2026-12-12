@@ -112,7 +112,8 @@
     {
       "id": "sacred_mend",
       "name": "Sacred Mend",
-      "level": 2,
+      "level": 1,
+      "mana_cost_level": 2,
       "costs": [
         {
           "resource": "mana",
@@ -120,10 +121,12 @@
         }
       ],
       "cast": 1.6,
-      "target": "self",
+      "range": 30,
+      "target": "ally",
       "spell": true,
       "effects": {
         "heal": {
+          "on": "target",
           "amount": {
             "spell": 2.0
           }
@@ -141,13 +144,14 @@
         }
       ],
       "cooldown": 6,
-      "target": "self",
+      "range": 30,
+      "target": "ally",
       "spell": true,
       "effects": {
         "statuses": [
           {
             "id": "dawnlight_renewal",
-            "on": "self",
+            "on": "target",
             "duration": 15,
             "tags": [
               "hot"
@@ -430,10 +434,12 @@
       ],
       "cast": 3.2,
       "cooldown": 10,
-      "target": "self",
+      "range": 30,
+      "target": "ally",
       "spell": true,
       "effects": {
         "heal": {
+          "on": "target",
           "amount": {
             "max_hp_pct": 0.9
           }

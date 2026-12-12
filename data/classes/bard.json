@@ -115,7 +115,7 @@
     {
       "id": "hymn_of_restoration",
       "name": "Hymn of Restoration",
-      "level": 2,
+      "level": 1,
       "target": "self",
       "effects": {
         "statuses": [

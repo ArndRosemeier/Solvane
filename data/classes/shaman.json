@@ -98,7 +98,8 @@
     {
       "id": "spirit_shield",
       "name": "Spirit Shield",
-      "level": 2,
+      "level": 1,
+      "mana_cost_level": 2,
       "costs": [
         {
           "resource": "mana",
@@ -106,13 +107,14 @@
         }
       ],
       "cooldown": 12,
-      "target": "self",
+      "range": 30,
+      "target": "ally",
       "spell": true,
       "effects": {
         "statuses": [
           {
             "id": "spirit_shield",
-            "on": "self",
+            "on": "target",
             "duration": 15,
             "absorb": {
               "spell": 1.5
@@ -195,10 +197,12 @@
       ],
       "cast": 1.5,
       "cooldown": 4,
-      "target": "self",
+      "range": 30,
+      "target": "ally",
       "spell": true,
       "effects": {
         "heal": {
+          "on": "target",
           "amount": {
             "spell": 1.0
           }
@@ -206,7 +210,7 @@
         "statuses": [
           {
             "id": "ancestral_mend",
-            "on": "self",
+            "on": "target",
             "duration": 15,
             "tags": [
               "hot"

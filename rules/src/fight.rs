@@ -1357,13 +1357,22 @@ impl<'r> Fight<'r> {
     // The seam: using an ability
     // -----------------------------------------------------------------------
 
-    /// Preview the same combat checks as a cast, in sheet order. All hostile
-    /// slots have the same selection, so trace sight at most once per view.
+    /// Preview the same combat checks as a cast, in sheet order.
     pub fn ability_states(&self, user: UnitId) -> impl Iterator<Item = (&Ability, AbilityState)> + '_ {
+        self.ability_states_on(user, self.units[user].target)
+    }
+
+    /// A guest can consider a new selection without mutating its mirror.
+    /// Only the one non-self target can need a sight trace, at most once.
+    pub fn ability_states_on(
+        &self,
+        user: UnitId,
+        target: Option<UnitId>,
+    ) -> impl Iterator<Item = (&Ability, AbilityState)> + '_ {
         let mut visible = None;
         self.units[user].sheet.abilities.iter().map(move |a| {
             let state = AbilityState {
-                usable: self.can_use(user, a, None, &mut visible).is_ok(),
+                usable: self.can_use(user, a, target, &mut visible).is_ok(),
                 active: a.effects.switch && self.switch_is_on(user, &a.effects),
                 requires_pet: a.requires_pet(),
             };
@@ -1421,6 +1430,10 @@ impl<'r> Fight<'r> {
         Ok(Used::Instant)
     }
 
+    fn cast_range(&self, user: UnitId, ab: &Ability) -> f32 {
+        if ab.range > 0.0 { ab.range } else { self.units[user].sheet.reach }
+    }
+
     fn can_use(
         &self,
         user: UnitId,
@@ -1431,6 +1444,17 @@ impl<'r> Fight<'r> {
         let u = &self.units[user];
         let target = match ab.target {
             TargetKind::Caster => user,
+            TargetKind::Ally => {
+                let t = target.or(u.target).unwrap_or(user);
+                let friend = self.units.get(t).ok_or(Refused::NoTarget)?;
+                if !self.friends(user, t) {
+                    user
+                } else if friend.alive {
+                    t
+                } else {
+                    return Err(Refused::NoTarget);
+                }
+            }
             TargetKind::Enemy => self.foe_target(user, target.or(u.target))
                 .ok_or(Refused::NoTarget)?,
         };
@@ -1477,13 +1501,8 @@ impl<'r> Fight<'r> {
                 return Err(Refused::Cost);
             }
         }
-        if ab.target == TargetKind::Enemy {
-            let range = if ab.range > 0.0 {
-                ab.range
-            } else {
-                u.sheet.reach
-            };
-            if self.distance(user, target) > range + 0.05 {
+        if target != user {
+            if self.distance(user, target) > self.cast_range(user, ab) + 0.05 {
                 return Err(Refused::Range);
             }
             if !*visible.get_or_insert_with(|| self.sees(user, target)) {
@@ -1497,7 +1516,8 @@ impl<'r> Fight<'r> {
         let mut amount = c.amount;
         if c.resource == Resource::Mana {
             let mc = &self.rules.combat.mana_cost;
-            amount *= mc.at(self.units[user].sheet.level as f32) / mc.at(ab.level.max(1) as f32);
+            let reference = ab.mana_cost_level.unwrap_or(ab.level).max(1);
+            amount *= mc.at(self.units[user].sheet.level as f32) / mc.at(reference as f32);
         }
         amount + c.pct_of_max * self.pool_max(user, c.resource)
     }
@@ -2622,17 +2642,13 @@ impl<'r> Fight<'r> {
         // A pet may be slain mid-cast. Stop before spending mana or
         // starting a cooldown, just as when an enemy target dies.
         let pet_lost = c.ability.requires_pet() && self.pet_of(id).is_none();
-        if pet_lost || (!self.units[c.target].alive && c.ability.target == TargetKind::Enemy) {
-            let ability = c.ability.id.clone();
-            self.emit(|_| FightEvent::CastStopped { unit: id, ability });
-            return;
-        }
-        let range = if c.ability.range > 0.0 {
-            c.ability.range
-        } else {
-            self.units[id].sheet.reach
-        };
-        if c.ability.target == TargetKind::Enemy && self.distance(id, c.target) > range + 1.0 {
+        // A targeted heal stays bound to the original ally for the cast.
+        // Losing that ally must not redirect the heal or spend the cost.
+        let lost_target = c.target != id
+            && (!self.units[c.target].alive
+                || self.distance(id, c.target) > self.cast_range(id, &c.ability) + 1.0
+                || (c.ability.target == TargetKind::Ally && !self.sees(id, c.target)));
+        if pet_lost || lost_target {
             let ability = c.ability.id.clone();
             self.emit(|_| FightEvent::CastStopped { unit: id, ability });
             return;
@@ -2898,7 +2914,7 @@ impl<'r> Fight<'r> {
         let assisting = u.controlled && u.auto_attack
             && self.selected_foe(id).is_some_and(|t| self.units[t].engaged);
         (u.engaged || assisting || u.sheet.abilities.iter()
-            .any(|a| a.id == step.ability && a.target == TargetKind::Caster))
+            .any(|a| a.id == step.ability && a.target != TargetKind::Enemy))
             && step.when.iter().all(|c| self.check(id, u.target, c))
             && !self.kiting_forbids_cast(id, &step.ability)
     }
@@ -2906,12 +2922,19 @@ impl<'r> Fight<'r> {
     /// The first usable entry on a guest's copy of its own class rotation.
     /// No state change. The host still checks and applies the resulting intent.
     pub fn suggested_ability(&self, id: UnitId) -> Option<&str> {
+        self.suggested_ability_if(id, |_| true)
+    }
+
+    /// Skip tactics inappropriate to the party's circumstances but keep
+    /// the rotation, requirements and visibility checks in the rules.
+    pub fn suggested_ability_if(&self, id: UnitId, allow: impl Fn(&Ability) -> bool) -> Option<&str> {
         let u = self.units.get(id)?;
         if !u.alive || u.casting() || self.disabled(id) { return None; }
         let mut visible = None;
         u.sheet.rotation.iter().find_map(|step| {
             if !self.rotation_allows(id, step) { return None; }
             let a = u.sheet.abilities.iter().find(|a| a.id == step.ability)?;
+            if !allow(a) { return None; }
             self.can_use(id, a, None, &mut visible).ok().map(|_| a.id.as_str())
         })
     }
@@ -3203,6 +3226,73 @@ mod tests {
                 FightEvent::CastStopped { unit, .. } if *unit == boss
             )), escape);
         }
+    }
+
+    #[test]
+    fn allied_casts_bind_a_living_friend_and_keep_the_solo_fallback() {
+        let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
+        let r = Rules::load(data).unwrap();
+        let mut f = Fight::new(&r, 7, 0.05);
+        f.set_space(Line);
+        let gear = crate::GearSpec { ilvl: 1, rarity: crate::data::Rarity::Uncommon };
+        let mut sheet = r.player_sheet("cleric", "human", 4, gear, "normal").unwrap();
+        let mend = sheet.abilities.iter_mut().find(|a| a.id == "sacred_mend").unwrap();
+        let spell = Arc::make_mut(mend);
+        spell.target = TargetKind::Ally;
+        spell.effects.heal.as_mut().unwrap().on = Who::Target;
+        spell.range = 20.0;
+        spell.cooldown = 0.0;
+        let healer = f.add_unit(sheet.clone(), Side::Players, 0.0);
+        let friend = f.add_unit(sheet.clone(), Side::Players, 2.0);
+        let foe = f.add_unit(sheet, Side::Mobs, 1.0);
+        for id in [healer, friend, foe] {
+            f.harm(id, 20.0, Cause::Swing);
+        }
+        let health = [healer, friend, foe].map(|id| f.unit(id).hp());
+        let preview = |f: &Fight| f.ability_states_on(healer, Some(friend))
+            .find(|(a, _)| a.id == "sacred_mend").unwrap().1.usable;
+        assert!(preview(&f));
+        assert_eq!(f.use_ability(healer, "solar_bolt", Some(friend)), Err(Refused::NoTarget));
+        f.use_ability(healer, "sacred_mend", Some(friend)).unwrap();
+        f.set_target(healer, foe);
+        f.set_time(5.0);
+        f.finish_cast(healer);
+        assert!(f.unit(friend).hp() > health[1]);
+        assert_eq!(f.unit(healer).hp(), health[0]);
+        let mana = f.unit(healer).pool(Resource::Mana);
+        f.use_ability(healer, "sacred_mend", Some(friend)).unwrap();
+        f.set_pos(friend, [25.0, 0.0, 0.0]);
+        f.set_time(10.0);
+        f.finish_cast(healer);
+        assert_eq!(f.unit(healer).pool(Resource::Mana), mana);
+        assert!(!preview(&f));
+        assert_eq!(f.use_ability(healer, "sacred_mend", Some(friend)), Err(Refused::Range));
+        f.lay_dead(friend);
+        assert_eq!(f.use_ability(healer, "sacred_mend", Some(friend)), Err(Refused::NoTarget));
+        f.use_ability(healer, "sacred_mend", None).unwrap();
+        f.set_time(15.0);
+        f.finish_cast(healer);
+        assert!(f.unit(healer).hp() > health[0]);
+        assert_eq!(f.unit(foe).hp(), health[2]);
+    }
+
+    #[test]
+    fn teaching_a_spell_early_can_preserve_its_later_mana_cost() {
+        let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
+        let r = Rules::load(data).unwrap();
+        let mut f = Fight::new(&r, 7, 0.05);
+        let gear = crate::GearSpec { ilvl: 1, rarity: crate::data::Rarity::Uncommon };
+        let sheet = r.player_sheet("magician", "elf", 16, gear, "normal").unwrap();
+        let user = f.add_unit(sheet, Side::Players, 0.0);
+        let mut spell = f.unit(user).sheet().abilities[0].as_ref().clone();
+        let cost = Cost { resource: Resource::Mana, amount: 10.0, pct_of_max: 0.0 };
+        spell.level = 8;
+        spell.mana_cost_level = None;
+        let original = f.cost_value(user, &spell, &cost);
+        spell.level = 1;
+        assert!(f.cost_value(user, &spell, &cost) > original);
+        spell.mana_cost_level = Some(8);
+        assert_eq!(f.cost_value(user, &spell, &cost), original);
     }
 
     #[test]

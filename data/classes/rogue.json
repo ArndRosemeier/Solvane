@@ -119,7 +119,7 @@
     {
       "id": "backstab",
       "name": "Backstab",
-      "level": 3,
+      "level": 1,
       "costs": [
         {
           "resource": "endurance",
@@ -209,7 +209,7 @@
     {
       "id": "hide",
       "name": "Hide & Sneak (Silent Veil)",
-      "level": 6,
+      "level": 1,
       "costs": [
         {
           "resource": "endurance",

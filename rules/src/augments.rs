@@ -203,7 +203,9 @@ impl Rules {
             Fits::Enemy => ab.target == TargetKind::Enemy,
             Fits::Damage => ab.effects.damage.is_some(),
             Fits::Heal => ab.effects.heal.is_some() || has_hot(&ab.effects),
-            Fits::Caster => ab.target == TargetKind::Caster,
+            // A heal that can now reach a friend still accepts a saved self
+            // augment. Its own 'on' keeps the extra effect on the caster.
+            Fits::Caster => ab.target != TargetKind::Enemy,
             Fits::Toggle => ab.effects.switch,
         };
         if !ok {

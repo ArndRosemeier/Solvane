@@ -689,6 +689,8 @@ pub struct GmFile {
 pub enum TargetKind {
     #[default]
     Enemy,
+    /// A chosen living friend, or the caster while targeting a foe or nobody.
+    Ally,
     #[serde(rename = "self")]
     Caster,
 }
@@ -711,6 +713,9 @@ pub struct Ability {
     pub name: String,
     /// Level the ability unlocks at.
     pub level: u32,
+    /// Reference level of the listed mana cost when taught earlier than before.
+    #[serde(default)]
+    pub mana_cost_level: Option<u32>,
     #[serde(default)]
     pub costs: Vec<Cost>,
     /// Cast time in seconds (0 = instant).
@@ -1309,8 +1314,8 @@ pub struct Combat {
     pub sp_scale: f32,
     pub heal_reference: Curve,
     pub hp_scale: f32,
-    /// Mana costs in the data are the cost at the ability's unlock level; at
-    /// level L they are `cost · mana_cost(L) / mana_cost(unlock level)`, so an
+    /// Mana costs use the ability's reference level (by default its unlock level).
+    /// At level L they are `cost · mana_cost(L) / mana_cost(reference level)`, so an
     /// ability stays affordable as pools grow (rank scaling, 06 Part II).
     pub mana_cost: Curve,
     /// Armour value per point of slot share: `k·(armor_c + armor_l·attacker_level)`.

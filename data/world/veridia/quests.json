@@ -78,18 +78,32 @@
       "town": "valenport",
       "post": "gate",
       "faction": "valenport_admiralty",
-      "hail": "Welcome to Valenport, {name}. The Admiralty keeps the sea and I keep the gate. If you've business in the [harbour] wards, I'm the one to ask. Mind the [lighthouse] at dusk, it's a sight.",
+      "hail": "Welcome to Valenport, {name}. The Admiralty keeps the sea and I keep the gate. If you've business in the [harbour] wards, I'm the one to ask. Mind the [lighthouse] at dusk, it's a sight. Have you come about [customs], the [crew], a [seal] or the [verdict]?",
       "topics": {
         "lighthouse": {
           "say": "The Lighthouse of Solarius, south-west of our market, where the sea-wall ends. The keepers sent no word this morning and the lamp was late last night. I can't leave the gate. Walk out and see that all is well, would you?",
           "offer": "the_lighthouse_watch",
-          "after": "The lamp burns every night now. The keepers say a stranger came asking after them. That was you, I think."
+          "after": "The lamp's back on. Check the [seal] here or ask Nellis in the market for the verdict at level 4."
         },
         "harbour": {
           "say": "The harbour wards run from the land gate down to the Exchange Wharf. Galleons for Sylvaris and Cinderwick and far Kraghold, if you've the coin. And the Dawnwarden Basilica above it all, with its golden dome."
         },
         "maren": {
           "say": "Maren Holt? She and I stood the same watch on the sea-wall, years ago. If she sent you, you'll do."
+        },
+        "customs": {
+          "say": "Has Nellis Stern in the market sent you? Ask about the missing boat there first."
+        },
+        "crew": {
+          "say": "Has Nellis Stern in the market sent you? Ask about the missing boat there first."
+        },
+        "seal": {
+          "say": "The seal belonged to a clerk we buried last winter. Clear the vermin off his old drain and read the clay. A paladin or necromancer can take evidence at Nellis's stall instead.",
+          "offer": "broken_seal",
+          "after": "The print is in my drawer beside the bonds. Check the [lighthouse], then see Nellis."
+        },
+        "verdict": {
+          "say": "Ask Nellis Stern about that in the market when you reach level 4."
         }
       }
     },
@@ -102,7 +116,7 @@
       "town": "oakhaven",
       "post": "gate",
       "faction": "pineward_rangers",
-      "hail": "Welcome to Oakhaven, {name}. New here? Bryn needs a hand with the [supper roll]. My Rangers are watching for [gnolls] along the march. If you're back from the [Gnollcrag], tell me what you heard.",
+      "hail": "Welcome to Oakhaven, {name}. New here? Bryn needs a hand with the [supper roll]. Need a pack? Take the stairs to Rowan's green cottage by the bridge. My Rangers are watching for [gnolls] along the march. If you're back from the [Gnollcrag], tell me what you heard. On duty? [Lanterns], [silence], [echo] or the [password]?",
       "topics": {
         "supper roll": {
           "say": "Follow the road inside the palisade to the market. Look for Bryn Pine, the cook in the gold cloak. Ask him about the supper roll."
@@ -132,6 +146,20 @@
           "say": "Grizzak mimics our signal. Snarltooth feeds the raiders. Ironmaw gives the order. Bring friends ready for a level 16 chief. Take them in that order while I send my people to find Kit. Ask Bryn at the market about the kennel.",
           "offer": "the_third_call",
           "after": "Two calls out, two calls home. Kit's teaching the recruits to listen for the echo."
+        },
+        "lanterns": {
+          "say": "Has Bryn Pine in the market sent you? Ask about the supper roll there first."
+        },
+        "silence": {
+          "say": "Has Bryn Pine in the market sent you? Ask about the supper roll there first."
+        },
+        "echo": {
+          "say": "The callers wait for a cricket to start or a wolf to howl. Find a quiet patch outside the gate and listen. When two things stop making noise, count the whistles for Bryn.",
+          "offer": "pine_echo",
+          "after": "Bryn needs the news at the market. Ask him about work, then cord and the password."
+        },
+        "password": {
+          "say": "Ask Bryn Pine about that in the market when you reach level 4."
         }
       }
     },
@@ -143,15 +171,41 @@
       "body": "f",
       "town": "valenport",
       "post": "market",
-      "hail": "Quick, {name}. Before I ring this bell and sell a boatload of fish twice, will you find my [missing boat]? You can do it with dry boots.",
+      "hail": "Quick, {name}. Before I ring this bell and sell a boatload of fish twice, will you find my [missing boat]? You can do it with dry boots. Here on Ysolde's business? A [vigil] or a [wake]?",
       "topics": {
         "missing boat": {
           "say": "The Linnet paid the quay toll at dawn. No Linnet. Could be her master came in by cart again. Ask Ysolde Varre just inside the land gate, then bring me her word here. Your journal will keep the names straight.",
           "offer": "the_linnet_by_land",
-          "after": "Fish by cart. Wait till the Admiralty hears of it. Bound inland? Take the [east road]."
+          "after": "Who gets the invoice, [customs] or the [crew]? When the bell's rung, see Ysolde at the land gate about the seal and lighthouse. Ask me about [wax] at level 3 and the [verdict] at 4. Going inland? Take the [east road]."
         },
         "east road": {
           "say": "Out through the land gate, east on the King's Causeway for about 1.4 km to Millwright's Crossing. Old Tobin at the well pays for a good pair of eyes. The Watch-Road turns north there for Oakhaven. Ask for Aldric at the gate."
+        },
+        "customs": {
+          "say": "One bell calls the Admiralty. They'll seize the salt and pay the watch, but the hands lose their wages. Tell Ysolde ‘customs’ at the land gate. Or hear out the [crew] first.",
+          "offer": "linnet_customs",
+          "after": "One bell. You'll hear the watch singing over their supper. Ask Ysolde by the land gate about the seal and the lighthouse. I've work with [wax] at level 3."
+        },
+        "crew": {
+          "say": "Two bells call the Mariners' Guild. They'll pay the duty if I stand surety. If the crew runs, I lose this stall. Tell Ysolde ‘crew’ at the land gate, or take it to [customs].",
+          "offer": "linnet_crew",
+          "after": "Six hands paid me back before the tide turned. Ask Ysolde at the land gate about the seal and the lighthouse. I've work with [wax] at level 3."
+        },
+        "vigil": {
+          "say": "Only a paladin can bind a witness by that oath. Has Ysolde asked you about the cargo seal?"
+        },
+        "wake": {
+          "say": "It's a necromancer I need to hear a dead man's evidence. Has Ysolde asked you about the seal?"
+        },
+        "wax": {
+          "say": "Red wax costs a silver. Blue costs a copper and melts in the drains. Bring me two scraps before the rats eat the evidence.",
+          "offer": "cargo_wax",
+          "after": "I sent the scraps to the land gate. Ready for the [verdict]?"
+        },
+        "verdict": {
+          "say": "You know who rang the tide bell late? My deputy. He charged the smugglers a copper a barrel to give them an hour in the dark. Take my bell to Ysolde for the verdict.",
+          "offer": "bell_at_dusk",
+          "after": "Every boat in the bay can tell the time again. There's honest work along the [east road]."
         }
       }
     },
@@ -168,15 +222,35 @@
         "handle": {
           "say": "The oven door's stuck. Ludo was to bring a new handle from the smithy. Look for his blue coat outside the smithy door. Ask what's keeping him and come back here. Mind, he'll tell you a very good lie.",
           "offer": "a_pie_for_twenty",
-          "after": "He got the first slice. I'd have given it to you, but your eyes were on the [meadow]."
+          "after": "Where should Ludo put the iron, [hedge] or [furrow]? He knows what's been trampled. Ask me about the [meadow] at level 2, [twine] at 3 and the [harvest] at 4."
         },
         "meadow": {
           "say": "Our shepherds used to sing to the stones in Whispering Meadow. Last spring something sang back. Walk west from the market, a little north, about 750 metres. Find the Star Circle, then tell me what it sounds like.",
           "offer": "a_song_for_the_stones",
-          "after": "Next time I'll send the choir. Looking for the [Rangers]?"
+          "after": "The choir's practising again. Have you found the [twine]? Bring news for the [harvest] before you take the road to the [Rangers]."
         },
         "rangers": {
           "say": "Follow Shire Lane south-west to Millwright's Crossing. Old Tobin at the well knows the downs. From the Crossing take the Watch-Road north to Oakhaven. Ask for Captain Thorne at the gate."
+        },
+        "hedge": {
+          "say": "The Shire-Wardens would fence the last strip. We lose a row of barley, but the ewes can lamb in peace. Give Ludo the word ‘hedge’, or ask me about a [furrow].",
+          "offer": "common_hedge",
+          "after": "There's a ewe asleep under my window. Loudest thing in the vale. Ask Ludo what's been trampled. You might like the [meadow]."
+        },
+        "furrow": {
+          "say": "The Merchant Guild will lend us seed if we plant right up to the lane. The ewes will have to lamb uphill. Tell Ludo ‘furrow’ if you'll risk it. Or we could plant a [hedge].",
+          "offer": "common_furrow",
+          "after": "The Guild sent us a shovel with the loan papers. Heavy hint. Ludo knows what's been trampled. Ready for the [meadow]?"
+        },
+        "twine": {
+          "say": "Two scarecrows down, both belts gone. Look for baling twine round the fields. If you find my old skirt out there you can keep it.",
+          "offer": "harvest_twine",
+          "after": "My nephew's hiding in the hay. He'll come out for [harvest]."
+        },
+        "harvest": {
+          "say": "The first cart's due and the lane's alive with hooves. I've an idea from the singing stones. Ask Ludo to fit a whistle on the harvest gate.",
+          "offer": "the_last_sheaf",
+          "after": "The first whistle means a cart. Six means the children have found it again. Want the road to the [Rangers]?"
         }
       }
     },
@@ -188,10 +262,24 @@
       "body": "m",
       "town": "brambleford",
       "post": "smithy:2",
-      "hail": "If it's the [oven], I'm doing it now. If it's the horseshoes, I did them yesterday.",
+      "hail": "If it's the [oven], I'm doing it now. If it's the horseshoes, I did them yesterday. Have you come about the [hedge], the [furrow], what's [trampled] or the [harvest]?",
       "topics": {
         "oven": {
           "say": "Fenna Crust keeps the common oven. Look for the gold cloak in the market. Tell her there's a trick to that door."
+        },
+        "hedge": {
+          "say": "Has Fenna Crust in the market sent you? Ask about the handle there first."
+        },
+        "furrow": {
+          "say": "Has Fenna Crust in the market sent you? Ask about the handle there first."
+        },
+        "trampled": {
+          "say": "Something big's taking the short way home across the strips. Look for tracks past the last orchard. Try Fenna's meadow first if they're too big for you. She'll want the field report.",
+          "offer": "trampled_rows",
+          "after": "Tell Fenna at the market. She'll have a use for the tracks, and for some twine."
+        },
+        "harvest": {
+          "say": "Ask Fenna Crust about that in the market when you reach level 4."
         }
       }
     },
@@ -208,15 +296,35 @@
         "water jar": {
           "say": "His jar came back full. No one turns down water here. Find Vek in the blue coat just inside the town gate. Ask him who sent the jar back. Stay inside the walls. Bring his answer straight to me.",
           "offer": "the_full_jar",
-          "after": "Every drop accounted for. Now, about the [wells]."
+          "after": "The cup goes once round. Choose the [watch] or the [caravan]. Vek reads tracks. Ask me about the [wells] at level 2, [clay] at 3 and your last [trial] at 4."
         },
         "wells": {
           "say": "We draw from the Ash-Well Cisterns below the mesa. Follow Crag Road south, then cut east to the wells. Go in daylight and turn back if the packs are out. I need to know the way is still open.",
           "offer": "the_water_road",
-          "after": "My son can lead the next train. If you're heading for Oakhaven, learn the [long road] before you set out."
+          "after": "The wheels are turning. Have you found the [clay]? Take the [trial] before you set foot on the [long road]."
         },
         "long road": {
           "say": "Wait for strong company. Take Crag Road south to the Steppe Highway. Go west to Wayfarer's Rest. Pick up the Pineward Track north out of town and follow it north-west to Oakhaven. Aldric Thorne keeps the gate."
+        },
+        "watch": {
+          "say": "Mail hot enough to fry meat on. Give the last cool jar to the Iron-Tusks on the wall and the traders will pass us by. Tell Vek ‘watch’ at the gate or ask about the [caravan].",
+          "offer": "jar_watch",
+          "after": "The watch held through the noon sun. Salt's dear. Vek has tracks to show you. How about the [wells]?"
+        },
+        "caravan": {
+          "say": "The Cinderwick drivers have crossed a day's bare stone. Give them the cool jar and our own will have to drink warm. Tell Vek ‘caravan’ at the gate or hear about the [watch].",
+          "offer": "jar_caravan",
+          "after": "The drivers left us a block of salt. Vek took his share up the wall. Ask him about tracks and me about the [wells]."
+        },
+        "clay": {
+          "say": "To win your own cup you must bring your own clay. Beasts come out of the washes caked in it. Two lumps should survive the fire.",
+          "offer": "kiln_clay",
+          "after": "The kiln's gone dark. Are you ready for the [trial]?"
+        },
+        "trial": {
+          "say": "Vek's given away six drinks since dawn. One mouth left. Take this cup and ask him for the last trial. Pay attention to who is thirsty.",
+          "offer": "the_seventh_cup",
+          "after": "My cup hangs beside yours. Get your fill before you take the [long road]."
         }
       }
     },
@@ -228,10 +336,24 @@
       "body": "m",
       "town": "grom_vash",
       "post": "gate",
-      "hail": "Drink, {name}. The [water] is free. The cup I want back.",
+      "hail": "Drink, {name}. The [water] is free. The cup I want back. Here for the [watch], [caravan], [tracks] or the last [trial]?",
       "topics": {
         "water": {
           "say": "Urda Redclay wears gold in the market. She's kept this gate in water longer than I've been alive."
+        },
+        "watch": {
+          "say": "Has Urda Redclay in the market sent you? Ask about the water jar there first."
+        },
+        "caravan": {
+          "say": "Has Urda Redclay in the market sent you? Ask about the water jar there first."
+        },
+        "tracks": {
+          "say": "We judge a runner by the tracks they see before they put down the jar. Find two beasts lying in wait on the mesa. Tell Mother where they hid.",
+          "offer": "thirst_tracks",
+          "after": "Go to Mother in the market. Ask about the wells and the clay."
+        },
+        "trial": {
+          "say": "Ask Urda Redclay about that in the market when you reach level 4."
         }
       }
     },
@@ -248,17 +370,37 @@
         "supper roll": {
           "say": "Aldric Thorne keeps the gate. Ask him how many bowls to lay out for the scouts and come back here. Stay inside the palisade. I'd sooner scrub a pot twice than lose another runner.",
           "offer": "one_bowl_short",
-          "after": "That bowl stays on the table. Looking for [work] while we wait?"
+          "after": "Which watch gets the oil, [lanterns] or [silence]? Aldric at the gate needs help with an echo. Ask me for [work] at level 2, [cord] at 3 and the [password] at 4."
         },
         "work": {
           "say": "Try a short walk south before you go deep into the pines. The Star Circle sits in Whispering Meadow. My missing scout, Kit, left by that path. Walk it for me and come home.",
           "offer": "kits_way_home",
-          "after": "Ask Aldric at the gate about the gnolls at Split-Tooth when you're ready. If he sends you into the Warrens, take the [kennel] watch too."
+          "after": "Check the [cord] or the [password] before you set off. Ask Aldric at the gate about the gnolls at Split-Tooth. There's [kennel] work inside the Warrens."
         },
         "kennel": {
           "say": "Kit once told me the Redjaw handlers call their beasts to supper the same way I call my lads. Thin out two war hyenas. You'll find a pair with Grizzak in the Watch-Shaft Shrine, and more by the Deep Kennel.",
           "offer": "the_kennel_watch",
           "after": "They'll have to find another way to run down a scout now."
+        },
+        "lanterns": {
+          "say": "The militia can set a wick in every notch of the palisade. Kit will see her way back. So will every Redjaw in the woods. Tell Aldric ‘lanterns’ or hear the case for [silence].",
+          "offer": "watchers_lanterns",
+          "after": "We used every drop. You could see the smoke on the rim of her bowl. Ask Aldric at the gate about the echo. Any luck with the [work]?"
+        },
+        "silence": {
+          "say": "The Rangers want shaded lamps in their hides. They'll catch whoever's calling. Kit will have to find her own way back. Tell Aldric ‘silence’, or spend the oil on [lanterns].",
+          "offer": "watchers_silence",
+          "after": "I sat with her bowl in the dark. I heard a lot of things I wish I hadn't. Ask Aldric about the echo, and me about [work]."
+        },
+        "cord": {
+          "say": "Kit tied her whistle on with green cord. Bits of it are turning up in the nests. Bring me two ends. I know her knots.",
+          "offer": "whistle_cord",
+          "after": "She left a message in that knot. Time for the [password]?"
+        },
+        "password": {
+          "say": "Kit and I had a game. One whistle meant ‘what's for supper?’ Two meant ‘come and see’. I know how to tell the scouts apart from the mimics now. Give Aldric my password.",
+          "offer": "the_answering_call",
+          "after": "The next call's yours. Ask Aldric at the gate about gnolls. I'll save you a place for the [kennel] watch."
         }
       }
     },
@@ -417,6 +559,19 @@
       "faction": "oakhaven_militia",
       "trade": "bowyer",
       "hail": "The Rangers buy most of what I make. What's left is here. A good bow out of Oakhaven pine has brought down worse than wolves."
+    },
+    {
+      "id": "rowan_spindle",
+      "name": "Rowan Spindle",
+      "title": "Pineward Outfitter",
+      "people": "human",
+      "body": "f",
+      "town": "oakhaven",
+      "post": "pineward",
+      "faction": "pineward_rangers",
+      "trade": "outfitter",
+      "hail": "Mind the loose thread, {name}. Six scouts out, five cloaks back on my pegs. If you see Bryn at the market, ask about the supper roll. Need a pack for the trail?",
+      "topics": {}
     },
     {
       "id": "maudie_pike",
@@ -904,7 +1059,9 @@
       "size": "small",
       "giver": "ysolde_varre",
       "faction": "valenport_admiralty",
-      "requires": { "level": 2 },
+      "requires": {
+        "level": 2
+      },
       "summary": "See that all is well at the Lighthouse of Solarius.",
       "offer": "Walk out and see that all is well, would you?",
       "steps": [
@@ -915,7 +1072,7 @@
         }
       ],
       "back": "Tell Ysolde Varre at Valenport's land gate how the lighthouse fares.",
-      "done": "The keepers overslept? After a night of Mariners' rum, I'd wager. Well, the lamp is lit and nobody drowned. My thanks, {name}.",
+      "done": "The keepers overslept? Wait. The lamp was late by exactly one tide. Someone wanted a dark landing. Tell Nellis in the market. Ask her about wax at level 3, then the verdict at 4. I can use a hand with a [seal].",
       "emblem": "tower"
     },
     {
@@ -980,8 +1137,9 @@
         }
       ],
       "back": "Return to Nellis Stern in the gold cloak at Valenport market.",
-      "done": "A roof! And here's me thinking we'd lost six hands. Take your cut, {name}. Ysolde has a lighthouse to check once you're level 2. Try the wharf rats close to town first, or ask me about the [east road].",
-      "emblem": "letter"
+      "done": "A roof! And here I was mourning six hands. Here's your share. Look at this invoice, though. Six barrels of salt under the fish, no duty paid. Hand it to [customs] or give the [crew] time to pay? We get one bell.",
+      "emblem": "letter",
+      "equipment": true
     },
     {
       "id": "a_pie_for_twenty",
@@ -1003,8 +1161,9 @@
         }
       ],
       "back": "Return to Fenna Crust in the gold cloak at Brambleford market.",
-      "done": "Lifts? Oh. Well, pull up a plate, {name}. Here's your share of the takings. Keep close to town till level 2. Explore a little, then ask about the [meadow].",
-      "emblem": "letter"
+      "done": "Lifts? Right. Your slice and your pay, {name}. Six families sowed this pie. The seventh strip's been lying empty since the flood. Shall we grow a [hedge] for the stock or cut a [furrow] for seed?",
+      "emblem": "letter",
+      "equipment": true
     },
     {
       "id": "the_full_jar",
@@ -1026,8 +1185,9 @@
         }
       ],
       "back": "Return to Urda Redclay in the gold cloak at Grom-Vash market.",
-      "done": "He used to drain the jar and leave his brothers the mud. He's grown. Keep this, {name}. Try a lone canyon scorpion close to town. When you're level 2, ask me about the [wells].",
-      "emblem": "letter"
+      "done": "Once he'd have swallowed the lot and handed his brothers the mud. Here's your pay. Now your trial begins. One jar left in the shade. Give it to the [watch] or the [caravan]?",
+      "emblem": "letter",
+      "equipment": true
     },
     {
       "id": "one_bowl_short",
@@ -1049,8 +1209,9 @@
         }
       ],
       "back": "Return to Bryn Pine in the gold cloak at Oakhaven market.",
-      "done": "Kit's my sister. You might have guessed. Take this for the errand, {name}. Try a lone cave cricket near town. Ask me about [work] at level 2.",
-      "emblem": "letter"
+      "done": "Kit's my sister. That's her bowl there. Take your share, {name}. The militia want [lanterns] on the wall for her. The Rangers want [silence]. Tell me which watch gets my oil. There's enough for one.",
+      "emblem": "letter",
+      "equipment": true
     },
     {
       "id": "a_song_for_the_stones",
@@ -1074,7 +1235,7 @@
         }
       ],
       "back": "Return to Fenna Crust in the gold cloak at Brambleford market.",
-      "done": "The wind round a hollow stone? Don't tell the choir. They'll want to bring it indoors. My thanks, {name}. I know the road to the [Rangers] if you want it.",
+      "done": "Wind round a hollow stone! Blow through a row of them and the whole vale would hear the warning. Ask Ludo at the smithy what's been trampled. I've [twine] to find at level 3 and a [harvest] at 4.",
       "emblem": "eye"
     },
     {
@@ -1099,7 +1260,7 @@
         }
       ],
       "back": "Return to Urda Redclay in the gold cloak at Grom-Vash market.",
-      "done": "Then we send the jars before dusk. You've earned your water here. Listen well if you mean to take the [long road] west.",
+      "done": "The cisterns still hold. Good. Vek can lead a train down there now. Ask him about tracks at the gate. I'll need [clay] at level 3 for your last [trial] at 4.",
       "emblem": "eye"
     },
     {
@@ -1124,7 +1285,7 @@
         }
       ],
       "back": "Return to Bryn Pine in the gold cloak at Oakhaven market.",
-      "done": "No sign of her at the stones? Then the third call drew her west. Ask Aldric at the gate about gnolls at Split-Tooth when you reach level 4. Come back to me about the [kennel] if you enter the Warrens.",
+      "done": "No sign at the stones? Then the third call drew Kit west. Help Aldric with the echo at the gate. I need [cord] at level 3 and a [password] at 4. Mind the [kennel] if you enter the Warrens.",
       "emblem": "eye"
     },
     {
@@ -1237,6 +1398,619 @@
       "back": "Bring Aldric's news to Bryn Pine in the gold cloak at Oakhaven market.",
       "done": "Kit! That's my spoon, you little thief. Six bowls, {name}, and you can count them yourself. Wait. Seven. You've walked all that way and I haven't even asked you to sit down.",
       "emblem": "gnoll"
+    },
+    {
+      "id": "linnet_customs",
+      "title": "One Bell for Customs",
+      "level": 1,
+      "size": "big",
+      "giver": "nellis_stern",
+      "turn_in": "ysolde_varre",
+      "faction": "valenport_admiralty",
+      "requires": {
+        "level": 1,
+        "done": [
+          "the_linnet_by_land"
+        ],
+        "choice": "linnet"
+      },
+      "summary": "Choose the Admiralty. The crew loses its claim.",
+      "offer": "One bell calls the Admiralty. They'll seize the salt and pay the watch, but the hands lose their wages. Tell Ysolde ‘customs’ at the land gate. Or hear out the [crew] first.",
+      "steps": [
+        {
+          "kind": "talk",
+          "to": "ysolde_varre",
+          "keyword": "customs",
+          "text": "Find Ysolde Varre just inside the gate. Say ‘customs’.",
+          "reply": "I'll sign it. Salt to the watch kitchen, six wages in bond. That bell carries all the way to the quay."
+        }
+      ],
+      "back": "Return to Ysolde Varre just inside the gate.",
+      "done": "Now tell me why a boat that's been sold for timber still has a fresh cargo [seal]. I'd like a look at the [lighthouse] too.",
+      "emblem": "letter"
+    },
+    {
+      "id": "linnet_crew",
+      "title": "Six Shares of Salt",
+      "level": 1,
+      "size": "big",
+      "giver": "nellis_stern",
+      "turn_in": "ysolde_varre",
+      "faction": "valenport_mariners_guild",
+      "requires": {
+        "level": 1,
+        "done": [
+          "the_linnet_by_land"
+        ],
+        "choice": "linnet"
+      },
+      "summary": "Choose the Mariners' Guild. Nellis stakes her stall.",
+      "offer": "Two bells call the Mariners' Guild. They'll pay the duty if I stand surety. If the crew runs, I lose this stall. Tell Ysolde ‘crew’ at the land gate, or take it to [customs].",
+      "steps": [
+        {
+          "kind": "talk",
+          "to": "ysolde_varre",
+          "keyword": "crew",
+          "text": "Find Ysolde Varre just inside the gate. Say ‘crew’.",
+          "reply": "Two bells? I knew she'd risk it. Here. Six thumbprints on the bond. No gaol for the hands today."
+        }
+      ],
+      "back": "Return to Ysolde Varre just inside the gate.",
+      "done": "But I still want the seventh print, the one on the cargo [seal]. And someone needs to check the [lighthouse].",
+      "emblem": "letter"
+    },
+    {
+      "id": "broken_seal",
+      "title": "The Seventh Print",
+      "level": 2,
+      "size": "big",
+      "giver": "ysolde_varre",
+      "faction": "valenport_admiralty",
+      "requires": {
+        "level": 2,
+        "after_choice": "linnet"
+      },
+      "summary": "Identify who used the dead clerk's seal.",
+      "offer": "The seal belonged to a clerk we buried last winter. Clear the vermin off his old drain and read the clay. A paladin or necromancer can take evidence at Nellis's stall instead.",
+      "steps": [
+        {
+          "kind": "kill",
+          "count": 2,
+          "targets": [
+            "wharf_rat",
+            "black_tail_rat",
+            "bilge_ooze"
+          ],
+          "text": "Defeat two wharf rats, black-tail rats or bilge oozes outside the harbour wards. Look round middens and drains beyond the wall. Start with a lone rat. The ooze is deadly up close. Or ask Nellis at the market for a Paladin's vigil or a Necromancer's wake.",
+          "witnesses": [
+            {
+              "class": "paladin",
+              "to": "nellis_stern",
+              "keyword": "vigil",
+              "reply": "By your oath, you'll keep the witness safe? Good. Come out now, lad. Show us which hand the clerk used. Left? Tell Ysolde at the land gate."
+            },
+            {
+              "class": "necromancer",
+              "to": "nellis_stern",
+              "keyword": "wake",
+              "reply": "I've kept his brass bell. Ring once if you hear him. Once. He says the thief worked left-handed? Tell Ysolde at the land gate, and leave the bell with me."
+            }
+          ]
+        }
+      ],
+      "back": "Return to Ysolde Varre just inside the gate.",
+      "done": "A left hand. Our clerk lost his left hand at sea. Someone's borrowing his name. Take the [lighthouse] watch, then ask Nellis at the market about wax at level 3.",
+      "emblem": "paw"
+    },
+    {
+      "id": "cargo_wax",
+      "title": "Wax in the Bilge",
+      "level": 4,
+      "size": "big",
+      "giver": "nellis_stern",
+      "faction": "valenport_mariners_guild",
+      "requires": {
+        "level": 3,
+        "after_choice": "linnet"
+      },
+      "summary": "Recover two scraps of cargo wax outside Valenport.",
+      "offer": "Red wax costs a silver. Blue costs a copper and melts in the drains. Bring me two scraps before the rats eat the evidence.",
+      "steps": [
+        {
+          "kind": "collect",
+          "count": 2,
+          "targets": [
+            "wharf_rat",
+            "black_tail_rat",
+            "bilge_ooze",
+            "feral_dog"
+          ],
+          "item": "Scrap of Cargo Wax",
+          "text": "Search outside Valenport's walls for wharf rats, black-tail rats, bilge oozes or feral dogs. Loot two Scraps of Cargo Wax from their bodies. Try the ward edges and refuse heaps, one straggler at a time."
+        }
+      ],
+      "back": "Return to Nellis Stern in the gold cloak at Valenport market.",
+      "done": "Blue under red. I've sold wax to every clerk in the city, and there's only one left-handed man that cheap. Check the lighthouse with Ysolde, then ask me for the [verdict] at level 4.",
+      "emblem": "eye"
+    },
+    {
+      "id": "bell_at_dusk",
+      "title": "The Bell at Dusk",
+      "level": 5,
+      "size": "big",
+      "giver": "nellis_stern",
+      "faction": "valenport_merchant_senate",
+      "requires": {
+        "level": 4,
+        "done": [
+          "the_lighthouse_watch"
+        ],
+        "after_choice": "linnet"
+      },
+      "summary": "Let the Harbour-Warden hear the bell that bought a dark tide.",
+      "offer": "You know who rang the tide bell late? My deputy. He charged the smugglers a copper a barrel to give them an hour in the dark. Take my bell to Ysolde for the verdict.",
+      "steps": [
+        {
+          "kind": "talk",
+          "to": "ysolde_varre",
+          "keyword": "verdict",
+          "text": "Find Ysolde Varre just inside the gate. Say ‘verdict’.",
+          "reply": "See this cord inside the bell? Pull it and the clapper goes quiet. That's how he did it. He's admitted the lot. Take it back to Nellis."
+        }
+      ],
+      "back": "Return to Nellis Stern in the gold cloak at Valenport market.",
+      "done": "First time in twenty years I've rung the bell for an honest tide and had nobody on the quay to hear. Wait. There they are. Six hands, waving from a rooftop. Take the [east road] when you're ready.",
+      "emblem": "letter"
+    },
+    {
+      "id": "watchers_lanterns",
+      "title": "Light the Wall",
+      "level": 1,
+      "size": "big",
+      "giver": "bryn_pine",
+      "turn_in": "aldric_thorne",
+      "faction": "oakhaven_militia",
+      "requires": {
+        "level": 1,
+        "done": [
+          "one_bowl_short"
+        ],
+        "choice": "night_watch"
+      },
+      "summary": "Give the oil to the Militia. The scouts will have to move.",
+      "offer": "The militia can set a wick in every notch of the palisade. Kit will see her way back. So will every Redjaw in the woods. Tell Aldric ‘lanterns’ or hear the case for [silence].",
+      "steps": [
+        {
+          "kind": "talk",
+          "to": "aldric_thorne",
+          "keyword": "lanterns",
+          "text": "Find Aldric Thorne just inside the gate. Say ‘lanterns’.",
+          "reply": "Light them, then. I shall pull the scouts back from the bright ground. I hope that girl looks up."
+        }
+      ],
+      "back": "Return to Aldric Thorne just inside the gate.",
+      "done": "One of the calls comes back wrong. Help me sort out the [echo]. Bryn has work for you at the market too.",
+      "emblem": "letter"
+    },
+    {
+      "id": "watchers_silence",
+      "title": "Oil for the Blind",
+      "level": 1,
+      "size": "big",
+      "giver": "bryn_pine",
+      "turn_in": "aldric_thorne",
+      "faction": "pineward_rangers",
+      "requires": {
+        "level": 1,
+        "done": [
+          "one_bowl_short"
+        ],
+        "choice": "night_watch"
+      },
+      "summary": "Back the Rangers. The wall stays dark.",
+      "offer": "The Rangers want shaded lamps in their hides. They'll catch whoever's calling. Kit will have to find her own way back. Tell Aldric ‘silence’, or spend the oil on [lanterns].",
+      "steps": [
+        {
+          "kind": "talk",
+          "to": "aldric_thorne",
+          "keyword": "silence",
+          "text": "Find Aldric Thorne just inside the gate. Say ‘silence’.",
+          "reply": "No lights on the wall. Pass the oil down to the hides. We'll listen in the dark."
+        }
+      ],
+      "back": "Return to Aldric Thorne just inside the gate.",
+      "done": "Last night the sound came twice from the same tree. Was it an [echo]? Bryn has work at the market if you're heading south.",
+      "emblem": "letter"
+    },
+    {
+      "id": "pine_echo",
+      "title": "What Answers in the Pines",
+      "level": 2,
+      "size": "big",
+      "giver": "aldric_thorne",
+      "turn_in": "bryn_pine",
+      "faction": "pineward_rangers",
+      "requires": {
+        "level": 2,
+        "after_choice": "night_watch"
+      },
+      "summary": "Quiet two creatures in the March and listen for Kit.",
+      "offer": "The callers wait for a cricket to start or a wolf to howl. Find a quiet patch outside the gate and listen. When two things stop making noise, count the whistles for Bryn.",
+      "steps": [
+        {
+          "kind": "kill",
+          "count": 2,
+          "targets": [
+            "cave_cricket",
+            "grey_timber_wolf",
+            "forest_spider"
+          ],
+          "text": "Look along the outside of Oakhaven's palisade. Defeat two cave crickets, grey timber wolves or forest spiders. Check boulders and the shaded treeline. Avoid packs and leave stronger beasts alone."
+        }
+      ],
+      "back": "Return to Bryn Pine in the gold cloak at Oakhaven market.",
+      "done": "Three whistles and a breath in the middle? An echo doesn't stop to breathe. Find out who followed Kit. Ask me about [work] and bring [cord] at level 3.",
+      "emblem": "paw"
+    },
+    {
+      "id": "whistle_cord",
+      "title": "A Whistle on a String",
+      "level": 4,
+      "size": "big",
+      "giver": "bryn_pine",
+      "faction": "oakhaven_militia",
+      "requires": {
+        "level": 3,
+        "after_choice": "night_watch"
+      },
+      "summary": "Find two ends of the scout's whistle cord.",
+      "offer": "Kit tied her whistle on with green cord. Bits of it are turning up in the nests. Bring me two ends. I know her knots.",
+      "steps": [
+        {
+          "kind": "collect",
+          "count": 2,
+          "targets": [
+            "cave_cricket",
+            "grey_timber_wolf",
+            "forest_spider",
+            "pine_lynx"
+          ],
+          "item": "Frayed Green Cord",
+          "text": "Look for small predators and nests along the pines outside Oakhaven. Loot two Frayed Green Cords from cave crickets, grey timber wolves, pine lynxes or forest spiders. Keep clear of the north-east road to Gnollcrag."
+        }
+      ],
+      "back": "Return to Bryn Pine in the gold cloak at Oakhaven market.",
+      "done": "Two tight loops. She ties them like that so cold fingers can undo them. This one she cut herself. Check the meadow for [work], then come back for the [password] at level 4.",
+      "emblem": "eye"
+    },
+    {
+      "id": "the_answering_call",
+      "title": "The Cook's Countersign",
+      "level": 5,
+      "size": "big",
+      "giver": "bryn_pine",
+      "faction": "pineward_rangers",
+      "requires": {
+        "level": 4,
+        "done": [
+          "kits_way_home"
+        ],
+        "after_choice": "night_watch"
+      },
+      "summary": "Teach the gate watch a question only a hungry scout can answer.",
+      "offer": "Kit and I had a game. One whistle meant ‘what's for supper?’ Two meant ‘come and see’. I know how to tell the scouts apart from the mimics now. Give Aldric my password.",
+      "steps": [
+        {
+          "kind": "talk",
+          "to": "aldric_thorne",
+          "keyword": "password",
+          "text": "Find Aldric Thorne just inside the gate. Say ‘password’.",
+          "reply": "What's for supper? Burnt onions, same as yesterday. Ha! We'll change the question with the menu. Tell Bryn all five scouts passed."
+        }
+      ],
+      "back": "Return to Bryn Pine in the gold cloak at Oakhaven market.",
+      "done": "Five mouths raised a cheer when I burnt the onions tonight. First time for everything. Ask Aldric at the gate about gnolls west at Split-Tooth. If you enter the Warrens, take the [kennel] watch.",
+      "emblem": "letter"
+    },
+    {
+      "id": "common_hedge",
+      "title": "A Gap in the Hedge",
+      "level": 1,
+      "size": "big",
+      "giver": "fenna_crust",
+      "turn_in": "ludo_tongs",
+      "faction": "brambleford_shire_wardens",
+      "requires": {
+        "level": 1,
+        "done": [
+          "a_pie_for_twenty"
+        ],
+        "choice": "last_strip"
+      },
+      "summary": "Give the Wardens the common strip for a lambing fold.",
+      "offer": "The Shire-Wardens would fence the last strip. We lose a row of barley, but the ewes can lamb in peace. Give Ludo the word ‘hedge’, or ask me about a [furrow].",
+      "steps": [
+        {
+          "kind": "talk",
+          "to": "ludo_tongs",
+          "keyword": "hedge",
+          "text": "Find Ludo Tongs at the smithy door. Say ‘hedge’.",
+          "reply": "Gate hinges, then. I'll set them high enough to swing over the spring mud."
+        }
+      ],
+      "back": "Return to Ludo Tongs at the smithy door.",
+      "done": "I'll need to know where the old gate went. See what's been [trampled]. Or ask Fenna about the meadow.",
+      "emblem": "letter"
+    },
+    {
+      "id": "common_furrow",
+      "title": "The Last Ploughshare",
+      "level": 1,
+      "size": "big",
+      "giver": "fenna_crust",
+      "turn_in": "ludo_tongs",
+      "faction": "merchant_guild_of_veridia",
+      "requires": {
+        "level": 1,
+        "done": [
+          "a_pie_for_twenty"
+        ],
+        "choice": "last_strip"
+      },
+      "summary": "Take the Merchant Guild's seed loan. The fold moves uphill.",
+      "offer": "The Merchant Guild will lend us seed if we plant right up to the lane. The ewes will have to lamb uphill. Tell Ludo ‘furrow’ if you'll risk it. Or we could plant a [hedge].",
+      "steps": [
+        {
+          "kind": "talk",
+          "to": "ludo_tongs",
+          "keyword": "furrow",
+          "text": "Find Ludo Tongs at the smithy door. Say ‘furrow’.",
+          "reply": "A ploughshare! I'll beat the old hinges flat and turn them up sharp at the toe."
+        }
+      ],
+      "back": "Return to Ludo Tongs at the smithy door.",
+      "done": "Take a look at what's been [trampled] before we sow. Fenna knows the way to the meadow.",
+      "emblem": "letter"
+    },
+    {
+      "id": "trampled_rows",
+      "title": "A Hoof Through the Crust",
+      "level": 2,
+      "size": "big",
+      "giver": "ludo_tongs",
+      "turn_in": "fenna_crust",
+      "faction": "brambleford_shire_wardens",
+      "requires": {
+        "level": 2,
+        "after_choice": "last_strip"
+      },
+      "summary": "Drive off two raiders at the edge of the vale.",
+      "offer": "Something big's taking the short way home across the strips. Look for tracks past the last orchard. Try Fenna's meadow first if they're too big for you. She'll want the field report.",
+      "steps": [
+        {
+          "kind": "kill",
+          "count": 2,
+          "targets": [
+            "razorback_piglet",
+            "razorback_boar",
+            "pine_lynx",
+            "goblin_scavenger"
+          ],
+          "text": "Work the orchard edges outside Brambleford. Defeat two razorback piglets, boars, pine lynxes or goblin scavengers. Look for lone piglets closest to town. Keep away from Briar-Hollow to the south-east."
+        }
+      ],
+      "back": "Return to Fenna Crust in the gold cloak at Brambleford market.",
+      "done": "Little squared prints in the mud between the hoofmarks? Somebody's driving them in. Get a look at the [meadow], then find me some [twine] at level 3.",
+      "emblem": "paw"
+    },
+    {
+      "id": "harvest_twine",
+      "title": "The Scarecrow's Belt",
+      "level": 4,
+      "size": "big",
+      "giver": "fenna_crust",
+      "faction": "merchant_guild_of_veridia",
+      "requires": {
+        "level": 3,
+        "after_choice": "last_strip"
+      },
+      "summary": "Recover two knots of stolen twine for Fenna.",
+      "offer": "Two scarecrows down, both belts gone. Look for baling twine round the fields. If you find my old skirt out there you can keep it.",
+      "steps": [
+        {
+          "kind": "collect",
+          "count": 2,
+          "targets": [
+            "razorback_piglet",
+            "razorback_boar",
+            "pine_lynx",
+            "goblin_scavenger",
+            "snapping_turtle"
+          ],
+          "item": "Knot of Baling Twine",
+          "text": "Search the orchard edges and ponds outside Brambleford. Loot two Knots of Baling Twine from razorback piglets, boars, pine lynxes, goblin scavengers or snapping turtles. Avoid the thicket to the south-east."
+        }
+      ],
+      "back": "Return to Fenna Crust in the gold cloak at Brambleford market.",
+      "done": "Look at those neat little stitches. My nephew's made reins for a pair of boars. He'll pull the plough himself next year. Check the [meadow] before the [harvest] at level 4.",
+      "emblem": "eye"
+    },
+    {
+      "id": "the_last_sheaf",
+      "title": "An Alarm for the Vale",
+      "level": 5,
+      "size": "big",
+      "giver": "fenna_crust",
+      "faction": "brambleford_shire_wardens",
+      "requires": {
+        "level": 4,
+        "done": [
+          "a_song_for_the_stones"
+        ],
+        "after_choice": "last_strip"
+      },
+      "summary": "Have Ludo build a warning into the gate hinge.",
+      "offer": "The first cart's due and the lane's alive with hooves. I've an idea from the singing stones. Ask Ludo to fit a whistle on the harvest gate.",
+      "steps": [
+        {
+          "kind": "talk",
+          "to": "ludo_tongs",
+          "keyword": "harvest",
+          "text": "Find Ludo Tongs at the smithy door. Say ‘harvest’.",
+          "reply": "A hole through the hinge, a tin tongue from the kettle, and there. Every time the gate opens you'll hear it right across the fields. Mind the wind."
+        }
+      ],
+      "back": "Return to Fenna Crust in the gold cloak at Brambleford market.",
+      "done": "There it goes. One cart, two children, three sheep and a very embarrassed boar. Your pie's on the sill, {name}. Heading out? I'll give you the road to the [Rangers].",
+      "emblem": "letter"
+    },
+    {
+      "id": "jar_watch",
+      "title": "Cold Water for Iron",
+      "level": 1,
+      "size": "big",
+      "giver": "urda_redclay",
+      "turn_in": "vek_sixcups",
+      "faction": "iron_tusk_clans",
+      "requires": {
+        "level": 1,
+        "done": [
+          "the_full_jar"
+        ],
+        "choice": "first_draw"
+      },
+      "summary": "Stand with the Iron-Tusks. Forego the caravan's trade.",
+      "offer": "Mail hot enough to fry meat on. Give the last cool jar to the Iron-Tusks on the wall and the traders will pass us by. Tell Vek ‘watch’ at the gate or ask about the [caravan].",
+      "steps": [
+        {
+          "kind": "talk",
+          "to": "vek_sixcups",
+          "keyword": "watch",
+          "text": "Find Vek Six-Cups just inside the gate. Say ‘watch’.",
+          "reply": "Watch first. I'll carry the jar up myself. I hope the market can do without salt this week."
+        }
+      ],
+      "back": "Return to Vek Six-Cups just inside the gate.",
+      "done": "Your next trial's below the wall. Can you follow [tracks]? Ask Mother about the wells too.",
+      "emblem": "letter"
+    },
+    {
+      "id": "jar_caravan",
+      "title": "The Stranger's Mouth",
+      "level": 1,
+      "size": "big",
+      "giver": "urda_redclay",
+      "turn_in": "vek_sixcups",
+      "faction": "cinderwick_trade_cartels",
+      "requires": {
+        "level": 1,
+        "done": [
+          "the_full_jar"
+        ],
+        "choice": "first_draw"
+      },
+      "summary": "Honor the Cinderwick traders. The watch drinks warm.",
+      "offer": "The Cinderwick drivers have crossed a day's bare stone. Give them the cool jar and our own will have to drink warm. Tell Vek ‘caravan’ at the gate or hear about the [watch].",
+      "steps": [
+        {
+          "kind": "talk",
+          "to": "vek_sixcups",
+          "keyword": "caravan",
+          "text": "Find Vek Six-Cups just inside the gate. Say ‘caravan’.",
+          "reply": "Iron-Tusks can drink hot water. I can, anyway. Give the strangers the shade too."
+        }
+      ],
+      "back": "Return to Vek Six-Cups just inside the gate.",
+      "done": "Will you follow some [tracks] while I fill their skins? Mother can tell you where to find the wells.",
+      "emblem": "letter"
+    },
+    {
+      "id": "thirst_tracks",
+      "title": "What Comes to Drink",
+      "level": 2,
+      "size": "big",
+      "giver": "vek_sixcups",
+      "turn_in": "urda_redclay",
+      "faction": "iron_tusk_clans",
+      "requires": {
+        "level": 2,
+        "after_choice": "first_draw"
+      },
+      "summary": "Clear two ambushes near the mesa.",
+      "offer": "We judge a runner by the tracks they see before they put down the jar. Find two beasts lying in wait on the mesa. Tell Mother where they hid.",
+      "steps": [
+        {
+          "kind": "kill",
+          "count": 2,
+          "targets": [
+            "canyon_scorpion",
+            "crag_warthog"
+          ],
+          "text": "Look under boulders outside Grom-Vash for canyon scorpions at dawn or search the scrub for crag warthogs. Defeat two. Stay near the mesa, well west of Hyena Gulch."
+        }
+      ],
+      "back": "Return to Urda Redclay in the gold cloak at Grom-Vash market.",
+      "done": "Under the lip of the stone. That's where I set my hand the day I lost this finger. Check the [wells], then bring [clay] at level 3.",
+      "emblem": "paw"
+    },
+    {
+      "id": "kiln_clay",
+      "title": "Red on the Tongue",
+      "level": 4,
+      "size": "big",
+      "giver": "urda_redclay",
+      "faction": "iron_tusk_clans",
+      "requires": {
+        "level": 3,
+        "after_choice": "first_draw"
+      },
+      "summary": "Bring Urda two lumps of red potter's clay.",
+      "offer": "To win your own cup you must bring your own clay. Beasts come out of the washes caked in it. Two lumps should survive the fire.",
+      "steps": [
+        {
+          "kind": "collect",
+          "count": 2,
+          "targets": [
+            "canyon_scorpion",
+            "crag_warthog",
+            "razorback_boar"
+          ],
+          "item": "Lump of Red Clay",
+          "text": "Work the scrub outside Grom-Vash. Loot two Lumps of Red Clay from canyon scorpions, crag warthogs or razorback boars. Avoid the eastern gulch and the packs south of the wells."
+        }
+      ],
+      "back": "Return to Urda Redclay in the gold cloak at Grom-Vash market.",
+      "done": "Press your thumb here while it's wet. That mark goes on every cup you make. Have you been to the [wells]? Your last [trial] comes at level 4.",
+      "emblem": "eye"
+    },
+    {
+      "id": "the_seventh_cup",
+      "title": "The Seventh Cup",
+      "level": 5,
+      "size": "big",
+      "giver": "urda_redclay",
+      "faction": "iron_tusk_clans",
+      "requires": {
+        "level": 4,
+        "done": [
+          "the_water_road"
+        ],
+        "after_choice": "first_draw"
+      },
+      "summary": "Carry the seventh cup to Vek, then bring his answer back.",
+      "offer": "Vek's given away six drinks since dawn. One mouth left. Take this cup and ask him for the last trial. Pay attention to who is thirsty.",
+      "steps": [
+        {
+          "kind": "talk",
+          "to": "vek_sixcups",
+          "keyword": "trial",
+          "text": "Find Vek Six-Cups just inside the gate. Say ‘trial’.",
+          "reply": "My six went to the people in the queue. The seventh? Look at the one standing behind the jar. When did you last see my mother take a drink?"
+        }
+      ],
+      "back": "Return to Urda Redclay in the gold cloak at Grom-Vash market.",
+      "done": "You brought it back to me? Hah. Clever child. Sit under my awning. The first drink's mine. The next is yours. After that we'll talk about the [long road].",
+      "emblem": "letter"
     }
   ]
 }
