@@ -445,7 +445,8 @@ mod tests {
             need + 7.0,
             crate::host::XpFrom::Quest { id: "test".into() },
         );
-        h.death_debt(me);
+        // A Lv 2 death leaves no debt (debt starts at Lv 5), so owe some by hand.
+        h.player_mut_for_test(me).kit.debt = 40.0;
         let back = h
             .character_save(me, &c, "Veridia", "suncoast_patch", 13.0, 3, "test")
             .unwrap();

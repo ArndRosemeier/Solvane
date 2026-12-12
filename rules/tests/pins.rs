@@ -432,6 +432,11 @@ fn pin_world_rules_keep_their_promises() {
         debt <= r.death.xp_debt.cap * next + 1e-3,
         "debt {debt} over the cap"
     );
+    // No debt below from_level (Arnd: "Debt should be a level 5+ thing").
+    let from = r.death.xp_debt.from_level;
+    assert_eq!(from, 5);
+    assert_eq!(r.debt_after_death(from - 1, 0.0), 0.0);
+    assert!(r.debt_after_death(from, 0.0) > 0.0);
     let (gain, left) = r.absorb_debt(100.0, debt);
     assert!(gain >= 0.0 && left >= 0.0 && gain + (debt - left) <= 100.0 + 1e-3);
     // A party of n shares group_total.
