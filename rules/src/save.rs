@@ -319,8 +319,8 @@ impl Rules {
             level,
         };
         // Item ids start at 1 << 48; a host gives a joining guest its own range.
-        let inventory =
-            Inventory::starting(self, owner, 1 << 48, crate::data::Rarity::Uncommon, n.seed)?;
+        // Only a plain weapon: armour comes from hunting (Arnd, 2026-12-12).
+        let inventory = Inventory::new_character(self, owner, 1 << 48, n.seed)?;
         let mut standing = BTreeMap::new();
         for f in &self.factions.factions {
             let v = self.starting_standing(&n.people, &n.class, n.deity.as_deref(), &f.id)?;
