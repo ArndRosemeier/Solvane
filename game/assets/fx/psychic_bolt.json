@@ -48,7 +48,7 @@
       "additive": true, "color": "#ffb0dd", "end_color": "#ad61e8", "size": 0.177,
       "size_variation": 0.21, "lifetime": 0.385, "delay": 0.15, "offset": [0, -0.079, -0.34],
       "ring": true, "spread": [0.216, 0.099, 0.203], "velocity": [0, 0.19, -0.37],
-      "jitter": [0.93, 0.84, 0.83], "spin": 2.74, "drag": 1.28, "alpha": [0.86, 0], "glow": 1.69,
+      "jitter": [0.93, 0.84, 0.83], "spin": 2.74, "drag": 0.94, "alpha": [0.86, 0], "glow": 1.69,
       "size_over_life": "constant" }
   ]
 }
