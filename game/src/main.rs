@@ -1037,7 +1037,7 @@ fn main() -> EngineResult<()> {
                 Some(list) => {
                     let mut steps = vec![(0.5, Step::NewCharacter)];
                     for (i, p) in list.split(',').enumerate() {
-                        steps.push((1.0 + 3.0 * i as f32, Step::People(p.trim().into())));
+                        steps.push((1.0 + 3.0 * i as f32, Step::preview(p)?));
                     }
                     steps
                 }
@@ -2306,10 +2306,7 @@ fn prepare_play(
     let mut belt_lantern = solvane_game::lantern::BeltLantern::new()?;
     // Armour and clothes: the worn items as garments on the player (when the wardrobe export is there).
     let outfit_looks = item_looks.clone();
-    let mut wardrobe = rig
-        .garments
-        .as_ref()
-        .map(|d| solvane_game::outfit::Wardrobe::new(d, rig.model.clone()));
+    let mut wardrobe = rig.wardrobe();
     let mut inv_ui = InventoryUi::new(&root().join("ui"), item_looks.clone())?;
     // Vendors' trading window (trade_ui.rs): the talk key by a vendor opens it.
     let mut trade_ui = solvane_game::trade_ui::TradeUi::new(&root().join("ui"), item_looks.clone())?;

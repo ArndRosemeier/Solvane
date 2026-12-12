@@ -84,20 +84,24 @@ to check it, and what is still open. The numbers (budgets, rarities, loot tables
   joints, JPEG); the game does not start without them (`systems/ASSETS.md`).
   Open: metal garments with textures are matte (metallic 0 in the export), no HUD portrait of the
   new player yet.
-- **No clipping (0.168):** every outfit goes on through Engine's `Dresser` (`Closet::dress_layered`,
-  one per body): cloth on the skin takes the skin's weights, covered skin and inner layers are not
-  drawn, and whatever still comes through in idle/walk/jog/run (24 poses each) is left out. Actors'
-  hide lists are applied after dressing (the skin must be whole while dressing). Since 0.180
-  (Engine 0.239) loose garments (skirts, robes, hems, mail skirts) are cloth: Engine simulates
-  them against the limbs and the layers under them for every character within 25 m of the camera,
-  so no garment needs anything of its own; parts poking through as authored (hose in boots) are
-  hidden under what covers them. The gate
-  `outfit::tests::every_base_wears_every_kit_without_clipping` (slow, about an hour in the cloud)
-  poses all 20 bases in every kit with the cloth simulated and is a ratchet: each body and kit may
-  clip and tear no more than `game/clipping-baseline.json` allows, and `GATE_UPDATE=1` writes the
-  counts that went down; run it when garments, bases, clips or the dressing change. The first
-  outfit of a body takes seconds (the character screen dresses on a thread), later ones 30 to
-  120 ms.
+- **Clothing in motion.** Every outfit goes through Engine's `Dresser` (`Closet::dress_layered`,
+  one per body). Fitted cloth follows the skin's weights. Engine caches the skin triangles
+  each garment covers and checks crossings in idle, walk, jog and run at 24 poses each when
+  those clips exist. Neighbouring skin at a cuff stays visible unless the same garment
+  covers the entire face. The exported Actors masks supplement that cut only when
+  two garments each cover all three corners and at least one extends across all
+  neighbouring triangles. This keeps the ankle inside overlapping hose and boots
+  without bridging an opening between separate garments.
+  Loose garments use Engine cloth near the camera. The character screen dresses on a worker.
+- **Clothing checks.** With approval for slow tests and the private assets present, run
+  `cargo test -p solvane_game --lib -- --ignored every_base_wears_every_kit_without_clipping --nocapture`.
+  Limit the run with `GATE_BASES=human-f,human-m`. The crossing and stretch counts compare
+  the simulation against `game/clipping-baseline.json`. Use `GATE_UPDATE=1` to record lower
+  counts after a passing run. Add `GATE_EXPOSURE=1` to report the largest background gap
+  in the original skin silhouette, in cm², with the clip, sample and camera yaw.
+  The gap check includes cloth blending, uses four orthographic projections and assumes
+  opaque surfaces. An opening backed by another garment can pass this check, so inspect
+  the front hem and boot tops in the game as well. This diagnostic runs only in tests.
 - **Fingers and the second hand:** the clip's fist holds the weapon; finger wrap and the left hand
   on a two-hander's second grip need per-bone pose edits after the animation, which Engine does not
   offer yet (an Engine feature: bone overrides after sampling).
