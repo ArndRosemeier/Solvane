@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.337 (2026-12-12)
+- **Three towns from the tunnel paintings.** Valenport has the Bastion Spire, a gold basilica dome, three merchant ships and cargo hoists. Banners and beacon fires crown the stepped Iron-Tusk hall at Grom-Vash, with tents in the yard. At Brambleford, four turf-roofed homes overlook a working waterwheel on Mill-brook. Visit the Great Mill through the GM Gate under Land and landmarks. The ships, mill and bank homes are exterior scenery. (#318)
+
 ## 0.336 (2026-12-12)
 - **The mangy cur runs forwards** (Arnd: "saw a mangy cur... it's running backwards"). AssetGenerator's kit creatures were built facing the wrong way in their files, so every one the game walked forward moved tail first: the feral dog (and with it the mangy cur, rock hounds, Old Mange and Brinejaw), the cave cricket and the lumen and murk slimes. The fix is in AssetGenerator (PR 270: the kit turns its finished creatures round); the four rebuilt models are in `game/assets/creatures`, same shapes and clips. All other creatures already faced the right way. A fast test keeps the kit creatures facing forward, and a slow one checks every creature with a head.
 

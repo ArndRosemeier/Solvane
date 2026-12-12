@@ -1710,7 +1710,7 @@ impl Land {
                     self.in_patch(x, z)
                         && self.in_clump(rule, x, z)
                         && area.allows(rule, x, z)
-                        && !self.camp_clear(x, z)
+                        && !self.building_clear(x, z)
                 })
                 .places()?;
             for (i, p) in places.into_iter().enumerate() {
@@ -1974,7 +1974,7 @@ impl Land {
                 return false;
             }
             if self.towns.as_ref().is_some_and(|t| t.farmed(x, z))
-                || self.camp_clear(x, z)
+                || self.building_clear(x, z)
                 || self.pocket_clear(x, z)
                 || self.habitat_clear(x, z)
             {
@@ -2099,6 +2099,7 @@ impl Land {
         self.populate_fields(c, tile)?;
         self.populate_avenues(c, tile)?;
         self.populate_pineward(tile);
+        self.populate_millbank(c, tile);
         if let (Some(hp), Some(hm)) = (&self.habitat_pockets, &self.habitat_models) {
             crate::habitat_pockets::populate_tile(
                 hp,
@@ -2129,6 +2130,61 @@ const AVENUE_STRETCH_M: f32 = 260.0;
 const AVENUE_OFF_M: f32 = 4.5;
 
 impl Land {
+    /// Keep a belt of river trees where cultivated fields normally exclude
+    /// all wild scatter. Stream the usual models, LODs and trunk colliders.
+    fn populate_millbank(&self, c: &Continent, tile: &mut Tile) {
+        use crate::towns::landmarks::clears;
+        if self.towns.is_none() || tile.max().x < 770. || tile.min().x > 890.
+            || tile.max().y < -1480. || tile.min().y > -1380.
+        {
+            return;
+        }
+        // Leave the opposite bank open in front of the wheel.
+        for (i, (kind, x, z, size)) in [
+            ("willow", 843., -1410., 1.12),
+            ("willow", 825., -1447., 0.83),
+            ("willow", 810., -1456., 0.9),
+            ("willow", 861., -1418., 0.66),
+            ("willow", 843., -1455., 0.68),
+            ("willow", 878., -1414., 0.89),
+            ("oak", 832., -1410., 1.03),
+            ("oak", 814., -1419., 0.92),
+            ("oak", 798., -1443., 1.21),
+            ("oak", 791., -1428., 1.32),
+            ("oak", 833., -1396., 1.18),
+            ("poplar", 805., -1449., 1.27),
+            ("poplar", 807., -1445., 0.95),
+            ("poplar", 810., -1442., 1.14),
+            ("poplar", 829., -1414., 1.02),
+            ("poplar", 825., -1412., 0.92),
+        ].into_iter().enumerate() {
+            for j in 0..7 {
+                let key = noise::hash3(0x318, i as i64, j);
+                let angle = noise::unit(key) * std::f32::consts::TAU;
+                let (dx, dz) = angle.sin_cos();
+                let off = if j == 0 { 0. } else { 1.4 + j as f32 * 0.42 };
+                let (x, z) = (x + off * dx, z + off * dz);
+                if !tile.contains(x, z) || clears(x, z)
+                    || c.water_level(x, z).is_some_and(|w| w >= c.height(x, z))
+                    || c.road_at(x, z).is_some_and(|r| r.distance < r.width_m * 0.5 + 2.)
+                {
+                    continue;
+                }
+                let (kind, scale) = match j {
+                    0 => (kind, size),
+                    1..=3 => ("shrub", 0.47 + 0.24 * dx),
+                    _ => ("fern", 0.85 + 0.25 * dz),
+                };
+                if let Some(model) = self.models.by_kind(kind, key) {
+                    let p = Place::new(x, self.height(x, z) - 0.08, z)
+                        .with_yaw_deg(angle.to_degrees())
+                        .with_scale(scale);
+                    self.stand(tile, model, p);
+                }
+            }
+        }
+    }
+
     /// Oakhaven's farm belt normally excludes wild scatter. Here two trees
     /// carry homes, with groups of younger pines framing the path to the
     /// gate. Only the tiles touching the grove visit its planting sites.
@@ -2447,7 +2503,7 @@ impl Land {
             return false;
         }
         if self.towns.as_ref().is_some_and(|t| t.farmed(x, z))
-            || self.camp_clear(x, z)
+            || self.building_clear(x, z)
             || self.pocket_clear(x, z)
         {
             return false;
@@ -2464,7 +2520,7 @@ impl Land {
         // The orchards' fruit trees, in rows.
         for (p, key) in c.orchard_trees([min.x, min.y], [max.x, max.y]) {
             if self.towns.as_ref().is_some_and(|t| t.farmed(p[0], p[1]))
-                || self.camp_clear(p[0], p[1])
+                || self.building_clear(p[0], p[1])
                 || self.pocket_clear(p[0], p[1])
             {
                 continue;
@@ -2495,7 +2551,7 @@ impl Land {
                 .towns
                 .as_ref()
                 .is_some_and(|t| t.farmed(mid[0], mid[1]))
-                || self.camp_clear(mid[0], mid[1])
+                || self.building_clear(mid[0], mid[1])
                 || self.pocket_clear(mid[0], mid[1])
             {
                 continue;
@@ -2586,9 +2642,10 @@ impl Land {
         self.camps.as_ref().map_or(0.0, |c| c.worn(x, z))
     }
 
-    /// Whether (x, z) is a mob camp's own ground.
-    fn camp_clear(&self, x: f32, z: f32) -> bool {
+    /// Keep plants and stones out of camp structures and the working mill.
+    fn building_clear(&self, x: f32, z: f32) -> bool {
         self.camps.as_ref().is_some_and(|c| c.clear(x, z))
+            || (self.towns.is_some() && crate::towns::landmarks::clears(x, z))
     }
 
     /// Whether (x, z) is cleared of wild trees/rocks by a micro-recipe pocket or wayfinding post.
