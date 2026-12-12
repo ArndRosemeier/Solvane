@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.296 (2026-12-12)
+- **Mobs stand where the game puts them** (the "mobs stand on the land" misses in town runs: 28 at Valenport, 40 in the vendors run). The check measured a mob against the bare land, while the mob loop lifts a mob afloat in deep water; a newly spawned mob also ignored the water. One height (`dungeon::body_y`: the land, a dungeon's floor, or afloat) now places mobs and checks them, and a verify run reports the first miss (`mob_land_gap_first`). PC run at Valenport: 220,178 checks, none failed.
+
 ## 0.295 (2026-12-12)
 - **Death, inns, grave-keepers, bankers and hall masters** (Arnd: follow the town-services recommendations, no rested XP). A fall leaves a gravestone holding the purse; release wakes the player at their bind point, and until the stone is recovered worn gear serves less (the Echo). Walking back is free; a temple's grave-keeper or a room at an inn recall it for coin; cleric Reviviscence and paladin Oath of Revival raise a fallen friend where they lie. 26 new people in five towns (`data/services.json`, quests.json `serves`/`hall`, with painted portraits): innkeepers bind, feed (Well-Fed) and rent rooms that pass the night when alone; bankers keep one vault per character (32 cells, 16 more in the inner sanctum at Warmly) and the Heirloom Chest shared by the characters of one computer, which never goes into a host's world; hall masters (Arms, Faith, Roads, Arcane, and the Dusk Lodge, open in Grom-Vash and behind a cellar door in Valenport) teach the abilities a level brings, for coin. Old saves keep every ability they have. Demos `SOLVANE_DEMO=death` and `services`; seams in `systems/SERVICES.md`; shots in `calibration/services/`.
 
