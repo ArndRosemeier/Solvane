@@ -238,6 +238,7 @@ All optional; combine freely with a demo.
 | `SOLVANE_AT=<x>,<z>[,<yaw>]` | Start at that map spot. `<x>,<y>,<z>,<yaw>`: a dungeon floor near that height. |
 | `SOLVANE_WILD=<kind>[:n]` | 45 m from the nearest group of that wild animal kind, facing it (error if none within 4 km). |
 | `SOLVANE_CAMP=<camp id>[:<bearing>,<metres>,<height>[,<camera metres>]]` | A shot of a mob camp (`encounters.json`) from that bearing and distance; the player waits out of sight with aggro off and no bot plays. |
+| `SOLVANE_TOUR=ex,ey,ez,lx,ly,lz` | Static world cameras for visual comparisons. Separate camera pairs with a semicolon. Each view lasts one second and the last holds. Set the player start nearby to stream the area. The tunnel can obscure the first view. Repeat it and use frames 115, 175 and so on at 60 Hz. See [the three town cameras](../calibration/landmarks/reference/README.md). |
 | `SOLVANE_VIEW=<turn>,<pitch>` | Holds the follow camera turned and tilted (degrees), for sky and scenery shots. |
 | `SOLVANE_SHOT=landscape` | Suppress the HUD and menu bar for calibration at the normal follow camera. |
 | `SOLVANE_SHOT=face` | Camera on the player's face, no HUD (portraits). |

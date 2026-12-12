@@ -16,6 +16,7 @@ shaders with looks as data. This file adds what is particular to Solvane.
 
 | Task | Use | Guard |
 | --- | --- | --- |
+| Stream a town landmark | MapTowns::prepare → landmarks::Art::spawn_some | landmark_solids_feed_both_sight_and_movement |
 | Generate a starter dungeon | `Warren::hollows` → `EncountersFile::dungeon_camps` | `every_starter_has_distinct_seeded_connected_hollows` |
 | Animate a town or dungeon door | `Doors::update` | `hinge_stays_put_and_a_second_walker_holds_the_door` |
 | Reach a named person on the same floor | `interaction_distance` | `the_tree_house_shop_cannot_be_used_from_below` |
@@ -30,6 +31,7 @@ shaders with looks as data. This file adds what is particular to Solvane.
 | Launch a spell from a tear | Rifts::open binds the cast to its source | rift_origin_is_shared_by_the_lens_and_spell |
 | Time combat visuals and share auras | `Stage::push` → `Stage::due` → `SpellFx::on_event` | `breaking_aura_waits_for_the_visually_staged_hit_on_its_owner`, `aura_lifetime_uses_the_recipient_even_for_simultaneous_effects` |
 | Preview a spell on the action bar | `Fight::ability_states` | `slot_readiness_matches_scaled_cost_and_only_checks_sight_once` |
+| Strengthen a pet by augments on its summon | `Rules::pet_boon` → `Sheet::pet_boons` → `Fight::summon_sheet`, `refresh_pet_boon` | `pet_augments_hold_while_the_pet_lives` |
 | Restore an owned summon | `Fight::restore_pet` | `pet_save_restores_only_the_current_living_summon` |
 | Save a visiting character | `Host::character_save` | `guest_keeps_home_and_progress_across_autosave_and_exit` |
 | Recruit and save local copies | `companions::Roster` | `roster_round_trip_keeps_originals_and_cancels_exit_on_error` |

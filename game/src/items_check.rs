@@ -4,7 +4,7 @@
 //! faces the player while the screen is open (the live paper doll).
 
 use engine::prelude::*;
-use solvane_rules::inventory::{ItemOp, Thing, PAPERDOLL};
+use solvane_rules::inventory::{ItemOp, Loc, Thing, PAPERDOLL};
 use solvane_rules::items::Slot;
 
 use crate::host::{upgrades, Host};
@@ -229,9 +229,12 @@ impl ItemsCheck {
                 self.equipped = true;
                 self.step += 1;
             }
-            // Open the screen for the shot.
+            // Open the screen for the shot, with the first worn bag open.
             3 => {
                 ui.open = true;
+                if inv.get(Loc::BagSlot(0)).is_some() {
+                    ui.open_bag(0);
+                }
                 self.step += 1;
             }
             _ => {}
@@ -348,6 +351,13 @@ impl ItemsCheck {
             );
         }
         if done && self.step >= 4 {
+            let bag = crate::item_view::inventory(host, who, None)
+                .and_then(|v| v.bags.first().map(|b| (b.card.is_some(), b.cells.len())));
+            world.report("first bag slot (worn, cells)", format!("{bag:?}"));
+            world.check(
+                "the bag found on a body is worn and adds its cells",
+                bag.is_some_and(|(worn, n)| worn && n > 0),
+            );
             world.check("the kill's loot went into the bags", self.looted);
             world.check("equipping changed the character sheet", self.sheet_changed);
         }

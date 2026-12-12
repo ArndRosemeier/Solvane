@@ -1,7 +1,8 @@
 //! Timber walks for the Pineward concept views. Local +Z leads into town.
 //! The road stays open below the bridge, so surface() describes the upper walk only.
 use super::PERCHES;
-use crate::dungeon::{add_turned_box, rope_bridge_parts};
+use crate::dungeon::rope_bridge_parts;
+use crate::towns::landmarks::{beam, span};
 use engine::prelude::*;
 use solvane_areas::dungeon::Bridge;
 
@@ -90,24 +91,6 @@ pub(super) fn surface(x: f32, z: f32, feet: [f32; 2]) -> Option<f32> {
         let t = along(x, z, b.from.into(), b.to.into(), WIDTH * 0.5)?;
         Some(b.deck(t)[1])
     })
-}
-
-// One frame for all cross beams, stringers, rail spans and inclined colliders.
-// a and b are on the centreline. Lift is measured normal to the span.
-fn span(a: Vec3, b: Vec3, lift: f32) -> Place {
-    let d = b - a;
-    let mut p = Place::default()
-        .with_yaw_deg(d.x.atan2(d.z).to_degrees())
-        .with_pitch_deg(-d.y.atan2(d.x.hypot(d.z)).to_degrees());
-    p.position = (a + b) * 0.5 + p.to_matrix().transform_vector3(Vec3::Y * lift);
-    p
-}
-
-fn beam(m: &mut Mesh, a: Vec3, b: Vec3, size: f32, color: Color) -> EngineResult<()> {
-    let frame = span(a, b, 0.0);
-    let axes = [Vec3::X, Vec3::Y, Vec3::Z].map(|v| frame.to_matrix().transform_vector3(v));
-    let half = Vec3::new(size, size, a.distance(b) + 0.015) * 0.5;
-    add_turned_box(m, frame.position, axes, half, color)
 }
 
 /// Top-centred plank. Alternate the cut and sun-bleaching, mark the grain

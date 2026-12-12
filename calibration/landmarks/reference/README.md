@@ -1,0 +1,40 @@
+# Three views from Veridia
+
+[Three-towns paint-over](three-towns.png) · Built-in OpenAI image generation, 12 December 2026.
+The three panels reinterpret the same in-game frames in order. The original game captures stay local.
+The source paintings in `game/assets/front/` are also displayed by `game/src/loading.rs`.
+The landscape studies in each region's `concept/` and `reference/` cover the surroundings.
+
+| Town | Tunnel painting and layout studies | What to look for |
+| --- | --- | --- |
+| [Valenport](../../regions/valenport/concept/) | `homeland_human.webp` | Read a pale, luminous spire above a mass of houses. Lower down, break the long walls with the lighthouse, working piers and sails. |
+| [Grom-Vash](../../regions/red_crags/concept/) | `homeland_orc.webp` | Ascending tiers with an asymmetric crown, lit baskets, hanging standards and lower groups of tents framing the approach. |
+| [Brambleford](../../regions/brambleford/concept/) | `homeland_halfling.webp` | Follow the brook to a turning wheel set against timber, then find round doors, turf roofs and willows on the bank. |
+
+## Matching cameras
+
+Use a muted verify with private saves, `SOLVANE_SHOT=landscape`, clear weather and stopped clock.
+Give each row its own run with the player near the subject. For one view, capture at frame 180
+or later so the tunnel has faded. The study inputs came from the first landmark pass, before
+the ship placement revision, yard tents and riverbank planting.
+
+| Panel | Start | Hour | SOLVANE_TOUR |
+| --- | --- | --- | --- |
+| Top | SOLVANE_AT=-2656,-656 | 16.5 | -2744,17,-705,-2483,38,-520 |
+| Middle | SOLVANE_START=grom_vash:market | 16.8 | 4015,210,-2568,4080,226,-2602 |
+| Bottom | SOLVANE_AT=862,-1442 | 8 | 858,56.9,-1459,839,57.4,-1437 |
+
+Secondary views include the Valenport temple square at `-2430,10,-515,-2422,22,-472`,
+the Grom-Vash approach at `4050,202,-2650,4080,226,-2602` and the opposite
+bank looking along the mill race at `867,56,-1434,832,57,-1438`.
+
+## What remains
+
+The paintings compress large terrain changes. Valenport still occupies a low coastal shelf,
+the fortress shares the plateau with town streets and the Vale is open farmland. The eastern
+pier reaches a sandbar above its deck. Only the two clear pier heads carry hoists. The
+mill and bank homes use closed exteriors. The ships sit at anchor.
+
+## Prompt
+
+Create a single portrait format art direction sheet composed of three equal wide 16:9 horizontal landscape panels stacked top to bottom, no borders, text or labels. Each panel repaints the SAME FRAME as the corresponding supplied game render. Preserve each horizon, camera, scale, silhouette, geometry, road and opening. High-end painterly realism, ancient warm lived-in fantasy, legible paths, fine irregular material relief, worn stone joints, bark and weathered carpentry, believable scale, atmospheric aerial perspective, controlled highlights. Top panel is image 1, the sea port. Give the luminous white Gothic spire and warm gold highlights breathing room. Dress the piers with cargo, timber hoists and three moored wooden merchant ships with ivory sails. Middle panel is image 2, the mountain stronghold. Retain the tiered silhouette and dark rust standards. Surround its base with small reed and hide clan tents and copper awnings on empty ground, warm firelight and dusty ember red evening light. Bottom panel is image 3, the watermill. Keep the timber and stone mill EXACTLY where it is. Add a gentle cluster of grassy turf lodges with round wood doors on the far bank, weeping willows, shrubs, winding flower paths, the brook glinting under the wheel. The target is a beautiful but achievable paint-over of the gameplay, maintaining all three layouts, no humans.

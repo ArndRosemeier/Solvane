@@ -20,6 +20,15 @@ to check it, and what is still open. The numbers (budgets, rarities, loot tables
   (`rules/src/quests.rs`: `Step::quest_thing`): they drop while a player is on the collect step
   that takes them, no vendor buys them (`Refusal::QuestThing`), and they leave the bags when the
   quest is handed in or given up (`ItemOp::Give`).
+- **Bags:** four bag slots (`economy.json` → `inventory.bag_slots`) under the 16-cell satchel.
+  A bag worn in a slot adds its cells (`inventory.bag_sizes`: the vendor's plain bag 8, then 10,
+  12, 14, 16 by rarity). The contents belong to the slot, so a bag comes off only when empty
+  (`Refusal::BagNotEmpty`) and a bag in a cell, the bank or a trade is always empty; swapping two
+  worn bags swaps their contents. Vendors with `bags` sell the plain bag; kills leave bags of every
+  rarity (`loot.json` → `bags`: chance per rank, names, value; `Rules::roll_bag` on its own random
+  stream, so the rest of a drop does not change). A bought or looted bag goes onto the back when a
+  slot is free (`Inventory::wear_bag`). Saves keep the bags and what they hold (the inventory is
+  saved whole).
 - **Quest items:** a card of goods a quest takes has `quest: true` and a gold tooltip line
   (`QuestBook::wanted`: "Quest item: <quest> (2/3)" on a quest under way, "Quest item: someone is
   asking for these" for a quest not taken yet); bag cells and loot rows show the mark. Collect
@@ -55,7 +64,12 @@ to check it, and what is still open. The numbers (budgets, rarities, loot tables
   on two rings around the live player (the camera turns to face them while the screen is open),
   the bags as a glass panel of item cells, the character sheet below the rings, tooltips that
   compare with what is worn, a ▲ on upgrades. Drag and drop moves, a click on a bag cell wears it,
-  a click on a worn slot takes it off. The loot window opens with a click on the body
+  a click on a worn slot takes it off. The bag slots sit under the satchel with how full each
+  bag is; a click opens the bag in its own window (`ui.window`, columns left of the panel, Escape
+  or its close button shuts it). Drop a thing on a worn bag and it goes into that bag's first free
+  cell; drop a bag on a slot to wear it; a click on a carried bag puts it on. The trading, bank and
+  exchange windows lay the cells out with `item_view::fit_grid` (more columns, smaller cells), so
+  four large bags still fit. The loot window opens with a click on the body
   (`game/src/loot_click.rs`, fed by the world pick `game/src/pick.rs`; within `LOOT_RANGE_M`):
   click a thing or "Take all"; it shuts when the loot is gone or the player walks off. A body
   with loot for the player glints in the colour of its best thing; a click on a body with

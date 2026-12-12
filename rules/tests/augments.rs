@@ -435,3 +435,94 @@ fn rune_odds_follow_the_data() {
         "{shown} vendor days, want ~{want}"
     );
 }
+
+/// Arnd (2026-12-12): a pet is cast rarely, so its summon takes only pet
+/// augments (they hold while the pet lives), and those fit nothing else.
+#[test]
+fn summons_take_only_pet_augments() {
+    use solvane_rules::augments::Fits;
+    let r = rules();
+    for (class, cl) in &r.classes {
+        let pool = &r.augments.pools[class];
+        for ab in &cl.abilities {
+            for id in pool {
+                let pet = r.augment(id).unwrap().fits == Fits::Pet;
+                let fits = r.augment_fits(class, ab, id).is_ok();
+                if ab.effects.summon.is_some() {
+                    assert!(!fits || pet, "{class} {}: takes {id}", ab.id);
+                } else {
+                    assert!(!(fits && pet), "{class} {}: takes pet augment {id}", ab.id);
+                }
+            }
+        }
+    }
+    // A pet augment adds nothing to the cast: no cast time, cost or effect.
+    let s = sheet(&r, "magician", 20);
+    let ab = s
+        .abilities
+        .iter()
+        .find(|a| a.id == "summon_elemental")
+        .unwrap();
+    let ids = vec!["ferocious_bond".to_string(), "ferocious_bond".to_string()];
+    let (with, extra) = r.augmented("magician", ab, &ids, None).unwrap();
+    assert_eq!(with.cast, ab.cast);
+    assert_eq!(with.costs, ab.costs);
+    assert!(extra.is_empty());
+    // Rank 2: half again as strong, twice the regen price.
+    let boon = r.pet_boon("magician", ab, &ids).unwrap();
+    let def = r.augment("ferocious_bond").unwrap();
+    let dmg = boon.pet[0].mods[0].value;
+    let base = def.effects.statuses[0].mods[0].value;
+    assert!((dmg - base * 1.5).abs() < 1e-5, "{dmg}");
+    let price = boon.owner.iter().find(|s| s.id.ends_with("price")).unwrap();
+    assert!((price.mods[0].value + def.price.regen_pct * 2.0).abs() < 1e-5);
+}
+
+/// Pet augments hold on the pet and the caster while the pet lives, and the
+/// caster's part (bonus and regen price) goes with the pet.
+#[test]
+fn pet_augments_hold_while_the_pet_lives() {
+    use solvane_rules::fight::{Fight, Side};
+    let r = rules();
+    let plain = sheet(&r, "magician", 20);
+    let mut s = plain.clone();
+    let p = picks(&[(
+        "summon_elemental",
+        &["vigorous_bond", "empowering_bond", "hardy_bond"],
+    )]);
+    r.apply_augments(&mut s, "magician", &p).unwrap();
+    let mut f = Fight::new(&r, 1, r.combat.tick);
+    let a = f.add_unit(plain, Side::Players, 0.0);
+    let b = f.add_unit(s, Side::Players, 2.0);
+    let pa = f.restore_pet(a, "earth_elemental").unwrap();
+    let pb = f.restore_pet(b, "earth_elemental").unwrap();
+    let ratio = f.max_hp(pb) / f.max_hp(pa);
+    assert!((ratio - 1.26).abs() < 0.01, "pet health x{ratio}");
+    assert!(f
+        .status_remaining(b, "pet_boon_empowering_bond_power")
+        .is_some());
+    assert!(f.status_remaining(b, "pet_boon_price").is_some());
+    assert!(f.status_remaining(a, "pet_boon_price").is_none());
+    f.lay_dead(pb);
+    assert!(f
+        .status_remaining(b, "pet_boon_empowering_bond_power")
+        .is_none());
+    assert!(f.status_remaining(b, "pet_boon_price").is_none());
+}
+
+/// A save from before pet augments loses what no longer fits its summon,
+/// and gets those points back; everything else stays.
+#[test]
+fn old_picks_on_summons_are_dropped() {
+    let r = rules();
+    let old = picks(&[
+        ("summon_elemental", &["warding", "hardy_bond"]),
+        ("elemental_bolt", &["burning"]),
+    ]);
+    let now = r.drop_misfits("magician", &old);
+    assert_eq!(now["summon_elemental"], vec!["hardy_bond".to_string()]);
+    assert_eq!(now["elemental_bolt"], old["elemental_bolt"]);
+    let mut s = sheet(&r, "magician", 30);
+    assert!(r.apply_augments(&mut s.clone(), "magician", &old).is_err());
+    r.apply_augments(&mut s, "magician", &now).unwrap();
+}

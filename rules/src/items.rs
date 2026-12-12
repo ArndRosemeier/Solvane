@@ -410,6 +410,21 @@ pub struct RankLoot {
     pub rarity: BTreeMap<Rarity, f32>,
 }
 
+/// Bags on bodies (`loot.json` → `bags`).
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct BagLoot {
+    pub note: String,
+    /// Chance a kill of the rank leaves a bag.
+    pub drop_chance: BTreeMap<Rank, f32>,
+    /// What a bag of each rarity is called.
+    pub names: BTreeMap<Rarity, String>,
+    /// Its value as a multiple of the vendor bag's price.
+    pub value_mult: BTreeMap<Rarity, f32>,
+    /// Stone.
+    pub weight: f32,
+}
+
 #[derive(Deserialize, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct DungeonLoot {
@@ -549,6 +564,8 @@ pub struct LootFile {
     /// A trophy's vendor value as a share of the mob's coin curve.
     pub trophy_value: f32,
     pub trophy_note: String,
+    /// Bags a kill can leave ([`crate::Rules::roll_bag`]).
+    pub bags: BagLoot,
     pub seeded: SeededRules,
     /// How co-op loot is shared. Only `personal` exists.
     pub co_op: String,
