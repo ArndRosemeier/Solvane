@@ -134,6 +134,8 @@ mod tests {
         assert_eq!((b.yaw_deg, b.pitch_deg), (72., -23.));
         for src in [
             include_str!("landmarks/brambleford.rs"),
+            include_str!("landmarks/brambleford/bank.rs"),
+            include_str!("landmarks/brambleford/garden.rs"),
             include_str!("landmarks/valenport.rs"),
             include_str!("landmarks/valenport/gate.rs"),
             include_str!("landmarks/valenport/street.rs"),
@@ -142,6 +144,9 @@ mod tests {
             include_str!("landmarks/valenport/ships/quay.rs"),
             include_str!("landmarks/valenport/shore.rs"),
             include_str!("landmarks/grom_vash.rs"),
+            include_str!("landmarks/grom_vash/crown.rs"),
+            include_str!("landmarks/grom_vash/landing.rs"),
+            include_str!("landmarks/grom_vash/tents.rs"),
             include_str!("../pineward.rs"),
         ] {
             assert!(!src.contains("add_collider_box(") && !src.contains("place_prepared("));

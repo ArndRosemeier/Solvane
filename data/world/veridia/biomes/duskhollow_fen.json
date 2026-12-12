@@ -1,6 +1,6 @@
 {
   "id": "duskhollow_fen",
-  "note": "Duskhollow Fen (world bible ch03 section 8; concept views calibration/regions/fen/concept): a haunted peat bog, never flat: sedge hummocks between black pools, peat banks in low steps, moss-hung bog willows in loose stands, deadwood, reeds in the hollows, low mist; the fen road on its bank.",
+  "note": "Duskhollow Fen (world bible ch03 section 8, calibration/regions/fen). A raised track carries two muddy cart lines past moss-hung oaks in low mist. Islands of straw-tipped sedge break up dark peat. The steeper pool edges expose roots under hanging moss.",
   "ground": {
     "floor": {
       "set": "peat_moss",
@@ -10,9 +10,10 @@
       "set": "pine_moss",
       "tile_m": 2.5
     },
-    "scrub_share": 0.3,
-    "scrub_m": 12.0,
-    "tufts": 0.3,
+    "scrub_share": 0.39,
+    "scrub_m": 8.0,
+    "scrub_edge": 0.15,
+    "tufts": 0.56,
     "top": {
       "set": "peat_moss",
       "tile_m": 2.5
@@ -27,13 +28,8 @@
       "tile_m": 2.5
     },
     "road": {
-      "set": "forest_track",
-      "tile_m": 3.0,
-      "stones": {
-        "amount": 0.2,
-        "size": 0.14,
-        "color": "#6E6658"
-      }
+      "set": "mud",
+      "tile_m": 2.5
     },
     "ruts": {
       "set": "forest_ruts",
@@ -47,11 +43,15 @@
       "set": "bog_pool",
       "tile_m": 3.0
     },
+    "town_street": {
+      "set": "forest_track",
+      "tile_m": 3.0
+    },
     "steep": [
-      0.35,
-      0.7
+      0.22,
+      0.46
     ],
-    "green": 0.2,
+    "green": 0.14,
     "soil": 1.0
   },
   "relief": {
@@ -72,16 +72,16 @@
   "scatter": {
     "tree": "fen_oak",
     "shrub": "shrub",
-    "rock_tint": "#7A7466",
+    "rock_tint": "#585950",
     "talus_rocks": 0.0,
-    "brush": 0.3,
-    "sprigs": 0.15,
-    "ferns": 0.35,
+    "brush": 0.12,
+    "sprigs": 0.09,
+    "ferns": 0.18,
     "deadwood": 0.55,
     "snags": 0.6,
     "snag": "fen_snag",
-    "bank_trees": 0.6,
-    "bank_tree": "fen_willow"
+    "bank_trees": 0.48,
+    "bank_tree": "fen_oak"
   },
   "gpu_scatter": [
     {
@@ -135,6 +135,32 @@
       "roughness": 0.8,
       "wind": 0.06,
       "seed": 402
+    },
+    {
+      "note": "Fallen twigs on the peat and exposed root banks share the Brambleford twig rule.",
+      "kind": "twig",
+      "roles": [
+        "floor",
+        "cliff"
+      ],
+      "min_layer_weight": 0.35,
+      "density": 0.2,
+      "spacing_m": 0.92,
+      "scale": [
+        0.65,
+        1.3
+      ],
+      "reach_m": 22.0,
+      "max_slope": 0.6,
+      "clump_m": 7.0,
+      "clump_strength": 0.72,
+      "colors": [
+        "#664F3A",
+        "#463527"
+      ],
+      "roughness": 0.9,
+      "wind": 0.0,
+      "seed": 403
     },
     {
       "note": "Toadstools on the hummocks (the patch's mushroom rule).",

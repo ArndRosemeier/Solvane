@@ -88,6 +88,8 @@ pub(super) fn build(
     b: &TownBuilding,
     land: &Continent,
     art: &mut Art,
+    hall: &mut super::Hall,
+    anchor: Place,
 ) -> EngineResult<()> {
     let height = |x: f64, z: f64| land.height(x as f32, z as f32) as f64;
     let mut camp = CampPlan {
@@ -168,6 +170,19 @@ pub(super) fn build(
     println!("grom_vash: {} clan tents", camp.tents.len());
     if camp.tents.is_empty() {
         return Ok(());
+    }
+
+    // Dress only the accepted tents. Carry the same footprint and heading
+    // into the hall's existing material batches.
+    let local = anchor.to_matrix().inverse();
+    for t in &camp.tents {
+        if matches!(t.kind, TentKind::Ridge) {
+            let frame = local
+                * Mat4::from_translation(Vec3::new(t.x as f32, t.y as f32, t.z as f32))
+                * Mat4::from_rotation_y(t.yaw as f32)
+                * Mat4::from_translation(Vec3::Z * t.half_l as f32);
+            super::crown::tent(hall, frame, t.half_w as f32, t.height as f32, t.clan)?;
+        }
     }
 
     // Batch both clans together. The Engine recipes share two surfaces,

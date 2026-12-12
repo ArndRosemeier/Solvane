@@ -71,8 +71,8 @@
       "tile_m": 3.0
     },
     "bank": {
-      "set": "red_sand",
-      "tile_m": 3.0
+      "set": "river_stones",
+      "tile_m": 2.5
     },
     "steep": [
       0.55,

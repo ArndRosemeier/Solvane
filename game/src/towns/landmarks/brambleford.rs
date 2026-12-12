@@ -4,6 +4,7 @@
 //! (+Z). Everything in the mill is measured from the surface at its axle.
 
 mod bank;
+mod garden;
 
 use super::{beam, Art};
 use crate::land::{add_box, quad};
@@ -60,6 +61,9 @@ pub(crate) fn clears(x: f32, z: f32) -> bool {
     let bank = Vec2::new(-along.y, along.x);
     let p = Vec2::new(d.dot(along), d.dot(bank));
     ((p.x - MILL_X).abs() < HALF + 4.0 && (-12.4..RACE_EDGE + 0.7).contains(&p.y))
+        // A break in the willow crowns where the towpath passes the
+        // wheel. Keep the reed fringe and the two framing trees.
+        || ((4.5..17.).contains(&p.y) && p.x.abs() < 7.6 - 0.15 * p.y)
         || bank::clears(p)
 }
 
@@ -81,7 +85,9 @@ pub(super) fn build(plan: &TownPlan, land: &Continent, art: &mut Art) -> EngineR
     shop.house()?;
     shop.race()?;
     shop.roofs()?;
-    bank::build(plan, land, base, &mut shop.stone, art)?;
+    garden::sheaf(&mut shop)?;
+    garden::brook(&mut shop.trim, land, base)?;
+    bank::build(plan, land, base, &mut shop.stone, &mut shop.trim, art)?;
     for (mesh, finish) in [
         (shop.oak, MedievalLayer::Oak),
         (shop.stone, MedievalLayer::Rubble),
@@ -282,9 +288,11 @@ impl Shop {
                 } else {
                     rgb(237, 150, 132)
                 };
-                self.trim.add_box(
-                    top + n * 0.101 + Vec3::Y * rng.range(0.014, 0.06),
-                    Vec3::splat(0.083),
+                garden::flower(
+                    &mut self.trim,
+                    top + n * 0.03,
+                    n + Vec3::Y * 0.42,
+                    rng.range(0.078, 0.12),
                     petals,
                 )?;
             }
@@ -301,6 +309,7 @@ impl Shop {
         let body = Vec3::new(MILL_X, 0., MID_Z);
         let half = HALF + 0.28;
         let depth = DEPTH + 0.3;
+        self.climbers(half, depth)?;
         self.stone.add_box(
             body + Vec3::Y * 1.07,
             [HALF * 2., 5.25, DEPTH * 2.],
@@ -715,5 +724,9 @@ mod tests {
         }
         let opposite = base.transform_point3(Vec3::Z * 4.);
         assert!(!clears(opposite.x, opposite.z));
+        let gap = base.transform_point3(Vec3::Z * 10.);
+        let flank = base.transform_point3(Vec3::Z * 10. + Vec3::X * 12.);
+        assert!(clears(gap.x, gap.z));
+        assert!(!clears(flank.x, flank.z));
     }
 }

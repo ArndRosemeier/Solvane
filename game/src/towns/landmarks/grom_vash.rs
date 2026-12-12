@@ -13,6 +13,8 @@ use engine::texgen::{layer, MedievalLayer};
 use solvane_areas::continent::Continent;
 use std::f32::consts::{FRAC_PI_2, PI, TAU};
 
+mod crown;
+mod landing;
 mod tents;
 
 /// Mutate only via build. Meshes share the hall's local axes (+Z in,
@@ -412,6 +414,7 @@ fn awning(h: &mut Hall, centre: Vec3, yaw: f32, half: f32, out: f32) -> EngineRe
     for side in [-1., 1.] {
         let a = at(side, 1.);
         let b = at(side, 0.);
+        crown::pendant(h, a)?;
         beam(
             &mut h.timber,
             b,
@@ -470,6 +473,7 @@ pub(super) fn build(plan: &TownPlan, land: &Continent, art: &mut Art) -> EngineR
     let steps = tiers(hu, hv, roof);
     for (level, tier) in steps.into_iter().enumerate() {
         terrace(&mut h, tier, level)?;
+        crown::shoulders(&mut h, tier, level)?;
         let p = anchor.to_matrix().transform_point3(tier.centre);
         art.solid(
             Place {
@@ -484,6 +488,7 @@ pub(super) fn build(plan: &TownPlan, land: &Continent, art: &mut Art) -> EngineR
     // battlements and the next step up. Their feet sit in the stone.
     let ledge = steps[1];
     let cap = steps[2];
+    crown::crest(&mut h, cap)?;
     let cap_y = cap.centre.y + cap.half.y;
     for side in [-1., 1.] {
         beacon(
@@ -511,7 +516,9 @@ pub(super) fn build(plan: &TownPlan, land: &Continent, art: &mut Art) -> EngineR
         let x = ((tower.u0 + tower.u1) * 0.5) as f32;
         let z = tower.v0 as f32;
         let top = tower.top as f32;
-        drum(&mut h, Vec3::new(x, 5.25, z))?;
+        let centre = Vec3::new(x, 5.25, z);
+        crown::drum_mount(&mut h, centre)?;
+        drum(&mut h, centre)?;
         standard(
             &mut h,
             Vec3::new(x + x.signum() * 1.36, top - 0.2, z + 0.84),
@@ -536,7 +543,8 @@ pub(super) fn build(plan: &TownPlan, land: &Continent, art: &mut Art) -> EngineR
         let wall = Vec3::new(side * (hu - 0.16), 5.45, side * 0.58);
         awning(&mut h, wall, -side * FRAC_PI_2, hv * 0.43, 3.65)?;
     }
-    tents::build(plan, b, land, art)?;
+    landing::build(&mut h, b, roof)?;
+    tents::build(plan, b, land, art, &mut h, anchor)?;
     h.finish(anchor, art)
 }
 
