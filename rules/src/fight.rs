@@ -2091,6 +2091,16 @@ impl<'r> Fight<'r> {
     // Damage and healing
     // -----------------------------------------------------------------------
 
+    /// Resolve elemental damage identically for mitigation, combat events,
+    /// and the spell the caster sees and hears.
+    pub fn damage_type(&self, user: UnitId, d: &Damage) -> DamageType {
+        if d.use_pet_damage_type {
+            self.pet_of(user).map_or(d.dtype, |p| self.units[p].sheet.weapon_type)
+        } else {
+            d.dtype
+        }
+    }
+
     fn hit(&mut self, user: UnitId, target: UnitId, d: &Damage, ctx: Ctx) {
         for _ in 0..d.hits.max(1) {
             if !self.units[target].alive {
@@ -2228,11 +2238,7 @@ impl<'r> Fight<'r> {
         }
         dmg *= self.level_mult(user, target);
         // Defence.
-        let dtype = if d.use_pet_damage_type {
-            self.pet_of(user).map_or(d.dtype, |p| self.units[p].sheet.weapon_type)
-        } else {
-            d.dtype
-        };
+        let dtype = self.damage_type(user, d);
         match c.damage_types[&dtype] {
             Defence::Armor => {
                 let pierce = (d.armor_pierce + self.stat(user, Stat::ArmorPierce)).clamp(0.0, 1.0);
