@@ -348,6 +348,9 @@ impl Host {
 
     /// One op on `who`'s things; refits them when something worn changed.
     pub(super) fn item_op(&mut self, who: PlayerId, op: ItemOp) {
+        if let Err(why) = self.bank_allows(who, &op) {
+            return self.emit(Event::ServiceRefused { who, why });
+        }
         let Some(p) = self.players.get_mut(&who) else {
             return;
         };

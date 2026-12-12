@@ -537,6 +537,30 @@ impl SaveDir {
         WorldSave::from_json(&t, game).map(Some)
     }
 
+    /// The machine's Heirloom Chest (`economy.json` bank): shared by every
+    /// character saved here, never part of a character's save.
+    pub fn heirloom_path(&self) -> PathBuf {
+        self.root.join("heirloom.json")
+    }
+
+    /// The Heirloom Chest's cells (empty if it was never saved).
+    pub fn load_heirloom(&self) -> Result<Vec<Option<crate::inventory::Stack>>, SaveError> {
+        let p = self.heirloom_path();
+        if !p.exists() {
+            return Ok(vec![]);
+        }
+        let t = std::fs::read_to_string(&p)
+            .map_err(|e| err(format!("Cannot read {}: {e}", p.display())))?;
+        serde_json::from_str(&t).map_err(|e| err(format!("{} is broken: {e}", p.display())))
+    }
+
+    pub fn save_heirloom(&self, cells: &[Option<crate::inventory::Stack>]) -> Result<PathBuf, SaveError> {
+        let p = self.heirloom_path();
+        let text = serde_json::to_string_pretty(cells).map_err(|e| err(e.to_string()))?;
+        write_rotating(&p, &text, self.backups)?;
+        Ok(p)
+    }
+
     /// Deletes a character: its file moves to `<name>.json.deleted` (the
     /// last one only), so a slip can still be undone by hand.
     pub fn delete_character(&self, stem: &str) -> Result<(), SaveError> {

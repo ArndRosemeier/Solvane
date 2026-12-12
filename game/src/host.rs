@@ -62,6 +62,9 @@ pub mod trade;
 pub mod exchange;
 #[path = "host_death.rs"]
 mod death;
+#[path = "host_bank.rs"]
+pub mod bank;
+pub use bank::BankDoor;
 #[path = "host_services.rs"]
 pub mod services;
 pub use services::{Desk, DeskOffer, ServiceOp};

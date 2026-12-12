@@ -2163,6 +2163,10 @@ fn prepare_play(
         }
         None => host.join("Lorenzo", feet0.to_array(), start.yaw_deg),
     };
+    // This machine's Heirloom Chest, for its own player only (host_bank.rs).
+    if character.is_some() && !joining {
+        host.set_heirloom(who, saves.load_heirloom().map_err(|e| bad(e.0))?);
+    }
     if character.is_some() && !joining {
         let laid = host.restore_world(&world_save);
         solvane_game::glog!(
@@ -2316,6 +2320,9 @@ fn prepare_play(
     let mut trade_ui = solvane_game::trade_ui::TradeUi::new(&root().join("ui"), item_looks.clone())?;
     // Innkeepers' and grave-keepers' window (service_ui.rs): the talk key by them opens it.
     let mut service_ui = solvane_game::service_ui::ServiceUi::new(&root().join("ui"))?;
+    let bank_book = quest_book.clone();
+    let is_banker =
+        move |id: &str| bank_book.person(id).is_some_and(|p| p.serves.as_deref() == Some("banker"));
     // The world map (M) and the minimap: the land as far as the character
     // has charted it (systems/MAP.md). SOLVANE_MAP=open opens the map at
     // the start (shots), =<zoom> opens it that close (1..6).
@@ -3087,9 +3094,13 @@ fn prepare_play(
             trade_ui.close();
         }
         // And a service person's window.
-        let shut_service = esc && !shut_loot && !shut_trade && service_ui.open().is_some();
+        let shut_service = esc
+            && !shut_loot
+            && !shut_trade
+            && (service_ui.open().is_some() || trade_ui.bank_open().is_some());
         if shut_service {
             service_ui.close();
+            trade_ui.close_bank();
         }
         let shut_trade = shut_trade || shut_service;
         // And a trade with another player (calls it off).
@@ -3356,7 +3367,16 @@ fn prepare_play(
             }
             // By an innkeeper or a grave-keeper, their services.
             let service_near = (talk_near.as_deref())
-                .filter(|id| quest_book.person(id).is_some_and(|p| p.serves.is_some()));
+                .filter(|id| quest_book.person(id).is_some_and(|p| p.serves.is_some()))
+                .filter(|id| !is_banker(id));
+            // By a banker, the vaults.
+            let banker_near = (talk_near.as_deref()).filter(|id| is_banker(id));
+            if trade_ui.bank_keys(&frame.input, frame.ui.ctx(), banker_near, keys.get(Action::Talk))
+                && trade_ui.bank_open().is_some()
+            {
+                quest_ui.close_talk();
+                service_ui.close();
+            }
             if service_ui.keys(&frame.input, frame.ui.ctx(), service_near, keys.get(Action::Talk))
                 && service_ui.open().is_some()
             {
@@ -3379,7 +3399,7 @@ fn prepare_play(
                 session.act(&mut host, who, i);
             }
             let speak_near = (talk_near.as_deref())
-                .filter(|_| (vendor_near.is_none() && service_near.is_none()) || talking);
+                .filter(|_| (vendor_near.is_none() && service_near.is_none() && banker_near.is_none()) || talking);
             wonders_ui.keys(&frame.input, frame.ui.ctx(), keys.get(Action::Wonders));
             for i in quest_ui.keys(
                 &frame.input,
@@ -5366,6 +5386,29 @@ fn prepare_play(
         let service_near = (talk_near.as_deref())
             .filter(|id| quest_book.person(id).is_some_and(|p| p.serves.is_some()))
             .map(str::to_string);
+        // A banker's vaults: shut out of reach, else drawn.
+        let banker_near = service_near.clone().filter(|id| is_banker(id));
+        let service_near = service_near.filter(|id| !is_banker(id));
+        if let Some(b) = trade_ui.bank_open().map(str::to_string) {
+            match (host.bank_counter(who, &b), item_view::bank(&host, who, &b)) {
+                (Ok(_), Some(bv)) => {
+                    inv_ui.open = false;
+                    world.report("bank cells", bv.vault.len());
+                    for i in trade_ui.draw_bank(frame, &bv) {
+                        session.act(&mut host, who, i);
+                    }
+                }
+                (Err(why), _) => {
+                    trade_ui.close_bank();
+                    combat_hud.say(why, view::Tone::Quiet.style());
+                }
+                (Ok(_), None) => trade_ui.close_bank(),
+            }
+        } else if let (Some(b), false, None) = (banker_near.as_deref(), inv_ui.open, &exchange) {
+            if let Some(p) = quest_book.person(b) {
+                trade_ui.bank_hint(frame, &p.name);
+            }
+        }
         if let Some(v) = service_ui.open().map(str::to_string) {
             match host.desk(who, &v) {
                 Err(why) => {
@@ -5396,11 +5439,18 @@ fn prepare_play(
         }
         if let Some(p) = host
             .player(who)
-            .filter(|_| !inv_ui.open && trade_ui.open().is_none() && service_ui.open().is_none() && !exchanging)
+            .filter(|_| {
+                !inv_ui.open
+                    && trade_ui.open().is_none()
+                    && trade_ui.bank_open().is_none()
+                    && service_ui.open().is_none()
+                    && !exchanging
+            })
         {
             let (log, level) = (p.kit.quests.clone(), p.kit.level);
-            let speak_near = (talk_near.as_deref())
-                .filter(|_| (vendor_near.is_none() && service_near.is_none()) || talking);
+            let speak_near = (talk_near.as_deref()).filter(|_| {
+                (vendor_near.is_none() && service_near.is_none() && banker_near.is_none()) || talking
+            });
             for i in quest_ui.draw(frame, &quest_book, &log, level, speak_near) {
                 session.act(&mut host, who, i);
             }
@@ -5954,7 +6004,13 @@ fn prepare_play(
                         new.chart = charting.save();
                         // A guest saves its character; the world is the host's.
                         let guest = session.guest();
-                        let wrote = saves.save_character(&new).and_then(|_| {
+                        // The Heirloom Chest first: a crash between the two keeps
+                        // a thing twice rather than losing it.
+                        let chest = match host.heirloom_of(who).filter(|_| !guest) {
+                            Some(cells) => saves.save_heirloom(&cells).map(|_| ()),
+                            None => Ok(()),
+                        };
+                        let wrote = chest.and_then(|_| saves.save_character(&new)).and_then(|_| {
                             if guest {
                                 return Ok(());
                             }
