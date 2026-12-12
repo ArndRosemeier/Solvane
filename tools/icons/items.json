@@ -97,6 +97,10 @@
     "war_barding": {"subject": "a horse's war barding of quilted cloth and steel plates, laid out"},
     "saddlebags": {"subject": "a pair of leather saddlebags with buckles"},
     "trophy": {"subject": "small hunter's trophy bundle: three yellowed fangs, a curved claw and a scrap of coarse fur tied together with a leather cord"},
-    "quest_bone_fetish": {"subject": "a tribal shaman's charm: small weathered animal bones, two feathers and a tuft of rust-red fur strung on a knotted gut cord"}
+    "quest_bone_fetish": {"subject": "a tribal shaman's charm: small weathered animal bones, two feathers and a tuft of rust-red fur strung on a knotted gut cord"},
+    "quest_scrap_of_cargo_wax": {"subject": "chipped scrap of a merchant's round cargo seal, a thick layer of deep scarlet sealing wax pressed with a small sailing ship in relief, the jagged broken edge clearly revealing cheaper blue wax underneath"},
+    "quest_frayed_green_cord": {"subject": "short forest-green braided whistle cord shaped like a horizontal figure eight, with two clearly separate small open loops side by side tied together at the centre by one tight knot, a short torn tail fraying into pale green fibres below the knot, no whistle attached"},
+    "quest_knot_of_baling_twine": {"subject": "bulky compact square knot of rough honey-gold flax baling twine, short fuzzy tails splayed out, a few fine straw fibres caught in the twists"},
+    "quest_lump_of_red_clay": {"subject": "fist-sized lump of damp red potter's clay, rich iron-red terracotta colour with a broad thumbprint pressed into its soft top and fine drying cracks along the torn edge"}
   }
 }
