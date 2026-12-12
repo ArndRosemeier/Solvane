@@ -1,0 +1,210 @@
+{
+  "mine": {
+    "eye_brighter_stops": 0.8,
+    "lights": {
+      "torch": {"color": [255, 197, 135], "strength": 1.85, "reach_m": 9},
+      "brazier": {"color": [255, 162, 94], "strength": 3.25, "reach_m": 10},
+      "fire": {"color": [255, 178, 114], "strength": 3.4, "reach_m": 10}
+    },
+    "dressing": {
+      "torch": "torch",
+      "brazier": "brazier",
+      "frame": "frame",
+      "seen_m": 145,
+      "props": {
+        "torch": {"file": "gnoll/torch.glb", "scale": 1.14},
+        "brazier": {"file": "gnoll/brazier.glb", "solid": [0.4, 0.6, 0.4]},
+        "frame": {"file": "gnoll/tunnel_frame.glb"},
+        "barrel": {"scale": 1.2, "solid": [0.31, 0.45, 0.31]},
+        "crate_prop": {"scale": 1.32, "solid": [0.3, 0.27, 0.28]},
+        "cart": {"solid": [0.54, 0.48, 0.8]},
+        "camp_banner": {},
+        "tent_canvas": {}
+      },
+      "places": [
+        {"prop": "cart", "at": [-3.5, -1], "yaw_deg": 157, "scale": 1.18},
+        {"prop": "barrel", "at": [-3.1, -2.55], "yaw_deg": -8},
+        {"prop": "crate_prop", "at": [-4, -2.55], "yaw_deg": 27},
+        {"prop": "camp_banner", "at": [3.65, 1.8], "yaw_deg": 201, "scale": 1.36},
+        {"prop": "barrel", "at": [3.3, 0.57]},
+        {"prop": "torch", "at": [-3.36, 2], "yaw_deg": 142},
+        {"prop": "torch", "at": [3.05, 2.4], "yaw_deg": 207}
+      ]
+    },
+    "clusters": [
+      [
+        {"prop": "barrel", "at": [-0.45, 0]},
+        {"prop": "barrel", "at": [0.59, 0], "yaw_deg": 43, "scale": 0.9},
+        {"prop": "crate_prop", "at": [0.15, 0.85], "yaw_deg": 15}
+      ],
+      [{"prop": "cart", "at": [0, 0], "yaw_deg": -12}, {"prop": "crate_prop", "at": [1, -0.12], "yaw_deg": 35}],
+      [
+        {"prop": "tent_canvas", "at": [0, 0], "yaw_deg": 5},
+        {"prop": "barrel", "at": [-1.42, 0.12], "yaw_deg": 18, "scale": 0.9}
+      ]
+    ],
+    "heart": [
+      {"prop": "camp_banner", "at": [0, -0.55], "yaw_deg": 8, "scale": 1.21},
+      {"prop": "crate_prop", "at": [-0.62, 0.21], "yaw_deg": 18, "scale": 1.33},
+      {"prop": "crate_prop", "at": [0.41, 0.4], "yaw_deg": -9},
+      {"prop": "barrel", "at": [1.33, 0.17]}
+    ]
+  },
+  "barrow": {
+    "eye_brighter_stops": 0.85,
+    "lights": {
+      "torch": {"color": [137, 210, 239], "strength": 2.2, "reach_m": 10},
+      "brazier": {"color": [255, 177, 116], "strength": 2.85, "reach_m": 10},
+      "fire": {"color": [255, 178, 114], "strength": 3.4, "reach_m": 10}
+    },
+    "dressing": {
+      "torch": "crypt_lantern",
+      "brazier": "brazier",
+      "frame": null,
+      "seen_m": 145,
+      "props": {
+        "crypt_lantern": {"scale": 1.85, "glow_m": 0.67},
+        "brazier": {"file": "gnoll/brazier.glb", "solid": [0.4, 0.6, 0.4]},
+        "concord_column_base": {"solid": [0.45, 1.35, 0.45]},
+        "stone_cairn": {"scale": 1.22},
+        "bone_pile": {"scale": 1.35},
+        "concord_milestone": {}
+      },
+      "places": [
+        {"prop": "concord_column_base", "at": [-3.58, 2.12], "yaw_deg": 184, "scale": 1.52},
+        {"prop": "concord_column_base", "at": [3.58, 2.12], "yaw_deg": 166, "scale": 1.46},
+        {"prop": "brazier", "at": [-3.12, 0.45]},
+        {"prop": "brazier", "at": [3.12, 0.45]},
+        {"prop": "stone_cairn", "at": [-3.79, -1.2], "yaw_deg": -4},
+        {"prop": "stone_cairn", "at": [-3.21, -2.04], "yaw_deg": 30, "scale": 0.63},
+        {"prop": "stone_cairn", "at": [3.5, -1.32], "yaw_deg": 172, "scale": 0.83}
+      ]
+    },
+    "clusters": [
+      [
+        {"prop": "concord_column_base", "at": [-0.54, 0], "yaw_deg": -10, "scale": 1.12},
+        {"prop": "bone_pile", "at": [0.49, 0.14], "yaw_deg": 60},
+        {"prop": "bone_pile", "at": [0.14, 0.91], "yaw_deg": -15, "scale": 0.77}
+      ],
+      [
+        {"prop": "stone_cairn", "at": [-0.71, 0], "yaw_deg": 87, "scale": 1.2},
+        {"prop": "stone_cairn", "at": [0.66, -0.2], "yaw_deg": 177, "scale": 0.87},
+        {"prop": "bone_pile", "at": [0, 0.76], "yaw_deg": 51}
+      ],
+      [
+        {"prop": "concord_milestone", "at": [-0.52, 0.11], "yaw_deg": 4, "scale": 1.42},
+        {"prop": "concord_milestone", "at": [0.58, -0.16], "yaw_deg": -12},
+        {"prop": "bone_pile", "at": [0.44, 0.58], "yaw_deg": 30, "scale": 0.82}
+      ]
+    ],
+    "heart": [
+      {"prop": "concord_column_base", "at": [-1.21, -0.12], "yaw_deg": 9, "scale": 1.15},
+      {"prop": "concord_column_base", "at": [1.21, -0.12], "yaw_deg": -6},
+      {"prop": "concord_milestone", "at": [0, 0], "scale": 1.32},
+      {"prop": "bone_pile", "at": [0.25, 0.84], "yaw_deg": -11}
+    ]
+  },
+  "web": {
+    "eye_brighter_stops": 1.0,
+    "lights": {
+      "torch": {"color": [133, 182, 255], "strength": 2.15, "reach_m": 10},
+      "brazier": {"color": [166, 226, 240], "strength": 3.4, "reach_m": 11},
+      "fire": {"color": [255, 178, 114], "strength": 3.4, "reach_m": 10}
+    },
+    "dressing": {
+      "torch": "star_glass_cluster",
+      "brazier": "shelf_fungi",
+      "frame": null,
+      "seen_m": 145,
+      "props": {
+        "star_glass_cluster": {"scale": 0.66, "glow_m": 2.28},
+        "shelf_fungi": {"scale": 2.1, "glow_m": 0.78},
+        "spider_cocoon": {"scale": 1.38},
+        "spider_web_span": {},
+        "spider_web_funnel": {},
+        "bone_pile": {}
+      },
+      "places": [
+        {"prop": "star_glass_cluster", "at": [-3.57, 1.98], "yaw_deg": -17, "scale": 1.78},
+        {"prop": "star_glass_cluster", "at": [3.82, 1.93], "yaw_deg": 8, "scale": 1.33},
+        {"prop": "spider_web_span", "at": [-3.47, 1.54], "yaw_deg": 100, "scale": 1.63},
+        {"prop": "spider_web_span", "at": [3.74, 1.15], "yaw_deg": -100, "scale": 1.45},
+        {"prop": "spider_web_funnel", "at": [-3.39, -1.48], "yaw_deg": 95, "scale": 1.18},
+        {"prop": "spider_cocoon", "at": [3.47, -1.61], "yaw_deg": 146},
+        {"prop": "spider_cocoon", "at": [3.21, -2.79], "yaw_deg": 72, "scale": 0.72}
+      ]
+    },
+    "clusters": [
+      [
+        {"prop": "spider_web_span", "at": [0, -0.8], "yaw_deg": 4, "scale": 1.28},
+        {"prop": "spider_cocoon", "at": [-0.37, 0.03], "yaw_deg": 15},
+        {"prop": "spider_cocoon", "at": [0.69, 0.2], "yaw_deg": 60, "scale": 0.75}
+      ],
+      [
+        {"prop": "spider_web_funnel", "at": [-0.27, 0], "yaw_deg": 42, "scale": 1.14},
+        {"prop": "bone_pile", "at": [1.01, 0.44], "yaw_deg": 63}
+      ],
+      [
+        {"prop": "spider_cocoon", "at": [-0.64, 0], "yaw_deg": 69, "scale": 1.22},
+        {"prop": "spider_cocoon", "at": [0.64, -0.07], "yaw_deg": 8, "scale": 0.95},
+        {"prop": "bone_pile", "at": [0.11, 0.86], "yaw_deg": 137}
+      ]
+    ],
+    "heart": [
+      {"prop": "spider_web_span", "at": [0, -0.69], "scale": 1.64},
+      {"prop": "spider_web_funnel", "at": [-0.33, 0.05], "yaw_deg": 12, "scale": 1.26},
+      {"prop": "spider_cocoon", "at": [1.25, 0.22], "yaw_deg": -10}
+    ]
+  },
+  "den": {
+    "eye_brighter_stops": 1.1,
+    "lights": {
+      "torch": {"color": [210, 235, 137], "strength": 1.86, "reach_m": 9},
+      "brazier": {"color": [148, 213, 168], "strength": 3.16, "reach_m": 11},
+      "fire": {"color": [255, 178, 114], "strength": 3.4, "reach_m": 10}
+    },
+    "dressing": {
+      "torch": "shelf_fungi",
+      "brazier": "star_glass_cluster",
+      "frame": null,
+      "seen_m": 145,
+      "props": {
+        "shelf_fungi": {"scale": 1.76, "glow_m": 0.77},
+        "star_glass_cluster": {"scale": 0.75, "glow_m": 2.24},
+        "bone_pile": {"scale": 1.35},
+        "root_plate": {},
+        "timber_warning_post": {},
+        "roost_nest": {}
+      },
+      "places": [
+        {"prop": "root_plate", "at": [-3.78, 1.5], "yaw_deg": 102, "scale": 1.23},
+        {"prop": "root_plate", "at": [3.86, 1.8], "yaw_deg": -84, "scale": 0.98},
+        {"prop": "shelf_fungi", "at": [-3, -0.17], "yaw_deg": 64},
+        {"prop": "shelf_fungi", "at": [3.03, 0.15], "yaw_deg": -98, "scale": 0.72},
+        {"prop": "bone_pile", "at": [3.12, -1.83], "yaw_deg": 155, "scale": 1.42},
+        {"prop": "bone_pile", "at": [3.56, -2.92], "yaw_deg": -63},
+        {"prop": "timber_warning_post", "at": [-3.68, -2.5], "yaw_deg": 163, "scale": 1.11}
+      ]
+    },
+    "clusters": [
+      [
+        {"prop": "bone_pile", "at": [-0.74, 0], "yaw_deg": 72, "scale": 1.2},
+        {"prop": "bone_pile", "at": [0.4, 0.32], "yaw_deg": -34},
+        {"prop": "bone_pile", "at": [0.87, -0.57], "yaw_deg": 9, "scale": 0.72}
+      ],
+      [
+        {"prop": "roost_nest", "at": [0, 0], "yaw_deg": 17, "scale": 0.92},
+        {"prop": "bone_pile", "at": [1.18, 0.48], "yaw_deg": 5, "scale": 0.73}
+      ],
+      [
+        {"prop": "root_plate", "at": [0, -0.62], "yaw_deg": 8, "scale": 0.81},
+        {"prop": "bone_pile", "at": [-0.43, 0.55], "yaw_deg": 29}
+      ]
+    ],
+    "heart": [
+      {"prop": "root_plate", "at": [0, -0.62], "yaw_deg": 15, "scale": 1.03},
+      {"prop": "roost_nest", "at": [0.21, 0.52], "yaw_deg": 8},
+      {"prop": "bone_pile", "at": [-1.22, 0.57], "yaw_deg": 29, "scale": 0.92}
+    ]
+  }
+}
