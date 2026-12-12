@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.330 (2026-12-12)
+- **Nothing sells for less than a copper** (Arnd: eight trophies sold for 2 copper). A vendor now pays at least 1 copper for each piece it takes, alone or in a stack (`economy.json` `sell_floor`), and the tooltip's "Sells for" is the price a vendor really pays (it rounded up while the sale rounded down). Trophies are worth more: `loot.json` `trophy_value` 0.6 → 2.0, so a level 1 pelt sells for about 2 copper and a beast kill, which drops no coin, pays about 40% of a humanoid's coin (was 12%). Humanoids drop no trophies, so the wage curve and prices are unchanged.
+
 ## 0.329 (2026-12-12)
 - **Map pins say what a person does** (Arnd: merchants and guild masters looked like quest givers on the minimap). Quest givers keep the gold quest mark; merchants show a coin purse, guild masters a crossed sword and staff, bankers scales, innkeepers a key and grave keepers a lantern over a stone, each a pale symbol on a dark enamel disc so a person never looks like a building token. Hovering names the person and their function, and the world map's legend has a People section. Pictures: `game/ui/img/map/npc` (`tools/map/npc_icons.py`).
 

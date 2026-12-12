@@ -641,6 +641,11 @@ impl Rules {
         if !(0.0..1.0).contains(&e.sell_ratio) {
             return err("economy.json: sell_ratio must be in 0..1");
         }
+        // The cheapest thing costs 1 copper, so a higher floor would let a
+        // player buy and sell back at a profit.
+        if e.sell_floor > 1 {
+            return err("economy.json: sell_floor must be 0 or 1 (nothing costs less than 1)");
+        }
         for (name, p) in &e.prices {
             if p.hours.is_none() == p.value_share.is_none() {
                 return err(format!(

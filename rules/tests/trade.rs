@@ -54,6 +54,22 @@ fn standing_and_race_move_prices_and_a_dubious_vendor_will_not_trade() {
     assert_eq!(r.sell_price(1000, 1, 0.0), 250);
 }
 
+/// Arnd (2026-12-12) sold eight trophies for 2 copper: every piece fetches
+/// at least a copper, alone or in a stack, and never more than it costs.
+#[test]
+fn every_piece_sells_for_at_least_a_copper() {
+    let r = rules();
+    for m in [-0.2, 0.0, 0.15] {
+        for v in [1, 2, 3, 5] {
+            assert!(r.sell_price(v, 1, m) >= 1, "value {v} at {m}");
+            assert!(r.sell_price(v, 8, m) >= 8, "8 of value {v} at {m}");
+            assert!(r.sell_price(v, 1, m) <= r.buy_price(v, 1, m));
+        }
+    }
+    assert_eq!(r.sell_price(1, 8, 0.0), 8);
+    assert_eq!(r.sell_price(100, 8, 0.0), 200);
+}
+
 #[test]
 fn every_trade_sells_something_and_bags_cost_more_as_levels_rise() {
     let r = rules();

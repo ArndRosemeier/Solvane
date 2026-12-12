@@ -7,7 +7,7 @@ trade with each other in co-op on the same window. One seam each:
 | --- | --- |
 | Which trades exist and what each sells | `data/economy.json` → `trades` (`wares` are item kinds, `count` per day, `loom_forged`, `bags`, `repairs`) |
 | Who sells | `data/world/veridia/quests.json`: a person with `trade` (post `smithy`, `stall:2`, `workshop`...); looks in `data/townsfolk.json` `givers` |
-| Prices | `rules/src/trade.rs`: `ware_value`, `trade_mod` (faction standing × people), `buy_price`, `sell_price` (economy `vendors.sell_ratio`) |
+| Prices | `rules/src/trade.rs`: `ware_value`, `trade_mod` (faction standing × people), `buy_price`, `sell_price` (economy `sell_ratio`, never under `sell_floor` copper a piece) |
 | A day's table | `Rules::vendor_stock(trade, vendor, market, day)`: seeded by vendor and day (the world clock's day: `world.json` `clock.day_s`, `Host::set_clock`), level band of the town's region, Loom-Forged pieces in capitals |
 | Buying, selling, buying back, mending | `game/src/host_trade.rs`: `Intent::Trade(TradeOp)`, the host sets every price; events `Traded`, `TradeRefused` |
 | Trading between players | `game/src/host_exchange.rs`: `Intent::Exchange(ExchangeOp)`; events `ExchangeAsked`, `ExchangeOpened`, `Exchanged`, `ExchangeEnded` |
