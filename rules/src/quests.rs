@@ -113,6 +113,22 @@ pub struct Requires {
     /// Quests done first.
     #[serde(default)]
     pub done: Vec<String>,
+    /// One active or completed quest per choice. Abandoning frees the choice.
+    #[serde(default)]
+    pub choice: Option<String>,
+    /// Continue after completing any one quest in this choice.
+    #[serde(default)]
+    pub after_choice: Option<String>,
+}
+
+/// A class can settle a hunt by questioning a witness instead.
+#[derive(Deserialize, Serialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Witness {
+    pub class: String,
+    pub to: String,
+    pub keyword: String,
+    pub reply: String,
 }
 
 /// What one step asks.
@@ -166,6 +182,8 @@ pub struct Step {
     /// What the person of a talk step says when the step is done.
     #[serde(default)]
     pub reply: Option<String>,
+    #[serde(default)]
+    pub witnesses: Vec<Witness>,
 }
 
 fn one() -> u32 {
@@ -234,6 +252,9 @@ pub struct QuestDef {
     pub level: u32,
     /// A reward size of `quests.json` (small, normal, big).
     pub size: String,
+    /// The host additionally offers a piece of equipment for this character.
+    #[serde(default)]
+    pub equipment: bool,
     /// Who gives it.
     pub giver: String,
     /// Who takes it back (default: the giver).
@@ -395,6 +416,7 @@ pub enum QuestRefusal {
     NotYet,
     OnIt,
     Done,
+    Chosen(String),
 }
 
 impl QuestRefusal {
@@ -405,6 +427,7 @@ impl QuestRefusal {
             QuestRefusal::NotYet => "Something must be done first".into(),
             QuestRefusal::OnIt => "You are on it already".into(),
             QuestRefusal::Done => "You have done it already".into(),
+            QuestRefusal::Chosen(title) => format!("You already chose {title}."),
         }
     }
 }
@@ -552,6 +575,22 @@ impl QuestBook {
                     return Err(at(format!("requires unknown quest `{d}`")));
                 }
             }
+            for group in [&q.requires.choice, &q.requires.after_choice]
+                .into_iter()
+                .flatten()
+            {
+                if group.trim().is_empty()
+                    || file
+                        .quests
+                        .iter()
+                        .filter(|other| other.requires.choice.as_ref() == Some(group))
+                        .count()
+                        < 2
+                    || q.requires.choice == q.requires.after_choice
+                {
+                    return Err(at(format!("invalid choice group `{group}`")));
+                }
+            }
             if q.steps.is_empty() {
                 return Err(at("has no steps".into()));
             }
@@ -562,6 +601,17 @@ impl QuestBook {
                 }
                 if s.trophy.is_some() && s.kind != StepKind::Collect {
                     return Err(at("only a collect step takes trophies"));
+                }
+                for w in &s.witnesses {
+                    if s.kind != StepKind::Kill || !rules.classes.contains_key(&w.class) {
+                        return Err(at("a witness needs a hunt and a known class"));
+                    }
+                    if !people
+                        .get(&w.to)
+                        .is_some_and(|&i| file.people[i].topics.contains_key(&w.keyword))
+                    {
+                        return Err(at("a witness needs a person and one of their keywords"));
+                    }
                 }
                 match s.kind {
                     StepKind::Kill | StepKind::Collect => {
@@ -634,6 +684,14 @@ impl QuestBook {
             texts.extend(p.topics.values().map(|t| t.say.as_str()));
             texts.extend(p.topics.values().filter_map(|t| t.after.as_deref()));
             for q in file.quests.iter() {
+                for w in q
+                    .steps
+                    .iter()
+                    .flat_map(|s| &s.witnesses)
+                    .filter(|w| w.to == p.id)
+                {
+                    texts.push(&w.reply);
+                }
                 if q.turn_in.as_ref().unwrap_or(&q.giver) == &p.id {
                     texts.push(&q.done);
                 }
@@ -746,6 +804,29 @@ impl QuestBook {
         if q.requires.done.iter().any(|d| !log.done.contains(d)) {
             return Err(QuestRefusal::NotYet);
         }
+        // Derive the choice from the ordinary log, including old saves.
+        // Both preview and acceptance go through this check.
+        let in_group = |id: &str, group: &str| {
+            self.quest(id)
+                .is_some_and(|q| q.requires.choice.as_deref() == Some(group))
+        };
+        if let Some(group) = &q.requires.choice {
+            if let Some(chosen) = log
+                .active
+                .keys()
+                .chain(&log.done)
+                .find(|id| in_group(id, group))
+            {
+                return Err(QuestRefusal::Chosen(
+                    self.quest(chosen).unwrap().title.clone(),
+                ));
+            }
+        }
+        if let Some(group) = &q.requires.after_choice {
+            if !log.done.iter().any(|id| in_group(id, group)) {
+                return Err(QuestRefusal::NotYet);
+            }
+        }
         Ok(())
     }
 
@@ -770,7 +851,7 @@ impl QuestBook {
                 return Ok(r);
             }
         }
-        if let Some(r) = self.talk_step(log, p, None, who) {
+        if let Some(r) = self.talk_step(rules, log, p, None, who) {
             return self.then_hand_in(rules, log, p, r, who);
         }
         Ok(self.reply(p, &p.hail, who))
@@ -789,7 +870,7 @@ impl QuestBook {
             .person(person)
             .ok_or_else(|| LoadError(format!("no person `{person}`")))?;
         let k = keyword.trim().to_lowercase();
-        if let Some(r) = self.talk_step(log, p, Some(&k), who) {
+        if let Some(r) = self.talk_step(rules, log, p, Some(&k), who) {
             return self.then_hand_in(rules, log, p, r, who);
         }
         let Some(t) = p.topics.get(&k) else {
@@ -806,6 +887,7 @@ impl QuestBook {
             }
             Err(QuestRefusal::Done) => Ok(self.reply(p, t.after.as_deref().unwrap_or(&t.say), who)),
             Err(QuestRefusal::OnIt) => Ok(self.reply(p, &self.file.lines.on_it, who)),
+            Err(why @ QuestRefusal::Chosen(_)) => Ok(self.reply(p, &why.message(), who)),
             Err(QuestRefusal::TooLow(l)) => Ok(self.reply(
                 p,
                 &self.file.lines.too_low.replace("{level}", &l.to_string()),
@@ -819,6 +901,7 @@ impl QuestBook {
     /// `keyword`, when the step wants one) moves on.
     fn talk_step(
         &self,
+        rules: &Rules,
         log: &mut QuestLog,
         p: &Person,
         keyword: Option<&str>,
@@ -830,7 +913,20 @@ impl QuestBook {
             let fits = s.kind == StepKind::Talk
                 && s.to.as_deref() == Some(p.id.as_str())
                 && s.keyword.as_deref() == keyword;
-            fits.then(|| (id.clone(), s.reply.clone()))
+            if fits {
+                return Some((id.clone(), s.reply.clone()));
+            }
+            // The host's Speaker carries the displayed class name. Resolve
+            // the data id here and use the same advancement and hand-in.
+            let w = s.witnesses.iter().find(|w| {
+                w.to == p.id
+                    && keyword == Some(w.keyword.as_str())
+                    && rules
+                        .classes
+                        .get(&w.class)
+                        .is_some_and(|c| c.name == who.class)
+            })?;
+            Some((id.clone(), Some(w.reply.clone())))
         })?;
         let (id, reply) = hit;
         let news = self.advance(log, &id);

@@ -305,9 +305,30 @@ fn veridias_objectives_have_real_places_and_encounters() {
         .flat_map(|camp| camp["mobs"].as_array().unwrap())
         .map(|mob| mob["creature"].as_str().unwrap())
         .collect();
+    // Outside hand-built encounters each starter region supplies actual
+    // camp recipes. A creature in another region won't satisfy this check.
+    let mut local = std::collections::BTreeMap::new();
     for q in &b.file.quests {
         for id in q.steps.iter().flat_map(|step| &step.targets) {
-            assert!(creatures.contains(id.as_str()), "{} needs {id}", q.id);
+            if creatures.contains(id.as_str()) {
+                continue;
+            }
+            let town = &b.person(&q.giver).unwrap().town;
+            let nearby = local.entry(town).or_insert_with(|| {
+                let at = places.iter().find(|p| p["id"] == *town).unwrap();
+                let region = at["region"].as_str().unwrap();
+                let file = world_data(&format!("world/veridia/regions/{region}.json"));
+                let mut ids = std::collections::BTreeSet::new();
+                for camp in file["life"].as_array().unwrap() {
+                    let name = camp["recipe"].as_str().unwrap();
+                    let recipe = world_data(&format!("areas/camps/{name}.json"));
+                    for m in recipe["mobs"].as_array().unwrap() {
+                        ids.insert(m["creature"].as_str().unwrap().to_owned());
+                    }
+                }
+                ids
+            });
+            assert!(nearby.contains(id), "{} needs {id} near {town}", q.id);
         }
     }
 }
@@ -365,6 +386,7 @@ fn every_start_has_a_first_keyword_and_a_safe_local_round_trip() {
             .unwrap_or_else(|| panic!("no first job in {town}"));
         let q = b.quest(&id).unwrap();
         assert_eq!(q.level, 1);
+        assert!(q.equipment, "{town} has no first upgrade");
         b.accept(&mut log, &id, 1).unwrap();
         for step in &q.steps {
             // No outside travel, shopping or combat needed before the first payment.
