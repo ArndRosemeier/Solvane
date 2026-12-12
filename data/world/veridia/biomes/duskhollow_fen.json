@@ -1,6 +1,6 @@
 {
   "id": "duskhollow_fen",
-  "note": "Duskhollow Fen (world bible ch03 section 8, calibration/regions/fen). A cracked stone causeway carries two muddy cart lines past willow stands in low mist. Islands of straw-tipped sedge break up dark peat. The steeper pool edges expose roots under hanging moss.",
+  "note": "Duskhollow Fen (world bible ch03 section 8, calibration/regions/fen). A raised track carries two muddy cart lines past moss-hung oaks in low mist. Islands of straw-tipped sedge break up dark peat. The steeper pool edges expose roots under hanging moss.",
   "ground": {
     "floor": {
       "set": "peat_moss",
@@ -28,12 +28,12 @@
       "tile_m": 2.5
     },
     "road": {
-      "set": "granite",
-      "tile_m": 5.0
-    },
-    "ruts": {
       "set": "mud",
       "tile_m": 2.5
+    },
+    "ruts": {
+      "set": "forest_ruts",
+      "tile_m": 3.0
     },
     "verge": {
       "set": "pine_moss",
@@ -80,8 +80,8 @@
     "deadwood": 0.55,
     "snags": 0.6,
     "snag": "fen_snag",
-    "bank_trees": 0.6,
-    "bank_tree": "fen_willow"
+    "bank_trees": 0.48,
+    "bank_tree": "fen_oak"
   },
   "gpu_scatter": [
     {
@@ -137,7 +137,7 @@
       "seed": 402
     },
     {
-      "note": "Fallen willow twigs on the peat and exposed root banks share the Brambleford twig rule.",
+      "note": "Fallen twigs on the peat and exposed root banks share the Brambleford twig rule.",
       "kind": "twig",
       "roles": [
         "floor",
