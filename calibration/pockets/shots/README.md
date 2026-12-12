@@ -28,3 +28,28 @@ CARGO_BUILD_JOBS=1 SOLVANE_MUTE=1 CONT_VIEW=pocket_tour CONT_POCKET=<id> CONT_HO
   python3 /home/antigravity/ArndRosemeier/Engine/tools/verify.py continent \
   --manifest-path Cargo.toml --width 1376 --height 768 --frames 155 --shots 115,135
 ```
+
+## Issue #223 Part 2: the 25 story pockets (`kind: composed`)
+
+The 25 new story pockets are built from data alone (`data/world/veridia/pockets.json`): `parts` lay habitat pockets
+(barrow, tor, gully, thicket...) into the plan through `places::story_parts`, and `dress` rules place AssetGenerator
+props (`prop:<key>`) and Engine families (`lod:<family>`) in rings and arcs, with tilt, sink, tint, solids and lamps.
+Their life is in `story_life.json`.
+
+- Frames: `story/<id>.jpg` (hero camera, 1376x768, 15:30, cloud llvmpipe render).
+- Targets: `../reference/story/<id>_paintover.jpg` (Meta Muse `--ref` on that frame, prompt asks for the finished art:
+  same camera, every object kept, rich detail, nothing smooth, plus one line per pocket from its lore).
+- `story_sheet_*.jpg`: frame | target per row.
+
+An independent critic (a subagent that did not build them) graded the first pass 9 good, 10 okay, 4 weak; the weak
+ones (barrow field seen from too far, empty salt pan, hidden ravine, drain facing away) were fixed before the merge.
+Still short of the targets: ground litter and bones at walking height, crocodiles/fog/smoke (life and weather),
+the drain mouth's ground reads dry, tiny landmarks at Mist Ferry and the Goblin Scrap Heap.
+
+```bash
+# many pockets in one run: CONT_POCKETS=a,b,c, each shown CONT_HERO_FRAMES frames at hero stop 0;
+# CONT_HERO_K moves the camera in or out (times the radius, default 1.35; 0.45..0.75 for woods and big fields)
+SOLVANE_MUTE=1 CONT_VIEW=pocket_tour CONT_POCKETS=drain_mouth,smugglers_steps CONT_HOUR=15.5 CONT_HERO_FRAMES=40 \
+  python3 ../Engine/tools/verify.py continent --manifest-path Cargo.toml --width 1376 --height 768 --frames 80 --shots 40,80
+```
+Cloud renders need about 14 GB: add a 12 GB swapfile or the run is killed.

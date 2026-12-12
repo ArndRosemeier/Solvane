@@ -573,9 +573,28 @@ fn pocket_camera(
             2.2,
         ),
         // Composed story pockets: a wider view from outside the dressing.
-        (PocketKind::Composed, 0) => ([0.0, r * 1.35], 4.5, [0.0, 0.0], 1.5),
-        (PocketKind::Composed, 1) => ([r * 1.1, -r * 0.4], 2.5, [0.0, 0.0], 1.5),
-        (PocketKind::Composed, _) => ([-r * 1.1, -r * 0.3], 2.5, [0.0, 0.0], 1.5),
+        // Big ones are seen from 30 m at most, so the landmark still reads.
+        // CONT_HERO_K moves the hero camera in or out (times the radius), for
+        // pockets in dense woods or hollows the default view cannot see into.
+        (PocketKind::Composed, 0) => {
+            let k = std::env::var("CONT_HERO_K")
+                .ok()
+                .and_then(|v| v.parse().ok())
+                .unwrap_or(1.35);
+            ([0.0, r.min(22.0) * k], 4.5, [0.0, 0.0], 1.5)
+        }
+        (PocketKind::Composed, 1) => (
+            [r.min(22.0) * 1.1, -r.min(22.0) * 0.4],
+            2.5,
+            [0.0, 0.0],
+            1.5,
+        ),
+        (PocketKind::Composed, _) => (
+            [-r.min(22.0) * 1.1, -r.min(22.0) * 0.3],
+            2.5,
+            [0.0, 0.0],
+            1.5,
+        ),
         // Fallback for vignettes.
         (_, 0) => ([0.0, r * 0.9], 3.5, [0.0, 0.0], 1.5),
         (_, 1) => ([r * 0.75, 0.0], 2.5, [0.0, 0.0], 1.5),
@@ -658,7 +677,7 @@ fn add_showcase_camp_stages(
                     active: Vec::new(),
                     named: Vec::new(),
                     watch: None,
-                perches: Vec::new(),
+                    perches: Vec::new(),
                 });
             }
         }
@@ -695,7 +714,7 @@ fn add_showcase_camp_stages(
                     active: Vec::new(),
                     named: Vec::new(),
                     watch: None,
-                perches: Vec::new(),
+                    perches: Vec::new(),
                 });
             }
         }

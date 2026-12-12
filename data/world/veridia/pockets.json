@@ -445,7 +445,7 @@
       "aspect": 1.0,
       "yaw_deg": 200,
       "seed": 61300,
-      "terrain": { "kind": "none" },
+      "terrain": { "kind": "bowl", "depth_m": 3.2, "rim_m": 0.8 },
       "ground": {
         "paint": "moss_hollow",
         "paint_strength": 0.8,
@@ -463,48 +463,48 @@
         "body": "An Age II drain still breathes cold air out of the bank below the harbour wards. The grate was cut years ago; the rats come and go as they please, and lantern-men say something pale moves in the dark beyond the second bend.",
         "discovery_xp": 40.0
       },
-      "parts": [{"kind": "spring", "at": [0, -7], "radius_m": 6.0}],
+      "parts": [{"kind": "spring", "at": [0, -2], "radius_m": 5.0}],
       "dress": [
         {
           "what": "prop:aqueduct_drain_mouth",
-          "at": [0, 4],
-          "yaw_deg": 180,
-          "scale": [1.25, 1.25],
-          "sink_m": 0.15,
+          "at": [0, -7.5],
+          "yaw_deg": 0,
+          "scale": [1.3, 1.3],
+          "sink_m": 0.45,
           "solid": [1.8, 1.4, 1.2]
         },
         {
           "what": "lod:mossy_boulder",
-          "at": [0, 3],
+          "at": [0, -6.5],
           "ring": [3.5, 6],
-          "arc_deg": [-80, 80],
+          "arc_deg": [100, 260],
           "count": 6,
           "scale": [0.5, 1.0],
           "stretch": [1.2, 0.7, 1.0],
           "sink_m": 0.3,
           "tint": [170, 172, 160]
         },
-        { "what": "lod:reed", "at": [0, -7], "ring": [3, 7], "count": 14, "scale": [0.7, 1.2] },
-        { "what": "prop:bone_pile", "at": [2.5, 1], "scale": [0.7, 0.8] },
+        { "what": "lod:reed", "at": [0, -2], "ring": [2, 5], "count": 14, "scale": [0.7, 1.2] },
+        { "what": "prop:bone_pile", "at": [2.5, -4.5], "scale": [0.7, 0.8] },
         { "what": "lod:fern", "at": [0, 0], "ring": [5, 12], "count": 14, "scale": [0.8, 1.3] },
         {
           "what": "prop:crate_prop",
-          "at": [-3, 0.5],
+          "at": [-3, -4],
           "scale": [0.8, 0.8],
           "yaw_deg": 25,
           "tilt_deg": 8
         }
       ],
-      "anchor": [-2.5, -1]
+      "anchor": [-2.5, -3.5]
     },
     {
       "id": "smugglers_steps",
       "name": "Smugglers' Steps",
       "kind": "composed",
-      "at": [-2574, 586],
+      "at": [-1454, 2077],
       "radius_m": 14,
       "aspect": 1.0,
-      "yaw_deg": 250,
+      "yaw_deg": 315,
       "seed": 61301,
       "terrain": { "kind": "none" },
       "ground": {
@@ -521,22 +521,38 @@
       "lore": {
         "anchor_label": "Tarred Crates",
         "title": "Smugglers' Steps",
-        "body": "Steps cut into the cliff go down to a cove the harbour-master pretends not to know. The crates at the top are tarred against the spray and stamped with marks no Valenport guild owns.",
+        "body": "Steps cut into the cliff go down to a cove the Valenport harbour-master pretends not to know. The crates at the top are tarred against the spray and stamped with marks no harbour guild owns.",
         "discovery_xp": 40.0
       },
-      "parts": [{"kind": "outcrop", "at": [6, 2], "radius_m": 8.0}],
+      "parts": [{"kind": "outcrop", "at": [9, -5], "radius_m": 7.0}],
       "dress": [
         {
           "what": "prop:stone_cliff_stairs",
-          "at": [0, -2],
-          "yaw_deg": 180,
-          "scale": [1.4, 1.4],
-          "sink_m": 0.2,
-          "solid": [1.4, 1.0, 2.2]
+          "at": [0, 1.5],
+          "yaw_deg": 0,
+          "scale": [1.3, 1.3],
+          "sink_m": 0.35,
+          "solid": [1.3, 1.0, 2.2]
+        },
+        {
+          "what": "prop:stone_cliff_stairs",
+          "at": [0.4, 6.0],
+          "yaw_deg": 6,
+          "scale": [1.3, 1.3],
+          "sink_m": 0.35,
+          "solid": [1.3, 1.0, 2.2]
+        },
+        {
+          "what": "prop:stone_cliff_stairs",
+          "at": [1.0, 10.5],
+          "yaw_deg": 12,
+          "scale": [1.3, 1.3],
+          "sink_m": 0.35,
+          "solid": [1.3, 1.0, 2.2]
         },
         {
           "what": "prop:crate_prop",
-          "at": [-3, 2],
+          "at": [-2.5, -3],
           "ring": [0, 1.5],
           "count": 3,
           "scale": [0.8, 1.0],
@@ -544,21 +560,22 @@
         },
         {
           "what": "prop:barrel",
-          "at": [-4.5, 0],
+          "at": [-4.2, -1.5],
           "ring": [0, 1.2],
           "count": 2,
           "scale": [0.9, 1.0]
         },
         {
           "what": "prop:waypost_lantern",
-          "at": [2.2, 1.5],
+          "at": [1.8, -1.0],
           "yaw_deg": 0,
           "lamp": { "color": [255, 190, 120], "intensity": 1.4, "range_m": 7.0, "height_m": 1.6 }
         },
         {
           "what": "lod:granite_block",
           "at": [0, 0],
-          "ring": [6, 11],
+          "ring": [5, 11],
+          "arc_deg": [50, 310],
           "count": 9,
           "scale": [0.6, 1.3],
           "tilt_deg": 12,
@@ -566,7 +583,7 @@
           "tint": [236, 232, 222]
         }
       ],
-      "anchor": [-3, 3],
+      "anchor": [-2.5, -2],
       "by": "coast"
     },
     {
@@ -922,10 +939,10 @@
         {
           "what": "prop:goblin_scrap_pile",
           "at": [0, 0],
-          "scale": [1.3, 1.3],
-          "solid": [1.6, 0.8, 1.6]
+          "scale": [2.2, 2.2],
+          "solid": [2.6, 1.3, 2.6]
         },
-        { "what": "prop:goblin_scrap_pile", "at": [5, 6], "scale": [0.8, 0.9], "yaw_deg": 80 },
+        { "what": "prop:goblin_scrap_pile", "at": [5, 6], "scale": [1.3, 1.5], "yaw_deg": 80 },
         {
           "what": "prop:barrel",
           "at": [0, 0],
@@ -984,7 +1001,7 @@
         { "kind": "boulder_field", "at": [20, -12], "radius_m": 18.0 }
       ],
       "dress": [
-        { "what": "prop:drake_nest", "at": [-22, 18], "scale": [1.2, 1.2], "sink_m": -1.6 },
+        { "what": "prop:drake_nest", "at": [-22, 18], "scale": [1.6, 1.6], "sink_m": 0.1 },
         {
           "what": "prop:den_mouth",
           "at": [14, -6],
@@ -1011,13 +1028,13 @@
       "at": [-1900, -2150],
       "radius_m": 22,
       "aspect": 1.0,
-      "yaw_deg": 140,
+      "yaw_deg": 265,
       "seed": 61310,
       "terrain": { "kind": "none" },
       "ground": {
         "paint": "moss_hollow",
         "paint_strength": 0.8,
-        "clear_trees_m": 0.0,
+        "clear_trees_m": 24,
         "suppress_grass": 0.3,
         "suppress_wild": 0.4,
         "suppress_cliffs": false
@@ -1079,8 +1096,8 @@
       "seed": 61311,
       "terrain": { "kind": "none" },
       "ground": {
-        "paint": "gravel",
-        "paint_strength": 0.6,
+        "paint": "trodden",
+        "paint_strength": 0.55,
         "clear_trees_m": 10,
         "suppress_grass": 0.3,
         "suppress_wild": 0.4,
@@ -1099,18 +1116,19 @@
       "dress": [
         {
           "what": "prop:highland_shrine_altar",
-          "at": [0, 0],
+          "at": [0, 8],
           "yaw_deg": 0,
-          "scale": [1.2, 1.2],
-          "sink_m": -2.0,
-          "solid": [1.2, 1.0, 0.9]
+          "scale": [1.9, 1.9],
+          "sink_m": 0.1,
+          "solid": [1.9, 1.6, 1.4]
         },
         {
           "what": "lod:granite_block",
-          "at": [0, 0],
-          "ring": [5, 9],
+          "at": [0, 8],
+          "ring": [3.5, 5],
+          "arc_deg": [-150, 150],
           "count": 6,
-          "scale": [0.6, 1.0],
+          "scale": [0.5, 0.8],
           "face": "in",
           "tilt_deg": 6,
           "sink_m": 0.2,
@@ -1118,29 +1136,29 @@
         },
         {
           "what": "prop:crypt_lantern",
-          "at": [2, 2],
-          "sink_m": -2.0,
+          "at": [2.2, 9],
+          "sink_m": 0.0,
           "lamp": { "color": [170, 210, 255], "intensity": 1.0, "range_m": 7.0, "height_m": 2.6 }
         }
       ],
-      "anchor": [0, 4]
+      "anchor": [-1.5, 9.5]
     },
     {
       "id": "red_briar_bandit_fort",
       "name": "Red-Briar Bandit Fort",
       "kind": "composed",
       "at": [2750, -200],
-      "radius_m": 42,
+      "radius_m": 30,
       "aspect": 1.0,
       "yaw_deg": 250,
       "seed": 61312,
       "terrain": { "kind": "none" },
       "ground": {
         "paint": "trodden",
-        "paint_strength": 0.75,
+        "paint_strength": 0.9,
         "clear_trees_m": 40,
-        "suppress_grass": 0.5,
-        "suppress_wild": 0.4,
+        "suppress_grass": 0.85,
+        "suppress_wild": 0.7,
         "suppress_cliffs": false
       },
       "air": null,
@@ -1153,16 +1171,16 @@
         "discovery_xp": 60.0
       },
       "parts": [
-        { "kind": "bandit_hide", "at": [-16, 10], "radius_m": 14.0 },
-        { "kind": "thicket", "at": [22, 14], "radius_m": 12.0 }
+        { "kind": "bandit_hide", "at": [-10, 6], "radius_m": 10.0 },
+        { "kind": "thicket", "at": [30, 14], "radius_m": 12.0 }
       ],
       "dress": [
         {
           "what": "prop:gnoll_palisade",
           "at": [0, 0],
-          "ring": [30, 34],
-          "arc_deg": [40, 320],
-          "count": 12,
+          "ring": [22, 22.6],
+          "arc_deg": [35, 325],
+          "count": 44,
           "face": "out",
           "scale": [1.0, 1.1],
           "solid": [1.6, 1.2, 0.3]
@@ -1170,7 +1188,7 @@
         {
           "what": "prop:tent_canvas",
           "at": [0, 0],
-          "ring": [10, 18],
+          "ring": [9, 15],
           "count": 5,
           "face": "in",
           "scale": [1.0, 1.2]
@@ -1183,7 +1201,7 @@
         },
         {
           "what": "prop:camp_banner",
-          "at": [0, 22],
+          "at": [0, 19],
           "ring": [0, 4],
           "count": 2,
           "scale": [1.1, 1.2]
@@ -1335,14 +1353,14 @@
           "what": "prop:ferry_pier_ruin",
           "at": [0, -6],
           "yaw_deg": 0,
-          "scale": [1.3, 1.3],
+          "scale": [1.8, 1.8],
           "sink_m": 0.2
         },
         {
           "what": "prop:broken_ferry_punt",
           "at": [4, -9],
           "yaw_deg": 60,
-          "scale": [1.2, 1.2],
+          "scale": [1.5, 1.5],
           "tilt_deg": 6,
           "sink_m": 0.2
         },
@@ -1367,7 +1385,7 @@
       "id": "hyena_gulch",
       "name": "Hyena Gulch",
       "kind": "composed",
-      "at": [4696, -2561],
+      "at": [4504, -1968],
       "radius_m": 40,
       "aspect": 1.0,
       "yaw_deg": 30,
@@ -1391,12 +1409,19 @@
         "discovery_xp": 40.0
       },
       "parts": [
-        { "kind": "gully", "at": [0, 0], "radius_m": 58.0, "width_m": 11.0, "den": true },
+        {
+          "kind": "gully",
+          "at": [0, 0],
+          "radius_m": 58.0,
+          "width_m": 11.0,
+          "den": true,
+          "yaw_deg": 90
+        },
         { "kind": "outcrop", "at": [16, 20], "radius_m": 10.0, "den": true }
       ],
       "dress": [
-        { "what": "prop:den_mouth", "at": [-8, 6], "yaw_deg": 90, "scale": [1.1, 1.1] },
-        { "what": "prop:den_mouth", "at": [10, -14], "yaw_deg": 270, "scale": [1.0, 1.0] },
+        { "what": "prop:den_mouth", "at": [-8, 6], "yaw_deg": 90, "scale": [1.5, 1.5] },
+        { "what": "prop:den_mouth", "at": [10, -14], "yaw_deg": 270, "scale": [1.4, 1.4] },
         {
           "what": "prop:bone_pile",
           "at": [0, 0],
@@ -1406,8 +1431,7 @@
         },
         { "what": "prop:termite_mound", "at": [18, 8], "scale": [0.9, 1.1] }
       ],
-      "anchor": [2, 2],
-      "by": "steep"
+      "anchor": [2, 2]
     },
     {
       "id": "red_scrub_flats",
@@ -1488,7 +1512,7 @@
       "parts": [
         { "kind": "cairn", "at": [-6, 4], "radius_m": 5.0 },
         { "kind": "cairn", "at": [6, -3], "radius_m": 6.0 },
-        { "kind": "outcrop", "at": [0, 12], "radius_m": 9.0 }
+        { "kind": "outcrop", "at": [0, -12], "radius_m": 9.0 }
       ],
       "dress": [
         {
@@ -1496,7 +1520,7 @@
           "at": [0, 0],
           "ring": [3, 10],
           "count": 6,
-          "scale": [0.7, 1.2],
+          "scale": [1.0, 1.5],
           "tint": [226, 170, 140]
         },
         {
@@ -1538,7 +1562,7 @@
       },
       "parts": [{"kind": "outcrop", "at": [0, 0], "radius_m": 10.0}],
       "dress": [
-        { "what": "prop:drake_nest", "at": [0, 0], "scale": [1.4, 1.4], "sink_m": -1.2 },
+        { "what": "prop:drake_nest", "at": [0, 4], "scale": [1.8, 1.8], "sink_m": 0.1 },
         {
           "what": "prop:bone_pile",
           "at": [0, 0],
@@ -1654,15 +1678,16 @@
         { "kind": "cairn", "at": [-20, 6], "radius_m": 6.0 },
         { "kind": "cairn", "at": [0, -4], "radius_m": 7.0 },
         { "kind": "cairn", "at": [20, 8], "radius_m": 6.0 },
-        { "kind": "boulder_field", "at": [6, 22], "radius_m": 16.0 }
+        { "kind": "boulder_field", "at": [6, -24], "radius_m": 16.0 }
       ],
       "dress": [
         {
           "what": "prop:stone_cairn",
           "at": [0, 0],
-          "ring": [6, 26],
+          "ring": [6, 22],
+          "arc_deg": [-120, 120],
           "count": 7,
-          "scale": [0.8, 1.3],
+          "scale": [1.2, 1.8],
           "tint": [220, 200, 176]
         },
         {
@@ -1724,7 +1749,7 @@
       "at": [3684, 365],
       "radius_m": 30,
       "aspect": 1.0,
-      "yaw_deg": 0,
+      "yaw_deg": 120,
       "seed": 61323,
       "terrain": { "kind": "none" },
       "ground": {
@@ -1741,7 +1766,7 @@
       "lore": {
         "anchor_label": "Salt-Crusted Skull",
         "title": "Dust-Devil Pan",
-        "body": "A white salt flat where the wind stands up and walks. Caravans go round; the dust-devils do not care which way you go.",
+        "body": "A white salt flat where the wind stands up and walks. Caravans go round now. The last one that tried to cross is still out there, cart and all, and the dust-devils do not care which way you go.",
         "discovery_xp": 40.0
       },
       "parts": [],
@@ -1750,6 +1775,7 @@
           "what": "lod:granite_boulder",
           "at": [0, 0],
           "ring": [18, 28],
+          "arc_deg": [60, 300],
           "count": 6,
           "scale": [0.6, 1.2],
           "sink_m": 0.3,
@@ -1758,9 +1784,42 @@
         {
           "what": "prop:bone_pile",
           "at": [0, 0],
-          "ring": [5, 20],
+          "ring": [3, 16],
+          "count": 6,
+          "scale": [0.7, 1.1]
+        },
+        {
+          "what": "prop:rag_stake",
+          "at": [0, 0],
+          "ring": [4, 12],
           "count": 3,
-          "scale": [0.6, 0.9]
+          "scale": [0.9, 1.1],
+          "tilt_deg": 18
+        },
+        {
+          "what": "prop:stone_cairn",
+          "at": [-4, -8],
+          "scale": [1.0, 1.0],
+          "tint": [236, 226, 210]
+        },
+        {
+          "what": "prop:cart",
+          "at": [1, 1],
+          "yaw_deg": 70,
+          "tilt_deg": 14,
+          "sink_m": 0.3,
+          "scale": [1.2, 1.2],
+          "tint": [226, 220, 208],
+          "solid": [1.6, 0.8, 0.9]
+        },
+        {
+          "what": "prop:barrel",
+          "at": [3, -1],
+          "ring": [0, 2.5],
+          "count": 3,
+          "scale": [0.9, 1.0],
+          "tilt_deg": 70,
+          "tint": [230, 222, 206]
         }
       ],
       "anchor": [6, -6]

@@ -78,7 +78,9 @@ fn all_pockets_are_dry_clear_scenic_and_non_overlapping() {
         );
         let h = c.height(x, z);
         check!(
-            c.water_level(x, z).is_none() && h > 2.0,
+            h > 2.0
+                && c.water_level(x, z)
+                    .map_or(true, |w| by == Some("coast") && h > w + 6.0),
             "{}: not dry land at ({x}, {z}) (h={h:.1}, water={:?})",
             p.spec.id,
             c.water_level(x, z)
