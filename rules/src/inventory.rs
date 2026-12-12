@@ -146,6 +146,19 @@ pub enum Loc {
     Bag { bag: u8, cell: u8 },
     /// A bag slot: holds a bag.
     BagSlot(u8),
+    /// A cell of the character's bank vault (`economy.json` bank: `slots`,
+    /// then the inner sanctum's). Only at a banker (the host checks).
+    Vault(u8),
+    /// A cell of the Heirloom Chest, shared by every character on one
+    /// machine; never saved with a character (`SaveDir::heirloom`).
+    Heirloom(u8),
+}
+
+impl Loc {
+    /// In the bank (the vault or the Heirloom Chest): reached only at a banker.
+    pub fn banked(self) -> bool {
+        matches!(self, Loc::Vault(_) | Loc::Heirloom(_))
+    }
 }
 
 /// Every change to an inventory.
@@ -227,6 +240,8 @@ pub enum Refusal {
     NothingToRepair,
     SamePlace,
     QuestThing,
+    /// A quest thing cannot go to the Heirloom Chest (another character's).
+    QuestBound,
 }
 
 impl Refusal {
@@ -245,6 +260,7 @@ impl Refusal {
             Refusal::NothingToRepair => "Nothing needs repair".into(),
             Refusal::SamePlace => "It is already there".into(),
             Refusal::QuestThing => "Nobody buys that: it is for a quest".into(),
+            Refusal::QuestBound => "It belongs to this character's quest".into(),
         }
     }
 }
@@ -292,6 +308,13 @@ pub struct Inventory {
     bags: Vec<Option<Stack>>,
     bag_cells: Vec<Vec<Option<Stack>>>,
     coin: u64,
+    /// The bank vault (older saves have none: it is made on first use).
+    #[serde(default)]
+    vault: Vec<Option<Stack>>,
+    /// The Heirloom Chest, filled from the machine's own file
+    /// ([`Inventory::set_heirloom`]); never part of a save or sent to a host.
+    #[serde(skip)]
+    heirloom: Vec<Option<Stack>>,
     /// Ids are `id_base + n` (co-op gives each player its own base).
     id_base: u64,
     next: u64,
@@ -308,6 +331,8 @@ impl Inventory {
             bags: vec![None; inv.bag_slots as usize],
             bag_cells: vec![vec![]; inv.bag_slots as usize],
             coin: 0,
+            vault: vec![],
+            heirloom: vec![],
             id_base,
             next: 0,
         }
@@ -429,7 +454,45 @@ impl Inventory {
                 .get(cell as usize)?
                 .as_ref(),
             Loc::BagSlot(b) => self.bags.get(b as usize)?.as_ref(),
+            Loc::Vault(i) => self.vault.get(i as usize)?.as_ref(),
+            Loc::Heirloom(i) => self.heirloom.get(i as usize)?.as_ref(),
         }
+    }
+
+    /// The vault's cells (`slots + inner_sanctum_slots` of them), with their content.
+    pub fn vault(&self, rules: &Rules) -> Vec<(Loc, Option<&Stack>)> {
+        let n = Self::vault_size(rules);
+        (0..n)
+            .map(|i| (Loc::Vault(i as u8), self.vault.get(i).and_then(|s| s.as_ref())))
+            .collect()
+    }
+
+    /// The Heirloom Chest's cells, with their content (none where the
+    /// machine's chest was not laid in: a guest on another's world).
+    pub fn heirloom(&self) -> Vec<(Loc, Option<&Stack>)> {
+        (self.heirloom.iter().enumerate())
+            .map(|(i, s)| (Loc::Heirloom(i as u8), s.as_ref()))
+            .collect()
+    }
+
+    fn vault_size(rules: &Rules) -> usize {
+        let b = &rules.economy.bank;
+        (b.slots + b.inner_sanctum_slots) as usize
+    }
+
+    /// Fills the Heirloom Chest from the machine's file; each thing gets an
+    /// id of this inventory's own (the file's came from other characters).
+    pub fn set_heirloom(&mut self, rules: &Rules, cells: Vec<Option<Stack>>) {
+        let n = rules.economy.bank.shared_chest_slots as usize;
+        self.heirloom = vec![None; n];
+        for (i, s) in cells.into_iter().take(n).enumerate() {
+            self.heirloom[i] = s.map(|s| Stack { id: self.new_id(), ..s });
+        }
+    }
+
+    /// The Heirloom Chest as the machine's file keeps it.
+    pub fn heirloom_cells(&self) -> &[Option<Stack>] {
+        &self.heirloom
     }
 
     /// Where the stack with `id` is.
@@ -447,6 +510,12 @@ impl Inventory {
                 .map(|(i, s)| (Loc::BagSlot(i as u8), s.as_ref())),
         );
         all.extend(self.cells());
+        all.extend(
+            (self.vault.iter().enumerate()).map(|(i, s)| (Loc::Vault(i as u8), s.as_ref())),
+        );
+        all.extend(
+            (self.heirloom.iter().enumerate()).map(|(i, s)| (Loc::Heirloom(i as u8), s.as_ref())),
+        );
         all.into_iter()
             .find(|(_, s)| s.is_some_and(|s| s.id == id))
             .map(|(l, _)| l)
@@ -461,6 +530,13 @@ impl Inventory {
                 .get_mut(bag as usize)
                 .and_then(|c| c.get_mut(cell as usize)),
             Loc::BagSlot(b) => self.bags.get_mut(b as usize),
+            Loc::Vault(i) => {
+                if self.vault.len() <= i as usize {
+                    self.vault.resize(i as usize + 1, None);
+                }
+                self.vault.get_mut(i as usize)
+            }
+            Loc::Heirloom(i) => self.heirloom.get_mut(i as usize),
         };
         p.ok_or(Refusal::WrongSlot)
     }
@@ -511,6 +587,12 @@ impl Inventory {
     fn fits(&self, rules: &Rules, stack: &Stack, at: Loc) -> Result<(), Refusal> {
         match at {
             Loc::Pack(i) if (i as usize) < self.pack.len() => Ok(()),
+            Loc::Vault(i) if (i as usize) < Self::vault_size(rules) => Ok(()),
+            // Only where the machine's chest was laid in (never a guest's on a host).
+            Loc::Heirloom(i) if (i as usize) < self.heirloom.len() => match &stack.thing {
+                Thing::Goods(g) if g.kind == crate::quests::QUEST_KIND => Err(Refusal::QuestBound),
+                _ => Ok(()),
+            },
             Loc::Bag { bag, cell } => match self.bag(bag) {
                 Some((_, n)) if (cell as u32) < n => match &stack.thing {
                     Thing::Bag(_)

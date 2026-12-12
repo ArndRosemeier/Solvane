@@ -22,7 +22,7 @@ the replay log shows them; each one answers with `Event::Cheated` (a "Cheat: ...
 - **Gate to a test place**: the Gate's list (switches the GM powers on first). Named places to
   test are lines of `destinations.json` (gm-gate notes in `SAVES.md`).
 - **Windstride**: run speed x3 for an hour (switches the GM powers on first).
-- **Health and power full**, **Kill the target** (it dies at once; no XP, nobody killed it).
+- **Health and power full**, **Kill the target** (it dies at once; no XP, nobody killed it), **Die** (the player falls: the release panel, the gravestone and the echo penalty, `death.json`).
 - **Set level** 1..`level_cap`: the sheet is rebuilt as at a level-up (abilities of the levels
   gained come on the bar), XP into the level and Ashen debt go to 0, health and pools are refilled.
   Down works too.

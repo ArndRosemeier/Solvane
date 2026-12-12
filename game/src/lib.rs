@@ -19,6 +19,11 @@
 pub mod ambient;
 pub mod arrival;
 pub mod atlas;
+pub mod death_check;
+pub mod death_ui;
+pub mod service_ui;
+pub mod services_check;
+pub mod gravestone;
 pub mod augment_ui;
 pub mod bar_ui;
 pub mod bard_music;

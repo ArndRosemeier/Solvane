@@ -6,6 +6,7 @@
 use crate::wonders::Site;
 use engine::egui::{pos2, vec2, Align2, Rect};
 use engine::prelude::*;
+use engine::ui_skin::Window;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
@@ -50,14 +51,11 @@ impl WondersUi {
         })
     }
 
-    /// The book's key toggles it, Escape closes it.
+    /// The book's key toggles it (Escape and the close button shut its window).
     pub fn keys(&mut self, input: &Input, ctx: &engine::egui::Context, key: Key) {
         self.key = crate::top_bar::key_name(key);
         if input.pressed(key) && !ctx.wants_keyboard_input() {
             self.open = !self.open;
-        }
-        if ctx.input(|i| i.key_pressed(engine::egui::Key::Escape)) {
-            self.open = false;
         }
     }
 
@@ -74,8 +72,12 @@ impl WondersUi {
         let ui = frame.ui.skin(&skin, frame.time).design_height(900.0);
         let size = ui.size();
         let rect = Rect::from_center_size(pos2(size.x * 0.5, 450.0), vec2(1100.0, 640.0));
-        ui.block("wonders", rect.expand(16.0));
-        let page = ui.book("wonders", rect, true);
+        let win = ui.window(Window::book("wonders", rect, true));
+        if win.closed {
+            self.open = false;
+            return;
+        }
+        let page = win.book.expect("a book window has pages");
         let l = page.left.min + vec2(56.0, 44.0);
         let lw = page.left.width() - 112.0;
         let title = crate::top_bar::titled("Wonders of Veridia", &self.key);
@@ -192,16 +194,6 @@ impl WondersUi {
                     0.3,
                 );
             }
-        }
-        let close = ui.round_button(
-            "wonders-close",
-            rect.right_top() + vec2(-6.0, 6.0),
-            18.0,
-            Glyph::Close,
-            "",
-        );
-        if close.clicked {
-            self.open = false;
         }
     }
 }

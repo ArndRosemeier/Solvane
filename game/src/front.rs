@@ -539,7 +539,7 @@ impl Front {
             c.frame(world, frame.time, look.as_ref().map(|l| l.0.as_str()))?;
         }
         // Drag in the middle turns the figure.
-        let over_ui = frame.ui.ctx().is_pointer_over_area();
+        let over_ui = frame.ui.pointer_over_ui() || frame.ui.ctx().is_pointer_over_area();
         if frame.input.mouse_down(MouseButton::Left) && !over_ui {
             st.show.yaw += frame.input.look_delta(0.35).0;
         }
@@ -565,10 +565,7 @@ impl Front {
         if let Some(f) = st.show.figure {
             st.show.face.update(world, f, frame.dt)?;
         }
-        let esc = frame
-            .ui
-            .ctx()
-            .input(|i| i.key_pressed(engine::egui::Key::Escape));
+        let esc = frame.ui.escape_for_game();
         if esc && st.screen == Screen::Create && !st.list.is_empty() {
             st.screen = Screen::List;
         }

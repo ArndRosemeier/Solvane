@@ -53,7 +53,7 @@
     "trainer_ability": {
       "hours": 0.4,
       "level": "ability",
-      "note": "Each class ability at its unlock level, from a guild trainer (Kindly or better)."
+      "note": "Each class ability at its unlock level, from its hall master (Indifferently or better; standing moves the price)."
     },
     "repair_full": {
       "value_share": 0.2,
@@ -104,6 +104,11 @@
       "hours": 5.0,
       "level": 15,
       "note": "Plain riding horse with common tack. Mounts from level 15."
+    },
+    "inn_meal": {
+      "hours": 0.01,
+      "level": "player",
+      "note": "A hot meal at an inn: Well-Fed (services.json meal)."
     },
     "kindling": {
       "hours": 0.002,

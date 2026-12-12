@@ -22,7 +22,7 @@ use crate::item_view::{rarity_rgb, Card, TradeView, WareRow};
 use crate::items_look::ItemLooks;
 use engine::egui::{pos2, vec2, Align2, Color32, Pos2, Rect};
 use engine::prelude::*;
-use engine::ui_skin::ButtonKind;
+use engine::ui_skin::{ButtonKind, Window};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
@@ -33,6 +33,8 @@ const CELL_KEY: u64 = 20_000;
 
 #[path = "exchange_ui.rs"]
 mod exchange_ui;
+#[path = "bank_ui.rs"]
+mod bank_ui;
 pub use exchange_ui::exchange_line;
 
 fn rgb32(c: [u8; 3]) -> Color32 {
@@ -72,6 +74,10 @@ pub struct TradeUi {
     pub key: String,
     /// The exchange's coin fields: gold, silver, copper as typed.
     coin_text: [String; 3],
+    /// The banker whose vaults are open (bank_ui.rs), and which shows:
+    /// the vault (false) or the Heirloom Chest (true).
+    bank: Option<String>,
+    heirloom_tab: bool,
 }
 
 impl TradeUi {
@@ -97,6 +103,8 @@ impl TradeUi {
             notes: vec![],
             key: "F".into(),
             coin_text: Default::default(),
+            bank: None,
+            heirloom_tab: false,
         })
     }
 
@@ -158,8 +166,8 @@ impl TradeUi {
     }
 
     /// The talk key opens (or shuts) the window with a vendor in reach
-    /// (`near`); returns true when the key was taken. Escape is the game's
-    /// (main.rs shuts the window with it first).
+    /// (`near`); returns true when the key was taken. Escape and the close
+    /// button shut its window.
     pub fn keys(
         &mut self,
         input: &Input,
@@ -234,24 +242,15 @@ impl TradeUi {
         } else {
             format!("img/portraits/people/{}.webp", v.people)
         };
-        // raw pointer: a right-click counts only on a row or cell whose hit is
-        // hovered (on top); a release only ends a drag begun on our own cell.
-        let (right_click, released, pointer) = frame.ui.ctx().input(|i| {
-            (
-                i.pointer.secondary_clicked(),
-                i.pointer.any_released(),
-                i.pointer.hover_pos(),
-            )
-        });
         let skin = self.skin.clone();
         let ui = frame.ui.skin(&skin, now).design_height(900.0);
         let size = ui.size();
-        // The canvas is in design units; the pointer is in points.
-        let pointer = pointer.map(|p| {
-            let k = size.y / frame.ui.ctx().screen_rect().height().max(1.0);
-            pos2(p.x * k, p.y * k)
-        });
-        ui.block("trade", Rect::from_min_size(Pos2::ZERO, size));
+        let pointer = ui.pointer();
+        let win = ui.window(Window::bare("trade", Rect::from_min_size(Pos2::ZERO, size)).no_close_button());
+        if win.closed {
+            self.close();
+            return out;
+        }
         // Dark enough that the HUD and the street stay out of the way.
         ui.dim(0.72);
         ui.vignette(0.9);
@@ -279,10 +278,10 @@ impl TradeUi {
             }
         }
         let mut tip: Option<(Card, Pos2, Vec<(String, &'static str)>)> = None;
-        self.table_pane(&ui, v, mid, &ware_icons, &back_icons, right_click, &mut tip, &mut out);
-        let sell_drop = self.bags_pane(&ui, v, right, &cell_icons, right_click, &mut tip, &mut out);
+        self.table_pane(&ui, v, mid, &ware_icons, &back_icons, &mut tip, &mut out);
+        let sell_drop = self.bags_pane(&ui, v, right, &cell_icons, &mut tip, &mut out);
         // A thing dragged from the bags and let go over the table is sold.
-        if let (Some(n), true, Some(p)) = (sell_drop, released, pointer) {
+        if let (Some(n), true, Some(p)) = (sell_drop, ui.released_anywhere(), pointer) {
             if mid.contains(p) {
                 if let Some(c) = v.cells.get(n).filter(|c| c.pays.is_some()) {
                     out.push(sell(v, c.at, c.card.as_ref().map_or(1, |c| c.count)));
@@ -391,7 +390,6 @@ impl TradeUi {
         r: Rect,
         ware_icons: &[Option<String>],
         back_icons: &[Option<String>],
-        right_click: bool,
         tip: &mut Option<(Card, Pos2, Vec<(String, &'static str)>)>,
         out: &mut Vec<Intent>,
     ) {
@@ -497,11 +495,11 @@ impl TradeUi {
             if hit.clicked {
                 self.pick = Some(pick);
             }
+            if hit.secondary_clicked {
+                out.push(deal(v, pick, self.tab, w));
+                self.pick = None;
+            }
             if hit.hovered {
-                if right_click {
-                    out.push(deal(v, pick, self.tab, w));
-                    self.pick = None;
-                }
                 *tip = Some((
                     w.card.clone(),
                     rect.right_top() + vec2(14.0, 0.0),
@@ -549,7 +547,6 @@ impl TradeUi {
         v: &TradeView,
         r: Rect,
         icons: &[Option<String>],
-        right_click: bool,
         tip: &mut Option<(Card, Pos2, Vec<(String, &'static str)>)>,
         out: &mut Vec<Intent>,
     ) -> Option<usize> {
@@ -602,17 +599,16 @@ impl TradeUi {
             if hit.clicked {
                 self.pick = Some(Pick::Cell(n));
             }
+            if hit.secondary_clicked && c.pays.is_some() {
+                out.push(sell(v, c.at, card.count));
+                self.pick = None;
+            }
             if hit.hovered {
                 let mut extra = vec![];
                 match c.pays {
                     Some(p) => {
                         extra.push((format!("{} pays {}", first_name(&v.name), coin_words(p)), "gold"));
-                        if right_click {
-                            out.push(sell(v, c.at, card.count));
-                            self.pick = None;
-                        } else {
-                            extra.push(("Right-click to sell".into(), "quiet"));
-                        }
+                        extra.push(("Right-click to sell".into(), "quiet"));
                     }
                     None => extra.push(("No vendor buys this".into(), "quiet")),
                 }
