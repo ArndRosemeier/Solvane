@@ -710,6 +710,18 @@ mod tests {
             let deck = land.towns.restore_floor([foot.x, foot.y + 4., foot.z]);
             assert!((ground - deck).abs() < 0.2);
         }
+        let town = land.towns.plan_of("oakhaven").unwrap();
+        for centre in crate::pineward::PERCHES {
+            let at = grove.at(centre.x, centre.z);
+            let above = at.y + centre.y - land.continent.height(at.x, at.z);
+            let point = (at.x as f64, at.z as f64);
+            let wall = town.plan.wall.as_ref().unwrap();
+            let dist = engine::settlement::town::dist_to_poly(&wall.ring, point.0, point.1);
+            let inside = engine::settlement::geom2::point_in_poly(&wall.ring, point.0, point.1);
+            assert!(above >= 3.5, "{centre:?} only {above:.1}m above soil");
+            assert!(!inside && dist > 4., "{centre:?} overlaps the palisade");
+            assert_eq!(land.towns.restore_floor([at.x, at.y + centre.y, at.z]), at.y + centre.y);
+        }
         let p = grove.at(0., 12.05);
         let deck = land.towns.restore_floor([p.x, p.y + 4., p.z]);
         let ground = land.continent.height(p.x, p.z);

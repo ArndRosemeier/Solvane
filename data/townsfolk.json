@@ -1,5 +1,5 @@
 {
-  "note": "The people who stand in towns. Arnd's rule (2026-12-11): no simulated daily life and no fluff people, no ambient town bands; every person a town shows has a function in play (the named people of data/world/<world>/quests.json: quest givers, and vendors, who name a trade) and simply stands at their post with a plain idle. It holds until there is an utterly robust NPC behaviour pass. game/src/townsfolk.rs dresses them. `peoples`: whose base bodies dress the people of a town, by the map's culture. `colours`: a dye per garment where a look names none. `poses`: stances a person may hold, each one still idle clip (Mixamo library, assets/mixamo/clips.pack, or the RBStudio pack); `idle` is the base body's own. `givers`: the named people of quests.json, how they are dressed and stand. `watch`: each town's guards (a bestiary creature of the town's faction) and their posts: `gates` puts them just inside every gate of the wall, facing out, any other post is one the named people use (`market`, `inn`, `hall`, `well`...); `n` 2 stands them either side of it. Guards meet players by their standing with the faction (factions.json tiers `guards`: aid, ignore, watch, warn, attack) and fight every monster and enemy that comes into the town (host_factions.rs `watch_notice`).",
+  "note": "The people who stand in towns. Arnd's rule (2026-12-11): no simulated daily life and no fluff people, no ambient town bands; every person a town shows has a function in play (the named people of data/world/<world>/quests.json: quest givers, and vendors, who name a trade) and simply stands at their post with a plain idle. It holds until there is an utterly robust NPC behaviour pass. game/src/townsfolk.rs dresses them. `peoples`: the map cultures and their usual peoples for asset checks and timing reports. Each resident wears their own people's base from quests.json. `colours`: a dye per garment where a look names none. `poses`: stances a person may hold, each one still idle clip (Mixamo library, assets/mixamo/clips.pack, or the RBStudio pack); `idle` is the base body's own. `givers`: the named people of quests.json, how they are dressed and stand. `watch`: each town's guards (a bestiary creature of the town's faction) and their posts: `gates` puts them just inside every gate of the wall, facing out, any other post is one the named people use (`market`, `inn`, `hall`, `well`...); `n` 2 stands them either side of it. Guards meet players by their standing with the faction (factions.json tiers `guards`: aid, ignore, watch, warn, attack) and fight every monster and enemy that comes into the town (host_factions.rs `watch_notice`).",
   "peoples": {
     "human": "human",
     "coastal": "human",
@@ -7,6 +7,7 @@
     "halfling": "halfling",
     "dwarf": "dwarf",
     "elf": "elf",
+    "sylvan": "sylvan",
     "orc_fortress": "orc"
   },
   "colours": {
@@ -414,6 +415,18 @@
       "wear": ["briefs", "med-tunic", "med-hose", "med-belt", "leather-boots"],
       "colours": {"med-tunic": "#3e7459", "med-hose": "#66533a"},
       "hair": "#753721",
+      "pose": "idle"
+    },
+    "aelwen_wickstead": {
+      "wear": ["briefs", "med-tunic", "med-hose", "med-belt", "leather-boots", "med-mantle"],
+      "colours": {"med-tunic": "#879053", "med-hose": "#56432d", "med-mantle": "#365e41"},
+      "hair": "#b58551",
+      "pose": "idle"
+    },
+    "sedge_softstep": {
+      "wear": ["briefs", "med-tunic", "med-jerkin", "med-hose", "med-belt", "leather-boots"],
+      "colours": {"med-tunic": "#57683f", "med-jerkin": "#a05d32", "med-hose": "#435636"},
+      "hair": "#566e32",
       "pose": "idle"
     },
     "maudie_pike": {

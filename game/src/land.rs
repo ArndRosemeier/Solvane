@@ -2133,50 +2133,91 @@ impl Land {
         };
         let origin = grove.at(0.0, 0.0);
         let centre = Vec2::new(origin.x, origin.z);
-        if centre.distance_squared(centre.clamp(tile.min(), tile.max())) > 32.0 * 32.0 {
+        if centre.distance_squared(centre.clamp(tile.min(), tile.max())) > Self::WOOD_EDGE * Self::WOOD_EDGE {
             return;
         }
         let Some(town) = towns.plan_of(crate::pineward::TOWN) else {
             return;
         };
-        Self::pineward_plants(
-            town.plan.seed as u64,
-            |kind, x, z, wide, tall, sink, key| {
-                let p = grove.at(x, z);
-                if !tile.contains(p.x, p.z) {
+        // The foliage streams with the forest. The bark below it belongs
+        // to the walkable structure and follows the height of its landing.
+        for (i, place) in grove.crowns().enumerate() {
+            if tile.contains(place.position.x, place.position.z) {
+                if let Some(model) = self.models.by_kind("ponderosa", i as u64) {
+                    self.stand(tile, model, place);
+                }
+            }
+        }
+        let seed = town.plan.seed as u64;
+        let mut place_plant = |kind: &str, x: f32, z: f32, wide: f32, tall: f32, sink: f32, key: u64, support: bool| {
+            let p = grove.at(x, z);
+            if !tile.contains(p.x, p.z) {
+                return;
+            }
+            if !support {
+                use engine::settlement::geom2::point_in_poly;
+                use engine::settlement::town::dist_to_poly;
+                let (u, v) = (p.x as f64, p.z as f64);
+                if town.ground.paint(u, v).green < 0.8
+                    || town.ground.field(u, v).is_some_and(|f| f.inside > 0.6)
+                {
                     return;
                 }
-                // House trees are structural. The town's ground mask keeps
-                // the rest off farm buildings, doorsteps and tracks. Crops
-                // can read as green too, so stop at the edge of each strip.
-                if kind != "ponderosa" {
-                    use engine::settlement::geom2::point_in_poly;
-                    use engine::settlement::town::dist_to_poly;
-                    let (u, v) = (p.x as f64, p.z as f64);
-                    if town.ground.paint(u, v).green < 0.8
-                        || town.ground.field(u, v).is_some_and(|f| f.inside > 0.6)
-                    {
-                        return;
-                    }
-                    // The palisade bends in along the uphill side.
-                    if kind == "pine"
-                        && town.plan.wall.as_ref().is_some_and(|w| {
-                            point_in_poly(&w.ring, u, v)
-                                || dist_to_poly(&w.ring, u, v) < 3.6 * wide as f64
-                        })
-                    {
-                        return;
-                    }
-                }
-                let Some(model) = self.models.by_kind(kind, key) else {
+                if matches!(kind, "pine" | "ponderosa")
+                    && (town.plan.wall.as_ref().is_some_and(|w| {
+                        point_in_poly(&w.ring, u, v)
+                            || dist_to_poly(&w.ring, u, v) < 3.6 * wide as f64
+                    }) || self.continent.as_ref().is_some_and(|c| {
+                        c.road_at(p.x, p.z).is_some_and(|r| r.distance < r.width_m * 0.5 + 1.4)
+                    }) || self.site_floor(p.x, p.z) > 0.1 || self.camp_worn(p.x, p.z) > 0.1)
+                {
                     return;
-                };
-                let place = Place::new(p.x, self.height(p.x, p.z) - sink, p.z)
-                    .with_yaw_deg(noise::unit(key) * 360.0)
-                    .with_stretch(Vec3::new(wide, tall, wide));
-                self.stand(tile, model, place);
-            },
-        );
+                }
+            }
+            let Some(model) = self.models.by_kind(kind, key) else {
+                return;
+            };
+            let place = Place::new(p.x, self.height(p.x, p.z) - sink, p.z)
+                .with_yaw_deg(noise::unit(key) * 360.0)
+                .with_stretch(Vec3::new(wide, tall, wide));
+            self.stand(tile, model, place);
+        };
+        Self::pineward_plants(seed, |kind, x, z, w, h, sink, key| {
+            place_plant(kind, x, z, w, h, sink, key, kind == "ponderosa");
+        });
+        Self::pineward_margin(seed, |kind, x, z, w, h, sink, key| {
+            place_plant(kind, x, z, w, h, sink, key, false);
+        });
+    }
+
+    // A dense margin above the cut fields, seen at eye level from the
+    // high crossing. Jitter each cell from the town seed, never a tile id.
+    const WOOD_EDGE: f32 = 65.0;
+
+    fn pineward_margin(seed: u64, mut plant: impl FnMut(&str, f32, f32, f32, f32, f32, u64)) {
+        for ix in -11_i64..=11 {
+            for iz in -11_i64..=4 {
+                let key = noise::hash3(seed ^ 0x5ca1e, ix, iz);
+                let random = |s| noise::unit(noise::hash3(key, s, 9));
+                let x = 5.25 * ix as f32 + 3.8 * (random(1) - 0.5);
+                let z = 5.25 * iz as f32 + 3.8 * (random(2) - 0.5);
+                let radius = x.hypot(z);
+                if x.abs() < 5.8 || z > 18. || radius > Self::WOOD_EDGE - 3.
+                    || (x.abs() < 30. && z > -21.)
+                    || random(3) < 0.13 + ((radius - 38.) / 30.).max(0.) {
+                    continue;
+                }
+                // Vary the skyline. Some old giants reach over the high
+                // walk, while smaller conifers fill the space below them.
+                let height = 0.94 + 0.83 * random(4);
+                let width = 1.03 + 0.58 * random(5);
+                let kind = if random(6) < 0.56 { "ponderosa" } else { "pine" };
+                plant(kind, x, z, width, height, 0.19, key);
+                if random(7) < 0.26 {
+                    plant("pine", x + 1.8 * x.signum(), z - 1.4, 0.66, 0.5 + 0.42 * random(8), 0.14, key / 4 * 3 + 1);
+                }
+            }
+        }
     }
 
     fn pineward_plants(seed: u64, mut plant: impl FnMut(&str, f32, f32, f32, f32, f32, u64)) {
@@ -2197,23 +2238,32 @@ impl Land {
             (6.8, -4.9, 1.46, 1.16, 2),
             (-12.2, 0.7, 1.12, 1.38, 1),
             (12.6, 1.8, 1.18, 1.53, 1),
-            (-14.1, 7.4, 1.08, 1.15, 1),
-            (14.3, 9.6, 1.13, 1.30, 1),
-            (-10.9, 14.0, 1.04, 1.04, 0),
+            (-13.9, 15.8, 1.08, 1.22, 0),
+            (14.3, 17.6, 1.21, 1.3, 2),
+            (-10.9, 14., 1.04, 1.04, 0),
             (11.6, 13.8, 1.12, 1.12, 2),
-            (-17.2, -9.0, 1.06, 1.06, 2),
-            (15.8, -8.1, 0.84, 0.84, 1),
-            (-18.8, 0.3, 0.91, 0.91, 1),
-            (19.8, 4.8, 1.20, 1.20, 0),
-            (-23.2, 9.7, 1.22, 1.22, 1),
-            (22.0, 11.6, 0.92, 0.92, 1),
-            (-24.1, -3.4, 1.04, 1.04, 2),
-            (25.0, -4.5, 1.32, 1.32, 1),
-            (-10.5, 4.0, 0.53, 0.44, 1),
+            (-12.3, -15.9, 1.42, 1.45, 2),
+            (12.8, -16.8, 1.22, 1.46, 1),
+            (-12.6, -1.3, 0.95, 1.1, 1),
+            (12.8, -1.4, 1.02, 1.25, 0),
+            (-27., 8.9, 1.08, 1.57, 2),
+            (27.2, 9.2, 0.92, 1.44, 1),
+            (-27.4, -3.4, 1.14, 1.27, 2),
+            (26.8, -4.5, 1.32, 1.65, 1),
+            (-10.5, 4., 0.53, 0.44, 1),
             (11.2, 4.7, 0.55, 0.59, 1),
-            (17.8, 12.0, 0.86, 0.83, 1),
-            (16.7, 5.7, 0.94, 1.16, 1),
-            (-18.1, 8.3, 0.98, 1.05, 1),
+            (18.2, -19.2, 1.7, 1.83, 0),
+            (-18.7, -18.4, 1.58, 1.3, 1),
+            (25.1, -14., 1.28, 1.67, 2),
+            (-26.4, -10., 1.16, 1.31, 0),
+            (-6.6, -17.9, 1.4, 1.15, 2),
+            (7.8, -18.8, 1.28, 1.12, 0),
+            (15.8, -0.9, 0.88, 1.4, 2),
+            (-16.4, -2.6, 0.85, 1.52, 0),
+            (-13.5, -12.1, 0.6, 0.62, 1),
+            (13.7, -13.6, 0.66, 0.57, 1),
+            (27.3, 3.9, 1.25, 1.77, 0),
+            (-25.9, 2.8, 0.94, 1.03, 1),
         ];
         let verges = [
             (-5.0, -5.7),
@@ -3964,6 +4014,19 @@ pub const TREE_BLEND_FLOOR: f32 = 0.2;
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn pineward_outer_trees_leave_the_road_and_upper_walk_clear() {
+        for seed in [11, 42, 137] {
+            let mut count = 0;
+            Land::pineward_margin(seed, |_, x, z, _, _, _, _| {
+                assert!(x.abs() >= 5.8 && (x.abs() >= 30. || z <= -21.));
+                assert!(x.hypot(z) < Land::WOOD_EDGE);
+                count += 1;
+            });
+            assert!((80..280).contains(&count));
+        }
+    }
 
     #[test]
     fn pineward_frames_the_walk_without_growing_on_it() {

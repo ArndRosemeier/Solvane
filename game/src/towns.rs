@@ -279,6 +279,9 @@ impl MapTowns {
     /// A straight, controller-driven check from the road or a staircase landing.
     pub fn pineward_walk(&self, route: &str) -> Option<(Vec3, Vec3, f32)> {
         let g = self.pineward()?;
+        if let Some(walk) = g.upper_walk(route) {
+            return Some(walk);
+        }
         let stairs = route != "road";
         let (mut from, mut to) = g.walk(stairs);
         if route == "inside" {
@@ -349,7 +352,7 @@ impl MapTowns {
         let town = prepare_town(plan, &height, look, true)?;
         let mut lights = InsideLights::of(plan);
         let homes = if self.land.map.places[self.towns[k].place].id == crate::pineward::TOWN {
-            self.pineward().map(|g| g.prepare()).transpose()?
+            self.pineward().map(|g| g.prepare(&self.land)).transpose()?
         } else {
             None
         };
