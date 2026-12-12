@@ -815,6 +815,8 @@ pub fn plan_camps(
     // Homes of each recipe so far (territories reach over borders).
     let mut taken: BTreeMap<String, Vec<P2>> = BTreeMap::new();
     // The story pockets' own people first (they are what makes the place).
+    // Every misfit at once, not the first only.
+    let mut story_why: Vec<String> = Vec::new();
     for (pid, lines) in &life.story.pockets {
         let Some(k) = keep.iter().find(|k| &k.id == pid) else {
             return Err(AreaError(format!(
@@ -838,7 +840,15 @@ pub fn plan_camps(
             ];
             let recipe = &life.recipes[&line.recipe];
             let lvl = band_level(field.regions_at(continent, at), region);
-            let mut camp = make(
+            // A story pocket set on a map place (a hand area, a camp ground)
+            // belongs to it: its people may walk that place's ground.
+            let home = map
+                .places
+                .iter()
+                .filter(|pl| pl.kind != "settlement")
+                .find(|pl| dist(pl.at, k.at) < pl.footprint_m.unwrap_or(0.0) + rules::PLACE_M)
+                .map(|pl| pl.id.as_str());
+            let Some(mut camp) = make(
                 continent,
                 recipe,
                 region,
@@ -848,15 +858,15 @@ pub fn plan_camps(
                 lvl,
                 rng.next_u64(),
                 levels,
+                home,
                 None,
-                None,
-            )
-            .ok_or_else(|| {
-                AreaError(format!(
+            ) else {
+                story_why.push(format!(
                     "story pocket {pid}: {} does not fit there (level {lvl}, region {}; or no room for its round)",
                     recipe.id, region.id
-                ))
-            })?;
+                ));
+                continue;
+            };
             camp.id = format!("{pid}_{li}");
             camp.active = match &line.active {
                 Some(a) => a.clone(),
@@ -869,6 +879,9 @@ pub fn plan_camps(
             taken.entry(recipe.id.clone()).or_default().push(camp.at);
             out.push(camp);
         }
+    }
+    if !story_why.is_empty() {
+        return Err(AreaError(story_why.join("; ")));
     }
     plant_starter_rings(continent, life, field, levels, seed, &mut out, &mut taken)?;
     for (ri, region) in map.regions.iter().enumerate() {

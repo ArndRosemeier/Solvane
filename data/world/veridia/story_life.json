@@ -114,7 +114,7 @@
         "active": [
           "night"
         ],
-        "off_m": 30
+        "off_m": 70
       }
     ],
     "bandits_chine": [
@@ -125,7 +125,7 @@
     ],
     "harpy_ledges": [
       {
-        "recipe": "harpy_matriarch_roost",
+        "recipe": "harpy_roost",
         "off_m": 8
       }
     ],
@@ -168,13 +168,8 @@
     ],
     "split_tooth_ravine": [
       {
-        "recipe": "young_griffin_perch",
-        "off_m": 24
-      },
-      {
         "recipe": "black_bear_foraging",
-        "chance": 0.7,
-        "off_m": 20
+        "off_m": 50
       }
     ],
     "spider_hollow": [
@@ -235,7 +230,7 @@
     ],
     "red_scrub_flats": [
       {
-        "recipe": "canyon_scorpions",
+        "recipe": "giant_scorpion",
         "off_m": 20
       },
       {
@@ -244,7 +239,7 @@
           "dawn",
           "dusk"
         ],
-        "off_m": 40
+        "off_m": 60
       }
     ],
     "canyon_cairns": [
@@ -268,17 +263,7 @@
     "bone_cairn_ridge": [
       {
         "recipe": "stone_basilisk",
-        "off_m": 28
-      },
-      {
-        "recipe": "manticore_perch",
-        "chance": 0.4,
-        "off_m": 36
-      },
-      {
-        "recipe": "cyclops_brute",
-        "chance": 0.25,
-        "off_m": 48
+        "off_m": 10
       }
     ],
     "oasis_outskirts": [
@@ -297,7 +282,7 @@
           "dawn",
           "dusk"
         ],
-        "off_m": 20
+        "off_m": 5
       }
     ],
     "dust_devil_pan": [
@@ -309,12 +294,12 @@
     "contested_pillar": [
       {
         "recipe": "iron_tusk_outriders",
-        "off_m": 24
+        "off_m": 5
       },
       {
         "recipe": "blood_fang_war_party",
         "chance": 0.6,
-        "off_m": 24
+        "off_m": 55
       }
     ]
   }
