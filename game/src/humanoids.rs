@@ -90,9 +90,7 @@ pub fn model_id(creature: &str, v: usize) -> String {
 impl HumanoidSpec {
     pub fn load(data: &Path) -> Result<HumanoidSpec, String> {
         let path = data.join(FILE);
-        let text =
-            std::fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
-        serde_json::from_str(&text).map_err(|e| format!("{}: {e}", path.display()))
+        crate::data_file::read_json(&path)
     }
 
     /// Every creature, faction, people and weapon named exists, and every
@@ -245,7 +243,7 @@ impl Humanoids {
             return Ok(true);
         }
         self.prepare(creature)?;
-        if std::env::var_os("ENGINE_VERIFY").is_some_and(|v| !v.is_empty()) {
+        if engine::env::verify_run() {
             // A verify run steps time by itself: it waits for the thread
             // (started early by `prepare`, so mostly done by now).
             let rx = self.building.remove(&faction).expect("prepared above");
@@ -280,12 +278,9 @@ impl Humanoids {
             self.rules,
             faction.clone(),
         );
-        std::thread::Builder::new()
-            .name(format!("humanoids {faction}"))
-            .spawn(move || {
-                engine::parallel::background_thread();
-                let _ = tx.send(build(root, spec, book, items, rules, f));
-            })?;
+        engine::parallel::spawn_background(format!("humanoids {faction}"), move || {
+            let _ = tx.send(build(root, spec, book, items, rules, f));
+        })?;
         self.building.insert(faction, rx);
         Ok(())
     }

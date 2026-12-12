@@ -391,6 +391,20 @@ mod tests {
     }
 
     #[test]
+    fn leaving_the_showroom_preserves_the_players_occlusion_settings() {
+        let mut world = World::new();
+        let mut room = Showroom::default();
+        for setting in [Some(AmbientOcclusion::new(0.7, 0.6).unwrap()), None] {
+            world.set_ambient_occlusion(setting);
+            room.portrait_lighting(&mut world);
+            room.portrait_lighting(&mut world);
+            assert_eq!(world.ambient_occlusion(), None);
+            room.restore_lighting(&mut world);
+            assert_eq!(world.ambient_occlusion(), setting);
+        }
+    }
+
+    #[test]
     fn each_feature_has_one_home() {
         let ids: std::collections::BTreeSet<_> =
             GROUPS.iter().flat_map(|(_, ids)| ids.iter()).collect();

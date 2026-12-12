@@ -148,10 +148,7 @@ pub struct View {
 impl DungeonLooks {
     pub fn load(dir: &Path, id: &str) -> EngineResult<Self> {
         let path = dir.join(format!("{id}.json"));
-        let text = std::fs::read_to_string(&path)
-            .map_err(|e| EngineError::InvalidValue(format!("{}: {e}", path.display())))?;
-        serde_json::from_str(&text)
-            .map_err(|e| EngineError::InvalidValue(format!("{}: {e}", path.display())))
+        crate::data_file::read_json(&path).map_err(EngineError::InvalidValue)
     }
 }
 

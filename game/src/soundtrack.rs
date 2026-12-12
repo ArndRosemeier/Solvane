@@ -187,10 +187,7 @@ impl Rules {
     /// checks it against itself.
     pub fn load(root: &Path) -> Result<Rules, String> {
         let path = root.join("../data/soundtrack.json");
-        let text =
-            std::fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
-        let rules: Rules =
-            serde_json::from_str(&text).map_err(|e| format!("{}: {e}", path.display()))?;
+        let rules: Rules = crate::data_file::read_json(&path)?;
         rules
             .check()
             .map_err(|e| format!("{}: {e}", path.display()))?;
@@ -887,9 +884,10 @@ impl Deck for OnEngine<'_> {
         self.stop(slot, 0.5);
         let path = self.rules.file(self.root, track);
         let (send, stream) = channel();
-        std::thread::spawn(move || {
+        engine::parallel::spawn_background("music stream", move || {
             send.send(SoundStream::open_at(&path, from_s)).ok();
-        });
+        })
+        .expect("start the music stream thread");
         self.voices[slot as usize] = Some(Voice::Opening {
             stream,
             from_s,
@@ -1126,9 +1124,10 @@ impl TravelSong {
         self.last = Some(track);
         let path = self.rules.file(&self.root, track);
         let (send, stream) = channel();
-        std::thread::spawn(move || {
+        engine::parallel::spawn_background("music stream", move || {
             send.send(SoundStream::open(&path)).ok();
-        });
+        })
+        .expect("start the music stream thread");
         self.voice = Some(Voice::Opening {
             stream,
             from_s: 0.0,

@@ -133,7 +133,7 @@ struct Draft {
 struct Fitting {
     key: String,
     body: String,
-    result: std::sync::mpsc::Receiver<Result<(Arc<AnimatedModel>, Arc<AnimatedModel>), String>>,
+    result: engine::parallel::Job<Result<(Arc<AnimatedModel>, Arc<AnimatedModel>), String>>,
 }
 
 /// The 3D preview: a dais, lamps, mist and the character.
@@ -144,6 +144,7 @@ struct Showroom {
     fog: Vec<engine::local_fog::LocalFogId>,
     figure: Option<EntityId>,
     face: crate::face::Face,
+    saved_ao: Option<AmbientOcclusion>,
     /// What the figure wears now (people, body, hair, beard, colour, tone), to rebuild on change.
     dressed: Option<String>,
     dressed_at: f32,
@@ -480,6 +481,7 @@ impl Front {
         for f in s.fog.drain(..) {
             world.local_fog_mut().remove(f);
         }
+        s.restore_lighting(world);
         s.dressed = None;
         s.fitting = None;
         s.framing = None;
@@ -528,6 +530,7 @@ impl Front {
                 return Ok(FrontOut::Stay);
             }
         }
+        st.show.portrait_lighting(world);
         st.run_script(frame.time);
         // The figure: the look being made, or the picked save's.
         let look = st.shown_look();
@@ -825,10 +828,9 @@ impl State {
             let base = self.base(people, look.body);
             let ck = format!("{people}-{}", look.body.id());
             if self.show.fitting.is_none() {
-                let (tx, rx) = std::sync::mpsc::channel();
                 let cached = self.show.cache.get(&ck).cloned();
                 let (b, outfit, choice) = (base.clone(), self.base_outfit.clone(), look.clone());
-                let job = move || {
+                let result = engine::parallel::Job::start("front-dress", move || {
                     let fit = || -> EngineResult<_> {
                         let body = match cached {
                             Some(m) => m,
@@ -838,38 +840,25 @@ impl State {
                         character::dress(&mut model, &b, &choice)?;
                         Ok((body, Arc::new(model)))
                     };
-                    let _ = tx.send(fit().map_err(|e| e.to_string()));
-                };
-                if ["ENGINE_VERIFY", "ENGINE_SCREENSHOT"]
-                    .iter()
-                    .any(|k| std::env::var_os(k).is_some_and(|s| !s.is_empty()))
-                {
-                    job();
-                } else {
-                    std::thread::Builder::new()
-                        .name("front-dress".into())
-                        .spawn(move || {
-                            engine::parallel::background_thread();
-                            job()
-                        })?;
-                }
+                    fit().map_err(|e| e.to_string())
+                })?;
                 self.show.fitting = Some(Fitting {
                     key: key.clone(),
                     body: ck.clone(),
-                    result: rx,
+                    result,
                 });
             }
-            let fitting = self.show.fitting.as_ref().unwrap();
-            let ready = match fitting.result.try_recv() {
-                Ok(r) => r,
-                Err(std::sync::mpsc::TryRecvError::Empty) => return Ok(()),
-                Err(std::sync::mpsc::TryRecvError::Disconnected) => {
-                    return Err(EngineError::InvalidValue(
-                        "the dressing thread stopped".into(),
-                    ))
-                }
-            };
             let fitting = self.show.fitting.take().unwrap();
+            let ready =
+                if engine::env::verify_run() || engine::env::path("ENGINE_SCREENSHOT").is_some() {
+                    fitting.result.wait()
+                } else if let Some(done) = fitting.result.poll() {
+                    done
+                } else {
+                    self.show.fitting = Some(fitting);
+                    return Ok(());
+                }
+                .map_err(EngineError::InvalidValue)?;
             let (body, model) = ready.map_err(|e| {
                 EngineError::InvalidValue(format!("dressing {} failed: {e}", fitting.body))
             })?;
@@ -934,6 +923,22 @@ impl State {
 }
 
 impl Showroom {
+    // Hair cards can leave holes in the AO depth prepass. In the showroom,
+    // use the lamps for contact shadows and write depth with shaded coverage.
+    // Wait until the front is shown, so preloading never changes the title.
+    fn portrait_lighting(&mut self, world: &mut World) {
+        if let Some(ao) = world.ambient_occlusion() {
+            self.saved_ao = Some(ao);
+            world.set_ambient_occlusion(None);
+        }
+    }
+
+    fn restore_lighting(&mut self, world: &mut World) {
+        if let Some(ao) = self.saved_ao.take() {
+            world.set_ambient_occlusion(Some(ao));
+        }
+    }
+
     /// Zoom from a full figure to an eye-level portrait, whatever
     /// its height: a fixed distance (the orrery stands behind it), the lens
     /// widening for tall figures. After the title it glides in from the

@@ -2,10 +2,13 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.294 (2026-12-12)
+## 0.295 (2026-12-12)
 - **Character creation** now opens on a portrait. Switch between Face and Body, turn with a drag and zoom with the wheel or the on-screen controls. Four groups expose all 22 face sliders, with a reset for each group. Choose eye colour, use the whole hair and skin palettes, or undo a roll.
 - **Five builds** give a starting point for adjusting shoulders, chest, waist, hips and thighs independently of height. Clothes and armour follow the build, including on co-op characters. Existing saves keep their proportions.
 - **Avatar materials** add local complexion colour, softer highlights, round or slit irises, groom shading and woven, leather and metal finishes. Each people has its own tunic colours.
+
+## 0.294 (2026-12-12)
+- **One copy of the small things** (Arnd: "we might have a generalization problem again"; Toolbox dedup, issue #250). Engine 0.295 brings `engine::rng` (one seeded generator and hash), `parallel::spawn_background`/`Job` (a background thread is always low priority) and `engine::env` (one meaning for every switch). The game now uses them: the 8 copies of the SplitMix64 dice in the game go through `engine::rng` with the same numbers; every game thread starts through `spawn_background` (7 of them were not low priority and could take a core from the frame: land prepare, remote player bodies, the music streams, the cheat menu's log, the start town plan); one data-file loader `data_file::read_json` replaces 21 copies of read, parse and name-the-file; `engine::env::verify_run()` replaces 15 hand reads of `ENGINE_VERIFY`; the land code shares one `dist`, `dist2` and `seg_dist` (`areas::world`). The click-rule test scans each line once and stays under 100 ms again. Engine 0.294 comes along (oak and pine bark, charred deadwood, moss).
 
 ## 0.293 (2026-12-11)
 - **How test runs steer a character, written down** (Arnd, for Codex): `docs/TESTING.md`, linked from `AGENTS.md`. The intents a test sends and `Host::put_player`, every `SOLVANE_DEMO` script, start places and camera switches, how to write a new scripted check, verify runs and `report.json`, `hitch.log` and the game log, the cheat menu, and the rules for runs on Arnd's PCs (worktrees, lock files, two runs at most, muted).

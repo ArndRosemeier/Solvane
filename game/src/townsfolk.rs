@@ -94,10 +94,7 @@ pub struct FolkSpec {
 impl FolkSpec {
     pub fn load(root: &Path) -> Result<FolkSpec, String> {
         let path = root.join("../data/townsfolk.json");
-        let text =
-            std::fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
-        let spec: FolkSpec =
-            serde_json::from_str(&text).map_err(|e| format!("{}: {e}", path.display()))?;
+        let spec: FolkSpec = crate::data_file::read_json(&path)?;
         spec.check()
             .map_err(|e| format!("{}: {e}", path.display()))?;
         Ok(spec)
@@ -668,13 +665,10 @@ impl Folk {
             let (root, spec) = (self.root.clone(), self.spec.clone());
             let givers: Vec<Person> = self.book.people_of(place).cloned().collect();
             let who = people.clone();
-            std::thread::Builder::new()
-                .name(format!("townsfolk {people}"))
-                .spawn(move || {
-                    engine::parallel::background_thread();
-                    let _ = tx.send(build(root, spec, who, givers));
-                })
-                .map_err(|e| e.to_string())?;
+            engine::parallel::spawn_background(format!("townsfolk {people}"), move || {
+                let _ = tx.send(build(root, spec, who, givers));
+            })
+            .map_err(|e| e.to_string())?;
             self.building.insert(place.to_string(), rx);
         }
         self.waiting.push(Waiting {

@@ -303,68 +303,63 @@ impl MapArt {
         let (jobs, rx) = channel::<Job>();
         let (tx, done) = channel::<Done>();
         let m = meta.clone();
-        std::thread::Builder::new()
-            .name("world map art".into())
-            .spawn(move || {
-                engine::parallel::background_thread();
-                let mut cache = TileCache::new(dir, 64);
-                while let Ok(job) = rx.recv() {
-                    // Only the newest window matters: skip the stale ones.
-                    let out = match job {
-                        Job::Tile {
+        engine::parallel::spawn_background("world map art", move || {
+            let mut cache = TileCache::new(dir, 64);
+            while let Ok(job) = rx.recv() {
+                // Only the newest window matters: skip the stale ones.
+                let out = match job {
+                    Job::Tile {
+                        level,
+                        col,
+                        row,
+                        chart,
+                        gen,
+                    } => {
+                        let (ink, painted) = match (
+                            cache.get("ink", level, col, row),
+                            cache.get("painted", level, col, row),
+                        ) {
+                            (Ok(a), Ok(b)) => (a, b),
+                            (Err(e), _) | (_, Err(e)) => {
+                                crate::glog!("solvane: world map: {e}");
+                                continue;
+                            }
+                        };
+                        let rgba = compose_fast(&m, level, col, row, &ink, &painted, &chart);
+                        // Premultiplied here, not on the main thread.
+                        let img =
+                            egui::ColorImage::from_rgba_unmultiplied([TILE_PX, TILE_PX], &rgba);
+                        Done::Tile {
                             level,
                             col,
                             row,
-                            chart,
                             gen,
-                        } => {
-                            let (ink, painted) = match (
-                                cache.get("ink", level, col, row),
-                                cache.get("painted", level, col, row),
-                            ) {
-                                (Ok(a), Ok(b)) => (a, b),
-                                (Err(e), _) | (_, Err(e)) => {
-                                    crate::glog!("solvane: world map: {e}");
-                                    continue;
-                                }
-                            };
-                            let rgba = compose_fast(&m, level, col, row, &ink, &painted, &chart);
-                            // Premultiplied here, not on the main thread.
-                            let img =
-                                egui::ColorImage::from_rgba_unmultiplied([TILE_PX, TILE_PX], &rgba);
-                            Done::Tile {
-                                level,
-                                col,
-                                row,
-                                gen,
-                                img,
-                            }
+                            img,
                         }
-                        Job::Window {
+                    }
+                    Job::Window {
+                        level,
+                        centre,
+                        chart,
+                        gen,
+                    } => {
+                        let rgba = window(&m, &mut cache, level, centre, &chart);
+                        let img =
+                            egui::ColorImage::from_rgba_unmultiplied([WINDOW_PX, WINDOW_PX], &rgba);
+                        Done::Window {
                             level,
                             centre,
-                            chart,
                             gen,
-                        } => {
-                            let rgba = window(&m, &mut cache, level, centre, &chart);
-                            let img = egui::ColorImage::from_rgba_unmultiplied(
-                                [WINDOW_PX, WINDOW_PX],
-                                &rgba,
-                            );
-                            Done::Window {
-                                level,
-                                centre,
-                                gen,
-                                img,
-                            }
+                            img,
                         }
-                    };
-                    if tx.send(out).is_err() {
-                        break;
                     }
+                };
+                if tx.send(out).is_err() {
+                    break;
                 }
-            })
-            .map_err(|e| format!("world map thread: {e}"))?;
+            }
+        })
+        .map_err(|e| format!("world map thread: {e}"))?;
         Ok(MapArt { meta, jobs, done })
     }
 

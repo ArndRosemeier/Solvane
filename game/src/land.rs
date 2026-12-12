@@ -193,7 +193,10 @@ impl LandLoader {
             habitat_pockets,
             content_distance: None,
             solid,
-            thread: Some(std::thread::spawn(move || prepare(a, c))),
+            thread: Some(
+                engine::parallel::spawn_background("land prepare", move || prepare(a, c))
+                    .expect("start the land prepare thread"),
+            ),
             prepared: None,
             pocket_assets: None,
             habitat_models: None,

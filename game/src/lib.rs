@@ -28,6 +28,7 @@ pub mod camps;
 pub mod cave_litter;
 pub mod character;
 pub mod cheat_ui;
+pub mod data_file;
 pub mod climb_check;
 pub mod clipbake;
 pub mod cliplib;
