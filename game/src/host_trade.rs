@@ -340,23 +340,7 @@ impl Host {
             After::Bought { ware, count } => {
                 // A bag goes straight onto the back when a bag slot is free.
                 if let Some(id) = done.added {
-                    let inv = &mut p.inventory;
-                    let is_bag = inv
-                        .find(id)
-                        .and_then(|l| inv.get(l))
-                        .is_some_and(|s| matches!(s.thing, Thing::Bag(_)));
-                    if is_bag {
-                        let free = (0..inv.bag_slots() as u8).find(|b| inv.get(Loc::BagSlot(*b)).is_none());
-                        if let (Some(b), Some(from)) = (free, inv.find(id)) {
-                            let _ = inv.apply(
-                                rules,
-                                ItemOp::Move {
-                                    from,
-                                    to: Loc::BagSlot(b),
-                                },
-                            );
-                        }
-                    }
+                    p.inventory.wear_bag(rules, id);
                 }
                 let day = self.trade_day();
                 let limited = (self.trading.stalls.get(&counter.vendor))

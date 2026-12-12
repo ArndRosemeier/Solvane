@@ -2235,6 +2235,15 @@ fn prepare_play(
         }
         None => host.join("Lorenzo", feet0.to_array(), start.yaw_deg),
     };
+    // The items demo carries a bag found on a body, so its screen shows a bag
+    // window open beside the satchel.
+    if items_demo && !joining {
+        let level = host.player(who).map_or(1, |p| p.kit.level);
+        let bag = rules
+            .loot_bag(solvane_rules::data::Rarity::Rare, level)
+            .map_err(|e| bad(e.0))?;
+        host.grant_bag(who, bag);
+    }
     // This machine's Heirloom Chest, for its own player only (host_bank.rs).
     if character.is_some() && !joining {
         host.set_heirloom(who, saves.load_heirloom().map_err(|e| bad(e.0))?);

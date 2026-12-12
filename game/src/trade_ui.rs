@@ -558,12 +558,15 @@ impl TradeUi {
             "Click to sell, or drag onto the wares",
             "quiet",
         );
-        let cols = 5usize;
         let gap = 8.0;
-        let rows = v.cells.len().div_ceil(cols).max(1);
-        let cell = ((r.width() - 44.0 - gap * (cols - 1) as f32) / cols as f32)
-            .min((r.height() - 120.0 - gap * rows as f32) / rows as f32)
-            .clamp(40.0, 76.0);
+        let (cols, cell) = crate::item_view::fit_grid(
+            v.cells.len(),
+            r.width() - 44.0,
+            r.height() - 120.0 - gap,
+            gap,
+            5,
+            76.0,
+        );
         let grid_w = cols as f32 * cell + (cols - 1) as f32 * gap;
         let gx = r.center().x - grid_w * 0.5;
         let dragging = ui.dragging();
