@@ -374,25 +374,8 @@ impl CombatHud {
             }
         }
 
-        // A summon has no party seat. Keep its health visible for mending.
-        let party_y = if let Some((name, health)) = &v.pet {
-            let y = if v.pips.is_some() { 282.0 } else { 246.0 };
-            ui.label_colored(
-                pos2(112.0, y),
-                Align2::CENTER_CENTER,
-                &format!("{name}  {:.0}%", 100.0 * health),
-                "small",
-                ui.skin().color("text"),
-            );
-            ui.notched_bar(
-                Rect::from_center_size(pos2(112.0, y + 16.0), vec2(160.0, 7.0)),
-                *health,
-                10,
-            );
-            y + 86.0
-        } else {
-            320.0
-        };
+        // Summons use PetUi, never a party slot.
+        let party_y = 320.0;
 
         // The party under the player (F2..F5 order).
         if show_party {

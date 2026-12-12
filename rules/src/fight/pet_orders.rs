@@ -167,6 +167,15 @@ impl Fight<'_> {
                 None
             } else if enemy.target == Some(owner) {
                 Some(0)
+            } else if orders.stance == PetStance::Defensive
+                && current != Some(t)
+                && enemy
+                    .target
+                    .is_some_and(|victim| victim != pet && self.units[victim].alive)
+            {
+                // Healing an ally can put us on a threat list. Defensive
+                // waits for an attack before committing to a new foe.
+                None
             } else if enemy.threat_on(owner) > 0. {
                 Some(1)
             } else {

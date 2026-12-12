@@ -125,6 +125,10 @@ pub struct CharacterSave {
     /// Template of the living summon to restore at full health on login.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pet: Option<String>,
+    /// Stance belongs to the living summon. Never carry targets or stay
+    /// coordinates into another world.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pet_stance: Option<crate::fight::PetStance>,
     /// Where it fell last and has not yet recovered (`death.json`): while
     /// it stands, the character is Tether-Fractured.
     #[serde(default)]
@@ -340,6 +344,7 @@ impl Rules {
             place: None,
             bind: None,
             pet: None,
+            pet_stance: None,
             gravestone: None,
             untrained: Default::default(),
             played_s: 0.0,

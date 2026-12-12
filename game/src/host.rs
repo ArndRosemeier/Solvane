@@ -1367,6 +1367,11 @@ impl Host {
         };
         let unit = p.unit;
         match intent {
+            Intent::Pet(command) => {
+                if let Err(why) = self.order_pet(who, command) {
+                    self.emit(Event::Refused { who, why });
+                }
+            }
             Intent::PartyChat(text) => {
                 if let Some(text) = crate::party_chat::message(&text) {
                     let name = p.name.clone();
@@ -1621,6 +1626,44 @@ impl Host {
         }
     }
 
+    /// The panel and the authority ask exactly the same question. A guest
+    /// sends only the order. The host resolves both owner and target.
+    pub fn pet_attack_check(&self, who: PlayerId) -> Result<(), Refused> {
+        let p = self.player(who).ok_or(Refused::UnknownPlayer)?;
+        if p.dead_since.is_some() {
+            return Err(Refused::Dead);
+        }
+        let pet = self.fight.pet_of(p.unit).ok_or(Refused::NoPet)?;
+        let target = self.fight.unit(p.unit).target().ok_or(Refused::NoTarget)?;
+        if !self.fight.pet_can_attack(p.unit) {
+            return Err(Refused::NotAFoe);
+        }
+        if self.fight.distance(p.unit, target) > TAB_RANGE_M
+            || self.fight.distance(p.unit, pet) > TAB_RANGE_M
+        {
+            return Err(Refused::OutOfRange);
+        }
+        if !self.fight.sees(p.unit, target) {
+            return Err(Refused::CantSee);
+        }
+        Ok(())
+    }
+
+    fn order_pet(&mut self, who: PlayerId, command: solvane_rules::fight::PetCommand) -> Result<(), Refused> {
+        if command == solvane_rules::fight::PetCommand::Attack {
+            self.pet_attack_check(who)?;
+        }
+        let p = self.player(who).ok_or(Refused::UnknownPlayer)?;
+        if p.dead_since.is_some() {
+            return Err(Refused::Dead);
+        }
+        let owner = p.unit;
+        if self.fight.pet_of(owner).is_none() {
+            return Err(Refused::NoPet);
+        }
+        self.fight.command_pet(owner, command).then_some(()).ok_or(Refused::CantNow)
+    }
+
     /// The fight steers a pet in pursuit. Otherwise it walks beside the
     /// owner, or rejoins them after travel instead of fighting across the map.
     fn follow_pets(&mut self) {
@@ -1630,13 +1673,15 @@ impl Host {
             };
             let pet = self.fight.unit(id);
             let [x, y, z] = pet.pos();
-            if pet.engaged() && pet.target().is_some_and(|t| self.fight.unit(t).alive()) {
-                // Allow the full selection range for a ranged owner's pull.
+            if self.fight.pet_staying(p.unit)
+                || (pet.engaged() && pet.target().is_some_and(|t| self.fight.unit(t).alive()))
+            {
+                // Stay lasts across ordinary movement. Don't abandon the
+                // pet on a different map or fight from outside command range.
                 if self.fight.distance(p.unit, id) <= TAB_RANGE_M {
                     continue;
                 }
-                self.fight.disengage(id);
-                self.fight.clear_target(id);
+                self.fight.command_pet(p.unit, solvane_rules::fight::PetCommand::Follow);
             }
             if !self.fight.can_follow(id) {
                 continue;
@@ -2457,6 +2502,61 @@ mod tests {
             points: vec![[10.0, 0.0]],
         }];
         Host::new(rules(), OpenGround, "Downs", sites)
+    }
+
+    #[test]
+    fn pet_orders_are_owned_and_checked_before_the_guest_sees_them() {
+        use solvane_rules::fight::{PetCommand, PetStance};
+        let mut h = host();
+        let other = h.join("Observer", [0.; 3], 0.);
+        let who = h.join_as("Ava", Kit::new("magician", "elf", 1), [0.; 3], 0.).unwrap();
+        let owner = h.players[&who].unit;
+        assert_eq!(h.pet_attack_check(who), Err(Refused::NoPet));
+        let pet = h.fight.restore_pet(owner, "earth_elemental").unwrap();
+        let mut publisher = Publisher::new();
+        let snap = publisher.snapshot(&h, 0.);
+        let mut guest = Host::from_snapshot(rules(), OpenGround, "Downs", vec![], None, &snap, who).unwrap();
+
+        // No pet id on the wire. An observer cannot move Ava's elemental.
+        h.apply_intent(other, Intent::Pet(PetCommand::Stay));
+        assert!(!h.fight.pet_staying(owner));
+        assert_eq!(h.pet_attack_check(who), Err(Refused::NoTarget));
+        h.apply_intent(who, Intent::Target(Some(h.players[&other].unit as u32)));
+        assert_eq!(h.pet_attack_check(who), Err(Refused::NotAFoe));
+        let foe = h.spawn_mob("redjaw_scout", 1, [TAB_RANGE_M + 1., 0., 0.], 0., 0, 0).unwrap();
+        h.apply_intent(who, Intent::Target(Some(foe as u32)));
+        h.apply_intent(who, Intent::Pet(PetCommand::Attack));
+        assert_eq!(h.pet_attack_check(who), Err(Refused::OutOfRange));
+        assert_eq!(h.fight.unit(pet).target(), None);
+
+        for order in [PetCommand::Stance(PetStance::Passive), PetCommand::Stay] {
+            let bytes = serde_json::to_vec(&Intent::Pet(order)).unwrap();
+            let intent = serde_json::from_slice(&bytes).unwrap();
+            assert!(!crate::coop::steers(&intent));
+            h.apply_intent(who, intent);
+        }
+        let held = h.fight.unit(pet).pos();
+        h.put_player(who, [5., 0., 0.], 0.);
+        h.tick();
+        assert_eq!(h.fight.unit(pet).pos(), held);
+        let wire = serde_json::to_vec(&publisher.tick(&h, &[], 0.)).unwrap();
+        guest.apply_tick(&serde_json::from_slice(&wire).unwrap(), who).unwrap();
+        assert!(guest.fight.pet_staying(owner));
+        assert_eq!(guest.fight.pet_stance(owner), PetStance::Passive);
+
+        h.apply_intent(who, Intent::Pet(PetCommand::Attack));
+        h.tick();
+        assert_eq!(h.fight.unit(pet).target(), Some(foe));
+        assert!(!h.fight.pet_staying(owner));
+        h.apply_intent(who, Intent::Pet(PetCommand::Follow));
+        h.tick();
+        assert!(h.fight.unit(pet).target().is_none());
+        assert_eq!(h.fight.pet_stance(owner), PetStance::Passive);
+        h.apply_intent(who, Intent::Pet(PetCommand::Stay));
+        h.put_player(who, [180., 0., 0.], 0.);
+        h.tick();
+        assert!(!h.fight.pet_staying(owner));
+        assert!(h.fight.distance(owner, pet) < 2.);
     }
 
     #[test]

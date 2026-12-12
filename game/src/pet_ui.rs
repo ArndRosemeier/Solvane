@@ -16,24 +16,64 @@ pub struct PetUi {
     folded: bool,
 }
 
-const WIDTH: f32 = 332.0;
+const WIDTH: f32 = 364.0;
 const EDGE: f32 = 12.0;
 
-fn label(command: PetCommand) -> &'static str {
-    match command {
-        Attack => "Attack my target",
-        Stay => "Stay here",
-        Follow => "Follow",
-        Stance(PetStance::Aggressive) => "Aggressive",
-        Stance(PetStance::Defensive) => "Defensive",
-        Stance(PetStance::Passive) => "Passive",
-    }
+// Keep each command, image and tooltip together. The same list preloads
+// the icons during world setup and determines which intent a click sends.
+const BUTTONS: [(PetCommand, &str, &str, &str); 6] = [
+    (
+        Attack,
+        "icons/menu/pet_attack.webp",
+        "Attack my target",
+        "Send your pet after the selected enemy, even on Passive.",
+    ),
+    (
+        Stay,
+        "icons/menu/pet_stay.webp",
+        "Stay here",
+        "Stop fighting and hold this spot. Travelling out of range recalls your pet.",
+    ),
+    (
+        Follow,
+        "icons/menu/pet_follow.webp",
+        "Follow",
+        "Come back and hold fire until combat ends or you order an attack or a stance.",
+    ),
+    (
+        Stance(PetStance::Aggressive),
+        "icons/menu/pet_aggressive.webp",
+        "Aggressive",
+        "Prioritize enemies threatening you, switching when another turns on you.",
+    ),
+    (
+        Stance(PetStance::Defensive),
+        "icons/menu/pet_defensive.webp",
+        "Defensive",
+        "Stick with the first attacker until it dies or can no longer be attacked.",
+    ),
+    (
+        Stance(PetStance::Passive),
+        "icons/menu/pet_passive.webp",
+        "Passive",
+        "Only attack when you give an order.",
+    ),
+];
+
+const RADIUS: f32 = 25.0;
+
+fn button_center(at: Pos2, i: usize) -> Pos2 {
+    // Separate orders from stances by an extra gap.
+    at + vec2(
+        36.0 + 55.0 * i as f32 + if i >= 3 { 17.0 } else { 0.0 },
+        73.0,
+    )
 }
 
 // At 900 design units the minimap's clock ends at 278. Keep the title
 // reachable on a narrower screen and when unfolding at the bottom edge.
 fn bounds(screen: Vec2, position: Option<Pos2>, folded: bool) -> Rect {
-    let size = vec2(WIDTH, if folded { 65.0 } else { 147.0 });
+    let size = vec2(WIDTH, if folded { 49.0 } else { 112.0 });
     let default = pos2(screen.x - WIDTH - 24.0, 298.0);
     let at = position.unwrap_or(default);
     let x = at.x.clamp(EDGE, (screen.x - size.x - EDGE).max(EDGE));
@@ -47,6 +87,10 @@ fn bounds(screen: Vec2, position: Option<Pos2>, folded: bool) -> Rect {
 }
 
 impl PetUi {
+    pub fn preload(ui: &SkinUi<'_>) -> engine::prelude::EngineResult<()> {
+        ui.preload(&BUTTONS.map(|(_, image, ..)| image))
+    }
+
     pub fn draw(&mut self, ui: &mut SkinUi<'_>, host: &Host, who: PlayerId) -> Vec<Intent> {
         let fight = host.fight();
         let Some((owner, id)) = host
@@ -98,32 +142,25 @@ impl PetUi {
             (hp / max.max(1.0)).clamp(0.0, 1.0),
             10,
         );
-        let status = match target {
-            Some(t) => format!("Attacking · {}", t.sheet().name),
-            None if staying => "Staying here".into(),
-            None => "Following you".into(),
-        };
-        let visible = if ui.text_width(&status, "number") <= WIDTH - 118.0 {
-            &status
+        let activity = if target.is_some() {
+            Attack
+        } else if staying {
+            Stay
         } else {
-            "Attacking"
+            Follow
         };
-        ui.label(
-            at + vec2(15.0, 51.0),
-            Align2::LEFT_CENTER,
-            visible,
-            "number",
-        );
-        ui.label(
-            at + vec2(WIDTH - 15.0, 51.0),
-            Align2::RIGHT_CENTER,
-            label(Stance(stance)),
-            "key",
-        );
         let mut out = Vec::new();
         let mut tip = None;
+        let status;
         if drag.hovered && !drag.pressed {
-            tip = Some((pet.sheet().name.as_str(), "Drag to move the pet controls."));
+            let name = |cmd| BUTTONS.iter().find(|b| b.0 == cmd).unwrap().2;
+            let action = target.map_or(name(activity), |t| t.sheet().name.as_str());
+            status = format!(
+                "{} · {}\nDrag to move the panel.",
+                action,
+                name(Stance(stance))
+            );
+            tip = Some((pet.sheet().name.as_str(), status.as_str()));
         }
         if fold.hovered {
             tip = Some((
@@ -131,7 +168,7 @@ impl PetUi {
                 if self.folded {
                     "Show orders and stances."
                 } else {
-                    "Keep only health and status."
+                    "Show health only."
                 },
             ));
         }
@@ -139,51 +176,32 @@ impl PetUi {
             // Reuse the host's targeting, range and sight check, including the
             // precise refusal. Never order an attack merely by changing targets.
             let blocked = host.pet_attack_check(who).err().map(|e| e.message());
-            let commands = [
-                (Attack, "Send your pet after the enemy you selected.", 128.0),
-                (Stay, "Stop and hold this spot.", 84.0),
-                (Follow, "Recall your pet. It ignores attacks until combat ends or you order an attack or a new stance.", 84.0),
-                (Stance(PetStance::Aggressive), "Respond to enemies threatening you.", 102.0),
-                (Stance(PetStance::Defensive), "Stay on the first attacker until it dies or can no longer be attacked.", 101.0),
-                (Stance(PetStance::Passive), "Only attack when you give an order.", 93.0),
-            ];
-            let mut x = EDGE;
-            for (i, (command, detail, width)) in commands.into_iter().enumerate() {
-                let title = label(command);
-                if i == 3 {
-                    x = EDGE;
-                }
-                let row = if i < 3 { 65.0 } else { 103.0 };
-                let button = Rect::from_min_size(at + vec2(x, row), vec2(width, 32.0));
-                x += width + 6.0;
-                let active = match command {
-                    Attack => target.is_some() && pet.target() == fight.unit(owner).target(),
-                    Stay => staying,
-                    Follow => !staying && target.is_none(),
-                    Stance(s) => s == stance,
-                };
+            for (i, (command, image, title, detail)) in BUTTONS.into_iter().enumerate() {
+                let center = button_center(at, i);
+                let active = command == activity || command == Stance(stance);
                 let disabled = if command == Attack { blocked } else { None };
-                let hit = ui.card(("pet-order", id, i), button, active);
-                let caption = if active { "key" } else { "number" };
-                if active {
-                    ui.label(
-                        button.left_center() + vec2(11.0, 0.0),
-                        Align2::CENTER_CENTER,
-                        "•",
-                        "key",
-                    );
-                }
-                ui.label_faded(
-                    button.center() + vec2(if active { 3.0 } else { 0.0 }, 0.0),
-                    Align2::CENTER_CENTER,
-                    title,
-                    caption,
-                    if disabled.is_some() { 0.45 } else { 1.0 },
+                // A pet may be fighting a different target even if a new
+                // Attack is unavailable. The jewel always shows actual state.
+                let hit = ui.medallion(
+                    ("pet-order", id, i),
+                    center,
+                    RADIUS,
+                    Glyph::Image(image),
+                    "",
+                    active,
+                    disabled.is_none(),
                 );
-                if hit.hovered {
+                if active {
+                    ui.pips(center + vec2(0., RADIUS), 1, 1);
+                }
+                // A disabled medallion suppresses its hit, including hover.
+                if hit.hovered
+                    || (disabled.is_some()
+                        && ui.pointer().is_some_and(|p| p.distance(center) <= RADIUS))
+                {
                     tip = Some((title, disabled.unwrap_or(detail)));
                 }
-                if hit.clicked && disabled.is_none() {
+                if hit.clicked {
                     out.push(Intent::Pet(command));
                 }
             }
@@ -210,6 +228,26 @@ impl PetUi {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn pet_buttons_have_distinct_art_and_disjoint_hit_areas() {
+        let rect = bounds(vec2(1600., 900.), None, false);
+        for (i, (cmd, icon, title, detail)) in BUTTONS.into_iter().enumerate() {
+            assert!(std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("ui")
+                .join(icon)
+                .is_file());
+            assert!(!title.is_empty() && !detail.is_empty());
+            let center = button_center(rect.min, i);
+            assert!(rect.shrink(RADIUS).contains(center));
+            assert!(center.y - RADIUS > rect.top() + 38.);
+            for (j, other) in BUTTONS[..i].iter().enumerate() {
+                assert_ne!(other.0, cmd);
+                assert_ne!(other.1, icon);
+                assert!(button_center(rect.min, j).distance(center) > RADIUS * 2.);
+            }
+        }
+    }
 
     #[test]
     fn pet_controls_clear_the_map_and_unfold_onscreen_after_a_resize() {

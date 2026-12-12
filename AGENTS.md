@@ -24,7 +24,7 @@ shaders with looks as data. This file adds what is particular to Solvane.
 | Interpret an addressed travel request | `Travel::hear` on the guest | `party_chat_bounds_and_addresses` |
 | Apply kill credit and create personal drops | `Host::reward_kill` | `ironmaw_personal_claims_survive_guest_sync_and_reload` |
 | Record a first boss pickup | `Host::loot` | `ironmaw_full_bag_does_not_spend_a_guarantee_or_steal_another_pile` |
-| Find a living summon | `Fight::pet_of` | `summoned_elemental_follows_and_replicates` |
+| Find and order your living summon | `Fight::pet_of`, `Intent::Pet` → `Fight::command_pet` | `pet_orders_are_owned_and_checked_before_the_guest_sees_them` |
 | Preview a spell on the action bar | `Fight::ability_states` | `slot_readiness_matches_scaled_cost_and_only_checks_sight_once` |
 | Restore an owned summon | `Fight::restore_pet` | `pet_save_restores_only_the_current_living_summon` |
 | Save a visiting character | `Host::character_save` | `guest_keeps_home_and_progress_across_autosave_and_exit` |
@@ -32,6 +32,13 @@ shaders with looks as data. This file adds what is particular to Solvane.
 | Route window input | Engine `ui.window` | `windows_go_through_ui_window`, `party_chat_keyboard_focus_send_and_cancel` |
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for party message flow.
+
+## Show actions and state graphically
+
+Prefer recognizable icons and visual state cues wherever they convey the meaning.
+Give controls a short tooltip with the action and any reason it is unavailable.
+Keep text for details a picture cannot convey. Use the existing skin and icon
+recipes in `tools/icons/` and preload HUD art during loading.
 
 ## Running the game in a test
 

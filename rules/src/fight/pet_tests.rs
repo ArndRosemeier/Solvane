@@ -123,6 +123,28 @@ fn stay_recall_and_passive_resist_retaliation_without_erasing_threat() {
 }
 
 #[test]
+fn defense_ignores_aggro_on_a_party_member_until_the_enemy_turns() {
+    let (mut f, owner, pet, first, second) = orders_fixture();
+    let ally = f.add_unit(player("warrior", "human", 1), Side::Players, 0.);
+    f.aggro(first, ally);
+    f.set_target(first, ally);
+    f.aggro(first, owner);
+    f.step();
+    assert_eq!(f.unit(pet).target(), None);
+    f.set_target(first, owner);
+    f.step();
+    assert_eq!(f.unit(pet).target(), Some(first));
+    f.set_target(first, ally);
+    f.aggro(second, owner);
+    f.set_target(second, owner);
+    f.step();
+    assert_eq!(f.unit(pet).target(), Some(first));
+    f.lay_dead(first);
+    f.step();
+    assert_eq!(f.unit(pet).target(), Some(second));
+}
+
+#[test]
 fn aggression_prioritizes_danger_to_the_owner_and_defense_stays_committed() {
     use PetCommand::*;
     let (mut f, owner, pet, first, second) = orders_fixture();

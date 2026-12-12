@@ -74,6 +74,7 @@ pub mod options_ui;
 pub mod outfit;
 pub mod party_chat;
 pub mod party_ui;
+pub mod pet_ui;
 pub mod physique;
 pub mod pick;
 mod pineward;
