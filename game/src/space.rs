@@ -1,16 +1,21 @@
 //! The fight's space in the game: distance in 3D, and sight over the land
 //! and through the dungeons carved into it.
 //!
-//! Engine-free: sight is checked against the land's own height function
+//! Sight is checked against the land's own height function
 //! (the same one the streamed ground is built from), so a hill between two
 //! units blocks spells; near a dungeon a line of sight must stay in the open
 //! air or in the warren's carved air (`Warren::open`), so rock between two
-//! caves blocks it. Walls and ruins don't block yet (a later pass asks
-//! Engine's rays).
+//! caves blocks it. Prepared towns add Engine's static collision boxes.
+//! Other scenery and moving objects are outside this test.
 
+use crate::towns::MapTowns;
+use engine::glam::{IVec2, Mat3, Vec2, Vec3};
+use engine::prelude::Place;
+use engine::settlement::solids::SolidBox;
 use solvane_areas::continent::Continent;
 use solvane_areas::Area;
 use solvane_rules::fight::{Pos, Space};
+use std::collections::HashMap;
 use std::sync::Arc;
 
 /// Eye height above the feet, metres.
@@ -27,6 +32,11 @@ pub struct LandSpace {
 }
 
 impl LandSpace {
+    /// Share the stream's precomputed town cover across the host and its peers.
+    pub fn with_towns(self, towns: Arc<MapTowns>) -> impl Space {
+        Settled { land: self, towns }
+    }
+
     fn height(&self, x: f32, z: f32) -> f32 {
         match &self.continent {
             Some(c) => c.height(x, z),
@@ -41,7 +51,7 @@ impl Space for LandSpace {
     }
 
     fn sees(&self, a: Pos, b: Pos) -> bool {
-        let (ya, yb) = (a[1] + EYE_M, b[1] + EYE_M);
+        let (ya, yb) = (eye(a).y, eye(b).y);
         let cave = self.continent.as_ref().and_then(|c| {
             c.dungeon_at(a[0], a[2])
                 .or_else(|| c.dungeon_at(b[0], b[2]))
@@ -66,5 +76,183 @@ impl Space for LandSpace {
             let (x, z) = (a[0] + (b[0] - a[0]) * t, a[2] + (b[2] - a[2]) * t);
             self.height(x, z) + CLEAR_M < ya + (yb - ya) * t
         })
+    }
+}
+
+/// The same eye points feed terrain, cave and static cover tests.
+fn eye(feet: Pos) -> Vec3 {
+    Vec3::from_array(feet) + Vec3::Y * EYE_M
+}
+
+/// MapTowns belongs to the stream and can outlive an individual Host.
+struct Settled {
+    land: LandSpace,
+    towns: Arc<MapTowns>,
+}
+
+impl Space for Settled {
+    fn distance(&self, a: Pos, b: Pos) -> f32 {
+        self.land.distance(a, b)
+    }
+
+    fn sees(&self, a: Pos, b: Pos) -> bool {
+        !self.towns.blocks_sight(eye(a), eye(b)) && self.land.sees(a, b)
+    }
+}
+
+/// One of Engine's town colliders, including the gaps left for doors and stairs.
+struct CoverBox {
+    centre: Vec3,
+    half: Vec3,
+    to_local: Mat3,
+}
+
+impl CoverBox {
+    // Clip the finite eye segment against the three local slabs. Sampling can
+    // skip a thin wall, and a footprint alone blocks the floor above a door.
+    fn blocks(&self, a: Vec3, b: Vec3) -> bool {
+        let start = self.to_local * (a - self.centre);
+        let delta = self.to_local * (b - a);
+        let (mut enter, mut exit) = (0.0_f32, 1.0_f32);
+        for axis in 0..3 {
+            let (s, d, h) = (start[axis], delta[axis], self.half[axis]);
+            if d == 0.0 {
+                if s.abs() > h {
+                    return false;
+                }
+                continue;
+            }
+            let (p, q) = ((-h - s) / d, (h - s) / d);
+            enter = enter.max(p.min(q));
+            exit = exit.min(p.max(q));
+            if enter > exit {
+                return false;
+            }
+        }
+        true
+    }
+}
+
+// One grid per fixed town plan. A nearby pull touches a handful of cells.
+// Mutate only via TownCover::new on the town's preparation thread.
+#[derive(Default)]
+pub(crate) struct TownCover {
+    boxes: Vec<CoverBox>,
+    cells: HashMap<IVec2, Vec<usize>>,
+    bounds: Option<(IVec2, IVec2)>,
+}
+
+fn cell(p: Vec3) -> IVec2 {
+    const CELL_M: f32 = 12.0;
+    (Vec2::new(p.x, p.z) / CELL_M).floor().as_ivec2()
+}
+
+impl TownCover {
+    pub(crate) fn new(solids: Vec<SolidBox>) -> Self {
+        let mut out = Self::default();
+        for solid in solids {
+            let centre = Vec3::from_array(solid.center.map(|v| v as f32));
+            let half = Vec3::from_array(solid.half.map(|v| v as f32));
+            // As in Engine's settlement::draw::add_solid, positive SolidBox
+            // pitch lifts +Z, while positive Place pitch lowers it.
+            let pose = Place::new(0.0, 0.0, 0.0)
+                .with_yaw_deg(solid.yaw_deg as f32)
+                .with_pitch_deg(-solid.pitch_deg as f32);
+            let rotation = Mat3::from_mat4(pose.to_matrix());
+            let extent = rotation.abs() * half;
+            let (lo, hi) = (cell(centre - extent), cell(centre + extent));
+            let (min, max) = out.bounds.get_or_insert((lo, hi));
+            *min = (*min).min(lo);
+            *max = (*max).max(hi);
+            let id = out.boxes.len();
+            out.boxes.push(CoverBox {
+                centre,
+                half,
+                to_local: rotation.transpose(),
+            });
+            for x in lo.x..=hi.x {
+                for z in lo.y..=hi.y {
+                    out.cells.entry(IVec2::new(x, z)).or_default().push(id);
+                }
+            }
+        }
+        out
+    }
+
+    pub(crate) fn blocks(&self, a: Vec3, b: Vec3) -> bool {
+        let Some((min, max)) = self.bounds else {
+            return false;
+        };
+        let lo = cell(a.min(b)).max(min);
+        let hi = cell(a.max(b)).min(max);
+        if lo.cmpgt(hi).any() {
+            return false;
+        }
+        for x in lo.x..=hi.x {
+            for z in lo.y..=hi.y {
+                if let Some(ids) = self.cells.get(&IVec2::new(x, z)) {
+                    if ids.iter().any(|&i| self.boxes[i].blocks(a, b)) {
+                        return true;
+                    }
+                }
+            }
+        }
+        false
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn panel(center: [f64; 3], half: [f64; 3], yaw_deg: f64) -> SolidBox {
+        SolidBox {
+            center,
+            half,
+            yaw_deg,
+            pitch_deg: 0.0,
+        }
+    }
+
+    #[test]
+    fn sight_fits_through_a_door_but_not_its_walls_or_the_floor_above() {
+        let cover = TownCover::new(vec![
+            panel([-2., 1.5, 0.], [1., 1.5, 0.04], 0.),
+            panel([2., 1.5, 0.], [1., 1.5, 0.04], 0.),
+            panel([0., 2.6, 0.], [1., 0.4, 0.04], 0.),
+            panel([0., 3., 0.], [3., 0.05, 3.], 0.),
+        ]);
+        let across = |x, y| cover.blocks(eye([x, y, -4.]), eye([x, y, 4.]));
+        assert!(!across(0., 0.), "open door");
+        assert!(across(-1.1, 0.) && across(1.1, 0.), "both jambs");
+        assert!(across(0., 1.), "lintel");
+        assert!(!across(2., 3.), "same footprint, storey above");
+        assert!(!across(2., -6.), "cave under the town");
+        assert!(cover.blocks(eye([0., 0., 1.]), eye([0., 3., 1.])));
+        assert!(!cover.blocks(eye([4., 0., 1.]), eye([4., 3., 1.])));
+        assert!(
+            !cover.blocks(eye([2., 0., -8.]), eye([2., 0., -1.])),
+            "wall beyond target"
+        );
+    }
+
+    #[test]
+    fn thin_oblique_cover_crosses_cells_and_uses_the_engine_pitch_sign() {
+        // The wall extends from negative coordinates across a cell boundary.
+        let cover = TownCover::new(vec![panel([-14., 1.5, -14.], [25., 2., 0.01], 45.)]);
+        let a = eye([1., 0., -32.]);
+        let b = eye([1., 0., -26.]);
+        assert!(cover.blocks(a, b) && cover.blocks(b, a));
+        assert!(
+            !cover.blocks(a, eye([1., 0., -30.])),
+            "inside bounds but clear of wall"
+        );
+        let ramp = TownCover::new(vec![SolidBox {
+            pitch_deg: 45.,
+            ..panel([0., 0., 0.], [1., 0.05, 4.], 0.)
+        }]);
+        let along_x = |z| ramp.blocks(eye([-2., 0., z]), eye([2., 0., z]));
+        assert!(along_x(1.5), "positive pitch raises the positive Z end");
+        assert!(!along_x(-1.5));
     }
 }

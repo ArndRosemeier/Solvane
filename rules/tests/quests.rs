@@ -282,6 +282,152 @@ fn broken_content_is_refused_with_a_reason() {
     refused(f, "post `castle`");
 }
 
+/// Read the world records the host will actually use, including the starting towns.
+fn world_data(file: &str) -> serde_json::Value {
+    serde_json::from_slice(&std::fs::read(data().join(file)).unwrap()).unwrap()
+}
+
+#[test]
+fn veridias_objectives_have_real_places_and_encounters() {
+    let b = book();
+    let map = world_data("world/veridia/map.json");
+    let places = map["places"].as_array().unwrap();
+    for id in b.places() {
+        assert!(places.iter().any(|p| p["id"] == id), "missing {id}");
+    }
+    let encounters = world_data("encounters.json");
+    let camps = encounters["maps"]
+        .as_object()
+        .unwrap()
+        .values()
+        .flat_map(|area| area["camps"].as_array().unwrap());
+    let creatures: std::collections::BTreeSet<_> = camps
+        .flat_map(|camp| camp["mobs"].as_array().unwrap())
+        .map(|mob| mob["creature"].as_str().unwrap())
+        .collect();
+    for q in &b.file.quests {
+        for id in q.steps.iter().flat_map(|step| &step.targets) {
+            assert!(creatures.contains(id.as_str()), "{} needs {id}", q.id);
+        }
+    }
+}
+
+#[test]
+fn every_start_has_a_first_keyword_and_a_safe_local_round_trip() {
+    let (r, b) = (rules(), book());
+    let starts = world_data("world/veridia/starts.json");
+    let looks = world_data("townsfolk.json");
+    let towns: std::collections::BTreeSet<_> = starts["peoples"]
+        .as_object()
+        .unwrap()
+        .values()
+        .map(|s| {
+            assert_eq!(s["spot"], "market");
+            s["place"].as_str().unwrap()
+        })
+        .collect();
+    assert_eq!(towns.len(), 4);
+    for town in towns {
+        let local = |id: &str| {
+            let p = b.person(id).unwrap();
+            assert_eq!(p.town, town);
+            assert!(p.trade.is_none() && p.serves.is_none());
+            assert!(looks["givers"][id]["wear"]
+                .as_array()
+                .is_some_and(|v| !v.is_empty()));
+        };
+        let p = b.people_of(town).find(|p| p.post == "market").unwrap();
+        local(&p.id);
+        let mut log = QuestLog::default();
+        let greeting = b.hail(r, &mut log, &p.id, &me(1)).unwrap();
+        let lead = b
+            .say(r, &mut log, &p.id, &greeting.keywords[0], &me(1))
+            .unwrap();
+        let id = lead
+            .offer
+            .unwrap_or_else(|| panic!("no first job in {town}"));
+        let q = b.quest(&id).unwrap();
+        assert_eq!(q.level, 1);
+        b.accept(&mut log, &id, 1).unwrap();
+        for step in &q.steps {
+            // No outside travel, shopping or combat needed before the first payment.
+            let to = step.to.as_deref().unwrap();
+            local(to);
+            assert_ne!(to, p.id);
+            b.hail(r, &mut log, to, &me(1)).unwrap();
+        }
+        let paid = b.hail(r, &mut log, &p.id, &me(1)).unwrap();
+        assert!(log.done.contains(&id));
+        assert!(
+            matches!(paid.news.as_slice(), [News::Completed { reward, .. }] if reward.coin > 0 && reward.xp > 0.)
+        );
+        assert!(!paid.keywords.is_empty(), "no onward lead in {town}");
+        assert!(b.hail(r, &mut log, &p.id, &me(1)).unwrap().news.is_empty());
+    }
+}
+
+#[test]
+fn the_scout_report_leads_through_the_three_real_bosses_and_back_to_supper() {
+    let (r, b) = (rules(), book());
+    let mut log = QuestLog::default();
+    let captain = "aldric_thorne";
+    let last = "the_third_call";
+    assert_eq!(b.can_take(&log, last, 16), Err(QuestRefusal::NotYet));
+    for (level, word, place, next) in [
+        (4, "gnolls", "split_tooth_ravine", "gnollcrag"),
+        (7, "gnollcrag", "gnollcrag_warrens", "three calls"),
+    ] {
+        let offer = b.say(r, &mut log, captain, word, &me(level)).unwrap();
+        let id = offer.offer.unwrap();
+        b.accept(&mut log, &id, level).unwrap();
+        b.on_reach(&mut log, place);
+        let report = b.hail(r, &mut log, captain, &me(level)).unwrap();
+        assert!(log.done.contains(&id));
+        assert!(report.keywords.iter().any(|k| k == next));
+    }
+    assert_eq!(b.can_take(&log, last, 11), Err(QuestRefusal::TooLow(12)));
+    let offer = b.say(r, &mut log, captain, "three calls", &me(12)).unwrap();
+    assert_eq!(offer.offer.as_deref(), Some(last));
+    b.accept(&mut log, last, 12).unwrap();
+    assert!(b.on_kill(&mut log, "war_chief_ironmaw").is_empty());
+    let encounters = world_data("encounters.json");
+    let camps = encounters["maps"]["gnollcrag_warrens"]["camps"]
+        .as_array()
+        .unwrap();
+    for (index, (camp, level)) in [
+        ("gnollcrag_watch_shrine", 13),
+        ("gnollcrag_vats", 14),
+        ("gnollcrag_war_hall", 16),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let targets = &b.quest(last).unwrap().steps[index].targets;
+        assert_eq!(targets.len(), 1);
+        let target = &targets[0];
+        assert_eq!(r.boss(target).unwrap().level, level);
+        let mobs = camps.iter().find(|c| c["id"] == camp).unwrap()["mobs"]
+            .as_array()
+            .unwrap();
+        assert!(mobs
+            .iter()
+            .any(|m| m["creature"] == target.as_str() && m["level"] == level));
+        b.on_kill(&mut log, target);
+        assert_eq!(log.active[last].step, index + 1);
+        assert!(b.on_kill(&mut log, target).is_empty());
+        log = serde_json::from_str(&serde_json::to_string(&log).unwrap()).unwrap();
+    }
+    let cook = "bryn_pine";
+    assert!(b.hail(r, &mut log, cook, &me(16)).unwrap().news.is_empty());
+    b.hail(r, &mut log, captain, &me(16)).unwrap();
+    let final_reply = b.hail(r, &mut log, cook, &me(16)).unwrap();
+    assert!(
+        matches!(final_reply.news.as_slice(), [News::Completed { reward, .. }] if reward.xp == r.quest_xp(16, "big").unwrap())
+    );
+    assert_eq!(b.can_take(&log, last, 16), Err(QuestRefusal::Done));
+    assert!(b.hail(r, &mut log, cook, &me(16)).unwrap().news.is_empty());
+}
+
 #[test]
 fn a_log_survives_a_save() {
     let b = book();

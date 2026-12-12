@@ -193,36 +193,25 @@ impl Host {
     }
 
     /// A mob died: it counts for everyone who shares its XP (the party in range).
-    pub(super) fn quest_kill(&mut self, unit: UnitId, killer: UnitId) {
+    pub(super) fn quest_kill(&mut self, credit: &super::items::KillCredit) {
+        let unit = credit.unit();
         let Some(book) = self.quest_book.clone() else {
             return;
         };
         let Some(m) = self.mobs.get(&unit) else {
             return;
         };
-        let (creature, at) = (m.creature.clone(), m.feet);
-        let killer = self.fight.unit(killer).owner().unwrap_or(killer);
-        let players_hand = self.player_of(killer).is_some()
-            || (self.players.values()).any(|p| self.fight.unit(unit).threat_on(p.unit) > 0.0);
-        if !players_hand {
-            return;
-        }
-        let range = self.rules.session.xp.range;
-        let who: Vec<PlayerId> = (self.players.iter())
-            .filter(|(_, p)| flat(p.feet, at) <= range)
-            .map(|(w, _)| *w)
-            .collect();
+        let creature = m.creature.clone();
         // The body holds the quest things of the player whose loot it is
         // (`roll_loot`). The others who share the kill get theirs straight
         // into their bags: collect credit goes to everyone on the quest.
-        let owner = self.loot_owner(unit, killer);
         let rules = self.rules;
-        for w in who {
+        for &w in credit.sharers() {
             let p = self.players.get_mut(&w).expect("listed above");
             for n in book.on_kill(&mut p.kit.quests, &creature) {
                 self.quest_news(w, n);
             }
-            if Some(w) == owner {
+            if w == credit.owner() {
                 continue;
             }
             let mut taken = vec![];
@@ -258,6 +247,7 @@ impl Host {
         // never hold three fetishes for a quest that asks for two.
         let lying = |s: &Step| -> u32 {
             (self.corpses.values())
+                .flatten()
                 .filter(|c| c.owner == who)
                 .flat_map(|c| &c.things)
                 .filter(|(t, _)| matches!(t, Thing::Goods(g) if s.takes(g)))

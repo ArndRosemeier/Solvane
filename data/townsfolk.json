@@ -50,6 +50,98 @@
     "guard": "adventure idle"
   },
   "givers": {
+    "nellis_stern": {
+      "wear": [
+        "briefs",
+        "med-gambeson",
+        "med-hose",
+        "med-belt",
+        "medieval-boots",
+        "med-mantle"
+      ],
+      "colours": {
+        "med-gambeson": "#8c7a58",
+        "med-mantle": "#efb727"
+      },
+      "hair": "#4a3020",
+      "pose": "idle"
+    },
+    "fenna_crust": {
+      "wear": [
+        "briefs",
+        "med-gambeson",
+        "med-hose",
+        "med-belt",
+        "medieval-boots",
+        "med-mantle"
+      ],
+      "colours": {
+        "med-gambeson": "#8c7a58",
+        "med-mantle": "#efb727"
+      },
+      "hair": "#4a3020",
+      "pose": "idle"
+    },
+    "ludo_tongs": {
+      "wear": [
+        "briefs",
+        "med-tunic",
+        "med-hose",
+        "med-belt",
+        "leather-boots"
+      ],
+      "colours": {
+        "med-tunic": "#3767a5"
+      },
+      "hair": "#4a3020",
+      "pose": "idle"
+    },
+    "urda_redclay": {
+      "wear": [
+        "briefs",
+        "med-gambeson",
+        "med-hose",
+        "med-belt",
+        "medieval-boots",
+        "med-mantle"
+      ],
+      "colours": {
+        "med-gambeson": "#8c7a58",
+        "med-mantle": "#efb727"
+      },
+      "hair": "#4a3020",
+      "pose": "idle"
+    },
+    "vek_sixcups": {
+      "wear": [
+        "briefs",
+        "med-tunic",
+        "med-hose",
+        "med-belt",
+        "leather-boots"
+      ],
+      "colours": {
+        "med-tunic": "#3767a5"
+      },
+      "hair": "#4a3020",
+      "pose": "idle"
+    },
+    "bryn_pine": {
+      "wear": [
+        "briefs",
+        "med-gambeson",
+        "med-hose",
+        "med-belt",
+        "medieval-boots",
+        "med-mantle"
+      ],
+      "colours": {
+        "med-gambeson": "#8c7a58",
+        "med-mantle": "#efb727"
+      },
+      "hair": "#4a3020",
+      "pose": "idle"
+    },
     "maren_holt": {
       "wear": [
         "briefs",

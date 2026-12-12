@@ -486,9 +486,14 @@ impl QuestBook {
             match (p.serves.as_deref(), &p.hall) {
                 (Some("trainer"), Some(h)) if rules.services.halls.contains_key(h) => {}
                 (Some("trainer"), _) => {
-                    return err(format!("person `{}`: a trainer needs a `hall` of services.json", p.id));
+                    return err(format!(
+                        "person `{}`: a trainer needs a `hall` of services.json",
+                        p.id
+                    ));
                 }
-                (_, Some(_)) => return err(format!("person `{}`: only a trainer keeps a hall", p.id)),
+                (_, Some(_)) => {
+                    return err(format!("person `{}`: only a trainer keeps a hall", p.id))
+                }
                 _ => {}
             }
             if let Some(f) = &p.faction {
@@ -509,7 +514,8 @@ impl QuestBook {
                 return err(format!("quest `{}` twice", q.id));
             }
         }
-        let creature = |id: &str| rules.bestiary.creatures.iter().any(|c| c.id == id);
+        // The host credits both ordinary creatures and named bosses by encounter id.
+        let target = |id: &str| rules.creature(id).is_ok() || rules.boss(id).is_ok();
         for q in &file.quests {
             let at = |m: String| LoadError(format!("quest `{}`: {m}", q.id));
             if !people.contains_key(&q.giver) {
@@ -563,7 +569,7 @@ impl QuestBook {
                         if s.targets.is_empty() && s.trophy.is_none() {
                             return Err(at("no targets"));
                         }
-                        if let Some(t) = s.targets.iter().find(|t| !creature(t)) {
+                        if let Some(t) = s.targets.iter().find(|t| !target(t)) {
                             return Err(at(&format!("`{t}` is not a bestiary creature")));
                         }
                         if s.kind == StepKind::Collect && s.item.is_none() {
@@ -686,8 +692,7 @@ impl QuestBook {
     /// quest they give or take back. A vendor with none only trades.
     pub fn has_talk(&self, id: &str) -> bool {
         self.person(id).is_some_and(|p| !p.topics.is_empty())
-            || (self.file.quests.iter())
-                .any(|q| q.giver == id || q.turn_in.as_deref() == Some(id))
+            || (self.file.quests.iter()).any(|q| q.giver == id || q.turn_in.as_deref() == Some(id))
     }
 
     pub fn quest(&self, id: &str) -> Option<&QuestDef> {

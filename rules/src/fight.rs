@@ -861,10 +861,18 @@ impl<'r> Fight<'r> {
         }
     }
 
+    /// Selection can also mean inspecting an ally. Only a living foe is an
+    /// attack target, even when the selection changes during a swing.
+    fn selected_foe(&self, unit: UnitId) -> Option<UnitId> {
+        self.units[unit]
+            .target
+            .filter(|&t| self.units[t].alive && self.foes(unit, t))
+    }
+
     pub fn set_target(&mut self, unit: UnitId, target: UnitId) {
         self.units[unit].target = Some(target);
         if let Some(p) = self.units[unit].pet {
-            self.units[p].target = Some(target);
+            self.units[p].target = self.selected_foe(unit);
         }
     }
 
@@ -1799,7 +1807,7 @@ impl<'r> Fight<'r> {
         self.units[id].pet_kind = Some(pet.to_string());
         self.units[id].engaged |= self.units[owner].engaged;
         self.units[id].owner = Some(owner);
-        self.units[id].target = self.units[owner].target;
+        self.units[id].target = self.selected_foe(owner);
         self.units[owner].pet = Some(id);
         let name = self.units[id].sheet.name.clone();
         self.say(|| format!("{name} answers the summons"));
@@ -2691,8 +2699,7 @@ impl<'r> Fight<'r> {
         if u.side == Side::Players {
             // Pets follow their owner's target.
             if let Some(o) = u.owner {
-                let t = self.units[o].target;
-                self.units[id].target = t;
+                self.units[id].target = self.selected_foe(o);
                 return;
             }
             // A player whose target died turns to the nearest living foe (an add);
@@ -2762,6 +2769,35 @@ impl<'r> Fight<'r> {
         self.units[id].target = new;
     }
 
+    /// One rotation gate for rules actors and guests choosing an intent.
+    fn rotation_allows(&self, id: UnitId, step: &RotationStep) -> bool {
+        let u = &self.units[id];
+        // A ranged guest can join an existing fight from outside melee reach.
+        // Inspecting a target or following a leader past an idle mob is safe.
+        let assisting = u.controlled && u.auto_attack
+            && self.selected_foe(id).is_some_and(|t| self.units[t].engaged);
+        (u.engaged || assisting || u.sheet.abilities.iter()
+            .any(|a| a.id == step.ability && a.target == TargetKind::Caster))
+            && step.when.iter().all(|c| self.check(id, u.target, c))
+            && !self.kiting_forbids_cast(id, &step.ability)
+    }
+
+    /// The first usable entry on a guest's copy of its own class rotation.
+    /// No state change. The host still checks and applies the resulting intent.
+    pub fn suggested_ability(&self, id: UnitId) -> Option<&str> {
+        let u = self.units.get(id)?;
+        if !u.alive || u.casting() || self.disabled(id) { return None; }
+        u.sheet.rotation.iter().find_map(|step| {
+            if !self.rotation_allows(id, step) { return None; }
+            let a = u.sheet.abilities.iter().find(|a| a.id == step.ability)?;
+            let target = match a.target {
+                TargetKind::Caster => id,
+                TargetKind::Enemy => self.selected_foe(id)?,
+            };
+            self.can_use(id, a, target).ok().map(|_| a.id.as_str())
+        })
+    }
+
     fn decide(&mut self, id: UnitId) {
         if self.units[id].cast.is_some() || self.disabled(id) || self.units[id].controlled {
             return;
@@ -2776,20 +2812,7 @@ impl<'r> Fight<'r> {
         let steps = self.units[id].sheet.rotation.clone();
         let target = self.units[id].target;
         for step in &steps {
-            // Before the pull only self-targeted entries run (buffs, pets, stances).
-            if !engaged
-                && !self.units[id]
-                    .sheet
-                    .abilities
-                    .iter()
-                    .any(|a| a.id == step.ability && a.target == TargetKind::Caster)
-            {
-                continue;
-            }
-            if !step.when.iter().all(|c| self.check(id, target, c)) {
-                continue;
-            }
-            if self.kiting_forbids_cast(id, &step.ability) {
+            if !self.rotation_allows(id, step) {
                 continue;
             }
             match self.use_ability(id, &step.ability, target) {
@@ -2915,6 +2938,9 @@ impl<'r> Fight<'r> {
     }
 
     fn auto_attack(&mut self, id: UnitId) {
+        let Some(t) = self.selected_foe(id) else {
+            return;
+        };
         // A player out of combat who swings at a foe in reach starts the
         // fight (or joins one that is going: a busy mob notices nobody new).
         let u = &self.units[id];
@@ -2924,13 +2950,8 @@ impl<'r> Fight<'r> {
             } else {
                 u.sheet.reach
             };
-            if let Some(t) = u
-                .target
-                .filter(|t| self.units[*t].alive && self.foes(*t, id))
-            {
-                if self.distance(id, t) <= reach + 0.05 && self.sees(id, t) {
-                    self.aggro(t, id);
-                }
+            if self.distance(id, t) <= reach + 0.05 && self.sees(id, t) {
+                self.aggro(t, id);
             }
         }
         let u = &self.units[id];
@@ -2940,9 +2961,6 @@ impl<'r> Fight<'r> {
         if self.units[id].side == Side::Mobs && self.t < self.units[id].idle_until {
             return;
         }
-        let Some(t) = self.units[id].target.filter(|t| self.units[*t].alive) else {
-            return;
-        };
         if self.units[id].swing_ready > self.t {
             return;
         }
@@ -3029,4 +3047,86 @@ fn without_target(fx: &Effects) -> Effects {
         f.cleanse = None;
     }
     f
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn ironmaw_shows_the_cleave_and_lets_the_target_escape() {
+        let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
+        let r = Rules::load(data).unwrap();
+        let sheet = r.boss_sheet("war_chief_ironmaw", "normal").unwrap();
+        for escape in [false, true] {
+            let mut f = Fight::new(&r, 7, 0.05);
+            f.enable_events();
+            let boss = f.add_unit(sheet.clone(), Side::Mobs, 0.0);
+            let player = f.add_unit(sheet.clone(), Side::Players, 1.0);
+            f.use_ability(boss, "concord_cleave", Some(player)).unwrap();
+            let (ability, target, elapsed, seconds) = f.unit(boss).cast_bar(f.time()).unwrap();
+            assert_eq!(ability.name, "Concord Cleave");
+            assert_eq!(target, player);
+            assert_eq!(elapsed, 0.0);
+            assert!(seconds >= 1.5);
+            f.t += seconds / 2.0;
+            f.finish_cast(boss);
+            assert!(f.unit(boss).casting());
+            if escape {
+                f.set_pos(player, [12.0, 0.0, 0.0]);
+            }
+            f.t += seconds / 2.0;
+            f.finish_cast(boss);
+            assert!(!f.unit(boss).casting());
+            let events = f.take_events();
+            assert_eq!(events.iter().any(|e| matches!(e, FightEvent::Used {
+                unit, ability, .. } if *unit == boss && ability == "concord_cleave"
+            )), !escape);
+            assert_eq!(events.iter().any(|e| matches!(e,
+                FightEvent::CastStopped { unit, .. } if *unit == boss
+            )), escape);
+        }
+    }
+
+    #[test]
+    fn switching_targets_mid_fight_never_turns_a_summon_on_its_party() {
+        let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
+        let r = Rules::load(data).unwrap();
+        let mut f = Fight::new(&r, 7, 0.05);
+        f.enable_events();
+        let gear = crate::GearSpec {
+            ilvl: 1,
+            rarity: crate::data::Rarity::Uncommon,
+        };
+        let mage = r.player_sheet("magician", "elf", 1, gear, "normal").unwrap();
+        let owner = f.add_unit(mage.clone(), Side::Players, 0.0);
+        let friend = f.add_unit(mage.clone(), Side::Players, 0.5);
+        let enemy = f.add_unit(mage, Side::Mobs, 0.5);
+        f.set_controlled(owner, true);
+        f.set_auto_attack(owner, true);
+        f.set_target(owner, friend);
+        f.summon(owner, "earth_elemental");
+        let pet = f.pet_of(owner).unwrap();
+        assert_eq!(f.unit(pet).target(), None);
+        f.set_target(owner, enemy);
+        f.aggro(enemy, owner);
+        assert!(f.unit(pet).engaged());
+        for ally in [friend, pet, owner] {
+            f.set_target(owner, ally);
+            f.choose_target(pet);
+            assert_eq!(f.unit(owner).target(), Some(ally));
+            assert_eq!(f.unit(pet).target(), None);
+            f.auto_attack(owner);
+            f.auto_attack(pet);
+        }
+        assert!(!f.take_events().iter().any(|e| matches!(
+            e,
+            FightEvent::Swing { .. } | FightEvent::Hit { .. }
+        )));
+        f.set_target(owner, enemy);
+        f.auto_attack(pet);
+        assert!(f.take_events().iter().any(|e| matches!(
+            e, FightEvent::Swing { unit, target } if *unit == pet && *target == enemy
+        )));
+    }
 }

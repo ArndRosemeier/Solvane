@@ -35,7 +35,10 @@ turns the texture into it); the figure on the dais wears the base outfit (`items
   `characters/<name>.json` (one per character) and `worlds/<world>.json`.
 - `CharacterSave`: name, people, class, deity, level, xp (into the level), debt (Ashen XP debt) and discovered (places that paid discovery XP; both default when missing), look, inventory, standing, where it stands
   (world, map, feet, yaw), bind point, time played. `WorldSave`: world clock, dead mobs (camp, slot,
-  respawn timer), bosses killed. Both carry `format` (now 1) and the game version.
+  respawn timer), bosses killed. Both carry `format` (now 2) and the game version.
+- Each character keeps its own `boss_rewards` across worlds, including when playing as a guest.
+  Format 1 had no personal history, so it migrates with no rewards claimed. A full bag or a
+  reward left behind does not consume the guarantee. Only taking the seeded item does.
 - Old formats are migrated forward on load; a newer format is refused with both versions named.
 - Writes go to a temp file and are renamed; the last 3 versions are kept as `.json.1` to `.json.3`.
   Deleting a character renames it to `.json.deleted`.

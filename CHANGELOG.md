@@ -2,6 +2,12 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.308 (2026-12-12)
+- **Travelling companions.** In solo play press Escape and choose Companions. Recruit Bram, Nessa or Orin, or invite copies of your saved characters. Up to three adventurers join through the in-memory co-op relay. They follow, assist, defend themselves, collect nearby personal loot and take addressed requests in party chat. Copies save separately. Visiting a friend's world preserves your home position.
+- **Summons.** Summoned pets have visible animated bodies and owner labels, follow between fights, assist against enemies and appear to other players. The first Earth Elemental uses the stone gargoyle model. Allied targets are safe to inspect during combat.
+- **Veridia.** Four starting markets have level-one errands. Follow the missing scout through three Gnollcrag encounters and return to Oakhaven. Ironmaw winds up Concord Cleave. Prepared town walls and floors block combat sight while open doorways let it through.
+- **Rewards and saves.** Drops use the encounter location. Nearby party members have personal Ironmaw rewards. The first seeded pickup is guaranteed per character, then the roll is 35%. Save format 2 migrates older saves with an empty pickup history. Use the same game version for co-op.
+
 ## 0.307 (2026-12-12)
 - **No cobble cliff over the Valen's mouth** (Arnd): since the Valen runs into the sea at a gentle grade (0.305), Valenport's level ground stood 4 m over the river's bank as a sheer cobble wall. A town's pad now meets a river's bank both ways: it slopes up or down to the levee over 60 m, so the riverside ground falls gently to the water (`Continent::padded`; fast test `a_town_above_a_river_slopes_down_to_its_bank`, which fails on the old land).
 

@@ -1,10 +1,10 @@
 //! The host's item side (alpha M2): each player's [`Inventory`], loot from
 //! kills, item intents, and the sheet rebuilt from what is worn.
 //!
-//! - A mob's death rolls its drop once (`Rules::roll_drop`, the only way a
-//!   kill makes loot) for the player who killed it: coin goes straight into
-//!   their purse, items and trophies stay on the corpse (it glows) until they
-//!   loot it within [`LOOT_RANGE_M`] or it fades after [`CORPSE_LOOT_S`].
+//! - [`Host::reward_kill`] shares kill credit. The ordinary roll belongs to
+//!   the killer, seeded boss rewards to each player in range. Coin goes into
+//!   the purse and personal piles stay on the corpse until looted within
+//!   [`LOOT_RANGE_M`] or the body fades after [`CORPSE_LOOT_S`].
 //! - Every change to a player's things is one `ItemOp` through
 //!   `Inventory::apply`; a player may only ask for the ones that move what
 //!   they already have ([`player_may`]).
@@ -15,7 +15,45 @@ use super::{Event, Host, Refused};
 use crate::intent::PlayerId;
 use serde::{Deserialize, Serialize};
 use solvane_rules::inventory::{Inventory, ItemOp, Loc, Owner, Thing, PAPERDOLL};
+use solvane_rules::loot::DropShare;
+use solvane_rules::save::CharacterSave;
 use solvane_rules::{Rules, Sheet, UnitId};
+use std::collections::BTreeSet;
+
+/// Seeded bosses collected by one character. Mutate only via Host::loot on a successful take.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub(crate) struct BossRewards(BTreeSet<String>);
+
+impl BossRewards {
+    pub(super) fn from_save(save: &CharacterSave) -> Self {
+        Self(save.boss_rewards.clone())
+    }
+
+    pub(super) fn write_to(&self, save: &mut CharacterSave) {
+        save.boss_rewards.clone_from(&self.0);
+    }
+}
+
+/// Construct only in Host::reward_kill. All consumers share the same participants.
+pub(super) struct KillCredit {
+    unit: UnitId,
+    owner: PlayerId,
+    sharers: Vec<PlayerId>,
+}
+
+impl KillCredit {
+    pub(super) fn unit(&self) -> UnitId {
+        self.unit
+    }
+
+    pub(super) fn owner(&self) -> PlayerId {
+        self.owner
+    }
+
+    pub(super) fn sharers(&self) -> &[PlayerId] {
+        &self.sharers
+    }
+}
 
 /// How close a player must stand to loot a corpse, metres.
 pub const LOOT_RANGE_M: f32 = 5.0;
@@ -149,9 +187,11 @@ impl Host {
         self.players.get(&who).map(|p| &p.inventory)
     }
 
-    /// Loot still lying on corpses: (mob unit, corpse).
+    /// One entry per personal pile. A single body can hold several.
     pub fn corpses(&self) -> impl Iterator<Item = (UnitId, &Corpse)> {
-        self.corpses.iter().map(|(u, c)| (*u, c))
+        self.corpses
+            .iter()
+            .flat_map(|(u, piles)| piles.iter().map(move |c| (*u, c)))
     }
 
     /// Loot rolls from `seed` instead of the game seed (demos; the fight's
@@ -184,10 +224,9 @@ impl Host {
     /// The corpse with loot for `who` within reach, nearest first.
     pub fn lootable_near(&self, who: PlayerId) -> Option<UnitId> {
         let p = self.players.get(&who)?;
-        self.corpses
-            .iter()
+        self.corpses()
             .filter(|(_, c)| c.owner == who)
-            .filter_map(|(u, _)| self.mobs.get(u).map(|m| (*u, super::flat(m.feet, p.feet))))
+            .filter_map(|(u, _)| self.mobs.get(&u).map(|m| (u, super::flat(m.feet, p.feet))))
             .filter(|(_, d)| *d <= LOOT_RANGE_M)
             .min_by(|a, b| a.1.total_cmp(&b.1))
             .map(|(u, _)| u)
@@ -195,7 +234,7 @@ impl Host {
 
     /// Whose loot the kill of `unit` is: the player who killed it (or a
     /// pet's owner, or whoever it hated most).
-    pub(super) fn loot_owner(&self, unit: UnitId, killer: UnitId) -> Option<PlayerId> {
+    fn loot_owner(&self, unit: UnitId, killer: UnitId) -> Option<PlayerId> {
         let killer = self.fight.unit(killer).owner().unwrap_or(killer);
         self.player_of(killer).or_else(|| {
             self.players
@@ -207,30 +246,85 @@ impl Host {
         })
     }
 
-    /// A mob died: roll its drop for the player whose loot it is
-    /// ([`Host::loot_owner`]). Coin goes into the purse at once.
-    pub(super) fn roll_loot(&mut self, unit: UnitId, killer: UnitId) {
+    /// Resolve player involvement and XP range once for all kill credit.
+    pub(super) fn reward_kill(&mut self, unit: UnitId, killer: UnitId) {
         let Some(m) = self.mobs.get(&unit) else {
             return;
         };
-        let Some(who) = self.loot_owner(unit, killer) else {
+        let Some(owner) = self.loot_owner(unit, killer) else {
             return;
         };
-        let Ok(mut ctx) = self.rules.drop_context(&m.creature, Some(m.level)) else {
+        let range = self.rules.session.xp.range;
+        let sharers: Vec<_> = self
+            .players
+            .iter()
+            .filter(|(_, p)| super::flat(p.feet, m.feet) <= range)
+            .map(|(who, _)| *who)
+            .collect();
+        let credit = KillCredit {
+            unit,
+            owner,
+            sharers,
+        };
+        self.roll_loot(&credit);
+        self.kill_xp(&credit);
+        self.kill_standing(&credit);
+        self.quest_kill(&credit);
+    }
+
+    fn roll_loot(&mut self, credit: &KillCredit) {
+        let (unit, owner, sharers) = (credit.unit(), credit.owner(), credit.sharers());
+        let m = &self.mobs[&unit];
+        let Ok(mut ctx) = self.rules.drop_context(&m.creature, m.level, m.underground) else {
             return;
         };
-        let class = self.players[&who].kit.class.clone();
-        ctx.looter_class = Some(class);
-        let (family, creature) = (ctx.family.clone(), m.creature.clone());
+        let creature = m.creature.clone();
         // Same game seed, same kill tick, same mob: same drop (replays, co-op).
         let seed = self
             .loot_seed
             .wrapping_mul(0x9E37_79B9_7F4A_7C15)
             .wrapping_add(self.tick.wrapping_mul(1_000_003))
             .wrapping_add(unit as u64);
-        let Ok(drop) = self.rules.roll_drop(&ctx, seed) else {
-            return;
-        };
+        let bonus = !ctx.seeded_pool.is_empty();
+        let others = sharers.iter().copied().filter(|&w| bonus && w != owner);
+        for who in std::iter::once(owner).chain(others) {
+            let kit = &self.players[&who].kit;
+            ctx.first_kill = bonus && !kit.boss_rewards.0.contains(&creature);
+            // Independent streams for the party, without changing the owner's
+            // ordinary coin, gear or trophies when someone joins.
+            let personal = if who == owner {
+                ctx.looter_class = Some(kit.class.clone());
+                ctx.share = if sharers.contains(&who) {
+                    DropShare::Both
+                } else {
+                    DropShare::OrdinaryOnly
+                };
+                seed
+            } else {
+                ctx.looter_class = None;
+                ctx.share = DropShare::SeededOnly;
+                engine::rng::mix64(seed ^ ((u64::from(who.0) + 1) << 48))
+            };
+            if let Ok(drop) = self.rules.roll_drop(&ctx, personal) {
+                self.leave_loot(
+                    unit,
+                    who,
+                    drop,
+                    &ctx.family,
+                    (who == owner).then_some(&creature),
+                );
+            }
+        }
+    }
+
+    fn leave_loot(
+        &mut self,
+        unit: UnitId,
+        who: PlayerId,
+        drop: solvane_rules::Drop,
+        family: &str,
+        quest_target: Option<&str>,
+    ) {
         if drop.coin > 0 {
             let p = self.players.get_mut(&who).expect("looter exists");
             let _ = p.inventory.apply(self.rules, ItemOp::Coin(drop.coin));
@@ -246,15 +340,16 @@ impl Host {
             .into_iter()
             .map(|i| (Thing::Gear(Box::new(i)), 1))
             .collect();
-        for v in drop.trophies {
-            let t = Thing::Goods(self.rules.trophy(&family, v));
-            match things.iter_mut().find(|(x, _)| *x == t) {
-                Some((_, n)) => *n += 1,
-                None => things.push((t, 1)),
-            }
-        }
-        // What a quest of theirs wants from this creature lies on the body too.
-        for g in self.quest_drops(who, unit, &creature) {
+        // Only the ordinary owner has quest items on the body. Other
+        // participants still receive theirs through quest_kill.
+        let trophies = drop
+            .trophies
+            .into_iter()
+            .map(|v| self.rules.trophy(family, v));
+        let quests = quest_target
+            .into_iter()
+            .flat_map(|id| self.quest_drops(who, unit, id));
+        for g in trophies.chain(quests) {
             let t = Thing::Goods(g);
             match things.iter_mut().find(|(x, _)| *x == t) {
                 Some((_, n)) => *n += 1,
@@ -266,7 +361,10 @@ impl Host {
                 .iter()
                 .filter_map(|(t, _)| t.gear().map(|g| g.rarity))
                 .max();
-            self.corpses.insert(unit, Corpse { owner: who, things });
+            self.corpses
+                .entry(unit)
+                .or_default()
+                .push(Corpse { owner: who, things });
             self.emit(Event::LootReady {
                 who,
                 corpse: unit,
@@ -277,7 +375,7 @@ impl Host {
 
     /// `who` takes loot from `corpse`: one thing, or everything that fits.
     pub(super) fn loot(&mut self, who: PlayerId, corpse: UnitId, index: Option<usize>) {
-        let Some(c) = self.corpses.get(&corpse) else {
+        let Some(piles) = self.corpses.get(&corpse) else {
             return self.emit(Event::Refused {
                 who,
                 why: Refused::NothingToLoot,
@@ -286,12 +384,12 @@ impl Host {
         let (Some(p), Some(m)) = (self.players.get(&who), self.mobs.get(&corpse)) else {
             return;
         };
-        if c.owner != who {
+        let Some(c) = piles.iter().find(|c| c.owner == who) else {
             return self.emit(Event::Refused {
                 who,
                 why: Refused::NotYours,
             });
-        }
+        };
         if super::flat(p.feet, m.feet) > LOOT_RANGE_M {
             return self.emit(Event::Refused {
                 who,
@@ -321,7 +419,14 @@ impl Host {
                     count: n,
                 },
             ) {
-                Ok(_) => taken.push(if n > 1 { format!("{name} ×{n}") } else { name }),
+                Ok(_) => {
+                    // A full bag, a disconnect or a fading corpse must never
+                    // consume the first reward. Only a successful transfer does.
+                    if m.boss && thing.gear().is_some_and(|item| item.seeded.is_some()) {
+                        p.kit.boss_rewards.0.insert(m.creature.clone());
+                    }
+                    taken.push(if n > 1 { format!("{name} ×{n}") } else { name });
+                }
                 Err(r) => {
                     refusal = Some(r);
                     left.push((thing, n));
@@ -339,10 +444,14 @@ impl Host {
         if let Some(why) = refusal {
             self.emit(Event::ItemRefused { who, why });
         }
+        let piles = self.corpses.get_mut(&corpse).expect("checked above");
         if left.is_empty() {
-            self.corpses.remove(&corpse);
-            self.emit(Event::LootEmpty { corpse });
-        } else if let Some(c) = self.corpses.get_mut(&corpse) {
+            piles.retain(|c| c.owner != who);
+            if piles.is_empty() {
+                self.corpses.remove(&corpse);
+                self.emit(Event::LootEmpty { corpse });
+            }
+        } else if let Some(c) = piles.iter_mut().find(|c| c.owner == who) {
             c.things = left;
         }
         self.quest_items(who);
@@ -438,6 +547,220 @@ mod tests {
     }
 
     #[test]
+    fn encounter_location_overrides_the_first_listed_habitat() {
+        let r = rules();
+        // The scout lists an outdoor zone first, the wolf a dungeon.
+        for id in ["redjaw_scout", "grey_wolf"] {
+            for underground in [false, true] {
+                let ctx = r.drop_context(id, 10, underground).unwrap();
+                assert_eq!(ctx.dungeon, underground);
+                assert_eq!(ctx.region.as_deref(), Some("veridia"));
+            }
+        }
+    }
+
+    fn ironmaw(h: &mut Host, killer: PlayerId) -> UnitId {
+        let u = h
+            .spawn_mob("war_chief_ironmaw", 16, [0.0; 3], 0.0, usize::MAX, 0)
+            .unwrap();
+        h.reward_kill(u, h.player(killer).unwrap().unit);
+        u
+    }
+
+    fn sword(h: &Host, who: PlayerId, u: UnitId) -> Option<usize> {
+        let (_, pile) = h.corpses().find(|(body, c)| *body == u && c.owner == who)?;
+        pile.things.iter().position(|(t, _)| {
+            t.gear().and_then(|g| g.seeded.as_deref()) == Some("ironmaw_greatsword")
+        })
+    }
+
+    #[test]
+    fn ironmaw_personal_claims_survive_guest_sync_and_reload() {
+        use crate::host::Publisher;
+        use crate::loot_click::{Clicked, LootClick};
+        let r = rules();
+        let save = CharacterSave::from_json(
+            include_str!("../../rules/tests/fixtures/character_format1.json"),
+            "test",
+        )
+        .unwrap();
+        let mut h = Host::new(r, OpenGround, "Warrens", vec![]);
+        let owner = h.join("Ava", [0.0; 3], 0.0);
+        let guest = h.join_saved(&save, [0.0; 3], 0.0).unwrap();
+        let edge = h.join("Ben", [r.session.xp.range, 0.0, 0.0], 0.0);
+        let away = h.join("Cal", [r.session.xp.range + 1.0, 0.0, 0.0], 0.0);
+        let u = ironmaw(&mut h, owner);
+        for w in [owner, guest, edge] {
+            assert!(sword(&h, w, u).is_some());
+        }
+        assert!(sword(&h, away, u).is_none());
+        assert_eq!(h.inventory(guest).unwrap().coin(), save.inventory.coin());
+        let (_, pile) = h.corpses().find(|(_, c)| c.owner == guest).unwrap();
+        assert_eq!(pile.things.len(), 1);
+        // Someone who missed credit cannot take a pile by stepping closer.
+        stand(&mut h, away, [0.0; 3]);
+        h.loot(away, u, None);
+        assert!(h.take_events().iter().any(|e| matches!(
+            e.event, Event::Refused { who, why: Refused::NotYours } if who == away
+        )));
+        // One body, two independent UI claims. Leaving drops only Ben's.
+        assert!(h.leave(edge));
+        assert!(sword(&h, edge, u).is_none());
+        let mut publisher = Publisher::new();
+        let snap = publisher.snapshot(&h, 0.0);
+        let mut copy =
+            Host::from_snapshot(r, OpenGround, "Warrens", vec![], None, &snap, guest).unwrap();
+        assert_eq!(
+            LootClick::default().corpse(&copy, guest, u),
+            Clicked::Opened
+        );
+        h.apply_intent(
+            guest,
+            Intent::Loot {
+                corpse: u as u32,
+                index: None,
+            },
+        );
+        copy.apply_tick(&publisher.tick(&h, &[], 0.0), guest)
+            .unwrap();
+        assert!(sword(&copy, guest, u).is_none());
+        assert!(sword(&copy, owner, u).is_some());
+        let saved = copy
+            .character_save(guest, &save, "Veridia", "Warrens", 1.0, 1, "test")
+            .unwrap();
+        let saved = CharacterSave::from_json(&saved.to_json(), "test").unwrap();
+        assert!(saved.boss_rewards.contains("war_chief_ironmaw"));
+        assert!(h.player(owner).unwrap().kit.boss_rewards.0.is_empty());
+        // The guest is now the host in another world. Repeat rolls can
+        // miss or hit. They must replay exactly with the same seed.
+        let replay = || {
+            let mut other = Host::new(r, OpenGround, "Warrens", vec![]);
+            let me = other.join_saved(&saved, [0.0; 3], 0.0).unwrap();
+            other.set_loot_seed(721);
+            (0..16)
+                .map(|_| {
+                    let body = ironmaw(&mut other, me);
+                    sword(&other, me, body).is_some()
+                })
+                .collect::<Vec<_>>()
+        };
+        let rolls = replay();
+        assert!(rolls.contains(&true) && rolls.contains(&false));
+        assert_eq!(rolls, replay());
+    }
+
+    #[test]
+    fn companion_loots_its_own_kill_through_the_relay_and_leaves_the_hero_pile() {
+        use crate::coop::{host_options, memory_hub, BotGuest, HostSide, Relay};
+
+        let r = rules();
+        let world = || Host::new(r, OpenGround, "Warrens", vec![]);
+        let mut h = world();
+        let hero = h.join("Ava", [0.0; 3], 0.0);
+        let relay = Relay::new();
+        let mut side = HostSide::open(
+            memory_hub(&relay, "Ava"),
+            host_options(r, "test", "Veridia", "Ava"),
+            &mut h,
+        );
+        let advance = |h: &mut Host, side: &mut HostSide| {
+            side.poll(h, |_, _| ([-2.0, 0.0, -2.5], 0.0));
+            h.tick();
+            side.publish(h, 0.0).unwrap();
+        };
+        advance(&mut h, &mut side);
+        let save = CharacterSave::from_json(
+            include_str!("../../rules/tests/fixtures/character_format1.json"),
+            "test",
+        )
+        .unwrap();
+        let mut bot = BotGuest::join(
+            memory_hub(&relay, &save.name),
+            side.code().unwrap(),
+            "test",
+            save,
+            world(),
+        );
+        let make = |snap: &crate::host::WorldSnap, me| {
+            Host::from_snapshot(r, OpenGround, "Warrens", vec![], None, snap, me)
+        };
+        for _ in 0..2 {
+            advance(&mut h, &mut side);
+            bot.side.poll(&mut bot.copy, make);
+        }
+        let me = bot.side.me().unwrap();
+        let body = ironmaw(&mut h, me);
+        h.fight.lay_dead(body);
+        let (_, pile) = h.corpses().find(|(_, c)| c.owner == me).unwrap();
+        assert!(pile
+            .things
+            .iter()
+            .any(|(t, _)| t.gear().is_some_and(|g| g.seeded.is_none())));
+        advance(&mut h, &mut side);
+        bot.step(0.05, |_, _| 0.0, make);
+        assert!(sword(&h, me, body).is_some(), "wait for the host");
+        advance(&mut h, &mut side);
+        bot.step(0.05, |_, _| 0.0, make);
+        assert!(h.log().iter().any(|i| i.who == me
+            && matches!(
+                i.intent, Intent::Loot { corpse, index: None } if corpse == body as u32
+            )));
+        assert!(h.lootable_near(me).is_none());
+        assert!(sword(&h, hero, body).is_some());
+        assert_eq!(h.inventory(me), bot.copy.inventory(me));
+        assert!(h
+            .player(me)
+            .unwrap()
+            .kit
+            .boss_rewards
+            .0
+            .contains("war_chief_ironmaw"));
+    }
+
+    #[test]
+    fn ironmaw_full_bag_does_not_spend_a_guarantee_or_steal_another_pile() {
+        let r = rules();
+        let mut h = Host::new(r, OpenGround, "Warrens", vec![]);
+        let me = h.join("Ava", [0.0; 3], 0.0);
+        let friend = h.join("Ben", [0.0; 3], 0.0);
+        let u = ironmaw(&mut h, me);
+        let index = sword(&h, me, u).unwrap();
+        let inv = &mut h.players.get_mut(&me).unwrap().inventory;
+        let thing = inv
+            .worn_at(paperdoll_index(Slot::MainHand))
+            .unwrap()
+            .thing
+            .clone();
+        for _ in 0..inv.cells().len() {
+            inv.apply(
+                r,
+                ItemOp::Take {
+                    thing: thing.clone(),
+                    count: 1,
+                },
+            )
+            .unwrap();
+        }
+        h.loot(me, u, Some(index));
+        assert!(h.player(me).unwrap().kit.boss_rewards.0.is_empty());
+        assert_eq!(sword(&h, me, u), Some(index));
+        h.item_op(me, ItemOp::Destroy { from: Loc::Pack(0) });
+        h.loot(me, u, Some(index));
+        assert!(h
+            .player(me)
+            .unwrap()
+            .kit
+            .boss_rewards
+            .0
+            .contains("war_chief_ironmaw"));
+        assert!(sword(&h, me, u).is_none());
+        assert!(sword(&h, friend, u).is_some());
+        h.loot(friend, u, None);
+        assert!(h.corpses().any(|(body, c)| body == u && c.owner == me));
+        assert!(h.lootable_near(friend).is_none());
+    }
+
+    #[test]
     fn a_kill_leaves_loot_that_goes_into_the_bags() {
         let mut h = Host::new(rules(), OpenGround, "Downs", vec![]);
         let me = h.join("Ava", [0.0, 0.0, 0.0], 0.0);
@@ -447,7 +770,7 @@ mod tests {
         for i in 0..40 {
             let at = [i as f32 * 3.0, 0.0, 40.0];
             let m = h.spawn_mob("redjaw_scout", 9, at, 0.0, i, 0).unwrap();
-            h.roll_loot(m, my);
+            h.reward_kill(m, my);
             if h.corpses.contains_key(&m) && with_loot.is_none() {
                 with_loot = Some((m, at));
             }

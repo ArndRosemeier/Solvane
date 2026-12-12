@@ -1,5 +1,5 @@
 {
-  "note": "Veridia's named people and quests. A person with a `serves` (services.json kinds: innkeeper, grave_keeper, banker, trainer with a `hall`) gives a town service. A person with a `trade` (economy.json trades) is a vendor: talking to them opens their wares (alpha M4, rules/src/quests.rs). People stand at a post in their town (a building kind, a fixture kind, the market or a gate; the game finds it in the town's plan). Hail a person: [keywords] in their words lead on; a topic may offer a quest. Steps: kill, collect (real things in the bags, taken at the hand-in: a quest thing `item` that `targets` drop with `chance` while the step is open, or with `trophy` a mob family's ordinary trophies, named as loot.json names them), explore (a place id of map.json), talk. Rewards come from quests.json rewards by size at the quest's level. Every kill target must stand somewhere in the world (game test: encounters.json camps). Directions are in the words: no markers.",
+  "note": "Veridia's named people and quests. A person with a `serves` (services.json kinds: innkeeper, grave_keeper, banker, trainer with a `hall`) gives a town service. A person with a `trade` (economy.json trades) is a vendor: talking to them opens their wares (alpha M4, rules/src/quests.rs). People stand at a post in their town (a building kind, a fixture kind, the market or a gate; the game finds it in the town's plan). Hail a person: [keywords] in their words lead on; a topic may offer a quest. Steps: kill, collect (real things in the bags, taken at the hand-in: a quest thing `item` that `targets` drop with `chance` while the step is open, or with `trophy` a mob family's ordinary trophies, named as loot.json names them), explore (a place id of map.json), talk. Rewards come from quests.json rewards by size at the quest's level. Every kill target must stand somewhere in the world (rules/tests/quests.rs checks encounters.json camps). Directions are in the words: no markers.",
   "lines": {
     "too_low": "You have the right spirit, {name}, but come back when you have seen a little more of the road. (Level {level})",
     "not_yet": "Not yet. There is something else that wants doing first.",
@@ -81,7 +81,7 @@
       "hail": "Welcome to Valenport, {name}. The Admiralty keeps the sea and I keep the gate. If you've business in the [harbour] wards, I'm the one to ask. Mind the [lighthouse] at dusk, it's a sight.",
       "topics": {
         "lighthouse": {
-          "say": "The Lighthouse of Solarius, out on the end of the Grand Sea-Wall, west past the harbour. The keepers sent no word this morning and the lamp was late last night. I can't leave the gate. Walk out and see that all is well, would you?",
+          "say": "The Lighthouse of Solarius, south-west of our market, where the sea-wall ends. The keepers sent no word this morning and the lamp was late last night. I can't leave the gate. Walk out and see that all is well, would you?",
           "offer": "the_lighthouse_watch",
           "after": "The lamp burns every night now. The keepers say a stranger came asking after them. That was you, I think."
         },
@@ -102,20 +102,160 @@
       "town": "oakhaven",
       "post": "gate",
       "faction": "pineward_rangers",
-      "hail": "Oakhaven, {name}. The last warm hearth before the pines close in. The Rangers watch the march from here to the crags, and lately we watch for [gnolls] more than wolves.",
+      "hail": "Oakhaven, {name}. The last warm hearth before the pines close in. The Rangers watch the march from here to the crags, and lately we watch for [gnolls] more than wolves. If you're back from the [Gnollcrag], tell me what you heard.",
       "topics": {
         "gnolls": {
-          "say": "Redjaws. They come down out of the [Gnollcrag] in packs, and they've been seen at [Split-Tooth] Ravine to the west. I need eyes there before I send my rangers. Go and look. Don't fight what you can't count.",
+          "say": "Three calls at dusk. Two are ours. The third drew Kit, our youngest scout, west, where a Redjaw pack has been sighted near [Split-Tooth]. Look for tracks and get out. Don't fight what you can't count.",
           "offer": "trouble_at_split_tooth",
-          "after": "Split-Tooth is quieter since you walked it. But the Redjaws still pour out of the [Gnollcrag]."
+          "after": "The prints turned east for the [Gnollcrag]. Kit went after them."
         },
         "split-tooth": {
-          "say": "A cleft in the granite west of Oakhaven, half a day's walk through the pines. The old watch-road runs near it."
+          "say": "Go straight west through the pines for a little over a kilometre. Look for a cleft in the granite just north of due west."
         },
         "gnollcrag": {
-          "say": "The Gnollcrag Warrens. The Redjaws have hollowed out the northern limestone tooth, far to the north-east, past the pines. Find its mouth and come back to me with what you saw: how many guard it, which way the paths run. Then we'll talk about going in.",
+          "say": "The [Watch-Road] goes north-east to the Gnollcrag Warrens. Find the rope bridge and come back. Count the guards if you can. No heroics.",
           "offer": "the_gnollcrag_mouth",
-          "after": "You've seen the Warrens' mouth. When you're ready to go in, the Rangers will want to hear of it."
+          "after": "Kit's inside. We need the [gorge] clear and those [three calls] silenced."
+        },
+        "watch-road": {
+          "say": "Take the north-east road out of Oakhaven. Almost a kilometre uphill to the rope bridge. Mark the way back. The other end of the road runs south to Millwright's Crossing."
+        },
+        "gorge": {
+          "say": "I need four Redjaw scouts or pups off that approach. Watch the patrols round the bridge. Give me room to send in a search party.",
+          "offer": "the_gorge_watch",
+          "after": "The way is open. Now for the [three calls]."
+        },
+        "three calls": {
+          "say": "Grizzak mimics our signal. Snarltooth feeds the raiders. Ironmaw gives the order. Bring friends ready for a level 16 chief. Take them in that order while I send my people to find Kit. Ask Bryn at the market about the kennel.",
+          "offer": "the_third_call",
+          "after": "Two calls out, two calls home. Kit's teaching the recruits to listen for the echo."
+        }
+      }
+    },
+    {
+      "id": "nellis_stern",
+      "name": "Nellis Stern",
+      "title": "Bell Keeper of the Fish Market",
+      "people": "human",
+      "body": "f",
+      "town": "valenport",
+      "post": "market",
+      "hail": "Quick, {name}. Before I ring this bell and sell a boatload of fish twice, will you find my [missing boat]? You can do it with dry boots.",
+      "topics": {
+        "missing boat": {
+          "say": "The Linnet paid the quay toll at dawn. No Linnet. Could be her master came in by cart again. Ask Ysolde Varre just inside the land gate, then bring me her word here. Your journal will keep the names straight.",
+          "offer": "the_linnet_by_land",
+          "after": "Fish by cart. Wait till the Admiralty hears of it. Bound inland? Take the [east road]."
+        },
+        "east road": {
+          "say": "Out through the land gate, east on the King's Causeway for about 1.4 km to Millwright's Crossing. Old Tobin at the well pays for a good pair of eyes. The Watch-Road turns north there for Oakhaven. Ask for Aldric at the gate."
+        }
+      }
+    },
+    {
+      "id": "fenna_crust",
+      "name": "Fenna Crust",
+      "title": "Keeper of the Common Oven",
+      "people": "halfling",
+      "body": "f",
+      "town": "brambleford",
+      "post": "market",
+      "hail": "Hungry, {name}? I've a pie as wide as this stall and a good many empty plates. It's the [handle] that's troubling me.",
+      "topics": {
+        "handle": {
+          "say": "The oven door's stuck. Ludo was to bring a new handle from the smithy. Look for his blue coat outside the smithy door. Ask what's keeping him and come back here. Mind, he'll tell you a very good lie.",
+          "offer": "a_pie_for_twenty",
+          "after": "He got the first slice. I'd have given it to you, but your eyes were on the [meadow]."
+        },
+        "meadow": {
+          "say": "Our shepherds used to sing to the stones in Whispering Meadow. Last spring something sang back. Walk west from the market, a little north, about 750 metres. Find the Star Circle, then tell me what it sounds like.",
+          "offer": "a_song_for_the_stones",
+          "after": "Next time I'll send the choir. Looking for the [Rangers]?"
+        },
+        "rangers": {
+          "say": "Follow Shire Lane south-west to Millwright's Crossing. Old Tobin at the well knows the downs. From the Crossing take the Watch-Road north to Oakhaven. Ask for Captain Thorne at the gate."
+        }
+      }
+    },
+    {
+      "id": "ludo_tongs",
+      "name": "Ludo Tongs",
+      "title": "Apprentice to the Smith",
+      "people": "halfling",
+      "body": "m",
+      "town": "brambleford",
+      "post": "smithy:2",
+      "hail": "If it's the [oven], I'm doing it now. If it's the horseshoes, I did them yesterday.",
+      "topics": {
+        "oven": {
+          "say": "Fenna Crust keeps the common oven. Look for the gold cloak in the market. Tell her there's a trick to that door."
+        }
+      }
+    },
+    {
+      "id": "urda_redclay",
+      "name": "Urda Redclay",
+      "title": "Water Caller of the Mesa",
+      "people": "orc",
+      "body": "f",
+      "town": "grom_vash",
+      "post": "market",
+      "hail": "A dry day, {name}. My son Vek keeps watch at the gate. Has he sent you about the [water jar]?",
+      "topics": {
+        "water jar": {
+          "say": "His jar came back full. No one turns down water here. Find Vek in the blue coat just inside the town gate. Ask him who sent the jar back. Stay inside the walls. Bring his answer straight to me.",
+          "offer": "the_full_jar",
+          "after": "Every drop accounted for. Now, about the [wells]."
+        },
+        "wells": {
+          "say": "We draw from the Ash-Well Cisterns below the mesa. Follow Crag Road south, then cut east to the wells. Go in daylight and turn back if the packs are out. I need to know the way is still open.",
+          "offer": "the_water_road",
+          "after": "My son can lead the next train. If you're heading for Oakhaven, learn the [long road] before you set out."
+        },
+        "long road": {
+          "say": "Wait for strong company. Take Crag Road south to the Steppe Highway. Go west to Wayfarer's Rest. Pick up the Pineward Track north out of town and follow it north-west to Oakhaven. Aldric Thorne keeps the gate."
+        }
+      }
+    },
+    {
+      "id": "vek_sixcups",
+      "name": "Vek Six-Cups",
+      "title": "Gate Runner",
+      "people": "orc",
+      "body": "m",
+      "town": "grom_vash",
+      "post": "gate",
+      "hail": "Drink, {name}. The [water] is free. The cup I want back.",
+      "topics": {
+        "water": {
+          "say": "Urda Redclay wears gold in the market. She's kept this gate in water longer than I've been alive."
+        }
+      }
+    },
+    {
+      "id": "bryn_pine",
+      "name": "Bryn Pine",
+      "title": "Cook of the Pineward Rangers",
+      "people": "human",
+      "body": "m",
+      "town": "oakhaven",
+      "post": "market",
+      "hail": "Two calls mean our scouts are home for supper. A third means trouble. Here for the [supper roll], {name}? Or has Aldric sent you about the [kennel]?",
+      "topics": {
+        "supper roll": {
+          "say": "Aldric Thorne keeps the gate. Ask him how many bowls to lay out for the scouts and come back here. Stay inside the palisade. I'd sooner scrub a pot twice than lose another runner.",
+          "offer": "one_bowl_short",
+          "after": "That bowl stays on the table. Looking for [work] while we wait?"
+        },
+        "work": {
+          "say": "Try a short walk south before you go deep into the pines. The Star Circle sits in Whispering Meadow. My missing scout, Kit, left by that path. Walk it for me and come home.",
+          "offer": "kits_way_home",
+          "after": "Ask Aldric at the gate about the gnolls at Split-Tooth when you're ready. If he sends you into the Warrens, take the [kennel] watch too."
+        },
+        "kennel": {
+          "say": "Kit once told me the Redjaw handlers call their beasts to supper the same way I call my lads. Thin out two war hyenas. You'll find a pair with Grizzak in the Watch-Shaft Shrine, and more by the Deep Kennel.",
+          "offer": "the_kennel_watch",
+          "after": "They'll have to find another way to run down a scout now."
         }
       }
     },
@@ -768,7 +908,7 @@
         {
           "kind": "explore",
           "place": "lighthouse_of_solarius",
-          "text": "Walk out to the Lighthouse of Solarius at the end of the Grand Sea-Wall, west past the harbour."
+          "text": "Walk out to the Lighthouse of Solarius at the end of the Grand Sea-Wall, 300 m west and 220 m south of Valenport market."
         }
       ],
       "back": "Tell Ysolde Varre at Valenport's land gate how the lighthouse fares.",
@@ -789,11 +929,11 @@
         {
           "kind": "explore",
           "place": "split_tooth_ravine",
-          "text": "Scout Split-Tooth Ravine, a cleft in the granite half a day's walk west of Oakhaven, near the old watch-road."
+          "text": "Scout Split-Tooth Ravine, a cleft in the granite about 1,100 m west and 50 m north of Oakhaven market. Return east through the pines."
         }
       ],
       "back": "Report to Ranger-Captain Aldric Thorne at Oakhaven's gate.",
-      "done": "Tracks, old fires, gnawed bones. They camp there, then. Good eyes, {name}. Now the [Gnollcrag] itself.",
+      "done": "Tracks, old fires, gnawed bones. They camp there, then. Good eyes, {name}. At level 7, ask me about the [Gnollcrag] itself.",
       "emblem": "paw"
     },
     {
@@ -810,11 +950,289 @@
         {
           "kind": "explore",
           "place": "gnollcrag_warrens",
-          "text": "Find the mouth of the Gnollcrag Warrens in the northern limestone tooth, far north-east of Oakhaven past the pines."
+          "text": "Follow the Watch-Road north-east from Oakhaven for nearly 1 km. Find the rope bridge by the mouth of the Gnollcrag Warrens. Watch for patrols."
         }
       ],
       "back": "Report to Ranger-Captain Aldric Thorne at Oakhaven's gate.",
-      "done": "So that's the Warrens' mouth. Guards at the door and smoke from the rock itself. You've earned the Rangers' trust, {name}, and their coin.",
+      "done": "Smoke in the rock, and that whistle again. At level 8 we need help clearing the [gorge]. At level 12 ask about the [three calls] and bring friends.",
+      "emblem": "gnoll"
+    },
+    {
+      "id": "the_linnet_by_land",
+      "title": "The Linnet Comes by Land",
+      "level": 1,
+      "size": "normal",
+      "giver": "nellis_stern",
+      "requires": {
+        "level": 1
+      },
+      "summary": "Find out how the missing fishing boat paid the quay toll.",
+      "offer": "Ask at the land gate. Keep your boots dry.",
+      "steps": [
+        {
+          "kind": "talk",
+          "to": "ysolde_varre",
+          "text": "Stay inside Valenport. Follow the road inland to the land gate. Hail Harbour-Warden Ysolde Varre just inside the wall.",
+          "reply": "The Linnet? Rolled in on six wheels. The skipper broke a mast and sold the hull to a man who wanted a roof. Tell Nellis she can ring once for the fish and twice for the house."
+        }
+      ],
+      "back": "Return to Nellis Stern in the gold cloak at Valenport market.",
+      "done": "A roof! And here's me thinking we'd lost six hands. Take your cut, {name}. Ysolde has a lighthouse to check once you're level 2. Try the wharf rats close to town first, or ask me about the [east road].",
+      "emblem": "letter"
+    },
+    {
+      "id": "a_pie_for_twenty",
+      "title": "A Pie for Twenty",
+      "level": 1,
+      "size": "normal",
+      "giver": "fenna_crust",
+      "requires": {
+        "level": 1
+      },
+      "summary": "Ask the apprentice why the oven handle is late.",
+      "offer": "Find Ludo before the pie burns.",
+      "steps": [
+        {
+          "kind": "talk",
+          "to": "ludo_tongs",
+          "text": "Stay in Brambleford. Look for Ludo Tongs in blue at the smithy door. Hail him for word of the handle.",
+          "reply": "Aye, that's my handle. Tell Fenna it lifts. Her old one turned. And for pity's sake tell her quietly."
+        }
+      ],
+      "back": "Return to Fenna Crust in the gold cloak at Brambleford market.",
+      "done": "Lifts? Oh. Well, pull up a plate, {name}. Here's your share of the takings. Keep close to town till level 2. Explore a little, then ask about the [meadow].",
+      "emblem": "letter"
+    },
+    {
+      "id": "the_full_jar",
+      "title": "The Full Jar",
+      "level": 1,
+      "size": "normal",
+      "giver": "urda_redclay",
+      "requires": {
+        "level": 1
+      },
+      "summary": "Learn why the watch sent back a full water jar.",
+      "offer": "Find Vek inside the gate and bring Urda his answer.",
+      "steps": [
+        {
+          "kind": "talk",
+          "to": "vek_sixcups",
+          "text": "Stay inside Grom-Vash. Follow the road to the town gate. Hail Vek Six-Cups in blue on the inside of the wall.",
+          "reply": "Mother sent you? I set my first jar aside for the next watch. They climb that hill in full mail. Tell her I drank from the second."
+        }
+      ],
+      "back": "Return to Urda Redclay in the gold cloak at Grom-Vash market.",
+      "done": "He used to drain the jar and leave his brothers the mud. He's grown. Keep this, {name}. Try a lone canyon scorpion close to town. When you're level 2, ask me about the [wells].",
+      "emblem": "letter"
+    },
+    {
+      "id": "one_bowl_short",
+      "title": "One Bowl Short",
+      "level": 1,
+      "size": "normal",
+      "giver": "bryn_pine",
+      "requires": {
+        "level": 1
+      },
+      "summary": "Count the scouts due home for supper.",
+      "offer": "Bring the gate count back to Bryn.",
+      "steps": [
+        {
+          "kind": "talk",
+          "to": "aldric_thorne",
+          "text": "Stay inside Oakhaven. Follow the palisade to Ranger-Captain Aldric Thorne at the gate. Hail him for the supper count.",
+          "reply": "Five back out of six. Kit turned south when the third call sounded. Tell Bryn to keep the sixth bowl warm."
+        }
+      ],
+      "back": "Return to Bryn Pine in the gold cloak at Oakhaven market.",
+      "done": "Kit's my sister. You might have guessed. Take this for the errand, {name}. Try a lone cave cricket near town. Ask me about [work] at level 2.",
+      "emblem": "letter"
+    },
+    {
+      "id": "a_song_for_the_stones",
+      "title": "A Song for the Stones",
+      "level": 3,
+      "size": "normal",
+      "giver": "fenna_crust",
+      "requires": {
+        "level": 2,
+        "done": [
+          "a_pie_for_twenty"
+        ]
+      },
+      "summary": "Listen at the Star Circle for Fenna.",
+      "offer": "Walk to the stones and listen.",
+      "steps": [
+        {
+          "kind": "explore",
+          "place": "whispering_meadow_star_circle",
+          "text": "Go about 750 m west and 150 m north of Brambleford to the Star Circle in Whispering Meadow. Give the boars a wide berth."
+        }
+      ],
+      "back": "Return to Fenna Crust in the gold cloak at Brambleford market.",
+      "done": "The wind round a hollow stone? Don't tell the choir. They'll want to bring it indoors. My thanks, {name}. I know the road to the [Rangers] if you want it.",
+      "emblem": "eye"
+    },
+    {
+      "id": "the_water_road",
+      "title": "The Water Road",
+      "level": 3,
+      "size": "normal",
+      "giver": "urda_redclay",
+      "requires": {
+        "level": 2,
+        "done": [
+          "the_full_jar"
+        ]
+      },
+      "summary": "Scout the route from the mesa to the cisterns.",
+      "offer": "Find the wells and bring word back.",
+      "steps": [
+        {
+          "kind": "explore",
+          "place": "ash_well_cisterns",
+          "text": "Follow Crag Road south from Grom-Vash. About 470 m south of the market, turn east off the road for 180 m to the Ash-Well Cisterns."
+        }
+      ],
+      "back": "Return to Urda Redclay in the gold cloak at Grom-Vash market.",
+      "done": "Then we send the jars before dusk. You've earned your water here. Listen well if you mean to take the [long road] west.",
+      "emblem": "eye"
+    },
+    {
+      "id": "kits_way_home",
+      "title": "Kit's Way Home",
+      "level": 3,
+      "size": "normal",
+      "giver": "bryn_pine",
+      "requires": {
+        "level": 2,
+        "done": [
+          "one_bowl_short"
+        ]
+      },
+      "summary": "Walk the southern approach to Oakhaven for Bryn.",
+      "offer": "Look for the stones on the way home.",
+      "steps": [
+        {
+          "kind": "explore",
+          "place": "whispering_meadow_star_circle",
+          "text": "Head due south from Oakhaven for 850 m to the Star Circle in Whispering Meadow. Stay clear of wolf packs. Return north by the same path."
+        }
+      ],
+      "back": "Return to Bryn Pine in the gold cloak at Oakhaven market.",
+      "done": "No sign of her at the stones? Then the third call drew her west. Ask Aldric at the gate about gnolls at Split-Tooth when you reach level 4. Come back to me about the [kennel] if you enter the Warrens.",
+      "emblem": "eye"
+    },
+    {
+      "id": "the_gorge_watch",
+      "title": "The Gorge Watch",
+      "level": 10,
+      "size": "normal",
+      "giver": "aldric_thorne",
+      "faction": "pineward_rangers",
+      "requires": {
+        "level": 8,
+        "done": [
+          "the_gnollcrag_mouth"
+        ]
+      },
+      "summary": "Open a way past the Redjaw lookouts for the Rangers.",
+      "offer": "Clear four scouts or pups from the approaches.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "redjaw_scout",
+            "redjaw_pup"
+          ],
+          "count": 4,
+          "text": "Take the Watch-Road north-east from Oakhaven. Defeat four Redjaw scouts or pups. Watch the gorge patrol and the guards at the Warrens' mouth."
+        }
+      ],
+      "back": "Follow the Watch-Road south-west to Ranger-Captain Aldric Thorne at Oakhaven's gate.",
+      "done": "My search party got as far as the bridge. They heard Kit answering from inside. When you're ready, we'll break those [three calls].",
+      "emblem": "paw"
+    },
+    {
+      "id": "the_kennel_watch",
+      "title": "The Kennel Watch",
+      "level": 13,
+      "size": "normal",
+      "giver": "bryn_pine",
+      "faction": "pineward_rangers",
+      "requires": {
+        "level": 11,
+        "done": [
+          "the_gnollcrag_mouth"
+        ]
+      },
+      "summary": "Stop the Redjaw handlers running down the scouts.",
+      "offer": "Defeat two of the war hyenas.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "war_hyena"
+          ],
+          "count": 2,
+          "text": "Defeat two war hyenas. Follow the Watch-Road north-east to Gnollcrag. Inside, descend the spiral to Grizzak's shrine. More hunt near the Deep Kennel beyond the cistern."
+        }
+      ],
+      "back": "Return to Bryn Pine in the gold cloak at Oakhaven market.",
+      "done": "Two fewer muzzles on the trail. For this, you and your friends will always have a seat at my table.",
+      "emblem": "paw"
+    },
+    {
+      "id": "the_third_call",
+      "title": "The Third Call",
+      "level": 16,
+      "size": "big",
+      "giver": "aldric_thorne",
+      "faction": "pineward_rangers",
+      "requires": {
+        "level": 12,
+        "done": [
+          "the_gnollcrag_mouth"
+        ]
+      },
+      "summary": "Silence the three Redjaw leaders and bring the missing scout home.",
+      "offer": "Take the shrine, the vats and the hall in order. Report back to Oakhaven.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "fang_caller_grizzak"
+          ],
+          "count": 1,
+          "text": "Take the Watch-Road north-east into Gnollcrag. Descend the spiral past the east burrow. Defeat Fang-Caller Grizzak (13) at the Watch-Shaft Shrine. His roots can hold you among the hyenas."
+        },
+        {
+          "kind": "kill",
+          "targets": [
+            "master_brewer_snarltooth"
+          ],
+          "count": 1,
+          "text": "Continue down the spiral. From the bottom go north-east through the flooded cistern to the vats. Defeat Master Brewer Snarltooth (14). His kegs can blind you."
+        },
+        {
+          "kind": "kill",
+          "targets": [
+            "war_chief_ironmaw"
+          ],
+          "count": 1,
+          "text": "Go north past the Deep Kennel, then east through the guarded hall door. Defeat War-Chief Ironmaw (16) in the hall. Save strength for his last rush."
+        },
+        {
+          "kind": "talk",
+          "to": "aldric_thorne",
+          "text": "Retrace the spiral to daylight. Follow the Watch-Road south-west to Oakhaven. Hail Aldric Thorne at the gate.",
+          "reply": "Only two calls tonight. We heard Kit under the bridge when the hyenas went quiet. I let her walk the last mile on her own feet. Go tell Bryn to set another place."
+        }
+      ],
+      "turn_in": "bryn_pine",
+      "back": "Bring Aldric's news to Bryn Pine in the gold cloak at Oakhaven market.",
+      "done": "Kit! That's my spoon, you little thief. Six bowls, {name}, and you can count them yourself. Wait. Seven. You've walked all that way and I haven't even asked you to sit down.",
       "emblem": "gnoll"
     }
   ]
