@@ -20,6 +20,11 @@ shaders with looks as data. This file adds what is particular to Solvane.
 | Check whether a session has a party | `Host::in_party` | `party_chat_reaches_the_companion_and_its_reply_returns_through_the_host` |
 | Send a guest action | `GuestSide::act` | `party_chat_reaches_the_companion_and_its_reply_returns_through_the_host` |
 | Interpret an addressed travel request | `Travel::hear` on the guest | `party_chat_bounds_and_addresses` |
+| Apply kill credit and create personal drops | `Host::reward_kill` | `ironmaw_personal_claims_survive_guest_sync_and_reload` |
+| Record a first boss pickup | `Host::loot` | `ironmaw_full_bag_does_not_spend_a_guarantee_or_steal_another_pile` |
+| Find a living summon | `Fight::pet_of` | `summoned_elemental_follows_and_replicates` |
+| Save a visiting character | `Host::character_save` | `guest_keeps_home_and_progress_across_autosave_and_exit` |
+| Recruit and save local copies | `companions::Roster` | `roster_round_trip_keeps_originals_and_cancels_exit_on_error` |
 | Route window input | Engine `ui.window` | `windows_go_through_ui_window`, `party_chat_keyboard_focus_send_and_cancel` |
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for party message flow.

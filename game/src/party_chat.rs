@@ -87,6 +87,11 @@ mod tests {
         }
         assert!(travel.hear("Bram", "BRAM, Wait here!").is_some());
         assert!(!travel.following());
+        assert!(!travel.assisting());
+        assert!(travel.hear("Bram", "Bram, fall back").is_some());
+        assert!(travel.following() && !travel.assisting());
+        assert!(travel.hear("Bram", "Bram, help me").is_some());
+        assert!(travel.following() && travel.assisting());
         assert!(travel.hear("Bram", "Bram, follow me.").is_some());
         assert!(travel.following());
     }

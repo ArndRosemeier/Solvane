@@ -765,12 +765,13 @@ fn relaunch(notice: Option<&str>) {
 fn demo_character(
     rules: &'static Rules,
     name: &str,
+    people: &str,
     class: &str,
     level: u32,
 ) -> EngineResult<CharacterSave> {
     use solvane_rules::save::{Body, Look, NewCharacter};
     let deity = rules
-        .deities_of("human", class)
+        .deities_of(people, class)
         .map_err(bad)?
         .first()
         .cloned()
@@ -779,7 +780,7 @@ fn demo_character(
         .new_character(
             &NewCharacter {
                 name: name.into(),
-                people: "human".into(),
+                people: people.into(),
                 class: class.into(),
                 deity,
                 look: Look {
@@ -1452,7 +1453,7 @@ fn prepare_play(
     let coop_demo = setting("SOLVANE_DEMO").is_some_and(|v| v == "coop");
     let guest_demo = setting("SOLVANE_DEMO").is_some_and(|v| v == "coop-guest");
     let character = if guest_demo {
-        Some(demo_character(rules, "Wren", "paladin", 10)?)
+        Some(demo_character(rules, "Wren", "human", "paladin", 10)?)
     } else {
         character
     };
@@ -1550,7 +1551,7 @@ fn prepare_play(
         LandSpace {
             area: area.clone(),
             continent: Some(continent.clone()),
-        },
+        }.with_towns(map_towns.clone()),
         area.region_name(),
         sites.clone(),
     )
@@ -2153,7 +2154,7 @@ fn prepare_play(
             .join_saved(c, feet0.to_array(), start.yaw_deg)
             .map_err(bad)?,
         None if summon_demo => host.join_as("Lorenzo",
-            solvane_game::host::Kit::new("magician", "human", 1), feet0.to_array(), start.yaw_deg).map_err(bad)?,
+            solvane_game::host::Kit::new("magician", "elf", 1), feet0.to_array(), start.yaw_deg).map_err(bad)?,
         None if portal_demo && !gate_demo => {
             let mut kit = solvane_game::host::Kit::new("wizard", "human", 40);
             kit.attuned.insert(PORTAL_DEMO_TO.to_string());
@@ -2440,6 +2441,7 @@ fn prepare_play(
     // Co-op (alpha M6): the session, and for the co-op demos a peer in this process.
     let mut relay = net::Relay::new();
     let make = {
+        let map_towns = map_towns.clone();
         let area = area.clone();
         let continent = continent.clone();
         let world_map = world_map.clone();
@@ -2450,7 +2452,7 @@ fn prepare_play(
                 LandSpace {
                     area: area.clone(),
                     continent: Some(continent.clone()),
-                },
+                }.with_towns(map_towns.clone()),
                 area.region_name(),
                 sites.clone(),
                 area.map.continent.clone(),
@@ -2461,6 +2463,7 @@ fn prepare_play(
         }
     };
     let stand_in = {
+        let map_towns = map_towns.clone();
         let area = area.clone();
         let continent = continent.clone();
         let world_map = world_map.clone();
@@ -2471,7 +2474,7 @@ fn prepare_play(
                 LandSpace {
                     area: area.clone(),
                     continent: Some(continent.clone()),
-                },
+                }.with_towns(map_towns.clone()),
                 area.region_name(),
                 sites.clone(),
             )
@@ -2482,17 +2485,20 @@ fn prepare_play(
         .as_ref()
         .map_or_else(|| "Lorenzo".to_string(), |c| c.name.clone());
     let options = |name: &str| net::host_options(rules, version(), front::WORLD, name);
-    // A temporary travelling companion in an otherwise solo game. Prepare
-    // the character here, before the frame loop, just like a visiting player.
+    // Prepare solo candidates on the loading worker. A temporary demo
+    // guest must not also appear in the roster under the same name.
     let mut roster = match character.as_ref().filter(|_| in_process && !demo && !front_demo) {
         Some(hero) => companions::Roster::load(rules, &saves, hero)?,
         None => companions::Roster::default(),
     };
     let mut companion = in_process && !demo && !front_demo
         && setting("SOLVANE_COMPANION").is_some_and(|v| v.eq_ignore_ascii_case("bram"));
+    if companion {
+        roster.reserve_temporary("Bram");
+    }
     let mut local_friend = if in_process && (coop_demo || companion) {
         let level = if coop_demo { 10 } else { host.player(who).expect("host").kit.level };
-        Some((demo_character(rules, "Bram", "warrior", level)?, stand_in()))
+        Some((demo_character(rules, "Bram", "human", "warrior", level)?, stand_in()))
     } else {
         None
     };
@@ -3117,7 +3123,11 @@ fn prepare_play(
             cheat_ui.keys(frame);
         }
         if character.is_some() && esc && (paused || !targeting) {
-            paused = !paused;
+            if roster.open {
+                roster.open = false;
+            } else {
+                paused = !paused;
+            }
         }
         // A local companion pauses with its player. Remote friends never pause.
         let frozen = paused && rules.session.pause.solo && (!session.active() || companion);
@@ -5975,6 +5985,7 @@ fn prepare_play(
                     Session::Guest(_) => Some("You are a guest in a friend's world".to_string()),
                 };
                 let invite = matches!(session, Session::Solo);
+                let local_ready = (invite && in_process) || (companion && coop_code.is_some());
                 // Settings open over the menu; Done (or Escape) comes back to it.
                 let pick = if roster.open {
                     roster.draw(frame, &menu_skin, now, companion,
@@ -5995,7 +6006,7 @@ fn prepare_play(
                         host.calm(),
                         saved_at,
                         invite,
-                        invite || companion,
+                        local_ready,
                         line.as_deref(),
                     )
                 };
@@ -6098,8 +6109,7 @@ fn prepare_play(
                             Some(cells) => saves.save_heirloom(&cells).map(|_| ()),
                             None => Ok(()),
                         };
-                        let wrote = chest.and_then(|_| roster.save(&host, &map_id, played_s))
-                            .and_then(|_| saves.save_character(&new)).and_then(|_| {
+                        let primary = chest.and_then(|_| saves.save_character(&new)).and_then(|_| {
                             if guest {
                                 return Ok(());
                             }
@@ -6107,19 +6117,31 @@ fn prepare_play(
                                 host.world_save(world_save.clone(), clock_s, now_s(), version());
                             saves.save_world(&world_save).map(|_| ())
                         });
+                        // A broken companion folder cannot prevent the hero and world
+                        // from saving. Keep playing on any error and retry next interval.
+                        let wrote = roster.finish_save(primary, &host, &map_id, played_s, &mut leave);
+                        since_save = 0.0;
                         match wrote {
                             Ok(_) => {
                                 saved_at = Some(now);
-                                since_save = 0.0;
                                 if !autosave {
                                     combat_hud.say("Saved.".into(), "gold");
                                 }
                             }
-                            Err(e) => combat_hud.say(format!("Not saved: {}", e.0), "bad"),
+                            Err(e) => {
+                                saved_at = None;
+                                paused = false;
+                                combat_hud.say(format!("Save incomplete: {}", e.0), "bad");
+                            }
                         }
                         character = Some(new);
                     }
-                    None => combat_hud.say("Nothing to save: the character left.".into(), "bad"),
+                    None => {
+                        leave = None;
+                        since_save = 0.0;
+                        paused = false;
+                        combat_hud.say("Nothing to save: the character left.".into(), "bad");
+                    }
                 }
             }
             if front_demo && front_check == 1 {

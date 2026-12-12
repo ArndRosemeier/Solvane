@@ -3054,6 +3054,41 @@ mod tests {
     use super::*;
 
     #[test]
+    fn ironmaw_shows_the_cleave_and_lets_the_target_escape() {
+        let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
+        let r = Rules::load(data).unwrap();
+        let sheet = r.boss_sheet("war_chief_ironmaw", "normal").unwrap();
+        for escape in [false, true] {
+            let mut f = Fight::new(&r, 7, 0.05);
+            f.enable_events();
+            let boss = f.add_unit(sheet.clone(), Side::Mobs, 0.0);
+            let player = f.add_unit(sheet.clone(), Side::Players, 1.0);
+            f.use_ability(boss, "concord_cleave", Some(player)).unwrap();
+            let (ability, target, elapsed, seconds) = f.unit(boss).cast_bar(f.time()).unwrap();
+            assert_eq!(ability.name, "Concord Cleave");
+            assert_eq!(target, player);
+            assert_eq!(elapsed, 0.0);
+            assert!(seconds >= 1.5);
+            f.t += seconds / 2.0;
+            f.finish_cast(boss);
+            assert!(f.unit(boss).casting());
+            if escape {
+                f.set_pos(player, [12.0, 0.0, 0.0]);
+            }
+            f.t += seconds / 2.0;
+            f.finish_cast(boss);
+            assert!(!f.unit(boss).casting());
+            let events = f.take_events();
+            assert_eq!(events.iter().any(|e| matches!(e, FightEvent::Used {
+                unit, ability, .. } if *unit == boss && ability == "concord_cleave"
+            )), !escape);
+            assert_eq!(events.iter().any(|e| matches!(e,
+                FightEvent::CastStopped { unit, .. } if *unit == boss
+            )), escape);
+        }
+    }
+
+    #[test]
     fn switching_targets_mid_fight_never_turns_a_summon_on_its_party() {
         let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
         let r = Rules::load(data).unwrap();

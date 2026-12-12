@@ -108,6 +108,20 @@ The module comment at the top of each `*_check.rs` has the exact verify command 
 
 ## Party chat and Bram
 
+In ordinary solo play, clear your target, press Escape out of combat and choose
+**Companions**. Recruit Bram (warrior), Nessa (cleric), Orin (magician), or
+invite an independent copy of another saved character. Up to three may join.
+A saved name takes precedence over a recruit. Progress belongs to this hero's
+party copies. Choose **Save and part ways** to return to solo play.
+Online sessions and local parties are separate.
+
+With the chat open, use the character's name and a comma. Try
+`Nessa, fall back` to keep her nearby on defence or `Orin, help me` to
+resume assisting against a visible foe you are fighting. Guests choose their
+own actions. Waiting allows self-defence. Walk around tricky corners together.
+
+### Temporary demo guest
+
 For a manual check in an open area set `SOLVANE_DEMO=0` and
 `SOLVANE_COMPANION=bram` in the same process, leaving `SOLVANE_COOP` unset.
 This keeps player input, starts muted and uses a temporary character.
@@ -123,8 +137,8 @@ sessions ignore the switch.
 
 In ordinary co-op, Enter opens the same chat with at least two players in the
 world. Close other windows first. The host accepts one line of up to 120 characters
-per player per tick. The two requests above are understood by Bram when addressed
-by the host. Other messages are ordinary conversation.
+per player per tick. Only the addressed companion responds to a
+request from the host. Other messages are ordinary conversation.
 
 Fast checks without a window or server use
 `cargo test --locked -p solvane_game --lib --test coop party_chat`.

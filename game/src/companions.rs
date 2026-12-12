@@ -71,12 +71,12 @@ impl Roster {
                 offer(c, false);
             }
         }
-        for (name, class, male, hair, seed) in [
-            ("Bram", "warrior", true, "Hair_S_AfroFade", 41),
-            ("Nessa", "cleric", false, "Hair_L_AfroCurly", 67),
-            ("Orin", "magician", true, "Hair_S_AfroFade", 97),
+        for (name, people, class, male, hair, seed) in [
+            ("Bram", "human", "warrior", true, "Hair_S_AfroFade", 41),
+            ("Nessa", "human", "cleric", false, "Hair_L_AfroCurly", 67),
+            ("Orin", "elf", "magician", true, "Hair_S_AfroFade", 97),
         ] {
-            let mut c = demo_character(rules, name, class, hero.level)?;
+            let mut c = demo_character(rules, name, people, class, hero.level)?;
             c.look.face_seed = seed;
             c.look.body = if male { Build::M } else { Build::F };
             c.look.hair = hair.into();
@@ -90,6 +90,11 @@ impl Roster {
         }
         roster.people.sort_by_key(|p| !p.hired);
         Ok(roster)
+    }
+
+    pub fn reserve_temporary(&mut self, name: &str) {
+        self.people
+            .retain(|p| !p.save.name.eq_ignore_ascii_case(name));
     }
 
     pub fn recruit(&mut self, now: f64) -> Option<CharacterSave> {
@@ -109,12 +114,28 @@ impl Roster {
         self.open = false;
     }
 
+    pub fn finish_save(
+        &mut self,
+        primary: Result<(), solvane_rules::save::SaveError>,
+        host: &Host,
+        map: &str,
+        played: f64,
+        leave: &mut Option<bool>,
+    ) -> Result<(), solvane_rules::save::SaveError> {
+        let saved = primary.and(self.save(host, map, played));
+        if saved.is_err() {
+            *leave = None;
+        }
+        saved
+    }
+
     pub fn save(
         &mut self,
         host: &Host,
         map: &str,
         played: f64,
     ) -> Result<(), solvane_rules::save::SaveError> {
+        let mut result = Ok(());
         for member in &mut self.people {
             let Some(started) = member.started else {
                 continue;
@@ -135,12 +156,18 @@ impl Roster {
                 now_s(),
                 version(),
             ) {
-                member.dir.save_character(&new)?;
+                if let Err(e) = member.dir.save_character(&new) {
+                    result = Err(solvane_rules::save::SaveError(format!(
+                        "{}: {}",
+                        new.name, e.0
+                    )));
+                    continue;
+                }
                 member.save = new;
                 member.started = Some(played);
             }
         }
-        Ok(())
+        result
     }
 
     pub fn draw(
@@ -263,5 +290,79 @@ impl Roster {
             return Some(MenuPick::Part);
         }
         None
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::fs;
+
+    #[test]
+    #[ignore = "slow: loads the rules and rotates real character saves"]
+    fn roster_round_trip_keeps_originals_and_cancels_exit_on_error() {
+        let r = Box::leak(Box::new(Rules::load(root().join("../data")).unwrap()));
+        let folder =
+            std::env::temp_dir().join(format!("solvane-roster-{}-{}", std::process::id(), now_s()));
+        fs::create_dir(&folder).unwrap();
+        let saves = SaveDir::new(&folder, r);
+        let hero = demo_character(r, "Dawn", "elf", "magician", 1).unwrap();
+        let mut visitor = demo_character(r, "Reed", "human", "cleric", 2).unwrap();
+        visitor.gm = true;
+        visitor.played_s = 90.;
+        saves.save_character(&hero).unwrap();
+        let original = saves.save_character(&visitor).unwrap();
+        let before = fs::read(&original).unwrap();
+        let mut roster = Roster::load(r, &saves, &hero).unwrap();
+        assert_eq!(roster.people.len(), 4);
+        let mut host = Host::new(r, solvane_game::host::OpenGround, "Downs", vec![]);
+        host.join_saved(&hero, [0.; 3], 0.).unwrap();
+        for name in ["Bram", "Orin", "Reed"] {
+            roster.selection = roster
+                .people
+                .iter()
+                .position(|p| p.save.name == name)
+                .unwrap();
+            let guest = roster.recruit(10.).unwrap();
+            assert!(roster.recruit(10.).is_none());
+            assert!(!guest.gm && guest.played_s == 0.);
+            host.join_saved(&guest, [0.; 3], 0.).unwrap();
+        }
+        let blocked = roster.people[roster.selection].dir.root.clone();
+        fs::create_dir_all(blocked.parent().unwrap()).unwrap();
+        fs::write(&blocked, b"not a directory").unwrap();
+        for (i, request) in [None, Some(true), Some(false)].into_iter().enumerate() {
+            let mut leave = request;
+            let mut advanced = hero.clone();
+            advanced.played_s = 20. + i as f64;
+            let primary = saves.save_character(&advanced).map(|_| ());
+            assert!(roster
+                .finish_save(primary, &host, "map", advanced.played_s, &mut leave)
+                .is_err());
+            assert_eq!(leave, None);
+            assert_eq!(
+                saves
+                    .load_character(&hero.file_stem(), version())
+                    .unwrap()
+                    .played_s,
+                advanced.played_s
+            );
+        }
+        fs::remove_file(blocked).unwrap();
+        let mut leave = Some(false);
+        roster
+            .finish_save(Ok(()), &host, "map", 25., &mut leave)
+            .unwrap();
+        assert_eq!(leave, Some(false));
+        roster.part();
+        let again = Roster::load(r, &saves, &hero).unwrap();
+        for p in again.people {
+            assert_eq!(
+                p.save.played_s,
+                if p.save.name == "Nessa" { 0. } else { 15. }
+            );
+        }
+        assert_eq!(before, fs::read(original).unwrap());
+        fs::remove_dir_all(folder).unwrap();
     }
 }

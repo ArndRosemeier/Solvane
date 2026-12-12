@@ -4,6 +4,26 @@ Agreed with Arnd on 2026-12-06. The discussion copy, with the UI concept picture
 the Claude Doc "Solvane alpha: implementation plan" (https://claude.ai/artifact/5ig5UrmSDSK2ibsBhbKz91).
 This file is the version later work builds from; change it here when a decision changes.
 
+## Veridia playtest route (December 12)
+
+At level one, look for a gold mantle at market. Ask Nellis Stern in Valenport,
+Fenna Crust in Brambleford, Urda Redclay in Grom Vash or Bryn Pine in Oakhaven.
+Take the local errand and return to the speaker. Check that the journal points
+you onwards. Recruit company from the pause menu or play alone.
+
+Follow the Downs leads at Millwright's Crossing and the harbour. In Oakhaven,
+follow Aldric Thorne's scout report through Split-Tooth and the mouth of the
+Gnollcrag. Finish **The Gorge Watch**, **The Kennel Watch** and **The Third Call**
+in order. Check that the market hears the outcome after the return from Ironmaw.
+
+The route still needs a timed playthrough. The 17 quests below level 16
+together pay about 8.8% of the XP needed to reach 16, up from 4.5% for
+the original eight. These are upper bounds for quest coverage before the
+final encounter, calculated from quest level and size against the level 1–15
+curve. Most players will visit fewer markets. Record actual discoveries,
+combat XP, travel and recovery separately. Compare the combined quest and
+exploration share to the 35% target before adjusting the curve.
+
 ## The alpha
 
 One playable slice: **Veridia levels 1 to 16** (Valenport, Suncoast Downs, Oakhaven and the Pineward
