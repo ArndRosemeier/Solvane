@@ -279,6 +279,31 @@
     }
   },
   "trophy_value": 0.6,
+  "bags": {
+    "note": "Bags a kill can leave on the body (rules/src/loot.rs roll_bag, its own random stream). Rarity from the rank's table; cells from economy.json inventory.bag_sizes (common = the vendor size). Value = economy.json prices.bag at the mob's level x value_mult.",
+    "drop_chance": {
+      "minion": 0.008,
+      "standard": 0.02,
+      "veteran": 0.05,
+      "boss": 0.15,
+      "sovereign": 0.3
+    },
+    "names": {
+      "common": "Patched Sack",
+      "uncommon": "Stitched Hide Bag",
+      "rare": "Waywarden's Pack",
+      "exquisite": "Loomweave Satchel",
+      "mythic": "Bag of Folded Leagues"
+    },
+    "value_mult": {
+      "common": 1.0,
+      "uncommon": 1.6,
+      "rare": 2.6,
+      "exquisite": 4.5,
+      "mythic": 8.0
+    },
+    "weight": 1.0
+  },
   "seeded": {
     "boss_first_kill": 1.0,
     "boss_repeat": 0.35,

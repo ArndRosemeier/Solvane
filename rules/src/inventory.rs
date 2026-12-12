@@ -442,6 +442,25 @@ impl Inventory {
         self.bags.len()
     }
 
+    /// Puts the bag `id` (in a carrying cell) onto the back when a bag slot is
+    /// free, so a bought or looted bag adds its cells at once. Returns the slot.
+    pub fn wear_bag(&mut self, rules: &Rules, id: ItemId) -> Option<u8> {
+        let from = self.find(id)?;
+        if !matches!(self.get(from)?.thing, Thing::Bag(_)) || matches!(from, Loc::BagSlot(_)) {
+            return None;
+        }
+        let b = (0..self.bags.len() as u8).find(|b| self.bags[*b as usize].is_none())?;
+        self.apply(
+            rules,
+            ItemOp::Move {
+                from,
+                to: Loc::BagSlot(b),
+            },
+        )
+        .ok()
+        .map(|_| b)
+    }
+
     /// Every carrying cell in order (satchel first, then each bag), with its content.
     pub fn cells(&self) -> Vec<(Loc, Option<&Stack>)> {
         let mut out: Vec<(Loc, Option<&Stack>)> = self

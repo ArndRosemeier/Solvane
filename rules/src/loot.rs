@@ -120,6 +120,9 @@ pub struct Drop {
     /// Augment runes (`augments.json` → `runes`), rolled on their own stream.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub runes: Vec<crate::inventory::Goods>,
+    /// Bags (`loot.json` → `bags`), rolled on their own stream.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub bags: Vec<crate::inventory::BagDef>,
 }
 
 /// What `build_item` needs; everything random is already decided except the
@@ -157,6 +160,18 @@ fn uniform(rng: &mut Rng, r: [f32; 2]) -> f32 {
 
 fn int_in(rng: &mut Rng, lo: i32, hi: i32) -> i32 {
     lo + (rng.next_u64() % ((hi - lo + 1).max(1) as u64)) as i32
+}
+
+/// The `economy.json` → `inventory.bag_sizes` key of a bag of `rarity`
+/// (a common bag is the vendor's size).
+pub fn bag_size_key(rarity: Rarity) -> &'static str {
+    match rarity {
+        Rarity::Common => "vendor",
+        Rarity::Uncommon => "uncommon",
+        Rarity::Rare => "rare",
+        Rarity::Exquisite => "exquisite",
+        Rarity::Mythic => "mythic",
+    }
 }
 
 const RARITIES: [Rarity; 5] = [
@@ -270,11 +285,61 @@ impl Rules {
             let class = ctx.looter_class.as_deref();
             runes.extend(self.roll_rune(ctx.rank, ctx.mob_level, class, seed)?);
         }
+        let mut bags = vec![];
+        if ordinary {
+            bags.extend(self.roll_bag(ctx.rank, ctx.mob_level, seed)?);
+        }
         Ok(Drop {
             coin,
             trophies,
             items,
             runes,
+            bags,
+        })
+    }
+
+    /// The bag a kill leaves, if any: its own stream of `seed`, so the rest of
+    /// the drop is the same with or without bags. Rarity from the rank's table,
+    /// cells from `economy.json` → `inventory.bag_sizes`.
+    pub fn roll_bag(
+        &self,
+        rank: Rank,
+        level: u32,
+        seed: u64,
+    ) -> Result<Option<crate::inventory::BagDef>, LoadError> {
+        let b = &self.loot.bags;
+        let mut rng = Rng::new(seed ^ 0x4241_4753_u64.wrapping_mul(0xD6E8_FEB8_6659_FD93));
+        if !rng.chance(b.drop_chance.get(&rank).copied().unwrap_or(0.0)) {
+            return Ok(None);
+        }
+        let odds: Vec<(Rarity, f32)> = RARITIES
+            .iter()
+            .map(|r| (*r, self.loot.ranks[&rank].rarity[r]))
+            .collect();
+        let rarity = odds[pick(&mut rng, &odds).unwrap_or(0)].0;
+        self.loot_bag(rarity, level).map(Some)
+    }
+
+    /// A bag of `rarity` as a kill of `level` leaves it.
+    pub fn loot_bag(
+        &self,
+        rarity: Rarity,
+        level: u32,
+    ) -> Result<crate::inventory::BagDef, LoadError> {
+        let b = &self.loot.bags;
+        let key = bag_size_key(rarity);
+        let slots = *self.economy.inventory.bag_sizes.get(key).ok_or_else(|| {
+            LoadError(format!("economy.json: inventory.bag_sizes has no `{key}`"))
+        })?;
+        let mult = b.value_mult.get(&rarity).copied().unwrap_or(1.0);
+        Ok(crate::inventory::BagDef {
+            name: b.names.get(&rarity).cloned().unwrap_or_default(),
+            slots,
+            rarity: Some(rarity),
+            value: ((self.price("bag", level)? as f64) * mult as f64)
+                .round()
+                .max(1.0) as u64,
+            weight: b.weight,
         })
     }
 
