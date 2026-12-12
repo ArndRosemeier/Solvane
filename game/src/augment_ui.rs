@@ -342,7 +342,8 @@ impl AugmentUi {
                 _ => {
                     self.focus = None;
                     self.open = true;
-                    self.pet_info.open(self.rules, "earth_elemental", 10, Some("magician"));
+                    self.pet_info
+                        .open(self.rules, "earth_elemental", 10, Some("magician"), None);
                 }
             }
             self.demo_step += 1;
@@ -1008,7 +1009,10 @@ impl AugmentUi {
         );
         if out.pet_info {
             if let Some(p) = d.pet.clone() {
-                self.pet_info.open(rules, &p, v.level, Some(v.class));
+                // The pet as the picks being edited would make it.
+                let boon = rules.pet_boon(v.class, ab, &self.draft).ok();
+                self.pet_info
+                    .open(rules, &p, v.level, Some(v.class), boon.as_ref());
             }
         }
         ui.paragraph(pos2(x, r.max.y - 38.0), w, hint, "quiet");

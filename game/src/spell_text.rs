@@ -54,6 +54,9 @@ pub struct PetDetails {
     pub specials: Vec<String>,
     /// The owner's abilities and masteries that work on this pet.
     pub owner: Vec<String>,
+    /// What the pet augments on its summoning spell give, on the pet and
+    /// on its owner while it is out, and what they cost.
+    pub boons: Vec<String>,
     /// How pets behave in general: commands, death, logout, rest.
     pub rules: Vec<String>,
 }
@@ -826,6 +829,7 @@ pub fn pet_details(
     pet: &str,
     level: u32,
     class: Option<&str>,
+    boon: Option<&solvane_rules::augments::PetBoon>,
 ) -> Option<PetDetails> {
     let def = rules.pet(pet).ok()?;
     let sheet = rules.pet_sheet(pet, level.max(1)).ok()?;
@@ -948,6 +952,24 @@ pub fn pet_details(
             }
         }
     }
+    let mut boons = vec![];
+    if let Some(b) = boon {
+        for (list, whose) in [
+            (&b.pet, "On your pet"),
+            (&b.owner, "On you while it is out"),
+        ] {
+            for st in list.iter() {
+                let mut v = vec![];
+                cx.status(st, &mut v);
+                for l in v {
+                    let l = l
+                        .replace("While it is on: ", "")
+                        .replace("While it is on, ", "");
+                    boons.push(format!("{whose}: {}", lower_first(&l)));
+                }
+            }
+        }
+    }
     let pr = &rules.mobs.pet_rules;
     let mut prules = vec![
         "Orders on the pet bar: Attack my target, Stay here, Follow; stances Aggressive, Defensive, Passive".to_string(),
@@ -977,6 +999,7 @@ pub fn pet_details(
         attacks,
         specials,
         owner,
+        boons,
         rules: prules,
     })
 }
@@ -1034,7 +1057,7 @@ mod tests {
                     assert!(!l.contains("Some(") && !l.contains("NaN"), "{}: {l}", a.id);
                 }
                 if let Some(p) = &d.pet {
-                    let pd = pet_details(r, p, 30, Some(&c.id)).expect("pet");
+                    let pd = pet_details(r, p, 30, Some(&c.id), None).expect("pet");
                     if std::env::var("SPELL_TEXT_DUMP").is_ok() {
                         println!("{pd:#?}");
                     }

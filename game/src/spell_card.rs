@@ -209,8 +209,16 @@ pub struct PetInfo {
 
 impl PetInfo {
     /// Opens it on pet `pet` for an owner of `level` (`class`: the owner's).
-    pub fn open(&mut self, rules: &Rules, pet: &str, level: u32, class: Option<&str>) {
-        self.shown = pet_details(rules, pet, level, class);
+    /// `boon`: what the pet augments picked on the summoning spell give.
+    pub fn open(
+        &mut self,
+        rules: &Rules,
+        pet: &str,
+        level: u32,
+        class: Option<&str>,
+        boon: Option<&solvane_rules::augments::PetBoon>,
+    ) {
+        self.shown = pet_details(rules, pet, level, class, boon);
         self.scroll = 0.0;
     }
 
@@ -262,6 +270,12 @@ impl PetInfo {
         if !p.specials.is_empty() {
             items.push(Item::Heading("Specials".into()));
             for l in &p.specials {
+                items.push(Item::Para(format!("{l}."), "body", true));
+            }
+        }
+        if !p.boons.is_empty() {
+            items.push(Item::Heading("From your augments".into()));
+            for l in &p.boons {
                 items.push(Item::Para(format!("{l}."), "body", true));
             }
         }
@@ -341,7 +355,7 @@ impl SpellInfo {
         if out.pet_info {
             if let Some(p) = pet {
                 let (lv, class) = self.owner.clone();
-                self.pet.open(rules, &p, lv, Some(&class));
+                self.pet.open(rules, &p, lv, Some(&class), None);
             }
         }
         if win.closed {
