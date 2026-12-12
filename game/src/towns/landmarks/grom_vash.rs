@@ -14,6 +14,7 @@ use solvane_areas::continent::Continent;
 use std::f32::consts::{FRAC_PI_2, PI, TAU};
 
 mod crown;
+mod landing;
 mod tents;
 
 /// Mutate only via build. Meshes share the hall's local axes (+Z in,
@@ -542,6 +543,7 @@ pub(super) fn build(plan: &TownPlan, land: &Continent, art: &mut Art) -> EngineR
         let wall = Vec3::new(side * (hu - 0.16), 5.45, side * 0.58);
         awning(&mut h, wall, -side * FRAC_PI_2, hv * 0.43, 3.65)?;
     }
+    landing::build(&mut h, b, roof)?;
     tents::build(plan, b, land, art, &mut h, anchor)?;
     h.finish(anchor, art)
 }

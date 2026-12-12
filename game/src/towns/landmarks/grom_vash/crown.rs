@@ -8,7 +8,7 @@ use std::f32::consts::TAU;
 
 /// Bend the horn out of its socket then turn the tip back towards its
 /// partner. The short bronze sleeve and the enamel share their end ring.
-fn tusk(h: &mut Hall, frame: Mat4, hand: f32, size: f32) -> EngineResult<()> {
+pub(super) fn tusk(h: &mut Hall, frame: Mat4, hand: f32, size: f32) -> EngineResult<()> {
     let sections = [
         (0., -0.07, 0.138),
         (0.094, 0.16, 0.129),
