@@ -24,6 +24,12 @@
     "move_speed": 5.0,
     "reach": 3.0
   },
+  "fledgling": {
+    "note": "Mobs of the first levels are softer (Arnd, 2026-12-12): new characters start with only a weapon, and gear up to iLvl 6 is plain (items.json mundane). At level 1 a mob has hp and damage times the curves'; both rise evenly to 1 at level until. Tuned so a level 1 character with only its weapon wins most even fights (rules/tests/first_steps.rs).",
+    "until": 10,
+    "hp": 0.6,
+    "damage": 0.6
+  },
   "ranks": {
     "minion": {
       "hp": 0.55,

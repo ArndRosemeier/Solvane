@@ -17,7 +17,7 @@ rules for saving (when, who owns what, backups) are in `data/session.json` and
 - The figure stands on a bronze dais in a misty night showroom and turns when dragged. Layout and
   look from `calibration/front_end/` (concept views, paint-over and its work list).
 - `Rules::new_character` makes the character: level `character.json` `start.level` (10 in the
-  alpha), its class kit (`Inventory::starting`), standing with every faction.
+  alpha), a plain weapon of its class and nothing else (`Inventory::new_character`, Arnd 2026-12-12: armour comes from hunting), standing with every faction.
 
 ## Looks: how a made character reaches the world
 

@@ -2478,6 +2478,74 @@
       "note": "Camps of 3-6 in gullies, at the Goblin Scrap Heap and wall stubs."
     },
     {
+      "id": "restless_bones",
+      "name": "Restless bones",
+      "family": "skeleton",
+      "levels": [
+        1,
+        4
+      ],
+      "rank": "standard",
+      "where": [
+        "valenport_the_harbor_wards",
+        "brambleford_vale",
+        "oakhaven_the_pineward_march",
+        "grom_vash_the_red_crags"
+      ],
+      "faction": "ossuary_court",
+      "gear_chance": 0.35,
+      "note": "Old dead that will not lie still in the fields round the start towns, still in scraps of the armour they were buried in. Start-town hunting that drops plain armour (Arnd, 2026-12-12: new characters start with only a weapon). A starter kind of the start towns' rings (starter_rings.json)."
+    },
+    {
+      "id": "cliff_bandit_footpad",
+      "name": "Cliff-Bandit footpad",
+      "family": "humanoid",
+      "levels": [
+        1,
+        4
+      ],
+      "rank": "standard",
+      "where": [
+        "valenport_the_harbor_wards"
+      ],
+      "faction": "cliff_bandits",
+      "gear_chance": 0.35,
+      "note": "Young Cliff-Bandits who rob travellers on Valenport's landward roads. Start-town hunting that drops plain armour (Arnd, 2026-12-12: new characters start with only a weapon). A starter kind of the start towns' rings (starter_rings.json)."
+    },
+    {
+      "id": "red_briar_cutpurse",
+      "name": "Red-Briar cutpurse",
+      "family": "humanoid",
+      "levels": [
+        1,
+        4
+      ],
+      "rank": "standard",
+      "where": [
+        "brambleford_vale",
+        "oakhaven_the_pineward_march"
+      ],
+      "faction": "red_briar_highwaymen",
+      "gear_chance": 0.35,
+      "note": "Red-Briar hangers-on who lurk on the lanes outside Brambleford and Oakhaven. Start-town hunting that drops plain armour (Arnd, 2026-12-12: new characters start with only a weapon). A starter kind of the start towns' rings (starter_rings.json)."
+    },
+    {
+      "id": "blood_fang_whelp",
+      "name": "Blood-Fang whelp",
+      "family": "humanoid",
+      "levels": [
+        1,
+        4
+      ],
+      "rank": "standard",
+      "where": [
+        "grom_vash_the_red_crags"
+      ],
+      "faction": "blood_fang_exiles",
+      "gear_chance": 0.35,
+      "note": "Untried Blood-Fang exiles skulking in the scrub below Grom-Vash. Start-town hunting that drops plain armour (Arnd, 2026-12-12: new characters start with only a weapon). A starter kind of the start towns' rings (starter_rings.json)."
+    },
+    {
       "id": "forest_sprite",
       "name": "Forest sprite",
       "family": "treant",

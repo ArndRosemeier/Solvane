@@ -1,5 +1,5 @@
 {
-  "note": "Drops, affixes, aspects, regional bias and seeded items (GAPS LOT-01, LOT-05..07, LOT-12..13). The roller is rules/src/loot.rs. Data wins over the bible.",
+  "note": "Drops, affixes, aspects, regional bias and seeded items (GAPS LOT-01, LOT-05..07, LOT-12..13). The roller is rules/src/loot.rs. Data wins over the bible. Magic items (Uncommon and better) are rare from ordinary mobs so they feel special (Arnd, 2026-12-12): about 1 in 6 item drops of a Standard, 1 in 14 of a minion; bosses keep theirs. Very low level drops are plain: items.json mundane.",
   "ranks": {
     "minion": {
       "item_chance": 0.06,
@@ -10,9 +10,9 @@
       "coin_chance": 0.5,
       "coin": 0.5,
       "rarity": {
-        "common": 0.8,
-        "uncommon": 0.18,
-        "rare": 0.02,
+        "common": 0.93,
+        "uncommon": 0.065,
+        "rare": 0.005,
         "exquisite": 0.0,
         "mythic": 0.0
       }
@@ -26,10 +26,10 @@
       "coin_chance": 0.75,
       "coin": 1.0,
       "rarity": {
-        "common": 0.62,
-        "uncommon": 0.31,
-        "rare": 0.065,
-        "exquisite": 0.005,
+        "common": 0.84,
+        "uncommon": 0.14,
+        "rare": 0.018,
+        "exquisite": 0.002,
         "mythic": 0.0
       }
     },
@@ -42,10 +42,10 @@
       "coin_chance": 0.9,
       "coin": 2.5,
       "rarity": {
-        "common": 0.3,
-        "uncommon": 0.47,
-        "rare": 0.19,
-        "exquisite": 0.04,
+        "common": 0.6,
+        "uncommon": 0.3,
+        "rare": 0.09,
+        "exquisite": 0.01,
         "mythic": 0.0
       }
     },

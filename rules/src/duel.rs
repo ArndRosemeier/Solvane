@@ -76,13 +76,19 @@ const PREP_LIMIT: f32 = 30.0;
 const PREP_IDLE: f32 = 2.0;
 
 pub fn duel(rules: &Rules, spec: &DuelSpec) -> Result<DuelResult, LoadError> {
-    let mut player_sheet = rules.player_sheet(
-        &spec.class,
-        &spec.race,
-        spec.level,
-        spec.gear,
-        &spec.difficulty,
-    )?;
+    let gear = rules.model_gear(&spec.class, spec.level, spec.gear)?;
+    duel_wearing(rules, spec, &gear)
+}
+
+/// [`duel`] with the player wearing `gear` (real items: [`Rules::worn_gear`])
+/// instead of the model kit `spec.gear` names.
+pub fn duel_wearing(
+    rules: &Rules,
+    spec: &DuelSpec,
+    gear: &crate::sheet::GearSum,
+) -> Result<DuelResult, LoadError> {
+    let mut player_sheet =
+        rules.player_sheet_with(&spec.class, &spec.race, spec.level, gear, &spec.difficulty)?;
     for id in &spec.aspects {
         let a = rules
             .loot

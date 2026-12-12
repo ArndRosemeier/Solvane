@@ -25,11 +25,11 @@
   "sell_ratio": 0.25,
   "kills_per_hour": 50,
   "wage": {
-    "a": 247.5,
-    "b": 56.17,
-    "c": 2.617
+    "a": 219.2,
+    "b": 46.63,
+    "c": 2.544
   },
-  "wage_note": "Expected copper per hour at level L from even-con Standard humanoid kills (coin, trophies and selling the drops) at kills_per_hour. A pin keeps it within 15% of what loot.json actually pays.",
+  "wage_note": "Expected copper per hour at level L from even-con Standard humanoid kills (coin, trophies and selling the drops) at kills_per_hour. A pin keeps it within 5% of what loot.json actually pays (refitted 2026-12-12 when magic drops became rarer and the first levels' drops plain).",
   "price_mods": {
     "faction": {
       "ally": -0.15,
