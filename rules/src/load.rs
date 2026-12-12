@@ -467,6 +467,37 @@ impl Rules {
                 return err(format!("loot.json: ranks.{rank:?}.items is [min, max]"));
             }
         }
+        for rank in [
+            Rank::Minion,
+            Rank::Standard,
+            Rank::Veteran,
+            Rank::Boss,
+            Rank::Sovereign,
+        ] {
+            match lt.bags.drop_chance.get(&rank) {
+                Some(p) if (0.0..=1.0).contains(p) => {}
+                _ => return err(format!("loot.json: bags.drop_chance needs {rank:?} in 0..1")),
+            }
+        }
+        for r in rar {
+            if lt.bags.names.get(&r).is_none_or(|n| n.is_empty()) {
+                return err(format!("loot.json: bags.names has no {r:?}"));
+            }
+            if lt.bags.value_mult.get(&r).is_none_or(|m| *m <= 0.0) {
+                return err(format!("loot.json: bags.value_mult needs {r:?} above 0"));
+            }
+            if !self
+                .economy
+                .inventory
+                .bag_sizes
+                .contains_key(crate::loot::bag_size_key(r))
+            {
+                return err(format!(
+                    "economy.json: inventory.bag_sizes has no `{}` (loot bags)",
+                    crate::loot::bag_size_key(r)
+                ));
+            }
+        }
         for f in &self.mobs.families {
             if !lt.mob_families.contains_key(&f.id) {
                 return err(format!("loot.json: mob_families has no `{}`", f.id));

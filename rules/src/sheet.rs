@@ -549,7 +549,8 @@ impl Rules {
         let power = self.power(Side::Mob, difficulty)?;
         let cv = &self.mobs.curves;
         let lv = level as f32;
-        let dmg_scale = r.damage * f.damage;
+        let (soft_hp, soft_dmg) = self.mobs.fledgling.at(level);
+        let dmg_scale = r.damage * f.damage * soft_dmg;
         let mut resist = BTreeMap::new();
         for ch in [
             ResistChannel::Fire,
@@ -583,7 +584,7 @@ impl Rules {
             is_mob: true,
             tags,
             attrs: BTreeMap::new(),
-            max_hp: cv.hp.at(lv) * r.hp * f.hp,
+            max_hp: cv.hp.at(lv) * r.hp * f.hp * soft_hp,
             armor: self.armor_for(cv.mitigation, lv),
             resist,
             weapon_dps: cv.dps.at(lv) * dmg_scale,

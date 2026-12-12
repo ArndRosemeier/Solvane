@@ -235,7 +235,7 @@ impl Rules {
             let worn = inventory
                 .worn_at(paperdoll_index(slot))
                 .and_then(|s| s.thing.gear());
-            if worn.is_some_and(|old| old.ilvl >= ilvl || old.rarity > Rarity::Uncommon) {
+            if worn.is_some_and(|old| old.ilvl >= ilvl || old.rarity > Rarity::Common) {
                 continue;
             }
             let bases = self.kit_bases(class, slot)?;
@@ -247,12 +247,33 @@ impl Rules {
             else {
                 continue;
             };
-            let piece = self.kit_piece(base, ilvl, Rarity::Uncommon, seed)?;
+            let piece = self.kit_piece(base, ilvl, Rarity::Common, seed)?;
             if inventory.is_upgrade(self, &piece) {
                 return Ok(Some(piece));
             }
         }
         Ok(None)
+    }
+
+    /// What a new character of `class` starts with (Arnd, 2026-12-12): one plain Common
+    /// weapon of its fighting style at the start level, as (paperdoll slot, item); a
+    /// bow for an archer. No armour: that comes from hunting. Same seed, same weapon.
+    pub fn starting_weapon(&self, class: &str, seed: u64) -> Result<(Slot, Item), LoadError> {
+        let cl = self.class(class)?;
+        let slot = if cl.weapon.style == WeaponStyle::Ranged {
+            Slot::Ranged
+        } else {
+            Slot::MainHand
+        };
+        let bases = self.kit_bases(class, slot)?;
+        if bases.is_empty() {
+            return Err(LoadError(format!("no starting weapon fits a {class}")));
+        }
+        let mut rng = Rng::new(seed);
+        let base = bases[(rng.next_u64() % bases.len() as u64) as usize];
+        let ilvl = self.character.start.level;
+        let item = self.kit_piece(base, ilvl, Rarity::Common, rng.next_u64())?;
+        Ok((slot, item))
     }
 
     /// A full kit for `class` at `ilvl` and `rarity`, one item per paperdoll slot it can

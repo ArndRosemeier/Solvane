@@ -1,0 +1,29 @@
+{
+  "note": "Wanders a round of its home near a start town (starter_rings.json). Drops plain armour now and then.",
+  "id": "starter_bones",
+  "name": "Restless bones",
+  "patrol": {
+    "legs": [
+      4,
+      6
+    ],
+    "leg_m": [
+      25,
+      55
+    ],
+    "pause_s": [
+      6,
+      16
+    ],
+    "file_m": 1.8
+  },
+  "mobs": [
+    {
+      "creature": "restless_bones",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}

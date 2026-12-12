@@ -105,11 +105,41 @@ pub struct InventoryView {
     pub worn: Vec<Option<Card>>,
     /// Carrying cells in order (satchel, then bags).
     pub cells: Vec<(Loc, Option<Card>)>,
+    /// The bag slots, in order.
+    pub bags: Vec<BagView>,
     pub coin: String,
     /// The character sheet: (name, value) pairs, in order.
     pub stats: Vec<(String, String)>,
     /// Loot within reach.
     pub loot: Option<LootView>,
+}
+
+/// Columns and cell size of a grid of `n` cells that fits `w` × `h`: at
+/// least `min_cols` columns, cells at most `max_cell`, as large as fit. More
+/// bags make more columns of smaller cells rather than running off the window.
+pub fn fit_grid(n: usize, w: f32, h: f32, gap: f32, min_cols: usize, max_cell: f32) -> (usize, f32) {
+    let size = |cols: usize| {
+        let rows = n.div_ceil(cols).max(1) as f32;
+        ((w - gap * (cols - 1) as f32) / cols as f32)
+            .min((h - gap * (rows - 1.0)) / rows)
+            .min(max_cell)
+    };
+    let min_cols = min_cols.max(1);
+    let (cols, cell) = (min_cols..=n.max(min_cols))
+        .map(|c| (c, size(c)))
+        .fold((min_cols, f32::MIN), |best, c| if c.1 > best.1 + 0.01 { c } else { best });
+    (cols, cell.max(20.0))
+}
+
+/// One bag slot of the inventory screen.
+#[derive(Clone, Debug, PartialEq)]
+pub struct BagView {
+    /// The bag worn there.
+    pub card: Option<Card>,
+    /// Its cells: indices into [`InventoryView::cells`].
+    pub cells: std::ops::Range<usize>,
+    /// How many of them hold something.
+    pub used: usize,
 }
 
 /// The loot window of one corpse.
@@ -563,11 +593,44 @@ pub fn inventory(host: &Host, who: PlayerId, looting: Option<UnitId>) -> Option<
         .class(&p.kit.class)
         .map(|c| c.name.clone())
         .unwrap_or_default();
+    let free_slot = (0..inv.bag_slots() as u8).any(|b| inv.get(Loc::BagSlot(b)).is_none());
+    let mut cells: Vec<(Loc, Option<Card>)> = cells;
+    for (l, c) in &mut cells {
+        if let Some(c) = c.as_mut().filter(|c| c.icon == "bag") {
+            let tip = if free_slot {
+                "Click to put it on your back"
+            } else {
+                "Drag it onto a bag slot to swap bags"
+            };
+            if !matches!(l, Loc::BagSlot(_)) {
+                c.lines.push((tip.into(), "quiet"));
+            }
+        }
+    }
+    let bags = (0..inv.bag_slots() as u8)
+        .map(|b| {
+            let first = cells.iter().position(|(l, _)| matches!(l, Loc::Bag { bag, .. } if *bag == b));
+            let n = inv.bag(b).map_or(0, |(_, n)| n as usize);
+            let range = first.map_or(0..0, |f| f..f + n);
+            let used = cells[range.clone()].iter().filter(|(_, c)| c.is_some()).count();
+            let card = inv.get(Loc::BagSlot(b)).and_then(|s| card(host, who, s, false)).map(|mut c| {
+                c.lines.push((format!("{used} of {n} in use"), "quiet"));
+                c.lines.push(("Click to open it; empty it to take it off".into(), "quiet"));
+                c
+            });
+            BagView {
+                card,
+                cells: range,
+                used,
+            }
+        })
+        .collect();
     Some(InventoryView {
         name: p.name.clone(),
         subtitle: format!("{class} · level {}", p.kit.level),
         worn,
         cells,
+        bags,
         coin: coin_text(inv.coin()),
         stats: sheet_stats(host, who),
         loot: looting.and_then(|c| loot(host, who, c)),
@@ -954,4 +1017,23 @@ pub fn bank(host: &Host, who: PlayerId, banker: &str) -> Option<BankView> {
         cells: inv.cells().into_iter().map(cell).collect(),
         coin: inv.coin(),
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::fit_grid;
+
+    #[test]
+    fn many_bag_cells_get_more_columns_and_still_fit() {
+        // The satchel alone keeps the five big columns.
+        let (cols, cell) = fit_grid(16, 400.0, 600.0, 8.0, 5, 76.0);
+        assert_eq!(cols, 5);
+        assert!((cell - 73.6).abs() < 0.01);
+        // Four mythic bags: 80 cells, all inside the window.
+        let (cols, cell) = fit_grid(80, 400.0, 600.0, 8.0, 5, 76.0);
+        let rows = 80usize.div_ceil(cols) as f32;
+        assert!(cols as f32 * cell + (cols - 1) as f32 * 8.0 <= 400.0 + 0.01);
+        assert!(rows * cell + (rows - 1.0) * 8.0 <= 600.0 + 0.01);
+        assert!(cell > 35.0, "cells stay big enough to click: {cell}");
+    }
 }

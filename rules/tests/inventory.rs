@@ -1,7 +1,7 @@
 //! The inventory seam (`Inventory::apply(ItemOp)`) and the sheet built from
 //! worn items. Each test was watched failing once before it was trusted.
 
-use solvane_rules::data::{Attr, Rarity};
+use solvane_rules::data::{Attr, Rank, Rarity};
 use solvane_rules::gear::Worn;
 use solvane_rules::inventory::{
     coin_text, paperdoll_index, BagDef, Goods, Owner, Refusal, Thing, MAIN_HAND, OFF_HAND,
@@ -493,4 +493,86 @@ fn equipping_swaps_the_fighters_sheet() {
         "full health stays full"
     );
     assert!(f.unit(me).sheet().armor > 0.0);
+}
+
+#[test]
+fn loot_bags_have_their_rarity_size_and_roll_on_their_own_stream() {
+    let r = rules();
+    let plain = r.vendor_bag(20).unwrap();
+    for (rarity, key) in [
+        (Rarity::Common, "vendor"),
+        (Rarity::Uncommon, "uncommon"),
+        (Rarity::Rare, "rare"),
+        (Rarity::Exquisite, "exquisite"),
+        (Rarity::Mythic, "mythic"),
+    ] {
+        let b = r.loot_bag(rarity, 20).unwrap();
+        assert_eq!(b.slots, r.economy.inventory.bag_sizes[key], "{rarity:?}");
+        assert_eq!(b.rarity, Some(rarity));
+        assert!(!b.name.is_empty() && b.value >= plain.value);
+    }
+    // Same seed, same bag; a boss leaves one about as often as loot.json says.
+    let mut n = 0;
+    for seed in 0..2000 {
+        let a = r.roll_bag(Rank::Boss, 20, seed).unwrap();
+        assert_eq!(a, r.roll_bag(Rank::Boss, 20, seed).unwrap());
+        n += usize::from(a.is_some());
+    }
+    let want = r.loot.bags.drop_chance[&Rank::Boss] * 2000.0;
+    assert!(
+        (n as f32 - want).abs() < want * 0.3,
+        "{n} bags, want about {want}"
+    );
+}
+
+#[test]
+fn a_new_bag_goes_on_the_back_and_its_things_survive_a_save() {
+    let r = rules();
+    let mut inv = Inventory::new(r, owner("warrior", 12), 0);
+    let bag = Thing::Bag(r.loot_bag(Rarity::Rare, 12).unwrap());
+    let done = inv
+        .apply(
+            r,
+            ItemOp::Take {
+                thing: bag,
+                count: 1,
+            },
+        )
+        .unwrap();
+    assert_eq!(inv.wear_bag(r, done.added.unwrap()), Some(0));
+    assert_eq!(inv.cells().len(), 16 + 12);
+    for seed in 0..17 {
+        inv.apply(
+            r,
+            ItemOp::Take {
+                thing: item("sword_1h", 12, seed),
+                count: 1,
+            },
+        )
+        .unwrap();
+    }
+    assert!(
+        inv.get(Loc::Bag { bag: 0, cell: 0 }).is_some(),
+        "the 17th went into the bag"
+    );
+    let back: Inventory = serde_json::from_str(&serde_json::to_string(&inv).unwrap()).unwrap();
+    assert_eq!(back, inv, "the bag and what it holds come back from a save");
+    // Every slot taken: a new bag stays in its cell.
+    let mut inv = Inventory::new(r, owner("warrior", 12), 0);
+    for _ in 0..5 {
+        let d = inv
+            .apply(
+                r,
+                ItemOp::Take {
+                    thing: Thing::Bag(r.vendor_bag(12).unwrap()),
+                    count: 1,
+                },
+            )
+            .unwrap();
+        inv.wear_bag(r, d.added.unwrap());
+    }
+    assert_eq!(inv.cells().len(), 16 + 4 * 8);
+    assert!(inv
+        .get(Loc::Pack(0))
+        .is_some_and(|s| matches!(s.thing, Thing::Bag(_))));
 }

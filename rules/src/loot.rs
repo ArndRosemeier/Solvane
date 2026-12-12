@@ -40,6 +40,8 @@ pub struct DropContext {
     /// The looter has never killed this mob before.
     pub first_kill: bool,
     pub share: DropShare,
+    /// Chance of one more item: a plain piece of armour (bestiary `gear_chance`).
+    pub gear_chance: f32,
 }
 
 impl DropContext {
@@ -55,6 +57,7 @@ impl DropContext {
             seeded_pool: vec![],
             first_kill: false,
             share: DropShare::Both,
+            gear_chance: 0.0,
         }
     }
 }
@@ -120,6 +123,9 @@ pub struct Drop {
     /// Augment runes (`augments.json` → `runes`), rolled on their own stream.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub runes: Vec<crate::inventory::Goods>,
+    /// Bags (`loot.json` → `bags`), rolled on their own stream.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub bags: Vec<crate::inventory::BagDef>,
 }
 
 /// What `build_item` needs; everything random is already decided except the
@@ -157,6 +163,18 @@ fn uniform(rng: &mut Rng, r: [f32; 2]) -> f32 {
 
 fn int_in(rng: &mut Rng, lo: i32, hi: i32) -> i32 {
     lo + (rng.next_u64() % ((hi - lo + 1).max(1) as u64)) as i32
+}
+
+/// The `economy.json` → `inventory.bag_sizes` key of a bag of `rarity`
+/// (a common bag is the vendor's size).
+pub fn bag_size_key(rarity: Rarity) -> &'static str {
+    match rarity {
+        Rarity::Common => "vendor",
+        Rarity::Uncommon => "uncommon",
+        Rarity::Rare => "rare",
+        Rarity::Exquisite => "exquisite",
+        Rarity::Mythic => "mythic",
+    }
 }
 
 const RARITIES: [Rarity; 5] = [
@@ -247,10 +265,22 @@ impl Rules {
             trophies.push((coin_base * self.loot.trophy_value).round().max(1.0) as u64);
         }
         let mut items = vec![];
-        if ordinary && rng.chance(rl.item_chance * fam.item_mult) {
+        let mundane = if ctx.mob_level <= self.items.mundane.max_mob_level {
+            self.items.mundane.item_mult
+        } else {
+            1.0
+        };
+        if ordinary && rng.chance(rl.item_chance * fam.item_mult * mundane) {
             let n = int_in(&mut rng, rl.items[0] as i32, rl.items[1] as i32);
             for _ in 0..n {
                 items.push(self.roll_item(ctx, rng.next_u64())?);
+            }
+        }
+        if ordinary && ctx.gear_chance > 0.0 {
+            // Its own stream: the ordinary drop stays what it was.
+            let mut g = Rng::new(seed ^ 0x6765_6172_6472_6f70);
+            if g.chance(ctx.gear_chance) {
+                items.push(self.roll_armour(ctx, g.next_u64())?);
             }
         }
         if ctx.share != DropShare::OrdinaryOnly && !ctx.seeded_pool.is_empty() {
@@ -270,11 +300,61 @@ impl Rules {
             let class = ctx.looter_class.as_deref();
             runes.extend(self.roll_rune(ctx.rank, ctx.mob_level, class, seed)?);
         }
+        let mut bags = vec![];
+        if ordinary {
+            bags.extend(self.roll_bag(ctx.rank, ctx.mob_level, seed)?);
+        }
         Ok(Drop {
             coin,
             trophies,
             items,
             runes,
+            bags,
+        })
+    }
+
+    /// The bag a kill leaves, if any: its own stream of `seed`, so the rest of
+    /// the drop is the same with or without bags. Rarity from the rank's table,
+    /// cells from `economy.json` → `inventory.bag_sizes`.
+    pub fn roll_bag(
+        &self,
+        rank: Rank,
+        level: u32,
+        seed: u64,
+    ) -> Result<Option<crate::inventory::BagDef>, LoadError> {
+        let b = &self.loot.bags;
+        let mut rng = Rng::new(seed ^ 0x4241_4753_u64.wrapping_mul(0xD6E8_FEB8_6659_FD93));
+        if !rng.chance(b.drop_chance.get(&rank).copied().unwrap_or(0.0)) {
+            return Ok(None);
+        }
+        let odds: Vec<(Rarity, f32)> = RARITIES
+            .iter()
+            .map(|r| (*r, self.loot.ranks[&rank].rarity[r]))
+            .collect();
+        let rarity = odds[pick(&mut rng, &odds).unwrap_or(0)].0;
+        self.loot_bag(rarity, level).map(Some)
+    }
+
+    /// A bag of `rarity` as a kill of `level` leaves it.
+    pub fn loot_bag(
+        &self,
+        rarity: Rarity,
+        level: u32,
+    ) -> Result<crate::inventory::BagDef, LoadError> {
+        let b = &self.loot.bags;
+        let key = bag_size_key(rarity);
+        let slots = *self.economy.inventory.bag_sizes.get(key).ok_or_else(|| {
+            LoadError(format!("economy.json: inventory.bag_sizes has no `{key}`"))
+        })?;
+        let mult = b.value_mult.get(&rarity).copied().unwrap_or(1.0);
+        Ok(crate::inventory::BagDef {
+            name: b.names.get(&rarity).cloned().unwrap_or_default(),
+            slots,
+            rarity: Some(rarity),
+            value: ((self.price("bag", level)? as f64) * mult as f64)
+                .round()
+                .max(1.0) as u64,
+            weight: b.weight,
         })
     }
 
@@ -289,6 +369,10 @@ impl Rules {
         let mut rarity = odds[pick(&mut rng, &odds).unwrap_or(0)].0;
         if ctx.dungeon && rng.chance(self.loot.dungeon.upgrade_chance) {
             rarity = next_rarity(rarity);
+        }
+        // The first levels drop plain gear only (items.json `mundane`).
+        if ctx.mob_level <= self.items.mundane.max_mob_level {
+            rarity = Rarity::Common;
         }
         let r = &self.items.rarities[&rarity];
         let spread = int_in(&mut rng, self.items.ilvl_roll[0], self.items.ilvl_roll[1]);
@@ -322,6 +406,43 @@ impl Rules {
         let spec = ItemSpec {
             base: bases[bi].0.to_string(),
             rarity,
+            ilvl,
+            region: ctx.region.clone(),
+            lineage: ctx.lineage.clone(),
+            quality: None,
+            crafted: false,
+        };
+        self.build_item(&spec, rng.next_u64())
+    }
+
+    /// A plain piece of armour from a kill (bestiary `gear_chance`): Common, of
+    /// the looter's own armour weight when there is a looter, at the mob's level.
+    pub fn roll_armour(&self, ctx: &DropContext, seed: u64) -> Result<Item, LoadError> {
+        let mut rng = Rng::new(seed);
+        let weight = match &ctx.looter_class {
+            Some(c) => Some((c.as_str(), self.class(c)?.armor)),
+            None => None,
+        };
+        let mut bases = vec![];
+        for b in self.items.bases.iter().filter(|b| b.drops && b.shield.is_none()) {
+            let Some(w) = b.armor_weight else { continue };
+            if let Some((c, own)) = weight {
+                if w != own || !self.can_use(c, b)? {
+                    continue;
+                }
+            }
+            bases.push((b.id.as_str(), 1.0));
+        }
+        let Some(bi) = pick(&mut rng, &bases) else {
+            return Err(LoadError("items.json: no armour base can drop".into()));
+        };
+        let r = &self.items.rarities[&Rarity::Common];
+        let spread = int_in(&mut rng, self.items.ilvl_roll[0], self.items.ilvl_roll[1]);
+        let ilvl = (ctx.mob_level as i32 + r.ilvl_offset + spread)
+            .clamp(1, self.items.ilvl_max as i32) as u32;
+        let spec = ItemSpec {
+            base: bases[bi].0.to_string(),
+            rarity: Rarity::Common,
             ilvl,
             region: ctx.region.clone(),
             lineage: ctx.lineage.clone(),
@@ -432,7 +553,14 @@ impl Rules {
             }
         };
         let affix_ids = self.pick_affixes(spec, sd.group, n_pre, n_suf, &biases, seeded, rng)?;
-        let minor = seeded.is_none() && !b.implicit.is_empty() && rng.chance(r.minor_chance);
+        // Plain low-level gear (items.json `mundane`): damage or armour, no lines.
+        let plain = seeded.is_none()
+            && spec.rarity == Rarity::Common
+            && spec.ilvl <= self.items.mundane.max_ilvl;
+        let minor = seeded.is_none()
+            && !plain
+            && !b.implicit.is_empty()
+            && rng.chance(r.minor_chance);
         // Budget shares: implicit (or locked), an optional minor, the rest to affixes.
         let (fixed_share, minor_share) = match seeded {
             Some(_) => {
@@ -444,7 +572,7 @@ impl Rules {
                     0.0,
                 )
             }
-            None if b.implicit.is_empty() => (0.0, 0.0),
+            None if plain || b.implicit.is_empty() => (0.0, 0.0),
             None if minor => (r.implicit_share - r.minor_share, r.minor_share),
             None => (r.implicit_share, 0.0),
         };
@@ -751,11 +879,25 @@ impl Rules {
         };
         let trophy =
             fam.trophy_chance as f64 * (coin_base * self.loot.trophy_value as f64).max(1.0);
-        let n_items =
-            rl.item_chance as f64 * fam.item_mult as f64 * (rl.items[0] + rl.items[1]) as f64 / 2.0;
+        // The first levels drop Common only, more often (items.json `mundane`).
+        let mundane = level <= self.items.mundane.max_mob_level;
+        let more = if mundane {
+            self.items.mundane.item_mult as f64
+        } else {
+            1.0
+        };
+        let n_items = rl.item_chance as f64
+            * fam.item_mult as f64
+            * more
+            * (rl.items[0] + rl.items[1]) as f64
+            / 2.0;
         let mut item_value = 0.0;
         for r in RARITIES {
-            let p = rl.rarity[&r] as f64;
+            let p = match (mundane, r) {
+                (false, _) => rl.rarity[&r] as f64,
+                (true, Rarity::Common) => 1.0,
+                (true, _) => 0.0,
+            };
             let il = (level as i32 + self.items.rarities[&r].ilvl_offset).clamp(1, 65) as u32;
             item_value += p * self.item_value(il, r) as f64;
         }

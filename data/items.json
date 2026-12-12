@@ -747,6 +747,12 @@
       "dual_wield": false
     }
   },
+  "mundane": {
+    "note": "Very low level gear is plain (Arnd, 2026-12-12): Common items up to max_ilvl carry no stat lines, only a weapon's damage or a piece's armour; random drops of mobs up to max_mob_level are always Common, and item_mult times as frequent (gear to hunt for, and the same income as before). New characters start with a plain weapon and nothing else (save.rs); their first armour comes from hunting (bestiary gear_chance).",
+    "max_ilvl": 6,
+    "max_mob_level": 5,
+    "item_mult": 1.6
+  },
   "bases": [
     {
       "id": "sword_1h",

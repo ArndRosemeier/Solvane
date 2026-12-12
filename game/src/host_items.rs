@@ -83,8 +83,9 @@ pub fn player_may(op: &ItemOp) -> bool {
     )
 }
 
-/// A player's starting things for `class` at `level`: a kit rolled for them
-/// (Uncommon, the gear the simulator balances against), worn. Same seed, same kit.
+/// A player's starting things for `class` at `level`: at the start level a new
+/// character's plain weapon; above it a kit rolled for them (Uncommon, the gear
+/// the simulator balances against), worn. Same seed, same kit.
 pub fn starting_inventory(
     rules: &Rules,
     class: &str,
@@ -98,6 +99,10 @@ pub fn starting_inventory(
     };
     // Each player's item ids live in their own range, so co-op ids never clash.
     let base = (who.0 as u64 + 1) << 48;
+    // A player at the start level has what a new character has: a plain weapon.
+    if level <= rules.character.start.level {
+        return Inventory::new_character(rules, owner, base, seed).map_err(|e| e.to_string());
+    }
     Inventory::starting(
         rules,
         owner,
@@ -292,6 +297,24 @@ impl Host {
         }
     }
 
+    /// Gives `who` a bag found on a body (the items demo, which shows a bag
+    /// open; a player never asks for one). It goes onto the back when a bag
+    /// slot is free.
+    pub fn grant_bag(&mut self, who: PlayerId, bag: solvane_rules::inventory::BagDef) {
+        if let Some(p) = self.players.get_mut(&who) {
+            let taken = p.inventory.apply(
+                self.rules,
+                ItemOp::Take {
+                    thing: Thing::Bag(bag),
+                    count: 1,
+                },
+            );
+            if let Ok(Some(id)) = taken.map(|d| d.added) {
+                p.inventory.wear_bag(self.rules, id);
+            }
+        }
+    }
+
     fn leave_loot(
         &mut self,
         unit: UnitId,
@@ -324,6 +347,7 @@ impl Host {
         let quests = quest_target
             .into_iter()
             .flat_map(|id| self.quest_drops(who, unit, id));
+        things.extend(drop.bags.into_iter().map(|b| (Thing::Bag(b), 1)));
         let runes = drop.runes.into_iter();
         for g in trophies.chain(runes).chain(quests) {
             let t = Thing::Goods(g);
@@ -335,7 +359,11 @@ impl Host {
         if !things.is_empty() {
             let best = things
                 .iter()
-                .filter_map(|(t, _)| t.gear().map(|g| g.rarity))
+                .filter_map(|(t, _)| match t {
+                    Thing::Gear(g) => Some(g.rarity),
+                    Thing::Bag(b) => b.rarity,
+                    Thing::Goods(_) => None,
+                })
                 .max();
             self.corpses
                 .entry(unit)
@@ -395,7 +423,11 @@ impl Host {
                     count: n,
                 },
             ) {
-                Ok(_) => {
+                Ok(done) => {
+                    // A looted bag goes onto the back when a bag slot is free.
+                    if let Some(id) = done.added {
+                        p.inventory.wear_bag(self.rules, id);
+                    }
                     // A full bag, a disconnect or a fading corpse must never
                     // consume the first reward. Only a successful transfer does.
                     if m.boss && thing.gear().is_some_and(|item| item.seeded.is_some()) {
@@ -737,6 +769,39 @@ mod tests {
     }
 
     #[test]
+    fn a_looted_bag_goes_onto_the_back_and_adds_its_cells() {
+        let mut h = Host::new(rules(), OpenGround, "Downs", vec![]);
+        let me = h.join("Ava", [0.0, 0.0, 0.0], 0.0);
+        let m = h
+            .spawn_mob("redjaw_scout", 9, [0.0, 0.0, 6.0], 0.0, 1, 0)
+            .unwrap();
+        let bag = rules()
+            .loot_bag(solvane_rules::data::Rarity::Uncommon, 9)
+            .unwrap();
+        let cells = bag.slots as usize;
+        let drop = solvane_rules::Drop {
+            coin: 0,
+            trophies: vec![],
+            items: vec![],
+            runes: vec![],
+            bags: vec![bag],
+        };
+        h.leave_loot(m, me, drop, "gnoll", None);
+        let before = h.inventory(me).unwrap().cells().len();
+        stand(&mut h, me, [0.0, 0.0, 4.0]);
+        h.apply_intent(
+            me,
+            Intent::Loot {
+                corpse: m as u32,
+                index: None,
+            },
+        );
+        let inv = h.inventory(me).unwrap();
+        assert!(inv.get(Loc::BagSlot(0)).is_some(), "the bag is worn");
+        assert_eq!(inv.cells().len(), before + cells);
+    }
+
+    #[test]
     fn a_kill_leaves_loot_that_goes_into_the_bags() {
         let mut h = Host::new(rules(), OpenGround, "Downs", vec![]);
         let me = h.join("Ava", [0.0, 0.0, 0.0], 0.0);
@@ -783,13 +848,13 @@ mod tests {
         )));
 
         stand(&mut h, me, [at[0], 0.0, at[2] - 2.0]);
+        // What is carried, a looted bag that went onto the back included.
         let carried = |h: &Host| {
-            h.inventory(me)
-                .unwrap()
-                .cells()
-                .iter()
-                .filter(|(_, s)| s.is_some())
-                .count()
+            let inv = h.inventory(me).unwrap();
+            let worn_bags = (0..inv.bag_slots() as u8)
+                .filter(|b| inv.get(Loc::BagSlot(*b)).is_some())
+                .count();
+            inv.cells().iter().filter(|(_, s)| s.is_some()).count() + worn_bags
         };
         assert_eq!(carried(&h), 0);
         h.apply_intent(

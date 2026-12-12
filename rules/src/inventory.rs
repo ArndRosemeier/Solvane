@@ -367,6 +367,26 @@ impl Inventory {
         Ok(inv)
     }
 
+    /// A new character's things: only its plain starting weapon
+    /// (`Rules::starting_weapon`), worn.
+    pub fn new_character(
+        rules: &Rules,
+        owner: Owner,
+        id_base: u64,
+        seed: u64,
+    ) -> Result<Self, LoadError> {
+        let mut inv = Inventory::new(rules, owner, id_base);
+        let (slot, item) = rules.starting_weapon(&inv.owner.class, seed)?;
+        let id = inv.new_id();
+        inv.worn[paperdoll_index(slot) as usize] = Some(Stack {
+            id,
+            thing: Thing::Gear(Box::new(item)),
+            count: 1,
+            durability: rules.items.durability.max,
+        });
+        Ok(inv)
+    }
+
     fn new_id(&mut self) -> ItemId {
         self.next += 1;
         ItemId(self.id_base + self.next)
@@ -440,6 +460,25 @@ impl Inventory {
 
     pub fn bag_slots(&self) -> usize {
         self.bags.len()
+    }
+
+    /// Puts the bag `id` (in a carrying cell) onto the back when a bag slot is
+    /// free, so a bought or looted bag adds its cells at once. Returns the slot.
+    pub fn wear_bag(&mut self, rules: &Rules, id: ItemId) -> Option<u8> {
+        let from = self.find(id)?;
+        if !matches!(self.get(from)?.thing, Thing::Bag(_)) || matches!(from, Loc::BagSlot(_)) {
+            return None;
+        }
+        let b = (0..self.bags.len() as u8).find(|b| self.bags[*b as usize].is_none())?;
+        self.apply(
+            rules,
+            ItemOp::Move {
+                from,
+                to: Loc::BagSlot(b),
+            },
+        )
+        .ok()
+        .map(|_| b)
     }
 
     /// Every carrying cell in order (satchel first, then each bag), with its content.
