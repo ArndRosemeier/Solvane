@@ -872,26 +872,6 @@ fn clips_on() -> bool {
     setting("SOLVANE_CLIPS").as_deref() != Some("off")
 }
 
-/// The map places quests send players to, each with the ground it takes
-/// (an unknown place is an error: no quest step that can never be done).
-fn quest_places(
-    map: &solvane_areas::world::WorldMap,
-    book: &QuestBook,
-) -> EngineResult<Vec<solvane_game::host::QuestPlace>> {
-    book.places()
-        .into_iter()
-        .map(|id| {
-            let p = (map.places.iter().find(|p| p.id == id))
-                .ok_or_else(|| bad(format!("quests.json: no map place {id}")))?;
-            Ok(solvane_game::host::QuestPlace {
-                radius: p.footprint_m.unwrap_or(40.0).max(25.0),
-                at: p.at,
-                id,
-            })
-        })
-        .collect()
-}
-
 /// A town was drawn: its folk follow (an error if the town has no plan).
 fn folk_come(
     folk: &mut Folk,
@@ -1860,7 +1840,7 @@ fn prepare_play(
     let mut weather_sys = solvane_game::weather::WeatherSystem::new(weather_file, weather_override);
     let quest_book = Arc::new(QuestBook::load(world_dir.join("quests.json"), rules).map_err(bad)?);
     host.set_quests(quest_book.clone());
-    host.set_quest_places(quest_places(&continent.map, &quest_book)?);
+    host.set_quest_places(solvane_game::host::quest_places(&continent.map, &quest_book).map_err(bad)?);
     // Every town's market: its region's level band, and whether it is a capital.
     host.set_markets(
         (continent.map.places.iter())

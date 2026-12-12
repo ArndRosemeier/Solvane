@@ -17,7 +17,7 @@ fn reaction(guards: Guards) -> &'static str {
     }
 }
 
-fn score(value: f32) -> String {
+pub(super) fn score(value: f32) -> String {
     if value == 0. {
         "0".into()
     } else if value.fract() == 0. {

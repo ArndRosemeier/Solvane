@@ -82,7 +82,7 @@ pub use portal::{
     gate_node_id, DoorEnd, DoorLook, Doorway, TravelNode, ATTUNE_M, DOOR_AHEAD_M, GATE_HERE_M,
     HERE_M,
 };
-pub use quests::{QuestPlace, TALK_M};
+pub use quests::{quest_places, QuestPlace, TALK_M};
 pub use swim::{breath_left, breath_step, Swimming, WaterChange};
 pub use xp::XpFrom;
 

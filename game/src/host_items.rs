@@ -14,7 +14,7 @@
 use super::{Event, Host, Refused};
 use crate::intent::PlayerId;
 use serde::{Deserialize, Serialize};
-use solvane_rules::inventory::{Inventory, ItemOp, Loc, Owner, Thing, PAPERDOLL};
+use solvane_rules::inventory::{Inventory, ItemOp, Loc, Owner, Thing};
 use solvane_rules::loot::DropShare;
 use solvane_rules::save::CharacterSave;
 use solvane_rules::{Rules, Sheet, UnitId};
@@ -149,32 +149,7 @@ pub fn upgrades(rules: &Rules, inv: &Inventory) -> Vec<Loc> {
         let Some(item) = s.and_then(|s| s.thing.gear()) else {
             continue;
         };
-        let Ok(base) = rules.base(&item.base) else {
-            continue;
-        };
-        if item.required_level > inv.owner.level
-            || !rules.can_use(&inv.owner.class, base).unwrap_or(false)
-        {
-            continue;
-        }
-        let i = solvane_rules::inventory::paperdoll_index(item.slot);
-        let mut worn: Vec<f32> = vec![];
-        for (j, slot) in PAPERDOLL.iter().enumerate() {
-            let fits = *slot == PAPERDOLL[i as usize];
-            if fits {
-                worn.push(
-                    inv.worn_at(j as u8)
-                        .and_then(|w| w.thing.gear())
-                        .map_or(0.0, |w| w.budget),
-                );
-            }
-        }
-        // A weapon of another hand style is not an upgrade for the bot.
-        let same_hands = inv
-            .worn_at(i)
-            .and_then(|w| w.thing.gear())
-            .is_none_or(|w| w.slot == item.slot);
-        if same_hands && worn.iter().any(|b| item.budget > *b * 1.02) {
+        if inv.is_upgrade(rules, item) {
             out.push(at);
         }
     }
