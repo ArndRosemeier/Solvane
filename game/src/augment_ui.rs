@@ -158,6 +158,8 @@ pub struct BookView<'a> {
     pub class: &'a str,
     pub level: u32,
     pub picks: &'a Picks,
+    /// Priced augments learned from runes (neutral ones need none).
+    pub learned: &'a std::collections::BTreeSet<String>,
     /// The change under way: ability, seconds left, seconds in all.
     pub busy: Option<(&'a str, f32, f32)>,
     pub fighting: bool,
@@ -365,6 +367,13 @@ impl AugmentUi {
                 format!("{} is changed", name(ability))
             }
             Event::AugmentRefused { who, why } if *who == me => why.clone(),
+            Event::AugmentLearned { who, augment } if *who == me => {
+                let n = self
+                    .rules
+                    .augment(augment)
+                    .map_or(augment.as_str(), |a| &a.name);
+                format!("You learned {n}: it can go on your abilities now (K)")
+            }
             _ => return,
         };
         self.notes.push((text, now));
@@ -669,19 +678,28 @@ impl AugmentUi {
             let at = at + vec2(0.0, 30.0 * (1.0 - k));
             let hit = ui.hit_disc(("aug-tray", i), at, 36.0);
             let over = hit.hovered;
-            let can = left > 0;
+            let known = d.price.is_free() || v.learned.contains(&d.id);
+            let can = left > 0 && known;
             let pulse = if d.price.is_free() {
                 1.0 + 0.03 * (now * 2.0 + i as f32).sin()
             } else {
                 1.0
             };
             let s = 72.0 * pulse * if over && can { 1.12 } else { 1.0 };
-            let alpha = k * if can { 1.0 } else { 0.4 };
+            let alpha = k * if can {
+                1.0
+            } else if known {
+                0.4
+            } else {
+                0.25
+            };
             if let Some(e) = self.emblem(&d.id) {
                 ui.picture(Rect::from_center_size(at, vec2(s, s)), &e, alpha);
             }
             let (tag, col) = if d.price.is_free() {
                 ("FREE".to_string(), ui.skin().color("moon"))
+            } else if !known {
+                ("NEEDS RUNE".to_string(), ui.skin().color("text_dim"))
             } else {
                 (price_of(d), ui.skin().color("gold"))
             };
@@ -807,7 +825,7 @@ impl AugmentUi {
             ui.paragraph(
                 pos2(x, y),
                 w,
-                "Point at an augment to see what it does and what it costs. Silver ones are free: they keep the ability as quick and cheap as it is.",
+                "Point at an augment to see what it does and what it costs. Silver ones are free: they keep the ability as quick and cheap as it is. The others are learned from runes, found on kills or bought.",
                 "quiet",
             );
             return;
@@ -880,8 +898,11 @@ impl AugmentUi {
             y += 30.0;
         }
         y += 10.0;
+        let known = d.price.is_free() || v.learned.contains(&d.id);
         let hint = if on {
             "On the ability. Click it on the ring to take it off.".to_string()
+        } else if !known {
+            "Not learned yet. Find its rune on a kill, or buy one when a merchant has it (rare), and click the rune in your bags.".to_string()
         } else if left > 0 {
             "Click to add it.".to_string()
         } else {

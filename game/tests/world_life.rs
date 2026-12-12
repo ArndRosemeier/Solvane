@@ -35,12 +35,25 @@ fn looks() -> CreatureLooks {
 /// The land as the game has it (the continent baked coarse, for speed).
 fn land() -> &'static CritterLand {
     static L: OnceLock<CritterLand> = OnceLock::new();
-    L.get_or_init(|| {
-        let map = WorldMap::load(&data(), "veridia").unwrap();
-        let area = Arc::new(Area::load(&data().join("areas"), &map.maps[0].id).unwrap());
-        let continent = Arc::new(Continent::new(map, Some(area.clone()), 16.0));
-        CritterLand { area, continent }
-    })
+    L.get_or_init(|| build_land(true))
+}
+
+fn build_land(with_hollows: bool) -> CritterLand {
+    let map = WorldMap::load(&data(), "veridia").unwrap();
+    let area = Arc::new(Area::load(&data().join("areas"), &map.maps[0].id).unwrap());
+    let mut terrain = Continent::new(map, Some(area.clone()), 16.0);
+    if with_hollows {
+        let hollows = solvane_areas::dungeon::Warren::hollows(
+            &data().join("world/veridia/hollows.json"),
+            &terrain,
+        )
+        .unwrap();
+        terrain = terrain.with_dungeons(hollows.into_iter().map(Arc::new).collect());
+    }
+    CritterLand {
+        area,
+        continent: Arc::new(terrain),
+    }
 }
 
 #[test]
@@ -61,6 +74,11 @@ fn the_worlds_camps_fit_their_region_and_its_levels() {
         let lvl = (field.at(&land.continent, c.at))
             .clamp(region.levels[0] as f32, region.levels[1] as f32);
         for m in &c.mobs {
+            // A start town's roamer: a boss stronger than its ring, out now and then.
+            if c.window.is_some() {
+                assert!(rules().boss(&m.creature).is_ok(), "{}", c.id);
+                continue;
+            }
             // A named rare (rares.json): a boss of the region, inside its band.
             if let Ok(b) = rules().boss(&m.creature) {
                 assert_eq!(
@@ -98,8 +116,13 @@ fn the_worlds_camps_fit_their_region_and_its_levels() {
                 region.id,
                 region.levels
             );
+            // Hand-placed life (map places, story pockets) keeps the
+            // regions' own level near a start town's ring.
+            let own = field
+                .regions_at(&land.continent, c.at)
+                .clamp(region.levels[0] as f32, region.levels[1] as f32);
             assert!(
-                (m.level as f32 - lvl).abs() <= 2.5,
+                (m.level as f32 - lvl).abs() <= 2.5 || (m.level as f32 - own).abs() <= 2.5,
                 "{}: {} at level {} where the land is level {lvl:.1}",
                 c.id,
                 m.creature,
@@ -109,7 +132,7 @@ fn the_worlds_camps_fit_their_region_and_its_levels() {
         // A start town's ring comes close to its own town on purpose
         // (starter_rings.json, checked in start_towns_have_dense_low_level_rings).
         for p in map.places.iter().filter(|p| p.kind == "settlement") {
-            if c.starter && c.id.starts_with(&format!("{}_start_", p.id)) {
+            if c.starter && c.id.starts_with(&format!("{}_", p.id)) {
                 continue;
             }
             let d = (p.at[0] - c.at[0]).hypot(p.at[1] - c.at[1]) - p.footprint_m.unwrap_or(0.0);
@@ -120,9 +143,28 @@ fn the_worlds_camps_fit_their_region_and_its_levels() {
     for (i, a) in camps.iter().enumerate() {
         for b in &camps[i + 1..] {
             let d = (a.at[0] - b.at[0]).hypot(a.at[1] - b.at[1]);
-            assert!(d >= 40.0, "{} and {} are only {d:.0} m apart", a.id, b.id);
+            // A start town's ring packs its groups closer (starter_rings.json gap_m).
+            // A roamer walks the whole ring, past everything in it.
+            if a.window.is_some() || b.window.is_some() {
+                continue;
+            }
+            let least = if a.starter || b.starter {
+                ring_gap()
+            } else {
+                40.0
+            };
+            assert!(d >= least, "{} and {} are only {d:.0} m apart", a.id, b.id);
         }
     }
+}
+
+/// Least metres between two groups of a start town's ring.
+fn ring_gap() -> f32 {
+    let rings: serde_json::Value = serde_json::from_str(
+        &std::fs::read_to_string(data().join("world/veridia/starter_rings.json")).unwrap(),
+    )
+    .unwrap();
+    rings["gap_m"].as_f64().unwrap() as f32 - 0.01
 }
 
 /// The world's plan, made once for all the tests here.
@@ -338,7 +380,10 @@ fn the_same_seed_plans_the_same_world() {
 #[ignore = "slow: 1952 ms here, over the 100 ms fast-test limit"]
 fn road_patrols_keep_to_the_road_and_enemies_clash_where_they_meet() {
     use solvane_areas::life::{plan_camps, rules as gap, LevelField, LifeData, LifeLine};
-    let land = land();
+    // Synthetic rival patrols on the original bare map, where their paths
+    // are known to meet. The real world checks include all hollow approaches.
+    let bare = build_land(false);
+    let land = &bare;
     let continent = &land.continent;
     let mut life = LifeData::load(&data(), &continent.map).unwrap();
     let base = life.recipes["redjaw_prowl"].clone();
@@ -625,7 +670,10 @@ fn start_towns_have_dense_low_level_rings() {
     )
     .unwrap();
     let inner = rings["inner_m"].as_f64().unwrap() as f32;
-    let outer = rings["outer_m"].as_f64().unwrap() as f32;
+    // The last band's reach past the ring's inner edge.
+    let reach = rings["bands"].as_array().unwrap().last().unwrap()["to_m"]
+        .as_f64()
+        .unwrap() as f32;
     let top = rings["levels"][1].as_f64().unwrap() as u32;
     let mut towns: Vec<&str> = starts["peoples"]
         .as_object()
@@ -669,11 +717,44 @@ fn start_towns_have_dense_low_level_rings() {
             for q in std::iter::once(&[0.0, 0.0]).chain(walk) {
                 let at = [c.at[0] + q[0], c.at[1] + q[1]];
                 assert!(
-                    d(at) >= from - 1.0 && d(at) <= outer + 200.0,
-                    "{}: walks at {:.0} m from {town} (ring {from:.0}..{outer:.0})",
+                    d(at) >= from - 1.0 && d(at) <= from + reach + 121.0,
+                    "{}: walks at {:.0} m from {town} (ring {from:.0}..{:.0})",
                     c.id,
-                    d(at)
+                    d(at),
+                    from + reach
                 );
+            }
+        }
+        // Right outside the gate: many level 1 mobs alone, safe for a
+        // new character (Arnd, 2026-12-12).
+        let first = rings["bands"][0]["to_m"].as_f64().unwrap() as f32;
+        let gate_singles = ring
+            .iter()
+            .filter(|c| d(c.at) < from + first && c.mobs.len() == 1 && c.mobs[0].level == 1)
+            .count();
+        assert!(
+            gate_singles >= 25,
+            "{town}: only {gate_singles} level 1 singles by the gate"
+        );
+        // Its roamers walk the ring, out only part of the time.
+        let roamers: Vec<&Camp> = life
+            .camps
+            .iter()
+            .filter(|c| c.id.starts_with(&format!("{town}_roamer_")))
+            .collect();
+        assert!(!roamers.is_empty(), "{town}: no roamer");
+        for c in &roamers {
+            let [every, out, _] = c.window.unwrap();
+            assert!(out < every, "{}: out all the time", c.id);
+            let route = &c.patrol.as_ref().unwrap().route;
+            let length: f32 = route
+                .windows(2)
+                .map(|w| (w[0][0] - w[1][0]).hypot(w[0][1] - w[1][1]))
+                .sum();
+            assert!(length >= 400.0, "{}: a walk of only {length:.0} m", c.id);
+            for q in route {
+                let at = [c.at[0] + q[0], c.at[1] + q[1]];
+                assert!(d(at) >= from - 1.0, "{}: walks into {town}", c.id);
             }
         }
         // Its own groups stay at the ring's levels.
@@ -688,6 +769,112 @@ fn start_towns_have_dense_low_level_rings() {
                     d(c.at)
                 );
             }
+        }
+    }
+}
+
+/// The 8 m region recipes change which pockets are available. In particular
+/// Redstinger cannot rely on finding an unused outcrop after the warthogs.
+#[test]
+#[ignore = "slow: builds the native continent and its whole life plan"]
+fn all_rare_hosts_survive_on_the_native_terrain() {
+    use solvane_game::land::{game_area, game_continent};
+
+    let area = game_area().unwrap();
+    let base = game_continent(&data(), area.clone(), 8.).unwrap();
+    let story = solvane_areas::pockets::PocketPlan::load(&data(), "veridia", &base).unwrap();
+    let continent = Arc::new(base.with_pockets(Arc::new(story)));
+    let land = CritterLand { area, continent };
+    let life = life_camps::camps(&data(), &land, rules(), &looks()).unwrap();
+    for rare in life_camps::load_rares(&data(), "veridia").unwrap() {
+        let hosts = life.camps.iter().filter(|c| {
+            c.named.iter().any(|&[n, p]| {
+                c.mobs[n].creature == rare.named && c.mobs[p].creature == rare.stands_in_for
+            })
+        });
+        assert_eq!(hosts.count(), 1, "{}", rare.named);
+    }
+    check_occupancy(&land, &life);
+}
+
+#[test]
+#[ignore = "slow: needs the shared world life plan"]
+fn outdoor_homes_and_routes_keep_clear_of_hollow_entrances() {
+    let terrain = &land().continent;
+    let life = plan();
+    assert!(terrain.dungeons.iter().any(|d| d.hollow().is_some()));
+    assert!(life.camps.iter().any(|c| c.starter && c.window.is_some()));
+    for d in &terrain.dungeons {
+        for c in &life.camps {
+            let at = c.at;
+            let walk = c.patrol.iter().flat_map(|p| p.route.iter());
+            for [dx, dz] in std::iter::once(&[0.0, 0.0]).chain(walk) {
+                assert!(
+                    !d.hollow_exclusion(at[0] + dx, at[1] + dz),
+                    "{} occupies the approach to {}",
+                    c.id,
+                    d.id()
+                );
+            }
+        }
+    }
+}
+
+/// Count physical homes, including sleepers. A patrol passing through does
+/// not guarantee that travellers will meet a resident on a return visit.
+#[test]
+#[ignore = "slow: needs the shared world life plan"]
+fn habitat_pockets_have_residents_and_quiet_spaces() {
+    check_occupancy(land(), plan());
+}
+
+fn check_occupancy(land: &CritterLand, life: &life_camps::WorldLife) {
+    use solvane_areas::places::HabitatPocketPlan;
+    use std::collections::{BTreeMap, BTreeSet};
+
+    let shapes = HabitatPocketPlan::compile(&land.continent, &life.pockets, &life.kinds, &[]);
+    let mut regions = BTreeMap::new();
+    let mut kinds = BTreeMap::new();
+    let mut residents = BTreeSet::new();
+    let mut occupied = 0;
+    let mut daylight = 0;
+    for p in &shapes.pockets {
+        let home = life.camps.iter().find(|c| {
+            if c.starter || c.patrol.is_some() {
+                return false;
+            }
+            let (x, z) = p.to_local(c.at[0], c.at[1]);
+            if let Some(width) = p.width_m {
+                z.abs() < p.radius_m * 0.5 && (x - p.cut_centerline_x(z)).abs() < width * 0.5
+            } else {
+                x.hypot(z) <= p.radius_m
+            }
+        });
+        if let Some(c) = home {
+            residents.extend(c.mobs.iter().map(|m| &m.creature));
+            occupied += 1;
+            daylight += usize::from(c.out(12.0, 0.0));
+        }
+        for tally in [
+            regions.entry(&p.region).or_insert((0, 0)),
+            kinds.entry(&p.kind).or_insert((0, 0)),
+        ] {
+            tally.0 += usize::from(home.is_some());
+            tally.1 += 1;
+        }
+    }
+    let count = life.pockets.len();
+    eprintln!(
+        "{occupied}/{count} occupied ({daylight} at noon), {} resident kinds, {} camps. By region {regions:?}, by kind {kinds:?}",
+        residents.len(), life.camps.len()
+    );
+    // Broad bounds allow the terrain and neighbouring story sites to evolve.
+    assert!(occupied * 3 >= count && occupied * 5 < count * 4);
+    assert!(daylight * 4 >= count && residents.len() >= 30);
+    assert!(kinds.values().filter(|(n, _)| *n > 0).count() >= 12);
+    for (region, (n, sites)) in regions {
+        if sites >= 20 {
+            assert!(n * 8 >= sites && n < sites, "{region}: {n} of {sites}");
         }
     }
 }

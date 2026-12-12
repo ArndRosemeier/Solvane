@@ -12,35 +12,35 @@
   "life": [
     {
       "recipe": "hyena_pack",
-      "per_km2": 3.22
+      "per_km2": 8.05
     },
     {
       "recipe": "lion_pride",
-      "per_km2": 1.79
+      "per_km2": 4.475
     },
     {
       "recipe": "puma_prowling",
-      "per_km2": 1.79
+      "per_km2": 4.475
     },
     {
       "recipe": "stone_basilisk",
-      "per_km2": 0.69
+      "per_km2": 1.725
     },
     {
       "recipe": "manticore_perch",
-      "per_km2": 0.46
+      "per_km2": 1.15
     },
     {
       "recipe": "cyclops_brute",
-      "per_km2": 0.34
+      "per_km2": 0.85
     },
     {
       "recipe": "dust_devils",
-      "per_km2": 1.15
+      "per_km2": 2.875
     },
     {
       "recipe": "honey_badger",
-      "per_km2": 1.15
+      "per_km2": 2.875
     },
     {
       "recipe": "blood_fang_war_party",

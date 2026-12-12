@@ -28,47 +28,47 @@
   "life": [
     {
       "recipe": "redjaw_watch",
-      "per_km2": 0.69
+      "per_km2": 1.725
     },
     {
       "recipe": "redjaw_prowl",
-      "per_km2": 1.03
+      "per_km2": 2.575
     },
     {
       "recipe": "boar_sounder",
-      "per_km2": 5.17
+      "per_km2": 12.925
     },
     {
       "recipe": "rat_pack",
-      "per_km2": 1.29
+      "per_km2": 3.225
     },
     {
       "recipe": "wolf_pack",
-      "per_km2": 2.69
+      "per_km2": 6.725
     },
     {
       "recipe": "barrow_skeletons",
-      "per_km2": 2.3
+      "per_km2": 5.75
     },
     {
       "recipe": "grave_wisps",
-      "per_km2": 1.15
+      "per_km2": 2.875
     },
     {
       "recipe": "shore_crabs",
-      "per_km2": 1.15
+      "per_km2": 2.875
     },
     {
       "recipe": "harpy_roost",
-      "per_km2": 2.3
+      "per_km2": 5.75
     },
     {
       "recipe": "rabid_wolf",
-      "per_km2": 0.69
+      "per_km2": 1.725
     },
     {
       "recipe": "harpy_matriarch_roost",
-      "per_km2": 0.23
+      "per_km2": 0.575
     },
     {
       "recipe": "cliff_bandit_hideout",

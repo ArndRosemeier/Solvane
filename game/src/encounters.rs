@@ -4,6 +4,8 @@
 //! Engine-free: the host spawns from [`Encounters`], the Engine side loads
 //! the models [`CreatureLooks`] names.
 
+mod hollows;
+
 use serde::Deserialize;
 use solvane_rules::world_rules::LifeAct;
 use solvane_rules::Rules;
@@ -16,6 +18,8 @@ pub struct EncountersFile {
     #[serde(default)]
     pub note: String,
     pub maps: BTreeMap<String, MapEncounters>,
+    #[serde(default)]
+    hollows: BTreeMap<String, hollows::Recipe>,
 }
 
 #[derive(Deserialize, Clone, Debug, Default)]
@@ -66,10 +70,25 @@ pub struct Camp {
     /// back after `ai.json` respawn.starter seconds, whatever their rank.
     #[serde(skip)]
     pub starter: bool,
+    /// Out only part of the time (a start town's roamer): `[every_s,
+    /// out_s, phase_s]` of the host's clock; `None`: whenever `active` says.
+    #[serde(skip)]
+    pub window: Option<[f32; 3]>,
     /// Canonical elevated perch points (`tor`, `outcrop`, `boulder_field`,
     /// `updraft_monoliths`) for `way == "perch"` groups (harpies, griffins, drakes).
     #[serde(skip)]
     pub perches: Vec<solvane_areas::pockets::PerchPoint>,
+}
+
+impl Camp {
+    /// Whether this camp is out at world hour `hour`, `now_s` seconds into
+    /// the host's clock: inside its `active` hours and its `window`.
+    pub fn out(&self, hour: f32, now_s: f32) -> bool {
+        solvane_areas::places::out_at(&self.active, hour)
+            && self.window.is_none_or(|[every, out, phase]| {
+                (now_s + phase).rem_euclid(every) < out
+            })
+    }
 }
 
 /// The town a watch keeps: its middle (x, z) and how far it reaches, m.

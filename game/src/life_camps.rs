@@ -110,10 +110,30 @@ pub fn camps(
     looks: &CreatureLooks,
 ) -> Result<WorldLife, String> {
     let continent = &land.continent;
-    let life = LifeData::load(data, &continent.map).map_err(|e| e.to_string())?;
+    let mut life = LifeData::load(data, &continent.map).map_err(|e| e.to_string())?;
+    let map_id = continent.map.id.to_lowercase();
+    let rares = load_rares(data, &map_id)?;
+    for rare in &rares {
+        life.reserve_rare_home(&rare.region, &rare.recipe);
+    }
     let field = LevelField::new(&continent.map, &life);
     let levels = |id: &str| rules.creature(id).ok().map(|c| c.levels);
-    let keep = story_keep_outs(data, &continent.map.id.to_lowercase())?;
+    let mut keep = story_keep_outs(data, &map_id)?;
+    // Keep habitat reshaping, pools and dressings clear of cuts and roofs.
+    keep.extend(continent.dungeons.iter().filter_map(|w| {
+        w.hollow()?;
+        let (lo, hi) = w.bounds();
+        let [x, _, z] = w.file().site.yard.at;
+        let size = (hi[0] - x)
+            .abs()
+            .max((lo[0] - x).abs())
+            .hypot((hi[2] - z).abs().max((lo[2] - z).abs()));
+        Some(KeepOut {
+            id: w.id().to_owned(),
+            at: [x, z],
+            radius_m: size.max(76.) + 10.,
+        })
+    }));
     // At war when either lists the other among its enemies.
     let enemies = |a: &str, b: &str| {
         rules
@@ -136,8 +156,20 @@ pub fn camps(
     }
     let planned = plan.camps;
     // Only what the bestiary lets live in the region (its `where`).
-    for c in &planned {
-        for m in &c.mobs {
+    let mut planned = planned;
+    for c in &mut planned {
+        for m in &mut c.mobs {
+            // A start town's roamer: a boss at its own level.
+            if let Ok(b) = rules.boss(&m.creature) {
+                if c.window.is_none() {
+                    return Err(format!(
+                        "planned camp {} ({}): boss {} outside a ring's roamers",
+                        c.id, c.recipe, m.creature
+                    ));
+                }
+                m.level = b.level;
+                continue;
+            }
             let def = rules.creature(&m.creature).map_err(|e| e.to_string())?;
             if !def.r#where.contains(&c.region) {
                 return Err(format!(
@@ -166,8 +198,7 @@ pub fn camps(
             camp
         })
         .collect();
-    let map_id = continent.map.id.to_lowercase();
-    add_rares(&mut camps, &kinds, &load_rares(data, &map_id)?, rules)?;
+    add_rares(&mut camps, &kinds, &rares, rules)?;
     for c in &camps {
         check_camp(c, rules, looks).map_err(|e| format!("planned {e}"))?;
     }
@@ -359,6 +390,7 @@ fn camp_of_oriented(p: PlannedCamp, yaw_deg: f32) -> Camp {
         named: Vec::new(),
         watch: None,
         starter: p.starter,
+        window: p.window,
         perches: Vec::new(),
         patrol: p.patrol.map(|(route, pause_s)| Patrol {
             route,

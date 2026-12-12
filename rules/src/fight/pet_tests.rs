@@ -26,6 +26,207 @@ fn cast(f: &mut Fight, user: UnitId, spell: &str) {
     }
 }
 
+fn orders_fixture() -> (Fight<'static>, UnitId, UnitId, UnitId, UnitId) {
+    let mut f = Fight::new(rules(), 7, 0.05);
+    f.set_space(Line);
+    let owner = f.add_unit(player("magician", "elf", 1), Side::Players, 0.);
+    let pet = f.restore_pet(owner, "earth_elemental").unwrap();
+    let first = f.add_unit(player("warrior", "human", 1), Side::Mobs, 5.);
+    let second = f.add_unit(player("warrior", "human", 1), Side::Mobs, 6.);
+    for id in [owner, first, second] {
+        f.set_controlled(id, true);
+    }
+    (f, owner, pet, first, second)
+}
+
+#[test]
+fn attack_commits_to_one_target_until_lost_even_when_passive() {
+    use PetCommand::*;
+    let (mut f, owner, pet, first, second) = orders_fixture();
+    assert!(!f.command_pet(usize::MAX, Attack));
+    assert!(!f.command_pet(first, Follow));
+    assert!(f.command_pet(owner, Stay));
+    assert!(f.command_pet(owner, Stance(PetStance::Passive)));
+    assert!(!f.command_pet(owner, Attack));
+    assert!(f.pet_staying(owner));
+    assert!(!f.can_follow(pet));
+    f.set_target(owner, first);
+    assert!(f.pet_can_attack(owner));
+    assert!(f.command_pet(owner, Attack));
+    assert!(!f.pet_staying(owner));
+    assert!(f.unit(first).engaged() && f.unit(owner).engaged());
+    f.set_target(owner, second);
+    f.clear_target(owner);
+    f.aggro(second, owner);
+    f.step();
+    assert_eq!(f.unit(pet).target(), Some(first));
+    assert!(f.distance(pet, first) < 5.);
+    f.lay_dead(first);
+    f.set_target(owner, first);
+    f.step();
+    assert!(!f.pet_can_attack(owner));
+    assert!(!f.command_pet(owner, Attack));
+    assert_eq!(f.unit(pet).target(), None);
+    assert!(f.command_pet(owner, Stance(PetStance::Defensive)));
+    assert_eq!(f.unit(pet).target(), Some(second));
+}
+
+#[test]
+fn stay_recall_and_passive_resist_retaliation_without_erasing_threat() {
+    use PetCommand::*;
+    let (mut f, owner, pet, first, second) = orders_fixture();
+    f.aggro(first, owner);
+    f.step();
+    let pos = f.unit(pet).pos();
+    assert_eq!(f.unit(pet).target(), Some(first));
+    for command in [
+        Stay,
+        Stance(PetStance::Aggressive),
+        Follow,
+        Stance(PetStance::Passive),
+    ] {
+        assert!(f.command_pet(owner, command));
+        f.aggro(pet, first);
+        f.set_target(pet, first);
+        f.take_damage(
+            first,
+            pet,
+            1.,
+            Ctx {
+                spell: false,
+                threat_mult: 1.,
+                depth: 0,
+                periodic: false,
+                auto: false,
+            },
+            0.,
+            false,
+        );
+        assert_eq!(f.unit(pet).target(), None);
+        f.step();
+        assert_eq!(f.unit(pet).target(), None);
+        assert_eq!(f.unit(pet).pos(), pos);
+        assert!(f.unit(first).threat_on(owner) > 0.);
+        assert_eq!(
+            f.can_follow(pet),
+            matches!(command, Follow | Stance(PetStance::Passive))
+        );
+    }
+    assert!(f.command_pet(owner, Stance(PetStance::Aggressive)));
+    assert_eq!(f.unit(pet).target(), Some(first));
+    assert!(f.command_pet(owner, Follow));
+    f.reset(first);
+    f.calm();
+    f.aggro(second, owner);
+    f.step();
+    assert_eq!(f.unit(pet).target(), Some(second));
+}
+
+#[test]
+fn defense_ignores_aggro_on_a_party_member_until_the_enemy_turns() {
+    let (mut f, owner, pet, first, second) = orders_fixture();
+    let ally = f.add_unit(player("warrior", "human", 1), Side::Players, 0.);
+    f.aggro(first, ally);
+    f.set_target(first, ally);
+    f.aggro(first, owner);
+    f.step();
+    assert_eq!(f.unit(pet).target(), None);
+    f.set_target(first, owner);
+    f.step();
+    assert_eq!(f.unit(pet).target(), Some(first));
+    f.set_target(first, ally);
+    f.aggro(second, owner);
+    f.set_target(second, owner);
+    f.step();
+    assert_eq!(f.unit(pet).target(), Some(first));
+    f.lay_dead(first);
+    f.step();
+    assert_eq!(f.unit(pet).target(), Some(second));
+}
+
+#[test]
+fn aggression_prioritizes_danger_to_the_owner_and_defense_stays_committed() {
+    use PetCommand::*;
+    let (mut f, owner, pet, first, second) = orders_fixture();
+    let ally = f.add_unit(player("warrior", "human", 1), Side::Players, 0.);
+    f.set_controlled(ally, true);
+    f.aggro(first, pet);
+    f.step();
+    assert_eq!(f.unit(pet).target(), Some(first));
+    f.aggro(second, ally);
+    f.set_target(owner, second);
+    f.step();
+    assert_eq!(f.unit(pet).target(), Some(first));
+    f.aggro(second, owner);
+    // The enemy still targets the ally. Only threat ties it to the owner.
+    assert_eq!(f.unit(second).target(), Some(ally));
+    assert!(f.unit(second).threat_on(owner) > 0.);
+    f.step();
+    assert_eq!(f.unit(pet).target(), Some(first));
+    assert!(f.command_pet(owner, Stance(PetStance::Aggressive)));
+    assert_eq!(f.unit(pet).target(), Some(second));
+    f.reset(second);
+    f.step();
+    assert_eq!(f.unit(pet).target(), Some(first));
+    assert!(!f.unit(second).engaged());
+}
+
+#[test]
+fn pet_mirror_defaults_are_cheap_and_recasting_starts_fresh() {
+    use PetCommand::*;
+    let (mut host, owner, pet, first, _) = orders_fixture();
+    let (mut guest, ..) = orders_fixture();
+    let old = serde_json::to_value(host.mirror(pet)).unwrap();
+    for state in [
+        old.clone(),
+        serde_json::to_value(host.mirror(owner)).unwrap(),
+    ] {
+        assert!(state.get("ps").is_none() && state.get("stay").is_none());
+    }
+    host.set_target(owner, first);
+    for order in [Stay, Stance(PetStance::Passive), Attack, Follow] {
+        let wire = serde_json::to_string(&order).unwrap();
+        assert!(host.command_pet(owner, serde_json::from_str(&wire).unwrap()));
+        for id in [owner, pet] {
+            let frame = serde_json::to_string(&host.mirror(id)).unwrap();
+            guest
+                .apply_mirror(id, &serde_json::from_str(&frame).unwrap())
+                .unwrap();
+        }
+        assert_eq!(guest.pet_stance(owner), host.pet_stance(owner));
+        assert_eq!(guest.pet_staying(owner), host.pet_staying(owner));
+        assert_eq!(guest.unit(pet).target(), host.unit(pet).target());
+        assert!(guest.pet_can_attack(owner));
+    }
+    guest
+        .apply_mirror(pet, &serde_json::from_value(old).unwrap())
+        .unwrap();
+    assert_eq!(guest.pet_stance(owner), PetStance::Defensive);
+    assert!(!guest.pet_staying(owner));
+    assert!(host.command_pet(owner, Stay));
+    let next = host.summon(owner, "fire_elemental").unwrap();
+    assert_ne!(pet, next);
+    assert!(!host.unit(pet).alive());
+    assert_eq!(host.pet_stance(owner), PetStance::Defensive);
+    assert!(!host.pet_staying(owner));
+}
+
+#[test]
+fn simulated_pull_still_assists_the_rotations_target() {
+    let mut f = Fight::new(rules(), 7, 0.05);
+    let owner = f.add_unit(player("magician", "elf", 1), Side::Players, 0.);
+    let pet = f.restore_pet(owner, "earth_elemental").unwrap();
+    let first = f.add_unit(player("warrior", "human", 1), Side::Mobs, 4.);
+    let second = f.add_unit(player("warrior", "human", 1), Side::Mobs, 5.);
+    f.set_target(owner, first);
+    f.engage();
+    f.step();
+    assert_eq!(f.unit(pet).target(), Some(first));
+    f.set_target(owner, second);
+    f.step();
+    assert_eq!(f.unit(pet).target(), Some(second));
+}
+
 #[test]
 fn pet_switch_restarts_an_expired_shared_cooldown() {
     let mut f = Fight::new(rules(), 7, 0.05);

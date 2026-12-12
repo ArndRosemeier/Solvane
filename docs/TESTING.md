@@ -87,26 +87,54 @@ level 10 (`Kit::default()`), muted, on default settings, keeping no options or s
 | `hud` | Three companions and three Redjaws; target, tab, fight; checks the HUD had all it draws. | `hud_check.rs` |
 | `portal` | A wizard who knows the West Way-Spire opens a portal there and walks through. `SOLVANE_PORTAL_SIDE=back` walks round the doorway and looks from behind. | `main.rs`, `portals.rs` |
 | `gate` | A GM opens the Gate to a line of `data/world/veridia/destinations.json` (`SOLVANE_GATE_TO=<id>`, default `oakhaven`) and walks through. `SOLVANE_GATE_SINK=<m>`: the far door that deep. | `gate.rs` |
-| `inn` | Needs `SOLVANE_START=<town>:inn` (or another open house): walks in through the door. | `main.rs` |
+| `inn` | Needs `SOLVANE_START=<town>:inn` (or another open house). Allow 720 frames. Check `hinged_doors_opened`, `walked in (m past the door)` and the floor check after crossing. | `main.rs` |
 | `quests` | Before a quest giver: hail, take the quest, open the journal. `SOLVANE_QUEST_GIVER=<person id>`. | `quest_check.rs` |
-| `factions` | With a scratch `SOLVANE_SAVES`, check a new Morvath human necromancer beside the watch, then open J → Factions. `SOLVANE_FACTION_RACE=elf` or `sylvan` keeps a new ranger at the woodland start. For either woodland race, `SOLVANE_FACTION_WALK=road` passes under the bridge and `stairs` walks up to a porch. `inside` continues through the green cottage door to Rowan. Check `watch_seconds` exceeds 12 and `pineward_stock` is positive indoors. Leave the start unset. Check `watch_seconds` reaches at least 8 and inspect `starter_standing`. | `main.rs` |
+| `factions` | With a scratch `SOLVANE_SAVES`, check a new Morvath human necromancer beside the watch, then open J → Factions. `SOLVANE_FACTION_RACE=elf` or `sylvan` keeps a new ranger at the woodland start. For either woodland race, `SOLVANE_FACTION_WALK=road` passes under the bridge and `stairs` walks up to a porch. `inside` continues through the green cottage door to Rowan. Use `ascent` for the upper stair, `bough` to walk from Aelwen across the side bridge into Sedge's shop or `sky` to cross the highest span. Allow 1,200 frames and check `pineward_remaining_m` and `pineward_height_error_m` are within one metre. Check `watch_seconds` exceeds 12 and `pineward_stock` is positive indoors. Leave the start unset. Check `watch_seconds` reaches at least 8 and inspect `starter_standing`. | `main.rs` |
 | `watch` | With `SOLVANE_START=<town>`: before the first guard of the watch once it stands. | `main.rs` |
 | `trade` | Before a vendor: wares, buy, sell, buy back; then a second player trades with them. `SOLVANE_VENDOR=<person id>`. | `trade_check.rs` |
 | `services` | A level 10 paladin visits the town's innkeeper (bind, meal, room with a gravestone waiting), grave-keeper, banker (vault in and out) and Hall of Arms master (learns a lesson). Use `SOLVANE_START=valenport`; town runs need the PC. | `services_check.rs` |
-| `augments` | The augment book opens, Searing goes on the first ability, the timed change. | `augment_ui.rs` |
+| `augments` | Searing is learned from a rune, the augment book opens, Searing goes on the first ability, the timed change. | `augment_ui.rs` |
 | `bars` | The action bars window, an ability dragged onto bar I, bar II shown. | `bar_ui.rs` |
 | `tree`, `fence` | Put 5 m before the nearest trunk (fence), walk straight at it; checks the body stops against it. | `solids_check.rs` |
 | `swim` | Put on a beach before deep water: walk in, swim out, dive, come up, swim back. | `swim_check.rs` |
 | `climb` | Put before the nearest tall wall (house, town wall, cliff): climb up, then down. | `climb_check.rs` |
 | `death` | Walks a few metres east, falls (cheat Die), lies with the release panel up, releases, wakes at the bind point, runs back to the gravestone and recovers it. | `death_check.rs` |
+| `hollow` | Walk into a starter dungeon and back with aggro off. Set `SOLVANE_HOLLOW` to an id in `data/world/veridia/hollows.json` (default `saltwick_cut`). Allow 2,700 frames. Check `hollow_phase` reaches 2, with both crossing checks green. |
 | `summon` | Cast the selected summon at its unlock level. Run at least 420 frames to check that it appears beside the caster. | `pets.rs` |
-| `pet` | As `summon`, then walk, run, stop and engage a scout. Allow 930 frames. Outside verify the demo exits 12 seconds after casting for a real-time `hitch.log` check. Check `pet_model`, `pet_states` and `pet_strike` in the report. Both demos accept `SOLVANE_PET` from `data/mobs.json` (`earth_elemental` by default, `fire_elemental`, `air_elemental`, `water_elemental`, `bone_servant`, `bone_vanguard`, `spirit_wolf`, `mirror_thrall`). | `pets.rs` |
+| `spells` | [Spell effects](#spell-effects) on a scout. Add `SOLVANE_FX_REEL=1` for the full library and overlap test. | `spell_check.rs` |
+| `pet` | As `summon`, then walk, run, stop and engage a scout. Allow 930 frames. Add `SOLVANE_PET_CONTROLS=1` for the six pet orders during the same walk and fight. Verify `pet_stay`, `pet_follow`, `pet_attack`, `pet_passive`, `pet_aggressive` and `pet_defensive` in the report. Outside verify the demo exits 12 seconds after casting for a real-time `hitch.log` check. Check `pet_model`, `pet_states` and `pet_strike` in the report. Both demos accept `SOLVANE_PET` from `data/mobs.json` (`earth_elemental` by default, `fire_elemental`, `air_elemental`, `water_elemental`, `bone_servant`, `bone_vanguard`, `spirit_wolf`, `mirror_thrall`). | `pets.rs` |
 | `coop` | A friend joins from this same process and fights beside the player (in-memory relay, no server). | `coop.rs` |
 | `coop-guest` | This window is the guest; a host without a screen runs in the same process. | `coop.rs` |
 | `front` | The front end scripted: create a character (`SOLVANE_FRONT_PEOPLE`, default `orc`; `SOLVANE_FRONT_CLASS`, default `shaman`), enter, save. `SOLVANE_FRONT_SHOT=human,elf:athletic,dwarf:broad` shows each for three seconds. A people alone opens the portrait. Append a build name to show the full figure with the Body panel. Choices are `natural`, `lean`, `athletic`, `broad` and `curved`. | `front.rs` |
 | `title` | The title screen: a plate picked at 8 s, New Character at 12 s. `SOLVANE_TITLE_PICK=continue`, `settings` or `none`. | `title.rs` |
 
 The module comment at the top of each `*_check.rs` has the exact verify command it was made for.
+
+## Spell effects
+
+Use the approved, muted verify workflow below with isolated saves and a
+fresh output folder. Set `SOLVANE_DEMO=spells`, `SOLVANE_SHOT=landscape`,
+`SOLVANE_HOUR=10`, `SOLVANE_WEATHER=clear` and `SOLVANE_CLOCK=stop` for the
+daylight comparison. The script selects a level-one elf enchanter and
+a Redjaw scout. Leave the start and character overrides unset.
+
+- Allow 945 frames for the live encounter. The script sends Mesmerize and
+  Mind-Fracture through the host. A resist can add 180 frames per retry,
+  twice at most. Read `spell_retry_delay_s`, `mesmerize_aura_s`,
+  `mind_fracture_hit_s` and `mesmerize_off_s` in the report. The last two
+  should match. Suggested shots at 60 Hz are 180, 288, 459, 468, 639, 649,
+  657 and 671. Compare the same phase when retries differ.
+- For a visual inventory, add `SOLVANE_FX_REEL=1` and allow 6250 frames.
+  This plays loaded effects directly on the same pair without combat.
+  Clips start at frame 120, then every 180 frames by filename with moments
+  last. Capture a tick about 6 frames in, a sustained aura 60 frames in
+  and a flight 51 to 56 frames in. The portal clips show the emitted
+  effects only. Use the portal demo to see the actual doorway.
+- With the current 31 files the overlap begins around frame 5820. Compare
+  the sign on both bodies while a ward and three psychic bolts at different
+  powers overlap. Check `fx_reel_frames` for the exact sequence,
+  `fx_reel_started` for all 37 cues and `fx_reel_remaining` for zero.
+  Allow more frames when the library grows.
 
 ## First-hour routes
 
@@ -141,6 +169,24 @@ player's damage, healing and actions at the magician's first offensive cast.
 ```powershell
 cargo test --locked -p solvane_game --test party -- --ignored --nocapture
 ```
+
+## Summoned pets
+
+The pet panel appears while your summon lives. Hover over the six icons for
+details. The jewels mark the current action and stance. From the left, the
+swords, hand and paw prints give orders. The wolf, shield and dove set the
+stance. Hover over the title for the target. Drag it to move the panel, or
+collapse it to leave the health readout. **Attack my target** sends the pet
+after your selected enemy, even on Passive. **Stay here** holds its position.
+**Follow** recalls it. Travel beyond 45 metres also recalls it.
+
+**Defensive** is the default and stays with the first attacker. **Aggressive**
+responds to hostile attention against you. **Passive** waits for an attack
+order. Selecting someone does not itself order an attack. A saved summon
+retains its stance, and returns beside you without an old target on login.
+
+The six buttons send `Intent::Pet` to the host. A companion has a player
+seat and makes its own decisions in response to party chat.
 
 ## Party chat and Bram
 

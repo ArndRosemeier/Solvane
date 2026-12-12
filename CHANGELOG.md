@@ -2,6 +2,44 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.326 (2026-12-12)
+- **25 new story pockets across Veridia** (issue 223 part 2): the Drain Mouth, Smugglers' Steps, Old Mariner's Barrow Field, the Bandit's Chine, Harpy Ledges, Briar-Hollow Thicket, the Mill Pond, Barrow Hill, Goblin Scrap Heap, Split-Tooth Ravine, Spider Hollow, the Highland Shrine, Red-Briar Bandit Fort, Crocodile Bend, Giant's Path, Mist Ferry, Hyena Gulch, Red-Scrub Flats, Canyon Cairns, a Drake Nest, the Blood-Fang Outcamp, Bone-Cairn Ridge, Nomad Oasis Outskirts, the Dust-Devil Pan and the Contested Pillar. Each has its lore to discover and its own creatures (story_life.json). They are built from data alone: the new pocket kind `composed` lays habitat pockets as parts and dresses them with the new AssetGenerator landmarks (drain mouth, cliff stairs, ferry pier and punt, goblin scrap, shrine altar, contested pillar) and existing props. Frames and paint-over targets in `calibration/pockets/shots/story` and `reference/story`.
+
+## 0.325 (2026-12-12)
+- **Priced augments are loot and rare buys** (Arnd: "only the free ones for free; the rest are loot or can be bought, but rarely"). The neutral augments still come with the levels. Every other augment is learned from its rune before a point can go on it: a kill leaves a rune now and then (standard 0.6%, veteran 3%, boss 25%, sovereign 50%; three in four for your own class), and a merchant has a single rune on about one day in eight. Click a rune in your bags to learn it; the augment book shows unlearned ones dim with "NEEDS RUNE". Runes can be traded or sold. Characters keep every priced augment they had already put on. Cheat menu: "Learn every augment of your class". (#303)
+
+## 0.324 (2026-12-12)
+- Two walk-in dungeons near each of Valenport, Brambleford, Oakhaven and Grom-Vash. Seeded mines, barrows, spider caves and dens have branching passages, local packs, rare guardians, personal treasures and wild elementals. Natural caves stay open. See [the field guide](docs/HOLLOWS.md). (#301)
+- More outdoor habitat pockets have resident groups, including daytime inhabitants. The planner reserves homes for named rares before placing flexible herds. (#301)
+- Hinged doors open away from you and close after the party clears them. Enterable town buildings, Pineward homes, mines and barrows share the same controller. (#304)
+
+## 0.323 (2026-12-12)
+- **The belt lantern lights all round you** (Arnd: the waist lantern should not be blocked by the player). Your own body no longer throws its shadow from the lantern over the far side; walls, trees, mobs and other players still do. Engine 0.303 (`Lamp::carried_by`).
+
+## 0.322 (2026-12-12)
+- **Much more to hunt** (Arnd played a level 1 round Oakhaven and found nothing safe to attack). Each start town's ring is now laid out in bands: right outside the gate (130 m) only level 1 mobs alone, then level 1-2 (mostly alone, some pairs), then level 2-4 at the rim; 108 groups per start town, about 50 of them level 1 singles. The open land holds about 1.8 times as many animal groups (748, was 425): a new group comes into sight about every 15 s off the road (was 41 s). Faction camps are unchanged. Data: `starter_rings.json` `gap_m`, `bands`, lines by `weight`; region `life` per_km2; habitats `territory_m`.
+
+## 0.321 (2026-12-12)
+- Ashen XP Debt only from level 5 on (Arnd): a death below level 5 leaves no debt (`death.json` xp_debt.from_level).
+
+## 0.320 (2026-12-12)
+- Frost sheds turning crystals, healing lifts golden feathers and Mesmerize leaves small drifting glyphs above the target. All 31 spell effects use animated particle textures. Bolts now leave continuous trails between frames, with distinct shapes and colours for each school. (#296, Engine 0.302)
+
+## 0.319 (2026-12-12)
+- Mesmerize settles into a small lilac halo above the target. Stun and silence have their own signs, and a ward catches the light along the body. The casting rift opens behind the shoulder.
+- Reworked spell trails, impacts, healing, periodic hits, portals and level-up. Similar auras share one visual, and a hit that breaks control clears it on impact. Engine 0.301 restores continuous particle trails and uses body height for overhead effects. (#293)
+
+## 0.318 (2026-12-12)
+- Follow the outer steps from Pineward’s two lower porches to four new tree homes. Cross the valley on the high rope walk, or visit Aelwen Wickstead and Sedge Softstep for supplies, charms and local stories. Residents now use their own people’s appearance in mixed settlements. (#291)
+
+## 0.317 (2026-12-12)
+- A living summon gets its own movable panel. Hover over the six icons for orders and stances. The jewels mark what the pet is doing and how it responds to danger.
+- Order an attack, hold a spot or recall the pet. Defensive sticks with an attacker, Aggressive prioritizes threats to you, and Passive waits for orders. Your saved summon remembers its stance. Companions still make their own decisions. (#289)
+
+## 0.316
+
+- Roaming bosses round the start towns: each start town's starter ring now has a named beast that comes out now and then (about 10 minutes in every 30, staggered per town) and walks a long loop round the ring. Brinejaw (Valenport, Lv 8, a black dock hound), Rootgore (Brambleford, Lv 9, a rust-red boar), Ashmane (Oakhaven, Lv 10, a pale giant wolf) and Cinderhide (Grom-Vash, Lv 9, a smouldering warthog) are bigger than their kind, recoloured and wrapped in smoke or embers; slain, they return after the boss respawn (2 h). Data: `starter_rings.json` `roamers` (boss, every_s, out_s), bosses in `bestiary.json`, looks `named-<id>`.
+
 ## 0.315 (2026-12-12)
 - Follow six local jobs from each starter market, choose whom to support and see the standing changes before accepting. A first return offers useful gear and waits if the pack is full. Valenport also accepts a paladin's vigil or a necromancer's testimony.
 - All 14 classes begin with a signature action. Friendly spells can heal a selected ally. Local guests protect party members, respect crowd control and stop to finish casts.

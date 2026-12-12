@@ -13,8 +13,9 @@
 //! - `Fight::apply_effects` is the ONLY place an `Effects` record changes the
 //!   fight. Abilities, procs, songs, auras and (later) augments all call it.
 //! - `Fight::step` is the ONLY way time passes.
+//! - `Fight::command_pet` gives orders to a living summon.
 //!
-//! Unit state is private: mutate only through these three. The one
+//! Unit state is private: mutate only through these seams. The one
 //! exception is a co-op guest's copy of the host's fight ([`mirror`]): it
 //! never steps and takes every unit's state from the host instead.
 
@@ -33,6 +34,8 @@ use std::sync::Arc;
 pub const UNNOTICED_TAG: &str = "unnoticed";
 
 pub mod mirror;
+mod pet_orders;
+pub use pet_orders::{PetCommand, PetStance};
 
 #[cfg(test)]
 mod pet_tests;
@@ -260,6 +263,8 @@ pub struct Unit {
     /// Threat this unit holds against each other unit (mobs use it).
     threat: Vec<f32>,
     owner: Option<UnitId>,
+    /// Mutate only via Fight::command_pet (guests mirror the host).
+    orders: pet_orders::PetOrders,
     /// Mutate only via Fight::summon and Fight::mark_dead (guests mirror the host).
     pet: Option<UnitId>,
     /// The pet template it was summoned from (`pets` in `mobs.json`).
@@ -572,7 +577,7 @@ impl<'r> Fight<'r> {
         if !self.units[mob].controlled
             && self.units[mob].target.is_none_or(|t| !self.units[t].alive)
         {
-            self.units[mob].target = Some(who);
+            self.set_target(mob, who);
         }
         self.join_combat(mob);
         self.join_combat(who);
@@ -594,11 +599,12 @@ impl<'r> Fight<'r> {
     /// Takes a unit out of combat: its threat, others' threat on it and its
     /// cast go.
     pub fn disengage(&mut self, id: UnitId) {
+        self.end_pet_encounter(id);
         let u = &mut self.units[id];
         let was = u.engaged;
         u.engaged = false;
         u.threat.iter_mut().for_each(|t| *t = 0.0);
-        if u.side == Side::Mobs {
+        if u.side == Side::Mobs || u.owner.is_some() {
             u.target = None;
         }
         if let Some(c) = u.cast.take() {
@@ -777,6 +783,7 @@ impl<'r> Fight<'r> {
             target: None,
             threat: Vec::new(),
             owner: None,
+            orders: Default::default(),
             pet: None,
             pet_kind: None,
             alive: true,
@@ -915,30 +922,21 @@ impl<'r> Fight<'r> {
         self.foe_target(unit, self.units[unit].target)
     }
 
-    /// Inspecting a peaceful NPC during another fight must never order a pull.
-    /// A simulation has only one encounter and no host to establish hostility.
-    fn pet_target(&self, owner: UnitId) -> Option<UnitId> {
-        self.selected_foe(owner).filter(|&t| {
-            self.space.is_none() || self.units[t].holds_threat(owner, self.pet_of(owner))
-        })
-    }
-
     fn foe_target(&self, unit: UnitId, target: Option<UnitId>) -> Option<UnitId> {
         target.filter(|&t| self.units.get(t).is_some_and(|u| u.alive) && self.foes(unit, t))
     }
 
+    /// A summon chooses through its orders alone, even when hit or taunted.
     pub fn set_target(&mut self, unit: UnitId, target: UnitId) {
-        self.units[unit].target = Some(target);
-        if let Some(p) = self.pet_of(unit) {
-            self.units[p].target = self.pet_target(unit);
+        if self.units[unit].owner.is_none() {
+            self.units[unit].target = Some(target);
         }
     }
 
-    /// The unit (and its pet) has no target.
+    /// Clearing a selection leaves the summon's own orders intact.
     pub fn clear_target(&mut self, unit: UnitId) {
-        self.units[unit].target = None;
-        if let Some(p) = self.pet_of(unit) {
-            self.units[p].target = None;
+        if self.units[unit].owner.is_none() {
+            self.units[unit].target = None;
         }
     }
 
@@ -1020,7 +1018,7 @@ impl<'r> Fight<'r> {
     }
 
     pub fn pet_of(&self, id: UnitId) -> Option<UnitId> {
-        self.units[id].pet.filter(|&p| {
+        self.units.get(id)?.pet.filter(|&p| {
             self.units.get(p).is_some_and(|u| u.alive && u.owner == Some(id))
         })
     }
@@ -1125,7 +1123,7 @@ impl<'r> Fight<'r> {
     /// Voluntary movement, whether following an owner or closing on a foe.
     pub fn can_follow(&self, id: UnitId) -> bool {
         let u = &self.units[id];
-        u.alive && self.can_move(id) && !self.has_cc(id, Cc::Fear)
+        u.alive && !u.orders.staying() && self.can_move(id) && !self.has_cc(id, Cc::Fear)
             && u.cast.as_ref().is_none_or(|c| c.ability.cast_while_moving)
     }
 
@@ -1817,7 +1815,7 @@ impl<'r> Fight<'r> {
                 .cloned()
                 .fold(0.0, f32::max);
             self.units[target].threat[user] = top * 1.1 + 1.0;
-            self.units[target].target = Some(user);
+            self.set_target(target, user);
         }
         if th.drop_pct > 0.0 {
             self.units[target].threat[user] *= 1.0 - th.drop_pct;
@@ -1934,7 +1932,7 @@ impl<'r> Fight<'r> {
         }
         self.units[id].engaged |= self.units[owner].engaged;
         self.units[owner].pet = Some(id);
-        self.units[id].target = self.pet_target(owner);
+        self.choose_pet_target(owner, id);
         let name = self.units[id].sheet.name.clone();
         self.say(|| format!("{name} answers the summons"));
         Ok(id)
@@ -2430,7 +2428,7 @@ impl<'r> Fight<'r> {
             && self.units[target].engaged
             && !self.unnoticed(user)
         {
-            self.units[target].target = Some(user);
+            self.set_target(target, user);
         }
         let (tn, un) = (
             self.units[target].sheet.name.clone(),
@@ -2833,9 +2831,8 @@ impl<'r> Fight<'r> {
         }
         let u = &self.units[id];
         if u.side == Side::Players {
-            // Pets follow their owner's target.
             if let Some(o) = u.owner {
-                self.units[id].target = self.pet_target(o);
+                self.choose_pet_target(o, id);
                 return;
             }
             // A player whose target died turns to the nearest living foe (an add);
@@ -3396,30 +3393,32 @@ mod tests {
             f.set_target(owner, ally);
             f.choose_target(pet);
             assert_eq!(f.unit(owner).target(), Some(ally));
-            assert_eq!(f.unit(pet).target(), None);
+            assert!(!f.pet_can_attack(owner));
+            assert!(!f.command_pet(owner, PetCommand::Attack));
+            assert_eq!(f.unit(pet).target(), Some(enemy));
             f.auto_attack(owner);
             f.auto_attack(pet);
         }
         f.set_auto_attack(owner, false);
         f.set_target(owner, guard);
-        assert_eq!(f.unit(pet).target(), None);
+        assert_eq!(f.unit(pet).target(), Some(enemy));
         f.choose_target(pet);
         f.auto_attack(pet);
-        assert_eq!(f.unit(pet).target(), None);
+        assert_eq!(f.unit(pet).target(), Some(enemy));
         assert!(!f.unit(guard).engaged());
-        assert!(!f.take_events().iter().any(|e| matches!(
-            e,
-            FightEvent::Swing { .. } | FightEvent::Hit { .. }
-        )));
-        f.set_target(owner, enemy);
-        f.auto_attack(pet);
-        assert!(f.take_events().iter().any(|e| matches!(
+        let events = f.take_events();
+        assert!(events.iter().any(|e| matches!(
             e, FightEvent::Swing { unit, target } if *unit == pet && *target == enemy
         )));
-        f.set_target(owner, guard);
+        assert!(!events.iter().any(|e| matches!(
+            e, FightEvent::Swing { target, .. } | FightEvent::Hit { target, .. } if *target != enemy
+        )));
         f.set_auto_attack(owner, true);
         f.auto_attack(owner);
         f.choose_target(pet);
+        assert!(f.unit(guard).engaged());
+        assert_eq!(f.unit(pet).target(), Some(enemy));
+        assert!(f.command_pet(owner, PetCommand::Attack));
         assert_eq!(f.unit(pet).target(), Some(guard));
     }
 }

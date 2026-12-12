@@ -197,6 +197,88 @@ impl Pets {
     }
 }
 
+/// Exercise the same six commands as the HUD. Record what the host did,
+/// not just which buttons the script would have pressed.
+#[derive(Default)]
+struct Orders {
+    step: u8,
+    anchor: Option<[f32; 3]>,
+    stayed: bool,
+    followed: bool,
+    passive: bool,
+    attacked: bool,
+    aggressive: bool,
+    defensive: bool,
+}
+
+impl Orders {
+    fn step(&mut self, t: f32, host: &mut Host, who: PlayerId, session: &mut Session) {
+        use solvane_rules::fight::{PetCommand::*, PetStance::*};
+        let Some(p) = host.player(who) else { return };
+        let owner = p.unit;
+        let f = host.fight();
+        let Some(pet) = f.pet_of(owner) else { return };
+        let pos = f.unit(pet).pos();
+        let action = match self.step {
+            0 if t >= 2.75 => {
+                self.anchor = Some(pos);
+                Stay
+            }
+            1 if t >= 3.9 => {
+                self.stayed =
+                    f.pet_staying(owner) && Some(pos) == self.anchor && f.distance(owner, pet) > 2.;
+                Follow
+            }
+            2 if t >= 5.9 => {
+                self.followed = !f.pet_staying(owner)
+                    && Some(pos) != self.anchor
+                    && f.distance(owner, pet) < 4.;
+                Stance(Passive)
+            }
+            3 if t >= 7. => {
+                self.passive = f.pet_stance(owner) == Passive
+                    && f.unit(pet).target().is_none()
+                    && f.unit(owner).target().is_some();
+                Attack
+            }
+            4 if t >= 8.1 => Stance(Aggressive),
+            5 if t >= 9. => {
+                self.aggressive = f.pet_stance(owner) == Aggressive;
+                Stance(Defensive)
+            }
+            6 => {
+                self.defensive = f.pet_stance(owner) == Defensive;
+                return;
+            }
+            _ => {
+                if self.step == 4
+                    && f.unit(pet).target().is_some()
+                    && f.unit(pet).target() == f.unit(owner).target()
+                {
+                    self.attacked = true;
+                }
+                return;
+            }
+        };
+        session.act(host, who, Intent::Pet(action));
+        self.step += 1;
+    }
+
+    fn check(&self, world: &mut World) {
+        for (key, ok) in [
+            ("pet_stay", self.stayed),
+            ("pet_follow", self.followed),
+            ("pet_passive", self.passive),
+            ("pet_attack", self.attacked),
+            ("pet_aggressive", self.aggressive),
+            ("pet_defensive", self.defensive),
+        ] {
+            world.report(key, ok);
+            world.check(key, ok);
+        }
+    }
+}
+
 /// A spell selected from real class data. The demo uses normal host intents
 /// and checks the graph the player actually sees.
 pub(super) struct SummonDemo {
@@ -207,6 +289,7 @@ pub(super) struct SummonDemo {
     start: Option<f32>,
     phase: u8,
     exercise: bool,
+    orders: Option<Orders>,
     states: BTreeSet<String>,
     swing_started: Option<f32>,
     struck: bool,
@@ -237,6 +320,8 @@ impl SummonDemo {
             start: None,
             phase: 0,
             exercise,
+            orders: (exercise && setting("SOLVANE_PET_CONTROLS").as_deref() == Some("1"))
+                .then(Orders::default),
             states: BTreeSet::new(),
             swing_started: None,
             struck: false,
@@ -250,6 +335,9 @@ impl SummonDemo {
         session: &mut Session,
     ) -> EngineResult<()> {
         let t = host.time_s() - *self.start.get_or_insert(host.time_s()) - self.cast_s;
+        if let Some(orders) = &mut self.orders {
+            orders.step(t, host, who, session);
+        }
         match self.phase {
             0 => session.act(host, who, Intent::UseAbility(self.spell.clone())),
             1 if self.exercise && t >= 2.0 => {
@@ -349,6 +437,9 @@ impl SummonDemo {
             world.request_exit();
         }
         if self.exercise && t >= 10.0 {
+            if let Some(orders) = &self.orders {
+                orders.check(world);
+            }
             world.check(
                 "the pet rested, followed and played a strike through contact",
                 self.struck

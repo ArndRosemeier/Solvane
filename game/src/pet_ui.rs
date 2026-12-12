@@ -1,0 +1,264 @@
+//! A persistent HUD control like the minimap. A menu window, even one
+//! without Escape, would keep party chat and the Gate shortcut disabled.
+//! Only layout lives here. The host supplies the state even for a guest.
+
+use crate::host::Host;
+use crate::intent::{Intent, PlayerId};
+use engine::egui::{pos2, vec2, Align2, Pos2, Rect, Vec2};
+use engine::ui_skin::{Glyph, SkinUi, Tooltip};
+use solvane_rules::fight::{PetCommand, PetStance};
+use PetCommand::{Attack, Follow, Stance, Stay};
+
+#[derive(Default)]
+pub struct PetUi {
+    position: Option<Pos2>,
+    grab: Option<Vec2>,
+    folded: bool,
+}
+
+const WIDTH: f32 = 364.0;
+const EDGE: f32 = 12.0;
+
+// Keep each command, image and tooltip together. The same list preloads
+// the icons during world setup and determines which intent a click sends.
+const BUTTONS: [(PetCommand, &str, &str, &str); 6] = [
+    (
+        Attack,
+        "icons/menu/pet_attack.webp",
+        "Attack my target",
+        "Send your pet after the selected enemy, even on Passive.",
+    ),
+    (
+        Stay,
+        "icons/menu/pet_stay.webp",
+        "Stay here",
+        "Stop fighting and hold this spot. Travelling out of range recalls your pet.",
+    ),
+    (
+        Follow,
+        "icons/menu/pet_follow.webp",
+        "Follow",
+        "Come back and hold fire until combat ends or you order an attack or a stance.",
+    ),
+    (
+        Stance(PetStance::Aggressive),
+        "icons/menu/pet_aggressive.webp",
+        "Aggressive",
+        "Prioritize enemies threatening you, switching when another turns on you.",
+    ),
+    (
+        Stance(PetStance::Defensive),
+        "icons/menu/pet_defensive.webp",
+        "Defensive",
+        "Stick with the first attacker until it dies or can no longer be attacked.",
+    ),
+    (
+        Stance(PetStance::Passive),
+        "icons/menu/pet_passive.webp",
+        "Passive",
+        "Only attack when you give an order.",
+    ),
+];
+
+const RADIUS: f32 = 25.0;
+
+fn button_center(at: Pos2, i: usize) -> Pos2 {
+    // Separate orders from stances by an extra gap.
+    at + vec2(
+        36.0 + 55.0 * i as f32 + if i >= 3 { 17.0 } else { 0.0 },
+        73.0,
+    )
+}
+
+// At 900 design units the minimap's clock ends at 278. Keep the title
+// reachable on a narrower screen and when unfolding at the bottom edge.
+fn bounds(screen: Vec2, position: Option<Pos2>, folded: bool) -> Rect {
+    let size = vec2(WIDTH, if folded { 49.0 } else { 112.0 });
+    let default = pos2(screen.x - WIDTH - 24.0, 298.0);
+    let at = position.unwrap_or(default);
+    let x = at.x.clamp(EDGE, (screen.x - size.x - EDGE).max(EDGE));
+    let top = if x + WIDTH > screen.x - 246.0 {
+        294.0
+    } else {
+        90.0
+    };
+    let y = at.y.clamp(top, (screen.y - size.y - EDGE).max(top));
+    Rect::from_min_size(pos2(x, y), size)
+}
+
+impl PetUi {
+    pub fn preload(ui: &SkinUi<'_>) -> engine::prelude::EngineResult<()> {
+        ui.preload(&BUTTONS.map(|(_, image, ..)| image))
+    }
+
+    pub fn draw(&mut self, ui: &mut SkinUi<'_>, host: &Host, who: PlayerId) -> Vec<Intent> {
+        let fight = host.fight();
+        let Some((owner, id)) = host
+            .player(who)
+            .and_then(|p| fight.pet_of(p.unit).map(|id| (p.unit, id)))
+        else {
+            self.grab = None;
+            return Vec::new();
+        };
+        let pet = fight.unit(id);
+        let target = pet.target().map(|t| fight.unit(t)).filter(|u| u.alive());
+        let staying = fight.pet_staying(owner);
+        let stance = fight.pet_stance(owner);
+        let rect = bounds(ui.size(), self.position, self.folded);
+        let at = rect.min;
+        // The entire pane takes wheel and pointer input. Buttons are registered
+        // afterwards, so a press on a command cannot also drag the pane.
+        ui.wheel_rect("pet-wheel", rect);
+        let drag = ui.hit_rect(("pet-move", id), rect);
+        if let Some(p) = ui.pointer().filter(|_| drag.pressed) {
+            let offset = *self.grab.get_or_insert(p - at);
+            self.position = Some(p - offset);
+        } else {
+            self.grab = None;
+        }
+        ui.glass_panel(rect, [12.0; 4]);
+        let fold = ui.round_button(
+            "pet-fold",
+            at + vec2(WIDTH - 21.0, 19.0),
+            12.0,
+            Glyph::Text(if self.folded { "+" } else { "-" }),
+            "",
+        );
+        ui.label(
+            at + vec2(15.0, 18.0),
+            Align2::LEFT_CENTER,
+            &pet.sheet().name,
+            "name",
+        );
+        let (hp, max) = (pet.hp(), fight.max_hp(id));
+        ui.label(
+            at + vec2(WIDTH - 43.0, 18.0),
+            Align2::RIGHT_CENTER,
+            &format!("{:.0} / {:.0} HP", hp.ceil(), max.ceil()),
+            "number",
+        );
+        ui.notched_bar(
+            Rect::from_min_size(at + vec2(14.0, 31.0), vec2(WIDTH - 28.0, 7.0)),
+            (hp / max.max(1.0)).clamp(0.0, 1.0),
+            10,
+        );
+        let activity = if target.is_some() {
+            Attack
+        } else if staying {
+            Stay
+        } else {
+            Follow
+        };
+        let mut out = Vec::new();
+        let mut tip = None;
+        let status;
+        if drag.hovered && !drag.pressed {
+            let name = |cmd| BUTTONS.iter().find(|b| b.0 == cmd).unwrap().2;
+            let action = target.map_or(name(activity), |t| t.sheet().name.as_str());
+            status = format!(
+                "{} · {}\nDrag to move the panel.",
+                action,
+                name(Stance(stance))
+            );
+            tip = Some((pet.sheet().name.as_str(), status.as_str()));
+        }
+        if fold.hovered {
+            tip = Some((
+                "Pet controls",
+                if self.folded {
+                    "Show orders and stances."
+                } else {
+                    "Show health only."
+                },
+            ));
+        }
+        if !self.folded {
+            // Reuse the host's targeting, range and sight check, including the
+            // precise refusal. Never order an attack merely by changing targets.
+            let blocked = host.pet_attack_check(who).err().map(|e| e.message());
+            for (i, (command, image, title, detail)) in BUTTONS.into_iter().enumerate() {
+                let center = button_center(at, i);
+                let active = command == activity || command == Stance(stance);
+                let disabled = if command == Attack { blocked } else { None };
+                // A pet may be fighting a different target even if a new
+                // Attack is unavailable. The jewel always shows actual state.
+                let hit = ui.medallion(
+                    ("pet-order", id, i),
+                    center,
+                    RADIUS,
+                    Glyph::Image(image),
+                    "",
+                    active,
+                    disabled.is_none(),
+                );
+                if active {
+                    ui.pips(center + vec2(0., RADIUS), 1, 1);
+                }
+                // A disabled medallion suppresses its hit, including hover.
+                if hit.hovered
+                    || (disabled.is_some()
+                        && ui.pointer().is_some_and(|p| p.distance(center) <= RADIUS))
+                {
+                    tip = Some((title, disabled.unwrap_or(detail)));
+                }
+                if hit.clicked {
+                    out.push(Intent::Pet(command));
+                }
+            }
+        }
+        if fold.clicked {
+            self.folded = !self.folded;
+        }
+        if let (Some((title, text)), Some(p)) = (tip, ui.pointer()) {
+            ui.tooltip(
+                ("pet-help", title),
+                p + vec2(14.0, 20.0),
+                &Tooltip {
+                    title,
+                    title_color: None,
+                    lines: &[(text, "tip")],
+                    width: 260.0,
+                },
+            );
+        }
+        out
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn pet_buttons_have_distinct_art_and_disjoint_hit_areas() {
+        let rect = bounds(vec2(1600., 900.), None, false);
+        for (i, (cmd, icon, title, detail)) in BUTTONS.into_iter().enumerate() {
+            assert!(std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("ui")
+                .join(icon)
+                .is_file());
+            assert!(!title.is_empty() && !detail.is_empty());
+            let center = button_center(rect.min, i);
+            assert!(rect.shrink(RADIUS).contains(center));
+            assert!(center.y - RADIUS > rect.top() + 38.);
+            for (j, other) in BUTTONS[..i].iter().enumerate() {
+                assert_ne!(other.0, cmd);
+                assert_ne!(other.1, icon);
+                assert!(button_center(rect.min, j).distance(center) > RADIUS * 2.);
+            }
+        }
+    }
+
+    #[test]
+    fn pet_controls_clear_the_map_and_unfold_onscreen_after_a_resize() {
+        let screen = vec2(1600.0, 900.0);
+        let start = bounds(screen, None, false);
+        assert!(start.top() > 278.0 && start.right() < screen.x);
+        let folded = bounds(screen, Some(pos2(1500.0, 890.0)), true);
+        let smaller = vec2(1200.0, 900.0);
+        let open = bounds(smaller, Some(folded.min), false);
+        assert!(open.right() < smaller.x && open.bottom() < smaller.y);
+        assert_eq!(open.size(), start.size());
+        assert!(bounds(smaller, Some(pos2(-40.0, -25.0)), false).left() >= 0.0);
+    }
+}

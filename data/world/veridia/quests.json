@@ -574,6 +574,46 @@
       "topics": {}
     },
     {
+      "id": "aelwen_wickstead",
+      "name": "Aelwen Wickstead",
+      "title": "Lamplighter of the High Walk",
+      "people": "elf",
+      "body": "f",
+      "town": "oakhaven",
+      "post": "pineward:2",
+      "faction": "pineward_rangers",
+      "trade": "provisioner",
+      "hail": "Hold that end of the wick a moment, {name}. I can hear the [bridge] humming again. Need a light for the road, or did you come up here for [work]?",
+      "topics": {
+        "bridge": {
+          "say": "Listen as you cross. The ropes sing a fifth apart in dry weather. When they sing the same note, I go down and bring in the washing."
+        },
+        "work": {
+          "say": "Take the stairs down and go in through the gate. Ask Bryn Pine in the market about the supper roll. Two calls on his whistle and I light the way home."
+        }
+      }
+    },
+    {
+      "id": "sedge_softstep",
+      "name": "Sedge Softstep",
+      "title": "Pineward Charm Carver",
+      "people": "sylvan",
+      "body": "m",
+      "town": "oakhaven",
+      "post": "pineward:3",
+      "faction": "pineward_rangers",
+      "trade": "curios",
+      "hail": "Feel the grain on this one, {name}. See that little whorl? That's where a [branch] used to be. If you need a [pack] for your finds, I know just the place.",
+      "topics": {
+        "branch": {
+          "say": "Last winter the old pine dropped it clean across my doorstep. I made a hundred beads. The knot I kept for myself. It still smells of snow."
+        },
+        "pack": {
+          "say": "Rowan Spindle sells packs in the lower cottage by the bridge. Tell her to check the pockets. My last one came with half her sewing kit."
+        }
+      }
+    },
+    {
       "id": "maudie_pike",
       "name": "Maudie Pike",
       "title": "Provisioner",

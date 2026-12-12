@@ -11,7 +11,6 @@
 //! its place in a patrol's file, which walks on while it sleeps).
 
 use super::{flat, Event, Host};
-use solvane_areas::places::out_at;
 use solvane_rules::fight::UnitId;
 
 /// A player this near (m) wakes a sleeping camp.
@@ -99,7 +98,7 @@ impl Host {
                     }
                 })
                 .fold(f32::INFINITY, f32::min);
-            let out = out_at(&camp.active, self.hour);
+            let out = camp.out(self.hour, self.time_s());
             if asleep && near < WAKE_M && out {
                 self.wake_camp(c);
             } else if !asleep

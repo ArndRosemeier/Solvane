@@ -16,6 +16,7 @@
 //! `camp`, `ruin`) give no site.
 
 use engine::prelude::*;
+use engine::settlement::building::WALL_THICK;
 use engine::settlement::draw::{
     chimney_tops, prepare_town, HandOver, PreparedTown, SpawnedTown, TownLook,
     DAYLIGHT_GLOW_CHANNEL, NIGHT_WINDOW_GLOW_CHANNEL,
@@ -25,7 +26,7 @@ use engine::settlement::geom2::point_in_poly;
 use engine::settlement::ground::{TownGround, TownGroundStyle, TownPaint};
 use engine::settlement::harbour::HarbourSite;
 use engine::settlement::interior::{
-    enterable, interior_lamps, plan_interior, InteriorFixtureKind, InteriorUse,
+    enterable, interior_lamps, plan_interior, InteriorFixtureKind, InteriorPlan, InteriorUse,
 };
 use engine::settlement::solids::town_solids_on;
 use engine::settlement::town::plan_town;
@@ -279,6 +280,9 @@ impl MapTowns {
     /// A straight, controller-driven check from the road or a staircase landing.
     pub fn pineward_walk(&self, route: &str) -> Option<(Vec3, Vec3, f32)> {
         let g = self.pineward()?;
+        if let Some(walk) = g.upper_walk(route) {
+            return Some(walk);
+        }
         let stairs = route != "road";
         let (mut from, mut to) = g.walk(stairs);
         if route == "inside" {
@@ -349,12 +353,13 @@ impl MapTowns {
         let town = prepare_town(plan, &height, look, true)?;
         let mut lights = InsideLights::of(plan);
         let homes = if self.land.map.places[self.towns[k].place].id == crate::pineward::TOWN {
-            self.pineward().map(|g| g.prepare()).transpose()?
+            self.pineward().map(|g| g.prepare(&self.land)).transpose()?
         } else {
             None
         };
         if let Some(h) = &homes {
             lights.cottage_lamps.extend_from_slice(&h.lamps);
+            lights.doors.extend_from_slice(&h.doors);
         }
         self.towns[k].cover.get_or_init(|| {
             let mut solids = town_solids_on(plan, look.interiors, &height);
@@ -431,6 +436,30 @@ pub fn in_building(b: &TownBuilding, a: f64, y: f64, into: f64) -> Vec3 {
     )
 }
 
+/// A clear opening in metres. The sill centre is at floor height. Yaw
+/// points into the room, clockwise from +Z as for the walking controller.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct DoorSite {
+    pub at: Vec3,
+    pub yaw_deg: f32,
+    pub width: f32,
+    pub height: f32,
+}
+
+impl DoorSite {
+    // Engine's front wall runs from the exterior to the inner face b0.
+    // Centre the hinge in that reveal, clear of the lining inside.
+    fn framed(b: &TownBuilding, inside: &InteriorPlan) -> Option<Self> {
+        let g = inside.storeys.first()?;
+        Some(Self {
+            at: in_building(b, 0., g.y, g.b0 - WALL_THICK / 2.),
+            yaw_deg: b.vx.atan2(b.vz).to_degrees() as f32,
+            width: (2. * inside.door_w) as f32,
+            height: inside.door_h as f32,
+        })
+    }
+}
+
 /// Where a walk into an open building starts and what it walks towards.
 pub struct WayIn {
     /// Out in the street, `out_m` before the door, at street height.
@@ -448,14 +477,15 @@ pub struct WayIn {
 pub fn way_in(plan: &TownPlan, kind: BuildingKind, out_m: f64) -> Option<WayIn> {
     let b = open_buildings(plan).find(|b| b.kind == kind)?;
     let inside = plan_interior(b, InteriorUse::Own);
-    let g = inside.storeys.first()?;
-    let start = in_building(b, 0.0, b.door_ground_y - b.floor_y + 0.1, g.b0 - out_m);
-    let door = in_building(b, 0.0, g.y, g.b0);
+    let door = DoorSite::framed(b, &inside)?;
+    let into = Vec3::new(b.vx as f32, 0., b.vz as f32);
+    let mut start = door.at - into * out_m as f32;
+    start.y = (b.door_ground_y + 0.1) as f32;
     Some(WayIn {
         start: start.to_array(),
-        yaw_deg: (b.vx.atan2(b.vz)).to_degrees() as f32,
-        door: door.to_array(),
-        into: [b.vx as f32, 0.0, b.vz as f32],
+        yaw_deg: door.yaw_deg,
+        door: door.at.to_array(),
+        into: into.to_array(),
     })
 }
 
@@ -492,6 +522,8 @@ pub struct InsideLights {
     pub fires: Vec<Vec3>,
     pub lanterns: Vec<Vec3>,
     cottage_lamps: Vec<Vec3>,
+    // Collect thresholds on the same worker pass, without planning another interior.
+    doors: Vec<DoorSite>,
 }
 
 impl InsideLights {
@@ -499,6 +531,7 @@ impl InsideLights {
         let mut out = InsideLights::default();
         for b in open_buildings(plan) {
             let inside = plan_interior(b, InteriorUse::Own);
+            out.doors.extend(DoorSite::framed(b, &inside));
             for f in inside.fixtures.iter().filter(|f| {
                 matches!(
                     f.kind,
@@ -587,6 +620,8 @@ enum Stage {
 /// 2026-12-11: Valenport filled its 8 GB and every frame waited).
 #[derive(Default)]
 struct Here {
+    // Mutate only via NearTowns::publish. Released with the town's other handles.
+    doors: Vec<DoorSite>,
     spawned: SpawnedTown,
     lamps: Vec<LampId>,
     emitters: Vec<EmitterId>,
@@ -699,6 +734,21 @@ impl NearTowns {
             gone: Vec::new(),
             hand_over: HandOver::default(),
         }
+    }
+
+    /// Only complete towns participate. No work is deferred to the first
+    /// visitor, and the sites disappear as soon as removal starts.
+    pub fn door_sites(&self) -> impl Iterator<Item = &DoorSite> {
+        self.stage.iter().flat_map(|stage| match stage {
+            Stage::Drawn(here) => here.doors.as_slice(),
+            _ => &[],
+        })
+    }
+
+    fn publish(&mut self, k: usize, mut here: Box<Here>, inside: InsideLights) {
+        here.doors = inside.doors;
+        self.fires.insert(k, inside.fires);
+        self.stage[k] = Stage::Drawn(here);
     }
 
     /// Where fires burn inside the open buildings of a drawn town (world
@@ -883,8 +933,7 @@ impl NearTowns {
         for step in [Last::Lights, Last::Livestock, Last::Cats, Last::Smoke] {
             self.finish(world, &planned, &lights, step, &mut here)?;
         }
-        self.stage[k] = Stage::Drawn(here);
-        self.fires.insert(k, lights.fires);
+        self.publish(k, here, lights);
         Ok(Some(towns.land.map.places[towns.towns[k].place].id.clone()))
     }
 
@@ -1024,8 +1073,7 @@ impl NearTowns {
                     Last::Cats => Last::Smoke,
                     Last::Smoke => {
                         self.arrivals.towns += 1;
-                        self.stage[k] = Stage::Drawn(here);
-                        self.fires.insert(k, built.lights.fires.clone());
+                        self.publish(k, here, built.lights);
                         let towns = &self.towns;
                         return Ok(Some(towns.land.map.places[towns.towns[k].place].id.clone()));
                     }
@@ -1204,6 +1252,45 @@ mod tests {
     }
 
     #[test]
+    fn the_rotated_inn_door_fits_the_opening_in_engines_front_wall() {
+        use engine::settlement::{building::house_shape, rng::Rng, town::make_building};
+        let site = TownSite::new(1, 0., 0., 2., &|_, _| 3.);
+        let b = make_building(
+            0,
+            BuildingKind::Inn,
+            7.,
+            6.,
+            0.,
+            -1.,
+            1.,
+            0.,
+            5.,
+            4.,
+            false,
+            false,
+            false,
+            1,
+            &site,
+            &mut Rng::new(3),
+        );
+        let house = house_shape(&b);
+        let ground = &house.storeys[0];
+        let gap = ground
+            .walls
+            .iter()
+            .flat_map(|w| &w.opens)
+            .find(|o| o.door)
+            .unwrap();
+        let door = DoorSite::framed(&b, &plan_interior(&b, InteriorUse::Own)).unwrap();
+        assert_eq!(door.yaw_deg, 90.);
+        assert_eq!(door.width, (gap.s1 - gap.s0) as f32);
+        assert_eq!(door.at.x, (b.cx + ground.front + WALL_THICK / 2.) as f32);
+        assert_eq!(door.at.z, b.cz as f32);
+        let lintel = (b.floor_y + ground.y0 + gap.t1) as f32;
+        assert!((door.at.y + door.height - lintel).abs() < 0.001);
+    }
+
+    #[test]
     fn every_town_of_a_known_people_becomes_a_site_with_its_roads() {
         let map = map();
         let flat = |_: f64, _: f64| 0.0;
@@ -1259,6 +1346,15 @@ mod tests {
         let feet = Vec3::new(oak.at[0], 0.0, oak.at[1]);
         let drawn = towns.draw_now(&mut world, feet).unwrap();
         assert_eq!(drawn.as_deref(), Some("oakhaven"));
+        let oak_plan = towns.planned_of("oakhaven").unwrap();
+        let doors: Vec<_> = towns.door_sites().copied().collect();
+        assert_eq!(doors.len(), open_buildings(&oak_plan.plan).count() + 6);
+        for b in open_buildings(&oak_plan.plan) {
+            let path = way_in(&oak_plan.plan, b.kind, 3.).unwrap();
+            assert!(doors
+                .iter()
+                .any(|d| d.at.to_array() == path.door && d.yaw_deg == path.yaw_deg));
+        }
         assert!(world.entity_count() > entities + 100, "the town is drawn");
         assert!(world.lamps().count() > lamps, "its lamps are lit");
         // Somewhere no town is within reach of: Oakhaven is left behind.
@@ -1279,6 +1375,7 @@ mod tests {
             }
         }
         assert_eq!(gone, ["oakhaven"]);
+        assert_eq!(towns.door_sites().count(), 0);
         assert_eq!(world.entity_count(), entities, "every piece and pane left");
         assert_eq!(world.lamps().count(), lamps, "every lamp went out");
         assert_eq!(towns.drawn(), 0);
@@ -1293,6 +1390,7 @@ mod tests {
             std::thread::sleep(std::time::Duration::from_millis(1));
         }
         assert_eq!(back.as_deref(), Some("oakhaven"));
+        assert!(towns.door_sites().copied().eq(doors));
         assert!(world.entity_count() > entities + 100, "the town is back");
     }
 

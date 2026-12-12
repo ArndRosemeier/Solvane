@@ -167,7 +167,8 @@
       "material": 100,
       "ammo": 200,
       "trophy": 20,
-      "quest": 20
+      "quest": 20,
+      "augment": 10
     }
   },
   "bank": {

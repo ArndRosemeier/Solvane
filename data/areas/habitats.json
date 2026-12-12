@@ -7,7 +7,9 @@
       "hedge_island": 0.7,
       "wood_edge": 0.6,
       "fallen_giant": 0.5,
-      "meadow": 0.15
+      "meadow": 0.15,
+      "spring": 0.6,
+      "pond": 0.5
     },
     "water_m": 300,
     "avoids": {
@@ -18,11 +20,12 @@
       0,
       0.35
     ],
-    "territory_m": 120,
+    "territory_m": 72,
     "way": "herd",
     "active": [
       "always"
-    ]
+    ],
+    "resident_chance": 0.68
   },
   "warthog_sounder": {
     "note": "Crag warthogs graze among boulders and washes, never far from a waterhole.",
@@ -31,7 +34,9 @@
       "dry_wash": 0.9,
       "outcrop": 0.6,
       "gully": 0.5,
-      "meadow": 0.2
+      "meadow": 0.2,
+      "waterhole": 0.9,
+      "spring": 0.6
     },
     "water_m": 400,
     "avoids": {
@@ -42,11 +47,12 @@
       0,
       0.4
     ],
-    "territory_m": 120,
+    "territory_m": 72,
     "way": "herd",
     "active": [
       "always"
-    ]
+    ],
+    "resident_chance": 0.68
   },
   "rat_pack": {
     "note": "Wharf rats in old walls, thickets and wet places near the city.",
@@ -65,11 +71,12 @@
       0,
       0.45
     ],
-    "territory_m": 75,
+    "territory_m": 45,
     "way": "herd",
     "active": [
       "always"
-    ]
+    ],
+    "resident_chance": 0.82
   },
   "bilge_ooze": {
     "note": "Oozes sit in wet hollows, springs and ponds.",
@@ -83,7 +90,7 @@
       0,
       0.3
     ],
-    "territory_m": 112,
+    "territory_m": 67,
     "way": "ambush",
     "active": [
       "always"
@@ -98,7 +105,8 @@
       "tor": 0.6,
       "copse": 0.6,
       "wood_edge": 0.5,
-      "wood": 0.3
+      "wood": 0.3,
+      "pond": 0.45
     },
     "water_m": 500,
     "avoids": {
@@ -110,11 +118,12 @@
       0,
       0.4
     ],
-    "territory_m": 338,
+    "territory_m": 203,
     "way": "pack",
     "active": [
       "always"
-    ]
+    ],
+    "resident_chance": 0.72
   },
   "rabid_wolves": {
     "note": "Sick wolves alone in deep wood and dens.",
@@ -130,7 +139,7 @@
       0,
       0.45
     ],
-    "territory_m": 300,
+    "territory_m": 180,
     "way": "pack",
     "active": [
       "always"
@@ -143,7 +152,8 @@
       "dry_wash": 0.8,
       "boulder_field": 0.6,
       "outcrop": 0.5,
-      "meadow": 0.2
+      "meadow": 0.2,
+      "waterhole": 0.75
     },
     "water_m": 500,
     "avoids": {
@@ -154,11 +164,12 @@
       0,
       0.4
     ],
-    "territory_m": 285,
+    "territory_m": 171,
     "way": "pack",
     "active": [
       "always"
-    ]
+    ],
+    "resident_chance": 0.7
   },
   "lion_pride": {
     "note": "Lion prides rest in the shade of acacia islands and outcrops near water.",
@@ -178,11 +189,12 @@
       0,
       0.25
     ],
-    "territory_m": 525,
+    "territory_m": 315,
     "way": "pack",
     "active": [
       "always"
-    ]
+    ],
+    "resident_chance": 0.78
   },
   "lynx_hunting": {
     "note": "A lynx keeps to rocks and fallen trees above its hunting ground.",
@@ -202,11 +214,12 @@
       0,
       0.6
     ],
-    "territory_m": 338,
+    "territory_m": 203,
     "way": "loner",
     "active": [
       "always"
-    ]
+    ],
+    "resident_chance": 0.7
   },
   "puma_prowling": {
     "note": "A puma lies up on outcrops and in gullies.",
@@ -226,11 +239,12 @@
       0,
       0.6
     ],
-    "territory_m": 375,
+    "territory_m": 225,
     "way": "loner",
     "active": [
       "always"
-    ]
+    ],
+    "resident_chance": 0.74
   },
   "bear_roaming": {
     "note": "A brown bear lies up under fallen trees and in boulder fields and wanders to water.",
@@ -240,7 +254,8 @@
       "glade": 0.6,
       "thicket": 0.5,
       "wood": 0.4,
-      "wood_edge": 0.3
+      "wood_edge": 0.3,
+      "pond": 0.65
     },
     "water_m": 500,
     "avoids": {
@@ -252,11 +267,12 @@
       0,
       0.45
     ],
-    "territory_m": 450,
+    "territory_m": 270,
     "way": "loner",
     "active": [
       "always"
-    ]
+    ],
+    "resident_chance": 0.65
   },
   "redjaw_bivouac": {
     "note": "Redjaw camps on high ground with a view, by cover.",
@@ -277,7 +293,7 @@
       0,
       0.2
     ],
-    "territory_m": 375,
+    "territory_m": 225,
     "way": "camp",
     "active": [
       "always"
@@ -300,7 +316,7 @@
       0,
       0.2
     ],
-    "territory_m": 300,
+    "territory_m": 180,
     "way": "camp",
     "active": [
       "always"
@@ -324,7 +340,7 @@
       0,
       0.4
     ],
-    "territory_m": 262,
+    "territory_m": 157,
     "way": "pack",
     "active": [
       "always"
@@ -346,7 +362,7 @@
       0,
       0.4
     ],
-    "territory_m": 300,
+    "territory_m": 180,
     "way": "pack",
     "active": [
       "always"
@@ -367,11 +383,12 @@
       0,
       0.4
     ],
-    "territory_m": 165,
+    "territory_m": 99,
     "way": "haunt",
     "active": [
       "night"
-    ]
+    ],
+    "resident_chance": 0.85
   },
   "barrow_skeletons": {
     "note": "Ivory watchman skeletons standing guard at the Suncoast barrows and old wall stubs after dusk.",
@@ -388,7 +405,7 @@
       0,
       0.4
     ],
-    "territory_m": 225,
+    "territory_m": 135,
     "way": "haunt",
     "active": [
       "night"
@@ -409,11 +426,12 @@
       0,
       0.45
     ],
-    "territory_m": 262,
+    "territory_m": 157,
     "way": "haunt",
     "active": [
       "night"
-    ]
+    ],
+    "resident_chance": 0.8
   },
   "sprite_ring": {
     "note": "Knee-high thorn sprites dancing in a ring in a glade or at a thicket's edge, out at dusk.",
@@ -432,7 +450,7 @@
       0,
       0.35
     ],
-    "territory_m": 188,
+    "territory_m": 113,
     "way": "perch",
     "active": [
       "dusk"
@@ -452,7 +470,7 @@
       0,
       0.25
     ],
-    "territory_m": 150,
+    "territory_m": 90,
     "way": "ambush",
     "active": [
       "day"
@@ -474,7 +492,7 @@
       0,
       0.2
     ],
-    "territory_m": 375,
+    "territory_m": 225,
     "way": "camp",
     "active": [
       "always"
@@ -494,7 +512,7 @@
       0,
       0.4
     ],
-    "territory_m": 225,
+    "territory_m": 135,
     "way": "haunt",
     "active": [
       "night"
@@ -516,11 +534,12 @@
       0,
       0.35
     ],
-    "territory_m": 675,
+    "territory_m": 405,
     "way": "loner",
     "active": [
       "day"
-    ]
+    ],
+    "resident_chance": 0.72
   },
   "canyon_scorpions": {
     "note": "Red canyon scorpions waiting under outcrops and in boulder fields, out at night and dawn.",
@@ -536,7 +555,7 @@
       0,
       0.45
     ],
-    "territory_m": 90,
+    "territory_m": 54,
     "way": "ambush",
     "active": [
       "night",
@@ -557,7 +576,7 @@
       0,
       0.45
     ],
-    "territory_m": 225,
+    "territory_m": 135,
     "way": "ambush",
     "active": [
       "night"
@@ -578,7 +597,7 @@
       0.05,
       0.6
     ],
-    "territory_m": 262,
+    "territory_m": 157,
     "way": "perch",
     "active": [
       "day"
@@ -599,7 +618,7 @@
       0,
       0.45
     ],
-    "territory_m": 225,
+    "territory_m": 135,
     "way": "haunt",
     "active": [
       "night"
@@ -620,11 +639,12 @@
       0,
       0.4
     ],
-    "territory_m": 450,
+    "territory_m": 270,
     "way": "loner",
     "active": [
       "day"
-    ]
+    ],
+    "resident_chance": 0.85
   },
   "manticore_perch": {
     "note": "A manticore on a mesa ledge or rock tor, dropping on prey at dusk.",
@@ -641,7 +661,7 @@
       0.05,
       0.6
     ],
-    "territory_m": 600,
+    "territory_m": 360,
     "way": "perch",
     "active": [
       "dusk"
@@ -663,11 +683,12 @@
       0,
       0.35
     ],
-    "territory_m": 675,
+    "territory_m": 405,
     "way": "loner",
     "active": [
       "day"
-    ]
+    ],
+    "resident_chance": 0.7
   },
   "dust_devils": {
     "note": "Air elementals spinning red dust over the pans and dry washes by day, drifting with the wind.",
@@ -684,7 +705,7 @@
       0,
       0.2
     ],
-    "territory_m": 300,
+    "territory_m": 180,
     "way": "loner",
     "active": [
       "day"
@@ -705,7 +726,7 @@
       0,
       0.8
     ],
-    "territory_m": 300,
+    "territory_m": 180,
     "way": "perch",
     "active": [
       "day"
@@ -725,7 +746,7 @@
       0,
       0.8
     ],
-    "territory_m": 1125,
+    "territory_m": 675,
     "way": "perch",
     "active": [
       "day"
@@ -747,7 +768,7 @@
       0,
       0.35
     ],
-    "territory_m": 188,
+    "territory_m": 113,
     "way": "ambush",
     "active": [
       "always"
@@ -769,7 +790,7 @@
       0,
       0.5
     ],
-    "territory_m": 188,
+    "territory_m": 113,
     "way": "ambush",
     "active": [
       "always"
@@ -791,7 +812,7 @@
       0,
       0.5
     ],
-    "territory_m": 375,
+    "territory_m": 225,
     "way": "ambush",
     "active": [
       "night"
@@ -812,11 +833,12 @@
       0,
       0.6
     ],
-    "territory_m": 150,
+    "territory_m": 90,
     "way": "herd",
     "active": [
       "night"
-    ]
+    ],
+    "resident_chance": 0.85
   },
   "young_griffin_perch": {
     "note": "Young griffins perch on tors and crags by day.",
@@ -834,7 +856,7 @@
       0,
       0.8
     ],
-    "territory_m": 525,
+    "territory_m": 315,
     "way": "perch",
     "active": [
       "day"
@@ -854,7 +876,7 @@
       0,
       1.0
     ],
-    "territory_m": 2250,
+    "territory_m": 1350,
     "way": "perch",
     "active": [
       "day"
@@ -878,11 +900,12 @@
       0,
       0.6
     ],
-    "territory_m": 300,
+    "territory_m": 180,
     "way": "haunt",
     "active": [
       "night"
-    ]
+    ],
+    "resident_chance": 0.8
   },
   "mist_wraiths": {
     "note": "Mist-wraiths rise by ponds and banks at night.",
@@ -900,11 +923,12 @@
       0,
       0.3
     ],
-    "territory_m": 300,
+    "territory_m": 180,
     "way": "haunt",
     "active": [
       "night"
-    ]
+    ],
+    "resident_chance": 0.8
   },
   "murkwatcher_pond": {
     "note": "A murkwatcher hangs over a still pond at dusk and night.",
@@ -921,7 +945,7 @@
       0,
       0.3
     ],
-    "territory_m": 375,
+    "territory_m": 225,
     "way": "ambush",
     "active": [
       "dusk",
@@ -944,12 +968,13 @@
       0,
       0.4
     ],
-    "territory_m": 262,
+    "territory_m": 157,
     "way": "pack",
     "active": [
       "dusk",
       "night"
-    ]
+    ],
+    "resident_chance": 0.75
   },
   "black_tail_rats": {
     "note": "Black-tail rats come up by wall stubs at night.",
@@ -966,11 +991,12 @@
       0,
       0.4
     ],
-    "territory_m": 150,
+    "territory_m": 90,
     "way": "herd",
     "active": [
       "night"
-    ]
+    ],
+    "resident_chance": 0.8
   },
   "murk_slime_pool": {
     "note": "Murk slimes lie in fen pools.",
@@ -987,7 +1013,7 @@
       0,
       0.2
     ],
-    "territory_m": 150,
+    "territory_m": 90,
     "way": "loner",
     "active": [
       "always"
@@ -1009,7 +1035,7 @@
       0,
       0.5
     ],
-    "territory_m": 188,
+    "territory_m": 113,
     "way": "loner",
     "active": [
       "night"
@@ -1032,7 +1058,7 @@
       0,
       0.3
     ],
-    "territory_m": 375,
+    "territory_m": 225,
     "way": "camp",
     "active": [
       "always"
@@ -1053,7 +1079,7 @@
       0,
       0.5
     ],
-    "territory_m": 300,
+    "territory_m": 180,
     "way": "pack",
     "active": [
       "always"
@@ -1073,7 +1099,7 @@
       0,
       0.35
     ],
-    "territory_m": 1125,
+    "territory_m": 675,
     "way": "den",
     "active": [
       "night"
@@ -1094,7 +1120,7 @@
       0,
       0.6
     ],
-    "territory_m": 1125,
+    "territory_m": 675,
     "way": "den",
     "active": [
       "night"
@@ -1116,18 +1142,21 @@
       0,
       0.4
     ],
-    "territory_m": 375,
+    "territory_m": 225,
     "way": "loner",
     "active": [
       "night"
-    ]
+    ],
+    "resident_chance": 0.6
   },
   "black_bear_foraging": {
     "note": "Black bears forage glades and thickets by day.",
     "homes": {
       "glade": 1.0,
       "thicket": 0.8,
-      "wood": 0.4
+      "wood": 0.4,
+      "pond": 0.8,
+      "spring": 0.6
     },
     "avoids": {
       "town": 250,
@@ -1138,11 +1167,12 @@
       0,
       0.45
     ],
-    "territory_m": 450,
+    "territory_m": 270,
     "way": "loner",
     "active": [
       "day"
-    ]
+    ],
+    "resident_chance": 0.7
   },
   "crocodile_bank": {
     "note": "Crocodiles lie in wait by ponds and banks.",
@@ -1160,7 +1190,7 @@
       0,
       0.25
     ],
-    "territory_m": 225,
+    "territory_m": 135,
     "way": "ambush",
     "active": [
       "always"
@@ -1181,7 +1211,7 @@
       0,
       0.2
     ],
-    "territory_m": 300,
+    "territory_m": 180,
     "way": "ambush",
     "active": [
       "day"
@@ -1202,11 +1232,12 @@
       0,
       0.4
     ],
-    "territory_m": 375,
+    "territory_m": 225,
     "way": "loner",
     "active": [
       "always"
-    ]
+    ],
+    "resident_chance": 0.8
   },
   "shore_crabs": {
     "note": "Crabs on open ground near water.",
@@ -1223,7 +1254,7 @@
       0,
       0.3
     ],
-    "territory_m": 112,
+    "territory_m": 67,
     "way": "herd",
     "active": [
       "always"

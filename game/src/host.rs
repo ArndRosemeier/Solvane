@@ -165,6 +165,10 @@ pub struct Kit {
     /// a repeat being a higher rank (`solvane_rules::augments`).
     #[serde(default)]
     pub augments: solvane_rules::augments::Picks,
+    /// Priced augments learned from runes: only these (and the neutral
+    /// ones) may take points (`Intent::LearnAugment`).
+    #[serde(default)]
+    pub learned_augments: std::collections::BTreeSet<String>,
     /// The two action bars (`solvane_rules::bars`).
     #[serde(default)]
     pub bars: solvane_rules::bars::ActionBars,
@@ -194,6 +198,7 @@ impl Kit {
             standing: Default::default(),
             gm: false,
             augments: Default::default(),
+            learned_augments: Default::default(),
             bars: Default::default(),
             gravestone: None,
             untrained: Default::default(),
@@ -392,6 +397,11 @@ pub enum Event {
     AugmentsSet {
         who: PlayerId,
         ability: String,
+    },
+    /// `who` learned a priced augment from its rune (the rune is used up).
+    AugmentLearned {
+        who: PlayerId,
+        augment: String,
     },
     /// `who`'s action bars were arranged anew (or a learned ability found
     /// no free slot: `homeless` names those).
@@ -816,6 +826,7 @@ pub struct Host {
     dozing: std::collections::BTreeSet<UnitId>,
     /// Named rares and the placeholder each stands in for (host_named.rs),
     /// and whichever of a pair is not up now.
+    // Mutate only via pair_named.
     named: BTreeMap<UnitId, UnitId>,
     held: std::collections::BTreeSet<UnitId>,
     /// Each faction's team in the fight (host_factions.rs).
@@ -1100,13 +1111,7 @@ impl Host {
                     self.fight.set_team(unit, team);
                 }
                 if camp.y.is_some() {
-                    if let Some(u) = self
-                        .mobs
-                        .values_mut()
-                        .find(|u| u.camp == c && u.variant == i)
-                    {
-                        u.underground = true;
-                    }
+                    self.mobs.get_mut(&unit).expect("just spawned").underground = true;
                 }
             }
             let pairs = camp.named.clone();
@@ -1367,6 +1372,11 @@ impl Host {
         };
         let unit = p.unit;
         match intent {
+            Intent::Pet(command) => {
+                if let Err(why) = self.order_pet(who, command) {
+                    self.emit(Event::Refused { who, why });
+                }
+            }
             Intent::PartyChat(text) => {
                 if let Some(text) = crate::party_chat::message(&text) {
                     let name = p.name.clone();
@@ -1546,6 +1556,7 @@ impl Host {
             }
             Intent::Portal { ability, to } => self.aim_portal(who, ability, to),
             Intent::Augment { ability, picks } => self.start_augment(who, ability, picks),
+            Intent::LearnAugment { from } => self.learn_augment(who, from),
             Intent::SetBars(bars) => self.set_bars(who, *bars),
             Intent::Gm(on) => {
                 if let Some(p) = self.players.get_mut(&who) {
@@ -1621,6 +1632,44 @@ impl Host {
         }
     }
 
+    /// The panel and the authority ask exactly the same question. A guest
+    /// sends only the order. The host resolves both owner and target.
+    pub fn pet_attack_check(&self, who: PlayerId) -> Result<(), Refused> {
+        let p = self.player(who).ok_or(Refused::UnknownPlayer)?;
+        if p.dead_since.is_some() {
+            return Err(Refused::Dead);
+        }
+        let pet = self.fight.pet_of(p.unit).ok_or(Refused::NoPet)?;
+        let target = self.fight.unit(p.unit).target().ok_or(Refused::NoTarget)?;
+        if !self.fight.pet_can_attack(p.unit) {
+            return Err(Refused::NotAFoe);
+        }
+        if self.fight.distance(p.unit, target) > TAB_RANGE_M
+            || self.fight.distance(p.unit, pet) > TAB_RANGE_M
+        {
+            return Err(Refused::OutOfRange);
+        }
+        if !self.fight.sees(p.unit, target) {
+            return Err(Refused::CantSee);
+        }
+        Ok(())
+    }
+
+    fn order_pet(&mut self, who: PlayerId, command: solvane_rules::fight::PetCommand) -> Result<(), Refused> {
+        if command == solvane_rules::fight::PetCommand::Attack {
+            self.pet_attack_check(who)?;
+        }
+        let p = self.player(who).ok_or(Refused::UnknownPlayer)?;
+        if p.dead_since.is_some() {
+            return Err(Refused::Dead);
+        }
+        let owner = p.unit;
+        if self.fight.pet_of(owner).is_none() {
+            return Err(Refused::NoPet);
+        }
+        self.fight.command_pet(owner, command).then_some(()).ok_or(Refused::CantNow)
+    }
+
     /// The fight steers a pet in pursuit. Otherwise it walks beside the
     /// owner, or rejoins them after travel instead of fighting across the map.
     fn follow_pets(&mut self) {
@@ -1630,13 +1679,15 @@ impl Host {
             };
             let pet = self.fight.unit(id);
             let [x, y, z] = pet.pos();
-            if pet.engaged() && pet.target().is_some_and(|t| self.fight.unit(t).alive()) {
-                // Allow the full selection range for a ranged owner's pull.
+            if self.fight.pet_staying(p.unit)
+                || (pet.engaged() && pet.target().is_some_and(|t| self.fight.unit(t).alive()))
+            {
+                // Stay lasts across ordinary movement. Don't abandon the
+                // pet on a different map or fight from outside command range.
                 if self.fight.distance(p.unit, id) <= TAB_RANGE_M {
                     continue;
                 }
-                self.fight.disengage(id);
-                self.fight.clear_target(id);
+                self.fight.command_pet(p.unit, solvane_rules::fight::PetCommand::Follow);
             }
             if !self.fight.can_follow(id) {
                 continue;
@@ -2091,8 +2142,7 @@ impl Host {
                 pulls.push((mob, pu));
             }
         }
-        // Anyone in combat pulls their camp, and their family of the same
-        // faction close by (ai.json social).
+        // A camp fights together. Kin at another camp help if nearby (ai.json social).
         for m in self.mobs.values() {
             let u = self.fight.unit(m.unit);
             if u.alive() && u.engaged() && !m.returning {
@@ -2112,7 +2162,6 @@ impl Host {
                 // A wild animal fights alone: its kind runs (the game sees to it).
                 continue;
             }
-            let family = self.fight.unit(mob).sheet().tags.clone();
             for o in self.mobs.values() {
                 let ou = self.fight.unit(o.unit);
                 if o.unit == mob
@@ -2124,14 +2173,17 @@ impl Host {
                 {
                     continue;
                 }
-                let kin = o.creature == me.creature
-                    || (ou
-                        .sheet()
-                        .tags
-                        .iter()
-                        .any(|t| t.starts_with("faction_") && family.contains(t))
-                        && o.camp == me.camp);
-                if o.camp == me.camp || (kin && flat(o.feet, me.feet) <= link) {
+                // A den can lie directly under another wolf pack. Only
+                // count nearby kin reachable across open air underground.
+                if o.camp == me.camp
+                    || (o.creature == me.creature
+                        && if me.underground || o.underground {
+                            self.fight.distance(mob, o.unit) <= link
+                                && self.fight.sees(mob, o.unit)
+                        } else {
+                            flat(o.feet, me.feet) <= link
+                        })
+                {
                     out.push((o.unit, who));
                 }
             }
@@ -2189,14 +2241,7 @@ impl Host {
                 if !m.gone && now - t >= fade {
                     self.corpses.remove(&m.unit);
                     m.gone = true;
-                    let base = if m.boss {
-                        r.boss
-                    } else if m.underground {
-                        r.dungeon.get(&m.rank).copied().unwrap_or(1080.0)
-                    } else {
-                        let starter = self.camps.get(m.camp).is_some_and(|c| c.starter);
-                        outdoor_wait(r, m.rank, starter)
-                    };
+                    let base = m.respawn_wait(r, self.camps.get(m.camp));
                     // Wild animals never come back where they fell: the
                     // game deals new herds, and this unit waits to be reused.
                     m.respawn_at = if m.wild.is_some() {
@@ -2420,17 +2465,19 @@ impl Space for OpenGround {
 }
 
 
-/// How long a mob killed outdoors stays away: its rank's time, or a start
-/// town's ring's own (`ai.json` respawn.starter).
-pub(crate) fn outdoor_wait(
-    r: &solvane_rules::world_rules::Respawn,
-    rank: Rank,
-    starter: bool,
-) -> f32 {
-    if starter {
-        r.starter
-    } else {
-        r.outdoor.get(&rank).copied().unwrap_or(360.0)
+impl Mob {
+    /// The same clock applies before and after the corpse fades and across saves.
+    /// For a named pair, ask the placeholder, the one whose turn comes next.
+    fn respawn_wait(&self, r: &solvane_rules::world_rules::Respawn, camp: Option<&Camp>) -> f32 {
+        if self.boss {
+            r.boss
+        } else if self.underground {
+            r.dungeon.get(&self.rank).copied().unwrap_or(1080.0)
+        } else if camp.is_some_and(|c| c.starter) {
+            r.starter
+        } else {
+            r.outdoor.get(&self.rank).copied().unwrap_or(360.0)
+        }
     }
 }
 
@@ -2457,6 +2504,61 @@ mod tests {
             points: vec![[10.0, 0.0]],
         }];
         Host::new(rules(), OpenGround, "Downs", sites)
+    }
+
+    #[test]
+    fn pet_orders_are_owned_and_checked_before_the_guest_sees_them() {
+        use solvane_rules::fight::{PetCommand, PetStance};
+        let mut h = host();
+        let other = h.join("Observer", [0.; 3], 0.);
+        let who = h.join_as("Ava", Kit::new("magician", "elf", 1), [0.; 3], 0.).unwrap();
+        let owner = h.players[&who].unit;
+        assert_eq!(h.pet_attack_check(who), Err(Refused::NoPet));
+        let pet = h.fight.restore_pet(owner, "earth_elemental").unwrap();
+        let mut publisher = Publisher::new();
+        let snap = publisher.snapshot(&h, 0.);
+        let mut guest = Host::from_snapshot(rules(), OpenGround, "Downs", vec![], None, &snap, who).unwrap();
+
+        // No pet id on the wire. An observer cannot move Ava's elemental.
+        h.apply_intent(other, Intent::Pet(PetCommand::Stay));
+        assert!(!h.fight.pet_staying(owner));
+        assert_eq!(h.pet_attack_check(who), Err(Refused::NoTarget));
+        h.apply_intent(who, Intent::Target(Some(h.players[&other].unit as u32)));
+        assert_eq!(h.pet_attack_check(who), Err(Refused::NotAFoe));
+        let foe = h.spawn_mob("redjaw_scout", 1, [TAB_RANGE_M + 1., 0., 0.], 0., 0, 0).unwrap();
+        h.apply_intent(who, Intent::Target(Some(foe as u32)));
+        h.apply_intent(who, Intent::Pet(PetCommand::Attack));
+        assert_eq!(h.pet_attack_check(who), Err(Refused::OutOfRange));
+        assert_eq!(h.fight.unit(pet).target(), None);
+
+        for order in [PetCommand::Stance(PetStance::Passive), PetCommand::Stay] {
+            let bytes = serde_json::to_vec(&Intent::Pet(order)).unwrap();
+            let intent = serde_json::from_slice(&bytes).unwrap();
+            assert!(!crate::coop::steers(&intent));
+            h.apply_intent(who, intent);
+        }
+        let held = h.fight.unit(pet).pos();
+        h.put_player(who, [5., 0., 0.], 0.);
+        h.tick();
+        assert_eq!(h.fight.unit(pet).pos(), held);
+        let wire = serde_json::to_vec(&publisher.tick(&h, &[], 0.)).unwrap();
+        guest.apply_tick(&serde_json::from_slice(&wire).unwrap(), who).unwrap();
+        assert!(guest.fight.pet_staying(owner));
+        assert_eq!(guest.fight.pet_stance(owner), PetStance::Passive);
+
+        h.apply_intent(who, Intent::Pet(PetCommand::Attack));
+        h.tick();
+        assert_eq!(h.fight.unit(pet).target(), Some(foe));
+        assert!(!h.fight.pet_staying(owner));
+        h.apply_intent(who, Intent::Pet(PetCommand::Follow));
+        h.tick();
+        assert!(h.fight.unit(pet).target().is_none());
+        assert_eq!(h.fight.pet_stance(owner), PetStance::Passive);
+        h.apply_intent(who, Intent::Pet(PetCommand::Stay));
+        h.put_player(who, [180., 0., 0.], 0.);
+        h.tick();
+        assert!(!h.fight.pet_staying(owner));
+        assert!(h.fight.distance(owner, pet) < 2.);
     }
 
     #[test]
@@ -2692,6 +2794,33 @@ mod tests {
             .any(|e| matches!(&e.event, Event::AugmentRefused { who, .. } if *who == me)));
         assert!(h.player(me).unwrap().respec.is_none());
 
+        // A priced augment not learned from its rune yet: refused.
+        pick(&mut h, &["searing"]);
+        assert!(h.take_events().iter().any(|e| matches!(&e.event,
+            Event::AugmentRefused { who, why } if *who == me && why.contains("rune"))));
+        assert!(h.player(me).unwrap().respec.is_none());
+        // Its rune, learned from the bags, is used up; a second one is kept.
+        let rune_at = |h: &Host| {
+            h.inventory(me).unwrap().cells().into_iter().find_map(|(loc, s)| {
+                matches!(s.map(|s| &s.thing),
+                    Some(solvane_rules::inventory::Thing::Goods(g)) if rules().rune_augment(g).is_some())
+                .then_some(loc)
+            })
+        };
+        h.apply_intent(me, Intent::Cheat(Cheat::Rune("searing".into())));
+        let at = rune_at(&h).expect("the rune is in the bags");
+        h.apply_intent(me, Intent::LearnAugment { from: at });
+        assert!(h.take_events().iter().any(|e| matches!(&e.event,
+            Event::AugmentLearned { who, augment } if *who == me && augment == "searing")));
+        assert!(rune_at(&h).is_none(), "learning uses the rune up");
+        assert!(h.player(me).unwrap().kit.learned_augments.contains("searing"));
+        h.apply_intent(me, Intent::Cheat(Cheat::Rune("searing".into())));
+        let at = rune_at(&h).unwrap();
+        h.apply_intent(me, Intent::LearnAugment { from: at });
+        assert!(h.take_events().iter().any(|e| matches!(&e.event,
+            Event::AugmentRefused { who, .. } if *who == me)));
+        assert!(rune_at(&h).is_some(), "a rune already known stays in the bags");
+
         // Putting one on takes apply_s (nothing to refund), then refits the sheet.
         pick(&mut h, &["searing"]);
         let apply_s = rules().augments.respec.apply_s;
@@ -2922,6 +3051,42 @@ mod tests {
                 f[2] += o.velocity[2] * dt;
                 h.report_mob(u, f, false);
             }
+        }
+    }
+
+    #[test]
+    fn a_hollow_pack_cannot_pull_its_kin_through_the_roof_or_rock() {
+        struct Rock;
+        impl Space for Rock {
+            fn distance(&self, a: Pos, b: Pos) -> f32 {
+                OpenGround.distance(a, b)
+            }
+            fn sees(&self, a: Pos, b: Pos) -> bool {
+                (a[0] < 0.) == (b[0] < 0.)
+            }
+        }
+        let mut h = Host::new(rules(), Rock, "Hollow", vec![]);
+        // The player is beyond notice range. Only the social link can pull.
+        let who = h.join("Ava", [60., 0., 0.], 0.);
+        let pull = h.player(who).unwrap().unit;
+        for (camp, at) in [
+            [1., -12., 0.],  // caller
+            [1., 0., 0.],    // directly overhead
+            [-1., -12., 0.], // behind stone
+            [3., -12., 0.],  // beside the caller
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let unit = h.spawn_mob("grey_timber_wolf", 6, at, 0., camp, 0).unwrap();
+            h.mobs.get_mut(&unit).unwrap().underground = at[1] < 0.;
+            if camp == 0 {
+                h.fight.aggro(unit, pull);
+            }
+        }
+        h.notice();
+        for m in h.mobs() {
+            assert_eq!(h.fight.unit(m.unit).engaged(), matches!(m.camp, 0 | 3));
         }
     }
 

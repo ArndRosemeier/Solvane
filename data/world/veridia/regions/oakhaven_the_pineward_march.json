@@ -26,59 +26,59 @@
   "life": [
     {
       "recipe": "redjaw_bivouac",
-      "per_km2": 1.38
-    },
-    {
-      "recipe": "redjaw_watch",
-      "per_km2": 0.69
-    },
-    {
-      "recipe": "redjaw_prowl",
-      "per_km2": 1.38
-    },
-    {
-      "recipe": "wolf_pack",
-      "per_km2": 2.99
-    },
-    {
-      "recipe": "rabid_wolves",
-      "per_km2": 0.69
-    },
-    {
-      "recipe": "bear_roaming",
-      "per_km2": 1.66
-    },
-    {
-      "recipe": "lynx_hunting",
-      "per_km2": 2.21
-    },
-    {
-      "recipe": "cave_crickets",
-      "per_km2": 2.3
-    },
-    {
-      "recipe": "black_bear_foraging",
-      "per_km2": 1.38
-    },
-    {
-      "recipe": "forest_spider_lair",
       "per_km2": 3.45
     },
     {
+      "recipe": "redjaw_watch",
+      "per_km2": 1.725
+    },
+    {
+      "recipe": "redjaw_prowl",
+      "per_km2": 3.45
+    },
+    {
+      "recipe": "wolf_pack",
+      "per_km2": 7.475
+    },
+    {
+      "recipe": "rabid_wolves",
+      "per_km2": 1.725
+    },
+    {
+      "recipe": "bear_roaming",
+      "per_km2": 4.15
+    },
+    {
+      "recipe": "lynx_hunting",
+      "per_km2": 5.525
+    },
+    {
+      "recipe": "cave_crickets",
+      "per_km2": 5.75
+    },
+    {
+      "recipe": "black_bear_foraging",
+      "per_km2": 3.45
+    },
+    {
+      "recipe": "forest_spider_lair",
+      "per_km2": 8.625
+    },
+    {
       "recipe": "red_spider_lair",
-      "per_km2": 0.92
+      "per_km2": 2.3
     },
     {
       "recipe": "lumen_slimes",
-      "per_km2": 0.92
+      "per_km2": 2.3
     },
     {
       "recipe": "young_griffin_perch",
-      "per_km2": 1.15
+      "per_km2": 2.875
     },
     {
       "recipe": "highland_spirits",
-      "per_km2": 1.15
+      "per_km2": 2.875
     },
     {
       "recipe": "pineward_ranger_patrol",

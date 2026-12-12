@@ -1,8 +1,8 @@
 {
   "note": "Where magic comes from (world_bible/01): while a spell is cast, a rift at the caster shows a small pocket world of its plane. A spell's plane is its ability override, else heal, else its damage type, else hex (at a foe), else ward (on self or an ally). Only casts with a cast time open a rift. The nearest `slots` rifts to the camera are drawn; the rest open unseen. A rift shows `opacity` of its pocket, [centre, edge]: strong at the tear, clearer in the middle, so what stands behind it stays in sight. Its size grows with spell power (data/fx.json levels to power): scale = size[0] + size[1] * power. Each plane: sky = the glow of its backdrop, stone dark or pale with veins in its colour, pieces (slab, shard, pillar, isle, ring), flow (river below, beams between pieces, or none), motes (rise in m/s, below 0 they fall), rim = the light round the tear. Concepts: project files magic-planes/concept/.",
   "slots": 2,
-  "opacity": [0.45, 0.9],
-  "size": [0.6, 0.22],
+  "opacity": [0.20, 0.63],
+  "size": [0.4, 0.12],
   "open_s": 0.5,
   "close_s": 0.35,
   "abilities": {

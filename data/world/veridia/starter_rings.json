@@ -1,40 +1,80 @@
 {
-  "note": "Dense low-level hunting round the towns new characters start in (Arnd, 2026-12-12: like EverQuest's starter areas, many mostly moving low-level mobs right outside the gate). Each start town (starts.json) gets a ring from inner_m outside its edge to outer_m from its middle; the level field there runs from levels[0] at the inner edge to levels[1] at outer_m (rising slowly at first: curve) and fades back to the region's own over fade_m. Groups are placed in order where their level fits; most are singles and pairs that wander a round of their home. Respawn: ai.json respawn.starter. Higher camps keep away by themselves: the field is too low for them inside the ring.",
+  "note": "Dense low-level hunting round the towns new characters start in (Arnd, 2026-12-12: like EverQuest's starter areas, many mostly moving low-level mobs right outside the gate). Each start town (starts.json) gets a ring from inner_m outside its edge to outer_m from its middle; the level field there runs from levels[0] at the inner edge to levels[1] at outer_m (rising slowly at first: curve) and fades back to the region's own over fade_m. The ring's groups are laid out in bands (Arnd, 2026-12-12: a level 1 character found nothing it could safely take on): the inner band holds level 1 singles only, the next level 1-2 singles and some pairs, the outer level 2-4; each spot's kind is picked by weight among the town's lines whose creatures can be that level. They wander a round of their home. Respawn: ai.json respawn.starter. Higher camps keep away by themselves: the field is too low for them inside the ring. Roamers: a start town's boss (bestiary `bosses`, bigger, recoloured, with a haze about it) walks a circuit of the whole ring, out for out_s of every every_s seconds (each town at its own phase), and only goes away when no player is near.",
   "inner_m": 40,
   "outer_m": 600,
-  "fade_m": 250,
+  "fade_m": 100,
   "levels": [
     1,
     5
   ],
   "curve": 1.6,
+  "gap_m": 28,
+  "bands": [
+    {
+      "to_m": 130,
+      "levels": [
+        1,
+        1
+      ],
+      "most": 1,
+      "singles": 1.0,
+      "count": 36
+    },
+    {
+      "to_m": 270,
+      "levels": [
+        1,
+        2
+      ],
+      "most": 2,
+      "singles": 0.7,
+      "count": 40
+    },
+    {
+      "to_m": 420,
+      "levels": [
+        2,
+        4
+      ],
+      "most": 2,
+      "singles": 0.5,
+      "count": 32
+    }
+  ],
   "towns": {
     "valenport": {
       "note": "Five peoples start here; the ring lies on the landward side (the harbour fills the rest).",
       "groups": [
         {
           "recipe": "starter_wharf_rats",
-          "count": 12
+          "weight": 12.0
         },
         {
           "recipe": "starter_curs",
-          "count": 7
+          "weight": 7.0
         },
         {
           "recipe": "starter_field_rats",
-          "count": 6
+          "weight": 6.0
         },
         {
           "recipe": "starter_crabs",
-          "count": 5
+          "weight": 5.0
         },
         {
           "recipe": "starter_oozes",
-          "count": 5
+          "weight": 5.0
         },
         {
           "recipe": "starter_dogs",
-          "count": 5
+          "weight": 5.0
+        }
+      ],
+      "roamers": [
+        {
+          "boss": "brinejaw",
+          "every_s": 1800,
+          "out_s": 600
         }
       ]
     },
@@ -42,27 +82,34 @@
       "groups": [
         {
           "recipe": "starter_field_rats",
-          "count": 10
+          "weight": 10.0
         },
         {
           "recipe": "starter_piglets",
-          "count": 12
+          "weight": 12.0
         },
         {
           "recipe": "starter_wolf_pups",
-          "count": 5
+          "weight": 5.0
         },
         {
           "recipe": "starter_hatchlings",
-          "count": 4
+          "weight": 4.0
         },
         {
           "recipe": "starter_boars",
-          "count": 5
+          "weight": 5.0
         },
         {
           "recipe": "starter_goblins",
-          "count": 4
+          "weight": 4.0
+        }
+      ],
+      "roamers": [
+        {
+          "boss": "rootgore",
+          "every_s": 1800,
+          "out_s": 600
         }
       ]
     },
@@ -70,30 +117,37 @@
       "groups": [
         {
           "recipe": "starter_hatchlings",
-          "count": 9
+          "weight": 9.0
         },
         {
           "recipe": "starter_field_rats",
-          "count": 6
+          "weight": 6.0
         },
         {
           "recipe": "starter_wolf_pups",
-          "count": 7
+          "weight": 7.0
         },
         {
           "recipe": "starter_crickets",
-          "count": 4,
           "active": [
             "night"
-          ]
+          ],
+          "weight": 4.0
         },
         {
           "recipe": "starter_spiders",
-          "count": 5
+          "weight": 5.0
         },
         {
           "recipe": "starter_wolves",
-          "count": 4
+          "weight": 4.0
+        }
+      ],
+      "roamers": [
+        {
+          "boss": "ashmane",
+          "every_s": 1800,
+          "out_s": 600
         }
       ]
     },
@@ -102,19 +156,26 @@
       "groups": [
         {
           "recipe": "starter_warthog_piglets",
-          "count": 12
+          "weight": 12.0
         },
         {
           "recipe": "starter_scorpions",
-          "count": 8
+          "weight": 8.0
         },
         {
           "recipe": "starter_field_rats",
-          "count": 9
+          "weight": 9.0
         },
         {
           "recipe": "starter_warthogs",
-          "count": 6
+          "weight": 6.0
+        }
+      ],
+      "roamers": [
+        {
+          "boss": "cinderhide",
+          "every_s": 1800,
+          "out_s": 600
         }
       ]
     }

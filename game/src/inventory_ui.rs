@@ -91,8 +91,9 @@ impl InventoryUi {
                 let trophy = base
                     .starts_with("trophy_")
                     .then(|| "icons/items/trophy.webp".to_string());
-                made.and_then(|m| m.strip_prefix("ui/").map(str::to_string))
+                crate::item_view::rune_icon(base)
                     .into_iter()
+                    .chain(made.and_then(|m| m.strip_prefix("ui/").map(str::to_string)))
                     .chain(trophy)
                     .find(|p| dir.join(p).exists())
             })
@@ -270,6 +271,9 @@ impl InventoryUi {
             }
             if hit.clicked && c.as_ref().is_some_and(|c| !c.wear.is_empty()) {
                 out.push(Intent::Item(ItemOp::Equip { from: *loc }));
+            }
+            if hit.clicked && c.as_ref().is_some_and(|c| c.learn) {
+                out.push(Intent::LearnAugment { from: *loc });
             }
             if hit.hovered {
                 if let Some(c) = c {

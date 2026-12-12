@@ -4,7 +4,7 @@
 //! `economy.json` → `trades`. Each Solvanic day (world.json `clock.day_s`) the trade lays
 //! out its stock ([`Rules::vendor_stock`]): Common pieces of its kinds at item
 //! levels across its region's band, Loom-Forged pieces in a capital, the
-//! plain vendor bag. Prices are one formula ([`Rules::trade_mod`],
+//! plain vendor bag, and now and then one augment rune. Prices are one formula ([`Rules::trade_mod`],
 //! [`Rules::buy_price`], [`Rules::sell_price`]): value × (1 + m) to buy and
 //! value × sell_ratio × (1 − m) to sell, where m is the faction tier's and
 //! the buyer's race's modifier, clamped; a tier with no price refuses trade.
@@ -174,6 +174,15 @@ impl Rules {
             out.push(Ware {
                 thing: Thing::Bag(self.vendor_bag(hi)?),
                 left: None,
+                loom_forged: false,
+            });
+        }
+        // Now and then a single augment rune (Arnd, 2026-12-12), last so the
+        // saved indices of the other wares never move.
+        if let Some(rune) = self.vendor_rune(hi, seed_of(vendor, day))? {
+            out.push(Ware {
+                thing: Thing::Goods(rune),
+                left: Some(1),
                 loom_forged: false,
             });
         }

@@ -44,6 +44,13 @@ impl Host {
         kit.standing = super::factions::Standings::from_save(save);
         kit.gm = save.gm;
         kit.augments = save.augments.clone();
+        // A save from before runes keeps every priced augment it had put on.
+        kit.learned_augments = save.learned_augments.clone();
+        for id in save.augments.values().flatten() {
+            if self.rules.needs_rune(id).unwrap_or(false) {
+                kit.learned_augments.insert(id.clone());
+            }
+        }
         kit.bars = save.bars.clone();
         if save.inventory.owner.class != save.class {
             return Err(format!(
@@ -80,7 +87,13 @@ impl Host {
         if let Some(kind) = &save.pet {
             let p = &self.players[&who];
             match self.fight.restore_pet(p.unit, kind) {
-                Ok(id) => self.fight.set_pos(id, p.pet_place()),
+                Ok(id) => {
+                    self.fight.set_pos(id, p.pet_place());
+                    if let Some(stance) = save.pet_stance {
+                        self.fight
+                            .command_pet(p.unit, solvane_rules::fight::PetCommand::Stance(stance));
+                    }
+                }
                 Err(e) => crate::glog!("solvane: cannot restore summon for {}: {e}", p.name),
             }
         }
@@ -111,6 +124,7 @@ impl Host {
         p.kit.standing.write_to(&mut out);
         out.gm = p.kit.gm;
         out.augments = p.kit.augments.clone();
+        out.learned_augments = p.kit.learned_augments.clone();
         out.bars = p.kit.bars.clone();
         out.gravestone = p.kit.gravestone.clone();
         out.untrained = p.kit.untrained.clone();
@@ -120,6 +134,7 @@ impl Host {
             .pet_of(p.unit)
             .and_then(|id| self.fight.unit(id).pet_kind())
             .map(str::to_owned);
+        out.pet_stance = out.pet.as_ref().map(|_| self.fight.pet_stance(p.unit));
         // A guest's mirror contains the host's coordinates, even if both maps
         // have the same name. Keep the cloned home locations through every save.
         if !self.is_mirror() {
@@ -155,15 +170,16 @@ impl Host {
             .filter_map(|m| {
                 let died = m.dead_since?;
                 let camp = self.camps.get(m.camp)?;
+                let next = &self.mobs[&self.respawn_slot(m.unit)];
                 let left = if m.gone {
                     m.respawn_at - t
                 } else {
-                    let wait = crate::host::outdoor_wait(respawn, m.rank, camp.starter);
+                    let wait = next.respawn_wait(respawn, Some(camp));
                     died + wait - t
                 };
                 Some(DeadMob {
                     camp: camp.id.clone(),
-                    slot: m.variant,
+                    slot: next.variant,
                     respawn_in_s: left.max(1.0),
                 })
             })
@@ -197,6 +213,7 @@ impl Host {
                 continue;
             };
             let left = d.respawn_in_s;
+            let u = self.settle_pair(u);
             // Dead, not put away: its time runs (and it dozes when it is up
             // while its camp sleeps).
             self.dozing.remove(&u);
@@ -249,6 +266,7 @@ mod tests {
             named: Vec::new(),
             watch: None,
             starter: false,
+            window: None,
             perches: Vec::new(),
             mobs: vec![CampMob {
                 creature: "redjaw_scout".into(),
@@ -322,6 +340,12 @@ mod tests {
         h.tick();
         let second = h.fight.pet_of(owner).unwrap();
         assert_ne!(first, second);
+        use solvane_rules::fight::{PetCommand, PetStance};
+        h.apply_intent(
+            who,
+            crate::intent::Intent::Pet(PetCommand::Stance(PetStance::Passive)),
+        );
+        h.apply_intent(who, crate::intent::Intent::Pet(PetCommand::Stay));
         h.fight.harm(second, 5.0, Cause::Swing);
         guest
             .apply_tick(&publisher.tick(&h, &[], 0.0), who)
@@ -335,14 +359,19 @@ mod tests {
         };
         let saved = CharacterSave::from_json(&save(&guest, who, &base).to_json(), "test").unwrap();
         assert_eq!(saved.pet.as_deref(), Some("spirit_wolf"));
+        assert_eq!(saved.pet_stance, Some(PetStance::Passive));
+        assert!(guest.fight.pet_staying(owner));
         let mut back = Host::new(r, OpenGround, "Downs", vec![]);
         let who = back.join_saved(&saved, [80.0, 3.0, 5.0], 90.0).unwrap();
         let p = back.player(who).unwrap();
         let wolf = back.fight.pet_of(p.unit).unwrap();
         assert_eq!(back.fight.unit(wolf).pos(), p.pet_place());
+        assert_eq!(back.fight.pet_stance(p.unit), PetStance::Passive);
+        assert!(!back.fight.pet_staying(p.unit));
         assert_eq!(back.fight.unit(wolf).hp(), back.fight.max_hp(wolf));
         back.fight.harm(wolf, back.fight.max_hp(wolf), Cause::Swing);
         assert_eq!(save(&back, who, &saved).pet, None);
+        assert_eq!(save(&back, who, &saved).pet_stance, None);
     }
 
     #[test]
@@ -426,7 +455,8 @@ mod tests {
             need + 7.0,
             crate::host::XpFrom::Quest { id: "test".into() },
         );
-        h.death_debt(me);
+        // A Lv 2 death leaves no debt (debt starts at Lv 5), so owe some by hand.
+        h.player_mut_for_test(me).kit.debt = 40.0;
         let back = h
             .character_save(me, &c, "Veridia", "suncoast_patch", 13.0, 3, "test")
             .unwrap();
@@ -443,6 +473,38 @@ mod tests {
                 .level,
             c.level + 1
         );
+    }
+
+    /// Learned augments go into the save; a save from before runes keeps
+    /// every priced augment it had put on (it counts as learned).
+    #[test]
+    fn learned_augments_save_and_old_saves_keep_theirs() {
+        let r = rules();
+        let mut c = grakka();
+        c.level = 12;
+        c.inventory.owner.level = 12;
+        let pool = &r.augments.pools["shaman"];
+        let priced: Vec<&String> = pool.iter().filter(|a| r.needs_rune(a).unwrap()).collect();
+        let ability = (r.class("shaman").unwrap().abilities.iter())
+            .filter(|a| a.level <= 12)
+            .find(|a| r.augment_fits("shaman", a, priced[0]).is_ok())
+            .unwrap()
+            .id
+            .clone();
+        c.augments.insert(ability, vec![priced[0].clone()]);
+        c.learned_augments.insert(priced[1].clone());
+        let mut h = Host::new(r, OpenGround, "Downs", vec![]);
+        let me = h.join_saved(&c, [0.0; 3], 0.0).unwrap();
+        let k = &h.player(me).unwrap().kit;
+        assert!(
+            k.learned_augments.contains(priced[0]),
+            "placed before runes: kept"
+        );
+        assert!(k.learned_augments.contains(priced[1]));
+        let back = h
+            .character_save(me, &c, "Veridia", "suncoast_patch", 1.0, 1, "test")
+            .unwrap();
+        assert_eq!(back.learned_augments.len(), 2);
     }
 
     #[test]

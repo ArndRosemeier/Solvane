@@ -14,39 +14,39 @@
   "life": [
     {
       "recipe": "redjaw_watch",
-      "per_km2": 0.69
+      "per_km2": 1.725
     },
     {
       "recipe": "boar_sounder",
-      "per_km2": 6.9
+      "per_km2": 17.25
     },
     {
       "recipe": "redjaw_prowl",
-      "per_km2": 2.07
+      "per_km2": 5.175
     },
     {
       "recipe": "lynx_hunting",
-      "per_km2": 1.38
+      "per_km2": 3.45
     },
     {
       "recipe": "sprite_ring",
-      "per_km2": 2.3
+      "per_km2": 5.75
     },
     {
       "recipe": "snapping_turtle",
-      "per_km2": 1.38
+      "per_km2": 3.45
     },
     {
       "recipe": "goblin_scavengers",
-      "per_km2": 1.15
+      "per_km2": 2.875
     },
     {
       "recipe": "bog_skeletons",
-      "per_km2": 1.15
+      "per_km2": 2.875
     },
     {
       "recipe": "spriggan_thicket",
-      "per_km2": 3.45
+      "per_km2": 8.625
     },
     {
       "recipe": "shire_warden_patrol",

@@ -1,5 +1,5 @@
 {
-  "about": "Motifs for the top bar's window buttons (game/src/top_bar.rs), made by tools/icons/make_menu_icons.py.",
+  "about": "Motifs for the window and pet buttons (game/src/top_bar.rs and pet_ui.rs), made by tools/icons/make_menu_icons.py.",
   "icons": {
     "inventory": "a buckled leather satchel",
     "journal": "an open book with a quill pen resting across it",
@@ -9,6 +9,12 @@
     "action_bars": "three small round rune sockets in a row on a curved brass arc",
     "settings": "a brass cogwheel",
     "gate": "a tall stone archway glowing faintly inside",
-    "menu": "a crescent moon over three short horizontal lines"
+    "menu": "a crescent moon over three short horizontal lines",
+    "pet_attack": "two bright silver short swords with golden hilts crossed in a bold X, blades pointing up",
+    "pet_stay": "one raised golden open hand, palm facing the viewer in a clear stop gesture, thumb extended",
+    "pet_follow": "two large golden canine paw prints as a short trail stepping toward the upper right, diagonally staggered",
+    "pet_aggressive": "a fierce snarling wolf's head in profile facing right, open jaw with gleaming fangs, flame-red mane",
+    "pet_defensive": "one broad blue enamel knight's heater shield with a thick golden rim and a bright vertical gold boss, point down",
+    "pet_passive": "a single white peace dove in profile, wings lifted, holding a tiny olive twig"
   }
 }

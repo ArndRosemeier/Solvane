@@ -4,6 +4,7 @@
 //! takes `respec.apply_s`; a fight that starts breaks it off and nothing changes.
 
 use super::{Event, Host, PlayerId};
+use solvane_rules::inventory::{ItemOp, Loc, Thing};
 
 /// A change under way on one ability.
 #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -38,6 +39,14 @@ impl Host {
             if old == picks {
                 return Err("Nothing to change.".to_string());
             }
+            if let Some(id) =
+                (self.rules.unlearned(&picks, &p.kit.learned_augments)).map_err(|e| e.0)?
+            {
+                let name = self.rules.augment(id).map_or(id, |a| a.name.as_str());
+                return Err(format!(
+                    "You have not learned {name}: find or buy its rune."
+                ));
+            }
             let mut kit = p.kit.clone();
             if picks.is_empty() {
                 kit.augments.remove(&ability);
@@ -68,6 +77,35 @@ impl Host {
             }
             Err(why) => self.emit(Event::AugmentRefused { who, why }),
         }
+    }
+
+    /// `who` learns the augment of the rune at `from` and the rune is used up.
+    pub(super) fn learn_augment(&mut self, who: PlayerId, from: Loc) {
+        let why = (|| {
+            let p = self.players.get(&who).ok_or("no such player")?;
+            let g = match p.inventory.get(from).map(|s| &s.thing) {
+                Some(Thing::Goods(g)) => g,
+                _ => return Err("That is not a rune.".to_string()),
+            };
+            let def = self.rules.rune_augment(g).ok_or("That is not a rune.")?;
+            self.rules
+                .can_learn(&p.inventory.owner.class, &def.id, &p.kit.learned_augments)?;
+            Ok(def.id.clone())
+        })();
+        let id = match why {
+            Ok(id) => id,
+            Err(why) => return self.emit(Event::AugmentRefused { who, why }),
+        };
+        let p = self.players.get_mut(&who).expect("checked");
+        if let Err(r) = p
+            .inventory
+            .apply(self.rules, ItemOp::Give { from, count: 1 })
+        {
+            let why = format!("{r:?}");
+            return self.emit(Event::AugmentRefused { who, why });
+        }
+        p.kit.learned_augments.insert(id.clone());
+        self.emit(Event::AugmentLearned { who, augment: id });
     }
 
     /// Finishes changes whose time is up; breaks off those of players in a fight.

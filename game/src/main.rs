@@ -23,6 +23,8 @@
 
 mod companions;
 mod pets;
+mod spell_check;
+mod hollow_check;
 use engine::prelude::*;
 use engine::ui_skin::ButtonKind;
 use solvane_areas::continent::Continent;
@@ -912,6 +914,7 @@ fn watch_camp(
         active: Vec::new(),
         named: Vec::new(),
         starter: false,
+        window: None,
         watch: Some(TownWatch {
             centre: [w.centre[0] as f32, w.centre[1] as f32],
             radius: w.radius as f32,
@@ -1511,7 +1514,7 @@ fn prepare_play(
         .map_err(bad)?;
     // Every dungeon's camps (encounters.json maps by dungeon id).
     for w in &base_continent.dungeons {
-        camps.extend(encounters.camps(w.id(), rules, &looks).map_err(bad)?);
+        camps.extend(encounters.dungeon_camps(w, rules, &looks).map_err(bad)?);
     }
     // The world's life (W4): plan habitat pockets and camps on the un-shaped
     // continent first, then compile HabitatPocketPlan + camp pads and attach
@@ -1597,17 +1600,16 @@ fn prepare_play(
         .dungeons
         .iter()
         .map(|w| {
-            solvane_game::dungeon::DungeonLooks::load(
+            solvane_game::dungeon::DungeonLooks::for_warren(
                 &root().join("../data/looks/dungeons"),
-                w.id(),
+                w,
             )
         })
         .collect::<EngineResult<Vec<_>>>()?;
     // ... and what stands in it: the prop models, made ready here.
-    let dungeon_props = dungeon_looks
-        .iter()
-        .map(|l| solvane_game::dungeon::DungeonProps::load(l, &root().join("assets/props")))
-        .collect::<EngineResult<Vec<_>>>()?;
+    let mut dungeon_props = solvane_game::dungeon::DungeonProps::load_all(
+        &dungeon_looks, &root().join("assets/props"),
+    )?;
     // The wonders (data/wonders.json): jellies, veins, wisps, glow-worms,
     // built on a worker while the land loads, handed over behind the
     // loading screen with the dungeons (wonders.rs).
@@ -1690,6 +1692,7 @@ fn prepare_play(
         && setting("SOLVANE_DEMO")
             .map_or_else(engine::env::verify_run, |v| v != "0");
     let pet_demo = setting("SOLVANE_DEMO").is_some_and(|v| v == "pet");
+    let spell_demo = setting("SOLVANE_DEMO").as_deref() == Some("spells");
     let summon_demo = pet_demo || setting("SOLVANE_DEMO").is_some_and(|v| v == "summon");
     let mut summoning = summon_demo
         .then(|| pets::SummonDemo::from_settings(rules, pet_demo))
@@ -1735,6 +1738,7 @@ fn prepare_play(
     // house): walk in through the door, no fight.
     let inn_demo = setting("SOLVANE_DEMO").is_some_and(|v| v == "inn");
     let mut inn_step = 0u8;
+    let mut inn_elapsed = 0.0;
     // SOLVANE_DEMO=quests: before a quest giver, hail, take the quest, the journal (quest_check.rs).
     let quest_demo = setting("SOLVANE_DEMO").is_some_and(|v| v == "quests");
     // SOLVANE_DEMO=watch (with SOLVANE_START=<town>): before the first guard
@@ -1744,10 +1748,15 @@ fn prepare_play(
     let mut faction_opened = false;
     let mut walk_step = 0;
     let approach = match setting("SOLVANE_FACTION_WALK").as_deref() {
-        Some(kind @ ("stairs" | "inside" | "road")) if forest_start => {
+        Some(kind @ ("stairs" | "inside" | "road" | "ascent" | "bough" | "sky")) if forest_start => {
             Some((
                 kind != "road",
-                kind == "inside",
+                match kind {
+                    "inside" => Some("rowan_spindle"),
+                    "ascent" => Some("aelwen_wickstead"),
+                    "bough" => Some("sedge_softstep"),
+                    _ => None,
+                },
                 map_towns
                     .pineward_walk(kind)
                     .ok_or_else(|| bad("missing Pineward"))?,
@@ -1755,7 +1764,7 @@ fn prepare_play(
         }
         Some(_) => {
             return Err(bad(
-                "SOLVANE_FACTION_WALK expects stairs, inside or road and a woodland starter",
+                "SOLVANE_FACTION_WALK expects stairs, inside, road, ascent, bough or sky and a woodland starter",
             ))
         }
         None => None,
@@ -1891,7 +1900,7 @@ fn prepare_play(
                     .places
                     .iter()
                     .find(|p| p.id == w.id())
-                    .map_or_else(|| w.id().to_string(), |p| p.name.clone());
+                    .map_or_else(|| w.file().name.clone(), |p| p.name.clone());
                 (w.id().to_string(), name)
             }))
             .collect(),
@@ -2063,7 +2072,7 @@ fn prepare_play(
             }
         }
     }
-    if pet_demo && setting("SOLVANE_START").is_none() {
+    if (pet_demo || spell_demo) && setting("SOLVANE_START").is_none() {
         // Follow the Valenport road instead of running into its stone wall.
         start.yaw_deg = 83.0;
     }
@@ -2156,6 +2165,13 @@ fn prepare_play(
             start.at = q;
         }
     }
+    let mut hollow_walk = (setting("SOLVANE_DEMO").as_deref() == Some("hollow"))
+        .then(|| hollow_check::Walk::new(&continent)).transpose()?;
+    if let Some(walk) = &hollow_walk {
+        start.at = [walk.from.x, walk.from.z];
+        start.yaw_deg = walk.yaw;
+        start_floor = None;
+    }
     startup_mark("start spot");
     let feet0 = Vec3::new(
         start.at[0],
@@ -2201,6 +2217,8 @@ fn prepare_play(
             .map_err(bad)?,
         None if summon_demo => host.join_as("Lorenzo",
             summoning.as_ref().expect("summon demo").kit.clone(), feet0.to_array(), start.yaw_deg).map_err(bad)?,
+        None if spell_demo => host.join_as("Lorenzo",
+            solvane_game::host::Kit::new("enchanter", "elf", 1), feet0.to_array(), start.yaw_deg).map_err(bad)?,
         None if portal_demo && !gate_demo => {
             let mut kit = solvane_game::host::Kit::new("wizard", "human", 40);
             kit.attuned.insert(PORTAL_DEMO_TO.to_string());
@@ -2233,7 +2251,7 @@ fn prepare_play(
     }
     // A camp shot watches the camp go about its life: the waiting player
     // walks past unnoticed (the cheat Aggro Off), so nothing near comes for it.
-    if !joining && camp_shot.is_some() {
+    if !joining && (camp_shot.is_some() || hollow_walk.is_some()) {
         host.apply_intent(who, Intent::Cheat(Cheat::AggroOff(true)));
     }
     // The character's look: its people's base, face sliders and height.
@@ -2360,6 +2378,7 @@ fn prepare_play(
     };
     // Items (M2): weapons in hand from what is worn, the inventory screen and the loot window.
     let mut in_hand = item_looks.clone().map(|l| Held::new(&root(), l));
+    let mut hinges = solvane_game::doors::Doors::new()?;
     let mut belt_lantern = solvane_game::lantern::BeltLantern::new()?;
     // Armour and clothes: the worn items as garments on the player (when the wardrobe export is there).
     let outfit_looks = item_looks.clone();
@@ -2551,6 +2570,7 @@ fn prepare_play(
         None
     };
     let mut party_ui = solvane_game::party_ui::PartyUi::default();
+    let mut pet_ui = solvane_game::pet_ui::PetUi::default();
     let code_file = setting("SOLVANE_COOP_CODE_FILE");
     // Other players' bodies.
     let mut others = Others::new(
@@ -2575,6 +2595,9 @@ fn prepare_play(
     let mut stage = Stage::default();
     let mut spell_fx =
         SpellFx::load(&root().join("../data/fx.json"), &root().join("assets/fx")).map_err(bad)?;
+    let mut spells = spell_demo
+        .then(|| spell_check::Review::load(&mut host, who, &continent, &spell_fx))
+        .transpose()?;
     // While a spell is cast, a rift at the caster shows its plane (data/planes.json).
     let mut rifts = Rifts::load(&root().join("../data/planes.json")).map_err(bad)?;
     // Every sound that is not music (systems/SOUNDS.md): the fight, steps, the HUD,
@@ -2699,6 +2722,7 @@ fn prepare_play(
     let mut first = true;
     // In a fight last frame (the travel song is told before this frame's is known).
     let mut last_fight = false;
+    let mut outdoor_shadows = None;
     // Loading, a step per frame under the loading view (loading.rs): the
     // land (LandLoader), then the ground around the start, then the view fades.
     let mut land_loader: Option<land::LandLoader> = None;
@@ -2979,6 +3003,9 @@ fn prepare_play(
             };
             let pocket_assets = l.take_pocket_assets();
             let camp_props = l.take_camp_props();
+            solvane_game::dungeon::DungeonProps::bind_pockets(
+                &mut dungeon_props, pocket_assets.as_ref(), camp_props.as_ref(),
+            )?;
             land_loader = None;
             world.report("piece_meshes", stats.piece_meshes);
             let pw = solvane_game::pockets::PocketWorld::spawn(
@@ -3062,6 +3089,7 @@ fn prepare_play(
                     solvane_game::dungeon::spawn_dungeon(world, w, looks, models, &|x, z| {
                         continent.height(x, z)
                     })?;
+                hinges.install(world, w)?;
                 lamps += shown.lamps.len();
                 props += shown.props;
                 // Torches hiss, braziers and fires crackle where they burn.
@@ -3101,6 +3129,7 @@ fn prepare_play(
             world.set_foot_ik(b, Some(FootIk::default()))?;
             body = Some(b);
             combat_hud.warm_combat(frame);
+            solvane_game::pet_ui::PetUi::preload(&frame.ui.skin(&menu_skin, frame.time))?;
             // The ground streams in around the camera: aim it first, load
             // the ground there, then let the character stand on it.
             cam.place(world, &continent, b, feet0, 0.0);
@@ -3152,6 +3181,9 @@ fn prepare_play(
         }
         let Some(me) = body else { return Ok(()) };
         let now = frame.time;
+        if let Some(review) = &mut spells {
+            review.begin_frame(frame.dt);
+        }
 
         parts.mark(world, "land and towns loading");
         // 1. Intents: the bot on the rules tick, or the keys once a frame.
@@ -3202,7 +3234,12 @@ fn prepare_play(
             if let Some(script) = summoning.as_mut() {
                 script.step(&mut host, who, &mut session)?;
             }
+            if let Some(review) = &mut spells {
+                review.step(&mut host, who, &mut session);
+            }
             if demo
+                && hollow_walk.is_none()
+                && !spell_demo
                 && !summon_demo
                 && !items_demo
                 && !hud_demo
@@ -3639,8 +3676,19 @@ fn prepare_play(
                 w.open((feet + Vec3::Y).to_array()) > 0.0
                     && continent.height(feet.x, feet.z) - feet.y > 6.0
             })
-            .map(|(_, looks)| looks.eye_brighter_stops);
-        if let (Some(cap), Some(eye)) = (inside, world.eye_adaptation()) {
+            .map(|(w, looks)| (w.hollow().is_some(), looks.eye_brighter_stops));
+        // A belt lantern and one local fire suffice in a small enclosed cave.
+        // Do not pay for distant town lamp shadows through the roof.
+        if matches!(inside, Some((true, _))) {
+            if outdoor_shadows.is_none() {
+                let budget = world.lamp_shadow_budget();
+                outdoor_shadows = Some(budget);
+                world.set_lamp_shadow_budget(budget.min(2));
+            }
+        } else if let Some(budget) = outdoor_shadows.take() {
+            world.set_lamp_shadow_budget(budget);
+        }
+        if let (Some((_, cap)), Some(eye)) = (inside, world.eye_adaptation()) {
             let (darker, brighter) = eye.range_stops();
             world.set_eye_adaptation(Some(eye.range(-darker, brighter.min(cap))?));
         }
@@ -3671,6 +3719,9 @@ fn prepare_play(
             }
             towns_left += 1;
         }
+        parts.mark(world, "town arrivals");
+        hinges.update(world, &towns, &host, frame.dt)?;
+        parts.mark(world, "hinged doors");
         world.report("towns that left the world", towns_left);
         world.report("towns in the world", towns.drawn() as u32);
         {
@@ -4204,7 +4255,7 @@ fn prepare_play(
                 world.check("the starter meets the live watch", now < t + 2.0
                     || nearest < if forest_start { 50.0 } else { 6.0 });
                 world.report("watch_seconds", now - t);
-                if let Some((stairs, inside, (from, to, yaw))) = approach {
+                if let Some((stairs, merchant, (from, to, yaw))) = approach {
                     let elapsed = now - t;
                     if walk_step == 0 && elapsed >= 3.0 {
                         if stairs {
@@ -4221,25 +4272,30 @@ fn prepare_play(
                         host.apply_intent(who, Intent::Move { forward: 0.0, right: 0.0 });
                         walk_step = 3;
                     }
-                    if inside && walk_step == 3 {
-                        let keeper = "rowan_spindle";
+                    if let Some(keeper) = merchant.filter(|_| walk_step == 3) {
                         let stock = host.counter(who, keeper).ok()
                             .and_then(|_| host.stall(keeper))
                             .map_or(0, |s| s.wares.len());
                         world.report("pineward_stock", stock);
-                        world.check("the outfitter can trade inside the tree house",
+                        world.check("the resident can trade inside the tree house",
                             elapsed < 12.0 || (stock > 0 && talk_near.as_deref() == Some(keeper)));
                     }
                     world.report("pineward_remaining_m", remaining);
                     world.report("pineward_height_error_m", feet.y - to.y);
                     world.check(
                         "the starter reaches the end of the Pineward route",
-                        elapsed < 12.0 || (walk_step == 3 && feet.distance(to) < 1.0),
+                        elapsed < 12.0_f32.max(5.0 + from.distance(to) / 4.0)
+                            || (walk_step == 3 && feet.distance(to) < 1.0),
                     );
                 } else if !landscape && !faction_opened && now > t + 6.0 {
                     quest_ui.show_faction(id);
                     faction_opened = true;
                 }
+            }
+        }
+        if let Some(walk) = &mut hollow_walk {
+            if !arrival.waiting() {
+                walk.step(world, &mut host, who, frame.dt);
             }
         }
         last_fight = in_fight;
@@ -4467,7 +4523,11 @@ fn prepare_play(
                     }
                 }
                 Event::Fight(fe) => {
+                    let played = spell_fx.played;
                     spell_fx.on_event(world, fe, &bodies, host.fight());
+                    if let Some(review) = &mut spells {
+                        review.event(world, fe, spell_fx.played > played);
+                    }
                     rifts.on_event(fe, host.fight(), &spell_fx.table, now);
                     bard_music.on_event(fe);
                     wildlife.on_fight_event(world, fe)?;
@@ -4741,6 +4801,9 @@ fn prepare_play(
             cam.place(world, &continent, me, feet, frame.dt);
             world.report("camera under a roof", format!("{:.2}", cam.indoors));
         }
+        if let Some(review) = &mut spells {
+            review.view(world, &bodies, shot_view.is_none())?;
+        }
         // No doorway face between the camera and its player.
         doorways.clear_view(world, feet + Vec3::Y)?;
         // SOLVANE_HERD: a shot of the n-th planted herd (nearest first; of one stock when
@@ -4842,9 +4905,7 @@ fn prepare_play(
                 *site
             };
             // (Out of its hours, a planned camp rightly stays asleep.)
-            let out = ci.is_none_or(|c| {
-                solvane_areas::places::out_at(&host.camps()[c].active, host.hour())
-            });
+            let out = ci.is_none_or(|c| host.camps()[c].out(host.hour(), host.time_s()));
             let player_off = (feet - Vec3::new(camp.x, feet.y, camp.y)).length();
             // (A camp the shot keeps awake never sleeps.)
             let sleepy = ci.is_some_and(|c| host.camps()[c].sleeps && host.may_sleep(c)) && out;
@@ -5029,6 +5090,12 @@ fn prepare_play(
                     time_s: host.time_s(),
                 },
             );
+            if v.pet.is_some() && !paused {
+                let mut ui = frame.ui.skin(&menu_skin, frame.time).design_height(900.0);
+                for intent in pet_ui.draw(&mut ui, &host, who) {
+                    session.act(&mut host, who, intent);
+                }
+            }
             // The HUD's own CPU time (building the egui shapes; a running
             // average, so first-use picture loads fade out), for the perf floor.
             hud_ms += (hud_t0.elapsed().as_secs_f32() * 1000.0 - hud_ms) * 0.05;
@@ -5214,7 +5281,12 @@ fn prepare_play(
             // 2 s in: walk straight at the door, up its steps and inside;
             // stop two and a half metres in (the tables start beyond).
             let past = (feet - Vec3::from_array(way.door)).dot(Vec3::from_array(way.into));
-            if inn_step == 0 && now > 2.0 {
+            // The simulation clock includes the loading view. Only count
+            // walkable frames, otherwise a slow load spends the whole run.
+            if !arrival.waiting() {
+                inn_elapsed += frame.dt;
+            }
+            if inn_step == 0 && inn_elapsed > 2.0 {
                 host.apply_intent(
                     who,
                     Intent::Move {
@@ -5224,7 +5296,7 @@ fn prepare_play(
                 );
                 inn_step = 1;
             }
-            if inn_step == 1 && (past > 2.5 || now > 9.0) {
+            if inn_step == 1 && (past > 2.5 || inn_elapsed > 9.0) {
                 host.apply_intent(
                     who,
                     Intent::Move {
@@ -5587,6 +5659,7 @@ fn prepare_play(
                 class: &p.inventory.owner.class,
                 level: p.kit.level,
                 picks: &p.kit.augments,
+                learned: &p.kit.learned_augments,
                 busy: (p.respec.as_ref())
                     .map(|r| (r.ability.as_str(), (r.done_at - t).max(0.0), r.seconds)),
                 fighting: host.fight().unit(p.unit).engaged(),
@@ -5625,6 +5698,27 @@ fn prepare_play(
             if aug_demo {
                 let from = *aug_demo_from.get_or_insert(now);
                 let first = abilities_first(rules, v.class);
+                // Priced augments are learned from runes first (0.325): a
+                // Searing rune goes into the bags and is learned from there.
+                let rune_at = (host.inventory(who).into_iter())
+                    .flat_map(|inv| inv.cells())
+                    .find_map(|(loc, s)| match s.map(|s| &s.thing) {
+                        Some(solvane_rules::inventory::Thing::Goods(g))
+                            if rules.rune_augment(g).is_some_and(|d| d.id == "searing") =>
+                        {
+                            Some(loc)
+                        }
+                        _ => None,
+                    });
+                let known = v.learned.contains("searing");
+                if !known && rune_at.is_none() && now - from < 1.5 {
+                    intents.push(Intent::Cheat(Cheat::Rune("searing".into())));
+                } else if let (false, Some(at)) = (known, rune_at) {
+                    intents.push(Intent::LearnAugment { from: at });
+                }
+                if now - from > 1.9 {
+                    world.check("the demo learned Searing from its rune by 2 s", known);
+                }
                 intents.extend(aug_ui.demo(now - from, &first, "searing"));
                 aug_demo_set |= v.busy.is_some();
                 world.check(
