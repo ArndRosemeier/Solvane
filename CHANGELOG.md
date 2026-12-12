@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.336 (2026-12-12)
+- **Three towns from the tunnel paintings.** Valenport has the Bastion Spire, a gold basilica dome, three merchant ships and cargo hoists. Banners and beacon fires crown the stepped Iron-Tusk hall at Grom-Vash, with tents in the yard. At Brambleford, four turf-roofed homes overlook a working waterwheel on Mill-brook. Visit the Great Mill through the GM Gate under Land and landmarks. The ships, mill and bank homes are exterior scenery. (#318)
+
 ## 0.335 (2026-12-12)
 - **Bags** (Arnd: "introduce bags so we are not limited to the inventory slots"). The inventory has four bag slots under the satchel, each showing how full its bag is; a click opens the bag in its own window. Drop a thing on a worn bag and it goes into that bag's first free cell; click a carried bag to put it on. Bodies now leave bags of every rarity (Patched Sack 8 cells up to the Bag of Folded Leagues with 16; about 2 % of ordinary kills, 15 % of bosses), and a bought or looted bag goes straight onto your back when a slot is free. The trading, bank and exchange windows fit every bag's cells. Saves keep the bags and what they hold. (#319)
 
