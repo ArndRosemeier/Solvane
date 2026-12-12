@@ -5620,6 +5620,7 @@ fn prepare_play(
                 class: &p.inventory.owner.class,
                 level: p.kit.level,
                 picks: &p.kit.augments,
+                learned: &p.kit.learned_augments,
                 busy: (p.respec.as_ref())
                     .map(|r| (r.ability.as_str(), (r.done_at - t).max(0.0), r.seconds)),
                 fighting: host.fight().unit(p.unit).engaged(),
@@ -5658,6 +5659,27 @@ fn prepare_play(
             if aug_demo {
                 let from = *aug_demo_from.get_or_insert(now);
                 let first = abilities_first(rules, v.class);
+                // Priced augments are learned from runes first (0.324): a
+                // Searing rune goes into the bags and is learned from there.
+                let rune_at = (host.inventory(who).into_iter())
+                    .flat_map(|inv| inv.cells())
+                    .find_map(|(loc, s)| match s.map(|s| &s.thing) {
+                        Some(solvane_rules::inventory::Thing::Goods(g))
+                            if rules.rune_augment(g).is_some_and(|d| d.id == "searing") =>
+                        {
+                            Some(loc)
+                        }
+                        _ => None,
+                    });
+                let known = v.learned.contains("searing");
+                if !known && rune_at.is_none() && now - from < 1.5 {
+                    intents.push(Intent::Cheat(Cheat::Rune("searing".into())));
+                } else if let (false, Some(at)) = (known, rune_at) {
+                    intents.push(Intent::LearnAugment { from: at });
+                }
+                if now - from > 1.9 {
+                    world.check("the demo learned Searing from its rune by 2 s", known);
+                }
                 intents.extend(aug_ui.demo(now - from, &first, "searing"));
                 aug_demo_set |= v.busy.is_some();
                 world.check(

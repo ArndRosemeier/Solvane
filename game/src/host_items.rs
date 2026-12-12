@@ -324,7 +324,8 @@ impl Host {
         let quests = quest_target
             .into_iter()
             .flat_map(|id| self.quest_drops(who, unit, id));
-        for g in trophies.chain(quests) {
+        let runes = drop.runes.into_iter();
+        for g in trophies.chain(runes).chain(quests) {
             let t = Thing::Goods(g);
             match things.iter_mut().find(|(x, _)| *x == t) {
                 Some((_, n)) => *n += 1,

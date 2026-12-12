@@ -200,8 +200,9 @@ impl TradeUi {
                 let trophy = base
                     .starts_with("trophy_")
                     .then(|| "icons/items/trophy.webp".to_string());
-                made.and_then(|m| m.strip_prefix("ui/").map(str::to_string))
+                crate::item_view::rune_icon(base)
                     .into_iter()
+                    .chain(made.and_then(|m| m.strip_prefix("ui/").map(str::to_string)))
                     .chain(Some(own))
                     .chain(trophy)
                     .find(|p| dir.join(p).exists())

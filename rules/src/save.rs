@@ -144,6 +144,10 @@ pub struct CharacterSave {
     /// Ability augments put on: ability id → augment ids (`augments.rs`).
     #[serde(default)]
     pub augments: crate::augments::Picks,
+    /// Priced augments learned from runes (`augments.json` → `runes`);
+    /// neutral ones need none.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeSet::is_empty")]
+    pub learned_augments: std::collections::BTreeSet<String>,
     /// The two action bars (`bars.rs`).
     #[serde(default)]
     pub bars: crate::bars::ActionBars,
@@ -350,6 +354,7 @@ impl Rules {
             played_s: 0.0,
             gm: false,
             augments: Default::default(),
+            learned_augments: Default::default(),
             bars: Default::default(),
             buyback: vec![],
         })

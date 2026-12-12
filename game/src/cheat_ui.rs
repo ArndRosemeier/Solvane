@@ -405,6 +405,18 @@ impl CheatUi {
                         level: mlv,
                     }));
                 }
+                if ui
+                    .button(
+                        "cheat_learn_augments",
+                        row(right, 6.0, 410.0),
+                        "Learn every augment of your class",
+                        ButtonKind::Normal,
+                        true,
+                    )
+                    .clicked
+                {
+                    pick = Some(CheatPick::Cheat(Cheat::LearnAugments));
+                }
             }
             1 => {
                 let world_note = if v.owns_world { "" } else { " (the host's)" };
