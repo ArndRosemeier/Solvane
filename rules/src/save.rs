@@ -470,6 +470,7 @@ pub struct SaveDir {
     pub root: PathBuf,
     /// Rotating copies kept per file (`session.json` save.backups).
     pub backups: u32,
+    local_starts: Vec<crate::society::LocalStart>,
 }
 
 /// The default save folder: `SOLVANE_SAVES` if set, else `%APPDATA%\Solvane`
@@ -501,6 +502,7 @@ impl SaveDir {
         SaveDir {
             root: root.into(),
             backups: rules.session.save.backups,
+            local_starts: rules.factions.local_starts.clone(),
         }
     }
 
@@ -521,9 +523,7 @@ impl SaveDir {
         for e in dir.flatten() {
             let p = e.path();
             if p.extension().is_some_and(|x| x == "json") {
-                let save = std::fs::read_to_string(&p)
-                    .map_err(|e| err(format!("Cannot read the save: {e}")))
-                    .and_then(|t| CharacterSave::from_json(&t, game));
+                let save = self.read_character(&p, game);
                 out.push(Listed { file: p, save });
             }
         }
@@ -543,10 +543,30 @@ impl SaveDir {
     }
 
     pub fn load_character(&self, stem: &str, game: &str) -> Result<CharacterSave, SaveError> {
-        let p = self.character_path(stem);
-        let t = std::fs::read_to_string(&p)
-            .map_err(|e| err(format!("Cannot read {}: {e}", p.display())))?;
-        CharacterSave::from_json(&t, game)
+        self.read_character(&self.character_path(stem), game)
+    }
+
+    fn read_character(&self, path: &Path, game: &str) -> Result<CharacterSave, SaveError> {
+        let t = std::fs::read_to_string(path)
+            .map_err(|e| err(format!("Cannot read {}: {e}", path.display())))?;
+        self.decode_character(&t, game)
+    }
+
+    /// Decode character data for play. Menu, direct loads and companion
+    /// copies apply the same corrections to exact old starting values.
+    pub fn decode_character(&self, text: &str, game: &str) -> Result<CharacterSave, SaveError> {
+        let mut c = CharacterSave::from_json(text, game)?;
+        if c.game.strip_prefix("0.").is_some_and(|v| {
+            v.len() == 3 && v.parse::<u16>().is_ok_and(|n| n <= 311)
+        }) {
+            for start in &self.local_starts {
+                if start.update_original(&mut c) {
+                    // Retire this correction even for a direct resave outside the host.
+                    c.game = game.to_owned();
+                }
+            }
+        }
+        Ok(c)
     }
 
     pub fn save_world(&self, w: &WorldSave) -> Result<PathBuf, SaveError> {

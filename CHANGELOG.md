@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.312 (2026-12-12)
+- **Valenport watches human necromancers.** Guards and the Yeomanry let newcomers pass under all four faith choices. Earlier characters keep earned changes. Only exact old starting scores are corrected. The watch stays awake near any post and a peaceful guard no longer becomes a combat target just because another fight is nearby.
+- **J → Factions.** Browse personal scores, ranks, guard reactions, allies and enemies. Sort by lowest standing to see where travel is risky. Quest and kill changes now use the same limits and notifications.
+- **Pineward.** New Elves and Sylvans arrive outside Oakhaven among hillside tree houses. Walk under the rope bridge toward Captain Aldric, or take the stairs up to the porches. Saved characters keep their locations.
+
 ## 0.311 (2026-12-12)
 - **Pocket visuals, issue 223 part 1** (neon's work, finished and checked in the cloud): story pockets load the AssetGenerator props with all their materials (`Model::load_scene_with`), have local fog banks, spider webs and harpy/drake perch points. After the first calibration shots: baked bark no longer renders pale tan (the Engine glTF loader turned bark/wood/trunk materials into procedural wood; `load_scene_prop` resets that), tor nests and capstones sit on their rocks instead of hovering, the glade haze is a thin mist (not a sandstorm), Star-Glass crystals are smoky see-through amethyst, Crown-Scar and Dark Place rocks are no longer near-black, Cinder Swath and Ochre Springs ground mixes gravel, scree, litter and red earth, the Concord wall stub is grey-brown stone. Grom-Vash bank sand shares a ground set so the ground stays within Engine's 64 sets. Shots and real paint-over targets in `calibration/pockets/` and `calibration/habitat_pockets/`; a second polish pass towards those targets follows.
 

@@ -334,6 +334,11 @@ impl Unit {
     pub fn threat_on(&self, other: UnitId) -> f32 {
         self.threat.get(other).copied().unwrap_or(0.0)
     }
+    /// The same opponents keep an owner in combat and allow a pet to assist.
+    fn holds_threat(&self, owner: UnitId, pet: Option<UnitId>) -> bool {
+        let holds = |who| self.threat_on(who) > 0.0 || self.target == Some(who);
+        self.alive && self.engaged && (holds(owner) || pet.is_some_and(holds))
+    }
     pub fn side(&self) -> Side {
         self.side
     }
@@ -638,13 +643,7 @@ impl<'r> Fight<'r> {
                 continue;
             }
             let pet = self.pet_of(id);
-            let held = self.units.iter().any(|m| {
-                let holds = |who| m.threat.get(who).is_some_and(|t| *t > 0.0) || m.target == Some(who);
-                m.alive
-                    && m.engaged
-                    && m.side != u.side
-                    && (holds(id) || pet.is_some_and(holds))
-            });
+            let held = self.units.iter().any(|m| m.side != u.side && m.holds_threat(id, pet));
             // A pet stays in combat while its owner does.
             let owner_fights = u.owner.is_some_and(|o| self.units[o].engaged);
             // Nobody fights back an unnoticed unit: it stays in combat while
@@ -916,6 +915,14 @@ impl<'r> Fight<'r> {
         self.foe_target(unit, self.units[unit].target)
     }
 
+    /// Inspecting a peaceful NPC during another fight must never order a pull.
+    /// A simulation has only one encounter and no host to establish hostility.
+    fn pet_target(&self, owner: UnitId) -> Option<UnitId> {
+        self.selected_foe(owner).filter(|&t| {
+            self.space.is_none() || self.units[t].holds_threat(owner, self.pet_of(owner))
+        })
+    }
+
     fn foe_target(&self, unit: UnitId, target: Option<UnitId>) -> Option<UnitId> {
         target.filter(|&t| self.units.get(t).is_some_and(|u| u.alive) && self.foes(unit, t))
     }
@@ -923,7 +930,7 @@ impl<'r> Fight<'r> {
     pub fn set_target(&mut self, unit: UnitId, target: UnitId) {
         self.units[unit].target = Some(target);
         if let Some(p) = self.pet_of(unit) {
-            self.units[p].target = self.selected_foe(unit);
+            self.units[p].target = self.pet_target(unit);
         }
     }
 
@@ -1906,8 +1913,8 @@ impl<'r> Fight<'r> {
             self.lay_dead(old);
         }
         self.units[id].engaged |= self.units[owner].engaged;
-        self.units[id].target = self.selected_foe(owner);
         self.units[owner].pet = Some(id);
+        self.units[id].target = self.pet_target(owner);
         let name = self.units[id].sheet.name.clone();
         self.say(|| format!("{name} answers the summons"));
         Ok(id)
@@ -2812,7 +2819,7 @@ impl<'r> Fight<'r> {
         if u.side == Side::Players {
             // Pets follow their owner's target.
             if let Some(o) = u.owner {
-                self.units[id].target = self.selected_foe(o);
+                self.units[id].target = self.pet_target(o);
                 return;
             }
             // A player whose target died turns to the nearest living foe (an add);
@@ -2860,14 +2867,15 @@ impl<'r> Fight<'r> {
                 }
             }
             (cur, None) => {
-                // Lost everyone (Feign Death): notice the nearest player again after a while.
-                if cur.is_none() {
+                // Only a single-encounter simulation may assume any player is
+                // involved after Feign. In the world, the host rechecks notice
+                // range and standing after a mob loses its last real threat.
+                if cur.is_none() && self.space.is_none() {
                     let p = (0..self.units.len()).find(|o| {
                         self.units[*o].alive
                             && self.units[*o].side == Side::Players
                             && self.units[*o].owner.is_none()
                             && !self.unnoticed(*o)
-                            && (self.space.is_none() || self.units[*o].engaged)
                     });
                     if let Some(p) = p {
                         self.units[id].threat[p] = 1.0;
@@ -3046,10 +3054,13 @@ impl<'r> Fight<'r> {
         let Some(t) = self.selected_foe(id) else {
             return;
         };
-        // A player out of combat who swings at a foe in reach starts the
-        // fight (or joins one that is going: a busy mob notices nobody new).
+        // A deliberate swing starts a fight even if one side is already busy.
         let u = &self.units[id];
-        if !u.engaged && u.controlled && u.auto_attack && u.cast.is_none() {
+        if (!u.engaged || !self.units[t].engaged)
+            && u.controlled
+            && u.auto_attack
+            && u.cast.is_none()
+        {
             let reach = if u.sheet.ranged_weapon {
                 30.0
             } else {
@@ -3227,6 +3238,46 @@ mod tests {
     }
 
     #[test]
+    fn a_guard_losing_its_foe_never_inherits_a_strangers_fight() {
+        let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
+        let r = Rules::load(data).unwrap();
+        let mut f = Fight::new(&r, 7, 0.05);
+        f.set_space(Line);
+        let sheet = r.pet_sheet("earth_elemental", 1).unwrap();
+        let stranger = f.add_unit(sheet.clone(), Side::Players, 1.0);
+        let other = f.add_unit(sheet.clone(), Side::Mobs, 2.0);
+        let guard = f.add_unit(sheet.clone(), Side::Mobs, 0.0);
+        let bandit = f.add_unit(sheet.clone(), Side::Mobs, 0.5);
+        f.set_team(guard, 1);
+        f.set_team(bandit, 2);
+        f.set_feud(1, 2, true);
+        f.aggro(other, stranger);
+        f.aggro(guard, bandit);
+        assert_eq!(f.unit(guard).target(), Some(bandit));
+        f.lay_dead(bandit);
+        f.choose_target(guard);
+        assert_eq!(f.unit(guard).target(), None);
+        assert_eq!(f.unit(guard).threat_on(stranger), 0.0);
+
+        // A real threat survives someone else's successful Feign Death.
+        let puller = f.add_unit(sheet.clone(), Side::Players, 0.5);
+        let helper = f.add_unit(sheet, Side::Players, 1.0);
+        f.aggro(guard, puller);
+        f.aggro(guard, helper);
+        let wipe = ThreatFx {
+            wipe: true,
+            ..Default::default()
+        };
+        f.apply_threat_fx(puller, guard, &wipe);
+        f.choose_target(guard);
+        assert_eq!(f.unit(guard).target(), None);
+        f.set_time(r.combat.reacquire + 0.1);
+        f.choose_target(guard);
+        assert_eq!(f.unit(guard).target(), Some(helper));
+        assert_eq!(f.unit(guard).threat_on(puller), 0.0);
+    }
+
+    #[test]
     fn switching_targets_mid_fight_never_turns_a_summon_on_its_party() {
         let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
         let r = Rules::load(data).unwrap();
@@ -3237,6 +3288,8 @@ mod tests {
             rarity: crate::data::Rarity::Uncommon,
         };
         let mage = r.player_sheet("magician", "elf", 1, gear, "normal").unwrap();
+        f.set_space(Line);
+        let guard = f.add_unit(mage.clone(), Side::Mobs, 0.6);
         let owner = f.add_unit(mage.clone(), Side::Players, 0.0);
         let friend = f.add_unit(mage.clone(), Side::Players, 0.5);
         let enemy = f.add_unit(mage, Side::Mobs, 0.5);
@@ -3257,6 +3310,13 @@ mod tests {
             f.auto_attack(owner);
             f.auto_attack(pet);
         }
+        f.set_auto_attack(owner, false);
+        f.set_target(owner, guard);
+        assert_eq!(f.unit(pet).target(), None);
+        f.choose_target(pet);
+        f.auto_attack(pet);
+        assert_eq!(f.unit(pet).target(), None);
+        assert!(!f.unit(guard).engaged());
         assert!(!f.take_events().iter().any(|e| matches!(
             e,
             FightEvent::Swing { .. } | FightEvent::Hit { .. }
@@ -3266,5 +3326,10 @@ mod tests {
         assert!(f.take_events().iter().any(|e| matches!(
             e, FightEvent::Swing { unit, target } if *unit == pet && *target == enemy
         )));
+        f.set_target(owner, guard);
+        f.set_auto_attack(owner, true);
+        f.auto_attack(owner);
+        f.choose_target(pet);
+        assert_eq!(f.unit(pet).target(), Some(guard));
     }
 }

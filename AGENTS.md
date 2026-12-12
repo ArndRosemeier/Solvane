@@ -17,8 +17,8 @@ shaders with looks as data. This file adds what is particular to Solvane.
 | Task | Use | Guard |
 | --- | --- | --- |
 | Apply a player action | `Host::apply_intent` | `running_forward_goes_where_the_player_faces` |
-| Check whether a session has a party | `Host::in_party` | `party_chat_reaches_the_companion_and_its_reply_returns_through_the_host` |
-| Send a guest action | `GuestSide::act` | `party_chat_reaches_the_companion_and_its_reply_returns_through_the_host` |
+| Check party membership or send a guest action | `Host::in_party`, `GuestSide::act` | `party_chat_reaches_the_companion_and_its_reply_returns_through_the_host` |
+| Read or change faction standing | `Host::standing_of`, `Host::change_standing` | `faction_updates_stay_in_the_host_and_keep_the_wire_format` |
 | Interpret an addressed travel request | `Travel::hear` on the guest | `party_chat_bounds_and_addresses` |
 | Apply kill credit and create personal drops | `Host::reward_kill` | `ironmaw_personal_claims_survive_guest_sync_and_reload` |
 | Record a first boss pickup | `Host::loot` | `ironmaw_full_bag_does_not_spend_a_guarantee_or_steal_another_pile` |

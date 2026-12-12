@@ -23,6 +23,8 @@ pub struct FactionsFile {
     /// Race → faction → tier name, for factions that have no `start`/`start_from`.
     pub race_start: BTreeMap<String, BTreeMap<String, String>>,
     pub class_mods: Vec<ClassMod>,
+    /// Apply only to the named factions, after the race/class/deity sum.
+    pub(crate) local_starts: Vec<LocalStart>,
     pub factions: Vec<FactionDef>,
     pub changes: Changes,
     pub triangle: Triangle,
@@ -83,6 +85,46 @@ pub struct ClassMod {
     pub classes: Vec<String>,
     pub factions: BTreeMap<String, f32>,
     pub note: String,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct LocalStart {
+    race: String,
+    class: String,
+    deities: Vec<Option<String>>,
+    factions: BTreeMap<String, RevisedStart>,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+struct RevisedStart {
+    // Historical baseline, independent of later edits to class or deity data.
+    through_0_311: f32,
+    value: f32,
+}
+
+impl LocalStart {
+    fn matches(&self, race: &str, class: &str, deity: Option<&str>) -> bool {
+        self.race == race
+            && self.class == class
+            && self.deities.iter().any(|d| d.as_deref() == deity)
+    }
+
+    /// True if this start applies, even if every standing has since moved.
+    pub(crate) fn update_original(&self, c: &mut crate::save::CharacterSave) -> bool {
+        if !self.matches(&c.people, &c.class, c.deity.as_deref()) {
+            return false;
+        }
+        for (id, start) in &self.factions {
+            if let Some(v) = c.standing.get_mut(id) {
+                if *v == start.through_0_311 {
+                    *v = start.value;
+                }
+            }
+        }
+        true
+    }
 }
 
 #[derive(Deserialize, Clone, Debug, PartialEq)]
@@ -330,6 +372,17 @@ impl Rules {
                 floor = floor.max(*fl);
             }
         }
+        // Keep this out of race_part: start_from shares only a race's
+        // base, never a particular class's agreement with the city.
+        if let Some(start) = self
+            .factions
+            .local_starts
+            .iter()
+            .filter(|s| s.matches(race, class, deity))
+            .find_map(|s| s.factions.get(faction))
+        {
+            v = start.value;
+        }
         Ok(v.max(floor)
             .clamp(self.factions.range.min, self.factions.range.max))
     }
@@ -471,6 +524,36 @@ impl Rules {
             }
             for f in m.factions.keys() {
                 known(f, "class_mods")?;
+            }
+        }
+        let mut seen = std::collections::BTreeSet::new();
+        for s in &fx.local_starts {
+            if !self.classes_of(&s.race)?.contains(&s.class) {
+                return e(format!("local_starts: {} cannot be {}", s.race, s.class));
+            }
+            let allowed = self.deities_of(&s.race, &s.class)?;
+            for d in &s.deities {
+                if !allowed.contains(d) {
+                    return e(format!(
+                        "local_starts: invalid deity {d:?} for {} {}",
+                        s.race, s.class
+                    ));
+                }
+                for (id, start) in &s.factions {
+                    known(id, "local_starts")?;
+                    if !seen.insert((&s.race, &s.class, d, id)) {
+                        return e(format!(
+                            "local_starts: duplicate starting standing for {id}"
+                        ));
+                    }
+                    for v in [start.through_0_311, start.value] {
+                        if !(fx.range.min..=fx.range.max).contains(&v) {
+                            return e(format!(
+                                "local_starts: {id} standing {v} outside faction range"
+                            ));
+                        }
+                    }
+                }
             }
         }
         for r in [

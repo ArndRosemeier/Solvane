@@ -1656,6 +1656,16 @@ const TALUS: OpenRule = OpenRule {
 };
 
 impl Land {
+    /// Keep a streamed model and its scaled footing on the same tile.
+    fn stand(&self, tile: &mut Tile, model: LodId, place: Place) {
+        tile.place(model, place);
+        if self.solid {
+            if let Some(solid) = self.models.solid(model, &place) {
+                tile.add_solid(solid);
+            }
+        }
+    }
+
     /// Is the point in one of this rule's clumps?
     fn in_clump(&self, rule: &ScatterRule, x: f32, z: f32) -> bool {
         if rule.coverage >= 1.0 || rule.patch_m <= 0.0 {
@@ -1711,10 +1721,7 @@ impl Land {
                 } else {
                     p
                 };
-                tile.place(model, place);
-                if let Some(solid) = self.models.solid(model, &place).filter(|_| self.solid) {
-                    tile.add_solid(solid);
-                }
+                self.stand(tile, model, place);
             }
         }
         Ok(())
@@ -2073,18 +2080,16 @@ impl Land {
                 } else {
                     p
                 };
-                tile.place(model, place);
-                if let Some(solid) = self
-                    .models
-                    .solid(model, &place)
-                    .filter(|_| self.solid && !lying)
-                {
-                    tile.add_solid(solid);
+                if lying {
+                    tile.place(model, place);
+                } else {
+                    self.stand(tile, model, place);
                 }
             }
         }
         self.populate_fields(c, tile)?;
         self.populate_avenues(c, tile)?;
+        self.populate_pineward(tile);
         if let (Some(hp), Some(hm)) = (&self.habitat_pockets, &self.habitat_models) {
             crate::habitat_pockets::populate_tile(
                 hp,
@@ -2115,6 +2120,149 @@ const AVENUE_STRETCH_M: f32 = 260.0;
 const AVENUE_OFF_M: f32 = 4.5;
 
 impl Land {
+    /// Oakhaven's farm belt normally excludes wild scatter. Here two trees
+    /// carry homes, with groups of younger pines framing the path to the
+    /// gate. Only the tiles touching the grove visit its planting sites.
+    fn populate_pineward(&self, tile: &mut Tile) {
+        let Some(towns) = &self.towns else { return };
+        if !towns.near_pineward(tile.min(), tile.max()) {
+            return;
+        }
+        let Some(grove) = towns.pineward() else {
+            return;
+        };
+        let origin = grove.at(0.0, 0.0);
+        let centre = Vec2::new(origin.x, origin.z);
+        if centre.distance_squared(centre.clamp(tile.min(), tile.max())) > 32.0 * 32.0 {
+            return;
+        }
+        let Some(town) = towns.plan_of(crate::pineward::TOWN) else {
+            return;
+        };
+        Self::pineward_plants(
+            town.plan.seed as u64,
+            |kind, x, z, wide, tall, sink, key| {
+                let p = grove.at(x, z);
+                if !tile.contains(p.x, p.z) {
+                    return;
+                }
+                // House trees are structural. The town's ground mask keeps
+                // the rest off farm buildings, doorsteps and tracks. Crops
+                // can read as green too, so stop at the edge of each strip.
+                if kind != "ponderosa" {
+                    use engine::settlement::geom2::point_in_poly;
+                    use engine::settlement::town::dist_to_poly;
+                    let (u, v) = (p.x as f64, p.z as f64);
+                    if town.ground.paint(u, v).green < 0.8
+                        || town.ground.field(u, v).is_some_and(|f| f.inside > 0.6)
+                    {
+                        return;
+                    }
+                    // The palisade bends in along the uphill side.
+                    if kind == "pine"
+                        && town.plan.wall.as_ref().is_some_and(|w| {
+                            point_in_poly(&w.ring, u, v)
+                                || dist_to_poly(&w.ring, u, v) < 3.6 * wide as f64
+                        })
+                    {
+                        return;
+                    }
+                }
+                let Some(model) = self.models.by_kind(kind, key) else {
+                    return;
+                };
+                let place = Place::new(p.x, self.height(p.x, p.z) - sink, p.z)
+                    .with_yaw_deg(noise::unit(key) * 360.0)
+                    .with_stretch(Vec3::new(wide, tall, wide));
+                self.stand(tile, model, place);
+            },
+        );
+    }
+
+    fn pineward_plants(seed: u64, mut plant: impl FnMut(&str, f32, f32, f32, f32, f32, u64)) {
+        // A 40 cm ponderosa trunk widened to 70 cm. Raise its first
+        // branches above the gable, keeping the lower limbs off the bridge.
+        for side in [-1.0, 1.0] {
+            let key = noise::hash3(0x51D, side as i64, 0);
+            plant("ponderosa", side * 6.5, 12.3, 1.75, 1.36, 0.2, key);
+        }
+
+        // Pine variants 0 and 2 fork high. Only 1 bears needles near the
+        // ground. Stagger its boughs across the two outer edges of the
+        // approach, with more depth downhill (+x). Keep clear trunks next
+        // to the player and just behind the decks.
+        // (x, z, crown scale, height scale, variant)
+        let pines = [
+            (-6.6, -4.7, 1.55, 1.22, 0),
+            (6.8, -4.9, 1.46, 1.16, 2),
+            (-12.2, 0.7, 1.12, 1.38, 1),
+            (12.6, 1.8, 1.18, 1.53, 1),
+            (-14.1, 7.4, 1.08, 1.15, 1),
+            (14.3, 9.6, 1.13, 1.30, 1),
+            (-10.9, 14.0, 1.04, 1.04, 0),
+            (11.6, 13.8, 1.12, 1.12, 2),
+            (-17.2, -9.0, 1.06, 1.06, 2),
+            (15.8, -8.1, 0.84, 0.84, 1),
+            (-18.8, 0.3, 0.91, 0.91, 1),
+            (19.8, 4.8, 1.20, 1.20, 0),
+            (-23.2, 9.7, 1.22, 1.22, 1),
+            (22.0, 11.6, 0.92, 0.92, 1),
+            (-24.1, -3.4, 1.04, 1.04, 2),
+            (25.0, -4.5, 1.32, 1.32, 1),
+            (-10.5, 4.0, 0.53, 0.44, 1),
+            (11.2, 4.7, 0.55, 0.59, 1),
+            (17.8, 12.0, 0.86, 0.83, 1),
+            (16.7, 5.7, 0.94, 1.16, 1),
+            (-18.1, 8.3, 0.98, 1.05, 1),
+        ];
+        let verges = [
+            (-5.0, -5.7),
+            (5.4, -5.1),
+            (-9.8, 4.1),
+            (9.4, 5.3),
+            (-5.4, 8.5),
+            (5.0, 9.3),
+            (-6.6, 12.3),
+            (6.4, 12.3),
+        ];
+        for (i, (x, z, wide, tall, variant)) in pines.into_iter().enumerate() {
+            // Models::by_kind indexes the three registered pines by key % 3.
+            let key = noise::hash3(seed, i as i64, 0x51D) / 4 * 3 + variant;
+            plant("pine", x, z, wide, tall, 0.15, key);
+        }
+        let sites = pines.into_iter().map(|(x, z, ..)| (x, z)).chain(verges);
+        for (i, (x, z)) in sites.enumerate() {
+            // Key the entire tuft to its site, never the tile: a fern can
+            // lie on the opposite side of the seam from its tree.
+            let key = noise::hash3(seed, i as i64, 0x51D);
+            let phase = noise::unit(key) * std::f32::consts::TAU;
+            for j in 0..7 {
+                let k = noise::hash3(key, j, 1);
+                let f = noise::unit(noise::hash3(key, j, 2));
+                let (dx, dz) = (j as f32 * 2.4 + phase).sin_cos();
+                let r = 0.9 + noise::unit(k) * 1.5;
+                let (x, z) = (x + dx * r, z + dz * r);
+                if x.abs() < 4.0 || (x.abs() < 8.6 && (-4.0..7.0).contains(&z)) {
+                    continue;
+                }
+                let (kind, width, height, sink) = match j {
+                    0 => ("boulder", 0.85 + f, 0.55 + f * 0.62, 0.24),
+                    1 => ("sprig_shrub", 0.7 + f * 0.5, 0.5 + f * 0.45, 0.08),
+                    _ => ("fern", 1.05 + f * 0.65, 0.86 + f * 0.55, 0.04),
+                };
+                plant(kind, x, z, width, height, sink, k);
+            }
+        }
+        // A narrow seam of shorter ferns between each stair and the road.
+        for side in [-1, 1] {
+            for i in 0..6 {
+                let key = noise::hash3(seed, side, i);
+                let z = 0.9 + i as f32 + noise::unit(key) * 0.35;
+                plant("fern", 4.3 * side as f32, z, 0.68, 0.6, 0.03, key);
+            }
+        }
+    }
+
     /// Rows of trees along the roads where the region lines them (recipe
     /// `avenues`): one tree each side every `avenue_m`, in long stretches.
     fn populate_avenues(&self, c: &Continent, tile: &mut Tile) -> EngineResult<()> {
@@ -2204,11 +2352,7 @@ impl Land {
                         let place = Place::new(q[0], c.height(q[0], q[1]) - 0.1, q[1])
                             .with_yaw_deg(noise::unit(noise::hash3(k, 2, 0xA7)) * 360.0)
                             .with_scale(scale);
-                        tile.place(model, place);
-                        if let Some(solid) = self.models.solid(model, &place).filter(|_| self.solid)
-                        {
-                            tile.add_solid(solid);
-                        }
+                        self.stand(tile, model, place);
                     }
                 }
                 walked += len;
@@ -2283,10 +2427,7 @@ impl Land {
             let place = Place::new(p[0], c.height(p[0], p[1]) - 0.05, p[1])
                 .with_yaw_deg(noise::unit(noise::hash3(key, 2, 0x0C)) * 360.0)
                 .with_scale(k);
-            tile.place(model, place);
-            if let Some(solid) = self.models.solid(model, &place).filter(|_| self.solid) {
-                tile.add_solid(solid);
-            }
+            self.stand(tile, model, place);
         }
         let bounds = c.farm_bounds([min.x, min.y], [max.x, max.y]);
         for b in bounds {
@@ -2357,10 +2498,7 @@ impl Land {
                 let mut place = HedgeModel::place_along(end(b.from), end(b.to), size.x);
                 place.stretch.y = (tall / size.y.max(0.1)).max(0.4);
                 place.stretch.z = 0.9 + 0.2 * unit(9);
-                tile.place(model, place);
-                if let Some(solid) = self.models.solid(model, &place).filter(|_| self.solid) {
-                    tile.add_solid(solid);
-                }
+                self.stand(tile, model, place);
             } else {
                 let Some(model) = self.models.by_kind("shrub", b.key) else {
                     continue;
@@ -3822,6 +3960,34 @@ pub const TREE_BLEND_FLOOR: f32 = 0.2;
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn pineward_frames_the_walk_without_growing_on_it() {
+        for seed in [0, 1, 13, u32::MAX as u64] {
+            let mut supports = Vec::new();
+            let mut flanks = [false; 2];
+            Land::pineward_plants(seed, |kind, x, z, wide, _, _, key| {
+                assert!(x.abs() >= 4.0, "{kind} on road");
+                assert!(!(4.4..8.6).contains(&x.abs()) || !(-4.0..7.0).contains(&z));
+                assert!(x.hypot(z) < 32.0, "{kind} outside streamed radius");
+                if kind == "ponderosa" {
+                    supports.push((x, z));
+                }
+                if kind == "pine" && key % 3 == 1 {
+                    // The low crown reaches 3.4 m at unit scale. Leave
+                    // the stair rails and the corner of each deck free.
+                    let r = 3.4 * wide;
+                    assert!(x.abs() - r > 7.6);
+                    assert!((x.abs() - 9.85).max(0.0).hypot((6.65 - z).max(0.0)) > r);
+                    if x.abs() < 15.0 && (0.0..6.0).contains(&z) {
+                        flanks[(x > 0.0) as usize] = true;
+                    }
+                }
+            });
+            assert_eq!(supports, [(-6.5, 12.3), (6.5, 12.3)]);
+            assert_eq!(flanks, [true; 2]);
+        }
+    }
 
     /// Pineward's ponderosas stood deep in Valenport (0.225): a region a
     /// few percent into the border blend put out its dense forest there.
