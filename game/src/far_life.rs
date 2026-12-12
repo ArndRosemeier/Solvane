@@ -13,7 +13,6 @@ use crate::bodies::CreatureModels;
 use crate::host::Host;
 use engine::prelude::*;
 use solvane_areas::continent::Continent;
-use solvane_areas::places::out_at;
 use solvane_rules::fight::UnitId;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::mpsc;
@@ -118,7 +117,7 @@ impl FarLife {
                     continue;
                 }
                 let camp = &host.camps()[m.camp];
-                if !camp.sleeps || !out_at(&camp.active, host.hour()) {
+                if !camp.sleeps || !camp.out(host.hour(), host.time_s()) {
                     continue;
                 }
                 let at = spot(host, m.unit).0;

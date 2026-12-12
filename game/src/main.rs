@@ -912,6 +912,7 @@ fn watch_camp(
         active: Vec::new(),
         named: Vec::new(),
         starter: false,
+        window: None,
         watch: Some(TownWatch {
             centre: [w.centre[0] as f32, w.centre[1] as f32],
             radius: w.radius as f32,
@@ -4842,9 +4843,7 @@ fn prepare_play(
                 *site
             };
             // (Out of its hours, a planned camp rightly stays asleep.)
-            let out = ci.is_none_or(|c| {
-                solvane_areas::places::out_at(&host.camps()[c].active, host.hour())
-            });
+            let out = ci.is_none_or(|c| host.camps()[c].out(host.hour(), host.time_s()));
             let player_off = (feet - Vec3::new(camp.x, feet.y, camp.y)).length();
             // (A camp the shot keeps awake never sleeps.)
             let sleepy = ci.is_some_and(|c| host.camps()[c].sleeps && host.may_sleep(c)) && out;

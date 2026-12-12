@@ -1,5 +1,5 @@
 {
-  "note": "Dense low-level hunting round the towns new characters start in (Arnd, 2026-12-12: like EverQuest's starter areas, many mostly moving low-level mobs right outside the gate). Each start town (starts.json) gets a ring from inner_m outside its edge to outer_m from its middle; the level field there runs from levels[0] at the inner edge to levels[1] at outer_m (rising slowly at first: curve) and fades back to the region's own over fade_m. Groups are placed in order where their level fits; most are singles and pairs that wander a round of their home. Respawn: ai.json respawn.starter. Higher camps keep away by themselves: the field is too low for them inside the ring.",
+  "note": "Dense low-level hunting round the towns new characters start in (Arnd, 2026-12-12: like EverQuest's starter areas, many mostly moving low-level mobs right outside the gate). Each start town (starts.json) gets a ring from inner_m outside its edge to outer_m from its middle; the level field there runs from levels[0] at the inner edge to levels[1] at outer_m (rising slowly at first: curve) and fades back to the region's own over fade_m. Groups are placed in order where their level fits; most are singles and pairs that wander a round of their home. Respawn: ai.json respawn.starter. Higher camps keep away by themselves: the field is too low for them inside the ring. Roamers: a start town's boss (bestiary `bosses`, bigger, recoloured, with a haze about it) walks a circuit of the whole ring, out for out_s of every every_s seconds (each town at its own phase), and only goes away when no player is near.",
   "inner_m": 40,
   "outer_m": 600,
   "fade_m": 250,
@@ -36,6 +36,13 @@
           "recipe": "starter_dogs",
           "count": 5
         }
+      ],
+      "roamers": [
+        {
+          "boss": "brinejaw",
+          "every_s": 1800,
+          "out_s": 600
+        }
       ]
     },
     "brambleford": {
@@ -63,6 +70,13 @@
         {
           "recipe": "starter_goblins",
           "count": 4
+        }
+      ],
+      "roamers": [
+        {
+          "boss": "rootgore",
+          "every_s": 1800,
+          "out_s": 600
         }
       ]
     },
@@ -95,6 +109,13 @@
           "recipe": "starter_wolves",
           "count": 4
         }
+      ],
+      "roamers": [
+        {
+          "boss": "ashmane",
+          "every_s": 1800,
+          "out_s": 600
+        }
       ]
     },
     "grom_vash": {
@@ -115,6 +136,13 @@
         {
           "recipe": "starter_warthogs",
           "count": 6
+        }
+      ],
+      "roamers": [
+        {
+          "boss": "cinderhide",
+          "every_s": 1800,
+          "out_s": 600
         }
       ]
     }
