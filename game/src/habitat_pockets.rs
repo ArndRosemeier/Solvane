@@ -29,7 +29,7 @@ use solvane_areas::Piece;
 use crate::land::{add_box, Looks, Models, WallSet};
 use crate::pockets::PocketAssets;
 
-/// All 7 newly staged habitat/camp `.glb` props plus the 3 gnoll camp-stage
+/// All 9 newly staged habitat/camp `.glb` props plus the 3 gnoll camp-stage
 /// `.glb`s reused by watch posts and waycamps (paths relative to
 /// `game/assets/props`).
 pub const HABITAT_PROP_FILES: &[(&str, &str)] = &[
@@ -40,6 +40,8 @@ pub const HABITAT_PROP_FILES: &[(&str, &str)] = &[
     ("den_mouth", "pockets/prop_den_mouth.glb"),
     ("root_plate", "pockets/prop_root_plate.glb"),
     ("rag_stake", "pockets/prop_rag_stake.glb"),
+    ("meadow_wildflowers", "pockets/plant_meadow_wildflowers.glb"),
+    ("fallen_giant_trunk", "pockets/prop_fallen_giant_trunk.glb"),
     ("gnoll_scaffold", "gnoll/scaffold.glb"),
     ("gnoll_brazier", "gnoll/brazier.glb"),
     ("gnoll_banner", "gnoll/banner.glb"),
@@ -67,9 +69,9 @@ struct PreparedStructure {
 /// Background-prepared habitat pocket & camp stage meshes ready for
 /// `World::spawn_lod_prepared` without main-thread decoding or mesh generation.
 pub struct PreparedHabitatModels {
-    /// Loaded `.glb` props by key, kept here so `camps::dress` can reuse them
-    /// without re-reading disk on the main thread.
-    pub(crate) props: BTreeMap<&'static str, PreparedMesh>,
+    /// Loaded multi-material `.glb` props by key, kept here so `camps::dress`
+    /// can reuse them without re-reading disk on the main thread.
+    pub(crate) props: BTreeMap<&'static str, Vec<PreparedMesh>>,
     mossy_boulder: Vec<Vec<(PreparedMesh, f32)>>,
     mossy_slab: Vec<Vec<(PreparedMesh, f32)>>,
     granite_block: Vec<Vec<(PreparedMesh, f32)>>,
@@ -82,8 +84,6 @@ pub struct PreparedHabitatModels {
     sandstone_slab: Vec<Vec<(PreparedMesh, f32)>>,
     sandstone_boulder: Vec<Vec<(PreparedMesh, f32)>>,
     limestone_monolith: Vec<Vec<(PreparedMesh, f32)>>,
-    giant_oak_log: (Vec<(PreparedMesh, f32)>, f32, f32),
-    giant_pine_log: (Vec<(PreparedMesh, f32)>, f32, f32),
     barrow_doors: Vec<PreparedStructure>,
     concord_stubs: Vec<PreparedStructure>,
 }
@@ -100,15 +100,20 @@ struct BakedStructure {
 /// Registered `LodId`s for streamed habitat pocket placement inside `Land`.
 #[derive(Clone)]
 pub struct HabitatModels {
-    termite_mound: LodId,
-    den_mouth: LodId,
-    root_plate: LodId,
-    rag_stake: LodId,
-    stone_cairn: LodId,
-    bone_pile: LodId,
-    shelf_fungi: LodId,
-    concord_column_base: LodId,
-    concord_column_drum: LodId,
+    termite_mound: Vec<LodId>,
+    den_mouth: Vec<LodId>,
+    root_plate: Vec<LodId>,
+    rag_stake: Vec<LodId>,
+    meadow_wildflowers: Vec<LodId>,
+    fallen_giant_trunk: Vec<LodId>,
+    spider_web_funnel: Vec<LodId>,
+    spider_cocoon: Vec<LodId>,
+    roost_nest: Vec<LodId>,
+    stone_cairn: Vec<LodId>,
+    bone_pile: Vec<LodId>,
+    shelf_fungi: Vec<LodId>,
+    concord_column_base: Vec<LodId>,
+    concord_column_drum: Vec<LodId>,
     mossy_boulder: Vec<LodId>,
     mossy_slab: Vec<LodId>,
     granite_block: Vec<LodId>,
@@ -121,18 +126,8 @@ pub struct HabitatModels {
     sandstone_slab: Vec<LodId>,
     sandstone_boulder: Vec<LodId>,
     limestone_monolith: Vec<LodId>,
-    giant_oak_log: (LodId, f32, f32),
-    giant_pine_log: (LodId, f32, f32),
     barrow_doors: Vec<BakedStructure>,
     concord_stubs: Vec<BakedStructure>,
-}
-
-fn prepare_tree_levels(t: &TreeModel, near: f32, mid: f32, far: f32) -> Vec<(PreparedMesh, f32)> {
-    vec![
-        (t.near.clone().prepare(), near),
-        (t.mid.clone().prepare(), mid),
-        (t.far.clone().prepare(), far),
-    ]
 }
 
 fn prepare_rock_levels(r: &RockModel, k: f32) -> Vec<(PreparedMesh, f32)> {
@@ -144,7 +139,7 @@ fn prepare_rock_levels(r: &RockModel, k: f32) -> Vec<(PreparedMesh, f32)> {
 }
 
 /// Build sharp-faceted jointed Engine rock LODs textured with a real PBR
-/// `TextureLayer` (`granite`, `bedded_limestone`, `red_sandstone`, `limestone`),
+/// `TextureLayer` (`granite`, `bedded_limestone`, `sandstone_boulder`, `limestone`),
 /// clearing dark grey vertex colors first so the texture renders crisp and true.
 fn build_textured_rocks(
     looks: &Looks,
@@ -313,10 +308,15 @@ fn build_concord_wall_stub(looks: &Looks, variant: u32) -> EngineResult<Prepared
     let mut far = Mesh::new();
     let mut ledge_edges: Vec<([Vec3; 2], Vec3, f32)> = Vec::new();
     let mut ivy = IvyGrowth::new(Ivy::default(), seed ^ 0x1A7);
-    let col = rgb(222, 214, 200);
+    let col = rgb(196, 188, 174);
     let solid_spec = Masonry {
-        missing: 0.0,
-        ruin: 0.0,
+        variation: 0.45,
+        joint: 0.022,
+        chamfer: 0.035,
+        proud: 0.026,
+        chipped: 0.45,
+        missing: 0.10,
+        ruin: 0.45,
         ..Masonry::default()
     };
 
@@ -400,13 +400,14 @@ fn build_concord_wall_stub(looks: &Looks, variant: u32) -> EngineResult<Prepared
         }
     };
 
-    near.paint_all(col);
+    // Preserve masonry_box's per-block stone variation and dark recessed mortar
+    // joints (NEVER call `near.paint_all`, which wipes them to pale wood planks!).
     let mut near = looks.finish(near, "concord_block")?;
     let mut far = looks.finish(far, "concord_ashlar")?;
     let g = Growth {
-        moss: 0.55,
-        lichen: 0.45,
-        stains: 0.35,
+        moss: 0.58,
+        lichen: 0.48,
+        stains: 0.38,
     };
     near.set_growth(g)?;
     far.set_growth(g)?;
@@ -414,9 +415,9 @@ fn build_concord_wall_stub(looks: &Looks, variant: u32) -> EngineResult<Prepared
     let ledge = {
         let mut lg = LedgeGrowth::new(
             Ledge {
-                cover: 0.72,
+                cover: 0.78,
                 tuft_height: 0.55,
-                tufts_per_m: 4.5,
+                tufts_per_m: 5.5,
                 ..Ledge::default()
             },
             seed ^ 0x1ED6E,
@@ -438,10 +439,11 @@ fn build_concord_wall_stub(looks: &Looks, variant: u32) -> EngineResult<Prepared
 }
 
 impl PreparedHabitatModels {
-    /// Load the 7 habitat/camp `.glb`s + 3 gnoll stage `.glb`s, reuse shared
-    /// assets from `pocket_assets` when present, and pre-bake PBR-textured
-    /// jointed rocks, mossy deadwood logs, barrow doorways, and Concord
-    /// wall-stub LODs on the calling (background) thread.
+    /// Load the 9 habitat/camp `.glb`s + 3 gnoll stage `.glb`s via
+    /// `Model::load_scene_with` (preserving every material's PBR maps &
+    /// translucency), reuse shared assets from `pocket_assets` when present,
+    /// and pre-bake PBR-textured jointed rocks, mossy deadwood logs, barrow
+    /// doorways, and Concord wall-stub LODs on the calling (background) thread.
     pub fn prepare(
         looks: &Looks,
         props_root: &Path,
@@ -449,12 +451,13 @@ impl PreparedHabitatModels {
     ) -> EngineResult<Self> {
         let mut props = BTreeMap::new();
         for &(key, rel) in HABITAT_PROP_FILES {
-            let mesh =
-                Model::load_with(props_root.join(rel), props_root, &EngineLimits::default())?;
-            props.insert(key, mesh.prepare());
+            props.insert(
+                key,
+                crate::pockets::load_scene_prop(&props_root.join(rel), props_root, key)?,
+            );
         }
-        // Reuse already-decoded props from PocketAssets when available; load
-        // directly only if running without PocketAssets.
+        // Reuse already-decoded multi-material props from PocketAssets when
+        // available; load directly only if running without PocketAssets.
         for &(key, rel) in &[
             ("stone_cairn", "pockets/prop_stone_cairn.glb"),
             ("bone_pile", "pockets/prop_bone_pile.glb"),
@@ -474,13 +477,18 @@ impl PreparedHabitatModels {
                 "timber_warning_post",
                 "pockets/prop_timber_warning_post.glb",
             ),
+            ("spider_web_funnel", "pockets/prop_spider_web_funnel.glb"),
+            ("spider_cocoon", "pockets/prop_spider_cocoon.glb"),
+            ("roost_nest", "pockets/prop_roost_nest.glb"),
+            ("drake_nest", "pockets/prop_drake_nest.glb"),
         ] {
             if let Some(m) = pocket_assets.and_then(|pa| pa.prop_prepared(key)) {
                 props.insert(key, m);
             } else {
-                let mesh =
-                    Model::load_with(props_root.join(rel), props_root, &EngineLimits::default())?;
-                props.insert(key, mesh.prepare());
+                props.insert(
+                    key,
+                    crate::pockets::load_scene_prop(&props_root.join(rel), props_root, key)?,
+                );
             }
         }
 
@@ -584,7 +592,7 @@ impl PreparedHabitatModels {
             looks,
             RockShape::Block,
             &[671, 672, 673],
-            "red_sandstone",
+            "sandstone_boulder",
             sandstone_g,
             1.25,
         )?;
@@ -592,7 +600,7 @@ impl PreparedHabitatModels {
             looks,
             RockShape::Slab,
             &[674, 675],
-            "red_sandstone",
+            "sandstone_boulder",
             sandstone_g,
             1.25,
         )?;
@@ -600,7 +608,7 @@ impl PreparedHabitatModels {
             looks,
             RockShape::Boulder,
             &[676, 677],
-            "red_sandstone",
+            "sandstone_boulder",
             sandstone_g,
             1.2,
         )?;
@@ -623,28 +631,6 @@ impl PreparedHabitatModels {
             1.35,
         )?);
 
-        // Measured mossy deadwood trunks for `fallen_giant` (exact X span & Y-origin
-        // lift per unit thickness so 86% of the colossal trunk sits proud above grass).
-        let oak_log_m = deadwood_model_mossy(TreeSpecies::Oak, 1, true, 0.55)?;
-        let (oak_span, oak_ylift) = oak_log_m.near.bounds().map_or((4.4, 0.08), |(lo, hi)| {
-            ((hi.x - lo.x).max(2.0), -(lo.y + 0.14 * (hi.y - lo.y)))
-        });
-        let giant_oak_log = (
-            prepare_tree_levels(&oak_log_m, 45.0, 120.0, 320.0),
-            oak_span,
-            oak_ylift,
-        );
-
-        let pine_log_m = deadwood_model_mossy(TreeSpecies::Pine, 1, true, 0.45)?;
-        let (pine_span, pine_ylift) = pine_log_m.near.bounds().map_or((4.4, 0.08), |(lo, hi)| {
-            ((hi.x - lo.x).max(2.0), -(lo.y + 0.14 * (hi.y - lo.y)))
-        });
-        let giant_pine_log = (
-            prepare_tree_levels(&pine_log_m, 45.0, 120.0, 320.0),
-            pine_span,
-            pine_ylift,
-        );
-
         let barrow_doors = vec![build_barrow_door(looks, 0)?, build_barrow_door(looks, 1)?];
         let concord_stubs = vec![
             build_concord_wall_stub(looks, 0)?,
@@ -666,16 +652,14 @@ impl PreparedHabitatModels {
             sandstone_slab,
             sandstone_boulder,
             limestone_monolith,
-            giant_oak_log,
-            giant_pine_log,
             barrow_doors,
             concord_stubs,
         })
     }
 
-    /// Take the prepared `.glb` props map for camp stages (`camps::dress`),
-    /// cloning only the lightweight handles needed.
-    pub(crate) fn clone_props(&self) -> BTreeMap<&'static str, PreparedMesh> {
+    /// Take the prepared multi-material `.glb` props map for camp stages
+    /// (`camps::dress`), cloning only the lightweight handles needed.
+    pub(crate) fn clone_props(&self) -> BTreeMap<&'static str, Vec<PreparedMesh>> {
         self.props.clone()
     }
 }
@@ -683,16 +667,25 @@ impl PreparedHabitatModels {
 impl HabitatModels {
     /// Register every prepared habitat LOD chain into `world` once during load.
     pub fn register(world: &mut World, prepared: PreparedHabitatModels) -> EngineResult<Self> {
-        let mut reg_prop = |key: &'static str, dist: f32| -> EngineResult<LodId> {
-            let mesh = prepared.props.get(key).cloned().ok_or_else(|| {
+        let mut reg_prop = |key: &'static str, dist: f32| -> EngineResult<Vec<LodId>> {
+            let parts = prepared.props.get(key).cloned().ok_or_else(|| {
                 EngineError::InvalidValue(format!("missing prepared habitat prop '{key}'"))
             })?;
-            world.spawn_lod_prepared(vec![(mesh, dist)])
+            let mut lods = Vec::with_capacity(parts.len());
+            for mesh in parts {
+                lods.push(world.spawn_lod_prepared(vec![(mesh, dist)])?);
+            }
+            Ok(lods)
         };
         let termite_mound = reg_prop("termite_mound", 240.0)?;
         let den_mouth = reg_prop("den_mouth", 170.0)?;
         let root_plate = reg_prop("root_plate", 280.0)?;
         let rag_stake = reg_prop("rag_stake", 180.0)?;
+        let meadow_wildflowers = reg_prop("meadow_wildflowers", 160.0)?;
+        let fallen_giant_trunk = reg_prop("fallen_giant_trunk", 280.0)?;
+        let spider_web_funnel = reg_prop("spider_web_funnel", 120.0)?;
+        let spider_cocoon = reg_prop("spider_cocoon", 110.0)?;
+        let roost_nest = reg_prop("roost_nest", 190.0)?;
         let stone_cairn = reg_prop("stone_cairn", 220.0)?;
         let bone_pile = reg_prop("bone_pile", 130.0)?;
         let shelf_fungi = reg_prop("shelf_fungi", 110.0)?;
@@ -716,16 +709,6 @@ impl HabitatModels {
         let sandstone_slab = reg_vec(prepared.sandstone_slab)?;
         let sandstone_boulder = reg_vec(prepared.sandstone_boulder)?;
         let limestone_monolith = reg_vec(prepared.limestone_monolith)?;
-        let giant_oak_log = (
-            world.spawn_lod_prepared(prepared.giant_oak_log.0)?,
-            prepared.giant_oak_log.1,
-            prepared.giant_oak_log.2,
-        );
-        let giant_pine_log = (
-            world.spawn_lod_prepared(prepared.giant_pine_log.0)?,
-            prepared.giant_pine_log.1,
-            prepared.giant_pine_log.2,
-        );
 
         let mut reg_struct = |items: Vec<PreparedStructure>| -> EngineResult<Vec<BakedStructure>> {
             items
@@ -751,6 +734,11 @@ impl HabitatModels {
             den_mouth,
             root_plate,
             rag_stake,
+            meadow_wildflowers,
+            fallen_giant_trunk,
+            spider_web_funnel,
+            spider_cocoon,
+            roost_nest,
             stone_cairn,
             bone_pile,
             shelf_fungi,
@@ -768,8 +756,6 @@ impl HabitatModels {
             sandstone_slab,
             sandstone_boulder,
             limestone_monolith,
-            giant_oak_log,
-            giant_pine_log,
             barrow_doors,
             concord_stubs,
         })
@@ -792,7 +778,6 @@ struct RegionLook<'a> {
     sprig: &'static str,
     log: &'static str,
     stump: &'static str,
-    oak_giant: bool,
     rock_family: RockFamily,
 }
 
@@ -846,7 +831,6 @@ fn region_look<'a>(c: &'a Continent, x: f32, z: f32) -> RegionLook<'a> {
         sprig,
         log,
         stump,
-        oak_giant: oak,
         rock_family,
     }
 }
@@ -868,6 +852,28 @@ fn place_if_in_tile(
         return;
     }
     tile.place(lod, place);
+    if want_solid {
+        if let Some(s) = solid {
+            tile.add_solid(s);
+        }
+    }
+}
+
+/// Place all submeshes of a multi-material `.glb` prop at `place` (adding the
+/// collider solid at most once).
+fn place_prop_in_tile(
+    tile: &mut Tile,
+    lods: &[LodId],
+    place: Place,
+    solid: Option<Solid>,
+    want_solid: bool,
+) {
+    if lods.is_empty() || !tile_contains(tile, place.position.x, place.position.z) {
+        return;
+    }
+    for &lod in lods {
+        tile.place(lod, place);
+    }
     if want_solid {
         if let Some(s) = solid {
             tile.add_solid(s);
@@ -990,47 +996,13 @@ fn place_log_between(
     }
 }
 
-/// Place a measured mossy deadwood LOD (`lod`, exact local X `span`) flush
-/// between 3D world endpoints `pa` and `pb`.
-#[allow(clippy::too_many_arguments)]
-fn place_giant_log_segment(
-    tile: &mut Tile,
-    lod: LodId,
-    span: f32,
-    pa: Vec3,
-    pb: Vec3,
-    thickness: f32,
-    want_solid: bool,
-) {
-    let mid = (pa + pb) * 0.5;
-    if !tile_contains(tile, mid.x, mid.z) {
-        return;
-    }
-    let d = pb - pa;
-    let len = d.length().max(1.0);
-    let horiz = d.x.hypot(d.z).max(1e-3);
-    let yaw = (-d.z).atan2(d.x).to_degrees();
-    let roll = d.y.atan2(horiz).to_degrees();
-    let sx = (len / span.max(1.5)).clamp(0.35, 2.6);
-    let place = Place::new(mid.x, mid.y, mid.z)
-        .with_yaw_deg(yaw)
-        .with_roll_deg(roll)
-        .with_stretch(Vec3::new(sx, thickness, thickness));
-    let solid_shape = (want_solid && thickness >= 1.2).then(|| {
-        Solid::cuboid(
-            mid + Vec3::Y * (0.35 * thickness),
-            Vec3::new(len * 0.48, 0.35 * thickness, 0.36 * thickness),
-            yaw,
-        )
-    });
-    place_if_in_tile(tile, lod, place, solid_shape, want_solid);
-}
-
 fn place_baked_structure(tile: &mut Tile, s: BakedStructure, place: Place, want_solid: bool) {
     if !tile_contains(tile, place.position.x, place.position.z) {
         return;
     }
     tile.place(s.stone, place);
+    // Ivy and ledge grass keep their own colour: a stone tint is for the stone.
+    let place = place.with_tint(rgb(255, 255, 255));
     if let Some(ivy) = s.ivy {
         tile.place(ivy, place);
     }
@@ -1182,7 +1154,7 @@ fn populate_one(
                     let fp = Place::new(cx, c.height(cx, cz) + 0.12, cz)
                         .with_yaw_deg(dir.to_degrees() + 90.0)
                         .with_scale(fsc);
-                    place_if_in_tile(tile, hab.shelf_fungi, fp, None, false);
+                    place_prop_in_tile(tile, &hab.shelf_fungi, fp, None, false);
                 }
             }
             let sa = rng.range([0.0, TAU]);
@@ -1348,57 +1320,57 @@ fn populate_one(
             }
         }
 
-        // 4. TOR: Sculptural crest cluster & stepped flanks of sharp-faceted PBR
-        // jointed granite / bedded-limestone / red-sandstone `Block` & `Slab`
-        // rocks (never stretched brown pancakes!), clearing >= 3.2 m around any
+        // 4. TOR: Multi-tier stacked rock crown (`pk.tor_crown_rocks()`: Tier-1
+        // broad interlocking base blocks + Tier-2 overhanging tabular capstones
+        // rising 3.5–5.0 m above the grassy summit) + stepped flanks of
+        // sharp-faceted PBR jointed blocks/slabs, clearing >= 3.2 m around any
         // `den_mouth` and any overlapping camp stage (`watch_post`).
         "tor" => {
             let near_den = |p: [f32; 2], pad: f32| {
                 den_pos.is_some_and(|dp| (p[0] - dp[0]).hypot(p[1] - dp[1]) < 3.2 + pad)
             };
-            // Crest cluster: 3-5 interlocking angular jointed blocks & tabular
-            // capstones at crisp unstretched scales (natural Slab is 2.5 m wide).
-            let crest_n = rng.count([3, 5]) as usize;
-            for i in 0..crest_n {
-                let a = pk.yaw_deg.to_radians()
-                    + i as f32 * (TAU / crest_n as f32)
-                    + rng.range([-0.28, 0.28]);
-                let d = if i == 0 {
-                    rng.range([0.0, 1.0])
-                } else {
-                    (r * rng.range([0.14, 0.30])).clamp(1.8, 4.2)
-                };
-                let p = [pk.at[0] + d * a.cos(), pk.at[1] + d * a.sin()];
-                let shape = if i % 2 == 0 { "block" } else { "slab" };
-                let s = rng.range([1.25, 1.95]);
-                let stretch = if shape == "slab" {
-                    Vec3::new(s * 1.15, s * 1.35, s * 1.05)
-                } else {
-                    Vec3::new(s * 1.10, s * 1.05, s * 0.98)
-                };
-                let yaw = rng.range([0.0, 360.0]);
-                let pitch = rng.range([-5.0, 5.0]);
-                let roll = rng.range([-5.0, 5.0]);
+            let crown_rocks = pk.tor_crown_rocks();
+            let mut best_cap: Option<([f32; 2], f32, f32)> = None;
+            for rock in &crown_rocks {
+                let p = rock.at;
+                let stretch = Vec3::from_array(rock.stretch);
                 if camp_blocked_r(p[0], p[1], stretch.x * 1.4 + 3.0) || near_den(p, stretch.x * 0.6)
                 {
                     continue;
                 }
+                let crest_y = c.height(p[0], p[1]);
                 place_rock_in_tile(
                     tile,
                     hab,
                     &rl,
-                    shape,
-                    pk.seed as u64 + i as u64,
+                    rock.shape,
+                    pk.seed as u64 + rock.seed_offset,
                     p[0],
                     p[1],
-                    c.height(p[0], p[1]),
-                    yaw,
-                    pitch,
-                    roll,
+                    crest_y + rock.lift_y,
+                    rock.yaw_deg,
+                    rock.pitch_deg,
+                    rock.roll_deg,
                     stretch,
-                    0.44,
+                    rock.sink_frac,
                     solid,
                 );
+                if rock.capstone {
+                    let top_y = crest_y + rock.top_offset_y;
+                    if best_cap.is_none_or(|(_, by, _)| top_y > by) {
+                        best_cap = Some((p, top_y, rock.yaw_deg));
+                    }
+                }
+            }
+            // Place a weathered raptor/roost nest on half of tall tor crowns
+            // matching the canonical PerchPoint elevation.
+            if pk.seed % 2 == 0 {
+                if let Some((np, top_y, nyaw)) = best_cap {
+                    let nplace = Place::new(np[0], top_y - 0.10, np[1])
+                        .with_yaw_deg(nyaw)
+                        .with_scale(0.88);
+                    place_prop_in_tile(tile, &hab.roost_nest, nplace, None, false);
+                }
             }
             // Stepped flanks: 12-18 angular jointed blocks & thick slabs seated
             // deep into the turf slope so zero edges overhang air.
@@ -1760,20 +1732,32 @@ fn populate_one(
                 if camp_blocked(p[0], p[1]) {
                     continue;
                 }
-                // Always use dry un-mossed sandstone/limestone in arid washes (ZERO green moss!).
-                let pool = if i % 3 == 0 {
+                // Always use angular dry un-mossed sandstone blocks & slabs with
+                // granular `sandstone_boulder` PBR texture (ZERO smooth blobs!).
+                let pool = if i % 2 == 0 {
                     &hab.sandstone_block
-                } else if i % 3 == 1 {
-                    &hab.sandstone_slab
                 } else {
-                    &hab.sandstone_boulder
+                    &hab.sandstone_slab
                 };
                 let lod = pool[(pk.seed as usize + i) % pool.len()];
                 let gh = c.height(p[0], p[1]);
-                let stretch = Vec3::new(sc * 1.08, sc * 0.64, sc * 0.96);
-                let place = Place::new(p[0], gh - stretch.y * 0.42, p[1])
+                let stretch = if i % 2 == 0 {
+                    Vec3::new(sc * 1.10, sc * 0.78, sc * 0.96)
+                } else {
+                    Vec3::new(sc * 1.18, sc * 0.62, sc * 1.02)
+                };
+                let tint = [
+                    rgb(245, 232, 214),
+                    rgb(232, 212, 192),
+                    rgb(220, 198, 178),
+                    rgb(238, 224, 206),
+                ][(pk.seed as usize + i) % 4];
+                let place = Place::new(p[0], gh - stretch.y * 0.38, p[1])
                     .with_yaw_deg(yaw)
-                    .with_stretch(stretch);
+                    .with_pitch_deg(rng.range([-7.0, 7.0]))
+                    .with_roll_deg(rng.range([-7.0, 7.0]))
+                    .with_stretch(stretch)
+                    .with_tint(tint);
                 place_if_in_tile(tile, lod, place, None, false);
             }
             // Dry scrub strictly on the OUTER rims (hw * 1.08..1.55) so the entire
@@ -2078,7 +2062,7 @@ fn populate_one(
                 let place = Place::new(p[0], c.height(p[0], p[1]) - 0.03, p[1])
                     .with_yaw_deg(rng.range([0.0, 360.0]))
                     .with_scale(rng.range([1.0, 1.45]));
-                place_if_in_tile(tile, hab.bone_pile, place, None, false);
+                place_prop_in_tile(tile, &hab.bone_pile, place, None, false);
             }
             for i in 0..rng.count([1, 2]) as usize {
                 let a = pk.yaw_deg.to_radians() + 1.1 + i as f32 * 2.1;
@@ -2107,143 +2091,147 @@ fn populate_one(
             }
         }
 
-        // 12. FALLEN_GIANT: Colossal 14-20 m long (1.6-2.0 m thick barrel, visibly
-        // wider than surrounding standing pines) mossy fallen trunk in 3 tapered
-        // sections + 1-2 low forked crown boughs + earthy bark-tinted `prop_root_plate.glb`
-        // + root-soil mossy stones + flush `prop_shelf_fungi.glb` + low ferns ONLY.
+        // 12. FALLEN_GIANT: Colossal 2 m-diameter mossy `prop_fallen_giant_trunk.glb`
+        // (bark + moss + split heartwood) + multi-material `prop_root_plate.glb`
+        // (4 PBR materials: soil, bark, stone, wood — ZERO flat brown tint!) at
+        // 3.6–4.5 m height overlooking the 1.15 m torn-up root crater pit + mossy
+        // crater stones + spider funnel web & cocoon in shaded root alcoves +
+        // shelf fungi & ferns.
         "fallen_giant" => {
             let half = pk.fallen_trunk_half();
-            let (log_lod, log_span, log_ylift) = if rl.oak_giant {
-                hab.giant_oak_log
-            } else {
-                hab.giant_pine_log
-            };
-            // Sample 4 terrain-hugging centerline stations along local Z (-half .. +half),
-            // lifting by `log_ylift * thickness` so ~86% of the colossal barrel sits proud above grass!
-            let pt_at = |lz: f32, thick: f32| {
-                let w = pk.to_world(0.0, lz);
-                Vec3::new(w[0], c.height(w[0], w[1]) + log_ylift * thick, w[1])
-            };
             let z0 = -half;
-            let z1 = -half * 0.28;
-            let z2 = half * 0.38;
             let z3 = half;
-            // Colossal ~1.8-2.1 m barrel diameter — dramatically thicker than surrounding pines!
-            let t0 = rng.range([4.85, 5.45]);
-            let t1 = t0 * 0.88;
-            let t2 = t0 * 0.74;
-            // Overlap each joint slightly by 0.90 m so the tapered trunk reads as one continuous giant stem.
-            place_giant_log_segment(
-                tile,
-                log_lod,
-                log_span,
-                pt_at(z0, t0),
-                pt_at(z1 + 0.90, t0),
-                t0,
-                solid,
-            );
-            place_giant_log_segment(
-                tile,
-                log_lod,
-                log_span,
-                pt_at(z1 - 0.55, t1),
-                pt_at(z2 + 0.90, t1),
-                t1,
-                solid,
-            );
-            place_giant_log_segment(
-                tile,
-                log_lod,
-                log_span,
-                pt_at(z2 - 0.55, t2),
-                pt_at(z3, t2),
-                t2,
-                solid,
-            );
+            let pa_xz = pk.to_world(0.0, z0 + 0.45);
+            let pb_xz = pk.to_world(0.0, z3);
+            let ya = c.height(pa_xz[0], pa_xz[1]);
+            let yb = c.height(pb_xz[0], pb_xz[1]);
+            let mid_xz = [(pa_xz[0] + pb_xz[0]) * 0.5, (pa_xz[1] + pb_xz[1]) * 0.5];
+            let d = Vec3::new(pb_xz[0] - pa_xz[0], yb - ya, pb_xz[1] - pa_xz[1]);
+            let len = d.length().max(10.0);
+            let horiz = d.x.hypot(d.z).max(1e-3);
+            // `prop_fallen_giant_trunk.glb` spans 10.26 m along local +X, height 2.49 m, min.y = 0.
+            let trunk_yaw = (-d.z).atan2(d.x).to_degrees();
+            let trunk_roll = d.y.atan2(horiz).to_degrees().clamp(-14.0, 14.0);
+            let sx = (len / 10.26).clamp(1.12, 1.85);
+            let syz = rng.range([0.96, 1.18]);
+            let ymid = ((ya + yb) * 0.5).min(c.height(mid_xz[0], mid_xz[1])) - 0.14;
+            let trunk_place = Place::new(mid_xz[0], ymid, mid_xz[1])
+                .with_yaw_deg(trunk_yaw)
+                .with_roll_deg(trunk_roll)
+                .with_stretch(Vec3::new(sx, syz, syz));
+            let trunk_solid = solid.then(|| {
+                Solid::cuboid(
+                    Vec3::new(mid_xz[0], ymid + 1.05 * syz, mid_xz[1]),
+                    Vec3::new(len * 0.47, 1.05 * syz, 1.10 * syz),
+                    trunk_yaw,
+                )
+            });
+            place_prop_in_tile(tile, &hab.fallen_giant_trunk, trunk_place, trunk_solid, solid);
 
-            // 1-2 sturdy forked crown boughs at the far crown end.
+            // 1-2 sturdy forked crown boughs at the far crown end using scaled trunk segments.
             let stub_n = rng.count([1, 2]) as usize;
             for i in 0..stub_n {
-                let lz = half * rng.range([0.45, 0.78]);
+                let lz = half * rng.range([0.46, 0.78]);
                 let side = if i % 2 == 0 { 1.0 } else { -1.0 };
-                let limb_t = t2 * rng.range([0.48, 0.62]);
-                let base_w = pk.to_world(0.0, lz);
-                let base_y = c.height(base_w[0], base_w[1]) + log_ylift * limb_t + 0.12;
-                let limb_len = rng.range([2.8, 4.2]);
-                let out_x = side * limb_len * rng.range([0.62, 0.86]);
-                let out_z = lz + limb_len * rng.range([0.45, 0.75]);
-                let tip_w = pk.to_world(out_x, out_z);
-                let tip_y =
-                    c.height(tip_w[0], tip_w[1]) + log_ylift * limb_t + rng.range([0.08, 0.24]);
-                place_giant_log_segment(
-                    tile,
-                    log_lod,
-                    log_span,
-                    Vec3::new(base_w[0], base_y, base_w[1]),
-                    Vec3::new(tip_w[0], tip_y, tip_w[1]),
-                    limb_t,
-                    false,
+                let base_w = pk.to_world(side * 0.55, lz);
+                let limb_len = rng.range([3.2, 4.8]);
+                let tip_w = pk.to_world(
+                    side * limb_len * rng.range([0.62, 0.88]),
+                    lz + limb_len * rng.range([0.42, 0.72]),
                 );
+                let l_mid = [(base_w[0] + tip_w[0]) * 0.5, (base_w[1] + tip_w[1]) * 0.5];
+                let ld = Vec3::new(
+                    tip_w[0] - base_w[0],
+                    c.height(tip_w[0], tip_w[1]) - c.height(base_w[0], base_w[1]),
+                    tip_w[1] - base_w[1],
+                );
+                let l_len = ld.length().max(2.0);
+                let l_yaw = (-ld.z).atan2(ld.x).to_degrees();
+                let l_roll = ld.y.atan2(ld.x.hypot(ld.z).max(1e-3)).to_degrees().clamp(-14.0, 14.0);
+                let bsc = rng.range([0.32, 0.44]);
+                let bplace = Place::new(l_mid[0], c.height(l_mid[0], l_mid[1]) - 0.08, l_mid[1])
+                    .with_yaw_deg(l_yaw)
+                    .with_roll_deg(l_roll)
+                    .with_stretch(Vec3::new(l_len / 10.26, bsc, bsc));
+                place_prop_in_tile(tile, &hab.fallen_giant_trunk, bplace, None, false);
             }
 
-            // Warm dark-brown weathered bark root plate anchored seamlessly at the butt
-            // end + dense cluster of mossy soil/rock clods forming a craggy upturned root ball.
+            // Dramatic multi-material `prop_root_plate.glb` (3.35 m tall at scale 1.0 ->
+            // 3.9-4.5 m tall at scale 1.16-1.35) showing soil, bark, stones, and heartwood!
             let butt = pk.to_world(0.0, z0);
-            let rp_sc = rng.range([1.42, 1.62]);
-            let rp_y = c.height(butt[0], butt[1]) - 0.24;
+            let rp_sc = rng.range([1.16, 1.35]);
+            let rp_y = c.height(butt[0], butt[1]) - 0.16;
             let rp_place = Place::new(butt[0], rp_y, butt[1])
                 .with_yaw_deg(pk.yaw_deg)
-                .with_pitch_deg(-10.0)
-                .with_scale(rp_sc)
-                .with_tint(rgb(184, 148, 114));
+                .with_pitch_deg(-8.0)
+                .with_scale(rp_sc);
             let rp_solid = solid.then(|| {
                 Solid::cuboid(
                     Vec3::new(butt[0], rp_y + 1.65 * rp_sc, butt[1]),
-                    Vec3::new(1.55 * rp_sc, 1.65 * rp_sc, 0.95 * rp_sc),
+                    Vec3::new(1.65 * rp_sc, 1.65 * rp_sc, 1.05 * rp_sc),
                     pk.yaw_deg,
                 )
             });
-            place_if_in_tile(tile, hab.root_plate, rp_place, rp_solid, solid);
+            place_prop_in_tile(tile, &hab.root_plate, rp_place, rp_solid, solid);
+
+            // Exposed mossy boulders & stones tumbled inside and around the root crater pit.
             for (k, (ox, oz, s_mul)) in [
-                (-1.25f32, 0.35f32, 1.18f32),
-                (1.25, 0.35, 1.15),
-                (-0.45, -0.55, 1.32),
-                (0.55, -0.45, 1.22),
+                (-1.55f32, -0.35f32, 0.85f32),
+                (1.55, -0.25, 0.80),
+                (-0.65, -1.65, 0.72),
+                (0.75, -1.55, 0.68),
             ]
             .into_iter()
             .enumerate()
             {
                 let sp = pk.to_world(ox, z0 + oz);
                 let lod = hab.mossy_boulder[(pk.seed as usize + k) % hab.mossy_boulder.len()];
-                let sc = rng.range([0.92, 1.25]) * s_mul;
+                let sc = rng.range([0.55, 0.85]) * s_mul;
                 let gh = c.height(sp[0], sp[1]);
-                let place = Place::new(sp[0], gh - sc * 0.28, sp[1])
+                let place = Place::new(sp[0], gh - sc * 0.30, sp[1])
                     .with_yaw_deg(rng.range([0.0, 360.0]))
-                    .with_stretch(Vec3::new(sc * 1.15, sc * 0.92, sc));
+                    .with_stretch(Vec3::new(sc * 1.15, sc * 0.78, sc));
                 place_if_in_tile(tile, lod, place, None, false);
             }
 
-            // Realistically scaled shelf fungi brackets clinging along the lower bark flank
-            // (accenting the giant trunk's scale instead of dwarfing it).
-            for i in 0..rng.count([3, 4]) as usize {
+            // Spider funnel web & silk cocoon tucked under the shaded root-plate
+            // hollow when occupied / web-prone (`pk.den || pk.seed % 2 == 0`).
+            if pk.den || pk.seed % 2 == 0 {
+                let web_side = if (pk.seed >> 2) & 1 == 0 { -1.0 } else { 1.0 };
+                let wp = pk.to_world(web_side * 1.35, z0 - 0.55);
+                let wy = c.height(wp[0], wp[1]) - 0.04;
+                let wplace = Place::new(wp[0], wy, wp[1])
+                    .with_yaw_deg(pk.yaw_deg + 180.0 + web_side * 28.0)
+                    .with_scale(rng.range([0.85, 1.15]));
+                place_prop_in_tile(tile, &hab.spider_web_funnel, wplace, None, false);
+
+                let cp = pk.to_world(web_side * 0.85, z0 - 1.05);
+                let cplace = Place::new(cp[0], c.height(cp[0], cp[1]) - 0.02, cp[1])
+                    .with_yaw_deg(rng.range([0.0, 360.0]))
+                    .with_scale(rng.range([0.75, 1.05]));
+                place_prop_in_tile(tile, &hab.spider_cocoon, cplace, None, false);
+            }
+
+            // Realistically scaled shelf fungi brackets clinging along the lower bark flank.
+            for i in 0..rng.count([4, 6]) as usize {
                 let lz = rng.range([-half * 0.68, half * 0.58]);
                 let side = if i % 2 == 0 { 1.0 } else { -1.0 };
-                let fp = pk.to_world(side * 0.85, lz);
+                let fp = pk.to_world(side * (1.12 * syz), lz);
                 let place = Place::new(
                     fp[0],
-                    c.height(fp[0], fp[1]) + rng.range([0.45, 0.82]),
+                    c.height(fp[0], fp[1]) + rng.range([0.55, 1.05]),
                     fp[1],
                 )
                 .with_yaw_deg(pk.yaw_deg + if side > 0.0 { 90.0 } else { 270.0 })
-                .with_scale(rng.range([0.55, 0.82]));
-                place_if_in_tile(tile, hab.shelf_fungi, place, None, false);
+                .with_scale(rng.range([0.55, 0.85]));
+                place_prop_in_tile(tile, &hab.shelf_fungi, place, None, false);
             }
 
-            // Sparse low ferns tucked along the base & root pit (NO shrubs hiding the trunk!).
-            for i in 0..7 {
-                let lz = rng.range([-half - 1.2, half * 0.85]);
+            // Sparse low ferns tucked along the trunk base & root pit rim.
+            for i in 0..9 {
+                let lz = rng.range([-half - 2.4, half * 0.85]);
                 let side = if i % 2 == 0 { 1.0 } else { -1.0 };
-                let lx = side * rng.range([1.45, 2.8]);
+                let lx = side * rng.range([1.75, 3.2]);
                 let p = pk.to_world(lx, lz);
                 place_model_in_tile(
                     tile,
@@ -2252,23 +2240,24 @@ fn populate_one(
                     pk.seed as u64 + 40 + i as u64,
                     Place::new(p[0], c.height(p[0], p[1]) - 0.06, p[1])
                         .with_yaw_deg(rng.range([0.0, 360.0]))
-                        .with_scale(rng.range([0.55, 0.95])),
+                        .with_scale(rng.range([0.65, 1.05])),
                     false,
                 );
             }
         }
 
         // 13. GLADE: Lush sunlit open wildflower clearing inside woods (wild trees
-        // cleared), 3-4 prominent weathered biome stumps + 2 mossy fallen logs inside
-        // the sunny perimeter, leafy foliage-card hedge_wild & ferns strictly along
-        // the outer edge (ZERO red bloom blobs & ZERO smooth sphere shrubs!).
+        // cleared), dense clumped drifts of `plant_meadow_wildflowers.glb`, 4–6
+        // young slender saplings along the sunny margin, 3–4 weathered stumps,
+        // 2 prominent mossy fallen logs with shelf fungi & ferns, and volumetric
+        // `LocalFog::haze` sunbeams managed by [`GladeFogFollow`].
         "glade" => {
             let stump_n = rng.count([3, 4]) as usize;
             for i in 0..stump_n {
                 let a = pk.yaw_deg.to_radians()
                     + i as f32 * (TAU / stump_n as f32)
                     + rng.range([-0.35, 0.35]);
-                let d = r * rng.range([0.36, 0.68]);
+                let d = r * rng.range([0.34, 0.64]);
                 let p = [pk.at[0] + d * a.cos(), pk.at[1] + d * a.sin()];
                 place_model_in_tile(
                     tile,
@@ -2281,15 +2270,15 @@ fn populate_one(
                     solid,
                 );
             }
-            // 2 mossy fallen logs resting clearly inside the sunny perimeter.
+            // 2 prominent mossy fallen logs with shelf fungi brackets & ferns.
             for i in 0..2 {
                 let la = pk.yaw_deg.to_radians() + i as f32 * 2.4 + rng.range([-0.35, 0.35]);
                 let lc = [
-                    pk.at[0] + r * rng.range([0.42, 0.68]) * la.cos(),
-                    pk.at[1] + r * rng.range([0.42, 0.68]) * la.sin(),
+                    pk.at[0] + r * rng.range([0.36, 0.62]) * la.cos(),
+                    pk.at[1] + r * rng.range([0.36, 0.62]) * la.sin(),
                 ];
                 let tang = la + PI * 0.5 + rng.range([-0.25, 0.25]);
-                let half_l = rng.range([2.6, 3.6]);
+                let half_l = rng.range([2.8, 3.8]);
                 place_log_between(
                     tile,
                     c,
@@ -2298,7 +2287,74 @@ fn populate_one(
                     pk.seed as u64 + 20 + i as u64,
                     [lc[0] - tang.cos() * half_l, lc[1] - tang.sin() * half_l],
                     [lc[0] + tang.cos() * half_l, lc[1] + tang.sin() * half_l],
-                    rng.range([1.20, 1.55]),
+                    rng.range([1.25, 1.60]),
+                    false,
+                );
+                let fp = Place::new(lc[0], c.height(lc[0], lc[1]) + 0.16, lc[1])
+                    .with_yaw_deg(tang.to_degrees() + 90.0)
+                    .with_scale(rng.range([0.80, 1.15]));
+                place_prop_in_tile(tile, &hab.shelf_fungi, fp, None, false);
+                for f in 0..3 {
+                    let off = (f as f32 - 1.0) * 1.45;
+                    let fx = lc[0] + tang.cos() * off + (-tang.sin()) * rng.range([0.65, 1.25]);
+                    let fz = lc[1] + tang.sin() * off + tang.cos() * rng.range([0.65, 1.25]);
+                    place_model_in_tile(
+                        tile,
+                        models,
+                        "fern",
+                        pk.seed as u64 + 26 + (i * 4 + f) as u64,
+                        Place::new(fx, c.height(fx, fz) - 0.06, fz)
+                            .with_yaw_deg(rng.range([0.0, 360.0]))
+                            .with_scale(rng.range([0.85, 1.30])),
+                        false,
+                    );
+                }
+            }
+            // Dense sunlit drifts of `plant_meadow_wildflowers.glb` (buttercups,
+            // daisies, and lupines — the glade's signature sunlit color!).
+            let drift_n = rng.count([5, 7]) as usize;
+            for d_idx in 0..drift_n {
+                let da = pk.yaw_deg.to_radians()
+                    + d_idx as f32 * (TAU / drift_n as f32)
+                    + rng.range([-0.32, 0.32]);
+                let dd = r * rng.range([0.10, 0.64]);
+                let dcx = pk.at[0] + dd * da.cos();
+                let dcz = pk.at[1] + dd * da.sin();
+                let clumps = rng.count([5, 7]) as usize;
+                for _ in 0..clumps {
+                    let ca = rng.range([0.0, TAU]);
+                    let cr = rng.range([0.2, 2.8]);
+                    let fx = dcx + cr * ca.cos();
+                    let fz = dcz + cr * ca.sin();
+                    if camp_blocked(fx, fz) {
+                        continue;
+                    }
+                    let fplace = Place::new(fx, c.height(fx, fz) - 0.04, fz)
+                        .with_yaw_deg(rng.range([0.0, 360.0]))
+                        .with_scale(rng.range([0.88, 1.48]));
+                    place_prop_in_tile(tile, &hab.meadow_wildflowers, fplace, None, false);
+                }
+            }
+            // 4-6 young slender saplings regenerating inside the sunny clearing margin.
+            let sapling_n = rng.count([4, 6]) as usize;
+            for i in 0..sapling_n {
+                let a = pk.yaw_deg.to_radians()
+                    + (i as f32 + 0.35) * (TAU / sapling_n as f32)
+                    + rng.range([-0.28, 0.28]);
+                let d = r * rng.range([0.58, 0.86]);
+                let p = [pk.at[0] + d * a.cos(), pk.at[1] + d * a.sin()];
+                if camp_blocked(p[0], p[1]) {
+                    continue;
+                }
+                let sc = rng.range([0.32, 0.48]);
+                place_model_in_tile(
+                    tile,
+                    models,
+                    rl.tree,
+                    pk.seed as u64 + 140 + i as u64,
+                    Place::new(p[0], c.height(p[0], p[1]) - 0.08, p[1])
+                        .with_yaw_deg(rng.range([0.0, 360.0]))
+                        .with_scale(sc),
                     false,
                 );
             }
@@ -2381,8 +2437,11 @@ fn populate_one(
                 }
             } else {
                 let stub = hab.concord_stubs[pk.seed as usize % hab.concord_stubs.len()];
+                // Weathered grey-brown: the bare Concord face reads as pale planks
+                // in open meadow (issue 223 §6; reference wall_stub_den_ref.jpg).
                 let place = Place::new(pk.at[0], c.height(pk.at[0], pk.at[1]), pk.at[1])
-                    .with_yaw_deg(pk.yaw_deg);
+                    .with_yaw_deg(pk.yaw_deg)
+                    .with_tint(rgb(150, 142, 128));
                 place_baked_structure(tile, stub, place, solid);
             }
             let near_den_cone = |p: [f32; 2], pad: f32| {
@@ -2397,17 +2456,14 @@ fn populate_one(
             let cp_side = if (pk.seed >> 3) & 1 == 0 { -1.0 } else { 1.0 };
             let cp = pk.to_world(cp_side * rng.range([2.2, 3.8]), rng.range([1.2, 2.6]));
             if !near_den_cone(cp, 2.4) {
-                let lod = if rng.chance(0.40) {
-                    hab.concord_column_base
+                let is_base = rng.chance(0.40);
+                let lods = if is_base {
+                    &hab.concord_column_base
                 } else {
-                    hab.concord_column_drum
+                    &hab.concord_column_drum
                 };
                 let sc = rng.range([0.85, 1.15]);
-                let roll = if lod == hab.concord_column_drum {
-                    84.0
-                } else {
-                    0.0
-                };
+                let roll = if is_base { 0.0 } else { 84.0 };
                 let cplace = Place::new(
                     cp[0],
                     c.height(cp[0], cp[1]) + if roll > 45.0 { 0.34 * sc } else { -0.08 },
@@ -2416,7 +2472,7 @@ fn populate_one(
                 .with_yaw_deg(rng.range([0.0, 360.0]))
                 .with_roll_deg(roll)
                 .with_scale(sc);
-                place_if_in_tile(tile, lod, cplace, None, false);
+                place_prop_in_tile(tile, lods, cplace, None, false);
             }
 
             // Sharp angular weathered limestone rubble blocks along the foot (NEVER
@@ -2546,7 +2602,7 @@ fn populate_one(
                 .with_scale(sc);
             let csolid =
                 solid.then(|| Solid::post(Vec3::new(pk.at[0], cy, pk.at[1]), 0.45 * sc, 1.0 * sc));
-            place_if_in_tile(tile, hab.stone_cairn, cplace, csolid, solid);
+            place_prop_in_tile(tile, &hab.stone_cairn, cplace, csolid, solid);
 
             // Rag-tied marker stake beside the stacked stones.
             let sp = pk.to_world(rng.range([0.95, 1.55]), rng.range([-0.5, 0.5]));
@@ -2557,14 +2613,14 @@ fn populate_one(
                 .with_scale(stake_sc);
             let ssolid =
                 solid.then(|| Solid::post(Vec3::new(sp[0], sy, sp[1]), 0.14, 1.7 * stake_sc));
-            place_if_in_tile(tile, hab.rag_stake, splace, ssolid, solid);
+            place_prop_in_tile(tile, &hab.rag_stake, splace, ssolid, solid);
 
             // Bleached bones at the foot of the cairn.
             let bp = pk.to_world(rng.range([-1.45, -0.75]), rng.range([0.55, 1.25]));
             let bplace = Place::new(bp[0], c.height(bp[0], bp[1]) - 0.03, bp[1])
                 .with_yaw_deg(rng.range([0.0, 360.0]))
                 .with_scale(rng.range([1.05, 1.45]));
-            place_if_in_tile(tile, hab.bone_pile, bplace, None, false);
+            place_prop_in_tile(tile, &hab.bone_pile, bplace, None, false);
 
             // 5-8 angular textured base stones around the cairn.
             for i in 0..rng.count([5, 8]) as usize {
@@ -2605,7 +2661,7 @@ fn populate_one(
                 .with_scale(tsc);
             let tsolid =
                 solid.then(|| Solid::post(Vec3::new(tp[0], ty, tp[1]), 0.85 * tsc, 2.0 * tsc));
-            place_if_in_tile(tile, hab.termite_mound, tplace, tsolid, solid);
+            place_prop_in_tile(tile, &hab.termite_mound, tplace, tsolid, solid);
 
             let tree_n = (5 + ((r - 14.0).max(0.0) * 0.25) as usize).clamp(5, 8);
             for i in 0..tree_n {
@@ -2704,7 +2760,7 @@ fn populate_one(
                     1.05 * sc,
                 )
             });
-            place_if_in_tile(tile, hab.den_mouth, place, dsolid, solid);
+            place_prop_in_tile(tile, &hab.den_mouth, place, dsolid, solid);
 
             // Gnawed bones scattered just outside the den apron.
             let bx = dp[0] + sn * (1.45 * sc) + cs * rng.range([-0.7, 0.7]);
@@ -2712,7 +2768,57 @@ fn populate_one(
             let bplace = Place::new(bx, c.height(bx, bz) - 0.03, bz)
                 .with_yaw_deg(dyaw + rng.range([-50.0, 50.0]))
                 .with_scale(rng.range([0.9, 1.3]));
-            place_if_in_tile(tile, hab.bone_pile, bplace, None, false);
+            place_prop_in_tile(tile, &hab.bone_pile, bplace, None, false);
         }
+    }
+}
+
+/// Camera-tracked volumetric `LocalFog::haze` sunbeam volumes for the nearest
+/// `glade` habitat pockets (at most 2 active within 140 m) so surrounding
+/// forest crowns cast real shadow-marched light shafts across the clearing.
+#[derive(Debug, Default)]
+pub struct GladeFogFollow {
+    active_seeds: Vec<u32>,
+    fogs: Vec<engine::local_fog::LocalFogId>,
+}
+
+impl GladeFogFollow {
+    pub fn follow(
+        &mut self,
+        world: &mut World,
+        c: &Continent,
+        eye: Vec3,
+    ) -> EngineResult<()> {
+        let Some(plan) = c.habitat_pockets.as_deref() else {
+            return Ok(());
+        };
+        let near = plan.nearest_glades([eye.x, eye.z], 140.0);
+        let want: Vec<u32> = near.iter().take(2).map(|g| g.seed).collect();
+        if self.active_seeds == want {
+            return Ok(());
+        }
+        self.active_seeds = want;
+        for id in self.fogs.drain(..) {
+            world.local_fog_mut().remove(id);
+        }
+        for g in near.into_iter().take(2) {
+            let gy = c.height(g.at[0], g.at[1]);
+            let w = (g.radius_m * 2.15).clamp(24.0, 48.0);
+            let fog = engine::local_fog::LocalFog::haze(
+                (g.at[0], gy + 7.0, g.at[1]),
+                (w, 14.0, w),
+            )
+            // Thin: light shafts want a trace of haze. 0.056 filled the glade
+            // with a yellow sandstorm whenever the camera stood inside it.
+            .density(0.012)
+            .forward(0.7)
+            .edge(3.5)
+            .patchiness(0.30)
+            .patch_size(14.0)
+            .color(rgb(238, 224, 192))
+            .seed(g.seed);
+            self.fogs.push(world.local_fog_mut().spawn(fog)?);
+        }
+        Ok(())
     }
 }

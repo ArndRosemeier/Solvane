@@ -155,7 +155,15 @@ pub fn camps(
         .into_iter()
         .map(|p| {
             let yaw = yaw_toward_road(continent, p.at, p.seed);
-            camp_of_oriented(p, yaw)
+            let is_perch = life
+                .habitats
+                .get(&p.recipe)
+                .is_some_and(|h| h.way == "perch");
+            let mut camp = camp_of_oriented(p, yaw);
+            if is_perch {
+                assign_perches(continent, &plan.pockets, &life.kinds, &mut camp);
+            }
+            camp
         })
         .collect();
     let map_id = continent.map.id.to_lowercase();
@@ -170,6 +178,47 @@ pub fn camps(
         kinds: life.kinds,
         field,
     })
+}
+
+/// Resolve canonical elevated [`PerchPoint`]s near a `way == "perch"` camp from
+/// matching habitat (`tor`, `outcrop`, `boulder_field`) or story (`updraft_monoliths`)
+/// pockets and anchor its mobs onto those perches.
+fn assign_perches(
+    continent: &Continent,
+    pockets: &[PlacedPocket],
+    kinds: &PocketKinds,
+    camp: &mut Camp,
+) {
+    let height = |x: f32, z: f32| continent.height(x, z);
+    let mut perches = Vec::new();
+    // 1. Check nearby story pockets (e.g. `updraft_monoliths` sheared columns).
+    if let Some(sp) = &continent.pockets {
+        perches.extend(sp.perches_near(camp.at, 32.0, &height));
+    }
+    // 2. Check nearby habitat pockets (`tor`, `outcrop`, `boulder_field`).
+    let near: Vec<PlacedPocket> = pockets
+        .iter()
+        .filter(|pk| {
+            matches!(pk.kind.as_str(), "tor" | "outcrop" | "boulder_field")
+                && (pk.at[0] - camp.at[0]).hypot(pk.at[1] - camp.at[1]) <= pk.radius_m + 18.0
+        })
+        .cloned()
+        .collect();
+    if !near.is_empty() {
+        let mini = solvane_areas::places::HabitatPocketPlan::compile(continent, &near, kinds, &[]);
+        let shaped_h = |x: f32, z: f32| mini.shape_height(x, z, continent.height(x, z));
+        perches.extend(mini.perches_near(camp.at, 36.0, &shaped_h));
+    }
+    if perches.is_empty() {
+        return;
+    }
+    for (i, m) in camp.mobs.iter_mut().enumerate() {
+        let p = perches[i % perches.len()];
+        m.at = [p.at[0] - camp.at[0], p.at[2] - camp.at[1]];
+        m.yaw_deg = p.yaw_deg;
+        m.perch_y = Some(p.at[1]);
+    }
+    camp.perches = perches;
 }
 
 /// A named rare of the world's plan (`data/world/<map>/rares.json`).
@@ -309,6 +358,7 @@ fn camp_of_oriented(p: PlannedCamp, yaw_deg: f32) -> Camp {
         active: p.active,
         named: Vec::new(),
         watch: None,
+        perches: Vec::new(),
         patrol: p.patrol.map(|(route, pause_s)| Patrol {
             route,
             pause_s,
@@ -323,6 +373,7 @@ fn camp_of_oriented(p: PlannedCamp, yaw_deg: f32) -> Camp {
                 at: m.at,
                 yaw_deg: m.yaw_deg,
                 role: m.role.unwrap_or_else(|| "folk".into()),
+                perch_y: None,
             })
             .collect(),
     }

@@ -248,12 +248,14 @@ mod tests {
             active: Vec::new(),
             named: Vec::new(),
             watch: None,
+            perches: Vec::new(),
             mobs: vec![CampMob {
                 creature: "redjaw_scout".into(),
                 level: 9,
                 at: [0.0, 0.0],
                 yaw_deg: 0.0,
                 role: "folk".into(),
+                perch_y: None,
             }],
         }
     }

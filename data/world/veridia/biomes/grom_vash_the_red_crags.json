@@ -72,7 +72,7 @@
     },
     "bank": {
       "set": "red_sand",
-      "tile_m": 2.8
+      "tile_m": 3.0
     },
     "steep": [
       0.55,
