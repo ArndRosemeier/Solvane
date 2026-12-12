@@ -1,8 +1,11 @@
 //! Timber walks for the Pineward concept views. Local +Z leads into town.
 //! The road stays open below the bridge, so surface() describes the upper walk only.
-use crate::dungeon::{add_turned_box, rope_bridge};
+use super::PERCHES;
+use crate::dungeon::{add_turned_box, rope_bridge_parts};
 use engine::prelude::*;
 use solvane_areas::dungeon::Bridge;
+
+mod bough;
 
 pub(super) const X: f32 = 6.5;
 pub(super) const Z: f32 = 10.0;
@@ -14,39 +17,79 @@ pub(super) const FOOT: f32 = -1.0;
 const STAIR: f32 = 1.1; // half width
 const CROSS: f32 = 12.05;
 const WIDTH: f32 = 1.8;
+pub(super) const ASCENT: f32 = 7.6;
+pub(super) const SKY: f32 = -7.9;
+pub(super) const RADIUS: f32 = 4.;
 
 type Boxes = Vec<(Place, Vec3)>;
 
-fn crossing() -> Bridge {
-    Bridge {
+// Tops of the end boards, shared by the mesh, physics and saved positions.
+fn bridges() -> [(Bridge, usize); 4] {
+    let [a, b, c, d] = PERCHES;
+    let link = |from, to, sag_m| Bridge {
         id: String::new(),
-        from: [-INNER, Y, CROSS],
-        to: [INNER, Y, CROSS],
+        from,
+        to,
         width_m: WIDTH,
-        sag_m: 0.32,
-    }
+        sag_m,
+    };
+    let climb = |a: Vec3, b: Vec3| link([a.x, a.y, a.z - RADIUS], [b.x, b.y, b.z + RADIUS], 0.65);
+    // Chord error at the centre of one collision piece = sag / pieces².
+    [
+        (link([-INNER, Y, CROSS], [INNER, Y, CROSS], 0.32), 4),
+        (climb(a, c), 7),
+        (climb(b, d), 7),
+        (
+            link([c.x + RADIUS, c.y, SKY], [d.x - RADIUS, d.y, SKY], 1.64),
+            11,
+        ),
+    ]
 }
 
-/// Follow a smooth incline through the tread centres, so the walker and camera
-/// needn't pop up at each riser. Both rails and the collision ramp use this line.
-fn rise(x: f32, z: f32, feet: [f32; 2]) -> f32 {
-    // Measure both ends independently on the hillside. Both stairs must
-    // still arrive at exactly Y, even when the grove is lifted for headroom.
-    let ground = feet[usize::from(x > 0.0)];
-    ground + (Y - ground) * ((z - FOOT) / (FRONT - FOOT))
+fn stairs(i: usize, feet: [f32; 2]) -> [(Vec3, Vec3, f32); 2] {
+    let p = PERCHES[i];
+    let sign = p.x.signum();
+    [
+        (
+            Vec3::new(sign * X, feet[i], FOOT),
+            Vec3::new(sign * X, Y, FRONT),
+            STAIR,
+        ),
+        (
+            Vec3::new(sign * (X + HALF), Y, ASCENT),
+            Vec3::new(p.x - sign * RADIUS, p.y, ASCENT),
+            WIDTH * 0.5,
+        ),
+    ]
+}
+
+/// Along the tread centres or the sagging deck at this point on the map.
+fn along(x: f32, z: f32, a: Vec3, b: Vec3, half: f32) -> Option<f32> {
+    let delta = Vec2::new(b.x - a.x, b.z - a.z);
+    let p = Vec2::new(x - a.x, z - a.z);
+    let t = p.dot(delta) / delta.length_squared();
+    // At a shared end, the projection can be a few ulps past the join.
+    ((-0.00001..=1.00001).contains(&t) && (p - t * delta).length_squared() <= half * half)
+        .then_some(t.clamp(0., 1.))
 }
 
 pub(super) fn surface(x: f32, z: f32, feet: [f32; 2]) -> Option<f32> {
     let side = x.abs();
     if (INNER..=X + HALF).contains(&side) && (FRONT..=Z + HALF).contains(&z) {
-        Some(Y)
-    } else if (side - X).abs() <= STAIR && (FOOT..=FRONT).contains(&z) {
-        Some(rise(x, z, feet))
-    } else if side <= INNER && (z - CROSS).abs() <= WIDTH * 0.5 {
-        Some(crossing().deck((x + INNER) / (2.0 * INNER))[1])
-    } else {
-        None
+        return Some(Y);
     }
+    for (a, b, half) in stairs(usize::from(x > 0.), feet) {
+        if let Some(t) = along(x, z, a, b, half) {
+            return Some(a.lerp(b, t).y);
+        }
+    }
+    if let Some(deck) = PERCHES.into_iter().find(|&p| bough::contains(p, x, z)) {
+        return Some(deck.y);
+    }
+    bridges().into_iter().find_map(|(b, _)| {
+        let t = along(x, z, b.from.into(), b.to.into(), WIDTH * 0.5)?;
+        Some(b.deck(t)[1])
+    })
 }
 
 // One frame for all cross beams, stringers, rail spans and inclined colliders.
@@ -69,19 +112,33 @@ fn beam(m: &mut Mesh, a: Vec3, b: Vec3, size: f32, color: Color) -> EngineResult
 
 /// Top-centred plank. Alternate the cut and sun-bleaching, mark the grain
 /// with a narrow darker split and pin the ends down with black iron.
-fn plank(m: &mut Mesh, top: Vec3, width: f32, depth: f32, i: usize) -> EngineResult<()> {
+fn plank(
+    m: &mut Mesh,
+    top: Vec3,
+    width: f32,
+    depth: f32,
+    i: usize,
+    turned: bool,
+) -> EngineResult<()> {
+    let xyz = |x, y, z| {
+        if turned {
+            Vec3::new(z, y, x)
+        } else {
+            Vec3::new(x, y, z)
+        }
+    };
     let tint = ((i * 19 + 7) % 29) as u8;
     let color = rgb(113 + tint, 86 + tint, 59 + tint);
-    m.add_box(top - Vec3::Y * 0.045, Vec3::new(width, 0.09, depth), color)?;
+    m.add_box(top - Vec3::Y * 0.045, xyz(width, 0.09, depth), color)?;
     let cut = if i % 2 == 0 { 1.0 } else { -1.0 };
     m.add_box(
-        top + Vec3::new(cut * width * 0.33, 0.001, depth * 0.26),
-        Vec3::new(width * (0.15 + f32::from(tint) * 0.005), 0.003, 0.009),
+        top + xyz(cut * width * 0.33, 0.001, depth * 0.26),
+        xyz(width * (0.15 + f32::from(tint) * 0.005), 0.003, 0.009),
         rgb(88, 65, 46),
     )?;
     for end in [-1.0, 1.0] {
         m.add_box(
-            top + Vec3::X * (end * (width * 0.5 - 0.15)),
+            top + xyz(end * (width * 0.5 - 0.15), 0., 0.),
             Vec3::new(0.026, 0.009, 0.026),
             rgb(58, 49, 40),
         )?;
@@ -174,10 +231,38 @@ fn pile(m: &mut Mesh, boxes: &mut Boxes, head: Vec3, bottom: f32, width: f32) ->
     Ok(())
 }
 
-fn porch(m: &mut Mesh, boxes: &mut Boxes, side: f32, feet: [f32; 2]) -> EngineResult<()> {
-    let x = X * side;
-    let start = Vec3::new(x, rise(x, FOOT, feet), FOOT);
-    let end = Vec3::new(x, Y, FRONT);
+/// A single sloped collider runs through the middle of all the tread tops.
+/// The two rough-hewn runners carry the projecting ends of the boards.
+fn flight(m: &mut Mesh, boxes: &mut Boxes, a: Vec3, b: Vec3, half: f32) -> EngineResult<()> {
+    let turned = a.x != b.x;
+    let across = if turned { Vec3::Z } else { Vec3::X };
+    let along = if turned { Vec3::X } else { Vec3::Z };
+    boxes.push((
+        span(a, b, -0.09),
+        Vec3::new(half, 0.09, a.distance(b) * 0.5 + 0.01),
+    ));
+    let steps = 20.max(((b.y - a.y) / 0.22).ceil() as usize);
+    let run = (b - a).dot(along).abs() / steps as f32;
+    for i in 0..steps {
+        let at = a.lerp(b, (i as f32 + 0.5) / steps as f32);
+        let spread = 0.07 + (i * 13 % 7) as f32 * 0.012;
+        plank(m, at, 2. * half + spread, run - 0.012, i, turned)?;
+        if (i * 13 + steps) % 7 < 2 {
+            let edge = if i % 2 == 0 { 0.72 } else { -0.72 };
+            litter(m, at + across * (edge * half), i)?;
+        }
+    }
+    for dir in [-1., 1.] {
+        let shift = across * (dir * half * 0.91) - Vec3::Y * 0.17;
+        beam(m, a + shift, b + shift, 0.23, rgb(82, 61, 43))?;
+    }
+    Ok(())
+}
+
+fn porch(m: &mut Mesh, boxes: &mut Boxes, index: usize, feet: [f32; 2]) -> EngineResult<()> {
+    let [(start, end, _), (bottom_step, top_step, half)] = stairs(index, feet);
+    let x = start.x;
+    let side = x.signum();
     let bottom = feet[0].min(feet[1]) - 1.5;
     let centre = Vec3::new(x, Y, Z);
     let oak = rgb(82, 61, 43);
@@ -191,7 +276,7 @@ fn porch(m: &mut Mesh, boxes: &mut Boxes, side: f32, feet: [f32; 2]) -> EngineRe
             let dir = 2.0 * k as f32 - 1.0;
             let w = HALF + 0.009 * ((i * 3 + k) % 5) as f32;
             let top = Vec3::new(x + dir * (w * 0.5 + 0.005), Y, z);
-            plank(m, top, w, spacing - 0.011, i + k * rows)?;
+            plank(m, top, w, spacing - 0.011, i + k * rows, false)?;
         }
     }
     for dx in [-HALF + 0.13, 0.0, HALF - 0.13] {
@@ -220,28 +305,12 @@ fn porch(m: &mut Mesh, boxes: &mut Boxes, side: f32, feet: [f32; 2]) -> EngineRe
         }
     }
 
-    boxes.push((
-        span(start, end, -0.09),
-        Vec3::new(STAIR, 0.09, start.distance(end) * 0.5 + 0.01),
-    ));
-    // Keep the rise below 22 cm even on the downhill side of the road.
-    let steps = 20.max(((Y - start.y) / 0.22).ceil() as usize);
-    let run = (FRONT - FOOT) / steps as f32;
-    for i in 0..steps {
-        let z = FOOT + (i as f32 + 0.5) * run;
-        let top = Vec3::new(x, rise(x, z, feet), z);
-        plank(m, top, 2.0 * STAIR + 0.08, run - 0.012, i)?;
-        if (i * 13 + steps) % 7 < 2 {
-            let along = if i % 2 == 0 { side } else { -side };
-            litter(m, top + Vec3::X * (along * 0.78), i)?;
-        }
-    }
+    flight(m, boxes, start, end, STAIR)?;
+    flight(m, boxes, bottom_step, top_step, half)?;
     let inside = Vec3::X * (-side * STAIR);
     let sill = start.lerp(end, 0.5) - Vec3::Y * 0.39;
     m.add_box(sill, Vec3::new(2.0 * STAIR + 0.16, 0.24, 0.21), oak)?;
     for edge in [inside, -inside] {
-        let shift = edge * 0.91 - Vec3::Y * 0.17;
-        beam(m, start + shift, end + shift, 0.23, oak)?;
         pile(m, boxes, sill + edge * 0.91, bottom, 0.21)?;
         // The outside corner of the first tread may overhang falling ground.
         pile(m, boxes, start + edge, start.y - 0.85, 0.15)?;
@@ -266,7 +335,16 @@ fn porch(m: &mut Mesh, boxes: &mut Boxes, side: f32, feet: [f32; 2]) -> EngineRe
         &[
             start - inside,
             end - inside,
-            corner(rim, -rim),
+            bottom_step - Vec3::Z * half,
+            top_step - Vec3::Z * half,
+        ],
+    )?;
+    rail(
+        m,
+        boxes,
+        &[
+            top_step + Vec3::Z * half,
+            bottom_step + Vec3::Z * half,
             corner(rim, rim),
             corner(-rim, rim),
             anchor(offset),
@@ -277,14 +355,19 @@ fn porch(m: &mut Mesh, boxes: &mut Boxes, side: f32, feet: [f32; 2]) -> EngineRe
 
 /// Local ground heights at (-X, FOOT) and (X, FOOT), in that order.
 pub(super) fn walks(feet: [f32; 2]) -> EngineResult<(Mesh, Boxes)> {
-    let bridge = crossing();
-    let (crossing, mut boxes) = rope_bridge(&bridge)?;
+    let mut boxes = Vec::new();
     let mut mesh = Mesh::new();
-    // The dungeon recipe already places collision in the bridge's world,
-    // but returns its vertices relative to the first anchor.
-    mesh.append_translated(&crossing, Vec3::from_array(bridge.from))?;
-    for side in [-1.0, 1.0] {
-        porch(&mut mesh, &mut boxes, side, feet)?;
+    for (bridge, pieces) in bridges() {
+        let (crossing, solids) = rope_bridge_parts(&bridge, pieces)?;
+        // The recipe returns local vertices, absolute collision boxes.
+        mesh.append_translated(&crossing, Vec3::from_array(bridge.from))?;
+        boxes.extend(solids);
+    }
+    for i in 0..2 {
+        porch(&mut mesh, &mut boxes, i, feet)?;
+    }
+    for perch in PERCHES {
+        bough::deck(&mut mesh, &mut boxes, perch)?;
     }
     mesh.set_surface_material(SurfaceMaterial {
         roughness: 0.9,
@@ -299,11 +382,48 @@ mod tests {
 
     #[test]
     fn stair_to_stair_walk_matches_collision_and_leaves_the_road_open() {
-        check_walk([0.0, 0.0]);
-        check_walk([-2.11, -3.09]);
+        let [a, b, _, _] = PERCHES;
+        // Walk from the road up to the high crossing, down to the
+        // opposite porch and back across the original lower bridge.
+        check_walk(
+            [-2.11, -3.09],
+            &[
+                [-X, FOOT],
+                [-X, ASCENT],
+                [a.x, ASCENT],
+                [a.x, SKY],
+                [b.x, SKY],
+                [b.x, ASCENT],
+                [X, ASCENT],
+                [X, FOOT],
+                [X, ASCENT],
+                [3.78, ASCENT],
+                [3.78, CROSS],
+                [-3.78, CROSS],
+                [-3.78, ASCENT],
+                [-X, ASCENT],
+            ],
+        );
     }
 
-    fn check_walk(ground: [f32; 2]) {
+    #[test]
+    fn both_ground_approaches_support_a_flat_site() {
+        check_walk(
+            [0., 0.],
+            &[
+                [-X, FOOT],
+                [-X, ASCENT],
+                [-3.78, ASCENT],
+                [-3.78, CROSS],
+                [3.78, CROSS],
+                [3.78, ASCENT],
+                [X, ASCENT],
+                [X, FOOT],
+            ],
+        );
+    }
+
+    fn check_walk(ground: [f32; 2], route: &[[f32; 2]]) {
         let (_, boxes) = walks(ground).unwrap();
         for (x, y) in [(-X, ground[0]), (X, ground[1])] {
             assert_eq!(surface(x, FOOT, ground), Some(y));
@@ -322,22 +442,11 @@ mod tests {
                 .iter()
                 .all(|(inv, half)| (inv.transform_point3(at).abs() - *half).max_element() > 0.35)
         };
-        // Both porches, around the inside walls of both cabins, over the sag.
-        let route = [
-            [-X, FOOT],
-            [-X, 7.5],
-            [-3.78, 7.5],
-            [-3.78, CROSS],
-            [3.78, CROSS],
-            [3.78, 7.5],
-            [X, 7.5],
-            [X, FOOT],
-        ];
         let mut previous = ground[0];
         for pair in route.windows(2) {
             let from = Vec2::from_array(pair[0]);
             let to = Vec2::from_array(pair[1]);
-            let samples = (from.distance(to) / 0.08).ceil() as usize;
+            let samples = (from.distance(to) / 0.17).ceil() as usize;
             for k in 0..=samples {
                 let p = from.lerp(to, k as f32 / samples as f32);
                 let height = surface(p.x, p.y, ground).expect("continuous floor");
@@ -357,6 +466,25 @@ mod tests {
             }
         }
         assert!(surface(0.0, CROSS, ground).unwrap() > 3.0);
+        assert!(surface(0.0, SKY, ground).unwrap() > 9.0);
+        assert!(surface(0.0, SKY + 1.0, ground).is_none());
+        assert!(clear(Vec3::new(0.0, 2.4, SKY)));
+        for (link, n) in bridges() {
+            for i in 0..=n {
+                let t = i as f32 / n as f32;
+                let at = Vec3::from_array(link.deck(t));
+                assert!((surface(at.x, at.z, ground).unwrap() - at.y).abs() < 0.001);
+                let axis = if link.from[0] == link.to[0] {
+                    Vec3::X
+                } else {
+                    Vec3::Z
+                };
+                for dir in [-1., 1.] {
+                    // A player's shoulders meet a hand rope on either side.
+                    assert!(!clear(at + Vec3::Y * 0.82 + axis * dir * WIDTH * 0.5));
+                }
+            }
+        }
         assert!(surface(0.0, FRONT, ground).is_none());
         for z in 0..30 {
             for x in [-2.0, 0.0, 2.0] {
