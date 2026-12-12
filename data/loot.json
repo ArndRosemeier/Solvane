@@ -2639,7 +2639,11 @@
       },
       "signature": true,
       "note": "Signature of a named rare's drop (rares.json)."
-    }
+    },
+    {"id": "hollow_mine", "name": "Sawtooth Edge", "tradition": "martial", "tags": ["bleed"], "status": {"id": "aspect_hollow_mine", "toggle": true, "tags": ["aspect"], "procs": [{"trigger": "on_crit", "icd": 12, "effects": {"statuses": [{"id": "proc_hollow_mine", "duration": 6, "tags": ["dot", "bleed"], "periodic": {"kind": "damage", "total": {"weapon": 0.35}, "type": "slash", "tick": 2}, "unresistable": true}]}}]}, "signature": true, "note": "From the mine below a starter settlement."},
+    {"id": "hollow_barrow", "name": "Last Rites", "tradition": "divine_grace", "tags": ["undead"], "status": {"id": "aspect_hollow_barrow", "toggle": true, "tags": ["aspect"], "procs": [{"trigger": "on_struck", "icd": 22, "effects": {"heal": {"amount": {"max_hp_pct": 0.08}}}}]}, "signature": true, "note": "From the barrow below a starter settlement."},
+    {"id": "hollow_web", "name": "Catching Thread", "tradition": "primal_sap", "tags": ["spider", "poison"], "status": {"id": "aspect_hollow_web", "toggle": true, "tags": ["aspect"], "procs": [{"trigger": "on_hit", "icd": 16, "effects": {"statuses": [{"id": "proc_hollow_web", "duration": 12, "tags": ["dot", "poison", "snare"], "max_stacks": 3, "periodic": {"kind": "damage", "total": {"spell": 0.3}, "type": "poison", "tick": 3}, "mods": [{"stat": "move_speed_pct", "value": -0.25}], "resist": "poison"}]}}]}, "signature": true, "note": "From the web below a starter settlement."},
+    {"id": "hollow_den", "name": "Pack Rush", "tradition": "primal_sap", "tags": ["wolf"], "status": {"id": "aspect_hollow_den", "toggle": true, "tags": ["aspect"], "procs": [{"trigger": "on_crit", "icd": 20, "effects": {"statuses": [{"id": "proc_hollow_den", "duration": 8, "tags": ["haste"], "mods": [{"stat": "melee_haste", "value": 0.15}]}]}}]}, "signature": true, "note": "From the den below a starter settlement."}
   ],
   "regions": [
     {
@@ -3348,6 +3352,14 @@
         "martial",
         "sustain"
       ]
-    }
+    },
+    {"id": "pennywick_band", "name": "Pennywick's Last Copper", "source": "pennywick", "base": "band", "rarity": "rare", "ilvl": 5, "material": "Serrated brass", "locked": [{"stat": "attack_power", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "hollow_mine", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "sustain"]},
+    {"id": "keel_nine_nails_band", "name": "Keel's Rivet Ring", "source": "keel_nine_nails", "base": "band", "rarity": "rare", "ilvl": 7, "material": "Serrated brass", "locked": [{"stat": "attack_power", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "hollow_mine", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "sustain"]},
+    {"id": "senn_ash_clad_signet", "name": "Senn's Seal of Ash", "source": "senn_ash_clad", "base": "signet", "rarity": "rare", "ilvl": 5, "material": "Grave silver", "locked": [{"stat": "res", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "hollow_barrow", "prefixes": 0, "suffixes": 1, "pool_tags": ["grace", "ward"]},
+    {"id": "lady_morren_signet", "name": "Morren's Salt Signet", "source": "lady_morren", "base": "signet", "rarity": "rare", "ilvl": 8, "material": "Grave silver", "locked": [{"stat": "res", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "hollow_barrow", "prefixes": 0, "suffixes": 1, "pool_tags": ["grace", "ward"]},
+    {"id": "bellspindle_amulet", "name": "Bellspindle's Dewdrop", "source": "bellspindle", "base": "amulet", "rarity": "rare", "ilvl": 5, "material": "Amber on silk", "locked": [{"stat": "spell_power", "share": 0.5}, {"stat": "max_mana", "share": 0.5}], "signature": "hollow_web", "prefixes": 0, "suffixes": 1, "pool_tags": ["arcane", "sustain"]},
+    {"id": "red_whorl_amulet", "name": "Red Whorl's Amber Tear", "source": "red_whorl", "base": "amulet", "rarity": "rare", "ilvl": 7, "material": "Amber on silk", "locked": [{"stat": "spell_power", "share": 0.5}, {"stat": "max_mana", "share": 0.5}], "signature": "hollow_web", "prefixes": 0, "suffixes": 1, "pool_tags": ["arcane", "sustain"]},
+    {"id": "grey_latch_torc", "name": "Grey Latch's Fang", "source": "grey_latch", "base": "torc", "rarity": "rare", "ilvl": 5, "material": "Twisted hide and bone", "locked": [{"stat": "dex", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "hollow_den", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "sustain"]},
+    {"id": "heatherback_torc", "name": "Heatherback's Winter Torc", "source": "heatherback", "base": "torc", "rarity": "rare", "ilvl": 8, "material": "Twisted hide and bone", "locked": [{"stat": "dex", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "hollow_den", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "sustain"]}
   ]
 }

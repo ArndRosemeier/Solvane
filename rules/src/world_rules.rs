@@ -399,6 +399,7 @@ pub struct Flee {
 #[serde(deny_unknown_fields)]
 pub struct Named {
     pub placeholder_chance: f32,
+    pub dungeon_chance: f32,
 }
 
 #[derive(Deserialize, Clone, Debug, PartialEq)]

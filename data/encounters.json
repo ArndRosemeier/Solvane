@@ -1,5 +1,35 @@
 {
   "note": "Where mobs stand in an area, per map id: camps of creatures from bestiary.json. A camp is pulled together (ai.json social: link by camp); `at` is metres in the map's frame (Engine's: x east, z south). A camp with a `site` is a place (a bivouac: cook fire, lean-tos, at will a totem and standing stones, built by Engine from the seed): its mobs live there by their `role` (ai.json camp_life: sitting by the fire, eating, talking, sleeping, keeping watch) and take no place of their own. In a camp without a site each mob's `at` is relative to the camp and `yaw_deg` the way it faces at rest. Levels must lie in the creature's bestiary range. Respawn times come from ai.json respawn by rank. First camps (alpha M1): a Redjaw scouting party east of Valenport, just south of the road and in sight of it, so a Lv 10 character can pull them one camp at a time. A dungeon's camps (map id = the dungeon's id) give `y`, the rough height of the floor they stand on; each mob stands on the warren floor found under it. A camp mob may be a boss (bestiary `bosses`) at its own level. A camp with a `patrol` walks: from the first point of its `route` (relative to `at`) to the last and back, stopping `pause_s` seconds at each to look round; its mobs' `at` is their place in the file (metres right of and behind the head), and wherever the file is, is home.",
+  "hollows": {
+    "mine": {
+      "sentries": [["goblin_scavenger", "shaft_rat"], ["shaft_rat", "shaft_rat"]],
+      "packs": [["goblin_scavenger"], ["goblin_scavenger", "shaft_rat"], ["oreheart"], ["kiln_spark"]],
+      "wards": [["oreheart"], ["kiln_spark"]],
+      "guardian": "deep_mine",
+      "named": ["pennywick", "keel_nine_nails"]
+    },
+    "barrow": {
+      "sentries": [["burial_guard", "shaft_rat"], ["shaft_rat", "shaft_rat"]],
+      "packs": [["burial_guard"], ["burial_guard", "shaft_rat"], ["meltwater_shade"], ["vault_gale"]],
+      "wards": [["meltwater_shade"], ["vault_gale"]],
+      "guardian": "deep_barrow",
+      "named": ["senn_ash_clad", "lady_morren"]
+    },
+    "web": {
+      "sentries": [["web_spinner", "web_spinner"], ["tunnel_weaver", "web_spinner"]],
+      "packs": [["tunnel_weaver", "web_spinner"], ["web_spinner", "web_spinner"], ["tunnel_weaver"]],
+      "wards": [["tunnel_weaver"], ["web_spinner", "web_spinner"]],
+      "guardian": "deep_web",
+      "named": ["bellspindle", "red_whorl"]
+    },
+    "den": {
+      "sentries": [["rock_hound", "rock_hound"], ["grey_timber_wolf", "rock_hound"]],
+      "packs": [["grey_timber_wolf", "rock_hound"], ["rock_hound", "rock_hound"], ["pine_lynx"]],
+      "wards": [["pine_lynx"], ["grey_timber_wolf"]],
+      "guardian": "deep_den",
+      "named": ["grey_latch", "heatherback"]
+    }
+  },
   "maps": {
     "suncoast_patch": {
       "camps": [

@@ -1,6 +1,7 @@
 //! Pineward, a cluster of homes on the first road into Oakhaven.
 //! Local +Z points into town. Placement, sight, restored feet and the
 //! streamed trees all use this same frame, derived from the actual road.
+use crate::towns::DoorSite;
 use engine::prelude::*;
 use engine::settlement::draw::SpawnedTown;
 use engine::settlement::solids::SolidBox;
@@ -181,13 +182,20 @@ impl Grove {
         engine::texgen::layer(engine::texgen::MedievalLayer::Oak).apply_triplanar(&mut paths)?;
         let mut meshes = vec![(paths.prepare(), self.pose(Place::default()))];
         let mut lamps = vec![];
+        let mut doors = vec![];
         let mut add_home = |base: Place, mut home: cottage::Cottage| -> EngineResult<()> {
             let frame = base.to_matrix();
+            let placed = self.pose(base);
+            doors.push(DoorSite {
+                at: placed.to_matrix().transform_point3(home.door.at),
+                yaw_deg: placed.yaw_degrees + home.door.yaw_deg,
+                ..home.door
+            });
             // The six interiors share oak grain and the town's day/night glass.
             engine::texgen::layer(engine::texgen::MedievalLayer::Oak)
                 .apply_triplanar(&mut home.lining)?;
             for part in [home.room, home.lining, home.mesh] {
-                meshes.push((part.prepare(), self.pose(base)));
+                meshes.push((part.prepare(), placed));
             }
             boxes.extend(home.solids.into_iter().map(|(mut p, h)| {
                 p.position = frame.transform_point3(p.position);
@@ -218,6 +226,7 @@ impl Grove {
         Ok(Homes {
             meshes,
             solids,
+            doors,
             lamps,
         })
     }
@@ -228,6 +237,7 @@ pub(crate) struct Homes {
     meshes: Vec<(PreparedMesh, Place)>,
     solids: Vec<(Place, Vec3)>,
     pub(crate) lamps: Vec<Vec3>,
+    pub(crate) doors: Vec<DoorSite>,
 }
 
 impl Homes {

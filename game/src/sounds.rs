@@ -2198,13 +2198,12 @@ impl Sounds {
 
     fn update_emitters(&mut self, world: &mut World, ear: Vec3, hour: f32) -> EngineResult<()> {
         for i in 0..self.emitters.len() {
-            let (kind, at) = (self.emitters[i].kind.clone(), self.emitters[i].at);
+            let (kind, at) = (&self.emitters[i].kind, self.emitters[i].at);
             let def = self
                 .book
                 .ambience
                 .emitters
-                .get(&kind)
-                .cloned()
+                .get(kind)
                 .ok_or_else(|| {
                     EngineError::InvalidValue(format!(
                         "sounds: unknown emitter `{kind}` (data/sounds.json)"
@@ -2220,6 +2219,8 @@ impl Sounds {
                 }
                 continue;
             }
+            // Most emitters belong to distant towns and dungeons.
+            let def = def.clone();
             if let (Some(set), None) = (&def.r#loop, self.emitters[i].sound) {
                 let file = match self.emitters[i].file.clone() {
                     Some(f) => f,

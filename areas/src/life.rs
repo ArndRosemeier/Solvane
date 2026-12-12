@@ -18,8 +18,8 @@
 use crate::continent::Continent;
 use crate::noise::{hash3, Rng};
 use crate::places::{
-    homes, load_habitats, pick_homes, plan_pockets, region_samples, Clump, Habitat, Home, KeepOut,
-    PlacedPocket, PocketKinds,
+    homes, load_habitats, pick_homes, plan_pockets, region_samples, Clump, Habitat,
+    HabitatPocketPlan, Home, KeepOut, PlacedPocket, PocketKinds,
 };
 use crate::world::{Place, WorldMap, P2};
 use crate::{read, AreaError};
@@ -239,6 +239,23 @@ pub struct CampRecipe {
     pub spread_m: f32,
 }
 
+impl CampRecipe {
+    /// A resident group uses the normal stationary-camp formation. Decide
+    /// before `make` so it neither requests a long patrol route nor spawns
+    /// in marching order. The shared recipe still serves roaming groups.
+    fn resident_at(&self, habitat: &Habitat, home: &Home, seed: u64) -> Option<Self> {
+        if home.pocket.is_none()
+            || self.patrol.as_ref().is_none_or(|p| p.road)
+            || !Rng::new(seed ^ 0xD311).chance(habitat.resident_chance)
+        {
+            return None;
+        }
+        let mut resident = self.clone();
+        resident.patrol = None;
+        Some(resident)
+    }
+}
+
 fn default_spread() -> f32 {
     5.0
 }
@@ -320,9 +337,46 @@ pub struct LifeData {
     pub story: StoryLife,
     /// The start towns' rings of low-level life.
     pub starters: StarterRings,
+    /// Mutate only via LifeData::reserve_rare_home. One camp per named slot.
+    rare_homes: BTreeMap<String, BTreeMap<String, usize>>,
 }
 
 impl LifeData {
+    /// Record a host required by the game's rare table before planning.
+    pub fn reserve_rare_home(&mut self, region: &str, recipe: &str) {
+        *self
+            .rare_homes
+            .entry(region.to_owned())
+            .or_default()
+            .entry(recipe.to_owned())
+            .or_default() += 1;
+    }
+
+    /// One bounded reservation pass, specialists before generalists.
+    /// Then the ordinary order, keeping the original line seeds and quotas.
+    fn turns(&self, region: &str, lines: &[LifeLine]) -> Vec<(usize, usize)> {
+        let mut turns = Vec::new();
+        if let Some(needs) = self.rare_homes.get(region) {
+            for (recipe, &count) in needs {
+                if let Some(i) = lines.iter().position(|l| &l.recipe == recipe) {
+                    turns.push((i, count));
+                }
+            }
+            turns.sort_by_key(|&(i, _)| {
+                let homes = &self.habitats[&lines[i].recipe].homes;
+                (
+                    crate::places::FEATURES
+                        .iter()
+                        .any(|k| homes.contains_key(*k)),
+                    homes.len(),
+                    i,
+                )
+            });
+        }
+        turns.extend((0..lines.len()).map(|i| (i, 0)));
+        turns
+    }
+
     /// Reads `data/world/<continent>/regions/*.json` and `data/areas/camps/*.json`.
     pub fn load(data: &Path, map: &WorldMap) -> Result<LifeData, AreaError> {
         let folder = map.frame_continent().to_lowercase();
@@ -383,6 +437,7 @@ impl LifeData {
             habitats,
             story,
             starters,
+            rare_homes: BTreeMap::new(),
         };
         life.check(map)?;
         Ok(life)
@@ -885,6 +940,9 @@ pub fn plan_camps(
         .map(|(id, r)| (id.clone(), (r.pockets.clone(), r.clump.clone())))
         .collect();
     let pockets = plan_pockets(continent, land, &life.kinds, &mixes, keep, seed)?;
+    // Resolve the same downhill turns and bends that the land will use.
+    // Pads only exist after planning and do not change pocket geometry.
+    let shapes = HabitatPocketPlan::resolve(continent, &pockets, &life.kinds);
     let mut out: Vec<PlannedCamp> = Vec::new();
     // Homes of each recipe so far (territories reach over borders).
     let mut taken: BTreeMap<String, Vec<P2>> = BTreeMap::new();
@@ -993,12 +1051,20 @@ pub fn plan_camps(
         // Then the open land: each group where its habitat wants to be.
         let rseed = hash3(seed, ri as i64, 0x90C);
         let (_, km2) = region_samples(continent, ri, 400, rseed);
-        for (li, line) in rl.life.iter().enumerate() {
+        let mut reserved = vec![0; rl.life.len()];
+        let mut candidates = BTreeMap::new();
+        for (li, priority) in life.turns(&region.id, &rl.life) {
+            let line = &rl.life[li];
             let recipe = &life.recipes[&line.recipe];
             let habitat = &life.habitats[&line.recipe];
             let lseed = hash3(rseed, li as i64, 0x11FE);
             let mut rng = Rng::new(lseed);
-            let want = (line.per_km2 * km2 * rng.range([0.8, 1.2])).round() as usize;
+            let quota = (line.per_km2 * km2 * rng.range([0.8, 1.2])).round() as usize;
+            let want = if priority > 0 {
+                priority
+            } else {
+                quota.saturating_sub(reserved[li])
+            };
             if want == 0 {
                 continue;
             }
@@ -1017,13 +1083,24 @@ pub fn plan_camps(
                 }
             };
             let on_road = recipe.patrol.as_ref().is_some_and(|p| p.road);
-            let hs = if on_road {
-                road_homes(continent, ri, lseed, &level_fit)
-            } else {
-                homes(
-                    continent, land, habitat, &pockets, ri, want, &rl.clump, lseed, &ok, &level_fit,
-                )
-            };
+            let hs = candidates.remove(&li).unwrap_or_else(|| {
+                if on_road {
+                    road_homes(continent, ri, lseed, &level_fit)
+                } else {
+                    homes(
+                        continent,
+                        land,
+                        habitat,
+                        &shapes,
+                        ri,
+                        quota.max(priority),
+                        &rl.clump,
+                        lseed,
+                        &ok,
+                        &level_fit,
+                    )
+                }
+            });
             let all: Vec<P2> = out.iter().map(|c| c.at).collect();
             let sites: Vec<P2> = out
                 .iter()
@@ -1062,8 +1139,19 @@ pub fn plan_camps(
                 }
                 let h = hash3(lseed, i as i64, n as i64);
                 let lvl = band_level(field.at(continent, hs[i].at), region);
+                let resident = recipe.resident_at(habitat, &hs[i], h);
                 let Some(mut c) = make(
-                    continent, recipe, region, ri, n, hs[i].at, lvl, h, levels, None, None,
+                    continent,
+                    resident.as_ref().unwrap_or(recipe),
+                    region,
+                    ri,
+                    n,
+                    hs[i].at,
+                    lvl,
+                    h,
+                    levels,
+                    None,
+                    None,
                 ) else {
                     continue;
                 };
@@ -1073,6 +1161,10 @@ pub fn plan_camps(
                 out.push(c);
                 n += 1;
                 placed += 1;
+            }
+            if priority > 0 {
+                reserved[li] = placed;
+                candidates.insert(li, hs);
             }
         }
     }
@@ -1325,16 +1417,18 @@ fn dist(a: P2, b: P2) -> f32 {
     (a[0] - b[0]).hypot(a[1] - b[1])
 }
 
-/// Can a camp stand here? `home`: the map place a camp belongs to (its
-/// own ground does not keep it away).
-pub fn ground_ok(continent: &Continent, p: P2, home: Option<&str>, max_slope: f32) -> bool {
+/// Both a camp and its walkers keep off authored maps, hollow entrances
+/// and other places. A starter group can approach its own town on purpose.
+fn clear_of_places(continent: &Continent, p: P2, home: Option<&str>, coast_m: f32) -> bool {
     use rules::*;
     let map = &continent.map;
     let [x, z] = p;
-    if !map.on_land(p) || continent.coast_distance(x, z) < COAST_M {
+    if !map.on_land(p) || continent.coast_distance(x, z) < coast_m {
         return false;
     }
-    if continent.outside_patch(x, z) < PATCH_M {
+    if continent.outside_patch(x, z) < PATCH_M
+        || continent.dungeons.iter().any(|d| d.hollow_exclusion(x, z))
+    {
         return false;
     }
     for pl in map.places.iter().filter(|pl| Some(pl.id.as_str()) != home) {
@@ -1348,6 +1442,17 @@ pub fn ground_ok(continent: &Continent, p: P2, home: Option<&str>, max_slope: f3
             return false;
         }
     }
+    true
+}
+
+/// Can a camp stand here? `home`: the map place a camp belongs to (its
+/// own ground does not keep it away).
+pub fn ground_ok(continent: &Continent, p: P2, home: Option<&str>, max_slope: f32) -> bool {
+    use rules::*;
+    if !clear_of_places(continent, p, home, COAST_M) {
+        return false;
+    }
+    let [x, z] = p;
     if continent.road_at(x, z).is_some_and(|r| r.distance < ROAD_M) {
         return false;
     }
@@ -1376,22 +1481,8 @@ pub fn walk_ok(continent: &Continent, p: P2, home: Option<&str>) -> bool {
 /// maps, clear of towns and places, not too steep, dry.
 fn open_walk(continent: &Continent, p: P2, home: Option<&str>) -> bool {
     let [x, z] = p;
-    let map = &continent.map;
-    if !map.on_land(p) || continent.coast_distance(x, z) < rules::COAST_M * 0.5 {
+    if !clear_of_places(continent, p, home, rules::COAST_M * 0.5) {
         return false;
-    }
-    if continent.outside_patch(x, z) < rules::PATCH_M {
-        return false;
-    }
-    for pl in map.places.iter().filter(|pl| Some(pl.id.as_str()) != home) {
-        let keep = if pl.kind == "settlement" {
-            rules::TOWN_M
-        } else {
-            rules::PLACE_M
-        };
-        if dist(pl.at, p) < pl.footprint_m.unwrap_or(0.0) + keep {
-            return false;
-        }
     }
     let h = continent.height(x, z);
     continent.slope(x, z) < rules::WALK_SLOPE
@@ -1859,7 +1950,61 @@ fn round(
 
 #[cfg(test)]
 mod tests {
-    use super::RingField;
+    use super::{CampRecipe, Habitat, Home, RingField};
+
+    #[test]
+    fn one_bounded_reservation_turn_per_host_before_general_placement() {
+        let mut life = super::LifeData::default();
+        for (recipe, homes) in [
+            ("boars", r#"{"meadow":1,"thicket":1}"#),
+            ("scorpions", r#"{"outcrop":1,"dry_wash":1}"#),
+        ] {
+            let habitat: Habitat = serde_json::from_str(&format!(
+                r#"{{"homes":{homes},"way":"pack","territory_m":80}}"#
+            ))
+            .unwrap();
+            life.habitats.insert(recipe.into(), habitat);
+            life.reserve_rare_home("crags", recipe);
+        }
+        life.reserve_rare_home("crags", "scorpions");
+        let lines = ["boars", "scorpions", "moths"].map(|id| super::LifeLine {
+            recipe: id.into(),
+            per_km2: 2.,
+        });
+        assert_eq!(
+            life.turns("crags", &lines),
+            [(1, 2), (0, 1), (0, 0), (1, 0), (2, 0)]
+        );
+        assert_eq!(life.turns("fen", &lines), [(0, 0), (1, 0), (2, 0)]);
+    }
+
+    #[test]
+    fn only_a_wilderness_pocket_can_turn_a_roaming_group_into_residents() {
+        let mut habitat: Habitat = serde_json::from_str(
+            r#"{"homes":{"copse":1},"way":"pack","territory_m":80,"resident_chance":1}"#,
+        )
+        .unwrap();
+        let mut recipe: CampRecipe = serde_json::from_str(
+            r#"{"id":"wolves","name":"wolves","mobs":[{"creature":"wolf","count":[2,3]}],
+             "patrol":{"legs":[2,3],"leg_m":[30,70],"pause_s":[10,20]}}"#,
+        )
+        .unwrap();
+        let mut home = Home {
+            at: [50.0, 40.0],
+            pocket: None,
+            score: 1.0,
+        };
+        assert!(recipe.resident_at(&habitat, &home, 3).is_none());
+        home.pocket = Some(0);
+        let settled = recipe.resident_at(&habitat, &home, 3).unwrap();
+        assert!(settled.patrol.is_none());
+        assert_eq!(settled.mobs[0].count, recipe.mobs[0].count);
+        recipe.patrol.as_mut().unwrap().road = true;
+        assert!(recipe.resident_at(&habitat, &home, 3).is_none());
+        recipe.patrol.as_mut().unwrap().road = false;
+        habitat.resident_chance = 0.0;
+        assert!(recipe.resident_at(&habitat, &home, 3).is_none());
+    }
 
     /// A start town's ring: its lowest level at the inner edge, its top at
     /// the outer edge, rising slowly at first, and no say past the fade.
