@@ -163,6 +163,8 @@ impl SiteSpec {
         let mut rng = Rng::new(self.seed);
         let (s, c) = self.yaw_deg.to_radians().sin_cos();
         let y = ground - 5.;
+        // The 35 m ramp ends before the widest possible chamber wall.
+        const GALLERY_DROP_M: f32 = 12.5;
         let world = |u: f32, d: f32, v: f32| {
             [
                 self.at[0] + u * c + v * s,
@@ -225,9 +227,11 @@ impl SiteSpec {
         for (i, &cell) in order.iter().enumerate() {
             let (x, z) = cells[cell];
             let u = x as f32 * 31. + if i == 0 { 0. } else { rng.range([-3., 3.]) };
-            let v = 51. + z as f32 * 31. + rng.range([-2., 2.]);
-            let depth = if i == 0 { 12. } else { rng.range([12., 15.]) };
-            let at = world(u, depth, v);
+            // Finish the descent before the entrance reaches the first dome.
+            // Overlapping a slope with a flat room cuts a one-way drop at its lip.
+            // Keep the gallery level through every junction, including loops.
+            let v = 58. + z as f32 * 31. + rng.range([-2., 2.]);
+            let at = world(u, GALLERY_DROP_M, v);
             centers[cell] = at;
             pieces.push(PieceDef {
                 id: format!("room_{i}"),
@@ -246,7 +250,12 @@ impl SiteSpec {
         pieces.push(PieceDef {
             id: "mouth".into(),
             kind: PieceKind::Tunnel {
-                points: vec![world(0., 0., 3.), world(0., 0., 8.), centers[0]],
+                points: vec![
+                    world(0., 0., 3.),
+                    world(0., 0., 8.),
+                    world(0., GALLERY_DROP_M, 43.),
+                    centers[0],
+                ],
                 width_m: 8.5,
                 height_m: 6.,
                 daylight: true,

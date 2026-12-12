@@ -78,6 +78,7 @@ fn starter_hollows_are_accessible_on_the_live_land() {
             let PieceKind::Tunnel { points, .. } = &d.kind else {
                 continue;
             };
+            let mut last_floor: Option<f32> = None;
             for link in points.windows(2) {
                 for i in 0..=50 {
                     let [a, b, c] = std::array::from_fn(|j| {
@@ -89,6 +90,26 @@ fn starter_hollows_are_accessible_on_the_live_land() {
                         w.id(),
                         d.id
                     );
+                    let floor = w
+                        .floor_below([a, b + 1.5, c], 6.)
+                        .expect("support under passage");
+                    assert!(
+                        (floor - b).abs() < 0.45,
+                        "{} {} floor at {i} is {} instead of {}",
+                        w.id(),
+                        d.id,
+                        floor,
+                        b
+                    );
+                    if let Some(y) = last_floor {
+                        assert!(
+                            (floor - y).abs() < 0.52,
+                            "{} {} step at {i}: {y} to {floor}",
+                            w.id(),
+                            d.id
+                        );
+                    }
+                    last_floor = Some(floor);
                     assert!(
                         map.water_level(a, c).is_none(),
                         "{} wet tunnel {}",
