@@ -383,6 +383,14 @@ variables, plus `SOLVANE_MUTE=1` (see below). With `SOLVANE_DEMO` set it is mute
 - **`hitch.log`** in the folder the game runs from (`game\` for verify runs): every frame of 25 ms
   or more with its slow steps and the main thread's CPU time per phase. After loading it should be
   empty. See "The main thread stays clear of heavy work" in `AGENTS.md`.
+  Search for `WARNING sustained slowdown` to find repeated stalls. Engine warns once
+  when two consecutive blocks of 60 gameplay frames each contain at least 12 slow
+  frames. Two blocks with fewer than six each rearm it. The summary describes the
+  slow frames, including which phase was longest most often. Instance tests count
+  the same object again for each view. Compare the same camera and settings before
+  attributing the slowdown to a particular change. A high render time may include
+  waiting on the driver. Use `ENGINE_GPU_PROFILE_EVERY=60` for a separate diagnostic
+  run only, since reading GPU timings changes frame pacing.
 - **The game log**: everything the game prints (`glog!` lines, stderr), also kept in memory and
   shown in the cheat menu's Logs page.
 - **`report.json`** of a verify run, as above.

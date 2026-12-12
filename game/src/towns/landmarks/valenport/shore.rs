@@ -3,7 +3,10 @@
 //! inland, either side of the sightline between the gate and the ships.
 
 use super::{Art, Continent, TownPlan};
-use crate::{land::quad, towns::MapTowns};
+use crate::{
+    land::{quad, sprig_kind, PEBBLE, PEBBLE_SCALE},
+    towns::MapTowns,
+};
 use engine::glam::Vec2;
 use engine::prelude::*;
 use engine::settlement::{
@@ -184,11 +187,7 @@ impl Bed {
             let p = self.at + direction * rng.range([1.55, 2.52]);
             let size = rng.range([0.28, 0.75]);
             put(
-                if i == 0 {
-                    "dry_shrub"
-                } else {
-                    "sprig_dry_shrub"
-                },
+                sprig_kind("dry_shrub"),
                 p,
                 Vec3::splat(size),
                 rng.f32() * 360.,
@@ -198,9 +197,9 @@ impl Bed {
         for _ in 0..rng.count([2, 4]) {
             let p =
                 self.at + front * rng.range([1.65, 2.46]) + self.along * rng.range([-1.65, 1.65]);
-            let size = rng.range([0.15, 0.31]);
+            let size = rng.range([0.15, PEBBLE_SCALE]);
             put(
-                "boulder",
+                PEBBLE,
                 p,
                 Vec3::new(size, size * 0.68, size),
                 rng.f32() * 360.,
@@ -334,10 +333,21 @@ mod tests {
             assert!((at - Vec2::splat(REACH)).cmpge(MIN).all());
             assert!((at + Vec2::splat(REACH)).cmple(MAX).all());
             let mut count = 0;
+            let mut pebbles = 0;
+            let mut sprigs = 0;
             bed.scatter(&mut |kind, _, p| {
+                if kind == sprig_kind("dry_shrub") {
+                    sprigs += 1;
+                }
                 let r = match kind {
                     "slab" => 1.4 * p.stretch.x,
-                    "block" | "boulder" => 1.3 * p.stretch.x,
+                    "block" => 1.3 * p.stretch.x,
+                    PEBBLE => {
+                        pebbles += 1;
+                        assert!(p.stretch.max_element() <= PEBBLE_SCALE);
+                        1.3 * p.stretch.x
+                    }
+                    "boulder" | "dry_shrub" => panic!("small shore detail drew a full-size batch"),
                     _ => 0.8,
                 };
                 assert!(
@@ -347,6 +357,8 @@ mod tests {
                 count += 1;
             });
             assert!((7..=13).contains(&count));
+            assert!((2..=4).contains(&pebbles));
+            assert!((4..=7).contains(&sprigs));
         }
         let land = include_str!("../../../land.rs");
         let body = land
