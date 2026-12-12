@@ -1,6 +1,6 @@
 //! Stone stringcourses, harbour standards and sailmakers' shades along the
 //! market road. All three batches are prepared once by the town worker.
-use super::{add_box, beam, chalk, compass, gold, quad, Art};
+use super::{add_box, beam, chalk, compass, gold, offset, quad, Art};
 use engine::prelude::*;
 use engine::settlement::building::{house_shape, WallSide};
 use engine::settlement::town::{dist_to_line, BuildingKind, TownPlan};
@@ -213,10 +213,6 @@ pub(super) fn build(plan: &TownPlan, art: &mut Art) -> EngineResult<()> {
         art.add(s.canvas, at);
     }
     Ok(())
-}
-
-fn offset(frame: Mat4, x: f32, y: f32, z: f32) -> Mat4 {
-    frame * Mat4::from_translation(Vec3::new(x, y, z))
 }
 
 impl Street {

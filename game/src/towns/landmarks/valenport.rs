@@ -117,6 +117,10 @@ impl Masonry {
     }
 }
 
+fn offset(frame: Mat4, x: f32, y: f32, z: f32) -> Mat4 {
+    frame * Mat4::from_translation(Vec3::new(x, y, z))
+}
+
 /// Bougainvillea over the sea gate and merchant sills. Offset strands
 /// taper away from the crown. Each leaf catches a different plane of light.
 fn blossom(mesh: &mut Mesh, f: Mat4, drop: f32, seed: u32) -> EngineResult<()> {

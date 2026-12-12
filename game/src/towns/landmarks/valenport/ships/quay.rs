@@ -2,6 +2,7 @@
 //! Dress the harbour planner's existing fixtures, never place new ones.
 //! All work goes into the wharf's two prepared meshes on the town thread.
 
+use super::super::offset;
 use super::{beam, gold, quad, HarbourPlan, Pier};
 use crate::land::{add_box, add_cylinder};
 use engine::prelude::*;
@@ -51,10 +52,6 @@ pub(super) fn dress(
         }
     }
     Ok(())
-}
-
-fn offset(frame: Mat4, x: f32, y: f32, z: f32) -> Mat4 {
-    frame * Mat4::from_translation(Vec3::new(x, y, z))
 }
 
 /// Pitch between the boards and pairs of dark square nail heads over
