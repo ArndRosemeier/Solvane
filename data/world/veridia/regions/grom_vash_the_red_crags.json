@@ -35,47 +35,47 @@
   "life": [
     {
       "recipe": "warthog_sounder",
-      "per_km2": 6.44
+      "per_km2": 16.1
     },
     {
       "recipe": "boar_sounder",
-      "per_km2": 1.38
+      "per_km2": 3.45
     },
     {
       "recipe": "hyena_pack",
-      "per_km2": 3.86
+      "per_km2": 9.65
     },
     {
       "recipe": "redjaw_hyena_handlers",
-      "per_km2": 0.92
+      "per_km2": 2.3
     },
     {
       "recipe": "canyon_scorpions",
-      "per_km2": 4.6
+      "per_km2": 11.5
     },
     {
       "recipe": "giant_scorpion",
-      "per_km2": 1.15
+      "per_km2": 2.875
     },
     {
       "recipe": "drake_hatchlings",
-      "per_km2": 1.15
+      "per_km2": 2.875
     },
     {
       "recipe": "bleached_skeletons",
-      "per_km2": 1.61
+      "per_km2": 4.025
     },
     {
       "recipe": "duskfang_bivouac",
-      "per_km2": 0.92
+      "per_km2": 2.3
     },
     {
       "recipe": "duskfang_prowl",
-      "per_km2": 0.92
+      "per_km2": 2.3
     },
     {
       "recipe": "hyena_matriarch_den",
-      "per_km2": 0.23
+      "per_km2": 0.575
     },
     {
       "recipe": "blood_fang_outcamp",

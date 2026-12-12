@@ -2,8 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.321 (2026-12-12)
+## 0.322 (2026-12-12)
+- **Much more to hunt** (Arnd played a level 1 round Oakhaven and found nothing safe to attack). Each start town's ring is now laid out in bands: right outside the gate (130 m) only level 1 mobs alone, then level 1-2 (mostly alone, some pairs), then level 2-4 at the rim; 108 groups per start town, about 50 of them level 1 singles. The open land holds about 1.8 times as many animal groups (748, was 425): a new group comes into sight about every 15 s off the road (was 41 s). Faction camps are unchanged. Data: `starter_rings.json` `gap_m`, `bands`, lines by `weight`; region `life` per_km2; habitats `territory_m`.
 
+## 0.321 (2026-12-12)
 - Ashen XP Debt only from level 5 on (Arnd): a death below level 5 leaves no debt (`death.json` xp_debt.from_level).
 
 ## 0.320 (2026-12-12)

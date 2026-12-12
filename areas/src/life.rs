@@ -105,8 +105,33 @@ pub struct StarterRings {
     /// How the level rises across the ring: 1 evenly, above 1 slowly at
     /// first (more of the ring's area stays at the lowest levels).
     pub curve: f32,
+    /// Least metres between two of a ring's groups.
+    pub gap_m: f32,
+    /// The ring's bands, inside out: how far each reaches past the ring's
+    /// inner edge, its mob levels and group sizes, and how many groups.
+    pub bands: Vec<RingBand>,
     /// By the map's place id of each start town.
     pub towns: BTreeMap<String, StarterRing>,
+}
+
+/// A band of every start town's ring (Arnd, 2026-12-12: a level 1
+/// character must find plenty it can safely take on right outside the
+/// gate, so the inner band holds level 1 singles only).
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RingBand {
+    /// Metres past the ring's inner edge where this band ends (it starts
+    /// where the band before it ends).
+    pub to_m: f32,
+    /// Mob levels: the first at the band's inner edge, rising evenly to the
+    /// second at its outer edge.
+    pub levels: [u32; 2],
+    /// The most mobs in one group.
+    pub most: u32,
+    /// Share of the groups that are one mob alone (when `most` > 1).
+    pub singles: f32,
+    /// Groups in this band.
+    pub count: u32,
 }
 
 /// One start town's ring.
@@ -115,7 +140,7 @@ pub struct StarterRings {
 pub struct StarterRing {
     #[serde(default)]
     pub note: String,
-    /// Its groups, placed in this order where their level fits.
+    /// Its kinds, picked by weight among those whose levels fit a spot.
     pub groups: Vec<RingLine>,
     /// Stronger beasts that walk the whole ring now and then.
     #[serde(default)]
@@ -133,13 +158,14 @@ pub struct RingRoamer {
     pub out_s: f32,
 }
 
-/// So many groups of a recipe in a start town's ring.
+/// A kind of group in a start town's ring.
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RingLine {
     /// A camp recipe (`data/areas/camps/<id>.json`).
     pub recipe: String,
-    pub count: u32,
+    /// How often it is picked, against the town's other lines that fit.
+    pub weight: f32,
     /// When it is out (`places::TIMES`); default always.
     #[serde(default)]
     pub active: Option<Vec<String>>,
@@ -391,6 +417,26 @@ impl LifeData {
         if !(st.inner_m >= 0.0 && st.outer_m > st.inner_m && st.fade_m > 0.0)
             || !(st.levels[0] >= 1.0 && st.levels[1] >= st.levels[0])
             || !(0.25..=4.0).contains(&st.curve)
+            || !(st.gap_m >= 10.0)
+            || st.bands.is_empty()
+            || st.bands.windows(2).any(|w| w[1].to_m <= w[0].to_m)
+            || st.bands.iter().any(|b| {
+                !(b.to_m > 0.0)
+                    || b.levels[0] < 1
+                    || b.levels[1] < b.levels[0]
+                    || b.most == 0
+                    || !(0.0..=1.0).contains(&b.singles)
+                    || b.count == 0
+            })
+        {
+            story_why.push(
+                "starter_rings.json: gap_m >= 10; bands rising to_m > 0, levels 1 <= from <= to, most >= 1, singles 0..1, count >= 1"
+                    .into(),
+            );
+        }
+        if !(st.inner_m >= 0.0 && st.outer_m > st.inner_m && st.fade_m > 0.0)
+            || !(st.levels[0] >= 1.0 && st.levels[1] >= st.levels[0])
+            || !(0.25..=4.0).contains(&st.curve)
         {
             story_why.push(
                 "starter_rings.json: 0 <= inner_m < outer_m, fade_m > 0, levels 1 <= from <= to, curve 0.25..4"
@@ -415,8 +461,11 @@ impl LifeData {
                         l.recipe
                     ));
                 }
-                if l.count == 0 {
-                    story_why.push(format!("starter_rings.json {town}: {} count 0", l.recipe));
+                if !(l.weight > 0.0) {
+                    story_why.push(format!(
+                        "starter_rings.json {town}: {} weight > 0",
+                        l.recipe
+                    ));
                 }
                 for t in l.active.iter().flatten() {
                     if !crate::places::TIMES.contains(&t.as_str()) {
@@ -895,7 +944,7 @@ pub fn plan_camps(
             out.push(camp);
         }
     }
-    plant_starter_rings(continent, life, field, levels, seed, &mut out, &mut taken)?;
+    plant_starter_rings(continent, life, levels, seed, &mut out, &mut taken)?;
     for (ri, region) in map.regions.iter().enumerate() {
         let Some(rl) = life.regions.get(&region.id) else {
             continue;
@@ -1046,7 +1095,6 @@ pub fn plan_camps(
 fn plant_starter_rings(
     continent: &Continent,
     life: &LifeData,
-    field: &LevelField,
     levels: &dyn Fn(&str) -> Option<[u32; 2]>,
     seed: u64,
     out: &mut Vec<PlannedCamp>,
@@ -1065,31 +1113,61 @@ fn plant_starter_rings(
         let tseed = hash3(seed, ti as i64 + 1, 0x57A7);
         let mut rng = Rng::new(tseed);
         // Spots of the ring, even over its area, in a seeded order.
-        let mut spots: Vec<P2> = Vec::new();
-        for _ in 0..2400 {
-            let a = rng.f32() * std::f32::consts::TAU;
-            let r2 = from * from + (st.outer_m * st.outer_m - from * from) * rng.f32();
-            let r = r2.sqrt();
-            let p = [place.at[0] + r * a.sin(), place.at[1] + r * a.cos()];
-            if ground_ok(continent, p, Some(town), rules::PACK_SLOPE) {
-                spots.push(p);
-            }
-        }
+        let home_ri = continent.region_index(place.at[0], place.at[1]);
         let mut n = 0usize;
-        for (li, line) in ring.groups.iter().enumerate() {
-            let recipe = &life.recipes[&line.recipe];
+        let mut inner = from;
+        for (bi, band) in st.bands.iter().enumerate() {
+            let outer = from + band.to_m;
+            // Spots of the band, even over its area, in a seeded order.
             let mut placed = 0u32;
-            for (si, &p) in spots.iter().enumerate() {
-                if placed >= line.count {
+            for si in 0..band.count as usize * 40 {
+                if placed >= band.count {
                     break;
                 }
-                if out.iter().any(|c| dist(c.at, p) < rules::GROUP_GAP_M) {
+                let a = rng.f32() * std::f32::consts::TAU;
+                let r2 = inner * inner + (outer * outer - inner * inner) * rng.f32();
+                let r = r2.sqrt();
+                let p = [place.at[0] + r * a.sin(), place.at[1] + r * a.cos()];
+                if !ground_ok(continent, p, Some(town), rules::PACK_SLOPE)
+                    || out.iter().any(|c| dist(c.at, p) < st.gap_m)
+                {
                     continue;
                 }
+                // The level rises evenly across the band.
+                let t = ((r - inner) / (outer - inner)).clamp(0.0, 0.999);
+                let span = band.levels[1] - band.levels[0] + 1;
+                let lvl = band.levels[0] + (t * span as f32) as u32;
+                // Only in the town's own region: its kinds live there (the
+                // bestiary's `where`), and a neighbour's levels may be higher.
                 let ri = continent.region_index(p[0], p[1]);
+                if ri != home_ri {
+                    continue;
+                }
                 let region = &map.regions[ri];
-                let lvl = band_level(field.at(continent, p), region);
-                let h = hash3(tseed, li as i64, si as i64);
+                // A kind whose every mob can be this level.
+                let fit: Vec<&RingLine> = ring
+                    .groups
+                    .iter()
+                    .filter(|l| {
+                        life.recipes[&l.recipe].mobs.iter().all(|m| {
+                            levels(&m.creature).is_some_and(|[lo, hi]| lo <= lvl && lvl <= hi)
+                        })
+                    })
+                    .collect();
+                let total: f32 = fit.iter().map(|l| l.weight).sum();
+                if fit.is_empty() {
+                    continue;
+                }
+                let mut pick = rng.f32() * total;
+                let line = fit
+                    .iter()
+                    .find(|l| {
+                        pick -= l.weight;
+                        pick < 0.0
+                    })
+                    .unwrap_or(fit.last().expect("not empty"));
+                let recipe = &life.recipes[&line.recipe];
+                let h = hash3(tseed, bi as i64, si as i64);
                 let Some(mut c) = make(
                     continent,
                     recipe,
@@ -1105,6 +1183,23 @@ fn plant_starter_rings(
                 ) else {
                     continue;
                 };
+                // Its walk stays near the ring (no wandering far past the rim).
+                let rim = from + st.bands.last().expect("checked").to_m + 120.0;
+                if c.patrol.as_ref().is_some_and(|(walk, _)| {
+                    walk.iter()
+                        .any(|q| dist([c.at[0] + q[0], c.at[1] + q[1]], place.at) > rim)
+                }) {
+                    continue;
+                }
+                let size = if band.most <= 1 || rng.f32() < band.singles {
+                    1
+                } else {
+                    2 + (rng.f32() * (band.most - 1) as f32) as usize
+                };
+                c.mobs.truncate(size.min(band.most as usize).max(1));
+                for m in &mut c.mobs {
+                    m.level = lvl;
+                }
                 c.id = format!("{town}_start_{n}");
                 c.starter = true;
                 c.active = line.active.clone().unwrap_or_else(|| vec!["always".into()]);
@@ -1113,12 +1208,13 @@ fn plant_starter_rings(
                 n += 1;
                 placed += 1;
             }
-            if placed * 2 < line.count {
+            if placed * 2 < band.count {
                 return Err(AreaError(format!(
-                    "starter_rings.json {town}: room for only {placed} of {} {} (level or ground)",
-                    line.count, recipe.id
+                    "starter_rings.json {town}: room for only {placed} of {} groups in band {bi} (ground or spacing)",
+                    band.count
                 )));
             }
+            inner = outer;
         }
         for (k, r) in ring.roamers.iter().enumerate() {
             let mid = (from + st.outer_m) * 0.5;
