@@ -63,6 +63,9 @@ const TOWN_RISE_M: f32 = 60.0;
 /// coast's last rise (the Valen at Valenport fell 11 m in 400 m, a torrent
 /// that drew as white water from bank to bank).
 pub const MOUTH_GRADE: f32 = 0.004;
+/// How far up from the sea a river's last fall reaches, metres: the coast's
+/// last rise. Only the river up to the height it holds here is graded.
+pub const COAST_FALL_M: f32 = 600.0;
 /// How deep a ford is.
 const FORD_DEPTH: f32 = 0.35;
 /// Spacing of the densified river and road lines.
@@ -2585,10 +2588,6 @@ mod tests {
         }
     }
 
-    /// A town beside a river on a crest: the pad pulls the land to the
-    /// town centre's height, 4 m under the river. The river must still be
-    /// held by its banks all along, or the water window floods the town
-    /// (Valenport, 2026-12-11).
     /// A river that keeps its height to the coast and then falls down the
     /// last rise into the sea cuts its valley down to a gentle grade
     /// instead: a torrent there drew as white water from bank to bank
@@ -2622,8 +2621,35 @@ mod tests {
             "the river far from the sea keeps its height"
         );
         assert!(surface[400].abs() < 1e-6);
+        // A river from the hills keeps its own fall above the coast's rise.
+        let line: Vec<P2> = (0..=3000).map(|k| [k as f32 * 10.0, 0.0]).collect();
+        let mut surface: Vec<f32> = line
+            .iter()
+            .map(|p| {
+                if p[0] < 26000.0 {
+                    268.0 - p[0] * 0.01
+                } else {
+                    8.0 * (30000.0 - p[0]) / 4000.0
+                }
+            })
+            .collect();
+        let before = surface.clone();
+        graded_to_mouth(&line, &mut surface, 0.0, MOUTH_GRADE);
+        for k in 0..line.len() {
+            if line[k][0] < 26000.0 {
+                assert_eq!(
+                    surface[k], before[k],
+                    "the river up in the hills was cut at x {}",
+                    line[k][0]
+                );
+            }
+        }
     }
 
+    /// A town beside a river on a crest: the pad pulls the land to the
+    /// town centre's height, 4 m under the river. The river must still be
+    /// held by its banks all along, or the water window floods the town
+    /// (Valenport, 2026-12-11).
     #[test]
     fn a_river_past_a_low_town_stays_in_its_bed() {
         let map: WorldMap = serde_json::from_str(
@@ -2697,15 +2723,27 @@ mod tests {
     }
 }
 
-/// Lowers a river's surface where it falls toward its mouth faster than
-/// `grade`: each point at most `grade` times its distance along the line
-/// above the mouth's level `end`.
+/// Lowers the last fall of a river into the sea to `grade`: the stretch
+/// whose water stands no higher than it does `COAST_FALL_M` from the mouth
+/// (the coast's last rise) runs at most `grade` above the mouth's level
+/// `end`. The river further up keeps its own fall, gorges and rapids.
 fn graded_to_mouth(line: &[P2], surface: &mut [f32], end: f32, grade: f32) {
-    let mut along = 0.0f32;
-    for k in (0..line.len()).rev() {
-        if k + 1 < line.len() {
-            along += (line[k + 1][0] - line[k][0]).hypot(line[k + 1][1] - line[k][1]);
+    let n = line.len();
+    let mut along = vec![0.0f32; n];
+    for k in (0..n.saturating_sub(1)).rev() {
+        along[k] = along[k + 1] + (line[k + 1][0] - line[k][0]).hypot(line[k + 1][1] - line[k][1]);
+    }
+    let Some(top) = (0..n)
+        .rev()
+        .find(|&k| along[k] >= COAST_FALL_M)
+        .map(|k| surface[k])
+    else {
+        return;
+    };
+    for k in (0..n).rev() {
+        if surface[k] > top + 1e-4 {
+            break;
         }
-        surface[k] = surface[k].min(end + grade * along);
+        surface[k] = surface[k].min(end + grade * along[k]);
     }
 }
