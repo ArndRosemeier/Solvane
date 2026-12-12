@@ -1,5 +1,5 @@
 {
-  "note": "Standing starts with race, class and deity. Local starts replace that sum for the listed factions only. The through_0_310 values identify unchanged starts on older characters. Kills and quests move standing with the faction, its allies and its enemies.",
+  "note": "Standing starts with race, class and deity. Local starts replace that sum for the listed factions only. The through_0_311 values identify unchanged starts on older characters. Kills and quests move standing with the faction, its allies and its enemies.",
   "range": {
     "min": -3000,
     "max": 2000
@@ -334,8 +334,8 @@
       "class": "necromancer",
       "deities": [null, "nyssara"],
       "factions": {
-        "valenport_guard":    { "through_0_310": 500, "value": -300 },
-        "valenport_yeomanry": { "through_0_310": 850, "value": -300 }
+        "valenport_guard":    { "through_0_311": 500, "value": -300 },
+        "valenport_yeomanry": { "through_0_311": 850, "value": -300 }
       }
     },
     {
@@ -343,8 +343,8 @@
       "class": "necromancer",
       "deities": ["malakor", "morvath"],
       "factions": {
-        "valenport_guard":    { "through_0_310": -1900, "value": -600 },
-        "valenport_yeomanry": { "through_0_310": 850,   "value": -600 }
+        "valenport_guard":    { "through_0_311": -1900, "value": -600 },
+        "valenport_yeomanry": { "through_0_311": 850,   "value": -600 }
       }
     },
     {
@@ -352,7 +352,7 @@
       "class": "necromancer",
       "deities": ["nyssara"],
       "factions": {
-        "order_of_the_dawnwarden": { "through_0_310": -800, "value": -600 }
+        "order_of_the_dawnwarden": { "through_0_311": -800, "value": -600 }
       }
     }
   ],

@@ -100,7 +100,7 @@ pub(crate) struct LocalStart {
 #[serde(deny_unknown_fields)]
 struct RevisedStart {
     // Historical baseline, independent of later edits to class or deity data.
-    through_0_310: f32,
+    through_0_311: f32,
     value: f32,
 }
 
@@ -118,7 +118,7 @@ impl LocalStart {
         }
         for (id, start) in &self.factions {
             if let Some(v) = c.standing.get_mut(id) {
-                if *v == start.through_0_310 {
+                if *v == start.through_0_311 {
                     *v = start.value;
                 }
             }
@@ -546,7 +546,7 @@ impl Rules {
                             "local_starts: duplicate starting standing for {id}"
                         ));
                     }
-                    for v in [start.through_0_310, start.value] {
+                    for v in [start.through_0_311, start.value] {
                         if !(fx.range.min..=fx.range.max).contains(&v) {
                             return e(format!(
                                 "local_starts: {id} standing {v} outside faction range"

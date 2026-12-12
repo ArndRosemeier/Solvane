@@ -557,7 +557,7 @@ impl SaveDir {
     pub fn decode_character(&self, text: &str, game: &str) -> Result<CharacterSave, SaveError> {
         let mut c = CharacterSave::from_json(text, game)?;
         if c.game.strip_prefix("0.").is_some_and(|v| {
-            v.len() == 3 && v.parse::<u16>().is_ok_and(|n| n <= 310)
+            v.len() == 3 && v.parse::<u16>().is_ok_and(|n| n <= 311)
         }) {
             for start in &self.local_starts {
                 if start.update_original(&mut c) {

@@ -94,7 +94,7 @@ fn valenport_watches_human_necromancers_of_every_permitted_faith() {
         let c = r
             .new_character(
                 &new("Aerith", "human", "necromancer", deity, 1.7),
-                "0.311",
+                "0.312",
                 1,
             )
             .unwrap();
@@ -174,7 +174,7 @@ fn valenport_only_corrects_exact_old_starts_and_only_once() {
         let mut c = r
             .new_character(
                 &new("Aerith", "human", "necromancer", faith, 1.7),
-                "0.310",
+                "0.311",
                 1,
             )
             .unwrap();
@@ -183,7 +183,7 @@ fn valenport_only_corrects_exact_old_starts_and_only_once() {
         if faith == Some("nyssara") {
             c.standing.insert("order_of_the_dawnwarden".into(), -800.);
         }
-        let migrated = dir.decode_character(&c.to_json(), "0.311").unwrap();
+        let migrated = dir.decode_character(&c.to_json(), "0.312").unwrap();
         assert_eq!(migrated.standing["valenport_guard"], new_guard);
         assert_eq!(migrated.standing["valenport_yeomanry"], new_guard);
         assert_eq!(migrated.standing["order_of_the_dawnwarden"], -600.);
@@ -196,20 +196,20 @@ fn valenport_only_corrects_exact_old_starts_and_only_once() {
         c.game = "0.074".into();
         c.standing.insert("valenport_guard".into(), old_guard - 0.5);
         c.standing.insert("order_of_the_dawnwarden".into(), -799.5);
-        let mut back = dir.decode_character(&c.to_json(), "0.311").unwrap();
+        let mut back = dir.decode_character(&c.to_json(), "0.312").unwrap();
         assert_eq!(back.standing["valenport_guard"], old_guard - 0.5);
         assert_eq!(back.standing["order_of_the_dawnwarden"], -799.5);
         assert_eq!(back.standing["valenport_yeomanry"], new_guard);
         back.standing.insert("valenport_guard".into(), old_guard);
         back.standing.insert("order_of_the_dawnwarden".into(), -800.);
-        assert_eq!(dir.decode_character(&back.to_json(), "0.312").unwrap(), back);
+        assert_eq!(dir.decode_character(&back.to_json(), "0.313").unwrap(), back);
     }
     // A traveller's unrelated standing may happen to equal an old default.
     let mut elf = r
-        .new_character(&new("Aerith", "elf", "wizard", None, 1.8), "0.310", 1)
+        .new_character(&new("Aerith", "elf", "wizard", None, 1.8), "0.311", 1)
         .unwrap();
     elf.standing.insert("valenport_guard".into(), -1900.);
-    assert_eq!(dir.decode_character(&elf.to_json(), "0.311").unwrap(), elf);
+    assert_eq!(dir.decode_character(&elf.to_json(), "0.312").unwrap(), elf);
 }
 
 #[test]
