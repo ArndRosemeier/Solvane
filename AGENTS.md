@@ -12,6 +12,18 @@ shaders with looks as data. This file adds what is particular to Solvane.
   (`Cargo.toml`: the `engine` dependency and the `wgpu`/`wgpu-core` patches, bumped together).
   When Engine lacks something, add it to Engine as a general feature, not a Solvane workaround.
 
+## Canonical spine
+
+| Task | Use | Guard |
+| --- | --- | --- |
+| Apply a player action | `Host::apply_intent` | `running_forward_goes_where_the_player_faces` |
+| Check whether a session has a party | `Host::in_party` | `party_chat_reaches_the_companion_and_its_reply_returns_through_the_host` |
+| Send a guest action | `GuestSide::act` | `party_chat_reaches_the_companion_and_its_reply_returns_through_the_host` |
+| Interpret an addressed travel request | `Travel::hear` on the guest | `party_chat_bounds_and_addresses` |
+| Route window input | Engine `ui.window` | `windows_go_through_ui_window`, `party_chat_keyboard_focus_send_and_cancel` |
+
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for party message flow.
+
 ## Running the game in a test
 
 [docs/TESTING.md](docs/TESTING.md) is the guide for any agent that runs the game to check a change:

@@ -48,9 +48,7 @@ pub struct WorldLife {
 /// (`data/world/<map>/pockets.json`) and 30 m round each.
 pub fn story_keep_outs(data: &Path, map_id: &str) -> Result<Vec<KeepOut>, String> {
     let path = data.join("world").join(map_id).join("pockets.json");
-    let text = std::fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
-    let file: PocketsFile =
-        serde_json::from_str(&text).map_err(|e| format!("{}: {e}", path.display()))?;
+    let file: PocketsFile = crate::data_file::read_json(&path)?;
     Ok(file
         .pockets
         .iter()
@@ -247,9 +245,7 @@ struct RaresFile {
 /// The named rares of map `map_id`.
 pub fn load_rares(data: &Path, map_id: &str) -> Result<Vec<Rare>, String> {
     let path = data.join("world").join(map_id).join("rares.json");
-    let text = std::fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
-    let file: RaresFile =
-        serde_json::from_str(&text).map_err(|e| format!("{}: {e}", path.display()))?;
+    let file: RaresFile = crate::data_file::read_json(&path)?;
     Ok(file.rares)
 }
 

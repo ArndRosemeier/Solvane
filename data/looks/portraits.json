@@ -1,0 +1,12 @@
+{
+  "human":     {"stubble":{"body":"f","texture":"134","skin":[99,57,38],"jaw":true},"scatter":[0.39,0.19,0.13],"through":0.24,"warmth":0.85,"variation":0.65,"roughness":1.03,"detail":0.88,"tunic":"#235563","trim":"#d6ac61"},
+  "elf":       {"hair":{"f":"Hair_L_StraightBangs","m":"Hair_M_Layered"},"scatter":[0.42,0.24,0.19],"through":0.32,"warmth":0.72,"variation":0.32,"roughness":1.00,"detail":0.72,"tunic":"#25476e","trim":"#d2dbe4"},
+  "dwarf":     {"hair":{"m":"Hair_M_TwistedBraids"},"scatter":[0.37,0.17,0.10],"through":0.17,"warmth":1.00,"variation":0.94,"roughness":1.12,"detail":1.10,"tunic":"#7b3230","trim":"#e6bb6e"},
+  "halfling":  {"hair":{"f":"Hair_M_BobStraight"},"scatter":[0.42,0.18,0.12],"through":0.26,"warmth":1.00,"variation":0.76,"roughness":1.05,"detail":0.87,"tunic":"#53633b","trim":"#e5bf74"},
+  "sylvan":    {"scatter":[0.29,0.28,0.12],"through":0.25,"warmth":0.32,"variation":0.92,"roughness":1.20,"detail":1.08,"tunic":"#315347","trim":"#d1ac6d"},
+  "giantkin":  {"stubble":{"body":"f","texture":"031","skin":[151,137,142],"jaw":false},"scatter":[0.23,0.21,0.20],"through":0.12,"warmth":0.38,"variation":0.87,"roughness":1.14,"detail":1.15,"tunic":"#435067","trim":"#b9d1da"},
+  "orc":       {"scatter":[0.33,0.19,0.08],"through":0.17,"warmth":0.48,"variation":1.00,"roughness":1.15,"detail":1.11,"tunic":"#723c30","trim":"#dea556"},
+  "goblin":    {"scatter":[0.32,0.25,0.08],"through":0.30,"warmth":0.35,"variation":0.92,"roughness":1.02,"detail":1.05,"tunic":"#5d443c","trim":"#d5a848"},
+  "drakeborn": {"scatter":[0.28,0.14,0.07],"through":0.10,"warmth":0.18,"variation":0.85,"roughness":1.00,"detail":1.18,"tunic":"#3d3744","trim":"#e29e57"},
+  "umbral":    {"hair":{"f":"Hair_S_Updo","m":"Hair_S_LowPonytail"},"scatter":[0.32,0.17,0.32],"through":0.25,"warmth":0.34,"variation":0.54,"roughness":1.01,"detail":0.80,"tunic":"#523564","trim":"#c7bedf"}
+}

@@ -58,6 +58,14 @@ const LEVEE_BACK: f32 = 0.5;
 /// How far a town's pad takes to rise from its own level to a river's bank
 /// top beside it (a gentle slope up to the riverside, not a step).
 const TOWN_RISE_M: f32 = 60.0;
+/// The steepest a river runs on its way into the sea (m per m): it cuts its
+/// valley down to a lowland river's grade instead of falling down the
+/// coast's last rise (the Valen at Valenport fell 11 m in 400 m, a torrent
+/// that drew as white water from bank to bank).
+pub const MOUTH_GRADE: f32 = 0.004;
+/// How far up from the sea a river's last fall reaches, metres: the coast's
+/// last rise. Only the river up to the height it holds here is graded.
+pub const COAST_FALL_M: f32 = 600.0;
 /// How deep a ford is.
 const FORD_DEPTH: f32 = 0.35;
 /// Spacing of the densified river and road lines.
@@ -740,12 +748,29 @@ impl Continent {
             let sd = self.map.seed ^ 0x6A11;
             let g = fbm2(sd, x / 26.0, z / 26.0, 3) * 0.5 + 0.5;
             let gully = smoothstep(0.55, 0.8, g) * (shore * 1.6 + 6.0);
-            let dc = dc - gully;
+            // Seen from afar: big coves bitten into the land every few
+            // hundred metres, and stretches where the cliff gives way to a
+            // steep green slope, so the coast is no single even wall.
+            let c = fbm2(sd ^ 11, x / 160.0, z / 160.0, 2) * 0.5 + 0.5;
+            let cove = smoothstep(0.6, 0.85, c) * 90.0;
+            // Green slopes: the face lies back far enough (under ~40 degrees
+            // at its steepest) that grass holds and no rock paint takes it.
+            let sl = fbm2(sd ^ 13, x / 200.0, z / 200.0, 2) * 0.5 + 0.5;
+            let shore = shore * (1.0 + 14.0 * smoothstep(0.55, 0.78, sl));
+            let dc = dc - gully - cove;
             let f = 0.3 + 0.35 * (fbm2(sd ^ 3, x / 70.0, z / 70.0, 2) * 0.5 + 0.5);
             let bench = 0.12 + 0.12 * (fbm2(sd ^ 7, x / 33.0, z / 33.0, 2) * 0.5 + 0.5);
             let lower = smoothstep(0.0, shore * f, dc) * f;
             let upper = smoothstep(shore * (f + bench), shore * (1.0 + bench), dc) * (1.0 - f);
-            (dc, lower + upper)
+            // The cliff's height rises and falls along the coast: where it
+            // is low, the land climbs on inland over a long green brow, so
+            // the line of the top is no ruler edge seen from the sea.
+            let k = fbm2(sd ^ 17, x / 260.0, z / 260.0, 2) * 0.5 + 0.5;
+            let k = 0.3 + 0.7 * smoothstep(0.3, 0.7, k);
+            let k = k + (1.0 - k) * smoothstep(40.0, 280.0, dc);
+            let low = beach + dc.max(0.0) * 0.02;
+            let h = low + (h - low) * k;
+            return low + (h - low) * (lower + upper);
         } else {
             (dc, smoothstep(0.0, shore, dc))
         };
@@ -790,17 +815,15 @@ impl Continent {
     /// Layer 5: pads under settlements and camps.
     fn padded(&self, x: f32, z: f32) -> f32 {
         let mut h = self.laked(x, z);
-        // A river running by: the pad rises to its bank top towards it, so
-        // a town never lies below the water beside it (Valenport, Arnd
-        // 2026-12-11).
-        let bank = self
-            .river_at(x, z)
-            .filter(|r| !r.in_lake && r.surface > self.map.frame.sea_level_m + 0.05)
-            .map(|r| {
-                let edge = r.width_m * 0.5 + BANK_M + LEVEE_TOP_M;
-                let k = 1.0 - smoothstep(edge, edge + TOWN_RISE_M, r.distance);
-                (r.surface + BANK_RISE, k)
-            });
+        // A river running by: the pad meets its bank top towards it, so a
+        // town never lies below the water beside it (Valenport, Arnd
+        // 2026-12-11) nor stands over it as a wall (the Valen's mouth,
+        // 2026-12-12): it slopes up or down to the levee over TOWN_RISE_M.
+        let bank = self.river_at(x, z).filter(|r| !r.in_lake).map(|r| {
+            let edge = r.width_m * 0.5 + BANK_M + LEVEE_TOP_M;
+            let k = 1.0 - smoothstep(edge, edge + TOWN_RISE_M, r.distance);
+            (r.surface + BANK_RISE, k)
+        });
         for p in &self.map.places {
             if p.ground != "pad" || p.in_map.is_some() {
                 continue;
@@ -812,7 +835,7 @@ impl Continent {
             if d2 < outer * outer {
                 let mut level = self.laked(p.at[0], p.at[1]);
                 if let Some((top, k)) = bank {
-                    level += (top - level).max(0.0) * k;
+                    level += (top - level) * k;
                 }
                 let w = 0.85 * (1.0 - smoothstep(r * 0.8, outer, d2.sqrt()));
                 h += (level - h) * w;
@@ -1898,6 +1921,12 @@ impl Continent {
             for s in &mut surface {
                 *s = s.max(end);
             }
+            // (Only a river that reaches the sea: one that ends on land
+            // keeps the land's own fall.)
+            let at_sea = self.coast_distance(mouth[0], mouth[1]) < r.width_m;
+            if into_lake.is_none() && ends_in(i).is_none() && at_sea {
+                graded_to_mouth(&line, &mut surface, end, MOUTH_GRADE);
+            }
             rivers[i] = Some(RiverLine {
                 id: r.id.clone(),
                 line,
@@ -2574,6 +2603,109 @@ mod tests {
         }
     }
 
+    /// A river that keeps its height to the coast and then falls down the
+    /// last rise into the sea cuts its valley down to a gentle grade
+    /// instead: a torrent there drew as white water from bank to bank
+    /// (the Valen at Valenport, 2026-12-11).
+    #[test]
+    fn a_river_runs_into_the_sea_at_a_gentle_grade() {
+        // 3.8 km at 11.6 m, then down to the sea over its last 200 m.
+        let line: Vec<P2> = (0..=400).map(|k| [k as f32 * 10.0, 0.0]).collect();
+        let mut surface: Vec<f32> = line
+            .iter()
+            .map(|p| {
+                if p[0] < 3800.0 {
+                    11.6
+                } else {
+                    11.6 * (4000.0 - p[0]) / 200.0
+                }
+            })
+            .collect();
+        graded_to_mouth(&line, &mut surface, 0.0, MOUTH_GRADE);
+        for k in 1..line.len() {
+            let fall = (surface[k - 1] - surface[k]) / 10.0;
+            assert!(
+                fall <= MOUTH_GRADE + 1e-5,
+                "the river falls {fall:.4} per m at x {}",
+                line[k][0]
+            );
+            assert!(surface[k] <= surface[k - 1] + 1e-6, "the river runs uphill");
+        }
+        assert_eq!(
+            surface[0], 11.6,
+            "the river far from the sea keeps its height"
+        );
+        assert!(surface[400].abs() < 1e-6);
+        // A river from the hills keeps its own fall above the coast's rise.
+        let line: Vec<P2> = (0..=3000).map(|k| [k as f32 * 10.0, 0.0]).collect();
+        let mut surface: Vec<f32> = line
+            .iter()
+            .map(|p| {
+                if p[0] < 26000.0 {
+                    268.0 - p[0] * 0.01
+                } else {
+                    8.0 * (30000.0 - p[0]) / 4000.0
+                }
+            })
+            .collect();
+        let before = surface.clone();
+        graded_to_mouth(&line, &mut surface, 0.0, MOUTH_GRADE);
+        for k in 0..line.len() {
+            if line[k][0] < 26000.0 {
+                assert_eq!(
+                    surface[k], before[k],
+                    "the river up in the hills was cut at x {}",
+                    line[k][0]
+                );
+            }
+        }
+    }
+
+    /// A town on a rise above a river: its pad must not stand as a wall
+    /// over the river's levee, but slope down to the bank (the Valen's
+    /// mouth at Valenport rose as a 4 m cobble cliff, 2026-12-12).
+    #[test]
+    fn a_town_above_a_river_slopes_down_to_its_bank() {
+        let map: WorldMap = serde_json::from_str(
+            r##"{
+            "id": "t", "seed": 7, "bounds": [-1200, -1200, 1200, 1200],
+            "frame": {"x": "east", "z": "south", "sea_level_m": 0},
+            "land": {"blend_m": 120, "relief_scale_m": 900, "relief_octaves": 1,
+                     "shore_m": 250, "cliff_shore_m": 40},
+            "coast": [[-1150, -1150], [1150, -1150], [1150, 1150], [-1150, 1150]],
+            "regions": [{"id": "r", "name": "R", "levels": [1, 5], "biome": "r",
+                "outline": [[[-1200, -1200], [1200, -1200], [1200, 1200], [-1200, 1200]]],
+                "base_m": 30, "relief_m": 0, "cliffs": false, "colour": "#888888", "alpha": true}],
+            "ridges": [{"id": "rise", "line": [[-900, 190], [900, 190]], "height_m": 10, "half_width_m": 90}],
+            "rivers": [{"id": "v", "name": "V", "line": [[-800, 0], [800, 0]],
+                "width_m": 20, "depth_m": 2, "valley_m": 120}],
+            "lakes": [], "roads": [], "maps": [],
+            "places": [{"id": "town", "name": "Town", "kind": "settlement", "region": "r",
+                "at": [0, 170], "footprint_m": 150, "ground": "pad", "size": "town"}]
+        }"##,
+        )
+        .expect("map");
+        let c = Continent::new(map, None, 32.0);
+        let r = c.river_at(0.0, 0.0).expect("river");
+        assert!(
+            c.laked(0.0, 170.0) > r.surface + 3.0,
+            "the town should stand well above the river (the case to test)"
+        );
+        for x in [-60.0f32, 0.0, 60.0] {
+            // From the water's edge up to the town.
+            let mut z = r.width_m * 0.5;
+            while z < 160.0 {
+                let (a, b) = (c.height(x, z), c.height(x, z + 2.0));
+                assert!(
+                    (b - a).abs() <= 1.0,
+                    "the ground between the river and the town at ({x}, {z}) rises {:.2} m in 2 m",
+                    b - a
+                );
+                z += 2.0;
+            }
+        }
+    }
+
     /// A town beside a river on a crest: the pad pulls the land to the
     /// town centre's height, 4 m under the river. The river must still be
     /// held by its banks all along, or the water window floods the town
@@ -2648,5 +2780,30 @@ mod tests {
                 );
             }
         }
+    }
+}
+
+/// Lowers the last fall of a river into the sea to `grade`: the stretch
+/// whose water stands no higher than it does `COAST_FALL_M` from the mouth
+/// (the coast's last rise) runs at most `grade` above the mouth's level
+/// `end`. The river further up keeps its own fall, gorges and rapids.
+fn graded_to_mouth(line: &[P2], surface: &mut [f32], end: f32, grade: f32) {
+    let n = line.len();
+    let mut along = vec![0.0f32; n];
+    for k in (0..n.saturating_sub(1)).rev() {
+        along[k] = along[k + 1] + (line[k + 1][0] - line[k][0]).hypot(line[k + 1][1] - line[k][1]);
+    }
+    let Some(top) = (0..n)
+        .rev()
+        .find(|&k| along[k] >= COAST_FALL_M)
+        .map(|k| surface[k])
+    else {
+        return;
+    };
+    for k in (0..n).rev() {
+        if surface[k] > top + 1e-4 {
+            break;
+        }
+        surface[k] = surface[k].min(end + grade * along[k]);
     }
 }

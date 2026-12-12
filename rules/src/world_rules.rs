@@ -250,6 +250,9 @@ pub struct Recovery {
     pub price: Option<String>,
     #[serde(default, rename = "where")]
     pub place: Option<String>,
+    /// How close one must come (metres): the walk back to the stone.
+    #[serde(default)]
+    pub reach: Option<f32>,
     #[serde(default)]
     pub note: String,
 }

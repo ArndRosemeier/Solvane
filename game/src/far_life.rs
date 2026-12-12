@@ -53,20 +53,17 @@ impl FarLife {
             }
         }
         let (tx, rx) = mpsc::channel();
-        std::thread::Builder::new()
-            .name("far bodies".into())
-            .spawn(move || {
-                engine::parallel::background_thread();
-                for (id, model) in todo {
-                    if tx
-                        .send((id, FarModel::simplify(&model, FAR_DETAIL)))
-                        .is_err()
-                    {
-                        return;
-                    }
+        engine::parallel::spawn_background("far bodies", move || {
+            for (id, model) in todo {
+                if tx
+                    .send((id, FarModel::simplify(&model, FAR_DETAIL)))
+                    .is_err()
+                {
+                    return;
                 }
-            })
-            .map_err(|e| format!("far bodies thread: {e}"))?;
+            }
+        })
+        .map_err(|e| format!("far bodies thread: {e}"))?;
         Ok(FarLife {
             ready: rx,
             crowds: BTreeMap::new(),

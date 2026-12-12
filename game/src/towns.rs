@@ -831,29 +831,26 @@ impl NearTowns {
             if let Some(k) = self.nearest_far(near, reach) {
                 let (towns, look) = (self.towns.clone(), self.look());
                 let shelf = self.livestock.as_ref().map(|l| l.shelf());
-                let build = std::thread::Builder::new()
-                    .name("solvane-town".into())
-                    .spawn(move || {
-                        engine::parallel::background_thread();
-                        let Some(planned) = towns.planned(k) else {
-                            return Ok(None);
-                        };
-                        let land = &towns.land;
-                        let height = |x: f64, z: f64| land.height(x as f32, z as f32) as f64;
-                        let town = prepare_town(&planned.plan, &height, look, true)?;
-                        let lights = InsideLights::of(&planned.plan);
-                        // The animal models are read here, not in a frame.
-                        let herds = (shelf.as_ref())
-                            .map(|s| s.prepare(&planned.plan))
-                            .transpose()?;
-                        Ok(Some(Built {
-                            planned,
-                            town,
-                            lights,
-                            herds,
-                        }))
-                    })
-                    .map_err(|e| EngineError::InvalidValue(format!("a town's thread: {e}")))?;
+                let build = engine::parallel::spawn_background("solvane-town", move || {
+                    let Some(planned) = towns.planned(k) else {
+                        return Ok(None);
+                    };
+                    let land = &towns.land;
+                    let height = |x: f64, z: f64| land.height(x as f32, z as f32) as f64;
+                    let town = prepare_town(&planned.plan, &height, look, true)?;
+                    let lights = InsideLights::of(&planned.plan);
+                    // The animal models are read here, not in a frame.
+                    let herds = (shelf.as_ref())
+                        .map(|s| s.prepare(&planned.plan))
+                        .transpose()?;
+                    Ok(Some(Built {
+                        planned,
+                        town,
+                        lights,
+                        herds,
+                    }))
+                })
+                .map_err(|e| EngineError::InvalidValue(format!("a town's thread: {e}")))?;
                 self.stage[k] = Stage::Building(build);
             }
             return Ok(None);

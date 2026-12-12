@@ -18,8 +18,10 @@ use super::{Event, Host, Refused};
 use crate::intent::PlayerId;
 use serde::{Deserialize, Serialize};
 use solvane_rules::inventory::{ItemOp, Loc, Thing};
-use solvane_rules::trade::{Market, Ware, DAY_S};
+use solvane_rules::trade::{Market, SoldOff, Ware};
 use std::collections::BTreeMap;
+
+pub use solvane_rules::trade::Sold;
 
 /// Things kept on a player's buy-back list.
 pub const BUYBACK_KEPT: usize = 12;
@@ -50,15 +52,6 @@ impl TradeOp {
             | TradeOp::Repair { vendor, .. } => vendor,
         }
     }
-}
-
-/// A thing a player sold, and what they were paid for it.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-pub struct Sold {
-    pub thing: Thing,
-    pub count: u32,
-    pub price: u64,
-    pub durability: f32,
 }
 
 /// A vendor's table for one day.
@@ -105,9 +98,52 @@ impl Host {
         }
     }
 
+    /// The world clock (seconds of world time, `WorldSave::clock_s`): the
+    /// game sets it every frame, so the day a table belongs to is the
+    /// world's day and still means that day after a save is loaded.
+    pub fn set_clock(&mut self, clock_s: f64) {
+        self.clock_s = clock_s;
+    }
+
+    /// The world clock as last set ([`Host::set_clock`]).
+    pub fn clock_s(&self) -> f64 {
+        self.clock_s
+    }
+
     /// The Solvanic day now (tables are laid out anew each day).
     pub fn trade_day(&self) -> u64 {
-        (self.time_s() as f64 / DAY_S) as u64
+        self.rules.world.time_of(self.clock_s).0
+    }
+
+    /// Seconds of world time until the tables are laid out anew.
+    pub fn restock_in_s(&self) -> f64 {
+        let day_s = self.rules.world.clock.day_s;
+        day_s - self.clock_s.rem_euclid(day_s)
+    }
+
+    /// What was taken off vendors' tables today, for the world's save.
+    pub fn sold_off(&self) -> Vec<SoldOff> {
+        let day = self.trade_day();
+        (self.trading.sold.iter())
+            .filter(|((_, d), _)| *d == day)
+            .map(|((vendor, day), wares)| SoldOff {
+                vendor: vendor.clone(),
+                day: *day,
+                wares: wares.clone(),
+            })
+            .collect()
+    }
+
+    /// Puts back what a saved world had taken off vendors' tables (an
+    /// older day's sales are history and are left out).
+    pub fn restore_sold_off(&mut self, sold: &[SoldOff]) {
+        let day = self.trade_day();
+        for s in sold.iter().filter(|s| s.day >= day) {
+            (self.trading.sold.entry((s.vendor.clone(), s.day)))
+                .or_default()
+                .extend(s.wares.iter().copied());
+            self.trading.stalls.remove(&s.vendor);
+        }
     }
 
     /// Whether `who` may trade with `vendor` now, and at what price; the
@@ -492,5 +528,88 @@ mod tests {
         // Someone who does not trade is no vendor.
         h.set_quest_person("maren_holt", [30.0, 0.0, 1.0]);
         assert!(h.counter(me, "maren_holt").is_err());
+    }
+
+    #[test]
+    fn tables_bought_empty_and_buy_back_lists_come_back_from_the_saves() {
+        use solvane_rules::save::{Body, Look, NewCharacter, WorldSave};
+        let r = rules();
+        let deity = r.deities_of("human", "warrior").unwrap()[0].clone();
+        let n = NewCharacter {
+            name: "Ava".into(),
+            people: "human".into(),
+            class: "warrior".into(),
+            deity,
+            look: Look {
+                body: Body::F,
+                height_m: 1.7,
+                face_seed: 1,
+                face: Default::default(),
+                skin_tone: 0.0,
+                hair: String::new(),
+                beard: String::new(),
+                hair_colour: "#141212".into(),
+                eye_colour: "#e0b020".into(),
+                skin_colour: String::new(),
+            },
+            world: "Veridia".into(),
+            seed: 5,
+        };
+        let c = r.new_character(&n, "test", 1).unwrap();
+        let (mut h, _) = smithy();
+        let day_s = r.world.clock.day_s;
+        // Day 3 of the world, an hour in.
+        h.set_clock(3.0 * day_s + 3600.0);
+        let me = h.join_saved(&c, [0.0, 0.0, 2.0], 180.0).unwrap();
+        h.grant_coin(me, 100_000);
+        h.stall("odran_flint").unwrap();
+        let buy = Intent::Trade(TradeOp::Buy {
+            vendor: "odran_flint".into(),
+            ware: 0,
+            count: 1,
+        });
+        h.apply_intent(me, buy);
+        let name = h.stall_now("odran_flint").unwrap().wares[0]
+            .thing
+            .name()
+            .to_string();
+        let at = (h.inventory(me).unwrap().cells().into_iter())
+            .find(|(_, s)| s.is_some_and(|s| s.thing.name() == name))
+            .map(|(l, _)| l)
+            .unwrap();
+        h.apply_intent(
+            me,
+            Intent::Trade(TradeOp::Sell {
+                vendor: "odran_flint".into(),
+                from: at,
+                count: 1,
+            }),
+        );
+        assert_eq!(h.buyback(me).len(), 1);
+        let clock = h.clock_s();
+        let world = h.world_save(WorldSave::new("Veridia", "test", 1), clock, 2, "test");
+        assert_eq!(world.sold_off.len(), 1);
+        let ch = h
+            .character_save(me, &c, "Veridia", "m", 1.0, 2, "test")
+            .unwrap();
+        // Both survive the trip through their files.
+        let world = WorldSave::from_json(&world.to_json(), "test").unwrap();
+        let ch = solvane_rules::save::CharacterSave::from_json(&ch.to_json(), "test").unwrap();
+        assert_eq!(ch.buyback.len(), 1);
+
+        // A new session: the host starts its own count of ticks from zero.
+        let (mut h2, _) = smithy();
+        h2.restore_world(&world);
+        let me2 = h2.join_saved(&ch, [0.0, 0.0, 2.0], 180.0).unwrap();
+        assert_eq!(h2.buyback(me2), h.buyback(me), "the buy-back list is back");
+        assert_eq!(
+            h2.stall("odran_flint").unwrap().wares[0].left,
+            Some(0),
+            "what was bought stays gone that day"
+        );
+        // The next day the table is laid out anew.
+        h2.set_clock(4.0 * day_s + 1.0);
+        assert_ne!(h2.stall("odran_flint").unwrap().wares[0].left, Some(0));
+        assert!(h2.sold_off().is_empty());
     }
 }

@@ -10,6 +10,13 @@
 //! window. This test refuses such a read unless a `// raw pointer: <why>`
 //! comment just above says why it is safe (a release that ends our own
 //! drag, a right-click only counted on a hovered hit, a click sound).
+//!
+//! The window rule (Arnd, 2026-12-12: "a modal concept that is used
+//! everywhere"): every window, book and question is an Engine
+//! `ui.window(Window::..)`, which lays its floor, draws its frame and close
+//! button and takes Escape when it is on top. So nothing here lays a floor
+//! by hand (`ui.block`) or reads the Escape key itself: the game asks
+//! `frame.ui.escape_for_game()`.
 
 use std::path::Path;
 
@@ -31,13 +38,27 @@ const RAW: [&str; 14] = [
     "button_down(",
 ];
 
+/// What a window does through `ui.window`, never by hand.
+const BY_HAND: [&str; 2] = [".block(", "Key::Escape)"];
+
+/// Files of another owner, moved over by them (neon's pockets: Solvane issue 253).
+const NOT_YET: [&str; 1] = ["pockets.rs"];
+
 /// How many lines above a read its `raw pointer:` note may stand.
 const NOTE_REACH: usize = 8;
 
-#[test]
-fn ui_clicks_go_through_hit_areas() {
+/// Whether `code` calls one of [`RAW`]. Looks only where a call opens (each
+/// `(`), so the whole source is scanned once: this test must stay under
+/// 100 ms in CI's unoptimised build.
+fn reads_a_button(code: &str) -> bool {
+    code.match_indices('(').any(|(at, _)| {
+        let before = &code[..=at];
+        RAW.iter().any(|r| before.ends_with(r))
+    })
+}
+
+fn sources() -> Vec<std::path::PathBuf> {
     let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
-    let mut bad = vec![];
     let mut files = vec![];
     let mut dirs = vec![src];
     while let Some(d) = dirs.pop() {
@@ -51,15 +72,66 @@ fn ui_clicks_go_through_hit_areas() {
         }
     }
     assert!(files.len() > 20, "found only {} sources", files.len());
-    for p in files {
+    files
+}
+
+#[test]
+fn windows_go_through_ui_window() {
+    let mut bad = vec![];
+    for p in sources() {
+        let name = p.file_name().and_then(|n| n.to_str()).unwrap_or("");
+        if name == "click_rule.rs" || NOT_YET.contains(&name) {
+            continue;
+        }
+        let text = std::fs::read_to_string(&p).unwrap();
+        if !BY_HAND.iter().any(|r| text.contains(r)) {
+            continue;
+        }
+        for (n, l) in text.lines().enumerate() {
+            let code = l.split("//").next().unwrap_or("");
+            if BY_HAND.iter().any(|r| code.contains(r)) {
+                bad.push(format!("{}:{}: {}", p.display(), n + 1, l.trim()));
+            }
+        }
+    }
+    assert!(
+        bad.is_empty(),
+        "a window floor or Escape by hand; use ui.window(Window::titled/book/glass/bare(..)) \
+         (its `closed` is the close button or Escape) and frame.ui.escape_for_game():\n{}",
+        bad.join("\n")
+    );
+}
+
+#[test]
+fn ui_clicks_go_through_hit_areas() {
+    let mut bad = vec![];
+    for p in sources() {
         if p.file_name().is_some_and(|n| n == "click_rule.rs") {
             continue;
         }
         let text = std::fs::read_to_string(&p).unwrap();
+        // Search the whole text for each call (fast), then look at its line.
+        let mut hits: Vec<usize> = RAW
+            .iter()
+            .flat_map(|r| text.match_indices(r).map(|(i, _)| i))
+            .collect();
+        if hits.is_empty() {
+            continue;
+        }
+        hits.sort_unstable();
         let lines: Vec<&str> = text.lines().collect();
-        for (n, l) in lines.iter().enumerate() {
+        let mut starts = vec![0usize];
+        starts.extend(text.match_indices('\n').map(|(i, _)| i + 1));
+        let mut last = usize::MAX;
+        for at in hits {
+            let n = starts.partition_point(|s| *s <= at) - 1;
+            if n == last {
+                continue;
+            }
+            last = n;
+            let l = lines[n];
             let code = l.split("//").next().unwrap_or("");
-            if !RAW.iter().any(|r| code.contains(r)) {
+            if !reads_a_button(code) {
                 continue;
             }
             let noted = lines[n.saturating_sub(NOTE_REACH)..=n]

@@ -1,0 +1,462 @@
+{
+  "passed": true,
+  "status": "passed",
+  "problems": [],
+  "program": "Solvane",
+  "engine": "0.293",
+  "gpu": "NVIDIA GeForce RTX 5070 (Vulkan)",
+  "frames": 1300,
+  "sim_seconds": 27.64975,
+  "wall_seconds": 61.6890628,
+  "loading_seconds": 19.0379141,
+  "wall_seconds_after_loading": 42.65114870000001,
+  "window": [
+    2000,
+    1125
+  ],
+  "screenshot": "C:\\Projekte\\Solvane-services\\target\\verify\\solvane_game\\screenshot.png",
+  "image": null,
+  "checks": {
+    "a gravestone stood where the player fell": {
+      "ok": true,
+      "runs": 612,
+      "failures": 0,
+      "first_failure_frame": null
+    },
+    "a weapon is in the hand": {
+      "ok": true,
+      "runs": 1300,
+      "failures": 0,
+      "first_failure_frame": null
+    },
+    "cats stand on the land": {
+      "ok": true,
+      "runs": 1300,
+      "failures": 0,
+      "first_failure_frame": null
+    },
+    "mobs keep out of the camp fires": {
+      "ok": true,
+      "runs": 66300,
+      "failures": 0,
+      "first_failure_frame": null
+    },
+    "mobs stand on the land": {
+      "ok": true,
+      "runs": 66300,
+      "failures": 0,
+      "first_failure_frame": null
+    },
+    "release woke the player at the bind point": {
+      "ok": true,
+      "runs": 612,
+      "failures": 0,
+      "first_failure_frame": null
+    },
+    "the echo stayed torn until the stone was reached": {
+      "ok": true,
+      "runs": 612,
+      "failures": 0,
+      "first_failure_frame": null
+    },
+    "the player stays on the land": {
+      "ok": true,
+      "runs": 1300,
+      "failures": 0,
+      "first_failure_frame": null
+    },
+    "walking back to the stone recovered it": {
+      "ok": true,
+      "runs": 612,
+      "failures": 0,
+      "first_failure_frame": null
+    }
+  },
+  "values": {
+    "anim_state": "idle",
+    "anim_states_seen": "death get_up idle run walk",
+    "bard_weaves": 0,
+    "belt_lantern": false,
+    "bird takeoffs": 0,
+    "bot_phase": "Approach",
+    "bot_used": "",
+    "butterflies": 26,
+    "camera under a roof": "0.00",
+    "camp_fires": 29,
+    "cat coats": "",
+    "cats": 0,
+    "cats asleep": 0,
+    "cats perched": 0,
+    "character": "metahuman",
+    "chart_cells": 458,
+    "chart_places": 0,
+    "clip_bake_s": 0.025980500504374504,
+    "coin": 0,
+    "combat_clips": 32,
+    "coop_code": "",
+    "corpses with loot": "",
+    "death step": 5,
+    "doorway_crossings": 0,
+    "doorways_open": 1,
+    "doorways_opened": 1,
+    "dungeon_lamps": 43,
+    "dungeon_props": 83,
+    "eye_stops": 0.2281704843044281,
+    "face morphs": true,
+    "far_bodies": 14,
+    "far_meshes": 69,
+    "far_views": 1,
+    "farm animals": 0,
+    "feet": "-178.9 33.4 -32.7",
+    "fight_s": 0.0,
+    "fireflies": 0,
+    "folk_towns": "",
+    "footsteps": 18,
+    "frames that took a slice of a town": 0,
+    "friends_joined": 0,
+    "ground_ready": true,
+    "held parts": 2,
+    "herds": 0,
+    "hits_seen": 1,
+    "hud_cpu_ms_avg": "1.67",
+    "humanoid_looks": 9,
+    "hunt": "tries 0 prey None hunted false who 0",
+    "in_combat": false,
+    "intents": 8,
+    "item events": "t60 equipped | t60 equipped | t230 equipped",
+    "items worn": 17,
+    "kills": 0,
+    "level": 10,
+    "levels_gained": 0,
+    "loading_frames": 820,
+    "loading_longest_gap_s": 0.25327399373054504,
+    "log_tail": "You touch your gravestone. Your echo returns to you. 207 of your Ashen debt is lifted | You rise again | You wake at your bind point. Walk back to your gravestone, rest at an inn, or see a temple's grave-keeper to recover it | Cheat: You died | You have fallen. A gravestone marks the spot. Your echo is torn: your gear serves you less until you recover it | Death leaves an Ashen debt: 414 experience to work off",
+    "loot glints": 0,
+    "map_tiles_shown": 0,
+    "mob_states_seen": "chant idle laugh sit talk walk watch",
+    "mobs held by solids": 0,
+    "moon_0": "el 3 bearing 121",
+    "moon_1": "el -42 bearing 135",
+    "most_looking_at_targets": 0,
+    "moths": 0,
+    "moved_m": 39.96149444580078,
+    "music": "suncoast_2",
+    "music_battle": false,
+    "muted": true,
+    "named_up": "Cackling Mazra",
+    "others_drawn": 0,
+    "piece_meshes": 447,
+    "planned_camps": 421,
+    "planned_clashes": 3,
+    "planned_pockets": 673,
+    "player_hp": 497.40399169921875,
+    "quest_givers": 0,
+    "rift_open_frames": 0,
+    "rifts_opened": 0,
+    "sheet armour": 1043.0,
+    "sheet weapon dps": 18.5,
+    "site": "The Broken Aqueduct",
+    "sites_arrived": 2,
+    "sky_exposure": 1.0180001258850098,
+    "sky_hour": 16.500308990478516,
+    "sky_light": "0.916 0.696 0.447 amb 0.228",
+    "songbirds": 35,
+    "sound_beds": 1,
+    "sound_calls": 0,
+    "sound_sources": 79,
+    "sounds_of_the_fight": 6,
+    "sounds_played": 45,
+    "speed": 0.0,
+    "spell_effects_played": 1,
+    "stepped out of solids": 0,
+    "target marks shown": 0,
+    "things carried": 0,
+    "top_bar_buttons": 6,
+    "town last steps: lights, livestock, cats, smoke (ms)": "[0.0, 0.0, 0.0, 0.0]",
+    "towns in the world": 0,
+    "towns that came in while playing": 0,
+    "towns that left the world": 0,
+    "towns_near_start": 0,
+    "travel_nodes": 4,
+    "waits for the ground after being put down": 0,
+    "watch_guards": "0 up of 0",
+    "weather": "clear",
+    "weather_lightning": 0.0,
+    "weather_lightning_peak": 0.0,
+    "weather_lightning_strikes": 0,
+    "weather_meteors": 0,
+    "weather_outdoor_rain": 0.0,
+    "weather_rain": 0.0,
+    "weather_spot": "none",
+    "weather_star_ash": 0.0,
+    "weather_wetness": 0.0,
+    "wild alarms": 0,
+    "wild animals": 11,
+    "wild dead": 0,
+    "wild groups": 3,
+    "wild units": 0,
+    "wonder_lamps": 23,
+    "wonder_lights_awake": 0,
+    "wonders": 3,
+    "wonders_found": 0,
+    "world_camps_awake": "0 of 421",
+    "worst town slice (ms)": "0.0",
+    "xp": "166 / 4139",
+    "xp_debt": "207"
+  },
+  "settings": {
+    "width": 1376,
+    "height": 768,
+    "fullscreen": false,
+    "vsync": false,
+    "quality": "high",
+    "taa": true,
+    "msaa": null,
+    "tone_map": "agx",
+    "render_scale": 1.0,
+    "target_fps": 60.0,
+    "min_render_scale": 0.8,
+    "view_distance": null,
+    "audio": true,
+    "fixed_dt": null,
+    "whats_new_button": true
+  },
+  "env_overrides": [
+    "ENGINE_HEIGHT=900",
+    "ENGINE_VERIFY=C:\\Projekte\\Solvane-services\\target\\verify\\solvane_game",
+    "ENGINE_VERIFY_FRAMES=1300",
+    "ENGINE_VERIFY_SHOTS=400,560,800,1250",
+    "ENGINE_WIDTH=1600"
+  ],
+  "memory": {
+    "gpu_all_texture_mib": 1521,
+    "gpu_allocated_mib": 0,
+    "gpu_batches": 3029,
+    "gpu_buffer_mib": 1528,
+    "gpu_character_maps": 145,
+    "gpu_character_mib": 321,
+    "gpu_custom_materials": 7,
+    "gpu_geometry_mib": 726,
+    "gpu_geometry_pages": 54,
+    "gpu_instance_mib": 195,
+    "gpu_materials": 105,
+    "gpu_memory_blocks": 58,
+    "gpu_mesh_mib": 921,
+    "gpu_meshes": 3474,
+    "gpu_pages_live_mib": 726,
+    "gpu_skinned": 52,
+    "gpu_skinned_models": 13,
+    "gpu_table_slots": 106,
+    "gpu_texture_mib": 150,
+    "gpu_textures": 63,
+    "vram_budget_mib": 11175,
+    "vram_used_mib": 3300
+  },
+  "world": {
+    "entities": 26664,
+    "animated": 52,
+    "lamps": 109,
+    "bodies": 111,
+    "bodies_awake": 0,
+    "triggers": 0,
+    "joints": 0,
+    "characters": 1,
+    "labels_on_screen": 0,
+    "float_texts": 0,
+    "components": {
+      "Label": 51
+    },
+    "camera_eye": [
+      -185.02739,
+      36.486534,
+      -32.6749
+    ],
+    "camera_target": [
+      -184.03972,
+      36.3301,
+      -32.681683
+    ],
+    "first_entities": [
+      {
+        "id": 1,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      },
+      {
+        "id": 2,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 1
+      },
+      {
+        "id": 3,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 4
+      },
+      {
+        "id": 4,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      },
+      {
+        "id": 5,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 1
+      },
+      {
+        "id": 6,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 5
+      },
+      {
+        "id": 7,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      },
+      {
+        "id": 8,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 1
+      },
+      {
+        "id": 9,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 5
+      },
+      {
+        "id": 10,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      },
+      {
+        "id": 11,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      },
+      {
+        "id": 12,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      },
+      {
+        "id": 13,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      },
+      {
+        "id": 14,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      },
+      {
+        "id": 15,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      },
+      {
+        "id": 16,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      },
+      {
+        "id": 17,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 8
+      },
+      {
+        "id": 18,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 439
+      },
+      {
+        "id": 19,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      },
+      {
+        "id": 20,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 8
+      }
+    ]
+  }
+}

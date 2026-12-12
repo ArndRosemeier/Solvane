@@ -1,0 +1,100 @@
+{
+  "note": "Town services (thread 'Discuss trainers, banker and innkeepers', Arnd 2026-12-12): what a named person with `serves` (world/<continent>/quests.json people) does for a player standing near. Prices are economy.json prices at the player's level, moved by the person's faction like a vendor's (economy.json price_mods). The inn's room and the grave-keeper's recall are death.json recoveries. No rested XP (Arnd: not an always-on MMO). Data wins over the bible.",
+  "kinds": {
+    "innkeeper": {
+      "name": "Innkeeper",
+      "offers": [
+        "bind",
+        "room",
+        "meal"
+      ]
+    },
+    "grave_keeper": {
+      "name": "Grave-Keeper",
+      "offers": [
+        "recall"
+      ]
+    },
+    "banker": {
+      "name": "Banker",
+      "offers": [
+        "bank"
+      ]
+    },
+    "trainer": {
+      "name": "Guild Master",
+      "offers": [
+        "train"
+      ]
+    }
+  },
+  "room": {
+    "wake_hour": 7.0,
+    "note": "A night at the inn (price: death.json recovery inn_rest): the gravestone is recalled as that recovery says, health and power are full, and the night passes (the world clock moves on to wake_hour) when the player is alone at the table. In co-op the clock stays: a host's friends would lose their evening."
+  },
+  "meal": {
+    "price": "inn_meal",
+    "status": {
+      "id": "well_fed",
+      "duration": 2700,
+      "tags": [
+        "well_fed",
+        "food"
+      ],
+      "group": "food",
+      "mods": [
+        {
+          "stat": "max_hp_pct",
+          "value": 0.03
+        },
+        {
+          "stat": "regen_pct",
+          "value": 0.25
+        }
+      ]
+    },
+    "note": "A hot meal at the inn gives Well-Fed (economy.json consumables.food: 45 minutes, one food buff at a time) without a campfire. Cooking is parked, so for now the inn is where Well-Fed comes from."
+  },
+  "halls": {
+    "arms": {
+      "name": "Hall of Arms",
+      "classes": [
+        "warrior",
+        "paladin",
+        "monk"
+      ]
+    },
+    "faith": {
+      "name": "Hall of Faith",
+      "classes": [
+        "cleric",
+        "druid",
+        "shaman"
+      ]
+    },
+    "roads": {
+      "name": "Hall of Roads",
+      "classes": [
+        "ranger",
+        "rogue",
+        "bard"
+      ]
+    },
+    "arcane": {
+      "name": "Hall of the Arcane",
+      "classes": [
+        "wizard",
+        "magician",
+        "enchanter"
+      ]
+    },
+    "shadow": {
+      "name": "The Dusk Lodge",
+      "classes": [
+        "shadowknight",
+        "necromancer"
+      ]
+    }
+  },
+  "halls_note": "Five halls, one master each in a town (quests.json people with serves trainer and hall). The dark classes have their own lodge: open in Grom-Vash, behind a cellar door in Valenport (Arnd 2026-12-12)."
+}

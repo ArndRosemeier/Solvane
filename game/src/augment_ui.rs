@@ -9,7 +9,7 @@ use crate::host::Event;
 use crate::intent::{Intent, PlayerId};
 use engine::egui::{pos2, vec2, Align2, Pos2, Rect, Vec2};
 use engine::prelude::*;
-use engine::ui_skin::ButtonKind;
+use engine::ui_skin::{ButtonKind, Window};
 use solvane_rules::augments::{ranks, AugmentDef, Picks};
 use solvane_rules::data::{Ability, Cost, Resource};
 use solvane_rules::Rules;
@@ -326,19 +326,13 @@ impl AugmentUi {
         self.confirm = false;
     }
 
-    /// K (as bound in Settings) opens and closes the book, Escape closes it.
-    pub fn keys(&mut self, input: &Input, ctx: &engine::egui::Context, book: Key) {
+    /// K (as bound in Settings) opens and closes the book (Escape and the
+    /// close button shut its window, the question first).
+    pub fn keys(&mut self, input: &Input, book: Key) {
         self.key = crate::top_bar::key_name(book);
         if input.pressed(book) {
             self.open = !self.open;
             self.confirm = false;
-        }
-        if self.open && ctx.input(|i| i.key_pressed(engine::egui::Key::Escape)) {
-            if self.confirm {
-                self.confirm = false;
-            } else {
-                self.open = false;
-            }
         }
     }
 
@@ -397,8 +391,7 @@ impl AugmentUi {
         let ui = frame.ui.skin(&skin, now).design_height(900.0);
         let size = ui.size();
         if self.open {
-            let wheel = frame.ui.ctx().input(|i| i.smooth_scroll_delta.y);
-            self.screen(&ui, v, now, wheel, &mut out);
+            self.screen(&ui, v, now, &mut out);
         }
         if let Some((ability, left, total)) = v.busy {
             let name = self
@@ -431,7 +424,6 @@ impl AugmentUi {
         ui: &SkinUi,
         v: &BookView,
         now: f32,
-        wheel: f32,
         out: &mut Vec<Intent>,
     ) {
         let rules = self.rules;
@@ -441,7 +433,19 @@ impl AugmentUi {
         let age = now - self.opened_at;
         let fade = ease_out(age / 0.35);
         let full = Rect::from_min_size(Pos2::ZERO, size);
-        ui.block("augments", full);
+        let win = ui.window(Window::bare("augments", full).no_close_button());
+        let close = ui.round_button(
+            "augments-close",
+            pos2(lay.w - 50.0, 52.0),
+            20.0,
+            Glyph::Close,
+            "",
+        );
+        if win.closed || close.clicked {
+            self.open = false;
+            self.confirm = false;
+            return;
+        }
         // The backdrop fills the screen whatever its shape (cropped, never stretched).
         let bw = size.x.max(size.y * 16.0 / 9.0);
         let back = Rect::from_center_size(full.center(), vec2(bw, bw * 9.0 / 16.0));
@@ -488,8 +492,9 @@ impl AugmentUi {
             .floor()
             .max(1.0);
         let max_scroll = (abs.len() as f32 - visible).max(0.0);
-        let over_list = ui.pointer().is_some_and(|p| p.x < 360.0);
-        if over_list && wheel.abs() > 0.0 {
+        let list = Rect::from_min_max(pos2(0.0, lay.list_top), pos2(360.0, lay.list_bottom));
+        let wheel = ui.wheel_rect("augment-list", list).wheel.y;
+        if wheel.abs() > 0.0 {
             self.scroll = (self.scroll - wheel / 60.0).clamp(0.0, max_scroll);
         }
         self.scroll = self.scroll.clamp(0.0, max_scroll);
@@ -767,16 +772,6 @@ impl AugmentUi {
                 ui.skin().color("bad"),
             );
         }
-        let close = ui.round_button(
-            "augments-close",
-            pos2(lay.w - 50.0, 52.0),
-            20.0,
-            Glyph::Close,
-            "",
-        );
-        if close.clicked {
-            self.open = false;
-        }
     }
 
     /// The card on the right: one augment (what it does, its price, the
@@ -912,11 +907,16 @@ impl AugmentUi {
             self.confirm = false;
             return;
         };
-        ui.dim(0.5);
         let size = ui.size();
         let r = Rect::from_center_size(pos2(size.x * 0.5, 430.0), vec2(820.0, 470.0));
-        ui.block("aug-confirm", r);
-        ui.titled_panel(r, &format!("Change {}?", ab.name));
+        let title = format!("Change {}?", ab.name);
+        if ui
+            .window(Window::titled("aug-confirm", r, &title).modal().no_close_button())
+            .closed
+        {
+            self.confirm = false;
+            return;
+        }
         let now_ab = with_picks(rules, v.class, ab, old).unwrap_or_else(|| ab.clone());
         let icon = self.icon(v.class, &ab.id);
         for (col, title, a, picks) in [

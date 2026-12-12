@@ -12,7 +12,7 @@ use crate::host::Event;
 use crate::intent::{Intent, PlayerId};
 use engine::egui::{pos2, vec2, Align2, Rect};
 use engine::prelude::*;
-use engine::ui_skin::ButtonKind;
+use engine::ui_skin::{ButtonKind, Window};
 use solvane_rules::quests::{News, QuestBook, QuestLog, QuestRefusal, Reply};
 use solvane_rules::Rules;
 use std::path::Path;
@@ -152,11 +152,10 @@ impl QuestUi {
     }
 
     /// F talks to `near` (a person in reach), J toggles the journal (keys as
-    /// bound in Settings), Escape closes.
+    /// bound in Settings). Escape and the close buttons shut their windows.
     pub fn keys(
         &mut self,
         input: &Input,
-        ctx: &engine::egui::Context,
         near: Option<&str>,
         journal: Key,
         talk: Key,
@@ -171,13 +170,6 @@ impl QuestUi {
                 out.push(Intent::Hail {
                     person: p.to_string(),
                 });
-            }
-        }
-        if ctx.input(|i| i.key_pressed(engine::egui::Key::Escape)) {
-            if self.talk.is_some() {
-                self.talk = None;
-            } else {
-                self.journal = false;
             }
         }
         // Walking away ends the talk.
@@ -242,13 +234,17 @@ impl QuestUi {
         };
         let size = ui.size();
         let rect = Rect::from_min_size(pos2(size.x - 640.0, 110.0), vec2(560.0, self.talk_h));
-        ui.block("talk", rect.expand(16.0));
         // A new answer opens a fresh page, so the ink writes in again.
-        let page = ui.book(
+        let win = ui.window(Window::book(
             ("talk", t.person.as_str(), (t.since * 100.0) as i64),
             rect,
             false,
-        );
+        ));
+        if win.closed {
+            self.talk = None;
+            return;
+        }
+        let page = win.book.expect("a book window has pages");
         let l = rect.min + vec2(44.0, 40.0);
         let w = rect.width() - 88.0;
         ui.ink_label(
@@ -359,16 +355,6 @@ impl QuestUi {
         }
         // Next frame the page fits what it holds.
         self.talk_h = (y - rect.min.y + 44.0).clamp(300.0, 680.0);
-        let close = ui.round_button(
-            ("talk-close", t.person.as_str()),
-            rect.right_top() + vec2(-6.0, 6.0),
-            18.0,
-            Glyph::Close,
-            "",
-        );
-        if close.clicked {
-            self.talk = None;
-        }
         let _ = now;
     }
 
@@ -381,8 +367,12 @@ impl QuestUi {
     ) {
         let size = ui.size();
         let rect = Rect::from_center_size(pos2(size.x * 0.5, 450.0), vec2(1100.0, 640.0));
-        ui.block("journal", rect.expand(16.0));
-        let page = ui.book("journal", rect, true);
+        let win = ui.window(Window::book("journal", rect, true));
+        if win.closed {
+            self.journal = false;
+            return;
+        }
+        let page = win.book.expect("a book window has pages");
         let l = page.left.min + vec2(56.0, 44.0);
         let lw = page.left.width() - 112.0;
         ui.ink_label(
@@ -497,16 +487,6 @@ impl QuestUi {
             {
                 out.push(Intent::AbandonQuest(q.id.clone()));
             }
-        }
-        let close = ui.round_button(
-            "journal-close",
-            rect.right_top() + vec2(-6.0, 6.0),
-            18.0,
-            Glyph::Close,
-            "",
-        );
-        if close.clicked {
-            self.journal = false;
         }
     }
 }

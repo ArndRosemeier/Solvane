@@ -86,7 +86,7 @@ impl HubConfig {
 }
 
 fn env(name: &str) -> Option<String> {
-    std::env::var(name).ok().filter(|v| !v.trim().is_empty())
+    engine::env::text(name)
 }
 
 /// A connection to an in-memory relay, for tests and demos.
@@ -506,6 +506,8 @@ pub struct BotGuest {
     pub copy: Host,
     t: f32,
     fighting: Option<solvane_rules::UnitId>,
+    /// Mutate only via Travel::hear on this guest's incoming party events.
+    travel: crate::party_chat::Travel,
     /// Kills the bot saw on its own copy, and hits it saw itself land.
     pub kills_seen: u32,
     pub hits_seen: u32,
@@ -524,6 +526,7 @@ impl BotGuest {
             copy: stand_in,
             t: 0.0,
             fighting: None,
+            travel: Default::default(),
             kills_seen: 0,
             hits_seen: 0,
         }
@@ -549,6 +552,18 @@ impl BotGuest {
         let my_unit = self.copy.player(me).map(|p| p.unit);
         for e in self.copy.take_events() {
             match e.event {
+                crate::host::Event::PartyChat {
+                    who: PlayerId(0),
+                    text,
+                    ..
+                } => {
+                    if let Some(p) = self.copy.player(me) {
+                        if let Some(reply) = self.travel.hear(&p.name, &text) {
+                            self.side
+                                .act(&mut self.copy, Intent::PartyChat(reply.into()));
+                        }
+                    }
+                }
                 crate::host::Event::Fight(solvane_rules::fight::FightEvent::Died {
                     unit, ..
                 }) if Some(unit) == self.fighting => self.kills_seen += 1,
@@ -567,9 +582,13 @@ impl BotGuest {
             .unit(leader.unit)
             .target()
             .filter(|t| f.unit(*t).alive() && f.unit(*t).side() == solvane_rules::Side::Mobs)
-            .filter(|_| f.unit(leader.unit).engaged() || f.unit(p.unit).engaged());
+            .filter(|_| {
+                f.unit(p.unit).engaged()
+                    || (self.travel.following() && f.unit(leader.unit).engaged())
+            });
         let (goal, near) = match foe {
             Some(t) => (f.unit(t).pos(), 1.8),
+            None if !self.travel.following() => (p.feet, 0.0),
             None => {
                 // Beside the host, a little behind.
                 let y = leader.yaw_deg.to_radians();

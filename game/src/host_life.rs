@@ -232,15 +232,11 @@ impl Host {
     /// same way every time).
     fn life_roll(&self, unit: UnitId, life: &mut Life) -> f32 {
         life.rolls = life.rolls.wrapping_add(1);
-        let mut x = self.seed
-            ^ (unit as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15)
-            ^ (life.rolls as u64).wrapping_mul(0xC2B2_AE3D_27D4_EB4F);
-        x ^= x >> 30;
-        x = x.wrapping_mul(0xBF58_476D_1CE4_E5B9);
-        x ^= x >> 27;
-        x = x.wrapping_mul(0x94D0_49BB_1331_11EB);
-        x ^= x >> 31;
-        (x >> 40) as f32 / (1u64 << 24) as f32
+        engine::rng::unit_of_u64(engine::rng::mix64(
+            self.seed
+                ^ (unit as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15)
+                ^ (life.rolls as u64).wrapping_mul(0xC2B2_AE3D_27D4_EB4F),
+        ))
     }
 
     /// A free spot of the camp for this mob by its role's weights, other

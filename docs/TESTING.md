@@ -10,7 +10,8 @@ code and this page differ, the code wins: fix this page.
 
 The game has no keyboard in a test run. A test steers the character the way a player's keys do:
 it sends **intents** (`game/src/intent.rs`) to the **host** (`game/src/host.rs`), which owns the
-rules, applies each intent, logs it and answers with events. Keys, the demo bots, the scripted
+rules, applies each intent and answers with events. Gameplay intents go in the replay log.
+Party messages stay out of it. Keys, the demo bots, the scripted
 checks and co-op guests all go through the same door, so a test exercises the real paths.
 
 ```rust
@@ -90,17 +91,42 @@ level 10 (`Kit::default()`), muted, on default settings, keeping no options or s
 | `quests` | Before a quest giver: hail, take the quest, open the journal. `SOLVANE_QUEST_GIVER=<person id>`. | `quest_check.rs` |
 | `watch` | With `SOLVANE_START=<town>`: before the first guard of the watch once it stands. | `main.rs` |
 | `trade` | Before a vendor: wares, buy, sell, buy back; then a second player trades with them. `SOLVANE_VENDOR=<person id>`. | `trade_check.rs` |
+| `services` | A level 10 paladin visits the town's innkeeper (bind, meal, room with a gravestone waiting), grave-keeper, banker (vault in and out) and Hall of Arms master (learns a lesson). Use `SOLVANE_START=valenport`; town runs need the PC. | `services_check.rs` |
 | `augments` | The augment book opens, Searing goes on the first ability, the timed change. | `augment_ui.rs` |
 | `bars` | The action bars window, an ability dragged onto bar I, bar II shown. | `bar_ui.rs` |
 | `tree`, `fence` | Put 5 m before the nearest trunk (fence), walk straight at it; checks the body stops against it. | `solids_check.rs` |
 | `swim` | Put on a beach before deep water: walk in, swim out, dive, come up, swim back. | `swim_check.rs` |
 | `climb` | Put before the nearest tall wall (house, town wall, cliff): climb up, then down. | `climb_check.rs` |
+| `death` | Walks a few metres east, falls (cheat Die), lies with the release panel up, releases, wakes at the bind point, runs back to the gravestone and recovers it. | `death_check.rs` |
 | `coop` | A friend joins from this same process and fights beside the player (in-memory relay, no server). | `coop.rs` |
 | `coop-guest` | This window is the guest; a host without a screen runs in the same process. | `coop.rs` |
-| `front` | The front end scripted: create a character (`SOLVANE_FRONT_PEOPLE`, default `orc`; `SOLVANE_FRONT_CLASS`, default `shaman`), enter, save. `SOLVANE_FRONT_SHOT=<people>[,..]` shows each in creation. | `front.rs` |
+| `front` | The front end scripted: create a character (`SOLVANE_FRONT_PEOPLE`, default `orc`; `SOLVANE_FRONT_CLASS`, default `shaman`), enter, save. `SOLVANE_FRONT_SHOT=human,elf:athletic,dwarf:broad` shows each for three seconds. A people alone opens the portrait. Append a build name to show the full figure with the Body panel. Choices are `natural`, `lean`, `athletic`, `broad` and `curved`. | `front.rs` |
 | `title` | The title screen: a plate picked at 8 s, New Character at 12 s. `SOLVANE_TITLE_PICK=continue`, `settings` or `none`. | `title.rs` |
 
 The module comment at the top of each `*_check.rs` has the exact verify command it was made for.
+
+## Party chat and Bram
+
+For a manual check in an open area set `SOLVANE_DEMO=0` and
+`SOLVANE_COMPANION=bram` in the same process, leaving `SOLVANE_COOP` unset.
+This keeps player input, starts muted and uses a temporary character.
+The companion switch also works in ordinary solo play, where the host's
+usual saves still apply. Bram joins at the host's level over the in-memory
+relay. His progress lasts only for this session. Scripted demos and online
+sessions ignore the switch.
+
+1. Walk until Bram follows. Press Enter, type `Bram, wait here` and press Enter again.
+   Check for one acknowledgement above the combat log. Move away in open terrain.
+2. Press Enter, type `Bram, follow me` and cancel with Escape. Bram should still wait.
+3. Send that line with Enter. Check that he answers and follows again.
+
+In ordinary co-op, Enter opens the same chat with at least two players in the
+world. Close other windows first. The host accepts one line of up to 120 characters
+per player per tick. The two requests above are understood by Bram when addressed
+by the host. Other messages are ordinary conversation.
+
+Fast checks without a window or server use
+`cargo test --locked -p solvane_game --lib --test coop party_chat`.
 
 ## Where the run starts, and what the camera does
 

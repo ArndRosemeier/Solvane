@@ -17,6 +17,7 @@ use crate::item_view::{rarity_rgb, slot_label, Card, InventoryView, LootView};
 use crate::items_look::ItemLooks;
 use engine::egui::{pos2, vec2, Align2, Color32, Pos2, Rect};
 use engine::prelude::*;
+use engine::ui_skin::Window;
 use solvane_rules::inventory::{ItemOp, Loc, PAPERDOLL};
 use solvane_rules::items::Slot;
 use std::collections::BTreeMap;
@@ -63,6 +64,8 @@ pub struct InventoryUi {
     pub open: bool,
     /// The key that opens it, as its title names it (follows Settings).
     pub key: String,
+    /// The loot window was shut this frame (Escape or its close button).
+    pub loot_closed: bool,
 }
 
 impl InventoryUi {
@@ -73,6 +76,7 @@ impl InventoryUi {
             looks,
             icons: BTreeMap::new(),
             open: false,
+            loot_closed: false,
             key: crate::top_bar::key_name(crate::options::Action::Inventory.default_key()),
         })
     }
@@ -106,6 +110,7 @@ impl InventoryUi {
     /// Draws the open screen (or nothing) and the loot window; returns the intents asked for.
     pub fn draw(&mut self, frame: &Frame, v: &InventoryView) -> Vec<Intent> {
         let mut out = vec![];
+        self.loot_closed = false;
         if self.open {
             self.screen(frame, v, &mut out);
         }
@@ -129,7 +134,13 @@ impl InventoryUi {
             .collect();
         let ui = frame.ui.skin(&self.skin, frame.time).design_height(900.0);
         let size = ui.size();
-        ui.block("inventory", Rect::from_min_size(pos2(0.0, 0.0), size));
+        let win = ui.window(
+            Window::bare("inventory", Rect::from_min_size(pos2(0.0, 0.0), size)).no_close_button(),
+        );
+        if win.closed {
+            self.open = false;
+            return;
+        }
         ui.vignette(0.85);
         let centre = pos2(size.x * 0.29, 450.0);
         let orr = ui.orrery("orrery", centre, 232.0, 340.0);
@@ -296,7 +307,7 @@ impl InventoryUi {
         }
         if ui
             .round_button(
-                "close",
+                "inventory-close",
                 ui.at(Anchor::TopRight, vec2(42.0, 38.0)),
                 22.0,
                 Glyph::Close,
@@ -331,9 +342,15 @@ impl InventoryUi {
             260.0
         };
         let panel = Rect::from_min_size(pos2(x, y), vec2(320.0, h));
-        // A click on the window is not a click on the world behind it.
-        ui.block(("loot", l.corpse), panel);
-        ui.glass_panel(panel, [6.0, 30.0, 6.0, 6.0]);
+        // A click on the window is not a click on the world behind it;
+        // Escape or its close button shut it.
+        if ui
+            .window(Window::glass(("loot", l.corpse), panel, [6.0, 30.0, 6.0, 6.0]))
+            .closed
+        {
+            self.loot_closed = true;
+            return;
+        }
         ui.label(
             pos2(x + 20.0, y + 16.0),
             Align2::LEFT_TOP,

@@ -148,10 +148,7 @@ pub struct View {
 impl DungeonLooks {
     pub fn load(dir: &Path, id: &str) -> EngineResult<Self> {
         let path = dir.join(format!("{id}.json"));
-        let text = std::fs::read_to_string(&path)
-            .map_err(|e| EngineError::InvalidValue(format!("{}: {e}", path.display())))?;
-        serde_json::from_str(&text)
-            .map_err(|e| EngineError::InvalidValue(format!("{}: {e}", path.display())))
+        crate::data_file::read_json(&path).map_err(EngineError::InvalidValue)
     }
 }
 
@@ -200,6 +197,16 @@ pub fn ground_under(continent: &Continent, x: f32, z: f32, y: f32) -> f32 {
     } else {
         y
     }
+}
+
+/// Where the feet of a body the game moves itself (a mob, an animal) of
+/// height `tall` belong at `(x, z)`, its feet last at `y`: on the ground
+/// under it ([`ground_under`]), or afloat where the water is deeper than
+/// most of its height ([`crate::land::afloat_y`]). The one height for
+/// placing such a body and for checking it.
+pub fn body_y(continent: &Continent, x: f32, z: f32, y: f32, tall: f32) -> f32 {
+    let ground = ground_under(continent, x, z, y);
+    crate::land::afloat_y(continent.water_level(x, z), ground, tall)
 }
 
 /// What a dungeon put into Engine.

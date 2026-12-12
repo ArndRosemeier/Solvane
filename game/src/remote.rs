@@ -105,7 +105,7 @@ impl Others {
         let look = p.look.clone();
         let (root, book) = (self.root.clone(), self.book.clone());
         let (tx, rx) = channel();
-        std::thread::spawn(move || {
+        engine::parallel::spawn_background("remote player body", move || {
             let made = (|| -> EngineResult<Built> {
                 let base = look
                     .as_ref()
@@ -129,7 +129,8 @@ impl Others {
                 })
             })();
             let _ = tx.send(made.map_err(|e| e.to_string()));
-        });
+        })
+        .expect("start the remote player body thread");
         self.building.insert(who, rx);
         Ok(())
     }
@@ -220,11 +221,7 @@ impl Others {
                 .map_err(|e| EngineError::InvalidValue(e.to_string()))?
                 .weapon
                 .style;
-            let wardrobe = b
-                .rig
-                .garments
-                .as_ref()
-                .map(|d| Wardrobe::new(d, b.rig.model.clone()));
+            let wardrobe = b.rig.wardrobe();
             self.made += 1;
             crate::glog!(
                 "solvane: {} is drawn ({} clips baked in {:.1} s)",

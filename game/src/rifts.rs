@@ -109,9 +109,7 @@ pub struct Motes {
 
 impl PlanesTable {
     pub fn load(path: &Path) -> Result<Self, String> {
-        let text = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
-        let t: Self =
-            serde_json::from_str(&text).map_err(|e| format!("{}: {e}", path.display()))?;
+        let t: Self = crate::data_file::read_json(path)?;
         t.check().map_err(|e| format!("{}: {e}", path.display()))?;
         Ok(t)
     }

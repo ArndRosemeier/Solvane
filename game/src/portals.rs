@@ -14,6 +14,7 @@
 //! `data/looks/portals.json`.
 
 use crate::host::{DoorEnd, DoorLook, Doorway, Event, TravelNode};
+use crate::rng::hash_unit32 as hash;
 use engine::glam::Vec2;
 use engine::prelude::*;
 use serde::Deserialize;
@@ -128,8 +129,7 @@ pub struct CircleLook {
 
 impl PortalLooks {
     pub fn load(path: &Path) -> Result<Self, String> {
-        let text = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
-        serde_json::from_str(&text).map_err(|e| format!("{}: {e}", path.display()))
+        crate::data_file::read_json(path)
     }
 }
 
@@ -140,15 +140,6 @@ fn col(c: [u8; 3]) -> Color {
 fn mix(a: [u8; 3], b: [u8; 3], t: f32) -> Color {
     let m = |x: u8, y: u8| (x as f32 + (y as f32 - x as f32) * t.clamp(0.0, 1.0)).round() as u8;
     rgb(m(a[0], b[0]), m(a[1], b[1]), m(a[2], b[2]))
-}
-
-/// A small repeatable hash, 0..1.
-fn hash(n: u32) -> f32 {
-    let mut h = n.wrapping_mul(0x9E37_79B9) ^ 0x85EB_CA6B;
-    h ^= h >> 15;
-    h = h.wrapping_mul(0x2C1B_3C6D);
-    h ^= h >> 12;
-    (h & 0xFFFF) as f32 / 65535.0
 }
 
 /// The map's Way-Spires and Star-Circles as travel nodes: each with its
