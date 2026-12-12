@@ -82,7 +82,9 @@ impl BeltLantern {
                 let lamp = world.add_lamp(
                     Lamp::point(Vec3::ZERO, rgb(r, g, b), LIGHT_INTENSITY, LIGHT_RANGE_M)
                         .shadows(true)
-                        .flicker(LIGHT_FLICKER),
+                        .flicker(LIGHT_FLICKER)
+                        // Its bearer's own body does not darken the far side.
+                        .carried_by(body),
                 )?;
                 self.shown = Some((e, lamp));
                 self.at = None;
