@@ -302,29 +302,35 @@ impl InventoryUi {
             }
         }
 
-        // The character sheet, as the fight sees it.
-        for (k, (name, val)) in v.stats.iter().enumerate() {
-            let x = x0 + (k % 3) as f32 * 194.0;
-            let y = sy + (k / 3) as f32 * 25.0;
-            let r = ui.label(pos2(x, y), Align2::LEFT_TOP, &format!("{name} "), "stat");
-            ui.label(pos2(r.max.x, y), Align2::LEFT_TOP, val, "stat_value");
+        // The character sheet, as the fight sees it (an open bag lies over it).
+        let any_open = (v.bags.iter().zip(&self.bags_open)).any(|(b, o)| *o && b.card.is_some());
+        if !any_open {
+            for (k, (name, val)) in v.stats.iter().enumerate() {
+                let x = x0 + (k % 3) as f32 * 194.0;
+                let y = sy + (k / 3) as f32 * 25.0;
+                let r = ui.label(pos2(x, y), Align2::LEFT_TOP, &format!("{name} "), "stat");
+                ui.label(pos2(r.max.x, y), Align2::LEFT_TOP, val, "stat_value");
+            }
         }
 
-        // Each open bag in its own window, in columns left of the panel.
-        let (bcols, bcell, bgap) = (4usize, 64.0, 8.0);
+        // Each open bag in its own window: first over the character sheet,
+        // under the bag slots, so the gear rings stay clear; more open bags
+        // than fit there go in a column left of the panel.
+        let (bcols, bcell, bgap) = (8usize, 56.0, 6.0);
         let bw = 2.0 * 22.0 + bcols as f32 * bcell + (bcols - 1) as f32 * bgap;
-        let (mut wx, mut wy) = (px - 14.0 - bw, 110.0);
+        let floor = 892.0;
+        let (mut wx, mut wy, mut top) = (x0 - 4.0, bags_y + cell + 12.0, bags_y + cell + 12.0);
         for (b, bag) in v.bags.iter().enumerate() {
             let Some(c) = bag.card.as_ref().filter(|_| self.bags_open[b]) else {
                 continue;
             };
             let brows = bag.cells.len().div_ceil(bcols).max(1);
-            let bh = 66.0 + brows as f32 * (bcell + bgap) + 10.0;
-            if wy + bh > 890.0 && wy > 110.0 {
-                (wx, wy) = (wx - 12.0 - bw, 110.0);
+            let bh = 60.0 + brows as f32 * (bcell + bgap) + 8.0;
+            if wy + bh > floor && wy > top {
+                (wx, wy, top) = (wx.min(px) - 12.0 - bw, 110.0, 110.0);
             }
             let r = Rect::from_min_size(pos2(wx, wy), vec2(bw, bh));
-            wy += bh + 12.0;
+            wy += bh + 10.0;
             if ui
                 .window(Window::glass(("bag-window", b), r, [6.0, 30.0, 6.0, 6.0]))
                 .closed
@@ -345,7 +351,7 @@ impl InventoryUi {
                     r.min
                         + vec2(
                             22.0 + (k % bcols) as f32 * (bcell + bgap),
-                            56.0 + (k / bcols) as f32 * (bcell + bgap),
+                            52.0 + (k / bcols) as f32 * (bcell + bgap),
                         ),
                     vec2(bcell, bcell),
                 );
