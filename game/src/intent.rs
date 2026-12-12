@@ -85,6 +85,9 @@ pub enum Intent {
     /// being a higher rank; empty takes them all off). Out of a fight only;
     /// it takes `augments.json` respec time and breaks off if a fight starts.
     Augment { ability: String, picks: Vec<String> },
+    /// Learn the priced augment of the rune in the bags at `from` (the rune
+    /// is used up); only then may points go on it (`augments.json` → `runes`).
+    LearnAugment { from: solvane_rules::inventory::Loc },
     /// Arrange the action bars (`solvane_rules::bars`). Out of a fight only.
     SetBars(Box<solvane_rules::bars::ActionBars>),
     /// Buy, sell, buy back or mend at a vendor standing near (the host sets
@@ -125,6 +128,10 @@ pub enum Cheat {
     PutAt { feet: [f32; 3], yaw_deg: f32 },
     /// A mob of `creature` (a bestiary id) at `level`, a few metres ahead.
     Spawn { creature: String, level: u32 },
+    /// The rune of augment `0` (an `augments.json` id) into the bags.
+    Rune(String),
+    /// Every priced augment of the player's class pool is learned (no runes).
+    LearnAugments,
 }
 
 /// One applied intent with its rules tick, as the replay log keeps it.

@@ -117,6 +117,9 @@ pub struct Drop {
     /// Vendor value (copper) of each trophy: pelts, fangs, scrap.
     pub trophies: Vec<u64>,
     pub items: Vec<Item>,
+    /// Augment runes (`augments.json` → `runes`), rolled on their own stream.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub runes: Vec<crate::inventory::Goods>,
 }
 
 /// What `build_item` needs; everything random is already decided except the
@@ -262,10 +265,16 @@ impl Rules {
                 items.push(self.roll_seeded(&ctx.seeded_pool[i], rng.next_u64())?);
             }
         }
+        let mut runes = vec![];
+        if ordinary {
+            let class = ctx.looter_class.as_deref();
+            runes.extend(self.roll_rune(ctx.rank, ctx.mob_level, class, seed)?);
+        }
         Ok(Drop {
             coin,
             trophies,
             items,
+            runes,
         })
     }
 

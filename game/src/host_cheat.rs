@@ -2,6 +2,7 @@
 //! `cheat_ui.rs`). For testing only: nothing here is a game rule.
 
 use super::{Event, Host};
+use solvane_rules::inventory::{ItemOp, Thing};
 use crate::intent::{Cheat, PlayerId};
 use solvane_rules::fight::Cause;
 
@@ -99,6 +100,38 @@ impl Host {
                     Ok(_) => format!("Spawned {creature} (level {})", level.max(1)),
                     Err(e) => format!("Cannot spawn {creature}: {e}"),
                 }
+            }
+            Cheat::Rune(id) => {
+                let p = self.players.get_mut(&who).expect("looked up above");
+                match self.rules.rune(&id, p.kit.level) {
+                    Ok(g) => {
+                        let name = g.name.clone();
+                        let take = ItemOp::Take {
+                            thing: Thing::Goods(g),
+                            count: 1,
+                        };
+                        match p.inventory.apply(self.rules, take) {
+                            Ok(_) => format!("{name} in your bags"),
+                            Err(r) => format!("No room for {name}: {r:?}"),
+                        }
+                    }
+                    Err(e) => format!("No rune: {e}"),
+                }
+            }
+            Cheat::LearnAugments => {
+                let p = self.players.get_mut(&who).expect("looked up above");
+                let pool = (self.rules.augments.pools.get(&p.kit.class))
+                    .cloned()
+                    .unwrap_or_default();
+                let mut n = 0;
+                for id in pool {
+                    if self.rules.needs_rune(&id).unwrap_or(false)
+                        && p.kit.learned_augments.insert(id)
+                    {
+                        n += 1;
+                    }
+                }
+                format!("Learned {n} augments")
             }
         };
         self.emit(Event::Cheated { who, said });

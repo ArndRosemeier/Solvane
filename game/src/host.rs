@@ -165,6 +165,10 @@ pub struct Kit {
     /// a repeat being a higher rank (`solvane_rules::augments`).
     #[serde(default)]
     pub augments: solvane_rules::augments::Picks,
+    /// Priced augments learned from runes: only these (and the neutral
+    /// ones) may take points (`Intent::LearnAugment`).
+    #[serde(default)]
+    pub learned_augments: std::collections::BTreeSet<String>,
     /// The two action bars (`solvane_rules::bars`).
     #[serde(default)]
     pub bars: solvane_rules::bars::ActionBars,
@@ -194,6 +198,7 @@ impl Kit {
             standing: Default::default(),
             gm: false,
             augments: Default::default(),
+            learned_augments: Default::default(),
             bars: Default::default(),
             gravestone: None,
             untrained: Default::default(),
@@ -392,6 +397,11 @@ pub enum Event {
     AugmentsSet {
         who: PlayerId,
         ability: String,
+    },
+    /// `who` learned a priced augment from its rune (the rune is used up).
+    AugmentLearned {
+        who: PlayerId,
+        augment: String,
     },
     /// `who`'s action bars were arranged anew (or a learned ability found
     /// no free slot: `homeless` names those).
@@ -1546,6 +1556,7 @@ impl Host {
             }
             Intent::Portal { ability, to } => self.aim_portal(who, ability, to),
             Intent::Augment { ability, picks } => self.start_augment(who, ability, picks),
+            Intent::LearnAugment { from } => self.learn_augment(who, from),
             Intent::SetBars(bars) => self.set_bars(who, *bars),
             Intent::Gm(on) => {
                 if let Some(p) = self.players.get_mut(&who) {
@@ -2782,6 +2793,33 @@ mod tests {
             .iter()
             .any(|e| matches!(&e.event, Event::AugmentRefused { who, .. } if *who == me)));
         assert!(h.player(me).unwrap().respec.is_none());
+
+        // A priced augment not learned from its rune yet: refused.
+        pick(&mut h, &["searing"]);
+        assert!(h.take_events().iter().any(|e| matches!(&e.event,
+            Event::AugmentRefused { who, why } if *who == me && why.contains("rune"))));
+        assert!(h.player(me).unwrap().respec.is_none());
+        // Its rune, learned from the bags, is used up; a second one is kept.
+        let rune_at = |h: &Host| {
+            h.inventory(me).unwrap().cells().into_iter().find_map(|(loc, s)| {
+                matches!(s.map(|s| &s.thing),
+                    Some(solvane_rules::inventory::Thing::Goods(g)) if rules().rune_augment(g).is_some())
+                .then_some(loc)
+            })
+        };
+        h.apply_intent(me, Intent::Cheat(Cheat::Rune("searing".into())));
+        let at = rune_at(&h).expect("the rune is in the bags");
+        h.apply_intent(me, Intent::LearnAugment { from: at });
+        assert!(h.take_events().iter().any(|e| matches!(&e.event,
+            Event::AugmentLearned { who, augment } if *who == me && augment == "searing")));
+        assert!(rune_at(&h).is_none(), "learning uses the rune up");
+        assert!(h.player(me).unwrap().kit.learned_augments.contains("searing"));
+        h.apply_intent(me, Intent::Cheat(Cheat::Rune("searing".into())));
+        let at = rune_at(&h).unwrap();
+        h.apply_intent(me, Intent::LearnAugment { from: at });
+        assert!(h.take_events().iter().any(|e| matches!(&e.event,
+            Event::AugmentRefused { who, .. } if *who == me)));
+        assert!(rune_at(&h).is_some(), "a rune already known stays in the bags");
 
         // Putting one on takes apply_s (nothing to refund), then refits the sheet.
         pick(&mut h, &["searing"]);

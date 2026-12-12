@@ -90,6 +90,8 @@ pub struct Card {
     /// A quest takes it (one under way, or one not taken yet): marked, so
     /// the player thinks of its giver before selling it.
     pub quest: bool,
+    /// An augment rune the player can learn now: a click learns it.
+    pub learn: bool,
 }
 
 /// The inventory screen.
@@ -308,6 +310,12 @@ fn capital(s: &str) -> String {
     }
 }
 
+/// The picture of an augment rune's card icon (`augment:<id>`): its augment's emblem.
+pub fn rune_icon(icon: &str) -> Option<String> {
+    icon.strip_prefix("augment:")
+        .map(|a| format!("icons/augments/{a}.webp"))
+}
+
 /// Paperdoll indices where `slot` can be worn.
 pub fn wear_indices(rules: &Rules, class: &str, slot: Slot) -> Vec<u8> {
     let dual = rules
@@ -357,6 +365,45 @@ fn card(host: &Host, who: PlayerId, s: &Stack, upgrade: bool) -> Option<Card> {
                 wear: wear_indices(rules, class, item.slot),
                 broken: s.durability <= rules.items.durability.broken_at,
                 quest: false,
+                learn: false,
+            }
+        }
+        Thing::Goods(g) if rules.rune_augment(g).is_some() => {
+            let def = rules.rune_augment(g).expect("checked");
+            let learned = host.player(who).map(|p| &p.kit.learned_augments);
+            let can = learned.map(|l| rules.can_learn(class, &def.id, l));
+            let mut lines: Vec<Line> =
+                vec![("Augment rune".into(), "quiet"), (def.text.clone(), "good")];
+            let p = def.price;
+            if p.cast_s > 0.0 || p.cost_pct > 0.0 {
+                lines.push((
+                    format!(
+                        "Price on the ability: +{:.1} s cast, +{:.0}% cost",
+                        p.cast_s,
+                        p.cost_pct * 100.0
+                    ),
+                    "quiet",
+                ));
+            }
+            lines.push(match &can {
+                Some(Ok(())) => ("Click to learn it (augment book, K)".into(), "gold"),
+                Some(Err(why)) => (why.clone(), "bad"),
+                None => (String::new(), "quiet"),
+            });
+            let sells = (g.value as f32 * rules.economy.sell_ratio).round() as u64;
+            lines.push((format!("Sells for {}", coin_text(sells.max(1))), "quiet"));
+            Card {
+                id: s.id,
+                name: g.name.clone(),
+                icon: format!("augment:{}", def.id),
+                rarity: Some(rules.augments.runes.value_rarity),
+                count: s.count,
+                lines,
+                upgrade: false,
+                wear: vec![],
+                broken: false,
+                quest: false,
+                learn: matches!(can, Some(Ok(()))),
             }
         }
         Thing::Goods(g) => {
@@ -395,6 +442,7 @@ fn card(host: &Host, who: PlayerId, s: &Stack, upgrade: bool) -> Option<Card> {
                 wear: vec![],
                 broken: false,
                 quest: wanted.is_some() || only_quest,
+                learn: false,
             }
         }
         Thing::Bag(b) => Card {
@@ -408,6 +456,7 @@ fn card(host: &Host, who: PlayerId, s: &Stack, upgrade: bool) -> Option<Card> {
             wear: vec![],
             broken: false,
             quest: false,
+            learn: false,
         },
     })
 }

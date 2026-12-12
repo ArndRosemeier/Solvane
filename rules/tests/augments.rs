@@ -338,3 +338,100 @@ fn toggle_augments_strengthen_songs_and_their_upkeep() {
     let lance = &r.class("paladin").unwrap().abilities[0];
     assert!(r.augment_fits("paladin", lance, "resonant").is_err());
 }
+
+/// Priced augments come from runes (Arnd, 2026-12-12); neutral ones need
+/// none. A rune names its augment, and learning has words for every refusal.
+#[test]
+fn runes_teach_priced_augments_only() {
+    let r = rules();
+    let g = r.rune("storm_charged", 30).unwrap();
+    assert_eq!(g.kind, "augment");
+    assert_eq!(
+        g.name,
+        "Rune of Storm-Charged".replace("Storm-Charged", &r.augment("storm_charged").unwrap().name)
+    );
+    assert_eq!(r.rune_augment(&g).unwrap().id, "storm_charged");
+    assert!(r.rune_augment(&r.trophy("gnoll", 5)).is_none());
+    assert!(
+        r.rune("storm_charged", 50).unwrap().value > g.value,
+        "worth more higher up"
+    );
+
+    let mut learned = std::collections::BTreeSet::new();
+    let pool = &r.augments.pools["paladin"];
+    let priced = pool.iter().find(|a| r.needs_rune(a).unwrap()).unwrap();
+    let free = pool.iter().find(|a| !r.needs_rune(a).unwrap()).unwrap();
+    let foreign = (r.augments.augments.iter())
+        .find(|a| !a.price.is_free() && !pool.contains(&a.id))
+        .map(|a| a.id.clone());
+    assert!(
+        r.can_learn("paladin", free, &learned).is_err(),
+        "free ones need no rune"
+    );
+    if let Some(f) = foreign {
+        assert!(
+            r.can_learn("paladin", &f, &learned).is_err(),
+            "outside the pool"
+        );
+    }
+    assert!(r.can_learn("paladin", priced, &learned).is_ok());
+    let picks = vec![free.clone(), priced.clone()];
+    assert_eq!(
+        r.unlearned(&picks, &learned).unwrap(),
+        Some(priced.as_str())
+    );
+    learned.insert(priced.clone());
+    assert_eq!(r.unlearned(&picks, &learned).unwrap(), None);
+    assert!(
+        r.can_learn("paladin", priced, &learned).is_err(),
+        "already known"
+    );
+}
+
+/// Drop and vendor odds as `augments.json` → `runes` says: a standard kill
+/// leaves a rune about 0.6% of the time, three in four from the looter's
+/// pool; a vendor shows one on about 12% of days. Every rune teaches a priced augment.
+#[test]
+fn rune_odds_follow_the_data() {
+    let r = rules();
+    let n = 20_000u64;
+    let pool = &r.augments.pools["wizard"];
+    let (mut got, mut own) = (0u32, 0u32);
+    for seed in 0..n {
+        let g = r
+            .roll_rune(
+                solvane_rules::data::Rank::Standard,
+                20,
+                Some("wizard"),
+                seed,
+            )
+            .unwrap();
+        if let Some(g) = g {
+            let d = r.rune_augment(&g).unwrap();
+            assert!(!d.price.is_free());
+            got += 1;
+            own += pool.contains(&d.id) as u32;
+        }
+    }
+    let want = r.augments.runes.drop_chance[&solvane_rules::data::Rank::Standard] as f64 * n as f64;
+    assert!(
+        (got as f64 - want).abs() < want * 0.35 + 3.0,
+        "{got} runes, want ~{want}"
+    );
+    assert!(
+        own as f64 >= got as f64 * 0.6,
+        "{own} of {got} from the class pool"
+    );
+    let mut shown = 0;
+    for day in 0..500u64 {
+        shown += r
+            .vendor_rune(30, day.wrapping_mul(0x9E37_79B9))
+            .unwrap()
+            .is_some() as u32;
+    }
+    let want = r.augments.runes.vendor_chance * 500.0;
+    assert!(
+        (shown as f32 - want).abs() < want * 0.4,
+        "{shown} vendor days, want ~{want}"
+    );
+}

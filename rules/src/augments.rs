@@ -23,7 +23,9 @@ use std::sync::Arc;
 
 use serde::Deserialize;
 
-use crate::data::{Ability, Amount, Effects, Periodic, Resource, TargetKind};
+use crate::data::{Ability, Amount, Effects, Periodic, Rank, Rarity, Resource, TargetKind};
+use crate::inventory::Goods;
+use crate::rng::Rng;
 use crate::load::{err, LoadError, Rules};
 use crate::sheet::Sheet;
 
@@ -38,7 +40,36 @@ pub struct AugmentsFile {
     pub augments: Vec<AugmentDef>,
     /// The augments each class may use, by class id. Every class has a pool.
     pub pools: BTreeMap<String, Vec<String>>,
+    /// Where priced augments come from: runes from kills and vendors.
+    pub runes: RuneRule,
 }
+
+/// Priced augments are not given by levels (Arnd, 2026-12-12): a character
+/// learns one from its rune, found on a kill or (rarely) bought, and only
+/// then may spend points on it. Neutral (free) augments need no rune.
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct RuneRule {
+    #[serde(default)]
+    pub note: String,
+    /// The rune's name, `{name}` being the augment's.
+    pub item_name: String,
+    /// Chance a kill of this rank leaves a rune for its looter.
+    pub drop_chance: BTreeMap<Rank, f32>,
+    /// Share of dropped runes taken from the looter's own class pool (the
+    /// rest from every priced augment, for trading or selling).
+    pub class_bias: f32,
+    /// A rune is worth an item of this rarity at the kill's (or the
+    /// market's top) level.
+    pub value_rarity: Rarity,
+    /// Chance a vendor lays out one rune on a given Solvanic day.
+    pub vendor_chance: f32,
+    /// Stone, for one.
+    pub weight: f32,
+}
+
+/// Goods kind of a rune (`economy.json` → `inventory.stack`).
+pub const RUNE_KIND: &str = "augment";
 
 /// Taking augments off and putting them on, out of combat only.
 #[derive(Deserialize, Clone, Debug, PartialEq)]
@@ -164,6 +195,130 @@ impl Rules {
             .iter()
             .find(|a| a.id == id)
             .ok_or_else(|| LoadError(format!("unknown augment `{id}`")))
+    }
+
+    /// Whether `id` must be learned from a rune before points go on it (every
+    /// priced augment); neutral ones come with the levels.
+    pub fn needs_rune(&self, id: &str) -> Result<bool, LoadError> {
+        Ok(!self.augment(id)?.price.is_free())
+    }
+
+    /// The first augment in `picks` the character may not use yet: priced
+    /// and not in `learned`.
+    pub fn unlearned<'a>(
+        &self,
+        picks: impl IntoIterator<Item = &'a String>,
+        learned: &std::collections::BTreeSet<String>,
+    ) -> Result<Option<&'a str>, LoadError> {
+        for id in picks {
+            if self.needs_rune(id)? && !learned.contains(id) {
+                return Ok(Some(id));
+            }
+        }
+        Ok(None)
+    }
+
+    /// The rune of augment `id`, worth an item of `runes.value_rarity` at `level`.
+    pub fn rune(&self, id: &str, level: u32) -> Result<Goods, LoadError> {
+        let def = self.augment(id)?;
+        let r = &self.augments.runes;
+        let value = self.item_value(level.max(1), r.value_rarity);
+        Ok(Goods {
+            id: format!("augment_{id}_{value}"),
+            name: r.item_name.replace("{name}", &def.name),
+            kind: RUNE_KIND.into(),
+            value,
+            weight: r.weight,
+        })
+    }
+
+    /// The augment a rune teaches (`None` for any other goods).
+    pub fn rune_augment(&self, g: &Goods) -> Option<&AugmentDef> {
+        if g.kind != RUNE_KIND {
+            return None;
+        }
+        let (id, _value) = g.id.strip_prefix("augment_")?.rsplit_once('_')?;
+        self.augment(id).ok()
+    }
+
+    /// Whether a `class` character who has learned `learned` may learn `id`
+    /// now; the words why not.
+    pub fn can_learn(
+        &self,
+        class: &str,
+        id: &str,
+        learned: &std::collections::BTreeSet<String>,
+    ) -> Result<(), String> {
+        let def = self.augment(id).map_err(|e| e.0)?;
+        if def.price.is_free() {
+            return Err(format!(
+                "{} needs no rune: it comes with your levels.",
+                def.name
+            ));
+        }
+        if !self
+            .augments
+            .pools
+            .get(class)
+            .is_some_and(|p| p.contains(&def.id))
+        {
+            return Err(format!("A {class} cannot use {}.", def.name));
+        }
+        if learned.contains(id) {
+            return Err(format!("You already know {}.", def.name));
+        }
+        Ok(())
+    }
+
+    /// Every priced augment, in catalogue order (what runes can teach).
+    fn priced(&self, pool: Option<&Vec<String>>) -> Vec<&str> {
+        (self.augments.augments.iter())
+            .filter(|a| !a.price.is_free())
+            .filter(|a| pool.is_none_or(|p| p.contains(&a.id)))
+            .map(|a| a.id.as_str())
+            .collect()
+    }
+
+    /// The rune a kill of `rank` at `level` leaves its looter, if any. Its
+    /// own random stream (from `seed`), so the rest of a drop never changes.
+    pub fn roll_rune(
+        &self,
+        rank: Rank,
+        level: u32,
+        looter_class: Option<&str>,
+        seed: u64,
+    ) -> Result<Option<Goods>, LoadError> {
+        let r = &self.augments.runes;
+        let mut rng = Rng::new(seed ^ 0x5255_4e45_u64.wrapping_mul(0x9E37_79B9_7F4A_7C15));
+        let p = r.drop_chance.get(&rank).copied().unwrap_or(0.0);
+        if !rng.chance(p) {
+            return Ok(None);
+        }
+        let own = looter_class.and_then(|c| self.augments.pools.get(c));
+        let from = match own {
+            Some(pool) if rng.chance(r.class_bias) => self.priced(Some(pool)),
+            _ => self.priced(None),
+        };
+        if from.is_empty() {
+            return Ok(None);
+        }
+        let id = from[(rng.next_u64() % from.len() as u64) as usize];
+        self.rune(id, level).map(Some)
+    }
+
+    /// The rune a vendor lays out (`vendor_seed`: its day's seed), if any:
+    /// any priced augment, priced at `level` (its market's top).
+    pub fn vendor_rune(&self, level: u32, vendor_seed: u64) -> Result<Option<Goods>, LoadError> {
+        let mut rng = Rng::new(vendor_seed ^ 0x5645_4e44_u64.wrapping_mul(0xBF58_476D_1CE4_E5B9));
+        if !rng.chance(self.augments.runes.vendor_chance) {
+            return Ok(None);
+        }
+        let from = self.priced(None);
+        if from.is_empty() {
+            return Ok(None);
+        }
+        let id = from[(rng.next_u64() % from.len() as u64) as usize];
+        self.rune(id, level).map(Some)
     }
 
     /// The levels at which `class` learns no ability and opens no mastery
@@ -322,6 +477,21 @@ impl Rules {
         }
         if a.respec.refund_s < 0.0 || a.respec.apply_s < 0.0 {
             return err("augments.json: respec times must not be negative");
+        }
+        let runes = &a.runes;
+        let in01 = |x: f32| (0.0..=1.0).contains(&x);
+        if !runes.item_name.contains("{name}")
+            || !in01(runes.class_bias)
+            || !in01(runes.vendor_chance)
+            || runes.drop_chance.values().any(|p| !in01(*p))
+            || runes.weight < 0.0
+        {
+            return err(
+                "augments.json: runes needs `{name}` in item_name, chances in 0..1, weight >= 0",
+            );
+        }
+        if !self.economy.inventory.stack.contains_key(RUNE_KIND) {
+            return err("economy.json: inventory.stack has no `augment` (runes)");
         }
         let mut seen = std::collections::BTreeSet::new();
         let pets = std::collections::BTreeSet::new();

@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.325 (2026-12-12)
+- **Priced augments are loot and rare buys** (Arnd: "only the free ones for free; the rest are loot or can be bought, but rarely"). The neutral augments still come with the levels. Every other augment is learned from its rune before a point can go on it: a kill leaves a rune now and then (standard 0.6%, veteran 3%, boss 25%, sovereign 50%; three in four for your own class), and a merchant has a single rune on about one day in eight. Click a rune in your bags to learn it; the augment book shows unlearned ones dim with "NEEDS RUNE". Runes can be traded or sold. Characters keep every priced augment they had already put on. Cheat menu: "Learn every augment of your class". (#303)
+
 ## 0.324 (2026-12-12)
 - Two walk-in dungeons near each of Valenport, Brambleford, Oakhaven and Grom-Vash. Seeded mines, barrows, spider caves and dens have branching passages, local packs, rare guardians, personal treasures and wild elementals. Natural caves stay open. See [the field guide](docs/HOLLOWS.md). (#301)
 - More outdoor habitat pockets have resident groups, including daytime inhabitants. The planner reserves homes for named rares before placing flexible herds. (#301)

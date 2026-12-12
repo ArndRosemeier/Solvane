@@ -44,6 +44,13 @@ impl Host {
         kit.standing = super::factions::Standings::from_save(save);
         kit.gm = save.gm;
         kit.augments = save.augments.clone();
+        // A save from before runes keeps every priced augment it had put on.
+        kit.learned_augments = save.learned_augments.clone();
+        for id in save.augments.values().flatten() {
+            if self.rules.needs_rune(id).unwrap_or(false) {
+                kit.learned_augments.insert(id.clone());
+            }
+        }
         kit.bars = save.bars.clone();
         if save.inventory.owner.class != save.class {
             return Err(format!(
@@ -117,6 +124,7 @@ impl Host {
         p.kit.standing.write_to(&mut out);
         out.gm = p.kit.gm;
         out.augments = p.kit.augments.clone();
+        out.learned_augments = p.kit.learned_augments.clone();
         out.bars = p.kit.bars.clone();
         out.gravestone = p.kit.gravestone.clone();
         out.untrained = p.kit.untrained.clone();
@@ -465,6 +473,38 @@ mod tests {
                 .level,
             c.level + 1
         );
+    }
+
+    /// Learned augments go into the save; a save from before runes keeps
+    /// every priced augment it had put on (it counts as learned).
+    #[test]
+    fn learned_augments_save_and_old_saves_keep_theirs() {
+        let r = rules();
+        let mut c = grakka();
+        c.level = 12;
+        c.inventory.owner.level = 12;
+        let pool = &r.augments.pools["shaman"];
+        let priced: Vec<&String> = pool.iter().filter(|a| r.needs_rune(a).unwrap()).collect();
+        let ability = (r.class("shaman").unwrap().abilities.iter())
+            .filter(|a| a.level <= 12)
+            .find(|a| r.augment_fits("shaman", a, priced[0]).is_ok())
+            .unwrap()
+            .id
+            .clone();
+        c.augments.insert(ability, vec![priced[0].clone()]);
+        c.learned_augments.insert(priced[1].clone());
+        let mut h = Host::new(r, OpenGround, "Downs", vec![]);
+        let me = h.join_saved(&c, [0.0; 3], 0.0).unwrap();
+        let k = &h.player(me).unwrap().kit;
+        assert!(
+            k.learned_augments.contains(priced[0]),
+            "placed before runes: kept"
+        );
+        assert!(k.learned_augments.contains(priced[1]));
+        let back = h
+            .character_save(me, &c, "Veridia", "suncoast_patch", 1.0, 1, "test")
+            .unwrap();
+        assert_eq!(back.learned_augments.len(), 2);
     }
 
     #[test]
