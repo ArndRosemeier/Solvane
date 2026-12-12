@@ -391,6 +391,26 @@ impl Inventory {
         self.worn.get(i as usize).and_then(|s| s.as_ref())
     }
 
+    /// One upgrade test for the quest reward, the bag marker and the demo bot.
+    /// Keep the current hand style. Either ring can be the weaker one.
+    pub fn is_upgrade(&self, rules: &Rules, item: &Item) -> bool {
+        let Ok(base) = rules.base(&item.base) else {
+            return false;
+        };
+        if item.required_level > self.owner.level
+            || !rules.can_use(&self.owner.class, base).unwrap_or(false)
+        {
+            return false;
+        }
+        let index = paperdoll_index(item.slot);
+        let worn = |i| self.worn_at(i).and_then(|s| s.thing.gear());
+        worn(index).is_none_or(|old| old.slot == item.slot)
+            && PAPERDOLL.iter().enumerate().any(|(i, slot)| {
+                *slot == PAPERDOLL[index as usize]
+                    && item.budget > 1.02 * worn(i as u8).map_or(0.0, |old| old.budget)
+            })
+    }
+
     /// Worn gear with durability, for [`Rules::worn_gear`].
     pub fn worn(&self) -> Vec<Worn<'_>> {
         self.worn
