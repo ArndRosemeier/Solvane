@@ -78,7 +78,8 @@ pub struct Watch {
 pub struct FolkSpec {
     #[serde(default)]
     pub note: String,
-    /// The map's culture -> the people whose bases dress its people.
+    /// Map cultures and their usual peoples for preflight and timing labels.
+    /// The base used to dress a resident comes from Person::people.
     pub peoples: BTreeMap<String, String>,
     /// Dyes a garment may take where a look names none.
     pub colours: BTreeMap<String, Vec<String>>,
@@ -131,6 +132,12 @@ impl FolkSpec {
     /// Every quest person has a look, and every look a person.
     pub fn check_givers(&self, book: &QuestBook) -> Result<(), String> {
         for p in book.all_people() {
+            if !self.peoples.values().any(|race| race == &p.people) {
+                return Err(format!(
+                    "townsfolk.json: no asset check for {} ({})",
+                    p.people, p.id
+                ));
+            }
             if !self.givers.contains_key(&p.id) {
                 return Err(format!(
                     "townsfolk.json: no look for the quest person {}",
@@ -150,11 +157,28 @@ impl FolkSpec {
 /// Where a named person stands for a post: x, z and the plan yaw they face
 /// (radians, atan2(z, x)). `None`: the town has no such place.
 pub fn post_spot(plan: &TownPlan, post: &str) -> Option<[f64; 3]> {
-    if post == "pineward" {
-        // This post is fitted against the cottage solids, above the road.
-        return crate::pineward::keeper_post(plan);
+    resolve_post(plan, post).map(|p| p.spot)
+}
+
+/// Keep the floor and position together. Upper rooms, like the original
+/// shop, are fitted to cottage solids and must not be moved to street level.
+struct StandingPost {
+    spot: [f64; 3],
+    deck: Option<usize>,
+}
+
+fn resolve_post(plan: &TownPlan, post: &str) -> Option<StandingPost> {
+    let (kind, nth) = solvane_rules::quests::post_kind(post)?;
+    if kind == "pineward" {
+        return Some(StandingPost {
+            spot: crate::pineward::keeper_post(plan, nth)?,
+            deck: Some(nth),
+        });
     }
-    post_spot_raw(plan, post).map(|s| clear_spot(plan, s))
+    Some(StandingPost {
+        spot: clear_spot(plan, post_spot_raw(plan, kind, nth)?),
+        deck: None,
+    })
 }
 
 /// How far inside a gate its guards stand, past the swing of its leaves, m.
@@ -308,8 +332,7 @@ fn clear_spot(plan: &TownPlan, spot: [f64; 3]) -> [f64; 3] {
     spot
 }
 
-fn post_spot_raw(plan: &TownPlan, post: &str) -> Option<[f64; 3]> {
-    let (kind, nth) = solvane_rules::quests::post_kind(post)?;
+fn post_spot_raw(plan: &TownPlan, kind: &str, nth: usize) -> Option<[f64; 3]> {
     let c = plan.centre;
     let near_centre = |x: f64, z: f64| (x - c[0]).hypot(z - c[1]);
     // The Nth of a kind, by distance from the centre. A town planned on
@@ -515,7 +538,23 @@ pub(crate) fn rolled_look(base: &Base, body: Body, seed: u64, hair: Option<&str>
     }
 }
 
-/// Dresses the people with a function of `people` (on a thread).
+/// Only residents of the same people and body can share a rig, its
+/// baked poses and a wardrobe. A town can have several such groups.
+fn by_base(givers: &[Person]) -> BTreeMap<(&str, Body), Vec<&Person>> {
+    let mut groups = BTreeMap::<_, Vec<_>>::new();
+    for p in givers {
+        // QuestBook already validates the two body ids.
+        let body = if p.body == Body::F.id() {
+            Body::F
+        } else {
+            Body::M
+        };
+        groups.entry((p.people.as_str(), body)).or_default().push(p);
+    }
+    groups
+}
+
+/// Dress one base at a time on the town's background thread.
 fn build(
     root: PathBuf,
     spec: Arc<FolkSpec>,
@@ -525,16 +564,12 @@ fn build(
     let started = std::time::Instant::now();
     let assets = crate::bodies::assets(&root);
     let mut out_givers = vec![];
-    for body in [Body::F, Body::M] {
-        let mine: Vec<&Person> = givers.iter().filter(|p| p.body == body.id()).collect();
-        if mine.is_empty() {
-            continue;
-        }
+    for ((race, body), mine) in by_base(&givers) {
         let mut clips: BTreeSet<String> = (mine.iter())
             .map(|p| spec.clip_of(&spec.givers[&p.id].pose))
             .collect();
         clips.remove("idle");
-        let base = Base::find(&root, &people, body).map_err(|e| e.to_string())?;
+        let base = Base::find(&root, race, body).map_err(|e| e.to_string())?;
         let mut model = base.crowd_model().map_err(|e| e.to_string())?;
         bake_poses(&mut model, &assets, &clips)?;
         let mut wardrobe = Wardrobe::new(&base.garments(), Arc::new(model));
@@ -609,7 +644,7 @@ pub struct Folk {
     /// host, asleep while nobody is near), and watches not yet taken.
     watched: BTreeSet<String>,
     new_watches: Vec<NewWatch>,
-    /// Seconds each people's persons took to dress (for the verify report).
+    /// Seconds to dress a town, keyed by its usual people for the verify report.
     pub dressed_s: BTreeMap<String, f32>,
 }
 
@@ -658,9 +693,12 @@ impl Folk {
             return Ok(());
         }
         let culture = planned.plan.culture.name.clone();
-        let people = self.spec.peoples.get(&culture).cloned().ok_or_else(|| {
-            format!("townsfolk.json: no people dresses the people of {culture} towns ({place})")
-        })?;
+        let people = self
+            .spec
+            .peoples
+            .get(&culture)
+            .cloned()
+            .ok_or_else(|| format!("townsfolk.json: unknown culture {culture} ({place})"))?;
         // Only this town's people are dressed: each is a full character
         // (about half a gigabyte while dressed), and a people's towns hold
         // a dozen and more of them between vendors and quest givers.
@@ -763,16 +801,16 @@ impl Folk {
         let plan = &w.planned.plan;
         let people: Vec<Person> = self.book.people_of(&w.place).cloned().collect();
         for p in people {
-            let spot = post_spot(plan, &p.post).ok_or_else(|| {
+            let StandingPost { spot, deck } = resolve_post(plan, &p.post).ok_or_else(|| {
                 EngineError::InvalidValue(format!(
                     "quests.json: {} stands at the {} of {}, which has none",
                     p.id, p.post, w.place
                 ))
             })?;
             let (x, z) = (spot[0] as f32, spot[1] as f32);
-            let y = if p.post == "pineward" {
-                crate::pineward::keeper_height(plan, ground).ok_or_else(|| {
-                    EngineError::InvalidValue("Pineward has no shop floor".into())
+            let y = if let Some(n) = deck {
+                crate::pineward::keeper_height(plan, n, ground).ok_or_else(|| {
+                    EngineError::InvalidValue(format!("Pineward post {n} has no floor"))
                 })?
             } else {
                 ground(x, z)
@@ -829,6 +867,28 @@ mod tests {
 
     fn root() -> PathBuf {
         PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+    }
+
+    #[test]
+    fn pineward_merchants_share_a_town_but_keep_their_own_bases() {
+        let file: solvane_rules::quests::QuestFile =
+            crate::data_file::read_json(&root().join("../data/world/veridia/quests.json")).unwrap();
+        let spec = FolkSpec::load(&root()).unwrap();
+        let groups = by_base(&file.people);
+        for (id, race, body, deck, trade) in [
+            ("rowan_spindle", "human", Body::F, 1, "outfitter"),
+            ("aelwen_wickstead", "elf", Body::F, 2, "provisioner"),
+            ("sedge_softstep", "sylvan", Body::M, 3, "curios"),
+        ] {
+            let p = groups[&(race, body)].iter().find(|p| p.id == id).unwrap();
+            assert_eq!(p.town, crate::pineward::TOWN);
+            assert_eq!(
+                solvane_rules::quests::post_kind(&p.post),
+                Some(("pineward", deck))
+            );
+            assert_eq!(p.trade.as_deref(), Some(trade));
+            assert!(spec.givers.contains_key(id));
+        }
     }
 
     /// The towns planned exactly as the game plans them: on the real
