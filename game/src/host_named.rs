@@ -5,7 +5,7 @@
 //! and never saved as dead).
 //!
 //! - Each time the placeholder's respawn comes round, the named comes in
-//!   its place with `ai.json` `respawn.named.placeholder_chance`.
+//!   its place at `ai.json`'s outdoor or dungeon `respawn.named` chance.
 //! - A camp that wakes with its placeholder dozing rolls the same chance,
 //!   once per [`WAKE_ROLL_S`] of world time (walking away and back again
 //!   does not roll it anew).
@@ -38,6 +38,15 @@ fn camp_seed(id: &str) -> u64 {
 }
 
 impl Host {
+    fn named_chance(&self, placeholder: UnitId) -> f32 {
+        let named = &self.rules.ai.respawn.named;
+        if self.mobs[&placeholder].underground {
+            named.dungeon_chance
+        } else {
+            named.placeholder_chance
+        }
+    }
+
     /// Makes mob `named` of camp `camp` (its index in the camp's mobs) the
     /// named rare that stands in for mob `placeholder`. At the start of the
     /// world the camp rolls which of the two is up.
@@ -65,7 +74,7 @@ impl Host {
             ));
         }
         self.named.insert(n, p);
-        let chance = self.rules.ai.respawn.named.placeholder_chance;
+        let chance = self.named_chance(p);
         let now = self.time_s();
         if roll(camp_seed(&id), 0) < chance {
             self.hold(p, now);
@@ -110,27 +119,28 @@ impl Host {
         }
     }
 
-    /// Named `unit`'s corpse faded (it died at `died`): it is held, and its
-    /// placeholder's own wait starts.
-    pub(super) fn named_gone(&mut self, unit: UnitId, died: f32) {
-        let Some(&p) = self.named.get(&unit) else {
-            return;
-        };
-        let now = self.time_s();
-        self.hold(unit, now);
-        let r = &self.rules.ai.respawn;
-        let wait = self
-            .mobs
-            .get(&p)
-            .map(|m| {
-                let starter = self.camps.get(m.camp).is_some_and(|c| c.starter);
-                crate::host::outdoor_wait(r, m.rank, starter)
-            })
-            .unwrap_or(360.0);
-        self.held.remove(&p);
-        if let Some(m) = self.mobs.get_mut(&p) {
-            m.respawn_at = died + wait;
+    /// Saving a rare's still visible corpse and letting it fade both start
+    /// the placeholder's clock. Saves from before this rule can name either.
+    pub(super) fn respawn_slot(&self, unit: UnitId) -> UnitId {
+        self.named.get(&unit).copied().unwrap_or(unit)
+    }
+
+    /// Put a pair on one clock when a body fades or is restored. The
+    /// initial spawn may have rolled the opposite member of a saved pair.
+    pub(super) fn settle_pair(&mut self, unit: UnitId) -> UnitId {
+        let p = self.respawn_slot(unit);
+        if let Some(n) = self.named_for(p) {
+            self.hold(n, self.time_s());
+            self.held.remove(&p);
         }
+        p
+    }
+
+    /// Named `unit`'s corpse faded (it died at `died`).
+    pub(super) fn named_gone(&mut self, unit: UnitId, died: f32) {
+        let p = self.settle_pair(unit);
+        let m = self.mobs.get_mut(&p).expect("named pair has a placeholder");
+        m.respawn_at = died + m.respawn_wait(&self.rules.ai.respawn, self.camps.get(m.camp));
     }
 
     /// Mob `unit`'s time to come back has come: a placeholder may bring
@@ -142,8 +152,7 @@ impl Host {
         if !self.held.contains(&n) {
             return unit;
         }
-        let chance = self.rules.ai.respawn.named.placeholder_chance;
-        if roll(unit as u64, self.tick) >= chance {
+        if roll(unit as u64, self.tick) >= self.named_chance(unit) {
             return unit;
         }
         let now = self.time_s();
@@ -163,14 +172,17 @@ impl Host {
             .map(|(n, p)| (*n, *p))
             .filter(|(n, _)| self.mobs.get(n).is_some_and(|m| m.camp == c))
             .collect();
-        let chance = self.rules.ai.respawn.named.placeholder_chance;
         let span = (self.time_s() / WAKE_ROLL_S).floor() as u64;
         let now = self.time_s();
         for (n, p) in pairs {
             if !(self.held.contains(&n) && self.dozing.contains(&p)) {
                 continue;
             }
-            if roll(p as u64 ^ 0x5eed, span + 1) >= chance {
+            // The first wake underground uses the initial roll. Don't give a
+            // newly created sleeping camp two chances at its guardian.
+            if (self.mobs[&p].underground && span == 0)
+                || roll(p as u64 ^ 0x5eed, span + 1) >= self.named_chance(p)
+            {
                 continue;
             }
             self.hold(p, now);
@@ -265,6 +277,40 @@ mod tests {
         h.tick();
         assert!(up(&h, named) && h.held(wolf), "the named came instead");
         assert_eq!(h.mob(named).unwrap().home, h.mob(wolf).unwrap().home);
+    }
+
+    #[test]
+    fn dungeon_placeholder_keeps_one_clock_on_both_sides_of_corpse_fade() {
+        let mut h = pack(1.);
+        let (p, n) = (unit(&h, 0), unit(&h, 2));
+        h.mobs.get_mut(&p).unwrap().underground = true;
+        h.mobs.get_mut(&n).unwrap().underground = true;
+        assert_eq!(h.named_chance(p), h.rules.ai.respawn.named.dungeon_chance);
+        let wait = h.rules.ai.respawn.dungeon[&h.mobs[&p].rank];
+        h.fight.lay_dead(n);
+        h.mobs.get_mut(&n).unwrap().dead_since = Some(0.);
+        let save = |host: &Host| {
+            host.world_save(
+                solvane_rules::save::WorldSave::new("test", "test", 0),
+                0.,
+                0,
+                "test",
+            )
+        };
+        let before = save(&h);
+        assert_eq!(before.dead.len(), 1);
+        assert_eq!(before.dead[0].slot, 0);
+        assert_eq!(before.dead[0].respawn_in_s, wait);
+        h.named_gone(n, 0.);
+        let after = save(&h);
+        assert_eq!(before.dead, after.dead);
+        // Joining while the world initially rolled the named must lay down
+        // both members, with only the placeholder's timer running.
+        let mut restored = pack(1.);
+        assert_eq!(restored.restore_world(&before), 1);
+        assert!(restored.held(n) && !restored.held(p));
+        assert!(!up(&restored, n) && !up(&restored, p));
+        assert_eq!(save(&restored).dead, after.dead);
     }
 
     #[test]

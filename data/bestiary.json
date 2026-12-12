@@ -2867,7 +2867,20 @@
         "the_eastern_bloodsteppe"
       ],
       "note": "An air elemental of the Dust-Devil Pan and the dry washes: a 3.5 m column of red sand and stones that drifts by day (pockets spec 6)."
-    }
+    },
+    {"id": "oreheart", "name": "Oreheart elemental", "family": "construct", "levels": [3, 7], "rank": "standard", "where": ["valenport_the_harbor_wards", "brambleford_vale"]},
+    {"id": "kiln_spark", "name": "Escaped kiln spark", "family": "elemental_fire", "levels": [3, 7], "rank": "standard", "where": ["valenport_the_harbor_wards", "brambleford_vale"]},
+    {"id": "meltwater_shade", "name": "Meltwater shade", "family": "elemental_frost", "levels": [3, 7], "rank": "standard", "where": ["grom_vash_the_red_crags", "valenport_the_harbor_wards"]},
+    {"id": "vault_gale", "name": "Vault gale", "family": "elemental_storm", "levels": [3, 7], "rank": "standard", "where": ["grom_vash_the_red_crags", "valenport_the_harbor_wards"]},
+    {"id": "burial_guard", "name": "Burial guard", "family": "skeleton", "levels": [3, 7], "rank": "standard", "where": ["grom_vash_the_red_crags", "valenport_the_harbor_wards"]},
+    {"id": "tunnel_weaver", "name": "Tunnel weaver", "family": "spider", "levels": [3, 7], "rank": "standard", "where": ["oakhaven_the_pineward_march", "grom_vash_the_red_crags"]},
+    {"id": "web_spinner", "name": "Silk spinner", "family": "spider", "levels": [3, 7], "rank": "minion", "where": ["oakhaven_the_pineward_march", "grom_vash_the_red_crags"]},
+    {"id": "rock_hound", "name": "Rock hound", "family": "beast", "levels": [3, 7], "rank": "minion", "where": ["brambleford_vale", "oakhaven_the_pineward_march"]},
+    {"id": "shaft_rat", "name": "Burrow rat", "family": "beast", "levels": [3, 7], "rank": "minion", "where": ["valenport_the_harbor_wards", "brambleford_vale", "grom_vash_the_red_crags"]},
+    {"id": "deep_mine", "name": "Goblin pit boss", "family": "humanoid", "levels": [3, 7], "rank": "veteran", "where": ["valenport_the_harbor_wards", "brambleford_vale"]},
+    {"id": "deep_barrow", "name": "Crypt seneschal", "family": "skeleton", "levels": [3, 7], "rank": "veteran", "where": ["grom_vash_the_red_crags", "valenport_the_harbor_wards"]},
+    {"id": "deep_web", "name": "Silk matron", "family": "spider", "levels": [3, 7], "rank": "veteran", "where": ["oakhaven_the_pineward_march", "grom_vash_the_red_crags"]},
+    {"id": "deep_den", "name": "Den alpha", "family": "beast", "levels": [3, 7], "rank": "veteran", "where": ["brambleford_vale", "oakhaven_the_pineward_march"]}
   ],
   "bosses": [
     {
@@ -5568,6 +5581,14 @@
         }
       ],
       "note": "A crag warthog scorched black by a grass fire, too mean to die. A start town's roamer (starter_rings.json): walks the whole ring now and then to keep newcomers on their toes."
-    }
+    },
+    {"id": "pennywick", "name": "Pennywick the Counter", "zone": "valenport_the_harbor_wards", "place": "Deepest chamber", "level": 4, "rank": "veteran", "family": "humanoid", "hp": 1.1, "damage": 1.04, "region": "veridia", "relic_templates": ["Pennywick's Last Copper"], "abilities": [], "rotation": [{"ability": "heavy_blow"}]},
+    {"id": "keel_nine_nails", "name": "Keel Nine-Nails", "zone": "brambleford_vale", "place": "Deepest chamber", "level": 6, "rank": "veteran", "family": "humanoid", "hp": 1.1, "damage": 1.04, "region": "veridia", "relic_templates": ["Keel's Rivet Ring"], "abilities": [], "rotation": [{"ability": "heavy_blow"}]},
+    {"id": "senn_ash_clad", "name": "Senn the Ash-Clad", "zone": "grom_vash_the_red_crags", "place": "Deepest chamber", "level": 4, "rank": "veteran", "family": "skeleton", "hp": 1.1, "damage": 1.04, "region": "veridia", "relic_templates": ["Senn's Seal of Ash"], "abilities": [], "rotation": []},
+    {"id": "lady_morren", "name": "Lady Morren of the Sound", "zone": "valenport_the_harbor_wards", "place": "Deepest chamber", "level": 7, "rank": "veteran", "family": "skeleton", "hp": 1.1, "damage": 1.04, "region": "veridia", "relic_templates": ["Morren's Salt Signet"], "abilities": [], "rotation": []},
+    {"id": "bellspindle", "name": "Bellspindle", "zone": "oakhaven_the_pineward_march", "place": "Deepest chamber", "level": 4, "rank": "veteran", "family": "spider", "hp": 1.1, "damage": 1.04, "region": "veridia", "relic_templates": ["Bellspindle's Dewdrop"], "abilities": [], "rotation": [{"ability": "web_snare"}, {"ability": "paralytic_bite"}]},
+    {"id": "red_whorl", "name": "Red Whorl", "zone": "grom_vash_the_red_crags", "place": "Deepest chamber", "level": 6, "rank": "veteran", "family": "spider", "hp": 1.1, "damage": 1.04, "region": "veridia", "relic_templates": ["Red Whorl's Amber Tear"], "abilities": [], "rotation": [{"ability": "web_snare"}, {"ability": "paralytic_bite"}]},
+    {"id": "grey_latch", "name": "Grey Latch", "zone": "brambleford_vale", "place": "Deepest chamber", "level": 4, "rank": "veteran", "family": "beast", "hp": 1.1, "damage": 1.04, "region": "veridia", "relic_templates": ["Grey Latch's Fang"], "abilities": [], "rotation": [{"ability": "rend"}]},
+    {"id": "heatherback", "name": "Heatherback", "zone": "oakhaven_the_pineward_march", "place": "Deepest chamber", "level": 7, "rank": "veteran", "family": "beast", "hp": 1.1, "damage": 1.04, "region": "veridia", "relic_templates": ["Heatherback's Winter Torc"], "abilities": [], "rotation": [{"ability": "rend"}]}
   ]
 }

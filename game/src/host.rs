@@ -816,6 +816,7 @@ pub struct Host {
     dozing: std::collections::BTreeSet<UnitId>,
     /// Named rares and the placeholder each stands in for (host_named.rs),
     /// and whichever of a pair is not up now.
+    // Mutate only via pair_named.
     named: BTreeMap<UnitId, UnitId>,
     held: std::collections::BTreeSet<UnitId>,
     /// Each faction's team in the fight (host_factions.rs).
@@ -1100,13 +1101,7 @@ impl Host {
                     self.fight.set_team(unit, team);
                 }
                 if camp.y.is_some() {
-                    if let Some(u) = self
-                        .mobs
-                        .values_mut()
-                        .find(|u| u.camp == c && u.variant == i)
-                    {
-                        u.underground = true;
-                    }
+                    self.mobs.get_mut(&unit).expect("just spawned").underground = true;
                 }
             }
             let pairs = camp.named.clone();
@@ -2234,14 +2229,7 @@ impl Host {
                 if !m.gone && now - t >= fade {
                     self.corpses.remove(&m.unit);
                     m.gone = true;
-                    let base = if m.boss {
-                        r.boss
-                    } else if m.underground {
-                        r.dungeon.get(&m.rank).copied().unwrap_or(1080.0)
-                    } else {
-                        let starter = self.camps.get(m.camp).is_some_and(|c| c.starter);
-                        outdoor_wait(r, m.rank, starter)
-                    };
+                    let base = m.respawn_wait(r, self.camps.get(m.camp));
                     // Wild animals never come back where they fell: the
                     // game deals new herds, and this unit waits to be reused.
                     m.respawn_at = if m.wild.is_some() {
@@ -2465,17 +2453,19 @@ impl Space for OpenGround {
 }
 
 
-/// How long a mob killed outdoors stays away: its rank's time, or a start
-/// town's ring's own (`ai.json` respawn.starter).
-pub(crate) fn outdoor_wait(
-    r: &solvane_rules::world_rules::Respawn,
-    rank: Rank,
-    starter: bool,
-) -> f32 {
-    if starter {
-        r.starter
-    } else {
-        r.outdoor.get(&rank).copied().unwrap_or(360.0)
+impl Mob {
+    /// The same clock applies before and after the corpse fades and across saves.
+    /// For a named pair, ask the placeholder, the one whose turn comes next.
+    fn respawn_wait(&self, r: &solvane_rules::world_rules::Respawn, camp: Option<&Camp>) -> f32 {
+        if self.boss {
+            r.boss
+        } else if self.underground {
+            r.dungeon.get(&self.rank).copied().unwrap_or(1080.0)
+        } else if camp.is_some_and(|c| c.starter) {
+            r.starter
+        } else {
+            r.outdoor.get(&self.rank).copied().unwrap_or(360.0)
+        }
     }
 }
 
