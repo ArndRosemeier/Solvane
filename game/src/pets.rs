@@ -26,7 +26,7 @@ impl Pets {
         world: &mut World,
         host: &Host,
         models: &CreatureModels,
-        land: &Continent,
+        towns: &solvane_game::towns::MapTowns,
         dt: f32,
         me: UnitId,
     ) -> EngineResult<Option<String>> {
@@ -73,11 +73,7 @@ impl Pets {
             let model = &models.looks.models_of(kind).map_err(bad)?[0];
             let cm = &models.models[model];
             let [x, y, z] = pet.pos();
-            let at = Vec3::new(
-                x,
-                solvane_game::dungeon::body_y(land, x, z, y, cm.height_m),
-                z,
-            );
+            let at = Vec3::new(x, towns.body_y([x, y, z], cm.height_m), z);
             let place = |feet: Vec3, yaw| {
                 Place::new(feet.x, feet.y, feet.z)
                     .with_yaw_deg(yaw)

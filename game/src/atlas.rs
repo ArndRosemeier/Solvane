@@ -21,7 +21,7 @@ pub const TILE_PX: usize = 512;
 /// zoomed-in map, level 1 the whole map.
 pub const LEVEL_M: [f32; 2] = [2.0, 4.0];
 /// The baker's own version: raise it when its look changes.
-pub const BAKER: u32 = 1;
+pub const BAKER: u32 = 2;
 
 /// An sRGB colour, 0..1 a channel.
 pub type Rgb = [f32; 3];

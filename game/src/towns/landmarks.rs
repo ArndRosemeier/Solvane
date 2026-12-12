@@ -140,6 +140,113 @@ mod tests {
         }
     }
 
+    fn check_port(towns: &crate::towns::MapTowns, plan: &TownPlan, land: &Continent, art: &Art) {
+        use engine::settlement::solids::town_solids_on;
+        let height = |x: f64, z: f64| land.height(x as f32, z as f32) as f64;
+        let mut solids = town_solids_on(plan, true, &height);
+        solids.extend(art.cover());
+        let cover = crate::space::TownCover::new(solids);
+        let h = plan.harbour.as_ref().unwrap();
+        for prop in &plan.farmland.props {
+            let [x, z] = prop.at();
+            assert!(h.floor(x, z).is_none(), "farm prop in port at {x},{z}");
+        }
+        let lane = plan.harbour_way().unwrap();
+        let wall = plan.wall.as_ref().unwrap();
+        assert!(wall
+            .gates
+            .iter()
+            .any(|g| std::ptr::eq(&plan.streets[g.road], lane)));
+        for p in lane.pts.windows(4).step_by(2) {
+            for j in 0..32 {
+                let t = j as f64 / 32.;
+                let x = p[0] + (p[2] - p[0]) * t;
+                let z = p[1] + (p[3] - p[1]) * t;
+                assert!(!engine::settlement::town_wall::wall_blocks(wall, x, z, 0.6));
+                let y = h.floor(x, z).unwrap_or_else(|| height(x, z));
+                let at = Vec3::new(x as f32, y as f32, z as f32);
+                assert!(
+                    !cover.blocks(at + Vec3::Y * 0.4, at + Vec3::Y * 1.8),
+                    "blocked at {at:?}"
+                );
+            }
+        }
+        let support = |x: f64, z: f64| {
+            let y = h.floor(x, z).unwrap() as f32;
+            let at = Vec3::new(x as f32, y, z as f32);
+            assert!(
+                (towns.body_y(at.to_array(), 1.7) - y).abs() < 0.03,
+                "height at {at:?}"
+            );
+            assert!(
+                cover.blocks(at + Vec3::Y * 0.05, at - Vec3::Y * 0.05),
+                "hole at {at:?}"
+            );
+            assert!(
+                (towns.restore_floor(at.to_array()) - y).abs() < 0.03,
+                "load at {at:?}"
+            );
+        };
+        // A ray must meet stone even on the end seams. Check the
+        // physical surface there independently of which side a saved
+        // position rounds to at f32 precision.
+        for i in [0, h.edge.len() - 2] {
+            for j in 1..100 {
+                let t = j as f64 / 100.;
+                let coord = |k: usize| (h.edge[k] + (h.back[k] - h.edge[k]) * t) as f32;
+                let at = Vec3::new(coord(i), h.quay_y as f32, coord(i + 1));
+                assert!(
+                    cover.blocks(at + Vec3::Y * 0.05, at - Vec3::Y * 0.05),
+                    "end at {at:?}"
+                );
+            }
+        }
+        for (a, b) in h
+            .edge
+            .windows(4)
+            .step_by(2)
+            .zip(h.back.windows(4).step_by(2))
+        {
+            for j in 1..10 {
+                let s = j as f64 / 10.;
+                for k in 1..20 {
+                    let t = k as f64 / 20.;
+                    let coord = |i: usize| {
+                        let e = a[i] + (a[i + 2] - a[i]) * s;
+                        let back = b[i] + (b[i + 2] - b[i]) * s;
+                        e + (back - e) * t
+                    };
+                    support(coord(0), coord(1));
+                }
+            }
+        }
+        assert!(!h.piers.is_empty());
+        for p in &h.piers {
+            for j in 0..=80 {
+                let t = j as f64 / 81.;
+                let x = p.x0 + (p.x1 - p.x0) * t;
+                let z = p.z0 + (p.z1 - p.z0) * t;
+                support(x, z);
+                assert!(height(x, z) < 0.);
+            }
+            assert!(towns.restore_floor([p.x1 as f32, 0., p.z1 as f32]) < 0.);
+        }
+        // The last bank once closed the mouth between two wet samples.
+        let valen = land.rivers.iter().find(|r| r.id == "valen").unwrap();
+        let end = valen.line.len();
+        let [a, b] = [valen.line[end - 2], valen.line[end - 1]];
+        assert!(land.coast_distance(b[0], b[1]) < 0.);
+        for i in 0..=100 {
+            let t = i as f32 / 100.;
+            let x = a[0] + (b[0] - a[0]) * t;
+            let z = a[1] + (b[1] - a[1]) * t;
+            assert!(
+                land.height(x, z) < land.water_level(x, z).unwrap(),
+                "bank at {x},{z}"
+            );
+        }
+    }
+
     #[test]
     #[ignore = "slow: builds Veridia and the three actual town plans"]
     fn veridia_landmarks_have_solid_roots_and_open_approaches() {
@@ -172,6 +279,9 @@ mod tests {
                 art.meshes.iter().filter(|(_, _, s)| *s != 0.).count(),
                 usize::from(name == "brambleford")
             );
+            if name == "valenport" {
+                check_port(&towns, &town.plan, &land, &art);
+            }
             let doors = crate::towns::InsideLights::of(&town.plan).doors;
             assert!(!doors.is_empty());
             for (p, h) in &art.solids {
