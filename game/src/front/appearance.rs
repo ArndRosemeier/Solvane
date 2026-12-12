@@ -385,6 +385,12 @@ mod tests {
     }
 
     #[test]
+    fn short_and_long_beards_have_distinct_names() {
+        assert_ne!(groom_name("Beard_S_Full"), groom_name("Beard_L_Full"));
+        assert_ne!(groom_name("Beard_S_Curly"), groom_name("Beard_M_Curly"));
+    }
+
+    #[test]
     fn each_feature_has_one_home() {
         let ids: std::collections::BTreeSet<_> =
             GROUPS.iter().flat_map(|(_, ids)| ids.iter()).collect();

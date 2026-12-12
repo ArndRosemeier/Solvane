@@ -8,6 +8,9 @@ use std::collections::BTreeMap;
 
 #[derive(Clone, Debug, Deserialize, PartialEq)]
 pub struct Portrait {
+    /// Optional first style per body. Only consulted for a new character.
+    #[serde(default)]
+    pub hair: BTreeMap<String, String>,
     scatter: [f32; 3],
     through: f32,
     warmth: f32,

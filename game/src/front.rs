@@ -271,6 +271,15 @@ pub struct Front {
 
 /// A groom id as words: "Hair_S_UpdoBraids" -> "Updo braids".
 fn groom_name(id: &str) -> String {
+    // The exported short and long beards can share the same style name.
+    match id {
+        "Beard_L_Full" => return "Long full".into(),
+        "Beard_S_Full" => return "Short full".into(),
+        "Beard_M_Curly" => return "Curly".into(),
+        "Beard_S_Curly" => return "Short curls".into(),
+        "Hair_S_SideSweptFringe" => return "Side fringe".into(),
+        _ => {}
+    }
     let last = id.rsplit('_').next().unwrap_or(id);
     let mut out = String::new();
     for (i, ch) in last.chars().enumerate() {
@@ -659,7 +668,14 @@ impl State {
         } else {
             (mid * 1.02).min(hi)
         };
-        d.look.hair = base.look.default.get("hair").cloned().unwrap_or_default();
+        d.look.hair = base
+            .portrait
+            .hair
+            .get(body.id())
+            .filter(|id| base.pieces("hair").any(|piece| &piece.id == *id))
+            .or_else(|| base.look.default.get("hair"))
+            .cloned()
+            .unwrap_or_default();
         d.look.beard = base.look.default.get("beard").cloned().unwrap_or_default();
         if let Some(p) = self.looks.peoples.get(people) {
             d.look.eye_colour = p.eye_colours.first().cloned().unwrap_or_default();
