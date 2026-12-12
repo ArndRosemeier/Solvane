@@ -769,13 +769,22 @@ fn demo_character(
     class: &str,
     level: u32,
 ) -> EngineResult<CharacterSave> {
+    demo_character_with_faith(rules, name, people, class, level, None)
+}
+
+fn demo_character_with_faith(
+    rules: &'static Rules,
+    name: &str,
+    people: &str,
+    class: &str,
+    level: u32,
+    faith: Option<&str>,
+) -> EngineResult<CharacterSave> {
     use solvane_rules::save::{Body, Look, NewCharacter};
-    let deity = rules
-        .deities_of(people, class)
-        .map_err(bad)?
-        .first()
-        .cloned()
-        .flatten();
+    let deity = match faith {
+        Some(id) => Some(id.to_owned()),
+        None => rules.deities_of(people, class).map_err(bad)?.first().cloned().flatten(),
+    };
     let mut c = rules
         .new_character(
             &NewCharacter {
@@ -1452,8 +1461,21 @@ fn prepare_play(
     // that runs in this process without a screen.
     let coop_demo = setting("SOLVANE_DEMO").is_some_and(|v| v == "coop");
     let guest_demo = setting("SOLVANE_DEMO").is_some_and(|v| v == "coop-guest");
+    let faction_demo = setting("SOLVANE_DEMO").as_deref() == Some("factions");
+    let forest_start = faction_demo && setting("SOLVANE_FACTION_RACE").is_some_and(|p| p != "human");
     let character = if guest_demo {
         Some(demo_character(rules, "Wren", "human", "paladin", 10)?)
+    } else if faction_demo {
+        if setting("SOLVANE_SAVES").is_none() {
+            return Err(bad("Set SOLVANE_SAVES to a scratch directory for the factions demo"));
+        }
+        let people = setting("SOLVANE_FACTION_RACE").unwrap_or_else(|| "human".into());
+        let (class, faith) = match people.as_str() {
+            "human" => ("necromancer", Some("morvath")),
+            "elf" | "sylvan" => ("ranger", None),
+            _ => return Err(bad("SOLVANE_FACTION_RACE expects human, elf or sylvan")),
+        };
+        Some(demo_character_with_faith(rules, "Liora", &people, class, 1, faith)?)
     } else {
         character
     };
@@ -1722,6 +1744,7 @@ fn prepare_play(
     // of the town's watch as soon as the watch stands (a look at the guards).
     let watch_demo = setting("SOLVANE_DEMO").is_some_and(|v| v == "watch");
     let mut watch_stood: Option<f32> = None;
+    let mut faction_opened = false;
     let mut land_gap_told = false;
     // SOLVANE_DEMO=augments: the augment book opens, Searing goes on the
     // first ability, the old-and-new page, then the timed change (augment_ui.rs).
@@ -3168,6 +3191,7 @@ fn prepare_play(
                 && !portal_demo
                 && !quest_demo
                 && !watch_demo
+                && !faction_demo
                 && !trade_demo
                 && !services_demo
                 && !aug_demo
@@ -3680,7 +3704,7 @@ fn prepare_play(
                 .filter(|m| host.camps().get(m.camp).is_some_and(|c| c.watch.is_some()))
                 .fold((0u32, 0u32), |(n, up), m| (n + 1, up + u32::from(!m.gone)));
             world.report("watch_guards", format!("{up} up of {guards}"));
-            if watch_demo {
+            if watch_demo || faction_demo {
                 // The nearest guard: a short step, on land already streamed in.
                 let first = (host.mobs())
                     .filter(|m| !m.gone)
@@ -3706,19 +3730,22 @@ fn prepare_play(
                 if let (None, Some((_, yaw)), Some(home)) = (watch_stood, first, home) {
                     // In front of the post, facing it.
                     let r = yaw.to_radians();
-                    let (x, z) = (home[0] + r.sin() * 8.0, home[2] + r.cos() * 8.0);
+                    let distance = if faction_demo { 3.0 } else { 8.0 };
+                    let (x, z) = (home[0] + r.sin() * distance, home[2] + r.cos() * distance);
                     let at = [x, continent.height(x, z) + 0.05, z];
-                    world.report("watch_player_put", format!("{x:.1} {:.1} {z:.1}", at[1]));
-                    host.put_player(who, at, yaw + 180.0);
+                    if !forest_start {
+                        world.report("watch_player_put", format!("{x:.1} {:.1} {z:.1}", at[1]));
+                        host.put_player(who, at, yaw + 180.0);
+                    }
                     // A shot of the watch standing: the player is not one
                     // of theirs everywhere (an Iron Tusk guard rightly cuts
                     // down a stranger), so the watch looks past the camera.
-                    host.apply_intent(
-                        who,
-                        solvane_game::intent::Intent::Cheat(solvane_game::intent::Cheat::AggroOff(
-                            true,
-                        )),
-                    );
+                    if watch_demo {
+                        host.apply_intent(
+                            who,
+                            solvane_game::intent::Intent::Cheat(solvane_game::intent::Cheat::AggroOff(true)),
+                        );
+                    }
                     watch_stood = Some(now);
                 }
                 world.check(
@@ -4143,6 +4170,27 @@ fn prepare_play(
         let back = host.player(who).is_some_and(|p| p.forward < 0.0);
         let me_unit = host.fight().unit(my_unit);
         let (in_fight, dead) = (me_unit.engaged(), !me_unit.alive());
+        if faction_demo {
+            world.check("the starter remains alive and out of combat", !in_fight && !dead);
+            let id = if forest_start { "oakhaven_militia" } else { "valenport_guard" };
+            world.report("starter_standing", host.standing_of(who, id));
+            if let Some(t) = watch_stood {
+                let nearest = host.mobs()
+                    .filter(|m| m.faction.as_deref() == Some(id) && !m.gone
+                        && host.fight().unit(m.unit).alive()
+                        && host.camps().get(m.camp).is_some_and(|c| c.watch.is_some()))
+                    .map(|m| Vec3::from_array(m.feet).distance(feet))
+                    .fold(9999.0_f32, f32::min);
+                world.report("nearest_watch_m", nearest);
+                world.check("the starter meets the live watch", now < t + 2.0
+                    || nearest < if forest_start { 50.0 } else { 6.0 });
+                world.report("watch_seconds", now - t);
+                if !faction_opened && now > t + 6.0 {
+                    quest_ui.show_faction(id);
+                    faction_opened = true;
+                }
+            }
+        }
         last_fight = in_fight;
         rig.drive(
             world,
@@ -5466,21 +5514,13 @@ fn prepare_play(
         if let Some(i) = death_ui.draw(frame, &host, who) {
             session.act(&mut host, who, i);
         }
-        if let Some(p) = host
-            .player(who)
-            .filter(|_| {
-                !inv_ui.open
-                    && trade_ui.open().is_none()
-                    && trade_ui.bank_open().is_none()
-                    && service_ui.open().is_none()
-                    && !exchanging
-            })
+        if !inv_ui.open && trade_ui.open().is_none() && trade_ui.bank_open().is_none()
+            && service_ui.open().is_none() && !exchanging && host.player(who).is_some()
         {
-            let (log, level) = (p.kit.quests.clone(), p.kit.level);
             let speak_near = (talk_near.as_deref()).filter(|_| {
                 (vendor_near.is_none() && service_near.is_none() && banker_near.is_none()) || talking
             });
-            for i in quest_ui.draw(frame, &quest_book, &log, level, speak_near) {
+            for i in quest_ui.draw(frame, &quest_book, &host, who, speak_near) {
                 session.act(&mut host, who, i);
             }
             if !map_ui.open && !quest_ui.open() && !face_shot {

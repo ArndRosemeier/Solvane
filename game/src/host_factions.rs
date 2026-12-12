@@ -630,6 +630,24 @@ mod tests {
     }
 
     #[test]
+    fn guard_at_a_distant_post_wakes_and_sleeps_with_nearby_players() {
+        let mut h = host();
+        watched_town(&mut h);
+        let mut second = h.camps[0].mobs[0].clone();
+        second.at = [600.0, 0.0];
+        h.camps[0].mobs.push(second);
+        let who = h.join("Wren", [1200.0, 0.0, 0.0], 0.0);
+        h.let_camps_sleep([0]);
+        assert!(h.camp_asleep(0));
+        h.put_player(who, [601.0, 0.0, 0.0], 0.0);
+        h.tick();
+        assert!(!h.camp_asleep(0));
+        h.put_player(who, [1200.0, 0.0, 0.0], 0.0);
+        h.tick();
+        assert!(h.camp_asleep(0));
+    }
+
+    #[test]
     fn a_town_guard_cuts_down_a_monster_in_town_and_lets_one_outside_be() {
         let mut h = host();
         let guard = watched_town(&mut h);

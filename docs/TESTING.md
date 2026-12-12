@@ -89,6 +89,7 @@ level 10 (`Kit::default()`), muted, on default settings, keeping no options or s
 | `gate` | A GM opens the Gate to a line of `data/world/veridia/destinations.json` (`SOLVANE_GATE_TO=<id>`, default `oakhaven`) and walks through. `SOLVANE_GATE_SINK=<m>`: the far door that deep. | `gate.rs` |
 | `inn` | Needs `SOLVANE_START=<town>:inn` (or another open house): walks in through the door. | `main.rs` |
 | `quests` | Before a quest giver: hail, take the quest, open the journal. `SOLVANE_QUEST_GIVER=<person id>`. | `quest_check.rs` |
+| `factions` | With a scratch `SOLVANE_SAVES`, check a new Morvath human necromancer beside the watch, then open J → Factions. `SOLVANE_FACTION_RACE=elf` or `sylvan` keeps a new ranger at the woodland start. Leave the start unset. Check `watch_seconds` reaches at least 8 and inspect `starter_standing`. | `main.rs` |
 | `watch` | With `SOLVANE_START=<town>`: before the first guard of the watch once it stands. | `main.rs` |
 | `trade` | Before a vendor: wares, buy, sell, buy back; then a second player trades with them. `SOLVANE_VENDOR=<person id>`. | `trade_check.rs` |
 | `services` | A level 10 paladin visits the town's innkeeper (bind, meal, room with a gravestone waiting), grave-keeper, banker (vault in and out) and Hall of Arms master (learns a lesson). Use `SOLVANE_START=valenport`; town runs need the PC. | `services_check.rs` |

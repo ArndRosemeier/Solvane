@@ -86,7 +86,17 @@ impl Host {
                 .map_or([camp.at[0], 0.0, camp.at[1]], |p| p.at);
             let near = players
                 .iter()
-                .map(|p| flat(*p, at))
+                .map(|p| {
+                    // A watch can span a whole city. Its first gate can be far
+                    // outside the sleep radius of a player at another post.
+                    if camp.watch.is_some() {
+                        camp.mobs.iter().map(|m| {
+                            flat(*p, [at[0] + m.at[0], 0.0, at[2] + m.at[1]])
+                        }).fold(f32::INFINITY, f32::min)
+                    } else {
+                        flat(*p, at)
+                    }
+                })
                 .fold(f32::INFINITY, f32::min);
             let out = out_at(&camp.active, self.hour);
             if asleep && near < WAKE_M && out {

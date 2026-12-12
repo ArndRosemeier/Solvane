@@ -8,7 +8,10 @@
 //! Keys: F talks to the named person standing near, J opens the journal,
 //! Escape (or walking away) closes the talk.
 
-use crate::host::Event;
+#[path = "faction_ui.rs"]
+mod factions;
+
+use crate::host::{Event, Host};
 use crate::intent::{Intent, PlayerId};
 use engine::egui::{pos2, vec2, Align2, Rect};
 use engine::prelude::*;
@@ -48,6 +51,7 @@ pub struct QuestUi {
     talk_h: f32,
     talk: Option<Talk>,
     pub journal: bool,
+    factions: factions::FactionPage,
     /// The key that opens it, as its title names it (follows Settings).
     pub key: String,
     picked: Option<String>,
@@ -73,6 +77,7 @@ impl QuestUi {
             skin: std::sync::Arc::new(UiSkin::load(ui_dir.join("skin.json"))?),
             talk: None,
             journal: false,
+            factions: Default::default(),
             key: crate::top_bar::key_name(crate::options::Action::Journal.default_key()),
             picked: None,
             notes: vec![],
@@ -181,15 +186,23 @@ impl QuestUi {
         out
     }
 
+    /// Open the journal on a particular faction, using its current standing.
+    pub fn show_faction(&mut self, id: &str) {
+        self.journal = true;
+        self.factions.select(self.rules, id);
+    }
+
     /// Draws the hint, the talk, the journal and the notes; returns intents.
     pub fn draw(
         &mut self,
         frame: &Frame,
         book: &QuestBook,
-        log: &QuestLog,
-        level: u32,
+        host: &Host,
+        who: PlayerId,
         near: Option<&str>,
     ) -> Vec<Intent> {
+        let Some(p) = host.player(who) else { return vec![] };
+        let (log, level) = (&p.kit.quests, p.kit.level);
         let mut out = vec![];
         let now = frame.time;
         let skin = self.skin.clone();
@@ -208,7 +221,7 @@ impl QuestUi {
             self.talk_page(&ui, book, log, level, &t, now, &mut out);
         }
         if self.journal {
-            self.journal_book(&ui, book, log, &mut out);
+            self.journal_book(&ui, book, log, host, who, &mut out);
         }
         // Notes, newest at the bottom, each for a few seconds, below the target's frame.
         self.notes.retain(|(_, at)| now - at < 5.0);
@@ -363,6 +376,8 @@ impl QuestUi {
         ui: &SkinUi,
         book: &QuestBook,
         log: &QuestLog,
+        host: &Host,
+        who: PlayerId,
         out: &mut Vec<Intent>,
     ) {
         let size = ui.size();
@@ -375,6 +390,15 @@ impl QuestUi {
         let page = win.book.expect("a book window has pages");
         let l = page.left.min + vec2(56.0, 44.0);
         let lw = page.left.width() - 112.0;
+        let switch = Rect::from_min_size(l + vec2(lw - 136., 0.), vec2(136., 38.));
+        let label = if self.factions.open { "Quests" } else { "Factions" };
+        if ui.button("journal-section", switch, label, ButtonKind::Normal, true).clicked {
+            self.factions.open = !self.factions.open;
+        }
+        if self.factions.open {
+            self.factions.draw(ui, &page, host, who, &self.key);
+            return;
+        }
         ui.ink_label(
             &page,
             l,
