@@ -2135,7 +2135,50 @@
         "spirit",
         "animal"
       ],
-      "threat_mult": 3
+      "threat_mult": 3,
+      "abilities": [
+        {
+          "id": "spirit_snap",
+          "name": "Spell Snap",
+          "level": 1,
+          "cooldown": 12,
+          "effects": {
+            "interrupt": true
+          }
+        },
+        {
+          "id": "spirit_bite",
+          "name": "Rending Bite",
+          "level": 1,
+          "cooldown": 12,
+          "effects": {
+            "damage": {
+              "amount": { "weapon": 0.8 },
+              "type": "pierce"
+            },
+            "statuses": [
+              {
+                "id": "spirit_bite_bleed",
+                "duration": 9,
+                "tags": ["bleed", "dot"],
+                "periodic": {
+                  "kind": "damage",
+                  "total": { "weapon": 1.0 },
+                  "type": "slash"
+                },
+                "unresistable": true
+              }
+            ]
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "spirit_snap",
+          "when": [{ "if": "target_casting" }]
+        },
+        { "ability": "spirit_bite" }
+      ]
     },
     {
       "id": "mirror_thrall",
@@ -2151,6 +2194,7 @@
     }
   ],
   "pet_rules": {
+    "melee_reach_m": 1.25,
     "power": "A pet of power 1.0 has the health of a Standard mob of its owner's level (mobs.json curves.hp) and the damage of curves.pet_dps (pets follow player damage). 06's 100% / 80% / 70% are the pet's `power`.",
     "commands": [
       "attack",

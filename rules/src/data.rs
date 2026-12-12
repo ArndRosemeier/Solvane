@@ -1144,6 +1144,8 @@ pub struct MobsFile {
 #[derive(Deserialize, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct PetRules {
+    /// Melee contact distance and stopping distance for a pursuing summon.
+    pub melee_reach_m: f32,
     pub power: String,
     pub commands: Vec<String>,
     pub default_stance: String,

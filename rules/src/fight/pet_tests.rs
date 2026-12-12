@@ -329,3 +329,61 @@ fn elemental_roles_taunt_reflect_interrupt_and_strike() {
         assert!(f.unit(water).sheet().weapon_dps > f.unit(other).sheet().weapon_dps);
     }
 }
+
+#[test]
+fn all_summons_close_to_contact_before_the_first_swing() {
+    let reach = rules().mobs.pet_rules.melee_reach_m;
+    assert_eq!(reach, 1.25);
+    for kind in &rules().mobs.pets {
+        let mut f = Fight::new(rules(), 7, 0.05);
+        f.enable_events();
+        let owner = f.add_unit(player("magician", "elf", 16), Side::Players, 0.);
+        let foe = f.add_unit(player("warrior", "human", 16), Side::Mobs, 3.);
+        f.set_controlled(owner, true);
+        f.set_controlled(foe, true);
+        f.set_target(owner, foe);
+        f.aggro(foe, owner);
+        let pet = f.summon(owner, &kind.id).unwrap();
+        assert_eq!(f.unit(pet).sheet().reach, reach);
+        assert_eq!(f.unit(pet).sheet().behaviour.preferred_range, reach);
+        let mut contact = false;
+        for _ in 0..20 {
+            f.step();
+            if f.take_events().iter().any(|e| matches!(e, FightEvent::Swing { unit, target } if *unit == pet && *target == foe)) {
+                assert!(f.distance(pet, foe) <= reach + 0.05, "{}", kind.id);
+                contact = true;
+                break;
+            }
+        }
+        assert!(contact, "{} never reached its foe", kind.id);
+    }
+}
+
+#[test]
+fn spirit_wolf_interrupts_a_cast_in_reach_then_bites_and_bleeds() {
+    let mut f = Fight::new(rules(), 7, 0.05);
+    f.enable_events();
+    let owner = f.add_unit(player("shaman", "orc", 16), Side::Players, 0.);
+    let foe = f.add_unit(player("magician", "elf", 16), Side::Mobs, 3.);
+    f.set_controlled(owner, true);
+    f.set_controlled(foe, true);
+    f.set_target(owner, foe);
+    f.aggro(foe, owner);
+    let wolf = f.restore_pet(owner, "spirit_wolf").unwrap();
+    f.use_ability(foe, "elemental_bolt", Some(owner)).unwrap();
+    f.step();
+    assert!(f.unit(foe).casting(), "cannot interrupt from three metres");
+    for _ in 0..20 {
+        f.step();
+    }
+    assert!(!f.unit(foe).casting());
+    assert!(f.take_events().iter().any(|e| matches!(e,
+        FightEvent::Interrupted { unit, by, .. } if *unit == foe && *by == wolf)));
+    assert!(f.has_tag(foe, "bleed"));
+    for _ in 0..80 {
+        f.step();
+    }
+    assert!(f.take_events().iter().any(|e| matches!(e, FightEvent::Hit {
+        user, target, amount, cause: Cause::Status(id), ..
+    } if *user == wolf && *target == foe && *amount > 0. && id == "spirit_bite_bleed")));
+}
