@@ -2,7 +2,14 @@
   "name": "tick_shadow",
   "layers": [
     {"phase": "impact", "at": "target", "duration": 0.25, "fade_in": 0.05, "fade_out": 0.2, "kind": "body", "look": "veins", "amount": [0.42, 0.07], "color": "#b478ff"},
-    {"phase": "impact", "at": "target", "duration": 0.15, "kind": "particles", "burst": 4, "silhouette": "chunk", "color": "#1a1420", "size": 0.047, "lifetime": 0.58, "spread": [0.34, 0.25, 0.34], "velocity": [0, -0.55, 0], "jitter": [0.24, 0.31, 0.24], "turbulence": 0.54, "size_variation": 0.38, "alpha": [0.95, 0.0], "glow": 1.65, "drag": 0.22, "spin": 0.65},
-    {"phase": "impact", "at": "target", "duration": 0.15, "kind": "particles", "burst": 4, "silhouette": "orb", "additive": true, "color": "#d0a0ff", "end_color": "#6020c0", "size": 0.047, "lifetime": 0.58, "spread": [0.34, 0.25, 0.34], "velocity": [0, 0.28, 0], "jitter": [0.24, 0.31, 0.24], "turbulence": 0.54, "glow": 2.23, "size_over_life": "shrink", "size_variation": 0.38, "alpha": [0.95, 0.0], "drag": 0.22, "spin": 0.65}
+    {"phase": "impact", "at": "target", "duration": 0.15, "kind": "particles", "burst": 4, "silhouette": "wisp",
+     "color": "#5d417e", "size": 0.177, "lifetime": 0.58, "spread": [0.4, 0.17, 0.4], "velocity": [0, -0.55, 0],
+     "jitter": [0.24, 0.31, 0.24], "turbulence": 0.54, "size_variation": 0.21, "alpha": [0.94, 0.14],
+     "glow": 0.84, "drag": 0.22, "spin": 0.65, "end_color": "#29192f", "ring": true},
+    {"phase": "impact", "at": "target", "duration": 0.15, "kind": "particles", "burst": 2, "silhouette": "glint",
+     "additive": true, "color": "#e599ff", "end_color": "#6020c0", "size": 0.126, "lifetime": 0.58,
+     "spread": [0.39, 0.19, 0.39], "velocity": [0, 0.28, 0], "jitter": [0.24, 0.31, 0.24], "turbulence": 0.54,
+     "glow": 1.95, "size_over_life": "fade_in_out", "size_variation": 0.19, "alpha": [0.96, 0.31], "drag": 0.22,
+     "spin": 0.65, "ring": true}
   ]
 }

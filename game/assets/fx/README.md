@@ -6,6 +6,20 @@ loads them at startup and plays the staged combat events. A separate rift
 behind the caster shows the spell's plane during a timed cast. Its size and
 opacity live in `data/planes.json`.
 
+## Animated accents and trails
+
+The eight grayscale masks in Engine are baked with twelve poses and seven
+mip levels each. Pick one with `silhouette` and tint it in the timeline.
+Try `leaf` or `crystal` for tumbling fragments, `droplet` for venom,
+`cinder` for fire, `feather` for healing, `glyph` for runes, `wisp`
+for curls of shadow and `glint` for a sharp reflected light.
+
+Use `"trail": true` on a moving projectile particle stream. Engine spreads
+births between updates according to the emission rate. Set the rate for
+the spacing you want at flight speed. The fast guard budgets 64 particles
+per flying spell at maximum power, counting every burst and a full
+lifetime of each continuous stream. Leave the sustained motion quiet.
+
 ## Readability in a fight
 
 - A cast gathers at the hand. A bolt has a short, directional trail and an
@@ -16,7 +30,7 @@ opacity live in `data/planes.json`.
   shadow leaves a dark wake. Healing rises from the recipient.
 - Keep the face and weapon visible. Mesmerize, silence and stun use
   `target_top` with the recipient's height. Mesmerize contracts to one
-  halo with falling motes. Ward catches the body's edge. Roots stay low.
+  halo with drifting glyphs. Ward catches the body's edge. Roots stay low.
   A status can have an opening burst and a sustained layer. The latter
   lasts until the final source of the same visual ends on that actor.
 - Periodic hits use short local pulses and a handful of particles. Keep

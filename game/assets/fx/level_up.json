@@ -7,7 +7,16 @@
     {"phase": "impact", "at": "target_feet", "duration": 2.15, "fade_in": 0.25, "fade_out": 1.2, "offset": [0, 0.04, 0], "kind": "sigil", "shape": "ring", "radius": [0.794, 0.81], "width": 0.012, "color": "#ffd88a", "glow": [4, 2]},
     {"phase": "impact", "at": "target_feet", "duration": 2.15, "fade_in": 0.35, "fade_out": 1.2, "offset": [0, 0.045, 0], "kind": "sigil", "shape": "ring", "radius": [0.68, 0.697], "width": 0.006, "color": "#fff0c8", "glow": [3, 1.5]},
     {"phase": "impact", "at": "target_feet", "duration": 2.15, "fade_in": 0.4, "fade_out": 1.2, "offset": [0, 0.05, 0], "kind": "sigil", "shape": "star", "sides": 8, "step": 3, "radius": [0.648, 0.68], "spin": 0.18, "width": 0.005, "color": "#fff0c8", "glow": [3, 1.5]},
-    {"phase": "impact", "at": "target_feet", "duration": 1.42, "kind": "particles", "rate": 44, "silhouette": "orb", "additive": true, "color": "#fff4d0", "end_color": "#ffb848", "size": 0.029, "lifetime": 1.48, "spread": [0.45, 0.2, 0.45], "velocity": [0, 1.52, 0], "jitter": [0.22, 0.58, 0.22], "turbulence": 1.0, "glow": 3.12, "size_over_life": "fade_in_out", "burst": 14, "size_variation": 0.5},
-    {"phase": "impact", "at": "target_feet", "duration": 1.84, "fade_in": 0.15, "fade_out": 1.15, "kind": "light", "color": "#ffd890", "intensity": [2.5, 0.4], "range": 4.6, "offset": [0, 2.6, 0]}
+    {"phase": "impact", "at": "target_feet", "duration": 1.42, "kind": "particles", "rate": 11,
+     "silhouette": "feather", "additive": true, "color": "#ffbc4c", "end_color": "#fff3b1", "size": 0.146,
+     "lifetime": 1.48, "spread": [0.64, 0.1, 0.64], "velocity": [0, 1.86, 0], "jitter": [0.28, 0.34, 0.28],
+     "turbulence": 0.52, "glow": 2.43, "size_over_life": "fade_in_out", "burst": 8, "size_variation": 0.2,
+     "offset": [0, 0.16, 0], "ring": true, "spin": 0.6, "alpha": [0.97, 0.41]},
+    {"phase": "impact", "at": "target_feet", "duration": 1.84, "fade_in": 0.15, "fade_out": 1.15, "kind": "light", "color": "#ffd890", "intensity": [2.5, 0.4], "range": 4.6, "offset": [0, 2.6, 0]},
+    {"phase": "impact", "at": "target_feet", "offset": [0, 0.17, 0], "delay": 0.21, "duration": 1.21,
+     "kind": "particles", "burst": 6, "rate": 8, "silhouette": "glint", "additive": true, "color": "#fff8df",
+     "end_color": "#ffd066", "alpha": [0.95, 0.36], "ring": true, "spread": [0.81, 0.1, 0.81],
+     "velocity": [0, 1.31, 0], "jitter": [0.21, 0.46, 0.21], "turbulence": 0.33, "size": 0.106,
+     "size_variation": 0.19, "lifetime": 1.23, "glow": 2.64, "size_over_life": "fade_in_out"}
   ]
 }
