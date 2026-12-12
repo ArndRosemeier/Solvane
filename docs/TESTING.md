@@ -122,7 +122,8 @@ a Redjaw scout. Leave the start and character overrides unset.
   Mind-Fracture through the host. A resist can add 180 frames per retry,
   twice at most. Read `spell_retry_delay_s`, `mesmerize_aura_s`,
   `mind_fracture_hit_s` and `mesmerize_off_s` in the report. The last two
-  should match. Suggested shots at 60 Hz are 180, 288, 459, 468, 639, 649,
+  should match. Mesmerize shows the tear side-on, then Mind-Fracture shows it from behind the caster.
+  Suggested shots at 60 Hz are 180, 288, 459, 468, 639, 649,
   657 and 671. Compare the same phase when retries differ.
 - For a visual inventory, add `SOLVANE_FX_REEL=1` and allow 6250 frames.
   This plays loaded effects directly on the same pair without combat.

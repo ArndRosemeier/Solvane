@@ -8,13 +8,10 @@
 //! default 2.5) sizes the rift. `RIFT_YAW` turns the camera round the caster
 //! (degrees round the caster, `Camera::orbit`; default 258: behind and a little to the side).
 use engine::prelude::*;
-use solvane_game::fx::{Bodies, Body};
 use solvane_game::rifts::Rifts;
-use std::collections::BTreeMap;
 use std::path::PathBuf;
 
 const CASTER: usize = 1;
-const TARGET: usize = 2;
 const SHOW_S: f32 = 3.0;
 
 fn root() -> PathBuf {
@@ -44,7 +41,7 @@ fn main() -> EngineResult<()> {
         rifts.table.opacity = [o, o];
     }
     let cam_yaw = env_f32("RIFT_YAW", 258.0);
-    let mut bodies = Bodies::default();
+    let mut cast = None;
     let mut shown: Option<usize> = None;
     let settings = Settings::default()
         .window(1280, 720)
@@ -94,41 +91,26 @@ fn main() -> EngineResult<()> {
                 let crown = world.spawn(Shape::ball((0.0, 4.6, 0.0), 1.8, rgb(50, 90, 40))?);
                 world.set_place(crown, Place::new(x, 0.0, z))?;
             }
-            let units: BTreeMap<usize, Body> = [
-                (
-                    CASTER,
-                    Body {
-                        entity: caster,
-                        alive: true,
-                        height_m: 1.8,
-                    },
-                ),
-                (
-                    TARGET,
-                    Body {
-                        entity: target,
-                        alive: true,
-                        height_m: 1.9,
-                    },
-                ),
-            ]
-            .into();
-            bodies.units = units;
+            cast = Some(
+                FxPlay::between(caster, target)
+                    .power(power)
+                    .cast_time(SHOW_S - 0.6),
+            );
             rifts.build(world)?;
         }
         let now = frame.time;
         let i = ((now / SHOW_S) as usize) % planes.len();
         let t = now - (now / SHOW_S).floor() * SHOW_S;
         if shown != Some(i) {
-            rifts.open(CASTER, "cast", TARGET, &planes[i], power, now);
+            let _ = rifts.open(world, CASTER, "cast", &planes[i], now, cast.unwrap());
             shown = Some(i);
         }
         if planes.len() > 1 && t > SHOW_S - 0.6 {
-            rifts.end(CASTER, None, now);
+            rifts.finish(CASTER, None, now, true);
         }
         // The game's follow camera: behind the caster, a little high.
         world.look_orbit(caster_at + Vec3::new(0.0, 1.7, 0.0), 6.0, cam_yaw, 10.0);
-        rifts.update(world, &bodies, now)?;
+        rifts.update(world, now)?;
         world.report("plane", planes[i].clone());
         world.report("rifts_opened", rifts.opened);
         world.report("rift_open_frames", rifts.open_frames);
