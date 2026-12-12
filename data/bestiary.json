@@ -812,6 +812,101 @@
       "note": "Packs of 3-5 from the harbour drains; the cavern rat's smaller kin."
     },
     {
+      "id": "field_rat",
+      "name": "Field rat",
+      "family": "beast",
+      "levels": [
+        1,
+        3
+      ],
+      "rank": "minion",
+      "where": [
+        "suncoast_downs",
+        "brambleford_vale",
+        "oakhaven_the_pineward_march",
+        "grom_vash_the_red_crags",
+        "valenport_the_harbor_wards"
+      ],
+      "note": "Brown rats of hedges, middens and grain stores round every town. A starter kind of the start towns' rings (starter_rings.json)."
+    },
+    {
+      "id": "razorback_piglet",
+      "name": "Razorback piglet",
+      "family": "ursine",
+      "levels": [
+        1,
+        4
+      ],
+      "rank": "minion",
+      "where": [
+        "suncoast_downs",
+        "brambleford_vale",
+        "grom_vash_the_red_crags"
+      ],
+      "note": "Striped young of the razorback sounders, rooting at the field edges. A starter kind of the start towns' rings (starter_rings.json)."
+    },
+    {
+      "id": "timber_wolf_pup",
+      "name": "Timber wolf pup",
+      "family": "beast",
+      "levels": [
+        1,
+        4
+      ],
+      "rank": "minion",
+      "where": [
+        "suncoast_downs",
+        "brambleford_vale",
+        "oakhaven_the_pineward_march"
+      ],
+      "note": "Half-grown pups pushed out of the pack, hunting mice at the wood edge. A starter kind of the start towns' rings (starter_rings.json)."
+    },
+    {
+      "id": "spider_hatchling",
+      "name": "Spider hatchling",
+      "family": "spider",
+      "levels": [
+        1,
+        3
+      ],
+      "rank": "minion",
+      "where": [
+        "oakhaven_the_pineward_march",
+        "brambleford_vale"
+      ],
+      "note": "Knee-high young of the Pineward forest spiders. A starter kind of the start towns' rings (starter_rings.json)."
+    },
+    {
+      "id": "warthog_piglet",
+      "name": "Warthog piglet",
+      "family": "ursine",
+      "levels": [
+        1,
+        4
+      ],
+      "rank": "minion",
+      "where": [
+        "grom_vash_the_red_crags",
+        "the_eastern_bloodsteppe"
+      ],
+      "note": "Young of the crag warthogs, out in the scrub below the mesa. A starter kind of the start towns' rings (starter_rings.json)."
+    },
+    {
+      "id": "mangy_cur",
+      "name": "Mangy cur",
+      "family": "beast",
+      "levels": [
+        1,
+        3
+      ],
+      "rank": "minion",
+      "where": [
+        "valenport_the_harbor_wards",
+        "suncoast_downs"
+      ],
+      "note": "Lone strays from the port's middens. A starter kind of the start towns' rings (starter_rings.json)."
+    },
+    {
       "id": "cistern_ooze",
       "name": "Cistern ooze",
       "family": "ooze",
@@ -834,7 +929,8 @@
       ],
       "rank": "standard",
       "where": [
-        "valenport_the_harbor_wards"
+        "valenport_the_harbor_wards",
+        "suncoast_downs"
       ],
       "note": "Crept out of Valenport's drains; slow, sits in damp hollows."
     },
@@ -2577,7 +2673,8 @@
       ],
       "rank": "standard",
       "where": [
-        "valenport_the_harbor_wards"
+        "valenport_the_harbor_wards",
+        "suncoast_downs"
       ],
       "note": "Packs of 2-4 run wild among the wall stubs and thickets round Valenport; out at dusk and night."
     },
@@ -2752,7 +2849,8 @@
       ],
       "rank": "minion",
       "where": [
-        "suncoast_downs"
+        "suncoast_downs",
+        "valenport_the_harbor_wards"
       ],
       "note": "Big red crabs on the shore below the cliffs."
     },

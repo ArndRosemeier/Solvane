@@ -1,0 +1,29 @@
+{
+  "note": "Wanders a round of its home near a start town (starter_rings.json).",
+  "id": "starter_warthog_piglets",
+  "name": "Warthog piglets",
+  "patrol": {
+    "legs": [
+      4,
+      6
+    ],
+    "leg_m": [
+      25,
+      60
+    ],
+    "pause_s": [
+      6,
+      16
+    ],
+    "file_m": 2.0
+  },
+  "mobs": [
+    {
+      "creature": "warthog_piglet",
+      "count": [
+        1,
+        3
+      ]
+    }
+  ]
+}

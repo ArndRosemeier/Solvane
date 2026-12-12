@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.313 (2026-12-12)
+- **Something to hunt right outside the start towns** (Arnd: like EverQuest's starter areas). Valenport, Brambleford, Oakhaven and Grom-Vash each get a ring of 30 to 40 small groups (about 55 mobs) running from just outside the town to 600 m out. Valenport had no mob within 500 m and the other start towns had 6 to 12 level 1-3 mobs. Most are singles and pairs that wander rounds of their home. Level 1-2 kinds sit near the gate, and the ring reaches level 5 at its rim. New starter kinds are made from models we already have: field rats, razorback and warthog piglets, wolf pups, spider hatchlings and mangy curs. A ring's mobs come back after 150 s, so a party doesn't empty it (`data/world/veridia/starter_rings.json`, `ai.json` respawn.starter). The level field follows the ring, so stronger region camps keep further out. Hand-placed dens at map places keep their own level.
+
 ## 0.312 (2026-12-12)
 - **Valenport watches human necromancers.** Guards and the Yeomanry let newcomers pass under all four faith choices. Earlier characters keep earned changes. Only exact old starting scores are corrected. The watch stays awake near any post and a peaceful guard no longer becomes a combat target just because another fight is nearby.
 - **J → Factions.** Browse personal scores, ranks, guard reactions, allies and enemies. Sort by lowest standing to see where travel is risky. Quest and kill changes now use the same limits and notifications.

@@ -106,7 +106,12 @@ fn the_worlds_camps_fit_their_region_and_its_levels() {
                 m.level
             );
         }
+        // A start town's ring comes close to its own town on purpose
+        // (starter_rings.json, checked in start_towns_have_dense_low_level_rings).
         for p in map.places.iter().filter(|p| p.kind == "settlement") {
+            if c.starter && c.id.starts_with(&format!("{}_start_", p.id)) {
+                continue;
+            }
             let d = (p.at[0] - c.at[0]).hypot(p.at[1] - c.at[1]) - p.footprint_m.unwrap_or(0.0);
             assert!(d >= 120.0, "{} is {d:.0} m from the edge of {}", c.id, p.id);
         }
@@ -597,6 +602,92 @@ fn every_alpha_region_has_its_named_rares() {
     for (region, rl) in &alpha.regions {
         if !rl.life.is_empty() {
             assert_eq!(per_region.get(region.as_str()), Some(&2), "{region}");
+        }
+    }
+}
+
+/// Every start town has a dense ring of low-level life right outside it
+/// (Arnd, 2026-12-12: like EverQuest's starter areas): many groups, mostly
+/// on the move, the lowest levels nearest the town, none inside the ring's
+/// inner edge, and its groups at the ring's levels.
+#[test]
+#[ignore = "slow: needs the shared world life plan (~2.4 s to build); over the 100 ms fast-test limit"]
+fn start_towns_have_dense_low_level_rings() {
+    let land = land();
+    let life = plan();
+    let map = &land.continent.map;
+    let rings: serde_json::Value = serde_json::from_str(
+        &std::fs::read_to_string(data().join("world/veridia/starter_rings.json")).unwrap(),
+    )
+    .unwrap();
+    let starts: serde_json::Value = serde_json::from_str(
+        &std::fs::read_to_string(data().join("world/veridia/starts.json")).unwrap(),
+    )
+    .unwrap();
+    let inner = rings["inner_m"].as_f64().unwrap() as f32;
+    let outer = rings["outer_m"].as_f64().unwrap() as f32;
+    let top = rings["levels"][1].as_f64().unwrap() as u32;
+    let mut towns: Vec<&str> = starts["peoples"]
+        .as_object()
+        .unwrap()
+        .values()
+        .map(|p| p["place"].as_str().unwrap())
+        .collect();
+    towns.sort();
+    towns.dedup();
+    for town in towns {
+        let place = map.places.iter().find(|p| p.id == town).unwrap();
+        let from = place.footprint_m.unwrap_or(0.0) + inner;
+        let d = |p: [f32; 2]| (p[0] - place.at[0]).hypot(p[1] - place.at[1]);
+        let ring: Vec<&Camp> = life
+            .camps
+            .iter()
+            .filter(|c| c.starter && c.id.starts_with(&format!("{town}_start_")))
+            .collect();
+        let mobs = ring.iter().map(|c| c.mobs.len()).sum::<usize>();
+        let low = ring
+            .iter()
+            .flat_map(|c| &c.mobs)
+            .filter(|m| m.level <= 2)
+            .count();
+        let moving = ring
+            .iter()
+            .filter(|c| c.patrol.is_some())
+            .map(|c| c.mobs.len())
+            .sum::<usize>();
+        assert!(mobs >= 45, "{town}: only {mobs} mobs in its ring");
+        assert!(
+            low >= 15,
+            "{town}: only {low} mobs of level 1-2 in its ring"
+        );
+        assert!(
+            moving * 10 >= mobs * 7,
+            "{town}: only {moving} of {mobs} on the move"
+        );
+        for c in &ring {
+            let walk = c.patrol.iter().flat_map(|p| p.route.iter());
+            for q in std::iter::once(&[0.0, 0.0]).chain(walk) {
+                let at = [c.at[0] + q[0], c.at[1] + q[1]];
+                assert!(
+                    d(at) >= from - 1.0 && d(at) <= outer + 200.0,
+                    "{}: walks at {:.0} m from {town} (ring {from:.0}..{outer:.0})",
+                    c.id,
+                    d(at)
+                );
+            }
+        }
+        // Its own groups stay at the ring's levels.
+        for c in &ring {
+            for m in &c.mobs {
+                assert!(
+                    m.level <= top + 2,
+                    "{}: {} level {} {:.0} m from {town}",
+                    c.id,
+                    m.creature,
+                    m.level,
+                    d(c.at)
+                );
+            }
         }
     }
 }

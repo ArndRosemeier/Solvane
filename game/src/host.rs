@@ -2193,7 +2193,8 @@ impl Host {
                     } else if m.underground {
                         r.dungeon.get(&m.rank).copied().unwrap_or(1080.0)
                     } else {
-                        r.outdoor.get(&m.rank).copied().unwrap_or(360.0)
+                        let starter = self.camps.get(m.camp).is_some_and(|c| c.starter);
+                        outdoor_wait(r, m.rank, starter)
                     };
                     // Wild animals never come back where they fell: the
                     // game deals new herds, and this unit waits to be reused.
@@ -2414,6 +2415,21 @@ pub struct OpenGround;
 impl Space for OpenGround {
     fn distance(&self, a: Pos, b: Pos) -> f32 {
         ((a[0] - b[0]).powi(2) + (a[1] - b[1]).powi(2) + (a[2] - b[2]).powi(2)).sqrt()
+    }
+}
+
+
+/// How long a mob killed outdoors stays away: its rank's time, or a start
+/// town's ring's own (`ai.json` respawn.starter).
+pub(crate) fn outdoor_wait(
+    r: &solvane_rules::world_rules::Respawn,
+    rank: Rank,
+    starter: bool,
+) -> f32 {
+    if starter {
+        r.starter
+    } else {
+        r.outdoor.get(&rank).copied().unwrap_or(360.0)
     }
 }
 
