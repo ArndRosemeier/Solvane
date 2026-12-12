@@ -563,7 +563,7 @@
     },
     {
       "id": "ursine",
-      "name": "Bear or boar",
+      "name": "Bear",
       "tags": [
         "beast",
         "animal",
@@ -606,7 +606,7 @@
         }
       ],
       "unsupported": [
-        "Boar Tusk Charge (straight-line knockdown) needs terrain; boars use Maul numbers."
+        "A rearing charge needs terrain; bears maul on the spot."
       ],
       "note": "Bears telegraph a standing Maul (1.5 s) that stuns 2 s (04 §4.1 A)."
     },
@@ -747,6 +747,180 @@
         "Facing check: a player who turns away when the 2.5 s gaze lands is not petrified. The 1v1 simulator has no facing, so the gaze is an interrupt check there."
       ],
       "note": "Stone-Gaze lizards near the Ziggurat (04 §4.1 B). Cleric/Shaman cures end it."
+    },
+    {
+      "id": "boar",
+      "name": "Boar",
+      "tags": [
+        "beast",
+        "animal",
+        "boar"
+      ],
+      "hp": 1.15,
+      "damage": 1.05,
+      "damage_type": "pierce",
+      "abilities": [
+        {
+          "id": "tusk_gore",
+          "name": "Tusk Gore",
+          "level": 1,
+          "cast": 1.5,
+          "cooldown": 18,
+          "effects": {
+            "damage": {
+              "amount": {
+                "weapon": 1.8
+              },
+              "type": "pierce"
+            },
+            "statuses": [
+              {
+                "id": "gored_down",
+                "duration": 2,
+                "tags": [
+                  "stun"
+                ],
+                "cc": "stun",
+                "unresistable": true
+              }
+            ]
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "tusk_gore"
+        }
+      ],
+      "unsupported": [
+        "A straight-line Tusk Charge needs terrain; the gore is a telegraphed strike on the spot."
+      ],
+      "note": "Razorbacks, warthogs and thorn-boars: a 1.5 s telegraphed Tusk Gore that knocks the target down 2 s. Same numbers as the bears' Maul, so splitting them from ursine changed no fight."
+    },
+    {
+      "id": "scorpion",
+      "name": "Giant scorpion",
+      "tags": [
+        "beast",
+        "arachnid",
+        "scorpion"
+      ],
+      "hp": 0.9,
+      "damage_type": "pierce",
+      "resist": {
+        "poison": 60
+      },
+      "abilities": [
+        {
+          "id": "venom_sting",
+          "name": "Venom Sting",
+          "level": 1,
+          "cooldown": 8,
+          "effects": {
+            "damage": {
+              "amount": {
+                "weapon": 0.6
+              },
+              "type": "pierce"
+            },
+            "statuses": [
+              {
+                "id": "scorpion_venom",
+                "duration": 12,
+                "tags": [
+                  "dot",
+                  "poison"
+                ],
+                "periodic": {
+                  "kind": "damage",
+                  "total": {
+                    "weapon": 0.9
+                  },
+                  "type": "poison"
+                },
+                "max_stacks": 3,
+                "mods": [
+                  {
+                    "stat": "move_speed_pct",
+                    "value": -0.1
+                  },
+                  {
+                    "stat": "melee_haste",
+                    "value": -0.05
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "pincer_grip",
+          "name": "Pincer Grip",
+          "level": 1,
+          "cooldown": 20,
+          "effects": {
+            "damage": {
+              "amount": {
+                "weapon": 0.4
+              },
+              "type": "blunt"
+            },
+            "statuses": [
+              {
+                "id": "pinned",
+                "duration": 3,
+                "tags": [
+                  "root"
+                ],
+                "cc": "root",
+                "break_chance_on_hit": 0.15
+              }
+            ]
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "pincer_grip"
+        },
+        {
+          "ability": "venom_sting"
+        }
+      ],
+      "note": "Canyon scorpions of the Red Crags: the tail sting stacks venom 3 times (-10% run speed, -5% attack speed each), the pincers hold a target in place 3 s at arm's reach. No webs: scorpions spin none."
+    },
+    {
+      "id": "crawler",
+      "name": "Crab or crawling bug",
+      "tags": [
+        "beast",
+        "vermin",
+        "crawler"
+      ],
+      "hp": 0.85,
+      "damage_type": "blunt",
+      "abilities": [
+        {
+          "id": "snap",
+          "name": "Snap",
+          "level": 1,
+          "cooldown": 10,
+          "effects": {
+            "damage": {
+              "amount": {
+                "weapon": 0.9
+              },
+              "type": "blunt"
+            }
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "snap"
+        }
+      ],
+      "note": "Shore crabs and cave crickets: small armoured things that snap or bite. They leave chitin, not pelts."
     },
     {
       "id": "spider",

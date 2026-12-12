@@ -239,8 +239,8 @@ pub fn item_lines(
         };
         out.push((format!("Requires level {}", item.required_level), st));
     }
-    let sells = (item.value as f32 * rules.economy.sell_ratio).round() as u64;
-    out.push((format!("Sells for {}", coin_text(sells.max(1))), "quiet"));
+    let sells = rules.sell_price(item.value, 1, 0.0);
+    out.push((format!("Sells for {}", coin_text(sells)), "quiet"));
     if let Some(w) = worn {
         if w != item {
             out.push(("Compared with what you wear:".into(), "quiet"));
@@ -390,8 +390,8 @@ fn card(host: &Host, who: PlayerId, s: &Stack, upgrade: bool) -> Option<Card> {
                 Some(Err(why)) => (why.clone(), "bad"),
                 None => (String::new(), "quiet"),
             });
-            let sells = (g.value as f32 * rules.economy.sell_ratio).round() as u64;
-            lines.push((format!("Sells for {}", coin_text(sells.max(1))), "quiet"));
+            let sells = rules.sell_price(g.value, 1, 0.0);
+            lines.push((format!("Sells for {}", coin_text(sells)), "quiet"));
             Card {
                 id: s.id,
                 name: g.name.clone(),
@@ -428,8 +428,8 @@ fn card(host: &Host, who: PlayerId, s: &Stack, upgrade: bool) -> Option<Card> {
             lines.push(if only_quest {
                 ("No vendor buys this".into(), "quiet")
             } else {
-                let sells = (g.value as f32 * rules.economy.sell_ratio).round() as u64;
-                (format!("Sells for {}", coin_text(sells.max(1))), "quiet")
+                let sells = rules.sell_price(g.value, 1, 0.0);
+                (format!("Sells for {}", coin_text(sells)), "quiet")
             });
             Card {
                 id: s.id,

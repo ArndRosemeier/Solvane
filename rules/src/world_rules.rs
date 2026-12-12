@@ -191,6 +191,9 @@ pub struct Economy {
     pub item_value_per_point: f32,
     /// Share of value a vendor pays.
     pub sell_ratio: f32,
+    /// Least copper a vendor pays for one piece of anything it takes.
+    pub sell_floor: u64,
+    pub sell_note: String,
     /// The pace the wage assumes.
     pub kills_per_hour: f32,
     /// Copper per hour of killing at level L.

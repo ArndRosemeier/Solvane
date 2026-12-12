@@ -832,7 +832,7 @@
     {
       "id": "razorback_piglet",
       "name": "Razorback piglet",
-      "family": "ursine",
+      "family": "boar",
       "levels": [
         1,
         4
@@ -879,7 +879,7 @@
     {
       "id": "warthog_piglet",
       "name": "Warthog piglet",
-      "family": "ursine",
+      "family": "boar",
       "levels": [
         1,
         4
@@ -984,7 +984,7 @@
     {
       "id": "razorback_boar",
       "name": "Razorback boar",
-      "family": "ursine",
+      "family": "boar",
       "levels": [
         3,
         12
@@ -999,7 +999,7 @@
     {
       "id": "crag_warthog",
       "name": "Crag warthog",
-      "family": "ursine",
+      "family": "boar",
       "levels": [
         2,
         8
@@ -2368,7 +2368,7 @@
     {
       "id": "canyon_scorpion",
       "name": "Canyon scorpion",
-      "family": "spider",
+      "family": "scorpion",
       "levels": [
         1,
         6
@@ -2382,7 +2382,7 @@
     {
       "id": "giant_scorpion",
       "name": "Giant black scorpion",
-      "family": "spider",
+      "family": "scorpion",
       "levels": [
         6,
         10
@@ -2647,7 +2647,7 @@
     {
       "id": "cave_cricket",
       "name": "Cave cricket",
-      "family": "beast",
+      "family": "crawler",
       "levels": [
         1,
         4
@@ -2838,7 +2838,7 @@
     {
       "id": "giant_thorn_boar",
       "name": "Giant thorn-boar",
-      "family": "ursine",
+      "family": "boar",
       "levels": [
         9,
         11
@@ -2910,7 +2910,7 @@
     {
       "id": "shore_crab",
       "name": "Shore crab",
-      "family": "beast",
+      "family": "crawler",
       "levels": [
         1,
         3
@@ -5306,7 +5306,7 @@
       "place": "Overland, in place of a razorback boar",
       "level": 9,
       "rank": "veteran",
-      "family": "ursine",
+      "family": "boar",
       "hp": 1.25,
       "damage": 1.15,
       "region": "veridia",
@@ -5316,7 +5316,7 @@
       "abilities": [],
       "rotation": [
         {
-          "ability": "maul"
+          "ability": "tusk_gore"
         }
       ],
       "note": "Named rare (data/world/veridia/rares.json): The brindled old sow that leads Brambleford's wildest sounder, tusks like sickles."
@@ -5464,7 +5464,7 @@
       "place": "Overland, in place of a canyon scorpion",
       "level": 8,
       "rank": "veteran",
-      "family": "spider",
+      "family": "scorpion",
       "hp": 1.25,
       "damage": 1.15,
       "region": "veridia",
@@ -5474,10 +5474,10 @@
       "abilities": [],
       "rotation": [
         {
-          "ability": "web_snare"
+          "ability": "pincer_grip"
         },
         {
-          "ability": "paralytic_bite"
+          "ability": "venom_sting"
         }
       ],
       "note": "Named rare (data/world/veridia/rares.json): A blood-red canyon scorpion as long as a mule."
@@ -5597,7 +5597,7 @@
       "place": "Overland, roaming the fields round Brambleford",
       "level": 9,
       "rank": "veteran",
-      "family": "ursine",
+      "family": "boar",
       "hp": 1.6,
       "damage": 1.2,
       "region": "veridia",
@@ -5605,7 +5605,7 @@
       "abilities": [],
       "rotation": [
         {
-          "ability": "maul"
+          "ability": "tusk_gore"
         }
       ],
       "note": "An old razorback the size of a cart, rust-red bristles and broken tusks. A start town's roamer (starter_rings.json): walks the whole ring now and then to keep newcomers on their toes."
@@ -5637,7 +5637,7 @@
       "place": "Overland, roaming the scrub below Grom-Vash",
       "level": 9,
       "rank": "veteran",
-      "family": "ursine",
+      "family": "boar",
       "hp": 1.6,
       "damage": 1.2,
       "region": "veridia",
@@ -5645,7 +5645,7 @@
       "abilities": [],
       "rotation": [
         {
-          "ability": "maul"
+          "ability": "tusk_gore"
         }
       ],
       "note": "A crag warthog scorched black by a grass fire, too mean to die. A start town's roamer (starter_rings.json): walks the whole ring now and then to keep newcomers on their toes."
