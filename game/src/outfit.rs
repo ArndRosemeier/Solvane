@@ -12,6 +12,8 @@
 //! Reading the garments and dressing take 100 to 300 ms: a thread does it beside the frames
 //! (the main thread stays clear of heavy work), and the player wears the old outfit meanwhile.
 
+mod finish;
+
 use crate::items_look::ItemLooks;
 use engine::dress::{DressStyle, Dresser, Layered};
 use engine::glam::Vec4;
@@ -173,6 +175,7 @@ type Dressed = Result<AnimatedModel, String>;
 
 /// The body and the garments read so far (shared with the dressing thread).
 struct Closet {
+    fit: Option<crate::physique::Fit>,
     dir: PathBuf,
     body: Arc<AnimatedModel>,
     garments: BTreeMap<String, Garment>,
@@ -184,8 +187,16 @@ struct Closet {
 impl Wardrobe {
     /// `dir`: the garments folder; `body`: the player's model with its clips.
     pub fn new(dir: &Path, body: Arc<AnimatedModel>) -> Self {
+        Self::fitted(dir, body, None)
+    }
+    pub(crate) fn fitted(
+        dir: &Path,
+        body: Arc<AnimatedModel>,
+        fit: Option<crate::physique::Fit>,
+    ) -> Self {
         Wardrobe {
             closet: Arc::new(Mutex::new(Closet {
+                fit,
                 dir: dir.to_path_buf(),
                 body,
                 garments: BTreeMap::new(),
@@ -313,7 +324,10 @@ impl Closet {
                     )));
                 }
             }
-            let model = AnimatedModel::load_with(&glb, &self.dir, &EngineLimits::default())?;
+            let mut model = AnimatedModel::load_with(&glb, &self.dir, &EngineLimits::default())?;
+            if let Some(fit) = self.fit {
+                fit.apply(&mut model, true);
+            }
             let text = std::fs::read_to_string(&json)?;
             let file = serde_json::from_str(&text)
                 .map_err(|e| EngineError::InvalidValue(format!("{}: {e}", json.display())))?;
@@ -405,6 +419,7 @@ impl Closet {
                     *c = Vec4::new(rgb.x, rgb.y, rgb.z, c.w);
                 }
             }
+            finish::apply(&mut model.meshes[l.mesh], w, &self.dir)?;
         }
         // The shared maps' hashes, here and not on the main thread.
         model.prepare();
@@ -565,6 +580,7 @@ mod tests {
         wear: &[Wear],
     ) -> (AnimatedModel, Vec<Layered>) {
         let mut closet = Closet {
+            fit: None,
             dir: base.garments(),
             body: Arc::new(body.clone()),
             garments: BTreeMap::new(),

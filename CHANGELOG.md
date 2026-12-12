@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.299 (2026-12-12)
+- **Character creation** now opens on a portrait. Switch between Face and Body, turn with a drag and zoom with the wheel or the on-screen controls. Four groups expose all 22 face sliders, with a reset for each group. Choose eye colour, use the whole hair and skin palettes, or undo a roll.
+- **Five builds** give a starting point for adjusting shoulders, chest, waist, hips and thighs independently of height. Clothes and armour follow the build, including on co-op characters. Existing saves keep their proportions.
+- **Avatar materials** add local complexion colour, softer highlights, round or slit irises, groom shading and woven, leather and metal finishes. Each people has its own tunic colours.
+
 ## 0.298 (2026-12-12)
 - **The last small copies of the same random numbers** (dedup sweep, Arnd: "please sweep those too"). The sound-variant and music pickers each carried their own xorshift64* (3 copies) and the loading tunnel and portal doorways the same 0..1 hash (2 copies); they now share `game/src/rng.rs` (`xorshift64_star`, `hash_unit32`), with a test pinning the numbers. Bit-identical: every pick and pattern stays where it was. The rift hash and the named-mob roll use other constants and stay their own.
 

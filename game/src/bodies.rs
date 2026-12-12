@@ -51,6 +51,7 @@ struct Loco {
 
 /// How a player body animates: the graph, and which triggers exist.
 pub struct PlayerRig {
+    fit: Option<crate::physique::Fit>,
     pub model: Arc<AnimatedModel>,
     /// "metahuman", for reports.
     pub kind: &'static str,
@@ -130,16 +131,19 @@ pub fn player_rig_as(
     }
     let mut model = AnimatedModel::load_with(dir.join(&file), &dir, &EngineLimits::default())?;
     let kind = "metahuman";
+    crate::portrait::prepare(&mut model, character.map(|(base, _)| &base.portrait));
+    crate::portrait::refine_eyes(&mut model)?;
+    let fit = character
+        .map(|(_, look)| crate::physique::Fit::for_player(&model, look))
+        .transpose()?
+        .flatten();
+    if let Some(fit) = fit {
+        fit.apply(&mut model, false);
+    }
     if let Some((base, look)) = character {
         crate::character::dress(&mut model, base, look)?;
-    }
-    if kind == "metahuman" {
-        // Engine's character looks: light through the skin, soft hair
-        // cards with strand highlights, a sheen on the cloth.
-        // Lorenzo's materials and the Actors export's (skin_body, head; hair:, beard:, ...).
-        for skin in ["skin", "head"] {
-            model.set_look(skin, SurfaceLook::skin());
-        }
+    } else {
+        // Legacy single-body export.
         for hair in ["hair", "eyelashes", "eyebrows", "beard", "lashes"] {
             model.set_look(hair, SurfaceLook::hair());
         }
@@ -600,6 +604,7 @@ pub fn player_rig_as(
     }
     g.validate(&model)?;
     Ok(PlayerRig {
+        fit,
         model: Arc::new(model),
         kind,
         graph: g,
@@ -653,6 +658,12 @@ pub const MANTLE_S: f32 = 1.5;
 const CLIMB_MOVE_MPS: f32 = 0.15;
 
 impl PlayerRig {
+    pub fn wardrobe(&self) -> Option<crate::outfit::Wardrobe> {
+        self.garments
+            .as_ref()
+            .map(|dir| crate::outfit::Wardrobe::fitted(dir, self.model.clone(), self.fit))
+    }
+
     pub fn graph(&self) -> AnimGraph {
         self.graph.clone()
     }

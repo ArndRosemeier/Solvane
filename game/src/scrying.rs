@@ -17,7 +17,7 @@
 
 use crate::title::{
     brass_colour, candle_breath, ease, face, lathe, lit, panel, torus, Facing, Picture, BRASS_WGSL,
-    CANDLE, CRACKS_WGSL, FLAME_WGSL, GLOW_GAIN, OPEN_AZ, STONE_WGSL,
+    CANDLE, CRACKS_WGSL, FLAME_WGSL, GLOW_GAIN, LAMP_GAIN, OPEN_AZ, STONE_WGSL,
 };
 use engine::prelude::*;
 use std::collections::BTreeMap;
@@ -547,37 +547,41 @@ impl Chamber {
 
         // ---- the figure's light: warm key from the front left, cool fill
         // from the right, a small warm glow from the dais' runes.
-        let g = GLOW_GAIN;
+        // A lamp needs the room's night compensation as well as the glow
+        // gain. Aim at the middle of the height range. Lamp angles are full
+        // widths, so leave a soft edge beyond both short and tall faces.
         let a = c.anchor;
+        let key = Vec3::new(-2.0, 3.8, 4.0);
+        let focus = Vec3::new(0.0, 1.55, 0.0);
         c.lamps.push(
             world.add_lamp(
                 Lamp::spot(
-                    a.p(Vec3::new(-2.6, 4.2, 4.0)),
-                    a.dir(Vec3::new(0.45, -0.62, -0.62)),
-                    20.0,
-                    Color::rgb(255, 214, 170),
-                    9.0 * g,
-                    12.0,
+                    a.p(key),
+                    a.dir((focus - key).normalize()),
+                    48.0,
+                    Color::rgb(255, 229, 205),
+                    9.0 * LAMP_GAIN,
+                    8.0,
                 )
                 .shadows(true),
             )?,
         );
         c.lamps.push(world.add_lamp(Lamp::point(
-            a.p(Vec3::new(2.8, 1.6, 3.2)),
-            Color::rgb(170, 190, 240),
-            0.8 * g,
-            9.0,
+            a.p(Vec3::new(1.9, 1.85, 2.8)),
+            Color::rgb(202, 220, 255),
+            2.1 * LAMP_GAIN,
+            5.5,
         ))?);
         c.lamps.push(world.add_lamp(Lamp::point(
             a.p(Vec3::new(0.0, 0.5, 0.0)),
             Color::rgb(255, 170, 100),
-            0.5 * g,
+            0.35 * GLOW_GAIN,
             3.5,
         ))?);
-        // Low mist round the dais and along the foot of the wall.
-        let mist = LocalFog::ground_mist(a.p(Vec3::new(0.0, 0.25, -0.6)), (8.0, 0.8, 8.0))
+        // Keep the mist low enough to see the boots and stance in Figure view.
+        let mist = LocalFog::ground_mist(a.p(Vec3::new(0.0, 0.25, -0.6)), (8.0, 0.58, 8.0))
             .color(Color::rgb(120, 145, 200))
-            .density(0.9)
+            .density(0.42)
             .patchiness(0.7)
             .patch_size(1.6)
             .wind((0.15, 0.0, 0.05));
