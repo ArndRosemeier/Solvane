@@ -796,6 +796,63 @@ pub(super) fn glow(room: &mut Mesh, glass: &mut Mesh, day: &mut Mesh) -> EngineR
     Ok(())
 }
 
+// A recurved bargeboard lifts each end of the front eave. Pegged
+// gilt leaves around the gable window echo the high bower's fan.
+fn gable(m: &mut Mesh, ridge: f32, variant: u32) -> EngineResult<()> {
+    use super::bower::{leaf, rib};
+    let frame = Mat4::from_translation(-Vec3::Z * 2.235);
+    let gold = rgb(219, 160, 79);
+    for side in [-1., 1.] {
+        let p = |x: f32, y: f32| Vec3::new(side * x, y, 0.);
+        let edge = ridge - (ridge - WALL) * 2.41 / HALF;
+        let up = 0.46 + 0.12 * side * if variant == 0 { 1. } else { -1. };
+        let path = [
+            p(0., ridge + 0.06),
+            p(0.1, ridge),
+            p(1.9, WALL + 0.1),
+            p(2.21, edge + 0.12),
+            p(2.46, edge + 0.05),
+            p(2.73, edge + 0.12),
+            p(2.95, edge + up),
+            p(2.94, edge + up + 0.19),
+        ];
+        rib(m, frame, &path, 0.134, 0.04, rgb(126, 65, 33))?;
+        let trim = path.map(|v| v - Vec3::Z * (0.133 - v.x.abs() * 0.023));
+        rib(m, frame, &trim, 0.034, 0.017, gold)?;
+        let base = Mat4::from_translation(-Vec3::Z * (DEPTH + 0.16));
+        rib(
+            m,
+            base,
+            &[
+                p(0., WALL + 0.1),
+                p(0.55, WALL + 0.17),
+                p(1.08, WALL + 0.12),
+                p(1.83, WALL - 0.18),
+                p(2.02, WALL - 0.71),
+            ],
+            0.086,
+            0.047,
+            rgb(150, 90, 52),
+        )?;
+        for j in 0..4 {
+            let t = j as f32 * 0.17;
+            let root = p(0.44 + t, WALL + 0.16) - Vec3::Z * 0.105;
+            leaf(
+                m,
+                base,
+                root,
+                root + p(0.082 + t * 0.32, 0.49 - t * 0.57),
+                0.065,
+                gold,
+            )?;
+        }
+        let root = p(2.53, edge + 0.06) - Vec3::Z * 0.076;
+        leaf(m, frame, root, root + p(0.27, 0.52), 0.091, gold)?;
+        leaf(m, frame, root, root + p(0.062, 0.37), 0.065, gold)?;
+    }
+    Ok(())
+}
+
 pub(super) fn cottage(variant: u32) -> EngineResult<Cottage> {
     let mut m = Mesh::new();
     let mut lining = Mesh::new();
@@ -916,6 +973,7 @@ pub(super) fn cottage(variant: u32) -> EngineResult<Cottage> {
         paint,
     )?;
     roof(&mut m, &mut solids, ridge, moss, &mut rng)?;
+    gable(&mut m, ridge, variant)?;
     m.set_surface_material(SurfaceMaterial {
         roughness: 0.87,
         ..SurfaceMaterial::DEFAULT

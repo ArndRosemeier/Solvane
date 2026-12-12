@@ -242,6 +242,19 @@ fn flight(m: &mut Mesh, boxes: &mut Boxes, a: Vec3, b: Vec3, half: f32) -> Engin
     Ok(())
 }
 
+// A beam centre and its two posts. The rooted supports and porch
+// geometry share these exact anchors, including the rear living post.
+pub(super) fn bents(x: f32) -> [[Vec3; 3]; 2] {
+    [-2.64, 2.64].map(|dz| {
+        let base = Vec3::new(x, Y - 0.45, Z + dz);
+        [base, base - Vec3::X * 2.42, base + Vec3::X * 2.42]
+    })
+}
+
+pub(super) fn living_post(head: Vec3) -> bool {
+    head.z > Z && head.x.abs() > X
+}
+
 fn porch(m: &mut Mesh, boxes: &mut Boxes, index: usize, feet: [f32; 2]) -> EngineResult<()> {
     let [(start, end, _), (bottom_step, top_step, half)] = stairs(index, feet);
     let x = start.x;
@@ -270,13 +283,16 @@ fn porch(m: &mut Mesh, boxes: &mut Boxes, index: usize, feet: [f32; 2]) -> Engin
         )?;
     }
     // Braced bents carry the cantilevered joists. Sink the piles into the slope.
-    for dz in [-2.64, 2.64] {
-        let base = centre + Vec3::new(0.0, -0.45, dz);
+    for [base, left, right] in bents(x) {
         m.add_box(base, Vec3::new(2.0 * HALF + 0.06, 0.29, 0.25), oak)?;
-        for dir in [-1.0, 1.0] {
-            let head = base + Vec3::X * (dir * 2.42);
-            pile(m, boxes, head, bottom, 0.31)?;
-            for axis in [-Vec3::X * dir, -Vec3::Z * dz.signum()] {
+        for head in [left, right] {
+            if !living_post(head) {
+                pile(m, boxes, head, bottom, 0.31)?;
+            }
+            for axis in [
+                Vec3::X * (x - head.x).signum(),
+                Vec3::Z * (Z - head.z).signum(),
+            ] {
                 beam(
                     m,
                     head - Vec3::Y * 1.25,
@@ -300,7 +316,10 @@ fn porch(m: &mut Mesh, boxes: &mut Boxes, index: usize, feet: [f32; 2]) -> Engin
     }
     let rim = HALF - 0.08;
     let corner = |dx, dz| centre + Vec3::new(side * dx, 0.0, dz);
-    for (j, dx) in [-2.64, -2.46, -2.28, 1.94, 2.12, 2.30, 2.60].into_iter().enumerate() {
+    for (j, dx) in [-2.64, -2.46, -2.28, 1.94, 2.12, 2.30, 2.60]
+        .into_iter()
+        .enumerate()
+    {
         let tip = corner(dx, -HALF) - Vec3::Y * 0.10;
         bough::ivy(m, tip, -Vec3::Z, j)?;
     }
@@ -348,6 +367,21 @@ pub(super) fn walks(feet: [f32; 2]) -> EngineResult<(Mesh, Boxes)> {
         let (crossing, solids) = rope_bridge_parts(&bridge, pieces)?;
         // The recipe returns local vertices, absolute collision boxes.
         mesh.append_translated(&crossing, Vec3::from_array(bridge.from))?;
+        // A little ivy spills over the boards nearest each high landing.
+        // Leave the low road crossing and its overhead clearance bare.
+        if bridge.from[1] > Y {
+            let along = Vec3::from_array(bridge.to) - Vec3::from_array(bridge.from);
+            let across = Vec3::Y.cross(along).normalize();
+            for out in [across, -across] {
+                for t in [0.07, 0.89] {
+                    for j in 0..3 {
+                        let at = Vec3::from_array(bridge.deck(t + j as f32 * 0.018));
+                        let tip = at + out * (bridge.width_m * 0.5 - 0.09) - Vec3::Y * 0.058;
+                        bough::ivy(&mut mesh, tip, out, pieces + j)?;
+                    }
+                }
+            }
+        }
         boxes.extend(solids);
     }
     for i in 0..2 {
