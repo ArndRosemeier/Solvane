@@ -235,6 +235,9 @@ impl PetInfo {
         let h = 760.0_f32.min(size.y - 60.0);
         let rect = Rect::from_center_size(pos2(size.x * 0.5, size.y * 0.5), vec2(w, h));
         let title = p.name.clone();
+        // The panel is glass: darken the page under it well, so its text
+        // does not show through (the window's own modal dim is lighter).
+        ui.dim(0.75);
         let win = ui.window(Window::titled(("pet-info", p.id.as_str()), rect, &title).modal());
         let mut items = vec![
             Item::Para(
@@ -318,6 +321,9 @@ impl SpellInfo {
         let h = 640.0_f32.min(size.y - 60.0);
         let rect = Rect::from_center_size(pos2(size.x * 0.5, size.y * 0.5), vec2(w, h));
         let title = d.name.clone();
+        // The panel is glass: darken the page under it well, so its text
+        // does not show through (the window's own modal dim is lighter).
+        ui.dim(0.75);
         let win = ui.window(Window::titled(("spell-info", d.id.as_str()), rect, &title).modal());
         let inner = Rect::from_min_max(rect.min + vec2(34.0, 64.0), rect.max - vec2(34.0, 30.0));
         let pet_name = (d.pet.as_deref())
