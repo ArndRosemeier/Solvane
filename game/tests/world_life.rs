@@ -35,12 +35,25 @@ fn looks() -> CreatureLooks {
 /// The land as the game has it (the continent baked coarse, for speed).
 fn land() -> &'static CritterLand {
     static L: OnceLock<CritterLand> = OnceLock::new();
-    L.get_or_init(|| {
-        let map = WorldMap::load(&data(), "veridia").unwrap();
-        let area = Arc::new(Area::load(&data().join("areas"), &map.maps[0].id).unwrap());
-        let continent = Arc::new(Continent::new(map, Some(area.clone()), 16.0));
-        CritterLand { area, continent }
-    })
+    L.get_or_init(|| build_land(true))
+}
+
+fn build_land(with_hollows: bool) -> CritterLand {
+    let map = WorldMap::load(&data(), "veridia").unwrap();
+    let area = Arc::new(Area::load(&data().join("areas"), &map.maps[0].id).unwrap());
+    let mut terrain = Continent::new(map, Some(area.clone()), 16.0);
+    if with_hollows {
+        let hollows = solvane_areas::dungeon::Warren::hollows(
+            &data().join("world/veridia/hollows.json"),
+            &terrain,
+        )
+        .unwrap();
+        terrain = terrain.with_dungeons(hollows.into_iter().map(Arc::new).collect());
+    }
+    CritterLand {
+        area,
+        continent: Arc::new(terrain),
+    }
 }
 
 #[test]
@@ -367,7 +380,10 @@ fn the_same_seed_plans_the_same_world() {
 #[ignore = "slow: 1952 ms here, over the 100 ms fast-test limit"]
 fn road_patrols_keep_to_the_road_and_enemies_clash_where_they_meet() {
     use solvane_areas::life::{plan_camps, rules as gap, LevelField, LifeData, LifeLine};
-    let land = land();
+    // Synthetic rival patrols on the original bare map, where their paths
+    // are known to meet. The real world checks include all hollow approaches.
+    let bare = build_land(false);
+    let land = &bare;
     let continent = &land.continent;
     let mut life = LifeData::load(&data(), &continent.map).unwrap();
     let base = life.recipes["redjaw_prowl"].clone();
@@ -751,6 +767,29 @@ fn start_towns_have_dense_low_level_rings() {
                     m.creature,
                     m.level,
                     d(c.at)
+                );
+            }
+        }
+    }
+}
+
+#[test]
+#[ignore = "slow: needs the shared world life plan"]
+fn outdoor_homes_and_routes_keep_clear_of_hollow_entrances() {
+    let terrain = &land().continent;
+    let life = plan();
+    assert!(terrain.dungeons.iter().any(|d| d.hollow().is_some()));
+    assert!(life.camps.iter().any(|c| c.starter && c.window.is_some()));
+    for d in &terrain.dungeons {
+        for c in &life.camps {
+            let at = c.at;
+            let walk = c.patrol.iter().flat_map(|p| p.route.iter());
+            for [dx, dz] in std::iter::once(&[0.0, 0.0]).chain(walk) {
+                assert!(
+                    !d.hollow_exclusion(at[0] + dx, at[1] + dz),
+                    "{} occupies the approach to {}",
+                    c.id,
+                    d.id()
                 );
             }
         }

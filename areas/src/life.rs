@@ -1356,16 +1356,18 @@ fn dist(a: P2, b: P2) -> f32 {
     (a[0] - b[0]).hypot(a[1] - b[1])
 }
 
-/// Can a camp stand here? `home`: the map place a camp belongs to (its
-/// own ground does not keep it away).
-pub fn ground_ok(continent: &Continent, p: P2, home: Option<&str>, max_slope: f32) -> bool {
+/// Both a camp and its walkers keep off authored maps, hollow entrances
+/// and other places. A starter group can approach its own town on purpose.
+fn clear_of_places(continent: &Continent, p: P2, home: Option<&str>, coast_m: f32) -> bool {
     use rules::*;
     let map = &continent.map;
     let [x, z] = p;
-    if !map.on_land(p) || continent.coast_distance(x, z) < COAST_M {
+    if !map.on_land(p) || continent.coast_distance(x, z) < coast_m {
         return false;
     }
-    if continent.outside_patch(x, z) < PATCH_M {
+    if continent.outside_patch(x, z) < PATCH_M
+        || continent.dungeons.iter().any(|d| d.hollow_exclusion(x, z))
+    {
         return false;
     }
     for pl in map.places.iter().filter(|pl| Some(pl.id.as_str()) != home) {
@@ -1379,6 +1381,17 @@ pub fn ground_ok(continent: &Continent, p: P2, home: Option<&str>, max_slope: f3
             return false;
         }
     }
+    true
+}
+
+/// Can a camp stand here? `home`: the map place a camp belongs to (its
+/// own ground does not keep it away).
+pub fn ground_ok(continent: &Continent, p: P2, home: Option<&str>, max_slope: f32) -> bool {
+    use rules::*;
+    if !clear_of_places(continent, p, home, COAST_M) {
+        return false;
+    }
+    let [x, z] = p;
     if continent.road_at(x, z).is_some_and(|r| r.distance < ROAD_M) {
         return false;
     }
@@ -1407,22 +1420,8 @@ pub fn walk_ok(continent: &Continent, p: P2, home: Option<&str>) -> bool {
 /// maps, clear of towns and places, not too steep, dry.
 fn open_walk(continent: &Continent, p: P2, home: Option<&str>) -> bool {
     let [x, z] = p;
-    let map = &continent.map;
-    if !map.on_land(p) || continent.coast_distance(x, z) < rules::COAST_M * 0.5 {
+    if !clear_of_places(continent, p, home, rules::COAST_M * 0.5) {
         return false;
-    }
-    if continent.outside_patch(x, z) < rules::PATCH_M {
-        return false;
-    }
-    for pl in map.places.iter().filter(|pl| Some(pl.id.as_str()) != home) {
-        let keep = if pl.kind == "settlement" {
-            rules::TOWN_M
-        } else {
-            rules::PLACE_M
-        };
-        if dist(pl.at, p) < pl.footprint_m.unwrap_or(0.0) + keep {
-            return false;
-        }
     }
     let h = continent.height(x, z);
     continent.slope(x, z) < rules::WALK_SLOPE
