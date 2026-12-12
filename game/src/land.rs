@@ -2566,7 +2566,6 @@ struct PocketLayers {
     trodden: usize,
     mud: usize,
     turf: Option<usize>,
-    scree: Option<usize>,
     litter: Option<usize>,
     red_earth: Option<usize>,
     talus: Option<usize>,
@@ -2591,7 +2590,6 @@ impl PocketLayers {
             trodden: find("trodden_earth")?,
             mud: find("mud")?,
             turf: pal.index_of("turf"),
-            scree: pal.index_of("granite_scree"),
             litter: pal.index_of("pine_litter"),
             red_earth: pal.index_of("red_earth"),
             talus: pal.index_of("red_talus"),
@@ -2656,22 +2654,23 @@ fn lay_pocket(
             let n2 =
                 (0.5 + 0.5 * noise::fbm2(61277, x * 0.22 + 4.2, z * 0.22 - 2.9, 3)).clamp(0.0, 1.0);
             // Darker and browner than before: trodden earth and gravel alone read
-            // as pale beach sand in the crater; scree and needle litter break it up.
+            // as pale beach sand in the crater; moss and needle litter break it up.
+            // (Granite scree here scattered white chips like confetti: gone.)
             let earth_share = 0.16 + 0.16 * n1;
             let gravel_share = 0.06 + 0.10 * n2;
-            let scree_share = 0.14 + 0.18 * n2;
+            let moss_share = 0.10 + 0.20 * n2;
             let mud_share = 0.20 + 0.16 * (1.0 - n2);
             let scorch_share = 0.16 + 0.14 * (1.0 - n1);
             let litter_share = ((0.82 - k) / 0.5).clamp(0.0, 1.0) * (0.10 + 0.25 * n1);
             let norm = earth_share
                 + gravel_share
-                + scree_share
+                + moss_share
                 + mud_share
                 + scorch_share
                 + litter_share;
             w[layers.trodden] += k * (earth_share / norm);
             w[layers.gravel] += k * (gravel_share / norm);
-            w[layers.scree.unwrap_or(layers.gravel)] += k * (scree_share / norm);
+            w[layers.moss_hollow] += k * (moss_share / norm);
             w[layers.mud] += k * (mud_share / norm);
             w[layers.scorched] += k * (scorch_share / norm);
             w[layers.litter.unwrap_or(layers.mud)] += k * (litter_share / norm);
@@ -2679,11 +2678,16 @@ fn lay_pocket(
         PocketPaint::MossHollow => {
             // Wet muddy peat margin & damp humus patches breaking up the pool edge.
             let n1 = (0.5 + 0.5 * noise::fbm2(61203, x * 0.14, z * 0.14, 3)).clamp(0.0, 1.0);
+            // Leaf and needle litter in drifts over the moss, thickest up the slopes.
+            let n2 =
+                (0.5 + 0.5 * noise::fbm2(61293, x * 0.23 + 2.1, z * 0.23 - 0.7, 3)).clamp(0.0, 1.0);
             let mud_share = (0.20 + 0.42 * (k * k) * (0.45 + 0.55 * n1)).clamp(0.15, 0.62);
-            let moss_share = (1.0 - mud_share).max(0.35);
-            let norm = mud_share + moss_share;
+            let litter_share = ((n2 - 0.35) * 0.9).clamp(0.0, 0.4) * (1.1 - k).clamp(0.3, 1.0);
+            let moss_share = (1.0 - mud_share - litter_share).max(0.3);
+            let norm = mud_share + moss_share + litter_share;
             w[layers.moss_hollow] += k * (moss_share / norm);
             w[layers.mud] += k * (mud_share / norm);
+            w[layers.litter.unwrap_or(layers.moss_hollow)] += k * (litter_share / norm);
         }
         PocketPaint::Gravel => {
             // Overgrown stone court & gravel: patchy moss & turf creeping through joints.

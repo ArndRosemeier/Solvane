@@ -522,10 +522,10 @@ impl PocketAssets {
         // pines/oaks forming a shaded forest wall around the hollow.
         let rot_snag = build_all(
             &[
-                (TreeSpecies::Oak, 22u32, 0.14f32),
-                (TreeSpecies::Oak, 35, 0.14),
-                (TreeSpecies::Oak, 29, 0.16),
-                (TreeSpecies::Birch, 31, 0.12),
+                (TreeSpecies::Oak, 22u32, 0.62f32),
+                (TreeSpecies::Oak, 35, 0.55),
+                (TreeSpecies::Oak, 29, 0.70),
+                (TreeSpecies::Birch, 31, 0.40),
             ],
             |&(sp, v, moss)| {
                 let decay = Decay {
@@ -547,7 +547,16 @@ impl PocketAssets {
                 (TreeSpecies::Oak, 65),
                 (TreeSpecies::Pine, 67),
             ],
-            |&(sp, v)| tree_model(sp, v),
+            // Old wood: the oaks of the ring carry moss beards and lichen too, so the
+            // hollow reads hung and damp (the paint-over), not a clean park edge.
+            |&(sp, v)| {
+                if sp == TreeSpecies::Oak {
+                    let decay = Decay { moss: 0.6, lichen: 0.7, sparse: 0.15, ..Decay::default() };
+                    tree_model_decayed(sp, v, &decay)
+                } else {
+                    tree_model(sp, v)
+                }
+            },
         )?
         .into_iter()
         .map(|t| prepare_tree_lod(t, 65.0, 160.0, 460.0))
@@ -1576,9 +1585,11 @@ fn build_sheared_ring_terrace(
         }
     }
     let mut ashlar = looks.finish(ashlar, "concord_ashlar")?;
+    // Little moss on the seat tops: at 0.35 it covered every flat top in one even
+    // green panel (critic pass); the paint-over keeps grey stone, moss in the joints.
     ashlar.set_growth(Growth {
-        moss: 0.35,
-        lichen: 0.30,
+        moss: 0.04,
+        lichen: 0.40,
         stains: 0.25,
     })?;
 
@@ -1620,8 +1631,8 @@ fn build_sheared_ring_terrace(
     }
     let mut blocks = looks.finish(blocks, "concord_block")?;
     blocks.set_growth(Growth {
-        moss: 0.35,
-        lichen: 0.30,
+        moss: 0.04,
+        lichen: 0.40,
         stains: 0.25,
     })?;
 
@@ -1673,8 +1684,8 @@ fn build_sheared_ring_terrace(
     }
     let mut flags = looks.finish(flags, "concord_ashlar")?;
     flags.set_growth(Growth {
-        moss: 0.35,
-        lichen: 0.30,
+        moss: 0.04,
+        lichen: 0.40,
         stains: 0.25,
     })?;
 
@@ -1853,10 +1864,10 @@ fn spawn_crown_scar(
         let z = cz + a.sin() * rad;
         let y = height(x, z);
         let s = rng.range([1.15, 2.30]);
-        let family = if i % 2 == 0 {
-            "granite_block"
-        } else {
-            "granite_slab"
+        let family = match i % 3 {
+            0 => "granite_block",
+            1 => "granite_slab",
+            _ => "mossy_boulder",
         };
         batch.lod(
             family,
@@ -1876,32 +1887,43 @@ fn spawn_crown_scar(
         let z = cz + a.sin() * rad;
         let y = height(x, z);
         let s = rng.range([0.48, 0.95]);
+        // Damp shore stones carry moss (the paint-over); every other one stays bare.
+        let (family, tint) = if i % 2 == 0 {
+            ("mossy_boulder", rgb(170, 176, 160))
+        } else {
+            ("granite_block", rgb(196, 198, 194))
+        };
         batch.lod(
-            "granite_block",
+            family,
             i,
             Place::new(x, y - 0.18 * s, z)
                 .with_yaw_deg(rng.range([0.0, 360.0]))
                 .with_scale(s)
-                .with_tint(rgb(196, 198, 194)),
+                .with_tint(tint),
         );
     }
 
     // 4. Radially felled dead pine trunks pitched DOWNSLOPE along the inner crater wall
     //    (from outer rim crest down toward the waterline, following terrain pitch).
-    let dead_wood = rgb(148, 134, 118);
+    // Light tint: the mossy log bark is dark already, and the old mid-brown
+    // tint left the trunks reading black on the sunny crater wall.
+    let dead_wood = rgb(206, 196, 182);
     for i in 0..18 {
         let a = i as f32 * TAU / 18.0 + rng.range([-0.09, 0.09]);
         let r_top = r * rng.range([0.68, 0.80]);
         let r_bot = (r_top - rng.range([5.0, 7.6])).max(r * 0.42);
         let a_pt = [cx + a.cos() * r_top, cz + a.sin() * r_top];
         let b_pt = [cx + a.cos() * r_bot, cz + a.sin() * r_bot];
-        place_fallen_log(
+        // Thick mossy trunks: the plain pine logs read as thin black sticks
+        // from the rim (critic pass); the paint-over has grey-brown, mossed boles.
+        place_fallen_log_family(
             batch,
             assets,
+            "mossy_log",
             i,
             a_pt,
             b_pt,
-            rng.range([0.85, 1.28]),
+            rng.range([1.05, 1.45]),
             dead_wood,
             height,
         );
@@ -2231,8 +2253,8 @@ fn spawn_pale_rot_grove(
         (cx, cy - 0.6 + 2.75, cz),
         (32.0, 5.5, 32.0),
     )
-    .density(0.29)
-    .color(rgb(168, 182, 174))
+    .density(0.13)
+    .color(rgb(150, 164, 152))
     .falloff(1.8)
     .edge(4.2)
     .patchiness(0.56)
@@ -2465,6 +2487,28 @@ fn spawn_pale_rot_grove(
         );
     }
 
+    // Forest-floor litter: fallen branches and twigs across the slopes (the paint-over's
+    // floor is strewn with them; a bare floor reads as a park).
+    for i in 0..34 {
+        let a = i as f32 * 2.39996 + 0.7 + rng.range([-0.2, 0.2]);
+        let rad = rng.range([r * 0.30, r * 0.86]);
+        let pt = p.world_xz(a.cos() * rad, a.sin() * rad);
+        let y = height(pt[0], pt[1]);
+        if y < water_y + 0.05 || (pt[0] - anchor[0]).hypot(pt[1] - anchor[1]) < 2.0 {
+            continue;
+        }
+        let len = rng.range([0.16, 0.34]);
+        let girth = rng.range([0.10, 0.18]);
+        batch.lod(
+            "pine_log",
+            i,
+            Place::new(pt[0], y - 0.02, pt[1])
+                .with_yaw_deg(rng.range([0.0, 360.0]))
+                .with_stretch(Vec3::new(girth, girth, len))
+                .with_tint(damp_wood),
+        );
+    }
+
     // 4. Low drifting cool greenish-grey ground mist particles reinforcing `LocalFog`.
     let mist = ParticleEmitter::new(Vec3::new(cx, cy + 0.55, cz))
         .with_rate(14.0)
@@ -2474,7 +2518,7 @@ fn spawn_pale_rot_grove(
         .with_velocity_jitter(Vec3::new(0.18, 0.06, 0.18))
         .with_silhouette(ParticleSilhouette::SoftOrb)
         .with_blend(ParticleBlend::Alpha)
-        .with_color(Color::rgba(164, 182, 170, 92))
+        .with_color(Color::rgba(150, 168, 156, 46))
         .with_secondary_color(Color::rgba(136, 156, 146, 16))
         .with_size(2.6)
         .with_size_variation(0.4)
@@ -2773,6 +2817,9 @@ fn spawn_glass_orchard(
     batch: &mut InstanceBatch,
 ) -> EngineResult<()> {
     let mut rng = Rng::new(p.spec.seed);
+    // Dark obsidian roots under the glass (the paint-over): the cluster base reads
+    // pale white untinted; the star-glass shader keeps the crystals violet.
+    let glass_root = rgb(104, 98, 112);
 
     // 1. 11 thicker gnarled dead desert snags (`Olive`, `Oak`, `Acacia` with
     //    sun-bleached smoky-silver bark) + glinting star-glass clusters mounted
@@ -2816,7 +2863,8 @@ fn spawn_glass_orchard(
                     .with_yaw_deg(p.spec.yaw_deg + yaw + b as f32 * 120.0)
                     .with_pitch_deg(rng.range([18.0, 42.0]))
                     .with_roll_deg(rng.range([-28.0, 28.0]))
-                    .with_scale(rng.range([0.34, 0.52])),
+                    .with_scale(rng.range([0.34, 0.52]))
+                    .with_tint(glass_root),
             );
         }
     }
@@ -2854,7 +2902,25 @@ fn spawn_glass_orchard(
                 .with_yaw_deg(p.spec.yaw_deg + yaw)
                 .with_pitch_deg(pitch)
                 .with_roll_deg(rng.range([-8.0, 8.0]))
-                .with_scale(scale),
+                .with_scale(scale)
+                .with_tint(glass_root),
+        );
+    }
+    // Shed shards: small crystal chips strewn over the pan around the eruptions
+    // (the paint-over's floor glitters with them; a clean pan reads as a stage).
+    for i in 0..40 {
+        let a = i as f32 * 2.39996 + rng.range([-0.3, 0.3]);
+        let rad = rng.range([1.5, p.spec.radius_m * 0.8]);
+        let pt = p.world_xz(a.cos() * rad, a.sin() * rad);
+        let y = height(pt[0], pt[1]);
+        batch.prop(
+            "star_glass_cluster",
+            Place::new(pt[0], y - 0.03, pt[1])
+                .with_yaw_deg(rng.range([0.0, 360.0]))
+                .with_pitch_deg(rng.range([-70.0, 70.0]))
+                .with_roll_deg(rng.range([-40.0, 40.0]))
+                .with_scale(rng.range([0.10, 0.20]))
+                .with_tint(glass_root),
         );
     }
 
