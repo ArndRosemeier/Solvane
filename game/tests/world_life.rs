@@ -61,6 +61,11 @@ fn the_worlds_camps_fit_their_region_and_its_levels() {
         let lvl = (field.at(&land.continent, c.at))
             .clamp(region.levels[0] as f32, region.levels[1] as f32);
         for m in &c.mobs {
+            // A start town's roamer: a boss stronger than its ring, out now and then.
+            if c.window.is_some() {
+                assert!(rules().boss(&m.creature).is_ok(), "{}", c.id);
+                continue;
+            }
             // A named rare (rares.json): a boss of the region, inside its band.
             if let Ok(b) = rules().boss(&m.creature) {
                 assert_eq!(
@@ -109,7 +114,7 @@ fn the_worlds_camps_fit_their_region_and_its_levels() {
         // A start town's ring comes close to its own town on purpose
         // (starter_rings.json, checked in start_towns_have_dense_low_level_rings).
         for p in map.places.iter().filter(|p| p.kind == "settlement") {
-            if c.starter && c.id.starts_with(&format!("{}_start_", p.id)) {
+            if c.starter && c.id.starts_with(&format!("{}_", p.id)) {
                 continue;
             }
             let d = (p.at[0] - c.at[0]).hypot(p.at[1] - c.at[1]) - p.footprint_m.unwrap_or(0.0);
@@ -674,6 +679,24 @@ fn start_towns_have_dense_low_level_rings() {
                     c.id,
                     d(at)
                 );
+            }
+        }
+        // Its roamers walk the ring, out only part of the time.
+        let roamers: Vec<&Camp> = life
+            .camps
+            .iter()
+            .filter(|c| c.id.starts_with(&format!("{town}_roamer_")))
+            .collect();
+        assert!(!roamers.is_empty(), "{town}: no roamer");
+        for c in &roamers {
+            let [every, out, _] = c.window.unwrap();
+            assert!(out < every, "{}: out all the time", c.id);
+            let route = &c.patrol.as_ref().unwrap().route;
+            let length: f32 = route.windows(2).map(|w| (w[0][0] - w[1][0]).hypot(w[0][1] - w[1][1])).sum();
+            assert!(length >= 400.0, "{}: a walk of only {length:.0} m", c.id);
+            for q in route {
+                let at = [c.at[0] + q[0], c.at[1] + q[1]];
+                assert!(d(at) >= from - 1.0, "{}: walks into {town}", c.id);
             }
         }
         // Its own groups stay at the ring's levels.

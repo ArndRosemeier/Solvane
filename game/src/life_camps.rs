@@ -136,8 +136,20 @@ pub fn camps(
     }
     let planned = plan.camps;
     // Only what the bestiary lets live in the region (its `where`).
-    for c in &planned {
-        for m in &c.mobs {
+    let mut planned = planned;
+    for c in &mut planned {
+        for m in &mut c.mobs {
+            // A start town's roamer: a boss at its own level.
+            if let Ok(b) = rules.boss(&m.creature) {
+                if c.window.is_none() {
+                    return Err(format!(
+                        "planned camp {} ({}): boss {} outside a ring's roamers",
+                        c.id, c.recipe, m.creature
+                    ));
+                }
+                m.level = b.level;
+                continue;
+            }
             let def = rules.creature(&m.creature).map_err(|e| e.to_string())?;
             if !def.r#where.contains(&c.region) {
                 return Err(format!(
@@ -359,6 +371,7 @@ fn camp_of_oriented(p: PlannedCamp, yaw_deg: f32) -> Camp {
         named: Vec::new(),
         watch: None,
         starter: p.starter,
+        window: p.window,
         perches: Vec::new(),
         patrol: p.patrol.map(|(route, pause_s)| Patrol {
             route,

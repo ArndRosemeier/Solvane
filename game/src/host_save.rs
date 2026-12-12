@@ -256,6 +256,7 @@ mod tests {
             named: Vec::new(),
             watch: None,
             starter: false,
+            window: None,
             perches: Vec::new(),
             mobs: vec![CampMob {
                 creature: "redjaw_scout".into(),
