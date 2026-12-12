@@ -256,6 +256,11 @@ impl Fight<'_> {
             for fx in sheet.augments.values().flatten() {
                 collect_effects(fx, &mut defs);
             }
+            for b in sheet.pet_boons.values() {
+                for p in b.pet.iter().chain(&b.owner) {
+                    collect_status(p, &mut defs);
+                }
+            }
             if let Some(d) = defs.remove(id) {
                 return Some(d);
             }

@@ -1,6 +1,8 @@
 # Changelog
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
+## 0.337 (2026-12-12)
+- **Pet spells have their own augments** (Arnd: "casters cast their pet very rarely, so every augment effect that happens only when casting a pet makes no sense"). Summons now take only pet augments, and pet augments fit nothing else. They hold while the pet lives: on the pet (Hardy, Vigorous: health; Keen, Ferocious: damage; Fleet: speed; Frenzied: attack speed; Ironhide: armour and resistances; Savage: critical hits; Taunting: threat) or as a small bonus on the caster while the pet is out (Guarded, Sheltering: less damage taken; Empowering: more damage done). The four free ones come with the levels; the eight others are learned from runes and slow your pool regeneration a little while the pet is out (4 to 5% per rank) instead of adding cast time. Old saves lose the augments that no longer fit a summon and get those points back. 12 new emblems; balance measured in the duel sim (no pet augment above +30%).
 
 ## 0.337 (2026-12-12)
 - **Three towns from the tunnel paintings.** Valenport has the Bastion Spire, a gold basilica dome, three merchant ships and cargo hoists. Banners and beacon fires crown the stepped Iron-Tusk hall at Grom-Vash, with tents in the yard. At Brambleford, four turf-roofed homes overlook a working waterwheel on Mill-brook. Visit the Great Mill through the GM Gate under Land and landmarks. The ships, mill and bank homes are exterior scenery. (#318)

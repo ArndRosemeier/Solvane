@@ -696,6 +696,7 @@ impl<'r> Fight<'r> {
         if let Some(owner) = self.units[id].owner {
             if self.units[owner].pet == Some(id) {
                 self.units[owner].pet = None;
+                self.refresh_pet_boon(owner);
             }
         }
         let u = &mut self.units[id];
@@ -870,7 +871,9 @@ impl<'r> Fight<'r> {
             .statuses
             .retain(|s| !gone.contains(&s.def.id));
         let current = &self.units[id].sheet;
-        let refit = current.level != sheet.level || current.power != sheet.power;
+        let refit = current.level != sheet.level
+            || current.power != sheet.power
+            || current.pet_boons != sheet.pet_boons;
         self.units[id].sheet = sheet;
         let mut pools = BTreeMap::new();
         for p in self.units[id].sheet.pools.clone() {
@@ -913,6 +916,7 @@ impl<'r> Fight<'r> {
                 let sheet = self.summon_sheet(id, kind).expect("existing summon");
                 self.set_sheet(p, sheet);
             }
+            self.refresh_pet_boon(id);
         }
     }
 
@@ -1911,7 +1915,48 @@ impl<'r> Fight<'r> {
         let mut sheet = self.rules.pet_sheet(kind, owner_sheet.level)
             .map_err(|e| format!("pet {kind}: {e}"))?;
         crate::sheet::apply_power(&mut sheet, owner_sheet.power);
+        // Pet augments on its summon: toggles it holds while it lives.
+        if let Some(b) = owner_sheet.pet_boons.get(kind) {
+            sheet.passives.extend(b.pet.iter().cloned());
+        }
         Ok(sheet)
+    }
+
+    /// The caster's side of its pet augments: on while its pet lives, off
+    /// when the pet goes (dies, is replaced) or the augments change.
+    fn refresh_pet_boon(&mut self, owner: UnitId) {
+        use crate::augments::PET_BOON;
+        let Some(u) = self.units.get_mut(owner) else {
+            return;
+        };
+        u.statuses.retain(|s| !s.def.id.starts_with(PET_BOON));
+        if !u.alive {
+            return;
+        }
+        let Some(pet) = self.pet_of(owner) else {
+            return;
+        };
+        let Some(kind) = self.units[pet].pet_kind() else {
+            return;
+        };
+        let Some(b) = self.units[owner].sheet.pet_boons.get(kind) else {
+            return;
+        };
+        if b.owner.is_empty() {
+            return;
+        }
+        let fx = Effects {
+            statuses: b.owner.clone(),
+            ..Effects::default()
+        };
+        let ctx = Ctx {
+            spell: false,
+            threat_mult: 0.0,
+            depth: 0,
+            periodic: false,
+            auto: false,
+        };
+        self.apply_effects(owner, owner, &fx, ctx);
     }
 
     /// A saved summon can only come back beside a living owner who knows
@@ -1932,6 +1977,7 @@ impl<'r> Fight<'r> {
         }
         self.units[id].engaged |= self.units[owner].engaged;
         self.units[owner].pet = Some(id);
+        self.refresh_pet_boon(owner);
         self.choose_pet_target(owner, id);
         let name = self.units[id].sheet.name.clone();
         self.say(|| format!("{name} answers the summons"));

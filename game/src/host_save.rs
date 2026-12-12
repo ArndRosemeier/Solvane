@@ -43,7 +43,9 @@ impl Host {
         kit.quests = save.quests.clone();
         kit.standing = super::factions::Standings::from_save(save);
         kit.gm = save.gm;
-        kit.augments = save.augments.clone();
+        // Picks a rule change made misfits (summons took any augment before
+        // 0.337) come off, and their points go back to the pool.
+        kit.augments = self.rules.drop_misfits(&save.class, &save.augments);
         // A save from before runes keeps every priced augment it had put on.
         kit.learned_augments = save.learned_augments.clone();
         for id in save.augments.values().flatten() {
