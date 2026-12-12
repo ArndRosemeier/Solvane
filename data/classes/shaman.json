@@ -98,7 +98,8 @@
     {
       "id": "spirit_shield",
       "name": "Spirit Shield",
-      "level": 2,
+      "level": 1,
+      "mana_cost_level": 2,
       "costs": [
         {
           "resource": "mana",

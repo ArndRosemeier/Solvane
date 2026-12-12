@@ -153,7 +153,7 @@
     {
       "id": "flying_kick",
       "name": "Flying Kick",
-      "level": 4,
+      "level": 1,
       "costs": [
         {
           "resource": "ki",

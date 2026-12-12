@@ -173,7 +173,7 @@
     {
       "id": "provoke",
       "name": "Provoke",
-      "level": 6,
+      "level": 1,
       "costs": [
         {
           "resource": "endurance",

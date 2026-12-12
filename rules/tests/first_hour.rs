@@ -103,3 +103,83 @@ fn upgrade_marker_obeys_budget_and_eligibility() {
         .unwrap();
     assert!(!robe.is_upgrade(rules, plate));
 }
+
+/// Use real starting equipment, the bar's normal learning order and the actual
+/// cast checks. An enemy selected at the first pull must still allow a self heal.
+#[test]
+fn the_first_bar_has_a_usable_signature_and_an_attack_for_every_class() {
+    use solvane_rules::bars::ActionBars;
+    use solvane_rules::data::Rank;
+    use solvane_rules::{Fight, Side};
+
+    let rules = rules();
+    let signatures = [
+        ("bard", "hymn_of_restoration", None),
+        ("cleric", "sacred_mend", Some(2)),
+        ("druid", "grasping_vines", Some(3)),
+        ("enchanter", "mesmerize", Some(3)),
+        ("magician", "elemental_bolt", Some(2)),
+        ("monk", "flying_kick", None),
+        ("necromancer", "animate_bone_servant", Some(3)),
+        ("paladin", "flash_of_dawn", Some(4)),
+        ("ranger", "briar_snare", Some(4)),
+        ("rogue", "hide", None),
+        ("shadowknight", "clinging_darkness", Some(4)),
+        ("shaman", "spirit_shield", Some(2)),
+        ("warrior", "provoke", None),
+        ("wizard", "glacial_shackles", Some(3)),
+    ];
+    assert_eq!(signatures.len(), rules.classes.len());
+    let mob = rules
+        .mob_sheet("gnoll", Rank::Standard, 1, "normal")
+        .unwrap();
+    for (class, signature, cost_level) in signatures {
+        let inv = starting(class, 1);
+        let gear = rules.worn_gear(class, &inv.worn(), false).unwrap();
+        let sheet = rules
+            .player_sheet_with(class, "human", 1, &gear, "normal")
+            .unwrap();
+        let learned: Vec<_> = sheet.abilities.iter().map(|a| a.id.as_str()).collect();
+        assert_eq!(learned, rules.unlocked_at(class, 1), "{class}");
+        let mut bars = ActionBars::default();
+        assert!(bars.settle(learned.iter().copied()).is_empty());
+        assert!(matches!(bars.find(signature), Some((0, _))), "{class}");
+        assert!(learned.len() >= 2 && learned.len() <= solvane_rules::bars::SLOTS);
+        if class == "rogue" {
+            assert!(matches!(bars.find("backstab"), Some((0, _))));
+        }
+
+        let mut fight = Fight::new(rules, 7, rules.combat.tick);
+        let player = fight.add_unit(sheet, Side::Players, 0.);
+        let foe = fight.add_unit(mob.clone(), Side::Mobs, 1.);
+        fight.set_controlled(player, true);
+        fight.set_target(player, foe);
+        for (ability, state) in fight.ability_states(player) {
+            assert!(state.usable, "{class} cannot open with {}", ability.id);
+            if ability.id == signature {
+                assert_eq!(ability.mana_cost_level, cost_level, "{class}");
+            }
+        }
+        fight.use_ability(player, signature, None).unwrap();
+    }
+}
+
+#[test]
+fn earlier_training_preserves_saved_bar_positions_and_hidden_actions() {
+    use solvane_rules::bars::ActionBars;
+    let rules = rules();
+    let mut bars = ActionBars::default();
+    bars.place("quick_stab", 1, 5);
+    bars.place("backstab", 0, 0);
+    bars.clear(0, 0);
+    let known = rules.unlocked_at("rogue", 1);
+    bars.settle(known.iter().map(String::as_str));
+    assert_eq!(bars.get(1, 5), Some("quick_stab"));
+    assert_eq!(bars.find("backstab"), None);
+    assert_eq!(bars.get(0, 0), Some("hide"));
+    assert_eq!(rules.unlocked_at("rogue", 2), ["sinister_slash"]);
+    assert!(!rules
+        .unlocked_at("rogue", 3)
+        .iter()
+        .any(|id| id == "backstab"));
+}

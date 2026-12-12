@@ -139,7 +139,8 @@
     {
       "id": "briar_snare",
       "name": "Briar-Snare",
-      "level": 4,
+      "level": 1,
+      "mana_cost_level": 4,
       "costs": [
         {
           "resource": "mana",

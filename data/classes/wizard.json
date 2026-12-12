@@ -115,7 +115,8 @@
     {
       "id": "glacial_shackles",
       "name": "Glacial Shackles",
-      "level": 3,
+      "level": 1,
+      "mana_cost_level": 3,
       "costs": [
         {
           "resource": "mana",

@@ -143,7 +143,8 @@
     {
       "id": "flash_of_dawn",
       "name": "Flash of Dawn",
-      "level": 4,
+      "level": 1,
+      "mana_cost_level": 4,
       "costs": [
         {
           "resource": "mana",
