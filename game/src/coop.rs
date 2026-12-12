@@ -510,6 +510,8 @@ pub struct BotGuest {
     t: f32,
     fighting: Option<solvane_rules::UnitId>,
     plan: tactics::Plan,
+    /// Keep a stationary cast still until its echo or the next choice.
+    awaiting_cast: bool,
     next_choice: f32,
     next_loot: f32,
     bags_full: bool,
@@ -534,6 +536,7 @@ impl BotGuest {
             t: 0.0,
             fighting: None,
             plan: tactics::Plan::Follow,
+            awaiting_cast: false,
             next_choice: 0.0,
             next_loot: 0.0,
             bags_full: false,
@@ -627,6 +630,7 @@ impl BotGuest {
         let decide = !own.casting() && self.t >= self.next_choice;
         if decide {
             self.next_choice = self.t + 0.25;
+            self.awaiting_cast = false;
             self.plan = tactics::choose(&self.copy, p.unit, leader.unit, &self.travel);
         } else if stop {
             self.plan = tactics::Plan::Follow;
@@ -650,7 +654,8 @@ impl BotGuest {
                 intents.push(Intent::Face { yaw_deg: yaw });
             }
         }
-        let forward = if d > near && !own.casting() { 1.0 } else { 0.0 };
+        let moving = d > near && !own.casting() && !self.awaiting_cast;
+        let forward = if moving { 1.0 } else { 0.0 };
         if forward != p.forward {
             intents.push(Intent::Move {
                 forward,
@@ -664,8 +669,9 @@ impl BotGuest {
         {
             intents.push(Intent::StopCast);
         }
-        self.plan
-            .intents(old, &self.copy, p.unit, decide, &mut intents);
+        self.awaiting_cast |=
+            self.plan
+                .intents(old, &self.copy, p.unit, decide, moving, &mut intents);
         if let Some(t) = self.plan.foe() {
             self.fighting = Some(t);
         }

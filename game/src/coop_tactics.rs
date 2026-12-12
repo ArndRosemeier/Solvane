@@ -262,14 +262,16 @@ impl Plan {
             .is_some_and(|t| victim(h.fight(), t).is_none() || held(h, t))
     }
 
+    /// Return true when starting a spell that needs the caster to stand still.
     pub(super) fn intents(
         self,
         old: Plan,
         h: &Host,
         me: UnitId,
         decide: bool,
+        moving: bool,
         out: &mut Vec<Intent>,
-    ) {
+    ) -> bool {
         let f = h.fight();
         let own = f.unit(me);
         if self.foe() != old.foe() && old.foe().is_some() {
@@ -282,7 +284,7 @@ impl Plan {
             out.push(Intent::AutoAttack(true));
         }
         if !decide || self.selection() != own.target() || own.casting() {
-            return;
+            return false;
         }
         let ability = match self {
             Self::Follow => None,
@@ -306,9 +308,19 @@ impl Plan {
                 })
             }
         };
-        if let Some(id) = ability {
-            out.push(Intent::UseAbility(id.to_owned()));
+        let Some(id) = ability else { return false };
+        // The movement report follows these intents on the same connection.
+        // Sending a stationary cast while closing would immediately cancel it.
+        let stationary = own
+            .sheet()
+            .abilities
+            .iter()
+            .any(|a| a.id == id && a.cast > 0.0 && !a.cast_while_moving);
+        if moving && stationary {
+            return false;
         }
+        out.push(Intent::UseAbility(id.to_owned()));
+        stationary
     }
     /// Approach from this seat's side instead of piling onto the leader.
     /// A caster already in danger falls back toward the party, never into
@@ -398,7 +410,11 @@ mod tests {
         let me = join(
             "Ava",
             class,
-            if class == "enchanter" { "elf" } else { "human" },
+            if matches!(class, "enchanter" | "magician") {
+                "elf"
+            } else {
+                "human"
+            },
             2.,
         );
         let friend = join("Mika", "enchanter", "elf", 4.);
@@ -415,6 +431,30 @@ mod tests {
     }
 
     #[test]
+    fn approach_then_cast_without_cancelling_the_summon_with_motion() {
+        let (mut h, me, lead, _) = party("magician");
+        let mob = scout(&mut h, 25., 0);
+        let mut snap = Publisher::new().snapshot(&h, 0.);
+        snap.units[lead].engaged = true;
+        snap.units[lead].target = Some(mob);
+        snap.units[mob].engaged = true;
+        snap.units[mob].target = Some(lead);
+        snap.units[me].target = Some(mob);
+        snap.units[me].auto_attack = true;
+        let travel = Travel::default();
+        let copy = mirror(&h, &snap);
+        let plan = choose(&copy, me, lead, &travel);
+        assert_eq!(plan, Plan::Attack(mob));
+        let mut intents = vec![];
+        assert!(!plan.intents(plan, &copy, me, true, true, &mut intents));
+        assert!(intents.is_empty());
+        assert!(plan.intents(plan, &copy, me, true, false, &mut intents));
+        assert_eq!(intents, [Intent::UseAbility("summon_elemental".into())]);
+        h.apply_intent(SEAT, intents.pop().unwrap());
+        assert!(h.fight().unit(me).casting());
+    }
+
+    #[test]
     fn first_level_healer_switches_off_swings_and_waits_for_the_ally_echo() {
         let (mut h, me, lead, friend) = party("cleric");
         let mob = scout(&mut h, 12., 0);
@@ -426,7 +466,7 @@ mod tests {
         let copy = mirror(&h, &snap);
         let plan = choose(&copy, me, lead, &Travel::default());
         let mut intents = vec![];
-        plan.intents(Plan::Attack(mob), &copy, me, true, &mut intents);
+        plan.intents(Plan::Attack(mob), &copy, me, true, false, &mut intents);
         assert_eq!(
             intents,
             [
@@ -440,7 +480,7 @@ mod tests {
         snap.units[me] = h.fight().mirror(me);
         let copy = mirror(&h, &snap);
         let after = choose(&copy, me, lead, &Travel::default());
-        after.intents(plan, &copy, me, true, &mut intents);
+        after.intents(plan, &copy, me, true, false, &mut intents);
         assert_eq!(intents, [Intent::UseAbility("sacred_mend".into())]);
         h.apply_intent(SEAT, intents.pop().unwrap());
         assert_eq!(
