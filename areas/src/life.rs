@@ -1953,6 +1953,32 @@ mod tests {
     use super::{CampRecipe, Habitat, Home, RingField};
 
     #[test]
+    fn one_bounded_reservation_turn_per_host_before_general_placement() {
+        let mut life = super::LifeData::default();
+        for (recipe, homes) in [
+            ("boars", r#"{"meadow":1,"thicket":1}"#),
+            ("scorpions", r#"{"outcrop":1,"dry_wash":1}"#),
+        ] {
+            let habitat: Habitat = serde_json::from_str(&format!(
+                r#"{{"homes":{homes},"way":"pack","territory_m":80}}"#
+            ))
+            .unwrap();
+            life.habitats.insert(recipe.into(), habitat);
+            life.reserve_rare_home("crags", recipe);
+        }
+        life.reserve_rare_home("crags", "scorpions");
+        let lines = ["boars", "scorpions", "moths"].map(|id| super::LifeLine {
+            recipe: id.into(),
+            per_km2: 2.,
+        });
+        assert_eq!(
+            life.turns("crags", &lines),
+            [(1, 2), (0, 1), (0, 0), (1, 0), (2, 0)]
+        );
+        assert_eq!(life.turns("fen", &lines), [(0, 0), (1, 0), (2, 0)]);
+    }
+
+    #[test]
     fn only_a_wilderness_pocket_can_turn_a_roaming_group_into_residents() {
         let mut habitat: Habitat = serde_json::from_str(
             r#"{"homes":{"copse":1},"way":"pack","territory_m":80,"resident_chance":1}"#,

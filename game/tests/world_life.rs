@@ -773,6 +773,30 @@ fn start_towns_have_dense_low_level_rings() {
     }
 }
 
+/// The 8 m region recipes change which pockets are available. In particular
+/// Redstinger cannot rely on finding an unused outcrop after the warthogs.
+#[test]
+#[ignore = "slow: builds the native continent and its whole life plan"]
+fn all_rare_hosts_survive_on_the_native_terrain() {
+    use solvane_game::land::{game_area, game_continent};
+
+    let area = game_area().unwrap();
+    let base = game_continent(&data(), area.clone(), 8.).unwrap();
+    let story = solvane_areas::pockets::PocketPlan::load(&data(), "veridia", &base).unwrap();
+    let continent = Arc::new(base.with_pockets(Arc::new(story)));
+    let land = CritterLand { area, continent };
+    let life = life_camps::camps(&data(), &land, rules(), &looks()).unwrap();
+    for rare in life_camps::load_rares(&data(), "veridia").unwrap() {
+        let hosts = life.camps.iter().filter(|c| {
+            c.named.iter().any(|&[n, p]| {
+                c.mobs[n].creature == rare.named && c.mobs[p].creature == rare.stands_in_for
+            })
+        });
+        assert_eq!(hosts.count(), 1, "{}", rare.named);
+    }
+    check_occupancy(&land, &life);
+}
+
 #[test]
 #[ignore = "slow: needs the shared world life plan"]
 fn outdoor_homes_and_routes_keep_clear_of_hollow_entrances() {
@@ -801,11 +825,14 @@ fn outdoor_homes_and_routes_keep_clear_of_hollow_entrances() {
 #[test]
 #[ignore = "slow: needs the shared world life plan"]
 fn habitat_pockets_have_residents_and_quiet_spaces() {
+    check_occupancy(land(), plan());
+}
+
+fn check_occupancy(land: &CritterLand, life: &life_camps::WorldLife) {
     use solvane_areas::places::HabitatPocketPlan;
     use std::collections::{BTreeMap, BTreeSet};
 
-    let life = plan();
-    let shapes = HabitatPocketPlan::compile(&land().continent, &life.pockets, &life.kinds, &[]);
+    let shapes = HabitatPocketPlan::compile(&land.continent, &life.pockets, &life.kinds, &[]);
     let mut regions = BTreeMap::new();
     let mut kinds = BTreeMap::new();
     let mut residents = BTreeSet::new();
