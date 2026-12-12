@@ -6,7 +6,7 @@ use crate::host::Host;
 use crate::intent::{Intent, PlayerId};
 use engine::egui::{pos2, vec2, Align2, Rect};
 use engine::prelude::*;
-use engine::ui_skin::ButtonKind;
+use engine::ui_skin::{ButtonKind, Window};
 use std::path::Path;
 
 pub struct DeathUi {
@@ -29,8 +29,8 @@ impl DeathUi {
         let ui = frame.ui.skin(&self.skin, frame.time).design_height(900.0);
         let size = ui.size();
         let rect = Rect::from_center_size(pos2(size.x * 0.5, 250.0), vec2(560.0, 230.0));
-        ui.block("death", rect);
-        ui.titled_panel(rect, "You have fallen");
+        // Not shut by hand: only Release (or a resurrection) ends it.
+        ui.window(Window::titled("death", rect, "You have fallen").no_close_button().no_escape());
         let coin = p.kit.gravestone.as_ref().map_or(0, |s| s.coin);
         let stone = if coin > 0 {
             format!(

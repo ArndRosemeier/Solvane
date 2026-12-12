@@ -18,7 +18,7 @@ use crate::intent::Cheat;
 use crate::weather::WeatherOverride;
 use engine::egui::{pos2, vec2, Align2, Key, Rect};
 use engine::prelude::*;
-use engine::ui_skin::{ButtonKind, SkinUi};
+use engine::ui_skin::{ButtonKind, SkinUi, Window};
 use std::path::PathBuf;
 use std::sync::mpsc::{channel, Receiver};
 
@@ -165,24 +165,17 @@ impl CheatUi {
         Ok(())
     }
 
-    /// Ctrl+Shift+F12 opens and shuts the menu, Escape shuts it. Returns
-    /// true when this frame's Escape was the menu's.
-    pub fn keys(&mut self, frame: &Frame) -> bool {
-        let (toggle, esc) = frame.ui.ctx().input(|i| {
-            (
-                i.modifiers.ctrl && i.modifiers.shift && i.key_pressed(Key::F12),
-                i.key_pressed(Key::Escape),
-            )
-        });
+    /// Ctrl+Shift+F12 opens and shuts the menu (Escape and the close button
+    /// shut it through its window).
+    pub fn keys(&mut self, frame: &Frame) {
+        let toggle = frame
+            .ui
+            .ctx()
+            .input(|i| i.modifiers.ctrl && i.modifiers.shift && i.key_pressed(Key::F12));
         if toggle {
             self.open = !self.open;
             self.fresh = true;
         }
-        if self.open && esc {
-            self.open = false;
-            return true;
-        }
-        false
     }
 
     /// Reads the tail of `hitch.log` on a background thread (the main
@@ -240,11 +233,16 @@ impl CheatUi {
         }
         let ui = frame.ui.skin(skin, now).design_height(900.0);
         let s = ui.size();
-        // Dimmed behind, so the HUD does not show through the glass.
-        ui.dim(0.6);
+        // Modal: dimmed behind, so the HUD does not show through the glass
+        // and takes no clicks while the menu is open.
         let panel = Rect::from_center_size(pos2(s.x * 0.5, s.y * 0.5), vec2(940.0, 700.0));
-        ui.block("cheat_menu", panel);
-        ui.titled_panel(panel, "Cheats (Ctrl+Shift+F12)");
+        if ui
+            .window(Window::titled("cheat_menu", panel, "Cheats (Ctrl+Shift+F12)").modal())
+            .closed
+        {
+            self.open = false;
+            return None;
+        }
         let mut page = self.page;
         let tabs = Rect::from_min_size(
             pos2(panel.min.x + 40.0, panel.min.y + 70.0),
@@ -666,21 +664,6 @@ impl CheatUi {
                 "value",
             );
         }
-        if ui
-            .button(
-                "cheat_close",
-                Rect::from_min_size(
-                    pos2(panel.max.x - 150.0, panel.min.y + 18.0),
-                    vec2(110.0, 36.0),
-                ),
-                "Close",
-                ButtonKind::Normal,
-                true,
-            )
-            .clicked
-        {
-            self.open = false;
-        }
         pick
     }
 }
@@ -723,15 +706,10 @@ impl CheatUi {
         let rows = t.matching(&self.filter);
         // Wheel: rows; Shift+wheel (or a sideways wheel): columns.
         let area = Rect::from_min_max(pos2(left, top + 40.0), pos2(right, panel.max.y - 70.0));
-        let over = ui.pointer().is_some_and(|p| panel.contains(p));
-        let (dx, dy, shift) = frame.ui.ctx().input(|i| {
-            (
-                i.raw_scroll_delta.x,
-                i.raw_scroll_delta.y,
-                i.modifiers.shift,
-            )
-        });
-        if over {
+        let wheel = ui.wheel_rect("cheat_library", panel).wheel;
+        let (dx, dy) = (wheel.x, wheel.y);
+        let shift = frame.ui.ctx().input(|i| i.modifiers.shift);
+        {
             let (sx, sy) = if shift { (dy, 0.0) } else { (dx, dy) };
             if sy < 0.0 {
                 self.lib_row += 3;

@@ -14,7 +14,7 @@ use crate::intent::Intent;
 use crate::item_view::{rarity_rgb, BankCell, BankView, Card};
 use engine::egui::{pos2, vec2, Align2, Color32, Pos2, Rect};
 use engine::prelude::*;
-use engine::ui_skin::{ButtonKind, Glyph};
+use engine::ui_skin::{ButtonKind, Glyph, Window};
 use solvane_rules::inventory::{ItemOp, Loc};
 
 /// Drag keys of the bank window's cells.
@@ -108,7 +108,10 @@ impl TradeUi {
         let skin = self.skin.clone();
         let ui = frame.ui.skin(&skin, frame.time).design_height(900.0);
         let size = ui.size();
-        ui.block("bank", Rect::from_min_size(Pos2::ZERO, size));
+        let win = ui.window(Window::bare("bank", Rect::from_min_size(Pos2::ZERO, size)).no_close_button());
+        if win.closed {
+            self.close_bank();
+        }
         ui.dim(0.72);
         ui.vignette(0.9);
         let total = 1420.0_f32.min(size.x - 60.0);

@@ -8,7 +8,7 @@ use crate::host::{Desk, ServiceOp};
 use crate::intent::Intent;
 use engine::egui::{pos2, vec2, Align2, Pos2, Rect};
 use engine::prelude::*;
-use engine::ui_skin::{ButtonKind, Glyph};
+use engine::ui_skin::{ButtonKind, Glyph, Window};
 use solvane_rules::inventory::coin_text;
 use solvane_rules::services::Offer;
 use std::path::{Path, PathBuf};
@@ -119,18 +119,7 @@ impl ServiceUi {
         let size = ui.size();
         let w = 1040.0_f32.min(size.x - 60.0);
         let r = Rect::from_min_size(pos2((size.x - w) * 0.5, 120.0), vec2(w, 600.0));
-        ui.block("service", r.expand(30.0));
-        ui.titled_panel(r, &d.kind);
-        if ui
-            .round_button(
-                "service-close",
-                pos2(r.max.x - 4.0, r.min.y + 4.0),
-                20.0,
-                Glyph::Close,
-                "",
-            )
-            .clicked
-        {
+        if ui.window(Window::titled("service", r, &d.kind).margin(30.0)).closed {
             self.close();
         }
         // Left: who they are and what they say.
