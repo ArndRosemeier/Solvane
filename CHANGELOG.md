@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.328 (2026-12-12)
+- **Story pockets up close** (issue 223): 21 of the new story pockets have litter at walking height: pebbles, small stones, twigs and fallen sticks, and bones where creatures den or fight, coloured to their land. The Mist Ferry's pier and punt, the Dust-Devil Pan's abandoned caravan cart and the Goblin Scrap Heap read from further off. The story harpy and drake camps already sit on their ledges (perch points from the tor and outcrop parts).
+
 ## 0.327 (2026-12-12)
 - Cast spells now gather in a translucent rift in front of the caster. The plane brightens as the spell leaves its centre, then fades inside the closing rim. Interruptions dim the rift without a release flash. (#309)
 

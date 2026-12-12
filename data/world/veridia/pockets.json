@@ -493,6 +493,43 @@
           "scale": [0.8, 0.8],
           "yaw_deg": 25,
           "tilt_deg": 8
+        },
+        {
+          "what": "lod:granite_block",
+          "at": [0, 0],
+          "ring": [1.0, 12],
+          "count": 46,
+          "scale": [0.05, 0.16],
+          "tilt_deg": 35,
+          "sink_m": 0.02,
+          "tint": [160, 160, 150]
+        },
+        {
+          "what": "lod:granite_boulder",
+          "at": [0, 0],
+          "ring": [1.0, 12],
+          "count": 10,
+          "scale": [0.12, 0.28],
+          "sink_m": 0.1,
+          "tint": [160, 160, 150]
+        },
+        {
+          "what": "lod:mossy_log",
+          "at": [0, 0],
+          "ring": [1.0, 12],
+          "count": 18,
+          "scale": [0.12, 0.26],
+          "stretch": [1.0, 0.28, 0.28],
+          "tilt_deg": 5,
+          "sink_m": 0.02,
+          "tint": [150, 150, 130]
+        },
+        {
+          "what": "prop:bone_pile",
+          "at": [0, 0],
+          "ring": [1.0, 12],
+          "count": 2,
+          "scale": [0.35, 0.6]
         }
       ],
       "anchor": [-2.5, -3.5]
@@ -581,6 +618,36 @@
           "tilt_deg": 12,
           "sink_m": 0.35,
           "tint": [236, 232, 222]
+        },
+        {
+          "what": "lod:granite_block",
+          "at": [0, 0],
+          "ring": [1.0, 10],
+          "count": 36,
+          "scale": [0.05, 0.16],
+          "tilt_deg": 35,
+          "sink_m": 0.02,
+          "tint": [236, 232, 222]
+        },
+        {
+          "what": "lod:granite_boulder",
+          "at": [0, 0],
+          "ring": [1.0, 10],
+          "count": 8,
+          "scale": [0.12, 0.28],
+          "sink_m": 0.1,
+          "tint": [236, 232, 222]
+        },
+        {
+          "what": "lod:pine_log",
+          "at": [0, 0],
+          "ring": [1.0, 10],
+          "count": 14,
+          "scale": [0.12, 0.26],
+          "stretch": [1.0, 0.28, 0.28],
+          "tilt_deg": 5,
+          "sink_m": 0.02,
+          "tint": [196, 190, 176]
         }
       ],
       "anchor": [-2.5, -2],
@@ -637,6 +704,36 @@
           "at": [1.5, 1.5],
           "scale": [0.9, 0.9],
           "lamp": { "color": [200, 220, 255], "intensity": 0.9, "range_m": 6.0, "height_m": 0.6 }
+        },
+        {
+          "what": "lod:granite_block",
+          "at": [0, 0],
+          "ring": [1.0, 14],
+          "count": 36,
+          "scale": [0.05, 0.16],
+          "tilt_deg": 35,
+          "sink_m": 0.02,
+          "tint": [236, 232, 222]
+        },
+        {
+          "what": "lod:granite_boulder",
+          "at": [0, 0],
+          "ring": [1.0, 14],
+          "count": 8,
+          "scale": [0.12, 0.28],
+          "sink_m": 0.1,
+          "tint": [236, 232, 222]
+        },
+        {
+          "what": "lod:pine_log",
+          "at": [0, 0],
+          "ring": [1.0, 14],
+          "count": 14,
+          "scale": [0.12, 0.26],
+          "stretch": [1.0, 0.28, 0.28],
+          "tilt_deg": 5,
+          "sink_m": 0.02,
+          "tint": [176, 168, 150]
         }
       ],
       "anchor": [2, 2]
@@ -694,6 +791,43 @@
           "count": 3,
           "scale": [0.8, 1.0],
           "tilt_deg": 6
+        },
+        {
+          "what": "lod:granite_block",
+          "at": [0, 0],
+          "ring": [1.0, 14],
+          "count": 46,
+          "scale": [0.05, 0.16],
+          "tilt_deg": 35,
+          "sink_m": 0.02,
+          "tint": [236, 232, 222]
+        },
+        {
+          "what": "lod:granite_boulder",
+          "at": [0, 0],
+          "ring": [1.0, 14],
+          "count": 10,
+          "scale": [0.12, 0.28],
+          "sink_m": 0.1,
+          "tint": [236, 232, 222]
+        },
+        {
+          "what": "lod:pine_log",
+          "at": [0, 0],
+          "ring": [1.0, 14],
+          "count": 18,
+          "scale": [0.12, 0.26],
+          "stretch": [1.0, 0.28, 0.28],
+          "tilt_deg": 5,
+          "sink_m": 0.02,
+          "tint": [176, 168, 150]
+        },
+        {
+          "what": "prop:bone_pile",
+          "at": [0, 0],
+          "ring": [1.0, 14],
+          "count": 2,
+          "scale": [0.35, 0.6]
         }
       ],
       "anchor": [7, -4],
@@ -754,6 +888,43 @@
           "tilt_deg": 14,
           "sink_m": 0.4,
           "tint": [236, 232, 222]
+        },
+        {
+          "what": "lod:granite_block",
+          "at": [0, 0],
+          "ring": [1.0, 14],
+          "count": 46,
+          "scale": [0.05, 0.16],
+          "tilt_deg": 35,
+          "sink_m": 0.02,
+          "tint": [210, 206, 196]
+        },
+        {
+          "what": "lod:granite_boulder",
+          "at": [0, 0],
+          "ring": [1.0, 14],
+          "count": 10,
+          "scale": [0.12, 0.28],
+          "sink_m": 0.1,
+          "tint": [210, 206, 196]
+        },
+        {
+          "what": "lod:pine_log",
+          "at": [0, 0],
+          "ring": [1.0, 14],
+          "count": 18,
+          "scale": [0.12, 0.26],
+          "stretch": [1.0, 0.28, 0.28],
+          "tilt_deg": 5,
+          "sink_m": 0.02,
+          "tint": [176, 168, 150]
+        },
+        {
+          "what": "prop:bone_pile",
+          "at": [0, 0],
+          "ring": [1.0, 14],
+          "count": 4,
+          "scale": [0.35, 0.6]
         }
       ],
       "anchor": [0, 14]
@@ -903,6 +1074,36 @@
           "at": [0, 13],
           "scale": [0.9, 0.9],
           "lamp": { "color": [190, 220, 200], "intensity": 0.8, "range_m": 6.0, "height_m": 0.6 }
+        },
+        {
+          "what": "lod:granite_block",
+          "at": [0, 0],
+          "ring": [1.0, 12],
+          "count": 32,
+          "scale": [0.05, 0.16],
+          "tilt_deg": 35,
+          "sink_m": 0.02,
+          "tint": [196, 192, 184]
+        },
+        {
+          "what": "lod:granite_boulder",
+          "at": [0, 0],
+          "ring": [1.0, 12],
+          "count": 7,
+          "scale": [0.12, 0.28],
+          "sink_m": 0.1,
+          "tint": [196, 192, 184]
+        },
+        {
+          "what": "lod:pine_log",
+          "at": [0, 0],
+          "ring": [1.0, 12],
+          "count": 12,
+          "scale": [0.12, 0.26],
+          "stretch": [1.0, 0.28, 0.28],
+          "tilt_deg": 5,
+          "sink_m": 0.02,
+          "tint": [176, 168, 150]
         }
       ],
       "anchor": [0, 14]
@@ -964,7 +1165,44 @@
           "at": [-4, -3],
           "lamp": { "color": [255, 150, 80], "intensity": 1.2, "range_m": 6.0, "height_m": 0.5 }
         },
-        { "what": "prop:rag_stake", "at": [0, 0], "ring": [8, 10], "count": 3 }
+        { "what": "prop:rag_stake", "at": [0, 0], "ring": [8, 10], "count": 3 },
+        {
+          "what": "lod:granite_block",
+          "at": [0, 0],
+          "ring": [1.0, 12],
+          "count": 59,
+          "scale": [0.05, 0.16],
+          "tilt_deg": 35,
+          "sink_m": 0.02,
+          "tint": [150, 146, 140]
+        },
+        {
+          "what": "lod:granite_boulder",
+          "at": [0, 0],
+          "ring": [1.0, 12],
+          "count": 13,
+          "scale": [0.12, 0.28],
+          "sink_m": 0.1,
+          "tint": [150, 146, 140]
+        },
+        {
+          "what": "lod:pine_log",
+          "at": [0, 0],
+          "ring": [1.0, 12],
+          "count": 23,
+          "scale": [0.12, 0.26],
+          "stretch": [1.0, 0.28, 0.28],
+          "tilt_deg": 5,
+          "sink_m": 0.02,
+          "tint": [176, 168, 150]
+        },
+        {
+          "what": "prop:bone_pile",
+          "at": [0, 0],
+          "ring": [1.0, 12],
+          "count": 3,
+          "scale": [0.35, 0.6]
+        }
       ],
       "anchor": [-3, -5]
     },
@@ -1017,7 +1255,44 @@
           "scale": [0.9, 1.2],
           "tilt_deg": 10
         },
-        { "what": "prop:bone_pile", "at": [12, -4], "scale": [0.8, 0.8] }
+        { "what": "prop:bone_pile", "at": [12, -4], "scale": [0.8, 0.8] },
+        {
+          "what": "lod:granite_block",
+          "at": [0, 0],
+          "ring": [1.0, 20],
+          "count": 55,
+          "scale": [0.05, 0.16],
+          "tilt_deg": 35,
+          "sink_m": 0.02,
+          "tint": [196, 192, 184]
+        },
+        {
+          "what": "lod:granite_boulder",
+          "at": [0, 0],
+          "ring": [1.0, 20],
+          "count": 12,
+          "scale": [0.12, 0.28],
+          "sink_m": 0.1,
+          "tint": [196, 192, 184]
+        },
+        {
+          "what": "lod:pine_log",
+          "at": [0, 0],
+          "ring": [1.0, 20],
+          "count": 21,
+          "scale": [0.12, 0.26],
+          "stretch": [1.0, 0.28, 0.28],
+          "tilt_deg": 5,
+          "sink_m": 0.02,
+          "tint": [176, 168, 150]
+        },
+        {
+          "what": "prop:bone_pile",
+          "at": [0, 0],
+          "ring": [1.0, 20],
+          "count": 3,
+          "scale": [0.35, 0.6]
+        }
       ],
       "anchor": [4, 4]
     },
@@ -1081,7 +1356,44 @@
           "count": 5,
           "scale": [0.8, 1.2]
         },
-        { "what": "lod:fern", "at": [0, 0], "ring": [6, 18], "count": 16, "scale": [0.8, 1.3] }
+        { "what": "lod:fern", "at": [0, 0], "ring": [6, 18], "count": 16, "scale": [0.8, 1.3] },
+        {
+          "what": "lod:granite_block",
+          "at": [0, 0],
+          "ring": [1.0, 14],
+          "count": 46,
+          "scale": [0.05, 0.16],
+          "tilt_deg": 35,
+          "sink_m": 0.02,
+          "tint": [130, 132, 122]
+        },
+        {
+          "what": "lod:granite_boulder",
+          "at": [0, 0],
+          "ring": [1.0, 14],
+          "count": 10,
+          "scale": [0.12, 0.28],
+          "sink_m": 0.1,
+          "tint": [130, 132, 122]
+        },
+        {
+          "what": "lod:mossy_log",
+          "at": [0, 0],
+          "ring": [1.0, 14],
+          "count": 18,
+          "scale": [0.12, 0.26],
+          "stretch": [1.0, 0.28, 0.28],
+          "tilt_deg": 5,
+          "sink_m": 0.02,
+          "tint": [120, 118, 104]
+        },
+        {
+          "what": "prop:bone_pile",
+          "at": [0, 0],
+          "ring": [1.0, 14],
+          "count": 3,
+          "scale": [0.35, 0.6]
+        }
       ],
       "anchor": [0, 10]
     },
@@ -1139,6 +1451,36 @@
           "at": [2.2, 9],
           "sink_m": 0.0,
           "lamp": { "color": [170, 210, 255], "intensity": 1.0, "range_m": 7.0, "height_m": 2.6 }
+        },
+        {
+          "what": "lod:granite_block",
+          "at": [0, 0],
+          "ring": [1.0, 12],
+          "count": 36,
+          "scale": [0.05, 0.16],
+          "tilt_deg": 35,
+          "sink_m": 0.02,
+          "tint": [196, 192, 184]
+        },
+        {
+          "what": "lod:granite_boulder",
+          "at": [0, 0],
+          "ring": [1.0, 12],
+          "count": 8,
+          "scale": [0.12, 0.28],
+          "sink_m": 0.1,
+          "tint": [196, 192, 184]
+        },
+        {
+          "what": "lod:pine_log",
+          "at": [0, 0],
+          "ring": [1.0, 12],
+          "count": 14,
+          "scale": [0.12, 0.26],
+          "stretch": [1.0, 0.28, 0.28],
+          "tilt_deg": 5,
+          "sink_m": 0.02,
+          "tint": [176, 168, 150]
         }
       ],
       "anchor": [-1.5, 9.5]
@@ -1214,7 +1556,44 @@
           "scale": [0.8, 1.0],
           "tilt_deg": 5
         },
-        { "what": "prop:barrel", "at": [-8, -8], "ring": [0, 2], "count": 4, "scale": [0.9, 1.0] }
+        { "what": "prop:barrel", "at": [-8, -8], "ring": [0, 2], "count": 4, "scale": [0.9, 1.0] },
+        {
+          "what": "lod:granite_block",
+          "at": [0, 0],
+          "ring": [1.0, 20],
+          "count": 64,
+          "scale": [0.05, 0.16],
+          "tilt_deg": 35,
+          "sink_m": 0.02,
+          "tint": [150, 146, 140]
+        },
+        {
+          "what": "lod:granite_boulder",
+          "at": [0, 0],
+          "ring": [1.0, 20],
+          "count": 14,
+          "scale": [0.12, 0.28],
+          "sink_m": 0.1,
+          "tint": [150, 146, 140]
+        },
+        {
+          "what": "lod:pine_log",
+          "at": [0, 0],
+          "ring": [1.0, 20],
+          "count": 25,
+          "scale": [0.12, 0.26],
+          "stretch": [1.0, 0.28, 0.28],
+          "tilt_deg": 5,
+          "sink_m": 0.02,
+          "tint": [176, 168, 150]
+        },
+        {
+          "what": "prop:bone_pile",
+          "at": [0, 0],
+          "ring": [1.0, 20],
+          "count": 3,
+          "scale": [0.35, 0.6]
+        }
       ],
       "anchor": [0, 4]
     },
@@ -1316,6 +1695,36 @@
           "scale": [0.8, 1.6],
           "sink_m": 0.3,
           "tint": [196, 192, 184]
+        },
+        {
+          "what": "lod:granite_block",
+          "at": [0, 0],
+          "ring": [1.0, 18],
+          "count": 46,
+          "scale": [0.05, 0.16],
+          "tilt_deg": 35,
+          "sink_m": 0.02,
+          "tint": [196, 192, 184]
+        },
+        {
+          "what": "lod:granite_boulder",
+          "at": [0, 0],
+          "ring": [1.0, 18],
+          "count": 10,
+          "scale": [0.12, 0.28],
+          "sink_m": 0.1,
+          "tint": [196, 192, 184]
+        },
+        {
+          "what": "lod:pine_log",
+          "at": [0, 0],
+          "ring": [1.0, 18],
+          "count": 18,
+          "scale": [0.12, 0.26],
+          "stretch": [1.0, 0.28, 0.28],
+          "tilt_deg": 5,
+          "sink_m": 0.02,
+          "tint": [176, 168, 150]
         }
       ],
       "anchor": [-4, -6]
@@ -1353,14 +1762,14 @@
           "what": "prop:ferry_pier_ruin",
           "at": [0, -6],
           "yaw_deg": 0,
-          "scale": [1.8, 1.8],
+          "scale": [2.4, 2.4],
           "sink_m": 0.2
         },
         {
           "what": "prop:broken_ferry_punt",
-          "at": [4, -9],
+          "at": [3.5, -3],
           "yaw_deg": 60,
-          "scale": [1.5, 1.5],
+          "scale": [1.8, 1.8],
           "tilt_deg": 6,
           "sink_m": 0.2
         },
@@ -1429,7 +1838,44 @@
           "count": 6,
           "scale": [0.6, 1.0]
         },
-        { "what": "prop:termite_mound", "at": [18, 8], "scale": [0.9, 1.1] }
+        { "what": "prop:termite_mound", "at": [18, 8], "scale": [0.9, 1.1] },
+        {
+          "what": "lod:granite_block",
+          "at": [0, 0],
+          "ring": [1.0, 20],
+          "count": 55,
+          "scale": [0.05, 0.16],
+          "tilt_deg": 35,
+          "sink_m": 0.02,
+          "tint": [214, 170, 140]
+        },
+        {
+          "what": "lod:granite_boulder",
+          "at": [0, 0],
+          "ring": [1.0, 20],
+          "count": 12,
+          "scale": [0.12, 0.28],
+          "sink_m": 0.1,
+          "tint": [214, 170, 140]
+        },
+        {
+          "what": "lod:pine_log",
+          "at": [0, 0],
+          "ring": [1.0, 20],
+          "count": 21,
+          "scale": [0.12, 0.26],
+          "stretch": [1.0, 0.28, 0.28],
+          "tilt_deg": 5,
+          "sink_m": 0.02,
+          "tint": [200, 184, 160]
+        },
+        {
+          "what": "prop:bone_pile",
+          "at": [0, 0],
+          "ring": [1.0, 20],
+          "count": 8,
+          "scale": [0.35, 0.6]
+        }
       ],
       "anchor": [2, 2]
     },
@@ -1478,6 +1924,36 @@
           "ring": [4, 18],
           "count": 3,
           "scale": [0.6, 0.9]
+        },
+        {
+          "what": "lod:granite_block",
+          "at": [0, 0],
+          "ring": [1.0, 18],
+          "count": 41,
+          "scale": [0.05, 0.16],
+          "tilt_deg": 35,
+          "sink_m": 0.02,
+          "tint": [214, 170, 140]
+        },
+        {
+          "what": "lod:granite_boulder",
+          "at": [0, 0],
+          "ring": [1.0, 18],
+          "count": 9,
+          "scale": [0.12, 0.28],
+          "sink_m": 0.1,
+          "tint": [214, 170, 140]
+        },
+        {
+          "what": "lod:pine_log",
+          "at": [0, 0],
+          "ring": [1.0, 18],
+          "count": 16,
+          "scale": [0.12, 0.26],
+          "stretch": [1.0, 0.28, 0.28],
+          "tilt_deg": 5,
+          "sink_m": 0.02,
+          "tint": [200, 184, 160]
         }
       ],
       "anchor": [0, 4]
@@ -1529,6 +2005,43 @@
           "ring": [2, 8],
           "count": 3,
           "scale": [0.6, 0.9]
+        },
+        {
+          "what": "lod:granite_block",
+          "at": [0, 0],
+          "ring": [1.0, 12],
+          "count": 46,
+          "scale": [0.05, 0.16],
+          "tilt_deg": 35,
+          "sink_m": 0.02,
+          "tint": [214, 170, 140]
+        },
+        {
+          "what": "lod:granite_boulder",
+          "at": [0, 0],
+          "ring": [1.0, 12],
+          "count": 10,
+          "scale": [0.12, 0.28],
+          "sink_m": 0.1,
+          "tint": [214, 170, 140]
+        },
+        {
+          "what": "lod:pine_log",
+          "at": [0, 0],
+          "ring": [1.0, 12],
+          "count": 18,
+          "scale": [0.12, 0.26],
+          "stretch": [1.0, 0.28, 0.28],
+          "tilt_deg": 5,
+          "sink_m": 0.02,
+          "tint": [200, 184, 160]
+        },
+        {
+          "what": "prop:bone_pile",
+          "at": [0, 0],
+          "ring": [1.0, 12],
+          "count": 3,
+          "scale": [0.35, 0.6]
         }
       ],
       "anchor": [1, -1]
@@ -1579,6 +2092,43 @@
           "tilt_deg": 12,
           "sink_m": 0.4,
           "tint": [214, 140, 104]
+        },
+        {
+          "what": "lod:granite_block",
+          "at": [0, 0],
+          "ring": [1.0, 10],
+          "count": 46,
+          "scale": [0.05, 0.16],
+          "tilt_deg": 35,
+          "sink_m": 0.02,
+          "tint": [214, 170, 140]
+        },
+        {
+          "what": "lod:granite_boulder",
+          "at": [0, 0],
+          "ring": [1.0, 10],
+          "count": 10,
+          "scale": [0.12, 0.28],
+          "sink_m": 0.1,
+          "tint": [214, 170, 140]
+        },
+        {
+          "what": "lod:charred_log",
+          "at": [0, 0],
+          "ring": [1.0, 10],
+          "count": 18,
+          "scale": [0.12, 0.26],
+          "stretch": [1.0, 0.28, 0.28],
+          "tilt_deg": 5,
+          "sink_m": 0.02,
+          "tint": [110, 96, 86]
+        },
+        {
+          "what": "prop:bone_pile",
+          "at": [0, 0],
+          "ring": [1.0, 10],
+          "count": 4,
+          "scale": [0.35, 0.6]
         }
       ],
       "anchor": [0, 8]
@@ -1643,6 +2193,43 @@
           "ring": [4, 10],
           "count": 3,
           "scale": [0.7, 0.9]
+        },
+        {
+          "what": "lod:granite_block",
+          "at": [0, 0],
+          "ring": [1.0, 16],
+          "count": 59,
+          "scale": [0.05, 0.16],
+          "tilt_deg": 35,
+          "sink_m": 0.02,
+          "tint": [214, 170, 140]
+        },
+        {
+          "what": "lod:granite_boulder",
+          "at": [0, 0],
+          "ring": [1.0, 16],
+          "count": 13,
+          "scale": [0.12, 0.28],
+          "sink_m": 0.1,
+          "tint": [214, 170, 140]
+        },
+        {
+          "what": "lod:pine_log",
+          "at": [0, 0],
+          "ring": [1.0, 16],
+          "count": 23,
+          "scale": [0.12, 0.26],
+          "stretch": [1.0, 0.28, 0.28],
+          "tilt_deg": 5,
+          "sink_m": 0.02,
+          "tint": [200, 184, 160]
+        },
+        {
+          "what": "prop:bone_pile",
+          "at": [0, 0],
+          "ring": [1.0, 16],
+          "count": 5,
+          "scale": [0.35, 0.6]
         }
       ],
       "anchor": [0, -6]
@@ -1696,6 +2283,43 @@
           "ring": [4, 24],
           "count": 6,
           "scale": [0.7, 1.1]
+        },
+        {
+          "what": "lod:granite_block",
+          "at": [0, 0],
+          "ring": [1.0, 20],
+          "count": 46,
+          "scale": [0.05, 0.16],
+          "tilt_deg": 35,
+          "sink_m": 0.02,
+          "tint": [226, 206, 180]
+        },
+        {
+          "what": "lod:granite_boulder",
+          "at": [0, 0],
+          "ring": [1.0, 20],
+          "count": 10,
+          "scale": [0.12, 0.28],
+          "sink_m": 0.1,
+          "tint": [226, 206, 180]
+        },
+        {
+          "what": "lod:pine_log",
+          "at": [0, 0],
+          "ring": [1.0, 20],
+          "count": 18,
+          "scale": [0.12, 0.26],
+          "stretch": [1.0, 0.28, 0.28],
+          "tilt_deg": 5,
+          "sink_m": 0.02,
+          "tint": [200, 184, 160]
+        },
+        {
+          "what": "prop:bone_pile",
+          "at": [0, 0],
+          "ring": [1.0, 20],
+          "count": 8,
+          "scale": [0.35, 0.6]
         }
       ],
       "anchor": [2, -10]
@@ -1738,6 +2362,43 @@
           "what": "prop:waypost_lantern",
           "at": [-12, -6],
           "lamp": { "color": [255, 190, 120], "intensity": 1.2, "range_m": 7.0, "height_m": 1.6 }
+        },
+        {
+          "what": "lod:granite_block",
+          "at": [0, 0],
+          "ring": [9.0, 16],
+          "count": 46,
+          "scale": [0.05, 0.16],
+          "tilt_deg": 35,
+          "sink_m": 0.02,
+          "tint": [214, 170, 140]
+        },
+        {
+          "what": "lod:granite_boulder",
+          "at": [0, 0],
+          "ring": [9.0, 16],
+          "count": 10,
+          "scale": [0.12, 0.28],
+          "sink_m": 0.1,
+          "tint": [214, 170, 140]
+        },
+        {
+          "what": "lod:pine_log",
+          "at": [0, 0],
+          "ring": [9.0, 16],
+          "count": 18,
+          "scale": [0.12, 0.26],
+          "stretch": [1.0, 0.28, 0.28],
+          "tilt_deg": 5,
+          "sink_m": 0.02,
+          "tint": [200, 184, 160]
+        },
+        {
+          "what": "prop:bone_pile",
+          "at": [0, 0],
+          "ring": [9.0, 16],
+          "count": 2,
+          "scale": [0.35, 0.6]
         }
       ],
       "anchor": [-12, -8]
@@ -1804,22 +2465,59 @@
         },
         {
           "what": "prop:cart",
-          "at": [1, 1],
+          "at": [0, 9],
           "yaw_deg": 70,
           "tilt_deg": 14,
           "sink_m": 0.3,
-          "scale": [1.2, 1.2],
+          "scale": [1.6, 1.6],
           "tint": [226, 220, 208],
           "solid": [1.6, 0.8, 0.9]
         },
         {
           "what": "prop:barrel",
-          "at": [3, -1],
-          "ring": [0, 2.5],
+          "at": [2, 8],
+          "ring": [0, 3],
           "count": 3,
           "scale": [0.9, 1.0],
           "tilt_deg": 70,
           "tint": [230, 222, 206]
+        },
+        {
+          "what": "lod:granite_block",
+          "at": [0, 0],
+          "ring": [1.0, 16],
+          "count": 27,
+          "scale": [0.05, 0.16],
+          "tilt_deg": 35,
+          "sink_m": 0.02,
+          "tint": [236, 228, 214]
+        },
+        {
+          "what": "lod:granite_boulder",
+          "at": [0, 0],
+          "ring": [1.0, 16],
+          "count": 6,
+          "scale": [0.12, 0.28],
+          "sink_m": 0.1,
+          "tint": [236, 228, 214]
+        },
+        {
+          "what": "lod:pine_log",
+          "at": [0, 0],
+          "ring": [1.0, 16],
+          "count": 10,
+          "scale": [0.12, 0.26],
+          "stretch": [1.0, 0.28, 0.28],
+          "tilt_deg": 5,
+          "sink_m": 0.02,
+          "tint": [214, 206, 190]
+        },
+        {
+          "what": "prop:bone_pile",
+          "at": [0, 0],
+          "ring": [1.0, 16],
+          "count": 5,
+          "scale": [0.35, 0.6]
         }
       ],
       "anchor": [6, -6]
@@ -1894,6 +2592,43 @@
           "scale": [0.5, 0.9],
           "tilt_deg": 20,
           "sink_m": 0.3
+        },
+        {
+          "what": "lod:granite_block",
+          "at": [0, 0],
+          "ring": [1.0, 14],
+          "count": 46,
+          "scale": [0.05, 0.16],
+          "tilt_deg": 35,
+          "sink_m": 0.02,
+          "tint": [214, 170, 140]
+        },
+        {
+          "what": "lod:granite_boulder",
+          "at": [0, 0],
+          "ring": [1.0, 14],
+          "count": 10,
+          "scale": [0.12, 0.28],
+          "sink_m": 0.1,
+          "tint": [214, 170, 140]
+        },
+        {
+          "what": "lod:pine_log",
+          "at": [0, 0],
+          "ring": [1.0, 14],
+          "count": 18,
+          "scale": [0.12, 0.26],
+          "stretch": [1.0, 0.28, 0.28],
+          "tilt_deg": 5,
+          "sink_m": 0.02,
+          "tint": [200, 184, 160]
+        },
+        {
+          "what": "prop:bone_pile",
+          "at": [0, 0],
+          "ring": [1.0, 14],
+          "count": 4,
+          "scale": [0.35, 0.6]
         }
       ],
       "anchor": [0, 6]
