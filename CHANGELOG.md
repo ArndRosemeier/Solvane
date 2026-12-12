@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.306 (2026-12-12)
+- **Character faces** retain their natural skin colour around the mouth and chin on human and giantkin women. This corrects two portrait textures with a visible stubble shadow.
+
 ## 0.305 (2026-12-12)
 - **Rivers run calmly into the sea** (the snow-white shallows by Valenport): the Valen kept its height to the coast and then fell 11.6 m in its last 400 m, a torrent the water drew as white foam from bank to bank. A river that reaches the sea now cuts its last fall down to at most 0.4 % (`MOUTH_GRADE`, only the stretch no higher than the water 600 m from the mouth; gorges and rapids further up keep their fall). The Valen beside Valenport now stands about 1.3 m above the sea and the town about 4 m lower. Shots before and after: `calibration/river-shallows/`.
 
