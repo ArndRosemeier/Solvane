@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.317 (2026-12-12)
+- A living summon gets its own movable panel. Hover over the six icons for orders and stances. The jewels mark what the pet is doing and how it responds to danger.
+- Order an attack, hold a spot or recall the pet. Defensive sticks with an attacker, Aggressive prioritizes threats to you, and Passive waits for orders. Your saved summon remembers its stance. Companions still make their own decisions. (#289)
+
 ## 0.316
 
 - Roaming bosses round the start towns: each start town's starter ring now has a named beast that comes out now and then (about 10 minutes in every 30, staggered per town) and walks a long loop round the ring. Brinejaw (Valenport, Lv 8, a black dock hound), Rootgore (Brambleford, Lv 9, a rust-red boar), Ashmane (Oakhaven, Lv 10, a pale giant wolf) and Cinderhide (Grom-Vash, Lv 9, a smouldering warthog) are bigger than their kind, recoloured and wrapped in smoke or embers; slain, they return after the boss respawn (2 h). Data: `starter_rings.json` `roamers` (boss, every_s, out_s), bosses in `bestiary.json`, looks `named-<id>`.

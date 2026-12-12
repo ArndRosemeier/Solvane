@@ -80,7 +80,13 @@ impl Host {
         if let Some(kind) = &save.pet {
             let p = &self.players[&who];
             match self.fight.restore_pet(p.unit, kind) {
-                Ok(id) => self.fight.set_pos(id, p.pet_place()),
+                Ok(id) => {
+                    self.fight.set_pos(id, p.pet_place());
+                    if let Some(stance) = save.pet_stance {
+                        self.fight
+                            .command_pet(p.unit, solvane_rules::fight::PetCommand::Stance(stance));
+                    }
+                }
                 Err(e) => crate::glog!("solvane: cannot restore summon for {}: {e}", p.name),
             }
         }
@@ -120,6 +126,7 @@ impl Host {
             .pet_of(p.unit)
             .and_then(|id| self.fight.unit(id).pet_kind())
             .map(str::to_owned);
+        out.pet_stance = out.pet.as_ref().map(|_| self.fight.pet_stance(p.unit));
         // A guest's mirror contains the host's coordinates, even if both maps
         // have the same name. Keep the cloned home locations through every save.
         if !self.is_mirror() {
@@ -323,6 +330,12 @@ mod tests {
         h.tick();
         let second = h.fight.pet_of(owner).unwrap();
         assert_ne!(first, second);
+        use solvane_rules::fight::{PetCommand, PetStance};
+        h.apply_intent(
+            who,
+            crate::intent::Intent::Pet(PetCommand::Stance(PetStance::Passive)),
+        );
+        h.apply_intent(who, crate::intent::Intent::Pet(PetCommand::Stay));
         h.fight.harm(second, 5.0, Cause::Swing);
         guest
             .apply_tick(&publisher.tick(&h, &[], 0.0), who)
@@ -336,14 +349,19 @@ mod tests {
         };
         let saved = CharacterSave::from_json(&save(&guest, who, &base).to_json(), "test").unwrap();
         assert_eq!(saved.pet.as_deref(), Some("spirit_wolf"));
+        assert_eq!(saved.pet_stance, Some(PetStance::Passive));
+        assert!(guest.fight.pet_staying(owner));
         let mut back = Host::new(r, OpenGround, "Downs", vec![]);
         let who = back.join_saved(&saved, [80.0, 3.0, 5.0], 90.0).unwrap();
         let p = back.player(who).unwrap();
         let wolf = back.fight.pet_of(p.unit).unwrap();
         assert_eq!(back.fight.unit(wolf).pos(), p.pet_place());
+        assert_eq!(back.fight.pet_stance(p.unit), PetStance::Passive);
+        assert!(!back.fight.pet_staying(p.unit));
         assert_eq!(back.fight.unit(wolf).hp(), back.fight.max_hp(wolf));
         back.fight.harm(wolf, back.fight.max_hp(wolf), Cause::Swing);
         assert_eq!(save(&back, who, &saved).pet, None);
+        assert_eq!(save(&back, who, &saved).pet_stance, None);
     }
 
     #[test]

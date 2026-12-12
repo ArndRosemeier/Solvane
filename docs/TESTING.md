@@ -100,7 +100,7 @@ level 10 (`Kit::default()`), muted, on default settings, keeping no options or s
 | `climb` | Put before the nearest tall wall (house, town wall, cliff): climb up, then down. | `climb_check.rs` |
 | `death` | Walks a few metres east, falls (cheat Die), lies with the release panel up, releases, wakes at the bind point, runs back to the gravestone and recovers it. | `death_check.rs` |
 | `summon` | Cast the selected summon at its unlock level. Run at least 420 frames to check that it appears beside the caster. | `pets.rs` |
-| `pet` | As `summon`, then walk, run, stop and engage a scout. Allow 930 frames. Outside verify the demo exits 12 seconds after casting for a real-time `hitch.log` check. Check `pet_model`, `pet_states` and `pet_strike` in the report. Both demos accept `SOLVANE_PET` from `data/mobs.json` (`earth_elemental` by default, `fire_elemental`, `air_elemental`, `water_elemental`, `bone_servant`, `bone_vanguard`, `spirit_wolf`, `mirror_thrall`). | `pets.rs` |
+| `pet` | As `summon`, then walk, run, stop and engage a scout. Allow 930 frames. Add `SOLVANE_PET_CONTROLS=1` for the six pet orders during the same walk and fight. Verify `pet_stay`, `pet_follow`, `pet_attack`, `pet_passive`, `pet_aggressive` and `pet_defensive` in the report. Outside verify the demo exits 12 seconds after casting for a real-time `hitch.log` check. Check `pet_model`, `pet_states` and `pet_strike` in the report. Both demos accept `SOLVANE_PET` from `data/mobs.json` (`earth_elemental` by default, `fire_elemental`, `air_elemental`, `water_elemental`, `bone_servant`, `bone_vanguard`, `spirit_wolf`, `mirror_thrall`). | `pets.rs` |
 | `coop` | A friend joins from this same process and fights beside the player (in-memory relay, no server). | `coop.rs` |
 | `coop-guest` | This window is the guest; a host without a screen runs in the same process. | `coop.rs` |
 | `front` | The front end scripted: create a character (`SOLVANE_FRONT_PEOPLE`, default `orc`; `SOLVANE_FRONT_CLASS`, default `shaman`), enter, save. `SOLVANE_FRONT_SHOT=human,elf:athletic,dwarf:broad` shows each for three seconds. A people alone opens the portrait. Append a build name to show the full figure with the Body panel. Choices are `natural`, `lean`, `athletic`, `broad` and `curved`. | `front.rs` |
@@ -141,6 +141,24 @@ player's damage, healing and actions at the magician's first offensive cast.
 ```powershell
 cargo test --locked -p solvane_game --test party -- --ignored --nocapture
 ```
+
+## Summoned pets
+
+The pet panel appears while your summon lives. Hover over the six icons for
+details. The jewels mark the current action and stance. From the left, the
+swords, hand and paw prints give orders. The wolf, shield and dove set the
+stance. Hover over the title for the target. Drag it to move the panel, or
+collapse it to leave the health readout. **Attack my target** sends the pet
+after your selected enemy, even on Passive. **Stay here** holds its position.
+**Follow** recalls it. Travel beyond 45 metres also recalls it.
+
+**Defensive** is the default and stays with the first attacker. **Aggressive**
+responds to hostile attention against you. **Passive** waits for an attack
+order. Selecting someone does not itself order an attack. A saved summon
+retains its stance, and returns beside you without an old target on login.
+
+The six buttons send `Intent::Pet` to the host. A companion has a player
+seat and makes its own decisions in response to party chat.
 
 ## Party chat and Bram
 

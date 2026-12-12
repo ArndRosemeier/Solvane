@@ -97,6 +97,8 @@ pub enum Intent {
     Exchange(crate::host::ExchangeOp),
     /// Move, split, equip, unequip or destroy one of the player's things.
     Item(solvane_rules::inventory::ItemOp),
+    /// Only the sending player's summon. No caller-supplied pet or owner id.
+    Pet(solvane_rules::fight::PetCommand),
 }
 
 /// The cheat menu's switches and deeds (Ctrl+Shift+F12, `game/src/cheat_ui.rs`).

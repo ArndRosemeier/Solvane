@@ -2552,6 +2552,7 @@ fn prepare_play(
         None
     };
     let mut party_ui = solvane_game::party_ui::PartyUi::default();
+    let mut pet_ui = solvane_game::pet_ui::PetUi::default();
     let code_file = setting("SOLVANE_COOP_CODE_FILE");
     // Other players' bodies.
     let mut others = Others::new(
@@ -3102,6 +3103,7 @@ fn prepare_play(
             world.set_foot_ik(b, Some(FootIk::default()))?;
             body = Some(b);
             combat_hud.warm_combat(frame);
+            solvane_game::pet_ui::PetUi::preload(&frame.ui.skin(&menu_skin, frame.time))?;
             // The ground streams in around the camera: aim it first, load
             // the ground there, then let the character stand on it.
             cam.place(world, &continent, b, feet0, 0.0);
@@ -5028,6 +5030,12 @@ fn prepare_play(
                     time_s: host.time_s(),
                 },
             );
+            if v.pet.is_some() && !paused {
+                let mut ui = frame.ui.skin(&menu_skin, frame.time).design_height(900.0);
+                for intent in pet_ui.draw(&mut ui, &host, who) {
+                    session.act(&mut host, who, intent);
+                }
+            }
             // The HUD's own CPU time (building the egui shapes; a running
             // average, so first-use picture loads fade out), for the perf floor.
             hud_ms += (hud_t0.elapsed().as_secs_f32() * 1000.0 - hud_ms) * 0.05;
