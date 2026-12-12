@@ -1497,7 +1497,8 @@ impl<'r> Fight<'r> {
         let mut amount = c.amount;
         if c.resource == Resource::Mana {
             let mc = &self.rules.combat.mana_cost;
-            amount *= mc.at(self.units[user].sheet.level as f32) / mc.at(ab.level.max(1) as f32);
+            let reference = ab.mana_cost_level.unwrap_or(ab.level).max(1);
+            amount *= mc.at(self.units[user].sheet.level as f32) / mc.at(reference as f32);
         }
         amount + c.pct_of_max * self.pool_max(user, c.resource)
     }
@@ -3203,6 +3204,25 @@ mod tests {
                 FightEvent::CastStopped { unit, .. } if *unit == boss
             )), escape);
         }
+    }
+
+    #[test]
+    fn teaching_a_spell_early_can_preserve_its_later_mana_cost() {
+        let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
+        let r = Rules::load(data).unwrap();
+        let mut f = Fight::new(&r, 7, 0.05);
+        let gear = crate::GearSpec { ilvl: 1, rarity: crate::data::Rarity::Uncommon };
+        let sheet = r.player_sheet("magician", "elf", 16, gear, "normal").unwrap();
+        let user = f.add_unit(sheet, Side::Players, 0.0);
+        let mut spell = f.unit(user).sheet().abilities[0].as_ref().clone();
+        let cost = Cost { resource: Resource::Mana, amount: 10.0, pct_of_max: 0.0 };
+        spell.level = 8;
+        spell.mana_cost_level = None;
+        let original = f.cost_value(user, &spell, &cost);
+        spell.level = 1;
+        assert!(f.cost_value(user, &spell, &cost) > original);
+        spell.mana_cost_level = Some(8);
+        assert_eq!(f.cost_value(user, &spell, &cost), original);
     }
 
     #[test]
