@@ -2,6 +2,7 @@
 //! See calibration/pineward/concept/{approach,porch}.png.
 
 use crate::land::{add_box, add_cylinder, quad};
+use crate::towns::DoorSite;
 use engine::prelude::*;
 use engine::rng::SplitMix64;
 use std::f32::consts::{FRAC_PI_2, PI};
@@ -19,6 +20,19 @@ pub(super) struct Cottage {
     pub room: Mesh,
     pub solids: Vec<(Place, Vec3)>,
     pub lamps: [Vec3; 2],
+    pub door: DoorSite,
+}
+
+/// Use the wall's local frame and the clear opening below its lintel.
+/// The deck and the road carry it into the world with the house.
+pub(super) fn sill(front: Mat4, jamb: f32, head: f32) -> DoorSite {
+    let into = front.transform_vector3(Vec3::Z);
+    DoorSite {
+        at: front.transform_point3(Vec3::ZERO),
+        yaw_deg: into.x.atan2(into.z).to_degrees(),
+        width: 2. * jamb,
+        height: head,
+    }
 }
 
 type Boxes = Vec<(Place, Vec3)>;
@@ -918,5 +932,6 @@ pub(super) fn cottage(variant: u32) -> EngineResult<Cottage> {
         room,
         solids,
         lamps: [porch, inside],
+        door: sill(front, JAMB, HEAD),
     })
 }
