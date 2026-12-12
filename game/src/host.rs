@@ -67,7 +67,7 @@ pub mod bank;
 pub use bank::BankDoor;
 #[path = "host_services.rs"]
 pub mod services;
-pub use services::{Desk, DeskOffer, ServiceOp};
+pub use services::{Desk, DeskOffer, Lesson, Lore, ServiceOp};
 pub use exchange::{Exchange, ExchangeEnd, ExchangeOp, Offer, Offered};
 pub use trade::{Sold, Stall, TradeOp, BUYBACK_KEPT, TRADE_M};
 pub use climb::{yaw_into_wall, Climbing};
@@ -490,6 +490,17 @@ pub enum Event {
         who: PlayerId,
         ability: String,
         paid: u64,
+    },
+    /// `who` bought the scroll of `ability` ahead of its level.
+    ScrollBought {
+        who: PlayerId,
+        ability: String,
+        paid: u64,
+    },
+    /// `who` scribed the scroll of `ability` from the bags: learned.
+    Scribed {
+        who: PlayerId,
+        ability: String,
     },
     /// `who` died and owes this much more Ashen XP Debt.
     /// A named person answered `who` (hailed or asked about a keyword).
@@ -1557,6 +1568,7 @@ impl Host {
             Intent::Portal { ability, to } => self.aim_portal(who, ability, to),
             Intent::Augment { ability, picks } => self.start_augment(who, ability, picks),
             Intent::LearnAugment { from } => self.learn_augment(who, from),
+            Intent::Scribe { from } => self.scribe(who, from),
             Intent::SetBars(bars) => self.set_bars(who, *bars),
             Intent::Gm(on) => {
                 if let Some(p) = self.players.get_mut(&who) {

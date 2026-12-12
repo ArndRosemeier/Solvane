@@ -1,5 +1,5 @@
 {
-  "note": "Dense low-level hunting round the towns new characters start in (Arnd, 2026-12-12: like EverQuest's starter areas, many mostly moving low-level mobs right outside the gate). Each start town (starts.json) gets a ring from inner_m outside its edge to outer_m from its middle; the level field there runs from levels[0] at the inner edge to levels[1] at outer_m (rising slowly at first: curve) and fades back to the region's own over fade_m. The ring's groups are laid out in bands (Arnd, 2026-12-12: a level 1 character found nothing it could safely take on): the inner band holds level 1 singles only, the next level 1-2 singles and some pairs, the outer level 2-4; each spot's kind is picked by weight among the town's lines whose creatures can be that level. They wander a round of their home. Respawn: ai.json respawn.starter. Higher camps keep away by themselves: the field is too low for them inside the ring. Roamers: a start town's boss (bestiary `bosses`, bigger, recoloured, with a haze about it) walks a circuit of the whole ring, out for out_s of every every_s seconds (each town at its own phase), and only goes away when no player is near.",
+  "note": "Dense low-level hunting round the towns new characters start in (Arnd, 2026-12-12: like EverQuest's starter areas, many mostly moving low-level mobs right outside the gate). Each start town (starts.json) gets a ring from inner_m outside its edge to outer_m from its middle; the level field there runs from levels[0] at the inner edge to levels[1] at outer_m (rising slowly at first: curve) and fades back to the region's own over fade_m. The ring's groups are laid out in bands (Arnd, 2026-12-12: a level 1 character found nothing it could safely take on): the inner band holds level 1 singles only, the next level 1-2 singles and some pairs, the outer level 2-4; each spot's kind is picked by weight among the town's lines whose creatures can be that level. They wander a round of their home. Respawn: ai.json respawn.starter. Higher camps keep away by themselves: the field is too low for them inside the ring. Roamers: a start town's boss (bestiary `bosses`, bigger, recoloured, with a haze about it) walks a circuit of the whole ring, out for out_s of every every_s seconds (each town at its own phase), and only goes away when no player is near. Undead and outlaws among them (restless bones everywhere, a hostile faction's youngsters per town) drop plain armour now and then (bestiary gear_chance): new characters start with only a weapon (Arnd, 2026-12-12).",
   "inner_m": 40,
   "outer_m": 600,
   "fade_m": 100,
@@ -68,6 +68,14 @@
         {
           "recipe": "starter_dogs",
           "weight": 5.0
+        },
+        {
+          "recipe": "starter_bones",
+          "weight": 6.0
+        },
+        {
+          "recipe": "starter_footpads",
+          "weight": 7.0
         }
       ],
       "roamers": [
@@ -103,6 +111,14 @@
         {
           "recipe": "starter_goblins",
           "weight": 4.0
+        },
+        {
+          "recipe": "starter_bones",
+          "weight": 6.0
+        },
+        {
+          "recipe": "starter_cutpurses",
+          "weight": 6.0
         }
       ],
       "roamers": [
@@ -141,6 +157,14 @@
         {
           "recipe": "starter_wolves",
           "weight": 4.0
+        },
+        {
+          "recipe": "starter_bones",
+          "weight": 6.0
+        },
+        {
+          "recipe": "starter_cutpurses",
+          "weight": 6.0
         }
       ],
       "roamers": [
@@ -169,6 +193,14 @@
         {
           "recipe": "starter_warthogs",
           "weight": 6.0
+        },
+        {
+          "recipe": "starter_bones",
+          "weight": 6.0
+        },
+        {
+          "recipe": "starter_whelps",
+          "weight": 7.0
         }
       ],
       "roamers": [

@@ -3,7 +3,8 @@
 //! offers what their kind offers; the host carries it out
 //! (game/src/host_services.rs).
 
-use crate::data::StatusDef;
+use crate::data::{Ability, StatusDef};
+use crate::inventory::Goods;
 use crate::death::Recover;
 use crate::{LoadError, Rules};
 use serde::{Deserialize, Serialize};
@@ -56,6 +57,25 @@ pub struct Hall {
     pub classes: Vec<String>,
 }
 
+/// Scrolls a guild master sells ahead of the level (Arnd, 2026-12-12, like
+/// EQ): bought any time, scribed from the bags once the level is reached.
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Scrolls {
+    #[serde(default)]
+    pub note: String,
+    /// The scroll's name, `{name}` being the ability's.
+    pub item_name: String,
+    /// Another name in some halls (`arms`: manuals), else `item_name`.
+    #[serde(default)]
+    pub hall_names: BTreeMap<String, String>,
+    /// Stone, for one.
+    pub weight: f32,
+}
+
+/// Goods kind of an ability scroll (`economy.json` → `inventory.stack`).
+pub const SCROLL_KIND: &str = "scroll";
+
 #[derive(Deserialize, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct ServicesFile {
@@ -64,6 +84,7 @@ pub struct ServicesFile {
     pub room: Room,
     pub meal: Meal,
     pub halls: BTreeMap<String, Hall>,
+    pub scrolls: Scrolls,
     #[serde(default)]
     pub halls_note: String,
 }
@@ -84,6 +105,50 @@ impl Rules {
             .iter()
             .find(|(_, h)| h.classes.iter().any(|c| c == class))
             .map(|(k, h)| (k.as_str(), h))
+    }
+
+    /// The list price of learning `class`'s ability `id` from its hall master
+    /// (copper, before standing moves it): also the value of its scroll.
+    pub fn lesson_price(&self, class: &str, id: &str) -> Result<u64, LoadError> {
+        let a = self.class_ability(class, id)?;
+        self.price(&self.quests.trainers.price, a.level)
+    }
+
+    /// `class`'s ability `id`.
+    pub fn class_ability(&self, class: &str, id: &str) -> Result<&Ability, LoadError> {
+        (self.classes.get(class))
+            .and_then(|c| c.abilities.iter().find(|a| a.id == id))
+            .ok_or_else(|| LoadError(format!("class `{class}` has no ability `{id}`")))
+    }
+
+    /// What `class`'s hall calls its scrolls ("Scroll of {name}", "Manual of {name}").
+    pub fn scroll_name(&self, class: &str) -> &str {
+        let sc = &self.services.scrolls;
+        (self.hall_of(class))
+            .and_then(|(h, _)| sc.hall_names.get(h))
+            .unwrap_or(&sc.item_name)
+    }
+
+    /// The scroll of `class`'s ability `id`, sold by its hall master.
+    pub fn scroll(&self, class: &str, id: &str) -> Result<Goods, LoadError> {
+        let a = self.class_ability(class, id)?;
+        Ok(Goods {
+            id: format!("scroll_{class}.{id}"),
+            name: self.scroll_name(class).replace("{name}", &a.name),
+            kind: SCROLL_KIND.into(),
+            value: self.lesson_price(class, id)?,
+            weight: self.services.scrolls.weight,
+        })
+    }
+
+    /// The class and ability a scroll teaches (`None` for any other goods).
+    pub fn scroll_ability(&self, g: &Goods) -> Option<(&str, &Ability)> {
+        if g.kind != SCROLL_KIND {
+            return None;
+        }
+        let (class, id) = g.id.strip_prefix("scroll_")?.split_once('.')?;
+        let (class, def) = self.classes.get_key_value(class)?;
+        Some((class.as_str(), def.abilities.iter().find(|a| a.id == id)?))
     }
 
     /// The list price of an offer at `level` (copper; before the person's
@@ -131,6 +196,20 @@ impl Rules {
         if !(0.0..24.0).contains(&self.services.room.wake_hour) {
             return e("room.wake_hour must be 0..24".into());
         }
+        let sc = &self.services.scrolls;
+        if !sc.item_name.contains("{name}") || sc.weight < 0.0 {
+            return e("scrolls needs `{name}` in item_name and weight >= 0".into());
+        }
+        for (h, n) in &sc.hall_names {
+            if !self.services.halls.contains_key(h) || !n.contains("{name}") {
+                return e(format!(
+                    "scrolls.hall_names `{h}`: no such hall, or no `{{name}}`"
+                ));
+            }
+        }
+        if !self.economy.inventory.stack.contains_key(SCROLL_KIND) {
+            return e("economy.json inventory.stack has no `scroll`".into());
+        }
         for (k, s) in &self.services.kinds {
             if s.offers.is_empty() {
                 return e(format!("`{k}` offers nothing"));
@@ -169,5 +248,20 @@ mod tests {
         // A meal costs well under a minute of hunting at that level.
         assert!((meal as f64) < r.wage(30) / 60.0);
         assert_eq!(r.offer_price(Offer::Bind, 30).unwrap(), 0);
+    }
+
+    #[test]
+    fn a_scroll_names_its_ability_and_costs_the_lesson() {
+        let r = rules();
+        let s = r.scroll("wizard", "ice_comet").unwrap();
+        let (class, a) = r.scroll_ability(&s).unwrap();
+        assert_eq!((class, a.id.as_str()), ("wizard", "ice_comet"));
+        assert_eq!(s.value, r.lesson_price("wizard", "ice_comet").unwrap());
+        assert!(s.name.contains(&a.name) && s.name.starts_with("Scroll"));
+        assert!(r.scroll("warrior", "bash").unwrap().name.starts_with("Manual"));
+        assert!(r.scroll("wizard", "bash").is_err());
+        let mut fake = s.clone();
+        fake.kind = "trophy".into();
+        assert!(r.scroll_ability(&fake).is_none());
     }
 }

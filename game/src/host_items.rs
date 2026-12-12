@@ -83,8 +83,9 @@ pub fn player_may(op: &ItemOp) -> bool {
     )
 }
 
-/// A player's starting things for `class` at `level`: a kit rolled for them
-/// (Uncommon, the gear the simulator balances against), worn. Same seed, same kit.
+/// A player's starting things for `class` at `level`: at the start level a new
+/// character's plain weapon; above it a kit rolled for them (Uncommon, the gear
+/// the simulator balances against), worn. Same seed, same kit.
 pub fn starting_inventory(
     rules: &Rules,
     class: &str,
@@ -98,6 +99,10 @@ pub fn starting_inventory(
     };
     // Each player's item ids live in their own range, so co-op ids never clash.
     let base = (who.0 as u64 + 1) << 48;
+    // A player at the start level has what a new character has: a plain weapon.
+    if level <= rules.character.start.level {
+        return Inventory::new_character(rules, owner, base, seed).map_err(|e| e.to_string());
+    }
     Inventory::starting(
         rules,
         owner,

@@ -69,6 +69,10 @@ pub struct CreatureDef {
     /// Spawns only between dusk and dawn (`ai.json` day_night).
     #[serde(default)]
     pub night_only: bool,
+    /// Chance a kill also leaves one plain piece of armour the looter can wear
+    /// (the start towns' undead and outlaws: early gear comes from hunting).
+    #[serde(default)]
+    pub gear_chance: f32,
     #[serde(default)]
     pub note: String,
 }
@@ -196,6 +200,7 @@ impl Rules {
         }
         let mut ctx = DropContext::new(level, c.rank, &c.family);
         ctx.dungeon = dungeon;
+        ctx.gear_chance = c.gear_chance;
         if dungeon {
             if let Some(d) = c
                 .r#where
@@ -316,6 +321,9 @@ impl Rules {
             }
             if matches!(c.rank, Rank::Boss | Rank::Sovereign) {
                 return e(format!("{what}: bosses go in `bosses`"));
+            }
+            if !(0.0..=1.0).contains(&c.gear_chance) {
+                return e(format!("{what}: gear_chance is a chance 0..1"));
             }
         }
         let pets: BTreeSet<&str> = self.mobs.pets.iter().map(|p| p.id.as_str()).collect();
