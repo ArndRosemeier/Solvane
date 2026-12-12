@@ -34,6 +34,9 @@ pub const UNNOTICED_TAG: &str = "unnoticed";
 
 pub mod mirror;
 
+#[cfg(test)]
+mod pet_tests;
+
 pub type UnitId = usize;
 
 /// A place in the fight: metres, Y up (the simulator uses `[x, 0, 0]`).
@@ -43,6 +46,10 @@ pub type Pos = [f32; 3];
 /// see the other. The simulator's line needs neither (see [`Line`]).
 pub trait Space: Send + Sync {
     fn distance(&self, a: Pos, b: Pos) -> f32;
+    /// Floor at a walking pet's new horizontal position.
+    fn ground_y(&self, pos: Pos) -> f32 {
+        pos[1]
+    }
     fn sees(&self, _from: Pos, _to: Pos) -> bool {
         true
     }
@@ -253,6 +260,7 @@ pub struct Unit {
     /// Threat this unit holds against each other unit (mobs use it).
     threat: Vec<f32>,
     owner: Option<UnitId>,
+    /// Mutate only via Fight::summon and Fight::mark_dead (guests mirror the host).
     pet: Option<UnitId>,
     /// The pet template it was summoned from (`pets` in `mobs.json`).
     pet_kind: Option<String>,
@@ -299,9 +307,6 @@ impl Unit {
     }
     pub fn target(&self) -> Option<UnitId> {
         self.target
-    }
-    pub fn pet(&self) -> Option<UnitId> {
-        self.pet
     }
     /// The pet template a summoned pet was made from.
     pub fn pet_kind(&self) -> Option<&str> {
@@ -364,6 +369,7 @@ pub enum Refused {
     Silenced,
     Moving,
     Requirement,
+    NoPet,
     NoTarget,
     /// The target is out of sight (a hill, a wall).
     Sight,
@@ -376,6 +382,21 @@ pub enum Refused {
 pub enum Used {
     Instant,
     Casting,
+}
+
+/// Read-only combat feedback for one action slot, from Fight::ability_states.
+#[derive(Clone, Copy, Debug)]
+pub struct AbilityState {
+    pub usable: bool,
+    pub active: bool,
+    pub requires_pet: bool,
+}
+
+impl Ability {
+    /// Direct gate on a living summon, including for spells targeting the caster.
+    pub fn requires_pet(&self) -> bool {
+        self.requires.contains(&Condition::PetPresent)
+    }
 }
 
 #[derive(Clone, Copy)]
@@ -556,8 +577,11 @@ impl<'r> Fight<'r> {
         if !self.units[id].engaged {
             self.units[id].engaged = true;
             self.emit(|_| FightEvent::Engaged { unit: id });
-            if let Some(p) = self.units[id].pet.filter(|p| self.units[*p].alive) {
+            if let Some(p) = self.pet_of(id) {
                 self.join_combat(p);
+            }
+            if let Some(o) = self.units[id].owner {
+                self.join_combat(o);
             }
         }
     }
@@ -613,11 +637,13 @@ impl<'r> Fight<'r> {
             if !u.engaged || u.side != Side::Players {
                 continue;
             }
+            let pet = self.pet_of(id);
             let held = self.units.iter().any(|m| {
+                let holds = |who| m.threat.get(who).is_some_and(|t| *t > 0.0) || m.target == Some(who);
                 m.alive
                     && m.engaged
                     && m.side != u.side
-                    && (m.threat.get(id).is_some_and(|t| *t > 0.0) || m.target == Some(id))
+                    && (holds(id) || pet.is_some_and(holds))
             });
             // A pet stays in combat while its owner does.
             let owner_fights = u.owner.is_some_and(|o| self.units[o].engaged);
@@ -653,6 +679,20 @@ impl<'r> Fight<'r> {
     /// dead when it was saved. No events (nothing happened in this fight).
     pub fn lay_dead(&mut self, id: UnitId) {
         self.disengage(id);
+        self.mark_dead(id);
+    }
+
+    // Keep a fallen foe's threat until the host awards kill credit. Its
+    // summon, on the other hand, must leave combat immediately.
+    fn mark_dead(&mut self, id: UnitId) {
+        if let Some(pet) = self.units[id].pet.take() {
+            self.lay_dead(pet);
+        }
+        if let Some(owner) = self.units[id].owner {
+            if self.units[owner].pet == Some(id) {
+                self.units[owner].pet = None;
+            }
+        }
         let u = &mut self.units[id];
         u.alive = false;
         u.hp = 0.0;
@@ -823,6 +863,8 @@ impl<'r> Fight<'r> {
         self.units[id]
             .statuses
             .retain(|s| !gone.contains(&s.def.id));
+        let current = &self.units[id].sheet;
+        let refit = current.level != sheet.level || current.power != sheet.power;
         self.units[id].sheet = sheet;
         let mut pools = BTreeMap::new();
         for p in self.units[id].sheet.pools.clone() {
@@ -859,19 +901,28 @@ impl<'r> Fight<'r> {
         if self.units[id].alive {
             self.units[id].hp = (hp_share * max).clamp(1.0, max);
         }
+        if refit {
+            if let Some(p) = self.pet_of(id) {
+                let kind = self.units[p].pet_kind().expect("summoned from a template");
+                let sheet = self.summon_sheet(id, kind).expect("existing summon");
+                self.set_sheet(p, sheet);
+            }
+        }
     }
 
     /// Selection can also mean inspecting an ally. Only a living foe is an
     /// attack target, even when the selection changes during a swing.
     fn selected_foe(&self, unit: UnitId) -> Option<UnitId> {
-        self.units[unit]
-            .target
-            .filter(|&t| self.units[t].alive && self.foes(unit, t))
+        self.foe_target(unit, self.units[unit].target)
+    }
+
+    fn foe_target(&self, unit: UnitId, target: Option<UnitId>) -> Option<UnitId> {
+        target.filter(|&t| self.units.get(t).is_some_and(|u| u.alive) && self.foes(unit, t))
     }
 
     pub fn set_target(&mut self, unit: UnitId, target: UnitId) {
         self.units[unit].target = Some(target);
-        if let Some(p) = self.units[unit].pet {
+        if let Some(p) = self.pet_of(unit) {
             self.units[p].target = self.selected_foe(unit);
         }
     }
@@ -879,7 +930,7 @@ impl<'r> Fight<'r> {
     /// The unit (and its pet) has no target.
     pub fn clear_target(&mut self, unit: UnitId) {
         self.units[unit].target = None;
-        if let Some(p) = self.units[unit].pet {
+        if let Some(p) = self.pet_of(unit) {
             self.units[p].target = None;
         }
     }
@@ -962,7 +1013,9 @@ impl<'r> Fight<'r> {
     }
 
     pub fn pet_of(&self, id: UnitId) -> Option<UnitId> {
-        self.units[id].pet.filter(|p| self.units[*p].alive)
+        self.units[id].pet.filter(|&p| {
+            self.units.get(p).is_some_and(|u| u.alive && u.owner == Some(id))
+        })
     }
 
     // -----------------------------------------------------------------------
@@ -1062,6 +1115,13 @@ impl<'r> Fight<'r> {
         !(self.has_cc(id, Cc::Stun) || self.has_cc(id, Cc::Mez) || self.has_cc(id, Cc::Root))
     }
 
+    /// Voluntary movement, whether following an owner or closing on a foe.
+    pub fn can_follow(&self, id: UnitId) -> bool {
+        let u = &self.units[id];
+        u.alive && self.can_move(id) && !self.has_cc(id, Cc::Fear)
+            && u.cast.as_ref().is_none_or(|c| c.ability.cast_while_moving)
+    }
+
     /// How fast the unit runs now (m/s; slows and haste included).
     pub fn speed(&self, id: UnitId) -> f32 {
         (self.units[id].sheet.move_speed * (1.0 + self.stat(id, Stat::MoveSpeedPct))).max(0.0)
@@ -1109,9 +1169,15 @@ impl<'r> Fight<'r> {
     }
 
     fn shift(&mut self, id: UnitId, dir: Pos, by: f32) {
-        let p = &mut self.units[id].pos;
+        let u = &mut self.units[id];
+        let p = &mut u.pos;
         p[0] += dir[0] * by;
         p[2] += dir[2] * by;
+        if u.owner.is_some() {
+            if let Some(space) = &self.space {
+                p[1] = space.ground_y(*p);
+            }
+        }
     }
 
     fn attack_power(&self, id: UnitId) -> f32 {
@@ -1284,6 +1350,20 @@ impl<'r> Fight<'r> {
     // The seam: using an ability
     // -----------------------------------------------------------------------
 
+    /// Preview the same combat checks as a cast, in sheet order. All hostile
+    /// slots have the same selection, so trace sight at most once per view.
+    pub fn ability_states(&self, user: UnitId) -> impl Iterator<Item = (&Ability, AbilityState)> + '_ {
+        let mut visible = None;
+        self.units[user].sheet.abilities.iter().map(move |a| {
+            let state = AbilityState {
+                usable: self.can_use(user, a, None, &mut visible).is_ok(),
+                active: a.effects.switch && self.switch_is_on(user, &a.effects),
+                requires_pet: a.requires_pet(),
+            };
+            (a.as_ref(), state)
+        })
+    }
+
     /// Uses `ability` (by id) from `user`'s kit on `target` (ignored for
     /// self-targeted abilities). The ONLY way an ability is used.
     pub fn use_ability(
@@ -1299,14 +1379,7 @@ impl<'r> Fight<'r> {
             .find(|a| a.id == ability)
             .cloned()
             .ok_or(Refused::Unknown)?;
-        let target = match ab.target {
-            TargetKind::Caster => user,
-            TargetKind::Enemy => match target.or(self.units[user].target) {
-                Some(t) if self.units[t].alive => t,
-                _ => return Err(Refused::NoTarget),
-            },
-        };
-        self.can_use(user, &ab, target)?;
+        let target = self.can_use(user, &ab, target, &mut None)?;
         self.units[user]
             .metrics
             .uses
@@ -1341,8 +1414,19 @@ impl<'r> Fight<'r> {
         Ok(Used::Instant)
     }
 
-    fn can_use(&self, user: UnitId, ab: &Ability, target: UnitId) -> Result<(), Refused> {
+    fn can_use(
+        &self,
+        user: UnitId,
+        ab: &Ability,
+        target: Option<UnitId>,
+        visible: &mut Option<bool>,
+    ) -> Result<UnitId, Refused> {
         let u = &self.units[user];
+        let target = match ab.target {
+            TargetKind::Caster => user,
+            TargetKind::Enemy => self.foe_target(user, target.or(u.target))
+                .ok_or(Refused::NoTarget)?,
+        };
         if let Some(why) = &ab.sim_unsupported {
             return Err(Refused::Unsupported(why.clone()));
         }
@@ -1371,6 +1455,14 @@ impl<'r> Fight<'r> {
         if u.locked_until > self.t + 1e-4 {
             return Err(Refused::Busy);
         }
+        for r in &ab.requires {
+            if !self.check(user, Some(target), r) {
+                return Err(match r {
+                    Condition::PetPresent => Refused::NoPet,
+                    _ => Refused::Requirement,
+                });
+            }
+        }
         // Turning a power off costs nothing.
         let off = ab.effects.switch && self.switch_is_on(user, &ab.effects);
         for c in ab.costs.iter().filter(|_| !off) {
@@ -1387,16 +1479,11 @@ impl<'r> Fight<'r> {
             if self.distance(user, target) > range + 0.05 {
                 return Err(Refused::Range);
             }
-            if !self.sees(user, target) {
+            if !*visible.get_or_insert_with(|| self.sees(user, target)) {
                 return Err(Refused::Sight);
             }
         }
-        for r in &ab.requires {
-            if !self.check(user, Some(target), r) {
-                return Err(Refused::Requirement);
-            }
-        }
-        Ok(())
+        Ok(target)
     }
 
     fn cost_value(&self, user: UnitId, ab: &Ability, c: &Cost) -> f32 {
@@ -1525,6 +1612,7 @@ impl<'r> Fight<'r> {
         if let Some(h) = &fx.heal {
             for rec in self.who(user, target, h.on) {
                 let v = self.amount(user, rec, &h.amount, true);
+                let ctx = if h.no_threat { Ctx { threat_mult: 0.0, ..ctx } } else { ctx };
                 self.heal(user, rec, v, ctx, true);
             }
         }
@@ -1558,13 +1646,18 @@ impl<'r> Fight<'r> {
         }
         if let Some(cl) = &fx.cleanse {
             for who in self.who(user, target, cl.on) {
-                self.units[who]
-                    .statuses
-                    .retain(|s| !s.def.tags.iter().any(|t| cl.tags.contains(t)));
+                let mut left = cl.limit.unwrap_or(usize::MAX);
+                self.units[who].statuses.retain(|s| {
+                    if left > 0 && s.def.tags.iter().any(|t| cl.tags.contains(t)) {
+                        left -= 1;
+                        return false;
+                    }
+                    true
+                });
             }
         }
         if let Some(p) = &fx.summon {
-            self.summon(user, p);
+            self.summon(user, p).expect("summon validated at load");
         }
         // A negative `reduce` puts another ability on cooldown (shared cooldowns).
         let now = self.t;
@@ -1573,7 +1666,9 @@ impl<'r> Fight<'r> {
                 .ready_at
                 .entry(cd.ability.clone())
                 .or_insert(now);
-            *t = (*t - cd.reduce).max(now);
+            // An expired entry stays in ready_at. Start a shared lockout
+            // from this cast even if the previous one ended minutes ago.
+            *t = (t.max(now) - cd.reduce).max(now);
         }
         if !fx.end_statuses.is_empty() {
             self.units[user]
@@ -1752,9 +1847,7 @@ impl<'r> Fight<'r> {
             dtype: DamageType::Blunt,
         });
         if self.units[id].hp <= 0.0 {
-            self.units[id].alive = false;
-            self.units[id].cast = None;
-            self.units[id].statuses.clear();
+            self.mark_dead(id);
             let n = self.units[id].sheet.name.clone();
             self.say(|| format!("{n} dies ({cause:?})"));
             self.emit(|_| FightEvent::Died {
@@ -1788,29 +1881,36 @@ impl<'r> Fight<'r> {
         }
     }
 
-    fn summon(&mut self, owner: UnitId, pet: &str) {
-        if let Some(old) = self.units[owner].pet {
-            self.units[old].alive = false;
+    fn summon_sheet(&self, owner: UnitId, kind: &str) -> Result<Sheet, String> {
+        let owner_sheet = &self.units.get(owner).ok_or("missing pet owner")?.sheet;
+        let mut sheet = self.rules.pet_sheet(kind, owner_sheet.level)
+            .map_err(|e| format!("pet {kind}: {e}"))?;
+        crate::sheet::apply_power(&mut sheet, owner_sheet.power);
+        Ok(sheet)
+    }
+
+    /// A saved summon can only come back beside a living owner who knows
+    /// its spell. Never replace an active pet via a second load.
+    pub fn restore_pet(&mut self, owner: UnitId, kind: &str) -> Result<UnitId, String> {
+        let u = self.units.get(owner).ok_or("missing pet owner")?;
+        if !u.alive || self.pet_of(owner).is_some() || !u.sheet.abilities.iter()
+            .any(|a| a.effects.summon.as_deref() == Some(kind)) {
+            return Err(format!("cannot restore `{kind}` for this owner"));
         }
-        let sheet = match self.rules.pet_sheet(pet, self.units[owner].sheet.level) {
-            Ok(s) => s,
-            // Load validation guarantees every summoned pet exists.
-            Err(e) => panic!("summon `{pet}`: {e}"),
-        };
-        // A pet is its owner's power: it takes the owner's multipliers.
-        let mut sheet = sheet;
-        crate::sheet::apply_power(&mut sheet, self.units[owner].sheet.power);
-        let side = self.units[owner].side;
-        let pos = self.units[owner].pos;
-        let id = self.add_unit_at(sheet, side, pos);
-        self.units[id].team = self.units[owner].team;
-        self.units[id].pet_kind = Some(pet.to_string());
+        self.summon(owner, kind)
+    }
+
+    fn summon(&mut self, owner: UnitId, pet: &str) -> Result<UnitId, String> {
+        let id = self.add_pet_mirror(owner, pet)?;
+        if let Some(old) = self.pet_of(owner) {
+            self.lay_dead(old);
+        }
         self.units[id].engaged |= self.units[owner].engaged;
-        self.units[id].owner = Some(owner);
         self.units[id].target = self.selected_foe(owner);
         self.units[owner].pet = Some(id);
         let name = self.units[id].sheet.name.clone();
         self.say(|| format!("{name} answers the summons"));
+        Ok(id)
     }
 
     /// Lays a status on `holder` from outside any ability (a meal at an inn).
@@ -2032,6 +2132,16 @@ impl<'r> Fight<'r> {
     // Damage and healing
     // -----------------------------------------------------------------------
 
+    /// Resolve elemental damage identically for mitigation, combat events,
+    /// and the spell the caster sees and hears.
+    pub fn damage_type(&self, user: UnitId, d: &Damage) -> DamageType {
+        if d.use_pet_damage_type {
+            self.pet_of(user).map_or(d.dtype, |p| self.units[p].sheet.weapon_type)
+        } else {
+            d.dtype
+        }
+    }
+
     fn hit(&mut self, user: UnitId, target: UnitId, d: &Damage, ctx: Ctx) {
         for _ in 0..d.hits.max(1) {
             if !self.units[target].alive {
@@ -2169,7 +2279,8 @@ impl<'r> Fight<'r> {
         }
         dmg *= self.level_mult(user, target);
         // Defence.
-        match c.damage_types[&d.dtype] {
+        let dtype = self.damage_type(user, d);
+        match c.damage_types[&dtype] {
             Defence::Armor => {
                 let pierce = (d.armor_pierce + self.stat(user, Stat::ArmorPierce)).clamp(0.0, 1.0);
                 let armor = self.units[target].sheet.armor
@@ -2192,7 +2303,7 @@ impl<'r> Fight<'r> {
         dmg *= self.units[target]
             .sheet
             .weakness
-            .get(&d.dtype)
+            .get(&dtype)
             .copied()
             .unwrap_or(1.0);
         dmg *= (1.0 + self.stat(user, Stat::DamageDonePct)).max(0.0);
@@ -2208,7 +2319,7 @@ impl<'r> Fight<'r> {
                 crit,
                 blocked,
                 cause: self.cause(),
-                dtype: d.dtype,
+                dtype,
             };
             if let Some(v) = &mut self.events {
                 let at = v
@@ -2321,9 +2432,7 @@ impl<'r> Fight<'r> {
             self.fire_procs(target, user, Trigger::OnLowHp, ctx);
         }
         if self.units[target].hp <= 0.0 && self.units[target].alive {
-            self.units[target].alive = false;
-            self.units[target].cast = None;
-            self.units[target].statuses.clear();
+            self.mark_dead(target);
             let now = self.t;
             self.units[user].events.insert(EV_KILL, now);
             self.say(|| format!("{tn} dies"));
@@ -2503,7 +2612,10 @@ impl<'r> Fight<'r> {
         }
         let c = self.units[id].cast.take().expect("checked above");
         self.units[id].metrics.casting_time += (c.ends - c.started) as f64;
-        if !self.units[c.target].alive && c.ability.target == TargetKind::Enemy {
+        // A pet may be slain mid-cast. Stop before spending mana or
+        // starting a cooldown, just as when an enemy target dies.
+        let pet_lost = c.ability.requires_pet() && self.pet_of(id).is_none();
+        if pet_lost || (!self.units[c.target].alive && c.ability.target == TargetKind::Enemy) {
             let ability = c.ability.id.clone();
             self.emit(|_| FightEvent::CastStopped { unit: id, ability });
             return;
@@ -2545,6 +2657,7 @@ impl<'r> Fight<'r> {
                     let d = Damage {
                         amount: Amount::default(),
                         dtype: *dtype,
+                        use_pet_damage_type: false,
                         hits: 1,
                         unresistable: false,
                         armor_pierce: 0.0,
@@ -2787,14 +2900,11 @@ impl<'r> Fight<'r> {
     pub fn suggested_ability(&self, id: UnitId) -> Option<&str> {
         let u = self.units.get(id)?;
         if !u.alive || u.casting() || self.disabled(id) { return None; }
+        let mut visible = None;
         u.sheet.rotation.iter().find_map(|step| {
             if !self.rotation_allows(id, step) { return None; }
             let a = u.sheet.abilities.iter().find(|a| a.id == step.ability)?;
-            let target = match a.target {
-                TargetKind::Caster => id,
-                TargetKind::Enemy => self.selected_foe(id)?,
-            };
-            self.can_use(id, a, target).ok().map(|_| a.id.as_str())
+            self.can_use(id, a, None, &mut visible).ok().map(|_| a.id.as_str())
         })
     }
 
@@ -2905,10 +3015,10 @@ impl<'r> Fight<'r> {
             }
             return;
         }
-        if !self.can_move(id) || self.disabled(id) || self.units[id].controlled {
+        if self.units[id].controlled || !self.can_follow(id) {
             return;
         }
-        if self.units[id].side == Side::Mobs && !self.units[id].engaged {
+        if !self.units[id].engaged && (self.units[id].side == Side::Mobs || self.units[id].owner.is_some()) {
             return;
         }
         if self.units[id].side == Side::Mobs && self.t < self.units[id].idle_until {
@@ -2917,11 +3027,6 @@ impl<'r> Fight<'r> {
         let Some(t) = self.units[id].target.filter(|t| self.units[*t].alive) else {
             return;
         };
-        if let Some(c) = &self.units[id].cast {
-            if !c.ability.cast_while_moving {
-                return;
-            }
-        }
         let d = self.distance(id, t);
         let b = &self.units[id].sheet.behaviour;
         let want = b.preferred_range.max(0.5);
@@ -2990,6 +3095,7 @@ impl<'r> Fight<'r> {
                 ..Default::default()
             },
             dtype: self.units[id].sheet.weapon_type,
+            use_pet_damage_type: false,
             hits: 1,
             unresistable: false,
             armor_pierce: 0.0,
@@ -3089,6 +3195,38 @@ mod tests {
     }
 
     #[test]
+    fn saved_summon_stays_with_its_owner_until_replaced_or_killed() {
+        let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
+        let r = Rules::load(data).unwrap();
+        let mut f = Fight::new(&r, 7, 0.05);
+        let gear = crate::GearSpec { ilvl: 1, rarity: crate::data::Rarity::Uncommon };
+        let mage = |level| r.player_sheet("magician", "elf", level, gear, "normal").unwrap();
+        let owner = f.add_unit(mage(1), Side::Players, 0.0);
+        let foe = f.add_unit(mage(1), Side::Mobs, 8.0);
+        assert!(f.restore_pet(owner, "spirit_wolf").is_err());
+        let p = f.restore_pet(owner, "earth_elemental").unwrap();
+        assert!(f.restore_pet(owner, "earth_elemental").is_err());
+        f.set_target(owner, foe);
+        f.move_unit(p);
+        assert_eq!(f.unit(p).pos(), f.unit(owner).pos());
+        f.harm(p, f.max_hp(p) * 0.25, Cause::Swing);
+        f.set_sheet(owner, mage(2));
+        assert_eq!(f.unit(p).sheet().level, 2);
+        assert!((f.unit(p).hp() / f.max_hp(p) - 0.75).abs() < 1e-5);
+        f.aggro(foe, p);
+        f.calm();
+        assert!(f.unit(owner).engaged());
+        let next = f.summon(owner, "earth_elemental").unwrap();
+        assert!(!f.unit(p).alive() && !f.unit(p).engaged());
+        assert_ne!(f.unit(foe).target(), Some(p));
+        assert_eq!(f.pet_of(owner), Some(next));
+        f.harm(owner, f.max_hp(owner), Cause::Swing);
+        assert!(!f.unit(next).alive());
+        assert_eq!(f.pet_of(owner), None);
+        assert!(f.restore_pet(owner, "earth_elemental").is_err());
+    }
+
+    #[test]
     fn switching_targets_mid_fight_never_turns_a_summon_on_its_party() {
         let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
         let r = Rules::load(data).unwrap();
@@ -3105,7 +3243,7 @@ mod tests {
         f.set_controlled(owner, true);
         f.set_auto_attack(owner, true);
         f.set_target(owner, friend);
-        f.summon(owner, "earth_elemental");
+        f.summon(owner, "earth_elemental").unwrap();
         let pet = f.pet_of(owner).unwrap();
         assert_eq!(f.unit(pet).target(), None);
         f.set_target(owner, enemy);

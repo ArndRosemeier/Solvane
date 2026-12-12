@@ -373,7 +373,7 @@ impl Timing for Blows<'_> {
             .abilities
             .iter()
             .find(|a| a.id == ability);
-        if let Some(s) = a.and_then(|a| self.fx.travel_s(a, distance_m)) {
+        if let Some(s) = a.and_then(|a| self.fx.travel_s(self.host.fight(), unit, a, distance_m)) {
             return s.min(2.5);
         }
         match a {
@@ -1670,10 +1670,13 @@ fn prepare_play(
     let demo = !front_demo
         && setting("SOLVANE_DEMO")
             .map_or_else(engine::env::verify_run, |v| v != "0");
+    let pet_demo = setting("SOLVANE_DEMO").is_some_and(|v| v == "pet");
+    let summon_demo = pet_demo || setting("SOLVANE_DEMO").is_some_and(|v| v == "summon");
+    let mut summoning = summon_demo
+        .then(|| pets::SummonDemo::from_settings(rules, pet_demo))
+        .transpose()?;
     // SOLVANE_DEMO=items: no walk and no long fight, only the items pass
     // (a one-hit gnoll in front of the player, its loot, the inventory screen).
-    let summon_demo = setting("SOLVANE_DEMO").is_some_and(|v| v == "summon");
-    let mut summon_at = None;
     let items_demo = setting("SOLVANE_DEMO").is_some_and(|v| v == "items");
     // SOLVANE_DEMO=hud: companions and three Redjaws for the HUD (hud_check.rs).
     let hud_demo = setting("SOLVANE_DEMO").is_some_and(|v| v == "hud");
@@ -2021,6 +2024,10 @@ fn prepare_play(
             }
         }
     }
+    if pet_demo && setting("SOLVANE_START").is_none() {
+        // Follow the Valenport road instead of running into its stone wall.
+        start.yaw_deg = 83.0;
+    }
     // SOLVANE_AT=<x>,<z>[,<yaw>]: start at that spot of the map, for a shot
     // of something that stands there (a camp, a doorway). With
     // <x>,<y>,<z>,<yaw> the start is a dungeon's floor near that height.
@@ -2154,7 +2161,7 @@ fn prepare_play(
             .join_saved(c, feet0.to_array(), start.yaw_deg)
             .map_err(bad)?,
         None if summon_demo => host.join_as("Lorenzo",
-            solvane_game::host::Kit::new("magician", "elf", 1), feet0.to_array(), start.yaw_deg).map_err(bad)?,
+            summoning.as_ref().expect("summon demo").kit.clone(), feet0.to_array(), start.yaw_deg).map_err(bad)?,
         None if portal_demo && !gate_demo => {
             let mut kit = solvane_game::host::Kit::new("wizard", "human", 40);
             kit.attuned.insert(PORTAL_DEMO_TO.to_string());
@@ -3052,6 +3059,7 @@ fn prepare_play(
             world.set_anim_graph(b, rig.graph())?;
             world.set_foot_ik(b, Some(FootIk::default()))?;
             body = Some(b);
+            combat_hud.warm_combat(frame);
             // The ground streams in around the camera: aim it first, load
             // the ground there, then let the character stand on it.
             cam.place(world, &continent, b, feet0, 0.0);
@@ -3150,9 +3158,8 @@ fn prepare_play(
                     combat_hud.say(format!("Friends could not be told: {e}"), "bad");
                 }
             }
-            if summon_demo && summon_at.is_none() {
-                session.act(&mut host, who, Intent::UseAbility("summon_elemental".into()));
-                summon_at = Some(host.time_s());
+            if let Some(script) = summoning.as_mut() {
+                script.step(&mut host, who, &mut session)?;
             }
             if demo
                 && !summon_demo
@@ -4030,7 +4037,7 @@ fn prepare_play(
             mb.fx.update(
                 world,
                 mb.entity,
-                &look.volumes,
+                creature_models.looks.volumes_of(&m.creature, &mb.model),
                 f,
                 o.yaw_deg,
                 look.scale,
@@ -4062,15 +4069,12 @@ fn prepare_play(
         }
 
         parts.mark(world, "mobs");
-        if let Some(line) = pets.draw(world, &host, &creature_models, &continent,
-                                      if frozen { 0.0 } else { frame.dt }, my_unit)? {
+        let pet_dt = if frozen { 0.0 } else { frame.dt };
+        if let Some(line) = pets.draw(world, &host, &creature_models, &continent, pet_dt, my_unit)? {
             combat_hud.say(line, "gold");
         }
-        if summon_demo && summon_at.is_some_and(|t| host.time_s() >= t + 4.0) {
-            let pet = host.fight().pet_of(my_unit);
-            world.check("the level-one magician summoned an elemental beside them",
-                pet.is_some_and(|id| pets.shown(id) && host.fight().distance(id, my_unit) > 1.0));
-            world.report("earth_elemental", pet.is_some());
+        if let Some(script) = summoning.as_mut() {
+            script.check(world, &host, my_unit, &pets);
         }
         parts.mark(world, "pets");
         world.report("mobs held by solids", mobs_held);
@@ -4599,6 +4603,10 @@ fn prepare_play(
         if let Some((turn, pitch)) = shot_view {
             cam.orbit = turn;
             cam.pitch = pitch;
+        }
+        if let Some(script) = summoning.as_ref().filter(|_| pet_demo && shot_view.is_none()) {
+            cam.orbit = script.orbit();
+            cam.pitch = -16.0;
         }
         if let Some(turn) = quest_check
             .cam_orbit()

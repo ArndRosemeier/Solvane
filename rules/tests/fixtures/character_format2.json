@@ -1,0 +1,48 @@
+{
+  "format": 2,
+  "game": "0.308",
+  "saved_at": 1797062400,
+  "name": "Aeris",
+  "people": "elf",
+  "class": "magician",
+  "deity": null,
+  "level": 16,
+  "xp": 97,
+  "boss_rewards": ["war_chief_ironmaw"],
+  "look": {
+    "body": "f",
+    "height_m": 1.76,
+    "face_seed": 13,
+    "skin_tone": 0.0,
+    "hair_colour": "#5a3b22",
+    "eye_colour": "#4f7a55"
+  },
+  "inventory": {
+    "owner": { "class": "magician", "level": 16 },
+    "worn": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
+    "pack": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
+    "bags": [null, null, null, null],
+    "bag_cells": [[], [], [], []],
+    "coin": 43,
+    "vault": [],
+    "id_base": 281474976710656,
+    "next": 0
+  },
+  "standing": {},
+  "home_world": "Veridia",
+  "place": {
+    "world": "Veridia",
+    "map": "veridia",
+    "feet": [32.0, 6.5, 95.0],
+    "yaw_deg": 45.0
+  },
+  "bind": null,
+  "played_s": 3200,
+  "bars": {
+    "slots": [
+      ["elemental_bolt", "summon_elemental", null, null, null, null, null, null],
+      [null, null, null, null, null, null, null, null]
+    ],
+    "known": ["elemental_bolt", "summon_elemental"]
+  }
+}

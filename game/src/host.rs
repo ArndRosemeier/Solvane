@@ -249,11 +249,13 @@ pub enum Refused {
     ChoosePlace,
     NoOne,
     NoFallen,
+    NoPet,
 }
 
 impl Refused {
     pub fn message(self) -> &'static str {
         match self {
+            Refused::NoPet => "You need a living pet",
             Refused::NoOne => "There is no one by that name here",
             Refused::NoFallen => "There is no fallen ally near to raise",
             Refused::InTheAir => "You are in the air",
@@ -291,6 +293,7 @@ impl Refused {
             R::Range => Refused::OutOfRange,
             R::Sight => Refused::CantSee,
             R::Silenced => Refused::Silenced,
+            R::NoPet => Refused::NoPet,
             R::NoTarget => Refused::NoTarget,
             R::Disabled | R::Moving | R::Requirement | R::Form => Refused::CantNow,
         }
@@ -636,6 +639,15 @@ pub struct Avatar {
     pub exchange: Option<exchange::Exchange>,
     /// Who they are raising with the resurrection being cast (host_death.rs).
     pub raising: Option<(String, PlayerId)>,
+}
+
+impl Avatar {
+    /// Where a following or freshly restored pet stands beside its owner.
+    fn pet_place(&self) -> [f32; 3] {
+        let [x, y, z] = self.feet;
+        let (sin, cos) = self.yaw_deg.to_radians().sin_cos();
+        [x + 1.45 * cos - 0.65 * sin, y, z - 1.45 * sin - 0.65 * cos]
+    }
 }
 
 /// A made character's looks, for drawing them on other players' screens.
@@ -1605,30 +1617,35 @@ impl Host {
         }
     }
 
-    /// Between fights keep summons beside the owner, including after travel.
-    /// The fight owns pursuit, attacks, crowd control and the active pet id.
+    /// The fight steers a pet in pursuit. Otherwise it walks beside the
+    /// owner, or rejoins them after travel instead of fighting across the map.
     fn follow_pets(&mut self) {
         for p in self.players.values() {
-            let Some(id) = self.fight.pet_of(p.unit) else { continue };
-            if !self.fight.unit(p.unit).alive() {
-                self.fight.lay_dead(id);
+            let Some(id) = self.fight.pet_of(p.unit) else {
                 continue;
-            }
+            };
             let pet = self.fight.unit(id);
+            let [x, y, z] = pet.pos();
             if pet.engaged() && pet.target().is_some_and(|t| self.fight.unit(t).alive()) {
+                // Allow the full selection range for a ranged owner's pull.
+                if self.fight.distance(p.unit, id) <= TAB_RANGE_M {
+                    continue;
+                }
+                self.fight.disengage(id);
+                self.fight.clear_target(id);
+            }
+            if !self.fight.can_follow(id) {
                 continue;
             }
-            let [x, y, z] = pet.pos();
-            let (sin, cos) = p.yaw_deg.to_radians().sin_cos();
-            let dx = p.feet[0] + 1.45 * cos - 0.65 * sin - x;
-            let dz = p.feet[2] - 1.45 * sin - 0.65 * cos - z;
+            let [tx, ty, tz] = p.pet_place();
+            let (dx, dz) = (tx - x, tz - z);
             let dist = dx.hypot(dz);
-            let scale = if dist > 24.0 || (y - p.feet[1]).abs() > 5.0 {
+            let scale = if dist > 24.0 || (y - ty).abs() > 5.0 {
                 1.0
             } else {
-                (self.speeds.run_mps * 1.15 / TICK_HZ / dist.max(0.01)).min(1.0)
+                (self.fight.speed(id) * 1.15 / TICK_HZ / dist.max(0.01)).min(1.0)
             };
-            self.fight.set_pos(id, [x + dx * scale, p.feet[1], z + dz * scale]);
+            self.fight.set_pos(id, [x + dx * scale, ty, z + dz * scale]);
         }
     }
 
@@ -2420,6 +2437,143 @@ mod tests {
             points: vec![[10.0, 0.0]],
         }];
         Host::new(rules(), OpenGround, "Downs", sites)
+    }
+
+    #[test]
+    fn pet_summons_reach_guests_and_leave_with_their_owners() {
+        let mut h = host();
+        let me = h.join("Observer", [0.0; 3], 0.0);
+        let mut publisher = Publisher::new();
+        let snap = publisher.snapshot(&h, 0.0);
+        let mut guest =
+            Host::from_snapshot(rules(), OpenGround, "Downs", vec![], None, &snap, me).unwrap();
+        for (class, race, level, spell, kind) in [
+            ("magician", "elf", 1, "summon_elemental", "earth_elemental"),
+            (
+                "magician",
+                "elf",
+                1,
+                "summon_air_elemental",
+                "air_elemental",
+            ),
+            (
+                "magician",
+                "elf",
+                1,
+                "summon_fire_elemental",
+                "fire_elemental",
+            ),
+            (
+                "magician",
+                "elf",
+                1,
+                "summon_water_elemental",
+                "water_elemental",
+            ),
+            (
+                "enchanter",
+                "elf",
+                5,
+                "summon_mirror_thrall",
+                "mirror_thrall",
+            ),
+            (
+                "necromancer",
+                "human",
+                3,
+                "animate_bone_servant",
+                "bone_servant",
+            ),
+            ("shaman", "orc", 16, "call_spirit_wolf", "spirit_wolf"),
+            (
+                "shadowknight",
+                "orc",
+                16,
+                "raise_bone_vanguard",
+                "bone_vanguard",
+            ),
+        ] {
+            let who = h
+                .join_as(class, Kit::new(class, race, level), [0.0; 3], 0.0)
+                .unwrap();
+            let owner = h.players[&who].unit;
+            h.apply_intent(who, Intent::UseAbility(spell.into()));
+            // Advance past the cast without simulating several seconds.
+            h.fight.set_time(h.fight.time() + 4.0);
+            h.tick();
+            let pet = h.fight.pet_of(owner).unwrap_or_else(|| panic!("{spell}"));
+            let tick = publisher.tick(&h, &h.events, 0.0);
+            let bytes = serde_json::to_vec(&tick).unwrap();
+            guest
+                .apply_tick(&serde_json::from_slice(&bytes).unwrap(), me)
+                .unwrap();
+            h.take_events();
+            assert_eq!(guest.fight.pet_of(owner), Some(pet));
+            assert_eq!(guest.fight.unit(pet).owner(), Some(owner));
+            assert_eq!(guest.fight.unit(pet).pet_kind(), Some(kind));
+            assert_eq!(guest.fight.pet_of(h.players[&me].unit), None);
+            // Even a position-only change must reach the guest on this
+            // tick. Summons have no separate body in the seen stream.
+            h.tick();
+            guest.apply_tick(&publisher.tick(&h, &[], 0.0), me).unwrap();
+            assert_eq!(guest.fight.unit(pet).pos(), h.fight.mirror(pet).pos);
+            assert!(h.leave(who));
+            guest.apply_tick(&publisher.tick(&h, &[], 0.0), me).unwrap();
+            assert!(!guest.fight.unit(pet).alive());
+            assert!(guest.fight.pet_of(owner).is_none());
+            assert!(guest.player(who).is_none());
+        }
+    }
+
+    #[test]
+    fn pet_returns_after_combat_and_travel_and_dies_with_owner() {
+        struct Hill;
+        impl Space for Hill {
+            fn distance(&self, a: Pos, b: Pos) -> f32 {
+                OpenGround.distance(a, b)
+            }
+            fn ground_y(&self, [x, _, _]: Pos) -> f32 {
+                x * 0.5
+            }
+        }
+        let mut h = Host::new(rules(), Hill, "Downs", vec![]);
+        let who = h
+            .join_as("Ava", Kit::new("magician", "elf", 1), [0.0; 3], 0.0)
+            .unwrap();
+        let owner = h.players[&who].unit;
+        let pet = h.fight.restore_pet(owner, "earth_elemental").unwrap();
+        let foe = h
+            .spawn_mob("redjaw_scout", 1, [9.0, 4.5, 0.0], 0.0, 0, 0)
+            .unwrap();
+        h.apply_intent(who, Intent::Target(Some(foe as u32)));
+        h.fight.aggro(foe, owner);
+        let before = h.fight.distance(pet, foe);
+        h.tick();
+        assert!(h.fight.distance(pet, foe) < before);
+        // Only a pet takes the floor from the fight. Regular bodies keep
+        // Engine's reported height. A pet left at the old Y cannot swing.
+        assert!(h.fight.unit(pet).pos()[1] > 0.0);
+        assert_eq!(h.fight.unit(foe).pos()[1], 4.5);
+        h.fight.set_pos(pet, [8.0, 0.0, 0.0]);
+        h.tick();
+        assert!(h.take_events().iter().any(|e| matches!(e.event,
+            Event::Fight(FightEvent::Swing { unit, target }) if unit == pet && target == foe)));
+        h.apply_intent(who, Intent::Cheat(Cheat::KillTarget));
+        h.tick();
+        assert!(h.fight.distance(owner, pet) < 8.0);
+        assert_eq!(h.fight.pet_of(owner), Some(pet));
+        let next = h
+            .spawn_mob("redjaw_scout", 1, [7.0, 0.0, 0.0], 0.0, 1, 0)
+            .unwrap();
+        h.apply_intent(who, Intent::Target(Some(next as u32)));
+        h.fight.aggro(next, owner);
+        h.put_player(who, [150.0, 2.0, 0.0], 180.0);
+        h.tick();
+        assert!(h.fight.distance(owner, pet) < 2.0);
+        assert_eq!(h.fight.unit(pet).target(), None);
+        h.apply_intent(who, Intent::Cheat(Cheat::Die));
+        assert_eq!(h.fight.pet_of(owner), None);
+        assert!(!h.fight.unit(pet).alive());
     }
 
     #[test]

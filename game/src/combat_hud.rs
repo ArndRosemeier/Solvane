@@ -158,6 +158,39 @@ impl CombatHud {
         })
     }
 
+    /// Prime the skin's procedural textures on the loading frame. Its cache
+    /// keys include the design scale. The first cooldown otherwise paints
+    /// the frost from scratch on the very frame a summon arrives.
+    pub fn warm_combat(&self, frame: &Frame) {
+        let ui = frame.ui.skin(&self.skin, frame.time).design_height(900.0);
+        let off = pos2(-3000.0, -3000.0);
+        ui.hotbar(
+            "warm_cooldown",
+            &Hotbar {
+                center: off,
+                radius: 1500.0,
+                spread_deg: 1.4,
+                slots: &[AbilitySlot {
+                    cooldown_left: 1.0,
+                    cooldown_total: 2.0,
+                    usable: true,
+                    ..Default::default()
+                }],
+                gcd: 0.0,
+                cast: None,
+            },
+        );
+        ui.log(Rect::from_min_size(off, vec2(360.0, 150.0)), &[]);
+        ui.target(
+            "warm_target",
+            off,
+            &Target {
+                health: 1.0,
+                ..Default::default()
+            },
+        );
+    }
+
     pub fn say(&mut self, line: String, style: &'static str) {
         self.log.push((line, style));
         if self.log.len() > 60 {
@@ -341,12 +374,32 @@ impl CombatHud {
             }
         }
 
+        // A summon has no party seat. Keep its health visible for mending.
+        let party_y = if let Some((name, health)) = &v.pet {
+            let y = if v.pips.is_some() { 282.0 } else { 246.0 };
+            ui.label_colored(
+                pos2(112.0, y),
+                Align2::CENTER_CENTER,
+                &format!("{name}  {:.0}%", 100.0 * health),
+                "small",
+                ui.skin().color("text"),
+            );
+            ui.notched_bar(
+                Rect::from_center_size(pos2(112.0, y + 16.0), vec2(160.0, 7.0)),
+                *health,
+                10,
+            );
+            y + 86.0
+        } else {
+            320.0
+        };
+
         // The party under the player (F2..F5 order).
         if show_party {
             for (i, (m, img)) in input.party.iter().zip(&party_images).enumerate().take(5) {
                 let hit = ui.portrait(
                     ("party", m.unit),
-                    pos2(80.0, 320.0 + i as f32 * 112.0),
+                    pos2(80.0, party_y + i as f32 * 112.0),
                     &Portrait {
                         image: Some(img.as_str()),
                         radius: 30.0,

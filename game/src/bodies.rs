@@ -838,7 +838,7 @@ impl CreatureModels {
                 }
                 let hit_s = model
                     .find_clip(&clips.attack)
-                    .map_or(0.4, |c| c.duration * looks.hit_at);
+                    .map_or(0.4, |c| c.duration * ml.hit_at.unwrap_or(looks.hit_at));
                 let height_m = ml.height_m.unwrap_or_else(|| model_height(&model)) * ml.scale;
                 models.insert(
                     id.clone(),

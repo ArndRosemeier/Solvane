@@ -75,6 +75,15 @@ impl Host {
         // A stone left in another world is recalled; one here keeps the echo.
         self.recall_foreign_stone(who);
         self.refit(who);
+        // Validate after refit: a guest can only bring a summon they have
+        // actually learned. A stale pet id must not strand the character.
+        if let Some(kind) = &save.pet {
+            let p = &self.players[&who];
+            match self.fight.restore_pet(p.unit, kind) {
+                Ok(id) => self.fight.set_pos(id, p.pet_place()),
+                Err(e) => crate::glog!("solvane: cannot restore summon for {}: {e}", p.name),
+            }
+        }
         Ok(who)
     }
 
@@ -106,6 +115,11 @@ impl Host {
         out.gravestone = p.kit.gravestone.clone();
         out.untrained = p.kit.untrained.clone();
         out.buyback = p.buyback.clone();
+        out.pet = self
+            .fight
+            .pet_of(p.unit)
+            .and_then(|id| self.fight.unit(id).pet_kind())
+            .map(str::to_owned);
         // A guest's mirror contains the host's coordinates, even if both maps
         // have the same name. Keep the cloned home locations through every save.
         if !self.is_mirror() {
@@ -266,6 +280,66 @@ mod tests {
             seed: 5,
         };
         rules().new_character(&n, "test", 1).unwrap()
+    }
+
+    #[test]
+    fn pet_save_restores_only_the_current_living_summon() {
+        use crate::intent::Intent;
+        use solvane_rules::fight::Cause;
+
+        let r = rules();
+        let mut h = Host::new(r, OpenGround, "Downs", vec![]);
+        let mut base = grakka();
+        base.level = 16;
+        base.inventory.owner.level = 16;
+        h.join("Observer", [0.0; 3], 90.0);
+        let who = h.join_saved(&base, [0.0; 3], 0.0).unwrap();
+        let owner = h.player(who).unwrap().unit;
+        let cast = Intent::UseAbility("call_spirit_wolf".into());
+        h.apply_intent(who, cast.clone());
+        h.fight.set_time(4.0);
+        h.tick();
+        let first = h.fight.pet_of(owner).unwrap();
+        let mut publisher = Publisher::new();
+        let snap = publisher.snapshot(&h, 0.0);
+        let mut guest =
+            Host::from_snapshot(r, OpenGround, "Downs", vec![], None, &snap, who).unwrap();
+        // A rejected recast keeps the existing pet. A legal one replaces
+        // it in one update, including on an already connected guest.
+        h.fight.refill(owner);
+        h.apply_intent(who, cast.clone());
+        assert!(h
+            .take_events()
+            .iter()
+            .any(|e| matches!(e.event, crate::host::Event::Refused { .. })));
+        assert_eq!(h.fight.pet_of(owner), Some(first));
+        h.fight.set_time(40.0);
+        h.apply_intent(who, cast);
+        h.fight.set_time(44.0);
+        h.tick();
+        let second = h.fight.pet_of(owner).unwrap();
+        assert_ne!(first, second);
+        h.fight.harm(second, 5.0, Cause::Swing);
+        guest
+            .apply_tick(&publisher.tick(&h, &[], 0.0), who)
+            .unwrap();
+        assert_eq!(guest.fight.pet_of(owner), Some(second));
+        assert!(!guest.fight.unit(first).alive());
+        assert!(guest.fight.unit(second).hp() < guest.fight.max_hp(second));
+        let save = |host: &Host, who, base: &CharacterSave| {
+            host.character_save(who, base, "Veridia", "veridia", 0.0, 0, "test")
+                .unwrap()
+        };
+        let saved = CharacterSave::from_json(&save(&guest, who, &base).to_json(), "test").unwrap();
+        assert_eq!(saved.pet.as_deref(), Some("spirit_wolf"));
+        let mut back = Host::new(r, OpenGround, "Downs", vec![]);
+        let who = back.join_saved(&saved, [80.0, 3.0, 5.0], 90.0).unwrap();
+        let p = back.player(who).unwrap();
+        let wolf = back.fight.pet_of(p.unit).unwrap();
+        assert_eq!(back.fight.unit(wolf).pos(), p.pet_place());
+        assert_eq!(back.fight.unit(wolf).hp(), back.fight.max_hp(wolf));
+        back.fight.harm(wolf, back.fight.max_hp(wolf), Cause::Swing);
+        assert_eq!(save(&back, who, &saved).pet, None);
     }
 
     #[test]

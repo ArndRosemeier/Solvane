@@ -370,6 +370,9 @@ pub struct Damage {
     pub amount: Amount,
     #[serde(rename = "type")]
     pub dtype: DamageType,
+    /// Use the living summon's attack type, falling back to `dtype`.
+    #[serde(default)]
+    pub use_pet_damage_type: bool,
     /// Number of separate hits (each rolls hit and crit on its own).
     #[serde(default = "one_u32")]
     pub hits: u32,
@@ -393,6 +396,8 @@ pub struct Damage {
 #[serde(deny_unknown_fields)]
 pub struct Heal {
     pub amount: Amount,
+    #[serde(default)]
+    pub no_threat: bool,
     #[serde(default = "default_heal_who")]
     pub on: Who,
 }
@@ -570,6 +575,9 @@ pub struct MovementFx {
 #[derive(Deserialize, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct CleanseFx {
+    /// Remove at most this many matching statuses, or all if omitted.
+    #[serde(default)]
+    pub limit: Option<usize>,
     #[serde(default = "default_heal_who")]
     pub on: Who,
     /// Removes statuses with any of these tags.
@@ -1115,6 +1123,8 @@ pub struct PetDef {
     #[serde(default)]
     pub palettes: Vec<PaletteStep>,
     #[serde(default)]
+    pub passives: Vec<StatusDef>,
+    #[serde(default)]
     pub abilities: Vec<Ability>,
     #[serde(default)]
     pub rotation: Vec<RotationStep>,
@@ -1134,6 +1144,8 @@ pub struct MobsFile {
 #[derive(Deserialize, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct PetRules {
+    /// Melee contact distance and stopping distance for a pursuing summon.
+    pub melee_reach_m: f32,
     pub power: String,
     pub commands: Vec<String>,
     pub default_stance: String,

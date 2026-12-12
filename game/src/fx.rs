@@ -106,13 +106,16 @@ impl FxTable {
     }
 
     /// The effect an ability shows when it goes off, if any.
-    pub fn spell(&self, a: &Ability) -> Option<&str> {
+    pub fn spell(&self, fight: &Fight, user: UnitId, a: &Ability) -> Option<&str> {
         let name = match self.abilities.get(&a.id) {
             Some(n) => n.as_str(),
             None if !a.spell => return None,
             None if a.effects.heal.is_some() && a.effects.damage.is_none() => &self.heal,
             None => match &a.effects.damage {
-                Some(d) => self.damage.get(&damage_key(d.dtype))?.as_str(),
+                Some(d) => self
+                    .damage
+                    .get(&damage_key(fight.damage_type(user, d)))?
+                    .as_str(),
                 None if a.target == TargetKind::Enemy => &self.hex,
                 None => return None,
             },
@@ -157,7 +160,7 @@ impl FxTable {
     }
 }
 
-fn damage_key(t: solvane_rules::data::DamageType) -> String {
+pub(crate) fn damage_key(t: solvane_rules::data::DamageType) -> String {
     serde_json::to_value(t)
         .ok()
         .and_then(|v| v.as_str().map(str::to_string))
@@ -196,8 +199,14 @@ impl SpellFx {
 
     /// Seconds from `ability` going off at `distance_m` to its impact, when
     /// its effect flies.
-    pub fn travel_s(&self, ability: &Ability, distance_m: f32) -> Option<f32> {
-        let fx = self.effects.get(self.table.spell(ability)?)?;
+    pub fn travel_s(
+        &self,
+        fight: &Fight,
+        user: UnitId,
+        ability: &Ability,
+        distance_m: f32,
+    ) -> Option<f32> {
+        let fx = self.effects.get(self.table.spell(fight, user, ability)?)?;
         Some(fx.travel_time(distance_m))
     }
 
@@ -252,7 +261,9 @@ impl SpellFx {
                 } else {
                     bodies.get(*target)
                 };
-                let (Some(to), Some(name)) = (to, self.table.spell(&a).map(str::to_string)) else {
+                let (Some(to), Some(name)) =
+                    (to, self.table.spell(fight, *unit, &a).map(str::to_string))
+                else {
                     return;
                 };
                 let play = between(from, to)
@@ -282,7 +293,9 @@ impl SpellFx {
                 } else {
                     bodies.get(*target)
                 };
-                let (Some(to), Some(name)) = (to, self.table.spell(&a).map(str::to_string)) else {
+                let (Some(to), Some(name)) =
+                    (to, self.table.spell(fight, *unit, &a).map(str::to_string))
+                else {
                     return;
                 };
                 let play = between(from, to).power(self.table.power(a.level));
@@ -516,11 +529,21 @@ mod tests {
             );
         }
         let rules = Rules::load(game().join("../data")).unwrap();
+        let mut fight = Fight::new(&rules, 1, 0.05);
+        let caster = fight.add_unit(
+            rules.pet_sheet("earth_elemental", 1).unwrap(),
+            solvane_rules::Side::Players,
+            0.0,
+        );
         let mut statuses = 0;
         for (class, c) in &rules.classes {
             for a in &c.abilities {
-                if a.spell && a.target == TargetKind::Enemy {
-                    assert!(t.spell(a).is_some(), "{class} {} has no effect", a.id);
+                if a.spell && (a.target == TargetKind::Enemy || a.effects.summon.is_some()) {
+                    assert!(
+                        t.spell(&fight, caster, a).is_some(),
+                        "{class} {} has no effect",
+                        a.id
+                    );
                 }
                 if let Some(d) = &a.effects.damage {
                     if a.spell {

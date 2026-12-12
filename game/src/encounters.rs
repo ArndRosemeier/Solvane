@@ -326,6 +326,9 @@ pub fn check_camp(c: &Camp, rules: &Rules, looks: &CreatureLooks) -> Result<(), 
 pub struct ModelLook {
     pub walk_mps: f32,
     pub run_mps: f32,
+    /// Fraction of this model’s attack clip at which contact occurs.
+    #[serde(default)]
+    pub hit_at: Option<f32>,
     #[serde(default = "one")]
     pub scale: f32,
     /// A colour (sRGB) its whole coat is multiplied by when it loads: a
@@ -383,6 +386,9 @@ fn one() -> f32 {
 pub struct CreatureLook {
     /// Models it is drawn with, varied by spawn (the n-th mob takes the n-th).
     pub models: Vec<String>,
+    /// Optional medium specific to this kind, e.g. a spirit using a living wolf's rig.
+    #[serde(default)]
+    pub volumes: Option<Vec<crate::fx_bodies::VolumeLook>>,
 }
 
 #[derive(Deserialize, Clone, Debug, PartialEq)]
@@ -422,7 +428,19 @@ impl CreatureLooks {
             }
         }
         for (id, m) in &looks.models {
-            for (i, v) in m.volumes.iter().enumerate() {
+            if !(0.0..=1.0).contains(&m.hit_at.unwrap_or(looks.hit_at)) {
+                return Err(EncounterError(format!(
+                    "model look {id}: hit_at must be a fraction"
+                )));
+            }
+        }
+        let by_model = looks.models.iter().map(|(id, m)| (id, &m.volumes));
+        let by_kind = looks
+            .creatures
+            .iter()
+            .filter_map(|(id, c)| c.volumes.as_ref().map(|v| (id, v)));
+        for (id, volumes) in by_model.chain(by_kind) {
+            for (i, v) in volumes.iter().enumerate() {
                 v.volume(1.0, 1.0)
                     .validate()
                     .map_err(|e| EncounterError(format!("model look {id}: volume {i}: {e}")))?;
@@ -441,6 +459,14 @@ impl CreatureLooks {
             }
         }
         Ok(looks)
+    }
+
+    /// One resolver for camp and summoned bodies sharing a rig.
+    pub fn volumes_of(&self, creature: &str, model: &str) -> &[crate::fx_bodies::VolumeLook] {
+        self.creatures[creature]
+            .volumes
+            .as_deref()
+            .unwrap_or_else(|| &self.models[model].volumes)
     }
 
     pub fn models_of(&self, creature: &str) -> Result<&[String], EncounterError> {
@@ -462,6 +488,23 @@ mod tests {
 
     fn data() -> PathBuf {
         PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data")
+    }
+
+    #[test]
+    fn summoned_elementals_have_their_own_timed_models() {
+        let looks = CreatureLooks::load(&data().join("looks/creatures.json")).unwrap();
+        for element in ["earth", "fire", "air", "water"] {
+            let kind = format!("{element}_elemental");
+            let id = format!("creature_{kind}");
+            assert_eq!(looks.models_of(&kind).unwrap(), &[id.as_str()]);
+            let model = &looks.models[&id];
+            assert!(model.glb.is_none() && model.file.is_none());
+            assert!(model.hit_at.is_some_and(|t| t > 0. && t < 1.));
+            assert!(model.run_mps > model.walk_mps && model.walk_mps > 0.);
+            assert!(!looks.volumes_of(&kind, &id).is_empty());
+        }
+        assert!(!looks.volumes_of("spirit_wolf", "grey-wolf").is_empty());
+        assert!(looks.volumes_of("grey_timber_wolf", "grey-wolf").is_empty());
     }
 
     #[test]

@@ -362,6 +362,14 @@
     "pheasant": {"swing": "combat/swing_claw", "surface": "flesh", "fall": "combat/body_fall_beast", "hit": "combat/hit_claw", "hurt": "voice/pheasant_flush", "death": "voice/pheasant_flush"}
   },
   "creatures": {
+    "earth_elemental": {"family": "construct"},
+    "fire_elemental": {"family": "elemental_fire"},
+    "air_elemental": {"family": "elemental_storm"},
+    "water_elemental": {"family": "elemental_frost"},
+    "mirror_thrall": {"family": "spectral"},
+    "bone_servant": {"family": "skeleton"},
+    "bone_vanguard": {"family": "skeleton"},
+    "spirit_wolf": {"family": "beast"},
     "redjaw_pup": {"pitch": 1.35},
     "redjaw_bone_cackler": {"pitch": 1.12},
     "razorback_boar": {"family": "boar"},
@@ -382,6 +390,7 @@
   },
   "spells": {
     "cast": {
+      "blunt": "spell/cast_nature",
       "fire": "spell/cast_fire",
       "cold": "spell/cast_frost",
       "poison": "spell/cast_poison",
@@ -427,6 +436,7 @@
       "blunt": "spell/tick_bleed"
     },
     "channel": {
+      "blunt": "spell/channel_nature",
       "fire": "spell/channel_elemental",
       "cold": "spell/channel_elemental",
       "poison": "spell/channel_dark",

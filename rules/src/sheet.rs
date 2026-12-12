@@ -634,6 +634,7 @@ impl Rules {
         let cv = &self.mobs.curves;
         let lv = level as f32;
         let scale = p.power * p.damage;
+        let reach = self.mobs.pet_rules.melee_reach_m;
         Ok(Sheet {
             name: format!("{} L{}", p.name, level),
             level,
@@ -664,7 +665,7 @@ impl Rules {
             regen_pct: 0.0,
             pools: vec![],
             pool_max: BTreeMap::new(),
-            reach: cv.reach,
+            reach,
             move_speed: self.combat.run_speed,
             immune: vec![],
             weakness: BTreeMap::new(),
@@ -678,7 +679,7 @@ impl Rules {
                 .collect(),
             rotation: p.rotation.clone(),
             behaviour: Behaviour {
-                preferred_range: cv.reach,
+                preferred_range: reach,
                 kite: false,
                 kite_from_delta: None,
             },
@@ -688,7 +689,7 @@ impl Rules {
                 1.0
             },
             rank: None,
-            passives: vec![],
+            passives: p.passives.clone(),
             power: Power::default(),
             augments: BTreeMap::new(),
             over_power: 0.0,

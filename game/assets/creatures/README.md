@@ -11,6 +11,10 @@ outputs to the project.
 
 | File | Bestiary creature | From |
 | --- | --- | --- |
+| `creature_earth_elemental.glb` | earth_elemental (summon) | AssetGenerator #269, built 2026-12-12 |
+| `creature_fire_elemental.glb` | fire_elemental (summon) | AssetGenerator #269, built 2026-12-12 |
+| `creature_air_elemental.glb` | air_elemental (summon) | AssetGenerator #269, built 2026-12-12 |
+| `creature_water_elemental.glb` | water_elemental (summon) | AssetGenerator #269, built 2026-12-12 |
 | `creature_redjaw_gnoll.glb`, `creature_redjaw_gnoll_ashpelt.glb` | redjaw_scout | AssetGenerator 2026-12-06 |
 | `creature_redjaw_pup.glb` | redjaw_pup | AssetGenerator 2026-12-06 |
 | `creature_redjaw_shaman.glb` | redjaw_bone_cackler | AssetGenerator 2026-12-06 |

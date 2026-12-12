@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.310 (2026-12-12)
+- **Elemental summons.** Magicians can call Earth, Fire, Air or Water from level 1. Each has a separate body, gait and strike. All four calls share a 15-second cooldown. Earth draws attacks, Fire burns attackers, Air interrupts casts and Water deals sustained damage. Elemental Bolt follows the active summon.
+- **Close combat.** Summons move into reach before swinging. Spirit Wolf interrupts casters and leaves a bleeding bite. The first cooldown prepares its artwork during loading.
+- **Pet care.** See your pet's health under your portrait. Spells that require a living pet now say so. Summons follow, fight, return and level with their owners, including guests. Save format 3 remembers a living summon and restores it at full health. Older characters start without one. Older game versions cannot open format 3 saves.
+
 ## 0.309 (2026-12-12)
 - **Forest spiders walk without jittering legs** (Arnd): the leg IK that bakes their clips in AssetGenerator twisted a leg half a turn whenever its femur folded more than 90 degrees from the hip-foot line, so in Walk, Run and Attack the legs flipped back and forth between frames. Fixed at the source (AssetGenerator PR 268) and both spiders (brown and red, and Widow Nettlecoil) rebuilt: the largest turn of any leg bone between frames is now 9 degrees walking and 17 running, down from 180.
 
