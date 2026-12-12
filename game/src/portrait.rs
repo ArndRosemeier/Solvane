@@ -17,18 +17,75 @@ pub struct Portrait {
     variation: f32,
     roughness: f32,
     detail: f32,
+    stubble: Option<Stubble>,
     pub tunic: String,
     pub trim: String,
 }
 
+/// Two older Actors scans include shaved whiskers in the base colour. Only
+/// match the specified body and source texture, so a fresh scan needs no edit.
+/// The swatch is local skin from the same head, before any palette changes.
+#[derive(Clone, Debug, Deserialize, PartialEq)]
+struct Stubble {
+    body: String,
+    texture: String,
+    skin: [u8; 3],
+    jaw: bool,
+}
+
+impl Stubble {
+    // Shared head UV layout. Feather the upper lip and chin around the mouth,
+    // with an optional wider patch up the jaw. Leave lips and nostrils intact.
+    fn weight(&self, u: f32, v: f32) -> f32 {
+        fn ramp(t: f32, lo: f32, hi: f32) -> f32 {
+            let f = ((t - lo) / (hi - lo)).clamp(0.0, 1.0);
+            f * f * (3.0 - 2.0 * f)
+        }
+        let x = (u - 0.5).abs();
+        let lips = (x / 0.09).powi(2) + ((v - 0.586) / 0.04).powi(2);
+        let surround = ramp(v, 0.516, 0.534);
+        let mouth = (1.0 - ramp(x, 0.110, 0.158)) * (1.0 - ramp(v, 0.687, 0.744));
+        let jaw = if self.jaw {
+            ramp(v, 0.435, 0.630)
+                * (1.0 - ramp(x, 0.243, 0.320))
+                * (1.0 - ramp(v + x * x, 0.740, 0.825))
+        } else {
+            0.0
+        };
+        0.78 * ramp(lips, 1.0, 1.42) * (mouth * surround).max(jaw * ramp(x + v, 0.606, 0.680))
+    }
+
+    fn soften(&self, map: &mut AlbedoMap) {
+        let w = map.width as usize;
+        let h = map.height as usize;
+        for y in h * 43 / 100..h * 83 / 100 {
+            let row = &mut map.rgba[y * w * 4..(y + 1) * w * 4];
+            for (x, pixel) in row.chunks_exact_mut(4).enumerate() {
+                let weight = self.weight((x as f32 + 0.5) / w as f32, (y as f32 + 0.5) / h as f32);
+                if weight > 0.0 {
+                    for (c, target) in pixel.iter_mut().zip(self.skin) {
+                        *c = (*c as f32 + weight * (target as f32 - *c as f32)).round() as u8;
+                    }
+                }
+            }
+        }
+    }
+}
+
 impl Portrait {
     pub fn for_people(people: &str) -> EngineResult<Self> {
+        Self::for_export(people, "", "")
+    }
+
+    pub(crate) fn for_export(people: &str, body: &str, texture: &str) -> EngineResult<Self> {
         let mut table: BTreeMap<String, Self> =
             serde_json::from_str(include_str!("../../data/looks/portraits.json"))
                 .map_err(|e| EngineError::InvalidValue(format!("portraits.json: {e}")))?;
-        table
-            .remove(people)
-            .ok_or_else(|| EngineError::InvalidValue(format!("portraits.json: missing {people}")))
+        let mut p = table.remove(people).ok_or_else(|| {
+            EngineError::InvalidValue(format!("portraits.json: missing {people}"))
+        })?;
+        p.stubble = p.stubble.filter(|s| s.body == body && s.texture == texture);
+        Ok(p)
     }
 }
 
@@ -46,6 +103,11 @@ pub fn prepare(model: &mut AnimatedModel, profile: Option<&Portrait>) {
                 mesh.maps.look.through = p.through;
                 mesh.maps.normal_scale *= p.detail;
                 mesh.maps.roughness *= p.roughness;
+                if mesh.material == "head" {
+                    if let (Some(s), Some(map)) = (&p.stubble, &mut mesh.albedo) {
+                        s.soften(map);
+                    }
+                }
             }
         }
     }
@@ -243,6 +305,43 @@ pub fn personalise(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn only_the_affected_export_gets_its_local_stubble_repair() {
+        for (people, texture) in [("human", "134"), ("giantkin", "031")] {
+            for (body, id) in [("m", texture), ("f", "999"), ("f", "")] {
+                assert!(Portrait::for_export(people, body, id)
+                    .unwrap()
+                    .stubble
+                    .is_none());
+            }
+            let s = Portrait::for_export(people, "f", texture)
+                .unwrap()
+                .stubble
+                .unwrap();
+            assert!(s.weight(0.5, 0.54) > 0.5);
+            assert!(s.weight(0.5, 0.68) > 0.5);
+            assert_eq!(s.weight(0.28, 0.65) > 0.5, people == "human");
+            for (u, v) in [(0.5, 0.586), (0.46, 0.50), (0.34, 0.40), (0.5, 0.86)] {
+                assert_eq!(s.weight(u, v), 0.0);
+            }
+            let mut map = AlbedoMap {
+                width: 100,
+                height: 100,
+                rgba: [50, 36, 22, 127].repeat(10_000).into(),
+            };
+            let source = map.clone();
+            s.soften(&mut map);
+            assert_eq!(
+                &map.rgba[58 * 400 + 200..58 * 400 + 204],
+                &[50, 36, 22, 127]
+            );
+            let chin = 68 * 400 + 200;
+            assert!(map.rgba[chin] > source.rgba[chin] && map.rgba[chin] < s.skin[0]);
+            assert_eq!(source.rgba[chin], 50);
+            assert!(map.rgba.chunks_exact(4).all(|p| p[3] == 127));
+        }
+    }
+
     #[test]
     fn every_people_has_a_valid_finish() {
         for name in crate::character::PEOPLES {
