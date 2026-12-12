@@ -215,6 +215,8 @@ pub struct Economy {
 #[derive(Deserialize, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct XpDebt {
+    /// Deaths below this level leave no debt (Arnd, 2026-12-12).
+    pub from_level: u32,
     /// Debt per death as a share of the level's XP-to-next.
     pub per_death: f32,
     /// Most debt, as a share of the level's XP-to-next.
@@ -953,6 +955,9 @@ impl Rules {
     /// Ashen XP Debt after a death at `level` with `debt` already owed.
     pub fn debt_after_death(&self, level: u32, debt: f32) -> f32 {
         let d = &self.death.xp_debt;
+        if level < d.from_level {
+            return debt;
+        }
         let next = self.progression.xp_to_next(level, self.delta_row(0).xp);
         (debt + d.per_death * next).min(d.cap * next)
     }
