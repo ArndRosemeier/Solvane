@@ -277,7 +277,7 @@ impl Title {
         // and the flight must end with the loading screen's.
         world.set_camera_lens(fov, 0.05);
         let done = t >= TURN_S + FLY_S;
-        if done && std::env::var_os("ENGINE_VERIFY").is_some() {
+        if done && engine::env::verify_run() {
             eprintln!("solvane: the way in hands over at time {:.3}", frame.time);
         }
         Ok(done)

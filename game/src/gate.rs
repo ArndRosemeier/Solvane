@@ -368,17 +368,14 @@ impl Gate {
         let (tx, rx) = channel();
         self.results = Some(rx);
         let (land, spots) = (self.land.clone(), self.list.destinations.clone());
-        std::thread::Builder::new()
-            .name("gate destinations".into())
-            .spawn(move || {
-                engine::parallel::background_thread();
-                for (i, d) in spots.iter().enumerate() {
-                    if tx.send((i, land.stand(&d.spot))).is_err() {
-                        return;
-                    }
+        engine::parallel::spawn_background("gate destinations", move || {
+            for (i, d) in spots.iter().enumerate() {
+                if tx.send((i, land.stand(&d.spot))).is_err() {
+                    return;
                 }
-            })
-            .map_err(|e| format!("cannot start the gate's thread: {e}"))?;
+            }
+        })
+        .map_err(|e| format!("cannot start the gate's thread: {e}"))?;
         Ok(())
     }
 

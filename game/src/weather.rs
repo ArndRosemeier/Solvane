@@ -305,9 +305,7 @@ fn one() -> f32 {
 
 impl WeatherFile {
     pub fn load(path: &Path) -> Result<Self, String> {
-        let text = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
-        let file: Self =
-            serde_json::from_str(&text).map_err(|e| format!("{}: {e}", path.display()))?;
+        let file: Self = crate::data_file::read_json(path)?;
         file.validate()
             .map_err(|e| format!("{}: {e}", path.display()))?;
         Ok(file)
@@ -2239,17 +2237,13 @@ fn fnv1a_str(s: &str) -> u64 {
     h
 }
 
+/// The splitmix64 number after `x` (a step on a copy of the state).
 fn splitmix64(mut x: u64) -> u64 {
-    x = x.wrapping_add(0x9E37_79B9_7F4A_7C15);
-    let mut z = x;
-    z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
-    z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
-    z ^ (z >> 31)
+    engine::rng::splitmix64(&mut x)
 }
 
 fn hash_unit(x: u64) -> f32 {
-    let bits = splitmix64(x) >> 40;
-    bits as f32 / (1u32 << 24) as f32
+    engine::rng::unit_of_u64(splitmix64(x))
 }
 
 fn next_unit(state: &mut u64) -> f32 {

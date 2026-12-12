@@ -546,7 +546,7 @@ struct Shown {
 fn seed() -> u32 {
     static SEED: OnceLock<u32> = OnceLock::new();
     *SEED.get_or_init(|| {
-        if std::env::var_os("ENGINE_VERIFY").is_some() {
+        if engine::env::verify_run() {
             0
         } else {
             std::time::SystemTime::now()

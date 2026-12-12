@@ -158,7 +158,7 @@ fn root() -> PathBuf {
 }
 
 fn setting(name: &str) -> Option<String> {
-    std::env::var(name).ok().filter(|v| !v.trim().is_empty())
+    engine::env::text(name)
 }
 
 /// Whether this run is silent. Arnd (2026-12-08): test runs start mute.
@@ -173,7 +173,7 @@ fn muted() -> EngineResult<bool> {
             "SOLVANE_MUTE is `{other}`: use 1 (mute) or 0 (heard)"
         ))),
         None => {
-            Ok(std::env::var_os("ENGINE_VERIFY").is_some() || setting("SOLVANE_DEMO").is_some())
+            Ok(engine::env::verify_run() || setting("SOLVANE_DEMO").is_some())
         }
     }
 }
@@ -987,7 +987,7 @@ fn main() -> EngineResult<()> {
     // The player's settings (Settings screen; options.json beside the saves).
     // Test runs play on the defaults and keep nothing (SOLVANE_OPTIONS=<file>
     // gives them a file).
-    let test_run = std::env::var_os("ENGINE_VERIFY").is_some() || setting("SOLVANE_DEMO").is_some();
+    let test_run = engine::env::verify_run() || setting("SOLVANE_DEMO").is_some();
     let prefs = Rc::new(RefCell::new(
         Prefs::load(options::path(&default_save_root(), test_run)).map_err(bad)?,
     ));
@@ -1019,7 +1019,7 @@ fn main() -> EngineResult<()> {
     // out); SOLVANE_TITLE_PICK=continue shoots the shatter instead,
     // =settings opens the Settings screen over the room.
     let title_demo = demo.as_deref() == Some("title");
-    let direct = (std::env::var_os("ENGINE_VERIFY").is_some() || demo.is_some())
+    let direct = (engine::env::verify_run() || demo.is_some())
         && !front_demo
         && !title_demo;
     let mut front = if direct {
@@ -1264,13 +1264,10 @@ fn main() -> EngineResult<()> {
                     // continent, the start town's plan, the creature models)
                     // while this one keeps the window answering under the
                     // loading view; it is finished here once ready.
-                    let load = std::thread::Builder::new()
-                        .name("play load".into())
-                        .spawn(move || {
-                            engine::parallel::background_thread();
-                            prepare_play(rules, Some(c), front_demo, how)
-                        })
-                        .map_err(|e| bad(format!("play load thread: {e}")))?;
+                    let load = engine::parallel::spawn_background("play load", move || {
+                        prepare_play(rules, Some(c), front_demo, how)
+                    })
+                    .map_err(|e| bad(format!("play load thread: {e}")))?;
                     loading_play = Some(load);
                 }
                 return Ok(());
@@ -1357,7 +1354,7 @@ fn main() -> EngineResult<()> {
                 solvane_game::loading::way_in(&frame.ui, f.skin(), t.way_camera(world), frame.time);
                 // Its cost on the main thread (verify runs read it back).
                 let ms = t0.elapsed().as_secs_f32() * 1000.0;
-                if ms > way_ms && std::env::var_os("ENGINE_VERIFY").is_some() {
+                if ms > way_ms && engine::env::verify_run() {
                     eprintln!("solvane: the passage in the wall took {ms:.2} ms");
                 }
                 way_ms = way_ms.max(ms);
@@ -1532,12 +1529,10 @@ fn prepare_play(
     let map_towns = Arc::new(solvane_game::towns::MapTowns::new(continent.clone()));
     if let Some(id) = start_town_hint(&area, character.as_ref(), joining) {
         let towns = map_towns.clone();
-        std::thread::Builder::new()
-            .name("start town plan".into())
-            .spawn(move || {
-                towns.plan_of(&id);
-            })
-            .map_err(|e| bad(format!("start town plan thread: {e}")))?;
+        engine::parallel::spawn_background("start town plan", move || {
+            towns.plan_of(&id);
+        })
+        .map_err(|e| bad(format!("start town plan thread: {e}")))?;
     }
     // Which region a player stands in, and the towns one arrives at.
     let world_map = Arc::new(continent.map.clone());
@@ -1599,13 +1594,10 @@ fn prepare_play(
     let wonders_job = {
         let file = wonders_file.clone();
         let warrens = continent.dungeons.clone();
-        std::thread::Builder::new()
-            .name("wonders".into())
-            .spawn(move || {
-                engine::parallel::background_thread();
-                solvane_game::wonders::prepare(&file, &warrens)
-            })
-            .map_err(|e| bad(format!("wonders thread: {e}")))?
+        engine::parallel::spawn_background("wonders", move || {
+            solvane_game::wonders::prepare(&file, &warrens)
+        })
+        .map_err(|e| bad(format!("wonders thread: {e}")))?
     };
     let mut wonders_job = Some(wonders_job);
     let mut wonders: Option<solvane_game::wonders::Wonders> = None;
@@ -1670,7 +1662,7 @@ fn prepare_play(
     // The front-end demo plays no bot: it only enters, saves and loads back.
     let demo = !front_demo
         && setting("SOLVANE_DEMO")
-            .map_or_else(|| std::env::var_os("ENGINE_VERIFY").is_some(), |v| v != "0");
+            .map_or_else(engine::env::verify_run, |v| v != "0");
     // SOLVANE_DEMO=items: no walk and no long fight, only the items pass
     // (a one-hit gnoll in front of the player, its loot, the inventory screen).
     let items_demo = setting("SOLVANE_DEMO").is_some_and(|v| v == "items");
@@ -2615,7 +2607,7 @@ fn prepare_play(
     // so this only keeps the window answering (events, the progress bar);
     // verify runs (fixed 1/60 s frames, slow software GPU) take bigger steps.
     let load_budget =
-        std::time::Duration::from_millis(if std::env::var_os("ENGINE_VERIFY").is_some() {
+        std::time::Duration::from_millis(if engine::env::verify_run() {
             400
         } else {
             100
@@ -2861,7 +2853,7 @@ fn prepare_play(
             if let Session::Guest(g) = &mut session {
                 g.leave();
             }
-            if std::env::var_os("ENGINE_VERIFY").is_some() {
+            if engine::env::verify_run() {
                 return Err(bad(format!("co-op: {reason}")));
             }
             relaunch(Some(&format!("Back from co-op: {reason}.")));
@@ -5726,7 +5718,7 @@ fn prepare_play(
             }
             // Loading takes a varying number of frames: a co-op verify run
             // asks for plenty and ends here, once its checks have run.
-            if std::env::var_os("ENGINE_VERIFY").is_some() {
+            if engine::env::verify_run() {
                 world.request_exit();
             }
         }
