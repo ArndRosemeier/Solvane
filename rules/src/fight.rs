@@ -2772,7 +2772,11 @@ impl<'r> Fight<'r> {
     /// One rotation gate for rules actors and guests choosing an intent.
     fn rotation_allows(&self, id: UnitId, step: &RotationStep) -> bool {
         let u = &self.units[id];
-        (u.engaged || u.sheet.abilities.iter()
+        // A ranged guest can join an existing fight from outside melee reach.
+        // Inspecting a target or following a leader past an idle mob is safe.
+        let assisting = u.controlled && u.auto_attack
+            && self.selected_foe(id).is_some_and(|t| self.units[t].engaged);
+        (u.engaged || assisting || u.sheet.abilities.iter()
             .any(|a| a.id == step.ability && a.target == TargetKind::Caster))
             && step.when.iter().all(|c| self.check(id, u.target, c))
             && !self.kiting_forbids_cast(id, &step.ability)
