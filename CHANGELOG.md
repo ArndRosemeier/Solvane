@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.297 (2026-12-12)
+- **UI clicks never get lost, and every window is one kind of thing** (Arnd: cheat menu buttons sometimes dead, "a modal concept that is used everywhere"). The cause was in Engine: each skin click area was an egui Area named by its slot number in the frame, so a HUD part appearing or vanishing (target ring, hotbar, a tooltip) shifted the numbers and an old, stale area sat over the cheat menu's buttons and took the click (a test lost 162 of 200 clicks). Engine 0.296 replaces that with one input router: press, release, drag, drop, right click, wheel and Escape go to what is drawn on top, by drawing order, and `ui.window` gives every window a floor that keeps clicks and the wheel from the world, an optional modal dim, the round close button and Escape (topmost window first, then the game). Every Solvane window now uses it: cheat menu, pause and options (modal), inventory, loot, trade, player trade, bank, services, death, action bars, augments, quest talk and journal, wonders, world map, gate, place menu. The click-rule test refuses raw Escape, raw button reads and hand-made `.block(` floors (pockets.rs, neon's, still to move: issue #253).
+
 ## 0.296 (2026-12-12)
 - **Mobs stand where the game puts them** (the "mobs stand on the land" misses in town runs: 28 at Valenport, 40 in the vendors run). The check measured a mob against the bare land, while the mob loop lifts a mob afloat in deep water; a newly spawned mob also ignored the water. One height (`dungeon::body_y`: the land, a dungeon's floor, or afloat) now places mobs and checks them, and a verify run reports the first miss (`mob_land_gap_first`). PC run at Valenport: 220,178 checks, none failed.
 
