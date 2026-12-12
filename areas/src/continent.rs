@@ -740,7 +740,14 @@ impl Continent {
             let sd = self.map.seed ^ 0x6A11;
             let g = fbm2(sd, x / 26.0, z / 26.0, 3) * 0.5 + 0.5;
             let gully = smoothstep(0.55, 0.8, g) * (shore * 1.6 + 6.0);
-            let dc = dc - gully;
+            // Seen from afar: big coves bitten into the land every few
+            // hundred metres, and stretches where the cliff gives way to a
+            // steep green slope, so the coast is no single even wall.
+            let c = fbm2(sd ^ 11, x / 110.0, z / 110.0, 2) * 0.5 + 0.5;
+            let cove = smoothstep(0.62, 0.85, c) * 45.0;
+            let sl = fbm2(sd ^ 13, x / 180.0, z / 180.0, 2) * 0.5 + 0.5;
+            let shore = shore * (1.0 + 6.0 * smoothstep(0.58, 0.8, sl));
+            let dc = dc - gully - cove;
             let f = 0.3 + 0.35 * (fbm2(sd ^ 3, x / 70.0, z / 70.0, 2) * 0.5 + 0.5);
             let bench = 0.12 + 0.12 * (fbm2(sd ^ 7, x / 33.0, z / 33.0, 2) * 0.5 + 0.5);
             let lower = smoothstep(0.0, shore * f, dc) * f;
