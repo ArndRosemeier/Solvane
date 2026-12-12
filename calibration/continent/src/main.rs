@@ -208,6 +208,7 @@ fn main() -> EngineResult<()> {
         .filter(|_| std::env::var("CONT_AIR").map_or(true, |v| v != "off"));
     let mut air_follow: Option<solvane_game::look::AirFollow> = None;
     let mut mist = solvane_game::look::MistFollow::default();
+    let mut glade_fog = solvane_game::habitat_pockets::GladeFogFollow::default();
     let night_w = solvane_game::weather::sky_day_night(hour).0;
     let grade = suncoast_light.grade.at_night(night_w);
     let eye_brighter = suncoast_light.grade.eye_brighter_at_night(night_w);
@@ -433,6 +434,7 @@ fn main() -> EngineResult<()> {
                 })?;
             }
             mist.follow(world, &c, &light.mist, eye)?;
+            glade_fog.follow(world, &c, eye)?;
             if let Some(base) = &base_air {
                 let parts = c
                     .regions_at(eye.x, eye.z)
@@ -527,9 +529,10 @@ fn pocket_camera(
             ([-r * 0.56, -r * 0.44], 2.5, [r * 0.10, r * 0.20], 1.8)
         }
         // 3. The Pale-Rot Hollow: rim hero framing mossy cart + bleached snags + hollow floor, plus 2 walks.
-        (PocketKind::PaleRotGrove, 0) => ([0.0, r * 0.86], 3.8, [0.0, -r * 0.10], 2.2),
-        (PocketKind::PaleRotGrove, 1) => ([-r * 0.62, -r * 0.30], 2.5, [r * 0.16, r * 0.26], 1.7),
-        (PocketKind::PaleRotGrove, _) => ([r * 0.48, r * 0.54], 2.5, [-r * 0.18, -r * 0.18], 1.8),
+        // Inside the 14 m tree clearing (clear_trees_m), so no camera sits in a rim tree.
+        (PocketKind::PaleRotGrove, 0) => ([0.0, r * 0.56], 3.8, [0.0, -r * 0.10], 2.0),
+        (PocketKind::PaleRotGrove, 1) => ([-r * 0.38, -r * 0.16], 2.5, [r * 0.16, r * 0.22], 1.6),
+        (PocketKind::PaleRotGrove, _) => ([r * 0.30, r * 0.34], 2.5, [-r * 0.18, -r * 0.18], 1.6),
         // 4. The Sheared Ring: entry stairs + lantern + full column ring, plus 2 eye-height walks.
         (PocketKind::UpdraftMonoliths, 0) => ([-1.2, 22.0], 3.5, [0.0, 0.0], 4.2),
         (PocketKind::UpdraftMonoliths, 1) => ([14.2, 4.0], 2.5, [-2.5, -2.0], 3.6),
@@ -600,6 +603,7 @@ fn add_showcase_camp_stages(
                 active: Vec::new(),
                 named: Vec::new(),
                 watch: None,
+                perches: Vec::new(),
             });
         }
     }
@@ -631,6 +635,7 @@ fn add_showcase_camp_stages(
                     active: Vec::new(),
                     named: Vec::new(),
                     watch: None,
+                perches: Vec::new(),
                 });
             }
         }
@@ -666,6 +671,7 @@ fn add_showcase_camp_stages(
                     active: Vec::new(),
                     named: Vec::new(),
                     watch: None,
+                perches: Vec::new(),
                 });
             }
         }

@@ -489,16 +489,19 @@ pub enum SpotKind {
     Chant,
     /// On a bed.
     Sleep,
+    /// Elevated roost, rock crown, or column ledge for flying/perching creatures.
+    Perch,
 }
 
 impl SpotKind {
-    pub const ALL: [SpotKind; 6] = [
+    pub const ALL: [SpotKind; 7] = [
         SpotKind::Sit,
         SpotKind::Cook,
         SpotKind::Guard,
         SpotKind::Stand,
         SpotKind::Chant,
         SpotKind::Sleep,
+        SpotKind::Perch,
     ];
 }
 

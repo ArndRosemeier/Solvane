@@ -931,6 +931,7 @@ fn watch_camp(
             centre: [w.centre[0] as f32, w.centre[1] as f32],
             radius: w.radius as f32,
         }),
+        perches: Vec::new(),
         mobs: (w.posts.iter())
             .map(|(at, yaw)| CampMob {
                 creature: w.creature.clone(),
@@ -938,6 +939,7 @@ fn watch_camp(
                 at: [(at[0] - first[0]) as f32, (at[1] - first[1]) as f32],
                 yaw_deg: engine::townsfolk::plan_yaw_deg(*yaw),
                 role: "guard".into(),
+                perch_y: None,
             })
             .collect(),
     })
@@ -1827,6 +1829,7 @@ fn prepare_play(
     let region_grades = light.grade_shift.clone();
     let region_mists = light.mist.clone();
     let mut region_mist = solvane_game::look::MistFollow::default();
+    let mut glade_fog = solvane_game::habitat_pockets::GladeFogFollow::default();
     let light = light.region(&area.biome.id).map_err(bad)?.clone();
     // The air follows the camera from region to region (SOLVANE_AIR=off: none).
     let mut air_follow = light
@@ -3371,6 +3374,7 @@ fn prepare_play(
                     pocket_water,
                 );
                 region_mist.follow(world, &continent, &region_mists, eye)?;
+                glade_fog.follow(world, &continent, eye)?;
             }
             if let (Some(follow), Some(base)) = (air_follow.as_mut(), light.atmosphere.as_ref()) {
                 let base_want = air_at(&continent, &region_airs, base, eye.x, eye.z);
