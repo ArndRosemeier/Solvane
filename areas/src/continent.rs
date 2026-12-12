@@ -740,12 +740,29 @@ impl Continent {
             let sd = self.map.seed ^ 0x6A11;
             let g = fbm2(sd, x / 26.0, z / 26.0, 3) * 0.5 + 0.5;
             let gully = smoothstep(0.55, 0.8, g) * (shore * 1.6 + 6.0);
-            let dc = dc - gully;
+            // Seen from afar: big coves bitten into the land every few
+            // hundred metres, and stretches where the cliff gives way to a
+            // steep green slope, so the coast is no single even wall.
+            let c = fbm2(sd ^ 11, x / 160.0, z / 160.0, 2) * 0.5 + 0.5;
+            let cove = smoothstep(0.6, 0.85, c) * 90.0;
+            // Green slopes: the face lies back far enough (under ~40 degrees
+            // at its steepest) that grass holds and no rock paint takes it.
+            let sl = fbm2(sd ^ 13, x / 200.0, z / 200.0, 2) * 0.5 + 0.5;
+            let shore = shore * (1.0 + 14.0 * smoothstep(0.55, 0.78, sl));
+            let dc = dc - gully - cove;
             let f = 0.3 + 0.35 * (fbm2(sd ^ 3, x / 70.0, z / 70.0, 2) * 0.5 + 0.5);
             let bench = 0.12 + 0.12 * (fbm2(sd ^ 7, x / 33.0, z / 33.0, 2) * 0.5 + 0.5);
             let lower = smoothstep(0.0, shore * f, dc) * f;
             let upper = smoothstep(shore * (f + bench), shore * (1.0 + bench), dc) * (1.0 - f);
-            (dc, lower + upper)
+            // The cliff's height rises and falls along the coast: where it
+            // is low, the land climbs on inland over a long green brow, so
+            // the line of the top is no ruler edge seen from the sea.
+            let k = fbm2(sd ^ 17, x / 260.0, z / 260.0, 2) * 0.5 + 0.5;
+            let k = 0.3 + 0.7 * smoothstep(0.3, 0.7, k);
+            let k = k + (1.0 - k) * smoothstep(40.0, 280.0, dc);
+            let low = beach + dc.max(0.0) * 0.02;
+            let h = low + (h - low) * k;
+            return low + (h - low) * (lower + upper);
         } else {
             (dc, smoothstep(0.0, shore, dc))
         };

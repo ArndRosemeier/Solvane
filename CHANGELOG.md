@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.304 (2026-12-12)
+- **Sea-cliffs of the Sundered Coast vary from afar.** Their height rises and falls along the coast, big coves bite into the land, and in places the cliff gives way to a steep grassy slope, so the coast no longer reads as one even wall from the sea.
+
 ## 0.303 (2026-12-12)
 - **Vendors remember** what was bought off their tables when you save and load: a piece you bought stays gone until the next day. Your buy-back list is kept with your character. Tables now restock by the world's own day, so a night at the inn brings fresh stock.
 
