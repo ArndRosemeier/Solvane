@@ -546,6 +546,7 @@ pub struct LootFile {
     pub mob_families: BTreeMap<String, FamilyLoot>,
     /// A trophy's vendor value as a share of the mob's coin curve.
     pub trophy_value: f32,
+    pub trophy_note: String,
     /// Bags a kill can leave ([`crate::Rules::roll_bag`]).
     pub bags: BagLoot,
     pub seeded: SeededRules,
