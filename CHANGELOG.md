@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.321 (2026-12-12)
+
+- Ashen XP Debt only from level 5 on (Arnd): a death below level 5 leaves no debt (`death.json` xp_debt.from_level).
+
 ## 0.320 (2026-12-12)
 - Frost sheds turning crystals, healing lifts golden feathers and Mesmerize leaves small drifting glyphs above the target. All 31 spell effects use animated particle textures. Bolts now leave continuous trails between frames, with distinct shapes and colours for each school. (#296, Engine 0.302)
 

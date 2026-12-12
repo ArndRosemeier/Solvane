@@ -3,10 +3,11 @@
   "echo_penalty": 0.2,
   "echo_note": "Tether-Fractured: stats from equipped items × (1 − 0.20) until recovered. It never stacks.",
   "xp_debt": {
+    "from_level": 5,
     "per_death": 0.1,
     "cap": 1.0,
     "absorb": 0.5,
-    "note": "Each death adds 10% of the current level's XP-to-next as Ashen XP Debt. Debt is capped at one full level's worth. While in debt, half of every XP gain pays it off instead. You never lose a level."
+    "note": "From level 5 on, each death adds 10% of the current level's XP-to-next as Ashen XP Debt (below level 5 a death leaves none). Debt is capped at one full level's worth. While in debt, half of every XP gain pays it off instead. You never lose a level."
   },
   "gravestones": {
     "max": 1,
