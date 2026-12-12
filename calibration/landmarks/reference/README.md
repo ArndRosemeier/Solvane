@@ -31,8 +31,8 @@ bank looking along the mill race at `867,56,-1434,832,57,-1438`.
 ## What remains
 
 The paintings compress large terrain changes. Valenport still occupies a low coastal shelf,
-the fortress shares the plateau with town streets and the Vale is open farmland. The eastern
-pier reaches a sandbar above its deck. Only the two clear pier heads carry hoists. The
+the fortress shares the plateau with town streets and the Vale is open farmland. The pier planner checks the channel
+before placing the decks. Walk the port street and a pier with `SOLVANE_DEMO=harbour`. The
 mill and bank homes use closed exteriors. The ships sit at anchor.
 
 ## Prompt

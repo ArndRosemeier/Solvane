@@ -813,7 +813,11 @@ impl Folk {
                     EngineError::InvalidValue(format!("Pineward post {n} has no floor"))
                 })?
             } else {
-                ground(x, z)
+                let ground = ground(x, z);
+                plan.harbour
+                    .as_ref()
+                    .and_then(|h| h.floor(x.into(), z.into()))
+                    .map_or(ground, |y| ground.max(y as f32))
             };
             self.coming.push(Coming {
                 person: p,

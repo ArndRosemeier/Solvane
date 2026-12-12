@@ -791,6 +791,41 @@ impl Bake<'_> {
                 continue;
             };
             let plan = &planned.plan;
+            if let Some(h) = &plan.harbour {
+                // Use the same strip as the paving. A concave bay cannot
+                // be filled as a single convex polygon without hiding water.
+                let tl = &self.look.town;
+                let px = |p: &[f64]| self.px([p[0] as f32, p[1] as f32]);
+                for (e, b) in h
+                    .edge
+                    .windows(4)
+                    .step_by(2)
+                    .zip(h.back.windows(4).step_by(2))
+                {
+                    let q = [px(e), px(&e[2..]), px(&b[2..]), px(b)];
+                    self.poly(img, &q, |_, _, _| tl.paved, 1.);
+                    self.seg_paint(img, q[0], q[1], 1., tl.wall_dark, 0.9);
+                }
+                let [a, b] = h.approach();
+                self.seg_paint(img, px(&a), px(&b), (5. / self.m).max(1.5), tl.paved, 1.);
+                for p in &h.piers {
+                    let a = px(&[p.x0, p.z0]);
+                    let b = px(&[p.x1, p.z1]);
+                    let width = (2. * p.half as f32 / self.m).max(1.3);
+                    self.seg_paint(img, a, b, width + 1., tl.wall_dark, 1.);
+                    self.seg_paint(img, a, b, width, tl.earth, 1.);
+                }
+                for span in h.mole.windows(4).step_by(2) {
+                    self.seg_paint(
+                        img,
+                        px(span),
+                        px(&span[2..]),
+                        (3. / self.m).max(1.),
+                        tl.wall,
+                        1.,
+                    );
+                }
+            }
             let mut bs: Vec<_> = plan.buildings.iter().collect();
             bs.sort_by(|a, b| a.cz.total_cmp(&b.cz));
             // Shadows of all first, then the roofs.
@@ -854,6 +889,9 @@ impl Bake<'_> {
                     .collect();
                 let width = (wall.thick as f32 / self.m).max(1.3);
                 for k in 0..ring.len() {
+                    if !engine::settlement::town_wall::stretch_stands(wall, k) {
+                        continue;
+                    }
                     let (a, b) = (self.px(ring[k]), self.px(ring[(k + 1) % ring.len()]));
                     self.seg_paint(
                         img,
