@@ -150,6 +150,10 @@ impl FolkSpec {
 /// Where a named person stands for a post: x, z and the plan yaw they face
 /// (radians, atan2(z, x)). `None`: the town has no such place.
 pub fn post_spot(plan: &TownPlan, post: &str) -> Option<[f64; 3]> {
+    if post == "pineward" {
+        // This post is fitted against the cottage solids, above the road.
+        return crate::pineward::keeper_post(plan);
+    }
     post_spot_raw(plan, post).map(|s| clear_spot(plan, s))
 }
 
@@ -766,10 +770,17 @@ impl Folk {
                 ))
             })?;
             let (x, z) = (spot[0] as f32, spot[1] as f32);
+            let y = if p.post == "pineward" {
+                crate::pineward::keeper_height(plan, ground).ok_or_else(|| {
+                    EngineError::InvalidValue("Pineward has no shop floor".into())
+                })?
+            } else {
+                ground(x, z)
+            };
             self.coming.push(Coming {
                 person: p,
                 town: w.place.clone(),
-                feet: Vec3::new(x, ground(x, z), z),
+                feet: Vec3::new(x, y, z),
                 yaw_deg: plan_yaw_deg(spot[2]),
             });
         }

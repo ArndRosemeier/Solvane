@@ -116,7 +116,7 @@
       "town": "oakhaven",
       "post": "gate",
       "faction": "pineward_rangers",
-      "hail": "Welcome to Oakhaven, {name}. New here? Bryn needs a hand with the [supper roll]. My Rangers are watching for [gnolls] along the march. If you're back from the [Gnollcrag], tell me what you heard. On duty? [Lanterns], [silence], [echo] or the [password]?",
+      "hail": "Welcome to Oakhaven, {name}. New here? Bryn needs a hand with the [supper roll]. Need a pack? Take the stairs to Rowan's green cottage by the bridge. My Rangers are watching for [gnolls] along the march. If you're back from the [Gnollcrag], tell me what you heard. On duty? [Lanterns], [silence], [echo] or the [password]?",
       "topics": {
         "supper roll": {
           "say": "Follow the road inside the palisade to the market. Look for Bryn Pine, the cook in the gold cloak. Ask him about the supper roll."
@@ -559,6 +559,19 @@
       "faction": "oakhaven_militia",
       "trade": "bowyer",
       "hail": "The Rangers buy most of what I make. What's left is here. A good bow out of Oakhaven pine has brought down worse than wolves."
+    },
+    {
+      "id": "rowan_spindle",
+      "name": "Rowan Spindle",
+      "title": "Pineward Outfitter",
+      "people": "human",
+      "body": "f",
+      "town": "oakhaven",
+      "post": "pineward",
+      "faction": "pineward_rangers",
+      "trade": "outfitter",
+      "hail": "Mind the loose thread, {name}. Six scouts out, five cloaks back on my pegs. If you see Bryn at the market, ask about the supper roll. Need a pack for the trail?",
+      "topics": {}
     },
     {
       "id": "maudie_pike",
@@ -1468,7 +1481,7 @@
             "black_tail_rat",
             "bilge_ooze"
           ],
-          "text": "Defeat two wharf rats, black-tail rats or bilge oozes outside the harbour wards. Look round middens and drains beyond the wall. Or ask Nellis at the market for a Paladin's vigil or a Necromancer's wake.",
+          "text": "Defeat two wharf rats, black-tail rats or bilge oozes outside the harbour wards. Look round middens and drains beyond the wall. Start with a lone rat. The ooze is deadly up close. Or ask Nellis at the market for a Paladin's vigil or a Necromancer's wake.",
           "witnesses": [
             {
               "class": "paladin",
@@ -1778,11 +1791,12 @@
           "kind": "kill",
           "count": 2,
           "targets": [
+            "razorback_piglet",
             "razorback_boar",
             "pine_lynx",
             "goblin_scavenger"
           ],
-          "text": "Work the orchard edges outside Brambleford. Defeat two razorback boars, pine lynxes or goblin scavengers. They start at level 3. Visit the meadow first or bring help. Keep away from Briar-Hollow to the south-east."
+          "text": "Work the orchard edges outside Brambleford. Defeat two razorback piglets, boars, pine lynxes or goblin scavengers. Look for lone piglets closest to town. Keep away from Briar-Hollow to the south-east."
         }
       ],
       "back": "Return to Fenna Crust in the gold cloak at Brambleford market.",
@@ -1807,13 +1821,14 @@
           "kind": "collect",
           "count": 2,
           "targets": [
+            "razorback_piglet",
             "razorback_boar",
             "pine_lynx",
             "goblin_scavenger",
             "snapping_turtle"
           ],
           "item": "Knot of Baling Twine",
-          "text": "Search the orchard edges and ponds outside Brambleford. Loot two Knots of Baling Twine from razorback boars, pine lynxes, goblin scavengers or snapping turtles. Avoid the thicket to the south-east."
+          "text": "Search the orchard edges and ponds outside Brambleford. Loot two Knots of Baling Twine from razorback piglets, boars, pine lynxes, goblin scavengers or snapping turtles. Avoid the thicket to the south-east."
         }
       ],
       "back": "Return to Fenna Crust in the gold cloak at Brambleford market.",

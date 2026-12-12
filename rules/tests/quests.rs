@@ -319,7 +319,9 @@ fn veridias_objectives_have_real_places_and_encounters() {
                 let region = at["region"].as_str().unwrap();
                 let file = world_data(&format!("world/veridia/regions/{region}.json"));
                 let mut ids = std::collections::BTreeSet::new();
-                for camp in file["life"].as_array().unwrap() {
+                let rings = world_data("world/veridia/starter_rings.json");
+                let local_groups = rings["towns"][town]["groups"].as_array().into_iter().flatten();
+                for camp in file["life"].as_array().unwrap().iter().chain(local_groups) {
                     let name = camp["recipe"].as_str().unwrap();
                     let recipe = world_data(&format!("areas/camps/{name}.json"));
                     for m in recipe["mobs"].as_array().unwrap() {

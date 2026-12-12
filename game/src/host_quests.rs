@@ -15,7 +15,22 @@ use solvane_rules::quests::{News, QuestBook, Reply, Speaker, Step};
 use solvane_rules::UnitId;
 use std::sync::Arc;
 
-/// How near (m, over the ground) a player must stand to talk to someone.
+/// Mutate only via Host::set_quest_person.
+#[derive(Default)]
+pub(super) struct Posts(std::collections::BTreeMap<String, [f32; 3]>);
+
+/// Speech, service and trade need the same floor. A customer standing
+/// under a raised shop can be within five metres of its keeper.
+pub fn interaction_distance(a: [f32; 3], b: [f32; 3]) -> f32 {
+    let rise = (a[1] - b[1]).abs();
+    if rise <= 2.0 {
+        flat(a, b).hypot(rise)
+    } else {
+        f32::INFINITY
+    }
+}
+
+/// How near (m) a player must stand to talk to someone.
 pub const TALK_M: f32 = 5.0;
 
 /// A place a quest can send players to: its map id, where and how near counts.
@@ -67,7 +82,7 @@ impl Host {
 
     /// Where the named people stand now (the game puts them in the towns).
     pub fn set_quest_person(&mut self, id: &str, feet: [f32; 3]) {
-        self.quest_people.insert(id.to_string(), feet);
+        self.quest_people.0.insert(id.to_string(), feet);
     }
 
     /// The places quests send players to; a player within `radius` of one
@@ -78,7 +93,7 @@ impl Host {
 
     /// Where a named person stands, if they are in the world.
     pub fn quest_person(&self, id: &str) -> Option<[f32; 3]> {
-        self.quest_people.get(id).copied()
+        self.quest_people.0.get(id).copied()
     }
 
     fn speaker(&self, who: PlayerId) -> Option<Speaker> {
@@ -97,7 +112,7 @@ impl Host {
 
     /// Whether `who` may talk to `person` now; refuses (an event) if not.
     fn may_talk(&mut self, who: PlayerId, person: &str) -> bool {
-        let (Some(p), Some(at)) = (self.players.get(&who), self.quest_people.get(person)) else {
+        let (Some(p), Some(at)) = (self.players.get(&who), self.quest_people.0.get(person)) else {
             self.emit(Event::Refused {
                 who,
                 why: Refused::NoOne,
@@ -106,7 +121,7 @@ impl Host {
         };
         let why = if p.dead_since.is_some() {
             Some(Refused::Dead)
-        } else if flat(p.feet, *at) > TALK_M {
+        } else if interaction_distance(p.feet, *at) > TALK_M {
             Some(Refused::TooFar)
         } else {
             None
@@ -157,25 +172,34 @@ impl Host {
         let mut bag = None;
         let mut failure = None;
         for n in &reply.news {
-            let News::Completed { quest, .. } = n else { continue };
+            let News::Completed { quest, .. } = n else {
+                continue;
+            };
             if !book.quest(quest).is_some_and(|q| q.equipment) {
                 continue;
             }
             let inv = bag.get_or_insert_with(|| p.inventory.clone());
-            let seed = quest.bytes().fold(self.loot_seed ^ u64::from(who.0), |s, b| {
-                engine::rng::mix64(s ^ u64::from(b))
-            });
+            let seed = quest
+                .bytes()
+                .fold(self.loot_seed ^ u64::from(who.0), |s, b| {
+                    engine::rng::mix64(s ^ u64::from(b))
+                });
             match rules.first_upgrade(inv, seed) {
                 Ok(Some(item)) => {
                     let name = item.name.clone();
                     let thing = Thing::Gear(Box::new(item));
                     if let Err(why) = inv.apply(rules, ItemOp::Take { thing, count: 1 }) {
-                        failure = Some(format!("{} Make room and speak to me again.", why.message()));
+                        failure = Some(format!(
+                            "{} Make room and speak to me again.",
+                            why.message()
+                        ));
                         break;
                     }
                     reply.text.push_str(&format!("\n\nReceived {name}."));
                 }
-                Ok(None) => reply.text.push_str("\n\nYou already have better equipment."),
+                Ok(None) => reply
+                    .text
+                    .push_str("\n\nYou already have better equipment."),
                 Err(e) => {
                     failure = Some(format!("Equipment unavailable ({e}). Please try again."));
                     break;
@@ -484,30 +508,107 @@ mod tests {
     }
 
     #[test]
+    fn the_tree_house_shop_cannot_be_used_from_below() {
+        let mut h = host();
+        let me = h
+            .join_as(
+                "Ava",
+                crate::host::Kit::new("ranger", "elf", 1),
+                [0.; 3],
+                0.,
+            )
+            .unwrap();
+        assert!(interaction_distance([0.; 3], [0., 2., 0.]).is_finite());
+        assert!(interaction_distance([0.; 3], [0., 2.01, 0.]).is_infinite());
+        for module in [
+            include_str!("host_bank.rs"),
+            include_str!("host_trade.rs"),
+            include_str!("host_services.rs"),
+        ] {
+            assert!(module.contains("interaction_distance(") && !module.contains(".quest_people"));
+        }
+        let id = "rowan_spindle";
+        let hail = Intent::Hail { person: id.into() };
+        h.set_quest_person(id, [0., 3.6, 0.]);
+        h.apply_intent(me, hail.clone());
+        assert!(events(&mut h).iter().any(|e| matches!(
+            e,
+            Event::Refused {
+                why: Refused::TooFar,
+                ..
+            }
+        )));
+        assert!(h.counter(me, id).is_err());
+        h.put_player(me, [1., 3.6, 0.], 0.);
+        h.apply_intent(me, hail);
+        assert!(events(&mut h)
+            .iter()
+            .any(|e| matches!(e, Event::Said { .. })));
+        assert_eq!(h.counter(me, id).unwrap().trade, "outfitter");
+    }
+
+    #[test]
     fn first_return_needs_space_and_pays_only_once() {
         let mut h = host();
-        let me = h.join_as("Ava", crate::host::Kit::new("paladin", "human", 1), [0.; 3], 0.).unwrap();
+        let me = h
+            .join_as(
+                "Ava",
+                crate::host::Kit::new("paladin", "human", 1),
+                [0.; 3],
+                0.,
+            )
+            .unwrap();
         let id = "the_linnet_by_land";
         let giver = "nellis_stern";
         h.set_quest_person(giver, [1., 0., 0.]);
         h.set_quest_person("ysolde_varre", [1., 0., 0.]);
         h.apply_intent(me, Intent::AcceptQuest(id.into()));
-        h.apply_intent(me, Intent::Hail { person: "ysolde_varre".into() });
+        h.apply_intent(
+            me,
+            Intent::Hail {
+                person: "ysolde_varre".into(),
+            },
+        );
         let inv = &mut h.players.get_mut(&me).unwrap().inventory;
         let fill = Thing::Gear(Box::new(rules().first_upgrade(inv, 9).unwrap().unwrap()));
-        while inv.apply(rules(), ItemOp::Take { thing: fill.clone(), count: 1 }).is_ok() {}
-        let from = inv.cells().into_iter().find(|(_, s)| s.is_some_and(|s| s.thing == fill)).unwrap().0;
+        while inv
+            .apply(
+                rules(),
+                ItemOp::Take {
+                    thing: fill.clone(),
+                    count: 1,
+                },
+            )
+            .is_ok()
+        {}
+        let from = inv
+            .cells()
+            .into_iter()
+            .find(|(_, s)| s.is_some_and(|s| s.thing == fill))
+            .unwrap()
+            .0;
         let before = h.player(me).unwrap().kit.clone();
         let _ = events(&mut h);
-        let turn_in = Intent::Hail { person: giver.into() };
+        let turn_in = Intent::Hail {
+            person: giver.into(),
+        };
         h.apply_intent(me, turn_in.clone());
         assert_eq!(h.player(me).unwrap().kit, before);
-        assert!(events(&mut h).iter().any(|e| matches!(e, Event::Said { reply, .. }
+        assert!(events(&mut h)
+            .iter()
+            .any(|e| matches!(e, Event::Said { reply, .. }
             if reply.text.contains("Make room") && reply.news.is_empty())));
-        h.players.get_mut(&me).unwrap().inventory.apply(rules(), ItemOp::Give { from, count: 1 }).unwrap();
+        h.players
+            .get_mut(&me)
+            .unwrap()
+            .inventory
+            .apply(rules(), ItemOp::Give { from, count: 1 })
+            .unwrap();
         h.apply_intent(me, turn_in.clone());
         assert!(h.player(me).unwrap().kit.quests.done.contains(id));
-        assert!(events(&mut h).iter().any(|e| matches!(e, Event::Said { reply, .. }
+        assert!(events(&mut h)
+            .iter()
+            .any(|e| matches!(e, Event::Said { reply, .. }
             if reply.text.contains("Received "))));
         let paid = h.inventory(me).unwrap().clone();
         h.apply_intent(me, turn_in);

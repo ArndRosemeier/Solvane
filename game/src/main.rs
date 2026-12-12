@@ -566,6 +566,10 @@ impl Cam {
         let roofed = world.cast_ray_ignoring(pivot, Vec3::Y, 9.0, me).is_some();
         let to = if roofed { 1.0 } else { 0.0 };
         self.indoors += (to - self.indoors) * (1.0 - (-dt * 4.0).exp());
+        // A low lintel can force the camera right against the head.
+        // Frame at shoulder height indoors. Keep the roof probe above
+        // the head so the change in framing cannot toggle the probe.
+        let pivot = pivot - Vec3::Y * (0.68 * self.indoors * (1. - self.swim) * (1. - self.wall));
         let mut want =
             self.distance + (self.distance.min(INDOOR_CAM_M) - self.distance) * self.indoors;
         want += (want.min(SWIM_CAM_M) - want) * self.swim.max(self.under);
@@ -1740,18 +1744,18 @@ fn prepare_play(
     let mut faction_opened = false;
     let mut walk_step = 0;
     let approach = match setting("SOLVANE_FACTION_WALK").as_deref() {
-        Some(kind @ ("stairs" | "road")) if forest_start => {
-            let stairs = kind == "stairs";
+        Some(kind @ ("stairs" | "inside" | "road")) if forest_start => {
             Some((
-                stairs,
+                kind != "road",
+                kind == "inside",
                 map_towns
-                    .pineward_walk(stairs)
+                    .pineward_walk(kind)
                     .ok_or_else(|| bad("missing Pineward"))?,
             ))
         }
         Some(_) => {
             return Err(bad(
-                "SOLVANE_FACTION_WALK expects stairs or road and a woodland starter",
+                "SOLVANE_FACTION_WALK expects stairs, inside or road and a woodland starter",
             ))
         }
         None => None,
@@ -3710,7 +3714,7 @@ fn prepare_play(
                 host.set_quest_person(&g.id, g.feet.to_array());
             }
             talk_near = (folk.givers().iter())
-                .map(|g| (g.feet.distance(feet), g))
+                .map(|g| (solvane_game::host::interaction_distance(g.feet.to_array(), feet.to_array()), g))
                 .filter(|(d, _)| *d <= solvane_game::host::TALK_M)
                 .min_by(|a, b| a.0.total_cmp(&b.0))
                 .map(|(_, g)| g.id.clone());
@@ -4200,7 +4204,7 @@ fn prepare_play(
                 world.check("the starter meets the live watch", now < t + 2.0
                     || nearest < if forest_start { 50.0 } else { 6.0 });
                 world.report("watch_seconds", now - t);
-                if let Some((stairs, (from, to, yaw))) = approach {
+                if let Some((stairs, inside, (from, to, yaw))) = approach {
                     let elapsed = now - t;
                     if walk_step == 0 && elapsed >= 3.0 {
                         if stairs {
@@ -4217,10 +4221,19 @@ fn prepare_play(
                         host.apply_intent(who, Intent::Move { forward: 0.0, right: 0.0 });
                         walk_step = 3;
                     }
+                    if inside && walk_step == 3 {
+                        let keeper = "rowan_spindle";
+                        let stock = host.counter(who, keeper).ok()
+                            .and_then(|_| host.stall(keeper))
+                            .map_or(0, |s| s.wares.len());
+                        world.report("pineward_stock", stock);
+                        world.check("the outfitter can trade inside the tree house",
+                            elapsed < 12.0 || (stock > 0 && talk_near.as_deref() == Some(keeper)));
+                    }
                     world.report("pineward_remaining_m", remaining);
                     world.report("pineward_height_error_m", feet.y - to.y);
                     world.check(
-                        "the starter reaches the far side or porch",
+                        "the starter reaches the end of the Pineward route",
                         elapsed < 12.0 || (walk_step == 3 && feet.distance(to) < 1.0),
                     );
                 } else if !landscape && !faction_opened && now > t + 6.0 {

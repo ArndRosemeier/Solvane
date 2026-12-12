@@ -91,7 +91,7 @@ impl Host {
             return Err(Refused::Dead.message().into());
         }
         let at = self.quest_person(person).ok_or(Refused::NoOne.message())?;
-        if flat(p.feet, at) > TRADE_M {
+        if super::interaction_distance(p.feet, at) > TRADE_M {
             return Err(format!("You are too far from {}", np.name));
         }
         let standing = np.faction.as_deref().map(|f| self.standing_of(who, f));

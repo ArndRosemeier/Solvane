@@ -541,10 +541,17 @@ impl QuestUi {
                 if q.equipment {
                     text.push_str(", a gear upgrade if needed");
                 }
-                for (id, value) in r.standing {
-                    let name = self.rules.factions.factions.iter()
-                        .find(|f| f.id == id).map_or(id.as_str(), |f| f.name.as_str());
-                    text.push_str(&format!("\n{name} {}", factions::score(value)));
+                // Let the page wrap the list. A single pledge can affect six factions.
+                for (i, (id, value)) in r.standing.into_iter().enumerate() {
+                    let name = self
+                        .rules
+                        .factions
+                        .factions
+                        .iter()
+                        .find(|f| f.id == id)
+                        .map_or(id.as_str(), |f| f.name.as_str());
+                    text.push_str(if i == 0 { "\n" } else { ", " });
+                    text.push_str(&format!("{name} {}", factions::score(value)));
                 }
                 text
             }

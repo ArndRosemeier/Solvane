@@ -82,7 +82,7 @@ pub use portal::{
     gate_node_id, DoorEnd, DoorLook, Doorway, TravelNode, ATTUNE_M, DOOR_AHEAD_M, GATE_HERE_M,
     HERE_M,
 };
-pub use quests::{quest_places, QuestPlace, TALK_M};
+pub use quests::{interaction_distance, quest_places, QuestPlace, TALK_M};
 pub use swim::{breath_left, breath_step, Swimming, WaterChange};
 pub use xp::XpFrom;
 
@@ -805,7 +805,8 @@ pub struct Host {
     /// The quests of the world, the named people standing in it and the
     /// places quests send players to (host_quests.rs).
     quest_book: Option<std::sync::Arc<solvane_rules::quests::QuestBook>>,
-    quest_people: BTreeMap<String, [f32; 3]>,
+    // Mutate only via Host::set_quest_person.
+    quest_people: quests::Posts,
     quest_places: Vec<quests::QuestPlace>,
     /// Vendors' tables, the towns' markets and buy-back lists (host_trade.rs).
     trading: trade::Trading,
@@ -887,7 +888,7 @@ impl Host {
             departed: BTreeMap::new(),
             net_events: None,
             quest_book: None,
-            quest_people: BTreeMap::new(),
+            quest_people: quests::Posts::default(),
             trading: trade::Trading::default(),
             quest_places: vec![],
             sleepy: BTreeMap::new(),

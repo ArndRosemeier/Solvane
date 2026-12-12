@@ -8,21 +8,44 @@ This file is the version later work builds from; change it here when a decision 
 
 At level one, look for a gold mantle at market. Ask Nellis Stern in Valenport,
 Fenna Crust in Brambleford, Urda Redclay in Grom Vash or Bryn Pine in Oakhaven.
-Take the local errand and return to the speaker. Check that the journal points
-you onwards. Recruit company from the pause menu or play alone.
+Take the local errand and return for an upgrade. Make a choice and check
+the standing changes in the journal. Follow the local trail through a
+landmark, a hunt, a clue recovered from loot and a decision at the market.
+In Valenport a paladin or necromancer can question a witness instead of
+hunting. Recruit company from the pause menu or play alone.
 
 Follow the Downs leads at Millwright's Crossing and the harbour. In Oakhaven,
 follow Aldric Thorne's scout report through Split-Tooth and the mouth of the
 Gnollcrag. Finish **The Gorge Watch**, **The Kennel Watch** and **The Third Call**
 in order. Check that the market hears the outcome after the return from Ironmaw.
 
-The route still needs a timed playthrough. The 17 quests below level 16
-together pay about 8.8% of the XP needed to reach 16, up from 4.5% for
-the original eight. These are upper bounds for quest coverage before the
-final encounter, calculated from quest level and size against the level 1–15
-curve. Most players will visit fewer markets. Record actual discoveries,
-combat XP, travel and recovery separately. Compare the combined quest and
-exploration share to the 35% target before adjusting the curve.
+Counting only one branch per choice, the 33 quests available below level
+16 across all four starts pay at most 21.0% of the XP needed to reach 16,
+up from 8.8% for the previous 17. This is a content budget across all
+markets. Most players will visit fewer. Use the [first-hour routes](../docs/TESTING.md#first-hour-routes)
+to record XP by source, travel and recovery separately. Measure a timed
+playthrough including exploration against the 35% target before adjusting
+the curve.
+
+### Starter route measurements
+
+The first automated pass on the 0.314 map completed all six hand-ins per
+route. It used the real starter rings and flat travel. The driver went
+on hunting until 60 minutes and did not visit a trainer. The share includes
+discoveries. Time to the last hand-in is in minutes and seconds.
+
+| Start and class | Last hand-in | Level at 60 min | Deaths | Quest and discovery XP share |
+| --- | ---: | ---: | ---: | ---: |
+| Valenport paladin | 21:12 | 5 | 5 | 59.7% |
+| Oakhaven magician | 17:36 | 6 | 0 | 37.1% |
+| Brambleford ranger | 18:07 | 6 | 0 | 44.0% |
+| Grom-Vash warrior | 15:31 | 5 | 2 | 56.7% |
+
+Bilge ooze killed the paladin five times, once before the last hand-in.
+Both warrior deaths came afterwards. Check a solo melee player against a
+single ooze and a linked group before changing its balance. Travel took
+34–47 minutes per route, including the search for new targets after the
+last hand-in. The next content gap is the transition out of these towns.
 
 ## The alpha
 
