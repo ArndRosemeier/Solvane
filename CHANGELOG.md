@@ -1,10 +1,10 @@
 # Changelog
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
-## 0.338 (2026-12-12)
+## 0.339 (2026-12-12)
 - **Grom-Vash's gate opens onto its hunting ground** (Arnd made a level 1 orc and walked out into a gorge whose walls cut him off from the mobs). The Crag Road left the gate in a walled road cut about 20 m deep, between Red Crags mesa cliffs, and the starter ring's mobs stood on the benches above. Now, within about 320 m of a town's gate, the mesa cliffs are cut back into slopes a character walks up (their feet stay where they were, the tops' edges move back; low rock ledges and scree, not sand), and a road cut there lies back like a cutting instead of a wall. Starter camps, their walks and the roaming bosses' rounds are only placed on ground reached on foot from the roads out of town: every group round each start town now is. Data: biome `mesas.gate_ease_m` and `ease_slope` (Red Crags 320 m, 0.4). Check: `cargo run --release -p solvane_game --example gate_reach -- grom_vash out.ppm` draws what a walker reaches from the gate. New slow test `start_town_gates_open_onto_their_rings`. (#308)
 
-## 0.337 (2026-12-12)
+## 0.338 (2026-12-12)
 - **Pet spells have their own augments** (Arnd: "casters cast their pet very rarely, so every augment effect that happens only when casting a pet makes no sense"). Summons now take only pet augments, and pet augments fit nothing else. They hold while the pet lives: on the pet (Hardy, Vigorous: health; Keen, Ferocious: damage; Fleet: speed; Frenzied: attack speed; Ironhide: armour and resistances; Savage: critical hits; Taunting: threat) or as a small bonus on the caster while the pet is out (Guarded, Sheltering: less damage taken; Empowering: more damage done). The four free ones come with the levels; the eight others are learned from runes and slow your pool regeneration a little while the pet is out (4 to 5% per rank) instead of adding cast time. Old saves lose the augments that no longer fit a summon and get those points back. 12 new emblems; balance measured in the duel sim (no pet augment above +30%).
 
 ## 0.337 (2026-12-12)
