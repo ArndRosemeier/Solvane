@@ -2,8 +2,14 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.327 (2026-12-12)
+## 0.329 (2026-12-12)
 - **Map pins say what a person does** (Arnd: merchants and guild masters looked like quest givers on the minimap). Quest givers keep the gold quest mark; merchants show a coin purse, guild masters a crossed sword and staff, bankers scales, innkeepers a key and grave keepers a lantern over a stone, each a pale symbol on a dark enamel disc so a person never looks like a building token. Hovering names the person and their function, and the world map's legend has a People section. Pictures: `game/ui/img/map/npc` (`tools/map/npc_icons.py`).
+
+## 0.328 (2026-12-12)
+- **Story pockets up close** (issue 223): 21 of the new story pockets have litter at walking height: pebbles, small stones, twigs and fallen sticks, and bones where creatures den or fight, coloured to their land. The Mist Ferry's pier and punt, the Dust-Devil Pan's abandoned caravan cart and the Goblin Scrap Heap read from further off. The story harpy and drake camps already sit on their ledges (perch points from the tor and outcrop parts).
+
+## 0.327 (2026-12-12)
+- Cast spells now gather in a translucent rift in front of the caster. The plane brightens as the spell leaves its centre, then fades inside the closing rim. Interruptions dim the rift without a release flash. (#309)
 
 ## 0.326 (2026-12-12)
 - **25 new story pockets across Veridia** (issue 223 part 2): the Drain Mouth, Smugglers' Steps, Old Mariner's Barrow Field, the Bandit's Chine, Harpy Ledges, Briar-Hollow Thicket, the Mill Pond, Barrow Hill, Goblin Scrap Heap, Split-Tooth Ravine, Spider Hollow, the Highland Shrine, Red-Briar Bandit Fort, Crocodile Bend, Giant's Path, Mist Ferry, Hyena Gulch, Red-Scrub Flats, Canyon Cairns, a Drake Nest, the Blood-Fang Outcamp, Bone-Cairn Ridge, Nomad Oasis Outskirts, the Dust-Devil Pan and the Contested Pillar. Each has its lore to discover and its own creatures (story_life.json). They are built from data alone: the new pocket kind `composed` lays habitat pockets as parts and dresses them with the new AssetGenerator landmarks (drain mouth, cliff stairs, ferry pier and punt, goblin scrap, shrine altar, contested pillar) and existing props. Frames and paint-over targets in `calibration/pockets/shots/story` and `reference/story`.

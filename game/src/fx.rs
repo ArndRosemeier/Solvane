@@ -4,7 +4,7 @@
 //! The rules settle a blow the instant a swing or an ability goes off. The
 //! eye wants the blow when the weapon lands and the bolt when it arrives,
 //! so the [`Stage`] holds impact events back: a swing's hit until the
-//! swing clip's blow, a spell's hit until its bolt has flown `Used.distance`
+//! swing clip's blow, a spell's hit until its bolt has flown from the tear to the target
 //! ([`SpellFx::travel_s`], else [`BOLT_MPS`]). Everything that shows an
 //! impact (the log, sounds, flinches, numbers, effects) reads the staged
 //! stream; the HUD's bars read the rules.
@@ -15,6 +15,7 @@
 //! in the order the stage presents them.
 
 use crate::host::{Event, Stamped};
+use crate::rifts::Rifts;
 use engine::prelude::*;
 use serde::Deserialize;
 use solvane_rules::data::{Ability, StatusDef, TargetKind};
@@ -255,6 +256,8 @@ impl SpellFx {
         event: &FightEvent,
         bodies: &Bodies,
         fight: &Fight,
+        rifts: &mut Rifts,
+        now: f32,
     ) {
         let ability = |unit: UnitId, id: &str| -> Option<Ability> {
             let u = fight.units().get(unit)?;
@@ -282,14 +285,19 @@ impl SpellFx {
                 } else {
                     bodies.get(*target)
                 };
-                let (Some(to), Some(name)) =
+                // Ward-only spells have no flight timeline but still open
+                // their plane. An unseen target can still be aimed forward.
+                let mut play = between(from, to.unwrap_or(from))
+                    .cast_time(*seconds)
+                    .power(self.table.power(a.level));
+                if let Some(plane) = rifts.table.plane_of(fight, *unit, &a).map(str::to_owned) {
+                    play = rifts.open(world, *unit, id, &plane, now, play);
+                }
+                let (Some(_), Some(name)) =
                     (to, self.table.spell(fight, *unit, &a).map(str::to_string))
                 else {
                     return;
                 };
-                let play = between(from, to)
-                    .cast_time(*seconds)
-                    .power(self.table.power(a.level));
                 if let Some(h) = self.play(world, &name, play) {
                     if let Some(old) = self.casting.insert((*unit, id.clone()), h) {
                         world.stop_fx(old);
@@ -302,6 +310,7 @@ impl SpellFx {
                 target,
                 ..
             } => {
+                rifts.finish(*unit, Some(id), now, true);
                 // A cast already playing launches by itself.
                 if self.casting.remove(&(*unit, id.clone())).is_some() {
                     return;
@@ -326,6 +335,7 @@ impl SpellFx {
             | FightEvent::Interrupted {
                 unit, ability: id, ..
             } => {
+                rifts.finish(*unit, Some(id), now, false);
                 if let Some(h) = self.casting.remove(&(*unit, id.clone())) {
                     world.stop_fx(h);
                 }
@@ -380,6 +390,15 @@ impl SpellFx {
                 }
             }
             FightEvent::StatusOff { unit, .. } | FightEvent::Died { unit, .. } => {
+                if matches!(event, FightEvent::Died { .. }) {
+                    rifts.finish(*unit, None, now, false);
+                    self.casting.retain(|(u, _), h| {
+                        if u == unit {
+                            world.stop_fx(*h);
+                        }
+                        u != unit
+                    });
+                }
                 // Two poisons can share a visual. Stop it only when the last
                 // source ends. A dead actor loses every aura together.
                 self.auras.retain(|(u, name), h| {

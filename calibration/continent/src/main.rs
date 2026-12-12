@@ -344,7 +344,8 @@ fn main() -> EngineResult<()> {
                     let pk = pockets_plan
                         .find(pid)
                         .ok_or_else(|| bad(format!("no pocket {pid}")))?;
-                    pocket_camera(pk, 0, &ground)
+                    // CONT_HERO_STOP picks another stop (3: walking height, close).
+                    pocket_camera(pk, num("CONT_HERO_STOP", 0.0) as usize, &ground)
                 }
                 "pocket_tour" => {
                     let pid = setting("CONT_POCKET").unwrap_or_else(|| to_id.clone());
@@ -583,6 +584,8 @@ fn pocket_camera(
                 .unwrap_or(1.35);
             ([0.0, r.min(22.0) * k], 4.5, [0.0, 0.0], 1.5)
         }
+        // Walking height, close, looking at the ground near the centre.
+        (PocketKind::Composed, 3) => ([r.min(22.0) * 0.3, r.min(22.0) * 0.3], 1.7, [0.0, 0.0], 0.2),
         (PocketKind::Composed, 1) => (
             [r.min(22.0) * 1.1, -r.min(22.0) * 0.4],
             2.5,
