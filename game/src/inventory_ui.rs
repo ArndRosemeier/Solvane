@@ -295,9 +295,6 @@ impl InventoryUi {
             if hit.clicked && c.is_some() {
                 self.bags_open[b] = !self.bags_open[b];
             }
-            if hit.clicked && c.as_ref().is_some_and(|c| c.scribe) {
-                out.push(Intent::Scribe { from: *loc });
-            }
             if hit.hovered {
                 if let Some(c) = c {
                     tip = Some((c, rect.left_top() + vec2(-300.0, 0.0)));
@@ -634,6 +631,8 @@ fn carry_cell<'v>(
                 out.push(Intent::Item(ItemOp::Equip { from: *loc }));
             } else if c.learn {
                 out.push(Intent::LearnAugment { from: *loc });
+            } else if c.scribe {
+                out.push(Intent::Scribe { from: *loc });
             } else if c.icon == "bag" {
                 if let Some(to) = free_bag_slot(v) {
                     out.push(Intent::Item(ItemOp::Move { from: *loc, to }));
