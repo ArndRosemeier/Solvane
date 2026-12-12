@@ -55,6 +55,13 @@ pub struct HairPiece {
 #[serde(default)]
 pub struct ExportSpec {
     pub eyes: EyeSpec,
+    pub skin: SkinSpec,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq, Default)]
+#[serde(default)]
+pub struct SkinSpec {
+    pub texture: String,
 }
 
 #[derive(Deserialize, Clone, Debug, PartialEq, Default)]
@@ -148,7 +155,11 @@ impl Base {
             )));
         }
         Ok(Base {
-            portrait: crate::portrait::Portrait::for_people(people)?,
+            portrait: crate::portrait::Portrait::for_export(
+                people,
+                &look.body,
+                &look.spec.skin.texture,
+            )?,
             dir,
             file: "character.glb".into(),
             look,
