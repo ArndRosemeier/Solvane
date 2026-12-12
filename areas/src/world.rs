@@ -513,8 +513,15 @@ impl WorldMap {
     }
 }
 
-fn dist(a: P2, b: P2) -> f32 {
-    ((a[0] - b[0]).powi(2) + (a[1] - b[1]).powi(2)).sqrt()
+/// Squared distance between two map points.
+pub fn dist2(a: P2, b: P2) -> f32 {
+    let (dx, dz) = (a[0] - b[0], a[1] - b[1]);
+    dx * dx + dz * dz
+}
+
+/// Distance between two map points.
+pub fn dist(a: P2, b: P2) -> f32 {
+    dist2(a, b).sqrt()
 }
 
 /// Even-odd point in polygon.
@@ -532,7 +539,9 @@ pub fn inside(ring: &[P2], p: P2) -> bool {
     c
 }
 
-fn segment_distance(a: P2, b: P2, p: P2) -> f32 {
+/// Distance from `p` to the segment `ab`, and the parameter (0..1) of the
+/// nearest point along it.
+pub fn seg_dist(p: P2, a: P2, b: P2) -> (f32, f32) {
     let (vx, vz) = (b[0] - a[0], b[1] - a[1]);
     let l2 = vx * vx + vz * vz;
     let t = if l2 > 0.0 {
@@ -540,17 +549,17 @@ fn segment_distance(a: P2, b: P2, p: P2) -> f32 {
     } else {
         0.0
     };
-    dist(p, [a[0] + t * vx, a[1] + t * vz])
+    (dist(p, [a[0] + vx * t, a[1] + vz * t]), t)
 }
 
 /// Distance from a point to a line (or to a closed ring's edge).
 pub fn polyline_distance(line: &[P2], p: P2, closed: bool) -> f32 {
     let mut d = f32::MAX;
     for w in line.windows(2) {
-        d = d.min(segment_distance(w[0], w[1], p));
+        d = d.min(seg_dist(p, w[0], w[1]).0);
     }
     if closed && line.len() > 2 {
-        d = d.min(segment_distance(line[line.len() - 1], line[0], p));
+        d = d.min(seg_dist(p, line[line.len() - 1], line[0]).0);
     }
     d
 }

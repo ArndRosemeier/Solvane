@@ -708,8 +708,7 @@ pub struct Ao {
 
 impl LightFile {
     pub fn load(path: &Path) -> Result<Self, String> {
-        let text = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
-        serde_json::from_str(&text).map_err(|e| format!("{}: {e}", path.display()))
+        crate::data_file::read_json(path)
     }
 
     /// The light of a region (by biome id).

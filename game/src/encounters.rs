@@ -176,9 +176,7 @@ impl std::fmt::Display for EncounterError {
 impl std::error::Error for EncounterError {}
 
 fn read<T: for<'de> Deserialize<'de>>(path: &Path) -> Result<T, EncounterError> {
-    let text = std::fs::read_to_string(path)
-        .map_err(|e| EncounterError(format!("{}: {e}", path.display())))?;
-    serde_json::from_str(&text).map_err(|e| EncounterError(format!("{}: {e}", path.display())))
+    crate::data_file::read_json(path).map_err(EncounterError)
 }
 
 impl EncountersFile {

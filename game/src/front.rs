@@ -752,7 +752,7 @@ impl State {
             // Loading and dressing a base takes a moment: a thread does it, and the
             // figure changes when it is ready (a verify run waits, for fixed frames).
             if !self.show.cache.contains_key(&ck) {
-                let verify = std::env::var_os("ENGINE_VERIFY").is_some_and(|v| !v.is_empty());
+                let verify = engine::env::verify_run();
                 if !self.show.dressing.contains_key(&ck) {
                     let (tx, rx) = std::sync::mpsc::channel();
                     let (b, outfit) = (base.clone(), self.base_outfit.clone());
@@ -762,12 +762,7 @@ impl State {
                     if verify {
                         job();
                     } else {
-                        std::thread::Builder::new()
-                            .name("front-dress".into())
-                            .spawn(move || {
-                                engine::parallel::background_thread();
-                                job()
-                            })?;
+                        engine::parallel::spawn_background("front-dress", job)?;
                     }
                     self.show.dressing.insert(ck.clone(), rx);
                 }
