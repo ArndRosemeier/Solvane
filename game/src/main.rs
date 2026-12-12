@@ -2841,6 +2841,7 @@ fn prepare_play(
                 }, &make) {
                     solvane_game::glog!("solvane: in-process friend: {n:?}");
                 }
+                world.report("friend_mirror", bg.world().is_mirror());
                 world.report("friend_hits_seen", bg.hits_seen);
                 world.report("friend_kills_seen", bg.kills_seen);
                 friend_seen = (bg.hits_seen, bg.kills_seen);
@@ -5893,6 +5894,7 @@ fn prepare_play(
             if coop_demo {
                 world.check("a friend joined", friends_joined >= 1);
                 if in_process {
+                    world.check("the friend received the world", matches!(&peer, Some(Peer::Guests(group)) if group.iter().any(|g| g.world().is_mirror())));
                     world.check("the friend saw the blows", friend_seen.0 > 5);
                     world.check("the friend saw the kill", friend_seen.1 >= 1);
                 }

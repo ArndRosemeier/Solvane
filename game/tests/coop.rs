@@ -488,6 +488,12 @@ fn wild_animals_reach_a_guest() {
             }
         }
     }
+    // Real camps contain permanent passives, even far from the guest.
+    // One infinite duration used to drop the entire JSON snapshot.
+    let chief = t
+        .host
+        .spawn_mob("war_chief_ironmaw", 16, [400.0, 0.0, 1.0], 0.0, 55, 0)
+        .unwrap();
     let hind = t
         .host
         .spawn_wild("red_deer_hind", 8, [-50.0, 0.0, 5.0], 10.0, WildWay::Flee)
@@ -503,6 +509,9 @@ fn wild_animals_reach_a_guest() {
         t.step(&mut [(&mut g, &mut copy)]);
     }
     assert!(copy.is_mirror());
+    let passives = t.host.fight().mirror(chief).statuses;
+    assert!(passives.iter().any(|s| s.ends == f32::INFINITY));
+    assert_eq!(copy.fight().mirror(chief).statuses, passives);
     let m = copy.mob(hind).expect("the hind is in the guest's world");
     assert_eq!(m.creature, "red_deer_hind");
     assert_eq!(m.wild, Some(WildWay::Flee));
