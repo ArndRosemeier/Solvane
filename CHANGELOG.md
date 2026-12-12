@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.331 (2026-12-12)
+- **Scorpions are no longer spiders** (Arnd: "scorpions should not get classified as spider and drop spider silk"). Canyon scorpions, giant black scorpions and Redstinger have their own family: they sting with venom and grip with their pincers (no more webs) and drop a Scorpion Stinger. The same check found two more misfits: boars, warthogs and piglets (with Rootgore, Cinderhide and Tuskmother Brindle) were bears and dropped Bear Pelts; they are now boars with a Tusk Gore (same numbers as the Maul), a Boar Tusk trophy and boar voices. Shore crabs and cave crickets dropped Pelts; they are now crawlers and leave a Chitin Shard. A test keeps every scorpion, boar, crab and cricket in its family.
+
 ## 0.330 (2026-12-12)
 - **Nothing sells for less than a copper** (Arnd: eight trophies sold for 2 copper). A vendor now pays at least 1 copper for each piece it takes, alone or in a stack (`economy.json` `sell_floor`), and the tooltip's "Sells for" is the price a vendor really pays (it rounded up while the sale rounded down). Trophies are worth more: `loot.json` `trophy_value` 0.6 → 2.0, so a level 1 pelt sells for about 2 copper and a beast kill, which drops no coin, pays about 40% of a humanoid's coin (was 12%). Humanoids drop no trophies, so the wage curve and prices are unchanged.
 
