@@ -326,6 +326,9 @@ pub fn check_camp(c: &Camp, rules: &Rules, looks: &CreatureLooks) -> Result<(), 
 pub struct ModelLook {
     pub walk_mps: f32,
     pub run_mps: f32,
+    /// Fraction of this model’s attack clip at which contact occurs.
+    #[serde(default)]
+    pub hit_at: Option<f32>,
     #[serde(default = "one")]
     pub scale: f32,
     /// A colour (sRGB) its whole coat is multiplied by when it loads: a
@@ -422,6 +425,11 @@ impl CreatureLooks {
             }
         }
         for (id, m) in &looks.models {
+            if !(0.0..=1.0).contains(&m.hit_at.unwrap_or(looks.hit_at)) {
+                return Err(EncounterError(format!(
+                    "model look {id}: hit_at must be a fraction"
+                )));
+            }
             for (i, v) in m.volumes.iter().enumerate() {
                 v.volume(1.0, 1.0)
                     .validate()
@@ -462,6 +470,21 @@ mod tests {
 
     fn data() -> PathBuf {
         PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data")
+    }
+
+    #[test]
+    fn summoned_elementals_have_their_own_timed_models() {
+        let looks = CreatureLooks::load(&data().join("looks/creatures.json")).unwrap();
+        for element in ["earth", "fire", "air", "water"] {
+            let kind = format!("{element}_elemental");
+            let id = format!("creature_{kind}");
+            assert_eq!(looks.models_of(&kind).unwrap(), &[id.as_str()]);
+            let model = &looks.models[&id];
+            assert!(model.glb.is_none() && model.file.is_none());
+            assert!(model.hit_at.is_some_and(|t| t > 0. && t < 1.));
+            assert!(model.run_mps > model.walk_mps && model.walk_mps > 0.);
+            assert!(!model.volumes.is_empty());
+        }
     }
 
     #[test]

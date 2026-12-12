@@ -152,6 +152,7 @@ impl HumanoidSpec {
                     ModelLook {
                         walk_mps: self.walk_mps,
                         run_mps: self.run_mps,
+                        hit_at: None,
                         scale: 1.0,
                         tint: None,
                         life: life.clone(),

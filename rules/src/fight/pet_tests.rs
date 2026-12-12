@@ -27,6 +27,31 @@ fn cast(f: &mut Fight, user: UnitId, spell: &str) {
 }
 
 #[test]
+fn pet_switch_restarts_an_expired_shared_cooldown() {
+    let mut f = Fight::new(rules(), 7, 0.05);
+    let owner = f.add_unit(player("magician", "elf", 1), Side::Players, 0.);
+    cast(&mut f, owner, "summon_elemental");
+    let earth = f.pet_of(owner).unwrap();
+    f.t += 60.;
+    f.refill(owner);
+    cast(&mut f, owner, "summon_air_elemental");
+    f.refill(owner);
+    assert!(!f.unit(earth).alive());
+    assert_eq!(
+        f.unit(f.pet_of(owner).unwrap()).pet_kind(),
+        Some("air_elemental")
+    );
+    for spell in [
+        "summon_elemental",
+        "summon_fire_elemental",
+        "summon_water_elemental",
+    ] {
+        assert_eq!(f.unit(owner).cooldown_left(spell, f.time()), 15.);
+        assert_eq!(f.use_ability(owner, spell, None), Err(Refused::Cooldown));
+    }
+}
+
+#[test]
 fn every_summon_casts_and_restores_only_for_its_owner() {
     let spells = [
         ("magician", "elf", 1, "summon_elemental", "earth_elemental"),

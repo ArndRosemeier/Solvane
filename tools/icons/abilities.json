@@ -252,6 +252,18 @@
           "a massive earth elemental of stacked boulders rising from a summoning circle",
           "earthy amber and brown"
         ],
+        "summon_fire_elemental": [
+          "a black obsidian elemental with a blazing flame crest rising from a summoning circle",
+          "fiery orange and yellow"
+        ],
+        "summon_air_elemental": [
+          "a silver wind sylph coiling around a violet lightning core above a summoning circle",
+          "silver white and violet"
+        ],
+        "summon_water_elemental": [
+          "a turquoise wave elemental with foaming shoulders rising from a summoning circle",
+          "lagoon turquoise and deep blue"
+        ],
         "elemental_bolt": [
           "a bolt of fire spiralling with smaller strands of water, air and earth",
           "orange fire"

@@ -98,7 +98,8 @@ level 10 (`Kit::default()`), muted, on default settings, keeping no options or s
 | `swim` | Put on a beach before deep water: walk in, swim out, dive, come up, swim back. | `swim_check.rs` |
 | `climb` | Put before the nearest tall wall (house, town wall, cliff): climb up, then down. | `climb_check.rs` |
 | `death` | Walks a few metres east, falls (cheat Die), lies with the release panel up, releases, wakes at the bind point, runs back to the gravestone and recovers it. | `death_check.rs` |
-| `summon` | Level-one magician casts Summon Elemental. Run at least 420 frames and check that the elemental appears beside the caster. | `pets.rs` |
+| `summon` | Cast the selected summon at its unlock level. Run at least 420 frames to check that it appears beside the caster. | `pets.rs` |
+| `pet` | As `summon`, then walk, run, stop and engage a scout. Allow 930 frames. Outside verify the demo exits 12 seconds after casting for a real-time `hitch.log` check. Check `pet_model` and `pet_states` in the report. Both demos accept `SOLVANE_PET` from `data/mobs.json` (`earth_elemental` by default, `fire_elemental`, `air_elemental`, `water_elemental`, `bone_servant`, `bone_vanguard`, `spirit_wolf`, `mirror_thrall`). | `pets.rs` |
 | `coop` | A friend joins from this same process and fights beside the player (in-memory relay, no server). | `coop.rs` |
 | `coop-guest` | This window is the guest; a host without a screen runs in the same process. | `coop.rs` |
 | `front` | The front end scripted: create a character (`SOLVANE_FRONT_PEOPLE`, default `orc`; `SOLVANE_FRONT_CLASS`, default `shaman`), enter, save. `SOLVANE_FRONT_SHOT=human,elf:athletic,dwarf:broad` shows each for three seconds. A people alone opens the portrait. Append a build name to show the full figure with the Body panel. Choices are `natural`, `lean`, `athletic`, `broad` and `curved`. | `front.rs` |

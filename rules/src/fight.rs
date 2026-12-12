@@ -1666,7 +1666,9 @@ impl<'r> Fight<'r> {
                 .ready_at
                 .entry(cd.ability.clone())
                 .or_insert(now);
-            *t = (*t - cd.reduce).max(now);
+            // An expired entry stays in ready_at. Start a shared lockout
+            // from this cast even if the previous one ended minutes ago.
+            *t = (t.max(now) - cd.reduce).max(now);
         }
         if !fx.end_statuses.is_empty() {
             self.units[user]
