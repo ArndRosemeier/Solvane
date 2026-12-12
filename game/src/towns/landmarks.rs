@@ -145,6 +145,7 @@ mod tests {
             include_str!("landmarks/valenport/shore.rs"),
             include_str!("landmarks/grom_vash.rs"),
             include_str!("landmarks/grom_vash/crown.rs"),
+            include_str!("landmarks/grom_vash/landing.rs"),
             include_str!("landmarks/grom_vash/tents.rs"),
             include_str!("../pineward.rs"),
         ] {
