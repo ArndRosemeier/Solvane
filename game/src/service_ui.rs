@@ -21,6 +21,9 @@ pub struct ServiceUi {
     key: String,
     /// The page of a hall master's lessons (chosen when the window opens).
     page: Option<usize>,
+    rules: &'static solvane_rules::Rules,
+    /// A lesson's full description, opened by its (i).
+    info: crate::spell_card::SpellInfo,
 }
 
 /// What an offer is called on its button, and what it does, for the player.
@@ -42,13 +45,15 @@ pub fn offer_words(o: Offer) -> (&'static str, &'static str) {
 }
 
 impl ServiceUi {
-    pub fn new(ui_dir: &Path) -> EngineResult<ServiceUi> {
+    pub fn new(ui_dir: &Path, rules: &'static solvane_rules::Rules) -> EngineResult<ServiceUi> {
         Ok(ServiceUi {
             skin: Arc::new(UiSkin::load(ui_dir.join("skin.json"))?),
             dir: ui_dir.to_path_buf(),
             open: None,
             key: "F".into(),
             page: None,
+            rules,
+            info: Default::default(),
         })
     }
 
@@ -63,6 +68,7 @@ impl ServiceUi {
 
     pub fn close(&mut self) {
         self.open = None;
+        self.info.close();
     }
 
     /// The talk key by a service person opens or shuts their window; true
@@ -109,7 +115,13 @@ impl ServiceUi {
     }
 
     /// Draws the open window for `d`; returns the service asked for.
-    pub fn draw(&mut self, frame: &Frame, d: &Desk) -> Option<Intent> {
+    /// `sheet`: the player's, for the numbers in a lesson's description.
+    pub fn draw(
+        &mut self,
+        frame: &Frame,
+        d: &Desk,
+        sheet: Option<&solvane_rules::sheet::Sheet>,
+    ) -> Option<Intent> {
         if self.open.as_deref() != Some(d.person.as_str()) {
             return None;
         }
@@ -268,7 +280,23 @@ impl ServiceUi {
                 );
                 let name_at = pos2(row.min.x + 68.0, row.min.y + 8.0);
                 let alpha = if far { 0.6 } else { 1.0 };
-                ui.label_faded(name_at, Align2::LEFT_TOP, &l.name, "heading", alpha);
+                let name_box = ui.label_faded(name_at, Align2::LEFT_TOP, &l.name, "heading", alpha);
+                // (i): what the ability does, in full (a pet's window from there).
+                let info = ui.round_button(
+                    ("service-lesson-info", l.ability.as_str()),
+                    pos2(name_box.max.x + 20.0, name_box.center().y),
+                    12.0,
+                    Glyph::Text("i"),
+                    "",
+                );
+                if info.clicked {
+                    let ab = (self.rules.class(&d.class).ok())
+                        .and_then(|c| c.abilities.iter().find(|a| a.id == l.ability));
+                    if let Some(ab) = ab {
+                        let det = crate::spell_text::ability_details(self.rules, ab, sheet);
+                        self.info.open(det, d.level, &d.class);
+                    }
+                }
                 let word = &d.scroll_word;
                 let (state, color) = match (l.lore, &l.not_now) {
                     (Lore::Known, _) => ("Known".to_string(), "good"),
@@ -363,6 +391,8 @@ impl ServiceUi {
         }
         let at: Pos2 = pos2(right.min.x, right.max.y - 24.0);
         ui.label(at, Align2::LEFT_CENTER, &foot.join("   "), "quiet");
+        // A lesson's description over the window, last: it is modal.
+        self.info.draw(&ui, self.rules);
         asked
     }
 }

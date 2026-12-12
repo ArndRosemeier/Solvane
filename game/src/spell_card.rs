@@ -53,9 +53,7 @@ fn height(ui: &SkinUi, it: &Item, width: f32) -> f32 {
     match it {
         Item::Heading(_) => 34.0,
         Item::Row(_, v) => estimate(ui, v, "stat", width - LABEL_W).max(line_h("stat")) + 4.0,
-        Item::Para(t, s, b) => {
-            estimate(ui, t, s, width - if *b { BULLET } else { 0.0 }) + 6.0
-        }
+        Item::Para(t, s, b) => estimate(ui, t, s, width - if *b { BULLET } else { 0.0 }) + 6.0,
         Item::Pet(_) => 40.0,
         Item::Gap(g) => *g,
     }
@@ -90,12 +88,22 @@ fn column(ui: &SkinUi, id: impl Hash + Copy, rect: Rect, items: &[Item], scroll:
                 ui.label_colored(pos2(x, top + 18.0), Align2::LEFT_CENTER, t, "caption", gold);
             }
             Item::Row(l, v) => {
-                ui.label(pos2(x, top + line_h("stat") * 0.5), Align2::LEFT_CENTER, l, "stat");
+                ui.label(
+                    pos2(x, top + line_h("stat") * 0.5),
+                    Align2::LEFT_CENTER,
+                    l,
+                    "stat",
+                );
                 ui.paragraph(pos2(x + LABEL_W, top), w - LABEL_W, v, "stat");
             }
             Item::Para(t, s, bullet) => {
                 if *bullet {
-                    ui.label(pos2(x + 2.0, top + line_h(s) * 0.5), Align2::LEFT_CENTER, "•", s);
+                    ui.label(
+                        pos2(x + 2.0, top + line_h(s) * 0.5),
+                        Align2::LEFT_CENTER,
+                        "•",
+                        s,
+                    );
                     ui.paragraph(pos2(x + BULLET, top), w - BULLET, t, s);
                 } else {
                     ui.paragraph(pos2(x, top), w, t, s);
@@ -113,7 +121,11 @@ fn column(ui: &SkinUi, id: impl Hash + Copy, rect: Rect, items: &[Item], scroll:
                     Align2::LEFT_CENTER,
                     &format!("{name}: everything about it"),
                     "body",
-                    if label.hovered || hit.hovered { gold } else { ui.skin().color("text") },
+                    if label.hovered || hit.hovered {
+                        gold
+                    } else {
+                        ui.skin().color("text")
+                    },
                 );
                 clicked |= hit.clicked || label.clicked;
             }
@@ -121,10 +133,22 @@ fn column(ui: &SkinUi, id: impl Hash + Copy, rect: Rect, items: &[Item], scroll:
         }
     }
     if *scroll > 0.5 {
-        ui.label_faded(pos2(rect.max.x, rect.min.y - 10.0), Align2::RIGHT_CENTER, "more above", "small", 0.7);
+        ui.label_faded(
+            pos2(rect.max.x, rect.min.y - 10.0),
+            Align2::RIGHT_CENTER,
+            "more above",
+            "small",
+            0.7,
+        );
     }
     if *scroll < max - 0.5 {
-        ui.label_faded(pos2(rect.max.x, rect.max.y + 10.0), Align2::RIGHT_CENTER, "more below", "small", 0.7);
+        ui.label_faded(
+            pos2(rect.max.x, rect.max.y + 10.0),
+            Align2::RIGHT_CENTER,
+            "more below",
+            "small",
+            0.7,
+        );
     }
     clicked
 }
@@ -253,5 +277,70 @@ impl PetInfo {
         if win.closed {
             self.shown = None;
         }
+    }
+}
+
+/// An ability's description in a modal window of its own, for lists with
+/// no room for it (the hall master's lessons). Its pet line opens
+/// [`PetInfo`] over it. Keep one in the window state; draw it last.
+#[derive(Default)]
+pub struct SpellInfo {
+    shown: Option<AbilityDetails>,
+    scroll: f32,
+    /// Owner level and class for the pet window.
+    owner: (u32, String),
+    pet: PetInfo,
+}
+
+impl SpellInfo {
+    /// Opens it on `d`, read by a player of `level` and `class`.
+    pub fn open(&mut self, d: AbilityDetails, level: u32, class: &str) {
+        self.shown = Some(d);
+        self.scroll = 0.0;
+        self.owner = (level, class.to_string());
+        self.pet.close();
+    }
+
+    pub fn is_open(&self) -> bool {
+        self.shown.is_some()
+    }
+
+    pub fn close(&mut self) {
+        self.shown = None;
+        self.pet.close();
+    }
+
+    /// Draws the window (and the pet's over it) when open.
+    pub fn draw(&mut self, ui: &SkinUi, rules: &Rules) {
+        let Some(d) = &self.shown else { return };
+        let size = ui.size();
+        let w = 560.0_f32.min(size.x - 40.0);
+        let h = 640.0_f32.min(size.y - 60.0);
+        let rect = Rect::from_center_size(pos2(size.x * 0.5, size.y * 0.5), vec2(w, h));
+        let title = d.name.clone();
+        let win = ui.window(Window::titled(("spell-info", d.id.as_str()), rect, &title).modal());
+        let inner = Rect::from_min_max(rect.min + vec2(34.0, 64.0), rect.max - vec2(34.0, 30.0));
+        let pet_name = (d.pet.as_deref())
+            .and_then(|p| rules.pet(p).ok())
+            .map(|p| p.name.clone());
+        let pet = d.pet.clone();
+        let out = details(
+            ui,
+            "spell-info-col",
+            inner,
+            d,
+            pet_name.as_deref(),
+            &mut self.scroll,
+        );
+        if out.pet_info {
+            if let Some(p) = pet {
+                let (lv, class) = self.owner.clone();
+                self.pet.open(rules, &p, lv, Some(&class));
+            }
+        }
+        if win.closed {
+            self.shown = None;
+        }
+        self.pet.draw(ui);
     }
 }

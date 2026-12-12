@@ -423,6 +423,16 @@ fn card(host: &Host, who: PlayerId, s: &Stack, upgrade: bool) -> Option<Card> {
                 format!("{word}: level {} {} ability", a.level, capital(sclass)),
                 "quiet",
             )];
+            // What it teaches, in the words of the augment book and the hall master.
+            let sheet = host.player(who).map(|p| host.fight().unit(p.unit).sheet());
+            let d = crate::spell_text::ability_details(rules, a, sheet);
+            if d.planned {
+                lines.push(("Not in the game yet: using it does nothing for now".into(), "bad"));
+                lines.push((d.note.clone(), "quiet"));
+            }
+            for l in &d.lines {
+                lines.push((format!("{l}."), "good"));
+            }
             lines.push(match &can {
                 Ok(()) => ("Click to scribe it: you learn it".into(), "gold"),
                 Err(why) => (why.clone(), "bad"),

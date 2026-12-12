@@ -309,9 +309,11 @@ impl AugmentUi {
     }
 
     /// `SOLVANE_DEMO=augments`, `t` seconds in: the screen opens on `ability`
-    /// (2 s), `augment` flies onto it (3 s), the old-and-new page (4.5 s), confirmed (6 s).
+    /// (2 s, its full description on the card), `augment` flies onto it
+    /// (3 s), the old-and-new page (4.5 s), confirmed (6 s), and the pet
+    /// window of an Earth Elemental opens over the book (7 s).
     pub fn demo(&mut self, t: f32, ability: &str, augment: &str) -> Vec<Intent> {
-        let steps = [2.0, 3.0, 4.5, 6.0];
+        let steps = [2.0, 3.0, 4.5, 6.0, 7.0];
         let mut out = vec![];
         while (self.demo_step as usize) < steps.len() && t >= steps[self.demo_step as usize] {
             match self.demo_step {
@@ -327,17 +329,27 @@ impl AugmentUi {
                         .push((augment.to_string(), pos2(f32::NAN, 0.0), self.last_t));
                 }
                 2 => self.confirm = true,
-                _ => {
+                3 => {
                     out.push(Intent::Augment {
                         ability: ability.to_string(),
                         picks: self.draft.clone(),
                     });
                     self.confirm = false;
                 }
+                _ => {
+                    self.focus = None;
+                    self.open = true;
+                    self.pet_info.open(self.rules, "earth_elemental", 10, Some("magician"));
+                }
             }
             self.demo_step += 1;
         }
         out
+    }
+
+    /// The pet window's contents while it is open (demo checks).
+    pub fn pet_shown(&self) -> Option<&crate::spell_text::PetDetails> {
+        self.pet_info.shown()
     }
 
     /// Opens or shuts the book (the top bar's button).

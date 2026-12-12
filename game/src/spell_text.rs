@@ -11,8 +11,8 @@
 
 use crate::augment_ui::resource_name;
 use solvane_rules::data::{
-    Ability, Amount, Attr, Cc, Condition, DamageType, Effects, Event, Periodic,
-    ResistChannel, Stat, StatMod, StatusDef, TargetKind, Trigger, Who,
+    Ability, Amount, Attr, Cc, Condition, DamageType, Effects, Event, Periodic, ResistChannel,
+    Stat, StatMod, StatusDef, TargetKind, Trigger, Who,
 };
 use solvane_rules::sheet::Sheet;
 use solvane_rules::Rules;
@@ -116,19 +116,24 @@ fn words(id: &str) -> String {
 
 fn capital(s: &str) -> String {
     let mut c = s.chars();
-    c.next()
-        .map_or(String::new(), |f| f.to_uppercase().collect::<String>() + c.as_str())
+    c.next().map_or(String::new(), |f| {
+        f.to_uppercase().collect::<String>() + c.as_str()
+    })
 }
 
 fn lower_first(s: &str) -> String {
     let mut c = s.chars();
-    c.next()
-        .map_or(String::new(), |f| f.to_lowercase().collect::<String>() + c.as_str())
+    c.next().map_or(String::new(), |f| {
+        f.to_lowercase().collect::<String>() + c.as_str()
+    })
 }
 
 impl Ctx<'_> {
     fn name(&self, id: &str) -> String {
-        self.names.get(id).cloned().unwrap_or_else(|| capital(&words(id)))
+        self.names
+            .get(id)
+            .cloned()
+            .unwrap_or_else(|| capital(&words(id)))
     }
 
     fn level(&self) -> Option<u32> {
@@ -206,7 +211,11 @@ impl Ctx<'_> {
             SelfHpBelow { pct: p } => format!("you are below {} health", pct(*p)),
             SelfHpAbove { pct: p } => format!("you are above {} health", pct(*p)),
             SelfResourceAtLeast { resource, amount } => {
-                format!("you have at least {} {}", num(*amount), resource_name(*resource))
+                format!(
+                    "you have at least {} {}",
+                    num(*amount),
+                    resource_name(*resource)
+                )
             }
             SelfResourcePctBelow { resource, pct: p } => {
                 format!("your {} is below {}", resource_name(*resource), pct(*p))
@@ -458,10 +467,17 @@ impl Ctx<'_> {
                 c.push(format!("{} {}", num(u.amount), resource_name(u.resource)));
             }
             if u.pct_of_max > 0.0 {
-                c.push(format!("{} of max {}", pct(u.pct_of_max), resource_name(u.resource)));
+                c.push(format!(
+                    "{} of max {}",
+                    pct(u.pct_of_max),
+                    resource_name(u.resource)
+                ));
             }
             if !c.is_empty() {
-                out.push(format!("Costs {} every second while it is up", c.join(" + ")));
+                out.push(format!(
+                    "Costs {} every second while it is up",
+                    c.join(" + ")
+                ));
             }
         }
         for p in &s.procs {
@@ -605,7 +621,10 @@ impl Ctx<'_> {
                 out.push(format!("Makes {}× the usual threat", num(t.mult)));
             }
             if t.drop_pct > 0.0 {
-                out.push(format!("Sheds {} of your threat on the target", pct(t.drop_pct)));
+                out.push(format!(
+                    "Sheds {} of your threat on the target",
+                    pct(t.drop_pct)
+                ));
             }
             if t.wipe {
                 let ch = if t.wipe_chance > 0.0 && t.wipe_chance < 1.0 {
@@ -645,7 +664,10 @@ impl Ctx<'_> {
             ));
         }
         if let Some(p) = &e.summon {
-            let name = self.rules.pet(p).map_or(capital(&words(p)), |d| d.name.clone());
+            let name = self
+                .rules
+                .pet(p)
+                .map_or(capital(&words(p)), |d| d.name.clone());
             out.push(format!("Summons your {name} to fight at your side"));
         }
         for c in &e.cooldowns {
@@ -799,7 +821,12 @@ pub fn ability_details(rules: &Rules, ab: &Ability, caster: Option<&Sheet>) -> A
 
 /// Everything about pet `pet` for an owner of `level` (`class`: the
 /// owner's, for the abilities and masteries that work on it).
-pub fn pet_details(rules: &Rules, pet: &str, level: u32, class: Option<&str>) -> Option<PetDetails> {
+pub fn pet_details(
+    rules: &Rules,
+    pet: &str,
+    level: u32,
+    class: Option<&str>,
+) -> Option<PetDetails> {
     let def = rules.pet(pet).ok()?;
     let sheet = rules.pet_sheet(pet, level.max(1)).ok()?;
     let cx = Ctx {
@@ -830,7 +857,10 @@ pub fn pet_details(rules: &Rules, pet: &str, level: u32, class: Option<&str>) ->
         ),
         ("Dodge".to_string(), pct(sheet.dodge)),
         ("Critical".to_string(), pct(sheet.crit)),
-        ("Run speed".to_string(), format!("{} m/s, keeps up with you", num(sheet.move_speed))),
+        (
+            "Run speed".to_string(),
+            format!("{} m/s, keeps up with you", num(sheet.move_speed)),
+        ),
         ("Reach".to_string(), format!("{} m", num(sheet.reach))),
         (
             "Strength".to_string(),

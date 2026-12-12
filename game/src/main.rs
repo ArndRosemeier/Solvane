@@ -2389,7 +2389,7 @@ fn prepare_play(
     // Vendors' trading window (trade_ui.rs): the talk key by a vendor opens it.
     let mut trade_ui = solvane_game::trade_ui::TradeUi::new(&root().join("ui"), item_looks.clone())?;
     // Innkeepers' and grave-keepers' window (service_ui.rs): the talk key by them opens it.
-    let mut service_ui = solvane_game::service_ui::ServiceUi::new(&root().join("ui"))?;
+    let mut service_ui = solvane_game::service_ui::ServiceUi::new(&root().join("ui"), rules)?;
     let bank_book = quest_book.clone();
     let is_banker =
         move |id: &str| bank_book.person(id).is_some_and(|p| p.serves.as_deref() == Some("banker"));
@@ -5623,7 +5623,8 @@ fn prepare_play(
                 }
                 Ok(desk) => {
                     world.report("service offers", desk.offers.len());
-                    if let Some(i) = service_ui.draw(frame, &desk) {
+                    let sheet = host.player(who).map(|p| host.fight().unit(p.unit).sheet().clone());
+                    if let Some(i) = service_ui.draw(frame, &desk, sheet.as_ref()) {
                         session.act(&mut host, who, i);
                     }
                 }
@@ -5732,6 +5733,12 @@ fn prepare_play(
                     "the augment change started by 8 s",
                     aug_demo_set || now - from < 8.0,
                 );
+                if now - from > 7.2 {
+                    world.check(
+                        "the demo's pet window shows the Earth Elemental's stats and attacks",
+                        aug_ui.pet_shown().is_some_and(|p| !p.stats.is_empty() && !p.attacks.is_empty()),
+                    );
+                }
             }
             for i in intents {
                 session.act(&mut host, who, i);
