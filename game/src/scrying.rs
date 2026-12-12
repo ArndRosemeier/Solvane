@@ -578,10 +578,10 @@ impl Chamber {
             0.35 * GLOW_GAIN,
             3.5,
         ))?);
-        // Low mist round the dais and along the foot of the wall.
-        let mist = LocalFog::ground_mist(a.p(Vec3::new(0.0, 0.25, -0.6)), (8.0, 0.8, 8.0))
+        // Keep the mist low enough to see the boots and stance in Figure view.
+        let mist = LocalFog::ground_mist(a.p(Vec3::new(0.0, 0.25, -0.6)), (8.0, 0.58, 8.0))
             .color(Color::rgb(120, 145, 200))
-            .density(0.9)
+            .density(0.42)
             .patchiness(0.7)
             .patch_size(1.6)
             .wind((0.15, 0.0, 0.05));
