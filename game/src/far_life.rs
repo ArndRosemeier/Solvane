@@ -113,7 +113,8 @@ impl FarLife {
             self.next_look = time + LOOK_S;
             let mut want = BTreeSet::new();
             for m in host.mobs() {
-                if m.wild.is_some() || !host.dozing(m.unit) {
+                // Far bodies use surface height. Never lift sleepers through a cave roof.
+                if m.underground || m.wild.is_some() || !host.dozing(m.unit) {
                     continue;
                 }
                 let camp = &host.camps()[m.camp];

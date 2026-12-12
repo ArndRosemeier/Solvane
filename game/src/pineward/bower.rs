@@ -1,7 +1,7 @@
 //! The upper dwellings. See the Pineward bough and forest concepts.
 //! Coordinates in deck metres, door towards -Z, pine behind the workbench.
 
-use super::cottage::{block, glow, herb_box, lamp, timber, Cottage};
+use super::cottage::{block, glow, herb_box, lamp, sill, timber, Cottage};
 use crate::land::{add_cylinder, quad};
 use engine::prelude::*;
 use engine::rng::SplitMix64;
@@ -437,7 +437,9 @@ fn furnish(h: &mut Cottage, seed: u32, cloth: Color) -> EngineResult<()> {
 }
 
 pub(super) fn bower(seed: u32) -> EngineResult<Cottage> {
+    let front = Mat4::from_translation(-Vec3::Z * DEPTH);
     let mut h = Cottage {
+        door: sill(front, JAMB, HEAD),
         mesh: Mesh::new(),
         room: Mesh::new(),
         lining: Mesh::new(),
@@ -453,7 +455,6 @@ pub(super) fn bower(seed: u32) -> EngineResult<Cottage> {
         rgb(49, 83, 111),
         rgb(140, 72, 48),
     ][(seed % 4) as usize];
-    let front = Mat4::from_translation(-Vec3::Z * DEPTH);
     let back = Mat4::from_translation(Vec3::Z * DEPTH) * Mat4::from_rotation_y(PI);
     // Above the flat loft the gables and flared eaves are decorative.
     timber(

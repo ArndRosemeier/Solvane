@@ -170,15 +170,16 @@ impl Host {
             .filter_map(|m| {
                 let died = m.dead_since?;
                 let camp = self.camps.get(m.camp)?;
+                let next = &self.mobs[&self.respawn_slot(m.unit)];
                 let left = if m.gone {
                     m.respawn_at - t
                 } else {
-                    let wait = crate::host::outdoor_wait(respawn, m.rank, camp.starter);
+                    let wait = next.respawn_wait(respawn, Some(camp));
                     died + wait - t
                 };
                 Some(DeadMob {
                     camp: camp.id.clone(),
-                    slot: m.variant,
+                    slot: next.variant,
                     respawn_in_s: left.max(1.0),
                 })
             })
@@ -212,6 +213,7 @@ impl Host {
                 continue;
             };
             let left = d.respawn_in_s;
+            let u = self.settle_pair(u);
             // Dead, not put away: its time runs (and it dozes when it is up
             // while its camp sleeps).
             self.dozing.remove(&u);

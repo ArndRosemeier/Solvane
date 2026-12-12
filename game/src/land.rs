@@ -703,12 +703,21 @@ pub fn game_continent(data: &Path, area: Arc<Area>, cell_m: f32) -> EngineResult
     let id = (area.map.continent.as_deref())
         .unwrap_or("veridia")
         .to_lowercase();
-    let warrens = solvane_areas::dungeon::Warren::load_all(&data.join("dungeons"))
+    let land = continent(data, &id, Some(area), cell_m)?;
+    let mut warrens: Vec<_> = solvane_areas::dungeon::Warren::load_all(&data.join("dungeons"))
         .map_err(|e| EngineError::InvalidValue(e.to_string()))?
         .into_iter()
         .map(Arc::new)
         .collect();
-    Ok(continent(data, &id, Some(area), cell_m)?.with_dungeons(warrens))
+    if id == "veridia" {
+        let hollows = solvane_areas::dungeon::Warren::hollows(
+            &data.join("world/veridia/hollows.json"),
+            &land,
+        )
+        .map_err(|e| EngineError::InvalidValue(e.to_string()))?;
+        warrens.extend(hollows.into_iter().map(Arc::new));
+    }
+    Ok(land.with_dungeons(warrens))
 }
 
 /// Engine's mesas as a region's landform.
@@ -3000,6 +3009,13 @@ impl WorldGenerator for Land {
         {
             return None;
         }
+        // A projected cliff must not seal a walk-in mouth.
+        if c.dungeons
+            .iter()
+            .any(|w| w.hollow().is_some() && w.site_floor(x, z) > 0.)
+        {
+            return None;
+        }
         // Clear of a dungeon's gates: rock pushed out would close a doorway.
         let near_gate = c.dungeons.iter().filter(|w| w.covers(x, z)).any(|w| {
             w.file()
@@ -3138,6 +3154,19 @@ impl WorldGenerator for Land {
         if let Some(t) = self.town_paint(x, z) {
             // A town's streets in its region's own road set where it has one.
             lay_town(&mut w, &t, TownSets::of(region_roles));
+        }
+        // A starter quarry exposes bedrock even in paved or farmed country.
+        // Leave the existing palette alone on the uncut ground beyond it.
+        if let Some(roles) = region_roles.filter(|_| {
+            self.continent
+                .as_ref()
+                .is_some_and(|c| c.dungeons.iter().any(|d| d.hollow_exclusion(x, z)))
+        }) {
+            let steep = smoothstep(0.35, 0.95, self.slope(x, z));
+            for v in &mut w {
+                *v *= 1. - steep;
+            }
+            w[roles[recipes::CLIFF]] += steep;
         }
         // A dungeon's yard and gorge: trodden earth, mud in the hollows;
         // its walls keep their rock down to the floor.

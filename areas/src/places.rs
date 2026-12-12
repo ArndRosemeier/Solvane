@@ -145,6 +145,10 @@ pub struct Habitat {
     pub slope: [f32; 2],
     /// Distance kept from groups of the same recipe.
     pub territory_m: f32,
+    /// Chance that a roaming group drawn at a pocket stays to tend it.
+    /// No effect on road patrols, starter rings or open-ground groups.
+    #[serde(default)]
+    pub resident_chance: f32,
     /// How it lives: loner, pair, herd, pack, perch, ambush, den, camp,
     /// patrol, haunt.
     pub way: String,
@@ -290,6 +294,9 @@ pub fn load_habitats(
             if !AVOIDS.contains(&a.as_str()) {
                 why.push(format!("habitat {id}: avoids {a} (use {AVOIDS:?})"));
             }
+        }
+        if !(0.0..=1.0).contains(&h.resident_chance) {
+            why.push(format!("habitat {id}: resident_chance 0..1"));
         }
         if !WAYS.contains(&h.way.as_str()) {
             why.push(format!("habitat {id}: way {} (use {WAYS:?})", h.way));
@@ -723,7 +730,7 @@ pub fn homes(
     continent: &Continent,
     land: &dyn LifeLand,
     habitat: &Habitat,
-    pockets: &[PlacedPocket],
+    pockets: &[ResolvedHabitatPocket],
     ri: usize,
     want: usize,
     clump: &Clump,
@@ -739,23 +746,25 @@ pub fn homes(
             continue;
         }
         if let Some(&w) = habitat.homes.get(&pk.kind) {
-            // At its edge or inside, not always at its middle.
-            let a = rng.f32() * std::f32::consts::TAU;
-            let d = pk.radius_m * rng.range([0.0, 0.7]);
+            let at = pk.home_at(&mut rng);
             let w = if pk.den && matches!(habitat.way.as_str(), "den" | "loner" | "pack") {
                 (w * 1.3).min(1.0)
             } else {
                 w
             };
-            cands.push(([pk.at[0] + d * a.cos(), pk.at[1] + d * a.sin()], Some(i), w));
+            cands.push((at, Some(i), w));
         }
     }
+    // A meadow gets many fallback samples per group but a matching
+    // pocket gets just one. Compensate for that sampling ratio after
+    // the suitability cut so a liked home is not drowned out by volume.
+    const SAMPLES_PER_GROUP: usize = 25;
     let land_w: Vec<(&str, f32)> = FEATURES
         .iter()
         .filter_map(|f| habitat.homes.get(*f).map(|w| (*f, *w)))
         .collect();
     if !land_w.is_empty() {
-        let (pts, _) = region_samples(continent, ri, want * 25 + 20, seed ^ 0x1A4D);
+        let (pts, _) = region_samples(continent, ri, want * SAMPLES_PER_GROUP + 20, seed ^ 0x1A4D);
         for p in pts {
             let Some(f) = land.habitat(p[0], p[1]) else {
                 continue;
@@ -814,7 +823,11 @@ pub fn homes(
             (score > 0.02).then_some(Home {
                 at: p,
                 pocket,
-                score,
+                score: if pocket.is_some() {
+                    score * SAMPLES_PER_GROUP as f32
+                } else {
+                    score
+                },
             })
         })
         .collect()
@@ -997,6 +1010,31 @@ pub struct ResolvedHabitatPocket {
 }
 
 impl ResolvedHabitatPocket {
+    /// Pick one camp centre in the actual shape. Mutate only via `homes`.
+    fn home_at(&self, rng: &mut Rng) -> P2 {
+        let a = rng.f32() * std::f32::consts::TAU;
+        let t = rng.f32();
+        match self.terrain {
+            ResolvedHabitatTerrain::Cut { width_m, .. } => {
+                let z = (t - 0.5) * 0.66 * self.radius_m;
+                self.to_world(self.cut_centerline_x(z) + a.sin() * width_m * 0.1, z)
+            }
+            ResolvedHabitatTerrain::Bowl { .. } => {
+                // Outside the dug bed, still on its raised bank.
+                let d = self.bowl_radius() * (0.90 + 0.09 * t);
+                self.to_world(a.cos() * d, a.sin() * d)
+            }
+            _ if self.kind == "fallen_giant" => {
+                let side = if a.sin() < 0.0 { -1.0 } else { 1.0 };
+                self.to_world(side * self.radius_m * 0.54, (t - 0.5) * self.radius_m * 0.8)
+            }
+            _ => {
+                let d = self.radius_m * (0.38 + 0.46 * t);
+                self.to_world(a.cos() * d, a.sin() * d)
+            }
+        }
+    }
+
     /// Transform world `(x, z)` into pocket-local `(lx, lz)` where `+lz` points
     /// along `yaw_deg` (sin, cos) and `+lx` points perpendicular right (cos, -sin).
     #[inline]
@@ -1677,14 +1715,13 @@ impl Default for HabitatPocketPlan {
 }
 
 impl HabitatPocketPlan {
-    /// Compile all placed habitat pockets and camp pads on the un-shaped
-    /// `continent` into a spatially indexed plan.
-    pub fn compile(
+    /// Resolve pocket shapes once per planning pass. The population pass
+    /// does not yet have pads and does not need the terrain bucket index.
+    pub(crate) fn resolve(
         continent: &Continent,
         placed: &[PlacedPocket],
         kinds: &PocketKinds,
-        camp_pads: &[CampPad],
-    ) -> Self {
+    ) -> Vec<ResolvedHabitatPocket> {
         let mut pockets = Vec::with_capacity(placed.len());
         for pk in placed {
             let [x, z] = pk.at;
@@ -1798,7 +1835,18 @@ impl HabitatPocketPlan {
                 aabb,
             });
         }
+        pockets
+    }
 
+    /// Compile all placed habitat pockets and camp pads on the un-shaped
+    /// `continent` into a spatially indexed plan.
+    pub fn compile(
+        continent: &Continent,
+        placed: &[PlacedPocket],
+        kinds: &PocketKinds,
+        camp_pads: &[CampPad],
+    ) -> Self {
+        let pockets = Self::resolve(continent, placed, kinds);
         let pads: Vec<ResolvedCampPad> = camp_pads
             .iter()
             .filter(|p| p.radius_m > 0.0)
@@ -2250,7 +2298,11 @@ impl ResolvedHabitatPocket {
 mod perch_tests {
     use super::*;
 
-    fn make_resolved(kind: &str, radius_m: f32, terrain: ResolvedHabitatTerrain) -> ResolvedHabitatPocket {
+    fn make_resolved(
+        kind: &str,
+        radius_m: f32,
+        terrain: ResolvedHabitatTerrain,
+    ) -> ResolvedHabitatPocket {
         ResolvedHabitatPocket {
             id: format!("test_{kind}"),
             kind: kind.into(),
@@ -2264,6 +2316,41 @@ mod perch_tests {
             center_y: 25.0,
             terrain,
             aabb: [460.0, 560.0, 540.0, 640.0],
+        }
+    }
+
+    #[test]
+    fn homes_follow_gully_bends_and_stand_on_dry_banks() {
+        let cut = make_resolved(
+            "gully",
+            60.0,
+            ResolvedHabitatTerrain::Cut {
+                width_m: 8.0,
+                depth_m: 2.5,
+                bend_amp: -3.0,
+            },
+        );
+        let bank = make_resolved(
+            "pond",
+            8.0,
+            ResolvedHabitatTerrain::Bowl {
+                depth_m: 2.0,
+                rim_m: 0.2,
+                basin_ref: 25.0,
+                water_y: Some(24.5),
+                runnel_m: 0.0,
+            },
+        );
+        let mut rng = Rng::new(0xACA);
+        for _ in 0..64 {
+            let [x, z] = cut.home_at(&mut rng);
+            let (lx, lz) = cut.to_local(x, z);
+            assert!(lz.abs() < cut.radius_m * 0.5);
+            assert!((lx - cut.cut_centerline_x(lz)).abs() <= 0.81);
+            let [x, z] = bank.home_at(&mut rng);
+            let ground = bank.shape_height(x, z, 23.8);
+            assert!(ground > bank.water_level(x, z).unwrap());
+            assert!(dist([x, z], bank.at) <= bank.radius_m);
         }
     }
 

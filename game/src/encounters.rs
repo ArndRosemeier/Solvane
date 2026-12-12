@@ -4,6 +4,8 @@
 //! Engine-free: the host spawns from [`Encounters`], the Engine side loads
 //! the models [`CreatureLooks`] names.
 
+mod hollows;
+
 use serde::Deserialize;
 use solvane_rules::world_rules::LifeAct;
 use solvane_rules::Rules;
@@ -16,6 +18,8 @@ pub struct EncountersFile {
     #[serde(default)]
     pub note: String,
     pub maps: BTreeMap<String, MapEncounters>,
+    #[serde(default)]
+    hollows: BTreeMap<String, hollows::Recipe>,
 }
 
 #[derive(Deserialize, Clone, Debug, Default)]

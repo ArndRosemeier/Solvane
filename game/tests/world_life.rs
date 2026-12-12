@@ -35,12 +35,25 @@ fn looks() -> CreatureLooks {
 /// The land as the game has it (the continent baked coarse, for speed).
 fn land() -> &'static CritterLand {
     static L: OnceLock<CritterLand> = OnceLock::new();
-    L.get_or_init(|| {
-        let map = WorldMap::load(&data(), "veridia").unwrap();
-        let area = Arc::new(Area::load(&data().join("areas"), &map.maps[0].id).unwrap());
-        let continent = Arc::new(Continent::new(map, Some(area.clone()), 16.0));
-        CritterLand { area, continent }
-    })
+    L.get_or_init(|| build_land(true))
+}
+
+fn build_land(with_hollows: bool) -> CritterLand {
+    let map = WorldMap::load(&data(), "veridia").unwrap();
+    let area = Arc::new(Area::load(&data().join("areas"), &map.maps[0].id).unwrap());
+    let mut terrain = Continent::new(map, Some(area.clone()), 16.0);
+    if with_hollows {
+        let hollows = solvane_areas::dungeon::Warren::hollows(
+            &data().join("world/veridia/hollows.json"),
+            &terrain,
+        )
+        .unwrap();
+        terrain = terrain.with_dungeons(hollows.into_iter().map(Arc::new).collect());
+    }
+    CritterLand {
+        area,
+        continent: Arc::new(terrain),
+    }
 }
 
 #[test]
@@ -367,7 +380,10 @@ fn the_same_seed_plans_the_same_world() {
 #[ignore = "slow: 1952 ms here, over the 100 ms fast-test limit"]
 fn road_patrols_keep_to_the_road_and_enemies_clash_where_they_meet() {
     use solvane_areas::life::{plan_camps, rules as gap, LevelField, LifeData, LifeLine};
-    let land = land();
+    // Synthetic rival patrols on the original bare map, where their paths
+    // are known to meet. The real world checks include all hollow approaches.
+    let bare = build_land(false);
+    let land = &bare;
     let continent = &land.continent;
     let mut life = LifeData::load(&data(), &continent.map).unwrap();
     let base = life.recipes["redjaw_prowl"].clone();
@@ -753,6 +769,112 @@ fn start_towns_have_dense_low_level_rings() {
                     d(c.at)
                 );
             }
+        }
+    }
+}
+
+/// The 8 m region recipes change which pockets are available. In particular
+/// Redstinger cannot rely on finding an unused outcrop after the warthogs.
+#[test]
+#[ignore = "slow: builds the native continent and its whole life plan"]
+fn all_rare_hosts_survive_on_the_native_terrain() {
+    use solvane_game::land::{game_area, game_continent};
+
+    let area = game_area().unwrap();
+    let base = game_continent(&data(), area.clone(), 8.).unwrap();
+    let story = solvane_areas::pockets::PocketPlan::load(&data(), "veridia", &base).unwrap();
+    let continent = Arc::new(base.with_pockets(Arc::new(story)));
+    let land = CritterLand { area, continent };
+    let life = life_camps::camps(&data(), &land, rules(), &looks()).unwrap();
+    for rare in life_camps::load_rares(&data(), "veridia").unwrap() {
+        let hosts = life.camps.iter().filter(|c| {
+            c.named.iter().any(|&[n, p]| {
+                c.mobs[n].creature == rare.named && c.mobs[p].creature == rare.stands_in_for
+            })
+        });
+        assert_eq!(hosts.count(), 1, "{}", rare.named);
+    }
+    check_occupancy(&land, &life);
+}
+
+#[test]
+#[ignore = "slow: needs the shared world life plan"]
+fn outdoor_homes_and_routes_keep_clear_of_hollow_entrances() {
+    let terrain = &land().continent;
+    let life = plan();
+    assert!(terrain.dungeons.iter().any(|d| d.hollow().is_some()));
+    assert!(life.camps.iter().any(|c| c.starter && c.window.is_some()));
+    for d in &terrain.dungeons {
+        for c in &life.camps {
+            let at = c.at;
+            let walk = c.patrol.iter().flat_map(|p| p.route.iter());
+            for [dx, dz] in std::iter::once(&[0.0, 0.0]).chain(walk) {
+                assert!(
+                    !d.hollow_exclusion(at[0] + dx, at[1] + dz),
+                    "{} occupies the approach to {}",
+                    c.id,
+                    d.id()
+                );
+            }
+        }
+    }
+}
+
+/// Count physical homes, including sleepers. A patrol passing through does
+/// not guarantee that travellers will meet a resident on a return visit.
+#[test]
+#[ignore = "slow: needs the shared world life plan"]
+fn habitat_pockets_have_residents_and_quiet_spaces() {
+    check_occupancy(land(), plan());
+}
+
+fn check_occupancy(land: &CritterLand, life: &life_camps::WorldLife) {
+    use solvane_areas::places::HabitatPocketPlan;
+    use std::collections::{BTreeMap, BTreeSet};
+
+    let shapes = HabitatPocketPlan::compile(&land.continent, &life.pockets, &life.kinds, &[]);
+    let mut regions = BTreeMap::new();
+    let mut kinds = BTreeMap::new();
+    let mut residents = BTreeSet::new();
+    let mut occupied = 0;
+    let mut daylight = 0;
+    for p in &shapes.pockets {
+        let home = life.camps.iter().find(|c| {
+            if c.starter || c.patrol.is_some() {
+                return false;
+            }
+            let (x, z) = p.to_local(c.at[0], c.at[1]);
+            if let Some(width) = p.width_m {
+                z.abs() < p.radius_m * 0.5 && (x - p.cut_centerline_x(z)).abs() < width * 0.5
+            } else {
+                x.hypot(z) <= p.radius_m
+            }
+        });
+        if let Some(c) = home {
+            residents.extend(c.mobs.iter().map(|m| &m.creature));
+            occupied += 1;
+            daylight += usize::from(c.out(12.0, 0.0));
+        }
+        for tally in [
+            regions.entry(&p.region).or_insert((0, 0)),
+            kinds.entry(&p.kind).or_insert((0, 0)),
+        ] {
+            tally.0 += usize::from(home.is_some());
+            tally.1 += 1;
+        }
+    }
+    let count = life.pockets.len();
+    eprintln!(
+        "{occupied}/{count} occupied ({daylight} at noon), {} resident kinds, {} camps. By region {regions:?}, by kind {kinds:?}",
+        residents.len(), life.camps.len()
+    );
+    // Broad bounds allow the terrain and neighbouring story sites to evolve.
+    assert!(occupied * 3 >= count && occupied * 5 < count * 4);
+    assert!(daylight * 4 >= count && residents.len() >= 30);
+    assert!(kinds.values().filter(|(n, _)| *n > 0).count() >= 12);
+    for (region, (n, sites)) in regions {
+        if sites >= 20 {
+            assert!(n * 8 >= sites && n < sites, "{region}: {n} of {sites}");
         }
     }
 }

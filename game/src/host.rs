@@ -826,6 +826,7 @@ pub struct Host {
     dozing: std::collections::BTreeSet<UnitId>,
     /// Named rares and the placeholder each stands in for (host_named.rs),
     /// and whichever of a pair is not up now.
+    // Mutate only via pair_named.
     named: BTreeMap<UnitId, UnitId>,
     held: std::collections::BTreeSet<UnitId>,
     /// Each faction's team in the fight (host_factions.rs).
@@ -1110,13 +1111,7 @@ impl Host {
                     self.fight.set_team(unit, team);
                 }
                 if camp.y.is_some() {
-                    if let Some(u) = self
-                        .mobs
-                        .values_mut()
-                        .find(|u| u.camp == c && u.variant == i)
-                    {
-                        u.underground = true;
-                    }
+                    self.mobs.get_mut(&unit).expect("just spawned").underground = true;
                 }
             }
             let pairs = camp.named.clone();
@@ -2147,8 +2142,7 @@ impl Host {
                 pulls.push((mob, pu));
             }
         }
-        // Anyone in combat pulls their camp, and their family of the same
-        // faction close by (ai.json social).
+        // A camp fights together. Kin at another camp help if nearby (ai.json social).
         for m in self.mobs.values() {
             let u = self.fight.unit(m.unit);
             if u.alive() && u.engaged() && !m.returning {
@@ -2168,7 +2162,6 @@ impl Host {
                 // A wild animal fights alone: its kind runs (the game sees to it).
                 continue;
             }
-            let family = self.fight.unit(mob).sheet().tags.clone();
             for o in self.mobs.values() {
                 let ou = self.fight.unit(o.unit);
                 if o.unit == mob
@@ -2180,14 +2173,17 @@ impl Host {
                 {
                     continue;
                 }
-                let kin = o.creature == me.creature
-                    || (ou
-                        .sheet()
-                        .tags
-                        .iter()
-                        .any(|t| t.starts_with("faction_") && family.contains(t))
-                        && o.camp == me.camp);
-                if o.camp == me.camp || (kin && flat(o.feet, me.feet) <= link) {
+                // A den can lie directly under another wolf pack. Only
+                // count nearby kin reachable across open air underground.
+                if o.camp == me.camp
+                    || (o.creature == me.creature
+                        && if me.underground || o.underground {
+                            self.fight.distance(mob, o.unit) <= link
+                                && self.fight.sees(mob, o.unit)
+                        } else {
+                            flat(o.feet, me.feet) <= link
+                        })
+                {
                     out.push((o.unit, who));
                 }
             }
@@ -2245,14 +2241,7 @@ impl Host {
                 if !m.gone && now - t >= fade {
                     self.corpses.remove(&m.unit);
                     m.gone = true;
-                    let base = if m.boss {
-                        r.boss
-                    } else if m.underground {
-                        r.dungeon.get(&m.rank).copied().unwrap_or(1080.0)
-                    } else {
-                        let starter = self.camps.get(m.camp).is_some_and(|c| c.starter);
-                        outdoor_wait(r, m.rank, starter)
-                    };
+                    let base = m.respawn_wait(r, self.camps.get(m.camp));
                     // Wild animals never come back where they fell: the
                     // game deals new herds, and this unit waits to be reused.
                     m.respawn_at = if m.wild.is_some() {
@@ -2476,17 +2465,19 @@ impl Space for OpenGround {
 }
 
 
-/// How long a mob killed outdoors stays away: its rank's time, or a start
-/// town's ring's own (`ai.json` respawn.starter).
-pub(crate) fn outdoor_wait(
-    r: &solvane_rules::world_rules::Respawn,
-    rank: Rank,
-    starter: bool,
-) -> f32 {
-    if starter {
-        r.starter
-    } else {
-        r.outdoor.get(&rank).copied().unwrap_or(360.0)
+impl Mob {
+    /// The same clock applies before and after the corpse fades and across saves.
+    /// For a named pair, ask the placeholder, the one whose turn comes next.
+    fn respawn_wait(&self, r: &solvane_rules::world_rules::Respawn, camp: Option<&Camp>) -> f32 {
+        if self.boss {
+            r.boss
+        } else if self.underground {
+            r.dungeon.get(&self.rank).copied().unwrap_or(1080.0)
+        } else if camp.is_some_and(|c| c.starter) {
+            r.starter
+        } else {
+            r.outdoor.get(&self.rank).copied().unwrap_or(360.0)
+        }
     }
 }
 
@@ -3060,6 +3051,42 @@ mod tests {
                 f[2] += o.velocity[2] * dt;
                 h.report_mob(u, f, false);
             }
+        }
+    }
+
+    #[test]
+    fn a_hollow_pack_cannot_pull_its_kin_through_the_roof_or_rock() {
+        struct Rock;
+        impl Space for Rock {
+            fn distance(&self, a: Pos, b: Pos) -> f32 {
+                OpenGround.distance(a, b)
+            }
+            fn sees(&self, a: Pos, b: Pos) -> bool {
+                (a[0] < 0.) == (b[0] < 0.)
+            }
+        }
+        let mut h = Host::new(rules(), Rock, "Hollow", vec![]);
+        // The player is beyond notice range. Only the social link can pull.
+        let who = h.join("Ava", [60., 0., 0.], 0.);
+        let pull = h.player(who).unwrap().unit;
+        for (camp, at) in [
+            [1., -12., 0.],  // caller
+            [1., 0., 0.],    // directly overhead
+            [-1., -12., 0.], // behind stone
+            [3., -12., 0.],  // beside the caller
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let unit = h.spawn_mob("grey_timber_wolf", 6, at, 0., camp, 0).unwrap();
+            h.mobs.get_mut(&unit).unwrap().underground = at[1] < 0.;
+            if camp == 0 {
+                h.fight.aggro(unit, pull);
+            }
+        }
+        h.notice();
+        for m in h.mobs() {
+            assert_eq!(h.fight.unit(m.unit).engaged(), matches!(m.camp, 0 | 3));
         }
     }
 
