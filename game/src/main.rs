@@ -2490,6 +2490,8 @@ fn prepare_play(
 
     let mut body: Option<EntityId> = None;
     let mut mob_bodies: BTreeMap<UnitId, MobBody> = BTreeMap::new();
+    // Whether the first mob off the land was reported (verify runs).
+    let mut mob_gap_told = false;
     // Bodies whose skeleton has no head joint (no look-at for them).
     let mut headless = BTreeSet::new();
     let mut most_looking = 0usize;
@@ -3937,11 +3939,15 @@ fn prepare_play(
                 let models = creature_models.looks.models_of(&m.creature).map_err(bad)?;
                 let model = models[m.variant % models.len()].clone();
                 let cm = &creature_models.models[&model];
-                // On the land, or on a dungeon's floor (the host knows the height).
+                // On the land, on a dungeon's floor or afloat, as when it moves.
                 let at = Vec3::new(
                     m.feet[0],
-                    solvane_game::dungeon::ground_under(
-                        &continent, m.feet[0], m.feet[2], m.feet[1],
+                    solvane_game::dungeon::body_y(
+                        &continent,
+                        m.feet[0],
+                        m.feet[2],
+                        m.feet[1],
+                        cm.height_m,
                     ),
                     m.feet[2],
                 );
@@ -3996,10 +4002,9 @@ fn prepare_play(
             mobs_held += held as u32;
             // A mob that stands still keeps its ground.
             if f.x != mb.feet.x || f.z != mb.feet.z || o.teleport.is_some() {
-                f.y = solvane_game::dungeon::ground_under(&continent, f.x, f.z, f.y);
-                // In deep water it swims after you, back and head out.
+                // On the ground; in deep water it swims after you, back and head out.
                 let tall = creature_models.models[&mb.model].height_m;
-                f.y = land::afloat_y(continent.water_level(f.x, f.z), f.y, tall);
+                f.y = solvane_game::dungeon::body_y(&continent, f.x, f.z, f.y, tall);
             }
             mb.feet = f;
             let scale = creature_models.models[&mb.model].scale;
@@ -5784,17 +5789,32 @@ fn prepare_play(
         if let Some(s) = world.anim_state(me) {
             states_seen.insert(s.to_string());
         }
-        for b in mob_bodies.values() {
+        for (u, b) in &mob_bodies {
             let p = world.world_transform(b.entity)?.w_axis.truncate();
-            // On the land, or under it on a dungeon's floor.
-            let land = continent.height(p.x, p.z);
-            let floor = continent
-                .dungeon_at(p.x, p.z)
-                .and_then(|w| w.floor_below([p.x, p.y + 1.5, p.z], 5.0));
-            world.check(
-                "mobs stand on the land",
-                (p.y - land).abs() < 0.3 || floor.is_some_and(|f| (p.y - f).abs() < 0.3),
-            );
+            // Where the land, a dungeon's floor or the water holds it (the
+            // height the mob loop puts it at).
+            let tall = creature_models.models[&b.model].height_m;
+            let want = solvane_game::dungeon::body_y(&continent, p.x, p.z, p.y, tall);
+            let on_land = (p.y - want).abs() < 0.3;
+            if !on_land && !mob_gap_told {
+                // The first one that went wrong, for the verify report.
+                mob_gap_told = true;
+                let m = host.mob(*u);
+                world.report(
+                    "mob_land_gap_first",
+                    format!(
+                        "{} at {:.1} {:.1} {:.1}, belongs at {want:.1} (land {:.1}, water {:?}), alive {}",
+                        m.map_or("?", |m| m.creature.as_str()),
+                        p.x,
+                        p.y,
+                        p.z,
+                        continent.height(p.x, p.z),
+                        continent.water_level(p.x, p.z),
+                        host.fight().unit(*u).alive()
+                    ),
+                );
+            }
+            world.check("mobs stand on the land", on_land);
         }
         if bot.phase() == solvane_game::bot::FightPhase::Done {
             done_at.get_or_insert(now);

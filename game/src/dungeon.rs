@@ -199,6 +199,16 @@ pub fn ground_under(continent: &Continent, x: f32, z: f32, y: f32) -> f32 {
     }
 }
 
+/// Where the feet of a body the game moves itself (a mob, an animal) of
+/// height `tall` belong at `(x, z)`, its feet last at `y`: on the ground
+/// under it ([`ground_under`]), or afloat where the water is deeper than
+/// most of its height ([`crate::land::afloat_y`]). The one height for
+/// placing such a body and for checking it.
+pub fn body_y(continent: &Continent, x: f32, z: f32, y: f32, tall: f32) -> f32 {
+    let ground = ground_under(continent, x, z, y);
+    crate::land::afloat_y(continent.water_level(x, z), ground, tall)
+}
+
 /// What a dungeon put into Engine.
 pub struct DungeonShown {
     pub lamps: Vec<LampId>,
