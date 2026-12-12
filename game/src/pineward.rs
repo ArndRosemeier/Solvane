@@ -115,8 +115,14 @@ impl Grove {
         let mut lamps = vec![];
         for (i, x) in SIDES.into_iter().enumerate() {
             let base = Place::new(x, walks::Y, walks::Z);
-            let home = cottage::cottage(i as u32)?;
-            meshes.push((home.mesh.prepare(), self.pose(base)));
+            let mut home = cottage::cottage(i as u32)?;
+            // Reuse the town's oak grain on the lining. Only the outer shell
+            // gets rain stains and lichen, never the books and bedding.
+            engine::texgen::layer(engine::texgen::MedievalLayer::Oak)
+                .apply_triplanar(&mut home.lining)?;
+            for part in [home.room, home.lining, home.mesh] {
+                meshes.push((part.prepare(), self.pose(base)));
+            }
             boxes.extend(home.solids.into_iter().map(|(mut p, h)| {
                 p.position += base.position;
                 (p, h)

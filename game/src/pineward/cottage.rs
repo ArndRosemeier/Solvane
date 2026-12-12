@@ -15,6 +15,8 @@ const HEAD: f32 = WALL - 0.18;
 /// Local metres from the deck centre. Mutate only via cottage.
 pub(super) struct Cottage {
     pub mesh: Mesh,
+    pub lining: Mesh,
+    pub room: Mesh,
     pub solids: Vec<(Place, Vec3)>,
     pub lamps: [Vec3; 2],
 }
@@ -61,6 +63,7 @@ fn brace(m: &mut Mesh, frame: Mat4, a: Vec3, b: Vec3, width: f32, wood: Color) -
 /// split the visible grain along the cut of each board.
 fn siding(
     m: &mut Mesh,
+    lining: &mut Mesh,
     boxes: &mut Boxes,
     frame: Mat4,
     half: f32,
@@ -76,7 +79,7 @@ fn siding(
         let pier = (half - JAMB) * 0.5;
         for side in [-1., 1.] {
             let at = frame * Mat4::from_translation(Vec3::X * (side * (JAMB + pier)));
-            siding(m, boxes, at, pier, 0., false, rng)?;
+            siding(m, lining, boxes, at, pier, 0., false, rng)?;
         }
         timber(
             m,
@@ -117,17 +120,18 @@ fn siding(
         // The inside faces are lighter sawn timber, with a reveal
         // between courses. Close the triangular gables from within too.
         let inside = |x, y| Vec3::new(x, y, 0.142);
+        let edge = if row < 12 { y + h - 0.006 } else { y + h };
         quad(
-            m,
+            lining,
             &frame,
             [
                 inside(-width, y),
                 inside(width, y),
-                inside(top, y + h - 0.006),
-                inside(-top, y + h - 0.006),
+                inside(top, edge),
+                inside(-top, edge),
             ],
             Vec3::Z,
-            shade.lerp(rgb(182, 136, 88), 0.46),
+            rgb(183, 199, 205).lerp(rgb(246, 244, 230), (z + 0.026) * 70.),
         )?;
         quad(
             m,
@@ -170,7 +174,38 @@ fn siding(
     Ok(())
 }
 
-fn window(m: &mut Mesh, glass: &mut Mesh, frame: Mat4, scale: f32) -> EngineResult<()> {
+/// The two sides of each frosted sash have opposite lighting schedules.
+fn window(
+    m: &mut Mesh,
+    glass: &mut Mesh,
+    day: &mut Mesh,
+    frame: Mat4,
+    scale: f32,
+) -> EngineResult<()> {
+    let inward = Mat4::from_translation(Vec3::Z * 0.147) * Mat4::from_rotation_y(PI);
+    sash(
+        m,
+        glass,
+        frame,
+        scale,
+        [rgb(255, 194, 88), rgb(255, 154, 58)],
+    )?;
+    sash(
+        m,
+        day,
+        frame * inward,
+        scale,
+        [rgb(63, 104, 121), rgb(125, 170, 195)],
+    )
+}
+
+fn sash(
+    m: &mut Mesh,
+    glass: &mut Mesh,
+    frame: Mat4,
+    scale: f32,
+    pane: [Color; 2],
+) -> EngineResult<()> {
     let at = frame * Mat4::from_scale(Vec3::splat(scale));
     let frame = rgb(80, 51, 30);
     let trim = rgb(150, 106, 61);
@@ -179,12 +214,7 @@ fn window(m: &mut Mesh, glass: &mut Mesh, frame: Mat4, scale: f32) -> EngineResu
     for s in [-1., 1.] {
         block(m, at, [s * 0.378, 0., -0.09], [0.084, 1.04, 0.12], trim)?;
         block(m, at, [0., s * 0.467, -0.108], [0.97, 0.097, 0.19], trim)?;
-        for row in [-1., 1.] {
-            let glow = if row > 0. {
-                rgb(255, 154, 58)
-            } else {
-                rgb(255, 194, 88)
-            };
+        for (row, glow) in [(-1., pane[0]), (1., pane[1])] {
             block(
                 glass,
                 at,
@@ -297,10 +327,53 @@ fn lamp(m: &mut Mesh, glass: &mut Mesh, centre: Vec3) -> EngineResult<Vec3> {
     Ok(centre)
 }
 
+/// Bryn's supper roll in clay. Five green bowls and Kit's pale one
+/// separated at the end of the shelf, each with a slipped rim.
+fn supper_roll(m: &mut Mesh) -> EngineResult<()> {
+    let rim = rgb(218, 192, 132);
+    for i in 0..6 {
+        let (x, glaze) = if i == 5 {
+            (0.826, rgb(195, 207, 204))
+        } else {
+            (-0.81 + i as f32 * 0.294, rgb(45, 99, 94))
+        };
+        let at = Mat4::from_translation(Vec3::new(x, 1.952, 1.30));
+        let point = |k: i32, r: f32, h: f32| {
+            let (s, c) = (k as f32 * PI / 6.).sin_cos();
+            Vec3::new(r * c, h, r * s)
+        };
+        for k in 0..12 {
+            let out = point(k, 1., 0.) + point(k + 1, 1., 0.);
+            for (r, y, top, h, color, normal) in [
+                (0.057, 0., 0.121, 0.088, glaze, out - Vec3::Y),
+                (0.121, 0.088, 0.127, 0.104, rim, out),
+                (0.127, 0.104, 0.111, 0.104, rim, Vec3::Y),
+                (0.111, 0.104, 0.045, 0.013, glaze, Vec3::Y - out),
+            ] {
+                quad(
+                    m,
+                    &at,
+                    [
+                        point(k, r, y),
+                        point(k + 1, r, y),
+                        point(k + 1, top, h),
+                        point(k, top, h),
+                    ],
+                    normal,
+                    color,
+                )?;
+            }
+        }
+        add_cylinder(m, &at, Vec3::new(0.113, 0.013, 0.113), glaze)?;
+    }
+    Ok(())
+}
+
 /// A wool runner leads to the keeper's shelves. The other house is a bunk
 /// for the night watch. Keep a clear aisle and space to stand by the desk.
 fn furnish(
     m: &mut Mesh,
+    lining: &mut Mesh,
     glass: &mut Mesh,
     boxes: &mut Boxes,
     variant: u32,
@@ -311,11 +384,13 @@ fn furnish(
     let flax = rgb(221, 193, 147);
     let green = rgb(65, 93, 73);
     let red = rgb(137, 54, 32);
+    let beam = rgb(181, 176, 171);
+    let board = rgb(242, 231, 206);
     let room = Mat4::IDENTITY;
     // Shaded beams tie the gables together. A brass lantern hangs
     // above the work surface, off the player's line of sight.
     for z in [-1.22, 0.42, 1.28] {
-        m.add_box([0., WALL - 0.06, z], [3.84, 0.14, 0.155], oak)?;
+        lining.add_box([0., WALL - 0.06, z], [3.84, 0.14, 0.155], beam)?;
     }
     m.add_box([0., 0.014, -0.15], [1.32, 0.022, 2.25], paint)?;
     for side in [-1., 1.] {
@@ -328,10 +403,41 @@ fn furnish(
         }
     }
     // Shelves at the rear hold cloth, books with gilded spines, and jars.
+    for s in [-1., 1.] {
+        lining.add_box([s * 0.986, 1.20, 1.41], [0.105, 2.4, 0.09], beam)?;
+        brace(
+            lining,
+            room,
+            Vec3::new(s * 0.986, 1.98, 1.426),
+            Vec3::new(s * 0.55, 2.43, 1.426),
+            0.076,
+            beam,
+        )?;
+    }
     for y in [0.88, 1.40, 1.92] {
-        m.add_box([0., y, 1.30], [2.38, 0.064, 0.30], honey)?;
+        lining.add_box([0., y, 1.30], [2.09, 0.064, 0.30], board)?;
+        m.add_box([0., y - 0.007, 1.148], [2.09, 0.022, 0.015], paint)?;
         for s in [-1., 1.] {
-            m.add_box([s * 0.98, y - 0.105, 1.34], [0.08, 0.16, 0.22], oak)?;
+            m.add_box([s * 0.98, y - 0.105, 1.29], [0.08, 0.16, 0.22], oak)?;
+            m.add_box([s * 0.98, y - 0.095, 1.177], [0.033, 0.033, 0.012], flax)?;
+        }
+    }
+    if variant == 1 {
+        supper_roll(m)?;
+    } else {
+        // The watch keeps spare blankets rolled and buckled for the road.
+        for s in [-1., 1.] {
+            let centre = Vec3::new(s * 0.46, 2.073, 1.30);
+            m.append_translated(
+                &Mesh::cylinder(centre, Vec3::X, 0.12, 0.80, 12, green)?,
+                Vec3::ZERO,
+            )?;
+            for dx in [-0.275, 0.275] {
+                m.append_translated(
+                    &Mesh::cylinder(centre + Vec3::X * dx, Vec3::X, 0.125, 0.045, 12, honey)?,
+                    Vec3::ZERO,
+                )?;
+            }
         }
     }
     for i in 0..8 {
@@ -340,6 +446,8 @@ fn furnish(
         let color = [red, green, oak, paint][i % 4];
         m.add_box([x, 1.432 + h / 2., 1.29], [0.099, h, 0.225], color)?;
         m.add_box([x, 1.495, 1.175], [0.094, 0.015, 0.01], flax)?;
+        m.add_box([x, 1.395 + h, 1.175], [0.094, 0.011, 0.01], flax)?;
+        m.add_box([x, 1.435 + h, 1.284], [0.078, 0.009, 0.203], flax)?;
     }
     for (x, y, color) in [
         (0.23, 1.432, green),
@@ -349,6 +457,14 @@ fn furnish(
     ] {
         let at = Mat4::from_translation(Vec3::new(x, y, 1.30));
         add_cylinder(m, &at, Vec3::new(0.21, 0.24, 0.21), color)?;
+        block(m, at, [0., 0.124, -0.105], [0.103, 0.085, 0.012], flax)?;
+        block(m, at, [0., 0.13, -0.112], [0.068, 0.013, 0.004], oak)?;
+        add_cylinder(
+            m,
+            &(at * Mat4::from_translation(Vec3::Y * 0.204)),
+            Vec3::new(0.216, 0.018, 0.216),
+            honey,
+        )?;
         add_cylinder(
             m,
             &(at * Mat4::from_translation(Vec3::Y * 0.24)),
@@ -644,8 +760,11 @@ fn post(m: &mut Mesh, centre: Vec3, rng: &mut SplitMix64) -> EngineResult<()> {
 
 pub(super) fn cottage(variant: u32) -> EngineResult<Cottage> {
     let mut m = Mesh::new();
+    let mut lining = Mesh::new();
+    let mut room = Mesh::new();
     let mut solids = Vec::new();
     let mut glass = Mesh::new();
+    let mut day = Mesh::new();
     let mut rng = SplitMix64::new(u64::from(variant));
     let (ridge, paint, moss) = match variant % 3 {
         0 => (4.11, rgb(117, 64, 33), rgb(111, 123, 55)),
@@ -658,6 +777,7 @@ pub(super) fn cottage(variant: u32) -> EngineResult<Cottage> {
     for (wall, doorway) in [(front, true), (back, false)] {
         siding(
             &mut m,
+            &mut lining,
             &mut solids,
             wall,
             HALF,
@@ -686,7 +806,16 @@ pub(super) fn cottage(variant: u32) -> EngineResult<Cottage> {
     for s in [-1., 1.] {
         let side =
             Mat4::from_translation(Vec3::X * (s * 2.045)) * Mat4::from_rotation_y(-s * FRAC_PI_2);
-        siding(&mut m, &mut solids, side, DEPTH, 0., false, &mut rng)?;
+        siding(
+            &mut m,
+            &mut lining,
+            &mut solids,
+            side,
+            DEPTH,
+            0.,
+            false,
+            &mut rng,
+        )?;
         block(
             &mut m,
             side,
@@ -706,14 +835,12 @@ pub(super) fn cottage(variant: u32) -> EngineResult<Cottage> {
             )?;
         }
         let side_light = side * Mat4::from_translation(Vec3::new(-s * 0.25, 1.27, 0.));
-        window(&mut m, &mut glass, side_light, 1.06)?;
+        window(&mut room, &mut glass, &mut day, side_light, 1.06)?;
         let pane = front * Mat4::from_translation(Vec3::new(s * 1.34, 1.32, 0.));
-        window(&mut m, &mut glass, pane, 0.89)?;
-        // A visible sash on either side of the wall, lit by the same
-        // window channel. The glass sits just inside the lining boards.
-        let inward = Mat4::from_translation(Vec3::Z * 0.147) * Mat4::from_rotation_y(PI);
-        window(&mut m, &mut glass, side_light * inward, 1.06)?;
-        window(&mut m, &mut glass, pane * inward, 0.89)?;
+        window(&mut room, &mut glass, &mut day, pane, 0.89)?;
+        // The pine is directly behind the shelves. Look out on either side.
+        let rear = back * Mat4::from_translation(Vec3::new(s * 1.46, 1.57, 0.));
+        window(&mut room, &mut glass, &mut day, rear, 0.8)?;
         if s < 0. || variant % 3 == 1 {
             herb_box(
                 &mut m,
@@ -735,13 +862,21 @@ pub(super) fn cottage(variant: u32) -> EngineResult<Cottage> {
         )?;
     }
     window(
-        &mut m,
+        &mut room,
         &mut glass,
+        &mut day,
         front * Mat4::from_translation(Vec3::new(0., WALL + 0.45, 0.)),
         0.64,
     )?;
     let porch = entrance(&mut m, &mut glass, &mut solids, front, paint)?;
-    let inside = furnish(&mut m, &mut glass, &mut solids, variant, paint)?;
+    let inside = furnish(
+        &mut room,
+        &mut lining,
+        &mut glass,
+        &mut solids,
+        variant,
+        paint,
+    )?;
     roof(&mut m, &mut solids, ridge, moss, &mut rng)?;
     m.set_surface_material(SurfaceMaterial {
         roughness: 0.87,
@@ -762,9 +897,20 @@ pub(super) fn cottage(variant: u32) -> EngineResult<Cottage> {
         }
         .on_glow_channel(engine::settlement::draw::NIGHT_WINDOW_GLOW_CHANNEL),
     );
-    m.append_translated(&glass, Vec3::ZERO)?;
+    room.append_translated(&glass, Vec3::ZERO)?;
+    day.set_surface_material(
+        SurfaceMaterial {
+            roughness: 0.36,
+            emission: engine::settlement::draw::INSIDE_PANE_GLOW * 0.55,
+            ..SurfaceMaterial::DEFAULT
+        }
+        .on_glow_channel(engine::settlement::draw::DAYLIGHT_GLOW_CHANNEL),
+    );
+    room.append_translated(&day, Vec3::ZERO)?;
     Ok(Cottage {
         mesh: m,
+        lining,
+        room,
         solids,
         lamps: [porch, inside],
     })
