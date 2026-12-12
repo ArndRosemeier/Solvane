@@ -105,7 +105,7 @@ impl Grove {
             let at = grove.at(x, walks::FOOT);
             land.height(at.x, at.z) - grove.origin.y
         });
-        grove.fringe = fringe::Fringe::plan(&grove, town, land);
+        grove.fringe = fringe::Fringe::plan(&grove, town);
         Some(grove)
     }
 
@@ -222,7 +222,7 @@ impl Grove {
         for i in 0..PERCHES.len() {
             add_home(upper_home(i), bower::bower(i as u32)?)?;
         }
-        let (roots, needles) = limbs::supports(&self.fringe, &mut boxes, |p| {
+        let (roots, needles) = limbs::supports(&mut boxes, |p| {
             let at = self.at(p.x, p.z);
             land.height(at.x, at.z) - self.origin.y
         })?;

@@ -2250,17 +2250,22 @@ impl Land {
             }
         }
         let seed = town.plan.seed as u64;
-        let mut place_plant = |kind: &str, x: f32, z: f32, wide: f32, tall: f32, sink: f32, key: u64, support: bool| {
+        enum Bed {
+            Support,
+            FieldEdge,
+            Wild,
+        }
+        let mut place_plant = |kind: &str, x: f32, z: f32, wide: f32, tall: f32, sink: f32, key: u64, bed: Bed| {
             let p = grove.at(x, z);
             if !tile.contains(p.x, p.z) {
                 return;
             }
-            if !support {
+            if !matches!(bed, Bed::Support) {
                 use engine::settlement::geom2::point_in_poly;
                 use engine::settlement::town::dist_to_poly;
                 let (u, v) = (p.x as f64, p.z as f64);
-                if town.ground.paint(u, v).green < 0.8
-                    || town.ground.field(u, v).is_some_and(|f| f.inside > 0.6)
+                if matches!(bed, Bed::Wild) && (town.ground.paint(u, v).green < 0.8
+                    || town.ground.field(u, v).is_some_and(|f| f.inside > 0.6))
                 {
                     return;
                 }
@@ -2284,10 +2289,17 @@ impl Land {
             self.stand(tile, model, place);
         };
         Self::pineward_plants(seed, |kind, x, z, w, h, sink, key| {
-            place_plant(kind, x, z, w, h, sink, key, kind == "ponderosa");
+            let bed = if kind == "ponderosa" { Bed::Support } else { Bed::Wild };
+            place_plant(kind, x, z, w, h, sink, key, bed);
+        });
+        // The field-edge pines are planned with the grove. Their sites
+        // already avoid town streets and houses. Allow cultivated ground
+        // while keeping the terrain's road, wall, site and camp exclusions.
+        grove.field_edge(|at, wide, tall, key| {
+            place_plant("pine", at.x, at.z, wide, tall, 0.21, key, Bed::FieldEdge);
         });
         Self::pineward_margin(seed, |kind, x, z, w, h, sink, key| {
-            place_plant(kind, x, z, w, h, sink, key, false);
+            place_plant(kind, x, z, w, h, sink, key, Bed::Wild);
         });
     }
 
