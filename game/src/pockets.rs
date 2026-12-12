@@ -244,6 +244,18 @@ pub(crate) fn load_scene_prop(
                 emission: 0.0,
                 ..SurfaceMaterial::DEFAULT
             });
+        } else if mesh.albedo().is_some()
+            && mesh.surface_material().profile == SurfaceMaterial::WOOD.profile
+        {
+            // Engine's loader turns any material named "*bark*", "*wood*" or
+            // "*trunk*" into its procedural WOOD grain, which washes a baked
+            // AssetGenerator bark (charred logs, the fallen giant) out to pale
+            // tan. Baked maps already carry the grain: keep the plain surface.
+            let baked = mesh.surface_material();
+            mesh.set_surface_material(SurfaceMaterial {
+                roughness: baked.roughness.max(0.8),
+                ..SurfaceMaterial::DEFAULT
+            });
         } else if key == "star_glass_cluster" && pi > 0 {
             mesh.set_surface_material(SurfaceMaterial {
                 roughness: 0.05,
