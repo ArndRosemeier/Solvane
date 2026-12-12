@@ -3,6 +3,8 @@
 //! The brook flows towards local -X. The wheel faces the opposite bank
 //! (+Z). Everything in the mill is measured from the surface at its axle.
 
+mod bank;
+
 use super::{beam, Art};
 use crate::land::{add_box, quad};
 use engine::prelude::*;
@@ -33,17 +35,19 @@ fn frame(water: f32) -> Place {
 /// Willows can still frame the view on either side.
 pub(crate) fn clears(x: f32, z: f32) -> bool {
     let d = Vec2::new(x, z) - AXLE;
-    if d.length_squared() > 19.0 * 19.0 {
+    if d.length_squared() > 56.0 * 56.0 {
         return false;
     }
     let along = REACH.normalize();
     let bank = Vec2::new(-along.y, along.x);
-    (d.dot(along) - MILL_X).abs() < HALF + 4.0 && (-12.4..RACE_EDGE + 0.7).contains(&d.dot(bank))
+    let p = Vec2::new(d.dot(along), d.dot(bank));
+    ((p.x - MILL_X).abs() < HALF + 4.0 && (-12.4..RACE_EDGE + 0.7).contains(&p.y))
+        || bank::clears(p)
 }
 
 /// The mill has no accessible interior. The retaining walls and wheel
 /// fill a shell of their own, leaving the other half of the brook open.
-pub(super) fn build(_plan: &TownPlan, land: &Continent, art: &mut Art) -> EngineResult<()> {
+pub(super) fn build(plan: &TownPlan, land: &Continent, art: &mut Art) -> EngineResult<()> {
     let river = land
         .river_at(AXLE.x, AXLE.y)
         .filter(|r| r.distance < 0.25 && !r.in_lake && land.rivers[r.river].id == "millbrook")
@@ -59,6 +63,7 @@ pub(super) fn build(_plan: &TownPlan, land: &Continent, art: &mut Art) -> Engine
     shop.house()?;
     shop.race()?;
     shop.roofs()?;
+    bank::build(plan, land, base, &mut shop.stone, art)?;
     for (mesh, finish) in [
         (shop.oak, MedievalLayer::Oak),
         (shop.stone, MedievalLayer::Rubble),
@@ -69,14 +74,7 @@ pub(super) fn build(_plan: &TownPlan, land: &Continent, art: &mut Art) -> Engine
         layer(finish).apply_triplanar(&mut mesh)?;
         art.add(mesh, base);
     }
-    shop.glass.set_surface_material(
-        SurfaceMaterial {
-            roughness: 0.38,
-            emission: NIGHT_WINDOW_GLOW,
-            ..SurfaceMaterial::DEFAULT
-        }
-        .on_glow_channel(NIGHT_WINDOW_GLOW_CHANNEL),
-    );
+    light_panes(&mut shop.glass);
     shop.trim.append_translated(&shop.glass, Vec3::ZERO)?;
     art.add(shop.trim, base);
     let mut wheel = wheel()?;
@@ -87,6 +85,17 @@ pub(super) fn build(_plan: &TownPlan, land: &Continent, art: &mut Art) -> Engine
         art.solid(at(p), half);
     }
     Ok(())
+}
+
+fn light_panes(glass: &mut Mesh) {
+    glass.set_surface_material(
+        SurfaceMaterial {
+            roughness: 0.38,
+            emission: NIGHT_WINDOW_GLOW,
+            ..SurfaceMaterial::DEFAULT
+        }
+        .on_glow_channel(NIGHT_WINDOW_GLOW_CHANNEL),
+    );
 }
 
 fn footprints() -> [(Vec3, Vec3); 2] {
