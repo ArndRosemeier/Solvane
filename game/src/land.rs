@@ -2142,10 +2142,27 @@ impl Land {
                 if !tile.contains(p.x, p.z) {
                     return;
                 }
-                // House trees are structural. The town's own ground mask
-                // keeps other growth off farm buildings, doorsteps and tracks.
-                if kind != "ponderosa" && town.ground.paint(p.x as f64, p.z as f64).green < 0.8 {
-                    return;
+                // House trees are structural. The town's ground mask keeps
+                // the rest off farm buildings, doorsteps and tracks. Crops
+                // can read as green too, so stop at the edge of each strip.
+                if kind != "ponderosa" {
+                    use engine::settlement::geom2::point_in_poly;
+                    use engine::settlement::town::dist_to_poly;
+                    let (u, v) = (p.x as f64, p.z as f64);
+                    if town.ground.paint(u, v).green < 0.8
+                        || town.ground.field(u, v).is_some_and(|f| f.inside > 0.6)
+                    {
+                        return;
+                    }
+                    // The palisade bends in along the uphill side.
+                    if kind == "pine"
+                        && town.plan.wall.as_ref().is_some_and(|w| {
+                            point_in_poly(&w.ring, u, v)
+                                || dist_to_poly(&w.ring, u, v) < 3.6 * wide as f64
+                        })
+                    {
+                        return;
+                    }
                 }
                 let Some(model) = self.models.by_kind(kind, key) else {
                     return;
@@ -2166,44 +2183,54 @@ impl Land {
             plant("ponderosa", side * 6.5, 12.3, 1.75, 1.36, 0.2, key);
         }
 
-        // Stagger the skyline, with high, clear stems at the porch and
-        // younger conical pines back from the stairs. The verge pockets
-        // nearest the player have only bracken, stone and shrubs.
-        let sites = [
-            (-6.2, -8.0, 1.24),
-            (8.0, -6.5, 1.06),
-            (-11.6, -1.7, 1.38),
-            (11.4, 1.2, 1.21),
-            (-14.4, 7.6, 1.30),
-            (14.2, 10.1, 1.42),
-            (-10.9, 14.0, 1.04),
-            (11.6, 13.8, 1.12),
-            (-17.2, -9.0, 1.06),
-            (15.8, -8.1, 0.84),
-            (-18.8, 0.3, 0.91),
-            (19.8, 4.8, 1.20),
-            (-23.2, 9.7, 1.22),
-            (22.0, 11.6, 0.92),
-            (-24.1, -3.4, 1.04),
-            (25.0, -4.5, 1.32),
-            (-5.0, -5.7, 0.0),
-            (5.4, -5.1, 0.0),
-            (-9.8, 4.1, 0.0),
-            (9.4, 5.3, 0.0),
-            (-5.4, 8.5, 0.0),
-            (5.0, 9.3, 0.0),
-            (-6.6, 12.3, 0.0),
-            (6.4, 12.3, 0.0),
+        // Pine variants 0 and 2 fork high. Only 1 bears needles near the
+        // ground. Stagger its boughs across the two outer edges of the
+        // approach, with more depth downhill (+x). Keep clear trunks next
+        // to the player and just behind the decks.
+        // (x, z, crown scale, height scale, variant)
+        let pines = [
+            (-6.6, -4.7, 1.55, 1.22, 0),
+            (6.8, -4.9, 1.46, 1.16, 2),
+            (-12.2, 0.7, 1.12, 1.38, 1),
+            (12.6, 1.8, 1.18, 1.53, 1),
+            (-14.1, 7.4, 1.08, 1.15, 1),
+            (14.3, 9.6, 1.13, 1.30, 1),
+            (-10.9, 14.0, 1.04, 1.04, 0),
+            (11.6, 13.8, 1.12, 1.12, 2),
+            (-17.2, -9.0, 1.06, 1.06, 2),
+            (15.8, -8.1, 0.84, 0.84, 1),
+            (-18.8, 0.3, 0.91, 0.91, 1),
+            (19.8, 4.8, 1.20, 1.20, 0),
+            (-23.2, 9.7, 1.22, 1.22, 1),
+            (22.0, 11.6, 0.92, 0.92, 1),
+            (-24.1, -3.4, 1.04, 1.04, 2),
+            (25.0, -4.5, 1.32, 1.32, 1),
+            (-10.5, 4.0, 0.53, 0.44, 1),
+            (11.2, 4.7, 0.55, 0.59, 1),
+            (17.8, 12.0, 0.86, 0.83, 1),
+            (16.7, 5.7, 0.94, 1.16, 1),
+            (-18.1, 8.3, 0.98, 1.05, 1),
         ];
-        for (i, (x, z, size)) in sites.into_iter().enumerate() {
+        let verges = [
+            (-5.0, -5.7),
+            (5.4, -5.1),
+            (-9.8, 4.1),
+            (9.4, 5.3),
+            (-5.4, 8.5),
+            (5.0, 9.3),
+            (-6.6, 12.3),
+            (6.4, 12.3),
+        ];
+        for (i, (x, z, wide, tall, variant)) in pines.into_iter().enumerate() {
+            // Models::by_kind indexes the three registered pines by key % 3.
+            let key = noise::hash3(seed, i as i64, 0x51D) / 4 * 3 + variant;
+            plant("pine", x, z, wide, tall, 0.15, key);
+        }
+        let sites = pines.into_iter().map(|(x, z, ..)| (x, z)).chain(verges);
+        for (i, (x, z)) in sites.enumerate() {
             // Key the entire tuft to its site, never the tile: a fern can
             // lie on the opposite side of the seam from its tree.
             let key = noise::hash3(seed, i as i64, 0x51D);
-            if size > 0.0 {
-                // Pine variants 0 and 2 have high crowns, 1 bears low boughs.
-                let variant = if i < 8 && key % 3 == 1 { key - 1 } else { key };
-                plant("pine", x, z, size, size, 0.15, variant);
-            }
             let phase = noise::unit(key) * std::f32::consts::TAU;
             for j in 0..7 {
                 let k = noise::hash3(key, j, 1);
@@ -2215,9 +2242,9 @@ impl Land {
                     continue;
                 }
                 let (kind, width, height, sink) = match j {
-                    0 => ("boulder", 0.65 + f, 0.45 + f * 0.5, 0.24),
-                    1 => ("sprig_shrub", 0.6 + f * 0.4, 0.4 + f * 0.4, 0.08),
-                    _ => ("fern", 0.8 + f * 0.6, 0.65 + f * 0.5, 0.04),
+                    0 => ("boulder", 0.85 + f, 0.55 + f * 0.62, 0.24),
+                    1 => ("sprig_shrub", 0.7 + f * 0.5, 0.5 + f * 0.45, 0.08),
+                    _ => ("fern", 1.05 + f * 0.65, 0.86 + f * 0.55, 0.04),
                 };
                 plant(kind, x, z, width, height, sink, k);
             }
@@ -3856,15 +3883,27 @@ mod tests {
     fn pineward_frames_the_walk_without_growing_on_it() {
         for seed in [0, 1, 13, u32::MAX as u64] {
             let mut supports = Vec::new();
-            Land::pineward_plants(seed, |kind, x, z, _, _, _, _| {
+            let mut flanks = [false; 2];
+            Land::pineward_plants(seed, |kind, x, z, wide, _, _, key| {
                 assert!(x.abs() >= 4.0, "{kind} on road");
                 assert!(!(4.4..8.6).contains(&x.abs()) || !(-4.0..7.0).contains(&z));
                 assert!(x.hypot(z) < 32.0, "{kind} outside streamed radius");
                 if kind == "ponderosa" {
                     supports.push((x, z));
                 }
+                if kind == "pine" && key % 3 == 1 {
+                    // The low crown reaches 3.4 m at unit scale. Leave
+                    // the stair rails and the corner of each deck free.
+                    let r = 3.4 * wide;
+                    assert!(x.abs() - r > 7.6);
+                    assert!((x.abs() - 9.85).max(0.0).hypot((6.65 - z).max(0.0)) > r);
+                    if x.abs() < 15.0 && (0.0..6.0).contains(&z) {
+                        flanks[(x > 0.0) as usize] = true;
+                    }
+                }
             });
             assert_eq!(supports, [(-6.5, 12.3), (6.5, 12.3)]);
+            assert_eq!(flanks, [true; 2]);
         }
     }
 
