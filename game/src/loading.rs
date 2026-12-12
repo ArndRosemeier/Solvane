@@ -18,6 +18,7 @@
 //! no second one to blend into. Its paintings are read once and shared with
 //! the loading screen's thread (`UiSkin::share_images`).
 
+use crate::rng::hash_unit32 as hash;
 use engine::egui::epaint::{Vertex, WHITE_UV};
 use engine::egui::{self, pos2, vec2, Align2, Color32, LayerId, Mesh, Pos2, Shape, Stroke};
 use engine::prelude::*;
@@ -211,15 +212,6 @@ const RUNES: [&[[f32; 4]]; 8] = [
         [0.0, -1.0, 0.0, 1.0],
     ],
 ];
-
-/// A cheap repeatable hash in 0..1.
-fn hash(i: u32) -> f32 {
-    let mut x = i.wrapping_mul(0x9E37_79B9) ^ 0x85EB_CA6B;
-    x ^= x >> 15;
-    x = x.wrapping_mul(0x2C1B_3C6D);
-    x ^= x >> 12;
-    (x & 0xFFFF) as f32 / 65535.0
-}
 
 /// The cross-section: points round the passage (x, y) with the distance
 /// along it (for the stone's texture) and the way in (unit, toward the
