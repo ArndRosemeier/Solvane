@@ -83,6 +83,54 @@ fn one() -> f32 {
     1.0
 }
 
+/// Dense low-level hunting round the towns new characters start in:
+/// `data/world/<continent>/starter_rings.json`. Each start town gets a
+/// ring of small, mostly wandering groups from just outside its edge to
+/// `outer_m` from its middle, and the level field there follows the ring:
+/// `levels[0]` at the inner edge, `levels[1]` at `outer_m`, fading back to
+/// the region's own field over `fade_m`.
+#[derive(Clone, Debug, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StarterRings {
+    #[serde(default)]
+    pub note: String,
+    /// From the town's edge (its footprint) to the ring's inner edge.
+    pub inner_m: f32,
+    /// From the town's middle to the ring's outer edge.
+    pub outer_m: f32,
+    /// Past `outer_m`, the level field blends back to the region's own.
+    pub fade_m: f32,
+    /// The level at the inner edge and at `outer_m`.
+    pub levels: [f32; 2],
+    /// How the level rises across the ring: 1 evenly, above 1 slowly at
+    /// first (more of the ring's area stays at the lowest levels).
+    pub curve: f32,
+    /// By the map's place id of each start town.
+    pub towns: BTreeMap<String, StarterRing>,
+}
+
+/// One start town's ring.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StarterRing {
+    #[serde(default)]
+    pub note: String,
+    /// Its groups, placed in this order where their level fits.
+    pub groups: Vec<RingLine>,
+}
+
+/// So many groups of a recipe in a start town's ring.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RingLine {
+    /// A camp recipe (`data/areas/camps/<id>.json`).
+    pub recipe: String,
+    pub count: u32,
+    /// When it is out (`places::TIMES`); default always.
+    #[serde(default)]
+    pub active: Option<Vec<String>>,
+}
+
 /// One line of a region's life table.
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -230,6 +278,8 @@ pub struct LifeData {
     pub habitats: BTreeMap<String, Habitat>,
     /// Who lives at the story pockets.
     pub story: StoryLife,
+    /// The start towns' rings of low-level life.
+    pub starters: StarterRings,
 }
 
 impl LifeData {
@@ -284,12 +334,15 @@ impl LifeData {
         let habitats = load_habitats(data, &kinds)?;
         let story_path = data.join("world").join(&folder).join("story_life.json");
         let story: StoryLife = read(&story_path)?;
+        let starters: StarterRings =
+            read(&data.join("world").join(&folder).join("starter_rings.json"))?;
         let life = LifeData {
             regions,
             recipes,
             kinds,
             habitats,
             story,
+            starters,
         };
         life.check(map)?;
         Ok(life)
@@ -317,6 +370,44 @@ impl LifeData {
                 }
                 if !(l.off_m >= 0.0 && l.off_m < 200.0) {
                     story_why.push(format!("story pocket {pocket}: off_m 0..200"));
+                }
+            }
+        }
+        let st = &self.starters;
+        if !(st.inner_m >= 0.0 && st.outer_m > st.inner_m && st.fade_m > 0.0)
+            || !(st.levels[0] >= 1.0 && st.levels[1] >= st.levels[0])
+            || !(0.25..=4.0).contains(&st.curve)
+        {
+            story_why.push(
+                "starter_rings.json: 0 <= inner_m < outer_m, fade_m > 0, levels 1 <= from <= to, curve 0.25..4"
+                    .into(),
+            );
+        }
+        for (town, ring) in &st.towns {
+            match map.places.iter().find(|p| &p.id == town) {
+                Some(p) if p.kind == "settlement" => {
+                    if p.footprint_m.unwrap_or(0.0) + st.inner_m >= st.outer_m {
+                        story_why.push(format!(
+                            "starter_rings.json {town}: the ring ends inside the town"
+                        ));
+                    }
+                }
+                _ => story_why.push(format!("starter_rings.json: no settlement {town}")),
+            }
+            for l in &ring.groups {
+                if !self.recipes.contains_key(&l.recipe) {
+                    story_why.push(format!(
+                        "starter_rings.json {town}: no camp recipe {}",
+                        l.recipe
+                    ));
+                }
+                if l.count == 0 {
+                    story_why.push(format!("starter_rings.json {town}: {} count 0", l.recipe));
+                }
+                for t in l.active.iter().flatten() {
+                    if !crate::places::TIMES.contains(&t.as_str()) {
+                        story_why.push(format!("starter_rings.json {town}: active {t}"));
+                    }
                 }
             }
         }
@@ -440,6 +531,32 @@ impl WorldMap {
 #[derive(Clone, Debug)]
 pub struct LevelField {
     regions: Vec<RegionField>,
+    rings: Vec<RingField>,
+}
+
+/// A start town's ring on the level field.
+#[derive(Clone, Debug)]
+struct RingField {
+    at: P2,
+    /// Where the ring starts and ends, from the town's middle.
+    from_m: f32,
+    to_m: f32,
+    fade_m: f32,
+    levels: [f32; 2],
+    curve: f32,
+}
+
+impl RingField {
+    /// The ring's level at `d` m from the town's middle, and how much it
+    /// counts there (1 inside the ring, fading to 0 past it).
+    fn at(&self, d: f32) -> (f32, f32) {
+        let t = ((d - self.from_m) / (self.to_m - self.from_m))
+            .clamp(0.0, 1.0)
+            .powf(self.curve);
+        let level = self.levels[0] + (self.levels[1] - self.levels[0]) * t;
+        let w = 1.0 - crate::noise::smoothstep(self.to_m, self.to_m + self.fade_m, d);
+        (level, w)
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -478,7 +595,21 @@ impl LevelField {
                 }
             })
             .collect();
-        LevelField { regions }
+        let st = &life.starters;
+        let rings = st
+            .towns
+            .keys()
+            .filter_map(|t| map.places.iter().find(|p| &p.id == t))
+            .map(|p| RingField {
+                at: p.at,
+                from_m: p.footprint_m.unwrap_or(0.0) + st.inner_m,
+                to_m: st.outer_m,
+                fade_m: st.fade_m,
+                levels: st.levels,
+                curve: st.curve,
+            })
+            .collect();
+        LevelField { regions, rings }
     }
 
     /// The level of region `r`'s own field at a point.
@@ -495,8 +626,21 @@ impl LevelField {
         level.clamp(f.band[0], f.band[1])
     }
 
-    /// The level at a point, blended across region borders as the land is.
+    /// The level at a point, blended across region borders as the land is,
+    /// and following a start town's ring near one.
     pub fn at(&self, continent: &Continent, p: P2) -> f32 {
+        let mut level = self.regions_at(continent, p);
+        for r in &self.rings {
+            let (ring, w) = r.at(dist(r.at, p));
+            level += (ring - level) * w;
+        }
+        level
+    }
+
+    /// The level at a point from the regions alone, without the start
+    /// towns' rings: what hand-placed life (the map's places, the story
+    /// pockets) is set at, so a den near a start town keeps its strength.
+    pub fn regions_at(&self, continent: &Continent, p: P2) -> f32 {
         continent
             .regions_at(p[0], p[1])
             .iter()
@@ -554,6 +698,9 @@ pub struct PlannedCamp {
     pub faction: Option<String>,
     /// When it is out (`places::TIMES`; its habitat's `active`).
     pub active: Vec<String>,
+    /// Part of a start town's ring (`starter_rings.json`): it comes back
+    /// sooner after a kill.
+    pub starter: bool,
 }
 
 /// Everything the plan put on the land: the habitat pockets and the camps.
@@ -690,7 +837,7 @@ pub fn plan_camps(
                 k.at[1] + line.off_m * a.cos(),
             ];
             let recipe = &life.recipes[&line.recipe];
-            let lvl = band_level(field.at(continent, at), region);
+            let lvl = band_level(field.regions_at(continent, at), region);
             let mut camp = make(
                 continent,
                 recipe,
@@ -701,6 +848,7 @@ pub fn plan_camps(
                 lvl,
                 rng.next_u64(),
                 levels,
+                None,
                 None,
             )
             .ok_or_else(|| {
@@ -722,6 +870,7 @@ pub fn plan_camps(
             out.push(camp);
         }
     }
+    plant_starter_rings(continent, life, field, levels, seed, &mut out, &mut taken)?;
     for (ri, region) in map.regions.iter().enumerate() {
         let Some(rl) = life.regions.get(&region.id) else {
             continue;
@@ -738,7 +887,7 @@ pub fn plan_camps(
                 .find(|p| p.id == ap.place)
                 .expect("checked at load");
             let recipe = &life.recipes[&ap.recipe];
-            let lvl = band_level(field.at(continent, place.at), region);
+            let lvl = band_level(field.regions_at(continent, place.at), region);
             let s = hash3(seed, ri as i64 * 7919, n as i64 + 100_000);
             let camp = make(
                 continent,
@@ -751,6 +900,7 @@ pub fn plan_camps(
                 s,
                 levels,
                 Some(&place.id),
+                None,
             )
             .ok_or_else(|| {
                 AreaError(format!(
@@ -839,7 +989,7 @@ pub fn plan_camps(
                 let h = hash3(lseed, i as i64, n as i64);
                 let lvl = band_level(field.at(continent, hs[i].at), region);
                 let Some(mut c) = make(
-                    continent, recipe, region, ri, n, hs[i].at, lvl, h, levels, None,
+                    continent, recipe, region, ri, n, hs[i].at, lvl, h, levels, None, None,
                 ) else {
                     continue;
                 };
@@ -860,6 +1010,93 @@ pub fn plan_camps(
         camps: out,
         clashes,
     })
+}
+
+/// Places each start town's ring (`starter_rings.json`): its groups in
+/// order, each at a spot of the ring where the level field fits it, clear
+/// of the town by the ring's `inner_m` (its rounds too) and of every other
+/// group by [`rules::GROUP_GAP_M`]. A line that finds room for fewer than
+/// half its groups is an error: the ring would be thin without anyone
+/// noticing.
+fn plant_starter_rings(
+    continent: &Continent,
+    life: &LifeData,
+    field: &LevelField,
+    levels: &dyn Fn(&str) -> Option<[u32; 2]>,
+    seed: u64,
+    out: &mut Vec<PlannedCamp>,
+    taken: &mut BTreeMap<String, Vec<P2>>,
+) -> Result<(), AreaError> {
+    let map = &continent.map;
+    let st = &life.starters;
+    for (ti, (town, ring)) in st.towns.iter().enumerate() {
+        let place = map
+            .places
+            .iter()
+            .find(|p| &p.id == town)
+            .expect("checked at load");
+        let from = place.footprint_m.unwrap_or(0.0) + st.inner_m;
+        let keep = Some((place.at, from));
+        let tseed = hash3(seed, ti as i64 + 1, 0x57A7);
+        let mut rng = Rng::new(tseed);
+        // Spots of the ring, even over its area, in a seeded order.
+        let mut spots: Vec<P2> = Vec::new();
+        for _ in 0..2400 {
+            let a = rng.f32() * std::f32::consts::TAU;
+            let r2 = from * from + (st.outer_m * st.outer_m - from * from) * rng.f32();
+            let r = r2.sqrt();
+            let p = [place.at[0] + r * a.sin(), place.at[1] + r * a.cos()];
+            if ground_ok(continent, p, Some(town), rules::PACK_SLOPE) {
+                spots.push(p);
+            }
+        }
+        let mut n = 0usize;
+        for (li, line) in ring.groups.iter().enumerate() {
+            let recipe = &life.recipes[&line.recipe];
+            let mut placed = 0u32;
+            for (si, &p) in spots.iter().enumerate() {
+                if placed >= line.count {
+                    break;
+                }
+                if out.iter().any(|c| dist(c.at, p) < rules::GROUP_GAP_M) {
+                    continue;
+                }
+                let ri = continent.region_index(p[0], p[1]);
+                let region = &map.regions[ri];
+                let lvl = band_level(field.at(continent, p), region);
+                let h = hash3(tseed, li as i64, si as i64);
+                let Some(mut c) = make(
+                    continent,
+                    recipe,
+                    region,
+                    ri,
+                    n,
+                    p,
+                    lvl,
+                    h,
+                    levels,
+                    Some(town),
+                    keep,
+                ) else {
+                    continue;
+                };
+                c.id = format!("{town}_start_{n}");
+                c.starter = true;
+                c.active = line.active.clone().unwrap_or_else(|| vec!["always".into()]);
+                taken.entry(recipe.id.clone()).or_default().push(c.at);
+                out.push(c);
+                n += 1;
+                placed += 1;
+            }
+            if placed * 2 < line.count {
+                return Err(AreaError(format!(
+                    "starter_rings.json {town}: room for only {placed} of {} {} (level or ground)",
+                    line.count, recipe.id
+                )));
+            }
+        }
+    }
+    Ok(())
 }
 
 /// The level of a camp of `region` where the field says `level`: inside
@@ -1265,6 +1502,7 @@ fn make(
     h: u64,
     levels: &dyn Fn(&str) -> Option<[u32; 2]>,
     home: Option<&str>,
+    keep: Option<(P2, f32)>,
 ) -> Option<PlannedCamp> {
     if !fits_level(recipe, lvl, levels) {
         return None;
@@ -1315,7 +1553,7 @@ fn make(
             let walk = if p.road {
                 road_round(continent, at, p, &mut rng)?
             } else {
-                round(continent, at, p, &mut rng, home)?
+                round(continent, at, p, &mut rng, home, keep)?
             };
             Some((walk, p.pause_s))
         }
@@ -1357,6 +1595,7 @@ fn make(
         pocket: None,
         faction: recipe.faction.clone(),
         active: vec!["always".into()],
+        starter: false,
     })
 }
 
@@ -1367,6 +1606,7 @@ fn round(
     p: &PatrolRecipe,
     rng: &mut Rng,
     home: Option<&str>,
+    keep: Option<(P2, f32)>,
 ) -> Option<Vec<P2>> {
     let legs = rng.count(p.legs);
     let mut pts = vec![[0.0, 0.0]];
@@ -1385,7 +1625,7 @@ fn round(
                     here[0] + (q[0] - here[0]) * f,
                     here[1] + (q[1] - here[1]) * f,
                 ];
-                walk_ok(continent, s, home)
+                walk_ok(continent, s, home) && keep.is_none_or(|(c, m)| dist(c, s) >= m)
             });
             if ok {
                 found = Some((q, a));
@@ -1398,4 +1638,30 @@ fn round(
         heading = a + rng.range([-0.9, 0.9]);
     }
     (pts.len() >= 2).then_some(pts)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::RingField;
+
+    /// A start town's ring: its lowest level at the inner edge, its top at
+    /// the outer edge, rising slowly at first, and no say past the fade.
+    #[test]
+    fn a_start_rings_level_rises_from_the_gate_and_fades_out() {
+        let r = RingField {
+            at: [0.0, 0.0],
+            from_m: 200.0,
+            to_m: 600.0,
+            fade_m: 250.0,
+            levels: [1.0, 5.0],
+            curve: 1.6,
+        };
+        assert_eq!(r.at(150.0), (1.0, 1.0));
+        assert_eq!(r.at(600.0), (5.0, 1.0));
+        let (mid, w) = r.at(400.0);
+        assert!(mid < 3.0 && w == 1.0, "half way: level {mid}");
+        assert_eq!(r.at(900.0).1, 0.0);
+        let (_, half) = r.at(725.0);
+        assert!(half > 0.3 && half < 0.7, "in the fade: weight {half}");
+    }
 }

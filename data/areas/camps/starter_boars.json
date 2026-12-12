@@ -1,0 +1,29 @@
+{
+  "note": "Wanders a round of its home near a start town (starter_rings.json). The ring's rim.",
+  "id": "starter_boars",
+  "name": "Razorback boars",
+  "patrol": {
+    "legs": [
+      4,
+      6
+    ],
+    "leg_m": [
+      30,
+      70
+    ],
+    "pause_s": [
+      8,
+      20
+    ],
+    "file_m": 3.4
+  },
+  "mobs": [
+    {
+      "creature": "razorback_boar",
+      "count": [
+        1,
+        2
+      ]
+    }
+  ]
+}

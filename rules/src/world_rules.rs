@@ -406,6 +406,9 @@ pub struct Respawn {
     pub dungeon: BTreeMap<Rank, f32>,
     pub boss: f32,
     pub sovereign: f32,
+    /// A start town's ring (`starter_rings.json`): every rank comes back
+    /// after this many seconds outdoors.
+    pub starter: f32,
     pub spread: f32,
     pub named: Named,
     pub clock: String,

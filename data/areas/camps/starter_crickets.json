@@ -1,0 +1,29 @@
+{
+  "note": "Wanders a round of its home near a start town (starter_rings.json).",
+  "id": "starter_crickets",
+  "name": "Cave crickets",
+  "patrol": {
+    "legs": [
+      4,
+      6
+    ],
+    "leg_m": [
+      20,
+      45
+    ],
+    "pause_s": [
+      4,
+      12
+    ],
+    "file_m": 1.6
+  },
+  "mobs": [
+    {
+      "creature": "cave_cricket",
+      "count": [
+        2,
+        3
+      ]
+    }
+  ]
+}

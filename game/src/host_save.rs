@@ -158,7 +158,7 @@ impl Host {
                 let left = if m.gone {
                     m.respawn_at - t
                 } else {
-                    let wait = respawn.outdoor.get(&m.rank).copied().unwrap_or(360.0);
+                    let wait = crate::host::outdoor_wait(respawn, m.rank, camp.starter);
                     died + wait - t
                 };
                 Some(DeadMob {
@@ -248,6 +248,7 @@ mod tests {
             active: Vec::new(),
             named: Vec::new(),
             watch: None,
+            starter: false,
             mobs: vec![CampMob {
                 creature: "redjaw_scout".into(),
                 level: 9,

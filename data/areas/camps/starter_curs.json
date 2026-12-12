@@ -1,0 +1,29 @@
+{
+  "note": "Wanders a round of its home near a start town (starter_rings.json).",
+  "id": "starter_curs",
+  "name": "Mangy cur",
+  "patrol": {
+    "legs": [
+      4,
+      6
+    ],
+    "leg_m": [
+      30,
+      70
+    ],
+    "pause_s": [
+      4,
+      12
+    ],
+    "file_m": 2.0
+  },
+  "mobs": [
+    {
+      "creature": "mangy_cur",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}

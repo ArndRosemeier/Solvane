@@ -1,0 +1,29 @@
+{
+  "note": "Wanders a round of its home near a start town (starter_rings.json). The ring's rim.",
+  "id": "starter_wolves",
+  "name": "Timber wolves",
+  "patrol": {
+    "legs": [
+      4,
+      6
+    ],
+    "leg_m": [
+      40,
+      80
+    ],
+    "pause_s": [
+      4,
+      12
+    ],
+    "file_m": 3.0
+  },
+  "mobs": [
+    {
+      "creature": "grey_timber_wolf",
+      "count": [
+        1,
+        2
+      ]
+    }
+  ]
+}

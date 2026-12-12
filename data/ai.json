@@ -112,7 +112,8 @@
       "placeholder_chance": 0.1
     },
     "clock": "world",
-    "note": "Seconds of world time (time the world's host plays). Named spawns sit on a placeholder's spot: each placeholder respawn has a 10% chance to be the named instead. Bosses come back after 2 h, Sovereigns after 6 h. Night-only spawns appear only between dusk and dawn."
+    "note": "Seconds of world time (time the world's host plays). Named spawns sit on a placeholder's spot: each placeholder respawn has a 10% chance to be the named instead. Bosses come back after 2 h, Sovereigns after 6 h. Night-only spawns appear only between dusk and dawn. Groups of a start town's ring (starter_rings.json) come back after `starter` seconds whatever their rank, so a party of four does not empty it.",
+    "starter": 150
   },
   "day_night": {
     "swap": "out_of_sight",

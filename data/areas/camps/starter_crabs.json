@@ -1,0 +1,29 @@
+{
+  "note": "Wanders a round of its home near a start town (starter_rings.json).",
+  "id": "starter_crabs",
+  "name": "Shore crabs",
+  "patrol": {
+    "legs": [
+      3,
+      4
+    ],
+    "leg_m": [
+      12,
+      30
+    ],
+    "pause_s": [
+      6,
+      16
+    ],
+    "file_m": 1.4
+  },
+  "mobs": [
+    {
+      "creature": "shore_crab",
+      "count": [
+        1,
+        2
+      ]
+    }
+  ]
+}
