@@ -551,3 +551,58 @@ fn wild_animals_reach_a_guest() {
         assert_eq!(a, b, "unit {u}");
     }
 }
+
+/// A real level-one spell on the host. A joining guest must see a distinct
+/// creature at its owner's side, not a second body hidden inside the owner.
+#[test]
+#[ignore = "slow: loads the combat rules, casts over 80 host ticks and builds a guest"]
+fn summoned_elemental_follows_and_replicates() {
+    let mut host = stand_in();
+    let who = host
+        .join_as("Ava", Kit::new("magician", "human", 1), [0.0; 3], 0.0)
+        .unwrap();
+    let owner = host.player(who).unwrap().unit;
+    let cast = Intent::UseAbility("summon_elemental".into());
+    host.apply_intent(who, cast.clone());
+    assert!(host.fight().pet_of(owner).is_none());
+    for _ in 0..80 {
+        host.tick();
+    }
+    let id = host
+        .fight()
+        .pet_of(owner)
+        .expect("a new magician can summon");
+    assert_eq!(host.fight().unit(id).pet_kind(), Some("earth_elemental"));
+    assert!(host.fight().distance(owner, id) > 1.0);
+    host.apply_intent(who, cast);
+    assert!(host
+        .take_events()
+        .iter()
+        .any(|e| matches!(e.event, Event::Refused { .. })));
+    host.put_player(who, [60., 4., 0.], 0.0);
+    host.tick();
+    assert!(host.fight().distance(owner, id) < 2.0);
+    let snap = solvane_game::host::Publisher::new().snapshot(&host, 0.0);
+    let copy = make(&snap, who).unwrap();
+    assert_eq!(copy.fight().pet_of(owner), Some(id));
+    assert_eq!(copy.fight().unit(id).pet_kind(), Some("earth_elemental"));
+    // The guest protocol packs positions in centimetres.
+    for (a, b) in copy
+        .fight()
+        .unit(id)
+        .pos()
+        .into_iter()
+        .zip(host.fight().unit(id).pos())
+    {
+        assert!((a - b).abs() <= 0.0051);
+    }
+    let looks = solvane_game::encounters::CreatureLooks::load(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data/looks/creatures.json"),
+    )
+    .unwrap();
+    for p in &rules().mobs.pets {
+        assert!(!looks.models_of(&p.id).unwrap().is_empty());
+    }
+    host.leave(who);
+    assert!(!host.fight().unit(id).alive());
+}

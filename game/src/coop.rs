@@ -506,6 +506,7 @@ pub struct BotGuest {
     pub copy: Host,
     t: f32,
     fighting: Option<solvane_rules::UnitId>,
+    next_choice: f32,
     /// Mutate only via Travel::hear on this guest's incoming party events.
     travel: crate::party_chat::Travel,
     /// Kills the bot saw on its own copy, and hits it saw itself land.
@@ -526,6 +527,7 @@ impl BotGuest {
             copy: stand_in,
             t: 0.0,
             fighting: None,
+            next_choice: 0.0,
             travel: Default::default(),
             kills_seen: 0,
             hits_seen: 0,
@@ -542,6 +544,26 @@ impl BotGuest {
         &mut self,
         dt: f32,
         ground: impl Fn(f32, f32) -> f32,
+        make: impl Fn(&WorldSnap, PlayerId) -> Result<Host, String>,
+    ) -> Vec<Notice> {
+        self.walk(
+            dt,
+            |mut feet, velocity, dt| {
+                feet[0] += velocity[0] * dt;
+                feet[2] += velocity[2] * dt;
+                feet[1] = ground(feet[0], feet[2]);
+                feet
+            },
+            make,
+        )
+    }
+
+    /// Travel with the local world's collision and floor query. Only the
+    /// guest's own snapshot informs its choices, never the host's UI.
+    pub fn walk(
+        &mut self,
+        dt: f32,
+        advance: impl Fn([f32; 3], [f32; 3], f32) -> [f32; 3],
         make: impl Fn(&WorldSnap, PlayerId) -> Result<Host, String>,
     ) -> Vec<Notice> {
         self.t += dt;
@@ -577,25 +599,70 @@ impl BotGuest {
             return out;
         };
         let f = self.copy.fight();
-        // The host's foe, while it lives.
-        let foe = f
-            .unit(leader.unit)
-            .target()
-            .filter(|t| f.unit(*t).alive() && f.unit(*t).side() == solvane_rules::Side::Mobs)
-            .filter(|_| {
-                f.unit(p.unit).engaged()
-                    || (self.travel.following() && f.unit(leader.unit).engaged())
-            });
+        let own = f.unit(p.unit);
+        if !own.alive() {
+            return out;
+        }
+        let lead = f.unit(leader.unit);
+        // Selecting a neutral target while fighting an add is not a pull.
+        // Fall back and wait still allow self-defence.
+        let assist = lead.target().filter(|&t| {
+            let enemy = f.unit(t);
+            self.travel.assisting()
+                && lead.alive()
+                && lead.engaged()
+                && enemy.alive()
+                && enemy.engaged()
+                && enemy.side() == solvane_rules::Side::Mobs
+                && f.distance(p.unit, t) <= 35.0
+                && f.sees(p.unit, t)
+        });
+        let foe = assist.or_else(|| {
+            if !own.engaged() {
+                return None;
+            }
+            self.copy
+                .mobs()
+                .map(|m| m.unit)
+                .filter(|&t| {
+                    let enemy = f.unit(t);
+                    enemy.alive()
+                        && enemy.target() == Some(p.unit)
+                        && f.distance(p.unit, t) < 10.0
+                        && f.sees(p.unit, t)
+                })
+                .min_by(|&a, &b| f.distance(p.unit, a).total_cmp(&f.distance(p.unit, b)))
+        });
         let (goal, near) = match foe {
-            Some(t) => (f.unit(t).pos(), 1.8),
+            Some(t) => {
+                let sheet = own.sheet();
+                let range = if sheet.ranged_weapon {
+                    14.0
+                } else {
+                    sheet.behaviour.preferred_range.max(0.8).min(14.0)
+                };
+                (
+                    f.unit(t).pos(),
+                    range.min(if sheet.ranged_weapon || range > 4.0 {
+                        14.0
+                    } else {
+                        sheet.reach * 0.9
+                    }),
+                )
+            }
             None if !self.travel.following() => (p.feet, 0.0),
             None => {
-                // Beside the host, a little behind.
                 let y = leader.yaw_deg.to_radians();
+                let side = match me.0 {
+                    1 => -2.0,
+                    2 => 2.0,
+                    _ => 0.0,
+                };
+                let back = if me.0 >= 3 { 4.2 } else { 2.5 };
                 let at = [
-                    leader.feet[0] - y.sin() * 2.5 - y.cos() * 2.0,
+                    leader.feet[0] - y.sin() * back + y.cos() * side,
                     leader.feet[1],
-                    leader.feet[2] - y.cos() * 2.5 + y.sin() * 2.0,
+                    leader.feet[2] - y.cos() * back - y.sin() * side,
                 ];
                 (at, 1.0)
             }
@@ -607,7 +674,7 @@ impl BotGuest {
         if d > near && crate::bot::angle_diff(yaw, p.yaw_deg).abs() > 2.0 {
             intents.push(Intent::Face { yaw_deg: yaw });
         }
-        let forward = if d > near { 1.0 } else { 0.0 };
+        let forward = if d > near && !own.casting() { 1.0 } else { 0.0 };
         if forward != p.forward {
             intents.push(Intent::Move {
                 forward,
@@ -618,8 +685,19 @@ impl BotGuest {
             if let Some(t) = foe {
                 intents.push(Intent::Target(Some(t as u32)));
                 intents.push(Intent::AutoAttack(true));
+            } else {
+                intents.push(Intent::AutoAttack(false));
+                intents.push(Intent::Target(None));
             }
             self.fighting = foe;
+        }
+        // Evaluate class conditions at most four times a second. Only cast
+        // after the host has echoed our target. No blind retries each frame.
+        if self.t >= self.next_choice && foe.is_some() && own.target() == foe {
+            self.next_choice = self.t + 0.25;
+            if let Some(id) = f.suggested_ability(p.unit) {
+                intents.push(Intent::UseAbility(id.to_owned()));
+            }
         }
         for i in intents {
             self.side.act(&mut self.copy, i);
@@ -627,10 +705,7 @@ impl BotGuest {
         // It moves itself, on the land.
         if let Some(o) = self.copy.move_order(me) {
             let p = self.copy.player(me).expect("checked above");
-            let mut feet = o.teleport.unwrap_or(p.feet);
-            feet[0] += o.velocity[0] * dt;
-            feet[2] += o.velocity[2] * dt;
-            feet[1] = ground(feet[0], feet[2]);
+            let feet = advance(o.teleport.unwrap_or(p.feet), o.velocity, dt);
             self.copy.report_motion(
                 me,
                 crate::host::Motion {

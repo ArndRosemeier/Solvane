@@ -1601,6 +1601,33 @@ impl Host {
         }
     }
 
+    /// Between fights keep summons beside the owner, including after travel.
+    /// The fight owns pursuit, attacks, crowd control and the active pet id.
+    fn follow_pets(&mut self) {
+        for p in self.players.values() {
+            let Some(id) = self.fight.pet_of(p.unit) else { continue };
+            if !self.fight.unit(p.unit).alive() {
+                self.fight.lay_dead(id);
+                continue;
+            }
+            let pet = self.fight.unit(id);
+            if pet.engaged() && pet.target().is_some_and(|t| self.fight.unit(t).alive()) {
+                continue;
+            }
+            let [x, y, z] = pet.pos();
+            let (sin, cos) = p.yaw_deg.to_radians().sin_cos();
+            let dx = p.feet[0] + 1.45 * cos - 0.65 * sin - x;
+            let dz = p.feet[2] - 1.45 * sin - 0.65 * cos - z;
+            let dist = dx.hypot(dz);
+            let scale = if dist > 24.0 || (y - p.feet[1]).abs() > 5.0 {
+                1.0
+            } else {
+                (self.speeds.run_mps * 1.15 / TICK_HZ / dist.max(0.01)).min(1.0)
+            };
+            self.fight.set_pos(id, [x + dx * scale, p.feet[1], z + dz * scale]);
+        }
+    }
+
     /// Puts `who` at `feet`, facing `yaw_deg`, at once (demos and shots).
     pub fn put_player(&mut self, who: PlayerId, feet: [f32; 3], yaw_deg: f32) {
         if let Some(p) = self.players.get_mut(&who) {
@@ -1973,6 +2000,7 @@ impl Host {
         self.watch_notice();
         self.forget_warnings();
         self.fight.step();
+        self.follow_pets();
         self.breath_tick(1.0 / TICK_HZ);
         self.leash(now);
         self.drain_fight();
@@ -2319,6 +2347,11 @@ impl Host {
     /// [`Host::take_net_events`].
     pub fn enable_net_events(&mut self) {
         self.net_events.get_or_insert_with(Vec::new);
+    }
+
+    /// Once the last local relay closes, release queued guest events.
+    pub fn stop_publishing(&mut self) {
+        self.net_events = None;
     }
 
     /// The events since the last call, for the guests' next tick.

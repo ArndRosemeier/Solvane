@@ -486,6 +486,9 @@ impl Host {
             return false;
         };
         let unit = p.unit;
+        if let Some(pet) = self.fight.pet_of(unit) {
+            self.fight.lay_dead(pet);
+        }
         self.fight.lay_dead(unit);
         self.fight.disengage(unit);
         for m in self.mobs.values() {

@@ -24,11 +24,16 @@ pub(crate) fn message(raw: &str) -> Option<String> {
 #[derive(Default)]
 pub(crate) struct Travel {
     waiting: bool,
+    defensive: bool,
 }
 
 impl Travel {
     pub(crate) fn following(&self) -> bool {
         !self.waiting
+    }
+
+    pub(crate) fn assisting(&self) -> bool {
+        !self.waiting && !self.defensive
     }
 
     pub(crate) fn hear(&mut self, name: &str, text: &str) -> Option<&'static str> {
@@ -42,7 +47,16 @@ impl Travel {
             Some("I'll wait here unless I have to fight.")
         } else if request.eq_ignore_ascii_case("follow me") {
             self.waiting = false;
+            self.defensive = false;
             Some("Right behind you.")
+        } else if request.eq_ignore_ascii_case("fall back") {
+            self.waiting = false;
+            self.defensive = true;
+            Some("I'll stay by you and defend myself.")
+        } else if request.eq_ignore_ascii_case("help me") {
+            self.waiting = false;
+            self.defensive = false;
+            Some("I'll help with your fight.")
         } else {
             None
         }

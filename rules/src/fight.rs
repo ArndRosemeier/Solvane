@@ -2762,6 +2762,31 @@ impl<'r> Fight<'r> {
         self.units[id].target = new;
     }
 
+    /// One rotation gate for rules actors and guests choosing an intent.
+    fn rotation_allows(&self, id: UnitId, step: &RotationStep) -> bool {
+        let u = &self.units[id];
+        (u.engaged || u.sheet.abilities.iter()
+            .any(|a| a.id == step.ability && a.target == TargetKind::Caster))
+            && step.when.iter().all(|c| self.check(id, u.target, c))
+            && !self.kiting_forbids_cast(id, &step.ability)
+    }
+
+    /// The first usable entry on a guest's copy of its own class rotation.
+    /// No state change. The host still checks and applies the resulting intent.
+    pub fn suggested_ability(&self, id: UnitId) -> Option<&str> {
+        let u = self.units.get(id)?;
+        if !u.alive || u.casting() || self.disabled(id) { return None; }
+        u.sheet.rotation.iter().find_map(|step| {
+            if !self.rotation_allows(id, step) { return None; }
+            let a = u.sheet.abilities.iter().find(|a| a.id == step.ability)?;
+            let target = match a.target {
+                TargetKind::Caster => id,
+                TargetKind::Enemy => u.target.filter(|&t| self.units[t].alive && self.foes(id, t))?,
+            };
+            self.can_use(id, a, target).ok().map(|_| a.id.as_str())
+        })
+    }
+
     fn decide(&mut self, id: UnitId) {
         if self.units[id].cast.is_some() || self.disabled(id) || self.units[id].controlled {
             return;
@@ -2776,20 +2801,7 @@ impl<'r> Fight<'r> {
         let steps = self.units[id].sheet.rotation.clone();
         let target = self.units[id].target;
         for step in &steps {
-            // Before the pull only self-targeted entries run (buffs, pets, stances).
-            if !engaged
-                && !self.units[id]
-                    .sheet
-                    .abilities
-                    .iter()
-                    .any(|a| a.id == step.ability && a.target == TargetKind::Caster)
-            {
-                continue;
-            }
-            if !step.when.iter().all(|c| self.check(id, target, c)) {
-                continue;
-            }
-            if self.kiting_forbids_cast(id, &step.ability) {
+            if !self.rotation_allows(id, step) {
                 continue;
             }
             match self.use_ability(id, &step.ability, target) {
