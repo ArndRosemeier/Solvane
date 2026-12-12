@@ -110,10 +110,30 @@ pub fn camps(
     looks: &CreatureLooks,
 ) -> Result<WorldLife, String> {
     let continent = &land.continent;
-    let life = LifeData::load(data, &continent.map).map_err(|e| e.to_string())?;
+    let mut life = LifeData::load(data, &continent.map).map_err(|e| e.to_string())?;
+    let map_id = continent.map.id.to_lowercase();
+    let rares = load_rares(data, &map_id)?;
+    for rare in &rares {
+        life.reserve_rare_home(&rare.region, &rare.recipe);
+    }
     let field = LevelField::new(&continent.map, &life);
     let levels = |id: &str| rules.creature(id).ok().map(|c| c.levels);
-    let keep = story_keep_outs(data, &continent.map.id.to_lowercase())?;
+    let mut keep = story_keep_outs(data, &map_id)?;
+    // Keep habitat reshaping, pools and dressings clear of cuts and roofs.
+    keep.extend(continent.dungeons.iter().filter_map(|w| {
+        w.hollow()?;
+        let (lo, hi) = w.bounds();
+        let [x, _, z] = w.file().site.yard.at;
+        let size = (hi[0] - x)
+            .abs()
+            .max((lo[0] - x).abs())
+            .hypot((hi[2] - z).abs().max((lo[2] - z).abs()));
+        Some(KeepOut {
+            id: w.id().to_owned(),
+            at: [x, z],
+            radius_m: size.max(76.) + 10.,
+        })
+    }));
     // At war when either lists the other among its enemies.
     let enemies = |a: &str, b: &str| {
         rules
@@ -178,8 +198,7 @@ pub fn camps(
             camp
         })
         .collect();
-    let map_id = continent.map.id.to_lowercase();
-    add_rares(&mut camps, &kinds, &load_rares(data, &map_id)?, rules)?;
+    add_rares(&mut camps, &kinds, &rares, rules)?;
     for c in &camps {
         check_camp(c, rules, looks).map_err(|e| format!("planned {e}"))?;
     }

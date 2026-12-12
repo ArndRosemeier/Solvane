@@ -402,3 +402,63 @@ pub fn survey(
     }
     Ok(placed)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn every_starter_has_distinct_seeded_connected_hollows() {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../data/world/veridia");
+        let book = Book::read(&dir.join("hollows.json")).unwrap();
+        let rings: serde_json::Value =
+            serde_json::from_slice(&std::fs::read(dir.join("starter_rings.json")).unwrap())
+                .unwrap();
+        for town in rings["towns"].as_object().unwrap().keys() {
+            let sites: Vec<_> = book.sites.iter().filter(|s| &s.town == town).collect();
+            assert!(sites.len() >= 2, "{town}");
+            assert_ne!(sites[0].theme, sites[1].theme);
+            assert!(sites.iter().any(|s| s.level <= 3) && sites.iter().any(|s| s.level >= 5));
+        }
+        let mut distinct = BTreeSet::new();
+        for mut site in book.sites {
+            let recipe = &book.recipes[&site.theme];
+            for i in 0..8 {
+                site.seed += i;
+                let w = site.build(recipe, 55.).unwrap();
+                let repeat = site.build(recipe, 55.).unwrap();
+                assert_eq!(w.bounds(), repeat.bounds());
+                let mut rooms = vec![];
+                let mut links = vec![];
+                for p in &w.file().pieces {
+                    match &p.kind {
+                        PieceKind::Chamber { at, .. } => rooms.push(*at),
+                        PieceKind::Tunnel {
+                            points,
+                            daylight: false,
+                            ..
+                        } => {
+                            let room = |p| rooms.iter().position(|q| *q == p).unwrap();
+                            links.push((room(points[0]), room(*points.last().unwrap())));
+                        }
+                        PieceKind::Tunnel {
+                            points,
+                            daylight: true,
+                            ..
+                        } => assert_eq!(points.last(), rooms.first()),
+                        _ => panic!(),
+                    }
+                }
+                assert!((2..=6).contains(&rooms.len()));
+                for next in 1..rooms.len() {
+                    assert!(links
+                        .iter()
+                        .any(|&(a, b)| a.min(b) < next && a.max(b) == next));
+                }
+                if i == 0 {
+                    distinct.insert(links);
+                }
+            }
+        }
+        assert!(distinct.len() >= 4, "{distinct:?}");
+    }
+}

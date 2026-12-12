@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.324 (2026-12-12)
+- Two walk-in dungeons near each of Valenport, Brambleford, Oakhaven and Grom-Vash. Seeded mines, barrows, spider caves and dens have branching passages, local packs, rare guardians, personal treasures and wild elementals. Natural caves stay open. See [the field guide](docs/HOLLOWS.md). (#301)
+- More outdoor habitat pockets have resident groups, including daytime inhabitants. The planner reserves homes for named rares before placing flexible herds. (#301)
+- Hinged doors open away from you and close after the party clears them. Enterable town buildings, Pineward homes, mines and barrows share the same controller. (#304)
+
 ## 0.323 (2026-12-12)
 - **The belt lantern lights all round you** (Arnd: the waist lantern should not be blocked by the player). Your own body no longer throws its shadow from the lantern over the far side; walls, trees, mobs and other players still do. Engine 0.303 (`Lamp::carried_by`).
 
