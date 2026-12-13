@@ -1748,6 +1748,16 @@ impl<'r> Fight<'r> {
             // The marked target triggered the cast. At release everyone
             // gets their own cover check, even if the mark has escaped.
             let cap = if area.targets == 0 { self.rules.combat.aoe.target_cap } else { area.targets };
+            // Keep self statuses in the normal ability record for the
+            // sheet, sounds and HUD. Apply them once, after all victims,
+            // so earlier victims never amplify a blast for later ones.
+            let mut wave = Arc::clone(ab);
+            let mut caster = Effects::default();
+            if ab.effects.statuses.iter().any(|s| s.on == Who::Caster) {
+                let statuses = &mut Arc::make_mut(&mut wave).effects.statuses;
+                (*statuses, caster.statuses) = std::mem::take(statuses)
+                    .into_iter().partition(|s| s.on != Who::Caster);
+            }
             let mut hits = 0;
             for id in 0..self.units.len() {
                 if hits >= cap {
@@ -1757,10 +1767,13 @@ impl<'r> Fight<'r> {
                 if u.side == Side::Players && u.owner.is_none() && u.alive
                     && self.foes(user, id) && !self.unnoticed(id)
                     && self.within_pulse(user, id, area) && self.sees(user, id)
-                    && self.land_ability(user, ab, id, ctx)
+                    && self.land_ability(user, &wave, id, ctx)
                 {
                     hits += 1;
                 }
+            }
+            if hits > 0 && !caster.statuses.is_empty() {
+                self.apply_effects(user, user, &caster, ctx);
             }
         } else {
             self.land_ability(user, ab, target, ctx);

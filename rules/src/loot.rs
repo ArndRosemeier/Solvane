@@ -5,7 +5,7 @@
 //! only place an item's numbers are computed (drops, crafted shells and
 //! seeded items all come through it).
 
-use crate::data::{Rank, Rarity};
+use crate::data::{ArmorWeight, Rank, Rarity};
 use crate::items::*;
 use crate::load::{LoadError, Rules};
 use crate::rng::Rng;
@@ -19,6 +19,33 @@ pub enum DropShare {
     Both,
     OrdinaryOnly,
     SeededOnly,
+}
+
+/// Mutate only via Rules::drop_context. Applied after smart loot exclusions.
+#[derive(Deserialize, Debug, Default, Clone, Copy, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct BaseWeights {
+    weapon: Option<f32>,
+    plate: Option<f32>,
+}
+
+impl BaseWeights {
+    pub(crate) fn valid(self) -> bool {
+        [self.weapon, self.plate]
+            .into_iter()
+            .flatten()
+            .all(|w| w.is_finite() && w > 0.)
+    }
+
+    fn weight(self, base: &BaseDef) -> f32 {
+        if base.weapon.is_some() {
+            self.weapon.unwrap_or(1.)
+        } else if base.armor_weight == Some(ArmorWeight::Plate) {
+            self.plate.unwrap_or(1.)
+        } else {
+            1.
+        }
+    }
 }
 
 /// Where and from whom loot falls.
@@ -37,6 +64,7 @@ pub struct DropContext {
     pub looter_class: Option<String>,
     /// Seeded items this mob can drop (bosses, Sovereigns).
     pub seeded_pool: Vec<String>,
+    pub(crate) base_weights: BaseWeights,
     /// The looter has never killed this mob before.
     pub first_kill: bool,
     pub share: DropShare,
@@ -55,6 +83,7 @@ impl DropContext {
             dungeon: false,
             looter_class: None,
             seeded_pool: vec![],
+            base_weights: BaseWeights::default(),
             first_kill: false,
             share: DropShare::Both,
             gear_chance: 0.0,
@@ -407,7 +436,7 @@ impl Rules {
                     }
                 }
             }
-            bases.push((b.id.as_str(), 1.0));
+            bases.push((b.id.as_str(), ctx.base_weights.weight(b)));
         }
         let Some(bi) = pick(&mut rng, &bases) else {
             return Err(LoadError("items.json: no base can drop".into()));
@@ -920,6 +949,19 @@ fn armor_key(w: crate::data::ArmorWeight) -> &'static str {
         Chain => "chain",
         Plate => "plate",
     }
+}
+
+#[test]
+fn vault_bias_only_changes_eligible_weapon_and_plate_weights() {
+    let rules = Rules::load(concat!(env!("CARGO_MANIFEST_DIR"), "/../data")).unwrap();
+    let vault = rules.drop_context("baron_aldric_vane", 26, true).unwrap();
+    let hall = rules.drop_context("steward_malrik", 20, true).unwrap();
+    for (id, expected) in [("greatsword", 2.), ("plate_head", 3.), ("reliquary", 1.)] {
+        let base = rules.base(id).unwrap();
+        assert_eq!(vault.base_weights.weight(base), expected);
+        assert_eq!(hall.base_weights.weight(base), 1.);
+    }
+    assert!(!rules.can_use("wizard", rules.base("plate_head").unwrap()).unwrap());
 }
 
 /// `rarity_key` re-exported for callers printing items.
