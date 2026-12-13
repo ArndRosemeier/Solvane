@@ -18,9 +18,20 @@
 //!
 //! Engine-free, like the rest of the crate.
 
+mod cyclic;
+mod delves;
 mod hollows;
+mod validate;
 use crate::noise::{fbm2, hash3, smoothstep, unit};
+pub use cyclic::{Beat, CyclicGraph, GraphBuilder, LinkEdge, LinkKind, Pattern, RoomNode, RoomSize};
+pub use delves::{
+    build_delve_checked, build_single_attempt, DelveArchetype, DelveFixture, DelvePassage,
+    DelvePlan, DelveRoom, DelveSpec, DoorwayFrame, FixtureKind, InfillBox, JAMB_THICKNESS_M,
+    JAMB_TOP_M, JAMB_WING_M, LEAF_EMBED_X_M, LEAF_EMBED_Y_M, MAX_ATTEMPTS, PORTCULLIS_HEIGHT_M,
+    PORTCULLIS_WIDTH_M,
+};
 pub use hollows::{survey, Hollow};
+pub use validate::{validate_geometry, validate_graph, FailureRule, SeedFailure, ValidationStage};
 use serde::Deserialize;
 use std::path::Path;
 
@@ -303,6 +314,7 @@ struct Dig {
 #[derive(Clone, Debug)]
 pub struct Warren {
     hollow: Option<Hollow>,
+    delve: Option<DelvePlan>,
     pub file: WarrenFile,
     pieces: Vec<Piece>,
     /// Everything carved, x z (min, max) and the lowest floor.
@@ -379,6 +391,7 @@ impl Warren {
         }
         Ok(Self {
             hollow: None,
+            delve: None,
             file,
             pieces,
             min,
@@ -478,8 +491,8 @@ impl Warren {
     /// The site's shaping of the ground height (gorge and yard), applied
     /// after the roads.
     pub fn shape_height(&self, x: f32, z: f32, h: f32) -> f32 {
-        if let Some(meta) = self.hollow() {
-            return self.brow(meta, x, z, h);
+        if let Some(axis) = self.walk_in_axis() {
+            return self.brow(axis, x, z, h);
         }
         let s = &self.file.site;
         let (y0, g0) = (s.yard.at, s.gorge.from);
@@ -521,8 +534,8 @@ impl Warren {
     /// at (x, z): 1 on it, easing to 0 a few metres up its walls. Keep trees
     /// and grass off it, lay trodden earth on it.
     pub fn site_floor(&self, x: f32, z: f32) -> f32 {
-        if let Some(meta) = self.hollow() {
-            return self.apron(meta, x, z);
+        if let Some(axis) = self.walk_in_axis() {
+            return self.apron(axis, x, z);
         }
         let s = &self.file.site;
         let (y0, g0) = (s.yard.at, s.gorge.from);

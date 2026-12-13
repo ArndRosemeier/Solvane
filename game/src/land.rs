@@ -719,6 +719,12 @@ pub fn game_continent(data: &Path, area: Arc<Area>, cell_m: f32) -> EngineResult
         )
         .map_err(|e| EngineError::InvalidValue(e.to_string()))?;
         warrens.extend(hollows.into_iter().map(Arc::new));
+        let delves = solvane_areas::dungeon::Warren::delves(
+            &data.join("world/veridia/delves.json"),
+            &land,
+        )
+        .map_err(|e| EngineError::InvalidValue(e.to_string()))?;
+        warrens.extend(delves.into_iter().map(Arc::new));
     }
     Ok(land.with_dungeons(warrens))
 }
@@ -3124,7 +3130,7 @@ impl WorldGenerator for Land {
         // A projected cliff must not seal a walk-in mouth.
         if c.dungeons
             .iter()
-            .any(|w| w.hollow().is_some() && w.site_floor(x, z) > 0.)
+            .any(|w| w.is_walk_in() && w.site_floor(x, z) > 0.)
         {
             return None;
         }

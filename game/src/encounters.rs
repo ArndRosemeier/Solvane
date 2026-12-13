@@ -20,6 +20,8 @@ pub struct EncountersFile {
     pub maps: BTreeMap<String, MapEncounters>,
     #[serde(default)]
     hollows: BTreeMap<String, hollows::Recipe>,
+    #[serde(default)]
+    delves: BTreeMap<String, hollows::DelveRecipe>,
 }
 
 #[derive(Deserialize, Clone, Debug, Default)]

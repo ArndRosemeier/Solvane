@@ -393,6 +393,13 @@ pub enum Event {
         who: PlayerId,
         name: String,
     },
+    /// A player found a shared world-progress delve key (shown to the whole party).
+    ProgressKeyFound {
+        who: PlayerId,
+        finder: String,
+        fixture_id: String,
+        key_name: String,
+    },
     /// A corpse has nothing left.
     LootEmpty {
         corpse: UnitId,
