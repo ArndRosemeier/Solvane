@@ -14,8 +14,8 @@
       "max": 70,
       "max_per_level": 5,
       "starts_full": true,
-      "regen_combat_pct": 0.005,
-      "regen_rest_pct": 0.02
+      "regen_combat_pct": 0.032,
+      "regen_rest_pct": 0.04
     }
   ],
   "attribute_profile": "caster",
@@ -112,7 +112,6 @@
           "amount": 20
         }
       ],
-      "cooldown": 12,
       "range": 30,
       "target": "ally",
       "spell": true,
@@ -140,7 +139,6 @@
         }
       ],
       "cast": 1.8,
-      "cooldown": 8,
       "range": 30,
       "spell": true,
       "effects": {
@@ -179,7 +177,6 @@
           "amount": 16
         }
       ],
-      "cooldown": 6,
       "range": 28,
       "spell": true,
       "effects": {
@@ -202,7 +199,6 @@
         }
       ],
       "cast": 1.5,
-      "cooldown": 4,
       "range": 30,
       "target": "ally",
       "spell": true,
@@ -241,7 +237,6 @@
           "amount": 45
         }
       ],
-      "cooldown": 16,
       "range": 12,
       "spell": true,
       "effects": {
@@ -284,7 +279,6 @@
         }
       ],
       "cast": 1.2,
-      "cooldown": 6,
       "range": 30,
       "spell": true,
       "effects": {
@@ -324,7 +318,6 @@
         }
       ],
       "cast": 3.0,
-      "cooldown": 30,
       "target": "self",
       "spell": true,
       "effects": {
@@ -342,7 +335,6 @@
         }
       ],
       "cast": 1.0,
-      "cooldown": 8,
       "target": "self",
       "spell": true,
       "effects": {
@@ -366,7 +358,6 @@
         }
       ],
       "cast": 1.5,
-      "cooldown": 10,
       "range": 30,
       "spell": true,
       "effects": {
@@ -462,7 +453,6 @@
           "amount": 32
         }
       ],
-      "cooldown": 6,
       "target": "self",
       "spell": true,
       "effects": {
@@ -486,7 +476,6 @@
         }
       ],
       "cast": 1.8,
-      "cooldown": 24,
       "target": "self",
       "spell": true,
       "effects": {
@@ -524,7 +513,6 @@
           "amount": 110
         }
       ],
-      "cooldown": 90,
       "target": "self",
       "spell": true,
       "effects": {
@@ -552,6 +540,10 @@
         {
           "if": "self_hp_below",
           "pct": 0.8
+        },
+        {
+          "if": "self_lacks",
+          "tag": "spirit_shield"
         }
       ]
     },
@@ -578,6 +570,10 @@
         {
           "if": "self_hp_below",
           "pct": 0.4
+        },
+        {
+          "if": "self_lacks",
+          "tag": "torpor"
         }
       ]
     },
@@ -599,8 +595,8 @@
           "pct": 0.5
         },
         {
-          "if": "self_hp_below",
-          "pct": 0.85
+          "if": "self_hp_above",
+          "pct": 0.6
         },
         {
           "if": "any",
@@ -662,14 +658,18 @@
       "when": [
         {
           "if": "in_combat"
+        },
+        {
+          "if": "self_lacks",
+          "tag": "storm_tusk"
         }
       ]
     },
     {
-      "ability": "storm_spark"
+      "ability": "frost_bite_lance"
     },
     {
-      "ability": "frost_bite_lance"
+      "ability": "storm_spark"
     }
   ],
   "masteries": [
@@ -786,11 +786,11 @@
         },
         {
           "level": 50,
-          "text": "Capstone: the totem cooldown −30%.",
+          "text": "Thunder-Totem Slam costs 30% less mana.",
           "augments": [
             {
               "ability": "thunder_totem_slam",
-              "cooldown_mult": 0.7
+              "cost_mult": 0.7
             }
           ]
         }

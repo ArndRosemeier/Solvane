@@ -14,8 +14,8 @@
       "max": 70,
       "max_per_level": 5,
       "starts_full": true,
-      "regen_combat_pct": 0.005,
-      "regen_rest_pct": 0.02
+      "regen_combat_pct": 0.032,
+      "regen_rest_pct": 0.04
     }
   ],
   "attribute_profile": "caster",
@@ -144,7 +144,6 @@
           "amount": 24
         }
       ],
-      "cooldown": 6,
       "range": 30,
       "target": "ally",
       "spell": true,
@@ -177,7 +176,6 @@
           "amount": 24
         }
       ],
-      "cooldown": 10,
       "range": 30,
       "spell": true,
       "effects": {
@@ -235,7 +233,6 @@
           "amount": 20
         }
       ],
-      "cooldown": 8,
       "range": 25,
       "spell": true,
       "effects": {
@@ -267,7 +264,6 @@
         }
       ],
       "cast": 0.8,
-      "cooldown": 12,
       "range": 20,
       "spell": true,
       "effects": {
@@ -300,7 +296,6 @@
           "amount": 42
         }
       ],
-      "cooldown": 12,
       "target": "self",
       "spell": true,
       "effects": {
@@ -328,7 +323,6 @@
         }
       ],
       "cast": 1.5,
-      "cooldown": 8,
       "range": 26,
       "spell": true,
       "effects": {},
@@ -344,7 +338,6 @@
           "amount": 30
         }
       ],
-      "cooldown": 6,
       "target": "self",
       "spell": true,
       "effects": {
@@ -405,7 +398,6 @@
           "pct_of_max": 0.1
         }
       ],
-      "cooldown": 240,
       "target": "self",
       "effects": {
         "statuses": [
@@ -413,7 +405,9 @@
             "id": "divine_aura",
             "on": "self",
             "duration": 10,
+            "tags": ["divine_aura"],
             "mods": [
+              {"stat": "regen_pct", "value": -1.0},
               {
                 "stat": "damage_taken_pct",
                 "value": -1.0
@@ -422,7 +416,8 @@
           }
         ]
       },
-      "note": "Total invulnerability; the 'cannot attack' part is not modelled."
+      "requires": [{"if": "self_lacks", "tag": "divine_aura"}],
+      "note": "Your reserves stop their natural recovery while the aura shields you."
     },
     {
       "id": "complete_heal",
@@ -435,7 +430,6 @@
         }
       ],
       "cast": 3.2,
-      "cooldown": 10,
       "range": 30,
       "target": "ally",
       "spell": true,
@@ -459,7 +453,6 @@
         }
       ],
       "cast": 3.5,
-      "cooldown": 30,
       "target": "self",
       "spell": true,
       "effects": {
@@ -481,7 +474,6 @@
         }
       ],
       "cast": 1.5,
-      "cooldown": 90,
       "target": "self",
       "spell": true,
       "effects": {
@@ -559,6 +551,10 @@
         {
           "if": "self_hp_below",
           "pct": 0.2
+        },
+        {
+          "if": "self_lacks",
+          "tag": "divine_aura"
         }
       ]
     },
@@ -589,6 +585,10 @@
         },
         {
           "if": "in_combat"
+        },
+        {
+          "if": "self_lacks",
+          "tag": "sanctuary_of_the_dawn"
         }
       ]
     },
@@ -611,7 +611,7 @@
       "ability": "sound_of_force",
       "when": [
         {
-          "if": "in_combat"
+          "if": "target_casting"
         }
       ]
     },
@@ -625,7 +625,13 @@
       ]
     },
     {
-      "ability": "smite_the_wicked"
+      "ability": "smite_the_wicked",
+      "when": [
+        {
+          "if": "target_has",
+          "tag": "undead"
+        }
+      ]
     },
     {
       "ability": "solar_bolt"

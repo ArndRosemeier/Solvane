@@ -14,8 +14,8 @@
       "max": 40,
       "max_per_level": 3,
       "starts_full": true,
-      "regen_combat_pct": 0.005,
-      "regen_rest_pct": 0.02
+      "regen_combat_pct": 0.032,
+      "regen_rest_pct": 0.04
     },
     {
       "resource": "focus",
@@ -74,7 +74,6 @@
         }
       ],
       "cast": 1.0,
-      "cooldown": 4,
       "range": 32,
       "cast_while_moving": true,
       "effects": {
@@ -129,7 +128,6 @@
           "amount": 8
         }
       ],
-      "cooldown": 3,
       "range": 30,
       "effects": {
         "damage": {
@@ -159,7 +157,6 @@
           "amount": 20
         }
       ],
-      "cooldown": 6,
       "range": 28,
       "spell": true,
       "effects": {
@@ -191,7 +188,6 @@
           "amount": 10
         }
       ],
-      "cooldown": 15,
       "range": 34,
       "spell": true,
       "effects": {
@@ -222,7 +218,6 @@
           "amount": 30
         }
       ],
-      "cooldown": 6,
       "effects": {
         "damage": {
           "amount": {
@@ -248,7 +243,6 @@
           "amount": 15
         }
       ],
-      "cooldown": 10,
       "range": 28,
       "effects": {
         "statuses": [
@@ -275,7 +269,6 @@
           "amount": 15
         }
       ],
-      "cooldown": 10,
       "target": "self",
       "effects": {},
       "sim_unsupported": "travel or utility; nothing to simulate in a 1v1 fight"
@@ -292,7 +285,6 @@
         }
       ],
       "cast": 1.5,
-      "cooldown": 10,
       "spell": true,
       "effects": {},
       "sim_unsupported": "pulling tool for packs; a 1v1 fight starts engaged"
@@ -307,7 +299,6 @@
           "amount": 20
         }
       ],
-      "cooldown": 16,
       "effects": {
         "statuses": [
           {
@@ -342,7 +333,6 @@
         }
       ],
       "cast": 1.5,
-      "cooldown": 12,
       "target": "self",
       "spell": true,
       "effects": {
@@ -398,7 +388,6 @@
         }
       ],
       "cast": 1.4,
-      "cooldown": 14,
       "range": 28,
       "effects": {
         "damage": {
@@ -432,7 +421,6 @@
           "pct_of_max": 0.1
         }
       ],
-      "cooldown": 90,
       "target": "self",
       "effects": {
         "statuses": [
@@ -460,7 +448,6 @@
           "amount": 50
         }
       ],
-      "cooldown": 60,
       "target": "self",
       "effects": {
         "statuses": [
@@ -496,7 +483,6 @@
           "amount": 60
         }
       ],
-      "cooldown": 90,
       "target": "self",
       "spell": true,
       "effects": {
@@ -531,6 +517,11 @@
         {
           "if": "target_has",
           "tag": "snare"
+        },
+        {
+          "if": "self_resource_pct_above",
+          "resource": "mana",
+          "pct": 0.9
         }
       ]
     },
@@ -547,6 +538,10 @@
         {
           "if": "distance_below",
           "m": 4
+        },
+        {
+          "if": "self_lacks",
+          "tag": "weaponshield"
         }
       ]
     },
@@ -556,6 +551,10 @@
         {
           "if": "self_hp_below",
           "pct": 0.6
+        },
+        {
+          "if": "self_lacks",
+          "tag": "wild_mend"
         }
       ]
     },
@@ -568,6 +567,11 @@
         {
           "if": "target_lacks",
           "tag": "briar_snare"
+        },
+        {
+          "if": "self_resource_pct_above",
+          "resource": "mana",
+          "pct": 0.9
         }
       ]
     },
@@ -584,6 +588,10 @@
       "when": [
         {
           "if": "in_combat"
+        },
+        {
+          "if": "self_lacks",
+          "tag": "trueshot"
         }
       ]
     },
@@ -592,6 +600,15 @@
       "when": [
         {
           "if": "in_combat"
+        },
+        {
+          "if": "self_lacks",
+          "tag": "gale_quiver"
+        },
+        {
+          "if": "self_resource_pct_above",
+          "resource": "mana",
+          "pct": 0.9
         }
       ]
     },
@@ -608,19 +625,46 @@
       ]
     },
     {
-      "ability": "quick_shot"
-    },
-    {
       "ability": "hunters_mark",
       "when": [
         {
           "if": "target_lacks",
           "tag": "mark"
+        },
+        {
+          "if": "self_resource_pct_above",
+          "resource": "mana",
+          "pct": 0.9
+        },
+        {
+          "if": "target_hp_above",
+          "pct": 0.7
         }
       ]
     },
     {
-      "ability": "flame_fletched_shot"
+      "ability": "quick_shot",
+      "when": [
+        {
+          "if": "target_has",
+          "tag": "fletch_burn"
+        },
+        {
+          "if": "self_resource_pct_above",
+          "resource": "mana",
+          "pct": 0.9
+        }
+      ]
+    },
+    {
+      "ability": "flame_fletched_shot",
+      "when": [
+        {
+          "if": "self_resource_pct_above",
+          "resource": "mana",
+          "pct": 0.9
+        }
+      ]
     }
   ],
   "masteries": [
@@ -659,11 +703,11 @@
         },
         {
           "level": 50,
-          "text": "Capstone: a second Wind-Vault charge.",
+          "text": "Wind-Vault costs 40% less Focus.",
           "augments": [
             {
               "ability": "wind_vault",
-              "cooldown_mult": 0.6
+              "cost_mult": 0.6
             }
           ]
         }

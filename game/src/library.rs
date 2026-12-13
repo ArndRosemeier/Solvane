@@ -462,16 +462,20 @@ mod tests {
     }
 
     #[test]
-    fn library_explains_pet_requirements_and_shared_cooldowns() {
+    fn library_explains_summon_cost_and_pet_requirements() {
         let t = abilities(rules());
-        let row = |id: &str| {
+        let cells = |id: &str| {
             t.rows
                 .iter()
                 .find(|cells| cells.last().is_some_and(|s| s == id))
                 .unwrap()
-                .join(" ")
         };
-        assert!(row("summon_water_elemental").contains("15 s shared"));
+        let water = cells("summon_water_elemental");
+        assert_eq!(water[4], "3 s");
+        assert!(water[5].is_empty());
+        assert_eq!(water[6], "65 Mana");
+        assert!(!water[10].contains("cooldown"));
+        let row = |id: &str| cells(id).join(" ");
         assert!(row("mend_elemental").contains("Requires a living pet"));
         assert!(row("alacrity").contains("Requires a living pet"));
         assert!(row("elemental_bastion").contains("self + pet"));

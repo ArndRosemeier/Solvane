@@ -376,7 +376,7 @@ impl CombatHud {
         if meditating != self.was_meditating {
             self.was_meditating = meditating;
             if meditating {
-                self.say("You meditate to recover mana.".into(), "good");
+                self.say("You meditate to recover your reserves.".into(), "good");
             } else {
                 self.say("Your meditation ends.".into(), "quiet");
             }
@@ -451,7 +451,7 @@ impl CombatHud {
                         title: if on { "End meditation" } else { "Meditate" },
                         title_color: None,
                         lines: &[
-                            ("Recover mana faster while still.", "quiet"),
+                            ("Refill your reserves faster while still.", "quiet"),
                             ("Moving, casting or fighting ends it.", "quiet"),
                             ("Click or type /meditate or /sit", "quiet"),
                         ],

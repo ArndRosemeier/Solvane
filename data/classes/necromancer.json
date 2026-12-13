@@ -14,8 +14,8 @@
       "max": 80,
       "max_per_level": 6,
       "starts_full": true,
-      "regen_combat_pct": 0.005,
-      "regen_rest_pct": 0.02
+      "regen_combat_pct": 0.032,
+      "regen_rest_pct": 0.04
     }
   ],
   "attribute_profile": "caster",
@@ -89,7 +89,6 @@
           "amount": 14
         }
       ],
-      "cooldown": 6,
       "range": 30,
       "spell": true,
       "effects": {
@@ -113,7 +112,6 @@
         }
       ],
       "cast": 3.0,
-      "cooldown": 15,
       "target": "self",
       "spell": true,
       "effects": {
@@ -131,7 +129,6 @@
         }
       ],
       "cast": 1.2,
-      "cooldown": 6,
       "range": 30,
       "spell": true,
       "effects": {
@@ -172,7 +169,6 @@
         }
       ],
       "cast": 1.0,
-      "cooldown": 12,
       "range": 30,
       "spell": true,
       "effects": {
@@ -204,7 +200,6 @@
         }
       ],
       "cast": 1.2,
-      "cooldown": 10,
       "range": 30,
       "spell": true,
       "effects": {
@@ -241,7 +236,6 @@
         }
       ],
       "cast": 1.6,
-      "cooldown": 8,
       "range": 30,
       "spell": true,
       "effects": {
@@ -313,7 +307,6 @@
           "amount": 35
         }
       ],
-      "cooldown": 20,
       "target": "self",
       "effects": {
         "threat": {
@@ -334,7 +327,6 @@
         }
       ],
       "cast": 1.5,
-      "cooldown": 10,
       "spell": true,
       "effects": {},
       "sim_unsupported": "needs allies or a second mob; the 1v1 simulator has neither"
@@ -351,7 +343,6 @@
         }
       ],
       "cast": 1.2,
-      "cooldown": 8,
       "spell": true,
       "effects": {},
       "sim_unsupported": "needs allies or a second mob; the 1v1 simulator has neither"
@@ -368,7 +359,6 @@
         }
       ],
       "cast": 4.0,
-      "cooldown": 60,
       "target": "self",
       "spell": true,
       "effects": {},
@@ -385,7 +375,6 @@
         }
       ],
       "cast": 1.8,
-      "cooldown": 18,
       "range": 30,
       "spell": true,
       "effects": {
@@ -418,7 +407,6 @@
           "amount": 100
         }
       ],
-      "cooldown": 90,
       "target": "self",
       "spell": true,
       "effects": {
@@ -487,6 +475,14 @@
               ]
             }
           ]
+        },
+        {
+          "if": "target_lacks",
+          "tag": "terrified"
+        },
+        {
+          "if": "target_lacks",
+          "tag": "terror_stun"
         }
       ]
     },
@@ -522,6 +518,10 @@
       "when": [
         {
           "if": "in_combat"
+        },
+        {
+          "if": "self_lacks",
+          "tag": "ossuary_apotheosis"
         }
       ]
     },
@@ -535,7 +535,13 @@
       ]
     },
     {
-      "ability": "bone_spike"
+      "ability": "bone_spike",
+      "when": [
+        {
+          "if": "target_hp_below",
+          "pct": 0.25
+        }
+      ]
     },
     {
       "ability": "withering_curse",
@@ -593,11 +599,11 @@
         },
         {
           "level": 50,
-          "text": "Capstone: the pet regains health over time.",
+          "text": "Animate Bone-Servant costs 30% less mana.",
           "augments": [
             {
               "ability": "animate_bone_servant",
-              "cooldown_mult": 0.7
+              "cost_mult": 0.7
             }
           ]
         }

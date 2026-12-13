@@ -205,7 +205,7 @@ pub struct CombatView {
     pub hp: (f32, f32),
     /// Living summon, kept separate from the four party seats.
     pub pet: Option<(String, f32)>,
-    /// None when the player has no mana flow, otherwise the host's toggle state.
+    /// None when the player has no reserves, otherwise the host's toggle state.
     pub meditation: Option<bool>,
     /// The main pool (mana, endurance) 0..1, if the class has one.
     pub power: Option<f32>,
@@ -438,7 +438,7 @@ pub fn combat(host: &Host, who: PlayerId) -> Option<CombatView> {
         level: p.kit.level,
         health: (me.hp() / max).clamp(0.0, 1.0),
         hp: (me.hp().max(0.0), max),
-        meditation: me.mana_fraction_for_flow().map(|_| me.meditating()),
+        meditation: me.uses_reserves().then(|| me.meditating()),
         pet: f.pet_of(p.unit).map(|id| {
             let pet = f.unit(id);
             (

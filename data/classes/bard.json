@@ -14,8 +14,8 @@
       "max": 60,
       "max_per_level": 4,
       "starts_full": true,
-      "regen_combat_pct": 0.01,
-      "regen_rest_pct": 0.025
+      "regen_combat_pct": 0.011,
+      "regen_rest_pct": 0.0332
     }
   ],
   "attribute_profile": "melee",
@@ -163,7 +163,6 @@
           "pct_of_max": 0.03
         }
       ],
-      "cooldown": 5,
       "effects": {
         "damage": {
           "amount": {
@@ -232,7 +231,6 @@
       "id": "resonant_thrust",
       "name": "Resonant Thrust",
       "level": 8,
-      "cooldown": 6,
       "range": 16,
       "effects": {
         "damage": {
@@ -283,7 +281,6 @@
       "id": "vexing_chord",
       "name": "Vexing Chord",
       "level": 10,
-      "cooldown": 10,
       "range": 18,
       "spell": true,
       "effects": {
@@ -317,7 +314,6 @@
           "pct_of_max": 0.05
         }
       ],
-      "cooldown": 15,
       "range": 25,
       "spell": true,
       "effects": {
@@ -445,7 +441,6 @@
       "name": "Siren's Soliloquy (Charm)",
       "level": 28,
       "cast": 1.5,
-      "cooldown": 18,
       "spell": true,
       "effects": {},
       "sim_unsupported": "needs allies or a second mob; the 1v1 simulator has neither",
@@ -513,7 +508,6 @@
       "id": "fading_memories",
       "name": "Fading Memories",
       "level": 42,
-      "cooldown": 30,
       "target": "self",
       "effects": {
         "statuses": [
@@ -550,7 +544,6 @@
           "pct_of_max": 0.15
         }
       ],
-      "cooldown": 90,
       "target": "self",
       "effects": {
         "statuses": [
@@ -572,6 +565,23 @@
   ],
   "rotation": [
     {
+      "ability": "selos_accelerando",
+      "when": [
+        {
+          "if": "out_of_combat"
+        },
+        {
+          "if": "self_has",
+          "tag": "selos_accelerando"
+        },
+        {
+          "if": "self_resource_pct_below",
+          "resource": "mana",
+          "pct": 0.75
+        }
+      ]
+    },
+    {
       "ability": "anthem_of_alacrity",
       "when": [
         {
@@ -579,9 +589,17 @@
           "tag": "anthem_of_alacrity"
         },
         {
-          "if": "self_resource_pct_below",
-          "resource": "mana",
-          "pct": 0.35
+          "if": "any",
+          "of": [
+            {
+              "if": "out_of_combat"
+            },
+            {
+              "if": "self_resource_pct_below",
+              "resource": "mana",
+              "pct": 0.35
+            }
+          ]
         }
       ]
     },
@@ -595,11 +613,7 @@
         {
           "if": "self_resource_pct_below",
           "resource": "mana",
-          "pct": 0.25
-        },
-        {
-          "if": "self_hp_above",
-          "pct": 0.7
+          "pct": 0.75
         }
       ]
     },
@@ -611,9 +625,17 @@
           "tag": "chant_of_flame"
         },
         {
-          "if": "self_resource_pct_below",
-          "resource": "mana",
-          "pct": 0.12
+          "if": "any",
+          "of": [
+            {
+              "if": "out_of_combat"
+            },
+            {
+              "if": "self_resource_pct_below",
+              "resource": "mana",
+              "pct": 0.12
+            }
+          ]
         }
       ]
     },
@@ -627,7 +649,7 @@
         {
           "if": "self_resource_pct_above",
           "resource": "mana",
-          "pct": 0.1
+          "pct": 0.9
         }
       ]
     },
@@ -641,7 +663,7 @@
         {
           "if": "self_resource_pct_above",
           "resource": "mana",
-          "pct": 0.45
+          "pct": 0.9
         }
       ]
     },
@@ -658,7 +680,7 @@
         {
           "if": "self_resource_pct_above",
           "resource": "mana",
-          "pct": 0.3
+          "pct": 0.25
         }
       ]
     },
@@ -675,7 +697,7 @@
         {
           "if": "self_resource_pct_above",
           "resource": "mana",
-          "pct": 0.6
+          "pct": 0.9
         }
       ]
     },
@@ -692,6 +714,19 @@
       "when": [
         {
           "if": "in_combat"
+        },
+        {
+          "if": "self_lacks",
+          "tag": "symphony"
+        },
+        {
+          "if": "self_resource_pct_above",
+          "resource": "mana",
+          "pct": 0.8
+        },
+        {
+          "if": "self_hp_below",
+          "pct": 0.75
         }
       ]
     },
@@ -701,14 +736,63 @@
         {
           "if": "target_lacks",
           "tag": "curse"
+        },
+        {
+          "if": "self_resource_pct_above",
+          "resource": "mana",
+          "pct": 0.8
+        },
+        {
+          "if": "self_hp_below",
+          "pct": 0.75
         }
       ]
     },
     {
-      "ability": "discordant_strike"
+      "ability": "resonant_thrust",
+      "when": [
+        {
+          "if": "any",
+          "of": [
+            {
+              "if": "self_resource_pct_above",
+              "resource": "mana",
+              "pct": 0.55
+            },
+            {
+              "if": "self_hp_below",
+              "pct": 0.85
+            },
+            {
+              "if": "target_hp_below",
+              "pct": 0.25
+            }
+          ]
+        }
+      ]
     },
     {
-      "ability": "resonant_thrust"
+      "ability": "discordant_strike",
+      "when": [
+        {
+          "if": "any",
+          "of": [
+            {
+              "if": "self_resource_pct_above",
+              "resource": "mana",
+              "pct": 0.55
+            },
+            {
+              "if": "self_hp_below",
+              "pct": 0.85
+            },
+            {
+              "if": "target_hp_below",
+              "pct": 0.25
+            }
+          ]
+        }
+      ]
     }
   ],
   "masteries": [
@@ -882,7 +966,7 @@
       ]
     }
   ],
-  "note": "Cadence: songs cost mana to start and mana every second while up (upkeep), so the pool decides how many: about three out of a fight, about one in a long fight; at most 5 (combat.json songs). The sim bard drops Anthem, then Hymn, then Chant as its mana runs low. Solo loop: Selo's speed, Chant pulses and Resonant Thrust from range (pulse-kiting). Chain armour; plate from Lv 20 with the Blade-Dancer mastery (masteries open at 20; 06 said Lv 15 in one place and Lv 25 in another, PRG-09).",
+  "note": "Songs cost mana to start and to sustain. Near full mana, recovery pays for about three songs at rest or one in combat. Spending down the pool slows recovery, and unpaid songs end newest first. The Bard can run with Selo's speed while Chant pulses and Resonant Thrust strikes from range. Bards wear chain armour. Blade-Dancer unlocks plate when masteries open at level 20 (PRG-09).",
   "utilities": [
     {
       "id": "song_of_the_open_road",

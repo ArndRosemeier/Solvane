@@ -1,5 +1,12 @@
 {
   "tick": 0.05,
+  "flow": {
+    "floor": 0.05,
+    "instant_s": 0.4,
+    "combat_cap": 8.0,
+    "meditation_pct": 0.04,
+    "dr_kinds": ["root", "silence", "mez", "charm"]
+  },
   "melee_reach": 3.0,
   "run_speed": 5.0,
   "haste_cap": 0.85,

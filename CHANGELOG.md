@@ -1,6 +1,9 @@
 # Changelog
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
+## 0.372 (2026-12-13)
+- **Burn or conserve.** Spend class abilities as fast as you can afford them. Individual cooldowns are gone. Instant actions still take 0.4 seconds to release the next action. Mana, Ki, Endurance and passive Focus recover quickly near full and slowly near empty. Meditation speeds recovery out of combat. (#409)
+
 ## 0.371 (2026-12-13)
 - **Rune upgrades.** Uncommon, Rare, Exquisite and Mythic runes teach progressively stronger versions of each priced augment. Inspect the grade before learning. Lower and equal copies remain yours to trade. Save format 5 keeps existing knowledge at its original strength. (#406)
 - **Consider colours.** Mob labels and the target HUD follow your current level, from grey through green and blue to white, yellow, orange and red. (#407)

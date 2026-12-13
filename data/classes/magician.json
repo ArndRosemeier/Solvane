@@ -14,8 +14,8 @@
       "max": 80,
       "max_per_level": 6,
       "starts_full": true,
-      "regen_combat_pct": 0.005,
-      "regen_rest_pct": 0.02
+      "regen_combat_pct": 0.032,
+      "regen_rest_pct": 0.04
     }
   ],
   "attribute_profile": "caster",
@@ -66,18 +66,12 @@
         }
       ],
       "cast": 3.0,
-      "cooldown": 15,
       "target": "self",
       "spell": true,
       "effects": {
-        "summon": "earth_elemental",
-        "cooldowns": [
-          { "ability": "summon_fire_elemental", "reduce": -15 },
-          { "ability": "summon_air_elemental", "reduce": -15 },
-          { "ability": "summon_water_elemental", "reduce": -15 }
-        ]
+        "summon": "earth_elemental"
       },
-      "note": "A sturdy guardian that taunts and roots its foe. Shares a cooldown with the other elementals."
+      "note": "A sturdy guardian that taunts and roots its foe."
     },
     {
       "id": "summon_fire_elemental",
@@ -90,18 +84,12 @@
         }
       ],
       "cast": 3.0,
-      "cooldown": 15,
       "target": "self",
       "spell": true,
       "effects": {
-        "summon": "fire_elemental",
-        "cooldowns": [
-          { "ability": "summon_elemental", "reduce": -15 },
-          { "ability": "summon_air_elemental", "reduce": -15 },
-          { "ability": "summon_water_elemental", "reduce": -15 }
-        ]
+        "summon": "fire_elemental"
       },
-      "note": "Retaliates against melee attacks and hurls bursts of flame. Shares a cooldown with the other elementals."
+      "note": "Retaliates against melee attacks and hurls bursts of flame."
     },
     {
       "id": "summon_air_elemental",
@@ -114,18 +102,12 @@
         }
       ],
       "cast": 3.0,
-      "cooldown": 15,
       "target": "self",
       "spell": true,
       "effects": {
-        "summon": "air_elemental",
-        "cooldowns": [
-          { "ability": "summon_elemental", "reduce": -15 },
-          { "ability": "summon_fire_elemental", "reduce": -15 },
-          { "ability": "summon_water_elemental", "reduce": -15 }
-        ]
+        "summon": "air_elemental"
       },
-      "note": "Waits for an enemy cast to stun and interrupt it. Shares a cooldown with the other elementals."
+      "note": "Waits for an enemy cast to stun and interrupt it."
     },
     {
       "id": "summon_water_elemental",
@@ -138,18 +120,12 @@
         }
       ],
       "cast": 3.0,
-      "cooldown": 15,
       "target": "self",
       "spell": true,
       "effects": {
-        "summon": "water_elemental",
-        "cooldowns": [
-          { "ability": "summon_elemental", "reduce": -15 },
-          { "ability": "summon_fire_elemental", "reduce": -15 },
-          { "ability": "summon_air_elemental", "reduce": -15 }
-        ]
+        "summon": "water_elemental"
       },
-      "note": "Trades protection for powerful cold strikes. Shares a cooldown with the other elementals."
+      "note": "Trades protection for powerful cold strikes."
     },
     {
       "id": "elemental_bolt",
@@ -188,7 +164,6 @@
         }
       ],
       "cast": 1.2,
-      "cooldown": 6,
       "range": 30,
       "spell": true,
       "effects": {
@@ -222,7 +197,6 @@
         }
       ],
       "cast": 1.4,
-      "cooldown": 4,
       "target": "self",
       "spell": true,
       "effects": {
@@ -254,7 +228,6 @@
           "amount": 22
         }
       ],
-      "cooldown": 20,
       "target": "self",
       "spell": true,
       "effects": {
@@ -281,7 +254,6 @@
           "amount": 34
         }
       ],
-      "cooldown": 12,
       "target": "self",
       "spell": true,
       "effects": {
@@ -320,7 +292,6 @@
           "amount": 24
         }
       ],
-      "cooldown": 12,
       "range": 28,
       "spell": true,
       "effects": {
@@ -343,7 +314,6 @@
         }
       ],
       "cast": 2.5,
-      "cooldown": 30,
       "target": "self",
       "spell": true,
       "effects": {},
@@ -360,7 +330,6 @@
         }
       ],
       "cast": 1.5,
-      "cooldown": 10,
       "range": 30,
       "spell": true,
       "effects": {
@@ -412,7 +381,6 @@
         }
       ],
       "cast": 1.5,
-      "cooldown": 30,
       "target": "self",
       "spell": true,
       "effects": {
@@ -451,7 +419,6 @@
         }
       ],
       "cast": 2.0,
-      "cooldown": 14,
       "range": 30,
       "spell": true,
       "effects": {
@@ -479,7 +446,6 @@
         }
       ],
       "cast": 5.0,
-      "cooldown": 60,
       "target": "self",
       "spell": true,
       "effects": {},
@@ -496,7 +462,6 @@
           "amount": 55
         }
       ],
-      "cooldown": 60,
       "target": "self",
       "spell": true,
       "effects": {
@@ -539,7 +504,6 @@
         }
       ],
       "cast": 2.0,
-      "cooldown": 120,
       "target": "self",
       "spell": true,
       "effects": {
@@ -575,6 +539,10 @@
         {
           "if": "self_hp_below",
           "pct": 0.75
+        },
+        {
+          "if": "self_lacks",
+          "tag": "stoneskin_charm"
         }
       ]
     },
@@ -610,6 +578,10 @@
         {
           "if": "self_hp_below",
           "pct": 0.5
+        },
+        {
+          "if": "self_lacks",
+          "tag": "bastion"
         }
       ]
     },
@@ -650,11 +622,22 @@
       "when": [
         {
           "if": "in_combat"
+        },
+        {
+          "if": "pet_lacks",
+          "tag": "avatar_of_the_four_veils"
         }
       ]
     },
     {
-      "ability": "rain_of_molten_stone"
+      "ability": "rain_of_molten_stone",
+      "when": [
+        {
+          "if": "self_resource_pct_above",
+          "resource": "mana",
+          "pct": 0.6
+        }
+      ]
     },
     {
       "ability": "ember_swarm",
@@ -711,11 +694,11 @@
         },
         {
           "level": 50,
-          "text": "Capstone: the pet heals faster.",
+          "text": "Mend Elemental costs 25% less mana.",
           "augments": [
             {
               "ability": "mend_elemental",
-              "cooldown_mult": 0.75
+              "cost_mult": 0.75
             }
           ]
         }
@@ -802,11 +785,11 @@
         },
         {
           "level": 50,
-          "text": "Capstone: Call of the Hero cooldown halved.",
+          "text": "Call of the Hero costs half as much mana.",
           "augments": [
             {
               "ability": "call_of_the_hero",
-              "cooldown_mult": 0.5
+              "cost_mult": 0.5
             }
           ],
           "unsupported": "Call of the Hero needs a party."

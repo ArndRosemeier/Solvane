@@ -15,17 +15,7 @@
       "max_per_level": 6,
       "starts_full": true,
       "regen_combat_pct": 0.032,
-      "regen_rest_pct": 0.04,
-      "flow": {
-        "floor": 0.05,
-        "instant_s": 0.4,
-        "combat_cap": 8.0,
-        "meditation_pct": 0.04,
-        "dr_kinds": [
-          "root",
-          "silence"
-        ]
-      }
+      "regen_rest_pct": 0.04
     },
     {
       "resource": "ley_charge",

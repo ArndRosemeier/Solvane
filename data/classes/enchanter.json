@@ -14,8 +14,8 @@
       "max": 80,
       "max_per_level": 6,
       "starts_full": true,
-      "regen_combat_pct": 0.005,
-      "regen_rest_pct": 0.02
+      "regen_combat_pct": 0.032,
+      "regen_rest_pct": 0.04
     }
   ],
   "attribute_profile": "caster",
@@ -130,7 +130,6 @@
           "amount": 14
         }
       ],
-      "cooldown": 6,
       "range": 30,
       "spell": true,
       "effects": {
@@ -182,7 +181,6 @@
         }
       ],
       "cast": 2.5,
-      "cooldown": 20,
       "target": "self",
       "spell": true,
       "effects": {
@@ -201,7 +199,6 @@
           "amount": 36
         }
       ],
-      "cooldown": 16,
       "target": "self",
       "spell": true,
       "effects": {
@@ -261,7 +258,6 @@
         }
       ],
       "cast": 0.6,
-      "cooldown": 12,
       "range": 8,
       "spell": true,
       "effects": {
@@ -293,7 +289,6 @@
         }
       ],
       "cast": 1.0,
-      "cooldown": 6,
       "range": 30,
       "spell": true,
       "effects": {
@@ -405,7 +400,6 @@
         }
       ],
       "cast": 1.8,
-      "cooldown": 10,
       "spell": true,
       "effects": {},
       "sim_unsupported": "needs allies or a second mob; the 1v1 simulator has neither"
@@ -438,7 +432,6 @@
         }
       ],
       "cast": 1.2,
-      "cooldown": 18,
       "range": 30,
       "spell": true,
       "effects": {
@@ -458,7 +451,6 @@
           "amount": 95
         }
       ],
-      "cooldown": 90,
       "target": "self",
       "spell": true,
       "effects": {
@@ -530,6 +522,10 @@
         {
           "if": "distance_below",
           "m": 8
+        },
+        {
+          "if": "target_lacks",
+          "tag": "color_flux"
         }
       ]
     },
@@ -550,6 +546,10 @@
       "when": [
         {
           "if": "in_combat"
+        },
+        {
+          "if": "self_lacks",
+          "tag": "prismatic_echo"
         }
       ]
     },
@@ -575,6 +575,10 @@
         {
           "if": "target_lacks",
           "tag": "mez"
+        },
+        {
+          "if": "target_has",
+          "tag": "mind_fracture"
         }
       ]
     },

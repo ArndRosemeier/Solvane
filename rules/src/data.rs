@@ -881,16 +881,13 @@ pub struct PoolDef {
     /// Lost per second out of combat (momentum-type pools).
     #[serde(default)]
     pub decay_rest: f32,
-    /// Opt in per class. Only valid on a mana pool.
-    #[serde(default)]
-    pub flow: Option<ManaFlow>,
 }
 
 /// Full reserves regenerate at the pool rate. Empty reserves retain a
 /// fraction of it. Mutate only via loading and Rules validation.
 #[derive(Deserialize, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
-pub struct ManaFlow {
+pub struct ResourceFlow {
     pub(crate) floor: f32,
     pub(crate) instant_s: f32,
     /// Maximum unbuffed mana per second in level-one units.
@@ -1401,6 +1398,7 @@ impl AttrEffects {
 #[serde(deny_unknown_fields)]
 pub struct Combat {
     pub tick: f32,
+    pub(crate) flow: ResourceFlow,
     pub melee_reach: f32,
     pub run_speed: f32,
     pub haste_cap: f32,

@@ -39,6 +39,32 @@ fn setup(level: u32) -> (Fight<'static>, UnitId, UnitId) {
 }
 
 #[test]
+fn repeat_strikes_spend_endurance_without_an_individual_timer() {
+    let r = rules();
+    let mut f = Fight::new(r, 13, r.combat.tick);
+    let p = f.add_unit(
+        r.player_sheet("warrior", "human", 20, gear(20), "normal")
+            .unwrap(),
+        Side::Players,
+        0.,
+    );
+    let m = f.add_unit(
+        r.mob_sheet("gnoll", Rank::Standard, 20, "normal").unwrap(),
+        Side::Mobs,
+        1.,
+    );
+    let strike = "strike_of_iron";
+    assert_eq!(f.use_ability(p, strike, Some(m)), Ok(Used::Instant));
+    assert_eq!(f.unit(p).cooldown_left(strike, f.time()), 0.);
+    let after_one = f.unit(p).pool(Resource::Endurance);
+    assert_eq!(f.use_ability(p, strike, Some(m)), Err(Refused::Busy));
+    assert_eq!(f.unit(p).pool(Resource::Endurance), after_one);
+    f.set_time(0.4);
+    assert_eq!(f.use_ability(p, strike, Some(m)), Ok(Used::Instant));
+    assert!(f.unit(p).pool(Resource::Endurance) < after_one);
+}
+
+#[test]
 fn rapid_darts_share_action_timing_with_readiness_and_guests() {
     let (mut f, p, m) = setup(2);
     let (mut guest, _, _) = setup(2);
@@ -148,6 +174,56 @@ fn repeated_utility_needs_charges_or_an_expired_ward() {
     ));
 }
 
+/// Keep the player's choice measurable. Same passive target, no melee,
+/// meditation or free refill between the kill and the return to full.
+#[test]
+#[ignore = "slow: compare 40 pairs of Wizard kills and real passive recovery ticks"]
+fn burst_wins_the_pull_but_loses_the_full_cycle() {
+    let r = rules();
+    let sample = |ability: &str| {
+        let mut kills = 0.;
+        let mut cycles = 0.;
+        for seed in 0..40 {
+            let mut f = Fight::new(r, seed, r.combat.tick);
+            let p = f.add_unit(
+                r.player_sheet("wizard", "human", 20, gear(20), "normal")
+                    .unwrap(),
+                Side::Players,
+                0.,
+            );
+            let m = f.add_unit(
+                r.mob_sheet("gnoll", Rank::Standard, 20, "normal").unwrap(),
+                Side::Mobs,
+                12.,
+            );
+            f.set_controlled(p, true);
+            f.set_controlled(m, true);
+            f.aggro(m, p);
+            while f.unit(m).alive() && f.time() < 180. {
+                match f.use_ability(p, ability, Some(m)) {
+                    Ok(_) | Err(Refused::Busy | Refused::Cost) => (),
+                    other => panic!("{ability} seed {seed}: {other:?}"),
+                }
+                f.step();
+            }
+            assert!(!f.unit(m).alive(), "{ability} seed {seed}");
+            kills += f.time();
+            f.disengage(p);
+            let max = f.pool_max(p, Resource::Mana);
+            while f.unit(p).pool(Resource::Mana) < max && f.time() < 400. {
+                f.step();
+            }
+            assert_eq!(f.unit(p).pool(Resource::Mana), max);
+            cycles += f.time();
+        }
+        println!("{ability}: {:.2}s kill, {:.2}s refill", kills / 40., (cycles - kills) / 40.);
+        (kills, cycles)
+    };
+    let dart = sample("ember_dart");
+    let lance = sample("spark_lance");
+    assert!(dart.0 < lance.0 && dart.1 > lance.1, "{dart:?}, {lance:?}");
+}
+
 #[test]
 #[ignore = "slow: models Wizard recovery from empty and sampled encounters at seven levels"]
 fn wizard_curve_and_duels() {
@@ -248,4 +324,160 @@ fn diminishing_returns_limit_repeated_wizard_roots() {
     }
     assert!(f.can_move(m));
     assert_eq!(f.unit(m).dr[&Cc::Root].1, 4);
+}
+
+#[test]
+fn every_class_spends_reserves_and_passive_pools_slow_down_together() {
+    let r = rules();
+    let mut seen = Vec::new();
+    for (class, def) in &r.classes {
+        assert!(
+            def.abilities
+                .iter()
+                .all(|a| a.cooldown == 0. && a.effects.cooldowns.is_empty()),
+            "{class}"
+        );
+        for p in &def.pools {
+            let max = p.max;
+            for level in [Some(1), None] {
+                let rate = Recovery::new(p, max, 1., &r.combat, level, false);
+                let from = |x| rate.per_second(x * max, max);
+                if from(1.) > 0. {
+                    assert!(
+                        from(0.) > 0. && from(0.) < from(0.5) && from(0.5) < from(1.),
+                        "{class} {:?}",
+                        p.resource
+                    );
+                    assert!((from(0.) / from(1.) - 0.05).abs() < 0.0001);
+                    assert!(rate.seconds_left(0., max) > 4. * rate.seconds_left(max * 0.5, max));
+                    if !seen.contains(&p.resource) {
+                        seen.push(p.resource);
+                    }
+                } else {
+                    assert_eq!(
+                        Recovery::new(p, max, 1., &r.combat, level, true).per_second(0., max),
+                        0.
+                    );
+                }
+            }
+        }
+    }
+    for pool in [
+        Resource::Mana,
+        Resource::Ki,
+        Resource::Focus,
+        Resource::Endurance,
+    ] {
+        assert!(seen.contains(&pool), "{pool:?}");
+    }
+}
+
+#[test]
+fn bear_can_leave_form_at_zero_mana_without_casting_a_spell() {
+    let r = rules();
+    let mut f = Fight::new(r, 13, r.combat.tick);
+    let p = f.add_unit(
+        r.player_sheet("druid", "human", 30, gear(30), "normal")
+            .unwrap(),
+        Side::Players,
+        0.,
+    );
+    let m = f.add_unit(
+        r.mob_sheet("gnoll", Rank::Standard, 30, "normal").unwrap(),
+        Side::Mobs,
+        1.,
+    );
+    f.use_ability(p, "wildshape", None).unwrap();
+    f.set_time(0.5);
+    assert_eq!(f.use_ability(p, "sun_sear", Some(m)), Err(Refused::Form));
+    f.units[p].pools.insert(Resource::Mana, 0.);
+    f.units[p].hp = f.max_hp(p);
+    f.use_ability(p, "wildshape", None).unwrap();
+    assert!(!f.has_tag(p, "frost_bear"));
+    assert_eq!(f.unit(p).pool(Resource::Mana), 0.);
+    assert_eq!(f.unit(p).hp(), f.max_hp(p));
+    assert_eq!(f.use_ability(p, "wildshape", None), Err(Refused::Cost));
+}
+
+#[test]
+fn resting_with_songs_accounts_for_upkeep_without_changing_the_singer() {
+    let r = rules();
+    let mut f = Fight::new(r, 13, r.combat.tick);
+    let p = f.add_unit(
+        r.player_sheet("bard", "human", 20, gear(20), "normal")
+            .unwrap(),
+        Side::Players,
+        0.,
+    );
+    f.set_controlled(p, true);
+    for song in [
+        "chant_of_flame",
+        "hymn_of_restoration",
+        "selos_accelerando",
+        "anthem_of_alacrity",
+    ] {
+        f.use_ability(p, song, None).unwrap();
+        f.set_time(f.time() + 0.5);
+    }
+    let max = f.pool_max(p, Resource::Mana);
+    f.units[p].pools.insert(Resource::Mana, 0.15 * max);
+    let passive = f.rest_seconds(p);
+    assert!(passive.is_finite() && passive > 150.);
+    assert_eq!(f.unit(p).pool(Resource::Mana), 0.15 * max);
+    assert!(f.toggle_meditation(p));
+    let active = f.rest_seconds(p);
+    assert!(active < 60.);
+    let mut elapsed = 0.;
+    while elapsed < active + 1. {
+        elapsed += f.dt;
+        if f.regen(p) {
+            break;
+        }
+    }
+    assert!((active - elapsed).abs() < 0.1);
+    let songs = f.units[p].statuses.iter().filter(|s| s.def.upkeep.is_some());
+    assert_eq!(songs.count(), 4);
+}
+
+#[test]
+#[ignore = "slow: walk all class pools from empty to full on the combat clock"]
+fn all_class_reserve_walks_match_live_recovery_and_leave_decay_alone() {
+    let r = rules();
+    for class in r.classes.keys() {
+        let mut f = Fight::new(r, 13, r.combat.tick);
+        let sheet = r
+            .player_sheet(class, "human", 20, gear(20), "normal")
+            .unwrap();
+        let primary = sheet.pools[0].resource;
+        let p = f.add_unit(sheet, Side::Players, 0.);
+        f.set_controlled(p, true);
+        let max = f.pool_max(p, primary);
+        for combat in [true, false] {
+            let mut deltas = vec![];
+            for fraction in [0., 0.5, 0.9] {
+                f.units[p].engaged = combat;
+                f.units[p].pools.insert(primary, max * fraction);
+                f.regen(p);
+                deltas.push(f.unit(p).pool(primary) - max * fraction);
+            }
+            assert!(
+                deltas[0] > 0. && deltas[0] < deltas[1] && deltas[1] < deltas[2],
+                "{class} {combat} {deltas:?}"
+            );
+        }
+        f.units[p].pools.insert(primary, 0.);
+        let rest = f.rest_seconds(p);
+        let start = f.time();
+        while f.unit(p).pool(primary) < max && f.time() - start < rest + 1. {
+            f.step();
+        }
+        let measured = f.time() - start;
+        println!("{class} {primary:?} empty to full {measured:.2}s (predicted {rest:.2}s)");
+        assert!((rest - measured).abs() < 0.4, "{class}");
+        assert!(f.toggle_meditation(p));
+        f.regen(p);
+        for secondary in &f.unit(p).sheet().pools[1..] {
+            assert_eq!(f.unit(p).pool(secondary.resource), 0.);
+        }
+    }
 }
