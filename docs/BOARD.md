@@ -16,6 +16,7 @@ Clothing references · [Results](clothing/Clothing-results.md) · [Earlier revie
 | 9 | [Solvane #248](https://github.com/ArndRosemeier/Solvane/issues/248) | On hold | Retain #244 files and steering branch. Arnd will start the next assignment when ready for a combined comparison. |
 | 10 | [Engine #356](https://github.com/ArndRosemeier/Engine/issues/356#issuecomment-7638812257) | Cloud Codex · [PR #359](https://github.com/ArndRosemeier/Engine/pull/359) | Ground cache reuse, fewer detail sets sorted, restored close-ups. `0bea25f` passed CI. Paths released. [Benchmark branch](https://github.com/ArndRosemeier/Engine/compare/f93a92c...8defe2b) for later comparison only. |
 | 18 | [Solvane #385](https://github.com/ArndRosemeier/Solvane/issues/385#issuecomment-7675236347) | Neon · Phase 2 approved | Study complete at e225543. Weir-Sluice Cistern first. Implementation branch, base and files pending the new claim. |
+| 19 | [Solvane #374](https://github.com/ArndRosemeier/Solvane/issues/374#issuecomment-7675261225) | Claude · lighting audit | Solvane claude/project-thread-scajnz @ e225543 · calibration/dungeon_lighting/ only. Measure existing views and rank fixes. No shader, exposure or content edits. |
 
 **Shared release files.** Fetch main before each landing. Coordinate VERSION, CHANGELOG.md, pins and lockfiles on the relevant issues.
 
