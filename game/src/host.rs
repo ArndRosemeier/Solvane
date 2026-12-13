@@ -393,6 +393,19 @@ pub enum Event {
         who: PlayerId,
         name: String,
     },
+    /// A player found a shared world-progress delve key (shown to the whole party).
+    ProgressKeyFound {
+        who: PlayerId,
+        finder: String,
+        fixture_id: String,
+        key_name: String,
+    },
+    /// Clear warning telegraph emitted before a timed delve hazard flares active.
+    HazardWarning {
+        who: PlayerId,
+        hazard_id: String,
+        site: String,
+    },
     /// A corpse has nothing left.
     LootEmpty {
         corpse: UnitId,
@@ -2093,6 +2106,7 @@ impl Host {
         self.fight.step();
         self.follow_pets();
         self.breath_tick(1.0 / TICK_HZ);
+        self.hazard_tick(now, 1.0 / TICK_HZ);
         self.leash(now);
         self.drain_fight();
         self.fight.calm();

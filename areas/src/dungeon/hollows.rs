@@ -12,7 +12,7 @@ pub struct Hollow {
     pub level: u32,
     pub yaw_deg: f32,
     pub town: String,
-    axis: [f32; 2],
+    pub(super) axis: [f32; 2],
 }
 
 #[derive(Deserialize)]
@@ -124,26 +124,26 @@ impl Warren {
 
     /// Keep outdoor camps and their wander paths off the cut and raised rock.
     pub fn hollow_exclusion(&self, x: f32, z: f32) -> bool {
-        self.hollow.is_some() && self.near_yard(x, z, 76.)
+        self.is_walk_in() && self.near_yard(x, z, 76.)
     }
     fn near_yard(&self, x: f32, z: f32, r: f32) -> bool {
         let [a, _, b] = self.file.site.yard.at;
         (x - a).powi(2) + (z - b).powi(2) < r * r
     }
 
-    fn local(&self, h: &Hollow, x: f32, z: f32) -> (f32, f32) {
+    fn local(&self, axis: [f32; 2], x: f32, z: f32) -> (f32, f32) {
         let [a, _, b] = self.file.site.yard.at;
-        let [s, c] = h.axis;
+        let [s, c] = axis;
         ((x - a) * c - (z - b) * s, (x - a) * s + (z - b) * c)
     }
 
     // The path slopes down into a small cut. Carry a rocky brow above
     // the first few metres, then hand the roof back to the natural hill.
-    pub(super) fn brow(&self, h: &Hollow, x: f32, z: f32, ground: f32) -> f32 {
+    pub(super) fn brow(&self, axis: [f32; 2], x: f32, z: f32, ground: f32) -> f32 {
         if !self.near_yard(x, z, 64.) {
             return ground;
         }
-        let (u, v) = self.local(h, x, z);
+        let (u, v) = self.local(axis, x, z);
         let y = self.file.site.yard.at[1];
         let lateral = u.abs();
         let crag = fbm2(self.file.seed ^ 0xad, x * 0.095, z * 0.095, 3);
@@ -159,11 +159,11 @@ impl Warren {
         let ridge = y + 16.8 + crag * 1.6 - (v - 13.).max(0.) * 0.26;
         cut + (ridge - cut).max(0.) * bank * weight
     }
-    pub(super) fn apron(&self, h: &Hollow, x: f32, z: f32) -> f32 {
+    pub(super) fn apron(&self, axis: [f32; 2], x: f32, z: f32) -> f32 {
         if !self.near_yard(x, z, 32.) {
             return 0.;
         }
-        let (u, v) = self.local(h, x, z);
+        let (u, v) = self.local(axis, x, z);
         1. - smoothstep(4., 8., u.hypot(v - v.clamp(-22., 6.)))
     }
 }

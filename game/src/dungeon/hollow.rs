@@ -35,15 +35,23 @@ struct Recipe {
 impl DungeonLooks {
     /// Resolve a dungeon's authored or recipe dressing before loading props.
     pub fn for_warren(dir: &Path, w: &Warren) -> EngineResult<Self> {
-        let Some(h) = w.hollow() else {
-            return Self::load(dir, w.id());
-        };
-        let mut themes: BTreeMap<String, Recipe> =
-            crate::data_file::read_json(&dir.join("hollows.json")).map_err(bad)?;
-        let recipe = themes
-            .remove(&h.theme)
-            .ok_or_else(|| bad(format!("{}: no dressing for {}", w.id(), h.theme)))?;
-        recipe.arrange(w, h.yaw_deg)
+        if let Some(h) = w.hollow() {
+            let mut themes: BTreeMap<String, Recipe> =
+                crate::data_file::read_json(&dir.join("hollows.json")).map_err(bad)?;
+            let recipe = themes
+                .remove(&h.theme)
+                .ok_or_else(|| bad(format!("{}: no dressing for {}", w.id(), h.theme)))?;
+            return recipe.arrange(w, h.yaw_deg);
+        }
+        if let Some(d) = w.delve() {
+            let mut themes: BTreeMap<String, Recipe> =
+                crate::data_file::read_json(&dir.join("delves.json")).map_err(bad)?;
+            let recipe = themes
+                .remove(&d.theme)
+                .ok_or_else(|| bad(format!("{}: no delve dressing for {}", w.id(), d.theme)))?;
+            return recipe.arrange(w, d.yaw_deg);
+        }
+        Self::load(dir, w.id())
     }
 }
 
@@ -72,6 +80,11 @@ impl Recipe {
         let mut rng = Rng::new(w.file().seed ^ 0x4011_0abc);
         let mut index = rng.next_u64() as usize % self.clusters.len();
         let mut occupied: Vec<_> = w.light_spots().into_iter().map(|s| s.at).collect();
+        if let Some(delve) = w.delve() {
+            for fx in &delve.fixtures {
+                occupied.push(fx.at);
+            }
+        }
         let mut rooms = w
             .file()
             .pieces

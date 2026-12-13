@@ -10,9 +10,12 @@ use solvane_areas::dungeon::{Bridge, FrameSpot, LightKind, LightSpot, Pool, Warr
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
+pub mod delves;
 mod hollow;
 pub(crate) use hollow::in_route;
 pub mod keep;
+#[cfg(test)]
+mod sluice;
 mod webs;
 
 #[derive(Deserialize, Clone, Debug)]

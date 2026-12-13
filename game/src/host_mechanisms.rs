@@ -75,6 +75,19 @@ enum Action {
     /// A remote lever, reachable only on the inside (+Z after yaw).
     Raise(Leaf),
     Unlock(Leaf, String),
+    /// Permanent iron grate: admits sight, blocks crossing and reaching, never opens.
+    Grate(Leaf),
+    /// Dedicated shared world-progress key source (never touches player inventory).
+    KeySource {
+        label: String,
+        key_name: String,
+    },
+    /// 1-to-1 progress-bound door unlocked once `key_source_id` is in `opened_fixtures`.
+    ProgressDoor {
+        leaf: Leaf,
+        key_source_id: String,
+        locked_hint: String,
+    },
     Cache {
         label: &'static str,
         reward: Box<Thing>,
@@ -103,6 +116,67 @@ impl Mechanism {
                 width,
                 height,
             }),
+        }
+    }
+
+    /// Permanent iron grate: no prompt, cannot open, admits sight, blocks
+    /// crossing and reaching through.
+    pub fn grate(id: &str, at: Pos, yaw_deg: f32, width: f32, height: f32) -> Self {
+        Self {
+            id: id.into(),
+            at,
+            action: Action::Grate(Leaf {
+                at,
+                yaw: yaw_deg,
+                width,
+                height,
+            }),
+        }
+    }
+
+    /// Dedicated delve progression key source. Records its stable fixture ID
+    /// in `opened_fixtures` once and notifies the party; never touches player bags.
+    pub fn key_source(
+        id: &str,
+        at: Pos,
+        label: impl Into<String>,
+        key_name: impl Into<String>,
+    ) -> Self {
+        Self {
+            id: id.into(),
+            at,
+            action: Action::KeySource {
+                label: label.into(),
+                key_name: key_name.into(),
+            },
+        }
+    }
+
+    /// 1-to-1 progress-bound door: blocks sight and crossing while closed;
+    /// requires a nearby player to interact once `key_source_id` is recorded
+    /// in `opened_fixtures`, then opens permanently.
+    pub fn progress_door(
+        id: &str,
+        at: Pos,
+        yaw_deg: f32,
+        width: f32,
+        height: f32,
+        key_source_id: &str,
+        key_name: &str,
+    ) -> Self {
+        Self {
+            id: id.into(),
+            at,
+            action: Action::ProgressDoor {
+                leaf: Leaf {
+                    at,
+                    yaw: yaw_deg,
+                    width,
+                    height,
+                },
+                key_source_id: key_source_id.into(),
+                locked_hint: format!("Requires {key_name}"),
+            },
         }
     }
 
@@ -148,8 +222,11 @@ impl Mechanism {
 
     fn leaf(&self) -> Option<&Leaf> {
         match &self.action {
-            Action::Raise(l) | Action::Unlock(l, _) => Some(l),
-            Action::Cache { .. } => None,
+            Action::Raise(l)
+            | Action::Unlock(l, _)
+            | Action::Grate(l)
+            | Action::ProgressDoor { leaf: l, .. } => Some(l),
+            Action::KeySource { .. } | Action::Cache { .. } => None,
         }
     }
 
@@ -165,13 +242,22 @@ impl Mechanism {
             && match &self.action {
                 Action::Raise(l) => l.side(self.at) > Self::HALF_DEPTH,
                 Action::Unlock(_, key) => !key.trim().is_empty(),
+                Action::Grate(_) => true,
+                Action::KeySource { label, key_name } => {
+                    !label.trim().is_empty() && !key_name.trim().is_empty()
+                }
+                Action::ProgressDoor {
+                    key_source_id,
+                    locked_hint,
+                    ..
+                } => !key_source_id.trim().is_empty() && !locked_hint.trim().is_empty(),
                 Action::Cache { .. } => true,
             }
     }
 
     fn handle(&self, feet: Pos) -> Pos {
         match &self.action {
-            Action::Unlock(l, _) => {
+            Action::Unlock(l, _) | Action::ProgressDoor { leaf: l, .. } => {
                 // Reach the handle on this side of the solid door, never its centre.
                 let d = (Self::HALF_DEPTH + 0.05).copysign(l.side(feet));
                 let (s, c) = l.yaw.to_radians().sin_cos();
@@ -204,6 +290,25 @@ impl Space for Interior {
     }
 }
 
+/// Damage interval (seconds) while standing inside an active thermal fissure.
+const HAZARD_DAMAGE_TICK_S: f32 = 0.5;
+/// Extra radius beyond a thermal hazard within which nearby players receive
+/// the pre-flare warning cue.
+const HAZARD_WARN_MARGIN_M: f32 = 14.0;
+
+struct InstalledHazard {
+    spec: solvane_areas::dungeon::HazardZone,
+    last_warn_cycle: Option<u64>,
+    damage_accum_s: f32,
+}
+
+struct HazardSite {
+    site: String,
+    center: Pos,
+    radius_m: f32,
+    zones: Vec<InstalledHazard>,
+}
+
 /// Mutate only via Host::interact and Host::restore_fixtures.
 pub(super) struct Mechanisms {
     by_id: BTreeMap<String, Mechanism>,
@@ -211,6 +316,10 @@ pub(super) struct Mechanisms {
     space: Interior,
     /// Reaching through bars is forbidden even where sight is clear.
     closed: TownCover,
+    /// Timed delve hazards grouped by site bounding sphere (skipped entirely
+    /// when no live player is within site radius).
+    hazard_sites: Vec<HazardSite>,
+    hazard_ticks: u64,
 }
 
 impl Mechanisms {
@@ -224,6 +333,8 @@ impl Mechanisms {
                 rooms: vec![],
                 opaque: Arc::default(),
             },
+            hazard_sites: vec![],
+            hazard_ticks: 0,
         }
     }
 
@@ -244,9 +355,176 @@ impl Host {
         self.refresh_mechanisms();
     }
 
+    /// Install a site-scoped group of timed delve hazards. Sites with no live
+    /// player inside `(center, radius_m)` perform zero hazard ticks.
+    pub fn install_hazard_site(
+        &mut self,
+        site: impl Into<String>,
+        center: Pos,
+        radius_m: f32,
+        zones: Vec<solvane_areas::dungeon::HazardZone>,
+    ) -> Result<(), String> {
+        let site = site.into();
+        if site.trim().is_empty() || !radius_m.is_finite() || radius_m <= 0.0 {
+            return Err(format!("invalid hazard site {site:?}"));
+        }
+        if self.mechanisms.hazard_sites.iter().any(|s| s.site == site) {
+            return Err(format!("duplicate hazard site {site}"));
+        }
+        for z in &zones {
+            if z.id.trim().is_empty()
+                || !z.period_s.is_finite()
+                || z.period_s <= 0.0
+                || z.radius_m <= 0.0
+                || z.damage_per_tick < 0.0
+            {
+                return Err(format!("invalid hazard zone {}", z.id));
+            }
+        }
+        self.mechanisms.hazard_sites.push(HazardSite {
+            site,
+            center,
+            radius_m,
+            zones: zones
+                .into_iter()
+                .map(|spec| InstalledHazard {
+                    spec,
+                    last_warn_cycle: None,
+                    damage_accum_s: HAZARD_DAMAGE_TICK_S,
+                })
+                .collect(),
+        });
+        Ok(())
+    }
+
+    /// Deterministic phase of an installed hazard driven by the single
+    /// authoritative `host.time_s()` clock (identical on host, clients, and
+    /// late joiners synced via `WorldSnap`/`NetTick`).
+    pub fn hazard_phase(&self, id: &str) -> Option<solvane_areas::dungeon::HazardPhase> {
+        let now = self.time_s();
+        self.mechanisms
+            .hazard_sites
+            .iter()
+            .flat_map(|s| s.zones.iter())
+            .find(|z| z.spec.id == id)
+            .map(|z| z.spec.phase_at(now))
+    }
+
+    /// Total hazard zone evaluations performed across active sites (zero while
+    /// all players remain outside every hazard site's bounding radius).
+    pub fn hazard_ticks_processed(&self) -> u64 {
+        self.mechanisms.hazard_ticks
+    }
+
+    /// Site-local hazard tick: skips any site with no live player inside its
+    /// bounding sphere, emits clear warning cues before flare, and damages
+    /// players standing inside an active zone while sparing dry escape rims.
+    pub(super) fn hazard_tick(&mut self, now: f32, dt: f32) {
+        if self.mirror || self.mechanisms.hazard_sites.is_empty() {
+            return;
+        }
+        let live: Vec<(PlayerId, solvane_rules::UnitId, Pos)> = self
+            .players
+            .iter()
+            .filter(|(_, p)| p.dead_since.is_none() && self.fight.unit(p.unit).alive())
+            .map(|(w, p)| (*w, p.unit, p.feet))
+            .collect();
+        if live.is_empty() {
+            return;
+        }
+        let mut warnings: Vec<(PlayerId, String, String)> = Vec::new();
+        let mut hits: Vec<(solvane_rules::UnitId, f32)> = Vec::new();
+        let mut evaluated = 0u64;
+
+        for site in &mut self.mechanisms.hazard_sites {
+            let r2 = site.radius_m * site.radius_m;
+            let active_site = live.iter().any(|(_, _, feet)| {
+                let dx = feet[0] - site.center[0];
+                let dy = feet[1] - site.center[1];
+                let dz = feet[2] - site.center[2];
+                dx * dx + dy * dy + dz * dz <= r2
+            });
+            if !active_site {
+                continue;
+            }
+            for zone in &mut site.zones {
+                evaluated += 1;
+                let phase = zone.spec.phase_at(now);
+                let cycle = (now / zone.spec.period_s).floor().max(0.0) as u64;
+                match phase {
+                    solvane_areas::dungeon::HazardPhase::Dormant => {
+                        zone.damage_accum_s = HAZARD_DAMAGE_TICK_S;
+                    }
+                    solvane_areas::dungeon::HazardPhase::Warning(_) => {
+                        zone.damage_accum_s = HAZARD_DAMAGE_TICK_S;
+                        if zone.last_warn_cycle != Some(cycle) {
+                            zone.last_warn_cycle = Some(cycle);
+                            let warn_r = zone.spec.radius_m + HAZARD_WARN_MARGIN_M;
+                            for &(who, _, feet) in &live {
+                                let d = (feet[0] - zone.spec.center[0])
+                                    .hypot(feet[2] - zone.spec.center[2]);
+                                if d <= warn_r
+                                    && (feet[1] - zone.spec.center[1]).abs()
+                                        <= zone.spec.height_m + 3.0
+                                {
+                                    warnings.push((who, zone.spec.id.clone(), site.site.clone()));
+                                }
+                            }
+                        }
+                    }
+                    solvane_areas::dungeon::HazardPhase::Active(_) => {
+                        zone.damage_accum_s += dt;
+                        if zone.damage_accum_s >= HAZARD_DAMAGE_TICK_S {
+                            zone.damage_accum_s -= HAZARD_DAMAGE_TICK_S;
+                            for &(_, unit, feet) in &live {
+                                if zone.spec.contains(feet) {
+                                    hits.push((unit, zone.spec.damage_per_tick));
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        self.mechanisms.hazard_ticks += evaluated;
+        for (who, hazard_id, site) in warnings {
+            self.emit(Event::HazardWarning {
+                who,
+                hazard_id,
+                site,
+            });
+        }
+        if !hits.is_empty() {
+            for (unit, dmg) in hits {
+                self.fight.harm(
+                    unit,
+                    dmg,
+                    solvane_rules::fight::Cause::Status("thermal_fissure".into()),
+                );
+            }
+            self.drain_fight();
+        }
+    }
+
     pub fn install_mechanism(&mut self, m: Mechanism) -> Result<(), String> {
         if !m.valid() || self.mechanisms.by_id.contains_key(&m.id) {
             return Err(format!("invalid or duplicate dungeon fixture {}", m.id));
+        }
+        if let Action::ProgressDoor { key_source_id, .. } = &m.action {
+            if self.mechanisms.by_id.values().any(|other| {
+                matches!(
+                    &other.action,
+                    Action::ProgressDoor {
+                        key_source_id: existing,
+                        ..
+                    } if existing == key_source_id
+                )
+            }) {
+                return Err(format!(
+                    "progression key source {} is already bound to another door",
+                    key_source_id
+                ));
+            }
         }
         self.mechanisms.by_id.insert(m.id.clone(), m);
         self.refresh_mechanisms();
@@ -255,6 +533,11 @@ impl Host {
 
     pub fn mechanism_open(&self, id: &str) -> bool {
         self.opened_fixtures().iter().any(|s| s == id)
+    }
+
+    /// Steer one step across installed built covers and closed mechanism leaves.
+    pub fn route_steer(&mut self, unit: solvane_rules::UnitId, from: Pos, to: Pos) -> Pos {
+        self.routes.steer(unit, from, to, to, false)
     }
 
     pub(super) fn opened_fixtures(&self) -> &[String] {
@@ -280,12 +563,13 @@ impl Host {
         let mut closed = vec![];
         let mut opaque = vec![];
         for (id, m) in &self.mechanisms.by_id {
-            if self.mechanism_open(id) {
+            let permanent = matches!(m.action, Action::Grate(_));
+            if !permanent && self.mechanism_open(id) {
                 continue;
             }
             if let Some(l) = m.leaf() {
                 closed.push(l.bounds());
-                if matches!(m.action, Action::Unlock(..)) {
+                if matches!(m.action, Action::Unlock(..) | Action::ProgressDoor { .. }) {
                     opaque.push(l.bounds());
                 }
             }
@@ -319,6 +603,9 @@ impl Host {
 
     /// Physical reach, including line of sight to the handle and the correct side.
     fn reach_fixture(&self, who: PlayerId, m: &Mechanism) -> Result<f32, Refused> {
+        if matches!(m.action, Action::Grate(_)) {
+            return Err(Refused::CantNow);
+        }
         let p = self.players.get(&who).ok_or(Refused::UnknownPlayer)?;
         if p.dead_since.is_some() || !self.fight.unit(p.unit).alive() {
             return Err(Refused::Dead);
@@ -349,15 +636,28 @@ impl Host {
             .map(|(_, id)| id)
     }
 
-    pub fn mechanism_hint(&self, who: PlayerId) -> Option<&'static str> {
+    pub fn mechanism_hint(&self, who: PlayerId) -> Option<&str> {
         let m = &self.mechanisms.by_id[self.near_mechanism(who)?];
         Some(match &m.action {
+            Action::Grate(_) => return None,
             Action::Raise(_) => "Pull lever",
             Action::Unlock(_, key) if carried_key(&self.players[&who].inventory, key).is_none() => {
                 Refused::NeedsKey.message()
             }
             Action::Unlock(..) => "Unlock door",
-            Action::Cache { label, .. } => label,
+            Action::KeySource { label, .. } => label.as_str(),
+            Action::ProgressDoor {
+                key_source_id,
+                locked_hint,
+                ..
+            } => {
+                if self.mechanism_open(key_source_id) {
+                    "Unlock door"
+                } else {
+                    locked_hint.as_str()
+                }
+            }
+            Action::Cache { label, .. } => *label,
         })
     }
 
@@ -374,6 +674,10 @@ impl Host {
         if let Err(why) = self.reach_fixture(who, m) {
             return self.emit(Event::Refused { who, why });
         }
+        let has_progress_key = match &m.action {
+            Action::ProgressDoor { key_source_id, .. } => self.mechanism_open(key_source_id),
+            _ => true,
+        };
         let p = self.players.get_mut(&who).expect("reachable player");
         if p.exchange.is_some() {
             return self.emit(Event::Refused {
@@ -381,9 +685,28 @@ impl Host {
                 why: Refused::CantNow,
             });
         }
+        let finder_name = p.name.clone();
         let mut took = None;
+        let mut found_key = None;
         match &m.action {
+            Action::Grate(_) => {
+                return self.emit(Event::Refused {
+                    who,
+                    why: Refused::CantNow,
+                });
+            }
             Action::Raise(_) => (),
+            Action::KeySource { key_name, .. } => {
+                found_key = Some(key_name.clone());
+            }
+            Action::ProgressDoor { .. } => {
+                if !has_progress_key {
+                    return self.emit(Event::Refused {
+                        who,
+                        why: Refused::NeedsKey,
+                    });
+                }
+            }
             Action::Unlock(_, key) => {
                 let Some(from) = carried_key(&p.inventory, key) else {
                     return self.emit(Event::Refused {
@@ -408,6 +731,14 @@ impl Host {
             }
         }
         self.restore_fixtures(&[id.to_owned()]);
+        if let Some(key_name) = found_key {
+            self.emit(Event::ProgressKeyFound {
+                who,
+                finder: finder_name,
+                fixture_id: id.to_owned(),
+                key_name,
+            });
+        }
         if let Some(name) = took {
             self.emit(Event::CacheLooted { who, name });
         }
@@ -612,6 +943,234 @@ mod tests {
                 !sibling.contains(".mechanisms."),
                 "a sibling reached past the fixture API"
             );
+        }
+    }
+
+    #[test]
+    fn grate_admits_sight_blocks_crossing_and_reach_and_never_opens() {
+        let mut h = host();
+        let outside_pos = [0., 0., -1.0];
+        let inside_pos = [0., 0., 1.2];
+        let ada = h.join("Ada", outside_pos, 0.);
+        let bea = h.join("Bea", inside_pos, 180.);
+        let p = h.players[&ada].unit;
+        let q = h.players[&bea].unit;
+
+        // 2.5 m portcullis grate fitted between solid masonry jamb piers.
+        h.install_mechanism(Mechanism::grate("delve/grate", [0.; 3], 0., 2.6, 3.1))
+            .unwrap();
+        h.install_mechanism(Mechanism::reliquary(
+            "delve/behind_bars",
+            [0., 0., 1.0],
+            goods("relic"),
+        ))
+        .unwrap();
+        let jambs = BuiltCover::new(
+            vec![
+                SolidBox {
+                    center: [-2.75, 1.5, 0.],
+                    half: [1.5, 2.0, 0.6],
+                    yaw_deg: 0.,
+                    pitch_deg: 0.,
+                },
+                SolidBox {
+                    center: [2.75, 1.5, 0.],
+                    half: [1.5, 2.0, 0.6],
+                    yaw_deg: 0.,
+                    pitch_deg: 0.,
+                },
+            ],
+            0.,
+        );
+        h.install_built_cover(jambs);
+
+        assert!(h.fight.sees(p, q), "permanent grate must transmit sight");
+        assert_eq!(h.near_mechanism(ada), None, "grate shows no prompt and blocks reach behind it");
+        assert_eq!(h.mechanism_hint(ada), None);
+        assert_ne!(
+            h.routes.steer(p, outside_pos, inside_pos, inside_pos, false),
+            inside_pos,
+            "grate blocks direct crossing"
+        );
+        // Attempting to interact with the grate or reach through it fails cleanly.
+        h.apply_intent(ada, Intent::Interact("delve/grate".into()));
+        h.apply_intent(ada, Intent::Interact("delve/behind_bars".into()));
+        assert!(!h.mechanism_open("delve/grate"));
+        assert!(!h.mechanism_open("delve/behind_bars"));
+
+        // Even if restored data contained the grate ID, the grate stays closed.
+        h.restore_fixtures(&["delve/grate".into()]);
+        assert_ne!(
+            h.routes.steer(p, outside_pos, inside_pos, inside_pos, false),
+            inside_pos,
+            "permanent grate must never open"
+        );
+    }
+
+    #[test]
+    fn progress_key_shared_lifecycle_and_one_to_one_binding() {
+        const SRC: &str = "amber_weir_cistern/key_source_0";
+        const DOOR: &str = "amber_weir_cistern/keyed_door_0";
+        const RET: &str = "amber_weir_cistern/barred_return_0";
+        const RELIQ: &str = "amber_weir_cistern/climax_reliquary";
+
+        let install = |h: &mut Host| {
+            h.install_mechanism(Mechanism::key_source(
+                SRC,
+                [10., 0., 0.],
+                "Take Sluice Gate Key",
+                "Sluice Gate Key",
+            ))
+            .unwrap();
+            h.install_mechanism(Mechanism::progress_door(
+                DOOR,
+                [0., 0., 0.],
+                0.,
+                2.6,
+                3.1,
+                SRC,
+                "Sluice Gate Key",
+            ))
+            .unwrap();
+            h.install_mechanism(Mechanism::barred(
+                RET,
+                [0., 0., -8.],
+                0.,
+                2.6,
+                3.1,
+                [0., 0., -6.5],
+            ))
+            .unwrap();
+            h.install_mechanism(Mechanism::reliquary(
+                RELIQ,
+                [0., 0., 2.0],
+                goods("sluice_glass_seal"),
+            ))
+            .unwrap();
+        };
+
+        let mut h = host();
+        install(&mut h);
+        // 1-to-1 binding: binding a second door to the same key source fails.
+        assert!(h
+            .install_mechanism(Mechanism::progress_door(
+                "amber_weir_cistern/second_door",
+                [5., 0., 0.],
+                0.,
+                2.6,
+                3.1,
+                SRC,
+                "Sluice Gate Key",
+            ))
+            .is_err());
+
+        let finder = h.join("Ada", [10., 0., -1.0], 0.);
+        let opener = h.join("Bea", [0., 0., -1.0], 0.);
+        let inside_watch = h.join("Cid", [0., 0., 1.5], 180.);
+        let u_open = h.players[&opener].unit;
+        let u_in = h.players[&inside_watch].unit;
+
+        // Fresh world: door locked & opaque, barred return shut, key unfound.
+        assert!(!h.mechanism_open(SRC));
+        assert!(!h.mechanism_open(DOOR));
+        assert!(!h.mechanism_open(RET));
+        assert!(!h.fight.sees(u_open, u_in), "locked progress door blocks sight");
+        assert_eq!(h.mechanism_hint(opener), Some("Requires Sluice Gate Key"));
+        h.apply_intent(opener, Intent::Interact(DOOR.into()));
+        assert!(!h.mechanism_open(DOOR));
+
+        // Fill finder's bag completely to prove progression keys never fail on full packs.
+        {
+            let inv = &mut h.players.get_mut(&finder).unwrap().inventory;
+            for i in 0..=inv.cells().len() {
+                if super::super::items::take_loot(h.rules, inv, goods(&format!("junk{i}")), 1)
+                    .is_err()
+                {
+                    break;
+                }
+            }
+        }
+
+        // 1. Finder claims key source (party notified) and LEAVES before unlocking.
+        assert_eq!(h.mechanism_hint(finder), Some("Take Sluice Gate Key"));
+        h.apply_intent(finder, Intent::Interact(SRC.into()));
+        assert!(h.mechanism_open(SRC));
+        let found_events: Vec<_> = h
+            .take_events()
+            .into_iter()
+            .filter(|e| {
+                matches!(
+                    &e.event,
+                    Event::ProgressKeyFound {
+                        who,
+                        finder: name,
+                        fixture_id,
+                        key_name
+                    } if *who == finder && name == "Ada" && fixture_id == SRC && key_name == "Sluice Gate Key"
+                )
+            })
+            .collect();
+        assert_eq!(found_events.len(), 1, "party must be notified once");
+
+        // Replay / double-interact on key source is idempotent and emits no duplicate event.
+        h.apply_intent(finder, Intent::Interact(SRC.into()));
+        assert!(h
+            .take_events()
+            .iter()
+            .all(|e| !matches!(e.event, Event::ProgressKeyFound { .. })));
+        assert_eq!(
+            h.opened_fixtures().iter().filter(|id| id.as_str() == SRC).count(),
+            1
+        );
+
+        // Finder disconnects before anyone opens the door!
+        assert!(h.leave(finder));
+
+        // 2. Player B walks up to the bound door and opens it cleanly.
+        assert_eq!(h.mechanism_hint(opener), Some("Unlock door"));
+        h.apply_intent(opener, Intent::Interact(DOOR.into()));
+        assert!(h.mechanism_open(DOOR));
+        assert!(h.fight.sees(u_open, u_in), "opened progress door admits sight");
+
+        // 3. Replay / double-interact on door and reliquary cannot duplicate rewards.
+        h.apply_intent(opener, Intent::Interact(DOOR.into()));
+        h.put_player(opener, [0., 0., 1.8], 0.);
+        h.apply_intent(opener, Intent::Interact(RELIQ.into()));
+        h.apply_intent(opener, Intent::Interact(RELIQ.into()));
+        h.apply_intent(inside_watch, Intent::Interact(RELIQ.into()));
+        assert!(carried_key(&h.players[&opener].inventory, "sluice_glass_seal").is_some());
+        assert!(carried_key(&h.players[&inside_watch].inventory, "sluice_glass_seal").is_none());
+
+        // Pull barred return lever from inside.
+        h.put_player(opener, [0., 0., -6.5], 0.);
+        h.apply_intent(opener, Intent::Interact(RET.into()));
+        assert!(h.mechanism_open(RET));
+
+        // 4. Late joiner sees key source, door, reliquary and barred return already open.
+        let mut net = Publisher::new();
+        let snap = net.snapshot(&h, 0.);
+        let mut late =
+            Host::from_snapshot(h.rules, OpenGround, "Cistern", vec![], None, &snap, opener)
+                .unwrap();
+        install(&mut late);
+        for id in [SRC, DOOR, RELIQ, RET] {
+            assert!(late.mechanism_open(id), "late joiner missing {id}");
+        }
+
+        // 5. Save & reload preserves all opened progression fixtures.
+        let saved = h.world_save(WorldSave::new("Cistern", "test", 0), 0., 0, "test");
+        let mut reloaded = host();
+        reloaded.restore_world(&WorldSave::from_json(&saved.to_json(), "test").unwrap());
+        install(&mut reloaded);
+        for id in [SRC, DOOR, RELIQ, RET] {
+            assert!(reloaded.mechanism_open(id), "reload lost {id}");
+        }
+
+        // 6. Fresh world starts locked, key unfound, barred return shut.
+        let mut fresh = host();
+        install(&mut fresh);
+        for id in [SRC, DOOR, RELIQ, RET] {
+            assert!(!fresh.mechanism_open(id), "fresh world leaked {id}");
         }
     }
 }

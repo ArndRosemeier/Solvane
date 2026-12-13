@@ -156,6 +156,7 @@ impl HumanoidSpec {
                         scale: 1.0,
                         tint: None,
                         life: life.clone(),
+                        awakening: None,
                         clips: None,
                         file: None,
                         glb: None,

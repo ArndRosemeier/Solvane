@@ -60,7 +60,7 @@ impl Near<'_> {
 pub fn hollow_map_places(dungeons: &[Arc<Warren>]) -> Vec<MapPlace> {
     dungeons
         .iter()
-        .filter(|w| w.hollow().is_some())
+        .filter(|w| w.is_walk_in())
         .map(|w| {
             let [x, _, z] = w.file().site.yard.at;
             MapPlace {
@@ -77,14 +77,14 @@ pub fn hollow_map_places(dungeons: &[Arc<Warren>]) -> Vec<MapPlace> {
 
 impl Attractions {
     /// The dungeons carved into the land (a big one by its map place, a
-    /// hollow by its own id, see [`hollow_map_places`]) and every pocket
+    /// hollow or delve by its own id, see [`hollow_map_places`]) and every pocket
     /// place the chart knows of. Map dungeons not yet built are left out:
     /// a pointer must lead somewhere.
     pub fn new(dungeons: &[Arc<Warren>], places: &[MapPlace]) -> Attractions {
         let mut ids: HashSet<String> = dungeons
             .iter()
             .map(|w| {
-                if w.hollow().is_some() {
+                if w.is_walk_in() {
                     w.id().to_string()
                 } else {
                     w.file().place.clone()

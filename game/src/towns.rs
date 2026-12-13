@@ -341,10 +341,9 @@ impl MapTowns {
 
     /// Never wait for the background town planner while playing.
     fn raised_floor(&self, feet: [f32; 3]) -> Option<f32> {
-        self.pineward
-            .get()
-            .and_then(Option::as_ref)
-            .and_then(|g| g.floor(feet))
+        self.keep
+            .and_then(|site| site.stair_floor(feet))
+            .or_else(|| self.pineward.get().and_then(Option::as_ref).and_then(|g| g.floor(feet)))
             .or_else(|| self.harbour_floor(feet, false))
     }
 

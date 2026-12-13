@@ -1692,6 +1692,14 @@ fn prepare_play(
     let mut keep_plan = Some(keep_plan);
     keep_rules.install(&mut host).map_err(bad)?;
     let mut gatehouse = None;
+    let delve_plan = solvane_game::dungeon::delves::DelveSetPlan::prepare(
+        &continent,
+        &root().join("assets/props"),
+    )?;
+    let delve_rules = delve_plan.rules();
+    let mut delve_plan = Some(delve_plan);
+    delve_rules.install(&mut host).map_err(bad)?;
+    let mut delve_set = None;
     // Way-Spires and Star-Circles: the travel nodes the portal spells go to.
     let portal_looks =
         PortalLooks::load(&root().join("../data/looks/portals.json")).map_err(bad)?;
@@ -2311,7 +2319,7 @@ fn prepare_play(
         .then(|| keep_check::Walk::new(&continent)).transpose()?;
     if let Some(walk) = &keep_walk {
         start.at = walk.start();
-        start.yaw_deg = 0.;
+        start.yaw_deg = if walk.sentry { 90. } else { 0. };
         start_floor = None;
     }
     startup_mark("start spot");
@@ -2660,6 +2668,7 @@ fn prepare_play(
     let mut relay = net::Relay::new();
     let make = {
         let keep_rules = keep_rules.clone();
+        let delve_rules = delve_rules.clone();
         let map_towns = map_towns.clone();
         let area = area.clone();
         let continent = continent.clone();
@@ -2680,6 +2689,7 @@ fn prepare_play(
             )
             .and_then(|mut h| {
                 keep_rules.install(&mut h)?;
+                delve_rules.install(&mut h)?;
                 Ok(h.with_world_map(world_map.clone()))
             })
         }
@@ -2926,6 +2936,7 @@ fn prepare_play(
         // The host's world runs here without a screen; this screen joins it.
         let mut h = stand_in().with_continent(area.map.continent.clone());
         keep_rules.install(&mut h).map_err(bad)?;
+        delve_rules.install(&mut h).map_err(bad)?;
         h.set_travel_nodes(host.travel_nodes().to_vec());
         solvane_game::camps::spawn(
             &mut h,
@@ -3255,10 +3266,13 @@ fn prepare_play(
                 sounds.add_emitter("travel_node", Vec3::new(x, continent.height(x, z) + 1.5, z));
             }
             if let Some(plan) = keep_plan.take() {
-                for &fire in plan.fires() {
+                for fire in plan.fires() {
                     sounds.add_emitter("campfire", fire);
                 }
                 gatehouse = Some(plan.spawn(world, &host)?);
+            }
+            if let Some(plan) = delve_plan.take() {
+                delve_set = Some(plan.spawn(world, &host)?);
             }
             // The dungeons' own lights, dressing and still pools (the rock is the land's).
             let (mut lamps, mut props) = (0, 0);
@@ -3504,6 +3518,9 @@ fn prepare_play(
         world.report("friends_joined", friends_joined);
         if let Some(ref mut site) = gatehouse {
             site.sync(world, &host)?;
+        }
+        if let Some(ref mut delves) = delve_set {
+            delves.sync(world, &host)?;
         }
         parts.mark(world, "intents and rules");
         // The sky and regional weather follow the world clock.
@@ -3881,7 +3898,7 @@ fn prepare_play(
                 w.open((feet + Vec3::Y).to_array()) > 0.0
                     && continent.height(feet.x, feet.z) - feet.y > 6.0
             })
-            .map(|(w, looks)| (w.hollow().is_some(), looks.eye_brighter_stops));
+            .map(|(w, looks)| (w.is_walk_in(), looks.eye_brighter_stops));
         // A belt lantern and one local fire suffice in a small enclosed cave.
         // Do not pay for distant town lamp shadows through the roof.
         if matches!(inside, Some((true, _))) {
@@ -4268,7 +4285,8 @@ fn prepare_play(
                         .with_yaw_deg(m.yaw_deg)
                         .with_scale(cm.scale),
                 )?;
-                world.set_anim_graph(e, creature_models.graph(&model))?;
+                let graph = creature_models.mob_graph(&model, &m, host.fight().unit(u));
+                world.set_anim_graph(e, graph)?;
                 let con = rules
                     .delta_row(m.level as i32 - kit.level as i32)
                     .con
@@ -4333,7 +4351,8 @@ fn prepare_play(
                 host.report_mob(u, f.to_array(), held);
             }
             world.set_anim_value(mb.entity, "speed", speed)?;
-            let alive = host.fight().unit(u).alive();
+            let unit = host.fight().unit(u);
+            let alive = unit.alive();
             world.set_anim_flag(mb.entity, "dead", !alive)?;
             let look = &creature_models.looks.models[&mb.model];
             mb.fx.update(
@@ -4350,6 +4369,9 @@ fn prepare_play(
             )?;
             // What it is doing in its camp (sitting, sleeping, on watch).
             creature_models.show_act(world, mb.entity, &mb.model, o.act)?;
+            if let Some(a) = &look.awakening {
+                a.show(world, mb.entity, &m, unit)?;
+            }
             if !o.act.is_idle() {
                 camp_acts_seen.insert(o.act.id());
             }
@@ -4367,6 +4389,11 @@ fn prepare_play(
             }
             if let Some(s) = world.anim_state(mb.entity) {
                 mob_states_seen.insert(s.to_string());
+                if look.awakening.is_some() {
+                    if let Some(walk) = &mut keep_walk {
+                        walk.sentry_states.insert(s.to_string());
+                    }
+                }
             }
         }
 

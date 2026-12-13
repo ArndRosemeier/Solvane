@@ -1,6 +1,16 @@
 # Changelog
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
+## 0.363 (2026-12-13)
+- **Shattered Sump of Korrath (Lv 14–17) & Ash-Censer Reliquary (Lv 20–24).** Completed all three Lv 9–24 cyclic delves and all six spatial beats (`seen-goal`, `seen-key`, `lock-key`, `barred-return`, `drop-in`, `gallery`). Extended the cyclic delve planner and Stage 1/Stage 2 validators with cantilevered one-way `DropLip` overhangs (physically blocking `Character::climbs`), multi-storey gallery alcoves and full-width single/double-flight `Architecture::stair` ascents with per-storey `BuiltCover` navigation, separated-player solo escape validation, local site-scoped authoritative thermal fissure hazards (`HazardPhase::at` driving both host damage and synced client/late-join visuals while leaving decorative Wonder vents harmless), and an optional flooded sump side alcove with swim-out ramp. Added **Shattered Sump of Korrath** (Eastern Bloodsteppe, Lv 17 Basalt Matriarch, *The Korrath Fire-Well* Wonder) and **Ash-Censer Reliquary** (Ashen Marches, Lv 23 Reliquary Warden, *The Pale Astrolabe Nave* Wonder). (#385)
+
+## 0.362 (2026-12-13)
+- **Duskhollow Keep.** The east gallery descends into a dry crypt and back up the same stairs. Both slate gargoyles perch and unfold their wings when alerted. Grass, wildflowers and grain respect excavated ground. The Ossuary sluice has a headless test fixture only. (#378, #379, #380)
+- **Engine 0.322.** Cargo now reports engine v0.322.0 and all three Engine pins move together. (Engine #403)
+
+## 0.361 (2026-12-13)
+- **Cyclic delves & Weir-Sluice Cistern (Lv 9–12).** Added a deterministic Rust cyclic delve planner and two-stage validator (`solvane_areas::dungeon::{cyclic,delves,validate}`), permanent iron grates (`Mechanism::grate`) with fitted 2.5 m portcullis masonry jamb infill sealing flush into the carved rock, shared world-progress delve key sources (`Mechanism::key_source`) bound 1-to-1 to locked progress doors (`Mechanism::progress_door`), and the first playable mid-level delve: **Weir-Sluice Cistern** in The Amber Riverlands (`data/world/veridia/delves.json`) with its *seen-goal* vestibule bars, long-route key shrine, Lv 12 Cistern Warden, climax reliquary, lever-operated barred return shortcut, and *The Sluice-Glass Vault* Wonder. (#385)
+
 ## 0.360 (2026-12-13)
 - **Dungeon lighting audit.** A measured comparison of the game's cave frames with their paint-over targets, in `calibration/dungeon_lighting/`. In the game the Gnollcrag caves are about 5 stops brighter than their targets, so the Wonders lose their dark surround. The main causes are a belt lantern brighter than the dungeon's own torches, the outdoor grade under rock and lamps that light outdoor haze inside caves. It ranks seven fixes and names the two that need Engine. Game data is unchanged. (#374)
 

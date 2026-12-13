@@ -126,6 +126,44 @@
         { "part": "veins", "colors": [[255, 102, 34], [255, 186, 72]], "count": 3, "length_m": 7.5, "width_m": 0.13, "glow": 0.55, "height_m": 1.0 },
         { "part": "sound", "emitter": "wonder_vent", "height_m": 1.2 }
       ]
+    },
+    "sluice_vault": {
+      "name": "Sluice-glass vault",
+      "about": "A high spillway split lets a single bright shaft of riverland daylight drop into a turquoise settling basin where pale glow-jellies drift slowly above the submerged masonry, humming softly with the current in the rock.",
+      "xp": 220,
+      "found_m": 14,
+      "suppress_braziers": true,
+      "parts": [
+        { "part": "daylight_shaft", "color": [205, 246, 255], "angle_deg": 34.0, "tilt_deg": 12.0, "intensity": 10.0, "crack_radius_m": 1.55, "haze_density": 0.045, "at": [0.0, 0.05] },
+        { "part": "shallow_pool", "color": [34, 182, 178], "roughness": 0.03, "bay_offset": [0.0, 0.0], "radius_frac": 0.62, "depth_m": 0.06 },
+        { "part": "jellies", "core": [72, 232, 255], "skin": [132, 244, 255], "count": 5, "lamps": 4, "size_m": 0.72, "reach": [0.62, 0.18, 0.62], "height_m": 3.8 },
+        { "part": "sound", "emitter": "wonder_seam", "height_m": 1.8 }
+      ]
+    },
+    "korrath_fire_well": {
+      "name": "Korrath fire-well",
+      "about": "At the lowest throat of Korrath's basalt sump, a harmless deep-earth vent breathes slow columns of bright ember-streaks past molten copper seams in the stone while the draught roars softly like a buried forge.",
+      "xp": 260,
+      "found_m": 15,
+      "parts": [
+        { "part": "thermal_vent", "color": [255, 126, 48], "radius_m": 1.75, "height_m": 3.8, "period_s": 10.0, "shimmer": 1.15, "heat": 3.8, "at": [0.14, 0.12] },
+        { "part": "veins", "colors": [[255, 98, 32], [255, 192, 74]], "count": 4, "length_m": 8.0, "width_m": 0.14, "glow": 0.6, "height_m": 1.1 },
+        { "part": "motes", "color": [255, 152, 64], "rate": 11.0, "spread": [0.48, 0.28, 0.48], "height_m": 0.9, "velocity": [0.0, 1.4, 0.0], "size_m": 0.032, "streak": true, "lifetime_s": 3.6, "glow": 4.2 },
+        { "part": "sound", "emitter": "wonder_vent", "height_m": 1.2 }
+      ]
+    },
+    "astrolabe_nave": {
+      "name": "Pale astrolabe nave",
+      "about": "Silver Concord star-charts burn faintly along the apse walls above a sheet of obsidian-still water holding an inverted sky of phantom stars, veiled in cold mist that answers every footstep with the hush of a distant bell.",
+      "xp": 320,
+      "found_m": 16,
+      "suppress_braziers": true,
+      "parts": [
+        { "part": "wall_murals", "color": [152, 212, 255], "count": 4, "size_m": 3.3, "height_m": 2.4, "emission": 3.8, "lamp_color": [132, 198, 255] },
+        { "part": "shallow_pool", "color": [10, 14, 22], "roughness": 0.02, "bay_offset": [0.0, 0.0], "radius_frac": 0.68, "depth_m": 0.06, "phantom_stars": true },
+        { "part": "mist", "color": [154, 196, 238], "density": 0.13, "height_m": 2.2, "falloff_m": 1.1, "glow": [24, 52, 82], "spread": 0.82 },
+        { "part": "sound", "emitter": "wonder_bell", "height_m": 2.2 }
+      ]
     }
   },
   "built_wisps": [
@@ -216,6 +254,35 @@
       "chamber": "room_1",
       "seed": 191,
       "about": "A cleft in the floor of Emberweb Rift draws breath every ten seconds, sending shimmering columns of heat and bright streaks of rising cinders up past low glowing magma seams while the draught sighs like a distant forge."
+    },
+    {
+      "id": "amber_weir_sluice_glass_vault",
+      "name": "The Sluice-Glass Vault",
+      "kind": "sluice_vault",
+      "dungeon": "amber_weir_cistern",
+      "chamber": "room_4",
+      "seed": 211,
+      "suppress_braziers": true,
+      "about": "Seen first through the iron vestibule bars of Weir-Sluice Cistern, the inner settling vault opens beneath a narrow riverland skylight. Cold blue jellies drift above a glass-clear basin while the old weir-works hum quietly through the stone."
+    },
+    {
+      "id": "korrath_basalt_fire_well",
+      "name": "The Korrath Fire-Well",
+      "kind": "korrath_fire_well",
+      "dungeon": "korrath_basalt_sump",
+      "chamber": "room_4",
+      "seed": 223,
+      "about": "Below the cantilevered basalt drop of Korrath's sump lies a broad magma-veined vault where a harmless deep-earth flue breathes vertical ribbons of bright embers every ten seconds, lighting the stone like a sleeping smithy."
+    },
+    {
+      "id": "ash_censer_pale_astrolabe_nave",
+      "name": "The Pale Astrolabe Nave",
+      "kind": "astrolabe_nave",
+      "dungeon": "ash_censer_reliquary",
+      "chamber": "room_6",
+      "seed": 227,
+      "suppress_braziers": true,
+      "about": "Behind the locked sanctum doors of Ash-Censer Reliquary, Silver Concord star-charts glow cold blue along the apse walls above a black mirror-basin of phantom stars while a low silver mist carries the chime of an unseen bell."
     }
   ]
 }

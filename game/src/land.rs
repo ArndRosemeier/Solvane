@@ -719,6 +719,15 @@ pub fn game_continent(data: &Path, area: Arc<Area>, cell_m: f32) -> EngineResult
         )
         .map_err(|e| EngineError::InvalidValue(e.to_string()))?;
         warrens.extend(hollows.into_iter().map(Arc::new));
+        let delves = solvane_areas::dungeon::Warren::delves(
+            &data.join("world/veridia/delves.json"),
+            &land,
+        )
+        .map_err(|e| EngineError::InvalidValue(e.to_string()))?;
+        warrens.extend(delves.into_iter().map(Arc::new));
+        if let Some(site) = crate::dungeon::keep::Site::find(&land) {
+            warrens.push(Arc::new(site.crypt()?));
+        }
     }
     Ok(land.with_dungeons(warrens))
 }
@@ -2019,9 +2028,7 @@ impl Land {
             } else {
                 1.0
             };
-            if c.dungeon_at(x, z)
-                .is_some_and(|w| w.open([x, h - 0.3, z]) > 0.0)
-            {
+            if self.excavated(x, z) {
                 return false;
             }
             let Some((amount, _)) = share(rule, x, z) else {
@@ -3070,6 +3077,13 @@ impl Land {
         smoothstep(0.8, 1.6, steep)
     }
 
+    // Scatter and all three grass channels start at the uncut height map.
+    // Probe just beneath the roots so intact ground above a tunnel stays green.
+    fn excavated(&self, x: f32, z: f32) -> bool {
+        self.continent.as_ref().and_then(|c| c.dungeon_at(x, z))
+            .is_some_and(|w| surface_cut(w, x, self.height(x, z), z))
+    }
+
     /// How much of a dungeon site's trodden floor is at (x, z) (0 elsewhere).
     fn site_floor(&self, x: f32, z: f32) -> f32 {
         self.continent.as_ref().map_or(0.0, |c| {
@@ -3079,6 +3093,10 @@ impl Land {
                 .fold(0.0, f32::max)
         })
     }
+}
+
+fn surface_cut(w: &solvane_areas::dungeon::Warren, x: f32, h: f32, z: f32) -> bool {
+    w.open([x, h - 0.3, z]) > 0.
 }
 
 impl WorldGenerator for Land {
@@ -3124,7 +3142,7 @@ impl WorldGenerator for Land {
         // A projected cliff must not seal a walk-in mouth.
         if c.dungeons
             .iter()
-            .any(|w| w.hollow().is_some() && w.site_floor(x, z) > 0.)
+            .any(|w| w.is_walk_in() && w.site_floor(x, z) > 0.)
         {
             return None;
         }
@@ -3173,7 +3191,7 @@ impl WorldGenerator for Land {
             _ => self.area.cover(x, z).green,
         };
         let town = self.town_paint(x, z).map_or(1.0, |t| t.green);
-        let site = 1.0 - self.site_floor(x, z);
+        let site = if self.excavated(x, z) { 0. } else { 1. - self.site_floor(x, z) };
         let camp = 1.0 - self.camp_worn(x, z);
         let pocket = self.pockets.as_ref().map_or(1.0, |p| p.grass_factor(x, z));
         let hab = self
@@ -3192,6 +3210,9 @@ impl WorldGenerator for Land {
     }
 
     fn grain(&self, x: f32, z: f32) -> f32 {
+        if self.excavated(x, z) {
+            return 0.;
+        }
         let own = match &self.continent {
             Some(c) if !self.in_patch(x, z) => {
                 if self.towns.as_ref().is_some_and(|t| t.farmed(x, z)) {
@@ -3214,6 +3235,9 @@ impl WorldGenerator for Land {
     }
 
     fn wild(&self, x: f32, z: f32) -> f32 {
+        if self.excavated(x, z) {
+            return 0.;
+        }
         let own = match &self.continent {
             Some(c) if !self.in_patch(x, z) => c.look_at(x, z).2,
             _ => self.area.wild(x, z),
@@ -4162,6 +4186,19 @@ pub const TREE_BLEND_FLOOR: f32 = 0.2;
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn excavated_surface_rejects_all_foliage_but_keeps_the_tunnel_roof() {
+        let w = crate::dungeon::keep::crypt::test_crypt();
+        assert!(surface_cut(&w, 15., 0., 0.));
+        assert!(!surface_cut(&w, 15., 0., -30.));
+        assert!(!surface_cut(&w, 0., 0., 0.));
+        let code = include_str!("land.rs").split("mod tests {").next().unwrap();
+        for entry in ["fn ground_cover(", "fn grain(", "fn wild("] {
+            let body = code.split_once(entry).unwrap().1.split("\n    }").next().unwrap();
+            assert!(body.contains("self.excavated("), "{entry} ignores the excavation");
+        }
+    }
 
     // The Valen used to break its banks at the Watch Road bridge and
     // flood the road for over 100 m. Check both sides of a streaming step.

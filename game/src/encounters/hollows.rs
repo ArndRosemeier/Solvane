@@ -2,7 +2,7 @@
 //! named replacement, drops, group credit and respawn for all of them.
 use super::{check_camp, folk, Camp, CampMob, CreatureLooks, EncounterError, EncountersFile};
 use serde::Deserialize;
-use solvane_areas::dungeon::{PieceKind, Warren};
+use solvane_areas::dungeon::{Beat, DelvePlan, PieceKind, Warren};
 use solvane_rules::Rules;
 
 /// One social group per chamber. Mutate only via EncountersFile::dungeon_camps.
@@ -16,8 +16,19 @@ pub(super) struct Recipe {
     named: Vec<String>,
 }
 
+/// Delve encounter table keyed by theme (`data/encounters.json` `delves`).
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct DelveRecipe {
+    sentries: Vec<Vec<String>>,
+    packs: Vec<Vec<String>>,
+    key_guards: Vec<Vec<String>>,
+    climax: String,
+    climax_adds: Vec<String>,
+}
+
 impl EncountersFile {
-    /// Resolve both authored dungeons and generated hollows at load time.
+    /// Resolve authored dungeons, starter hollows, and mid-level delves at load time.
     /// The generated guardian gets a stable save key independent of room count.
     pub fn dungeon_camps(
         &self,
@@ -25,6 +36,9 @@ impl EncountersFile {
         rules: &Rules,
         looks: &CreatureLooks,
     ) -> Result<Vec<Camp>, EncounterError> {
+        if let Some(d) = w.delve() {
+            return self.delve_camps(w, d, rules, looks);
+        }
         let Some(h) = w.hollow() else {
             return self.camps(w.id(), rules, looks);
         };
@@ -98,6 +112,131 @@ impl EncountersFile {
                 sleeps: true,
                 active: vec![],
                 named: if finale { vec![[1, 0]] } else { vec![] },
+                watch: None,
+                starter: false,
+                window: None,
+                perches: vec![],
+            };
+            check_camp(&camp, rules, looks)?;
+            camps.push(camp);
+        }
+        Ok(camps)
+    }
+
+    fn delve_camps(
+        &self,
+        w: &Warren,
+        delve: &DelvePlan,
+        rules: &Rules,
+        looks: &CreatureLooks,
+    ) -> Result<Vec<Camp>, EncounterError> {
+        let recipe = self.delves.get(&delve.theme).ok_or_else(|| {
+            EncounterError(format!(
+                "{}: no delve encounter recipe for {}",
+                w.id(),
+                delve.theme
+            ))
+        })?;
+        let mut camps = Vec::new();
+        let [lo_lv, hi_lv] = delve.levels;
+        let clamp_level = |id: &str, target: u32| -> Result<u32, EncounterError> {
+            if let Ok(boss) = rules.boss(id) {
+                return Ok(boss.level);
+            }
+            let c = rules
+                .creature(id)
+                .map_err(|e| EncounterError(e.to_string()))?;
+            Ok(target.clamp(c.levels[0], c.levels[1]))
+        };
+
+        for room in &delve.rooms {
+            // Leave the entrance vestibule and upper gallery overlook clear so
+            // the player can sight the goal/hall before engaging.
+            if matches!(
+                room.beat,
+                Beat::Entrance | Beat::Foreshadow | Beat::Safe | Beat::Exit
+            ) {
+                continue;
+            }
+            let [x, y, z] = room.center;
+            let yaw = (delve.rooms[0].center[0] - x).atan2(delve.rooms[0].center[2] - z);
+            let (id, mobs) = match room.beat {
+                Beat::Climax => {
+                    let boss_lv = clamp_level(&recipe.climax, hi_lv)?;
+                    let mut list = vec![CampMob {
+                        creature: recipe.climax.clone(),
+                        level: boss_lv,
+                        at: [0.0, 0.0],
+                        yaw_deg: yaw.to_degrees(),
+                        role: folk(),
+                        perch_y: None,
+                    }];
+                    if !recipe.climax_adds.is_empty() {
+                        let pick = (engine::rng::mix64(delve.seed ^ 0xc1a5)
+                            % recipe.climax_adds.len() as u64)
+                            as usize;
+                        let add = &recipe.climax_adds[pick];
+                        let add_lv = clamp_level(add, hi_lv.saturating_sub(1).max(lo_lv))?;
+                        let (sin, cos) = yaw.sin_cos();
+                        list.push(CampMob {
+                            creature: add.clone(),
+                            level: add_lv,
+                            at: [1.6 * cos, -1.6 * sin],
+                            yaw_deg: yaw.to_degrees(),
+                            role: folk(),
+                            perch_y: None,
+                        });
+                    }
+                    (format!("{}_guardian", w.id()), list)
+                }
+                beat => {
+                    let (table, target_lv) = match beat {
+                        Beat::Side => (&recipe.key_guards, hi_lv.saturating_sub(1).max(lo_lv)),
+                        Beat::Build if room.id == 1 => (&recipe.sentries, lo_lv),
+                        _ => (&recipe.packs, ((lo_lv + hi_lv) / 2).max(lo_lv)),
+                    };
+                    if table.is_empty() {
+                        return Err(EncounterError(format!(
+                            "{}: empty delve pack table for {:?}",
+                            w.id(),
+                            beat
+                        )));
+                    }
+                    let pick = (engine::rng::mix64(delve.seed ^ (room.id as u64 + 17))
+                        % table.len() as u64) as usize;
+                    let group = &table[pick];
+                    let mut list = Vec::with_capacity(group.len());
+                    for creature in group {
+                        let lv = clamp_level(creature, target_lv)?;
+                        list.push(CampMob {
+                            creature: creature.clone(),
+                            level: lv,
+                            at: [0.0, 0.0],
+                            yaw_deg: yaw.to_degrees(),
+                            role: folk(),
+                            perch_y: None,
+                        });
+                    }
+                    if list.len() == 2 {
+                        let (sin, cos) = yaw.sin_cos();
+                        for (m, dx) in list.iter_mut().zip([-1.2, 1.2]) {
+                            m.at = [dx * cos, -dx * sin];
+                        }
+                    }
+                    (format!("{}_{}", w.id(), room.piece_id), list)
+                }
+            };
+            let camp = Camp {
+                id,
+                name: w.file().name.clone(),
+                at: [x, z],
+                y: Some(y),
+                site: None,
+                patrol: None,
+                mobs,
+                sleeps: true,
+                active: vec![],
+                named: vec![],
                 watch: None,
                 starter: false,
                 window: None,
@@ -204,5 +343,37 @@ mod tests {
             }
         }
         assert_eq!(elements.len(), 4);
+    }
+
+    #[test]
+    fn delve_rosters_build_valid_camps_for_all_three_delves() {
+        let data = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
+        let rules = Rules::load(&data).unwrap();
+        let looks = CreatureLooks::load(&data.join("looks/creatures.json")).unwrap();
+        let book = EncountersFile::load(&data.join("encounters.json")).unwrap();
+        let delves = Warren::delves_flat(&data.join("world/veridia/delves.json"), 55.0).unwrap();
+        assert_eq!(delves.len(), 3);
+
+        for (delve, expected_boss, expected_lv) in [
+            (&delves[0], "cistern_warden", 12),
+            (&delves[1], "basalt_matriarch", 17),
+            (&delves[2], "reliquary_warden", 23),
+        ] {
+            let camps = book.dungeon_camps(delve, &rules, &looks).unwrap();
+            assert!(camps.len() >= 4, "{}: expected >= 4 camps", delve.id());
+            let climax_id = format!("{}_guardian", delve.id());
+            let climax = camps
+                .iter()
+                .find(|c| c.id == climax_id)
+                .unwrap_or_else(|| panic!("missing climax camp {climax_id}"));
+            assert!(
+                climax
+                    .mobs
+                    .iter()
+                    .any(|m| m.creature == expected_boss && m.level == expected_lv),
+                "{}: missing guardian {expected_boss} Lv {expected_lv}",
+                delve.id()
+            );
+        }
     }
 }
