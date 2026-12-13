@@ -950,6 +950,15 @@ impl Host {
         }
     }
 
+    /// Read the same prepared storey and gate state as route finding.
+    pub(crate) fn interior_map(
+        &self,
+        feet: [f32; 3],
+        carved: bool,
+    ) -> Option<std::sync::Arc<crate::nav::WalkMap>> {
+        self.routes.interior(feet, carved).cloned()
+    }
+
     /// The field map and, as they become ready, the towns' own walk maps.
     pub fn set_walk_map(
         &mut self,

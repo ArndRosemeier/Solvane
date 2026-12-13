@@ -1,6 +1,10 @@
 # Changelog
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
+## 0.377 (2026-12-13)
+- The minimap follows the current floor inside caves, the Keep and mapped town rooms. Indoor zoom is separate and the world map still opens with M. (#423)
+- Distant portals release their destinations. Under video memory pressure a background worker lists distant towns to unload. Active views protect nearby scenery and the game rechecks each candidate before releasing it in small steps. Memory readings now appear in hitch.log every 15 seconds. (#422)
+
 ## 0.376 (2026-12-13)
 - Empty plots between houses stay open in Brambleford and other towns. Gardens, wash lines and chicken coops keep their boundaries, and paddocks keep their animals. Engine 0.324 also includes steadier indirect lighting. (#419)
 - Random weapons from level 2 to 7 enemies fit the looter's fighting style and primary skill. They beat starter weapons and can be equipped at the enemy's level. Veterans and bosses drop weapons at least as high as their own level. Named rewards stay the same. (#420)

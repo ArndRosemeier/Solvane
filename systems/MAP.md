@@ -4,6 +4,15 @@ The map starts as what every citizen of Veridia knows, drawn in ink on vellum, a
 in colour wherever the player has walked. Press **M** for the world map; the minimap sits in
 the top right corner while playing (click it to open the map, + and − zoom it).
 
+## Inside
+
+The dial switches from the atlas to a local floor plan in carved dungeons and rooms with
+prepared walking maps. Gold edges outline the walls, ochre marks open ground and blue marks
+cave pools. Party members, enemies and quest givers are filtered by height. The underground
+view leaves out surface destinations. Its 20, 32 and 48 metre radii are independent of outdoor
+zoom. M still opens the world map. The map worker samples a single local window from the
+carved air and the same walls and gate state that walking uses.
+
 ## What every citizen knows
 
 `data/world/veridia/knowledge.json` lists it: the coast, every region's name, the big ridges,

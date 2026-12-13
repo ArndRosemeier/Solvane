@@ -748,6 +748,7 @@ pub struct Folk {
     /// Dressed models of the people with a function, per town drawn.
     giver_models: BTreeMap<String, Vec<BuiltGiver>>,
     /// Towns whose people are being dressed (on a thread).
+    // Mutate only via Folk::town_drawn, Folk::tick and Folk::town_gone.
     building: BTreeMap<String, Receiver<Result<Built, String>>>,
     waiting: Vec<Waiting>,
     /// People on their way to their posts.
@@ -942,6 +943,9 @@ impl Folk {
     /// A town was taken out of the world (everyone went far): its people
     /// go too. They come back with the town.
     pub fn town_gone(&mut self, world: &mut World, place: &str) {
+        // Disconnect the worker too. A result sent after we leave is dropped
+        // on its thread and cannot populate a later visit to the same town.
+        self.building.remove(place);
         self.waiting.retain(|w| w.place != place);
         self.coming.retain(|c| c.town != place);
         for g in self.givers.iter().filter(|g| g.town == place) {
@@ -981,6 +985,41 @@ mod tests {
 
     fn root() -> PathBuf {
         PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+    }
+
+    #[test]
+    fn leaving_a_town_disconnects_its_dressing_job_before_a_return() {
+        let rules = solvane_rules::Rules::load(root().join("../data")).unwrap();
+        let book =
+            QuestBook::load(root().join("../data/world/veridia/quests.json"), &rules).unwrap();
+        let mut folk =
+            Folk::new(&root(), FolkSpec::load(&root()).unwrap(), Arc::new(book)).unwrap();
+        let mut world = World::default();
+        let (old, pending) = channel();
+        let (other, neighbour) = channel();
+        folk.building.insert("port".into(), pending);
+        folk.building.insert("inn".into(), neighbour);
+        folk.town_gone(&mut world, "port");
+
+        let (new, returned) = channel();
+        assert!(old.send(Err("late result".into())).is_err());
+        folk.building.insert("port".into(), returned);
+        let built = || {
+            Ok(Built {
+                people: "human".into(),
+                givers: vec![],
+                seconds: 1.0,
+            })
+        };
+        assert!(new.send(built()).is_ok());
+        assert!(other.send(built()).is_ok());
+        folk.tick(&mut world, &|_, _| 0.).unwrap();
+        assert!(!folk.dressing());
+        assert!(folk.giver_models.contains_key("port"));
+        assert!(folk.giver_models.contains_key("inn"));
+        folk.town_gone(&mut world, "port");
+        assert!(!folk.giver_models.contains_key("port"));
+        assert!(folk.giver_models.contains_key("inn"));
     }
 
     #[test]

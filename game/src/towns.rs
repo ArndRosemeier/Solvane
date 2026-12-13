@@ -192,6 +192,7 @@ pub const NEAR_M: f32 = 900.0;
 pub const PREPARE_M: f32 = 2.0 * NEAR_M;
 /// A built town nobody came near is let go past this (m), to free its memory.
 const FORGET_M: f32 = PREPARE_M + 300.0;
+mod collection;
 /// How long taking a town out of the world may hold a frame (s).
 const LEAVE_S: f32 = 0.002;
 /// How thick the dust over a war town is (light lost per metre): a
@@ -799,6 +800,7 @@ pub struct NearTowns {
     towns: Arc<MapTowns>,
     /// How far each of `towns` is.
     stage: Vec<Stage>,
+    collector: collection::Collector,
     arrivals: Arrivals,
     /// The farm animals planted with each town drawn.
     livestock: Option<crate::livestock::Livestock>,
@@ -821,6 +823,7 @@ impl NearTowns {
         NearTowns {
             towns,
             stage,
+            collector: collection::Collector::default(),
             arrivals: Arrivals::default(),
             livestock: None,
             cats: None,
@@ -947,9 +950,7 @@ impl NearTowns {
     /// How far town `k` is from the nearest of `near` (m, on the map).
     fn dist(&self, near: &[Vec3], k: usize) -> f32 {
         let p = &self.towns.land.map.places[self.towns.towns[k].place];
-        (near.iter())
-            .map(|n| (p.at[0] - n.x).hypot(p.at[1] - n.z))
-            .fold(f32::MAX, f32::min)
+        collection::distance(p.at, near)
     }
 
     /// The town nearest to any of `near` (within `reach`) that is still far.
@@ -1053,6 +1054,16 @@ impl NearTowns {
     /// then handed over a few pieces a frame. Call it once a frame.
     /// Returns a town's place id on the frame its last piece is in.
     pub fn update(&mut self, world: &mut World, near: &[Vec3]) -> EngineResult<Option<String>> {
+        self.collector.update(world, near, || {
+            self.stage
+                .iter()
+                .enumerate()
+                .filter_map(|(k, s)| {
+                    matches!(s, Stage::Drawn(_))
+                        .then(|| (k, self.towns.land.map.places[self.towns.towns[k].place].at))
+                })
+                .collect()
+        });
         self.let_go(world, near);
         let busy = (self.stage.iter()).position(|s| {
             matches!(
@@ -1095,7 +1106,11 @@ impl NearTowns {
                 }
             }
             // With a town waiting, only one that is near already is built.
-            let reach = if waiting { NEAR_M } else { PREPARE_M };
+            let reach = if waiting {
+                NEAR_M
+            } else {
+                self.collector.prepare_m()
+            };
             if let Some(k) = self.nearest_far(near, reach) {
                 let (towns, look) = (self.towns.clone(), self.look());
                 let shelf = self.livestock.as_ref().map(|l| l.shelf());
@@ -1214,8 +1229,19 @@ impl NearTowns {
             }
             return;
         }
-        let far = (0..self.stage.len())
-            .find(|&k| matches!(self.stage[k], Stage::Drawn(_)) && self.dist(near, k) > FORGET_M);
+        // A portal may have opened or the player returned since the snapshot.
+        let far = self
+            .collector
+            .take(|k| {
+                let at = self.towns.land.map.places[self.towns.towns[k].place].at;
+                matches!(self.stage[k], Stage::Drawn(_)).then(|| collection::distance(at, near))
+            })
+            .or_else(|| {
+                // Normal distance expiry still works without a reported GPU budget.
+                (0..self.stage.len()).find(|&k| {
+                    matches!(self.stage[k], Stage::Drawn(_)) && self.dist(near, k) > FORGET_M
+                })
+            });
         if let Some(k) = far {
             if let Stage::Drawn(here) = std::mem::replace(&mut self.stage[k], Stage::Far) {
                 self.stage[k] = Stage::Leaving(here);

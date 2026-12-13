@@ -504,7 +504,8 @@ impl Routes {
         })
     }
 
-    fn map_for(&self, feet: [f32; 3], underground: bool) -> Option<&Arc<WalkMap>> {
+    /// Share the nearest built floor and its live gate overlay with the minimap.
+    pub(crate) fn interior(&self, feet: [f32; 3], carved: bool) -> Option<&Arc<WalkMap>> {
         let at = [feet[0], feet[2]];
         self.built
             .iter()
@@ -516,10 +517,13 @@ impl Routes {
             .or_else(|| {
                 self.towns
                     .as_ref()
-                    .filter(|_| !underground)
+                    .filter(|_| !carved)
                     .and_then(|t| t.walk_at(at))
             })
-            .or(self.field.as_ref())
+    }
+
+    fn map_for(&self, feet: [f32; 3], underground: bool) -> Option<&Arc<WalkMap>> {
+        self.interior(feet, underground).or(self.field.as_ref())
     }
 
     pub(crate) fn clear_offset(&self, feet: [f32; 3], target: [f32; 3]) -> bool {

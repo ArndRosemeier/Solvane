@@ -5,7 +5,7 @@
 //! `DoorClosed`); this draws it. A doorway is two Engine openings made one
 //! portal (`World::create_portal`): you see the far end through it and walk
 //! through onto it (`World::travel`, in main.rs). While a portal is cast
-//! and while it stands open, its far end is a far view
+//! and while the camera is near an open doorway, the other end is a far view
 //! (`World::set_far_views`): the ground, the trees and their detail stream
 //! in there, a few hundred metres round it, not the whole distance.
 //!
@@ -403,7 +403,7 @@ pub struct Portals {
     shown: Vec<Shown>,
     /// The far end of a portal being cast (its eye point).
     channel: Option<Vec3>,
-    /// The far views Engine has now (`set_far_views`).
+    /// Towns and terrain share these destinations. Mutate only via Portals::set_far_views.
     far_views: Vec<Vec3>,
     /// Doorways opened and crossings, for verify reports.
     pub opened: u32,
@@ -450,35 +450,44 @@ impl Portals {
         Vec3::from_array(end.at) + Vec3::new(y.sin(), 0.0, y.cos()) * 2.0 + Vec3::Y * 1.7
     }
 
-    /// Where the far ends are looked at from (a portal being cast, and
-    /// every doorway standing): the game draws what it builds there (towns).
+    /// Stream towns at the same destinations requested from Engine.
     pub fn far_eyes(&self) -> impl Iterator<Item = Vec3> + '_ {
-        (self.channel.into_iter()).chain(self.shown.iter().map(|s| Self::far_eye(&s.door.far)))
+        self.far_views.iter().copied()
     }
 
-    /// Tells Engine where the camera can see to through the doorways: a
-    /// portal being cast first, then each doorway's other end as seen from
-    /// the camera's side, the nearest doorway first. Engine paints the
-    /// ground, grows grass and casts sun shadows round the first far view
-    /// only, and a dungeon's mouth far off stands for good: it must not
-    /// take that place from the doorway one is looking through.
-    fn set_far_views(&mut self, world: &mut World) -> EngineResult<()> {
-        let eye = world.camera().eye();
-        let mut doors: Vec<(f32, Vec3)> = (self.shown.iter())
-            .map(|s| {
-                let [near, far] = [&s.door.near, &s.door.far]
-                    .map(|end| (eye.distance(Vec3::from_array(end.at)), Self::far_eye(end)));
-                if near.0 <= far.0 {
-                    (near.0, far.1)
+    /// Preload a cast first, then the closest doorway's destination. Only
+    /// the first view gets painted ground, grass and sun shadows. Match
+    /// Engine's reach so a permanent cave cannot keep distant towns loaded.
+    fn destinations<'a>(
+        eye: Vec3,
+        channel: Option<Vec3>,
+        openings: impl Iterator<Item = [&'a DoorEnd; 2]>,
+    ) -> Vec<Vec3> {
+        let mut doors: Vec<_> = openings
+            .filter_map(|ends| {
+                let [near, far] = ends.map(|end| eye.distance(Vec3::from_array(end.at)));
+                let (distance, other) = if near <= far {
+                    (near, ends[1])
                 } else {
-                    (far.0, near.1)
-                }
+                    (far, ends[0])
+                };
+                (distance <= engine::FAR_VIEW_PULL_M).then_some((distance, other))
             })
             .collect();
         doors.sort_by(|a, b| a.0.total_cmp(&b.0));
-        let mut eyes: Vec<Vec3> = self.channel.into_iter().collect();
-        eyes.extend(doors.into_iter().map(|d| d.1));
-        eyes.truncate(engine::MAX_FAR_VIEWS);
+        channel
+            .into_iter()
+            .chain(doors.into_iter().map(|(_, end)| Self::far_eye(end)))
+            .take(engine::MAX_FAR_VIEWS)
+            .collect()
+    }
+
+    fn set_far_views(&mut self, world: &mut World) -> EngineResult<()> {
+        let eyes = Self::destinations(
+            world.camera().eye(),
+            self.channel,
+            self.shown.iter().map(|s| [&s.door.near, &s.door.far]),
+        );
         if eyes != self.far_views {
             world.set_far_views(&eyes)?;
             self.far_views = eyes;
@@ -1284,6 +1293,47 @@ fn star_circle(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn end(x: f32) -> DoorEnd {
+        DoorEnd {
+            at: [x, 0., 0.],
+            yaw_deg: 0.,
+        }
+    }
+
+    #[test]
+    fn distant_gates_release_towns_and_terrain_from_either_side() {
+        let reach = engine::FAR_VIEW_PULL_M;
+        let (a, b) = (end(0.), end(4. * reach));
+        let views = |x: f32| Portals::destinations(Vec3::X * x, None, [[&a, &b]].into_iter());
+        assert_eq!(views(reach), [Portals::far_eye(&b)]);
+        assert!(views(reach + 1.).is_empty());
+        assert_eq!(views(4. * reach), [Portals::far_eye(&a)]);
+        assert!(views(5. * reach + 1.).is_empty());
+
+        let main = include_str!("main.rs");
+        assert!(main.contains("near_towns.extend(doorways.far_eyes())"));
+        for src in [main, include_str!("towns.rs")] {
+            assert!(!src.contains(".set_far_views("));
+            assert!(!src.contains("FAR_VIEW_PULL_M"));
+        }
+    }
+
+    #[test]
+    fn a_cast_precedes_the_nearest_opening_within_the_view_budget() {
+        let doors: Vec<_> = (1..=engine::MAX_FAR_VIEWS)
+            .rev()
+            .map(|i| [end(i as f32), end(2000. + i as f32)])
+            .collect();
+        let cast = Vec3::Z * 5000.;
+        let openings = doors.iter().map(|[a, b]| [a, b]);
+        let views = Portals::destinations(Vec3::ZERO, Some(cast), openings);
+        assert_eq!(views.len(), engine::MAX_FAR_VIEWS);
+        assert_eq!(views[0], cast);
+        for (i, view) in views.iter().enumerate().skip(1) {
+            assert_eq!(*view, Portals::far_eye(&end(2000. + i as f32)));
+        }
+    }
 
     #[test]
     fn a_doorway_between_camera_and_player_is_found_from_either_side() {

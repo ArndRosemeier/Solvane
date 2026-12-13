@@ -1,0 +1,114 @@
+//! Periodic snapshots for comparison before and after a journey. The frame
+//! number is the renderer's last GPU census, which can trail the player.
+
+use engine::{census::ResourceCensus, prelude::Vec3, World};
+use std::io::Write;
+use std::path::PathBuf;
+use std::sync::mpsc::{sync_channel, SyncSender};
+
+const INTERVAL_S: f32 = 15.0;
+
+// Mutate only via MemoryLog::sample.
+#[derive(Default)]
+pub struct MemoryLog {
+    next: f32,
+    writer: Option<SyncSender<Sample>>,
+}
+
+struct Sample {
+    path: PathBuf,
+    time: f32,
+    feet: Vec3,
+    census: ResourceCensus,
+}
+
+impl MemoryLog {
+    pub fn sample(&mut self, world: &World, now: f32, feet: Vec3) {
+        if now < self.next {
+            return;
+        }
+        let Some(path) = world.hitch_log() else {
+            return;
+        };
+        self.next = now + INTERVAL_S;
+        if self.writer.is_none() {
+            let (tx, rx) = sync_channel::<Sample>(1);
+            let worker = engine::parallel::spawn_background("memory log", move || {
+                for sample in rx {
+                    let line = sample.line();
+                    if let Err(e) = std::fs::OpenOptions::new()
+                        .create(true)
+                        .append(true)
+                        .open(&sample.path)
+                        .and_then(|mut file| file.write_all(line.as_bytes()))
+                    {
+                        eprintln!("memory log {} failed: {e}", sample.path.display());
+                    }
+                }
+            });
+            if worker.is_err() {
+                return;
+            }
+            self.writer = Some(tx);
+        }
+        if let Some(tx) = &self.writer {
+            // A stalled disk may cost a sample. Never wait for it in a frame.
+            let _ = tx.try_send(Sample {
+                path: path.to_owned(),
+                time: now,
+                feet,
+                census: world.resource_census(),
+            });
+        }
+    }
+}
+
+impl Sample {
+    fn line(&self) -> String {
+        let [x, y, z] = self.feet.to_array();
+        format!(
+            "MEMORY frame={} time_s={:.1} feet=({x:.1},{y:.1},{z:.1}) {}\n",
+            self.census.gpu.frame, self.time, self.census
+        )
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn memory_samples_follow_the_hitch_log_without_catching_up() {
+        let mut world = World::default();
+        let (tx, rx) = sync_channel(1);
+        let mut log = MemoryLog {
+            writer: Some(tx),
+            ..Default::default()
+        };
+        let feet = Vec3::new(1.0, -2.0, 3.0);
+        log.sample(&world, 1.0, feet);
+        assert!(rx.try_recv().is_err());
+
+        world.set_hitch_log(Some("hitch.log".into()));
+        log.sample(&world, 2.0, feet);
+        let mut first = rx.try_recv().unwrap();
+        assert_eq!(first.path, PathBuf::from("hitch.log"));
+        first.census.gpu.frame = 450;
+        first.census.gpu.vram_used_mib = 9091;
+        first.census.gpu.vram_budget_mib = 10131;
+        let line = first.line();
+        assert!(line.starts_with("MEMORY frame=450 time_s=2.0 feet=(1.0,-2.0,3.0) entities="));
+        assert!(line.contains("vram_used_mib=9091 vram_budget_mib=10131"));
+        assert_eq!(line.lines().count(), 1);
+        assert!(line.ends_with('\n'));
+
+        log.sample(&world, 16.9, feet);
+        assert!(rx.try_recv().is_err());
+        log.sample(&world, 17.0, feet);
+        assert_eq!(rx.try_recv().unwrap().time, 17.0);
+        log.sample(&world, 90.0, feet);
+        assert_eq!(rx.try_recv().unwrap().time, 90.0);
+        log.sample(&world, 90.1, feet);
+        assert!(rx.try_recv().is_err());
+    }
+}

@@ -22,6 +22,7 @@
 //! list of missing files (see `systems/ASSETS.md`).
 
 mod companions;
+mod memory_log;
 mod pets;
 mod spell_check;
 mod harbour_check;
@@ -2481,6 +2482,7 @@ fn prepare_play(
     // The top bar: a button per window (top_bar.rs); its icons are checked here.
     let top_bar = TopBar::new(&root().join("ui"))?;
     // The cheat menu (Ctrl+Shift+F12, cheat_ui.rs): every testing power.
+    let mut memory_log = memory_log::MemoryLog::default();
     let mut cheat_ui = CheatUi::new(std::path::PathBuf::from(HITCH_LOG));
     // Its Library: the named items, mobs and abilities, from the rules as loaded.
     let library = solvane_game::library::Library::build(rules);
@@ -3892,14 +3894,10 @@ fn prepare_play(
         }
         // Inside a dungeon the eye opens up less than outside (its looks
         // file), so the dark between two fires stays dark.
-        let inside = continent
-            .dungeons
-            .iter()
-            .zip(&dungeon_looks)
-            .find(|(w, _)| {
-                w.open((feet + Vec3::Y).to_array()) > 0.0
-                    && continent.height(feet.x, feet.z) - feet.y > 6.0
-            })
+        let carved = continent.dungeons.iter().zip(&dungeon_looks)
+            .find(|(w, _)| w.open((feet + Vec3::Y).to_array()) > 0.);
+        let inside = carved
+            .filter(|_| continent.height(feet.x, feet.z) - feet.y > 6.0)
             .map(|(w, looks)| (w.is_walk_in(), looks.eye_brighter_stops));
         // A belt lantern and one local fire suffice in a small enclosed cave.
         // Do not pay for distant town lamp shadows through the roof.
@@ -3919,6 +3917,8 @@ fn prepare_play(
             world.set_eye_adaptation(Some(eye.compensation(dark)?));
         }
         parts.mark(world, "moving");
+        memory_log.sample(world, now, feet);
+        parts.mark(world, "memory sample");
         // (A town at the far end of a portal is seen through it: it comes in the same way.)
         let mut near_towns = vec![feet];
         near_towns.extend(doorways.far_eyes());
@@ -5407,19 +5407,28 @@ fn prepare_play(
         }
         // The minimap over the HUD, or the map screen instead of it.
         if !inv_ui.open && !hide_hud {
+            let floor = if map_ui.open {
+                None
+            } else {
+                let room = world.room_at(feet + Vec3::Y).is_some()
+                    || (cam.indoors > 0.5 && sounds.town_at(feet).1.is_some());
+                solvane_game::world_map::Floor::at(&host, feet.to_array(), carved.map(|(w, _)| w), room)
+            };
             let party: Vec<[f32; 2]> = host
                 .players()
-                .filter(|(p, _)| *p != who)
+                .filter(|(p, a)| *p != who && floor.as_ref().is_none_or(|f| f.shows(a.feet)))
                 .map(|(_, a)| [a.feet[0], a.feet[2]])
                 .collect();
             let foes: Vec<[f32; 2]> = host
                 .mobs()
-                .filter(|m| !m.gone && m.dead_since.is_none() && !m.underground)
+                .filter(|m| !m.gone && m.dead_since.is_none())
+                .filter(|m| (m.feet[0] - feet.x).hypot(m.feet[2] - feet.z) < 520.0)
+                .filter(|m| floor.as_ref().map_or(!m.underground, |f| f.shows(m.feet)))
                 .map(|m| [m.feet[0], m.feet[2]])
-                .filter(|f| (f[0] - feet.x).hypot(f[1] - feet.z) < 520.0)
                 .collect();
             let people: Vec<MapPerson> = (folk.givers().iter())
                 .filter(|g| (g.feet.x - feet.x).hypot(g.feet.z - feet.z) < 520.0)
+                .filter(|g| floor.as_ref().is_none_or(|f| f.shows(g.feet.to_array())))
                 .filter_map(|g| MapPerson::new(&quest_book, &g.id, [g.feet.x, g.feet.z], my_hall))
                 .collect();
             let walk = view::hud(&host, who);
@@ -5440,7 +5449,7 @@ fn prepare_play(
                     world.check("the world map shows its land", map_ui.tiles_shown() > 0);
                 }
             } else if view::combat(&host, who).is_some() {
-                map_ui.minimap(frame, &charting, &mv);
+                map_ui.minimap(frame, &charting, &mv, floor.as_ref());
             }
             world.report("map_tiles_shown", map_ui.tiles_shown());
             world.report("map_attractions", map_ui.attractions.len());
@@ -6318,10 +6327,7 @@ fn prepare_play(
         // far off: the land streams round the camera there, not the player.)
         if shot_herd.is_none() && shot_cat.is_none() && !camp_eye_away {
             // (On it, or under it in a dungeon's air.)
-            let in_dungeon = continent
-                .dungeon_at(feet.x, feet.z)
-                .is_some_and(|w| w.open((feet + Vec3::Y).to_array()) > 0.0);
-            let on_land = feet.y > ground - 0.6 || in_dungeon;
+            let on_land = feet.y > ground - 0.6 || carved.is_some();
             if !on_land && !land_gap_told {
                 // Where it first went wrong, for the verify report.
                 land_gap_told = true;

@@ -433,8 +433,11 @@ steps wait for workers. For ordinary timing leave `ENGINE_VERIFY`,
 ## What a run leaves behind
 
 - **`hitch.log`** in the folder the game runs from (`game\` for verify runs): every frame of 25 ms
-  or more with its slow steps and the main thread's CPU time per phase. After loading it should be
-  empty. See "The main thread stays clear of heavy work" in `AGENTS.md`.
+  or more with its slow steps and the main thread's CPU time per phase. After loading there should be
+  no new `HITCH` entries. Every 15 seconds a `MEMORY` line samples position, renderer frame,
+  driver usage and budget, buffers, textures, models and geometry pages. Compare returns to
+  the same location after streaming settles. Mesh and character totals overlap the buffer
+  and texture totals. See "The main thread stays clear of heavy work" in `AGENTS.md`.
   Search for `WARNING sustained slowdown` to find repeated stalls. Engine warns once
   when two consecutive blocks of 60 gameplay frames each contain at least 12 slow
   frames. Two blocks with fewer than six each rearm it. The summary describes the
