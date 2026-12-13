@@ -2409,7 +2409,7 @@ fn prepare_play(
         rig.baked,
         rig.bake_s
     );
-    let mut combat_hud = CombatHud::load(&root().join("ui"))?;
+    let mut combat_hud = CombatHud::load(&root().join("ui"), &creature_models.looks)?;
     let item_looks = Some(
         solvane_game::items_look::ItemLooks::load(root().join("../data/looks/items.json"))
             .map_err(bad)?,
@@ -5125,13 +5125,16 @@ fn prepare_play(
         {
             let walk = view::hud(&host, who);
             let party = view::party(&host, who);
-            let target_model = v
-                .target
-                .as_ref()
-                .and_then(|t| {
-                    mob_bodies.get(&t.unit).map(|b| b.model.as_str())
-                        .or_else(|| pets.model(t.unit))
-                });
+            let target_model = v.target.as_ref().and_then(|t| {
+                mob_bodies
+                    .get(&t.unit)
+                    .map(|b| b.model.as_str())
+                    .or_else(|| pets.model(t.unit))
+                    .or_else(|| {
+                        host.mob(t.unit)?.wild.as_ref()?;
+                        wildlife.unit_model(t.unit).map(|(model, _)| model)
+                    })
+            });
             let hud_t0 = std::time::Instant::now();
             // Each socket of the bar shown, as an index into the view's abilities.
             let bar_at: Vec<Option<usize>> = bar_ids

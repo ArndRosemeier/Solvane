@@ -1145,19 +1145,24 @@ impl Wildlife {
         self.bodies.contains_key(&unit)
     }
 
-    /// How tall a wild animal's unit stands and half its length, metres
-    /// (for clicking it and for the numbers over its head). `None` when the
-    /// unit is not one of the animals drawn here.
-    pub fn unit_size(&self, unit: UnitId) -> Option<(f32, f32)> {
-        let (animal, scale) = match self.bodies.get(&unit) {
-            Some(b) => (b.animal.as_str(), b.scale),
+    /// The actual model and scale, whether in a herd or drawn individually.
+    pub fn unit_model(&self, unit: UnitId) -> Option<(&str, f32)> {
+        match self.bodies.get(&unit) {
+            Some(b) => Some((b.animal.as_str(), b.scale)),
             None => self
                 .groups
                 .values()
                 .flat_map(|g| g.beasts.iter())
                 .find(|b| b.unit == Some(unit))
-                .map(|b| (b.animal.as_str(), 1.0))?,
-        };
+                .map(|b| (b.animal.as_str(), 1.0)),
+        }
+    }
+
+    /// How tall a wild animal's unit stands and half its length, metres
+    /// (for clicking it and for the numbers over its head). `None` when the
+    /// unit is not one of the animals drawn here.
+    pub fn unit_size(&self, unit: UnitId) -> Option<(f32, f32)> {
+        let (animal, scale) = self.unit_model(unit)?;
         let (h, half) = *self.sizes.get(animal)?;
         Some((h * scale, half * scale))
     }

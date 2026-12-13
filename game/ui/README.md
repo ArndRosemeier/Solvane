@@ -46,8 +46,10 @@ for creatures) for the painted style.
   light from the side, soft dark painterly background, in the same painterly style as the
   second picture. Square, centred. No text, no frame." (Ashpelt adds its grey fur and slate-blue
   paint; the bone cackler keeps its antlered skull.) `combat_hud::Portraits` indexes portraits
-  at load time. The target frame prefers the exact model, then art named for the creature ID,
-  then its people's portrait. If none exists it shows a gold target reticle
+  at load time. The target frame prefers the exact model, then its underlying GLB file stem
+  (including hyphens), then art named for the creature ID, then its people's portrait.
+  The second slate gargoyle and giant canyon scorpion share their original paintings unless
+  given their own. If no painting exists the frame shows a gold target reticle
   (`icons/abilities/ranger/hunters_mark.webp`). Add a painting under the model ID to replace it.
 
 ## The augment screen (2026-12-10)

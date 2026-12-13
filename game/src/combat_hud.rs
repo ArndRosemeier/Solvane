@@ -84,11 +84,12 @@ const RETICLE: &str = "icons/abilities/ranger/hunters_mark.webp";
 struct Portraits {
     people: BTreeMap<String, String>,
     creatures: BTreeMap<String, String>,
+    aliases: BTreeMap<String, String>,
     players: BTreeMap<String, String>,
 }
 
 impl Portraits {
-    fn load(ui_dir: &Path) -> Self {
+    fn load(ui_dir: &Path, looks: &crate::encounters::CreatureLooks) -> Self {
         let index = |folder: &str| {
             let path = format!("img/portraits/{folder}");
             let mut found = BTreeMap::new();
@@ -102,16 +103,40 @@ impl Portraits {
             }
             found
         };
+        // Use the very file the renderer loads, including renamed variants,
+        // without reading any models or duplicating textures in the preload.
+        let mut aliases = BTreeMap::new();
+        for (id, model) in &looks.models {
+            let path = model.path(id, Path::new(""), Path::new(""));
+            let Some(stem) = path.file_stem().and_then(|s| s.to_str()) else {
+                continue;
+            };
+            let source = match stem {
+                "creature_slate_gargoyle_v2" => "creature_slate_gargoyle",
+                "creature_canyon_scorpion_giant" => "creature_canyon_scorpion",
+                _ => stem,
+            };
+            if source != id {
+                aliases.insert(id.clone(), source.to_owned());
+            }
+        }
         Self {
             people: index("people"),
             creatures: index("creatures"),
+            aliases,
             players: index("player"),
         }
     }
 
     fn target(&self, model: Option<&str>, creature: Option<&str>, people: Option<&str>) -> &str {
         model
-            .and_then(|m| self.creatures.get(m))
+            .and_then(|m| {
+                self.creatures.get(m).or_else(|| {
+                    self.aliases
+                        .get(m)
+                        .and_then(|source| self.creatures.get(source))
+                })
+            })
             .or_else(|| creature.and_then(|id| self.creatures.get(id)))
             .or_else(|| people.and_then(|id| self.people.get(id)))
             .map_or(RETICLE, String::as_str)
@@ -183,7 +208,7 @@ fn hide_list(ui_dir: &Path) -> Vec<String> {
 }
 
 impl CombatHud {
-    pub fn load(ui_dir: &Path) -> EngineResult<Self> {
+    pub fn load(ui_dir: &Path, looks: &crate::encounters::CreatureLooks) -> EngineResult<Self> {
         Ok(CombatHud {
             skin: UiSkin::load(ui_dir.join("skin.json"))?,
             icons: BTreeMap::new(),
@@ -192,7 +217,7 @@ impl CombatHud {
             calm_s: 99.0,
             was_meditating: false,
             portrait: RETICLE.into(),
-            portraits: Portraits::load(ui_dir),
+            portraits: Portraits::load(ui_dir, looks),
             items: None,
             hide_out_of_combat: hide_list(ui_dir),
         })
@@ -888,10 +913,16 @@ mod tests {
     #[test]
     fn target_portraits_use_the_actual_model_then_kind_or_people_then_a_reticle() {
         let root = Path::new(env!("CARGO_MANIFEST_DIR"));
-        let portraits = Portraits::load(&root.join("ui"));
         let looks =
             crate::encounters::CreatureLooks::load(&root.join("../data/looks/creatures.json"))
                 .unwrap();
+        let portraits = Portraits::load(&root.join("ui"), &looks);
+        let missing: Vec<_> = looks
+            .models
+            .keys()
+            .filter(|model| portraits.target(Some(model), None, None) == RETICLE)
+            .collect();
+        assert!(missing.is_empty(), "Missing model portraits {missing:?}");
         let image = |kind, variant: usize| {
             let model = &looks.models_of(kind).unwrap()[variant];
             portraits.target(Some(model), Some(kind), None)
@@ -908,11 +939,18 @@ mod tests {
             image("redjaw_pup", 0),
             "img/portraits/creatures/creature_redjaw_pup.webp"
         );
-        for kind in ["wharf_rat", "warthog_piglet", "grey_timber_wolf"] {
-            let path = image(kind, 0);
-            assert!(
-                !path.contains("gnoll") && !path.contains("player"),
-                "{kind} got {path}"
+        for (model, expected) in [
+            ("starter-boar-piglet", "starter-boar-piglet"),
+            ("starter-field-rat", "creature_wharf_rat"),
+            ("deep-den-rare", "grey-wolf"),
+            ("starter-warthog-piglet", "warthog"),
+            ("creature_slate_gargoyle_v2", "creature_slate_gargoyle"),
+            ("creature_canyon_scorpion_giant", "creature_canyon_scorpion"),
+        ] {
+            assert_eq!(
+                portraits.target(Some(model), None, None),
+                format!("img/portraits/creatures/{expected}.webp"),
+                "{model}"
             );
         }
         assert_eq!(
