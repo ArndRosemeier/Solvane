@@ -191,18 +191,23 @@ retains its stance, and returns beside you without an old target on login.
 The six buttons send `Intent::Pet` to the host. A companion has a player
 seat and makes its own decisions in response to party chat.
 
-## Wizard meditation
+## Class reserves and meditation
 
-With a Wizard, spend some mana, leave combat and stand still. Click the beads
-beside the blue mana crescent or press Enter, type `/meditate` or `/sit` and
-press Enter again. The beads light up, a log line appears and mana recovers
+Every class uses the same refill curve. At half reserves the rate is 28.75%
+of the full rate. At empty it is 5%. An instant occupies the hands for 0.4 s.
+Try a string of instant attacks and compare the time to refill with a slower
+rotation. Check in-combat Focus separately from its out-of-combat decay.
+
+With any class, spend some of the main pool, leave combat and stand still.
+Click the beads beside the resource crescent or press Enter, type `/meditate` or `/sit` and
+press Enter again. The beads light up, a log line appears and the pool recovers
 faster. Either command or another click ends meditation. Moving, casting,
 taking damage, dying or entering combat also ends it. The commands work solo
 and in a group and never appear in party chat.
 
 For a headless check send `Intent::Meditate` through `Host::apply_intent`.
-Read `view::combat(...).unwrap().meditation` for the resulting state. Wizards
-have `Some(true)` or `Some(false)`, other classes have `None`. Check refusal
+Read `view::combat(...).unwrap().meditation` for the resulting state. Players
+have `Some(true)` or `Some(false)`. Check refusal
 while in combat and automatic cancellation after moving.
 
 ## Party chat and Bram

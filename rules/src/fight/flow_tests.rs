@@ -39,6 +39,32 @@ fn setup(level: u32) -> (Fight<'static>, UnitId, UnitId) {
 }
 
 #[test]
+fn repeat_strikes_spend_endurance_without_an_individual_timer() {
+    let r = rules();
+    let mut f = Fight::new(r, 13, r.combat.tick);
+    let p = f.add_unit(
+        r.player_sheet("warrior", "human", 20, gear(20), "normal")
+            .unwrap(),
+        Side::Players,
+        0.,
+    );
+    let m = f.add_unit(
+        r.mob_sheet("gnoll", Rank::Standard, 20, "normal").unwrap(),
+        Side::Mobs,
+        1.,
+    );
+    let strike = "strike_of_iron";
+    assert_eq!(f.use_ability(p, strike, Some(m)), Ok(Used::Instant));
+    assert_eq!(f.unit(p).cooldown_left(strike, f.time()), 0.);
+    let after_one = f.unit(p).pool(Resource::Endurance);
+    assert_eq!(f.use_ability(p, strike, Some(m)), Err(Refused::Busy));
+    assert_eq!(f.unit(p).pool(Resource::Endurance), after_one);
+    f.set_time(0.4);
+    assert_eq!(f.use_ability(p, strike, Some(m)), Ok(Used::Instant));
+    assert!(f.unit(p).pool(Resource::Endurance) < after_one);
+}
+
+#[test]
 fn rapid_darts_share_action_timing_with_readiness_and_guests() {
     let (mut f, p, m) = setup(2);
     let (mut guest, _, _) = setup(2);

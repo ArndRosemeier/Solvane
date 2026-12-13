@@ -265,7 +265,7 @@ impl Refused {
     pub fn message(self) -> &'static str {
         match self {
             Refused::Meditation => {
-                "Wizards can meditate while still, out of combat and between casts"
+                "Meditate while still, out of combat and between actions"
             }
             Refused::NeedsKey => "You need the key",
             Refused::NoPet => "You need a living pet",
@@ -2563,18 +2563,21 @@ mod tests {
         let bytes = serde_json::to_vec(&Intent::Meditate).unwrap();
         h.apply_intent(who, serde_json::from_slice(&bytes).unwrap());
         assert_eq!(crate::view::combat(&h, who).unwrap().meditation, Some(true));
-        assert_eq!(crate::view::combat(&h, other).unwrap().meditation, None);
+        assert_eq!(crate::view::combat(&h, other).unwrap().meditation, Some(false));
         h.take_events();
         h.apply_intent(other, Intent::Meditate);
-        assert!(h.take_events().iter().any(|e| matches!(
-            e.event, Event::Refused { who: id, why: Refused::Meditation } if id == other
-        )));
+        assert_eq!(crate::view::combat(&h, other).unwrap().meditation, Some(true));
         h.apply_intent(who, Intent::Meditate);
         assert_eq!(
             crate::view::combat(&h, who).unwrap().meditation,
             Some(false)
         );
         assert!(h.take_events().is_empty());
+        h.fight.engage();
+        h.apply_intent(other, Intent::Meditate);
+        assert!(h.take_events().iter().any(|e| matches!(
+            e.event, Event::Refused { who: id, why: Refused::Meditation } if id == other
+        )));
     }
 
     #[test]

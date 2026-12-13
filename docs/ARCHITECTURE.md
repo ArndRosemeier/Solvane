@@ -11,7 +11,6 @@
 | Place and animate camp walkers | `CampPlan::fit_spots`, `Host::life_tick`, `MobStride::advance` | `stalled_scout_releases_its_spot_and_resumes_a_real_walk`, `mob_stride_rejects_jitter_and_pushes_but_tracks_walk_and_run` |
 | Plant across a dungeon entrance | `Land::excavated` | `excavated_surface_rejects_all_foliage_but_keeps_the_tunnel_roof` |
 | Place and route walkers on Keep stairs | `Site::stair_floor` feeds `BuiltCover::stepped` and `Host::route_steer` | `both_flights_end_at_the_same_restore_height`, `a_guest_routes_around_a_wall_but_respects_wait` |
-| Change passive class resource recovery | `Recovery::new` in rules/src/fight.rs powers live ticks and rest estimates | `every_class_spends_reserves_and_passive_pools_slow_down_together` |
 | Wake a perched mob | `CreatureModels::mob_graph` and `Awakening::show` | `sentry_wakes_once_yields_to_combat_and_resets_only_at_home` |
 | Generate a starter dungeon | `Warren::hollows` → `EncountersFile::dungeon_camps` | `every_starter_has_distinct_seeded_connected_hollows` |
 | Unlock a dungeon gate, pull a sluice or claim a cache | `Intent::Interact` → `Host::interact` | `bars_admit_sight_but_reject_reach_and_open_only_from_inside`, `a_split_party_can_finish_after_the_seal_finder_disconnects`, `a_sluice_survives_rejoin_without_rearming_its_cache` |
@@ -32,7 +31,7 @@
 | Price a spell and preview readiness | `Combat::cost_at` and `Fight::ability_states` | `teaching_a_spell_early_can_preserve_its_later_mana_cost`, `slot_readiness_matches_scaled_cost_and_only_checks_sight_once` |
 | Restore an owned summon | `Fight::restore_pet` | `pet_save_restores_only_the_current_living_summon` |
 | Checkpoint or close a playable character | `automatic_save` -> Save or Save and Quit | `closing_always_requests_save_and_quit_even_between_checkpoints` |
-| Calculate live and predicted mana recovery | `Recovery::new` | `meditation_breaks_on_activity_and_empty_mana_never_stalls` |
+| Calculate live and predicted class resource recovery | `Recovery::new` | `every_class_spends_reserves_and_passive_pools_slow_down_together`, `meditation_breaks_on_activity_and_empty_mana_never_stalls` |
 | Save a visiting character | `Host::character_save` | `guest_keeps_home_and_progress_across_autosave_and_exit` |
 | Recruit and save local copies | `companions::Roster` | `roster_round_trip_keeps_originals_and_cancels_exit_on_error` |
 | Route window input | Engine `ui.window` | `windows_go_through_ui_window`, `party_chat_keyboard_focus_send_and_cancel` |

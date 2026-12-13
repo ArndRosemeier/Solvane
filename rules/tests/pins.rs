@@ -771,10 +771,12 @@ fn pin_cc_level_caps_and_diminishing_returns() {
     let (mut f, p, m) = cc_fight(&r, "warrior", 30, 25, &spec_abs, 3);
     let mut landed = vec![];
     for (a, s) in &abs {
-        let _ = f.use_ability(p, a, Some(m));
+        f.use_ability(p, a, Some(m)).unwrap();
         if let Some(t) = f.status_remaining(m, s) {
             landed.push(t);
         }
+        // Separate releases, all inside one diminishing-returns window.
+        f.set_time(f.time() + 0.5);
     }
     assert!(
         landed.len() == 3,

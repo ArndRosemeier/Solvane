@@ -750,7 +750,14 @@ impl Rules {
 
     /// Bound refunds once when building the sheet. Use the actual cost after
     /// discounts, price increases and level scaling, independent of pool size.
-    fn limit_flow_refunds(&self, ab: &Ability, level: u32, pool: Resource, maximum: f32, extra: &mut [Effects]) {
+    fn limit_flow_refunds(
+        &self,
+        ab: &Ability,
+        level: u32,
+        pool: Resource,
+        maximum: f32,
+        extra: &mut [Effects],
+    ) {
         let spent: f32 = ab
             .costs
             .iter()
@@ -773,9 +780,11 @@ impl Rules {
             if grant.resource == pool && grant.on == Who::Caster {
                 let refund = grant.amount + grant.pct_of_max * maximum;
                 if refund > 0.0 {
-                    grant.amount = refund.min(left);
-                    grant.pct_of_max = 0.0;
-                    left -= grant.amount;
+                    if refund > left {
+                        grant.amount = left;
+                        grant.pct_of_max = 0.0;
+                    }
+                    left -= refund.min(left);
                 }
             }
         }

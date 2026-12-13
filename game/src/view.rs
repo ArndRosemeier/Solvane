@@ -205,7 +205,7 @@ pub struct CombatView {
     pub hp: (f32, f32),
     /// Living summon, kept separate from the four party seats.
     pub pet: Option<(String, f32)>,
-    /// None when the player has no mana flow, otherwise the host's toggle state.
+    /// None when the player has no reserves, otherwise the host's toggle state.
     pub meditation: Option<bool>,
     /// The main pool (mana, endurance) 0..1, if the class has one.
     pub power: Option<f32>,

@@ -304,7 +304,7 @@ pub struct Unit {
     pub metrics: Metrics,
 }
 
-/// The same rate drives live ticks and the simulator's time to recover.
+/// Construct only via Recovery::new for both live ticks and rest estimates.
 /// At fraction x of a pool, recovery per second is base + gain*x*x.
 struct Recovery {
     base: f32,
@@ -1147,7 +1147,7 @@ impl<'r> Fight<'r> {
         }
     }
 
-    /// Seconds of resting (no campfire) to refill health and mana after a fight.
+    /// Seconds of resting (no campfire) to refill health and starting pools.
     pub fn rest_seconds(&self, id: UnitId) -> f32 {
         let u = &self.units[id];
         let rp = (1.0 + u.sheet.regen_pct + self.stat(id, Stat::RegenPct)).max(0.01);
