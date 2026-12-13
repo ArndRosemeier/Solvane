@@ -307,16 +307,19 @@ struct Recovery {
 }
 
 impl Recovery {
-    fn new(p: &PoolDef, max: f32, mult: f32, combat: bool, meditating: bool) -> Self {
-        let full = if combat {
-            p.regen_combat + p.regen_combat_pct * max
+    fn new(p: &PoolDef, max: f32, mult: f32, combat: Option<(&Combat, u32)>, meditating: bool) -> Self {
+        let full = if let Some((rules, level)) = combat {
+            let rate = p.regen_combat + p.regen_combat_pct * max;
+            // Large gear pools must not make the builder permanently free.
+            // Regeneration bonuses still apply after the base rate is capped.
+            p.flow.as_ref().map_or(rate, |flow| rate.min(flow.combat_cap * rules.mana_scale(level, 1)))
         } else {
             p.regen_rest + p.regen_rest_pct * max
         } * mult;
         let Some(flow) = &p.flow else {
             return Self { base: full, gain: 0. };
         };
-        let extra = if meditating && !combat { flow.meditation_pct * max * mult } else { 0. };
+        let extra = if meditating && combat.is_none() { flow.meditation_pct * max * mult } else { 0. };
         Self { base: full * flow.floor + extra, gain: full * (1. - flow.floor) }
     }
 
@@ -1102,7 +1105,7 @@ impl<'r> Fight<'r> {
         for p in &u.sheet.pools {
             if p.starts_full {
                 let m = self.pool_max(id, p.resource);
-                let rate = Recovery::new(p, m, rp, false, u.meditating);
+                let rate = Recovery::new(p, m, rp, None, u.meditating);
                 t = t.max(rate.seconds_left(u.pool(p.resource), m));
             }
         }
@@ -2889,15 +2892,18 @@ impl<'r> Fight<'r> {
         let dt = self.dt;
         let combat = self.units[id].engaged;
         let rp = (1.0 + self.units[id].sheet.regen_pct + self.stat(id, Stat::RegenPct)).max(0.0);
-        let pools: Vec<PoolDef> = self.units[id].sheet.pools.clone();
-        for p in &pools {
-            let max = self.pool_max(id, p.resource);
-            let rate = Recovery::new(p, max, rp, combat, self.units[id].meditating);
-            let mut v = rate.per_second(self.units[id].pool(p.resource), max) * dt;
-            if !combat {
-                v -= p.decay_rest * dt;
-            }
-            if let Some(cur) = self.units[id].pools.get_mut(&p.resource) {
+        let u = &self.units[id];
+        let in_fight = combat.then_some((&self.rules.combat, u.sheet.level));
+        // Read sheet and pools separately. Never clone the flow data per tick.
+        let u = &mut self.units[id];
+        for p in &u.sheet.pools {
+            let max = u.sheet.pool_max[&p.resource];
+            let rate = Recovery::new(p, max, rp, in_fight, u.meditating);
+            if let Some(cur) = u.pools.get_mut(&p.resource) {
+                let mut v = rate.per_second(*cur, max) * dt;
+                if !combat {
+                    v -= p.decay_rest * dt;
+                }
                 *cur = (*cur + v).clamp(0.0, max);
             }
         }
@@ -3317,6 +3323,9 @@ fn without_target(fx: &Effects) -> Effects {
     }
     f
 }
+
+#[cfg(test)]
+mod flow_tests;
 
 #[cfg(test)]
 mod tests {

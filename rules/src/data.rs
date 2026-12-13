@@ -711,6 +711,10 @@ pub struct Cost {
 }
 
 impl Combat {
+    pub(crate) fn mana_scale(&self, level: u32, reference: u32) -> f32 {
+        self.mana_cost.at(level as f32) / self.mana_cost.at(reference as f32)
+    }
+
     /// Level-adjusted flat cost for both the cast and its preview. Percentage
     /// costs still use the live maximum of the relevant pool at cast time.
     pub fn cost_at(&self, ab: &Ability, cost: &Cost, level: u32) -> Cost {
@@ -723,9 +727,8 @@ impl Combat {
                     scaled.amount = first + t * (cost.amount - first);
                 }
             }
-            let curve = &self.mana_cost;
             let reference = ab.mana_cost_level.unwrap_or(ab.level).max(1);
-            scaled.amount *= curve.at(level as f32) / curve.at(reference as f32);
+            scaled.amount *= self.mana_scale(level, reference);
         }
         scaled
     }
@@ -875,6 +878,8 @@ pub struct PoolDef {
 pub struct ManaFlow {
     pub(crate) floor: f32,
     pub(crate) instant_s: f32,
+    /// Maximum unbuffed mana per second in level-one units.
+    pub(crate) combat_cap: f32,
     pub(crate) meditation_pct: f32,
     pub(crate) dr_kinds: Vec<Cc>,
 }

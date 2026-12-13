@@ -305,6 +305,7 @@ impl Rules {
                         || p.regen_rest_pct <= 0. || p.regen_combat_pct <= 0.
                         || !(0. < flow.floor && flow.floor < 1.)
                         || flow.instant_s < self.combat.tick || flow.meditation_pct <= 0.
+                        || flow.combat_cap <= 0.
                     {
                         return err(format!("{what}: invalid mana flow"));
                     }

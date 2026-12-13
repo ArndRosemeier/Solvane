@@ -1,0 +1,235 @@
+use super::*;
+use crate::{DuelSpec, GearSpec};
+use std::sync::OnceLock;
+
+fn rules() -> &'static Rules {
+    static DATA: OnceLock<Rules> = OnceLock::new();
+    DATA.get_or_init(|| {
+        Rules::load(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data")).unwrap()
+    })
+}
+
+fn gear(ilvl: u32) -> GearSpec {
+    GearSpec {
+        ilvl,
+        rarity: Rarity::Uncommon,
+    }
+}
+
+fn setup(level: u32) -> (Fight<'static>, UnitId, UnitId) {
+    let r = rules();
+    let mut f = Fight::new(r, 13, r.combat.tick);
+    let p = f.add_unit(
+        r.player_sheet("wizard", "human", level, gear(level), "normal")
+            .unwrap(),
+        Side::Players,
+        0.,
+    );
+    let m = f.add_unit(
+        r.mob_sheet("gnoll", Rank::Standard, level, "normal")
+            .unwrap(),
+        Side::Mobs,
+        12.,
+    );
+    f.set_unhurt(m, true);
+    f.set_controlled(p, true);
+    f.set_controlled(m, true);
+    f.set_target(p, m);
+    (f, p, m)
+}
+
+#[test]
+fn rapid_darts_share_action_timing_with_readiness_and_guests() {
+    let (mut f, p, m) = setup(2);
+    let (mut guest, _, _) = setup(2);
+    let ready = |f: &Fight<'_>| {
+        f.ability_states(p)
+            .find(|(a, _)| a.id == "ember_dart")
+            .unwrap()
+            .1
+            .usable
+    };
+    assert!(ready(&f));
+    assert_eq!(f.use_ability(p, "ember_dart", Some(m)), Ok(Used::Instant));
+    assert_eq!(f.unit(p).cooldown_left("ember_dart", f.time()), 0.);
+    assert!(!ready(&f));
+    guest.apply_mirror(p, &f.mirror(p)).unwrap();
+    assert!(!ready(&guest));
+    assert_eq!(f.use_ability(p, "spark_lance", Some(m)), Err(Refused::Busy));
+    let before = f.unit(p).pool(Resource::Mana);
+    for _ in 0..8 {
+        f.step();
+    }
+    assert!(ready(&f));
+    assert!(f.unit(p).pool(Resource::Mana) > before);
+    assert_eq!(f.use_ability(p, "ember_dart", Some(m)), Ok(Used::Instant));
+    assert!(f.unit(p).pool(Resource::Mana) < before - 18.);
+    assert!(f.unit(p).sheet().abilities.iter().all(|a| a.cooldown == 0.));
+}
+
+#[test]
+fn meditation_breaks_on_activity_and_empty_mana_never_stalls() {
+    let (mut f, p, m) = setup(2);
+    let max = f.pool_max(p, Resource::Mana);
+    f.units[p].pools.insert(Resource::Mana, 0.);
+    let wait = f.rest_seconds(p);
+    assert!(wait > 140. && wait < 170.);
+    f.step();
+    let first = f.unit(p).pool(Resource::Mana);
+    assert!(first > 0.);
+    assert!(f.toggle_meditation(p));
+    assert!(f.rest_seconds(p) < 21.);
+    assert!(f.mirror(p).meditating);
+    f.step();
+    assert!(f.unit(p).pool(Resource::Mana) > first * 15.);
+    f.set_pos(p, [1., 0., 0.]);
+    assert!(!f.unit(p).meditating());
+    f.units[p].pools.insert(Resource::Mana, max * 0.9);
+    f.step();
+    assert!(f.unit(p).pool(Resource::Mana) - max * 0.9 > first * 10.);
+    assert!(f.toggle_meditation(p));
+    f.use_ability(p, "spark_lance", Some(m)).unwrap();
+    assert!(!f.unit(p).meditating());
+    f.stop_cast(p);
+    assert!(f.toggle_meditation(p));
+    f.aggro(m, p);
+    assert!(!f.unit(p).meditating());
+    assert!(!f.toggle_meditation(p));
+    assert!(!f.toggle_meditation(m));
+}
+
+#[test]
+fn repeated_utility_needs_charges_or_an_expired_ward() {
+    let (mut f, p, _) = setup(60);
+    assert!(matches!(
+        f.use_ability(p, "harvest_of_the_ley", None),
+        Err(Refused::Cost)
+    ));
+    assert!(matches!(
+        f.use_ability(p, "arcane_counterspell", None),
+        Err(Refused::Requirement)
+    ));
+    f.use_ability(p, "mana_shield", None).unwrap();
+    for _ in 0..9 {
+        f.step();
+    }
+    assert!(matches!(
+        f.use_ability(p, "mana_shield", None),
+        Err(Refused::Requirement)
+    ));
+    f.units[p].pools.insert(Resource::LeyCharge, 3.);
+    f.units[p].pools.insert(Resource::Mana, 0.);
+    f.engage();
+    f.use_ability(p, "harvest_of_the_ley", None).unwrap();
+    for _ in 0..42 {
+        f.step();
+    }
+    assert_eq!(f.unit(p).pool(Resource::LeyCharge), 0.);
+    assert!(f.unit(p).pool(Resource::Mana) >= 56.);
+    assert!(matches!(
+        f.use_ability(p, "harvest_of_the_ley", None),
+        Err(Refused::Cost)
+    ));
+}
+
+#[test]
+#[ignore = "slow: models Wizard recovery from empty and sampled encounters at seven levels"]
+fn wizard_curve_and_duels() {
+    for active in [false, true] {
+        let (mut f, p, _) = setup(2);
+        f.units[p].pools.insert(Resource::Mana, 0.);
+        if active {
+            assert!(f.toggle_meditation(p));
+        }
+        let predicted = f.rest_seconds(p);
+        while f.unit(p).mana_fraction_for_flow().unwrap() < 1. && f.time() < 200. {
+            f.step();
+        }
+        println!(
+            "Meditating {active}: predicted {predicted:.1}s, measured {:.1}s",
+            f.time()
+        );
+        assert!((predicted - f.time()).abs() < 0.3);
+    }
+    for level in [1, 2, 10, 24, 42, 50, 60] {
+        let mut wins = 0;
+        let mut time = 0.;
+        let mut rest = 0.;
+        let mut spent = 0.;
+        let mut stalled = 0;
+        let (f, p, _) = setup(level);
+        let max = f.pool_max(p, Resource::Mana);
+        for seed in 0..40 {
+            let spec = DuelSpec {
+                class: "wizard".into(),
+                race: "human".into(),
+                level,
+                gear: gear(level),
+                family: "gnoll".into(),
+                rank: Rank::Standard,
+                mob_level: level,
+                distance: 28.,
+                difficulty: "normal".into(),
+                room: Some(60.),
+                seed,
+                log: false,
+                aspects: vec![],
+                mastery: None,
+                boss: None,
+                add_after: None,
+                augments: Default::default(),
+            };
+            let result = crate::duel(rules(), &spec).unwrap();
+            wins += result.won as u32;
+            stalled += result.stalemate as u32;
+            time += result.duration;
+            rest += result.rest;
+            spent += result.player.spent.get("Mana").copied().unwrap_or_default();
+        }
+        println!("L{level}: {wins}/40 wins, {stalled} stalemates, {:.1}s, {:.1}/{max:.0} mana spent, {:.1}s rest",time/40.,spent/40.,rest/40.);
+        assert_eq!(stalled, 0);
+    }
+}
+
+#[test]
+fn gear_cannot_pay_for_a_continuous_builder_by_pool_size_alone() {
+    for level in [2, 24, 60] {
+        let (mut f, p, m) = setup(level);
+        let max = f.pool_max(p, Resource::Mana);
+        f.aggro(m, p);
+        f.use_ability(p, "spark_lance", Some(m)).unwrap();
+        for _ in 0..28 {
+            f.step();
+        }
+        let first = f.unit(p).pool(Resource::Mana);
+        assert!(first < max);
+        f.use_ability(p, "spark_lance", Some(m)).unwrap();
+        for _ in 0..28 {
+            f.step();
+        }
+        assert!(f.unit(p).pool(Resource::Mana) < first, "level {level}");
+    }
+}
+
+#[test]
+fn diminishing_returns_limit_repeated_wizard_roots() {
+    let (mut f, p, m) = setup(2);
+    let mut root = f
+        .unit(p)
+        .sheet
+        .abilities
+        .iter()
+        .find(|a| a.id == "glacial_shackles")
+        .unwrap()
+        .effects
+        .statuses[0]
+        .clone();
+    assert_eq!(root.cc, Some(Cc::Root));
+    root.unresistable = true;
+    for _ in 0..4 {
+        f.units[m].statuses.clear();
+        f.apply_status(p, m, &root);
+    }
+    assert!(f.can_move(m));
+    assert_eq!(f.unit(m).dr[&Cc::Root].1, 4);
+}
