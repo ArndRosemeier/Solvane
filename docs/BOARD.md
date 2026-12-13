@@ -16,10 +16,6 @@ Clothing references · [Results](clothing/Clothing-results.md) · [Earlier revie
 | 9 | [Solvane #248](https://github.com/ArndRosemeier/Solvane/issues/248) | On hold | Retain #244 files and steering branch. Arnd will start the next assignment when ready for a combined comparison. |
 | 10 | [Engine #356](https://github.com/ArndRosemeier/Engine/issues/356#issuecomment-7638812257) | Cloud Codex · [PR #359](https://github.com/ArndRosemeier/Engine/pull/359) | Ground cache reuse, fewer detail sets sorted, restored close-ups. `0bea25f` passed CI. Paths released. [Benchmark branch](https://github.com/ArndRosemeier/Engine/compare/f93a92c...8defe2b) for later comparison only. |
 
-| 33 | [Solvane #383](https://github.com/ArndRosemeier/Solvane/issues/383) | Local Astra | codex/vault-keep @ e7dc3d8e · Warren, gate, integration, release and checks. |
-| 34 | [Solvane #383](https://github.com/ArndRosemeier/Solvane/issues/383) | Astra / stone | codex/vault-stone @ e7dc3d8e · Ossuary masonry, still aisle and door art. |
-| 35 | [Solvane #383](https://github.com/ArndRosemeier/Solvane/issues/383) | Astra / baron | codex/vault-baron @ e7dc3d8e · Boss, quests, faction and loot. |
-| 36 | [Solvane #380](https://github.com/ArndRosemeier/Solvane/issues/380) | Astra / flow | codex/vault-flow @ e7dc3d8e · Local water solver and surface. |
 | 38 | [Solvane #406](https://github.com/ArndRosemeier/Solvane/issues/406) | Astra / rules | codex/rune-rules @ e7dc3d8e · Rune data, scaling and rolls. |
 | 39 | [Solvane #406](https://github.com/ArndRosemeier/Solvane/issues/406) | Astra / host | codex/rune-host @ e7dc3d8e · Host, learning, save, party. |
 | 40 | [Solvane #406](https://github.com/ArndRosemeier/Solvane/issues/406) | Astra / ui | codex/rune-ui @ e7dc3d8e · Book, bags, vendor previews. |
