@@ -134,13 +134,62 @@ fn valenport_watches_human_necromancers_of_every_permitted_faith() {
     assert_eq!(
         r.starting_standing("human", "warrior", Some("malakor"), "valenport_guard")
             .unwrap(),
-        -1550.
+        -600.
     );
     assert_eq!(
         r.starting_standing("umbral", "necromancer", Some("morvath"), "valenport_guard")
             .unwrap(),
-        -3000.
+        -600.
     );
+}
+
+#[test]
+fn saved_umbral_necromancers_keep_earned_changes_and_get_passage_once() {
+    let r = rules();
+    let dir = SaveDir::new(PathBuf::new(), r);
+    for deity in r.deities_of("umbral", "necromancer").unwrap() {
+        let old_guard = match deity.as_deref() {
+            None | Some("nyssara") => -1550.,
+            Some("malakor" | "morvath") => -3000.,
+            other => panic!("unexpected faith {other:?}"),
+        };
+        let mut original = r
+            .new_character(
+                &new("Aerith", "umbral", "necromancer", deity.as_deref(), 1.75),
+                "0.379",
+                1,
+            )
+            .unwrap();
+        assert_eq!(original.standing["valenport_guard"], -600.);
+        assert_eq!(original.standing["valenport_yeomanry"], -600.);
+        assert_eq!(original.standing["oakhaven_militia"], old_guard);
+        assert_eq!(original.standing["valenport_merchant_senate"], -1200.);
+        let mut old = original.clone();
+        old.game = "0.378".into();
+        old.standing.insert("valenport_guard".into(), old_guard);
+        old.standing.insert("valenport_yeomanry".into(), -1200.);
+        assert_eq!(
+            dir.decode_character(&old.to_json(), "0.379").unwrap(),
+            original
+        );
+        // Keep changes per faction, including fractional reputation.
+        old.standing
+            .insert("valenport_guard".into(), old_guard + 0.5);
+        original
+            .standing
+            .insert("valenport_guard".into(), old_guard + 0.5);
+        assert_eq!(
+            dir.decode_character(&old.to_json(), "0.379").unwrap(),
+            original
+        );
+        original
+            .standing
+            .insert("valenport_yeomanry".into(), -1200.);
+        assert_eq!(
+            dir.decode_character(&original.to_json(), "0.380").unwrap(),
+            original
+        );
+    }
 }
 
 #[test]

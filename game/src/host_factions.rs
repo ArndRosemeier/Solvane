@@ -775,18 +775,71 @@ mod tests {
     }
 
     #[test]
+    fn every_new_character_can_pass_their_actual_watch_and_road_patrols() {
+        let r = rules();
+        let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+        let starts =
+            solvane_areas::destinations::Starts::load(&root.join("../data"), "veridia").unwrap();
+        let towns = crate::townsfolk::FolkSpec::load(&root).unwrap();
+        for people in r.races.keys() {
+            let town = starts.of(people).unwrap().place.as_deref().unwrap();
+            let guard = &towns.watch[town].creature;
+            let mut defenders = vec![guard.as_str()];
+            match town {
+                "valenport" => {
+                    defenders.extend(["yeomanry_watchman", "valenport_yeoman", "yeoman_bowman"])
+                }
+                "oakhaven" => defenders.extend(["pineward_ranger", "oakhaven_militiaman"]),
+                "brambleford" => defenders.extend(["shire_warden", "shire_warden_bowman"]),
+                "grom_vash" => defenders.extend([
+                    "iron_tusk_outrider",
+                    "iron_tusk_bowman",
+                    "iron_tusk_war_shaman",
+                ]),
+                _ => panic!("check the roads around new start {town}"),
+            }
+            for class in r.classes_of(people).unwrap() {
+                for deity in r.deities_of(people, class).unwrap() {
+                    for &creature in &defenders {
+                        let faction = r.creature(creature).unwrap().faction.as_deref().unwrap();
+                        let v = r
+                            .starting_standing(people, class, deity.as_deref(), faction)
+                            .unwrap();
+                        assert!(
+                            matches!(
+                                r.tier_of(v).guards,
+                                Guards::Watch | Guards::Ignore | Guards::Aid
+                            ),
+                            "{people} {class} {deity:?} starts at {v} with {creature} near {town}"
+                        );
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
     fn human_necromancers_can_pass_the_watch_until_they_earn_hostility() {
+        check_necromancer("human");
+    }
+
+    #[test]
+    fn umbral_necromancers_can_pass_the_watch_until_they_earn_hostility() {
+        check_necromancer("umbral");
+    }
+
+    fn check_necromancer(people: &str) {
         use super::super::Publisher;
         use solvane_rules::data::Rank;
         use solvane_rules::save::{Body, Look, NewCharacter};
 
         let r = rules();
-        let gods = r.deities_of("human", "necromancer").unwrap();
+        let gods = r.deities_of(people, "necromancer").unwrap();
         assert!(!gods.is_empty());
         for deity in gods {
             let character = NewCharacter {
                 name: "Lorenzo".into(),
-                people: "human".into(),
+                people: people.into(),
                 class: "necromancer".into(),
                 deity,
                 look: Look {

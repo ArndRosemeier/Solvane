@@ -1,6 +1,9 @@
 # Changelog
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
+## 0.379 (2026-12-13)
+- Starter guards and road patrols let all new characters pass, including Umbral necromancers in Valenport. On older saves, only exact hostile starting scores change. The watch still responds to lost standing. (#428)
+
 ## 0.378 (2026-12-13)
 - Mapped rivers keep their depth as you travel upstream. Currents carry across streaming steps and water above the normal level can still flood and drain. (#425)
 - Engine 0.326 includes GPU buffer retirement for unused instance and geometry pages, even when a drawing pass is skipped. (#422)

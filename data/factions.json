@@ -1,5 +1,5 @@
 {
-  "note": "Standing starts with race, class and deity. Local starts replace that sum for the listed factions only. The through_0_311 values identify unchanged starts on older characters. Kills and quests move standing with the faction, its allies and its enemies.",
+  "note": "Standing starts with race, class and deity. Local starts replace that sum for the listed factions only. The watch and road patrol tolerate newcomers in their starting town. Each original score identifies an unchanged start in saves through that release number. Kills and quests move standing with the faction, its allies and its enemies.",
   "range": {
     "min": -3000,
     "max": 2000
@@ -331,28 +331,144 @@
   "local_starts": [
     {
       "race": "human",
-      "class": "necromancer",
+      "classes": ["necromancer"],
       "deities": [null, "nyssara"],
+      "through": 311,
       "factions": {
-        "valenport_guard":    { "through_0_311": 500, "value": -300 },
-        "valenport_yeomanry": { "through_0_311": 850, "value": -300 }
+        "valenport_guard": { "original": 500, "value": -300 },
+        "valenport_yeomanry": { "original": 850, "value": -300 }
       }
     },
     {
       "race": "human",
-      "class": "necromancer",
+      "classes": ["necromancer"],
       "deities": ["malakor", "morvath"],
+      "through": 311,
       "factions": {
-        "valenport_guard":    { "through_0_311": -1900, "value": -600 },
-        "valenport_yeomanry": { "through_0_311": 850,   "value": -600 }
+        "valenport_guard": { "original": -1900, "value": -600 },
+        "valenport_yeomanry": { "original": 850, "value": -600 }
       }
     },
     {
       "race": "human",
-      "class": "necromancer",
+      "classes": ["necromancer"],
       "deities": ["nyssara"],
+      "through": 311,
       "factions": {
-        "order_of_the_dawnwarden": { "through_0_311": -800, "value": -600 }
+        "order_of_the_dawnwarden": { "original": -800, "value": -600 }
+      }
+    },
+    {
+      "race": "human",
+      "classes": ["warrior", "cleric", "rogue", "monk", "bard", "wizard"],
+      "deities": ["malakor", "morvath"],
+      "through": 378,
+      "factions": {
+        "valenport_guard": { "original": -1550, "value": -600 }
+      }
+    },
+    {
+      "race": "giantkin",
+      "classes": ["warrior", "shaman", "monk"],
+      "deities": ["malakor"],
+      "through": 378,
+      "factions": {
+        "oakhaven_militia": { "original": -2400, "value": -600 }
+      }
+    },
+    {
+      "race": "giantkin",
+      "classes": ["shadowknight"],
+      "deities": ["malakor"],
+      "through": 378,
+      "factions": {
+        "oakhaven_militia": { "original": -2750, "value": -600 }
+      }
+    },
+    {
+      "race": "goblin",
+      "classes": ["warrior", "shaman", "rogue", "wizard", "magician", "enchanter"],
+      "deities": ["malakor"],
+      "through": 378,
+      "factions": {
+        "valenport_guard": { "original": -2700, "value": -600 }
+      }
+    },
+    {
+      "race": "goblin",
+      "classes": ["necromancer"],
+      "deities": ["malakor"],
+      "through": 378,
+      "factions": {
+        "valenport_guard": { "original": -3000, "value": -600 }
+      }
+    },
+    {
+      "race": "drakeborn",
+      "classes": ["warrior", "shadowknight", "shaman", "monk", "wizard", "magician", "necromancer"],
+      "deities": ["malakor"],
+      "through": 378,
+      "factions": {
+        "valenport_guard": { "original": -3000, "value": -600 }
+      }
+    },
+    {
+      "race": "drakeborn",
+      "classes": ["necromancer"],
+      "deities": [null],
+      "through": 378,
+      "factions": {
+        "valenport_guard": { "original": -950, "value": -600 }
+      }
+    },
+    {
+      "race": "umbral",
+      "classes": ["shadowknight"],
+      "deities": ["nyssara"],
+      "through": 378,
+      "factions": {
+        "valenport_guard": { "original": -1550, "value": -600 },
+        "valenport_yeomanry": { "original": -1200, "value": -600 }
+      }
+    },
+    {
+      "race": "umbral",
+      "classes": ["shadowknight", "cleric", "rogue", "wizard", "magician", "enchanter", "necromancer"],
+      "deities": ["morvath", "malakor"],
+      "through": 378,
+      "factions": {
+        "valenport_guard": { "original": -3000, "value": -600 },
+        "valenport_yeomanry": { "original": -1200, "value": -600 }
+      }
+    },
+    {
+      "race": "umbral",
+      "classes": ["cleric"],
+      "deities": ["nyssara"],
+      "through": 378,
+      "factions": {
+        "valenport_guard": { "original": -1200, "value": -600 },
+        "valenport_yeomanry": { "original": -1200, "value": -600 }
+      }
+    },
+    {
+      "race": "umbral",
+      "classes": ["rogue", "wizard", "magician", "enchanter"],
+      "deities": [null, "nyssara"],
+      "through": 378,
+      "factions": {
+        "valenport_guard": { "original": -1200, "value": -600 },
+        "valenport_yeomanry": { "original": -1200, "value": -600 }
+      }
+    },
+    {
+      "race": "umbral",
+      "classes": ["necromancer"],
+      "deities": [null, "nyssara"],
+      "through": 378,
+      "factions": {
+        "valenport_guard": { "original": -1550, "value": -600 },
+        "valenport_yeomanry": { "original": -1200, "value": -600 }
       }
     }
   ],
