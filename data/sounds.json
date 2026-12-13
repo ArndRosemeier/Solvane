@@ -750,7 +750,11 @@
       "torch": {"loop": "ambience/torch", "hear_m": 12},
       "fountain": {"loop": "ambience/fountain", "hear_m": 30},
       "brook": {"loop": "ambience/brook", "hear_m": 30},
-      "travel_node": {"loop": "portal/node", "hear_m": 30}
+      "travel_node": {"loop": "portal/node", "hear_m": 30},
+      "wonder_bell": {"hear_m": 28, "spots": [{"set": "ambience/bell", "every_s": [16.0, 32.0]}]},
+      "wonder_seam": {"loop": "portal/hum_ley", "hear_m": 24},
+      "wonder_root": {"loop": "ambience/bed_wood_day", "hear_m": 24},
+      "wonder_vent": {"loop": "ambience/fire_forge", "hear_m": 26}
     }
   }
 }

@@ -7,10 +7,11 @@ use engine::prelude::*;
 use serde::Deserialize;
 use solvane_areas::continent::Continent;
 use solvane_areas::dungeon::{Bridge, FrameSpot, LightKind, LightSpot, Pool, Warren};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 mod hollow;
+pub(crate) use hollow::in_route;
 pub mod keep;
 mod webs;
 
@@ -367,12 +368,15 @@ fn glow(e: f32) -> SurfaceMaterial {
 /// it: a torch prop at each tunnel light, a brazier at each chamber light,
 /// timber frames across the tunnels and the pieces placed by hand.
 /// `land`: the land's height, for pieces that stand outside.
+/// `suppressed_braziers`: chamber ids whose default chamber braziers are
+/// omitted (driven by `suppress_braziers` in `data/wonders.json`).
 pub fn spawn_dungeon(
     world: &mut World,
     warren: &Warren,
     looks: &DungeonLooks,
     props: &DungeonProps,
     land: &dyn Fn(f32, f32) -> f32,
+    suppressed_braziers: &BTreeSet<String>,
 ) -> EngineResult<DungeonShown> {
     if !props.pending.is_empty() {
         return Err(bad(
@@ -413,7 +417,7 @@ pub fn spawn_dungeon(
     // The flames' and coals' glow: one small shape, many places.
     let mut flames: Vec<Place> = vec![];
     let mut coals: Vec<Place> = vec![];
-    let spots = warren.light_spots();
+    let spots = warren.light_spots_without_braziers(suppressed_braziers);
     let mut fixtures = vec![];
     for (k, s) in spots.iter().enumerate() {
         let LightSpot {

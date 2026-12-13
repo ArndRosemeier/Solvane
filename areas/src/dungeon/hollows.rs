@@ -112,6 +112,16 @@ impl Warren {
             .collect()
     }
 
+    /// Builds every hollow in `path` on flat ground at `ground` m, without
+    /// loading a continent (fast tests and offline geometry checks).
+    pub fn hollows_flat(path: &Path, ground: f32) -> Result<Vec<Self>, WarrenError> {
+        let book = Book::read(path)?;
+        book.sites
+            .iter()
+            .map(|s| s.build(&book.recipes[&s.theme], ground))
+            .collect()
+    }
+
     /// Keep outdoor camps and their wander paths off the cut and raised rock.
     pub fn hollow_exclusion(&self, x: f32, z: f32) -> bool {
         self.hollow.is_some() && self.near_yard(x, z, 76.)

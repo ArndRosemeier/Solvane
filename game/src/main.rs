@@ -1693,8 +1693,10 @@ fn prepare_play(
         let file = wonders_file.clone();
         let built = keep_rules.clone();
         let warrens = continent.dungeons.clone();
+        let props_dir = root().join("assets/props");
         engine::parallel::spawn_background("wonders", move || {
-            solvane_game::wonders::prepare(&file, &warrens)?.with_built_site(&file, &built)
+            solvane_game::wonders::prepare_with_props(&file, &warrens, Some(&props_dir))?
+                .with_built_site(&file, &built)
         })
         .map_err(|e| bad(format!("wonders thread: {e}")))?
     };
@@ -3208,10 +3210,15 @@ fn prepare_play(
                 .zip(&dungeon_looks)
                 .zip(&dungeon_props)
             {
-                let shown =
-                    solvane_game::dungeon::spawn_dungeon(world, w, looks, models, &|x, z| {
-                        continent.height(x, z)
-                    })?;
+                let suppressed = wonders_file.suppressed_chambers_for(w.id());
+                let shown = solvane_game::dungeon::spawn_dungeon(
+                    world,
+                    w,
+                    looks,
+                    models,
+                    &|x, z| continent.height(x, z),
+                    &suppressed,
+                )?;
                 hinges.install(world, w)?;
                 lamps += shown.lamps.len();
                 props += shown.props;
@@ -3235,6 +3242,9 @@ fn prepare_play(
                     prepared,
                     continent.dungeons.clone(),
                 )?;
+                for (kind, at) in w.sound_emitters() {
+                    sounds.add_emitter(kind, *at);
+                }
                 charting.add_places(w.map_places());
                 world.report("wonders", w.sites.len());
                 wonders = Some(w);

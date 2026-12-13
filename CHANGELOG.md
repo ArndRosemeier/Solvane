@@ -1,6 +1,9 @@
 # Changelog
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
+## 0.359 (2026-12-13)
+- **Starter Hollows Wonders.** All eight Starter Hollows now hold a named Wonder to discover, map and save—Saltwick Cut (*The Brine-Glass Skylight*), Bellkeeper's Rest (*The Drowned Belfry*), Briarjaw Hollow (*The Lantern-Cap Fall*), The Copper Lode (*The Singing Seam*), Silkroot Grotto (*The Dew-Bell Canopy*), Greybough Deep (*The Heart-Root Vault*), The Ash Vault (*The Concord Astrolabe*) and Emberweb Rift (*The Cinder-Loom*)—with eight new sepia ink plates, reusable daylight shaft, shallow phantom-star pool, mist, wall prop, root cathedral, Concord mural, breathing thermal vent and ambient sound parts, data-driven chamber brazier suppression, 70 m sleep culling, and a paginated *Wonders of Veridia* book scaling cleanly past twelve entries. (#384, #376)
+
 ## 0.358 (2026-12-13)
 - **Duskhollow creature study.** Studies of the courtyard's bog-stained men-at-arms and stone gargoyles at 8, 16 and 30 m in rain and torchlight, with concept views and paint-over targets. A new study scene renders them. Today a gargoyle statue and an awake gargoyle look the same, and the men-at-arms are hard to see. The proposed fixes are a perch pose and wake clip, glowing eyes, and a helm and tabard variant. Game data is unchanged. (#375)
 

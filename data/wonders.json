@@ -1,5 +1,5 @@
 {
-  "note": "Wonders: places people go to for what they see, not only for loot (Arnd 2026-12-11). KINDS say how a wonder looks, lights and is written up; PLACES put one somewhere. A place inside a carved dungeon or delve names its `dungeon` (data/dungeons id) and `chamber` (a chamber piece); parts are laid by rules from the rock itself (Warren::open), so they follow a re-carve. Finding one (being within found_m with a clear line) marks it on the map, writes it into the Wonders of Veridia book (key U) and gives its xp once. Colours are sRGB. Engine: living_lights (jellies, wisps, glow-worms), minerals (veins, geodes, crystals). Code: game/src/wonders.rs; systems/WONDERS.md.",
+  "note": "Wonders: places people go to for what they see, not only for loot (Arnd 2026-12-11). KINDS say how a wonder looks, lights and is written up; PLACES put one somewhere. A place inside a carved dungeon or delve names its `dungeon` (data/dungeons id) and `chamber` (a chamber piece); parts are laid by rules from the rock itself (Warren::open), so they follow a re-carve. Finding one (being within found_m with a clear line) marks it on the map, writes it into the Wonders of Veridia book (key U) and gives its xp once. Colours are sRGB. Engine: living_lights (jellies, wisps, glow-worms), minerals (veins, geodes, crystals), local_fog, fx_volumes, decals, fx_roots, vegetation/ivy. Code: game/src/wonders.rs; systems/WONDERS.md.",
   "kinds": {
     "glow_jellies": {
       "name": "Glow-jellies",
@@ -32,6 +32,100 @@
         { "part": "wisps", "color": [255, 210, 130], "count": 4, "lamps": 4, "size_m": 0.34, "reach": [0.6, 0.15, 0.6], "height_m": 1.3, "lead_to": [-0.7, 0.6] },
         { "part": "glow_worms", "color": [70, 170, 255], "spacing_m": 0.45, "area": [0.85, 0.85], "glow": 4.0 }
       ]
+    },
+    "daylight_grotto": {
+      "name": "Daylight grotto",
+      "about": "A knife-thin split in the vault lets a slanted column of sea-bright daylight drop straight onto a shallow turquoise pool. Salt-glass prisms ring the banks, catching the beam and scattering pale aquamarine over the damp limestone.",
+      "xp": 160,
+      "found_m": 15,
+      "suppress_braziers": true,
+      "parts": [
+        { "part": "daylight_shaft", "color": [210, 245, 255], "angle_deg": 36.0, "tilt_deg": 15.0, "intensity": 9.5, "crack_radius_m": 1.5, "haze_density": 0.045, "at": [0.05, 0.05] },
+        { "part": "shallow_pool", "color": [36, 178, 172], "roughness": 0.04, "bay_offset": [0.08, 0.05], "radius_frac": 0.64, "depth_m": 0.06 },
+        { "part": "crystals", "crystal": [135, 242, 236, 220], "count": 3, "points": 8, "size_m": 0.85, "spread": 0.68, "glow": 0.7 },
+        { "part": "geodes", "crystal": [165, 248, 244, 225], "count": 3, "size_m": 0.65, "spread": 0.72, "glow": 0.55 },
+        { "part": "motes", "color": [215, 248, 255], "rate": 5.0, "spread": [0.55, 0.45, 0.55], "height_m": 2.4, "velocity": [0.0, -0.04, 0.0], "size_m": 0.022 }
+      ]
+    },
+    "mirror_pool": {
+      "name": "Mirror pool of phantom stars",
+      "about": "Ankle-deep black water spans the barrow floor like polished obsidian. Though fifty feet of earth lie overhead, the still sheet holds a slow, inverted sky of constellations that shift when you walk the rim.",
+      "xp": 160,
+      "found_m": 15,
+      "suppress_braziers": true,
+      "parts": [
+        { "part": "shallow_pool", "color": [12, 16, 24], "roughness": 0.02, "bay_offset": [0.0, 0.0], "radius_frac": 0.72, "depth_m": 0.06, "phantom_stars": true },
+        { "part": "glow_worms", "color": [220, 234, 255], "spacing_m": 0.6, "area": [0.82, 0.82], "glow": 3.8 },
+        { "part": "sound", "emitter": "wonder_bell", "height_m": 2.2 }
+      ]
+    },
+    "fungal_hall": {
+      "name": "Lantern-cap hall",
+      "about": "Tiered brackets of giant luminous shelf-fungi cling to the cavern walls like pale balconies. A steady hush of glowing spores drifts down from their gills into a cool emerald mist pooled around the stones.",
+      "xp": 160,
+      "found_m": 14,
+      "parts": [
+        { "part": "wall_props", "prop": "pockets/prop_shelf_fungi.glb", "count": 8, "scale": [1.35, 2.05], "height_m": [1.1, 3.1], "tint": [140, 232, 196], "lamp_color": [110, 235, 185], "lamp_intensity": 1.35, "lamp_range_m": 7.5, "lamps": 4 },
+        { "part": "motes", "color": [150, 248, 206], "rate": 8.0, "spread": [0.72, 0.35, 0.72], "height_m": 3.4, "velocity": [0.0, -0.22, 0.0], "size_m": 0.026, "lifetime_s": 8.0, "glow": 2.8 },
+        { "part": "mist", "color": [95, 205, 165], "density": 0.16, "height_m": 2.4, "falloff_m": 1.2, "glow": [24, 72, 54], "spread": 0.85 }
+      ]
+    },
+    "singing_seam": {
+      "name": "Singing mineral seam",
+      "about": "Broad ribbons of verdigris and bright copper pulse through the gallery walls, feeding tall faceted crystal spires along the margins. Stand still and you hear the rock itself holding a thin, resonant chord.",
+      "xp": 160,
+      "found_m": 14,
+      "parts": [
+        { "part": "veins", "colors": [[66, 224, 176], [235, 146, 78]], "count": 4, "length_m": 8.5, "width_m": 0.14, "glow": 0.5, "height_m": 1.7 },
+        { "part": "crystals", "crystal": [96, 236, 192, 225], "count": 3, "points": 9, "size_m": 1.25, "spread": 0.65, "glow": 0.9 },
+        { "part": "geodes", "crystal": [232, 158, 92, 225], "count": 3, "size_m": 0.75, "spread": 0.62, "glow": 0.65 },
+        { "part": "sound", "emitter": "wonder_seam", "height_m": 1.8 }
+      ]
+    },
+    "silk_canopy": {
+      "name": "Dew-bell canopy",
+      "about": "Thousands of pearl-mint glow-worm threads curtain the arched ceiling like wet lace. Beneath them drift tiny sea-jade bells, pulsing slowly out of reach as pale dust hangs motionless in the vault.",
+      "xp": 160,
+      "found_m": 14,
+      "parts": [
+        { "part": "glow_worms", "color": [176, 248, 220], "spacing_m": 0.5, "area": [0.85, 0.85], "glow": 4.2 },
+        { "part": "jellies", "core": [112, 240, 205], "skin": [170, 250, 228], "count": 4, "lamps": 3, "size_m": 0.52, "reach": [0.6, 0.16, 0.6], "height_m": 3.8 },
+        { "part": "motes", "color": [188, 252, 230], "rate": 4.5, "spread": [0.68, 0.35, 0.68], "height_m": 2.2, "velocity": [0.0, 0.03, 0.0], "size_m": 0.02 }
+      ]
+    },
+    "root_cathedral": {
+      "name": "Root cathedral",
+      "about": "Colossal gnarled tree roots burst from the chamber walls and knit overhead into ribbed living arches draped in dark ivy. Warm amber motes drift down through the vault, and the timber creaks softly like an old wood in wind.",
+      "xp": 160,
+      "found_m": 14,
+      "parts": [
+        { "part": "root_vault", "arches": 7, "bark": [84, 60, 42], "ivy_color": [92, 134, 62], "thickness_m": 0.42, "base_prop": "pockets/prop_root_plate.glb", "lamp_color": [255, 198, 122], "lamps": 3 },
+        { "part": "motes", "color": [255, 212, 132], "rate": 5.5, "spread": [0.65, 0.4, 0.65], "height_m": 2.8, "velocity": [0.0, -0.05, 0.0], "size_m": 0.024, "glow": 2.6 },
+        { "part": "sound", "emitter": "wonder_root", "height_m": 3.0 }
+      ]
+    },
+    "concord_murals": {
+      "name": "Concord star-map murals",
+      "about": "Silver Concord astrolabes and star-charts burn faintly into the curved stone apses, drawn in cool starlight-blue geometry that neither damp nor ash has dulled. Fine pale dust drifts slowly across the silent floor.",
+      "xp": 160,
+      "found_m": 16,
+      "suppress_braziers": true,
+      "parts": [
+        { "part": "wall_murals", "color": [146, 206, 255], "count": 4, "size_m": 3.2, "height_m": 2.3, "emission": 3.6, "lamp_color": [128, 192, 255] },
+        { "part": "motes", "color": [205, 224, 248], "rate": 4.5, "spread": [0.7, 0.4, 0.7], "height_m": 2.2, "velocity": [0.0, -0.03, 0.0], "size_m": 0.018, "lifetime_s": 8.0, "glow": 2.0 }
+      ]
+    },
+    "cinder_vent": {
+      "name": "Breathing cinder-vent",
+      "about": "A fissure in the basalt floor draws breath on a slow ten-second tide, exhaling shimmering heat and vertical streaks of live cinders past low magma seams that throb along the stone.",
+      "xp": 160,
+      "found_m": 14,
+      "parts": [
+        { "part": "thermal_vent", "color": [255, 128, 52], "radius_m": 1.65, "height_m": 3.6, "period_s": 10.0, "shimmer": 1.15, "heat": 3.6, "at": [0.18, 0.14] },
+        { "part": "motes", "color": [255, 148, 62], "rate": 10.0, "spread": [0.45, 0.25, 0.45], "height_m": 0.8, "velocity": [0.0, 1.35, 0.0], "size_m": 0.032, "streak": true, "lifetime_s": 3.6, "glow": 4.0 },
+        { "part": "veins", "colors": [[255, 102, 34], [255, 186, 72]], "count": 3, "length_m": 7.5, "width_m": 0.13, "glow": 0.55, "height_m": 1.0 },
+        { "part": "sound", "emitter": "wonder_vent", "height_m": 1.2 }
+      ]
     }
   },
   "built_wisps": [
@@ -47,6 +141,81 @@
   "places": [
     { "id": "gnollcrag_drifting_lights", "name": "The Drifting Lights", "kind": "glow_jellies", "dungeon": "gnollcrag_warrens", "chamber": "ooze_grotto", "seed": 11 },
     { "id": "gnollcrag_veined_shrine", "name": "The Veined Shrine", "kind": "living_veins", "dungeon": "gnollcrag_warrens", "chamber": "watch_shrine", "seed": 23 },
-    { "id": "gnollcrag_cistern_stars", "name": "The Cistern of Stars", "kind": "wisp_water", "dungeon": "gnollcrag_warrens", "chamber": "cistern_vault", "seed": 37 }
+    { "id": "gnollcrag_cistern_stars", "name": "The Cistern of Stars", "kind": "wisp_water", "dungeon": "gnollcrag_warrens", "chamber": "cistern_vault", "seed": 37 },
+    {
+      "id": "saltwick_brine_glass_skylight",
+      "name": "The Brine-Glass Skylight",
+      "kind": "daylight_grotto",
+      "dungeon": "saltwick_cut",
+      "chamber": "room_2",
+      "seed": 101,
+      "suppress_braziers": true,
+      "about": "Deep inside Saltwick Cut a narrow coastal fissure lets one clean shaft of white sun fall straight onto a turquoise salt-pool. The miners left this gallery untouched—salt-glass spires ring the shallow water and throw pale blue ripples across the dark ceiling."
+    },
+    {
+      "id": "bellkeepers_drowned_belfry",
+      "name": "The Drowned Belfry",
+      "kind": "mirror_pool",
+      "dungeon": "bellkeepers_rest",
+      "chamber": "room_1",
+      "seed": 113,
+      "suppress_braziers": true,
+      "about": "The first vaulted hall of Bellkeeper's Rest lies under an inch of mirror-black water that reflects a sky of silver constellations overhead. Now and then a lone bronze bell sounds through the dark, though nothing hangs from the roof."
+    },
+    {
+      "id": "briarjaw_lantern_cap_fall",
+      "name": "The Lantern-Cap Fall",
+      "kind": "fungal_hall",
+      "dungeon": "briarjaw_hollow",
+      "chamber": "room_2",
+      "seed": 127,
+      "about": "Briarjaw's inner den is ringed with broad luminous shelf-fungi stacked like pale stairs up the rock. Their gills shed a quiet snow of green-gold spores that settle into cool emerald mist around the stones."
+    },
+    {
+      "id": "copper_lode_singing_seam",
+      "name": "The Singing Seam",
+      "kind": "singing_seam",
+      "dungeon": "the_copper_lode",
+      "chamber": "room_2",
+      "seed": 139,
+      "about": "Where the miners broke through into a natural pocket of The Copper Lode, verdigris and copper veins braid across the walls around tall crystalline prisms. When the picks fall silent, the chamber hums with a single steady chord."
+    },
+    {
+      "id": "silkroot_dew_bell_canopy",
+      "name": "The Dew-Bell Canopy",
+      "kind": "silk_canopy",
+      "dungeon": "silkroot_grotto",
+      "chamber": "room_2",
+      "seed": 149,
+      "about": "High over Silkroot Grotto's inner vault hangs a curtain of pearl-mint glow-worm threads beaded like morning dew. Small sea-jade bells drift beneath the silk canopy, brightening the carved stone as they pass."
+    },
+    {
+      "id": "greybough_heart_root_vault",
+      "name": "The Heart-Root Vault",
+      "kind": "root_cathedral",
+      "dungeon": "greybough_deep",
+      "chamber": "room_2",
+      "seed": 163,
+      "about": "The roots of an ancient forest giant have broken through Greybough Deep and woven a ribbed wooden cathedral overhead, hung with dark ivy and drifting amber dust. Even deep underground the hall smells of rain and oak bark."
+    },
+    {
+      "id": "ash_vault_concord_astrolabe",
+      "name": "The Concord Astrolabe",
+      "kind": "concord_murals",
+      "dungeon": "the_ash_vault",
+      "chamber": "room_3",
+      "seed": 179,
+      "suppress_braziers": true,
+      "about": "In the third chamber of The Ash Vault, Silver Concord surveyors cut vast circular astrolabes and star-charts directly into the curved apse walls. The grooves still hold a cold blue luminescence beneath drifting motes of pale ash."
+    },
+    {
+      "id": "emberweb_cinder_loom",
+      "name": "The Cinder-Loom",
+      "kind": "cinder_vent",
+      "dungeon": "emberweb_rift",
+      "chamber": "room_1",
+      "seed": 191,
+      "about": "A cleft in the floor of Emberweb Rift draws breath every ten seconds, sending shimmering columns of heat and bright streaks of rising cinders up past low glowing magma seams while the draught sighs like a distant forge."
+    }
   ]
 }
