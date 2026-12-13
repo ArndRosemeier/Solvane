@@ -68,7 +68,7 @@ use solvane_game::title::{Title, TitleOut};
 use solvane_game::top_bar::{self, TopBar, Window};
 use solvane_game::townsfolk::{Folk, FolkSpec};
 use solvane_game::wildlife::Wildlife;
-use solvane_game::world_map::{Charting, MapPerson, MapUi, MapView, Role as MapRole};
+use solvane_game::world_map::{Charting, MapPerson, MapUi, MapView};
 use solvane_game::{item_view, land, view};
 use solvane_rules::bars;
 use solvane_rules::fight::{Cause, FightEvent};
@@ -2320,6 +2320,7 @@ fn prepare_play(
         }
     };
     let style = rules.class(&kit.class).map_err(bad)?.weapon.style;
+    let my_hall = rules.hall_of(&kit.class).map(|(id, _)| id);
     // Portal spells ask where to go before they are cast.
     // (The GM gate is one: its places are the destinations ready to test.)
     let portal_spells: BTreeSet<String> = rules
@@ -5189,13 +5190,7 @@ fn prepare_play(
                 .collect();
             let people: Vec<MapPerson> = (folk.givers().iter())
                 .filter(|g| (g.feet.x - feet.x).hypot(g.feet.z - feet.z) < 520.0)
-                .filter_map(|g| {
-                    Some(MapPerson {
-                        at: [g.feet.x, g.feet.z],
-                        name: g.name.as_str(),
-                        role: MapRole::of(&quest_book, &g.id)?,
-                    })
-                })
+                .filter_map(|g| MapPerson::new(&quest_book, &g.id, [g.feet.x, g.feet.z], my_hall))
                 .collect();
             let walk = view::hud(&host, who);
             let mv = MapView {
