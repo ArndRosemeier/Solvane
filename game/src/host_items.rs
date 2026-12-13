@@ -1099,8 +1099,26 @@ mod tests {
         }
         let (full, bare) = (full.expect("a kill with loot"), bare.expect("one without"));
         let mut click = LootClick::default();
-        // A body with nothing on it says so.
+        // A snapshot without the original payment must not invent one.
         assert!(matches!(click.corpse(&h, me, bare), Clicked::Said(l) if l.contains("nothing")));
+        let mut purse = 0;
+        let mut receipt = 0;
+        for e in h.take_events() {
+            click.on_event(&e, me);
+            if let Event::Looted { who, corpse, coin, .. } = e.event {
+                assert_eq!(who, me);
+                purse += coin;
+                if corpse == bare {
+                    receipt += coin;
+                }
+            }
+        }
+        assert!(receipt > 0);
+        let amount = solvane_rules::inventory::coin_text(receipt);
+        for _ in 0..2 {
+            assert!(matches!(click.corpse(&h, me, bare), Clicked::Said(l) if l.contains(&amount)));
+            assert_eq!(h.inventory(me).unwrap().coin(), purse);
+        }
         assert_eq!(click.open(), None);
         // From afar the loot stays shut.
         stand(&mut h, me, [40.0, 0.0, 0.0]);

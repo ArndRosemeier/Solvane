@@ -4560,6 +4560,7 @@ fn prepare_play(
         // when the blow lands.
         let events = host.take_events();
         for e in &events {
+            loot_click.on_event(e, who);
             party_ui.on_event(&e.event, now);
             if let Some(c) = swim_check.as_mut() {
                 c.saw(&e.event, who);

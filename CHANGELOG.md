@@ -1,6 +1,9 @@
 # Changelog
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
+## 0.369 (2026-12-13)
+- **Coin on kills.** Inspecting a body after automatic pickup shows the coins you received. Scaled creatures outside their usual level range now pay at their actual level. (#403)
+
 ## 0.368 (2026-12-13)
 - **Ossuary groundwork.** Repeatable sluice releases and a one-time discovery now share a host clock across saves and party joins. Save format 4 starts older worlds with the sluice unused and preserves character progress. The chamber and visible water are still in development. (#380)
 

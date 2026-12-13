@@ -192,11 +192,10 @@ impl Rules {
             return Ok(ctx);
         }
         let c = self.creature(id)?;
-        if level < c.levels[0] || level > c.levels[1] {
-            return Err(LoadError(format!(
-                "creature `{id}` spawns at levels {}..={}, not {level}",
-                c.levels[0], c.levels[1]
-            )));
+        // Encounter placement checks the species band. A scaled creature
+        // already in play must still pay at its actual combat level.
+        if !(1..=self.progression.level_cap).contains(&level) {
+            return Err(LoadError(format!("invalid loot level {level} for `{id}`")));
         }
         let mut ctx = DropContext::new(level, c.rank, &c.family);
         ctx.dungeon = dungeon;

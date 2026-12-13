@@ -10,9 +10,10 @@ use std::collections::BTreeMap;
 
 use engine::prelude::*;
 use solvane_rules::data::Rarity;
-use solvane_rules::fight::UnitId;
+use solvane_rules::fight::{FightEvent, UnitId};
+use solvane_rules::inventory::coin_text;
 
-use crate::host::{Host, LOOT_RANGE_M};
+use crate::host::{Event, Host, Refused, Stamped, LOOT_RANGE_M, TICK_HZ};
 use crate::intent::PlayerId;
 use crate::item_view::rarity_rgb;
 
@@ -33,7 +34,15 @@ pub enum Clicked {
 #[derive(Default)]
 pub struct LootClick {
     open: Option<UnitId>,
+    // Mutate only via LootClick::on_event. A receipt belongs to one player and one death.
+    receipts: BTreeMap<UnitId, Receipt>,
     glints: BTreeMap<UnitId, (EmitterId, Option<Rarity>)>,
+}
+
+struct Receipt {
+    recipient: PlayerId,
+    dead_since: f32,
+    coin: u64,
 }
 
 fn flat(a: [f32; 3], b: [f32; 3]) -> f32 {
@@ -46,6 +55,60 @@ fn distance(host: &Host, who: PlayerId, corpse: UnitId) -> Option<f32> {
 }
 
 impl LootClick {
+    /// The host pays coin at death. Taking items or receiving quest goods
+    /// later also emits Looted, with zero coin. Neither erases a payment.
+    pub fn on_event(&mut self, e: &Stamped, who: PlayerId) {
+        match &e.event {
+            Event::Looted {
+                who: recipient,
+                corpse,
+                coin,
+                ..
+            } if *recipient == who && *coin > 0 => {
+                self.receipts.insert(
+                    *corpse,
+                    Receipt {
+                        recipient: who,
+                        dead_since: e.tick as f32 / TICK_HZ,
+                        coin: *coin,
+                    },
+                );
+            }
+            Event::MobSpawned { unit }
+            | Event::MobGone { unit }
+            | Event::Fight(FightEvent::Died { unit, .. }) => {
+                self.receipts.remove(unit);
+            }
+            Event::Joined { who: seat, .. } if *seat == who => self.receipts.clear(),
+            _ => {}
+        }
+    }
+
+    fn no_pile(
+        &self,
+        who: PlayerId,
+        unit: UnitId,
+        dead_since: Option<f32>,
+        name: &str,
+        claimed: bool,
+    ) -> Clicked {
+        // A fresh snapshot can skip the respawn events for a reused unit.
+        if let Some(r) = self
+            .receipts
+            .get(&unit)
+            .filter(|r| r.recipient == who && Some(r.dead_since) == dead_since)
+        {
+            return Clicked::Said(format!(
+                "You automatically collected {} from {name}",
+                coin_text(r.coin)
+            ));
+        }
+        if claimed {
+            return Clicked::Said(Refused::NotYours.message().into());
+        }
+        Clicked::Said(format!("There is nothing left to loot on {name}"))
+    }
+
     /// The corpse whose loot window is open.
     pub fn open(&self) -> Option<UnitId> {
         self.open
@@ -59,13 +122,16 @@ impl LootClick {
     /// `who` clicked the dead `unit`: opens its loot when it holds some for
     /// them and they stand within reach, or says why not.
     pub fn corpse(&mut self, host: &Host, who: PlayerId, unit: UnitId) -> Clicked {
-        let name = host.unit_name(unit).to_string();
         let mut piles = host.corpses().filter(|(u, _)| *u == unit).peekable();
-        if piles.peek().is_none() {
-            return Clicked::Said(format!("{name} carries nothing"));
-        }
+        let claimed = piles.peek().is_some();
         if !piles.any(|(_, c)| c.owner == who) {
-            return Clicked::Said("That is not your loot".into());
+            return self.no_pile(
+                who,
+                unit,
+                host.mob(unit).and_then(|m| m.dead_since),
+                host.unit_name(unit),
+                claimed,
+            );
         }
         if distance(host, who, unit).is_none_or(|d| d > LOOT_RANGE_M) {
             return Clicked::Said("You are too far away to loot that".into());
@@ -157,4 +223,91 @@ fn glint(feet: Vec3, best: Option<Rarity>) -> ParticleEmitter {
         .with_emissive_intensity(7.0)
         .with_turbulence(0.6)
         .with_drag(0.3)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const ME: PlayerId = PlayerId(0);
+    const FRIEND: PlayerId = PlayerId(1);
+    const BODY: UnitId = 7;
+
+    fn looted(who: PlayerId, coin: u64) -> Stamped {
+        Stamped {
+            tick: 23,
+            event: Event::Looted {
+                who,
+                corpse: BODY,
+                coin,
+                things: if coin == 0 {
+                    vec!["Quest token".into()]
+                } else {
+                    vec![]
+                },
+            },
+        }
+    }
+
+    #[test]
+    fn only_the_paid_player_sees_the_coin_receipt_after_looting() {
+        let mut click = LootClick::default();
+        let death = Some(23. / TICK_HZ);
+        let empty = Clicked::Said("There is nothing left to loot on Scout".into());
+        let reply =
+            |click: &LootClick, who, claimed| click.no_pile(who, BODY, death, "Scout", claimed);
+        assert_eq!(reply(&click, ME, false), empty);
+        click.on_event(&looted(FRIEND, 102), ME);
+        click.on_event(&looted(ME, 0), ME);
+        assert_eq!(reply(&click, ME, false), empty);
+        assert_eq!(
+            reply(&click, ME, true),
+            Clicked::Said(Refused::NotYours.message().into())
+        );
+
+        click.on_event(&looted(ME, 102), ME);
+        click.on_event(&looted(FRIEND, 400), ME);
+        click.on_event(&looted(ME, 0), ME);
+        let paid =
+            Clicked::Said("You automatically collected 1 silver · 2 copper from Scout".into());
+        // A friend's personal pile can outlast ours.
+        assert_eq!(reply(&click, ME, true), paid);
+        click.on_event(
+            &Stamped {
+                tick: 25,
+                event: Event::LootEmpty { corpse: BODY },
+            },
+            ME,
+        );
+        assert_eq!(reply(&click, ME, false), paid);
+        assert_eq!(reply(&click, FRIEND, false), empty);
+    }
+
+    #[test]
+    fn a_reused_unit_never_inherits_a_purse() {
+        let mut click = LootClick::default();
+        let reply = |click: &LootClick, tick: f32| {
+            click.no_pile(ME, BODY, Some(tick / TICK_HZ), "Scout", false)
+        };
+        let empty = Clicked::Said("There is nothing left to loot on Scout".into());
+        for event in [
+            Event::MobGone { unit: BODY },
+            Event::MobSpawned { unit: BODY },
+            Event::Fight(FightEvent::Died {
+                unit: BODY,
+                killer: 1,
+            }),
+            Event::Joined {
+                who: ME,
+                name: "New player".into(),
+            },
+        ] {
+            click.on_event(&looted(ME, 90), ME);
+            assert_ne!(reply(&click, 23.), empty);
+            // A snapshot can replace this body without any intermediate event.
+            assert_eq!(reply(&click, 55.), empty);
+            click.on_event(&Stamped { tick: 54, event }, ME);
+            assert_eq!(reply(&click, 23.), empty);
+        }
+    }
 }
