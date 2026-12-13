@@ -1,6 +1,9 @@
 # Changelog
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
+## 0.373 (2026-12-13)
+- **Field guide.** Contextual tips introduce movement, combat, recovery, quests, equipment, services, party play and exploration. Use the question mark beside your portrait to review 34 lessons, mute tips or restart. Save format 6 remembers progress for each character. (#411)
+
 ## 0.372 (2026-12-13)
 - **Burn or conserve.** Spend class abilities as fast as you can afford them. Individual cooldowns are gone. Instant actions still take 0.4 seconds to release the next action. Mana, Ki, Endurance and passive Focus recover quickly near full and slowly near empty. Meditation speeds recovery out of combat. (#409)
 

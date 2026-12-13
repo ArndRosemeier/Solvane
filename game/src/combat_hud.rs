@@ -55,8 +55,6 @@ pub struct HudInput<'a> {
     pub target_model: Option<&'a str>,
     /// The people of a dressed humanoid, from the actual variant on screen.
     pub target_people: Option<&'a str>,
-    /// Seconds since the game started (the controls line fades after 10 s).
-    pub time_s: f32,
 }
 
 /// What the player did on the HUD.
@@ -872,16 +870,6 @@ impl CombatHud {
                     Align2::CENTER_CENTER,
                     "Auto-run",
                     "small",
-                );
-            }
-            let hint_a = (1.0 - (input.time_s - 10.0) / 2.0).clamp(0.0, 1.0);
-            if hint_a > 0.0 {
-                ui.label_colored(
-                    pos2(cx, 900.0 * 0.70),
-                    Align2::CENTER_CENTER,
-                    "W / S  run    A / D  turn    Q / E  step aside    Space  jump    R  auto-run    Shift  walk    Tab  target    I  bags    F8  an hour later",
-                    "small",
-                    fade(ui.skin().color("text"), hint_a),
                 );
             }
         }

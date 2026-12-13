@@ -41,6 +41,7 @@ pub mod clipbake;
 pub mod cliplib;
 pub mod clips;
 pub mod combat_hud;
+pub mod field_guide;
 pub mod coop;
 pub mod doors;
 pub mod dungeon;

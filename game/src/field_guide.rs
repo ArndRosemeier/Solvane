@@ -1,0 +1,539 @@
+//! Contextual field guide. A character keeps learned lessons in its normal save.
+//! The live HUD observes the local seat only and never issues gameplay intents.
+mod lessons;
+
+use crate::host::Event;
+use crate::intent::PlayerId;
+use crate::options::Keys;
+use crate::top_bar::Window as Menu;
+use engine::egui::{pos2, vec2, Align2, Rect};
+use engine::prelude::*;
+use lessons::{Lesson, Lesson::*, ALL};
+use solvane_rules::{fight::FightEvent, save::GuideProgress, UnitId};
+
+/// Facts sampled from existing UI views. Never scan the world for a hint.
+#[derive(Default)]
+pub struct Context {
+    pub blocked: bool,
+    pub dead: bool,
+    pub fighting: bool,
+    pub moving: bool,
+    pub looking: bool,
+    pub swimming: bool,
+    pub climbing: bool,
+    pub lantern: bool,
+    pub changed_light: bool,
+    pub near: bool,
+    pub vendor: bool,
+    pub bank: bool,
+    pub inn: bool,
+    pub mechanism: bool,
+    pub exchange: bool,
+    pub party: bool,
+    pub local_party: bool,
+    pub can_recruit: bool,
+    pub chatting: bool,
+    pub loot: bool,
+    pub loot_open: bool,
+    pub map: bool,
+    pub journal: bool,
+    pub factions: bool,
+    pub talking: bool,
+    pub trading: bool,
+    pub banking: bool,
+    pub bars: bool,
+    pub augments: bool,
+    pub wonders: bool,
+    pub settings: bool,
+    pub portal: bool,
+    pub foe: bool,
+    pub meditating: bool,
+    pub power: Option<f32>,
+    pub pet: bool,
+    pub grave: bool,
+    pub quests: bool,
+    pub train: bool,
+    pub upgrade: bool,
+    pub rune: bool,
+    pub scroll: bool,
+    pub discovered: bool,
+    pub level: u32,
+}
+
+#[derive(Default)]
+pub struct FieldGuide {
+    // Mutate only via FieldGuide::advance, including dismissal and review.
+    showing: Option<Lesson>,
+    visible: f32,
+    delay: f32,
+    played: f32,
+    review: Option<usize>,
+    standing_changed: bool,
+    new_ability: bool,
+    spent: bool,
+    points: bool,
+    level: u32,
+}
+
+impl FieldGuide {
+    pub fn event(&mut self, book: &mut GuideProgress, event: &Event, me: PlayerId, unit: UnitId) {
+        let learned = match event {
+            Event::Equipped { who } if *who == me => Gear,
+            Event::AugmentLearned { who, .. } if *who == me => Rune,
+            Event::AugmentsSet { who, .. } if *who == me => Augment,
+            Event::BarsSet { who, .. } if *who == me => Bars,
+            Event::Traded { who, .. } if *who == me => Vendor,
+            Event::Served {
+                who,
+                offer: solvane_rules::services::Offer::Bind,
+                ..
+            } if *who == me => Inn,
+            Event::Trained { who, .. } | Event::Scribed { who, .. } if *who == me => {
+                self.new_ability = true;
+                if matches!(event, Event::Trained { .. }) {
+                    Train
+                } else {
+                    Learn
+                }
+            }
+            Event::LevelUp { who, learned, .. } if *who == me => {
+                self.new_ability |= !learned.is_empty();
+                return;
+            }
+            Event::Standing { who, .. } | Event::Warned { who, .. } if *who == me => {
+                self.standing_changed = true;
+                return;
+            }
+            Event::PartyChat { who, .. } if *who == me => Chat,
+            Event::Exchanged { players, .. } if players.contains(&me) => Exchange,
+            Event::Quest { who, .. } if *who == me => Quest,
+            Event::Recovered { who, .. } if *who == me => Recovery,
+            Event::PortalChannel { who, .. } if *who == me => Portal,
+            Event::Released { who } | Event::Raised { who, .. } if *who == me => Death,
+            Event::CacheLooted { who, .. } if *who == me => Mechanism,
+            Event::Fight(FightEvent::Used {
+                unit: actor,
+                target,
+                ..
+            }) if *actor == unit && *target != unit => Attack,
+            _ => return,
+        };
+        book.complete(learned.id());
+    }
+
+    /// Check learned actions even under a window. A player who found the
+    /// control independently should never be asked to do it all over again.
+    fn observe(&mut self, b: &mut GuideProgress, c: &Context) {
+        for (lesson, did) in [
+            (Death, c.dead),
+            (Move, c.moving),
+            (Camera, c.looking),
+            (Map, c.map),
+            (Talk, c.talking),
+            (Quest, c.quests),
+            (Journal, c.journal),
+            (Faction, c.factions),
+            (Target, c.foe),
+            (Meditate, c.meditating),
+            (Loot, c.loot_open),
+            (Vendor, c.trading),
+            (Bank, c.banking),
+            (Bars, c.bars),
+            (Augment, c.augments),
+            (Companion, c.local_party),
+            (Chat, c.chatting),
+            (Lantern, c.changed_light),
+            (Wonders, c.wonders),
+            (Settings, c.settings),
+        ] {
+            if did {
+                b.complete(lesson.id());
+            }
+        }
+        self.spent |= c.power.is_some_and(|p| p < 0.88);
+    }
+
+    fn choose(&self, b: &GuideProgress, c: &Context) -> Option<Lesson> {
+        if c.dead {
+            return None;
+        }
+        if c.swimming {
+            return (!b.done(Swim.id())).then_some(Swim);
+        }
+        if c.fighting || c.meditating {
+            return None;
+        }
+        if c.climbing {
+            return (!b.done(Climb.id())).then_some(Climb);
+        }
+        if c.foe {
+            return (!b.done(Attack.id())).then_some(Attack);
+        }
+        let town = c.near && !c.vendor;
+        let elapsed = self.played;
+        let low = c.power.is_some_and(|p| p < 0.65);
+        [
+            (Recovery, c.grave),
+            (Loot, c.loot),
+            (Meditate, low && !c.moving),
+            (Mechanism, c.mechanism),
+            (Move, elapsed > 2. && c.level == 1),
+            (Bank, c.bank),
+            (Inn, c.inn),
+            (Train, c.train),
+            (Vendor, c.vendor),
+            (Talk, town),
+            (Quest, town && b.done(Talk.id())),
+            (Exchange, c.exchange),
+            (Learn, c.scroll),
+            (Rune, c.rune),
+            (Gear, c.upgrade),
+            (Reserve, self.spent),
+            (Pet, c.pet),
+            (Bars, self.new_ability || c.level >= 2),
+            (Journal, c.quests),
+            (Faction, self.standing_changed),
+            (Augment, self.points),
+            (Portal, c.portal),
+            (Chat, c.party),
+            (Lantern, c.lantern && elapsed > 12.),
+            (Camera, elapsed > 7. && c.level == 1),
+            (Map, elapsed > 16.),
+            (Target, elapsed > 28. && !c.near),
+            (Wonders, c.discovered && elapsed > 42.),
+            (Companion, c.can_recruit && elapsed > 90.),
+            (Settings, elapsed > 150. && c.level == 1),
+        ]
+        .into_iter()
+        .find(|(lesson, ready)| *ready && !b.done(lesson.id()))
+        .map(|(l, _)| l)
+    }
+
+    fn dismiss(&mut self, b: &mut GuideProgress) {
+        if let Some(l) = self.showing.take() {
+            b.complete(l.id());
+        }
+        self.visible = 0.;
+        self.delay = 8.;
+    }
+
+    fn advance(&mut self, b: &mut GuideProgress, c: &Context, dt: f32, hovering: bool) {
+        self.observe(b, c);
+        if c.blocked || c.fighting || c.dead {
+            self.review = None;
+        }
+        if c.blocked || self.review.is_some() {
+            return;
+        }
+        let dt = dt.clamp(0., 0.1);
+        self.played += dt;
+        self.delay = (self.delay - dt).max(0.);
+        if b.muted() {
+            self.showing = None;
+            return;
+        }
+        let next = self.choose(b, c);
+        if self.showing != next {
+            if self.showing.is_some() {
+                self.delay = self.delay.max(if self.visible < 1. { 1. } else { 4. });
+            }
+            self.showing = None;
+            self.visible = 0.;
+            if self.delay == 0. || matches!(next, Some(Swim | Climb)) {
+                self.showing = next;
+            }
+        }
+        if self.showing.is_some() && !hovering {
+            self.visible += dt;
+            if self.visible >= 12. {
+                self.dismiss(b);
+            }
+        }
+    }
+
+    pub fn draw(
+        &mut self,
+        frame: &Frame,
+        skin: &UiSkin,
+        b: &mut GuideProgress,
+        c: &Context,
+        keys: &Keys,
+        rules: &solvane_rules::Rules,
+        class: &str,
+    ) {
+        if self.level != c.level {
+            self.level = c.level;
+            self.points = rules.augment_points(class, c.level).unwrap_or_default() > 0;
+        }
+        let ui = frame.ui.skin(skin, frame.time).design_height(900.);
+        let at = pos2(176., 337.);
+        let card = Rect::from_min_size(at, vec2(430., 104.));
+        self.advance(
+            b,
+            c,
+            frame.dt,
+            ui.pointer().is_some_and(|p| card.contains(p)),
+        );
+        if c.blocked || c.fighting || c.dead {
+            return;
+        }
+        let help = ui.round_toggle(
+            "field-guide",
+            pos2(184., 201.),
+            15.,
+            Glyph::Text("?"),
+            "",
+            self.review.is_some(),
+        );
+        if help.hovered {
+            ui.tooltip(
+                "guide-tip",
+                pos2(208., 185.),
+                &Tooltip {
+                    title: "Field guide",
+                    title_color: None,
+                    lines: &[("Browse lessons or change automatic tips.", "quiet")],
+                    width: 300.,
+                },
+            );
+        }
+        if help.clicked {
+            self.review = if self.review.is_some() {
+                None
+            } else {
+                Some(
+                    ALL.iter()
+                        .position(|l| Some(*l) == self.showing)
+                        .unwrap_or(0),
+                )
+            };
+        }
+        let review = self.review;
+        let Some(lesson) = review.map(|i| ALL[i]).or(self.showing) else {
+            return;
+        };
+        let rect = if review.is_some() {
+            Rect::from_min_size(at, vec2(card.width(), 240.))
+        } else {
+            card
+        };
+        ui.glass_panel(rect, [12.; 4]);
+        ui.wheel_rect("guide-panel", rect);
+        let icon = match lesson {
+            Move | Camera | Map | Swim | Climb | Lantern => Menu::Map,
+            Gear | Loot | Learn | Vendor | Bank | Inn | Exchange => Menu::Inventory,
+            Rune | Augment => Menu::Augments,
+            Attack | Target | Bars | Reserve | Meditate | Train | Pet => Menu::ActionBars,
+            Mechanism | Wonders | Portal => Menu::Wonders,
+            Settings => Menu::Settings,
+            _ => Menu::Journal,
+        }
+        .icon();
+        let badge = ui.medallion(
+            "guide-badge",
+            at + vec2(29., 26.),
+            20.,
+            Glyph::Image(&icon),
+            "",
+            true,
+            true,
+        );
+        if badge.clicked && review.is_none() {
+            self.review = ALL.iter().position(|l| *l == lesson);
+        }
+        ui.label_colored(
+            at + vec2(58., 25.),
+            Align2::LEFT_CENTER,
+            lesson.title(),
+            "name",
+            ui.skin().color("brass_hi"),
+        );
+        for (i, line) in lesson.lines(keys).iter().enumerate() {
+            ui.label(
+                at + vec2(18., 58. + i as f32 * 22.),
+                Align2::LEFT_CENTER,
+                line,
+                "small",
+            );
+        }
+        if ui
+            .round_button(
+                "guide-close",
+                at + vec2(405., 24.),
+                12.,
+                Glyph::Text("x"),
+                "",
+            )
+            .clicked
+        {
+            self.review = None;
+            self.dismiss(b);
+            return;
+        }
+        let Some(page) = review else { return };
+        let button = |id: &str, x: f32, y: f32, w: f32, text: &str| {
+            ui.button(
+                ("guide", id),
+                Rect::from_min_size(at + vec2(x, y), vec2(w, 32.)),
+                text,
+                ButtonKind::Normal,
+                true,
+            )
+            .clicked
+        };
+        // Chapters jump directly to their first topic, even after a reset.
+        for (i, (name, first)) in [
+            ("Travel", Move),
+            ("Quests", Talk),
+            ("Combat", Target),
+            ("Items", Loot),
+            ("Party", Pet),
+            ("World", Swim),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            if button(
+                name,
+                13. + (i % 3) as f32 * 136.,
+                105. + (i / 3) as f32 * 36.,
+                130.,
+                name,
+            ) {
+                self.review = ALL.iter().position(|l| *l == first);
+            }
+        }
+        if button("prev", 13., 190., 44., "<") {
+            self.review = Some((page + ALL.len() - 1) % ALL.len());
+        }
+        ui.label(
+            at + vec2(98., 206.),
+            Align2::CENTER_CENTER,
+            &format!("{} / {}", page + 1, ALL.len()),
+            "number",
+        );
+        if button("next", 139., 190., 44., ">") {
+            self.review = Some((page + 1) % ALL.len());
+        }
+        if button(
+            "tips",
+            202.,
+            190.,
+            116.,
+            if b.muted() {
+                "Enable tips"
+            } else {
+                "Mute tips"
+            },
+        ) {
+            b.set_muted(!b.muted());
+            self.showing = None;
+            self.delay = 8.;
+        }
+        if button("reset", 324., 190., 90., "Restart") {
+            b.reset();
+            self.review = Some(0);
+            self.showing = None;
+            self.delay = 0.;
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    fn ready() -> FieldGuide {
+        FieldGuide {
+            played: 5.,
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn doing_an_action_early_skips_its_lesson_even_inside_a_window() {
+        let (mut g, mut b) = (ready(), GuideProgress::default());
+        let mut c = Context {
+            level: 1,
+            ..Default::default()
+        };
+        g.advance(&mut b, &c, 0.1, false);
+        assert_eq!(g.showing, Some(Move));
+        c.blocked = true;
+        c.map = true;
+        c.moving = true;
+        g.advance(&mut b, &c, 0.1, false);
+        assert!(b.done("map") && b.done("move"));
+        c.blocked = false;
+        c.map = false;
+        g.advance(&mut b, &c, 0.1, false);
+        assert_eq!(g.showing, None);
+    }
+
+    #[test]
+    fn combat_pauses_help_and_recovery_only_uses_the_players_actions() {
+        let (mut g, mut b) = (ready(), GuideProgress::default());
+        let mut c = Context {
+            fighting: true,
+            power: Some(0.35),
+            ..Default::default()
+        };
+        g.advance(&mut b, &c, 0.1, false);
+        assert_eq!(g.showing, None);
+        c.fighting = false;
+        g.advance(&mut b, &c, 0.1, false);
+        assert_eq!(g.showing, Some(Meditate));
+        c.meditating = true;
+        g.advance(&mut b, &c, 0.1, false);
+        assert!(b.done("meditate"));
+        assert_eq!(g.showing, None);
+        c.meditating = false;
+        for _ in 0..55 {
+            g.advance(&mut b, &c, 0.1, false);
+        }
+        assert_eq!(g.showing, Some(Reserve));
+        g.event(
+            &mut b,
+            &Event::Equipped { who: PlayerId(2) },
+            PlayerId(1),
+            0,
+        );
+        assert!(!b.done("gear"));
+        g.event(
+            &mut b,
+            &Event::Equipped { who: PlayerId(1) },
+            PlayerId(1),
+            0,
+        );
+        assert!(b.done("gear"));
+    }
+
+    #[test]
+    fn interrupted_tips_are_not_spent_and_completed_tips_stay_quiet() {
+        let (mut g, mut b) = (ready(), GuideProgress::default());
+        let mut c = Context {
+            loot: true,
+            ..Default::default()
+        };
+        for _ in 0..160 {
+            g.advance(&mut b, &c, 0.1, true);
+        }
+        assert!(!b.done("loot"));
+        c.blocked = true;
+        for _ in 0..160 {
+            g.advance(&mut b, &c, 0.1, false);
+        }
+        assert!(!b.done("loot"));
+        c.blocked = false;
+        for _ in 0..125 {
+            g.advance(&mut b, &c, 0.1, false);
+        }
+        assert!(b.done("loot"));
+        b.set_muted(true);
+        c.swimming = true;
+        g.advance(&mut b, &c, 0.1, false);
+        assert_eq!(g.showing, None);
+        b.reset();
+        g.advance(&mut b, &c, 0.1, false);
+        assert_eq!(g.showing, Some(Swim));
+    }
+}

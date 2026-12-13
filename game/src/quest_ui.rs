@@ -89,6 +89,10 @@ impl QuestUi {
         self.talk.is_some() || self.journal
     }
 
+    pub fn showing_factions(&self) -> bool {
+        self.journal && self.factions.open
+    }
+
     pub fn talking_to(&self) -> Option<&str> {
         self.talk.as_ref().map(|t| t.person.as_str())
     }

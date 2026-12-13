@@ -2520,6 +2520,7 @@ fn prepare_play(
         rig.baked,
         rig.bake_s
     );
+    let mut field_guide = solvane_game::field_guide::FieldGuide::default();
     let mut combat_hud = CombatHud::load(&root().join("ui"), &creature_models.looks)?;
     let item_looks = Some(
         solvane_game::items_look::ItemLooks::load(root().join("../data/looks/items.json"))
@@ -4565,7 +4566,12 @@ fn prepare_play(
         // 4. Events: clips start now; the rest goes on stage and shows
         // when the blow lands.
         let events = host.take_events();
+        let guiding = !demo && !front_demo && !hide_hud;
+        let mut guide = solvane_game::field_guide::Context::default();
         for e in &events {
+            if let Some(c) = character.as_mut().filter(|_| guiding) {
+                field_guide.event(&mut c.guide, &e.event, who, my_unit);
+            }
             loot_click.on_event(e, who);
             party_ui.on_event(&e.event, now);
             if let Some(c) = swim_check.as_mut() {
@@ -4998,6 +5004,7 @@ fn prepare_play(
                 && !frame.ui.ctx().wants_keyboard_input()
                 && frame.input.pressed(keys.get(Action::Lantern));
             let hour = SkyClock::sky_of(&rules.world, clock_s).0;
+            guide.changed_light = toggle;
             if !lights_ab.no_lantern {
                 belt_lantern.update(world, me, under_rock, hour, toggle, frame.dt)?;
             }
@@ -5331,6 +5338,10 @@ fn prepare_play(
                 })
                 .collect();
             let bar_keys: Vec<&str> = keys.abilities().iter().map(|k| k.as_str()).collect();
+            guide.foe = v.target.as_ref().is_some_and(|t| t.foe && !t.dead);
+            guide.power = v.power;
+            guide.meditating = v.meditation == Some(true);
+            guide.pet = v.pet.is_some();
             let out = combat_hud.draw(
                 frame,
                 &HudInput {
@@ -5346,7 +5357,6 @@ fn prepare_play(
                     auto_key: keys.get(Action::AutoAttack).as_str(),
                     target_model,
                     target_people: target_model.and_then(|m| humanoids.people_of(m)),
-                    time_s: host.time_s(),
                 },
             );
             if out.meditate && !paused && !chatting {
@@ -5789,6 +5799,13 @@ fn prepare_play(
         loot_click.glints(world, &host, who)?;
         world.report("loot glints", loot_click.glinting());
         if let Some(v) = item_view::inventory(&host, who, loot_click.open()) {
+            if guiding {
+                for card in v.cells.iter().filter_map(|(_, card)| card.as_ref()) {
+                    guide.rune |= card.learn;
+                    guide.scroll |= card.scribe;
+                    guide.upgrade |= card.upgrade;
+                }
+            }
             for i in inv_ui.draw(frame, &v) {
                 session.act(&mut host, who, i);
             }
@@ -5840,6 +5857,7 @@ fn prepare_play(
             inv_ui.open,
         ) {
             if let Some(a) = host.player(p) {
+                guide.exchange = !companion;
                 trade_ui.exchange_hint(frame, &a.name);
             }
         }
@@ -5914,6 +5932,7 @@ fn prepare_play(
                     .and_then(|pw| pw.inspect_near([feet.x, feet.z]));
                 let hint = talk_near.is_none().then(|| host.mechanism_hint(who)).flatten();
                 if let Some(action) = hint {
+                    guide.mechanism = true;
                     trade_ui.action_hint(frame, keys.get(Action::Talk).as_str(), action);
                 }
                 pocket_inspect.draw(frame, inspect_near, talk_near.is_some() || hint.is_some());
@@ -6004,6 +6023,52 @@ fn prepare_play(
             for i in intents {
                 session.act(&mut host, who, i);
             }
+        }
+        // The guide only observes the existing local views. Its progress goes
+        // into the same character snapshot as autosave, exit and guest leave.
+        if let (Some(c), Some(p)) = (character.as_mut().filter(|_| guiding), host.player(who)) {
+            let (dx, dy) = frame.input.look_delta(look_speed);
+            guide.level = p.kit.level;
+            guide.dead = p.dead_since.is_some();
+            guide.fighting = host.fight().unit(p.unit).engaged();
+            guide.swimming = state.swimming;
+            guide.climbing = state.climbing;
+            guide.moving = p.speed_mps > 0.3 && (p.forward != 0. || p.right != 0. || p.auto_run);
+            guide.looking = !paused && (dx != 0. || dy != 0.)
+                && (frame.input.mouse_down(MouseButton::Left) || frame.input.mouse_down(MouseButton::Right));
+            guide.lantern = belt_lantern.lit();
+            guide.near = talk_near.is_some() && service_near.is_none() && banker_near.is_none();
+            guide.vendor = vendor_near.is_some();
+            guide.bank = banker_near.is_some();
+            guide.inn = service_near.as_deref().and_then(|id| quest_book.person(id))
+                .is_some_and(|person| person.serves.as_deref() == Some("innkeeper"));
+            guide.party = party;
+            guide.local_party = companion;
+            guide.can_recruit = in_process && !party;
+            guide.chatting = chatting;
+            guide.loot = loot_click.glinting() > 0;
+            guide.loot_open = loot_click.open().is_some();
+            guide.map = map_ui.open;
+            guide.journal = quest_ui.journal;
+            guide.factions = quest_ui.showing_factions();
+            guide.talking = quest_ui.talking_to().is_some();
+            guide.trading = trade_ui.open().is_some();
+            guide.banking = trade_ui.bank_open().is_some();
+            guide.bars = bar_ui.open;
+            guide.augments = aug_ui.open;
+            guide.wonders = wonders_ui.open;
+            guide.settings = prefs.borrow().ui.open;
+            guide.portal = !p.kit.attuned.is_empty()
+                && slot_ids.iter().any(|id| portal_spells.contains(id) && !gate_spells.contains(id));
+            guide.grave = p.kit.gravestone.is_some();
+            guide.quests = !p.kit.quests.active.is_empty() || !p.kit.quests.done.is_empty();
+            guide.train = !p.kit.untrained.is_empty();
+            guide.discovered = !p.kit.discovered.is_empty();
+            guide.blocked = paused || chatting || inv_ui.open || guide.loot_open || guide.map
+                || guide.bars || guide.augments || guide.wonders || guide.trading || guide.banking
+                || quest_ui.open() || cheat_ui.open || exchange.is_some() || service_ui.open().is_some()
+                || portal_menu.is_some() || frame.ui.windows_open() > 0;
+            field_guide.draw(frame, &menu_skin, &mut c.guide, &guide, &keys, rules, &p.kit.class);
         }
         // The top bar over the HUD and the windows: a button per window, lit
         // while it is open. A click opens that window (and shuts the others)
