@@ -14,8 +14,17 @@
       "max": 80,
       "max_per_level": 6,
       "starts_full": true,
-      "regen_combat_pct": 0.005,
-      "regen_rest_pct": 0.02
+      "regen_combat_pct": 0.032,
+      "regen_rest_pct": 0.04,
+      "flow": {
+        "floor": 0.05,
+        "instant_s": 0.4,
+        "meditation_pct": 0.04,
+        "dr_kinds": [
+          "root",
+          "silence"
+        ]
+      }
     },
     {
       "resource": "ley_charge",
@@ -98,16 +107,15 @@
       "costs": [
         {
           "resource": "mana",
-          "amount": 14
+          "amount": 22
         }
       ],
-      "cooldown": 5,
       "range": 30,
       "spell": true,
       "effects": {
         "damage": {
           "amount": {
-            "spell": 0.9
+            "spell": 1.1
           },
           "type": "fire"
         }
@@ -126,14 +134,13 @@
         }
       ],
       "cast": 1.0,
-      "cooldown": 8,
       "range": 34,
       "spell": true,
       "effects": {
         "statuses": [
           {
             "id": "glacial_shackles",
-            "duration": 18,
+            "duration": 8,
             "tags": [
               "root"
             ],
@@ -165,10 +172,9 @@
       "costs": [
         {
           "resource": "mana",
-          "amount": 35
+          "pct_of_max": 0.14
         }
       ],
-      "cooldown": 16,
       "target": "self",
       "spell": true,
       "effects": {
@@ -182,7 +188,14 @@
             }
           }
         ]
-      }
+      },
+      "requires": [
+        {
+          "if": "self_lacks",
+          "tag": "rune_of_the_spire"
+        }
+      ],
+      "cast": 1.2
     },
     {
       "id": "mana_shield",
@@ -191,10 +204,9 @@
       "costs": [
         {
           "resource": "mana",
-          "amount": 25
+          "pct_of_max": 0.12
         }
       ],
-      "cooldown": 30,
       "target": "self",
       "spell": true,
       "effects": {
@@ -208,7 +220,13 @@
             }
           }
         ]
-      }
+      },
+      "requires": [
+        {
+          "if": "self_lacks",
+          "tag": "mana_shield"
+        }
+      ]
     },
     {
       "id": "arcane_counterspell",
@@ -218,9 +236,12 @@
         {
           "resource": "mana",
           "amount": 22
+        },
+        {
+          "resource": "ley_charge",
+          "amount": 1
         }
       ],
-      "cooldown": 12,
       "range": 30,
       "spell": true,
       "effects": {
@@ -236,7 +257,12 @@
         ],
         "interrupt": true
       },
-      "note": "Moved from Lv 14 to Lv 10 (swapped with Sunstrike): the Wizard's interrupt by Lv 10."
+      "note": "Interrupt an active cast and silence the caster for three seconds. Costs one Ley-Charge.",
+      "requires": [
+        {
+          "if": "target_casting"
+        }
+      ]
     },
     {
       "id": "sunstrike",
@@ -249,7 +275,6 @@
         }
       ],
       "cast": 2.2,
-      "cooldown": 8,
       "range": 34,
       "spell": true,
       "effects": {
@@ -258,13 +283,7 @@
             "spell": 3.4
           },
           "type": "fire"
-        },
-        "cooldowns": [
-          {
-            "ability": "sunstrike_charged",
-            "reduce": -8
-          }
-        ]
+        }
       }
     },
     {
@@ -282,7 +301,6 @@
         }
       ],
       "cast": 2.2,
-      "cooldown": 8,
       "range": 34,
       "spell": true,
       "effects": {
@@ -306,15 +324,9 @@
             "on": "self",
             "amount": 12
           }
-        ],
-        "cooldowns": [
-          {
-            "ability": "sunstrike",
-            "reduce": -8
-          }
         ]
       },
-      "note": "Spend three Ley-Charges. A hit in combat always crits. Restores 12 mana and shares a cooldown with Sunstrike.",
+      "note": "Spend three Ley-Charges. A hit in combat always crits. Restores 12 mana.",
       "mana_cost_level": 14
     },
     {
@@ -324,10 +336,9 @@
       "costs": [
         {
           "resource": "mana",
-          "amount": 25
+          "pct_of_max": 0.15
         }
       ],
-      "cooldown": 18,
       "target": "self",
       "spell": true,
       "effects": {
@@ -348,12 +359,11 @@
       "level": 24,
       "costs": [
         {
-          "resource": "mana",
-          "pct_of_max": 0.05
+          "resource": "ley_charge",
+          "amount": 3
         }
       ],
       "cast": 2.0,
-      "cooldown": 45,
       "target": "self",
       "spell": true,
       "effects": {
@@ -361,7 +371,7 @@
           {
             "resource": "mana",
             "on": "self",
-            "pct_of_max": 0.28
+            "amount": 56
           }
         ]
       }
@@ -377,7 +387,6 @@
         }
       ],
       "cast": 0.8,
-      "cooldown": 6,
       "range": 34,
       "spell": true,
       "effects": {
@@ -403,7 +412,6 @@
         }
       ],
       "cast": 4.0,
-      "cooldown": 60,
       "target": "self",
       "spell": true,
       "effects": {
@@ -421,11 +429,10 @@
       "costs": [
         {
           "resource": "mana",
-          "amount": 78
+          "amount": 220
         }
       ],
       "cast": 2.8,
-      "cooldown": 14,
       "range": 34,
       "spell": true,
       "effects": {
@@ -462,11 +469,10 @@
       "costs": [
         {
           "resource": "mana",
-          "amount": 70
+          "amount": 260
         }
       ],
       "cast": 2.0,
-      "cooldown": 16,
       "range": 34,
       "spell": true,
       "effects": {
@@ -488,12 +494,15 @@
       "level": 60,
       "costs": [
         {
+          "resource": "mana",
+          "amount": 220
+        },
+        {
           "resource": "ley_charge",
           "amount": 3
         }
       ],
       "cast": 2.0,
-      "cooldown": 90,
       "range": 34,
       "spell": true,
       "effects": {
@@ -516,52 +525,53 @@
               }
             ]
           }
-        ],
-        "cooldowns": [
-          {
-            "ability": "harvest_of_the_ley",
-            "reduce": 999
-          },
-          {
-            "ability": "rune_of_the_spire",
-            "reduce": 999
-          }
         ]
       }
     }
   ],
   "rotation": [
     {
-      "ability": "mana_shield",
+      "ability": "arcane_counterspell"
+    },
+    {
+      "ability": "phase_blink",
       "when": [
         {
-          "if": "self_hp_below",
-          "pct": 0.7
+          "if": "in_combat"
+        },
+        {
+          "if": "distance_below",
+          "m": 4
+        },
+        {
+          "if": "target_lacks",
+          "tag": "root"
+        },
+        {
+          "if": "self_resource_pct_above",
+          "resource": "mana",
+          "pct": 0.4
         }
       ]
     },
     {
-      "ability": "rune_of_the_spire",
+      "ability": "mana_shield",
       "when": [
         {
           "if": "in_combat"
+        },
+        {
+          "if": "self_hp_below",
+          "pct": 0.5
         },
         {
           "if": "self_lacks",
           "tag": "rune_of_the_spire"
         },
         {
-          "if": "distance_below",
-          "m": 8
-        }
-      ]
-    },
-    {
-      "ability": "phase_blink",
-      "when": [
-        {
-          "if": "distance_below",
-          "m": 4
+          "if": "self_resource_pct_above",
+          "resource": "mana",
+          "pct": 0.25
         }
       ]
     },
@@ -569,17 +579,12 @@
       "ability": "harvest_of_the_ley",
       "when": [
         {
+          "if": "in_combat"
+        },
+        {
           "if": "self_resource_pct_below",
           "resource": "mana",
-          "pct": 0.4
-        }
-      ]
-    },
-    {
-      "ability": "arcane_counterspell",
-      "when": [
-        {
-          "if": "target_casting"
+          "pct": 0.32
         }
       ]
     },
@@ -591,21 +596,115 @@
         },
         {
           "if": "target_lacks",
-          "tag": "glacial_shackles"
+          "tag": "root"
+        },
+        {
+          "if": "target_lacks",
+          "tag": "snare"
+        },
+        {
+          "if": "target_hp_above",
+          "pct": 0.25
+        },
+        {
+          "if": "self_resource_pct_above",
+          "resource": "mana",
+          "pct": 0.24
         }
       ]
     },
     {
-      "ability": "astral_fracture"
+      "ability": "rune_of_the_spire",
+      "when": [
+        {
+          "if": "in_combat"
+        },
+        {
+          "if": "distance_below",
+          "m": 8
+        },
+        {
+          "if": "self_hp_below",
+          "pct": 0.8
+        },
+        {
+          "if": "self_lacks",
+          "tag": "mana_shield"
+        },
+        {
+          "if": "self_resource_pct_above",
+          "resource": "mana",
+          "pct": 0.4
+        }
+      ]
+    },
+    {
+      "ability": "astral_fracture",
+      "when": [
+        {
+          "if": "self_lacks",
+          "tag": "astral_haste"
+        }
+      ]
     },
     {
       "ability": "sunstrike_charged"
     },
     {
-      "ability": "ice_comet"
+      "ability": "ember_dart",
+      "when": [
+        {
+          "if": "target_hp_below",
+          "pct": 0.12
+        },
+        {
+          "if": "self_resource_pct_above",
+          "resource": "mana",
+          "pct": 0.25
+        }
+      ]
     },
     {
-      "ability": "star_ash_rain"
+      "ability": "ice_comet",
+      "when": [
+        {
+          "if": "self_resource_pct_below",
+          "resource": "ley_charge",
+          "pct": 0.01
+        },
+        {
+          "if": "self_resource_pct_above",
+          "resource": "mana",
+          "pct": 0.92
+        },
+        {
+          "if": "target_hp_above",
+          "pct": 0.65
+        },
+        {
+          "if": "target_has",
+          "tag": "snare"
+        }
+      ]
+    },
+    {
+      "ability": "star_ash_rain",
+      "when": [
+        {
+          "if": "self_resource_pct_below",
+          "resource": "ley_charge",
+          "pct": 0.01
+        },
+        {
+          "if": "self_resource_pct_above",
+          "resource": "mana",
+          "pct": 0.92
+        },
+        {
+          "if": "target_hp_above",
+          "pct": 0.65
+        }
+      ]
     },
     {
       "ability": "sunstrike",
@@ -613,12 +712,18 @@
         {
           "if": "self_resource_pct_below",
           "resource": "ley_charge",
-          "pct": 0.99
+          "pct": 0.01
+        },
+        {
+          "if": "self_resource_pct_above",
+          "resource": "mana",
+          "pct": 0.92
+        },
+        {
+          "if": "target_hp_above",
+          "pct": 0.65
         }
       ]
-    },
-    {
-      "ability": "ember_dart"
     },
     {
       "ability": "spark_lance"
@@ -632,7 +737,7 @@
       "tiers": [
         {
           "level": 20,
-          "text": "Ice Comet and Spark-Lance refresh the Glacial Shackles snare.",
+          "text": "Spark-Lance chills its target, slowing movement by 50% for 6 seconds.",
           "augments": [
             {
               "ability": "spark_lance",
@@ -659,17 +764,17 @@
         },
         {
           "level": 35,
-          "text": "A second Phase-Blink charge.",
+          "text": "Phase-Blink costs 25% less mana.",
           "augments": [
             {
               "ability": "phase_blink",
-              "cooldown_mult": 0.6
+              "cost_mult": 0.75
             }
           ]
         },
         {
           "level": 50,
-          "text": "Capstone: Rune of the Spire absorbs 35% more.",
+          "text": "Rune of the Spire adds a second ward for 6% of your maximum health.",
           "augments": [
             {
               "ability": "rune_of_the_spire",
@@ -697,7 +802,7 @@
       "tiers": [
         {
           "level": 20,
-          "text": "Sunstrike and Astral Fracture critical multiplier 2.15×.",
+          "text": "Your critical damage multiplier increases by 0.30.",
           "passives": [
             {
               "id": "savant_focus",
@@ -714,7 +819,7 @@
         },
         {
           "level": 35,
-          "text": "Lingering blackbody burns.",
+          "text": "Sunstrike leaves a fire burn for 9 seconds.",
           "augments": [
             {
               "ability": "sunstrike",
@@ -742,7 +847,7 @@
         },
         {
           "level": 50,
-          "text": "Capstone: Concussion grants +15% crit on the next cast.",
+          "text": "Concussion grants 15% extra critical chance for 8 seconds.",
           "augments": [
             {
               "ability": "concussion",
@@ -773,17 +878,17 @@
       "tiers": [
         {
           "level": 20,
-          "text": "Harvest of the Ley cooldown 30 s.",
+          "text": "Harvest of the Ley takes 25% less time to cast.",
           "augments": [
             {
               "ability": "harvest_of_the_ley",
-              "cooldown_mult": 0.5
+              "cast_mult": 0.75
             }
           ]
         },
         {
           "level": 35,
-          "text": "A 10% mana-refund aura for the party on Ley-Charge use.",
+          "text": "Your resource regeneration increases by 10%.",
           "passives": [
             {
               "id": "archon_refund",
@@ -796,13 +901,31 @@
                 }
               ]
             }
-          ],
-          "unsupported": "The party part."
+          ]
         },
         {
           "level": 50,
-          "text": "Capstone: Arcane Counterspell steals a buff.",
-          "unsupported": "Mobs in the simulator carry no buffs to steal."
+          "text": "Arcane Counterspell bolsters your party with 10% spell haste for 6 seconds.",
+          "augments": [
+            {
+              "ability": "arcane_counterspell",
+              "effects": {
+                "statuses": [
+                  {
+                    "id": "archon_haste",
+                    "on": "party",
+                    "duration": 6,
+                    "mods": [
+                      {
+                        "stat": "spell_haste",
+                        "value": 0.1
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
         }
       ]
     }
