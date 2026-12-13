@@ -11,6 +11,7 @@ outputs to the project.
 
 | File | Bestiary creature | From |
 | --- | --- | --- |
+| `creature_mirror_thrall.glb` | mirror_thrall | Original procedural mirror and five clips. See below. |
 | `creature_earth_elemental.glb` | earth_elemental (summon) | AssetGenerator #269, built 2026-12-12 |
 | `creature_fire_elemental.glb` | fire_elemental (summon) | AssetGenerator #269, built 2026-12-12 |
 | `creature_air_elemental.glb` | air_elemental (summon) | AssetGenerator #269, built 2026-12-12 |
@@ -64,3 +65,19 @@ speeds from AssetGenerator's `assets/catalogue/creatures.json` into `creatures.j
 Kit creatures (`creature.quadruped`, `creature.mushroom` generators) export WebP textures, which Engine
 cannot read: run `python tools/creatures/plain_textures.py <file>` on the copy. Their walk and run
 speeds come from the stride lengths in the generator's clips (not in the catalogue).
+
+## The unfinished reflection
+
+Run `python tools/creatures/mirror_duelist.py` from the repository root with
+NumPy installed. The generator bakes the scrolls, polished silver, sculpted
+glass relief, articulated frame and attack gesture into a self-contained GLB.
+The regular creature graph plays all five clips. The palm reaches its mark
+40 percent into Attack. Keep that phase in sync with `hit_at`.
+
+The original art in `tools/creatures/glass_duelist.jpg` was generated with
+OpenAI image generation for Solvane. The brief was a living masked court
+duelist in faceted aquamarine glass, one palm against the glass, amber eyes
+and gilt filigree. Both the HUD portrait and the spell icon use this art.
+The animated surface uses variable alpha coverage and the existing reflection
+path. It has no secondary camera or dynamic probe. Check the relief, the silver
+edge and the rear view in daylight and in a dark room using the pet demo.

@@ -535,6 +535,35 @@ mod tests {
     }
 
     #[test]
+    fn mirror_thrall_imports_as_moving_translucent_glass() {
+        use engine::prelude::{AnimatedModel, EngineLimits};
+        let looks = CreatureLooks::load(&data().join("looks/creatures.json")).unwrap();
+        let id = "creature_mirror_thrall";
+        assert_eq!(looks.models_of("mirror_thrall").unwrap(), &[id]);
+        let look = &looks.models[id];
+        let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("assets/creatures");
+        let model = AnimatedModel::load_with(look.path(id, &dir, &dir), &dir, &EngineLimits::default()).unwrap();
+        let glass = model.meshes.iter().find(|m| m.material == "Living glass").unwrap();
+        assert!(glass.double_sided && glass.albedo.is_some());
+        assert!(glass.colors.iter().all(|c| (0.25..0.9).contains(&c.w)));
+        assert!(glass.colors.iter().any(|c| c.w < 0.4));
+        assert!(glass.colors.iter().any(|c| c.w > 0.7));
+        assert!(model.meshes.iter().any(|m| m.maps.metallic > 0.9 && m.maps.roughness < 0.1));
+        let clips = look.clips.as_ref().unwrap_or(&looks.clips);
+        for name in [&clips.idle, &clips.walk, &clips.run, &clips.attack, &clips.death] {
+            assert!(model.find_clip(name).is_some_and(|c| c.duration > 0.));
+        }
+        let attack = model.clips.iter().position(|c| c.name == clips.attack).unwrap();
+        let palm = model.skeleton.joint_index("palm").unwrap();
+        let reach = |phase: f32| {
+            let time = phase * model.clips[attack].duration;
+            let pose = engine::anim::sample_joint_matrices(&model, attack, time);
+            pose[palm].transform_point3(Vec3::new(0., 1.046, 0.)).z
+        };
+        assert!(reach(0.) < 0.1 && reach(look.hit_at.unwrap()) > 1. && reach(0.99) < 0.1);
+    }
+
+    #[test]
     fn summoned_elementals_have_their_own_timed_models() {
         let looks = CreatureLooks::load(&data().join("looks/creatures.json")).unwrap();
         for element in ["earth", "fire", "air", "water"] {
