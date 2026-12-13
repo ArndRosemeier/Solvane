@@ -128,7 +128,7 @@
           ]
         }
       },
-      "note": "Pool filler: no cooldown, a small Ki cost, so it fills the gaps between bigger strikes until Ki runs low (no global cooldown since the augments rework)."
+      "note": "A light strike that costs less Ki than a kick."
     },
     {
       "id": "crane_kick",
@@ -140,7 +140,6 @@
           "amount": 20
         }
       ],
-      "cooldown": 8,
       "effects": {
         "damage": {
           "amount": {
@@ -160,7 +159,6 @@
           "amount": 25
         }
       ],
-      "cooldown": 6,
       "range": 10,
       "effects": {
         "damage": {
@@ -198,7 +196,6 @@
           "amount": 25
         }
       ],
-      "cooldown": 20,
       "effects": {
         "damage": {
           "amount": {
@@ -230,7 +227,6 @@
           "amount": 20
         }
       ],
-      "cooldown": 35,
       "target": "self",
       "effects": {
         "heal": {
@@ -256,7 +252,6 @@
           "amount": 20
         }
       ],
-      "cooldown": 9,
       "effects": {
         "statuses": [
           {
@@ -281,7 +276,6 @@
           "amount": 10
         }
       ],
-      "cooldown": 15,
       "target": "self",
       "effects": {
         "threat": {
@@ -300,7 +294,6 @@
           "amount": 15
         }
       ],
-      "cooldown": 18,
       "target": "self",
       "effects": {
         "statuses": [
@@ -333,7 +326,6 @@
           "amount": 35
         }
       ],
-      "cooldown": 12,
       "effects": {
         "damage": {
           "amount": {
@@ -364,7 +356,6 @@
           "amount": 30
         }
       ],
-      "cooldown": 45,
       "target": "self",
       "effects": {
         "statuses": [
@@ -395,7 +386,6 @@
           "amount": 35
         }
       ],
-      "cooldown": 10,
       "effects": {
         "damage": {
           "amount": {
@@ -426,7 +416,6 @@
           "amount": 40
         }
       ],
-      "cooldown": 90,
       "target": "self",
       "effects": {
         "statuses": [
@@ -467,7 +456,6 @@
           "amount": 25
         }
       ],
-      "cooldown": 45,
       "target": "self",
       "effects": {
         "statuses": [
@@ -504,7 +492,6 @@
           "amount": 60
         }
       ],
-      "cooldown": 75,
       "effects": {
         "damage": {
           "amount": {
@@ -552,6 +539,10 @@
         {
           "if": "self_hp_below",
           "pct": 0.45
+        },
+        {
+          "if": "self_lacks",
+          "tag": "stonestance"
         }
       ]
     },
@@ -564,6 +555,10 @@
         },
         {
           "if": "has_aggro"
+        },
+        {
+          "if": "self_lacks",
+          "tag": "voiddance"
         }
       ]
     },
@@ -573,6 +568,10 @@
         {
           "if": "self_hp_below",
           "pct": 0.6
+        },
+        {
+          "if": "self_lacks",
+          "tag": "purify_body"
         }
       ]
     },
@@ -588,7 +587,13 @@
       "ability": "tempest_of_the_shattered_peak"
     },
     {
-      "ability": "dragon_punch"
+      "ability": "dragon_punch",
+      "when": [
+        {
+          "if": "target_lacks",
+          "tag": "stun"
+        }
+      ]
     },
     {
       "ability": "flying_kick",
@@ -641,11 +646,11 @@
       "tiers": [
         {
           "level": 20,
-          "text": "Mend cooldown to 24 s.",
+          "text": "Mend costs 30% less Ki.",
           "augments": [
             {
               "ability": "mend",
-              "cooldown_mult": 0.69
+              "cost_mult": 0.7
             }
           ]
         },
@@ -730,20 +735,21 @@
         },
         {
           "level": 50,
-          "text": "Capstone: Flying Kick resets on a critical hit.",
+          "text": "Critical hits restore 8 Ki, up to once every 4 seconds.",
           "passives": [
             {
-              "id": "striker_reset",
+              "id": "striker_recovery",
               "on": "self",
               "toggle": true,
               "procs": [
                 {
                   "trigger": "on_crit",
                   "effects": {
-                    "cooldowns": [
+                    "resources": [
                       {
-                        "ability": "flying_kick",
-                        "reduce": 99
+                        "resource": "ki",
+                        "on": "self",
+                        "amount": 8
                       }
                     ]
                   },
@@ -762,7 +768,7 @@
       "tiers": [
         {
           "level": 20,
-          "text": "Feign Death cooldown 8 s and 99% reliable.",
+          "text": "Feign Death costs 50% less Ki and is 99% reliable.",
           "augments": [
             {
               "ability": "feign_death",
@@ -772,7 +778,7 @@
                   "wipe_chance": 0.99
                 }
               },
-              "cooldown_mult": 0.53
+              "cost_mult": 0.5
             }
           ]
         },

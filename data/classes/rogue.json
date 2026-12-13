@@ -99,7 +99,6 @@
           "amount": 15
         }
       ],
-      "cooldown": 5,
       "effects": {
         "damage": {
           "amount": {
@@ -127,7 +126,6 @@
           "amount": 25
         }
       ],
-      "cooldown": 6,
       "requires": [
         {
           "if": "any",
@@ -182,7 +180,6 @@
           "amount": 15
         }
       ],
-      "cooldown": 10,
       "effects": {
         "damage": {
           "amount": {
@@ -218,7 +215,6 @@
           "amount": 10
         }
       ],
-      "cooldown": 4,
       "target": "self",
       "requires": [
         {
@@ -248,7 +244,6 @@
           "amount": 20
         }
       ],
-      "cooldown": 12,
       "effects": {
         "statuses": [
           {
@@ -337,7 +332,6 @@
           "amount": 15
         }
       ],
-      "cooldown": 14,
       "target": "self",
       "effects": {
         "statuses": [
@@ -381,7 +375,6 @@
           "amount": 20
         }
       ],
-      "cooldown": 14,
       "range": 14,
       "effects": {
         "statuses": [
@@ -406,7 +399,6 @@
           "amount": 3
         }
       ],
-      "cooldown": 8,
       "effects": {
         "statuses": [
           {
@@ -440,7 +432,6 @@
           "amount": 30
         }
       ],
-      "cooldown": 90,
       "target": "self",
       "effects": {
         "statuses": [
@@ -474,7 +465,6 @@
           "amount": 25
         }
       ],
-      "cooldown": 40,
       "target": "self",
       "effects": {
         "statuses": [
@@ -498,7 +488,7 @@
           {
             "resource": "endurance",
             "on": "self",
-            "amount": 40
+            "amount": 10
           }
         ],
         "cleanse": {
@@ -508,7 +498,13 @@
           ]
         }
       },
-      "note": "The solo loop's 'Crimson Tonic' is this ability."
+      "note": "Crimson Tonic restores some of the Endurance spent. Finish the current dose before taking another.",
+      "requires": [
+        {
+          "if": "self_lacks",
+          "tag": "crimson_flask"
+        }
+      ]
     },
     {
       "id": "umbral_execution",
@@ -520,7 +516,6 @@
           "amount": 5
         }
       ],
-      "cooldown": 45,
       "effects": {
         "damage": {
           "amount": {
@@ -557,6 +552,10 @@
         {
           "if": "self_hp_below",
           "pct": 0.25
+        },
+        {
+          "if": "self_lacks",
+          "tag": "stealth"
         }
       ]
     },
@@ -578,25 +577,10 @@
         {
           "if": "self_hp_below",
           "pct": 0.7
-        }
-      ]
-    },
-    {
-      "ability": "gouge",
-      "when": [
+        },
         {
-          "if": "in_combat"
-        }
-      ]
-    },
-    {
-      "ability": "backstab"
-    },
-    {
-      "ability": "shadow_step_pivot",
-      "when": [
-        {
-          "if": "in_combat"
+          "if": "self_lacks",
+          "tag": "evade"
         }
       ]
     },
@@ -609,6 +593,51 @@
         {
           "if": "target_lacks",
           "tag": "rupture"
+        }
+      ]
+    },
+    {
+      "ability": "backstab"
+    },
+    {
+      "ability": "gouge",
+      "when": [
+        {
+          "if": "in_combat"
+        },
+        {
+          "if": "target_lacks",
+          "tag": "stun"
+        },
+        {
+          "if": "any",
+          "of": [
+            {
+              "if": "target_casting"
+            },
+            {
+              "if": "self_resource_at_least",
+              "resource": "endurance",
+              "amount": 45
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "ability": "shadow_step_pivot",
+      "when": [
+        {
+          "if": "in_combat"
+        },
+        {
+          "if": "self_lacks",
+          "tag": "pivot_window"
+        },
+        {
+          "if": "self_resource_at_least",
+          "resource": "endurance",
+          "amount": 45
         }
       ]
     },
@@ -667,11 +696,11 @@
         },
         {
           "level": 35,
-          "text": "Shadow-Step Pivot cooldown to 9 s.",
+          "text": "Shadow-Step Pivot costs 40% less Endurance.",
           "augments": [
             {
               "ability": "shadow_step_pivot",
-              "cooldown_mult": 0.6
+              "cost_mult": 0.6
             }
           ]
         },

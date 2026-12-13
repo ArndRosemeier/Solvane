@@ -70,7 +70,6 @@
           "amount": 15
         }
       ],
-      "cooldown": 3,
       "effects": {
         "damage": {
           "amount": {
@@ -101,7 +100,6 @@
           "amount": 15
         }
       ],
-      "cooldown": 10,
       "effects": {
         "damage": {
           "amount": {
@@ -142,7 +140,6 @@
           "amount": 10
         }
       ],
-      "cooldown": 10,
       "effects": {
         "damage": {
           "amount": {
@@ -181,7 +178,6 @@
           "amount": 10
         }
       ],
-      "cooldown": 8,
       "range": 18,
       "effects": {
         "statuses": [
@@ -212,7 +208,6 @@
           "amount": 15
         }
       ],
-      "cooldown": 30,
       "target": "self",
       "effects": {
         "statuses": [
@@ -244,7 +239,6 @@
           "amount": 20
         }
       ],
-      "cooldown": 6,
       "requires": [
         {
           "if": "any",
@@ -304,7 +298,6 @@
           "amount": 25
         }
       ],
-      "cooldown": 8,
       "effects": {
         "damage": {
           "amount": {
@@ -349,7 +342,6 @@
           "amount": 3
         }
       ],
-      "cooldown": 35,
       "target": "self",
       "effects": {
         "heal": {
@@ -391,7 +383,6 @@
           "amount": 20
         }
       ],
-      "cooldown": 20,
       "range": 16,
       "effects": {
         "damage": {
@@ -437,7 +428,6 @@
           "amount": 30
         }
       ],
-      "cooldown": 90,
       "target": "self",
       "effects": {
         "statuses": [
@@ -469,7 +459,6 @@
           "amount": 30
         }
       ],
-      "cooldown": 12,
       "requires": [
         {
           "if": "any",
@@ -508,7 +497,6 @@
           "amount": 40
         }
       ],
-      "cooldown": 120,
       "target": "self",
       "effects": {
         "statuses": [
@@ -539,7 +527,6 @@
           "amount": 25
         }
       ],
-      "cooldown": 45,
       "range": 10,
       "effects": {
         "statuses": [
@@ -573,7 +560,6 @@
           "amount": 5
         }
       ],
-      "cooldown": 60,
       "effects": {
         "damage": {
           "amount": {
@@ -596,6 +582,10 @@
         {
           "if": "self_hp_below",
           "pct": 0.7
+        },
+        {
+          "if": "self_lacks",
+          "tag": "shield_brace"
         }
       ]
     },
@@ -605,6 +595,10 @@
         {
           "if": "self_hp_below",
           "pct": 0.45
+        },
+        {
+          "if": "self_lacks",
+          "tag": "stonewall"
         }
       ]
     },
@@ -636,10 +630,22 @@
       ]
     },
     {
-      "ability": "battlefield_banner"
+      "ability": "battlefield_banner",
+      "when": [
+        {
+          "if": "self_lacks",
+          "tag": "battlefield_banner"
+        }
+      ]
     },
     {
-      "ability": "warlords_roar"
+      "ability": "warlords_roar",
+      "when": [
+        {
+          "if": "target_lacks",
+          "tag": "warlords_roar"
+        }
+      ]
     },
     {
       "ability": "sundering_cleave",
@@ -651,7 +657,35 @@
       ]
     },
     {
-      "ability": "bash"
+      "ability": "bash",
+      "when": [
+        {
+          "if": "any",
+          "of": [
+            {
+              "if": "target_casting"
+            },
+            {
+              "if": "all",
+              "of": [
+                {
+                  "if": "target_lacks",
+                  "tag": "stun"
+                },
+                {
+                  "if": "self_lacks",
+                  "tag": "riposte_ready"
+                },
+                {
+                  "if": "self_resource_at_least",
+                  "resource": "endurance",
+                  "amount": 45
+                }
+              ]
+            }
+          ]
+        }
+      ]
     },
     {
       "ability": "hamstring",
@@ -784,14 +818,13 @@
         },
         {
           "level": 50,
-          "text": "Capstone: Bull Rush resets on kills.",
+          "text": "Bull Rush costs 25% less Endurance.",
           "augments": [
             {
               "ability": "bull_rush",
-              "cooldown_mult": 0.75
+              "cost_mult": 0.75
             }
-          ],
-          "unsupported": "The reset on a kill needs a second foe; modelled as a 25% shorter cooldown."
+          ]
         }
       ]
     },
