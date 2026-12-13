@@ -473,7 +473,15 @@ impl InventoryUi {
             let colour = c.rarity.map_or(Color32::from_rgb(0xD8, 0xD4, 0xCC), |r| {
                 rgb32(rarity_rgb(r))
             });
-            let name_y = if c.quest { top + 18.0 } else { top + 27.0 };
+            upgrade_mark(&ui, rect, c);
+            let note = if c.quest {
+                Some(("Quest item", "key"))
+            } else if c.is_rune() {
+                c.lines.first().map(|(text, style)| (text.as_str(), *style))
+            } else {
+                None
+            };
+            let name_y = if note.is_some() { top + 18.0 } else { top + 27.0 };
             ui.label_colored(
                 pos2(x + 86.0, name_y),
                 Align2::LEFT_CENTER,
@@ -481,13 +489,8 @@ impl InventoryUi {
                 "body",
                 colour,
             );
-            if c.quest {
-                ui.label(
-                    pos2(x + 86.0, top + 38.0),
-                    Align2::LEFT_CENTER,
-                    "Quest item",
-                    "key",
-                );
+            if let Some((text, style)) = note {
+                ui.label(pos2(x + 86.0, top + 38.0), Align2::LEFT_CENTER, text, style);
             }
             if hit.clicked {
                 out.push(Intent::Loot {
@@ -622,6 +625,13 @@ impl CarryClicks {
     }
 }
 
+/// The same upgrade marker in a bag, a loot window and a vendor row.
+pub(crate) fn upgrade_mark(ui: &SkinUi, rect: Rect, card: &Card) {
+    if card.upgrade {
+        ui.label(rect.left_top() + vec2(6.0, 2.0), Align2::LEFT_TOP, "▲", "good");
+    }
+}
+
 /// One carrying cell (the satchel's or an open bag's): the item, its marks,
 /// clicks (wear, learn, put a bag on), drags and its tooltip.
 #[allow(clippy::too_many_arguments)]
@@ -655,15 +665,7 @@ fn carry_cell<'v>(
         },
     );
     if let Some(c) = c {
-        if c.upgrade {
-            // A small gold mark: better than what is worn.
-            ui.label(
-                rect.left_top() + vec2(6.0, 2.0),
-                Align2::LEFT_TOP,
-                "▲",
-                "good",
-            );
-        }
+        upgrade_mark(ui, rect, c);
         if c.quest {
             // A quest takes these: think of its giver before selling.
             ui.label(
