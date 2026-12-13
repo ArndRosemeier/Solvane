@@ -1,16 +1,19 @@
 //! Dungeon inhabitants are ordinary validated camps. The host owns waking,
 //! named replacement, drops, group credit and respawn for all of them.
-use super::{check_camp, folk, Camp, CampMob, CreatureLooks, EncounterError, EncountersFile};
+use super::{
+    check_camp, folk, Camp, CampMob, CreatureLooks, EncounterError, EncountersFile, Patrol,
+};
 use serde::Deserialize;
-use solvane_areas::dungeon::{Beat, DelvePlan, PieceKind, Warren};
+use solvane_areas::dungeon::{Beat, DelvePlan, HollowRole, PieceKind, Warren};
 use solvane_rules::Rules;
 
-/// One social group per chamber. Mutate only via EncountersFile::dungeon_camps.
+/// At most one social group per chamber. Mutate only via EncountersFile::dungeon_camps.
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct Recipe {
     sentries: Vec<Vec<String>>,
     packs: Vec<Vec<String>>,
+    ambush: [String; 2],
     wards: Vec<Vec<String>>,
     guardian: String,
     named: Vec<String>,
@@ -58,6 +61,19 @@ impl EncountersFile {
         // Breadth-first order from the generator puts the guardian in a
         // furthest room. Face the actual approach, including on branches.
         for (i, &([x, y, z], room)) in rooms.iter().enumerate() {
+            // A quiet room has no camp. Save keys and rolls follow the original
+            // room, never the number of occupied chambers before this one.
+            let role = h.room_role(i);
+            // Preserve the old penultimate room's roll for surviving wards.
+            let salt = if i + 2 == rooms.len() {
+                0
+            } else {
+                i as u64 + 1
+            };
+            let pack = recipe.pack(role, w.file().seed ^ salt, h.level, rules)?;
+            if pack.is_empty() {
+                continue;
+            }
             let from = w
                 .file()
                 .pieces
@@ -67,23 +83,22 @@ impl EncountersFile {
                         return None;
                     };
                     let (p, q) = (*points.first()?, *points.last()?);
-                    let toward = if p == [x, y, z] {
-                        q
+                    let (toward, approach) = if p == [x, y, z] {
+                        (q, points[1])
                     } else if q == [x, y, z] {
-                        p
+                        (p, points[points.len() - 2])
                     } else {
                         return None;
                     };
                     if i != 0 && !rooms[..i].iter().any(|(at, _)| *at == toward) {
                         return None;
                     }
-                    Some(toward)
+                    Some(approach)
                 })
                 .unwrap_or(w.file().site.yard.at);
             let yaw = (from[0] - x).atan2(from[2] - z);
-            let finale = i + 1 == rooms.len();
+            let finale = role == HollowRole::Keeper;
             let id = format!("{}_{}", w.id(), if finale { "guardian" } else { room });
-            let pack = recipe.pack(i, rooms.len(), w.file().seed, h.level, rules)?;
             let mut mobs = Vec::new();
             for (creature, level) in pack {
                 mobs.push(CampMob {
@@ -95,11 +110,43 @@ impl EncountersFile {
                     perch_y: None,
                 });
             }
-            if !finale && mobs.len() == 2 {
-                let (sin, cos) = yaw.sin_cos();
-                for (m, dx) in mobs.iter_mut().zip([-1.15, 1.15]) {
-                    m.at = [dx * cos, -dx * sin];
+            // The dressing leaves the central 3.2 m clear. Work in the frame
+            // of the incoming tunnel, even at the last bend of a side route.
+            let (sin, cos) = yaw.sin_cos();
+            let offset =
+                |across: f32, along: f32| [across * cos + along * sin, along * cos - across * sin];
+            let mut patrol = None;
+            match role {
+                HollowRole::Ambush => {
+                    let flank = if engine::rng::mix64(w.file().seed ^ i as u64) & 1 == 0 {
+                        -2.35
+                    } else {
+                        2.35
+                    };
+                    for (m, along) in mobs.iter_mut().zip([-1.15, 1.15]) {
+                        m.at = offset(flank, along);
+                    }
                 }
+                HollowRole::Roam => {
+                    // Patrol slots are relative to the moving file. Walk
+                    // abreast so both ends stay clear on the return trip.
+                    let spread = if mobs.len() == 2 { 1.15 } else { 0. };
+                    for (m, right) in mobs.iter_mut().zip([-spread, spread]) {
+                        m.at = [right, 0.];
+                        m.yaw_deg = 0.;
+                    }
+                    patrol = Some(Patrol {
+                        route: vec![offset(-2.6, 0.), offset(2.6, 0.)],
+                        floors: Some(vec![y, y]),
+                        pause_s: [1., 3.],
+                    });
+                }
+                HollowRole::Watch | HollowRole::Ward if mobs.len() == 2 => {
+                    for (m, across) in mobs.iter_mut().zip([-1.15, 1.15]) {
+                        m.at = offset(across, 0.);
+                    }
+                }
+                _ => {}
             }
             let camp = Camp {
                 id,
@@ -107,7 +154,7 @@ impl EncountersFile {
                 at: [x, z],
                 y: Some(y),
                 site: None,
-                patrol: None,
+                patrol,
                 mobs,
                 sleeps: true,
                 active: vec![],
@@ -252,35 +299,28 @@ impl EncountersFile {
 impl Recipe {
     fn pack<'a>(
         &'a self,
-        i: usize,
-        count: usize,
+        role: HollowRole,
         seed: u64,
         level: u32,
         rules: &Rules,
     ) -> Result<Vec<(&'a str, u32)>, EncounterError> {
-        if i + 1 == count {
-            let mut rare = None;
-            for id in &self.named {
-                let boss = rules.boss(id).map_err(|e| EncounterError(e.to_string()))?;
-                let distance = boss.level.abs_diff(level + 1);
-                if boss.level.abs_diff(level) <= 1 && rare.is_none_or(|(d, _, _)| distance < d) {
-                    rare = Some((distance, id.as_str(), boss.level));
-                }
+        let choices = match role {
+            HollowRole::Quiet => return Ok(Vec::new()),
+            HollowRole::Keeper => return self.keeper(level, rules),
+            HollowRole::Watch => &self.sentries,
+            HollowRole::Roam => &self.packs,
+            HollowRole::Ward => &self.wards,
+            HollowRole::Ambush => {
+                // Only the leader gets the extra level.
+                let [lead, escort] = &self.ambush;
+                let def = rules
+                    .creature(lead)
+                    .map_err(|e| EncounterError(e.to_string()))?;
+                return Ok(vec![
+                    (lead.as_str(), (level + 1).min(def.levels[1])),
+                    (escort.as_str(), level),
+                ]);
             }
-            let Some((_, id, l)) = rare else {
-                return Err(EncounterError(format!(
-                    "no named guardian near level {level} for {}",
-                    self.guardian
-                )));
-            };
-            return Ok(vec![(&self.guardian, level), (id, l)]);
-        }
-        let choices = if i == 0 {
-            &self.sentries
-        } else if i + 2 == count {
-            &self.wards
-        } else {
-            &self.packs
         };
         if choices.is_empty() {
             return Err(EncounterError(format!(
@@ -288,8 +328,7 @@ impl Recipe {
                 self.guardian
             )));
         }
-        let salt = if i + 2 == count { 0 } else { i as u64 + 1 };
-        let index = (engine::rng::mix64(seed ^ salt) % choices.len() as u64) as usize;
+        let index = (engine::rng::mix64(seed) % choices.len() as u64) as usize;
         let pack = &choices[index];
         if !(1..=2).contains(&pack.len()) {
             return Err(EncounterError(format!(
@@ -298,6 +337,24 @@ impl Recipe {
             )));
         }
         Ok(pack.iter().map(|id| (id.as_str(), level)).collect())
+    }
+
+    fn keeper(&self, level: u32, rules: &Rules) -> Result<Vec<(&str, u32)>, EncounterError> {
+        let mut rare = None;
+        for id in &self.named {
+            let boss = rules.boss(id).map_err(|e| EncounterError(e.to_string()))?;
+            let distance = boss.level.abs_diff(level + 1);
+            if boss.level.abs_diff(level) <= 1 && rare.is_none_or(|(d, _, _)| distance < d) {
+                rare = Some((distance, id.as_str(), boss.level));
+            }
+        }
+        let Some((_, id, l)) = rare else {
+            return Err(EncounterError(format!(
+                "no named guardian near level {level} for {}",
+                self.guardian
+            )));
+        };
+        Ok(vec![(&self.guardian, level), (id, l)])
     }
 }
 
@@ -315,7 +372,14 @@ mod tests {
         let book = EncountersFile::load(&data.join("encounters.json")).unwrap();
         let mut elements = BTreeSet::new();
         for r in book.hollows.values() {
-            for group in r.sentries.iter().chain(&r.packs).chain(&r.wards) {
+            for group in r
+                .sentries
+                .iter()
+                .chain(&r.packs)
+                .chain(&r.wards)
+                .map(Vec::as_slice)
+                .chain([r.ambush.as_slice()])
+            {
                 assert!((1..=2).contains(&group.len()));
                 for id in group {
                     let creature = rules.creature(id).unwrap();
@@ -328,7 +392,7 @@ mod tests {
                 }
             }
             for level in 3..=7 {
-                let fin = r.pack(2, 3, 0, level, &rules).unwrap();
+                let fin = r.pack(HollowRole::Keeper, 0, level, &rules).unwrap();
                 for &(id, l) in &fin {
                     looks.models_of(id).unwrap();
                     let mut ctx = rules.drop_context(id, l, true).unwrap();
@@ -349,6 +413,119 @@ mod tests {
             }
         }
         assert_eq!(elements.len(), 4);
+    }
+
+    #[test]
+    fn hollow_camps_follow_the_route_without_renumbering_saves() {
+        use HollowRole::*;
+        let data = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
+        let rules = Rules::load(&data).unwrap();
+        let looks = CreatureLooks::load(&data.join("looks/creatures.json")).unwrap();
+        let book = EncountersFile::load(&data.join("encounters.json")).unwrap();
+        let sites = Warren::hollows_flat(&data.join("world/veridia/hollows.json"), 55.).unwrap();
+        let mut patterns = BTreeSet::new();
+        for (site, rare) in [
+            ("saltwick_cut", "pennywick"),
+            ("bellkeepers_rest", "lady_morren"),
+            ("briarjaw_hollow", "grey_latch"),
+            ("the_copper_lode", "keel_nine_nails"),
+            ("silkroot_grotto", "bellspindle"),
+            ("greybough_deep", "heatherback"),
+            ("the_ash_vault", "senn_ash_clad"),
+            ("emberweb_rift", "red_whorl"),
+        ] {
+            let w = sites.iter().find(|w| w.id() == site).unwrap();
+            let h = w.hollow().unwrap();
+            let camps = book.dungeon_camps(w, &rules, &looks).unwrap();
+            assert!(camps.len() >= 2, "{site}");
+            let mut pattern = vec![];
+            let mut occupied = camps.iter();
+            let rooms = w.file().pieces.iter().filter_map(|p| match &p.kind {
+                PieceKind::Chamber { at, .. } => Some((*at, &p.id)),
+                _ => None,
+            });
+            for (i, ([x, y, z], room)) in rooms.enumerate() {
+                let role = h.room_role(i);
+                if role == Quiet {
+                    pattern.push(None);
+                    continue;
+                }
+                let camp = occupied.next().unwrap();
+                let key = if role == Keeper {
+                    "guardian"
+                } else {
+                    room.as_str()
+                };
+                assert_eq!(camp.id, format!("{site}_{key}"));
+                assert_eq!(camp.at, [x, z]);
+                assert_eq!(camp.y, Some(y));
+                assert_eq!(camp.patrol.is_some(), role == Roam);
+                assert!(camp.sleeps && camp.out(0., 0.) && camp.out(12., 0.));
+                pattern.push(Some((
+                    camp.patrol.is_some(),
+                    camp.mobs[0].level > h.level,
+                    camp.mobs.len(),
+                )));
+                if role == Keeper {
+                    assert_eq!(camp.named, [[1, 0]]);
+                    assert_eq!(camp.mobs[0].creature, book.hollows[&h.theme].guardian);
+                    assert_eq!(camp.mobs[1].creature, rare);
+                } else {
+                    assert!(camp.named.is_empty());
+                }
+                let clear = |[u, v]: [f32; 2]| {
+                    assert!(u.hypot(v) < 3.2, "{site} {room}");
+                    let floor = w.floor_below([x + u, y + 2., z + v], 8.).unwrap();
+                    assert!((floor - y).abs() < 1., "{site} {room}");
+                };
+                for mob in &camp.mobs {
+                    clear(mob.at);
+                }
+                if let Some(p) = &camp.patrol {
+                    for mob in &camp.mobs {
+                        for model in looks.models_of(&mob.creature).unwrap() {
+                            assert!(looks.models[model].walk_mps > 0.);
+                        }
+                    }
+                    assert_eq!(p.floors.as_deref(), Some([y, y].as_slice()));
+                    assert_eq!(p.route.len(), 2);
+                    assert_eq!(p.route[1], p.route[0].map(|v| -v));
+                    for &[u, v] in &p.route {
+                        let span = u.hypot(v);
+                        assert!(span > 2.);
+                        clear([u, v]);
+                        for mob in &camp.mobs {
+                            let [right, behind] = mob.at;
+                            assert_eq!(behind, 0.);
+                            clear([u - v * right / span, v + u * right / span]);
+                        }
+                    }
+                }
+                if role == Ambush {
+                    let [a, b] = camp.mobs.as_slice() else {
+                        panic!("{site}")
+                    };
+                    assert_eq!((a.level, b.level), (h.level + 1, h.level));
+                    // Both on one flank, with room between them.
+                    assert!(a.at[0] * b.at[0] + a.at[1] * b.at[1] > 0.);
+                    assert!((a.at[0] - b.at[0]).hypot(a.at[1] - b.at[1]) > 2.);
+                }
+            }
+            assert!(occupied.next().is_none());
+            assert_eq!(camps.last().unwrap().id, format!("{site}_guardian"));
+            assert!(
+                patterns.insert((&h.theme, pattern)),
+                "repeated encounters at {site}"
+            );
+            // No neighbouring home or patrol can start a social pull.
+            let social = &rules.ai.social;
+            for (i, a) in camps.iter().enumerate() {
+                for b in &camps[..i] {
+                    let distance = (a.at[0] - b.at[0]).hypot(a.at[1] - b.at[1]);
+                    assert!(distance - 2. * 3.2 > social.link_radius.max(social.help_call.radius));
+                }
+            }
+        }
     }
 
     #[test]

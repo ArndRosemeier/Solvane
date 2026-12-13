@@ -3,6 +3,7 @@
   "hollows": {
     "mine": {
       "sentries": [["goblin_scavenger", "shaft_rat"], ["shaft_rat", "shaft_rat"]],
+      "ambush": ["goblin_scavenger", "shaft_rat"],
       "packs": [["goblin_scavenger"], ["goblin_scavenger", "shaft_rat"], ["oreheart"], ["kiln_spark"]],
       "wards": [["oreheart"], ["kiln_spark"]],
       "guardian": "deep_mine",
@@ -10,6 +11,7 @@
     },
     "barrow": {
       "sentries": [["burial_guard", "shaft_rat"], ["shaft_rat", "shaft_rat"]],
+      "ambush": ["burial_guard", "shaft_rat"],
       "packs": [["burial_guard"], ["burial_guard", "shaft_rat"], ["meltwater_shade"], ["vault_gale"]],
       "wards": [["meltwater_shade"], ["vault_gale"]],
       "guardian": "deep_barrow",
@@ -17,6 +19,7 @@
     },
     "web": {
       "sentries": [["web_spinner", "web_spinner"], ["tunnel_weaver", "web_spinner"]],
+      "ambush": ["tunnel_weaver", "web_spinner"],
       "packs": [["tunnel_weaver", "web_spinner"], ["web_spinner", "web_spinner"], ["tunnel_weaver"]],
       "wards": [["tunnel_weaver"], ["web_spinner", "web_spinner"]],
       "guardian": "deep_web",
@@ -24,6 +27,7 @@
     },
     "den": {
       "sentries": [["rock_hound", "rock_hound"], ["grey_timber_wolf", "rock_hound"]],
+      "ambush": ["grey_timber_wolf", "rock_hound"],
       "packs": [["grey_timber_wolf", "rock_hound"], ["rock_hound", "rock_hound"], ["pine_lynx"]],
       "wards": [["pine_lynx"], ["grey_timber_wolf"]],
       "guardian": "deep_den",
