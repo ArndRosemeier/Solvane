@@ -10,6 +10,8 @@ pub(super) struct Walk {
     start: f32,
     blocked: f32,
     done: bool,
+    pub sentry: bool,
+    pub sentry_states: BTreeSet<String>,
 }
 
 impl Walk {
@@ -28,11 +30,17 @@ impl Walk {
             start: 0.,
             blocked: 0.,
             done: false,
+            sentry_states: BTreeSet::new(),
+            sentry: setting("SOLVANE_KEEP_WAKE").as_deref() == Some("1"),
         })
     }
 
     pub fn start(&self) -> [f32; 2] {
-        (self.origin - Vec2::Y * 23.).to_array()
+        if self.sentry {
+            (self.origin + Vec2::new(2., 0.)).to_array()
+        } else {
+            (self.origin - Vec2::Y * 23.).to_array()
+        }
     }
 
     pub fn step(&mut self, world: &mut World, host: &mut Host, who: PlayerId, dt: f32) {
@@ -41,6 +49,25 @@ impl Walk {
         }
         self.elapsed += dt;
         if self.elapsed < 2. {
+            return;
+        }
+        if self.sentry {
+            let seen = &self.sentry_states;
+            if self.leg == 0 && seen.contains("perch") {
+                host.apply_intent(who, Intent::Cheat(Cheat::AggroOff(false)));
+                self.leg = 1;
+                self.start = self.elapsed;
+            }
+            if self.elapsed > 12. || (self.leg == 1 && self.elapsed - self.start > 4.) {
+                self.done = true;
+                world.check(
+                    "the perched sentry wakes and attacks",
+                    ["perch", "wake", "attack"]
+                        .iter()
+                        .all(|s| seen.contains(*s)),
+                );
+                world.request_exit();
+            }
             return;
         }
         let [x, y, z] = host.player(who).unwrap().feet;

@@ -2267,7 +2267,7 @@ fn prepare_play(
         .then(|| keep_check::Walk::new(&continent)).transpose()?;
     if let Some(walk) = &keep_walk {
         start.at = walk.start();
-        start.yaw_deg = 0.;
+        start.yaw_deg = if walk.sentry { 90. } else { 0. };
         start_floor = None;
     }
     startup_mark("start spot");
@@ -4331,6 +4331,11 @@ fn prepare_play(
             }
             if let Some(s) = world.anim_state(mb.entity) {
                 mob_states_seen.insert(s.to_string());
+                if look.awakening.is_some() {
+                    if let Some(walk) = &mut keep_walk {
+                        walk.sentry_states.insert(s.to_string());
+                    }
+                }
             }
         }
 

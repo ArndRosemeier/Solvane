@@ -21,6 +21,9 @@ shaders with looks as data. This file adds what is particular to Solvane.
 | Clear the camera at a cave exit | `camera::eye` | `cave_exit_keeps_the_eye_below_the_overhang`, `both_player_cameras_use_the_swept_eye` |
 | Carve a river or size a bridge | `Continent::bake_rivers` and `RiverNear::profile` | `rapids_keep_their_grade_and_fixed_levels`, `watch_road_stays_dry_through_the_rapids` |
 | Place and animate camp walkers | `CampPlan::fit_spots`, `Host::life_tick`, `MobStride::advance` | `stalled_scout_releases_its_spot_and_resumes_a_real_walk`, `mob_stride_rejects_jitter_and_pushes_but_tracks_walk_and_run` |
+| Plant across a dungeon entrance | `Land::excavated` | `excavated_surface_rejects_all_foliage_but_keeps_the_tunnel_roof` |
+| Build and restore the Keep stairs | `keep::crypt::Flight` and `Site::stair_floor` | `both_flights_end_at_the_same_restore_height` |
+| Wake a perched mob | `CreatureModels::mob_graph` and `Awakening::show` | `sentry_wakes_once_yields_to_combat_and_resets_only_at_home` |
 | Generate a starter dungeon | `Warren::hollows` → `EncountersFile::dungeon_camps` | `every_starter_has_distinct_seeded_connected_hollows` |
 | Unlock a dungeon gate or claim a cache | `Intent::Interact` → `Host::interact` | `bars_admit_sight_but_reject_reach_and_open_only_from_inside`, `fixture_changes_stay_authoritative` |
 | Animate a town or dungeon door | `Doors::update` | `hinge_stays_put_and_a_second_walker_holds_the_door` |

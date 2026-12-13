@@ -121,6 +121,11 @@ impl Site {
 }
 
 #[cfg(test)]
+pub(crate) fn test_crypt() -> Warren {
+    Site(Vec3::ZERO).crypt().unwrap()
+}
+
+#[cfg(test)]
 mod tests {
     use super::*;
     #[test]
@@ -133,6 +138,9 @@ mod tests {
                 assert!((height - p.y - (i + 1) as f32 * f.rise / f.steps as f32).abs() < 0.001);
             }
             assert!((f.foot.y + f.rise - BALCONY).abs() < 0.001);
+            if f.foot.x == ENTRY_X {
+                assert_eq!(site.paving(site.0.x + ENTRY_X, site.0.z), 1.);
+            }
         }
         assert!(site
             .stair_floor((site.0 + Vec3::Z * 6.).to_array())

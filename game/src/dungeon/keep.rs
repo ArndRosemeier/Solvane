@@ -43,7 +43,9 @@ impl Site {
         let axis = lane((p.y / 11.).min(0.), -9., 2.15, 23.);
         let branch = lane(-6., -15., 7., 1.45).max(lane(-12., -7.5, 1.35, 7.5));
         let yard = lane(0., 4., 14., 6.);
-        axis.max(branch).max(yard * 0.86)
+        // The grass pass samples the original surface, even over an excavation.
+        let stairwell = lane(crypt::ENTRY_X, 3., 3., 12.);
+        axis.max(branch).max(yard * 0.86).max(stairwell)
     }
 
     pub(crate) fn clear(self, x: f32, z: f32) -> bool {
