@@ -535,6 +535,62 @@ mod tests {
     }
 
     #[test]
+    fn mirror_thrall_ships_glass_and_all_pet_motions() {
+        let looks = CreatureLooks::load(&data().join("looks/creatures.json")).unwrap();
+        let id = "creature_mirror_thrall";
+        assert_eq!(looks.models_of("mirror_thrall").unwrap(), &[id]);
+        let look = &looks.models[id];
+        let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("assets/creatures");
+        let doc = glb_metadata(&look.path(id, &dir, &dir)).unwrap();
+        let clips = look.clips.as_ref().unwrap_or(&looks.clips);
+        let animations = doc["animations"].as_array().unwrap();
+        for name in [&clips.idle, &clips.walk, &clips.run, &clips.attack, &clips.death] {
+            assert!(animations.iter().any(|a| a["name"] == name.as_str()), "{name}");
+        }
+        let materials = doc["materials"].as_array().unwrap();
+        let glass = materials.iter().find(|m| m["name"] == "Living glass").unwrap();
+        assert_eq!(glass["alphaMode"], "BLEND");
+        assert_eq!(glass["doubleSided"], true);
+        assert!(glass["pbrMetallicRoughness"]["baseColorTexture"]["index"].is_number());
+        assert!(materials.iter().any(|m| {
+            let pbr = &m["pbrMetallicRoughness"];
+            pbr["metallicFactor"].as_f64().unwrap_or_default() > 0.9
+                && pbr["roughnessFactor"].as_f64().is_some_and(|r| r < 0.1)
+        }));
+        assert_eq!(look.hit_at, Some(0.4));
+    }
+
+    #[test]
+    #[ignore = "slow: full Engine GLB import measured up to 158 ms in cloud"]
+    fn mirror_thrall_imports_as_moving_translucent_glass() {
+        use engine::prelude::{AnimatedModel, EngineLimits};
+        let looks = CreatureLooks::load(&data().join("looks/creatures.json")).unwrap();
+        let id = "creature_mirror_thrall";
+        assert_eq!(looks.models_of("mirror_thrall").unwrap(), &[id]);
+        let look = &looks.models[id];
+        let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("assets/creatures");
+        let model = AnimatedModel::load_with(look.path(id, &dir, &dir), &dir, &EngineLimits::default()).unwrap();
+        let glass = model.meshes.iter().find(|m| m.material == "Living glass").unwrap();
+        assert!(glass.double_sided && glass.albedo.is_some());
+        assert!(glass.colors.iter().all(|c| (0.25..0.9).contains(&c.w)));
+        assert!(glass.colors.iter().any(|c| c.w < 0.4));
+        assert!(glass.colors.iter().any(|c| c.w > 0.7));
+        assert!(model.meshes.iter().any(|m| m.maps.metallic > 0.9 && m.maps.roughness < 0.1));
+        let clips = look.clips.as_ref().unwrap_or(&looks.clips);
+        for name in [&clips.idle, &clips.walk, &clips.run, &clips.attack, &clips.death] {
+            assert!(model.find_clip(name).is_some_and(|c| c.duration > 0.));
+        }
+        let attack = model.clips.iter().position(|c| c.name == clips.attack).unwrap();
+        let palm = model.skeleton.joint_index("palm").unwrap();
+        let reach = |phase: f32| {
+            let time = phase * model.clips[attack].duration;
+            let pose = engine::anim::sample_joint_matrices(&model, attack, time);
+            pose[palm].transform_point3(Vec3::new(0., 1.046, 0.)).z
+        };
+        assert!(reach(0.) < 0.1 && reach(look.hit_at.unwrap()) > 1. && reach(0.99) < 0.1);
+    }
+
+    #[test]
     fn summoned_elementals_have_their_own_timed_models() {
         let looks = CreatureLooks::load(&data().join("looks/creatures.json")).unwrap();
         for element in ["earth", "fire", "air", "water"] {
@@ -551,8 +607,7 @@ mod tests {
         assert!(looks.volumes_of("grey_timber_wolf", "grey-wolf").is_empty());
     }
 
-    /// Where each node of a .glb stands at rest, by name, read from its JSON chunk alone.
-    fn rest_joints(path: &Path) -> Option<Vec<(String, Vec3)>> {
+    fn glb_metadata(path: &Path) -> Option<serde_json::Value> {
         use std::io::Read;
         let mut f = std::fs::File::open(path).ok()?;
         let mut head = [0u8; 20];
@@ -560,7 +615,12 @@ mod tests {
         let len = u32::from_le_bytes(head[12..16].try_into().ok()?) as usize;
         let mut json = vec![0u8; len];
         f.read_exact(&mut json).ok()?;
-        let doc: serde_json::Value = serde_json::from_slice(&json).ok()?;
+        serde_json::from_slice(&json).ok()
+    }
+
+    /// Where each node of a .glb stands at rest, by name, read from its JSON chunk alone.
+    fn rest_joints(path: &Path) -> Option<Vec<(String, Vec3)>> {
+        let doc = glb_metadata(path)?;
         let nodes = doc["nodes"].as_array()?;
         let joints: Vec<usize> = doc["skins"][0]["joints"]
             .as_array()?

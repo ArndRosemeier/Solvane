@@ -108,6 +108,7 @@
     "creature_young_griffin": { "walk_mps": 0.492, "run_mps": 2.5 },
     "creature_adult_griffin": { "walk_mps": 1.216, "run_mps": 6.212 },
     "creature_highland_spirit": { "walk_mps": 0.9, "run_mps": 2.6, "clips": { "idle": "Idle", "walk": "Walk", "run": "Walk", "attack": "Attack", "death": "Death" } },
+    "creature_mirror_thrall": { "walk_mps": 1.65, "run_mps": 4.65, "hit_at": 0.4, "height_m": 1.88 },
     "creature_spectral_wraith": { "walk_mps": 0.9, "run_mps": 2.6, "clips": { "idle": "Idle", "walk": "Walk", "run": "Walk", "attack": "Attack", "death": "Death" } },
     "creature_pale_crown_banshee": { "walk_mps": 0.9, "run_mps": 2.6, "clips": { "idle": "Idle", "walk": "Walk", "run": "Walk", "attack": "Attack", "death": "Death" } },
     "creature_murkwatcher": { "walk_mps": 0.8, "run_mps": 2.2, "clips": { "idle": "Idle", "walk": "Drift", "run": "Drift", "attack": "Lunge", "death": "Death" } },
@@ -205,7 +206,7 @@
         { "look": "mist", "at": [0.0, 0.18, 0.0], "radius": 0.54, "color": [180, 236, 255], "density": 0.42, "heat": 0.3, "flow": [0.0, 0.5, 0.0], "detail": 9.0, "opacity": 0.65 }
       ]
     },
-    "mirror_thrall": { "models": ["creature_spectral_wraith"] },
+    "mirror_thrall": { "models": ["creature_mirror_thrall"] },
     "redjaw_scout": { "models": ["creature_redjaw_gnoll", "creature_redjaw_gnoll_ashpelt"] },
     "redjaw_pup": { "models": ["creature_redjaw_pup"] },
     "redjaw_bone_cackler": { "models": ["creature_redjaw_shaman"] },

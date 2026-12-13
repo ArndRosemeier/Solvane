@@ -1,6 +1,9 @@
 # Changelog
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
+## 0.374 (2026-12-13)
+- **The unfinished reflection.** The Enchanter calls a hovering mirror. A translucent glass duelist reaches through its gilded frame to strike. New portrait, summon icon and sound cues. (#414)
+
 ## 0.373 (2026-12-13)
 - **Group HUD.** Click a companion or friend to target them. Their HP and Mana, Ki or Endurance stay visible between fights. (#411)
 - **Personal loot.** Nearby party members get independent drops even when a companion lands the last hit. Starter hollow guardians and delve bosses always leave gear. (#413)
