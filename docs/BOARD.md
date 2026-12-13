@@ -21,7 +21,6 @@ Clothing references · [Results](clothing/Clothing-results.md) · [Earlier revie
 | 21 | [Solvane #381](https://github.com/ArndRosemeier/Solvane/issues/381) | Astra / hall | codex/vane-hall @ 69a21093 · feast geometry, pantry and gallery. |
 | 22 | [Solvane #381](https://github.com/ArndRosemeier/Solvane/issues/381) | Astra / feast | codex/vane-feast @ 69a21093 · Malrik combat, loot, looks and quest. |
 | 23 | [Solvane #380](https://github.com/ArndRosemeier/Solvane/issues/380) | Astra / water | codex/vane-water @ 69a21093 · sluice reconstruction and recovery tests. |
-| 24 | [Solvane #398](https://github.com/ArndRosemeier/Solvane/issues/398) | Local Astra | codex/torch-floor @ 7beceaa3 · generated light supports, startup and release. |
 **Shared release files.** Fetch main before each landing. Coordinate VERSION, CHANGELOG.md, pins and lockfiles on the relevant issues.
 
 ## Working together
