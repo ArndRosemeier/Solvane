@@ -22,6 +22,14 @@ pub struct Worn<'a> {
 /// A kite shield's block chance: shields scale the class's block by their own against it.
 const REFERENCE_SHIELD_BLOCK: f32 = 0.18;
 
+fn weapon_slot(style: WeaponStyle) -> Slot {
+    if style == WeaponStyle::Ranged {
+        Slot::Ranged
+    } else {
+        Slot::MainHand
+    }
+}
+
 fn attr_of(s: ItemStat) -> Option<Attr> {
     Some(match s {
         ItemStat::Str => Attr::Str,
@@ -188,6 +196,22 @@ impl Rules {
         Ok(out)
     }
 
+    /// Early drops use the starting kit's fighting style and the class's primary skill.
+    pub(crate) fn primary_weapon_base(&self, class: &str, roll: u64) -> Result<&str, LoadError> {
+        let weapon = &self.class(class)?.weapon;
+        let mut choices = Vec::new();
+        for id in self.kit_bases(class, weapon_slot(weapon.style))? {
+            let b = self.base(id)?;
+            if self.progression.skills.weapon_skill(Some(&b.kind)) == Some(weapon.skill.as_str()) {
+                choices.push(id);
+            }
+        }
+        if choices.is_empty() {
+            return Err(LoadError(format!("no primary weapon fits a {class}")));
+        }
+        Ok(choices[(roll % choices.len() as u64) as usize])
+    }
+
     fn kit_piece(
         &self,
         base: &str,
@@ -220,11 +244,7 @@ impl Rules {
     ) -> Result<Option<Item>, LoadError> {
         let class = &inventory.owner.class;
         let cl = self.class(class)?;
-        let weapon = if cl.weapon.style == WeaponStyle::Ranged {
-            Slot::Ranged
-        } else {
-            Slot::MainHand
-        };
+        let weapon = weapon_slot(cl.weapon.style);
         let slots = if cl.attribute_profile == "caster" {
             [Slot::Chest, Slot::Legs, weapon]
         } else {
@@ -260,11 +280,7 @@ impl Rules {
     /// bow for an archer. No armour: that comes from hunting. Same seed, same weapon.
     pub fn starting_weapon(&self, class: &str, seed: u64) -> Result<(Slot, Item), LoadError> {
         let cl = self.class(class)?;
-        let slot = if cl.weapon.style == WeaponStyle::Ranged {
-            Slot::Ranged
-        } else {
-            Slot::MainHand
-        };
+        let slot = weapon_slot(cl.weapon.style);
         let bases = self.kit_bases(class, slot)?;
         if bases.is_empty() {
             return Err(LoadError(format!("no starting weapon fits a {class}")));

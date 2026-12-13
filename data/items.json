@@ -131,6 +131,7 @@
     ],
     "crafted_extra_tempering": 2
   },
+  "starter_weapon_through": 7,
   "weapon_dps": {
     "a": 7,
     "b": 1.05

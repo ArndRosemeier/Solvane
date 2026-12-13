@@ -13,6 +13,7 @@ The roller is `rules/src/loot.rs`. `Rules::roll_drop` is the only way a kill mak
 
 ## Decisions
 
+- **Early weapons.** From encounter level 2 through `items.json`'s `starter_weapon_through` (7), a random weapon for a known class uses its starting fighting style and primary skill. It beats starter item level and is wearable at the encounter level. Veterans, guardians and bosses drop weapons at least as high as their own level. Weapon frequency, fixed named items and nonweapon rolls are unchanged.
 - **Personal loot** (LOT-12). Every player rolls their own drop for a kill with their own seed; nobody needs or greeds. Items can be traded freely inside a party (relics excepted: soulbound). 60% of item drops are a base the looter's class can use in its own armour weight (`usable_bias`); the rest is anything, for salvage, vendors or a friend.
   In the playable alpha, personal rolls apply to seeded boss rewards. Each player within XP
   range gets a separate claim on the same body. Ordinary loot still belongs to the killer,

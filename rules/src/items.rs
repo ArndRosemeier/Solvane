@@ -357,6 +357,8 @@ pub struct ItemsFile {
     /// Random item-level spread added to mob level + rarity offset.
     pub ilvl_roll: [i32; 2],
     pub quality: Quality,
+    /// Last encounter level where random weapons target the primary class style.
+    pub starter_weapon_through: u32,
     /// Weapon DPS at iLvl = (a + b·iLvl) · rarity weapon · hand.
     pub weapon_dps: Curve,
     pub hand: BTreeMap<String, f32>,

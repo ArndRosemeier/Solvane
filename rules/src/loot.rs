@@ -449,8 +449,27 @@ impl Rules {
         let Some(bi) = pick(&mut rng, &bases) else {
             return Err(LoadError("items.json: no base can drop".into()));
         };
+        // Preserve the original category roll and build seed. A usable dagger
+        // can still lose to a caster's first staff even several levels later.
+        let item_seed = rng.next_u64();
+        let base = bases[bi].0;
+        let start = self.character.start.level;
+        let early = ctx.mob_level > start && ctx.mob_level <= self.items.starter_weapon_through;
+        let (base, ilvl) = match &ctx.looter_class {
+            Some(class) if early && self.base(base)?.weapon.is_some() => {
+                let floor = match ctx.rank {
+                    Rank::Minion | Rank::Standard if !ctx.guarantee_gear => start + 1,
+                    _ => ctx.mob_level,
+                };
+                let wearable = ctx.mob_level
+                    .saturating_sub_signed(self.items.required_level.offset);
+                let base = self.primary_weapon_base(class, rng.next_u64())?;
+                (base, ilvl.max(floor).min(wearable).min(self.items.ilvl_max))
+            }
+            _ => (base, ilvl),
+        };
         let spec = ItemSpec {
-            base: bases[bi].0.to_string(),
+            base: base.to_string(),
             rarity,
             ilvl,
             region: ctx.region.clone(),
@@ -458,7 +477,7 @@ impl Rules {
             quality: None,
             crafted: false,
         };
-        self.build_item(&spec, rng.next_u64())
+        self.build_item(&spec, item_seed)
     }
 
     /// A plain piece of armour from a kill (bestiary `gear_chance`): Common, of
