@@ -16,7 +16,7 @@ Clothing references · [Results](clothing/Clothing-results.md) · [Earlier revie
 | 9 | [Solvane #248](https://github.com/ArndRosemeier/Solvane/issues/248) | On hold | Retain #244 files and steering branch. Arnd will start the next assignment when ready for a combined comparison. |
 | 10 | [Engine #356](https://github.com/ArndRosemeier/Engine/issues/356#issuecomment-7638812257) | Cloud Codex · [PR #359](https://github.com/ArndRosemeier/Engine/pull/359) | Ground cache reuse, fewer detail sets sorted, restored close-ups. `0bea25f` passed CI. Paths released. [Benchmark branch](https://github.com/ArndRosemeier/Engine/compare/f93a92c...8defe2b) for later comparison only. |
 
-| 55 | [Solvane #422](https://github.com/ArndRosemeier/Solvane/issues/422), [#423](https://github.com/ArndRosemeier/Solvane/issues/423) | Local Astra | e5226682 · codex/inside-map (map, nav, host, main.rs, systems/MAP, VERSION, CHANGELOG), pocket_memory codex/portal-pull (portals), vram codex/memory-log (townsfolk, memory sampling). Integrate together. |
+| 55 | [Solvane #422](https://github.com/ArndRosemeier/Solvane/issues/422), [#423](https://github.com/ArndRosemeier/Solvane/issues/423) | Local Astra | e5226682 · codex/inside-map (map, nav, host, towns, main.rs, testing/map docs, VERSION, CHANGELOG), pocket_memory codex/portal-pull (portals), vram codex/memory-log (townsfolk, memory sampling). |
 **Shared release files.** Fetch main before each landing. Coordinate VERSION, CHANGELOG.md, pins and lockfiles on the relevant issues.
 
 ## Working together
