@@ -13,6 +13,143 @@ pub struct Hollow {
     pub yaw_deg: f32,
     pub town: String,
     pub(super) axis: [f32; 2],
+    // Mutate only via Route::plan during generation.
+    roles: Vec<HollowRole>,
+}
+
+/// Encounter intent, in the same room order as the carved chambers.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum HollowRole {
+    Watch,
+    Quiet,
+    Roam,
+    Ambush,
+    Ward,
+    Keeper,
+}
+
+impl Hollow {
+    pub fn room_role(&self, index: usize) -> HollowRole {
+        self.roles[index]
+    }
+}
+
+/// Scenarios describe how inhabitants use the cave, never a list of room numbers.
+#[derive(Clone, Copy, Deserialize)]
+#[serde(rename_all = "snake_case")]
+enum Route {
+    Refuge,
+    Hunt,
+    Vigil,
+    Smugglers,
+}
+
+impl Route {
+    /// Resolve roles from the original graph. Extra passages are cut later, so
+    /// finding a shortcut never renumbers a saved room, Wonder or named camp.
+    fn plan(
+        self,
+        cells: &[(i32, i32)],
+        edges: &[(usize, usize)],
+        order: &[usize],
+    ) -> Vec<HollowRole> {
+        use HollowRole::*;
+        let last = order.len() - 1;
+        let mut roles = vec![Ward; order.len()];
+        roles[0] = Watch;
+        roles[last] = Keeper;
+        if last == 1 {
+            return roles;
+        }
+        let degree = |i: usize| {
+            edges
+                .iter()
+                .filter(|&&(a, b)| a == order[i] || b == order[i])
+                .count()
+        };
+        let branch = (1..last).find(|&i| degree(i) == 1);
+        let turn = (1..last).find(|&i| {
+            let (x, z) = cells[order[i]];
+            let mut neighbors = edges.iter().filter_map(|&(a, b)| {
+                (a == order[i] || b == order[i]).then(|| cells[if a == order[i] { b } else { a }])
+            });
+            neighbors.clone().any(|(u, _)| u != x) && neighbors.any(|(_, v)| v != z)
+        });
+        match self {
+            Self::Refuge => {
+                // A quiet side den, with the brood occupying the busy junction.
+                let side = branch.unwrap_or(last - 1);
+                roles[side] = Quiet;
+                if let Some(i) = (1..last).filter(|&i| i != side).max_by_key(|&i| degree(i)) {
+                    roles[i] = if degree(i) > 2 { Ambush } else { Roam };
+                }
+            }
+            Self::Hunt => {
+                if last > 2 {
+                    roles[0] = Quiet;
+                }
+                roles[turn.unwrap_or(1)] = Roam;
+            }
+            Self::Vigil => {
+                // Leave the bend momentarily silent before meeting the inner guard.
+                let bend = turn.unwrap_or(1);
+                roles[bend] = Quiet;
+                if bend > 1 {
+                    roles[bend - 1] = Ambush;
+                }
+            }
+            Self::Smugglers => {
+                roles[0] = Quiet;
+                roles[branch.unwrap_or(1)] = Ambush;
+                if last > 3 {
+                    roles[last - 1] = Roam;
+                }
+            }
+        }
+        roles
+    }
+
+    /// Connect the ends of two perpendicular corridors across the unused
+    /// corner of their grid square. A four-room square already has a route
+    /// around its guards. Never cut a crossing through another occupied cell.
+    fn bypasses(
+        self,
+        cells: &[(i32, i32)],
+        edges: &[(usize, usize)],
+        order: &[usize],
+        roles: &[HollowRole],
+    ) -> Vec<(usize, usize, usize)> {
+        if matches!(self, Self::Vigil) {
+            return vec![];
+        }
+        let mut routes = vec![];
+        for (i, &via) in order.iter().enumerate() {
+            let (x, z) = cells[via];
+            let adjacent =
+                |cell: usize| edges.contains(&(via, cell)) || edges.contains(&(cell, via));
+            for a in 0..cells.len() {
+                if !adjacent(a) {
+                    continue;
+                }
+                for b in a + 1..cells.len() {
+                    let (u, v) = cells[a];
+                    let (s, t) = cells[b];
+                    if !adjacent(b) || u == s || v == t || cells.contains(&(u + s - x, v + t - z)) {
+                        continue;
+                    }
+                    // A refuge only needs the shoulders of its guarded fork.
+                    if matches!(self, Self::Refuge) && roles[i] != HollowRole::Ambush {
+                        continue;
+                    }
+                    routes.push((a, via, b));
+                    if !matches!(self, Self::Refuge) || routes.len() == 2 {
+                        return routes;
+                    }
+                }
+            }
+        }
+        routes
+    }
 }
 
 #[derive(Deserialize)]
@@ -38,6 +175,7 @@ struct SiteSpec {
     name: String,
     town: String,
     theme: String,
+    route: Route,
     level: u32,
     seed: u64,
     at: [f32; 2],
@@ -214,8 +352,8 @@ impl SiteSpec {
                 }
             }
         }
-        // Breadth first numbering puts the keeper in a furthest chamber,
-        // even when a shortcut connects two branches.
+        // Number the original graph breadth first. The keeper keeps its
+        // chamber even if a new side cut shortens the approach.
         let mut order = vec![0];
         for i in 0..count {
             let here = order[i];
@@ -232,6 +370,8 @@ impl SiteSpec {
                 }
             }
         }
+        let roles = self.route.plan(&cells, &edges, &order);
+        let bypasses = self.route.bypasses(&cells, &edges, &order, &roles);
         let mut centers = vec![yard; count];
         let mut pieces = vec![];
         for (i, &cell) in order.iter().enumerate() {
@@ -289,6 +429,25 @@ impl SiteSpec {
                 },
             });
         }
+        // Preserve the surveyed passages and their random stream. The side
+        // cut is longer and lower, bending away from the pack at the elbow.
+        // Keep a flat walking plane and avoid opening a sightline through it.
+        for (i, (a, via, b)) in bypasses.into_iter().enumerate() {
+            let (p, corner, q) = (centers[a], centers[via], centers[b]);
+            let bend = |k: usize| {
+                let mid = (p[k] + q[k]) * 0.5;
+                mid + (mid - corner[k]) * 0.32
+            };
+            pieces.push(PieceDef {
+                id: format!("side_cut_{i}"),
+                kind: PieceKind::Tunnel {
+                    points: vec![p, [bend(0), p[1], bend(2)], q],
+                    width_m: r.passage_m[0],
+                    height_m: MIN_HEADROOM_M + 0.5,
+                    daylight: false,
+                },
+            });
+        }
         let mut w = Warren::new(WarrenFile {
             id: self.id.clone(),
             name: self.name.clone(),
@@ -320,6 +479,7 @@ impl SiteSpec {
             town: self.town.clone(),
             yaw_deg: self.yaw_deg,
             axis: [s, c],
+            roles,
         });
         Ok(w)
     }
@@ -425,6 +585,78 @@ pub fn survey(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn side_passages_offer_real_choices_and_keep_the_old_floor() {
+        use HollowRole::*;
+        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../data/world/veridia/hollows.json");
+        let mut patterns = BTreeSet::new();
+        for w in Warren::hollows_flat(&path, 55.).unwrap() {
+            let h = w.hollow().unwrap();
+            let mut rooms = vec![];
+            let mut links = vec![];
+            let mut sides = 0;
+            for piece in &w.file().pieces {
+                match &piece.kind {
+                    PieceKind::Chamber { at, .. } => rooms.push(*at),
+                    PieceKind::Tunnel {
+                        points,
+                        daylight: false,
+                        ..
+                    } => {
+                        let room = |p| rooms.iter().position(|q| *q == p).unwrap();
+                        let (a, b) = (room(points[0]), room(*points.last().unwrap()));
+                        links.push((a, b));
+                        if !piece.id.starts_with("side_cut_") {
+                            continue;
+                        }
+                        sides += 1;
+                        for span in points.windows(2) {
+                            for n in 0..=24 {
+                                let [x, y, z] = lerp3(span[0], span[1], n as f32 / 24.);
+                                assert!((y - 37.5).abs() < 0.001);
+                                assert!(
+                                    w.open([x, y + 2., z]) > 0.5,
+                                    "{} blocked at {x},{z}",
+                                    w.id()
+                                );
+                            }
+                        }
+                    }
+                    _ => {}
+                }
+            }
+            let roles: Vec<_> = (0..rooms.len()).map(|i| h.room_role(i)).collect();
+            let end = rooms.len() - 1;
+            assert_eq!(roles[end], Keeper);
+            assert!(!roles[..end].contains(&Keeper));
+            assert!(roles.iter().filter(|r| **r != Quiet).count() >= 2);
+            assert!(patterns.insert(roles.clone()), "repeat at {}", w.id());
+            let connected_without = |skip| {
+                let mut seen = BTreeSet::from([0]);
+                for _ in 0..rooms.len() {
+                    for &(a, b) in &links {
+                        if a != skip && b != skip && (seen.contains(&a) || seen.contains(&b)) {
+                            seen.extend([a, b]);
+                        }
+                    }
+                }
+                seen.contains(&end)
+            };
+            match w.id() {
+                "silkroot_grotto" => {
+                    assert_eq!(roles, [Watch, Ambush, Quiet, Keeper]);
+                    assert!(connected_without(1) && connected_without(2));
+                }
+                "emberweb_rift" => {
+                    assert_eq!(roles, [Watch, Roam, Keeper]);
+                    assert!(connected_without(1) && sides == 1);
+                }
+                _ => {}
+            }
+        }
+        assert_eq!(patterns.len(), 8);
+    }
+
     #[test]
     fn every_starter_has_distinct_seeded_connected_hollows() {
         let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../data/world/veridia");

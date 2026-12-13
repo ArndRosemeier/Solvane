@@ -1,6 +1,10 @@
 # Changelog
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
+## 0.383 (2026-12-14)
+
+- The eight starter hollows have different rhythms. Some rooms are quiet, some hide a stronger pair off to one side and others have a moving patrol. Silkroot now has a longer path around the brood. In Emberweb you can take the direct path or follow the patrol branch around to the keeper. Existing entrances, chambers, passages and guardian identities stay in place (#427).
+
 ## 0.382 (2026-12-14)
 - The website cover fills ultrawide screens without cutting off the cloak. (#430)
 - Cassia Rook buys from outsiders at Valenport market. The other merchants point rejected customers her way. Both maps identify independent buyers. (#432)

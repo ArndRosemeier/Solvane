@@ -31,7 +31,7 @@ pub use delves::{
     JAMB_TOP_M, JAMB_WING_M, LEAF_EMBED_X_M, LEAF_EMBED_Y_M, MAX_ATTEMPTS, PORTCULLIS_HEIGHT_M,
     PORTCULLIS_WIDTH_M,
 };
-pub use hollows::{survey, Hollow};
+pub use hollows::{survey, Hollow, HollowRole};
 pub use validate::{
     solo_can_escape, validate_geometry, validate_graph, FailureRule, SeedFailure, ValidationStage,
     CONSERVATIVE_SWIM_MPS, MAX_SUMP_SWIM_S,
