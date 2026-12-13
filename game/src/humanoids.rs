@@ -496,7 +496,7 @@ fn build(
             clips.extend([c.idle, c.walk, c.run, c.attack, c.death]);
         }
         crate::townsfolk::bake_poses(&mut model, &assets, &clips)?;
-        let mut wardrobe = Wardrobe::new(&base.garments(), Arc::new(model));
+        let mut wardrobe = Wardrobe::crowd(&base.garments(), Arc::new(model));
         for p in plans {
             let k = &spec.creatures[&p.creature];
             let mut pick = Dice(p.seed ^ 0xc0105);
