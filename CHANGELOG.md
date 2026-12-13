@@ -1,6 +1,9 @@
 # Changelog
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
+## 0.348 (2026-12-13)
+- **From the harbour to the high crags.** Valenport's ships, cranes and cargo show the grain of the oak without blue pinholes. Gnollcrag's limestone rises in uneven, weathered spurs above the entrance. Across Duskhollow Fen the sparse leaves stay with their branches as the trees recede. Engine 0.313 also preserves opaque textures during compression and brings in the upstream doorway fix. (#346)
+
 ## 0.347 (2026-12-13)
 - **Three roads through Veridia.** A break in the willows reveals Brambleford's mill, with a wheat sign and climbing roses along the brook. The Iron-Tusk crest crowns the hall at Grom-Vash and reappears on the tents below. In Duskhollow Fen a wet track winds between sedge and dark peat banks. Reeds in the Red Crags now follow river stones instead of spreading over desert sand. (#344)
 
