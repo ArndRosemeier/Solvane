@@ -16,9 +16,6 @@ Clothing references · [Results](clothing/Clothing-results.md) · [Earlier revie
 | 9 | [Solvane #248](https://github.com/ArndRosemeier/Solvane/issues/248) | On hold | Retain #244 files and steering branch. Arnd will start the next assignment when ready for a combined comparison. |
 | 10 | [Engine #356](https://github.com/ArndRosemeier/Engine/issues/356#issuecomment-7638812257) | Cloud Codex · [PR #359](https://github.com/ArndRosemeier/Engine/pull/359) | Ground cache reuse, fewer detail sets sorted, restored close-ups. `0bea25f` passed CI. Paths released. [Benchmark branch](https://github.com/ArndRosemeier/Engine/compare/f93a92c...8defe2b) for later comparison only. |
 
-| 29 | [Solvane #380](https://github.com/ArndRosemeier/Solvane/issues/380) | Local Astra | codex/ossuary-clock @ 2b3a22fa · host lever, rewards, tests and release after #400. |
-| 30 | [Solvane #380](https://github.com/ArndRosemeier/Solvane/issues/380) | Astra / clock | codex/ossuary-rules @ 2b3a22fa · validated sluice clock, save DTO and solver checks. |
-| 31 | [Solvane #380](https://github.com/ArndRosemeier/Solvane/issues/380) | Astra / mirror | codex/ossuary-mirror @ 2b3a22fa · host net and save integration. |
 **Shared release files.** Fetch main before each landing. Coordinate VERSION, CHANGELOG.md, pins and lockfiles on the relevant issues.
 
 ## Working together
