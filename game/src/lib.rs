@@ -24,6 +24,7 @@ pub mod death_ui;
 pub mod service_ui;
 pub mod services_check;
 pub mod gravestone;
+pub mod attractions;
 pub mod augment_ui;
 pub mod bar_ui;
 pub mod bard_music;

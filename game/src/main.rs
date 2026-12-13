@@ -2442,6 +2442,7 @@ fn prepare_play(
     // the start (shots), =<zoom> opens it that close (1..6).
     let mut charting = Charting::new(&continent.map, &root().join("../data")).map_err(bad)?;
     charting.add_places(solvane_game::pockets::pocket_map_places(&pockets_plan));
+    charting.add_places(solvane_game::attractions::hollow_map_places(&continent.dungeons));
     if let Some(c) = &character {
         charting.load(&c.chart);
     }
@@ -2453,6 +2454,9 @@ fn prepare_play(
         UiSkin::load(root().join("ui/skin.json"))?,
     )
     .map_err(bad)?;
+    // Dungeons and pockets the minimap points to from beyond its rim.
+    map_ui.attractions =
+        solvane_game::attractions::Attractions::new(&continent.dungeons, &charting.places);
     // The towns' inns, smithies, temples and markets for the maps, found
     // on a thread of their own from the same plans the towns are drawn from.
     map_ui.uses = Some(solvane_game::town_uses::TownUses::start(
@@ -5246,6 +5250,7 @@ fn prepare_play(
                 map_ui.minimap(frame, &charting, &mv);
             }
             world.report("map_tiles_shown", map_ui.tiles_shown());
+            world.report("map_attractions", map_ui.attractions.len());
         }
 
         parts.mark(world, "hud");
