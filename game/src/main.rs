@@ -915,6 +915,7 @@ fn check_assets() -> EngineResult<()> {
     missing.extend(solvane_game::loading::missing_files(&root()));
     missing.extend(solvane_game::pockets::missing_files(&root()));
     missing.extend(solvane_game::habitat_pockets::missing_files(&root()));
+    missing.extend(solvane_game::dungeon_props::missing_files(&root()));
     let folk = FolkSpec::load(&root()).map_err(bad)?;
     missing.extend(solvane_game::townsfolk::missing_files(&root(), &folk));
     if missing.is_empty() {

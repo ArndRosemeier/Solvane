@@ -44,6 +44,7 @@ pub mod combat_hud;
 pub mod coop;
 pub mod doors;
 pub mod dungeon;
+pub mod dungeon_props;
 pub mod encounters;
 pub mod face;
 pub mod far_life;
