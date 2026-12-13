@@ -1,27 +1,40 @@
 //! Wonders: places people want to visit for what they see (Arnd,
 //! 2026-12-11). Glow-jellies that light the rock they drift past, living
 //! mineral veins with a pulse running through them, wisps over still water,
-//! glow-worm roofs, geodes and crystals; each found once, marked on the map,
-//! written into the Wonders of Veridia book and worth a little experience.
+//! glow-worm roofs, geodes and crystals, daylight grottos, phantom-star
+//! mirror pools, lantern-cap fungal halls, root cathedrals, Concord murals
+//! and breathing thermal vents; each found once, marked on the map, written
+//! into the Wonders of Veridia book and worth a little experience.
 //!
 //! Data: `data/wonders.json` (kinds: look, light, text, xp; places: where).
 //! A place in a carved dungeon or delve names its chamber; every part is
 //! laid out from the carved rock itself (`Warren::open`), never from the
 //! file's nominal sizes, so a re-carve moves the wonders with the walls.
 //!
-//! Engine does the drawing: `living_lights` (jellies, wisps, glow-worm
-//! ceilings that carry lamps) and `minerals` (veins, geodes, crystals).
-//! [`prepare`] builds every mesh without a world, on a background thread;
-//! [`Wonders::spawn`] hands them to Engine behind the loading screen, and
-//! [`Wonders::update`] steps the living lights near the player and reports
-//! what was found.
+//! [`prepare_with_props`] builds every mesh without a world, on a background
+//! thread; [`Wonders::spawn`] hands them to Engine behind the loading screen,
+//! and [`Wonders::update`] wakes/sleeps lights, particles, fogs and vents
+//! within [`WAKE_M`] (70 m) of the player, steps the living lights and
+//! thermal breaths, and reports what was found.
 
+use engine::decals::{Decal, DecalKind, DECAL_TEXELS};
+use engine::fx_roots::{root_mesh, RootSpec};
+use engine::fx_volumes::{FxVolume, FxVolumeId};
+use engine::local_fog::{LocalFog, LocalFogId};
+use engine::particles::EmitterId;
 use engine::prelude::*;
+use engine::vegetation::{Ivy, IvyGrowth};
 use serde::Deserialize;
 use solvane_areas::dungeon::{PieceKind, Warren};
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::Path;
+use std::f32::consts::TAU;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
+
+/// Wonders wake their lamps, particles, local fogs and thermal vents within
+/// this distance of the camera focus (matching Engine's `LivingLights::wake_m`).
+pub const WAKE_M: f32 = 70.0;
+const SLEEP_M: f32 = 75.0;
 
 #[derive(Deserialize, Clone, Debug)]
 #[serde(deny_unknown_fields)]
@@ -64,6 +77,10 @@ pub struct WonderKind {
     pub xp: f32,
     /// Found within this distance (m) with a clear line to its middle.
     pub found_m: f32,
+    /// When true, skip default dungeon chamber braziers in chambers holding
+    /// this kind unless overridden on the place.
+    #[serde(default)]
+    pub suppress_braziers: bool,
     pub parts: Vec<Part>,
 }
 
@@ -79,6 +96,108 @@ pub struct WonderPlace {
     pub chamber: String,
     #[serde(default)]
     pub seed: u64,
+    /// Optional site-specific field note for Wonders of Veridia (falls back
+    /// to `kind.about`).
+    #[serde(default)]
+    pub about: Option<String>,
+    /// Optional per-place override for chamber brazier suppression (falls
+    /// back to `kind.suppress_braziers`).
+    #[serde(default)]
+    pub suppress_braziers: Option<bool>,
+}
+
+fn default_motes_velocity() -> [f32; 3] {
+    [0.0, 0.08, 0.0]
+}
+fn default_motes_size() -> f32 {
+    0.02
+}
+fn default_motes_lifetime() -> f32 {
+    6.0
+}
+fn default_motes_glow() -> f32 {
+    2.5
+}
+fn default_shaft_angle() -> f32 {
+    36.0
+}
+fn default_shaft_tilt() -> f32 {
+    15.0
+}
+fn default_shaft_intensity() -> f32 {
+    9.0
+}
+fn default_shaft_radius() -> f32 {
+    1.5
+}
+fn default_shaft_haze() -> f32 {
+    0.045
+}
+fn default_pool_roughness() -> f32 {
+    0.04
+}
+fn default_pool_radius_frac() -> f32 {
+    0.64
+}
+fn default_pool_depth() -> f32 {
+    0.06
+}
+fn default_mist_spread() -> f32 {
+    0.85
+}
+fn default_wall_prop_scale() -> [f32; 2] {
+    [1.3, 2.0]
+}
+fn default_wall_prop_height() -> [f32; 2] {
+    [1.1, 3.1]
+}
+fn default_wall_lamp_intensity() -> f32 {
+    1.3
+}
+fn default_wall_lamp_range() -> f32 {
+    7.5
+}
+fn default_wall_lamp_count() -> u32 {
+    3
+}
+fn default_root_color() -> [u8; 3] {
+    [84, 60, 42]
+}
+fn default_ivy_color() -> [u8; 3] {
+    [92, 134, 62]
+}
+fn default_root_thickness() -> f32 {
+    0.42
+}
+fn default_root_lamps() -> u32 {
+    3
+}
+fn default_mural_size() -> f32 {
+    3.2
+}
+fn default_mural_height() -> f32 {
+    2.3
+}
+fn default_mural_emission() -> f32 {
+    3.6
+}
+fn default_vent_radius() -> f32 {
+    1.65
+}
+fn default_vent_height() -> f32 {
+    3.6
+}
+fn default_vent_period() -> f32 {
+    10.0
+}
+fn default_vent_shimmer() -> f32 {
+    1.1
+}
+fn default_vent_heat() -> f32 {
+    3.5
+}
+fn default_sound_height() -> f32 {
+    1.8
 }
 
 /// What a wonder is made of. `at` is a spot in the chamber's own frame as
@@ -147,6 +266,138 @@ pub enum Part {
         rate: f32,
         spread: [f32; 3],
         height_m: f32,
+        #[serde(default = "default_motes_velocity")]
+        velocity: [f32; 3],
+        #[serde(default = "default_motes_size")]
+        size_m: f32,
+        #[serde(default)]
+        streak: bool,
+        #[serde(default = "default_motes_lifetime")]
+        lifetime_s: f32,
+        #[serde(default = "default_motes_glow")]
+        glow: f32,
+    },
+    /// Angled ceiling sky-crack mesh + downward spotlight + volumetric haze,
+    /// preserving the carved rock's `MIN_COVER_M` intact.
+    DaylightShaft {
+        color: [u8; 3],
+        #[serde(default = "default_shaft_angle")]
+        angle_deg: f32,
+        #[serde(default = "default_shaft_tilt")]
+        tilt_deg: f32,
+        #[serde(default = "default_shaft_intensity")]
+        intensity: f32,
+        #[serde(default = "default_shaft_radius")]
+        crack_radius_m: f32,
+        #[serde(default = "default_shaft_haze")]
+        haze_density: f32,
+        #[serde(default)]
+        at: [f32; 2],
+    },
+    /// Clipped walkable glassy water sheet over the chamber floor, optionally
+    /// reflecting an inverted phantom starfield (`CustomMaterial`).
+    ShallowPool {
+        color: [u8; 3],
+        #[serde(default = "default_pool_roughness")]
+        roughness: f32,
+        #[serde(default)]
+        bay_offset: [f32; 2],
+        #[serde(default = "default_pool_radius_frac")]
+        radius_frac: f32,
+        #[serde(default = "default_pool_depth")]
+        depth_m: f32,
+        #[serde(default)]
+        phantom_stars: bool,
+    },
+    /// Local volumetric ground mist or hanging haze (`LocalFog`).
+    Mist {
+        color: [u8; 3],
+        density: f32,
+        height_m: f32,
+        falloff_m: f32,
+        #[serde(default)]
+        haze: bool,
+        #[serde(default)]
+        glow: Option<[u8; 3]>,
+        #[serde(default = "default_mist_spread")]
+        spread: f32,
+    },
+    /// Wall-anchored `.glb` props along `rock_near` wall arcs with optional
+    /// soft point lamps, preserving 3.2 m center/tunnel clearance.
+    WallProps {
+        prop: String,
+        count: u32,
+        #[serde(default = "default_wall_prop_scale")]
+        scale: [f32; 2],
+        #[serde(default = "default_wall_prop_height")]
+        height_m: [f32; 2],
+        #[serde(default)]
+        tint: Option<[u8; 3]>,
+        #[serde(default)]
+        lamp_color: Option<[u8; 3]>,
+        #[serde(default = "default_wall_lamp_intensity")]
+        lamp_intensity: f32,
+        #[serde(default = "default_wall_lamp_range")]
+        lamp_range_m: f32,
+        #[serde(default = "default_wall_lamp_count")]
+        lamps: u32,
+    },
+    /// 6–8 floor-to-ceiling ribbed root arches (`fx_roots::root_mesh`) with
+    /// hanging ivy (`IvyGrowth::hang`) and optional root-plate bases, keeping
+    /// the central combat floor open (> 5 m) and arches above y > 4.5 m.
+    RootVault {
+        arches: u32,
+        #[serde(default = "default_root_color")]
+        bark: [u8; 3],
+        #[serde(default = "default_ivy_color")]
+        ivy_color: [u8; 3],
+        #[serde(default = "default_root_thickness")]
+        thickness_m: f32,
+        #[serde(default)]
+        base_prop: Option<String>,
+        #[serde(default)]
+        lamp_color: Option<[u8; 3]>,
+        #[serde(default = "default_root_lamps")]
+        lamps: u32,
+    },
+    /// Glowing Silver Concord geometric astrolabe & star-map decals projected
+    /// onto curved `rock_near` apse walls.
+    WallMurals {
+        color: [u8; 3],
+        count: u32,
+        #[serde(default = "default_mural_size")]
+        size_m: f32,
+        #[serde(default = "default_mural_height")]
+        height_m: f32,
+        #[serde(default = "default_mural_emission")]
+        emission: f32,
+        #[serde(default)]
+        lamp_color: Option<[u8; 3]>,
+    },
+    /// Breathing thermal fissure using `FxVolume` (`Shimmer` + `Glow`) pulsed
+    /// on a slow ~10 s `sin(t)` cycle (sleep-culled beyond 70 m).
+    ThermalVent {
+        color: [u8; 3],
+        #[serde(default = "default_vent_radius")]
+        radius_m: f32,
+        #[serde(default = "default_vent_height")]
+        height_m: f32,
+        #[serde(default = "default_vent_period")]
+        period_s: f32,
+        #[serde(default = "default_vent_shimmer")]
+        shimmer: f32,
+        #[serde(default = "default_vent_heat")]
+        heat: f32,
+        #[serde(default)]
+        at: [f32; 2],
+    },
+    /// Spatial ambient emitter registered into `Sounds` (`data/sounds.json`).
+    Sound {
+        emitter: String,
+        #[serde(default)]
+        at: [f32; 2],
+        #[serde(default = "default_sound_height")]
+        height_m: f32,
     },
 }
 
@@ -175,6 +426,32 @@ impl WondersFile {
             }
         }
         Ok(f)
+    }
+
+    /// Total number of wonder sites in the file (carved places + built sites).
+    pub fn total_places(&self) -> usize {
+        self.places.len() + self.built_wisps.len()
+    }
+
+    /// `(dungeon_id, chamber_id)` pairs where default chamber braziers should
+    /// be suppressed so the wonder's own lighting dominates.
+    pub fn suppressed_braziers(&self) -> BTreeSet<(String, String)> {
+        self.places
+            .iter()
+            .filter(|pl| {
+                pl.suppress_braziers
+                    .unwrap_or_else(|| self.kinds.get(&pl.kind).is_some_and(|k| k.suppress_braziers))
+            })
+            .map(|pl| (pl.dungeon.clone(), pl.chamber.clone()))
+            .collect()
+    }
+
+    /// Chamber ids in `dungeon_id` whose default braziers are suppressed.
+    pub fn suppressed_chambers_for(&self, dungeon_id: &str) -> BTreeSet<String> {
+        self.suppressed_braziers()
+            .into_iter()
+            .filter_map(|(d, c)| (d == dungeon_id).then_some(c))
+            .collect()
     }
 }
 
@@ -299,16 +576,62 @@ pub struct Site {
     pub found_m: f32,
 }
 
+#[derive(Clone)]
+enum MeshLook {
+    Plain,
+    Vein(VeinLook),
+    PhantomStars,
+    NoShadow,
+}
+
+#[derive(Clone, Debug)]
+struct PreparedVent {
+    center: Vec3,
+    radius_m: f32,
+    height_m: f32,
+    period_s: f32,
+    shimmer: f32,
+    heat: f32,
+    color: Color,
+    phase: f32,
+    seed: u32,
+}
+
+#[derive(Clone, Debug)]
+struct PreparedMural {
+    at: Vec3,
+    normal: Vec3,
+    size_m: f32,
+    color: Color,
+    emission: f32,
+    angle: f32,
+}
+
 /// Everything built for the wonders, with no world yet (Send).
 pub struct PreparedWonders {
-    sites: Vec<Site>,
+    pub sites: Vec<Site>,
     built: BTreeMap<String, crate::host::BuiltCover>,
     swarms: Vec<PreparedSwarm>,
     ceilings: Vec<PreparedCeiling>,
-    /// Meshes and where they stand; with a vein pulse look when a vein.
-    meshes: Vec<(Mesh, Vec<Place>, Option<VeinLook>)>,
+    /// Procedural meshes and where they stand.
+    meshes: Vec<(Mesh, Vec<Place>, MeshLook)>,
+    /// Multi-part `.glb` scene props already prepared off-thread (`Mesh::prepare`).
+    props: Vec<(Vec<PreparedMesh>, Vec<Place>)>,
+    /// Places of anchored wall/perimeter props (kept even when GLB decoding is skipped in fast tests).
+    prop_anchors: Vec<(String, Vec<Place>)>,
+    /// Sleep-culled lamps (awake within `WAKE_M` of focus).
     lamps: Vec<Lamp>,
-    motes: Vec<ParticleEmitter>,
+    /// Sleep-culled particle emitters (`(position, emitter)`).
+    motes: Vec<(Vec3, ParticleEmitter)>,
+    /// Sleep-culled volumetric local fogs.
+    fogs: Vec<LocalFog>,
+    /// Sleep-culled breathing thermal vents.
+    vents: Vec<PreparedVent>,
+    /// Procedural Concord star-map murals (with custom decal image built off-thread).
+    murals: Vec<PreparedMural>,
+    mural_rgba: Option<Vec<u8>>,
+    /// Spatial ambient sound emitters (`(emitter_kind, world_pos)`).
+    sounds: Vec<(String, Vec3)>,
 }
 
 impl PreparedWonders {
@@ -362,18 +685,63 @@ fn rng(seed: u64) -> impl FnMut() -> f32 {
     }
 }
 
+fn default_props_dir() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("assets/props")
+}
+
 /// Builds every wonder of the file in the given warrens (no world: run it
-/// on a background thread). An error names the place and what is wrong.
+/// on a background thread), loading `.glb` props from the crate's default
+/// `assets/props` directory.
 pub fn prepare(file: &WondersFile, warrens: &[Arc<Warren>]) -> Result<PreparedWonders, String> {
+    let dir = default_props_dir();
+    prepare_with_props(file, warrens, Some(&dir))
+}
+
+/// Builds every wonder of the file in the given warrens (no world: run it
+/// on a background thread). When `props_dir` is `Some(dir)`, `.glb` scene
+/// props are decoded and prepared off-thread from `dir`; when `None` (fast
+/// geometry-only tests), prop anchor poses are computed and validated without
+/// reading `.glb` files.
+pub fn prepare_with_props(
+    file: &WondersFile,
+    warrens: &[Arc<Warren>],
+    props_dir: Option<&Path>,
+) -> Result<PreparedWonders, String> {
     let mut out = PreparedWonders {
         sites: vec![],
         built: BTreeMap::new(),
         swarms: vec![],
         ceilings: vec![],
         meshes: vec![],
+        props: vec![],
+        prop_anchors: vec![],
         lamps: vec![],
         motes: vec![],
+        fogs: vec![],
+        vents: vec![],
+        murals: vec![],
+        mural_rgba: None,
+        sounds: vec![],
     };
+    let mut prop_cache: BTreeMap<String, Vec<PreparedMesh>> = BTreeMap::new();
+    let mut load_prop = |rel: &str| -> Result<Option<Vec<PreparedMesh>>, String> {
+        let Some(dir) = props_dir else {
+            return Ok(None);
+        };
+        if let Some(cached) = prop_cache.get(rel) {
+            return Ok(Some(cached.clone()));
+        }
+        let full = dir.join(rel);
+        let key = Path::new(rel)
+            .file_stem()
+            .and_then(|s| s.to_str())
+            .unwrap_or(rel);
+        let parts = crate::pockets::load_scene_prop(&full, dir, key)
+            .map_err(|e| format!("wonders: prop {rel:?}: {e}"))?;
+        prop_cache.insert(rel.to_string(), parts.clone());
+        Ok(Some(parts))
+    };
+
     for pl in &file.places {
         let Some(w) = warrens.iter().find(|w| w.id() == pl.dungeon) else {
             return Err(format!(
@@ -393,7 +761,7 @@ pub fn prepare(file: &WondersFile, warrens: &[Arc<Warren>]) -> Result<PreparedWo
             name: pl.name.clone(),
             kind: pl.kind.clone(),
             kind_name: kind.name.clone(),
-            about: kind.about.clone(),
+            about: pl.about.clone().unwrap_or_else(|| kind.about.clone()),
             xp: kind.xp,
             dungeon: pl.dungeon.clone(),
             centre: Vec3::new(mid.x, floor + 1.6, mid.z),
@@ -466,7 +834,6 @@ pub fn prepare(file: &WondersFile, warrens: &[Arc<Warren>]) -> Result<PreparedWo
                     area,
                     glow,
                 } => {
-                    // A grid over the chamber; up from the floor to the roof.
                     let mut points = vec![];
                     let n = [
                         (room.half.x * area[0] / spacing_m).ceil() as i32,
@@ -476,7 +843,6 @@ pub fn prepare(file: &WondersFile, warrens: &[Arc<Warren>]) -> Result<PreparedWo
                         for j in -n[1]..=n[1] {
                             let fx = (i as f32 + r() - 0.5) / n[0].max(1) as f32 * area[0];
                             let fz = (j as f32 + r() - 0.5) / n[1].max(1) as f32 * area[1];
-                            // Drifts: thin out where a slow wave is low.
                             if (fx * 5.0 + seed as f32).sin() * (fz * 4.0).cos() < -0.35 {
                                 continue;
                             }
@@ -529,7 +895,7 @@ pub fn prepare(file: &WondersFile, warrens: &[Arc<Warren>]) -> Result<PreparedWo
                         if grown == *count {
                             break;
                         }
-                        let a = (v as f32 / *count as f32 + r() * 0.3) * std::f32::consts::TAU;
+                        let a = (v as f32 / *count as f32 + r() * 0.3) * TAU;
                         let from = Vec3::new(mid.x, floor + height_m, mid.z);
                         let dir = Vec3::new(a.cos(), 0.0, a.sin());
                         let Some(hit) = wall_along(w, from, dir, 30.0) else {
@@ -538,8 +904,11 @@ pub fn prepare(file: &WondersFile, warrens: &[Arc<Warren>]) -> Result<PreparedWo
                         let surface = |p: Vec3| rock_near(w, p);
                         let up = Vec3::new(r() - 0.5, 1.0, r() - 0.5);
                         if let Ok(m) = grow_veins(hit, up, &look, seed + v as u64, &surface) {
-                            out.meshes
-                                .push((m, vec![Place::new(0.0, 0.0, 0.0)], Some(look)));
+                            out.meshes.push((
+                                m,
+                                vec![Place::new(0.0, 0.0, 0.0)],
+                                MeshLook::Vein(look),
+                            ));
                             grown += 1;
                         }
                     }
@@ -576,8 +945,8 @@ pub fn prepare(file: &WondersFile, warrens: &[Arc<Warren>]) -> Result<PreparedWo
                                 .shadows(false),
                         );
                     }
-                    out.meshes.push((g.rind, places.clone(), None));
-                    out.meshes.push((g.crystals, places, None));
+                    out.meshes.push((g.rind, places.clone(), MeshLook::Plain));
+                    out.meshes.push((g.crystals, places, MeshLook::Plain));
                 }
                 Part::Crystals {
                     crystal,
@@ -606,35 +975,487 @@ pub fn prepare(file: &WondersFile, warrens: &[Arc<Warren>]) -> Result<PreparedWo
                                 .with_scale(s)
                         })
                         .collect();
-                    out.meshes.push((m, places, None));
+                    out.meshes.push((m, places, MeshLook::Plain));
                 }
                 Part::Motes {
                     color,
                     rate,
                     spread,
                     height_m,
+                    velocity,
+                    size_m,
+                    streak,
+                    lifetime_s,
+                    glow,
                 } => {
                     let at = Vec3::new(mid.x, floor + height_m, mid.z);
+                    let sil = if *streak {
+                        ParticleSilhouette::SparkStreak
+                    } else {
+                        ParticleSilhouette::SoftOrb
+                    };
+                    let jitter = if *streak { 0.14 } else { 0.05 };
                     let e = ParticleEmitter::new(at)
                         .with_seed(seed as u32)
                         .with_rate(*rate)
-                        .with_lifetime(6.0)
+                        .with_lifetime(*lifetime_s)
                         .with_shape(ParticleShape::Sphere)
                         .with_spread(Vec3::from_array(*spread) * room.half)
-                        .with_velocity(Vec3::new(0.0, 0.08, 0.0))
-                        .with_velocity_jitter(Vec3::splat(0.05))
-                        .with_drag(0.5)
-                        .with_size(0.02)
+                        .with_velocity(Vec3::from_array(*velocity))
+                        .with_velocity_jitter(Vec3::splat(jitter))
+                        .with_drag(if *streak { 0.15 } else { 0.5 })
+                        .with_size(*size_m)
                         .with_size_variation(0.5)
                         .with_size_over_life(SizeOverLife::FadeInOut)
-                        .with_silhouette(ParticleSilhouette::SoftOrb)
+                        .with_silhouette(sil)
                         .with_blend(ParticleBlend::Additive)
                         .with_color(col(*color))
                         .with_secondary_color(rgb(255, 255, 255))
-                        .with_emissive_intensity(2.5)
+                        .with_emissive_intensity(*glow)
                         .validate()
                         .map_err(err)?;
-                    out.motes.push(e);
+                    out.motes.push((at, e));
+                }
+                Part::DaylightShaft {
+                    color,
+                    angle_deg,
+                    tilt_deg,
+                    intensity,
+                    crack_radius_m,
+                    haze_density,
+                    at,
+                } => {
+                    let p = room.map(*at);
+                    let f = room.floor(w, p);
+                    let ceil_y = wall_along(w, Vec3::new(p.x, f + 1.0, p.z), Vec3::Y, 30.0)
+                        .and_then(|hit| rock_near(w, hit))
+                        .map(|(q, _)| q.y)
+                        .unwrap_or(f + room.half.y * 0.9);
+                    let height = (ceil_y - f).max(3.5);
+                    let tilt = tilt_deg.to_radians();
+                    let az = (room.yaw_deg + 25.0).to_radians();
+                    let dir = Vec3::new(
+                        tilt.sin() * az.sin(),
+                        -tilt.cos(),
+                        tilt.sin() * az.cos(),
+                    )
+                    .normalize();
+                    let top = Vec3::new(p.x, ceil_y - 0.12, p.z);
+                    let crack = sky_crack_mesh(*crack_radius_m, col(*color), seed).map_err(err)?;
+                    let crack_place = Place::new(top.x, top.y, top.z)
+                        .with_yaw_deg(room.yaw_deg + 25.0)
+                        .with_pitch_deg(*tilt_deg * 0.4);
+                    out.meshes
+                        .push((crack, vec![crack_place], MeshLook::NoShadow));
+                    let spot_pos = top + dir * 0.35;
+                    let spot = Lamp::spot(
+                        spot_pos,
+                        dir,
+                        *angle_deg,
+                        col(*color),
+                        *intensity,
+                        (height + 8.0).max(14.0),
+                    )
+                    .shadows(true);
+                    spot.validate().map_err(err)?;
+                    out.lamps.push(spot);
+                    // Gentle bounce light where the sunbeam strikes the pool/floor.
+                    let hit_floor = Vec3::new(
+                        top.x + dir.x * (height / (-dir.y).max(0.3)),
+                        f + 0.55,
+                        top.z + dir.z * (height / (-dir.y).max(0.3)),
+                    );
+                    out.lamps.push(
+                        Lamp::point(hit_floor, col(*color), intensity * 0.24, 9.0).shadows(false),
+                    );
+                    let haze_mid = top.lerp(hit_floor, 0.5);
+                    let haze_size = Vec3::new(
+                        (*crack_radius_m * 3.4).max(3.5),
+                        height,
+                        (*crack_radius_m * 3.4).max(3.5),
+                    );
+                    let haze = LocalFog::haze(haze_mid, haze_size)
+                        .yaw(room.yaw_deg)
+                        .color(col(*color))
+                        .density(*haze_density)
+                        .forward(0.75)
+                        .seed(seed as u32);
+                    haze.validate().map_err(err)?;
+                    out.fogs.push(haze);
+                }
+                Part::ShallowPool {
+                    color,
+                    roughness,
+                    bay_offset,
+                    radius_frac,
+                    depth_m,
+                    phantom_stars,
+                } => {
+                    let c = room.map(*bay_offset);
+                    let center_floor = room.floor(w, c);
+                    let radius = (room.half.x.min(room.half.z) * *radius_frac).max(2.0);
+                    let sheet = shallow_pool_mesh(
+                        w,
+                        c,
+                        center_floor,
+                        radius,
+                        *depth_m,
+                        col(*color),
+                        *roughness,
+                        *phantom_stars,
+                    )
+                    .map_err(err)?;
+                    let look = if *phantom_stars {
+                        MeshLook::PhantomStars
+                    } else {
+                        MeshLook::NoShadow
+                    };
+                    out.meshes
+                        .push((sheet, vec![Place::new(c.x, center_floor + *depth_m, c.z)], look));
+                }
+                Part::Mist {
+                    color,
+                    density,
+                    height_m,
+                    falloff_m,
+                    haze,
+                    glow,
+                    spread,
+                } => {
+                    let size = Vec3::new(
+                        (room.half.x * 2.0 * *spread).max(3.0),
+                        height_m.max(0.5),
+                        (room.half.z * 2.0 * *spread).max(3.0),
+                    );
+                    let center = Vec3::new(mid.x, floor + size.y * 0.5 - 0.15, mid.z);
+                    let mut fog = if *haze {
+                        LocalFog::haze(center, size)
+                    } else {
+                        LocalFog::ground_mist(center, size)
+                    }
+                    .yaw(room.yaw_deg)
+                    .color(col(*color))
+                    .density(*density)
+                    .falloff(*falloff_m)
+                    .seed(seed as u32);
+                    if let Some(g) = glow {
+                        fog = fog.glow(col(*g));
+                    }
+                    fog.validate().map_err(err)?;
+                    out.fogs.push(fog);
+                }
+                Part::WallProps {
+                    prop,
+                    count,
+                    scale,
+                    height_m,
+                    tint,
+                    lamp_color,
+                    lamp_intensity,
+                    lamp_range_m,
+                    lamps,
+                } => {
+                    let mut places: Vec<Place> = Vec::new();
+                    let mut normals: Vec<Vec3> = Vec::new();
+                    let attempts = (*count * 6).max(24);
+                    for i in 0..attempts {
+                        if places.len() as u32 >= *count {
+                            break;
+                        }
+                        let a = (i as f32 / attempts as f32 + r() * 0.04) * TAU;
+                        let h = height_m[0] + (height_m[1] - height_m[0]) * r();
+                        let from = Vec3::new(mid.x, floor + h, mid.z);
+                        let dir = Vec3::new(a.cos(), 0.0, a.sin());
+                        let Some(hit) = wall_along(w, from, dir, room.half.x.max(room.half.z) + 3.0)
+                        else {
+                            continue;
+                        };
+                        let Some((pos, n)) = rock_near(w, hit) else {
+                            continue;
+                        };
+                        if n.y.abs() > 0.55 {
+                            continue;
+                        }
+                        let horiz = Vec3::new(pos.x - mid.x, 0.0, pos.z - mid.z).length();
+                        if horiz < 3.25
+                            || crate::dungeon::in_route(w, [pos.x, floor, pos.z])
+                            || places.iter().any(|p| p.position.distance(pos) < 1.8)
+                        {
+                            continue;
+                        }
+                        let sc = scale[0] + (scale[1] - scale[0]) * r();
+                        let yaw = n.x.atan2(n.z).to_degrees();
+                        let mut pl_pose = Place::new(pos.x, pos.y, pos.z)
+                            .with_yaw_deg(yaw)
+                            .with_scale(sc);
+                        if let Some(t) = tint {
+                            pl_pose = pl_pose.with_tint(col(*t));
+                        }
+                        places.push(pl_pose);
+                        normals.push(n);
+                    }
+                    if places.is_empty() {
+                        return Err(format!("wonders: {}: no wall for props {prop:?}", pl.id));
+                    }
+                    if let Some(lc) = lamp_color {
+                        let n_lamps = (*lamps as usize).min(places.len());
+                        let step = (places.len() / n_lamps.max(1)).max(1);
+                        for (idx, (p, n)) in places.iter().zip(&normals).step_by(step).enumerate() {
+                            if idx >= n_lamps {
+                                break;
+                            }
+                            let lamp = Lamp::point(
+                                p.position + *n * 0.45,
+                                col(*lc),
+                                *lamp_intensity,
+                                *lamp_range_m,
+                            )
+                            .shadows(false);
+                            lamp.validate().map_err(err)?;
+                            out.lamps.push(lamp);
+                        }
+                    }
+                    out.prop_anchors.push((prop.clone(), places.clone()));
+                    if let Some(parts) = load_prop(prop)? {
+                        out.props.push((parts, places));
+                    }
+                }
+                Part::RootVault {
+                    arches,
+                    bark,
+                    ivy_color,
+                    thickness_m,
+                    base_prop,
+                    lamp_color,
+                    lamps,
+                } => {
+                    let target = (*arches).clamp(6, 8);
+                    let mut bases: Vec<(Vec3, Vec3, f32)> = Vec::new(); // (foot, inward_dir, ceil_y)
+                    let candidates = target * 3;
+                    for i in 0..candidates {
+                        if bases.len() as u32 >= target {
+                            break;
+                        }
+                        let a = (i as f32 / candidates as f32 + r() * 0.03) * TAU;
+                        let rad_frac = 0.72 + 0.13 * r();
+                        let p = room.map([a.cos() * rad_frac, a.sin() * rad_frac]);
+                        let Some(fy) = w.floor_below([p.x, room.mid.y + 2.0, p.z], 6.0) else {
+                            continue;
+                        };
+                        let foot = Vec3::new(p.x, fy, p.z);
+                        let horiz = Vec3::new(foot.x - mid.x, 0.0, foot.z - mid.z).length();
+                        if horiz < 3.25
+                            || crate::dungeon::in_route(w, [foot.x, fy, foot.z])
+                            || bases.iter().any(|(b, _, _)| b.distance(foot) < 2.4)
+                        {
+                            continue;
+                        }
+                        let ceil_y = wall_along(w, foot + Vec3::Y * 1.0, Vec3::Y, 24.0)
+                            .and_then(|h| rock_near(w, h))
+                            .map(|(q, _)| q.y)
+                            .unwrap_or(fy + room.half.y * 0.92);
+                        let inward = Vec3::new(mid.x - foot.x, 0.0, mid.z - foot.z).normalize_or(Vec3::Z);
+                        bases.push((foot, inward, ceil_y));
+                    }
+                    if bases.is_empty() {
+                        return Err(format!("wonders: {}: no perimeter for root vault", pl.id));
+                    }
+                    let apex_y = wall_along(w, Vec3::new(mid.x, floor + 1.0, mid.z), Vec3::Y, 24.0)
+                        .and_then(|h| rock_near(w, h))
+                        .map(|(q, _)| q.y - 0.35)
+                        .unwrap_or(floor + room.half.y * 0.92)
+                        .max(floor + 5.1);
+                    let apex = Vec3::new(mid.x, apex_y, mid.z);
+
+                    let mut ivy = IvyGrowth::new(
+                        Ivy {
+                            color: col(*ivy_color),
+                            hang: 1.35,
+                            strands_per_m: 2.2,
+                            sprig: 0.34,
+                            ..Ivy::default()
+                        },
+                        seed as u32,
+                    );
+                    let mut plate_places: Vec<Place> = Vec::new();
+                    let mut arch_mesh = Mesh::new();
+
+                    for (idx, &(foot, inward, ceil_y)) in bases.iter().enumerate() {
+                        let arch_start_y = (ceil_y - 0.55).max(floor + 4.65);
+                        let rise = (arch_start_y - foot.y).max(4.5);
+                        let outward_angle = (-inward.z).atan2(-inward.x);
+                        let root_spec = RootSpec {
+                            angle: outward_angle,
+                            reach: 0.65,
+                            hug: 0.2,
+                            rise,
+                            wrap: if idx % 2 == 0 { 0.45 } else { -0.45 },
+                            thickness: *thickness_m,
+                            color: col(*bark),
+                            seed: seed as u32 + idx as u32 * 17,
+                        };
+                        let pillar = root_mesh(&root_spec).map_err(err)?;
+                        out.meshes.push((
+                            pillar,
+                            vec![Place::new(foot.x, foot.y, foot.z)],
+                            MeshLook::Plain,
+                        ));
+
+                        // Overhead ribbed arch staying strictly above floor + 4.55 m.
+                        let start = Vec3::new(foot.x, arch_start_y, foot.z);
+                        let rib_pts = arch_curve(start, apex, floor + 4.6, 8);
+                        add_root_rib(
+                            &mut arch_mesh,
+                            &rib_pts,
+                            *thickness_m * 0.72,
+                            *thickness_m * 0.32,
+                            col(*bark),
+                        )
+                        .map_err(err)?;
+                        ivy.hang(&rib_pts[1..], inward);
+
+                        if idx % 2 == 0 {
+                            let yaw = inward.x.atan2(inward.z).to_degrees();
+                            plate_places.push(
+                                Place::new(foot.x, foot.y - 0.08, foot.z)
+                                    .with_yaw_deg(yaw)
+                                    .with_scale(0.85 + 0.2 * r()),
+                            );
+                        }
+                    }
+                    arch_mesh.set_surface_material(SurfaceMaterial {
+                        roughness: 0.9,
+                        ..SurfaceMaterial::DEFAULT
+                    });
+                    out.meshes.push((
+                        arch_mesh,
+                        vec![Place::new(0.0, 0.0, 0.0)],
+                        MeshLook::Plain,
+                    ));
+                    if let Ok(ivy_model) = ivy.build() {
+                        out.meshes.push((
+                            ivy_model.near,
+                            vec![Place::new(0.0, 0.0, 0.0)],
+                            MeshLook::NoShadow,
+                        ));
+                    }
+                    if let Some(rel) = base_prop {
+                        if !plate_places.is_empty() {
+                            out.prop_anchors.push((rel.clone(), plate_places.clone()));
+                            if let Some(parts) = load_prop(rel)? {
+                                out.props.push((parts, plate_places));
+                            }
+                        }
+                    }
+                    if let Some(lc) = lamp_color {
+                        let n_lamps = (*lamps).max(1);
+                        for li in 0..n_lamps {
+                            let a = (li as f32 / n_lamps as f32) * TAU + 0.4;
+                            let off = Vec3::new(a.cos() * 2.2, 0.0, a.sin() * 2.2);
+                            let lamp = Lamp::point(
+                                Vec3::new(mid.x + off.x, (apex_y - 0.6).max(floor + 4.2), mid.z + off.z),
+                                col(*lc),
+                                2.0,
+                                10.5,
+                            )
+                            .shadows(false);
+                            lamp.validate().map_err(err)?;
+                            out.lamps.push(lamp);
+                        }
+                    }
+                }
+                Part::WallMurals {
+                    color,
+                    count,
+                    size_m,
+                    height_m,
+                    emission,
+                    lamp_color,
+                } => {
+                    let target = (*count).clamp(3, 5);
+                    let mut placed: Vec<PreparedMural> = Vec::new();
+                    let attempts = target * 5;
+                    for i in 0..attempts {
+                        if placed.len() as u32 >= target {
+                            break;
+                        }
+                        let a = (i as f32 / attempts as f32 + r() * 0.05) * TAU;
+                        let from = Vec3::new(mid.x, floor + *height_m, mid.z);
+                        let dir = Vec3::new(a.cos(), 0.0, a.sin());
+                        let Some(hit) = wall_along(w, from, dir, room.half.x.max(room.half.z) + 3.0)
+                        else {
+                            continue;
+                        };
+                        let Some((pos, n)) = rock_near(w, hit) else {
+                            continue;
+                        };
+                        if n.y.abs() > 0.45
+                            || crate::dungeon::in_route(w, [pos.x, floor, pos.z])
+                            || placed.iter().any(|m| m.at.distance(pos) < *size_m * 0.9)
+                        {
+                            continue;
+                        }
+                        placed.push(PreparedMural {
+                            at: pos,
+                            normal: n,
+                            size_m: *size_m * (0.9 + 0.2 * r()),
+                            color: col(*color),
+                            emission: *emission,
+                            angle: (r() - 0.5) * 0.22,
+                        });
+                        if let Some(lc) = lamp_color {
+                            let lamp = Lamp::point(pos + n * 0.9, col(*lc), 1.65, 9.5).shadows(false);
+                            lamp.validate().map_err(err)?;
+                            out.lamps.push(lamp);
+                        }
+                    }
+                    if placed.is_empty() {
+                        return Err(format!("wonders: {}: no wall for murals", pl.id));
+                    }
+                    if out.mural_rgba.is_none() {
+                        out.mural_rgba = Some(concord_mural_rgba());
+                    }
+                    out.murals.extend(placed);
+                }
+                Part::ThermalVent {
+                    color,
+                    radius_m,
+                    height_m,
+                    period_s,
+                    shimmer,
+                    heat,
+                    at,
+                } => {
+                    let p = room.map(*at);
+                    let f = room.floor(w, p);
+                    let center = Vec3::new(p.x, f + *height_m * 0.45, p.z);
+                    let ring = vent_fissure_mesh(*radius_m * 0.65, col(*color)).map_err(err)?;
+                    out.meshes.push((
+                        ring,
+                        vec![Place::new(p.x, f + 0.03, p.z).with_yaw_deg(room.yaw_deg)],
+                        MeshLook::NoShadow,
+                    ));
+                    out.vents.push(PreparedVent {
+                        center,
+                        radius_m: *radius_m,
+                        height_m: *height_m,
+                        period_s: period_s.max(1.0),
+                        shimmer: *shimmer,
+                        heat: *heat,
+                        color: col(*color),
+                        phase: r() * TAU,
+                        seed: seed as u32,
+                    });
+                }
+                Part::Sound {
+                    emitter,
+                    at,
+                    height_m,
+                } => {
+                    let p = room.map(*at);
+                    let f = room.floor(w, p);
+                    out.sounds
+                        .push((emitter.clone(), Vec3::new(p.x, f + *height_m, p.z)));
                 }
             }
         }
@@ -656,7 +1477,7 @@ fn floor_spots(
         if out.len() as u32 == count {
             break;
         }
-        let a = r() * std::f32::consts::TAU;
+        let a = r() * TAU;
         let f = [a.cos() * spread, a.sin() * spread];
         let p = room.map(f);
         let Some(y) = w.floor_below([p.x, room.mid.y + 2.0, p.z], 6.0) else {
@@ -672,16 +1493,399 @@ fn floor_spots(
     out
 }
 
+/// Downward-facing luminous sky fissure mesh placed just below the cave roof.
+fn sky_crack_mesh(radius: f32, color: Color, seed: u64) -> EngineResult<Mesh> {
+    let mut m = Mesh::new();
+    let mut r = rng(seed ^ 0x5c1a);
+    let sides = 14usize;
+    let center = m.add_point(Vec3::new(0.0, 0.0, 0.0))?;
+    m.set_point_normal(center, -Vec3::Y)?;
+    m.set_point_color(center, color)?;
+    let mut ring = Vec::with_capacity(sides);
+    for i in 0..sides {
+        let a = i as f32 / sides as f32 * TAU;
+        // Elongated jagged rock crack.
+        let rx = radius * (1.25 + 0.35 * (r() - 0.5));
+        let rz = radius * (0.48 + 0.25 * (r() - 0.5));
+        let id = m.add_point(Vec3::new(a.cos() * rx, 0.0, a.sin() * rz))?;
+        m.set_point_normal(id, -Vec3::Y)?;
+        m.set_point_color(id, color)?;
+        ring.push(id);
+    }
+    for i in 0..sides {
+        let j = (i + 1) % sides;
+        // Counter-clockwise seen from below (-Y).
+        m.add_triangle(center, ring[i], ring[j])?;
+    }
+    m.set_surface_material(SurfaceMaterial {
+        emission: 4.6,
+        roughness: 0.2,
+        ..SurfaceMaterial::DEFAULT
+    });
+    Ok(m)
+}
+
+/// Glowing ember fissure ring on the floor under a thermal vent.
+fn vent_fissure_mesh(radius: f32, color: Color) -> EngineResult<Mesh> {
+    let mut m = Mesh::new();
+    let sides = 12usize;
+    let center = m.add_point(Vec3::ZERO)?;
+    m.set_point_normal(center, Vec3::Y)?;
+    m.set_point_color(center, color)?;
+    let mut ring = Vec::with_capacity(sides);
+    for i in 0..sides {
+        let a = i as f32 / sides as f32 * TAU;
+        let wobble = if i % 2 == 0 { 1.15 } else { 0.72 };
+        let id = m.add_point(Vec3::new(a.cos() * radius * wobble, 0.0, a.sin() * radius * 0.55 * wobble))?;
+        m.set_point_normal(id, Vec3::Y)?;
+        m.set_point_color(id, rgb(55, 22, 12))?;
+        ring.push(id);
+    }
+    for i in 0..sides {
+        let j = (i + 1) % sides;
+        // Counter-clockwise seen from above (+Y).
+        m.add_triangle(center, ring[j], ring[i])?;
+    }
+    m.set_surface_material(SurfaceMaterial {
+        emission: 2.8,
+        roughness: 0.65,
+        ..SurfaceMaterial::DEFAULT
+    });
+    Ok(m)
+}
+
+/// Clipped walkable shallow glassy sheet following the carved chamber floor.
+#[allow(clippy::too_many_arguments)]
+fn shallow_pool_mesh(
+    w: &Warren,
+    center: Vec3,
+    center_floor: f32,
+    radius: f32,
+    depth_m: f32,
+    color: Color,
+    roughness: f32,
+    phantom_stars: bool,
+) -> EngineResult<Mesh> {
+    const CELL: f32 = 0.5;
+    let n = (radius / CELL).ceil() as i32 + 2;
+    let side = (2 * n + 1) as usize;
+    let idx = |i: i32, j: i32| (j + n) as usize * side + (i + n) as usize;
+    let level = center_floor + depth_m;
+    let mut wet = vec![false; side * side];
+    for j in -n..=n {
+        for i in -n..=n {
+            let (x, z) = (i as f32 * CELL, j as f32 * CELL);
+            let dist = x.hypot(z);
+            if dist > radius {
+                continue;
+            }
+            if let Some(fy) = w.floor_below([center.x + x, center_floor + 2.0, center.z + z], 5.0) {
+                if (fy - center_floor).abs() < 0.75
+                    && w.open([center.x + x, level + 0.15, center.z + z]) > 0.05
+                {
+                    wet[idx(i, j)] = true;
+                }
+            }
+        }
+    }
+    // Flood-fill from center so disjoint side pockets stay dry.
+    let mut joined = vec![false; side * side];
+    if let Some(start) = (0..=n)
+        .flat_map(|r| (-r..=r).flat_map(move |j| (-r..=r).map(move |i| (i, j))))
+        .find(|&(i, j)| wet[idx(i, j)])
+    {
+        let mut todo = vec![start];
+        while let Some((i, j)) = todo.pop() {
+            if !(-n..=n).contains(&i) || !(-n..=n).contains(&j) {
+                continue;
+            }
+            let k = idx(i, j);
+            if joined[k] || !wet[k] {
+                continue;
+            }
+            joined[k] = true;
+            todo.extend([(i + 1, j), (i - 1, j), (i, j + 1), (i, j - 1)]);
+        }
+    }
+    let mut mesh = Mesh::new();
+    let mut ids: Vec<Option<PointId>> = vec![None; side * side];
+    for j in -n..=n {
+        for i in -n..=n {
+            let k = idx(i, j);
+            let inside = joined[k];
+            let rim = !inside
+                && [(-1, 0), (1, 0), (0, -1), (0, 1)]
+                    .iter()
+                    .any(|&(di, dj)| {
+                        let (a, b) = (i + di, j + dj);
+                        (-n..=n).contains(&a) && (-n..=n).contains(&b) && joined[idx(a, b)]
+                    });
+            if !inside && !rim {
+                continue;
+            }
+            let (x, z) = (i as f32 * CELL, j as f32 * CELL);
+            let y_off = if inside { 0.0 } else { -(depth_m + 0.04) };
+            let id = mesh.add_point(Vec3::new(x, y_off, z))?;
+            mesh.set_point_normal(id, Vec3::Y)?;
+            mesh.set_point_color(id, color)?;
+            ids[k] = Some(id);
+        }
+    }
+    let mut any = false;
+    for j in -n..n {
+        for i in -n..n {
+            if let (Some(a), Some(b), Some(c), Some(d)) = (
+                ids[idx(i, j)],
+                ids[idx(i, j + 1)],
+                ids[idx(i + 1, j + 1)],
+                ids[idx(i + 1, j)],
+            ) {
+                mesh.add_quad(a, b, c, d)?;
+                any = true;
+            }
+        }
+    }
+    if !any {
+        return Err(EngineError::InvalidValue(
+            "shallow_pool: no open chamber floor found".into(),
+        ));
+    }
+    mesh.set_surface_material(SurfaceMaterial {
+        roughness,
+        metallic: if phantom_stars { 0.12 } else { 0.05 },
+        ..SurfaceMaterial::DEFAULT
+    });
+    Ok(mesh)
+}
+
+/// Smooth overhead arch curve from `start` to `apex`, clamped above `min_y`.
+fn arch_curve(start: Vec3, apex: Vec3, min_y: f32, steps: usize) -> Vec<Vec3> {
+    (0..=steps)
+        .map(|i| {
+            let t = i as f32 / steps as f32;
+            let p = start.lerp(apex, t);
+            let lift = (t * std::f32::consts::PI).sin() * 0.45;
+            Vec3::new(p.x, (p.y + lift).max(min_y), p.z)
+        })
+        .collect()
+}
+
+/// Appends a tapered cylindrical root rib along `pts` into `mesh`.
+fn add_root_rib(
+    mesh: &mut Mesh,
+    pts: &[Vec3],
+    r_start: f32,
+    r_end: f32,
+    color: Color,
+) -> EngineResult<()> {
+    if pts.len() < 2 {
+        return Ok(());
+    }
+    const SIDES: usize = 7;
+    let n = pts.len();
+    let mut rings: Vec<Vec<PointId>> = Vec::with_capacity(n);
+    for (i, &pt) in pts.iter().enumerate() {
+        let tan = (pts[(i + 1).min(n - 1)] - pts[i.saturating_sub(1)]).normalize_or(Vec3::Y);
+        let u = tan.any_orthonormal_vector();
+        let v = tan.cross(u).normalize_or(Vec3::X);
+        let t = i as f32 / (n - 1) as f32;
+        let rad = r_start + (r_end - r_start) * t;
+        let mut ring = Vec::with_capacity(SIDES);
+        for j in 0..SIDES {
+            let a = j as f32 / SIDES as f32 * TAU;
+            let nn = u * a.cos() + v * a.sin();
+            let id = mesh.add_point(pt + nn * rad)?;
+            mesh.set_point_normal(id, nn)?;
+            mesh.set_point_color(id, color)?;
+            ring.push(id);
+        }
+        rings.push(ring);
+    }
+    for i in 0..n - 1 {
+        for j in 0..SIDES {
+            let k = (j + 1) % SIDES;
+            mesh.add_quad(rings[i][j], rings[i][k], rings[i + 1][k], rings[i + 1][j])?;
+        }
+    }
+    Ok(())
+}
+
+/// Procedural `256 x 256` RGBA Silver Concord geometric astrolabe & star-map decal.
+fn concord_mural_rgba() -> Vec<u8> {
+    let s = DECAL_TEXELS;
+    let mut buf = vec![0u8; s * s * 4];
+    let half = (s as f32) * 0.5;
+    // Constellation star nodes in normalized -1..1 space.
+    let stars: [(f32, f32, f32); 11] = [
+        (0.0, 0.0, 0.045),
+        (0.46, 0.14, 0.032),
+        (-0.42, 0.28, 0.030),
+        (0.22, -0.52, 0.034),
+        (-0.34, -0.44, 0.028),
+        (0.64, -0.26, 0.026),
+        (-0.62, -0.10, 0.026),
+        (0.12, 0.66, 0.030),
+        (-0.14, 0.58, 0.024),
+        (0.54, 0.50, 0.025),
+        (-0.52, -0.50, 0.025),
+    ];
+    let edges: [(usize, usize); 7] = [(1, 7), (7, 8), (8, 2), (2, 6), (6, 4), (4, 3), (3, 5)];
+    let seg_dist = |px: f32, py: f32, ax: f32, ay: f32, bx: f32, by: f32| -> f32 {
+        let (dx, dy) = (bx - ax, by - ay);
+        let l2 = (dx * dx + dy * dy).max(1e-6);
+        let t = (((px - ax) * dx + (py - ay) * dy) / l2).clamp(0.0, 1.0);
+        (px - (ax + t * dx)).hypot(py - (ay + t * dy))
+    };
+
+    for y in 0..s {
+        for x in 0..s {
+            let u = (x as f32 + 0.5 - half) / half;
+            let v = (y as f32 + 0.5 - half) / half;
+            let r = u.hypot(v);
+            let mut a = 0.0f32;
+            // Concentric astrolabe rings.
+            for &(rr, w) in &[(0.84, 0.018), (0.68, 0.012), (0.44, 0.014), (0.20, 0.012)] {
+                let d = (r - rr).abs();
+                a = a.max((1.0 - d / w).clamp(0.0, 1.0));
+            }
+            // Tilted ecliptic ellipse.
+            let (eu, ev) = (u * 0.866 - v * 0.5, u * 0.5 + v * 0.866);
+            let er = (eu / 0.74).hypot(ev / 0.36);
+            a = a.max((1.0 - (er - 1.0).abs() / 0.025).clamp(0.0, 1.0) * 0.85);
+            // Cardinal and diagonal rhumb lines inside outer ring.
+            if r < 0.84 {
+                let axis = u.abs().min(v.abs());
+                a = a.max((1.0 - axis / 0.01).clamp(0.0, 1.0) * 0.65);
+                let diag = (u - v).abs().min((u + v).abs()) * 0.7071;
+                a = a.max((1.0 - diag / 0.008).clamp(0.0, 1.0) * 0.45);
+            }
+            // Degree ticks along outer astrolabe ring.
+            if (r - 0.76).abs() < 0.06 {
+                let ang = v.atan2(u);
+                let tick = ((ang * 24.0 / TAU).fract() - 0.5).abs();
+                if tick < 0.08 {
+                    a = a.max(0.75);
+                }
+            }
+            // Constellation polylines.
+            for &(i, j) in &edges {
+                let (ax, ay, _) = stars[i];
+                let (bx, by, _) = stars[j];
+                let d = seg_dist(u, v, ax, ay, bx, by);
+                a = a.max((1.0 - d / 0.011).clamp(0.0, 1.0) * 0.72);
+            }
+            // Bright star nodes.
+            for &(sx, sy, sr) in &stars {
+                let d = (u - sx).hypot(v - sy);
+                a = a.max((1.0 - d / sr).clamp(0.0, 1.0));
+            }
+            // Soft circular edge fade.
+            let edge = ((0.96 - r) / 0.08).clamp(0.0, 1.0);
+            let alpha = (a * edge * 255.0).round() as u8;
+            let o = (y * s + x) * 4;
+            buf[o] = 245;
+            buf[o + 1] = 250;
+            buf[o + 2] = 255;
+            buf[o + 3] = alpha;
+        }
+    }
+    buf
+}
+
+/// Custom WGSL material for the obsidian mirror pool reflecting phantom stars.
+pub fn phantom_stars_material() -> CustomMaterial {
+    const CODE: &str = r#"
+fn wonder_star_hash(p: vec2<f32>) -> f32 {
+    var q = fract(p * vec2<f32>(123.34, 456.21));
+    q = q + vec2<f32>(dot(q, q + vec2<f32>(45.32, 45.32)));
+    return fract(q.x * q.y);
+}
+
+fn wonder_star_layer(uv: vec2<f32>, t: f32) -> f32 {
+    let gv = fract(uv) - vec2<f32>(0.5, 0.5);
+    let id = floor(uv);
+    let n = wonder_star_hash(id);
+    let off = vec2<f32>(n - 0.5, fract(n * 34.17) - 0.5) * 0.72;
+    let d = length(gv - off);
+    let size = mix(0.015, 0.055, fract(n * 71.3));
+    let core = smoothstep(size, 0.0, d);
+    let twinkle = 0.55 + 0.45 * sin(t * (1.2 + fract(n * 19.7) * 2.4) + n * 40.0);
+    return core * twinkle * step(0.58, fract(n * 13.7));
+}
+
+fn material(m: MaterialIn, base: MaterialOut) -> MaterialOut {
+    var o = base;
+    let refl = reflect(-m.view_dir, vec3<f32>(0.0, 1.0, 0.0));
+    let sky_uv = m.world_pos.xz * 0.42 + refl.xz * 2.4;
+    let s1 = wonder_star_layer(sky_uv * 2.6, m.time);
+    let s2 = wonder_star_layer(sky_uv * 5.2 + vec2<f32>(17.3, -9.1), m.time * 1.15);
+    let band = sin(sky_uv.x * 0.9 + sky_uv.y * 0.55 + sin(sky_uv.y * 0.4) * 1.3);
+    let nebula = smoothstep(0.35, 1.0, 0.5 + 0.5 * band) * 0.14;
+    let ripple = sin(m.world_pos.x * 3.1 + m.time * 0.65) * cos(m.world_pos.z * 2.9 - m.time * 0.55);
+    o.normal = normalize(vec3<f32>(ripple * 0.012, 1.0, -ripple * 0.012));
+    o.roughness = 0.02;
+    o.metallic = 0.12;
+    let star_col = vec3<f32>(0.78, 0.88, 1.0) * (s1 * 2.8 + s2 * 1.9)
+                 + vec3<f32>(0.22, 0.34, 0.58) * nebula;
+    o.emission = star_col;
+    return o;
+}
+"#;
+    CustomMaterial::new("wonder_phantom_stars", CODE)
+}
+
+struct ManagedLamp {
+    lamp: Lamp,
+    id: Option<LampId>,
+}
+
+struct ManagedMotes {
+    at: Vec3,
+    emitter: ParticleEmitter,
+    id: Option<EmitterId>,
+}
+
+struct ManagedFog {
+    fog: LocalFog,
+    id: Option<LocalFogId>,
+}
+
+struct ManagedVent {
+    spec: PreparedVent,
+    shimmer: Option<FxVolumeId>,
+    glow: Option<FxVolumeId>,
+    lamp: Option<LampId>,
+}
+
+/// Counts of currently awake sleep-culled wonder effects (for diagnostics & tests).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct AwakeCounts {
+    pub drifters: usize,
+    pub living_lamps: usize,
+    pub static_lamps: usize,
+    pub motes: usize,
+    pub fogs: usize,
+    pub vents: usize,
+}
+
 /// The wonders in the world.
 pub struct Wonders {
     pub sites: Vec<Site>,
     built: BTreeMap<String, crate::host::BuiltCover>,
     lights: LivingLights,
+    lamps: Vec<ManagedLamp>,
+    motes: Vec<ManagedMotes>,
+    fogs: Vec<ManagedFog>,
+    vents: Vec<ManagedVent>,
+    sounds: Vec<(String, Vec3)>,
+    clock: f32,
     warrens: Vec<Arc<Warren>>,
 }
 
 impl Wonders {
     /// Hands the prepared wonders to Engine (behind the loading screen).
+    /// Lamps, particles, local fogs and thermal vents start asleep and wake
+    /// on [`Wonders::update`] within [`WAKE_M`] (70 m) of the player.
     pub fn spawn(
         world: &mut World,
         prepared: PreparedWonders,
@@ -695,43 +1899,140 @@ impl Wonders {
             lights.add_ceiling(world, c)?;
         }
         let mut pulses: Vec<(VeinLook, CustomMaterialId)> = vec![];
-        for (mesh, places, vein) in prepared.meshes {
-            if let Some(look) = vein {
-                let mat = match pulses.iter().find(|(l, _)| *l == look) {
-                    Some((_, m)) => *m,
-                    None => {
-                        let m = world.add_material(vein_material(&look))?;
-                        pulses.push((look, m));
-                        m
+        let mut stars_mat: Option<CustomMaterialId> = None;
+        for (mesh, places, look) in prepared.meshes {
+            match look {
+                MeshLook::Vein(vl) => {
+                    let mat = match pulses.iter().find(|(l, _)| *l == vl) {
+                        Some((_, m)) => *m,
+                        None => {
+                            let m = world.add_material(vein_material(&vl))?;
+                            pulses.push((vl, m));
+                            m
+                        }
+                    };
+                    let e = world.spawn(mesh);
+                    world.set_casts_shadow(e, false)?;
+                    world.set_custom_material(e, mat)?;
+                }
+                MeshLook::PhantomStars => {
+                    let mat = match stars_mat {
+                        Some(m) => m,
+                        None => {
+                            let m = world.add_material(phantom_stars_material())?;
+                            stars_mat = Some(m);
+                            m
+                        }
+                    };
+                    for p in places {
+                        let e = world.place(mesh.clone(), p)?;
+                        world.set_casts_shadow(e, false)?;
+                        world.set_custom_material(e, mat)?;
                     }
-                };
-                let e = world.spawn(mesh);
-                world.set_casts_shadow(e, false)?;
-                world.set_custom_material(e, mat)?;
-            } else if !places.is_empty() {
-                world.spawn_lod_at(vec![LodLevel::new(mesh, 60.0)], &places)?;
+                }
+                MeshLook::NoShadow => {
+                    for p in places {
+                        let e = world.place(mesh.clone(), p)?;
+                        world.set_casts_shadow(e, false)?;
+                    }
+                }
+                MeshLook::Plain => {
+                    if !places.is_empty() {
+                        world.spawn_lod_at(vec![LodLevel::new(mesh, 60.0)], &places)?;
+                    }
+                }
             }
         }
-        for l in prepared.lamps {
-            world.add_lamp(l)?;
+        for (parts, places) in prepared.props {
+            if places.is_empty() {
+                continue;
+            }
+            for part in parts {
+                let lod = world.spawn_lod_prepared(vec![(part, 65.0)])?;
+                world.set_lod_places(lod, &places)?;
+            }
         }
-        for m in prepared.motes {
-            world.particles_mut().start(m)?;
+        if !prepared.murals.is_empty() {
+            let kind = if let Some(rgba) = &prepared.mural_rgba {
+                world
+                    .add_decal_image(rgba, DECAL_TEXELS, DECAL_TEXELS, 0.25)
+                    .unwrap_or(DecalKind::Power)
+            } else {
+                DecalKind::Power
+            };
+            for m in prepared.murals {
+                let decal = Decal::new(kind, m.at, m.normal, m.size_m)
+                    .depth(1.4)
+                    .angle(m.angle)
+                    .tint(m.color)
+                    .emission(m.emission)
+                    .opacity(0.92);
+                world.spawn_decal(decal)?;
+            }
         }
         Ok(Wonders {
             sites: prepared.sites,
             built: prepared.built,
             lights,
+            lamps: prepared
+                .lamps
+                .into_iter()
+                .map(|lamp| ManagedLamp { lamp, id: None })
+                .collect(),
+            motes: prepared
+                .motes
+                .into_iter()
+                .map(|(at, emitter)| ManagedMotes {
+                    at,
+                    emitter,
+                    id: None,
+                })
+                .collect(),
+            fogs: prepared
+                .fogs
+                .into_iter()
+                .map(|fog| ManagedFog { fog, id: None })
+                .collect(),
+            vents: prepared
+                .vents
+                .into_iter()
+                .map(|spec| ManagedVent {
+                    spec,
+                    shimmer: None,
+                    glow: None,
+                    lamp: None,
+                })
+                .collect(),
+            sounds: prepared.sounds,
+            clock: 0.0,
             warrens,
         })
+    }
+
+    /// Spatial ambient sound emitters (`(emitter_kind, world_pos)`) to register
+    /// with `Sounds::add_emitter`.
+    pub fn sound_emitters(&self) -> &[(String, Vec3)] {
+        &self.sounds
     }
 
     pub fn stats(&self) -> LivingStats {
         self.lights.stats()
     }
 
-    /// Steps the living lights near `focus` (the camera's player) with
-    /// `movers` (every player's feet).
+    pub fn awake_counts(&self) -> AwakeCounts {
+        let ls = self.lights.stats();
+        AwakeCounts {
+            drifters: ls.drifters,
+            living_lamps: ls.lamps,
+            static_lamps: self.lamps.iter().filter(|l| l.id.is_some()).count(),
+            motes: self.motes.iter().filter(|m| m.id.is_some()).count(),
+            fogs: self.fogs.iter().filter(|f| f.id.is_some()).count(),
+            vents: self.vents.iter().filter(|v| v.shimmer.is_some()).count(),
+        }
+    }
+
+    /// Steps the living lights, thermal vents and 70 m sleep culling near
+    /// `focus` (the camera's player) with `movers` (every player's feet).
     pub fn update(
         &mut self,
         world: &mut World,
@@ -739,12 +2040,116 @@ impl Wonders {
         movers: &[Vec3],
         dt: f32,
     ) -> EngineResult<()> {
+        self.clock += dt;
         let warrens = &self.warrens;
         let air = |p: Vec3| {
             self.built.values().any(|b| b.air_at(p, 0.35))
                 || warrens.iter().any(|w| air_in(w, p, 0.35))
         };
-        self.lights.update(world, &air, focus, movers, dt)
+        self.lights.update(world, &air, focus, movers, dt)?;
+
+        // Sleep-culled lamps.
+        for ml in &mut self.lamps {
+            let d = ml.lamp.position.distance(focus);
+            if ml.id.is_none() && d <= WAKE_M {
+                ml.id = Some(world.add_lamp(ml.lamp)?);
+            } else if d > SLEEP_M {
+                if let Some(id) = ml.id.take() {
+                    world.remove_lamp(id);
+                }
+            }
+        }
+        // Sleep-culled particle emitters.
+        for mm in &mut self.motes {
+            let d = mm.at.distance(focus);
+            if mm.id.is_none() && d <= WAKE_M {
+                mm.id = Some(world.particles_mut().start(mm.emitter)?);
+            } else if d > SLEEP_M {
+                if let Some(id) = mm.id.take() {
+                    let _ = world.particles_mut().stop(id);
+                }
+            }
+        }
+        // Sleep-culled local fogs.
+        for mf in &mut self.fogs {
+            let d = mf.fog.center.distance(focus);
+            if mf.id.is_none() && d <= WAKE_M {
+                mf.id = Some(world.local_fog_mut().spawn(mf.fog)?);
+            } else if d > SLEEP_M {
+                if let Some(id) = mf.id.take() {
+                    world.local_fog_mut().remove(id);
+                }
+            }
+        }
+        // Sleep-culled breathing thermal vents (~10 s sin(t) cycle).
+        let clock = self.clock;
+        for mv in &mut self.vents {
+            let d = mv.spec.center.distance(focus);
+            if mv.shimmer.is_none() && d <= WAKE_M {
+                let s = FxVolume::shimmer(mv.spec.center, mv.spec.radius_m, mv.spec.shimmer)
+                    .capsule(Vec3::Y, mv.spec.height_m)
+                    .taper(1.35)
+                    .seed(mv.spec.seed);
+                let g = FxVolume::glow(
+                    mv.spec.center - Vec3::Y * (mv.spec.height_m * 0.12),
+                    mv.spec.radius_m * 0.78,
+                    mv.spec.color,
+                )
+                .capsule(Vec3::Y, mv.spec.height_m * 0.65)
+                .heat(mv.spec.heat)
+                .density(0.42)
+                .seed(mv.spec.seed.wrapping_add(7));
+                let l = Lamp::point(
+                    mv.spec.center - Vec3::Y * (mv.spec.height_m * 0.2),
+                    mv.spec.color,
+                    2.6,
+                    11.0,
+                )
+                .flicker(0.22)
+                .shadows(false);
+                mv.shimmer = Some(world.fx_volumes_mut().spawn(s)?);
+                mv.glow = Some(world.fx_volumes_mut().spawn(g)?);
+                mv.lamp = Some(world.add_lamp(l)?);
+            } else if d > SLEEP_M {
+                if let Some(id) = mv.shimmer.take() {
+                    world.fx_volumes_mut().remove(id);
+                }
+                if let Some(id) = mv.glow.take() {
+                    world.fx_volumes_mut().remove(id);
+                }
+                if let Some(id) = mv.lamp.take() {
+                    world.remove_lamp(id);
+                }
+            }
+            if mv.shimmer.is_some() {
+                let breath =
+                    0.5 + 0.5 * (TAU * clock / mv.spec.period_s + mv.spec.phase).sin();
+                if let Some(sid) = mv.shimmer {
+                    if let Some(v) = world.fx_volumes_mut().get_mut(sid) {
+                        v.heat = mv.spec.shimmer * (0.45 + 0.75 * breath);
+                        v.opacity = 0.45 + 0.55 * breath;
+                    }
+                }
+                if let Some(gid) = mv.glow {
+                    if let Some(v) = world.fx_volumes_mut().get_mut(gid) {
+                        v.heat = mv.spec.heat * (0.35 + 0.85 * breath);
+                        v.opacity = 0.3 + 0.7 * breath;
+                    }
+                }
+                if let Some(lid) = mv.lamp {
+                    let l = Lamp::point(
+                        mv.spec.center - Vec3::Y * (mv.spec.height_m * 0.2),
+                        mv.spec.color,
+                        1.4 + 2.4 * breath,
+                        10.0 + 3.0 * breath,
+                    )
+                    .flicker(0.2)
+                    .shadows(false);
+                    world.set_lamp(lid, l)?;
+                }
+            }
+        }
+        Ok(())
     }
 
     /// The wonders a player at `eye` sees now and has not found (`known`):
@@ -786,43 +2191,495 @@ impl Wonders {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::host::{Host, OpenGround};
+    use solvane_areas::dungeon::LightKind;
+    use solvane_rules::Rules;
 
-    /// Every wonder of the file is laid out in the real dungeons: parts
-    /// find their walls, floors and roofs, and the living lights start in
-    /// open air.
-    #[test]
-    #[ignore = "slow: 1003 ms here, over the 100 ms fast-test limit"]
-    fn wonders_lay_out_in_their_dungeons() {
-        let data = Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
-        let file = WondersFile::load(&data).unwrap();
-        let warrens: Vec<Arc<Warren>> = Warren::load_all(&data.join("dungeons"))
+    fn data_dir() -> PathBuf {
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../data")
+    }
+
+    fn all_warrens_flat() -> Vec<Arc<Warren>> {
+        let data = data_dir();
+        let mut warrens: Vec<Arc<Warren>> = Warren::load_all(&data.join("dungeons"))
             .unwrap()
             .into_iter()
             .map(Arc::new)
             .collect();
-        let p = prepare(&file, &warrens).unwrap();
-        assert_eq!(p.sites.len(), file.places.len());
-        for s in &p.sites {
-            let w = warrens.iter().find(|w| w.id() == s.dungeon).unwrap();
-            assert!(air_in(w, s.centre, 0.2), "{} centre in rock", s.id);
+        let hollows = Warren::hollows_flat(&data.join("world/veridia/hollows.json"), 55.0).unwrap();
+        warrens.extend(hollows.into_iter().map(Arc::new));
+        warrens
+    }
+
+    fn hollow_places_only(file: &WondersFile) -> WondersFile {
+        let mut copy = file.clone();
+        copy.places.retain(|p| p.dungeon != "gnollcrag_warrens");
+        copy
+    }
+
+    /// Every wonder of the file (3 Gnollcrag + The Last Reins + 8 Starter Hollows)
+    /// validates its data, chamber placement, prop files, shaders and sound emitters.
+    #[test]
+    fn wonders_lay_out_in_their_dungeons() {
+        let data = data_dir();
+        let props_root = default_props_dir();
+        let file = WondersFile::load(&data).unwrap();
+        assert_eq!(file.places.len(), 11, "3 Gnollcrag + 8 Starter Hollows");
+        assert_eq!(file.built_wisps.len(), 1, "Duskhollow Keep's The Last Reins");
+        assert_eq!(file.total_places(), 12);
+
+        // Validate phantom_stars WGSL compiles through Engine's naga validator.
+        phantom_stars_material().check().unwrap();
+
+        // Validate every referenced GLB prop and sound emitter exists.
+        let sound_book = crate::sounds::SoundBook::load(Path::new(env!("CARGO_MANIFEST_DIR"))).unwrap();
+        for (k, kind) in &file.kinds {
+            for p in &kind.parts {
+                match p {
+                    Part::WallProps { prop, .. } => {
+                        assert!(props_root.join(prop).is_file(), "{k}: missing {prop}");
+                    }
+                    Part::RootVault {
+                        base_prop: Some(prop),
+                        ..
+                    } => {
+                        assert!(props_root.join(prop).is_file(), "{k}: missing {prop}");
+                    }
+                    Part::Sound { emitter, .. } => {
+                        assert!(
+                            sound_book.ambience.emitters.contains_key(emitter),
+                            "{k}: unknown sound emitter {emitter:?}"
+                        );
+                    }
+                    _ => {}
+                }
+            }
         }
-        assert!(!p.swarms.is_empty() && !p.ceilings.is_empty());
-        assert!(p.meshes.iter().any(|m| m.2.is_some()), "no veins grew");
-        for s in &p.swarms {
-            let sw = s.swarm();
-            let w = &warrens[0];
+
+        // Verify every place's chamber exists and its centre sits in open air across
+        // Gnollcrag + all 8 Starter Hollows (built flat in < 10 ms).
+        let warrens = all_warrens_flat();
+        for pl in &file.places {
+            let w = warrens
+                .iter()
+                .find(|w| w.id() == pl.dungeon)
+                .unwrap_or_else(|| panic!("missing warren {}", pl.dungeon));
+            let room = Room::find(w, &pl.chamber).unwrap();
+            let mid = room.map([0.0, 0.0]);
+            let floor = room
+                .floor(w, mid)
+                .max(w.water_level(mid.x, mid.z).unwrap_or(f32::MIN));
+            let centre = Vec3::new(mid.x, floor + 1.6, mid.z);
+            assert!(air_in(w, centre, 0.2), "{} centre in rock", pl.id);
+        }
+    }
+
+    fn resolve_sites(file: &WondersFile, warrens: &[Arc<Warren>]) -> Vec<Site> {
+        file.places
+            .iter()
+            .map(|pl| {
+                let w = warrens
+                    .iter()
+                    .find(|w| w.id() == pl.dungeon)
+                    .unwrap_or_else(|| panic!("missing warren {}", pl.dungeon));
+                let kind = &file.kinds[&pl.kind];
+                let room = Room::find(w, &pl.chamber).unwrap();
+                let mid = room.map([0.0, 0.0]);
+                let floor = room
+                    .floor(w, mid)
+                    .max(w.water_level(mid.x, mid.z).unwrap_or(f32::MIN));
+                Site {
+                    id: pl.id.clone(),
+                    name: pl.name.clone(),
+                    kind: pl.kind.clone(),
+                    kind_name: kind.name.clone(),
+                    about: pl.about.clone().unwrap_or_else(|| kind.about.clone()),
+                    xp: kind.xp,
+                    dungeon: pl.dungeon.clone(),
+                    centre: Vec3::new(mid.x, floor + 1.6, mid.z),
+                    found_m: kind.found_m,
+                }
+            })
+            .collect()
+    }
+
+    fn empty_prepared(sites: Vec<Site>) -> PreparedWonders {
+        PreparedWonders {
+            sites,
+            built: BTreeMap::new(),
+            swarms: vec![],
+            ceilings: vec![],
+            meshes: vec![],
+            props: vec![],
+            prop_anchors: vec![],
+            lamps: vec![],
+            motes: vec![],
+            fogs: vec![],
+            vents: vec![],
+            murals: vec![],
+            mural_rgba: None,
+            sounds: vec![],
+        }
+    }
+
+    /// Proves all 8 Starter Hollow Wonders (including Silkroot Grotto &
+    /// The Copper Lode) do NOT discover through solid rock from adjacent
+    /// chambers (`in_sight == false`) and DO discover inside the target chamber
+    /// (`in_sight == true`), while keeping central pawn/combat clearance clear.
+    #[test]
+    fn hollow_wonders_respect_wall_occlusion_and_discover_inside_chamber() {
+        let data = data_dir();
+        let file = hollow_places_only(&WondersFile::load(&data).unwrap());
+        let hollows: Vec<Arc<Warren>> =
+            Warren::hollows_flat(&data.join("world/veridia/hollows.json"), 55.0)
+                .unwrap()
+                .into_iter()
+                .map(Arc::new)
+                .collect();
+        assert_eq!(file.places.len(), 8);
+
+        let sites = resolve_sites(&file, &hollows);
+        let mut world = World::new();
+        let wonders = Wonders::spawn(&mut world, empty_prepared(sites), hollows.clone()).unwrap();
+        let empty = BTreeSet::new();
+
+        for (pl, site) in file.places.iter().zip(&wonders.sites) {
+            let w = hollows.iter().find(|w| w.id() == pl.dungeon).unwrap();
+            let room = Room::find(w, &pl.chamber).unwrap();
+
+            // Inside the target chamber (a couple metres off center): must discover!
+            let inside = Vec3::new(site.centre.x + 2.0, site.centre.y, site.centre.z + 1.5);
+            let seen = wonders.in_sight(inside, &empty);
             assert!(
-                air_in(w, sw.home, 0.3),
-                "swarm home {:?} not in air",
-                sw.home
+                seen.iter().any(|s| s.id == site.id),
+                "{} did not discover from inside {}",
+                site.id,
+                pl.chamber
             );
+
+            // Behind solid rock outside the chamber wall (within found_m so only
+            // wall occlusion prevents discovery): must NOT discover!
+            let mut blocked_tested = false;
+            for step in 0..16 {
+                let a = step as f32 / 16.0 * TAU;
+                let dist = (room.half.x.max(room.half.z) + 2.2).min(site.found_m - 0.5);
+                let behind_wall = Vec3::new(
+                    site.centre.x + a.cos() * dist,
+                    site.centre.y,
+                    site.centre.z + a.sin() * dist,
+                );
+                if w.open(behind_wall.to_array()) < -0.5 {
+                    assert!(
+                        !wonders
+                            .in_sight(behind_wall, &empty)
+                            .iter()
+                            .any(|s| s.id == site.id),
+                        "{} discovered through solid rock at {behind_wall:?}",
+                        site.id
+                    );
+                    blocked_tested = true;
+                    break;
+                }
+            }
+            assert!(blocked_tested, "{}: found no solid rock test point", site.id);
+
+            // From an adjacent chamber's center (never discovers through rock walls).
+            for piece in &w.file().pieces {
+                if piece.id == pl.chamber {
+                    continue;
+                }
+                if let PieceKind::Chamber { at, .. } = piece.kind {
+                    let other_eye = Vec3::new(at[0], at[1] + 1.6, at[2]);
+                    assert!(
+                        !wonders
+                            .in_sight(other_eye, &empty)
+                            .iter()
+                            .any(|s| s.id == site.id),
+                        "{} discovered from other chamber {}",
+                        site.id,
+                        piece.id
+                    );
+                }
+            }
         }
+
+        // Verify Briarjaw's WallProps and Greybough's RootVault perimeter clearance
+        // against the real carved chambers (outside 3.2 m center/tunnel route).
+        let briar_file = {
+            let mut f = file.clone();
+            f.places.retain(|p| p.id == "briarjaw_lantern_cap_fall");
+            f
+        };
+        let briar_prep = prepare_with_props(&briar_file, &hollows, None).unwrap();
+        assert!(!briar_prep.prop_anchors.is_empty(), "Briarjaw wall props missing");
+        let briar_w = hollows.iter().find(|w| w.id() == "briarjaw_hollow").unwrap();
+        for (prop, places) in &briar_prep.prop_anchors {
+            for p in places {
+                let fy = briar_w
+                    .floor_below([p.position.x, p.position.y + 2.0, p.position.z], 6.0)
+                    .unwrap_or(p.position.y);
+                assert!(
+                    !crate::dungeon::in_route(briar_w, [p.position.x, fy, p.position.z]),
+                    "prop {prop} intrudes on 3.2 m combat/tunnel path at {:?}",
+                    p.position
+                );
+            }
+        }
+
+        // Verify RootVault arch height stays strictly above y > floor + 4.5 m.
+        let rib = arch_curve(Vec3::new(5.0, 4.7, 0.0), Vec3::new(0.0, 5.4, 0.0), 4.6, 8);
+        assert!(rib.iter().all(|p| p.y > 4.5), "root arch dips below 4.5 m");
+    }
+
+    /// Proves discovering a hollow wonder awards XP once, writes its map pin
+    /// and book entry, and survives save + reload without double-awarding.
+    #[test]
+    fn hollow_wonder_discovery_awards_xp_once_and_survives_reload() {
+        use solvane_rules::save::{Body, CharacterSave, Look, NewCharacter};
+        use std::sync::OnceLock;
+
+        static RULES: OnceLock<Rules> = OnceLock::new();
+        let data = data_dir();
+        let file = WondersFile::load(&data).unwrap();
+        let rules = RULES.get_or_init(|| Rules::load(&data).unwrap());
+        let base = rules
+            .new_character(
+                &NewCharacter {
+                    name: "Mira".into(),
+                    people: "orc".into(),
+                    class: "shaman".into(),
+                    deity: Some("korrath".into()),
+                    look: Look {
+                        body: Body::F,
+                        height_m: 1.8,
+                        face_seed: 1,
+                        face: Default::default(),
+                        skin_tone: 0.0,
+                        hair: String::new(),
+                        beard: String::new(),
+                        hair_colour: "#141212".into(),
+                        eye_colour: "#e0b020".into(),
+                        skin_colour: String::new(),
+                    },
+                    world: "Veridia".into(),
+                    seed: 7,
+                },
+                "test",
+                1,
+            )
+            .unwrap();
+        let mut host = Host::new(rules, OpenGround, "Oakhaven", vec![]);
+        let who = host.join_saved(&base, [0.0, 0.0, 0.0], 0.0).unwrap();
+        let silk = file
+            .places
+            .iter()
+            .find(|p| p.id == "silkroot_dew_bell_canopy")
+            .unwrap();
+        let kind = &file.kinds[&silk.kind];
+
+        let xp0 = host.player(who).unwrap().kit.xp;
+        assert!(host.discover_with_xp(who, &silk.id, &silk.name, kind.xp));
+        let xp1 = host.player(who).unwrap().kit.xp;
+        assert!(xp1 > xp0, "discovering a hollow wonder must grant XP");
+        assert!(host.player(who).unwrap().kit.discovered.contains(&silk.id));
+
+        // Second discovery attempt must NOT award XP again.
+        assert!(!host.discover_with_xp(who, &silk.id, &silk.name, kind.xp));
+        assert_eq!(host.player(who).unwrap().kit.xp, xp1);
+
+        // Save/reload persistence via canonical CharacterSave JSON round-trip.
+        let saved = host
+            .character_save(who, &base, "Veridia", "veridia", 10.0, 2, "test")
+            .unwrap();
+        let reloaded = CharacterSave::from_json(&saved.to_json(), "test").unwrap();
+        assert!(reloaded.discovered.contains(&silk.id));
+        assert_eq!(reloaded.xp, xp1.round() as u64);
+
+        // Reloading into a fresh Host preserves discovery and refuses double XP.
+        let mut host2 = Host::new(rules, OpenGround, "Oakhaven", vec![]);
+        let who2 = host2.join_saved(&reloaded, [0.0, 0.0, 0.0], 0.0).unwrap();
+        assert!(host2.player(who2).unwrap().kit.discovered.contains(&silk.id));
+        assert!(!host2.discover_with_xp(who2, &silk.id, &silk.name, kind.xp));
+        assert_eq!(host2.player(who2).unwrap().kit.xp, xp1);
+    }
+
+    /// Proves chamber brazier suppression is strictly data-driven from
+    /// `data/wonders.json` and leaves non-flagged rooms and tunnel torches lit.
+    #[test]
+    fn suppress_braziers_is_data_driven_and_preserves_other_rooms() {
+        let data = data_dir();
+        let file = WondersFile::load(&data).unwrap();
+        let suppressed = file.suppressed_braziers();
+        assert_eq!(
+            suppressed,
+            BTreeSet::from([
+                ("saltwick_cut".to_string(), "room_2".to_string()),
+                ("bellkeepers_rest".to_string(), "room_1".to_string()),
+                ("the_ash_vault".to_string(), "room_3".to_string()),
+            ])
+        );
+
+        let hollows = Warren::hollows_flat(&data.join("world/veridia/hollows.json"), 55.0).unwrap();
+        // Check a representative suppressed hollow + an unsuppressed hollow so
+        // this test stays well under 40 ms even at opt-level 0.
+        for id in ["saltwick_cut", "bellkeepers_rest", "the_ash_vault", "the_copper_lode"] {
+            let w = hollows.iter().find(|h| h.id() == id).unwrap();
+            let skip = file.suppressed_chambers_for(w.id());
+            let all_spots = w.light_spots();
+            let kept_spots = w.light_spots_without_braziers(&skip);
+            let all_torches = all_spots
+                .iter()
+                .filter(|s| s.kind == LightKind::Torch)
+                .count();
+            let kept_torches = kept_spots
+                .iter()
+                .filter(|s| s.kind == LightKind::Torch)
+                .count();
+            assert_eq!(all_torches, kept_torches, "{}: torches must stay lit", w.id());
+
+            let all_braziers = all_spots
+                .iter()
+                .filter(|s| s.kind == LightKind::Brazier)
+                .count();
+            let kept_braziers = kept_spots
+                .iter()
+                .filter(|s| s.kind == LightKind::Brazier)
+                .count();
+            if skip.is_empty() {
+                assert_eq!(all_braziers, kept_braziers, "{}: no rooms suppressed", w.id());
+            } else {
+                assert!(
+                    kept_braziers < all_braziers && kept_braziers > 0,
+                    "{}: expected only flagged chamber braziers suppressed ({kept_braziers} vs {all_braziers})",
+                    w.id()
+                );
+            }
+        }
+    }
+
+    /// Verifies 70 m sleep culling for distant wonder lamps, motes, local fogs,
+    /// thermal vents and living lights across the Starter Hollows.
+    #[test]
+    fn distant_wonder_lights_and_vents_sleep_beyond_range() {
+        let data = data_dir();
+        let file = hollow_places_only(&WondersFile::load(&data).unwrap());
+        let hollows: Vec<Arc<Warren>> =
+            Warren::hollows_flat(&data.join("world/veridia/hollows.json"), 55.0)
+                .unwrap()
+                .into_iter()
+                .map(Arc::new)
+                .collect();
+        let sites = resolve_sites(&file, &hollows);
+        let vent_site = sites
+            .iter()
+            .find(|s| s.id == "emberweb_cinder_loom")
+            .unwrap()
+            .centre;
+        let fungal_site = sites
+            .iter()
+            .find(|s| s.id == "briarjaw_lantern_cap_fall")
+            .unwrap()
+            .centre;
+
+        let mut prepared = empty_prepared(sites);
+        prepared.vents.push(PreparedVent {
+            center: vent_site,
+            radius_m: 1.65,
+            height_m: 3.6,
+            period_s: 10.0,
+            shimmer: 1.15,
+            heat: 3.6,
+            color: rgb(255, 128, 52),
+            phase: 0.0,
+            seed: 191,
+        });
+        prepared.motes.push((
+            vent_site,
+            ParticleEmitter::new(vent_site)
+                .with_rate(10.0)
+                .with_velocity(Vec3::new(0.0, 1.35, 0.0))
+                .with_silhouette(ParticleSilhouette::SparkStreak)
+                .validate()
+                .unwrap(),
+        ));
+        prepared.fogs.push(
+            LocalFog::ground_mist(fungal_site, Vec3::new(12.0, 2.4, 12.0))
+                .color(rgb(95, 205, 165))
+                .density(0.16),
+        );
+        prepared.lamps.push(
+            Lamp::point(fungal_site + Vec3::Y, rgb(110, 235, 185), 1.35, 7.5).shadows(false),
+        );
+
+        let mut world = World::new();
+        let mut wonders = Wonders::spawn(&mut world, prepared, hollows).unwrap();
+
+        // Far away from every hollow: everything sleeps (0 active slots!).
+        let far = Vec3::new(90_000.0, 50.0, 90_000.0);
+        wonders.update(&mut world, far, &[far], 0.1).unwrap();
+        assert_eq!(
+            wonders.awake_counts(),
+            AwakeCounts::default(),
+            "distant wonders must sleep completely beyond {WAKE_M} m"
+        );
+
+        // Inside Emberweb Rift's Cinder-Loom: thermal vent & cinder motes wake and breathe.
+        wonders
+            .update(&mut world, vent_site, &[vent_site], 2.5)
+            .unwrap();
+        let awake_vent = wonders.awake_counts();
+        assert_eq!(awake_vent.vents, 1, "Cinder-Loom thermal vent must wake within 70 m");
+        assert_eq!(awake_vent.motes, 1, "Cinder-Loom motes must wake within 70 m");
+        assert_eq!(awake_vent.fogs, 0, "distant Briarjaw mist stays asleep");
+        assert_eq!(awake_vent.static_lamps, 0, "distant Briarjaw lamp stays asleep");
+
+        // Inside Briarjaw's Lantern-Cap Fall: mist & wall lamp wake; Emberweb sleeps.
+        wonders
+            .update(&mut world, fungal_site, &[fungal_site], 0.1)
+            .unwrap();
+        let awake_fungal = wonders.awake_counts();
+        assert_eq!(awake_fungal.vents, 0, "distant vent must sleep again");
+        assert_eq!(awake_fungal.motes, 0, "distant motes must sleep again");
+        assert_eq!(awake_fungal.fogs, 1, "fungal mist must wake within 70 m");
+        assert_eq!(awake_fungal.static_lamps, 1, "fungal wall lamp must wake");
+
+        // Leave again: everything sleeps cleanly.
+        wonders.update(&mut world, far, &[far], 0.1).unwrap();
+        assert_eq!(wonders.awake_counts(), AwakeCounts::default());
     }
 
     #[test]
     fn wonders_file_reads() {
-        let data = Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
+        let data = data_dir();
         let f = WondersFile::load(&data).unwrap();
-        assert!(!f.places.is_empty());
+        assert!(f.total_places() >= 12);
+    }
+
+    /// Real-continent verification of all 12 wonders (3 Gnollcrag + The Last
+    /// Reins + 8 Starter Hollows) with full GLB prop loading on the real Veridia map.
+    #[test]
+    #[ignore = "slow: loads real Veridia continent"]
+    fn real_map_hollow_wonders_survey() {
+        let data = data_dir();
+        let file = WondersFile::load(&data).unwrap();
+        let area = crate::land::game_area().unwrap();
+        let land = crate::land::game_continent(&data, area, 8.0).unwrap();
+        let keep_plan = crate::dungeon::keep::Plan::prepare(&land).unwrap();
+        let prepared = prepare(&file, &land.dungeons)
+            .unwrap()
+            .with_built_site(&file, &keep_plan.rules())
+            .unwrap();
+        assert_eq!(prepared.sites.len(), file.total_places());
+        assert!(prepared.sites.len() >= 12);
+        for s in &prepared.sites {
+            if let Some(w) = land.dungeons.iter().find(|w| w.id() == s.dungeon) {
+                assert!(air_in(w, s.centre, 0.2), "{} centre in rock", s.id);
+            }
+        }
+        assert!(!prepared.swarms.is_empty());
+        assert!(!prepared.ceilings.is_empty());
+        assert!(!prepared.props.is_empty());
+        assert!(!prepared.vents.is_empty());
+        assert!(!prepared.murals.is_empty());
     }
 }

@@ -124,7 +124,14 @@ fn main() -> EngineResult<()> {
                     world.set_debug_shading(flags.parse().map_err(bad)?);
                 }
                 spawn_land(world, &area, Some(&c), None, false)?;
-                let shown = spawn_dungeon(world, &warren, &looks, &props, &|x, z| c.height(x, z))?;
+                let shown = spawn_dungeon(
+                    world,
+                    &warren,
+                    &looks,
+                    &props,
+                    &|x, z| c.height(x, z),
+                    &std::collections::BTreeSet::new(),
+                )?;
                 world.report("dungeon_lamps", shown.lamps.len());
                 world.report("dungeon_props", shown.props);
                 // The mouth: a doorway that stands open (the game's host makes
