@@ -561,6 +561,119 @@ mod tests {
         );
     }
 
+    /// The reported starter kit, using the same wardrobe for both swaps.
+    /// Returns the dressed Wizard before and after removing just the hood.
+    fn linen_wizard() -> (AnimatedModel, AnimatedModel) {
+        use solvane_rules::data::Rarity;
+        use solvane_rules::inventory::{paperdoll_index, Thing};
+        use solvane_rules::items::Slot;
+        use solvane_rules::save::{Body, Look};
+        use solvane_rules::{ItemOp, ItemSpec};
+
+        let rules = Rules::load(game().join("../data")).unwrap();
+        let looks = ItemLooks::load(game().join("../data/looks/items.json")).unwrap();
+        let mut inv = starting_inventory(&rules, "wizard", 1, PlayerId(0), 1).unwrap();
+        for id in ["cloth_legs", "cloth_head"] {
+            let spec = ItemSpec {
+                base: id.into(),
+                rarity: Rarity::Common,
+                ilvl: 1,
+                region: None,
+                lineage: None,
+                quality: Some(1.0),
+                crafted: false,
+            };
+            let item = rules.build_item(&spec, 7).unwrap();
+            let take = ItemOp::Take {
+                thing: Thing::Gear(Box::new(item)),
+                count: 1,
+            };
+            let added = inv.apply(&rules, take).unwrap().added.unwrap();
+            let from = inv.find(added).unwrap();
+            inv.apply(&rules, ItemOp::Equip { from }).unwrap();
+        }
+        let base = crate::character::Base::find(&game(), "human", Body::M).unwrap();
+        let look = Look {
+            body: Body::M,
+            height_m: base.height_m(),
+            face_seed: 7,
+            face: Default::default(),
+            skin_tone: 0.0,
+            hair: "Hair_S_Clean".into(),
+            beard: String::new(),
+            hair_colour: "#3b2618".into(),
+            skin_colour: String::new(),
+            eye_colour: String::new(),
+        };
+        let mut model = base.model().unwrap();
+        crate::character::dress(&mut model, &base, &look).unwrap();
+        let original = Arc::new(model);
+        let mut wardrobe = Wardrobe::new(&base.garments(), original.clone());
+        let wear = outfit(&rules, &looks, &inv);
+        assert!(wear
+            .iter()
+            .any(|w| w.id == "med-hose" && w.colour.is_some()));
+        assert!(wear
+            .iter()
+            .any(|w| w.id == "med-tunic" && w.colour.is_none()));
+        let hooded = wardrobe.dress(&wear).unwrap();
+        let slot = paperdoll_index(Slot::Head);
+        inv.apply(&rules, ItemOp::Unequip { slot }).unwrap();
+        let restored = wardrobe.dress(&outfit(&rules, &looks, &inv)).unwrap();
+        for (i, m) in original.meshes.iter().enumerate() {
+            if matches!(m.material.as_str(), "hair" | "scalp") {
+                assert_eq!(restored.meshes[i].indices, m.indices);
+            }
+        }
+        (hooded, restored)
+    }
+
+    #[test]
+    #[ignore = "slow: dresses the full human-m model twice from the private exports"]
+    fn linen_hood_covers_the_hair_and_leaves_both_eyes_clear() {
+        let (hooded, restored) = linen_wizard();
+        let visible = |model: &AnimatedModel, name: &str| {
+            model
+                .meshes
+                .iter()
+                .any(|m| m.material == name && !m.indices.is_empty())
+        };
+        for name in ["hair", "scalp"] {
+            assert!(!visible(&hooded, name), "{name} came through the hood");
+            assert!(visible(&restored, name), "{name} did not return");
+        }
+        for name in ["head", "eyebrows", "med-hose", "med-tunic"] {
+            assert!(visible(&hooded, name) && visible(&restored, name), "{name}");
+        }
+        assert!(visible(&hooded, "monk-hood"));
+        assert!(!visible(&restored, "monk-hood"));
+
+        let mesh = |name: &str| hooded.meshes.iter().find(|m| m.material == name).unwrap();
+        let hood = mesh("monk-hood");
+        for name in ["eyeL", "eyeR"] {
+            // Trace straight ahead (+Z) from each eye's foremost point through
+            // the actual brim triangles. The stock hood covered both sightlines.
+            let eye = *mesh(name)
+                .positions
+                .iter()
+                .max_by(|a, b| a.z.total_cmp(&b.z))
+                .unwrap();
+            for tri in hood.indices.chunks_exact(3) {
+                let [a, b, c] = [0, 1, 2].map(|i| hood.positions[tri[i] as usize]);
+                let area = (b - a).cross(c - a).z;
+                if area.abs() < 1e-10 {
+                    continue;
+                }
+                let u = (eye - a).cross(c - a).z / area;
+                let v = (b - a).cross(eye - a).z / area;
+                if u >= 0.0 && v >= 0.0 && u + v <= 1.0 {
+                    let hit = a + (b - a) * u + (c - a) * v;
+                    assert!(hit.z < eye.z, "hood covers {name} at {hit:?}");
+                }
+            }
+        }
+    }
+
     /// The kits every base must wear without clipping: the base outfit, and each
     /// armour weight's full set (all slots, tier 1) over the underwear.
     fn kits(looks: &ItemLooks) -> Vec<(String, Vec<Wear>)> {
