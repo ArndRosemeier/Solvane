@@ -7,6 +7,8 @@
 //! Which clip plays for what comes from `data/looks/clips.json` (the
 //! [`ClipBook`]) for players and `data/looks/creatures.json` for creatures.
 
+mod awakening;
+
 use crate::clipbake;
 use crate::clips::ClipBook;
 use crate::encounters::CreatureLooks;
@@ -822,9 +824,19 @@ impl CreatureModels {
                     &clips.run,
                     &clips.attack,
                     &clips.death,
-                ] {
+                ]
+                .into_iter()
+                .chain(ml.awakening.iter().flat_map(|a| [&a.perch, &a.wake]))
+                {
                     if model.find_clip(name).is_none() {
                         return Err(bad(format!("creature model {id} has no clip {name}")));
+                    }
+                }
+                if let Some(a) = &ml.awakening {
+                    for wing in &a.wings {
+                        if !model.skeleton.joint_names.contains(wing) {
+                            return Err(bad(format!("creature model {id} has no joint {wing}")));
+                        }
                     }
                 }
                 // A life clip the file names must be in the model.
@@ -896,7 +908,12 @@ impl CreatureModels {
         }
         let life: Vec<&'static str> = m.life.iter().map(|(a, _)| a.id()).collect();
         let run_at = (m.walk_mps + m.run_mps) * 0.5;
-        for from in ["idle", "walk", "run", "attack"].into_iter().chain(life) {
+        let awakening = self.looks.models[model].awakening.as_ref();
+        for from in ["idle", "walk", "run", "attack"]
+            .into_iter()
+            .chain(life)
+            .chain(awakening.map(|_| "wake"))
+        {
             let moving = if from == "attack" {
                 CANCEL_MPS * 1.5
             } else {
@@ -921,6 +938,9 @@ impl CreatureModels {
                     .transition(from, "idle", When::below("speed", STAND_MPS))
                     .blend(0.25);
             }
+        }
+        if let Some(a) = awakening {
+            g = a.install(g);
         }
         g
     }

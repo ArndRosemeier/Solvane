@@ -4227,7 +4227,8 @@ fn prepare_play(
                         .with_yaw_deg(m.yaw_deg)
                         .with_scale(cm.scale),
                 )?;
-                world.set_anim_graph(e, creature_models.graph(&model))?;
+                let graph = creature_models.mob_graph(&model, &m, host.fight().unit(u));
+                world.set_anim_graph(e, graph)?;
                 let con = rules
                     .delta_row(m.level as i32 - kit.level as i32)
                     .con
@@ -4292,7 +4293,8 @@ fn prepare_play(
                 host.report_mob(u, f.to_array(), held);
             }
             world.set_anim_value(mb.entity, "speed", speed)?;
-            let alive = host.fight().unit(u).alive();
+            let unit = host.fight().unit(u);
+            let alive = unit.alive();
             world.set_anim_flag(mb.entity, "dead", !alive)?;
             let look = &creature_models.looks.models[&mb.model];
             mb.fx.update(
@@ -4309,6 +4311,9 @@ fn prepare_play(
             )?;
             // What it is doing in its camp (sitting, sleeping, on watch).
             creature_models.show_act(world, mb.entity, &mb.model, o.act)?;
+            if let Some(a) = &look.awakening {
+                a.show(world, mb.entity, &m, unit)?;
+            }
             if !o.act.is_idle() {
                 camp_acts_seen.insert(o.act.id());
             }
