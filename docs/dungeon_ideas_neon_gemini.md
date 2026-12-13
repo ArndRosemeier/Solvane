@@ -1,7 +1,9 @@
 # Missing Dungeons Design Document — Solvane Roadmap Proposal
 
-**Author:** `neon` (Gemini)  
-**Prepared for:** Arnd & Coordinator (Astra 6.3)  
+**Author:** `neon` (Gemini)
+
+**Prepared for:** Arnd & Coordinator (Astra 6.3)
+
 **Codebase baseline:** `Solvane origin/main@f59670e` (`0.370+`), `Engine@a73a242f` (`0.326`), `AssetGenerator@84b87f6`, `world_bible/03_world_gazetteer_and_dungeons.md`, `data/bestiary.json`, `data/endgame.json`, and roadmap tracker [`Solvane#372`](https://github.com/ArndRosemeier/Solvane/issues/372).
 
 ---
