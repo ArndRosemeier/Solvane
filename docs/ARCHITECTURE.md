@@ -8,6 +8,7 @@
 | Generate a starter dungeon | `Warren::hollows` → `EncountersFile::dungeon_camps` | `every_starter_has_distinct_seeded_connected_hollows` |
 | Animate a town or dungeon door | `Doors::update` | `hinge_stays_put_and_a_second_walker_holds_the_door` |
 | Reach a named person on the same floor | `interaction_distance` | `the_tree_house_shop_cannot_be_used_from_below` |
+| Fit the player's exposed tunic | `Wardrobe::fitted` and `Closet::dress_layered` | `every_player_export_has_a_non_inverting_fit`, `starter_leggings_stay_covered` |
 | Compare worn gear with a reward or bag item | `Inventory::is_upgrade` | `upgrade_marker_obeys_budget_and_eligibility` |
 | Apply a player action | `Host::apply_intent` | `running_forward_goes_where_the_player_faces` |
 | Check party membership or send a guest action | `Host::in_party`, `GuestSide::act` | `party_chat_reaches_the_companion_and_its_reply_returns_through_the_host` |
@@ -48,3 +49,21 @@ A visitor's first copy drops GM privileges and foreign location and grave
 state. Party membership lasts for one session. Saving keeps each copy's
 progress for the next invitation. A write failure cancels a requested exit.
 See [the test guide](TESTING.md#party-chat-and-bram).
+
+## Player tunics
+
+The player, creator and equipment changes use one wardrobe. A rigid hem can
+cross a knee for a single animation sample and permanently remove faces
+from the leggings. Prepare the free hem once, before the dresser computes
+those cuts. The crowd keeps its simulation budget and a tunic under a jerkin
+keeps its original shape and dresser cache entry.
+
+For a new export, calibrate `data/looks/tunic.json` offline. Start with a
+lift of 0.30 and a taper band of 0.85, both fractions of hip-to-knee
+height. For each trial run the ignored `starter_leggings_stay_covered`
+test with `GATE_BASES` set to the export id. Adjust lift first, then the
+band and front-to-back slope if the stride still catches. Keep zero
+crossings, stay within the stretched-edge ratchet and check the worst
+exposed area over idle, walk and jog. If the hose alone has a knee gap,
+the full outfit must do at least as well and the upper thigh must still
+pass the 4 cm2 limit. Run all exports before publishing.

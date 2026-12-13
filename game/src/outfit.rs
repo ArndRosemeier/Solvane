@@ -14,6 +14,7 @@
 
 mod finish;
 pub(crate) mod headwear;
+mod hem;
 
 use crate::items_look::ItemLooks;
 use engine::dress::{DressStyle, Dresser, Layered};
@@ -176,7 +177,7 @@ type Dressed = Result<AnimatedModel, String>;
 
 /// The body and the garments read so far (shared with the dressing thread).
 struct Closet {
-    free_hem: bool,
+    free_hem: Option<hem::Fit>,
     // Keep the fitted version for a jerkin and a separate Engine cache key
     // for the exposed tunic. Mutate only via Closet::dress_layered.
     tunic: Option<AnimatedModel>,
@@ -199,24 +200,19 @@ impl Wardrobe {
         body: Arc<AnimatedModel>,
         fit: Option<crate::physique::Fit>,
     ) -> Self {
-        let base = dir
-            .parent()
-            .and_then(Path::file_name)
-            .and_then(|s| s.to_str());
-        // These are the exports checked for leg coverage during a stride.
-        Self::make(dir, body, fit, matches!(base, Some("human-f" | "human-m")))
+        Self::make(dir, body, fit, Some(hem::Fit::for_export(dir)))
     }
 
     /// Keep crowd simulation costs independent of player wardrobe choices.
     pub(crate) fn crowd(dir: &Path, body: Arc<AnimatedModel>) -> Self {
-        Self::make(dir, body, None, false)
+        Self::make(dir, body, None, None)
     }
 
     fn make(
         dir: &Path,
         body: Arc<AnimatedModel>,
         fit: Option<crate::physique::Fit>,
-        free_hem: bool,
+        free_hem: Option<hem::Fit>,
     ) -> Self {
         Wardrobe {
             closet: Arc::new(Mutex::new(Closet {
@@ -360,29 +356,6 @@ fn trim_overlaps(indices: &mut Vec<u32>, original: &[u32], vertices: usize, mask
     });
 }
 
-/// Shorten the lower 38 cm of the human starter tunic by 9 cm. Otherwise
-/// the skirt catches both knees and permanent crossing cuts open the hose.
-/// Apply once before dressing, leaving the belt, sleeves and collar alone.
-fn lift_hem(mesh: &mut engine::anim::SkinMesh) {
-    const BAND: f32 = 0.38;
-    const LIFT: f32 = 0.09;
-    let low = mesh
-        .positions
-        .iter()
-        .map(|p| p.y)
-        .fold(f32::INFINITY, f32::min);
-    for (i, p) in mesh.positions.iter_mut().enumerate() {
-        let amount = (1. - (p.y - low) / BAND).clamp(0., 1.);
-        if amount > 0. {
-            p.y += amount * LIFT;
-            if let Some(n) = mesh.normals.get_mut(i) {
-                n.y /= 1. - LIFT / BAND;
-                *n = n.normalize_or_zero();
-            }
-        }
-    }
-}
-
 impl Closet {
     /// Which of [`CHECK_CLIPS`] the body has; none is an error (a body with no
     /// idle cannot be checked, and is not one the game can use).
@@ -460,15 +433,9 @@ impl Closet {
             .position(|m| m.material.starts_with(BODY_MATERIAL));
         // Keep the masks separate. A union can bridge an opening between garments.
         let mut masks = Vec::new();
-        let loose = self.free_hem
-            && wear.iter().any(|w| w.id == "med-tunic")
-            && !wear.iter().any(|w| w.id == "med-jerkin");
-        if loose && self.tunic.is_none() {
-            let mut tunic = self.garments["med-tunic"].model.clone();
-            for mesh in &mut tunic.meshes {
-                lift_hem(mesh);
-            }
-            self.tunic = Some(tunic);
+        let loose = self.free_hem.filter(|_| hem::exposed(wear));
+        if let (Some(fit), None) = (loose, &self.tunic) {
+            self.tunic = Some(fit.prepare(&self.body, &self.garments["med-tunic"].model)?);
         }
         let mut parts = Vec::with_capacity(wear.len());
         for w in wear {
@@ -491,7 +458,7 @@ impl Closet {
                     masks.push(g.file.hides.as_slice());
                 }
             }
-            let item = if loose && w.id == "med-tunic" {
+            let item = if loose.is_some() && w.id == "med-tunic" {
                 engine::dress::Garment::new(
                     "med-tunic/free",
                     self.tunic.as_ref().expect("prepared above"),
@@ -629,6 +596,107 @@ mod tests {
         );
     }
 
+    // Test the silhouette of the actual thighs, independent of gaps elsewhere
+    // and of the absolute height of the export. Area is in square centimetres.
+    fn thigh_gap(
+        original: &AnimatedModel,
+        dressed: &AnimatedModel,
+        layers: &[Layered],
+        upper_only: bool,
+    ) -> f32 {
+        let frame = crate::physique::frame(original).unwrap();
+        let from = if upper_only {
+            (frame.hip_y + frame.knee_y) * 0.5
+        } else {
+            frame.knee_y
+        };
+        let skin = original
+            .meshes
+            .iter()
+            .position(|m| m.material == BODY_MATERIAL)
+            .unwrap();
+        let body = &original.meshes[skin];
+        let thigh: Vec<_> = body
+            .indices
+            .chunks_exact(3)
+            .filter(|t| {
+                t.iter()
+                    .all(|i| (from..frame.hip_y).contains(&body.positions[*i as usize].y))
+            })
+            .flatten()
+            .copied()
+            .collect();
+        assert!(!thigh.is_empty());
+        let times = sample_times(dressed, &["idle", "walk", "jog"], 6);
+        let samples: Vec<_> = times.iter().map(|(c, t)| (*c, t.as_slice())).collect();
+        engine::dress::exposed_skin(dressed, layers, skin, &thigh, &samples)
+            .unwrap()
+            .area
+            * 10_000.
+    }
+
+    #[test]
+    #[ignore = "slow: samples the starter outfit on the private player exports"]
+    fn starter_leggings_stay_covered() {
+        let rules = Rules::load(game().join("../data")).unwrap();
+        let looks = ItemLooks::load(game().join("../data/looks/items.json")).unwrap();
+        let inv = starting_inventory(&rules, "enchanter", 1, PlayerId(0), 1).unwrap();
+        let wear = outfit(&rules, &looks, &inv);
+        assert!(hem::exposed(&wear) && wear.iter().any(|w| w.id == "med-hose"));
+        let limits: BTreeMap<String, [usize; 2]> =
+            serde_json::from_str(include_str!("../clipping-baseline.json")).unwrap();
+        let mut bad = vec![];
+        let only = std::env::var("GATE_BASES").ok();
+        let mut checked = 0;
+        for (id, base) in crate::character::Base::all(&game()).unwrap() {
+            if only
+                .as_deref()
+                .is_some_and(|o| !o.split(',').any(|b| b == id))
+            {
+                continue;
+            }
+            checked += 1;
+            let body = Arc::new(base.model().unwrap());
+            let (plain, _) = plain_model(&base, (*body).clone(), &wear);
+            let mut wardrobe = Wardrobe::new(&base.garments(), body.clone());
+            let (model, layers) = wardrobe.dress_layered(&wear).unwrap();
+            assert!(model.cloth.is_some(), "{id} has a rigid hem");
+            let gap = thigh_gap(&body, &model, &layers, false);
+            // At a large scale the hose itself can have a knee seam over
+            // 4 cm2. Require the tunic to add no net exposure in that case
+            // AND keep the original limit on the upper thigh independently.
+            let covered = gap < 4. || {
+                let inner: Vec<_> = wear
+                    .iter()
+                    .filter(|w| w.id != "med-tunic")
+                    .cloned()
+                    .collect();
+                let (hose, inner_layers) = wardrobe.dress_layered(&inner).unwrap();
+                let baseline = thigh_gap(&body, &hose, &inner_layers, false);
+                let upper = thigh_gap(&body, &model, &layers, true);
+                println!("{id} hose alone {baseline:.2} cm2, upper thigh dressed {upper:.2} cm2");
+                gap <= baseline && upper < 4.
+            };
+            let times = sample_times(&model, &["idle", "walk", "jog"], 6);
+            let samples: Vec<_> = times.iter().map(|(c, t)| (*c, t.as_slice())).collect();
+            let clips = engine::dress::clipping_in(&model, &layers, &samples)
+                .unwrap()
+                .total();
+            let tears = engine::dress::tears(&model, &plain, &layers, &samples)
+                .unwrap()
+                .total();
+            let [allowed, edges] = limits[&format!("{id} base outfit")];
+            println!(
+                "{id} thigh gap {gap:.2} cm2, {clips} crossings, {tears}/{edges} stretched edges"
+            );
+            if !covered || clips > allowed || tears > edges {
+                bad.push(id);
+            }
+        }
+        assert!(checked > 0, "no matching player exports");
+        assert!(bad.is_empty(), "starter outfit regressed on {bad:?}");
+    }
+
     /// The reported starter kit, using the same wardrobe for both swaps.
     /// Returns the dressed Wizard before and after removing just the hood.
     fn linen_wizard() -> (AnimatedModel, AnimatedModel) {
@@ -686,33 +754,7 @@ mod tests {
             .any(|w| w.id == "med-tunic" && w.colour.is_none()));
         let (hooded, layers) = wardrobe.dress_layered(&wear).unwrap();
         assert!(hooded.cloth.is_some(), "the exposed tunic must move freely");
-        // A whole-body score can hide a regression behind a larger gap
-        // elsewhere. Use only the original thighs on this specific rig.
-        let skin = original
-            .meshes
-            .iter()
-            .position(|m| m.material == BODY_MATERIAL)
-            .unwrap();
-        let body = &original.meshes[skin];
-        let thigh: Vec<_> = body
-            .indices
-            .chunks_exact(3)
-            .filter(|t| {
-                t.iter()
-                    .all(|i| (0.50..0.90).contains(&body.positions[*i as usize].y))
-            })
-            .flatten()
-            .copied()
-            .collect();
-        assert!(!thigh.is_empty());
-        let times = sample_times(&hooded, &["idle", "walk", "jog"], 6);
-        let samples: Vec<_> = times.iter().map(|(c, t)| (*c, t.as_slice())).collect();
-        let gap = engine::dress::exposed_skin(&hooded, &layers, skin, &thigh, &samples).unwrap();
-        println!("Wizard thigh gap {:.2} cm2", gap.area * 10_000.);
-        assert!(
-            gap.area * 10_000. < 4.,
-            "tunic exposes missing thigh: {gap:?}"
-        );
+        assert!(thigh_gap(&original, &hooded, &layers, false) < 4.);
         let slot = paperdoll_index(Slot::Head);
         inv.apply(&rules, ItemOp::Unequip { slot }).unwrap();
         let restored = wardrobe.dress(&outfit(&rules, &looks, &inv)).unwrap();
@@ -890,7 +932,7 @@ mod tests {
         wear: &[Wear],
     ) -> (AnimatedModel, Vec<Layered>) {
         let mut closet = Closet {
-            free_hem: false,
+            free_hem: None,
             tunic: None,
             fit: None,
             dir: base.garments(),
