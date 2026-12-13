@@ -20,6 +20,7 @@ Clothing references · [Results](clothing/Clothing-results.md) · [Earlier revie
 | 34 | [Solvane #383](https://github.com/ArndRosemeier/Solvane/issues/383) | Astra / stone | codex/vault-stone @ e7dc3d8e · Ossuary masonry, still aisle and door art. |
 | 35 | [Solvane #383](https://github.com/ArndRosemeier/Solvane/issues/383) | Astra / baron | codex/vault-baron @ e7dc3d8e · Boss, quests, faction and loot. |
 | 36 | [Solvane #380](https://github.com/ArndRosemeier/Solvane/issues/380) | Astra / flow | codex/vault-flow @ e7dc3d8e · Local water solver and surface. |
+| 37 | [Solvane #403](https://github.com/ArndRosemeier/Solvane/issues/403) | Local Astra | codex/purse-receipt @ e7dc3d8e · Coin recipients and corpse clicks, release. |
 **Shared release files.** Fetch main before each landing. Coordinate VERSION, CHANGELOG.md, pins and lockfiles on the relevant issues.
 
 ## Working together
