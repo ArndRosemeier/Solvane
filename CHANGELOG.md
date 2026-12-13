@@ -1,6 +1,10 @@
 # Changelog
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
+## 0.378 (2026-12-13)
+- Mapped rivers keep their depth as you travel upstream. Currents carry across streaming steps and water above the normal level can still flood and drain. (#425)
+- Engine 0.326 includes GPU buffer retirement for unused instance and geometry pages, even when a drawing pass is skipped. (#422)
+
 ## 0.377 (2026-12-13)
 - The minimap follows the current floor inside caves, the Keep and mapped town rooms. Indoor zoom is separate and the world map still opens with M. (#423)
 - Distant portals release their destinations. Under video memory pressure a background worker lists distant towns to unload. Active views protect nearby scenery and the game rechecks each candidate before releasing it in small steps. Memory readings now appear in hitch.log every 15 seconds. (#422)

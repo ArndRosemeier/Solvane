@@ -414,6 +414,14 @@ impl RiverNear {
         self.surface + self.incision
     }
 
+    fn in_channel(self) -> bool {
+        !self.in_lake && self.distance < self.bank_edge()
+    }
+
+    fn above_mouth(self, sea: f32) -> bool {
+        !self.in_lake && self.surface > sea + 0.05
+    }
+
     fn bank_edge(self) -> f32 {
         self.width_m * 0.5 + BANK_M
     }
@@ -1143,7 +1151,7 @@ impl Continent {
         let Some(r) = self.river_at(x, z) else {
             return h;
         };
-        if r.in_lake || r.surface <= self.map.frame.sea_level_m + 0.05 {
+        if !r.above_mouth(self.map.frame.sea_level_m) {
             return h;
         }
         if r.distance < r.water_half_width() {
@@ -1157,7 +1165,7 @@ impl Continent {
         let mut h = self.roaded(x, z);
         // Layer 7: river channels.
         if let Some(r) = self.river_at(x, z) {
-            if !r.in_lake && r.distance < r.bank_edge() {
+            if r.in_channel() {
                 let depth = if self.ford_near(x, z) {
                     FORD_DEPTH
                 } else {
@@ -1340,20 +1348,35 @@ impl Continent {
         best
     }
 
+    fn mapped_lake(&self, x: f32, z: f32) -> Option<f32> {
+        self.lakes
+            .iter()
+            .find(|l| in_box(&l.bbox, x, z) && inside(&l.outline, [x, z]))
+            .map(|l| l.level)
+    }
+
+    /// The same open channel as the map and terrain. Keep the tidal mouth,
+    /// lakes, hollows and pools on the finite-water path.
+    pub fn perennial_channel(&self, x: f32, z: f32, level: f32) -> bool {
+        self.river_at(x, z).is_some_and(|r| {
+            r.in_channel()
+                && r.above_mouth(self.map.frame.sea_level_m)
+                && r.surface == level
+                && self.patch_at(x, z).is_none()
+                && self.mapped_lake(x, z).is_none()
+        })
+    }
+
     /// The water's surface at a point (sea, lake or river), `None` on dry land.
     pub fn water_level(&self, x: f32, z: f32) -> Option<f32> {
         if self.patch_at(x, z).is_some() {
             return None;
         }
-        for l in &self.lakes {
-            if in_box(&l.bbox, x, z) && inside(&l.outline, [x, z]) {
-                return Some(l.level);
-            }
+        if let Some(level) = self.mapped_lake(x, z) {
+            return Some(level);
         }
-        if let Some(r) = self.river_at(x, z) {
-            if !r.in_lake && r.distance < r.bank_edge() {
-                return Some(r.surface);
-            }
+        if let Some(r) = self.river_at(x, z).filter(|r| r.in_channel()) {
+            return Some(r.surface);
         }
         if let Some(level) = self.pool_level(x, z) {
             return Some(level);
@@ -2977,6 +3000,14 @@ mod tests {
         };
         let centre = r.section(0, 20, 0.5, 0.);
         let edge = r.section(0, 20, 0.5, centre.bank_edge());
+        assert!(centre.in_channel() && centre.above_mouth(0.));
+        assert!(!edge.in_channel());
+        assert!(!RiverNear {
+            in_lake: true,
+            ..centre
+        }
+        .in_channel());
+        assert!(!centre.above_mouth(centre.surface));
         assert!((centre.profile(r.depth_m) - (centre.surface - 3.1)).abs() < 0.001);
         assert!(
             (edge.profile(0.) - ((original[20] + original[21]) * 0.5 + BANK_RISE)).abs() < 0.001
