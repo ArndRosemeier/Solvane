@@ -557,7 +557,7 @@ impl Host {
 
     /// A formation slot across a railing or door is not next to the leader.
     pub(crate) fn clear_offset(&self, feet: Pos, target: Pos) -> bool {
-        self.routes.clear_offset(feet,target)
+        self.routes.clear_offset(feet, target)
     }
 
     /// Steer one step across installed built covers and closed mechanism leaves.

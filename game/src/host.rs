@@ -2253,11 +2253,14 @@ impl Host {
             }
             let far = flat(m.feet, m.home) > l.outdoor;
             let calm = now - m.hurt_at > l.no_damage_for;
-            let trapped = calm && u.target().is_some_and(|t| {
+            let trapped = u.target().is_some_and(|t| {
                 self.routes.stranded(m.unit, self.fight.unit(t).pos())
                     && !self.fight.sees(m.unit, t)
             });
-            if (far && calm) || trapped || !self.fight.has_opponent(m.unit) {
+            if trapped && self.fight.lose_unreachable_target(m.unit, calm) {
+                self.routes.clear(m.unit);
+            }
+            if (far && calm) || !self.fight.has_opponent(m.unit) {
                 give_up.push(m.unit);
             }
         }
@@ -2663,6 +2666,19 @@ mod tests {
         h.leash(wait + 0.1);
         assert!(h.mobs[&boss].returning && !h.fight.unit(boss).engaged());
         assert!(!h.routes.active(boss));
+
+        // Repeat with a second opponent still in the room.
+        h.leash(wait + 0.2);
+        let other = h.join("Rowan", [2., 0., 0.], 0.);
+        let inside = h.players[&other].unit;
+        h.fight.aggro(boss, h.players[&p].unit);
+        h.fight.aggro(boss, inside);
+        for _ in 0..32 {
+            h.route_steer(boss, home, outside);
+        }
+        h.leash(wait + 0.3);
+        assert_eq!(h.fight.unit(boss).target(), Some(inside));
+        assert!(h.fight.unit(boss).engaged() && !h.mobs[&boss].returning);
     }
 
     #[test]

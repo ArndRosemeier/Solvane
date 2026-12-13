@@ -2010,12 +2010,8 @@ impl<'r> Fight<'r> {
             };
             if self.rng.chance(chance) {
                 for m in 0..self.units.len() {
-                    if self.foes(m, user) {
-                        self.units[m].threat[user] = 0.0;
-                        if self.units[m].target == Some(user) {
-                            self.units[m].target = None;
-                            self.units[m].idle_until = self.t + self.rules.combat.reacquire;
-                        }
+                    if self.foes(m, user) && self.forget_opponent(m, user) {
+                        self.units[m].idle_until = self.t + self.rules.combat.reacquire;
                     }
                 }
                 let who = self.units[user].sheet.name.clone();
@@ -3070,13 +3066,39 @@ impl<'r> Fight<'r> {
     // Death keeps threat for kill credit. Only living, detectable foes
     // can keep the encounter running or inherit the current target.
     fn chaseable(&self, id: UnitId, other: UnitId) -> bool {
-        self.units[other].alive && self.foes(other, id) && !self.unnoticed(other)
+        self.foe_target(id, Some(other)).is_some() && !self.unnoticed(other)
+    }
+
+    fn threats(&self, id: UnitId) -> impl Iterator<Item = (UnitId, f32)> + '_ {
+        self.units[id].threat.iter().copied().enumerate()
+            .filter(move |&(t, th)| th > 0.0 && self.chaseable(id, t))
     }
 
     pub fn has_opponent(&self, id: UnitId) -> bool {
-        let u = &self.units[id];
-        u.target.is_some_and(|t| self.chaseable(id, t))
-            || u.threat.iter().enumerate().any(|(t, th)| *th > 0.0 && self.chaseable(id, t))
+        self.units[id].target.is_some_and(|t| self.chaseable(id, t))
+            || self.threats(id).next().is_some()
+    }
+
+    fn forget_opponent(&mut self, id: UnitId, other: UnitId) -> bool {
+        let u = &mut self.units[id];
+        u.threat[other] = 0.0;
+        if u.target != Some(other) {
+            return false;
+        }
+        u.target = None;
+        true
+    }
+
+    /// The host proved there is no route. Never reset a second player's
+    /// encounter because the first escaped behind a closed door.
+    pub fn lose_unreachable_target(&mut self, id: UnitId, calm: bool) -> bool {
+        let Some(t) = self.units[id].target else { return false };
+        if !calm && !self.threats(id).any(|(other, _)| other != t) {
+            return false;
+        }
+        self.forget_opponent(id, t);
+        self.choose_target(id);
+        true
     }
 
     fn choose_target(&mut self, id: UnitId) {
@@ -3109,12 +3131,9 @@ impl<'r> Fight<'r> {
             .target
             .filter(|t| self.chaseable(id, *t));
         let mut best: Option<(UnitId, f32)> = None;
-        for (o, th) in u.threat.iter().enumerate() {
-            if *th > 0.0
-                && self.chaseable(id, o)
-                && best.is_none_or(|b| *th > b.1)
-            {
-                best = Some((o, *th));
+        for (o, th) in self.threats(id) {
+            if best.is_none_or(|b| th > b.1) {
+                best = Some((o, th));
             }
         }
         let new = match (cur, best) {
