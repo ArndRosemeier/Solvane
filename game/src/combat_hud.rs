@@ -854,18 +854,23 @@ impl CombatHud {
 
         // The combat log is always there (systems/ENDGAME_UI.md).
         if !self.log.is_empty() {
+            // A single kill can affect more factions than the short pane holds.
+            // Hover the log to read the burst without covering the fight at rest.
+            let mut rect = Rect::from_min_size(pos2(24.0, 726.0), vec2(360.0, 150.0));
+            let reading = ui.pointer().is_some_and(|p| rect.contains(p));
+            if reading {
+                rect.min.y -= 240.0;
+                rect.max.x += 120.0;
+            }
             let tail: Vec<(&str, &str)> = self
                 .log
                 .iter()
                 .rev()
-                .take(7)
+                .take(if reading { 20 } else { 7 })
                 .rev()
                 .map(|(t, s)| (t.as_str(), *s))
                 .collect();
-            ui.log(
-                Rect::from_min_size(pos2(24.0, 900.0 - 24.0 - 150.0), vec2(360.0, 150.0)),
-                &tail,
-            );
+            ui.log(rect, &tail);
         }
 
         // The bags, bottom right (I or B opens them too).

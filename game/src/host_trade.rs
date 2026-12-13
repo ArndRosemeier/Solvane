@@ -161,8 +161,13 @@ impl Host {
             return Err(format!("You are too far from {}", person.name));
         }
         let standing = person.faction.as_deref().map(|f| self.standing_of(who, f));
-        let m = (self.rules.trade_mod(standing, &p.kit.race))
-            .ok_or(format!("{} will not trade with you", person.name))?;
+        let m = self.rules.trade_mod(standing, &p.kit.race).ok_or_else(|| {
+            let mut line = format!("{} will not trade with you", person.name);
+            if let Some(dealer) = book.people_of(&person.town).find(|p| p.independent_merchant()) {
+                line.push_str(&format!(". Try {} at the market.", dealer.name));
+            }
+            line
+        })?;
         let standing = person.faction.as_deref().zip(standing).map(|(f, s)| {
             let tier = self.rules.tier_of(s);
             let name = self.rules.faction(f).map_or(f.to_string(), |d| d.name.clone());
@@ -492,6 +497,54 @@ mod tests {
             3
         );
         assert!(ev.iter().any(|e| matches!(e, Event::TradeRefused { .. })));
+    }
+
+    #[test]
+    fn an_umbral_necromancer_can_sell_despite_the_senate() {
+        let (mut h, _) = smithy();
+        let me = h
+            .join_as(
+                "Shade",
+                crate::host::Kit::new("necromancer", "umbral", 1),
+                [0.; 3],
+                0.,
+            )
+            .unwrap();
+        let dealer = "cassia_rook";
+        h.set_quest_person(dealer, [1., 0., 0.]);
+        assert!(h
+            .counter(me, "odran_flint")
+            .is_err_and(|why| why.contains("Cassia Rook")));
+        assert!(h.counter(me, dealer).unwrap().standing.is_none());
+        h.grant_coin(me, 100_000);
+        let item = h.stall(dealer).unwrap().wares[0].thing.name().to_string();
+        h.apply_intent(
+            me,
+            Intent::Trade(TradeOp::Buy {
+                vendor: dealer.into(),
+                ware: 0,
+                count: 1,
+            }),
+        );
+        let from = h
+            .inventory(me)
+            .unwrap()
+            .cells()
+            .into_iter()
+            .find(|(_, s)| s.is_some_and(|s| s.thing.name() == item))
+            .unwrap()
+            .0;
+        let before = coin(&h, me);
+        h.apply_intent(
+            me,
+            Intent::Trade(TradeOp::Sell {
+                vendor: dealer.into(),
+                from,
+                count: 1,
+            }),
+        );
+        assert!(coin(&h, me) > before);
+        assert_eq!(h.buyback(me).len(), 1);
     }
 
     #[test]

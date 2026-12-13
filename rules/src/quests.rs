@@ -90,6 +90,13 @@ pub struct Person {
     pub topics: BTreeMap<String, Topic>,
 }
 
+impl Person {
+    /// An independent stall has no standing check. Both maps and refusals point there.
+    pub fn independent_merchant(&self) -> bool {
+        self.trade.is_some() && self.faction.is_none()
+    }
+}
+
 /// An answer to a keyword.
 #[derive(Deserialize, Serialize, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]

@@ -519,6 +519,16 @@ pub fn party(host: &Host, who: PlayerId) -> Vec<PartyView> {
         .collect()
 }
 
+pub(crate) fn standing_score(value: f32) -> String {
+    if value == 0. {
+        "0".into()
+    } else if value.fract() == 0. {
+        format!("{value:+.0}")
+    } else {
+        format!("{value:+.1}")
+    }
+}
+
 /// How a log line reads: the skin's palette names.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Tone {
@@ -824,12 +834,8 @@ pub fn log_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, Tone)>
                 .rules()
                 .faction(faction)
                 .map_or(faction.as_str(), |f| f.name.as_str());
-            let how = if *by > 0.0 {
-                "gets better"
-            } else {
-                "gets worse"
-            };
-            return Some((format!("Your standing with {name} {how}"), Tone::Quiet));
+            let tone = if *by > 0.0 { Tone::Reward } else { Tone::Taken };
+            return Some((format!("{}  {name}", standing_score(*by)), tone));
         }
         Event::Attuned { who: w, node } if *w == who => {
             return Some((

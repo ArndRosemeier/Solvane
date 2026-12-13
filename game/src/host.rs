@@ -554,7 +554,7 @@ pub enum Event {
         unit: UnitId,
         who: PlayerId,
     },
-    /// `who`'s standing with `faction` moved by `by` (a kill).
+    /// `who`'s standing with `faction` moved by `by` after clamping a kill or quest reward.
     Standing {
         who: PlayerId,
         faction: String,

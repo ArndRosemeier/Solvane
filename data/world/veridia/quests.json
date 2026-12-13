@@ -464,14 +464,13 @@
     {
       "id": "cassia_rook",
       "name": "Cassia Rook",
-      "title": "Curio Dealer",
+      "title": "Black Market Dealer",
       "people": "human",
       "body": "f",
       "town": "valenport",
       "post": "stall:2",
-      "faction": "valenport_merchant_senate",
       "trade": "curios",
-      "hail": "Wands, charms, a censer or two from ships that came in under strange flags. I don't ask where a thing has been, {name}, only what it's worth."
+      "hail": "Senate turned you away, {name}? I buy from anyone. Lay it on the cloth and let me see what it's worth."
     },
     {
       "id": "pell_harrow",

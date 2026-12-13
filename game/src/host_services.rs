@@ -626,7 +626,7 @@ mod tests {
     }
 
     #[test]
-    fn every_starter_can_train_locally_with_each_allowed_patron() {
+    fn every_starter_can_train_and_trade_locally_with_each_allowed_patron() {
         let r = rules();
         let book = book();
         let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
@@ -636,16 +636,20 @@ mod tests {
             for class in r.classes_of(race).unwrap() {
                 let (hall, _) = r.hall_of(class).unwrap();
                 for deity in r.deities_of(race, class).unwrap() {
+                    let standing = |f: &str| {
+                        r.starting_standing(race, class, deity.as_deref(), f).unwrap()
+                    };
+                    assert!(
+                        book.people_of(town).any(|p| p.trade.is_some()
+                            && r.trade_mod(p.faction.as_deref().map(standing), race).is_some()),
+                        "{town} lacks a buyer for {race} {class} {deity:?}"
+                    );
                     let available = book.people_of(town).any(|p| {
                         if p.hall.as_deref() != Some(hall) {
                             return false;
                         }
-                        let standing = p.faction.as_deref().map(|f| {
-                            r.starting_standing(race, class, deity.as_deref(), f)
-                                .unwrap()
-                        });
-                        r.trade_mod(standing, race).is_some()
-                            && standing_allows_training(r, standing)
+                        let score = p.faction.as_deref().map(standing);
+                        r.trade_mod(score, race).is_some() && standing_allows_training(r, score)
                     });
                     assert!(
                         available,
