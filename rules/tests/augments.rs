@@ -157,6 +157,27 @@ fn power_means_the_main_pool() {
     }
 }
 
+#[test]
+fn an_oversized_physical_pool_cannot_make_its_builder_free() {
+    let r = rules();
+    for (class, id, pool) in [
+        ("warrior", "strike_of_iron", Resource::Endurance),
+        ("monk", "tiger_claw", Resource::Ki),
+    ] {
+        let mut s = sheet(&r, class, 30);
+        let max = 100_000.;
+        s.pool_max.insert(pool, max);
+        r.apply_augments(&mut s, class, &picks(&[(id, &["kindling"])]))
+            .unwrap();
+        let a = s.abilities.iter().find(|a| a.id == id).unwrap();
+        let cost = a.costs.iter().find(|c| c.resource == pool).unwrap();
+        let price = r.combat.cost_at(a, cost, s.level).from_pool(max);
+        let gain = &s.augments[id][0].resources[0];
+        let refund = gain.amount + gain.pct_of_max * max;
+        assert!(refund > 0. && refund <= price * r.augments.flow_refund_cap, "{class}");
+    }
+}
+
 /// The most expensive version of a Ley spell must still fit a full charge bar.
 /// Even a huge mana pool cannot fund a Spark-Lance / Harvest loop on refunds.
 #[test]

@@ -517,6 +517,11 @@
         {
           "if": "target_has",
           "tag": "snare"
+        },
+        {
+          "if": "self_resource_pct_above",
+          "resource": "mana",
+          "pct": 0.9
         }
       ]
     },
@@ -562,6 +567,11 @@
         {
           "if": "target_lacks",
           "tag": "briar_snare"
+        },
+        {
+          "if": "self_resource_pct_above",
+          "resource": "mana",
+          "pct": 0.9
         }
       ]
     },
@@ -594,6 +604,11 @@
         {
           "if": "self_lacks",
           "tag": "gale_quiver"
+        },
+        {
+          "if": "self_resource_pct_above",
+          "resource": "mana",
+          "pct": 0.9
         }
       ]
     },
@@ -615,6 +630,15 @@
         {
           "if": "target_lacks",
           "tag": "mark"
+        },
+        {
+          "if": "self_resource_pct_above",
+          "resource": "mana",
+          "pct": 0.9
+        },
+        {
+          "if": "target_hp_above",
+          "pct": 0.7
         }
       ]
     },
@@ -624,11 +648,23 @@
         {
           "if": "target_has",
           "tag": "fletch_burn"
+        },
+        {
+          "if": "self_resource_pct_above",
+          "resource": "mana",
+          "pct": 0.9
         }
       ]
     },
     {
-      "ability": "flame_fletched_shot"
+      "ability": "flame_fletched_shot",
+      "when": [
+        {
+          "if": "self_resource_pct_above",
+          "resource": "mana",
+          "pct": 0.9
+        }
+      ]
     }
   ],
   "masteries": [

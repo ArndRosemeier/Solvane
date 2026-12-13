@@ -577,15 +577,27 @@
   ],
   "rotation": [
     {
+      "ability": "second_wind",
+      "when": [
+        {
+          "if": "self_hp_below",
+          "pct": 0.85
+        }
+      ]
+    },
+    {
       "ability": "shield_brace",
       "when": [
         {
           "if": "self_hp_below",
-          "pct": 0.7
+          "pct": 0.55
         },
         {
           "if": "self_lacks",
           "tag": "shield_brace"
+        },
+        {
+          "if": "in_combat"
         }
       ]
     },
@@ -599,23 +611,43 @@
         {
           "if": "self_lacks",
           "tag": "stonewall"
+        },
+        {
+          "if": "in_combat"
         }
       ]
     },
     {
-      "ability": "second_wind",
+      "ability": "crippling_blow",
       "when": [
         {
-          "if": "self_hp_below",
-          "pct": 0.55
+          "if": "in_combat"
+        },
+        {
+          "if": "target_looks_away"
+        },
+        {
+          "if": "self_resource_pct_above",
+          "resource": "endurance",
+          "pct": 0.9
         }
       ]
     },
     {
-      "ability": "crippling_blow"
-    },
-    {
-      "ability": "vanguard_riposte"
+      "ability": "vanguard_riposte",
+      "when": [
+        {
+          "if": "in_combat"
+        },
+        {
+          "if": "target_looks_away"
+        },
+        {
+          "if": "self_resource_pct_above",
+          "resource": "endurance",
+          "pct": 0.9
+        }
+      ]
     },
     {
       "ability": "titan_breaker_flurry"
@@ -635,6 +667,17 @@
         {
           "if": "self_lacks",
           "tag": "battlefield_banner"
+        },
+        {
+          "if": "in_combat"
+        },
+        {
+          "if": "target_looks_away"
+        },
+        {
+          "if": "self_resource_pct_above",
+          "resource": "endurance",
+          "pct": 0.9
         }
       ]
     },
@@ -644,6 +687,17 @@
         {
           "if": "target_lacks",
           "tag": "warlords_roar"
+        },
+        {
+          "if": "in_combat"
+        },
+        {
+          "if": "target_looks_away"
+        },
+        {
+          "if": "self_resource_pct_above",
+          "resource": "endurance",
+          "pct": 0.9
         }
       ]
     },
@@ -653,6 +707,17 @@
         {
           "if": "target_lacks",
           "tag": "sundered_armor"
+        },
+        {
+          "if": "in_combat"
+        },
+        {
+          "if": "target_looks_away"
+        },
+        {
+          "if": "self_resource_pct_above",
+          "resource": "endurance",
+          "pct": 0.9
         }
       ]
     },
@@ -660,30 +725,7 @@
       "ability": "bash",
       "when": [
         {
-          "if": "any",
-          "of": [
-            {
-              "if": "target_casting"
-            },
-            {
-              "if": "all",
-              "of": [
-                {
-                  "if": "target_lacks",
-                  "tag": "stun"
-                },
-                {
-                  "if": "self_lacks",
-                  "tag": "riposte_ready"
-                },
-                {
-                  "if": "self_resource_at_least",
-                  "resource": "endurance",
-                  "amount": 45
-                }
-              ]
-            }
-          ]
+          "if": "target_casting"
         }
       ]
     },
@@ -693,11 +735,29 @@
         {
           "if": "target_lacks",
           "tag": "snare"
+        },
+        {
+          "if": "in_combat"
+        },
+        {
+          "if": "target_looks_away"
+        },
+        {
+          "if": "self_resource_pct_above",
+          "resource": "endurance",
+          "pct": 0.9
         }
       ]
     },
     {
-      "ability": "strike_of_iron"
+      "ability": "strike_of_iron",
+      "when": [
+        {
+          "if": "self_resource_pct_above",
+          "resource": "endurance",
+          "pct": 0.9
+        }
+      ]
     }
   ],
   "masteries": [

@@ -3237,6 +3237,19 @@ impl<'r> Fight<'r> {
         self.suggested_ability_if(id, |_| true)
     }
 
+    /// Following a leader can end a sustained effect, never start one.
+    /// Keep the decision in the same class rotation as solo combat.
+    pub fn suggested_upkeep_release(&self, id: UnitId) -> Option<&str> {
+        let u = self.units.get(id)?;
+        if u.engaged || !u.statuses.iter().any(|s| s.def.upkeep.is_some()) {
+            return None;
+        }
+        self.suggested_ability_if(id, |a| {
+            self.switch_is_on(id, &a.effects)
+                && a.effects.statuses.iter().any(|s| s.upkeep.is_some())
+        })
+    }
+
     /// Skip tactics inappropriate to the party's circumstances but keep
     /// the rotation, requirements and visibility checks in the rules.
     pub fn suggested_ability_if(&self, id: UnitId, allow: impl Fn(&Ability) -> bool) -> Option<&str> {

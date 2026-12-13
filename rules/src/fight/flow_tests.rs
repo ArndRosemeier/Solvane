@@ -174,6 +174,56 @@ fn repeated_utility_needs_charges_or_an_expired_ward() {
     ));
 }
 
+/// Keep the player's choice measurable. Same passive target, no melee,
+/// meditation or free refill between the kill and the return to full.
+#[test]
+#[ignore = "slow: compare 40 pairs of Wizard kills and real passive recovery ticks"]
+fn burst_wins_the_pull_but_loses_the_full_cycle() {
+    let r = rules();
+    let sample = |ability: &str| {
+        let mut kills = 0.;
+        let mut cycles = 0.;
+        for seed in 0..40 {
+            let mut f = Fight::new(r, seed, r.combat.tick);
+            let p = f.add_unit(
+                r.player_sheet("wizard", "human", 20, gear(20), "normal")
+                    .unwrap(),
+                Side::Players,
+                0.,
+            );
+            let m = f.add_unit(
+                r.mob_sheet("gnoll", Rank::Standard, 20, "normal").unwrap(),
+                Side::Mobs,
+                12.,
+            );
+            f.set_controlled(p, true);
+            f.set_controlled(m, true);
+            f.aggro(m, p);
+            while f.unit(m).alive() && f.time() < 180. {
+                match f.use_ability(p, ability, Some(m)) {
+                    Ok(_) | Err(Refused::Busy | Refused::Cost) => (),
+                    other => panic!("{ability} seed {seed}: {other:?}"),
+                }
+                f.step();
+            }
+            assert!(!f.unit(m).alive(), "{ability} seed {seed}");
+            kills += f.time();
+            f.disengage(p);
+            let max = f.pool_max(p, Resource::Mana);
+            while f.unit(p).pool(Resource::Mana) < max && f.time() < 400. {
+                f.step();
+            }
+            assert_eq!(f.unit(p).pool(Resource::Mana), max);
+            cycles += f.time();
+        }
+        println!("{ability}: {:.2}s kill, {:.2}s refill", kills / 40., (cycles - kills) / 40.);
+        (kills, cycles)
+    };
+    let dart = sample("ember_dart");
+    let lance = sample("spark_lance");
+    assert!(dart.0 < lance.0 && dart.1 > lance.1, "{dart:?}, {lance:?}");
+}
+
 #[test]
 #[ignore = "slow: models Wizard recovery from empty and sampled encounters at seven levels"]
 fn wizard_curve_and_duels() {

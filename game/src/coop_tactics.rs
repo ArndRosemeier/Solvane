@@ -287,7 +287,7 @@ impl Plan {
             return false;
         }
         let ability = match self {
-            Self::Follow => None,
+            Self::Follow => f.suggested_upkeep_release(me),
             Self::Cast(_, i) if !own.auto_attacking() => Some(own.sheet().abilities[i].id.as_str()),
             Self::Cast(..) => None,
             Self::Attack(_) => {
@@ -485,6 +485,25 @@ mod tests {
             Plan::Follow.waypoint(&mut guest, SEAT, &travel).0,
             guest.player(SEAT).unwrap().feet
         );
+    }
+
+    #[test]
+    fn following_ends_a_combat_song_without_starting_another_one() {
+        let (mut h, me, _, _) = party("bard");
+        let song = Intent::UseAbility("chant_of_flame".into());
+        h.apply_intent(SEAT, song.clone());
+        for _ in 0..10 {
+            h.tick();
+        }
+        assert!(h.fight().has_tag(me, "chant_of_flame"));
+        let mut intents = vec![];
+        let guest = mirror(&h, &Publisher::new().snapshot(&h, 0.));
+        Plan::Follow.intents(Plan::Follow, &guest, me, true, true, &mut intents);
+        assert_eq!(intents, [song]);
+        h.apply_intent(SEAT, intents.pop().unwrap());
+        assert!(!h.fight().has_tag(me, "chant_of_flame"));
+        Plan::Follow.intents(Plan::Follow, &h, me, true, true, &mut intents);
+        assert!(intents.is_empty());
     }
 
     #[test]

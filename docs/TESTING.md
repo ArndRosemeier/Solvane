@@ -197,6 +197,9 @@ Every class uses the same refill curve. At half reserves the rate is 28.75%
 of the full rate. At empty it is 5%. An instant occupies the hands for 0.4 s.
 Try a string of instant attacks and compare the time to refill with a slower
 rotation. Check in-combat Focus separately from its out-of-combat decay.
+The ignored test `burst_wins_the_pull_but_loses_the_full_cycle` compares
+40 pairs of level-20 kills and passive refills on the combat clock.
+
 With a Bard, keep four songs up and compare resting to meditating. Song
 upkeep can exceed passive recovery and end songs, newest first.
 
