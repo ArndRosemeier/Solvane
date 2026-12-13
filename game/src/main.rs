@@ -5807,7 +5807,7 @@ fn prepare_play(
                 for card in v.cells.iter().filter_map(|(_, card)| card.as_ref()) {
                     guide.rune |= card.learn;
                     guide.scroll |= card.scribe;
-                    guide.upgrade |= card.upgrade;
+                    guide.upgrade |= card.upgrade && !card.learn;
                 }
             }
             for i in inv_ui.draw(frame, &v) {

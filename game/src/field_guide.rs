@@ -86,7 +86,13 @@ impl FieldGuide {
     pub fn action(book: &mut GuideProgress, intent: &crate::intent::Intent) {
         use crate::intent::Intent;
         match intent {
-            Intent::Item(solvane_rules::inventory::ItemOp::Equip { .. }) => {
+            Intent::Item(
+                solvane_rules::inventory::ItemOp::Equip { .. }
+                | solvane_rules::inventory::ItemOp::Move {
+                    to: solvane_rules::inventory::Loc::Worn(_),
+                    ..
+                },
+            ) => {
                 book.complete(Gear.id());
             }
             Intent::Interact(_) => {
@@ -173,7 +179,7 @@ impl FieldGuide {
             (Bars, c.bars),
             (Augment, c.augments),
             (Companion, c.local_party),
-            (Chat, c.chatting),
+            (Chat, c.party && c.chatting),
             (Lantern, c.changed_light),
             (Wonders, c.wonders),
             (Settings, c.settings),
@@ -550,6 +556,21 @@ mod tests {
         let me = PlayerId(1);
         g.event(&mut b, &Event::Equipped { who: me }, me, 0, |_| false);
         assert!(!b.done("gear"));
+        let solo = Context {
+            chatting: true,
+            ..Default::default()
+        };
+        g.observe(&mut b, &solo);
+        assert!(!b.done(Chat.id()));
+        let mut drag = GuideProgress::default();
+        FieldGuide::action(
+            &mut drag,
+            &Intent::Item(ItemOp::Move {
+                from: Loc::Pack(0),
+                to: Loc::Worn(0),
+            }),
+        );
+        assert!(drag.done(Gear.id()));
         FieldGuide::action(&mut b, &Intent::Item(ItemOp::Equip { from: Loc::Pack(0) }));
         assert!(b.done("gear"));
         FieldGuide::action(&mut b, &Intent::Interact("sluice".into()));
