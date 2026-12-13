@@ -1,6 +1,9 @@
 # Changelog
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
+## 0.365 (2026-12-13)
+- **Dungeon startup.** Torches at drops and galleries need a dry footing on their own storey. Try the other wall or skip an unsupported torch. An invalid light in Korrath could prevent entry to the whole game. (#398)
+
 ## 0.364 (2026-12-13)
 - **Dungeon lighting tests.** Eleven test runs check the 0.360 audit in the Gnollcrag grotto and at the Keep gate at night in rain. In caves the belt lantern and the glow in the air hardly matter. What brightens them is how far the dungeon fires reach (cutting it takes 1.2 stops off), how far the eye opens (1.7 stops) and the outdoor grade (half a stop). Outdoors at night the lantern lights nearby walls 5 stops brighter, and the courtyard beyond gets darker. `SOLVANE_LIGHT_AB` switches each cause off for shots (docs/TESTING.md). Game look unchanged. (#374)
 

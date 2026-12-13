@@ -424,25 +424,19 @@ pub fn spawn_dungeon(
     let mut fixtures = vec![];
     for (k, s) in spots.iter().enumerate() {
         let LightSpot {
-            at,
             yaw_deg,
             kind,
             size,
+            ..
         } = *s;
-        let p = Vec3::from_array(at);
+        let p = Vec3::from_array(s.foot());
         let flicker = 0.35 + (k % 5) as f32 * 0.05;
         match kind {
             LightKind::Torch => {
                 // A torch on a pole at the wall's foot, leaning into the tunnel.
-                let foot = warren.floor_below(at, 4.0).ok_or_else(|| {
-                    bad(format!(
-                        "{}: no floor under the torch at {at:?}",
-                        warren.id()
-                    ))
-                })?;
                 fixtures.push((
                     &dress.torch,
-                    p.with_y(foot),
+                    p,
                     yaw_deg,
                     size,
                     flicker,
@@ -554,8 +548,7 @@ pub fn spawn_dungeon(
             LightKind::Brazier => 1.0 * s.size,
             LightKind::Fire => 1.3,
         };
-        let foot = warren.floor_below(s.at, 4.0).unwrap_or(s.at[1]);
-        keep_clear.push((Vec3::new(s.at[0], foot, s.at[2]), r));
+        keep_clear.push((Vec3::from_array(s.foot()), r));
     }
     for b in &warren.file().bridges {
         for end in [b.from, b.to] {
