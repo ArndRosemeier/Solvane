@@ -740,7 +740,10 @@ impl Wonders {
         dt: f32,
     ) -> EngineResult<()> {
         let warrens = &self.warrens;
-        let air = |p: Vec3| warrens.iter().any(|w| air_in(w, p, 0.35));
+        let air = |p: Vec3| {
+            self.built.values().any(|b| b.air_at(p, 0.35))
+                || warrens.iter().any(|w| air_in(w, p, 0.35))
+        };
         self.lights.update(world, &air, focus, movers, dt)
     }
 

@@ -166,7 +166,15 @@ impl Plan {
             9.,
         ))?;
         for fire in self.fires {
-            world.add_lamp(Lamp::fire(fire + Vec3::Y * 0.4).range(12.).intensity(13.))?;
+            // The high wall sconces only light the handles and immediate
+            // path. Reserve shadow maps for the pair of approach braziers.
+            let sconce = fire.y - at.y > 2.2;
+            let flame = Lamp::fire(fire + Vec3::Y * 0.4);
+            world.add_lamp(if sconce {
+                flame.range(5.).intensity(7.).shadows(false)
+            } else {
+                flame.range(12.).intensity(13.)
+            })?;
             world
                 .particles_mut()
                 .start(ParticleEmitter::flames(fire, 0.86))?;

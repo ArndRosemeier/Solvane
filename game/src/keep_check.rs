@@ -49,7 +49,7 @@ impl Walk {
             [0., -7.],
             [0., -15.],
             [-12., -15.],
-            [-12., 0.],
+            [-13.05, -1.65],
             [0., 0.],
             [11., 7.],
             [11., 15.9],
@@ -67,6 +67,16 @@ impl Walk {
                 self.blocked += dt;
             }
             arrived = self.blocked > 0.6;
+        }
+        if arrived && self.leg == 4 {
+            let found = host
+                .player(who)
+                .unwrap()
+                .kit
+                .discovered
+                .contains("duskhollow_last_reins");
+            world.check("the stable wisps enter the Wonders book", found);
+            valid &= found;
         }
         if arrived && self.leg == 6 {
             world.report("keep_gallery_rise_m", y - self.court_y);

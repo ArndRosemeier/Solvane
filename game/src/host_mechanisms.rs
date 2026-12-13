@@ -25,6 +25,14 @@ impl BuiltCover {
         self.walls.blocks(a, b)
     }
 
+    /// Only accept points within this site's footprint. Outside it the
+    /// absence of walls says nothing about an unrelated cave's bedrock.
+    pub(crate) fn air_at(&self, p: Vec3, margin: f32) -> bool {
+        p.y > self.floor + margin
+            && self.walk.inside(p.x, p.z)
+            && !self.blocks(p - Vec3::Y * margin, p + Vec3::Y * margin)
+    }
+
     pub fn new(solids: Vec<SolidBox>, floor_y: f32) -> Self {
         let walk = WalkMap::town(&solids, |_, _| floor_y);
         Self {
@@ -436,6 +444,15 @@ mod tests {
             pitch_deg: 0.,
         }
     }
+    #[test]
+    fn drifting_lights_stay_above_the_floor_and_out_of_solids() {
+        let cover = BuiltCover::new(vec![panel(0., 1.5, 0.), panel(0., 1.5, 4.)], 0.);
+        assert!(cover.air_at(Vec3::new(0., 1.5, 2.), 0.35));
+        assert!(!cover.air_at(Vec3::new(0., 1.5, 4.), 0.35));
+        assert!(!cover.air_at(Vec3::new(0., 0.2, 2.), 0.35));
+        assert!(!cover.air_at(Vec3::new(100., 1.5, 2.), 0.35));
+    }
+
     fn goods(id: &str) -> Thing {
         Thing::Goods(Goods {
             id: id.into(),
