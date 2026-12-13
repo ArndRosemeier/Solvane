@@ -302,9 +302,9 @@ impl Builder {
                 .push((self.origin + bowl + Vec3::Y * 0.11, false));
         }
 
-        // A dry vigil hall, aligned on the passage to the future ossuary.
+        // A dry vigil hall, aligned on the passage to the Ossuary.
         // Narrow transverse ribs leave a clear processional aisle and side aisles.
-        for z in [CELL - 4., CELL, CELL + 4.] {
+        for z in [CELL, CELL + 4.] {
             self.set(
                 Architecture::pointed(
                     Vec3::new(6.5, 6.65, 0.75),

@@ -815,6 +815,7 @@ pub struct Aoe {
 
 impl Ability {
     /// A hostile pulse hits exposed players around its caster at release.
+    /// Its self statuses apply once after the wave if anyone was exposed.
     pub fn caster_pulse(&self) -> Option<&Aoe> {
         self.aoe.as_ref().filter(|a| a.caster_pulse)
     }

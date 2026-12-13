@@ -351,6 +351,9 @@ impl MapTowns {
     /// underground heights still select the camp's own carved storey.
     pub fn camp_floor(&self, x: f32, z: f32, y: Option<f32>) -> Result<f32, String> {
         if let Some(y) = y {
+            if let Some(deck) = self.keep.and_then(|k|k.stair_floor([x,y,z])).filter(|h|(*h-y).abs()<3.) {
+                return Ok(deck);
+            }
             return crate::dungeon::camp_floor(&self.land, x, z, y);
         }
         let terrain = self.land.height(x, z);

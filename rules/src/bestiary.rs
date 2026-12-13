@@ -9,7 +9,7 @@
 
 use crate::data::{Ability, Rank, RotationStep, StatusDef};
 use crate::load::{LoadError, Rules};
-use crate::loot::DropContext;
+use crate::loot::{BaseWeights, DropContext};
 use crate::sheet::Sheet;
 use serde::Deserialize;
 use std::collections::BTreeSet;
@@ -105,6 +105,9 @@ pub struct BossDef {
     /// are in `loot.json` seeded_items with this boss as `source`.
     #[serde(default)]
     pub relic_templates: Vec<String>,
+    /// Relative odds for eligible ordinary loot bases.
+    #[serde(default)]
+    base_weights: BaseWeights,
     /// Added to the family's abilities.
     pub abilities: Vec<Ability>,
     /// Replaces the family's rotation; may name family abilities.
@@ -179,6 +182,7 @@ impl Rules {
     ) -> Result<DropContext, LoadError> {
         if let Ok(b) = self.boss(id) {
             let mut ctx = DropContext::new(b.level, b.rank, &b.family);
+            ctx.base_weights = b.base_weights;
             ctx.region = Some(b.region.clone());
             ctx.lineage = b.lineage.clone();
             ctx.dungeon = dungeon;
@@ -358,6 +362,9 @@ impl Rules {
             }
             if matches!(b.rank, Rank::Minion | Rank::Standard) {
                 return e(format!("{what}: a boss is Veteran, Boss or Sovereign"));
+            }
+            if !b.base_weights.valid() {
+                return e(format!("{what}: base weights must be positive and finite"));
             }
             if !(0.3..=3.0).contains(&b.hp) || !(0.3..=3.0).contains(&b.damage) {
                 return e(format!("{what}: hp and damage multipliers must be 0.3..=3"));

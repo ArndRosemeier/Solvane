@@ -65,7 +65,12 @@
         "tower bell": {
           "say": "My six riders heard the tower bell at dawn. Each heard a different voice calling from the fen. Each knew the voice. Will you go up there and quiet Lady Isolde?",
           "offer": "six_familiar_voices",
-          "after": "At dawn we heard the reed warblers again."
+          "after": "At dawn we heard the reed warblers again. Then my riders brought word of a [violet door]."
+        },
+        "violet door": {
+          "say": "Six names on the baron's roll of the dead, in fresh ink. My six. Vane sold every soul in that keep to the Hollow King and now he wants my riders too. Will you go down into the vault?",
+          "offer": "six_names_in_ink",
+          "after": "The ink faded before our eyes. We put our own names back in the muster book this morning."
         }
       }
     },
@@ -1297,7 +1302,29 @@
         }
       ],
       "back": "Ride north to Hester Fenn at the market in Wayfarer's Rest.",
-      "done": "My youngest rider heard his mother that morning. We buried her last winter. Tonight he can stand watch without a rope round his waist. Thank you, {name}.",
+      "done": "My youngest rider heard his mother that morning. We buried her last winter. Tonight he can stand watch without a rope round his waist. At level 24, ask me about the [violet door].",
+      "emblem": "tower"
+    },
+    {
+      "id": "six_names_in_ink",
+      "title": "Six Names in Ink",
+      "level": 26,
+      "size": "big",
+      "giver": "hester_fenn",
+      "faction": "order_of_the_dawnwarden",
+      "requires": { "level": 24, "done": ["six_familiar_voices"] },
+      "summary": "Break Baron Aldric Vane's hold over the dead of Duskhollow Keep.",
+      "offer": "Bring silver or magic for the wraith. When the baron's heart burns violet, everyone must get behind stone. A single soul in sight will feed his rage.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": ["baron_aldric_vane"],
+          "count": 1,
+          "text": "Descend the east stair past the library and cross the vigil. Take the Vane signet from the chest on the dry left bank of the black aisle. Open the violet door and defeat Baron Aldric Vane (26). Hide behind a pier before Soul-Heart Flare ends."
+        }
+      ],
+      "back": "Ride north to Hester Fenn at the market in Wayfarer's Rest.",
+      "done": "Not a stroke of ink left, {name}. Six horses saddled, six riders ready for the road. Tomorrow we ride south together.",
       "emblem": "tower"
     },
     {

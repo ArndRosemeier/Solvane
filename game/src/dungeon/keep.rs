@@ -8,7 +8,9 @@ use solvane_areas::continent::Continent;
 
 pub mod access;
 pub mod crypt;
+mod ossuary;
 mod stone;
+mod vault;
 use stone::Builder;
 
 pub const SITE: &str = "duskhollow_keep";
@@ -73,21 +75,30 @@ pub struct Plan {
     fires: Vec<(Vec3, bool)>,
     stair_doors: Vec<[Vec3; 4]>,
     rules: SiteRules,
+    vault: vault::Wing,
 }
 
 #[derive(Clone)]
 pub struct SiteRules {
     at: Vec3,
     cover: BuiltCover,
+    below: BuiltCover,
 }
 
 impl SiteRules {
-    pub(crate) fn wonder_frame(&self) -> (Vec3, BuiltCover) {
-        (self.at, self.cover.clone())
+    pub(crate) fn wonder_frame(&self, offset: Vec3) -> (Vec3, BuiltCover) {
+        let cover = if vault::floor(offset).is_some() {
+            &self.below
+        } else {
+            &self.cover
+        };
+        (self.at + offset, cover.clone())
     }
 
     pub fn install(&self, host: &mut Host) -> Result<(), String> {
         host.install_built_cover(self.cover.clone());
+        host.install_built_cover(self.below.clone());
+        vault::install(host, self.at)?;
         access::install(host, self.at)
     }
 }
@@ -99,8 +110,8 @@ impl Plan {
             .0;
         let mut b = Builder::new(at)?;
         b.court()?;
-        let cover = BuiltCover::stepped(
-            b.solids
+        let boxes = |parts: &[(Place, Vec3)]| {
+            parts
                 .iter()
                 .map(|(p, h)| SolidBox {
                     center: p.position.to_array().map(f64::from),
@@ -108,12 +119,20 @@ impl Plan {
                     yaw_deg: p.yaw_degrees.into(),
                     pitch_deg: -f64::from(p.pitch_degrees),
                 })
-                .collect(),
-            at.y,
-            |x, z| Site(at).stair_floor([x, at.y - 12., z]).unwrap_or(at.y),
-        );
+                .collect::<Vec<_>>()
+        };
+        let cover = BuiltCover::stepped(boxes(&b.solids), at.y, |x, z| {
+            Site(at).stair_floor([x, at.y - 12., z]).unwrap_or(at.y)
+        });
+        let mut vault = vault::Wing::prepare(at)?;
+        for (p, _) in &mut vault.stone.solids {
+            p.position += at + vault::AT;
+        }
+        let below = BuiltCover::new(boxes(&vault.stone.solids), at.y + crypt::DEPTH);
+        b.solids.append(&mut vault.stone.solids);
         Ok(Self {
             at,
+            vault,
             pieces: b.pieces,
             solids: b.solids,
             openings: b.openings,
@@ -124,7 +143,7 @@ impl Plan {
             library_door: b.library_door.expect("hall connects to library"),
             fires: b.fires,
             stair_doors: b.stair_doors,
-            rules: SiteRules { at, cover },
+            rules: SiteRules { at, cover, below },
         })
     }
 
@@ -303,6 +322,7 @@ impl Plan {
         // A locked grille blocks bodies but admits sight.
         world.add_opening(Opening::door(hall, None, access::LOW.corners(at)), true)?;
         Ok(Gatehouse {
+            vault: self.vault.spawn(world, host, at)?,
             parts: self.joinery.spawn(world, host)?,
             bell_keeper: host
                 .mobs()
@@ -316,6 +336,7 @@ impl Plan {
 
 /// Mutate only via Gatehouse::sync after a host update.
 pub struct Gatehouse {
+    vault: vault::Live,
     parts: Vec<access::Mounted>,
     bell_keeper: Option<solvane_rules::UnitId>,
     high: OpeningId,
@@ -324,6 +345,7 @@ pub struct Gatehouse {
 
 impl Gatehouse {
     pub fn sync(&mut self, world: &mut World, host: &Host) -> EngineResult<()> {
+        self.vault.sync(world, host)?;
         world.set_glow_channel(stone::hall::TOAST, stone::hall::pulse(host.time_s()), None)?;
         let fight = host.fight();
         let toll = self
@@ -519,6 +541,89 @@ mod tests {
             route.iter().any(|q| (q[0] - at.x).abs() > 5.7),
             "no stair in {route:?}"
         );
+        let below = &plan.rules.below;
+        let origin = at + vault::AT;
+        let eye = |x, z| origin + Vec3::new(x, 1.5, z);
+        for sx in [-1., 1.] {
+            for sz in [-1., 1.] {
+                assert!(below.blocks(eye(0., -37.), eye(5.7 * sx, -37. + 6. * sz)));
+            }
+        }
+        assert!(!below.blocks(eye(0., -25.), eye(0., -43.)));
+        assert!(below.test_path(eye(10., -13.), eye(29., -11.6)).is_some());
+        let w = land.dungeons.iter().find(|w| w.id() == crypt::ID).unwrap();
+        let camp = &encounters.maps[SITE].camps;
+        assert_eq!(camp.len(), 8);
+        for m in &camp.last().unwrap().mobs {
+            let c = camp.last().unwrap();
+            let x = c.at[0] + m.at[0];
+            let z = c.at[1] + m.at[1];
+            let home = towns.camp_floor(x, z, c.y).unwrap();
+            assert!(
+                (home - origin.y).abs() < 0.01,
+                "{} off slab {home}",
+                m.creature
+            );
+            assert!(
+                !below.blocks(Vec3::new(x, home + 0.25, z), Vec3::new(x, home + 2., z)),
+                "{} in stone",
+                m.creature
+            );
+        }
+        let mut prev = origin;
+        let mut checked = 0;
+        for (goal, fixture) in access::vault_procession() {
+            if goal[1] > crypt::CELL {
+                continue;
+            }
+            let end = at + Vec3::new(goal[0], crypt::DEPTH, goal[1]);
+            let n = (prev.distance(end) / 0.15).ceil() as usize;
+            for k in 1..=n {
+                let p = prev.lerp(end, k as f32 / n as f32);
+                assert!(
+                    !below.blocks(p + Vec3::Y * 0.28, p + Vec3::Y * 2.15),
+                    "solid at {:?}",
+                    p - origin
+                );
+                for h in [0.35, 1.5, 2.4] {
+                    let q = p + Vec3::Y * h;
+                    assert!(
+                        w.carve(q.to_array(), land.height(p.x, p.z) - q.y) < 0.,
+                        "rock at {:?}",
+                        q - origin
+                    );
+                }
+                let y = towns.restore_floor(p.to_array());
+                assert!(
+                    (y - origin.y).abs() < 0.28,
+                    "floor at {:?} is {y}",
+                    p - origin
+                );
+            }
+            if let Some(id) = fixture {
+                host.put_player(who, end.to_array(), 0.);
+                if id == vault::CACHE {
+                    assert!(host.near_mechanism(who).is_none());
+                    for _ in 0..solvane_rules::sluice::END {
+                        host.tick();
+                    }
+                    assert!(host.sluice().revealed());
+                }
+                assert_eq!(host.near_mechanism(who), Some(id));
+                host.apply_intent(who, crate::intent::Intent::Interact(id.into()));
+                assert!(
+                    if id == vault::RELEASE {
+                        host.sluice().active()
+                    } else {
+                        host.mechanism_open(id)
+                    },
+                    "{id}"
+                );
+                checked += 1;
+            }
+            prev = end;
+        }
+        assert_eq!(checked, 4);
         let data_file = crate::wonders::WondersFile::load(&data).unwrap();
         let prepared = crate::wonders::prepare(&data_file, &land.dungeons)
             .unwrap()

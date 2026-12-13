@@ -2685,6 +2685,43 @@
       "note": "Signature of a named rare's drop (rares.json)."
     },
     {
+      "id": "vane_moonrise",
+      "name": "Moonrise over the Fen",
+      "tradition": "martial",
+      "tags": ["undead"],
+      "status": {
+        "id": "aspect_vane_moonrise",
+        "toggle": true,
+        "tags": ["aspect"],
+        "procs": [{
+          "trigger": "on_hit", "icd": 14,
+          "effects": {"damage": {"amount": {"weapon": 0.55}, "type": "shadow"}}
+        }]
+      },
+      "signature": true,
+      "note": "The moon's reflection cuts a second time for shadow damage."
+    },
+    {
+      "id": "vane_last_clause",
+      "name": "The Last Clause",
+      "tradition": "shadow_hollowing",
+      "tags": ["undead", "caster"],
+      "status": {
+        "id": "aspect_vane_last_clause",
+        "toggle": true,
+        "tags": ["aspect"],
+        "procs": [{
+          "trigger": "on_cast", "icd": 20,
+          "effects": {"statuses": [{
+            "id": "pact_ward", "on": "self", "duration": 8, "tags": ["shield"],
+            "absorb": {"max_hp_pct": 0.06}
+          }]}
+        }]
+      },
+      "signature": true,
+      "note": "Casting a spell seals the wearer's name against death for eight seconds, absorbing damage up to 6% of maximum health."
+    },
+    {
       "id": "isolde_hush",
       "name": "The Hush Between Tolls",
       "tradition": "divine_grace",
@@ -3006,6 +3043,34 @@
     }
   ],
   "seeded_items": [
+    {
+      "id": "vane_claymore",
+      "name": "Vane's Moon-Touched Claymore",
+      "source": "baron_aldric_vane",
+      "base": "greatsword",
+      "rarity": "rare",
+      "ilvl": 28,
+      "material": "Moon-silvered ossuary steel",
+      "locked": [{"stat": "str", "share": 0.5}, {"stat": "attack_power", "share": 0.5}],
+      "signature": "vane_moonrise",
+      "prefixes": 0,
+      "suffixes": 1,
+      "pool_tags": ["dual"]
+    },
+    {
+      "id": "vane_tome",
+      "name": "Tome of the Hollow Pact",
+      "source": "baron_aldric_vane",
+      "base": "reliquary",
+      "rarity": "rare",
+      "ilvl": 28,
+      "material": "Black vellum in a silver clasp",
+      "locked": [{"stat": "res", "share": 0.4}, {"stat": "spell_power", "share": 0.6}],
+      "signature": "vane_last_clause",
+      "prefixes": 0,
+      "suffixes": 1,
+      "pool_tags": ["ward", "sustain"]
+    },
     {
       "id": "isolde_pendant",
       "name": "Isolde's Moonstone Pendant",

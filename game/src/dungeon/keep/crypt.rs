@@ -64,7 +64,10 @@ impl Site {
         } else if let Some(y) = stone::library::floor(p) {
             y
         } else {
-            COURT.height(p).or_else(|| EAST.height(p))?
+            COURT
+                .height(p)
+                .or_else(|| EAST.height(p))
+                .or_else(|| vault::floor(p))?
         };
         // Loading inside the solid backing of a stair must recover to its tread.
         (p.y <= y + 3.).then_some(self.0.y + y)
@@ -76,7 +79,7 @@ impl Site {
         let entry = at(LANDING, 0.);
         // Only excavate below the flight. Its solid backing must fit in the
         // cut, while the first few treads at the foot meet the tunnel floor.
-        let pieces = vec![
+        let mut pieces = vec![
             PieceDef {
                 id: "east_flight".into(),
                 kind: PieceKind::Cut {
@@ -103,6 +106,30 @@ impl Site {
                 },
             },
         ];
+        // Broad excavations behind the masonry. Keep the low service cut
+        // inside the chapel so the entrance still meets the dry rock floor.
+        for (id, a, b, width_m, height_m) in [
+            ("ossuary", [0., -0.16, -7.], [0., -0.16, -44.], 25., 10.4),
+            (
+                "sluice_chapel",
+                [14., -4., -13.],
+                [28., -4., -13.],
+                19.,
+                11.5,
+            ),
+        ] {
+            pieces.push(PieceDef {
+                id: id.into(),
+                kind: PieceKind::Tunnel {
+                    points: [a, b]
+                        .map(|p| (self.0 + vault::AT + Vec3::from_array(p)).to_array())
+                        .to_vec(),
+                    width_m,
+                    height_m,
+                    daylight: false,
+                },
+            });
+        }
         Warren::new(WarrenFile {
             id: ID.into(),
             name: "Duskhollow Keep".into(),

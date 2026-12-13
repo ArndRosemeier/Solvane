@@ -719,10 +719,16 @@ mod tests {
     }
 
     #[test]
-    fn the_bell_warns_through_the_cast_then_ripples_without_a_bolt_or_second_sound() {
+    fn caster_pulses_warn_then_ripple_without_a_bolt_or_second_sound() {
+        for ability in ["tolling_bell", "soul_heart_flare"] {
+            check_pulse_fx(ability);
+        }
+    }
+
+    fn check_pulse_fx(ability: &str) {
         use engine::fx::{FxAnchor, FxPhase, FxWhat};
         let t = table();
-        let name = &t.abilities["tolling_bell"];
+        let name = &t.abilities[ability];
         let fx: Fx = serde_json::from_slice(
             &std::fs::read(game().join(format!("assets/fx/{name}.json"))).unwrap(),
         )

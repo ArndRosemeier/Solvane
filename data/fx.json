@@ -7,6 +7,7 @@
   },
   "abilities": {
     "tolling_bell": "tolling_bell",
+    "soul_heart_flare": "soul_heart_flare",
     "dancing_knives": "dancing_knives",
     "summon_elemental": "nature_bolt",
     "summon_fire_elemental": "fire_bolt",
