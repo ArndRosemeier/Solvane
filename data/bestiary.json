@@ -3176,7 +3176,7 @@
       "dungeon": "duskhollow_keep",
       "place": "Banquet Hall",
       "level": 20,
-      "rank": "veteran",
+      "rank": "boss",
       "family": "skeleton",
       "faction": "ossuary_court",
       "relic_templates": [
@@ -3188,6 +3188,7 @@
           "id": "dancing_knives",
           "name": "Dancing Silver Knives",
           "level": 1,
+          "dodgeable": true,
           "cast": 2.0,
           "cooldown": 14,
           "range": 20,
@@ -3208,7 +3209,7 @@
           "ability": "dancing_knives"
         }
       ],
-      "note": "Animates ghostly knives: three hits of 60% (03 §3.2).",
+      "note": "Three hits of 60%. Break his sight behind the stone canopy or the centrepiece before the knives fly.",
       "region": "veridia",
       "lineage": "hollowed_dead"
     },

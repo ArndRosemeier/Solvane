@@ -10,6 +10,7 @@ pub(super) struct Walk {
     start: f32,
     blocked: f32,
     done: bool,
+    feast: bool,
     pub sentry: bool,
     pub sentry_states: BTreeSet<String>,
 }
@@ -31,6 +32,7 @@ impl Walk {
             blocked: 0.,
             done: false,
             sentry_states: BTreeSet::new(),
+            feast: setting("SOLVANE_KEEP_FEAST").as_deref() == Some("1"),
             sentry: setting("SOLVANE_KEEP_WAKE").as_deref() == Some("1"),
         })
     }
@@ -94,10 +96,33 @@ impl Walk {
             [0., -3.1],
             [0., -15.],
         ];
-        let delta = Vec2::from(goals[self.leg]) - here;
+        use solvane_game::dungeon::keep::access::PROCESSION;
+        let waypoint = |i: usize| {
+            if self.feast {
+                PROCESSION[i]
+            } else {
+                (goals[i], None)
+            }
+        };
+        let (goal, fixture) = waypoint(self.leg);
+        let count = if self.feast {
+            PROCESSION.len()
+        } else {
+            goals.len()
+        };
+        let delta = Vec2::from(goal) - here;
         let mut arrived = delta.length() < 0.42;
         let mut valid = self.elapsed - self.start < 9.;
-        if self.leg == 0 {
+        if arrived {
+            if let Some(id) = fixture {
+                valid &= host.near_mechanism(who) == Some(id);
+                if valid {
+                    host.apply_intent(who, Intent::Interact(id.into()));
+                    valid &= host.mechanism_open(id);
+                }
+            }
+        }
+        if !self.feast && self.leg == 0 {
             valid &= here.y < -10.;
             if (-11. ..-10.).contains(&here.y) {
                 self.blocked += dt;
@@ -118,14 +143,14 @@ impl Walk {
             world.report("keep_gallery_rise_m", y - self.court_y);
             valid &= (y - self.court_y - BALCONY).abs() < 0.12;
         }
-        if arrived && self.leg == 10 {
+        if arrived && !self.feast && self.leg == 10 {
             world.report("keep_crypt_depth_m", self.court_y - y);
             valid &= (y - self.court_y - DEPTH).abs() < 0.3;
         }
-        if arrived && self.leg == 15 {
+        if arrived && !self.feast && self.leg == 15 {
             valid &= (y - self.court_y).abs() < 0.35;
         }
-        if arrived && self.leg == 16 {
+        if arrived && !self.feast && self.leg == 16 {
             if let Some(id) = host.near_mechanism(who).map(str::to_owned) {
                 host.apply_intent(who, Intent::Interact(id.clone()));
                 valid &= host.mechanism_open(&id);
@@ -143,11 +168,15 @@ impl Walk {
         }
         world.report("keep_legs", self.leg as u32);
         world.report("keep_blocked_s", self.blocked);
-        if !valid || self.leg == goals.len() {
+        if !valid || self.leg == count {
             self.done = true;
             world.check(
-                "the bars stop the player, who opens them from the court and returns",
-                valid && self.leg == goals.len(),
+                if self.feast {
+                    "take the seal, descend to the pantry and return by the kitchen bars"
+                } else {
+                    "the bars stop the player, who opens them from the court and returns"
+                },
+                valid && self.leg == count,
             );
             host.apply_intent(
                 who,
@@ -158,7 +187,7 @@ impl Walk {
             );
             world.request_exit();
         } else {
-            let d = Vec2::from(goals[self.leg]) - here;
+            let d = Vec2::from(waypoint(self.leg).0) - here;
             host.apply_intent(
                 who,
                 Intent::Face {

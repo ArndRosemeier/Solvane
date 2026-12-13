@@ -1,6 +1,6 @@
 # Spell effects
 
-The 31 timelines here use Engine's built-in FX layers. `data/fx.json` maps
+The timelines here use Engine's built-in FX layers. `data/fx.json` maps
 abilities, damage types, statuses and moments to them. `game/src/fx.rs`
 loads them at startup and plays the staged combat events. A separate rift
 behind the caster shows the spell's plane during a timed cast. Its size and

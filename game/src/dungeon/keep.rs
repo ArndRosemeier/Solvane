@@ -6,6 +6,7 @@ use engine::prelude::*;
 use engine::settlement::solids::SolidBox;
 use solvane_areas::continent::Continent;
 
+pub mod access;
 pub mod crypt;
 mod stone;
 use stone::Builder;
@@ -33,7 +34,7 @@ impl Site {
     /// and grass both use this footprint, including the path to the postern.
     pub(crate) fn paving(self, x: f32, z: f32) -> f32 {
         let p = Vec2::new(x - self.0.x, z - self.0.z);
-        if p.x.abs() > 21. || !(-34. ..=18.).contains(&p.y) {
+        if p.x.abs() > 21. || !(-34. ..=43.).contains(&p.y) {
             return 0.;
         }
         let lane = |cx: f32, cz: f32, rx: f32, rz: f32| {
@@ -45,11 +46,14 @@ impl Site {
         let yard = lane(0., 4., 14., 6.);
         // The grass pass samples the original surface, even over an excavation.
         let stairwell = lane(crypt::ENTRY_X, 3., 3., 12.);
-        axis.max(branch).max(yard * 0.86).max(stairwell)
+        axis.max(branch)
+            .max(yard * 0.86)
+            .max(stairwell)
+            .max(lane(0., 29.5, 12.5, 12.))
     }
 
     pub(crate) fn clear(self, x: f32, z: f32) -> bool {
-        (x - self.0.x).abs() < 22. && (-16. ..23.).contains(&(z - self.0.z))
+        (x - self.0.x).abs() < 22. && (-16. ..44.).contains(&(z - self.0.z))
     }
 }
 
@@ -59,9 +63,9 @@ pub struct Plan {
     pieces: Vec<(PreparedMesh, Place)>,
     solids: Vec<(Place, Vec3)>,
     openings: Vec<[Vec3; 4]>,
-    gate: PreparedMesh,
-    lever: PreparedMesh,
+    joinery: access::Joinery,
     fittings: PreparedMesh,
+    banquet_detail: PreparedMesh,
     fires: Vec<(Vec3, bool)>,
     stair_doors: Vec<[Vec3; 4]>,
     rules: SiteRules,
@@ -80,15 +84,7 @@ impl SiteRules {
 
     pub fn install(&self, host: &mut Host) -> Result<(), String> {
         host.install_built_cover(self.cover.clone());
-        host.install_mechanism(Mechanism::barred(
-            GATE,
-            (self.at + ENTRY).to_array(),
-            0.,
-            SPAN,
-            BAR_HEIGHT,
-            (self.at + LEVER).to_array(),
-        ))?;
-        Ok(())
+        access::install(host, self.at)
     }
 }
 
@@ -116,9 +112,9 @@ impl Plan {
             pieces: b.pieces,
             solids: b.solids,
             openings: b.openings,
-            gate: stone::bars()?.prepare(),
-            lever: stone::lever()?.prepare(),
+            joinery: access::Joinery::prepare(at)?,
             fittings: b.fittings.prepare(),
+            banquet_detail: b.banquet_detail.prepare(),
             fires: b.fires,
             stair_doors: b.stair_doors,
             rules: SiteRules { at, cover },
@@ -170,6 +166,9 @@ impl Plan {
             20.,
             9.,
         ))?;
+        world.add_lamp(
+            Lamp::point(at + access::KEY + Vec3::Y * 1.6, rgb(255, 190, 96), 3., 3.).shadows(false),
+        )?;
         let stair = world.add_room(Room::new(
             at + Vec3::new(crypt::ENTRY_X, -1.7, 3.2),
             Vec3::new(2.1, 9.45, 11.15),
@@ -209,49 +208,77 @@ impl Plan {
                 .particles_mut()
                 .start(ParticleEmitter::flames(fire, 0.86))?;
         }
-        let open = host.mechanism_open(GATE);
-        let gate = world.place_prepared(self.gate, gate_pose(at, open))?;
-        world.add_body(
-            gate,
-            Body::kinematic().shape(BodyShape::Box(Vec3::new(
-                SPAN * 0.5,
-                BAR_HEIGHT * 0.5,
-                Mechanism::HALF_DEPTH,
-            ))),
-        )?;
-        let lever = world.place_prepared(self.lever, lever_pose(at, open))?;
+        let hall = world.add_room(Room::new(
+            at + Vec3::new(0., 7.3, 29.4),
+            Vec3::new(11.4, 7.4, 11.4),
+        ))?;
+        let detail = world.place_prepared(self.banquet_detail, Place::new(at.x, at.y, at.z))?;
+        world.set_room(detail, Some(hall))?;
+        for corners in stone::hall::windows().chain([stone::hall::BREACH]) {
+            let center = corners.iter().copied().sum::<Vec3>() * 0.25;
+            world.add_opening(Opening::door(hall, None, corners.map(|q| at + q)), true)?;
+            let into = if center.y > 11. {
+                -Vec3::Y
+            } else if center.z > 39. {
+                -Vec3::Z
+            } else {
+                -Vec3::X * center.x.signum()
+            };
+            // Only shattered panes on the windward wall and the open roof admit rain.
+            if center.y > 11. || (center.x > 10. && (center.z - 29.5).abs() < 0.5) {
+                let size = Vec2::new(
+                    corners[0].distance(corners[1]),
+                    corners[1].distance(corners[2]),
+                );
+                world.add_rain_breach(
+                    RainBreach::new(at + center, into, size * 0.8).strength(0.52),
+                )?;
+            }
+        }
+        for (xyz, cool) in [
+            ([0., 2.4, 24.5], false),
+            ([0., 2.65, 32.8], false),
+            ([-9., 2.1, 24.5], false),
+            ([0., 5., 39.], true),
+            ([-4., 7., 30.], true),
+        ] {
+            let (colour, power, reach) = if cool {
+                (rgb(126, 182, 251), 18., 11.)
+            } else {
+                (rgb(255, 176, 98), 8., 6.5)
+            };
+            world.add_lamp(
+                Lamp::point(at + Vec3::from_array(xyz), colour, power, reach).shadows(false),
+            )?;
+        }
+        let open = host.mechanism_open(access::DOOR);
+        let high = world.add_opening(Opening::door(hall, None, access::HIGH.corners(at)), open)?;
+        // A locked grille blocks bodies but admits sight.
+        world.add_opening(Opening::door(hall, None, access::LOW.corners(at)), true)?;
         Ok(Gatehouse {
-            at,
-            gate,
-            lever,
+            parts: self.joinery.spawn(world, host)?,
+            high,
             open,
         })
     }
 }
 
-fn gate_pose(at: Vec3, open: bool) -> Place {
-    let p = at + ENTRY + Vec3::Y * (BAR_HEIGHT * 0.5 + if open { 3.55 } else { 0. });
-    Place::new(p.x, p.y, p.z)
-}
-fn lever_pose(at: Vec3, open: bool) -> Place {
-    let p = at + LEVER + Vec3::Y * 1.25;
-    Place::new(p.x, p.y, p.z).with_pitch_deg(if open { 135. } else { 45. })
-}
-
 /// Mutate only via Gatehouse::sync after a host update.
 pub struct Gatehouse {
-    at: Vec3,
-    gate: EntityId,
-    lever: EntityId,
+    parts: Vec<access::Mounted>,
+    high: OpeningId,
     open: bool,
 }
 
 impl Gatehouse {
     pub fn sync(&mut self, world: &mut World, host: &Host) -> EngineResult<()> {
-        let open = host.mechanism_open(GATE);
+        world.set_glow_channel(stone::hall::TOAST, stone::hall::pulse(host.time_s()), None)?;
+        for part in &mut self.parts {
+            part.sync(world, host)?;
+        }
+        let open = host.mechanism_open(access::DOOR);
         if open != self.open {
-            world.set_place(self.gate, gate_pose(self.at, open))?;
-            world.set_place(self.lever, lever_pose(self.at, open))?;
+            world.set_opening_open(self.high, open)?;
             self.open = open;
         }
         Ok(())
@@ -262,14 +289,24 @@ impl Gatehouse {
 mod tests {
     use super::*;
 
+    pub(super) fn host_rules() -> &'static solvane_rules::Rules {
+        static RULES: std::sync::OnceLock<solvane_rules::Rules> = std::sync::OnceLock::new();
+        RULES.get_or_init(|| {
+            let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
+            solvane_rules::Rules::load(path).unwrap()
+        })
+    }
+
     #[test]
     fn one_gate_body_moves_above_full_headroom() {
         let feet = Vec3::new(1., 6., 20.);
-        let closed = gate_pose(feet, false).position;
-        let open = gate_pose(feet, true).position;
-        assert_eq!(closed - Vec3::Y * (BAR_HEIGHT / 2.), feet + ENTRY);
-        assert!(open.y - closed.y > SPRING);
-        assert_eq!((open.x, open.z), (closed.x, closed.z));
+        for p in [access::FRONT, access::LOW, access::HIGH] {
+            let [closed, open] = p.poses(feet);
+            assert!((closed.position - Vec3::Y * (p.height * 0.5) - feet - p.at).length() < 0.001);
+            assert!(open.position.y - closed.position.y > p.height);
+            assert_eq!(open.position.x, closed.position.x);
+            assert_eq!(open.position.z, closed.position.z);
+        }
         assert!(LEVER.z > ENTRY.z + PASSAGE);
         // The procedural dressing cannot install its own colliders or gate state.
         let builder = include_str!("keep/stone.rs");
@@ -284,8 +321,26 @@ mod tests {
         let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
         let land =
             crate::land::game_continent(&data, crate::land::game_area().unwrap(), 8.).unwrap();
+        let land = std::sync::Arc::new(land);
         let plan = Plan::prepare(&land).unwrap();
         let at = plan.at;
+        let towns = crate::towns::MapTowns::new(land.clone());
+        let encounters =
+            crate::encounters::EncountersFile::load(&data.join("encounters.json")).unwrap();
+        let mut checked = 0;
+        for camp in &encounters.maps[SITE].camps {
+            for m in &camp.mobs {
+                let x = camp.at[0] + m.at[0];
+                let z = camp.at[1] + m.at[1];
+                if z > at.z + 18.65 {
+                    let home = towns.camp_floor(x, z, camp.y).unwrap();
+                    assert!((home - at.y - 0.04).abs() < 0.002, "{}: {home}", m.creature);
+                    assert_eq!(home, towns.body_y([x, home, z], 1.7));
+                    checked += 1;
+                }
+            }
+        }
+        assert_eq!(checked, 3, "the steward and both members of the watch");
         let eyes = |x, z| at + Vec3::new(x, 1.55, z);
         let cover = &plan.rules.cover;
         assert_eq!(plan.openings.len(), 2);
@@ -295,6 +350,45 @@ mod tests {
         assert!(!cover.blocks(eyes(-12., -14.), eyes(-12., 0.)));
         assert!(cover.blocks(eyes(0., -7.), at + Vec3::new(0., 9., -7.)));
         assert!(!cover.blocks(eyes(0., 0.), at + Vec3::Y * 9.));
+        // The piers beside the feast table must actually break Malrik's cast.
+        assert!(cover.blocks(eyes(0., 37.), eyes(-4.2, 27.)));
+        assert!(!cover.blocks(eyes(0., 37.), eyes(-4.2, 33.)));
+        let mut host = Host::new(host_rules(), crate::host::OpenGround, "Keep", vec![]);
+        plan.rules.install(&mut host).unwrap();
+        let site = Site(at);
+        let mut start = Vec2::new(0., -23.);
+        let mut y = land.height(at.x, at.z - 23.);
+        let who = host.join("Ada", [at.x, y, at.z - 23.], 0.);
+        for &(goal, fixture) in access::PROCESSION {
+            let end = Vec2::from(goal);
+            let steps = (start.distance(end) / 0.15).ceil() as usize;
+            for step in 1..=steps {
+                let q = start.lerp(end, step as f32 / steps as f32);
+                let (x, z) = (at.x + q.x, at.z + q.y);
+                let ground = land.height(x, z);
+                let floor = site.stair_floor([x, y, z]).unwrap_or(ground);
+                assert!(
+                    (floor - y).abs() < 0.31,
+                    "step at {q:?} from {y} to {floor}"
+                );
+                assert!(ground < floor + 0.12, "terrain above paving at {q:?}");
+                assert!(land.water_level(x, z).is_none_or(|h| h < floor));
+                y = floor;
+                let feet = Vec3::new(x, y, z);
+                assert!(
+                    !cover.blocks(feet + Vec3::Y * 0.32, feet + Vec3::Y * 1.90),
+                    "blocked at {q:?} y={}",
+                    y - at.y
+                );
+            }
+            if let Some(id) = fixture {
+                host.put_player(who, [at.x + end.x, y, at.z + end.y], 0.);
+                assert_eq!(host.near_mechanism(who), Some(id), "at {end:?}");
+                host.apply_intent(who, crate::intent::Intent::Interact(id.into()));
+                assert!(host.mechanism_open(id), "could not open {id}");
+            }
+            start = end;
+        }
         let data_file = crate::wonders::WondersFile::load(&data).unwrap();
         crate::wonders::prepare(&data_file, &land.dungeons)
             .unwrap()

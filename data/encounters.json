@@ -122,6 +122,24 @@
           "mobs": [
             { "creature": "stone_gargoyle", "level": 17, "yaw_deg": 225 }
           ]
+        },
+        {
+          "id": "duskhollow_feast_head",
+          "name": "The last course",
+          "at": [2150, 1887],
+          "mobs": [
+            { "creature": "steward_malrik", "level": 20, "yaw_deg": 180 }
+          ]
+        },
+        {
+          "id": "duskhollow_silver_watch",
+          "name": "The silver watch",
+          "at": [2154.3, 1873],
+          "patrol": { "route": [[0, 0], [0, 11.5]], "pause_s": [3, 6] },
+          "mobs": [
+            { "creature": "vane_man_at_arms", "level": 18 },
+            { "creature": "vane_man_at_arms", "level": 19, "at": [0, 1.6] }
+          ]
         }
       ]
     },

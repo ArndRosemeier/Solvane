@@ -1,6 +1,11 @@
 # Changelog
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
+## 0.366 (2026-12-13)
+- **Duskhollow Keep.** Find House Vane's seal in the stables, open the gallery above the feast, descend to the pantry and raise the kitchen bars from inside. The seal and the chest persist for the party. (#377, #378, #381)
+- **The last course.** Take on Steward Malrik at the high table. Break sight during Dancing Knives to dodge the volley. A quest follows Six Empty Saddles. (#381)
+- **Checks.** The manual Keep suite covers the route and the test-only Ossuary surge, including save and rejoin during a flood. (#380)
+
 ## 0.365 (2026-12-13)
 - **Dungeon startup.** Torches at drops and galleries need a dry footing on their own storey. Try the other wall or skip an unsupported torch. An invalid light in Korrath could prevent entry to the whole game. (#398)
 

@@ -37,11 +37,14 @@ impl Flight {
         LANDING - self.foot.z
     }
     fn height(self, p: Vec3) -> Option<f32> {
+        self.height_for_run(p, self.run())
+    }
+    pub(super) fn height_for_run(self, p: Vec3, run: f32) -> Option<f32> {
         let q = p - self.foot;
-        if q.x.abs() > self.width * 0.5 || !(0. ..self.run()).contains(&q.z) {
+        if q.x.abs() > self.width * 0.5 || !(0. ..run).contains(&q.z) {
             return None;
         }
-        let i = (q.z / self.run() * self.steps as f32).floor() + 1.;
+        let i = (q.z / run * self.steps as f32).floor() + 1.;
         Some(self.foot.y + self.rise * i / self.steps as f32)
     }
 }
@@ -49,8 +52,12 @@ impl Flight {
 impl Site {
     pub(crate) fn stair_floor(self, feet: [f32; 3]) -> Option<f32> {
         let p = Vec3::from_array(feet) - self.0;
-        let y = if (5. ..=17.5).contains(&p.x) && (LANDING..=17.4).contains(&p.z) {
+        let y = if (5. ..=17.5).contains(&p.x) && (LANDING..=18.65).contains(&p.z) {
             BALCONY
+        } else if let Some(y) = stone::hall::floor(p) {
+            y
+        } else if p.x.abs() <= 12. && (18.65..=41.).contains(&p.z) {
+            0.04
         } else {
             COURT.height(p).or_else(|| EAST.height(p))?
         };
@@ -105,8 +112,10 @@ impl Site {
                     wall_steep: 3.,
                 },
                 yard: Yard {
-                    at: entry,
-                    radius_m: 1.,
+                    // Cut high terrain under the banquet slab. Lower terrain
+                    // is carried by its footings, without raising the fen.
+                    at: (self.0 + Vec3::Z * 30.).to_array(),
+                    radius_m: 22.,
                     wall_steep: 3.,
                 },
             },

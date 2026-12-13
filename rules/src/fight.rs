@@ -1653,6 +1653,14 @@ impl<'r> Fight<'r> {
         }
     }
 
+    fn start_cooldown(&mut self, user: UnitId, ab: &Ability) {
+        if ab.cooldown > 0.0 {
+            self.units[user]
+                .ready_at
+                .insert(ab.id.clone(), self.t + ab.cooldown);
+        }
+    }
+
     /// Pays the costs, starts the cooldown and applies the effects.
     fn finish(&mut self, user: UnitId, ab: &Arc<Ability>, target: UnitId) {
         // Costs are paid when the ability lands; a cast can fail if the pool ran dry.
@@ -1684,10 +1692,7 @@ impl<'r> Fight<'r> {
                 *p -= v;
             }
         }
-        if ab.cooldown > 0.0 {
-            let t = self.t + ab.cooldown;
-            self.units[user].ready_at.insert(ab.id.clone(), t);
-        }
+        self.start_cooldown(user, ab);
         let name = ab.name.clone();
         let who = self.units[user].sheet.name.clone();
         self.say(|| format!("{who} uses {name}"));
@@ -2815,11 +2820,17 @@ impl<'r> Fight<'r> {
         let pet_lost = c.ability.requires_pet() && self.pet_of(id).is_none();
         // A targeted heal stays bound to the original ally for the cast.
         // Losing that ally must not redirect the heal or spend the cost.
+        // The target has the entire wind-up to find cover. CastStopped
+        // cancels the projectile before any of its hits enter the stage.
+        let dodgeable = c.ability.dodgeable && c.ability.target == TargetKind::Enemy;
         let lost_target = c.target != id
             && (!self.units[c.target].alive
                 || self.distance(id, c.target) > self.cast_range(id, &c.ability) + 1.0
-                || (c.ability.target == TargetKind::Ally && !self.sees(id, c.target)));
+                || ((dodgeable || c.ability.target == TargetKind::Ally) && !self.sees(id, c.target)));
         if pet_lost || lost_target {
+            if dodgeable && !pet_lost && self.units[c.target].alive {
+                self.start_cooldown(id, &c.ability);
+            }
             let ability = c.ability.id.clone();
             self.emit(|_| FightEvent::CastStopped { unit: id, ability });
             return;

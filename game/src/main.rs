@@ -1779,14 +1779,10 @@ fn prepare_play(
     let camp_plans = Arc::new(solvane_game::camps::plans(&camps, |x, z| {
         continent.height(x, z)
     }));
-    // Where a camp's mob stands: on the land, or on a dungeon's floor when
-    // the camp names its height.
+    // Solo and guest hosts store the same supported home for respawns.
     let camp_ground = {
-        let continent = continent.clone();
-        move |x: f32, z: f32, y: Option<f32>| match y {
-            None => Ok(continent.height(x, z)),
-            Some(y) => solvane_game::dungeon::camp_floor(&continent, x, z, y),
-        }
+        let towns = map_towns.clone();
+        move |x, z, y| towns.camp_floor(x, z, y)
     };
     if !joining {
         solvane_game::camps::spawn(

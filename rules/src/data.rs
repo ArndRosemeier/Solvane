@@ -773,6 +773,10 @@ pub struct Ability {
     pub target: TargetKind,
     #[serde(default)]
     pub cast_while_moving: bool,
+    /// A telegraphed attack can be dodged behind cover or out of range.
+    /// Once the wind-up completes even a missed release starts its cooldown.
+    #[serde(default)]
+    pub dodgeable: bool,
     /// Spells can be silenced and resisted; martial abilities cannot be silenced.
     #[serde(default)]
     pub spell: bool,

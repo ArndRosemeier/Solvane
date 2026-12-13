@@ -2684,6 +2684,43 @@
       "signature": true,
       "note": "Signature of a named rare's drop (rares.json)."
     },
+    {
+      "id": "malrik_three_courses",
+      "name": "Three Courses",
+      "tradition": "martial",
+      "tags": ["undead"],
+      "status": {
+        "id": "aspect_malrik_three_courses",
+        "toggle": true,
+        "tags": ["aspect"],
+        "procs": [{
+          "trigger": "on_crit", "icd": 12,
+          "effects": {"damage": {"amount": {"weapon": 0.16}, "type": "slash", "hits": 3}}
+        }]
+      },
+      "signature": true,
+      "note": "The steward's silver returns for three quick cuts on a critical hit."
+    },
+    {
+      "id": "malrik_guest_right",
+      "name": "Guest Right",
+      "tradition": "shadow_hollowing",
+      "tags": ["undead"],
+      "status": {
+        "id": "aspect_malrik_guest_right",
+        "toggle": true,
+        "tags": ["aspect"],
+        "procs": [{
+          "trigger": "on_struck", "icd": 20,
+          "effects": {
+            "heal": {"amount": {"max_hp_pct": 0.05}},
+            "resources": [{"resource": "mana", "pct_of_max": 0.035}]
+          }
+        }]
+      },
+      "signature": true,
+      "note": "No guest of House Vane shall go hungry."
+    },
     {"id": "hollow_mine", "name": "Sawtooth Edge", "tradition": "martial", "tags": ["bleed"], "status": {"id": "aspect_hollow_mine", "toggle": true, "tags": ["aspect"], "procs": [{"trigger": "on_crit", "icd": 12, "effects": {"statuses": [{"id": "proc_hollow_mine", "duration": 6, "tags": ["dot", "bleed"], "periodic": {"kind": "damage", "total": {"weapon": 0.35}, "type": "slash", "tick": 2}, "unresistable": true}]}}]}, "signature": true, "note": "From the mine below a starter settlement."},
     {"id": "hollow_barrow", "name": "Last Rites", "tradition": "divine_grace", "tags": ["undead"], "status": {"id": "aspect_hollow_barrow", "toggle": true, "tags": ["aspect"], "procs": [{"trigger": "on_struck", "icd": 22, "effects": {"heal": {"amount": {"max_hp_pct": 0.08}}}}]}, "signature": true, "note": "From the barrow below a starter settlement."},
     {"id": "hollow_web", "name": "Catching Thread", "tradition": "primal_sap", "tags": ["spider", "poison"], "status": {"id": "aspect_hollow_web", "toggle": true, "tags": ["aspect"], "procs": [{"trigger": "on_hit", "icd": 16, "effects": {"statuses": [{"id": "proc_hollow_web", "duration": 12, "tags": ["dot", "poison", "snare"], "max_stacks": 3, "periodic": {"kind": "damage", "total": {"spell": 0.3}, "type": "poison", "tick": 3}, "mods": [{"stat": "move_speed_pct", "value": -0.25}], "resist": "poison"}]}}]}, "signature": true, "note": "From the web below a starter settlement."},
@@ -2952,6 +2989,34 @@
     }
   ],
   "seeded_items": [
+    {
+      "id": "malrik_dirk",
+      "name": "Silver Serving-Dirk",
+      "source": "steward_malrik",
+      "base": "dagger",
+      "rarity": "rare",
+      "ilvl": 22,
+      "material": "Vane table silver",
+      "locked": [{"stat": "dex", "share": 0.55}, {"stat": "attack_power", "share": 0.45}],
+      "signature": "malrik_three_courses",
+      "prefixes": 0,
+      "suffixes": 1,
+      "pool_tags": ["skirmisher", "dual"]
+    },
+    {
+      "id": "malrik_signet",
+      "name": "Signet of the Feast",
+      "source": "steward_malrik",
+      "base": "signet",
+      "rarity": "rare",
+      "ilvl": 22,
+      "material": "Blackened banquet silver",
+      "locked": [{"stat": "res", "share": 0.45}, {"stat": "spell_power", "share": 0.55}],
+      "signature": "malrik_guest_right",
+      "prefixes": 0,
+      "suffixes": 1,
+      "pool_tags": ["grace", "ward"]
+    },
     {
       "id": "ironmaw_greatsword",
       "name": "Ironmaw's Jagged Greatsword",
