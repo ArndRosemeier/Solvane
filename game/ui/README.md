@@ -37,16 +37,18 @@ for creatures) for the painted style.
   braided grey beard, ...> (keep the face, skin colour, eyes, hair and features exactly), as an
   adventurer in worn leather and a simple cloak, head and shoulders, three-quarter view, warm
   low sun from the side, soft dark painterly background, in the same painterly style as the
-  second picture. Square, centred. No text, no frame." `combat_hud::portrait_for(people)` uses
-  them (party frames, a player as target, a player with no portrait of their own).
+  second picture. Square, centred. No text, no frame." These cover party members, players
+  without an individual painting, and the actual people of dressed humanoid variants.
 - `img/portraits/creatures/<model>.webp`: one per creature model in `data/looks/creatures.json`,
   from AssetGenerator's `assets/sources/<model>/concept.jpg`. Prompt: "A painted fantasy game
   portrait of THIS creature from the first picture (keep its species, face, markings, ornaments
   and colours exactly), head and shoulders, three-quarter view facing slightly left, warm low
   light from the side, soft dark painterly background, in the same painterly style as the
   second picture. Square, centred. No text, no frame." (Ashpelt adds its grey fur and slate-blue
-  paint; the bone cackler keeps its antlered skull.) The target frame shows the portrait of the
-  model the mob wears, else `img/po_gnoll.webp`. A new creature model needs one.
+  paint; the bone cackler keeps its antlered skull.) `combat_hud::Portraits` indexes portraits
+  at load time. The target frame prefers the exact model, then art named for the creature ID,
+  then its people's portrait. If none exists it shows a gold target reticle
+  (`icons/abilities/ranger/hunters_mark.webp`). Add a painting under the model ID to replace it.
 
 ## The augment screen (2026-12-10)
 

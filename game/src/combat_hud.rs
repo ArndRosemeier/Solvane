@@ -14,7 +14,7 @@
 //!
 //! Icons: where `data/looks/items.json` says (`ui/icons/abilities/<class>/<id>.webp`),
 //! else the mock's `ui/img/ab_<id>.webp`, else the socket stays empty.
-//! Portraits: [`portrait_for`] (people), `img/portraits/creatures/<model>.webp`.
+//! Portraits are indexed during loading from `img/portraits/`.
 
 use crate::bodies::con_rgb;
 use crate::numbers::{NumberKind, Numbers};
@@ -54,6 +54,8 @@ pub struct HudInput<'a> {
     pub auto_key: &'a str,
     /// The model the target wears (`creature_redjaw_gnoll`), for its portrait.
     pub target_model: Option<&'a str>,
+    /// The people of a dressed humanoid, from the actual variant on screen.
+    pub target_people: Option<&'a str>,
     /// Seconds since the game started (the controls line fades after 10 s).
     pub time_s: f32,
 }
@@ -75,14 +77,44 @@ pub struct HudOut {
     pub auto_attack: bool,
 }
 
-/// A portrait for a player of `people` (`races.json` id): the painted one in
-/// `img/portraits/people/`, else the mock's. Relative to `ui_dir`.
-pub fn portrait_for(ui_dir: &Path, people: &str) -> String {
-    let made = format!("img/portraits/people/{people}.webp");
-    if ui_dir.join(&made).exists() {
-        made
-    } else {
-        "img/po_player.webp".into()
+/// A gold reticle for missing art. A missing face says nothing about species.
+const RETICLE: &str = "icons/abilities/ranger/hunters_mark.webp";
+
+/// Resolve faces only via Portraits::target. Mutate only via Portraits::load.
+struct Portraits {
+    people: BTreeMap<String, String>,
+    creatures: BTreeMap<String, String>,
+    players: BTreeMap<String, String>,
+}
+
+impl Portraits {
+    fn load(ui_dir: &Path) -> Self {
+        let index = |folder: &str| {
+            let path = format!("img/portraits/{folder}");
+            let mut found = BTreeMap::new();
+            if let Ok(files) = std::fs::read_dir(ui_dir.join(&path)) {
+                for file in files.flatten() {
+                    let name = file.file_name();
+                    if let Some(key) = name.to_str().and_then(|n| n.strip_suffix(".webp")) {
+                        found.insert(key.to_string(), format!("{path}/{key}.webp"));
+                    }
+                }
+            }
+            found
+        };
+        Self {
+            people: index("people"),
+            creatures: index("creatures"),
+            players: index("player"),
+        }
+    }
+
+    fn target(&self, model: Option<&str>, creature: Option<&str>, people: Option<&str>) -> &str {
+        model
+            .and_then(|m| self.creatures.get(m))
+            .or_else(|| creature.and_then(|id| self.creatures.get(id)))
+            .or_else(|| people.and_then(|id| self.people.get(id)))
+            .map_or(RETICLE, String::as_str)
     }
 }
 
@@ -131,7 +163,8 @@ pub struct CombatHud {
     /// Last displayed state, only to announce changes in the log.
     was_meditating: bool,
     /// The player's portrait, relative to the skin's folder.
-    pub portrait: String,
+    portrait: String,
+    portraits: Portraits,
     /// Where Solvane's icons are (`data/looks/items.json`).
     pub items: Option<crate::items_look::ItemLooks>,
     /// HUD parts that hide out of combat (`data/ui.json` hud.hide_out_of_combat).
@@ -158,10 +191,22 @@ impl CombatHud {
             log: vec![],
             calm_s: 99.0,
             was_meditating: false,
-            portrait: portrait_for(ui_dir, "human"),
+            portrait: RETICLE.into(),
+            portraits: Portraits::load(ui_dir),
             items: None,
             hide_out_of_combat: hide_list(ui_dir),
         })
+    }
+
+    /// Prefer the player's own painting over the one for their people.
+    pub fn set_player_portrait(&mut self, model: Option<&str>, people: &str) {
+        self.portrait = model
+            .and_then(|m| self.portraits.players.get(m))
+            .map_or_else(
+                || self.portraits.target(None, None, Some(people)),
+                String::as_str,
+            )
+            .to_owned();
     }
 
     /// Prime the skin's procedural textures on the loading frame. Its cache
@@ -195,7 +240,16 @@ impl CombatHud {
                 ..Default::default()
             },
         );
-        ui.preload(&[BEADS])
+        let paths: Vec<_> = self
+            .portraits
+            .people
+            .values()
+            .chain(self.portraits.creatures.values())
+            .chain(self.portraits.players.values())
+            .map(String::as_str)
+            .chain([RETICLE, BEADS])
+            .collect();
+        ui.preload(&paths)
     }
 
     pub fn say(&mut self, line: String, style: &'static str) {
@@ -328,23 +382,15 @@ impl CombatHud {
             })
             .collect();
         let target_image = v.target.as_ref().map(|t| {
-            if let Some(model) = input.target_model {
-                let made = format!("img/portraits/creatures/{model}.webp");
-                if self.dir.join(&made).exists() {
-                    return made;
-                }
+            if t.unit == v.unit {
+                return self.portrait.as_str();
             }
-            match (&t.people, t.foe) {
-                (Some(p), _) => portrait_for(&self.dir, p),
-                (None, true) => "img/po_gnoll.webp".into(),
-                (None, false) => self.portrait.clone(),
-            }
+            self.portraits.target(
+                input.target_model,
+                t.creature.as_ref().map(|(id, _)| id.as_str()),
+                t.people.as_deref().or(input.target_people),
+            )
         });
-        let party_images: Vec<String> = input
-            .party
-            .iter()
-            .map(|m| portrait_for(&self.dir, &m.people))
-            .collect();
         let ui = frame.ui.skin(&self.skin, frame.time).design_height(900.0);
         let w = ui.size().x;
         let cx = w * 0.5;
@@ -417,12 +463,12 @@ impl CombatHud {
 
         // The party under the player (F2..F5 order).
         if show_party {
-            for (i, (m, img)) in input.party.iter().zip(&party_images).enumerate().take(5) {
+            for (i, m) in input.party.iter().enumerate().take(5) {
                 let hit = ui.portrait(
                     ("party", m.unit),
                     pos2(80.0, party_y + i as f32 * 112.0),
                     &Portrait {
-                        image: Some(img.as_str()),
+                        image: Some(self.portraits.target(None, None, Some(&m.people))),
                         radius: 30.0,
                         health: if m.dead { 0.0 } else { m.health },
                         power: m.power,
@@ -494,7 +540,7 @@ impl CombatHud {
                     name: &t.name,
                     name_color: Some(Color32::from_rgb(r, g, b)),
                     subtitle: &sub,
-                    image: target_image.as_deref(),
+                    image: target_image,
                     health: t.health,
                     cast: t.cast.as_ref().map(|(n, p)| (n.as_str(), *p)),
                     target_of_target: t.target_of_target.as_deref().filter(|_| show_tot),
@@ -840,9 +886,48 @@ mod tests {
     }
 
     #[test]
-    fn portraits_fall_back_to_the_mock() {
-        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("ui");
-        assert_eq!(portrait_for(&dir, "orc"), "img/portraits/people/orc.webp");
-        assert_eq!(portrait_for(&dir, "no_such_people"), "img/po_player.webp");
+    fn target_portraits_use_the_actual_model_then_kind_or_people_then_a_reticle() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+        let portraits = Portraits::load(&root.join("ui"));
+        let looks =
+            crate::encounters::CreatureLooks::load(&root.join("../data/looks/creatures.json"))
+                .unwrap();
+        let image = |kind, variant: usize| {
+            let model = &looks.models_of(kind).unwrap()[variant];
+            portraits.target(Some(model), Some(kind), None)
+        };
+        assert_eq!(
+            image("redjaw_scout", 0),
+            "img/portraits/creatures/creature_redjaw_gnoll.webp"
+        );
+        assert_eq!(
+            image("redjaw_scout", 1),
+            "img/portraits/creatures/creature_redjaw_gnoll_ashpelt.webp"
+        );
+        assert_eq!(
+            image("redjaw_pup", 0),
+            "img/portraits/creatures/creature_redjaw_pup.webp"
+        );
+        for kind in ["wharf_rat", "warthog_piglet", "grey_timber_wolf"] {
+            let path = image(kind, 0);
+            assert!(
+                !path.contains("gnoll") && !path.contains("player"),
+                "{kind} got {path}"
+            );
+        }
+        assert_eq!(
+            portraits.target(None, None, Some("elf")),
+            "img/portraits/people/elf.webp"
+        );
+        assert_eq!(
+            portraits.target(Some("guard#2"), None, Some("orc")),
+            "img/portraits/people/orc.webp"
+        );
+        assert_eq!(
+            portraits.target(Some("missing"), Some("missing"), None),
+            RETICLE
+        );
+        assert_eq!(portraits.target(None, None, Some("missing")), RETICLE);
+        assert!(root.join("ui").join(RETICLE).is_file());
     }
 }

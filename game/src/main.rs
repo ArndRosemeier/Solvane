@@ -2472,17 +2472,8 @@ fn prepare_play(
     let mut lens_on = false;
     let style_holds = book.holds.get(style_key(style)).copied();
     let mut items_check = ItemsCheck::default();
-    // The player's painted portrait: one made from this model's face, else its people's.
-    // A made character has its own face: its people's portrait.
-    let made = match rig.file.as_str() {
-        _ if character.is_some() => None,
-        f => f
-            .strip_suffix(".glb")
-            .map(|n| format!("img/portraits/player/{n}.webp")),
-    };
-    combat_hud.portrait = made
-        .filter(|p| root().join("ui").join(p).exists())
-        .unwrap_or_else(|| solvane_game::combat_hud::portrait_for(&root().join("ui"), &kit.race));
+    let player_model = rig.file.strip_suffix(".glb").filter(|_| character.is_none());
+    combat_hud.set_player_portrait(player_model, &kit.race);
     // Damage and healing numbers rising from whoever was hit (data/ui.json:
     // on by default); SOLVANE_NUMBERS=off hides them, =on shows them.
     let feedback = &rules.ui.damage_feedback;
@@ -5137,8 +5128,10 @@ fn prepare_play(
             let target_model = v
                 .target
                 .as_ref()
-                .and_then(|t| mob_bodies.get(&t.unit))
-                .map(|b| b.model.as_str());
+                .and_then(|t| {
+                    mob_bodies.get(&t.unit).map(|b| b.model.as_str())
+                        .or_else(|| pets.model(t.unit))
+                });
             let hud_t0 = std::time::Instant::now();
             // Each socket of the bar shown, as an index into the view's abilities.
             let bar_at: Vec<Option<usize>> = bar_ids
@@ -5163,6 +5156,7 @@ fn prepare_play(
                     switch_key: keys.get(Action::SwitchBar).as_str(),
                     auto_key: keys.get(Action::AutoAttack).as_str(),
                     target_model,
+                    target_people: target_model.and_then(|m| humanoids.people_of(m)),
                     time_s: host.time_s(),
                 },
             );
