@@ -1700,7 +1700,7 @@ fn place_kind(p: &MapPlace) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{sorted_people, MapPerson, Role};
+    use super::{person_tip, sorted_people, MapPerson, Role};
     use solvane_rules::quests::QuestBook;
     use solvane_rules::Rules;
     use std::path::PathBuf;

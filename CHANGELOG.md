@@ -2,6 +2,7 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 ## 0.382 (2026-12-14)
+- The website cover fills ultrawide screens without cutting off the cloak. (#430)
 - Cassia Rook buys from outsiders at Valenport market. The other merchants point rejected customers her way. Both maps identify independent buyers. (#432)
 - Valenport rewards clearing bandits and undead on its doorstep. The combat log shows each actual standing change in colour with a signed amount. Hover to read more lines. (#432)
 - Engine 0.327 lets grounded birds scatter while the last flock member lands, even on uneven ground. (Engine #412)
