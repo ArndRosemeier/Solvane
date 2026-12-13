@@ -404,8 +404,9 @@ pub struct RankLoot {
     pub item_chance: f32,
     /// How many items when it does: [min, max].
     pub items: [u32; 2],
-    pub coin_chance: f32,
-    /// Multiplies the coin curve.
+    /// Share of the rank's value paid directly to the ordinary loot owner.
+    pub(crate) purse_share: f32,
+    /// Multiplies the level curve for both purses and trophies.
     pub coin: f32,
     pub rarity: BTreeMap<Rarity, f32>,
 }
@@ -438,8 +439,8 @@ pub struct FamilyLoot {
     /// What its trophy is called (a pelt, a fang, gear-scrap).
     #[serde(default)]
     pub trophy: String,
-    /// Carries coin (animals and constructs do not).
-    pub coin: bool,
+    /// Validated against family tags at load. Read via RankLoot::purse.
+    pub(crate) coin: bool,
     /// Chance of a trophy (pelt, fang, gear-scrap): vendor value and crafting material.
     pub trophy_chance: f32,
     #[serde(default = "one")]
@@ -556,7 +557,7 @@ pub struct SeededDef {
 pub struct LootFile {
     pub note: String,
     pub ranks: BTreeMap<Rank, RankLoot>,
-    /// Copper a Standard mob of level L carries (× rank coin × spread).
+    /// Base copper at level L, before the rank multiplier and purse share.
     pub coin: Curve,
     pub coin_spread: [f32; 2],
     pub dungeon: DungeonLoot,
