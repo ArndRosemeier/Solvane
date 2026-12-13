@@ -1,6 +1,10 @@
 # Changelog
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
+## 0.375 (2026-12-13)
+- Combat mana recovers half as fast for standard casters. Bards keep their song rate. Rest, meditation and spell costs are unchanged. (#417)
+- Summoned pets have less health. Earth holds the line, Air interrupts, Water deals sustained damage and the fragile Fire elemental burns attackers for twice as much with Flame Barbs. (#417)
+
 ## 0.374 (2026-12-13)
 - **The unfinished reflection.** The Enchanter calls a hovering mirror. A translucent glass duelist reaches through its gilded frame to strike. New portrait, summon icon and sound cues. (#414)
 

@@ -3,7 +3,7 @@
   "flow": {
     "floor": 0.05,
     "instant_s": 0.4,
-    "combat_cap": 8.0,
+    "combat_cap": 4.0,
     "meditation_pct": 0.04,
     "dr_kinds": ["root", "silence", "mez", "charm"]
   },
