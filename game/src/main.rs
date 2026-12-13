@@ -68,7 +68,7 @@ use solvane_game::title::{Title, TitleOut};
 use solvane_game::top_bar::{self, TopBar, Window};
 use solvane_game::townsfolk::{Folk, FolkSpec};
 use solvane_game::wildlife::Wildlife;
-use solvane_game::world_map::{Charting, MapPerson, MapUi, MapView, Role as MapRole};
+use solvane_game::world_map::{Charting, MapPerson, MapUi, MapView};
 use solvane_game::{item_view, land, view};
 use solvane_rules::bars;
 use solvane_rules::fight::{Cause, FightEvent};
@@ -2320,6 +2320,7 @@ fn prepare_play(
         }
     };
     let style = rules.class(&kit.class).map_err(bad)?.weapon.style;
+    let my_hall = rules.hall_of(&kit.class).map(|(id, _)| id);
     // Portal spells ask where to go before they are cast.
     // (The GM gate is one: its places are the destinations ready to test.)
     let portal_spells: BTreeSet<String> = rules
@@ -2492,7 +2493,7 @@ fn prepare_play(
     solvane_game::camps::block(&mut walk, &camp_plans);
     solvane_game::pockets::block(&mut walk, &pockets_plan);
     let walk = Arc::new(walk);
-    host.set_walk_map(walk.clone());
+    host.set_walk_map(walk, Some(map_towns.clone()));
     // The bot keeps a wider berth than mobs (its turns are not exact).
     let mut berth = WalkMap::from_area(&area, [b[0], b[1], b[2], b[3]], 0.9);
     solvane_game::camps::block(&mut berth, &camp_plans);
@@ -4145,6 +4146,12 @@ fn prepare_play(
                 let tall = creature_models.models[&mb.model].height_m;
                 f.y = map_towns.body_y(f.to_array(), tall);
             }
+            // Animate the stride actually taken when a loose prop holds the body.
+            let speed = if held {
+                (f.x - mb.feet.x).hypot(f.z - mb.feet.z) / frame.dt.max(1e-3)
+            } else {
+                o.velocity[0].hypot(o.velocity[2])
+            };
             mb.feet = f;
             let scale = creature_models.models[&mb.model].scale;
             world.set_place(
@@ -4156,7 +4163,6 @@ fn prepare_play(
             if !host.is_mirror() {
                 host.report_mob(u, f.to_array(), held);
             }
-            let speed = o.velocity[0].hypot(o.velocity[2]);
             world.set_anim_value(mb.entity, "speed", speed)?;
             let alive = host.fight().unit(u).alive();
             world.set_anim_flag(mb.entity, "dead", !alive)?;
@@ -5184,13 +5190,7 @@ fn prepare_play(
                 .collect();
             let people: Vec<MapPerson> = (folk.givers().iter())
                 .filter(|g| (g.feet.x - feet.x).hypot(g.feet.z - feet.z) < 520.0)
-                .filter_map(|g| {
-                    Some(MapPerson {
-                        at: [g.feet.x, g.feet.z],
-                        name: g.name.as_str(),
-                        role: MapRole::of(&quest_book, &g.id)?,
-                    })
-                })
+                .filter_map(|g| MapPerson::new(&quest_book, &g.id, [g.feet.x, g.feet.z], my_hall))
                 .collect();
             let walk = view::hud(&host, who);
             let mv = MapView {

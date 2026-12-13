@@ -217,7 +217,13 @@ struct MapTown {
     reach: f32,
     planned: OnceLock<Option<Arc<Planned>>>,
     /// Like the immutable plan, survives visual eviction. Mutate only via MapTowns::prepare.
-    cover: OnceLock<crate::space::TownCover>,
+    cover: OnceLock<PreparedCover>,
+}
+
+// Mutate only via MapTowns::prepare. Both queries see exactly the same town.
+struct PreparedCover {
+    sight: crate::space::TownCover,
+    walk: Arc<crate::nav::WalkMap>,
 }
 
 /// Every settlement of the map that Engine builds as a town, planned on
@@ -415,16 +421,30 @@ impl MapTowns {
             if let Some(h) = &art {
                 solids.extend(h.cover());
             }
-            crate::space::TownCover::new(solids)
+            let walk = crate::nav::WalkMap::town(&solids, |x, z| {
+                self.ground_under([x, self.land.height(x, z), z])
+            });
+            PreparedCover {
+                sight: crate::space::TownCover::new(solids),
+                walk: Arc::new(walk),
+            }
         });
         Ok((town, art, lights))
+    }
+
+    /// Never start or wait for a town build in a mob's movement order.
+    pub(crate) fn walk_at(&self, [x, z]: [f32; 2]) -> Option<&Arc<crate::nav::WalkMap>> {
+        self.towns.iter().find_map(|t| {
+            let map = &t.cover.get()?.walk;
+            map.inside(x, z).then_some(map)
+        })
     }
 
     /// A sight query never starts or waits for town preparation.
     pub(crate) fn blocks_sight(&self, a: Vec3, b: Vec3) -> bool {
         self.towns
             .iter()
-            .any(|t| t.cover.get().is_some_and(|c| c.blocks(a, b)))
+            .any(|t| t.cover.get().is_some_and(|c| c.sight.blocks(a, b)))
     }
 
     /// The plan of the town at the map place `id` (planned on first use).
@@ -1500,6 +1520,57 @@ mod tests {
         assert!(grain > 100, "only {grain} grain points");
         assert!(farmed > grain, "{farmed} farmed points");
         assert!(towns.paint(cx + 3000.0, cz + 3000.0).is_none());
+    }
+
+    #[test]
+    #[ignore = "slow: builds Veridia with pockets and the walled town plans"]
+    fn veridia_approaches_and_field_tracks_clear_the_actual_walls() {
+        use engine::settlement::{town::StreetKind, town_wall::lane_clear};
+        use solvane_areas::pockets::PocketPlan;
+        let data = Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
+        let land =
+            crate::land::game_continent(&data, crate::land::game_area().unwrap(), 8.).unwrap();
+        let pockets = PocketPlan::load(&data, "veridia", &land).unwrap();
+        let land = Arc::new(land.with_pockets(Arc::new(pockets)));
+        let towns = MapTowns::new(land.clone());
+        let mut approaches = 0;
+        for place in &land.map.places {
+            if place.wall.is_none() && place.size.as_deref() != Some("capital") {
+                continue;
+            }
+            let town = towns.plan_of(&place.id).unwrap();
+            let wall = town.plan.wall.as_ref().unwrap();
+            let name = &place.id;
+            let radius = place.footprint_m.unwrap_or(120.) as f64;
+            // Map paint follows the country road. A gate on a different
+            // generated street is no help to someone following those ruts.
+            for dir in road_dirs(&land.map, place, radius * 1.15) {
+                let (x, z) = (place.at[0] as f64, place.at[1] as f64);
+                let end = [x + 2. * radius * dir.cos(), z + 2. * radius * dir.sin()];
+                assert!(
+                    lane_clear(wall, &[x, z, end[0], end[1]], 0.6),
+                    "{name} at {dir}"
+                );
+                approaches += 1;
+            }
+            for g in &wall.gates {
+                let street = &town.plan.streets[g.road];
+                assert!(lane_clear(wall, &street.pts, 0.6), "{name} gate {}", g.road);
+            }
+            let mut tracks = 0;
+            for street in &town.plan.streets {
+                if street.kind == StreetKind::Path {
+                    assert!(
+                        lane_clear(wall, &street.pts, street.width / 2. + 0.6),
+                        "{name} field track {:?}",
+                        street.pts
+                    );
+                    tracks += 1;
+                }
+            }
+            assert!(tracks > 0, "{name} lost all field paths");
+        }
+        assert!(approaches >= 6);
     }
 
     #[test]

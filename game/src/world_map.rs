@@ -19,6 +19,7 @@ use engine::prelude::*;
 use engine::ui_skin::{Glyph, Window};
 use solvane_areas::world::WorldMap;
 use solvane_rules::chart::Chart;
+use solvane_rules::quests::{Person, QuestBook};
 use std::collections::{HashMap, VecDeque};
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{channel, Receiver, Sender};
@@ -542,15 +543,48 @@ pub struct MapView<'a> {
 }
 
 /// A named person on the map and minimap.
+/// Construct only via MapPerson::new so both maps show the same personal marker.
 pub struct MapPerson<'a> {
-    pub at: [f32; 2],
-    pub name: &'a str,
-    pub role: Role,
+    at: [f32; 2],
+    name: &'a str,
+    role: Role,
+    my_trainer: bool,
+}
+
+impl<'a> MapPerson<'a> {
+    pub fn new(book: &'a QuestBook, id: &str, at: [f32; 2], my_hall: Option<&str>) -> Option<Self> {
+        let person = book.person(id)?;
+        Some(Self {
+            at,
+            name: &person.name,
+            role: Role::of(book, person)?,
+            // Only trainers have halls. Keep the highlight even if a master gives quests.
+            my_trainer: my_hall.is_some() && person.hall.as_deref() == my_hall,
+        })
+    }
+
+    /// The lit brass stud crowns the familiar pin without adding a clickable widget.
+    fn draw(&self, ui: &engine::ui_skin::SkinUi, p: Pos2, size: f32, hover: Option<Pos2>) -> bool {
+        let size = if self.my_trainer {
+            (size + 4.0).max(20.0)
+        } else {
+            size
+        };
+        let crown = p - vec2(0.0, size * 0.5);
+        if self.my_trainer {
+            ui.pips(crown, 1, 1);
+        }
+        person_pin(ui, p, self.role, size, 1.0);
+        hover.is_some_and(|h| {
+            (h - p).length() < (size * 0.5).max(9.0)
+                || (self.my_trainer && (h - crown).length() < 7.0)
+        })
+    }
 }
 
 /// What a named person is there for, as the map shows it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Role {
+enum Role {
     /// Gives or takes back a quest: the gold quest mark.
     Quest,
     Merchant,
@@ -564,11 +598,10 @@ pub enum Role {
 impl Role {
     /// A person's role from the quest book (quests win over trade, trade
     /// over a service). None: nobody the map shows.
-    pub fn of(book: &solvane_rules::quests::QuestBook, id: &str) -> Option<Role> {
-        if book.gives_quests(id) {
+    fn of(book: &QuestBook, p: &Person) -> Option<Role> {
+        if book.gives_quests(&p.id) {
             return Some(Role::Quest);
         }
-        let p = book.person(id)?;
         if p.trade.is_some() {
             return Some(Role::Merchant);
         }
@@ -582,7 +615,7 @@ impl Role {
     }
 
     /// The pin picture (`game/ui/img/map/npc`); None for the quest mark.
-    pub fn icon(self) -> Option<&'static str> {
+    fn icon(self) -> Option<&'static str> {
         Some(match self {
             Role::Quest => return None,
             Role::Merchant => "img/map/npc/merchant.webp",
@@ -594,7 +627,7 @@ impl Role {
     }
 
     /// What the tooltip says they do.
-    pub fn noun(self) -> &'static str {
+    fn noun(self) -> &'static str {
         match self {
             Role::Quest => "quest",
             Role::Merchant => "merchant",
@@ -605,7 +638,7 @@ impl Role {
         }
     }
 
-    pub const ALL: [Role; 6] = [
+    const ALL: [Role; 6] = [
         Role::Quest,
         Role::Merchant,
         Role::Trainer,
@@ -623,16 +656,20 @@ fn person_pin(ui: &engine::ui_skin::SkinUi, p: Pos2, role: Role, size: f32, alph
     }
 }
 
-/// People in drawing order: quest givers last, on top.
+/// Give quests priority over other services, then keep your trainer visible in a crowd.
 fn sorted_people<'a>(people: &'a [MapPerson<'a>]) -> Vec<&'a MapPerson<'a>> {
     let mut list: Vec<&MapPerson> = people.iter().collect();
-    list.sort_by_key(|m| m.role == Role::Quest);
+    list.sort_by_key(|m| (m.my_trainer, m.role == Role::Quest));
     list
 }
 
 /// The tooltip line for a person.
 fn person_tip(m: &MapPerson) -> String {
-    format!("{} ({})", m.name, m.role.noun())
+    let noun = match (m.my_trainer, m.role) {
+        (true, Role::Trainer) => "your guild master",
+        _ => m.role.noun(),
+    };
+    format!("{} ({noun})", m.name)
 }
 
 /// The minimap's zoom steps: metres from its middle to its rim.
@@ -922,14 +959,11 @@ impl MapUi {
                 }
             }
         }
-        // Quest marks last, so they sit on top.
         let pin = [20.0, 18.0, 16.0][self.mini_zoom];
         for m in sorted_people(v.people) {
-            if let Some(p) = to(m.at) {
-                person_pin(&ui, p, m.role, pin, 1.0);
-                if hover.is_some_and(|h| (h - p).length() < 9.0) {
-                    tip = Some((p, person_tip(m)));
-                }
+            let Some(p) = to(m.at) else { continue };
+            if m.draw(&ui, p, pin, hover) {
+                tip = Some((p, person_tip(m)));
             }
         }
         for f in v.foes {
@@ -1239,11 +1273,8 @@ impl MapUi {
         let pin = (8.0 + zoom * 2.4).min(24.0);
         for m in sorted_people(v.people) {
             let p = to_ui(m.at);
-            if vp.contains(p) {
-                person_pin(&ui, p, m.role, pin, 1.0);
-                if hover.is_some_and(|h| (h - p).length() < 9.0) {
-                    use_tip = Some((p, person_tip(m)));
-                }
+            if vp.contains(p) && m.draw(&ui, p, pin, hover) {
+                use_tip = Some((p, person_tip(m)));
             }
         }
         // The party and you.
@@ -1525,7 +1556,7 @@ fn place_kind(p: &MapPlace) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::Role;
+    use super::{sorted_people, MapPerson, Role};
     use solvane_rules::quests::QuestBook;
     use solvane_rules::Rules;
     use std::path::PathBuf;
@@ -1539,14 +1570,30 @@ mod tests {
         let book = QuestBook::load(root.join("../data/world/veridia/quests.json"), &rules).unwrap();
         for p in book.all_people() {
             assert!(
-                Role::of(&book, &p.id).is_some(),
+                MapPerson::new(&book, &p.id, [0.0; 2], None).is_some(),
                 "{} has nothing the map shows",
                 p.id
             );
         }
-        assert_eq!(Role::of(&book, "urda_redclay"), Some(Role::Quest));
-        assert_eq!(Role::of(&book, "ghorza_ironhide"), Some(Role::Merchant));
-        assert_eq!(Role::of(&book, "warmaster_drogg"), Some(Role::Trainer));
+        let pin = |id: &str, class: &str| {
+            let hall = rules.hall_of(class).map(|(key, _)| key);
+            MapPerson::new(&book, id, [0.0; 2], hall).unwrap()
+        };
+        let quest = pin("urda_redclay", "warrior");
+        let merchant = pin("ghorza_ironhide", "warrior");
+        let master = pin("warmaster_drogg", "warrior");
+        assert_eq!(quest.role, Role::Quest);
+        assert_eq!(merchant.role, Role::Merchant);
+        assert_eq!(master.role, Role::Trainer);
+        assert!(master.my_trainer);
+        assert!(pin("warmaster_drogg", "monk").my_trainer);
+        assert!(!pin("warmaster_drogg", "wizard").my_trainer);
+        assert!(!pin("warmaster_drogg", "unknown").my_trainer);
+        assert!(!pin("ghorza_ironhide", "unknown").my_trainer);
+        let crowd = [master, quest, merchant];
+        let sorted = sorted_people(&crowd);
+        assert!(sorted[2].my_trainer);
+        assert_eq!(sorted[1].role, Role::Quest);
         for r in Role::ALL {
             if let Some(img) = r.icon() {
                 assert!(root.join("ui").join(img).is_file(), "{img} missing");

@@ -12,7 +12,7 @@ use solvane_game::{
     intent::{Intent, PlayerId},
     life_camps,
     towns::MapTowns,
-    townsfolk::post_spot,
+    townsfolk::town_posts,
 };
 use solvane_rules::{
     fight::FightEvent,
@@ -597,9 +597,8 @@ fn main() -> Result<(), String> {
         let mut h = Host::new(rules, OpenGround, area.region_name(), area.sites())
             .with_world_map(map.clone());
         let town_plan = towns.plan_of(town).unwrap();
-        for p in book.people_of(town) {
-            let xz = post_spot(&town_plan.plan, &p.post)
-                .ok_or_else(|| format!("{} missing {}", town, p.post))?;
+        for (p, at) in town_posts(&town_plan.plan, &book, town)? {
+            let xz = at.spot;
             h.set_quest_person(&p.id, [xz[0] as f32, 0., xz[1] as f32]);
         }
         h.set_quests(book.clone());

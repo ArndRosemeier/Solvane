@@ -3,7 +3,7 @@
 //! them. Mobs chase and walk home along it; the demo bot plans its walk
 //! with it.
 //!
-//! Engine-free, built from the same pieces `land::spawn_pieces` makes solid
+//! Field maps are built from the same pieces `land::spawn_pieces` makes solid
 //! (boxes, cylinders and low arches), so it agrees with what the player
 //! bumps into there. Trees and rocks are not on it (the scattered ones
 //! stream in with their tiles): they are Engine solids, and a body slides
@@ -11,12 +11,16 @@
 
 use solvane_areas::data::PartShape;
 use solvane_areas::{Area, Piece};
+use solvane_rules::fight::UnitId;
 use std::cmp::Reverse;
-use std::collections::BinaryHeap;
+use std::collections::{BTreeMap, BinaryHeap, HashMap, VecDeque};
+use std::sync::Arc;
 
 /// Grid cell, metres.
 pub const CELL_M: f32 = 0.5;
 
+/// Field pieces or a prepared town's ground-level obstacles.
+/// Mutate only via WalkMap's construction methods before publication.
 pub struct WalkMap {
     min: [f32; 2],
     nx: usize,
@@ -25,6 +29,53 @@ pub struct WalkMap {
 }
 
 impl WalkMap {
+    /// On the town worker, rasterize the very same boxes as combat sight.
+    /// World::slide ignores tilted stairs, low steps and overhead beams too.
+    pub(crate) fn town(
+        boxes: &[engine::settlement::solids::SolidBox],
+        floor: impl Fn(f32, f32) -> f32,
+    ) -> Self {
+        use engine::glam::Vec2;
+        use engine::solids::Solid;
+        let mut lo = Vec2::splat(f32::INFINITY);
+        let mut hi = -lo;
+        let mut walls = Vec::new();
+        for b in boxes.iter().filter(|b| b.pitch_deg.abs() <= 1.) {
+            let at = b.center.map(|v| v as f32);
+            let wall = Solid::cuboid(at, b.half.map(|v| v as f32), b.yaw_deg as f32);
+            if wall.stops_feet_at(floor(at[0], at[2])) {
+                let (a, b) = wall.bounds_xz();
+                lo = lo.min(a);
+                hi = hi.max(b);
+                walls.push(wall);
+            }
+        }
+        if walls.is_empty() {
+            return Self::open([0.; 4]);
+        }
+        // Room to go around the outermost fence.
+        let mut grid = Self::open([
+            lo.x.floor() - 8.,
+            lo.y.floor() - 8.,
+            hi.x.ceil() + 8.,
+            hi.y.ceil() + 8.,
+        ]);
+        let r = crate::land::BODY_RADIUS_M + 0.1;
+        for wall in walls {
+            let (a, b) = wall.bounds_xz();
+            let (i0, j0) = grid.cell(a.x - r, a.y - r);
+            let (i1, j1) = grid.cell(b.x + r, b.y + r);
+            for j in j0..=j1 {
+                for i in i0..=i1 {
+                    if wall.push_out(Vec2::from(grid.centre(i, j)), r).is_some() {
+                        grid.blocked[j * grid.nx + i] = true;
+                    }
+                }
+            }
+        }
+        grid
+    }
+
     /// The walk map of `area` within `[x0, z0, x1, z1]`, pieces grown by
     /// `radius_m` (the walker's half width).
     pub fn from_area(area: &Area, rect: [f32; 4], radius_m: f32) -> Self {
@@ -120,7 +171,7 @@ impl WalkMap {
         )
     }
 
-    fn inside(&self, x: f32, z: f32) -> bool {
+    pub(crate) fn inside(&self, x: f32, z: f32) -> bool {
         x >= self.min[0]
             && z >= self.min[1]
             && x < self.min[0] + self.nx as f32 * CELL_M
@@ -186,8 +237,38 @@ impl WalkMap {
         if self.clear(from, to) {
             return Some(vec![to]);
         }
+        let mut search = self.begin(from, to)?;
+        self.advance(&mut search, max_cells)
+    }
+
+    fn begin(&self, from: [f32; 2], to: [f32; 2]) -> Option<Search> {
         let start = self.open_near(from[0], from[1])?;
         let goal = self.open_near(to[0], to[1])?;
+        let k = start.1 * self.nx + start.0;
+        Some(Search {
+            from,
+            to,
+            goal,
+            cost: HashMap::from([(k, 0)]),
+            came: HashMap::new(),
+            open: BinaryHeap::from([Reverse((0, k))]),
+            seen: 0,
+        })
+    }
+
+    /// Keep a frontier across frames. No result with a non-empty frontier
+    /// means we are still searching, never permission to walk into a wall.
+    fn advance(&self, search: &mut Search, budget: usize) -> Option<Vec<[f32; 2]>> {
+        let Search {
+            from,
+            to,
+            goal,
+            cost,
+            came,
+            open,
+            seen,
+        } = search;
+        let (from, to, goal) = (*from, *to, *goal);
         let idx = |(i, j): (usize, usize)| j * self.nx + i;
         let h = |(i, j): (usize, usize)| {
             let (dx, dz) = (
@@ -196,22 +277,12 @@ impl WalkMap {
             );
             (dx.max(dz) + (std::f32::consts::SQRT_2 - 1.0) * dx.min(dz)) * 10.0
         };
-        let mut cost = std::collections::HashMap::new();
-        let mut came: std::collections::HashMap<usize, usize> = std::collections::HashMap::new();
-        let mut open = BinaryHeap::new();
-        cost.insert(idx(start), 0u32);
-        open.push(Reverse((h(start) as u32, idx(start))));
-        let mut seen = 0;
-        let mut found = false;
-        while let Some(Reverse((_, c))) = open.pop() {
+        for _ in 0..budget {
+            let Reverse((_, c)) = open.pop()?;
             if c == idx(goal) {
-                found = true;
-                break;
+                return Some(self.corners(from, to, c, came));
             }
-            seen += 1;
-            if seen > max_cells {
-                return None;
-            }
+            *seen += 1;
             let (i, j) = (c % self.nx, c / self.nx);
             let g = cost[&c];
             for (di, dj, step) in [
@@ -249,10 +320,17 @@ impl WalkMap {
                 }
             }
         }
-        if !found {
-            return None;
-        }
-        let mut cells = vec![idx(goal)];
+        None
+    }
+
+    fn corners(
+        &self,
+        from: [f32; 2],
+        to: [f32; 2],
+        last: usize,
+        came: &HashMap<usize, usize>,
+    ) -> Vec<[f32; 2]> {
+        let mut cells = vec![last];
         while let Some(&p) = came.get(cells.last().unwrap()) {
             cells.push(p);
         }
@@ -264,8 +342,10 @@ impl WalkMap {
                 [x, z]
             })
             .collect();
-        if let Some(last) = pts.last_mut() {
-            *last = to;
+        // A target against a wall can be in a padded cell. Keep the
+        // reachable endpoint instead of putting the last leg into masonry.
+        if self.inside(to[0], to[1]) && !self.blocked(to[0], to[1]) {
+            *pts.last_mut().unwrap() = to;
         }
         // Pull the string: keep only the corners.
         let mut out = vec![];
@@ -280,13 +360,176 @@ impl WalkMap {
             at = pts[far];
             k = far + 1;
         }
-        Some(out)
+        out
+    }
+}
+
+// Mutate only via WalkMap::advance.
+struct Search {
+    from: [f32; 2],
+    to: [f32; 2],
+    goal: (usize, usize),
+    cost: HashMap<usize, u32>,
+    came: HashMap<usize, usize>,
+    open: BinaryHeap<Reverse<(u32, usize)>>,
+    seen: usize,
+}
+
+// Mutate only via Routes::steer. A finished search with no corners means
+// hold position until the goal changes, even between two fight ticks.
+struct Detour {
+    map: Arc<WalkMap>,
+    goal: [f32; 2],
+    search: Option<Search>,
+    corners: VecDeque<[f32; 2]>,
+}
+
+/// Host-only steering. Keep path searches out of the per-frame mob snapshots.
+/// Mutate only via Routes::steer and Routes::clear.
+#[derive(Default)]
+pub(crate) struct Routes {
+    field: Option<Arc<WalkMap>>,
+    towns: Option<Arc<crate::towns::MapTowns>>,
+    detours: BTreeMap<UnitId, Detour>,
+}
+
+impl Routes {
+    pub(crate) fn new(field: Arc<WalkMap>, towns: Option<Arc<crate::towns::MapTowns>>) -> Self {
+        Self {
+            field: Some(field),
+            towns,
+            ..Self::default()
+        }
+    }
+
+    pub(crate) fn clear(&mut self, unit: UnitId) {
+        self.detours.remove(&unit);
+    }
+
+    pub(crate) fn active(&self, unit: UnitId) -> bool {
+        self.detours.contains_key(&unit)
+    }
+
+    pub(crate) fn steer(
+        &mut self,
+        unit: UnitId,
+        feet: [f32; 3],
+        want: [f32; 3],
+        goal: [f32; 3],
+        underground: bool,
+    ) -> [f32; 3] {
+        let at = [feet[0], feet[2]];
+        let step = [want[0], want[2]];
+        let goal = [goal[0], goal[2]];
+        if at == step && !self.active(unit) {
+            return want;
+        }
+        let map = self
+            .towns
+            .as_ref()
+            .filter(|_| !underground)
+            .and_then(|t| t.walk_at(at))
+            .or(self.field.as_ref());
+        // A fight gives us only one tick of lead. Once detouring, keep
+        // following corners between ticks until the whole way is clear.
+        let test = if self.active(unit) { goal } else { step };
+        let Some(map) = map.filter(|m| !m.clear(at, test)) else {
+            self.clear(unit);
+            return want;
+        };
+        let d = |a: [f32; 2], b: [f32; 2]| (a[0] - b[0]).hypot(a[1] - b[1]);
+        if self
+            .detours
+            .get(&unit)
+            .is_some_and(|r| !Arc::ptr_eq(map, &r.map) || d(goal, r.goal) > 1.5)
+        {
+            self.detours.remove(&unit);
+        }
+        let route = self.detours.entry(unit).or_insert_with(|| Detour {
+            map: map.clone(),
+            goal,
+            search: map.begin(at, goal),
+            corners: VecDeque::new(),
+        });
+        if let Some(mut search) = route.search.take() {
+            if let Some(path) = map.advance(&mut search, 128) {
+                route.corners = path.into();
+            } else if search.seen < 40_000 && !search.open.is_empty() {
+                route.search = Some(search);
+            }
+        }
+        while route.corners.front().is_some_and(|&p| d(at, p) < 0.1) {
+            route.corners.pop_front();
+        }
+        route
+            .corners
+            .front()
+            .map_or(feet, |p| [p[0], want[1], p[1]])
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn guard_walk_respects_open_gates_overhead_boxes_and_footprint() {
+        use engine::settlement::solids::SolidBox;
+        let panel = |x, y, half| SolidBox {
+            center: [x, y, 0.],
+            half,
+            yaw_deg: 0.,
+            pitch_deg: 0.,
+        };
+        let map = WalkMap::town(
+            &[
+                panel(-5., 1., [4., 1., 0.1]),
+                panel(5., 1., [4., 1., 0.1]),
+                panel(0., 3., [1., 0.5, 0.1]),
+                panel(0., 0., [1., 0.05, 1.]),
+            ],
+            |_, _| 0.,
+        );
+        assert!(map.clear([0., -2.], [0., 2.]));
+        assert!(
+            !map.clear([0.75, -2.], [0.75, 2.]),
+            "a shoulder hits the jamb"
+        );
+        let path = map.path([2., -2.], [2., 2.], 500).unwrap();
+        assert!(path.iter().any(|p| p[0].abs() < 0.5));
+        let short = map.path([3., -2.], [3., 0.], 500).unwrap();
+        let end = short.last().unwrap();
+        assert!(!map.blocked(end[0], end[1]), "no last step into masonry");
+    }
+
+    #[test]
+    fn guard_walk_holds_for_unreachable_targets_and_resumes_when_the_way_opens() {
+        let mut grid = WalkMap::open([-10., -10., 10., 10.]);
+        grid.block_box([0., 0.], [10., 1.], 0.);
+        let mut routes = Routes::new(Arc::new(grid), None);
+        let at = [0., 0., -1.1];
+        let step = [0., 0., -0.9];
+        let foe = [0., 0., 3.];
+        assert_eq!(routes.steer(1, at, step, foe, false), at);
+        assert!(routes.detours[&1].search.is_some(), "search spans frames");
+        for _ in 0..40 {
+            assert_eq!(routes.steer(1, at, at, foe, false), at);
+        }
+        assert!(
+            routes.detours[&1].search.is_none(),
+            "failed route stays cached"
+        );
+        let free = [0., 0., -4.];
+        assert_eq!(routes.steer(1, at, free, free, false), free);
+        assert!(!routes.active(1));
+        let host = include_str!("host.rs");
+        assert!(host.contains("self.routes.steer("));
+        assert!(!host.contains("map.path("));
+        assert!(
+            include_str!("main.rs").contains("host.set_walk_map(walk, Some(map_towns.clone()))")
+        );
+        assert!(include_str!("towns.rs").contains("WalkMap::town(&solids"));
+    }
 
     #[test]
     fn a_walk_goes_around_a_wall() {
