@@ -1,6 +1,10 @@
 # Changelog
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
+## 0.350 (2026-12-13)
+- **First fights.** Wizards can build three Ley Charges with Spark-Lance and spend them on Ley Discharge from level 1. Enchanters hit harder when breaking Mesmerize. Six classes can spend their signature resource from the start. Rogues learn Crimson Flask at 32.
+- **Mana costs.** Starter discounts taper off by level 15. The spellbook, action bars and augment previews now use the same level-adjusted costs as combat.
+
 ## 0.349 (2026-12-13)
 - **Fallen characters.** Humanoid enemies and players now lower their hips as they fall, so bodies come to rest on the ground. The headstone appears after release instead of sticking through the body. (#348)
 
