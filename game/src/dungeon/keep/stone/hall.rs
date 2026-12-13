@@ -16,7 +16,6 @@ const STAIR: crypt::Flight = crypt::Flight {
     foot: Vec3::new(8.8, AISLE, EDGE + RUN),
     width: 2.6,
     rise: GALLERY - AISLE,
-    steps: 14,
 };
 const BAYS: [f32; 3] = [22.5, 29.5, 36.5];
 const EAVES: f32 = 10.5;
@@ -43,62 +42,57 @@ pub(in crate::dungeon::keep) fn floor(p: Vec3) -> Option<f32> {
 pub(in crate::dungeon::keep) const BREACH: [Vec3; 4] = roof::BREACH;
 
 #[derive(Clone, Copy)]
-struct Lancet {
-    sill: Vec3,
-    across: Vec3,
-    span: f32,
-    spring: f32,
-    rise: f32,
+pub(super) struct Lancet {
+    pub(super) sill: Vec3,
+    pub(super) across: Vec3,
+    pub(super) span: f32,
+    pub(super) spring: f32,
+    pub(super) rise: f32,
 }
 
 fn lancets() -> impl Iterator<Item = Lancet> {
-    [WEST, -WEST]
-        .into_iter()
-        .flat_map(|x| {
-            BAYS.map(move |z| Lancet {
-                sill: Vec3::new(x, 3.1, z),
-                across: Vec3::Z * x.signum(),
-                span: 3.6,
-                spring: 4.45,
-                rise: 2.35,
-            })
+    [WEST, -WEST].into_iter().flat_map(|x| {
+        BAYS.map(move |z| Lancet {
+            sill: Vec3::new(x, 3.1, z),
+            across: Vec3::Z * x.signum(),
+            span: 3.6,
+            spring: 4.45,
+            rise: 2.35,
         })
-        .chain([Lancet {
-            sill: Vec3::new(0., 2.4, WALL_Z),
-            across: -Vec3::X,
-            span: 6.,
-            spring: 6.25,
-            rise: 3.95,
-        }])
-}
-
-pub(in crate::dungeon::keep) fn windows() -> impl Iterator<Item = [Vec3; 4]> {
-    lancets().map(|w| {
-        let half = w.across * (w.span * 0.5);
-        let top = w.sill + Vec3::Y * (w.spring + w.rise);
-        [w.sill - half, w.sill + half, top + half, top - half]
     })
 }
 
-fn oak() -> Color {
+pub(in crate::dungeon::keep) fn windows() -> impl Iterator<Item = [Vec3; 4]> {
+    lancets().map(Lancet::window)
+}
+impl Lancet {
+    pub(super) fn window(self) -> [Vec3; 4] {
+        let w = self;
+        let half = w.across * (w.span * 0.5);
+        let top = w.sill + Vec3::Y * (w.spring + w.rise);
+        [w.sill - half, w.sill + half, top + half, top - half]
+    }
+}
+
+pub(super) fn oak() -> Color {
     rgb(87, 53, 35)
 }
-fn brass() -> Color {
+pub(super) fn brass() -> Color {
     rgb(194, 144, 74)
 }
 
 // All small detail is prepared once. Appending preserves each surface's
 // material, including the candle flames and the cold light on the cups.
 #[derive(Default)]
-struct Dress {
-    wood: Mesh,
-    metal: Mesh,
+pub(super) struct Dress {
+    pub(super) wood: Mesh,
+    pub(super) metal: Mesh,
     flames: Mesh,
-    toast: Mesh,
+    pub(super) pulse: Mesh,
 }
 
 impl Dress {
-    fn finish(self, out: &mut Mesh) -> EngineResult<()> {
+    pub(super) fn finish(self, out: &mut Mesh, channel: u8) -> EngineResult<()> {
         for (mut layer, material) in [
             (self.wood, SurfaceMaterial::WOOD),
             (
@@ -117,12 +111,12 @@ impl Dress {
                 },
             ),
             (
-                self.toast,
+                self.pulse,
                 SurfaceMaterial {
                     emission: 1.75,
                     ..SurfaceMaterial::GLOWING
                 }
-                .on_glow_channel(TOAST),
+                .on_glow_channel(channel),
             ),
         ] {
             layer.set_surface_material(material);
@@ -139,12 +133,12 @@ impl Builder {
         self.gallery(&mut d)?;
         self.trusses(&mut d)?;
         self.feast(&mut d)?;
-        d.finish(&mut self.banquet_detail)
+        d.finish(&mut self.banquet_detail, TOAST)
     }
 
     /// Keep a solid and its visible extent together for the host and character.
     /// Mutate fitted timber only via timber(), including pitched roof panels.
-    fn timber(
+    pub(super) fn timber(
         &mut self,
         d: &mut Dress,
         mut pose: Place,
@@ -173,21 +167,34 @@ impl Builder {
                 }
             }
         }
-        self.wall([0., -0.5, WALL_Z], [24., 2.9, 1.])?;
-        for x in [-8., 8.] {
-            self.wall([x, 2.4, WALL_Z], [8., EAVES - 2.4, 1.])?;
-        }
+        // Rooms meet at the back of the high table. The arch itself supplies
+        // the visibility portal, so it cannot drift away from its jambs.
+        let width = (12. - LIBRARY_X) * 2.;
+        self.wall(
+            [-width * 0.5, AISLE, WALL_Z],
+            [24. - width, EAVES - AISLE, 1.],
+        )?;
+        let arch = Architecture::pointed(
+            Vec3::new(width, EAVES - AISLE, 1.),
+            3.4,
+            3.7,
+            2.2,
+            &self.cut,
+            self.seed,
+        )?;
+        let sill = Vec3::new(LIBRARY_X, AISLE, WALL_Z);
+        self.library_door = Some(
+            arch.opening()
+                .expect("pointed library arch")
+                .map(|v| v + sill + self.origin),
+        );
+        self.set(arch, sill, 0., false)?;
         for w in lancets() {
-            let end = w.sill.z == WALL_Z;
-            let size = if end {
-                Vec3::new(8., 13.3 - w.sill.y, 1.)
-            } else {
-                Vec3::new(7., EAVES - w.sill.y, 1.)
-            };
+            let size = Vec3::new(7., EAVES - w.sill.y, 1.);
             self.set(
                 Architecture::pointed(size, w.span, w.spring, w.rise, &self.cut, self.seed)?,
                 w.sill,
-                if end { 0. } else { 90. },
+                90.,
                 false,
             )?;
             d.tracery(w)?;
@@ -206,7 +213,7 @@ impl Builder {
                 STAIR.width,
                 STAIR.rise,
                 RUN,
-                STAIR.steps,
+                STAIR.steps(),
                 &self.cut,
                 self.seed,
             )?,
@@ -274,15 +281,15 @@ mod tests {
     #[test]
     fn feast_gallery_steps_rise_to_the_entry() {
         let mut previous = AISLE;
-        for i in 0..STAIR.steps {
-            let z = STAIR.foot.z - RUN * (i as f32 + 0.5) / STAIR.steps as f32;
+        for i in 0..STAIR.steps() {
+            let z = STAIR.foot.z - RUN * (i as f32 + 0.5) / STAIR.steps() as f32;
             let y = floor(Vec3::new(STAIR.foot.x, 0., z)).unwrap();
-            assert!((y - previous - STAIR.rise / STAIR.steps as f32).abs() < 0.001);
+            assert!((y - previous - STAIR.rise / STAIR.steps() as f32).abs() < 0.001);
             previous = y;
         }
         assert!((previous - floor(Vec3::new(7., 0., 21.)).unwrap()).abs() < 0.001);
         assert!(floor(Vec3::new(4.3, 0., 27.)).is_none());
-        assert_eq!(windows().count(), 7);
+        assert_eq!(windows().count(), 6);
         for [a, b, c, d] in windows().chain([BREACH]) {
             assert!(a.distance(b) > 3. && a.distance(d) > 3.);
             assert!((a + c - b - d).length() < 0.001);

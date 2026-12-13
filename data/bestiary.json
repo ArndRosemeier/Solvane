@@ -1258,6 +1258,16 @@
       ]
     },
     {
+      "id": "haunted_tome",
+      "name": "Tome-bound spectre",
+      "family": "spectral",
+      "levels": [20, 22],
+      "rank": "standard",
+      "where": ["duskhollow_keep"],
+      "faction": "ossuary_court",
+      "note": "The reader trapped in each haunted volume rises when the shelves are disturbed."
+    },
+    {
       "id": "weeping_banshee",
       "name": "Weeping banshee",
       "family": "spectral",
@@ -3232,9 +3242,10 @@
           "level": 1,
           "cast": 2.5,
           "cooldown": 24,
-          "range": 30,
+          "dodgeable": true,
           "spell": true,
           "aoe": {
+            "caster_pulse": true,
             "radius": 15
           },
           "effects": {
@@ -3260,7 +3271,7 @@
           "ability": "keening_wail"
         }
       ],
-      "note": "Her bell pulses an AoE fear every 24 s (03 §3.2).",
+      "note": "When the bell tolls, every exposed player on her floor risks fear. Shelter behind a pier during the wind-up.",
       "region": "veridia",
       "lineage": "hollowed_dead"
     },

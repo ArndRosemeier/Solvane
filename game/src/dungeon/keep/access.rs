@@ -36,6 +36,31 @@ pub const PROCESSION: &[([f32; 2], Option<&str>)] = &[
     ([0., -3.1], None),
     ([0., -15.], None),
 ];
+/// Branch from the east aisle, then rejoin before the kitchen shortcut.
+pub fn procession(bell: bool) -> Vec<([f32; 2], Option<&'static str>)> {
+    let mut walk = PROCESSION.to_vec();
+    if bell {
+        let turn = walk.iter().position(|(q, _)| *q == [0., 35.6]).unwrap();
+        let detour = [
+            [LIBRARY_X, 35.6],
+            [LIBRARY_X, 43.],
+            [7.5, 56.6],
+            [0., 56.6],
+            [0., 60.],
+            [0., 56.6],
+            [-7.5, 56.6],
+            [-7.5, 43.],
+            [0., 43.],
+            [0., 52.8],
+            [0., 43.],
+            [LIBRARY_X, 43.],
+            [LIBRARY_X, 35.6],
+        ];
+        walk.splice(turn..turn, detour.map(|p| (p, None)));
+    }
+    walk
+}
+
 const NAME: &str = "House Vane table seal";
 pub(super) const KEY: Vec3 = Vec3::new(-15., 0., -1.6);
 pub(super) const CHEST: Vec3 = Vec3::new(-9., 0.04, 26.);

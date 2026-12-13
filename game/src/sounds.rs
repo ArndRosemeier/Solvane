@@ -180,6 +180,10 @@ pub struct CreatureSounds {
 #[derive(Deserialize, Clone, Debug, PartialEq, Default)]
 #[serde(deny_unknown_fields)]
 pub struct AbilitySounds {
+    /// School of the warning and held loop, even for a spell without damage.
+    #[serde(default)]
+    pub gather_as: Option<DamageType>,
+    /// One release at the caster on Used, regardless of how many targets it reaches.
     #[serde(default)]
     pub cast: Option<String>,
     #[serde(default)]
@@ -273,8 +277,8 @@ pub struct Call {
 #[serde(deny_unknown_fields)]
 pub struct AnimalSounds {
     /// Who calls: `stock/<key>` (animals.json), `cat/<activity>`, `wild/<kind>`
-    /// (wildlife.json), `mob/<family>` (an idle mob); `/loud` after a stock or mob
-    /// key is its rarer far call. No line, no call.
+    /// (wildlife.json), `mob/<family>` (an idle mob, overridden by `creature/<id>`);
+    /// `/loud` after a stock or mob key is its rarer far call. No line, no call.
     pub calls: BTreeMap<String, Call>,
     pub hear_m: f32,
     /// The shortest and longest pause between any two calls, s.
@@ -660,6 +664,13 @@ impl SoundBook {
             w!(format!("spells.tags.{t}"), s);
         }
         for (k, a) in &sp.abilities {
+            if let Some(key) = a.gather_as.map(dtype_key) {
+                if !sp.cast.contains_key(&key) || !sp.channel.contains_key(&key) {
+                    out.push(format!(
+                        "spells.abilities.{k}: no cast and channel for {key}"
+                    ));
+                }
+            }
             for s in a.cast.iter().chain(a.impact.iter()) {
                 w!(format!("spells.abilities.{k}"), s);
             }
@@ -873,15 +884,34 @@ impl SoundBook {
             .map(String::as_str)
     }
 
-    fn cast_set(&self, a: &AbilityInfo) -> &str {
-        let sp = &self.spells;
-        match a.dtype {
-            Some(d) if a.spell || !physical(d) => {
-                sp.cast.get(&dtype_key(d)).map_or(&sp.cast_other, |s| s)
-            }
-            _ if a.heals => &sp.cast_heal,
-            _ => &sp.cast_other,
+    fn idle_calls(&self, creature: &str, family: &str) -> [String; 2] {
+        let mut key = format!("creature/{creature}");
+        if !self.animals.calls.contains_key(&key) {
+            key = format!("mob/{}", self.family_of(creature, family));
         }
+        let loud = format!("{key}/loud");
+        [key, loud]
+    }
+
+    // Both halves of the warning use the same school. Leave hit sounds to
+    // the damage that actually landed, including resisted and split attacks.
+    fn gathering(&self, a: &AbilityInfo) -> (&str, Option<&str>) {
+        let sp = &self.spells;
+        let key = sp
+            .abilities
+            .get(&a.id)
+            .and_then(|o| o.gather_as)
+            .or_else(|| a.dtype.filter(|d| a.spell || !physical(*d)))
+            .map(dtype_key);
+        let cast = match &key {
+            Some(k) => sp.cast.get(k).unwrap_or(&sp.cast_other),
+            None if a.heals => &sp.cast_heal,
+            None => &sp.cast_other,
+        };
+        let channel = key
+            .and_then(|k| sp.channel.get(&k))
+            .or_else(|| sp.channel.get(if a.heals { "radiant" } else { "arcane" }));
+        (cast, channel.map(String::as_str))
     }
 
     /// The sounds of one staged event. `own` is the player at this screen.
@@ -1013,7 +1043,7 @@ impl SoundBook {
             FightEvent::CastStarted { unit, ability, .. } => {
                 // A spell gathers; a bow drawn or a blow wound up is heard at its release.
                 if let Some(a) = cast.ability(*unit, ability).filter(|a| a.spell) {
-                    out.push(Cue::at(self.cast_set(&a), *unit));
+                    out.push(Cue::at(self.gathering(&a).0, *unit));
                 }
             }
             FightEvent::Used { unit, ability, .. } => {
@@ -1034,7 +1064,7 @@ impl SoundBook {
                     out.push(Cue::at(set, *unit));
                 } else if a.spell {
                     if a.cast_s <= 0.0 {
-                        out.push(Cue::at(self.cast_set(&a), *unit));
+                        out.push(Cue::at(self.gathering(&a).0, *unit));
                     } // else heard when the cast began
                 } else if a.hits {
                     // A martial blow: the weapon through the air, with effort.
@@ -1397,7 +1427,7 @@ impl Cast for HostCast<'_> {
             return self.book.creature_voice(kind, "");
         }
         let mob = self.host.mob(unit)?;
-        let family = &rules.creature(&mob.creature).ok()?.family;
+        let family = mob.family(rules)?;
         self.book.creature_voice(&mob.creature, family)
     }
 
@@ -1604,8 +1634,8 @@ pub struct Sounds {
 }
 
 impl Sounds {
-    /// Reads the book and starts decoding every short sound. Loops (beds,
-    /// fires, held spells) are decoded when first wanted.
+    /// Preload short sounds and explicit cast warnings. The first cast
+    /// can be the party's only warning. Other loops decode on demand.
     pub fn load(root: &Path) -> EngineResult<Sounds> {
         let book = SoundBook::load(root).map_err(EngineError::InvalidValue)?;
         let mut bank = Bank::new(sounds_dir(root));
@@ -1614,6 +1644,17 @@ impl Sounds {
                 for f in book.files(name) {
                     bank.want(&f);
                 }
+            }
+        }
+        for set in book
+            .spells
+            .abilities
+            .values()
+            .filter_map(|s| s.gather_as)
+            .filter_map(|d| book.spells.channel.get(&dtype_key(d)))
+        {
+            for f in book.files(set) {
+                bank.want(&f);
             }
         }
         Ok(Sounds {
@@ -1880,13 +1921,10 @@ impl Sounds {
                     host,
                     book: &self.book,
                 };
-                let set = cast.ability(*unit, ability).and_then(|a| {
-                    let key = a.dtype.filter(|d| a.spell || !physical(*d)).map(dtype_key);
-                    let table = &self.book.spells.channel;
-                    key.and_then(|k| table.get(&k))
-                        .or(table.get(if a.heals { "radiant" } else { "arcane" }))
-                        .cloned()
-                });
+                let set = cast
+                    .ability(*unit, ability)
+                    .and_then(|a| self.book.gathering(&a).1)
+                    .map(str::to_owned);
                 if let (Some(set), Some(at), true) = (
                     set,
                     place(*unit),
@@ -2373,15 +2411,14 @@ pub fn callers(
         if m.gone || m.wild.is_some() || !u.alive() || u.engaged() || !near(m.feet[0], m.feet[2]) {
             continue;
         }
-        let Ok(c) = rules.creature(&m.creature) else {
+        let Some(family) = m.family(rules) else {
             continue;
         };
         let pitch = book
-            .creature_voice(&m.creature, &c.family)
+            .creature_voice(&m.creature, family)
             .map_or(1.0, |v| v.pitch);
         // Its idle noises, and now and then a call that carries (a howl).
-        let family = book.family_of(&m.creature, &c.family);
-        for kind in [format!("mob/{family}"), format!("mob/{family}/loud")] {
+        for kind in book.idle_calls(&m.creature, family) {
             out.push(Caller {
                 kind,
                 at: Vec3::from_array(m.feet) + Vec3::Y * 1.2,
@@ -2688,6 +2725,61 @@ mod tests {
             });
             assert_eq!(sets(&book.cues(&start, &cast, who)), [sound]);
         }
+    }
+
+    #[test]
+    fn isolde_warns_then_tolls_once_only_if_the_cast_finishes() {
+        use crate::host::OpenGround;
+        let mut host = Host::new(rules(), OpenGround, "Keep", vec![]);
+        let unit = host
+            .spawn_mob("lady_isolde", 23, [0.0; 3], 0.0, 0, 0)
+            .unwrap();
+        let book = book();
+        let cast = HostCast {
+            host: &host,
+            book: &book,
+        };
+        let cues = |e| book.cues(&Event::Fight(e), &cast, PlayerId(0));
+        let ability = || "tolling_bell".to_string();
+        let a = cast.ability(unit, &ability()).unwrap();
+        assert_eq!(a.cast_s, 2.5);
+        assert_eq!(book.gathering(&a).1, Some("spell/channel_dark"));
+        assert_eq!(
+            cues(FightEvent::CastStarted {
+                unit,
+                ability: ability(),
+                target: ME,
+                seconds: a.cast_s,
+            }),
+            [Cue::at("spell/cast_spirit", unit)]
+        );
+        assert!(cues(FightEvent::CastStopped {
+            unit,
+            ability: ability(),
+        })
+        .is_empty());
+        assert_eq!(
+            sets(&cues(FightEvent::Interrupted {
+                unit,
+                by: ME,
+                ability: ability(),
+            })),
+            ["spell/fizzle"]
+        );
+        assert_eq!(
+            cues(FightEvent::Used {
+                unit,
+                ability: ability(),
+                target: ME,
+                distance: 12.0,
+            }),
+            [Cue::at("ambience/bell", unit)]
+        );
+        let mob = host.mob(unit).unwrap();
+        let family = mob.family(rules()).unwrap();
+        let [idle, _] = book.idle_calls(&mob.creature, family);
+        assert_eq!(book.animals.calls[&idle].set, "ambience/bell");
+        assert_ne!(book.idle_calls("another_ghost", family)[0], idle);
     }
 
     #[test]

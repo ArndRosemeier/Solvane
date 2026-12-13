@@ -10,6 +10,17 @@ use crate::host::{Event, Host, TICK_HZ};
 use crate::intent::PlayerId;
 use solvane_areas::SiteKind;
 
+impl crate::host::Mob {
+    /// The bestiary family shown in the HUD and used to select the mob's voice.
+    pub fn family<'a>(&self, rules: &'a solvane_rules::Rules) -> Option<&'a str> {
+        if self.boss {
+            Some(&rules.boss(&self.creature).ok()?.family)
+        } else {
+            Some(&rules.creature(&self.creature).ok()?.family)
+        }
+    }
+}
+
 /// How long a place name stays on screen, seconds (with its fades).
 pub const BANNER_S: f32 = 5.0;
 
@@ -387,13 +398,7 @@ pub fn combat(host: &Host, who: PlayerId) -> Option<CombatView> {
         let delta = u.sheet().level as i32 - p.kit.level as i32;
         let kind = host.mob(t).map_or_else(
             || p.kit.class.clone(),
-            |m| {
-                let r = host.rules();
-                r.creature(&m.creature)
-                    .map(|c| c.family.clone())
-                    .or_else(|_| r.boss(&m.creature).map(|b| b.family.clone()))
-                    .unwrap_or_default()
-            },
+            |m| m.family(host.rules()).unwrap_or_default().to_owned(),
         );
         TargetView {
             unit: t,

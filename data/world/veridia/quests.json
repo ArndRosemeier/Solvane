@@ -60,7 +60,12 @@
         "dinner bell": {
           "say": "My riders counted six empty seats at the steward's table. Six warm plates. Then the knives stood on their points and turned to face us. Will you go back for Malrik?",
           "offer": "six_places_laid",
-          "after": "We heard the dinner bell last night. Only once, and far off. Then the horses went back to sleep."
+          "after": "We heard the dinner bell last night. Only once, and far off. Then the horses went back to sleep. The [tower bell] is another matter."
+        },
+        "tower bell": {
+          "say": "My six riders heard the tower bell at dawn. Each heard a different voice calling from the fen. Each knew the voice. Will you go up there and quiet Lady Isolde?",
+          "offer": "six_familiar_voices",
+          "after": "At dawn we heard the reed warblers again."
         }
       }
     },
@@ -1270,7 +1275,29 @@
         }
       ],
       "back": "Ride north to Hester Fenn at the market in Wayfarer's Rest.",
-      "done": "Six plates gone cold. I think we can risk a fire on the road tonight. Stay for supper, {name}. We eat with our hands here.",
+      "done": "Six plates gone cold. Stay for supper, {name}. We eat with our hands here. At level 21, ask me about the [tower bell].",
+      "emblem": "tower"
+    },
+    {
+      "id": "six_familiar_voices",
+      "title": "Six Familiar Voices",
+      "level": 23,
+      "size": "big",
+      "giver": "hester_fenn",
+      "faction": "order_of_the_dawnwarden",
+      "requires": { "level": 21, "done": ["six_places_laid"] },
+      "summary": "Silence Lady Isolde in the belfry of Duskhollow Keep.",
+      "offer": "Take friends and bring magic or silver for the spirits. When the bell starts to swing, each of you needs cover.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": ["lady_isolde"],
+          "count": 1,
+          "text": "Beyond the banquet hall, cross the Grand Library and climb the tower. Defeat Lady Isolde (23). Break her sight behind a pillar before Tolling Bell finishes."
+        }
+      ],
+      "back": "Ride north to Hester Fenn at the market in Wayfarer's Rest.",
+      "done": "My youngest rider heard his mother that morning. We buried her last winter. Tonight he can stand watch without a rope round his waist. Thank you, {name}.",
       "emblem": "tower"
     },
     {

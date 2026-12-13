@@ -22,9 +22,8 @@ pub(super) struct Posts(std::collections::BTreeMap<String, [f32; 3]>);
 /// Speech, service and trade need the same floor. A customer standing
 /// under a raised shop can be within five metres of its keeper.
 pub fn interaction_distance(a: [f32; 3], b: [f32; 3]) -> f32 {
-    let rise = (a[1] - b[1]).abs();
-    if rise <= 2.0 {
-        flat(a, b).hypot(rise)
+    if solvane_rules::fight::same_floor(a, b) {
+        flat(a, b).hypot(a[1] - b[1])
     } else {
         f32::INFINITY
     }

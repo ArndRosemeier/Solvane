@@ -577,10 +577,28 @@ mod tests {
         let r = rules();
         let ctx = r.drop_context("steward_malrik", 20, true).unwrap();
         assert_eq!(ctx.seeded_pool, ["malrik_dirk", "malrik_signet"]);
+        keep_rewards("steward_malrik", 20);
+    }
+
+    #[test]
+    fn isolde_pendant_and_court_standing_reach_each_participant() {
+        let r = rules();
+        let ctx = r.drop_context("lady_isolde", 23, true).unwrap();
+        assert_eq!(ctx.seeded_pool, ["isolde_pendant"]);
+        assert_eq!(ctx.family, "spectral");
+        assert_eq!(ctx.lineage.as_deref(), Some("hollowed_dead"));
+        let pendant = r.roll_seeded("isolde_pendant", 17).unwrap();
+        assert_eq!(pendant.aspect.as_deref(), Some("isolde_hush"));
+        keep_rewards("lady_isolde", 23);
+    }
+
+    fn keep_rewards(creature: &str, level: u32) {
+        let r = rules();
+        let ctx = r.drop_context(creature, level, true).unwrap();
         for (id, name) in ctx
             .seeded_pool
             .iter()
-            .zip(&r.boss("steward_malrik").unwrap().relic_templates)
+            .zip(&r.boss(creature).unwrap().relic_templates)
         {
             let item = r.roll_seeded(id, 17).unwrap();
             assert!(item.name.starts_with(name.as_str()));
@@ -599,7 +617,7 @@ mod tests {
         };
         let old = before(&h);
         let boss = h
-            .spawn_mob("steward_malrik", 20, [0.; 3], 0., usize::MAX, 0)
+            .spawn_mob(creature, level, [0.; 3], 0., usize::MAX, 0)
             .unwrap();
         h.reward_kill(boss, h.player(owner).unwrap().unit);
         let new = before(&h);

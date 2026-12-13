@@ -26,6 +26,8 @@ pub struct WalkMap {
     nx: usize,
     nz: usize,
     blocked: Arc<Vec<bool>>,
+    /// Optional single-valued tread heights. Mutate only via with_surface.
+    surface: Option<Arc<Vec<f32>>>,
     /// Short sorted overlay on immutable terrain. Mutate only via with_gates.
     gate_cells: Vec<usize>,
 }
@@ -68,6 +70,42 @@ impl WalkMap {
         grid
     }
 
+    /// Prepare a continuous walkable storey, including its stair connections.
+    /// Guard both edges of abrupt drops so A* and path smoothing agree.
+    pub(crate) fn with_surface(mut self, floor: impl Fn(f32, f32) -> f32) -> Self {
+        let n = self.nx * self.nz;
+        let mut heights = Vec::with_capacity(n);
+        for k in 0..n {
+            let (x, z) = self.centre(k % self.nx, k / self.nx);
+            heights.push(floor(x, z));
+        }
+        let blocked = Arc::make_mut(&mut self.blocked);
+        for k in 0..n {
+            let mut join = |other: usize| {
+                // A half-metre cell may span two or three treads.
+                if (heights[k] - heights[other]).abs() > 0.65 {
+                    blocked[k] = true;
+                    blocked[other] = true;
+                }
+            };
+            if k % self.nx != 0 {
+                join(k - 1);
+            }
+            if k >= self.nx {
+                join(k - self.nx);
+            }
+        }
+        self.surface = Some(Arc::new(heights));
+        self
+    }
+
+    pub(crate) fn floor_at(&self, x: f32, z: f32, base: f32) -> f32 {
+        self.surface.as_ref().map_or(base, |h| {
+            let (i, j) = self.cell(x, z);
+            h[j * self.nx + i]
+        })
+    }
+
     /// The same round walker and solid as World::slide, plus room for
     /// small deviations between cell centres.
     pub(crate) fn block_solid(&mut self, wall: &engine::solids::Solid) {
@@ -81,6 +119,7 @@ impl WalkMap {
             nx: self.nx,
             nz: self.nz,
             blocked: self.blocked.clone(),
+            surface: self.surface.clone(),
             gate_cells: vec![],
         };
         for gate in gates {
@@ -119,6 +158,7 @@ impl WalkMap {
             nx,
             nz,
             blocked: Arc::new(vec![false; nx * nz]),
+            surface: None,
             gate_cells: vec![],
         };
         for p in area.all_pieces() {
@@ -146,6 +186,7 @@ impl WalkMap {
             nx,
             nz,
             blocked: Arc::new(vec![false; nx * nz]),
+            surface: None,
             gate_cells: vec![],
         }
     }
@@ -417,6 +458,7 @@ struct Detour {
     goal: [f32; 2],
     search: Option<Search>,
     corners: VecDeque<[f32; 2]>,
+    exhausted: bool,
 }
 
 /// Host-only steering. Keep path searches out of the per-frame mob snapshots.
@@ -428,6 +470,8 @@ pub(crate) struct Routes {
     towns: Option<Arc<crate::towns::MapTowns>>,
     detours: BTreeMap<UnitId, Detour>,
 }
+
+const REPLAN_M: f32 = 1.5;
 
 impl Routes {
     pub(crate) fn new(field: Arc<WalkMap>, towns: Option<Arc<crate::towns::MapTowns>>) -> Self {
@@ -452,6 +496,37 @@ impl Routes {
         self.detours.contains_key(&unit)
     }
 
+    /// Searching across frames is normal. Only give up on the same goal
+    /// after exhausting the search, never while a corner remains to walk.
+    pub(crate) fn stranded(&self, unit: UnitId, target: [f32; 3]) -> bool {
+        self.detours.get(&unit).is_some_and(|r| {
+            r.exhausted && (r.goal[0] - target[0]).hypot(r.goal[1] - target[2]) <= REPLAN_M
+        })
+    }
+
+    fn map_for(&self, feet: [f32; 3], underground: bool) -> Option<&Arc<WalkMap>> {
+        let at = [feet[0], feet[2]];
+        self.built
+            .iter()
+            .filter(|(_, m)| m.inside(at[0], at[1]))
+            .map(|(base, m)| ((feet[1] - m.floor_at(at[0], at[1], *base)).abs(), m))
+            .filter(|(gap, _)| *gap <= 1.5)
+            .min_by(|(a, _), (b, _)| a.total_cmp(b))
+            .map(|(_, m)| m)
+            .or_else(|| {
+                self.towns
+                    .as_ref()
+                    .filter(|_| !underground)
+                    .and_then(|t| t.walk_at(at))
+            })
+            .or(self.field.as_ref())
+    }
+
+    pub(crate) fn clear_offset(&self, feet: [f32; 3], target: [f32; 3]) -> bool {
+        self.map_for(feet, false)
+            .is_none_or(|m| m.clear([feet[0], feet[2]], [target[0], target[2]]))
+    }
+
     pub(crate) fn steer(
         &mut self,
         unit: UnitId,
@@ -466,32 +541,18 @@ impl Routes {
         if at == step && !self.active(unit) {
             return want;
         }
-        let map = self
-            .built
-            .iter()
-            .filter(|(y, m)| (feet[1] - *y).abs() <= 1.5 && m.inside(at[0], at[1]))
-            .min_by(|(y, _), (z, _)| (feet[1] - *y).abs().total_cmp(&(feet[1] - *z).abs()))
-            .map(|(_, m)| m)
-            .or_else(|| {
-                self.towns
-                    .as_ref()
-                    .filter(|_| !underground)
-                    .and_then(|t| t.walk_at(at))
-            })
-            .or(self.field.as_ref());
+        let map = self.map_for(feet, underground);
         // A fight gives us only one tick of lead. Once detouring, keep
         // following corners between ticks until the whole way is clear.
         let test = if self.active(unit) { goal } else { step };
-        let Some(map) = map.filter(|m| !m.clear(at, test)) else {
+        let Some(map) = map.filter(|m| !m.clear(at, test)).cloned() else {
             self.clear(unit);
             return want;
         };
         let d = |a: [f32; 2], b: [f32; 2]| (a[0] - b[0]).hypot(a[1] - b[1]);
-        if self
-            .detours
-            .get(&unit)
-            .is_some_and(|r| !Arc::ptr_eq(map, &r.map) || d(goal, r.goal) > 1.5)
-        {
+        if self.detours.get(&unit).is_some_and(|r| {
+            !Arc::ptr_eq(&map, &r.map) || (r.search.is_none() && d(goal, r.goal) > REPLAN_M)
+        }) {
             self.detours.remove(&unit);
         }
         let route = self.detours.entry(unit).or_insert_with(|| Detour {
@@ -499,12 +560,32 @@ impl Routes {
             goal,
             search: map.begin(at, goal),
             corners: VecDeque::new(),
+            exhausted: false,
         });
         if let Some(mut search) = route.search.take() {
-            if let Some(path) = map.advance(&mut search, 128) {
-                route.corners = path.into();
-            } else if search.seen < 40_000 && !search.open.is_empty() {
-                route.search = Some(search);
+            // The body waits while searching. Moving the destination changes
+            // priorities, but not the paths already reached from that body.
+            // Restarting every 1.5 m lets a runner keep a sealed room in combat.
+            if d(goal, route.goal) > REPLAN_M {
+                if let Some(cell) = map.open_near(goal[0], goal[1]) {
+                    search.goal = cell;
+                    search.to = goal;
+                    route.goal = goal;
+                    // The new goal might have been popped from the heap.
+                    let k = cell.1 * map.nx + cell.0;
+                    if search.cost.contains_key(&k) {
+                        route.corners = map.corners(search.from, goal, k, &search.came).into();
+                    }
+                }
+            }
+            if route.corners.is_empty() {
+                if let Some(path) = map.advance(&mut search, 128) {
+                    route.corners = path.into();
+                } else if search.open.is_empty() {
+                    route.exhausted = true;
+                } else if search.seen < 40_000 {
+                    route.search = Some(search);
+                }
             }
         }
         while route.corners.front().is_some_and(|&p| d(at, p) < 0.1) {
@@ -561,6 +642,7 @@ mod tests {
         let foe = [0., 0., 3.];
         assert_eq!(routes.steer(1, at, step, foe, false), at);
         assert!(routes.detours[&1].search.is_some(), "search spans frames");
+        assert!(!routes.stranded(1, foe));
         for _ in 0..40 {
             assert_eq!(routes.steer(1, at, at, foe, false), at);
         }
@@ -568,7 +650,9 @@ mod tests {
             routes.detours[&1].search.is_none(),
             "failed route stays cached"
         );
+        assert!(routes.stranded(1, foe));
         let free = [0., 0., -4.];
+        assert!(!routes.stranded(1, free));
         assert_eq!(routes.steer(1, at, free, free, false), free);
         assert!(!routes.active(1));
         let host = include_str!("host.rs");
@@ -578,6 +662,49 @@ mod tests {
             include_str!("main.rs").contains("host.set_walk_map(walk, Some(map_towns.clone()))")
         );
         assert!(include_str!("towns.rs").contains("WalkMap::town(&solids"));
+    }
+
+    #[test]
+    fn running_past_a_sealed_room_cannot_restart_a_search_forever() {
+        let mut grid = WalkMap::open([-20., -20., 20., 20.]);
+        grid.block_box([0., 0.], [20., 1.], 0.);
+        let mut routes = Routes::new(Arc::new(grid), None);
+        let at = [0., 0., -3.];
+        let mut exhausted = false;
+        for frame in 0..100 {
+            let runner = [-10. + frame as f32 * 0.2, 0., 4.];
+            assert_eq!(routes.steer(1, at, runner, runner, false), at);
+            if routes.stranded(1, runner) {
+                exhausted = true;
+                break;
+            }
+        }
+        assert!(exhausted);
+        let back = [0., 0., -6.];
+        assert_eq!(routes.steer(1, at, back, back, false), back);
+        assert!(!routes.active(1));
+    }
+
+    #[test]
+    fn stepped_paths_use_the_stairs_and_keep_their_heights_after_a_gate_update() {
+        let m = WalkMap::open([-8., -8., 8., 8.]).with_surface(|x, z| {
+            if x.abs() >= 4. {
+                (z + 2.).clamp(0., 4.)
+            } else if z > 0. {
+                4.
+            } else {
+                0.
+            }
+        });
+        let m = m.with_gates(std::iter::empty());
+        assert_eq!(m.floor_at(0., 4., 0.), 4.);
+        assert!(!m.clear([0., -5.], [0., 5.]));
+        let p = m.path([0., -5.], [0., 5.], 4000).expect("stair detour");
+        assert!(p.iter().any(|q| q[0].abs() >= 4.));
+        let mut routes = Routes::default();
+        routes.set_built(vec![(0., Arc::new(m))]);
+        let goal = [0., 0., -5.];
+        assert_ne!(routes.steer(0, [0., 4., 5.], goal, goal, false), goal);
     }
 
     #[test]

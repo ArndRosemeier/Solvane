@@ -732,7 +732,7 @@ pub struct Mob {
     /// The corpse has faded; it comes back at `respawn_at`.
     pub gone: bool,
     pub respawn_at: f32,
-    /// When it last took damage (for the leash).
+    /// When combat began or it last took damage (for the leash).
     pub hurt_at: f32,
     /// How fast its last order moved it (m/s), for other players' screens.
     pub speed_mps: f32,
@@ -1787,6 +1787,16 @@ impl Host {
                 teleport: None,
             });
         }
+        if let Some(velocity) = self.fight.fear_velocity(p.unit) {
+            p.jump = false;
+            p.forced = None;
+            return Some(MoveOrder {
+                velocity,
+                yaw_deg: p.yaw_deg,
+                jump_mps: None,
+                teleport: None,
+            });
+        }
         if let Some(to) = p.forced {
             let d = flat(p.feet, to);
             if d > 0.3 {
@@ -2234,7 +2244,7 @@ impl Host {
                 } else {
                     1.0
                 };
-                if flat(m.feet, m.home) < arrived {
+                if interaction_distance(m.feet, m.home) < arrived {
                     m.returning = false;
                 }
             }
@@ -2243,18 +2253,19 @@ impl Host {
             }
             let far = flat(m.feet, m.home) > l.outdoor;
             let calm = now - m.hurt_at > l.no_damage_for;
-            let lost = u.target().is_none_or(|t| !self.fight.unit(t).alive());
-            if (far && calm)
-                || (lost
-                    && !self
-                        .players
-                        .values()
-                        .any(|p| self.fight.unit(m.unit).threat_on(p.unit) > 0.0))
-            {
+            let trapped = u.target().is_some_and(|t| {
+                self.routes.stranded(m.unit, self.fight.unit(t).pos())
+                    && !self.fight.sees(m.unit, t)
+            });
+            if trapped && self.fight.lose_unreachable_target(m.unit, calm) {
+                self.routes.clear(m.unit);
+            }
+            if (far && calm) || !self.fight.has_opponent(m.unit) {
                 give_up.push(m.unit);
             }
         }
         for unit in give_up {
+            self.routes.clear(unit);
             self.fight.reset(unit);
             if let Some(m) = self.mobs.get_mut(&unit) {
                 m.returning = true;
@@ -2336,7 +2347,7 @@ impl Host {
         let (mut died, mut fell) = (vec![], vec![]);
         for e in self.fight.take_events() {
             match &e {
-                FightEvent::Hit { target, .. } => {
+                FightEvent::Engaged { unit: target } | FightEvent::Hit { target, .. } => {
                     if let Some(m) = self.mobs.get_mut(target) {
                         m.hurt_at = now;
                     }
@@ -2619,6 +2630,117 @@ mod tests {
         h.tick();
         assert!(!h.fight.pet_staying(owner));
         assert!(h.fight.distance(owner, pet) < 2.);
+    }
+
+    #[test]
+    fn a_sealed_exit_releases_the_bell_only_after_the_grace_period() {
+        use engine::settlement::solids::SolidBox;
+        let mut h = host();
+        let home = [0., 0., 0.];
+        let outside = [0., 0., 10.];
+        let wall = |x, z, w, d| SolidBox {
+            center: [x, 1.5, z],
+            half: [w, 1.5, d],
+            yaw_deg: 0.,
+            pitch_deg: 0.,
+        };
+        h.install_built_cover(BuiltCover::new(
+            vec![
+                wall(0., -5., 5., 0.3),
+                wall(0., 5., 5., 0.3),
+                wall(-5., 0., 0.3, 5.),
+                wall(5., 0., 0.3, 5.),
+            ],
+            0.,
+        ));
+        let p = h.join("Ash", outside, 0.);
+        let boss = h.spawn_mob("lady_isolde", 23, home, 0., usize::MAX, 0).unwrap();
+        h.fight.aggro(boss, h.players[&p].unit);
+        h.drain_fight();
+        for _ in 0..32 {
+            h.route_steer(boss, home, outside);
+        }
+        let wait = h.rules.ai.leash.no_damage_for;
+        h.leash(wait - 0.1);
+        assert!(h.fight.unit(boss).engaged());
+        h.leash(wait + 0.1);
+        assert!(h.mobs[&boss].returning && !h.fight.unit(boss).engaged());
+        assert!(!h.routes.active(boss));
+
+        // Repeat with a second opponent still in the room.
+        h.leash(wait + 0.2);
+        let other = h.join("Rowan", [2., 0., 0.], 0.);
+        let inside = h.players[&other].unit;
+        h.fight.aggro(boss, h.players[&p].unit);
+        h.fight.aggro(boss, inside);
+        for _ in 0..32 {
+            h.route_steer(boss, home, outside);
+        }
+        h.leash(wait + 0.3);
+        assert_eq!(h.fight.unit(boss).target(), Some(inside));
+        assert!(h.fight.unit(boss).engaged() && !h.mobs[&boss].returning);
+    }
+
+    #[test]
+    fn a_wipe_releases_the_bell_even_before_respawn() {
+        let mut h = host();
+        let home = [0., 4.54, 60.];
+        let first = h.join("Ash", [1., 4.54, 60.], 0.);
+        let last = h.join("Rowan", [2., 4.54, 60.], 0.);
+        let boss = h.spawn_mob("lady_isolde", 23, home, 0., usize::MAX, 0).unwrap();
+        for p in [first, last] {
+            h.fight.aggro(boss, h.players[&p].unit);
+        }
+        for p in [first, last] {
+            let unit = h.players[&p].unit;
+            h.fight.harm(unit, f32::MAX, solvane_rules::fight::Cause::Swing);
+            assert!(h.fight.unit(boss).threat_on(unit) > 0.);
+            h.leash(0.);
+            assert_eq!(h.mobs[&boss].returning, p == last);
+        }
+        h.report_mob(boss, [0., 0.04, 60.], false);
+        h.leash(0.);
+        assert!(h.mobs[&boss].returning);
+        h.report_mob(boss, home, false);
+        h.leash(0.);
+        assert!(!h.mobs[&boss].returning);
+    }
+
+    #[test]
+    fn bell_flight_uses_one_body_on_host_and_guest_then_releases_control() {
+        let mut h = host();
+        h.join("Rowan", [-4., 9., 0.], 0.);
+        let feet = [4., 9., 0.];
+        let me = h.join("Ash", feet, 0.);
+        let unit = h.players[&me].unit;
+        let boss = h.spawn_mob("lady_isolde", 23, [0., 9., 0.], 0., usize::MAX, 0).unwrap();
+        let mut publisher = Publisher::new();
+        let snap = publisher.snapshot(&h, 0.);
+        let mut guest =
+            Host::from_snapshot(rules(), OpenGround, "Downs", vec![], None, &snap, me).unwrap();
+        // Consume any spawn teleport before movement is handed to combat.
+        h.move_order(me);
+        guest.move_order(me);
+        h.fight.aggro(boss, unit);
+        h.fight.step();
+        let (ab, _, _, duration) = h.fight.unit(boss).cast_bar(h.fight.time()).unwrap();
+        assert_eq!(ab.id, "tolling_bell");
+        h.fight.set_controlled(boss, true);
+        h.fight.set_time(h.fight.time() + duration);
+        h.fight.step();
+        guest.apply_tick(&publisher.tick(&h, &[], 0.), me).unwrap();
+        for world in [&mut h, &mut guest] {
+            assert_eq!(world.fight.unit(unit).pos(), feet);
+            let order = world.move_order(me).unwrap();
+            assert!(order.velocity[0] > 0. && order.jump_mps.is_none());
+        }
+        h.fight.set_time(h.fight.time() + 4.1);
+        h.fight.step();
+        guest.apply_tick(&publisher.tick(&h, &[], 0.), me).unwrap();
+        for world in [&mut h, &mut guest] {
+            assert_eq!(world.move_order(me).unwrap().velocity, [0.; 3]);
+            assert!(world.fight.fear_velocity(unit).is_none());
+        }
     }
 
     #[test]

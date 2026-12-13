@@ -1,6 +1,10 @@
 # Changelog
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
+## 0.367 (2026-12-13)
+- **The Weeping Bell.** Walk through the banquet hall into the Grand Library, climb either staircase and face Lady Isolde. Listen for the warning and put a pier between you and the bell. Hester has a new task after Malrik. (#382)
+- **Discoveries.** Find the spectral toast and the torn register under the bell. Companions now plan around the drops at raised landings. (#381, #382)
+
 ## 0.366 (2026-12-13)
 - **Duskhollow Keep.** Find House Vane's seal in the stables, open the gallery above the feast, descend to the pantry and raise the kitchen bars from inside. The seal and the chest persist for the party. (#377, #378, #381)
 - **The last course.** Take on Steward Malrik at the high table. Break sight during Dancing Knives to dodge the volley. A quest follows Six Empty Saddles. (#381)
