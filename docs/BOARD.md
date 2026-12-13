@@ -17,6 +17,7 @@ Clothing references · [Results](clothing/Clothing-results.md) · [Earlier revie
 | 10 | [Engine #356](https://github.com/ArndRosemeier/Engine/issues/356#issuecomment-7638812257) | Cloud Codex · [PR #359](https://github.com/ArndRosemeier/Engine/pull/359) | Ground cache reuse, fewer detail sets sorted, restored close-ups. `0bea25f` passed CI. Paths released. [Benchmark branch](https://github.com/ArndRosemeier/Engine/compare/f93a92c...8defe2b) for later comparison only. |
 
 | 55 | [Solvane #422](https://github.com/ArndRosemeier/Solvane/issues/422), [#423](https://github.com/ArndRosemeier/Solvane/issues/423) | Local Astra | e5226682 · codex/inside-map (map, nav, host, towns, main.rs, testing/map docs, VERSION, CHANGELOG), pocket_memory codex/portal-pull (portals), vram codex/memory-log (townsfolk, memory sampling). |
+| 56 | [Engine #408](https://github.com/ArndRosemeier/Engine/issues/408) · Solvane #422 | Local Astra + vram | Engine codex/retire-pages @659900f · GPU arena retirement, draw caches, tests and release files. Solvane pins to follow #423. |
 **Shared release files.** Fetch main before each landing. Coordinate VERSION, CHANGELOG.md, pins and lockfiles on the relevant issues.
 
 ## Working together
