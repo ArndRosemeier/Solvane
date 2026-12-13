@@ -15,13 +15,13 @@
 //! How strong an augment is follows the ability it sits on: amounts (damage,
 //! healing, shields) scale with the ability's weight, from its cast time and
 //! cooldown, so a snare-and-burn on a 3 s strike is small and on a 30 s nuke
-//! large. Percentages (slows, debuffs) do not follow the weight, only the rank.
+//! large. Percentages (slows, debuffs) follow rank and rune grade alone.
 //! Amounts grow with the character on their own (weapon and spell parts).
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 use crate::data::{
     Ability, Amount, Effects, Periodic, Rank, Rarity, Resource, Stat, StatMod, StatusDef,
@@ -30,7 +30,7 @@ use crate::data::{
 use crate::inventory::Goods;
 use crate::load::{err, LoadError, Rules};
 use crate::rng::Rng;
-use crate::sheet::Sheet;
+use crate::sheet::{parse_rarity, rarity_key, Sheet};
 
 /// `augments.json`.
 #[derive(Deserialize, Clone, Debug, PartialEq)]
@@ -65,9 +65,12 @@ pub struct RuneRule {
     /// Share of dropped runes taken from the looter's own class pool (the
     /// rest from every priced augment, for trading or selling).
     pub class_bias: f32,
-    /// A rune is worth an item of this rarity at the kill's (or the
-    /// market's top) level.
+    /// Value of a legacy rune, independent of its baseline strength.
     pub value_rarity: Rarity,
+    strength: BTreeMap<Rarity, f32>,
+    /// Conditional percentages, in GRADES order. The drop roll is unchanged.
+    drop_grades: BTreeMap<Rank, [u8; 4]>,
+    vendor_grades: [u8; 4],
     /// Chance a vendor lays out one rune on a given Solvanic day.
     pub vendor_chance: f32,
     /// Stone, for one.
@@ -76,6 +79,71 @@ pub struct RuneRule {
 
 /// Goods kind of a rune (`economy.json` → `inventory.stack`).
 pub const RUNE_KIND: &str = "augment";
+
+const GRADES: [Rarity; 4] = [
+    Rarity::Uncommon,
+    Rarity::Rare,
+    Rarity::Exquisite,
+    Rarity::Mythic,
+];
+
+/// Best grade learned per augment. Mutate only via Rules::learn_rune or RuneBook::insert.
+#[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq, Eq)]
+#[serde(try_from = "SavedRunes")]
+pub struct RuneBook(BTreeMap<String, Rarity>);
+
+#[derive(Deserialize)]
+#[serde(untagged)]
+enum SavedRunes {
+    Graded(BTreeMap<String, Rarity>),
+    Legacy(std::collections::BTreeSet<String>),
+}
+
+impl TryFrom<SavedRunes> for RuneBook {
+    type Error = &'static str;
+
+    fn try_from(saved: SavedRunes) -> Result<Self, Self::Error> {
+        match saved {
+            SavedRunes::Graded(book) if book.values().all(|g| GRADES.contains(g)) => Ok(Self(book)),
+            SavedRunes::Graded(_) => Err("Invalid learned rune grade"),
+            SavedRunes::Legacy(ids) => {
+                let mut book = Self::default();
+                for id in ids {
+                    book.insert(id);
+                }
+                Ok(book)
+            }
+        }
+    }
+}
+
+impl RuneBook {
+    pub fn grade(&self, id: &str) -> Option<Rarity> {
+        self.0.get(id).copied()
+    }
+
+    pub fn contains(&self, id: &str) -> bool {
+        self.0.contains_key(id)
+    }
+
+    pub fn len(&self) -> usize {
+        self.0.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.0.is_empty()
+    }
+
+    /// Grandfathered picks and baseline grants never replace a better rune.
+    pub fn insert(&mut self, id: String) -> bool {
+        if let std::collections::btree_map::Entry::Vacant(slot) = self.0.entry(id) {
+            slot.insert(Rarity::Uncommon);
+            true
+        } else {
+            false
+        }
+    }
+}
 
 /// Taking augments off and putting them on, out of combat only.
 #[derive(Deserialize, Clone, Debug, PartialEq)]
@@ -184,10 +252,19 @@ pub struct AugmentDef {
     /// shields; not a cost like Lich Form's drain) grow by this fraction per rank step.
     #[serde(default)]
     pub amplify: f32,
+    /// Full cleanses have no magnitude to scale. Only their surcharge falls.
+    #[serde(default)]
+    grade_discount: bool,
     /// The second effect at weight 1 and rank 1. A resource of `power` means
     /// the class's main pool (its first pool). On a toggle augment: only the
     /// `mods` of its statuses count, added to the power's own status.
     pub effects: Effects,
+}
+
+impl AugmentDef {
+    pub fn grade_reduces_price(&self) -> bool {
+        self.grade_discount
+    }
 }
 
 /// The augments a character has put on its abilities: ability id → augment
@@ -236,7 +313,7 @@ impl Rules {
     pub fn unlearned<'a>(
         &self,
         picks: impl IntoIterator<Item = &'a String>,
-        learned: &std::collections::BTreeSet<String>,
+        learned: &RuneBook,
     ) -> Result<Option<&'a str>, LoadError> {
         for id in picks {
             if self.needs_rune(id)? && !learned.contains(id) {
@@ -246,13 +323,28 @@ impl Rules {
         Ok(None)
     }
 
-    /// The rune of augment `id`, worth an item of `runes.value_rarity` at `level`.
+    /// Recreate old goods including their original id and copper value.
     pub fn rune(&self, id: &str, level: u32) -> Result<Goods, LoadError> {
+        self.make_rune(id, level, None)
+    }
+
+    pub fn graded_rune(&self, id: &str, level: u32, grade: Rarity) -> Result<Goods, LoadError> {
+        if !GRADES.contains(&grade) {
+            return err("Common is not a rune grade");
+        }
+        self.make_rune(id, level, Some(grade))
+    }
+
+    fn make_rune(&self, id: &str, level: u32, grade: Option<Rarity>) -> Result<Goods, LoadError> {
         let def = self.augment(id)?;
         let r = &self.augments.runes;
-        let value = self.item_value(level.max(1), r.value_rarity);
+        let value = self.item_value(level.max(1), grade.unwrap_or(r.value_rarity));
+        let id = match grade {
+            Some(g) => format!("augment_{}:{id}_{value}", rarity_key(g)),
+            None => format!("augment_{id}_{value}"),
+        };
         Ok(Goods {
-            id: format!("augment_{id}_{value}"),
+            id,
             name: r.item_name.replace("{name}", &def.name),
             kind: RUNE_KIND.into(),
             value,
@@ -260,29 +352,48 @@ impl Rules {
         })
     }
 
-    /// The augment a rune teaches (`None` for any other goods).
-    pub fn rune_augment(&self, g: &Goods) -> Option<&AugmentDef> {
+    /// The grade is explicit, never inferred from a price or display name.
+    fn decode_rune(&self, g: &Goods) -> Option<(&AugmentDef, Rarity)> {
         if g.kind != RUNE_KIND {
             return None;
         }
-        let (id, _value) = g.id.strip_prefix("augment_")?.rsplit_once('_')?;
-        self.augment(id).ok()
+        let (key, value) = g.id.strip_prefix("augment_")?.rsplit_once('_')?;
+        if value.parse::<u64>().ok()? != g.value {
+            return None;
+        }
+        let (id, grade) = match key.split_once(':') {
+            Some((tag, id)) => (id, parse_rarity(tag).ok()?),
+            None => (key, Rarity::Uncommon),
+        };
+        if !GRADES.contains(&grade) {
+            return None;
+        }
+        Some((self.augment(id).ok()?, grade))
     }
 
-    /// Whether a `class` character who has learned `learned` may learn `id`
-    /// now; the words why not.
-    pub fn can_learn(
+    pub fn rune_augment(&self, g: &Goods) -> Option<&AugmentDef> {
+        self.decode_rune(g).map(|(def, _)| def)
+    }
+
+    pub fn rune_grade(&self, g: &Goods) -> Option<Rarity> {
+        self.decode_rune(g).map(|(_, grade)| grade)
+    }
+
+    /// Whether a baseline grant is available to this character.
+    pub fn can_learn(&self, class: &str, id: &str, learned: &RuneBook) -> Result<(), String> {
+        let def = self.augment(id).map_err(|e| e.0)?;
+        self.check_rune(class, def, Rarity::Uncommon, learned)
+    }
+
+    fn check_rune(
         &self,
         class: &str,
-        id: &str,
-        learned: &std::collections::BTreeSet<String>,
+        def: &AugmentDef,
+        grade: Rarity,
+        learned: &RuneBook,
     ) -> Result<(), String> {
-        let def = self.augment(id).map_err(|e| e.0)?;
         if def.price.is_free() {
-            return Err(format!(
-                "{} needs no rune: it comes with your levels.",
-                def.name
-            ));
+            return Err(format!("{} comes with your levels.", def.name));
         }
         if !self
             .augments
@@ -292,10 +403,63 @@ impl Rules {
         {
             return Err(format!("A {class} cannot use {}.", def.name));
         }
-        if learned.contains(id) {
-            return Err(format!("You already know {}.", def.name));
+        if let Some(known) = learned.grade(&def.id).filter(|known| *known >= grade) {
+            return Err(format!("You already know {known:?} {}.", def.name));
         }
         Ok(())
+    }
+
+    fn rune_upgrade(
+        &self,
+        class: &str,
+        g: &Goods,
+        book: &RuneBook,
+    ) -> Result<(&AugmentDef, Rarity), String> {
+        let (def, grade) = self.decode_rune(g).ok_or("That is not a rune.")?;
+        self.check_rune(class, def, grade, book)?;
+        Ok((def, grade))
+    }
+
+    pub fn can_learn_rune(&self, class: &str, g: &Goods, book: &RuneBook) -> Result<(), String> {
+        self.rune_upgrade(class, g, book).map(|_| ())
+    }
+
+    pub fn learn_rune(&self, class: &str, g: &Goods, book: &mut RuneBook) -> Result<(), String> {
+        let (def, grade) = self.rune_upgrade(class, g, book)?;
+        book.0.insert(def.id.clone(), grade);
+        Ok(())
+    }
+
+    pub fn rune_strength(&self, grade: Rarity) -> f32 {
+        self.augments
+            .runes
+            .strength
+            .get(&grade)
+            .copied()
+            .unwrap_or(1.0)
+    }
+
+    /// Effect and surcharge multipliers for a prospective rune, including rank.
+    pub fn rune_factors(&self, def: &AugmentDef, rank: u32, grade: Rarity) -> (f32, f32) {
+        let r = &self.augments.rank;
+        let n = rank.saturating_sub(1) as f32;
+        let mag = 1.0 + r.magnitude_step * n;
+        let price = 1.0 + r.price_step * n;
+        let strength = if def.price.is_free() {
+            1.0
+        } else {
+            self.rune_strength(grade)
+        };
+        if def.grade_reduces_price() {
+            (mag, price / strength)
+        } else {
+            (mag * strength, price)
+        }
+    }
+
+    /// Live factors for spells, toggles, pet boons and their previews.
+    pub fn augment_factors(&self, def: &AugmentDef, rank: u32, book: &RuneBook) -> (f32, f32) {
+        self.rune_factors(def, rank, book.grade(&def.id).unwrap_or(Rarity::Uncommon))
     }
 
     /// Every priced augment, in catalogue order (what runes can teach).
@@ -323,15 +487,8 @@ impl Rules {
             return Ok(None);
         }
         let own = looter_class.and_then(|c| self.augments.pools.get(c));
-        let from = match own {
-            Some(pool) if rng.chance(r.class_bias) => self.priced(Some(pool)),
-            _ => self.priced(None),
-        };
-        if from.is_empty() {
-            return Ok(None);
-        }
-        let id = from[(rng.next_u64() % from.len() as u64) as usize];
-        self.rune(id, level).map(Some)
+        let pool = own.filter(|_| rng.chance(r.class_bias));
+        self.draw_rune(level, pool, &r.drop_grades[&rank], &mut rng)
     }
 
     /// The rune a vendor lays out (`vendor_seed`: its day's seed), if any:
@@ -341,12 +498,30 @@ impl Rules {
         if !rng.chance(self.augments.runes.vendor_chance) {
             return Ok(None);
         }
-        let from = self.priced(None);
+        self.draw_rune(level, None, &self.augments.runes.vendor_grades, &mut rng)
+    }
+
+    /// Roll grade last so existing seeds keep both the drop and its augment.
+    fn draw_rune(
+        &self,
+        level: u32,
+        pool: Option<&Vec<String>>,
+        odds: &[u8; 4],
+        rng: &mut Rng,
+    ) -> Result<Option<Goods>, LoadError> {
+        let from = self.priced(pool);
         if from.is_empty() {
             return Ok(None);
         }
         let id = from[(rng.next_u64() % from.len() as u64) as usize];
-        self.rune(id, level).map(Some)
+        let mut roll = rng.next_u64() % 100;
+        for (grade, &percent) in GRADES.into_iter().zip(odds) {
+            if roll < u64::from(percent) {
+                return self.graded_rune(id, level, grade).map(Some);
+            }
+            roll -= u64::from(percent);
+        }
+        err("augments.json: rune grade percentages do not cover the roll")
     }
 
     /// The levels at which `class` learns no ability and opens no mastery
@@ -420,7 +595,7 @@ impl Rules {
     }
 
     /// The ability as it is with these picks: its cast time and costs with
-    /// every price added, and the scaled second effects. Only `apply_augments`
+    /// every price added, and the scaled second effects. Only `apply_augments_with`
     /// installs them after bounding refunds with the sheet's level and gear.
     /// `main_pool` is the class's first pool (`power`).
     pub fn augmented(
@@ -430,7 +605,17 @@ impl Rules {
         picks: &[String],
         main_pool: Option<Resource>,
     ) -> Result<(Ability, Vec<Effects>), LoadError> {
-        let r = &self.augments.rank;
+        self.augmented_with(class, ab, picks, main_pool, &RuneBook::default())
+    }
+
+    pub fn augmented_with(
+        &self,
+        class: &str,
+        ab: &Ability,
+        picks: &[String],
+        main_pool: Option<Resource>,
+        book: &RuneBook,
+    ) -> Result<(Ability, Vec<Effects>), LoadError> {
         let weight = self.ability_weight(ab);
         let mut out = ab.clone();
         let mut extra = Vec::new();
@@ -442,11 +627,9 @@ impl Rules {
                 // Held by the pet while it lives (`pet_boon`), not by the cast.
                 continue;
             }
-            let n = (p.rank - 1) as f32;
-            let price = 1.0 + r.price_step * n;
+            let (mag, price) = self.augment_factors(def, p.rank, book);
             out.cast += def.price.cast_s * price;
             cost_pct += def.price.cost_pct * price;
-            let mag = 1.0 + r.magnitude_step * n;
             if def.fits == Fits::Toggle {
                 toggled(&mut out.effects, def, mag);
             } else {
@@ -478,7 +661,16 @@ impl Rules {
         ab: &Ability,
         picks: &[String],
     ) -> Result<PetBoon, LoadError> {
-        let r = &self.augments.rank;
+        self.pet_boon_with(class, ab, picks, &RuneBook::default())
+    }
+
+    pub fn pet_boon_with(
+        &self,
+        class: &str,
+        ab: &Ability,
+        picks: &[String],
+        book: &RuneBook,
+    ) -> Result<PetBoon, LoadError> {
         let mut boon = PetBoon::default();
         let mut regen = 0.0;
         for p in ranks(picks) {
@@ -487,9 +679,8 @@ impl Rules {
             if def.fits != Fits::Pet {
                 continue;
             }
-            let n = (p.rank - 1) as f32;
-            let mag = 1.0 + r.magnitude_step * n;
-            regen += def.price.regen_pct * (1.0 + r.price_step * n);
+            let (mag, price) = self.augment_factors(def, p.rank, book);
+            regen += def.price.regen_pct * price;
             for st in &def.effects.statuses {
                 let mut held = st.clone();
                 held.id = format!("{PET_BOON}{}_{}", def.id, st.id);
@@ -599,6 +790,16 @@ impl Rules {
         class: &str,
         picks: &Picks,
     ) -> Result<(), LoadError> {
+        self.apply_augments_with(sheet, class, picks, &RuneBook::default())
+    }
+
+    pub fn apply_augments_with(
+        &self,
+        sheet: &mut Sheet,
+        class: &str,
+        picks: &Picks,
+        book: &RuneBook,
+    ) -> Result<(), LoadError> {
         let spent: usize = picks.values().map(Vec::len).sum();
         let have = self.augment_points(class, sheet.level)? as usize;
         if spent > have {
@@ -624,12 +825,12 @@ impl Rules {
                     sheet.level
                 ));
             };
-            let (ab, mut extra) = self.augmented(class, slot, ids, main_pool)?;
+            let (ab, mut extra) = self.augmented_with(class, slot, ids, main_pool, book)?;
             if let Some(mana) = flow_mana {
                 self.limit_flow_refunds(&ab, sheet.level, mana, &mut extra);
             }
             if let Some(kind) = &slot.effects.summon {
-                let boon = self.pet_boon(class, slot, ids)?;
+                let boon = self.pet_boon_with(class, slot, ids, book)?;
                 if boon != PetBoon::default() {
                     sheet.pet_boons.insert(kind.clone(), boon);
                 }
@@ -671,12 +872,33 @@ impl Rules {
                 "augments.json: runes needs `{name}` in item_name, chances in 0..1, weight >= 0",
             );
         }
+        if runes.strength.len() != GRADES.len()
+            || GRADES.iter().any(|g| !runes.strength.contains_key(g))
+            || self.rune_strength(Rarity::Uncommon) != 1.0
+            || GRADES
+                .windows(2)
+                .any(|g| self.rune_strength(g[0]) >= self.rune_strength(g[1]))
+        {
+            return err("augments.json: rune strengths must rise from Uncommon at 1.0 to Mythic");
+        }
+        if runes.drop_chance.keys().ne(runes.drop_grades.keys())
+            || runes
+                .drop_grades
+                .values()
+                .chain([&runes.vendor_grades])
+                .any(|odds| odds.iter().copied().map(u16::from).sum::<u16>() != 100)
+        {
+            return err("augments.json: every drop rank and vendors need rune grades summing to 100");
+        }
         if !self.economy.inventory.stack.contains_key(RUNE_KIND) {
             return err("economy.json: inventory.stack has no `augment` (runes)");
         }
         let mut seen = std::collections::BTreeSet::new();
         let pets = std::collections::BTreeSet::new();
         for d in &a.augments {
+            if d.id.contains(':') {
+                return err("augments.json: ':' is reserved for the rune grade");
+            }
             if !seen.insert(d.id.as_str()) {
                 return err(format!("augments.json: duplicate augment `{}`", d.id));
             }
@@ -684,6 +906,9 @@ impl Rules {
                 return err(format!("augments.json: `{}` has a negative price", d.id));
             }
             let fx = &d.effects;
+            if d.grade_reduces_price() && (d.price.is_free() || fx.cleanse.is_none()) {
+                return err(format!("augments.json: `{}` discounts only a priced cleanse", d.id));
+            }
             if fx.summon.is_some() || fx.portal.is_some() || fx.switch || fx.movement.is_some() {
                 return err(format!(
                     "augments.json: `{}` may not summon, open portals, switch or move",
@@ -912,4 +1137,34 @@ fn scaled(
         }
     }
     Ok(fx)
+}
+
+#[test]
+fn changing_grade_odds_keeps_the_same_drops_and_vendor_stock() {
+    let mut r = Rules::load(concat!(env!("CARGO_MANIFEST_DIR"), "/../data")).unwrap();
+    let rolls = |r: &Rules| {
+        (0..64)
+            .map(|seed| {
+                let kill = r.roll_rune(Rank::Boss, 26, Some("wizard"), seed).unwrap();
+                let sale = r.vendor_rune(26, seed).unwrap();
+                [kill, sale]
+            })
+            .collect::<Vec<_>>()
+    };
+    let before = rolls(&r);
+    let runes = &mut r.augments.runes;
+    runes.drop_grades.insert(Rank::Boss, [0, 0, 0, 100]);
+    runes.vendor_grades = [0, 0, 100, 0];
+    let mut seen = [false; 2];
+    for (old, new) in before.iter().zip(rolls(&r)) {
+        for (i, expected) in [Rarity::Mythic, Rarity::Exquisite].into_iter().enumerate() {
+            let augment = |g: &Goods| r.rune_augment(g).unwrap().id.clone();
+            assert_eq!(old[i].as_ref().map(augment), new[i].as_ref().map(augment));
+            if let Some(g) = &new[i] {
+                assert_eq!(r.rune_grade(g), Some(expected));
+                seen[i] = true;
+            }
+        }
+    }
+    assert_eq!(seen, [true, true]);
 }
