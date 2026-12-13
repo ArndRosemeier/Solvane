@@ -1,0 +1,125 @@
+{
+ "note": "Dungeon fittings for Duskhollow Keep and later dungeons (issue #373): doors, gates, grilles, chests and shrine pieces, each by a stable id. Files are under game/assets/props/, built by AssetGenerator (tools/props/dungeon.py, see game/assets/props/README.md). Every model: metres, Y up, front +z (glTF), feet at the origin centred on x and z, unless `origin` says otherwise. size_m is the model's bounding box (x wide, y tall, z deep) and triangles its count; game/src/dungeon_props.rs checks both against the files. slots are the material slots in the file. `parts` names the separate models of the pieces that move: put the part at `at_m` in the whole prop's frame (turned with it), then move it as `motion` says. A fitting with `motion` is one moving piece itself. Placement, interaction, shared door code and collision belong to other tasks (#377, #378, #379); this file says only what the models are.",
+ "props": {
+  "cell_door": {
+   "file": "dungeon/prop_dungeon_cell_door.glb",
+   "source": "prop_dungeon_cell_door",
+   "size_m": [1.041, 2.0, 0.144],
+   "triangles": 3812,
+   "slots": ["oak", "iron", "bronze"],
+   "what": "Plank cell door leaf: barred window at eye height (1.43-1.69 m), food slot with a flap, lock box and keyhole plate, drop ring, three iron straps, pintle hinges. No frame: it hangs in an opening at least 1.0 m wide and 2.0 m tall (the Engine arch kit, Engine #399, or a stone jamb).",
+   "motion": {"kind": "hinge", "axis": [0.0, 1.0, 0.0], "pivot_m": [-0.52, 0.0, 0.0], "open_deg": 100.0, "note": "Turns about the pintles on its -x edge (the left seen from the front); a quarter turn sweeps a circle of 1.04 m radius, so keep that floor clear on the opening side."}
+  },
+  "portcullis": {
+   "file": "dungeon/prop_dungeon_portcullis.glb",
+   "source": "prop_dungeon_portcullis",
+   "size_m": [2.5, 3.02, 0.094],
+   "triangles": 10284,
+   "slots": ["iron"],
+   "what": "Iron portcullis: twelve square uprights ending in spikes, four notched cross bars bolted at every crossing. Fills an opening 2.5 m wide and up to 3.0 m tall; the dearest model of the set.",
+   "motion": {"kind": "slide", "axis": [0.0, 1.0, 0.0], "travel_m": 3.0, "note": "Rises straight up into a slot over the opening; needs 3.0 m of clear wall or ceiling above the spring, or it shows."}
+  },
+  "floor_grate": {
+   "file": "dungeon/prop_dungeon_floor_grate.glb",
+   "source": "prop_dungeon_floor_grate",
+   "size_m": [1.0, 0.14, 1.0],
+   "triangles": 2748,
+   "slots": ["stone", "iron"],
+   "what": "Drain in the floor: a 1 m stone slab, 0.14 m thick, with a round seat and a dark pit, an iron slotted grate (0.73 m across) in the seat. Set its top flush with the floor (sink it 0.14 m) or as a raised plinth.",
+   "parts": {
+    "grate": {"id": "floor_grate_grate", "at_m": [0.0, 0.098, 0.0], "motion": {"kind": "lift", "axis": [0.0, 1.0, 0.0], "travel_m": 0.2, "note": "Lifts out of its seat; set it aside to open the pit (0.6 m across)."}}
+   }
+  },
+  "floor_grate_slab": {
+   "file": "dungeon/prop_dungeon_floor_grate_slab.glb",
+   "source": "prop_dungeon_floor_grate_slab",
+   "size_m": [1.0, 0.14, 1.0],
+   "triangles": 1068,
+   "slots": ["stone"],
+   "what": "The floor grate's slab without its grate."
+  },
+  "floor_grate_grate": {
+   "file": "dungeon/prop_dungeon_floor_grate_grate.glb",
+   "source": "prop_dungeon_floor_grate_grate",
+   "size_m": [0.73, 0.03, 0.73],
+   "triangles": 1680,
+   "slots": ["iron"],
+   "what": "The floor grate's iron grate alone."
+  },
+  "wall_grille": {
+   "file": "dungeon/prop_dungeon_wall_grille.glb",
+   "source": "prop_dungeon_wall_grille",
+   "size_m": [1.1, 1.4, 0.32],
+   "triangles": 1232,
+   "slots": ["stone", "iron"],
+   "what": "Barred window in a stone surround (1.1 m wide, 1.4 m tall, 0.32 m deep): a pointed opening with iron bars and a cross bar. Set into a wall at sill height so a player looks through it into the next room; it does not open."
+  },
+  "strongbox": {
+   "file": "dungeon/prop_dungeon_chest.glb",
+   "source": "prop_dungeon_chest",
+   "size_m": [0.926, 0.648, 0.59],
+   "triangles": 2972,
+   "slots": ["oak_boards", "iron", "bronze"],
+   "what": "Iron-bound strongbox with a barrel lid, keyhole plate and hasp on the front, ring handles on the ends, skids underneath. The whole model is for chests that never open; a loot chest is the base and the lid.",
+   "parts": {
+    "base": {"id": "strongbox_base", "at_m": [0.0, 0.0, 0.0]},
+    "lid": {"id": "strongbox_lid", "at_m": [0.0, 0.44, -0.275], "motion": {"kind": "hinge", "axis": [1.0, 0.0, 0.0], "pivot_m": [0.0, 0.0, 0.0], "open_deg": -100.0, "note": "Hinge along the body's back top edge (the lid model's origin). Engine Place pitch -100 swings the front up and back; keep 0.6 m clear above and behind."}}
+   }
+  },
+  "strongbox_base": {
+   "file": "dungeon/prop_dungeon_chest_base.glb",
+   "source": "prop_dungeon_chest_base",
+   "size_m": [0.926, 0.442, 0.568],
+   "triangles": 2036,
+   "slots": ["oak_boards", "iron", "bronze"],
+   "origin": "The whole strongbox's origin (feet at y 0, centred on the body); the keyhole plate makes the depth 8 mm off centre.",
+   "what": "The strongbox without its lid: an open box, ready for loot to show inside."
+  },
+  "strongbox_lid": {
+   "file": "dungeon/prop_dungeon_chest_lid.glb",
+   "source": "prop_dungeon_chest_lid",
+   "size_m": [0.9, 0.268, 0.59],
+   "triangles": 936,
+   "slots": ["oak_boards", "iron"],
+   "origin": "On the hinge line: the lid's back bottom edge, centred on x; the lid runs forward along +z and its hasp hangs 0.06 m below the origin.",
+   "what": "The strongbox's barrel lid with its bands and hasp."
+  },
+  "altar": {
+   "file": "dungeon/prop_shrine_altar.glb",
+   "source": "prop_shrine_altar",
+   "size_m": [1.5, 1.205, 0.8],
+   "triangles": 4596,
+   "slots": ["stone", "bronze", "wax"],
+   "what": "Stone shrine altar: plinth, panelled block with a bronze sun disc on the front, a top slab (its top 0.98 m up, 1.45 by 0.75 m) with an offering basin cut into its middle, two candles on bronze dishes near its ends (the model's 1.2 m height is the candles). Does not move."
+  },
+  "reliquary": {
+   "file": "dungeon/prop_shrine_reliquary.glb",
+   "source": "prop_shrine_reliquary",
+   "size_m": [0.43, 0.502, 0.272],
+   "triangles": 3904,
+   "slots": ["bronze", "bone", "oak"],
+   "what": "Bronze reliquary casket on ball feet: quatrefoil windows show a bone relic on a cushion inside, a gabled lid with a finial. Sized to stand on the altar slab (0.98 m up) to one side of the basin, between it and a candle, or behind it. The whole model never opens; an opening one is the base and the lid.",
+   "parts": {
+    "base": {"id": "reliquary_base", "at_m": [0.0, 0.0, 0.0]},
+    "lid": {"id": "reliquary_lid", "at_m": [0.0, 0.29, -0.13], "motion": {"kind": "hinge", "axis": [1.0, 0.0, 0.0], "pivot_m": [0.0, 0.0, 0.0], "open_deg": -110.0, "note": "Hinge along the body's back top edge (the lid model's origin)."}}
+   }
+  },
+  "reliquary_base": {
+   "file": "dungeon/prop_shrine_reliquary_base.glb",
+   "source": "prop_shrine_reliquary_base",
+   "size_m": [0.4, 0.29, 0.26],
+   "triangles": 3728,
+   "slots": ["bronze", "bone", "oak"],
+   "what": "The reliquary without its lid: the open casket, relic and cushion."
+  },
+  "reliquary_lid": {
+   "file": "dungeon/prop_shrine_reliquary_lid.glb",
+   "source": "prop_shrine_reliquary_lid",
+   "size_m": [0.43, 0.212, 0.272],
+   "triangles": 176,
+   "slots": ["bronze"],
+   "origin": "On the hinge line: the lid's back bottom edge (it overhangs 6 mm behind), centred on x; the lid runs forward along +z.",
+   "what": "The reliquary's gabled lid and finial."
+  }
+ }
+}

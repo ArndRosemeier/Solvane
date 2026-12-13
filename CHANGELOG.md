@@ -1,6 +1,9 @@
 # Changelog
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
+## 0.356 (2026-12-13)
+- **Dungeon fittings.** A cell door, portcullis, floor grate, wall grille, strongbox, altar and reliquary are ready for Duskhollow Keep, each with a stable id, its size and how it moves. Strongbox and reliquary lids and the floor grate are separate models, so a chest can open and a grate can lift. A check holds every entry to its model file. (#373)
+
 ## 0.355 (2026-12-13)
 - **Web hollows.** Silk spans and funnels now attach to solid outcrops at cave mouths and in chambers. The whole web needs secure footing. (#367)
 - **Camera.** Leaving an overhang no longer lifts the camera onto the hillside above it. The follow and inventory cameras check the ground beneath the eye. (#368)
