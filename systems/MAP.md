@@ -22,6 +22,19 @@ places, dungeons, camps, the land itself in colour) shows only once the player h
   the same map; each player keeps it in their own save. (Default chosen 2026-12-08; one place to
   change it: `Charting::update` takes the list of players.)
 
+## Pointers to things worth exploring
+
+The minimap looks further than it draws: `game/src/attractions.rs` lists the dungeons one can
+walk into (the carved ones by their map place, the small hollows of `hollows.json` by their own
+id) and the discoverable pockets of `pockets.json`. Within `REACH_M` (1000 m) but beyond the
+rim, the nearest `MAX_POINTERS` (4) get a brass pointer on the dial (Engine `MapPin::Pointer`)
+with the place's symbol just inside; two in nearly the same direction show only the nearer.
+Within the rim the symbol is drawn on the minimap itself. Undiscovered ones show too, named only
+by kind and distance ("Unexplored dungeon · 420 m"); found ones give their name and are drawn a
+little fainter. Map dungeons not built yet (no carved warren) and wonders (inside dungeons) are
+not pointed at. The hollows are map places too (found by passing their entrance, drawn as
+dungeons on the world map).
+
 ## What one can use in a town
 
 The minimap shows each town's inn, smithy, bakery, temple, town hall, market, stable and the

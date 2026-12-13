@@ -697,6 +697,9 @@ pub struct MapUi {
     /// The towns' inns, smithies, temples... (set by the game once the
     /// towns are known).
     pub uses: Option<crate::town_uses::TownUses>,
+    /// Dungeons and pockets the minimap points to (set by the game once the
+    /// dungeons are known; `attractions.rs`).
+    pub attractions: crate::attractions::Attractions,
     mini_zoom: usize,
     /// The map screen's view: middle (map x, z) and metres per design unit.
     centre: [f32; 2],
@@ -722,6 +725,7 @@ impl MapUi {
             mini_asked: None,
             mini_requested: -1.0e6,
             uses: None,
+            attractions: Default::default(),
             mini_zoom: 0,
             centre: [(b[0] + b[2]) * 0.5, (b[1] + b[3]) * 0.5],
             zoom: 1.0,
@@ -966,6 +970,24 @@ impl MapUi {
                 tip = Some((p, person_tip(m)));
             }
         }
+        // Dungeons and pockets: on the minimap within its rim, a pointer on
+        // the dial toward those further out (drawn after the dial).
+        let near = self
+            .attractions
+            .near(charting, v.me, crate::attractions::REACH_M);
+        let sym = [24.0, 20.0, 18.0][self.mini_zoom];
+        for n in near.iter().filter(|n| n.distance_m < rm) {
+            let Some(p) = to(n.place.at) else { continue };
+            let a = if n.found { 1.0 } else { 0.8 };
+            ui.picture(
+                Rect::from_center_size(p, Vec2::splat(sym)),
+                icon(n.place),
+                a,
+            );
+            if hover.is_some_and(|h| (h - p).length() < sym * 0.5) {
+                tip = Some((p, n.tip()));
+            }
+        }
         for f in v.foes {
             if let Some(p) = to(*f) {
                 ui.map_pin(p, MapPin::Foe, 0.9);
@@ -978,6 +1000,36 @@ impl MapUi {
         }
         ui.map_pin(c, MapPin::You(bearing(v.yaw_deg)), 1.0);
         ui.dial("minimap", c, r, 0.0);
+        let mut pointed: Vec<f32> = Vec::new();
+        for n in near.iter().filter(|n| n.distance_m >= rm) {
+            if pointed.len() >= crate::attractions::MAX_POINTERS {
+                break;
+            }
+            let deg = crate::attractions::screen_bearing(n.dir);
+            // Two in nearly the same direction: the nearer one speaks for both.
+            if pointed
+                .iter()
+                .any(|d| ((d - deg + 540.0) % 360.0 - 180.0).abs() < 12.0)
+            {
+                continue;
+            }
+            pointed.push(deg);
+            let (s, co) = deg.to_radians().sin_cos();
+            let out = vec2(s, -co);
+            let a = if n.found { 0.75 } else { 1.0 };
+            ui.map_pin(c + out * (r + 9.0), MapPin::Pointer(deg), a);
+            let at = c + out * (r - 15.0);
+            ui.picture(
+                Rect::from_center_size(at, Vec2::splat(18.0)),
+                icon(n.place),
+                a * 0.9,
+            );
+            if hover.is_some_and(|h| {
+                (h - at).length() < 11.0 || (h - (c + out * (r + 9.0))).length() < 9.0
+            }) {
+                tip = Some((at, n.tip()));
+            }
+        }
         // Zoom studs on the rim, lower right.
         let zin = ui.round_button("mini+", c + vec2(78.0, 64.0), 11.0, Glyph::Text("+"), "");
         let zout = ui.round_button("mini-", c + vec2(96.0, 36.0), 11.0, Glyph::Text("-"), "");

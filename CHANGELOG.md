@@ -1,6 +1,9 @@
 # Changelog
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
+## 0.352 (2026-12-13)
+- **Finding things to explore.** The minimap now looks up to 1 km beyond its rim. Brass pointers on its dial show the way to the nearest dungeons, the small hollows by the starter towns and the pockets, up to four at a time. Their symbols appear on the minimap once they are within its view. Hovering over one gives its name and distance once you have found it, and "Unexplored dungeon" or "Unexplored place" until then. The hollows are now on the world map once found. Engine 0.317 (`MapPin::Pointer`, Engine #397) also brings its doorway lighting fix.
+
 ## 0.351 (2026-12-13)
 - **Learning a class.** Early lessons, scrolls and manuals cost less. The discount follows the ability's unlock level and tapers off at level 24. A new human Wizard can learn Ember Dart for 11 copper. Both maps give your own guild master a larger gold-tipped pin. (#352, #353)
 - **Town streets.** Guards can go around houses and settle back at their posts. Townsfolk leave room for staircases, landings and conversation. (#350, #351)
