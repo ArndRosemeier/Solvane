@@ -1,5 +1,5 @@
 //! Dungeon fixtures. Permanent in the host's world, never in the guest's character.
-//! A latch is a one-way transition. A fresh world resets it, so a live leaf
+//! Only a sluice can cycle. A latch is a one-way transition. A fresh world resets it, so a live leaf
 //! cannot descend onto an occupant or strand the other half of a party.
 
 use super::{interaction_distance, Event, Host, PlayerId, Pos, Refused, Space};
@@ -9,6 +9,7 @@ use crate::{
 };
 use engine::{glam::Vec3, settlement::solids::SolidBox};
 use solvane_rules::inventory::{Inventory, ItemOp, Loc, Thing};
+use solvane_rules::sluice::Cycle;
 use std::{collections::BTreeMap, sync::Arc};
 
 /// Static wall index and walk raster. Prepare on the same worker as the geometry.
@@ -88,7 +89,9 @@ enum Action {
         key_source_id: String,
         locked_hint: String,
     },
+    Sluice { blocked: bool },
     Cache {
+        after_drain: bool,
         label: &'static str,
         reward: Box<Thing>,
     },
@@ -203,6 +206,7 @@ impl Mechanism {
             id: id.into(),
             at,
             action: Action::Cache {
+                after_drain: false,
                 label: "Open chest",
                 reward: Box::new(reward),
             },
@@ -214,6 +218,7 @@ impl Mechanism {
             id: id.into(),
             at,
             action: Action::Cache {
+                after_drain: false,
                 label: "Open reliquary",
                 reward: Box::new(reward),
             },
@@ -226,7 +231,7 @@ impl Mechanism {
             | Action::Unlock(l, _)
             | Action::Grate(l)
             | Action::ProgressDoor { leaf: l, .. } => Some(l),
-            Action::KeySource { .. } | Action::Cache { .. } => None,
+            Action::KeySource { .. } | Action::Cache { .. } | Action::Sluice { .. } => None,
         }
     }
 
@@ -251,7 +256,7 @@ impl Mechanism {
                     locked_hint,
                     ..
                 } => !key_source_id.trim().is_empty() && !locked_hint.trim().is_empty(),
-                Action::Cache { .. } => true,
+                Action::Cache { .. } | Action::Sluice { .. } => true,
             }
     }
 
@@ -309,10 +314,11 @@ struct HazardSite {
     zones: Vec<InstalledHazard>,
 }
 
-/// Mutate only via Host::interact and Host::restore_fixtures.
+/// Mutate only via Host::interact, Host::restore_fixtures and the Host sluice clock methods.
 pub(super) struct Mechanisms {
     by_id: BTreeMap<String, Mechanism>,
     opened: Vec<String>,
+    sluice: Cycle,
     space: Interior,
     /// Reaching through bars is forbidden even where sight is clear.
     closed: TownCover,
@@ -327,6 +333,7 @@ impl Mechanisms {
         Self {
             by_id: BTreeMap::new(),
             opened: vec![],
+            sluice: Cycle::default(),
             closed: TownCover::default(),
             space: Interior {
                 base: Arc::new(base),
@@ -506,6 +513,63 @@ impl Host {
         }
     }
 
+    /// One Ossuary basin per world. Install the two handles together so no
+    /// second lever can spend this reservoir or mint a new cache on a replay.
+    pub fn install_sluice(
+        &mut self,
+        lever: (&str, Pos),
+        reliquary: (&str, Pos),
+        reward: Thing,
+        blocked: bool,
+    ) -> Result<(), String> {
+        let handle = Mechanism {
+            id: lever.0.into(),
+            at: lever.1,
+            action: Action::Sluice { blocked },
+        };
+        let cache = Mechanism {
+            id: reliquary.0.into(),
+            at: reliquary.1,
+            action: Action::Cache {
+                after_drain: true,
+                label: "Open reliquary",
+                reward: Box::new(reward),
+            },
+        };
+        let fixtures = &mut self.mechanisms.by_id;
+        if handle.id == cache.id
+            || [&handle, &cache].iter().any(|m| !m.valid() || fixtures.contains_key(&m.id))
+            || fixtures.values().any(|m| matches!(m.action, Action::Sluice { .. }))
+        {
+            return Err("invalid or duplicate Ossuary sluice".into());
+        }
+        // Neither fixture has a leaf to add to the cover or walk raster.
+        for m in [handle, cache] {
+            fixtures.insert(m.id.clone(), m);
+        }
+        Ok(())
+    }
+
+    /// The local water projection can read a copy but never move host time.
+    pub fn sluice(&self) -> Cycle {
+        self.mechanisms.sluice
+    }
+
+    pub(super) fn restore_sluice(&mut self, state: Cycle) {
+        self.mechanisms.sluice = state;
+    }
+
+    pub(super) fn sync_sluice(&mut self, state: Cycle) {
+        self.mechanisms.sluice.accept(state);
+    }
+
+    pub(super) fn sluice_tick(&mut self) {
+        const _: () = assert!(super::TICK_HZ == solvane_rules::sluice::HZ as f32);
+        if self.mechanisms.sluice.active() {
+            self.mechanisms.sluice.advance();
+        }
+    }
+
     pub fn install_mechanism(&mut self, m: Mechanism) -> Result<(), String> {
         if !m.valid() || self.mechanisms.by_id.contains_key(&m.id) {
             return Err(format!("invalid or duplicate dungeon fixture {}", m.id));
@@ -615,7 +679,12 @@ impl Host {
         if d > super::LOOT_RANGE_M || !d.is_finite() {
             return Err(Refused::TooFar);
         }
-        if self.mechanism_open(&m.id) {
+        let ready = match &m.action {
+            Action::Sluice { .. } => self.sluice().can_pull(),
+            Action::Cache { after_drain: true, .. } => self.sluice().revealed(),
+            _ => true,
+        };
+        if !ready || self.mechanism_open(&m.id) {
             return Err(Refused::NotReady);
         }
         if matches!(&m.action, Action::Raise(l) if l.side(p.feet) <= 0.)
@@ -641,6 +710,7 @@ impl Host {
         Some(match &m.action {
             Action::Grate(_) => return None,
             Action::Raise(_) => "Pull lever",
+            Action::Sluice { .. } => "Release the sluice",
             Action::Unlock(_, key) if carried_key(&self.players[&who].inventory, key).is_none() => {
                 Refused::NeedsKey.message()
             }
@@ -694,6 +764,12 @@ impl Host {
                     who,
                     why: Refused::CantNow,
                 });
+            }
+            Action::Sluice { blocked } => {
+                // Reach, line of sight, exchange and readiness were checked
+                // above. A pulse never enters the permanent fixture list.
+                self.mechanisms.sluice.pull(*blocked);
+                return;
             }
             Action::Raise(_) => (),
             Action::KeySource { key_name, .. } => {
