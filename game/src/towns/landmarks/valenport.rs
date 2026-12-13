@@ -16,6 +16,26 @@ pub(crate) mod shore;
 mod street;
 use gate::compass;
 
+/// One finish for ships, cranes, cargo and the timberwork above the shops.
+/// The oak map already carries colour, grain and roughness. The procedural
+/// wood profile would sample the unwrapped meshes at UV zero and bypass
+/// triplanar shading, including its opaque coverage at grazing angles.
+fn add_oak(art: &mut Art, mut mesh: Mesh, at: Place) -> EngineResult<()> {
+    if mesh.face_count() > 0 {
+        finish_oak(&mut mesh, &texture_layer(MedievalLayer::Oak))?;
+        art.add(mesh, at);
+    }
+    Ok(())
+}
+
+fn finish_oak(mesh: &mut Mesh, layer: &TextureLayer) -> EngineResult<()> {
+    mesh.set_surface_material(SurfaceMaterial {
+        roughness: 1.,
+        ..SurfaceMaterial::DEFAULT
+    });
+    layer.apply_triplanar(mesh)
+}
+
 pub(super) fn build(plan: &TownPlan, land: &Continent, art: &mut Art) -> EngineResult<()> {
     let temple = plan
         .buildings
@@ -530,6 +550,33 @@ fn basilica(radius: f32) -> EngineResult<Masonry> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn port_oak_keeps_opaque_triplanar_grain_on_unmapped_faces() {
+        let mut mesh = Mesh::new();
+        add_box(&mut mesh, &Mat4::IDENTITY, Vec3::ONE, Color::WHITE).unwrap();
+        mesh.set_surface_material(SurfaceMaterial::WOOD);
+        let oak = MedievalLayer::Oak.generate(16);
+        finish_oak(&mut mesh, &oak).unwrap();
+        let maps = mesh.material_maps().unwrap();
+        assert_eq!(mesh.surface_material().profile, 0.);
+        assert_eq!(mesh.surface_material().roughness, 1.);
+        assert!(maps.triplanar > 0. && maps.normal.is_some() && maps.orm.is_some());
+        assert!(mesh
+            .albedo()
+            .unwrap()
+            .rgba
+            .chunks_exact(4)
+            .all(|p| p[3] == 255));
+        for recipe in [
+            include_str!("valenport/ships.rs"),
+            include_str!("valenport/street.rs"),
+        ] {
+            assert!(recipe.contains("super::add_oak("));
+            assert!(!recipe.contains("SurfaceMaterial::WOOD"));
+            assert!(!recipe.contains("MedievalLayer::Oak"));
+        }
+    }
+
     #[test]
     fn bastion_turret_rises_from_its_roof_and_finishes_above_the_stone() {
         let mut m = Masonry::default();

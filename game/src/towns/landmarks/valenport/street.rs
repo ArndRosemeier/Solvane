@@ -203,12 +203,7 @@ pub(super) fn build(plan: &TownPlan, art: &mut Art) -> EngineResult<()> {
         texture_layer(FacadeLayer::Limestone).apply_triplanar(&mut s.stone)?;
         art.add(s.stone, at);
     }
-    if s.oak.face_count() > 0 {
-        s.oak
-            .set_surface_material(SurfaceMaterial::WOOD.with_variation(27., 8.));
-        texture_layer(MedievalLayer::Oak).apply_triplanar(&mut s.oak)?;
-        art.add(s.oak, at);
-    }
+    super::add_oak(art, s.oak, at)?;
     if s.canvas.face_count() > 0 {
         art.add(s.canvas, at);
     }
@@ -227,7 +222,7 @@ impl Street {
         let width = 4.12;
         let h = 3.78;
         self.awning(f, width, h, seed + 2)?;
-        let oak = rgb(94, 58, 36);
+        let oak = rgb(178, 143, 121);
         let at = |x, y| f.transform_point3(Vec3::new(x, y, 0.12));
         let span = width * 0.5 - 0.12;
         beam(
@@ -369,7 +364,7 @@ impl Street {
             &mut self.oak,
             &offset(f, 0., top - 0.05, 0.065),
             Vec3::new(1.86, 0.1, 0.16),
-            rgb(76, 49, 32),
+            rgb(144, 125, 111),
         )?;
         for sign in [-1., 1.] {
             add_box(
@@ -416,7 +411,7 @@ impl Street {
 
     fn awning(&mut self, f: Mat4, width: f32, h: f32, seed: u32) -> EngineResult<()> {
         let half = width * 0.5;
-        let oak = rgb(100, 62, 37);
+        let oak = rgb(188, 153, 126);
         let edge = h - 0.69;
         let reach = 1.48;
         let at = |x, y, z| f.transform_point3(Vec3::new(x, y, z));

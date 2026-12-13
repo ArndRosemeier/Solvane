@@ -154,10 +154,8 @@ pub(super) fn build(plan: &TownPlan, land: &Continent, art: &mut Art) -> EngineR
     }
     for (i, p) in moorings.into_iter().enumerate() {
         let at_pier = i < moored;
-        let (mut planks, canvas) = carrack(i, at_pier)?;
-        planks.set_surface_material(SurfaceMaterial::WOOD.with_variation(27., 8.));
-        texture_layer(MedievalLayer::Oak).apply_triplanar(&mut planks)?;
-        art.add(planks, p);
+        let (planks, canvas) = carrack(i, at_pier)?;
+        super::add_oak(art, planks, p)?;
         art.add(canvas, p);
         // Keep the collider pose rigid. Scale the deck and keel once,
         // because art.solid takes half-extents in world metres.
@@ -196,8 +194,10 @@ fn wharf(
     let origin = Place::new(first.x1 as f32, first.deck_y as f32, first.z1 as f32);
     let mut oak = Mesh::new();
     let mut fittings = Mesh::new();
-    let dark = rgb(89, 52, 36);
-    let tan = rgb(183, 125, 65);
+    // The oak texture supplies the brown. Use lighter stains on the mapped
+    // wood, retaining the full paint colours on the untextured bindings.
+    let dark = rgb(156, 134, 116);
+    let tan = rgb(247, 220, 181);
     let rope = rgb(70, 50, 37);
     let brass = rgb(221, 162, 71);
     quay::dress(h, fixtures, origin.position, &mut oak, &mut fittings)?;
@@ -238,13 +238,13 @@ fn wharf(
                     metal,
                     &frame(x + d, y - 0.014, z),
                     Vec3::new(0.08, 0.97, 0.982),
-                    dark,
+                    rgb(89, 52, 36),
                 )?;
                 super::add_box(
                     metal,
                     &frame(x, y + d + 0.43, z),
                     Vec3::new(0.976, 0.06, 0.976),
-                    tan,
+                    rgb(183, 125, 65),
                 )?;
                 let k = d.signum() * 0.49;
                 beam(
@@ -260,9 +260,9 @@ fn wharf(
         for (z, layers) in [(-6.5, 1), (-7.55, 2), (-8.6, 1), (-14., 1)] {
             for j in 0..layers {
                 let c = if j == 0 {
-                    rgb(135, 89, 52)
+                    rgb(212, 181, 154)
                 } else {
-                    rgb(201, 144, 74)
+                    rgb(255, 238, 204)
                 };
                 box_at(&mut oak, &mut fittings, deck, 0.02 + j as f32 * 0.98, z, c)?;
             }
@@ -343,11 +343,7 @@ fn wharf(
         let (at, half) = solid(deck, 2.4, -3.6, Vec3::new(0.25, 2.4, 1.76));
         art.solid(at, half);
     }
-    if oak.point_count() != 0 {
-        oak.set_surface_material(SurfaceMaterial::WOOD);
-        texture_layer(MedievalLayer::Oak).apply_triplanar(&mut oak)?;
-        art.add(oak, origin);
-    }
+    super::add_oak(art, oak, origin)?;
     if fittings.point_count() != 0 {
         art.add(fittings, origin);
     }
@@ -386,8 +382,8 @@ fn block(
 }
 
 fn hull(m: &mut Mesh, trim: &mut Mesh, accent: Color) -> EngineResult<()> {
-    let oak = rgb(115, 66, 34);
-    let dark = rgb(59, 38, 26);
+    let oak = rgb(198, 155, 124);
+    let dark = rgb(120, 108, 99);
     let bands = [
         (-DRAFT, 0.06),
         (-0.9, 0.6),
@@ -409,7 +405,7 @@ fn hull(m: &mut Mesh, trim: &mut Mesh, accent: Color) -> EngineResult<()> {
             &Mat4::IDENTITY,
             [v(-x0, y0, z0), v(x0, y0, z0), v(x1, y1, z1), v(-x1, y1, z1)],
             Vec3::Y,
-            rgb(183, 141, 96),
+            rgb(247, 233, 202),
         )?;
         for s in [-1., 1.] {
             let a = v(x0 * s, y0, z0);
@@ -424,7 +420,7 @@ fn hull(m: &mut Mesh, trim: &mut Mesh, accent: Color) -> EngineResult<()> {
                 let c = match i {
                     0 | 1 | 5 => dark,
                     6 => accent,
-                    _ => oak.lerp(rgb(185, 118, 55), (i % 3) as f32 * 0.19),
+                    _ => oak.lerp(rgb(252, 205, 157), (i % 3) as f32 * 0.19),
                 };
                 let n = (b0 - a0).cross(a1 - a0).normalize_or(Vec3::X);
                 quad(
@@ -559,7 +555,7 @@ fn carrack(i: usize, at_pier: bool) -> EngineResult<(Mesh, Mesh)> {
     hull(&mut m, &mut trim, accent)?;
     let v = Vec3::new;
     let dark = rgb(67, 49, 32);
-    let wood = rgb(147, 93, 42);
+    let wood = rgb(227, 188, 143);
     let mut previous = v(0., 4.7, -12.7);
     for (z, h, w) in [(-7.3, 13.2, 3.3), (-1.6, 22., 5.6), (6., 17.3, 4.)] {
         let top = v(0., h, z);
