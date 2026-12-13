@@ -1523,6 +1523,57 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "slow: builds Veridia with pockets and the walled town plans"]
+    fn veridia_approaches_and_field_tracks_clear_the_actual_walls() {
+        use engine::settlement::{town::StreetKind, town_wall::lane_clear};
+        use solvane_areas::pockets::PocketPlan;
+        let data = Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
+        let land =
+            crate::land::game_continent(&data, crate::land::game_area().unwrap(), 8.).unwrap();
+        let pockets = PocketPlan::load(&data, "veridia", &land).unwrap();
+        let land = Arc::new(land.with_pockets(Arc::new(pockets)));
+        let towns = MapTowns::new(land.clone());
+        let mut approaches = 0;
+        for place in &land.map.places {
+            if place.wall.is_none() && place.size.as_deref() != Some("capital") {
+                continue;
+            }
+            let town = towns.plan_of(&place.id).unwrap();
+            let wall = town.plan.wall.as_ref().unwrap();
+            let name = &place.id;
+            let radius = place.footprint_m.unwrap_or(120.) as f64;
+            // Map paint follows the country road. A gate on a different
+            // generated street is no help to someone following those ruts.
+            for dir in road_dirs(&land.map, place, radius * 1.15) {
+                let (x, z) = (place.at[0] as f64, place.at[1] as f64);
+                let end = [x + 2. * radius * dir.cos(), z + 2. * radius * dir.sin()];
+                assert!(
+                    lane_clear(wall, &[x, z, end[0], end[1]], 0.6),
+                    "{name} at {dir}"
+                );
+                approaches += 1;
+            }
+            for g in &wall.gates {
+                let street = &town.plan.streets[g.road];
+                assert!(lane_clear(wall, &street.pts, 0.6), "{name} gate {}", g.road);
+            }
+            let mut tracks = 0;
+            for street in &town.plan.streets {
+                if street.kind == StreetKind::Path {
+                    assert!(
+                        lane_clear(wall, &street.pts, street.width / 2. + 0.6),
+                        "{name} field track {:?}",
+                        street.pts
+                    );
+                    tracks += 1;
+                }
+            }
+            assert!(tracks > 0, "{name} lost all field paths");
+        }
+        assert!(approaches >= 6);
+    }
+
+    #[test]
     #[ignore = "slow"]
     fn every_town_on_the_map_plans_with_its_gates_on_its_roads() {
         let map = map();

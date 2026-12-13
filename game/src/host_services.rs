@@ -621,6 +621,44 @@ mod tests {
     }
 
     #[test]
+    fn a_new_wizard_can_learn_ember_dart_from_the_first_hunt() {
+        use crate::host::{Kit, XpFrom};
+        let (mut h, _) = host_at_inn();
+        let me = h
+            .join_as("Wiz", Kit::new("wizard", "human", 1), [0.; 3], 0.)
+            .unwrap();
+        h.grant_xp(
+            me,
+            rules().xp_to_next(1),
+            XpFrom::Quest { id: "test".into() },
+        );
+        h.grant_coin(me, 33);
+        let master = "magister_ilsa_crane";
+        h.set_quest_person(master, [1., 0., 1.]);
+        let lesson = |h: &Host| {
+            h.desk(me, master)
+                .unwrap()
+                .lessons
+                .into_iter()
+                .find(|l| l.ability == "ember_dart")
+                .unwrap()
+        };
+        let dart = lesson(&h);
+        assert!(dart.lore == Lore::Learn && dart.not_now.is_none());
+        assert_eq!(dart.price, 11);
+        h.apply_intent(
+            me,
+            Intent::Service(ServiceOp {
+                person: master.into(),
+                offer: Offer::Train,
+                ability: Some(dart.ability),
+            }),
+        );
+        assert!(lesson(&h).lore == Lore::Known);
+        assert_eq!(h.inventory(me).unwrap().coin(), 22);
+    }
+
+    #[test]
     fn a_scroll_bought_ahead_is_scribed_at_its_level() {
         use crate::host::{Kit, XpFrom};
         let (mut h, _) = host_at_inn();
