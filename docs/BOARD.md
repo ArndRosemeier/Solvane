@@ -26,6 +26,9 @@ Clothing references · [Results](clothing/Clothing-results.md) · [Earlier revie
 | 41 | [Solvane #406](https://github.com/ArndRosemeier/Solvane/issues/406) | Astra / grades | codex/rune-grades @ e7dc3d8e · Integration, checks and release. |
 | 42 | [Solvane #407](https://github.com/ArndRosemeier/Solvane/issues/407) | Local Astra | codex/rune-grades @ 166789e4 · HUD and world con colours. |
 | 43 | [Solvane #409](https://github.com/ArndRosemeier/Solvane/issues/409) | Local Astra | codex/reserve-curve @ 166789e4 · Class resource recovery, checks and release. |
+| 44 | [Solvane #409](https://github.com/ArndRosemeier/Solvane/issues/409) | Astra / steel | codex/burn-steel @ 166789e4 · Warrior, monk, rogue, ranger data. |
+| 45 | [Solvane #409](https://github.com/ArndRosemeier/Solvane/issues/409) | Astra / grace | codex/burn-grace @ 166789e4 · Cleric, shaman, druid, paladin, bard data. |
+| 46 | [Solvane #409](https://github.com/ArndRosemeier/Solvane/issues/409) | Astra / shade | codex/burn-shade @ 166789e4 · Shadowknight, necromancer, enchanter, magician data. |
 **Shared release files.** Fetch main before each landing. Coordinate VERSION, CHANGELOG.md, pins and lockfiles on the relevant issues.
 
 ## Working together
