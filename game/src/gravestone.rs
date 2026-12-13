@@ -54,7 +54,9 @@ impl Gravestones {
                 .kit
                 .gravestone
                 .as_ref()
-                .filter(|s| s.world == host.world_name())
+                // Until release the fallen player occupies this exact spot.
+                // Keep the saved stone, but don't draw it through the body.
+                .filter(|s| p.dead_since.is_none() && s.world == host.world_name())
             {
                 let name = if who == me {
                     "Your gravestone".to_string()

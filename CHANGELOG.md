@@ -1,6 +1,9 @@
 # Changelog
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
+## 0.349 (2026-12-13)
+- **Fallen characters.** Humanoid enemies and players now lower their hips as they fall, so bodies come to rest on the ground. The headstone appears after release instead of sticking through the body. (#348)
+
 ## 0.348 (2026-12-13)
 - **From the harbour to the high crags.** Valenport's ships, cranes and cargo show the grain of the oak without blue pinholes. Gnollcrag's limestone rises in uneven, weathered spurs above the entrance. Across Duskhollow Fen the sparse leaves stay with their branches as the trees recede. Engine 0.313 also preserves opaque textures during compression and brings in the upstream doorway fix. (#346)
 
