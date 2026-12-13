@@ -99,6 +99,22 @@ fn meditation_breaks_on_activity_and_empty_mana_never_stalls() {
 }
 
 #[test]
+fn harvest_can_release_before_rest_decay_takes_its_charges() {
+    let (mut f, p, _) = setup(24);
+    f.units[p].pools.insert(Resource::LeyCharge, 3.);
+    f.units[p].pools.insert(Resource::Mana, 0.);
+    f.use_ability(p, "harvest_of_the_ley", None).unwrap();
+    for _ in 0..42 {
+        f.step();
+    }
+    assert_eq!(f.unit(p).pool(Resource::LeyCharge), 0.);
+    assert!(f.unit(p).pool(Resource::Mana) >= 56.);
+    f.units[p].pools.insert(Resource::LeyCharge, 3.);
+    f.step();
+    assert!(f.unit(p).pool(Resource::LeyCharge) < 3.);
+}
+
+#[test]
 fn repeated_utility_needs_charges_or_an_expired_ward() {
     let (mut f, p, _) = setup(60);
     assert!(matches!(

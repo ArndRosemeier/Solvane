@@ -301,15 +301,23 @@ impl Rules {
             let pools: BTreeSet<Resource> = cl.pools.iter().map(|p| p.resource).collect();
             for p in &cl.pools {
                 if let Some(flow) = &p.flow {
-                    if p.resource != Resource::Mana || !p.starts_full || p.decay_rest != 0.
-                        || p.regen_rest_pct <= 0. || p.regen_combat_pct <= 0.
+                    if p.resource != Resource::Mana
+                        || !p.starts_full
+                        || p.decay_rest != 0.
+                        || p.regen_rest_pct <= 0.
+                        || p.regen_combat_pct <= 0.
                         || !(0. < flow.floor && flow.floor < 1.)
-                        || flow.instant_s < self.combat.tick || flow.meditation_pct <= 0.
+                        || flow.instant_s < self.combat.tick
+                        || flow.meditation_pct <= 0.
                         || flow.combat_cap <= 0.
                     {
                         return err(format!("{what}: invalid mana flow"));
                     }
-                    if cl.abilities.iter().any(|a| a.cooldown != 0. || !a.effects.cooldowns.is_empty()) {
+                    if cl
+                        .abilities
+                        .iter()
+                        .any(|a| a.cooldown != 0. || !a.effects.cooldowns.is_empty())
+                    {
                         return err(format!("{what}: mana flow replaces individual cooldowns"));
                     }
                 }

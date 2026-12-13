@@ -2472,7 +2472,10 @@ fn prepare_play(
     let mut lens_on = false;
     let style_holds = book.holds.get(style_key(style)).copied();
     let mut items_check = ItemsCheck::default();
-    let player_model = rig.file.strip_suffix(".glb").filter(|_| character.is_none());
+    let player_model = rig
+        .file
+        .strip_suffix(".glb")
+        .filter(|_| character.is_none());
     combat_hud.set_player_portrait(player_model, &kit.race);
     // Damage and healing numbers rising from whoever was hit (data/ui.json:
     // on by default); SOLVANE_NUMBERS=off hides them, =on shows them.
@@ -6560,9 +6563,15 @@ fn automatic_save(close: bool, elapsed: f32, interval: f32) -> Option<MenuPick> 
 #[test]
 fn closing_always_requests_save_and_quit_even_between_checkpoints() {
     assert!(automatic_save(false, 59.9, 60.).is_none());
-    assert!(matches!(automatic_save(false, 60., 60.), Some(MenuPick::Save)));
+    assert!(matches!(
+        automatic_save(false, 60., 60.),
+        Some(MenuPick::Save)
+    ));
     for elapsed in [0., 1., 60., 61.] {
-        assert!(matches!(automatic_save(true, elapsed, 60.), Some(MenuPick::Quit)));
+        assert!(matches!(
+            automatic_save(true, elapsed, 60.),
+            Some(MenuPick::Quit)
+        ));
     }
 }
 

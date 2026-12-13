@@ -269,7 +269,7 @@ impl CombatHud {
             .portraits
             .people
             .values()
-            .chain(self.portraits.creatures.values())
+            // Creature paintings use Engine's background image cache on demand.
             .chain(self.portraits.players.values())
             .map(String::as_str)
             .chain([RETICLE, BEADS])

@@ -261,7 +261,9 @@ pub enum Refused {
 impl Refused {
     pub fn message(self) -> &'static str {
         match self {
-            Refused::Meditation => "Wizards can meditate while still, out of combat and between casts",
+            Refused::Meditation => {
+                "Wizards can meditate while still, out of combat and between casts"
+            }
             Refused::NoPet => "You need a living pet",
             Refused::NoOne => "There is no one by that name here",
             Refused::NoFallen => "There is no fallen ally near to raise",
@@ -2527,7 +2529,10 @@ mod tests {
             e.event, Event::Refused { who: id, why: Refused::Meditation } if id == other
         )));
         h.apply_intent(who, Intent::Meditate);
-        assert_eq!(crate::view::combat(&h, who).unwrap().meditation, Some(false));
+        assert_eq!(
+            crate::view::combat(&h, who).unwrap().meditation,
+            Some(false)
+        );
         assert!(h.take_events().is_empty());
     }
 

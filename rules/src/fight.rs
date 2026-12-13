@@ -307,30 +307,54 @@ struct Recovery {
 }
 
 impl Recovery {
-    fn new(p: &PoolDef, max: f32, mult: f32, combat: Option<(&Combat, u32)>, meditating: bool) -> Self {
+    fn new(
+        p: &PoolDef,
+        max: f32,
+        mult: f32,
+        combat: Option<(&Combat, u32)>,
+        meditating: bool,
+    ) -> Self {
         let full = if let Some((rules, level)) = combat {
             let rate = p.regen_combat + p.regen_combat_pct * max;
             // Large gear pools must not make the builder permanently free.
             // Regeneration bonuses still apply after the base rate is capped.
-            p.flow.as_ref().map_or(rate, |flow| rate.min(flow.combat_cap * rules.mana_scale(level, 1)))
+            p.flow.as_ref().map_or(rate, |flow| {
+                rate.min(flow.combat_cap * rules.mana_scale(level, 1))
+            })
         } else {
             p.regen_rest + p.regen_rest_pct * max
         } * mult;
         let Some(flow) = &p.flow else {
-            return Self { base: full, gain: 0. };
+            return Self {
+                base: full,
+                gain: 0.,
+            };
         };
-        let extra = if meditating && combat.is_none() { flow.meditation_pct * max * mult } else { 0. };
-        Self { base: full * flow.floor + extra, gain: full * (1. - flow.floor) }
+        let extra = if meditating && combat.is_none() {
+            flow.meditation_pct * max * mult
+        } else {
+            0.
+        };
+        Self {
+            base: full * flow.floor + extra,
+            gain: full * (1. - flow.floor),
+        }
     }
 
     fn per_second(&self, current: f32, max: f32) -> f32 {
-        if self.gain == 0. || max <= 0. {return self.base;}
-        self.base + self.gain * (current / max).clamp(0.,1.).powi(2)
+        if self.gain == 0. || max <= 0. {
+            return self.base;
+        }
+        self.base + self.gain * (current / max).clamp(0., 1.).powi(2)
     }
 
     fn seconds_left(&self, current: f32, max: f32) -> f32 {
-        if self.base <= 0. || current >= max {return 0.;}
-        if self.gain == 0. {return (max-current)/self.base;}
+        if self.base <= 0. || current >= max {
+            return 0.;
+        }
+        if self.gain == 0. {
+            return (max - current) / self.base;
+        }
         // Integrate max / (base + gain*x*x) from current fraction to full.
         let k = (self.gain / self.base).sqrt();
         max * (k.atan() - (k * current / max).atan()) / (self.base * self.gain).sqrt()
@@ -617,7 +641,9 @@ impl<'r> Fight<'r> {
     pub fn set_pos(&mut self, id: UnitId, pos: Pos) {
         if pos.iter().all(|v| v.is_finite()) {
             let u = &mut self.units[id];
-            if u.meditating && (pos[0] != u.pos[0] || pos[2] != u.pos[2] || (pos[1]-u.pos[1]).abs() > 0.01) {
+            if u.meditating
+                && (pos[0] != u.pos[0] || pos[2] != u.pos[2] || (pos[1] - u.pos[1]).abs() > 0.01)
+            {
                 u.meditating = false;
             }
             u.pos = pos;
@@ -627,8 +653,13 @@ impl<'r> Fight<'r> {
     /// Active recovery is voluntary and only holds while resting.
     pub fn toggle_meditation(&mut self, id: UnitId) -> bool {
         let u = &self.units[id];
-        let on = !u.meditating && u.alive && !u.engaged && !u.casting()
-            && !self.disabled(id) && u.flow().is_some() && self.t + 1e-4 >= u.locked_until;
+        let on = !u.meditating
+            && u.alive
+            && !u.engaged
+            && !u.casting()
+            && !self.disabled(id)
+            && u.flow().is_some()
+            && self.t + 1e-4 >= u.locked_until;
         self.units[id].meditating = on;
         on
     }
@@ -791,7 +822,9 @@ impl<'r> Fight<'r> {
         }
         let u = &mut self.units[id];
         u.alive = false;
-        if u.controlled { u.swings = Swings::Off; }
+        if u.controlled {
+            u.swings = Swings::Off;
+        }
         u.meditating = false;
         u.hp = 0.0;
         u.cast = None;
@@ -2153,7 +2186,11 @@ impl<'r> Fight<'r> {
                     + self.attr_bonus(user, Derived::CcDuration))
                 .clamp(0.0, rules.duration_cap);
             }
-            if rules.dr_kinds.contains(&cc) || self.units[user].flow().is_some_and(|flow| flow.dr_kinds.contains(&cc)) {
+            if rules.dr_kinds.contains(&cc)
+                || self.units[user]
+                    .flow()
+                    .is_some_and(|flow| flow.dr_kinds.contains(&cc))
+            {
                 let now = self.t;
                 let e = self.units[holder].dr.entry(cc).or_insert((now, 0));
                 if now - e.0 > rules.dr_window {
@@ -2901,8 +2938,15 @@ impl<'r> Fight<'r> {
             let rate = Recovery::new(p, max, rp, in_fight, u.meditating);
             if let Some(cur) = u.pools.get_mut(&p.resource) {
                 let mut v = rate.per_second(*cur, max) * dt;
-                if !combat {
-                    v -= p.decay_rest * dt;
+                // A cast pays at release. Passive decay must not steal its
+                // charges if combat ends mid-cast. Other drains still apply.
+                if !combat && p.decay_rest > 0. {
+                    let spending = u.cast.as_ref().is_some_and(|cast| {
+                        cast.ability.costs.iter().any(|c| c.resource == p.resource)
+                    });
+                    if !spending {
+                        v -= p.decay_rest * dt;
+                    }
                 }
                 *cur = (*cur + v).clamp(0.0, max);
             }
@@ -3043,7 +3087,8 @@ impl<'r> Fight<'r> {
         let u = &self.units[id];
         // A ranged guest can join an existing fight from outside melee reach.
         // Inspecting a target or following a leader past an idle mob is safe.
-        let assisting = u.controlled && u.auto_attacking()
+        let assisting = u.controlled
+            && u.auto_attacking()
             && self.selected_foe(id).is_some_and(|t| self.units[t].engaged);
         (u.engaged || assisting || u.sheet.abilities.iter()
             .any(|a| a.id == step.ability && a.target != TargetKind::Enemy))
@@ -3226,7 +3271,10 @@ impl<'r> Fight<'r> {
             }
         }
         let u = &self.units[id];
-        if u.swings == Swings::Defend && !self.units[t].holds_threat(id, self.pet_of(id)) && !self.unnoticed(id) {
+        if u.swings == Swings::Defend
+            && !self.units[t].holds_threat(id, self.pet_of(id))
+            && !self.unnoticed(id)
+        {
             return;
         }
         if !u.engaged || !u.auto_attacking() || u.cast.is_some() || self.disabled(id) {
