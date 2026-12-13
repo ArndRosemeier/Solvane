@@ -1,0 +1,329 @@
+"use strict";
+const $ = selector => document.querySelector(selector);
+const all = selector => [...document.querySelectorAll(selector)];
+const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+
+const menu = $(".menu");
+function toggleMenu(show) {
+  $("nav").classList.toggle("open", show);
+  menu.setAttribute("aria-expanded", show);
+}
+menu.onclick = () => toggleMenu(!$(".open"));
+document.addEventListener("click", e => {
+  if (!menu.contains(e.target)) toggleMenu(false);
+});
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape" && $(".open")) {
+    toggleMenu(false);
+    menu.focus();
+  }
+});
+const links = all("nav a");
+function trackSection() {
+  const section = links.filter(a => $(a.hash).getBoundingClientRect().top <= innerHeight * .42).pop();
+  links.forEach(a => a === section ? a.setAttribute("aria-current", "location") : a.removeAttribute("aria-current"));
+}
+addEventListener("scroll", trackSection, {passive:true});
+trackSection();
+
+for (const d of all("dialog")) {
+  d.querySelector(".close").onclick = () => d.close();
+  d.onclick = e => {
+    if (e.target !== d) return;
+    const rect = d.getBoundingClientRect();
+    if (d.id === "viewer" || e.clientX < rect.left || e.clientX > rect.right ||
+        e.clientY < rect.top || e.clientY > rect.bottom) d.close();
+  };
+}
+all("[data-play]").forEach(b => b.onclick = () => $("#play").showModal());
+
+const sound = $("#sound");
+const music = $("audio");
+music.volume = .4;
+function showSound() {
+  sound.lastElementChild.textContent = music.paused ? "Sound off" : "Sound on";
+  sound.setAttribute("aria-pressed", !music.paused);
+}
+music.onplaying = music.onpause = showSound;
+sound.onclick = async () => {
+  if (!music.paused) return music.pause();
+  try { await music.play(); }
+  catch { sound.lastElementChild.textContent = "Audio unavailable"; }
+};
+
+// Both sets of images use the same buttons, wraparound and keyboard controls.
+function carousel(root, count, render) {
+  let index = 0;
+  function show(i) {
+    index = (i + count) % count;
+    render(index);
+  }
+  root.querySelector(".prev").onclick = () => show(index - 1);
+  root.querySelector(".next").onclick = () => show(index + 1);
+  root.onkeydown = e => {
+    if (e.key === "ArrowLeft") show(index - 1);
+    if (e.key === "ArrowRight") show(index + 1);
+  };
+  return show;
+}
+
+const thumbs = all("[data-art]");
+let latest;
+const changeArt = carousel($(".slides"), thumbs.length, i => {
+  const choice = latest = thumbs[i];
+  const art = $(".art");
+  const path = "media/" + choice.dataset.art + ".webp";
+  const activate = img => {
+    if (choice !== latest) return;
+    if (!img.parentNode) art.append(img);
+    art.classList.toggle("alternate", i !== 0);
+    thumbs.forEach(b => b.setAttribute("aria-pressed", b === choice));
+    // Keep the previous picture until the new one has decoded.
+    void art.offsetWidth;
+    for (const other of art.children) other.classList.toggle("active", other === img);
+  };
+  const existing = [...art.children].find(img => img.getAttribute("src") === path);
+  if (existing) return activate(existing);
+  const img = new Image();
+  img.alt = "Concept art — " + choice.firstChild.alt;
+  img.onload = () => activate(img);
+  img.src = path;
+});
+thumbs.forEach((b,i) => b.onclick = () => changeArt(i));
+
+const shots = all(".grid img");
+const viewer = $("#viewer");
+const changeShot = carousel(viewer, shots.length, i => {
+  const photo = shots[i];
+  $("#viewer img").src = photo.src;
+  $("#viewer img").alt = photo.alt;
+  $("figcaption").textContent = photo.alt + "  ·  " + (i + 1) + " / " + shots.length;
+});
+shots.forEach((photo,i) => photo.parentElement.onclick = () => {
+  changeShot(i);
+  viewer.showModal();
+});
+
+const paths = {
+  Warrior:"Take the first blow and hold the line. Keep enemies looking your way while your party goes to work.",
+  Paladin:"Stand between your allies and the dead. Temper heavy armour with healing light and strike down the undead.",
+  Shadowknight:"Draw a crowd in heavy armour, then steal life from the very foes trying to bring you down.",
+  Cleric:"Watch the health of the whole party. A timely ward buys the precious seconds you need to finish a heal.",
+  Druid:"Bind enemies in roots, call down the weather and mend the wounds of your travelling companions.",
+  Shaman:"Call on ancestral spirits to strengthen your friends and slow an enemy’s attacks.",
+  Ranger:"Open a fight from bow range and make every stride your quarry takes towards you count.",
+  Rogue:"Slip behind a distracted enemy. Wait for the opening, then put your blade where it hurts.",
+  Monk:"Draw a single foe out of a crowd and meet it with a flurry of close-range strikes.",
+  Bard:"Weave songs together as the fight changes. Speed your friends along the road or turn the rhythm against their foes.",
+  Wizard:"Build ley charges with measured casts. Spend your reserves to end a fight fast, then face the long wait for your mana to return.",
+  Magician:"Call an elemental to your side. Let earth take the blows or make attackers pay for each hit against fire.",
+  Enchanter:$(".detail p").textContent,
+  Necromancer:"Raise a servant of bone and let it hold your enemy close while your curses drain their strength."
+};
+for (const [name, description] of Object.entries(paths)) {
+  const button = document.createElement("button");
+  const img = new Image();
+  img.loading = "lazy";
+  img.alt = button.title = name;
+  img.src = "media/sigil_" + name.toLowerCase() + ".webp";
+  button.append(img);
+  button.setAttribute("aria-pressed", name === "Enchanter");
+  button.onclick = () => {
+    for (const other of $("#sigils").children) other.setAttribute("aria-pressed", other === button);
+    $("#crest").src = img.src;
+    $("h3").textContent = name;
+    $(".detail p").textContent = description;
+    if (!reduced.matches) $(".detail").animate([{opacity:.3,transform:"translateY(6px)"},{opacity:1,transform:"none"}],{duration:350});
+  };
+  $("#sigils").append(button);
+}
+
+// Animate visible scenes only. Frame limits keep the idle cost low on high refresh displays.
+function animate(canvas, fps, draw) {
+  let last = 0, visible = false, frame;
+  function tick(now) {
+    if (now - last >= 1000 / fps || !last) {
+      draw(Math.min(.1, (now - last) / 1000), now / 1000);
+      last = now;
+    }
+    frame = requestAnimationFrame(tick);
+  }
+  function refresh() {
+    cancelAnimationFrame(frame);
+    if (!visible || document.hidden) return;
+    if (reduced.matches) draw(0,0);
+    else frame = requestAnimationFrame(tick);
+  }
+  new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; refresh(); }).observe(canvas);
+  document.addEventListener("visibilitychange",refresh);
+  reduced.addEventListener("change",refresh);
+}
+
+function nightSky(canvas) {
+  const ctx = canvas.getContext("2d");
+  const stars = Array.from({length:95}, () => [Math.random(), Math.random()*.54, Math.random()*6]);
+  const sparks = Array.from({length:82}, () => ({
+    x:Math.random(), y:Math.random(), depth:.35+Math.random(), spin:Math.random()*6
+  }));
+  function draw(dt,t) {
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w;
+      canvas.height = h;
+    }
+    ctx.clearRect(0,0,w,h);
+    ctx.fillStyle = "#d3ebff";
+    for (const [x,y,a] of stars) {
+      ctx.globalAlpha = .35 + .34*Math.sin(a+t*1.1);
+      const r = a>.9 ? 1 : 2;
+      ctx.fillRect(x*w, y*h,r,r);
+      if (a<.45) {
+        ctx.fillRect(x*w-3,y*h+.5,8,1);
+        ctx.fillRect(x*w+.5,y*h-3,1,8);
+      }
+    }
+    ctx.fillStyle = "#ffd181";
+    ctx.shadowColor = "#ff7319";
+    ctx.shadowBlur = 6;
+    for (const p of sparks) {
+      p.y = (p.y + dt*p.depth*.077) % 1;
+      p.x = (p.x + dt*.012*p.depth + 1) % 1;
+      ctx.globalAlpha = Math.sin(p.y*Math.PI)*(.54+.3*Math.sin(p.spin+t*3));
+      const x = p.x*w + 12*Math.sin(p.spin+t*.64);
+      const y = h*(1-p.y*.49);
+      ctx.beginPath();
+      ctx.ellipse(x,y,p.depth*.85,p.depth*2,.7+.3*Math.cos(t+p.spin),0,Math.PI*2);
+      ctx.fill();
+    }
+    ctx.shadowBlur = 0;
+  }
+  animate(canvas,30,draw);
+  addEventListener("resize",() => { if (reduced.matches) draw(0,0); });
+}
+nightSky($("#sky"));
+
+// Orthographic projection of the title atlas. Cache the spherical UVs and lighting,
+// so spinning the globe only shifts longitude. Local file previews can block pixel reads.
+function orrery(canvas) {
+  const ctx = canvas.getContext("2d");
+  const map = new Image();
+  const tau = Math.PI * 2;
+  let degrees = 0, drag = null, sphere;
+  const disk = document.createElement("canvas");
+  const size = disk.height = disk.width = 380;
+  const dc = disk.getContext("2d");
+  function project() {
+    const source = document.createElement("canvas");
+    source.width = 1024;
+    source.height = 512;
+    const sc = source.getContext("2d");
+    sc.drawImage(map,0,0,1024,512);
+    let tex;
+    try { tex = sc.getImageData(0,0,1024,512).data; }
+    catch { return; }
+    const pixels = dc.createImageData(size,size);
+    const uv = new Int32Array(size*size);
+    const shade = new Float32Array(size*size);
+    for (let i=0; i<uv.length; i++) {
+      const x = (i%size+.5)*2/size-1, y = (Math.floor(i/size)+.5)*2/size-1;
+      if (x*x+y*y>1) continue;
+      const z = Math.sqrt(1-x*x-y*y);
+      const u = Math.floor(512+1024*Math.atan2(x,z)/tau);
+      const v = Math.floor(256+1024*Math.asin(y)/tau);
+      uv[i] = v*1024+u;
+      shade[i] = .2 + Math.max(0,.84*z-.45*x-.52*y);
+      pixels.data[4*i+3] = 255;
+    }
+    sphere = offset => {
+      for (let i=0; i<uv.length; i++) {
+        const light = shade[i];
+        if (!light) continue;
+        const j = ((uv[i]&~1023) + ((uv[i]+offset)&1023))*4;
+        pixels.data[4*i] = tex[j]*light;
+        pixels.data[4*i+1] = tex[j+1]*light;
+        pixels.data[4*i+2] = tex[j+2]*light+8;
+      }
+      dc.putImageData(pixels,0,0);
+    };
+  }
+  ctx.translate(420,420);
+  function circle(r,color,width=1) {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.beginPath();
+    ctx.arc(0,0,r,0,tau);
+    ctx.stroke();
+  }
+  function ring(angle,r,front) {
+    ctx.save();
+    ctx.rotate(angle);
+    ctx.strokeStyle = front ? "#f5d399" : "#b79052";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(0,0,r,114,0,front ? 0 : Math.PI,front ? Math.PI : tau);
+    ctx.stroke();
+    const a = degrees * tau/90 + angle;
+    if ((Math.sin(a)>0) === front) {
+      ctx.translate(Math.cos(a)*r,Math.sin(a)*114);
+      ctx.shadowColor = "#fff4ca";
+      ctx.shadowBlur = 20;
+      ctx.fillStyle = "#ffda8a";
+      ctx.beginPath();
+      ctx.arc(0,0,9,0,tau);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+  function draw(dt) {
+    if (!map.naturalWidth) return;
+    if (!drag) degrees = (degrees+dt*4)%360;
+    const value = Math.floor(degrees);
+    if (+canvas.getAttribute("aria-valuenow") !== value) canvas.setAttribute("aria-valuenow",value);
+    ctx.clearRect(-420,-420,840,840);
+    circle(346,"#ac8854");
+    circle(352,"#927341",2);
+    ctx.save();
+    ctx.setLineDash([1,8.5]);
+    circle(336,"#d1a96c",10);
+    ctx.restore();
+    for (const front of [false,true]) {
+      if (front) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(0,0,260,0,tau);
+        ctx.clip();
+        if (sphere) {
+          sphere(Math.floor(degrees*1024/360));
+          ctx.drawImage(disk,-260,-260,520,520);
+        } else {
+          const left = -260-degrees*1040/360;
+          ctx.drawImage(map,left,-260,1040,520);
+          ctx.drawImage(map,left+1040,-260,1040,520);
+        }
+        ctx.restore();
+        circle(260,"#e4bc7b",3);
+      }
+      ring(-.39,408,front);
+      ring(1.02,375,front);
+    }
+  }
+  canvas.onpointerdown = e => {
+    canvas.setPointerCapture(e.pointerId);
+    drag = {x:e.clientX, start:degrees};
+  };
+  canvas.onpointermove = e => {
+    if (!drag) return;
+    degrees = ((drag.start - 240*(e.clientX-drag.x)/canvas.clientWidth)%360+360)%360;
+    draw(0);
+  };
+  canvas.onlostpointercapture = () => drag = null;
+  canvas.onkeydown = e => {
+    if (!["ArrowLeft","ArrowRight"].includes(e.key)) return;
+    e.preventDefault();
+    degrees = (degrees+(e.key==="ArrowLeft"?345:15))%360;
+    draw(0);
+  };
+  map.onload = () => { project(); animate(canvas,24,draw); };
+  map.src = "media/globe.webp";
+}
+orrery($("#atlas"));
