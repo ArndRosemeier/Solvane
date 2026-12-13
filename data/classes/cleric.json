@@ -405,7 +405,9 @@
             "id": "divine_aura",
             "on": "self",
             "duration": 10,
+            "tags": ["divine_aura"],
             "mods": [
+              {"stat": "regen_pct", "value": -1.0},
               {
                 "stat": "damage_taken_pct",
                 "value": -1.0
@@ -414,7 +416,8 @@
           }
         ]
       },
-      "note": "Total invulnerability; the 'cannot attack' part is not modelled."
+      "requires": [{"if": "self_lacks", "tag": "divine_aura"}],
+      "note": "Your reserves stop their natural recovery while the aura shields you."
     },
     {
       "id": "complete_heal",

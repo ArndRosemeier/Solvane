@@ -750,19 +750,19 @@ impl Rules {
 
     /// Bound refunds once when building the sheet. Use the actual cost after
     /// discounts, price increases and level scaling, independent of pool size.
-    fn limit_flow_refunds(&self, ab: &Ability, level: u32, mana: f32, extra: &mut [Effects]) {
+    fn limit_flow_refunds(&self, ab: &Ability, level: u32, pool: Resource, maximum: f32, extra: &mut [Effects]) {
         let spent: f32 = ab
             .costs
             .iter()
-            .filter(|c| c.resource == Resource::Mana)
-            .map(|c| self.combat.cost_at(ab, c, level).from_pool(mana))
+            .filter(|c| c.resource == pool)
+            .map(|c| self.combat.cost_at(ab, c, level).from_pool(maximum))
             .sum();
-        let basis = if spent == 0.0 && ab.costs.iter().any(|c| c.resource == Resource::LeyCharge) {
+        let basis = if pool == Resource::Mana && spent == 0.0 && ab.costs.iter().any(|c| c.resource == Resource::LeyCharge) {
             // Harvest can be used at zero mana. Its fixed exchange rate sets the limit.
             ab.effects
                 .resources
                 .iter()
-                .filter(|r| r.resource == Resource::Mana && r.on == Who::Caster)
+                .filter(|r| r.resource == pool && r.on == Who::Caster)
                 .map(|r| r.amount.max(0.0))
                 .sum()
         } else {
@@ -770,8 +770,8 @@ impl Rules {
         };
         let mut left = self.augments.flow_refund_cap * basis;
         for grant in extra.iter_mut().flat_map(|fx| &mut fx.resources) {
-            if grant.resource == Resource::Mana && grant.on == Who::Caster {
-                let refund = grant.amount + grant.pct_of_max * mana;
+            if grant.resource == pool && grant.on == Who::Caster {
+                let refund = grant.amount + grant.pct_of_max * maximum;
                 if refund > 0.0 {
                     grant.amount = refund.min(left);
                     grant.pct_of_max = 0.0;
@@ -809,12 +809,6 @@ impl Rules {
             ));
         }
         let main_pool = sheet.pools.first().map(|p| p.resource);
-        let flow_mana = sheet
-            .pools
-            .iter()
-            .find(|p| p.resource == Resource::Mana && p.flow.is_some())
-            .and_then(|p| sheet.pool_max.get(&p.resource))
-            .copied();
         for (ability, ids) in picks {
             if ids.is_empty() {
                 continue;
@@ -826,8 +820,10 @@ impl Rules {
                 ));
             };
             let (ab, mut extra) = self.augmented_with(class, slot, ids, main_pool, book)?;
-            if let Some(mana) = flow_mana {
-                self.limit_flow_refunds(&ab, sheet.level, mana, &mut extra);
+            for p in &sheet.pools {
+                if p.starts_full || p.regen_combat + p.regen_combat_pct > 0. {
+                    self.limit_flow_refunds(&ab, sheet.level, p.resource, sheet.pool_max[&p.resource], &mut extra);
+                }
             }
             if let Some(kind) = &slot.effects.summon {
                 let boon = self.pet_boon_with(class, slot, ids, book)?;

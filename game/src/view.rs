@@ -438,7 +438,7 @@ pub fn combat(host: &Host, who: PlayerId) -> Option<CombatView> {
         level: p.kit.level,
         health: (me.hp() / max).clamp(0.0, 1.0),
         hp: (me.hp().max(0.0), max),
-        meditation: me.mana_fraction_for_flow().map(|_| me.meditating()),
+        meditation: me.uses_reserves().then(|| me.meditating()),
         pet: f.pet_of(p.unit).map(|id| {
             let pet = f.unit(id);
             (

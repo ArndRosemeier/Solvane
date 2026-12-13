@@ -11,6 +11,7 @@
 | Place and animate camp walkers | `CampPlan::fit_spots`, `Host::life_tick`, `MobStride::advance` | `stalled_scout_releases_its_spot_and_resumes_a_real_walk`, `mob_stride_rejects_jitter_and_pushes_but_tracks_walk_and_run` |
 | Plant across a dungeon entrance | `Land::excavated` | `excavated_surface_rejects_all_foliage_but_keeps_the_tunnel_roof` |
 | Place and route walkers on Keep stairs | `Site::stair_floor` feeds `BuiltCover::stepped` and `Host::route_steer` | `both_flights_end_at_the_same_restore_height`, `a_guest_routes_around_a_wall_but_respects_wait` |
+| Change passive class resource recovery | `Recovery::new` in rules/src/fight.rs powers live ticks and rest estimates | `every_class_spends_reserves_and_passive_pools_slow_down_together` |
 | Wake a perched mob | `CreatureModels::mob_graph` and `Awakening::show` | `sentry_wakes_once_yields_to_combat_and_resets_only_at_home` |
 | Generate a starter dungeon | `Warren::hollows` → `EncountersFile::dungeon_camps` | `every_starter_has_distinct_seeded_connected_hollows` |
 | Unlock a dungeon gate, pull a sluice or claim a cache | `Intent::Interact` → `Host::interact` | `bars_admit_sight_but_reject_reach_and_open_only_from_inside`, `a_split_party_can_finish_after_the_seal_finder_disconnects`, `a_sluice_survives_rejoin_without_rearming_its_cache` |

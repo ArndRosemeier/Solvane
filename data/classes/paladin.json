@@ -269,6 +269,7 @@
     {
       "id": "lay_on_hands",
       "name": "Lay on Hands",
+      "requires": [{"if": "target_lacks", "tag": "lay_on_hands_ward"}],
       "level": 12,
       "costs": [
         {
@@ -288,6 +289,7 @@
         "statuses": [
           {
             "id": "lay_on_hands_ward",
+            "tags": ["lay_on_hands_ward"],
             "on": "target",
             "duration": 4,
             "mods": [

@@ -249,3 +249,92 @@ fn diminishing_returns_limit_repeated_wizard_roots() {
     assert!(f.can_move(m));
     assert_eq!(f.unit(m).dr[&Cc::Root].1, 4);
 }
+
+#[test]
+fn every_class_spends_reserves_and_passive_pools_slow_down_together() {
+    let r = rules();
+    let mut seen = Vec::new();
+    for (class, def) in &r.classes {
+        assert!(
+            def.abilities
+                .iter()
+                .all(|a| a.cooldown == 0. && a.effects.cooldowns.is_empty()),
+            "{class}"
+        );
+        for p in &def.pools {
+            let max = p.max;
+            for level in [Some(1), None] {
+                let rate = Recovery::new(p, max, 1., &r.combat, level, false);
+                let from = |x| rate.per_second(x * max, max);
+                if from(1.) > 0. {
+                    assert!(
+                        from(0.) > 0. && from(0.) < from(0.5) && from(0.5) < from(1.),
+                        "{class} {:?}",
+                        p.resource
+                    );
+                    assert!((from(0.) / from(1.) - 0.05).abs() < 0.0001);
+                    assert!(rate.seconds_left(0., max) > 4. * rate.seconds_left(max * 0.5, max));
+                    if !seen.contains(&p.resource) {
+                        seen.push(p.resource);
+                    }
+                } else {
+                    assert_eq!(
+                        Recovery::new(p, max, 1., &r.combat, level, true).per_second(0., max),
+                        0.
+                    );
+                }
+            }
+        }
+    }
+    for pool in [
+        Resource::Mana,
+        Resource::Ki,
+        Resource::Focus,
+        Resource::Endurance,
+    ] {
+        assert!(seen.contains(&pool), "{pool:?}");
+    }
+}
+
+#[test]
+#[ignore = "slow: walk all class pools from empty to full on the combat clock"]
+fn all_class_reserve_walks_match_live_recovery_and_leave_decay_alone() {
+    let r = rules();
+    for class in r.classes.keys() {
+        let mut f = Fight::new(r, 13, r.combat.tick);
+        let sheet = r
+            .player_sheet(class, "human", 20, gear(20), "normal")
+            .unwrap();
+        let primary = sheet.pools[0].resource;
+        let p = f.add_unit(sheet, Side::Players, 0.);
+        f.set_controlled(p, true);
+        let max = f.pool_max(p, primary);
+        for combat in [true, false] {
+            let mut deltas = vec![];
+            for fraction in [0., 0.5, 0.9] {
+                f.units[p].engaged = combat;
+                f.units[p].pools.insert(primary, max * fraction);
+                f.regen(p);
+                deltas.push(f.unit(p).pool(primary) - max * fraction);
+            }
+            assert!(
+                deltas[0] > 0. && deltas[0] < deltas[1] && deltas[1] < deltas[2],
+                "{class} {combat} {deltas:?}"
+            );
+        }
+        f.units[p].pools.insert(primary, 0.);
+        let rest = f.rest_seconds(p);
+        let start = f.time();
+        while f.unit(p).pool(primary) < max && f.time() - start < rest + 1. {
+            f.step();
+        }
+        let measured = f.time() - start;
+        println!("{class} {primary:?} empty to full {measured:.2}s (predicted {rest:.2}s)");
+        assert!((rest - measured).abs() < 0.4, "{class}");
+        assert!(f.toggle_meditation(p));
+        f.regen(p);
+        for secondary in &f.unit(p).sheet().pools[1..] {
+            assert_eq!(f.unit(p).pool(secondary.resource), 0.);
+        }
+    }
+}

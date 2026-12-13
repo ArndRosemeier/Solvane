@@ -316,26 +316,24 @@ impl Recovery {
         p: &PoolDef,
         max: f32,
         mult: f32,
-        combat: Option<(&Combat, u32)>,
+        rules: &Combat,
+        combat_level: Option<u32>,
         meditating: bool,
     ) -> Self {
-        let full = if let Some((rules, level)) = combat {
+        let flow = &rules.flow;
+        let full = if let Some(level) = combat_level {
             let rate = p.regen_combat + p.regen_combat_pct * max;
-            // Large gear pools must not make the builder permanently free.
-            // Regeneration bonuses still apply after the base rate is capped.
-            p.flow.as_ref().map_or(rate, |flow| {
+            // Flat physical rates never scale with mana gear.
+            if p.resource == Resource::Mana {
                 rate.min(flow.combat_cap * rules.mana_scale(level, 1))
-            })
+            } else {
+                rate
+            }
         } else {
             p.regen_rest + p.regen_rest_pct * max
         } * mult;
-        let Some(flow) = &p.flow else {
-            return Self {
-                base: full,
-                gain: 0.,
-            };
-        };
-        let extra = if meditating && combat.is_none() {
+        // Never create passive charges on pools that only fill through actions.
+        let extra = if meditating && combat_level.is_none() && p.starts_full {
             flow.meditation_pct * max * mult
         } else {
             0.
@@ -448,12 +446,12 @@ impl Unit {
     pub fn pool(&self, r: Resource) -> f32 {
         self.pools.get(&r).copied().unwrap_or(0.0)
     }
-    fn flow(&self) -> Option<&ManaFlow> {
-        self.sheet.pools.iter().find_map(|p| p.flow.as_ref())
+    /// Class sheets carry reserves. Mob and pet sheets use independent timers.
+    pub fn uses_reserves(&self) -> bool {
+        !self.sheet.pools.is_empty()
     }
 
     pub fn mana_fraction_for_flow(&self) -> Option<f32> {
-        self.flow()?;
         let max = *self.sheet.pool_max.get(&Resource::Mana)?;
         Some((self.pool(Resource::Mana) / max.max(1.)).clamp(0., 1.))
     }
@@ -663,7 +661,7 @@ impl<'r> Fight<'r> {
             && !u.engaged
             && !u.casting()
             && !self.disabled(id)
-            && u.flow().is_some()
+            && u.uses_reserves()
             && self.t + 1e-4 >= u.locked_until;
         self.units[id].meditating = on;
         on
@@ -1158,7 +1156,7 @@ impl<'r> Fight<'r> {
         for p in &u.sheet.pools {
             if p.starts_full {
                 let m = self.pool_max(id, p.resource);
-                let rate = Recovery::new(p, m, rp, None, u.meditating);
+                let rate = Recovery::new(p, m, rp, &self.rules.combat, None, u.meditating);
                 t = t.max(rate.seconds_left(u.pool(p.resource), m));
             }
         }
@@ -1563,12 +1561,12 @@ impl<'r> Fight<'r> {
             });
             return Ok(Used::Casting);
         }
-        // Instant spells land now. Their release occupies the hands briefly,
-        // using the same clock seen by the host, AI and guest readiness.
-        if ab.spell {
-            if let Some(flow) = self.units[user].flow() {
-                self.units[user].locked_until = self.t + flow.instant_s;
-            }
+        // Instant actions land now. One release occupies the hands briefly.
+        // Toggling off is free and does not start another action.
+        if self.units[user].uses_reserves()
+            && !(ab.effects.switch && self.switch_is_on(user, &ab.effects))
+        {
+            self.units[user].locked_until = self.t + self.rules.combat.flow.instant_s;
         }
         let before = self.events.is_some().then(|| self.status_sets());
         self.finish(user, &ab, target);
@@ -2253,9 +2251,7 @@ impl<'r> Fight<'r> {
                 .clamp(0.0, rules.duration_cap);
             }
             if rules.dr_kinds.contains(&cc)
-                || self.units[user]
-                    .flow()
-                    .is_some_and(|flow| flow.dr_kinds.contains(&cc))
+                || (self.units[user].uses_reserves() && self.rules.combat.flow.dr_kinds.contains(&cc))
             {
                 let now = self.t;
                 let e = self.units[holder].dr.entry(cc).or_insert((now, 0));
@@ -3002,12 +2998,12 @@ impl<'r> Fight<'r> {
         let combat = self.units[id].engaged;
         let rp = (1.0 + self.units[id].sheet.regen_pct + self.stat(id, Stat::RegenPct)).max(0.0);
         let u = &self.units[id];
-        let in_fight = combat.then_some((&self.rules.combat, u.sheet.level));
+        let in_fight = combat.then_some(u.sheet.level);
         // Read sheet and pools separately. Never clone the flow data per tick.
         let u = &mut self.units[id];
         for p in &u.sheet.pools {
             let max = u.sheet.pool_max[&p.resource];
-            let rate = Recovery::new(p, max, rp, in_fight, u.meditating);
+            let rate = Recovery::new(p, max, rp, &self.rules.combat, in_fight, u.meditating);
             if let Some(cur) = u.pools.get_mut(&p.resource) {
                 let mut v = rate.per_second(*cur, max) * dt;
                 // A cast pays at release. Passive decay must not steal its
