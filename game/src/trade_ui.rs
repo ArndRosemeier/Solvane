@@ -474,6 +474,7 @@ impl TradeUi {
                     accepts: false,
                 },
             );
+            crate::inventory_ui::upgrade_mark(ui, cell, &w.card);
             let colour = w
                 .card
                 .rarity

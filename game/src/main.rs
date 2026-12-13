@@ -33,7 +33,7 @@ use solvane_areas::continent::Continent;
 use solvane_areas::destinations::{Destinations, Starts};
 use solvane_areas::Area;
 use solvane_game::bard_music::{BardMusic, Heard};
-use solvane_game::bodies::{self, con_color, CreatureModels, PlayerRig};
+use solvane_game::bodies::{self, Con, CreatureModels, PlayerRig};
 use solvane_game::bot::{angle_diff, FightBot};
 use solvane_game::character::Base;
 use solvane_game::cheat_ui::{CheatPick, CheatUi, CheatView};
@@ -498,6 +498,7 @@ fn mob_stride_rejects_jitter_and_pushes_but_tracks_walk_and_run() {
 
 /// One mob's body in Engine.
 struct MobBody {
+    con: Option<Con>,
     entity: EntityId,
     model: String,
     feet: Vec3,
@@ -4242,6 +4243,7 @@ fn prepare_play(
         world.report("named_up", host.named_up().join(", "));
         // ... and the mobs, on the land (they never fall through it).
         let mut mobs_held = 0u32;
+        let viewer_level = host.player(who).map_or(kit.level, |p| p.kit.level);
         let units: Vec<UnitId> = host.mobs().map(|m| m.unit).collect();
         for u in units {
             let Some(m) = host.mob(u).cloned() else {
@@ -4283,20 +4285,9 @@ fn prepare_play(
                 )?;
                 let graph = creature_models.mob_graph(&model, &m, host.fight().unit(u));
                 world.set_anim_graph(e, graph)?;
-                let con = rules
-                    .delta_row(m.level as i32 - kit.level as i32)
-                    .con
-                    .clone();
-                world.set_label(
-                    e,
-                    Label::new(m.name.clone())
-                        .size(14.0)
-                        .color(con_color(&con))
-                        .above(cm.height_m + 0.35)
-                        .max_distance(45.0),
-                )?;
                 let held = humanoids.outfit(world, e, &model)?;
                 slot.insert(MobBody {
+                    con: None,
                     entity: e,
                     model,
                     feet: at,
@@ -4304,6 +4295,21 @@ fn prepare_play(
                     held,
                     fx: Default::default(),
                 });
+            }
+            // A visible mob can outlive a level change or a co-op rejoin.
+            let body = mob_bodies.get_mut(&u).expect("spawned above");
+            let con = Con::between(rules, viewer_level, m.level);
+            if body.con != Some(con) {
+                let cm = &creature_models.models[&body.model];
+                world.set_label(
+                    body.entity,
+                    Label::new(m.name.clone())
+                        .size(14.0)
+                        .color(con.color())
+                        .above(cm.height_m + 0.35)
+                        .max_distance(45.0),
+                )?;
+                body.con = Some(con);
             }
             let play_dt = if frozen { 0.0 } else { frame.dt };
             // A guest's mobs run where the host says they are.

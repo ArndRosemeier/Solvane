@@ -20,7 +20,7 @@ use std::path::{Path, PathBuf};
 /// The format this game writes. Raise it with every change to a save type,
 /// and add the step to [`migrate_character`] or [`migrate_world`] with a
 /// fixture test.
-pub const FORMAT: u32 = 4;
+pub const FORMAT: u32 = 5;
 
 /// Woman or man: which of the people's bodies (Actors' `f` and `m`).
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -144,10 +144,9 @@ pub struct CharacterSave {
     /// Ability augments put on: ability id → augment ids (`augments.rs`).
     #[serde(default)]
     pub augments: crate::augments::Picks,
-    /// Priced augments learned from runes (`augments.json` → `runes`);
-    /// neutral ones need none.
-    #[serde(default, skip_serializing_if = "std::collections::BTreeSet::is_empty")]
-    pub learned_augments: std::collections::BTreeSet<String>,
+    /// Best grade per priced augment. Mutate only via Rules::learn_rune during play.
+    #[serde(default, skip_serializing_if = "crate::augments::RuneBook::is_empty")]
+    pub learned_augments: crate::augments::RuneBook,
     /// The two action bars (`bars.rs`).
     #[serde(default)]
     pub bars: crate::bars::ActionBars,
@@ -405,8 +404,37 @@ pub fn migrate_character(
         // recorded a living pet. Do not infer one from a learned spell.
         v["pet"] = serde_json::Value::Null;
     }
+    if f < 5 {
+        // Use the same legacy list reader as a guest's kit.
+        if let Some(known) = v.get_mut("learned_augments") {
+            let book: crate::augments::RuneBook = serde_json::from_value(known.take())
+                .map_err(|e| err(format!("The saved runes are damaged: {e}")))?;
+            *known = serde_json::json!(book);
+        }
+    }
     v["format"] = FORMAT.into();
     Ok(v)
+}
+
+#[test]
+fn format_four_learned_runes_keep_their_baseline_grade() {
+    let mut prior: serde_json::Value =
+        serde_json::from_str(include_str!("../tests/fixtures/character_format2.json")).unwrap();
+    prior["format"] = 4.into();
+    prior["learned_augments"] = serde_json::json!(["searing", "renewing"]);
+    let save = CharacterSave::from_json(&prior.to_string(), "test").unwrap();
+    assert_eq!(save.format, FORMAT);
+    assert_eq!(save.learned_augments.len(), 2);
+    assert_eq!(
+        save.learned_augments.grade("searing"),
+        Some(crate::data::Rarity::Uncommon)
+    );
+    let current = serde_json::to_value(&save).unwrap();
+    assert_eq!(current["learned_augments"]["searing"], "uncommon");
+    assert_eq!(
+        CharacterSave::from_json(&save.to_json(), "test").unwrap(),
+        save
+    );
 }
 
 /// Brings a world file of any older format up to [`FORMAT`].

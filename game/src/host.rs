@@ -168,10 +168,9 @@ pub struct Kit {
     /// a repeat being a higher rank (`solvane_rules::augments`).
     #[serde(default)]
     pub augments: solvane_rules::augments::Picks,
-    /// Priced augments learned from runes: only these (and the neutral
-    /// ones) may take points (`Intent::LearnAugment`).
+    /// Best rune learned per augment. Mutate only via Host::learn_augment during play.
     #[serde(default)]
-    pub learned_augments: std::collections::BTreeSet<String>,
+    pub learned_augments: solvane_rules::augments::RuneBook,
     /// The two action bars (`solvane_rules::bars`).
     #[serde(default)]
     pub bars: solvane_rules::bars::ActionBars,

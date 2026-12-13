@@ -153,7 +153,12 @@ pub fn sheet_for(
     // Abilities not yet learned from a hall master stay off the sheet.
     s.abilities.retain(|a| !kit.untrained.contains(&a.id));
     rules
-        .apply_augments(&mut s, &inv.owner.class, &kit.augments)
+        .apply_augments_with(
+            &mut s,
+            &inv.owner.class,
+            &kit.augments,
+            &kit.learned_augments,
+        )
         .map_err(|e| e.to_string())?;
     if kit.gm {
         rules.add_gm_powers(&mut s);
@@ -495,14 +500,16 @@ impl Host {
             return;
         };
         match sheet_for(self.rules, &p.inventory, &p.kit, &p.name, false) {
-            Ok(sheet) => {
-                let unit = p.unit;
-                self.fight.set_sheet(unit, sheet);
-                self.settle_bars(who);
-                self.emit(Event::Equipped { who });
-            }
+            Ok(sheet) => self.install_sheet(who, sheet),
             Err(e) => crate::glog!("solvane: cannot rebuild the sheet: {e}"),
         }
+    }
+
+    /// Install a checked refit, preserving health, resource shares and living summons.
+    pub(super) fn install_sheet(&mut self, who: PlayerId, sheet: Sheet) {
+        self.fight.set_sheet(self.players[&who].unit, sheet);
+        self.settle_bars(who);
+        self.emit(Event::Equipped { who });
     }
 
     /// A player died: everything worn wears (`items.json` → `durability`).

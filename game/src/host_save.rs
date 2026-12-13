@@ -481,6 +481,95 @@ mod tests {
         );
     }
 
+    #[test]
+    fn stronger_runes_refit_a_living_pet_and_survive_guest_respec_and_reload() {
+        use crate::intent::Intent;
+        use solvane_rules::data::Rarity::{Rare, Uncommon};
+
+        let r = rules();
+        let mut base = grakka();
+        base.level = 16;
+        base.inventory.owner.level = 16;
+        base.pet = Some("spirit_wolf".into());
+        let ability = "call_spirit_wolf";
+        let bond = "vigorous_bond";
+        // An equipped pre-rune pick is grandfathered at baseline.
+        base.augments.insert(ability.into(), vec![bond.into()]);
+        let mut grant = |grade, count| {
+            let thing = Thing::Goods(r.graded_rune(bond, base.level, grade).unwrap());
+            let taken = base.inventory.apply(r, ItemOp::Take { thing, count }).unwrap();
+            base.inventory.find(taken.added.unwrap()).unwrap()
+        };
+        let rare = grant(Rare, 2);
+        let lesser = grant(Uncommon, 1);
+        let mut h = Host::new(r, OpenGround, "Downs", vec![]);
+        h.join("Observer", [0.; 3], 0.);
+        let who = h.join_saved(&base, [0.; 3], 0.).unwrap();
+        let owner = h.player(who).unwrap().unit;
+        let pet = h.fight.pet_of(owner).unwrap();
+        let before = h.fight.max_hp(pet);
+        let mut publisher = Publisher::new();
+        let snap = publisher.snapshot(&h, 0.);
+        let mut guest =
+            Host::from_snapshot(r, OpenGround, "Downs", vec![], None, &snap, who).unwrap();
+
+        h.apply_intent(who, Intent::LearnAugment { from: rare });
+        let improved = h.fight.max_hp(pet);
+        assert!(improved > before);
+        assert_eq!(h.fight.pet_of(owner), Some(pet));
+        let remaining = h.inventory(who).unwrap().clone();
+        assert_eq!(remaining.get(rare).unwrap().count, 1);
+        for from in [rare, lesser] {
+            h.apply_intent(who, Intent::LearnAugment { from });
+            assert_eq!(h.inventory(who).unwrap(), &remaining);
+            assert_eq!(h.fight.max_hp(pet), improved);
+        }
+
+        let wire = serde_json::to_vec(&publisher.tick(&h, &[], 0.)).unwrap();
+        guest
+            .apply_tick(&serde_json::from_slice(&wire).unwrap(), who)
+            .unwrap();
+        assert_eq!(guest.fight.max_hp(pet), improved);
+        let saved = guest
+            .character_save(who, &base, "Veridia", "veridia", 1., 1, "test")
+            .unwrap();
+        let saved = CharacterSave::from_json(&saved.to_json(), "test").unwrap();
+        assert_eq!(saved.learned_augments.grade(bond), Some(Rare));
+
+        let mut back = Host::new(r, OpenGround, "Downs", vec![]);
+        let who = back.join_saved(&saved, [0.; 3], 0.).unwrap();
+        let pet = back.fight.pet_of(back.player(who).unwrap().unit).unwrap();
+        assert_eq!(back.fight.max_hp(pet), improved);
+        for picks in [vec![], vec![bond.to_string()]] {
+            let removed = picks.is_empty();
+            back.apply_intent(
+                who,
+                Intent::Augment {
+                    ability: ability.into(),
+                    picks,
+                },
+            );
+            let done = back.player(who).unwrap().respec.as_ref().unwrap().done_at;
+            back.augment_tick(done);
+            let learned = &back.player(who).unwrap().kit.learned_augments;
+            assert_eq!(learned.grade(bond), Some(Rare));
+            assert_eq!(back.fight.max_hp(pet) < before, removed);
+        }
+        assert_eq!(back.fight.max_hp(pet), improved);
+    }
+
+    #[test]
+    fn host_rune_upgrades_go_through_rules_before_consumption() {
+        let learn = include_str!("host_augments.rs");
+        let sheet = include_str!("host_items.rs");
+        let grant = learn.find(".learn_rune(").unwrap();
+        let consume = learn.find(".apply(self.rules, give)").unwrap();
+        assert!(grant < consume);
+        assert!(!learn.contains("learned_augments.insert("));
+        assert!(sheet.contains(".apply_augments_with("));
+        assert!(!sheet.contains(".apply_augments("));
+    }
+
     /// Learned augments go into the save; a save from before runes keeps
     /// every priced augment it had put on (it counts as learned).
     #[test]

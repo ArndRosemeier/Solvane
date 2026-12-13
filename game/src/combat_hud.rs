@@ -16,7 +16,6 @@
 //! else the mock's `ui/img/ab_<id>.webp`, else the socket stays empty.
 //! Portraits are indexed during loading from `img/portraits/`.
 
-use crate::bodies::con_rgb;
 use crate::numbers::{NumberKind, Numbers};
 use crate::view::{CombatView, HudView, Pace, PartyView};
 use engine::egui::{pos2, vec2, Align2, Color32, Rect};
@@ -557,7 +556,7 @@ impl CombatHud {
             } else {
                 format!("level {} · {}", t.level, t.kind)
             };
-            let [r, g, b] = con_rgb(&t.con);
+            let [r, g, b] = t.con.srgb();
             ui.target(
                 "target",
                 pos2(cx, 150.0),

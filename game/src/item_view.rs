@@ -6,9 +6,10 @@
 
 use crate::host::{Host, LOOT_RANGE_M};
 use crate::intent::PlayerId;
+use solvane_rules::augments::{AugmentDef, RuneBook};
 use solvane_rules::data::{Attr, Rarity};
 use solvane_rules::fight::UnitId;
-use solvane_rules::inventory::{coin_text, ItemId, Loc, Stack, Thing, PAPERDOLL};
+use solvane_rules::inventory::{coin_text, Goods, ItemId, Loc, Stack, Thing, PAPERDOLL};
 use solvane_rules::items::{ItemStat, Slot};
 use solvane_rules::loot::Item;
 use solvane_rules::quests::{Wanted, QUEST_KIND};
@@ -82,7 +83,7 @@ pub struct Card {
     pub count: u32,
     /// The tooltip, compared with what is worn in its slot.
     pub lines: Vec<Line>,
-    /// Better than what is worn and usable now.
+    /// Better than what is worn or learned and usable now.
     pub upgrade: bool,
     /// Where it can be worn (a paperdoll index), for highlighting slots while dragged.
     pub wear: Vec<u8>,
@@ -94,6 +95,12 @@ pub struct Card {
     pub learn: bool,
     /// An ability scroll the player can scribe now: a click scribes it.
     pub scribe: bool,
+}
+
+impl Card {
+    pub(crate) fn is_rune(&self) -> bool {
+        self.icon.starts_with(RUNE_ICON)
+    }
 }
 
 /// The inventory screen.
@@ -342,6 +349,8 @@ fn capital(s: &str) -> String {
     }
 }
 
+const RUNE_ICON: &str = "augment:";
+
 /// The picture of an augment rune's card icon (`augment:<id>`): its
 /// augment's emblem; of an ability scroll's (`scroll:<class>/<id>`): the
 /// ability's icon.
@@ -349,7 +358,7 @@ pub fn rune_icon(icon: &str) -> Option<String> {
     if let Some(a) = icon.strip_prefix("scroll:") {
         return Some(format!("icons/abilities/{a}.webp"));
     }
-    icon.strip_prefix("augment:")
+    icon.strip_prefix(RUNE_ICON)
         .map(|a| format!("icons/augments/{a}.webp"))
 }
 
@@ -370,6 +379,81 @@ pub fn wear_indices(rules: &Rules, class: &str, slot: Slot) -> Vec<u8> {
         })
         .map(|(i, _)| i as u8)
         .collect()
+}
+
+/// The same scale on loose runes and the book. A binary cleanse improves
+/// its surcharge, so a higher grade shows a lower number there.
+pub(crate) fn rune_effect(d: &AugmentDef, (power, price): (f32, f32)) -> String {
+    if d.grade_reduces_price() {
+        format!("×{} surcharge", crate::spell_text::num(price))
+    } else {
+        format!("{}% power", crate::spell_text::num(power * 100.0))
+    }
+}
+
+pub(crate) fn rune_price(d: &AugmentDef, scale: f32) -> String {
+    use crate::spell_text::num;
+    let mut parts = vec![];
+    if d.price.cast_s > 0.0 {
+        parts.push(format!("+{} s cast", num(d.price.cast_s * scale)));
+    }
+    if d.price.cost_pct > 0.0 {
+        parts.push(format!("+{}% cost", num(d.price.cost_pct * scale * 100.0)));
+    }
+    if d.price.regen_pct > 0.0 {
+        parts.push(format!(
+            "-{}% regen while summoned",
+            num(d.price.regen_pct * scale * 100.0)
+        ));
+    }
+    parts.join(" · ")
+}
+
+fn rune_card(
+    rules: &Rules,
+    class: &str,
+    book: &RuneBook,
+    g: &Goods,
+    id: ItemId,
+    count: u32,
+) -> Option<Card> {
+    let def = rules.rune_augment(g)?;
+    let grade = rules.rune_grade(g)?;
+    let can = rules.can_learn_rune(class, g, book);
+    let known = book.grade(&def.id);
+    let upgrade = known.is_some() && can.is_ok();
+    let factors = rules.rune_factors(def, 1, grade);
+    let mut lines: Vec<Line> = vec![(
+        format!("{} · {}", rarity_name(grade), rune_effect(def, factors)),
+        if upgrade { "good" } else { "quiet" },
+    )];
+    if let Some(old) = known {
+        let current = rune_effect(def, rules.rune_factors(def, 1, old));
+        lines.push((format!("Known · {} · {current}", rarity_name(old)), "quiet"));
+    }
+    lines.push((format!("Base effect · {}", def.text), "tip"));
+    lines.push((format!("Rank I · {}", rune_price(def, factors.1)), "quiet"));
+    lines.push(match &can {
+        Ok(()) if upgrade => ("Click in bags to upgrade · Keeps ranks".into(), "good"),
+        Ok(()) => ("Click in bags to learn it (K)".into(), "gold"),
+        Err(why) => (why.clone(), "bad"),
+    });
+    let sells = rules.sell_price(g.value, 1, 0.0);
+    lines.push((format!("Sells for {}", coin_text(sells)), "quiet"));
+    Some(Card {
+        id,
+        name: g.name.clone(),
+        icon: format!("{RUNE_ICON}{}", def.id),
+        rarity: Some(grade),
+        count,
+        lines,
+        upgrade,
+        wear: vec![],
+        broken: false,
+        quest: false,
+        learn: can.is_ok(),
+        scribe: false,
+    })
 }
 
 fn card(host: &Host, who: PlayerId, s: &Stack, upgrade: bool) -> Option<Card> {
@@ -407,43 +491,8 @@ fn card(host: &Host, who: PlayerId, s: &Stack, upgrade: bool) -> Option<Card> {
             }
         }
         Thing::Goods(g) if rules.rune_augment(g).is_some() => {
-            let def = rules.rune_augment(g).expect("checked");
-            let learned = host.player(who).map(|p| &p.kit.learned_augments);
-            let can = learned.map(|l| rules.can_learn(class, &def.id, l));
-            let mut lines: Vec<Line> =
-                vec![("Augment rune".into(), "quiet"), (def.text.clone(), "good")];
-            let p = def.price;
-            if p.cast_s > 0.0 || p.cost_pct > 0.0 {
-                lines.push((
-                    format!(
-                        "Price on the ability: +{:.1} s cast, +{:.0}% cost",
-                        p.cast_s,
-                        p.cost_pct * 100.0
-                    ),
-                    "quiet",
-                ));
-            }
-            lines.push(match &can {
-                Some(Ok(())) => ("Click to learn it (augment book, K)".into(), "gold"),
-                Some(Err(why)) => (why.clone(), "bad"),
-                None => (String::new(), "quiet"),
-            });
-            let sells = rules.sell_price(g.value, 1, 0.0);
-            lines.push((format!("Sells for {}", coin_text(sells)), "quiet"));
-            Card {
-                id: s.id,
-                name: g.name.clone(),
-                icon: format!("augment:{}", def.id),
-                rarity: Some(rules.augments.runes.value_rarity),
-                count: s.count,
-                lines,
-                upgrade: false,
-                wear: vec![],
-                broken: false,
-                quest: false,
-                learn: matches!(can, Some(Ok(()))),
-                scribe: false,
-            }
+            let book = &host.player(who)?.kit.learned_augments;
+            rune_card(rules, class, book, g, s.id, s.count)?
         }
         Thing::Goods(g) if rules.scroll_ability(g).is_some() => {
             let (sclass, a) = rules.scroll_ability(g).expect("checked");
@@ -1034,7 +1083,34 @@ pub fn bank(host: &Host, who: PlayerId, banker: &str) -> Option<BankView> {
 
 #[cfg(test)]
 mod tests {
-    use super::fit_grid;
+    use super::*;
+
+    #[test]
+    fn rune_cards_compare_against_the_learned_grade_before_use() {
+        let rules = Rules::load(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data"))
+            .unwrap();
+        let rare = rules.graded_rune("searing", 10, Rarity::Rare).unwrap();
+        let old = rules.rune("searing", 10).unwrap();
+        let mut book = RuneBook::default();
+        let show = |book: &RuneBook, g: &Goods| {
+            rune_card(&rules, "paladin", book, g, ItemId(1), 1).unwrap()
+        };
+        let new = show(&book, &rare);
+        assert!(new.learn && !new.upgrade);
+        assert_eq!(new.rarity, Some(Rarity::Rare));
+        assert_eq!(new.lines[0].0, "Rare · 110% power");
+        rules.learn_rune("paladin", &old, &mut book).unwrap();
+        let better = show(&book, &rare);
+        assert!(better.learn && better.upgrade);
+        assert!(better.lines[1].0.contains("Uncommon · 100% power"));
+        rules.learn_rune("paladin", &rare, &mut book).unwrap();
+        for g in [&rare, &old] {
+            let card = show(&book, g);
+            assert!(!card.learn && !card.upgrade);
+        }
+        let cleanse = rules.graded_rune("purifying", 10, Rarity::Rare).unwrap();
+        assert!(show(&book, &cleanse).lines[0].0.contains("surcharge"));
+    }
 
     #[test]
     fn many_bag_cells_get_more_columns_and_still_fit() {

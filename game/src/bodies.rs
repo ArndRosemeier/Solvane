@@ -985,22 +985,35 @@ pub fn model_extent(model: &AnimatedModel) -> (f32, f32) {
     (d.y.max(0.5), (d.x.max(d.z) * 0.5).max(0.1))
 }
 
-/// The sRGB colour for a con name (`combat.json` level_delta).
-pub fn con_rgb(con: &str) -> [u8; 3] {
-    match con {
-        "grey" => [150, 150, 150],
-        "green" => [110, 205, 105],
-        "light_blue" => [120, 200, 245],
-        "dark_blue" | "blue" => [90, 140, 255],
-        "white" => [242, 242, 242],
-        "yellow" => [240, 210, 90],
-        _ => [228, 72, 62],
-    }
-}
+/// One relative difficulty colour for both world labels and the target HUD.
+/// Construct only via Con::between, using the current observer's level.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Con([u8; 3]);
 
-pub fn con_color(con: &str) -> Color {
-    let [r, g, b] = con_rgb(con);
-    rgb(r, g, b)
+impl Con {
+    pub fn between(rules: &solvane_rules::Rules, observer: u32, target: u32) -> Self {
+        let row = rules.delta_row(target as i32 - observer as i32);
+        Self(match row.con.as_str() {
+            "grey" => [164, 170, 179],
+            "green" => [72, 228, 99],
+            "light_blue" => [91, 225, 255],
+            "dark_blue" | "blue" => [83, 132, 255],
+            "white" => [255, 255, 255],
+            "yellow" => [255, 230, 57],
+            "orange" => [255, 144, 45],
+            "red" => [255, 68, 61],
+            _ => [255, 255, 255],
+        })
+    }
+
+    pub fn srgb(self) -> [u8; 3] {
+        self.0
+    }
+
+    pub fn color(self) -> Color {
+        let [r, g, b] = self.0;
+        rgb(r, g, b)
+    }
 }
 
 /// Who looks at whom: every living fighter with a living target turns its

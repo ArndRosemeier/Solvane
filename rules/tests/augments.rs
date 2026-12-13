@@ -3,7 +3,7 @@
 
 use std::collections::BTreeMap;
 
-use solvane_rules::augments::Picks;
+use solvane_rules::augments::{Picks, RuneBook};
 use solvane_rules::data::{Rarity, Resource};
 use solvane_rules::load::Rules;
 use solvane_rules::sheet::GearSpec;
@@ -27,6 +27,15 @@ fn picks(list: &[(&str, &[&str])]) -> Picks {
         p.insert(ab.to_string(), ids.iter().map(|s| s.to_string()).collect());
     }
     p
+}
+
+fn mythic(r: &Rules, class: &str, ids: &[&str]) -> RuneBook {
+    let mut book = RuneBook::default();
+    for id in ids {
+        let g = r.graded_rune(id, 30, Rarity::Mythic).unwrap();
+        r.learn_rune(class, &g, &mut book).unwrap();
+    }
+    book
 }
 
 /// Points come only on levels without a new ability or mastery tier, and a
@@ -212,10 +221,11 @@ fn flow_refunds_respect_blink_mastery() {
     let r = rules();
     let mut s = sheet(&r, "wizard", 60);
     r.apply_mastery(&mut s, "wizard", "frost_binder").unwrap();
-    r.apply_augments(
+    r.apply_augments_with(
         &mut s,
         "wizard",
         &picks(&[("phase_blink", &["invigorating"; 12])]),
+        &mythic(&r, "wizard", &["invigorating"]),
     )
     .unwrap();
     let max = s.pool_max[&Resource::Mana];
@@ -417,6 +427,14 @@ fn toggle_augments_strengthen_songs_and_their_upkeep() {
     );
     let up = |s: &solvane_rules::data::StatusDef| s.upkeep.as_ref().unwrap().pct_of_max;
     assert!(up(&after) > up(&before) * 1.25, "the upkeep pays the price");
+    let book = mythic(&r, "bard", &["resonant"]);
+    let (strong, _) = r
+        .augmented_with("bard", anthem, &["resonant".into()], main, &book)
+        .unwrap();
+    let strong = held(&strong);
+    assert_eq!(up(&strong), up(&after));
+    let gain = |s: &solvane_rules::data::StatusDef| s.mods[0].value - before.mods[0].value;
+    assert!((gain(&strong) / gain(&after) - 1.3).abs() < 1e-5);
     assert!(r.augment_fits("bard", anthem, "hobbling").is_err());
     let lance = &r.class("paladin").unwrap().abilities[0];
     assert!(r.augment_fits("paladin", lance, "resonant").is_err());
@@ -440,7 +458,7 @@ fn runes_teach_priced_augments_only() {
         "worth more higher up"
     );
 
-    let mut learned = std::collections::BTreeSet::new();
+    let mut learned = RuneBook::default();
     let pool = &r.augments.pools["paladin"];
     let priced = pool.iter().find(|a| r.needs_rune(a).unwrap()).unwrap();
     let free = pool.iter().find(|a| !r.needs_rune(a).unwrap()).unwrap();
@@ -469,6 +487,84 @@ fn runes_teach_priced_augments_only() {
         r.can_learn("paladin", priced, &learned).is_err(),
         "already known"
     );
+}
+
+#[test]
+fn legacy_runes_upgrade_only_for_a_better_grade_in_the_right_pool() {
+    use Rarity::{Common, Exquisite, Mythic, Rare, Uncommon};
+    let r = rules();
+    let id = "storm_charged";
+    let old = r.rune(id, 30).unwrap();
+    assert_eq!(old.id, format!("augment_storm_charged_{}", r.item_value(30, Rare)));
+    assert_eq!(r.rune_grade(&old), Some(Uncommon));
+    let mut book: RuneBook = serde_json::from_str(r#"["storm_charged"]"#).unwrap();
+    assert_eq!(book.grade(id), Some(Uncommon));
+    let mut stacks = std::collections::BTreeSet::new();
+    for (grade, factor) in [(Uncommon, 1.), (Rare, 1.1), (Exquisite, 1.2), (Mythic, 1.3)] {
+        let g = r.graded_rune(id, 30, grade).unwrap();
+        assert_eq!(r.rune_grade(&g), Some(grade));
+        assert_eq!(r.rune_strength(grade), factor);
+        assert!(stacks.insert(g.id.clone()));
+        assert_eq!(g.value, r.item_value(30, grade));
+        let before = book.clone();
+        assert!(r.learn_rune("warrior", &g, &mut book).is_err());
+        assert_eq!(book, before);
+        assert_eq!(r.can_learn_rune("wizard", &g, &book).is_ok(), grade > Uncommon);
+        assert_eq!(r.learn_rune("wizard", &g, &mut book).is_ok(), grade > Uncommon);
+        assert!(r.learn_rune("wizard", &g, &mut book).is_err());
+        assert!(!book.insert(id.into()));
+        assert_eq!(book.grade(id), Some(grade));
+    }
+    assert!(r.learn_rune("wizard", &old, &mut book).is_err());
+    let saved = serde_json::to_string(&book).unwrap();
+    assert_eq!(saved, r#"{"storm_charged":"mythic"}"#);
+    assert_eq!(serde_json::from_str::<RuneBook>(&saved).unwrap(), book);
+    assert!(r.graded_rune(id, 30, Common).is_err());
+    assert!(serde_json::from_str::<RuneBook>(r#"{"storm_charged":"common"}"#).is_err());
+    let mut bad = old;
+    bad.id.push_str("_bad");
+    assert!(r.rune_grade(&bad).is_none() && r.rune_augment(&bad).is_none());
+
+    // Only the rune module owns stack ids and grade selection.
+    for (source, seam) in [
+        (include_str!("../src/trade.rs"), "self.vendor_rune("),
+        (include_str!("../src/loot.rs"), "self.roll_rune("),
+    ] {
+        assert!(source.contains(seam));
+        assert!(!source.contains("augment_") && !source.contains("graded_rune("));
+    }
+}
+
+#[test]
+fn grade_scales_ranked_gains_and_only_discounts_the_full_cleanse() {
+    let r = rules();
+    let book = mythic(&r, "warrior", &["crippling", "purifying"]);
+    let mut base = sheet(&r, "warrior", 30);
+    let mut upgraded = base.clone();
+    let p = picks(&[
+        ("strike_of_iron", &["crippling", "crippling", "hobbling"]),
+        ("shield_brace", &["purifying", "warding"]),
+    ]);
+    r.apply_augments(&mut base, "warrior", &p).unwrap();
+    r.apply_augments_with(&mut upgraded, "warrior", &p, &book).unwrap();
+    let a = &base.augments["strike_of_iron"];
+    let b = &upgraded.augments["strike_of_iron"];
+    assert_eq!(a[1], b[1]);
+    let ratio = b[0].statuses[0].mods[0].value / a[0].statuses[0].mods[0].value;
+    assert!((ratio - 1.3).abs() < 1e-5);
+    for (plain, strong) in base.abilities.iter().zip(&upgraded.abilities) {
+        if plain.id == "shield_brace" {
+            let cost = r.augment("purifying").unwrap().price;
+            let saved = 1. - 1. / 1.3;
+            assert!((plain.cast - strong.cast - saved * cost.cast_s).abs() < 1e-5);
+            let original = r.class_ability("warrior", "shield_brace").unwrap().costs[0].amount;
+            let diff = plain.costs[0].amount - strong.costs[0].amount;
+            assert!((diff - original * cost.cost_pct * saved).abs() < 1e-4);
+        } else {
+            assert_eq!(plain.costs, strong.costs);
+            assert_eq!(plain.cast, strong.cast);
+        }
+    }
 }
 
 /// Drop and vendor odds as `augments.json` → `runes` says: a standard kill
@@ -559,6 +655,14 @@ fn summons_take_only_pet_augments() {
     assert!((dmg - base * 1.5).abs() < 1e-5, "{dmg}");
     let price = boon.owner.iter().find(|s| s.id.ends_with("price")).unwrap();
     assert!((price.mods[0].value + def.price.regen_pct * 2.0).abs() < 1e-5);
+    let book = mythic(&r, "magician", &["ferocious_bond", "empowering_bond"]);
+    let strong = r.pet_boon_with("magician", ab, &ids, &book).unwrap();
+    assert!((strong.pet[0].mods[0].value / dmg - 1.3).abs() < 1e-5);
+    assert_eq!(strong.owner, boon.owner);
+    let owner = ["empowering_bond".to_string()];
+    let a = r.pet_boon("magician", ab, &owner).unwrap();
+    let b = r.pet_boon_with("magician", ab, &owner, &book).unwrap();
+    assert!((b.owner[0].mods[0].value / a.owner[0].mods[0].value - 1.3).abs() < 1e-5);
 }
 
 /// Pet augments hold on the pet and the caster while the pet lives, and the

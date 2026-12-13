@@ -79,33 +79,42 @@ impl Host {
         }
     }
 
-    /// `who` learns the augment of the rune at `from` and the rune is used up.
+    /// Validate the upgraded sheet before spending a rune. A rejected grade
+    /// or failed transfer leaves both the book and the live sheet unchanged.
     pub(super) fn learn_augment(&mut self, who: PlayerId, from: Loc) {
-        let why = (|| {
-            let p = self.players.get(&who).ok_or("no such player")?;
+        let learn = (|| -> Result<_, String> {
+            let give = ItemOp::Give { from, count: 1 };
+            self.bank_allows(who, &give)?;
+            let p = self.players.get_mut(&who).ok_or("no such player")?;
             let g = match p.inventory.get(from).map(|s| &s.thing) {
                 Some(Thing::Goods(g)) => g,
-                _ => return Err("That is not a rune.".to_string()),
+                _ => return Err("That is not a rune.".into()),
             };
             let def = self.rules.rune_augment(g).ok_or("That is not a rune.")?;
+            let mut kit = p.kit.clone();
             self.rules
-                .can_learn(&p.inventory.owner.class, &def.id, &p.kit.learned_augments)?;
-            Ok(def.id.clone())
+                .learn_rune(&p.inventory.owner.class, g, &mut kit.learned_augments)?;
+            let sheet = if kit.augments.values().flatten().any(|id| id == &def.id) {
+                Some(super::sheet_for(
+                    self.rules, &p.inventory, &kit, &p.name, false,
+                )?)
+            } else {
+                None
+            };
+            p.inventory
+                .apply(self.rules, give)
+                .map_err(|r| format!("{r:?}"))?;
+            p.kit.learned_augments = kit.learned_augments;
+            Ok((def.id.clone(), sheet))
         })();
-        let id = match why {
-            Ok(id) => id,
+        let (augment, sheet) = match learn {
+            Ok(learned) => learned,
             Err(why) => return self.emit(Event::AugmentRefused { who, why }),
         };
-        let p = self.players.get_mut(&who).expect("checked");
-        if let Err(r) = p
-            .inventory
-            .apply(self.rules, ItemOp::Give { from, count: 1 })
-        {
-            let why = format!("{r:?}");
-            return self.emit(Event::AugmentRefused { who, why });
+        if let Some(sheet) = sheet {
+            self.install_sheet(who, sheet);
         }
-        p.kit.learned_augments.insert(id.clone());
-        self.emit(Event::AugmentLearned { who, augment: id });
+        self.emit(Event::AugmentLearned { who, augment });
     }
 
     /// Finishes changes whose time is up; breaks off those of players in a fight.
