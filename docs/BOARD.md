@@ -20,6 +20,9 @@ Clothing references · [Results](clothing/Clothing-results.md) · [Earlier revie
 | 26 | [Solvane #382](https://github.com/ArndRosemeier/Solvane/issues/382) | Astra / room | codex/bell-room @ 2b3a22fa · library geometry, ascent and bell. |
 | 27 | [Solvane #382](https://github.com/ArndRosemeier/Solvane/issues/382) | Astra / lady | codex/bell-lady @ 2b3a22fa · Isolde, combat, loot, quests and looks. |
 | 28 | [Solvane #382](https://github.com/ArndRosemeier/Solvane/issues/382) | Astra / sound | codex/bell-sound @ 2b3a22fa · bell audio, visual warning and cue hooks. |
+| 29 | [Solvane #380](https://github.com/ArndRosemeier/Solvane/issues/380) | Local Astra | codex/ossuary-clock @ 2b3a22fa · host lever, rewards, tests and release after #400. |
+| 30 | [Solvane #380](https://github.com/ArndRosemeier/Solvane/issues/380) | Astra / clock | codex/ossuary-rules @ 2b3a22fa · validated sluice clock, save DTO and solver checks. |
+| 31 | [Solvane #380](https://github.com/ArndRosemeier/Solvane/issues/380) | Astra / mirror | codex/ossuary-mirror @ 2b3a22fa · host net and save integration. |
 **Shared release files.** Fetch main before each landing. Coordinate VERSION, CHANGELOG.md, pins and lockfiles on the relevant issues.
 
 ## Working together
