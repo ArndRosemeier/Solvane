@@ -30,7 +30,7 @@ shaders with looks as data. This file adds what is particular to Solvane.
 | Find and order your living summon | `Fight::pet_of`, `Intent::Pet` → `Fight::command_pet` | `pet_orders_are_owned_and_checked_before_the_guest_sees_them` |
 | Launch a spell from a tear | Rifts::open binds the cast to its source | rift_origin_is_shared_by_the_lens_and_spell |
 | Time combat visuals and share auras | `Stage::push` → `Stage::due` → `SpellFx::on_event` | `breaking_aura_waits_for_the_visually_staged_hit_on_its_owner`, `aura_lifetime_uses_the_recipient_even_for_simultaneous_effects` |
-| Preview a spell on the action bar | `Fight::ability_states` | `slot_readiness_matches_scaled_cost_and_only_checks_sight_once` |
+| Price a spell and preview readiness | `Combat::cost_at` and `Fight::ability_states` | `teaching_a_spell_early_can_preserve_its_later_mana_cost`, `slot_readiness_matches_scaled_cost_and_only_checks_sight_once` |
 | Strengthen a pet by augments on its summon | `Rules::pet_boon` → `Sheet::pet_boons` → `Fight::summon_sheet`, `refresh_pet_boon` | `pet_augments_hold_while_the_pet_lives` |
 | Restore an owned summon | `Fight::restore_pet` | `pet_save_restores_only_the_current_living_summon` |
 | Save a visiting character | `Host::character_save` | `guest_keeps_home_and_progress_across_autosave_and_exit` |

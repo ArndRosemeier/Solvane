@@ -450,14 +450,12 @@ impl Rules {
             }
         }
         for c in &mut out.costs {
-            c.amount *= 1.0 + cost_pct;
-            c.pct_of_max *= 1.0 + cost_pct;
+            c.scale_by(1.0 + cost_pct);
         }
         // An on/off power pays its upkeep at the same price.
         for st in &mut out.effects.statuses {
             if let Some(u) = &mut st.upkeep {
-                u.amount *= 1.0 + cost_pct;
-                u.pct_of_max *= 1.0 + cost_pct;
+                u.scale_by(1.0 + cost_pct);
             }
         }
         Ok((out, extra))

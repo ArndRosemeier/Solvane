@@ -62,6 +62,7 @@
       "costs": [
         {
           "resource": "mana",
+          "starter_amount": 11,
           "amount": 18
         }
       ],
@@ -138,6 +139,7 @@
       "costs": [
         {
           "resource": "mana",
+          "starter_amount": 13,
           "amount": 24
         }
       ],
@@ -169,6 +171,21 @@
               }
             ],
             "group": "snare"
+          },
+          {
+            "id": "thorn_bind",
+            "duration": 10,
+            "tags": [
+              "dot"
+            ],
+            "periodic": {
+              "kind": "damage",
+              "total": {
+                "spell": 2.2
+              },
+              "type": "nature",
+              "tick": 2
+            }
           }
         ]
       },

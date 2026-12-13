@@ -69,6 +69,7 @@
       "costs": [
         {
           "resource": "mana",
+          "starter_amount": 6,
           "amount": 15
         }
       ],
@@ -79,9 +80,19 @@
       "effects": {
         "damage": {
           "amount": {
-            "weapon": 1.65
+            "weapon": 1.65,
+            "flat": 26
           },
-          "type": "pierce"
+          "type": "pierce",
+          "bonus": [
+            {
+              "when": {
+                "if": "target_has",
+                "tag": "snare"
+              },
+              "mult": 1.2
+            }
+          ]
         },
         "statuses": [
           {
@@ -144,6 +155,7 @@
       "costs": [
         {
           "resource": "mana",
+          "starter_amount": 8,
           "amount": 20
         }
       ],
@@ -229,7 +241,7 @@
     {
       "id": "throat_shot",
       "name": "Throat-Shot / Kick",
-      "level": 10,
+      "level": 1,
       "costs": [
         {
           "resource": "focus",
@@ -250,8 +262,7 @@
           }
         ],
         "interrupt": true
-      },
-      "note": "Moved from Lv 16 to Lv 10: the Ranger's interrupt by Lv 10."
+      }
     },
     {
       "id": "master_tracking",

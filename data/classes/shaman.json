@@ -64,6 +64,7 @@
       "costs": [
         {
           "resource": "mana",
+          "starter_amount": 10,
           "amount": 18
         }
       ],
@@ -88,6 +89,10 @@
               {
                 "stat": "move_speed_pct",
                 "value": -0.2
+              },
+              {
+                "stat": "melee_haste",
+                "value": -0.15
               }
             ],
             "group": "snare"
@@ -103,6 +108,7 @@
       "costs": [
         {
           "resource": "mana",
+          "starter_amount": 14,
           "amount": 20
         }
       ],

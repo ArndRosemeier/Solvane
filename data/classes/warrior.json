@@ -74,7 +74,8 @@
       "effects": {
         "damage": {
           "amount": {
-            "weapon": 1.45
+            "weapon": 1.45,
+            "flat": 21
           },
           "type": "slash"
         },
@@ -341,7 +342,7 @@
     {
       "id": "second_wind",
       "name": "Second Wind",
-      "level": 20,
+      "level": 1,
       "costs": [
         {
           "resource": "momentum",

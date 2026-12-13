@@ -19,6 +19,8 @@ use std::sync::Arc;
 
 /// What the window shows of the player's own character.
 pub struct BarView<'a> {
+    pub rules: &'a solvane_rules::Rules,
+    pub level: u32,
     /// Every ability the character has (the sheet's, augments priced in), in level order.
     pub abilities: &'a [Arc<Ability>],
     /// Each ability's icon (relative to the ui folder), as the HUD finds it.
@@ -688,7 +690,7 @@ impl BarUi {
         ui.label_colored(
             pos2(cx, y),
             Align2::CENTER_CENTER,
-            &crate::augment_ui::price_line(a),
+            &crate::augment_ui::price_line(v.rules, a, v.level),
             "small",
             ui.skin().color("gold"),
         );

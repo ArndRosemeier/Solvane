@@ -159,6 +159,7 @@
       "costs": [
         {
           "resource": "mana",
+          "starter_amount": 14,
           "amount": 18
         }
       ],

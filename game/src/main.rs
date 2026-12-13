@@ -5718,6 +5718,8 @@ fn prepare_play(
                     .collect();
                 let slot_keys: Vec<&str> = keys.abilities().iter().map(|k| k.as_str()).collect();
                 let bv = solvane_game::bar_ui::BarView {
+                    rules: host.rules(),
+                    level: sheet.level,
                     abilities: &sheet.abilities,
                     icons: &icons,
                     bars: &p.kit.bars,

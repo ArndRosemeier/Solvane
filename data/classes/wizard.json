@@ -67,6 +67,7 @@
       "costs": [
         {
           "resource": "mana",
+          "starter_amount": 15,
           "amount": 18
         }
       ],
@@ -76,7 +77,7 @@
       "effects": {
         "damage": {
           "amount": {
-            "spell": 1.4
+            "spell": 2.0
           },
           "type": "arcane",
           "crit_chance": 0.1
@@ -120,6 +121,7 @@
       "costs": [
         {
           "resource": "mana",
+          "starter_amount": 14,
           "amount": 24
         }
       ],
@@ -267,8 +269,8 @@
     },
     {
       "id": "sunstrike_charged",
-      "name": "Sunstrike (3 Ley-Charges)",
-      "level": 14,
+      "name": "Ley Discharge",
+      "level": 1,
       "costs": [
         {
           "resource": "mana",
@@ -312,7 +314,8 @@
           }
         ]
       },
-      "note": "Sunstrike with 3 Ley-Charges: guaranteed crit, refunds 25% of its cost. Shares the cooldown."
+      "note": "Spend three Ley-Charges. A hit in combat always crits. Restores 12 mana and shares a cooldown with Sunstrike.",
+      "mana_cost_level": 14
     },
     {
       "id": "phase_blink",

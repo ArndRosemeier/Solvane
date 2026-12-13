@@ -713,11 +713,12 @@ impl Ctx<'_> {
     }
 }
 
-fn costs(ab: &Ability) -> String {
+pub(crate) fn costs(rules: &Rules, ab: &Ability, level: u32) -> String {
     let v: Vec<String> = ab
         .costs
         .iter()
         .map(|c| {
+            let c = rules.combat.cost_at(ab, c, level);
             let name = resource_name(c.resource);
             match (c.amount > 0.0, c.pct_of_max > 0.0) {
                 (true, true) => format!("{} + {} {name}", num(c.amount), pct(c.pct_of_max)),
@@ -761,7 +762,8 @@ pub fn ability_details(rules: &Rules, ab: &Ability, caster: Option<&Sheet>) -> A
         };
         facts.push(("Cooldown".into(), s));
     }
-    facts.push(("Cost".into(), costs(ab)));
+    let level = caster.map_or(ab.level, |s| s.level.max(ab.level));
+    facts.push(("Cost".into(), costs(rules, ab, level)));
     let target = match ab.target {
         TargetKind::Enemy => "an enemy",
         TargetKind::Ally => "a friend, or yourself",

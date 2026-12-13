@@ -283,8 +283,7 @@ impl Rules {
                 ab.cooldown *= aug.cooldown_mult;
                 ab.cast *= aug.cast_mult;
                 for c in &mut ab.costs {
-                    c.amount *= aug.cost_mult;
-                    c.pct_of_max *= aug.cost_mult;
+                    c.scale_by(aug.cost_mult);
                 }
                 *slot = Arc::new(ab);
                 if let Some(fx) = &aug.effects {

@@ -67,6 +67,7 @@
       "costs": [
         {
           "resource": "mana",
+          "starter_amount": 12,
           "amount": 18
         }
       ],
@@ -124,6 +125,7 @@
       "costs": [
         {
           "resource": "mana",
+          "starter_amount": 14,
           "amount": 24
         }
       ],
@@ -318,7 +320,7 @@
     {
       "id": "vampiric_embrace",
       "name": "Vampiric Embrace",
-      "level": 34,
+      "level": 1,
       "costs": [
         {
           "resource": "dread",

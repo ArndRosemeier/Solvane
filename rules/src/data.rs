@@ -698,12 +698,47 @@ pub enum TargetKind {
 #[derive(Deserialize, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Cost {
+    // Mutate only via Cost::scale_by. Resolve level scaling through Combat::cost_at.
+    /// Level-one base before normal mana scaling, in the same units as amount.
+    #[serde(default)]
+    pub(crate) starter_amount: Option<f32>,
     pub resource: Resource,
     #[serde(default)]
     pub amount: f32,
     /// As a fraction of the pool's maximum.
     #[serde(default)]
     pub pct_of_max: f32,
+}
+
+impl Combat {
+    /// Level-adjusted flat cost for both the cast and its preview. Percentage
+    /// costs still use the live maximum of the relevant pool at cast time.
+    pub fn cost_at(&self, ab: &Ability, cost: &Cost, level: u32) -> Cost {
+        let mut scaled = cost.clone();
+        if cost.resource == Resource::Mana {
+            if let Some(first) = scaled.starter_amount.take() {
+                let end = self.starter_mana_end;
+                if level < end {
+                    let t = level.saturating_sub(1) as f32 / (end - 1) as f32;
+                    scaled.amount = first + t * (cost.amount - first);
+                }
+            }
+            let curve = &self.mana_cost;
+            let reference = ab.mana_cost_level.unwrap_or(ab.level).max(1);
+            scaled.amount *= curve.at(level as f32) / curve.at(reference as f32);
+        }
+        scaled
+    }
+}
+
+impl Cost {
+    pub(crate) fn scale_by(&mut self, factor: f32) {
+        self.amount *= factor;
+        if let Some(first) = &mut self.starter_amount {
+            *first *= factor;
+        }
+        self.pct_of_max *= factor;
+    }
 }
 
 #[derive(Deserialize, Clone, Debug, PartialEq)]
@@ -1345,7 +1380,9 @@ pub struct Combat {
     /// Mana costs use the ability's reference level (by default its unlock level).
     /// At level L they are `cost · mana_cost(L) / mana_cost(reference level)`, so an
     /// ability stays affordable as pools grow (rank scaling, 06 Part II).
-    pub mana_cost: Curve,
+    mana_cost: Curve,
+    /// Level at which the starter price has fully converged on the normal price.
+    pub(crate) starter_mana_end: u32,
     /// Armour value per point of slot share: `k·(armor_c + armor_l·attacker_level)`.
     pub armor_c: f32,
     pub armor_l: f32,

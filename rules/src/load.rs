@@ -167,6 +167,9 @@ impl Rules {
 
     fn validate(&self) -> Result<(), LoadError> {
         let c = &self.combat;
+        if c.starter_mana_end <= 1 {
+            return err("combat.json: starter_mana_end must be above level one");
+        }
         // The level-delta table covers −8..=8 with no gaps.
         let deltas: Vec<i32> = c.level_delta.iter().map(|r| r.delta).collect();
         if deltas != (-8..=8).collect::<Vec<_>>() {
@@ -298,6 +301,13 @@ impl Rules {
             let pools: BTreeSet<Resource> = cl.pools.iter().map(|p| p.resource).collect();
             for ab in &cl.abilities {
                 for cost in &ab.costs {
+                    if let Some(first) = cost.starter_amount {
+                        if ab.level != 1 || cost.resource != Resource::Mana
+                            || first <= 0.0 || first > cost.amount
+                        {
+                            return err(format!("{what}: invalid starter mana cost for {}", ab.id));
+                        }
+                    }
                     if cost.resource != Resource::Hp && !pools.contains(&cost.resource) {
                         return err(format!(
                             "{what}: ability `{}` costs {:?}, which the class has no pool for",

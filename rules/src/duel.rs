@@ -1,7 +1,7 @@
 //! One player (and pet) against one mob on a line: the simulator's unit of work.
 
 use crate::data::Rank;
-use crate::fight::{Fight, Metrics, Side};
+use crate::fight::{Fight, Metrics, Side, UnitId};
 use crate::load::{LoadError, Rules};
 use crate::sheet::{GearSpec, Sheet};
 
@@ -80,13 +80,12 @@ pub fn duel(rules: &Rules, spec: &DuelSpec) -> Result<DuelResult, LoadError> {
     duel_wearing(rules, spec, &gear)
 }
 
-/// [`duel`] with the player wearing `gear` (real items: [`Rules::worn_gear`])
-/// instead of the model kit `spec.gear` names.
-pub fn duel_wearing(
-    rules: &Rules,
+/// Prepare a single encounter, including the simulator's pre-pull rest.
+fn prepare<'r>(
+    rules: &'r Rules,
     spec: &DuelSpec,
-    gear: &crate::sheet::GearSum,
-) -> Result<DuelResult, LoadError> {
+    gear: &crate::GearSum,
+) -> Result<(Fight<'r>, UnitId, UnitId), LoadError> {
     let mut player_sheet =
         rules.player_sheet_with(&spec.class, &spec.race, spec.level, gear, &spec.difficulty)?;
     for id in &spec.aspects {
@@ -147,6 +146,27 @@ pub fn duel_wearing(
         f.rest_to_full(pet);
     }
     f.set_target(p, m);
+    Ok((f, p, m))
+}
+
+/// [`duel`] with the player wearing `gear` (real items: [`Rules::worn_gear`])
+/// instead of the model kit `spec.gear` names.
+pub fn duel_wearing(
+    rules: &Rules,
+    spec: &DuelSpec,
+    gear: &crate::sheet::GearSum,
+) -> Result<DuelResult, LoadError> {
+    let (mut f, p, m) = prepare(rules, spec, gear)?;
+    resolve(rules, spec, &mut f, p, m)
+}
+
+fn resolve(
+    rules: &Rules,
+    spec: &DuelSpec,
+    f: &mut Fight<'_>,
+    p: UnitId,
+    m: UnitId,
+) -> Result<DuelResult, LoadError> {
     let start = f.time();
     f.engage();
 
@@ -159,9 +179,9 @@ pub fn duel_wearing(
         Some(_) => Some(add_sheet(rules, spec)?),
         None => None,
     };
-    let mut add: Option<crate::fight::UnitId> = None;
+    let mut add: Option<UnitId> = None;
     let max = rules.combat.max_fight;
-    let mobs_alive = |f: &Fight, add: Option<crate::fight::UnitId>| {
+    let mobs_alive = |f: &Fight, add: Option<UnitId>| {
         f.unit(m).alive() || add.is_some_and(|a| f.unit(a).alive())
     };
     while f.unit(p).alive() && f.time() - start < max {
@@ -172,13 +192,13 @@ pub fn duel_wearing(
             }
         }
         let add_pending = add_sheet.is_some() && add.is_none();
-        if !mobs_alive(&f, add) && !add_pending {
+        if !mobs_alive(f, add) && !add_pending {
             break;
         }
         f.step();
     }
     let duration = f.time() - start;
-    let won = !mobs_alive(&f, add) && add_sheet.is_some() == add.is_some() && f.unit(p).alive();
+    let won = !mobs_alive(f, add) && add_sheet.is_some() == add.is_some() && f.unit(p).alive();
     let stalemate = !won && f.unit(p).alive();
     let pet = f
         .units()
@@ -240,3 +260,6 @@ fn add_xp(rules: &Rules, spec: &DuelSpec) -> f32 {
 pub fn kill_xp(rules: &Rules, spec: &DuelSpec) -> f32 {
     rules.kill_xp(spec.mob_level, spec.rank, spec.level)
 }
+
+#[cfg(test)]
+mod first_casts;

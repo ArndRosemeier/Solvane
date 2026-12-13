@@ -11,10 +11,10 @@ use engine::egui::{pos2, vec2, Align2, Pos2, Rect, Vec2};
 use engine::prelude::*;
 use engine::ui_skin::{ButtonKind, Window};
 use solvane_rules::augments::{ranks, AugmentDef, Picks};
-use solvane_rules::data::{Ability, Cost, Resource};
+use solvane_rules::data::{Ability, Resource};
 use solvane_rules::Rules;
 use crate::spell_card::{self, PetInfo};
-use crate::spell_text::{ability_details, AbilityDetails};
+use crate::spell_text::{ability_details, costs, AbilityDetails};
 use std::path::{Path, PathBuf};
 
 /// A pool's name in words ("mana", "ley charge").
@@ -34,28 +34,14 @@ pub fn resource_name(r: Resource) -> &'static str {
     }
 }
 
-fn cost_text(c: &Cost) -> String {
-    let name = resource_name(c.resource);
-    match (c.amount > 0.0, c.pct_of_max > 0.0) {
-        (true, true) => format!("{:.0} + {:.1}% {name}", c.amount, c.pct_of_max * 100.0),
-        (false, true) => format!("{:.1}% {name}", c.pct_of_max * 100.0),
-        _ => format!("{:.0} {name}", c.amount),
-    }
-}
-
 /// "Cast 1.5 s, 8.0% mana" ("Instant" without a cast time, "free" without costs).
-pub fn price_line(ab: &Ability) -> String {
+pub fn price_line(rules: &Rules, ab: &Ability, level: u32) -> String {
     let cast = if ab.cast > 0.0 {
         format!("Cast {:.1} s", ab.cast)
     } else {
         "Instant".to_string()
     };
-    let costs: Vec<String> = ab.costs.iter().map(cost_text).collect();
-    if costs.is_empty() {
-        format!("{cast}, free")
-    } else {
-        format!("{cast}, {}", costs.join(", "))
-    }
+    format!("{cast}, {}", costs(rules, ab, level))
 }
 
 /// The class abilities a character of `level` has, unaugmented, in level order.
@@ -272,16 +258,6 @@ fn cast_text(ab: &Ability) -> String {
         format!("Cast {:.1} s", ab.cast)
     } else {
         "Instant".to_string()
-    }
-}
-
-/// "18 mana" (or "free").
-fn costs_text(ab: &Ability) -> String {
-    let v: Vec<String> = ab.costs.iter().map(cost_text).collect();
-    if v.is_empty() {
-        "free".to_string()
-    } else {
-        v.join(", ")
     }
 }
 
@@ -659,7 +635,7 @@ impl AugmentUi {
         );
         let line = new_ab
             .as_ref()
-            .map_or("does not fit".to_string(), price_line);
+            .map_or("does not fit".to_string(), |a| price_line(rules, a, v.level));
         ui.label(
             lay.center + vec2(0.0, lay.orbit + 98.0),
             Align2::CENTER_CENTER,
@@ -912,7 +888,11 @@ impl AugmentUi {
         y += 24.0;
         for (name, b, a) in [
             ("Cast", cast_text(&base), after.as_ref().map(cast_text)),
-            ("Cost", costs_text(&base), after.as_ref().map(costs_text)),
+            (
+                "Cost",
+                costs(rules, &base, v.level),
+                after.as_ref().map(|a| costs(rules, a, v.level)),
+            ),
         ] {
             ui.label(pos2(x, y), Align2::LEFT_CENTER, name, "stat");
             let a = a.unwrap_or_else(|| "does not fit".to_string());
@@ -1092,7 +1072,7 @@ impl AugmentUi {
             let (t, c) = changed(cast_text(a), cast_text(&now_ab));
             ui.label_colored(pos2(cx, y), Align2::CENTER_CENTER, &t, "stat_value", c);
             y += 28.0;
-            let (t, c) = changed(costs_text(a), costs_text(&now_ab));
+            let (t, c) = changed(costs(rules, a, v.level), costs(rules, &now_ab, v.level));
             ui.label_colored(pos2(cx, y), Align2::CENTER_CENTER, &t, "stat_value", c);
             y += 30.0;
             let names = match picks_text(rules, &picks).as_str() {
@@ -1171,7 +1151,7 @@ mod tests {
         assert!(fits.iter().any(|d| d.id == "searing"));
         let with = with_picks(r, "paladin", smite, &["searing".into()]).unwrap();
         assert!(with.cast > smite.cast, "a priced augment adds cast time");
-        assert_ne!(price_line(&with), price_line(smite));
+        assert_ne!(price_line(r, &with, 10), price_line(r, smite, 10));
         let have = r.augment_points("paladin", 10).unwrap() as i64;
         let mut picks = Picks::new();
         picks.insert("flash_of_dawn".into(), vec!["hobbling".into()]);

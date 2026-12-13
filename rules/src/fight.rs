@@ -1509,13 +1509,8 @@ impl<'r> Fight<'r> {
     }
 
     fn cost_value(&self, user: UnitId, ab: &Ability, c: &Cost) -> f32 {
-        let mut amount = c.amount;
-        if c.resource == Resource::Mana {
-            let mc = &self.rules.combat.mana_cost;
-            let reference = ab.mana_cost_level.unwrap_or(ab.level).max(1);
-            amount *= mc.at(self.units[user].sheet.level as f32) / mc.at(reference as f32);
-        }
-        amount + c.pct_of_max * self.pool_max(user, c.resource)
+        let price = self.rules.combat.cost_at(ab, c, self.units[user].sheet.level);
+        price.amount + price.pct_of_max * self.pool_max(user, price.resource)
     }
 
     fn available(&self, user: UnitId, r: Resource) -> f32 {
@@ -3322,7 +3317,12 @@ mod tests {
         let sheet = r.player_sheet("magician", "elf", 16, gear, "normal").unwrap();
         let user = f.add_unit(sheet, Side::Players, 0.0);
         let mut spell = f.unit(user).sheet().abilities[0].as_ref().clone();
-        let cost = Cost { resource: Resource::Mana, amount: 10.0, pct_of_max: 0.0 };
+        let cost = Cost {
+            resource: Resource::Mana,
+            amount: 10.0,
+            pct_of_max: 0.0,
+            starter_amount: None,
+        };
         spell.level = 8;
         spell.mana_cost_level = None;
         let original = f.cost_value(user, &spell, &cost);
@@ -3330,6 +3330,26 @@ mod tests {
         assert!(f.cost_value(user, &spell, &cost) > original);
         spell.mana_cost_level = Some(8);
         assert_eq!(f.cost_value(user, &spell, &cost), original);
+        assert_eq!(r.combat.cost_at(&spell, &cost, 16).amount, original);
+        assert_eq!(r.combat.cost_at(&spell, &cost, 8), cost);
+        let edge = Cost {
+            resource: Resource::Edge,
+            amount: 3.0,
+            pct_of_max: 0.1,
+            starter_amount: None,
+        };
+        assert_eq!(r.combat.cost_at(&spell, &edge, 16), edge);
+
+        let mut discounted = Cost { starter_amount: Some(5.0), ..cost.clone() };
+        for level in [1, 2, 8, 14, 15, 60] {
+            let base = r.combat.cost_at(&spell, &cost, level).amount;
+            let ratio = r.combat.cost_at(&spell, &discounted, level).amount / base;
+            let expected = 0.5 + 0.5 * (level - 1).min(14) as f32 / 14.0;
+            assert!((ratio - expected).abs() < 1e-5);
+        }
+        discounted.scale_by(2.0);
+        assert_eq!(r.combat.cost_at(&spell, &discounted, 1), r.combat.cost_at(&spell, &cost, 1));
+        assert_eq!(r.combat.cost_at(&spell, &discounted, 16).amount, original * 2.0);
     }
 
     #[test]

@@ -227,7 +227,7 @@ pub fn abilities(rules: &Rules) -> Table {
         ("Kind", 70.0),
         ("Cast", 60.0),
         ("Cooldown", 135.0),
-        ("Base cost", 160.0),
+        ("Cost at unlock", 160.0),
         ("Range", 70.0),
         ("Target", 105.0),
         ("Area", 120.0),
@@ -237,6 +237,7 @@ pub fn abilities(rules: &Rules) -> Table {
     let mut add = |who: &str, a: &Ability| {
         let cost: Vec<String> = (a.costs.iter())
             .map(|c| {
+                let c = rules.combat.cost_at(a, c, a.level);
                 let mut s = String::new();
                 if c.amount != 0.0 {
                     s.push_str(&num(c.amount));

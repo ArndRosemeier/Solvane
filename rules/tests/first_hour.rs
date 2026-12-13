@@ -110,6 +110,38 @@ fn upgrade_marker_obeys_budget_and_eligibility() {
     assert!(!robe.is_upgrade(rules, plate));
 }
 
+type Spender = (
+    &'static str,
+    &'static str,
+    &'static str,
+    solvane_rules::data::Resource,
+    f32,
+);
+
+fn starter_spenders() -> [Spender; 6] {
+    use solvane_rules::data::Resource::*;
+    [
+        ("rogue", "quick_stab", "rupture", Edge, 3.),
+        ("warrior", "strike_of_iron", "second_wind", Momentum, 3.),
+        ("wizard", "spark_lance", "sunstrike_charged", LeyCharge, 3.),
+        (
+            "paladin",
+            "sun_lance_smite",
+            "hearth_light_mend_zeal",
+            Zeal,
+            2.,
+        ),
+        (
+            "shadowknight",
+            "siphon_strike",
+            "vampiric_embrace",
+            Dread,
+            3.,
+        ),
+        ("ranger", "flame_fletched_shot", "throat_shot", Focus, 15.),
+    ]
+}
+
 /// Use real starting equipment, the bar's normal learning order and the actual
 /// cast checks. An enemy selected at the first pull must still allow a self heal.
 #[test]
@@ -161,12 +193,70 @@ fn the_first_bar_has_a_usable_signature_and_an_attack_for_every_class() {
         fight.set_controlled(player, true);
         fight.set_target(player, foe);
         for (ability, state) in fight.ability_states(player) {
-            assert!(state.usable, "{class} cannot open with {}", ability.id);
+            let needs_charges = starter_spenders()
+                .iter()
+                .any(|&(owner, _, id, _, _)| owner == class && id == ability.id);
+            assert_eq!(
+                state.usable, !needs_charges,
+                "{class} opening {}",
+                ability.id
+            );
             if ability.id == signature {
                 assert_eq!(ability.mana_cost_level, cost_level, "{class}");
             }
         }
         fight.use_ability(player, signature, None).unwrap();
+    }
+}
+
+/// Builders must work with a plain weapon and no outside source of charges.
+/// Keep a stationary, invulnerable target so a crit cannot end the exercise.
+#[test]
+fn the_six_starter_spenders_can_be_earned_and_used() {
+    use solvane_rules::data::Rank;
+    use solvane_rules::fight::Refused;
+    use solvane_rules::{Fight, Side};
+
+    let r = rules();
+    for (class, builder, spender, pool, cost) in starter_spenders() {
+        let gear = r.worn_gear(class, &starting(class).worn(), false).unwrap();
+        let sheet = r
+            .player_sheet_with(class, "human", 1, &gear, "normal")
+            .unwrap();
+        let mut f = Fight::new(r, 7, r.combat.tick);
+        let p = f.add_unit(sheet, Side::Players, 0.);
+        let m = f.add_unit(
+            r.mob_sheet("gnoll", Rank::Standard, 1, "normal").unwrap(),
+            Side::Mobs,
+            1.,
+        );
+        for id in [p, m] {
+            f.set_controlled(id, true);
+            f.set_auto_attack(id, false);
+        }
+        f.set_unhurt(m, true);
+        f.set_target(p, m);
+        f.engage();
+        assert_eq!(
+            f.use_ability(p, spender, None),
+            Err(Refused::Cost),
+            "{class}"
+        );
+        let ready = |f: &Fight, id: &str| f.ability_states(p).any(|(a, s)| a.id == id && s.usable);
+        while f.time() < 20. && !ready(&f, spender) {
+            if f.unit(p).pool(pool) < cost && ready(&f, builder) {
+                f.use_ability(p, builder, None).unwrap();
+            }
+            f.step();
+        }
+        assert!(ready(&f, spender), "{class} never earned {spender}");
+        let before = f.unit(p).pool(pool);
+        f.use_ability(p, spender, None).unwrap();
+        while f.time() < 25. && f.unit(p).casting() {
+            f.step();
+        }
+        assert!(!f.unit(p).casting());
+        assert_eq!(f.unit(p).pool(pool), before - cost, "{class}");
     }
 }
 

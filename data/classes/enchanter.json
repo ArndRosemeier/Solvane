@@ -62,6 +62,7 @@
       "costs": [
         {
           "resource": "mana",
+          "starter_amount": 10,
           "amount": 18
         }
       ],
@@ -71,7 +72,8 @@
       "effects": {
         "damage": {
           "amount": {
-            "spell": 1.4
+            "spell": 1.4,
+            "flat": 8
           },
           "type": "psychic",
           "bonus": [
@@ -90,6 +92,13 @@
                 ]
               },
               "mult": 1.35
+            },
+            {
+              "when": {
+                "if": "target_has",
+                "tag": "mez"
+              },
+              "mult": 2.25
             }
           ]
         },
@@ -141,6 +150,7 @@
       "costs": [
         {
           "resource": "mana",
+          "starter_amount": 14,
           "amount": 28
         }
       ],
@@ -183,10 +193,11 @@
     {
       "id": "mirror_skin_rune",
       "name": "Mirror-Skin Rune",
-      "level": 6,
+      "level": 1,
       "costs": [
         {
           "resource": "mana",
+          "starter_amount": 26,
           "amount": 36
         }
       ],
@@ -204,7 +215,8 @@
             }
           }
         ]
-      }
+      },
+      "mana_cost_level": 6
     },
     {
       "id": "lethargic_hex",
@@ -542,7 +554,29 @@
       ]
     },
     {
-      "ability": "psychic_lash"
+      "ability": "mesmerize",
+      "when": [
+        {
+          "if": "target_hp_above",
+          "pct": 0.99
+        },
+        {
+          "if": "target_lacks",
+          "tag": "mez"
+        },
+        {
+          "if": "pet_absent"
+        }
+      ]
+    },
+    {
+      "ability": "psychic_lash",
+      "when": [
+        {
+          "if": "target_lacks",
+          "tag": "mez"
+        }
+      ]
     },
     {
       "ability": "lethargic_hex",

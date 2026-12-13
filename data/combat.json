@@ -19,6 +19,7 @@
     "c": 0.093
   },
   "hp_scale": 0.18,
+  "starter_mana_end": 15,
   "mana_cost": {
     "a": 1.0,
     "b": 0.06,

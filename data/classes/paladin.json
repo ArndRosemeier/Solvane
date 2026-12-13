@@ -68,6 +68,7 @@
       "costs": [
         {
           "resource": "mana",
+          "starter_amount": 9,
           "amount": 18
         }
       ],
@@ -76,7 +77,8 @@
         "damage": {
           "amount": {
             "weapon": 1.4,
-            "spell": 0.5
+            "spell": 0.5,
+            "flat": 26
           },
           "type": "radiant",
           "bonus": [
@@ -106,7 +108,7 @@
           }
         ]
       },
-      "note": "140% weapon damage plus a holy part (spell 0.5)."
+      "note": "Radiant damage and one Zeal. Two hits pay for Hearth-Light Mend."
     },
     {
       "id": "radiant_brand",
@@ -148,6 +150,7 @@
       "costs": [
         {
           "resource": "mana",
+          "starter_amount": 10,
           "amount": 22
         }
       ],
@@ -246,7 +249,7 @@
     {
       "id": "hearth_light_mend_zeal",
       "name": "Hearth-Light Mend (Zeal)",
-      "level": 8,
+      "level": 1,
       "costs": [
         {
           "resource": "zeal",
