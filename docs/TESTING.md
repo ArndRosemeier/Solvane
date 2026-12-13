@@ -197,6 +197,8 @@ Every class uses the same refill curve. At half reserves the rate is 28.75%
 of the full rate. At empty it is 5%. An instant occupies the hands for 0.4 s.
 Try a string of instant attacks and compare the time to refill with a slower
 rotation. Check in-combat Focus separately from its out-of-combat decay.
+With a Bard, keep four songs up and compare resting to meditating. Song
+upkeep can exceed passive recovery and end songs, newest first.
 
 With any class, spend some of the main pool, leave combat and stand still.
 Click the beads beside the resource crescent or press Enter, type `/meditate` or `/sit` and

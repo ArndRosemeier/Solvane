@@ -1147,9 +1147,29 @@ impl<'r> Fight<'r> {
         }
     }
 
-    /// Seconds of resting (no campfire) to refill health and starting pools.
+    /// Duel forecast, off the play thread. Assume current modifiers, no
+    /// campfire and no new actions. A sustained song can turn recovery into
+    /// drain, so replay the real upkeep and eviction rules for up to 10 min.
     pub fn rest_seconds(&self, id: UnitId) -> f32 {
         let u = &self.units[id];
+        if u.statuses.iter().any(|s| s.def.upkeep.is_some()) {
+            let mut rest = Fight::new(self.rules, 0, self.dt);
+            // Status modifiers can refer to other combatants by index.
+            rest.units = self.units.clone();
+            rest.disengage(id);
+            let mut elapsed = 0.;
+            while rest.units[id].statuses.iter().any(|s| s.def.upkeep.is_some()) {
+                elapsed += self.dt;
+                if rest.regen(id) {
+                    return elapsed;
+                }
+                // A perfectly balanced drain can hold the bar below full.
+                if elapsed >= 600. || self.dt <= 0. {
+                    return elapsed;
+                }
+            }
+            return elapsed + rest.rest_seconds(id);
+        }
         let rp = (1.0 + u.sheet.regen_pct + self.stat(id, Stat::RegenPct)).max(0.01);
         let max = self.max_hp(id);
         let mut t = (max - u.hp).max(0.0) / (self.rules.combat.hp_regen_rest_pct * max);
@@ -1207,6 +1227,9 @@ impl<'r> Fight<'r> {
     /// True when the user holds every toggle status an on/off power
     /// (`Effects::switch`) puts on the user, so using it again turns it off.
     fn switch_is_on(&self, user: UnitId, fx: &Effects) -> bool {
+        if !fx.switch {
+            return false;
+        }
         let mut own = fx
             .statuses
             .iter()
@@ -1511,7 +1534,7 @@ impl<'r> Fight<'r> {
         self.units[user].sheet.abilities.iter().map(move |a| {
             let state = AbilityState {
                 usable: self.can_use(user, a, target, &mut visible).is_ok(),
-                active: a.effects.switch && self.switch_is_on(user, &a.effects),
+                active: self.switch_is_on(user, &a.effects),
                 requires_pet: a.requires_pet(),
             };
             (a.as_ref(), state)
@@ -1563,9 +1586,7 @@ impl<'r> Fight<'r> {
         }
         // Instant actions land now. One release occupies the hands briefly.
         // Toggling off is free and does not start another action.
-        if self.units[user].uses_reserves()
-            && !(ab.effects.switch && self.switch_is_on(user, &ab.effects))
-        {
+        if self.units[user].uses_reserves() && !self.switch_is_on(user, &ab.effects) {
             self.units[user].locked_until = self.t + self.rules.combat.flow.instant_s;
         }
         let before = self.events.is_some().then(|| self.status_sets());
@@ -1624,8 +1645,11 @@ impl<'r> Fight<'r> {
         if ab.spell && self.has_cc(user, Cc::Silence) {
             return Err(Refused::Silenced);
         }
+        // A form can forbid casting without trapping its owner inside it.
+        let off = self.switch_is_on(user, &ab.effects);
         let forms = &self.rules.combat.forms;
         if ab.spell
+            && !off
             && self.has_tag(user, &forms.no_spells_tag)
             && !forms.spells_allowed.iter().any(|s| s == &ab.id)
         {
@@ -1646,7 +1670,6 @@ impl<'r> Fight<'r> {
             }
         }
         // Turning a power off costs nothing.
-        let off = ab.effects.switch && self.switch_is_on(user, &ab.effects);
         for c in ab.costs.iter().filter(|_| !off) {
             if self.cost_value(user, ab, c) > self.available(user, c.resource) + 1e-4 {
                 return Err(Refused::Cost);
@@ -1692,7 +1715,7 @@ impl<'r> Fight<'r> {
     fn finish(&mut self, user: UnitId, ab: &Arc<Ability>, target: UnitId) {
         // Costs are paid when the ability lands; a cast can fail if the pool ran dry.
         // Turning a power off costs nothing.
-        let off = ab.effects.switch && self.switch_is_on(user, &ab.effects);
+        let off = self.switch_is_on(user, &ab.effects);
         let costs: &[Cost] = if off { &[] } else { &ab.costs };
         for c in costs {
             let v = self.cost_value(user, ab, c);
@@ -1776,7 +1799,7 @@ impl<'r> Fight<'r> {
         } else {
             self.land_ability(user, ab, target, ctx);
         }
-        if ab.spell {
+        if ab.spell && !off {
             self.fire_procs(user, target, Trigger::OnCast, ctx);
         }
         if self.events.is_some() {
@@ -1793,7 +1816,11 @@ impl<'r> Fight<'r> {
             self.say(|| format!("{} passes over the mezzed {who}", ab.name));
             return false;
         }
+        let off = self.switch_is_on(user, &ab.effects);
         self.apply_effects(user, target, &ab.effects, ctx_with_threat(ctx, &ab.effects));
+        if off {
+            return true;
+        }
         let extra = self.units[user].sheet.augments.get(&ab.id).cloned();
         for fx in extra.iter().flatten() {
             self.apply_effects(user, target, fx, ctx_with_threat(ctx, fx));
@@ -1809,6 +1836,18 @@ impl<'r> Fight<'r> {
     /// songs and augments all come through here.
     fn apply_effects(&mut self, user: UnitId, target: UnitId, fx: &Effects, ctx: Ctx) {
         if ctx.depth > 3 || !self.units[user].alive {
+            return;
+        }
+        // An on/off power that is on goes off (`Effects::switch`).
+        if self.switch_is_on(user, fx) {
+            self.units[user].statuses.retain(|h| {
+                !fx.statuses
+                    .iter()
+                    .any(|s| s.toggle && s.on == Who::Caster && s.id == h.def.id)
+            });
+            let name = self.units[user].sheet.name.clone();
+            self.say(|| format!("{name} switches a power off"));
+            self.units[user].hp = self.units[user].hp.min(self.max_hp(user));
             return;
         }
         // A hostile act starts the fight between the two (a pull).
@@ -1834,18 +1873,7 @@ impl<'r> Fight<'r> {
                 self.heal(user, rec, v, ctx, true);
             }
         }
-        // An on/off power that is on goes off (`Effects::switch`).
-        let switched_off = fx.switch && self.switch_is_on(user, fx);
-        if switched_off {
-            self.units[user].statuses.retain(|h| {
-                !fx.statuses
-                    .iter()
-                    .any(|s| s.toggle && s.on == Who::Caster && s.id == h.def.id)
-            });
-            let name = self.units[user].sheet.name.clone();
-            self.say(|| format!("{name} switches a power off"));
-        }
-        for s in fx.statuses.iter().filter(|_| !switched_off) {
+        for s in &fx.statuses {
             for holder in self.who(user, target, s.on) {
                 self.apply_status(user, holder, s);
             }
@@ -2993,7 +3021,10 @@ impl<'r> Fight<'r> {
         }
     }
 
-    fn regen(&mut self, id: UnitId) {
+    /// Full immediately before upkeep counts as recovered. A sustained song
+    /// always leaves the pool one payment below full at the end of the tick.
+    fn regen(&mut self, id: UnitId) -> bool {
+        let mut full = true;
         let dt = self.dt;
         let combat = self.units[id].engaged;
         let rp = (1.0 + self.units[id].sheet.regen_pct + self.stat(id, Stat::RegenPct)).max(0.0);
@@ -3017,14 +3048,17 @@ impl<'r> Fight<'r> {
                     }
                 }
                 *cur = (*cur + v).clamp(0.0, max);
+                full &= !p.starts_full || *cur >= max;
             }
         }
         if !combat {
             let max = self.max_hp(id);
             let v = self.rules.combat.hp_regen_rest_pct * max * dt;
             self.units[id].hp = (self.units[id].hp + v).min(max);
+            full &= self.units[id].hp >= max;
         }
         self.pay_upkeep(id);
+        full
     }
 
     /// Upkeep per second of a status (songs) on unit `id`.

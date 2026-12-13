@@ -323,6 +323,73 @@ fn every_class_spends_reserves_and_passive_pools_slow_down_together() {
 }
 
 #[test]
+fn bear_can_leave_form_at_zero_mana_without_casting_a_spell() {
+    let r = rules();
+    let mut f = Fight::new(r, 13, r.combat.tick);
+    let p = f.add_unit(
+        r.player_sheet("druid", "human", 30, gear(30), "normal")
+            .unwrap(),
+        Side::Players,
+        0.,
+    );
+    let m = f.add_unit(
+        r.mob_sheet("gnoll", Rank::Standard, 30, "normal").unwrap(),
+        Side::Mobs,
+        1.,
+    );
+    f.use_ability(p, "wildshape", None).unwrap();
+    f.set_time(0.5);
+    assert_eq!(f.use_ability(p, "sun_sear", Some(m)), Err(Refused::Form));
+    f.units[p].pools.insert(Resource::Mana, 0.);
+    f.units[p].hp = f.max_hp(p);
+    f.use_ability(p, "wildshape", None).unwrap();
+    assert!(!f.has_tag(p, "frost_bear"));
+    assert_eq!(f.unit(p).pool(Resource::Mana), 0.);
+    assert_eq!(f.unit(p).hp(), f.max_hp(p));
+    assert_eq!(f.use_ability(p, "wildshape", None), Err(Refused::Cost));
+}
+
+#[test]
+fn resting_with_songs_accounts_for_upkeep_without_changing_the_singer() {
+    let r = rules();
+    let mut f = Fight::new(r, 13, r.combat.tick);
+    let p = f.add_unit(
+        r.player_sheet("bard", "human", 20, gear(20), "normal")
+            .unwrap(),
+        Side::Players,
+        0.,
+    );
+    f.set_controlled(p, true);
+    for song in [
+        "chant_of_flame",
+        "hymn_of_restoration",
+        "selos_accelerando",
+        "anthem_of_alacrity",
+    ] {
+        f.use_ability(p, song, None).unwrap();
+        f.set_time(f.time() + 0.5);
+    }
+    let max = f.pool_max(p, Resource::Mana);
+    f.units[p].pools.insert(Resource::Mana, 0.15 * max);
+    let passive = f.rest_seconds(p);
+    assert!(passive.is_finite() && passive > 150.);
+    assert_eq!(f.unit(p).pool(Resource::Mana), 0.15 * max);
+    assert!(f.toggle_meditation(p));
+    let active = f.rest_seconds(p);
+    assert!(active < 60.);
+    let mut elapsed = 0.;
+    while elapsed < active + 1. {
+        elapsed += f.dt;
+        if f.regen(p) {
+            break;
+        }
+    }
+    assert!((active - elapsed).abs() < 0.1);
+    let songs = f.units[p].statuses.iter().filter(|s| s.def.upkeep.is_some());
+    assert_eq!(songs.count(), 4);
+}
+
+#[test]
 #[ignore = "slow: walk all class pools from empty to full on the combat clock"]
 fn all_class_reserve_walks_match_live_recovery_and_leave_decay_alone() {
     let r = rules();
