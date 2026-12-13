@@ -535,16 +535,25 @@ struct Source {
 }
 
 impl Source {
+    fn reach(height: f32, distance: f32) -> f32 {
+        let reach = (height * 0.68).clamp(0.55, 1.35);
+        if distance < 0.01 {
+            reach
+        } else {
+            reach.min(distance * 0.55)
+        }
+    }
+
     fn ahead(feet: Vec3, facing: Vec3, target: Vec3, height: f32) -> Self {
         let d = (target - feet).with_y(0.0);
         let forward = facing.with_y(0.0).normalize_or(Vec3::Z);
-        let reach = (height * 0.68).clamp(0.55, 1.35);
+        let reach = Self::reach(height, d.length());
         // Keep the opening between a close opponent and the caster. A
         // self-cast sends its light back from in front of the caster.
-        let (axis, reach) = if d.length_squared() < 0.0001 {
-            (forward, reach)
+        let axis = if d.length_squared() < 0.0001 {
+            forward
         } else {
-            (d.normalize(), reach.min(d.length() * 0.55))
+            d.normalize()
         };
         Self {
             at: feet + axis * reach + Vec3::Y * (height * 0.88).clamp(0.65, 2.4),
@@ -560,7 +569,7 @@ impl Source {
     }
 }
 
-/// Mutate only via Rifts::open and Rifts::finish.
+/// Mutate only via Rifts::track and Rifts::finish.
 struct Cast {
     ability: String,
     plane: usize,
@@ -572,7 +581,63 @@ struct Cast {
     source: Source,
 }
 
+/// A slot's own light and the sideways escape of its existing motes.
+/// The lens and launch point stay fixed, even when the light falters.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Light {
+    edge: f32,
+    pulse: f32,
+    leak: f32,
+}
+
 impl Cast {
+    fn opening(&self, now: f32, open_s: f32, close_s: f32) -> f32 {
+        // An instant opens at release, including the very first frame.
+        if self.released && self.end == Some(self.start) {
+            1.0 - openness(now, self.start, None, close_s, close_s)
+        } else {
+            openness(
+                now,
+                self.start,
+                self.end,
+                open_s.min(self.duration),
+                close_s,
+            )
+        }
+    }
+
+    fn light(&self, now: f32, close_s: f32, mana: Option<f32>, serial: u64) -> Light {
+        let pulse = self.pulse(now, close_s);
+        let strain = (1.0 - mana.unwrap_or(1.0).clamp(0.0, 1.0)).powi(2);
+        if strain == 0.0 {
+            return Light {
+                edge: 1.0,
+                pulse,
+                leak: 0.0,
+            };
+        }
+        // Two beats drift in and out of phase. Dips at the edge let
+        // motes escape from one side, then the other. The release always
+        // peaks on cue and an interrupted charge never pulses back up.
+        let t = if self.released {
+            now
+        } else {
+            self.end.unwrap_or(now)
+        } - self.start;
+        let phase = (serial % 127) as f32 * 2.4;
+        let sway = (t * 13.0 + phase).sin();
+        let dip = strain * (0.5 + 0.5 * (t * 37.0 + 2.0 * sway + phase).sin());
+        Light {
+            edge: 1.0 - 0.68 * dip,
+            pulse: if !self.released {
+                pulse * (1.0 - 0.46 * dip)
+            } else {
+                pulse
+            },
+            leak: sway * (0.55 * strain + 0.45 * dip),
+        }
+    }
+
     /// One swell timed to the cast, followed by a short afterglow inside
     /// the still-open rim. A cancelled spell can only lose light.
     fn pulse(&self, now: f32, close_s: f32) -> f32 {
@@ -809,18 +874,37 @@ impl Rifts {
         Ok(())
     }
 
+    /// Instant casts have no CastStarted. Both the stage and the flash
+    /// itself must agree which of them launch from an opening.
+    fn instant_plane(&self, fight: &Fight, unit: UnitId, a: &Ability) -> Option<&str> {
+        if a.cast > 0.0 || !a.spell {
+            return None;
+        }
+        fight.unit(unit).mana_fraction_for_flow()?;
+        self.table.plane_of(fight, unit, a)
+    }
+
     /// Bind the whole cast timeline to the same point as its opening.
     /// This also works for a cast outside the visible portal budget.
     #[must_use]
     pub fn open(
         &mut self,
         world: &World,
+        fight: &Fight,
         unit: UnitId,
-        ability: &str,
-        plane: &str,
+        a: &Ability,
         now: f32,
         play: FxPlay,
     ) -> FxPlay {
+        let instant = play.cast_time == 0.0;
+        let plane = if instant {
+            self.instant_plane(fight, unit, a)
+        } else {
+            self.table.plane_of(fight, unit, a)
+        };
+        let Some(plane) = plane else {
+            return play;
+        };
         let (FxEnd::Entity(from), FxEnd::Entity(to)) = (play.from, play.to) else {
             return play;
         };
@@ -837,32 +921,58 @@ impl Rifts {
             target.w_axis.truncate(),
             play.height,
         );
-        self.finish(unit, None, now, false);
-        self.next += 1;
-        self.casts.insert(
-            (unit, self.next),
+        self.track(
+            unit,
             Cast {
-                ability: ability.to_string(),
+                ability: a.id.clone(),
                 plane,
                 scale: self.table.scale(play.power),
                 start: now,
                 duration: play.cast_time.max(0.001),
-                end: None,
-                released: false,
+                end: instant.then_some(now),
+                released: instant,
                 source,
             },
         );
-        self.opened += 1;
         source.bind(play)
+    }
+
+    fn track(&mut self, unit: UnitId, cast: Cast) {
+        self.finish(unit, None, cast.start, false);
+        // A flash must never steal two slots or overlay the next cast.
+        // Retiring a lens leaves the previous bolt's fixed origin alone.
+        self.casts
+            .retain(|(u, _), old| *u != unit || (!cast.released && old.end != Some(old.start)));
+        self.next += 1;
+        self.casts.insert((unit, self.next), cast);
+        self.opened += 1;
     }
 
     /// The stage receives the distance between actors. Remove the part of
     /// the flight already covered by the opening, including on short casts.
-    pub fn flight_distance(&self, unit: UnitId, ability: &str, distance: f32) -> f32 {
-        self.casts
+    pub fn flight_distance(
+        &self,
+        fight: &Fight,
+        unit: UnitId,
+        ability: &Ability,
+        distance: f32,
+        height: Option<f32>,
+    ) -> f32 {
+        let source = self
+            .casts
             .iter()
-            .find(|((u, _), c)| *u == unit && c.ability == ability && c.end.is_none())
-            .map_or(distance, |(_, c)| (distance - c.source.reach).max(0.0))
+            .find(|((u, _), c)| *u == unit && c.ability == ability.id && c.end.is_none());
+        let reach = if let Some((_, cast)) = source {
+            cast.source.reach
+        } else if let Some(h) =
+            height.filter(|_| self.instant_plane(fight, unit, ability).is_some())
+        {
+            // Used is staged just before it opens the instant's rift.
+            Source::reach(h, distance)
+        } else {
+            0.0
+        };
+        (distance - reach).max(0.0)
     }
 
     pub fn finish(&mut self, unit: UnitId, ability: Option<&str>, now: f32, released: bool) {
@@ -875,7 +985,7 @@ impl Rifts {
     }
 
     /// The opening faces the camera, but its centre never depends on it.
-    pub fn update(&mut self, world: &mut World, now: f32) -> EngineResult<()> {
+    pub fn update(&mut self, world: &mut World, now: f32, fight: &Fight) -> EngineResult<()> {
         if !self.built {
             return Ok(());
         }
@@ -926,22 +1036,24 @@ impl Rifts {
             };
             let cast = &self.casts[&k];
             let at = cast.source.at;
-            let open = openness(
-                now,
-                cast.start,
-                cast.end,
-                open_s.min(cast.duration),
-                close_s,
-            );
+            let open = cast.opening(now, open_s, close_s);
             let s = (cast.scale * open).max(0.001);
-            let pulse = cast.pulse(now, close_s);
+            let mana = fight
+                .units()
+                .get(k.0)
+                .and_then(|u| u.mana_fraction_for_flow());
+            let Light { edge, pulse, leak } = cast.light(now, close_s, mana, k.1);
             let to_eye = eye - at;
             let face = to_eye.x.atan2(to_eye.z).to_degrees();
             let place = Place::new(at.x, at.y, at.z)
                 .with_yaw_deg(face)
                 .with_scale(s);
             world.set_place(slot.here[p], place)?;
-            world.set_place(slot.rims[p], place)?;
+            // Per-instance tint leaves other slots on this plane alone.
+            world.set_place(
+                slot.rims[p],
+                place.with_tint(Color::rgb01(edge, edge, edge)?),
+            )?;
             // Its light and its motes, out in the world.
             let glow = self.pockets[p].rim;
             // An elongated glow fits the inside of the lens. One per
@@ -969,10 +1081,12 @@ impl Rifts {
                     RIFT_LIGHT_M,
                 ),
             )?;
+            let side = Vec3::new(to_eye.z, 0.0, -to_eye.x).normalize_or(Vec3::X);
+            let spill = at + side * (leak * s * RIFT_W * 0.58);
             match slot.spill {
-                Some(id) => world.particles_mut().set_emitter_position(id, at)?,
+                Some(id) => world.particles_mut().set_emitter_position(id, spill)?,
                 None => {
-                    let e = self.pockets[p].spill.at(at);
+                    let e = self.pockets[p].spill.at(spill);
                     slot.spill = Some(world.particles_mut().start(e)?);
                 }
             }
@@ -1050,9 +1164,12 @@ mod tests {
             .split_once("FightEvent::CastStarted {")
             .unwrap()
             .1
-            .split_once("FightEvent::Used {")
+            .split_once("FightEvent::CastStopped {")
             .unwrap()
             .0;
+        assert!(cast.contains("FightEvent::Used {"));
+        assert_eq!(cast.matches("self.play(").count(), 1);
+        assert!(cast.contains("if seconds > 0.0"));
         assert!(cast.contains("play = rifts.open("));
         assert!(cast.contains("self.play(world, &name, play)"));
         assert!(!cast.contains("play.from") && !cast.contains("FxEnd::"));
@@ -1083,6 +1200,76 @@ mod tests {
         assert!(cast.pulse(6.1, close) > cast.pulse(6.2, close));
         assert_eq!(cast.pulse(6.3, close), 0.0);
         assert!(openness(6.3, cast.start, cast.end, 0.5, close) > 0.0);
+    }
+
+    #[test]
+    fn wizard_rift_rapid_releases_leave_room_for_another_caster() {
+        let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+        let mut rifts = Rifts::load(&root.join("../data/planes.json")).unwrap();
+        let flash = |start| Cast {
+            ability: "test".into(),
+            plane: 0,
+            scale: 1.0,
+            start,
+            duration: 0.001,
+            end: Some(start),
+            released: true,
+            source: Source::ahead(Vec3::ZERO, Vec3::Z, Vec3::X, 1.8),
+        };
+        rifts.track(2, flash(1.0));
+        for time in [1.0, 1.05, 1.10] {
+            rifts.track(1, flash(time));
+            assert_eq!(rifts.casting(), 0);
+            assert_eq!(rifts.casts.len(), 2);
+            assert_eq!(rifts.casts[&(2, 1)].start, 1.0);
+            assert_eq!(rifts.casts[&(1, rifts.next)].start, time);
+        }
+    }
+
+    #[test]
+    fn wizard_rift_strain_is_local_and_never_steals_the_release() {
+        let mut cast = Cast {
+            ability: "test".into(),
+            plane: 0,
+            scale: 1.0,
+            start: 5.0,
+            duration: 1.0,
+            end: None,
+            released: false,
+            source: Source::ahead(Vec3::ZERO, Vec3::Z, Vec3::X, 1.8),
+        };
+        let mut deepest = 1.0_f32;
+        let mut brightest = 0.0_f32;
+        let mut leak = 0.0_f32;
+        for i in 0..30 {
+            let time = 5.5 + i as f32 / 60.0;
+            let full = cast.light(time, 0.35, Some(1.0), 1);
+            let half = cast.light(time, 0.35, Some(0.5), 1);
+            let low = cast.light(time, 0.35, Some(0.0), 1);
+            assert_eq!(full, cast.light(time, 0.35, None, 1));
+            assert_eq!(full.edge, 1.0);
+            assert_eq!(full.pulse, cast.pulse(time, 0.35));
+            assert_eq!(full.leak, 0.0);
+            assert!(low.edge <= half.edge && half.edge <= full.edge);
+            assert!(low.pulse <= half.pulse && half.pulse <= full.pulse);
+            deepest = deepest.min(low.edge);
+            brightest = brightest.max(low.edge);
+            leak = leak.max(low.leak.abs());
+        }
+        assert!(deepest > 0.3 && brightest - deepest > 0.45 && leak > 0.6);
+        let before = cast.light(5.9, 0.35, Some(0.1), 1).pulse;
+        cast.end = Some(5.9);
+        assert_eq!(before, cast.light(5.9, 0.35, Some(0.1), 1).pulse);
+        assert!(cast.light(5.95, 0.35, Some(0.1), 1).pulse < before);
+
+        cast.end = Some(cast.start);
+        cast.released = true;
+        cast.duration = 0.001;
+        let flash = cast.light(cast.start, 0.35, Some(0.0), 2);
+        assert_eq!(flash.pulse, 1.0);
+        assert_eq!(cast.opening(cast.start, 0.5, 0.35), 1.0);
+        assert!(cast.opening(5.1, 0.5, 0.35) > 0.5);
+        assert_eq!(cast.opening(5.4, 0.5, 0.35), 0.0);
     }
 
     #[test]

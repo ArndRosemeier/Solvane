@@ -190,6 +190,20 @@ retains its stance, and returns beside you without an old target on login.
 The six buttons send `Intent::Pet` to the host. A companion has a player
 seat and makes its own decisions in response to party chat.
 
+## Wizard meditation
+
+With a Wizard, spend some mana, leave combat and stand still. Click the beads
+beside the blue mana crescent or press Enter, type `/meditate` or `/sit` and
+press Enter again. The beads light up, a log line appears and mana recovers
+faster. Either command or another click ends meditation. Moving, casting,
+taking damage, dying or entering combat also ends it. The commands work solo
+and in a group and never appear in party chat.
+
+For a headless check send `Intent::Meditate` through `Host::apply_intent`.
+Read `view::combat(...).unwrap().meditation` for the resulting state. Wizards
+have `Some(true)` or `Some(false)`, other classes have `None`. Check refusal
+while in combat and automatic cancellation after moving.
+
 ## Party chat and Bram
 
 In ordinary solo play, clear your target, press Escape out of combat and choose

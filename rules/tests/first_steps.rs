@@ -63,6 +63,61 @@ fn the_first_levels_drop_plain_gear_and_the_starter_dead_drop_armour() {
     assert!((0.25..0.5).contains(&share), "armour from {share:.2} of kills");
 }
 
+/// Include the smallest purse at the bottom of the spread. Only the ordinary
+/// owner receives it, even when a party member has a personal boss roll.
+#[test]
+fn humanoid_and_undead_purses_belong_to_the_ordinary_owner() {
+    use solvane_rules::loot::DropShare;
+    use solvane_rules::DropContext;
+
+    let r = rules();
+    for family in &r.mobs.families {
+        if family.tags.iter().any(|t| t == "humanoid" || t == "undead") {
+            let ctx = DropContext::new(1, Rank::Minion, &family.id);
+            for seed in 0..32 {
+                assert!(r.roll_drop(&ctx, seed).unwrap().coin > 0, "{}", family.id);
+            }
+        }
+    }
+    for (id, level) in [
+        ("restless_bones", 1),
+        ("cliff_bandit_footpad", 1),
+        ("grave_wisp", 5),
+        ("redjaw_pup", 8),
+        ("war_chief_ironmaw", 1),
+    ] {
+        let mut ctx = r.drop_context(id, level, false).unwrap();
+        let coin = r.roll_drop(&ctx, 17).unwrap().coin;
+        assert!(coin > 0, "{id}");
+        ctx.share = DropShare::OrdinaryOnly;
+        assert_eq!(r.roll_drop(&ctx, 17).unwrap().coin, coin, "{id}");
+        ctx.share = DropShare::SeededOnly;
+        let personal = r.roll_drop(&ctx, 17).unwrap();
+        assert_eq!(personal.coin, 0, "{id}");
+        assert!(personal.trophies.is_empty(), "{id}");
+    }
+}
+
+/// Starter vermin usually leave a pelt. More trophies must not mean a purse
+/// or an increased chance of equipment.
+#[test]
+fn wharf_rats_pay_in_pelts_and_rarely_carry_gear() {
+    let r = rules();
+    let ctx = r.drop_context("wharf_rat", 1, false).unwrap();
+    let (mut pelts, mut gear) = (0, 0);
+    for seed in 0..200 {
+        let drop = r.roll_drop(&ctx, seed).unwrap();
+        assert_eq!(drop.coin, 0);
+        if let Some(value) = drop.trophies.first() {
+            assert_eq!(r.trophy(&ctx.family, *value).name, "Pelt");
+            pelts += 1;
+        }
+        gear += drop.items.len();
+    }
+    assert!(pelts >= 160, "only {pelts} pelts in 200 kills");
+    assert!(gear < 25, "{gear} equipment drops in 200 kills");
+}
+
 /// Magic (Uncommon and better) is a small share of what ordinary mobs drop.
 /// Watched red: the old standard odds (common 0.62).
 #[test]

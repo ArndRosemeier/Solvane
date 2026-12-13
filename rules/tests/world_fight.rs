@@ -85,11 +85,39 @@ fn mobs_wait_until_they_notice_someone() {
 }
 
 #[test]
+fn entering_combat_enables_swings_without_pulling_a_bystander() {
+    let r = rules();
+    let (mut f, me, a, b) = setup(&r);
+    f.set_pos(a, [1., 0., 0.]);
+    f.set_pos(b, [1., 0., 1.]);
+    f.set_target(me, b);
+    f.aggro(a, me);
+    assert!(f.unit(me).auto_attacking());
+    f.step();
+    assert!(!f.unit(b).engaged());
+    assert_eq!(f.unit(me).metrics.swings, 0);
+    f.set_target(me, a);
+    f.step();
+    assert_eq!(f.unit(me).metrics.swings, 1);
+    f.set_auto_attack(me, false);
+    f.aggro(b, me);
+    assert!(!f.unit(me).auto_attacking());
+    f.disengage(me);
+    f.aggro(a, me);
+    assert!(f.unit(me).auto_attacking());
+    f.disengage(me);
+    assert!(!f.unit(me).auto_attacking());
+}
+
+#[test]
 fn the_player_swings_only_with_auto_attack_and_a_kill_ends_the_fight() {
     let r = rules();
     let (mut f, me, a, _) = setup(&r);
     f.set_pos(a, [1.5, 0.0, 0.0]);
     f.set_target(me, a);
+    f.aggro(a, me);
+    assert!(f.unit(me).auto_attacking());
+    f.set_auto_attack(me, false);
     f.aggro(a, me);
     for _ in 0..40 {
         f.step();

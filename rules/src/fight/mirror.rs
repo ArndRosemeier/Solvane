@@ -35,6 +35,8 @@ pub struct UnitMirror {
     pub target: Option<UnitId>,
     #[serde(rename = "aa", default, skip_serializing_if = "is_false")]
     pub auto_attack: bool,
+    #[serde(rename = "med", default, skip_serializing_if = "is_false")]
+    pub meditating: bool,
     #[serde(rename = "o", default, skip_serializing_if = "Option::is_none")]
     pub owner: Option<UnitId>,
     #[serde(rename = "pet", default, skip_serializing_if = "Option::is_none")]
@@ -50,7 +52,7 @@ pub struct UnitMirror {
     /// When each ability is ready again (fight time), for players.
     #[serde(rename = "cd", default, skip_serializing_if = "Vec::is_empty")]
     pub ready_at: Vec<(String, f32)>,
-    /// Until when the unit can start nothing (a failed feign), for players.
+    /// Until when the unit can start nothing (an instant release or failed feign), for players.
     #[serde(rename = "g", default, skip_serializing_if = "is_zero")]
     pub locked_until: f32,
 }
@@ -171,7 +173,8 @@ impl Fight<'_> {
             dead: !u.alive,
             engaged: u.engaged,
             target: u.target,
-            auto_attack: u.auto_attack,
+            auto_attack: u.auto_attacking(),
+            meditating: u.meditating,
             owner: u.owner,
             pet: u.pet,
             pet_stance: u.orders.stance(),
@@ -338,7 +341,8 @@ impl Fight<'_> {
         u.alive = !m.dead;
         u.engaged = m.engaged;
         u.target = m.target;
-        u.auto_attack = m.auto_attack;
+        u.swings = if m.auto_attack { super::Swings::On } else { super::Swings::Off };
+        u.meditating = m.meditating;
         u.owner = m.owner;
         u.pet = m.pet;
         u.orders = PetOrders::mirrored(m.pet_stance, m.pet_staying);

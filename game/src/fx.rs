@@ -275,8 +275,24 @@ impl SpellFx {
                 unit,
                 ability: id,
                 target,
-                seconds,
+                ..
+            }
+            | FightEvent::Used {
+                unit,
+                ability: id,
+                target,
+                ..
             } => {
+                let seconds = if let FightEvent::CastStarted { seconds, .. } = event {
+                    *seconds
+                } else {
+                    rifts.finish(*unit, Some(id), now, true);
+                    // A cast already playing launches by itself.
+                    if self.casting.remove(&(*unit, id.clone())).is_some() {
+                        return;
+                    }
+                    0.0
+                };
                 let (Some(a), Some(from)) = (ability(*unit, id), bodies.get(*unit)) else {
                     return;
                 };
@@ -285,51 +301,24 @@ impl SpellFx {
                 } else {
                     bodies.get(*target)
                 };
-                // Ward-only spells have no flight timeline but still open
-                // their plane. An unseen target can still be aimed forward.
-                let mut play = between(from, to.unwrap_or(from))
-                    .cast_time(*seconds)
+                // Wards have no flight timeline but still open their plane.
+                // Instants emit only Used. They need the same launch point.
+                let play = between(from, to.unwrap_or(from))
+                    .cast_time(seconds)
                     .power(self.table.power(a.level));
-                if let Some(plane) = rifts.table.plane_of(fight, *unit, &a).map(str::to_owned) {
-                    play = rifts.open(world, *unit, id, &plane, now, play);
-                }
+                let play = rifts.open(world, fight, *unit, &a, now, play);
                 let (Some(_), Some(name)) =
                     (to, self.table.spell(fight, *unit, &a).map(str::to_string))
                 else {
                     return;
                 };
                 if let Some(h) = self.play(world, &name, play) {
-                    if let Some(old) = self.casting.insert((*unit, id.clone()), h) {
-                        world.stop_fx(old);
+                    if seconds > 0.0 {
+                        if let Some(old) = self.casting.insert((*unit, id.clone()), h) {
+                            world.stop_fx(old);
+                        }
                     }
                 }
-            }
-            FightEvent::Used {
-                unit,
-                ability: id,
-                target,
-                ..
-            } => {
-                rifts.finish(*unit, Some(id), now, true);
-                // A cast already playing launches by itself.
-                if self.casting.remove(&(*unit, id.clone())).is_some() {
-                    return;
-                }
-                let (Some(a), Some(from)) = (ability(*unit, id), bodies.get(*unit)) else {
-                    return;
-                };
-                let to = if a.target == TargetKind::Caster {
-                    Some(from)
-                } else {
-                    bodies.get(*target)
-                };
-                let (Some(to), Some(name)) =
-                    (to, self.table.spell(fight, *unit, &a).map(str::to_string))
-                else {
-                    return;
-                };
-                let play = between(from, to).power(self.table.power(a.level));
-                self.play(world, &name, play);
             }
             FightEvent::CastStopped { unit, ability: id }
             | FightEvent::Interrupted {

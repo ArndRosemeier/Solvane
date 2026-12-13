@@ -243,6 +243,15 @@ pub struct Metrics {
     pub procs: BTreeMap<String, u32>,
 }
 
+/// Automatic defence must never turn a selected bystander into a pull.
+/// Mutate only via combat entry/exit or Fight::set_auto_attack.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Swings {
+    Off,
+    Defend,
+    On,
+}
+
 #[derive(Debug, Clone)]
 pub struct Unit {
     sheet: Sheet,
@@ -255,7 +264,9 @@ pub struct Unit {
     pos: Pos,
     statuses: Vec<Status>,
     ready_at: BTreeMap<String, f32>,
-    /// Fight time until which the unit can start nothing (a failed feign).
+    /// Mutate only via Fight::toggle_meditation and activity interrupts.
+    meditating: bool,
+    /// Earliest next action after an instant release or failed feign.
     locked_until: f32,
     cast: Option<Cast>,
     swing_ready: f32,
@@ -279,13 +290,75 @@ pub struct Unit {
     /// A player steers it: the fight neither moves it nor picks its abilities.
     controlled: bool,
     /// Swings its weapon at its target when in reach (players toggle it).
-    auto_attack: bool,
+    swings: Swings,
     /// Cheat switches for testing (the game's cheat menu): `aggro_off`
     /// makes the unit unnoticed like the `unnoticed` tag; `unhurt` takes
     /// no damage (god mode).
     aggro_off: bool,
     unhurt: bool,
     pub metrics: Metrics,
+}
+
+/// The same rate drives live ticks and the simulator's time to recover.
+/// At fraction x of a pool, recovery per second is base + gain*x*x.
+struct Recovery {
+    base: f32,
+    gain: f32,
+}
+
+impl Recovery {
+    fn new(
+        p: &PoolDef,
+        max: f32,
+        mult: f32,
+        combat: Option<(&Combat, u32)>,
+        meditating: bool,
+    ) -> Self {
+        let full = if let Some((rules, level)) = combat {
+            let rate = p.regen_combat + p.regen_combat_pct * max;
+            // Large gear pools must not make the builder permanently free.
+            // Regeneration bonuses still apply after the base rate is capped.
+            p.flow.as_ref().map_or(rate, |flow| {
+                rate.min(flow.combat_cap * rules.mana_scale(level, 1))
+            })
+        } else {
+            p.regen_rest + p.regen_rest_pct * max
+        } * mult;
+        let Some(flow) = &p.flow else {
+            return Self {
+                base: full,
+                gain: 0.,
+            };
+        };
+        let extra = if meditating && combat.is_none() {
+            flow.meditation_pct * max * mult
+        } else {
+            0.
+        };
+        Self {
+            base: full * flow.floor + extra,
+            gain: full * (1. - flow.floor),
+        }
+    }
+
+    fn per_second(&self, current: f32, max: f32) -> f32 {
+        if self.gain == 0. || max <= 0. {
+            return self.base;
+        }
+        self.base + self.gain * (current / max).clamp(0., 1.).powi(2)
+    }
+
+    fn seconds_left(&self, current: f32, max: f32) -> f32 {
+        if self.base <= 0. || current >= max {
+            return 0.;
+        }
+        if self.gain == 0. {
+            return (max - current) / self.base;
+        }
+        // Integrate max / (base + gain*x*x) from current fraction to full.
+        let k = (self.gain / self.base).sqrt();
+        max * (k.atan() - (k * current / max).atan()) / (self.base * self.gain).sqrt()
+    }
 }
 
 impl Unit {
@@ -308,7 +381,19 @@ impl Unit {
         self.controlled
     }
     pub fn auto_attacking(&self) -> bool {
-        self.auto_attack
+        self.swings != Swings::Off
+    }
+
+    fn enter_combat(&mut self) -> bool {
+        if self.engaged {
+            return false;
+        }
+        self.engaged = true;
+        self.meditating = false;
+        if self.controlled && self.side == Side::Players && self.swings == Swings::Off {
+            self.swings = Swings::Defend;
+        }
+        true
     }
     pub fn target(&self) -> Option<UnitId> {
         self.target
@@ -358,6 +443,20 @@ impl Unit {
     pub fn pool(&self, r: Resource) -> f32 {
         self.pools.get(&r).copied().unwrap_or(0.0)
     }
+    fn flow(&self) -> Option<&ManaFlow> {
+        self.sheet.pools.iter().find_map(|p| p.flow.as_ref())
+    }
+
+    pub fn mana_fraction_for_flow(&self) -> Option<f32> {
+        self.flow()?;
+        let max = *self.sheet.pool_max.get(&Resource::Mana)?;
+        Some((self.pool(Resource::Mana) / max.max(1.)).clamp(0., 1.))
+    }
+
+    pub fn meditating(&self) -> bool {
+        self.meditating
+    }
+
     pub fn casting(&self) -> bool {
         self.cast.is_some()
     }
@@ -541,8 +640,28 @@ impl<'r> Fight<'r> {
     /// Where the unit really is (the game's report after Engine moved it).
     pub fn set_pos(&mut self, id: UnitId, pos: Pos) {
         if pos.iter().all(|v| v.is_finite()) {
-            self.units[id].pos = pos;
+            let u = &mut self.units[id];
+            if u.meditating
+                && (pos[0] != u.pos[0] || pos[2] != u.pos[2] || (pos[1] - u.pos[1]).abs() > 0.01)
+            {
+                u.meditating = false;
+            }
+            u.pos = pos;
         }
+    }
+
+    /// Active recovery is voluntary and only holds while resting.
+    pub fn toggle_meditation(&mut self, id: UnitId) -> bool {
+        let u = &self.units[id];
+        let on = !u.meditating
+            && u.alive
+            && !u.engaged
+            && !u.casting()
+            && !self.disabled(id)
+            && u.flow().is_some()
+            && self.t + 1e-4 >= u.locked_until;
+        self.units[id].meditating = on;
+        on
     }
 
     /// A player steers this unit: the fight never moves it or picks its
@@ -550,13 +669,13 @@ impl<'r> Fight<'r> {
     pub fn set_controlled(&mut self, id: UnitId, on: bool) {
         self.units[id].controlled = on;
         if on {
-            self.units[id].auto_attack = false;
+            self.set_auto_attack(id, false);
         }
     }
 
     /// Auto-attack on or off (players).
     pub fn set_auto_attack(&mut self, id: UnitId, on: bool) {
-        self.units[id].auto_attack = on;
+        self.units[id].swings = if on { Swings::On } else { Swings::Off };
     }
 
     /// `mob` notices `who` (aggro radius, a call for help, a pull): both
@@ -584,8 +703,7 @@ impl<'r> Fight<'r> {
     }
 
     fn join_combat(&mut self, id: UnitId) {
-        if !self.units[id].engaged {
-            self.units[id].engaged = true;
+        if self.units[id].enter_combat() {
             self.emit(|_| FightEvent::Engaged { unit: id });
             if let Some(p) = self.pet_of(id) {
                 self.join_combat(p);
@@ -603,6 +721,9 @@ impl<'r> Fight<'r> {
         let u = &mut self.units[id];
         let was = u.engaged;
         u.engaged = false;
+        if u.controlled && u.side == Side::Players {
+            u.swings = Swings::Off;
+        }
         u.threat.iter_mut().for_each(|t| *t = 0.0);
         if u.side == Side::Mobs || u.owner.is_some() {
             u.target = None;
@@ -701,6 +822,10 @@ impl<'r> Fight<'r> {
         }
         let u = &mut self.units[id];
         u.alive = false;
+        if u.controlled {
+            u.swings = Swings::Off;
+        }
+        u.meditating = false;
         u.hp = 0.0;
         u.cast = None;
         u.statuses.clear();
@@ -778,6 +903,7 @@ impl<'r> Fight<'r> {
             pos,
             statuses: Vec::new(),
             ready_at: BTreeMap::new(),
+            meditating: false,
             locked_until: 0.0,
             cast: None,
             swing_ready: 0.0,
@@ -793,7 +919,7 @@ impl<'r> Fight<'r> {
             dr: BTreeMap::new(),
             engaged: self.engage_new,
             controlled: false,
-            auto_attack: true,
+            swings: Swings::On,
             aggro_off: false,
             unhurt: false,
             metrics: Metrics::default(),
@@ -948,7 +1074,7 @@ impl<'r> Fight<'r> {
     pub fn engage(&mut self) {
         self.engage_new = true;
         for u in &mut self.units {
-            u.engaged = true;
+            u.enter_combat();
         }
         let n = self.units.len();
         for m in 0..n {
@@ -1012,10 +1138,8 @@ impl<'r> Fight<'r> {
         for p in &u.sheet.pools {
             if p.starts_full {
                 let m = self.pool_max(id, p.resource);
-                let per_s = (p.regen_rest + p.regen_rest_pct * m) * rp;
-                if per_s > 0.0 {
-                    t = t.max((m - u.pool(p.resource)).max(0.0) / per_s);
-                }
+                let rate = Recovery::new(p, m, rp, None, u.meditating);
+                t = t.max(rate.seconds_left(u.pool(p.resource), m));
             }
         }
         t
@@ -1392,6 +1516,7 @@ impl<'r> Fight<'r> {
             .cloned()
             .ok_or(Refused::Unknown)?;
         let target = self.can_use(user, &ab, target, &mut None)?;
+        self.units[user].meditating = false;
         self.units[user]
             .metrics
             .uses
@@ -1417,6 +1542,13 @@ impl<'r> Fight<'r> {
                 seconds: cast,
             });
             return Ok(Used::Casting);
+        }
+        // Instant spells land now. Their release occupies the hands briefly,
+        // using the same clock seen by the host, AI and guest readiness.
+        if ab.spell {
+            if let Some(flow) = self.units[user].flow() {
+                self.units[user].locked_until = self.t + flow.instant_s;
+            }
         }
         let before = self.events.is_some().then(|| self.status_sets());
         self.finish(user, &ab, target);
@@ -1510,7 +1642,7 @@ impl<'r> Fight<'r> {
 
     fn cost_value(&self, user: UnitId, ab: &Ability, c: &Cost) -> f32 {
         let price = self.rules.combat.cost_at(ab, c, self.units[user].sheet.level);
-        price.amount + price.pct_of_max * self.pool_max(user, price.resource)
+        price.from_pool(self.pool_max(user, price.resource))
     }
 
     fn available(&self, user: UnitId, r: Resource) -> f32 {
@@ -1852,6 +1984,7 @@ impl<'r> Fight<'r> {
             return;
         }
         let dealt = amount.min(self.units[id].hp.max(0.0));
+        self.units[id].meditating = false;
         self.units[id].hp -= amount;
         self.units[id].metrics.damage_taken += dealt as f64;
         let c = cause.clone();
@@ -2053,7 +2186,11 @@ impl<'r> Fight<'r> {
                     + self.attr_bonus(user, Derived::CcDuration))
                 .clamp(0.0, rules.duration_cap);
             }
-            if rules.dr_kinds.contains(&cc) {
+            if rules.dr_kinds.contains(&cc)
+                || self.units[user]
+                    .flow()
+                    .is_some_and(|flow| flow.dr_kinds.contains(&cc))
+            {
                 let now = self.t;
                 let e = self.units[holder].dr.entry(cc).or_insert((now, 0));
                 if now - e.0 > rules.dr_window {
@@ -2442,8 +2579,9 @@ impl<'r> Fight<'r> {
         if self.units[target].unhurt {
             dmg = 0.0;
         }
-        // Any damage ends a Mez.
+        // Any damage ends a Mez or meditation.
         if dmg > 0.0 {
+            self.units[target].meditating = false;
             self.units[target]
                 .statuses
                 .retain(|s| s.def.cc != Some(Cc::Mez));
@@ -2791,19 +2929,25 @@ impl<'r> Fight<'r> {
         let dt = self.dt;
         let combat = self.units[id].engaged;
         let rp = (1.0 + self.units[id].sheet.regen_pct + self.stat(id, Stat::RegenPct)).max(0.0);
-        let pools: Vec<PoolDef> = self.units[id].sheet.pools.clone();
-        for p in &pools {
-            let max = self.pool_max(id, p.resource);
-            let (flat, pct) = if combat {
-                (p.regen_combat, p.regen_combat_pct)
-            } else {
-                (p.regen_rest, p.regen_rest_pct)
-            };
-            let mut v = (flat + pct * max) * rp * dt;
-            if !combat {
-                v -= p.decay_rest * dt;
-            }
-            if let Some(cur) = self.units[id].pools.get_mut(&p.resource) {
+        let u = &self.units[id];
+        let in_fight = combat.then_some((&self.rules.combat, u.sheet.level));
+        // Read sheet and pools separately. Never clone the flow data per tick.
+        let u = &mut self.units[id];
+        for p in &u.sheet.pools {
+            let max = u.sheet.pool_max[&p.resource];
+            let rate = Recovery::new(p, max, rp, in_fight, u.meditating);
+            if let Some(cur) = u.pools.get_mut(&p.resource) {
+                let mut v = rate.per_second(*cur, max) * dt;
+                // A cast pays at release. Passive decay must not steal its
+                // charges if combat ends mid-cast. Other drains still apply.
+                if !combat && p.decay_rest > 0. {
+                    let spending = u.cast.as_ref().is_some_and(|cast| {
+                        cast.ability.costs.iter().any(|c| c.resource == p.resource)
+                    });
+                    if !spending {
+                        v -= p.decay_rest * dt;
+                    }
+                }
                 *cur = (*cur + v).clamp(0.0, max);
             }
         }
@@ -2818,7 +2962,7 @@ impl<'r> Fight<'r> {
     /// Upkeep per second of a status (songs) on unit `id`.
     fn upkeep_of(&self, id: UnitId, c: &Cost) -> f32 {
         let mult = (1.0 + self.stat(id, Stat::SongUpkeepPct)).max(0.0);
-        (c.amount + c.pct_of_max * self.pool_max(id, c.resource)) * mult
+        c.from_pool(self.pool_max(id, c.resource)) * mult
     }
 
     /// Pays this step's upkeep of the unit's statuses. When a pool cannot pay,
@@ -2943,7 +3087,8 @@ impl<'r> Fight<'r> {
         let u = &self.units[id];
         // A ranged guest can join an existing fight from outside melee reach.
         // Inspecting a target or following a leader past an idle mob is safe.
-        let assisting = u.controlled && u.auto_attack
+        let assisting = u.controlled
+            && u.auto_attacking()
             && self.selected_foe(id).is_some_and(|t| self.units[t].engaged);
         (u.engaged || assisting || u.sheet.abilities.iter()
             .any(|a| a.id == step.ability && a.target != TargetKind::Enemy))
@@ -3113,7 +3258,7 @@ impl<'r> Fight<'r> {
         let u = &self.units[id];
         if (!u.engaged || !self.units[t].engaged)
             && u.controlled
-            && u.auto_attack
+            && u.swings == Swings::On
             && u.cast.is_none()
         {
             let reach = if u.sheet.ranged_weapon {
@@ -3126,7 +3271,13 @@ impl<'r> Fight<'r> {
             }
         }
         let u = &self.units[id];
-        if !u.engaged || !u.auto_attack || u.cast.is_some() || self.disabled(id) {
+        if u.swings == Swings::Defend
+            && !self.units[t].holds_threat(id, self.pet_of(id))
+            && !self.unnoticed(id)
+        {
+            return;
+        }
+        if !u.engaged || !u.auto_attacking() || u.cast.is_some() || self.disabled(id) {
             return;
         }
         if self.units[id].side == Side::Mobs && self.t < self.units[id].idle_until {
@@ -3220,6 +3371,9 @@ fn without_target(fx: &Effects) -> Effects {
     }
     f
 }
+
+#[cfg(test)]
+mod flow_tests;
 
 #[cfg(test)]
 mod tests {

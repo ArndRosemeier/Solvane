@@ -179,9 +179,16 @@ pub struct HeldPart {
 
 /// One dressed look and what goes with it beyond the model.
 pub struct HumanoidLook {
+    pub people: String,
     pub model: CreatureModel,
     pub face: Vec<(String, f32)>,
     pub held: Vec<HeldPart>,
+}
+
+struct Dressed {
+    people: String,
+    face: Vec<(String, f32)>,
+    held: Vec<HeldPart>,
 }
 
 struct Built {
@@ -197,8 +204,8 @@ pub struct Humanoids {
     book: Arc<ClipBook>,
     items: ItemLooks,
     rules: &'static Rules,
-    /// Faces and weapons by model id (the models go into `CreatureModels`).
-    extra: BTreeMap<String, (Vec<(String, f32)>, Vec<HeldPart>)>,
+    /// Faces, weapons and people by model id (the models go into `CreatureModels`).
+    extra: BTreeMap<String, Dressed>,
     done: BTreeSet<String>,
     building: BTreeMap<String, Receiver<Result<Built, String>>>,
     /// Looks dressed so far, and the seconds the threads took in all.
@@ -314,10 +321,22 @@ impl Humanoids {
         self.seconds += built.seconds;
         for (id, look) in built.looks {
             models.models.insert(id.clone(), look.model);
-            self.extra.insert(id, (look.face, look.held));
+            self.extra.insert(
+                id,
+                Dressed {
+                    people: look.people,
+                    face: look.face,
+                    held: look.held,
+                },
+            );
             self.made += 1;
         }
         self.done.insert(built.faction);
+    }
+
+    /// The base actually dressed for this variant, including mixed factions.
+    pub fn people_of(&self, model: &str) -> Option<&str> {
+        self.extra.get(model).map(|look| look.people.as_str())
     }
 
     fn faction_of(&self, creature: &str) -> EngineResult<String> {
@@ -337,7 +356,7 @@ impl Humanoids {
         body: EntityId,
         model: &str,
     ) -> EngineResult<Vec<EntityId>> {
-        let Some((face, held)) = self.extra.get(model) else {
+        let Some(Dressed { face, held, .. }) = self.extra.get(model) else {
             return Ok(vec![]);
         };
         for (m, v) in face {
@@ -477,7 +496,7 @@ fn build(
             clips.extend([c.idle, c.walk, c.run, c.attack, c.death]);
         }
         crate::townsfolk::bake_poses(&mut model, &assets, &clips)?;
-        let mut wardrobe = Wardrobe::new(&base.garments(), Arc::new(model));
+        let mut wardrobe = Wardrobe::crowd(&base.garments(), Arc::new(model));
         for p in plans {
             let k = &spec.creatures[&p.creature];
             let mut pick = Dice(p.seed ^ 0xc0105);
@@ -541,6 +560,7 @@ fn build(
             looks.push((
                 model_id(&p.creature, p.v),
                 HumanoidLook {
+                    people: people.clone(),
                     face: character::face_weights(&base, &look),
                     model: CreatureModel {
                         model: Arc::new(m),

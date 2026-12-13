@@ -7,7 +7,7 @@
         1,
         1
       ],
-      "coin_chance": 0.5,
+      "purse_share": 0.5,
       "coin": 0.5,
       "rarity": {
         "common": 0.93,
@@ -23,7 +23,7 @@
         1,
         1
       ],
-      "coin_chance": 0.75,
+      "purse_share": 0.75,
       "coin": 1.0,
       "rarity": {
         "common": 0.84,
@@ -39,7 +39,7 @@
         1,
         1
       ],
-      "coin_chance": 0.9,
+      "purse_share": 0.9,
       "coin": 2.5,
       "rarity": {
         "common": 0.6,
@@ -55,7 +55,7 @@
         2,
         2
       ],
-      "coin_chance": 1.0,
+      "purse_share": 1.0,
       "coin": 6.0,
       "rarity": {
         "common": 0.0,
@@ -71,7 +71,7 @@
         3,
         3
       ],
-      "coin_chance": 1.0,
+      "purse_share": 1.0,
       "coin": 12.0,
       "rarity": {
         "common": 0.0,
@@ -119,7 +119,7 @@
     "beast": {
       "trophy": "Pelt",
       "coin": false,
-      "trophy_chance": 0.6,
+      "trophy_chance": 0.9,
       "item_mult": 0.5
     },
     "skeleton": {
@@ -129,13 +129,13 @@
     },
     "spectral": {
       "trophy": "Ectoplasm",
-      "coin": false,
+      "coin": true,
       "trophy_chance": 0.4
     },
     "construct": {
       "trophy": "Gear-Scrap",
       "coin": false,
-      "trophy_chance": 0.7
+      "trophy_chance": 0.9
     },
     "dragonkin": {
       "trophy": "Drake Scale",
@@ -155,85 +155,85 @@
     "ursine": {
       "trophy": "Bear Pelt",
       "coin": false,
-      "trophy_chance": 0.6,
+      "trophy_chance": 0.9,
       "item_mult": 0.5
     },
     "feline": {
       "trophy": "Cat Pelt",
       "coin": false,
-      "trophy_chance": 0.6,
+      "trophy_chance": 0.9,
       "item_mult": 0.5
     },
     "reptile": {
       "trophy": "Scaled Hide",
       "coin": false,
-      "trophy_chance": 0.6,
+      "trophy_chance": 0.9,
       "item_mult": 0.5
     },
     "basilisk": {
       "trophy": "Basilisk Scale",
       "coin": false,
-      "trophy_chance": 0.6,
+      "trophy_chance": 0.9,
       "item_mult": 0.5
     },
     "boar": {
       "trophy": "Boar Tusk",
       "coin": false,
-      "trophy_chance": 0.6,
+      "trophy_chance": 0.9,
       "item_mult": 0.5
     },
     "scorpion": {
       "trophy": "Scorpion Stinger",
       "coin": false,
-      "trophy_chance": 0.6,
+      "trophy_chance": 0.9,
       "item_mult": 0.5
     },
     "crawler": {
       "trophy": "Chitin Shard",
       "coin": false,
-      "trophy_chance": 0.5,
+      "trophy_chance": 0.9,
       "item_mult": 0.5
     },
     "spider": {
       "trophy": "Spider Silk",
       "coin": false,
-      "trophy_chance": 0.6,
+      "trophy_chance": 0.9,
       "item_mult": 0.5
     },
     "fungal": {
       "trophy": "Spore Cap",
       "coin": false,
-      "trophy_chance": 0.5
+      "trophy_chance": 0.9
     },
     "treant": {
       "trophy": "Heartwood Splinter",
       "coin": false,
-      "trophy_chance": 0.5
+      "trophy_chance": 0.9
     },
     "ooze": {
       "trophy": "Ooze Gel",
       "coin": false,
-      "trophy_chance": 0.4
+      "trophy_chance": 0.9
     },
     "blighted": {
       "trophy": "Blighted Ichor",
       "coin": false,
-      "trophy_chance": 0.3
+      "trophy_chance": 0.9
     },
     "elemental_fire": {
       "trophy": "Ember Core",
       "coin": false,
-      "trophy_chance": 0.6
+      "trophy_chance": 0.9
     },
     "elemental_frost": {
       "trophy": "Rime Shard",
       "coin": false,
-      "trophy_chance": 0.6
+      "trophy_chance": 0.9
     },
     "elemental_storm": {
       "trophy": "Storm Glass",
       "coin": false,
-      "trophy_chance": 0.6
+      "trophy_chance": 0.9
     },
     "lich": {
       "trophy": "Phylactery Shard",
@@ -243,7 +243,7 @@
     "outsider": {
       "trophy": "Planar Ash",
       "coin": false,
-      "trophy_chance": 0.5
+      "trophy_chance": 0.9
     },
     "naga": {
       "trophy": "Naga Scale",
@@ -253,19 +253,19 @@
     "harpy": {
       "trophy": "Harpy Plume",
       "coin": false,
-      "trophy_chance": 0.5,
+      "trophy_chance": 0.9,
       "item_mult": 0.5
     },
     "griffin": {
       "trophy": "Griffin Feather",
       "coin": false,
-      "trophy_chance": 0.6,
+      "trophy_chance": 0.9,
       "item_mult": 0.5
     },
     "megafauna": {
       "trophy": "Great Tusk",
       "coin": false,
-      "trophy_chance": 0.7,
+      "trophy_chance": 0.9,
       "item_mult": 0.5
     },
     "minotaur": {
@@ -286,18 +286,18 @@
     "game": {
       "trophy": "Hide",
       "coin": false,
-      "trophy_chance": 0.8,
+      "trophy_chance": 0.9,
       "item_mult": 0.0
     },
     "small_game": {
       "trophy": "Small pelt",
       "coin": false,
-      "trophy_chance": 0.7,
+      "trophy_chance": 0.9,
       "item_mult": 0.0
     }
   },
   "trophy_value": 2.0,
-  "trophy_note": "A trophy is worth coin(level) × rank coin × trophy_value copper. Beasts, constructs and spirits drop no coin, so their trophies are what they pay: at 2.0 a beast kill sells for about 40% of what a humanoid kill pays in coin (it was 12% at 0.6, and a level 1 pelt sold for nothing).",
+  "trophy_note": "Coin carriers always pay at least one copper on the ordinary share. The rank's purse_share spreads the former chance-weighted payout across every kill to keep wages stable. Trophies retain their full value of coin(level) × rank coin × trophy_value. Families without purses usually leave a trophy, so hunters earn more from hides and parts without increasing gear drops.",
   "bags": {
     "note": "Bags a kill can leave on the body (rules/src/loot.rs roll_bag, its own random stream). Rarity from the rank's table; cells from economy.json inventory.bag_sizes (common = the vendor size). Value = economy.json prices.bag at the mob's level x value_mult.",
     "drop_chance": {

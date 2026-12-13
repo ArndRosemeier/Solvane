@@ -283,16 +283,34 @@ fn click_pick(
     let (eye, dir) = world
         .camera()
         .ray_through(cursor.x, cursor.y, size.x, size.y);
-    let body = pick::ray(eye, dir, CLICK_RANGE_M, targets).filter(|p| {
-        let own = bodies.get(p.unit).map(|b| b.entity);
-        !world
-            .cast_ray_ignoring(eye, dir, p.distance, me)
-            .is_some_and(|wall| wall.distance < p.distance - 1.5 && wall.entity != own)
-    });
-    if body.is_some() {
-        return body;
-    }
-    // Engine draws a body's label above it, smaller far away (world_labels.rs).
+    pick::click(
+        eye,
+        dir,
+        CLICK_RANGE_M,
+        targets,
+        || click_nameplate(world, size, ppp, cursor, targets, bodies, eye),
+        |unit, at, allowance| {
+            let own = bodies.get(unit).map(|b| b.entity);
+            let delta = at - eye;
+            let distance = delta.length();
+            distance <= allowance
+                || !world
+                    .cast_ray_ignoring(eye, delta / distance, distance, me)
+                    .is_some_and(|wall| wall.distance < distance - allowance && wall.entity != own)
+        },
+    )
+}
+
+// Engine draws a body's label above it, smaller far away (world_labels.rs).
+fn click_nameplate(
+    world: &World,
+    size: Vec2,
+    ppp: f32,
+    cursor: Vec2,
+    targets: &[Pickable],
+    bodies: &Bodies,
+    eye: Vec3,
+) -> Option<Picked> {
     let plates: Vec<Plate> = targets
         .iter()
         .filter_map(|t| {
@@ -360,6 +378,7 @@ struct Blows<'a> {
     host: &'a Host,
     fx: &'a SpellFx,
     rifts: &'a Rifts,
+    bodies: &'a Bodies,
     swing: BTreeMap<UnitId, f32>,
 }
 
@@ -377,13 +396,21 @@ impl Timing for Blows<'_> {
             .abilities
             .iter()
             .find(|a| a.id == ability);
-        let flight_m = self.rifts.flight_distance(unit, ability, distance_m);
+        let flight_m = a.map_or(distance_m, |a| {
+            self.rifts.flight_distance(
+                self.host.fight(),
+                unit,
+                a,
+                distance_m,
+                self.bodies.get(unit).map(|body| body.height_m),
+            )
+        });
         if let Some(s) = a.and_then(|a| self.fx.travel_s(self.host.fight(), unit, a, flight_m)) {
             return s.min(2.5);
         }
         match a {
             Some(a) if a.target == solvane_rules::data::TargetKind::Caster => 0.0,
-            Some(a) if a.range > 6.0 || a.spell => (distance_m / BOLT_MPS).min(1.5),
+            Some(a) if a.range > 6.0 || a.spell => (flight_m / BOLT_MPS).min(1.5),
             _ => self.swing_hit_s(unit),
         }
     }
@@ -2382,7 +2409,7 @@ fn prepare_play(
         rig.baked,
         rig.bake_s
     );
-    let mut combat_hud = CombatHud::load(&root().join("ui"))?;
+    let mut combat_hud = CombatHud::load(&root().join("ui"), &creature_models.looks)?;
     let item_looks = Some(
         solvane_game::items_look::ItemLooks::load(root().join("../data/looks/items.json"))
             .map_err(bad)?,
@@ -2445,17 +2472,11 @@ fn prepare_play(
     let mut lens_on = false;
     let style_holds = book.holds.get(style_key(style)).copied();
     let mut items_check = ItemsCheck::default();
-    // The player's painted portrait: one made from this model's face, else its people's.
-    // A made character has its own face: its people's portrait.
-    let made = match rig.file.as_str() {
-        _ if character.is_some() => None,
-        f => f
-            .strip_suffix(".glb")
-            .map(|n| format!("img/portraits/player/{n}.webp")),
-    };
-    combat_hud.portrait = made
-        .filter(|p| root().join("ui").join(p).exists())
-        .unwrap_or_else(|| solvane_game::combat_hud::portrait_for(&root().join("ui"), &kit.race));
+    let player_model = rig
+        .file
+        .strip_suffix(".glb")
+        .filter(|_| character.is_none());
+    combat_hud.set_player_portrait(player_model, &kit.race);
     // Damage and healing numbers rising from whoever was hit (data/ui.json:
     // on by default); SOLVANE_NUMBERS=off hides them, =on shows them.
     let feedback = &rules.ui.damage_feedback;
@@ -3163,7 +3184,7 @@ fn prepare_play(
             world.set_anim_graph(b, rig.graph())?;
             world.set_foot_ik(b, Some(FootIk::default()))?;
             body = Some(b);
-            combat_hud.warm_combat(frame);
+            combat_hud.warm_combat(frame)?;
             solvane_game::pet_ui::PetUi::preload(&frame.ui.skin(&menu_skin, frame.time))?;
             // The ground streams in around the camera: aim it first, load
             // the ground there, then let the character stand on it.
@@ -3228,13 +3249,15 @@ fn prepare_play(
         // trade, a player trade, books, the map, the cheat menu ...); only
         // an Escape no window took is the game's.
         let party = !demo && session.active() && host.in_party();
-        let show_chat = party && !paused && !inv_ui.open && !map_ui.open && !cheat_ui.open;
+        let (targeting, meditation) = view::combat(&host, who)
+            .map_or((false, false), |v| (v.target.is_some(), v.meditation.is_some()));
+        let show_chat = !demo && (party || meditation)
+            && !paused && !inv_ui.open && !map_ui.open && !cheat_ui.open;
         let chatting = party_ui.keys(
             frame,
             show_chat && host.player(who).is_some_and(|p| p.dead_since.is_none()),
         );
         let esc = !chatting && frame.ui.escape_for_game();
-        let targeting = view::combat(&host, who).is_some_and(|v| v.target.is_some());
         // Ctrl+Shift+F12 opens the cheat menu.
         if !demo && !chatting {
             cheat_ui.keys(frame);
@@ -4444,17 +4467,6 @@ fn prepare_play(
         let mut bodies = Bodies::default();
         pets.add_to(&mut bodies, &mut swing_times, &creature_models);
         swing_times.insert(my_unit, rig.swing_hit_s);
-        stage.push(
-            events,
-            now,
-            &Blows {
-                host: &host,
-                fx: &spell_fx,
-                rifts: &rifts,
-                swing: swing_times,
-            },
-        );
-
         bodies.units.insert(
             my_unit,
             Body {
@@ -4484,6 +4496,18 @@ fn prepare_play(
                 },
             );
         }
+        stage.push(
+            events,
+            now,
+            &Blows {
+                host: &host,
+                fx: &spell_fx,
+                rifts: &rifts,
+                bodies: &bodies,
+                swing: swing_times,
+            },
+        );
+
         // A click on a unit: the living become the target; a dead mob is
         // `clicked_corpse` (looting it is the items' side).
         let view_px = Vec2::new(frame.width as f32, frame.height as f32);
@@ -4768,7 +4792,7 @@ fn prepare_play(
             }
         }
 
-        rifts.update(world, now)?;
+        rifts.update(world, now, host.fight())?;
         parts.mark(world, "events, effects, music");
         // 5. Camera and HUD (the inventory screen turns the camera to face the player).
         if let (Some(w), Some(l), Some(inv)) = (
@@ -5104,11 +5128,16 @@ fn prepare_play(
         {
             let walk = view::hud(&host, who);
             let party = view::party(&host, who);
-            let target_model = v
-                .target
-                .as_ref()
-                .and_then(|t| mob_bodies.get(&t.unit))
-                .map(|b| b.model.as_str());
+            let target_model = v.target.as_ref().and_then(|t| {
+                mob_bodies
+                    .get(&t.unit)
+                    .map(|b| b.model.as_str())
+                    .or_else(|| pets.model(t.unit))
+                    .or_else(|| {
+                        host.mob(t.unit)?.wild.as_ref()?;
+                        wildlife.unit_model(t.unit).map(|(model, _)| model)
+                    })
+            });
             let hud_t0 = std::time::Instant::now();
             // Each socket of the bar shown, as an index into the view's abilities.
             let bar_at: Vec<Option<usize>> = bar_ids
@@ -5133,9 +5162,13 @@ fn prepare_play(
                     switch_key: keys.get(Action::SwitchBar).as_str(),
                     auto_key: keys.get(Action::AutoAttack).as_str(),
                     target_model,
+                    target_people: target_model.and_then(|m| humanoids.people_of(m)),
                     time_s: host.time_s(),
                 },
             );
+            if out.meditate && !paused && !chatting {
+                session.act(&mut host, who, Intent::Meditate);
+            }
             if v.pet.is_some() && !paused {
                 let mut ui = frame.ui.skin(&menu_skin, frame.time).design_height(900.0);
                 for intent in pet_ui.draw(&mut ui, &host, who) {
@@ -5171,7 +5204,7 @@ fn prepare_play(
             }
         }
         if show_chat && !paused {
-            if let Some(intent) = party_ui.draw(frame, &menu_skin) {
+            if let Some(intent) = party_ui.draw(frame, &menu_skin, party) {
                 session.act(&mut host, who, intent);
             }
         }
@@ -6220,10 +6253,15 @@ fn prepare_play(
         );
         // The game menu and saves (alpha M5).
         if character.is_some() {
-            let autosave = since_save >= rules.session.save.autosave_seconds && host.calm();
-            let mut save_now = autosave;
+            // Only intercept close once this character is in the world and can be saved.
+            world.set_handle_close(!demo && !front_demo);
+            let request = automatic_save(
+                world.take_close_requested(), since_save, rules.session.save.autosave_seconds,
+            );
+            let autosave = matches!(request, Some(MenuPick::Save));
+            let mut save_now = false;
             let mut leave = None;
-            if paused {
+            if paused || request.is_some() {
                 let line = match &session {
                     Session::Solo => None,
                     Session::Hosting(_) if companion => Some(format!("Local party  ·  {} travelling", host.players().count())),
@@ -6236,7 +6274,9 @@ fn prepare_play(
                 let invite = matches!(session, Session::Solo);
                 let local_ready = (invite && in_process) || (companion && coop_code.is_some());
                 // Settings open over the menu; Done (or Escape) comes back to it.
-                let pick = if roster.open {
+                let pick = if request.is_some() {
+                    request
+                } else if roster.open {
                     roster.draw(frame, &menu_skin, now, companion,
                         host.players().count() >= rules.session.party.max_players as usize)
                 } else if prefs.borrow().ui.open {
@@ -6506,6 +6546,33 @@ enum MenuPick {
     Save,
     ToMenu,
     Quit,
+}
+
+/// Automatic saves use the same path as the menu. A fight anywhere in the
+/// world must never suppress a checkpoint. Close wins if both are due.
+fn automatic_save(close: bool, elapsed: f32, interval: f32) -> Option<MenuPick> {
+    if close {
+        Some(MenuPick::Quit)
+    } else if elapsed >= interval {
+        Some(MenuPick::Save)
+    } else {
+        None
+    }
+}
+
+#[test]
+fn closing_always_requests_save_and_quit_even_between_checkpoints() {
+    assert!(automatic_save(false, 59.9, 60.).is_none());
+    assert!(matches!(
+        automatic_save(false, 60., 60.),
+        Some(MenuPick::Save)
+    ));
+    for elapsed in [0., 1., 60., 61.] {
+        assert!(matches!(
+            automatic_save(true, elapsed, 60.),
+            Some(MenuPick::Quit)
+        ));
+    }
 }
 
 /// The game menu (Escape): a narrow glass panel over the dimmed world.

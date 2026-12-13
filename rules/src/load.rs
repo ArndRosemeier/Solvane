@@ -299,6 +299,29 @@ impl Rules {
             }
             check_kit(&what, &cl.abilities, &cl.rotation, &pet_ids)?;
             let pools: BTreeSet<Resource> = cl.pools.iter().map(|p| p.resource).collect();
+            for p in &cl.pools {
+                if let Some(flow) = &p.flow {
+                    if p.resource != Resource::Mana
+                        || !p.starts_full
+                        || p.decay_rest != 0.
+                        || p.regen_rest_pct <= 0.
+                        || p.regen_combat_pct <= 0.
+                        || !(0. < flow.floor && flow.floor < 1.)
+                        || flow.instant_s < self.combat.tick
+                        || flow.meditation_pct <= 0.
+                        || flow.combat_cap <= 0.
+                    {
+                        return err(format!("{what}: invalid mana flow"));
+                    }
+                    if cl
+                        .abilities
+                        .iter()
+                        .any(|a| a.cooldown != 0. || !a.effects.cooldowns.is_empty())
+                    {
+                        return err(format!("{what}: mana flow replaces individual cooldowns"));
+                    }
+                }
+            }
             for ab in &cl.abilities {
                 for cost in &ab.costs {
                     if let Some(first) = cost.starter_amount {
@@ -473,6 +496,11 @@ impl Rules {
                     "loot.json: ranks.{rank:?}.rarity must list every rarity and add up to 1 (got {sum})"
                 ));
             }
+            if rl.purse_share <= 0.0 {
+                return err(format!(
+                    "loot.json: ranks.{rank:?}.purse_share must be positive"
+                ));
+            }
             if rl.items[0] > rl.items[1] {
                 return err(format!("loot.json: ranks.{rank:?}.items is [min, max]"));
             }
@@ -509,8 +537,14 @@ impl Rules {
             }
         }
         for f in &self.mobs.families {
-            if !lt.mob_families.contains_key(&f.id) {
+            let Some(family) = lt.mob_families.get(&f.id) else {
                 return err(format!("loot.json: mob_families has no `{}`", f.id));
+            };
+            if !family.coin && f.tags.iter().any(|t| t == "humanoid" || t == "undead") {
+                return err(format!("loot.json: `{}` must carry coin", f.id));
+            }
+            if !(0.0..=1.0).contains(&family.trophy_chance) {
+                return err(format!("loot.json: `{}` needs trophy_chance in 0..1", f.id));
             }
         }
         if lt.co_op != "personal" {

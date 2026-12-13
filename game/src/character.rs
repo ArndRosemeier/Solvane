@@ -292,7 +292,7 @@ fn names(base: &Base, part: &str, fallback: &[&str]) -> Vec<String> {
 }
 
 /// The base dressed in a look: the hair pieces attached and every tint
-/// applied (garments come later, from the wardrobe). Face sliders are morph
+/// applied. Players dress before their garments, crowds after. Face sliders are morph
 /// weights on the spawned entity: [`face_weights`].
 pub fn dress(model: &mut AnimatedModel, base: &Base, look: &Look) -> EngineResult<()> {
     let mut hair_mats: Vec<String> = names(
@@ -300,7 +300,11 @@ pub fn dress(model: &mut AnimatedModel, base: &Base, look: &Look) -> EngineResul
         "hair",
         &["hair", "eyebrows", "beard", "mustache", "lashes"],
     );
-    let mut wanted = vec![look.hair.clone(), look.beard.clone()];
+    let mut wanted = Vec::new();
+    if !crate::outfit::headwear::covers_hair(&model.meshes) {
+        wanted.push(look.hair.clone());
+    }
+    wanted.push(look.beard.clone());
     if let Some(b) = base.look.default.get("eyebrows") {
         wanted.push(b.clone());
     }

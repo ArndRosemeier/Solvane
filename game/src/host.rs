@@ -255,11 +255,15 @@ pub enum Refused {
     NoOne,
     NoFallen,
     NoPet,
+    Meditation,
 }
 
 impl Refused {
     pub fn message(self) -> &'static str {
         match self {
+            Refused::Meditation => {
+                "Wizards can meditate while still, out of combat and between casts"
+            }
             Refused::NoPet => "You need a living pet",
             Refused::NoOne => "There is no one by that name here",
             Refused::NoFallen => "There is no fallen ally near to raise",
@@ -1380,6 +1384,15 @@ impl Host {
         };
         let unit = p.unit;
         match intent {
+            Intent::Meditate => {
+                let was = self.fight.unit(unit).meditating();
+                if !self.fight.toggle_meditation(unit) && !was {
+                    self.emit(Event::Refused {
+                        who,
+                        why: Refused::Meditation,
+                    });
+                }
+            }
             Intent::Pet(command) => {
                 if let Err(why) = self.order_pet(who, command) {
                     self.emit(Event::Refused { who, why });
@@ -2497,6 +2510,30 @@ mod tests {
             points: vec![[10.0, 0.0]],
         }];
         Host::new(rules(), OpenGround, "Downs", sites)
+    }
+
+    #[test]
+    fn meditation_toggles_only_the_senders_unit_and_reports_a_refusal() {
+        let mut h = host();
+        let other = h.join("Observer", [0.; 3], 0.);
+        let who = h
+            .join_as("Ava", Kit::new("wizard", "human", 2), [2., 0., 0.], 0.)
+            .unwrap();
+        let bytes = serde_json::to_vec(&Intent::Meditate).unwrap();
+        h.apply_intent(who, serde_json::from_slice(&bytes).unwrap());
+        assert_eq!(crate::view::combat(&h, who).unwrap().meditation, Some(true));
+        assert_eq!(crate::view::combat(&h, other).unwrap().meditation, None);
+        h.take_events();
+        h.apply_intent(other, Intent::Meditate);
+        assert!(h.take_events().iter().any(|e| matches!(
+            e.event, Event::Refused { who: id, why: Refused::Meditation } if id == other
+        )));
+        h.apply_intent(who, Intent::Meditate);
+        assert_eq!(
+            crate::view::combat(&h, who).unwrap().meditation,
+            Some(false)
+        );
+        assert!(h.take_events().is_empty());
     }
 
     #[test]

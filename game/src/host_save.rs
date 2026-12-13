@@ -230,8 +230,8 @@ impl Host {
         n
     }
 
-    /// Nobody is fighting (saves wait for this: `session.json` autosave
-    /// happens out of combat).
+    /// Nobody is fighting. Manual saves and roster changes require calm.
+    /// Automatic checkpoints and Save and Quit must work even during combat.
     pub fn calm(&self) -> bool {
         !self.fight.engaged()
     }

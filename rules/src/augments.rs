@@ -40,6 +40,9 @@ pub struct AugmentsFile {
     pub respec: Respec,
     pub rank: RankRule,
     pub weight: WeightRule,
+    /// All augment refunds together may restore this fraction of a flow
+    /// spell's mana cost, or of its base mana return if it spends only Ley.
+    pub flow_refund_cap: f32,
     pub augments: Vec<AugmentDef>,
     /// The augments each class may use, by class id. Every class has a pool.
     pub pools: BTreeMap<String, Vec<String>>,
@@ -417,8 +420,9 @@ impl Rules {
     }
 
     /// The ability as it is with these picks: its cast time and costs with
-    /// every price added, and the second effects (scaled) that go into
-    /// `Sheet::augments`. `main_pool` is the class's first pool (`power`).
+    /// every price added, and the scaled second effects. Only `apply_augments`
+    /// installs them after bounding refunds with the sheet's level and gear.
+    /// `main_pool` is the class's first pool (`power`).
     pub fn augmented(
         &self,
         class: &str,
@@ -450,7 +454,11 @@ impl Rules {
             }
         }
         for c in &mut out.costs {
-            c.scale_by(1.0 + cost_pct);
+            // Ley is counted in whole charges. A surcharge on a full discharge
+            // would require more than the maximum. Mana and cast time still rise.
+            if c.resource != Resource::LeyCharge {
+                c.scale_by(1.0 + cost_pct);
+            }
         }
         // An on/off power pays its upkeep at the same price.
         for st in &mut out.effects.statuses {
@@ -549,6 +557,39 @@ impl Rules {
         out
     }
 
+    /// Bound refunds once when building the sheet. Use the actual cost after
+    /// discounts, price increases and level scaling, independent of pool size.
+    fn limit_flow_refunds(&self, ab: &Ability, level: u32, mana: f32, extra: &mut [Effects]) {
+        let spent: f32 = ab
+            .costs
+            .iter()
+            .filter(|c| c.resource == Resource::Mana)
+            .map(|c| self.combat.cost_at(ab, c, level).from_pool(mana))
+            .sum();
+        let basis = if spent == 0.0 && ab.costs.iter().any(|c| c.resource == Resource::LeyCharge) {
+            // Harvest can be used at zero mana. Its fixed exchange rate sets the limit.
+            ab.effects
+                .resources
+                .iter()
+                .filter(|r| r.resource == Resource::Mana && r.on == Who::Caster)
+                .map(|r| r.amount.max(0.0))
+                .sum()
+        } else {
+            spent
+        };
+        let mut left = self.augments.flow_refund_cap * basis;
+        for grant in extra.iter_mut().flat_map(|fx| &mut fx.resources) {
+            if grant.resource == Resource::Mana && grant.on == Who::Caster {
+                let refund = grant.amount + grant.pct_of_max * mana;
+                if refund > 0.0 {
+                    grant.amount = refund.min(left);
+                    grant.pct_of_max = 0.0;
+                    left -= grant.amount;
+                }
+            }
+        }
+    }
+
     /// Puts a character's augment picks onto its sheet. Fails on an unknown
     /// ability or augment, one that does not fit, one outside the class pool,
     /// or more picks than the character has points.
@@ -567,6 +608,12 @@ impl Rules {
             ));
         }
         let main_pool = sheet.pools.first().map(|p| p.resource);
+        let flow_mana = sheet
+            .pools
+            .iter()
+            .find(|p| p.resource == Resource::Mana && p.flow.is_some())
+            .and_then(|p| sheet.pool_max.get(&p.resource))
+            .copied();
         for (ability, ids) in picks {
             if ids.is_empty() {
                 continue;
@@ -577,7 +624,10 @@ impl Rules {
                     sheet.level
                 ));
             };
-            let (ab, extra) = self.augmented(class, slot, ids, main_pool)?;
+            let (ab, mut extra) = self.augmented(class, slot, ids, main_pool)?;
+            if let Some(mana) = flow_mana {
+                self.limit_flow_refunds(&ab, sheet.level, mana, &mut extra);
+            }
             if let Some(kind) = &slot.effects.summon {
                 let boon = self.pet_boon(class, slot, ids)?;
                 if boon != PetBoon::default() {
@@ -596,6 +646,9 @@ impl Rules {
 
     pub(crate) fn validate_augments(&self) -> Result<(), LoadError> {
         let a = &self.augments;
+        if !(0.0..1.0).contains(&a.flow_refund_cap) {
+            return err("augments.json: flow_refund_cap must be at least zero and below one");
+        }
         let w = &a.weight;
         if !(w.divisor > 0.0 && w.min > 0.0 && w.min <= w.max) {
             return err("augments.json: weight needs divisor > 0 and 0 < min <= max");

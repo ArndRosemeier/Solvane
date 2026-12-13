@@ -140,8 +140,91 @@ fn power_means_the_main_pool() {
         let mut s = sheet(&r, class, 30);
         r.apply_augments(&mut s, class, &picks(&[(ab, &["kindling"])]))
             .unwrap();
-        assert_eq!(s.augments[ab][0].resources[0].resource, pool, "{class}");
+        let gain = &s.augments[ab][0].resources[0];
+        assert_eq!(gain.resource, pool, "{class}");
+        if pool != Resource::Mana {
+            assert!(gain.pct_of_max > 0.0, "{class} keeps its percentage refund");
+        }
     }
+}
+
+/// The most expensive version of a Ley spell must still fit a full charge bar.
+/// Even a huge mana pool cannot fund a Spark-Lance / Harvest loop on refunds.
+#[test]
+fn flow_refunds_are_bounded_and_ley_costs_stay_whole() {
+    use Resource::{LeyCharge, Mana};
+    let r = rules();
+    let mut s = sheet(&r, "wizard", 24);
+    let mana = 100_000.0;
+    s.pool_max.insert(Mana, mana);
+    r.apply_augments(
+        &mut s,
+        "wizard",
+        &picks(&[
+            ("spark_lance", &["kindling", "invigorating"]),
+            (
+                "harvest_of_the_ley",
+                &["kindling", "invigorating", "warding"],
+            ),
+            ("sunstrike_charged", &["warding"]),
+            ("arcane_counterspell", &["warding"]),
+        ]),
+    )
+    .unwrap();
+    let spell = |id: &str| s.abilities.iter().find(|a| a.id == id).unwrap();
+    let price = |id: &str, pool| {
+        let a = spell(id);
+        let c = a.costs.iter().find(|c| c.resource == pool).unwrap();
+        r.combat.cost_at(a, c, s.level).from_pool(s.pool_max[&pool])
+    };
+    let refund = |id: &str| {
+        s.augments[id]
+            .iter()
+            .flat_map(|f| &f.resources)
+            .filter(|gain| gain.resource == Mana)
+            .map(|gain| gain.amount + gain.pct_of_max * mana)
+            .sum::<f32>()
+    };
+    assert_eq!(
+        price("harvest_of_the_ley", LeyCharge),
+        s.pool_max[&LeyCharge]
+    );
+    assert_eq!(
+        price("sunstrike_charged", LeyCharge),
+        s.pool_max[&LeyCharge]
+    );
+    assert_eq!(price("arcane_counterspell", LeyCharge), 1.0);
+    let plain = r.class_ability("wizard", "sunstrike_charged").unwrap();
+    let cost = plain.costs.iter().find(|c| c.resource == Mana).unwrap();
+    assert!(
+        price("sunstrike_charged", Mana) > r.combat.cost_at(plain, cost, s.level).from_pool(mana)
+    );
+    let spent = price("spark_lance", Mana);
+    let back = refund("spark_lance");
+    assert!((back - spent * r.augments.flow_refund_cap).abs() < 0.001);
+    let harvest = spell("harvest_of_the_ley").effects.resources[0].amount;
+    assert!(3.0 * (spent - back) > harvest + refund("harvest_of_the_ley"));
+}
+
+/// A discounted percentage cost, even with many ranks, bounds the refund too.
+#[test]
+fn flow_refunds_respect_blink_mastery() {
+    let r = rules();
+    let mut s = sheet(&r, "wizard", 60);
+    r.apply_mastery(&mut s, "wizard", "frost_binder").unwrap();
+    r.apply_augments(
+        &mut s,
+        "wizard",
+        &picks(&[("phase_blink", &["invigorating"; 12])]),
+    )
+    .unwrap();
+    let max = s.pool_max[&Resource::Mana];
+    let a = s.abilities.iter().find(|a| a.id == "phase_blink").unwrap();
+    let paid = r.combat.cost_at(a, &a.costs[0], s.level).from_pool(max);
+    let gain = &s.augments["phase_blink"][0].resources[0];
+    assert!(
+        (gain.amount + gain.pct_of_max * max - paid * r.augments.flow_refund_cap).abs() < 0.001
+    );
 }
 
 /// Bigger abilities carry stronger augments; amounts follow the weight.
