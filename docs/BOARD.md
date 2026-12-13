@@ -18,7 +18,7 @@ Clothing references · [Results](clothing/Clothing-results.md) · [Earlier revie
 | 18 | [Solvane #385](https://github.com/ArndRosemeier/Solvane/issues/385#issuecomment-7675930098) | Neon · Phase 2B active | Solvane feat/delves-korrath-reliquary @ 96cf34e · Korrath and Ash-Censer, traversal and hazards. Coordinate host, encounters, Wonders and main.rs with #374. |
 | 19 | [Solvane #374](https://github.com/ArndRosemeier/Solvane/issues/374#issuecomment-7675647940) | Claude · cloud checks | Audit landed at dd5b644e. Cave comparisons and Keep rain check, lighting diagnostics only. Coordinate main.rs with #385. Follow-up branch and base pending. |
 | 20 | [Solvane #378](https://github.com/ArndRosemeier/Solvane/issues/378) | Astra | codex/keep-depth @ 96cf34e9 · courtyard to crypt, terrain registration, Keep route, integration and release. |
-| 21 | [AssetGenerator #274](https://github.com/ArndRosemeier/AssetGenerator/issues/274) | Astra / perch | codex/keep-perch @ e5e7c99 · slate gargoyle Perch and Wake clips for both rigs. |
+| 21 | [AssetGenerator #274](https://github.com/ArndRosemeier/AssetGenerator/issues/274) | Astra / perch | codex/keep-perch @ e5e7c99 · Perch and Wake, held pose export QA and tests. |
 | 22 | [Solvane #379](https://github.com/ArndRosemeier/Solvane/issues/379) | Astra / wake | codex/keep-wake @ 96cf34e9 · creature looks, bodies and mob animation only. |
 | 23 | [Solvane #380](https://github.com/ArndRosemeier/Solvane/issues/380) | Astra / sluice | codex/keep-sluice @ 96cf34e9 · isolated solver prototype, containment and recovery tests. |
 
