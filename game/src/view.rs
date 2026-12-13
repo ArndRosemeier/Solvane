@@ -774,6 +774,19 @@ pub fn log_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, Tone)>
         Event::CacheLooted { who: w, name } if *w == who => {
             return Some((format!("You loot {name}"), Tone::Reward));
         }
+        Event::ProgressKeyFound {
+            who: w,
+            finder,
+            key_name,
+            ..
+        } => {
+            let text = if *w == who {
+                format!("You found the {key_name} (shared with your party)")
+            } else {
+                format!("{finder} found the {key_name}")
+            };
+            return Some((text, Tone::Reward));
+        }
         Event::Looted {
             who: w,
             coin,

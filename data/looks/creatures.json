@@ -315,7 +315,8 @@
     "red_whorl": {"models": ["deep-web-rare"]},
     "deep_den": {"models": ["deep-den"]},
     "grey_latch": {"models": ["deep-den-rare"]},
-    "heatherback": {"models": ["deep-den-rare"]}
+    "heatherback": {"models": ["deep-den-rare"]},
+    "cistern_warden": {"models": ["creature_redjaw_elite_guard"]}
   },
   "clips": { "idle": "Idle", "walk": "Walk", "run": "Run", "attack": "Attack", "death": "Death" },
   "hit_at": 0.45

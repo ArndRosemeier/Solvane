@@ -1,0 +1,55 @@
+{
+  "cistern": {
+    "eye_brighter_stops": 0.9,
+    "lights": {
+      "torch": {"color": [155, 224, 240], "strength": 2.1, "reach_m": 10},
+      "brazier": {"color": [255, 186, 118], "strength": 3.0, "reach_m": 10.5},
+      "fire": {"color": [255, 178, 114], "strength": 3.4, "reach_m": 10}
+    },
+    "dressing": {
+      "torch": "crypt_lantern",
+      "brazier": "brazier",
+      "frame": null,
+      "seen_m": 150,
+      "props": {
+        "crypt_lantern": {"scale": 1.85, "glow_m": 0.67},
+        "brazier": {"file": "gnoll/brazier.glb", "solid": [0.4, 0.6, 0.4]},
+        "floor_grate": {"file": "dungeon/prop_dungeon_floor_grate.glb", "scale": 1.35},
+        "wall_grille": {"file": "dungeon/prop_dungeon_wall_grille.glb", "scale": 1.15},
+        "concord_column_base": {"solid": [0.45, 1.35, 0.45]},
+        "barrel": {"scale": 1.18, "solid": [0.31, 0.45, 0.31]},
+        "crate_prop": {"scale": 1.25, "solid": [0.3, 0.27, 0.28]},
+        "stone_cairn": {"scale": 1.15}
+      },
+      "places": [
+        {"prop": "concord_column_base", "at": [-3.6, 2.0], "yaw_deg": 180, "scale": 1.45},
+        {"prop": "concord_column_base", "at": [3.6, 2.0], "yaw_deg": 180, "scale": 1.45},
+        {"prop": "brazier", "at": [-3.1, 0.3]},
+        {"prop": "brazier", "at": [3.1, 0.3]},
+        {"prop": "barrel", "at": [-3.4, -1.6], "yaw_deg": 24},
+        {"prop": "crate_prop", "at": [3.3, -1.7], "yaw_deg": -18}
+      ]
+    },
+    "clusters": [
+      [
+        {"prop": "floor_grate", "at": [0.0, 0.4], "yaw_deg": 0},
+        {"prop": "barrel", "at": [-0.85, -0.25], "yaw_deg": 18},
+        {"prop": "crate_prop", "at": [0.85, -0.2], "yaw_deg": -22}
+      ],
+      [
+        {"prop": "concord_column_base", "at": [-0.6, 0.0], "yaw_deg": -10, "scale": 1.1},
+        {"prop": "stone_cairn", "at": [0.65, 0.25], "yaw_deg": 42, "scale": 0.9}
+      ],
+      [
+        {"prop": "wall_grille", "at": [0.0, -0.3], "yaw_deg": 0},
+        {"prop": "barrel", "at": [-0.9, 0.35], "yaw_deg": 65, "scale": 0.92},
+        {"prop": "barrel", "at": [0.85, 0.42], "yaw_deg": -12}
+      ]
+    ],
+    "heart": [
+      {"prop": "concord_column_base", "at": [-1.35, -0.2], "yaw_deg": 6, "scale": 1.18},
+      {"prop": "concord_column_base", "at": [1.35, -0.2], "yaw_deg": -6, "scale": 1.18},
+      {"prop": "floor_grate", "at": [0.0, 0.45], "yaw_deg": 0}
+    ]
+  }
+}

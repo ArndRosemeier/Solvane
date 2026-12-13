@@ -1653,6 +1653,14 @@ fn prepare_play(
     let mut keep_plan = Some(keep_plan);
     keep_rules.install(&mut host).map_err(bad)?;
     let mut gatehouse = None;
+    let delve_plan = solvane_game::dungeon::delves::DelveSetPlan::prepare(
+        &continent,
+        &root().join("assets/props"),
+    )?;
+    let delve_rules = delve_plan.rules();
+    let mut delve_plan = Some(delve_plan);
+    delve_rules.install(&mut host).map_err(bad)?;
+    let mut delve_set = None;
     // Way-Spires and Star-Circles: the travel nodes the portal spells go to.
     let portal_looks =
         PortalLooks::load(&root().join("../data/looks/portals.json")).map_err(bad)?;
@@ -2607,6 +2615,7 @@ fn prepare_play(
     let mut relay = net::Relay::new();
     let make = {
         let keep_rules = keep_rules.clone();
+        let delve_rules = delve_rules.clone();
         let map_towns = map_towns.clone();
         let area = area.clone();
         let continent = continent.clone();
@@ -2627,6 +2636,7 @@ fn prepare_play(
             )
             .and_then(|mut h| {
                 keep_rules.install(&mut h)?;
+                delve_rules.install(&mut h)?;
                 Ok(h.with_world_map(world_map.clone()))
             })
         }
@@ -2873,6 +2883,7 @@ fn prepare_play(
         // The host's world runs here without a screen; this screen joins it.
         let mut h = stand_in().with_continent(area.map.continent.clone());
         keep_rules.install(&mut h).map_err(bad)?;
+        delve_rules.install(&mut h).map_err(bad)?;
         h.set_travel_nodes(host.travel_nodes().to_vec());
         solvane_game::camps::spawn(
             &mut h,
@@ -3204,6 +3215,9 @@ fn prepare_play(
                 }
                 gatehouse = Some(plan.spawn(world, &host)?);
             }
+            if let Some(plan) = delve_plan.take() {
+                delve_set = Some(plan.spawn(world, &host)?);
+            }
             // The dungeons' own lights, dressing and still pools (the rock is the land's).
             let (mut lamps, mut props) = (0, 0);
             for ((w, looks), models) in (continent.dungeons.iter())
@@ -3448,6 +3462,9 @@ fn prepare_play(
         world.report("friends_joined", friends_joined);
         if let Some(ref mut site) = gatehouse {
             site.sync(world, &host)?;
+        }
+        if let Some(ref mut delves) = delve_set {
+            delves.sync(world, &host)?;
         }
         parts.mark(world, "intents and rules");
         // The sky and regional weather follow the world clock.
@@ -3825,7 +3842,7 @@ fn prepare_play(
                 w.open((feet + Vec3::Y).to_array()) > 0.0
                     && continent.height(feet.x, feet.z) - feet.y > 6.0
             })
-            .map(|(w, looks)| (w.hollow().is_some(), looks.eye_brighter_stops));
+            .map(|(w, looks)| (w.is_walk_in(), looks.eye_brighter_stops));
         // A belt lantern and one local fire suffice in a small enclosed cave.
         // Do not pay for distant town lamp shadows through the roof.
         if matches!(inside, Some((true, _))) {

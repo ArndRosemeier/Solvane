@@ -121,7 +121,9 @@ pub fn camps(
     let mut keep = story_keep_outs(data, &map_id)?;
     // Keep habitat reshaping, pools and dressings clear of cuts and roofs.
     keep.extend(continent.dungeons.iter().filter_map(|w| {
-        w.hollow()?;
+        if !w.is_walk_in() {
+            return None;
+        }
         let (lo, hi) = w.bounds();
         let [x, _, z] = w.file().site.yard.at;
         let size = (hi[0] - x)

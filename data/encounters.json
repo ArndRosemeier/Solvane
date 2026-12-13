@@ -30,6 +30,15 @@
       "named": ["grey_latch", "heatherback"]
     }
   },
+  "delves": {
+    "cistern": {
+      "sentries": [["lumen_slime", "lumen_slime"], ["redjaw_scout", "lumen_slime"]],
+      "packs": [["vat_slime", "lumen_slime"], ["river_crocodile"], ["redjaw_scout", "redjaw_scryer"]],
+      "key_guards": [["redjaw_scryer", "redjaw_scout"], ["vat_slime", "redjaw_scryer"]],
+      "climax": "cistern_warden",
+      "climax_adds": ["lumen_slime", "vat_slime"]
+    }
+  },
   "maps": {
     "suncoast_patch": {
       "camps": [

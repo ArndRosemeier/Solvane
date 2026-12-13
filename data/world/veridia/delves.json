@@ -1,0 +1,16 @@
+{
+  "sites": [
+    {
+      "id": "amber_weir_cistern",
+      "name": "Weir-Sluice Cistern",
+      "region": "the_amber_riverlands",
+      "town": "wayfarers_rest",
+      "theme": "cistern",
+      "archetype": "cistern",
+      "levels": [9, 12],
+      "seed": 1207,
+      "at": [2150, -500],
+      "yaw_deg": 115
+    }
+  ]
+}

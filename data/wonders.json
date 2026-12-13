@@ -126,6 +126,19 @@
         { "part": "veins", "colors": [[255, 102, 34], [255, 186, 72]], "count": 3, "length_m": 7.5, "width_m": 0.13, "glow": 0.55, "height_m": 1.0 },
         { "part": "sound", "emitter": "wonder_vent", "height_m": 1.2 }
       ]
+    },
+    "sluice_vault": {
+      "name": "Sluice-glass vault",
+      "about": "A high spillway split lets a single bright shaft of riverland daylight drop into a turquoise settling basin where pale glow-jellies drift slowly above the submerged masonry, humming softly with the current in the rock.",
+      "xp": 220,
+      "found_m": 14,
+      "suppress_braziers": true,
+      "parts": [
+        { "part": "daylight_shaft", "color": [205, 246, 255], "angle_deg": 34.0, "tilt_deg": 12.0, "intensity": 10.0, "crack_radius_m": 1.55, "haze_density": 0.045, "at": [0.0, 0.05] },
+        { "part": "shallow_pool", "color": [34, 182, 178], "roughness": 0.03, "bay_offset": [0.0, 0.0], "radius_frac": 0.62, "depth_m": 0.06 },
+        { "part": "jellies", "core": [72, 232, 255], "skin": [132, 244, 255], "count": 5, "lamps": 4, "size_m": 0.72, "reach": [0.62, 0.18, 0.62], "height_m": 3.8 },
+        { "part": "sound", "emitter": "wonder_seam", "height_m": 1.8 }
+      ]
     }
   },
   "built_wisps": [
@@ -216,6 +229,16 @@
       "chamber": "room_1",
       "seed": 191,
       "about": "A cleft in the floor of Emberweb Rift draws breath every ten seconds, sending shimmering columns of heat and bright streaks of rising cinders up past low glowing magma seams while the draught sighs like a distant forge."
+    },
+    {
+      "id": "amber_weir_sluice_glass_vault",
+      "name": "The Sluice-Glass Vault",
+      "kind": "sluice_vault",
+      "dungeon": "amber_weir_cistern",
+      "chamber": "room_4",
+      "seed": 211,
+      "suppress_braziers": true,
+      "about": "Seen first through the iron vestibule bars of Weir-Sluice Cistern, the inner settling vault opens beneath a narrow riverland skylight. Cold blue jellies drift above a glass-clear basin while the old weir-works hum quietly through the stone."
     }
   ]
 }
