@@ -1,165 +1,11 @@
-//! #380 headless experiment. The Keep's crypt concept has two high aisles,
-//! a sarcophagus splitting the surge, and a lower crossing before the vault.
-//! Prove the water envelope before installing any lever or changing host saves.
-//! No world tick, regional water window or renderer is involved.
+//! The headless Ossuary section exercises the same clock as a live world.
+//! The disposable water solver stays confined to tests.
 
 use engine::glam::Vec3;
 use engine::water::{Water, WaterTerrain};
 use solvane_areas::dungeon::Warren;
+use solvane_rules::sluice::{Cycle, Valve, CHARGE, DRAIN, DT, END, FEED, HZ, RELIEF};
 use std::time::{Duration, Instant};
-
-const HZ: u16 = 20;
-const DT: f32 = 1. / HZ as f32;
-const CHARGE: f32 = 16.; // m³ held in the upstream tank
-const FEED: u16 = 2 * HZ;
-const DRAIN: u16 = 8 * HZ;
-const RELIEF: u16 = 16 * HZ;
-const END: u16 = 36 * HZ;
-
-// The authoritative side only needs a fixed clock, never the client's water cells.
-// A real reward remains the same #377 cache ID on every cycle.
-mod control {
-    use super::{DRAIN, END, FEED, RELIEF};
-    use serde::{Deserialize, Serialize};
-
-    #[derive(Debug, PartialEq, Eq, Clone, Copy)]
-    pub(super) enum Valve {
-        Feed,
-        Shut,
-        Drain,
-        Relief,
-    }
-
-    /// Mutate only via Cycle::pull and Cycle::advance.
-    #[derive(Debug, PartialEq, Eq, Clone, Copy, Serialize, Deserialize, Default)]
-    #[serde(try_from = "Checkpoint")]
-    pub(super) struct Cycle {
-        releases: u32,
-        tick: u16,
-        blocked: bool,
-    }
-
-    #[derive(Deserialize)]
-    struct Checkpoint {
-        releases: u32,
-        tick: u16,
-        blocked: bool,
-    }
-
-    impl TryFrom<Checkpoint> for Cycle {
-        type Error = &'static str;
-
-        fn try_from(c: Checkpoint) -> Result<Self, Self::Error> {
-            if c.tick > END || (c.releases == 0 && (c.tick != 0 || c.blocked)) {
-                return Err("invalid sluice checkpoint");
-            }
-            Ok(Self {
-                releases: c.releases,
-                tick: c.tick,
-                blocked: c.blocked,
-            })
-        }
-    }
-
-    impl Cycle {
-        pub(super) fn release(self) -> u32 {
-            self.releases
-        }
-
-        // Recreate only this pulse. The lower basin finishes draining between
-        // releases, so even a world saved after years of use costs at most END steps.
-        pub(super) fn start_of_pulse(self) -> Self {
-            Self { tick: 0, ..self }
-        }
-
-        pub(super) fn pull(&mut self, blocked: bool) -> bool {
-            if self.active() {
-                return false;
-            }
-            let Some(next) = self.releases.checked_add(1) else {
-                return false;
-            };
-            self.releases = next;
-            self.tick = 0;
-            self.blocked = blocked;
-            true
-        }
-
-        pub(super) fn active(self) -> bool {
-            self.releases > 0 && self.tick < END
-        }
-
-        pub(super) fn revealed(self) -> bool {
-            self.releases > 1 || self.tick == END
-        }
-
-        pub(super) fn tick(self) -> u16 {
-            self.tick
-        }
-
-        pub(super) fn advance(&mut self) -> Option<Valve> {
-            if !self.active() {
-                return None;
-            }
-            let t = self.tick;
-            self.tick += 1;
-            Some(if t < FEED {
-                Valve::Feed
-            } else if t < DRAIN {
-                Valve::Shut
-            } else if !self.blocked {
-                Valve::Drain
-            } else if t >= RELIEF {
-                Valve::Relief
-            } else {
-                Valve::Shut
-            })
-        }
-    }
-}
-
-use control::{Cycle, Valve};
-
-#[test]
-fn the_sluice_ignores_repeat_pulls_and_remembers_the_reveal() {
-    for blocked in [false, true] {
-        let mut host = Cycle::default();
-        assert_eq!(host.advance(), None);
-        assert!(host.pull(blocked));
-        let mut charged = 0;
-        for t in 0..END {
-            assert!(!host.pull(!blocked));
-            assert!(!host.revealed());
-            if t == HZ || t == DRAIN || t == RELIEF {
-                let wire = serde_json::to_string(&host).unwrap();
-                let mut guest: Cycle = serde_json::from_str(&wire).unwrap();
-                assert_eq!(guest, host);
-                while guest.active() {
-                    guest.advance();
-                }
-                assert!(guest.revealed());
-                host = serde_json::from_str(&wire).unwrap();
-            }
-            let action = host.advance().unwrap();
-            charged += u16::from(action == Valve::Feed);
-            if t == DRAIN {
-                assert_eq!(action, if blocked { Valve::Shut } else { Valve::Drain });
-            }
-            if t == RELIEF && blocked {
-                assert_eq!(action, Valve::Relief);
-            }
-        }
-        assert_eq!(charged, FEED);
-        assert_eq!(host.advance(), None);
-        assert!(host.revealed());
-        assert!(host.pull(false));
-        assert!(host.revealed());
-    }
-    // The prototype stays confined to tests. Gameplay has no second lever path.
-    assert!(include_str!("../dungeon.rs")
-        .replace("\r\n", "\n")
-        .contains("#[cfg(test)]\nmod sluice;"));
-}
 
 struct Crypt(Warren);
 
@@ -282,18 +128,22 @@ fn assert_dry_routes(water: &Water) {
 
 #[test]
 fn a_stale_packet_cannot_restart_a_dry_or_revealed_site() {
-    for invalid in [
-        serde_json::json!({"releases":0,"tick":1,"blocked":false}),
-        serde_json::json!({"releases":1,"tick":END+1,"blocked":true}),
-    ] {
-        assert!(serde_json::from_value::<Cycle>(invalid).is_err());
-    }
     let mut clock = Cycle::default();
     let mut view = Projection::default();
     assert!(clock.pull(false));
     clock.advance();
     let stale = clock;
+    clock.advance();
     assert_eq!(view.follow(clock, 0), 0);
+    // The target has advanced even though the replay cursor has not.
+    assert_eq!(view.follow(stale, END), 0);
+    let mut conflict = Cycle::default();
+    assert!(conflict.pull(true));
+    while conflict.tick() <= clock.tick() {
+        conflict.advance();
+    }
+    assert_eq!(view.follow(conflict, END), 0);
+    assert!(view.water().is_none());
     while clock.active() {
         clock.advance();
     }
@@ -307,17 +157,17 @@ fn a_stale_packet_cannot_restart_a_dry_or_revealed_site() {
     assert_eq!(view.follow(stale, END), 0);
     assert!(view.water().is_none());
     assert!(clock.revealed());
-    // The control path has no access to the disposable solver.
-    let code = include_str!("sluice.rs");
-    let control = code
-        .split_once("mod control {")
-        .unwrap()
-        .1
-        .split_once("use control::")
-        .unwrap()
-        .0;
-    for primitive in ["Water", "Projection", ".sample(", ".pour("] {
-        assert!(!control.contains(primitive));
+}
+
+#[test]
+fn the_disposable_solver_uses_the_rules_clock_only_in_tests() {
+    assert!(include_str!("../dungeon.rs")
+        .replace("\r\n", "\n")
+        .contains("#[cfg(test)]\nmod sluice;"));
+    let projection = include_str!("sluice/projection.rs");
+    assert!(projection.contains(".accept(target)") && projection.contains(".advance()"));
+    for primitive in ["struct Cycle", ".blocked", ".releases", "const END:"] {
+        assert!(!projection.contains(primitive));
     }
 }
 

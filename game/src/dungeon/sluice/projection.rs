@@ -8,6 +8,7 @@ use engine::water::{SourceId, Water, WaterRegion, WaterSource, WaterTerrain};
 /// Mutate only via Projection::follow. A world reset discards the projection.
 #[derive(Default)]
 pub(super) struct Projection {
+    latest: Cycle,
     cursor: Cycle,
     section: Option<Section>,
 }
@@ -21,10 +22,9 @@ impl Projection {
     /// release, replay through the same command sequence as a steady viewer.
     /// Equal and older snapshots cannot refill or rewind this projection.
     pub(super) fn follow(&mut self, target: Cycle, budget: u16) -> u16 {
-        let next = target.release() > self.cursor.release();
-        if target.release() < self.cursor.release()
-            || (!next && target.tick() <= self.cursor.tick())
-        {
+        // Retry the same target across bounded batches. Comparing with the
+        // replay cursor alone would let earlier packets supersede a pending one.
+        if target != self.latest && !self.latest.accept(target) {
             return 0;
         }
         if !target.active() {
@@ -34,7 +34,7 @@ impl Projection {
             self.cursor = target;
             return 0;
         }
-        if next {
+        if self.cursor.release() != target.release() {
             self.section = None;
             self.cursor = target.start_of_pulse();
         }
