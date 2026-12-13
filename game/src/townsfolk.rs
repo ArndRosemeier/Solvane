@@ -156,16 +156,20 @@ impl FolkSpec {
     }
 }
 
-/// Where a named person stands for a post: x, z and the plan yaw they face
-/// (radians, atan2(z, x)). `None`: the town has no such place.
-pub fn post_spot(plan: &TownPlan, post: &str) -> Option<[f64; 3]> {
-    PostSites::new(plan).resolve_post(post).map(|p| p.spot)
+/// Resolve the whole group together, so two people sharing a doorway
+/// cannot both claim the first safe spot. The first-hour sim uses this too.
+pub fn town_posts(
+    plan: &TownPlan,
+    book: &QuestBook,
+    town: &str,
+) -> Result<Vec<(Person, StandingPost)>, String> {
+    PostSites::new(plan).people(book, town)
 }
 
 /// Keep the floor and position together. Upper rooms, like the original
 /// shop, are fitted to cottage solids and must not be moved to street level.
-struct StandingPost {
-    spot: [f64; 3],
+pub struct StandingPost {
+    pub spot: [f64; 3],
     deck: Option<usize>,
 }
 
@@ -234,7 +238,22 @@ impl<'a> PostSites<'a> {
                 .is_some_and(|w| town_wall::wall_blocks(w, x, z, 0.8))
     }
 
-    fn resolve_post(&self, post: &str) -> Option<StandingPost> {
+    fn people(&self, book: &QuestBook, town: &str) -> Result<Vec<(Person, StandingPost)>, String> {
+        let mut posts = Vec::new();
+        let mut taken = Vec::new();
+        for p in book.people_of(town) {
+            let at = self.resolve_post(&p.post, &taken).ok_or_else(|| {
+                format!("quests.json: {} has no clear {} in {town}", p.id, p.post)
+            })?;
+            if at.deck.is_none() {
+                taken.push(at.spot);
+            }
+            posts.push((p.clone(), at));
+        }
+        Ok(posts)
+    }
+
+    fn resolve_post(&self, post: &str, taken: &[[f64; 3]]) -> Option<StandingPost> {
         let (kind, nth) = solvane_rules::quests::post_kind(post)?;
         if kind == "pineward" {
             return Some(StandingPost {
@@ -244,7 +263,17 @@ impl<'a> PostSites<'a> {
         }
         let [x, z, yaw] = post_spot_raw(self.plan, kind, nth)?;
         let (fx, fz) = (yaw.cos() * TALK_FRONT_M, yaw.sin() * TALK_FRONT_M);
-        let [x, z] = clear_spot([x, z], |x, z| self.free(x, z) && self.free(x + fx, z + fz))?;
+        let [x, z] = clear_spot([x, z], |x, z| {
+            self.free(x, z)
+                && self.free(x + fx, z + fz)
+                && taken.iter().all(|&[a, b, face]| {
+                    (x - a).hypot(z - b) >= 1.5
+                        && (x + fx - a).hypot(z + fz - b) >= 1.0
+                        && (a + face.cos() * TALK_FRONT_M - x)
+                            .hypot(b + face.sin() * TALK_FRONT_M - z)
+                            >= 1.0
+                })
+        })?;
         Some(StandingPost {
             spot: [x, z, yaw],
             deck: None,
@@ -328,7 +357,7 @@ fn place_watch(
             }
         } else {
             let s = sites
-                .resolve_post(&p.at)
+                .resolve_post(&p.at, &[])
                 .map(|p| p.spot)
                 .ok_or_else(|| format!("townsfolk.json watch {town}: no {} there", p.at))?;
             stand(s, p.n, 1.4);
@@ -526,6 +555,7 @@ pub struct NewWatch {
 
 /// A drawn town waiting for its people to be dressed.
 struct Waiting {
+    posts: Vec<(Person, StandingPost)>,
     place: String,
     planned: Arc<Planned>,
 }
@@ -756,11 +786,13 @@ impl Folk {
     /// A town was drawn: its people with a function stand at their posts as
     /// soon as they are dressed. A town with nobody in it dresses nothing.
     pub fn town_drawn(&mut self, place: &str, planned: Arc<Planned>) -> Result<(), String> {
+        let sites = PostSites::new(&planned.plan);
+        let posts = sites.people(&self.book, place)?;
         if let Some(w) = self.spec.watch.get(place) {
             if self.watched.insert(place.to_string()) {
-                let sites = PostSites::new(&planned.plan);
-                let taken: Vec<[f64; 2]> = (self.book.people_of(place))
-                    .filter_map(|p| sites.resolve_post(&p.post))
+                let taken: Vec<[f64; 2]> = posts
+                    .iter()
+                    .map(|(_, at)| at)
                     .map(|p| [p.spot[0], p.spot[1]])
                     .collect();
                 let (posts, centre, radius) = place_watch(&sites, place, w, &taken)?;
@@ -773,7 +805,7 @@ impl Folk {
                 });
             }
         }
-        if self.book.people_of(place).next().is_none() {
+        if posts.is_empty() {
             return Ok(());
         }
         let culture = planned.plan.culture.name.clone();
@@ -798,6 +830,7 @@ impl Folk {
             self.building.insert(place.to_string(), rx);
         }
         self.waiting.push(Waiting {
+            posts,
             place: place.to_string(),
             planned,
         });
@@ -883,15 +916,7 @@ impl Folk {
     /// The town's people with a function go to their posts.
     fn put_out(&mut self, w: Waiting, ground: &dyn Fn(f32, f32) -> f32) -> EngineResult<()> {
         let plan = &w.planned.plan;
-        let sites = PostSites::new(plan);
-        let people: Vec<Person> = self.book.people_of(&w.place).cloned().collect();
-        for p in people {
-            let StandingPost { spot, deck } = sites.resolve_post(&p.post).ok_or_else(|| {
-                EngineError::InvalidValue(format!(
-                    "quests.json: {} stands at the {} of {}, which has no clear post",
-                    p.id, p.post, w.place
-                ))
-            })?;
+        for (p, StandingPost { spot, deck }) in w.posts {
             let (x, z) = (spot[0] as f32, spot[1] as f32);
             let y = if let Some(n) = deck {
                 crate::pineward::keeper_height(plan, n, ground).ok_or_else(|| {
@@ -1043,7 +1068,6 @@ mod tests {
         let map = WorldMap::load(&root().join("../data"), "veridia").unwrap();
         let towns = game_towns();
         let names: BTreeSet<String> = book.all_people().map(|p| p.town.clone()).collect();
-        let mut missing = vec![];
         for town in names {
             let place = map
                 .places
@@ -1055,32 +1079,25 @@ mod tests {
             let planned = towns.plan_of(&town).expect("the game plans the town");
             let sites = PostSites::new(&planned.plan);
             let mut stood: Vec<(&str, [f64; 3])> = vec![];
-            for p in book.people_of(&town) {
-                match post_spot(&planned.plan, &p.post) {
-                    None => missing.push(format!("{} has no {} in {town}", p.id, p.post)),
-                    Some(s) => {
-                        if sites.resolve_post(&p.post).unwrap().deck.is_none() {
-                            let [x, z, yaw] = s;
-                            assert!(sites.free(x, z), "{} in {town} at {s:?}", p.id);
-                            assert!(
-                                sites.free(
-                                    x + yaw.cos() * TALK_FRONT_M,
-                                    z + yaw.sin() * TALK_FRONT_M
-                                ),
-                                "no talking space for {} in {town}",
-                                p.id
-                            );
-                        }
-                        for (o, t) in &stood {
-                            let d = (s[0] - t[0]).hypot(s[1] - t[1]);
-                            assert!(d >= 1.5, "{} stands {d:.1} m from {o} in {town}", p.id);
-                        }
-                        stood.push((p.id.as_str(), s));
-                    }
+            let posts = sites.people(&book, &town).unwrap();
+            for (p, at) in &posts {
+                let s = at.spot;
+                if at.deck.is_none() {
+                    let [x, z, yaw] = s;
+                    assert!(sites.free(x, z), "{} in {town} at {s:?}", p.id);
+                    assert!(
+                        sites.free(x + yaw.cos() * TALK_FRONT_M, z + yaw.sin() * TALK_FRONT_M),
+                        "no talking space for {} in {town}",
+                        p.id
+                    );
                 }
+                for (o, t) in &stood {
+                    let d = (s[0] - t[0]).hypot(s[1] - t[1]);
+                    assert!(d >= 1.5, "{} stands {d:.1} m from {o} in {town}", p.id);
+                }
+                stood.push((p.id.as_str(), s));
             }
         }
-        assert!(missing.is_empty(), "{}", missing.join("; "));
     }
     /// Every town watch names a guard of the town's own faction and finds
     /// all its posts in the town's plan; guards stand apart, in the town.
@@ -1103,9 +1120,10 @@ mod tests {
             let plan = &planned.plan;
             let book =
                 QuestBook::load(root().join("../data/world/veridia/quests.json"), &rules).unwrap();
-            let taken: Vec<[f64; 2]> = (book.people_of(town))
-                .filter_map(|p| post_spot(&plan, &p.post))
-                .map(|s| [s[0], s[1]])
+            let taken: Vec<[f64; 2]> = town_posts(plan, &book, town)
+                .unwrap()
+                .into_iter()
+                .map(|(_, at)| [at.spot[0], at.spot[1]])
                 .collect();
             let (posts, centre, radius) = watch_places(&plan, town, w, &taken).unwrap();
             let want: usize = (w.posts.iter())
