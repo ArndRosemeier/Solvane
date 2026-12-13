@@ -606,7 +606,10 @@ pub fn inventory(host: &Host, who: PlayerId, looting: Option<UnitId>) -> Option<
     let free_slot = (0..inv.bag_slots() as u8).any(|b| inv.get(Loc::BagSlot(b)).is_none());
     let mut cells: Vec<(Loc, Option<Card>)> = cells;
     for (l, c) in &mut cells {
-        if let Some(c) = c.as_mut().filter(|c| c.icon == "bag") {
+        let Some(c) = c else { continue };
+        if !c.wear.is_empty() {
+            c.lines.push(("Double-click to equip".into(), "quiet"));
+        } else if c.icon == "bag" {
             let tip = if free_slot {
                 "Click to put it on your back"
             } else {
