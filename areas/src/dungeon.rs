@@ -237,9 +237,10 @@ pub struct Wing {
     pub pieces: Vec<String>,
 }
 
-/// A light the warren's rules put somewhere (see [`Warren::light_spots`]).
+/// Mutate only via Warren::light_spots_filtered. Every light has a supported base.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct LightSpot {
+    floor_y: f32,
     /// A torch: its flame; a brazier or fire: the middle of its foot.
     pub at: [f32; 3],
     /// The way it faces (yaw, 0 = +z): a torch out of its wall.
@@ -248,6 +249,13 @@ pub struct LightSpot {
     /// How big it is against the usual one (1): the braziers of a great
     /// hall are bigger, burn brighter and reach further.
     pub size: f32,
+}
+
+impl LightSpot {
+    /// Use the same support for placement, collisions and dressing clearance.
+    pub fn foot(&self) -> [f32; 3] {
+        [self.at[0], self.floor_y, self.at[2]]
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -620,6 +628,35 @@ impl Warren {
         self.light_spots_filtered(Some(skip_chambers))
     }
 
+    fn tunnel_torch(&self, c: [f32; 3], [sx, sz]: [f32; 2], width: f32) -> Option<LightSpot> {
+        let probe = |r: f32| [c[0] + sx * r, c[1] + TORCH_HIGH_M, c[2] + sz * r];
+        let mut r = 0.0;
+        while r < width * 0.5 + 3.0 && self.open(probe(r)) > 0.25 {
+            r += 0.2;
+        }
+        // Try the wall first, then move in just enough to clear rough rock.
+        // Leave the middle of the passage free and never anchor across a drop.
+        for inset in [0.35, 0.65, 0.95] {
+            if r - inset < width * 0.25 {
+                break;
+            }
+            let at = probe(r - inset);
+            let Some(floor_y) = self.dry_floor_below(at, TORCH_HIGH_M + 0.65) else {
+                continue;
+            };
+            if (floor_y - c[1]).abs() <= 0.65 {
+                return Some(LightSpot {
+                    at,
+                    floor_y,
+                    yaw_deg: (-sx).atan2(-sz).to_degrees(),
+                    kind: LightKind::Torch,
+                    size: 1.0,
+                });
+            }
+        }
+        None
+    }
+
     fn light_spots_filtered(
         &self,
         skip_chambers: Option<&std::collections::BTreeSet<String>>,
@@ -644,25 +681,12 @@ impl Warren {
                         while next <= walked + len {
                             let t = (next - walked) / len;
                             let c = lerp3(w[0], w[1], t);
-                            let (sx, sz) = (-uz * side, ux * side);
-                            let y = c[1] + TORCH_HIGH_M;
-                            // March out to the wall, then a little back.
-                            let mut r = 0.0;
-                            while r < width_m * 0.5 + 3.0
-                                && self.open([c[0] + sx * r, y, c[2] + sz * r]) > 0.25
-                            {
-                                r += 0.2;
-                            }
-                            let r = (r - 0.35).max(0.0);
-                            let at = [c[0] + sx * r, y, c[2] + sz * r];
-                            let yaw = (-sx).atan2(-sz).to_degrees();
-                            if self.open(at) > 0.0 {
-                                out.push(LightSpot {
-                                    at,
-                                    yaw_deg: yaw,
-                                    kind: LightKind::Torch,
-                                    size: 1.0,
-                                });
+                            // At a shaft or gallery the wall may belong to a lower floor.
+                            // Try the opposite wall, then leave this interval unlit.
+                            if let Some(spot) = [side, -side].into_iter().find_map(|s| {
+                                self.tunnel_torch(c, [-uz * s, ux * s], *width_m)
+                            }) {
+                                out.push(spot);
                             }
                             side = -side;
                             next += TORCH_EVERY_M;
@@ -688,6 +712,7 @@ impl Warren {
                         let q = [at[0] + dx, at[1] + 2.0, at[2] + dz];
                         if let Some(f) = self.dry_floor_below(q, 4.0) {
                             out.push(LightSpot {
+                                floor_y: f,
                                 at: [q[0], f, q[2]],
                                 yaw_deg: (-dx).atan2(-dz).to_degrees(),
                                 kind: LightKind::Brazier,
@@ -719,6 +744,7 @@ impl Warren {
                         ];
                         if let Some(fl) = self.dry_floor_below(q, 3.0) {
                             out.push(LightSpot {
+                                floor_y: fl,
                                 at: [q[0], fl, q[2]],
                                 yaw_deg: 0.0,
                                 kind: LightKind::Fire,

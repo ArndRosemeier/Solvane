@@ -2191,6 +2191,23 @@ mod tests {
         solo_can_escape, validate_geometry, CONSERVATIVE_SWIM_MPS, MAX_SUMP_SWIM_S,
     };
 
+    #[test]
+    fn shipped_delve_torches_stand_on_their_own_storey() {
+        use crate::dungeon::{LightKind, TORCH_HIGH_M};
+        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../data/world/veridia/delves.json");
+        for w in Warren::delves_flat(&path, 55.0).unwrap() {
+            let spots = w.light_spots();
+            let torches = spots.iter().filter(|s| s.kind == LightKind::Torch);
+            assert!(torches.clone().next().is_some(), "{} lost all its torches", w.id());
+            for s in torches {
+                let foot = s.foot();
+                let rock = w.dry_floor_below(s.at, 4.0).expect("torch above a void");
+                assert!((rock - foot[1]).abs() < 0.002, "{}: {s:?}", w.id());
+                assert!((s.at[1] - rock - TORCH_HIGH_M).abs() <= 0.651, "{}: {s:?}", w.id());
+            }
+        }
+    }
+
     /// 3-delve deterministic regression fixture (`delves_flat`): builds all 3
     /// delves (*Weir-Sluice Cistern*, *Shattered Sump of Korrath*, *Ash-Censer
     /// Reliquary*), asserts bit-identical repeatability, verifies all 6 `#385`

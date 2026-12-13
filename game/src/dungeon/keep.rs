@@ -325,7 +325,8 @@ mod tests {
         let plan = Plan::prepare(&land).unwrap();
         let at = plan.at;
         let towns = crate::towns::MapTowns::new(land.clone());
-        let encounters = crate::encounters::EncountersFile::load(&data.join("encounters.json")).unwrap();
+        let encounters =
+            crate::encounters::EncountersFile::load(&data.join("encounters.json")).unwrap();
         let mut checked = 0;
         for camp in &encounters.maps[SITE].camps {
             for m in &camp.mobs {

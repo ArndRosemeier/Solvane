@@ -6,6 +6,9 @@ The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 wit
 - **The last course.** Take on Steward Malrik at the high table. Break sight during Dancing Knives to dodge the volley. A quest follows Six Empty Saddles. (#381)
 - **Checks.** The manual Keep suite covers the route and the test-only Ossuary surge, including save and rejoin during a flood. (#380)
 
+## 0.365 (2026-12-13)
+- **Dungeon startup.** Torches at drops and galleries need a dry footing on their own storey. Try the other wall or skip an unsupported torch. An invalid light in Korrath could prevent entry to the whole game. (#398)
+
 ## 0.364 (2026-12-13)
 - **Dungeon lighting tests.** Eleven test runs check the 0.360 audit in the Gnollcrag grotto and at the Keep gate at night in rain. In caves the belt lantern and the glow in the air hardly matter. What brightens them is how far the dungeon fires reach (cutting it takes 1.2 stops off), how far the eye opens (1.7 stops) and the outdoor grade (half a stop). Outdoors at night the lantern lights nearby walls 5 stops brighter, and the courtyard beyond gets darker. `SOLVANE_LIGHT_AB` switches each cause off for shots (docs/TESTING.md). Game look unchanged. (#374)
 
