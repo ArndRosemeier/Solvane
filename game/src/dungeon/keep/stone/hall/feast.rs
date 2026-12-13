@@ -142,7 +142,7 @@ impl Builder {
                             0.22 + 0.57 * t,
                             0.095 * angle.cos(),
                         );
-                    beam(&mut d.toast, last, q, 0.018, rgb(101, 176, 226))?;
+                    beam(&mut d.pulse, last, q, 0.018, rgb(101, 176, 226))?;
                     last = q;
                 }
                 d.cup(last, true)?;
@@ -311,7 +311,7 @@ fn turned(
 }
 
 impl Dress {
-    fn candle(&mut self, p: Vec3, h: f32) -> EngineResult<()> {
+    pub(in crate::dungeon::keep::stone) fn candle(&mut self, p: Vec3, h: f32) -> EngineResult<()> {
         turned(
             &mut self.metal,
             p,
@@ -337,7 +337,7 @@ impl Dress {
 
     fn cup(&mut self, p: Vec3, ghost: bool) -> EngineResult<()> {
         let (mesh, color) = if ghost {
-            (&mut self.toast, rgb(110, 191, 232))
+            (&mut self.pulse, rgb(110, 191, 232))
         } else {
             (&mut self.metal, brass())
         };

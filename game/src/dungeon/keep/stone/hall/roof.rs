@@ -44,25 +44,24 @@ impl Builder {
                     .add_box(a.lerp(b, t) + top, [0.099, 0.06, z1 - z0], rgb(57, 62, 76))?;
             }
         }
-        // Stepped gables lap into both roof slopes, including above the great light.
+        // The tower wall closes the rear gable. Step the front gable up to the ridge.
         for sign in [-1., 1.] {
             for i in 0..6 {
                 let x = (1. + 2. * i as f32) * sign;
-                for z in [18.25, WALL_Z] {
-                    let bottom = if z == WALL_Z && i < 2 { 13.3 } else { EAVES };
-                    let h = pitch(x - sign, z).y - bottom;
-                    self.timber(
-                        &mut shell,
-                        Place::new(x, bottom + h * 0.5, z),
-                        Vec3::new(2., h, 0.78),
-                        oak(),
-                    )?;
-                    shell.wood.add_box(
-                        [x - sign, bottom + h * 0.5, z],
-                        [0.2, h, 0.95],
-                        rgb(56, 35, 27),
-                    )?;
-                }
+                let z = 18.25;
+                let bottom = EAVES;
+                let h = pitch(x - sign, z).y - bottom;
+                self.timber(
+                    &mut shell,
+                    Place::new(x, bottom + h * 0.5, z),
+                    Vec3::new(2., h, 0.78),
+                    oak(),
+                )?;
+                shell.wood.add_box(
+                    [x - sign, bottom + h * 0.5, z],
+                    [0.2, h, 0.95],
+                    rgb(56, 35, 27),
+                )?;
             }
         }
         shell.wood.set_surface_material(SurfaceMaterial::WOOD);
@@ -113,7 +112,7 @@ impl Builder {
 }
 
 impl Dress {
-    pub(super) fn tracery(&mut self, w: Lancet) -> EngineResult<()> {
+    pub(in crate::dungeon::keep::stone) fn tracery(&mut self, w: Lancet) -> EngineResult<()> {
         let c = w.sill + Vec3::Y * w.spring;
         let half = w.span / 2.;
         let ring = c + Vec3::Y * (0.39 * w.rise);

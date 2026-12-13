@@ -43,12 +43,12 @@ pub(in crate::dungeon::keep) fn floor(p: Vec3) -> Option<f32> {
 pub(in crate::dungeon::keep) const BREACH: [Vec3; 4] = roof::BREACH;
 
 #[derive(Clone, Copy)]
-struct Lancet {
-    sill: Vec3,
-    across: Vec3,
-    span: f32,
-    spring: f32,
-    rise: f32,
+pub(super) struct Lancet {
+    pub(super) sill: Vec3,
+    pub(super) across: Vec3,
+    pub(super) span: f32,
+    pub(super) spring: f32,
+    pub(super) rise: f32,
 }
 
 fn lancets() -> impl Iterator<Item = Lancet> {
@@ -73,32 +73,36 @@ fn lancets() -> impl Iterator<Item = Lancet> {
 }
 
 pub(in crate::dungeon::keep) fn windows() -> impl Iterator<Item = [Vec3; 4]> {
-    lancets().map(|w| {
+    lancets().map(Lancet::window)
+}
+impl Lancet {
+    pub(super) fn window(self) -> [Vec3; 4] {
+        let w = self;
         let half = w.across * (w.span * 0.5);
         let top = w.sill + Vec3::Y * (w.spring + w.rise);
         [w.sill - half, w.sill + half, top + half, top - half]
-    })
+    }
 }
 
-fn oak() -> Color {
+pub(super) fn oak() -> Color {
     rgb(87, 53, 35)
 }
-fn brass() -> Color {
+pub(super) fn brass() -> Color {
     rgb(194, 144, 74)
 }
 
 // All small detail is prepared once. Appending preserves each surface's
 // material, including the candle flames and the cold light on the cups.
 #[derive(Default)]
-struct Dress {
-    wood: Mesh,
-    metal: Mesh,
+pub(super) struct Dress {
+    pub(super) wood: Mesh,
+    pub(super) metal: Mesh,
     flames: Mesh,
-    toast: Mesh,
+    pub(super) pulse: Mesh,
 }
 
 impl Dress {
-    fn finish(self, out: &mut Mesh) -> EngineResult<()> {
+    pub(super) fn finish(self, out: &mut Mesh, channel: u8) -> EngineResult<()> {
         for (mut layer, material) in [
             (self.wood, SurfaceMaterial::WOOD),
             (
@@ -117,12 +121,12 @@ impl Dress {
                 },
             ),
             (
-                self.toast,
+                self.pulse,
                 SurfaceMaterial {
                     emission: 1.75,
                     ..SurfaceMaterial::GLOWING
                 }
-                .on_glow_channel(TOAST),
+                .on_glow_channel(channel),
             ),
         ] {
             layer.set_surface_material(material);
@@ -139,12 +143,12 @@ impl Builder {
         self.gallery(&mut d)?;
         self.trusses(&mut d)?;
         self.feast(&mut d)?;
-        d.finish(&mut self.banquet_detail)
+        d.finish(&mut self.banquet_detail, TOAST)
     }
 
     /// Keep a solid and its visible extent together for the host and character.
     /// Mutate fitted timber only via timber(), including pitched roof panels.
-    fn timber(
+    pub(super) fn timber(
         &mut self,
         d: &mut Dress,
         mut pose: Place,
