@@ -355,7 +355,18 @@ pub fn check_camp(c: &Camp, rules: &Rules, looks: &CreatureLooks) -> Result<(), 
 
 #[derive(Deserialize, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
+pub struct Awakening {
+    pub perch: String,
+    pub wake: String,
+    /// Wing roots that finish opening even when the feet start running.
+    pub wings: [String; 2],
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
 pub struct ModelLook {
+    #[serde(default)]
+    pub awakening: Option<Awakening>,
     pub walk_mps: f32,
     pub run_mps: f32,
     /// Fraction of this model’s attack clip at which contact occurs.

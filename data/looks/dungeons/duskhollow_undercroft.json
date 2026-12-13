@@ -1,0 +1,21 @@
+{
+  "note": "The dry vigil hall above the Ossuary. Cold stone, warm pools of light, a violet altar at the end of the aisle.",
+  "views": {},
+  "eye_brighter_stops": 0.6,
+  "lights": {
+    "torch": {"color": [156, 207, 244], "strength": 1.35, "reach_m": 7.5},
+    "brazier": {"color": [255, 170, 90], "strength": 2.0, "reach_m": 8.0},
+    "fire": {"color": [255, 150, 73], "strength": 2.0, "reach_m": 8.0}
+  },
+  "dressing": {
+    "torch": "torch", "brazier": "brazier", "frame": null, "seen_m": 100,
+    "props": {
+      "torch": {"file": "gnoll/torch.glb", "scale": 1.1},
+      "brazier": {"file": "gnoll/brazier.glb", "solid": [0.4, 0.6, 0.4]},
+      "altar": {"file": "dungeon/prop_shrine_altar.glb", "solid": [0.96, 0.54, 0.5]}
+    },
+    "places": [
+      {"prop": "altar", "in": "vigil", "at": [0.0, -0.58], "yaw_deg": 0}
+    ]
+  }
+}

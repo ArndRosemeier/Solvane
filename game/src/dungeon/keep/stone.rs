@@ -14,7 +14,8 @@ pub(super) struct Builder {
     pub(super) solids: Vec<(Place, Vec3)>,
     pub(super) openings: Vec<[Vec3; 4]>,
     pub(super) fittings: Mesh,
-    pub(super) fires: Vec<Vec3>,
+    pub(super) fires: Vec<(Vec3, bool)>,
+    pub(super) stair_doors: Vec<[Vec3; 4]>,
     detail: Mesh,
     stone: TextureLayer,
     cut: Masonry,
@@ -31,6 +32,7 @@ impl Builder {
             openings: vec![],
             fittings: Mesh::new(),
             fires: vec![],
+            stair_doors: vec![],
             detail: Mesh::new(),
             cut: Masonry {
                 course: [0.37, 0.54],
@@ -174,18 +176,12 @@ impl Builder {
             let bowl = wall + Vec3::Z * (dir * 0.58);
             beam(&mut self.detail, wall - Vec3::Y * 0.52, bowl, 0.11, iron())?;
             self.detail.add_box(bowl, [0.5, 0.19, 0.48], iron())?;
-            self.fires.push(self.origin + bowl + Vec3::Y * 0.09);
+            self.fires
+                .push((self.origin + bowl + Vec3::Y * 0.09, false));
         }
         self.tower()?;
         self.stables()?;
-        // Rear gallery, reached by full-width stone steps facing the yard.
-        self.set(
-            Architecture::stair(3., 2.4, 4.8, 14, &self.cut, self.seed)?,
-            Vec3::new(11., 0., 10.),
-            0.,
-            false,
-        )?;
-        self.wall([11., -1.5, 16.1], [12., 3.9, 2.6])?;
+        self.undercroft()?;
         self.detail.add_box(
             LEVER + Vec3::new(0., 1.25, -0.14),
             [0.52, 0.76, 0.23],
@@ -196,6 +192,109 @@ impl Builder {
             detail.prepare(),
             Place::new(self.origin.x, self.origin.y, self.origin.z),
         ));
+        Ok(())
+    }
+
+    fn undercroft(&mut self) -> EngineResult<()> {
+        use crypt::{BALCONY, CELL, COURT, DEPTH, EAST, LANDING};
+        let x = EAST.foot.x;
+        for f in [COURT, EAST] {
+            self.set(
+                Architecture::stair(f.width, f.rise, f.run(), f.steps, &self.cut, self.seed)?,
+                f.foot,
+                0.,
+                false,
+            )?;
+        }
+        self.wall([11.25, -1.5, LANDING + 1.3], [12.5, BALCONY + 1.5, 2.6])?;
+        // Return flight under the east roof. Deep foundations seal the open
+        // excavation against the courtyard and carry the north curtain wall.
+        for sign in [-1., 1.] {
+            self.wall([x + sign * 2.6, -11.5, 2.6], [1., 16.6, 23.8])?;
+            self.wall([x + sign * 2.6, 5.1, 2.6], [1.2, 0.28, 23.8])?;
+            for z in [-6., 0., 6., 12.] {
+                self.wall([x + sign * 2.75, -1.25, z], [1.45, 7., 0.93])?;
+            }
+        }
+        self.set(
+            Architecture::vault(4.2, 2.3, 23.5, 0.44, &self.cut, self.seed)?,
+            Vec3::new(x, 5.1, 2.25),
+            0.,
+            false,
+        )?;
+        let start = self.openings.len();
+        self.set(
+            Architecture::pointed(
+                Vec3::new(6.2, 5.3, 0.9),
+                3.7,
+                2.7,
+                2.13,
+                &self.cut,
+                self.seed,
+            )?,
+            Vec3::new(x, BALCONY, 14.35),
+            0.,
+            true,
+        )?;
+        self.wall([x, -5.7, -8.6], [5., 13.3, 1.3])?;
+        // The last arch rises from the rock at the foot of the stairs.
+        self.set(
+            Architecture::pointed(
+                Vec3::new(5.3, 5.25, 0.8),
+                3.65,
+                2.6,
+                2.,
+                &self.cut,
+                self.seed,
+            )?,
+            Vec3::new(x, -10.85, -7.95),
+            0.,
+            true,
+        )?;
+        self.stair_doors = self.openings.split_off(start);
+        for (z, sign) in [(11., -1.), (4., 1.), (-3., -1.)] {
+            let y = EAST.foot.y + EAST.rise * (z - EAST.foot.z) / EAST.run();
+            let bowl = Vec3::new(x + sign * 1.72, y + 2., z);
+            beam(
+                &mut self.detail,
+                bowl + Vec3::new(sign * 0.52, -0.52, 0.),
+                bowl,
+                0.11,
+                iron(),
+            )?;
+            self.detail.add_box(bowl, [0.44, 0.19, 0.44], iron())?;
+            self.fires
+                .push((self.origin + bowl + Vec3::Y * 0.11, false));
+        }
+
+        // A dry vigil hall, aligned on the passage to the future ossuary.
+        // Narrow transverse ribs leave a clear processional aisle and side aisles.
+        for z in [CELL - 4., CELL, CELL + 4.] {
+            self.set(
+                Architecture::pointed(
+                    Vec3::new(6.5, 6.65, 0.75),
+                    4.4,
+                    3.05,
+                    2.95,
+                    &self.cut,
+                    self.seed,
+                )?,
+                Vec3::new(x, DEPTH - 0.42, z),
+                0.,
+                false,
+            )?;
+            for sign in [-1., 1.] {
+                for y in [0., 2.55] {
+                    self.wall([x + sign * 2.72, DEPTH + y - 0.14, z], [1.29, 0.37, 1.2])?;
+                }
+            }
+        }
+        self.set(
+            Architecture::vault(4.4, 3., 8., 0.36, &self.cut, self.seed)?,
+            Vec3::new(x, DEPTH + 2.7, CELL),
+            0.,
+            false,
+        )?;
         Ok(())
     }
 
@@ -346,7 +445,7 @@ impl Builder {
                 }
             }
         }
-        self.fires.push(self.origin + base + Vec3::Y * 1.78);
+        self.fires.push((self.origin + base + Vec3::Y * 1.78, true));
         Ok(())
     }
 }
