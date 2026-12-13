@@ -228,28 +228,31 @@ fn simulated_pull_still_assists_the_rotations_target() {
 }
 
 #[test]
-fn pet_switch_restarts_an_expired_shared_cooldown() {
+fn switching_elementals_needs_mana_and_a_finished_cast() {
     let mut f = Fight::new(rules(), 7, 0.05);
     let owner = f.add_unit(player("magician", "elf", 1), Side::Players, 0.);
     cast(&mut f, owner, "summon_elemental");
     let earth = f.pet_of(owner).unwrap();
-    f.t += 60.;
+    let air = "summon_air_elemental";
+    f.change_pool(owner, Resource::Mana, -f.unit(owner).pool(Resource::Mana));
+    assert_eq!(f.use_ability(owner, air, None), Err(Refused::Cost));
+    assert_eq!(f.pet_of(owner), Some(earth));
+
     f.refill(owner);
-    cast(&mut f, owner, "summon_air_elemental");
-    f.refill(owner);
+    assert_eq!(f.use_ability(owner, air, None), Ok(Used::Casting));
+    assert_eq!(
+        f.use_ability(owner, "summon_fire_elemental", None),
+        Err(Refused::Busy)
+    );
+    f.stop_cast(owner);
+    assert_eq!(f.pet_of(owner), Some(earth));
+
+    cast(&mut f, owner, air);
     assert!(!f.unit(earth).alive());
     assert_eq!(
         f.unit(f.pet_of(owner).unwrap()).pet_kind(),
         Some("air_elemental")
     );
-    for spell in [
-        "summon_elemental",
-        "summon_fire_elemental",
-        "summon_water_elemental",
-    ] {
-        assert_eq!(f.unit(owner).cooldown_left(spell, f.time()), 15.);
-        assert_eq!(f.use_ability(owner, spell, None), Err(Refused::Cooldown));
-    }
 }
 
 #[test]
@@ -312,10 +315,13 @@ fn every_summon_casts_and_restores_only_for_its_owner() {
             assert_eq!(f.unit(owner).sheet().abilities[0].id, "summon_elemental");
             assert_eq!(f.unit(owner).metrics.spent["Mana"], 65.);
             f.refill(owner);
-            assert!(f.ability_states(owner).all(|(_, state)| !state.usable));
             for &(_, _, _, other, _) in &spells[..4] {
-                assert_eq!(f.unit(owner).cooldown_left(other, f.time()), 15.);
-                assert_eq!(f.use_ability(owner, other, None), Err(Refused::Cooldown));
+                assert_eq!(f.unit(owner).cooldown_left(other, f.time()), 0.);
+                assert!(
+                    f.ability_states(owner)
+                        .any(|(a, state)| a.id == other && state.usable),
+                    "{spell} -> {other}"
+                );
             }
         }
         f.lay_dead(pet);

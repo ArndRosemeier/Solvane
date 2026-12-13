@@ -331,18 +331,24 @@ mod tests {
         let snap = publisher.snapshot(&h, 0.0);
         let mut guest =
             Host::from_snapshot(r, OpenGround, "Downs", vec![], None, &snap, who).unwrap();
-        // A rejected recast keeps the existing pet. A legal one replaces
-        // it in one update, including on an already connected guest.
+        // The old pet remains on both peers until the new summon finishes.
+        use crate::host::{Event, Refused};
         h.fight.refill(owner);
         h.apply_intent(who, cast.clone());
-        assert!(h
-            .take_events()
-            .iter()
-            .any(|e| matches!(e.event, crate::host::Event::Refused { .. })));
+        let start = h.fight.time();
+        let (_, _, _, duration) = h.fight.unit(owner).cast_bar(start).unwrap();
+        h.fight.set_time(start + duration * 0.5);
+        h.tick();
+        h.apply_intent(who, cast.clone());
+        assert!(h.take_events().iter().any(|e| matches!(
+            e.event, Event::Refused { who: id, why: Refused::Casting } if id == who
+        )));
         assert_eq!(h.fight.pet_of(owner), Some(first));
-        h.fight.set_time(40.0);
-        h.apply_intent(who, cast);
-        h.fight.set_time(44.0);
+        guest
+            .apply_tick(&publisher.tick(&h, &[], 0.0), who)
+            .unwrap();
+        assert_eq!(guest.fight.pet_of(owner), Some(first));
+        h.fight.set_time(start + duration);
         h.tick();
         let second = h.fight.pet_of(owner).unwrap();
         assert_ne!(first, second);
@@ -367,6 +373,13 @@ mod tests {
         assert_eq!(saved.pet.as_deref(), Some("spirit_wolf"));
         assert_eq!(saved.pet_stance, Some(PetStance::Passive));
         assert!(guest.fight.pet_staying(owner));
+
+        // Another summon can start as soon as the previous one releases.
+        h.fight.refill(owner);
+        h.apply_intent(who, cast);
+        assert!(h.fight.unit(owner).casting());
+        assert_eq!(h.fight.pet_of(owner), Some(second));
+
         let mut back = Host::new(r, OpenGround, "Downs", vec![]);
         let who = back.join_saved(&saved, [80.0, 3.0, 5.0], 90.0).unwrap();
         let p = back.player(who).unwrap();

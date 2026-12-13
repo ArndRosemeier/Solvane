@@ -81,14 +81,14 @@ fn pin_unknown_field_in_data_is_a_load_error() {
     let dir = scratch_copy("unknown_field");
     let p = dir.join("classes/warrior.json");
     let text = std::fs::read_to_string(&p).unwrap();
-    let broken = text.replacen("\"cooldown\": 3", "\"cooldwon\": 3", 1);
-    assert_ne!(text, broken, "the test edit must change the file");
-    std::fs::write(&p, broken).unwrap();
+    let mut broken: serde_json::Value = serde_json::from_str(&text).unwrap();
+    broken["abilities"][0]["costz"] = serde_json::json!([]);
+    std::fs::write(&p, broken.to_string()).unwrap();
     let Err(err) = Rules::load(&dir) else {
         panic!("a misspelt field must not load")
     };
     assert!(
-        err.to_string().contains("cooldwon"),
+        err.to_string().contains("costz"),
         "error names the field: {err}"
     );
 }
@@ -943,8 +943,7 @@ fn pin_players_have_an_edge() {
     }
 }
 
-/// Arnd (2026-12-10): no free abilities. Every class ability costs something
-/// (there is no global cooldown, so a free one could be spammed).
+/// Arnd (2026-12-10): every class ability costs something, even with action pacing.
 #[test]
 fn pin_no_class_ability_is_free() {
     let r = rules();
