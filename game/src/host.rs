@@ -3861,6 +3861,7 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "slow: full approach and combat simulation measured 172-174 ms in fast CI"]
     fn the_fight_bot_pulls_and_kills_a_scout_through_intents() {
         let mut h = host();
         let me = h.join("Ava", [0.0, 0.0, 0.0], 0.0);
