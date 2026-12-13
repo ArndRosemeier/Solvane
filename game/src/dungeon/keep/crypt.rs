@@ -16,23 +16,26 @@ pub(super) struct Flight {
     pub foot: Vec3,
     pub width: f32,
     pub rise: f32,
-    pub steps: u32,
 }
 
 pub(super) const COURT: Flight = Flight {
     foot: Vec3::new(10.2, 0., 10.),
     width: 3.,
     rise: BALCONY,
-    steps: 14,
 };
 pub(super) const EAST: Flight = Flight {
     foot: Vec3::new(15., -10.2, -6.2),
     width: 4.2,
     rise: 12.6,
-    steps: 63,
 };
 
 impl Flight {
+    // A walker can touch two risers at once. Stay just under Engine's
+    // 35 cm step limit even after rounding the assembled world positions.
+    pub(super) fn steps(self) -> u32 {
+        (self.rise / 0.174).ceil() as u32
+    }
+
     pub fn run(self) -> f32 {
         LANDING - self.foot.z
     }
@@ -44,8 +47,8 @@ impl Flight {
         if q.x.abs() > self.width * 0.5 || !(0. ..run).contains(&q.z) {
             return None;
         }
-        let i = (q.z / run * self.steps as f32).floor() + 1.;
-        Some(self.foot.y + self.rise * i / self.steps as f32)
+        let i = (q.z / run * self.steps() as f32).floor() + 1.;
+        Some(self.foot.y + self.rise * i / self.steps() as f32)
     }
 }
 
@@ -143,10 +146,10 @@ mod tests {
     fn both_flights_end_at_the_same_restore_height() {
         let site = Site(Vec3::new(2150., 6., 1850.));
         for f in [COURT, EAST] {
-            for i in 0..f.steps {
-                let p = site.0 + f.foot + Vec3::Z * ((i as f32 + 0.5) * f.run() / f.steps as f32);
+            for i in 0..f.steps() {
+                let p = site.0 + f.foot + Vec3::Z * ((i as f32 + 0.5) * f.run() / f.steps() as f32);
                 let height = site.stair_floor(p.to_array()).unwrap();
-                assert!((height - p.y - (i + 1) as f32 * f.rise / f.steps as f32).abs() < 0.001);
+                assert!((height - p.y - (i + 1) as f32 * f.rise / f.steps() as f32).abs() < 0.001);
             }
             assert!((f.foot.y + f.rise - BALCONY).abs() < 0.001);
             if f.foot.x == ENTRY_X {

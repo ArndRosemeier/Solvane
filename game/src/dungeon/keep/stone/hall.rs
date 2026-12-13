@@ -16,7 +16,6 @@ const STAIR: crypt::Flight = crypt::Flight {
     foot: Vec3::new(8.8, AISLE, EDGE + RUN),
     width: 2.6,
     rise: GALLERY - AISLE,
-    steps: 14,
 };
 const BAYS: [f32; 3] = [22.5, 29.5, 36.5];
 const EAVES: f32 = 10.5;
@@ -214,7 +213,7 @@ impl Builder {
                 STAIR.width,
                 STAIR.rise,
                 RUN,
-                STAIR.steps,
+                STAIR.steps(),
                 &self.cut,
                 self.seed,
             )?,
@@ -282,10 +281,10 @@ mod tests {
     #[test]
     fn feast_gallery_steps_rise_to_the_entry() {
         let mut previous = AISLE;
-        for i in 0..STAIR.steps {
-            let z = STAIR.foot.z - RUN * (i as f32 + 0.5) / STAIR.steps as f32;
+        for i in 0..STAIR.steps() {
+            let z = STAIR.foot.z - RUN * (i as f32 + 0.5) / STAIR.steps() as f32;
             let y = floor(Vec3::new(STAIR.foot.x, 0., z)).unwrap();
-            assert!((y - previous - STAIR.rise / STAIR.steps as f32).abs() < 0.001);
+            assert!((y - previous - STAIR.rise / STAIR.steps() as f32).abs() < 0.001);
             previous = y;
         }
         assert!((previous - floor(Vec3::new(7., 0., 21.)).unwrap()).abs() < 0.001);

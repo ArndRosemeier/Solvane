@@ -20,7 +20,6 @@ fn stairs() -> [crypt::Flight; 2] {
         foot: Vec3::new(x, AISLE, EDGE - RUN),
         width: 3.6,
         rise: TOP - AISLE,
-        steps: 25,
     })
 }
 
@@ -181,15 +180,15 @@ impl Builder {
         )?;
         for f in stairs() {
             self.set(
-                Architecture::stair(f.width, f.rise, RUN, f.steps, &self.cut, self.seed)?,
+                Architecture::stair(f.width, f.rise, RUN, f.steps(), &self.cut, self.seed)?,
                 f.foot,
                 0.,
                 false,
             )?;
             let along = Vec3::new(0., f.rise, RUN);
-            let tread = RUN / f.steps as f32;
-            for k in 1..=f.steps {
-                let p = f.foot + along * (k as f32 / f.steps as f32);
+            let tread = RUN / f.steps() as f32;
+            for k in 1..=f.steps() {
+                let p = f.foot + along * (k as f32 / f.steps() as f32);
                 d.wood.add_box(
                     p - Vec3::Z * tread * 0.5,
                     [f.width, 0.036, tread - 0.008],
@@ -258,10 +257,11 @@ mod tests {
     fn both_library_flights_meet_the_same_guarded_landing() {
         for flight in stairs() {
             let mut last = AISLE;
-            for step in 0..flight.steps {
-                let p = flight.foot + Vec3::Z * (RUN * (step as f32 + 0.5) / flight.steps as f32);
+            for step in 0..flight.steps() {
+                let p = flight.foot + Vec3::Z * (RUN * (step as f32 + 0.5) / flight.steps() as f32);
                 let height = floor(p).unwrap();
-                assert!((height - last - 0.18).abs() < 0.001);
+                assert!((height - last - flight.rise / flight.steps() as f32).abs() < 0.001);
+                assert!(2. * (height - last) < 0.35);
                 last = height;
             }
             assert!((last - floor(flight.foot + Vec3::Z * RUN).unwrap()).abs() < 0.001);

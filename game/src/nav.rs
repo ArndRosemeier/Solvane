@@ -534,7 +534,7 @@ impl Routes {
         // A fight gives us only one tick of lead. Once detouring, keep
         // following corners between ticks until the whole way is clear.
         let test = if self.active(unit) { goal } else { step };
-        let Some(map) = map.filter(|m| !m.clear(at, test)) else {
+        let Some(map) = map.filter(|m| !m.clear(at, test)).cloned() else {
             self.clear(unit);
             return want;
         };
@@ -542,7 +542,7 @@ impl Routes {
         if self
             .detours
             .get(&unit)
-            .is_some_and(|r| !Arc::ptr_eq(map, &r.map) || d(goal, r.goal) > 1.5)
+            .is_some_and(|r| !Arc::ptr_eq(&map, &r.map) || d(goal, r.goal) > 1.5)
         {
             self.detours.remove(&unit);
         }

@@ -235,7 +235,7 @@ impl Builder {
         let x = EAST.foot.x;
         for f in [COURT, EAST] {
             self.set(
-                Architecture::stair(f.width, f.rise, f.run(), f.steps, &self.cut, self.seed)?,
+                Architecture::stair(f.width, f.rise, f.run(), f.steps(), &self.cut, self.seed)?,
                 f.foot,
                 0.,
                 false,

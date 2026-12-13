@@ -419,6 +419,45 @@ mod tests {
             }
         }
         assert_eq!(checked, 7, "the banquet and library camps");
+        // A point sample alone cannot tell if a companion's leading edge
+        // collides with a higher tread. Exercise the live body mover both ways.
+        let mut physics = World::new();
+        for &(place, half) in &plan.solids {
+            physics.add_collider_box(place, half).unwrap();
+        }
+        for x in [-7.5, 7.5] {
+            for stride in [0.05, 0.12, 0.20] {
+                for dir in [1., -1.] {
+                    let bottom = at + Vec3::new(x, 0.04, 44.);
+                    let top = at + Vec3::new(x, 4.54, 56.);
+                    let (mut feet, end) = if dir > 0. {
+                        (bottom, top)
+                    } else {
+                        (top, bottom)
+                    };
+                    for _ in 0..300 {
+                        if (end.z - feet.z) * dir <= 0. {
+                            break;
+                        }
+                        let (mut next, _) = crate::land::walk_body(
+                            &physics,
+                            feet,
+                            [0., 0., dir * 4.],
+                            stride / 4.,
+                            crate::land::BODY_RADIUS_M,
+                        );
+                        next.y = towns.body_y([next.x, feet.y, next.z], 1.7);
+                        assert!((next.y - feet.y).abs() <= 0.65);
+                        feet = next;
+                    }
+                    assert!(
+                        feet.distance(end) < 0.25,
+                        "stride {stride} from {x} toward {dir}, stopped at {:?}",
+                        feet - at
+                    );
+                }
+            }
+        }
         let eyes = |x, z| at + Vec3::new(x, 1.55, z);
         let cover = &plan.rules.cover;
         assert_eq!(plan.openings.len(), 2);
