@@ -3163,7 +3163,7 @@ fn prepare_play(
             world.set_anim_graph(b, rig.graph())?;
             world.set_foot_ik(b, Some(FootIk::default()))?;
             body = Some(b);
-            combat_hud.warm_combat(frame);
+            combat_hud.warm_combat(frame)?;
             solvane_game::pet_ui::PetUi::preload(&frame.ui.skin(&menu_skin, frame.time))?;
             // The ground streams in around the camera: aim it first, load
             // the ground there, then let the character stand on it.
@@ -3228,13 +3228,15 @@ fn prepare_play(
         // trade, a player trade, books, the map, the cheat menu ...); only
         // an Escape no window took is the game's.
         let party = !demo && session.active() && host.in_party();
-        let show_chat = party && !paused && !inv_ui.open && !map_ui.open && !cheat_ui.open;
+        let (targeting, meditation) = view::combat(&host, who)
+            .map_or((false, false), |v| (v.target.is_some(), v.meditation.is_some()));
+        let show_chat = !demo && (party || meditation)
+            && !paused && !inv_ui.open && !map_ui.open && !cheat_ui.open;
         let chatting = party_ui.keys(
             frame,
             show_chat && host.player(who).is_some_and(|p| p.dead_since.is_none()),
         );
         let esc = !chatting && frame.ui.escape_for_game();
-        let targeting = view::combat(&host, who).is_some_and(|v| v.target.is_some());
         // Ctrl+Shift+F12 opens the cheat menu.
         if !demo && !chatting {
             cheat_ui.keys(frame);
@@ -5136,6 +5138,9 @@ fn prepare_play(
                     time_s: host.time_s(),
                 },
             );
+            if out.meditate && !paused && !chatting {
+                session.act(&mut host, who, Intent::Meditate);
+            }
             if v.pet.is_some() && !paused {
                 let mut ui = frame.ui.skin(&menu_skin, frame.time).design_height(900.0);
                 for intent in pet_ui.draw(&mut ui, &host, who) {
@@ -5171,7 +5176,7 @@ fn prepare_play(
             }
         }
         if show_chat && !paused {
-            if let Some(intent) = party_ui.draw(frame, &menu_skin) {
+            if let Some(intent) = party_ui.draw(frame, &menu_skin, party) {
                 session.act(&mut host, who, intent);
             }
         }

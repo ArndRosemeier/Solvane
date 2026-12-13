@@ -67,6 +67,8 @@ pub struct HudOut {
     pub target: Option<UnitId>,
     /// The bags button was clicked.
     pub bags: bool,
+    /// The meditation beads were clicked.
+    pub meditate: bool,
     /// The bar's plaque was clicked: show the other bar.
     pub switch_bar: bool,
     /// The auto-attack button was clicked: flip auto-attack.
@@ -98,6 +100,7 @@ const XP_BAR_Y: f32 = 884.0;
 const XP_BAR_W: f32 = 380.0;
 /// A second pool with more points than this shows as a bar, not pips.
 const MAX_PIPS: usize = 10;
+const BEADS: &str = "icons/items/meditation_beads.webp";
 /// The breath bar, well over the ability arc (design units).
 const BREATH_BAR_Y: f32 = 560.0;
 const BREATH_BAR_W: f32 = 260.0;
@@ -125,6 +128,8 @@ pub struct CombatHud {
     pub log: Vec<(String, &'static str)>,
     /// Seconds since combat ended (the HUD fades parts out of combat).
     calm_s: f32,
+    /// Last displayed state, only to announce changes in the log.
+    was_meditating: bool,
     /// The player's portrait, relative to the skin's folder.
     pub portrait: String,
     /// Where Solvane's icons are (`data/looks/items.json`).
@@ -152,6 +157,7 @@ impl CombatHud {
             dir: ui_dir.to_path_buf(),
             log: vec![],
             calm_s: 99.0,
+            was_meditating: false,
             portrait: portrait_for(ui_dir, "human"),
             items: None,
             hide_out_of_combat: hide_list(ui_dir),
@@ -161,7 +167,7 @@ impl CombatHud {
     /// Prime the skin's procedural textures on the loading frame. Its cache
     /// keys include the design scale. The first cooldown otherwise paints
     /// the frost from scratch on the very frame a summon arrives.
-    pub fn warm_combat(&self, frame: &Frame) {
+    pub fn warm_combat(&self, frame: &Frame) -> EngineResult<()> {
         let ui = frame.ui.skin(&self.skin, frame.time).design_height(900.0);
         let off = pos2(-3000.0, -3000.0);
         ui.hotbar(
@@ -189,6 +195,7 @@ impl CombatHud {
                 ..Default::default()
             },
         );
+        ui.preload(&[BEADS])
     }
 
     pub fn say(&mut self, line: String, style: &'static str) {
@@ -287,6 +294,15 @@ impl CombatHud {
 
     pub fn draw(&mut self, frame: &Frame, input: &HudInput) -> HudOut {
         let v = input.combat;
+        let meditating = v.meditation == Some(true);
+        if meditating != self.was_meditating {
+            self.was_meditating = meditating;
+            if meditating {
+                self.say("You meditate to recover mana.".into(), "good");
+            } else {
+                self.say("Your meditation ends.".into(), "quiet");
+            }
+        }
         let class_id = input.class_id;
         let held = input.held;
         let mut out = HudOut::default();
@@ -351,6 +367,28 @@ impl CombatHud {
         );
         if me.clicked {
             out.target = Some(v.unit);
+        }
+        if let Some(on) = v.meditation {
+            // Just outside the mana crescent. Keep the portrait's self-target click.
+            let at = pos2(184.0, 157.0);
+            let hit = ui.round_toggle("meditate", at, 19.0, Glyph::Image(BEADS), "", on);
+            out.meditate = hit.clicked;
+            if hit.hovered {
+                ui.tooltip(
+                    "meditate-tip",
+                    at + vec2(28.0, -30.0),
+                    &Tooltip {
+                        title: if on { "End meditation" } else { "Meditate" },
+                        title_color: None,
+                        lines: &[
+                            ("Recover mana faster while still.", "quiet"),
+                            ("Moving, casting or fighting ends it.", "quiet"),
+                            ("Click or type /meditate or /sit", "quiet"),
+                        ],
+                        width: 280.0,
+                    },
+                );
+            }
         }
         if let Some((name, have, max)) = &v.pips {
             if *max <= MAX_PIPS as f32 {
