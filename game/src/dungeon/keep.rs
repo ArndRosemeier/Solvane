@@ -321,8 +321,25 @@ mod tests {
         let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
         let land =
             crate::land::game_continent(&data, crate::land::game_area().unwrap(), 8.).unwrap();
+        let land = std::sync::Arc::new(land);
         let plan = Plan::prepare(&land).unwrap();
         let at = plan.at;
+        let towns = crate::towns::MapTowns::new(land.clone());
+        let encounters = crate::encounters::EncountersFile::load(&data.join("encounters.json")).unwrap();
+        let mut checked = 0;
+        for camp in &encounters.maps[SITE].camps {
+            for m in &camp.mobs {
+                let x = camp.at[0] + m.at[0];
+                let z = camp.at[1] + m.at[1];
+                if z > at.z + 18.65 {
+                    let home = towns.camp_floor(x, z, camp.y).unwrap();
+                    assert!((home - at.y - 0.04).abs() < 0.002, "{}: {home}", m.creature);
+                    assert_eq!(home, towns.body_y([x, home, z], 1.7));
+                    checked += 1;
+                }
+            }
+        }
+        assert_eq!(checked, 3, "the steward and both members of the watch");
         let eyes = |x, z| at + Vec3::new(x, 1.55, z);
         let cover = &plan.rules.cover;
         assert_eq!(plan.openings.len(), 2);

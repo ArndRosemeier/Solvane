@@ -94,7 +94,7 @@ Medians below are linear luminance with the HUD cropped from game frames (the mi
   observation). Neon's `suppress_braziers` (0.359) already takes braziers out of three Starter Hollow
   Wonder chambers; the lantern stays lit there. No Starter Hollow interior has been shot yet.
 
-## Ranked fixes
+## Ranked fixes (before the runs; superseded below)
 
 | Rank | Fix | Where | Evidence | Confirm with |
 | --- | --- | --- | --- | --- |
@@ -108,7 +108,56 @@ Medians below are linear luminance with the HUD cropped from game frames (the mi
 
 Engine dependencies are ranks 3 and 4. Everything else is Solvane scene tuning in data.
 
-## What is not verified
+
+## Runs that test the causes (approved by Arnd 2026-12-13, Solvane 0.360 + `SOLVANE_LIGHT_AB`)
+
+`ab.jpg` (frames in `runs/`), all cloud verify runs: 120 frames, 960x540, mute, own `SOLVANE_SAVES`. The
+same frame each time, so only the switch differs (the `items` demo leaves a loot window and a slain
+shaman in view). Grotto: `SOLVANE_DEMO=items SOLVANE_AT=654.5,353.0,-3139.6,90`, afternoon. Keep:
+`SOLVANE_DEMO=items SOLVANE_AT=2150,1843,180 SOLVANE_HOUR=1.5 SOLVANE_CLOCK=stop SOLVANE_WEATHER=rain`
+(the gate passage, facing the bars and the court; `,0` faces out). Run with
+`python <Engine>/tools/verify.py solvane_game --manifest-path Cargo.toml --frames 120 --width 960 --height 540`.
+A run takes about 7 minutes and does not fit in the cloud's 15 GB without swap (16 GB swap file added).
+
+Grotto, linear luminance, wall left of the player (no HUD) and the eye's opening:
+
+| Switch | Wall median | Change | Eye |
+| --- | --- | --- | --- |
+| as is | 0.109 | | +0.57 |
+| `nolantern` | 0.099 | -0.15 stop | +0.60 |
+| `noairglow` | 0.111 | none | +0.60 |
+| `neutralgrade` | 0.076 | -0.5 stop (highlights -1 stop) | +0.60 |
+| all three | 0.068 | -0.7 stop | +0.60 |
+| `dimfires` (fires 0.5x strength, 0.6x reach) | 0.047 | -1.2 stops, dark share 2% -> 10% | +0.60 |
+| `darkeye` (dungeon eye compensation -1 stop) | 0.034 | -1.7 stops, dark share 14% | -0.40 |
+
+Keep gate at night in rain: the belt lantern lights the passage walls 5 stops brighter (0.135 against
+0.004). Without it the eye opens 0.9 stop further and the court beyond the bars gets brighter
+(0.062 -> 0.096), its torches standing out; with it the near walls glare and the court sinks.
+
+**What this changes.** In the cave the belt lantern and the air glow are not the cause: the eye makes up
+for the lantern, and sheltered clear air has almost no glow. The levers are the dungeon's own fires (how
+far they reach), the eye's opening and the grade. Outdoors at night the lantern is the cause: its light
+on walls within a metre or two makes the eye stop down, so what lies beyond gets darker. The 0.360 grotto
+is already darker than the 0.264 frames above (median 0.035 against 0.158 from a nearby camera, after the
+re-carve and rock paint); the target is still 0.002-0.005 there.
+
+## Ranked fixes after the runs
+
+| Rank | Fix | Where | Measured |
+| --- | --- | --- | --- |
+| 1 | Shorter reach and less strength for dungeon fires (looks data, per dungeon), so the rock between fires falls dark. | Solvane data | -1.2 stops, dark share x5 |
+| 2 | A darker eye in dungeons: a negative `compensation` beside `eye_brighter_stops` in the looks file. | Solvane data + a field | -1.7 stops |
+| 3 | A dungeon grade of its own (lower highlights); no night lift under rock. | Solvane data | -0.5 stop |
+| 4 | Belt lantern: keep it from lighting nearby walls so brightly at night outdoors (shorter reach or lower, or dim when other lights are near). In caves it barely matters. | Solvane data | outdoors 5 stops on near walls |
+| 5 | Calibration scenes use the game's light setup through one shared entry point. | Solvane | |
+| 6 | Engine: scale lamp air glow by `lit_air` under the land, and a per-lamp air share for carried lamps. Correct, but small in these frames (sheltered caves have little haze glow); matters in rain outdoors (#375 frame). | **Engine** | no change in the cave |
+| 7 | Keep exits cool against warm. | Solvane | |
+
+Combining 1-3 should land the grotto 3 or more stops darker, near the targets; that combined run is
+the next step, with paint-over comparison, before any value is committed.
+
+## What was not verified before the runs
 
 - No A/B isolates each mechanism; the game frames combine lantern, grade, air and eye adaptation.
   Confirming needs approved runs (slow, GPU). One verify run per variant, about 8 minutes each on the
