@@ -25,7 +25,9 @@ use crate::outfit::{Wardrobe, Wear};
 use crate::towns::Planned;
 use actors_core::ClipLibraryClips;
 use engine::prelude::*;
-use engine::settlement::town::{BuildingKind, FixtureKind, TownPlan};
+use engine::settlement::building::{building_entrance, Entrance};
+use engine::settlement::fixtures::fixture_blocks;
+use engine::settlement::town::{BuildingForm, BuildingKind, FixtureKind, TownBuilding, TownPlan};
 use engine::settlement::town_wall;
 use engine::townsfolk::plan_yaw_deg;
 use serde::Deserialize;
@@ -157,7 +159,7 @@ impl FolkSpec {
 /// Where a named person stands for a post: x, z and the plan yaw they face
 /// (radians, atan2(z, x)). `None`: the town has no such place.
 pub fn post_spot(plan: &TownPlan, post: &str) -> Option<[f64; 3]> {
-    resolve_post(plan, post).map(|p| p.spot)
+    PostSites::new(plan).resolve_post(post).map(|p| p.spot)
 }
 
 /// Keep the floor and position together. Upper rooms, like the original
@@ -167,18 +169,87 @@ struct StandingPost {
     deck: Option<usize>,
 }
 
-fn resolve_post(plan: &TownPlan, post: &str) -> Option<StandingPost> {
-    let (kind, nth) = solvane_rules::quests::post_kind(post)?;
-    if kind == "pineward" {
-        return Some(StandingPost {
-            spot: crate::pineward::keeper_post(plan, nth)?,
-            deck: Some(nth),
-        });
+/// A street post uses the ground height. Keep both feet off raised
+/// platforms, including the full ramp a walker uses over the visible steps.
+/// Mutate only via Footprint::new.
+struct Footprint<'a> {
+    building: &'a TownBuilding,
+    entrance: Entrance,
+    u: [f64; 2],
+}
+
+impl<'a> Footprint<'a> {
+    fn new(b: &'a TownBuilding) -> Self {
+        Self {
+            building: b,
+            entrance: if b.form == BuildingForm::Framed {
+                building_entrance(b)
+            } else {
+                Entrance::default()
+            },
+            u: [b.angle.cos(), b.angle.sin()],
+        }
     }
-    Some(StandingPost {
-        spot: clear_spot(plan, post_spot_raw(plan, kind, nth)?),
-        deck: None,
-    })
+
+    fn blocks(&self, x: f64, z: f64) -> bool {
+        let b = self.building;
+        let (dx, dz) = (x - b.cx, z - b.cz);
+        let u = dx * self.u[0] + dz * self.u[1];
+        let v = dx * b.vx + dz * b.vz;
+        let overlaps =
+            |u0, u1, v0, v1| u >= u0 - 0.8 && u <= u1 + 0.8 && v >= v0 - 0.8 && v <= v1 + 0.8;
+        let e = &self.entrance;
+        overlaps(-b.hu, b.hu, -b.hv, b.hv)
+            || e.floors
+                .iter()
+                .chain(&e.posts)
+                .any(|f| overlaps(f.u0, f.u1, f.v0, f.v1))
+            || e.ramp
+                .is_some_and(|r| overlaps(r.u0, r.u1, r.low[0], r.high[0]))
+    }
+}
+
+/// Read the finished plan once per group of posts. Mutate only via PostSites::new.
+struct PostSites<'a> {
+    plan: &'a TownPlan,
+    buildings: Vec<Footprint<'a>>,
+}
+
+impl<'a> PostSites<'a> {
+    fn new(plan: &'a TownPlan) -> Self {
+        Self {
+            plan,
+            buildings: plan.buildings.iter().map(Footprint::new).collect(),
+        }
+    }
+
+    fn free(&self, x: f64, z: f64) -> bool {
+        self.plan.fixtures.iter().all(|f| {
+            (f.x - x).powi(2) + (f.z - z).powi(2) >= 1.8 * 1.8 && !fixture_blocks(f, x, z, 0.45)
+        }) && !self.buildings.iter().any(|b| b.blocks(x, z))
+            && !self
+                .plan
+                .wall
+                .as_ref()
+                .is_some_and(|w| town_wall::wall_blocks(w, x, z, 0.8))
+    }
+
+    fn resolve_post(&self, post: &str) -> Option<StandingPost> {
+        let (kind, nth) = solvane_rules::quests::post_kind(post)?;
+        if kind == "pineward" {
+            return Some(StandingPost {
+                spot: crate::pineward::keeper_post(self.plan, nth)?,
+                deck: Some(nth),
+            });
+        }
+        let [x, z, yaw] = post_spot_raw(self.plan, kind, nth)?;
+        let (fx, fz) = (yaw.cos() * TALK_FRONT_M, yaw.sin() * TALK_FRONT_M);
+        let [x, z] = clear_spot([x, z], |x, z| self.free(x, z) && self.free(x + fx, z + fz))?;
+        Some(StandingPost {
+            spot: [x, z, yaw],
+            deck: None,
+        })
+    }
 }
 
 /// How far inside a gate its guards stand, past the swing of its leaves, m.
@@ -194,6 +265,17 @@ pub fn watch_places(
     w: &Watch,
     taken: &[[f64; 2]],
 ) -> Result<(Vec<([f64; 2], f64)>, [f64; 2], f64), String> {
+    place_watch(&PostSites::new(plan), town, w, taken)
+}
+
+#[allow(clippy::type_complexity)]
+fn place_watch(
+    sites: &PostSites<'_>,
+    town: &str,
+    w: &Watch,
+    taken: &[[f64; 2]],
+) -> Result<(Vec<([f64; 2], f64)>, [f64; 2], f64), String> {
+    let plan = sites.plan;
     let mut out: Vec<([f64; 2], f64)> = vec![];
     // Two either side of a spot, `half` metres off its middle, as it faces.
     let mut stand = |s: [f64; 3], n: usize, half: f64| {
@@ -245,15 +327,21 @@ pub fn watch_places(
                 }
             }
         } else {
-            let s = post_spot(plan, &p.at)
+            let s = sites
+                .resolve_post(&p.at)
+                .map(|p| p.spot)
                 .ok_or_else(|| format!("townsfolk.json watch {town}: no {} there", p.at))?;
             stand(s, p.n, 1.4);
         }
     }
     // Out of a war town's duelling arena (its sand and terraces): a guard
     // in it steps out to its rim, still facing the way it did.
-    if let Some(ar) = plan.fortress.as_ref().and_then(|f| f.arena.as_ref()) {
-        let rim = ar.floor + ar.tiers as f64 * ar.tread + 1.5;
+    let arena = plan
+        .fortress
+        .as_ref()
+        .and_then(|f| f.arena.as_ref())
+        .map(|ar| (ar, ar.floor + ar.tiers as f64 * ar.tread + 1.5));
+    if let Some((ar, rim)) = arena {
         for (a, _) in &mut out {
             let (dx, dz) = (a[0] - ar.x, a[1] - ar.z);
             let d = dx.hypot(dz);
@@ -268,19 +356,18 @@ pub fn watch_places(
             }
         }
     }
-    // Off the named people's posts (and whoever talks to them): a guard
-    // there steps back, behind where it faces.
-    for (a, yaw) in &mut out {
-        for _ in 0..4 {
-            if taken
-                .iter()
-                .all(|t| (a[0] - t[0]).hypot(a[1] - t[1]) >= 3.0)
-            {
-                break;
-            }
-            a[0] -= yaw.cos() * 2.5;
-            a[1] -= yaw.sin() * 2.5;
-        }
+    // Check the final positions after splitting pairs and leaving the arena.
+    // Backing away blindly from a named person could put a guard in a house.
+    for i in 0..out.len() {
+        let (placed, rest) = out.split_at_mut(i);
+        let (a, _) = &mut rest[0];
+        *a = clear_spot(*a, |x, z| {
+            taken.iter().all(|t| (x - t[0]).hypot(z - t[1]) >= 3.0)
+                && placed.iter().all(|(p, _)| (x - p[0]).hypot(z - p[1]) > 1.5)
+                && !arena.is_some_and(|(ar, rim)| (x - ar.x).hypot(z - ar.z) < rim)
+                && sites.free(x, z)
+        })
+        .ok_or_else(|| format!("townsfolk.json watch {town}: no room for guard {i}"))?;
     }
     // The town reaches to its wall (which stands out from the houses), and
     // past its farthest guard.
@@ -300,36 +387,24 @@ pub fn watch_places(
 /// Where someone talking to a person at `spot` stands: this far in front.
 pub const TALK_FRONT_M: f64 = 2.2;
 
-/// Moves a post off fixtures (a well, a stall) and out of houses, so the
-/// person and whoever talks to them stand free: the nearest free spot on
-/// rings round it, facing as before.
-fn clear_spot(plan: &TownPlan, spot: [f64; 3]) -> [f64; 3] {
-    let free = |x: f64, z: f64| {
-        let off_fixtures = (plan.fixtures.iter()).all(|f| (f.x - x).hypot(f.z - z) >= 1.8);
-        let off_houses = plan.buildings.iter().all(|b| {
-            let (dx, dz) = (x - b.cx, z - b.cz);
-            let (c, s) = (b.angle.cos(), b.angle.sin());
-            let (u, v) = (dx * c + dz * s, -dx * s + dz * c);
-            u.abs() > b.hu + 0.8 || v.abs() > b.hv + 0.8
-        });
-        off_fixtures && off_houses
-    };
-    let ok = |x: f64, z: f64| {
-        let (fx, fz) = (spot[2].cos(), spot[2].sin());
-        free(x, z) && free(x + fx * TALK_FRONT_M, z + fz * TALK_FRONT_M)
-    };
-    for ring in 0..6 {
-        let r = ring as f64 * 1.0;
-        let n = if ring == 0 { 1 } else { 12 };
+/// Prefer the assigned point, then search outwards. A blocked post is an
+/// error if no nearby candidate works, never a fallback into the obstacle.
+fn clear_spot([x, z]: [f64; 2], ok: impl Fn(f64, f64) -> bool) -> Option<[f64; 2]> {
+    if ok(x, z) {
+        return Some([x, z]);
+    }
+    for ring in 1..=12 {
+        let r = ring as f64;
+        let n = 12.max(6 * ring);
         for k in 0..n {
             let a = k as f64 / n as f64 * std::f64::consts::TAU;
-            let (x, z) = (spot[0] + r * a.cos(), spot[1] + r * a.sin());
+            let (x, z) = (x + r * a.cos(), z + r * a.sin());
             if ok(x, z) {
-                return [x, z, spot[2]];
+                return Some([x, z]);
             }
         }
     }
-    spot
+    None
 }
 
 fn post_spot_raw(plan: &TownPlan, kind: &str, nth: usize) -> Option<[f64; 3]> {
@@ -349,7 +424,11 @@ fn post_spot_raw(plan: &TownPlan, kind: &str, nth: usize) -> Option<[f64; 3]> {
         // next round on the door's other side, further out.
         let [x, z, yaw] = all[i].door;
         let (side_x, side_z) = (-yaw.sin(), yaw.cos());
-        let (side, out) = if round % 2 == 0 { (1.4, 1.2) } else { (-1.4, 1.2) };
+        let (side, out) = if round % 2 == 0 {
+            (1.4, 1.2)
+        } else {
+            (-1.4, 1.2)
+        };
         let out = out + (round / 2) as f64 * 1.6;
         Some([
             x + yaw.cos() * out + side_x * side,
@@ -366,7 +445,11 @@ fn post_spot_raw(plan: &TownPlan, kind: &str, nth: usize) -> Option<[f64; 3]> {
         let f = all[i];
         let (dx, dz) = (f.yaw.cos(), f.yaw.sin());
         let side = if round % 2 == 0 { 1.5 } else { -1.5 } * (1.0 + (round / 2) as f64);
-        Some([f.x - dz * side, f.z + dx * side, f.yaw + std::f64::consts::PI])
+        Some([
+            f.x - dz * side,
+            f.z + dx * side,
+            f.yaw + std::f64::consts::PI,
+        ])
     };
     match kind {
         "inn" => building(BuildingKind::Inn),
@@ -675,11 +758,12 @@ impl Folk {
     pub fn town_drawn(&mut self, place: &str, planned: Arc<Planned>) -> Result<(), String> {
         if let Some(w) = self.spec.watch.get(place) {
             if self.watched.insert(place.to_string()) {
+                let sites = PostSites::new(&planned.plan);
                 let taken: Vec<[f64; 2]> = (self.book.people_of(place))
-                    .filter_map(|p| post_spot(&planned.plan, &p.post))
-                    .map(|s| [s[0], s[1]])
+                    .filter_map(|p| sites.resolve_post(&p.post))
+                    .map(|p| [p.spot[0], p.spot[1]])
                     .collect();
-                let (posts, centre, radius) = watch_places(&planned.plan, place, w, &taken)?;
+                let (posts, centre, radius) = place_watch(&sites, place, w, &taken)?;
                 self.new_watches.push(NewWatch {
                     town: place.to_string(),
                     creature: w.creature.clone(),
@@ -799,11 +883,12 @@ impl Folk {
     /// The town's people with a function go to their posts.
     fn put_out(&mut self, w: Waiting, ground: &dyn Fn(f32, f32) -> f32) -> EngineResult<()> {
         let plan = &w.planned.plan;
+        let sites = PostSites::new(plan);
         let people: Vec<Person> = self.book.people_of(&w.place).cloned().collect();
         for p in people {
-            let StandingPost { spot, deck } = resolve_post(plan, &p.post).ok_or_else(|| {
+            let StandingPost { spot, deck } = sites.resolve_post(&p.post).ok_or_else(|| {
                 EngineError::InvalidValue(format!(
-                    "quests.json: {} stands at the {} of {}, which has none",
+                    "quests.json: {} stands at the {} of {}, which has no clear post",
                     p.id, p.post, w.place
                 ))
             })?;
@@ -874,6 +959,48 @@ mod tests {
     }
 
     #[test]
+    fn street_posts_clear_the_rotated_hall_landing_steps_and_towers() {
+        use engine::settlement::{
+            rng::Rng,
+            town::{make_building, TownSite},
+        };
+        let site = TownSite::new(1, 0., 0., 2., &|_, _| 3.);
+        // Local v runs along +X. The door faces -X, the front wall is at x = 3.
+        let mut hall = make_building(
+            0,
+            BuildingKind::Hall,
+            7.,
+            6.,
+            0.,
+            -1.,
+            1.,
+            0.,
+            6.,
+            4.,
+            false,
+            false,
+            false,
+            1,
+            &site,
+            &mut Rng::new(3),
+        );
+        hall.trade = "ruler".into();
+        hall.floor_y = hall.door_ground_y + 1.2;
+        let footprint = Footprint::new(&hall);
+        let [x, z, _] = hall.door;
+        let raw = [x - 1.2, z + 1.4];
+        assert!(footprint.blocks(raw[0], raw[1]), "on the landing");
+        let ramp = footprint.entrance.ramp.unwrap();
+        let foot = hall.cx + ramp.low[0];
+        assert!(footprint.blocks(foot, z), "at the first step");
+        assert!(!footprint.blocks(foot - 0.81, z));
+        assert!(footprint.blocks(2., 12.), "in a corner tower");
+        let [x, z] = clear_spot(raw, |x, z| !footprint.blocks(x, z)).unwrap();
+        assert!(!footprint.blocks(x, z));
+        assert_eq!(clear_spot(raw, |_, _| false), None);
+    }
+
+    #[test]
     fn pineward_merchants_share_a_town_but_keep_their_own_bases() {
         let file: solvane_rules::quests::QuestFile =
             crate::data_file::read_json(&root().join("../data/world/veridia/quests.json")).unwrap();
@@ -926,11 +1053,24 @@ mod tests {
             let culture = place.culture.clone().unwrap_or_default();
             assert!(spec.peoples.contains_key(&culture), "{town}: {culture}");
             let planned = towns.plan_of(&town).expect("the game plans the town");
+            let sites = PostSites::new(&planned.plan);
             let mut stood: Vec<(&str, [f64; 3])> = vec![];
             for p in book.people_of(&town) {
                 match post_spot(&planned.plan, &p.post) {
                     None => missing.push(format!("{} has no {} in {town}", p.id, p.post)),
                     Some(s) => {
+                        if sites.resolve_post(&p.post).unwrap().deck.is_none() {
+                            let [x, z, yaw] = s;
+                            assert!(sites.free(x, z), "{} in {town} at {s:?}", p.id);
+                            assert!(
+                                sites.free(
+                                    x + yaw.cos() * TALK_FRONT_M,
+                                    z + yaw.sin() * TALK_FRONT_M
+                                ),
+                                "no talking space for {} in {town}",
+                                p.id
+                            );
+                        }
                         for (o, t) in &stood {
                             let d = (s[0] - t[0]).hypot(s[1] - t[1]);
                             assert!(d >= 1.5, "{} stands {d:.1} m from {o} in {town}", p.id);
@@ -976,7 +1116,9 @@ mod tests {
                 .sum();
             assert_eq!(posts.len(), want, "{town}");
             assert!(radius > 30.0, "{town}: the watch keeps {radius:.0} m");
+            let sites = PostSites::new(plan);
             for (i, (a, _)) in posts.iter().enumerate() {
+                assert!(sites.free(a[0], a[1]), "{town}: guard {i} at {a:?}");
                 assert!((a[0] - centre[0]).hypot(a[1] - centre[1]) < radius);
                 if let Some(ar) = plan.fortress.as_ref().and_then(|f| f.arena.as_ref()) {
                     let rim = ar.floor + ar.tiers as f64 * ar.tread;
@@ -1007,4 +1149,3 @@ mod tests {
         }
     }
 }
-
