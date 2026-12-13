@@ -20,11 +20,11 @@ Clothing references · [Results](clothing/Clothing-results.md) · [Earlier revie
 | 34 | [Solvane #383](https://github.com/ArndRosemeier/Solvane/issues/383) | Astra / stone | codex/vault-stone @ e7dc3d8e · Ossuary masonry, still aisle and door art. |
 | 35 | [Solvane #383](https://github.com/ArndRosemeier/Solvane/issues/383) | Astra / baron | codex/vault-baron @ e7dc3d8e · Boss, quests, faction and loot. |
 | 36 | [Solvane #380](https://github.com/ArndRosemeier/Solvane/issues/380) | Astra / flow | codex/vault-flow @ e7dc3d8e · Local water solver and surface. |
-| 37 | [Solvane #403](https://github.com/ArndRosemeier/Solvane/issues/403) | Local Astra | codex/purse-receipt @ e7dc3d8e · Coin recipients and corpse clicks, release. |
 | 38 | [Solvane #406](https://github.com/ArndRosemeier/Solvane/issues/406) | Astra / rules | codex/rune-rules @ e7dc3d8e · Rune data, scaling and rolls. |
 | 39 | [Solvane #406](https://github.com/ArndRosemeier/Solvane/issues/406) | Astra / host | codex/rune-host @ e7dc3d8e · Host, learning, save, party. |
 | 40 | [Solvane #406](https://github.com/ArndRosemeier/Solvane/issues/406) | Astra / ui | codex/rune-ui @ e7dc3d8e · Book, bags, vendor previews. |
 | 41 | [Solvane #406](https://github.com/ArndRosemeier/Solvane/issues/406) | Astra / grades | codex/rune-grades @ e7dc3d8e · Integration, checks and release. |
+| 42 | [Solvane #407](https://github.com/ArndRosemeier/Solvane/issues/407) | Local Astra | codex/rune-grades @ 166789e4 · HUD and world con colours. |
 **Shared release files.** Fetch main before each landing. Coordinate VERSION, CHANGELOG.md, pins and lockfiles on the relevant issues.
 
 ## Working together
