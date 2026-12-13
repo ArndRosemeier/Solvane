@@ -20,7 +20,7 @@ use std::path::{Path, PathBuf};
 /// The format this game writes. Raise it with every change to a save type,
 /// and add the step to [`migrate_character`] or [`migrate_world`] with a
 /// fixture test.
-pub const FORMAT: u32 = 5;
+pub const FORMAT: u32 = 6;
 
 /// Woman or man: which of the people's bodies (Actors' `f` and `m`).
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -81,6 +81,40 @@ pub struct Whereabouts {
     pub yaw_deg: f32,
 }
 
+/// Guide lessons are identified by stable IDs so their order and wording may change.
+/// Mutate only via GuideProgress::complete, set_muted and reset.
+#[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct GuideProgress {
+    completed: std::collections::BTreeSet<String>,
+    muted: bool,
+}
+
+impl GuideProgress {
+    pub fn done(&self, id: &str) -> bool {
+        self.completed.contains(id)
+    }
+
+    pub fn complete(&mut self, id: &str) {
+        if !self.done(id) {
+            self.completed.insert(id.to_owned());
+        }
+    }
+
+    pub fn muted(&self) -> bool {
+        self.muted
+    }
+
+    pub fn set_muted(&mut self, muted: bool) {
+        self.muted = muted;
+    }
+
+    /// Start the guide again with hints enabled.
+    pub fn reset(&mut self) {
+        *self = Self::default();
+    }
+}
+
 /// One character: everything its player owns (`session.json`
 /// ownership.character_keeps). It goes with the player into any host's world.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -109,6 +143,8 @@ pub struct CharacterSave {
     /// The land seen and the places found, for the world map (`chart.rs`).
     #[serde(default)]
     pub chart: crate::chart::Chart,
+    /// Mutate only via GuideProgress.
+    pub guide: GuideProgress,
     /// Quests under way and done (`quests.rs`).
     #[serde(default)]
     pub quests: crate::quests::QuestLog,
@@ -345,6 +381,7 @@ impl Rules {
             discovered: Default::default(),
             boss_rewards: Default::default(),
             chart: Default::default(),
+            guide: GuideProgress::default(),
             quests: Default::default(),
             look: n.look.clone(),
             inventory,
@@ -411,6 +448,10 @@ pub fn migrate_character(
                 .map_err(|e| err(format!("The saved runes are damaged: {e}")))?;
             *known = serde_json::json!(book);
         }
+    }
+    if f < 6 {
+        // Earlier saves recorded no guide lessons or preference.
+        v["guide"] = serde_json::json!(GuideProgress::default());
     }
     v["format"] = FORMAT.into();
     Ok(v)

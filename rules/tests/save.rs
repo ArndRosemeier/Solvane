@@ -350,3 +350,39 @@ fn format_2_preserves_existing_progress_without_granting_a_pet() {
     assert_eq!(w.dead[0].respawn_in_s, 95.5);
     assert_eq!(WorldSave::from_json(&w.to_json(), "test").unwrap(), w);
 }
+
+#[test]
+fn guide_progress_migrates_and_stays_with_one_character() {
+    let mut prior: serde_json::Value =
+        serde_json::from_str(include_str!("fixtures/character_format2.json")).unwrap();
+    prior["format"] = 5.into();
+    let mut hero = CharacterSave::from_json(&prior.to_string(), "test").unwrap();
+    assert_eq!(hero.format, FORMAT);
+    assert!(!hero.guide.muted());
+    assert!(!hero.guide.done("move"));
+    let other = hero.clone();
+
+    hero.guide.complete("move");
+    hero.guide.complete("move");
+    hero.guide.set_muted(true);
+    let mut loaded = CharacterSave::from_json(&hero.to_json(), "test").unwrap();
+    assert!(loaded.guide.done("move"));
+    assert!(!loaded.guide.done("map"));
+    assert!(loaded.guide.muted());
+    let saved = serde_json::to_value(&loaded.guide).unwrap();
+    assert_eq!(saved["completed"], serde_json::json!(["move"]));
+
+    loaded.guide.set_muted(false);
+    assert!(!loaded.guide.muted());
+    assert!(loaded.guide.done("move"));
+    loaded.guide.set_muted(true);
+    loaded.guide.reset();
+    assert_eq!(loaded, other);
+
+    // Keep sibling modules on the same mutation path as the guide UI.
+    let (_, fields) = include_str!("../src/save.rs")
+        .split_once("pub struct GuideProgress {")
+        .unwrap();
+    let (fields, _) = fields.split_once('}').unwrap();
+    assert!(!fields.contains("pub"), "guide state must stay private");
+}
