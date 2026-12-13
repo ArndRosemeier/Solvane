@@ -941,9 +941,9 @@ mod tests {
         );
         for (model, expected) in [
             ("starter-boar-piglet", "starter-boar-piglet"),
-            ("starter-field-rat", "creature_wharf_rat"),
+            ("starter-field-rat", "starter-field-rat"),
             ("deep-den-rare", "grey-wolf"),
-            ("starter-warthog-piglet", "warthog"),
+            ("starter-warthog-piglet", "starter-warthog-piglet"),
             ("creature_slate_gargoyle_v2", "creature_slate_gargoyle"),
             ("creature_canyon_scorpion_giant", "creature_canyon_scorpion"),
         ] {

@@ -52,6 +52,69 @@ for creatures) for the painted style.
   given their own. If no painting exists the frame shows a gold target reticle
   (`icons/abilities/ranger/hunters_mark.webp`). Add a painting under the model ID to replace it.
 
+## Creature portraits · 2026-12-13
+
+The 73 additional paintings in `img/portraits/creatures` use the built-in OpenAI image generator.
+These are original species illustrations from descriptions. Variants share art according to
+the rendered model unless an exact painting is present. The five source sheets were split
+into square tiles with a three-pixel inset and packed as 256 px WebP. The four original
+Redjaw portraits remain unchanged.
+
+### Prompts
+
+Append the rows of each sheet to this common prompt. For sheet E replace 4 by 3
+and sixteen by nine.
+
+> A perfectly square 4 by 4 sprite atlas of sixteen separate, richly detailed, hand-painted realistic fantasy RPG bestiary head portraits. EXACT 4 columns, EXACT 4 rows, sixteen equal SQUARE tiles, full bleed edge to edge, no gutters, no border lines, no gridlines, absolutely no text or symbols. Each tile an individual dramatic close-up (only head and shoulders) in three-quarter view facing slightly left, face centered in middle 70% so it can be cropped into a circle. Beautiful oil painting with warm amber rim light from upper left, cool blue fill, glints on eyes, sculptural anatomy, deep moody charcoal midnight-blue shadow backgrounds. Use distinctive silhouettes that read at small size. No object crosses tile boundaries. The subjects in strict left-to-right reading order are:
+
+#### Sheet A
+
+> Row 1: a large brown wharf rat, a black rat, a pale cavern rat, a scruffy feral dog.
+>
+> Row 2: a wild boar, a warthog, a grey wolf, a spotted hyena.
+>
+> Row 3: a brown bear, a black bear, an ear-tufted lynx, a golden puma.
+>
+> Row 4: a maned lion, a lioness, a honey badger, a small striped wild boar piglet.
+
+#### Sheet B
+
+> Row 1: a long narrow snouted crocodile, a broad dark alligator, a red rock crab, a mossy snapping turtle.
+>
+> Row 2: dark forest spider with many black eyes, red forest spider, pale cave cricket, desert scorpion with claws and stinger raised.
+>
+> Row 3: fiery young copper drake, stony basilisk lizard, leonine monstrous manticore with horns, stone grey winged gargoyle.
+>
+> Row 4: a cliff harpy with a sinister woman's face surrounded by dark wing feathers, a grizzled crowned elder harpy, a fluffy eagle griffin chick, a majestic adult eagle griffin.
+
+#### Sheet C
+
+> Row 1: a green long-eared goblin scavenger, a one-eyed cyclops, a shaggy hill giant, a gnoll elite guard with a striped hyena face in black plate armor.
+>
+> Row 2: a risen human skeleton with a rusty chainmail coif, a drowned bog skeleton with hanging swamp moss, a bleached chalk white risen skull with a cracked iron circlet, a hooded spectral wraith.
+>
+> Row 3: a banshee queen in a jagged pale crown, a glowing pale green ghostly highland spirit, a floating blue grave wisp of cold fire, a swirling sentient dust devil of yellow desert sand.
+>
+> Row 4: a towering earth elemental of granite boulders, a cresting translucent aqua water elemental, a white-blue wind elemental formed of cloud spirals, a living fire elemental made entirely of orange flame. All elementals abstract surging spirits with glowing eyes and no horns.
+
+#### Sheet D
+
+> Row 1: a mossy woody antlered tree spriggan, a delicate green forest sprite in leaves, a floating many-eyed purple swamp monster with tendrils, a dripping dark green ooze with translucent bubbles.
+>
+> Row 2: an amber jelly slime monster, a purple jelly slime monster, a luminous blue jelly slime monster, a murky brown jelly slime monster. Slimes are unsettling translucent organic living goo with a glowing core and no face.
+>
+> Row 3: a gnoll warrior with a grizzled hyena face and metal eyepatch, snarling tawny hyena gnoll with long fangs, huge hyena warlord with iron armored jaw, black dusky hyena gnoll with red warpaint.
+>
+> Row 4: a gnoll scryer (hyena face with a shaman cowl and glowing eyes), a snarling rabid grey wolf, a dark thorny wild boar, a spotted hyena matriarch.
+
+#### Sheet E
+
+> Row 1: a red fox, a male ring-necked pheasant, a brown field rabbit.
+>
+> Row 2: a female red deer hind without antlers, a noble red deer stag with antlers, a small grey wolf pup.
+>
+> Row 3: a young warthog piglet, a pale fluffy spider hatchling, a small tawny field rat.
+
 ## The augment screen (2026-12-10)
 
 - `icons/augments/<id>.webp`: one emblem per augment, a hexagonal gem (moonstone for the free
