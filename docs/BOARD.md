@@ -22,6 +22,7 @@ Clothing references · [Results](clothing/Clothing-results.md) · [Earlier revie
 | 22 | [Solvane #379](https://github.com/ArndRosemeier/Solvane/issues/379) | Astra / wake | codex/keep-wake @ 96cf34e9 · creature looks, bodies and mob animation only. |
 | 23 | [Solvane #380](https://github.com/ArndRosemeier/Solvane/issues/380) | Astra / sluice | codex/keep-sluice @ 96cf34e9 · isolated solver prototype, containment and recovery tests. |
 
+| 24 | [Engine #403](https://github.com/ArndRosemeier/Engine/issues/403) | Astra | codex/engine-version @ 55a9b73 · Cargo release number, bump script, lock and Solvane pin. |
 **Shared release files.** Fetch main before each landing. Coordinate VERSION, CHANGELOG.md, pins and lockfiles on the relevant issues.
 
 ## Working together
