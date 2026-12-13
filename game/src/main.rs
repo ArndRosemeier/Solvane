@@ -283,16 +283,34 @@ fn click_pick(
     let (eye, dir) = world
         .camera()
         .ray_through(cursor.x, cursor.y, size.x, size.y);
-    let body = pick::ray(eye, dir, CLICK_RANGE_M, targets).filter(|p| {
-        let own = bodies.get(p.unit).map(|b| b.entity);
-        !world
-            .cast_ray_ignoring(eye, dir, p.distance, me)
-            .is_some_and(|wall| wall.distance < p.distance - 1.5 && wall.entity != own)
-    });
-    if body.is_some() {
-        return body;
-    }
-    // Engine draws a body's label above it, smaller far away (world_labels.rs).
+    pick::click(
+        eye,
+        dir,
+        CLICK_RANGE_M,
+        targets,
+        || click_nameplate(world, size, ppp, cursor, targets, bodies, eye),
+        |unit, at, allowance| {
+            let own = bodies.get(unit).map(|b| b.entity);
+            let delta = at - eye;
+            let distance = delta.length();
+            distance <= allowance
+                || !world
+                    .cast_ray_ignoring(eye, delta / distance, distance, me)
+                    .is_some_and(|wall| wall.distance < distance - allowance && wall.entity != own)
+        },
+    )
+}
+
+// Engine draws a body's label above it, smaller far away (world_labels.rs).
+fn click_nameplate(
+    world: &World,
+    size: Vec2,
+    ppp: f32,
+    cursor: Vec2,
+    targets: &[Pickable],
+    bodies: &Bodies,
+    eye: Vec3,
+) -> Option<Picked> {
     let plates: Vec<Plate> = targets
         .iter()
         .filter_map(|t| {

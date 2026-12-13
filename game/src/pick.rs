@@ -64,11 +64,76 @@ fn ray_segment(eye: Vec3, dir: Vec3, a: Vec3, b: Vec3) -> (f32, f32) {
     (t, (eye + dir * t).distance(a + ab * s))
 }
 
+impl Pickable {
+    fn mound(&self) -> (Vec3, f32) {
+        let r = (self.height_m * 0.45).max(self.radius_m).max(0.05);
+        (self.feet + Vec3::Y * r * 0.4, r)
+    }
+}
+
+/// Prefer direct hits and labels. Only a miss can borrow the extra space
+/// around a fallen body. `clear` checks the sightline to a point, allowing
+/// the given depth for the target itself.
+pub fn click(
+    eye: Vec3,
+    dir: Vec3,
+    max_m: f32,
+    bodies: &[Pickable],
+    nameplate: impl FnOnce() -> Option<Picked>,
+    clear: impl Fn(UnitId, Vec3, f32) -> bool,
+) -> Option<Picked> {
+    let dir = dir.try_normalize()?;
+    if let Some(hit) = ray(eye, dir, max_m, bodies) {
+        return if clear(hit.unit, eye + dir * hit.distance, 1.5) {
+            Some(hit)
+        } else {
+            nameplate()
+        };
+    }
+    if let Some(hit) = nameplate() {
+        return Some(hit);
+    }
+
+    // A flat ellipsoid covers outstretched limbs and a small animal's
+    // surroundings without making the air where it stood clickable.
+    let mut best = None;
+    let mut score = (f32::INFINITY, f32::INFINITY);
+    for b in bodies.iter().filter(|b| !b.alive) {
+        let (centre, r) = b.mound();
+        let width = r + (r * 0.8).clamp(0.35, 0.75);
+        let height = r.clamp(0.32, 0.6);
+        let centre = centre.min(b.feet + Vec3::Y * 0.35);
+        // Scale the space, not the ray parameter: t stays in world metres.
+        let scale = Vec3::new(1.0, width / height, 1.0);
+        let delta = (centre - eye) * scale;
+        let along = dir * scale;
+        let t = delta.dot(along) / along.length_squared();
+        if t <= 0.0 || t > max_m || centre.distance_squared(eye) > max_m * max_m {
+            continue;
+        }
+        let miss = (delta - along * t).length_squared() / (width * width);
+        // A ray just past the side of a wall must not reach behind it.
+        if miss <= 1.0
+            && (miss, t) < score
+            && clear(b.unit, eye + dir * t, 0.1)
+            && clear(b.unit, centre, 0.1)
+        {
+            score = (miss, t);
+            best = Some(Picked {
+                unit: b.unit,
+                alive: false,
+                distance: t,
+            });
+        }
+    }
+    best
+}
+
 /// The body the ray hits: a standing body is a capsule from feet to head,
 /// a dead one a mound at its feet. A living body wins over a corpse on the
 /// same ray (the gnoll standing over its dead packmate); otherwise the
 /// nearest wins.
-pub fn ray(eye: Vec3, dir: Vec3, max_m: f32, bodies: &[Pickable]) -> Option<Picked> {
+fn ray(eye: Vec3, dir: Vec3, max_m: f32, bodies: &[Pickable]) -> Option<Picked> {
     let dir = dir.try_normalize()?;
     let mut best: Option<Picked> = None;
     for b in bodies {
@@ -77,8 +142,7 @@ pub fn ray(eye: Vec3, dir: Vec3, max_m: f32, bodies: &[Pickable]) -> Option<Pick
             let top = (b.height_m - r).max(r);
             (b.feet + Vec3::Y * r, b.feet + Vec3::Y * top, r)
         } else {
-            let r = (b.height_m * 0.45).max(r);
-            let at = b.feet + Vec3::Y * r * 0.4;
+            let (at, r) = b.mound();
             (at, at, r)
         };
         let (t, d) = ray_segment(eye, dir, a, c);
@@ -217,6 +281,61 @@ mod tests {
             Some((1, false))
         );
         assert_eq!(ray(eye, Vec3::new(0.0, 0.0, 1.0), 80.0, &dead), None);
+    }
+
+    #[test]
+    fn a_corpse_click_reaches_legs_and_small_animals_but_stays_near_the_ground() {
+        let eye = Vec3::new(0.0, 1.6, 0.0);
+        let down = Vec3::new(0.0, -1.6, 9.0);
+        let pick = |dir, b| click(eye, dir, 80., &[b], || None, |_, _, _| true);
+        let fallen = body(1, 1.1, 9., false);
+        assert!(ray(eye, down, 80., &[fallen]).is_none());
+        assert_eq!(pick(down, fallen).unwrap().unit, 1);
+        assert_eq!(pick(Vec3::Z, fallen), None);
+        assert_eq!(pick(down, body(2, 1.9, 9., false)), None);
+        assert_eq!(pick(down, body(2, 1.1, 9., true)), None);
+        let rat = Pickable {
+            height_m: 0.3,
+            radius_m: 0.15,
+            ..body(3, 0.4, 9., false)
+        };
+        assert_eq!(pick(down, rat).unwrap().unit, 3);
+    }
+
+    #[test]
+    fn a_loose_corpse_click_never_wins_over_a_body_or_a_name() {
+        let eye = Vec3::Y * 0.25;
+        let edge = body(1, 1.1, 9., false);
+        let pick = |b, plate| {
+            click(eye, Vec3::Z, 80., &[edge, b], || plate, |_, _, _| true)
+                .unwrap()
+                .unit
+        };
+        for alive in [true, false] {
+            assert_eq!(pick(body(2, 0., 11., alive), None), 2);
+        }
+        let other = body(3, 0.9, 12., false);
+        assert_eq!(pick(other, None), 3, "closer to the cursor");
+        let label = Picked {
+            unit: 4,
+            alive: true,
+            distance: 19.,
+        };
+        assert_eq!(pick(other, Some(label)), 4);
+    }
+
+    #[test]
+    fn corpse_assist_respects_range_and_cover_at_the_cursor_and_the_body() {
+        let eye = Vec3::Y * 0.25;
+        let fallen = [body(1, 1.1, 9., false)];
+        let pick = |dir, range, clear: fn(UnitId, Vec3, f32) -> bool| {
+            click(eye, dir, range, &fallen, || None, clear)
+        };
+        assert!(pick(Vec3::Z, 10., |_, _, _| true).is_some());
+        assert_eq!(pick(Vec3::NEG_Z, 10., |_, _, _| true), None);
+        assert_eq!(pick(Vec3::Z, 8., |_, _, _| true), None);
+        assert_eq!(pick(Vec3::Z, 10., |_, at, _| at.x < 0.5), None);
+        assert_eq!(pick(Vec3::Z, 10., |_, at, _| at.x > 0.5), None);
     }
 
     #[test]
