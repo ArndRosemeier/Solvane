@@ -189,6 +189,12 @@
       "name": "The Unbound Index", "kind_name": "Haunted library", "plate": "concord_murals",
       "about": "Under the bell, leaves torn from the parish register turned in a slow circle. Each bore the name of a child born in the fen. I found the same date of death on every page.",
       "offset_m": [0.0, 2.45, 53.75], "found_m": 3.15, "xp": 275
+    },
+    {
+      "id": "duskhollow_tide", "dungeon": "duskhollow_keep",
+      "name": "The Drowned Register", "kind_name": "Tomb of the tithe", "plate": "living_veins",
+      "about": "Two small figures lie on the stone that divides the flood. Their names are on the library register. Beside each one, in the Baron's hand, someone has written Paid.",
+      "offset_m": [27.55, -19.95, -66.0], "found_m": 5.2, "xp": 285
     }
   ],
   "places": [

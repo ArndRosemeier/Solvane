@@ -25,7 +25,8 @@ impl Walk {
             .iter()
             .find(|p| p.id == solvane_game::dungeon::keep::SITE)
             .ok_or_else(|| bad("missing Keep"))?;
-        let bell = setting("SOLVANE_KEEP_BELL").as_deref() == Some("1");
+        let vault = setting("SOLVANE_KEEP_VAULT").as_deref() == Some("1");
+        let bell = vault || setting("SOLVANE_KEEP_BELL").as_deref() == Some("1");
         Ok(Self {
             origin: Vec2::from(p.at),
             court_y: land.height(p.at[0], p.at[1]),
@@ -36,7 +37,11 @@ impl Walk {
             done: false,
             sentry_states: BTreeSet::new(),
             bell,
-            procession: solvane_game::dungeon::keep::access::procession(bell),
+            procession: if vault {
+                solvane_game::dungeon::keep::access::vault_procession()
+            } else {
+                solvane_game::dungeon::keep::access::procession(bell)
+            },
             feast: bell || setting("SOLVANE_KEEP_FEAST").as_deref() == Some("1"),
             sentry: setting("SOLVANE_KEEP_WAKE").as_deref() == Some("1"),
         })
@@ -116,13 +121,34 @@ impl Walk {
         };
         let delta = Vec2::from(goal) - here;
         let mut arrived = delta.length() < 0.42;
-        let mut valid = self.elapsed - self.start < 9.;
+        let mut valid =
+            self.elapsed - self.start < if self.procession.len() > 38 { 15. } else { 9. };
         if arrived {
             if let Some(id) = fixture {
-                valid &= host.near_mechanism(who) == Some(id);
+                use solvane_game::dungeon::keep::access::{RELIQUARY, SLUICE};
+                if id == RELIQUARY
+                    && !host.sluice().revealed()
+                    && host.sluice().active()
+                    && self.elapsed - self.start < 40.
+                {
+                    host.apply_intent(
+                        who,
+                        Intent::Move {
+                            forward: 0.,
+                            right: 0.,
+                        },
+                    );
+                    return;
+                }
+                valid = (valid || (id == RELIQUARY && self.elapsed - self.start < 40.))
+                    && host.near_mechanism(who) == Some(id);
                 if valid {
                     host.apply_intent(who, Intent::Interact(id.into()));
-                    valid &= host.mechanism_open(id);
+                    valid &= if id == SLUICE {
+                        host.sluice().active()
+                    } else {
+                        host.mechanism_open(id)
+                    };
                 }
             }
         }

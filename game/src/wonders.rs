@@ -650,13 +650,14 @@ impl PreparedWonders {
         file: &WondersFile,
         site: &crate::dungeon::keep::SiteRules,
     ) -> Result<Self, String> {
-        let (origin, cover) = site.wonder_frame();
+        let (origin,_) = site.wonder_frame(Vec3::ZERO);
         let id = crate::dungeon::keep::SITE;
         for w in &file.built_sites {
             if w.dungeon != id {
                 return Err(format!("unknown built dungeon {}", w.dungeon));
             }
-            let centre = origin + Vec3::from_array(w.offset_m);
+            let (centre,cover) = site.wonder_frame(Vec3::from_array(w.offset_m));
+            self.built.insert(w.id.clone(),cover);
             if let Some(s) = &w.wisps {
                 let swarm = Swarm::new(Drifter::Wisp, centre)
                     .look(LivingLook::wisp(col(s.color)))
@@ -679,7 +680,6 @@ impl PreparedWonders {
                 found_m: w.found_m,
             });
         }
-        self.built.insert(id.into(), cover);
         Ok(self)
     }
 }
@@ -2168,7 +2168,7 @@ impl Wonders {
             .iter()
             .filter(|s| !known.contains(&s.id) && s.centre.distance(eye) <= s.found_m)
             .filter(|s| {
-                if let Some(cover) = self.built.get(&s.dungeon) {
+                if let Some(cover) = self.built.get(&s.id) {
                     return !cover.blocks(eye, s.centre);
                 }
                 self.warrens
@@ -2244,8 +2244,8 @@ mod tests {
         let props_root = default_props_dir();
         let file = WondersFile::load(&data).unwrap();
         assert_eq!(file.places.len(), 14, "3 Gnollcrag + 8 Starter Hollows + 3 Mid-Level Delves");
-        assert_eq!(file.built_sites.len(), 3);
-        assert_eq!(file.total_places(), 17);
+        assert_eq!(file.built_sites.len(), 4);
+        assert_eq!(file.total_places(), 18);
 
         // Validate phantom_stars WGSL compiles through Engine's naga validator.
         phantom_stars_material().check().unwrap();
