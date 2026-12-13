@@ -504,8 +504,18 @@ fn pin_faction_matrix_gives_the_bibles_tiers() {
         tier(&r, "human", "warrior", None, "valenport_guard"),
         "warmly"
     );
+    // The local watch grants passage. The underlying race matrix and
+    // other factions sharing that column keep the original reaction.
+    assert_eq!(
+        r.factions.race_start["umbral"]["valenport_guard"],
+        "scowling"
+    );
     assert_eq!(
         tier(&r, "umbral", "rogue", None, "valenport_guard"),
+        "dubiously"
+    );
+    assert_eq!(
+        tier(&r, "umbral", "rogue", None, "oakhaven_militia"),
         "scowling"
     );
     assert_eq!(

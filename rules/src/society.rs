@@ -91,8 +91,10 @@ pub struct ClassMod {
 #[serde(deny_unknown_fields)]
 pub(crate) struct LocalStart {
     race: String,
-    class: String,
+    classes: Vec<String>,
     deities: Vec<Option<String>>,
+    /// Last 0.xxx release that used these original scores.
+    through: u16,
     factions: BTreeMap<String, RevisedStart>,
 }
 
@@ -100,25 +102,25 @@ pub(crate) struct LocalStart {
 #[serde(deny_unknown_fields)]
 struct RevisedStart {
     // Historical baseline, independent of later edits to class or deity data.
-    through_0_311: f32,
+    original: f32,
     value: f32,
 }
 
 impl LocalStart {
     fn matches(&self, race: &str, class: &str, deity: Option<&str>) -> bool {
         self.race == race
-            && self.class == class
+            && self.classes.iter().any(|c| c == class)
             && self.deities.iter().any(|d| d.as_deref() == deity)
     }
 
     /// True if this start applies, even if every standing has since moved.
-    pub(crate) fn update_original(&self, c: &mut crate::save::CharacterSave) -> bool {
-        if !self.matches(&c.people, &c.class, c.deity.as_deref()) {
+    pub(crate) fn update_original(&self, c: &mut crate::save::CharacterSave, release: u16) -> bool {
+        if release > self.through || !self.matches(&c.people, &c.class, c.deity.as_deref()) {
             return false;
         }
         for (id, start) in &self.factions {
             if let Some(v) = c.standing.get_mut(id) {
-                if *v == start.through_0_311 {
+                if *v == start.original {
                     *v = start.value;
                 }
             }
@@ -528,29 +530,34 @@ impl Rules {
         }
         let mut seen = std::collections::BTreeSet::new();
         for s in &fx.local_starts {
-            if !self.classes_of(&s.race)?.contains(&s.class) {
-                return e(format!("local_starts: {} cannot be {}", s.race, s.class));
+            if s.classes.is_empty() || s.deities.is_empty() || s.factions.is_empty() {
+                return e("local_starts: empty class, deity or faction list".into());
             }
-            let allowed = self.deities_of(&s.race, &s.class)?;
-            for d in &s.deities {
-                if !allowed.contains(d) {
-                    return e(format!(
-                        "local_starts: invalid deity {d:?} for {} {}",
-                        s.race, s.class
-                    ));
+            for class in &s.classes {
+                if !self.classes_of(&s.race)?.contains(class) {
+                    return e(format!("local_starts: {} cannot be {}", s.race, class));
                 }
-                for (id, start) in &s.factions {
-                    known(id, "local_starts")?;
-                    if !seen.insert((&s.race, &s.class, d, id)) {
+                let allowed = self.deities_of(&s.race, class)?;
+                for d in &s.deities {
+                    if !allowed.contains(d) {
                         return e(format!(
-                            "local_starts: duplicate starting standing for {id}"
+                            "local_starts: invalid deity {d:?} for {} {}",
+                            s.race, class
                         ));
                     }
-                    for v in [start.through_0_311, start.value] {
-                        if !(fx.range.min..=fx.range.max).contains(&v) {
+                    for (id, start) in &s.factions {
+                        known(id, "local_starts")?;
+                        if !seen.insert((&s.race, class, d, id)) {
                             return e(format!(
-                                "local_starts: {id} standing {v} outside faction range"
+                                "local_starts: duplicate starting standing for {id}"
                             ));
+                        }
+                        for v in [start.original, start.value] {
+                            if !(fx.range.min..=fx.range.max).contains(&v) {
+                                return e(format!(
+                                    "local_starts: {id} standing {v} outside faction range"
+                                ));
+                            }
                         }
                     }
                 }
