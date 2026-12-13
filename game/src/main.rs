@@ -3210,7 +3210,7 @@ fn prepare_play(
                 sounds.add_emitter("travel_node", Vec3::new(x, continent.height(x, z) + 1.5, z));
             }
             if let Some(plan) = keep_plan.take() {
-                for &fire in plan.fires() {
+                for fire in plan.fires() {
                     sounds.add_emitter("campfire", fire);
                 }
                 gatehouse = Some(plan.spawn(world, &host)?);

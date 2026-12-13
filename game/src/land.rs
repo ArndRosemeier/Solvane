@@ -725,6 +725,9 @@ pub fn game_continent(data: &Path, area: Arc<Area>, cell_m: f32) -> EngineResult
         )
         .map_err(|e| EngineError::InvalidValue(e.to_string()))?;
         warrens.extend(delves.into_iter().map(Arc::new));
+        if let Some(site) = crate::dungeon::keep::Site::find(&land) {
+            warrens.push(Arc::new(site.crypt()?));
+        }
     }
     Ok(land.with_dungeons(warrens))
 }

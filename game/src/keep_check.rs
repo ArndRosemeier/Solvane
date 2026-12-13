@@ -1,4 +1,4 @@
-//! SOLVANE_DEMO=keep python <Engine>/tools/verify.py solvane_game --manifest-path Cargo.toml --frames 2300
+//! SOLVANE_DEMO=keep python <Engine>/tools/verify.py solvane_game --manifest-path Cargo.toml --frames 4400
 //! Start outside the portcullis. Walk the actual controller, no warps or jumps.
 use super::*;
 
@@ -45,15 +45,24 @@ impl Walk {
         }
         let [x, y, z] = host.player(who).unwrap().feet;
         let here = Vec2::new(x, z) - self.origin;
+        use solvane_game::dungeon::keep::crypt::{BALCONY, CELL, COURT_X, DEPTH, ENTRY_X};
         let goals = [
             [0., -7.],
             [0., -15.],
             [-12., -15.],
             [-13.05, -1.65],
             [0., 0.],
-            [11., 7.],
-            [11., 15.9],
-            [11., 7.],
+            [COURT_X, 7.],
+            [COURT_X, 15.95],
+            [ENTRY_X, 15.95],
+            [ENTRY_X, -6.45],
+            [ENTRY_X, -29.],
+            [ENTRY_X, CELL],
+            [ENTRY_X, -29.],
+            [ENTRY_X, -6.45],
+            [ENTRY_X, 15.95],
+            [COURT_X, 15.95],
+            [COURT_X, 7.],
             [3., -3.1],
             [0., -3.1],
             [0., -15.],
@@ -80,12 +89,16 @@ impl Walk {
         }
         if arrived && self.leg == 6 {
             world.report("keep_gallery_rise_m", y - self.court_y);
-            valid &= (y - self.court_y - 2.4).abs() < 0.12;
+            valid &= (y - self.court_y - BALCONY).abs() < 0.12;
         }
-        if arrived && self.leg == 7 {
+        if arrived && self.leg == 10 {
+            world.report("keep_crypt_depth_m", self.court_y - y);
+            valid &= (y - self.court_y - DEPTH).abs() < 0.3;
+        }
+        if arrived && self.leg == 15 {
             valid &= (y - self.court_y).abs() < 0.35;
         }
-        if arrived && self.leg == 8 {
+        if arrived && self.leg == 16 {
             if let Some(id) = host.near_mechanism(who).map(str::to_owned) {
                 host.apply_intent(who, Intent::Interact(id.clone()));
                 valid &= host.mechanism_open(&id);

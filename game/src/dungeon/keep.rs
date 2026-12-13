@@ -6,6 +6,7 @@ use engine::prelude::*;
 use engine::settlement::solids::SolidBox;
 use solvane_areas::continent::Continent;
 
+pub mod crypt;
 mod stone;
 use stone::Builder;
 
@@ -59,7 +60,8 @@ pub struct Plan {
     gate: PreparedMesh,
     lever: PreparedMesh,
     fittings: PreparedMesh,
-    fires: Vec<Vec3>,
+    fires: Vec<(Vec3, bool)>,
+    stair_doors: Vec<[Vec3; 4]>,
     rules: SiteRules,
 }
 
@@ -116,12 +118,13 @@ impl Plan {
             lever: stone::lever()?.prepare(),
             fittings: b.fittings.prepare(),
             fires: b.fires,
+            stair_doors: b.stair_doors,
             rules: SiteRules { at, cover },
         })
     }
 
-    pub fn fires(&self) -> &[Vec3] {
-        &self.fires
+    pub fn fires(&self) -> impl Iterator<Item = Vec3> + '_ {
+        self.fires.iter().map(|f| f.0)
     }
 
     pub fn rules(&self) -> SiteRules {
@@ -165,12 +168,37 @@ impl Plan {
             20.,
             9.,
         ))?;
-        for fire in self.fires {
+        let stair = world.add_room(Room::new(
+            at + Vec3::new(crypt::ENTRY_X, -1.7, 3.2),
+            Vec3::new(2.1, 9.45, 11.15),
+        ))?;
+        for corners in self.stair_doors {
+            world.add_opening(Opening::door(stair, None, corners), true)?;
+            if corners[0].z > at.z {
+                world.add_rain_breach(
+                    RainBreach::new(
+                        (corners[0] + corners[1]) * 0.5 + Vec3::Y * 1.35,
+                        -Vec3::Z,
+                        Vec2::new(3.7, 2.7),
+                    )
+                    .strength(0.35),
+                )?;
+            }
+        }
+        world.add_lamp(
+            Lamp::point(
+                at + Vec3::new(crypt::ENTRY_X, crypt::DEPTH + 2., crypt::CELL - 3.),
+                rgb(154, 133, 248),
+                12.,
+                8.,
+            )
+            .shadows(false),
+        )?;
+        for (fire, shadow) in self.fires {
             // The high wall sconces only light the handles and immediate
             // path. Reserve shadow maps for the pair of approach braziers.
-            let sconce = fire.y - at.y > 2.2;
             let flame = Lamp::fire(fire + Vec3::Y * 0.4);
-            world.add_lamp(if sconce {
+            world.add_lamp(if !shadow {
                 flame.range(5.).intensity(7.).shadows(false)
             } else {
                 flame.range(12.).intensity(13.)
@@ -259,6 +287,7 @@ mod tests {
         let eyes = |x, z| at + Vec3::new(x, 1.55, z);
         let cover = &plan.rules.cover;
         assert_eq!(plan.openings.len(), 2);
+        assert_eq!(plan.stair_doors.len(), 2);
         assert!(cover.blocks(eyes(6., -14.), eyes(6., 0.)));
         assert!(!cover.blocks(eyes(0., -14.), eyes(0., 0.)));
         assert!(!cover.blocks(eyes(-12., -14.), eyes(-12., 0.)));
