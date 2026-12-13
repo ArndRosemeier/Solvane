@@ -6252,11 +6252,13 @@ fn prepare_play(
         if character.is_some() {
             // Only intercept close once this character is in the world and can be saved.
             world.set_handle_close(!demo && !front_demo);
-            let close = world.take_close_requested();
-            let autosave = since_save >= rules.session.save.autosave_seconds;
-            let mut save_now = autosave;
+            let request = automatic_save(
+                world.take_close_requested(), since_save, rules.session.save.autosave_seconds,
+            );
+            let autosave = matches!(request, Some(MenuPick::Save));
+            let mut save_now = false;
             let mut leave = None;
-            if paused || close {
+            if paused || request.is_some() {
                 let line = match &session {
                     Session::Solo => None,
                     Session::Hosting(_) if companion => Some(format!("Local party  ·  {} travelling", host.players().count())),
@@ -6269,8 +6271,8 @@ fn prepare_play(
                 let invite = matches!(session, Session::Solo);
                 let local_ready = (invite && in_process) || (companion && coop_code.is_some());
                 // Settings open over the menu; Done (or Escape) comes back to it.
-                let pick = if close {
-                    Some(MenuPick::Quit)
+                let pick = if request.is_some() {
+                    request
                 } else if roster.open {
                     roster.draw(frame, &menu_skin, now, companion,
                         host.players().count() >= rules.session.party.max_players as usize)
@@ -6541,6 +6543,27 @@ enum MenuPick {
     Save,
     ToMenu,
     Quit,
+}
+
+/// Automatic saves use the same path as the menu. A fight anywhere in the
+/// world must never suppress a checkpoint. Close wins if both are due.
+fn automatic_save(close: bool, elapsed: f32, interval: f32) -> Option<MenuPick> {
+    if close {
+        Some(MenuPick::Quit)
+    } else if elapsed >= interval {
+        Some(MenuPick::Save)
+    } else {
+        None
+    }
+}
+
+#[test]
+fn closing_always_requests_save_and_quit_even_between_checkpoints() {
+    assert!(automatic_save(false, 59.9, 60.).is_none());
+    assert!(matches!(automatic_save(false, 60., 60.), Some(MenuPick::Save)));
+    for elapsed in [0., 1., 60., 61.] {
+        assert!(matches!(automatic_save(true, elapsed, 60.), Some(MenuPick::Quit)));
+    }
 }
 
 /// The game menu (Escape): a narrow glass panel over the dimmed world.
