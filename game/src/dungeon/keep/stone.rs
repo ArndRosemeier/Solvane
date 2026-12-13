@@ -1,5 +1,6 @@
 use super::*;
 pub(super) mod hall;
+pub(super) mod library;
 use crate::towns::landmarks::beam;
 
 const IRON: [u8; 3] = [69, 65, 58];
@@ -16,6 +17,8 @@ pub(super) struct Builder {
     pub(super) openings: Vec<[Vec3; 4]>,
     pub(super) fittings: Mesh,
     pub(super) banquet_detail: Mesh,
+    pub(super) library_detail: Mesh,
+    pub(super) library_door: Option<[Vec3; 4]>,
     pub(super) fires: Vec<(Vec3, bool)>,
     pub(super) stair_doors: Vec<[Vec3; 4]>,
     detail: Mesh,
@@ -34,6 +37,8 @@ impl Builder {
             openings: vec![],
             fittings: Mesh::new(),
             banquet_detail: Mesh::new(),
+            library_detail: Mesh::new(),
+            library_door: None,
             fires: vec![],
             stair_doors: vec![],
             detail: Mesh::new(),
@@ -211,6 +216,7 @@ impl Builder {
         self.stables()?;
         self.undercroft()?;
         self.banquet()?;
+        self.library()?;
         self.detail.add_box(
             LEVER + Vec3::new(0., 1.25, -0.14),
             [0.52, 0.76, 0.23],
@@ -229,7 +235,7 @@ impl Builder {
         let x = EAST.foot.x;
         for f in [COURT, EAST] {
             self.set(
-                Architecture::stair(f.width, f.rise, f.run(), f.steps, &self.cut, self.seed)?,
+                Architecture::stair(f.width, f.rise, f.run(), f.steps(), &self.cut, self.seed)?,
                 f.foot,
                 0.,
                 false,

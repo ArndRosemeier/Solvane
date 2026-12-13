@@ -132,6 +132,31 @@
           ]
         },
         {
+          "id": "duskhollow_index",
+          "name": "The unquiet index",
+          "at": [2150, 1898],
+          "mobs": [
+            { "creature": "haunted_tome", "level": 20, "at": [-2.3, 0], "yaw_deg": 135 },
+            { "creature": "haunted_tome", "level": 21, "at": [2.3, 3], "yaw_deg": 205 }
+          ]
+        },
+        {
+          "id": "duskhollow_choir",
+          "name": "The broken choir",
+          "at": [2144, 1911],
+          "mobs": [
+            { "creature": "weeping_banshee", "level": 22, "yaw_deg": 160 }
+          ]
+        },
+        {
+          "id": "duskhollow_weeping_bell",
+          "name": "The Weeping Bell",
+          "at": [2150, 1910],
+          "mobs": [
+            { "creature": "lady_isolde", "level": 23, "yaw_deg": 180 }
+          ]
+        },
+        {
           "id": "duskhollow_silver_watch",
           "name": "The silver watch",
           "at": [2154.3, 1873],

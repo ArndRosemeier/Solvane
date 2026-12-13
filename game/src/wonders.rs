@@ -44,25 +44,33 @@ pub struct WondersFile {
     pub kinds: BTreeMap<String, WonderKind>,
     pub places: Vec<WonderPlace>,
     #[serde(default)]
-    built_wisps: Vec<BuiltWisps>,
+    built_sites: Vec<BuiltSite>,
 }
 
-/// A stable, built room already has floors. Distances are local metres.
+/// Built rooms may provide their own spectacle (a toast or suspended books).
+/// A wisp swarm is optional. Distances are local metres.
 #[derive(Deserialize, Clone, Debug)]
 #[serde(deny_unknown_fields)]
-struct BuiltWisps {
+struct BuiltSite {
     id: String,
     dungeon: String,
     name: String,
     plate: String,
     about: String,
+    kind_name: String,
     offset_m: [f32; 3],
+    found_m: f32,
+    xp: f32,
+    wisps: Option<BuiltWisps>,
+}
+
+#[derive(Deserialize, Clone, Debug)]
+#[serde(deny_unknown_fields)]
+struct BuiltWisps {
     reach_m: [f32; 3],
     lead_m: [f32; 3],
     color: [u8; 3],
     count: u32,
-    found_m: f32,
-    xp: f32,
     seed: u64,
 }
 
@@ -414,13 +422,13 @@ impl WondersFile {
                 return Err(format!("wonders.json: {} twice", pl.id));
             }
         }
-        for pl in &f.built_wisps {
+        for pl in &f.built_sites {
             if !ids.insert(&pl.id)
                 || !f.kinds.contains_key(&pl.plate)
-                || pl.count == 0
+                || pl.kind_name.trim().is_empty()
                 || pl.found_m <= 0.
                 || pl.xp < 0.
-                || pl.reach_m.iter().any(|r| *r <= 0.)
+                || pl.wisps.as_ref().is_some_and(|s| s.count == 0 || s.reach_m.iter().any(|r| *r <= 0.))
             {
                 return Err(format!("invalid built Wonder {}", pl.id));
             }
@@ -430,7 +438,7 @@ impl WondersFile {
 
     /// Total number of wonder sites in the file (carved places + built sites).
     pub fn total_places(&self) -> usize {
-        self.places.len() + self.built_wisps.len()
+        self.places.len() + self.built_sites.len()
     }
 
     /// `(dungeon_id, chamber_id)` pairs where default chamber braziers should
@@ -644,25 +652,26 @@ impl PreparedWonders {
     ) -> Result<Self, String> {
         let (origin, cover) = site.wonder_frame();
         let id = crate::dungeon::keep::SITE;
-        for w in &file.built_wisps {
+        for w in &file.built_sites {
             if w.dungeon != id {
                 return Err(format!("unknown built dungeon {}", w.dungeon));
             }
             let centre = origin + Vec3::from_array(w.offset_m);
-            let swarm = Swarm::new(Drifter::Wisp, centre)
-                .look(LivingLook::wisp(col(w.color)))
-                .reach(Vec3::from_array(w.reach_m))
-                .count(w.count)
-                .lamps(w.count.min(2))
-                .seed(w.seed)
-                .lead_to(Some(origin + Vec3::from_array(w.lead_m)));
-            self.swarms
-                .push(swarm.prepare().map_err(|e| e.to_string())?);
+            if let Some(s) = &w.wisps {
+                let swarm = Swarm::new(Drifter::Wisp, centre)
+                    .look(LivingLook::wisp(col(s.color)))
+                    .reach(Vec3::from_array(s.reach_m))
+                    .count(s.count)
+                    .lamps(s.count.min(2))
+                    .seed(s.seed)
+                    .lead_to(Some(origin + Vec3::from_array(s.lead_m)));
+                self.swarms.push(swarm.prepare().map_err(|e| e.to_string())?);
+            }
             self.sites.push(Site {
                 id: w.id.clone(),
                 name: w.name.clone(),
                 kind: w.plate.clone(),
-                kind_name: "Stable wisps".into(),
+                kind_name: w.kind_name.clone(),
                 about: w.about.clone(),
                 xp: w.xp,
                 dungeon: w.dungeon.clone(),
@@ -2235,8 +2244,8 @@ mod tests {
         let props_root = default_props_dir();
         let file = WondersFile::load(&data).unwrap();
         assert_eq!(file.places.len(), 14, "3 Gnollcrag + 8 Starter Hollows + 3 Mid-Level Delves");
-        assert_eq!(file.built_wisps.len(), 1, "Duskhollow Keep's The Last Reins");
-        assert_eq!(file.total_places(), 15);
+        assert_eq!(file.built_sites.len(), 3);
+        assert_eq!(file.total_places(), 17);
 
         // Validate phantom_stars WGSL compiles through Engine's naga validator.
         phantom_stars_material().check().unwrap();

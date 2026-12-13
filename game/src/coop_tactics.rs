@@ -322,6 +322,24 @@ impl Plan {
         out.push(Intent::UseAbility(id.to_owned()));
         stationary
     }
+    /// Follow the mirror's installed cover and gate state. A nearby corner
+    /// is a steering point, never a reason to stop at formation distance.
+    pub(super) fn waypoint(self, h: &mut Host, seat: PlayerId, travel: &Travel) -> (Pos, f32) {
+        let (goal, near) = self.goal(h, seat, travel);
+        let p = h.player(seat).unwrap();
+        let from = p.feet;
+        let unit = p.unit;
+        if from == goal {
+            return (goal, near);
+        }
+        let corner = h.route_steer(unit, from, goal);
+        if corner == goal {
+            (goal, near)
+        } else {
+            (corner, 0.0)
+        }
+    }
+
     /// Approach from this seat's side instead of piling onto the leader.
     /// A caster already in danger falls back toward the party, never into
     /// unexplored ground beyond the fight.
@@ -342,7 +360,13 @@ impl Plan {
             leader.feet[2] - yaw.cos() * back - yaw.sin() * side * 2.0,
         ];
         match self {
-            Self::Follow if travel.following() => (formation, 1.0),
+            Self::Follow if travel.following() => {
+                if h.clear_offset(leader.feet, formation) {
+                    (formation, 1.0)
+                } else {
+                    (leader.feet, 1.2)
+                }
+            }
             Self::Attack(t) => {
                 let sheet = f.unit(p.unit).sheet();
                 let enemy = f.unit(t).pos();
@@ -428,6 +452,39 @@ mod tests {
     fn scout(h: &mut Host, z: f32, camp: usize) -> UnitId {
         h.spawn_mob("redjaw_scout", 7, [0., 0., z], 0., camp, 0)
             .unwrap()
+    }
+
+    #[test]
+    fn a_guest_routes_around_a_wall_but_respects_wait() {
+        use crate::host::BuiltCover;
+        use engine::settlement::solids::SolidBox;
+        let (mut h, _, _, _) = party("wizard");
+        h.put_player(PlayerId(0), [2., 0., 5.], 0.);
+        h.put_player(SEAT, [0., 0., -3.], 0.);
+        let mut guest = mirror(&h, &Publisher::new().snapshot(&h, 0.));
+        guest.install_built_cover(BuiltCover::new(
+            vec![SolidBox {
+                center: [0., 1.5, 0.],
+                half: [2., 1.5, 0.4],
+                yaw_deg: 0.,
+                pitch_deg: 0.,
+            }],
+            0.,
+        ));
+        let mut travel = Travel::default();
+        let mut goal = [0.; 3];
+        for _ in 0..10 {
+            goal = Plan::Follow.waypoint(&mut guest, SEAT, &travel).0;
+            if goal[0].abs() > 2. {
+                break;
+            }
+        }
+        assert!(goal[0].abs() > 2., "straight into the wall: {goal:?}");
+        travel.hear("Ava", "Ava, wait here").unwrap();
+        assert_eq!(
+            Plan::Follow.waypoint(&mut guest, SEAT, &travel).0,
+            guest.player(SEAT).unwrap().feet
+        );
     }
 
     #[test]

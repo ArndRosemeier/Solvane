@@ -162,6 +162,26 @@ fn malrik_six_places_laid_is_the_second_ride_and_pays_once() {
 }
 
 #[test]
+fn isolde_follows_malrik_and_pays_once() {
+    let (r, b) = (rules(), book());
+    let mut log = QuestLog::default();
+    let (giver, quest) = ("hester_fenn", "six_familiar_voices");
+    assert!(b.can_take(&log, quest, 23).is_err());
+    log.done.insert("six_places_laid".into());
+    assert_eq!(b.can_take(&log, quest, 20), Err(QuestRefusal::TooLow(21)));
+    let offer = b.say(r, &mut log, giver, "tower bell", &me(23)).unwrap();
+    assert_eq!(offer.offer.as_deref(), Some(quest));
+    b.accept(&mut log, quest, 23).unwrap();
+    assert!(b.on_kill(&mut log, "haunted_tome").is_empty());
+    b.on_kill(&mut log, "lady_isolde");
+    let done = b.hail(r, &mut log, giver, &me(23)).unwrap();
+    assert!(matches!(done.news.first(), Some(News::Completed { reward, .. })
+        if reward.xp > 0.0 && reward.coin > 0));
+    assert!(b.can_take(&log, quest, 23).is_err());
+    assert!(b.hail(r, &mut log, giver, &me(23)).unwrap().news.is_empty());
+}
+
+#[test]
 fn a_quest_thing_drops_only_for_its_step_and_counts_in_the_bags() {
     let b = book();
     let mut log = QuestLog::default();

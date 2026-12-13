@@ -12,6 +12,7 @@ mod stone;
 use stone::Builder;
 
 pub const SITE: &str = "duskhollow_keep";
+const LIBRARY_X: f32 = 7.8;
 const GATE: &str = "duskhollow_keep/portcullis";
 const TOWER: Vec3 = Vec3::new(-15., 0., 13.5);
 const ENTRY: Vec3 = Vec3::new(0., 0., -10.);
@@ -34,7 +35,7 @@ impl Site {
     /// and grass both use this footprint, including the path to the postern.
     pub(crate) fn paving(self, x: f32, z: f32) -> f32 {
         let p = Vec2::new(x - self.0.x, z - self.0.z);
-        if p.x.abs() > 21. || !(-34. ..=43.).contains(&p.y) {
+        if p.x.abs() > 21. || !(-34. ..=67.).contains(&p.y) {
             return 0.;
         }
         let lane = |cx: f32, cz: f32, rx: f32, rz: f32| {
@@ -50,10 +51,11 @@ impl Site {
             .max(yard * 0.86)
             .max(stairwell)
             .max(lane(0., 29.5, 12.5, 12.))
+            .max(lane(0., 53., 11.5, 12.5))
     }
 
     pub(crate) fn clear(self, x: f32, z: f32) -> bool {
-        (x - self.0.x).abs() < 22. && (-16. ..44.).contains(&(z - self.0.z))
+        (x - self.0.x).abs() < 22. && (-16. ..67.).contains(&(z - self.0.z))
     }
 }
 
@@ -66,6 +68,8 @@ pub struct Plan {
     joinery: access::Joinery,
     fittings: PreparedMesh,
     banquet_detail: PreparedMesh,
+    library_detail: PreparedMesh,
+    library_door: [Vec3; 4],
     fires: Vec<(Vec3, bool)>,
     stair_doors: Vec<[Vec3; 4]>,
     rules: SiteRules,
@@ -95,7 +99,7 @@ impl Plan {
             .0;
         let mut b = Builder::new(at)?;
         b.court()?;
-        let cover = BuiltCover::new(
+        let cover = BuiltCover::stepped(
             b.solids
                 .iter()
                 .map(|(p, h)| SolidBox {
@@ -106,6 +110,7 @@ impl Plan {
                 })
                 .collect(),
             at.y,
+            |x, z| Site(at).stair_floor([x, at.y - 12., z]).unwrap_or(at.y),
         );
         Ok(Self {
             at,
@@ -115,6 +120,8 @@ impl Plan {
             joinery: access::Joinery::prepare(at)?,
             fittings: b.fittings.prepare(),
             banquet_detail: b.banquet_detail.prepare(),
+            library_detail: b.library_detail.prepare(),
+            library_door: b.library_door.expect("hall connects to library"),
             fires: b.fires,
             stair_doors: b.stair_doors,
             rules: SiteRules { at, cover },
@@ -235,6 +242,46 @@ impl Plan {
                 )?;
             }
         }
+        let library = world.add_room(Room::new(
+            at + Vec3::new(0., 9.2, 52.75),
+            Vec3::new(10.5, 9.35, 11.95),
+        ))?;
+        world.add_opening(Opening::door(hall, Some(library), self.library_door), true)?;
+        let books = world.place_prepared(self.library_detail, Place::new(at.x, at.y, at.z))?;
+        world.set_room(books, Some(library))?;
+        for aperture in stone::library::windows().chain([stone::library::BREACH]) {
+            world.add_opening(Opening::door(library, None, aperture.map(|v| v + at)), true)?;
+            let center = aperture.iter().copied().sum::<Vec3>() * 0.25;
+            let roof = aperture == stone::library::BREACH;
+            if roof || (center.x < -10. && (center.z - 53.).abs() < 0.1) {
+                let into = if roof { -Vec3::Y } else { Vec3::X };
+                let size = Vec2::new(
+                    aperture[0].distance(aperture[1]),
+                    aperture[1].distance(aperture[2]),
+                );
+                world.add_rain_breach(
+                    RainBreach::new(at + center, into, size * 0.74).strength(0.55),
+                )?;
+            }
+        }
+        // Short pools of candlelight keep book spines legible without lifting the whole room.
+        for x in [-4., 4.] {
+            for (height, z) in [(2.6, 49.05), (7.1, 58.05)] {
+                world.add_lamp(
+                    Lamp::point(at + Vec3::new(x, height, z), rgb(255, 176, 98), 6., 4.7)
+                        .shadows(false),
+                )?;
+            }
+        }
+        world.add_lamp(
+            Lamp::point(
+                at + stone::library::MOUTH - Vec3::Y,
+                rgb(142, 195, 255),
+                18.,
+                11.,
+            )
+            .shadows(false),
+        )?;
         for (xyz, cool) in [
             ([0., 2.4, 24.5], false),
             ([0., 2.65, 32.8], false),
@@ -257,6 +304,10 @@ impl Plan {
         world.add_opening(Opening::door(hall, None, access::LOW.corners(at)), true)?;
         Ok(Gatehouse {
             parts: self.joinery.spawn(world, host)?,
+            bell_keeper: host
+                .mobs()
+                .find(|m| m.creature == "lady_isolde")
+                .map(|m| m.unit),
             high,
             open,
         })
@@ -266,6 +317,7 @@ impl Plan {
 /// Mutate only via Gatehouse::sync after a host update.
 pub struct Gatehouse {
     parts: Vec<access::Mounted>,
+    bell_keeper: Option<solvane_rules::UnitId>,
     high: OpeningId,
     open: bool,
 }
@@ -273,6 +325,18 @@ pub struct Gatehouse {
 impl Gatehouse {
     pub fn sync(&mut self, world: &mut World, host: &Host) -> EngineResult<()> {
         world.set_glow_channel(stone::hall::TOAST, stone::hall::pulse(host.time_s()), None)?;
+        let fight = host.fight();
+        let toll = self
+            .bell_keeper
+            .and_then(|id| host.mob(id))
+            .filter(|m| m.creature == "lady_isolde" && m.dead_since.is_none())
+            .and_then(|m| fight.unit(m.unit).cast_bar(fight.time()))
+            .filter(|(ab, ..)| ab.id == "tolling_bell")
+            .map_or(0.12, |(_, _, elapsed, duration)| {
+                let t = (elapsed / duration.max(0.01)).clamp(0., 1.);
+                0.45 + 3.8 * t * t
+            });
+        world.set_glow_channel(stone::library::TOLL, toll, None)?;
         for part in &mut self.parts {
             part.sync(world, host)?;
         }
@@ -334,13 +398,66 @@ mod tests {
                 let z = camp.at[1] + m.at[1];
                 if z > at.z + 18.65 {
                     let home = towns.camp_floor(x, z, camp.y).unwrap();
-                    assert!((home - at.y - 0.04).abs() < 0.002, "{}: {home}", m.creature);
+                    let expected = if z >= at.z + 55. { 4.54 } else { 0.04 };
+                    assert!(
+                        (home - at.y - expected).abs() < 0.002,
+                        "{}: {home}",
+                        m.creature
+                    );
+                    let toes = Vec3::new(x, home, z);
+                    assert!(
+                        !plan
+                            .rules
+                            .cover
+                            .blocks(toes + Vec3::Y * 0.25, toes + Vec3::Y * 1.9),
+                        "{} in solid",
+                        m.creature
+                    );
                     assert_eq!(home, towns.body_y([x, home, z], 1.7));
                     checked += 1;
                 }
             }
         }
-        assert_eq!(checked, 3, "the steward and both members of the watch");
+        assert_eq!(checked, 7, "the banquet and library camps");
+        // A point sample alone cannot tell if a companion's leading edge
+        // collides with a higher tread. Exercise the live body mover both ways.
+        let mut physics = World::new();
+        for &(place, half) in &plan.solids {
+            physics.add_collider_box(place, half).unwrap();
+        }
+        for x in [-7.5, 7.5] {
+            for stride in [0.05, 0.12, 0.20] {
+                for dir in [1., -1.] {
+                    let bottom = at + Vec3::new(x, 0.04, 44.);
+                    let top = at + Vec3::new(x, 4.54, 56.);
+                    let (mut feet, end) = if dir > 0. {
+                        (bottom, top)
+                    } else {
+                        (top, bottom)
+                    };
+                    for _ in 0..300 {
+                        if (end.z - feet.z) * dir <= 0. {
+                            break;
+                        }
+                        let (mut next, _) = crate::land::walk_body(
+                            &physics,
+                            feet,
+                            [0., 0., dir * 4.],
+                            stride / 4.,
+                            crate::land::BODY_RADIUS_M,
+                        );
+                        next.y = towns.body_y([next.x, feet.y, next.z], 1.7);
+                        assert!((next.y - feet.y).abs() <= 0.65);
+                        feet = next;
+                    }
+                    assert!(
+                        feet.distance(end) < 0.25,
+                        "stride {stride} from {x} toward {dir}, stopped at {:?}",
+                        feet - at
+                    );
+                }
+            }
+        }
         let eyes = |x, z| at + Vec3::new(x, 1.55, z);
         let cover = &plan.rules.cover;
         assert_eq!(plan.openings.len(), 2);
@@ -359,7 +476,12 @@ mod tests {
         let mut start = Vec2::new(0., -23.);
         let mut y = land.height(at.x, at.z - 23.);
         let who = host.join("Ada", [at.x, y, at.z - 23.], 0.);
-        for &(goal, fixture) in access::PROCESSION {
+        // The clapper should be visible before committing to the climb.
+        assert!(!cover.blocks(eyes(0., 43.), at + stone::library::MOUTH));
+        let high = |x, z| at + Vec3::new(x, 6.04, z);
+        assert!(cover.blocks(high(0., 60.), high(6., 58.5)));
+        assert!(!cover.blocks(high(0., 60.), high(0., 56.6)));
+        for (goal, fixture) in access::procession(true) {
             let end = Vec2::from(goal);
             let steps = (start.distance(end) / 0.15).ceil() as usize;
             for step in 1..=steps {
@@ -389,11 +511,29 @@ mod tests {
             }
             start = end;
         }
+        // Companions must ascend a flight instead of walking into the shelf wall.
+        let route = cover
+            .test_path(eyes(0., 43.), high(0., 60.))
+            .expect("belfry walk");
+        assert!(
+            route.iter().any(|q| (q[0] - at.x).abs() > 5.7),
+            "no stair in {route:?}"
+        );
         let data_file = crate::wonders::WondersFile::load(&data).unwrap();
-        crate::wonders::prepare(&data_file, &land.dungeons)
+        let prepared = crate::wonders::prepare(&data_file, &land.dungeons)
             .unwrap()
             .with_built_site(&data_file, &plan.rules)
             .unwrap();
+        for (id, eye) in [
+            ("duskhollow_last_toast", eyes(2., 35.6)),
+            ("duskhollow_unbound", eyes(0., 52.8)),
+        ] {
+            let site = prepared.sites.iter().find(|s| s.id == id).unwrap();
+            assert!(
+                eye.distance(site.centre) < site.found_m && !cover.blocks(eye, site.centre),
+                "{id} hidden"
+            );
+        }
         let route = [
             (0., -23.),
             (0., -15.),

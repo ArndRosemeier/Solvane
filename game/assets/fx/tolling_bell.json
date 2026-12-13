@@ -1,0 +1,32 @@
+{
+  "name": "the Weeping Bell",
+  "power_size": 0.0,
+  "layers": [
+    { "phase": "cast", "at": "target_feet", "kind": "sigil", "shape": "ring",
+      "offset": [0, 0.11, 0], "radius": [2.4, 2.4], "width": 0.024, "color": "#a483ff",
+      "glow": [2.7, 2.7], "fade_in": 0.14, "fade_out": 0.1 },
+    { "phase": "cast", "at": "target_feet", "kind": "sigil", "shape": "ring",
+      "offset": [0, 0.37, 0], "radius": [1.46, 1.46], "width": 0.02, "color": "#94cbff",
+      "glow": [3.1, 3.1], "delay": 1.0, "fade_in": 0.12, "fade_out": 0.1 },
+    { "phase": "cast", "at": "target_feet", "kind": "sigil", "shape": "ring",
+      "offset": [0, 0.71, 0], "radius": [0.81, 0.81], "width": 0.018, "color": "#d4fff8",
+      "glow": [3.8, 3.8], "delay": 1.83, "fade_in": 0.1, "fade_out": 0.08 },
+    { "phase": "cast", "at": "target", "kind": "light", "color": "#86daff",
+      "intensity": [3.8, 3.8], "range": 5.3, "fade_in": 2.3, "fade_out": 0.12 },
+    { "phase": "cast", "at": "target_feet", "kind": "particles", "silhouette": "droplet",
+      "color": "#9b82ff", "end_color": "#ccffff", "additive": true, "alpha": [0.99, 0.35],
+      "ring": true, "spread": [1.24, 0.07, 1.24], "velocity": [0, 1.55, 0], "jitter": [0.11, 0.38, 0.11],
+      "rate": 12, "lifetime": 0.97, "size": 0.115, "size_over_life": "fade_in_out", "glow": 2.4 },
+
+    { "phase": "impact", "at": "target_feet", "kind": "sigil", "shape": "ring",
+      "offset": [0, 0.65, 0], "radius": [0.76, 8.2], "width": 0.045, "color": "#dcffff",
+      "glow": [4.1, 0.2], "duration": 0.61, "fade_out": 0.16 },
+    { "phase": "impact", "at": "target_feet", "kind": "sigil", "shape": "ring",
+      "offset": [0, 0.13, 0], "radius": [0.84, 6.2], "width": 0.028, "color": "#aa8cff",
+      "glow": [3.4, 0.24], "delay": 0.13, "duration": 0.58, "fade_out": 0.18 },
+    { "phase": "impact", "at": "target", "kind": "particles", "silhouette": "wisp",
+      "burst": 13, "color": "#b7fffb", "end_color": "#7843c4", "additive": true,
+      "spread": [0.58, 0.16, 0.58], "ring": true, "velocity": [0, -0.5, 0], "jitter": [2.8, 0.36, 2.8],
+      "size": 0.28, "lifetime": 0.75, "spin": 1.6, "alpha": [0.95, 0], "glow": 2.4 }
+  ]
+}
