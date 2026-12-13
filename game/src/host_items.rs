@@ -649,7 +649,7 @@ mod tests {
             h.fight.use_ability(boss, flare, Some(mark)).unwrap();
             let (_, _, _, windup) = h.fight.unit(boss).cast_bar(h.fight.time()).unwrap();
             assert!(windup >= 2.5);
-            stand(&mut h, who, [side * 5.7, 0., 6.]);
+            stand(&mut h, who, [side as f32 * 5.7, 0., 6.]);
             assert!(!h.fight.sees(boss, mark));
             while h.fight.time() < windup + 0.05 {
                 h.fight.step();
