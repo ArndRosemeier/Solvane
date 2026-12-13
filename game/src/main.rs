@@ -416,11 +416,55 @@ impl Timing for Blows<'_> {
     }
 }
 
+/// The stride follows net horizontal motion, so alternating slide
+/// corrections cancel. Mutate only via MobStride::advance.
+#[derive(Default)]
+struct MobStride(Vec3);
+
+impl MobStride {
+    fn advance(&mut self, step: Vec3, dt: f32, order: [f32; 3], teleported: bool) -> f32 {
+        let pace = order[0].hypot(order[2]);
+        if teleported || dt <= 0. || pace == 0. {
+            self.0 = Vec3::ZERO;
+            return 0.;
+        }
+        // A collision can push farther than the requested movement.
+        // Neither the push nor a change in floor height is a long stride.
+        let moved = Vec3::new(step.x, 0., step.z);
+        let velocity = (moved / dt).clamp_length_max(pace);
+        self.0 = self.0.lerp(velocity, dt / (0.10 + dt));
+        self.0.length().min(pace)
+    }
+}
+
+#[test]
+fn mob_stride_rejects_jitter_and_pushes_but_tracks_walk_and_run() {
+    let mut stride = MobStride::default();
+    let dt = 1. / 60.;
+    let walk = [0.806, 0., 0.];
+    for i in 0..60 {
+        let step = Vec3::new(0., 0.3, if i % 2 == 0 { 0.02 } else { -0.02 });
+        assert!(stride.advance(step, dt, walk, false) < 0.2);
+    }
+    for pace in [0.806, 3.373] {
+        let order = [pace, 0., 0.];
+        let step = Vec3::X * (pace * dt);
+        for _ in 0..60 {
+            stride.advance(step, dt, order, false);
+        }
+        assert!((stride.advance(step, dt, order, false) - pace).abs() < 0.01);
+        assert!(stride.advance(Vec3::X, dt, order, false) <= pace);
+    }
+    assert_eq!(stride.advance(Vec3::X, dt, walk, true), 0.);
+    assert_eq!(stride.advance(Vec3::X, dt, [0.; 3], false), 0.);
+}
+
 /// One mob's body in Engine.
 struct MobBody {
     entity: EntityId,
     model: String,
     feet: Vec3,
+    stride: MobStride,
     /// What a humanoid holds (weapon meshes on its hands).
     held: Vec<EntityId>,
     /// Its medium, for a creature drawn as effect volumes (grave-wisp, dust devil).
@@ -4133,6 +4177,7 @@ fn prepare_play(
                     entity: e,
                     model,
                     feet: at,
+                    stride: MobStride::default(),
                     held,
                     fx: Default::default(),
                 });
@@ -4164,12 +4209,9 @@ fn prepare_play(
                 let tall = creature_models.models[&mb.model].height_m;
                 f.y = map_towns.body_y(f.to_array(), tall);
             }
-            // Animate the stride actually taken when a loose prop holds the body.
-            let speed = if held {
-                (f.x - mb.feet.x).hypot(f.z - mb.feet.z) / frame.dt.max(1e-3)
-            } else {
-                o.velocity[0].hypot(o.velocity[2])
-            };
+            let speed = mb
+                .stride
+                .advance(f - mb.feet, play_dt, o.velocity, o.teleport.is_some());
             mb.feet = f;
             let scale = creature_models.models[&mb.model].scale;
             world.set_place(
