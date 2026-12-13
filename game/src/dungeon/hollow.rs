@@ -157,7 +157,7 @@ fn wall_group(
     Some((group, center?))
 }
 
-fn in_route(w: &Warren, [x, y, z]: [f32; 3]) -> bool {
+pub(super) fn in_route(w: &Warren, [x, y, z]: [f32; 3]) -> bool {
     w.file().pieces.iter().any(|p| match &p.kind {
         PieceKind::Tunnel { points, .. } => points.windows(2).any(|line| {
             let [a, b, c] = line[0];

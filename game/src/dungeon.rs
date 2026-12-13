@@ -11,6 +11,7 @@ use std::collections::BTreeMap;
 use std::path::Path;
 
 mod hollow;
+mod webs;
 
 #[derive(Deserialize, Clone, Debug)]
 #[serde(deny_unknown_fields)]
@@ -86,9 +87,33 @@ pub struct Dress {
     pub scale: f32,
 }
 
+impl Dress {
+    fn pose(
+        &self,
+        warren: &Warren,
+        land: &dyn Fn(f32, f32) -> f32,
+        scale: f32,
+    ) -> EngineResult<Place> {
+        let (at, yaw) = match &self.chamber {
+            Some(c) => {
+                let (at, yaw) = warren.chamber_spot(c, self.at).map_err(bad)?;
+                (Vec3::from_array(at), yaw + self.yaw_deg)
+            }
+            None => (
+                Vec3::new(self.at[0], land(self.at[0], self.at[1]), self.at[1]),
+                self.yaw_deg,
+            ),
+        };
+        Ok(Place::new(at.x, at.y, at.z)
+            .with_yaw_deg(yaw)
+            .with_scale(scale * self.scale))
+    }
+}
+
 /// The dressing's models, read and made ready for the GPU (call it while
 /// loading, off the frame).
 pub struct DungeonProps {
+    rocks: Option<webs::Rocks>,
     meshes: BTreeMap<String, Vec<PreparedMesh>>,
     /// Mutate only via bind_pockets after the land worker returns.
     pending: Vec<String>,
@@ -112,16 +137,17 @@ impl Dressing {
 impl DungeonProps {
     /// Single authored dungeon, including standalone calibration.
     pub fn load(looks: &DungeonLooks, dir: &Path) -> EngineResult<Self> {
-        Self::prepare(looks, dir, &mut BTreeMap::new(), false)
+        Self::prepare(looks, dir, &mut BTreeMap::new(), &mut None, false)
     }
 
     /// The game decodes each unique dungeon model once. Surface models
     /// already on the land worker are linked when that worker returns.
     pub fn load_all(looks: &[DungeonLooks], dir: &Path) -> EngineResult<Vec<Self>> {
         let mut files = BTreeMap::new();
+        let mut rocks = None;
         looks
             .iter()
-            .map(|l| Self::prepare(l, dir, &mut files, true))
+            .map(|l| Self::prepare(l, dir, &mut files, &mut rocks, true))
             .collect()
     }
 
@@ -129,6 +155,7 @@ impl DungeonProps {
         looks: &DungeonLooks,
         dir: &Path,
         files: &mut BTreeMap<String, PreparedMesh>,
+        rocks: &mut Option<webs::Rocks>,
         defer: bool,
     ) -> EngineResult<Self> {
         let d = &looks.dressing;
@@ -155,7 +182,11 @@ impl DungeonProps {
                 meshes.insert(name.clone(), vec![files[&look.file].clone()]);
             }
         }
-        Ok(Self { meshes, pending })
+        Ok(Self {
+            meshes,
+            pending,
+            rocks: webs::Rocks::prepare(d, rocks)?,
+        })
     }
 
     /// Share all prepared material parts, including webs' translucency.
@@ -458,17 +489,13 @@ pub fn spawn_dungeon(
         }
     }
     // The pieces placed by hand or by a hollow recipe.
+    let mut anchors = webs::Anchors::default();
     for d in &dress.places {
-        let (at, yaw) = match &d.chamber {
-            Some(c) => {
-                let (at, yaw) = warren.chamber_spot(c, d.at).map_err(bad)?;
-                (Vec3::from_array(at), yaw + d.yaw_deg)
-            }
-            None => (
-                Vec3::new(d.at[0], land(d.at[0], d.at[1]), d.at[1]),
-                d.yaw_deg,
-            ),
-        };
+        let pose = d.pose(warren, land, dress.props[&d.prop].scale)?;
+        if !anchors.accept(warren, d, pose, land) {
+            continue;
+        }
+        let (at, yaw) = (pose.position, pose.yaw_degrees);
         if d.prop == dress.torch || d.prop == dress.brazier {
             let flicker = if d.prop == dress.torch { 0.4 } else { 0.45 };
             fixtures.push((&d.prop, at, yaw, d.scale, flicker, false));
@@ -526,6 +553,9 @@ pub fn spawn_dungeon(
         for end in [b.from, b.to] {
             keep_clear.push((Vec3::from_array(end), b.width_m));
         }
+    }
+    if let Some(rocks) = &props.rocks {
+        anchors.spawn(world, rocks, dress.seen_m, &mut keep_clear)?;
     }
     shown.litter = crate::cave_litter::spawn_litter(world, warren, &keep_clear)?.pieces;
     for (name, places) in stands {
