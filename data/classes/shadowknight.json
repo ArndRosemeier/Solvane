@@ -14,8 +14,8 @@
       "max": 50,
       "max_per_level": 3,
       "starts_full": true,
-      "regen_combat_pct": 0.006,
-      "regen_rest_pct": 0.02
+      "regen_combat_pct": 0.032,
+      "regen_rest_pct": 0.04
     },
     {
       "resource": "dread",
@@ -71,7 +71,6 @@
           "amount": 18
         }
       ],
-      "cooldown": 4,
       "effects": {
         "damage": {
           "amount": {
@@ -102,7 +101,6 @@
           "amount": 12
         }
       ],
-      "cooldown": 6,
       "range": 20,
       "spell": true,
       "effects": {
@@ -130,7 +128,6 @@
         }
       ],
       "cast": 1.0,
-      "cooldown": 6,
       "range": 24,
       "spell": true,
       "effects": {
@@ -169,7 +166,6 @@
           "amount": 28
         }
       ],
-      "cooldown": 8,
       "range": 24,
       "spell": true,
       "effects": {
@@ -191,7 +187,6 @@
           "amount": 20
         }
       ],
-      "cooldown": 30,
       "target": "self",
       "spell": true,
       "effects": {
@@ -217,7 +212,6 @@
           "pct_of_max": 0.1
         }
       ],
-      "cooldown": 300,
       "spell": true,
       "effects": {
         "damage": {
@@ -244,7 +238,6 @@
         }
       ],
       "cast": 3.0,
-      "cooldown": 30,
       "target": "self",
       "spell": true,
       "effects": {
@@ -261,7 +254,6 @@
           "amount": 20
         }
       ],
-      "cooldown": 6,
       "range": 8,
       "spell": true,
       "effects": {
@@ -308,7 +300,6 @@
           "amount": 35
         }
       ],
-      "cooldown": 25,
       "target": "self",
       "effects": {
         "threat": {
@@ -327,7 +318,6 @@
           "amount": 3
         }
       ],
-      "cooldown": 20,
       "target": "self",
       "effects": {
         "statuses": [
@@ -361,7 +351,6 @@
           "amount": 55
         }
       ],
-      "cooldown": 60,
       "target": "self",
       "spell": true,
       "effects": {
@@ -403,7 +392,6 @@
           "amount": 45
         }
       ],
-      "cooldown": 12,
       "effects": {
         "damage": {
           "amount": {
@@ -424,7 +412,7 @@
           {
             "resource": "mana",
             "on": "self",
-            "pct_of_max": 0.1
+            "amount": 10
           }
         ],
         "threat": {
@@ -445,7 +433,6 @@
           "amount": 50
         }
       ],
-      "cooldown": 24,
       "range": 22,
       "spell": true,
       "effects": {
@@ -483,7 +470,6 @@
           "amount": 3
         }
       ],
-      "cooldown": 120,
       "target": "self",
       "effects": {
         "statuses": [
@@ -512,7 +498,7 @@
           }
         ]
       },
-      "note": "Halved cooldowns and the Lich-Knight pet upgrade are not modelled."
+      "note": "The Lich-Knight pet upgrade is not modelled."
     }
   ],
   "rotation": [
@@ -522,6 +508,10 @@
         {
           "if": "self_hp_below",
           "pct": 0.7
+        },
+        {
+          "if": "self_lacks",
+          "tag": "dark_ward"
         }
       ]
     },
@@ -539,6 +529,10 @@
         {
           "if": "self_hp_below",
           "pct": 0.45
+        },
+        {
+          "if": "self_lacks",
+          "tag": "dread_shroud"
         }
       ]
     },
@@ -548,6 +542,10 @@
         {
           "if": "self_hp_below",
           "pct": 0.7
+        },
+        {
+          "if": "self_lacks",
+          "tag": "vampiric_embrace"
         }
       ]
     },
@@ -556,6 +554,10 @@
       "when": [
         {
           "if": "in_combat"
+        },
+        {
+          "if": "target_hp_below",
+          "pct": 0.25
         }
       ]
     },
@@ -573,6 +575,10 @@
         {
           "if": "distance_above",
           "m": 5
+        },
+        {
+          "if": "target_lacks",
+          "tag": "hollow_silence"
         }
       ]
     },
@@ -603,17 +609,32 @@
       "when": [
         {
           "if": "in_combat"
+        },
+        {
+          "if": "self_lacks",
+          "tag": "sovereign_of_dusk"
         }
       ]
     },
     {
-      "ability": "soul_rend_cleave"
-    },
-    {
-      "ability": "shadow_lash"
+      "ability": "soul_rend_cleave",
+      "when": [
+        {
+          "if": "target_has",
+          "tag": "dot"
+        },
+        {
+          "if": "self_resource_at_least",
+          "resource": "dread",
+          "amount": 3
+        }
+      ]
     },
     {
       "ability": "siphon_strike"
+    },
+    {
+      "ability": "shadow_lash"
     }
   ],
   "masteries": [
@@ -640,11 +661,19 @@
         },
         {
           "level": 35,
-          "text": "Vampiric Embrace lasts longer.",
+          "text": "Vampiric Embrace restores 1 Dread when activated.",
           "augments": [
             {
               "ability": "vampiric_embrace",
-              "cooldown_mult": 0.8
+              "effects": {
+                "resources": [
+                  {
+                    "resource": "dread",
+                    "on": "self",
+                    "amount": 1
+                  }
+                ]
+              }
             }
           ]
         },
@@ -729,21 +758,21 @@
       "tiers": [
         {
           "level": 20,
-          "text": "Grasp of the Hollow cooldown −25%.",
+          "text": "Grasp of the Hollow costs 25% less mana.",
           "augments": [
             {
               "ability": "grasp_of_the_hollow",
-              "cooldown_mult": 0.75
+              "cost_mult": 0.75
             }
           ]
         },
         {
           "level": 35,
-          "text": "Dread Shroud cooldown −25%.",
+          "text": "Dread Shroud costs 25% less mana.",
           "augments": [
             {
               "ability": "dread_shroud",
-              "cooldown_mult": 0.75
+              "cost_mult": 0.75
             }
           ]
         },
