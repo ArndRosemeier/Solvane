@@ -296,7 +296,9 @@ impl SpellFx {
                 let (Some(a), Some(from)) = (ability(*unit, id), bodies.get(*unit)) else {
                     return;
                 };
-                let to = if a.target == TargetKind::Caster {
+                // A pulse can be triggered by an enemy who then leaves sight.
+                // Its target layers stay on the caster, even without that body.
+                let to = if a.target == TargetKind::Caster || a.caster_pulse().is_some() {
                     Some(from)
                 } else {
                     bodies.get(*target)
@@ -714,6 +716,32 @@ mod tests {
                 Event::Fight(FightEvent::StatusOff { unit: 1, .. })
             ]
         ));
+    }
+
+    #[test]
+    fn the_bell_warns_through_the_cast_then_ripples_without_a_bolt_or_second_sound() {
+        use engine::fx::{FxAnchor, FxPhase, FxWhat};
+        let t = table();
+        let name = &t.abilities["tolling_bell"];
+        let fx: Fx = serde_json::from_slice(
+            &std::fs::read(game().join(format!("assets/fx/{name}.json"))).unwrap(),
+        )
+        .unwrap();
+        assert_eq!(fx.travel_time(15.0), 0.0);
+        assert!(fx.layers.iter().all(|l| {
+            matches!(l.at, FxAnchor::Target | FxAnchor::TargetFeet)
+                && !matches!(&l.what, FxWhat::Sound(_))
+        }));
+        assert!(fx.layers.iter().any(|l| {
+            l.phase == FxPhase::Cast
+                && l.delay == 0.0
+                && l.duration.is_none()
+                && matches!(&l.what, FxWhat::Sigil(_))
+        }));
+        assert!(fx.layers.iter().any(|l| {
+            l.phase == FxPhase::Impact
+                && matches!(&l.what, FxWhat::Sigil(s) if s.radius[1] > s.radius[0])
+        }));
     }
 
     #[test]

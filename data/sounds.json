@@ -488,6 +488,7 @@
     "quiet_tags": ["song", "passive", "phase"],
     "fizzle": "spell/fizzle",
     "abilities": {
+      "tolling_bell": {"gather_as": "spirit", "cast": "ambience/bell"},
       "provoke": {"shout": true},
       "warlords_roar": {"shout": true, "cast": "spell/shout"},
       "battlefield_banner": {"shout": true},
@@ -594,6 +595,7 @@
       "wild/fox": {"set": "voice/fox_bark", "per_min": 0.15},
       "wild/pheasants": {"set": "voice/pheasant_call", "per_min": 0.3},
       "mob/gnoll": {"set": "voice/gnoll_idle", "per_min": 1.2},
+      "creature/lady_isolde": {"set": "ambience/bell", "per_min": 3.0},
       "mob/gnoll/loud": {"set": "voice/gnoll_howl", "per_min": 0.08},
       "mob/beast": {"set": "voice/wolf_growl", "per_min": 0.5},
       "mob/ursine": {"set": "voice/bear_growl", "per_min": 0.4}
