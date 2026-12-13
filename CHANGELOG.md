@@ -1,6 +1,11 @@
 # Changelog
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
+## 0.357 (2026-12-13)
+- **Duskhollow Keep.** The first courtyard opens in the Fen. Take the side arch past the ruined stables, find The Last Reins, climb the gallery and pull the inner lever to open the road home. The host keeps the gate open for the party and across saves. (#377, #378, #379)
+- **Six Empty Saddles.** At level 15 ask Hester Fenn at Wayfarer's Rest about the horses. House Vane patrols the yard and a stone gargoyle guards the eastern side. (#379)
+- **Engine.** Pin the masonry kit from Engine #400 for pointed arches, vaulted passages and stairs with matching solids.
+
 ## 0.356 (2026-12-13)
 - **Dungeon fittings.** A cell door, portcullis, floor grate, wall grille, strongbox, altar and reliquary are ready for Duskhollow Keep, each with a stable id, its size and how it moves. Strongbox and reliquary lids and the floor grate are separate models, so a chest can open and a grate can lift. A check holds every entry to its model file. (#373)
 
