@@ -14,8 +14,8 @@
       "max": 50,
       "max_per_level": 3,
       "starts_full": true,
-      "regen_combat_pct": 0.006,
-      "regen_rest_pct": 0.02
+      "regen_combat_pct": 0.032,
+      "regen_rest_pct": 0.04
     },
     {
       "resource": "zeal",
@@ -72,7 +72,6 @@
           "amount": 18
         }
       ],
-      "cooldown": 4,
       "effects": {
         "damage": {
           "amount": {
@@ -120,7 +119,6 @@
           "amount": 8
         }
       ],
-      "cooldown": 12,
       "range": 25,
       "spell": true,
       "effects": {
@@ -155,7 +153,6 @@
         }
       ],
       "cast": 0.8,
-      "cooldown": 10,
       "range": 20,
       "spell": true,
       "effects": {
@@ -220,7 +217,6 @@
         }
       ],
       "cast": 1.5,
-      "cooldown": 4,
       "range": 30,
       "target": "ally",
       "spell": true,
@@ -237,13 +233,7 @@
             "poison",
             "disease"
           ]
-        },
-        "cooldowns": [
-          {
-            "ability": "hearth_light_mend_zeal",
-            "reduce": -4
-          }
-        ]
+        }
       }
     },
     {
@@ -256,7 +246,6 @@
           "amount": 2
         }
       ],
-      "cooldown": 4,
       "range": 30,
       "target": "ally",
       "spell": true,
@@ -273,15 +262,9 @@
             "poison",
             "disease"
           ]
-        },
-        "cooldowns": [
-          {
-            "ability": "hearth_light_mend",
-            "reduce": -4
-          }
-        ]
+        }
       },
-      "note": "The same spell paid with 2 Zeal: instant. Shares the 4 s cooldown."
+      "note": "Spend 2 Zeal to cast Hearth-Light Mend instantly."
     },
     {
       "id": "lay_on_hands",
@@ -293,7 +276,6 @@
           "pct_of_max": 0.04
         }
       ],
-      "cooldown": 360,
       "range": 30,
       "target": "ally",
       "effects": {
@@ -328,7 +310,6 @@
           "amount": 45
         }
       ],
-      "cooldown": 16,
       "target": "self",
       "spell": true,
       "effects": {
@@ -421,7 +402,6 @@
           "amount": 40
         }
       ],
-      "cooldown": 45,
       "target": "self",
       "spell": true,
       "effects": {
@@ -458,7 +438,6 @@
           "amount": 3
         }
       ],
-      "cooldown": 14,
       "range": 20,
       "spell": true,
       "effects": {
@@ -503,7 +482,6 @@
           "amount": 55
         }
       ],
-      "cooldown": 18,
       "effects": {
         "damage": {
           "amount": {
@@ -546,7 +524,6 @@
         }
       ],
       "cast": 1.8,
-      "cooldown": 18,
       "target": "self",
       "spell": true,
       "effects": {
@@ -578,7 +555,6 @@
         }
       ],
       "cast": 3.5,
-      "cooldown": 60,
       "target": "self",
       "spell": true,
       "effects": {
@@ -599,7 +575,6 @@
           "amount": 3
         }
       ],
-      "cooldown": 120,
       "target": "self",
       "effects": {
         "statuses": [
@@ -648,6 +623,10 @@
         {
           "if": "self_hp_below",
           "pct": 0.25
+        },
+        {
+          "if": "self_lacks",
+          "tag": "lay_on_hands_ward"
         }
       ]
     },
@@ -688,6 +667,10 @@
       "when": [
         {
           "if": "in_combat"
+        },
+        {
+          "if": "self_lacks",
+          "tag": "avatar_of_first_light"
         }
       ]
     },
@@ -703,12 +686,9 @@
       "ability": "flash_of_dawn",
       "when": [
         {
-          "if": "in_combat"
+          "if": "target_casting"
         }
       ]
-    },
-    {
-      "ability": "slay_undead"
     },
     {
       "ability": "consecrated_ground",
@@ -719,11 +699,34 @@
         {
           "if": "distance_below",
           "m": 6
+        },
+        {
+          "if": "self_lacks",
+          "tag": "consecrated_ground"
         }
       ]
     },
     {
-      "ability": "sun_lance_smite"
+      "ability": "slay_undead",
+      "when": [
+        {
+          "if": "any",
+          "of": [
+            {
+              "if": "target_has",
+              "tag": "undead"
+            },
+            {
+              "if": "target_has",
+              "tag": "spectral"
+            },
+            {
+              "if": "target_has",
+              "tag": "planar"
+            }
+          ]
+        }
+      ]
     },
     {
       "ability": "radiant_brand",
@@ -733,6 +736,9 @@
           "tag": "dot"
         }
       ]
+    },
+    {
+      "ability": "sun_lance_smite"
     }
   ],
   "masteries": [
