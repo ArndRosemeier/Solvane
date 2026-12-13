@@ -17,6 +17,7 @@ Clothing references · [Results](clothing/Clothing-results.md) · [Earlier revie
 | 10 | [Engine #356](https://github.com/ArndRosemeier/Engine/issues/356#issuecomment-7638812257) | Cloud Codex · [PR #359](https://github.com/ArndRosemeier/Engine/pull/359) | Ground cache reuse, fewer detail sets sorted, restored close-ups. `0bea25f` passed CI. Paths released. [Benchmark branch](https://github.com/ArndRosemeier/Engine/compare/f93a92c...8defe2b) for later comparison only. |
 
 | 47 | [Solvane #411](https://github.com/ArndRosemeier/Solvane/issues/411) | Local Astra | codex/field-guide @ ab7353ac · Contextual onboarding, HUD, preferences, VERSION and CHANGELOG.md. |
+| 48 | [Solvane #411](https://github.com/ArndRosemeier/Solvane/issues/411) | Astra / guide_storage | codex/guide-storage @ ab7353ac · CharacterSave migration and fixtures. |
 **Shared release files.** Fetch main before each landing. Coordinate VERSION, CHANGELOG.md, pins and lockfiles on the relevant issues.
 
 ## Working together
