@@ -360,6 +360,7 @@ struct Blows<'a> {
     host: &'a Host,
     fx: &'a SpellFx,
     rifts: &'a Rifts,
+    bodies: &'a Bodies,
     swing: BTreeMap<UnitId, f32>,
 }
 
@@ -377,13 +378,21 @@ impl Timing for Blows<'_> {
             .abilities
             .iter()
             .find(|a| a.id == ability);
-        let flight_m = self.rifts.flight_distance(unit, ability, distance_m);
+        let flight_m = a.map_or(distance_m, |a| {
+            self.rifts.flight_distance(
+                self.host.fight(),
+                unit,
+                a,
+                distance_m,
+                self.bodies.get(unit).map(|body| body.height_m),
+            )
+        });
         if let Some(s) = a.and_then(|a| self.fx.travel_s(self.host.fight(), unit, a, flight_m)) {
             return s.min(2.5);
         }
         match a {
             Some(a) if a.target == solvane_rules::data::TargetKind::Caster => 0.0,
-            Some(a) if a.range > 6.0 || a.spell => (distance_m / BOLT_MPS).min(1.5),
+            Some(a) if a.range > 6.0 || a.spell => (flight_m / BOLT_MPS).min(1.5),
             _ => self.swing_hit_s(unit),
         }
     }
@@ -4446,17 +4455,6 @@ fn prepare_play(
         let mut bodies = Bodies::default();
         pets.add_to(&mut bodies, &mut swing_times, &creature_models);
         swing_times.insert(my_unit, rig.swing_hit_s);
-        stage.push(
-            events,
-            now,
-            &Blows {
-                host: &host,
-                fx: &spell_fx,
-                rifts: &rifts,
-                swing: swing_times,
-            },
-        );
-
         bodies.units.insert(
             my_unit,
             Body {
@@ -4486,6 +4484,18 @@ fn prepare_play(
                 },
             );
         }
+        stage.push(
+            events,
+            now,
+            &Blows {
+                host: &host,
+                fx: &spell_fx,
+                rifts: &rifts,
+                bodies: &bodies,
+                swing: swing_times,
+            },
+        );
+
         // A click on a unit: the living become the target; a dead mob is
         // `clicked_corpse` (looting it is the items' side).
         let view_px = Vec2::new(frame.width as f32, frame.height as f32);
@@ -4770,7 +4780,7 @@ fn prepare_play(
             }
         }
 
-        rifts.update(world, now)?;
+        rifts.update(world, now, host.fight())?;
         parts.mark(world, "events, effects, music");
         // 5. Camera and HUD (the inventory screen turns the camera to face the player).
         if let (Some(w), Some(l), Some(inv)) = (
