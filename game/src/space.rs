@@ -89,7 +89,7 @@ impl Space for LandSpace {
 }
 
 /// The same eye points feed terrain, cave and static cover tests.
-fn eye(feet: Pos) -> Vec3 {
+pub(crate) fn eye(feet: Pos) -> Vec3 {
     Vec3::from_array(feet) + Vec3::Y * EYE_M
 }
 

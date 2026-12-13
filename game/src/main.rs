@@ -3600,9 +3600,18 @@ fn prepare_play(
                 trade_ui.close();
                 quest_ui.close_talk();
             }
-            // By another player (and no townsperson), the talk key asks them to trade.
-            let player_near = talk_near
-                .is_none()
+            // A fixed mechanism takes priority over a player trade or pocket inscription.
+            let fixture = talk_near.is_none() && host.near_mechanism(who).is_some();
+            if fixture && !inv_ui.open && !map_ui.open && !quest_ui.open()
+                && trade_ui.open().is_none() && trade_ui.bank_open().is_none()
+                && service_ui.open().is_none() && host.exchange(who).is_none()
+                && frame.input.pressed(keys.get(Action::Talk)) && !frame.ui.ctx().wants_keyboard_input()
+            {
+                if let Some(id) = host.near_mechanism(who).map(str::to_owned) {
+                    session.act(&mut host, who, Intent::Interact(id));
+                }
+            }
+            let player_near = (talk_near.is_none() && !fixture)
                 .then(|| player_near(&host, who))
                 .flatten();
             if let Some(i) = trade_ui.exchange_keys(
@@ -3634,7 +3643,7 @@ fn prepare_play(
                     frame.ui.ctx(),
                     [me_xz.x, me_xz.z],
                     inspect_near,
-                    talk_near.is_some(),
+                    talk_near.is_some() || fixture,
                     keys.get(Action::Talk),
                     now,
                 );
@@ -5720,7 +5729,7 @@ fn prepare_play(
                 trade_ui.hint(frame, &p.name);
             }
         } else if let (Some(p), None, false) = (
-            talk_near.is_none().then(|| player_near(&host, who)).flatten(),
+            (talk_near.is_none() && host.near_mechanism(who).is_none()).then(|| player_near(&host, who)).flatten(),
             &exchange,
             inv_ui.open,
         ) {
@@ -5797,7 +5806,11 @@ fn prepare_play(
                 let inspect_near = pocket_world
                     .as_ref()
                     .and_then(|pw| pw.inspect_near([feet.x, feet.z]));
-                pocket_inspect.draw(frame, inspect_near, talk_near.is_some());
+                let hint = talk_near.is_none().then(|| host.mechanism_hint(who)).flatten();
+                if let Some(action) = hint {
+                    trade_ui.action_hint(frame, keys.get(Action::Talk).as_str(), action);
+                }
+                pocket_inspect.draw(frame, inspect_near, talk_near.is_some() || hint.is_some());
             }
         }
         if let Some(p) = host.player(who).filter(|_| !inv_ui.open) {

@@ -26,6 +26,9 @@ use std::collections::BTreeMap;
 
 #[path = "host_cheat.rs"]
 mod cheat;
+#[path = "host_mechanisms.rs"]
+mod mechanisms;
+pub use mechanisms::{BuiltCover, Mechanism};
 #[path = "host_climb.rs"]
 mod climb;
 #[path = "host_factions.rs"]
@@ -256,6 +259,7 @@ pub enum Refused {
     NoFallen,
     NoPet,
     Meditation,
+    NeedsKey,
 }
 
 impl Refused {
@@ -264,6 +268,7 @@ impl Refused {
             Refused::Meditation => {
                 "Wizards can meditate while still, out of combat and between casts"
             }
+            Refused::NeedsKey => "You need the key",
             Refused::NoPet => "You need a living pet",
             Refused::NoOne => "There is no one by that name here",
             Refused::NoFallen => "There is no fallen ally near to raise",
@@ -382,6 +387,11 @@ pub enum Event {
         corpse: UnitId,
         coin: u64,
         things: Vec<String>,
+    },
+    /// A successful transfer from a fixed chest or reliquary.
+    CacheLooted {
+        who: PlayerId,
+        name: String,
     },
     /// A corpse has nothing left.
     LootEmpty {
@@ -796,6 +806,8 @@ pub struct Host {
     patrols: BTreeMap<usize, PatrolWalk>,
     /// Mutate only via Routes::steer and Routes::clear.
     routes: crate::nav::Routes,
+    // Mutate only via Host::interact, restore and host replication.
+    mechanisms: mechanisms::Mechanisms,
     /// Mobs that respawned and must be put back by Engine.
     respawned: Vec<UnitId>,
     /// One personal pile per eligible player. Mutate only via the host's loot handlers.
@@ -874,7 +886,8 @@ impl Host {
         sites: Vec<Site>,
     ) -> Self {
         let mut fight = Fight::new(rules, 0x0501_7A4E, rules.combat.tick);
-        fight.set_space(space);
+        let mechanisms = mechanisms::Mechanisms::new(space);
+        fight.set_space(mechanisms.space());
         fight.enable_events();
         let teams = factions::teams(rules, &mut fight);
         Host {
@@ -894,6 +907,7 @@ impl Host {
             hour: 12.0,
             clock_s: 0.0,
             routes: Default::default(),
+            mechanisms,
             respawned: vec![],
             corpses: BTreeMap::new(),
             tick: 0,
@@ -931,6 +945,7 @@ impl Host {
         towns: Option<std::sync::Arc<crate::towns::MapTowns>>,
     ) {
         self.routes = crate::nav::Routes::new(map, towns);
+        self.refresh_mechanisms();
     }
 
     pub fn rules(&self) -> &'static Rules {
@@ -1384,6 +1399,7 @@ impl Host {
         };
         let unit = p.unit;
         match intent {
+            Intent::Interact(id) => self.interact(who, &id),
             Intent::Meditate => {
                 let was = self.fight.unit(unit).meditating();
                 if !self.fight.toggle_meditation(unit) && !was {

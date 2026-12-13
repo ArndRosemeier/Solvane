@@ -181,6 +181,9 @@ pub struct WorldSave {
     /// Boss ids killed for good.
     #[serde(default)]
     pub bosses_killed: Vec<String>,
+    /// Permanently unlatched gates and claimed caches in this world.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub opened_fixtures: Vec<String>,
     /// What was taken off vendors' tables on the day it was saved (`trade.rs`).
     #[serde(default)]
     pub sold_off: Vec<crate::trade::SoldOff>,
@@ -440,6 +443,7 @@ impl WorldSave {
             clock_s: 0.0,
             dead: vec![],
             bosses_killed: vec![],
+            opened_fixtures: vec![],
             sold_off: vec![],
         }
     }
