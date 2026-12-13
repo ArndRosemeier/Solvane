@@ -84,6 +84,16 @@ def alone(exe: str, cwd: str, test: str) -> float:
 def main() -> int:
     opt1 = "--opt1" in sys.argv[1:]
     bins = build(opt1)
+    if "--keep" in sys.argv[1:]:
+        # Manual dispatch only. Use the same binaries and package working directories as CI.
+        [(exe, cwd)] = [(exe, cwd) for name, exe, cwd in bins if name.startswith("solvane_game (")]
+        for suite in ("dungeon::keep::", "dungeon::sluice::"):
+            proc = subprocess.run([exe, "--include-ignored", "--nocapture", suite],
+                                  cwd=cwd, stdout=subprocess.PIPE, text=True)
+            print(proc.stdout, flush=True)
+            if proc.returncode or "running 0 tests" in proc.stdout:
+                return 1
+        return 0
     if "--build-only" in sys.argv[1:]:
         print(f"built {len(bins)} test binaries")
         return 0

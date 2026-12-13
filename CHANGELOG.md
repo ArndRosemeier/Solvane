@@ -1,6 +1,11 @@
 # Changelog
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
+## 0.363 (2026-12-13)
+- **Duskhollow Keep.** Find House Vane's seal in the stables, open the gallery above the feast, descend to the pantry and raise the kitchen bars from inside. The seal and the chest persist for the party. (#377, #378, #381)
+- **The last course.** Take on Steward Malrik at the high table. Break sight during Dancing Knives to dodge the volley. A quest follows Six Empty Saddles. (#381)
+- **Checks.** The manual Keep suite covers the route and the test-only Ossuary surge, including save and rejoin during a flood. (#380)
+
 ## 0.362 (2026-12-13)
 - **Duskhollow Keep.** The east gallery descends into a dry crypt and back up the same stairs. Both slate gargoyles perch and unfold their wings when alerted. Grass, wildflowers and grain respect excavated ground. The Ossuary sluice has a headless test fixture only. (#378, #379, #380)
 - **Engine 0.322.** Cargo now reports engine v0.322.0 and all three Engine pins move together. (Engine #403)

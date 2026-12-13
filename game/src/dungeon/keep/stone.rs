@@ -1,4 +1,5 @@
 use super::*;
+pub(super) mod hall;
 use crate::towns::landmarks::beam;
 
 const IRON: [u8; 3] = [69, 65, 58];
@@ -14,6 +15,7 @@ pub(super) struct Builder {
     pub(super) solids: Vec<(Place, Vec3)>,
     pub(super) openings: Vec<[Vec3; 4]>,
     pub(super) fittings: Mesh,
+    pub(super) banquet_detail: Mesh,
     pub(super) fires: Vec<(Vec3, bool)>,
     pub(super) stair_doors: Vec<[Vec3; 4]>,
     detail: Mesh,
@@ -31,6 +33,7 @@ impl Builder {
             solids: vec![],
             openings: vec![],
             fittings: Mesh::new(),
+            banquet_detail: Mesh::new(),
             fires: vec![],
             stair_doors: vec![],
             detail: Mesh::new(),
@@ -160,7 +163,32 @@ impl Builder {
                 self.wall([x, h, -10.], [1., 0.92, 0.94])?;
             }
         }
-        self.wall([0., -1.8, 18.], [38., 8.3, 1.3])?;
+        // The openings, leaves and Host reach checks use the same portal bounds.
+        let mut left = -19.;
+        for p in [access::LOW, access::HIGH] {
+            let end = p.at.x - p.width * 0.5;
+            self.wall([(left + end) * 0.5, -1.8, p.at.z], [end - left, 10.6, 1.3])?;
+            let lintel = p.at.y + p.height;
+            self.wall([p.at.x, lintel, p.at.z], [p.width, 8.8 - lintel, 1.3])?;
+            if p.at.y > 0. {
+                self.wall([p.at.x, -1.8, p.at.z], [p.width, 1.8 + p.at.y, 1.3])?;
+            }
+            left = end + p.width;
+        }
+        self.wall([(left + 19.) * 0.5, -1.8, 18.], [19. - left, 10.6, 1.3])?;
+        self.wall([0., -2., 29.825], [24., 2.04, 22.35])?;
+        self.detail.add_box(
+            access::HANDLE + Vec3::new(0., 1.25, -0.13),
+            [0.52, 0.76, 0.23],
+            iron(),
+        )?;
+        for c in [access::KEY, access::CHEST] {
+            let at = self.origin + c;
+            self.solids.push((
+                Place::new(at.x, at.y + 0.29, at.z),
+                Vec3::new(0.47, 0.29, 0.30),
+            ));
+        }
         for x in [-9., 0., 9.] {
             self.wall([x, -1., 17.3], [1.65, 9., 1.5])?;
         }
@@ -182,6 +210,7 @@ impl Builder {
         self.tower()?;
         self.stables()?;
         self.undercroft()?;
+        self.banquet()?;
         self.detail.add_box(
             LEVER + Vec3::new(0., 1.25, -0.14),
             [0.52, 0.76, 0.23],
@@ -450,17 +479,17 @@ impl Builder {
     }
 }
 
-pub(super) fn bars() -> EngineResult<Mesh> {
+pub(super) fn bars(width: f32) -> EngineResult<Mesh> {
     let mut m = Mesh::new();
     for i in -6..=6 {
-        let x = i as f32 * 0.31;
+        let x = i as f32 * (width - 0.24) / 12.;
         m.add_box([x, 0., 0.], [0.075, BAR_HEIGHT, 0.085], iron())?;
         for y in [-1.12, 0., 1.12] {
             m.add_box([x, y, 0.], [0.13, 0.13, 0.18], rgb(133, 103, 63))?;
         }
     }
     for y in [-1.12, 0., 1.12] {
-        m.add_box([0., y, 0.], [SPAN, 0.11, 0.12], iron())?;
+        m.add_box([0., y, 0.], [width, 0.11, 0.12], iron())?;
     }
     Ok(m)
 }
