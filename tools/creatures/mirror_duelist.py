@@ -148,8 +148,8 @@ def frame():
                 jewel(bone,SILVER,(s*x,side*y,z),(.015,.031,.023),-s*side*a*.75)
     for sign,bone in [(1,"crown"),(-1,"pendulum")]:
         for s in (-1,1):
-            arc = [(s*(.26*(1-u)+.043*sin(tau*u)),
-                    sign*(.443+.247*u+.025*sin(2*tau*u)),0.) for u in np.linspace(0,1,35)]
+            arc = [(s*(.26*(1-u)+.025*sin(tau*u)),
+                    sign*(.443+.247*u+.014*sin(2*tau*u)),0.) for u in np.linspace(0,1,35)]
             tube(bone,GOLD,arc,.012)
             jewel(bone,SILVER,(s*.099,sign*.616,0),(.027,.109,.028),-.55*s*sign)
         jewel(bone,GOLD,(0,sign*.615,0),(.071,.13,.052))
@@ -259,6 +259,13 @@ class Glb:
         materials, primitives = [], []
         for i,(name,(rgb,metal,rough,glow)) in enumerate(FINISH.items()):
             assert max(tris[name]) < len(verts[name]) < 65536
+            # A bend tighter than the wire radius turns the inside of a
+            # scroll inside out. Check every triangle before writing the GLB.
+            triangles = np.array(tris[name]).reshape(-1, 3)
+            p, n = (np.array([v[i] for v in verts[name]])[triangles] for i in (0, 1))
+            a, b, c = p.transpose(1, 0, 2)
+            facing = (np.cross(b-a, c-a) * n.mean(axis=1)).sum(axis=1)
+            assert np.all(facing > 0), f"{name} has a folded or degenerate face"
             pbr = dict(baseColorFactor=[*rgb,1.],metallicFactor=metal,roughnessFactor=rough)
             mat = dict(name=name,pbrMetallicRoughness=pbr,emissiveFactor=glow,
                        doubleSided=True,alphaMode="BLEND" if name in (GEM,GLASS) else "OPAQUE")
