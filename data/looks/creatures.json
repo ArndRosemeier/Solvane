@@ -163,6 +163,7 @@
       ]
     },
     "named-old_greymane": {"walk_mps": 1.2, "run_mps": 6.5, "scale": 1.495, "file": "wildmesh3d/grey-wolf.glb", "height_m": 0.9, "clips": {"idle": "Idle", "walk": "Walk", "run": "Run", "attack": "Attack_BiteForward", "death": "Death_Stand_L01"}, "tint": [145, 132, 124]},
+    "named-steward_malrik": {"walk_mps": 0.927, "run_mps": 4.008, "life": {"watch": "Watch"}, "glb": "creature_risen_skeleton_bleached", "scale": 1.36, "tint": [240, 178, 191]},
     "named-sir_aldric_the_unburied": {"walk_mps": 0.91, "run_mps": 3.806, "life": {"watch": "Watch"}, "glb": "creature_risen_skeleton", "scale": 1.3, "tint": [145, 132, 124]},
     "named-tuskmother_brindle": {"walk_mps": 1.0, "run_mps": 5.5, "file": "wildmesh3d/wild-boar.glb", "height_m": 0.9, "clips": {"idle": "Idle", "walk": "walk_fwd_01", "run": "run_fwd_01", "attack": "attack_02", "death": "dead_reaction_lft_01"}, "scale": 1.3, "tint": [145, 132, 124]},
     "named-silent_moll": {"walk_mps": 1.0, "run_mps": 7.0, "file": "wildmesh3d/lynx.glb", "height_m": 0.6, "clips": {"idle": "Idle", "walk": "walk_fwd_01", "run": "run_fwd_01", "attack": "hunting_success", "death": "dead_reaction_lft_01"}, "scale": 1.3, "tint": [145, 132, 124]},
@@ -271,6 +272,7 @@
     "ivory_skeleton": { "models": ["creature_risen_skeleton"] },
     "roadside_skeleton": { "models": ["creature_risen_skeleton", "creature_risen_skeleton_bog"] },
     "drain_skeleton": { "models": ["creature_risen_skeleton_bog"] },
+    "steward_malrik": { "models": ["named-steward_malrik"] },
     "vane_man_at_arms": { "models": ["creature_risen_skeleton_bog"] },
     "bog_stained_skeleton": { "models": ["creature_risen_skeleton_bog"] },
     "sun_bleached_skeleton": { "models": ["creature_risen_skeleton_bleached"] },

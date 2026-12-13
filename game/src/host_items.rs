@@ -572,6 +572,119 @@ mod tests {
         }
     }
 
+    #[test]
+    fn malrik_feast_drops_both_identities_and_pays_each_participant() {
+        let r = rules();
+        let ctx = r.drop_context("steward_malrik", 20, true).unwrap();
+        assert_eq!(ctx.seeded_pool, ["malrik_dirk", "malrik_signet"]);
+        for (id, name) in ctx
+            .seeded_pool
+            .iter()
+            .zip(&r.boss("steward_malrik").unwrap().relic_templates)
+        {
+            let item = r.roll_seeded(id, 17).unwrap();
+            assert!(item.name.starts_with(name.as_str()));
+            assert!(item.aspect.is_some());
+        }
+        let mut h = Host::new(r, OpenGround, "Keep", vec![]);
+        let owner = h.join("Ash", [0.; 3], 0.);
+        let guest = h.join("Ember", [1., 0., 0.], 0.);
+        let before = |h: &Host| {
+            [
+                "order_of_the_dawnwarden",
+                "valenport_guard",
+                "order_of_the_weeping_censer",
+            ]
+            .map(|f| h.standing_of(guest, f))
+        };
+        let old = before(&h);
+        let boss = h
+            .spawn_mob("steward_malrik", 20, [0.; 3], 0., usize::MAX, 0)
+            .unwrap();
+        h.reward_kill(boss, h.player(owner).unwrap().unit);
+        let new = before(&h);
+        assert!(new[0] > old[0] && new[1] > old[1] && new[2] < old[2]);
+        for who in [owner, guest] {
+            let (_, pile) = h
+                .corpses()
+                .find(|(u, c)| *u == boss && c.owner == who)
+                .unwrap();
+            let count = pile
+                .things
+                .iter()
+                .filter(|(t, _)| {
+                    t.gear()
+                        .and_then(|g| g.seeded.as_ref())
+                        .is_some_and(|id| ctx.seeded_pool.contains(id))
+                })
+                .count();
+            assert_eq!(count, 1);
+        }
+    }
+
+    #[test]
+    fn malrik_can_be_dodged_behind_the_table_without_an_immediate_recast() {
+        use crate::host::BuiltCover;
+        use engine::settlement::solids::SolidBox;
+        use solvane_rules::fight::FightEvent;
+        for action in ["stand", "hide", "reset"] {
+            let mut h = Host::new(rules(), OpenGround, "Hall", vec![]);
+            let seat = [0., 0., 37.];
+            // Use the real Host sight path through a tall table centrepiece.
+            h.install_built_cover(BuiltCover::new(
+                vec![SolidBox {
+                    center: [0., 1.075, 30.5],
+                    half: [0.55, 1.075, 0.5],
+                    yaw_deg: 0.,
+                    pitch_deg: 0.,
+                }],
+                0.,
+            ));
+            let who = h.join("Ember", [-4.2, 0., 27.], 0.);
+            let target = h.player(who).unwrap().unit;
+            let boss = h
+                .spawn_mob("steward_malrik", 20, seat, 180., usize::MAX, 0)
+                .unwrap();
+            h.fight.set_controlled(boss, true);
+            h.fight.enable_events();
+            h.fight
+                .use_ability(boss, "dancing_knives", Some(target))
+                .unwrap();
+            let (ability, _, _, duration) = h.fight.unit(boss).cast_bar(h.fight.time()).unwrap();
+            assert_eq!(ability.name, "Dancing Silver Knives");
+            assert!(duration >= 1.8);
+            match action {
+                "hide" => {
+                    stand(&mut h, who, [0., 0., 27.]);
+                    assert!(!h.fight.sees(boss, target));
+                }
+                "reset" => h.fight.reset(boss),
+                _ => {}
+            }
+            while h.fight.time() < duration + 0.05 {
+                h.fight.step();
+            }
+            let events = h.fight.take_events();
+            let used = events.iter().any(|e| {
+                matches!(e, FightEvent::Used {
+                    unit, ability, .. } if *unit == boss && ability == "dancing_knives"
+                )
+            });
+            assert_eq!(used, action == "stand");
+            assert_eq!(
+                events.iter().any(|e| matches!(e, FightEvent::CastStopped {
+                    unit, .. } if *unit == boss
+                )),
+                !used
+            );
+            let remaining = h
+                .fight
+                .unit(boss)
+                .cooldown_left("dancing_knives", h.fight.time());
+            assert_eq!(remaining > 12., action != "reset");
+        }
+    }
+
     fn ironmaw(h: &mut Host, killer: PlayerId) -> UnitId {
         let u = h
             .spawn_mob("war_chief_ironmaw", 16, [0.0; 3], 0.0, usize::MAX, 0)

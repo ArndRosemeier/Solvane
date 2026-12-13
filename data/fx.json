@@ -6,6 +6,7 @@
     "level_up": "level_up"
   },
   "abilities": {
+    "dancing_knives": "dancing_knives",
     "summon_elemental": "nature_bolt",
     "summon_fire_elemental": "fire_bolt",
     "summon_air_elemental": "lightning",

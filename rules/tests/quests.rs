@@ -139,6 +139,29 @@ fn six_empty_saddles_rewards_the_guardian_after_the_approach_once() {
 }
 
 #[test]
+fn malrik_six_places_laid_is_the_second_ride_and_pays_once() {
+    let (r, b) = (rules(), book());
+    let mut log = QuestLog::default();
+    let giver = "hester_fenn";
+    let quest = "six_places_laid";
+    assert!(b.can_take(&log, quest, 20).is_err());
+    log.done.insert("six_empty_saddles".into());
+    assert_eq!(b.can_take(&log, quest, 17), Err(QuestRefusal::TooLow(18)));
+    let offer = b.say(r, &mut log, giver, "dinner bell", &me(20)).unwrap();
+    assert_eq!(offer.offer.as_deref(), Some(quest));
+    b.accept(&mut log, quest, 20).unwrap();
+    assert!(b.on_kill(&mut log, "vane_man_at_arms").is_empty());
+    b.on_kill(&mut log, "steward_malrik");
+    let done = b.hail(r, &mut log, giver, &me(20)).unwrap();
+    let Some(News::Completed { reward, .. }) = done.news.first() else {
+        panic!("no supper with Hester: {done:?}");
+    };
+    assert!(reward.xp > 0.0 && reward.coin > 0);
+    assert!(b.can_take(&log, quest, 20).is_err());
+    assert!(b.hail(r, &mut log, giver, &me(20)).unwrap().news.is_empty());
+}
+
+#[test]
 fn a_quest_thing_drops_only_for_its_step_and_counts_in_the_bags() {
     let b = book();
     let mut log = QuestLog::default();
