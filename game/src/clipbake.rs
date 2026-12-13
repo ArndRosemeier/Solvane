@@ -207,6 +207,28 @@ fn fit(model: &AnimatedModel) -> Fit {
     }
 }
 
+/// Actors gives us the root motion in the fitted rig. Engine needs the
+/// translation in the actual parent frame, including the glTF armature
+/// and any scaled or animated joints above the pelvis.
+fn root_translation(
+    sk: &engine::anim::Skeleton,
+    mut joint: usize,
+    model_pos: Vec3,
+    local: impl Fn(usize) -> Mat4,
+) -> Vec3 {
+    let mut parent = Mat4::IDENTITY;
+    while let Some(p) = sk.parents[joint] {
+        parent = local(p) * parent;
+        joint = p;
+    }
+    let armature = sk
+        .root_transforms
+        .get(joint)
+        .copied()
+        .unwrap_or(Mat4::IDENTITY);
+    (armature * parent).inverse().transform_point3(model_pos)
+}
+
 /// Bakes the library clips `names` (at `fps`) onto `model` as Engine clips
 /// of the same names, in place (the steady travel taken out). Clips the
 /// model already has are skipped. Returns each clip added with how fast it
@@ -295,20 +317,10 @@ pub fn add_library_clips(
                     (h[2] + v[2]) as f32,
                 )
             };
-            let parent_m = match sk.parents[root_joint] {
-                // Rare (a root under another joint): fall back to the bind place.
-                Some(_) => None,
-                None => Some(
-                    sk.root_transforms
-                        .get(root_joint)
-                        .copied()
-                        .unwrap_or(Mat4::IDENTITY),
-                ),
-            };
-            root_pos.push(match parent_m {
-                Some(m) => m.inverse().transform_point3(model_pos),
-                None => model.bind_local[root_joint].0,
-            });
+            root_pos.push(root_translation(sk, root_joint, model_pos, |p| {
+                let (t, _, scale) = model.bind_local[p];
+                Mat4::from_scale_rotation_translation(scale, rot[p][fr], t)
+            }));
         }
         let times = baked.times.clone();
         let mut channels: Vec<JointChannels> = rot
@@ -334,4 +346,94 @@ pub fn add_library_clips(
         added.push((name.to_string(), speed));
     }
     Ok(added)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn falling_pelvis_keeps_its_motion_through_the_armature_and_parent_joints() {
+        let armature = Mat4::from_rotation_x(-std::f32::consts::FRAC_PI_2);
+        let sk = engine::anim::Skeleton {
+            joint_names: vec!["root".into(), "spine".into(), "pelvis".into()],
+            parents: vec![None, Some(0), Some(1)],
+            inverse_bind: vec![Mat4::IDENTITY; 3],
+            joint_node_indices: vec![0, 1, 2],
+            root_transforms: vec![armature, Mat4::IDENTITY, Mat4::IDENTITY],
+        };
+        // A Z-up root with no parent still takes the armature into account.
+        let hip = Vec3::new(0., 0.95, 0.);
+        let direct = root_translation(&sk, 0, hip, |_| unreachable!());
+        assert!(direct.abs_diff_eq(Vec3::Z * 0.95, 1e-5));
+
+        let root = Mat4::from_scale_rotation_translation(
+            Vec3::splat(0.01),
+            Quat::IDENTITY,
+            Vec3::new(1., 0., 0.),
+        );
+        for (pose, angle) in [(hip, 0.), (Vec3::new(0.1, 0.12, -0.2), 0.42)] {
+            let parent = Mat4::from_rotation_y(angle);
+            let local = root_translation(&sk, 2, pose, |p| [root, parent][p]);
+            let rendered = (armature * root * parent).transform_point3(local);
+            assert!(rendered.abs_diff_eq(pose, 1e-5));
+        }
+    }
+
+    #[test]
+    #[ignore = "slow: loads the MetaHuman bases and bakes the shipped death clips"]
+    fn humanoid_deaths_lower_the_pelvis_and_getting_up_restores_it() {
+        use crate::{bodies, character::Base, cliplib, clips::ClipBook};
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+        let book = ClipBook::load(root.join("../data/looks/clips.json")).unwrap();
+        let mut library = ClipLibraryClips::load(
+            cliplib::open(&bodies::clip_pack(root)).unwrap(),
+            cliplib::INDEX,
+        )
+        .unwrap();
+        let deaths: std::collections::BTreeSet<_> = book
+            .styles
+            .values()
+            .chain([&book.shared])
+            .filter_map(|slots| slots.get("death"))
+            .flat_map(|slot| slot.all())
+            .map(String::as_str)
+            .filter(|name| !name.starts_with("pack:"))
+            .collect();
+        assert!(!deaths.is_empty());
+        let rise = book.shared["react.get_up"].pick(0);
+        let names: Vec<_> = deaths.iter().copied().chain([rise]).collect();
+        for (id, base) in Base::all(root).unwrap() {
+            let mut model = base.crowd_model().unwrap();
+            add_library_clips(&mut model, &mut library, &names, 30.).unwrap();
+            let pelvis = model.skeleton.joint_index("pelvis").unwrap();
+            for name in &names {
+                let i = model.clips.iter().position(|c| c.name == *name).unwrap();
+                // Measure the rendered joint in model space. The entity itself
+                // stays at floor level even when the pose floats above it.
+                let height = |time| {
+                    let mut global = Vec::new();
+                    engine::anim::write_joint_matrices(
+                        &model,
+                        i,
+                        time,
+                        &mut Vec::new(),
+                        &mut global,
+                        &mut Vec::new(),
+                    );
+                    global[pelvis].w_axis.y / base.height_m()
+                };
+                let (start, end) = (height(0.), height(model.clips[i].duration));
+                let (down, up) = if *name == rise {
+                    (start, end)
+                } else {
+                    (end, start)
+                };
+                assert!(
+                    (0.0..0.16).contains(&down) && up > 0.3,
+                    "{id} {name} pelvis as fraction of body height: {start} to {end}"
+                );
+            }
+        }
+    }
 }
