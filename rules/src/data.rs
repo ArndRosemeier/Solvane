@@ -732,6 +732,11 @@ impl Combat {
 }
 
 impl Cost {
+    /// Resolve a level-adjusted cost against its actual pool.
+    pub fn from_pool(&self, max: f32) -> f32 {
+        self.amount + self.pct_of_max * max
+    }
+
     pub(crate) fn scale_by(&mut self, factor: f32) {
         self.amount *= factor;
         if let Some(first) = &mut self.starter_amount {
@@ -858,6 +863,20 @@ pub struct PoolDef {
     /// Lost per second out of combat (momentum-type pools).
     #[serde(default)]
     pub decay_rest: f32,
+    /// Opt in per class. Only valid on a mana pool.
+    #[serde(default)]
+    pub flow: Option<ManaFlow>,
+}
+
+/// Full reserves regenerate at the pool rate. Empty reserves retain a
+/// fraction of it. Mutate only via loading and Rules validation.
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct ManaFlow {
+    pub(crate) floor: f32,
+    pub(crate) instant_s: f32,
+    pub(crate) meditation_pct: f32,
+    pub(crate) dr_kinds: Vec<Cc>,
 }
 
 #[derive(Deserialize, Clone, Debug, PartialEq)]
