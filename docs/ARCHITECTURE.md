@@ -23,7 +23,9 @@
 | Check party membership or send a guest action | `Host::in_party`, `GuestSide::act` | `party_chat_reaches_the_companion_and_its_reply_returns_through_the_host` |
 | Read or change faction standing | `Host::standing_of`, `Host::change_standing` | `faction_updates_stay_in_the_host_and_keep_the_wire_format` |
 | Interpret an addressed travel request | `Travel::hear` on the guest | `party_chat_bounds_and_addresses` |
-| Apply kill credit and create personal drops | `Host::reward_kill` | `ironmaw_personal_claims_survive_guest_sync_and_reload` |
+| Teach a local action | `FieldGuide::advance`, `FieldGuide::action` and `FieldGuide::event` persist through `GuideProgress` | `only_a_local_attack_or_deliberate_gear_action_counts` |
+| Read primary reserves on player and party frames | `view::primary_pool` | `group_rows_match_each_members_own_primary_pool` |
+| Apply kill credit and create personal drops | `Host::reward_kill` | `spider_clear_leaves_personal_loot_after_the_finisher_takes_theirs`, `ironmaw_personal_claims_survive_guest_sync_and_reload` |
 | Record a first boss pickup | `Host::loot` | `ironmaw_full_bag_does_not_spend_a_guarantee_or_steal_another_pile` |
 | Find and order your living summon | `Fight::pet_of`, `Intent::Pet` → `Fight::command_pet` | `pet_orders_are_owned_and_checked_before_the_guest_sees_them` |
 | Launch a spell from a tear | Rifts::open binds the cast to its source | rift_origin_is_shared_by_the_lens_and_spell |

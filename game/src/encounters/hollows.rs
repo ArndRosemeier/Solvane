@@ -331,7 +331,13 @@ mod tests {
                 let fin = r.pack(2, 3, 0, level, &rules).unwrap();
                 for &(id, l) in &fin {
                     looks.models_of(id).unwrap();
-                    assert!(rules.drop_context(id, l, true).unwrap().dungeon);
+                    let mut ctx = rules.drop_context(id, l, true).unwrap();
+                    assert!(ctx.dungeon);
+                    ctx.looter_class = Some("wizard".into());
+                    // Both a regular guardian and its named replacement pay on repeat.
+                    for seed in 0..4 {
+                        assert!(!rules.roll_drop(&ctx, seed).unwrap().items.is_empty(), "{id}");
+                    }
                 }
                 let (id, l) = fin[1];
                 let mut ctx = rules.drop_context(id, l, true).unwrap();
@@ -360,6 +366,10 @@ mod tests {
             (&delves[2], "reliquary_warden", 23),
         ] {
             let camps = book.dungeon_camps(delve, &rules, &looks).unwrap();
+            let ctx = rules.drop_context(expected_boss, expected_lv, true).unwrap();
+            for seed in 0..8 {
+                assert!(!rules.roll_drop(&ctx, seed).unwrap().items.is_empty(), "{expected_boss}");
+            }
             assert!(camps.len() >= 4, "{}: expected >= 4 camps", delve.id());
             let climax_id = format!("{}_guardian", delve.id());
             let climax = camps

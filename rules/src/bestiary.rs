@@ -73,6 +73,9 @@ pub struct CreatureDef {
     /// (the start towns' undead and outlaws: early gear comes from hunting).
     #[serde(default)]
     pub gear_chance: f32,
+    /// Fallback for ordinary chamber guardians, including repeat kills.
+    #[serde(default)]
+    pub guarantee_gear: bool,
     #[serde(default)]
     pub note: String,
 }
@@ -88,6 +91,9 @@ pub struct BossDef {
     #[serde(default)]
     pub zone: Option<String>,
     pub place: String,
+    /// Same fallback when a named guardian replaces a regular one.
+    #[serde(default)]
+    pub guarantee_gear: bool,
     pub level: u32,
     pub rank: Rank,
     pub family: String,
@@ -183,6 +189,7 @@ impl Rules {
         if let Ok(b) = self.boss(id) {
             let mut ctx = DropContext::new(b.level, b.rank, &b.family);
             ctx.base_weights = b.base_weights;
+            ctx.guarantee_gear = b.guarantee_gear;
             ctx.region = Some(b.region.clone());
             ctx.lineage = b.lineage.clone();
             ctx.dungeon = dungeon;
@@ -204,6 +211,7 @@ impl Rules {
         let mut ctx = DropContext::new(level, c.rank, &c.family);
         ctx.dungeon = dungeon;
         ctx.gear_chance = c.gear_chance;
+        ctx.guarantee_gear = c.guarantee_gear;
         if dungeon {
             if let Some(d) = c
                 .r#where

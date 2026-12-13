@@ -6,6 +6,18 @@ the rules for runs on Arnd's PCs. Everything here is read from the code (`game/s
 `game/src/bot.rs`, `game/src/*_check.rs`, `game/src/intent.rs`, `game/src/host.rs`); when the
 code and this page differ, the code wins: fix this page.
 
+## Guide, group frames and loot
+
+The field guide runs for saved heroes during ordinary play. Demos suppress it.
+Use the question mark beside the player portrait to browse lessons, mute tips
+or restart them. Check that Escape closes the reader before the game menu.
+After a quiet minute recruit a companion, click the group row to target them
+and compare both gauges. **Esc / Companions / Save and part ways** saves and
+dismisses all local recruits. The fast tests cover guide actions, the combat
+fade, resource selection and collecting a spider drop after another seat
+takes its own pile. Use the filters `field_guide`, `recruiting_after`,
+`group_rows` and `spider_clear` in the `solvane_game` library.
+
 ## The one idea: a test plays through intents
 
 The game has no keyboard in a test run. A test steers the character the way a player's keys do:

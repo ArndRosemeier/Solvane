@@ -55,8 +55,6 @@ pub struct HudInput<'a> {
     pub target_model: Option<&'a str>,
     /// The people of a dressed humanoid, from the actual variant on screen.
     pub target_people: Option<&'a str>,
-    /// Seconds since the game started (the controls line fades after 10 s).
-    pub time_s: f32,
 }
 
 /// What the player did on the HUD.
@@ -204,6 +202,14 @@ fn hide_list(ui_dir: &Path) -> Vec<String> {
         serde_json::from_value(v.get("hud")?.get("hide_out_of_combat")?.clone()).ok()
     };
     read().unwrap_or_default()
+}
+
+fn shown(calm_s: f32, hide: &[String], part: &str) -> bool {
+    calm_s < 12.0 || !hide.iter().any(|h| h == part)
+}
+
+fn party_row(i: usize) -> Rect {
+    Rect::from_min_size(pos2(18., 259. + 98. * i as f32), vec2(302., 94.))
 }
 
 impl CombatHud {
@@ -387,9 +393,8 @@ impl CombatHud {
         let dt = frame.dt;
         self.calm_s = if v.in_combat { 0.0 } else { self.calm_s + dt };
         // Parts `data/ui.json` hides out of combat stay a while after it.
-        let shown =
-            |part: &str| self.calm_s < 12.0 || !self.hide_out_of_combat.iter().any(|h| h == part);
-        let (show_party, show_tot) = (shown("party_frames"), shown("target_of_target"));
+        let show_party = shown(self.calm_s, &self.hide_out_of_combat, "party_frames");
+        let show_tot = shown(self.calm_s, &self.hide_out_of_combat, "target_of_target");
         let icons: Vec<Option<String>> = v
             .slots
             .iter()
@@ -482,27 +487,60 @@ impl CombatHud {
             }
         }
 
-        // Summons use PetUi, never a party slot.
-        let party_y = 320.0;
-
-        // The party under the player (F2..F5 order).
+        // Three other seats below the player. Keep chat clear at y = 560.
+        // A pet has its own controls and never consumes a player seat.
         if show_party {
-            for (i, m) in input.party.iter().enumerate().take(5) {
-                let hit = ui.portrait(
+            for (i, m) in input.party.iter().enumerate() {
+                let row = party_row(i);
+                let centre = row.center().y;
+                let selected = v.target.as_ref().is_some_and(|t| t.unit == m.unit);
+                let (hp, max_hp) = m.hp;
+                let hit = ui.hit_rect(("party-row", m.unit), row);
+                let face = ui.portrait(
                     ("party", m.unit),
-                    pos2(80.0, party_y + i as f32 * 112.0),
+                    pos2(65., centre),
                     &Portrait {
                         image: Some(self.portraits.target(None, None, Some(&m.people))),
-                        radius: 30.0,
-                        health: if m.dead { 0.0 } else { m.health },
-                        power: m.power,
-                        name: &m.name,
-                        subtitle: &m.subtitle,
+                        radius: 23.,
+                        health: if m.dead { 0. } else { hp / max_hp.max(1.) },
+                        power: m.power.map(|p| p.fraction()),
+                        name: "",
+                        subtitle: "",
                         threat: m.threatened,
-                        label: LabelSide::Right,
+                        label: LabelSide::Hidden,
                     },
                 );
-                if hit.clicked {
+                let panel = Rect::from_min_max(pos2(113., centre - 39.), pos2(row.max.x, centre + 39.));
+                ui.glass_panel(panel, [8.; 4]);
+                let left = |dy| pos2(panel.min.x + 10., centre + dy);
+                let right = |dy| pos2(panel.max.x - 10., centre + dy);
+                let accent = ui.skin().color(if selected || hit.hovered || face.hovered { "frost" } else { "brass_hi" });
+                let name = if ui.text_width(&m.name, "name") <= panel.width() - 20. {
+                    m.name.clone()
+                } else {
+                    let mut short: String = m.name.chars().take(32).collect();
+                    while ui.text_width(&short, "name") > panel.width() - 36. {
+                        if short.pop().is_none() { break; }
+                    }
+                    short.push_str("...");
+                    short
+                };
+                ui.label_colored(left(-26.), Align2::LEFT_CENTER, &name, "name", accent);
+                ui.label(left(-9.), Align2::LEFT_CENTER, &m.subtitle, "small");
+                let health = if m.dead { "Fallen".to_string() } else {
+                    format!("{:.0} / {:.0}", hp.ceil(), max_hp.ceil())
+                };
+                let red = ui.skin().color("health_hi");
+                ui.label_colored(left(8.), Align2::LEFT_CENTER, "HP", "number", red);
+                ui.label_colored(right(8.), Align2::RIGHT_CENTER, &health, "number", red);
+                if let Some(power) = m.power {
+                    let blue = ui.skin().color("power_hi");
+                    let label = crate::augment_ui::resource_name(power.kind);
+                    let value = format!("{:.0} / {:.0}", power.current.floor(), power.max.floor());
+                    ui.label_colored(left(25.), Align2::LEFT_CENTER, label, "number", blue);
+                    ui.label_colored(right(25.), Align2::RIGHT_CENTER, &value, "number", blue);
+                }
+                if hit.clicked || face.clicked {
                     out.target = Some(m.unit);
                 }
             }
@@ -874,16 +912,6 @@ impl CombatHud {
                     "small",
                 );
             }
-            let hint_a = (1.0 - (input.time_s - 10.0) / 2.0).clamp(0.0, 1.0);
-            if hint_a > 0.0 {
-                ui.label_colored(
-                    pos2(cx, 900.0 * 0.70),
-                    Align2::CENTER_CENTER,
-                    "W / S  run    A / D  turn    Q / E  step aside    Space  jump    R  auto-run    Shift  walk    Tab  target    I  bags    F8  an hour later",
-                    "small",
-                    fade(ui.skin().color("text"), hint_a),
-                );
-            }
         }
         out
     }
@@ -892,6 +920,25 @@ impl CombatHud {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn recruiting_after_a_quiet_minute_still_shows_the_group() {
+        let hide = hide_list(&Path::new(env!("CARGO_MANIFEST_DIR")).join("ui"));
+        assert!(shown(11.9, &hide, "target_of_target"));
+        assert!(!shown(12., &hide, "target_of_target"));
+        for calm in [0., 12., 60., 99.] {
+            assert!(shown(calm, &hide, "party_frames"));
+        }
+    }
+
+    #[test]
+    fn party_rows_clear_the_player_and_chat() {
+        assert!(party_row(0).min.y > 250.);
+        for i in 1..3 {
+            assert!(party_row(i - 1).max.y < party_row(i).min.y);
+        }
+        assert!(party_row(2).max.y < 560.);
+    }
 
     #[test]
     fn engine_yaw_turns_into_compass_bearings() {

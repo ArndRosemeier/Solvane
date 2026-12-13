@@ -13,7 +13,7 @@ use crate::sheet::rarity_key;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
-/// The ordinary roll belongs to one player. The boss bonus is personal.
+/// Components eligible for this player. In-range party members receive both.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DropShare {
     Both,
@@ -70,6 +70,8 @@ pub struct DropContext {
     pub share: DropShare,
     /// Chance of one more item: a plain piece of armour (bestiary `gear_chance`).
     pub gear_chance: f32,
+    /// Set from the bestiary via Rules::drop_context.
+    pub(crate) guarantee_gear: bool,
 }
 
 impl DropContext {
@@ -87,6 +89,7 @@ impl DropContext {
             first_kill: false,
             share: DropShare::Both,
             gear_chance: 0.0,
+            guarantee_gear: false,
         }
     }
 }
@@ -332,6 +335,11 @@ impl Rules {
                 let i = (rng.next_u64() % ctx.seeded_pool.len() as u64) as usize;
                 items.push(self.roll_seeded(&ctx.seeded_pool[i], rng.next_u64())?);
             }
+        }
+        // A named reward already satisfies the guarantee. Keep the fallback
+        // on its own stream so it cannot change rarity, runes or bag rolls.
+        if ordinary && ctx.guarantee_gear && items.is_empty() {
+            items.push(self.roll_armour(ctx, seed ^ 0x6775_6172_6469_616e)?);
         }
         let mut runes = vec![];
         if ordinary {
