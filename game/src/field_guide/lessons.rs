@@ -100,10 +100,10 @@ lessons! {
         "Pick a foe, then use Attack my target.",
         "On Passive your pet waits for orders.";
     Companion => "companion", "Travel with companions",
-        "Open Companions in the Esc menu.",
-        "Recruit copies of your other heroes.";
+        "Esc opens Companions. Recruit there.",
+        "Save and part ways sends everyone home.";
     Chat => "chat", "Talk to your party",
-        "Press Enter to chat and again to send.",
+        "Click a group row to target. Enter chats.",
         "Ask by name, like “Bram, wait here”.";
     Exchange => "exchange", "Trade with a player",
         format!("Press {} near a player to trade.", key(A::Talk)),

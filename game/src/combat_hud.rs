@@ -204,6 +204,10 @@ fn hide_list(ui_dir: &Path) -> Vec<String> {
     read().unwrap_or_default()
 }
 
+fn shown(calm_s: f32, hide: &[String], part: &str) -> bool {
+    calm_s < 12.0 || !hide.iter().any(|h| h == part)
+}
+
 fn party_row(i: usize) -> Rect {
     Rect::from_min_size(pos2(18., 259. + 98. * i as f32), vec2(302., 94.))
 }
@@ -389,9 +393,8 @@ impl CombatHud {
         let dt = frame.dt;
         self.calm_s = if v.in_combat { 0.0 } else { self.calm_s + dt };
         // Parts `data/ui.json` hides out of combat stay a while after it.
-        let shown =
-            |part: &str| self.calm_s < 12.0 || !self.hide_out_of_combat.iter().any(|h| h == part);
-        let (show_party, show_tot) = (shown("party_frames"), shown("target_of_target"));
+        let show_party = shown(self.calm_s, &self.hide_out_of_combat, "party_frames");
+        let show_tot = shown(self.calm_s, &self.hide_out_of_combat, "target_of_target");
         let icons: Vec<Option<String>> = v
             .slots
             .iter()
@@ -515,7 +518,7 @@ impl CombatHud {
                 let name = if ui.text_width(&m.name, "name") <= panel.width() - 20. {
                     m.name.clone()
                 } else {
-                    let mut short = m.name.clone();
+                    let mut short: String = m.name.chars().take(32).collect();
                     while ui.text_width(&short, "name") > panel.width() - 36. {
                         if short.pop().is_none() { break; }
                     }
@@ -917,6 +920,16 @@ impl CombatHud {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn recruiting_after_a_quiet_minute_still_shows_the_group() {
+        let hide = hide_list(&Path::new(env!("CARGO_MANIFEST_DIR")).join("ui"));
+        assert!(shown(11.9, &hide, "target_of_target"));
+        assert!(!shown(12., &hide, "target_of_target"));
+        for calm in [0., 12., 60., 99.] {
+            assert!(shown(calm, &hide, "party_frames"));
+        }
+    }
 
     #[test]
     fn party_rows_clear_the_player_and_chat() {

@@ -8,7 +8,7 @@ use crate::options::Keys;
 use crate::top_bar::Window as Menu;
 use engine::egui::{pos2, vec2, Align2, Rect};
 use engine::prelude::*;
-use engine::ui_skin::ButtonKind;
+use engine::ui_skin::{ButtonKind, Window};
 use lessons::{Lesson, Lesson::*, ALL};
 use solvane_rules::{fight::FightEvent, save::GuideProgress, UnitId};
 
@@ -77,9 +77,34 @@ pub struct FieldGuide {
 }
 
 impl FieldGuide {
-    pub fn event(&mut self, book: &mut GuideProgress, event: &Event, me: PlayerId, unit: UnitId) {
+    pub fn reviewing(&self) -> bool {
+        self.review.is_some()
+    }
+
+    // These controls are learned on use. A sheet rebuild also fires on load,
+    // and mechanisms such as sluices have no personal success event.
+    pub fn action(book: &mut GuideProgress, intent: &crate::intent::Intent) {
+        use crate::intent::Intent;
+        match intent {
+            Intent::Item(solvane_rules::inventory::ItemOp::Equip { .. }) => {
+                book.complete(Gear.id());
+            }
+            Intent::Interact(_) => {
+                book.complete(Mechanism.id());
+            }
+            _ => {}
+        }
+    }
+
+    pub fn event(
+        &mut self,
+        book: &mut GuideProgress,
+        event: &Event,
+        me: PlayerId,
+        unit: UnitId,
+        hostile: impl Fn(UnitId) -> bool,
+    ) {
         let learned = match event {
-            Event::Equipped { who } if *who == me => Gear,
             Event::AugmentLearned { who, .. } if *who == me => Rune,
             Event::AugmentsSet { who, .. } if *who == me => Augment,
             Event::BarsSet { who, .. } if *who == me => Bars,
@@ -112,11 +137,17 @@ impl FieldGuide {
             Event::PortalChannel { who, .. } if *who == me => Portal,
             Event::Released { who } | Event::Raised { who, .. } if *who == me => Death,
             Event::CacheLooted { who, .. } if *who == me => Mechanism,
-            Event::Fight(FightEvent::Used {
-                unit: actor,
-                target,
-                ..
-            }) if *actor == unit && *target != unit => Attack,
+            Event::Fight(
+                FightEvent::Used {
+                    unit: actor,
+                    target,
+                    ..
+                }
+                | FightEvent::Swing {
+                    unit: actor,
+                    target,
+                },
+            ) if *actor == unit && hostile(*target) => Attack,
             _ => return,
         };
         book.complete(learned.id());
@@ -126,7 +157,7 @@ impl FieldGuide {
     /// control independently should never be asked to do it all over again.
     fn observe(&mut self, b: &mut GuideProgress, c: &Context) {
         for (lesson, did) in [
-            (Death, c.dead),
+            // DeathUi teaches release and revival. Count the resolution above.
             (Move, c.moving),
             (Camera, c.looking),
             (Map, c.map),
@@ -223,6 +254,11 @@ impl FieldGuide {
         if c.blocked || c.fighting || c.dead {
             self.review = None;
         }
+        if c.fighting || c.dead {
+            self.showing = None;
+            self.visible = 0.;
+            return;
+        }
         if c.blocked || self.review.is_some() {
             return;
         }
@@ -318,8 +354,19 @@ impl FieldGuide {
         } else {
             card
         };
-        ui.block("guide-surface", rect);
-        ui.glass_panel(rect, [12.; 4]);
+        if review.is_some() {
+            if ui
+                .window(Window::glass("guide-reader", rect, [12.; 4]).no_close_button())
+                .closed
+            {
+                self.review = None;
+                return;
+            }
+        } else {
+            // A hint behaves like other HUD content, leaving Escape for the game.
+            ui.hit_rect("guide-surface", rect);
+            ui.glass_panel(rect, [12.; 4]);
+        }
         ui.wheel_rect("guide-panel", rect);
         let icon = match lesson {
             Move | Camera | Map | Swim | Climb | Lantern => Menu::Map,
@@ -493,20 +540,30 @@ mod tests {
             g.advance(&mut b, &c, 0.1, false);
         }
         assert_eq!(g.showing, Some(Reserve));
-        g.event(
-            &mut b,
-            &Event::Equipped { who: PlayerId(2) },
-            PlayerId(1),
-            0,
-        );
+    }
+
+    #[test]
+    fn only_a_local_attack_or_deliberate_gear_action_counts() {
+        use crate::intent::Intent;
+        use solvane_rules::inventory::{ItemOp, Loc};
+        let (mut g, mut b) = (FieldGuide::default(), GuideProgress::default());
+        let me = PlayerId(1);
+        g.event(&mut b, &Event::Equipped { who: me }, me, 0, |_| false);
         assert!(!b.done("gear"));
-        g.event(
-            &mut b,
-            &Event::Equipped { who: PlayerId(1) },
-            PlayerId(1),
-            0,
-        );
+        FieldGuide::action(&mut b, &Intent::Item(ItemOp::Equip { from: Loc::Pack(0) }));
         assert!(b.done("gear"));
+        FieldGuide::action(&mut b, &Intent::Interact("sluice".into()));
+        assert!(b.done("mechanism"));
+        for (unit, target, expected) in [(0, 1, false), (1, 2, false), (0, 2, true)] {
+            g.event(
+                &mut b,
+                &Event::Fight(FightEvent::Swing { unit, target }),
+                me,
+                0,
+                |id| id == 2,
+            );
+            assert_eq!(b.done(Attack.id()), expected);
+        }
     }
 
     #[test]

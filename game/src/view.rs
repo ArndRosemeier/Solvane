@@ -1074,12 +1074,9 @@ mod tests {
     }
 
     #[test]
-    fn recruiting_after_the_hud_fades_shows_all_three_resource_kinds() {
+    fn group_rows_match_each_members_own_primary_pool() {
         let mut h = Host::new(rules(), OpenGround, "Downs", vec![]);
         let me = h.join("Ava", [0.; 3], 0.);
-        let hud: serde_json::Value = serde_json::from_str(include_str!("../../data/ui.json")).unwrap();
-        assert!(!hud["hud"]["hide_out_of_combat"].as_array().unwrap()
-            .iter().any(|key| key == "party_frames"));
         for (class, kind) in [
             ("wizard", Resource::Mana),
             ("monk", Resource::Ki),

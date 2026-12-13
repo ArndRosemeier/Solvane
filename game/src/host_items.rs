@@ -1,8 +1,8 @@
 //! The host's item side (alpha M2): each player's [`Inventory`], loot from
 //! kills, item intents, and the sheet rebuilt from what is worn.
 //!
-//! - [`Host::reward_kill`] shares kill credit. The ordinary roll belongs to
-//!   the killer, seeded boss rewards to each player in range. Coin goes into
+//! - [`Host::reward_kill`] shares kill credit. Each nearby player gets a
+//!   personal roll even when a companion finishes the kill. Coin goes into
 //!   the purse and personal piles stay on the corpse until looted within
 //!   [`LOOT_RANGE_M`] or the body fades after [`CORPSE_LOOT_S`].
 //! - Every change to a player's things is one `ItemOp` through
@@ -286,23 +286,21 @@ impl Host {
             .wrapping_add(self.tick.wrapping_mul(1_000_003))
             .wrapping_add(unit as u64);
         let bonus = !ctx.seeded_pool.is_empty();
-        let others = sharers.iter().copied().filter(|&w| bonus && w != owner);
+        let others = sharers.iter().copied().filter(|&w| w != owner);
         for who in std::iter::once(owner).chain(others) {
             let kit = &self.players[&who].kit;
             ctx.first_kill = bonus && !kit.boss_rewards.0.contains(&creature);
             // Independent streams for the party, without changing the owner's
             // ordinary coin, gear or trophies when someone joins.
+            ctx.looter_class = Some(kit.class.clone());
+            ctx.share = if who == owner && !sharers.contains(&who) {
+                DropShare::OrdinaryOnly
+            } else {
+                DropShare::Both
+            };
             let personal = if who == owner {
-                ctx.looter_class = Some(kit.class.clone());
-                ctx.share = if sharers.contains(&who) {
-                    DropShare::Both
-                } else {
-                    DropShare::OrdinaryOnly
-                };
                 seed
             } else {
-                ctx.looter_class = None;
-                ctx.share = DropShare::SeededOnly;
                 engine::rng::mix64(seed ^ ((u64::from(who.0) + 1) << 48))
             };
             if let Ok(drop) = self.rules.roll_drop(&ctx, personal) {
@@ -799,6 +797,38 @@ mod tests {
         }
     }
 
+    #[test]
+    fn spider_clear_leaves_personal_loot_after_the_finisher_takes_theirs() {
+        use crate::loot_click::{Clicked, LootClick};
+        let r = rules();
+        let mut h = Host::new(r, OpenGround, "Hollow", vec![]);
+        let hero = h.join("Ash", [0.; 3], 0.);
+        let friend = h.join("Bram", [1., 0., 0.], 0.);
+        let far = h.join("Orin", [r.session.xp.range + 1., 0., 0.], 0.);
+        let mut silk = 0;
+        for id in ["web_spinner", "tunnel_weaver", "web_spinner", "deep_web"] {
+            let body = h.spawn_mob(id, 4, [0.; 3], 0., usize::MAX, 0).unwrap();
+            h.mobs.get_mut(&body).unwrap().underground = true;
+            h.reward_kill(body, h.player(friend).unwrap().unit);
+            h.fight.lay_dead(body);
+            assert!(crate::item_view::loot(&h, far, body).is_none());
+            h.loot(friend, body, None);
+            if id == "deep_web" {
+                assert!(h.corpses().any(|(u, c)| u == body && c.owner == hero
+                    && c.things.iter().any(|(t, _)| t.gear().is_some())));
+            } else if h.corpses().any(|(u, c)| u == body && c.owner == hero &&
+                c.things.iter().any(|(t, _)| matches!(t, Thing::Goods(g) if g.name == "Spider Silk"))) {
+                silk += 1;
+            }
+            if crate::item_view::loot(&h, hero, body).is_some() {
+                assert_eq!(LootClick::default().corpse(&h, hero, body), Clicked::Opened);
+                h.loot(hero, body, None);
+                assert!(crate::item_view::loot(&h, hero, body).is_none());
+            }
+        }
+        assert!(silk > 0);
+    }
+
     fn ironmaw(h: &mut Host, killer: PlayerId) -> UnitId {
         let u = h
             .spawn_mob("war_chief_ironmaw", 16, [0.0; 3], 0.0, usize::MAX, 0)
@@ -834,9 +864,9 @@ mod tests {
             assert!(sword(&h, w, u).is_some());
         }
         assert!(sword(&h, away, u).is_none());
-        assert_eq!(h.inventory(guest).unwrap().coin(), save.inventory.coin());
+        assert!(h.inventory(guest).unwrap().coin() > save.inventory.coin());
         let (_, pile) = h.corpses().find(|(_, c)| c.owner == guest).unwrap();
-        assert_eq!(pile.things.len(), 1);
+        assert!(pile.things.iter().any(|(t, _)| t.gear().is_some_and(|g| g.seeded.is_none())));
         // Someone who missed credit cannot take a pile by stepping closer.
         stand(&mut h, away, [0.0; 3]);
         h.loot(away, u, None);

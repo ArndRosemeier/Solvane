@@ -3695,7 +3695,11 @@ fn prepare_play(
                 && frame.input.pressed(keys.get(Action::Talk)) && !frame.ui.ctx().wants_keyboard_input()
             {
                 if let Some(id) = host.near_mechanism(who).map(str::to_owned) {
-                    session.act(&mut host, who, Intent::Interact(id));
+                    let intent = Intent::Interact(id);
+                    if let Some(c) = character.as_mut().filter(|_| !demo && !front_demo && !hide_hud) {
+                        solvane_game::field_guide::FieldGuide::action(&mut c.guide, &intent);
+                    }
+                    session.act(&mut host, who, intent);
                 }
             }
             let player_near = (talk_near.is_none() && !fixture)
@@ -4570,7 +4574,7 @@ fn prepare_play(
         let mut guide = solvane_game::field_guide::Context::default();
         for e in &events {
             if let Some(c) = character.as_mut().filter(|_| guiding) {
-                field_guide.event(&mut c.guide, &e.event, who, my_unit);
+                field_guide.event(&mut c.guide, &e.event, who, my_unit, |id| host.mob(id).is_some());
             }
             loot_click.on_event(e, who);
             party_ui.on_event(&e.event, now);
@@ -5807,6 +5811,9 @@ fn prepare_play(
                 }
             }
             for i in inv_ui.draw(frame, &v) {
+                if let Some(c) = character.as_mut().filter(|_| guiding) {
+                    solvane_game::field_guide::FieldGuide::action(&mut c.guide, &i);
+                }
                 session.act(&mut host, who, i);
             }
             if inv_ui.loot_closed {
@@ -6067,7 +6074,7 @@ fn prepare_play(
             guide.blocked = paused || chatting || inv_ui.open || guide.loot_open || guide.map
                 || guide.bars || guide.augments || guide.wonders || guide.trading || guide.banking
                 || quest_ui.open() || cheat_ui.open || exchange.is_some() || service_ui.open().is_some()
-                || portal_menu.is_some() || frame.ui.windows_open() > 0;
+                || portal_menu.is_some() || frame.ui.windows_open() > usize::from(field_guide.reviewing());
             field_guide.draw(frame, &menu_skin, &mut c.guide, &guide, &keys, rules, &p.kit.class);
         }
         // The top bar over the HUD and the windows: a button per window, lit
