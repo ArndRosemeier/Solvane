@@ -1,6 +1,9 @@
 # Changelog
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
+## 0.360 (2026-12-13)
+- **Dungeon lighting audit.** A measured comparison of the game's cave frames with their paint-over targets, in `calibration/dungeon_lighting/`. In the game the Gnollcrag caves are about 5 stops brighter than their targets, so the Wonders lose their dark surround. The main causes are a belt lantern brighter than the dungeon's own torches, the outdoor grade under rock and lamps that light outdoor haze inside caves. It ranks seven fixes and names the two that need Engine. Game data is unchanged. (#374)
+
 ## 0.359 (2026-12-13)
 - **Starter Hollows Wonders.** All eight Starter Hollows now hold a named Wonder to discover, map and save—Saltwick Cut (*The Brine-Glass Skylight*), Bellkeeper's Rest (*The Drowned Belfry*), Briarjaw Hollow (*The Lantern-Cap Fall*), The Copper Lode (*The Singing Seam*), Silkroot Grotto (*The Dew-Bell Canopy*), Greybough Deep (*The Heart-Root Vault*), The Ash Vault (*The Concord Astrolabe*) and Emberweb Rift (*The Cinder-Loom*)—with eight new sepia ink plates, reusable daylight shaft, shallow phantom-star pool, mist, wall prop, root cathedral, Concord mural, breathing thermal vent and ambient sound parts, data-driven chamber brazier suppression, 70 m sleep culling, and a paginated *Wonders of Veridia* book scaling cleanly past twelve entries. (#384, #376)
 
