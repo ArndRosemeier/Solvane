@@ -1787,6 +1787,16 @@ impl Host {
                 teleport: None,
             });
         }
+        if let Some(velocity) = self.fight.fear_velocity(p.unit) {
+            p.jump = false;
+            p.forced = None;
+            return Some(MoveOrder {
+                velocity,
+                yaw_deg: p.yaw_deg,
+                jump_mps: None,
+                teleport: None,
+            });
+        }
         if let Some(to) = p.forced {
             let d = flat(p.feet, to);
             if d > 0.3 {
@@ -2619,6 +2629,43 @@ mod tests {
         h.tick();
         assert!(!h.fight.pet_staying(owner));
         assert!(h.fight.distance(owner, pet) < 2.);
+    }
+
+    #[test]
+    fn bell_flight_uses_one_body_on_host_and_guest_then_releases_control() {
+        let mut h = host();
+        h.join("Rowan", [-4., 9., 0.], 0.);
+        let feet = [4., 9., 0.];
+        let me = h.join("Ash", feet, 0.);
+        let unit = h.players[&me].unit;
+        let boss = h.spawn_mob("lady_isolde", 23, [0., 9., 0.], 0., usize::MAX, 0).unwrap();
+        let mut publisher = Publisher::new();
+        let snap = publisher.snapshot(&h, 0.);
+        let mut guest =
+            Host::from_snapshot(rules(), OpenGround, "Downs", vec![], None, &snap, me).unwrap();
+        // Consume any spawn teleport before movement is handed to combat.
+        h.move_order(me);
+        guest.move_order(me);
+        h.fight.aggro(boss, unit);
+        h.fight.step();
+        let (ab, _, _, duration) = h.fight.unit(boss).cast_bar(h.fight.time()).unwrap();
+        assert_eq!(ab.id, "tolling_bell");
+        h.fight.set_controlled(boss, true);
+        h.fight.set_time(h.fight.time() + duration);
+        h.fight.step();
+        guest.apply_tick(&publisher.tick(&h, &[], 0.), me).unwrap();
+        for world in [&mut h, &mut guest] {
+            assert_eq!(world.fight.unit(unit).pos(), feet);
+            let order = world.move_order(me).unwrap();
+            assert!(order.velocity[0] > 0. && order.jump_mps.is_none());
+        }
+        h.fight.set_time(h.fight.time() + 4.1);
+        h.fight.step();
+        guest.apply_tick(&publisher.tick(&h, &[], 0.), me).unwrap();
+        for world in [&mut h, &mut guest] {
+            assert_eq!(world.move_order(me).unwrap().velocity, [0.; 3]);
+            assert!(world.fight.fear_velocity(unit).is_none());
+        }
     }
 
     #[test]

@@ -2685,6 +2685,23 @@
       "note": "Signature of a named rare's drop (rares.json)."
     },
     {
+      "id": "isolde_hush",
+      "name": "The Hush Between Tolls",
+      "tradition": "divine_grace",
+      "tags": ["undead", "caster"],
+      "status": {
+        "id": "aspect_isolde_hush",
+        "toggle": true,
+        "tags": ["aspect"],
+        "procs": [{
+          "trigger": "on_cast", "icd": 24,
+          "effects": {"resources": [{"resource": "mana", "on": "self", "pct_of_max": 0.05}]}
+        }]
+      },
+      "signature": true,
+      "note": "The moonstone restores 5% of the wearer's mana on a cast, once every 24 seconds."
+    },
+    {
       "id": "malrik_three_courses",
       "name": "Three Courses",
       "tradition": "martial",
@@ -2989,6 +3006,20 @@
     }
   ],
   "seeded_items": [
+    {
+      "id": "isolde_pendant",
+      "name": "Isolde's Moonstone Pendant",
+      "source": "lady_isolde",
+      "base": "amulet",
+      "rarity": "rare",
+      "ilvl": 25,
+      "material": "Moonstone in Vane silver",
+      "locked": [{"stat": "healing_power", "share": 0.5}, {"stat": "spell_power", "share": 0.5}],
+      "signature": "isolde_hush",
+      "prefixes": 0,
+      "suffixes": 1,
+      "pool_tags": ["arcane", "grace", "sustain"]
+    },
     {
       "id": "malrik_dirk",
       "name": "Silver Serving-Dirk",

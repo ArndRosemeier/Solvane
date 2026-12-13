@@ -783,8 +783,8 @@ pub struct Ability {
     #[serde(default)]
     pub requires: Vec<Condition>,
     pub effects: Effects,
-    /// Hits several foes around the target (GAPS CMB-16). The 1v1 simulator
-    /// has one foe, so only `hits_mezzed` matters there.
+    /// Only explicit caster pulses fan out at release. Other area spells
+    /// retain their single-target and mezzed-target rules (GAPS CMB-16).
     #[serde(default)]
     pub aoe: Option<Aoe>,
     /// When set, the 1v1 simulator refuses to use the ability and says why.
@@ -799,6 +799,9 @@ pub struct Ability {
 #[derive(Deserialize, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Aoe {
+    /// Mutate only via ability data. Read through Ability::caster_pulse.
+    #[serde(default)]
+    caster_pulse: bool,
     /// Metres around the target (or the user, for self-centred abilities).
     pub radius: f32,
     /// Most foes hit; 0 = `combat.aoe.target_cap`.
@@ -808,6 +811,13 @@ pub struct Aoe {
     /// spell never breaks an Enchanter's Mez by accident.
     #[serde(default)]
     pub hits_mezzed: bool,
+}
+
+impl Ability {
+    /// A hostile pulse hits exposed players around its caster at release.
+    pub fn caster_pulse(&self) -> Option<&Aoe> {
+        self.aoe.as_ref().filter(|a| a.caster_pulse)
+    }
 }
 
 #[derive(Deserialize, Clone, Debug, PartialEq)]

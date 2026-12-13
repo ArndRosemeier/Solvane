@@ -45,6 +45,11 @@ pub type UnitId = usize;
 /// A place in the fight: metres, Y up (the simulator uses `[x, 0, 0]`).
 pub type Pos = [f32; 3];
 
+/// Allow a few steps up a staircase but exclude the landing overhead.
+pub fn same_floor(a: Pos, b: Pos) -> bool {
+    (a[1] - b[1]).abs() <= 2.0
+}
+
 /// Where a fight happens: how far apart two places are and whether one can
 /// see the other. The simulator's line needs neither (see [`Line`]).
 pub trait Space: Send + Sync {
@@ -748,6 +753,21 @@ impl<'r> Fight<'r> {
     /// A mob that gave up (leash): out of combat, every status gone, full health.
     pub fn reset(&mut self, id: UnitId) {
         self.disengage(id);
+        // A new pull always opens with its warning. Release anyone still
+        // fleeing this caster, leaving other casters' effects untouched.
+        let pulses: Vec<_> = self.units[id].sheet.abilities.iter()
+            .filter(|a| a.caster_pulse().is_some()).cloned().collect();
+        for pulse in pulses {
+            self.units[id].ready_at.remove(&pulse.id);
+            for unit in 0..self.units.len() {
+                while let Some(i) = self.units[unit].statuses.iter().position(|s| {
+                    s.source == id && pulse.effects.statuses.iter().any(|def| def.id == s.def.id)
+                }) {
+                    let gone = self.units[unit].statuses.remove(i);
+                    self.emit(|_| FightEvent::StatusOff { unit, status: gone.def.id.clone() });
+                }
+            }
+        }
         let gone: Vec<String> = self.units[id]
             .statuses
             .iter()
@@ -1562,6 +1582,11 @@ impl<'r> Fight<'r> {
         if ab.range > 0.0 { ab.range } else { self.units[user].sheet.reach }
     }
 
+    fn within_pulse(&self, user: UnitId, target: UnitId, area: &Aoe) -> bool {
+        same_floor(self.units[user].pos, self.units[target].pos)
+            && self.distance(user, target) <= area.radius
+    }
+
     fn can_use(
         &self,
         user: UnitId,
@@ -1630,7 +1655,11 @@ impl<'r> Fight<'r> {
             }
         }
         if target != user {
-            if self.distance(user, target) > self.cast_range(user, ab) + 0.05 {
+            let in_range = match ab.caster_pulse() {
+                Some(area) => self.within_pulse(user, target, area),
+                None => self.distance(user, target) <= self.cast_range(user, ab) + 0.05,
+            };
+            if !in_range {
                 return Err(Refused::Range);
             }
             if !*visible.get_or_insert_with(|| self.sees(user, target)) {
@@ -1708,7 +1737,6 @@ impl<'r> Fight<'r> {
         } else {
             None
         };
-        let name = ab.name.clone();
         let ctx = Ctx {
             spell: ab.spell,
             threat_mult: 1.0,
@@ -1716,19 +1744,26 @@ impl<'r> Fight<'r> {
             periodic: false,
             auto: false,
         };
-        if ab.aoe.as_ref().is_some_and(|a| !a.hits_mezzed)
-            && target != user
-            && self.has_cc(target, Cc::Mez)
-        {
-            // Area abilities pass over mezzed foes (CMB-16); in 1v1 that is the only foe.
-            let who = self.units[target].sheet.name.clone();
-            self.say(|| format!("{name} passes over the mezzed {who}"));
-        } else {
-            self.apply_effects(user, target, &ab.effects, ctx_with_threat(ctx, &ab.effects));
-            let extra = self.units[user].sheet.augments.get(&ab.id).cloned();
-            for fx in extra.iter().flatten() {
-                self.apply_effects(user, target, fx, ctx_with_threat(ctx, fx));
+        if let Some(area) = ab.caster_pulse() {
+            // The marked target triggered the cast. At release everyone
+            // gets their own cover check, even if the mark has escaped.
+            let cap = if area.targets == 0 { self.rules.combat.aoe.target_cap } else { area.targets };
+            let mut hits = 0;
+            for id in 0..self.units.len() {
+                if hits >= cap {
+                    break;
+                }
+                let u = &self.units[id];
+                if u.side == Side::Players && u.owner.is_none() && u.alive
+                    && self.foes(user, id) && !self.unnoticed(id)
+                    && self.within_pulse(user, id, area) && self.sees(user, id)
+                    && self.land_ability(user, ab, id, ctx)
+                {
+                    hits += 1;
+                }
             }
+        } else {
+            self.land_ability(user, ab, target, ctx);
         }
         if ab.spell {
             self.fire_procs(user, target, Trigger::OnCast, ctx);
@@ -1736,6 +1771,23 @@ impl<'r> Fight<'r> {
         if self.events.is_some() {
             self.cause = outer;
         }
+    }
+
+    fn land_ability(&mut self, user: UnitId, ab: &Ability, target: UnitId, ctx: Ctx) -> bool {
+        if ab.aoe.as_ref().is_some_and(|a| !a.hits_mezzed)
+            && target != user
+            && self.has_cc(target, Cc::Mez)
+        {
+            let who = self.units[target].sheet.name.clone();
+            self.say(|| format!("{} passes over the mezzed {who}", ab.name));
+            return false;
+        }
+        self.apply_effects(user, target, &ab.effects, ctx_with_threat(ctx, &ab.effects));
+        let extra = self.units[user].sheet.augments.get(&ab.id).cloned();
+        for fx in extra.iter().flatten() {
+            self.apply_effects(user, target, fx, ctx_with_threat(ctx, fx));
+        }
+        true
     }
 
     // -----------------------------------------------------------------------
@@ -2823,7 +2875,7 @@ impl<'r> Fight<'r> {
         // The target has the entire wind-up to find cover. CastStopped
         // cancels the projectile before any of its hits enter the stage.
         let dodgeable = c.ability.dodgeable && c.ability.target == TargetKind::Enemy;
-        let lost_target = c.target != id
+        let lost_target = c.ability.caster_pulse().is_none() && c.target != id
             && (!self.units[c.target].alive
                 || self.distance(id, c.target) > self.cast_range(id, &c.ability) + 1.0
                 || ((dodgeable || c.ability.target == TargetKind::Ally) && !self.sees(id, c.target)));
@@ -3219,24 +3271,33 @@ impl<'r> Fight<'r> {
         arrives < cast + 0.3
     }
 
-    fn move_unit(&mut self, id: UnitId) {
-        let speed = self.speed(id) * self.dt;
-        // Fear: run from whoever cast it.
-        if let Some(src) = self.units[id]
+    /// Forced flight overrides steering until fear ends. Engine carries
+    /// controlled players through collision, the simulation moves the rest.
+    pub fn fear_velocity(&self, id: UnitId) -> Option<Pos> {
+        let src = self.units[id]
             .statuses
             .iter()
             .find(|s| s.def.cc == Some(Cc::Fear))
-            .map(|s| s.source)
-        {
-            if self.can_move(id) {
-                let dir = self.toward(src, id);
-                self.shift(id, dir, speed);
-            }
+            .map(|s| s.source)?;
+        if !self.can_move(id) || src >= self.units.len() {
+            return Some([0.; 3]);
+        }
+        let speed = self.speed(id);
+        Some(self.toward(src, id).map(|d| d * speed))
+    }
+
+    fn move_unit(&mut self, id: UnitId) {
+        if self.units[id].controlled {
             return;
         }
-        if self.units[id].controlled || !self.can_follow(id) {
+        if let Some(v) = self.fear_velocity(id) {
+            self.shift(id, v, self.dt);
             return;
         }
+        if !self.can_follow(id) {
+            return;
+        }
+        let speed = self.speed(id) * self.dt;
         if !self.units[id].engaged && (self.units[id].side == Side::Mobs || self.units[id].owner.is_some()) {
             return;
         }
@@ -3389,6 +3450,81 @@ mod flow_tests;
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn bell_checks_each_player_at_the_toll() {
+        // The pier shelters the negative side of the landing.
+        struct Landing;
+        impl Space for Landing {
+            fn distance(&self, a: Pos, b: Pos) -> f32 {
+                (a[0] - b[0]).hypot(a[1] - b[1])
+            }
+            fn sees(&self, _: Pos, to: Pos) -> bool {
+                to[0] >= 0.
+            }
+        }
+        let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
+        let r = Rules::load(data).unwrap();
+        let sheet = r.boss_sheet("lady_isolde", "normal").unwrap();
+        let mut f = Fight::new(&r, 13, r.combat.tick);
+        f.set_space(Landing);
+        f.enable_events();
+        let boss = f.add_unit(sheet.clone(), Side::Mobs, 0.);
+        let mark = f.add_unit(sheet.clone(), Side::Players, 1.);
+        let near = f.add_unit(sheet.clone(), Side::Players, 2.);
+        let edge = f.add_unit(sheet.clone(), Side::Players, 15.);
+        let far = f.add_unit(sheet.clone(), Side::Players, 15.01);
+        let below = f.add_unit_at(sheet.clone(), Side::Players, [1., -4.5, 0.]);
+        let friend = f.add_unit(sheet.clone(), Side::Mobs, 3.);
+        let dead = f.add_unit(sheet.clone(), Side::Players, 4.);
+        f.lay_dead(dead);
+        let quiet = f.add_unit(sheet, Side::Players, 5.);
+        f.set_aggro_off(quiet, true);
+        let bell = "tolling_bell";
+        assert_eq!(f.use_ability(boss, bell, Some(below)), Err(Refused::Range));
+        assert_eq!(f.use_ability(boss, bell, Some(far)), Err(Refused::Range));
+        assert_eq!(f.use_ability(boss, bell, Some(mark)), Ok(Used::Casting));
+        let (ab, _, _, duration) = f.unit(boss).cast_bar(f.time()).unwrap();
+        assert_eq!(ab.caster_pulse().unwrap().radius, 15.);
+        assert_eq!(duration, 2.5);
+        f.set_pos(mark, [-1., 0., 0.]);
+        f.t = duration - 0.1;
+        f.finish_cast(boss);
+        assert!(f.unit(boss).casting() && f.fear_velocity(near).is_none());
+        f.t = duration;
+        f.finish_cast(boss);
+        let events = f.take_events();
+        assert_eq!(events.iter().filter(|e| matches!(e, FightEvent::Used { .. })).count(), 1);
+        for id in [near, edge] {
+            assert!(f.fear_velocity(id).unwrap()[0] > 0.);
+            assert_eq!(f.status_remaining(id, "bell_dread"), Some(4.));
+        }
+        for id in [mark, far, below, friend, boss, dead, quiet] {
+            assert!(f.fear_velocity(id).is_none());
+        }
+        assert_eq!(f.unit(boss).cooldown_left(bell, f.time()), 24.);
+        assert_eq!(f.use_ability(boss, bell, Some(near)), Err(Refused::Cooldown));
+        f.reset(boss);
+        assert!(f.fear_velocity(near).is_none());
+        f.use_ability(boss, bell, Some(near)).unwrap();
+        f.reset(boss);
+        f.t += duration;
+        f.finish_cast(boss);
+        assert!(!f.unit(boss).casting() && f.fear_velocity(near).is_none());
+        assert_eq!(f.unit(boss).cooldown_left(bell, f.time()), 0.);
+
+        // The same cast with ordinary AoE metadata stays single-target.
+        let mut ordinary = r.boss_sheet("lady_isolde", "normal").unwrap();
+        let ab = Arc::make_mut(ordinary.abilities.iter_mut().find(|a| a.id == bell).unwrap());
+        ab.aoe = Some(serde_json::from_str(r#"{"radius":15}"#).unwrap());
+        ab.range = 15.;
+        let other = f.add_unit(ordinary, Side::Mobs, 0.);
+        f.use_ability(other, bell, Some(near)).unwrap();
+        f.t += duration;
+        f.finish_cast(other);
+        assert!(f.fear_velocity(near).is_some());
+        assert!(f.fear_velocity(edge).is_none());
+    }
 
     #[test]
     fn ironmaw_shows_the_cleave_and_lets_the_target_escape() {

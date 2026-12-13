@@ -1121,6 +1121,11 @@ pub(crate) fn check_kit(
             ));
         }
         check_effects(what, &a.id, &a.effects, pets)?;
+        if let Some(area) = a.caster_pulse() {
+            if a.target != TargetKind::Enemy || !a.dodgeable || a.cast <= 0.0 || area.radius <= 0.0 {
+                return err(format!("{what}: pulse `{}` needs a dodgeable enemy cast and a positive radius", a.id));
+            }
+        }
         // A toggle on the user can always be turned off again: using it again does.
         let fx = &a.effects;
         if !fx.switch && fx.statuses.iter().any(|s| s.toggle && s.on == Who::Caster) {
