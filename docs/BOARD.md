@@ -25,6 +25,7 @@ Clothing references · [Results](clothing/Clothing-results.md) · [Earlier revie
 | 40 | [Solvane #406](https://github.com/ArndRosemeier/Solvane/issues/406) | Astra / ui | codex/rune-ui @ e7dc3d8e · Book, bags, vendor previews. |
 | 41 | [Solvane #406](https://github.com/ArndRosemeier/Solvane/issues/406) | Astra / grades | codex/rune-grades @ e7dc3d8e · Integration, checks and release. |
 | 42 | [Solvane #407](https://github.com/ArndRosemeier/Solvane/issues/407) | Local Astra | codex/rune-grades @ 166789e4 · HUD and world con colours. |
+| 43 | [Solvane #409](https://github.com/ArndRosemeier/Solvane/issues/409) | Local Astra | codex/reserve-curve @ 166789e4 · Class resource recovery, checks and release. |
 **Shared release files.** Fetch main before each landing. Coordinate VERSION, CHANGELOG.md, pins and lockfiles on the relevant issues.
 
 ## Working together
