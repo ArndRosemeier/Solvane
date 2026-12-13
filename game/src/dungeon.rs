@@ -14,8 +14,7 @@ pub mod delves;
 mod hollow;
 pub(crate) use hollow::in_route;
 pub mod keep;
-#[cfg(test)]
-mod sluice;
+pub(crate) mod sluice;
 mod webs;
 
 #[derive(Deserialize, Clone, Debug)]

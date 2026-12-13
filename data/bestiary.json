@@ -1231,6 +1231,24 @@
       "faction": "ossuary_court"
     },
     {
+      "id": "crypt_skeleton",
+      "name": "Crypt skeleton",
+      "family": "skeleton",
+      "levels": [22, 24],
+      "rank": "standard",
+      "where": ["duskhollow_keep"],
+      "faction": "ossuary_court"
+    },
+    {
+      "id": "blood_wraith",
+      "name": "Blood-wraith",
+      "family": "spectral",
+      "levels": [23, 25],
+      "rank": "standard",
+      "where": ["duskhollow_keep"],
+      "faction": "ossuary_court"
+    },
+    {
       "id": "vane_plate_knight",
       "name": "House Vane plate-knight",
       "family": "skeleton",
@@ -3280,6 +3298,7 @@
       "name": "Baron Aldric Vane",
       "dungeon": "duskhollow_keep",
       "place": "Ossuary Vault",
+      "base_weights": { "weapon": 2.0, "plate": 3.0 },
       "level": 26,
       "rank": "boss",
       "family": "lich",
@@ -3289,6 +3308,27 @@
         "Tome of the Hollow Pact"
       ],
       "abilities": [
+        {
+          "id": "soul_heart_flare",
+          "name": "Soul-Heart Flare",
+          "level": 1,
+          "cast": 3.0,
+          "cooldown": 24,
+          "dodgeable": true,
+          "spell": true,
+          "requires": [{ "if": "self_hp_below", "pct": 0.5 }],
+          "aoe": { "caster_pulse": true, "radius": 20 },
+          "effects": {
+            "damage": { "amount": { "spell": 2.5 }, "type": "shadow" },
+            "statuses": [{
+              "id": "heart_flare",
+              "on": "self",
+              "duration": 20,
+              "tags": ["enrage"],
+              "mods": [{ "stat": "damage_done_pct", "value": 0.2 }]
+            }]
+          }
+        },
         {
           "id": "grave_cleave",
           "name": "Grave Cleave",
@@ -3305,65 +3345,15 @@
         }
       ],
       "rotation": [
+        { "ability": "soul_heart_flare" },
         {
           "ability": "bone_ward",
-          "when": [
-            {
-              "if": "self_hp_below",
-              "pct": 0.6
-            }
-          ]
+          "when": [{ "if": "self_hp_below", "pct": 0.6 }]
         },
-        {
-          "ability": "grave_cleave"
-        },
-        {
-          "ability": "soul_bolt"
-        }
+        { "ability": "grave_cleave" },
+        { "ability": "soul_bolt" }
       ],
-      "passives": [
-        {
-          "id": "soul_heart_flare",
-          "duration": 0,
-          "toggle": true,
-          "tags": [
-            "passive",
-            "phase"
-          ],
-          "procs": [
-            {
-              "trigger": "on_low_hp",
-              "hp_pct": 0.5,
-              "icd": 3600,
-              "effects": {
-                "damage": {
-                  "amount": {
-                    "spell": 2.5
-                  },
-                  "type": "shadow"
-                },
-                "statuses": [
-                  {
-                    "id": "heart_flare",
-                    "duration": 20,
-                    "on": "self",
-                    "tags": [
-                      "enrage"
-                    ],
-                    "mods": [
-                      {
-                        "stat": "damage_done_pct",
-                        "value": 0.2
-                      }
-                    ]
-                  }
-                ]
-              }
-            }
-          ]
-        }
-      ],
-      "note": "Lich-lord in plate. At half health his soul-heart flares: a 250% shadow blast and +20% damage for 20 s (the Lich heart flare, AI-11).",
+      "note": "Below half health the soul-heart draws power from exposed souls. If everyone takes cover behind the vault piers, the flare neither strikes nor feeds his rage.",
       "region": "veridia",
       "lineage": "hollowed_dead",
       "damage": 0.95

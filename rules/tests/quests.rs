@@ -182,6 +182,28 @@ fn isolde_follows_malrik_and_pays_once() {
 }
 
 #[test]
+fn the_vault_closes_hesters_fourth_ride_once() {
+    let (r, b) = (rules(), book());
+    let mut log = QuestLog::default();
+    let (giver, quest) = ("hester_fenn", "six_names_in_ink");
+    assert!(b.can_take(&log, quest, 26).is_err());
+    log.done.insert("six_familiar_voices".into());
+    assert_eq!(b.can_take(&log, quest, 23), Err(QuestRefusal::TooLow(24)));
+    let offer = b.say(r, &mut log, giver, "violet door", &me(24)).unwrap();
+    assert_eq!(offer.offer.as_deref(), Some(quest));
+    b.accept(&mut log, quest, 24).unwrap();
+    assert!(b.on_kill(&mut log, "vane_plate_knight").is_empty());
+    b.on_kill(&mut log, "baron_aldric_vane");
+    let done = b.hail(r, &mut log, giver, &me(26)).unwrap();
+    assert!(matches!(done.news.first(), Some(News::Completed { reward, .. })
+        if reward.xp > 0.0 && reward.coin > 0 &&
+            reward.standing.iter().any(|(f, n)| f == "order_of_the_dawnwarden" && *n > 0.)));
+    assert!(b.can_take(&log, quest, 26).is_err());
+    assert!(b.on_kill(&mut log, "baron_aldric_vane").is_empty());
+    assert!(b.hail(r, &mut log, giver, &me(26)).unwrap().news.is_empty());
+}
+
+#[test]
 fn a_quest_thing_drops_only_for_its_step_and_counts_in_the_bags() {
     let b = book();
     let mut log = QuestLog::default();

@@ -599,6 +599,95 @@ mod tests {
         keep_rewards("lady_isolde", 23);
     }
 
+    #[test]
+    fn vane_pays_each_participant_and_both_relics_can_drop_again() {
+        let r = rules();
+        let mut ctx = r.drop_context("baron_aldric_vane", 26, true).unwrap();
+        assert_eq!(ctx.seeded_pool, ["vane_claymore", "vane_tome"]);
+        assert_eq!(ctx.lineage.as_deref(), Some("hollowed_dead"));
+        keep_rewards("baron_aldric_vane", 26);
+        ctx.share = DropShare::SeededOnly;
+        let mut rolls = BTreeSet::new();
+        for seed in 0..64 {
+            let drop = r.roll_drop(&ctx, seed).unwrap();
+            assert!(drop.items.len() <= 1);
+            rolls.insert(drop.items.first().map(|item| {
+                assert!(!item.affixes.is_empty());
+                item.seeded.clone().unwrap()
+            }));
+        }
+        assert!(rolls.contains(&None));
+        for id in ctx.seeded_pool {
+            assert!(rolls.contains(&Some(id)));
+        }
+    }
+
+    #[test]
+    fn vane_flare_respects_each_pier_and_feeds_only_once_on_exposed_players() {
+        use crate::host::BuiltCover;
+        use engine::settlement::solids::SolidBox;
+        use solvane_rules::fight::{Cause, FightEvent, Refused as CastRefusal};
+        let flare = "soul_heart_flare";
+        for (side, exposed) in [(1., 0), (-1., 2)] {
+            let mut h = Host::new(rules(), OpenGround, "Vault", vec![]);
+            h.install_built_cover(BuiltCover::new(
+                vec![SolidBox {
+                    center: [side * 3.8, 2., 4.],
+                    half: [0.6, 2., 0.6],
+                    yaw_deg: 0.,
+                    pitch_deg: 0.,
+                }],
+                0.,
+            ));
+            let who = h.join("Ash", [0., 0., 6.], 0.);
+            let mark = h.player(who).unwrap().unit;
+            for x in 0..exposed {
+                h.join("Guest", [-(x as f32), 0., 6.], 0.);
+            }
+            let boss = h.spawn_mob("baron_aldric_vane", 26, [0.; 3], 0., 0, 0).unwrap();
+            h.fight.enable_events();
+            h.fight.set_controlled(boss, true);
+            h.fight.revive(boss, 0.5);
+            assert_eq!(
+                h.fight.use_ability(boss, flare, Some(mark)),
+                Err(CastRefusal::Requirement)
+            );
+            h.fight.harm(boss, 1., Cause::Swing);
+            h.fight.use_ability(boss, flare, Some(mark)).unwrap();
+            let (_, _, _, windup) = h.fight.unit(boss).cast_bar(h.fight.time()).unwrap();
+            assert!(windup >= 2.5);
+            stand(&mut h, who, [side as f32 * 5.7, 0., 6.]);
+            assert!(!h.fight.sees(boss, mark));
+            while h.fight.time() < windup + 0.05 {
+                h.fight.step();
+            }
+            // A legal spell can be resisted. There must be no roll at all for Ash.
+            let mut rolls = 0;
+            let mut buffs = 0;
+            for event in h.fight.take_events() {
+                match event {
+                    FightEvent::Hit { target, cause: Cause::Ability(id), .. }
+                    | FightEvent::Missed { target, cause: Cause::Ability(id), .. } if id == flare => {
+                        assert_ne!(target, mark);
+                        rolls += 1;
+                    }
+                    FightEvent::StatusOn { unit, status, .. } if status == "heart_flare" => {
+                        assert_eq!(unit, boss);
+                        assert_eq!(rolls, exposed);
+                        buffs += 1;
+                    }
+                    _ => {}
+                }
+            }
+            assert_eq!(rolls, exposed);
+            assert_eq!(buffs, i32::from(exposed != 0));
+            assert!(h.fight.unit(boss).cooldown_left(flare, h.fight.time()) > 0.);
+            h.fight.reset(boss);
+            assert!(h.fight.status_remaining(boss, "heart_flare").is_none());
+            assert_eq!(h.fight.unit(boss).cooldown_left(flare, h.fight.time()), 0.);
+        }
+    }
+
     fn keep_rewards(creature: &str, level: u32) {
         let r = rules();
         let ctx = r.drop_context(creature, level, true).unwrap();

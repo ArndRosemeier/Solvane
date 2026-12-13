@@ -61,6 +61,49 @@ pub fn procession(bell: bool) -> Vec<([f32; 2], Option<&'static str>)> {
     walk
 }
 
+/// Walk all four wings on a fresh world. The optional gallery has a dry
+/// perimeter and the same return path during and after a release.
+pub fn vault_procession() -> Vec<([f32; 2], Option<&'static str>)> {
+    let mut walk = procession(true);
+    let at = walk
+        .iter()
+        .position(|(p, _)| *p == [crypt::COURT_X, 15.95])
+        .unwrap()
+        + 1;
+    let descent = [
+        [crypt::ENTRY_X, 15.95],
+        [crypt::ENTRY_X, -6.45],
+        [crypt::ENTRY_X, -29.],
+        [crypt::ENTRY_X, crypt::CELL],
+    ];
+    let mut branch: Vec<_> = descent.into_iter().map(|p| (p, None)).collect();
+    branch.extend(
+        [
+            ([0., -13.], None),
+            ([10., -13.], Some(vault::RELEASE)),
+            ([10., -8.5], None),
+            ([29., -8.5], None),
+            ([29., -11.6], Some(vault::CACHE)),
+            ([29., -8.5], None),
+            ([10., -8.5], None),
+            ([10., -13.], None),
+            ([0., -13.], None),
+            ([0., -20.], None),
+            ([-2.7, -20.], Some(vault::KEY)),
+            ([0., -20.], None),
+            ([0., -24.65], Some(vault::DOOR.id)),
+            ([0., -37.], None),
+            ([0., -43.], None),
+        ]
+        .map(|([x, z], id)| ([crypt::ENTRY_X + x, crypt::CELL + z], id)),
+    );
+    branch.extend(descent.into_iter().rev().map(|p| (p, None)));
+    branch.push(([crypt::COURT_X, 15.95], None));
+    walk.splice(at..at, branch);
+    walk
+}
+pub const SLUICE: &str = vault::RELEASE;
+pub const RELIQUARY: &str = vault::CACHE;
 const NAME: &str = "House Vane table seal";
 pub(super) const KEY: Vec3 = Vec3::new(-15., 0., -1.6);
 pub(super) const CHEST: Vec3 = Vec3::new(-9., 0.04, 26.);
@@ -233,7 +276,22 @@ impl Joinery {
         };
         let base = model("base")?;
         let lid = model("lid")?;
-        for (id, at) in [(SEAL, KEY), (BOX, CHEST)] {
+        parts.push(Part {
+            id: vault::DOOR.id,
+            mesh: ossuary::door()?,
+            poses: vault::DOOR.poses(origin + vault::AT),
+            half: Some(Vec3::new(
+                vault::DOOR.width * 0.5,
+                vault::DOOR.height * 0.5,
+                Mechanism::HALF_DEPTH,
+            )),
+        });
+        for (id, at) in [
+            (SEAL, KEY),
+            (BOX, CHEST),
+            (vault::KEY, vault::AT + vault::SIGNET),
+            (vault::CACHE, vault::AT + vault::SHRINE),
+        ] {
             let point = origin + at;
             let hinge = pose(point + Vec3::new(0., 0.44, 0.275)).with_yaw_deg(180.);
             parts.push(Part {

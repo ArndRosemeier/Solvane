@@ -1,19 +1,33 @@
 //! A disposable solver for a single visit. Rebuild on a worker from the
 //! authoritative clock, in bounded batches. Never save water or source ids.
 
-use super::{Crypt, Cycle, Valve, CHARGE, DT, FEED};
-use engine::glam::{Vec2, Vec3};
-use engine::water::{SourceId, Water, WaterRegion, WaterSource, WaterTerrain};
+use super::{CELL, LENGTH, LOWER_Y};
+use engine::glam::Vec3;
+use engine::water::{SourceId, Water, WaterSource};
+use solvane_rules::sluice::{Cycle, Valve, CHARGE, DT, FEED};
 
 /// Mutate only via Projection::follow. A world reset discards the projection.
-#[derive(Default)]
 pub(super) struct Projection {
+    basin: fn() -> Water,
     latest: Cycle,
     cursor: Cycle,
     section: Option<Section>,
 }
 
 impl Projection {
+    pub(super) fn new(basin: fn() -> Water) -> Self {
+        Self {
+            basin,
+            latest: Cycle::default(),
+            cursor: Cycle::default(),
+            section: None,
+        }
+    }
+
+    pub(super) fn caught_up(&self) -> bool {
+        self.cursor == self.latest
+    }
+
     pub(super) fn water(&self) -> Option<&Water> {
         self.section.as_ref().map(|section| &section.water)
     }
@@ -40,7 +54,9 @@ impl Projection {
         }
         let steps = budget.min(target.tick() - self.cursor.tick());
         if steps > 0 {
-            let wet = self.section.get_or_insert_with(Section::new);
+            let wet = self
+                .section
+                .get_or_insert_with(|| Section::new((self.basin)()));
             for _ in 0..steps {
                 wet.step(self.cursor.advance().expect("within an active release"));
             }
@@ -57,22 +73,9 @@ struct Section {
 }
 
 impl Section {
-    fn new() -> Self {
-        let crypt = Crypt::new();
-        // Confirm three distinct spaces in the same column.
-        for (height, solid) in [
-            (-2., true),
-            (2., false),
-            (9., true),
-            (14., false),
-            (24., true),
-            (31., false),
-        ] {
-            assert_eq!(crypt.density(Vec3::new(10., height, 0.)) > 0., solid);
-        }
-        let region = WaterRegion::new(Vec2::new(-2., -5.), Vec2::new(16., 5.), 0.5, -3., 32.);
+    fn new(water: Water) -> Self {
         Self {
-            water: Water::new(region, &crypt),
+            water,
             valve: Valve::Shut,
             ports: vec![],
         }
@@ -88,18 +91,19 @@ impl Section {
             let (x, count, rate) = match next {
                 Valve::Feed => (1.25, 8, CHARGE / (FEED as f32 * DT)),
                 Valve::Shut => (0., 0, 0.),
-                Valve::Drain => (13.75, 12, -6.),
-                Valve::Relief => (13.25, 12, -6.),
+                Valve::Drain => (LENGTH - 0.5 * CELL, 12, -6.),
+                Valve::Relief => (LENGTH - 1.5 * CELL, 12, -6.),
             };
             for i in 0..count {
-                let z = (i as f32 + 0.5 - count as f32 * 0.5) * 0.5;
+                let z = (i as f32 + 0.5 - count as f32 * 0.5) * CELL;
                 self.ports.push(self.water.add_source(WaterSource {
-                    position: Vec3::new(x, 2., z),
+                    position: Vec3::new(x, LOWER_Y, z),
                     rate: rate / count as f32,
                 }));
             }
         }
         self.water.update(DT);
+        #[cfg(test)]
         assert!((self.water.stats().simulated_seconds - DT).abs() < 1e-5);
     }
 }

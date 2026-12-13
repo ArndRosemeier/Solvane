@@ -1,9 +1,12 @@
 # Changelog
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
-## 0.370 (2026-12-13)
+## 0.371 (2026-12-13)
 - **Rune upgrades.** Uncommon, Rare, Exquisite and Mythic runes teach progressively stronger versions of each priced augment. Inspect the grade before learning. Lower and equal copies remain yours to trade. Save format 5 keeps existing knowledge at its original strength. (#406)
 - **Consider colours.** Mob labels and the target HUD follow your current level, from grey through green and blue to white, yellow, orange and red. (#407)
+
+## 0.370 (2026-12-13)
+- **The Flooded Ossuary.** Take the east stair below Duskhollow, find the signet and confront Baron Aldric Vane. Break sight behind a pier as the soul-heart flares. Hester has one last name to cross off. The gallery sluice washes around the tomb and uncovers an optional reliquary. (#380, #383)
 
 ## 0.369 (2026-12-13)
 - **Coin on kills.** Inspecting a body after automatic pickup shows the coins you received. Scaled creatures outside their usual level range now pay at their actual level. (#403)

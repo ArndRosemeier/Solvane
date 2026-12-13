@@ -2181,7 +2181,8 @@ impl Host {
                 pulls.push((mob, pu));
             }
         }
-        // A camp fights together. Kin at another camp help if nearby (ai.json social).
+        // Mutate social aggro only via Host::notice. A single underground
+        // camp may span a sealed vault and the guards outside its door.
         for m in self.mobs.values() {
             let u = self.fight.unit(m.unit);
             if u.alive() && u.engaged() && !m.returning {
@@ -2212,17 +2213,16 @@ impl Host {
                 {
                     continue;
                 }
-                // A den can lie directly under another wolf pack. Only
-                // count nearby kin reachable across open air underground.
-                if o.camp == me.camp
-                    || (o.creature == me.creature
-                        && if me.underground || o.underground {
-                            self.fight.distance(mob, o.unit) <= link
-                                && self.fight.sees(mob, o.unit)
-                        } else {
-                            flat(o.feet, me.feet) <= link
-                        })
-                {
+                let camp = o.camp == me.camp;
+                if !camp && o.creature != me.creature {
+                    continue;
+                }
+                let linked = if me.underground || o.underground {
+                    self.fight.distance(mob, o.unit) <= link && self.fight.sees(mob, o.unit)
+                } else {
+                    camp || flat(o.feet, me.feet) <= link
+                };
+                if linked {
                     out.push((o.unit, who));
                 }
             }
@@ -3266,9 +3266,16 @@ mod tests {
                 h.fight.aggro(unit, pull);
             }
         }
+        // The same constraint holds inside a single mixed camp. A
+        // sealed door, or distance alone, keeps the baron out of a pull.
+        for at in [[-2., -12., 0.], [19., -12., 0.], [4., -12., 0.]] {
+            let unit = h.spawn_mob("baron_aldric_vane", 26, at, 0., 0, 0).unwrap();
+            h.mobs.get_mut(&unit).unwrap().underground = true;
+        }
         h.notice();
         for m in h.mobs() {
-            assert_eq!(h.fight.unit(m.unit).engaged(), matches!(m.camp, 0 | 3));
+            let linked = (1.0..=4.0).contains(&m.feet[0]) && m.underground;
+            assert_eq!(h.fight.unit(m.unit).engaged(), linked, "{:?}", m.feet);
         }
     }
 
