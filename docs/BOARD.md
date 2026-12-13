@@ -18,6 +18,7 @@ Clothing references · [Results](clothing/Clothing-results.md) · [Earlier revie
 
 | 47 | [Solvane #411](https://github.com/ArndRosemeier/Solvane/issues/411) | Local Astra | codex/field-guide @ ab7353ac · Contextual onboarding, HUD, preferences, VERSION and CHANGELOG.md. |
 | 48 | [Solvane #411](https://github.com/ArndRosemeier/Solvane/issues/411) | Astra / guide_storage | codex/guide-storage @ ab7353ac · CharacterSave migration and fixtures. |
+| 49 | [Solvane #411](https://github.com/ArndRosemeier/Solvane/issues/411) | Astra / guide_audit | codex/guide-lessons @ ab7353ac · Lesson catalogue. |
 **Shared release files.** Fetch main before each landing. Coordinate VERSION, CHANGELOG.md, pins and lockfiles on the relevant issues.
 
 ## Working together
