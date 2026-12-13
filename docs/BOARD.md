@@ -19,6 +19,7 @@ Clothing references · [Results](clothing/Clothing-results.md) · [Earlier revie
 | 11 | [Engine #399](https://github.com/ArndRosemeier/Engine/issues/399) | Astra / kit | Engine codex/keep-kit @ feca507 · modular masonry, fixture, release files. |
 | 12 | [Solvane #377](https://github.com/ArndRosemeier/Solvane/issues/377) | Astra / locks | Solvane codex/keep-locks @ 9ddb1d85 · interactions, host and rules tests. |
 | 13 | [Solvane #378](https://github.com/ArndRosemeier/Solvane/issues/378) / [#379](https://github.com/ArndRosemeier/Solvane/issues/379) | Local Astra | Solvane codex/keep-site @ 9ddb1d85 · site, joins, gatehouse, pins and release files. |
+| 14 | [Solvane #379](https://github.com/ArndRosemeier/Solvane/issues/379) | Astra / watch | Solvane codex/keep-watch @ 9ddb1d85 · gatehouse quest and encounter data. |
 
 **Shared release files.** Fetch main before each landing. Coordinate VERSION, CHANGELOG.md, pins and lockfiles on the relevant issues.
 
