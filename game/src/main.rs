@@ -25,6 +25,7 @@ mod companions;
 mod pets;
 mod spell_check;
 mod harbour_check;
+mod keep_check;
 mod hollow_check;
 use engine::prelude::*;
 use engine::ui_skin::ButtonKind;
@@ -1577,6 +1578,8 @@ fn prepare_play(
     let mut camps = encounters
         .camps("suncoast_patch", rules, &looks)
         .map_err(bad)?;
+    use solvane_game::dungeon::keep;
+    camps.extend(encounters.camps(keep::SITE, rules, &looks).map_err(bad)?);
     // Every dungeon's camps (encounters.json maps by dungeon id).
     for w in &base_continent.dungeons {
         camps.extend(encounters.dungeon_camps(w, rules, &looks).map_err(bad)?);
@@ -1644,6 +1647,10 @@ fn prepare_play(
     )
     .with_continent(area.map.continent.clone())
     .with_world_map(world_map.clone());
+    let mut keep_plan = Some(keep::Plan::prepare(&continent)?);
+    let keep_rules = keep_plan.as_ref().unwrap().rules();
+    keep_rules.install(&mut host).map_err(bad)?;
+    let mut gatehouse = None;
     // Way-Spires and Star-Circles: the travel nodes the portal spells go to.
     let portal_looks =
         PortalLooks::load(&root().join("../data/looks/portals.json")).map_err(bad)?;
@@ -2243,6 +2250,13 @@ fn prepare_play(
         (start.at, start.yaw_deg) = walk.start();
         start_floor = None;
     }
+    let mut keep_walk = (setting("SOLVANE_DEMO").as_deref() == Some("keep"))
+        .then(|| keep_check::Walk::new(&continent)).transpose()?;
+    if let Some(walk) = &keep_walk {
+        start.at = walk.start();
+        start.yaw_deg = 0.;
+        start_floor = None;
+    }
     startup_mark("start spot");
     let feet0 = Vec3::new(
         start.at[0],
@@ -2331,7 +2345,7 @@ fn prepare_play(
     }
     // A camp shot watches the camp go about its life: the waiting player
     // walks past unnoticed (the cheat Aggro Off), so nothing near comes for it.
-    if !joining && (camp_shot.is_some() || hollow_walk.is_some()) {
+    if !joining && (camp_shot.is_some() || hollow_walk.is_some() || keep_walk.is_some()) {
         host.apply_intent(who, Intent::Cheat(Cheat::AggroOff(true)));
     }
     // The character's look: its people's base, face sliders and height.
@@ -2587,6 +2601,7 @@ fn prepare_play(
     // Co-op (alpha M6): the session, and for the co-op demos a peer in this process.
     let mut relay = net::Relay::new();
     let make = {
+        let keep_rules = keep_rules.clone();
         let map_towns = map_towns.clone();
         let area = area.clone();
         let continent = continent.clone();
@@ -2605,7 +2620,10 @@ fn prepare_play(
                 snap,
                 me,
             )
-            .map(|h| h.with_world_map(world_map.clone()))
+            .and_then(|mut h| {
+                keep_rules.install(&mut h)?;
+                Ok(h.with_world_map(world_map.clone()))
+            })
         }
     };
     let stand_in = {
@@ -2849,6 +2867,7 @@ fn prepare_play(
     let mut session = if let Some(camps) = demo_host_camps {
         // The host's world runs here without a screen; this screen joins it.
         let mut h = stand_in().with_continent(area.map.continent.clone());
+        keep_rules.install(&mut h).map_err(bad)?;
         h.set_travel_nodes(host.travel_nodes().to_vec());
         solvane_game::camps::spawn(
             &mut h,
@@ -3174,6 +3193,9 @@ fn prepare_play(
                 let (x, z) = (node.at[0], node.at[1]);
                 sounds.add_emitter("travel_node", Vec3::new(x, continent.height(x, z) + 1.5, z));
             }
+            if let Some(plan) = keep_plan.take() {
+                gatehouse = Some(plan.spawn(world, &host)?);
+            }
             // The dungeons' own lights, dressing and still pools (the rock is the land's).
             let (mut lamps, mut props) = (0, 0);
             for ((w, looks), models) in (continent.dungeons.iter())
@@ -3337,6 +3359,7 @@ fn prepare_play(
             if demo
                 && hollow_walk.is_none()
                 && harbour_walk.is_none()
+                && keep_walk.is_none()
                 && !spell_demo
                 && !summon_demo
                 && !items_demo
@@ -3407,6 +3430,9 @@ fn prepare_play(
         }
         world.report("coop_code", coop_code.clone().unwrap_or_default());
         world.report("friends_joined", friends_joined);
+        if let Some(ref mut site) = gatehouse {
+            site.sync(world, &host)?;
+        }
         parts.mark(world, "intents and rules");
         // The sky and regional weather follow the world clock.
         if let Some(mut sky) = world.physical_sky() {
@@ -4387,6 +4413,11 @@ fn prepare_play(
                     quest_ui.show_faction(id);
                     faction_opened = true;
                 }
+            }
+        }
+        if let Some(walk) = &mut keep_walk {
+            if !arrival.waiting() {
+                walk.step(world, &mut host, who, frame.dt);
             }
         }
         if let Some(walk) = &mut harbour_walk {

@@ -2230,8 +2230,8 @@
    "kind": "dungeon",
    "region": "duskhollow_fen",
    "at": [2150, 1850],
-   "footprint_m": 40,
-   "ground": "cut"
+   "footprint_m": 34,
+   "ground": "pad"
   },
   {
    "id": "blighted_abbey_of_saint_veyn",

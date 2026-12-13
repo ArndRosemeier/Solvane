@@ -11,6 +11,7 @@ use std::collections::BTreeMap;
 use std::path::Path;
 
 mod hollow;
+pub mod keep;
 mod webs;
 
 #[derive(Deserialize, Clone, Debug)]

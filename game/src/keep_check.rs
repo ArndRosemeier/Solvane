@@ -1,0 +1,115 @@
+//! SOLVANE_DEMO=keep python <Engine>/tools/verify.py solvane_game --manifest-path Cargo.toml --frames 1500
+//! Start outside the portcullis. Walk the actual controller, no warps or jumps.
+use super::*;
+
+pub(super) struct Walk {
+    origin: Vec2,
+    leg: usize,
+    elapsed: f32,
+    start: f32,
+    blocked: f32,
+    done: bool,
+}
+
+impl Walk {
+    pub fn new(land: &solvane_areas::continent::Continent) -> EngineResult<Self> {
+        let p = land
+            .map
+            .places
+            .iter()
+            .find(|p| p.id == solvane_game::dungeon::keep::SITE)
+            .ok_or_else(|| bad("missing Keep"))?;
+        Ok(Self {
+            origin: Vec2::from(p.at),
+            leg: 0,
+            elapsed: 0.,
+            start: 0.,
+            blocked: 0.,
+            done: false,
+        })
+    }
+
+    pub fn start(&self) -> [f32; 2] {
+        (self.origin - Vec2::Y * 23.).to_array()
+    }
+
+    pub fn step(&mut self, world: &mut World, host: &mut Host, who: PlayerId, dt: f32) {
+        if self.done {
+            return;
+        }
+        self.elapsed += dt;
+        if self.elapsed < 2. {
+            return;
+        }
+        let [x, y, z] = host.player(who).unwrap().feet;
+        let here = Vec2::new(x, z) - self.origin;
+        let goals = [
+            [0., -7.],
+            [0., -15.],
+            [-12., -15.],
+            [-12., 0.],
+            [0., 0.],
+            [3., -3.1],
+            [0., -3.1],
+            [0., -15.],
+        ];
+        let delta = Vec2::from(goals[self.leg]) - here;
+        let mut arrived = delta.length() < 0.42;
+        let mut valid = self.elapsed - self.start < 9.;
+        if self.leg == 0 {
+            valid &= here.y < -10.;
+            if (-11. ..-10.).contains(&here.y) {
+                self.blocked += dt;
+            }
+            arrived = self.blocked > 0.6;
+        }
+        if arrived && self.leg == 5 {
+            if let Some(id) = host.near_mechanism(who).map(str::to_owned) {
+                host.apply_intent(who, Intent::Interact(id.clone()));
+                valid &= host.mechanism_open(&id);
+            } else {
+                valid = false;
+            }
+        }
+        if arrived || !valid {
+            println!(
+                "keep leg {} at {x},{y},{z} elapsed {} valid {valid}",
+                self.leg, self.elapsed
+            );
+            self.start = self.elapsed;
+            self.leg += 1;
+        }
+        world.report("keep_legs", self.leg as u32);
+        world.report("keep_blocked_s", self.blocked);
+        if !valid || self.leg == goals.len() {
+            self.done = true;
+            world.check(
+                "the bars stop the player, who opens them from the court and returns",
+                valid && self.leg == goals.len(),
+            );
+            host.apply_intent(
+                who,
+                Intent::Move {
+                    forward: 0.,
+                    right: 0.,
+                },
+            );
+            world.request_exit();
+        } else {
+            let d = Vec2::from(goals[self.leg]) - here;
+            host.apply_intent(
+                who,
+                Intent::Face {
+                    yaw_deg: d.x.atan2(d.y).to_degrees(),
+                },
+            );
+            host.apply_intent(
+                who,
+                Intent::Move {
+                    forward: 1.,
+                    right: 0.,
+                },
+            );
+        }
+    }
+}

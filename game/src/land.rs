@@ -2693,7 +2693,10 @@ impl Land {
     /// Keep plants and stones out of camp structures and the working mill.
     fn building_clear(&self, x: f32, z: f32) -> bool {
         self.camps.as_ref().is_some_and(|c| c.clear(x, z))
-            || (self.towns.is_some() && crate::towns::landmarks::clears(x, z))
+            || self.towns.as_ref().is_some_and(|towns| {
+                crate::towns::landmarks::clears(x, z)
+                    || towns.keep.is_some_and(|site| site.clear(x, z))
+            })
     }
 
     /// Whether (x, z) is cleared of wild trees/rocks by a micro-recipe pocket or wayfinding post.
