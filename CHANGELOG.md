@@ -1,6 +1,9 @@
 # Changelog
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
+## 0.358 (2026-12-13)
+- **Duskhollow creature study.** Studies of the courtyard's bog-stained men-at-arms and stone gargoyles at 8, 16 and 30 m in rain and torchlight, with concept views and paint-over targets. A new study scene renders them. Today a gargoyle statue and an awake gargoyle look the same, and the men-at-arms are hard to see. The proposed fixes are a perch pose and wake clip, glowing eyes, and a helm and tabard variant. Game data is unchanged. (#375)
+
 ## 0.357 (2026-12-13)
 - **Duskhollow Keep.** The first courtyard opens in the Fen. Take the side arch past the ruined stables, find The Last Reins, climb the gallery and pull the inner lever to open the road home. The host keeps the gate open for the party and across saves. (#377, #378, #379)
 - **Six Empty Saddles.** At level 15 ask Hester Fenn at Wayfarer's Rest about the horses. House Vane patrols the yard and a stone gargoyle guards the eastern side. (#379)
