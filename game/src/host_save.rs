@@ -188,6 +188,7 @@ impl Host {
             .collect();
         base.sold_off = self.sold_off();
         base.opened_fixtures = self.opened_fixtures().to_vec();
+        base.sluice = self.sluice();
         base.clock_s = clock_s;
         base.saved_at = now;
         base.game = game.into();
@@ -200,6 +201,7 @@ impl Host {
         // Vendors' tables of the saved day keep what was bought off them.
         self.set_clock(w.clock_s);
         self.restore_sold_off(&w.sold_off);
+        self.restore_sluice(w.sluice);
         self.restore_fixtures(&w.opened_fixtures);
         let t = self.time_s();
         let mut n = 0;
