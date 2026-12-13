@@ -2604,7 +2604,7 @@ impl Title {
         now: f32,
         age: f32,
     ) -> EngineResult<TitleOut> {
-        let ui = frame.ui.skin(&self.skin, now).design_height(900.0);
+        let mut ui = frame.ui.skin(&self.skin, now).design_height(900.0);
         let size = ui.size();
         ui.vignette(0.8);
         // The logo engraves itself in between 3 and 4.6 s.
@@ -2620,6 +2620,19 @@ impl Title {
             let c = pos2(size.x * 0.3, 128.0);
             let r = Rect::from_center_size(c, vec2(w, h) * grow);
             ui.picture(r, LOGO, logo);
+
+            // Set the brass capitals in proportion to the wordmark. Keep the
+            // type size steady while the logo settles to avoid re-rasterizing it.
+            let scale = (w / 450.0).clamp(1.0, 1.65);
+            ui = ui.design_height(size.y / scale);
+            ui.label_faded(
+                pos2(c.x / scale, r.bottom() / scale + 12.0),
+                Align2::CENTER_CENTER,
+                "A L P H A",
+                "banner",
+                logo,
+            );
+            ui = ui.design_height(size.y);
         }
         // Where each plate stands on screen, to hit-test the pointer (the
         // words themselves are engraved in the glass).
@@ -2763,7 +2776,7 @@ impl Title {
         ui.label(
             pos2(size.x - 16.0, 884.0),
             Align2::RIGHT_BOTTOM,
-            &format!("Solvane {}", crate_version()),
+            &format!("Solvane Alpha {}", crate_version()),
             "quiet",
         );
         drop(ui);
