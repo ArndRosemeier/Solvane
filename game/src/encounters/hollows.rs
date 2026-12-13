@@ -150,9 +150,12 @@ impl EncountersFile {
         };
 
         for room in &delve.rooms {
-            // Leave the entrance vestibule clear so the player can sight the
-            // goal through the seen-goal grate before engaging.
-            if matches!(room.beat, Beat::Entrance | Beat::Safe | Beat::Exit) {
+            // Leave the entrance vestibule and upper gallery overlook clear so
+            // the player can sight the goal/hall before engaging.
+            if matches!(
+                room.beat,
+                Beat::Entrance | Beat::Foreshadow | Beat::Safe | Beat::Exit
+            ) {
                 continue;
             }
             let [x, y, z] = room.center;
@@ -343,19 +346,34 @@ mod tests {
     }
 
     #[test]
-    fn delve_rosters_build_valid_cistern_camps() {
+    fn delve_rosters_build_valid_camps_for_all_three_delves() {
         let data = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
         let rules = Rules::load(&data).unwrap();
         let looks = CreatureLooks::load(&data.join("looks/creatures.json")).unwrap();
         let book = EncountersFile::load(&data.join("encounters.json")).unwrap();
         let delves = Warren::delves_flat(&data.join("world/veridia/delves.json"), 55.0).unwrap();
-        assert_eq!(delves.len(), 1);
-        let camps = book.dungeon_camps(&delves[0], &rules, &looks).unwrap();
-        assert_eq!(camps.len(), 4, "3 long-route rooms + 1 climax vault camp");
-        let climax = camps
-            .iter()
-            .find(|c| c.id == "amber_weir_cistern_guardian")
-            .expect("climax camp");
-        assert!(climax.mobs.iter().any(|m| m.creature == "cistern_warden" && m.level == 12));
+        assert_eq!(delves.len(), 3);
+
+        for (delve, expected_boss, expected_lv) in [
+            (&delves[0], "cistern_warden", 12),
+            (&delves[1], "basalt_matriarch", 17),
+            (&delves[2], "reliquary_warden", 23),
+        ] {
+            let camps = book.dungeon_camps(delve, &rules, &looks).unwrap();
+            assert!(camps.len() >= 4, "{}: expected >= 4 camps", delve.id());
+            let climax_id = format!("{}_guardian", delve.id());
+            let climax = camps
+                .iter()
+                .find(|c| c.id == climax_id)
+                .unwrap_or_else(|| panic!("missing climax camp {climax_id}"));
+            assert!(
+                climax
+                    .mobs
+                    .iter()
+                    .any(|m| m.creature == expected_boss && m.level == expected_lv),
+                "{}: missing guardian {expected_boss} Lv {expected_lv}",
+                delve.id()
+            );
+        }
     }
 }

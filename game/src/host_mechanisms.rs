@@ -290,6 +290,25 @@ impl Space for Interior {
     }
 }
 
+/// Damage interval (seconds) while standing inside an active thermal fissure.
+const HAZARD_DAMAGE_TICK_S: f32 = 0.5;
+/// Extra radius beyond a thermal hazard within which nearby players receive
+/// the pre-flare warning cue.
+const HAZARD_WARN_MARGIN_M: f32 = 14.0;
+
+struct InstalledHazard {
+    spec: solvane_areas::dungeon::HazardZone,
+    last_warn_cycle: Option<u64>,
+    damage_accum_s: f32,
+}
+
+struct HazardSite {
+    site: String,
+    center: Pos,
+    radius_m: f32,
+    zones: Vec<InstalledHazard>,
+}
+
 /// Mutate only via Host::interact and Host::restore_fixtures.
 pub(super) struct Mechanisms {
     by_id: BTreeMap<String, Mechanism>,
@@ -297,6 +316,10 @@ pub(super) struct Mechanisms {
     space: Interior,
     /// Reaching through bars is forbidden even where sight is clear.
     closed: TownCover,
+    /// Timed delve hazards grouped by site bounding sphere (skipped entirely
+    /// when no live player is within site radius).
+    hazard_sites: Vec<HazardSite>,
+    hazard_ticks: u64,
 }
 
 impl Mechanisms {
@@ -310,6 +333,8 @@ impl Mechanisms {
                 rooms: vec![],
                 opaque: Arc::default(),
             },
+            hazard_sites: vec![],
+            hazard_ticks: 0,
         }
     }
 
@@ -328,6 +353,157 @@ impl Host {
     pub fn install_built_cover(&mut self, cover: BuiltCover) {
         self.mechanisms.space.rooms.push(cover);
         self.refresh_mechanisms();
+    }
+
+    /// Install a site-scoped group of timed delve hazards. Sites with no live
+    /// player inside `(center, radius_m)` perform zero hazard ticks.
+    pub fn install_hazard_site(
+        &mut self,
+        site: impl Into<String>,
+        center: Pos,
+        radius_m: f32,
+        zones: Vec<solvane_areas::dungeon::HazardZone>,
+    ) -> Result<(), String> {
+        let site = site.into();
+        if site.trim().is_empty() || !radius_m.is_finite() || radius_m <= 0.0 {
+            return Err(format!("invalid hazard site {site:?}"));
+        }
+        if self.mechanisms.hazard_sites.iter().any(|s| s.site == site) {
+            return Err(format!("duplicate hazard site {site}"));
+        }
+        for z in &zones {
+            if z.id.trim().is_empty()
+                || !z.period_s.is_finite()
+                || z.period_s <= 0.0
+                || z.radius_m <= 0.0
+                || z.damage_per_tick < 0.0
+            {
+                return Err(format!("invalid hazard zone {}", z.id));
+            }
+        }
+        self.mechanisms.hazard_sites.push(HazardSite {
+            site,
+            center,
+            radius_m,
+            zones: zones
+                .into_iter()
+                .map(|spec| InstalledHazard {
+                    spec,
+                    last_warn_cycle: None,
+                    damage_accum_s: HAZARD_DAMAGE_TICK_S,
+                })
+                .collect(),
+        });
+        Ok(())
+    }
+
+    /// Deterministic phase of an installed hazard driven by the single
+    /// authoritative `host.time_s()` clock (identical on host, clients, and
+    /// late joiners synced via `WorldSnap`/`NetTick`).
+    pub fn hazard_phase(&self, id: &str) -> Option<solvane_areas::dungeon::HazardPhase> {
+        let now = self.time_s();
+        self.mechanisms
+            .hazard_sites
+            .iter()
+            .flat_map(|s| s.zones.iter())
+            .find(|z| z.spec.id == id)
+            .map(|z| z.spec.phase_at(now))
+    }
+
+    /// Total hazard zone evaluations performed across active sites (zero while
+    /// all players remain outside every hazard site's bounding radius).
+    pub fn hazard_ticks_processed(&self) -> u64 {
+        self.mechanisms.hazard_ticks
+    }
+
+    /// Site-local hazard tick: skips any site with no live player inside its
+    /// bounding sphere, emits clear warning cues before flare, and damages
+    /// players standing inside an active zone while sparing dry escape rims.
+    pub(super) fn hazard_tick(&mut self, now: f32, dt: f32) {
+        if self.mirror || self.mechanisms.hazard_sites.is_empty() {
+            return;
+        }
+        let live: Vec<(PlayerId, solvane_rules::UnitId, Pos)> = self
+            .players
+            .iter()
+            .filter(|(_, p)| p.dead_since.is_none() && self.fight.unit(p.unit).alive())
+            .map(|(w, p)| (*w, p.unit, p.feet))
+            .collect();
+        if live.is_empty() {
+            return;
+        }
+        let mut warnings: Vec<(PlayerId, String, String)> = Vec::new();
+        let mut hits: Vec<(solvane_rules::UnitId, f32)> = Vec::new();
+        let mut evaluated = 0u64;
+
+        for site in &mut self.mechanisms.hazard_sites {
+            let r2 = site.radius_m * site.radius_m;
+            let active_site = live.iter().any(|(_, _, feet)| {
+                let dx = feet[0] - site.center[0];
+                let dy = feet[1] - site.center[1];
+                let dz = feet[2] - site.center[2];
+                dx * dx + dy * dy + dz * dz <= r2
+            });
+            if !active_site {
+                continue;
+            }
+            for zone in &mut site.zones {
+                evaluated += 1;
+                let phase = zone.spec.phase_at(now);
+                let cycle = (now / zone.spec.period_s).floor().max(0.0) as u64;
+                match phase {
+                    solvane_areas::dungeon::HazardPhase::Dormant => {
+                        zone.damage_accum_s = HAZARD_DAMAGE_TICK_S;
+                    }
+                    solvane_areas::dungeon::HazardPhase::Warning(_) => {
+                        zone.damage_accum_s = HAZARD_DAMAGE_TICK_S;
+                        if zone.last_warn_cycle != Some(cycle) {
+                            zone.last_warn_cycle = Some(cycle);
+                            let warn_r = zone.spec.radius_m + HAZARD_WARN_MARGIN_M;
+                            for &(who, _, feet) in &live {
+                                let d = (feet[0] - zone.spec.center[0])
+                                    .hypot(feet[2] - zone.spec.center[2]);
+                                if d <= warn_r
+                                    && (feet[1] - zone.spec.center[1]).abs()
+                                        <= zone.spec.height_m + 3.0
+                                {
+                                    warnings.push((who, zone.spec.id.clone(), site.site.clone()));
+                                }
+                            }
+                        }
+                    }
+                    solvane_areas::dungeon::HazardPhase::Active(_) => {
+                        zone.damage_accum_s += dt;
+                        if zone.damage_accum_s >= HAZARD_DAMAGE_TICK_S {
+                            zone.damage_accum_s -= HAZARD_DAMAGE_TICK_S;
+                            for &(_, unit, feet) in &live {
+                                if zone.spec.contains(feet) {
+                                    hits.push((unit, zone.spec.damage_per_tick));
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        self.mechanisms.hazard_ticks += evaluated;
+        for (who, hazard_id, site) in warnings {
+            self.emit(Event::HazardWarning {
+                who,
+                hazard_id,
+                site,
+            });
+        }
+        if !hits.is_empty() {
+            for (unit, dmg) in hits {
+                self.fight.harm(
+                    unit,
+                    dmg,
+                    solvane_rules::fight::Cause::Status("thermal_fissure".into()),
+                );
+            }
+            self.drain_fight();
+        }
     }
 
     pub fn install_mechanism(&mut self, m: Mechanism) -> Result<(), String> {

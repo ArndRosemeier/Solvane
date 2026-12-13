@@ -11,6 +11,30 @@
       "seed": 1207,
       "at": [2150, -500],
       "yaw_deg": 115
+    },
+    {
+      "id": "korrath_basalt_sump",
+      "name": "Shattered Sump of Korrath",
+      "region": "the_eastern_bloodsteppe",
+      "town": "nomad_caravan_oasis",
+      "theme": "basalt_sump",
+      "archetype": "basalt_sump",
+      "levels": [14, 17],
+      "seed": 1417,
+      "at": [3570, 40],
+      "yaw_deg": 215
+    },
+    {
+      "id": "ash_censer_reliquary",
+      "name": "Ash-Censer Reliquary",
+      "region": "the_ashen_marches",
+      "town": "ashbury",
+      "theme": "reliquary",
+      "archetype": "reliquary",
+      "levels": [20, 24],
+      "seed": 2024,
+      "at": [3230, 1990],
+      "yaw_deg": 45
     }
   ]
 }

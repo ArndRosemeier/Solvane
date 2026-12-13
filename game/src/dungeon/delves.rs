@@ -8,7 +8,10 @@ use engine::masonry::{Architecture, Masonry};
 use engine::prelude::*;
 use engine::settlement::solids::SolidBox;
 use solvane_areas::continent::Continent;
-use solvane_areas::dungeon::{DelvePlan, DoorwayFrame, FixtureKind, InfillBox, Warren};
+use solvane_areas::dungeon::{
+    DelvePlan, DoorwayFrame, FixtureKind, HazardPhase, HazardZone, InfillBox, StairFlight, Warren,
+    GALLERY_RAIL_HEIGHT_M,
+};
 use solvane_rules::inventory::{Goods, Thing};
 use std::path::Path;
 use std::sync::Arc;
@@ -16,13 +19,17 @@ use std::sync::Arc;
 const IRON: [u8; 3] = [69, 65, 58];
 const BRASS: [u8; 3] = [224, 168, 62];
 const RAISE_OPEN_M: f32 = 3.25;
+const HAZARD_SITE_MARGIN_M: f32 = 48.0;
 
-/// Pure rules-side description of one delve's static cover and mechanisms.
-/// Shared across the primary host, snapshot mirrors, and stand-in hosts.
+/// Pure rules-side description of one delve's static covers, mechanisms and
+/// site-scoped timed hazards. Shared across primary host, snapshot mirrors,
+/// and stand-in hosts.
 #[derive(Clone)]
 struct SiteRules {
-    cover: BuiltCover,
+    id: String,
+    covers: Vec<BuiltCover>,
     fixtures: Vec<FixtureRule>,
+    hazard_site: Option<([f32; 3], f32, Vec<HazardZone>)>,
 }
 
 #[derive(Clone)]
@@ -57,6 +64,12 @@ enum FixtureRule {
         height: f32,
         lever: [f32; 3],
     },
+    Chest {
+        id: String,
+        at: [f32; 3],
+        reward_id: String,
+        reward_name: String,
+    },
     Reliquary {
         id: String,
         at: [f32; 3],
@@ -81,9 +94,70 @@ fn infill_solid_box(b: &InfillBox) -> SolidBox {
     }
 }
 
+fn delve_masonry_cut() -> Masonry {
+    Masonry {
+        course: [0.36, 0.52],
+        block: [0.62, 1.15],
+        depth: 0.14,
+        chipped: 0.44,
+        variation: 0.32,
+        ..Default::default()
+    }
+}
+
+/// Build the world-space step box colliders of a `StairFlight` directly from
+/// `Architecture::stair::solids()`. Shared by live spawning and headless tests.
+pub fn stair_world_solids(st: &StairFlight, seed: u32) -> EngineResult<(Architecture, Place, Vec<(Place, Vec3)>)> {
+    let cut = delve_masonry_cut();
+    let part = Architecture::stair(st.width_m, st.rise_m, st.run_m, st.steps, &cut, seed)?;
+    let pose = Place::new(st.bottom_at[0], st.bottom_at[1], st.bottom_at[2]).with_yaw_deg(st.yaw_deg);
+    let transform = pose.to_matrix();
+    let mut solids = Vec::with_capacity(part.solids().len());
+    for &(mut local, half) in part.solids() {
+        local.position = transform.transform_point3(local.position);
+        local.yaw_degrees += st.yaw_deg;
+        let roundoff = local.position.abs().max_element() * f32::EPSILON;
+        solids.push((local, half + Vec3::splat(roundoff)));
+    }
+    Ok((part, pose, solids))
+}
+
+/// Collect every static solid collider box of a delve plan (doorway infill,
+/// cantilevered drop lips + retaining back-walls, stair landings, exact
+/// `Architecture::stair` steps, and gallery/grate leaves) for headless physics.
+pub fn plan_static_colliders(plan: &DelvePlan) -> EngineResult<Vec<(Place, Vec3)>> {
+    let mut out = Vec::new();
+    for b in plan.structural_boxes() {
+        out.push((
+            Place::new(b.center[0], b.center[1], b.center[2]).with_yaw_deg(b.yaw_deg),
+            Vec3::from_array(b.half),
+        ));
+    }
+    for (idx, st) in plan.stairs.iter().enumerate() {
+        let (_, _, step_solids) = stair_world_solids(st, 2201u32.wrapping_add(idx as u32))?;
+        out.extend(step_solids);
+    }
+    for fx in &plan.fixtures {
+        if let FixtureKind::Grate { rail_height_m, .. } = fx.kind {
+            let (leaf_w, leaf_h) = match rail_height_m {
+                Some(h) => (
+                    fx.frame.as_ref().map_or(2.9, |f| f.opening_width_m + 0.1),
+                    h,
+                ),
+                None => fx.frame.as_ref().map_or((2.6, 3.1), DoorwayFrame::leaf_size),
+            };
+            out.push((
+                Place::new(fx.at[0], fx.at[1] + leaf_h * 0.5, fx.at[2]).with_yaw_deg(fx.yaw_deg),
+                Vec3::new(leaf_w * 0.5, leaf_h * 0.5, Mechanism::HALF_DEPTH),
+            ));
+        }
+    }
+    Ok(out)
+}
+
 impl DelveRules {
-    /// Build host cover and mechanism rules directly from any slice of warrens
-    /// (zero GPU/mesh/asset I/O; safe for `< 50 ms` headless tests).
+    /// Build host cover, mechanism, and hazard rules directly from any slice of
+    /// warrens (zero GPU/mesh/asset I/O; safe for `< 50 ms` headless tests).
     pub fn from_warrens(warrens: &[Arc<Warren>]) -> Self {
         let mut sites = Vec::new();
         for w in warrens {
@@ -97,9 +171,14 @@ impl DelveRules {
 
     pub fn install(&self, host: &mut Host) -> Result<(), String> {
         for site in &self.sites {
-            host.install_built_cover(site.cover.clone());
+            for cover in &site.covers {
+                host.install_built_cover(cover.clone());
+            }
             for fx in &site.fixtures {
                 host.install_mechanism(fx.to_mechanism())?;
+            }
+            if let Some((center, radius_m, zones)) = &site.hazard_site {
+                host.install_hazard_site(site.id.clone(), *center, *radius_m, zones.clone())?;
             }
         }
         Ok(())
@@ -108,14 +187,32 @@ impl DelveRules {
 
 impl SiteRules {
     fn from_plan(plan: &DelvePlan) -> Self {
-        let solids: Vec<SolidBox> = plan.infill_boxes().iter().map(infill_solid_box).collect();
-        let cover = BuiltCover::new(solids, plan.floor_y);
+        let all_solids: Vec<SolidBox> = plan
+            .structural_boxes()
+            .iter()
+            .map(infill_solid_box)
+            .collect();
+        // Emit one BuiltCover per distinct storey elevation so Routes::steer
+        // separates upper and lower navigation cleanly while cross-storey eye
+        // rays evaluate all structural boxes in 3D.
+        let covers = plan
+            .storey_floors()
+            .into_iter()
+            .map(|fy| BuiltCover::new(all_solids.clone(), fy))
+            .collect();
+
         let fixtures = plan
             .fixtures
             .iter()
             .map(|fx| match &fx.kind {
-                FixtureKind::Grate { .. } => {
-                    let (w, h) = fx.frame.as_ref().map_or((2.6, 3.1), DoorwayFrame::leaf_size);
+                FixtureKind::Grate { rail_height_m, .. } => {
+                    let (w, h) = match rail_height_m {
+                        Some(rh) => (
+                            fx.frame.as_ref().map_or(2.9, |f| f.opening_width_m + 0.1),
+                            *rh,
+                        ),
+                        None => fx.frame.as_ref().map_or((2.6, 3.1), DoorwayFrame::leaf_size),
+                    };
                     FixtureRule::Grate {
                         id: fx.id.clone(),
                         at: fx.at,
@@ -156,6 +253,15 @@ impl SiteRules {
                         lever: *lever,
                     }
                 }
+                FixtureKind::Chest {
+                    reward_id,
+                    reward_name,
+                } => FixtureRule::Chest {
+                    id: fx.id.clone(),
+                    at: fx.at,
+                    reward_id: reward_id.clone(),
+                    reward_name: reward_name.clone(),
+                },
                 FixtureKind::Reliquary {
                     reward_id,
                     reward_name,
@@ -167,7 +273,36 @@ impl SiteRules {
                 },
             })
             .collect();
-        Self { cover, fixtures }
+
+        let hazard_site = if plan.hazards.is_empty() {
+            None
+        } else {
+            let n = plan.hazards.len() as f32;
+            let mut center = [0.0f32; 3];
+            for h in &plan.hazards {
+                center[0] += h.center[0] / n;
+                center[1] += h.center[1] / n;
+                center[2] += h.center[2] / n;
+            }
+            let max_r = plan
+                .hazards
+                .iter()
+                .map(|h| {
+                    let dx = h.center[0] - center[0];
+                    let dy = h.center[1] - center[1];
+                    let dz = h.center[2] - center[2];
+                    (dx * dx + dy * dy + dz * dz).sqrt() + h.radius_m
+                })
+                .fold(0.0f32, f32::max);
+            Some((center, max_r + HAZARD_SITE_MARGIN_M, plan.hazards.clone()))
+        };
+
+        Self {
+            id: plan.id.clone(),
+            covers,
+            fixtures,
+            hazard_site,
+        }
     }
 }
 
@@ -212,6 +347,22 @@ impl FixtureRule {
                 height,
                 lever,
             } => Mechanism::barred(id, *at, *yaw_deg, *width, *height, *lever),
+            FixtureRule::Chest {
+                id,
+                at,
+                reward_id,
+                reward_name,
+            } => Mechanism::chest(
+                id,
+                *at,
+                Thing::Goods(Goods {
+                    id: reward_id.clone(),
+                    name: reward_name.clone(),
+                    kind: "relic".into(),
+                    value: 35,
+                    weight: 0.35,
+                }),
+            ),
             FixtureRule::Reliquary {
                 id,
                 at,
@@ -243,6 +394,7 @@ enum PreparedFixtureKind {
     Grate {
         leaf_w: f32,
         leaf_h: f32,
+        is_rail: bool,
     },
     KeySource,
     ProgressDoor {
@@ -256,17 +408,29 @@ enum PreparedFixtureKind {
         leaf_h: f32,
         lever: Vec3,
     },
+    Chest,
     Reliquary,
 }
 
-/// Off-thread prepared masonry jamb infill, `#373` dungeon props, and host rules.
+struct PreparedHazard {
+    id: String,
+    center: Vec3,
+    radius_m: f32,
+    plate: PreparedMesh,
+}
+
+/// Off-thread prepared masonry jamb infill, drop lips, stairs, `#373` dungeon
+/// props, thermal fissure visuals, and host rules.
 pub struct DelveSetPlan {
     masonry: Vec<(PreparedMesh, Place)>,
     solids: Vec<(Place, Vec3)>,
     fixtures: Vec<PreparedFixture>,
+    hazards: Vec<PreparedHazard>,
     portcullis: PreparedMesh,
     cell_door: PreparedMesh,
     altar: PreparedMesh,
+    chest_base: PreparedMesh,
+    chest_lid: PreparedMesh,
     reliquary_base: PreparedMesh,
     reliquary_lid: PreparedMesh,
     lever_mesh: PreparedMesh,
@@ -275,61 +439,82 @@ pub struct DelveSetPlan {
 }
 
 impl DelveSetPlan {
-    /// Prepare masonry jambs, `#373` dungeon props, and host rules off the
-    /// frame thread for every delve registered on `land`.
+    /// Prepare masonry jambs, cantilevered drop lips, cut-stone stairs, `#373`
+    /// dungeon props, hazard visuals, and host rules off the frame thread for
+    /// every delve registered on `land`.
     pub fn prepare(land: &Continent, props_dir: &Path) -> EngineResult<Self> {
         let rules = DelveRules::from_warrens(&land.dungeons);
         let stone = TextureLayer::load(crate::land::textures_dir().join("concord_face"), 1.4)?;
-        let cut = Masonry {
-            course: [0.36, 0.52],
-            block: [0.62, 1.15],
-            depth: 0.14,
-            chipped: 0.44,
-            variation: 0.32,
-            ..Default::default()
-        };
+        let cut = delve_masonry_cut();
 
         let mut masonry = Vec::new();
         let mut solids = Vec::new();
         let mut fixtures = Vec::new();
+        let mut hazards = Vec::new();
         let mut seed = 1401u32;
+
+        let push_slab = |masonry: &mut Vec<(PreparedMesh, Place)>,
+                             solids: &mut Vec<(Place, Vec3)>,
+                             seed: &mut u32,
+                             b: &InfillBox,
+                             tint: Color|
+         -> EngineResult<()> {
+            let size = Vec3::new(b.half[0] * 2.0, b.half[1] * 2.0, b.half[2] * 2.0);
+            let part = Architecture::slab(size, &cut, *seed)?;
+            *seed = seed.wrapping_add(1);
+            let mut mesh = part.into_mesh();
+            stone.apply_scaled(&mut mesh, 1.4)?;
+            mesh.set_growth(Growth {
+                moss: 0.42,
+                lichen: 0.24,
+                stains: 0.52,
+            })?;
+            let bottom_y = b.center[1] - b.half[1];
+            let mut pose =
+                Place::new(b.center[0], bottom_y, b.center[2]).with_yaw_deg(b.yaw_deg);
+            pose.tint = tint;
+            masonry.push((mesh.prepare(), pose));
+            solids.push((
+                Place::new(b.center[0], b.center[1], b.center[2]).with_yaw_deg(b.yaw_deg),
+                Vec3::from_array(b.half),
+            ));
+            Ok(())
+        };
 
         for w in &land.dungeons {
             let Some(plan) = w.delve() else {
                 continue;
             };
+            let stone_tint = match plan.theme.as_str() {
+                "basalt_sump" => rgb(126, 118, 114),
+                "reliquary" => rgb(154, 162, 174),
+                _ => rgb(168, 178, 184),
+            };
             for fx in &plan.fixtures {
                 if let Some(frame) = &fx.frame {
                     for b in &frame.infill {
-                        let size = Vec3::new(b.half[0] * 2.0, b.half[1] * 2.0, b.half[2] * 2.0);
-                        let part = Architecture::slab(size, &cut, seed)?;
-                        seed = seed.wrapping_add(1);
-                        let mut mesh = part.into_mesh();
-                        stone.apply_scaled(&mut mesh, 1.4)?;
-                        mesh.set_growth(Growth {
-                            moss: 0.42,
-                            lichen: 0.24,
-                            stains: 0.52,
-                        })?;
-                        let bottom_y = b.center[1] - b.half[1];
-                        let mut pose = Place::new(b.center[0], bottom_y, b.center[2])
-                            .with_yaw_deg(b.yaw_deg);
-                        pose.tint = rgb(168, 178, 184);
-                        masonry.push((mesh.prepare(), pose));
-                        solids.push((
-                            Place::new(b.center[0], b.center[1], b.center[2])
-                                .with_yaw_deg(b.yaw_deg),
-                            Vec3::from_array(b.half),
-                        ));
+                        push_slab(&mut masonry, &mut solids, &mut seed, b, stone_tint)?;
                     }
                 }
                 let kind = match &fx.kind {
-                    FixtureKind::Grate { .. } => {
-                        let (leaf_w, leaf_h) = fx
-                            .frame
-                            .as_ref()
-                            .map_or((2.6, 3.1), DoorwayFrame::leaf_size);
-                        PreparedFixtureKind::Grate { leaf_w, leaf_h }
+                    FixtureKind::Grate { rail_height_m, .. } => {
+                        let (leaf_w, leaf_h, is_rail) = match rail_height_m {
+                            Some(rh) => (
+                                fx.frame.as_ref().map_or(2.9, |f| f.opening_width_m + 0.1),
+                                *rh,
+                                true,
+                            ),
+                            None => {
+                                let (w, h) =
+                                    fx.frame.as_ref().map_or((2.6, 3.1), DoorwayFrame::leaf_size);
+                                (w, h, false)
+                            }
+                        };
+                        PreparedFixtureKind::Grate {
+                            leaf_w,
+                            leaf_h,
+                            is_rail,
+                        }
                     }
                     FixtureKind::KeySource { .. } => PreparedFixtureKind::KeySource,
                     FixtureKind::ProgressDoor { .. } => {
@@ -353,6 +538,7 @@ impl DelveSetPlan {
                             lever: Vec3::from_array(*lever),
                         }
                     }
+                    FixtureKind::Chest { .. } => PreparedFixtureKind::Chest,
                     FixtureKind::Reliquary { .. } => PreparedFixtureKind::Reliquary,
                 };
                 fixtures.push(PreparedFixture {
@@ -360,6 +546,36 @@ impl DelveSetPlan {
                     at: Vec3::from_array(fx.at),
                     yaw_deg: fx.yaw_deg,
                     kind,
+                });
+            }
+            for d in &plan.drops {
+                push_slab(&mut masonry, &mut solids, &mut seed, &d.slab, stone_tint)?;
+                push_slab(&mut masonry, &mut solids, &mut seed, &d.back_wall, stone_tint)?;
+            }
+            for slab in &plan.landing_slabs {
+                push_slab(&mut masonry, &mut solids, &mut seed, slab, stone_tint)?;
+            }
+            for (idx, st) in plan.stairs.iter().enumerate() {
+                let (part, mut pose, step_solids) =
+                    stair_world_solids(st, 2201u32.wrapping_add(idx as u32))?;
+                let mut mesh = part.into_mesh();
+                stone.apply_scaled(&mut mesh, 1.4)?;
+                mesh.set_growth(Growth {
+                    moss: 0.32,
+                    lichen: 0.22,
+                    stains: 0.45,
+                })?;
+                pose.tint = stone_tint;
+                masonry.push((mesh.prepare(), pose));
+                solids.extend(step_solids);
+            }
+            for h in &plan.hazards {
+                let plate = hazard_fissure_geometry(h.radius_m)?.prepare();
+                hazards.push(PreparedHazard {
+                    id: h.id.clone(),
+                    center: Vec3::from_array(h.center),
+                    radius_m: h.radius_m,
+                    plate,
                 });
             }
         }
@@ -371,6 +587,8 @@ impl DelveSetPlan {
         let portcullis = load_prop("dungeon/prop_dungeon_portcullis.glb")?;
         let cell_door = load_prop("dungeon/prop_dungeon_cell_door.glb")?;
         let altar = load_prop("dungeon/prop_shrine_altar.glb")?;
+        let chest_base = load_prop("dungeon/prop_dungeon_chest_base.glb")?;
+        let chest_lid = load_prop("dungeon/prop_dungeon_chest_lid.glb")?;
         let reliquary_base = load_prop("dungeon/prop_shrine_reliquary_base.glb")?;
         let reliquary_lid = load_prop("dungeon/prop_shrine_reliquary_lid.glb")?;
         let lever_mesh = lever_geometry()?.prepare();
@@ -380,9 +598,12 @@ impl DelveSetPlan {
             masonry,
             solids,
             fixtures,
+            hazards,
             portcullis,
             cell_door,
             altar,
+            chest_base,
+            chest_lid,
             reliquary_base,
             reliquary_lid,
             lever_mesh,
@@ -408,11 +629,21 @@ impl DelveSetPlan {
         for fx in self.fixtures {
             let open = host.mechanism_open(&fx.id);
             match fx.kind {
-                PreparedFixtureKind::Grate { leaf_w, leaf_h } => {
-                    world.place_prepared(
-                        self.portcullis.clone(),
-                        Place::new(fx.at.x, fx.at.y, fx.at.z).with_yaw_deg(fx.yaw_deg),
-                    )?;
+                PreparedFixtureKind::Grate {
+                    leaf_w,
+                    leaf_h,
+                    is_rail,
+                } => {
+                    let mut place =
+                        Place::new(fx.at.x, fx.at.y, fx.at.z).with_yaw_deg(fx.yaw_deg);
+                    if is_rail {
+                        place = place.with_stretch(Vec3::new(
+                            leaf_w / 2.5,
+                            GALLERY_RAIL_HEIGHT_M / 3.0,
+                            1.0,
+                        ));
+                    }
+                    world.place_prepared(self.portcullis.clone(), place)?;
                     world.add_collider_box(
                         Place::new(fx.at.x, fx.at.y + leaf_h * 0.5, fx.at.z)
                             .with_yaw_deg(fx.yaw_deg),
@@ -526,6 +757,29 @@ impl DelveSetPlan {
                         },
                     });
                 }
+                PreparedFixtureKind::Chest => {
+                    world.place_prepared(
+                        self.chest_base.clone(),
+                        Place::new(fx.at.x, fx.at.y, fx.at.z).with_yaw_deg(fx.yaw_deg),
+                    )?;
+                    world.add_collider_box(
+                        Place::new(fx.at.x, fx.at.y + 0.4, fx.at.z).with_yaw_deg(fx.yaw_deg),
+                        Vec3::new(0.6, 0.4, 0.4),
+                    )?;
+                    let lid = world.place_prepared(
+                        self.chest_lid.clone(),
+                        chest_lid_pose(fx.at, fx.yaw_deg, open),
+                    )?;
+                    synced.push(SyncedFixture {
+                        id: fx.id,
+                        open,
+                        state: SyncState::Chest {
+                            at: fx.at,
+                            yaw_deg: fx.yaw_deg,
+                            lid,
+                        },
+                    });
+                }
                 PreparedFixtureKind::Reliquary => {
                     let plinth_h = 1.205;
                     world.place_prepared(
@@ -558,7 +812,27 @@ impl DelveSetPlan {
             }
         }
 
-        Ok(DelveSet { synced })
+        let mut synced_hazards = Vec::with_capacity(self.hazards.len());
+        for hz in self.hazards {
+            let phase = host.hazard_phase(&hz.id).unwrap_or(HazardPhase::Dormant);
+            let plate = world.place_prepared(
+                hz.plate,
+                hazard_plate_pose(hz.center, phase),
+            )?;
+            let lamp = world.add_lamp(hazard_light(hz.center, hz.radius_m, phase))?;
+            synced_hazards.push(SyncedHazard {
+                id: hz.id,
+                center: hz.center,
+                radius_m: hz.radius_m,
+                plate,
+                lamp,
+            });
+        }
+
+        Ok(DelveSet {
+            synced,
+            hazards: synced_hazards,
+        })
     }
 }
 
@@ -593,6 +867,11 @@ enum SyncState {
         gate: EntityId,
         lever_ent: EntityId,
     },
+    Chest {
+        at: Vec3,
+        yaw_deg: f32,
+        lid: EntityId,
+    },
     Reliquary {
         base_at: Vec3,
         yaw_deg: f32,
@@ -600,9 +879,61 @@ enum SyncState {
     },
 }
 
-/// Live delve visuals kept in sync with authoritative host `opened_fixtures`.
+struct SyncedHazard {
+    id: String,
+    center: Vec3,
+    radius_m: f32,
+    plate: EntityId,
+    lamp: LampId,
+}
+
+/// Live delve visuals kept in sync with authoritative host `opened_fixtures`
+/// and the single authoritative hazard phase clock (`host.hazard_phase`).
 pub struct DelveSet {
     synced: Vec<SyncedFixture>,
+    hazards: Vec<SyncedHazard>,
+}
+
+/// Visual intensity `(light_intensity, ember_scale)` derived purely from the
+/// authoritative `HazardPhase`, identical on host, clients, and late joiners.
+pub fn hazard_visual_intensity(phase: HazardPhase) -> (f32, f32) {
+    match phase {
+        HazardPhase::Dormant => (0.6, 0.85),
+        HazardPhase::Warning(p) => (1.4 + 4.0 * p, 0.95 + 0.18 * p),
+        HazardPhase::Active(p) => {
+            let pulse = 0.85 + 0.15 * (p * std::f32::consts::TAU * 2.0).sin();
+            (9.5 * pulse, 1.25)
+        }
+    }
+}
+
+fn hazard_plate_pose(center: Vec3, phase: HazardPhase) -> Place {
+    let (_, scale) = hazard_visual_intensity(phase);
+    let tint = match phase {
+        HazardPhase::Dormant => rgb(110, 48, 24),
+        HazardPhase::Warning(_) => rgb(255, 146, 48),
+        HazardPhase::Active(_) => rgb(255, 220, 120),
+    };
+    let mut p = Place::new(center.x, center.y + 0.04, center.z)
+        .with_stretch(Vec3::new(scale, 1.0, scale));
+    p.tint = tint;
+    p
+}
+
+fn hazard_light(center: Vec3, radius_m: f32, phase: HazardPhase) -> Lamp {
+    let (intensity, _) = hazard_visual_intensity(phase);
+    let color = match phase {
+        HazardPhase::Dormant => rgb(190, 74, 28),
+        HazardPhase::Warning(_) => rgb(255, 142, 44),
+        HazardPhase::Active(_) => rgb(255, 206, 98),
+    };
+    Lamp::point(
+        center + Vec3::Y * 0.9,
+        color,
+        intensity,
+        radius_m * 4.0 + 4.0,
+    )
+    .shadows(false)
 }
 
 impl DelveSet {
@@ -647,6 +978,9 @@ impl DelveSet {
                     world.set_place(gate, portcullis_pose(at, yaw_deg, open))?;
                     world.set_place(lever_ent, lever_pose(lever, yaw_deg, open))?;
                 }
+                SyncState::Chest { at, yaw_deg, lid } => {
+                    world.set_place(lid, chest_lid_pose(at, yaw_deg, open))?;
+                }
                 SyncState::Reliquary {
                     base_at,
                     yaw_deg,
@@ -656,6 +990,11 @@ impl DelveSet {
                 }
             }
             fx.open = open;
+        }
+        for hz in &self.hazards {
+            let phase = host.hazard_phase(&hz.id).unwrap_or(HazardPhase::Dormant);
+            world.set_place(hz.plate, hazard_plate_pose(hz.center, phase))?;
+            world.set_lamp(hz.lamp, hazard_light(hz.center, hz.radius_m, phase))?;
         }
         Ok(())
     }
@@ -707,6 +1046,12 @@ fn key_marker_pose(at: Vec3, yaw_deg: f32, taken: bool) -> Place {
         .with_scale(if taken { 0.05 } else { 1.0 })
 }
 
+fn chest_lid_pose(at: Vec3, yaw_deg: f32, open: bool) -> Place {
+    Place::new(at.x, at.y + 0.58, at.z)
+        .with_yaw_deg(yaw_deg)
+        .with_pitch_deg(if open { -95.0 } else { 0.0 })
+}
+
 fn reliquary_lid_pose(base_at: Vec3, yaw_deg: f32, open: bool) -> Place {
     Place::new(base_at.x, base_at.y + 0.29, base_at.z)
         .with_yaw_deg(yaw_deg)
@@ -733,6 +1078,15 @@ fn key_marker_geometry() -> EngineResult<Mesh> {
     m.add_box([0.0, 0.08, 0.0], [0.34, 0.06, 0.08], gold)?;
     m.add_box([0.14, 0.08, 0.07], [0.06, 0.06, 0.1], gold)?;
     m.append_translated(&Mesh::ball(Vec3::ZERO, 0.09, gold)?, Vec3::new(-0.18, 0.08, 0.0))?;
+    Ok(m)
+}
+
+fn hazard_fissure_geometry(radius_m: f32) -> EngineResult<Mesh> {
+    let mut m = Mesh::new();
+    let glow = rgb(255, 136, 48);
+    let r = (radius_m * 0.72).max(0.8);
+    m.add_box([0.0, 0.02, 0.0], [r * 1.4, 0.06, r * 0.55], glow)?;
+    m.add_box([0.0, 0.02, 0.0], [r * 0.55, 0.06, r * 1.4], glow)?;
     Ok(m)
 }
 
@@ -775,20 +1129,29 @@ mod tests {
         })
     }
 
+    fn single_delve(id: &str) -> Arc<Warren> {
+        let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
+        let bytes = std::fs::read(data.join("world/veridia/delves.json")).unwrap();
+        #[derive(serde::Deserialize)]
+        struct Book {
+            sites: Vec<solvane_areas::dungeon::DelveSpec>,
+        }
+        let book: Book = serde_json::from_slice(&bytes).unwrap();
+        let spec = book
+            .sites
+            .into_iter()
+            .find(|s| s.id == id)
+            .unwrap_or_else(|| panic!("missing delve {id}"));
+        Arc::new(solvane_areas::dungeon::build_single_attempt(&spec, 55.0, spec.seed, 0).unwrap())
+    }
+
     /// Real collision, sight and reach geometry proof on the actual seeded
     /// `amber_weir_cistern` Warren + masonry jamb infill + Host mechanisms.
     #[test]
     fn weir_sluice_cistern_real_collision_sight_and_reach_geometry_proof() {
-        let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
-        let warrens: Vec<Arc<Warren>> =
-            Warren::delves_flat(&data.join("world/veridia/delves.json"), 55.0)
-                .unwrap()
-                .into_iter()
-                .map(Arc::new)
-                .collect();
-        let cistern = warrens[0].clone();
+        let cistern = single_delve("amber_weir_cistern");
         let plan = cistern.delve().expect("cistern delve plan");
-        let delve_rules = DelveRules::from_warrens(&warrens);
+        let delve_rules = DelveRules::from_warrens(std::slice::from_ref(&cistern));
 
         let mut host = Host::new(
             rules(),
@@ -939,17 +1302,449 @@ mod tests {
         );
     }
 
+    /// Real headless Engine physics proof for **Shattered Sump of Korrath**:
+    /// - `Character::default().climbs()` steps off the `4.2 m` cantilevered
+    ///   `DropLip` -> lands safely on the dry lower pad (`< 6.0 m` fall).
+    /// - Walking/jumping/climbing back into the `2.5 m` cantilevered overhang
+    ///   and retaining wall is physically blocked (`Character::climbs` never
+    ///   reaches `y_upper`), with zero invisible walls.
+    /// - Climbing Korrath's full-width `Architecture::stair` flight from the
+    ///   sunken hall reaches the upper landing smoothly without snagging.
     #[test]
-    fn delve_dressing_recipe_resolves_and_all_props_exist() {
-        let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
-        let delves = Warren::delves_flat(&data.join("world/veridia/delves.json"), 55.0).unwrap();
-        let cistern = &delves[0];
-        let looks = crate::dungeon::DungeonLooks::for_warren(
-            &data.join("looks/dungeons"),
-            cistern,
+    fn korrath_drop_lip_climb_block_and_stair_traversal_proof() {
+        const DT: f32 = 1.0 / 60.0;
+        let korrath = single_delve("korrath_basalt_sump");
+        let plan = korrath.delve().expect("korrath delve plan");
+        let drop = &plan.drops[0];
+        let stair = &plan.stairs[0];
+        let y_upper = drop.lip_at[1];
+        let y_lower = drop.landing_at[1];
+
+        // 1. Drop-lip fall + unclimbable overhang proof in headless Engine World.
+        let mut world = World::new();
+        // Flat lower hall floor slab (top flush at y_lower).
+        world
+            .add_collider_box(
+                Place::new(drop.landing_at[0], y_lower - 0.5, drop.landing_at[2]),
+                Vec3::new(16.0, 0.5, 16.0),
+            )
+            .unwrap();
+        // Exact cantilevered slab + retaining back wall from DelvePlan.
+        for b in [drop.slab, drop.back_wall] {
+            world
+                .add_collider_box(
+                    Place::new(b.center[0], b.center[1], b.center[2]).with_yaw_deg(b.yaw_deg),
+                    Vec3::from_array(b.half),
+                )
+                .unwrap();
+        }
+        let (ds, dc) = drop.yaw_deg.to_radians().sin_cos();
+        let forward = Vec3::new(ds, 0.0, dc);
+        // Start standing firmly on the cantilevered slab behind the lip edge.
+        let start = Vec3::new(
+            drop.lip_at[0] - ds * 1.6,
+            y_upper + 0.05,
+            drop.lip_at[2] - dc * 1.6,
+        );
+        let me = world
+            .spawn(Shape::box_at((0.0, 0.9, 0.0), (0.6, 1.8, 0.6), rgb(200, 150, 100)).unwrap());
+        world.set_place(me, Place::new(start.x, start.y, start.z)).unwrap();
+        world
+            .add_character(me, Character::default().climbs())
+            .unwrap();
+
+        // Walk forward off the cantilevered lip and fall onto the lower floor.
+        for _ in 0..90 {
+            world.walk(me, forward * 4.5).unwrap();
+            world.tick_physics(DT);
+        }
+        let landed = world.world_transform(me).unwrap().w_axis.truncate();
+        let actual_drop = y_upper - landed.y;
+        assert!(
+            (3.8..=4.6).contains(&actual_drop),
+            "expected safe 4.2 m drop onto lower pad, got {actual_drop:.2} m (feet={landed:?})"
+        );
+        assert!(
+            world.character(me).is_some_and(|s| s.grounded),
+            "character must land grounded on lower pad"
+        );
+
+        // Turn around and try aggressively to walk, jump and climb back up
+        // under the >= 1.4 m cantilevered overhang and up the retaining wall.
+        let mut peak_y = landed.y;
+        for step in 0..180 {
+            world.walk(me, -forward * 4.5).unwrap();
+            if step % 35 == 10 {
+                let _ = world.jump(me, 4.8);
+            }
+            world.tick_physics(DT);
+            let feet = world.world_transform(me).unwrap().w_axis.truncate();
+            peak_y = peak_y.max(feet.y);
+        }
+        assert!(
+            peak_y < y_upper - 0.6,
+            "cantilevered overhang must physically block Character::climbs from regaining upper lip (peak_y={peak_y:.2}, y_upper={y_upper:.2})"
+        );
+
+        // 2. Full-width Architecture::stair ascent proof in headless Engine World.
+        let mut stair_world = World::new();
+        let (ss, sc) = stair.yaw_deg.to_radians().sin_cos();
+        let up_dir = Vec3::new(ss, 0.0, sc);
+        stair_world
+            .add_collider_box(
+                Place::new(
+                    stair.bottom_at[0] - ss * 3.0,
+                    stair.bottom_at[1] - 0.5,
+                    stair.bottom_at[2] - sc * 3.0,
+                )
+                .with_yaw_deg(stair.yaw_deg),
+                Vec3::new(4.0, 0.5, 4.0),
+            )
+            .unwrap();
+        stair_world
+            .add_collider_box(
+                Place::new(
+                    stair.top_at[0] + ss * 3.0,
+                    stair.top_at[1] - 0.5,
+                    stair.top_at[2] + sc * 3.0,
+                )
+                .with_yaw_deg(stair.yaw_deg),
+                Vec3::new(4.0, 0.5, 3.0),
+            )
+            .unwrap();
+        let (_, _, step_solids) = stair_world_solids(stair, 2201).unwrap();
+        for (place, half) in step_solids {
+            stair_world.add_collider_box(place, half).unwrap();
+        }
+        let climber = stair_world
+            .spawn(Shape::box_at((0.0, 0.9, 0.0), (0.6, 1.8, 0.6), rgb(200, 150, 100)).unwrap());
+        stair_world
+            .set_place(
+                climber,
+                Place::new(
+                    stair.bottom_at[0] - ss * 1.2,
+                    stair.bottom_at[1] + 0.05,
+                    stair.bottom_at[2] - sc * 1.2,
+                ),
+            )
+            .unwrap();
+        stair_world
+            .add_character(climber, Character::default().climbs())
+            .unwrap();
+        for _ in 0..160 {
+            stair_world.walk(climber, up_dir * 4.5).unwrap();
+            stair_world.tick_physics(DT);
+        }
+        let top_feet = stair_world
+            .world_transform(climber)
+            .unwrap()
+            .w_axis
+            .truncate();
+        assert!(
+            (top_feet.y - stair.top_at[1]).abs() < 0.12,
+            "character must walk smoothly up Korrath stair to top landing {:.2}, got {:.2}",
+            stair.top_at[1],
+            top_feet.y
+        );
+        assert!(stair_world.character(climber).is_some_and(|s| s.grounded));
+    }
+
+    /// Real headless Engine double-flight `Architecture::stair` traversal proof
+    /// on **Ash-Censer Reliquary** (lower flight -> solid stone mid-landing ->
+    /// upper flight -> upper gallery landing).
+    #[test]
+    fn reliquary_double_flight_stair_traversal_proof() {
+        const DT: f32 = 1.0 / 60.0;
+        let reliquary = single_delve("ash_censer_reliquary");
+        let plan = reliquary.delve().expect("reliquary plan");
+        assert_eq!(plan.stairs.len(), 2);
+        let f0 = &plan.stairs[0];
+        let f1 = &plan.stairs[1];
+
+        let mut world = World::new();
+        let (ss, sc) = f0.yaw_deg.to_radians().sin_cos();
+        let up_dir = Vec3::new(ss, 0.0, sc);
+        world
+            .add_collider_box(
+                Place::new(
+                    f0.bottom_at[0] - ss * 3.0,
+                    f0.bottom_at[1] - 0.5,
+                    f0.bottom_at[2] - sc * 3.0,
+                )
+                .with_yaw_deg(f0.yaw_deg),
+                Vec3::new(4.0, 0.5, 4.0),
+            )
+            .unwrap();
+        world
+            .add_collider_box(
+                Place::new(
+                    f1.top_at[0] + ss * 3.0,
+                    f1.top_at[1] - 0.5,
+                    f1.top_at[2] + sc * 3.0,
+                )
+                .with_yaw_deg(f1.yaw_deg),
+                Vec3::new(4.0, 0.5, 3.0),
+            )
+            .unwrap();
+        for slab in &plan.landing_slabs {
+            world
+                .add_collider_box(
+                    Place::new(slab.center[0], slab.center[1], slab.center[2])
+                        .with_yaw_deg(slab.yaw_deg),
+                    Vec3::from_array(slab.half),
+                )
+                .unwrap();
+        }
+        for (idx, st) in plan.stairs.iter().enumerate() {
+            let (_, _, step_solids) = stair_world_solids(st, 2201 + idx as u32).unwrap();
+            for (place, half) in step_solids {
+                world.add_collider_box(place, half).unwrap();
+            }
+        }
+        let me = world
+            .spawn(Shape::box_at((0.0, 0.9, 0.0), (0.6, 1.8, 0.6), rgb(200, 150, 100)).unwrap());
+        world
+            .set_place(
+                me,
+                Place::new(
+                    f0.bottom_at[0] - ss * 1.2,
+                    f0.bottom_at[1] + 0.05,
+                    f0.bottom_at[2] - sc * 1.2,
+                ),
+            )
+            .unwrap();
+        world.add_character(me, Character::default().climbs()).unwrap();
+        for _ in 0..200 {
+            world.walk(me, up_dir * 4.5).unwrap();
+            world.tick_physics(DT);
+        }
+        let top_feet = world.world_transform(me).unwrap().w_axis.truncate();
+        assert!(
+            (top_feet.y - f1.top_at[1]).abs() < 0.12,
+            "character must ascend double-flight stair to {:.2}, got {:.2}",
+            f1.top_at[1],
+            top_feet.y
+        );
+        assert!(world.character(me).is_some_and(|s| s.grounded));
+    }
+
+    /// `seen-key` grate sight/block, `lock-key` door, gallery rail sight/walk-off
+    /// block, and multi-storey `Routes::steer` separation proof on
+    /// **Ash-Censer Reliquary**.
+    #[test]
+    fn reliquary_seen_key_gallery_and_multistorey_routes_proof() {
+        let reliquary = single_delve("ash_censer_reliquary");
+        let plan = reliquary.delve().expect("reliquary plan");
+        let delve_rules = DelveRules::from_warrens(std::slice::from_ref(&reliquary));
+        let mut host = Host::new(
+            rules(),
+            WarrenSpace {
+                warren: reliquary.clone(),
+            },
+            "Ash-Censer Reliquary",
+            vec![],
+        );
+        delve_rules.install(&mut host).unwrap();
+
+        let grate = plan.fixture("ash_censer_reliquary/grate_0").unwrap();
+        let gallery = plan.fixture("ash_censer_reliquary/gallery_rail_0").unwrap();
+        let key_src = plan.fixture("ash_censer_reliquary/key_source_0").unwrap();
+        let door = plan.fixture("ash_censer_reliquary/keyed_door_0").unwrap();
+
+        let ada = host.join("Ada", plan.rooms[0].center, grate.yaw_deg);
+        let bea = host.join("Bea", plan.rooms[3].center, 0.0);
+        let u_ada = host.player(ada).unwrap().unit;
+        let u_bea = host.player(bea).unwrap().unit;
+
+        // `seen-key` sight from r0 through grate_0 into r3 passes; crossing blocked.
+        assert!(host.fight().sees(u_ada, u_bea), "r0 must see key room r3 through grate_0");
+        let (gs, gc) = grate.yaw_deg.to_radians().sin_cos();
+        let g_out = [grate.at[0] - gs * 1.4, grate.at[1], grate.at[2] - gc * 1.4];
+        let g_in = [grate.at[0] + gs * 1.4, grate.at[1], grate.at[2] + gc * 1.4];
+        assert_ne!(host.route_steer(u_ada, g_out, g_in), g_in);
+
+        // Upper gallery overlook r1 sees down into lower nave r2 while rail blocks walk-off.
+        host.put_player(ada, plan.rooms[1].center, plan.yaw_deg);
+        host.put_player(bea, plan.rooms[2].center, plan.yaw_deg);
+        assert!(host.fight().sees(u_ada, u_bea), "gallery r1 must see down into lower nave r2");
+        let (rs, rc) = gallery.yaw_deg.to_radians().sin_cos();
+        let rail_back = [gallery.at[0] - rs * 1.4, gallery.at[1], gallery.at[2] - rc * 1.4];
+        let rail_over = [gallery.at[0] + rs * 1.4, gallery.at[1], gallery.at[2] + rc * 1.4];
+        assert_ne!(
+            host.route_steer(u_ada, rail_back, rail_over),
+            rail_over,
+            "gallery rail must block accidental walk-off on upper storey"
+        );
+        // Same XZ on lower nave storey (below rail) steers cleanly on lower BuiltCover!
+        let lower_y = plan.rooms[2].center[1];
+        let low_a = [gallery.at[0] - rs * 1.4, lower_y, gallery.at[2] - rc * 1.4];
+        let low_b = [gallery.at[0] + rs * 1.4, lower_y, gallery.at[2] + rc * 1.4];
+        assert_eq!(
+            host.route_steer(u_ada, low_a, low_b),
+            low_b,
+            "multi-storey BuiltCover must not block lower storey with upper gallery rail"
+        );
+
+        // Progress key unlocks keyed_door_0.
+        host.put_player(ada, key_src.at, 0.0);
+        host.apply_intent(ada, Intent::Interact(key_src.id.clone()));
+        assert!(host.mechanism_open(&key_src.id));
+        let (ds, dc) = door.yaw_deg.to_radians().sin_cos();
+        let d_out = [door.at[0] - ds * 1.4, door.at[1], door.at[2] - dc * 1.4];
+        host.put_player(ada, d_out, door.yaw_deg);
+        host.apply_intent(ada, Intent::Interact(door.id.clone()));
+        assert!(host.mechanism_open(&door.id));
+    }
+
+    /// Authoritative thermal fissure hazard proof:
+    /// - Inactive site (players far away) performs 0 hazard ticks.
+    /// - Single authoritative phase clock drives `Dormant -> Warning -> Active`
+    ///   identically for initial host AND late-joining snapshot/tick mirrors.
+    /// - Clear `HazardWarning` event fires before any damage.
+    /// - Player inside active fissure takes damage; player on dry `escape_at`
+    ///   rim takes 0 damage.
+    /// - Decorative Wonder `ThermalVent` in `room_4` (The Korrath Fire-Well)
+    ///   deals 0 damage across an entire cycle.
+    #[test]
+    fn thermal_fissure_authoritative_phase_late_join_and_harmless_wonder_proof() {
+        use crate::host::{Event, OpenGround, Publisher};
+
+        let korrath = single_delve("korrath_basalt_sump");
+        let plan = korrath.delve().expect("korrath plan");
+        let hz = &plan.hazards[0];
+        let delve_rules = DelveRules::from_warrens(std::slice::from_ref(&korrath));
+
+        let mut host = Host::new(
+            rules(),
+            WarrenSpace {
+                warren: korrath.clone(),
+            },
+            "Shattered Sump of Korrath",
+            vec![],
+        );
+        delve_rules.install(&mut host).unwrap();
+
+        // 1. Inactive site performs 0 hazard ticks when players are far away.
+        let ada = host.join("Ada", [0.0, 55.0, 0.0], 0.0);
+        let bea = host.join("Bea", [5.0, 55.0, 0.0], 0.0);
+        let u_ada = host.player(ada).unwrap().unit;
+        let u_bea = host.player(bea).unwrap().unit;
+        for _ in 0..40 {
+            host.tick();
+        }
+        assert_eq!(
+            host.hazard_ticks_processed(),
+            0,
+            "inactive hazard site must perform zero ticks when no player is nearby"
+        );
+
+        // 2. Move Ada inside the thermal fissure and Bea onto the dry escape rim.
+        host.put_player(ada, hz.center, 0.0);
+        host.put_player(bea, hz.escape_at, 0.0);
+        let ada_full = host.fight().unit(u_ada).hp();
+        let bea_full = host.fight().unit(u_bea).hp();
+        let _ = host.take_events();
+
+        // Tick from t=2.0 s into Dormant (ends at 4.5 s) -> Warning (4.5..7.0 s).
+        // Stop right inside Warning (t = 5.5 s = 110 ticks total -> 70 more ticks).
+        let mut saw_warning = false;
+        for _ in 0..70 {
+            host.tick();
+            for e in host.take_events() {
+                if matches!(
+                    e.event,
+                    Event::HazardWarning { who, ref hazard_id, .. }
+                        if who == ada && hazard_id == &hz.id
+                ) {
+                    saw_warning = true;
+                }
+            }
+        }
+        assert!(
+            matches!(host.hazard_phase(&hz.id), Some(HazardPhase::Warning(_))),
+            "expected Warning phase at t={:.2}s, got {:?}",
+            host.time_s(),
+            host.hazard_phase(&hz.id)
+        );
+        assert!(saw_warning, "must emit clear HazardWarning before active flare");
+        assert_eq!(host.fight().unit(u_ada).hp(), ada_full, "no damage during Warning");
+        assert_eq!(host.fight().unit(u_bea).hp(), bea_full, "escape rim takes 0 damage");
+
+        // 3. Late joiner receives snapshot mid-Warning and matches authoritative
+        // hazard phase + visual intensity identically across Warning -> Active!
+        let mut pub_net = Publisher::new();
+        let snap = pub_net.snapshot(&host, 0.0);
+        let mut late = Host::from_snapshot(
+            rules(),
+            OpenGround,
+            "Shattered Sump of Korrath",
+            vec![],
+            None,
+            &snap,
+            bea,
         )
         .unwrap();
+        delve_rules.install(&mut late).unwrap();
+        assert_eq!(
+            late.hazard_phase(&hz.id),
+            host.hazard_phase(&hz.id),
+            "late joiner must match authoritative Warning phase immediately"
+        );
+        assert_eq!(
+            hazard_visual_intensity(late.hazard_phase(&hz.id).unwrap()),
+            hazard_visual_intensity(host.hazard_phase(&hz.id).unwrap()),
+        );
+
+        // Advance into Active flare (t = 5.5 s -> 8.5 s = 60 ticks).
+        for _ in 0..60 {
+            host.tick();
+            let evs = host.take_events();
+            let net_tick = pub_net.tick(&host, &evs, 0.0);
+            late.apply_tick(&net_tick, bea).unwrap();
+        }
+        assert!(
+            matches!(host.hazard_phase(&hz.id), Some(HazardPhase::Active(_))),
+            "expected Active phase at t={:.2}s",
+            host.time_s()
+        );
+        assert_eq!(
+            late.hazard_phase(&hz.id),
+            host.hazard_phase(&hz.id),
+            "late joiner must stay locked to authoritative Active phase"
+        );
+        assert!(
+            host.fight().unit(u_ada).hp() < ada_full,
+            "player standing inside active thermal fissure must take damage"
+        );
+        assert_eq!(
+            host.fight().unit(u_bea).hp(),
+            bea_full,
+            "player on dry escape rim must take zero damage"
+        );
+
+        // 4. Decorative Wonder ThermalVent in room_4 (Korrath Fire-Well) deals
+        // zero damage across a full 10-second breathing cycle!
+        let wonder_room = plan.rooms[plan.graph.goal].center;
+        host.put_player(bea, wonder_room, 0.0);
+        host.put_player(ada, wonder_room, 0.0);
+        let hp_before_wonder = host.fight().unit(u_bea).hp();
+        for _ in 0..200 {
+            host.tick();
+        }
+        assert_eq!(
+            host.fight().unit(u_bea).hp(),
+            hp_before_wonder,
+            "decorative Wonder ThermalVent must remain 100% harmless"
+        );
+    }
+
+    fn verify_delve_dressing_props(delve_id: &str) {
+        let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
         let props_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("assets/props");
+        let delve = single_delve(delve_id);
+        let looks =
+            crate::dungeon::DungeonLooks::for_warren(&data.join("looks/dungeons"), &delve)
+                .unwrap();
         for (name, look) in &looks.dressing.props {
             let rel = if look.file.is_empty() {
                 crate::dungeon::hollow::prop_path(name).unwrap()
@@ -958,13 +1753,20 @@ mod tests {
             };
             assert!(
                 props_dir.join(rel).is_file(),
-                "missing delve prop {name}: {rel}"
+                "{delve_id}: missing delve prop {name}: {rel}"
             );
         }
-        // Also verify every #373 prop loaded by DelveSetPlan exists on disk.
+    }
+
+    #[test]
+    fn delve_dressing_recipe_resolves_and_all_props_exist() {
+        verify_delve_dressing_props("amber_weir_cistern");
+        let props_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("assets/props");
         for rel in [
             "dungeon/prop_dungeon_portcullis.glb",
             "dungeon/prop_dungeon_cell_door.glb",
+            "dungeon/prop_dungeon_chest_base.glb",
+            "dungeon/prop_dungeon_chest_lid.glb",
             "dungeon/prop_shrine_altar.glb",
             "dungeon/prop_shrine_reliquary_base.glb",
             "dungeon/prop_shrine_reliquary_lid.glb",
@@ -974,20 +1776,36 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "slow: loads real Veridia continent and verifies Weir-Sluice Cistern on live terrain"]
-    fn real_map_weir_sluice_cistern_survey() {
+    fn korrath_dressing_recipe_resolves_and_props_exist() {
+        verify_delve_dressing_props("korrath_basalt_sump");
+    }
+
+    #[test]
+    fn reliquary_dressing_recipe_resolves_and_props_exist() {
+        verify_delve_dressing_props("ash_censer_reliquary");
+    }
+
+    #[test]
+    #[ignore = "slow: loads real Veridia continent and verifies all 3 delves on live terrain"]
+    fn real_map_delves_survey() {
         let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
         let area = crate::land::game_area().unwrap();
         let land = crate::land::game_continent(&data, area, 8.0).unwrap();
-        let cistern = land
-            .dungeons
-            .iter()
-            .find(|w| w.id() == "amber_weir_cistern")
-            .expect("amber_weir_cistern loaded on Veridia");
-        let plan = cistern.delve().expect("delve plan");
-        let errs = solvane_areas::dungeon::validate_geometry(cistern, plan, |x, z| {
-            cistern.shape_height(x, z, land.height(x, z))
-        });
-        assert!(errs.is_empty(), "live terrain errors: {errs:?}");
+        for id in [
+            "amber_weir_cistern",
+            "korrath_basalt_sump",
+            "ash_censer_reliquary",
+        ] {
+            let w = land
+                .dungeons
+                .iter()
+                .find(|w| w.id() == id)
+                .unwrap_or_else(|| panic!("{id} loaded on Veridia"));
+            let plan = w.delve().expect("delve plan");
+            let errs = solvane_areas::dungeon::validate_geometry(w, plan, |x, z| {
+                w.shape_height(x, z, land.height(x, z))
+            });
+            assert!(errs.is_empty(), "{id} live terrain errors: {errs:?}");
+        }
     }
 }
