@@ -1,6 +1,11 @@
 # Changelog
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
+## 0.382 (2026-12-14)
+- Cassia Rook buys from outsiders at Valenport market. The other merchants point rejected customers her way. Both maps identify independent buyers. (#432)
+- Valenport rewards clearing bandits and undead on its doorstep. The combat log shows each actual standing change in colour with a signed amount. Hover to read more lines. (#432)
+- Engine 0.327 lets grounded birds scatter while the last flock member lands, even on uneven ground. (Engine #412)
+
 ## 0.381 (2026-12-14)
 - Design ideas for every missing dungeon: the eight signature dungeons not yet built, five proposed new major dungeons and sixteen delves for Veridia, with the shared kit they need and a suggested order (`docs/dungeons/missing-dungeons-ideas-claude-opus-5.5.md`). Ideas only; game unchanged.
 

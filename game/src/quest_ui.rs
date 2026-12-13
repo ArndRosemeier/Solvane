@@ -555,7 +555,7 @@ impl QuestUi {
                         .find(|f| f.id == id)
                         .map_or(id.as_str(), |f| f.name.as_str());
                     text.push_str(if i == 0 { "\n" } else { ", " });
-                    text.push_str(&format!("{name} {}", factions::score(value)));
+                    text.push_str(&format!("{name} {}", crate::view::standing_score(value)));
                 }
                 text
             }

@@ -566,6 +566,7 @@ pub struct MapPerson<'a> {
     name: &'a str,
     role: Role,
     my_trainer: bool,
+    independent: bool,
 }
 
 impl<'a> MapPerson<'a> {
@@ -575,6 +576,7 @@ impl<'a> MapPerson<'a> {
             at,
             name: &person.name,
             role: Role::of(book, person)?,
+            independent: person.independent_merchant(),
             // Only trainers have halls. Keep the highlight even if a master gives quests.
             my_trainer: my_hall.is_some() && person.hall.as_deref() == my_hall,
         })
@@ -676,7 +678,7 @@ fn person_pin(ui: &engine::ui_skin::SkinUi, p: Pos2, role: Role, size: f32, alph
 /// Give quests priority over other services, then keep your trainer visible in a crowd.
 fn sorted_people<'a>(people: &'a [MapPerson<'a>]) -> Vec<&'a MapPerson<'a>> {
     let mut list: Vec<&MapPerson> = people.iter().collect();
-    list.sort_by_key(|m| (m.my_trainer, m.role == Role::Quest));
+    list.sort_by_key(|m| (m.my_trainer, m.role == Role::Quest, m.independent));
     list
 }
 
@@ -684,6 +686,7 @@ fn sorted_people<'a>(people: &'a [MapPerson<'a>]) -> Vec<&'a MapPerson<'a>> {
 fn person_tip(m: &MapPerson) -> String {
     let noun = match (m.my_trainer, m.role) {
         (true, Role::Trainer) => "your guild master",
+        (_, Role::Merchant) if m.independent => "merchant, trades with everyone",
         _ => m.role.noun(),
     };
     format!("{} ({noun})", m.name)
@@ -1725,6 +1728,9 @@ mod tests {
         let master = pin("warmaster_drogg", "warrior");
         assert_eq!(quest.role, Role::Quest);
         assert_eq!(merchant.role, Role::Merchant);
+        let dealer = pin("cassia_rook", "necromancer");
+        assert!(person_tip(&dealer).contains("trades with everyone"));
+        assert!(!person_tip(&merchant).contains("trades with everyone"));
         assert_eq!(master.role, Role::Trainer);
         assert!(master.my_trainer);
         assert!(pin("warmaster_drogg", "monk").my_trainer);

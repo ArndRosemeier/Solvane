@@ -1180,6 +1180,13 @@
     }
   ],
   "changes": {
+    "local_bounties": [
+      {
+        "zones": ["valenport_the_harbor_wards", "suncoast_downs"],
+        "targets": ["cliff_bandit_footpad", "cliff_bandit_cutthroat", "cliff_bandit_bowman", "cliff_bandit_chief", "restless_bones", "roadside_skeleton", "ivory_skeleton", "drain_skeleton", "grave_wisp", "burial_guard", "deep_barrow", "lady_morren"],
+        "sponsors": ["valenport_guard", "valenport_merchant_senate"]
+      }
+    ],
     "kill": {
       "minion": 2,
       "standard": 5,

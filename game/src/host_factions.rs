@@ -9,7 +9,7 @@
 
 use super::{flat, Event, Host, Mob, PlayerId};
 use crate::encounters::TownWatch;
-use solvane_rules::society::{FactionEvent, Guards};
+use solvane_rules::society::Guards;
 use solvane_rules::world_rules::LifeAct;
 use solvane_rules::{Fight, Rules, UnitId};
 use std::collections::BTreeMap;
@@ -357,18 +357,18 @@ impl Host {
         }
     }
 
-    /// A player's kill of a faction's mob moves the standing of everyone
-    /// who shares the kill (allies of the faction lose, its enemies gain).
+    /// Faction reactions and local bounties go to everyone sharing the kill.
     pub(super) fn kill_standing(&mut self, credit: &super::items::KillCredit) {
         let Some(m) = self.mobs.get(&credit.unit()) else {
             return;
         };
-        let Some(faction) = m.faction.clone() else {
-            return;
-        };
+        // Use the spawn site, so pulling across a border cannot switch sponsors.
+        let zone = self.world_map.as_ref().map_or(self.region(), |map| {
+            map.region_at([m.home[0], m.home[2]]).id.as_str()
+        });
         let Ok(changes) = self
             .rules
-            .standing_changes(&faction, FactionEvent::Kill(m.rank))
+            .kill_standing(m.faction.as_deref(), m.rank, &m.creature, zone)
         else {
             return;
         };
@@ -403,6 +403,7 @@ impl Host {
 mod tests {
     use super::super::{Intent, Motion, OpenGround, TICK_HZ};
     use super::*;
+    use solvane_rules::society::FactionEvent;
     use std::path::PathBuf;
     use std::sync::OnceLock;
 
@@ -648,6 +649,86 @@ mod tests {
         };
         h.spawn_camps(vec![camp], |_, _, _| Ok(0.0)).unwrap();
         h.mobs().find(|m| m.camp == 0).unwrap().unit
+    }
+
+    #[test]
+    fn local_threats_pay_once_and_pet_kills_report_each_actual_change() {
+        use crate::view::{log_line, Tone};
+        let senate = "valenport_merchant_senate";
+        let guard = "valenport_guard";
+        let mut h = Host::new(rules(), OpenGround, "valenport_the_harbor_wards", vec![]);
+        let me = h
+            .join_as(
+                "Shade",
+                super::super::Kit::new("necromancer", "umbral", 3),
+                [0.; 3],
+                0.,
+            )
+            .unwrap();
+        let far = h.join("Far", [500.; 3], 0.);
+        let owner = h.player(me).unwrap().unit;
+        h.apply_intent(me, Intent::UseAbility("animate_bone_servant".into()));
+        h.fight.set_time(4.);
+        h.tick();
+        let pet = h.fight.pet_of(owner).unwrap();
+        for (creature, killer) in [
+            ("cliff_bandit_footpad", owner),
+            ("restless_bones", pet),
+            ("drain_skeleton", pet),
+        ] {
+            let mob = h
+                .spawn_mob(creature, 3, [0.; 3], 0., usize::MAX, 0)
+                .unwrap();
+            let before = [guard, senate].map(|id| h.standing_of(me, id));
+            h.take_events();
+            h.reward_kill(mob, killer);
+            let events = h.take_events();
+            for (id, was) in [guard, senate].into_iter().zip(before) {
+                assert_eq!(h.standing_of(me, id) - was, 2.5, "{creature} {id}");
+                assert_eq!(
+                    events
+                        .iter()
+                        .filter(|e| matches!(&e.event,
+                    Event::Standing { faction, .. } if faction == id))
+                        .count(),
+                    1
+                );
+            }
+            for e in events {
+                if let Event::Standing { faction, by, .. } = &e.event {
+                    let (line, tone) = log_line(&h, me, &e.event).unwrap();
+                    assert!(line.contains(&rules().faction(faction).unwrap().name));
+                    assert!(line.contains(&format!("{by:+}")));
+                    assert_eq!(tone, if *by > 0. { Tone::Reward } else { Tone::Taken });
+                    assert!(log_line(&h, far, &e.event).is_none());
+                }
+            }
+        }
+        let rank = rules().creature("restless_bones").unwrap().rank;
+        let away = rules()
+            .kill_standing(
+                Some("ossuary_court"),
+                rank,
+                "restless_bones",
+                "brambleford_vale",
+            )
+            .unwrap();
+        assert!(!away.iter().any(|(id, _)| id == senate));
+        h.change_standing(
+            me,
+            &[(
+                senate.into(),
+                rules().factions.range.max - h.standing_of(me, senate) - 0.5,
+            )],
+        );
+        h.take_events();
+        h.change_standing(me, &[(senate.into(), 2.5), (senate.into(), 2.5)]);
+        let events = h.take_events();
+        assert_eq!(events.len(), 1);
+        assert!(log_line(&h, me, &events[0].event)
+            .unwrap()
+            .0
+            .contains("+0.5"));
     }
 
     #[test]

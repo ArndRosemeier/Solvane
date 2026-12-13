@@ -157,8 +157,19 @@ pub struct FactionDef {
 
 #[derive(Deserialize, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
+struct LocalBounty {
+    zones: Vec<String>,
+    targets: Vec<String>,
+    sponsors: Vec<String>,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
 pub struct Changes {
     pub kill: BTreeMap<Rank, f32>,
+    // Mutate only via data loading. Resolve through Rules::kill_standing.
+    #[serde(default)]
+    local_bounties: Vec<LocalBounty>,
     pub repeatable_turn_in: f32,
     pub ripple: Ripple,
     pub note: String,
@@ -389,6 +400,34 @@ impl Rules {
             .clamp(self.factions.range.min, self.factions.range.max))
     }
 
+    /// Local sponsors recognise a kill at the enemy's home even if it has no
+    /// faction. Never stack credit or override an existing diplomatic reaction.
+    pub fn kill_standing(
+        &self,
+        faction: Option<&str>,
+        rank: Rank,
+        creature: &str,
+        zone: &str,
+    ) -> Result<Vec<(String, f32)>, LoadError> {
+        let mut changes = match faction {
+            Some(id) => self.standing_changes(id, FactionEvent::Kill(rank))?,
+            None => Vec::new(),
+        };
+        let ch = &self.factions.changes;
+        for bounty in &ch.local_bounties {
+            if bounty.zones.iter().any(|id| id == zone)
+                && bounty.targets.iter().any(|id| id == creature)
+            {
+                for sponsor in &bounty.sponsors {
+                    if !changes.iter().any(|(id, _)| id == sponsor) {
+                        changes.push((sponsor.clone(), -ch.kill[&rank] * ch.ripple.enemy));
+                    }
+                }
+            }
+        }
+        Ok(changes)
+    }
+
     /// Every standing change one event causes, faction by faction.
     pub fn standing_changes(
         &self,
@@ -433,6 +472,21 @@ impl Rules {
     pub(crate) fn validate_society(&self) -> Result<(), LoadError> {
         let fx = &self.factions;
         let e = |m: String| Err(LoadError(format!("factions.json: {m}")));
+        for bounty in &fx.changes.local_bounties {
+            for id in &bounty.zones {
+                if !self.bestiary.zones.iter().any(|zone| &zone.id == id) {
+                    return e(format!("unknown bounty zone {id}"));
+                }
+            }
+            for id in &bounty.targets {
+                if self.creature(id).is_err() && self.boss(id).is_err() {
+                    return e(format!("unknown bounty target {id}"));
+                }
+            }
+            for id in &bounty.sponsors {
+                self.faction(id)?;
+            }
+        }
         if fx.tiers.is_empty() || fx.tiers.windows(2).any(|w| w[0].min <= w[1].min) {
             return e("tiers must be listed highest first with falling `min`".into());
         }
