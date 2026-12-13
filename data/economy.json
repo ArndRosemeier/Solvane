@@ -54,8 +54,9 @@
   "prices": {
     "trainer_ability": {
       "hours": 0.4,
+      "full_price_level": 24,
       "level": "ability",
-      "note": "Each class ability at its unlock level, from its hall master (Indifferently or better; standing moves the price)."
+      "note": "Lessons, scrolls and manuals cost one minute of wage per unlock level, up to 24 minutes. The unlock level sets both wage and discount even when training later. Standing and race then adjust the price."
     },
     "repair_full": {
       "value_share": 0.2,

@@ -4,8 +4,8 @@
 //! (game/src/host_services.rs).
 
 use crate::data::{Ability, StatusDef};
-use crate::inventory::Goods;
 use crate::death::Recover;
+use crate::inventory::Goods;
 use crate::{LoadError, Rules};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -251,6 +251,82 @@ mod tests {
     }
 
     #[test]
+    fn a_level_discount_requires_a_positive_threshold_and_a_wage_price() {
+        use crate::world_rules::Price;
+        assert!(serde_json::from_str::<Price>(r#"{"hours":0.4,"full_price_level":0}"#).is_err());
+        let share: Price =
+            serde_json::from_str(r#"{"value_share":0.2,"full_price_level":24}"#).unwrap();
+        assert!(share.check_basis("repair").is_err());
+    }
+
+    #[test]
+    fn trainer_prices_follow_unlock_level_and_stop_scaling_at_full_price() {
+        let r = rules();
+        let price = |level| r.price(&r.quests.trainers.price, level).unwrap();
+        let modifier = r.price_mod("indifferently", "human").unwrap().unwrap();
+        let dart = r.lesson_price("wizard", "ember_dart").unwrap();
+        assert_eq!(dart, 11);
+        assert_eq!(r.buy_price(dart, 1, modifier), 11);
+        assert_eq!(r.scroll("wizard", "ember_dart").unwrap().value, dart);
+        for level in 2..=r.progression.level_cap {
+            let full = (0.4 * r.wage(level)).round() as u64;
+            assert!(price(level) > price(level - 1), "level {level}");
+            if level < 24 {
+                assert!(price(level) < full, "level {level}");
+            } else {
+                assert_eq!(price(level), full, "level {level}");
+            }
+        }
+        // Unrelated prices still use their full hours, including fixed-level prices.
+        assert_eq!(
+            r.price("inn_room", 2).unwrap(),
+            (0.02 * r.wage(2)).round() as u64
+        );
+        assert_eq!(
+            r.price("horse", 2).unwrap(),
+            (5.0 * r.wage(15)).round() as u64
+        );
+    }
+
+    #[test]
+    fn starter_lessons_fit_hunting_income_and_no_scroll_resells_at_a_profit() {
+        use crate::data::Rank;
+        let r = rules();
+        let best = r.economy.price_mods.min;
+        for (class, def) in &r.classes {
+            for a in &def.abilities {
+                let scroll = r.scroll(class, &a.id).unwrap();
+                assert_eq!(
+                    scroll.value,
+                    r.price(&r.quests.trainers.price, a.level).unwrap()
+                );
+                assert!(
+                    r.sell_price(scroll.value, 1, best) < r.buy_price(scroll.value, 1, best),
+                    "{class} {} resale",
+                    a.id
+                );
+            }
+            // Check the whole bill at each level, assuming quests and exploration
+            // supply their XP share but no money. Starting abilities are known.
+            let (mut earned, mut spent) = (0.0, 0_u64);
+            for level in 2..=16 {
+                let prev = level - 1;
+                let kills = r.progression.kills_per_level.at(prev as f32)
+                    * (1.0 - r.progression.quest_share);
+                earned +=
+                    f64::from(kills) * r.expected_income_per_kill(prev, Rank::Standard, "humanoid");
+                for a in def.abilities.iter().filter(|a| a.level == level) {
+                    spent += r.lesson_price(class, &a.id).unwrap();
+                }
+                assert!(
+                    spent as f64 <= earned,
+                    "{class} L{level}: {spent} vs {earned}"
+                );
+            }
+        }
+    }
+
+    #[test]
     fn a_scroll_names_its_ability_and_costs_the_lesson() {
         let r = rules();
         let s = r.scroll("wizard", "ice_comet").unwrap();
@@ -258,7 +334,11 @@ mod tests {
         assert_eq!((class, a.id.as_str()), ("wizard", "ice_comet"));
         assert_eq!(s.value, r.lesson_price("wizard", "ice_comet").unwrap());
         assert!(s.name.contains(&a.name) && s.name.starts_with("Scroll"));
-        assert!(r.scroll("warrior", "bash").unwrap().name.starts_with("Manual"));
+        assert!(r
+            .scroll("warrior", "bash")
+            .unwrap()
+            .name
+            .starts_with("Manual"));
         assert!(r.scroll("wizard", "bash").is_err());
         let mut fake = s.clone();
         fake.kind = "trophy".into();

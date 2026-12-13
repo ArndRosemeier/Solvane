@@ -48,11 +48,15 @@ pub enum PriceLevel {
     Of(String),
 }
 
+/// Resolve wage prices only via Rules::price, which applies any level discount.
 #[derive(Deserialize, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Price {
     #[serde(default)]
-    pub hours: Option<f32>,
+    hours: Option<f32>,
+    /// Below this level, charge the fraction level / full_price_level of the hours.
+    #[serde(default)]
+    full_price_level: Option<std::num::NonZeroU32>,
     #[serde(default)]
     pub value_share: Option<f32>,
     #[serde(default)]
@@ -62,6 +66,22 @@ pub struct Price {
     pub faction: Option<String>,
     #[serde(default)]
     pub note: String,
+}
+
+impl Price {
+    pub(crate) fn check_basis(&self, name: &str) -> Result<(), LoadError> {
+        if self.hours.is_none() == self.value_share.is_none() {
+            return crate::load::err(format!(
+                "economy.json: price `{name}` needs hours or value_share, not both"
+            ));
+        }
+        if self.full_price_level.is_some() && self.hours.is_none() {
+            return crate::load::err(format!(
+                "economy.json: price `{name}` needs hours for full_price_level"
+            ));
+        }
+        Ok(())
+    }
 }
 
 #[derive(Deserialize, Clone, Debug, PartialEq)]
@@ -941,7 +961,10 @@ impl Rules {
             Some(PriceLevel::Fixed(l)) => *l,
             _ => level,
         };
-        Ok((h as f64 * self.wage(at))
+        let fraction = p.full_price_level.map_or(1.0, |full| {
+            f64::from(at.min(full.get())) / f64::from(full.get())
+        });
+        Ok((h as f64 * fraction * self.wage(at))
             .round()
             .max(if h > 0.0 { 1.0 } else { 0.0 }) as u64)
     }

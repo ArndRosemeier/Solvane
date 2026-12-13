@@ -53,8 +53,10 @@ The rules are data: `data/death.json` (what a fall costs and how it is undone) a
 
 - Abilities reached by a level wait on the kit (`Kit::untrained`, saved) and stay off the sheet
   (`sheet_for`) until learned from the master of their hall (`services.json` halls; a person with
-  `serves: trainer` and `hall`) for `economy.json` `trainer_ability` at the ability's level, moved
-  by standing like a vendor's price. Indifferently or better with the master's faction
+  `serves: trainer` and `hall`). For `economy.json` `trainer_ability`, `Rules::lesson_price` passes
+  the unlock level to `Rules::price` even for a late lesson or advance scroll. The fee is one
+  minute of that level's wage per unlock level up to 24 minutes (`full_price_level`). Race and
+  standing adjust it like a vendor's price. Indifferently or better with the master's faction
   (`quests.json` trainers.faction). Old saves have nothing untrained.
 - The service window lists EVERY ability of the class (`Desk::lessons`, each with a `Lore`:
   Known, Learn, Scroll, InBags; far-off ones greyed), opening on the first page with something to

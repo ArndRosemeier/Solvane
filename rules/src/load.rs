@@ -688,11 +688,7 @@ impl Rules {
             return err("economy.json: sell_floor must be 0 or 1 (nothing costs less than 1)");
         }
         for (name, p) in &e.prices {
-            if p.hours.is_none() == p.value_share.is_none() {
-                return err(format!(
-                    "economy.json: price `{name}` needs hours or value_share, not both"
-                ));
-            }
+            p.check_basis(name)?;
             if let Some(PriceLevel::Of(l)) = &p.level {
                 if !["ability", "player", "item"].contains(&l.as_str()) {
                     return err(format!("economy.json: price `{name}` level `{l}` is not ability, player, item or a number"));
@@ -753,10 +749,16 @@ impl Rules {
             }
         }
         if self.quests.trainers.price != "trainer_ability"
-            || !e.prices.contains_key(&self.quests.trainers.price)
+            || !matches!(
+                e.prices
+                    .get(&self.quests.trainers.price)
+                    .filter(|p| p.value_share.is_none())
+                    .and_then(|p| p.level.as_ref()),
+                Some(PriceLevel::Of(level)) if level == "ability"
+            )
         {
             return err(
-                "quests.json: trainers.price must name economy.json price `trainer_ability`",
+                "quests.json: trainers.price must name economy.json price `trainer_ability` at the ability level",
             );
         }
         for n in 1..=self.session.party.max_players {
