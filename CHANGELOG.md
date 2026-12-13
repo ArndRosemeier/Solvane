@@ -1,6 +1,11 @@
 # Changelog
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
+## 0.351 (2026-12-13)
+- **Learning a class.** Early lessons, scrolls and manuals cost less. The discount follows the ability's unlock level and tapers off at level 24. A new human Wizard can learn Ember Dart for 11 copper. Both maps give your own guild master a larger gold-tipped pin. (#352, #353)
+- **Town streets.** Guards can go around houses and settle back at their posts. Townsfolk leave room for staircases, landings and conversation. (#350, #351)
+- **Fields and gardens.** Engine 0.314 checks field tracks against gates, walls and towers before laying them down. Garden fences now follow a connected stretch around a corner of the yard. (#350, Engine #391)
+
 ## 0.350 (2026-12-13)
 - **First fights.** Wizards can build three Ley Charges with Spark-Lance and spend them on Ley Discharge from level 1. Enchanters hit harder when breaking Mesmerize. Six classes can spend their signature resource from the start. Rogues learn Crimson Flask at 32.
 - **Mana costs.** Starter discounts taper off by level 15. The spellbook, action bars and augment previews now use the same level-adjusted costs as combat.
