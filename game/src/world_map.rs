@@ -241,7 +241,14 @@ impl Charting {
 
 // ------------------------------------------------------------------ art
 
+mod interior;
+pub use interior::Floor;
+
 enum Job {
+    Interior {
+        floor: Floor,
+        centre: [f32; 2],
+    },
     Tile {
         level: usize,
         col: usize,
@@ -259,6 +266,11 @@ enum Job {
 
 /// A finished picture from the art thread.
 pub enum Done {
+    Interior {
+        floor: Floor,
+        centre: [f32; 2],
+        img: egui::ColorImage,
+    },
     Tile {
         level: usize,
         col: usize,
@@ -309,6 +321,11 @@ impl MapArt {
             while let Ok(job) = rx.recv() {
                 // Only the newest window matters: skip the stale ones.
                 let out = match job {
+                    Job::Interior { floor, centre } => Done::Interior {
+                        img: floor.paint(centre),
+                        floor,
+                        centre,
+                    },
                     Job::Tile {
                         level,
                         col,
@@ -701,6 +718,9 @@ pub struct MapUi {
     /// dungeons are known; `attractions.rs`).
     pub attractions: crate::attractions::Attractions,
     mini_zoom: usize,
+    indoor_zoom: usize,
+    indoor: Option<(egui::TextureHandle, Floor, [f32; 2])>,
+    indoor_pending: bool,
     /// The map screen's view: middle (map x, z) and metres per design unit.
     centre: [f32; 2],
     zoom: f32,
@@ -727,6 +747,9 @@ impl MapUi {
             uses: None,
             attractions: Default::default(),
             mini_zoom: 0,
+            indoor_zoom: 1,
+            indoor: None,
+            indoor_pending: false,
             centre: [(b[0] + b[2]) * 0.5, (b[1] + b[3]) * 0.5],
             zoom: 1.0,
             chart_shared: None,
@@ -787,6 +810,17 @@ impl MapUi {
                 break;
             };
             match d {
+                Done::Interior { floor, centre, img } => {
+                    self.indoor_pending = false;
+                    let tex = match self.indoor.take() {
+                        Some((mut tex, ..)) => {
+                            tex.set(img, egui::TextureOptions::LINEAR);
+                            tex
+                        }
+                        None => ctx.load_texture("local floor", img, egui::TextureOptions::LINEAR),
+                    };
+                    self.indoor = Some((tex, floor, centre));
+                }
                 Done::Tile {
                     level,
                     col,
@@ -857,10 +891,7 @@ impl MapUi {
         }
     }
 
-    /// The minimap: a round window onto the charted land in a brass dial,
-    /// top right; you, the party and foes near on it, the place and hour on
-    /// a plaque under it. A click on it opens the map.
-    pub fn minimap(&mut self, frame: &Frame, charting: &Charting, v: &MapView) {
+    fn request_surface(&mut self, frame: &Frame, charting: &Charting, v: &MapView) {
         let level = 0;
         let m = self.art.meta.levels[level].m_per_px;
         // The picture must cover the whole round window: how far its centre
@@ -900,22 +931,72 @@ impl MapUi {
             self.art.window(level, want, chart, charting.gen);
             self.mini_asked = Some((want, charting.gen, frame.time));
         }
+    }
+
+    /// The indoor and outdoor pictures have separate caches and zoom settings.
+    /// Never show a delayed worker reply for the wrong storey or gate state.
+    fn local_picture(
+        &mut self,
+        floor: &Floor,
+        at: [f32; 2],
+    ) -> Option<(egui::TextureId, [f32; 2], f32)> {
+        let current = self.indoor.as_ref().filter(|(_, f, _)| floor.same(f));
+        let offset = current.map_or(f32::INFINITY, |(_, _, c)| {
+            (c[0] - at[0]).abs().max((c[1] - at[1]).abs())
+        });
+        if !self.indoor_pending && offset > 10. {
+            let centre = at.map(|v| (v / 8.).round() * 8.);
+            self.indoor_pending = self
+                .art
+                .jobs
+                .send(Job::Interior {
+                    floor: floor.clone(),
+                    centre,
+                })
+                .is_ok();
+        }
+        current
+            .filter(|_| offset + interior::RADII[self.indoor_zoom] <= interior::SPAN / 2.)
+            .map(|(tex, _, c)| (tex.id(), *c, interior::SPAN))
+    }
+
+    /// The minimap: a round window onto the chart or the current floor.
+    pub fn minimap(
+        &mut self,
+        frame: &Frame,
+        charting: &Charting,
+        v: &MapView,
+        floor: Option<&Floor>,
+    ) {
+        let (picture, rm) = if let Some(f) = floor {
+            (
+                self.local_picture(f, v.me),
+                interior::RADII[self.indoor_zoom],
+            )
+        } else {
+            self.request_surface(frame, charting, v);
+            let span = WINDOW_PX as f32 * self.art.meta.levels[0].m_per_px;
+            (
+                self.mini
+                    .as_ref()
+                    .map(|(tex, _, c, _)| (tex.id(), *c, span)),
+                MINI_RADII_M[self.mini_zoom],
+            )
+        };
         let skin = self.skin.clone();
         let ui = frame.ui.skin(&skin, frame.time).design_height(900.0);
         let w = ui.size().x;
         let c = pos2(w - 132.0, 128.0);
         let r = 88.0;
-        let rm = MINI_RADII_M[self.mini_zoom];
         // A click on the window opens the map: through a hit area made
         // before the studs, so they and any window drawn over it come first.
         let open_hit = ui.hit_disc("minimap-open", c, r - 4.0);
-        if let Some((tex, _, centre, _)) = &self.mini {
-            let span = WINDOW_PX as f32 * m;
+        if let Some((tex, centre, span)) = picture {
             let uv = pos2(
                 0.5 + (v.me[0] - centre[0]) / span,
                 0.5 + (v.me[1] - centre[1]) / span,
             );
-            ui.texture_disc(c, r, tex.id(), uv, Vec2::splat(rm / span), 0.0, 1.0);
+            ui.texture_disc(c, r, tex, uv, Vec2::splat(rm / span), 0.0, 1.0);
         } else {
             ui.texture_disc(
                 c,
@@ -937,7 +1018,7 @@ impl MapUi {
         }
         let hover = ui.pointer();
         let mut tip: Option<(Pos2, String)> = None;
-        if let Some(uses) = &self.uses {
+        if let Some(uses) = self.uses.as_ref().filter(|_| floor.is_none()) {
             let size = [26.0, 22.0, 18.0][self.mini_zoom];
             let mut drawn: Vec<Pos2> = Vec::new();
             let mut list: Vec<&crate::town_uses::TownUse> = uses
@@ -972,9 +1053,12 @@ impl MapUi {
         }
         // Dungeons and pockets: on the minimap within its rim, a pointer on
         // the dial toward those further out (drawn after the dial).
-        let near = self
-            .attractions
-            .near(charting, v.me, crate::attractions::REACH_M);
+        let near = if floor.is_some() {
+            Vec::new()
+        } else {
+            self.attractions
+                .near(charting, v.me, crate::attractions::REACH_M)
+        };
         let sym = [24.0, 20.0, 18.0][self.mini_zoom];
         for n in near.iter().filter(|n| n.distance_m < rm) {
             let Some(p) = to(n.place.at) else { continue };
@@ -1033,11 +1117,16 @@ impl MapUi {
         // Zoom studs on the rim, lower right.
         let zin = ui.round_button("mini+", c + vec2(78.0, 64.0), 11.0, Glyph::Text("+"), "");
         let zout = ui.round_button("mini-", c + vec2(96.0, 36.0), 11.0, Glyph::Text("-"), "");
-        if zin.clicked && self.mini_zoom > 0 {
-            self.mini_zoom -= 1;
+        let zoom = if floor.is_some() {
+            &mut self.indoor_zoom
+        } else {
+            &mut self.mini_zoom
+        };
+        if zin.clicked && *zoom > 0 {
+            *zoom -= 1;
         }
-        if zout.clicked && self.mini_zoom + 1 < MINI_RADII_M.len() {
-            self.mini_zoom += 1;
+        if zout.clicked && *zoom + 1 < MINI_RADII_M.len() {
+            *zoom += 1;
         }
         // The plaque: where you are and the hour.
         let plaque = Rect::from_center_size(c + vec2(0.0, r + 40.0), vec2(196.0, 44.0));
