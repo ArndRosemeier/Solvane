@@ -2216,21 +2216,27 @@ mod tests {
     fn hollow_places_only(file: &WondersFile) -> WondersFile {
         let mut copy = file.clone();
         copy.places.retain(|p| {
-            p.dungeon != "gnollcrag_warrens" && p.dungeon != "amber_weir_cistern"
+            !matches!(
+                p.dungeon.as_str(),
+                "gnollcrag_warrens"
+                    | "amber_weir_cistern"
+                    | "korrath_basalt_sump"
+                    | "ash_censer_reliquary"
+            )
         });
         copy
     }
 
-    /// Every wonder of the file (3 Gnollcrag + The Last Reins + 8 Starter Hollows + Weir-Sluice Cistern)
+    /// Every wonder of the file (3 Gnollcrag + The Last Reins + 8 Starter Hollows + 3 Mid-Level Delves)
     /// validates its data, chamber placement, prop files, shaders and sound emitters.
     #[test]
     fn wonders_lay_out_in_their_dungeons() {
         let data = data_dir();
         let props_root = default_props_dir();
         let file = WondersFile::load(&data).unwrap();
-        assert_eq!(file.places.len(), 12, "3 Gnollcrag + 8 Starter Hollows + 1 Weir-Sluice Cistern");
+        assert_eq!(file.places.len(), 14, "3 Gnollcrag + 8 Starter Hollows + 3 Mid-Level Delves");
         assert_eq!(file.built_wisps.len(), 1, "Duskhollow Keep's The Last Reins");
-        assert_eq!(file.total_places(), 13);
+        assert_eq!(file.total_places(), 15);
 
         // Validate phantom_stars WGSL compiles through Engine's naga validator.
         phantom_stars_material().check().unwrap();
@@ -2521,6 +2527,7 @@ mod tests {
                 ("bellkeepers_rest".to_string(), "room_1".to_string()),
                 ("the_ash_vault".to_string(), "room_3".to_string()),
                 ("amber_weir_cistern".to_string(), "room_4".to_string()),
+                ("ash_censer_reliquary".to_string(), "room_6".to_string()),
             ])
         );
 

@@ -316,7 +316,9 @@
     "deep_den": {"models": ["deep-den"]},
     "grey_latch": {"models": ["deep-den-rare"]},
     "heatherback": {"models": ["deep-den-rare"]},
-    "cistern_warden": {"models": ["creature_redjaw_elite_guard"]}
+    "cistern_warden": {"models": ["creature_redjaw_elite_guard"]},
+    "basalt_matriarch": {"models": ["creature_stone_basilisk"]},
+    "reliquary_warden": {"models": ["creature_pale_crown_banshee"]}
   },
   "clips": { "idle": "Idle", "walk": "Walk", "run": "Run", "attack": "Attack", "death": "Death" },
   "hit_at": 0.45

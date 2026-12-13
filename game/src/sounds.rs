@@ -941,6 +941,9 @@ impl SoundBook {
             Event::ProgressKeyFound { .. } => {
                 out.push(ui("item_pick"));
             }
+            Event::HazardWarning { who, .. } if *who == own => {
+                out.push(ui("deny"));
+            }
             Event::Looted {
                 who, coin, things, ..
             } if *who == own => {

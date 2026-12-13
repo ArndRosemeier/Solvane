@@ -8,7 +8,7 @@
 use super::cyclic::{Beat, CyclicGraph, GraphBuilder, LinkKind, RoomSize};
 use super::validate::{validate_geometry, validate_graph, SeedFailure};
 use super::{
-    Gorge, PieceDef, PieceKind, Site, Warren, WarrenError, WarrenFile, Yard, MIN_HEADROOM_M,
+    Gorge, PieceDef, PieceKind, Pool, Site, Warren, WarrenError, WarrenFile, Yard, MIN_HEADROOM_M,
 };
 use crate::{continent::Continent, noise::Rng};
 use serde::{Deserialize, Serialize};
@@ -21,6 +21,9 @@ pub const MAX_ATTEMPTS: u32 = 24;
 /// Exact width and height of `prop_dungeon_portcullis.glb` (metres).
 pub const PORTCULLIS_WIDTH_M: f32 = 2.5;
 pub const PORTCULLIS_HEIGHT_M: f32 = 3.0;
+/// Gallery parapet / iron grille rail collider height (metres): blocks walk-off
+/// while letting eye rays pass above/through into the lower hall.
+pub const GALLERY_RAIL_HEIGHT_M: f32 = 1.1;
 /// Mechanism collider leaf embeds 5 cm into both stone jambs and 10 cm into the
 /// lintel so no float-rounding ray or walker can slip past the frame edge.
 pub const LEAF_EMBED_X_M: f32 = 0.05;
@@ -32,12 +35,14 @@ pub const JAMB_WING_M: f32 = 3.5;
 /// Top of the masonry header above floor level, sealing into the roof rock (m).
 pub const JAMB_TOP_M: f32 = 7.0;
 
-/// Supported delve archetypes (Phase 2A: `Cistern`; Phase 2B adds `BasaltSump`
-/// and `Reliquary`).
+/// Supported delve archetypes (Phase 2A: `Cistern`; Phase 2B: `BasaltSump` and
+/// `Reliquary`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum DelveArchetype {
     Cistern,
+    BasaltSump,
+    Reliquary,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -215,6 +220,63 @@ impl DoorwayFrame {
         }
     }
 
+    /// Gallery overlook frame: left/right masonry jamb piers flanking a wide
+    /// opening with a high header well above the `1.1 m` iron grille rail so
+    /// downward sight into the tall hall is completely unobstructed.
+    pub fn gallery(
+        at: [f32; 3],
+        yaw_deg: f32,
+        opening_width_m: f32,
+        carved_width_m: f32,
+        carved_height_m: f32,
+    ) -> Self {
+        let (s, c) = yaw_deg.to_radians().sin_cos();
+        let place = |lx: f32, ly: f32, lz: f32| -> [f32; 3] {
+            [
+                at[0] + lx * c + lz * s,
+                at[1] + ly,
+                at[2] + lz * c - lx * s,
+            ]
+        };
+        let half_open = opening_width_m * 0.5;
+        let wing = JAMB_WING_M.max(carved_width_m * 0.5 - half_open + 2.5);
+        let top = JAMB_TOP_M.max(carved_height_m + 1.8);
+        let foot = -0.6f32;
+        let jamb_h = top - foot;
+        let jamb_cy = foot + jamb_h * 0.5;
+        let half_t = JAMB_THICKNESS_M * 0.5;
+
+        let left = InfillBox {
+            center: place(-(half_open + wing * 0.5), jamb_cy, 0.0),
+            half: [wing * 0.5, jamb_h * 0.5, half_t],
+            yaw_deg,
+        };
+        let right = InfillBox {
+            center: place(half_open + wing * 0.5, jamb_cy, 0.0),
+            half: [wing * 0.5, jamb_h * 0.5, half_t],
+            yaw_deg,
+        };
+        // Header begins 3.6 m above gallery floor so player sight passes cleanly
+        // both through and above the 1.1 m parapet/grille rail.
+        let header_bottom = 3.6f32;
+        let lintel_h = (top - header_bottom).max(1.0);
+        let lintel_cy = header_bottom + lintel_h * 0.5;
+        let lintel_half_w = half_open + wing;
+        let lintel = InfillBox {
+            center: place(0.0, lintel_cy, 0.0),
+            half: [lintel_half_w, lintel_h * 0.5, half_t],
+            yaw_deg,
+        };
+        Self {
+            opening_width_m,
+            opening_height_m: GALLERY_RAIL_HEIGHT_M,
+            carved_width_m,
+            carved_height_m,
+            thickness_m: JAMB_THICKNESS_M,
+            infill: [left, right, lintel],
+        }
+    }
+
     /// Mechanism leaf collider width/height (slightly embedded into the stone
     /// jambs and lintel so there is never a seam between leaf and masonry).
     pub fn leaf_size(&self) -> (f32, f32) {
@@ -225,6 +287,154 @@ impl DoorwayFrame {
     }
 }
 
+/// Cantilevered masonry drop-in lip projecting horizontally into open air over
+/// a lower landing so `Character::climbs` cannot climb back up.
+#[derive(Clone, Debug, PartialEq)]
+pub struct DropLip {
+    pub link_id: usize,
+    pub from_room: usize,
+    pub to_room: usize,
+    /// Front edge centre on the upper walking surface (`y_upper`).
+    pub lip_at: [f32; 3],
+    /// Facing direction (+Z local points out off the lip toward `landing_at`).
+    pub yaw_deg: f32,
+    /// Vertical drop height (`y_upper - y_lower`), authored in `4.0..=4.5` m.
+    pub drop_m: f32,
+    /// Horizontal cantilever projection past `back_wall` into open air (`>= 1.4` m).
+    pub overhang_m: f32,
+    /// Width across the lip (`X` local, m).
+    pub width_m: f32,
+    /// Slab vertical thickness (m).
+    pub thickness_m: f32,
+    /// Cantilevered masonry slab (top flush with `y_upper`).
+    pub slab: InfillBox,
+    /// Retaining wall below the upper approach (recessed by `overhang_m`).
+    pub back_wall: InfillBox,
+    /// Centre of the guaranteed dry, solid-free landing pad on `y_lower`.
+    pub landing_at: [f32; 3],
+    /// Clear landing pad radius (`>= 2.5` m).
+    pub landing_radius_m: f32,
+}
+
+/// Full-width cut-stone stair flight (`Architecture::stair`) joining two storeys
+/// or a storey and an intermediate masonry landing.
+#[derive(Clone, Debug, PartialEq)]
+pub struct StairFlight {
+    pub id: String,
+    pub from_room: usize,
+    pub to_room: usize,
+    /// First-riser centre at the lower end.
+    pub bottom_at: [f32; 3],
+    /// Top landing edge centre (`bottom_at + forward * run_m + Y * rise_m`).
+    pub top_at: [f32; 3],
+    /// Facing direction of ascent (+Z local rises from `bottom_at` to `top_at`).
+    pub yaw_deg: f32,
+    pub width_m: f32,
+    pub rise_m: f32,
+    pub run_m: f32,
+    pub steps: u32,
+}
+
+impl StairFlight {
+    pub fn riser_m(&self) -> f32 {
+        if self.steps == 0 {
+            f32::INFINITY
+        } else {
+            self.rise_m / self.steps as f32
+        }
+    }
+
+    pub fn tread_m(&self) -> f32 {
+        if self.steps == 0 {
+            0.0
+        } else {
+            self.run_m / self.steps as f32
+        }
+    }
+}
+
+/// Environmental delve hazard kind (pure data).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum HazardKind {
+    ThermalFissure,
+}
+
+/// Deterministic phase derived from the single authoritative `host_time_s` clock.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum HazardPhase {
+    Dormant,
+    /// Telegraph window prior to flare (`0.0..=1.0` progress).
+    Warning(f32),
+    /// Active damaging flare (`0.0..=1.0` progress).
+    Active(f32),
+}
+
+impl HazardPhase {
+    /// Deterministic phase at `host_time_s`, shared by host damage and all
+    /// clients (including late joiners).
+    pub fn at(host_time_s: f32, period_s: f32, warn_frac: f32, active_frac: f32) -> Self {
+        if !host_time_s.is_finite() || !period_s.is_finite() || period_s <= 0.0 {
+            return Self::Dormant;
+        }
+        let warn = warn_frac.clamp(0.0, 0.99);
+        let active = active_frac.clamp(0.0, 0.99 - warn);
+        let dormant = (1.0 - warn - active).max(0.0);
+        let frac = host_time_s.rem_euclid(period_s) / period_s;
+        if frac < dormant {
+            Self::Dormant
+        } else if warn > 0.0 && frac < dormant + warn {
+            Self::Warning(((frac - dormant) / warn).clamp(0.0, 1.0))
+        } else if active > 0.0 {
+            Self::Active(((frac - dormant - warn) / active).clamp(0.0, 1.0))
+        } else {
+            Self::Dormant
+        }
+    }
+}
+
+/// Pure-data timed environmental hazard zone emitted by `DelvePlan`.
+#[derive(Clone, Debug, PartialEq)]
+pub struct HazardZone {
+    pub id: String,
+    pub site: String,
+    pub kind: HazardKind,
+    pub room: usize,
+    pub center: [f32; 3],
+    pub radius_m: f32,
+    pub height_m: f32,
+    pub period_s: f32,
+    pub warn_frac: f32,
+    pub active_frac: f32,
+    pub damage_per_tick: f32,
+    pub escape_at: [f32; 3],
+}
+
+impl HazardZone {
+    pub fn phase_at(&self, host_time_s: f32) -> HazardPhase {
+        HazardPhase::at(host_time_s, self.period_s, self.warn_frac, self.active_frac)
+    }
+
+    pub fn contains(&self, feet: [f32; 3]) -> bool {
+        let horiz = (feet[0] - self.center[0]).hypot(feet[2] - self.center[2]);
+        horiz <= self.radius_m
+            && feet[1] >= self.center[1] - 0.8
+            && feet[1] <= self.center[1] + self.height_m
+    }
+}
+
+/// Optional flooded sump zone backed by `Warren::pools` with a guaranteed dry
+/// swim-out exit well within `breath_s: 30`.
+#[derive(Clone, Debug, PartialEq)]
+pub struct SumpZone {
+    pub id: String,
+    pub room: usize,
+    pub center: [f32; 3],
+    pub radius_m: f32,
+    pub water_level: f32,
+    pub escape_at: [f32; 3],
+}
+
 /// Interactive or structural fixture installed from the shared `DelvePlan`.
 #[derive(Clone, Debug, PartialEq)]
 pub enum FixtureKind {
@@ -232,6 +442,9 @@ pub enum FixtureKind {
     Grate {
         viewer_room: usize,
         target_room: usize,
+        /// `Some(1.1)` for an upper gallery parapet/grille rail; `None` for a
+        /// full-height fitted doorway grate.
+        rail_height_m: Option<f32>,
     },
     /// Shared world-progress key source resting on a shrine altar.
     KeySource {
@@ -246,6 +459,11 @@ pub enum FixtureKind {
     /// Lever-operated shortcut back to the entrance (`lever` on the +Z inside).
     BarredReturn {
         lever: [f32; 3],
+    },
+    /// Risk-reward optional cache chest (hazard loop or flooded sump).
+    Chest {
+        reward_id: String,
+        reward_name: String,
     },
     /// Climax reward reliquary in the goal chamber.
     Reliquary {
@@ -287,6 +505,11 @@ pub struct DelvePlan {
     pub rooms: Vec<DelveRoom>,
     pub passages: Vec<DelvePassage>,
     pub fixtures: Vec<DelveFixture>,
+    pub drops: Vec<DropLip>,
+    pub stairs: Vec<StairFlight>,
+    pub landing_slabs: Vec<InfillBox>,
+    pub hazards: Vec<HazardZone>,
+    pub sumps: Vec<SumpZone>,
 }
 
 impl DelvePlan {
@@ -297,6 +520,45 @@ impl DelvePlan {
             .filter_map(|f| f.frame.as_ref())
             .flat_map(|frame| frame.infill.iter().copied())
             .collect()
+    }
+
+    /// Every structural solid box (doorway infill, cantilevered drop lips,
+    /// retaining back-walls, and stair intermediate landings).
+    pub fn structural_boxes(&self) -> Vec<InfillBox> {
+        let mut out = self.infill_boxes();
+        for d in &self.drops {
+            out.push(d.slab);
+            out.push(d.back_wall);
+        }
+        out.extend(self.landing_slabs.iter().copied());
+        out
+    }
+
+    /// Distinct dry storey floor elevations (sorted ascending, de-duplicated
+    /// within `0.5 m`), so multi-storey delves install per-storey `BuiltCover`s.
+    pub fn storey_floors(&self) -> Vec<f32> {
+        let mut floors: Vec<f32> = self
+            .rooms
+            .iter()
+            .filter(|r| {
+                !self
+                    .sumps
+                    .iter()
+                    .any(|s| s.room == r.id && s.water_level > r.center[1] + 0.2)
+            })
+            .map(|r| r.center[1])
+            .collect();
+        floors.sort_by(f32::total_cmp);
+        let mut unique: Vec<f32> = Vec::new();
+        for y in floors {
+            if unique.last().is_none_or(|&prev| (y - prev).abs() > 0.5) {
+                unique.push(y);
+            }
+        }
+        if unique.is_empty() {
+            unique.push(self.floor_y);
+        }
+        unique
     }
 
     /// Look up a fixture by its stable ID.
@@ -451,6 +713,8 @@ pub fn build_single_attempt(
 ) -> Result<Warren, WarrenError> {
     match spec.archetype {
         DelveArchetype::Cistern => build_cistern(spec, ground, attempt_seed, attempt),
+        DelveArchetype::BasaltSump => build_basalt_sump(spec, ground, attempt_seed, attempt),
+        DelveArchetype::Reliquary => build_reliquary(spec, ground, attempt_seed, attempt),
     }
 }
 
@@ -680,6 +944,7 @@ fn build_cistern(
             kind: FixtureKind::Grate {
                 viewer_room: r0,
                 target_room: r4,
+                rail_height_m: None,
             },
             frame: Some(DoorwayFrame::fitted(
                 grate_at,
@@ -833,6 +1098,1087 @@ fn build_cistern(
         rooms,
         passages,
         fixtures,
+        drops: vec![],
+        stairs: vec![],
+        landing_slabs: vec![],
+        hazards: vec![],
+        sumps: vec![],
+    });
+    Ok(warren)
+}
+
+/// Build **Shattered Sump of Korrath** (Eastern Bloodsteppe, Lv 14–17):
+/// upper gallery overlook (`gallery_grate_0`), cantilevered `4.2 m` one-way
+/// `drop-in` into a tall basalt hall, optional Breathing Thermal Fissure side
+/// loop (`thermal_fissure_0`, `hazard_chest_0`) + dry main route, climax
+/// Fire-Well vault (`climax_reliquary`), full-width `Architecture::stair`
+/// ascent back to the upper storey, and `barred-return` lever shortcut.
+fn build_basalt_sump(
+    spec: &DelveSpec,
+    ground: f32,
+    attempt_seed: u64,
+    attempt: u32,
+) -> Result<Warren, WarrenError> {
+    let mut rng = Rng::new(attempt_seed);
+    let (s, c) = spec.yaw_deg.to_radians().sin_cos();
+    let y = ground - 5.0;
+    const UPPER_DROP_M: f32 = 13.5;
+    const STOREY_DELTA_M: f32 = 4.2;
+    const LOWER_DROP_M: f32 = UPPER_DROP_M + STOREY_DELTA_M;
+    let y_upper = y - UPPER_DROP_M;
+    let y_lower = y - LOWER_DROP_M;
+    let world = |u: f32, d: f32, v: f32| -> [f32; 3] {
+        [
+            spec.at[0] + u * c + v * s,
+            y - d,
+            spec.at[1] + v * c - u * s,
+        ]
+    };
+    let yard = world(0.0, 0.0, 0.0);
+
+    // 1. Cyclic multi-storey graph.
+    let mut gb = GraphBuilder::new();
+    let r0 = gb.room("room_0", Beat::Entrance, RoomSize::Medium, 1, 1, &["entrance", "upper"]);
+    let r1 = gb.room("room_1", Beat::Foreshadow, RoomSize::Small, 1, 1, &["gallery", "upper"]);
+    let r2 = gb.room("room_2", Beat::Build, RoomSize::Large, 0, 2, &["basalt-hall", "sentries"]);
+    let r3 = gb.room("room_3", Beat::Side, RoomSize::Medium, 0, 1, &["hazard", "thermal-fissure"]);
+    let r4 = gb.room("room_4", Beat::Climax, RoomSize::Large, 0, 1, &["goal", "fire-well", "wonder"]);
+    let r5 = gb.room("room_5", Beat::Build, RoomSize::Large, 0, 2, &["stairwell", "pack"]);
+
+    let l_01 = gb.link(r0, r1, LinkKind::Open, &["upper-approach"]);
+    let l_gallery = gb.apply_gallery(r1, r2);
+    let l_drop = gb.apply_drop_in(r1, r2, STOREY_DELTA_M);
+    let l_24 = gb.link(r2, r4, LinkKind::Open, &["dry-main-route"]);
+    let l_23 = gb.link(r2, r3, LinkKind::Open, &["hazard-loop"]);
+    let l_34 = gb.link(r3, r4, LinkKind::Open, &["hazard-loop"]);
+    let l_45 = gb.link(r4, r5, LinkKind::Open, &["ascent-approach"]);
+    let l_return = gb.apply_barred_return(r5, r0);
+    let graph = gb.finish(r0, r4);
+
+    // 2. Deterministic room placement.
+    let side = if rng.chance(0.5) { 1.0f32 } else { -1.0f32 };
+    let j = |rng: &mut Rng, span: f32| rng.range([-span, span]);
+
+    let c0 = world(0.0, UPPER_DROP_M, 60.0);
+    let c1 = world(0.0, UPPER_DROP_M, 76.5);
+    let c2 = world(0.0, LOWER_DROP_M, 95.0);
+    let c3 = world(side * 34.0 + j(&mut rng, 1.2), LOWER_DROP_M, 106.0 + j(&mut rng, 1.2));
+    let c4 = world(0.0, LOWER_DROP_M, 130.0);
+    let c5 = world(-side * 32.0, LOWER_DROP_M, 96.0);
+
+    let r0_half = [rng.range([8.0, 8.6]), rng.range([6.0, 6.5]), rng.range([8.0, 8.5])];
+    let r1_half = [10.4, 5.8, 4.4];
+    let r2_half = [15.0, rng.range([11.2, 11.8]), 14.2];
+    let r3_half = [rng.range([8.8, 9.4]), rng.range([6.5, 7.0]), rng.range([8.8, 9.4])];
+    let r4_half = [rng.range([10.0, 10.6]), rng.range([7.4, 8.0]), rng.range([10.0, 10.6])];
+    let r5_half = [10.2, rng.range([11.2, 11.7]), 11.2];
+
+    let rooms = vec![
+        DelveRoom {
+            id: r0,
+            piece_id: "room_0".into(),
+            beat: Beat::Entrance,
+            size: RoomSize::Medium,
+            center: c0,
+            half: r0_half,
+            yaw_deg: spec.yaw_deg,
+        },
+        DelveRoom {
+            id: r1,
+            piece_id: "room_1".into(),
+            beat: Beat::Foreshadow,
+            size: RoomSize::Small,
+            center: c1,
+            half: r1_half,
+            yaw_deg: spec.yaw_deg,
+        },
+        DelveRoom {
+            id: r2,
+            piece_id: "room_2".into(),
+            beat: Beat::Build,
+            size: RoomSize::Large,
+            center: c2,
+            half: r2_half,
+            yaw_deg: spec.yaw_deg,
+        },
+        DelveRoom {
+            id: r3,
+            piece_id: "room_3".into(),
+            beat: Beat::Side,
+            size: RoomSize::Medium,
+            center: c3,
+            half: r3_half,
+            yaw_deg: spec.yaw_deg + j(&mut rng, 15.0),
+        },
+        DelveRoom {
+            id: r4,
+            piece_id: "room_4".into(),
+            beat: Beat::Climax,
+            size: RoomSize::Large,
+            center: c4,
+            half: r4_half,
+            yaw_deg: spec.yaw_deg,
+        },
+        DelveRoom {
+            id: r5,
+            piece_id: "room_5".into(),
+            beat: Beat::Build,
+            size: RoomSize::Large,
+            center: c5,
+            half: r5_half,
+            yaw_deg: spec.yaw_deg,
+        },
+    ];
+
+    // 3. Connecting passages, gallery window, drop balcony, and stair return.
+    let door_w = 4.4f32;
+    let door_h = 4.8f32.max(MIN_HEADROOM_M + 0.3);
+
+    // Gallery overlook window along u = 0 from r1 (v=76.5) across solid rim
+    // (v=79.0) into r2's upper air (v=86).
+    let gallery_at = world(0.0, UPPER_DROP_M, 79.0);
+    let gallery_pts = vec![c1, gallery_at, world(0.0, UPPER_DROP_M, 86.0)];
+
+    // Drop-in cantilevered balcony at u = side * 7.6 from r1 into r2's upper air.
+    let u_drop = side * 7.6;
+    let drop_pts = vec![
+        world(u_drop, UPPER_DROP_M, 76.5),
+        world(u_drop, UPPER_DROP_M, 85.2),
+    ];
+
+    // Barred-return upper passage from r5's top stair landing (v=87.6) back to r0 (v=60).
+    let ret_u = -side * 32.0;
+    let stair_top_nom = world(ret_u, UPPER_DROP_M, 87.8);
+    let ret_p1 = world(ret_u, UPPER_DROP_M, 84.0);
+    let ret_mid = world(ret_u, UPPER_DROP_M, 75.0);
+    let ret_p2 = world(ret_u, UPPER_DROP_M, 66.0);
+    let ret_turn = world(ret_u, UPPER_DROP_M, 60.0);
+    let ret_yaw = spec.yaw_deg;
+    let ret_lever = world(ret_u, UPPER_DROP_M, 76.65);
+    let ret_pts = vec![stair_top_nom, ret_p1, ret_mid, ret_p2, ret_turn, c0];
+
+    let mid_lower = |rng: &mut Rng, a: [f32; 3], b: [f32; 3]| -> [f32; 3] {
+        [
+            (a[0] + b[0]) * 0.5 + rng.range([-1.4, 1.4]),
+            y_lower,
+            (a[2] + b[2]) * 0.5 + rng.range([-1.4, 1.4]),
+        ]
+    };
+
+    let passages = vec![
+        DelvePassage {
+            link_id: l_01,
+            a: r0,
+            b: r1,
+            kind: LinkKind::Open,
+            points: vec![c0, c1],
+            width_m: 5.6,
+            height_m: 5.2,
+        },
+        DelvePassage {
+            link_id: l_gallery,
+            a: r1,
+            b: r2,
+            kind: LinkKind::Grate,
+            points: gallery_pts,
+            width_m: 4.6,
+            height_m: 5.0,
+        },
+        DelvePassage {
+            link_id: l_drop,
+            a: r1,
+            b: r2,
+            kind: LinkKind::Drop {
+                height_m: STOREY_DELTA_M,
+            },
+            points: drop_pts,
+            width_m: 4.8,
+            height_m: 5.0,
+        },
+        DelvePassage {
+            link_id: l_24,
+            a: r2,
+            b: r4,
+            kind: LinkKind::Open,
+            points: vec![c2, world(0.0, LOWER_DROP_M, 112.5), c4],
+            width_m: 5.6,
+            height_m: 5.6,
+        },
+        DelvePassage {
+            link_id: l_23,
+            a: r2,
+            b: r3,
+            kind: LinkKind::Open,
+            points: vec![c2, mid_lower(&mut rng, c2, c3), c3],
+            width_m: 5.2,
+            height_m: 5.4,
+        },
+        DelvePassage {
+            link_id: l_34,
+            a: r3,
+            b: r4,
+            kind: LinkKind::Open,
+            points: vec![c3, mid_lower(&mut rng, c3, c4), c4],
+            width_m: 5.2,
+            height_m: 5.4,
+        },
+        DelvePassage {
+            link_id: l_45,
+            a: r4,
+            b: r5,
+            kind: LinkKind::Open,
+            points: vec![c4, mid_lower(&mut rng, c4, c5), c5],
+            width_m: 5.4,
+            height_m: 5.6,
+        },
+        DelvePassage {
+            link_id: l_return,
+            a: r5,
+            b: r0,
+            kind: LinkKind::OneWay,
+            points: ret_pts,
+            width_m: door_w,
+            height_m: door_h,
+        },
+    ];
+
+    // 4. Cantilevered DropLip (overhang = 2.5 m >= 1.4 m) over clear dry pad.
+    let lip_thickness = 0.65f32;
+    let lip_width = 4.2f32;
+    let back_wall_v = 81.5f32; // front face at v = 82.0
+    let lip_front_v = 84.5f32; // overhang = 84.5 - 82.0 = 2.5 m
+    let slab_back_v = 80.5f32;
+    let slab_len = lip_front_v - slab_back_v; // 4.0 m
+    let slab_mid_v = 0.5 * (slab_back_v + lip_front_v);
+    let wall_bot = y_lower - 0.6;
+    let wall_h = y_upper - wall_bot;
+    let drop_lip = DropLip {
+        link_id: l_drop,
+        from_room: r1,
+        to_room: r2,
+        lip_at: world(u_drop, UPPER_DROP_M, lip_front_v),
+        yaw_deg: spec.yaw_deg,
+        drop_m: STOREY_DELTA_M,
+        overhang_m: lip_front_v - (back_wall_v + 0.5),
+        width_m: lip_width,
+        thickness_m: lip_thickness,
+        slab: InfillBox {
+            center: [
+                spec.at[0] + u_drop * c + slab_mid_v * s,
+                y_upper - lip_thickness * 0.5,
+                spec.at[1] + slab_mid_v * c - u_drop * s,
+            ],
+            half: [lip_width * 0.5, lip_thickness * 0.5, slab_len * 0.5],
+            yaw_deg: spec.yaw_deg,
+        },
+        back_wall: InfillBox {
+            center: [
+                spec.at[0] + u_drop * c + back_wall_v * s,
+                wall_bot + wall_h * 0.5,
+                spec.at[1] + back_wall_v * c - u_drop * s,
+            ],
+            half: [3.0, wall_h * 0.5, 0.5],
+            yaw_deg: spec.yaw_deg,
+        },
+        landing_at: world(u_drop, LOWER_DROP_M, 88.2),
+        landing_radius_m: 2.8,
+    };
+
+    // 5. Optional Thermal Fissure hazard in r3 + dry escape rim + risk-reward chest.
+    let to_r2_dx = c2[0] - c3[0];
+    let to_r2_dz = c2[2] - c3[2];
+    let to_r2_len = to_r2_dx.hypot(to_r2_dz).max(1.0);
+    let (ex_dir_x, ex_dir_z) = (to_r2_dx / to_r2_len, to_r2_dz / to_r2_len);
+    let escape_at = [
+        c3[0] + ex_dir_x * 3.3,
+        y_lower,
+        c3[2] + ex_dir_z * 3.3,
+    ];
+    let chest_at = [
+        c3[0] - ex_dir_x * 4.8,
+        y_lower,
+        c3[2] - ex_dir_z * 4.8,
+    ];
+    let chest_yaw = ex_dir_x.atan2(ex_dir_z).to_degrees().rem_euclid(360.0);
+
+    let hazards = vec![HazardZone {
+        id: format!("{}/thermal_fissure_0", spec.id),
+        site: spec.id.clone(),
+        kind: HazardKind::ThermalFissure,
+        room: r3,
+        center: c3,
+        radius_m: 2.4,
+        height_m: 3.8,
+        period_s: 10.0,
+        warn_frac: 0.25,
+        active_frac: 0.30,
+        damage_per_tick: 18.0,
+        escape_at,
+    }];
+
+    // 6. Stable fixtures.
+    let reliquary_at = world(0.0, LOWER_DROP_M, 134.5);
+    let reliquary_yaw = (spec.yaw_deg + 180.0).rem_euclid(360.0);
+
+    let fixtures = vec![
+        DelveFixture {
+            id: format!("{}/gallery_grate_0", spec.id),
+            room: r1,
+            link_id: Some(l_gallery),
+            at: gallery_at,
+            yaw_deg: spec.yaw_deg,
+            kind: FixtureKind::Grate {
+                viewer_room: r1,
+                target_room: r2,
+                rail_height_m: Some(GALLERY_RAIL_HEIGHT_M),
+            },
+            frame: Some(DoorwayFrame::gallery(
+                gallery_at,
+                spec.yaw_deg,
+                2.8,
+                4.6,
+                5.0,
+            )),
+        },
+        DelveFixture {
+            id: format!("{}/hazard_chest_0", spec.id),
+            room: r3,
+            link_id: None,
+            at: chest_at,
+            yaw_deg: chest_yaw,
+            kind: FixtureKind::Chest {
+                reward_id: "basalt_vent_coffer".into(),
+                reward_name: "Basalt Vent Coffer".into(),
+            },
+            frame: None,
+        },
+        DelveFixture {
+            id: format!("{}/barred_return_0", spec.id),
+            room: r5,
+            link_id: Some(l_return),
+            at: ret_mid,
+            yaw_deg: ret_yaw,
+            kind: FixtureKind::BarredReturn { lever: ret_lever },
+            frame: Some(DoorwayFrame::fitted(
+                ret_mid,
+                ret_yaw,
+                PORTCULLIS_WIDTH_M,
+                PORTCULLIS_HEIGHT_M,
+                door_w,
+                door_h,
+            )),
+        },
+        DelveFixture {
+            id: format!("{}/climax_reliquary", spec.id),
+            room: r4,
+            link_id: None,
+            at: reliquary_at,
+            yaw_deg: reliquary_yaw,
+            kind: FixtureKind::Reliquary {
+                reward_id: "korrath_ember_seal".into(),
+                reward_name: "Korrath Ember-Seal".into(),
+            },
+            frame: None,
+        },
+    ];
+
+    // 7. Emit carved `Warren` pieces from the same plan.
+    let mut pieces = Vec::with_capacity(rooms.len() + passages.len() + 1);
+    for room in &rooms {
+        pieces.push(PieceDef {
+            id: room.piece_id.clone(),
+            kind: PieceKind::Chamber {
+                at: room.center,
+                size: room.half,
+                yaw_deg: room.yaw_deg,
+                pillars: Some(Vec::new()),
+            },
+        });
+    }
+    pieces.push(PieceDef {
+        id: "mouth".into(),
+        kind: PieceKind::Tunnel {
+            points: vec![
+                world(0.0, 0.0, 3.0),
+                world(0.0, 0.0, 8.0),
+                world(0.0, UPPER_DROP_M, 48.0),
+                c0,
+            ],
+            width_m: 8.5,
+            height_m: 5.2,
+            daylight: true,
+        },
+    });
+    for p in &passages {
+        pieces.push(PieceDef {
+            id: format!("link_{}", p.link_id),
+            kind: PieceKind::Tunnel {
+                points: p.points.clone(),
+                width_m: p.width_m,
+                height_m: p.height_m,
+                daylight: false,
+            },
+        });
+    }
+
+    let mut warren = Warren::new(WarrenFile {
+        id: spec.id.clone(),
+        name: spec.name.clone(),
+        place: spec.town.clone(),
+        note: "Cyclic multi-storey delve".into(),
+        seed: attempt_seed,
+        site: Site {
+            yard: Yard {
+                at: yard,
+                radius_m: 5.0,
+                wall_steep: 2.5,
+            },
+            gorge: Gorge {
+                from: world(0.0, -5.0, -24.0),
+                to: yard,
+                width_m: [7.0, 9.0],
+                wall_steep: 2.5,
+            },
+        },
+        pieces,
+        pools: vec![],
+        gates: vec![],
+        wings: vec![],
+        bridges: vec![],
+    })?;
+
+    // 8. Snap full-width `Architecture::stair` flight in r5 flush to actual
+    // carved `floor_below` at both landings (within ±0.02 m).
+    let stair_yaw = (spec.yaw_deg + 180.0).rem_euclid(360.0);
+    let stair_bot_nom = world(ret_u, LOWER_DROP_M, 91.2);
+    let stair_top_nom = world(ret_u, UPPER_DROP_M, 83.5);
+    let bot_probe = world(ret_u, LOWER_DROP_M, 91.55);
+    let top_probe = world(ret_u, UPPER_DROP_M, 83.15);
+    let y_bot = warren
+        .floor_below([bot_probe[0], bot_probe[1] + 1.5, bot_probe[2]], 3.5)
+        .unwrap_or(y_lower);
+    let y_top = warren
+        .floor_below([top_probe[0], top_probe[1] + 1.5, top_probe[2]], 3.5)
+        .unwrap_or(y_upper);
+    let rise_m = (y_top - y_bot).max(3.6);
+    let steps = 22u32;
+    let stairs = vec![StairFlight {
+        id: format!("{}/stair_0", spec.id),
+        from_room: r5,
+        to_room: r0,
+        bottom_at: [stair_bot_nom[0], y_bot, stair_bot_nom[2]],
+        top_at: [stair_top_nom[0], y_top, stair_top_nom[2]],
+        yaw_deg: stair_yaw,
+        width_m: 3.2,
+        rise_m,
+        run_m: 7.7,
+        steps,
+    }];
+
+    warren.delve = Some(DelvePlan {
+        id: spec.id.clone(),
+        name: spec.name.clone(),
+        region: spec.region.clone(),
+        town: spec.town.clone(),
+        theme: spec.theme.clone(),
+        archetype: spec.archetype,
+        levels: spec.levels,
+        seed: spec.seed,
+        attempt,
+        yaw_deg: spec.yaw_deg,
+        axis: [s, c],
+        floor_y: y_lower,
+        graph,
+        rooms,
+        passages,
+        fixtures,
+        drops: vec![drop_lip],
+        stairs,
+        landing_slabs: vec![],
+        hazards,
+        sumps: vec![],
+    });
+    Ok(warren)
+}
+
+/// Build **Ash-Censer Reliquary** (Ashen Marches, Lv 20–24):
+/// outer narthex with `seen-key` iron bars (`grate_0` sighting `key_source_0`),
+/// upper `gallery` overlooking a tall double-height nave, double-flight
+/// `Architecture::stair` with solid stone mid-landing, 1:1 `lock-key` progress
+/// door (`keyed_door_0`), optional flooded sump side alcove (`Warren::pools` +
+/// dry swim-out ramp + `sump_chest_0`), climax Pale Astrolabe Nave
+/// (`climax_reliquary`), and quarantine `barred-return` lever shortcut.
+fn build_reliquary(
+    spec: &DelveSpec,
+    ground: f32,
+    attempt_seed: u64,
+    attempt: u32,
+) -> Result<Warren, WarrenError> {
+    let mut rng = Rng::new(attempt_seed);
+    let (s, c) = spec.yaw_deg.to_radians().sin_cos();
+    let y = ground - 5.0;
+    const UPPER_DROP_M: f32 = 13.5;
+    const STOREY_DELTA_M: f32 = 4.2;
+    const LOWER_DROP_M: f32 = UPPER_DROP_M + STOREY_DELTA_M;
+    const SUMP_DROP_M: f32 = LOWER_DROP_M + 2.1;
+    let y_upper = y - UPPER_DROP_M;
+    let y_lower = y - LOWER_DROP_M;
+    let y_sump = y - SUMP_DROP_M;
+    let sump_water_level = y_lower - 0.35;
+    let world = |u: f32, d: f32, v: f32| -> [f32; 3] {
+        [
+            spec.at[0] + u * c + v * s,
+            y - d,
+            spec.at[1] + v * c - u * s,
+        ]
+    };
+    let yard = world(0.0, 0.0, 0.0);
+
+    // 1. Cyclic 7-room multi-storey graph.
+    let mut gb = GraphBuilder::new();
+    let r0 = gb.room("room_0", Beat::Entrance, RoomSize::Medium, 1, 1, &["entrance", "narthex"]);
+    let r1 = gb.room("room_1", Beat::Foreshadow, RoomSize::Small, 1, 1, &["gallery", "upper"]);
+    let r2 = gb.room("room_2", Beat::Build, RoomSize::Large, 0, 2, &["nave", "sentries"]);
+    let r3 = gb.room("room_3", Beat::Side, RoomSize::Small, 1, 1, &["chancel", "key"]);
+    let r4 = gb.room("room_4", Beat::Build, RoomSize::Medium, 0, 1, &["transept", "pack"]);
+    let r5 = gb.room("room_5", Beat::Side, RoomSize::Medium, 0, 1, &["hazard", "flooded-sump"]);
+    let r6 = gb.room("room_6", Beat::Climax, RoomSize::Large, 0, 1, &["goal", "astrolabe", "wonder"]);
+
+    let l_seen_key = gb.apply_seen_key(r0, r3);
+    let l_01 = gb.link(r0, r1, LinkKind::Open, &["upper-approach"]);
+    let l_gallery = gb.apply_gallery(r1, r2);
+    let l_stair = gb.link(r1, r2, LinkKind::Open, &["double-flight-stair"]);
+    let l_24 = gb.link(r2, r4, LinkKind::Open, &["long-route"]);
+    let l_43 = gb.link(r4, r3, LinkKind::Open, &["key-ascent"]);
+    let l_45 = gb.link(r4, r5, LinkKind::Open, &["sump-branch"]);
+    let l_lock = gb.apply_lock_key(r2, r6, r3);
+    let l_return = gb.apply_barred_return(r6, r0);
+    let graph = gb.finish(r0, r6);
+
+    // 2. Deterministic room placement.
+    let side = if rng.chance(0.5) { 1.0f32 } else { -1.0f32 };
+    let j = |rng: &mut Rng, span: f32| rng.range([-span, span]);
+
+    let c0 = world(0.0, UPPER_DROP_M, 60.0);
+    let c1 = world(0.0, UPPER_DROP_M, 76.5);
+    let c2 = world(0.0, LOWER_DROP_M, 95.0);
+    let c3 = world(side * 28.0, UPPER_DROP_M, 60.0);
+    let c4 = world(side * 30.0 + j(&mut rng, 1.0), LOWER_DROP_M, 95.0 + j(&mut rng, 1.0));
+    let c5 = world(side * 30.0, SUMP_DROP_M, 126.0);
+    let c6 = world(0.0, LOWER_DROP_M, 130.0);
+
+    let r0_half = [rng.range([8.2, 8.6]), rng.range([6.2, 6.6]), rng.range([8.0, 8.5])];
+    let r1_half = [10.4, 5.8, 4.4];
+    let r2_half = [15.0, rng.range([11.4, 12.0]), 14.2];
+    let r3_half = [rng.range([7.6, 8.2]), rng.range([6.0, 6.5]), rng.range([7.6, 8.2])];
+    let r4_half = [rng.range([8.4, 9.0]), rng.range([6.6, 7.1]), rng.range([8.4, 9.0])];
+    let r5_half = [8.8, 7.4, 8.8];
+    let r6_half = [rng.range([10.0, 10.6]), rng.range([7.6, 8.1]), rng.range([10.0, 10.6])];
+
+    let rooms = vec![
+        DelveRoom {
+            id: r0,
+            piece_id: "room_0".into(),
+            beat: Beat::Entrance,
+            size: RoomSize::Medium,
+            center: c0,
+            half: r0_half,
+            yaw_deg: spec.yaw_deg,
+        },
+        DelveRoom {
+            id: r1,
+            piece_id: "room_1".into(),
+            beat: Beat::Foreshadow,
+            size: RoomSize::Small,
+            center: c1,
+            half: r1_half,
+            yaw_deg: spec.yaw_deg,
+        },
+        DelveRoom {
+            id: r2,
+            piece_id: "room_2".into(),
+            beat: Beat::Build,
+            size: RoomSize::Large,
+            center: c2,
+            half: r2_half,
+            yaw_deg: spec.yaw_deg,
+        },
+        DelveRoom {
+            id: r3,
+            piece_id: "room_3".into(),
+            beat: Beat::Side,
+            size: RoomSize::Small,
+            center: c3,
+            half: r3_half,
+            yaw_deg: spec.yaw_deg,
+        },
+        DelveRoom {
+            id: r4,
+            piece_id: "room_4".into(),
+            beat: Beat::Build,
+            size: RoomSize::Medium,
+            center: c4,
+            half: r4_half,
+            yaw_deg: spec.yaw_deg + j(&mut rng, 15.0),
+        },
+        DelveRoom {
+            id: r5,
+            piece_id: "room_5".into(),
+            beat: Beat::Side,
+            size: RoomSize::Medium,
+            center: c5,
+            half: r5_half,
+            yaw_deg: spec.yaw_deg,
+        },
+        DelveRoom {
+            id: r6,
+            piece_id: "room_6".into(),
+            beat: Beat::Climax,
+            size: RoomSize::Large,
+            center: c6,
+            half: r6_half,
+            yaw_deg: spec.yaw_deg,
+        },
+    ];
+
+    // 3. Passages.
+    let door_w = 4.4f32;
+    let door_h = 4.8f32.max(MIN_HEADROOM_M + 0.3);
+
+    // `seen-key` grate straight from r0 to r3 along v = 60.
+    let grate_at = world(side * 14.0, UPPER_DROP_M, 60.0);
+    let grate_yaw = (c3[0] - c0[0]).atan2(c3[2] - c0[2]).to_degrees().rem_euclid(360.0);
+    let grate_pts = vec![c0, grate_at, c3];
+
+    // Gallery overlook window along u = 0 from r1 across solid rim (v=79.0) into r2's upper air.
+    let gallery_at = world(0.0, UPPER_DROP_M, 79.0);
+    let gallery_pts = vec![c1, gallery_at, world(0.0, UPPER_DROP_M, 86.0)];
+
+    // Upper stair-head corridor at u = -side * 7.6 joining r1 to the top of flight_1.
+    let u_st = -side * 7.6;
+    let stair_head_pts = vec![
+        world(u_st, UPPER_DROP_M, 76.5),
+        world(u_st, UPPER_DROP_M, 85.2),
+    ];
+
+    // Locked door passage straight along u = 0 from r2 to r6.
+    let lock_mid = world(0.0, LOWER_DROP_M, 113.5);
+    let lock_yaw = spec.yaw_deg;
+    let lock_pts = vec![c2, lock_mid, c6];
+
+    // Optional flooded sump swim-out ramp r4 -> r5 (gentle 2.1 m grade over 31 m).
+    let sump_escape_at = world(side * 30.0, LOWER_DROP_M, 116.5);
+    let sump_ramp_pts = vec![c4, sump_escape_at, c5];
+
+    // Dry chest alcove rising out of the far rim of the flooded sump.
+    let sump_chest_end = world(side * 30.0, LOWER_DROP_M, 138.0);
+    let sump_chest_at = world(side * 30.0, LOWER_DROP_M, 136.5);
+    let sump_chest_yaw = (spec.yaw_deg + 180.0).rem_euclid(360.0);
+
+    // Barred-return quarantine shortcut along u = -side * 22 from r6 (y_lower)
+    // gently climbing to y_upper before the level lever throat back to r0.
+    let ret_u = -side * 22.0;
+    let ret_p0 = world(ret_u, LOWER_DROP_M, 124.0);
+    let ret_p1 = world(ret_u, UPPER_DROP_M, 84.0);
+    let ret_mid = world(ret_u, UPPER_DROP_M, 75.0);
+    let ret_p2 = world(ret_u, UPPER_DROP_M, 66.0);
+    let ret_turn = world(ret_u, UPPER_DROP_M, 60.0);
+    let ret_yaw = spec.yaw_deg;
+    let ret_lever = world(ret_u, UPPER_DROP_M, 76.65);
+    let ret_pts = vec![c6, ret_p0, ret_p1, ret_mid, ret_p2, ret_turn, c0];
+
+    let passages = vec![
+        DelvePassage {
+            link_id: l_seen_key,
+            a: r0,
+            b: r3,
+            kind: LinkKind::Grate,
+            points: grate_pts,
+            width_m: door_w,
+            height_m: door_h,
+        },
+        DelvePassage {
+            link_id: l_01,
+            a: r0,
+            b: r1,
+            kind: LinkKind::Open,
+            points: vec![c0, c1],
+            width_m: 5.6,
+            height_m: 5.2,
+        },
+        DelvePassage {
+            link_id: l_gallery,
+            a: r1,
+            b: r2,
+            kind: LinkKind::Grate,
+            points: gallery_pts,
+            width_m: 4.6,
+            height_m: 5.0,
+        },
+        DelvePassage {
+            link_id: l_stair,
+            a: r1,
+            b: r2,
+            kind: LinkKind::Open,
+            points: stair_head_pts,
+            width_m: 4.8,
+            height_m: 5.0,
+        },
+        DelvePassage {
+            link_id: l_24,
+            a: r2,
+            b: r4,
+            kind: LinkKind::Open,
+            points: vec![c2, c4],
+            width_m: 5.4,
+            height_m: 5.6,
+        },
+        DelvePassage {
+            link_id: l_43,
+            a: r4,
+            b: r3,
+            kind: LinkKind::Open,
+            points: vec![c4, c3],
+            width_m: 5.2,
+            height_m: 5.4,
+        },
+        DelvePassage {
+            link_id: l_45,
+            a: r4,
+            b: r5,
+            kind: LinkKind::Open,
+            points: sump_ramp_pts,
+            width_m: 5.2,
+            height_m: 5.4,
+        },
+        DelvePassage {
+            link_id: l_lock,
+            a: r2,
+            b: r6,
+            kind: LinkKind::Locked { key_room: r3 },
+            points: lock_pts,
+            width_m: door_w,
+            height_m: door_h,
+        },
+        DelvePassage {
+            link_id: l_return,
+            a: r6,
+            b: r0,
+            kind: LinkKind::OneWay,
+            points: ret_pts,
+            width_m: door_w,
+            height_m: door_h,
+        },
+    ];
+
+    // 4. Stable fixtures.
+    let key_source_id = format!("{}/key_source_0", spec.id);
+    let key_name = "Censer Sanctum Key".to_string();
+    let key_at = world(side * 25.5, UPPER_DROP_M, 60.0);
+    let key_yaw = (grate_yaw + 180.0).rem_euclid(360.0);
+    let reliquary_at = world(0.0, LOWER_DROP_M, 134.5);
+    let reliquary_yaw = (spec.yaw_deg + 180.0).rem_euclid(360.0);
+
+    let fixtures = vec![
+        DelveFixture {
+            id: format!("{}/grate_0", spec.id),
+            room: r0,
+            link_id: Some(l_seen_key),
+            at: grate_at,
+            yaw_deg: grate_yaw,
+            kind: FixtureKind::Grate {
+                viewer_room: r0,
+                target_room: r3,
+                rail_height_m: None,
+            },
+            frame: Some(DoorwayFrame::fitted(
+                grate_at,
+                grate_yaw,
+                PORTCULLIS_WIDTH_M,
+                PORTCULLIS_HEIGHT_M,
+                door_w,
+                door_h,
+            )),
+        },
+        DelveFixture {
+            id: format!("{}/gallery_rail_0", spec.id),
+            room: r1,
+            link_id: Some(l_gallery),
+            at: gallery_at,
+            yaw_deg: spec.yaw_deg,
+            kind: FixtureKind::Grate {
+                viewer_room: r1,
+                target_room: r2,
+                rail_height_m: Some(GALLERY_RAIL_HEIGHT_M),
+            },
+            frame: Some(DoorwayFrame::gallery(
+                gallery_at,
+                spec.yaw_deg,
+                2.8,
+                4.6,
+                5.0,
+            )),
+        },
+        DelveFixture {
+            id: key_source_id.clone(),
+            room: r3,
+            link_id: None,
+            at: key_at,
+            yaw_deg: key_yaw,
+            kind: FixtureKind::KeySource {
+                label: format!("Take {key_name}"),
+                key_name: key_name.clone(),
+            },
+            frame: None,
+        },
+        DelveFixture {
+            id: format!("{}/keyed_door_0", spec.id),
+            room: r2,
+            link_id: Some(l_lock),
+            at: lock_mid,
+            yaw_deg: lock_yaw,
+            kind: FixtureKind::ProgressDoor {
+                key_source_id,
+                key_name,
+            },
+            frame: Some(DoorwayFrame::fitted(
+                lock_mid,
+                lock_yaw,
+                PORTCULLIS_WIDTH_M,
+                PORTCULLIS_HEIGHT_M,
+                door_w,
+                door_h,
+            )),
+        },
+        DelveFixture {
+            id: format!("{}/sump_chest_0", spec.id),
+            room: r5,
+            link_id: None,
+            at: sump_chest_at,
+            yaw_deg: sump_chest_yaw,
+            kind: FixtureKind::Chest {
+                reward_id: "censer_sump_coffer".into(),
+                reward_name: "Ashen Censer Coffer".into(),
+            },
+            frame: None,
+        },
+        DelveFixture {
+            id: format!("{}/barred_return_0", spec.id),
+            room: r6,
+            link_id: Some(l_return),
+            at: ret_mid,
+            yaw_deg: ret_yaw,
+            kind: FixtureKind::BarredReturn { lever: ret_lever },
+            frame: Some(DoorwayFrame::fitted(
+                ret_mid,
+                ret_yaw,
+                PORTCULLIS_WIDTH_M,
+                PORTCULLIS_HEIGHT_M,
+                door_w,
+                door_h,
+            )),
+        },
+        DelveFixture {
+            id: format!("{}/climax_reliquary", spec.id),
+            room: r6,
+            link_id: None,
+            at: reliquary_at,
+            yaw_deg: reliquary_yaw,
+            kind: FixtureKind::Reliquary {
+                reward_id: "pale_astrolabe_seal".into(),
+                reward_name: "Pale Astrolabe Seal".into(),
+            },
+            frame: None,
+        },
+    ];
+
+    // 5. Carved `Warren` pieces + flooded sump pool.
+    let mut pieces = Vec::with_capacity(rooms.len() + passages.len() + 2);
+    for room in &rooms {
+        pieces.push(PieceDef {
+            id: room.piece_id.clone(),
+            kind: PieceKind::Chamber {
+                at: room.center,
+                size: room.half,
+                yaw_deg: room.yaw_deg,
+                pillars: Some(Vec::new()),
+            },
+        });
+    }
+    pieces.push(PieceDef {
+        id: "mouth".into(),
+        kind: PieceKind::Tunnel {
+            points: vec![
+                world(0.0, 0.0, 3.0),
+                world(0.0, 0.0, 8.0),
+                world(0.0, UPPER_DROP_M, 48.0),
+                c0,
+            ],
+            width_m: 8.5,
+            height_m: 5.2,
+            daylight: true,
+        },
+    });
+    for p in &passages {
+        pieces.push(PieceDef {
+            id: format!("link_{}", p.link_id),
+            kind: PieceKind::Tunnel {
+                points: p.points.clone(),
+                width_m: p.width_m,
+                height_m: p.height_m,
+                daylight: false,
+            },
+        });
+    }
+    // Dry chest shelf rising gently out of the far side of the flooded sump.
+    pieces.push(PieceDef {
+        id: "sump_shelf".into(),
+        kind: PieceKind::Tunnel {
+            points: vec![c5, sump_chest_end],
+            width_m: 5.0,
+            height_m: 5.2,
+            daylight: false,
+        },
+    });
+    // Level double-height stair bay carved out along the flank of r2 so both
+    // stair flights and the mid-landing have guaranteed >= 4.5 m headroom
+    // independent of dome wall noise while leaving solid rock under top landing.
+    pieces.push(PieceDef {
+        id: "stair_bay".into(),
+        kind: PieceKind::Tunnel {
+            points: vec![
+                world(u_st, LOWER_DROP_M, 93.0),
+                world(u_st, LOWER_DROP_M, 83.0),
+            ],
+            width_m: 5.6,
+            height_m: 9.0,
+            daylight: false,
+        },
+    });
+
+    let pool_id = format!("{}/sump_pool_0", spec.id);
+    let pool_radius = 5.4f32;
+    let pools = vec![Pool {
+        id: pool_id.clone(),
+        at: [c5[0], c5[2]],
+        radius_m: pool_radius,
+        level: sump_water_level,
+    }];
+
+    let mut warren = Warren::new(WarrenFile {
+        id: spec.id.clone(),
+        name: spec.name.clone(),
+        place: spec.town.clone(),
+        note: "Cyclic multi-storey delve".into(),
+        seed: attempt_seed,
+        site: Site {
+            yard: Yard {
+                at: yard,
+                radius_m: 5.0,
+                wall_steep: 2.5,
+            },
+            gorge: Gorge {
+                from: world(0.0, -5.0, -24.0),
+                to: yard,
+                width_m: [7.0, 9.0],
+                wall_steep: 2.5,
+            },
+        },
+        pieces,
+        pools,
+        gates: vec![],
+        wings: vec![],
+        bridges: vec![],
+    })?;
+
+    // 6. Double-flight `Architecture::stair` along u_st ascending `-v` from r2
+    // lower nave up to r1 upper gallery, joined by a solid stone mid-landing.
+    let stair_yaw = (spec.yaw_deg + 180.0).rem_euclid(360.0);
+    let f0_bot_nom = world(u_st, LOWER_DROP_M, 89.9);
+    let f0_top_nom = world(u_st, UPPER_DROP_M, 86.05);
+    let f1_bot_nom = world(u_st, UPPER_DROP_M, 82.85);
+    let f1_top_nom = world(u_st, UPPER_DROP_M, 79.0);
+    let bot_probe = world(u_st, LOWER_DROP_M, 90.25);
+    let top_probe = world(u_st, UPPER_DROP_M, 78.65);
+    let y_bot = warren
+        .floor_below([bot_probe[0], bot_probe[1] + 1.5, bot_probe[2]], 3.5)
+        .unwrap_or(y_lower);
+    let y_top = warren
+        .floor_below([top_probe[0], top_probe[1] + 1.5, top_probe[2]], 3.5)
+        .unwrap_or(y_upper);
+    let y_mid = 0.5 * (y_bot + y_top);
+    let half_rise = (y_top - y_bot).max(3.6) * 0.5;
+    let landing_bot = y_bot - 0.4;
+    let landing_h = (y_mid - landing_bot).max(0.6);
+    let landing_v = 0.5 * (86.05 + 82.85); // 84.45, span 3.3 m
+    let mid_landing = InfillBox {
+        center: [
+            spec.at[0] + u_st * c + landing_v * s,
+            landing_bot + landing_h * 0.5,
+            spec.at[1] + landing_v * c - u_st * s,
+        ],
+        half: [1.8, landing_h * 0.5, 1.65],
+        yaw_deg: stair_yaw,
+    };
+
+    let stairs = vec![
+        StairFlight {
+            id: format!("{}/stair_lower", spec.id),
+            from_room: r2,
+            to_room: r1,
+            bottom_at: [f0_bot_nom[0], y_bot, f0_bot_nom[2]],
+            top_at: [f0_top_nom[0], y_mid, f0_top_nom[2]],
+            yaw_deg: stair_yaw,
+            width_m: 3.2,
+            rise_m: half_rise,
+            run_m: 3.85,
+            steps: 11,
+        },
+        StairFlight {
+            id: format!("{}/stair_upper", spec.id),
+            from_room: r2,
+            to_room: r1,
+            bottom_at: [f1_bot_nom[0], y_mid, f1_bot_nom[2]],
+            top_at: [f1_top_nom[0], y_top, f1_top_nom[2]],
+            yaw_deg: stair_yaw,
+            width_m: 3.2,
+            rise_m: half_rise,
+            run_m: 3.85,
+            steps: 11,
+        },
+    ];
+
+    let sumps = vec![SumpZone {
+        id: pool_id,
+        room: r5,
+        center: [c5[0], y_sump, c5[2]],
+        radius_m: pool_radius,
+        water_level: sump_water_level,
+        escape_at: sump_escape_at,
+    }];
+
+    warren.delve = Some(DelvePlan {
+        id: spec.id.clone(),
+        name: spec.name.clone(),
+        region: spec.region.clone(),
+        town: spec.town.clone(),
+        theme: spec.theme.clone(),
+        archetype: spec.archetype,
+        levels: spec.levels,
+        seed: spec.seed,
+        attempt,
+        yaw_deg: spec.yaw_deg,
+        axis: [s, c],
+        floor_y: y_lower,
+        graph,
+        rooms,
+        passages,
+        fixtures,
+        drops: vec![],
+        stairs,
+        landing_slabs: vec![mid_landing],
+        hazards: vec![],
+        sumps,
     });
     Ok(warren)
 }
@@ -840,25 +2186,44 @@ fn build_cistern(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::dungeon::validate::validate_geometry;
+    use crate::dungeon::cyclic::Pattern;
+    use crate::dungeon::validate::{
+        solo_can_escape, validate_geometry, CONSERVATIVE_SWIM_MPS, MAX_SUMP_SWIM_S,
+    };
 
+    /// 3-delve deterministic regression fixture (`delves_flat`): builds all 3
+    /// delves (*Weir-Sluice Cistern*, *Shattered Sump of Korrath*, *Ash-Censer
+    /// Reliquary*), asserts bit-identical repeatability, verifies all 6 `#385`
+    /// spatial beats, and passes full Stage 1 + Stage 2 validation.
     #[test]
-    fn weir_sluice_cistern_seeded_fixture_is_deterministic_and_valid() {
+    fn all_three_delves_are_deterministic_cover_all_six_beats_and_pass_validation() {
         let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../data/world/veridia/delves.json");
         let a = Warren::delves_flat(&path, 55.0).unwrap();
         let b = Warren::delves_flat(&path, 55.0).unwrap();
-        assert_eq!(a.len(), 1);
-        let wa = &a[0];
-        let wb = &b[0];
-        assert_eq!(wa.id(), "amber_weir_cistern");
-        assert_eq!(wa.bounds(), wb.bounds());
-        let pa = wa.delve().expect("delve plan");
-        let pb = wb.delve().expect("delve plan");
-        assert_eq!(pa, pb, "same seed must produce bit-identical DelvePlan");
-        assert_eq!(pa.attempt, 0);
-        assert_eq!(pa.rooms.len(), 5);
+        assert_eq!(a.len(), 3, "expected Cistern, Korrath, and Ash-Censer Reliquary");
 
-        // Verify all 5 stable fixture IDs exist.
+        let expected_ids = [
+            "amber_weir_cistern",
+            "korrath_basalt_sump",
+            "ash_censer_reliquary",
+        ];
+        for (i, id) in expected_ids.iter().enumerate() {
+            assert_eq!(a[i].id(), *id);
+            assert_eq!(a[i].bounds(), b[i].bounds());
+            let pa = a[i].delve().expect("delve plan");
+            let pb = b[i].delve().expect("delve plan");
+            assert_eq!(pa, pb, "{id}: same seed must produce bit-identical DelvePlan");
+            assert_eq!(pa.attempt, 0, "{id}: authored seed should pass on attempt 0");
+            assert!(
+                validate_graph(&pa.graph, &pa.id, pa.seed, pa.attempt).is_empty(),
+                "{id}: Stage 1 failed"
+            );
+            let errs = validate_geometry(&a[i], pa, |x, z| a[i].shape_height(x, z, 55.0));
+            assert!(errs.is_empty(), "{id}: Stage 2 failed: {errs:?}");
+        }
+
+        // Verify all stable fixture IDs across all 3 delves.
+        let p_cistern = a[0].delve().unwrap();
         for id in [
             "amber_weir_cistern/grate_0",
             "amber_weir_cistern/key_source_0",
@@ -866,37 +2231,187 @@ mod tests {
             "amber_weir_cistern/barred_return_0",
             "amber_weir_cistern/climax_reliquary",
         ] {
-            assert!(pa.fixture(id).is_some(), "missing stable fixture {id}");
+            assert!(p_cistern.fixture(id).is_some(), "missing {id}");
         }
 
-        // Verify Stage 1 and Stage 2 validation pass cleanly.
-        assert!(validate_graph(&pa.graph, &pa.id, pa.seed, pa.attempt).is_empty());
-        let errs = validate_geometry(wa, pa, |x, z| wa.shape_height(x, z, 55.0));
-        assert!(errs.is_empty(), "unexpected geometry errors: {errs:?}");
+        let p_korrath = a[1].delve().unwrap();
+        for id in [
+            "korrath_basalt_sump/gallery_grate_0",
+            "korrath_basalt_sump/hazard_chest_0",
+            "korrath_basalt_sump/barred_return_0",
+            "korrath_basalt_sump/climax_reliquary",
+        ] {
+            assert!(p_korrath.fixture(id).is_some(), "missing {id}");
+        }
+        assert!(
+            p_korrath
+                .hazards
+                .iter()
+                .any(|h| h.id == "korrath_basalt_sump/thermal_fissure_0"),
+            "missing korrath_basalt_sump/thermal_fissure_0"
+        );
+        assert_eq!(p_korrath.drops.len(), 1);
+        assert_eq!(p_korrath.stairs.len(), 1);
+
+        let p_reliquary = a[2].delve().unwrap();
+        for id in [
+            "ash_censer_reliquary/grate_0",
+            "ash_censer_reliquary/key_source_0",
+            "ash_censer_reliquary/keyed_door_0",
+            "ash_censer_reliquary/sump_chest_0",
+            "ash_censer_reliquary/barred_return_0",
+            "ash_censer_reliquary/climax_reliquary",
+        ] {
+            assert!(p_reliquary.fixture(id).is_some(), "missing {id}");
+        }
+        assert_eq!(p_reliquary.stairs.len(), 2, "double-flight stair");
+        assert_eq!(p_reliquary.sumps.len(), 1, "optional flooded sump");
+
+        // Verify all 6 `#385` spatial beats across the 3 delves:
+        // seen-goal, seen-key, lock-key, barred-return, drop-in, gallery.
+        let has_tag = |p: &DelvePlan, tag: &str| {
+            p.graph
+                .links
+                .iter()
+                .any(|l| l.tags.iter().any(|t| t == tag))
+        };
+        assert!(has_tag(p_cistern, "seen-goal"));
+        assert!(has_tag(p_reliquary, "seen-key"));
+        assert!(p_cistern.graph.patterns.contains(&Pattern::LockKey));
+        assert!(p_reliquary.graph.patterns.contains(&Pattern::LockKey));
+        assert!(p_cistern.graph.patterns.contains(&Pattern::BarredReturn));
+        assert!(p_korrath.graph.patterns.contains(&Pattern::BarredReturn));
+        assert!(p_reliquary.graph.patterns.contains(&Pattern::BarredReturn));
+        assert!(p_korrath.graph.patterns.contains(&Pattern::DropIn));
+        assert!(p_korrath.graph.patterns.contains(&Pattern::Gallery));
+        assert!(p_reliquary.graph.patterns.contains(&Pattern::Gallery));
+    }
+
+    /// Separated-player escape proof: from EVERY forward-reachable room in all
+    /// 3 delves (explicitly including Korrath's `Drop` landing and Reliquary's
+    /// `key_room` and flooded sump), a single solo player can reach `entrance`
+    /// without reversing any `Drop` and without another player present.
+    #[test]
+    fn solo_player_escapes_every_room_in_korrath_and_reliquary() {
+        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../data/world/veridia/delves.json");
+        let delves = Warren::delves_flat(&path, 55.0).unwrap();
+        for w in &delves {
+            let plan = w.delve().unwrap();
+            for room in &plan.graph.rooms {
+                assert!(
+                    solo_can_escape(&plan.graph, room.id),
+                    "{}: solo player stranded in room {} ({})",
+                    plan.id,
+                    room.id,
+                    room.piece_id
+                );
+            }
+        }
+        // Explicitly assert Korrath's drop landing and Reliquary's key_room + sump.
+        let korrath = delves[1].delve().unwrap();
+        let drop_landing = korrath.drops[0].to_room;
+        assert!(solo_can_escape(&korrath.graph, drop_landing));
+
+        let reliquary = delves[2].delve().unwrap();
+        let key_room = reliquary
+            .graph
+            .links
+            .iter()
+            .find_map(|l| match l.kind {
+                LinkKind::Locked { key_room } => Some(key_room),
+                _ => None,
+            })
+            .expect("reliquary lock-key");
+        let sump_room = reliquary.sumps[0].room;
+        assert!(solo_can_escape(&reliquary.graph, key_room));
+        assert!(solo_can_escape(&reliquary.graph, sump_room));
+    }
+
+    /// Flooded sump optionality & swim-out proof for Ash-Censer Reliquary:
+    /// main path bypasses the pool completely, pool water depth floats a swimmer,
+    /// and the dry swim-out ramp exits well within `<= 12 s` (and `breath_s: 30`).
+    #[test]
+    fn reliquary_flooded_sump_is_optional_and_swims_out_within_breath() {
+        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../data/world/veridia/delves.json");
+        let delves = Warren::delves_flat(&path, 55.0).unwrap();
+        let w = &delves[2];
+        let plan = w.delve().unwrap();
+        assert_eq!(w.file().pools.len(), 1);
+        let pool = &w.file().pools[0];
+        let sump = &plan.sumps[0];
+        let water_depth = pool.level - sump.center[1];
+        assert!(water_depth >= 1.4, "expected swimmable sump depth, got {water_depth:.2} m");
+        // Dry swim-out ramp exits onto dry carved floor well within 12 s (breath_s = 30 s).
+        assert!(w
+            .dry_floor_below(
+                [sump.escape_at[0], sump.escape_at[1] + 1.6, sump.escape_at[2]],
+                3.5
+            )
+            .is_some());
+        let dist = (sump.escape_at[0] - sump.center[0]).hypot(sump.escape_at[2] - sump.center[2]);
+        let max_swim_s = (sump.radius_m + dist) / CONSERVATIVE_SWIM_MPS;
+        assert!(
+            max_swim_s <= MAX_SUMP_SWIM_S && max_swim_s < 30.0,
+            "sump swim-out took {max_swim_s:.2} s"
+        );
+        // Optional sump chest sits on dry carved floor outside the water pool.
+        let chest = plan.fixture("ash_censer_reliquary/sump_chest_0").unwrap();
+        assert!(w.water_level(chest.at[0], chest.at[2]).is_none());
+        assert!(w
+            .dry_floor_below([chest.at[0], chest.at[1] + 1.6, chest.at[2]], 3.5)
+            .is_some());
     }
 
     #[test]
-    #[ignore = "slow: 100-seed sweep across Cistern archetype"]
+    #[ignore = "slow: 100-seed sweep across all 3 delve archetypes (Cistern, BasaltSump, Reliquary)"]
     fn delve_seed_sweep_records_failures() {
-        let mut spec = DelveSpec {
-            id: "amber_weir_cistern".into(),
-            name: "Weir-Sluice Cistern".into(),
-            region: "the_amber_riverlands".into(),
-            town: "wayfarers_rest".into(),
-            theme: "cistern".into(),
-            archetype: DelveArchetype::Cistern,
-            levels: [9, 12],
-            seed: 1,
-            at: [2150.0, -500.0],
-            yaw_deg: 115.0,
-        };
+        let templates = [
+            DelveSpec {
+                id: "amber_weir_cistern".into(),
+                name: "Weir-Sluice Cistern".into(),
+                region: "the_amber_riverlands".into(),
+                town: "wayfarers_rest".into(),
+                theme: "cistern".into(),
+                archetype: DelveArchetype::Cistern,
+                levels: [9, 12],
+                seed: 1,
+                at: [2150.0, -500.0],
+                yaw_deg: 115.0,
+            },
+            DelveSpec {
+                id: "korrath_basalt_sump".into(),
+                name: "Shattered Sump of Korrath".into(),
+                region: "the_eastern_bloodsteppe".into(),
+                town: "nomad_caravan_oasis".into(),
+                theme: "basalt_sump".into(),
+                archetype: DelveArchetype::BasaltSump,
+                levels: [14, 17],
+                seed: 1,
+                at: [3570.0, 40.0],
+                yaw_deg: 215.0,
+            },
+            DelveSpec {
+                id: "ash_censer_reliquary".into(),
+                name: "Ash-Censer Reliquary".into(),
+                region: "the_ashen_marches".into(),
+                town: "ashbury".into(),
+                theme: "reliquary".into(),
+                archetype: DelveArchetype::Reliquary,
+                levels: [20, 24],
+                seed: 1,
+                at: [3230.0, 1990.0],
+                yaw_deg: 45.0,
+            },
+        ];
         let mut logged_failures = Vec::new();
-        for seed in 1u64..=100 {
-            spec.seed = seed;
-            let (w, rejects) = build_delve_checked(&spec, 55.0, |_, _| 55.0).unwrap();
-            assert!(w.delve().is_some());
-            logged_failures.extend(rejects);
+        for mut spec in templates {
+            for seed in 1u64..=100 {
+                spec.seed = seed;
+                let (w, rejects) = build_delve_checked(&spec, 55.0, |_, _| 55.0).unwrap();
+                assert!(w.delve().is_some());
+                logged_failures.extend(rejects);
+            }
         }
-        assert!(logged_failures.len() < 100);
+        assert!(logged_failures.len() < 300);
     }
 }

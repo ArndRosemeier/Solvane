@@ -173,6 +173,16 @@ impl GraphBuilder {
         self.link(viewer, target, LinkKind::Grate, &["seen-goal"])
     }
 
+    /// Pattern `seen-key`: permanent grate between `viewer` and `key_room` so
+    /// the player sights the progression key early before reaching it by the
+    /// long route.
+    pub fn apply_seen_key(&mut self, viewer: usize, key_room: usize) -> usize {
+        self.push_pattern(Pattern::SeenGoal);
+        self.tag_room(viewer, "seen-key-viewer");
+        self.tag_room(key_room, "seen-key-target");
+        self.link(viewer, key_room, LinkKind::Grate, &["seen-key"])
+    }
+
     /// Pattern `lock-key`: locked door between `from` and `to` bound to the
     /// progression key placed in `key_room`.
     pub fn apply_lock_key(&mut self, from: usize, to: usize, key_room: usize) -> usize {
@@ -186,6 +196,24 @@ impl GraphBuilder {
     pub fn apply_barred_return(&mut self, inside: usize, outside: usize) -> usize {
         self.push_pattern(Pattern::BarredReturn);
         self.link(inside, outside, LinkKind::OneWay, &["barred-return"])
+    }
+
+    /// Pattern `drop-in`: one-way cantilevered vertical drop from `from_upper`
+    /// (`a`) down `height_m` into `to_lower` (`b`).
+    pub fn apply_drop_in(&mut self, from_upper: usize, to_lower: usize, height_m: f32) -> usize {
+        self.push_pattern(Pattern::DropIn);
+        self.tag_room(from_upper, "drop-in-lip");
+        self.tag_room(to_lower, "drop-in-landing");
+        self.link(from_upper, to_lower, LinkKind::Drop { height_m }, &["drop-in"])
+    }
+
+    /// Pattern `gallery`: upper carved alcove (`upper_alcove`) overlooking a
+    /// tall hall (`lower_hall`) behind a low parapet / iron grille rail.
+    pub fn apply_gallery(&mut self, upper_alcove: usize, lower_hall: usize) -> usize {
+        self.push_pattern(Pattern::Gallery);
+        self.tag_room(upper_alcove, "gallery-overlook");
+        self.tag_room(lower_hall, "gallery-hall");
+        self.link(upper_alcove, lower_hall, LinkKind::Grate, &["gallery"])
     }
 
     fn push_pattern(&mut self, p: Pattern) {
