@@ -470,6 +470,8 @@ pub(crate) struct Routes {
     detours: BTreeMap<UnitId, Detour>,
 }
 
+const REPLAN_M: f32 = 1.5;
+
 impl Routes {
     pub(crate) fn new(field: Arc<WalkMap>, towns: Option<Arc<crate::towns::MapTowns>>) -> Self {
         Self {
@@ -491,6 +493,15 @@ impl Routes {
 
     pub(crate) fn active(&self, unit: UnitId) -> bool {
         self.detours.contains_key(&unit)
+    }
+
+    /// Searching across frames is normal. Only give up on the same goal
+    /// after exhausting the search, never while a corner remains to walk.
+    pub(crate) fn stranded(&self, unit: UnitId, target: [f32; 3]) -> bool {
+        self.detours.get(&unit).is_some_and(|r| {
+            r.search.is_none() && r.corners.is_empty()
+                && (r.goal[0] - target[0]).hypot(r.goal[1] - target[2]) <= REPLAN_M
+        })
     }
 
     fn map_for(&self, feet: [f32; 3], underground: bool) -> Option<&Arc<WalkMap>> {
@@ -542,7 +553,7 @@ impl Routes {
         if self
             .detours
             .get(&unit)
-            .is_some_and(|r| !Arc::ptr_eq(&map, &r.map) || d(goal, r.goal) > 1.5)
+            .is_some_and(|r| !Arc::ptr_eq(&map, &r.map) || d(goal, r.goal) > REPLAN_M)
         {
             self.detours.remove(&unit);
         }
@@ -613,6 +624,7 @@ mod tests {
         let foe = [0., 0., 3.];
         assert_eq!(routes.steer(1, at, step, foe, false), at);
         assert!(routes.detours[&1].search.is_some(), "search spans frames");
+        assert!(!routes.stranded(1, foe));
         for _ in 0..40 {
             assert_eq!(routes.steer(1, at, at, foe, false), at);
         }
@@ -620,7 +632,9 @@ mod tests {
             routes.detours[&1].search.is_none(),
             "failed route stays cached"
         );
+        assert!(routes.stranded(1, foe));
         let free = [0., 0., -4.];
+        assert!(!routes.stranded(1, free));
         assert_eq!(routes.steer(1, at, free, free, false), free);
         assert!(!routes.active(1));
         let host = include_str!("host.rs");

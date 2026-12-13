@@ -3067,6 +3067,18 @@ impl<'r> Fight<'r> {
         }
     }
 
+    // Death keeps threat for kill credit. Only living, detectable foes
+    // can keep the encounter running or inherit the current target.
+    fn chaseable(&self, id: UnitId, other: UnitId) -> bool {
+        self.units[other].alive && self.foes(other, id) && !self.unnoticed(other)
+    }
+
+    pub fn has_opponent(&self, id: UnitId) -> bool {
+        let u = &self.units[id];
+        u.target.is_some_and(|t| self.chaseable(id, t))
+            || u.threat.iter().enumerate().any(|(t, th)| *th > 0.0 && self.chaseable(id, t))
+    }
+
     fn choose_target(&mut self, id: UnitId) {
         if !self.units[id].engaged {
             return;
@@ -3095,13 +3107,11 @@ impl<'r> Fight<'r> {
         let c = &self.rules.combat;
         let cur = u
             .target
-            .filter(|t| self.units[*t].alive && !self.unnoticed(*t));
+            .filter(|t| self.chaseable(id, *t));
         let mut best: Option<(UnitId, f32)> = None;
         for (o, th) in u.threat.iter().enumerate() {
             if *th > 0.0
-                && self.units[o].alive
-                && !self.unnoticed(o)
-                && self.foes(o, id)
+                && self.chaseable(id, o)
                 && best.is_none_or(|b| *th > b.1)
             {
                 best = Some((o, *th));
