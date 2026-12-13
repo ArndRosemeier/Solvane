@@ -13,6 +13,7 @@
 //! (the main thread stays clear of heavy work), and the player wears the old outfit meanwhile.
 
 mod finish;
+pub(crate) mod headwear;
 
 use crate::items_look::ItemLooks;
 use engine::dress::{DressStyle, Dresser, Layered};
@@ -369,6 +370,10 @@ impl Closet {
             if let Some(fit) = self.fit {
                 fit.apply(&mut model, true);
             }
+            // Once per garment on the dressing worker, before Engine measures cover.
+            for mesh in &mut model.meshes {
+                headwear::fit(mesh);
+            }
             let text = std::fs::read_to_string(&json)?;
             let file = serde_json::from_str(&text)
                 .map_err(|e| EngineError::InvalidValue(format!("{}: {e}", json.display())))?;
@@ -432,6 +437,7 @@ impl Closet {
         }
         let dresser = self.dresser.as_mut().expect("made above");
         let (mut model, layers) = dresser.dress(&parts)?;
+        headwear::tuck(&mut model.meshes);
         if let Some(b) = body_index {
             let skin = &mut model.meshes[b];
             trim_overlaps(
