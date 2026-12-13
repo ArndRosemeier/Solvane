@@ -52,24 +52,15 @@ pub(super) struct Lancet {
 }
 
 fn lancets() -> impl Iterator<Item = Lancet> {
-    [WEST, -WEST]
-        .into_iter()
-        .flat_map(|x| {
-            BAYS.map(move |z| Lancet {
-                sill: Vec3::new(x, 3.1, z),
-                across: Vec3::Z * x.signum(),
-                span: 3.6,
-                spring: 4.45,
-                rise: 2.35,
-            })
+    [WEST, -WEST].into_iter().flat_map(|x| {
+        BAYS.map(move |z| Lancet {
+            sill: Vec3::new(x, 3.1, z),
+            across: Vec3::Z * x.signum(),
+            span: 3.6,
+            spring: 4.45,
+            rise: 2.35,
         })
-        .chain([Lancet {
-            sill: Vec3::new(0., 2.4, WALL_Z),
-            across: -Vec3::X,
-            span: 6.,
-            spring: 6.25,
-            rise: 3.95,
-        }])
+    })
 }
 
 pub(in crate::dungeon::keep) fn windows() -> impl Iterator<Item = [Vec3; 4]> {
@@ -177,21 +168,34 @@ impl Builder {
                 }
             }
         }
-        self.wall([0., -0.5, WALL_Z], [24., 2.9, 1.])?;
-        for x in [-8., 8.] {
-            self.wall([x, 2.4, WALL_Z], [8., EAVES - 2.4, 1.])?;
-        }
+        // Rooms meet at the back of the high table. The arch itself supplies
+        // the visibility portal, so it cannot drift away from its jambs.
+        let width = (12. - LIBRARY_X) * 2.;
+        self.wall(
+            [-width * 0.5, AISLE, WALL_Z],
+            [24. - width, EAVES - AISLE, 1.],
+        )?;
+        let arch = Architecture::pointed(
+            Vec3::new(width, EAVES - AISLE, 1.),
+            3.4,
+            3.7,
+            2.2,
+            &self.cut,
+            self.seed,
+        )?;
+        let sill = Vec3::new(LIBRARY_X, AISLE, WALL_Z);
+        self.library_door = Some(
+            arch.opening()
+                .expect("pointed library arch")
+                .map(|v| v + sill + self.origin),
+        );
+        self.set(arch, sill, 0., false)?;
         for w in lancets() {
-            let end = w.sill.z == WALL_Z;
-            let size = if end {
-                Vec3::new(8., 13.3 - w.sill.y, 1.)
-            } else {
-                Vec3::new(7., EAVES - w.sill.y, 1.)
-            };
+            let size = Vec3::new(7., EAVES - w.sill.y, 1.);
             self.set(
                 Architecture::pointed(size, w.span, w.spring, w.rise, &self.cut, self.seed)?,
                 w.sill,
-                if end { 0. } else { 90. },
+                90.,
                 false,
             )?;
             d.tracery(w)?;
@@ -286,7 +290,7 @@ mod tests {
         }
         assert!((previous - floor(Vec3::new(7., 0., 21.)).unwrap()).abs() < 0.001);
         assert!(floor(Vec3::new(4.3, 0., 27.)).is_none());
-        assert_eq!(windows().count(), 7);
+        assert_eq!(windows().count(), 6);
         for [a, b, c, d] in windows().chain([BREACH]) {
             assert!(a.distance(b) > 3. && a.distance(d) > 3.);
             assert!((a + c - b - d).length() < 0.001);

@@ -26,6 +26,8 @@ pub struct WalkMap {
     nx: usize,
     nz: usize,
     blocked: Arc<Vec<bool>>,
+    /// Optional single-valued tread heights. Mutate only via with_surface.
+    surface: Option<Arc<Vec<f32>>>,
     /// Short sorted overlay on immutable terrain. Mutate only via with_gates.
     gate_cells: Vec<usize>,
 }
@@ -68,6 +70,42 @@ impl WalkMap {
         grid
     }
 
+    /// Prepare a continuous walkable storey, including its stair connections.
+    /// Guard both edges of abrupt drops so A* and path smoothing agree.
+    pub(crate) fn with_surface(mut self, floor: impl Fn(f32, f32) -> f32) -> Self {
+        let n = self.nx * self.nz;
+        let mut heights = Vec::with_capacity(n);
+        for k in 0..n {
+            let (x, z) = self.centre(k % self.nx, k / self.nx);
+            heights.push(floor(x, z));
+        }
+        let blocked = Arc::make_mut(&mut self.blocked);
+        for k in 0..n {
+            let mut join = |other: usize| {
+                // A half-metre cell may span two or three treads.
+                if (heights[k] - heights[other]).abs() > 0.65 {
+                    blocked[k] = true;
+                    blocked[other] = true;
+                }
+            };
+            if k % self.nx != 0 {
+                join(k - 1);
+            }
+            if k >= self.nx {
+                join(k - self.nx);
+            }
+        }
+        self.surface = Some(Arc::new(heights));
+        self
+    }
+
+    pub(crate) fn floor_at(&self, x: f32, z: f32, base: f32) -> f32 {
+        self.surface.as_ref().map_or(base, |h| {
+            let (i, j) = self.cell(x, z);
+            h[j * self.nx + i]
+        })
+    }
+
     /// The same round walker and solid as World::slide, plus room for
     /// small deviations between cell centres.
     pub(crate) fn block_solid(&mut self, wall: &engine::solids::Solid) {
@@ -81,6 +119,7 @@ impl WalkMap {
             nx: self.nx,
             nz: self.nz,
             blocked: self.blocked.clone(),
+            surface: self.surface.clone(),
             gate_cells: vec![],
         };
         for gate in gates {
@@ -119,6 +158,7 @@ impl WalkMap {
             nx,
             nz,
             blocked: Arc::new(vec![false; nx * nz]),
+            surface: None,
             gate_cells: vec![],
         };
         for p in area.all_pieces() {
@@ -146,6 +186,7 @@ impl WalkMap {
             nx,
             nz,
             blocked: Arc::new(vec![false; nx * nz]),
+            surface: None,
             gate_cells: vec![],
         }
     }
@@ -469,8 +510,10 @@ impl Routes {
         let map = self
             .built
             .iter()
-            .filter(|(y, m)| (feet[1] - *y).abs() <= 1.5 && m.inside(at[0], at[1]))
-            .min_by(|(y, _), (z, _)| (feet[1] - *y).abs().total_cmp(&(feet[1] - *z).abs()))
+            .filter(|(_, m)| m.inside(at[0], at[1]))
+            .map(|(base, m)| ((feet[1] - m.floor_at(at[0], at[1], *base)).abs(), m))
+            .filter(|(gap, _)| *gap <= 1.5)
+            .min_by(|(a, _), (b, _)| a.total_cmp(b))
             .map(|(_, m)| m)
             .or_else(|| {
                 self.towns
@@ -578,6 +621,28 @@ mod tests {
             include_str!("main.rs").contains("host.set_walk_map(walk, Some(map_towns.clone()))")
         );
         assert!(include_str!("towns.rs").contains("WalkMap::town(&solids"));
+    }
+
+    #[test]
+    fn stepped_paths_use_the_stairs_and_keep_their_heights_after_a_gate_update() {
+        let m = WalkMap::open([-8., -8., 8., 8.]).with_surface(|x, z| {
+            if x.abs() >= 4. {
+                (z + 2.).clamp(0., 4.)
+            } else if z > 0. {
+                4.
+            } else {
+                0.
+            }
+        });
+        let m = m.with_gates(std::iter::empty());
+        assert_eq!(m.floor_at(0., 4., 0.), 4.);
+        assert!(!m.clear([0., -5.], [0., 5.]));
+        let p = m.path([0., -5.], [0., 5.], 4000).expect("stair detour");
+        assert!(p.iter().any(|q| q[0].abs() >= 4.));
+        let mut routes = Routes::default();
+        routes.set_built(vec![(0., Arc::new(m))]);
+        let goal = [0., 0., -5.];
+        assert_ne!(routes.steer(0, [0., 4., 5.], goal, goal, false), goal);
     }
 
     #[test]

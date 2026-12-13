@@ -11,6 +11,8 @@ pub(super) struct Walk {
     blocked: f32,
     done: bool,
     feast: bool,
+    bell: bool,
+    procession: Vec<([f32; 2], Option<&'static str>)>,
     pub sentry: bool,
     pub sentry_states: BTreeSet<String>,
 }
@@ -23,6 +25,7 @@ impl Walk {
             .iter()
             .find(|p| p.id == solvane_game::dungeon::keep::SITE)
             .ok_or_else(|| bad("missing Keep"))?;
+        let bell = setting("SOLVANE_KEEP_BELL").as_deref() == Some("1");
         Ok(Self {
             origin: Vec2::from(p.at),
             court_y: land.height(p.at[0], p.at[1]),
@@ -32,7 +35,9 @@ impl Walk {
             blocked: 0.,
             done: false,
             sentry_states: BTreeSet::new(),
-            feast: setting("SOLVANE_KEEP_FEAST").as_deref() == Some("1"),
+            bell,
+            procession: solvane_game::dungeon::keep::access::procession(bell),
+            feast: bell || setting("SOLVANE_KEEP_FEAST").as_deref() == Some("1"),
             sentry: setting("SOLVANE_KEEP_WAKE").as_deref() == Some("1"),
         })
     }
@@ -96,17 +101,16 @@ impl Walk {
             [0., -3.1],
             [0., -15.],
         ];
-        use solvane_game::dungeon::keep::access::PROCESSION;
         let waypoint = |i: usize| {
             if self.feast {
-                PROCESSION[i]
+                self.procession[i]
             } else {
                 (goals[i], None)
             }
         };
         let (goal, fixture) = waypoint(self.leg);
         let count = if self.feast {
-            PROCESSION.len()
+            self.procession.len()
         } else {
             goals.len()
         };
@@ -128,6 +132,19 @@ impl Walk {
                 self.blocked += dt;
             }
             arrived = self.blocked > 0.6;
+        }
+        if arrived && self.bell && goal == [0., 60.] {
+            world.report("keep_belfry_rise_m", y - self.court_y);
+            valid &= (y - self.court_y - 4.54).abs() < 0.15;
+        }
+        if arrived && self.bell && fixture == Some(solvane_game::dungeon::keep::access::BOX) {
+            let known = &host.player(who).unwrap().kit.discovered;
+            valid &=
+                known.contains("duskhollow_last_toast") && known.contains("duskhollow_unbound");
+            world.check(
+                "the spectral feast and the unbound index are recorded",
+                valid,
+            );
         }
         if arrived && self.leg == 4 {
             let found = host

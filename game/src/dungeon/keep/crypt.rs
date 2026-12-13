@@ -58,6 +58,8 @@ impl Site {
             y
         } else if p.x.abs() <= 12. && (18.65..=41.).contains(&p.z) {
             0.04
+        } else if let Some(y) = stone::library::floor(p) {
+            y
         } else {
             COURT.height(p).or_else(|| EAST.height(p))?
         };
@@ -112,10 +114,10 @@ impl Site {
                     wall_steep: 3.,
                 },
                 yard: Yard {
-                    // Cut high terrain under the banquet slab. Lower terrain
+                    // Cut high terrain under the feast and library slabs. Lower terrain
                     // is carried by its footings, without raising the fen.
-                    at: (self.0 + Vec3::Z * 30.).to_array(),
-                    radius_m: 22.,
+                    at: (self.0 + Vec3::Z * 41.5).to_array(),
+                    radius_m: 34.,
                     wall_steep: 3.,
                 },
             },

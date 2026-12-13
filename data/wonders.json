@@ -166,14 +166,29 @@
       ]
     }
   },
-  "built_wisps": [
+  "built_sites": [
     {
       "id": "duskhollow_last_reins", "dungeon": "duskhollow_keep",
       "name": "The Last Reins", "plate": "wisp_water",
       "about": "Six pale lights nose the empty stalls. When I drew near, five backed away. The sixth went to the gate and waited there, at just the height of a horse’s eye.",
-      "offset_m": [-15.85, 1.65, -2.0], "reach_m": [0.85, 0.32, 4.1],
-      "lead_m": [-12.0, 1.6, -8.8], "color": [136, 219, 255],
-      "count": 6, "found_m": 3.3, "xp": 180, "seed": 672
+      "kind_name": "Stable wisps",
+      "offset_m": [-15.85, 1.65, -2.0], "found_m": 3.3, "xp": 180,
+      "wisps": {
+        "reach_m": [0.85, 0.32, 4.1], "lead_m": [-12.0, 1.6, -8.8],
+        "color": [136, 219, 255], "count": 6, "seed": 672
+      }
+    },
+    {
+      "id": "duskhollow_last_toast", "dungeon": "duskhollow_keep",
+      "name": "A Toast to the Living", "kind_name": "Spectral feast", "plate": "mirror_pool",
+      "about": "I raised my cup to the empty chairs. Five cups rose to meet it. In the silver at my place I could see a sixth guest, still dripping from the fen.",
+      "offset_m": [1.73, 1.78, 34.0], "found_m": 3.7, "xp": 235
+    },
+    {
+      "id": "duskhollow_unbound", "dungeon": "duskhollow_keep",
+      "name": "The Unbound Index", "kind_name": "Haunted library", "plate": "concord_murals",
+      "about": "Under the bell, leaves torn from the parish register turned in a slow circle. Each bore the name of a child born in the fen. I found the same date of death on every page.",
+      "offset_m": [0.0, 2.45, 53.75], "found_m": 3.15, "xp": 275
     }
   ],
   "places": [

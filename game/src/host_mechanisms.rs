@@ -20,6 +20,11 @@ pub struct BuiltCover {
 }
 
 impl BuiltCover {
+    #[cfg(test)]
+    pub(crate) fn test_path(&self, from: Vec3, to: Vec3) -> Option<Vec<[f32; 2]>> {
+        self.walk.path([from.x,from.z], [to.x,to.z],40_000)
+    }
+
     /// Segment in world coordinates, shared by combat and discovery sight.
     pub(crate) fn blocks(&self, a: Vec3, b: Vec3) -> bool {
         self.walls.blocks(a, b)
@@ -35,6 +40,17 @@ impl BuiltCover {
 
     pub fn new(solids: Vec<SolidBox>, floor_y: f32) -> Self {
         let walk = WalkMap::town(&solids, |_, _| floor_y);
+        Self::from_walk(solids, floor_y, walk)
+    }
+
+    /// A connected stepped floor has one height per cell. Overlapping floors
+    /// retain separate maps, as in the multi-storey carved delves.
+    pub(crate) fn stepped(solids: Vec<SolidBox>, floor_y: f32, floor: impl Fn(f32,f32)->f32) -> Self {
+        let walk = WalkMap::town(&solids, &floor).with_surface(floor);
+        Self::from_walk(solids, floor_y, walk)
+    }
+
+    fn from_walk(solids: Vec<SolidBox>, floor_y: f32, walk: WalkMap) -> Self {
         Self {
             walls: Arc::new(TownCover::new(solids)),
             walk: Arc::new(walk),
@@ -590,7 +606,7 @@ impl Host {
                         b.half.map(|v| v as f32),
                         b.yaw_deg as f32,
                     );
-                    s.stops_feet_at(room.floor).then_some(s)
+                    s.stops_feet_at(room.walk.floor_at(p[0], p[2], room.floor)).then_some(s)
                 });
                 (room.floor, Arc::new(room.walk.with_gates(gates)))
             })
