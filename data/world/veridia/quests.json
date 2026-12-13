@@ -42,6 +42,24 @@
       }
     },
     {
+      "id": "hester_fenn",
+      "name": "Hester Fenn",
+      "title": "Dawnwarden outrider",
+      "people": "human",
+      "body": "f",
+      "town": "wayfarers_rest",
+      "post": "market",
+      "faction": "order_of_the_dawnwarden",
+      "hail": "I led six riders to Duskhollow, {name}. All six came home on foot. Ask me about the [horses] before you take the fen road.",
+      "topics": {
+        "horses": {
+          "say": "We tied them by the stables. When we came back the reins were cut clean through and there were claw marks in the cobbles. I saw a stone wing fold against the east wall. Will you go after the gargoyle?",
+          "offer": "six_empty_saddles",
+          "after": "We found the horses grazing by the crossroads. Now if only I could find the lad who swore those things never moved."
+        }
+      }
+    },
+    {
       "id": "tobin_marsh",
       "name": "Old Tobin Marsh",
       "title": "Miller of the Crossing",
@@ -1200,6 +1218,33 @@
       "back": "Report to Ranger-Captain Aldric Thorne at Oakhaven's gate.",
       "done": "Tracks, old fires, gnawed bones. They camp there, then. Good eyes, {name}. At level 7, ask me about the [Gnollcrag] itself.",
       "emblem": "paw"
+    },
+    {
+      "id": "six_empty_saddles",
+      "title": "Six Empty Saddles",
+      "level": 17,
+      "size": "normal",
+      "giver": "hester_fenn",
+      "faction": "order_of_the_dawnwarden",
+      "requires": { "level": 15 },
+      "summary": "Break the stone guardian of Duskhollow's courtyard.",
+      "offer": "Take the fen road south. Watch the dead on their rounds and draw the gargoyle clear of them.",
+      "steps": [
+        {
+          "kind": "explore",
+          "place": "duskhollow_keep",
+          "text": "Follow the Fen & Blight Road south from Wayfarer's Rest through Hanging-Tree Crossroads to Duskhollow Keep."
+        },
+        {
+          "kind": "kill",
+          "targets": ["stone_gargoyle"],
+          "count": 1,
+          "text": "Enter by the ruined stables west of the gate. Defeat the waking stone gargoyle in the east of the courtyard."
+        }
+      ],
+      "back": "Head north up the fen road to Hester Fenn in the gold cloak at Wayfarer's Rest market.",
+      "done": "You saw it wake too? Good. The masons will have to hear me out this time. Here's your share of the road levy.",
+      "emblem": "tower"
     },
     {
       "id": "the_gnollcrag_mouth",

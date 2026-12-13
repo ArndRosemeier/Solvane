@@ -271,6 +271,7 @@
     "ivory_skeleton": { "models": ["creature_risen_skeleton"] },
     "roadside_skeleton": { "models": ["creature_risen_skeleton", "creature_risen_skeleton_bog"] },
     "drain_skeleton": { "models": ["creature_risen_skeleton_bog"] },
+    "vane_man_at_arms": { "models": ["creature_risen_skeleton_bog"] },
     "bog_stained_skeleton": { "models": ["creature_risen_skeleton_bog"] },
     "sun_bleached_skeleton": { "models": ["creature_risen_skeleton_bleached"] },
     "goblin_scavenger": { "models": ["creature_goblin_scavenger"] },

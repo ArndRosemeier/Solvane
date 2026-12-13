@@ -77,6 +77,31 @@
         }
       ]
     },
+    "duskhollow_keep": {
+      "camps": [
+        {
+          "id": "duskhollow_yard_watch",
+          "name": "The last watch of House Vane",
+          "at": [2146, 1861],
+          "patrol": {
+            "route": [[0, 0], [8, 0]],
+            "pause_s": [4, 8]
+          },
+          "mobs": [
+            { "creature": "vane_man_at_arms", "level": 16 },
+            { "creature": "vane_man_at_arms", "level": 15, "at": [0, 1.8] }
+          ]
+        },
+        {
+          "id": "duskhollow_east_sentinel",
+          "name": "The eastern sentinel",
+          "at": [2158, 1850],
+          "mobs": [
+            { "creature": "stone_gargoyle", "level": 17, "yaw_deg": 225 }
+          ]
+        }
+      ]
+    },
     "gnollcrag_warrens": {
       "camps": [
         {

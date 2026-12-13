@@ -159,6 +159,22 @@
       "hair": "#4a3020",
       "pose": "guard"
     },
+    "hester_fenn": {
+      "wear": [
+        "briefs",
+        "med-gambeson",
+        "med-hose",
+        "med-belt",
+        "medieval-boots",
+        "med-mantle"
+      ],
+      "colours": {
+        "med-gambeson": "#534c43",
+        "med-mantle": "#bf8637"
+      },
+      "hair": "#614033",
+      "pose": "guard"
+    },
     "tobin_marsh": {
       "wear": [
         "briefs",
