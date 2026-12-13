@@ -17,6 +17,7 @@ Clothing references · [Results](clothing/Clothing-results.md) · [Earlier revie
 | 10 | [Engine #356](https://github.com/ArndRosemeier/Engine/issues/356#issuecomment-7638812257) | Cloud Codex · [PR #359](https://github.com/ArndRosemeier/Engine/pull/359) | Ground cache reuse, fewer detail sets sorted, restored close-ups. `0bea25f` passed CI. Paths released. [Benchmark branch](https://github.com/ArndRosemeier/Engine/compare/f93a92c...8defe2b) for later comparison only. |
 
 | 53 | [Engine #406](https://github.com/ArndRosemeier/Engine/issues/406) · [Solvane #419](https://github.com/ArndRosemeier/Solvane/issues/419) | Local Astra | codex/occupied-yards @ Engine 109b64f, Solvane a10523fe · yard spans, livestock checks, Engine pins, lockfiles, release metadata. |
+| 54 | [Solvane #420](https://github.com/ArndRosemeier/Solvane/issues/420) | Local Astra | codex/early-weapons @ a10523fe · rules gear and loot, first steps tests, VERSION and CHANGELOG.md sequenced with #419. |
 **Shared release files.** Fetch main before each landing. Coordinate VERSION, CHANGELOG.md, pins and lockfiles on the relevant issues.
 
 ## Working together
