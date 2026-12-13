@@ -14,7 +14,7 @@
       "max": 80,
       "max_per_level": 6,
       "starts_full": true,
-      "regen_combat_pct": 0.032,
+      "regen_combat_pct": 0.016,
       "regen_rest_pct": 0.04
     }
   ],
@@ -89,7 +89,7 @@
       "effects": {
         "summon": "fire_elemental"
       },
-      "note": "Retaliates against melee attacks and hurls bursts of flame."
+      "note": "A fragile caster with a permanent Flame Barbs shield. Direct weapon hits burn the attacker. Hurls bursts of flame."
     },
     {
       "id": "summon_air_elemental",

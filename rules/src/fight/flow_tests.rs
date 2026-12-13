@@ -327,6 +327,37 @@ fn diminishing_returns_limit_repeated_wizard_roots() {
 }
 
 #[test]
+fn near_full_mana_cannot_refund_a_mind_fracture_during_the_next_cast() {
+    let r = rules();
+    let mut f = Fight::new(r, 13, r.combat.tick);
+    let gear = r.worn_gear("enchanter", &[], false).unwrap();
+    let sheet = r
+        .player_sheet_with("enchanter", "sylvan", 5, &gear, "normal")
+        .unwrap();
+    let p = f.add_unit(sheet, Side::Players, 0.);
+    f.engage();
+    let max = f.pool_max(p, Resource::Mana);
+    let spell = f
+        .unit(p)
+        .sheet()
+        .abilities
+        .iter()
+        .find(|a| a.id == "mind_fracture")
+        .unwrap();
+    let paid = f.cost_value(p, spell, &spell.costs[0]);
+    let ticks = (spell.cast / r.combat.tick).round() as usize;
+    f.change_pool(p, Resource::Mana, -paid);
+    for _ in 0..ticks {
+        f.regen(p);
+    }
+    let refund = f.unit(p).pool(Resource::Mana) - (max - paid);
+    assert!(
+        refund > 0. && refund < paid * 0.5,
+        "refund {refund} of {paid}"
+    );
+}
+
+#[test]
 fn every_class_spends_reserves_and_passive_pools_slow_down_together() {
     let r = rules();
     let mut seen = Vec::new();
@@ -338,6 +369,13 @@ fn every_class_spends_reserves_and_passive_pools_slow_down_together() {
             "{class}"
         );
         for p in &def.pools {
+            if p.resource == Resource::Mana {
+                let peak =
+                    |max| Recovery::new(p, max, 1., &r.combat, Some(1), false).per_second(max, max);
+                let expected = if class == "bard" { 1.1 } else { 1.6 };
+                assert!((peak(100.) - expected).abs() < 0.001, "{class}");
+                assert!((peak(1000.) - 4.).abs() < 0.001, "{class}");
+            }
             let max = p.max;
             for level in [Some(1), None] {
                 let rate = Recovery::new(p, max, 1., &r.combat, level, false);

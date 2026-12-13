@@ -471,6 +471,26 @@ fn elemental_bolt_uses_the_casters_own_pet_type() {
 }
 
 #[test]
+fn unaugmented_summons_have_role_specific_health_at_their_early_levels() {
+    for (class, kind, level, hp) in [
+        ("magician", "earth_elemental", 5, 539.),
+        ("magician", "air_elemental", 5, 360.),
+        ("magician", "water_elemental", 5, 340.),
+        ("magician", "fire_elemental", 5, 200.),
+        ("necromancer", "bone_servant", 5, 300.),
+        ("enchanter", "mirror_thrall", 5, 250.),
+        ("shaman", "spirit_wolf", 16, 616.),
+        ("shadowknight", "bone_vanguard", 16, 470.),
+    ] {
+        let mut f = Fight::new(rules(), 7, 0.05);
+        let owner = f.add_unit(player(class, "human", level), Side::Players, 0.);
+        let pet = f.restore_pet(owner, kind).unwrap();
+        assert!((f.max_hp(pet) - hp).abs() < 1., "{kind}: {}", f.max_hp(pet));
+        assert_eq!(f.unit(pet).hp(), f.max_hp(pet));
+    }
+}
+
+#[test]
 fn elemental_roles_taunt_reflect_interrupt_and_strike() {
     struct Hill;
     impl Space for Hill {
@@ -509,6 +529,7 @@ fn elemental_roles_taunt_reflect_interrupt_and_strike() {
     assert!(f.unit(fire).cooldown_left("flame_burst", f.time()) > 0.);
     f.set_pos(foe, [1., 0., 0.]);
     f.set_target(foe, fire);
+    let before = f.unit(foe).hp();
     for _ in 0..5 {
         f.auto_attack(foe);
         if f.unit(fire).metrics.procs.contains_key("flame_barbs") {
@@ -517,6 +538,8 @@ fn elemental_roles_taunt_reflect_interrupt_and_strike() {
         f.t += 4.;
     }
     assert!(f.unit(fire).metrics.procs.contains_key("flame_barbs"));
+    // No outgoing action by Fire during these swings. The shield itself must hurt the attacker.
+    assert!(f.unit(foe).hp() < before);
     f.lay_dead(fire);
     let air = f.restore_pet(owner, "air_elemental").unwrap();
     for _ in 0..5 {
