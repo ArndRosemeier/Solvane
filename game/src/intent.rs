@@ -107,6 +107,8 @@ pub enum Intent {
     Pet(solvane_rules::fight::PetCommand),
     /// Toggle meditation for the sending player.
     Meditate,
+    /// A fixed dungeon fixture. Only the host knows its position, cost and contents.
+    Interact(String),
 }
 
 /// The cheat menu's switches and deeds (Ctrl+Shift+F12, `game/src/cheat_ui.rs`).

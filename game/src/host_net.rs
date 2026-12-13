@@ -163,6 +163,8 @@ pub struct WorldSnap {
     pub seen: Vec<(UnitId, Seen)>,
     pub corpses: Vec<(UnitId, Vec<Corpse>)>,
     pub doorways: Vec<Doorway>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub opened_fixtures: Vec<String>,
     /// The world clock (seconds of world time), for the sky.
     pub clock_s: f64,
 }
@@ -193,6 +195,9 @@ pub struct NetTick {
     pub forward: Vec<(PlayerId, f32)>,
     #[serde(rename = "c", default, skip_serializing_if = "Vec::is_empty")]
     pub corpses: Vec<(UnitId, Option<Vec<Corpse>>)>,
+    /// Opening a fixture is monotonic. Live peers never close one on an occupant.
+    #[serde(rename = "o", default, skip_serializing_if = "Vec::is_empty")]
+    pub opened_fixtures: Vec<String>,
     /// The world clock, about once a second.
     #[serde(rename = "k", default, skip_serializing_if = "Option::is_none")]
     pub clock_s: Option<f64>,
@@ -257,6 +262,7 @@ pub struct Publisher {
     players: BTreeMap<PlayerId, AvatarNet>,
     corpses: BTreeMap<UnitId, Vec<Corpse>>,
     clock_sent: Option<u64>,
+    fixtures_sent: usize,
     /// Bytes sent so far in each part of the ticks (`ev`, `u`, `s`, ...),
     /// and in snapshots (`snap`): where the bandwidth goes.
     pub parts: BTreeMap<&'static str, u64>,
@@ -291,6 +297,7 @@ impl Publisher {
             .collect();
         self.corpses = host.corpses.clone();
         self.clock_sent = Some(host.tick);
+        self.fixtures_sent = host.opened_fixtures().len();
         let snap = WorldSnap {
             tick: host.tick,
             fight_s: host.fight.time(),
@@ -299,6 +306,7 @@ impl Publisher {
             seen,
             corpses: host.corpses.iter().map(|(u, c)| (*u, c.clone())).collect(),
             doorways: host.doorways.clone(),
+            opened_fixtures: host.opened_fixtures().to_vec(),
             clock_s,
         };
         self.count("snap", &snap);
@@ -315,6 +323,10 @@ impl Publisher {
             ..NetTick::default()
         };
         let n = host.fight.units().len();
+        let opened = host.opened_fixtures();
+        t.opened_fixtures
+            .extend_from_slice(opened.get(self.fixtures_sent..).unwrap_or(opened));
+        self.fixtures_sent = opened.len();
         for u in self.born..n {
             t.born.push(host.born_of(u));
         }
@@ -557,6 +569,7 @@ impl Host {
         }
         h.corpses = snap.corpses.iter().cloned().collect();
         h.doorways = snap.doorways.clone();
+        h.restore_fixtures(&snap.opened_fixtures);
         h.next_doorway = snap.doorways.iter().map(|d| d.id + 1).max().unwrap_or(1);
         let _ = h.fight.take_events();
         h.events.clear();
@@ -681,6 +694,7 @@ impl Host {
             return Err("only a guest's copy takes the host's ticks".into());
         }
         self.tick = t.tick;
+        self.restore_fixtures(&t.opened_fixtures);
         self.fight.set_time(t.fight_s);
         let seen: BTreeMap<UnitId, Seen> = t.seen.iter().copied().collect();
         for (w, f) in &t.forward {

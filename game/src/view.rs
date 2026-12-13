@@ -771,6 +771,9 @@ pub fn log_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, Tone)>
                 Tone::Reward,
             ));
         }
+        Event::CacheLooted { who: w, name } if *w == who => {
+            return Some((format!("You loot {name}"), Tone::Reward));
+        }
         Event::Looted {
             who: w,
             coin,

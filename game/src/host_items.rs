@@ -20,6 +20,21 @@ use solvane_rules::save::CharacterSave;
 use solvane_rules::{Rules, Sheet, UnitId};
 use std::collections::BTreeSet;
 
+/// Shared transfer for loot taken from either a body or a world fixture.
+/// A failed take leaves the source available. A new bag goes on the back if possible.
+pub(super) fn take_loot(
+    rules: &Rules,
+    inventory: &mut Inventory,
+    thing: Thing,
+    count: u32,
+) -> Result<(), solvane_rules::inventory::Refusal> {
+    let done = inventory.apply(rules, ItemOp::Take { thing, count })?;
+    if let Some(id) = done.added {
+        inventory.wear_bag(rules, id);
+    }
+    Ok(())
+}
+
 /// Seeded bosses collected by one character. Mutate only via Host::loot on a successful take.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub(crate) struct BossRewards(BTreeSet<String>);
@@ -416,18 +431,8 @@ impl Host {
                 continue;
             }
             let name = thing.name().to_string();
-            match p.inventory.apply(
-                self.rules,
-                ItemOp::Take {
-                    thing: thing.clone(),
-                    count: n,
-                },
-            ) {
-                Ok(done) => {
-                    // A looted bag goes onto the back when a bag slot is free.
-                    if let Some(id) = done.added {
-                        p.inventory.wear_bag(self.rules, id);
-                    }
+            match take_loot(self.rules, &mut p.inventory, thing.clone(), n) {
+                Ok(()) => {
                     // A full bag, a disconnect or a fading corpse must never
                     // consume the first reward. Only a successful transfer does.
                     if m.boss && thing.gear().is_some_and(|item| item.seeded.is_some()) {

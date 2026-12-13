@@ -212,12 +212,17 @@ impl TradeUi {
 
     /// The hint over a vendor in reach while the window is shut.
     pub fn hint(&self, frame: &Frame, name: &str) {
+        self.action_hint(frame, &self.key, &format!("Trade with {name}"));
+    }
+
+    /// The same position and key treatment for the current contextual action.
+    pub fn action_hint(&self, frame: &Frame, key: &str, action: &str) {
         let ui = frame.ui.skin(&self.skin, frame.time).design_height(900.0);
         let size = ui.size();
         ui.label(
             pos2(size.x * 0.5, size.y - 190.0),
             Align2::CENTER_CENTER,
-            &format!("{}  Trade with {name}", self.key),
+            &format!("{key}  {action}"),
             "tip",
         );
     }

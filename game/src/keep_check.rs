@@ -1,0 +1,137 @@
+//! SOLVANE_DEMO=keep python <Engine>/tools/verify.py solvane_game --manifest-path Cargo.toml --frames 2300
+//! Start outside the portcullis. Walk the actual controller, no warps or jumps.
+use super::*;
+
+pub(super) struct Walk {
+    origin: Vec2,
+    court_y: f32,
+    leg: usize,
+    elapsed: f32,
+    start: f32,
+    blocked: f32,
+    done: bool,
+}
+
+impl Walk {
+    pub fn new(land: &solvane_areas::continent::Continent) -> EngineResult<Self> {
+        let p = land
+            .map
+            .places
+            .iter()
+            .find(|p| p.id == solvane_game::dungeon::keep::SITE)
+            .ok_or_else(|| bad("missing Keep"))?;
+        Ok(Self {
+            origin: Vec2::from(p.at),
+            court_y: land.height(p.at[0], p.at[1]),
+            leg: 0,
+            elapsed: 0.,
+            start: 0.,
+            blocked: 0.,
+            done: false,
+        })
+    }
+
+    pub fn start(&self) -> [f32; 2] {
+        (self.origin - Vec2::Y * 23.).to_array()
+    }
+
+    pub fn step(&mut self, world: &mut World, host: &mut Host, who: PlayerId, dt: f32) {
+        if self.done {
+            return;
+        }
+        self.elapsed += dt;
+        if self.elapsed < 2. {
+            return;
+        }
+        let [x, y, z] = host.player(who).unwrap().feet;
+        let here = Vec2::new(x, z) - self.origin;
+        let goals = [
+            [0., -7.],
+            [0., -15.],
+            [-12., -15.],
+            [-13.05, -1.65],
+            [0., 0.],
+            [11., 7.],
+            [11., 15.9],
+            [11., 7.],
+            [3., -3.1],
+            [0., -3.1],
+            [0., -15.],
+        ];
+        let delta = Vec2::from(goals[self.leg]) - here;
+        let mut arrived = delta.length() < 0.42;
+        let mut valid = self.elapsed - self.start < 9.;
+        if self.leg == 0 {
+            valid &= here.y < -10.;
+            if (-11. ..-10.).contains(&here.y) {
+                self.blocked += dt;
+            }
+            arrived = self.blocked > 0.6;
+        }
+        if arrived && self.leg == 4 {
+            let found = host
+                .player(who)
+                .unwrap()
+                .kit
+                .discovered
+                .contains("duskhollow_last_reins");
+            world.check("the stable wisps enter the Wonders book", found);
+            valid &= found;
+        }
+        if arrived && self.leg == 6 {
+            world.report("keep_gallery_rise_m", y - self.court_y);
+            valid &= (y - self.court_y - 2.4).abs() < 0.12;
+        }
+        if arrived && self.leg == 7 {
+            valid &= (y - self.court_y).abs() < 0.35;
+        }
+        if arrived && self.leg == 8 {
+            if let Some(id) = host.near_mechanism(who).map(str::to_owned) {
+                host.apply_intent(who, Intent::Interact(id.clone()));
+                valid &= host.mechanism_open(&id);
+            } else {
+                valid = false;
+            }
+        }
+        if arrived || !valid {
+            println!(
+                "keep leg {} at {x},{y},{z} elapsed {} valid {valid}",
+                self.leg, self.elapsed
+            );
+            self.start = self.elapsed;
+            self.leg += 1;
+        }
+        world.report("keep_legs", self.leg as u32);
+        world.report("keep_blocked_s", self.blocked);
+        if !valid || self.leg == goals.len() {
+            self.done = true;
+            world.check(
+                "the bars stop the player, who opens them from the court and returns",
+                valid && self.leg == goals.len(),
+            );
+            host.apply_intent(
+                who,
+                Intent::Move {
+                    forward: 0.,
+                    right: 0.,
+                },
+            );
+            world.request_exit();
+        } else {
+            let d = Vec2::from(goals[self.leg]) - here;
+            host.apply_intent(
+                who,
+                Intent::Face {
+                    yaw_deg: d.x.atan2(d.y).to_degrees(),
+                },
+            );
+            host.apply_intent(
+                who,
+                Intent::Move {
+                    forward: 1.,
+                    right: 0.,
+                },
+            );
+        }
+    }
+}

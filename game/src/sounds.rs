@@ -934,6 +934,10 @@ impl SoundBook {
                     None => ui("loot_open"),
                 });
             }
+            Event::CacheLooted { who, .. } if *who == own => {
+                out.push(ui("loot_open"));
+                out.push(ui("item_pick").after(0.12));
+            }
             Event::Looted {
                 who, coin, things, ..
             } if *who == own => {

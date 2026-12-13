@@ -25,6 +25,7 @@ mod companions;
 mod pets;
 mod spell_check;
 mod harbour_check;
+mod keep_check;
 mod hollow_check;
 use engine::prelude::*;
 use engine::ui_skin::ButtonKind;
@@ -1578,6 +1579,8 @@ fn prepare_play(
     let mut camps = encounters
         .camps("suncoast_patch", rules, &looks)
         .map_err(bad)?;
+    use solvane_game::dungeon::keep;
+    camps.extend(encounters.camps(keep::SITE, rules, &looks).map_err(bad)?);
     // Every dungeon's camps (encounters.json maps by dungeon id).
     for w in &base_continent.dungeons {
         camps.extend(encounters.dungeon_camps(w, rules, &looks).map_err(bad)?);
@@ -1645,6 +1648,11 @@ fn prepare_play(
     )
     .with_continent(area.map.continent.clone())
     .with_world_map(world_map.clone());
+    let keep_plan = keep::Plan::prepare(&continent)?;
+    let keep_rules = keep_plan.rules();
+    let mut keep_plan = Some(keep_plan);
+    keep_rules.install(&mut host).map_err(bad)?;
+    let mut gatehouse = None;
     // Way-Spires and Star-Circles: the travel nodes the portal spells go to.
     let portal_looks =
         PortalLooks::load(&root().join("../data/looks/portals.json")).map_err(bad)?;
@@ -1683,9 +1691,10 @@ fn prepare_play(
         solvane_game::wonders::WondersFile::load(&root().join("../data")).map_err(bad)?;
     let wonders_job = {
         let file = wonders_file.clone();
+        let built = keep_rules.clone();
         let warrens = continent.dungeons.clone();
         engine::parallel::spawn_background("wonders", move || {
-            solvane_game::wonders::prepare(&file, &warrens)
+            solvane_game::wonders::prepare(&file, &warrens)?.with_built_site(&file, &built)
         })
         .map_err(|e| bad(format!("wonders thread: {e}")))?
     };
@@ -2244,6 +2253,13 @@ fn prepare_play(
         (start.at, start.yaw_deg) = walk.start();
         start_floor = None;
     }
+    let mut keep_walk = (setting("SOLVANE_DEMO").as_deref() == Some("keep"))
+        .then(|| keep_check::Walk::new(&continent)).transpose()?;
+    if let Some(walk) = &keep_walk {
+        start.at = walk.start();
+        start.yaw_deg = 0.;
+        start_floor = None;
+    }
     startup_mark("start spot");
     let feet0 = Vec3::new(
         start.at[0],
@@ -2332,7 +2348,7 @@ fn prepare_play(
     }
     // A camp shot watches the camp go about its life: the waiting player
     // walks past unnoticed (the cheat Aggro Off), so nothing near comes for it.
-    if !joining && (camp_shot.is_some() || hollow_walk.is_some()) {
+    if !joining && (camp_shot.is_some() || hollow_walk.is_some() || keep_walk.is_some()) {
         host.apply_intent(who, Intent::Cheat(Cheat::AggroOff(true)));
     }
     // The character's look: its people's base, face sliders and height.
@@ -2588,6 +2604,7 @@ fn prepare_play(
     // Co-op (alpha M6): the session, and for the co-op demos a peer in this process.
     let mut relay = net::Relay::new();
     let make = {
+        let keep_rules = keep_rules.clone();
         let map_towns = map_towns.clone();
         let area = area.clone();
         let continent = continent.clone();
@@ -2606,7 +2623,10 @@ fn prepare_play(
                 snap,
                 me,
             )
-            .map(|h| h.with_world_map(world_map.clone()))
+            .and_then(|mut h| {
+                keep_rules.install(&mut h)?;
+                Ok(h.with_world_map(world_map.clone()))
+            })
         }
     };
     let stand_in = {
@@ -2850,6 +2870,7 @@ fn prepare_play(
     let mut session = if let Some(camps) = demo_host_camps {
         // The host's world runs here without a screen; this screen joins it.
         let mut h = stand_in().with_continent(area.map.continent.clone());
+        keep_rules.install(&mut h).map_err(bad)?;
         h.set_travel_nodes(host.travel_nodes().to_vec());
         solvane_game::camps::spawn(
             &mut h,
@@ -3175,6 +3196,12 @@ fn prepare_play(
                 let (x, z) = (node.at[0], node.at[1]);
                 sounds.add_emitter("travel_node", Vec3::new(x, continent.height(x, z) + 1.5, z));
             }
+            if let Some(plan) = keep_plan.take() {
+                for &fire in plan.fires() {
+                    sounds.add_emitter("campfire", fire);
+                }
+                gatehouse = Some(plan.spawn(world, &host)?);
+            }
             // The dungeons' own lights, dressing and still pools (the rock is the land's).
             let (mut lamps, mut props) = (0, 0);
             for ((w, looks), models) in (continent.dungeons.iter())
@@ -3338,6 +3365,7 @@ fn prepare_play(
             if demo
                 && hollow_walk.is_none()
                 && harbour_walk.is_none()
+                && keep_walk.is_none()
                 && !spell_demo
                 && !summon_demo
                 && !items_demo
@@ -3408,6 +3436,9 @@ fn prepare_play(
         }
         world.report("coop_code", coop_code.clone().unwrap_or_default());
         world.report("friends_joined", friends_joined);
+        if let Some(ref mut site) = gatehouse {
+            site.sync(world, &host)?;
+        }
         parts.mark(world, "intents and rules");
         // The sky and regional weather follow the world clock.
         if let Some(mut sky) = world.physical_sky() {
@@ -3575,9 +3606,18 @@ fn prepare_play(
                 trade_ui.close();
                 quest_ui.close_talk();
             }
-            // By another player (and no townsperson), the talk key asks them to trade.
-            let player_near = talk_near
-                .is_none()
+            // A fixed mechanism takes priority over a player trade or pocket inscription.
+            let fixture = talk_near.is_none() && host.near_mechanism(who).is_some();
+            if fixture && !inv_ui.open && !map_ui.open && !quest_ui.open()
+                && trade_ui.open().is_none() && trade_ui.bank_open().is_none()
+                && service_ui.open().is_none() && host.exchange(who).is_none()
+                && frame.input.pressed(keys.get(Action::Talk)) && !frame.ui.ctx().wants_keyboard_input()
+            {
+                if let Some(id) = host.near_mechanism(who).map(str::to_owned) {
+                    session.act(&mut host, who, Intent::Interact(id));
+                }
+            }
+            let player_near = (talk_near.is_none() && !fixture)
                 .then(|| player_near(&host, who))
                 .flatten();
             if let Some(i) = trade_ui.exchange_keys(
@@ -3609,7 +3649,7 @@ fn prepare_play(
                     frame.ui.ctx(),
                     [me_xz.x, me_xz.z],
                     inspect_near,
-                    talk_near.is_some(),
+                    talk_near.is_some() || fixture,
                     keys.get(Action::Talk),
                     now,
                 );
@@ -4388,6 +4428,11 @@ fn prepare_play(
                     quest_ui.show_faction(id);
                     faction_opened = true;
                 }
+            }
+        }
+        if let Some(walk) = &mut keep_walk {
+            if !arrival.waiting() {
+                walk.step(world, &mut host, who, frame.dt);
             }
         }
         if let Some(walk) = &mut harbour_walk {
@@ -5690,7 +5735,7 @@ fn prepare_play(
                 trade_ui.hint(frame, &p.name);
             }
         } else if let (Some(p), None, false) = (
-            talk_near.is_none().then(|| player_near(&host, who)).flatten(),
+            (talk_near.is_none() && host.near_mechanism(who).is_none()).then(|| player_near(&host, who)).flatten(),
             &exchange,
             inv_ui.open,
         ) {
@@ -5767,7 +5812,11 @@ fn prepare_play(
                 let inspect_near = pocket_world
                     .as_ref()
                     .and_then(|pw| pw.inspect_near([feet.x, feet.z]));
-                pocket_inspect.draw(frame, inspect_near, talk_near.is_some());
+                let hint = talk_near.is_none().then(|| host.mechanism_hint(who)).flatten();
+                if let Some(action) = hint {
+                    trade_ui.action_hint(frame, keys.get(Action::Talk).as_str(), action);
+                }
+                pocket_inspect.draw(frame, inspect_near, talk_near.is_some() || hint.is_some());
             }
         }
         if let Some(p) = host.player(who).filter(|_| !inv_ui.open) {

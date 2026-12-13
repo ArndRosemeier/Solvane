@@ -30,6 +30,27 @@ pub struct WondersFile {
     pub note: String,
     pub kinds: BTreeMap<String, WonderKind>,
     pub places: Vec<WonderPlace>,
+    #[serde(default)]
+    built_wisps: Vec<BuiltWisps>,
+}
+
+/// A stable, built room already has floors. Distances are local metres.
+#[derive(Deserialize, Clone, Debug)]
+#[serde(deny_unknown_fields)]
+struct BuiltWisps {
+    id: String,
+    dungeon: String,
+    name: String,
+    plate: String,
+    about: String,
+    offset_m: [f32; 3],
+    reach_m: [f32; 3],
+    lead_m: [f32; 3],
+    color: [u8; 3],
+    count: u32,
+    found_m: f32,
+    xp: f32,
+    seed: u64,
 }
 
 /// A kind of wonder: its name, its page in the book, its reward and parts.
@@ -140,6 +161,17 @@ impl WondersFile {
             }
             if !ids.insert(&pl.id) {
                 return Err(format!("wonders.json: {} twice", pl.id));
+            }
+        }
+        for pl in &f.built_wisps {
+            if !ids.insert(&pl.id)
+                || !f.kinds.contains_key(&pl.plate)
+                || pl.count == 0
+                || pl.found_m <= 0.
+                || pl.xp < 0.
+                || pl.reach_m.iter().any(|r| *r <= 0.)
+            {
+                return Err(format!("invalid built Wonder {}", pl.id));
             }
         }
         Ok(f)
@@ -270,12 +302,54 @@ pub struct Site {
 /// Everything built for the wonders, with no world yet (Send).
 pub struct PreparedWonders {
     sites: Vec<Site>,
+    built: BTreeMap<String, crate::host::BuiltCover>,
     swarms: Vec<PreparedSwarm>,
     ceilings: Vec<PreparedCeiling>,
     /// Meshes and where they stand; with a vein pulse look when a vein.
     meshes: Vec<(Mesh, Vec<Place>, Option<VeinLook>)>,
     lamps: Vec<Lamp>,
     motes: Vec<ParticleEmitter>,
+}
+
+impl PreparedWonders {
+    /// Register the actual walls used for combat. A light on the other side
+    /// of a wall must not grant a discovery.
+    pub fn with_built_site(
+        mut self,
+        file: &WondersFile,
+        site: &crate::dungeon::keep::SiteRules,
+    ) -> Result<Self, String> {
+        let (origin, cover) = site.wonder_frame();
+        let id = crate::dungeon::keep::SITE;
+        for w in &file.built_wisps {
+            if w.dungeon != id {
+                return Err(format!("unknown built dungeon {}", w.dungeon));
+            }
+            let centre = origin + Vec3::from_array(w.offset_m);
+            let swarm = Swarm::new(Drifter::Wisp, centre)
+                .look(LivingLook::wisp(col(w.color)))
+                .reach(Vec3::from_array(w.reach_m))
+                .count(w.count)
+                .lamps(w.count.min(2))
+                .seed(w.seed)
+                .lead_to(Some(origin + Vec3::from_array(w.lead_m)));
+            self.swarms
+                .push(swarm.prepare().map_err(|e| e.to_string())?);
+            self.sites.push(Site {
+                id: w.id.clone(),
+                name: w.name.clone(),
+                kind: w.plate.clone(),
+                kind_name: "Stable wisps".into(),
+                about: w.about.clone(),
+                xp: w.xp,
+                dungeon: w.dungeon.clone(),
+                centre,
+                found_m: w.found_m,
+            });
+        }
+        self.built.insert(id.into(), cover);
+        Ok(self)
+    }
 }
 
 fn rng(seed: u64) -> impl FnMut() -> f32 {
@@ -293,6 +367,7 @@ fn rng(seed: u64) -> impl FnMut() -> f32 {
 pub fn prepare(file: &WondersFile, warrens: &[Arc<Warren>]) -> Result<PreparedWonders, String> {
     let mut out = PreparedWonders {
         sites: vec![],
+        built: BTreeMap::new(),
         swarms: vec![],
         ceilings: vec![],
         meshes: vec![],
@@ -600,6 +675,7 @@ fn floor_spots(
 /// The wonders in the world.
 pub struct Wonders {
     pub sites: Vec<Site>,
+    built: BTreeMap<String, crate::host::BuiltCover>,
     lights: LivingLights,
     warrens: Vec<Arc<Warren>>,
 }
@@ -644,6 +720,7 @@ impl Wonders {
         }
         Ok(Wonders {
             sites: prepared.sites,
+            built: prepared.built,
             lights,
             warrens,
         })
@@ -663,7 +740,10 @@ impl Wonders {
         dt: f32,
     ) -> EngineResult<()> {
         let warrens = &self.warrens;
-        let air = |p: Vec3| warrens.iter().any(|w| air_in(w, p, 0.35));
+        let air = |p: Vec3| {
+            self.built.values().any(|b| b.air_at(p, 0.35))
+                || warrens.iter().any(|w| air_in(w, p, 0.35))
+        };
         self.lights.update(world, &air, focus, movers, dt)
     }
 
@@ -674,6 +754,9 @@ impl Wonders {
             .iter()
             .filter(|s| !known.contains(&s.id) && s.centre.distance(eye) <= s.found_m)
             .filter(|s| {
+                if let Some(cover) = self.built.get(&s.dungeon) {
+                    return !cover.blocks(eye, s.centre);
+                }
                 self.warrens
                     .iter()
                     .find(|w| w.id() == s.dungeon)

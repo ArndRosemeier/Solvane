@@ -230,6 +230,7 @@ struct PreparedCover {
 /// demand: the same plan draws the town ([`NearTowns`]) and paints its
 /// streets and fields into the streamed ground ([`MapTowns::paint`]).
 pub struct MapTowns {
+    pub(crate) keep: Option<crate::dungeon::keep::Site>,
     land: Arc<Continent>,
     towns: Vec<MapTown>,
     // Mutate only via MapTowns::new. Most body queries are far from a port.
@@ -265,6 +266,7 @@ impl MapTowns {
             .filter_map(|(k, t)| land.map.places[t.place].harbour.is_some().then_some(k))
             .collect();
         MapTowns {
+            keep: crate::dungeon::keep::Site::find(&land),
             ports,
             land,
             towns,

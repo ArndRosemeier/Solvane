@@ -109,6 +109,36 @@ fn a_kill_quest_runs_from_hail_to_hand_in() {
 }
 
 #[test]
+#[ignore = "slow: loads the full rules and Veridia quest book"]
+fn six_empty_saddles_rewards_the_guardian_after_the_approach_once() {
+    let (r, b) = (rules(), book());
+    let mut log = QuestLog::default();
+    let giver = "hester_fenn";
+    let quest = "six_empty_saddles";
+    assert_eq!(b.person(giver).unwrap().town, "wayfarers_rest");
+    assert_eq!(b.can_take(&log, quest, 14), Err(QuestRefusal::TooLow(15)));
+    let offer = b.say(r, &mut log, giver, "horses", &me(15)).unwrap();
+    assert_eq!(offer.offer.as_deref(), Some(quest));
+    b.accept(&mut log, quest, 15).unwrap();
+
+    assert!(b.on_kill(&mut log, "stone_gargoyle").is_empty());
+    b.on_reach(&mut log, "duskhollow_keep");
+    assert!(b.on_kill(&mut log, "vane_man_at_arms").is_empty());
+    b.on_kill(&mut log, "stone_gargoyle");
+    let done = b.hail(r, &mut log, giver, &me(15)).unwrap();
+    let Some(News::Completed { reward, .. }) = done.news.first() else {
+        panic!("no reward from Hester: {done:?}");
+    };
+    assert!(reward.xp > 0.0 && reward.coin > 0);
+    assert!(reward
+        .standing
+        .iter()
+        .any(|(f, a)| f == "order_of_the_dawnwarden" && *a > 0.0));
+    assert!(log.done.contains(quest));
+    assert!(b.can_take(&log, quest, 15).is_err());
+}
+
+#[test]
 fn a_quest_thing_drops_only_for_its_step_and_counts_in_the_bags() {
     let b = book();
     let mut log = QuestLog::default();

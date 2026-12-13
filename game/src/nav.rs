@@ -25,7 +25,9 @@ pub struct WalkMap {
     min: [f32; 2],
     nx: usize,
     nz: usize,
-    blocked: Vec<bool>,
+    blocked: Arc<Vec<bool>>,
+    /// Short sorted overlay on immutable terrain. Mutate only via with_gates.
+    gate_cells: Vec<usize>,
 }
 
 impl WalkMap {
@@ -69,6 +71,30 @@ impl WalkMap {
     /// The same round walker and solid as World::slide, plus room for
     /// small deviations between cell centres.
     pub(crate) fn block_solid(&mut self, wall: &engine::solids::Solid) {
+        self.raster(wall, |m, i| Arc::make_mut(&mut m.blocked)[i] = true);
+    }
+
+    /// The large static grid stays shared. Re-rasterize only the closed leaves.
+    pub(crate) fn with_gates(&self, gates: impl Iterator<Item = engine::solids::Solid>) -> Self {
+        let mut m = Self {
+            min: self.min,
+            nx: self.nx,
+            nz: self.nz,
+            blocked: self.blocked.clone(),
+            gate_cells: vec![],
+        };
+        for gate in gates {
+            m.raster(&gate, |m, i| m.gate_cells.push(i));
+        }
+        m.gate_cells.sort_unstable();
+        m
+    }
+
+    fn occupied(&self, i: usize) -> bool {
+        self.blocked[i] || self.gate_cells.binary_search(&i).is_ok()
+    }
+
+    fn raster(&mut self, wall: &engine::solids::Solid, mark: impl Fn(&mut Self, usize)) {
         use engine::glam::Vec2;
         let r = crate::land::BODY_RADIUS_M + 0.1;
         let (a, b) = wall.bounds_xz();
@@ -77,7 +103,7 @@ impl WalkMap {
         for j in j0..=j1 {
             for i in i0..=i1 {
                 if wall.push_out(Vec2::from(self.centre(i, j)), r).is_some() {
-                    self.blocked[j * self.nx + i] = true;
+                    mark(self, j * self.nx + i);
                 }
             }
         }
@@ -92,7 +118,8 @@ impl WalkMap {
             min: [rect[0], rect[1]],
             nx,
             nz,
-            blocked: vec![false; nx * nz],
+            blocked: Arc::new(vec![false; nx * nz]),
+            gate_cells: vec![],
         };
         for p in area.all_pieces() {
             let Some(def) = area.parts.parts.get(&p.part) else {
@@ -118,7 +145,8 @@ impl WalkMap {
             min: [rect[0], rect[1]],
             nx,
             nz,
-            blocked: vec![false; nx * nz],
+            blocked: Arc::new(vec![false; nx * nz]),
+            gate_cells: vec![],
         }
     }
 
@@ -136,7 +164,7 @@ impl WalkMap {
                 let lx = dx * c - dz * s;
                 let lz = dx * s + dz * c;
                 if lx.abs() <= half[0] && lz.abs() <= half[1] {
-                    self.blocked[j * self.nx + i] = true;
+                    Arc::make_mut(&mut self.blocked)[j * self.nx + i] = true;
                 }
             }
         }
@@ -190,7 +218,7 @@ impl WalkMap {
     pub fn open_at(&mut self, x: f32, z: f32) {
         if self.inside(x, z) {
             let (i, j) = self.cell(x, z);
-            self.blocked[j * self.nx + i] = false;
+            Arc::make_mut(&mut self.blocked)[j * self.nx + i] = false;
         }
     }
 
@@ -200,7 +228,7 @@ impl WalkMap {
             return false;
         }
         let (i, j) = self.cell(x, z);
-        self.blocked[j * self.nx + i]
+        self.occupied(j * self.nx + i)
     }
 
     /// Can one walk straight from `a` to `b`?
@@ -225,7 +253,7 @@ impl WalkMap {
                     continue;
                 }
                 let (i, j) = (i as usize, j as usize);
-                if self.blocked[j * self.nx + i] {
+                if self.occupied(j * self.nx + i) {
                     continue;
                 }
                 let d = di * di + dj * dj;
@@ -308,14 +336,14 @@ impl WalkMap {
                 }
                 let n = (ni as usize, nj as usize);
                 let k = idx(n);
-                if self.blocked[k] {
+                if self.occupied(k) {
                     continue;
                 }
                 // No cutting corners between two blocked cells.
                 if di != 0
                     && dj != 0
-                    && (self.blocked[j * self.nx + ni as usize]
-                        || self.blocked[nj as usize * self.nx + i])
+                    && (self.occupied(j * self.nx + ni as usize)
+                        || self.occupied(nj as usize * self.nx + i))
                 {
                     continue;
                 }
@@ -396,6 +424,7 @@ struct Detour {
 #[derive(Default)]
 pub(crate) struct Routes {
     field: Option<Arc<WalkMap>>,
+    built: Vec<(f32, Arc<WalkMap>)>,
     towns: Option<Arc<crate::towns::MapTowns>>,
     detours: BTreeMap<UnitId, Detour>,
 }
@@ -407,6 +436,12 @@ impl Routes {
             towns,
             ..Self::default()
         }
+    }
+
+    pub(crate) fn set_built(&mut self, maps: Vec<(f32, Arc<WalkMap>)>) {
+        self.detours
+            .retain(|_, r| !self.built.iter().any(|(_, m)| Arc::ptr_eq(m, &r.map)));
+        self.built = maps;
     }
 
     pub(crate) fn clear(&mut self, unit: UnitId) {
@@ -432,10 +467,17 @@ impl Routes {
             return want;
         }
         let map = self
-            .towns
-            .as_ref()
-            .filter(|_| !underground)
-            .and_then(|t| t.walk_at(at))
+            .built
+            .iter()
+            .filter(|(y, m)| (feet[1] - *y).abs() <= 1.5 && m.inside(at[0], at[1]))
+            .min_by(|(y, _), (z, _)| (feet[1] - *y).abs().total_cmp(&(feet[1] - *z).abs()))
+            .map(|(_, m)| m)
+            .or_else(|| {
+                self.towns
+                    .as_ref()
+                    .filter(|_| !underground)
+                    .and_then(|t| t.walk_at(at))
+            })
             .or(self.field.as_ref());
         // A fight gives us only one tick of lead. Once detouring, keep
         // following corners between ticks until the whole way is clear.

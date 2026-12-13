@@ -2690,10 +2690,17 @@ impl Land {
         self.camps.as_ref().map_or(0.0, |c| c.worn(x, z))
     }
 
+    fn keep_paving(&self, x: f32, z: f32) -> f32 {
+        self.towns.as_ref().and_then(|t| t.keep).map_or(0., |site| site.paving(x, z))
+    }
+
     /// Keep plants and stones out of camp structures and the working mill.
     fn building_clear(&self, x: f32, z: f32) -> bool {
         self.camps.as_ref().is_some_and(|c| c.clear(x, z))
-            || (self.towns.is_some() && crate::towns::landmarks::clears(x, z))
+            || self.towns.as_ref().is_some_and(|towns| {
+                crate::towns::landmarks::clears(x, z)
+                    || towns.keep.is_some_and(|site| site.clear(x, z))
+            })
     }
 
     /// Whether (x, z) is cleared of wild trees/rocks by a micro-recipe pocket or wayfinding post.
@@ -3178,7 +3185,7 @@ impl WorldGenerator for Land {
             _ => 0.0,
         };
         Some(GroundCover {
-            green: (green * town * site * camp * pocket * hab).clamp(0.0, 1.0),
+            green: (green * town * site * camp * pocket * hab * (1. - self.keep_paving(x, z))).clamp(0.0, 1.0),
             snow_line: 1.0e4,
             soil,
         })
@@ -3223,7 +3230,7 @@ impl WorldGenerator for Land {
             .habitat_pockets
             .as_ref()
             .map_or(1.0, |hp| hp.wild_factor(x, z));
-        (wild * (1.0 - self.camp_worn(x, z)) * pocket * hab).clamp(0.0, 1.0)
+        (wild * (1.0 - self.camp_worn(x, z)) * pocket * hab * (1. - self.keep_paving(x, z))).clamp(0.0, 1.0)
     }
 
     fn paint(&self, x: f32, z: f32) -> [f32; engine::ground_paint::MAX_GROUND_LAYERS] {
@@ -3307,6 +3314,13 @@ impl WorldGenerator for Land {
             self.pockets.as_ref().and_then(|p| p.paint_at(x, z)),
         ) {
             lay_pocket(&mut w, layers, kind, strength, x, z);
+        }
+        let paved = self.keep_paving(x, z);
+        if paved > 0. {
+            for v in &mut w {
+                *v *= 1. - paved;
+            }
+            w[TownSets::of(region_roles).street] += paved;
         }
         w
     }
