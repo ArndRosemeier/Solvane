@@ -4149,6 +4149,57 @@ pub const TREE_BLEND_FLOOR: f32 = 0.2;
 mod tests {
     use super::*;
 
+    // The Valen used to break its banks at the Watch Road bridge and
+    // flood the road for over 100 m. Check both sides of a streaming step.
+    #[test]
+    #[ignore = "slow: builds Veridia and simulates two live water windows"]
+    fn watch_road_stays_dry_through_the_rapids() {
+        use engine::water::{HeightMapTerrain, Water, WaterRegion};
+        let data = Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
+        let land = game_continent(&data, game_area().unwrap(), 8.).unwrap();
+        for centre_x in [96., 0.] {
+            let lo = Vec2::new(centre_x, -2592.) - Vec2::splat(192.);
+            let hi = lo + Vec2::splat(384.);
+            let mut water = Water::new(
+                WaterRegion::new(lo, hi, 1., 0., 500.),
+                &HeightMapTerrain(|x, z| land.height(x, z)),
+            );
+            water.fill_levels(|x, z| land.water_level(x, z));
+            water.set_open_edges(|x, z| land.water_level(x, z));
+            let bed = land.height(166.5, -2750.5);
+            let rapid = Vec3::new(166.5, bed + 0.1, -2750.5);
+            assert!(water.surface_at(rapid).is_some_and(|h| h > bed + 2.5));
+            let mut road = Vec::new();
+            for i in 0..384 {
+                for j in 0..384 {
+                    let x = lo.x + i as f32 + 0.5;
+                    let z = lo.y + j as f32 + 0.5;
+                    if land
+                        .road_at(x, z)
+                        .is_some_and(|r| r.distance < r.width_m * 0.5)
+                        && land
+                            .river_at(x, z)
+                            .is_none_or(|r| r.distance > r.width_m * 0.5 + 9.)
+                    {
+                        road.push(Vec3::new(x, land.height(x, z), z));
+                    }
+                }
+            }
+            assert!(road.len() > 100, "missing road in window at {centre_x}");
+            for second in 1..=30 {
+                for _ in 0..30 {
+                    water.update(1. / 30.);
+                }
+                for &p in &road {
+                    assert!(
+                        water.surface_at(p + Vec3::Y * 0.1).is_none_or(|h| h <= p.y + 0.02),
+                        "water reached Watch Road at {p:?} after {second}s in window {centre_x}"
+                    );
+                }
+            }
+        }
+    }
+
     #[test]
     fn pineward_outer_trees_leave_the_road_and_upper_walk_clear() {
         for seed in [11, 42, 137] {
