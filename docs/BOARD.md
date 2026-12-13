@@ -16,7 +16,7 @@ Clothing references · [Results](clothing/Clothing-results.md) · [Earlier revie
 | 9 | [Solvane #248](https://github.com/ArndRosemeier/Solvane/issues/248) | On hold | Retain #244 files and steering branch. Arnd will start the next assignment when ready for a combined comparison. |
 | 10 | [Engine #356](https://github.com/ArndRosemeier/Engine/issues/356#issuecomment-7638812257) | Cloud Codex · [PR #359](https://github.com/ArndRosemeier/Engine/pull/359) | Ground cache reuse, fewer detail sets sorted, restored close-ups. `0bea25f` passed CI. Paths released. [Benchmark branch](https://github.com/ArndRosemeier/Engine/compare/f93a92c...8defe2b) for later comparison only. |
 
-| 62 | [Solvane #432](https://github.com/ArndRosemeier/Solvane/issues/432) · Engine #412 | Local Astra · active | Solvane `codex/market-standing` @ `e9d5c2c0` · merchants, faction data, trade, map + HUD, merged Engine 5c599c4, Cargo pins, lock, VERSION, CHANGELOG. |
+| 62 | [Solvane #435](https://github.com/ArndRosemeier/Solvane/pull/435) · #432, Engine #412 | Local Astra · active | Solvane `codex/market-standing` @ `a6b4d216` · merchant, standing, map + HUD, Engine 5c599c4, Cargo pins, lock, VERSION, CHANGELOG, final #430 ultrawide CSS. |
 **Shared release files.** Fetch main before each landing. Coordinate VERSION, CHANGELOG.md, pins and lockfiles on the relevant issues.
 
 ## Working together
