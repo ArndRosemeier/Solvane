@@ -16,6 +16,10 @@ Clothing references · [Results](clothing/Clothing-results.md) · [Earlier revie
 | 9 | [Solvane #248](https://github.com/ArndRosemeier/Solvane/issues/248) | On hold | Retain #244 files and steering branch. Arnd will start the next assignment when ready for a combined comparison. |
 | 10 | [Engine #356](https://github.com/ArndRosemeier/Engine/issues/356#issuecomment-7638812257) | Cloud Codex · [PR #359](https://github.com/ArndRosemeier/Engine/pull/359) | Ground cache reuse, fewer detail sets sorted, restored close-ups. `0bea25f` passed CI. Paths released. [Benchmark branch](https://github.com/ArndRosemeier/Engine/compare/f93a92c...8defe2b) for later comparison only. |
 
+| 25 | [Solvane #382](https://github.com/ArndRosemeier/Solvane/issues/382) | Local Astra | codex/bell-keep @ 2b3a22fa · hall connection, terrain, discoveries, checks and release. |
+| 26 | [Solvane #382](https://github.com/ArndRosemeier/Solvane/issues/382) | Astra / room | codex/bell-room @ 2b3a22fa · library geometry, ascent and bell. |
+| 27 | [Solvane #382](https://github.com/ArndRosemeier/Solvane/issues/382) | Astra / lady | codex/bell-lady @ 2b3a22fa · Isolde, combat, loot, quests and looks. |
+| 28 | [Solvane #382](https://github.com/ArndRosemeier/Solvane/issues/382) | Astra / sound | codex/bell-sound @ 2b3a22fa · bell audio, visual warning and cue hooks. |
 **Shared release files.** Fetch main before each landing. Coordinate VERSION, CHANGELOG.md, pins and lockfiles on the relevant issues.
 
 ## Working together
