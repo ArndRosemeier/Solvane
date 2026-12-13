@@ -342,6 +342,8 @@ pub struct RiverLine {
     pub id: String,
     pub line: Vec<P2>,
     pub surface: Vec<f32>,
+    // How far the rapids sit below the original valley grade at each sample.
+    incision: Vec<f32>,
     /// The point lies in a lake (the lake shapes the ground there).
     pub in_lake: Vec<bool>,
     pub width_m: f32,
@@ -387,8 +389,56 @@ pub struct RiverNear {
     pub river: usize,
     pub distance: f32,
     pub surface: f32,
+    incision: f32,
     pub width_m: f32,
     pub in_lake: bool,
+}
+
+impl RiverLine {
+    fn section(&self, river: usize, k: usize, t: f32, distance: f32) -> RiverNear {
+        let lerp = |v: &[f32]| v[k] + (v[k + 1] - v[k]) * t;
+        RiverNear {
+            river,
+            distance,
+            surface: lerp(&self.surface),
+            incision: lerp(&self.incision),
+            width_m: self.width_m,
+            in_lake: self.in_lake[k] && self.in_lake[k + 1],
+        }
+    }
+}
+
+impl RiverNear {
+    // Keep the valley, roads and bridge approaches at their original grade.
+    fn valley_level(self) -> f32 {
+        self.surface + self.incision
+    }
+
+    fn bank_edge(self) -> f32 {
+        self.width_m * 0.5 + BANK_M
+    }
+
+    // Give each metre of extra bank height another metre of run, leaving
+    // at least half the channel open even in a steep narrow creek.
+    fn water_half_width(self) -> f32 {
+        self.width_m * 0.5 - self.incision.min(self.width_m * 0.24)
+    }
+
+    /// The same cross-section for carving, rebuilding the levee after
+    /// grading, and sizing bridge supports.
+    fn profile(self, depth: f32) -> f32 {
+        let ch = self.water_half_width();
+        let edge = self.bank_edge();
+        if self.distance < ch {
+            let t = self.distance / ch;
+            self.surface - depth * (1.0 - t * t) - 0.1
+        } else if self.distance < edge {
+            self.surface - 0.1 + (BANK_RISE + self.incision) * smoothstep(ch, edge, self.distance)
+        } else {
+            self.valley_level() + BANK_RISE
+                - LEVEE_BACK * (self.distance - edge - LEVEE_TOP_M).max(0.0)
+        }
+    }
 }
 
 /// The nearest road to a point.
@@ -912,15 +962,15 @@ impl Continent {
                 let ch = river.width_m * 0.5;
                 let bank = ch + BANK_M;
                 let hw = (river.valley_m * 0.5).max(bank + 1.0);
-                let floor = r.surface + BANK_RISE;
+                let floor = r.valley_level() + BANK_RISE;
                 if r.distance < hw {
                     let target = floor + (h - floor) * smoothstep(bank, hw, r.distance);
                     h = h.min(target);
                 }
                 // Banks hold the water where the land lies low.
                 if r.distance < bank + 4.0 {
-                    let levee =
-                        r.surface + 0.4 * (1.0 - smoothstep(bank, bank + 4.0, r.distance)).max(0.5);
+                    let levee = r.valley_level()
+                        + 0.4 * (1.0 - smoothstep(bank, bank + 4.0, r.distance)).max(0.5);
                     h = h.max(levee);
                 }
             }
@@ -950,7 +1000,7 @@ impl Continent {
             .map(|r| {
                 let edge = r.width_m * 0.5 + BANK_M + LEVEE_TOP_M;
                 let k = 1.0 - smoothstep(edge, edge + TOWN_RISE_M, r.distance);
-                (r.surface + BANK_RISE, k)
+                (r.valley_level() + BANK_RISE, k)
             });
         for p in &self.map.places {
             if p.ground != "pad" || p.in_map.is_some() {
@@ -1096,19 +1146,10 @@ impl Continent {
         if r.in_lake || r.surface <= self.map.frame.sea_level_m + 0.05 {
             return h;
         }
-        let ch = r.width_m * 0.5;
-        let edge = ch + BANK_M;
-        if r.distance < ch {
-            return h; // the bed, under the water
+        if r.distance < r.water_half_width() {
+            return h;
         }
-        let floor = if r.distance < edge {
-            // The channel's bank, as layer 7 cuts it.
-            r.surface - 0.1 + BANK_RISE * smoothstep(ch, edge, r.distance)
-        } else {
-            // The levee's top, then its back slope.
-            r.surface + BANK_RISE - LEVEE_BACK * (r.distance - edge - LEVEE_TOP_M).max(0.0)
-        };
-        h.max(floor)
+        h.max(r.profile(0.0))
     }
 
     /// Layer 7: river channels, on the roaded land.
@@ -1116,22 +1157,13 @@ impl Continent {
         let mut h = self.roaded(x, z);
         // Layer 7: river channels.
         if let Some(r) = self.river_at(x, z) {
-            if !r.in_lake {
-                let ch = r.width_m * 0.5;
-                if r.distance < ch + BANK_M {
-                    let depth = if self.ford_near(x, z) {
-                        FORD_DEPTH
-                    } else {
-                        self.rivers[r.river].depth_m
-                    };
-                    let bed = if r.distance < ch {
-                        let t = r.distance / ch;
-                        r.surface - depth * (1.0 - t * t) - 0.1
-                    } else {
-                        r.surface - 0.1 + BANK_RISE * smoothstep(ch, ch + BANK_M, r.distance)
-                    };
-                    h = h.min(bed);
-                }
+            if !r.in_lake && r.distance < r.bank_edge() {
+                let depth = if self.ford_near(x, z) {
+                    FORD_DEPTH
+                } else {
+                    self.rivers[r.river].depth_m
+                };
+                h = h.min(r.profile(depth));
             }
         }
         h
@@ -1319,7 +1351,7 @@ impl Continent {
             }
         }
         if let Some(r) = self.river_at(x, z) {
-            if !r.in_lake && r.distance < r.width_m * 0.5 + BANK_M {
+            if !r.in_lake && r.distance < r.bank_edge() {
                 return Some(r.surface);
             }
         }
@@ -1471,13 +1503,7 @@ impl Continent {
             }
             let (d, t) = seg([x, z], r.line[s], r.line[s + 1]);
             if best.is_none_or(|b| d < b.distance) {
-                best = Some(RiverNear {
-                    river: ri as usize,
-                    distance: d,
-                    surface: r.surface[s] + (r.surface[s + 1] - r.surface[s]) * t,
-                    width_m: r.width_m,
-                    in_lake: r.in_lake[s] && r.in_lake[s + 1],
-                });
+                best = Some(r.section(ri as usize, s, t, d));
             }
         }
         best
@@ -2130,7 +2156,25 @@ impl Continent {
                 surface.push(end);
                 in_lake.push(false);
             }
+            let fords: Vec<_> = self
+                .map
+                .roads
+                .iter()
+                .flat_map(|road| {
+                    road.crossings
+                        .iter()
+                        .filter(|c| c.river == r.id && c.kind == "ford")
+                        .map(|c| (c.at, road.width_m + 8.0 + STEP_M))
+                })
+                .collect();
+            let incision = rapid_cut(&line, &mut surface, r.depth_m, |k| {
+                in_lake[k]
+                    || fords
+                        .iter()
+                        .any(|&(p, radius)| (line[k][0] - p[0]).hypot(line[k][1] - p[1]) <= radius)
+            });
             rivers[i] = Some(RiverLine {
+                incision,
                 sea_outlet,
                 id: r.id.clone(),
                 line,
@@ -2199,16 +2243,12 @@ impl Continent {
             })
             .min_by(|a, b| a.0.total_cmp(&b.0))?
             .1;
-        let near = |p: P2| -> (f32, f32) {
-            // Distance to this river's line and its surface there.
-            let mut best = (f32::MAX, 0.0);
+        let near = |p: P2| {
+            let mut best = rv.section(river, 0, 0.0, f32::MAX);
             for k in 1..rv.line.len() {
                 let (d, t) = seg(p, rv.line[k - 1], rv.line[k]);
-                if d < best.0 {
-                    best = (
-                        d,
-                        rv.surface[k - 1] + (rv.surface[k] - rv.surface[k - 1]) * t,
-                    );
+                if d < best.distance {
+                    best = rv.section(river, k - 1, t, d);
                 }
             }
             best
@@ -2226,7 +2266,7 @@ impl Continent {
                 let side = side_at(line, s);
                 let inside = [-0.5f32, 0.0, 0.5].iter().any(|o| {
                     let q = [p[0] + side[0] * o * width, p[1] + side[1] * o * width];
-                    near(q).0 < cut
+                    near(q).distance < cut
                 });
                 if !inside || (s - s0).abs() > 200.0 || !(0.0..=total).contains(&s) {
                     break;
@@ -2246,21 +2286,20 @@ impl Continent {
             let mut here = f32::MIN;
             for o in [-0.5f32, 0.0, 0.5] {
                 let q = [p[0] + side[0] * o * width, p[1] + side[1] * o * width];
-                let (d, surface) = near(q);
-                if d < ch {
-                    here = here.max(surface);
-                    let t = d / ch;
-                    bed = bed.min(surface - rv.depth_m * (1.0 - t * t) - 0.1);
+                let r = near(q);
+                if r.distance < ch {
+                    here = here.max(r.valley_level());
+                    water = water.max(r.surface);
+                    bed = bed.min(r.profile(rv.depth_m));
                 }
             }
             if here > f32::MIN {
-                water = water.max(here);
                 under.push((s, here));
             }
             s += STEP;
         }
         if water == f32::MIN {
-            water = near(crossing).1;
+            water = near(crossing).surface;
             bed = water - rv.depth_m;
             under.push((s0, water));
         }
@@ -2858,9 +2897,92 @@ fn relieve(
     out
 }
 
+/// Rapids carry momentum beyond a bend or a break in grade. Cut into
+/// the valley instead of raising walls across the roads alongside it.
+/// Mutate the water profile only here, when baking the river.
+fn rapid_cut(
+    line: &[P2],
+    surface: &mut [f32],
+    depth: f32,
+    fixed: impl Fn(usize) -> bool,
+) -> Vec<f32> {
+    let n = line.len();
+    let mut cut = vec![0.0_f32; n];
+    let step = |k: usize| (line[k][0] - line[k - 1][0]).hypot(line[k][1] - line[k - 1][1]);
+    // At 12% grade the Valen needs 2.5 water depths of headroom to
+    // contain a surge (watch_road_stays_dry_through_the_rapids).
+    for k in 1..n {
+        let ds = step(k);
+        let grade = (surface[k - 1] - surface[k]) / ds.max(0.001);
+        let extra = 2.5 * depth * smoothstep(0.02, 0.12, grade);
+        cut[k - 1] = cut[k - 1].max(extra);
+        cut[k] = extra.max(cut[k - 1] - 0.05 * ds);
+    }
+    // Carry the cut across short flat reaches and into the approach.
+    for k in (1..n).rev() {
+        cut[k - 1] = cut[k - 1].max(cut[k] - 0.05 * step(k));
+    }
+    for (k, c) in cut.iter_mut().enumerate() {
+        if k == 0 || k + 1 == n || fixed(k) {
+            *c = 0.0;
+        }
+    }
+    // Taper into fixed crossings, lake levels and endpoints. On the way
+    // out spend at most 70% of the original drop so water still runs downhill.
+    for k in 1..n {
+        cut[k] = cut[k].min(cut[k - 1] + 0.08 * step(k));
+    }
+    for k in (1..n).rev() {
+        let drop = (surface[k - 1] - surface[k]).max(0.0);
+        cut[k - 1] = cut[k - 1].min(cut[k] + (0.08 * step(k)).min(0.7 * drop));
+    }
+    for (h, extra) in surface.iter_mut().zip(&cut) {
+        *h -= extra;
+    }
+    cut
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn rapids_keep_their_grade_and_fixed_levels() {
+        let line: Vec<_> = (0..101).map(|k| [k as f32 * 10., 0.]).collect();
+        let mut gentle: Vec<_> = line.iter().map(|p| 150. - p[0] * 0.01).collect();
+        assert!(rapid_cut(&line, &mut gentle, 3., |_| false)
+            .iter()
+            .all(|&d| d == 0.));
+        let original: Vec<_> = line.iter().map(|p| (250. - p[0] * 0.25).max(10.)).collect();
+        let mut surface = original.clone();
+        let incision = rapid_cut(&line, &mut surface, 3., |k| {
+            k == 40 || (60..=65).contains(&k)
+        });
+        for k in [0, 40, 60, 65, 96, 100] {
+            assert_eq!(surface[k], original[k]);
+        }
+        assert!(surface.windows(2).all(|s| s[1] <= s[0]));
+        assert!(incision.windows(2).all(|d| (d[1] - d[0]).abs() <= 0.801));
+        assert!(incision[20] > 7.);
+        let r = RiverLine {
+            id: "rapid".into(),
+            line,
+            surface,
+            incision,
+            in_lake: vec![false; 101],
+            width_m: 36.,
+            depth_m: 3.,
+            valley_m: 56.,
+            sea_outlet: false,
+        };
+        let centre = r.section(0, 20, 0.5, 0.);
+        let edge = r.section(0, 20, 0.5, centre.bank_edge());
+        assert!((centre.profile(r.depth_m) - (centre.surface - 3.1)).abs() < 0.001);
+        assert!(
+            (edge.profile(0.) - ((original[20] + original[21]) * 0.5 + BANK_RISE)).abs() < 0.001
+        );
+        assert!(edge.profile(0.) > centre.surface + 7.);
+    }
 
     /// A mesa beside a gate is cut back into a slope no steeper than asked:
     /// its foot stays, its top's edge moves back, nothing rises.

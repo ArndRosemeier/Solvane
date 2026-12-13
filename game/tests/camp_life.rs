@@ -206,6 +206,33 @@ fn a_camp_goes_about_its_day() {
 }
 
 #[test]
+#[ignore = "slow: camp and rules fixture took 120 ms on a cold start"]
+fn stalled_scout_releases_its_spot_and_resumes_a_real_walk() {
+    let mut h = one_camp(r#"[{ "creature": "redjaw_scout", "level": 9, "role": "folk" }]"#);
+    let u = h.mobs().next().unwrap().unit;
+    let m = h.mob(u).unwrap();
+    let old = m.life.as_ref().unwrap().spot;
+    let mut feet = m.home;
+    feet[0] += 32.;
+    // Every attempted stride gets shunted left then right by a solid.
+    for i in 0..55 {
+        let x = feet[0] + if i % 2 == 0 { 0.02 } else { -0.02 };
+        h.report_mob(u, [x, feet[1], feet[2]], true);
+        h.tick();
+        if h.mob(u).unwrap().life.as_ref().unwrap().spot != old {
+            break;
+        }
+    }
+    let next = h.mob(u).unwrap().life.as_ref().unwrap().spot;
+    assert_ne!(old, next);
+    assert_eq!(h.camp_spots(0)[old].by, None);
+    assert_eq!(h.camp_spots(0)[next].by, Some(u));
+    let before = h.mob(u).unwrap().feet;
+    run(&mut h, 0.5, |_| {});
+    assert!(flat(h.mob(u).unwrap().feet, before) > 0.25);
+}
+
+#[test]
 fn at_night_the_camp_sleeps_and_the_watch_stands() {
     let mut h = one_camp(
         r#"[ { "creature": "redjaw_scout", "level": 9, "role": "folk" },

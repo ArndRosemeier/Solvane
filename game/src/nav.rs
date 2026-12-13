@@ -60,20 +60,27 @@ impl WalkMap {
             hi.x.ceil() + 8.,
             hi.y.ceil() + 8.,
         ]);
-        let r = crate::land::BODY_RADIUS_M + 0.1;
         for wall in walls {
-            let (a, b) = wall.bounds_xz();
-            let (i0, j0) = grid.cell(a.x - r, a.y - r);
-            let (i1, j1) = grid.cell(b.x + r, b.y + r);
-            for j in j0..=j1 {
-                for i in i0..=i1 {
-                    if wall.push_out(Vec2::from(grid.centre(i, j)), r).is_some() {
-                        grid.blocked[j * grid.nx + i] = true;
-                    }
+            grid.block_solid(&wall);
+        }
+        grid
+    }
+
+    /// The same round walker and solid as World::slide, plus room for
+    /// small deviations between cell centres.
+    pub(crate) fn block_solid(&mut self, wall: &engine::solids::Solid) {
+        use engine::glam::Vec2;
+        let r = crate::land::BODY_RADIUS_M + 0.1;
+        let (a, b) = wall.bounds_xz();
+        let (i0, j0) = self.cell(a.x - r, a.y - r);
+        let (i1, j1) = self.cell(b.x + r, b.y + r);
+        for j in j0..=j1 {
+            for i in i0..=i1 {
+                if wall.push_out(Vec2::from(self.centre(i, j)), r).is_some() {
+                    self.blocked[j * self.nx + i] = true;
                 }
             }
         }
-        grid
     }
 
     /// The walk map of `area` within `[x0, z0, x1, z1]`, pieces grown by

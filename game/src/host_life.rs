@@ -66,6 +66,10 @@ pub struct Life {
     pub night: bool,
     /// How many times it has rolled (its own dice).
     rolls: u32,
+    /// Net progress, independent of how many side steps physics took.
+    /// Mutate only via Host::life_tick.
+    progress: Option<([f32; 3], f32)>,
+    retry_at: f32,
 }
 
 /// Arrived: this close to the spot (m).
@@ -143,6 +147,8 @@ impl Host {
                 leave_at: now,
                 night,
                 rolls: 0,
+                progress: None,
+                retry_at: 0.,
             };
             let Some(s) = self.pick_spot(camp, unit, &mut life, night) else {
                 return Err(format!(
@@ -376,6 +382,8 @@ impl Host {
                 if !u.alive() || m.gone {
                     life.walking = false;
                 }
+                life.progress = None;
+                life.retry_at = 0.;
                 life.act_until = now;
                 self.put_life(unit, life, LifeAct::Idle, None);
                 continue;
@@ -391,13 +399,31 @@ impl Host {
                 // Back from a fight it stands a step off: onto its spot.
                 life.walking = true;
             }
+            // Static navigation cannot see every streamed tree or rock.
+            // A walker circling in place must release the unreachable spot.
+            let stalled = if !life.walking || now < life.retry_at {
+                life.progress = None;
+                false
+            } else {
+                let (from, since) = *life.progress.get_or_insert((m.feet, now));
+                if flat(from, m.feet) >= ARRIVED_M {
+                    life.progress = Some((m.feet, now));
+                    false
+                } else {
+                    now - since >= 2.0
+                }
+            };
+            if stalled {
+                self.routes.clear(unit);
+                life.progress = None;
+            }
             if life.night != night {
                 // Dusk or dawn: everyone moves on soon, not all at once.
                 life.night = night;
                 let soon = now + cl.turn_within_s * self.life_roll(unit, &mut life);
                 life.leave_at = life.leave_at.min(soon);
             }
-            if !life.walking && now >= life.leave_at {
+            if stalled || (!life.walking && now >= life.leave_at) {
                 match self.pick_spot(camp, unit, &mut life, night) {
                     Some(s) => {
                         self.camp_spots[camp][life.spot].by = None;
@@ -407,16 +433,21 @@ impl Host {
                         let spot = &self.camp_spots[camp][s];
                         home = Some((spot.at, spot.yaw_deg));
                     }
-                    None => {
-                        // Nowhere else to be: it stays where it is.
+                    None if stalled => {
+                        // Keep the reservation but wait before trying again.
+                        // Don't sit or sleep at the obstruction.
+                        life.retry_at = now + 3.;
                     }
+                    None => {}
                 }
                 let kind = self.camp_spots[camp][life.spot].kind;
                 let stay = cl.stay_s[&kind];
                 life.leave_at =
                     now + stay[0] + (stay[1] - stay[0]) * self.life_roll(unit, &mut life);
             }
-            let act = if life.walking {
+            let act = if life.walking && now < life.retry_at {
+                LifeAct::Idle
+            } else if life.walking {
                 LifeAct::Walk
             } else {
                 if now >= life.act_until {

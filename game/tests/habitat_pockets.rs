@@ -97,8 +97,20 @@ fn all_four_camp_stages_build_valid_plans_with_spots_solids_and_trodden_rings() 
     let plans = camps::plans(&cases, ground);
     assert_eq!(plans.len(), cases.len());
     for (camp, plan) in cases.iter().zip(&plans) {
-        assert!(!plan.spots.is_empty(), "{}: missing spots", camp.id);
-        assert!(!plan.solids.is_empty(), "{}: missing solids", camp.id);
+        let spots = camps::spots(plan);
+        assert!(!spots.is_empty(), "{}: missing spots", camp.id);
+        assert!(!plan.solids().is_empty(), "{}: missing solids", camp.id);
+        for s in &spots {
+            for post in plan.solids() {
+                let d = (s.at[0] as f64 - post.foot[0]).hypot(s.at[2] as f64 - post.foot[2]);
+                assert!(
+                    d >= post.radius + land::BODY_RADIUS_M as f64,
+                    "{}: {:?} inside a camp obstacle",
+                    camp.id,
+                    s.kind
+                );
+            }
+        }
         assert!(
             !plan.trodden.is_empty(),
             "{}: missing trodden rings",

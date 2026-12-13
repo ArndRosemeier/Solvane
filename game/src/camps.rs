@@ -31,8 +31,10 @@ use solvane_rules::world_rules::SpotKind;
 const AGE: f32 = 0.45;
 /// Trees and rocks keep this far outside a camp's own ground (m).
 const CLEAR_M: f32 = 2.5;
-/// A walker's half width, for the ways round a camp's solids (m).
-const WALKER_M: f32 = 0.3;
+/// Camp posts have one footprint for spot fitting, pathfinding and collision.
+fn post(s: &CampSolid) -> Solid {
+    Solid::post(s.foot.map(|v| v as f32), s.radius as f32, s.height as f32)
+}
 
 /// One camp fire / brazier / lantern light in a planned camp.
 #[derive(Clone, Copy, Debug)]
@@ -64,13 +66,14 @@ pub struct CampPlan {
     /// Clearing radius for wild trees/rocks (`clear` adds `CLEAR_M` to this).
     pub own_radius: f64,
     /// Spots where camp mobs sit, sleep, guard, cook, chant, or stand.
-    pub spots: Vec<CampSpot>,
+    /// Mutate only via CampPlan::fit_spots before publication.
+    spots: Vec<CampSpot>,
     /// Ground worn bare by feet: circles `(x, z, radius_m)`.
     pub trodden: Vec<[f64; 3]>,
     /// Fires, braziers, and lantern lights.
     pub fires: Vec<CampFire>,
     /// Walk-blocking solids (used by both `WalkMap` and Engine `World::add_solids`).
-    pub solids: Vec<CampSolid>,
+    solids: Vec<CampSolid>,
     /// Placed props for `bandit_hide`, `waycamp`, and `watch_post`.
     pub props: Vec<CampProp>,
     /// Underlying Engine bivouac plan when the stage is `Bivouac`.
@@ -134,7 +137,7 @@ pub fn plan(camp: &Camp, height: &(dyn Fn(f64, f64) -> f64 + Sync)) -> Option<Ca
         }
     };
 
-    match camp.site.as_ref()? {
+    let mut plan = match camp.site.as_ref()? {
         CampSite::Bivouac {
             seed,
             shelters,
@@ -625,6 +628,67 @@ pub fn plan(camp: &Camp, height: &(dyn Fn(f64, f64) -> f64 + Sync)) -> Option<Ca
                 bivouac: None,
             })
         }
+    }?;
+    plan.fit_spots(height);
+    Some(plan)
+}
+
+impl CampPlan {
+    pub fn solids(&self) -> &[CampSolid] {
+        &self.solids
+    }
+
+    /// Opening a navigation cell cannot make a body fit inside a log.
+    /// Keep a valid authored position, otherwise search outwards for
+    /// the nearest clear stance before the host reserves it.
+    fn fit_spots(&mut self, height: &(dyn Fn(f64, f64) -> f64 + Sync)) {
+        use crate::land::BODY_RADIUS_M;
+        use engine::glam::Vec2;
+        let clear = |p: Vec2| {
+            self.solids
+                .iter()
+                .all(|s| post(s).push_out(p, BODY_RADIUS_M + 0.02).is_none())
+        };
+        for i in 0..self.spots.len() {
+            let spot = &self.spots[i];
+            let origin = Vec2::new(spot.x as f32, spot.z as f32);
+            if clear(origin) {
+                continue;
+            }
+            // The ring beyond the farthest obstacle always has space.
+            let bound = self
+                .solids
+                .iter()
+                .map(|s| {
+                    origin.distance(Vec2::new(s.foot[0] as f32, s.foot[2] as f32)) + s.radius as f32
+                })
+                .chain(
+                    self.spots
+                        .iter()
+                        .map(|s| origin.distance(Vec2::new(s.x as f32, s.z as f32))),
+                )
+                .fold(0., f32::max);
+            'search: for step in 1..=((bound + 2. * BODY_RADIUS_M + 0.1) * 10.).ceil() as usize {
+                for turn in 0..16 {
+                    let angle = std::f32::consts::TAU * turn as f32 / 16.;
+                    let p = origin + Vec2::from_angle(angle) * (step as f32 * 0.1);
+                    if !clear(p)
+                        || self.spots.iter().enumerate().any(|(j, s)| {
+                            j != i
+                                && p.distance(Vec2::new(s.x as f32, s.z as f32))
+                                    < 2. * BODY_RADIUS_M
+                        })
+                    {
+                        continue;
+                    }
+                    let spot = &mut self.spots[i];
+                    spot.x = p.x as f64;
+                    spot.z = p.y as f64;
+                    spot.y = height(spot.x, spot.z);
+                    break 'search;
+                }
+            }
+        }
     }
 }
 
@@ -714,8 +778,7 @@ pub fn spawn(
 pub fn block(walk: &mut WalkMap, plans: &[CampPlan]) {
     for p in plans {
         for s in &p.solids {
-            let r = s.radius as f32 + WALKER_M;
-            walk.block_box([s.foot[0] as f32, s.foot[2] as f32], [r, r], 0.0);
+            walk.block_solid(&post(s));
         }
     }
     // Its spots are made to be stood on, also the bed beside a post.
@@ -812,11 +875,7 @@ pub fn dress_with_props(
                 prop_batches.entry(prop.key).or_default().push(prop.place);
             }
             for s in &p.solids {
-                extra_solids.push(Solid::post(
-                    Vec3::new(s.foot[0] as f32, s.foot[1] as f32, s.foot[2] as f32),
-                    s.radius as f32,
-                    s.height as f32,
-                ));
+                extra_solids.push(post(s));
             }
         }
         for f in &p.fires {
