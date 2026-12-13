@@ -136,10 +136,17 @@ fn assert_dry_routes(water: &Water) {
         for x in 0..region.cells_x {
             let p = region.column_centre(x, z);
             let at = |y| Vec3::new(p.x, y, p.y);
-            assert!(
-                water.sample(at(14.)).is_none() && water.sample(at(31.)).is_none(),
-                "leak above {p:?}"
-            );
+            // An unroofed span extends to infinity. A high sample can
+            // report the lower pool, with negative depth at the probe.
+            // In the layered fixture both upper spans must be empty.
+            if region.y_max > 14. {
+                assert!(
+                    water.sample(at(14.)).is_none() && water.sample(at(31.)).is_none(),
+                    "leak above {p:?}"
+                );
+            } else if let Some(s) = water.sample(at(14.)) {
+                assert!(s.surface_y < 2.75, "overtopped bank at {p:?}: {s:?}");
+            }
             if raised(p.x, p.y) {
                 assert!(water.sample(at(3.)).is_none(), "flooded dry path at {p:?}");
             }

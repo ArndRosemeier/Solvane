@@ -1,8 +1,11 @@
 # Changelog
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
-## 0.369 (2026-12-13)
+## 0.370 (2026-12-13)
 - **The Flooded Ossuary.** Take the east stair below Duskhollow, find the signet and confront Baron Aldric Vane. Break sight behind a pier as the soul-heart flares. Hester has one last name to cross off. The gallery sluice washes around the tomb and uncovers an optional reliquary. (#380, #383)
+
+## 0.369 (2026-12-13)
+- **Coin on kills.** Inspecting a body after automatic pickup shows the coins you received. Scaled creatures outside their usual level range now pay at their actual level. (#403)
 
 ## 0.368 (2026-12-13)
 - **Ossuary groundwork.** Repeatable sluice releases and a one-time discovery now share a host clock across saves and party joins. Save format 4 starts older worlds with the sluice unused and preserves character progress. The chamber and visible water are still in development. (#380)

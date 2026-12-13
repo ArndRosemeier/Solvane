@@ -11,7 +11,7 @@ pub(super) struct Stone {
     pub(super) lights: Vec<Lamp>,
 }
 
-// Mutate only via Hall::block and Hall::portal so every obstruction has cover.
+// Mutate only via Hall::masonry and Hall::portal so every obstruction has cover.
 #[derive(Default)]
 struct Hall {
     mesh: Mesh,
@@ -20,7 +20,7 @@ struct Hall {
 }
 
 impl Hall {
-    fn block(&mut self, at: [f32; 3], size: [f32; 3]) -> EngineResult<()> {
+    fn masonry(&mut self, at: [f32; 3], size: [f32; 3]) -> EngineResult<()> {
         let p = Vec3::from_array(at);
         let size = Vec3::from_array(size);
         self.mesh
@@ -59,7 +59,7 @@ pub(super) fn build(origin: Vec3) -> EngineResult<Stone> {
     hall.portal(-3., 5., 3.)?;
     hall.portal(DOOR.at.z, DOOR.width, DOOR.height)?;
     // Solid tympanum above the moving square door. The grille carries its seal up to the point.
-    hall.block([0., DOOR.height, DOOR.at.z], [DOOR.width, 3., 0.38])?;
+    hall.masonry([0., DOOR.height, DOOR.at.z], [DOOR.width, 3., 0.38])?;
     for i in -5i32..=5 {
         let h = 2.92 - 0.075 * i.pow(2) as f32;
         fittings.add_box(
@@ -68,12 +68,12 @@ pub(super) fn build(origin: Vec3) -> EngineResult<Stone> {
             rgb(78, 68, 72),
         )?;
     }
-    hall.block([0., 0., -47.35], [16., 8., 0.7])?;
-    hall.block([-8.35, 0., -25.], [0.7, 8., 44.])?;
+    hall.masonry([0., 0., -47.35], [16., 8., 0.7])?;
+    hall.masonry([-8.35, 0., -25.], [0.7, 8., 44.])?;
     for (a, b) in [(3., 10.), (16., 47.)] {
-        hall.block([8.35, 0., -(a + b) * 0.5], [0.7, 8., b - a])?;
+        hall.masonry([8.35, 0., -(a + b) * 0.5], [0.7, 8., b - a])?;
     }
-    hall.block([8.35, 4., -13.], [0.7, 4., 6.])?;
+    hall.masonry([8.35, 4., -13.], [0.7, 4., 6.])?;
 
     // Nominal top at zero. Keep the floor collider continuous across the wet and dry ways.
     let paving = masonry_box(Vec3::new(16., 0.38, 44.), &hall.cut, 74)?;
@@ -83,7 +83,7 @@ pub(super) fn build(origin: Vec3) -> EngineResult<Stone> {
     for s in [-1., 1.] {
         for z in [-33., -41.] {
             let x = 3.8 * s;
-            hall.block([x, 0., z], [1.4, 6.2, 1.4])?;
+            hall.masonry([x, 0., z], [1.4, 6.2, 1.4])?;
             // A stepped capital carries the rib above the playable shaft.
             hall.mesh
                 .add_box([x, 6.69, z], [1.18, 1.12, 1.18], rgb(152, 144, 136))?;
@@ -94,7 +94,7 @@ pub(super) fn build(origin: Vec3) -> EngineResult<Stone> {
         }
         for z in [-8., -18.] {
             let x = 5.35 * s;
-            hall.block([x, 0., z], [1.32, 1., 2.8])?;
+            hall.masonry([x, 0., z], [1.32, 1., 2.8])?;
             for (y, w, l) in [
                 (0.16, 1.44, 2.9),
                 (0.85, 1.43, 2.92),
@@ -114,7 +114,7 @@ pub(super) fn build(origin: Vec3) -> EngineResult<Stone> {
                 continue;
             }
             let p = Vec3::new(s * 7.7, 0., z);
-            hall.block([p.x, 0., z], [0.64, 0.64, 2.3])?;
+            hall.masonry([p.x, 0., z], [0.64, 0.64, 2.3])?;
             niche(&mut hall.mesh, &mut fittings, p, s)?;
         }
         for z in [-7.5, -20., -33., -41.] {
