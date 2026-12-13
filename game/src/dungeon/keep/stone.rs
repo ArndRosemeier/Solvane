@@ -16,13 +16,15 @@ pub(super) struct Builder {
     pub(super) fittings: Mesh,
     pub(super) fires: Vec<Vec3>,
     detail: Mesh,
+    stone: TextureLayer,
     cut: Masonry,
     seed: u32,
 }
 
 impl Builder {
-    pub(super) fn new(origin: Vec3) -> Self {
-        Self {
+    pub(super) fn new(origin: Vec3) -> EngineResult<Self> {
+        Ok(Self {
+            stone: TextureLayer::load(crate::land::textures_dir().join("concord_face"), 1.4)?,
             origin,
             pieces: vec![],
             solids: vec![],
@@ -39,18 +41,23 @@ impl Builder {
                 ..Default::default()
             },
             seed: 781,
-        }
+        })
     }
 
-    fn set(&mut self, part: Architecture, p: Vec3, yaw: f32, passage: bool) {
+    fn set(&mut self, part: Architecture, p: Vec3, yaw: f32, passage: bool) -> EngineResult<()> {
         let q = self.origin + p;
         let mut pose = Place::new(q.x, q.y, q.z).with_yaw_deg(yaw);
-        pose.tint = rgb(153, 155, 164);
+        pose.tint = rgb(182, 190, 198);
         let transform = pose.to_matrix();
         for &(mut local, half) in part.solids() {
             local.position = transform.transform_point3(local.position);
             local.yaw_degrees += yaw;
-            self.solids.push((local, half));
+            // Translating the two halves of an arch to kilometre-scale
+            // coordinates rounds opposite centres outwards. Include one
+            // world-space float of error so a vertical ray cannot slip
+            // through the crown. This applies to sight and physics alike.
+            let roundoff = local.position.abs().max_element() * f32::EPSILON;
+            self.solids.push((local, half + Vec3::splat(roundoff)));
         }
         if passage {
             self.openings.push(
@@ -59,8 +66,16 @@ impl Builder {
                     .map(|v| transform.transform_point3(v)),
             );
         }
-        self.pieces.push((part.into_mesh().prepare(), pose));
+        let mut mesh = part.into_mesh();
+        self.stone.apply_scaled(&mut mesh, 1.4)?;
+        mesh.set_growth(Growth {
+            moss: 0.36,
+            lichen: 0.27,
+            stains: 0.49,
+        })?;
+        self.pieces.push((mesh.prepare(), pose));
         self.seed += 1;
+        Ok(())
     }
 
     fn wall(&mut self, p: [f32; 3], size: [f32; 3]) -> EngineResult<()> {
@@ -69,7 +84,7 @@ impl Builder {
             p.into(),
             0.,
             false,
-        );
+        )?;
         Ok(())
     }
 
@@ -89,14 +104,14 @@ impl Builder {
                 Vec3::new(0., 0., z),
                 0.,
                 true,
-            );
+            )?;
         }
         self.set(
             Architecture::vault(SPAN, rise, PASSAGE - 1., 0.55, &self.cut, self.seed)?,
             ENTRY + Vec3::new(0., SPRING, PASSAGE * 0.5),
             0.,
             false,
-        );
+        )?;
         for sign in [-1., 1.] {
             self.wall([sign * 3., -0.65, -7.5], [2., 3.65, 4.])?;
             self.wall([sign * 3.5, 3., -7.5], [1., 4.4, 4.])?;
@@ -129,7 +144,7 @@ impl Builder {
             Vec3::new(-12., 0., -10.),
             0.,
             false,
-        );
+        )?;
         for i in -9i32..=9 {
             let x = i as f32 * 2.;
             let h = if i.abs() < 2 {
@@ -147,6 +162,20 @@ impl Builder {
         for x in [-9., 0., 9.] {
             self.wall([x, -1., 17.3], [1.65, 9., 1.5])?;
         }
+        // A lintel hides the hoist behind the bars above head height.
+        self.detail
+            .add_box([0., 3.35, ENTRY.z + 0.23], [4.2, 0.32, 0.26], iron())?;
+        // Brackets project the flame away from the face of the wall.
+        for (wall, dir) in [
+            (Vec3::new(-9.9, 2.45, -10.5), -1.),
+            (Vec3::new(3.43, 2.45, -4.5), 1.),
+            (Vec3::new(13.45, 4.45, 17.35), -1.),
+        ] {
+            let bowl = wall + Vec3::Z * (dir * 0.58);
+            beam(&mut self.detail, wall - Vec3::Y * 0.52, bowl, 0.11, iron())?;
+            self.detail.add_box(bowl, [0.5, 0.19, 0.48], iron())?;
+            self.fires.push(self.origin + bowl + Vec3::Y * 0.09);
+        }
         self.tower()?;
         self.stables()?;
         // Rear gallery, reached by full-width stone steps facing the yard.
@@ -155,7 +184,7 @@ impl Builder {
             Vec3::new(11., 0., 10.),
             0.,
             false,
-        );
+        )?;
         self.wall([11., -1.5, 16.1], [12., 3.9, 2.6])?;
         self.detail.add_box(
             LEVER + Vec3::new(0., 1.25, -0.14),
@@ -193,7 +222,7 @@ impl Builder {
     fn tower(&mut self) -> EngineResult<()> {
         // Reserve the west tower base for the library. Upper lancets are
         // open all the way through so the moon and storm can silhouette it.
-        let c = Vec3::new(-15., 0., 13.5);
+        let c = TOWER;
         self.wall([c.x, -1., c.z], [6.4, 15., 6.4])?;
         for (height, w) in [(6., 6.95), (12.8, 7.1), (13.5, 7.55), (22., 7.3)] {
             self.wall([c.x, height, c.z], [w, 0.55, w])?;
@@ -213,7 +242,7 @@ impl Builder {
                 at,
                 a,
                 false,
-            );
+            )?;
             let edge = c + Vec3::new(
                 if i < 2 { 2.86 } else { -2.86 },
                 0.,
@@ -232,7 +261,7 @@ impl Builder {
             (17.32, 1.17, 0.27),
             (17., 0.17, 0.5),
         ] {
-            let foot = c + Vec3::Y * (y - h * 0.5);
+            let foot = c + Vec3::Y * y;
             self.detail.append_translated(
                 &Mesh::cylinder(Vec3::ZERO, Vec3::Y, r, h, 16, bronze)?,
                 foot,

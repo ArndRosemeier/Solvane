@@ -1647,8 +1647,9 @@ fn prepare_play(
     )
     .with_continent(area.map.continent.clone())
     .with_world_map(world_map.clone());
-    let mut keep_plan = Some(keep::Plan::prepare(&continent)?);
-    let keep_rules = keep_plan.as_ref().unwrap().rules();
+    let keep_plan = keep::Plan::prepare(&continent)?;
+    let keep_rules = keep_plan.rules();
+    let mut keep_plan = Some(keep_plan);
     keep_rules.install(&mut host).map_err(bad)?;
     let mut gatehouse = None;
     // Way-Spires and Star-Circles: the travel nodes the portal spells go to.
@@ -1689,9 +1690,10 @@ fn prepare_play(
         solvane_game::wonders::WondersFile::load(&root().join("../data")).map_err(bad)?;
     let wonders_job = {
         let file = wonders_file.clone();
+        let built = keep_rules.clone();
         let warrens = continent.dungeons.clone();
         engine::parallel::spawn_background("wonders", move || {
-            solvane_game::wonders::prepare(&file, &warrens)
+            solvane_game::wonders::prepare(&file, &warrens)?.with_built_site(&file, &built)
         })
         .map_err(|e| bad(format!("wonders thread: {e}")))?
     };
@@ -3194,6 +3196,9 @@ fn prepare_play(
                 sounds.add_emitter("travel_node", Vec3::new(x, continent.height(x, z) + 1.5, z));
             }
             if let Some(plan) = keep_plan.take() {
+                for &fire in plan.fires() {
+                    sounds.add_emitter("campfire", fire);
+                }
                 gatehouse = Some(plan.spawn(world, &host)?);
             }
             // The dungeons' own lights, dressing and still pools (the rock is the land's).

@@ -1,9 +1,10 @@
-//! SOLVANE_DEMO=keep python <Engine>/tools/verify.py solvane_game --manifest-path Cargo.toml --frames 1500
+//! SOLVANE_DEMO=keep python <Engine>/tools/verify.py solvane_game --manifest-path Cargo.toml --frames 2300
 //! Start outside the portcullis. Walk the actual controller, no warps or jumps.
 use super::*;
 
 pub(super) struct Walk {
     origin: Vec2,
+    court_y: f32,
     leg: usize,
     elapsed: f32,
     start: f32,
@@ -21,6 +22,7 @@ impl Walk {
             .ok_or_else(|| bad("missing Keep"))?;
         Ok(Self {
             origin: Vec2::from(p.at),
+            court_y: land.height(p.at[0], p.at[1]),
             leg: 0,
             elapsed: 0.,
             start: 0.,
@@ -49,6 +51,9 @@ impl Walk {
             [-12., -15.],
             [-12., 0.],
             [0., 0.],
+            [11., 7.],
+            [11., 15.9],
+            [11., 7.],
             [3., -3.1],
             [0., -3.1],
             [0., -15.],
@@ -63,7 +68,14 @@ impl Walk {
             }
             arrived = self.blocked > 0.6;
         }
-        if arrived && self.leg == 5 {
+        if arrived && self.leg == 6 {
+            world.report("keep_gallery_rise_m", y - self.court_y);
+            valid &= (y - self.court_y - 2.4).abs() < 0.12;
+        }
+        if arrived && self.leg == 7 {
+            valid &= (y - self.court_y).abs() < 0.35;
+        }
+        if arrived && self.leg == 8 {
             if let Some(id) = host.near_mechanism(who).map(str::to_owned) {
                 host.apply_intent(who, Intent::Interact(id.clone()));
                 valid &= host.mechanism_open(&id);

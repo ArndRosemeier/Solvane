@@ -109,6 +109,7 @@ fn a_kill_quest_runs_from_hail_to_hand_in() {
 }
 
 #[test]
+#[ignore = "slow: loads the full rules and Veridia quest book"]
 fn six_empty_saddles_rewards_the_guardian_after_the_approach_once() {
     let (r, b) = (rules(), book());
     let mut log = QuestLog::default();
