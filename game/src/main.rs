@@ -188,6 +188,42 @@ fn bad(e: impl std::fmt::Display) -> EngineError {
     EngineError::InvalidValue(e.to_string())
 }
 
+/// Lighting comparisons for shots (issue #374): `SOLVANE_LIGHT_AB` holds
+/// any of `nolantern` (the belt lantern stays out), `neutralgrade` (Engine's
+/// plain grade instead of the region's), `noairglow` (lamps light no air),
+/// `dimfires` (dungeon fires at half strength and 0.6 of their reach) and
+/// `darkeye` (the eye one stop darker inside a dungeon), comma separated. Unset: the game as it is.
+#[derive(Clone, Copy, Default)]
+struct LightAb {
+    no_lantern: bool,
+    neutral_grade: bool,
+    no_air_glow: bool,
+    dim_fires: bool,
+    dark_eye: bool,
+}
+
+fn light_ab() -> EngineResult<LightAb> {
+    let mut ab = LightAb::default();
+    let Some(list) = setting("SOLVANE_LIGHT_AB") else {
+        return Ok(ab);
+    };
+    for word in list.split(',').map(str::trim).filter(|w| !w.is_empty()) {
+        match word {
+            "nolantern" => ab.no_lantern = true,
+            "neutralgrade" => ab.neutral_grade = true,
+            "noairglow" => ab.no_air_glow = true,
+            "dimfires" => ab.dim_fires = true,
+            "darkeye" => ab.dark_eye = true,
+            other => {
+                return Err(bad(format!(
+                    "SOLVANE_LIGHT_AB has `{other}`: use nolantern, neutralgrade, noairglow, dimfires, darkeye"
+                )))
+            }
+        }
+    }
+    Ok(ab)
+}
+
 /// Where the numbers for `unit` start: where its name stands (0.35 m over
 /// its head; the HUD lifts them over the text), on the player's `own` body
 /// the chest. Its body, else a wild animal still in its herd, else where
@@ -752,6 +788,9 @@ fn apply_grade(
     if world.eye_adaptation().is_some() {
         let eye = EyeAdaptation::default().range(1.0, l.grade.eye_brighter_at_night(night))?;
         world.set_eye_adaptation(Some(eye));
+    }
+    if light_ab()?.neutral_grade {
+        return world.set_color_grade(ColorGrade::default());
     }
     world.set_color_grade(ColorGrade {
         exposure: g.exposure,
@@ -1670,7 +1709,7 @@ fn prepare_play(
         }
     }
     // How each dungeon looks inside (data/looks/dungeons/<id>.json).
-    let dungeon_looks = continent
+    let mut dungeon_looks = continent
         .dungeons
         .iter()
         .map(|w| {
@@ -1680,6 +1719,19 @@ fn prepare_play(
             )
         })
         .collect::<EngineResult<Vec<_>>>()?;
+    if light_ab()?.dim_fires {
+        for l in &mut dungeon_looks {
+            for f in [
+                &mut l.lights.torch,
+                &mut l.lights.brazier,
+                &mut l.lights.fire,
+            ] {
+                f.strength *= 0.5;
+                f.reach_m *= 0.6;
+            }
+        }
+    }
+    let dungeon_looks = dungeon_looks;
     // ... and what stands in it: the prop models, made ready here.
     let mut dungeon_props = solvane_game::dungeon::DungeonProps::load_all(
         &dungeon_looks, &root().join("assets/props"),
@@ -2480,6 +2532,7 @@ fn prepare_play(
     let mut in_hand = item_looks.clone().map(|l| Held::new(&root(), l));
     let mut hinges = solvane_game::doors::Doors::new()?;
     let mut belt_lantern = solvane_game::lantern::BeltLantern::new()?;
+    let lights_ab = light_ab()?;
     // Armour and clothes: the worn items as garments on the player (when the wardrobe export is there).
     let outfit_looks = item_looks.clone();
     let mut wardrobe = rig.wardrobe();
@@ -2960,6 +3013,9 @@ fn prepare_play(
             world.set_wind(init_wx.wind)?;
             world.set_moons(moons.iter().map(moon_spec).collect())?;
             world.set_eye_adaptation(Some(EyeAdaptation::default()));
+            if lights_ab.no_air_glow {
+                world.set_air_glow(0.0)?;
+            }
             world.set_weathering(Weathering::new(0.6, 0.7)?.edge_width(0.05)?);
             world.set_camera_lens(FOV_Y, 0.1);
             world.set_sim_rate(Some(TICK_HZ))?;
@@ -3839,7 +3895,9 @@ fn prepare_play(
         }
         if let (Some((_, cap)), Some(eye)) = (inside, world.eye_adaptation()) {
             let (darker, brighter) = eye.range_stops();
-            world.set_eye_adaptation(Some(eye.range(-darker, brighter.min(cap))?));
+            let eye = eye.range(-darker, brighter.min(cap))?;
+            let dark = if lights_ab.dark_eye { -1.0 } else { eye.compensation_stops() };
+            world.set_eye_adaptation(Some(eye.compensation(dark)?));
         }
         parts.mark(world, "moving");
         // (A town at the far end of a portal is seen through it: it comes in the same way.)
@@ -4910,7 +4968,9 @@ fn prepare_play(
                 && !frame.ui.ctx().wants_keyboard_input()
                 && frame.input.pressed(keys.get(Action::Lantern));
             let hour = SkyClock::sky_of(&rules.world, clock_s).0;
-            belt_lantern.update(world, me, under_rock, hour, toggle, frame.dt)?;
+            if !lights_ab.no_lantern {
+                belt_lantern.update(world, me, under_rock, hour, toggle, frame.dt)?;
+            }
             world.report("belt_lantern", belt_lantern.lit());
         }
         if let (Some(h), Some(player)) = (in_hand.as_mut(), host.player(who)) {
