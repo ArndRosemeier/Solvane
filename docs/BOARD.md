@@ -17,6 +17,7 @@ Clothing references · [Results](clothing/Clothing-results.md) · [Earlier revie
 | 10 | [Engine #356](https://github.com/ArndRosemeier/Engine/issues/356#issuecomment-7638812257) | Cloud Codex · [PR #359](https://github.com/ArndRosemeier/Engine/pull/359) | Ground cache reuse, fewer detail sets sorted, restored close-ups. `0bea25f` passed CI. Paths released. [Benchmark branch](https://github.com/ArndRosemeier/Engine/compare/f93a92c...8defe2b) for later comparison only. |
 
 | 60 | [Solvane #430](https://github.com/ArndRosemeier/Solvane/issues/430) | Local Astra + title subagent | f59670e1 · codex/moon-site website, download, VERSION and CHANGELOG. codex/alpha-title game/src/title.rs. |
+| 61 | [Engine #412](https://github.com/ArndRosemeier/Engine/issues/412) | Local Astra + map · active | Engine `codex/flock-landing` @ `a73a242` · critters + release metadata. Solvane `codex/flock-pin` after #430 · Cargo pins, lock, VERSION, CHANGELOG. |
 **Shared release files.** Fetch main before each landing. Coordinate VERSION, CHANGELOG.md, pins and lockfiles on the relevant issues.
 
 ## Working together
