@@ -536,18 +536,7 @@ impl Host {
                 reward: Box::new(reward),
             },
         };
-        let fixtures = &mut self.mechanisms.by_id;
-        if handle.id == cache.id
-            || [&handle, &cache].iter().any(|m| !m.valid() || fixtures.contains_key(&m.id))
-            || fixtures.values().any(|m| matches!(m.action, Action::Sluice { .. }))
-        {
-            return Err("invalid or duplicate Ossuary sluice".into());
-        }
-        // Neither fixture has a leaf to add to the cover or walk raster.
-        for m in [handle, cache] {
-            fixtures.insert(m.id.clone(), m);
-        }
-        Ok(())
+        self.register_fixtures([handle, cache])
     }
 
     /// The local water projection can read a copy but never move host time.
@@ -571,27 +560,43 @@ impl Host {
     }
 
     pub fn install_mechanism(&mut self, m: Mechanism) -> Result<(), String> {
-        if !m.valid() || self.mechanisms.by_id.contains_key(&m.id) {
-            return Err(format!("invalid or duplicate dungeon fixture {}", m.id));
-        }
-        if let Action::ProgressDoor { key_source_id, .. } = &m.action {
-            if self.mechanisms.by_id.values().any(|other| {
-                matches!(
+        self.register_fixtures([m])
+    }
+
+    /// Validate the entire installation before publishing any handle.
+    fn register_fixtures<const N: usize>(
+        &mut self,
+        fixtures: [Mechanism; N],
+    ) -> Result<(), String> {
+        let installed = &mut self.mechanisms.by_id;
+        for (i, m) in fixtures.iter().enumerate() {
+            if !m.valid()
+                || installed.contains_key(&m.id)
+                || fixtures[..i].iter().any(|other| other.id == m.id)
+            {
+                return Err(format!("invalid or duplicate dungeon fixture {}", m.id));
+            }
+            let mut prior = installed.values().chain(&fixtures[..i]);
+            match &m.action {
+                Action::Sluice { .. } if prior.any(|other| matches!(other.action, Action::Sluice { .. })) => {
+                    return Err("duplicate Ossuary sluice".into());
+                }
+                Action::ProgressDoor { key_source_id, .. } if prior.any(|other| matches!(
                     &other.action,
-                    Action::ProgressDoor {
-                        key_source_id: existing,
-                        ..
-                    } if existing == key_source_id
-                )
-            }) {
-                return Err(format!(
-                    "progression key source {} is already bound to another door",
-                    key_source_id
-                ));
+                    Action::ProgressDoor { key_source_id: existing, .. } if existing == key_source_id
+                )) => {
+                    return Err(format!("progression key source {} is already bound to another door", key_source_id));
+                }
+                _ => {}
             }
         }
-        self.mechanisms.by_id.insert(m.id.clone(), m);
-        self.refresh_mechanisms();
+        let refresh = fixtures.iter().any(|m| m.leaf().is_some());
+        for m in fixtures {
+            installed.insert(m.id.clone(), m);
+        }
+        if refresh {
+            self.refresh_mechanisms();
+        }
         Ok(())
     }
 
@@ -681,7 +686,9 @@ impl Host {
         }
         let ready = match &m.action {
             Action::Sluice { .. } => self.sluice().can_pull(),
-            Action::Cache { after_drain: true, .. } => self.sluice().revealed(),
+            Action::Cache {
+                after_drain: true, ..
+            } => self.sluice().revealed(),
             _ => true,
         };
         if !ready || self.mechanism_open(&m.id) {
@@ -948,6 +955,85 @@ mod tests {
         h.apply_intent(a, Intent::Interact("box".into()));
         assert!(h.mechanism_open("box"));
         assert!(carried_key(&h.players[&a].inventory, "prism").is_some());
+    }
+
+    #[test]
+    fn a_sluice_survives_rejoin_without_rearming_its_cache() {
+        use solvane_rules::sluice::END;
+        const HANDLE: &str = "ossuary/release";
+        const CACHE: &str = "ossuary/memory";
+        let install = |h: &mut Host| {
+            h.install_sluice(
+                (HANDLE, [0.; 3]),
+                (CACHE, [10., 0., 0.]),
+                goods("pearl"),
+                true,
+            )
+            .unwrap()
+        };
+        let mut h = host();
+        install(&mut h);
+        assert!(h
+            .install_sluice(("other", [0.; 3]), ("box", [1.; 3]), goods("key"), false)
+            .is_err());
+        let me = h.join("Ash", [0.; 3], 0.);
+        let other = h.join("Rowan", [10., 0., 0.], 0.);
+        let pull = Intent::Interact(HANDLE.into());
+        let claim = Intent::Interact(CACHE.into());
+        h.apply_intent(other, pull.clone());
+        assert_eq!(h.sluice(), Cycle::default(), "remote pull");
+        assert_eq!(h.mechanism_hint(me), Some("Release the sluice"));
+        h.apply_intent(me, pull.clone());
+        h.tick();
+        h.apply_intent(me, pull.clone());
+        h.apply_intent(other, claim.clone());
+        assert!(h.opened_fixtures().is_empty());
+        assert_eq!(h.sluice().tick(), 1);
+        assert_eq!(h.near_mechanism(me), None);
+        let mut net = Publisher::new();
+        let snap = net.snapshot(&h, 0.);
+        let mut guest =
+            Host::from_snapshot(h.rules, OpenGround, "Keep", vec![], None, &snap, other).unwrap();
+        install(&mut guest);
+        guest.tick();
+        assert_eq!(guest.sluice(), h.sluice(), "mirror must not advance");
+        let save = |h: &Host| {
+            h.world_save(WorldSave::new("Keep", "test", 0), 0., 0, "test")
+                .to_json()
+        };
+        let mut resumed = host();
+        resumed.restore_world(&WorldSave::from_json(&save(&h), "test").unwrap());
+        install(&mut resumed);
+        assert_eq!(resumed.sluice(), h.sluice());
+        h.tick();
+        let wet = net.tick(&h, &[], 0.);
+        guest.apply_tick(&wet, other).unwrap();
+        assert_eq!(guest.sluice(), h.sluice());
+        for _ in 2..END {
+            h.sluice_tick();
+        }
+        assert!(h.sluice().revealed());
+        h.apply_intent(other, claim.clone());
+        let late = net.snapshot(&h, 0.);
+        assert_eq!(late.sluice, h.sluice());
+        let finished = net.tick(&h, &[], 0.);
+        assert_eq!(finished.sluice, Some(h.sluice()));
+        assert_eq!(finished.opened_fixtures, [CACHE]);
+        guest.apply_tick(&finished, other).unwrap();
+        guest.sync_sluice(wet.sluice.unwrap());
+        assert_eq!(guest.sluice(), h.sluice());
+        assert!(guest.mechanism_open(CACHE));
+        assert!(net.tick(&h, &[], 0.).sluice.is_none());
+        h.apply_intent(me, pull);
+        assert_eq!(h.sluice().release(), 2);
+        let mut reloaded = host();
+        install(&mut reloaded);
+        reloaded.restore_world(&WorldSave::from_json(&save(&h), "test").unwrap());
+        let visitor = reloaded.join("Bea", [10., 0., 0.], 0.);
+        reloaded.apply_intent(visitor, claim);
+        assert_eq!(reloaded.sluice(), h.sluice());
+        assert!(carried_key(&reloaded.players[&visitor].inventory, "pearl").is_none());
+        assert_eq!(reloaded.opened_fixtures(), &[CACHE]);
     }
 
     #[test]

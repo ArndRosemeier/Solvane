@@ -25,7 +25,7 @@ shaders with looks as data. This file adds what is particular to Solvane.
 | Build and restore the Keep stairs | `keep::crypt::Flight` and `Site::stair_floor` | `both_flights_end_at_the_same_restore_height` |
 | Wake a perched mob | `CreatureModels::mob_graph` and `Awakening::show` | `sentry_wakes_once_yields_to_combat_and_resets_only_at_home` |
 | Generate a starter dungeon | `Warren::hollows` → `EncountersFile::dungeon_camps` | `every_starter_has_distinct_seeded_connected_hollows` |
-| Unlock a dungeon gate or claim a cache | `Intent::Interact` → `Host::interact` | `bars_admit_sight_but_reject_reach_and_open_only_from_inside`, `a_split_party_can_finish_after_the_seal_finder_disconnects` |
+| Unlock a dungeon gate, pull a sluice or claim a cache | `Intent::Interact` → `Host::interact` | `bars_admit_sight_but_reject_reach_and_open_only_from_inside`, `a_split_party_can_finish_after_the_seal_finder_disconnects`, `a_sluice_survives_rejoin_without_rearming_its_cache` |
 | Resolve late cover against a marked cast | `Fight::finish_cast` | `malrik_can_be_dodged_behind_the_table_without_an_immediate_recast` |
 | Animate a town or dungeon door | `Doors::update` | `hinge_stays_put_and_a_second_walker_holds_the_door` |
 | Reach a named person on the same floor | `interaction_distance` | `the_tree_house_shop_cannot_be_used_from_below` |
