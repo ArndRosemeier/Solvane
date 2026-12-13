@@ -17,7 +17,6 @@ Clothing references · [Results](clothing/Clothing-results.md) · [Earlier revie
 | 10 | [Engine #356](https://github.com/ArndRosemeier/Engine/issues/356#issuecomment-7638812257) | Cloud Codex · [PR #359](https://github.com/ArndRosemeier/Engine/pull/359) | Ground cache reuse, fewer detail sets sorted, restored close-ups. `0bea25f` passed CI. Paths released. [Benchmark branch](https://github.com/ArndRosemeier/Engine/compare/f93a92c...8defe2b) for later comparison only. |
 
 | 57 | [Solvane #425](https://github.com/ArndRosemeier/Solvane/issues/425) · [Engine #410](https://github.com/ArndRosemeier/Engine/issues/410) | Local Astra | Solvane codex/river-flow @63657c7a Land, river tests, Engine pins incl #422, lockfile, VERSION, CHANGELOG. Engine codex/river-base follows #409 for stream, water and release files. |
-| 58 | [Engine #410](https://github.com/ArndRosemeier/Engine/issues/410) | Local Astra | Engine codex/river-base @6f8cd30 stream, water, tests, Cargo.lock, engine/Cargo.toml, CHANGELOG. |
 **Shared release files.** Fetch main before each landing. Coordinate VERSION, CHANGELOG.md, pins and lockfiles on the relevant issues.
 
 ## Working together
