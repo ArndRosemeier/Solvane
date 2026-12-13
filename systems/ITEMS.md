@@ -63,9 +63,10 @@ to check it, and what is still open. The numbers (budgets, rarities, loot tables
   The paper doll is the orrery of the moon-glass skin (Engine `UiSkin`): worn places as hex slots
   on two rings around the live player (the camera turns to face them while the screen is open),
   the bags as a glass panel of item cells, the character sheet below the rings, tooltips that
-  compare with what is worn, a ▲ on upgrades. Drag and drop moves, a click on a bag cell wears it,
-  a click on a worn slot takes it off. The bag slots sit under the satchel with how full each
-  bag is; a click opens the bag in its own window (`ui.window`, columns left of the panel, Escape
+  compare with what is worn, a ▲ on upgrades. Drag and drop moves items. Double-click gear
+  in the satchel or an open bag to wear it. Click a worn slot once to take it off.
+  The bag slots under the satchel show how full each bag is. Click a bag to open its own window
+  (`ui.window`, columns left of the panel, Escape
   or its close button shuts it). Drop a thing on a worn bag and it goes into that bag's first free
   cell; drop a bag on a slot to wear it; a click on a carried bag puts it on. The trading, bank and
   exchange windows lay the cells out with `item_view::fit_grid` (more columns, smaller cells), so

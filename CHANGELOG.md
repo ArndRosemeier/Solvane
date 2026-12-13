@@ -1,8 +1,15 @@
 # Changelog
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
+## 0.353 (2026-12-13)
+- **Finding things to explore.** The minimap now looks up to 1 km beyond its rim. Brass pointers on its dial show the way to the nearest dungeons, the small hollows by the starter towns and the pockets, up to four at a time. Their symbols appear on the minimap once they are within its view. Hovering over one gives its name and distance once you have found it, and "Unexplored dungeon" or "Unexplored place" until then. The hollows are now on the world map once found. Engine 0.318 (`MapPin::Pointer`, Engine #397, #398) also brings its doorway lighting fix.
+
 ## 0.352 (2026-12-13)
-- **Finding things to explore.** The minimap now looks up to 1 km beyond its rim. Brass pointers on its dial show the way to the nearest dungeons, the small hollows by the starter towns and the pockets, up to four at a time. Their symbols appear on the minimap once they are within its view. Hovering over one gives its name and distance once you have found it, and "Unexplored dungeon" or "Unexplored place" until then. The hollows are now on the world map once found. Engine 0.317 (`MapPin::Pointer`, Engine #397) also brings its doorway lighting fix.
+- **Saving.** Save every minute of active play, even during fights. Closing the window during play now uses Save and Quit. A failed save keeps the game open. Requires Engine 0.315. (#361)
+- **Wizards.** Spells have no individual cooldowns. Instants land immediately and occupy 0.4 seconds. Mana returns faster when the pool is full and slows as it drains. Click the beads or use `/meditate` while standing still out of combat to recover faster. The rift shows the strain. (#355)
+- **Fighting and loot.** Auto-attack starts with combat. Fallen bodies are easier to click. Humanoids and undead carry coin and more creatures drop trophies. Double-click gear in your bags to equip it. (#355 to #358)
+- **Target portraits.** 73 new creature and wildlife portraits. Variants can share art with their base model. Unknown targets use a gold reticle. (#360)
+- **Clothing.** The linen hood clears the eyes and ears. Closed headwear tucks hair away until removed. The human starter tunic moves with your stride to keep the leggings underneath intact. (#359)
 
 ## 0.351 (2026-12-13)
 - **Learning a class.** Early lessons, scrolls and manuals cost less. The discount follows the ability's unlock level and tapers off at level 24. A new human Wizard can learn Ember Dart for 11 copper. Both maps give your own guild master a larger gold-tipped pin. (#352, #353)

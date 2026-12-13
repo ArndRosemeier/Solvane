@@ -21,6 +21,10 @@ struct PetBody {
 }
 
 impl Pets {
+    pub fn model(&self, unit: UnitId) -> Option<&str> {
+        self.0.get(&unit).map(|body| body.model.as_str())
+    }
+
     pub fn draw(
         &mut self,
         world: &mut World,

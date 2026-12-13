@@ -1018,14 +1018,14 @@ impl MapUi {
             let out = vec2(s, -co);
             let a = if n.found { 0.75 } else { 1.0 };
             ui.map_pin(c + out * (r + 9.0), MapPin::Pointer(deg), a);
-            let at = c + out * (r - 15.0);
+            let at = c + out * (r - 17.0);
             ui.picture(
-                Rect::from_center_size(at, Vec2::splat(18.0)),
+                Rect::from_center_size(at, Vec2::splat(24.0)),
                 icon(n.place),
-                a * 0.9,
+                a,
             );
             if hover.is_some_and(|h| {
-                (h - at).length() < 11.0 || (h - (c + out * (r + 9.0))).length() < 9.0
+                (h - at).length() < 13.0 || (h - (c + out * (r + 9.0))).length() < 11.0
             }) {
                 tip = Some((at, n.tip()));
             }

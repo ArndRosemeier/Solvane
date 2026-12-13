@@ -4,8 +4,8 @@
 //! camera turns to face them, so the paper doll is the real 3D body with its
 //! real weapons), the equipment slots riding the rings, the satchel and bags
 //! on a glass panel with coin, and the character sheet under them
-//! from the player's fight sheet. Drag and drop moves things; a click wears
-//! a thing or takes it off. Tooltips compare with what is worn.
+//! from the player's fight sheet. Drag and drop moves things. Double-click
+//! carried gear to wear it or click a worn item to take it off.
 //!
 //! The loot window shows when the player stands by their loot: click a thing
 //! to take it, or "Take all".
@@ -18,7 +18,7 @@ use crate::items_look::ItemLooks;
 use engine::egui::{pos2, vec2, Align2, Color32, Pos2, Rect};
 use engine::prelude::*;
 use engine::ui_skin::Window;
-use solvane_rules::inventory::{ItemOp, Loc, PAPERDOLL};
+use solvane_rules::inventory::{ItemId, ItemOp, Loc, PAPERDOLL};
 use solvane_rules::items::Slot;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -70,6 +70,7 @@ pub struct InventoryUi {
     pub loot_closed: bool,
     /// Which worn bags have their window open, by bag slot.
     bags_open: Vec<bool>,
+    clicks: CarryClicks,
 }
 
 impl InventoryUi {
@@ -82,6 +83,7 @@ impl InventoryUi {
             open: false,
             loot_closed: false,
             bags_open: vec![],
+            clicks: CarryClicks::default(),
             key: crate::top_bar::key_name(crate::options::Action::Inventory.default_key()),
         })
     }
@@ -133,6 +135,9 @@ impl InventoryUi {
         if self.open {
             self.screen(frame, v, &mut out);
         }
+        if !self.open {
+            self.clicks = CarryClicks::default();
+        }
         if let Some(l) = &v.loot {
             self.loot_window(frame, l, self.open, &mut out);
         }
@@ -176,6 +181,7 @@ impl InventoryUi {
             "quiet",
         );
 
+        let mut clicked = None;
         let dragging = ui.dragging();
         let dragged: Option<&Card> = dragging.and_then(|k| card_at(v, k));
         let mut drop: Option<(u64, u64)> = None;
@@ -250,7 +256,9 @@ impl InventoryUi {
                 ),
                 vec2(cell, cell),
             );
-            carry_cell(&ui, v, *n, rect, &cell_icons, dragged, out, &mut drop, &mut tip, -300.0);
+            carry_cell(
+                &ui, v, *n, rect, &cell_icons, dragged, &mut clicked, &mut drop, &mut tip, -300.0,
+            );
         }
 
         // The bag slots: a bag worn here adds its cells; a click opens it.
@@ -356,10 +364,22 @@ impl InventoryUi {
                     vec2(bcell, bcell),
                 );
                 let side = if r.min.x > 320.0 { -300.0 } else { bcell + 10.0 };
-                carry_cell(&ui, v, n, rect, &cell_icons, dragged, out, &mut drop, &mut tip, side);
+                carry_cell(
+                    &ui, v, n, rect, &cell_icons, dragged, &mut clicked, &mut drop, &mut tip, side,
+                );
             }
         }
 
+        // A release anywhere else (including a drag or the loot window)
+        // cancels the pair. Only Engine's topmost cell can supply a click.
+        if ui.released_anywhere() {
+            let ctx = frame.ui.ctx();
+            let now = ctx.input(|i| i.time);
+            let delay = ctx.options(|o| o.input_options.max_double_click_delay);
+            if let Some(intent) = self.clicks.release(clicked, now, delay, free_bag_slot(v)) {
+                out.push(intent);
+            }
+        }
         if let Some((from, to)) = drop {
             let from = loc_of(v, from);
             if let (Some(from), Some(to)) = (from, from.and_then(|f| drop_target(v, f, to))) {
@@ -562,6 +582,46 @@ fn free_bag_slot(v: &InventoryView) -> Option<Loc> {
     (v.bags.iter().position(|b| b.card.is_none())).map(|b| Loc::BagSlot(b as u8))
 }
 
+/// A cell may contain the swapped-out item after equipping. Pair clicks
+/// on the same stack in the same place and consume each pair exactly once.
+/// Mutate only via CarryClicks::release or reset when the inventory closes.
+#[derive(Default)]
+struct CarryClicks {
+    first: Option<(Loc, ItemId, f64)>,
+}
+
+impl CarryClicks {
+    fn release(
+        &mut self,
+        clicked: Option<(Loc, &Card)>,
+        now: f64,
+        delay: f64,
+        bag_slot: Option<Loc>,
+    ) -> Option<Intent> {
+        let first = self.first.take();
+        let (from, card) = clicked?;
+        if !card.wear.is_empty() {
+            if first.is_some_and(|(loc, id, then)| {
+                loc == from && id == card.id && (0.0..delay).contains(&(now - then))
+            }) {
+                // Inventory::apply owns slot choice, swaps and eligibility.
+                return Some(Intent::Item(ItemOp::Equip { from }));
+            }
+            self.first = Some((from, card.id, now));
+        } else if card.learn {
+            return Some(Intent::LearnAugment { from });
+        } else if card.scribe {
+            return Some(Intent::Scribe { from });
+        } else if card.icon == "bag" {
+            return Some(Intent::Item(ItemOp::Move {
+                from,
+                to: bag_slot?,
+            }));
+        }
+        None
+    }
+}
+
 /// One carrying cell (the satchel's or an open bag's): the item, its marks,
 /// clicks (wear, learn, put a bag on), drags and its tooltip.
 #[allow(clippy::too_many_arguments)]
@@ -572,7 +632,7 @@ fn carry_cell<'v>(
     rect: Rect,
     icons: &[Option<String>],
     dragged: Option<&Card>,
-    out: &mut Vec<Intent>,
+    clicked: &mut Option<(Loc, &'v Card)>,
     drop: &mut Option<(u64, u64)>,
     tip: &mut Option<(&'v Card, Pos2)>,
     tip_dx: f32,
@@ -580,7 +640,7 @@ fn carry_cell<'v>(
     let (loc, c) = &v.cells[n];
     let key = CELL_KEY + n as u64;
     let hit = ui.item_cell(
-        ("bag", n),
+        ("bag", *loc, c.as_ref().map(|c| c.id)),
         key,
         rect,
         &SlotView {
@@ -626,23 +686,91 @@ fn carry_cell<'v>(
         *drop = Some((from, key));
     }
     if hit.clicked {
-        if let Some(c) = c {
-            if !c.wear.is_empty() {
-                out.push(Intent::Item(ItemOp::Equip { from: *loc }));
-            } else if c.learn {
-                out.push(Intent::LearnAugment { from: *loc });
-            } else if c.scribe {
-                out.push(Intent::Scribe { from: *loc });
-            } else if c.icon == "bag" {
-                if let Some(to) = free_bag_slot(v) {
-                    out.push(Intent::Item(ItemOp::Move { from: *loc, to }));
-                }
-            }
-        }
+        *clicked = c.as_ref().map(|card| (*loc, card));
     }
     if hit.hovered {
         if let Some(c) = c {
             *tip = Some((c, rect.left_top() + vec2(tip_dx, 0.0)));
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn gear(id: u64) -> Card {
+        Card {
+            id: ItemId(id),
+            name: "Ring".into(),
+            icon: "ring".into(),
+            count: 1,
+            rarity: None,
+            wear: vec![1, 2],
+            lines: vec![],
+            broken: false,
+            upgrade: false,
+            quest: false,
+            learn: false,
+            scribe: false,
+        }
+    }
+
+    #[test]
+    fn double_click_equips_the_same_carried_item_once() {
+        let mut clicks = CarryClicks::default();
+        let ring = gear(7);
+        let pack = Loc::Pack(3);
+        let bag = Loc::Bag { bag: 1, cell: 4 };
+        let other = gear(8);
+        let mut release = |at, when| clicks.release(at, when, 0.3, None);
+        for from in [pack, bag] {
+            assert_eq!(release(Some((from, &ring)), 1.0), None);
+            assert_eq!(
+                release(Some((from, &ring)), 1.1),
+                Some(Intent::Item(ItemOp::Equip { from }))
+            );
+            assert_eq!(release(Some((from, &ring)), 1.2), None);
+            assert_eq!(release(None, 1.3), None);
+        }
+        assert_eq!(release(Some((pack, &ring)), 2.0), None);
+        assert_eq!(release(Some((pack, &other)), 2.1), None);
+        assert_eq!(release(Some((bag, &other)), 2.2), None);
+        assert_eq!(release(Some((bag, &other)), 3.0), None);
+        assert_eq!(release(None, 3.1), None);
+        assert_eq!(release(Some((bag, &other)), 3.2), None);
+
+        let ui = include_str!("inventory_ui.rs")
+            .split("#[cfg(test)]")
+            .next()
+            .unwrap();
+        assert_eq!(ui.matches("ItemOp::Equip").count(), 1);
+        assert!(ui.contains("self.clicks.release("));
+    }
+
+    #[test]
+    fn double_click_does_not_change_single_click_goods() {
+        let mut clicks = CarryClicks::default();
+        let from = Loc::Pack(0);
+        let mut item = gear(1);
+        item.wear.clear();
+        item.learn = true;
+        assert_eq!(
+            clicks.release(Some((from, &item)), 1.0, 0.3, None),
+            Some(Intent::LearnAugment { from })
+        );
+        item.learn = false;
+        item.scribe = true;
+        assert_eq!(
+            clicks.release(Some((from, &item)), 1.1, 0.3, None),
+            Some(Intent::Scribe { from })
+        );
+        item.scribe = false;
+        item.icon = "bag".into();
+        let to = Loc::BagSlot(0);
+        assert_eq!(
+            clicks.release(Some((from, &item)), 1.2, 0.3, Some(to)),
+            Some(Intent::Item(ItemOp::Move { from, to }))
+        );
     }
 }

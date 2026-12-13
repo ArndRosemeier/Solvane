@@ -1,4 +1,4 @@
-//! Party conversation stays above the combat log. Enter opens the editor,
+//! Party conversation and personal commands share the editor. Enter opens it,
 //! Enter sends and losing focus (including Escape) cancels.
 
 use crate::host::Event;
@@ -47,7 +47,7 @@ impl PartyUi {
         self.draft.is_some()
     }
 
-    pub fn draw(&mut self, frame: &Frame, skin: &UiSkin) -> Option<Intent> {
+    pub fn draw(&mut self, frame: &Frame, skin: &UiSkin, in_party: bool) -> Option<Intent> {
         let editing = self.draft.is_some();
         if !editing && (self.lines.is_empty() || frame.time > self.until) {
             return None;
@@ -68,7 +68,12 @@ impl PartyUi {
         let draft = self.draft.as_mut()?;
         let field = Rect::from_min_size(pos2(24.0, 670.0), vec2(width, 48.0));
         let window = ui.window(Window::glass("party", field, [8.0; 4]).no_close_button());
-        ui.label(pos2(36.0, 694.0), Align2::LEFT_CENTER, "Party", "body");
+        let (label, hint) = if in_party {
+            ("Party", "Message the group")
+        } else {
+            ("Action", "/meditate or /sit")
+        };
+        ui.label(pos2(36.0, 694.0), Align2::LEFT_CENTER, label, "body");
         let opening = std::mem::take(&mut self.opening);
         let ctx = frame.ui.ctx();
         let scale = ctx.screen_rect().height() / 900.0;
@@ -76,20 +81,29 @@ impl PartyUi {
             ctx.screen_rect().min + vec2(98.0, 677.0) * scale,
             vec2(width - 84.0, 34.0) * scale,
         );
-        let focused = edit(ctx, editor, draft, opening);
+        let focused = edit(ctx, editor, draft, opening, hint);
         if window.closed || !focused {
             let text = self.draft.take()?;
             if !window.closed && ctx.input(|i| i.key_pressed(Key::Enter)) {
-                return message(&text).map(Intent::PartyChat);
+                return submit(&text, in_party);
             }
         }
         None
     }
 }
 
+// Resolve personal commands before the chat reaches the party or companions.
+fn submit(raw: &str, in_party: bool) -> Option<Intent> {
+    let text = message(raw)?;
+    if text.eq_ignore_ascii_case("/meditate") || text.eq_ignore_ascii_case("/sit") {
+        return Some(Intent::Meditate);
+    }
+    in_party.then_some(Intent::PartyChat(text))
+}
+
 // The skin's text_field has no keyboard-focus request. Give the editor
 // focus on Enter without reaching into the skin's private widget IDs.
-fn edit(ctx: &egui::Context, rect: Rect, draft: &mut String, opening: bool) -> bool {
+fn edit(ctx: &egui::Context, rect: Rect, draft: &mut String, opening: bool, hint: &str) -> bool {
     egui::Area::new(egui::Id::new("party-editor"))
         .order(egui::Order::Tooltip)
         .fixed_pos(rect.min)
@@ -100,7 +114,7 @@ fn edit(ctx: &egui::Context, rect: Rect, draft: &mut String, opening: bool) -> b
                 egui::TextEdit::singleline(draft)
                     .font(egui::FontId::proportional(rect.height() * 0.55))
                     .char_limit(MAX_CHARS)
-                    .hint_text("Message the group"),
+                    .hint_text(hint),
             );
             if opening {
                 response.request_focus();
@@ -113,6 +127,18 @@ fn edit(ctx: &egui::Context, rect: Rect, draft: &mut String, opening: bool) -> b
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn meditation_commands_stay_personal_in_solo_and_party_play() {
+        for party in [false, true] {
+            for line in ["/meditate", " /SIT "] {
+                assert_eq!(submit(line, party), Some(Intent::Meditate));
+            }
+        }
+        assert_eq!(submit("Bram, wait here", false), None);
+        let line = "Try /sit";
+        assert_eq!(submit(line, true), Some(Intent::PartyChat(line.into())));
+    }
 
     #[test]
     fn party_chat_keyboard_focus_send_and_cancel() {
@@ -138,7 +164,7 @@ mod tests {
                 ..Default::default()
             });
             let typing = chat.keys(&frame, available);
-            let intent = chat.draw(&frame, &skin);
+            let intent = chat.draw(&frame, &skin, true);
             let focused = ctx.wants_keyboard_input();
             let _ = ctx.end_pass();
             (typing, focused, intent)

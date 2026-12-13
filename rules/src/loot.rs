@@ -194,6 +194,13 @@ fn next_rarity(r: Rarity) -> Rarity {
     }
 }
 
+impl RankLoot {
+    /// One purse per eligible kill. The wage estimate uses the same base as the roll.
+    fn purse(&self, family: &FamilyLoot, base: f32) -> Option<f32> {
+        family.coin.then_some(base * self.purse_share)
+    }
+}
+
 impl Rules {
     pub fn base(&self, id: &str) -> Result<&BaseDef, LoadError> {
         self.items
@@ -255,11 +262,13 @@ impl Rules {
                 LoadError(format!("loot.json: mob_families has no `{}`", ctx.family))
             })?;
         let coin_base = self.loot.coin.at(ctx.mob_level as f32).max(0.0) * rl.coin;
-        let mut coin = 0;
         let ordinary = ctx.share != DropShare::SeededOnly;
-        if ordinary && fam.coin && rng.chance(rl.coin_chance) {
-            coin = (coin_base * uniform(&mut rng, self.loot.coin_spread)).round() as u64;
-        }
+        let coin = match rl.purse(fam, coin_base) {
+            Some(purse) if ordinary => (purse * uniform(&mut rng, self.loot.coin_spread))
+                .round()
+                .max(1.0) as u64,
+            _ => 0,
+        };
         let mut trophies = vec![];
         if ordinary && rng.chance(fam.trophy_chance) {
             trophies.push((coin_base * self.loot.trophy_value).round().max(1.0) as u64);
@@ -870,15 +879,13 @@ impl Rules {
         let Some(fam) = self.loot.mob_families.get(family) else {
             return 0.0;
         };
-        let coin_base = self.loot.coin.at(level as f32).max(0.0) as f64 * rl.coin as f64;
+        let coin_base = self.loot.coin.at(level as f32).max(0.0) * rl.coin;
         let spread = (self.loot.coin_spread[0] + self.loot.coin_spread[1]) as f64 / 2.0;
-        let coin = if fam.coin {
-            coin_base * rl.coin_chance as f64 * spread
-        } else {
-            0.0
-        };
+        let coin = rl
+            .purse(fam, coin_base)
+            .map_or(0.0, |purse| (f64::from(purse) * spread).max(1.0));
         let trophy =
-            fam.trophy_chance as f64 * (coin_base * self.loot.trophy_value as f64).max(1.0);
+            fam.trophy_chance as f64 * f64::from(coin_base * self.loot.trophy_value).max(1.0);
         // The first levels drop Common only, more often (items.json `mundane`).
         let mundane = level <= self.items.mundane.max_mob_level;
         let more = if mundane {

@@ -711,6 +711,10 @@ pub struct Cost {
 }
 
 impl Combat {
+    pub(crate) fn mana_scale(&self, level: u32, reference: u32) -> f32 {
+        self.mana_cost.at(level as f32) / self.mana_cost.at(reference as f32)
+    }
+
     /// Level-adjusted flat cost for both the cast and its preview. Percentage
     /// costs still use the live maximum of the relevant pool at cast time.
     pub fn cost_at(&self, ab: &Ability, cost: &Cost, level: u32) -> Cost {
@@ -723,15 +727,19 @@ impl Combat {
                     scaled.amount = first + t * (cost.amount - first);
                 }
             }
-            let curve = &self.mana_cost;
             let reference = ab.mana_cost_level.unwrap_or(ab.level).max(1);
-            scaled.amount *= curve.at(level as f32) / curve.at(reference as f32);
+            scaled.amount *= self.mana_scale(level, reference);
         }
         scaled
     }
 }
 
 impl Cost {
+    /// Resolve a level-adjusted cost against its actual pool.
+    pub fn from_pool(&self, max: f32) -> f32 {
+        self.amount + self.pct_of_max * max
+    }
+
     pub(crate) fn scale_by(&mut self, factor: f32) {
         self.amount *= factor;
         if let Some(first) = &mut self.starter_amount {
@@ -858,6 +866,22 @@ pub struct PoolDef {
     /// Lost per second out of combat (momentum-type pools).
     #[serde(default)]
     pub decay_rest: f32,
+    /// Opt in per class. Only valid on a mana pool.
+    #[serde(default)]
+    pub flow: Option<ManaFlow>,
+}
+
+/// Full reserves regenerate at the pool rate. Empty reserves retain a
+/// fraction of it. Mutate only via loading and Rules validation.
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct ManaFlow {
+    pub(crate) floor: f32,
+    pub(crate) instant_s: f32,
+    /// Maximum unbuffed mana per second in level-one units.
+    pub(crate) combat_cap: f32,
+    pub(crate) meditation_pct: f32,
+    pub(crate) dr_kinds: Vec<Cc>,
 }
 
 #[derive(Deserialize, Clone, Debug, PartialEq)]

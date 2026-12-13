@@ -1,0 +1,157 @@
+//! Closed headwear on the Actors bases. Material names are the exported garment
+//! ids. The player and crowd share the same rule in either dressing order.
+use engine::anim::SkinMesh;
+use engine::glam::Vec3;
+
+pub(crate) fn covers_hair(meshes: &[SkinMesh]) -> bool {
+    meshes.iter().any(|m| {
+        !m.indices.is_empty()
+            && matches!(
+                m.material.as_str(),
+                "monk-hood" | "leather-helmet" | "med-coif" | "knight-helmet"
+            )
+    })
+}
+
+/// Only on the newly dressed copy. Keep mesh indices stable for the cloth rig
+/// and leave the wardrobe's original hairstyle intact for taking the hood off.
+pub(super) fn tuck(meshes: &mut [SkinMesh]) {
+    if !covers_hair(meshes) {
+        return;
+    }
+    for m in meshes {
+        // The single-body export uses names such as hair:Hair_S_Messy.
+        let kind = m.material.split(':').next().unwrap_or_default();
+        if matches!(kind, "hair" | "scalp" | "leaves" | "crest") {
+            m.indices.clear();
+        }
+    }
+}
+
+/// The rigid monk hood follows the head joint. Its stock brim sits across the
+/// eyes and its sides pass through the ears. Shape in garment coordinates so
+/// every people's export keeps its own dimensions and the collar stays put.
+pub(super) fn fit(mesh: &mut SkinMesh) {
+    if mesh.material != "monk-hood" {
+        return;
+    }
+    let mut lo = Vec3::splat(f32::INFINITY);
+    let mut hi = Vec3::splat(f32::NEG_INFINITY);
+    for &p in &mesh.positions {
+        lo = lo.min(p);
+        hi = hi.max(p);
+    }
+    let span = hi - lo;
+    if span.y <= 0.0 || span.z <= 0.0 {
+        return;
+    }
+    let shape = |p: Vec3| {
+        let smooth = |a: f32, b: f32, v: f32| {
+            let t = ((v - a) / (b - a)).clamp(0.0, 1.0);
+            t * t * (3.0 - 2.0 * t)
+        };
+        let h = (p.y - lo.y) / span.y;
+        let front = (p.z - lo.z) / span.z;
+        let free = smooth(0.16, 0.47, h);
+        let width = 1.0 + 0.28 * free * (1.0 - 0.5 * smooth(0.65, 0.94, h));
+        let crown = 0.055 * smooth(0.45, 0.94, h);
+        let brim = 0.16 * smooth(0.41, 0.84, front);
+        Vec3::new(
+            p.x * width,
+            p.y + span.y * free * (crown + brim),
+            p.z - span.z * free * 0.06 * smooth(0.70, 1.0, front),
+        )
+    };
+    // Transport the authored normals by the local inverse transpose, keeping
+    // smooth shading across UV seams. The common scale drops out on normalizing.
+    let step = span.y * 0.001;
+    if mesh.normals.len() != mesh.positions.len() {
+        mesh.normals = mesh.sound_normals().into_owned();
+    }
+    for (p, n) in mesh.positions.iter_mut().zip(&mut mesh.normals) {
+        let along = |axis: Vec3| shape(*p + axis * step) - shape(*p - axis * step);
+        let [x, y, z] = [Vec3::X, Vec3::Y, Vec3::Z].map(along);
+        *n = (y.cross(z) * n.x + z.cross(x) * n.y + x.cross(y) * n.z)
+            .try_normalize()
+            .unwrap_or(*n);
+        *p = shape(*p);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::items_look::ItemLooks;
+
+    fn mesh(material: &str) -> SkinMesh {
+        SkinMesh {
+            material: material.into(),
+            positions: vec![
+                Vec3::ZERO,
+                Vec3::new(0.07, 0.19, 0.28),
+                Vec3::new(0.0, 0.3, 0.12),
+            ],
+            normals: vec![Vec3::Y; 3],
+            indices: vec![0, 1, 2],
+            colors: vec![],
+            uvs: vec![],
+            joints: vec![],
+            weights: vec![],
+            double_sided: true,
+            albedo: None,
+            maps: Default::default(),
+            morphs: vec![],
+            push: vec![],
+        }
+    }
+
+    #[test]
+    fn headwear_tucks_hair_without_losing_the_face_or_original_style() {
+        let original = [
+            "head",
+            "eyebrows",
+            "beard",
+            "lashes",
+            "hair",
+            "scalp",
+            "leaves",
+            "crest",
+            "hair:Hair_S_Messy",
+        ]
+        .map(mesh);
+        let looks: ItemLooks =
+            serde_json::from_str(include_str!("../../../data/looks/items.json")).unwrap();
+        for weight in looks.armour.weights.values() {
+            let mut dressed = original.to_vec();
+            for id in &weight.slots["head"] {
+                dressed.push(mesh(id));
+            }
+            assert!(covers_hair(&dressed));
+            tuck(&mut dressed);
+            assert!(dressed[..4].iter().all(|m| !m.indices.is_empty()));
+            assert!(dressed[4..original.len()]
+                .iter()
+                .all(|m| m.indices.is_empty()));
+            assert!(dressed[original.len()..]
+                .iter()
+                .all(|m| !m.indices.is_empty()));
+        }
+        let mut bare = original;
+        tuck(&mut bare);
+        assert!(bare.iter().all(|m| !m.indices.is_empty()));
+    }
+
+    #[test]
+    fn the_hood_frames_the_eyes_and_keeps_its_collar() {
+        let mut hood = mesh("monk-hood");
+        fit(&mut hood);
+        assert_eq!(hood.positions[0], Vec3::ZERO);
+        let brim = hood.positions[1];
+        assert!(brim.y > 0.23 && brim.x > 0.08 && brim.z < 0.28);
+        assert!(hood.positions[2].y > 0.31);
+        assert!(hood.normals.iter().all(|n| n.is_normalized()));
+        let mut shirt = mesh("med-tunic");
+        fit(&mut shirt);
+        assert_eq!(shirt.positions[1], Vec3::new(0.07, 0.19, 0.28));
+    }
+}

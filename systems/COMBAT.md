@@ -4,7 +4,8 @@ Systems pass 1 (0.007), updated in pass 2 (0.009). This fills the combat, attrib
 
 ## Decisions (Arnd, 2026-12-05)
 
-- **Tab targeting** with auto-attack and cast bars (CMB-18). There is **no global cooldown** (Arnd, 2026-12-10): an ability waits only on its own cooldown, its cost and its cast time.
+- **Tab targeting** with auto-attack and cast bars (CMB-18). A player begins a fight ready to swing at an engaged target. Manual toggles last for the fight.
+- **Wizard experiment (0.352).** Wizard spells have no individual cooldowns. An instant lands immediately and occupies the caster briefly. The mana pool's `flow` in `data/classes/wizard.json` sets that duration, the minimum recovery fraction, combat cap and meditation bonus. Recovery rises quadratically with remaining mana. Repeated control has diminishing returns. Other classes keep their individual cooldowns.
 - **One seamless world, no zone lines.** Sanctuary leashes and "zone entrance" wording in the bible mean a dungeon or region entrance, not a loading screen.
 - **Difficulty is a setting picked at a new game** (`story`, `normal`, `hard` in `combat.json`): it multiplies mob health and damage. **Mobs never scale with party size** (CMB-23): a Standard mob is the same mob for 1 or 4 players.
 - **Abilities are data.** Every ability is one JSON record with an `effects` block: a big structure of possible effects (damage, heal, statuses, resources, threat, interrupt, movement, cleanse, summon, cooldown changes) of which an ability fills one or a few. Using an ability is one function, `Fight::use_ability`, and applying effects is one function, `Fight::apply_effects`. Procs, song pulses and (later) augments are just more `Effects` records through the same function, so a new special is data, not code.
