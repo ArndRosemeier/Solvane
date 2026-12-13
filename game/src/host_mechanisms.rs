@@ -7,7 +7,7 @@ use crate::{
     nav::WalkMap,
     space::{eye, TownCover},
 };
-use engine::settlement::solids::SolidBox;
+use engine::{glam::Vec3, settlement::solids::SolidBox};
 use solvane_rules::inventory::{Inventory, ItemOp, Loc, Thing};
 use std::{collections::BTreeMap, sync::Arc};
 
@@ -20,6 +20,11 @@ pub struct BuiltCover {
 }
 
 impl BuiltCover {
+    /// Segment in world coordinates, shared by combat and discovery sight.
+    pub(crate) fn blocks(&self, a: Vec3, b: Vec3) -> bool {
+        self.walls.blocks(a, b)
+    }
+
     pub fn new(solids: Vec<SolidBox>, floor_y: f32) -> Self {
         let walk = WalkMap::town(&solids, |_, _| floor_y);
         Self {
@@ -42,7 +47,11 @@ impl Leaf {
         let [x, y, z] = self.at;
         SolidBox {
             center: [x as f64, (y + self.height * 0.5) as f64, z as f64],
-            half: [self.width as f64 * 0.5, self.height as f64 * 0.5, 0.12],
+            half: [
+                self.width as f64 * 0.5,
+                self.height as f64 * 0.5,
+                Mechanism::HALF_DEPTH as f64,
+            ],
             yaw_deg: self.yaw as f64,
             pitch_deg: 0.,
         }
@@ -72,6 +81,9 @@ pub struct Mechanism {
 }
 
 impl Mechanism {
+    /// Half the leaf thickness in metres for the body, route raster and reach checks.
+    pub const HALF_DEPTH: f32 = 0.1;
+
     /// Centred on the opening, y at floor level. Place the handle on the inside.
     pub fn barred(id: &str, at: Pos, yaw_deg: f32, width: f32, height: f32, lever: Pos) -> Self {
         Self {
@@ -143,7 +155,7 @@ impl Mechanism {
                     && (0.25..=64.).contains(&l.height)
             })
             && match &self.action {
-                Action::Raise(l) => l.side(self.at) > 0.12,
+                Action::Raise(l) => l.side(self.at) > Self::HALF_DEPTH,
                 Action::Unlock(_, key) => !key.trim().is_empty(),
                 Action::Cache { .. } => true,
             }
@@ -153,7 +165,7 @@ impl Mechanism {
         match &self.action {
             Action::Unlock(l, _) => {
                 // Reach the handle on this side of the solid door, never its centre.
-                let d = if l.side(feet) > 0. { 0.17 } else { -0.17 };
+                let d = (Self::HALF_DEPTH + 0.05).copysign(l.side(feet));
                 let (s, c) = l.yaw.to_radians().sin_cos();
                 [l.at[0] + s * d, l.at[1], l.at[2] + c * d]
             }
@@ -179,10 +191,7 @@ impl Space for Interior {
     }
     fn sees(&self, a: Pos, b: Pos) -> bool {
         !self.opaque.blocks(eye(a), eye(b))
-            && !self
-                .rooms
-                .iter()
-                .any(|room| room.walls.blocks(eye(a), eye(b)))
+            && !self.rooms.iter().any(|room| room.blocks(eye(a), eye(b)))
             && self.base.sees(a, b)
     }
 }
