@@ -38,6 +38,73 @@ fn a_new_character_has_only_a_plain_weapon() {
     }
 }
 
+#[test]
+fn early_weapon_rolls_beat_even_a_top_quality_starter_in_the_right_skill() {
+    let r = rules();
+    for (class, def) in &r.classes {
+        let mut inv = new_character(class);
+        inv.owner.level = 2;
+        let starter = inv.worn()[0].item;
+        let best = r
+            .build_item(
+                &solvane_rules::ItemSpec {
+                    base: starter.base.clone(),
+                    rarity: starter.rarity,
+                    ilvl: starter.ilvl,
+                    quality: Some(r.items.quality.drop[1]),
+                    region: None,
+                    lineage: None,
+                    crafted: false,
+                },
+                1,
+            )
+            .unwrap();
+        let best_dps = best.weapon.unwrap().dps;
+        let mut ctx = r.drop_context("restless_bones", 2, false).unwrap();
+        ctx.looter_class = Some(class.clone());
+        let mut found = 0;
+        for seed in 0..64 {
+            let item = r.roll_item(&ctx, seed).unwrap();
+            let Some(w) = &item.weapon else { continue };
+            let kind = &r.base(&item.base).unwrap().kind;
+            assert_eq!(
+                r.progression.skills.weapon_skill(Some(kind)),
+                Some(def.weapon.skill.as_str())
+            );
+            assert!(
+                w.dps > best_dps && inv.is_upgrade(r, &item),
+                "{class}: {item:?}"
+            );
+            found += 1;
+            if found == 3 {
+                break;
+            }
+        }
+        assert_eq!(found, 3, "{class}");
+    }
+}
+
+#[test]
+fn hollow_boss_weapons_fit_the_caster_and_leave_the_named_reward_intact() {
+    let r = rules();
+    let mut ctx = r.drop_context("bellspindle", 4, true).unwrap();
+    ctx.looter_class = Some("enchanter".into());
+    ctx.first_kill = true;
+    let mut weapons = 0;
+    for seed in 0..64 {
+        let items = r.roll_drop(&ctx, seed).unwrap().items;
+        assert!(items
+            .iter()
+            .any(|i| i.seeded.as_deref() == Some("bellspindle_amulet")));
+        for item in items.iter().filter(|i| i.weapon.is_some()) {
+            assert_eq!(r.base(&item.base).unwrap().kind, "staff");
+            assert!(item.ilvl >= 4 && item.required_level <= 4);
+            weapons += 1;
+        }
+    }
+    assert!(weapons > 0);
+}
+
 /// Watched red: `mundane.max_mob_level` 0 (a Lv 3 kill then drops magic items).
 #[test]
 fn the_first_levels_drop_plain_gear_and_the_starter_dead_drop_armour() {

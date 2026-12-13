@@ -1,6 +1,10 @@
 # Changelog
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
+## 0.376 (2026-12-13)
+- Empty plots between houses stay open in Brambleford and other towns. Gardens, wash lines and chicken coops keep their boundaries, and paddocks keep their animals. Engine 0.324 also includes steadier indirect lighting. (#419)
+- Random weapons from level 2 to 7 enemies fit the looter's fighting style and primary skill. They beat starter weapons and can be equipped at the enemy's level. Veterans and bosses drop weapons at least as high as their own level. Named rewards stay the same. (#420)
+
 ## 0.375 (2026-12-13)
 - Combat mana recovers half as fast for standard casters. Bards keep their song rate. Rest, meditation and spell costs are unchanged. (#417)
 - Summoned pets have less health. Earth holds the line, Air interrupts, Water deals sustained damage and the fragile Fire elemental burns attackers for twice as much with Flame Barbs. (#417)
