@@ -1,6 +1,9 @@
 # Changelog
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
+## 0.381 (2026-12-14)
+- Design ideas for every missing dungeon: the eight signature dungeons not yet built, five proposed new major dungeons and sixteen delves for Veridia, with the shared kit they need and a suggested order (`docs/dungeons/missing-dungeons-ideas-claude-opus-5.5.md`). Ideas only; game unchanged.
+
 ## 0.380 (2026-12-14)
 - The title screen marks Solvane as ALPHA. The new self-hosted site includes an animated cover, a globe, all fourteen class sigils, screenshots and a Windows launcher that uses the existing start script. (#430)
 
