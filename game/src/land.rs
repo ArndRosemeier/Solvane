@@ -3377,17 +3377,17 @@ impl WorldGenerator for Land {
             })
     }
 
+    fn perennial_channel(&self, x: f32, z: f32, level: f32) -> bool {
+        self.continent
+            .as_ref()
+            .is_some_and(|c| c.perennial_channel(x, z, level))
+    }
+
     fn water_sources(&self, min: Vec2, max: Vec2) -> Vec<engine::water::WaterSource> {
         let Some(c) = &self.continent else {
             return vec![];
         };
-        c.springs([min.x, min.y], [max.x, max.y])
-            .into_iter()
-            .map(|s| engine::water::WaterSource {
-                position: Vec3::new(s.at[0], s.level, s.at[1]),
-                rate: s.flow,
-            })
-            .collect()
+        river_sources(c, min, max)
     }
 
     fn populate(&self, tile: &mut Tile) -> EngineResult<()> {
@@ -3397,6 +3397,16 @@ impl WorldGenerator for Land {
         }
         Ok(())
     }
+}
+
+fn river_sources(c: &Continent, min: Vec2, max: Vec2) -> Vec<engine::water::WaterSource> {
+    c.springs([min.x, min.y], [max.x, max.y])
+        .into_iter()
+        .map(|s| engine::water::WaterSource {
+            position: Vec3::new(s.at[0], s.level, s.at[1]),
+            rate: s.flow,
+        })
+        .collect()
 }
 
 /// A bridge's parts and the point that decides which tile spawns it.
@@ -4208,6 +4218,7 @@ mod tests {
         use engine::water::{HeightMapTerrain, Water, WaterRegion};
         let data = Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
         let land = game_continent(&data, game_area().unwrap(), 8.).unwrap();
+        let mut previous = None;
         for centre_x in [96., 0.] {
             let lo = Vec2::new(centre_x, -2592.) - Vec2::splat(192.);
             let hi = lo + Vec2::splat(384.);
@@ -4215,16 +4226,36 @@ mod tests {
                 WaterRegion::new(lo, hi, 1., 0., 500.),
                 &HeightMapTerrain(|x, z| land.height(x, z)),
             );
-            water.fill_levels(|x, z| land.water_level(x, z));
+            water.fill_channels(
+                |x, z| land.water_level(x, z),
+                |x, z, level| land.perennial_channel(x, z, level),
+            );
             water.set_open_edges(|x, z| land.water_level(x, z));
+            for source in river_sources(&land, lo, hi) {
+                water.add_source(source);
+            }
+            if let Some(old) = previous.take() {
+                water.adopt_state(&old);
+            }
             let bed = land.height(166.5, -2750.5);
             let rapid = Vec3::new(166.5, bed + 0.1, -2750.5);
             assert!(water.surface_at(rapid).is_some_and(|h| h > bed + 2.5));
+            let mut channel = Vec::new();
             let mut road = Vec::new();
             for i in 0..384 {
                 for j in 0..384 {
                     let x = lo.x + i as f32 + 0.5;
                     let z = lo.y + j as f32 + 0.5;
+                    if i % 4 == 0 && j % 4 == 0 {
+                        if let Some(r) = land.river_at(x, z).filter(|r| {
+                            r.distance < r.width_m * 0.2 && land.perennial_channel(x, z, r.surface)
+                        }) {
+                            let ground = land.height(x, z);
+                            if ground < r.surface - 0.5 {
+                                channel.push((Vec3::new(x, ground + 0.1, z), r.surface));
+                            }
+                        }
+                    }
                     if land
                         .road_at(x, z)
                         .is_some_and(|r| r.distance < r.width_m * 0.5)
@@ -4237,17 +4268,33 @@ mod tests {
                 }
             }
             assert!(road.len() > 100, "missing road in window at {centre_x}");
+            assert!(channel.len() > 10, "missing river in window at {centre_x}");
+            let mut min_depth = f32::INFINITY;
+            let mut peak_rise = 0.0_f32;
             for second in 1..=60 {
                 for _ in 0..30 {
                     water.update(1. / 30.);
                 }
+                for &(p, level) in &channel {
+                    let head = water.surface_at(p).unwrap_or(p.y);
+                    assert!(
+                        head >= level - 0.02,
+                        "river dried at {p:?} after {second}s in window {centre_x}"
+                    );
+                    min_depth = min_depth.min(head - p.y + 0.1);
+                    peak_rise = peak_rise.max(head - level);
+                }
                 for &p in &road {
                     assert!(
-                        water.surface_at(p + Vec3::Y * 0.1).is_none_or(|h| h <= p.y + 0.02),
+                        water
+                            .surface_at(p + Vec3::Y * 0.1)
+                            .is_none_or(|h| h <= p.y + 0.02),
                         "water reached Watch Road at {p:?} after {second}s in window {centre_x}"
                     );
                 }
             }
+            eprintln!("x={centre_x}, {} river probes, {} road probes, minimum depth {min_depth:.3} m, peak rise {peak_rise:.3} m", channel.len(), road.len());
+            previous = Some(water);
         }
     }
 
