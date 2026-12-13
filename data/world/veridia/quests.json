@@ -688,12 +688,12 @@
     {
       "id": "captain_dorran_vell",
       "name": "Captain Dorran Vell",
-      "title": "Master of the Iron Vanguard",
+      "title": "Shipmaster of the Iron Vanguard",
       "people": "human",
       "body": "m",
       "town": "valenport",
       "post": "hall:2",
-      "faction": "valenport_guard",
+      "faction": "valenport_mariners_guild",
       "serves": "trainer",
       "hall": "arms",
       "hail": "Feet under you, {name}, shield up, eyes on the hips not the blade. The Iron Vanguard teaches warriors, paladins and monks. Come when your level is ready for more, and bring coin for the lesson."
@@ -714,15 +714,15 @@
     {
       "id": "sister_maelis",
       "name": "Sister Maelis",
-      "title": "Mentor of the Cathedral of the First Dawn",
+      "title": "Field Chaplain of the Silver Beak",
       "people": "human",
       "body": "f",
       "town": "valenport",
       "post": "temple:2",
-      "faction": "order_of_the_dawnwarden",
+      "faction": "order_of_the_silver_beak",
       "serves": "trainer",
       "hall": "faith",
-      "hail": "The light asks a great deal and gives more, {name}. Clerics, druids and shamans of good heart learn their next prayer here, when they are ready for it."
+      "hail": "Fever takes no heed of a patient's creed, {name}. Neither do I. Clerics, druids and shamans learn their next prayer here."
     },
     {
       "id": "finch_tollaway",
@@ -789,12 +789,12 @@
     {
       "id": "sergeant_hale_brack",
       "name": "Sergeant Hale Brack",
-      "title": "Drill-Master of the Oakhaven Militia",
+      "title": "Drill-Master of the Pineward Rangers",
       "people": "human",
       "body": "m",
       "town": "oakhaven",
       "post": "hall:2",
-      "faction": "oakhaven_militia",
+      "faction": "pineward_rangers",
       "serves": "trainer",
       "hall": "arms",
       "hail": "Every wall in this town was held by someone I trained, {name}. Warriors, paladins, monks: when you've earned the next lesson, I'll beat it into you."
@@ -811,6 +811,45 @@
       "serves": "trainer",
       "hall": "roads",
       "hail": "The pines teach the patient, {name}. Rangers, rogues and bards who want more than luck on the road: come to me when your level allows it."
+    },
+    {
+      "id": "magister_eira_lark",
+      "name": "Magister Eira Lark",
+      "title": "Pineward Lecturer of the Arcane Spire",
+      "people": "elf",
+      "body": "f",
+      "town": "oakhaven",
+      "post": "workshop:2",
+      "faction": "arcane_scholars_of_mirelle",
+      "serves": "trainer",
+      "hall": "arcane",
+      "hail": "Hear the second hammer, {name}? There is only one smith. Wizards, magicians and enchanters can learn a good deal here about echoes."
+    },
+    {
+      "id": "elder_linn_reed",
+      "name": "Elder Linn Reed",
+      "title": "Healer of the Pineward Rangers",
+      "people": "sylvan",
+      "body": "m",
+      "town": "oakhaven",
+      "post": "temple:2",
+      "faction": "pineward_rangers",
+      "serves": "trainer",
+      "hall": "faith",
+      "hail": "Old pines shelter young ones, {name}. For your next lesson we will make that shelter hold against a storm. I teach clerics, druids and shamans."
+    },
+    {
+      "id": "silas_dusk",
+      "name": "Silas Dusk",
+      "title": "Exile of the Undercroft",
+      "people": "human",
+      "body": "m",
+      "town": "oakhaven",
+      "post": "house",
+      "faction": "valenport_undercroft",
+      "serves": "trainer",
+      "hall": "shadow",
+      "hail": "Keep your voice down, {name}. I teach shadowknights and necromancers. The militia thinks I mend boots."
     },
     {
       "id": "tilly_goodbarrel",
@@ -847,6 +886,19 @@
       "faction": "merchant_guild_of_veridia",
       "serves": "banker",
       "hail": "Every copper counted twice and written three times, {name}. The Guild's vault: leave it here and fetch it out in any guild house you like."
+    },
+    {
+      "id": "nell_blackthorn",
+      "name": "Nell Blackthorn",
+      "title": "Drill-Master of the Shire Wardens",
+      "people": "halfling",
+      "body": "f",
+      "town": "brambleford",
+      "post": "hall:2",
+      "faction": "brambleford_shire_wardens",
+      "serves": "trainer",
+      "hall": "arms",
+      "hail": "That dent in the lintel was a tall man's first lesson, {name}. I teach warriors, paladins and monks to mind their footing."
     },
     {
       "id": "pip_quickfinger",
@@ -935,6 +987,19 @@
       "serves": "trainer",
       "hall": "faith",
       "hail": "The spirits speak to those who listen, {name}. Shamans, clerics, druids: when your level is ready, I'll teach the next word."
+    },
+    {
+      "id": "resh_ashtrail",
+      "name": "Resh Ashtrail",
+      "title": "Scout of the Iron Tusk",
+      "people": "orc",
+      "body": "f",
+      "town": "grom_vash",
+      "post": "inn:2",
+      "faction": "iron_tusk_clans",
+      "serves": "trainer",
+      "hall": "roads",
+      "hail": "Sing me the names of the passes, {name}. My rangers, rogues and bards can find their way home in a whiteout."
     },
     {
       "id": "dread_oath_morgul",

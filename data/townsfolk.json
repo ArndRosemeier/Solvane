@@ -686,6 +686,49 @@
       "hair": "#3a2a20",
       "pose": "idle"
     },
+    "magister_eira_lark": {
+      "wear": [
+        "briefs",
+        "wizard-robe",
+        "med-belt",
+        "leather-boots"
+      ],
+      "colours": {
+        "wizard-robe": "#38558b"
+      },
+      "hair": "#c08c4b",
+      "pose": "idle"
+    },
+    "elder_linn_reed": {
+      "wear": [
+        "briefs",
+        "med-tunic",
+        "med-jerkin",
+        "med-hose",
+        "med-belt",
+        "leather-boots"
+      ],
+      "colours": {
+        "med-tunic": "#dfd0ac",
+        "med-jerkin": "#446555",
+        "med-hose": "#435636"
+      },
+      "hair": "#b5b28a",
+      "pose": "idle"
+    },
+    "silas_dusk": {
+      "wear": [
+        "briefs",
+        "wizard-robe",
+        "med-belt",
+        "medieval-boots"
+      ],
+      "colours": {
+        "wizard-robe": "#3f2a4e"
+      },
+      "hair": "#61535b",
+      "pose": "idle"
+    },
     "tilly_goodbarrel": {
       "wear": [
         "briefs",
@@ -735,6 +778,22 @@
         "med-hose": "#2a2a30"
       },
       "hair": "#9a8a70",
+      "pose": "idle"
+    },
+    "nell_blackthorn": {
+      "wear": [
+        "briefs",
+        "med-gambeson",
+        "med-hose",
+        "med-belt",
+        "medieval-boots",
+        "med-mantle"
+      ],
+      "colours": {
+        "med-gambeson": "#72442d",
+        "med-mantle": "#536737"
+      },
+      "hair": "#983a27",
       "pose": "idle"
     },
     "pip_quickfinger": {
@@ -852,6 +911,22 @@
         "med-mantle": "#b08a3a"
       },
       "hair": "#1a1410",
+      "pose": "idle"
+    },
+    "resh_ashtrail": {
+      "wear": [
+        "briefs",
+        "med-tunic",
+        "med-hose",
+        "med-belt",
+        "medieval-boots",
+        "med-mantle"
+      ],
+      "colours": {
+        "med-tunic": "#896343",
+        "med-mantle": "#354e4a"
+      },
+      "hair": "#251d18",
       "pose": "idle"
     },
     "dread_oath_morgul": {

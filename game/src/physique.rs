@@ -40,7 +40,7 @@ pub fn set(look: &mut Look, values: [f32; 5]) {
     }
 }
 
-fn frame(model: &AnimatedModel) -> EngineResult<Frame> {
+pub(crate) fn frame(model: &AnimatedModel) -> EngineResult<Frame> {
     let s = &model.skeleton;
     let at = |name: &str| {
         s.joint_index(name)
