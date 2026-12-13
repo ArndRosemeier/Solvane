@@ -18,6 +18,7 @@ Clothing references · [Results](clothing/Clothing-results.md) · [Earlier revie
 
 | 47 | [Solvane #411](https://github.com/ArndRosemeier/Solvane/issues/411) | Local Astra | codex/field-guide @ ab7353ac · Contextual onboarding, HUD, preferences, VERSION and CHANGELOG.md. |
 | 50 | [Solvane #413](https://github.com/ArndRosemeier/Solvane/issues/413) | Local Astra | codex/field-guide @ ab7353ac · Dungeon drops, corpse access, loot regression checks in 0.373. |
+| 51 | [Solvane #414](https://github.com/ArndRosemeier/Solvane/issues/414) | Local Astra | codex/mirror-duelist @ ef3918a0 · Animated mirror, generator, portrait, looks/sounds, VERSION and CHANGELOG.md after #412. |
 **Shared release files.** Fetch main before each landing. Coordinate VERSION, CHANGELOG.md, pins and lockfiles on the relevant issues.
 
 ## Working together
