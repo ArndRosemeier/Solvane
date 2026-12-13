@@ -1,6 +1,9 @@
 # Changelog
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
+## 0.364 (2026-12-13)
+- **Dungeon startup.** Torches at drops and galleries need a dry footing on their own storey. Try the other wall or skip an unsupported torch. An invalid light in Korrath could prevent entry to the whole game. (#398)
+
 ## 0.363 (2026-12-13)
 - **Shattered Sump of Korrath (Lv 14–17) & Ash-Censer Reliquary (Lv 20–24).** Completed all three Lv 9–24 cyclic delves and all six spatial beats (`seen-goal`, `seen-key`, `lock-key`, `barred-return`, `drop-in`, `gallery`). Extended the cyclic delve planner and Stage 1/Stage 2 validators with cantilevered one-way `DropLip` overhangs (physically blocking `Character::climbs`), multi-storey gallery alcoves and full-width single/double-flight `Architecture::stair` ascents with per-storey `BuiltCover` navigation, separated-player solo escape validation, local site-scoped authoritative thermal fissure hazards (`HazardPhase::at` driving both host damage and synced client/late-join visuals while leaving decorative Wonder vents harmless), and an optional flooded sump side alcove with swim-out ramp. Added **Shattered Sump of Korrath** (Eastern Bloodsteppe, Lv 17 Basalt Matriarch, *The Korrath Fire-Well* Wonder) and **Ash-Censer Reliquary** (Ashen Marches, Lv 23 Reliquary Warden, *The Pale Astrolabe Nave* Wonder). (#385)
 

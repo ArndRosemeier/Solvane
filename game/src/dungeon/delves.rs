@@ -1806,6 +1806,17 @@ mod tests {
                 w.shape_height(x, z, land.height(x, z))
             });
             assert!(errs.is_empty(), "{id} live terrain errors: {errs:?}");
+            let spots = w.light_spots_without_braziers(&Default::default());
+            let mut torches = 0;
+            for light in spots {
+                if light.kind == solvane_areas::dungeon::LightKind::Torch {
+                    torches += 1;
+                    let floor = w.dry_floor_below(light.at, 4.).expect("unsupported torch");
+                    assert!((light.foot()[1] - floor).abs() < 0.002, "{id} {light:?}");
+                }
+            }
+            assert!(torches > 0, "{id} lost all torches");
+            println!("{id}: {torches} supported torches");
         }
     }
 }
