@@ -458,6 +458,7 @@ struct Detour {
     goal: [f32; 2],
     search: Option<Search>,
     corners: VecDeque<[f32; 2]>,
+    exhausted: bool,
 }
 
 /// Host-only steering. Keep path searches out of the per-frame mob snapshots.
@@ -499,8 +500,7 @@ impl Routes {
     /// after exhausting the search, never while a corner remains to walk.
     pub(crate) fn stranded(&self, unit: UnitId, target: [f32; 3]) -> bool {
         self.detours.get(&unit).is_some_and(|r| {
-            r.search.is_none() && r.corners.is_empty()
-                && (r.goal[0] - target[0]).hypot(r.goal[1] - target[2]) <= REPLAN_M
+            r.exhausted && (r.goal[0] - target[0]).hypot(r.goal[1] - target[2]) <= REPLAN_M
         })
     }
 
@@ -550,11 +550,9 @@ impl Routes {
             return want;
         };
         let d = |a: [f32; 2], b: [f32; 2]| (a[0] - b[0]).hypot(a[1] - b[1]);
-        if self
-            .detours
-            .get(&unit)
-            .is_some_and(|r| !Arc::ptr_eq(&map, &r.map) || d(goal, r.goal) > REPLAN_M)
-        {
+        if self.detours.get(&unit).is_some_and(|r| {
+            !Arc::ptr_eq(&map, &r.map) || (r.search.is_none() && d(goal, r.goal) > REPLAN_M)
+        }) {
             self.detours.remove(&unit);
         }
         let route = self.detours.entry(unit).or_insert_with(|| Detour {
@@ -562,12 +560,32 @@ impl Routes {
             goal,
             search: map.begin(at, goal),
             corners: VecDeque::new(),
+            exhausted: false,
         });
         if let Some(mut search) = route.search.take() {
-            if let Some(path) = map.advance(&mut search, 128) {
-                route.corners = path.into();
-            } else if search.seen < 40_000 && !search.open.is_empty() {
-                route.search = Some(search);
+            // The body waits while searching. Moving the destination changes
+            // priorities, but not the paths already reached from that body.
+            // Restarting every 1.5 m lets a runner keep a sealed room in combat.
+            if d(goal, route.goal) > REPLAN_M {
+                if let Some(cell) = map.open_near(goal[0], goal[1]) {
+                    search.goal = cell;
+                    search.to = goal;
+                    route.goal = goal;
+                    // The new goal might have been popped from the heap.
+                    let k = cell.1 * map.nx + cell.0;
+                    if search.cost.contains_key(&k) {
+                        route.corners = map.corners(search.from, goal, k, &search.came).into();
+                    }
+                }
+            }
+            if route.corners.is_empty() {
+                if let Some(path) = map.advance(&mut search, 128) {
+                    route.corners = path.into();
+                } else if search.open.is_empty() {
+                    route.exhausted = true;
+                } else if search.seen < 40_000 {
+                    route.search = Some(search);
+                }
             }
         }
         while route.corners.front().is_some_and(|&p| d(at, p) < 0.1) {
@@ -644,6 +662,27 @@ mod tests {
             include_str!("main.rs").contains("host.set_walk_map(walk, Some(map_towns.clone()))")
         );
         assert!(include_str!("towns.rs").contains("WalkMap::town(&solids"));
+    }
+
+    #[test]
+    fn running_past_a_sealed_room_cannot_restart_a_search_forever() {
+        let mut grid = WalkMap::open([-20., -20., 20., 20.]);
+        grid.block_box([0., 0.], [20., 1.], 0.);
+        let mut routes = Routes::new(Arc::new(grid), None);
+        let at = [0., 0., -3.];
+        let mut exhausted = false;
+        for frame in 0..100 {
+            let runner = [-10. + frame as f32 * 0.2, 0., 4.];
+            assert_eq!(routes.steer(1, at, runner, runner, false), at);
+            if routes.stranded(1, runner) {
+                exhausted = true;
+                break;
+            }
+        }
+        assert!(exhausted);
+        let back = [0., 0., -6.];
+        assert_eq!(routes.steer(1, at, back, back, false), back);
+        assert!(!routes.active(1));
     }
 
     #[test]
