@@ -16,10 +16,6 @@ Clothing references · [Results](clothing/Clothing-results.md) · [Earlier revie
 | 9 | [Solvane #248](https://github.com/ArndRosemeier/Solvane/issues/248) | On hold | Retain #244 files and steering branch. Arnd will start the next assignment when ready for a combined comparison. |
 | 10 | [Engine #356](https://github.com/ArndRosemeier/Engine/issues/356#issuecomment-7638812257) | Cloud Codex · [PR #359](https://github.com/ArndRosemeier/Engine/pull/359) | Ground cache reuse, fewer detail sets sorted, restored close-ups. `0bea25f` passed CI. Paths released. [Benchmark branch](https://github.com/ArndRosemeier/Engine/compare/f93a92c...8defe2b) for later comparison only. |
 
-| 43 | [Solvane #409](https://github.com/ArndRosemeier/Solvane/issues/409) | Local Astra | codex/reserve-curve @ 166789e4 · Class resource recovery, checks and release. |
-| 44 | [Solvane #409](https://github.com/ArndRosemeier/Solvane/issues/409) | Astra / steel | codex/burn-steel @ 166789e4 · Warrior, monk, rogue, ranger data. |
-| 45 | [Solvane #409](https://github.com/ArndRosemeier/Solvane/issues/409) | Astra / grace | codex/burn-grace @ 166789e4 · Cleric, shaman, druid, paladin, bard data. |
-| 46 | [Solvane #409](https://github.com/ArndRosemeier/Solvane/issues/409) | Astra / shade | codex/burn-shade @ 166789e4 · Shadowknight, necromancer, enchanter, magician data. |
 **Shared release files.** Fetch main before each landing. Coordinate VERSION, CHANGELOG.md, pins and lockfiles on the relevant issues.
 
 ## Working together
