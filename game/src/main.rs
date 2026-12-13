@@ -6247,10 +6247,13 @@ fn prepare_play(
         );
         // The game menu and saves (alpha M5).
         if character.is_some() {
-            let autosave = since_save >= rules.session.save.autosave_seconds && host.calm();
+            // Only intercept close once this character is in the world and can be saved.
+            world.set_handle_close(!demo && !front_demo);
+            let close = world.take_close_requested();
+            let autosave = since_save >= rules.session.save.autosave_seconds;
             let mut save_now = autosave;
             let mut leave = None;
-            if paused {
+            if paused || close {
                 let line = match &session {
                     Session::Solo => None,
                     Session::Hosting(_) if companion => Some(format!("Local party  ·  {} travelling", host.players().count())),
@@ -6263,7 +6266,9 @@ fn prepare_play(
                 let invite = matches!(session, Session::Solo);
                 let local_ready = (invite && in_process) || (companion && coop_code.is_some());
                 // Settings open over the menu; Done (or Escape) comes back to it.
-                let pick = if roster.open {
+                let pick = if close {
+                    Some(MenuPick::Quit)
+                } else if roster.open {
                     roster.draw(frame, &menu_skin, now, companion,
                         host.players().count() >= rules.session.party.max_players as usize)
                 } else if prefs.borrow().ui.open {

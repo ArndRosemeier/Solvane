@@ -81,7 +81,7 @@
       "character",
       "world"
     ],
-    "autosave_seconds": 120,
+    "autosave_seconds": 60,
     "autosave_events": [
       "level_up",
       "death",
@@ -94,7 +94,7 @@
     "backups": 3,
     "characters_per_world": "any",
     "home_world": "the world a character was made in",
-    "note": "Two kinds of file: one per character (portable, what the player owns) and one per world (the host's). Autosave every 120 s of play out of combat and on the listed events; 3 rotating backups each."
+    "note": "Two kinds of file: one per character (portable, what the player owns) and one per world (the host's). Checkpoint every minute of active play, even during combat. Save and Quit also handles closing the window. Keep three rotating backups each."
   },
   "versions": {
     "format_field": "format",
