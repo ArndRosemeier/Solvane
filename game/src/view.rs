@@ -288,8 +288,8 @@ pub struct TargetView {
     pub unit: UnitId,
     pub name: String,
     pub level: u32,
-    /// The con colour's name (combat.json level_delta: grey, green, light_blue, blue, white, yellow, red).
-    pub con: String,
+    /// Difficulty relative to this viewer.
+    pub con: crate::bodies::Con,
     /// Mob family ("gnoll") or class for players.
     pub kind: String,
     pub health: f32,
@@ -395,7 +395,6 @@ pub fn combat(host: &Host, who: PlayerId) -> Option<CombatView> {
         .collect();
     let target = target_unit.map(|t| {
         let u = f.unit(t);
-        let delta = u.sheet().level as i32 - p.kit.level as i32;
         let kind = host.mob(t).map_or_else(
             || p.kit.class.clone(),
             |m| m.family(host.rules()).unwrap_or_default().to_owned(),
@@ -404,7 +403,7 @@ pub fn combat(host: &Host, who: PlayerId) -> Option<CombatView> {
             unit: t,
             name: u.sheet().name.clone(),
             level: u.sheet().level,
-            con: host.rules().delta_row(delta).con.clone(),
+            con: crate::bodies::Con::between(host.rules(), p.kit.level, u.sheet().level),
             kind,
             health: (u.hp() / f.max_hp(t)).clamp(0.0, 1.0),
             cast: u
@@ -1030,6 +1029,35 @@ mod tests {
         R.get_or_init(|| {
             Rules::load(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data")).unwrap()
         })
+    }
+
+    #[test]
+    fn con_tracks_both_sides_of_each_band_as_the_viewer_levels() {
+        use crate::bodies::Con;
+        let bands = [
+            (0, 3, [164, 170, 179]),
+            (4, 6, [72, 228, 99]),
+            (7, 8, [91, 225, 255]),
+            (9, 9, [83, 132, 255]),
+            (10, 10, [255, 255, 255]),
+            (11, 12, [255, 230, 57]),
+            (13, 14, [255, 144, 45]),
+            (15, 60, [255, 68, 61]),
+        ];
+        for (lo, hi, color) in bands {
+            for target in [lo, hi] {
+                assert_eq!(Con::between(rules(), 10, target).srgb(), color);
+            }
+        }
+        let mut h = Host::new(rules(), OpenGround, "Downs", vec![]);
+        let me = h.join("Ash", [0.; 3], 0.);
+        let u = h.spawn_mob("redjaw_scout", 9, [0., 0., 4.], 0., 0, 0).unwrap();
+        h.apply_intent(me, crate::intent::Intent::Target(Some(u as u32)));
+        for level in [8, 9, 10, 12, 16] {
+            h.player_mut_for_test(me).kit.level = level;
+            let name = combat(&h, me).unwrap().target.unwrap().con;
+            assert_eq!(name, Con::between(rules(), level, 9));
+        }
     }
 
     #[test]
