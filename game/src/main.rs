@@ -576,7 +576,7 @@ impl Cam {
         self.surface = (state.water_depth > 0.0 && !holding).then(|| feet_y + state.water_depth);
     }
 
-    fn place(&mut self, world: &mut World, land: &Continent, me: EntityId, feet: Vec3, dt: f32) {
+    fn place(&mut self, world: &mut World, me: EntityId, feet: Vec3, dt: f32) {
         // Swimming the view flattens out over the water; under it, it looks
         // down on the diver a little; on a wall it looks up the wall.
         let mut pitch = self.pitch + (-4.0 - self.pitch) * self.swim;
@@ -606,10 +606,7 @@ impl Cam {
             self.distance + (self.distance.min(INDOOR_CAM_M) - self.distance) * self.indoors;
         want += (want.min(SWIM_CAM_M) - want) * self.swim.max(self.under);
         want += (want.min(CLIMB_CAM_M) - want) * self.wall;
-        let room = world
-            .cast_sphere_ignoring(pivot, -forward, 0.25, want, me)
-            .map_or(want, |hit| (hit.distance - 0.1).max(0.6));
-        let mut eye = pivot - forward * room;
+        let mut eye = solvane_game::camera::eye(world, me, pivot, -forward * want);
         // In water the eye is clearly over the surface, or, once the head
         // has gone under, clearly below it (Engine draws the view from under
         // the water there).
@@ -619,12 +616,6 @@ impl Cam {
             } else {
                 eye.y.max(s + WATERLINE_GAP_M)
             };
-        }
-        // On the land the eye stays above it (a slope behind the player).
-        // Under it, in a dungeon, the rock is a collider and the sweep above
-        // has kept the eye in the air.
-        if feet.y > land.height(feet.x, feet.z) - 1.0 {
-            eye.y = eye.y.max(land.height(eye.x, eye.z) + 0.5);
         }
         world.look_first_person(eye, self.yaw, pitch);
     }
@@ -3192,7 +3183,7 @@ fn prepare_play(
             solvane_game::pet_ui::PetUi::preload(&frame.ui.skin(&menu_skin, frame.time))?;
             // The ground streams in around the camera: aim it first, load
             // the ground there, then let the character stand on it.
-            cam.place(world, &continent, b, feet0, 0.0);
+            cam.place(world, b, feet0, 0.0);
             ground_since = Some(frame.time);
         }
         if let (Some(since), Some(b)) = (ground_since, body) {
@@ -4864,10 +4855,10 @@ fn prepare_play(
         if face_shot {
             ItemsCheck::face_cam(world, feet, drawn_yaw, 1.64);
         } else if inv_ui.open {
-            items_check.doll_cam(world, &area, feet, drawn_yaw);
+            items_check.doll_cam(world, me, feet, drawn_yaw);
         } else {
             cam.body(feet.y, &state, frame.dt);
-            cam.place(world, &continent, me, feet, frame.dt);
+            cam.place(world, me, feet, frame.dt);
             world.report("camera under a roof", format!("{:.2}", cam.indoors));
         }
         if let Some(review) = &mut spells {

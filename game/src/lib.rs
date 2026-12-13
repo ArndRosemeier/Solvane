@@ -30,6 +30,7 @@ pub mod bar_ui;
 pub mod bard_music;
 pub mod bodies;
 pub mod bot;
+pub mod camera;
 pub mod camps;
 pub mod cave_litter;
 pub mod character;

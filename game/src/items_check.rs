@@ -10,7 +10,6 @@ use solvane_rules::items::Slot;
 use crate::host::{upgrades, Host};
 use crate::intent::{Intent, PlayerId};
 use crate::inventory_ui::InventoryUi;
-use solvane_areas::Area;
 use solvane_rules::UnitId;
 
 /// Seconds between the demo's steps, so each shows for a moment.
@@ -82,7 +81,7 @@ impl ItemsCheck {
     /// The camera while the inventory is open: in front of the player,
     /// looking back at them, turned so they stand in the orrery on the
     /// left of the screen.
-    pub fn doll_cam(&mut self, world: &mut World, area: &Area, feet: Vec3, yaw: f32) {
+    pub fn doll_cam(&mut self, world: &mut World, me: EntityId, feet: Vec3, yaw: f32) {
         // Horizontal half-view at 50 degrees vertical on a 16:9 screen is
         // about 40 degrees; the orrery's middle sits at 29 % of the width,
         // about 19 degrees left of the view's middle.
@@ -90,8 +89,7 @@ impl ItemsCheck {
         const LEFT_DEG: f32 = 19.0;
         let y = yaw.to_radians();
         let ahead = Vec3::new(y.sin(), 0.0, y.cos());
-        let mut eye = feet + ahead * DIST + Vec3::Y * 1.15;
-        eye.y = eye.y.max(area.height(eye.x, eye.z) + 0.5);
+        let eye = crate::camera::eye(world, me, feet + Vec3::Y * 1.15, ahead * DIST);
         let chest = feet + Vec3::Y * 0.95;
         let to = chest - eye;
         let look_yaw = to.x.atan2(to.z).to_degrees();
