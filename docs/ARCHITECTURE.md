@@ -5,6 +5,10 @@
 | Task | Use | Guard |
 | --- | --- | --- |
 | Stream a town landmark | MapTowns::prepare → landmarks::Art::spawn_some | landmark_solids_feed_both_sight_and_movement |
+| Fit web anchors at a cave | `Dress::pose` and `webs::Anchors::accept` | `web_pins_turn_with_the_mesh_and_fail_as_one`, `every_web_hollow_has_anchored_silk` |
+| Clear the camera at a cave exit | `camera::eye` | `cave_exit_keeps_the_eye_below_the_overhang`, `both_player_cameras_use_the_swept_eye` |
+| Carve a river or size a bridge | `Continent::bake_rivers` and `RiverNear::profile` | `rapids_keep_their_grade_and_fixed_levels`, `watch_road_stays_dry_through_the_rapids` |
+| Place and animate camp walkers | `CampPlan::fit_spots`, `Host::life_tick`, `MobStride::advance` | `stalled_scout_releases_its_spot_and_resumes_a_real_walk`, `mob_stride_rejects_jitter_and_pushes_but_tracks_walk_and_run` |
 | Generate a starter dungeon | `Warren::hollows` → `EncountersFile::dungeon_camps` | `every_starter_has_distinct_seeded_connected_hollows` |
 | Animate a town or dungeon door | `Doors::update` | `hinge_stays_put_and_a_second_walker_holds_the_door` |
 | Reach a named person on the same floor | `interaction_distance` | `the_tree_house_shop_cannot_be_used_from_below` |

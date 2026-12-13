@@ -4186,7 +4186,7 @@ mod tests {
                 }
             }
             assert!(road.len() > 100, "missing road in window at {centre_x}");
-            for second in 1..=30 {
+            for second in 1..=60 {
                 for _ in 0..30 {
                     water.update(1. / 30.);
                 }

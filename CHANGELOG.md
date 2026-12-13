@@ -1,6 +1,12 @@
 # Changelog
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
+## 0.355 (2026-12-13)
+- **Web hollows.** Silk spans and funnels now attach to solid outcrops at cave mouths and in chambers. The whole web needs secure footing. (#367)
+- **Camera.** Leaving an overhang no longer lifts the camera onto the hillside above it. The follow and inventory cameras check the ground beneath the eye. (#368)
+- **Rivers.** Steep reaches run deeper inside their banks so the Valen can surge past Watch Road without flooding it. Gentle sections, fords and lake levels keep their grade. (#369)
+- **Camps.** Walkers choose spots with room for their bodies and change plans when stuck. Their stride follows actual travel so a collision no longer sends their feet racing. (#370)
+
 ## 0.354 (2026-12-13)
 - **Local trainers.** Oakhaven now teaches arcane, faith and shadow skills as well as arms and roads. Brambleford gains an arms master and Grom-Vash a roads master. Every permitted race, class and patron combination has a willing local trainer at creation. (#365)
 - **Starter clothing.** All 20 player bodies now use a tunic hem fitted to their stride. This keeps the fabric underneath intact when the knees rise, including on a new Sylvan Enchanter. (#364)
