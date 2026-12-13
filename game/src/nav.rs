@@ -493,6 +493,29 @@ impl Routes {
         self.detours.contains_key(&unit)
     }
 
+    fn map_for(&self, feet: [f32; 3], underground: bool) -> Option<&Arc<WalkMap>> {
+        let at = [feet[0], feet[2]];
+        self.built
+            .iter()
+            .filter(|(_, m)| m.inside(at[0], at[1]))
+            .map(|(base, m)| ((feet[1] - m.floor_at(at[0], at[1], *base)).abs(), m))
+            .filter(|(gap, _)| *gap <= 1.5)
+            .min_by(|(a, _), (b, _)| a.total_cmp(b))
+            .map(|(_, m)| m)
+            .or_else(|| {
+                self.towns
+                    .as_ref()
+                    .filter(|_| !underground)
+                    .and_then(|t| t.walk_at(at))
+            })
+            .or(self.field.as_ref())
+    }
+
+    pub(crate) fn clear_offset(&self, feet: [f32; 3], target: [f32; 3]) -> bool {
+        self.map_for(feet, false)
+            .is_none_or(|m| m.clear([feet[0], feet[2]], [target[0], target[2]]))
+    }
+
     pub(crate) fn steer(
         &mut self,
         unit: UnitId,
@@ -507,21 +530,7 @@ impl Routes {
         if at == step && !self.active(unit) {
             return want;
         }
-        let map = self
-            .built
-            .iter()
-            .filter(|(_, m)| m.inside(at[0], at[1]))
-            .map(|(base, m)| ((feet[1] - m.floor_at(at[0], at[1], *base)).abs(), m))
-            .filter(|(gap, _)| *gap <= 1.5)
-            .min_by(|(a, _), (b, _)| a.total_cmp(b))
-            .map(|(_, m)| m)
-            .or_else(|| {
-                self.towns
-                    .as_ref()
-                    .filter(|_| !underground)
-                    .and_then(|t| t.walk_at(at))
-            })
-            .or(self.field.as_ref());
+        let map = self.map_for(feet, underground);
         // A fight gives us only one tick of lead. Once detouring, keep
         // following corners between ticks until the whole way is clear.
         let test = if self.active(unit) { goal } else { step };

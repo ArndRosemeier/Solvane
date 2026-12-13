@@ -22,7 +22,7 @@ pub struct BuiltCover {
 impl BuiltCover {
     #[cfg(test)]
     pub(crate) fn test_path(&self, from: Vec3, to: Vec3) -> Option<Vec<[f32; 2]>> {
-        self.walk.path([from.x,from.z], [to.x,to.z],40_000)
+        self.walk.path([from.x, from.z], [to.x, to.z], 40_000)
     }
 
     /// Segment in world coordinates, shared by combat and discovery sight.
@@ -45,7 +45,11 @@ impl BuiltCover {
 
     /// A connected stepped floor has one height per cell. Overlapping floors
     /// retain separate maps, as in the multi-storey carved delves.
-    pub(crate) fn stepped(solids: Vec<SolidBox>, floor_y: f32, floor: impl Fn(f32,f32)->f32) -> Self {
+    pub(crate) fn stepped(
+        solids: Vec<SolidBox>,
+        floor_y: f32,
+        floor: impl Fn(f32, f32) -> f32,
+    ) -> Self {
         let walk = WalkMap::town(&solids, &floor).with_surface(floor);
         Self::from_walk(solids, floor_y, walk)
     }
@@ -549,6 +553,11 @@ impl Host {
 
     pub fn mechanism_open(&self, id: &str) -> bool {
         self.opened_fixtures().iter().any(|s| s == id)
+    }
+
+    /// A formation slot across a railing or door is not next to the leader.
+    pub(crate) fn clear_offset(&self, feet: Pos, target: Pos) -> bool {
+        self.routes.clear_offset(feet,target)
     }
 
     /// Steer one step across installed built covers and closed mechanism leaves.

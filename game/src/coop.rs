@@ -635,7 +635,10 @@ impl BotGuest {
         } else if stop {
             self.plan = tactics::Plan::Follow;
         }
-        let (goal, near) = self.plan.goal(&self.copy, me, &self.travel);
+        let (goal, near) = self.plan.waypoint(&mut self.copy, me, &self.travel);
+        let p = self.copy.player(me).expect("checked above");
+        let f = self.copy.fight();
+        let own = f.unit(p.unit);
         let (dx, dz) = (goal[0] - p.feet[0], goal[2] - p.feet[2]);
         let d = dx.hypot(dz);
         let mut intents = vec![];
