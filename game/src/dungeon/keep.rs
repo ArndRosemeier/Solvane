@@ -289,6 +289,14 @@ impl Gatehouse {
 mod tests {
     use super::*;
 
+    pub(super) fn host_rules() -> &'static solvane_rules::Rules {
+        static RULES: std::sync::OnceLock<solvane_rules::Rules> = std::sync::OnceLock::new();
+        RULES.get_or_init(|| {
+            let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
+            solvane_rules::Rules::load(path).unwrap()
+        })
+    }
+
     #[test]
     fn one_gate_body_moves_above_full_headroom() {
         let feet = Vec3::new(1., 6., 20.);
@@ -327,8 +335,7 @@ mod tests {
         // The piers beside the feast table must actually break Malrik's cast.
         assert!(cover.blocks(eyes(0., 37.), eyes(-4.2, 27.)));
         assert!(!cover.blocks(eyes(0., 37.), eyes(-4.2, 33.)));
-        let rules = solvane_rules::Rules::load(&data).unwrap();
-        let mut host = Host::new(&rules, crate::host::OpenGround, "Keep", vec![]);
+        let mut host = Host::new(host_rules(), crate::host::OpenGround, "Keep", vec![]);
         plan.rules.install(&mut host).unwrap();
         let site = Site(at);
         let mut start = Vec2::new(0., -23.);

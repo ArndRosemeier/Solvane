@@ -79,6 +79,7 @@ jobs:
       # script passes --config flags, not CARGO_PROFILE_*: rust-cache keys on CARGO_* variables.
       # Examples build in the slow job.
       - name: Build the tests
+        id: build
         run: python3 tools/fast_tests.py --build-only
       # Arnd's rule: a fast test finishes in 100 ms or less; the script fails any over it.
       - name: Fast tests (100 ms each, 2 minutes in all)
@@ -88,7 +89,7 @@ jobs:
       # Only on explicit manual dispatch. Reuse the compiled test binary
       # so a route check does not need another full build or a local GPU.
       - name: Duskhollow terrain, party and sluice checks
-        if: github.event_name == 'workflow_dispatch' && inputs.suite == 'keep'
+        if: "!cancelled() && steps.build.outcome == 'success' && github.event_name == 'workflow_dispatch' && inputs.suite == 'keep'"
         run: |
           git sparse-checkout add --no-cone '/calibration/assets/textures/concord_face/'
           python3 tools/fast_tests.py --keep

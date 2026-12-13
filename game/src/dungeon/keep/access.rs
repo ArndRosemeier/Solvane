@@ -292,15 +292,11 @@ mod tests {
         host::{Event, OpenGround, Publisher},
         intent::Intent,
     };
-    use solvane_rules::{save::WorldSave, Rules};
-    use std::path::Path;
+    use solvane_rules::save::WorldSave;
 
     #[test]
     fn a_split_party_can_finish_after_the_seal_finder_disconnects() {
-        static RULES: std::sync::OnceLock<Rules> = std::sync::OnceLock::new();
-        let rules = RULES.get_or_init(|| {
-            Rules::load(Path::new(env!("CARGO_MANIFEST_DIR")).join("../data")).unwrap()
-        });
+        let rules = crate::dungeon::keep::tests::host_rules();
         let new_world = || Host::new(rules, OpenGround, "Keep", vec![]);
         let mut h = new_world();
         let origin = Vec3::new(2150., 6., 1850.);
