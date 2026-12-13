@@ -32,6 +32,7 @@ use solvane_areas::Site;
 use solvane_rules::fight::mirror::UnitMirror;
 use solvane_rules::fight::{FightEvent, Space};
 use solvane_rules::inventory::Inventory;
+use solvane_rules::sluice::Cycle;
 use solvane_rules::world_rules::LifeAct;
 use solvane_rules::{Rules, Side, UnitId};
 use std::collections::BTreeMap;
@@ -165,6 +166,9 @@ pub struct WorldSnap {
     pub doorways: Vec<Doorway>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub opened_fixtures: Vec<String>,
+    /// Full pulse checkpoint for a new guest, including an already drained site.
+    #[serde(default)]
+    pub sluice: Cycle,
     /// The world clock (seconds of world time), for the sky.
     pub clock_s: f64,
 }
@@ -198,6 +202,9 @@ pub struct NetTick {
     /// Opening a fixture is monotonic. Live peers never close one on an occupant.
     #[serde(rename = "o", default, skip_serializing_if = "Vec::is_empty")]
     pub opened_fixtures: Vec<String>,
+    /// A changed checkpoint, including the final tick of a release.
+    #[serde(rename = "w", default, skip_serializing_if = "Option::is_none")]
+    pub sluice: Option<Cycle>,
     /// The world clock, about once a second.
     #[serde(rename = "k", default, skip_serializing_if = "Option::is_none")]
     pub clock_s: Option<f64>,
@@ -262,7 +269,8 @@ pub struct Publisher {
     players: BTreeMap<PlayerId, AvatarNet>,
     corpses: BTreeMap<UnitId, Vec<Corpse>>,
     clock_sent: Option<u64>,
-    fixtures_sent: usize,
+    /// Mutate only via Publisher::tick after the first snapshot sets the baseline.
+    fixtures_sent: Option<(usize, Cycle)>,
     /// Bytes sent so far in each part of the ticks (`ev`, `u`, `s`, ...),
     /// and in snapshots (`snap`): where the bandwidth goes.
     pub parts: BTreeMap<&'static str, u64>,
@@ -297,7 +305,6 @@ impl Publisher {
             .collect();
         self.corpses = host.corpses.clone();
         self.clock_sent = Some(host.tick);
-        self.fixtures_sent = host.opened_fixtures().len();
         let snap = WorldSnap {
             tick: host.tick,
             fight_s: host.fight.time(),
@@ -307,8 +314,13 @@ impl Publisher {
             corpses: host.corpses.iter().map(|(u, c)| (*u, c.clone())).collect(),
             doorways: host.doorways.clone(),
             opened_fixtures: host.opened_fixtures().to_vec(),
+            sluice: host.sluice(),
             clock_s,
         };
+        // A later snapshot may be for one new guest only. Do not consume
+        // a pending cache claim or the final drain for existing guests.
+        self.fixtures_sent
+            .get_or_insert((snap.opened_fixtures.len(), snap.sluice));
         self.count("snap", &snap);
         snap
     }
@@ -324,9 +336,17 @@ impl Publisher {
         };
         let n = host.fight.units().len();
         let opened = host.opened_fixtures();
+        let sluice = host.sluice();
+        let (sent, previous) = self
+            .fixtures_sent
+            .replace((opened.len(), sluice))
+            .unwrap_or_default();
         t.opened_fixtures
-            .extend_from_slice(opened.get(self.fixtures_sent..).unwrap_or(opened));
-        self.fixtures_sent = opened.len();
+            .extend_from_slice(opened.get(sent..).unwrap_or(opened));
+        if sluice != previous {
+            t.sluice = Some(sluice);
+            self.count("w", &sluice);
+        }
         for u in self.born..n {
             t.born.push(host.born_of(u));
         }
@@ -569,6 +589,7 @@ impl Host {
         }
         h.corpses = snap.corpses.iter().cloned().collect();
         h.doorways = snap.doorways.clone();
+        h.restore_sluice(snap.sluice);
         h.restore_fixtures(&snap.opened_fixtures);
         h.next_doorway = snap.doorways.iter().map(|d| d.id + 1).max().unwrap_or(1);
         let _ = h.fight.take_events();
@@ -694,6 +715,9 @@ impl Host {
             return Err("only a guest's copy takes the host's ticks".into());
         }
         self.tick = t.tick;
+        if let Some(sluice) = t.sluice {
+            self.sync_sluice(sluice);
+        }
         self.restore_fixtures(&t.opened_fixtures);
         self.fight.set_time(t.fight_s);
         let seen: BTreeMap<UnitId, Seen> = t.seen.iter().copied().collect();

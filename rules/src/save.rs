@@ -20,7 +20,7 @@ use std::path::{Path, PathBuf};
 /// The format this game writes. Raise it with every change to a save type,
 /// and add the step to [`migrate_character`] or [`migrate_world`] with a
 /// fixture test.
-pub const FORMAT: u32 = 3;
+pub const FORMAT: u32 = 4;
 
 /// Woman or man: which of the people's bodies (Actors' `f` and `m`).
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -184,6 +184,9 @@ pub struct WorldSave {
     /// Permanently unlatched gates and claimed caches in this world.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub opened_fixtures: Vec<String>,
+    /// The Ossuary clock survives a visit. Water cells are disposable.
+    #[serde(default)]
+    pub sluice: crate::sluice::Cycle,
     /// What was taken off vendors' tables on the day it was saved (`trade.rs`).
     #[serde(default)]
     pub sold_off: Vec<crate::trade::SoldOff>,
@@ -410,7 +413,10 @@ pub fn migrate_character(
 pub fn migrate_world(mut v: serde_json::Value, game: &str) -> Result<serde_json::Value, SaveError> {
     let f = format_of(&v)?;
     check_format("world", f, game)?;
-    // Format 3 stores the summon on the character. World data is unchanged.
+    if f < 4 {
+        // Earlier worlds never operated the Ossuary lever.
+        v["sluice"] = serde_json::json!(crate::sluice::Cycle::default());
+    }
     v["format"] = FORMAT.into();
     Ok(v)
 }
@@ -444,6 +450,7 @@ impl WorldSave {
             dead: vec![],
             bosses_killed: vec![],
             opened_fixtures: vec![],
+            sluice: crate::sluice::Cycle::default(),
             sold_off: vec![],
         }
     }

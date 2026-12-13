@@ -1,6 +1,9 @@
 # Changelog
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
+## 0.368 (2026-12-13)
+- **Ossuary groundwork.** Repeatable sluice releases and a one-time discovery now share a host clock across saves and party joins. Save format 4 starts older worlds with the sluice unused and preserves character progress. The chamber and visible water are still in development. (#380)
+
 ## 0.367 (2026-12-13)
 - **The Weeping Bell.** Walk through the banquet hall into the Grand Library, climb either staircase and face Lady Isolde. Listen for the warning and put a pier between you and the bell. Hester has a new task after Malrik. (#382)
 - **Discoveries.** Find the spectral toast and the torn register under the bell. Companions now plan around the drops at raised landings. (#381, #382)

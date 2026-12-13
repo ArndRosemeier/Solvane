@@ -1,5 +1,5 @@
 //! Dungeon fixtures. Permanent in the host's world, never in the guest's character.
-//! A latch is a one-way transition. A fresh world resets it, so a live leaf
+//! Only a sluice can cycle. A latch is a one-way transition. A fresh world resets it, so a live leaf
 //! cannot descend onto an occupant or strand the other half of a party.
 
 use super::{interaction_distance, Event, Host, PlayerId, Pos, Refused, Space};
@@ -9,6 +9,7 @@ use crate::{
 };
 use engine::{glam::Vec3, settlement::solids::SolidBox};
 use solvane_rules::inventory::{Inventory, ItemOp, Loc, Thing};
+use solvane_rules::sluice::Cycle;
 use std::{collections::BTreeMap, sync::Arc};
 
 /// Static wall index and walk raster. Prepare on the same worker as the geometry.
@@ -108,7 +109,9 @@ enum Action {
         key_source_id: String,
         locked_hint: String,
     },
+    Sluice { blocked: bool },
     Cache {
+        after_drain: bool,
         label: &'static str,
         reward: Box<Thing>,
     },
@@ -223,6 +226,7 @@ impl Mechanism {
             id: id.into(),
             at,
             action: Action::Cache {
+                after_drain: false,
                 label: "Open chest",
                 reward: Box::new(reward),
             },
@@ -234,6 +238,7 @@ impl Mechanism {
             id: id.into(),
             at,
             action: Action::Cache {
+                after_drain: false,
                 label: "Open reliquary",
                 reward: Box::new(reward),
             },
@@ -246,7 +251,7 @@ impl Mechanism {
             | Action::Unlock(l, _)
             | Action::Grate(l)
             | Action::ProgressDoor { leaf: l, .. } => Some(l),
-            Action::KeySource { .. } | Action::Cache { .. } => None,
+            Action::KeySource { .. } | Action::Cache { .. } | Action::Sluice { .. } => None,
         }
     }
 
@@ -271,7 +276,7 @@ impl Mechanism {
                     locked_hint,
                     ..
                 } => !key_source_id.trim().is_empty() && !locked_hint.trim().is_empty(),
-                Action::Cache { .. } => true,
+                Action::Cache { .. } | Action::Sluice { .. } => true,
             }
     }
 
@@ -329,10 +334,11 @@ struct HazardSite {
     zones: Vec<InstalledHazard>,
 }
 
-/// Mutate only via Host::interact and Host::restore_fixtures.
+/// Mutate only via Host::interact, Host::restore_fixtures and the Host sluice clock methods.
 pub(super) struct Mechanisms {
     by_id: BTreeMap<String, Mechanism>,
     opened: Vec<String>,
+    sluice: Cycle,
     space: Interior,
     /// Reaching through bars is forbidden even where sight is clear.
     closed: TownCover,
@@ -347,6 +353,7 @@ impl Mechanisms {
         Self {
             by_id: BTreeMap::new(),
             opened: vec![],
+            sluice: Cycle::default(),
             closed: TownCover::default(),
             space: Interior {
                 base: Arc::new(base),
@@ -526,28 +533,90 @@ impl Host {
         }
     }
 
-    pub fn install_mechanism(&mut self, m: Mechanism) -> Result<(), String> {
-        if !m.valid() || self.mechanisms.by_id.contains_key(&m.id) {
-            return Err(format!("invalid or duplicate dungeon fixture {}", m.id));
+    /// One Ossuary basin per world. Install the two handles together so no
+    /// second lever can spend this reservoir or mint a new cache on a replay.
+    pub fn install_sluice(
+        &mut self,
+        lever: (&str, Pos),
+        reliquary: (&str, Pos),
+        reward: Thing,
+        blocked: bool,
+    ) -> Result<(), String> {
+        let handle = Mechanism {
+            id: lever.0.into(),
+            at: lever.1,
+            action: Action::Sluice { blocked },
+        };
+        let cache = Mechanism {
+            id: reliquary.0.into(),
+            at: reliquary.1,
+            action: Action::Cache {
+                after_drain: true,
+                label: "Open reliquary",
+                reward: Box::new(reward),
+            },
+        };
+        self.register_fixtures([handle, cache])
+    }
+
+    /// The local water projection can read a copy but never move host time.
+    pub fn sluice(&self) -> Cycle {
+        self.mechanisms.sluice
+    }
+
+    pub(super) fn restore_sluice(&mut self, state: Cycle) {
+        self.mechanisms.sluice = state;
+    }
+
+    pub(super) fn sync_sluice(&mut self, state: Cycle) {
+        self.mechanisms.sluice.accept(state);
+    }
+
+    pub(super) fn sluice_tick(&mut self) {
+        const _: () = assert!(super::TICK_HZ == solvane_rules::sluice::HZ as f32);
+        if self.mechanisms.sluice.active() {
+            self.mechanisms.sluice.advance();
         }
-        if let Action::ProgressDoor { key_source_id, .. } = &m.action {
-            if self.mechanisms.by_id.values().any(|other| {
-                matches!(
+    }
+
+    pub fn install_mechanism(&mut self, m: Mechanism) -> Result<(), String> {
+        self.register_fixtures([m])
+    }
+
+    /// Validate the entire installation before publishing any handle.
+    fn register_fixtures<const N: usize>(
+        &mut self,
+        fixtures: [Mechanism; N],
+    ) -> Result<(), String> {
+        let installed = &mut self.mechanisms.by_id;
+        for (i, m) in fixtures.iter().enumerate() {
+            if !m.valid()
+                || installed.contains_key(&m.id)
+                || fixtures[..i].iter().any(|other| other.id == m.id)
+            {
+                return Err(format!("invalid or duplicate dungeon fixture {}", m.id));
+            }
+            let mut prior = installed.values().chain(&fixtures[..i]);
+            match &m.action {
+                Action::Sluice { .. } if prior.any(|other| matches!(other.action, Action::Sluice { .. })) => {
+                    return Err("duplicate Ossuary sluice".into());
+                }
+                Action::ProgressDoor { key_source_id, .. } if prior.any(|other| matches!(
                     &other.action,
-                    Action::ProgressDoor {
-                        key_source_id: existing,
-                        ..
-                    } if existing == key_source_id
-                )
-            }) {
-                return Err(format!(
-                    "progression key source {} is already bound to another door",
-                    key_source_id
-                ));
+                    Action::ProgressDoor { key_source_id: existing, .. } if existing == key_source_id
+                )) => {
+                    return Err(format!("progression key source {} is already bound to another door", key_source_id));
+                }
+                _ => {}
             }
         }
-        self.mechanisms.by_id.insert(m.id.clone(), m);
-        self.refresh_mechanisms();
+        let refresh = fixtures.iter().any(|m| m.leaf().is_some());
+        for m in fixtures {
+            installed.insert(m.id.clone(), m);
+        }
+        if refresh {
+            self.refresh_mechanisms();
+        }
         Ok(())
     }
 
@@ -640,7 +709,14 @@ impl Host {
         if d > super::LOOT_RANGE_M || !d.is_finite() {
             return Err(Refused::TooFar);
         }
-        if self.mechanism_open(&m.id) {
+        let ready = match &m.action {
+            Action::Sluice { .. } => self.sluice().can_pull(),
+            Action::Cache {
+                after_drain: true, ..
+            } => self.sluice().revealed(),
+            _ => true,
+        };
+        if !ready || self.mechanism_open(&m.id) {
             return Err(Refused::NotReady);
         }
         if matches!(&m.action, Action::Raise(l) if l.side(p.feet) <= 0.)
@@ -666,6 +742,7 @@ impl Host {
         Some(match &m.action {
             Action::Grate(_) => return None,
             Action::Raise(_) => "Pull lever",
+            Action::Sluice { .. } => "Release the sluice",
             Action::Unlock(_, key) if carried_key(&self.players[&who].inventory, key).is_none() => {
                 Refused::NeedsKey.message()
             }
@@ -719,6 +796,12 @@ impl Host {
                     who,
                     why: Refused::CantNow,
                 });
+            }
+            Action::Sluice { blocked } => {
+                // Reach, line of sight, exchange and readiness were checked
+                // above. A pulse never enters the permanent fixture list.
+                self.mechanisms.sluice.pull(*blocked);
+                return;
             }
             Action::Raise(_) => (),
             Action::KeySource { key_name, .. } => {
@@ -897,6 +980,85 @@ mod tests {
         h.apply_intent(a, Intent::Interact("box".into()));
         assert!(h.mechanism_open("box"));
         assert!(carried_key(&h.players[&a].inventory, "prism").is_some());
+    }
+
+    #[test]
+    fn a_sluice_survives_rejoin_without_rearming_its_cache() {
+        use solvane_rules::sluice::END;
+        const HANDLE: &str = "ossuary/release";
+        const CACHE: &str = "ossuary/memory";
+        let install = |h: &mut Host| {
+            h.install_sluice(
+                (HANDLE, [0.; 3]),
+                (CACHE, [10., 0., 0.]),
+                goods("pearl"),
+                true,
+            )
+            .unwrap()
+        };
+        let mut h = host();
+        install(&mut h);
+        assert!(h
+            .install_sluice(("other", [0.; 3]), ("box", [1.; 3]), goods("key"), false)
+            .is_err());
+        let me = h.join("Ash", [0.; 3], 0.);
+        let other = h.join("Rowan", [10., 0., 0.], 0.);
+        let pull = Intent::Interact(HANDLE.into());
+        let claim = Intent::Interact(CACHE.into());
+        h.apply_intent(other, pull.clone());
+        assert_eq!(h.sluice(), Cycle::default(), "remote pull");
+        assert_eq!(h.mechanism_hint(me), Some("Release the sluice"));
+        h.apply_intent(me, pull.clone());
+        h.tick();
+        h.apply_intent(me, pull.clone());
+        h.apply_intent(other, claim.clone());
+        assert!(h.opened_fixtures().is_empty());
+        assert_eq!(h.sluice().tick(), 1);
+        assert_eq!(h.near_mechanism(me), None);
+        let mut net = Publisher::new();
+        let snap = net.snapshot(&h, 0.);
+        let mut guest =
+            Host::from_snapshot(h.rules, OpenGround, "Keep", vec![], None, &snap, other).unwrap();
+        install(&mut guest);
+        guest.tick();
+        assert_eq!(guest.sluice(), h.sluice(), "mirror must not advance");
+        let save = |h: &Host| {
+            h.world_save(WorldSave::new("Keep", "test", 0), 0., 0, "test")
+                .to_json()
+        };
+        let mut resumed = host();
+        resumed.restore_world(&WorldSave::from_json(&save(&h), "test").unwrap());
+        install(&mut resumed);
+        assert_eq!(resumed.sluice(), h.sluice());
+        h.tick();
+        let wet = net.tick(&h, &[], 0.);
+        guest.apply_tick(&wet, other).unwrap();
+        assert_eq!(guest.sluice(), h.sluice());
+        for _ in 2..END {
+            h.sluice_tick();
+        }
+        assert!(h.sluice().revealed());
+        h.apply_intent(other, claim.clone());
+        let late = net.snapshot(&h, 0.);
+        assert_eq!(late.sluice, h.sluice());
+        let finished = net.tick(&h, &[], 0.);
+        assert_eq!(finished.sluice, Some(h.sluice()));
+        assert_eq!(finished.opened_fixtures, [CACHE]);
+        guest.apply_tick(&finished, other).unwrap();
+        guest.sync_sluice(wet.sluice.unwrap());
+        assert_eq!(guest.sluice(), h.sluice());
+        assert!(guest.mechanism_open(CACHE));
+        assert!(net.tick(&h, &[], 0.).sluice.is_none());
+        h.apply_intent(me, pull);
+        assert_eq!(h.sluice().release(), 2);
+        let mut reloaded = host();
+        install(&mut reloaded);
+        reloaded.restore_world(&WorldSave::from_json(&save(&h), "test").unwrap());
+        let visitor = reloaded.join("Bea", [10., 0., 0.], 0.);
+        reloaded.apply_intent(visitor, claim);
+        assert_eq!(reloaded.sluice(), h.sluice());
+        assert!(carried_key(&reloaded.players[&visitor].inventory, "pearl").is_none());
+        assert_eq!(reloaded.opened_fixtures(), &[CACHE]);
     }
 
     #[test]

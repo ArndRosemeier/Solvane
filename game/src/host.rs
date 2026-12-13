@@ -2117,6 +2117,7 @@ impl Host {
         self.follow_pets();
         self.breath_tick(1.0 / TICK_HZ);
         self.hazard_tick(now, 1.0 / TICK_HZ);
+        self.sluice_tick();
         self.leash(now);
         self.drain_fight();
         self.fight.calm();

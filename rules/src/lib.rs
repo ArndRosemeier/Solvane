@@ -23,6 +23,7 @@ pub mod rng;
 pub mod save;
 pub mod services;
 pub mod sheet;
+pub mod sluice;
 pub mod society;
 pub mod trade;
 pub mod world;
