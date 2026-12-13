@@ -96,6 +96,15 @@ fn flat(a: [f32; 3], b: [f32; 3]) -> f32 {
     (a[0] - b[0]).hypot(a[2] - b[2])
 }
 
+// Even a master willing to trade may require more standing for lessons.
+fn standing_allows_training(rules: &solvane_rules::Rules, standing: Option<f32>) -> bool {
+    let want = &rules.quests.trainers.faction;
+    let min = (rules.factions.tiers.iter())
+        .find(|t| &t.id == want)
+        .map_or(f32::MIN, |t| t.min);
+    !standing.is_some_and(|s| s < min)
+}
+
 impl Host {
     /// What `person` offers `who` now and at what price; the line for the
     /// player if they cannot be served at all.
@@ -201,11 +210,7 @@ impl Host {
             );
             return Ok((vec![], Some(h.name.clone()), Some(line)));
         }
-        let want = &rules.quests.trainers.faction;
-        let min = (rules.factions.tiers.iter())
-            .find(|t| &t.id == want)
-            .map_or(f32::MIN, |t| t.min);
-        let cold = standing.is_some_and(|s| s < min);
+        let cold = !standing_allows_training(rules, standing);
         let Some(def) = rules.classes.get(class) else {
             return Ok((vec![], Some(h.name.clone()), None));
         };
@@ -621,11 +626,51 @@ mod tests {
     }
 
     #[test]
+    fn every_starter_can_train_locally_with_each_allowed_patron() {
+        let r = rules();
+        let book = book();
+        let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
+        let starts = solvane_areas::destinations::Starts::load(&data, "veridia").unwrap();
+        for race in r.races.keys() {
+            let town = starts.of(race).unwrap().place.as_deref().unwrap();
+            for class in r.classes_of(race).unwrap() {
+                let (hall, _) = r.hall_of(class).unwrap();
+                for deity in r.deities_of(race, class).unwrap() {
+                    let available = book.people_of(town).any(|p| {
+                        if p.hall.as_deref() != Some(hall) {
+                            return false;
+                        }
+                        let standing = p.faction.as_deref().map(|f| {
+                            r.starting_standing(race, class, deity.as_deref(), f)
+                                .unwrap()
+                        });
+                        r.trade_mod(standing, race).is_some()
+                            && standing_allows_training(r, standing)
+                    });
+                    assert!(
+                        available,
+                        "{town} lacks a willing {hall} master for {race} {class} {deity:?}"
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
     fn a_new_wizard_can_learn_ember_dart_from_the_first_hunt() {
+        first_lesson("human", "wizard", "magister_ilsa_crane", "ember_dart");
+    }
+
+    #[test]
+    fn a_sylvan_enchanter_can_learn_psychic_lash_in_oakhaven() {
+        first_lesson("sylvan", "enchanter", "magister_eira_lark", "psychic_lash");
+    }
+
+    fn first_lesson(race: &str, class: &str, master: &str, ability: &str) {
         use crate::host::{Kit, XpFrom};
         let (mut h, _) = host_at_inn();
         let me = h
-            .join_as("Wiz", Kit::new("wizard", "human", 1), [0.; 3], 0.)
+            .join_as("Pupil", Kit::new(class, race, 1), [0.; 3], 0.)
             .unwrap();
         h.grant_xp(
             me,
@@ -633,25 +678,24 @@ mod tests {
             XpFrom::Quest { id: "test".into() },
         );
         h.grant_coin(me, 33);
-        let master = "magister_ilsa_crane";
         h.set_quest_person(master, [1., 0., 1.]);
         let lesson = |h: &Host| {
             h.desk(me, master)
                 .unwrap()
                 .lessons
                 .into_iter()
-                .find(|l| l.ability == "ember_dart")
+                .find(|l| l.ability == ability)
                 .unwrap()
         };
-        let dart = lesson(&h);
-        assert!(dart.lore == Lore::Learn && dart.not_now.is_none());
-        assert_eq!(dart.price, 11);
+        let offer = lesson(&h);
+        assert!(offer.lore == Lore::Learn && offer.not_now.is_none());
+        assert_eq!(offer.price, 11);
         h.apply_intent(
             me,
             Intent::Service(ServiceOp {
                 person: master.into(),
                 offer: Offer::Train,
-                ability: Some(dart.ability),
+                ability: Some(offer.ability),
             }),
         );
         assert!(lesson(&h).lore == Lore::Known);
