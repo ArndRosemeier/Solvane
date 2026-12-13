@@ -37,6 +37,20 @@
       "key_guards": [["redjaw_scryer", "redjaw_scout"], ["vat_slime", "redjaw_scryer"]],
       "climax": "cistern_warden",
       "climax_adds": ["lumen_slime", "vat_slime"]
+    },
+    "basalt_sump": {
+      "sentries": [["dust_devil", "steppe_lioness"], ["steppe_lion", "steppe_lioness"]],
+      "packs": [["stone_basilisk"], ["hill_giant"], ["dust_devil", "steppe_lion"]],
+      "key_guards": [["stone_basilisk", "dust_devil"], ["steppe_lion", "dust_devil"]],
+      "climax": "basalt_matriarch",
+      "climax_adds": ["dust_devil", "steppe_lioness"]
+    },
+    "reliquary": {
+      "sentries": [["vane_man_at_arms", "mist_wraith"], ["stone_gargoyle", "mist_wraith"]],
+      "packs": [["murkwatcher", "vane_man_at_arms"], ["stone_gargoyle", "vane_man_at_arms"], ["weeping_banshee"]],
+      "key_guards": [["stone_gargoyle", "murkwatcher"], ["vane_man_at_arms", "weeping_banshee"]],
+      "climax": "reliquary_warden",
+      "climax_adds": ["mist_wraith", "vane_man_at_arms"]
     }
   },
   "maps": {

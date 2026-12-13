@@ -787,6 +787,12 @@ pub fn log_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, Tone)>
             };
             return Some((text, Tone::Reward));
         }
+        Event::HazardWarning { who: w, .. } if *w == who => {
+            return Some((
+                "Heat surges from the thermal fissure — step onto the dry rim!".into(),
+                Tone::Notice,
+            ));
+        }
         Event::Looted {
             who: w,
             coin,

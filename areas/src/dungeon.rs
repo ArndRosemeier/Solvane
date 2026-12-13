@@ -26,12 +26,16 @@ use crate::noise::{fbm2, hash3, smoothstep, unit};
 pub use cyclic::{Beat, CyclicGraph, GraphBuilder, LinkEdge, LinkKind, Pattern, RoomNode, RoomSize};
 pub use delves::{
     build_delve_checked, build_single_attempt, DelveArchetype, DelveFixture, DelvePassage,
-    DelvePlan, DelveRoom, DelveSpec, DoorwayFrame, FixtureKind, InfillBox, JAMB_THICKNESS_M,
+    DelvePlan, DelveRoom, DelveSpec, DoorwayFrame, DropLip, FixtureKind, HazardKind, HazardPhase,
+    HazardZone, InfillBox, StairFlight, SumpZone, GALLERY_RAIL_HEIGHT_M, JAMB_THICKNESS_M,
     JAMB_TOP_M, JAMB_WING_M, LEAF_EMBED_X_M, LEAF_EMBED_Y_M, MAX_ATTEMPTS, PORTCULLIS_HEIGHT_M,
     PORTCULLIS_WIDTH_M,
 };
 pub use hollows::{survey, Hollow};
-pub use validate::{validate_geometry, validate_graph, FailureRule, SeedFailure, ValidationStage};
+pub use validate::{
+    solo_can_escape, validate_geometry, validate_graph, FailureRule, SeedFailure, ValidationStage,
+    CONSERVATIVE_SWIM_MPS, MAX_SUMP_SWIM_S,
+};
 use serde::Deserialize;
 use std::path::Path;
 
