@@ -15,13 +15,13 @@ Clothing references · [Results](clothing/Clothing-results.md) · [Earlier revie
 | 1 | [Engine #356](https://github.com/ArndRosemeier/Engine/issues/356#issuecomment-7638444008) | Cloud Codex · [PR #357](https://github.com/ArndRosemeier/Engine/pull/357) | Capture PR at `e4a145a` (0.295), CI green. [Three returns](https://github.com/ArndRosemeier/Solvane/issues/244#issuecomment-7638272009) on `f93a92c` showed full renderer syncs. Keep the original capture for the combined comparison. |
 | 9 | [Solvane #248](https://github.com/ArndRosemeier/Solvane/issues/248) | On hold | Retain #244 files and steering branch. Arnd will start the next assignment when ready for a combined comparison. |
 | 10 | [Engine #356](https://github.com/ArndRosemeier/Engine/issues/356#issuecomment-7638812257) | Cloud Codex · [PR #359](https://github.com/ArndRosemeier/Engine/pull/359) | Ground cache reuse, fewer detail sets sorted, restored close-ups. `0bea25f` passed CI. Paths released. [Benchmark branch](https://github.com/ArndRosemeier/Engine/compare/f93a92c...8defe2b) for later comparison only. |
-| 18 | [Solvane #385](https://github.com/ArndRosemeier/Solvane/issues/385#issuecomment-7675930098) | Neon · Phase 2B active | Solvane feat/delves-korrath-reliquary @ 96cf34e · Korrath and Ash-Censer, traversal and hazards. Coordinate host, encounters, Wonders and main.rs with #374. |
 | 19 | [Solvane #374](https://github.com/ArndRosemeier/Solvane/issues/374#issuecomment-7675647940) | Claude · cloud checks | Audit landed at dd5b644e. Cave comparisons and Keep rain check, lighting diagnostics only. Coordinate main.rs with #385. Follow-up branch and base pending. |
 
 | 20 | [Solvane #372](https://github.com/ArndRosemeier/Solvane/issues/372) | Astra · remaining roadmap | codex/vane-keep @ 69a21093 · #377–379 Keep connections, access, fixtures, maps and release. |
 | 21 | [Solvane #381](https://github.com/ArndRosemeier/Solvane/issues/381) | Astra / hall | codex/vane-hall @ 69a21093 · feast geometry, pantry and gallery. |
 | 22 | [Solvane #381](https://github.com/ArndRosemeier/Solvane/issues/381) | Astra / feast | codex/vane-feast @ 69a21093 · Malrik combat, loot, looks and quest. |
 | 23 | [Solvane #380](https://github.com/ArndRosemeier/Solvane/issues/380) | Astra / water | codex/vane-water @ 69a21093 · sluice reconstruction and recovery tests. |
+| 24 | [Solvane #398](https://github.com/ArndRosemeier/Solvane/issues/398) | Local Astra | codex/torch-floor @ 7beceaa3 · generated light supports, startup and release. |
 **Shared release files.** Fetch main before each landing. Coordinate VERSION, CHANGELOG.md, pins and lockfiles on the relevant issues.
 
 ## Working together
