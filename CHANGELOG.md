@@ -1,6 +1,9 @@
 # Changelog
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
+## 0.380 (2026-12-14)
+- The title screen marks Solvane as ALPHA. The new self-hosted site includes an animated cover, a globe, all fourteen class sigils, screenshots and a Windows launcher that uses the existing start script. (#430)
+
 ## 0.379 (2026-12-13)
 - Starter guards and road patrols let all new characters pass, including Umbral necromancers in Valenport. On older saves, only exact hostile starting scores change. The watch still responds to lost standing. (#428)
 
