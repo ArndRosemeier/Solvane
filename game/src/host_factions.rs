@@ -34,7 +34,7 @@ impl Standings {
 const MONSTERS: &str = "monsters";
 
 /// A guard this near its post (m) is at it.
-const WATCH_AT_POST_M: f32 = 0.8;
+pub(super) const WATCH_AT_POST_M: f32 = 0.8;
 
 /// How far a town guard sees a foe come in, as a share over `feud_radius`.
 const WATCH_SIGHT: f32 = 1.6;
@@ -670,6 +670,60 @@ mod tests {
         ] {
             assert!(!source.contains("kit.standing"));
         }
+    }
+
+    #[test]
+    fn guard_walk_home_goes_around_a_house_and_stays_at_the_post() {
+        use engine::glam::Vec3;
+        use engine::prelude::{Place, World};
+        use engine::settlement::solids::SolidBox;
+        let mut h = host();
+        let guard = watched_town(&mut h);
+        let mut world = World::new();
+        let house = SolidBox {
+            center: [0., 2., 9.],
+            half: [5., 2.5, 3.],
+            yaw_deg: 23.,
+            pitch_deg: 0.,
+        };
+        world
+            .add_collider_box(
+                Place::new(0., 2., 9.).with_yaw_deg(23.),
+                Vec3::new(5., 2.5, 3.),
+            )
+            .unwrap();
+        let walk = crate::nav::WalkMap::town(&[house], |_, _| 0.);
+        h.set_walk_map(std::sync::Arc::new(walk), None);
+        h.mobs.get_mut(&guard).unwrap().returning = true;
+        let mut feet = Vec3::new(0., 0., 18.);
+        h.report_mob(guard, feet.to_array(), false);
+        let mut went_around = false;
+        let dt = 1. / 60.;
+        for frame in 0..600 {
+            if frame % 3 == 0 {
+                h.tick();
+            }
+            let order = h.mob_order(guard, dt).unwrap();
+            assert!(order.teleport.is_none());
+            let (next, held) = crate::land::walk_body(
+                &world,
+                feet,
+                order.velocity,
+                dt,
+                crate::land::BODY_RADIUS_M,
+            );
+            feet = next;
+            went_around |= feet.x.abs() > 4.;
+            h.report_mob(guard, feet.to_array(), held);
+        }
+        let m = h.mob(guard).unwrap();
+        assert!(
+            went_around && flat(m.feet, m.home) < WATCH_AT_POST_M,
+            "{m:?}"
+        );
+        assert_eq!(h.fight.unit(guard).pos(), m.feet);
+        assert_eq!(m.act, LifeAct::Watch);
+        assert_eq!(m.speed_mps, 0.);
     }
 
     #[test]

@@ -217,7 +217,13 @@ struct MapTown {
     reach: f32,
     planned: OnceLock<Option<Arc<Planned>>>,
     /// Like the immutable plan, survives visual eviction. Mutate only via MapTowns::prepare.
-    cover: OnceLock<crate::space::TownCover>,
+    cover: OnceLock<PreparedCover>,
+}
+
+// Mutate only via MapTowns::prepare. Both queries see exactly the same town.
+struct PreparedCover {
+    sight: crate::space::TownCover,
+    walk: Arc<crate::nav::WalkMap>,
 }
 
 /// Every settlement of the map that Engine builds as a town, planned on
@@ -415,16 +421,30 @@ impl MapTowns {
             if let Some(h) = &art {
                 solids.extend(h.cover());
             }
-            crate::space::TownCover::new(solids)
+            let walk = crate::nav::WalkMap::town(&solids, |x, z| {
+                self.ground_under([x, self.land.height(x, z), z])
+            });
+            PreparedCover {
+                sight: crate::space::TownCover::new(solids),
+                walk: Arc::new(walk),
+            }
         });
         Ok((town, art, lights))
+    }
+
+    /// Never start or wait for a town build in a mob's movement order.
+    pub(crate) fn walk_at(&self, [x, z]: [f32; 2]) -> Option<&Arc<crate::nav::WalkMap>> {
+        self.towns.iter().find_map(|t| {
+            let map = &t.cover.get()?.walk;
+            map.inside(x, z).then_some(map)
+        })
     }
 
     /// A sight query never starts or waits for town preparation.
     pub(crate) fn blocks_sight(&self, a: Vec3, b: Vec3) -> bool {
         self.towns
             .iter()
-            .any(|t| t.cover.get().is_some_and(|c| c.blocks(a, b)))
+            .any(|t| t.cover.get().is_some_and(|c| c.sight.blocks(a, b)))
     }
 
     /// The plan of the town at the map place `id` (planned on first use).

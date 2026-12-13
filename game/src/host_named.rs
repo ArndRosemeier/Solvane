@@ -109,7 +109,7 @@ impl Host {
         m.dead_since = Some(now);
         m.respawn_at = f32::INFINITY;
         m.returning = false;
-        m.route.clear();
+        self.routes.clear(unit);
         self.corpses.remove(&unit);
         self.dozing.remove(&unit);
         self.fight.lay_dead(unit);

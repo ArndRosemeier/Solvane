@@ -707,9 +707,6 @@ pub struct Mob {
     pub respawn_at: f32,
     /// When it last took damage (for the leash).
     pub hurt_at: f32,
-    /// Corners of the way around walls it follows, and where that way goes.
-    pub route: Vec<[f32; 2]>,
-    pub route_goal: [f32; 3],
     /// How fast its last order moved it (m/s), for other players' screens.
     pub speed_mps: f32,
     /// A wild animal (game/src/wildlife.rs moves it), and how it meets people.
@@ -793,8 +790,8 @@ pub struct Host {
     clock_s: f64,
     /// The camps that walk a route, by camp index (host_patrol.rs).
     patrols: BTreeMap<usize, PatrolWalk>,
-    /// Where feet can go (walls block); None walks straight.
-    walk: Option<std::sync::Arc<crate::nav::WalkMap>>,
+    /// Mutate only via Routes::steer and Routes::clear.
+    routes: crate::nav::Routes,
     /// Mobs that respawned and must be put back by Engine.
     respawned: Vec<UnitId>,
     /// One personal pile per eligible player. Mutate only via the host's loot handlers.
@@ -892,7 +889,7 @@ impl Host {
             patrols: BTreeMap::new(),
             hour: 12.0,
             clock_s: 0.0,
-            walk: None,
+            routes: Default::default(),
             respawned: vec![],
             corpses: BTreeMap::new(),
             tick: 0,
@@ -923,9 +920,13 @@ impl Host {
         }
     }
 
-    /// Mobs walk around what `map` blocks.
-    pub fn set_walk_map(&mut self, map: std::sync::Arc<crate::nav::WalkMap>) {
-        self.walk = Some(map);
+    /// The field map and, as they become ready, the towns' own walk maps.
+    pub fn set_walk_map(
+        &mut self,
+        map: std::sync::Arc<crate::nav::WalkMap>,
+        towns: Option<std::sync::Arc<crate::towns::MapTowns>>,
+    ) {
+        self.routes = crate::nav::Routes::new(map, towns);
     }
 
     pub fn rules(&self) -> &'static Rules {
@@ -1196,8 +1197,6 @@ impl Host {
                 gone: false,
                 respawn_at: 0.0,
                 hurt_at: -1e9,
-                route: vec![],
-                route_goal: [0.0; 3],
                 speed_mps: 0.0,
                 wild: None,
                 act: LifeAct::Idle,
@@ -1280,8 +1279,6 @@ impl Host {
                 gone: false,
                 respawn_at: 0.0,
                 hurt_at: -1e9,
-                route: vec![],
-                route_goal: [0.0; 3],
                 speed_mps: 0.0,
                 wild: Some(way),
                 act: LifeAct::Idle,
@@ -1915,16 +1912,16 @@ impl Host {
             if !m.gone && m.dead_since.is_none() {
                 let u = self.fight.unit(unit);
                 let p = u.pos();
-                // In its camp or on its round, out of any fight, the body is
-                // all there is: the fight learns where it went.
-                let own_way = (m.life.is_some() || self.patrols.contains_key(&m.camp))
-                    && !u.engaged()
-                    && !m.returning;
+                // Out of combat the body leads a patrol, camp life and the
+                // walk home. Otherwise, when the leash releases, an idle
+                // guard walks back to its last fight position.
+                let own_way = m.returning
+                    || (!u.engaged() && (m.life.is_some() || self.patrols.contains_key(&m.camp)));
                 // Held back until the fight's place is well ahead (the far
                 // side of a fence): the body leads, so nothing fights
                 // through what it cannot walk through.
                 let behind = held && flat(p, feet) > HELD_LEAD_M;
-                if m.route.is_empty() && !own_way && !behind {
+                if !self.routes.active(unit) && !own_way && !behind {
                     // Keep the fight's lead, on the ground the body stands on.
                     self.fight.set_pos(unit, [p[0], feet[1], p[2]]);
                 } else {
@@ -1944,6 +1941,7 @@ impl Host {
         };
         let m = self.mobs.get(&unit)?;
         if respawned {
+            self.routes.clear(unit);
             return Some(MobOrder {
                 velocity: [0.0; 3],
                 yaw_deg: m.home_yaw,
@@ -2012,39 +2010,15 @@ impl Host {
         // Around walls: when the straight way is blocked, follow a path to
         // where it is going (the target when chasing).
         let goal = match u.target() {
-            Some(t) if u.engaged() && !m.returning => self.fight.unit(t).pos(),
+            Some(t) if u.engaged() && !m.returning && self.fight.can_follow(unit) => {
+                self.fight.unit(t).pos()
+            }
             _ => want,
         };
-        let want = match &self.walk {
-            Some(map) if !map.clear([m.feet[0], m.feet[2]], [want[0], want[2]]) => {
-                let stale = m.route.is_empty() || flat(m.route_goal, goal) > 1.5;
-                let route = if stale {
-                    map.path([m.feet[0], m.feet[2]], [goal[0], goal[2]], 40_000)
-                        .unwrap_or_default()
-                } else {
-                    m.route.clone()
-                };
-                let mut route = route;
-                while route.len() > 1 && flat(m.feet, [route[0][0], 0.0, route[0][1]]) < 0.15 {
-                    route.remove(0);
-                }
-                let next = route.first().map_or(want, |q| [q[0], want[1], q[1]]);
-                if let Some(mm) = self.mobs.get_mut(&unit) {
-                    mm.route = route;
-                    mm.route_goal = goal;
-                }
-                next
-            }
-            _ => {
-                if let Some(mm) = self.mobs.get_mut(&unit) {
-                    mm.route.clear();
-                }
-                want
-            }
-        };
-        let m = &self.mobs[&unit];
+        let want = self.routes.steer(unit, m.feet, want, goal, m.underground);
         let d = flat(m.feet, want);
         let face = |m: &Mob| match u.target() {
+            _ if self.routes.active(unit) && d > 0.1 => yaw_to(m.feet, want),
             Some(t) if u.engaged() => yaw_to(m.feet, self.fight.unit(t).pos()),
             _ if d > 0.2 => yaw_to(m.feet, want),
             _ if !u.engaged() && !m.returning => m.home_yaw,
@@ -2211,8 +2185,15 @@ impl Host {
         let mut give_up = vec![];
         for m in self.mobs.values_mut() {
             let u = self.fight.unit(m.unit);
-            if m.returning && u.alive() && flat(m.feet, m.home) < 1.0 {
-                m.returning = false;
+            if m.returning && u.alive() {
+                let arrived = if self.camps.get(m.camp).is_some_and(|c| c.watch.is_some()) {
+                    factions::WATCH_AT_POST_M
+                } else {
+                    1.0
+                };
+                if flat(m.feet, m.home) < arrived {
+                    m.returning = false;
+                }
             }
             if !u.alive() || !u.engaged() || m.returning {
                 continue;
@@ -3753,7 +3734,7 @@ mod tests {
         let mut map = crate::nav::WalkMap::open([-40.0, -40.0, 40.0, 40.0]);
         map.block_box([0.0, 6.0], [8.0, 0.4], 0.0);
         let map = std::sync::Arc::new(map);
-        h.set_walk_map(map.clone());
+        h.set_walk_map(map.clone(), None);
         let me = h.join("Ava", [0.0, 0.0, 0.0], 0.0);
         let gnoll = h
             .spawn_mob("redjaw_scout", 9, [0.0, 0.0, 12.0], 180.0, 0, 0)
