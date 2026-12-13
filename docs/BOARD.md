@@ -13,13 +13,10 @@ Clothing references · [Results](clothing/Clothing-results.md) · [Earlier revie
 | Row | Issue | Owner and state | Scope and next action |
 | --- | --- | --- | --- |
 | 1 | [Engine #356](https://github.com/ArndRosemeier/Engine/issues/356#issuecomment-7638444008) | Cloud Codex · [PR #357](https://github.com/ArndRosemeier/Engine/pull/357) | Capture PR at `e4a145a` (0.295), CI green. [Three returns](https://github.com/ArndRosemeier/Solvane/issues/244#issuecomment-7638272009) on `f93a92c` showed full renderer syncs. Keep the original capture for the combined comparison. |
-| 3 | [Solvane #223](https://github.com/ArndRosemeier/Solvane/issues/223#issuecomment-7636818140) | neon · Solvane visuals | `fix/issue223-pockets-visuals` @ `2ef7560` · story and habitat pockets, textures, props, webs, perches, local fog and integration in land, look and main. Engine [#358](https://github.com/ArndRosemeier/Engine/pull/358) and AssetGenerator [#266](https://github.com/ArndRosemeier/AssetGenerator/pull/266) landed. |
 | 9 | [Solvane #248](https://github.com/ArndRosemeier/Solvane/issues/248) | On hold | Retain #244 files and steering branch. Arnd will start the next assignment when ready for a combined comparison. |
 | 10 | [Engine #356](https://github.com/ArndRosemeier/Engine/issues/356#issuecomment-7638812257) | Cloud Codex · [PR #359](https://github.com/ArndRosemeier/Engine/pull/359) | Ground cache reuse, fewer detail sets sorted, restored close-ups. `0bea25f` passed CI. Paths released. [Benchmark branch](https://github.com/ArndRosemeier/Engine/compare/f93a92c...8defe2b) for later comparison only. |
-| 11 | [Engine #399](https://github.com/ArndRosemeier/Engine/issues/399) | Astra / kit | Engine codex/keep-kit @ feca507 · modular masonry, fixture, release files. |
-| 12 | [Solvane #377](https://github.com/ArndRosemeier/Solvane/issues/377) | Astra / locks | Solvane codex/keep-locks @ 9ddb1d85 · interactions, host and rules tests. |
+| 15 | [Solvane #373](https://github.com/ArndRosemeier/Solvane/issues/373) | Claude | Solvane claude/project-thread-febwk0 @ 9ddb1d8 · prop assets, catalogue and validation. |
 | 13 | [Solvane #378](https://github.com/ArndRosemeier/Solvane/issues/378) / [#379](https://github.com/ArndRosemeier/Solvane/issues/379) | Local Astra | Solvane codex/keep-site @ 9ddb1d85 · site, joins, gatehouse, pins and release files. |
-| 14 | [Solvane #379](https://github.com/ArndRosemeier/Solvane/issues/379) | Astra / watch | Solvane codex/keep-watch @ 9ddb1d85 · gatehouse quest and encounter data. |
 
 **Shared release files.** Fetch main before each landing. Coordinate VERSION, CHANGELOG.md, pins and lockfiles on the relevant issues.
 
