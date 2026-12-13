@@ -8,6 +8,7 @@ use crate::options::Keys;
 use crate::top_bar::Window as Menu;
 use engine::egui::{pos2, vec2, Align2, Rect};
 use engine::prelude::*;
+use engine::ui_skin::ButtonKind;
 use lessons::{Lesson, Lesson::*, ALL};
 use solvane_rules::{fight::FightEvent, save::GuideProgress, UnitId};
 
@@ -266,7 +267,7 @@ impl FieldGuide {
             self.points = rules.augment_points(class, c.level).unwrap_or_default() > 0;
         }
         let ui = frame.ui.skin(skin, frame.time).design_height(900.);
-        let at = pos2(176., 337.);
+        let at = pos2(if c.party { 336. } else { 176. }, 337.);
         let card = Rect::from_min_size(at, vec2(430., 104.));
         self.advance(
             b,
@@ -317,6 +318,7 @@ impl FieldGuide {
         } else {
             card
         };
+        ui.block("guide-surface", rect);
         ui.glass_panel(rect, [12.; 4]);
         ui.wheel_rect("guide-panel", rect);
         let icon = match lesson {

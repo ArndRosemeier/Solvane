@@ -204,6 +204,10 @@ fn hide_list(ui_dir: &Path) -> Vec<String> {
     read().unwrap_or_default()
 }
 
+fn party_row(i: usize) -> Rect {
+    Rect::from_min_size(pos2(18., 259. + 98. * i as f32), vec2(302., 94.))
+}
+
 impl CombatHud {
     pub fn load(ui_dir: &Path, looks: &crate::encounters::CreatureLooks) -> EngineResult<Self> {
         Ok(CombatHud {
@@ -480,27 +484,60 @@ impl CombatHud {
             }
         }
 
-        // Summons use PetUi, never a party slot.
-        let party_y = 320.0;
-
-        // The party under the player (F2..F5 order).
+        // Three other seats below the player. Keep chat clear at y = 560.
+        // A pet has its own controls and never consumes a player seat.
         if show_party {
-            for (i, m) in input.party.iter().enumerate().take(5) {
-                let hit = ui.portrait(
+            for (i, m) in input.party.iter().enumerate() {
+                let row = party_row(i);
+                let centre = row.center().y;
+                let selected = v.target.as_ref().is_some_and(|t| t.unit == m.unit);
+                let (hp, max_hp) = m.hp;
+                let hit = ui.hit_rect(("party-row", m.unit), row);
+                let face = ui.portrait(
                     ("party", m.unit),
-                    pos2(80.0, party_y + i as f32 * 112.0),
+                    pos2(65., centre),
                     &Portrait {
                         image: Some(self.portraits.target(None, None, Some(&m.people))),
-                        radius: 30.0,
-                        health: if m.dead { 0.0 } else { m.health },
-                        power: m.power,
-                        name: &m.name,
-                        subtitle: &m.subtitle,
+                        radius: 23.,
+                        health: if m.dead { 0. } else { hp / max_hp.max(1.) },
+                        power: m.power.map(|p| p.fraction()),
+                        name: "",
+                        subtitle: "",
                         threat: m.threatened,
-                        label: LabelSide::Right,
+                        label: LabelSide::Hidden,
                     },
                 );
-                if hit.clicked {
+                let panel = Rect::from_min_max(pos2(113., centre - 39.), pos2(row.max.x, centre + 39.));
+                ui.glass_panel(panel, [8.; 4]);
+                let left = |dy| pos2(panel.min.x + 10., centre + dy);
+                let right = |dy| pos2(panel.max.x - 10., centre + dy);
+                let accent = ui.skin().color(if selected || hit.hovered || face.hovered { "frost" } else { "brass_hi" });
+                let name = if ui.text_width(&m.name, "name") <= panel.width() - 20. {
+                    m.name.clone()
+                } else {
+                    let mut short = m.name.clone();
+                    while ui.text_width(&short, "name") > panel.width() - 36. {
+                        if short.pop().is_none() { break; }
+                    }
+                    short.push_str("...");
+                    short
+                };
+                ui.label_colored(left(-26.), Align2::LEFT_CENTER, &name, "name", accent);
+                ui.label(left(-9.), Align2::LEFT_CENTER, &m.subtitle, "small");
+                let health = if m.dead { "Fallen".to_string() } else {
+                    format!("{:.0} / {:.0}", hp.ceil(), max_hp.ceil())
+                };
+                let red = ui.skin().color("health_hi");
+                ui.label_colored(left(8.), Align2::LEFT_CENTER, "HP", "number", red);
+                ui.label_colored(right(8.), Align2::RIGHT_CENTER, &health, "number", red);
+                if let Some(power) = m.power {
+                    let blue = ui.skin().color("power_hi");
+                    let label = crate::augment_ui::resource_name(power.kind);
+                    let value = format!("{:.0} / {:.0}", power.current.floor(), power.max.floor());
+                    ui.label_colored(left(25.), Align2::LEFT_CENTER, label, "number", blue);
+                    ui.label_colored(right(25.), Align2::RIGHT_CENTER, &value, "number", blue);
+                }
+                if hit.clicked || face.clicked {
                     out.target = Some(m.unit);
                 }
             }
@@ -880,6 +917,15 @@ impl CombatHud {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn party_rows_clear_the_player_and_chat() {
+        assert!(party_row(0).min.y > 250.);
+        for i in 1..3 {
+            assert!(party_row(i - 1).max.y < party_row(i).min.y);
+        }
+        assert!(party_row(2).max.y < 560.);
+    }
 
     #[test]
     fn engine_yaw_turns_into_compass_bearings() {

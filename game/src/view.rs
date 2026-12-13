@@ -315,11 +315,36 @@ pub struct PartyView {
     /// "Cleric 14".
     pub subtitle: String,
     pub people: String,
-    pub health: f32,
-    pub power: Option<f32>,
+    pub hp: (f32, f32),
+    pub power: Option<PoolView>,
     /// A mob is on them.
     pub threatened: bool,
     pub dead: bool,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct PoolView {
+    pub kind: Resource,
+    pub current: f32,
+    pub max: f32,
+}
+
+impl PoolView {
+    pub fn fraction(self) -> f32 {
+        (self.current / self.max.max(1.)).clamp(0., 1.)
+    }
+}
+
+// Class data puts the primary pool first. Use the same gauge for the
+// local player, group mates and mirrored guests, including Monk Ki.
+fn primary_pool(unit: &solvane_rules::fight::Unit) -> Option<PoolView> {
+    let sheet = unit.sheet();
+    let kind = sheet.pools.first()?.resource;
+    Some(PoolView {
+        kind,
+        current: unit.pool(kind),
+        max: *sheet.pool_max.get(&kind)?,
+    })
 }
 
 /// The combat HUD for `who`.
@@ -330,28 +355,12 @@ pub fn combat(host: &Host, who: PlayerId) -> Option<CombatView> {
     let now = f.time();
     let sheet = me.sheet();
     let max = f.max_hp(p.unit);
-    let main_pool = sheet
-        .pools
-        .iter()
-        .find(|x| matches!(x.resource, Resource::Mana | Resource::Endurance));
-    let power = main_pool.map(|x| {
-        me.pool(x.resource)
-            / sheet
-                .pool_max
-                .get(&x.resource)
-                .copied()
-                .unwrap_or(1.0)
-                .max(1.0)
-    });
+    let power = primary_pool(me).map(|p| p.fraction());
     let pips = sheet
         .pools
         .iter()
-        .find(|x| {
-            !matches!(
-                x.resource,
-                Resource::Mana | Resource::Endurance | Resource::Hp
-            )
-        })
+        .skip(1)
+        .find(|x| x.resource != Resource::Hp)
         .map(|x| {
             let m = sheet.pool_max.get(&x.resource).copied().unwrap_or(0.0);
             (format!("{:?}", x.resource), me.pool(x.resource), m)
@@ -487,20 +496,8 @@ pub fn party(host: &Host, who: PlayerId) -> Vec<PartyView> {
         .filter(|(w, _)| *w != who)
         .map(|(_, p)| {
             let u = f.unit(p.unit);
-            let sheet = u.sheet();
-            let power = sheet
-                .pools
-                .iter()
-                .find(|x| matches!(x.resource, Resource::Mana | Resource::Endurance))
-                .map(|x| {
-                    let max = sheet
-                        .pool_max
-                        .get(&x.resource)
-                        .copied()
-                        .unwrap_or(1.0)
-                        .max(1.0);
-                    (u.pool(x.resource) / max).clamp(0.0, 1.0)
-                });
+            let power = primary_pool(u);
+            let max_hp = f.max_hp(p.unit);
             let class = host
                 .rules()
                 .class(&p.kit.class)
@@ -510,7 +507,7 @@ pub fn party(host: &Host, who: PlayerId) -> Vec<PartyView> {
                 name: p.name.clone(),
                 subtitle: format!("{class} {}", p.kit.level),
                 people: p.kit.race.clone(),
-                health: (u.hp() / f.max_hp(p.unit)).clamp(0.0, 1.0),
+                hp: (u.hp().max(0.), max_hp),
                 power,
                 threatened: host.mobs().any(|m| {
                     let mu = f.unit(m.unit);
@@ -1070,10 +1067,35 @@ mod tests {
         assert_eq!(p.len(), 1);
         assert_eq!(p[0].name, "Brannoc");
         assert_eq!(p[0].unit, h.player(other).unwrap().unit);
-        assert!(p[0].health > 0.99 && !p[0].dead);
+        assert!(p[0].hp.0 > 0.99 * p[0].hp.1 && !p[0].dead);
         assert_eq!(p[0].people, "human");
         // The view knows its own unit, so a click on the portrait targets it.
         assert_eq!(combat(&h, me).unwrap().unit, h.player(me).unwrap().unit);
+    }
+
+    #[test]
+    fn recruiting_after_the_hud_fades_shows_all_three_resource_kinds() {
+        let mut h = Host::new(rules(), OpenGround, "Downs", vec![]);
+        let me = h.join("Ava", [0.; 3], 0.);
+        let hud: serde_json::Value = serde_json::from_str(include_str!("../../data/ui.json")).unwrap();
+        assert!(!hud["hud"]["hide_out_of_combat"].as_array().unwrap()
+            .iter().any(|key| key == "party_frames"));
+        for (class, kind) in [
+            ("wizard", Resource::Mana),
+            ("monk", Resource::Ki),
+            ("warrior", Resource::Endurance),
+        ] {
+            let seat = h.join_as(class, crate::host::Kit::new(class, "human", 1), [2., 0., 0.], 0.).unwrap();
+            let group = party(&h, me);
+            let mate = group.iter().find(|m| m.unit == h.player(seat).unwrap().unit).unwrap();
+            let own = combat(&h, seat).unwrap();
+            let pool = mate.power.unwrap();
+            assert_eq!(mate.hp, own.hp);
+            assert_eq!(pool.kind, kind);
+            assert_eq!(Some(pool.fraction()), own.power);
+            assert!(pool.current > 0. && pool.max >= pool.current);
+        }
+        assert_eq!(party(&h, me).len(), 3);
     }
 
     #[test]
