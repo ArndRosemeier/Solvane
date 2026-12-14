@@ -1,0 +1,36 @@
+{
+  "note": "A cursed plate knight of House Vane riding the fen at night with his men-at-arms (bible 03).",
+  "id": "vane_knight_patrol",
+  "name": "Vane's night watch",
+  "patrol": {
+    "legs": [
+      3,
+      5
+    ],
+    "leg_m": [
+      40,
+      90
+    ],
+    "pause_s": [
+      10,
+      25
+    ],
+    "file_m": 3.0
+  },
+  "mobs": [
+    {
+      "creature": "vane_plate_knight",
+      "count": [
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "vane_man_at_arms",
+      "count": [
+        1,
+        2
+      ]
+    }
+  ]
+}

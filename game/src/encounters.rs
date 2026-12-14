@@ -179,6 +179,17 @@ pub enum CampSite {
         #[serde(default)]
         faction: Option<String>,
     },
+    /// A fortified watch-camp that is a village of the map (`encampment.rs`):
+    /// tents round a great tree on the side away from the roads, stakes, a
+    /// watchtower, banners at its mouth.
+    WatchCamp {
+        seed: u32,
+        /// The camp's mouth faces local +X; 0 faces +Z.
+        #[serde(default)]
+        yaw_deg: f32,
+        #[serde(default)]
+        faction: Option<String>,
+    },
 }
 
 #[derive(Deserialize, Clone, Debug)]
@@ -356,7 +367,12 @@ pub fn check_camp(c: &Camp, rules: &Rules, looks: &CreatureLooks) -> Result<(), 
                         )));
                     }
                 }
-                Some(CampSite::WatchPost { .. } | CampSite::Caravan { .. }) | None => {}
+                Some(
+                    CampSite::WatchPost { .. }
+                    | CampSite::Caravan { .. }
+                    | CampSite::WatchCamp { .. },
+                )
+                | None => {}
             }
         }
     }

@@ -1,0 +1,29 @@
+{
+  "note": "Marsh-lights: pale will-o'-the-wisps drifting over the fen's pools and sinkholes after nightfall (bible 03, Duskhollow Fen).",
+  "id": "marsh_lights",
+  "name": "Marsh-lights",
+  "patrol": {
+    "legs": [
+      2,
+      4
+    ],
+    "leg_m": [
+      20,
+      45
+    ],
+    "pause_s": [
+      8,
+      20
+    ],
+    "file_m": 5.0
+  },
+  "mobs": [
+    {
+      "creature": "marsh_light",
+      "count": [
+        1,
+        3
+      ]
+    }
+  ]
+}

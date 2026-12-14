@@ -1,5 +1,6 @@
 //! Camps that are villages of the map (`camps.rs`' larger stages): a
-//! caravan stop of the steppe (Nomad Caravan Oasis).
+//! caravan stop of the steppe (Nomad Caravan Oasis) and a fortified
+//! watch-camp round a great tree (Hanging-Tree Crossroads).
 //!
 //! Its own props are AssetGenerator's `prop_orc_yurt`, `prop_hide_rug`,
 //! `prop_pelt`, `prop_firewood_heap`, `prop_cook_spit` and `prop_caravan_cart`
@@ -287,6 +288,246 @@ pub fn caravan(at: [f32; 2], yaw: f32, seed: u32, h_at: &dyn Fn(f32, f32) -> f32
     }
 }
 
+/// The watch-camp's ring: the great tree, off the roads (local x, m).
+const WATCH_X: f32 = -21.0;
+/// How far the tents stand from the tree (m).
+const WATCH_R: f32 = 11.5;
+/// A wall tent's footprint radius (m; `prop_wall_tent`, about 4 x 3 m).
+const TENT_M: f64 = 2.2;
+/// Where round the tree the tents stand (degrees, 0 along +Z, 90 faces the
+/// roads): the ring opens towards the roads.
+const WATCH_TENTS: [f32; 5] = [40.0, 335.0, 280.0, 225.0, 160.0];
+/// Where round the tree the stakes stand (degrees), radius `STAKE_R`: a
+/// ring with the mouth to the roads open.
+const STAKES: [f32; 9] = [10.0, 340.0, 310.0, 280.0, 250.0, 220.0, 190.0, 160.0, 130.0];
+const STAKE_R: f32 = 18.5;
+
+/// The plan of a fortified watch-camp at `at` (a crossroads), its mouth
+/// (local +X) towards the roads that meet there, its ring of tents round a
+/// great tree in the gap between them.
+pub fn watch_camp(at: [f32; 2], yaw: f32, seed: u32, h_at: &dyn Fn(f32, f32) -> f32) -> CampPlan {
+    let mut props = Vec::new();
+    let mut solids = Vec::new();
+    let mut spots = Vec::new();
+    let mut trodden = Vec::new();
+    let mut fires = Vec::new();
+    let mut n = seed;
+    let mut jitter = |span: f32| {
+        n = engine::rng::lowbias32(n.wrapping_add(0x9e37_79b9));
+        (n as f32 / u32::MAX as f32 - 0.5) * span
+    };
+    let world = |lx: f32, lz: f32| camp_world(at, yaw, lx, lz);
+    let put = |props: &mut Vec<CampProp>,
+               key: &'static str,
+               lx: f32,
+               lz: f32,
+               turn: f32,
+               place: &dyn Fn(Place) -> Place| {
+        let (x, z) = world(lx, lz);
+        props.push(CampProp {
+            key,
+            place: place(
+                Place::new(x, h_at(x, z) - 0.04, z).with_yaw_deg((yaw + turn).rem_euclid(360.0)),
+            ),
+        });
+        (x, z)
+    };
+    let solid = |solids: &mut Vec<CampSolid>, (x, z): (f32, f32), radius: f64, height: f64| {
+        solids.push(CampSolid {
+            foot: [x as f64, h_at(x, z) as f64, z as f64],
+            radius,
+            height,
+        });
+    };
+    let spot = |spots: &mut Vec<CampSpot>, kind, lx: f32, lz: f32, turn: f32| {
+        let (x, z) = world(lx, lz);
+        spots.push(CampSpot {
+            kind,
+            x: x as f64,
+            z: z as f64,
+            y: h_at(x, z) as f64,
+            yaw: (yaw + turn).to_radians() as f64,
+        });
+    };
+    let round = |a: f32, r: f32| {
+        let (s, c) = a.to_radians().sin_cos();
+        (WATCH_X + s * r, c * r)
+    };
+
+    // The great tree in the middle, a gibbet cage hung from its road-side
+    // limb.
+    let tree = put(
+        &mut props,
+        "hanging_oak",
+        WATCH_X,
+        0.0,
+        200.0 + jitter(20.0),
+        &|p| p,
+    );
+    solid(&mut solids, tree, 2.6, 7.0);
+    let (cx, cz) = world(WATCH_X + 3.8, 1.6);
+    props.push(CampProp {
+        key: "gibbet_cage",
+        place: Place::new(cx, h_at(cx, cz) + 2.4, cz)
+            .with_yaw_deg((yaw + jitter(40.0)).rem_euclid(360.0)),
+    });
+
+    // The camp fire between the tree and the mouth, logs to sit on.
+    let (fx, fz) = (WATCH_X + 7.0, -1.5);
+    let fire = put(&mut props, "campfire_ring", fx, fz, jitter(90.0), &|p| p);
+    solid(&mut solids, fire, 0.8, 0.4);
+    fires.push(CampFire {
+        pos: Vec3::new(fire.0, h_at(fire.0, fire.1) + 0.25, fire.1),
+        flames: true,
+        flame_scale: 0.5,
+        smoke_scale: 0.6,
+        intensity: 8.0,
+        range: 14.0,
+    });
+    for (lx, lz, turn) in [(fx, fz - 2.4, 90.0), (fx, fz + 2.4, 90.0)] {
+        let log = put(&mut props, "__log", lx, lz, turn + jitter(14.0), &|p| {
+            p.with_stretch(Vec3::new(0.6, 0.75, 0.75))
+        });
+        solid(&mut solids, log, 0.6, 0.5);
+    }
+    spot(&mut spots, CampSpotKind::Sit, fx, fz - 1.6, 0.0);
+    spot(&mut spots, CampSpotKind::Sit, fx, fz + 1.6, 180.0);
+    spot(&mut spots, CampSpotKind::Chant, WATCH_X + 3.6, -3.6, 300.0);
+    trodden.push({
+        let (x, z) = world(WATCH_X + 3.0, 0.0);
+        [x as f64, z as f64, (WATCH_R + 2.0) as f64]
+    });
+
+    // Wall tents round the tree, doors to it; one sleeper at every other.
+    for (i, a) in WATCH_TENTS.into_iter().enumerate() {
+        let a = a + jitter(8.0);
+        let (lx, lz) = round(a, WATCH_R);
+        let tent = put(&mut props, "wall_tent", lx, lz, a + 90.0, &|p| p);
+        solid(&mut solids, tent, TENT_M, 2.8);
+        if i % 2 == 0 {
+            let (sx, sz) = round(a, WATCH_R - TENT_M as f32 - 1.2);
+            spot(&mut spots, CampSpotKind::Sleep, sx, sz, a);
+        }
+    }
+
+    // A ring of stakes outside the tents, its mouth to the roads open.
+    for a in STAKES {
+        let a = a + jitter(4.0);
+        let (lx, lz) = round(a, STAKE_R);
+        let st = put(
+            &mut props,
+            "stake_palisade",
+            lx,
+            lz,
+            a + 90.0 + jitter(6.0),
+            &|p| p,
+        );
+        let (s, c) = (a + 90.0).to_radians().sin_cos();
+        for k in [-1.2f32, 1.2] {
+            solid(&mut solids, (st.0 + s * k, st.1 + c * k), 0.9, 1.6);
+        }
+    }
+
+    // A watchtower by the north stakes, looking down the road.
+    let tower = put(
+        &mut props,
+        "watchtower",
+        WATCH_X + 6.0,
+        13.5,
+        90.0 + jitter(10.0),
+        &|p| p,
+    );
+    solid(&mut solids, tower, 1.9, 6.5);
+    spot(&mut spots, CampSpotKind::Guard, WATCH_X + 8.6, 12.0, 90.0);
+
+    // The mouth: braziers and sun banners, guards facing the roads.
+    for side in [-1.0f32, 1.0] {
+        let b = put(
+            &mut props,
+            "gnoll_brazier",
+            -ROAD_M - 2.0,
+            side * 6.0,
+            90.0,
+            &|p| p,
+        );
+        solid(&mut solids, b, 0.55, 1.25);
+        fires.push(CampFire {
+            pos: Vec3::new(b.0, h_at(b.0, b.1) + 1.12, b.1),
+            flames: true,
+            flame_scale: 0.32,
+            smoke_scale: 0.3,
+            intensity: 5.5,
+            range: 10.0,
+        });
+        let f = put(
+            &mut props,
+            "sun_banner",
+            -ROAD_M - 3.0,
+            side * 8.5,
+            90.0 + side * 6.0,
+            &|p| p,
+        );
+        solid(&mut solids, f, 0.35, 4.0);
+        spot(
+            &mut spots,
+            CampSpotKind::Guard,
+            -ROAD_M - 1.2,
+            side * 3.5,
+            90.0,
+        );
+    }
+    for a in [300.0f32, 200.0] {
+        let (lx, lz) = round(a, STAKE_R - 1.6);
+        let f = put(&mut props, "sun_banner", lx, lz, a + 90.0, &|p| {
+            p.with_scale(0.9)
+        });
+        solid(&mut solids, f, 0.35, 4.0);
+    }
+
+    // The crossroads' signpost at the corner of the camp.
+    let sign = put(
+        &mut props,
+        "signpost",
+        -ROAD_M - 1.0,
+        -ROAD_M - 4.0,
+        45.0 + jitter(10.0),
+        &|p| p,
+    );
+    solid(&mut solids, sign, 0.35, 2.4);
+
+    // Stores by the tents, a cart-load of the Order's crates.
+    for (a, r, turn) in [(55.0f32, 7.0f32, 20.0f32), (250.0, 7.0, 160.0)] {
+        let (lx, lz) = round(a, r);
+        let c = put(
+            &mut props,
+            "supply_crates",
+            lx,
+            lz,
+            turn + jitter(30.0),
+            &|p| p,
+        );
+        solid(&mut solids, c, 1.2, 1.4);
+    }
+    spot(&mut spots, CampSpotKind::Stand, WATCH_X + 9.5, 4.5, 90.0);
+    spot(&mut spots, CampSpotKind::Stand, WATCH_X + 1.0, -8.0, 20.0);
+    // Lookouts on the roads either way.
+    spot(&mut spots, CampSpotKind::Guard, -ROAD_M - 1.0, 16.0, 0.0);
+    spot(&mut spots, CampSpotKind::Guard, -ROAD_M - 1.0, -16.0, 180.0);
+
+    let reach = STAKE_R - WATCH_X + 2.0;
+    CampPlan {
+        centre: [at[0] as f64, at[1] as f64],
+        radius: reach as f64,
+        own_radius: reach as f64,
+        spots,
+        trodden,
+        fires,
+        solids,
+        props,
+        bivouac: None,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -308,5 +549,34 @@ mod tests {
         // Enough room for the recipe's ten people.
         assert!(plan.spots.len() >= 10, "{} spots", plan.spots.len());
         assert!(plan.fires.len() == 3 && !plan.props.is_empty());
+    }
+
+    #[test]
+    fn watch_camp_keeps_the_roads_open_and_its_people_out_of_its_things() {
+        let plan = watch_camp([0.0, 0.0], 0.0, 11, &|_, _| 0.0);
+        // At yaw 0 the camp's mouth faces +X: its things stay west of the
+        // road through x = 0.
+        for s in &plan.solids {
+            assert!(
+                s.foot[0] + s.radius <= -ROAD_M as f64 + 0.01,
+                "a solid on the road: {s:?}"
+            );
+        }
+        for p in &plan.spots {
+            for s in &plan.solids {
+                let d = (p.x - s.foot[0]).hypot(p.z - s.foot[2]);
+                assert!(d > s.radius, "spot {p:?} inside {s:?}");
+            }
+        }
+        // Room for the recipe's eight people.
+        assert!(plan.spots.len() >= 8, "{} spots", plan.spots.len());
+        assert!(plan.fires.len() == 3);
+    }
+
+    #[test]
+    fn widest_gap_points_between_the_roads() {
+        let mut b = vec![10.0, 170.0, 95.0];
+        let g = crate::life_camps::widest_gap_for_test(&mut b).unwrap();
+        assert!((g - 270.0).abs() < 1.0, "{g}");
     }
 }

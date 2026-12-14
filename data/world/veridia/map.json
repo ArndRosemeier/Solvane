@@ -945,7 +945,7 @@
    "relief_m": 4,
    "cliffs": false,
    "colour": "#5c6c60",
-   "alpha": false,
+   "alpha": true,
    "look": {"green": 0.7, "dry": 0.05, "wild": 1.0, "trees": 1.2, "tree": "cypress", "rocks": 0.05},
    "area_km2": 4.2
   },
