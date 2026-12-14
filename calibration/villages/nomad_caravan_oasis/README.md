@@ -17,3 +17,10 @@ map place: `data/areas/camps/iron_tusk_caravan.json`, stage `caravan` (`game/src
 Work list from the paint-over: round hide yurts with painted panels and tusks (new AssetGenerator
 prop), rugs and pelts on the ground, firewood stacks, a spit over the fire, covered carts with
 bundles, tethered pack beasts, bones and pots strewn about, foot and hoof prints.
+
+- `shots/frame-b-200.webp` (and `-410`): dressing pass, same shot. Yurts, covered carts, rugs, pelt
+  frames, firewood and the cook spit (its stone pit is the camp fire) are AssetGenerator models of
+  their own reference pictures (AssetGenerator PR 276; Arnd looked at them and kept them).
+  Still open from the work list: tethered pack beasts, bones and pots, foot and hoof prints; LOD
+  levels of the props are built (`_lod1`, `_lod2`) but the camp draws the full model only.
+
