@@ -226,6 +226,8 @@ pub struct CombatView {
     pub xp: XpView,
     /// Breath left (0..1) while it is not full: under water, or just up.
     pub breath: Option<f32>,
+    /// How fast health and the main pool come back, and why.
+    pub recovery: crate::recovery_view::RecoveryView,
 }
 
 /// The XP bar: the level, how far into it, and the Ashen XP Debt.
@@ -559,6 +561,7 @@ pub fn combat(host: &Host, who: PlayerId) -> Option<CombatView> {
             let left = crate::host::breath_left(host.rules(), p.swim.breath_used_s);
             (left < 0.999).then_some(left)
         },
+        recovery: crate::recovery_view::recovery(f, p.unit),
     })
 }
 

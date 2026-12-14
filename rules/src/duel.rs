@@ -5,6 +5,13 @@ use crate::fight::{Fight, Metrics, Side, UnitId};
 use crate::load::{LoadError, Rules};
 use crate::sheet::{GearSpec, Sheet};
 
+/// The difficulty every class-balance check measures on (the slow pins, the
+/// starter pulls, the augment must-pick check). Story is about the old Normal:
+/// when every level got harder (Arnd 2026-12-14, issue #463) the balance
+/// targets (an edge 1:1 with room for an add, bosses soloable five levels up)
+/// stayed on the gentlest level.
+pub const BALANCE: &str = "story";
+
 #[derive(Debug, Clone)]
 pub struct DuelSpec {
     pub class: String,

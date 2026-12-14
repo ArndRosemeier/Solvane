@@ -579,7 +579,8 @@
       "ability": "eagle_strike",
       "when": [
         {
-          "if": "target_casting"
+          "if": "target_cast_ends_within",
+          "s": 0.6
         }
       ]
     },
@@ -592,6 +593,11 @@
         {
           "if": "target_lacks",
           "tag": "stun"
+        },
+        {
+          "if": "self_resource_pct_above",
+          "resource": "ki",
+          "pct": 0.75
         }
       ]
     },
@@ -614,16 +620,31 @@
       ]
     },
     {
-      "ability": "whirlwind_palm"
+      "ability": "whirlwind_palm",
+      "when": [
+        {
+          "if": "self_resource_pct_above",
+          "resource": "ki",
+          "pct": 0.75
+        }
+      ]
     },
     {
-      "ability": "crane_kick"
+      "ability": "crane_kick",
+      "when": [
+        {
+          "if": "self_resource_pct_above",
+          "resource": "ki",
+          "pct": 0.75
+        }
+      ]
     },
     {
       "ability": "leg_sweep",
       "when": [
         {
-          "if": "target_casting"
+          "if": "target_cast_ends_within",
+          "s": 0.6
         }
       ]
     },

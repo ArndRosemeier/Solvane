@@ -111,6 +111,8 @@ mod tests {
             "head",
             "eyebrows",
             "beard",
+            "beard_cards",
+            "beard_clasp",
             "lashes",
             "hair",
             "scalp",
@@ -128,8 +130,8 @@ mod tests {
             }
             assert!(covers_hair(&dressed));
             tuck(&mut dressed);
-            assert!(dressed[..4].iter().all(|m| !m.indices.is_empty()));
-            assert!(dressed[4..original.len()]
+            assert!(dressed[..6].iter().all(|m| !m.indices.is_empty()));
+            assert!(dressed[6..original.len()]
                 .iter()
                 .all(|m| m.indices.is_empty()));
             assert!(dressed[original.len()..]

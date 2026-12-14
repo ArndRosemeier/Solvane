@@ -619,6 +619,17 @@ fn wear_of(
         .collect()
 }
 
+fn beard_chance(people: &str, body: Body) -> f32 {
+    match (people, body) {
+        ("dwarf", Body::M) => 0.90,
+        ("dwarf", Body::F) => 0.35,
+        ("giantkin", Body::M) => 0.75,
+        ("human" | "halfling" | "sylvan" | "orc", Body::M) => 0.50,
+        ("elf" | "umbral" | "goblin", Body::M) => 0.25,
+        _ => 0.0,
+    }
+}
+
 /// A look's hair and colours, rolled from `seed`.
 pub(crate) fn rolled_look(base: &Base, body: Body, seed: u64, hair: Option<&str>) -> Look {
     let mut d = Dice(seed);
@@ -634,7 +645,7 @@ pub(crate) fn rolled_look(base: &Base, body: Body, seed: u64, hair: Option<&str>
         face: character::random_face(base, &mut Dice(seed ^ 0xface)),
         skin_tone: d.normal().clamp(-2.0, 2.0) * 0.15,
         hair: d.pick(&hairs).cloned().unwrap_or_default(),
-        beard: if body == Body::M && d.unit() < 0.5 {
+        beard: if !beards.is_empty() && d.unit() < beard_chance(&base.look.people, body) {
             d.pick(&beards).cloned().unwrap_or_default()
         } else {
             String::new()

@@ -238,6 +238,30 @@
    "id": "Eyebrows_M_SlightArch",
    "kind": "eyebrows",
    "file": "hair/Eyebrows_M_SlightArch.glb"
+  },
+  {
+   "id": "Beard_Noble_VanDyke",
+   "kind": "beard",
+   "file": "hair/Beard_Noble_VanDyke.glb",
+   "label": "Van Dyke"
+  },
+  {
+   "id": "Beard_Noble_RoyalPointed",
+   "kind": "beard",
+   "file": "hair/Beard_Noble_RoyalPointed.glb",
+   "label": "Royal pointed"
+  },
+  {
+   "id": "Beard_Noble_Tailored",
+   "kind": "beard",
+   "file": "hair/Beard_Noble_Tailored.glb",
+   "label": "Tailored short"
+  },
+  {
+   "id": "Beard_Classic_Chinstrap",
+   "kind": "beard",
+   "file": "hair/Beard_Classic_Chinstrap.glb",
+   "label": "Chinstrap"
   }
  ],
  "default": {
@@ -257,7 +281,8 @@
   ],
   "hair": [
    "hair",
-   "eyebrows"
+   "eyebrows",
+   "beard"
   ],
   "iris": [
    "eyeL",
