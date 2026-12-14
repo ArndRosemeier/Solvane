@@ -1314,7 +1314,7 @@ impl Host {
             },
         );
         if boss {
-            self.mechanisms.bind_boss(creature, unit);
+            self.bind_fixture_boss(creature, unit);
         }
         self.emit(Event::MobSpawned { unit });
         Ok(unit)

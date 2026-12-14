@@ -67,6 +67,12 @@ impl Site {
     fn feet(self, [u, v]: [f32; 2]) -> [f32; 3] {
         self.point(u, 0., v).to_array()
     }
+    fn spread(self, cover: &BuiltCover, source: [f32; 2], offset: Vec3) -> bool {
+        cover.contains_spread(
+            self.feet(source),
+            self.feet([source[0] + offset.x, source[1] + offset.z]),
+        )
+    }
     fn yaw(self) -> f32 {
         self.0.yaw()
     }
@@ -149,7 +155,12 @@ impl SiteRules {
             gate.install(host, s)?;
         }
         host.install_glasshouse(BEDS.map(|p| s.feet(p)))?;
-        host.install_mechanism(Mechanism::key_source(SEAL,s.feet(LABEL),"Inspect sealed delivery label","dispensary seal. These vials went to the choir after quarantine. The label bears the mark of Corvus."))?;
+        host.install_mechanism(Mechanism::key_source(
+            SEAL,
+            s.feet(LABEL),
+            "Inspect sealed delivery label",
+            "dispensary seal. These vials went to the choir after quarantine. The label bears the mark of Corvus.",
+        ))?;
         host.install_mechanism(Mechanism::key_source(
             BOOK,
             s.feet(LEDGER),
@@ -200,13 +211,12 @@ impl Plan {
                 EngineError::InvalidValue("Saint Veyn must end Blight Road".into())
             })?);
         let mut stone = stone::Stone::prepare(site)?;
-        let light = light::Light::prepare(site)?;
         let fittings = joinery(site, &mut stone)?;
         let cover = BuiltCover::new(boxes(&stone.solids), site.0.floor());
         Ok(Self {
             stone,
-            light,
-            blooms: bloom::Beds::prepare(site)?,
+            light: light::Light::prepare(site, &cover)?,
+            blooms: bloom::Beds::prepare(site, &cover)?,
             fittings,
             rules: SiteRules { site, cover },
         })
@@ -403,7 +413,7 @@ fn glass_door(s: Site) -> EngineResult<Part> {
 
 fn joinery(s: Site, stone: &mut stone::Stone) -> EngineResult<Joinery> {
     let bronze = rgb(202, 169, 99);
-    let iron = rgb(68,77,75);
+    let iron = rgb(68, 77, 75);
     let mut desk = Mesh::new();
     let oak = rgb(88, 50, 33);
     for x in [-0.29, 0.29] {
@@ -458,7 +468,7 @@ mod tests {
     use solvane_rules::save::WorldSave;
 
     #[test]
-    fn one_road_frame_and_one_latch() {
+    fn one_road_frame_and_shared_latches() {
         let source = include_str!("veyn.rs")
             .split("#[cfg(test)]")
             .next()
@@ -553,7 +563,17 @@ mod tests {
             .cover
             .blocks(s.point(0., 1.6, 3.), s.point(8., 3., 32.)));
         let entry = s.feet([0.5, 31.55]);
+        let boss = h
+            .mobs()
+            .find(|mob| mob.creature == "apothecary_general_corvus")
+            .unwrap()
+            .unit;
+        let walker = h.player(who).unwrap().unit;
         h.put_player(who, entry, s.yaw());
+        assert!(
+            !h.fight().sees(boss, walker),
+            "the glasshouse must not pull into the lower-level yard"
+        );
         assert_eq!(h.near_mechanism(who), Some(DOOR));
         h.apply_intent(who, Intent::Interact(DOOR.into()));
         assert!(!h.mechanism_open(DOOR));
@@ -641,6 +661,12 @@ mod tests {
                 }
                 live.sync(&mut world, &h, 0.016).unwrap();
                 world.tick_physics(1. / 60.);
+                if id == DOOR {
+                    assert!(
+                        h.fight().sees(boss, walker),
+                        "opening the door restores sight to the aisle"
+                    );
+                }
                 if id == BOLT {
                     let open = map(&h);
                     assert!(!open.blocked(gx, gz) && open.clear(approach, garden));

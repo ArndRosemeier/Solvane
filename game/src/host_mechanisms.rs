@@ -32,6 +32,12 @@ impl BuiltCover {
         self.walls.blocks(a, b)
     }
 
+    /// Walls contain ground hazards. Test above the planter or brazier,
+    /// on the same segment for the prepared rim, warning and hit.
+    pub(crate) fn contains_spread(&self, source: Pos, at: Pos) -> bool {
+        !self.blocks(eye(source),eye(at))
+    }
+
     /// Only accept points within this site's footprint. Outside it the
     /// absence of walls says nothing about an unrelated cave's bedrock.
     pub(crate) fn air_at(&self, p: Vec3, margin: f32) -> bool {
@@ -444,7 +450,7 @@ pub(super) struct Mechanisms {
     /// when no live player is within site radius).
     hazard_sites: Vec<HazardSite>,
     hazard_ticks: u64,
-    /// Mutate only via Mechanisms::bind_boss. The same unit revives on respawn.
+    /// Mutate only via Host::bind_fixture_boss. The same unit revives on respawn.
     mist_keeper: Option<solvane_rules::UnitId>,
 }
 
@@ -467,14 +473,6 @@ impl Mechanisms {
         }
     }
 
-    // Both first spawn and snapshot reconstruction go through Host::spawn_mob.
-    // Avoid searching the world's mobs per frame to render a pair of flower beds.
-    pub(super) fn bind_boss(&mut self, creature: &str, unit: solvane_rules::UnitId) {
-        if creature == MIST.keeper {
-            self.mist_keeper = Some(unit);
-        }
-    }
-
     pub(super) fn space(&self) -> Interior {
         self.space.clone()
     }
@@ -487,6 +485,14 @@ fn carried_key(inv: &Inventory, key: &str) -> Option<Loc> {
 }
 
 impl Host {
+    // Initial spawn and a guest's snapshot both use this binding. No world
+    // scan when a player enters the glasshouse or a bed changes phase.
+    pub(super) fn bind_fixture_boss(&mut self, creature: &str, unit: solvane_rules::UnitId) {
+        if creature == MIST.keeper {
+            self.mechanisms.mist_keeper = Some(unit);
+        }
+    }
+
     pub fn install_built_cover(&mut self, cover: BuiltCover) {
         self.mechanisms.space.rooms.push(cover);
         self.refresh_mechanisms();
@@ -661,6 +667,10 @@ impl Host {
         self.pyre(id).map_or(0.0, |p| p.warning_s)
     }
 
+    pub(crate) fn ash_radius() -> f32 {
+        PYRE.radius_m
+    }
+
     pub fn pyre_radius(&self, id: &str) -> f32 {
         self.pyre(id).map_or(0.0, |p| p.radius_m)
     }
@@ -747,6 +757,7 @@ impl Host {
         let mut evaluated = 0u64;
 
         let mist_live = self.mist_live();
+        let walls = &self.mechanisms.space.rooms;
         for site in &mut self.mechanisms.hazard_sites {
             let r2 = site.radius_m * site.radius_m;
             let active_site = live.iter().any(|(_, _, feet)| {
@@ -762,6 +773,10 @@ impl Host {
                 evaluated += 1;
                 let (phase, cycle) =
                     zone.phase(now, self.tick, &self.mechanisms.pyre_deadlines, mist_live);
+                let reaches = |feet| {
+                    zone.spec.kind == HazardKind::ThermalFissure
+                        || walls.iter().all(|room| room.contains_spread(zone.spec.center, feet))
+                };
                 match phase {
                     solvane_areas::dungeon::HazardPhase::Dormant => {
                         zone.damage_accum_s = HAZARD_DAMAGE_TICK_S;
@@ -780,6 +795,7 @@ impl Host {
                                 let d = (feet[0] - zone.spec.center[0])
                                     .hypot(feet[2] - zone.spec.center[2]);
                                 if d <= warn_r
+                                    && reaches(feet)
                                     && (feet[1] - zone.spec.center[1]).abs()
                                         <= zone.spec.height_m + 3.0
                                 {
@@ -793,7 +809,7 @@ impl Host {
                         if zone.damage_accum_s >= HAZARD_DAMAGE_TICK_S {
                             zone.damage_accum_s -= HAZARD_DAMAGE_TICK_S;
                             for &(_, unit, feet) in &live {
-                                if zone.spec.contains(feet) {
+                                if zone.spec.contains(feet) && reaches(feet) {
                                     hits.push((unit, zone.spec.damage_per_tick, zone.spec.kind));
                                 }
                             }
@@ -1421,6 +1437,7 @@ mod tests {
         let keeper = h
             .spawn_mob(&MIST.keeper, 28, [0., 0., 75.], 0., 0, 0)
             .unwrap();
+        h.install_built_cover(BuiltCover::new(vec![panel(-2.3, 1.5, 1.0)], 0.));
         let a = h.join("Ash", [0., 0., -40.], 0.);
         h.tick();
         assert_eq!(h.hazard_ticks_processed(), 0);
@@ -1446,6 +1463,7 @@ mod tests {
             .contains("blooms"));
 
         let b = h.join("Rowan", beds[1], 0.);
+        let behind = h.join("Sheltered", [-2.3, 0., 2.], 0.);
         let mut net = Publisher::new();
         let snap = net.snapshot(&h, 0.);
         let mut guest =
@@ -1453,6 +1471,7 @@ mod tests {
         guest.install_glasshouse(beds).unwrap();
         assert_eq!(guest.hazard_phase(west), h.hazard_phase(west));
         let hp = |h: &Host, who| h.fight.unit(h.players[&who].unit).hp();
+        let sheltered = hp(&h, behind);
         let (dry_a, dry_b) = (hp(&h, a), hp(&h, b));
         h.tick = (MIST.warning_s * super::super::TICK_HZ) as u64 - 2;
         h.tick();
@@ -1460,6 +1479,7 @@ mod tests {
         h.tick();
         assert!(matches!(h.hazard_phase(west), Some(HazardPhase::Active(_))));
         assert!(hp(&h, a) < dry_a);
+        assert_eq!(hp(&h, behind), sheltered, "mist crossed the herb store wall");
         assert_eq!(hp(&h, b), dry_b);
         guest.apply_tick(&net.tick(&h, &[], 0.), b).unwrap();
         assert_eq!(guest.hazard_phase(west), h.hazard_phase(west));

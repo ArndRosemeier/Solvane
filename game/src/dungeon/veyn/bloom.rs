@@ -8,11 +8,11 @@ use std::f32::consts::TAU;
 
 pub(super) struct Beds(Site, Vec<(PreparedMesh, PreparedMesh)>);
 impl Beds {
-    pub(super) fn prepare(s: Site) -> EngineResult<Self> {
+    pub(super) fn prepare(s: Site, cover: &super::BuiltCover) -> EngineResult<Self> {
         let mut beds = Vec::new();
-        for i in 0..2 {
+        for (i, bed) in BEDS.into_iter().enumerate() {
             let mut bells = Mesh::new();
-            // Five scalloped trumpets of differing height per clump. Petals
+            // Scalloped trumpets of different heights. Petals
             // share one pivot above the leaves so a warning opens all of them.
             for n in 0..13 {
                 let at = Vec3::new(0.35 * (n as f32 * 2.42).sin(), 0., (n as f32 - 6.) * 0.43);
@@ -48,7 +48,7 @@ impl Beds {
                 }
             }
             bells.set_surface_material(SurfaceMaterial {
-                emission: 0.68,
+                emission: 0.035,
                 ..SurfaceMaterial::DEFAULT
             });
             let mut ring = Mesh::new();
@@ -58,6 +58,12 @@ impl Beds {
                     let a = (j as f32 + k) * TAU / 64.;
                     Vec3::new(a.sin() * r, 0., a.cos() * r)
                 };
+                if ![0., 1.]
+                    .into_iter()
+                    .all(|k| s.spread(cover, bed, p(k, radius)))
+                {
+                    continue;
+                }
                 let inner = radius - if j % 4 == 0 { 0.20 } else { 0.052 };
                 quad(
                     &mut ring,
@@ -73,7 +79,7 @@ impl Beds {
                 )?;
             }
             ring.set_surface_material(SurfaceMaterial {
-                emission: 1.04,
+                emission: 0.35,
                 ..SurfaceMaterial::DEFAULT
             });
             beds.push((bells.prepare(), ring.prepare()));
@@ -135,7 +141,7 @@ impl Live {
                 continue;
             }
             let mut place = f.base.with_stretch(Vec3::new(1., 0.4 + power, 1.));
-            place.tint = rgb(49, 121, 127).lerp(rgb(255, 179, 35), power);
+            place.tint = rgb(27, 73, 78).lerp(rgb(242, 113, 15), power);
             world.set_place(f.bell, place)?;
             if f.state != Some(stage) {
                 let mut rim = f.base;
@@ -155,16 +161,16 @@ impl Live {
                     for j in 0..6 {
                         let a = TAU * j as f32 / 6.;
                         let d = Vec3::new(a.sin(), 0., a.cos());
-                        let source = f.base.position + d * 1.35 - Vec3::Y * 0.5;
+                        let source = f.base.position + d * 1.15 - Vec3::Y * 0.73;
                         let cloud = ParticleEmitter::smoke(source, 1.)
                             .at(source)
-                            .with_velocity(d * 0.54 + Vec3::Y * 0.19)
+                            .with_velocity(d * 0.54 + Vec3::Y * 0.08)
                             .with_spread(Vec3::new(0.64, 0.19, 0.64))
-                            .with_color(rgba(242, 162, 36, 137))
-                            .with_secondary_color(rgba(176, 143, 45, 30))
+                            .with_color(rgba(216, 152, 49, 56))
+                            .with_secondary_color(rgba(159, 123, 51, 10))
                             .with_lifetime(1.48)
-                            .with_size(1.25)
-                            .with_rate(6.)
+                            .with_size(0.73)
+                            .with_rate(4.)
                             .with_turbulence(0.21)
                             .with_seed(941 + j);
                         f.mist.push(world.particles_mut().start(cloud)?);
@@ -175,11 +181,11 @@ impl Live {
             if stage != Stage::Rest {
                 let lamp = Lamp::point(
                     f.base.position + Vec3::Y * 0.84,
-                    rgb(255, 165, 47),
-                    power * 6.,
+                    rgb(255, 161, 52),
+                    power * 1.45,
                     4.6,
                 )
-                .shadows(false);
+                .shadows(true);
                 if let Some(id) = f.lamp {
                     world.set_lamp(id, lamp)?;
                 } else {
