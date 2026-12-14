@@ -2,6 +2,43 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.415 (2026-12-14)
+
+- Opened the first circuit of Saint Veyn from Blight Road. Light the pyre for a brief crossing, or pass the Ash-hound in the vaulted arcade and read the quarantine ledger. The garden bolt stays open once released from inside. Save format 8 preserves the remaining fire time and imports older worlds with the pyre cold. New saves require the updated game (#471).
+
+## 0.414 (2026-12-14)
+
+- The encrypted Mixamo clip pack is rebuilt from the PrivateAssets library again (PrivateAssets 2500bb4): the 19 climbing and swimming clips, whose sources are lost, are back in the library as prebuilt clips, so the library has all 333 clips and a rebuild gives this pack byte for byte. Same clips as before (all 333 clip files are unchanged); only the index inside the pack is written the way the library writes it.
+
+## 0.413 (2026-12-14)
+
+- Class utilities (Phantom Lantern, Spirit of the Wolf, Gate...) are now learned from your hall master or a scroll, like every other spell, instead of arriving free with the level. Level-ups, lessons, scrolls and the spell list all read one list (`Rules::class_spells`). Characters that got utilities free before have them back on their trainer's list once, on load.
+
+## 0.412 (2026-12-14)
+
+- Real sitting: X (or /sit) sits the character down on the floor, it rests there with its knees drawn up while health and reserves recover 50% faster, and it stands up again on X or when it moves. Sitting down is the Mixamo stand-up clip played backwards (`clipbake::reversed`); both play at 1.8x.
+
+## 0.411 (2026-12-14)
+
+- Surveyed the first circuit of Saint Veyn from Blight Road. The [route study](docs/dungeons/saint-veyn.md) includes four concept views and a terrain check for the courtyard, arcade and garden return. The abbey is still in design (#386).
+
+## 0.410 (2026-12-14)
+
+- Recruiting a companion no longer refuses with "You must be alive and out of combat" while you are neither dead nor fighting. It used to ask whether anything anywhere in the world was in a fight, such as a mob still in combat far away. Recruiting and parting with companions now only ask whether you, your party or your pets are fighting. The refusal now names the real reason.
+
+## 0.409 (2026-12-14)
+
+- Two Mixamo clips for real sitting are in the encrypted clip pack: "sitting floor idle" (on the floor, knees up, loops) and "stand up from floor". The game does not use them yet. The pack now has 333 clips (PrivateAssets 54edecc, `packs/Sitting.zip`). Note: the pack's 19 climbing and swimming clips are not in the PrivateAssets library, so this pack was built from the old pack plus the two new clips rather than rebuilt from the library.
+
+## 0.408 (2026-12-14)
+
+- Map landmarks, third pass (#452). The Sheared Spire's cut is fused violet glass (a clean shear in `monuments.json` can carry a `glaze`). The Lighthouse of Solarius has a glazed lantern between eight mullions that lights up at dusk with the town windows (`night_glow`). The Iron Quarantine Wall is darker, with moss and stains, and the spire is more weathered. Habitat pockets now take the stone and trees of their own map region rather than a neighbour's, so the Griffin Crags no longer stand in the Red Crags' red sandstone, and their eyrie is bigger. Shots: `calibration/map_landmarks/shots/pass3/`.
+
+## 0.407 (2026-12-14)
+
+- The pet panel has a small X in its corner that dismisses your pet. A summon vanishes and a charmed creature is set free. Its spell summons it again.
+- Pets level with their caster. This already happened behind the scenes, but the name over a pet kept the level it was summoned at. The name now updates when you level up.
+
 ## 0.406 (2026-12-14)
 
 - The Iron Tusk caravan at Nomad Caravan Oasis is dressed with real models: five felt yurts round the fire, covered caravan carts along the road, painted hide rugs, pelts drying on frames, a firewood heap with its chopping block, and a cook spit whose stone pit is the camp fire. They are AssetGenerator models made from reference pictures and weathered with dust and soot, with 512 px maps (AssetGenerator PR 276). Before and after shots: `calibration/villages/nomad_caravan_oasis/` (#454).

@@ -855,6 +855,14 @@ pub fn log_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, Tone)>
             };
             return Some((text, Tone::Reward));
         }
+        Event::HazardWarning {
+            who: w, hazard_id, ..
+        } if *w == who && host.pyre_duration(hazard_id) > 0. => {
+            return Some((
+                "The pyre is fading! Leave the ash circle.".into(),
+                Tone::Notice,
+            ));
+        }
         Event::HazardWarning { who: w, .. } if *w == who => {
             return Some((
                 "Heat surges from the thermal fissure — step onto the dry rim!".into(),

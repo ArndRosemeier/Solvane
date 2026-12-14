@@ -49,8 +49,8 @@
     {
      "shape": {
       "kind": "tower",
-      "radius": [2.2, 2.0],
-      "height": 3.0
+      "radius": [2.2, 2.2],
+      "height": 0.6
      },
      "at": [0, 0],
      "y": 28.3,
@@ -60,6 +60,15 @@
      "masonry": {"course": [0.3, 0.4], "block": [0.4, 0.6], "missing": 0.0},
      "lamp": {"color": [255, 206, 130], "intensity": 60.0, "range_m": 70.0, "y": 1.6}
     },
+    {"shape": {"kind": "tower", "radius": [1.9, 1.9], "height": 2.4}, "at": [0, 0], "y": 28.9, "on": "free", "look": "concord_block", "tint": [255, 222, 160], "night_glow": 4.0, "masonry": {"course": [2.4, 2.4], "block": [3.0, 3.0], "chipped": 0.0, "missing": 0.0}, "solid": false},
+    {"shape": {"kind": "block", "size": [0.26, 2.4, 0.26]}, "at": [0.78, 1.89], "y": 28.9, "yaw_deg": 22, "on": "free", "look": "concord_block", "masonry": {"course": [2.4, 2.4], "block": [0.3, 0.3], "chipped": 0.2}, "solid": false},
+    {"shape": {"kind": "block", "size": [0.26, 2.4, 0.26]}, "at": [1.89, 0.78], "y": 28.9, "yaw_deg": 67, "on": "free", "look": "concord_block", "masonry": {"course": [2.4, 2.4], "block": [0.3, 0.3], "chipped": 0.2}, "solid": false},
+    {"shape": {"kind": "block", "size": [0.26, 2.4, 0.26]}, "at": [1.89, -0.78], "y": 28.9, "yaw_deg": 112, "on": "free", "look": "concord_block", "masonry": {"course": [2.4, 2.4], "block": [0.3, 0.3], "chipped": 0.2}, "solid": false},
+    {"shape": {"kind": "block", "size": [0.26, 2.4, 0.26]}, "at": [0.78, -1.89], "y": 28.9, "yaw_deg": 157, "on": "free", "look": "concord_block", "masonry": {"course": [2.4, 2.4], "block": [0.3, 0.3], "chipped": 0.2}, "solid": false},
+    {"shape": {"kind": "block", "size": [0.26, 2.4, 0.26]}, "at": [-0.78, -1.89], "y": 28.9, "yaw_deg": 202, "on": "free", "look": "concord_block", "masonry": {"course": [2.4, 2.4], "block": [0.3, 0.3], "chipped": 0.2}, "solid": false},
+    {"shape": {"kind": "block", "size": [0.26, 2.4, 0.26]}, "at": [-1.89, -0.78], "y": 28.9, "yaw_deg": 247, "on": "free", "look": "concord_block", "masonry": {"course": [2.4, 2.4], "block": [0.3, 0.3], "chipped": 0.2}, "solid": false},
+    {"shape": {"kind": "block", "size": [0.26, 2.4, 0.26]}, "at": [-1.89, 0.78], "y": 28.9, "yaw_deg": 292, "on": "free", "look": "concord_block", "masonry": {"course": [2.4, 2.4], "block": [0.3, 0.3], "chipped": 0.2}, "solid": false},
+    {"shape": {"kind": "block", "size": [0.26, 2.4, 0.26]}, "at": [-0.78, 1.89], "y": 28.9, "yaw_deg": 337, "on": "free", "look": "concord_block", "masonry": {"course": [2.4, 2.4], "block": [0.3, 0.3], "chipped": 0.2}, "solid": false},
     {
      "shape": {
       "kind": "tower",
@@ -197,7 +206,7 @@
      "at": [0, 0],
      "sink_m": 0.9,
      "look": "marble_block",
-     "growth": [0.02, 0.3, 0.25],
+     "growth": [0.05, 0.35, 0.45],
      "masonry": {"course": [0.7, 0.95], "block": [1.3, 2.2], "chipped": 0.45}
     },
     {
@@ -205,14 +214,14 @@
       "kind": "tower",
       "radius": [6.4, 3.6],
       "height": 58.0,
-      "shear": {"low": 24.0, "high": 43.0, "toward_deg": 180.0, "ragged": 0.0}
+      "shear": {"low": 24.0, "high": 43.0, "toward_deg": 180.0, "ragged": 0.0, "glaze": {"color": [64, 44, 120], "emission": 0.15}}
      },
      "at": [0, 0],
      "y": 1.0,
      "on": "free",
      "lamp": {"color": [176, 150, 255], "intensity": 5.0, "range_m": 34.0, "y": 30.0},
      "look": "marble_block",
-     "growth": [0.02, 0.3, 0.25],
+     "growth": [0.05, 0.35, 0.45],
      "masonry": {"course": [0.7, 0.95], "block": [1.3, 2.2], "chipped": 0.45}
     },
     {
@@ -228,7 +237,7 @@
      "y": 3.4,
      "sink_m": 0.4,
      "look": "marble_block",
-     "growth": [0.02, 0.3, 0.25],
+     "growth": [0.05, 0.35, 0.45],
      "masonry": {"course": [0.7, 0.95], "block": [1.3, 2.2], "chipped": 0.45}
     },
     {
@@ -236,7 +245,7 @@
       "kind": "tower",
       "radius": [3.5, 3.2],
       "height": 6.0,
-      "shear": {"low": 3.0, "high": 6.0, "toward_deg": 90, "ragged": 0.0}
+      "shear": {"low": 3.0, "high": 6.0, "toward_deg": 90, "ragged": 0.0, "glaze": {"color": [64, 44, 120], "emission": 0.12}}
      },
      "at": [-11, 18],
      "yaw_deg": -30,
@@ -244,7 +253,7 @@
      "y": 2.9,
      "sink_m": 0.5,
      "look": "marble_block",
-     "growth": [0.02, 0.3, 0.25],
+     "growth": [0.05, 0.35, 0.45],
      "masonry": {"course": [0.7, 0.95], "block": [1.3, 2.2], "chipped": 0.45}
     },
     {
@@ -260,7 +269,7 @@
      "y": 2.6,
      "sink_m": 0.4,
      "look": "marble_block",
-     "growth": [0.02, 0.3, 0.25],
+     "growth": [0.05, 0.35, 0.45],
      "masonry": {"course": [0.7, 0.95], "block": [1.3, 2.2], "chipped": 0.45}
     },
     {
@@ -273,7 +282,7 @@
      "tilt_deg": [12, 6.0],
      "sink_m": 0.35,
      "look": "marble_block",
-     "growth": [0.02, 0.3, 0.25],
+     "growth": [0.05, 0.35, 0.45],
      "masonry": {"course": [0.7, 0.95], "block": [1.3, 2.2], "chipped": 0.45}
     },
     {
@@ -286,7 +295,7 @@
      "tilt_deg": [-18, -9.0],
      "sink_m": 0.35,
      "look": "marble_block",
-     "growth": [0.02, 0.3, 0.25],
+     "growth": [0.05, 0.35, 0.45],
      "masonry": {"course": [0.7, 0.95], "block": [1.3, 2.2], "chipped": 0.45}
     },
     {
@@ -299,7 +308,7 @@
      "tilt_deg": [25, 12.5],
      "sink_m": 0.35,
      "look": "marble_block",
-     "growth": [0.02, 0.3, 0.25],
+     "growth": [0.05, 0.35, 0.45],
      "masonry": {"course": [0.7, 0.95], "block": [1.3, 2.2], "chipped": 0.45}
     },
     {
@@ -312,7 +321,7 @@
      "tilt_deg": [8, 4.0],
      "sink_m": 0.35,
      "look": "marble_block",
-     "growth": [0.02, 0.3, 0.25],
+     "growth": [0.05, 0.35, 0.45],
      "masonry": {"course": [0.7, 0.95], "block": [1.3, 2.2], "chipped": 0.45}
     },
     {
@@ -325,7 +334,7 @@
      "tilt_deg": [-30, -15.0],
      "sink_m": 0.35,
      "look": "marble_block",
-     "growth": [0.02, 0.3, 0.25],
+     "growth": [0.05, 0.35, 0.45],
      "masonry": {"course": [0.7, 0.95], "block": [1.3, 2.2], "chipped": 0.45}
     },
     {
@@ -338,7 +347,7 @@
      "tilt_deg": [15, 7.5],
      "sink_m": 0.35,
      "look": "marble_block",
-     "growth": [0.02, 0.3, 0.25],
+     "growth": [0.05, 0.35, 0.45],
      "masonry": {"course": [0.7, 0.95], "block": [1.3, 2.2], "chipped": 0.45}
     }
    ]
@@ -500,7 +509,8 @@
      "at": [0, 0],
      "sink_m": 0.4,
      "look": "fieldstone_block",
-     "growth": [0.0, 0.1, 0.55],
+     "tint": [178, 174, 164],
+     "growth": [0.12, 0.3, 0.7],
      "masonry": {"course": [0.35, 0.55], "block": [0.5, 1.1], "chipped": 0.5, "missing": 0.006}
     },
     {
@@ -512,7 +522,8 @@
      "at": [-7.6, -0.6],
      "sink_m": 0.5,
      "look": "fieldstone_block",
-     "growth": [0.0, 0.1, 0.55],
+     "tint": [178, 174, 164],
+     "growth": [0.12, 0.3, 0.7],
      "masonry": {"course": [0.35, 0.55], "block": [0.5, 1.1], "chipped": 0.5, "missing": 0.006}
     },
     {
@@ -524,7 +535,8 @@
      "at": [7.6, -0.6],
      "sink_m": 0.5,
      "look": "fieldstone_block",
-     "growth": [0.0, 0.1, 0.55],
+     "tint": [178, 174, 164],
+     "growth": [0.12, 0.3, 0.7],
      "masonry": {"course": [0.35, 0.55], "block": [0.5, 1.1], "chipped": 0.5, "missing": 0.006}
     },
     {
@@ -536,7 +548,8 @@
      "sink_m": 0.6,
      "masonry": {"course": [0.35, 0.55], "block": [0.5, 1.1], "chipped": 0.5, "missing": 0.006, "ruin": 0.0},
      "look": "fieldstone_block",
-     "growth": [0.0, 0.1, 0.55]
+     "tint": [178, 174, 164],
+     "growth": [0.12, 0.3, 0.7]
     },
     {
      "shape": {
@@ -547,7 +560,8 @@
      "sink_m": 0.6,
      "masonry": {"course": [0.35, 0.55], "block": [0.5, 1.1], "chipped": 0.5, "missing": 0.006, "ruin": 0.0},
      "look": "fieldstone_block",
-     "growth": [0.0, 0.1, 0.55]
+     "tint": [178, 174, 164],
+     "growth": [0.12, 0.3, 0.7]
     },
     {
      "shape": {
@@ -558,7 +572,8 @@
      "sink_m": 0.6,
      "masonry": {"course": [0.35, 0.55], "block": [0.5, 1.1], "chipped": 0.5, "missing": 0.006, "ruin": 0.0},
      "look": "fieldstone_block",
-     "growth": [0.0, 0.1, 0.55]
+     "tint": [178, 174, 164],
+     "growth": [0.12, 0.3, 0.7]
     },
     {
      "shape": {
@@ -569,7 +584,8 @@
      "sink_m": 0.6,
      "masonry": {"course": [0.35, 0.55], "block": [0.5, 1.1], "chipped": 0.5, "missing": 0.006, "ruin": 0.0},
      "look": "fieldstone_block",
-     "growth": [0.0, 0.1, 0.55]
+     "tint": [178, 174, 164],
+     "growth": [0.12, 0.3, 0.7]
     },
     {
      "shape": {
@@ -580,7 +596,8 @@
      "sink_m": 0.6,
      "masonry": {"course": [0.35, 0.55], "block": [0.5, 1.1], "chipped": 0.5, "missing": 0.006, "ruin": 0.0},
      "look": "fieldstone_block",
-     "growth": [0.0, 0.1, 0.55]
+     "tint": [178, 174, 164],
+     "growth": [0.12, 0.3, 0.7]
     },
     {
      "shape": {
@@ -591,7 +608,8 @@
      "sink_m": 0.6,
      "masonry": {"course": [0.35, 0.55], "block": [0.5, 1.1], "chipped": 0.5, "missing": 0.006, "ruin": 0.0},
      "look": "fieldstone_block",
-     "growth": [0.0, 0.1, 0.55]
+     "tint": [178, 174, 164],
+     "growth": [0.12, 0.3, 0.7]
     },
     {
      "shape": {
@@ -602,7 +620,8 @@
      "sink_m": 0.6,
      "masonry": {"course": [0.35, 0.55], "block": [0.5, 1.1], "chipped": 0.5, "missing": 0.006, "ruin": 0.5},
      "look": "fieldstone_block",
-     "growth": [0.0, 0.1, 0.55]
+     "tint": [178, 174, 164],
+     "growth": [0.12, 0.3, 0.7]
     },
     {
      "shape": {
@@ -615,7 +634,8 @@
      "sink_m": 0.5,
      "masonry": {"course": [0.35, 0.55], "block": [0.5, 1.1], "ruin": 0.4},
      "look": "fieldstone_block",
-     "growth": [0, 0.1, 0.5]
+     "tint": [178, 174, 164],
+     "growth": [0.12, 0.3, 0.7]
     },
     {"shape": {"kind": "prop", "file": "landmarks/prop_gate_brazier.glb", "size": [0.99, 1.45, 0.96]}, "at": [-4.2, -5.0], "sink_m": 0.05},
     {
@@ -627,7 +647,8 @@
      "sink_m": 0.6,
      "masonry": {"course": [0.35, 0.55], "block": [0.5, 1.1], "chipped": 0.5, "missing": 0.006, "ruin": 0.0},
      "look": "fieldstone_block",
-     "growth": [0.0, 0.1, 0.55]
+     "tint": [178, 174, 164],
+     "growth": [0.12, 0.3, 0.7]
     },
     {
      "shape": {
@@ -638,7 +659,8 @@
      "sink_m": 0.6,
      "masonry": {"course": [0.35, 0.55], "block": [0.5, 1.1], "chipped": 0.5, "missing": 0.006, "ruin": 0.0},
      "look": "fieldstone_block",
-     "growth": [0.0, 0.1, 0.55]
+     "tint": [178, 174, 164],
+     "growth": [0.12, 0.3, 0.7]
     },
     {
      "shape": {
@@ -649,7 +671,8 @@
      "sink_m": 0.6,
      "masonry": {"course": [0.35, 0.55], "block": [0.5, 1.1], "chipped": 0.5, "missing": 0.006, "ruin": 0.0},
      "look": "fieldstone_block",
-     "growth": [0.0, 0.1, 0.55]
+     "tint": [178, 174, 164],
+     "growth": [0.12, 0.3, 0.7]
     },
     {
      "shape": {
@@ -660,7 +683,8 @@
      "sink_m": 0.6,
      "masonry": {"course": [0.35, 0.55], "block": [0.5, 1.1], "chipped": 0.5, "missing": 0.006, "ruin": 0.0},
      "look": "fieldstone_block",
-     "growth": [0.0, 0.1, 0.55]
+     "tint": [178, 174, 164],
+     "growth": [0.12, 0.3, 0.7]
     },
     {
      "shape": {
@@ -671,7 +695,8 @@
      "sink_m": 0.6,
      "masonry": {"course": [0.35, 0.55], "block": [0.5, 1.1], "chipped": 0.5, "missing": 0.006, "ruin": 0.0},
      "look": "fieldstone_block",
-     "growth": [0.0, 0.1, 0.55]
+     "tint": [178, 174, 164],
+     "growth": [0.12, 0.3, 0.7]
     },
     {
      "shape": {
@@ -682,7 +707,8 @@
      "sink_m": 0.6,
      "masonry": {"course": [0.35, 0.55], "block": [0.5, 1.1], "chipped": 0.5, "missing": 0.006, "ruin": 0.0},
      "look": "fieldstone_block",
-     "growth": [0.0, 0.1, 0.55]
+     "tint": [178, 174, 164],
+     "growth": [0.12, 0.3, 0.7]
     },
     {
      "shape": {
@@ -693,7 +719,8 @@
      "sink_m": 0.6,
      "masonry": {"course": [0.35, 0.55], "block": [0.5, 1.1], "chipped": 0.5, "missing": 0.006, "ruin": 0.5},
      "look": "fieldstone_block",
-     "growth": [0.0, 0.1, 0.55]
+     "tint": [178, 174, 164],
+     "growth": [0.12, 0.3, 0.7]
     },
     {
      "shape": {
@@ -706,7 +733,8 @@
      "sink_m": 0.5,
      "masonry": {"course": [0.35, 0.55], "block": [0.5, 1.1], "ruin": 0.4},
      "look": "fieldstone_block",
-     "growth": [0, 0.1, 0.5]
+     "tint": [178, 174, 164],
+     "growth": [0.12, 0.3, 0.7]
     },
     {"shape": {"kind": "prop", "file": "landmarks/prop_gate_brazier.glb", "size": [0.99, 1.45, 0.96]}, "at": [4.2, -5.0], "sink_m": 0.05},
     {"shape": {"kind": "prop", "file": "landmarks/prop_gate_portcullis.glb", "size": [6.49, 7.0, 0.81], "scale": 0.86}, "at": [0, 0], "y": 2.6, "sink_m": 0.3, "solid": false},

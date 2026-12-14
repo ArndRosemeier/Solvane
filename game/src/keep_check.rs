@@ -4,6 +4,7 @@ use super::*;
 
 pub(super) struct Walk {
     origin: Vec2,
+    abbey: Option<solvane_areas::continent::veyn::Cloister>,
     court_y: f32,
     leg: usize,
     elapsed: f32,
@@ -19,6 +20,28 @@ pub(super) struct Walk {
 
 impl Walk {
     pub fn new(land: &solvane_areas::continent::Continent) -> EngineResult<Self> {
+        use solvane_game::dungeon::veyn;
+        if setting("SOLVANE_DEMO").as_deref() == Some("veyn") {
+            let q = land.cloister().ok_or_else(|| bad("missing abbey"))?;
+            return Ok(Self {
+                abbey: Some(q),
+                origin: Vec2::ZERO,
+                court_y: q.floor(),
+                leg: 0,
+                elapsed: 0.,
+                start: 0.,
+                blocked: 0.,
+                done: false,
+                sentry_states: BTreeSet::new(),
+                bell: false,
+                procession: veyn::CIRCUIT
+                    .iter()
+                    .map(|&(uv, id)| (q.world(uv), id))
+                    .collect(),
+                feast: true,
+                sentry: false,
+            });
+        }
         let p = land
             .map
             .places
@@ -28,6 +51,7 @@ impl Walk {
         let vault = setting("SOLVANE_KEEP_VAULT").as_deref() == Some("1");
         let bell = vault || setting("SOLVANE_KEEP_BELL").as_deref() == Some("1");
         Ok(Self {
+            abbey: None,
             origin: Vec2::from(p.at),
             court_y: land.height(p.at[0], p.at[1]),
             leg: 0,
@@ -47,8 +71,15 @@ impl Walk {
         })
     }
 
+    pub fn yaw(&self) -> f32 {
+        self.abbey
+            .map_or(if self.sentry { 90. } else { 0. }, |q| q.yaw())
+    }
+
     pub fn start(&self) -> [f32; 2] {
-        if self.sentry {
+        if let Some(q) = self.abbey {
+            q.world(solvane_game::dungeon::veyn::START)
+        } else if self.sentry {
             (self.origin + Vec2::new(2., 0.)).to_array()
         } else {
             (self.origin - Vec2::Y * 23.).to_array()
@@ -121,8 +152,12 @@ impl Walk {
         };
         let delta = Vec2::from(goal) - here;
         let mut arrived = delta.length() < 0.42;
-        let mut valid =
-            self.elapsed - self.start < if self.procession.len() > 38 { 15. } else { 9. };
+        let mut valid = self.elapsed - self.start
+            < if self.abbey.is_some() || self.procession.len() > 38 {
+                15.
+            } else {
+                9.
+            };
         if arrived {
             if let Some(id) = fixture {
                 use solvane_game::dungeon::keep::access::{RELIQUARY, SLUICE};
@@ -144,7 +179,9 @@ impl Walk {
                     && host.near_mechanism(who) == Some(id);
                 if valid {
                     host.apply_intent(who, Intent::Interact(id.into()));
-                    valid &= if id == SLUICE {
+                    valid &= if id == solvane_game::dungeon::veyn::PYRE {
+                        host.pyre_remaining(id) > 0.
+                    } else if id == SLUICE {
                         host.sluice().active()
                     } else {
                         host.mechanism_open(id)
@@ -172,7 +209,7 @@ impl Walk {
                 valid,
             );
         }
-        if arrived && self.leg == 4 {
+        if self.abbey.is_none() && arrived && self.leg == 4 {
             let found = host
                 .player(who)
                 .unwrap()
@@ -182,7 +219,7 @@ impl Walk {
             world.check("the stable wisps enter the Wonders book", found);
             valid &= found;
         }
-        if arrived && self.leg == 6 {
+        if self.abbey.is_none() && arrived && self.leg == 6 {
             world.report("keep_gallery_rise_m", y - self.court_y);
             valid &= (y - self.court_y - BALCONY).abs() < 0.12;
         }
@@ -203,18 +240,28 @@ impl Walk {
         }
         if arrived || !valid {
             println!(
-                "keep leg {} at {x},{y},{z} elapsed {} valid {valid}",
+                "{} leg {} at {x},{y},{z} elapsed {} valid {valid}",
+                if self.abbey.is_some() { "veyn" } else { "keep" },
                 self.leg, self.elapsed
             );
             self.start = self.elapsed;
             self.leg += 1;
         }
-        world.report("keep_legs", self.leg as u32);
+        world.report(
+            if self.abbey.is_some() {
+                "veyn_legs"
+            } else {
+                "keep_legs"
+            },
+            self.leg as u32,
+        );
         world.report("keep_blocked_s", self.blocked);
         if !valid || self.leg == count {
             self.done = true;
             world.check(
-                if self.feast {
+                if self.abbey.is_some() {
+                    "clear the sun, open the garden, read the ledger and return to Blight Road"
+                } else if self.feast {
                     "take the seal, descend to the pantry and return by the kitchen bars"
                 } else {
                     "the bars stop the player, who opens them from the court and returns"

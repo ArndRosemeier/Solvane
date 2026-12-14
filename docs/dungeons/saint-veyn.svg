@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 650" width="1100" height="650" role="img" aria-labelledby="title desc">
+<title id="title">Saint Veyn · Quarantine Cloister</title>
+<desc id="desc">Proposed 34 metre square plan. Enter from Blight Road at the bottom. Cross straight to the glasshouse at the top or go around the left arcade. Open the return on the right from the glasshouse side. The nave screen admits sight only on this first circuit.</desc>
+<defs>
+ <pattern id="grid" width="14" height="14" patternUnits="userSpaceOnUse" x="8" y="2"><path d="M0 14V0H14" fill="none" stroke="#45534f" stroke-width="1"/></pattern>
+ <pattern id="roof" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0V9" stroke="#61928f" stroke-width="3" opacity=".32"/></pattern>
+ <pattern id="bars" width="7" height="11" patternUnits="userSpaceOnUse"><path d="M2 0V11" stroke="#f4ddb1" stroke-width="2"/></pattern>
+ <g id="pier" fill="#c6bc9e" stroke="#25302e" stroke-width="2"><rect x="-7" y="-7" width="14" height="14"/><circle r="4"/></g>
+ <path id="ray" d="M0 -36L-4 -49L0 -66L4 -49Z" fill="#96744a"/>
+ <g id="arcade"><use href="#pier" x="176" y="184"/><use href="#pier" x="176" y="240"/><use href="#pier" x="176" y="296"/><use href="#pier" x="176" y="352"/><use href="#pier" x="176" y="408"/><use href="#pier" x="176" y="464"/></g>
+</defs>
+<rect width="1100" height="650" fill="#132121"/>
+<path stroke="#756a54" fill="none" d="M15 15H1085V635H15Z M622 46V604"/>
+<g font-family="DejaVu Sans, sans-serif" fill="#e1d6b7">
+<g font-size="15" text-anchor="middle" letter-spacing="2">
+<text x="330" y="55">GLASSHOUSE</text>
+<text x="490" y="55">NAVE</text>
+<text x="330" y="611">BLIGHT ROAD</text>
+</g>
+<rect x="92" y="86" width="476" height="476" fill="#263533"/>
+<rect x="92" y="86" width="476" height="476" fill="url(#grid)"/>
+<path fill="url(#roof)" d="M92 86H568V562H92Z M176 170V478H386V170Z" fill-rule="evenodd"/>
+<path fill="#192728" d="M470 86H568V478H470Z"/>
+<path stroke="#bcb49a" stroke-width="7" d="M470 478H568"/>
+<text transform="translate(525 324) rotate(-90)" text-anchor="middle" font-size="15" letter-spacing="3" stroke="#192728" stroke-width="6" paint-order="stroke">CELLS</text>
+<path stroke="#bcb49a" stroke-width="7" fill="none" d="M285 562H92V86H300 M360 86H568V562H375 M386 170V478 M470 170V478 M470 170H568"/>
+<path stroke="#8f937f" stroke-width="2" fill="none" d="M176 170V478 M176 170H304 M356 170H386 M176 478H304 M356 478H386"/>
+<rect x="450" y="80" width="84" height="12" fill="url(#bars)" stroke="#d4b68a"/>
+<path d="M300 86L330 68L360 86 M301 86H359" fill="none" stroke="#86d4d7" stroke-width="3"/>
+<use href="#arcade"/>
+<g transform="translate(330 324)">
+<circle r="82" fill="#4a4134" stroke="#c79b61" stroke-width="1.5" stroke-dasharray="3 7"/>
+<circle r="32" fill="#74563b" stroke="#d0a660" stroke-width="2"/>
+<use href="#ray" transform="rotate(0)"/><use href="#ray" transform="rotate(22.5)"/><use href="#ray" transform="rotate(45)"/><use href="#ray" transform="rotate(67.5)"/><use href="#ray" transform="rotate(90)"/><use href="#ray" transform="rotate(112.5)"/><use href="#ray" transform="rotate(135)"/><use href="#ray" transform="rotate(157.5)"/><use href="#ray" transform="rotate(180)"/><use href="#ray" transform="rotate(202.5)"/><use href="#ray" transform="rotate(225)"/><use href="#ray" transform="rotate(247.5)"/><use href="#ray" transform="rotate(270)"/><use href="#ray" transform="rotate(292.5)"/><use href="#ray" transform="rotate(315)"/><use href="#ray" transform="rotate(337.5)"/>
+</g>
+<g fill="none" stroke-linejoin="round" stroke-width="5">
+<path d="M330 520H134V128H330" stroke="#83cfde" stroke-dasharray="12 7"/>
+<path d="M330 128H428V520H330" stroke="#bcd299" stroke-dasharray="3 8" stroke-linecap="round"/>
+<path d="M330 520V128" stroke="#ffc574"/>
+<path d="M330 576V536 M330 112V86" stroke="#ded9c6"/>
+<path d="M386 464H470" stroke="#d1d9a1" stroke-width="7"/>
+</g>
+<path d="M124 333L134 314L144 333" fill="#83cfde"/>
+<path d="M319 259L330 240L341 259" fill="#ffc574"/>
+<path d="M418 314L428 333L438 314" fill="#bcd299"/>
+<circle cx="296" cy="324" r="13" fill="#132121" stroke="#f3b55c" stroke-width="2"/>
+<path d="M289 328Q286 323 295 316L296 308Q308 320 301 328Z" fill="#ffb24d"/>
+<g fill="#132121" stroke="#f1d9a6" stroke-width="2">
+<circle cx="330" cy="520" r="15"/><circle cx="330" cy="128" r="15"/><circle cx="440" cy="442" r="9"/>
+</g>
+<text x="330" y="526" font-size="17" text-anchor="middle">A</text>
+<text x="330" y="134" font-size="17" text-anchor="middle">B</text>
+<text x="449" y="433" font-size="15" fill="#e4edcf">Bolt</text>
+<path d="M92 596V603H162V596" fill="none" stroke="#e1d6b7" stroke-width="2"/>
+<text x="127" y="592" text-anchor="middle" font-size="15">5 m</text>
+<g transform="translate(659 0)">
+<text y="83" font-size="15" letter-spacing="3" fill="#bdaa7d">SAINT VEYN   /   I</text>
+<text y="141" font-size="36" font-family="Georgia, serif">Quarantine Cloister</text>
+<text y="184" font-size="18">A · Road gate     B · Glasshouse</text>
+<path stroke="#756a54" d="M0 210H377"/>
+<g font-size="21">
+<text y="254" fill="#ffc574">Pyre yard  ·  28 m</text>
+<text y="354" fill="#83cfde">Covered arcade  ·  56 m</text>
+<text y="454" fill="#bcd299">Garden return  ·  42 m</text>
+</g>
+<g fill="#d0d5c9" font-size="17">
+<text y="284">Cross the sun mosaic when fire</text><text y="308">has cleared the ash.</text>
+<text y="384">Follow the linen through the arches.</text><text y="408">Always open, even after a wipe.</text>
+<text y="484">Slide the bolt from the far side.</text><text y="508">Everyone can use the passage.</text>
+</g>
+<path stroke="#756a54" d="M0 540H377"/>
+<text y="579" font-size="15" fill="#bdaa7d" letter-spacing="1">ROUTE STUDY   /   FACING SOUTHEAST</text>
+</g></g></svg>

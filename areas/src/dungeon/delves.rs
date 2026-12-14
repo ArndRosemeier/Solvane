@@ -359,6 +359,8 @@ impl StairFlight {
 #[serde(rename_all = "snake_case")]
 pub enum HazardKind {
     ThermalFissure,
+    /// Always hazardous unless suppressed by the host's taper interaction.
+    PyreAsh,
 }
 
 /// Deterministic phase derived from the single authoritative `host_time_s` clock.
@@ -413,7 +415,12 @@ pub struct HazardZone {
 
 impl HazardZone {
     pub fn phase_at(&self, host_time_s: f32) -> HazardPhase {
-        HazardPhase::at(host_time_s, self.period_s, self.warn_frac, self.active_frac)
+        match self.kind {
+            HazardKind::ThermalFissure => {
+                HazardPhase::at(host_time_s, self.period_s, self.warn_frac, self.active_frac)
+            }
+            HazardKind::PyreAsh => HazardPhase::Active(1.0),
+        }
     }
 
     pub fn contains(&self, feet: [f32; 3]) -> bool {

@@ -84,11 +84,15 @@ def alone(exe: str, cwd: str, test: str) -> float:
 def main() -> int:
     opt1 = "--opt1" in sys.argv[1:]
     bins = build(opt1)
-    if "--keep" in sys.argv[1:]:
+    if "--keep" in sys.argv[1:] or "--veyn" in sys.argv[1:]:
         # Manual dispatch only. Use the same binaries and package working directories as CI.
-        [(exe, cwd)] = [(exe, cwd) for name, exe, cwd in bins if name.startswith("solvane_game (")]
+        suites = [("solvane_game", "dungeon::keep::"), ("solvane_game", "dungeon::sluice::")]
+        if "--veyn" in sys.argv[1:]:
+            suites = [("solvane_game", "dungeon::veyn::"), ("solvane_game", "pyre"),
+                      ("veyn_survey", "veyn_survey"), ("solvane_rules", "format_seven_world")]
         failed = False
-        for suite in ("dungeon::keep::", "dungeon::sluice::"):
+        for binary, suite in suites:
+            [(exe, cwd)] = [(exe, cwd) for name, exe, cwd in bins if name.startswith(binary + " (")]
             proc = subprocess.run([exe, "--include-ignored", "--nocapture", suite],
                                   cwd=cwd, stdout=subprocess.PIPE, text=True)
             print(proc.stdout, flush=True)

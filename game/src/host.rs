@@ -2763,6 +2763,60 @@ mod tests {
     }
 
     #[test]
+    fn a_pet_levels_with_its_caster_and_dismissal_reaches_the_guest() {
+        use solvane_rules::fight::PetCommand;
+        let mut h = host();
+        let who = h.join_as("Ava", Kit::new("magician", "elf", 5), [0.; 3], 0.).unwrap();
+        let owner = h.players[&who].unit;
+        let pet = h.fight.restore_pet(owner, "earth_elemental").unwrap();
+        let mut publisher = Publisher::new();
+        let snap = publisher.snapshot(&h, 0.);
+        let mut guest = Host::from_snapshot(rules(), OpenGround, "Downs", vec![], None, &snap, who).unwrap();
+        let hp = h.fight.max_hp(pet);
+        assert_eq!(h.fight.unit(pet).sheet().level, 5);
+        let need = rules().xp_to_next(5) * 1.01;
+        h.grant_xp(who, need, XpFrom::Quest { id: "test".into() });
+        assert_eq!(h.players[&who].kit.level, 6);
+        assert_eq!(h.fight.pet_of(owner), Some(pet));
+        assert_eq!(h.fight.unit(pet).sheet().level, 6);
+        assert!(h.fight.max_hp(pet) > hp);
+        let wire = serde_json::to_vec(&publisher.tick(&h, &[], 0.)).unwrap();
+        guest.apply_tick(&serde_json::from_slice(&wire).unwrap(), who).unwrap();
+        let mirrored = guest.fight.pet_of(owner).expect("the guest still sees the pet");
+        assert_eq!(guest.fight.unit(mirrored).sheet().level, 6);
+
+        h.apply_intent(who, Intent::Pet(PetCommand::Dismiss));
+        assert_eq!(h.fight.pet_of(owner), None);
+        let wire = serde_json::to_vec(&publisher.tick(&h, &[], 0.)).unwrap();
+        guest.apply_tick(&serde_json::from_slice(&wire).unwrap(), who).unwrap();
+        assert_eq!(guest.fight.pet_of(owner), None);
+    }
+
+    #[test]
+    fn a_fight_elsewhere_in_the_world_leaves_the_party_calm() {
+        let mut h = host();
+        let who = h.join_as("Ava", Kit::new("magician", "elf", 5), [0.; 3], 0.).unwrap();
+        let owner = h.players[&who].unit;
+        let pet = h.fight.restore_pet(owner, "earth_elemental").unwrap();
+        assert!(h.calm() && h.party_calm());
+        let a = h.spawn_mob("redjaw_scout", 5, [300., 0., 0.], 0., 0, 0).unwrap();
+        // A mob still in combat after the party left the fight (on its way
+        // home, or fighting someone else far away).
+        h.fight.aggro(a, owner);
+        h.fight.disengage(owner);
+        h.fight.disengage(pet);
+        assert!(h.fight.unit(a).engaged() && !h.fight.unit(owner).engaged());
+        assert!(!h.calm(), "a fight far away still blocks world saves");
+        assert!(h.party_calm());
+        let c = h.spawn_mob("redjaw_scout", 5, [4., 0., 0.], 0., 0, 0).unwrap();
+        h.fight.aggro(c, pet);
+        assert!(!h.party_calm(), "a pet in a fight is the party in a fight");
+        h.fight.lay_dead(c);
+        h.fight.aggro(a, owner);
+        assert!(!h.party_calm());
+    }
+
+    #[test]
     fn a_sealed_exit_releases_the_bell_only_after_the_grace_period() {
         use engine::settlement::solids::SolidBox;
         let mut h = host();
