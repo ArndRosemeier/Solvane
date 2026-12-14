@@ -2,10 +2,18 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.409 (2026-12-14)
+## 0.411 (2026-12-14)
 
 - Every difficulty is harder (Arnd: even Legend was easy, the easy ones far too easy; issue #463). Mobs have more health on every level: 1.06× the old base on Story, 1.25× on Normal and 1.88× on Legend. They hit a little harder too: Story 0.64, Normal 0.80, Legend 1.12, where the old Normal was 0.70. Story now feels like the old Normal. On Normal, an add is about a coin flip. On Hard, one add is likely fatal unless you control it, and Legend is group play. Legend rests got faster (recovery 0.18 → 0.3), so a rest stays near 4 minutes.
 - Melee classes get ways out and ways to recover. Warrior: Iron Constitution (always on: health recovers 60% faster out of a fight, and 0.4% of max health per second in one) and Fall Back (Lv 6: 8 s of +50% run speed, snares and roots shaken off, half the foe's threat dropped). Monk: Zen Meditation (+25% health, +20% damage, health recovers 3× as fast while sitting), and Feign Death comes at Lv 8. Rogue: Cutthroat's Grit (+25% health, +20% damage), Crimson Flask at Lv 6 (it also triples health recovery for 30 s), and Smoke-Bomb Vanish at Lv 11. The class overview lists the traits.
+
+## 0.410 (2026-12-14)
+
+- Recruiting a companion no longer refuses with "You must be alive and out of combat" while you are neither dead nor fighting. It used to ask whether anything anywhere in the world was in a fight, such as a mob still in combat far away. Recruiting and parting with companions now only ask whether you, your party or your pets are fighting. The refusal now names the real reason.
+
+## 0.409 (2026-12-14)
+
+- Two Mixamo clips for real sitting are in the encrypted clip pack: "sitting floor idle" (on the floor, knees up, loops) and "stand up from floor". The game does not use them yet. The pack now has 333 clips (PrivateAssets 54edecc, `packs/Sitting.zip`). Note: the pack's 19 climbing and swimming clips are not in the PrivateAssets library, so this pack was built from the old pack plus the two new clips rather than rebuilt from the library.
 
 ## 0.408 (2026-12-14)
 
