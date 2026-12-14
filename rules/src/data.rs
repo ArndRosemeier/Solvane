@@ -1394,6 +1394,41 @@ impl AttrEffects {
     }
 }
 
+/// Ordered from most forgiving to most demanding. Saves use names, never indices.
+#[derive(Deserialize, Serialize, Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum Challenge {
+    Story,
+    #[default]
+    Normal,
+    Veteran,
+    Hard,
+    Legend,
+}
+
+impl Challenge {
+    pub const ALL: [Self; 5] = [
+        Self::Story,
+        Self::Normal,
+        Self::Veteran,
+        Self::Hard,
+        Self::Legend,
+    ];
+    pub fn key(self) -> &'static str {
+        match self {
+            Self::Story => "story",
+            Self::Normal => "normal",
+            Self::Veteran => "veteran",
+            Self::Hard => "hard",
+            Self::Legend => "legend",
+        }
+    }
+
+    pub fn is_normal(&self) -> bool {
+        *self == Self::Normal
+    }
+}
+
 #[derive(Deserialize, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Combat {
@@ -1591,6 +1626,8 @@ impl OverPower {
 #[derive(Deserialize, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Difficulty {
+    /// Passive player and pet regeneration, including meditation.
+    pub recovery: f32,
     /// Multiplies `combat.json` power.player for this difficulty.
     #[serde(default)]
     pub player: Power,

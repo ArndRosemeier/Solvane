@@ -100,8 +100,8 @@ lessons! {
         "Pick a foe, then use Attack my target.",
         "On Passive your pet waits for orders.";
     Companion => "companion", "Travel with companions",
-        "Esc opens Companions. Recruit there.",
-        "Save and part ways sends everyone home.";
+        "Find adventurers near class trainers.",
+        format!("Press {} to recruit below your level.", key(A::Talk));
     Chat => "chat", "Talk to your party",
         "Click a group row to target. Enter chats.",
         "Ask by name, like “Bram, wait here”.";

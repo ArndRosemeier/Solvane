@@ -262,7 +262,10 @@ impl<'a> PostSites<'a> {
                 deck: Some(nth),
             });
         }
-        let [x, z, yaw] = post_spot_raw(self.plan, kind, nth)?;
+        self.street_post(post_spot_raw(self.plan, kind, nth)?, taken)
+    }
+
+    fn street_post(&self, [x, z, yaw]: [f64; 3], taken: &[[f64; 3]]) -> Option<StandingPost> {
         let (fx, fz) = (yaw.cos() * TALK_FRONT_M, yaw.sin() * TALK_FRONT_M);
         let [x, z] = clear_spot([x, z], |x, z| {
             self.free(x, z)
@@ -667,6 +670,7 @@ fn build(
     spec: Arc<FolkSpec>,
     people: String,
     givers: Vec<Person>,
+    recruits: BTreeMap<String, Look>,
 ) -> Result<Built, String> {
     let started = std::time::Instant::now();
     let assets = crate::bodies::assets(&root);
@@ -687,7 +691,10 @@ fn build(
             });
             let wear = wear_of(&spec, &g.wear, &mut Dice(seed), &g.colours);
             let mut m = wardrobe.dress(&wear).map_err(|e| e.to_string())?;
-            let look = rolled_look(&base, body, seed, Some(&g.hair));
+            let look = recruits
+                .get(&p.id)
+                .cloned()
+                .unwrap_or_else(|| rolled_look(&base, body, seed, Some(&g.hair)));
             character::dress(&mut m, &base, &look).map_err(|e| e.to_string())?;
             out_givers.push(BuiltGiver {
                 id: p.id.clone(),
@@ -734,11 +741,21 @@ pub fn missing_files(root: &Path, spec: &FolkSpec) -> Vec<PathBuf> {
     out
 }
 
+struct TownRecruit {
+    person: Person,
+    look: Look,
+    mentor: String,
+}
+
 /// The towns' people with a function, in the world.
 pub struct Folk {
     root: PathBuf,
     spec: Arc<FolkSpec>,
     book: Arc<QuestBook>,
+    /// Local recruits use the same physical post solver and background dressing
+    /// as quest people. Their posts stay reserved while travelling or recovering.
+    recruits: BTreeMap<String, TownRecruit>,
+    absent: BTreeSet<String>,
     /// Dressed models of the people with a function, per town drawn.
     giver_models: BTreeMap<String, Vec<BuiltGiver>>,
     /// Towns whose people are being dressed (on a thread).
@@ -761,6 +778,8 @@ impl Folk {
             root: root.to_path_buf(),
             spec: Arc::new(spec),
             book,
+            recruits: BTreeMap::new(),
+            absent: BTreeSet::new(),
             giver_models: BTreeMap::new(),
             building: BTreeMap::new(),
             waiting: vec![],
@@ -771,6 +790,67 @@ impl Folk {
         })
     }
 
+    /// Register on the loading worker before any town is streamed. The
+    /// mentor supplies the hall uniform, the recruit keeps their own face.
+    pub fn add_recruit(&mut self, person: Person, look: Look, mentor: &str) -> Result<(), String> {
+        let mut uniform = self
+            .spec
+            .givers
+            .get(mentor)
+            .cloned()
+            .ok_or_else(|| format!("No uniform for trainer {mentor}"))?;
+        uniform.pose = "idle".into();
+        Arc::make_mut(&mut self.spec)
+            .givers
+            .insert(person.id.clone(), uniform);
+        self.recruits.insert(
+            person.id.clone(),
+            TownRecruit {
+                person,
+                look,
+                mentor: mentor.into(),
+            },
+        );
+        Ok(())
+    }
+
+    pub fn recruit_present(&mut self, id: &str, present: bool) {
+        if present {
+            self.absent.remove(id);
+        } else if !self.absent.contains(id) {
+            self.absent.insert(id.into());
+        }
+    }
+
+    /// Reserve quest and recruit posts together, including absent recruits.
+    pub fn posts(
+        &self,
+        plan: &TownPlan,
+        place: &str,
+    ) -> Result<Vec<(Person, StandingPost)>, String> {
+        let sites = PostSites::new(plan);
+        let mut posts = sites.people(&self.book, place)?;
+        let mut taken: Vec<_> = posts
+            .iter()
+            .filter(|(_, s)| s.deck.is_none())
+            .map(|(_, s)| s.spot)
+            .collect();
+        for recruit in self.recruits.values().filter(|r| r.person.town == place) {
+            let person = &recruit.person;
+            // A trainer may have moved clear of a wall. Start at their actual
+            // feet, not the original building marker. Outposts have no mentor.
+            let mentor = posts.iter().find(|(p, _)| p.id == recruit.mentor);
+            let at = match mentor {
+                Some((_, post)) => sites.street_post(post.spot, &taken),
+                None => sites.resolve_post(&person.post, &taken),
+            }
+            .ok_or_else(|| format!("No clear post for {} in {place}", person.id))?;
+            taken.push(at.spot);
+            posts.push((person.clone(), at));
+        }
+        Ok(posts)
+    }
+
     pub fn spec(&self) -> &FolkSpec {
         &self.spec
     }
@@ -778,8 +858,7 @@ impl Folk {
     /// A town was drawn: its people with a function stand at their posts as
     /// soon as they are dressed. A town with nobody in it dresses nothing.
     pub fn town_drawn(&mut self, place: &str, planned: Arc<Planned>) -> Result<(), String> {
-        let sites = PostSites::new(&planned.plan);
-        let posts = sites.people(&self.book, place)?;
+        let posts = self.posts(&planned.plan, place)?;
         if let Some(w) = self.spec.watch.get(place) {
             if self.watched.insert(place.to_string()) {
                 let taken: Vec<[f64; 2]> = posts
@@ -787,7 +866,7 @@ impl Folk {
                     .map(|(_, at)| at)
                     .map(|p| [p.spot[0], p.spot[1]])
                     .collect();
-                let (posts, centre, radius) = place_watch(&sites, place, w, &taken)?;
+                let (posts, centre, radius) = watch_places(&planned.plan, place, w, &taken)?;
                 self.new_watches.push(NewWatch {
                     town: place.to_string(),
                     creature: w.creature.clone(),
@@ -813,10 +892,16 @@ impl Folk {
         if !self.giver_models.contains_key(place) && !self.building.contains_key(place) {
             let (tx, rx) = channel();
             let (root, spec) = (self.root.clone(), self.spec.clone());
-            let givers: Vec<Person> = self.book.people_of(place).cloned().collect();
+            let givers = posts.iter().map(|(p, _)| p.clone()).collect();
+            let recruits = self
+                .recruits
+                .iter()
+                .filter(|(_, r)| r.person.town == place)
+                .map(|(id, r)| (id.clone(), r.look.clone()))
+                .collect();
             let who = people.clone();
             engine::parallel::spawn_background(format!("townsfolk {people}"), move || {
-                let _ = tx.send(build(root, spec, who, givers));
+                let _ = tx.send(build(root, spec, who, givers, recruits));
             })
             .map_err(|e| e.to_string())?;
             self.building.insert(place.to_string(), rx);
@@ -881,6 +966,12 @@ impl Folk {
         let mut nearest = None;
         let mut closest = WAKE_M;
         for post in &mut self.givers {
+            if self.absent.contains(&post.id) {
+                if let Some(entity) = post.entity.take() {
+                    world.despawn(entity);
+                }
+                continue;
+            }
             let distance = view_distance([post.feet.x, post.feet.z], views);
             if let Some(entity) = post.entity {
                 if distance > keep {

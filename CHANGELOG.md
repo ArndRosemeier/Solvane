@@ -2,6 +2,13 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.389 (2026-12-14)
+
+- Choose Story, Normal, Veteran, Hard or Legend at character creation or from Escape outside combat. Normal keeps the previous balance. Tougher modes increase enemy health and damage and slow recovery.
+- Meet companions near class trainers and in outlying settlements. Talk to someone below your level to recruit them. Nearby companions share kill XP, learn abilities and can catch up with you. Your local party travels with you across saves.
+- Part ways to keep a companion's progress. A fallen companion returns to their original post with their starting level and gear after 15 minutes of active play. Escape → Companions shows the next return.
+- Save format 7 reads older characters on Normal. The old menu copies stay in their original folders. Earlier builds cannot read new saves.
+
 ## 0.388 (2026-12-14)
 
 - Character creation has a Class overview button under the calling. It opens a large window that shows every ability, attributes and what they give, health, armour, damage, mana, skills, mastery paths, utilities and the people's perks. One level slider sets all the numbers, and you can pick the gear grade the numbers assume. Abilities above that level are faded and shown as they work once learned. For a summoning spell, the (i) opens the same pet window as in the augment book.

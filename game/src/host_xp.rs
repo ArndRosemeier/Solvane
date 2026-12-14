@@ -65,14 +65,19 @@ impl Host {
         }
         // New abilities wait at the hall master (services.json halls).
         for level in gain.levels {
-            let to_train = self.rules.unlocked_at(&class, level);
+            // Bots cannot interact with a trainer. Refit unlocks their new actions.
+            let (learned, to_train) = if self.companions.contains(&who) {
+                (self.rules.unlocked_at(&class, level), vec![])
+            } else {
+                (vec![], self.rules.unlocked_at(&class, level))
+            };
             if let Some(p) = self.players.get_mut(&who) {
                 p.kit.untrained.extend(to_train.iter().cloned());
             }
             self.emit(Event::LevelUp {
                 who,
                 level,
-                learned: vec![],
+                learned,
                 to_train,
             });
         }

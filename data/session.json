@@ -2,6 +2,7 @@
   "note": "Co-op, pause and saves (GAPS COP-01..08, SAV-01..03, LOT-12, DTH-07). Data wins over the bible.",
   "party": {
     "max_players": 4,
+    "companion_return_s": 900,
     "pets_count": false,
     "charmed_count": false,
     "group_teleport_radius": 30,

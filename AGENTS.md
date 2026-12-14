@@ -46,7 +46,8 @@ shaders with looks as data. This file adds what is particular to Solvane.
 | Checkpoint or close a playable character | `automatic_save` -> Save or Save and Quit | `closing_always_requests_save_and_quit_even_between_checkpoints` |
 | Calculate live and predicted mana recovery | `Recovery::new` | `meditation_breaks_on_activity_and_empty_mana_never_stalls` |
 | Save a visiting character | `Host::character_save` | `guest_keeps_home_and_progress_across_autosave_and_exit` |
-| Recruit and save local copies | `companions::Roster` | `roster_round_trip_keeps_originals_and_cancels_exit_on_error` |
+| Recruit a local companion | `Folk::posts` → `companions::Roster` → `Host::mark_companion` | `recruit_posts_fit_the_real_towns_and_leave_room_for_guards`, `roster_round_trip_keeps_originals_and_cancels_exit_on_error` |
+| Change difficulty | `Host::choose_difficulty` → `Fight::set_difficulty`, `Rules::power` | `difficulty_follows_host_across_camps_mirrors_and_character_saves` |
 | Describe a class at a chosen level (creation's class overview) | `class_overview::overview`, `spell_card::details` and `PetInfo` | `every_class_overview_grows_with_level_and_names_its_pets` |
 | Route window input | Engine `ui.window` | `windows_go_through_ui_window`, `party_chat_keyboard_focus_send_and_cancel` |
 

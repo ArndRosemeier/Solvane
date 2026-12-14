@@ -539,6 +539,7 @@ fn ev_key(e: Event) -> u8 {
 }
 
 pub struct Fight<'r> {
+    difficulty: Challenge,
     rules: &'r Rules,
     t: f32,
     dt: f32,
@@ -558,8 +559,42 @@ pub struct Fight<'r> {
 }
 
 impl<'r> Fight<'r> {
+    pub fn difficulty(&self) -> Challenge {
+        self.difficulty
+    }
+
+    pub fn set_difficulty(&mut self, mode: Challenge) {
+        if mode == self.difficulty {
+            return;
+        }
+        // Some camps already exist when a hero joins. Preserve wounds and
+        // dead units without rebuilding AI, cooldowns or threat tables.
+        let power = self
+            .rules
+            .power(crate::sheet::Side::Mob, mode.key())
+            .expect("validated combat difficulty");
+        for u in &mut self.units {
+            if u.side == Side::Mobs {
+                let ratio = power.hp / u.sheet.power.hp;
+                u.hp *= ratio;
+                u.sheet.max_hp *= ratio;
+                u.sheet.power = power;
+            }
+        }
+        self.difficulty = mode;
+    }
+
+    fn recovery_factor(&self, id: UnitId) -> f32 {
+        if self.units[id].side == Side::Players {
+            self.rules.combat.difficulty[self.difficulty.key()].recovery
+        } else {
+            1.0
+        }
+    }
+
     pub fn new(rules: &'r Rules, seed: u64, dt: f32) -> Self {
         Fight {
+            difficulty: Challenge::default(),
             rules,
             t: 0.0,
             dt,
@@ -1155,6 +1190,7 @@ impl<'r> Fight<'r> {
         if u.statuses.iter().any(|s| s.def.upkeep.is_some()) {
             let mut rest = Fight::new(self.rules, 0, self.dt);
             // Status modifiers can refer to other combatants by index.
+            rest.difficulty = self.difficulty;
             rest.units = self.units.clone();
             rest.disengage(id);
             let mut elapsed = 0.;
@@ -1170,9 +1206,10 @@ impl<'r> Fight<'r> {
             }
             return elapsed + rest.rest_seconds(id);
         }
-        let rp = (1.0 + u.sheet.regen_pct + self.stat(id, Stat::RegenPct)).max(0.01);
+        let recovery = self.recovery_factor(id);
+        let rp = (1.0 + u.sheet.regen_pct + self.stat(id, Stat::RegenPct)).max(0.01) * recovery;
         let max = self.max_hp(id);
-        let mut t = (max - u.hp).max(0.0) / (self.rules.combat.hp_regen_rest_pct * max);
+        let mut t = (max - u.hp).max(0.0) / (self.rules.combat.hp_regen_rest_pct * max * recovery);
         for p in &u.sheet.pools {
             if p.starts_full {
                 let m = self.pool_max(id, p.resource);
@@ -3027,7 +3064,9 @@ impl<'r> Fight<'r> {
         let mut full = true;
         let dt = self.dt;
         let combat = self.units[id].engaged;
-        let rp = (1.0 + self.units[id].sheet.regen_pct + self.stat(id, Stat::RegenPct)).max(0.0);
+        let recovery = self.recovery_factor(id);
+        let rp = (1.0 + self.units[id].sheet.regen_pct + self.stat(id, Stat::RegenPct)).max(0.0)
+            * recovery;
         let u = &self.units[id];
         let in_fight = combat.then_some(u.sheet.level);
         // Read sheet and pools separately. Never clone the flow data per tick.
@@ -3053,7 +3092,7 @@ impl<'r> Fight<'r> {
         }
         if !combat {
             let max = self.max_hp(id);
-            let v = self.rules.combat.hp_regen_rest_pct * max * dt;
+            let v = self.rules.combat.hp_regen_rest_pct * max * dt * recovery;
             self.units[id].hp = (self.units[id].hp + v).min(max);
             full &= self.units[id].hp >= max;
         }

@@ -157,6 +157,11 @@ impl Seen {
 /// The whole world, for a guest arriving.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct WorldSnap {
+    #[serde(
+        default,
+        skip_serializing_if = "solvane_rules::data::Challenge::is_normal"
+    )]
+    pub difficulty: solvane_rules::data::Challenge,
     pub tick: u64,
     pub fight_s: f32,
     pub born: Vec<Born>,
@@ -176,6 +181,11 @@ pub struct WorldSnap {
 /// One rules tick of the host's world.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, Default)]
 pub struct NetTick {
+    #[serde(
+        default,
+        skip_serializing_if = "solvane_rules::data::Challenge::is_normal"
+    )]
+    pub difficulty: solvane_rules::data::Challenge,
     #[serde(rename = "n")]
     pub tick: u64,
     #[serde(rename = "t")]
@@ -306,6 +316,7 @@ impl Publisher {
         self.corpses = host.corpses.clone();
         self.clock_sent = Some(host.tick);
         let snap = WorldSnap {
+            difficulty: host.fight.difficulty(),
             tick: host.tick,
             fight_s: host.fight.time(),
             born,
@@ -329,6 +340,7 @@ impl Publisher {
     /// changed.
     pub fn tick(&mut self, host: &Host, events: &[Stamped], clock_s: f64) -> NetTick {
         let mut t = NetTick {
+            difficulty: host.fight.difficulty(),
             tick: host.tick,
             fight_s: host.fight.time(),
             events: events.to_vec(),
@@ -528,6 +540,7 @@ impl Host {
         let Some(p) = self.players.remove(&who) else {
             return false;
         };
+        self.companions.remove(&who);
         let unit = p.unit;
         // The fight dismisses any living summon with its owner.
         self.fight.lay_dead(unit);
@@ -571,6 +584,7 @@ impl Host {
     ) -> Result<Host, String> {
         let mut h = Host::new(rules, space, region, sites).with_continent(continent);
         h.mirror = true;
+        h.fight.set_difficulty(snap.difficulty);
         h.tick = snap.tick;
         h.fight.set_time(snap.fight_s);
         let seen: BTreeMap<UnitId, Seen> = snap.seen.iter().copied().collect();
@@ -714,6 +728,7 @@ impl Host {
         if !self.mirror {
             return Err("only a guest's copy takes the host's ticks".into());
         }
+        self.fight.set_difficulty(t.difficulty);
         self.tick = t.tick;
         if let Some(sluice) = t.sluice {
             self.sync_sluice(sluice);

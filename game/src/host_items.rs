@@ -798,6 +798,34 @@ mod tests {
     }
 
     #[test]
+    fn nearby_recruit_shares_kills_and_a_distant_one_does_not() {
+        let r = rules();
+        let mut h = Host::new(r, OpenGround, "Hollow", vec![]);
+        let hero = h.join("Ash", [0.; 3], 0.);
+        let near = h.join("Bram", [1., 0., 0.], 0.);
+        let far = h.join("Orin", [r.session.xp.range + 1., 0., 0.], 0.);
+        h.mark_companion(near);
+        h.mark_companion(far);
+        let level = h.player(hero).unwrap().kit.level;
+        let mob = h
+            .spawn_mob("redjaw_scout", level, [0.; 3], 0., usize::MAX, 0)
+            .unwrap();
+        let expected = r
+            .kill_shares(level, h.mob(mob).unwrap().rank, &[level, level])
+            .unwrap();
+        let before = |h: &Host, id| h.player(id).unwrap().kit.xp;
+        let start = [hero, near, far].map(|id| before(&h, id));
+        h.reward_kill(mob, h.player(near).unwrap().unit);
+        assert!(expected[0] > 0.);
+        for (i, id) in [hero, near, far].into_iter().enumerate() {
+            assert_eq!(
+                before(&h, id) - start[i],
+                expected.get(i).copied().unwrap_or_default()
+            );
+        }
+    }
+
+    #[test]
     fn spider_clear_leaves_personal_loot_after_the_finisher_takes_theirs() {
         use crate::loot_click::{Clicked, LootClick};
         let r = rules();

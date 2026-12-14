@@ -211,8 +211,8 @@ impl Rules {
                 ));
             }
         }
-        if !c.difficulty.contains_key("normal") {
-            return err("combat.json: difficulty needs `normal`");
+        if c.difficulty.len() != Challenge::ALL.len() {
+            return err("combat.json: unexpected difficulty count");
         }
 
         let pet_ids: BTreeSet<&str> = self.mobs.pets.iter().map(|p| p.id.as_str()).collect();
@@ -235,6 +235,20 @@ impl Rules {
                 &p.rotation,
                 &pet_ids,
             )?;
+        }
+        let mut previous = (0., 0., f32::INFINITY);
+        for mode in Challenge::ALL {
+            let Some(d) = self.combat.difficulty.get(mode.key()) else {
+                return err(format!("combat.json: missing difficulty {}", mode.key()));
+            };
+            let next = (d.mob.hp, d.mob.damage, d.recovery);
+            if !(next.0 > previous.0 && next.1 > previous.1 && next.2 > 0. && next.2 < previous.2)
+                || (mode.is_normal() && next != (1., 1., 1.))
+                || d.player != Power::default()
+            {
+                return err(format!("combat.json: invalid difficulty {}", mode.key()));
+            }
+            previous = next;
         }
         let flow = &self.combat.flow;
         if !(0. < flow.floor && flow.floor < 1.)

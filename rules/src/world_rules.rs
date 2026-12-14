@@ -805,6 +805,7 @@ pub struct Quests {
 #[derive(Deserialize, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Party {
+    pub companion_return_s: u32,
     pub max_players: u32,
     pub pets_count: bool,
     pub charmed_count: bool,

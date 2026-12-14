@@ -11,7 +11,7 @@ code and this page differ, the code wins: fix this page.
 The field guide runs for saved heroes during ordinary play. Demos suppress it.
 Use the question mark beside the player portrait to browse lessons, mute tips
 or restart them. Check that Escape closes the reader before the game menu.
-After a quiet minute recruit a companion, click the group row to target them
+After reaching level 2, talk to a level 1 recruit. Click their group row to target them
 and compare both gauges. **Esc / Companions / Save and part ways** saves and
 dismisses all local recruits. The fast tests cover guide actions, the combat
 fade, resource selection and collecting a spider drop after another seat
@@ -227,14 +227,37 @@ Read `view::combat(...).unwrap().meditation` for the resulting state. Players
 have `Some(true)` or `Some(false)`. Check refusal
 while in combat and automatic cancellation after moving.
 
+## Difficulty
+
+Choose Story, Normal, Veteran, Hard or Legend during creation or from Escape
+while out of combat. Old characters start on Normal. The host sets the pace
+for everyone in a world. Joining a friend keeps your own setting for later.
+Check the same opponent on each setting. Health and damage should increase
+and recovery should slow. Switch modes before and after a town streams in.
+Check the same enemy's health fraction, meditation, and the time to refill
+after a fight. Legend uses 18% of Normal recovery. Active healing is unchanged.
+
 ## Party chat and Bram
 
-In ordinary solo play, clear your target, press Escape out of combat and choose
-**Companions**. Recruit Bram (warrior), Nessa (cleric), Orin (magician), or
-invite an independent copy of another saved character. Up to three may join.
-A saved name takes precedence over a recruit. Progress belongs to this hero's
-party copies. Choose **Save and part ways** to return to solo play.
-Online sessions and local parties are separate.
+In solo play, approach an adventurer near a class trainer and use **Talk**.
+A level 1 hero cannot recruit anyone. At level 2 try Bram by the Hall of Arms
+in Valenport. At level 3 try Nessa at the Hall of Faith there, or Orin at
+the Hall of the Arcane in Oakhaven. Check the level requirement on the
+conversation button. The hero must be higher level when hiring. Guests in a
+local party can subsequently catch up and learn new abilities.
+
+Recruit up to three. Check that nobody remains at their post after joining
+and that a save and reload keeps the party. Use **Esc / Companions / Save and
+part ways** to dismiss the group and keep their progress. A fallen recruit
+returns to their original post with starting gear, their original level
+and no earned XP after 15 active minutes. The Companions panel shows the next return. Check the clock across
+pause, a night at an inn, reload and a visit to a different town. Online
+sessions and local parties are separate.
+
+Run the focused slow tests with approval using
+`cargo test -p solvane_game --bin solvane companions::tests -- --ignored`.
+They check real town placement, the space left for guards and saving a party
+through a write failure, a reload and a death.
 
 With the chat open, use the character's name and a comma. Try
 `Nessa, fall back` to keep her nearby on defence or `Orin, help me` to

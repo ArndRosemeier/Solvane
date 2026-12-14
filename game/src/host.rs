@@ -803,6 +803,9 @@ pub struct Host {
     /// The continent's map: which region a player stands in.
     world_map: Option<std::sync::Arc<solvane_areas::world::WorldMap>>,
     players: BTreeMap<PlayerId, Avatar>,
+    // Local recruits only. Human guests always keep normal death and training rules.
+    companions: std::collections::BTreeSet<PlayerId>,
+    fallen_companions: Vec<(PlayerId, String)>,
     /// Whose world this is (gravestones remember it: host_death.rs).
     world: String,
     fight: Fight<'static>,
@@ -910,6 +913,8 @@ impl Host {
             sites,
             world_map: None,
             players: BTreeMap::new(),
+            companions: Default::default(),
+            fallen_companions: Vec::new(),
             world: String::new(),
             fight,
             mobs: BTreeMap::new(),
@@ -1190,14 +1195,14 @@ impl Host {
         let (sheet, name, rank, faction, boss) = if let Ok(b) = self.rules.boss(creature) {
             let sheet = self
                 .rules
-                .boss_sheet(creature, "normal")
+                .boss_sheet(creature, self.fight.difficulty().key())
                 .map_err(|e| e.to_string())?;
             (sheet, b.name.clone(), b.rank, b.faction.clone(), true)
         } else {
             let def = self.rules.creature(creature).map_err(|e| e.to_string())?;
             let mut sheet = self
                 .rules
-                .mob_sheet(&def.family, def.rank, level, "normal")
+                .mob_sheet(&def.family, def.rank, level, self.fight.difficulty().key())
                 .map_err(|e| e.to_string())?;
             sheet.name = def.name.clone();
             (
@@ -1283,7 +1288,7 @@ impl Host {
         let def = self.rules.creature(creature).map_err(|e| e.to_string())?;
         let mut sheet = self
             .rules
-            .mob_sheet(&def.family, def.rank, level, "normal")
+            .mob_sheet(&def.family, def.rank, level, self.fight.difficulty().key())
             .map_err(|e| e.to_string())?;
         sheet.name = def.name.clone();
         let unit = match reuse {
@@ -1369,6 +1374,16 @@ impl Host {
         self.corpses.remove(&unit);
         self.fight.lay_dead(unit);
         self.emit(Event::MobGone { unit });
+    }
+
+    pub fn mark_companion(&mut self, who: PlayerId) {
+        if who != PlayerId(0) && self.players.contains_key(&who) {
+            self.companions.insert(who);
+        }
+    }
+
+    pub fn take_fallen_companions(&mut self) -> Vec<(PlayerId, String)> {
+        std::mem::take(&mut self.fallen_companions)
     }
 
     pub fn player(&self, who: PlayerId) -> Option<&Avatar> {
@@ -2394,6 +2409,13 @@ impl Host {
             self.reward_kill(unit, killer);
         }
         for who in fell {
+            // Remove them before death_tick can release an entire wiped party.
+            if self.companions.contains(&who) {
+                self.fallen_companions
+                    .push((who, self.players[&who].name.clone()));
+                self.leave(who);
+                continue;
+            }
             self.death_wear(who);
             self.death_debt(who);
             self.bury(who);

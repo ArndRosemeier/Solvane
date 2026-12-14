@@ -117,9 +117,79 @@ enum Screen {
     Create,
 }
 
+/// The same ordered control for new heroes and the pause menu.
+pub fn difficulty_choice(
+    ui: &SkinUi,
+    rules: &Rules,
+    centre: engine::egui::Pos2,
+    current: solvane_rules::data::Challenge,
+    locked: Option<&str>,
+) -> solvane_rules::data::Challenge {
+    use solvane_rules::data::Challenge;
+    let mut mode = current;
+    let mut hover = false;
+    for (i, label, step) in [(0, "<", -1), (1, ">", 1)] {
+        let next = current as i32 + step;
+        let option = Challenge::ALL.get(next as usize);
+        let hit = ui.button(
+            ("difficulty", i),
+            Rect::from_center_size(centre + vec2(step as f32 * 112., 0.), vec2(38., 38.)),
+            label,
+            ButtonKind::Normal,
+            locked.is_none() && option.is_some(),
+        );
+        hover |= hit.hovered;
+        if hit.clicked {
+            if let Some(selected) = option {
+                mode = *selected;
+            }
+        }
+    }
+    let name = match mode {
+        Challenge::Story => "Story",
+        Challenge::Normal => "Normal",
+        Challenge::Veteran => "Veteran",
+        Challenge::Hard => "Hard",
+        Challenge::Legend => "Legend",
+    };
+    ui.label(
+        centre,
+        Align2::CENTER_CENTER,
+        &format!("Difficulty  ·  {name}"),
+        "value",
+    );
+    let d = &rules.combat.difficulty[mode.key()];
+    let summary = format!(
+        "Foe damage {:.0}%   ·   Recovery {:.0}%",
+        d.mob.damage * 100.,
+        d.recovery * 100.
+    );
+    ui.label(
+        centre + vec2(0., 29.),
+        Align2::CENTER_CENTER,
+        locked.unwrap_or(&summary),
+        "caption",
+    );
+    if hover {
+        let stats = format!("Enemy health {:.0}% of Normal", d.mob.hp * 100.);
+        ui.tooltip(
+            "difficulty_tip",
+            centre + vec2(140., -100.),
+            &engine::ui_skin::Tooltip {
+                title: name,
+                title_color: None,
+                lines: &[(&stats, "body"), (locked.unwrap_or(&d.note), "quiet")],
+                width: 270.,
+            },
+        );
+    }
+    mode
+}
+
 /// What the creation screen holds while the player chooses.
 #[derive(Clone, Debug, PartialEq)]
 struct Draft {
+    difficulty: solvane_rules::data::Challenge,
     people: String,
     body: usize,
     class: String,
@@ -354,6 +424,7 @@ impl Front {
             previous: None,
             face_page: 0,
             draft: Draft {
+                difficulty: Default::default(),
                 people: String::new(),
                 body: 0,
                 class: String::new(),
@@ -770,7 +841,10 @@ impl State {
         let made = self
             .rules
             .new_character(&n, &self.game, now_s())
-            .and_then(|c| self.saves.save_character(&c).map(|_| c));
+            .and_then(|mut c| {
+                c.difficulty = self.draft.difficulty;
+                self.saves.save_character(&c).map(|_| c)
+            });
         match made {
             Ok(c) => self.out = Some(FrontOut::Play(Box::new(c))),
             Err(e) => self.say(e.0, now),
@@ -1392,6 +1466,8 @@ impl State {
 
         self.appearance(ui);
 
+        self.draft.difficulty =
+            difficulty_choice(ui, rules, pos2(w * 0.5, 746.), self.draft.difficulty, None);
         // ---- bottom: name, back, begin
         let cx = w * 0.5 + if self.list.is_empty() { -6.0 } else { 54.0 };
         let yb = 806.0;

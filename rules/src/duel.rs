@@ -110,6 +110,12 @@ fn prepare<'r>(
     let mob_sheet = opponent_sheet(rules, spec)?;
     let dt = rules.combat.tick;
     let mut f = Fight::new(rules, spec.seed, dt);
+    if let Some(mode) = crate::data::Challenge::ALL
+        .into_iter()
+        .find(|m| m.key() == spec.difficulty)
+    {
+        f.set_difficulty(mode);
+    }
     if spec.log {
         f.enable_log();
     }

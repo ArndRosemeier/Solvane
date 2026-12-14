@@ -81,6 +81,9 @@ impl Host {
             p.buyback = save.buyback.clone();
             p.buyback.truncate(super::trade::BUYBACK_KEPT);
         }
+        if who == PlayerId(0) && !self.is_mirror() {
+            self.fight.set_difficulty(save.difficulty);
+        }
         // A stone left in another world is recalled; one here keeps the echo.
         self.recall_foreign_stone(who);
         self.refit(who);
@@ -116,6 +119,9 @@ impl Host {
     ) -> Option<CharacterSave> {
         let p = self.players.get(&who)?;
         let mut out = save.clone();
+        if who == PlayerId(0) && !self.is_mirror() {
+            out.difficulty = self.fight.difficulty();
+        }
         out.inventory = p.inventory.clone();
         out.level = p.kit.level;
         out.xp = p.kit.xp.round().max(0.0) as u64;
@@ -232,6 +238,14 @@ impl Host {
             n += 1;
         }
         n
+    }
+
+    pub fn choose_difficulty(&mut self, mode: solvane_rules::data::Challenge) -> bool {
+        if self.is_mirror() || !self.calm() {
+            return false;
+        }
+        self.fight.set_difficulty(mode);
+        true
     }
 
     /// Nobody is fighting. Manual saves and roster changes require calm.
@@ -448,6 +462,49 @@ mod tests {
         // A character whose first session was a visit still needs its town start.
         let first = save(&mirror, &grakka(), 42);
         assert!(first.place.is_none() && first.bind.is_none());
+    }
+
+    #[test]
+    fn difficulty_follows_host_across_camps_mirrors_and_character_saves() {
+        use solvane_rules::data::Challenge;
+        let mut c = grakka();
+        c.difficulty = Challenge::Legend;
+        let mut h = Host::new(rules(), OpenGround, "Downs", vec![]);
+        let spawn = |h: &mut Host| {
+            h.spawn_mob("redjaw_scout", 3, [8., 0., 0.], 0., 0, 0)
+                .unwrap()
+        };
+        let before = spawn(&mut h);
+        let normal_hp = h.fight.max_hp(before);
+        let me = h.join_saved(&c, [0.; 3], 0.).unwrap();
+        let after = spawn(&mut h);
+        assert!(h.fight.max_hp(before) > normal_hp);
+        assert_eq!(h.fight.max_hp(before), h.fight.max_hp(after));
+        let mut visitor = grakka();
+        visitor.name = "Lina".into();
+        let other = h.join_saved(&visitor, [1.; 3], 0.).unwrap();
+        let mut net = Publisher::new();
+        let snap = net.snapshot(&h, 0.);
+        let mut mirror =
+            Host::from_snapshot(rules(), OpenGround, "Downs", vec![], None, &snap, other).unwrap();
+        assert_eq!(mirror.fight.difficulty(), Challenge::Legend);
+        assert!(!mirror.choose_difficulty(Challenge::Normal));
+        assert!(h.choose_difficulty(Challenge::Veteran));
+        mirror.apply_tick(&net.tick(&h, &[], 0.), other).unwrap();
+        assert_eq!(mirror.fight.difficulty(), Challenge::Veteran);
+        assert_eq!(
+            h.character_save(me, &c, "world", "map", 2., 1, "test")
+                .unwrap()
+                .difficulty,
+            Challenge::Veteran
+        );
+        assert_eq!(
+            mirror
+                .character_save(other, &visitor, "world", "map", 2., 1, "test")
+                .unwrap()
+                .difficulty,
+            Challenge::Normal
+        );
     }
 
     #[test]

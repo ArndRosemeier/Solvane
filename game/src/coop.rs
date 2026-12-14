@@ -505,6 +505,7 @@ pub use gamehub::MemoryRelay as Relay;
 /// the host's side and fights whatever the host fights. It runs the real
 /// guest path: its own copy of the world, intents to the host, its own moves.
 pub struct BotGuest {
+    pub name: String,
     pub side: GuestSide,
     pub copy: Host,
     t: f32,
@@ -531,6 +532,7 @@ impl BotGuest {
         stand_in: Host,
     ) -> Self {
         BotGuest {
+            name: character.name.clone(),
             side: GuestSide::join(hub, code, build, character),
             copy: stand_in,
             t: 0.0,

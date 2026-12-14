@@ -519,3 +519,48 @@ fn all_class_reserve_walks_match_live_recovery_and_leave_decay_alone() {
         }
     }
 }
+
+#[test]
+fn difficulty_preserves_wounds_and_scales_recovery_and_predictions() {
+    let (mut f, p, m) = setup(10);
+    assert_eq!(f.difficulty(), Challenge::Normal);
+    let hp = f.max_hp(m);
+    let damage = f.unit(m).sheet().power.damage;
+    f.units[m].hp = hp / 2.;
+    f.units[p].hp = f.max_hp(p) / 2.;
+    let normal = f.rest_seconds(p);
+    for mode in Challenge::ALL {
+        let d = &rules().combat.difficulty[mode.key()];
+        f.set_difficulty(mode);
+        assert!((f.unit(m).hp() / f.max_hp(m) - 0.5).abs() < 0.001);
+        assert!((f.max_hp(m) / hp - d.mob.hp).abs() < 0.001);
+        assert!((f.unit(m).sheet().power.damage / damage - d.mob.damage).abs() < 0.001);
+        let before = f.max_hp(p) / 2.;
+        f.units[p].hp = before;
+        assert!((f.rest_seconds(p) * d.recovery - normal).abs() < 0.01);
+        f.regen(p);
+        let expected = f.max_hp(p) * rules().combat.hp_regen_rest_pct * f.dt * d.recovery;
+        assert!((f.unit(p).hp() - before - expected).abs() < 0.001);
+    }
+}
+
+#[test]
+fn difficulty_scales_mana_in_combat_at_rest_and_while_meditating() {
+    let (mut f, p, _) = setup(10);
+    for (engaged, meditating) in [(true, false), (false, false), (false, true)] {
+        let mut gain = |mode| {
+            f.set_difficulty(mode);
+            f.units[p].engaged = engaged;
+            f.units[p].meditating = meditating;
+            f.units[p].pools.insert(Resource::Mana, 0.);
+            f.regen(p);
+            f.unit(p).pool(Resource::Mana)
+        };
+        let normal = gain(Challenge::Normal);
+        assert!(normal > 0.);
+        for mode in Challenge::ALL {
+            let ratio = rules().combat.difficulty[mode.key()].recovery;
+            assert!((gain(mode) / normal - ratio).abs() < 0.001);
+        }
+    }
+}

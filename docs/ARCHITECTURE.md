@@ -53,12 +53,20 @@ while waiting. Local movement uses the game's collision and floor queries.
 There is no route planner for buildings, cliffs or water. The in-memory relay
 uses one guest mirror per companion without another renderer or server.
 
-The loading worker reads playable saves and per-hero copies. A companion
-uses a separate directory under `companions/<hero>/recruits` or
-`companions/<hero>/visitors`. Only the host plays the original hero.
-A visitor's first copy drops GM privileges and foreign location and grave
-state. Party membership lasts for one session. Saving keeps each copy's
-progress for the next invitation. A write failure cancels a requested exit.
+The loading worker reads `data/world/veridia/companions.json`. Each recruit
+has an authored level and a mentor in their class hall. `Folk::posts` reserves
+their place beside the mentor or at a separate outpost. A travelling or fallen
+recruit keeps that spot vacant. `companions::Roster` checks the visible post,
+floor, range, level, party limit and combat state at the time of recruitment.
+The relay seats them at that post. Only the local host marks these seats as
+companions. They share kill XP and learn new actions as they level.
+
+Format 7 adds the host's difficulty and current local party to the hero save.
+Recruits keep their own progress in `companions/<hero>/world`. Earlier menu
+copies in `recruits` and `visitors` stay untouched. Leaving voluntarily retains
+progress. After a death the host removes the seat before the normal player
+release step. The roster saves the starting character and a return deadline
+against the hero's active play time. Save errors cancel a requested exit.
 See [the test guide](TESTING.md#party-chat-and-bram).
 
 ## Player tunics

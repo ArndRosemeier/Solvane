@@ -20,7 +20,7 @@ use std::path::{Path, PathBuf};
 /// The format this game writes. Raise it with every change to a save type,
 /// and add the step to [`migrate_character`] or [`migrate_world`] with a
 /// fixture test.
-pub const FORMAT: u32 = 6;
+pub const FORMAT: u32 = 7;
 
 /// Woman or man: which of the people's bodies (Actors' `f` and `m`).
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -172,6 +172,15 @@ pub struct CharacterSave {
     /// Abilities within reach but not yet learned from a hall master.
     #[serde(default)]
     pub untrained: std::collections::BTreeSet<String>,
+    /// The host's choice governs its party. Visiting another world never changes it.
+    #[serde(default, skip_serializing_if = "crate::data::Challenge::is_normal")]
+    pub difficulty: crate::data::Challenge,
+    /// Local party members who were still with the hero at the last save.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub travelling: Vec<String>,
+    /// Only used by recruit copies. Absolute seconds on the owning hero's play clock.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub return_at: Option<f64>,
     /// Seconds played.
     pub played_s: f64,
     /// The GM switch: the game master's powers (`gm.json`) are on its bar.
@@ -393,6 +402,9 @@ impl Rules {
             pet_stance: None,
             gravestone: None,
             untrained: Default::default(),
+            difficulty: Default::default(),
+            travelling: Vec::new(),
+            return_at: None,
             played_s: 0.0,
             gm: false,
             augments: Default::default(),
@@ -453,8 +465,35 @@ pub fn migrate_character(
         // Earlier saves recorded no guide lessons or preference.
         v["guide"] = serde_json::json!(GuideProgress::default());
     }
+    if f < 7 {
+        v["difficulty"] = serde_json::json!(crate::data::Challenge::Normal);
+        v["travelling"] = serde_json::json!([]);
+        v["return_at"] = serde_json::Value::Null;
+    }
     v["format"] = FORMAT.into();
     Ok(v)
+}
+
+#[test]
+fn format_six_keeps_normal_difficulty_and_no_recruit_timer() {
+    let mut prior = migrate_character(
+        serde_json::from_str(include_str!("../tests/fixtures/character_format2.json")).unwrap(),
+        "test",
+    )
+    .unwrap();
+    prior["format"] = 6.into();
+    prior.as_object_mut().unwrap().remove("difficulty");
+    prior.as_object_mut().unwrap().remove("return_at");
+    let mut hero = CharacterSave::from_json(&prior.to_string(), "test").unwrap();
+    assert_eq!(hero.difficulty, crate::data::Challenge::Normal);
+    assert_eq!(hero.return_at, None);
+    hero.difficulty = crate::data::Challenge::Legend;
+    hero.return_at = Some(1234.);
+    hero.travelling.push("recruit_bram".into());
+    assert_eq!(
+        CharacterSave::from_json(&hero.to_json(), "test").unwrap(),
+        hero
+    );
 }
 
 #[test]

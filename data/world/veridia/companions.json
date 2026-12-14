@@ -1,0 +1,19 @@
+[
+  {"name": "Bram", "level": 1, "class": "warrior", "people": "human", "body": "m", "trainer": "captain_dorran_vell", "hair": "Hair_S_AfroFade", "height_m": 1.89, "beard": "Beard_S_Full"},
+  {"name": "Nessa", "level": 2, "class": "cleric", "people": "human", "body": "f", "trainer": "sister_maelis", "hair": "Hair_L_AfroCurly", "height_m": 1.66},
+  {"name": "Vey", "level": 4, "class": "necromancer", "people": "human", "body": "m", "trainer": "the_pale_scholar", "hair": "Hair_S_Clean", "height_m": 1.78},
+  {"name": "Leth", "level": 1, "class": "ranger", "people": "elf", "body": "f", "trainer": "liesl_ambrose", "hair": "Hair_M_TwistedBraids", "height_m": 1.84},
+  {"name": "Orin", "level": 2, "class": "magician", "people": "elf", "body": "m", "trainer": "magister_eira_lark", "hair": "Hair_S_LowPonytail", "height_m": 1.93},
+  {"name": "Senn", "level": 3, "class": "monk", "people": "human", "body": "m", "trainer": "sergeant_hale_brack", "hair": "Hair_S_BrushCut", "height_m": 1.76},
+  {"name": "Kit", "level": 1, "class": "rogue", "people": "halfling", "body": "m", "trainer": "pip_quickfinger", "hair": "Hair_M_BobMessy", "height_m": 1.02},
+  {"name": "Tansy", "level": 2, "class": "druid", "people": "halfling", "body": "f", "trainer": "old_mags_orchard", "hair": "Hair_M_Layered", "height_m": 1.08},
+  {"name": "Wren", "level": 3, "class": "paladin", "people": "halfling", "body": "f", "trainer": "nell_blackthorn", "hair": "Hair_S_UpdoBraids", "height_m": 1.13},
+  {"name": "Rusk", "level": 1, "class": "shaman", "people": "orc", "body": "m", "trainer": "seer_kaltha", "hair": "Hair_S_Cornrows", "height_m": 1.96, "beard": "Beard_S_Uneven"},
+  {"name": "Vara", "level": 2, "class": "bard", "people": "orc", "body": "f", "trainer": "resh_ashtrail", "hair": "Hair_S_UpdoBuns", "height_m": 1.87},
+  {"name": "Gorr", "level": 4, "class": "shadowknight", "people": "orc", "body": "m", "trainer": "dread_oath_morgul", "hair": "Hair_M_Mohawk", "height_m": 2.06},
+  {"name": "Mira", "level": 1, "class": "wizard", "people": "human", "body": "f", "trainer": "hedge_master_orrin", "hair": "Hair_M_BobBangs", "height_m": 1.69},
+  {"name": "Sael", "level": 3, "class": "enchanter", "people": "elf", "body": "m", "trainer": "hedge_master_orrin", "hair": "Hair_M_Layered", "height_m": 1.82},
+  {"name": "Nim", "level": 8, "class": "bard", "people": "halfling", "body": "f", "trainer": "pip_quickfinger", "outpost": "cider_press_commons", "hair": "Hair_L_StraightBangs", "height_m": 1.01},
+  {"name": "Corin", "level": 16, "class": "cleric", "people": "human", "body": "m", "trainer": "sister_maelis", "outpost": "wayfarers_rest", "hair": "Hair_S_CurlyFade", "height_m": 1.81},
+  {"name": "Alda", "level": 32, "class": "warrior", "people": "human", "body": "f", "trainer": "captain_dorran_vell", "outpost": "ashbury", "hair": "Hair_M_BobSlick", "height_m": 1.76}
+]

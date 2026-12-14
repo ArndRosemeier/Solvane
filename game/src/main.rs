@@ -891,6 +891,8 @@ fn demo_character_with_faith(
     faith: Option<&str>,
 ) -> EngineResult<CharacterSave> {
     use solvane_rules::save::{Body, Look, NewCharacter};
+    let [low, high] = rules.character.races.get(people)
+        .ok_or_else(|| bad(format!("Unknown people {people}")))?.height_m;
     let deity = match faith {
         Some(id) => Some(id.to_owned()),
         None => rules
@@ -909,7 +911,7 @@ fn demo_character_with_faith(
                 deity,
                 look: Look {
                     body: Body::F,
-                    height_m: 1.72,
+                    height_m: 1.72_f32.clamp(low, high),
                     face_seed: 3,
                     face: Default::default(),
                     skin_tone: 0.0,
@@ -2746,21 +2748,24 @@ fn prepare_play(
     let options = |name: &str| net::host_options(rules, version(), front::WORLD, name);
     // Prepare solo candidates on the loading worker. A temporary demo
     // guest must not also appear in the roster under the same name.
-    let mut roster = match character.as_ref().filter(|_| in_process && !demo && !front_demo) {
-        Some(hero) => companions::Roster::load(rules, &saves, hero)?,
-        None => companions::Roster::default(),
-    };
     let mut companion = in_process && !demo && !front_demo
         && setting("SOLVANE_COMPANION").is_some_and(|v| v.eq_ignore_ascii_case("bram"));
-    if companion {
-        roster.reserve_temporary("Bram");
-    }
+    let mut roster = match character.as_ref().filter(|_| in_process && !demo && !front_demo) {
+        Some(hero) => companions::Roster::load(
+            rules, &saves, hero, &quest_book, &mut folk, &world_dir, companion,
+        )?,
+        None => companions::Roster::default(),
+    };
     let mut local_friend = if in_process && (coop_demo || companion) {
         let level = if coop_demo { 10 } else { host.player(who).expect("host").kit.level };
         Some((demo_character(rules, "Bram", "human", "warrior", level)?, stand_in()))
     } else {
         None
     };
+    let mut continuing = if !companion && in_process && !demo && !front_demo {
+        character.as_ref().map(|hero| roster.resume(hero, rules.session.party.max_players)).unwrap_or_default()
+    } else { vec![] };
+    companion |= !continuing.is_empty();
     let mut party_ui = solvane_game::party_ui::PartyUi::default();
     let mut pet_ui = solvane_game::pet_ui::PetUi::default();
     let code_file = setting("SOLVANE_COOP_CODE_FILE");
@@ -3006,7 +3011,7 @@ fn prepare_play(
             version(),
             c,
         )))
-    } else if local_friend.is_some() {
+    } else if local_friend.is_some() || !continuing.is_empty() {
         Session::Hosting(Box::new(HostSide::open(
             net::memory_hub(&relay, &my_name),
             options(&my_name),
@@ -3093,6 +3098,7 @@ fn prepare_play(
             Session::Hosting(hs) => {
                 let lead = who;
                 notices.extend(hs.poll(&mut host, |h, w| {
+                    if let Some(at) = roster.pending_at() { return at; }
                     let p = h.player(lead).expect("the host plays");
                     // Guests stand beside the host, left and right in turn.
                     let side = if w.0 % 2 == 1 { 1.0 } else { -1.0 };
@@ -3147,6 +3153,10 @@ fn prepare_play(
                             return Err(bad(format!("SOLVANE_COOP_CODE_FILE {f}: {e}")));
                         }
                     }
+                    for c in continuing.drain(..) {
+                        let copy = Host::new(rules, solvane_game::host::OpenGround, "Joining", vec![]);
+                        add_local(&mut peer, &relay, &code, c, copy);
+                    }
                     if let Some((c, copy)) = local_friend.take() {
                         add_local(&mut peer, &relay, &code, c, copy);
                     }
@@ -3154,10 +3164,12 @@ fn prepare_play(
                     coop_code = Some(code);
                 }
                 Notice::Failed { reason } => {
+                    roster.cancel_pending();
                     solvane_game::glog!("solvane: co-op: {reason}");
                     combat_hud.say(reason, "bad");
                 }
-                Notice::Joined { name, .. } => {
+                Notice::Joined { name, who: seat } => {
+                    roster.joined(&mut host, seat, &name);
                     friends_joined += 1;
                     combat_hud.say(format!("{name} joins the world"), "gold");
                 }
@@ -3458,6 +3470,28 @@ fn prepare_play(
         for _ in 0..sim_steps {
             world.begin_sim_step();
             host.tick();
+            for (id, name) in host.take_fallen_companions() {
+                let delay = rules.session.party.companion_return_s;
+                roster.fallen(&name, played_s, delay);
+                if let Some(Peer::Guests(group)) = peer.as_mut() {
+                    group.retain_mut(|bg| {
+                        if bg.side.me() == Some(id) || bg.name == name {
+                            bg.side.leave();
+                            false
+                        } else { true }
+                    });
+                }
+                combat_hud.say(format!("{name} fell and will return home in {} minutes.", delay / 60), "bad");
+                if matches!(&peer, Some(Peer::Guests(group)) if group.is_empty()) {
+                    if let Session::Hosting(hs) = &mut session { hs.leave(); }
+                    peer = None;
+                    session = Session::Solo;
+                    host.stop_publishing();
+                    relay = net::Relay::new();
+                    coop_code = None;
+                    companion = false;
+                }
+            }
             if let Session::Hosting(hs) = &mut session {
                 if let Err(e) = hs.publish(&mut host, clock_s) {
                     combat_hud.say(format!("Friends could not be told: {e}"), "bad");
@@ -3684,6 +3718,17 @@ fn prepare_play(
                 settings_from_bar = true;
                 prefs.borrow_mut().ui.show();
             }
+            let recruit = talk_near.as_deref().and_then(|id| roster.at(id));
+            if let Some(i) = recruit {
+                if frame.input.pressed(keys.get(Action::Talk)) && !frame.ui.ctx().wants_keyboard_input()
+                    && !inv_ui.open && !map_ui.open && !quest_ui.open()
+                    && trade_ui.open().is_none() && service_ui.open().is_none()
+                    && (matches!(session, Session::Solo) || companion)
+                {
+                    roster.show(Some(i));
+                    paused = true;
+                }
+            }
             // The talk key by a vendor opens their wares; by anyone else, a talk.
             // (Talking with a vendor, from their window's Talk button, the
             // key belongs to the talk.)
@@ -3743,7 +3788,7 @@ fn prepare_play(
             ) {
                 session.act(&mut host, who, i);
             }
-            let speak_near = (talk_near.as_deref())
+            let speak_near = talk_near.as_deref().filter(|id| roster.at(id).is_none())
                 .filter(|_| (vendor_near.is_none() && service_near.is_none() && banker_near.is_none()) || talking);
             wonders_ui.keys(&frame.input, frame.ui.ctx(), keys.get(Action::Wonders));
             for i in quest_ui.keys(
@@ -4001,6 +4046,7 @@ fn prepare_play(
         // The towns' people with a function at their posts, where the host can find them.
         {
             near_towns.push(world.camera().eye());
+            roster.sync(&mut folk, played_s, matches!(session, Session::Solo) || companion);
             folk.tick(world, &near_towns, towns.vram_pressure(), &|x, z| {
                 continent.height(x, z)
             })?;
@@ -4021,10 +4067,11 @@ fn prepare_play(
                 .map_err(bad)?;
             }
             parts.mark(world, "townsfolk");
-            for g in folk.givers() {
+            for g in folk.givers().iter().filter(|g| roster.at(&g.id).is_none()) {
                 host.set_quest_person(&g.id, g.feet.to_array());
             }
-            talk_near = (folk.givers().iter())
+            talk_near = folk.givers().iter()
+                .filter(|g| g.entity.is_some() || roster.at(&g.id).is_none())
                 .map(|g| (solvane_game::host::interaction_distance(g.feet.to_array(), feet.to_array()), g))
                 .filter(|(d, _)| *d <= solvane_game::host::TALK_M)
                 .min_by(|a, b| a.0.total_cmp(&b.0))
@@ -5970,7 +6017,7 @@ fn prepare_play(
         if !inv_ui.open && trade_ui.open().is_none() && trade_ui.bank_open().is_none()
             && service_ui.open().is_none() && !exchanging && host.player(who).is_some()
         {
-            let speak_near = (talk_near.as_deref()).filter(|_| {
+            let speak_near = talk_near.as_deref().filter(|id| roster.at(id).is_none()).filter(|_| {
                 (vendor_near.is_none() && service_near.is_none() && banker_near.is_none()) || talking
             });
             for i in quest_ui.draw(frame, &quest_book, &host, who, speak_near) {
@@ -5981,7 +6028,9 @@ fn prepare_play(
                     .as_ref()
                     .and_then(|pw| pw.inspect_near([feet.x, feet.z]));
                 let hint = talk_near.is_none().then(|| host.mechanism_hint(who)).flatten();
-                if let Some(action) = hint {
+                if let Some(i) = talk_near.as_deref().and_then(|id| roster.at(id)) {
+                    trade_ui.action_hint(frame, keys.get(Action::Talk).as_str(), &roster.hint(i));
+                } else if let Some(action) = hint {
                     guide.mechanism = true;
                     trade_ui.action_hint(frame, keys.get(Action::Talk).as_str(), action);
                 }
@@ -6087,14 +6136,14 @@ fn prepare_play(
             guide.looking = !paused && (dx != 0. || dy != 0.)
                 && (frame.input.mouse_down(MouseButton::Left) || frame.input.mouse_down(MouseButton::Right));
             guide.lantern = belt_lantern.lit();
-            guide.near = talk_near.is_some() && service_near.is_none() && banker_near.is_none();
+            guide.near = talk_near.as_deref().is_some_and(|id| roster.at(id).is_none()) && service_near.is_none() && banker_near.is_none();
             guide.vendor = vendor_near.is_some();
             guide.bank = banker_near.is_some();
             guide.inn = service_near.as_deref().and_then(|id| quest_book.person(id))
                 .is_some_and(|person| person.serves.as_deref() == Some("innkeeper"));
             guide.party = party;
             guide.local_party = companion;
-            guide.can_recruit = in_process && !party;
+            guide.can_recruit = in_process && !party && p.kit.level > 1;
             guide.chatting = chatting;
             guide.loot = loot_click.glinting() > 0;
             guide.loot_open = loot_click.open().is_some();
@@ -6577,8 +6626,8 @@ fn prepare_play(
                 let pick = if request.is_some() {
                     request
                 } else if roster.open {
-                    roster.draw(frame, &menu_skin, now, companion,
-                        host.players().count() >= rules.session.party.max_players as usize)
+                    roster.draw(frame, &menu_skin, now, companion, &host,
+                        folk.givers(), played_s)
                 } else if prefs.borrow().ui.open {
                     prefs.borrow_mut().screen(world, frame, &menu_skin)?;
                     // Opened from the top bar or its key: done goes back to play.
@@ -6597,12 +6646,14 @@ fn prepare_play(
                         invite,
                         local_ready,
                         line.as_deref(),
+                        rules,
+                        &host,
                     )
                 };
                 match pick {
-                    Some(MenuPick::Companions) => roster.open = true,
-                    Some(MenuPick::Recruit) if host.calm() => {
-                        if let Some(c) = roster.recruit(played_s) {
+                    Some(MenuPick::Companions) => roster.show(None),
+                    Some(MenuPick::Recruit) if local_ready => {
+                        if let Ok(c) = roster.recruit(&host, folk.givers(), played_s, rules.session.party.max_players) {
                             let copy = Host::new(rules, solvane_game::host::OpenGround, "Joining", vec![]);
                             if let Some(code) = coop_code.as_deref().filter(|_| companion) {
                                 add_local(&mut peer, &relay, code, c, copy);
@@ -6644,6 +6695,9 @@ fn prepare_play(
                         }
                     }
                     Some(MenuPick::Recruit | MenuPick::Part) => roster.open = false,
+                    Some(MenuPick::Difficulty(mode)) => {
+                        host.choose_difficulty(mode);
+                    }
                     Some(MenuPick::Settings) => prefs.borrow_mut().ui.show(),
                     Some(MenuPick::Invite) => {
                         match HubConfig::load(&root()) {
@@ -6690,6 +6744,9 @@ fn prepare_play(
                 ) {
                     Some(mut new) => {
                         new.chart = charting.save();
+                        if in_process && !demo && !front_demo && (companion || matches!(session, Session::Solo)) {
+                            roster.record(&mut new);
+                        }
                         // A guest saves its character; the world is the host's.
                         let guest = session.guest();
                         // The Heirloom Chest first: a crash between the two keeps
@@ -6837,6 +6894,7 @@ fn place_menu(
 
 /// What the game menu's buttons say.
 enum MenuPick {
+    Difficulty(solvane_rules::data::Challenge),
     Companions,
     Recruit,
     Part,
@@ -6887,11 +6945,13 @@ fn game_menu(
     invite: bool,
     companions: bool,
     coop: Option<&str>,
+    rules: &Rules,
+    host: &Host,
 ) -> Option<MenuPick> {
     use engine::egui::{pos2, vec2, Align2, Rect};
     let ui = frame.ui.skin(skin, now).design_height(900.0);
     let s = ui.size();
-    let panel = Rect::from_center_size(pos2(s.x * 0.5, s.y * 0.5), vec2(340.0, if companions { 632.0 } else { 566.0 }));
+    let panel = Rect::from_center_size(pos2(s.x * 0.5, s.y * 0.5), vec2(340.0, if companions { 714.0 } else { 648.0 }));
     // Escape or the close button resume, like the Resume button.
     let closed = ui
         .window(engine::ui_skin::Window::titled("game_menu", panel, "Paused (Esc)").modal())
@@ -6970,6 +7030,18 @@ fn game_menu(
     if companions && ui.button("gm_party", b(6.0), "Companions", ButtonKind::Normal, calm).clicked {
         pick = Some(MenuPick::Companions);
     }
+    let lock = if host.is_mirror() {
+        Some("The host chooses difficulty")
+    } else if !calm {
+        Some("Finish combat to change difficulty")
+    } else {
+        None
+    };
+    let current = host.fight().difficulty();
+    let mode = front::difficulty_choice(
+        &ui, rules, pos2(panel.center().x, panel.max.y - 105.), current, lock,
+    );
+    if mode != current { pick = Some(MenuPick::Difficulty(mode)); }
     let when = match saved_at {
         Some(t) if now - t < 60.0 => "Saved just now".to_string(),
         Some(t) => format!("Saved {} min ago", ((now - t) / 60.0).round() as i64),
