@@ -22,6 +22,14 @@ fn at_bay(i: i32) -> f32 {
     FRONT + (REAR - FRONT) * i as f32 / BAYS as f32
 }
 
+fn rafter_width(i: i32) -> f32 {
+    if i % 2 == 0 {
+        0.16
+    } else {
+        0.095
+    }
+}
+
 fn tint(i: i32) -> Color {
     let n = (i * 7).rem_euclid(11) as f32;
     rgb(110, 166, 153).with_alpha(0.16 + n * 0.017)
@@ -130,13 +138,7 @@ impl Builder {
             for side in [-1., 1.] {
                 let [eave, peak] = gable(side, z);
                 let rafter = |t: f32| eave.lerp(peak, t);
-                beam(
-                    &mut self.bronze,
-                    eave,
-                    peak,
-                    if principal { 0.16 } else { 0.095 },
-                    copper,
-                )?;
+                beam(&mut self.bronze, eave, peak, rafter_width(i), copper)?;
                 // A curled spandrel braces each tall iron rib, just above the sightline.
                 let foot = eave - Vec3::Y * 1.65;
                 let axis = Vec3::X * (-side);
@@ -253,6 +255,38 @@ impl Builder {
                 Vec3::new(gap / 2., (EAVE - HEIGHT) / 2., 0.06),
             ));
         }
+        // Slender keepers frame the moving handwheel. Stay on the fixed
+        // mullions, clear of the travelling panel and its raised position.
+        if gap > 0. {
+            let brass = rgb(187, 127, 60);
+            let oxide = rgb(56, 88, 78);
+            for side in [-1., 1.] {
+                let x = MID + side * gap * 0.5;
+                for y in [SILL, HEIGHT * 0.5 - 0.65, HEIGHT * 0.5 + 0.7, HEIGHT] {
+                    let at = pt(x, y) + normal * 0.064;
+                    self.bronze.add_box(at, [0.149, 0.17, 0.074], oxide)?;
+                    for dh in [-0.08, 0.08] {
+                        self.bronze
+                            .add_box(at + Vec3::Y * dh, [0.165, 0.028, 0.096], brass)?;
+                    }
+                    self.bronze.append_translated(
+                        &Mesh::cylinder(at + normal * 0.047, normal, 0.04, 0.036, 8, brass)?,
+                        Vec3::ZERO,
+                    )?;
+                }
+                let start = pt(x, HEIGHT - 0.47) + normal * 0.19;
+                let tip = pt(MID, HEIGHT + 1.48) + normal * 0.19;
+                let bend = pt(x - side * 0.30, HEIGHT + 0.60) + normal * 0.19;
+                let mut last = start;
+                for i in 1..=10 {
+                    let t = i as f32 / 10.;
+                    let next = start.lerp(bend, t).lerp(bend.lerp(tip, t), t);
+                    beam(&mut self.bronze, last, next, 0.067, green)?;
+                    last = next;
+                }
+                beam(&mut self.bronze, start, pt(x, HEIGHT - 0.47), 0.079, brass)?;
+            }
+        }
         // Each light is split by three crossbars and a fan of shorter
         // lights raking up to the ridge. Omit a few panes high in the roof.
         let pitch = HALF / 6.;
@@ -332,6 +366,37 @@ impl Builder {
         for i in [1, 3, 4, 7] {
             let rail = |t| Vec3::new(MID + HALF, EAVE, t);
             ivy.hang(&[rail(at_bay(i)), rail(at_bay(i) + 1.5)], -Vec3::X);
+        }
+        // Root the low vines in the two stone sill caps. Continue up
+        // the copper posts, keeping the view down the central aisle open.
+        for side in [-1., 1.] {
+            let corner = Vec3::new(MID + HALF * side, SILL, FRONT);
+            ivy.climb(
+                corner - Vec3::Z * 0.061,
+                Vec3::X,
+                -Vec3::Z,
+                0.12,
+                EAVE - SILL,
+            );
+            let foot = corner - Vec3::X * (side * 0.51) - Vec3::Z * 0.18;
+            ivy.climb(Vec3::new(foot.x, 0., foot.z), Vec3::X, -Vec3::Z, 0.97, SILL);
+            let start = Vec3::new(MID + side * GLASS_WIDTH * 0.5, HEIGHT, FRONT - 0.029);
+            ivy.hang(&[start, start + Vec3::X * (side * 0.74)], -Vec3::Z);
+        }
+        // Broken ribbons along the undersides of individual rafters.
+        // Leave whole bays bare so sunlight still breaks across the aisle.
+        for (i, side, a, b) in [
+            (1, -1., 0.17, 0.45),
+            (2, 1., 0.04, 0.23),
+            (3, -1., 0.06, 0.28),
+            (5, 1., 0.21, 0.51),
+            (6, -1., 0.11, 0.39),
+            (7, 1., 0.02, 0.24),
+        ] {
+            let [eave, peak] = gable(side, at_bay(i));
+            let out = Vec3::new(-side * (PEAK - EAVE), -HALF, 0.).normalize();
+            let underside = |t| eave.lerp(peak, t) + out * (rafter_width(i) * 0.5);
+            ivy.hang(&[underside(a), underside(b)], Vec3::Z);
         }
         let lintel = |x| Vec3::new(x, 6.99, HERB_GATE[1] - 0.55);
         ivy.hang(
