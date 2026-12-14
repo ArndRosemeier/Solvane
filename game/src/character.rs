@@ -326,10 +326,51 @@ pub fn linear(hex: &str) -> Option<Vec3> {
     Some(Vec3::new(lin(c(0)?), lin(c(2)?), lin(c(4)?)))
 }
 
+/// Materials that belong to hair/beard strands and receive hair-dye tinting and
+/// anisotropic hair shading. Hardware accessories on hair pieces (such as
+/// `"beard_clasp"` bronze rings) are excluded so they keep true untinted PBR.
+pub(crate) fn is_hair_material(material: &str) -> bool {
+    let base = material.split(':').next().unwrap_or(material);
+    matches!(
+        base,
+        "hair"
+            | "beard"
+            | "beard_cards"
+            | "beard_fringe"
+            | "mustache"
+            | "scalp"
+            | "eyebrows"
+            | "lashes"
+            | "eyelashes"
+            | "leaves"
+            | "crest"
+    )
+}
+
+pub(crate) fn matches_hair(material: &str, hair_mats: &[String]) -> bool {
+    if !is_hair_material(material) {
+        return false;
+    }
+    let base = material.split(':').next().unwrap_or(material);
+    hair_mats
+        .iter()
+        .any(|x| material == x || base == x || material.starts_with(&format!("{x}:")))
+}
+
 fn tint_materials(model: &mut AnimatedModel, names: &[String], k: Vec3) -> usize {
+    tint_matching(model, k, |mat| {
+        names.iter().any(|x| mat.starts_with(x.as_str()))
+    })
+}
+
+fn tint_matching(
+    model: &mut AnimatedModel,
+    k: Vec3,
+    mut pred: impl FnMut(&str) -> bool,
+) -> usize {
     let mut n = 0;
     for m in &mut model.meshes {
-        if names.iter().any(|x| m.material.starts_with(x.as_str())) {
+        if pred(&m.material) {
             if m.colors.len() != m.positions.len() {
                 m.colors = vec![Vec4::ONE; m.positions.len()];
             }
@@ -380,18 +421,20 @@ pub fn dress(model: &mut AnimatedModel, base: &Base, look: &Look) -> EngineResul
         }
         let piece = load_model(&path, &base.dir)?;
         for m in &piece.meshes {
-            hair_mats.push(m.material.clone());
+            if is_hair_material(&m.material) {
+                hair_mats.push(m.material.clone());
+            }
         }
         model.attach_meshes(&piece)?;
     }
     for m in &mut model.meshes {
-        if hair_mats.iter().any(|x| m.material.starts_with(x.as_str())) {
+        if matches_hair(&m.material, &hair_mats) {
             m.maps.look = SurfaceLook::hair();
         }
     }
-    // Hair colour (every piece's materials, the scalp cap under the cards too).
+    // Hair colour (every piece's hair/beard materials, leaving hardware clasps untinted).
     if let Some(k) = base.tint("hair", &look.hair_colour) {
-        tint_materials(model, &hair_mats, k);
+        tint_matching(model, k, |mat| matches_hair(mat, &hair_mats));
     }
     // Skin: a palette colour, then lighter or darker in one scale.
     let skin = names(base, "skin", &["skin", "head", "body"]);
@@ -567,4 +610,170 @@ fn face_tuning_starts_thinner_lips_and_reaches_a_visible_range() {
     // A slider the bases lack is an error, not skipped.
     let mut none = vec![];
     assert!(tuning.apply("elf", &mut none).is_err());
+}
+
+#[test]
+fn hair_material_classification_excludes_beard_clasp_and_keeps_beard_layers() {
+    let hair_mats: Vec<String> = ["hair", "eyebrows", "beard", "beard_cards", "mustache"]
+        .into_iter()
+        .map(String::from)
+        .collect();
+    for included in [
+        "hair",
+        "hair:Hair_S_Messy",
+        "beard",
+        "beard_cards",
+        "eyebrows",
+        "mustache",
+    ] {
+        assert!(is_hair_material(included), "{included} must be hair");
+        assert!(
+            matches_hair(included, &hair_mats),
+            "{included} must match hair_mats"
+        );
+    }
+    for excluded in ["beard_clasp", "head", "skin_body", "eye_left", "monk-hood"] {
+        assert!(!is_hair_material(excluded), "{excluded} must not be hair");
+        assert!(
+            !matches_hair(excluded, &hair_mats),
+            "{excluded} must never match hair_mats (even by prefix)"
+        );
+    }
+}
+
+/// Fast seek-only PNG header check inside a GLB's BIN chunk (parses only `bufferViews` and `images`, < 15 ms for all 46 GLBs at opt-level 0).
+#[cfg(test)]
+fn glb_png_dimensions(path: &Path) -> Vec<(u32, u32)> {
+    use std::io::{Read, Seek, SeekFrom};
+    #[derive(serde::Deserialize)]
+    struct Bv {
+        #[serde(rename = "byteOffset", default)]
+        byte_offset: u64,
+    }
+    #[derive(serde::Deserialize)]
+    struct Img {
+        #[serde(rename = "bufferView")]
+        buffer_view: usize,
+    }
+    fn extract_array_slice<'a>(json: &'a str, key: &str) -> Option<&'a str> {
+        let start = json.find(key)? + key.len();
+        let rest = &json[start..];
+        let open = rest.find('[')?;
+        let bytes = rest.as_bytes();
+        let mut depth = 0i32;
+        for (i, &b) in bytes[open..].iter().enumerate() {
+            match b {
+                b'[' => depth += 1,
+                b']' => {
+                    depth -= 1;
+                    if depth == 0 {
+                        return Some(&rest[open..=open + i]);
+                    }
+                }
+                _ => {}
+            }
+        }
+        None
+    }
+
+    let mut f = std::fs::File::open(path)
+        .unwrap_or_else(|e| panic!("open {}: {e}", path.display()));
+    let mut hdr = [0u8; 20];
+    f.read_exact(&mut hdr).expect("GLB header");
+    assert_eq!(&hdr[0..4], b"glTF", "bad GLB: {}", path.display());
+    let json_len = u32::from_le_bytes(hdr[12..16].try_into().unwrap()) as usize;
+    let mut jbuf = vec![0u8; json_len];
+    f.read_exact(&mut jbuf).expect("GLB JSON chunk");
+    let jstr = std::str::from_utf8(&jbuf).expect("GLB JSON utf8");
+    let bvs: Vec<Bv> = serde_json::from_str(
+        extract_array_slice(jstr, "\"bufferViews\"").expect("bufferViews"),
+    )
+    .expect("parse bufferViews");
+    let images: Vec<Img> = extract_array_slice(jstr, "\"images\"")
+        .map(|s| serde_json::from_str(s).expect("parse images"))
+        .unwrap_or_default();
+    let bin_data_start = (20 + json_len + 8) as u64;
+    let mut dims = Vec::with_capacity(images.len());
+    for img in images {
+        let off = bvs[img.buffer_view].byte_offset;
+        f.seek(SeekFrom::Start(bin_data_start + off))
+            .expect("seek PNG");
+        let mut png = [0u8; 24];
+        f.read_exact(&mut png).expect("read PNG IHDR");
+        assert!(
+            &png[0..8] == b"\x89PNG\r\n\x1a\n" && &png[12..16] == b"IHDR",
+            "embedded image in {} is not a valid PNG",
+            path.display()
+        );
+        let w = u32::from_be_bytes(png[16..20].try_into().unwrap());
+        let h = u32::from_be_bytes(png[20..24].try_into().unwrap());
+        dims.push((w, h));
+    }
+    dims
+}
+
+#[test]
+fn beard_catalog_preserves_legacy_beards_and_caps_new_textures_at_512() {
+    let peoples_root = metahumans(Path::new(env!("CARGO_MANIFEST_DIR"))).join("peoples");
+    if !peoples_root.is_dir() {
+        // CI sparse-checkout skips assets/metahuman/peoples/.
+        return;
+    }
+    let mut legacy_seen = std::collections::BTreeSet::new();
+    let mut new_seen = std::collections::BTreeSet::new();
+    let mut checked_glbs = 0usize;
+
+    for p in PEOPLES {
+        for b in [Body::F, Body::M] {
+            let dir = peoples_root.join(format!("{p}-{}", b.id()));
+            let look_path = dir.join("look.json");
+            let text = std::fs::read_to_string(&look_path)
+                .unwrap_or_else(|e| panic!("read {}: {e}", look_path.display()));
+            let look: BaseLook = serde_json::from_str(&text)
+                .unwrap_or_else(|e| panic!("parse {}: {e}", look_path.display()));
+            for h in look.hair.iter().filter(|h| h.kind == "beard") {
+                let glb = dir.join(&h.file);
+                assert!(glb.is_file(), "missing beard GLB: {}", glb.display());
+                if h.id.starts_with("Beard_Dwarf_")
+                    || h.id.starts_with("Beard_Noble_")
+                    || h.id.starts_with("Beard_Classic_")
+                {
+                    assert!(
+                        h.label.as_deref().is_some_and(|s| !s.trim().is_empty()),
+                        "{}: {} must have a display label in look.json",
+                        look_path.display(),
+                        h.id
+                    );
+                    let dims = glb_png_dimensions(&glb);
+                    assert!(!dims.is_empty(), "{} has no embedded textures", glb.display());
+                    for (w, h_px) in dims {
+                        assert!(
+                            w <= 512 && h_px <= 512,
+                            "{} has texture {w}x{h_px} > 512x512",
+                            glb.display()
+                        );
+                    }
+                    new_seen.insert(h.id.clone());
+                    checked_glbs += 1;
+                } else {
+                    legacy_seen.insert(h.id.clone());
+                }
+            }
+        }
+    }
+
+    for legacy in [
+        "Beard_L_Full",
+        "Beard_M_Curly",
+        "Beard_S_Full",
+        "Beard_S_Curly",
+        "Beard_S_Uneven",
+    ] {
+        assert!(
+            legacy_seen.contains(legacy),
+            "legacy wild beard {legacy} must remain intact"
+        );
+    }
+    assert_eq!(new_seen.len(), 10, "all 10 new beard styles must be registered");
+    assert_eq!(checked_glbs, 46, "all 46 per-people new beard GLBs must exist");
 }

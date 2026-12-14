@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.423 (2026-12-14)
+
+- Ten sculpted beard styles join the five existing wild beards (all legacy beards stay untouched): four Dwarven styles (Twin braids, Ringed royal, Forked, Full dwarven) with 3D intertwined braids, untinted bronze rune clasps and flared tassels, four Aristocratic styles (Van Dyke, Royal pointed, Imperial, Tailored short), and two Classic styles (Mutton chops, Chinstrap), fitted per people across 46 GLBs with native `<= 512×512` PBR maps and all 33 facial morph targets (`tools/beards/`). Hair material classification excludes `beard_clasp` from hair tinting, portraits preserve ORM roughness and smooth `beard_cards`, character creation shows each beard's `look.json` label, and townsfolk use per-people beard chances (#457).
+
 ## 0.422 (2026-12-14)
 
 - Interrupting a spell now costs the caster that spell: it waits for its own cooldown (at least 3 s, `combat.json` `cc.interrupt_lockout`), also when a stun, mez or fear breaks the cast. Before, a caster started the same spell again at once, so an interrupt won only the moment the bar had run. Interrupts on one caster harden like stuns: after three in 18 s the next cast gets through (issue #476).

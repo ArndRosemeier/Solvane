@@ -253,6 +253,30 @@
    "id": "Beard_S_Full",
    "kind": "beard",
    "file": "hair/Beard_S_Full.glb"
+  },
+  {
+   "id": "Beard_Dwarf_TwinBraids",
+   "kind": "beard",
+   "file": "hair/Beard_Dwarf_TwinBraids.glb",
+   "label": "Twin braids"
+  },
+  {
+   "id": "Beard_Dwarf_RoyalRinged",
+   "kind": "beard",
+   "file": "hair/Beard_Dwarf_RoyalRinged.glb",
+   "label": "Ringed royal"
+  },
+  {
+   "id": "Beard_Dwarf_Forked",
+   "kind": "beard",
+   "file": "hair/Beard_Dwarf_Forked.glb",
+   "label": "Forked"
+  },
+  {
+   "id": "Beard_Dwarf_FullSculpted",
+   "kind": "beard",
+   "file": "hair/Beard_Dwarf_FullSculpted.glb",
+   "label": "Full dwarven"
   }
  ],
  "default": {

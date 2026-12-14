@@ -255,6 +255,24 @@
    "id": "Beard_S_Curly",
    "kind": "beard",
    "file": "hair/Beard_S_Curly.glb"
+  },
+  {
+   "id": "Beard_Dwarf_TwinBraids",
+   "kind": "beard",
+   "file": "hair/Beard_Dwarf_TwinBraids.glb",
+   "label": "Twin braids"
+  },
+  {
+   "id": "Beard_Dwarf_Forked",
+   "kind": "beard",
+   "file": "hair/Beard_Dwarf_Forked.glb",
+   "label": "Forked"
+  },
+  {
+   "id": "Beard_Classic_Chinstrap",
+   "kind": "beard",
+   "file": "hair/Beard_Classic_Chinstrap.glb",
+   "label": "Chinstrap"
   }
  ],
  "default": {

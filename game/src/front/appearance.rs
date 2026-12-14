@@ -85,22 +85,36 @@ fn swatches(
     }
 }
 
+fn groom_label(piece: &crate::character::HairPiece) -> String {
+    piece
+        .label
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(str::to_string)
+        .unwrap_or_else(|| groom_name(&piece.id))
+}
+
 fn groom(ui: &SkinUi, base: &Base, right: Rect, kind: &str, current: &mut String, y: f32) -> bool {
-    let mut ids = vec![""];
-    ids.extend(base.pieces(kind).map(|p| p.id.as_str()));
-    if ids.len() == 1 {
+    let pieces: Vec<&crate::character::HairPiece> = base.pieces(kind).collect();
+    if pieces.is_empty() {
         return false;
     }
-    let i = ids.iter().position(|id| *id == current).unwrap_or(0);
+    let count = pieces.len() + 1;
+    let i = pieces
+        .iter()
+        .position(|p| p.id == *current)
+        .map(|idx| idx + 1)
+        .unwrap_or(0);
     let at = |x| pos2(right.min.x + x, y + 15.0);
     ui.label(at(30.0), Align2::LEFT_CENTER, &title_case(kind), "caption");
     let shown = if i == 0 {
         "None".into()
     } else {
-        groom_name(ids[i])
+        groom_label(pieces[i - 1])
     };
     ui.label(at(218.0), Align2::CENTER_CENTER, &shown, "value");
-    for (step, x, label) in [(ids.len() - 1, 94.0, "<"), (1, 310.0, ">")] {
+    for (step, x, label) in [(count - 1, 94.0, "<"), (1, 310.0, ">")] {
         if ui
             .button(
                 (kind, label),
@@ -111,7 +125,12 @@ fn groom(ui: &SkinUi, base: &Base, right: Rect, kind: &str, current: &mut String
             )
             .clicked
         {
-            *current = ids[(i + step) % ids.len()].into();
+            let next = (i + step) % count;
+            *current = if next == 0 {
+                String::new()
+            } else {
+                pieces[next - 1].id.clone()
+            };
         }
     }
     true
@@ -388,6 +407,34 @@ mod tests {
     fn short_and_long_beards_have_distinct_names() {
         assert_ne!(groom_name("Beard_S_Full"), groom_name("Beard_L_Full"));
         assert_ne!(groom_name("Beard_S_Curly"), groom_name("Beard_M_Curly"));
+    }
+
+    #[test]
+    fn groom_label_honors_explicit_label_and_keeps_legacy_names_distinct() {
+        let piece = |id: &str, label: Option<&str>| crate::character::HairPiece {
+            id: id.into(),
+            kind: "beard".into(),
+            file: format!("hair/{id}.glb"),
+            label: label.map(str::to_string),
+        };
+        assert_eq!(
+            groom_label(&piece("Beard_Dwarf_TwinBraids", Some("Twin braids"))),
+            "Twin braids"
+        );
+        assert_eq!(
+            groom_label(&piece("Beard_Noble_VanDyke", Some("Van Dyke"))),
+            "Van Dyke"
+        );
+        assert_eq!(
+            groom_label(&piece("Beard_Dwarf_RoyalRinged", Some("Ringed royal"))),
+            "Ringed royal"
+        );
+        assert_eq!(
+            groom_label(&piece("Beard_Noble_Tailored", Some("Tailored short"))),
+            "Tailored short"
+        );
+        assert_eq!(groom_label(&piece("Beard_S_Full", None)), "Short full");
+        assert_eq!(groom_label(&piece("Beard_L_Full", Some("  "))), "Long full");
     }
 
     #[test]
