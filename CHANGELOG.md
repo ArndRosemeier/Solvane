@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.418 (2026-12-14)
+
+- Saint Veyn now has exposed limestone courses, chipped paving, clustered candles, a smaller wood fire and a worn brass garden bolt. The ash warning, route and shortcut timing stay the same (#474).
+
 ## 0.417 (2026-12-14)
 
 - Duskhollow Fen is in the alpha (#464): about 45 groups live there now. Murk slimes, alligators and murkwatchers keep to the pools; mist-wraiths, pale marsh-lights, Vane's bog-stained men-at-arms, a cursed plate knight's night watch and weeping banshees haunt the drowned walls; Dawnwarden witch-hunters walk the causeways by day. The fen is a bog (`bog` in its region file): a group without a site needs only its own spot dry, not a dry ring among the pools.
