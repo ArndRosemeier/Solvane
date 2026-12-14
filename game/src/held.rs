@@ -170,8 +170,7 @@ pub struct Held {
 /// Reads a held item's model and its marks (file work: not for the main thread).
 pub(crate) fn read_model(root: &Path, file: &str) -> Result<HeldModel, String> {
     let path = root.join(file);
-    let scene =
-        Model::load_scene_with(&path, root, &EngineLimits::default()).map_err(|e| e.to_string())?;
+    let scene = crate::material_assets::scene(&path, root).map_err(|e| e.to_string())?;
     Ok(HeldModel {
         parts: scene.parts,
         marks: read_marks(&path).map_err(|e| e.to_string())?,

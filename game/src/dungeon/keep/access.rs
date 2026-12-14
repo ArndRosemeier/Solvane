@@ -267,10 +267,9 @@ impl Joinery {
         }
         let props = crate::pockets::props_dir();
         let model = |file: &str| -> EngineResult<PreparedMesh> {
-            Ok(Model::load_with(
+            Ok(crate::material_assets::mesh(
                 props.join(format!("dungeon/prop_dungeon_chest_{file}.glb")),
                 &props,
-                &EngineLimits::default(),
             )?
             .prepare())
         };

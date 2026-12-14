@@ -1021,8 +1021,8 @@ pub struct Stone {
 impl Stone {
     pub fn load(textures: &Path) -> EngineResult<Self> {
         Ok(Self {
-            face: TextureLayer::load(textures.join("concord_face"), 1.4)?,
-            ashlar: TextureLayer::load(textures.join("concord_ashlar"), 4.5)?,
+            face: crate::material_assets::layer(textures.join("concord_face"), 1.4)?,
+            ashlar: crate::material_assets::layer(textures.join("concord_ashlar"), 4.5)?,
         })
     }
 }

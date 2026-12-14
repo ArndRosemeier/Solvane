@@ -17,7 +17,7 @@ const PANEL: (f32, f32) = (860.0, 740.0);
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Live {
     pub fps: f32,
-    /// The render scale Engine draws at now (the automatic resolution moves it).
+    /// The render scale Engine draws at now (automatic quality adjusts it).
     pub drawn_scale: f32,
     /// The window in pixels.
     pub window: (u32, u32),
@@ -221,7 +221,7 @@ impl OptionsUi {
                     "opt_target",
                     right,
                     top,
-                    "Automatic resolution: hold",
+                    "Automatic quality: hold",
                     &["Off", "30", "60", "90", "120", "144"],
                     &mut t,
                 ) {
@@ -230,12 +230,12 @@ impl OptionsUi {
                 note(
                     right,
                     top + 62.0,
-                    "Lowers the render scale (then detail) when",
+                    "Adjusts render scale, texture resolution",
                 );
                 note(
                     right,
                     top + 80.0,
-                    "the frame rate drops; raises it again after.",
+                    "and detail to hold your target frame rate.",
                 );
                 let mut m = g.min_render_scale;
                 if ui.slider(

@@ -179,8 +179,7 @@ impl DungeonProps {
                 }
             } else {
                 if !files.contains_key(&look.file) {
-                    let mesh =
-                        Model::load_with(dir.join(&look.file), dir, &EngineLimits::default())?;
+                    let mesh = crate::material_assets::mesh(dir.join(&look.file), dir)?;
                     files.insert(look.file.clone(), mesh.prepare());
                 }
                 meshes.insert(name.clone(), vec![files[&look.file].clone()]);

@@ -375,7 +375,7 @@ impl Wildlife {
         if let Some(m) = self.models.get(file) {
             return Ok(m.clone());
         }
-        let m = AnimatedModel::load_with(self.dir.join(file), &self.dir, &EngineLimits::default())?;
+        let m = crate::character::load_model(self.dir.join(file), &self.dir)?;
         let m = Arc::new(m);
         self.models.insert(file.into(), m.clone());
         Ok(m)

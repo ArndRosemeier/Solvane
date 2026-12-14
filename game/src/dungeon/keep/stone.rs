@@ -30,7 +30,10 @@ pub(super) struct Builder {
 impl Builder {
     pub(super) fn new(origin: Vec3) -> EngineResult<Self> {
         Ok(Self {
-            stone: TextureLayer::load(crate::land::textures_dir().join("concord_face"), 1.4)?,
+            stone: crate::material_assets::layer(
+                crate::land::textures_dir().join("concord_face"),
+                1.4,
+            )?,
             origin,
             pieces: vec![],
             solids: vec![],

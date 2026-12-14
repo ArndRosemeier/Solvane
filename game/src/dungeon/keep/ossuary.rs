@@ -159,7 +159,7 @@ pub(super) fn build(origin: Vec3) -> EngineResult<Stone> {
     fittings.append_translated(&glow, Vec3::ZERO)?;
     let pool = still_aisle(&mut fittings)?;
     hall.mesh.append_translated(&fittings, Vec3::ZERO)?;
-    TextureLayer::load(crate::land::textures_dir().join("concord_face"), 1.4)?
+    crate::material_assets::layer(crate::land::textures_dir().join("concord_face"), 1.4)?
         .apply_triplanar(&mut hall.mesh)?;
     hall.mesh.set_growth(Growth {
         moss: 0.22,

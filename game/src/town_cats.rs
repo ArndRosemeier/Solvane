@@ -113,11 +113,7 @@ impl TownCats {
         for coat in &file.coats {
             let path = root.join("..").join(&coat.file);
             let dir = path.parent().unwrap_or(root).to_path_buf();
-            models.push(Arc::new(AnimatedModel::load_with(
-                &path,
-                &dir,
-                &EngineLimits::default(),
-            )?));
+            models.push(Arc::new(crate::character::load_model(&path, &dir)?));
         }
         Ok(TownCats {
             file,

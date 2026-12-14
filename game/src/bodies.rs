@@ -131,7 +131,7 @@ pub fn player_rig_as(
             dir.join(&file).display()
         )));
     }
-    let mut model = AnimatedModel::load_with(dir.join(&file), &dir, &EngineLimits::default())?;
+    let mut model = crate::character::load_model(dir.join(&file), &dir)?;
     let kind = "metahuman";
     crate::portrait::prepare(&mut model, character.map(|(base, _)| &base.portrait));
     crate::portrait::refine_eyes(&mut model)?;
@@ -775,7 +775,7 @@ impl CreatureModels {
             let ml = &looks.models[id];
             let path = ml.path(id, dir, licensed);
             let root = if ml.file.is_some() { licensed } else { dir };
-            AnimatedModel::load_with(&path, root, &EngineLimits::default())
+            crate::character::load_model(&path, root)
         };
         let workers = std::thread::available_parallelism()
             .map_or(4, |n| n.get())

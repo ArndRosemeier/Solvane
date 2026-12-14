@@ -420,7 +420,7 @@ pub fn ground_layers(
     let sets = palette
         .sets
         .iter()
-        .map(|s| TextureLayer::load(dir.join(&s.set), s.tile_m))
+        .map(|s| crate::material_assets::layer(dir.join(&s.set), s.tile_m))
         .collect::<EngineResult<Vec<_>>>()?;
     let mut layers = GroundLayers::new(sets)?;
     for (i, s) in palette.sets.iter().enumerate() {
@@ -1006,7 +1006,11 @@ impl Looks {
         ] {
             layers.insert(
                 name.to_string(),
-                (TextureLayer::load(dir.join(folder), tile)?, tile, rough),
+                (
+                    crate::material_assets::layer(dir.join(folder), tile)?,
+                    tile,
+                    rough,
+                ),
             );
         }
         Ok(Self { layers })
@@ -1411,7 +1415,7 @@ fn generate_models() -> EngineResult<ModelSets> {
         ("marble_drum", "pockets/prop_concord_column_drum.glb", 0.37),
         ("marble_base", "pockets/prop_concord_column_base.glb", 0.56),
     ] {
-        let mesh = Model::load_with(props.join(rel), &props, &EngineLimits::default())?;
+        let mesh = crate::material_assets::mesh(props.join(rel), &props)?;
         let height = mesh.bounds().map_or(2.0, |b| b.1.y);
         out.push((
             name.to_string(),

@@ -387,7 +387,7 @@ impl Closet {
                     )));
                 }
             }
-            let mut model = AnimatedModel::load_with(&glb, &self.dir, &EngineLimits::default())?;
+            let mut model = crate::character::load_model(&glb, &self.dir)?;
             if let Some(fit) = self.fit {
                 fit.apply(&mut model, true);
             }

@@ -47,7 +47,7 @@ fn braid(u: f32, v: f32) -> f32 {
 }
 
 fn bake(f: Finish, dyes: Option<([u8; 3], [u8; 3])>) -> Tile {
-    const N: u32 = 512;
+    const N: u32 = crate::character::CHARACTER_MAP_MAX;
     let mut colour = Vec::with_capacity((N * N * 4) as usize);
     let mut orm = Vec::with_capacity((N * N * 4) as usize);
     for j in 0..N {
