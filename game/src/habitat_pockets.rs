@@ -29,8 +29,8 @@ use solvane_areas::Piece;
 use crate::land::{add_box, Looks, Models, WallSet};
 use crate::pockets::PocketAssets;
 
-/// All 9 newly staged habitat/camp `.glb` props plus the 3 gnoll camp-stage
-/// `.glb`s reused by watch posts and waycamps (paths relative to
+/// The habitat and camp `.glb` props, the 3 gnoll camp-stage `.glb`s and the
+/// caravan camp's own (paths relative to
 /// `game/assets/props`).
 pub const HABITAT_PROP_FILES: &[(&str, &str)] = &[
     ("campfire_ring", "pockets/prop_campfire_ring.glb"),
@@ -45,6 +45,13 @@ pub const HABITAT_PROP_FILES: &[(&str, &str)] = &[
     ("gnoll_scaffold", "gnoll/scaffold.glb"),
     ("gnoll_brazier", "gnoll/brazier.glb"),
     ("gnoll_banner", "gnoll/banner.glb"),
+    // The caravan camp of the Nomad Caravan Oasis (encampment.rs).
+    ("orc_yurt", "camps/prop_orc_yurt.glb"),
+    ("hide_rug", "camps/prop_hide_rug.glb"),
+    ("pelt", "camps/prop_pelt.glb"),
+    ("firewood_heap", "camps/prop_firewood_heap.glb"),
+    ("cook_spit", "camps/prop_cook_spit.glb"),
+    ("caravan_cart", "camps/prop_caravan_cart.glb"),
 ];
 
 /// Any habitat/camp `.glb` prop missing under `game_root/assets/props`.
@@ -781,8 +788,15 @@ struct RegionLook<'a> {
     rock_family: RockFamily,
 }
 
-fn region_look<'a>(c: &'a Continent, x: f32, z: f32) -> RegionLook<'a> {
-    let ri = c.scatter_region(x, z);
+/// The look of the pocket's own map region (`pk.region`), so a pocket near a
+/// border keeps the stone and trees of the region it belongs to.
+fn region_look<'a>(c: &'a Continent, pk: &ResolvedHabitatPocket) -> RegionLook<'a> {
+    let ri = c
+        .map
+        .regions
+        .iter()
+        .position(|r| r.id == pk.region)
+        .expect("a pocket's region is one of the map's regions");
     let region_id = c.map.regions[ri].id.as_str();
     let look = &c.map.regions[ri].look;
     let recipe = c
@@ -1054,7 +1068,7 @@ fn populate_one(
     tile: &mut Tile,
 ) {
     let mut rng = Rng::new(pk.seed as u64 ^ 0x5EED_4AB1);
-    let rl = region_look(c, pk.at[0], pk.at[1]);
+    let rl = region_look(c, pk);
     let r = pk.radius_m.max(3.0);
     let camp_blocked = |x: f32, z: f32| camps.is_some_and(|cg| cg.clear(x, z));
     let camp_blocked_r = |x: f32, z: f32, pad: f32| {

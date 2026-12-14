@@ -32,6 +32,9 @@ use std::sync::Arc;
 /// but never turn on it, chase it or strike back (for testing attacks).
 /// Its pets count as unnoticed too.
 pub const UNNOTICED_TAG: &str = "unnoticed";
+/// How far a sitting unit may drift (m) before it counts as moving: a body
+/// standing on a slope settles by a little every frame.
+const SIT_DRIFT_M: f32 = 0.12;
 
 pub mod mirror;
 mod pet_orders;
@@ -282,6 +285,9 @@ pub struct Unit {
     ready_at: BTreeMap<String, f32>,
     /// Mutate only via Fight::toggle_meditation and activity interrupts.
     meditating: bool,
+    /// Where the unit sat down: meditation ends only on leaving it, not on the
+    /// standing body's small settling.
+    sat_at: Pos,
     /// Earliest next action after an instant release or failed feign.
     locked_until: f32,
     cast: Option<Cast>,
@@ -749,8 +755,10 @@ impl<'r> Fight<'r> {
     pub fn set_pos(&mut self, id: UnitId, pos: Pos) {
         if pos.iter().all(|v| v.is_finite()) {
             let u = &mut self.units[id];
+            let (dx, dz) = (pos[0] - u.sat_at[0], pos[2] - u.sat_at[2]);
             if u.meditating
-                && (pos[0] != u.pos[0] || pos[2] != u.pos[2] || (pos[1] - u.pos[1]).abs() > 0.01)
+                && (dx * dx + dz * dz > SIT_DRIFT_M * SIT_DRIFT_M
+                    || (pos[1] - u.sat_at[1]).abs() > SIT_DRIFT_M)
             {
                 u.meditating = false;
             }
@@ -769,6 +777,9 @@ impl<'r> Fight<'r> {
             && u.uses_reserves()
             && self.t + 1e-4 >= u.locked_until;
         self.units[id].meditating = on;
+        if on {
+            self.units[id].sat_at = self.units[id].pos;
+        }
         on
     }
 
@@ -1038,6 +1049,7 @@ impl<'r> Fight<'r> {
             statuses: Vec::new(),
             ready_at: BTreeMap::new(),
             meditating: false,
+            sat_at: pos,
             locked_until: 0.0,
             cast: None,
             swing_ready: 0.0,

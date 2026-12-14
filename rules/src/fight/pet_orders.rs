@@ -18,6 +18,8 @@ pub enum PetCommand {
     Stay,
     Follow,
     Stance(PetStance),
+    /// Send the pet away: a summon vanishes, a charmed mob is let go.
+    Dismiss,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -81,8 +83,16 @@ impl Fight<'_> {
         let Some(pet) = self.pet_of(owner) else {
             return false;
         };
+        if command == PetCommand::Dismiss {
+            let name = self.units[pet].sheet.name.clone();
+            self.dismiss_pet(pet);
+            self.units[owner].pet = None;
+            self.say(|| format!("{name} is dismissed"));
+            return true;
+        }
         let mut orders = self.units[pet].orders;
         match command {
+            PetCommand::Dismiss => unreachable!("handled above"),
             PetCommand::Attack => {
                 let Some((_, target)) = self.pet_attack_pair(owner) else {
                     return false;

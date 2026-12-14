@@ -90,7 +90,9 @@ pub struct PieceSpec {
     /// on other pieces.
     #[serde(default)]
     pub on: On,
-    /// Texture look (`data/looks` stone set), e.g. `concord_block`.
+    /// Texture look (`data/looks` stone set), e.g. `concord_block`. Every
+    /// masonry piece needs one; a prop brings its own baked materials.
+    #[serde(default)]
     pub look: String,
     /// The look from afar, if it differs.
     #[serde(default)]
@@ -103,6 +105,10 @@ pub struct PieceSpec {
     /// Moss, lichen, stains (0..1).
     #[serde(default)]
     pub growth: Option<[f32; 3]>,
+    /// The piece glows at night like a lit window (emission, 0..10; the
+    /// glow comes on as the day goes): a lighthouse's lantern glass.
+    #[serde(default)]
+    pub night_glow: Option<f32>,
     /// Players and mobs cannot pass it (default true).
     #[serde(default = "yes")]
     pub solid: bool,
@@ -158,6 +164,20 @@ pub enum Shape {
         run: f32,
         steps: u32,
     },
+    /// A built model (an AssetGenerator `.glb` under the game's
+    /// `assets/props`): a portcullis, a brazier, a toll barrier. `size` is its
+    /// box at scale 1 (x across, y up, z along), for the ground under it and
+    /// its solid.
+    Prop {
+        file: String,
+        size: [f32; 3],
+        #[serde(default = "unit")]
+        scale: f32,
+    },
+}
+
+fn unit() -> f32 {
+    1.0
 }
 
 /// A tower's top cut: `low` to `high` m, the high side toward `toward_deg`
@@ -171,6 +191,19 @@ pub struct ShearSpec {
     pub toward_deg: f32,
     #[serde(default)]
     pub ragged: f32,
+    /// A clean cut fused to glass (a spell's cut): its colour and glow.
+    #[serde(default)]
+    pub glaze: Option<GlazeSpec>,
+}
+
+/// A glassy skin over a clean shear cut.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct GlazeSpec {
+    pub color: [u8; 3],
+    /// Glow (emission, 0..10), always on.
+    #[serde(default)]
+    pub emission: f32,
 }
 
 /// Masonry settings that differ from Engine's defaults.
@@ -202,6 +235,7 @@ impl Shape {
                 [size[0] * 0.5, size[2] * 0.5]
             }
             Shape::Stair { width, run, .. } => [width * 0.5, run * 0.5],
+            Shape::Prop { size, scale, .. } => [size[0] * scale * 0.5, size[2] * scale * 0.5],
         }
     }
 
@@ -352,6 +386,12 @@ fn check_piece(place: &str, i: usize, p: &PieceSpec) -> Result<(), AreaError> {
                 if !(s.low >= 0.3 && s.high >= s.low && s.low <= *height && s.ragged >= 0.0) {
                     return bad("shear inside the tower");
                 }
+                if s.glaze
+                    .as_ref()
+                    .is_some_and(|g| s.ragged != 0.0 || !(0.0..=10.0).contains(&g.emission))
+                {
+                    return bad("a glaze only on a clean cut (ragged 0), emission 0 to 10");
+                }
             }
         }
         Shape::Block { size } | Shape::Arch { size } | Shape::Gate { size, .. } => {
@@ -389,6 +429,28 @@ fn check_piece(place: &str, i: usize, p: &PieceSpec) -> Result<(), AreaError> {
                 return bad("stair width 0.8 m and more, rise, run and steps");
             }
         }
+        Shape::Prop { file, size, scale } => {
+            if !(file.ends_with(".glb")
+                && !file.starts_with('/')
+                && !file.split('/').any(|part| part == ".." || part.is_empty()))
+            {
+                return bad("prop file: a .glb path under assets/props");
+            }
+            if !(finite(size) && size.iter().all(|v| *v > 0.01 && *v <= 64.0))
+                || !(0.1..=20.0).contains(scale)
+            {
+                return bad("prop size 0.01 to 64 m, scale 0.1 to 20");
+            }
+        }
+    }
+    let masonry = !matches!(p.shape, Shape::Prop { .. });
+    if masonry == p.look.is_empty() {
+        return bad("a masonry piece needs a look, a prop has none");
+    }
+    if p.night_glow
+        .is_some_and(|g| !(0.0..=10.0).contains(&g) || !masonry)
+    {
+        return bad("night_glow 0 to 10, on masonry");
     }
     if !(finite(&[p.y, p.sink_m, p.yaw_deg, p.tilt_deg[0], p.tilt_deg[1]]) && p.sink_m >= 0.0) {
         return bad("y, sink_m, yaw and tilt finite, sink_m not below 0");

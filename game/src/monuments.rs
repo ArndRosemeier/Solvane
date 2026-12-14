@@ -7,7 +7,9 @@
 use crate::land::Looks;
 use engine::prelude::*;
 use engine::solids::Solid;
-use solvane_areas::monuments::{MasonrySpec, MonumentPlan, PlacedPiece, Shape};
+use solvane_areas::monuments::{
+    GlazeSpec, MasonrySpec, MonumentPlan, PlacedPiece, Shape, ShearSpec,
+};
 
 /// A monument ready to stream: its middle (which tile spawns it), its
 /// textured meshes where they stand, and what stops walkers.
@@ -93,9 +95,73 @@ pub fn piece_mesh(p: &PlacedPiece) -> EngineResult<(Mesh, Vec<(Place, Vec3)>)> {
             run,
             steps,
         } => Architecture::stair(*width, *rise, *run, *steps, &m, seed)?,
+        Shape::Prop { .. } => {
+            return Err(EngineError::InvalidValue(
+                "a prop is a model, not masonry (monuments::build loads it)".into(),
+            ))
+        }
     };
     let solids = built.solids().to_vec();
     Ok((built.into_mesh(), solids))
+}
+
+/// The glass skin over a tower's clean shear cut: a fan over the cut plane
+/// (the plane `Tower::top_at` cuts along), a hair above it and inside the
+/// rim, so the cut stone reads as fused glass.
+pub fn glaze_mesh(
+    radius: [f32; 2],
+    height: f32,
+    s: &ShearSpec,
+    glaze: &GlazeSpec,
+) -> EngineResult<Mesh> {
+    const SIDES: usize = 48;
+    let (sin_t, cos_t) = s.toward_deg.to_radians().sin_cos();
+    let mid = (s.low + s.high) * 0.5;
+    let radius_at = |y: f32| {
+        let t = (y / height).clamp(0.0, 1.0);
+        radius[0] + (radius[1] - radius[0]) * t
+    };
+    let plane = |x: f32, z: f32| {
+        (mid + (s.high - s.low) * 0.5 * (x * sin_t + z * cos_t) / radius[0]).min(height)
+    };
+    let lift = 0.03;
+    let mut mesh = Mesh::new();
+    let centre = mesh.add_point(Vec3::new(0.0, plane(0.0, 0.0) + lift, 0.0))?;
+    let mut rim = Vec::with_capacity(SIDES);
+    for i in 0..SIDES {
+        let a = i as f32 / SIDES as f32 * std::f32::consts::TAU;
+        let (sa, ca) = a.sin_cos();
+        // The rim's height and its radius there depend on each other on a
+        // tapering tower: a few rounds settle it.
+        let mut y = mid;
+        let mut r = radius_at(y);
+        for _ in 0..4 {
+            r = radius_at(y) * 0.985;
+            y = plane(r * sa, r * ca);
+        }
+        rim.push(mesh.add_point(Vec3::new(r * sa, y + lift, r * ca))?);
+    }
+    for i in 0..SIDES {
+        mesh.add_triangle(centre, rim[i], rim[(i + 1) % SIDES])?;
+    }
+    let [r, g, b] = glaze.color;
+    mesh.paint_all(rgb(r, g, b));
+    mesh.set_surface_material(SurfaceMaterial {
+        roughness: 0.06,
+        metallic: 0.2,
+        emission: glaze.emission,
+        ..SurfaceMaterial::DEFAULT
+    });
+    Ok(mesh)
+}
+
+/// Where a piece stands: its foot, turn and lean.
+fn piece_place(p: &PlacedPiece) -> Place {
+    let [x, y, z] = p.foot;
+    Place::new(x, y, z)
+        .with_yaw_deg(p.yaw_deg)
+        .with_pitch_deg(p.spec.tilt_deg[0])
+        .with_roll_deg(p.spec.tilt_deg[1])
 }
 
 /// Build every planned monument (on the loading thread: masonry is a few
@@ -107,6 +173,22 @@ pub fn build(plan: &MonumentPlan, looks: &Looks) -> EngineResult<Vec<BuiltMonume
         let mut solids = vec![];
         let mut lamps = vec![];
         for p in &m.pieces {
+            if let Shape::Prop { file, size, scale } = &p.spec.shape {
+                let place = piece_place(p).with_scale(*scale);
+                let root = crate::pockets::props_dir();
+                for part in crate::pockets::scene_prop_meshes(&root.join(file), &root, file)? {
+                    meshes.push((part, place));
+                }
+                if p.spec.solid {
+                    let half = Vec3::from(*size) * *scale * 0.5;
+                    let [x, y, z] = p.foot;
+                    let s = Solid::cuboid(Vec3::new(x, y + half.y, z), half, p.yaw_deg);
+                    if s.is_valid() {
+                        solids.push(s);
+                    }
+                }
+                continue;
+            }
             for look in [Some(&p.spec.look), p.spec.far_look.as_ref()]
                 .into_iter()
                 .flatten()
@@ -120,6 +202,17 @@ pub fn build(plan: &MonumentPlan, looks: &Looks) -> EngineResult<Vec<BuiltMonume
             }
             let (mesh, local_solids) = piece_mesh(p)?;
             let mut mesh = looks.finish(mesh, &p.spec.look)?;
+            if let Some(glow) = p.spec.night_glow {
+                // Lit like the towns' windows: on as the day goes.
+                mesh.set_surface_material(
+                    SurfaceMaterial {
+                        roughness: 0.3,
+                        emission: glow,
+                        ..SurfaceMaterial::DEFAULT
+                    }
+                    .on_glow_channel(engine::settlement::draw::NIGHT_WINDOW_GLOW_CHANNEL),
+                );
+            }
             if let Some([moss, lichen, stains]) = p.spec.growth {
                 mesh.set_growth(Growth {
                     moss,
@@ -128,10 +221,7 @@ pub fn build(plan: &MonumentPlan, looks: &Looks) -> EngineResult<Vec<BuiltMonume
                 })?;
             }
             let [x, y, z] = p.foot;
-            let mut place = Place::new(x, y, z)
-                .with_yaw_deg(p.yaw_deg)
-                .with_pitch_deg(p.spec.tilt_deg[0])
-                .with_roll_deg(p.spec.tilt_deg[1]);
+            let mut place = piece_place(p);
             if let Some([r, g, b]) = p.spec.tint {
                 place = place.with_tint(rgb(r, g, b));
             }
@@ -154,6 +244,16 @@ pub fn build(plan: &MonumentPlan, looks: &Looks) -> EngineResult<Vec<BuiltMonume
                     l.range_m,
                 ));
             }
+            if let Shape::Tower {
+                radius,
+                height,
+                shear: Some(shear),
+            } = &p.spec.shape
+            {
+                if let Some(glaze) = &shear.glaze {
+                    meshes.push((glaze_mesh(*radius, *height, shear, glaze)?, piece_place(p)));
+                }
+            }
             meshes.push((mesh, place));
         }
         out.push(BuiltMonument {
@@ -170,4 +270,53 @@ pub fn build(plan: &MonumentPlan, looks: &Looks) -> EngineResult<Vec<BuiltMonume
         });
     }
     Ok(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use solvane_areas::monuments::{GlazeSpec, ShearSpec};
+
+    #[test]
+    fn a_glaze_lies_on_the_cut_inside_the_rim() {
+        let shear = ShearSpec {
+            low: 24.0,
+            high: 43.0,
+            toward_deg: 180.0,
+            ragged: 0.0,
+            glaze: None,
+        };
+        let glaze = GlazeSpec {
+            color: [136, 112, 214],
+            emission: 0.8,
+        };
+        let mesh = super::glaze_mesh([6.4, 3.6], 58.0, &shear, &glaze).unwrap();
+        assert!(mesh.face_count() > 30);
+        let (lo, hi) = mesh.bounds().unwrap();
+        // Between the cut's low and high side, a hair above it.
+        assert!(lo.y >= 24.0 && hi.y <= 43.1, "{lo} {hi}");
+        // Inside the tower where the cut crosses it (radius 6.4 at the foot).
+        let r = 6.4 + (3.6 - 6.4) * 24.0 / 58.0;
+        assert!(lo.x > -r && hi.x < r && lo.z > -r && hi.z < r, "{lo} {hi}");
+    }
+
+    use solvane_areas::monuments::{MonumentsFile, Shape};
+
+    #[test]
+    fn every_monument_prop_is_a_model_in_the_game() {
+        let path = crate::game_root().join("../data/world/veridia/monuments.json");
+        let file: MonumentsFile =
+            serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+        let root = crate::pockets::props_dir();
+        for m in &file.monuments {
+            for p in &m.pieces {
+                if let Shape::Prop { file, .. } = &p.shape {
+                    assert!(
+                        root.join(file).is_file(),
+                        "monument {}: no prop {file}",
+                        m.place
+                    );
+                }
+            }
+        }
+    }
 }
