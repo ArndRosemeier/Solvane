@@ -67,14 +67,14 @@
       "costs": [
         {
           "resource": "mana",
-          "starter_amount": 12,
-          "amount": 18
+          "starter_amount": 5,
+          "amount": 8
         }
       ],
       "effects": {
         "damage": {
           "amount": {
-            "weapon": 1.35
+            "weapon": 0.608
           },
           "type": "shadow",
           "lifesteal": 0.75

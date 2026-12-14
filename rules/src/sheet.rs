@@ -518,7 +518,17 @@ impl Rules {
             behaviour: cl.behaviour.clone(),
             threat_mult: 1.0 + stat(S::ThreatPct) / 100.0,
             rank: None,
-            passives: gear.passives.clone(),
+            passives: gear
+                .passives
+                .iter()
+                .cloned()
+                .chain(
+                    cl.passives
+                        .iter()
+                        .filter(|p| p.level <= level)
+                        .map(|p| p.status.clone()),
+                )
+                .collect(),
             power: Power::default(),
             augments: BTreeMap::new(),
             pet_boons: BTreeMap::new(),
