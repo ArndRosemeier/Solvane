@@ -4734,6 +4734,7 @@ fn prepare_play(
         let back = host.player(who).is_some_and(|p| p.forward < 0.0);
         let me_unit = host.fight().unit(my_unit);
         let (in_fight, dead) = (me_unit.engaged(), !me_unit.alive());
+        let me_meditating = me_unit.meditating();
         if faction_demo {
             world.check("the starter remains alive and out of combat", !in_fight && !dead);
             let id = if forest_start { "oakhaven_militia" } else { "valenport_guard" };
@@ -4819,6 +4820,7 @@ fn prepare_play(
                 under: state.head_under,
             },
             bodies::OnWall::of(&state),
+            me_meditating,
         )?;
 
         parts.mark(world, "reports");
