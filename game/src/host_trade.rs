@@ -34,9 +34,17 @@ pub const TRADE_M: f32 = super::TALK_M + 1.5;
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub enum TradeOp {
     /// Buy `count` of ware `ware` (its index on the table).
-    Buy { vendor: String, ware: u32, count: u32 },
+    Buy {
+        vendor: String,
+        ware: u32,
+        count: u32,
+    },
     /// Sell `count` of the stack at `from`.
-    Sell { vendor: String, from: Loc, count: u32 },
+    Sell {
+        vendor: String,
+        from: Loc,
+        count: u32,
+    },
     /// Buy back entry `index` of the player's buy-back list.
     BuyBack { vendor: String, index: u32 },
     /// Mend one thing, or everything worn (`None`).
@@ -163,14 +171,20 @@ impl Host {
         let standing = person.faction.as_deref().map(|f| self.standing_of(who, f));
         let m = self.rules.trade_mod(standing, &p.kit.race).ok_or_else(|| {
             let mut line = format!("{} will not trade with you", person.name);
-            if let Some(dealer) = book.people_of(&person.town).find(|p| p.independent_merchant()) {
+            if let Some(dealer) = book
+                .people_of(&person.town)
+                .find(|p| p.independent_merchant())
+            {
                 line.push_str(&format!(". Try {} at the market.", dealer.name));
             }
             line
         })?;
         let standing = person.faction.as_deref().zip(standing).map(|(f, s)| {
             let tier = self.rules.tier_of(s);
-            let name = self.rules.faction(f).map_or(f.to_string(), |d| d.name.clone());
+            let name = self
+                .rules
+                .faction(f)
+                .map_or(f.to_string(), |d| d.name.clone());
             (tier.id.clone(), format!("{name} {}", tier.consider))
         });
         Ok(Counter {
@@ -184,7 +198,11 @@ impl Host {
     /// `vendor`'s table today (laid out the first time it is asked for each day).
     pub fn stall(&mut self, vendor: &str) -> Option<&Stall> {
         let day = self.trade_day();
-        let fresh = self.trading.stalls.get(vendor).is_some_and(|s| s.day == day);
+        let fresh = self
+            .trading
+            .stalls
+            .get(vendor)
+            .is_some_and(|s| s.day == day);
         if !fresh {
             let p = self.quests()?.person(vendor)?.clone();
             let trade = p.trade.as_deref()?;
@@ -249,7 +267,11 @@ impl Host {
         let rules = self.rules;
         let level = self.players.get(&who).map_or(1, |p| p.kit.level);
         let (item_op, said, after) = match &op {
-            TradeOp::Buy { vendor, ware, count } => {
+            TradeOp::Buy {
+                vendor,
+                ware,
+                count,
+            } => {
                 let Some(stall) = self.stall(vendor) else {
                     return self.trade_refused(who, "There is nothing for sale".into());
                 };
@@ -453,7 +475,10 @@ mod tests {
         );
         let paid = start - coin(&h, me);
         assert!(paid > 0, "buying costs coin");
-        let name = h.stall_now("odran_flint").unwrap().wares[0].thing.name().to_string();
+        let name = h.stall_now("odran_flint").unwrap().wares[0]
+            .thing
+            .name()
+            .to_string();
         assert_eq!(h.stall_now("odran_flint").unwrap().wares[0].left, Some(0));
         let at = (h.inventory(me).unwrap().cells().into_iter())
             .find(|(_, s)| s.is_some_and(|s| s.thing.name() == name))
@@ -479,7 +504,10 @@ mod tests {
             }),
         );
         let got = coin(&h, me) - before;
-        assert!(got > 0 && got < paid, "sold for less than it cost: {got} of {paid}");
+        assert!(
+            got > 0 && got < paid,
+            "sold for less than it cost: {got} of {paid}"
+        );
         assert_eq!(h.buyback(me).len(), 1);
         h.apply_intent(
             me,
@@ -493,7 +521,9 @@ mod tests {
         assert_eq!(h.stall_now("odran_flint").unwrap().wares.len(), wares);
         let ev: Vec<Event> = h.take_events().into_iter().map(|e| e.event).collect();
         assert_eq!(
-            ev.iter().filter(|e| matches!(e, Event::Traded { .. })).count(),
+            ev.iter()
+                .filter(|e| matches!(e, Event::Traded { .. }))
+                .count(),
             3
         );
         assert!(ev.iter().any(|e| matches!(e, Event::TradeRefused { .. })));

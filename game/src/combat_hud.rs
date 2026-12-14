@@ -502,7 +502,10 @@ impl CombatHud {
                         lines: &[
                             ("Sit: health and reserves recover 50% faster.", "quiet"),
                             ("Moving, casting or fighting ends it.", "quiet"),
-                            (&format!("Click, press {} or type /sit", input.sit_key), "quiet"),
+                            (
+                                &format!("Click, press {} or type /sit", input.sit_key),
+                                "quiet",
+                            ),
                         ],
                         width: 280.0,
                     },
@@ -588,11 +591,16 @@ impl CombatHud {
                         label: LabelSide::Hidden,
                     },
                 );
-                let panel = Rect::from_min_max(pos2(113., centre - 39.), pos2(row.max.x, centre + 39.));
+                let panel =
+                    Rect::from_min_max(pos2(113., centre - 39.), pos2(row.max.x, centre + 39.));
                 ui.glass_panel(panel, [8.; 4]);
                 let left = |dy| pos2(panel.min.x + 10., centre + dy);
                 let right = |dy| pos2(panel.max.x - 10., centre + dy);
-                let accent = ui.skin().color(if selected || hit.hovered || face.hovered { "frost" } else { "brass_hi" });
+                let accent = ui.skin().color(if selected || hit.hovered || face.hovered {
+                    "frost"
+                } else {
+                    "brass_hi"
+                });
                 // A companion's orders button takes the top right corner.
                 let room = panel.width() - if m.companion { 46. } else { 20. };
                 let name = if ui.text_width(&m.name, "name") <= room {
@@ -600,14 +608,18 @@ impl CombatHud {
                 } else {
                     let mut short: String = m.name.chars().take(32).collect();
                     while ui.text_width(&short, "name") > room - 16. {
-                        if short.pop().is_none() { break; }
+                        if short.pop().is_none() {
+                            break;
+                        }
                     }
                     short.push_str("...");
                     short
                 };
                 ui.label_colored(left(-26.), Align2::LEFT_CENTER, &name, "name", accent);
                 ui.label(left(-9.), Align2::LEFT_CENTER, &m.subtitle, "small");
-                let health = if m.dead { "Fallen".to_string() } else {
+                let health = if m.dead {
+                    "Fallen".to_string()
+                } else {
                     format!("{:.0} / {:.0}", hp.ceil(), max_hp.ceil())
                 };
                 let red = ui.skin().color("health_hi");
@@ -644,7 +656,10 @@ impl CombatHud {
                                 &Tooltip {
                                     title: &m.name,
                                     title_color: None,
-                                    lines: &[("Orders, details and parting ways.", "tip"), ("Right-click the frame works too.", "tip")],
+                                    lines: &[
+                                        ("Orders, details and parting ways.", "tip"),
+                                        ("Right-click the frame works too.", "tip"),
+                                    ],
                                     width: 250.,
                                 },
                             );
@@ -676,8 +691,20 @@ impl CombatHud {
                 );
                 let dim = ui.skin().color("text_dim");
                 let left = |dy| pos2(113. + 10., centre + dy);
-                ui.label_colored(left(-18.), Align2::LEFT_CENTER, &a.name, "name", fade(dim, 0.8));
-                ui.label_colored(left(0.), Align2::LEFT_CENTER, &a.subtitle, "small", fade(dim, 0.8));
+                ui.label_colored(
+                    left(-18.),
+                    Align2::LEFT_CENTER,
+                    &a.name,
+                    "name",
+                    fade(dim, 0.8),
+                );
+                ui.label_colored(
+                    left(0.),
+                    Align2::LEFT_CENTER,
+                    &a.subtitle,
+                    "small",
+                    fade(dim, 0.8),
+                );
                 let s = a.returns_in_s.max(0.).ceil() as u32;
                 let back = format!("Fell · back in {}m {:02}s", s / 60, s % 60);
                 ui.label_colored(left(18.), Align2::LEFT_CENTER, &back, "small", dim);

@@ -244,13 +244,7 @@ impl BarUi {
         out
     }
 
-    fn screen(
-        &mut self,
-        ui: &SkinUi,
-        v: &BarView,
-        now: f32,
-        out: &mut Vec<Intent>,
-    ) {
+    fn screen(&mut self, ui: &SkinUi, v: &BarView, now: f32, out: &mut Vec<Intent>) {
         let size = ui.size();
         let lay = Layout::new(size);
         let dt = (now - self.last_t).clamp(0.0, 0.1);

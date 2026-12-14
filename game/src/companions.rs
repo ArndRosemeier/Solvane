@@ -201,7 +201,12 @@ impl Roster {
     pub fn away(&self, played: f64) -> Vec<(&CharacterSave, f64)> {
         let mut away: Vec<_> = (self.people.iter())
             .filter(|p| p.started.is_none())
-            .filter_map(|p| p.save.return_at.filter(|&t| t > played).map(|t| (&p.save, t - played)))
+            .filter_map(|p| {
+                p.save
+                    .return_at
+                    .filter(|&t| t > played)
+                    .map(|t| (&p.save, t - played))
+            })
             .collect();
         away.sort_by(|a, b| a.1.total_cmp(&b.1));
         away
@@ -209,10 +214,19 @@ impl Roster {
 
     /// What happens if `name` falls, in two short lines (orders panel).
     pub fn falls(&self, name: &str, delay: u32) -> Option<[String; 2]> {
-        let p = self.people.iter().find(|p| p.save.name == name && p.started.is_some())?;
+        let p = self
+            .people
+            .iter()
+            .find(|p| p.save.name == name && p.started.is_some())?;
         Some([
-            format!("If they fall, they go home and return at level {}", p.spawn.level),
-            format!("after {} min of play, without earned XP or gear.", delay / 60),
+            format!(
+                "If they fall, they go home and return at level {}",
+                p.spawn.level
+            ),
+            format!(
+                "after {} min of play, without earned XP or gear.",
+                delay / 60
+            ),
         ])
     }
 
@@ -221,7 +235,10 @@ impl Roster {
         if let Some(p) = self.people.iter_mut().find(|p| p.save.name == name) {
             p.started = None;
         }
-        if self.pending.is_some_and(|(i, ..)| self.people[i].save.name == name) {
+        if self
+            .pending
+            .is_some_and(|(i, ..)| self.people[i].save.name == name)
+        {
             self.pending = None;
         }
     }
@@ -433,7 +450,10 @@ impl Roster {
                 return Some(MenuPick::Recruit);
             }
             caption(242., "Nearby kills share XP. We can level together.");
-            caption(274., "The ... on my party frame gives orders. Parting keeps my progress.");
+            caption(
+                274.,
+                "The ... on my party frame gives orders. Parting keeps my progress.",
+            );
             caption(
                 306.,
                 &format!(
@@ -442,7 +462,10 @@ impl Roster {
                     party_rules.companion_return_s / 60
                 ),
             );
-            caption(338., "I lose my earned XP and return with my starting gear.");
+            caption(
+                338.,
+                "I lose my earned XP and return with my starting gear.",
+            );
         }
         None
     }

@@ -8,14 +8,14 @@
 use crate::host::Event;
 use crate::intent::{Intent, PlayerId};
 use crate::item_view::{rarity_name, rarity_rgb, rune_effect, rune_price};
+use crate::spell_card::{self, PetInfo};
+use crate::spell_text::{ability_details, costs, num, AbilityDetails};
 use engine::egui::{pos2, vec2, Align2, Color32, Pos2, Rect, Vec2};
 use engine::prelude::*;
 use engine::ui_skin::{ButtonKind, Window};
 use solvane_rules::augments::{ranks, AugmentDef, Picks, RuneBook};
 use solvane_rules::data::{Ability, Rarity, Resource};
 use solvane_rules::Rules;
-use crate::spell_card::{self, PetInfo};
-use crate::spell_text::{ability_details, costs, num, AbilityDetails};
 use std::path::{Path, PathBuf};
 
 /// A pool's name in words ("mana", "ley charge").
@@ -450,13 +450,7 @@ impl AugmentUi {
     }
 
     #[allow(clippy::too_many_arguments)]
-    fn screen(
-        &mut self,
-        ui: &SkinUi,
-        v: &BookView,
-        now: f32,
-        out: &mut Vec<Intent>,
-    ) {
+    fn screen(&mut self, ui: &SkinUi, v: &BookView, now: f32, out: &mut Vec<Intent>) {
         let rules = self.rules;
         let size = ui.size();
         let lay = Layout::new(size);
@@ -641,9 +635,9 @@ impl AugmentUi {
             &ab.name,
             "title",
         );
-        let line = new_ab
-            .as_ref()
-            .map_or("does not fit".to_string(), |a| price_line(rules, a, v.level));
+        let line = new_ab.as_ref().map_or("does not fit".to_string(), |a| {
+            price_line(rules, a, v.level)
+        });
         ui.label(
             lay.center + vec2(0.0, lay.orbit + 98.0),
             Align2::CENTER_CENTER,
@@ -954,10 +948,17 @@ impl AugmentUi {
         let key = format!(
             "{}|{:?}|{:?}|{:?}",
             ab.id,
-            self.draft.iter().map(|id| (id, v.learned.grade(id))).collect::<Vec<_>>(),
+            self.draft
+                .iter()
+                .map(|id| (id, v.learned.grade(id)))
+                .collect::<Vec<_>>(),
             (shown_ab.cast, shown_ab.costs.len()),
-            v.sheet
-                .map(|s| (s.level, s.weapon_dps.to_bits(), s.spell_power.to_bits(), s.attack_power.to_bits()))
+            v.sheet.map(|s| (
+                s.level,
+                s.weapon_dps.to_bits(),
+                s.spell_power.to_bits(),
+                s.attack_power.to_bits()
+            ))
         );
         if self.details.as_ref().is_none_or(|(k, _)| k != &key) {
             let same_ability = self.details.as_ref().is_some_and(|(_, d)| d.id == ab.id);
@@ -996,7 +997,9 @@ impl AugmentUi {
         if out.pet_info {
             if let Some(p) = d.pet.clone() {
                 // The pet as the picks being edited would make it.
-                let boon = rules.pet_boon_with(v.class, ab, &self.draft, v.learned).ok();
+                let boon = rules
+                    .pet_boon_with(v.class, ab, &self.draft, v.learned)
+                    .ok();
                 self.pet_info
                     .open(rules, &p, v.level, Some(v.class), boon.as_ref());
             }
@@ -1025,7 +1028,11 @@ impl AugmentUi {
         let r = Rect::from_center_size(pos2(size.x * 0.5, 430.0), vec2(820.0, 470.0));
         let title = format!("Change {}?", ab.name);
         if ui
-            .window(Window::titled("aug-confirm", r, &title).modal().no_close_button())
+            .window(
+                Window::titled("aug-confirm", r, &title)
+                    .modal()
+                    .no_close_button(),
+            )
             .closed
         {
             self.confirm = false;
@@ -1153,8 +1160,14 @@ mod tests {
         let smite = abs.iter().find(|a| a.id == "sun_lance_smite").unwrap();
         let fits = fitting(r, "paladin", smite);
         assert!(fits.iter().any(|d| d.id == "searing"));
-        let with =
-            with_picks(r, "paladin", smite, &["searing".into()], &RuneBook::default()).unwrap();
+        let with = with_picks(
+            r,
+            "paladin",
+            smite,
+            &["searing".into()],
+            &RuneBook::default(),
+        )
+        .unwrap();
         assert!(with.cast > smite.cast, "a priced augment adds cast time");
         assert_ne!(price_line(r, &with, 10), price_line(r, smite, 10));
         // The cleanse keeps its effect, but a stronger rune lowers the

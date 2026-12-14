@@ -15,8 +15,8 @@ mod hollow;
 pub(crate) use hollow::in_route;
 mod fittings;
 pub mod keep;
-pub mod veyn;
 pub(crate) mod sluice;
+pub mod veyn;
 mod webs;
 
 #[cfg(test)]
@@ -443,14 +443,7 @@ pub fn spawn_dungeon(
         match kind {
             LightKind::Torch => {
                 // A torch on a pole at the wall's foot, leaning into the tunnel.
-                fixtures.push((
-                    &dress.torch,
-                    p,
-                    yaw_deg,
-                    size,
-                    flicker,
-                    k % 3 == 0,
-                ));
+                fixtures.push((&dress.torch, p, yaw_deg, size, flicker, k % 3 == 0));
             }
             LightKind::Brazier => {
                 fixtures.push((

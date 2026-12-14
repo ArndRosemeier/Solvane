@@ -1,9 +1,9 @@
 //! Duskhollow's first circuit. All dimensions in metres around the map pin.
 //! Local +Z leads from Fen Road through the gate and into the yard.
+use super::fittings::boxes;
 use crate::host::{BuiltCover, Host, Mechanism};
 use engine::masonry::{Architecture, Masonry};
 use engine::prelude::*;
-use super::fittings::boxes;
 use solvane_areas::continent::Continent;
 
 pub mod access;

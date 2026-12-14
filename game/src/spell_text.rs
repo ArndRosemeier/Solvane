@@ -724,7 +724,10 @@ impl Ctx<'_> {
             ));
         }
         if e.call_ally {
-            out.push("Calls the party member you target, wherever they are in this world, to your side".into());
+            out.push(
+                "Calls the party member you target, wherever they are in this world, to your side"
+                    .into(),
+            );
         }
         if let Some(r) = e.summon_remains {
             out.push(format!(

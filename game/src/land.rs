@@ -2785,7 +2785,10 @@ impl Land {
     }
 
     fn abbey_paving(&self, x: f32, z: f32) -> f32 {
-        self.continent.as_ref().and_then(|c| c.cloister()).map_or(0., |site| site.paving(x, z))
+        self.continent
+            .as_ref()
+            .and_then(|c| c.cloister())
+            .map_or(0., |site| site.paving(x, z))
     }
 
     fn built_paving(&self, x: f32, z: f32) -> f32 {

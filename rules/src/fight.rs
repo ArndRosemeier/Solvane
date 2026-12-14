@@ -1689,7 +1689,10 @@ impl<'r> Fight<'r> {
             }),
             Condition::TargetCasting => target.is_some_and(|t| self.units[t].cast.is_some()),
             Condition::TargetCastEndsWithin { s } => target.is_some_and(|t| {
-                self.units[t].cast.as_ref().is_some_and(|c| c.ends - self.t <= *s)
+                self.units[t]
+                    .cast
+                    .as_ref()
+                    .is_some_and(|c| c.ends - self.t <= *s)
             }),
             Condition::TargetLooksAway => {
                 target.is_some_and(|t| self.units[t].target != Some(user))
@@ -2393,7 +2396,10 @@ impl<'r> Fight<'r> {
     /// for its own cooldown, and at least `cc.interrupt_lockout` seconds.
     fn lock_out(&mut self, id: UnitId, ab: &Ability) {
         let until = self.t + ab.cooldown.max(self.rules.combat.cc.interrupt_lockout);
-        let ready = self.units[id].ready_at.entry(ab.id.clone()).or_insert(until);
+        let ready = self.units[id]
+            .ready_at
+            .entry(ab.id.clone())
+            .or_insert(until);
         *ready = ready.max(until);
     }
 

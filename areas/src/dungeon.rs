@@ -23,7 +23,9 @@ mod delves;
 mod hollows;
 mod validate;
 use crate::noise::{fbm2, hash3, smoothstep, unit};
-pub use cyclic::{Beat, CyclicGraph, GraphBuilder, LinkEdge, LinkKind, Pattern, RoomNode, RoomSize};
+pub use cyclic::{
+    Beat, CyclicGraph, GraphBuilder, LinkEdge, LinkKind, Pattern, RoomNode, RoomSize,
+};
 pub use delves::{
     build_delve_checked, build_single_attempt, DelveArchetype, DelveFixture, DelvePassage,
     DelvePlan, DelveRoom, DelveSpec, DoorwayFrame, DropLip, FixtureKind, HazardKind, HazardPhase,
@@ -32,12 +34,12 @@ pub use delves::{
     PORTCULLIS_WIDTH_M,
 };
 pub use hollows::{survey, Hollow, HollowRole};
+use serde::Deserialize;
+use std::path::Path;
 pub use validate::{
     solo_can_escape, validate_geometry, validate_graph, FailureRule, SeedFailure, ValidationStage,
     CONSERVATIVE_SWIM_MPS, MAX_SUMP_SWIM_S,
 };
-use serde::Deserialize;
-use std::path::Path;
 
 /// Carved air must stand at least this high over a walkable floor (metres):
 /// room for a big character and the camera behind it.
@@ -683,9 +685,10 @@ impl Warren {
                             let c = lerp3(w[0], w[1], t);
                             // At a shaft or gallery the wall may belong to a lower floor.
                             // Try the opposite wall, then leave this interval unlit.
-                            if let Some(spot) = [side, -side].into_iter().find_map(|s| {
-                                self.tunnel_torch(c, [-uz * s, ux * s], *width_m)
-                            }) {
+                            if let Some(spot) = [side, -side]
+                                .into_iter()
+                                .find_map(|s| self.tunnel_torch(c, [-uz * s, ux * s], *width_m))
+                            {
                                 out.push(spot);
                             }
                             side = -side;

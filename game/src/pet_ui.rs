@@ -214,10 +214,7 @@ impl PetUi {
             }
         }
         if dismiss.hovered {
-            tip = Some((
-                "Dismiss",
-                "Send your pet away. Its spell summons it again.",
-            ));
+            tip = Some(("Dismiss", "Send your pet away. Its spell summons it again."));
         }
         if dismiss.clicked {
             out.push(Intent::Pet(PetCommand::Dismiss));

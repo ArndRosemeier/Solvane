@@ -728,8 +728,12 @@ impl State {
                 Step::Name(n) => self.draft.name = n,
                 Step::RandomFace => self.random_face(),
                 Step::Overview(level, ability, pet) => {
-                    self.overview
-                        .open(self.rules, &self.draft.class, &self.draft.people, self.draft.difficulty);
+                    self.overview.open(
+                        self.rules,
+                        &self.draft.class,
+                        &self.draft.people,
+                        self.draft.difficulty,
+                    );
                     self.overview.set_level(level);
                     if let Some(a) = ability {
                         self.overview.pick(&a);

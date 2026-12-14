@@ -87,9 +87,9 @@ impl Camp {
     /// the host's clock: inside its `active` hours and its `window`.
     pub fn out(&self, hour: f32, now_s: f32) -> bool {
         solvane_areas::places::out_at(&self.active, hour)
-            && self.window.is_none_or(|[every, out, phase]| {
-                (now_s + phase).rem_euclid(every) < out
-            })
+            && self
+                .window
+                .is_none_or(|[every, out, phase]| (now_s + phase).rem_euclid(every) < out)
     }
 }
 
@@ -575,11 +575,23 @@ mod tests {
         let doc = glb_metadata(&look.path(id, &dir, &dir)).unwrap();
         let clips = look.clips.as_ref().unwrap_or(&looks.clips);
         let animations = doc["animations"].as_array().unwrap();
-        for name in [&clips.idle, &clips.walk, &clips.run, &clips.attack, &clips.death] {
-            assert!(animations.iter().any(|a| a["name"] == name.as_str()), "{name}");
+        for name in [
+            &clips.idle,
+            &clips.walk,
+            &clips.run,
+            &clips.attack,
+            &clips.death,
+        ] {
+            assert!(
+                animations.iter().any(|a| a["name"] == name.as_str()),
+                "{name}"
+            );
         }
         let materials = doc["materials"].as_array().unwrap();
-        let glass = materials.iter().find(|m| m["name"] == "Living glass").unwrap();
+        let glass = materials
+            .iter()
+            .find(|m| m["name"] == "Living glass")
+            .unwrap();
         assert_eq!(glass["alphaMode"], "BLEND");
         assert_eq!(glass["doubleSided"], true);
         assert!(glass["pbrMetallicRoughness"]["baseColorTexture"]["index"].is_number());
@@ -600,18 +612,37 @@ mod tests {
         assert_eq!(looks.models_of("mirror_thrall").unwrap(), &[id]);
         let look = &looks.models[id];
         let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("assets/creatures");
-        let model = AnimatedModel::load_with(look.path(id, &dir, &dir), &dir, &EngineLimits::default()).unwrap();
-        let glass = model.meshes.iter().find(|m| m.material == "Living glass").unwrap();
+        let model =
+            AnimatedModel::load_with(look.path(id, &dir, &dir), &dir, &EngineLimits::default())
+                .unwrap();
+        let glass = model
+            .meshes
+            .iter()
+            .find(|m| m.material == "Living glass")
+            .unwrap();
         assert!(glass.double_sided && glass.albedo.is_some());
         assert!(glass.colors.iter().all(|c| (0.25..0.9).contains(&c.w)));
         assert!(glass.colors.iter().any(|c| c.w < 0.4));
         assert!(glass.colors.iter().any(|c| c.w > 0.7));
-        assert!(model.meshes.iter().any(|m| m.maps.metallic > 0.9 && m.maps.roughness < 0.1));
+        assert!(model
+            .meshes
+            .iter()
+            .any(|m| m.maps.metallic > 0.9 && m.maps.roughness < 0.1));
         let clips = look.clips.as_ref().unwrap_or(&looks.clips);
-        for name in [&clips.idle, &clips.walk, &clips.run, &clips.attack, &clips.death] {
+        for name in [
+            &clips.idle,
+            &clips.walk,
+            &clips.run,
+            &clips.attack,
+            &clips.death,
+        ] {
             assert!(model.find_clip(name).is_some_and(|c| c.duration > 0.));
         }
-        let attack = model.clips.iter().position(|c| c.name == clips.attack).unwrap();
+        let attack = model
+            .clips
+            .iter()
+            .position(|c| c.name == clips.attack)
+            .unwrap();
         let palm = model.skeleton.joint_index("palm").unwrap();
         let reach = |phase: f32| {
             let time = phase * model.clips[attack].duration;

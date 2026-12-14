@@ -226,7 +226,11 @@ impl Pets {
             b.strike_left = (b.strike_left - dt).max(0.);
             if b.figure.is_none() {
                 // A bigger body takes longer strides for the same speed.
-                let speed = if b.strike_left > 0. { 0. } else { b.speed / size };
+                let speed = if b.strike_left > 0. {
+                    0.
+                } else {
+                    b.speed / size
+                };
                 world.set_anim_value(b.entity, "speed", speed)?;
             }
         }

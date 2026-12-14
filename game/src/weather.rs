@@ -407,9 +407,7 @@ impl WeatherFile {
                 lc.cloud_height_m
             ));
         }
-        if lc.duration_s[0] < 0.08
-            || lc.duration_s[0] >= lc.duration_s[1]
-            || lc.duration_s[1] > 1.5
+        if lc.duration_s[0] < 0.08 || lc.duration_s[0] >= lc.duration_s[1] || lc.duration_s[1] > 1.5
         {
             return Err(format!(
                 "lightning.duration_s {:?} must be within 0.08..=1.5",
@@ -777,7 +775,8 @@ pub fn evaluate_weather_at<'a>(
             for spot in &file.spots {
                 let w = spot.weight_at(x, z);
                 if w > 0.0 {
-                    sample = apply_spot_to_sample(&sample, spot, file.seed, t_hours, night_weight, w);
+                    sample =
+                        apply_spot_to_sample(&sample, spot, file.seed, t_hours, night_weight, w);
                 }
             }
         }
@@ -921,10 +920,9 @@ fn spot_storm_sample(
     let nw = night_weight.clamp(0.0, 1.0);
     let phase = hash_unit(seed ^ fnv1a_str(&spot.id)) * std::f32::consts::TAU;
     // Two incommensurate slow storm swells so rain surges organically rather than holding a flat line.
-    let swell = (0.5
-        + 0.32 * (t_hours * 1.7 + phase).sin()
-        + 0.18 * (t_hours * 3.3 + phase * 1.618).cos())
-    .clamp(0.0, 1.0);
+    let swell =
+        (0.5 + 0.32 * (t_hours * 1.7 + phase).sin() + 0.18 * (t_hours * 3.3 + phase * 1.618).cos())
+            .clamp(0.0, 1.0);
 
     let rain_bias = lerp(spot.rain_bias, spot.night_rain_bias, nw);
     let biased_rain = (base.rain * rain_bias).clamp(0.0, 1.0);
@@ -1641,7 +1639,11 @@ impl WeatherSystem {
                 let cloud_h = if first {
                     lerp(cfg.cloud_height_m[0], cfg.cloud_height_m[1], 0.30)
                 } else {
-                    lerp(cfg.cloud_height_m[0], cfg.cloud_height_m[1], next_unit(&mut self.rng))
+                    lerp(
+                        cfg.cloud_height_m[0],
+                        cfg.cloud_height_m[1],
+                        next_unit(&mut self.rng),
+                    )
                 };
                 let pos = Vec3::new(sx, ground_y + cloud_h, sz);
                 let intensity = if first {
@@ -1652,7 +1654,11 @@ impl WeatherSystem {
                 let duration = if first {
                     0.40
                 } else {
-                    lerp(cfg.duration_s[0], cfg.duration_s[1], next_unit(&mut self.rng))
+                    lerp(
+                        cfg.duration_s[0],
+                        cfg.duration_s[1],
+                        next_unit(&mut self.rng),
+                    )
                 };
                 let strike_seed = splitmix64(self.rng);
                 let _ = next_unit(&mut self.rng);
@@ -1747,7 +1753,11 @@ impl WeatherSystem {
                     spot.lightning_intensity[1],
                     next_unit(&mut self.rng),
                 );
-                let duration = lerp(cfg.duration_s[0], cfg.duration_s[1], next_unit(&mut self.rng));
+                let duration = lerp(
+                    cfg.duration_s[0],
+                    cfg.duration_s[1],
+                    next_unit(&mut self.rng),
+                );
                 let strike_seed = splitmix64(self.rng);
                 let _ = next_unit(&mut self.rng);
                 let has_bolt = next_unit(&mut self.rng) < cfg.bolt_chance;
@@ -1807,7 +1817,11 @@ impl WeatherSystem {
                 );
                 let pos = Vec3::new(sx, ground_y + cloud_h, sz);
                 let intensity = lerp(1.0, 1.55, next_unit(&mut self.rng));
-                let duration = lerp(cfg.duration_s[0], cfg.duration_s[1], next_unit(&mut self.rng));
+                let duration = lerp(
+                    cfg.duration_s[0],
+                    cfg.duration_s[1],
+                    next_unit(&mut self.rng),
+                );
                 let strike_seed = splitmix64(self.rng);
                 let _ = next_unit(&mut self.rng);
                 let has_bolt = next_unit(&mut self.rng) < cfg.bolt_chance;
@@ -2596,14 +2610,8 @@ mod tests {
         let t = 23.0f32;
         let fen_base = evaluate_weather(&wf, t, [("duskhollow_fen", 1.0)], None, false);
 
-        let mut prev = evaluate_weather_at(
-            &wf,
-            t,
-            [("duskhollow_fen", 1.0)],
-            Some(center),
-            None,
-            false,
-        );
+        let mut prev =
+            evaluate_weather_at(&wf, t, [("duskhollow_fen", 1.0)], Some(center), None, false);
         assert_eq!(prev.active_spot.as_deref(), Some("duskhollow_keep"));
         assert!(prev.sky.rain >= 0.72);
 

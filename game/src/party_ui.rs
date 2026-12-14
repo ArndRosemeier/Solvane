@@ -56,7 +56,13 @@ impl PartyUi {
         let width = (ui.size().x - 48.0).clamp(150.0, 460.0);
         let bottom = if editing { 664.0 } else { 718.0 };
         // Keep the entire group visible while typing, even at four seats.
-        let height = if editing && in_party { 104.0 } else if editing { 230.0 } else { 128.0 };
+        let height = if editing && in_party {
+            104.0
+        } else if editing {
+            230.0
+        } else {
+            128.0
+        };
         let rect = Rect::from_min_size(pos2(24.0, bottom - height), vec2(width, height));
         if !self.lines.is_empty() {
             let rows: Vec<_> = self

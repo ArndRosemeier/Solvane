@@ -2149,7 +2149,13 @@ fn populate_one(
                     trunk_yaw,
                 )
             });
-            place_prop_in_tile(tile, &hab.fallen_giant_trunk, trunk_place, trunk_solid, solid);
+            place_prop_in_tile(
+                tile,
+                &hab.fallen_giant_trunk,
+                trunk_place,
+                trunk_solid,
+                solid,
+            );
 
             // 1-2 sturdy forked crown boughs at the far crown end using scaled trunk segments.
             let stub_n = rng.count([1, 2]) as usize;
@@ -2170,7 +2176,10 @@ fn populate_one(
                 );
                 let l_len = ld.length().max(2.0);
                 let l_yaw = (-ld.z).atan2(ld.x).to_degrees();
-                let l_roll = ld.y.atan2(ld.x.hypot(ld.z).max(1e-3)).to_degrees().clamp(-14.0, 14.0);
+                let l_roll =
+                    ld.y.atan2(ld.x.hypot(ld.z).max(1e-3))
+                        .to_degrees()
+                        .clamp(-14.0, 14.0);
                 let bsc = rng.range([0.32, 0.44]);
                 let bplace = Place::new(l_mid[0], c.height(l_mid[0], l_mid[1]) - 0.08, l_mid[1])
                     .with_yaw_deg(l_yaw)
@@ -2806,12 +2815,7 @@ pub struct GladeFogFollow {
 }
 
 impl GladeFogFollow {
-    pub fn follow(
-        &mut self,
-        world: &mut World,
-        c: &Continent,
-        eye: Vec3,
-    ) -> EngineResult<()> {
+    pub fn follow(&mut self, world: &mut World, c: &Continent, eye: Vec3) -> EngineResult<()> {
         let Some(plan) = c.habitat_pockets.as_deref() else {
             return Ok(());
         };
@@ -2827,19 +2831,16 @@ impl GladeFogFollow {
         for g in near.into_iter().take(2) {
             let gy = c.height(g.at[0], g.at[1]);
             let w = (g.radius_m * 2.15).clamp(24.0, 48.0);
-            let fog = engine::local_fog::LocalFog::haze(
-                (g.at[0], gy + 7.0, g.at[1]),
-                (w, 14.0, w),
-            )
-            // Thin: light shafts want a trace of haze. 0.056 filled the glade
-            // with a yellow sandstorm whenever the camera stood inside it.
-            .density(0.012)
-            .forward(0.7)
-            .edge(3.5)
-            .patchiness(0.30)
-            .patch_size(14.0)
-            .color(rgb(238, 224, 192))
-            .seed(g.seed);
+            let fog = engine::local_fog::LocalFog::haze((g.at[0], gy + 7.0, g.at[1]), (w, 14.0, w))
+                // Thin: light shafts want a trace of haze. 0.056 filled the glade
+                // with a yellow sandstorm whenever the camera stood inside it.
+                .density(0.012)
+                .forward(0.7)
+                .edge(3.5)
+                .patchiness(0.30)
+                .patch_size(14.0)
+                .color(rgb(238, 224, 192))
+                .seed(g.seed);
             self.fogs.push(world.local_fog_mut().spawn(fog)?);
         }
         Ok(())

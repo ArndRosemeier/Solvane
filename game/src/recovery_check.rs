@@ -61,7 +61,10 @@ impl RecoveryCheck {
                 world.check("the mana gauge shows", false);
                 return;
             };
-            world.check("low mana recovers at under half of normal", a > 0.0 && a < 0.5);
+            world.check(
+                "low mana recovers at under half of normal",
+                a > 0.0 && a < 0.5,
+            );
             world.check("sitting speeds the gauge up", b > a * 1.3);
         }
     }

@@ -428,7 +428,10 @@ impl WondersFile {
                 || pl.kind_name.trim().is_empty()
                 || pl.found_m <= 0.
                 || pl.xp < 0.
-                || pl.wisps.as_ref().is_some_and(|s| s.count == 0 || s.reach_m.iter().any(|r| *r <= 0.))
+                || pl
+                    .wisps
+                    .as_ref()
+                    .is_some_and(|s| s.count == 0 || s.reach_m.iter().any(|r| *r <= 0.))
             {
                 return Err(format!("invalid built Wonder {}", pl.id));
             }
@@ -447,8 +450,11 @@ impl WondersFile {
         self.places
             .iter()
             .filter(|pl| {
-                pl.suppress_braziers
-                    .unwrap_or_else(|| self.kinds.get(&pl.kind).is_some_and(|k| k.suppress_braziers))
+                pl.suppress_braziers.unwrap_or_else(|| {
+                    self.kinds
+                        .get(&pl.kind)
+                        .is_some_and(|k| k.suppress_braziers)
+                })
             })
             .map(|pl| (pl.dungeon.clone(), pl.chamber.clone()))
             .collect()
@@ -650,14 +656,14 @@ impl PreparedWonders {
         file: &WondersFile,
         site: &crate::dungeon::keep::SiteRules,
     ) -> Result<Self, String> {
-        let (origin,_) = site.wonder_frame(Vec3::ZERO);
+        let (origin, _) = site.wonder_frame(Vec3::ZERO);
         let id = crate::dungeon::keep::SITE;
         for w in &file.built_sites {
             if w.dungeon != id {
                 return Err(format!("unknown built dungeon {}", w.dungeon));
             }
-            let (centre,cover) = site.wonder_frame(Vec3::from_array(w.offset_m));
-            self.built.insert(w.id.clone(),cover);
+            let (centre, cover) = site.wonder_frame(Vec3::from_array(w.offset_m));
+            self.built.insert(w.id.clone(), cover);
             if let Some(s) = &w.wisps {
                 let swarm = Swarm::new(Drifter::Wisp, centre)
                     .look(LivingLook::wisp(col(s.color)))
@@ -666,7 +672,8 @@ impl PreparedWonders {
                     .lamps(s.count.min(2))
                     .seed(s.seed)
                     .lead_to(Some(origin + Vec3::from_array(s.lead_m)));
-                self.swarms.push(swarm.prepare().map_err(|e| e.to_string())?);
+                self.swarms
+                    .push(swarm.prepare().map_err(|e| e.to_string())?);
             }
             self.sites.push(Site {
                 id: w.id.clone(),
@@ -1043,12 +1050,8 @@ pub fn prepare_with_props(
                     let height = (ceil_y - f).max(3.5);
                     let tilt = tilt_deg.to_radians();
                     let az = (room.yaw_deg + 25.0).to_radians();
-                    let dir = Vec3::new(
-                        tilt.sin() * az.sin(),
-                        -tilt.cos(),
-                        tilt.sin() * az.cos(),
-                    )
-                    .normalize();
+                    let dir = Vec3::new(tilt.sin() * az.sin(), -tilt.cos(), tilt.sin() * az.cos())
+                        .normalize();
                     let top = Vec3::new(p.x, ceil_y - 0.12, p.z);
                     let crack = sky_crack_mesh(*crack_radius_m, col(*color), seed).map_err(err)?;
                     let crack_place = Place::new(top.x, top.y, top.z)
@@ -1119,8 +1122,11 @@ pub fn prepare_with_props(
                     } else {
                         MeshLook::NoShadow
                     };
-                    out.meshes
-                        .push((sheet, vec![Place::new(c.x, center_floor + *depth_m, c.z)], look));
+                    out.meshes.push((
+                        sheet,
+                        vec![Place::new(c.x, center_floor + *depth_m, c.z)],
+                        look,
+                    ));
                 }
                 Part::Mist {
                     color,
@@ -1175,7 +1181,8 @@ pub fn prepare_with_props(
                         let h = height_m[0] + (height_m[1] - height_m[0]) * r();
                         let from = Vec3::new(mid.x, floor + h, mid.z);
                         let dir = Vec3::new(a.cos(), 0.0, a.sin());
-                        let Some(hit) = wall_along(w, from, dir, room.half.x.max(room.half.z) + 3.0)
+                        let Some(hit) =
+                            wall_along(w, from, dir, room.half.x.max(room.half.z) + 3.0)
                         else {
                             continue;
                         };
@@ -1263,7 +1270,8 @@ pub fn prepare_with_props(
                             .and_then(|h| rock_near(w, h))
                             .map(|(q, _)| q.y)
                             .unwrap_or(fy + room.half.y * 0.92);
-                        let inward = Vec3::new(mid.x - foot.x, 0.0, mid.z - foot.z).normalize_or(Vec3::Z);
+                        let inward =
+                            Vec3::new(mid.x - foot.x, 0.0, mid.z - foot.z).normalize_or(Vec3::Z);
                         bases.push((foot, inward, ceil_y));
                     }
                     if bases.is_empty() {
@@ -1336,11 +1344,8 @@ pub fn prepare_with_props(
                         roughness: 0.9,
                         ..SurfaceMaterial::DEFAULT
                     });
-                    out.meshes.push((
-                        arch_mesh,
-                        vec![Place::new(0.0, 0.0, 0.0)],
-                        MeshLook::Plain,
-                    ));
+                    out.meshes
+                        .push((arch_mesh, vec![Place::new(0.0, 0.0, 0.0)], MeshLook::Plain));
                     if let Ok(ivy_model) = ivy.build() {
                         out.meshes.push((
                             ivy_model.near,
@@ -1362,7 +1367,11 @@ pub fn prepare_with_props(
                             let a = (li as f32 / n_lamps as f32) * TAU + 0.4;
                             let off = Vec3::new(a.cos() * 2.2, 0.0, a.sin() * 2.2);
                             let lamp = Lamp::point(
-                                Vec3::new(mid.x + off.x, (apex_y - 0.6).max(floor + 4.2), mid.z + off.z),
+                                Vec3::new(
+                                    mid.x + off.x,
+                                    (apex_y - 0.6).max(floor + 4.2),
+                                    mid.z + off.z,
+                                ),
                                 col(*lc),
                                 2.0,
                                 10.5,
@@ -1391,7 +1400,8 @@ pub fn prepare_with_props(
                         let a = (i as f32 / attempts as f32 + r() * 0.05) * TAU;
                         let from = Vec3::new(mid.x, floor + *height_m, mid.z);
                         let dir = Vec3::new(a.cos(), 0.0, a.sin());
-                        let Some(hit) = wall_along(w, from, dir, room.half.x.max(room.half.z) + 3.0)
+                        let Some(hit) =
+                            wall_along(w, from, dir, room.half.x.max(room.half.z) + 3.0)
                         else {
                             continue;
                         };
@@ -1413,7 +1423,8 @@ pub fn prepare_with_props(
                             angle: (r() - 0.5) * 0.22,
                         });
                         if let Some(lc) = lamp_color {
-                            let lamp = Lamp::point(pos + n * 0.9, col(*lc), 1.65, 9.5).shadows(false);
+                            let lamp =
+                                Lamp::point(pos + n * 0.9, col(*lc), 1.65, 9.5).shadows(false);
                             lamp.validate().map_err(err)?;
                             out.lamps.push(lamp);
                         }
@@ -1545,7 +1556,11 @@ fn vent_fissure_mesh(radius: f32, color: Color) -> EngineResult<Mesh> {
     for i in 0..sides {
         let a = i as f32 / sides as f32 * TAU;
         let wobble = if i % 2 == 0 { 1.15 } else { 0.72 };
-        let id = m.add_point(Vec3::new(a.cos() * radius * wobble, 0.0, a.sin() * radius * 0.55 * wobble))?;
+        let id = m.add_point(Vec3::new(
+            a.cos() * radius * wobble,
+            0.0,
+            a.sin() * radius * 0.55 * wobble,
+        ))?;
         m.set_point_normal(id, Vec3::Y)?;
         m.set_point_color(id, rgb(55, 22, 12))?;
         ring.push(id);
@@ -1623,12 +1638,10 @@ fn shallow_pool_mesh(
             let k = idx(i, j);
             let inside = joined[k];
             let rim = !inside
-                && [(-1, 0), (1, 0), (0, -1), (0, 1)]
-                    .iter()
-                    .any(|&(di, dj)| {
-                        let (a, b) = (i + di, j + dj);
-                        (-n..=n).contains(&a) && (-n..=n).contains(&b) && joined[idx(a, b)]
-                    });
+                && [(-1, 0), (1, 0), (0, -1), (0, 1)].iter().any(|&(di, dj)| {
+                    let (a, b) = (i + di, j + dj);
+                    (-n..=n).contains(&a) && (-n..=n).contains(&b) && joined[idx(a, b)]
+                });
             if !inside && !rim {
                 continue;
             }
@@ -2131,8 +2144,7 @@ impl Wonders {
                 }
             }
             if mv.shimmer.is_some() {
-                let breath =
-                    0.5 + 0.5 * (TAU * clock / mv.spec.period_s + mv.spec.phase).sin();
+                let breath = 0.5 + 0.5 * (TAU * clock / mv.spec.period_s + mv.spec.phase).sin();
                 if let Some(sid) = mv.shimmer {
                     if let Some(v) = world.fx_volumes_mut().get_mut(sid) {
                         v.heat = mv.spec.shimmer * (0.45 + 0.75 * breath);
@@ -2243,7 +2255,11 @@ mod tests {
         let data = data_dir();
         let props_root = default_props_dir();
         let file = WondersFile::load(&data).unwrap();
-        assert_eq!(file.places.len(), 14, "3 Gnollcrag + 8 Starter Hollows + 3 Mid-Level Delves");
+        assert_eq!(
+            file.places.len(),
+            14,
+            "3 Gnollcrag + 8 Starter Hollows + 3 Mid-Level Delves"
+        );
         assert_eq!(file.built_sites.len(), 4);
         assert_eq!(file.total_places(), 18);
 
@@ -2251,7 +2267,8 @@ mod tests {
         phantom_stars_material().check().unwrap();
 
         // Validate every referenced GLB prop and sound emitter exists.
-        let sound_book = crate::sounds::SoundBook::load(Path::new(env!("CARGO_MANIFEST_DIR"))).unwrap();
+        let sound_book =
+            crate::sounds::SoundBook::load(Path::new(env!("CARGO_MANIFEST_DIR"))).unwrap();
         for (k, kind) in &file.kinds {
             for p in &kind.parts {
                 match p {
@@ -2400,7 +2417,11 @@ mod tests {
                     break;
                 }
             }
-            assert!(blocked_tested, "{}: found no solid rock test point", site.id);
+            assert!(
+                blocked_tested,
+                "{}: found no solid rock test point",
+                site.id
+            );
 
             // From an adjacent chamber's center (never discovers through rock walls).
             for piece in &w.file().pieces {
@@ -2430,8 +2451,14 @@ mod tests {
             f
         };
         let briar_prep = prepare_with_props(&briar_file, &hollows, None).unwrap();
-        assert!(!briar_prep.prop_anchors.is_empty(), "Briarjaw wall props missing");
-        let briar_w = hollows.iter().find(|w| w.id() == "briarjaw_hollow").unwrap();
+        assert!(
+            !briar_prep.prop_anchors.is_empty(),
+            "Briarjaw wall props missing"
+        );
+        let briar_w = hollows
+            .iter()
+            .find(|w| w.id() == "briarjaw_hollow")
+            .unwrap();
         for (prop, places) in &briar_prep.prop_anchors {
             for p in places {
                 let fy = briar_w
@@ -2517,7 +2544,12 @@ mod tests {
         // Reloading into a fresh Host preserves discovery and refuses double XP.
         let mut host2 = Host::new(rules, OpenGround, "Oakhaven", vec![]);
         let who2 = host2.join_saved(&reloaded, [0.0, 0.0, 0.0], 0.0).unwrap();
-        assert!(host2.player(who2).unwrap().kit.discovered.contains(&silk.id));
+        assert!(host2
+            .player(who2)
+            .unwrap()
+            .kit
+            .discovered
+            .contains(&silk.id));
         assert!(!host2.discover_with_xp(who2, &silk.id, &silk.name, kind.xp));
         assert_eq!(host2.player(who2).unwrap().kit.xp, xp1);
     }
@@ -2543,7 +2575,12 @@ mod tests {
         let hollows = Warren::hollows_flat(&data.join("world/veridia/hollows.json"), 55.0).unwrap();
         // Check a representative suppressed hollow + an unsuppressed hollow so
         // this test stays well under 40 ms even at opt-level 0.
-        for id in ["saltwick_cut", "bellkeepers_rest", "the_ash_vault", "the_copper_lode"] {
+        for id in [
+            "saltwick_cut",
+            "bellkeepers_rest",
+            "the_ash_vault",
+            "the_copper_lode",
+        ] {
             let w = hollows.iter().find(|h| h.id() == id).unwrap();
             let skip = file.suppressed_chambers_for(w.id());
             let all_spots = w.light_spots();
@@ -2556,7 +2593,12 @@ mod tests {
                 .iter()
                 .filter(|s| s.kind == LightKind::Torch)
                 .count();
-            assert_eq!(all_torches, kept_torches, "{}: torches must stay lit", w.id());
+            assert_eq!(
+                all_torches,
+                kept_torches,
+                "{}: torches must stay lit",
+                w.id()
+            );
 
             let all_braziers = all_spots
                 .iter()
@@ -2567,7 +2609,12 @@ mod tests {
                 .filter(|s| s.kind == LightKind::Brazier)
                 .count();
             if skip.is_empty() {
-                assert_eq!(all_braziers, kept_braziers, "{}: no rooms suppressed", w.id());
+                assert_eq!(
+                    all_braziers,
+                    kept_braziers,
+                    "{}: no rooms suppressed",
+                    w.id()
+                );
             } else {
                 assert!(
                     kept_braziers < all_braziers && kept_braziers > 0,
@@ -2628,9 +2675,9 @@ mod tests {
                 .color(rgb(95, 205, 165))
                 .density(0.16),
         );
-        prepared.lamps.push(
-            Lamp::point(fungal_site + Vec3::Y, rgb(110, 235, 185), 1.35, 7.5).shadows(false),
-        );
+        prepared
+            .lamps
+            .push(Lamp::point(fungal_site + Vec3::Y, rgb(110, 235, 185), 1.35, 7.5).shadows(false));
 
         let mut world = World::new();
         let mut wonders = Wonders::spawn(&mut world, prepared, hollows).unwrap();
@@ -2649,10 +2696,19 @@ mod tests {
             .update(&mut world, vent_site, &[vent_site], 2.5)
             .unwrap();
         let awake_vent = wonders.awake_counts();
-        assert_eq!(awake_vent.vents, 1, "Cinder-Loom thermal vent must wake within 70 m");
-        assert_eq!(awake_vent.motes, 1, "Cinder-Loom motes must wake within 70 m");
+        assert_eq!(
+            awake_vent.vents, 1,
+            "Cinder-Loom thermal vent must wake within 70 m"
+        );
+        assert_eq!(
+            awake_vent.motes, 1,
+            "Cinder-Loom motes must wake within 70 m"
+        );
         assert_eq!(awake_vent.fogs, 0, "distant Briarjaw mist stays asleep");
-        assert_eq!(awake_vent.static_lamps, 0, "distant Briarjaw lamp stays asleep");
+        assert_eq!(
+            awake_vent.static_lamps, 0,
+            "distant Briarjaw lamp stays asleep"
+        );
 
         // Inside Briarjaw's Lantern-Cap Fall: mist & wall lamp wake; Emberweb sleeps.
         wonders

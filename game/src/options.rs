@@ -620,7 +620,10 @@ mod tests {
         w.display.set_full_screen(false);
         let text = serde_json::to_string(&w).unwrap();
         assert!(!text.contains("\"fullscreen\""), "{text}");
-        assert!(!serde_json::from_str::<Options>(&text).unwrap().display.full_screen());
+        assert!(!serde_json::from_str::<Options>(&text)
+            .unwrap()
+            .display
+            .full_screen());
     }
 
     #[test]

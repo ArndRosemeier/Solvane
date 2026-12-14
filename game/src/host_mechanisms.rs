@@ -859,7 +859,8 @@ impl Host {
                         b.half.map(|v| v as f32),
                         b.yaw_deg as f32,
                     );
-                    s.stops_feet_at(room.walk.floor_at(p[0], p[2], room.floor)).then_some(s)
+                    s.stops_feet_at(room.walk.floor_at(p[0], p[2], room.floor))
+                        .then_some(s)
                 });
                 (room.floor, Arc::new(room.walk.with_gates(gates)))
             })
@@ -1612,10 +1613,15 @@ mod tests {
         h.install_built_cover(jambs);
 
         assert!(h.fight.sees(p, q), "permanent grate must transmit sight");
-        assert_eq!(h.near_mechanism(ada), None, "grate shows no prompt and blocks reach behind it");
+        assert_eq!(
+            h.near_mechanism(ada),
+            None,
+            "grate shows no prompt and blocks reach behind it"
+        );
         assert_eq!(h.mechanism_hint(ada), None);
         assert_ne!(
-            h.routes.steer(p, outside_pos, inside_pos, inside_pos, false),
+            h.routes
+                .steer(p, outside_pos, inside_pos, inside_pos, false),
             inside_pos,
             "grate blocks direct crossing"
         );
@@ -1628,7 +1634,8 @@ mod tests {
         // Even if restored data contained the grate ID, the grate stays closed.
         h.restore_fixtures(&["delve/grate".into()]);
         assert_ne!(
-            h.routes.steer(p, outside_pos, inside_pos, inside_pos, false),
+            h.routes
+                .steer(p, outside_pos, inside_pos, inside_pos, false),
             inside_pos,
             "permanent grate must never open"
         );
@@ -1701,7 +1708,10 @@ mod tests {
         assert!(!h.mechanism_open(SRC));
         assert!(!h.mechanism_open(DOOR));
         assert!(!h.mechanism_open(RET));
-        assert!(!h.fight.sees(u_open, u_in), "locked progress door blocks sight");
+        assert!(
+            !h.fight.sees(u_open, u_in),
+            "locked progress door blocks sight"
+        );
         assert_eq!(h.mechanism_hint(opener), Some("Requires Sluice Gate Key"));
         h.apply_intent(opener, Intent::Interact(DOOR.into()));
         assert!(!h.mechanism_open(DOOR));
@@ -1746,7 +1756,10 @@ mod tests {
             .iter()
             .all(|e| !matches!(e.event, Event::ProgressKeyFound { .. })));
         assert_eq!(
-            h.opened_fixtures().iter().filter(|id| id.as_str() == SRC).count(),
+            h.opened_fixtures()
+                .iter()
+                .filter(|id| id.as_str() == SRC)
+                .count(),
             1
         );
 
@@ -1757,7 +1770,10 @@ mod tests {
         assert_eq!(h.mechanism_hint(opener), Some("Unlock door"));
         h.apply_intent(opener, Intent::Interact(DOOR.into()));
         assert!(h.mechanism_open(DOOR));
-        assert!(h.fight.sees(u_open, u_in), "opened progress door admits sight");
+        assert!(
+            h.fight.sees(u_open, u_in),
+            "opened progress door admits sight"
+        );
 
         // 3. Replay / double-interact on door and reliquary cannot duplicate rewards.
         h.apply_intent(opener, Intent::Interact(DOOR.into()));

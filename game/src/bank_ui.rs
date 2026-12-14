@@ -108,7 +108,8 @@ impl TradeUi {
         let skin = self.skin.clone();
         let ui = frame.ui.skin(&skin, frame.time).design_height(900.0);
         let size = ui.size();
-        let win = ui.window(Window::bare("bank", Rect::from_min_size(Pos2::ZERO, size)).no_close_button());
+        let win = ui
+            .window(Window::bare("bank", Rect::from_min_size(Pos2::ZERO, size)).no_close_button());
         if win.closed {
             self.close_bank();
         }

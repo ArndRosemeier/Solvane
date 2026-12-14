@@ -177,9 +177,13 @@ impl Host {
             not_yours,
             class: p.kit.class.clone(),
             level: p.kit.level,
-            scroll_word: (self.rules.scroll_name(&p.kit.class).split_whitespace().next())
-                .unwrap_or("Scroll")
-                .to_string(),
+            scroll_word: (self
+                .rules
+                .scroll_name(&p.kit.class)
+                .split_whitespace()
+                .next())
+            .unwrap_or("Scroll")
+            .to_string(),
         })
     }
 
@@ -637,11 +641,13 @@ mod tests {
                 let (hall, _) = r.hall_of(class).unwrap();
                 for deity in r.deities_of(race, class).unwrap() {
                     let standing = |f: &str| {
-                        r.starting_standing(race, class, deity.as_deref(), f).unwrap()
+                        r.starting_standing(race, class, deity.as_deref(), f)
+                            .unwrap()
                     };
                     assert!(
                         book.people_of(town).any(|p| p.trade.is_some()
-                            && r.trade_mod(p.faction.as_deref().map(standing), race).is_some()),
+                            && r.trade_mod(p.faction.as_deref().map(standing), race)
+                                .is_some()),
                         "{town} lacks a buyer for {race} {class} {deity:?}"
                     );
                     let available = book.people_of(town).any(|p| {
@@ -711,7 +717,12 @@ mod tests {
         use crate::host::{Kit, XpFrom};
         let (mut h, _) = host_at_inn();
         let me = h
-            .join_as("Ysolde", Kit::new("wizard", "human", 1), [0.0, 0.0, 0.0], 0.0)
+            .join_as(
+                "Ysolde",
+                Kit::new("wizard", "human", 1),
+                [0.0, 0.0, 0.0],
+                0.0,
+            )
             .unwrap();
         h.grant_coin(me, 10_000_000);
         h.set_quest_person("magister_ilsa_crane", [1.0, 0.0, 1.0]);
@@ -734,18 +745,22 @@ mod tests {
             .iter()
             .any(|e| matches!(e, Event::ScrollBought { .. })));
         assert_eq!(h.inventory(me).unwrap().coin(), purse - far.price);
-        let scroll_at = |h: &Host| {
-            h.inventory(me).unwrap().cells().into_iter().find_map(|(loc, s)| {
+        let scroll_at =
+            |h: &Host| {
+                h.inventory(me).unwrap().cells().into_iter().find_map(|(loc, s)| {
                 matches!(s.map(|s| &s.thing), Some(Thing::Goods(g)) if g.kind == SCROLL_KIND)
                     .then_some(loc)
             })
-        };
+            };
         let at = scroll_at(&h).expect("the scroll is in the bags");
         let lore = |h: &Host| {
-            (h.desk(me, "magister_ilsa_crane").unwrap().lessons.into_iter())
-                .find(|l| l.ability == far.ability)
+            (h.desk(me, "magister_ilsa_crane")
                 .unwrap()
-                .lore
+                .lessons
+                .into_iter())
+            .find(|l| l.ability == far.ability)
+            .unwrap()
+            .lore
         };
         assert_eq!(lore(&h), Lore::InBags, "not sold twice");
         // Too early to scribe: it stays in the bags.

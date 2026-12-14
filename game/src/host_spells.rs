@@ -22,7 +22,13 @@ pub const UNSEEN_BY_DEAD: &str = "invisible_undead";
 const RUN_SHOWS: [&str; 3] = ["stealth", "hidden", "camouflage"];
 
 /// Every tag that hides, for ending them all at once.
-const ALL_HIDING: [&str; 5] = ["stealth", "hidden", "camouflage", "invisible", UNSEEN_BY_DEAD];
+const ALL_HIDING: [&str; 5] = [
+    "stealth",
+    "hidden",
+    "camouflage",
+    "invisible",
+    UNSEEN_BY_DEAD,
+];
 
 /// Whether the game carries a class utility out (the list is in the rules).
 pub use solvane_rules::utility_spells::castable as utility_works;
@@ -34,9 +40,11 @@ const WALK_SLACK: f32 = 1.15;
 const CALLED_M: f32 = 1.5;
 
 fn hides(fx: &Effects) -> bool {
-    fx.statuses
-        .iter()
-        .any(|s| ALL_HIDING.iter().any(|h| s.id == *h || s.tags.iter().any(|t| t == h)))
+    fx.statuses.iter().any(|s| {
+        ALL_HIDING
+            .iter()
+            .any(|h| s.id == *h || s.tags.iter().any(|t| t == h))
+    })
 }
 
 impl Host {
@@ -72,9 +80,14 @@ impl Host {
         }
         if let Some(rarity) = fx.conjure_weapon {
             let to = self.armed(who);
-            let item = self.conjured_for(who, to, rarity).map_err(|_| Refused::CantNow)?;
+            let item = self
+                .conjured_for(who, to, rarity)
+                .map_err(|_| Refused::CantNow)?;
             let mut bags = self.players[&to].inventory.clone();
-            let take = ItemOp::Take { thing: Thing::Gear(Box::new(item)), count: 1 };
+            let take = ItemOp::Take {
+                thing: Thing::Gear(Box::new(item)),
+                count: 1,
+            };
             if bags.apply(self.rules, take).is_err() {
                 return Err(Refused::BagsFull);
             }
@@ -94,7 +107,11 @@ impl Host {
     /// else the nearest within `range` metres (not a body still lying there).
     fn remains_for(&self, who: PlayerId, range: f32) -> Option<PlayerId> {
         let me = self.players.get(&who)?;
-        let target = self.fight.unit(me.unit).target().and_then(|t| self.player_of(t));
+        let target = self
+            .fight
+            .unit(me.unit)
+            .target()
+            .and_then(|t| self.player_of(t));
         let stone = |w: &PlayerId| {
             let p = &self.players[w];
             p.kit
@@ -144,9 +161,17 @@ impl Host {
         }
         if let Some(range) = fx.summon_remains {
             if let Some(owner) = self.remains_for(by, range) {
-                if let Some(s) = self.players.get_mut(&owner).and_then(|p| p.kit.gravestone.as_mut()) {
+                if let Some(s) = self
+                    .players
+                    .get_mut(&owner)
+                    .and_then(|p| p.kit.gravestone.as_mut())
+                {
                     s.feet = feet;
-                    self.emit(Event::RemainsSummoned { who: owner, by, at: feet });
+                    self.emit(Event::RemainsSummoned {
+                        who: owner,
+                        by,
+                        at: feet,
+                    });
                 }
             }
         }
@@ -160,13 +185,23 @@ impl Host {
             match self.conjured_for(by, to, rarity) {
                 Ok(item) => {
                     let name = item.name.clone();
-                    let take = ItemOp::Take { thing: Thing::Gear(Box::new(item)), count: 1 };
+                    let take = ItemOp::Take {
+                        thing: Thing::Gear(Box::new(item)),
+                        count: 1,
+                    };
                     let ok = (self.players.get_mut(&to))
                         .is_some_and(|p| p.inventory.apply(self.rules, take).is_ok());
                     if ok {
-                        self.emit(Event::Conjured { who: to, by, item: name });
+                        self.emit(Event::Conjured {
+                            who: to,
+                            by,
+                            item: name,
+                        });
                     } else {
-                        self.emit(Event::Refused { who: by, why: Refused::BagsFull });
+                        self.emit(Event::Refused {
+                            who: by,
+                            why: Refused::BagsFull,
+                        });
                     }
                 }
                 Err(e) => crate::glog!("solvane: no conjured weapon: {e}"),
@@ -211,7 +246,8 @@ impl Host {
     ) -> Result<solvane_rules::loot::Item, solvane_rules::load::LoadError> {
         let (caster, holder) = (&self.players[&by], &self.players[&to]);
         let seed = self.tick_count() ^ (holder.unit as u64) << 20;
-        self.rules.conjured_weapon(&holder.kit.class, caster.kit.level, rarity, seed)
+        self.rules
+            .conjured_weapon(&holder.kit.class, caster.kit.level, rarity, seed)
     }
 
     /// Racial Illusion: cast it to look like `people`.
@@ -277,7 +313,8 @@ impl Host {
     pub(super) fn break_hiding(&mut self, e: &FightEvent) {
         let unit = match e {
             FightEvent::Swing { unit, .. } | FightEvent::Engaged { unit } => *unit,
-            FightEvent::CastStarted { unit, ability, .. } | FightEvent::Used { unit, ability, .. } => {
+            FightEvent::CastStarted { unit, ability, .. }
+            | FightEvent::Used { unit, ability, .. } => {
                 let gives = (self.fight.unit(*unit).sheet().abilities.iter())
                     .find(|a| a.id == *ability)
                     .is_some_and(|a| hides(&a.effects));
@@ -324,7 +361,9 @@ mod tests {
 
     fn rules() -> &'static Rules {
         static R: OnceLock<Rules> = OnceLock::new();
-        R.get_or_init(|| Rules::load(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data")).unwrap())
+        R.get_or_init(|| {
+            Rules::load(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data")).unwrap()
+        })
     }
 
     fn host() -> Host {
@@ -351,10 +390,17 @@ mod tests {
     #[test]
     fn call_of_the_hero_brings_the_targeted_friend_from_afar() {
         let mut h = host();
-        let mage = h.join_as("Ava", Kit::new("magician", "human", 44), [0.; 3], 0.).unwrap();
-        let friend = h.join_as("Bo", Kit::new("warrior", "human", 44), [800., 0., 300.], 0.).unwrap();
+        let mage = h
+            .join_as("Ava", Kit::new("magician", "human", 44), [0.; 3], 0.)
+            .unwrap();
+        let friend = h
+            .join_as("Bo", Kit::new("warrior", "human", 44), [800., 0., 300.], 0.)
+            .unwrap();
         cast(&mut h, mage, "call_of_the_hero");
-        assert!(refused(&mut h, Refused::NoAlly), "nobody targeted: no mana spent");
+        assert!(
+            refused(&mut h, Refused::NoAlly),
+            "nobody targeted: no mana spent"
+        );
         let unit = h.player(friend).unwrap().unit;
         h.apply_intent(mage, Intent::Target(Some(unit as u32)));
         cast(&mut h, mage, "call_of_the_hero");
@@ -365,25 +411,42 @@ mod tests {
     #[test]
     fn summon_remains_brings_a_friends_gravestone_to_the_necromancer() {
         let mut h = host();
-        let necro = h.join_as("Ava", Kit::new("necromancer", "human", 42), [0.; 3], 0.).unwrap();
-        let friend = h.join_as("Bo", Kit::new("warrior", "human", 42), [300., 0., 0.], 0.).unwrap();
+        let necro = h
+            .join_as("Ava", Kit::new("necromancer", "human", 42), [0.; 3], 0.)
+            .unwrap();
+        let friend = h
+            .join_as("Bo", Kit::new("warrior", "human", 42), [300., 0., 0.], 0.)
+            .unwrap();
         cast(&mut h, necro, "summon_remains");
         assert!(refused(&mut h, Refused::NoRemains));
         h.set_home(friend, [600., 0., 0.]);
         h.apply_intent(friend, Intent::Cheat(Cheat::Die));
         h.apply_intent(friend, Intent::Release);
         cast(&mut h, necro, "summon_remains");
-        let stone = h.player(friend).unwrap().kit.gravestone.clone().expect("the stone stays");
-        assert!(flat(stone.feet, [0.; 3]) < 0.5, "at the necromancer's feet: {:?}", stone.feet);
+        let stone = h
+            .player(friend)
+            .unwrap()
+            .kit
+            .gravestone
+            .clone()
+            .expect("the stone stays");
+        assert!(
+            flat(stone.feet, [0.; 3]) < 0.5,
+            "at the necromancer's feet: {:?}",
+            stone.feet
+        );
     }
 
     #[test]
     fn pick_locks_opens_a_keyed_door_without_the_key() {
         let mut h = host();
-        let rogue = h.join_as("Ava", Kit::new("rogue", "human", 16), [0., 0., -1.], 0.).unwrap();
+        let rogue = h
+            .join_as("Ava", Kit::new("rogue", "human", 16), [0., 0., -1.], 0.)
+            .unwrap();
         cast(&mut h, rogue, "pick_locks");
         assert!(refused(&mut h, Refused::NoLock));
-        h.install_mechanism(Mechanism::keyed("vault", [0.; 3], 0., 3., 3., "brass")).unwrap();
+        h.install_mechanism(Mechanism::keyed("vault", [0.; 3], 0., 3., 3., "brass"))
+            .unwrap();
         cast(&mut h, rogue, "pick_locks");
         assert!(h.mechanism_open("vault"));
     }
@@ -391,9 +454,13 @@ mod tests {
     #[test]
     fn a_hidden_ranger_walks_past_a_mob_until_running_shows_them() {
         let mut h = host();
-        let me = h.join_as("Ava", Kit::new("ranger", "human", 12), [0.; 3], 0.).unwrap();
+        let me = h
+            .join_as("Ava", Kit::new("ranger", "human", 12), [0.; 3], 0.)
+            .unwrap();
         let unit = h.player(me).unwrap().unit;
-        let gnoll = h.spawn_mob("redjaw_scout", 12, [0., 0., 40.], 180., 0, 0).unwrap();
+        let gnoll = h
+            .spawn_mob("redjaw_scout", 12, [0., 0., 40.], 180., 0, 0)
+            .unwrap();
         cast(&mut h, me, "master_tracking");
         assert!(h.hidden(unit));
         h.put_player(me, [0., 0., 37.], 0.);
@@ -414,7 +481,9 @@ mod tests {
     #[test]
     fn class_utilities_the_game_carries_out_are_on_the_sheet() {
         let mut h = host();
-        let wiz = h.join_as("Ava", Kit::new("wizard", "human", 20), [0.; 3], 0.).unwrap();
+        let wiz = h
+            .join_as("Ava", Kit::new("wizard", "human", 20), [0.; 3], 0.)
+            .unwrap();
         for id in ["gate", "invisibility", "translocate"] {
             assert!(has(&h, wiz, id), "{id} castable");
         }
@@ -422,16 +491,24 @@ mod tests {
         for id in ["levitate", "see_invisible", "eye_of_the_spire"] {
             assert!(!has(&h, wiz, id), "{id} stays off");
         }
-        let rogue = h.join_as("Bo", Kit::new("rogue", "human", 20), [9.; 3], 0.).unwrap();
+        let rogue = h
+            .join_as("Bo", Kit::new("rogue", "human", 20), [9.; 3], 0.)
+            .unwrap();
         let unit = h.player(rogue).unwrap().unit;
         let hides = (h.fight().unit(unit).sheet().abilities.iter()).filter(|a| a.id == "hide");
-        assert_eq!(hides.count(), 1, "the Rogue's Hide is its ability, not a second one");
+        assert_eq!(
+            hides.count(),
+            1,
+            "the Rogue's Hide is its ability, not a second one"
+        );
     }
 
     #[test]
     fn spirit_of_the_wolf_speeds_the_party_out_of_a_fight() {
         let mut h = host();
-        let me = h.join_as("Ava", Kit::new("shaman", "human", 12), [0.; 3], 0.).unwrap();
+        let me = h
+            .join_as("Ava", Kit::new("shaman", "human", 12), [0.; 3], 0.)
+            .unwrap();
         let unit = h.player(me).unwrap().unit;
         let before = h.fight().speed(unit);
         cast(&mut h, me, "spirit_of_the_wolf");
@@ -441,9 +518,13 @@ mod tests {
     #[test]
     fn invisibility_holds_at_a_run_and_shroud_hides_only_from_the_dead() {
         let mut h = host();
-        let me = h.join_as("Ava", Kit::new("wizard", "human", 14), [0.; 3], 0.).unwrap();
+        let me = h
+            .join_as("Ava", Kit::new("wizard", "human", 14), [0.; 3], 0.)
+            .unwrap();
         let unit = h.player(me).unwrap().unit;
-        let gnoll = h.spawn_mob("redjaw_scout", 12, [0., 0., 40.], 180., 0, 0).unwrap();
+        let gnoll = h
+            .spawn_mob("redjaw_scout", 12, [0., 0., 40.], 180., 0, 0)
+            .unwrap();
         cast(&mut h, me, "invisibility");
         h.put_player(me, [0., 0., 37.], 0.);
         h.player_mut_for_test(me).speed_mps = h.speeds().run_mps;
@@ -452,10 +533,16 @@ mod tests {
         assert!(!h.fight().unit(gnoll).engaged(), "unseen");
 
         let mut h = host();
-        let sk = h.join_as("Ava", Kit::new("shadowknight", "human", 14), [0.; 3], 0.).unwrap();
+        let sk = h
+            .join_as("Ava", Kit::new("shadowknight", "human", 14), [0.; 3], 0.)
+            .unwrap();
         let unit = h.player(sk).unwrap().unit;
-        let bones = h.spawn_mob("ivory_skeleton", 12, [0., 0., 40.], 180., 0, 0).unwrap();
-        let gnoll = h.spawn_mob("redjaw_scout", 12, [40., 0., 0.], 270., 1, 0).unwrap();
+        let bones = h
+            .spawn_mob("ivory_skeleton", 12, [0., 0., 40.], 180., 0, 0)
+            .unwrap();
+        let gnoll = h
+            .spawn_mob("redjaw_scout", 12, [40., 0., 0.], 270., 1, 0)
+            .unwrap();
         cast(&mut h, sk, "shroud_of_the_grave");
         assert!(h.hidden_from(unit, bones) && !h.hidden_from(unit, gnoll));
     }
@@ -463,22 +550,34 @@ mod tests {
     #[test]
     fn gate_takes_the_caster_home_and_translocate_sends_a_friend() {
         let mut h = host();
-        let wiz = h.join_as("Ava", Kit::new("wizard", "human", 20), [500., 0., 0.], 0.).unwrap();
-        let friend = h.join_as("Bo", Kit::new("warrior", "human", 20), [503., 0., 0.], 0.).unwrap();
+        let wiz = h
+            .join_as("Ava", Kit::new("wizard", "human", 20), [500., 0., 0.], 0.)
+            .unwrap();
+        let friend = h
+            .join_as("Bo", Kit::new("warrior", "human", 20), [503., 0., 0.], 0.)
+            .unwrap();
         h.set_home(wiz, [0., 0., 0.]);
         h.set_home(friend, [-40., 0., 10.]);
         let unit = h.player(friend).unwrap().unit;
         h.apply_intent(wiz, Intent::Target(Some(unit as u32)));
         cast(&mut h, wiz, "translocate");
-        assert!(flat(h.player(friend).unwrap().feet, [-40., 0., 10.]) < 0.5, "sent home");
+        assert!(
+            flat(h.player(friend).unwrap().feet, [-40., 0., 10.]) < 0.5,
+            "sent home"
+        );
         cast(&mut h, wiz, "gate");
-        assert!(flat(h.player(wiz).unwrap().feet, [0.; 3]) < 0.5, "the wizard is home");
+        assert!(
+            flat(h.player(wiz).unwrap().feet, [0.; 3]) < 0.5,
+            "the wizard is home"
+        );
     }
 
     #[test]
     fn enduring_breath_keeps_a_diver_breathing() {
         let mut h = host();
-        let me = h.join_as("Ava", Kit::new("shaman", "human", 14), [0.; 3], 0.).unwrap();
+        let me = h
+            .join_as("Ava", Kit::new("shaman", "human", 14), [0.; 3], 0.)
+            .unwrap();
         cast(&mut h, me, "enduring_breath");
         let p = h.player_mut_for_test(me);
         p.swim.swimming = true;
@@ -492,19 +591,36 @@ mod tests {
     #[test]
     fn racial_illusion_shows_a_people_to_the_factions_until_it_fades() {
         let mut h = host();
-        let me = h.join_as("Ava", Kit::new("enchanter", "human", 34), [0.; 3], 0.).unwrap();
+        let me = h
+            .join_as("Ava", Kit::new("enchanter", "human", 34), [0.; 3], 0.)
+            .unwrap();
         let unit = h.player(me).unwrap().unit;
         let own = h.standing_of(me, "iron_tusk_clans");
         cast(&mut h, me, "racial_illusion");
         assert!(refused(&mut h, Refused::ChooseLook), "a people first");
-        h.apply_intent(me, Intent::Illusion { ability: "racial_illusion".into(), people: "kobold".into() });
+        h.apply_intent(
+            me,
+            Intent::Illusion {
+                ability: "racial_illusion".into(),
+                people: "kobold".into(),
+            },
+        );
         assert!(refused(&mut h, Refused::UnknownPeople));
-        h.apply_intent(me, Intent::Illusion { ability: "racial_illusion".into(), people: "orc".into() });
+        h.apply_intent(
+            me,
+            Intent::Illusion {
+                ability: "racial_illusion".into(),
+                people: "orc".into(),
+            },
+        );
         for _ in 0..(3.0 * TICK_HZ) as usize {
             h.tick();
         }
         assert_eq!(h.player(me).unwrap().kit.illusion.as_deref(), Some("orc"));
-        assert!(own < -1000.0 && h.standing_of(me, "iron_tusk_clans") > 700.0, "the clans see an orc");
+        assert!(
+            own < -1000.0 && h.standing_of(me, "iron_tusk_clans") > 700.0,
+            "the clans see an orc"
+        );
         // Alliance: a poor standing rises, but never past Indifferent by itself.
         let elves = h.standing_of(me, "shadow_houses_of_nyx_vael");
         assert!(elves <= 99.0);
@@ -517,8 +633,12 @@ mod tests {
     #[test]
     fn conjure_armaments_arms_a_friend_with_a_weapon_that_never_leaves_them() {
         let mut h = host();
-        let mage = h.join_as("Ava", Kit::new("magician", "human", 20), [0.; 3], 0.).unwrap();
-        let friend = h.join_as("Bo", Kit::new("warrior", "human", 20), [4., 0., 0.], 0.).unwrap();
+        let mage = h
+            .join_as("Ava", Kit::new("magician", "human", 20), [0.; 3], 0.)
+            .unwrap();
+        let friend = h
+            .join_as("Bo", Kit::new("warrior", "human", 20), [4., 0., 0.], 0.)
+            .unwrap();
         let unit = h.player(friend).unwrap().unit;
         h.apply_intent(mage, Intent::Target(Some(unit as u32)));
         cast(&mut h, mage, "conjure_armaments");
@@ -526,11 +646,27 @@ mod tests {
         let (at, stack) = (inv.cells().into_iter())
             .find_map(|(at, s)| s.filter(|s| s.thing.conjured()).map(|s| (at, s.clone())))
             .expect("a conjured weapon in the warrior's bags");
-        let Thing::Gear(item) = &stack.thing else { panic!("gear") };
-        assert!(item.magic && item.weapon.is_some() && item.ilvl == 20, "{item:?}");
+        let Thing::Gear(item) = &stack.thing else {
+            panic!("gear")
+        };
+        assert!(
+            item.magic && item.weapon.is_some() && item.ilvl == 20,
+            "{item:?}"
+        );
         let mut sold = inv.clone();
-        let sell = ItemOp::Sell { from: at, count: 1, price: 1 };
-        assert_eq!(sold.apply(rules(), sell).err(), Some(solvane_rules::inventory::Refusal::Conjured));
-        assert!(!inv.to_save().cells().iter().any(|(_, s)| s.is_some_and(|s| s.thing.conjured())));
+        let sell = ItemOp::Sell {
+            from: at,
+            count: 1,
+            price: 1,
+        };
+        assert_eq!(
+            sold.apply(rules(), sell).err(),
+            Some(solvane_rules::inventory::Refusal::Conjured)
+        );
+        assert!(!inv
+            .to_save()
+            .cells()
+            .iter()
+            .any(|(_, s)| s.is_some_and(|s| s.thing.conjured())));
     }
 }

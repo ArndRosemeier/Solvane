@@ -27,7 +27,8 @@ pub fn illusion_look(base: &Base, own: &Look) -> Look {
         skin_tone: 0.0,
         hair: pick("hair"),
         beard: pick("beard"),
-        hair_colour: (base.look.colours.get("hair").cloned()).unwrap_or_else(|| own.hair_colour.clone()),
+        hair_colour: (base.look.colours.get("hair").cloned())
+            .unwrap_or_else(|| own.hair_colour.clone()),
         skin_colour: String::new(),
         eye_colour: String::new(),
     }
@@ -111,7 +112,11 @@ impl IllusionBody {
         engine::parallel::spawn_background("illusion body", move || {
             let made = (|| -> EngineResult<Made> {
                 let base = Base::find(&root, &p, look.body)?;
-                let look = if p == own { look } else { illusion_look(&base, &look) };
+                let look = if p == own {
+                    look
+                } else {
+                    illusion_look(&base, &look)
+                };
                 let rig = player_rig_as(&root, &book, style, &abilities, Some((&base, &look)))?;
                 Ok(Made {
                     rig,
@@ -141,18 +146,21 @@ mod tests {
         let human = Base::find(&root, "human", solvane_rules::save::Body::M).unwrap();
         let look = Look {
             hair: "".into(),
-            ..illusion_look(&human, &Look {
-                body: solvane_rules::save::Body::M,
-                height_m: 1.8,
-                face_seed: 7,
-                face: Default::default(),
-                skin_tone: 0.0,
-                hair: String::new(),
-                beard: String::new(),
-                hair_colour: "#3b2618".into(),
-                skin_colour: String::new(),
-                eye_colour: String::new(),
-            })
+            ..illusion_look(
+                &human,
+                &Look {
+                    body: solvane_rules::save::Body::M,
+                    height_m: 1.8,
+                    face_seed: 7,
+                    face: Default::default(),
+                    skin_tone: 0.0,
+                    hair: String::new(),
+                    beard: String::new(),
+                    hair_colour: "#3b2618".into(),
+                    skin_colour: String::new(),
+                    eye_colour: String::new(),
+                },
+            )
         };
         let mut ib = IllusionBody::new(
             root,
@@ -162,7 +170,10 @@ mod tests {
             "human".into(),
             look,
         );
-        assert!(ib.update(None).unwrap().is_none(), "no illusion: nothing to make");
+        assert!(
+            ib.update(None).unwrap().is_none(),
+            "no illusion: nothing to make"
+        );
         let wait = |ib: &mut IllusionBody, want: Option<&str>| {
             for _ in 0..1200 {
                 if let Some(m) = ib.update(want).unwrap() {

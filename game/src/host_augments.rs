@@ -96,7 +96,11 @@ impl Host {
                 .learn_rune(&p.inventory.owner.class, g, &mut kit.learned_augments)?;
             let sheet = if kit.augments.values().flatten().any(|id| id == &def.id) {
                 Some(super::sheet_for(
-                    self.rules, &p.inventory, &kit, &p.name, false,
+                    self.rules,
+                    &p.inventory,
+                    &kit,
+                    &p.name,
+                    false,
                 )?)
             } else {
                 None

@@ -639,8 +639,17 @@ fn interrupts_lock_out_the_spell_and_harden_the_caster() {
         periodic: false,
         auto: false,
     };
-    let cooldown = r.mobs.families.iter().find(|x| x.id == "humanoid_caster").unwrap()
-        .abilities.iter().find(|a| a.id == "fire_bolt").unwrap().cooldown;
+    let cooldown = r
+        .mobs
+        .families
+        .iter()
+        .find(|x| x.id == "humanoid_caster")
+        .unwrap()
+        .abilities
+        .iter()
+        .find(|a| a.id == "fire_bolt")
+        .unwrap()
+        .cooldown;
     for n in 0..4 {
         f.units[m].ready_at.clear();
         f.use_ability(m, "fire_bolt", Some(p)).unwrap();
@@ -655,7 +664,10 @@ fn interrupts_lock_out_the_spell_and_harden_the_caster() {
             assert!((left - cooldown.max(r.combat.cc.interrupt_lockout)).abs() < 1e-3);
             assert!(f.use_ability(m, "fire_bolt", Some(p)).is_err());
         } else {
-            assert!(f.unit(m).casting(), "a hardened caster gets the bolt through");
+            assert!(
+                f.unit(m).casting(),
+                "a hardened caster gets the bolt through"
+            );
         }
         f.t += 1.0;
     }

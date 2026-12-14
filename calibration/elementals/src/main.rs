@@ -24,7 +24,9 @@ fn main() -> EngineResult<()> {
         .collect();
     for f in &figures {
         if !summons.bodies.contains_key(f) {
-            return Err(EngineError::InvalidValue(format!("no body {f} in summons.json")));
+            return Err(EngineError::InvalidValue(format!(
+                "no body {f} in summons.json"
+            )));
         }
     }
     let num = |k: &str, d: f32| {
@@ -64,7 +66,10 @@ fn main() -> EngineResult<()> {
                     (0.35, h, 0.35),
                     [rgb(120, 110, 96), rgb(150, 70, 50), rgb(70, 90, 140)][i % 3],
                 )?);
-                world.set_place(post, Place::new(x, 0.0, 4.5 * size).with_yaw_deg(i as f32 * 17.0))?;
+                world.set_place(
+                    post,
+                    Place::new(x, 0.0, 4.5 * size).with_yaw_deg(i as f32 * 17.0),
+                )?;
             }
         }
         let t = frame.time;
@@ -104,7 +109,10 @@ fn main() -> EngineResult<()> {
         }
         let target = Vec3::new(0.0, 1.1 * size, 0.0);
         world.look_orbit(target, dist, yaw + t * 2.0, pitch);
-        world.check("the bodies are drawn", bodies.iter().all(|b| b.pose().is_some()) || t < 0.1);
+        world.check(
+            "the bodies are drawn",
+            bodies.iter().all(|b| b.pose().is_some()) || t < 0.1,
+        );
         Ok(())
     })
 }

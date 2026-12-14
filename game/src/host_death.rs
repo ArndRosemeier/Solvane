@@ -145,8 +145,7 @@ impl Host {
     /// releases, and a player who reaches their stone recovers it.
     pub(super) fn death_tick(&mut self, now: f32) {
         let wait = self.rules.release_wait();
-        let all_fell =
-            self.in_party() && self.players.values().all(|p| p.dead_since.is_some());
+        let all_fell = self.in_party() && self.players.values().all(|p| p.dead_since.is_some());
         let release: Vec<PlayerId> = self
             .players
             .iter()

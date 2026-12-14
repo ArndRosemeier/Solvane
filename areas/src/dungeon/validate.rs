@@ -165,7 +165,13 @@ fn simulate_progression(
     start: usize,
     sealed_link: Option<usize>,
 ) -> (BTreeSet<usize>, BTreeSet<usize>) {
-    simulate_progression_with(graph, start, sealed_link, &BTreeSet::new(), &BTreeSet::new())
+    simulate_progression_with(
+        graph,
+        start,
+        sealed_link,
+        &BTreeSet::new(),
+        &BTreeSet::new(),
+    )
 }
 
 /// Shortest hop distances from `start` under a fixed set of unlocked keys and
@@ -275,7 +281,10 @@ pub fn validate_graph(
                     attempt,
                     ValidationStage::Graph,
                     FailureRule::KeyDeadlock,
-                    format!("locked link {} references out-of-range key_room {key_room}", link.id),
+                    format!(
+                        "locked link {} references out-of-range key_room {key_room}",
+                        link.id
+                    ),
                 ));
                 continue;
             }
@@ -319,7 +328,10 @@ pub fn validate_graph(
                 attempt,
                 ValidationStage::Graph,
                 FailureRule::IsolatedRoom,
-                format!("room {} ({}) is unreachable from entrance {}", room.id, room.piece_id, graph.entrance),
+                format!(
+                    "room {} ({}) is unreachable from entrance {}",
+                    room.id, room.piece_id, graph.entrance
+                ),
             ));
         }
     }
@@ -346,7 +358,8 @@ pub fn validate_graph(
     // 4. SealedReturn: return from goal to entrance must exist without
     // reversing drops, and if `BarredReturn` is present, a reachable `OneWay`
     // shortcut must make the return strictly shorter than the inbound route.
-    let forward_no_shortcut = shortest_hops(graph, graph.entrance, &visited, &BTreeSet::new(), false);
+    let forward_no_shortcut =
+        shortest_hops(graph, graph.entrance, &visited, &BTreeSet::new(), false);
     let return_with_shortcut = shortest_hops(graph, graph.goal, &visited, &opened_oneways, true);
     match return_with_shortcut[graph.entrance] {
         None => {
@@ -356,7 +369,10 @@ pub fn validate_graph(
                 attempt,
                 ValidationStage::Graph,
                 FailureRule::SealedReturn,
-                format!("goal {} has no walkable return path to entrance {}", graph.goal, graph.entrance),
+                format!(
+                    "goal {} has no walkable return path to entrance {}",
+                    graph.goal, graph.entrance
+                ),
             ));
         }
         Some(ret_hops) => {
@@ -432,7 +448,11 @@ fn support_elevation(warren: &Warren, slabs: &[InfillBox], p: [f32; 3]) -> Optio
     let slab_y = landing_slab_top(slabs, p[0], p[2], p[1]);
     let carved_y = warren.floor_below([p[0], p[1] + 1.5, p[2]], 3.5);
     match (slab_y, carved_y) {
-        (Some(a), Some(b)) => Some(if (a - p[1]).abs() <= (b - p[1]).abs() { a } else { b }),
+        (Some(a), Some(b)) => Some(if (a - p[1]).abs() <= (b - p[1]).abs() {
+            a
+        } else {
+            b
+        }),
         (Some(a), None) => Some(a),
         (None, Some(b)) => Some(b),
         (None, None) => None,
@@ -478,7 +498,10 @@ pub fn validate_geometry(
                     attempt,
                     ValidationStage::Geometry,
                     FailureRule::UnreachableFixture,
-                    format!("fixture {} not on dry carved floor (got {other:?}, expected {:.2})", fx.id, fx.at[1]),
+                    format!(
+                        "fixture {} not on dry carved floor (got {other:?}, expected {:.2})",
+                        fx.id, fx.at[1]
+                    ),
                 ));
             }
         }
@@ -525,7 +548,10 @@ pub fn validate_geometry(
                         attempt,
                         ValidationStage::Geometry,
                         FailureRule::BrokenSight,
-                        format!("grate {} has no clear 3D rock sightline from room {} to room {}", fx.id, viewer_room, target_room),
+                        format!(
+                            "grate {} has no clear 3D rock sightline from room {} to room {}",
+                            fx.id, viewer_room, target_room
+                        ),
                     ));
                 }
                 if infill.iter().any(|b| b.blocks_segment(eye_a, eye_b)) {
@@ -535,7 +561,10 @@ pub fn validate_geometry(
                         attempt,
                         ValidationStage::Geometry,
                         FailureRule::BrokenSight,
-                        format!("grate {} masonry infill occludes the centre sightline", fx.id),
+                        format!(
+                            "grate {} masonry infill occludes the centre sightline",
+                            fx.id
+                        ),
                     ));
                 }
                 if let Some(frame) = &fx.frame {
@@ -568,11 +597,16 @@ pub fn validate_geometry(
                         attempt,
                         ValidationStage::Geometry,
                         FailureRule::UnreachableFixture,
-                        format!("barred return {} lever side {side:.2} <= {LEVER_MIN_SIDE_M}", fx.id),
+                        format!(
+                            "barred return {} lever side {side:.2} <= {LEVER_MIN_SIDE_M}",
+                            fx.id
+                        ),
                     ));
                 }
                 let lever_eye = [lever[0], lever[1] + 1.4, lever[2]];
-                if warren.dry_floor_below([lever[0], lever[1] + 1.6, lever[2]], 3.5).is_none()
+                if warren
+                    .dry_floor_below([lever[0], lever[1] + 1.6, lever[2]], 3.5)
+                    .is_none()
                     || warren.open(lever_eye) <= 0.2
                     || infill.iter().any(|b| b.contains(lever_eye, 0.15))
                 {
@@ -582,7 +616,10 @@ pub fn validate_geometry(
                         attempt,
                         ValidationStage::Geometry,
                         FailureRule::UnreachableFixture,
-                        format!("barred return {} lever at {:?} is blocked or off dry floor", fx.id, lever),
+                        format!(
+                            "barred return {} lever at {:?} is blocked or off dry floor",
+                            fx.id, lever
+                        ),
                     ));
                 }
             }
@@ -617,7 +654,8 @@ pub fn validate_geometry(
                 (&plan.rooms[j], &plan.rooms[i])
             };
             let rx = upper.half[0].max(upper.half[2]) + lower.half[0].max(lower.half[2]);
-            let dist_xz = (upper.center[0] - lower.center[0]).hypot(upper.center[2] - lower.center[2]);
+            let dist_xz =
+                (upper.center[0] - lower.center[0]).hypot(upper.center[2] - lower.center[2]);
             if dist_xz < rx {
                 let lower_roof_y = lower.center[1] + lower.half[1];
                 let upper_floor_y = upper.center[1];
@@ -813,7 +851,8 @@ pub fn validate_geometry(
         let wall_front = drop.back_wall.half[2];
         let actual_overhang = slab_front - wall_front;
         let underside_y = drop.slab.center[1] - drop.slab.half[1];
-        let under_lip_air = warren.open([drop.lip_at[0], drop.lip_at[1] - 1.8, drop.lip_at[2]]) > 0.0;
+        let under_lip_air =
+            warren.open([drop.lip_at[0], drop.lip_at[1] - 1.8, drop.lip_at[2]]) > 0.0;
         if drop.overhang_m < 1.4
             || actual_overhang < 1.4
             || !under_lip_air
@@ -858,13 +897,8 @@ pub fn validate_geometry(
             &hazard_rooms,
             &BTreeSet::new(),
         );
-        let (ret, _) = simulate_progression_with(
-            &plan.graph,
-            plan.graph.goal,
-            None,
-            &hazard_rooms,
-            &fwd,
-        );
+        let (ret, _) =
+            simulate_progression_with(&plan.graph, plan.graph.goal, None, &hazard_rooms, &fwd);
         if hazard_rooms.contains(&plan.graph.entrance)
             || hazard_rooms.contains(&plan.graph.goal)
             || !fwd.contains(&plan.graph.goal)
@@ -901,7 +935,13 @@ pub fn validate_geometry(
             && h.warn_frac > 0.0
             && h.active_frac > 0.0
             && h.warn_frac + h.active_frac < 1.0;
-        if !esc_dry || !esc_open || !clear || dist <= h.radius_m + 0.25 || worst_m > 6.0 || !timing_ok {
+        if !esc_dry
+            || !esc_open
+            || !clear
+            || dist <= h.radius_m + 0.25
+            || worst_m > 6.0
+            || !timing_ok
+        {
             out.push(fail(
                 sid,
                 seed,
@@ -1004,7 +1044,9 @@ mod tests {
         gb.apply_lock_key(r0, r2, r1);
         gb.link(r1, r2, LinkKind::Open, &[]); // bypasses the lock!
         let errs = validate_graph(&gb.finish(r0, r2), "bypass", 7, 1);
-        assert!(errs.iter().any(|e| e.rule == FailureRule::LockBypass && e.seed == 7 && e.attempt == 1));
+        assert!(errs
+            .iter()
+            .any(|e| e.rule == FailureRule::LockBypass && e.seed == 7 && e.attempt == 1));
 
         // 2. IsolatedRoom: disconnected room.
         let mut gb = GraphBuilder::new();
@@ -1034,7 +1076,9 @@ mod tests {
         // Grate has viewer=r2, target=r0 -> viewer reached AFTER target!
         gb.apply_seen_goal(r2, r0);
         let errs = validate_graph(&gb.finish(r0, r2), "reveal", 10, 4);
-        assert!(errs.iter().any(|e| e.rule == FailureRule::BrokenReveal && e.attempt == 4));
+        assert!(errs
+            .iter()
+            .any(|e| e.rule == FailureRule::BrokenReveal && e.attempt == 4));
 
         // 5. Separated solo player trap: player drops from r0 to r1 before
         // visiting optional side key room r2, so solo player in r1 is trapped!
@@ -1046,7 +1090,9 @@ mod tests {
         gb.apply_drop_in(r0, r1, 4.2);
         gb.apply_lock_key(r1, r0, r2);
         let errs = validate_graph(&gb.finish(r0, r1), "solo_trap", 11, 5);
-        assert!(errs.iter().any(|e| e.rule == FailureRule::StrandedParty && e.seed == 11 && e.attempt == 5));
+        assert!(errs
+            .iter()
+            .any(|e| e.rule == FailureRule::StrandedParty && e.seed == 11 && e.attempt == 5));
     }
 
     /// Negative Stage 2 validator proofs: synthetic mutations on real seeded
@@ -1075,7 +1121,10 @@ mod tests {
                 .iter()
                 .find(|e| e.rule == FailureRule::InterfloorBreach)
                 .expect("must report InterfloorBreach");
-            assert_eq!((hit.seed, hit.attempt, hit.stage), (4001, 2, ValidationStage::Geometry));
+            assert_eq!(
+                (hit.seed, hit.attempt, hit.stage),
+                (4001, 2, ValidationStage::Geometry)
+            );
         }
 
         // 2. ImpassableStair: narrow stair with overly steep riser and shifted landing.
@@ -1090,7 +1139,10 @@ mod tests {
                 .iter()
                 .find(|e| e.rule == FailureRule::ImpassableStair)
                 .expect("must report ImpassableStair");
-            assert_eq!((hit.seed, hit.attempt, hit.stage), (4002, 3, ValidationStage::Geometry));
+            assert_eq!(
+                (hit.seed, hit.attempt, hit.stage),
+                (4002, 3, ValidationStage::Geometry)
+            );
         }
 
         // 3. UnsafeDrop: drop exceeds safe threshold (5.6 m > 4.8 m) & tiny pad.
@@ -1105,7 +1157,10 @@ mod tests {
                 .iter()
                 .find(|e| e.rule == FailureRule::UnsafeDrop)
                 .expect("must report UnsafeDrop");
-            assert_eq!((hit.seed, hit.attempt, hit.stage), (4003, 4, ValidationStage::Geometry));
+            assert_eq!(
+                (hit.seed, hit.attempt, hit.stage),
+                (4003, 4, ValidationStage::Geometry)
+            );
         }
 
         // 4. ClimbableDrop: insufficient overhang (< 1.4 m) allows climb-back.
@@ -1119,7 +1174,10 @@ mod tests {
                 .iter()
                 .find(|e| e.rule == FailureRule::ClimbableDrop)
                 .expect("must report ClimbableDrop");
-            assert_eq!((hit.seed, hit.attempt, hit.stage), (4004, 5, ValidationStage::Geometry));
+            assert_eq!(
+                (hit.seed, hit.attempt, hit.stage),
+                (4004, 5, ValidationStage::Geometry)
+            );
         }
 
         // 5. TrappedHazard: escape point > 6.0 m away from farthest hazard point.
@@ -1133,7 +1191,10 @@ mod tests {
                 .iter()
                 .find(|e| e.rule == FailureRule::TrappedHazard)
                 .expect("must report TrappedHazard");
-            assert_eq!((hit.seed, hit.attempt, hit.stage), (4005, 6, ValidationStage::Geometry));
+            assert_eq!(
+                (hit.seed, hit.attempt, hit.stage),
+                (4005, 6, ValidationStage::Geometry)
+            );
         }
 
         // 6. MandatoryHazard: placing the hazard in the climax room makes it unavoidable.
@@ -1147,7 +1208,10 @@ mod tests {
                 .iter()
                 .find(|e| e.rule == FailureRule::MandatoryHazard)
                 .expect("must report MandatoryHazard");
-            assert_eq!((hit.seed, hit.attempt, hit.stage), (4006, 7, ValidationStage::Geometry));
+            assert_eq!(
+                (hit.seed, hit.attempt, hit.stage),
+                (4006, 7, ValidationStage::Geometry)
+            );
         }
     }
 }
