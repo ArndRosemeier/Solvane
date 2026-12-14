@@ -617,3 +617,19 @@ fn spirit_wolf_interrupts_a_cast_in_reach_then_bites_and_bleeds() {
         user, target, amount, cause: Cause::Status(id), ..
     } if *user == wolf && *target == foe && *amount > 0. && id == "spirit_bite_bleed")));
 }
+
+#[test]
+fn dismiss_sends_the_summon_away_and_leaves_its_foes() {
+    let (mut f, owner, pet, first, _) = orders_fixture();
+    f.aggro(first, owner);
+    f.step();
+    assert!(f.unit(pet).engaged());
+    assert!(f.command_pet(owner, PetCommand::Dismiss));
+    assert_eq!(f.pet_of(owner), None);
+    assert!(!f.unit(pet).alive() && !f.unit(pet).engaged());
+    assert!(!f.command_pet(owner, PetCommand::Dismiss));
+    f.step();
+    assert_ne!(f.unit(first).target(), Some(pet));
+    // A new summon answers as before.
+    assert!(f.restore_pet(owner, "earth_elemental").is_ok());
+}
