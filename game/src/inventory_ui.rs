@@ -17,7 +17,8 @@ use crate::item_view::{rarity_rgb, slot_label, Card, InventoryView, LootView};
 use crate::items_look::ItemLooks;
 use engine::egui::{pos2, vec2, Align2, Color32, Pos2, Rect};
 use engine::prelude::*;
-use engine::ui_skin::Window;
+use engine::ui_skin::{ButtonKind, Window};
+use solvane_rules::Rules;
 use solvane_rules::inventory::{ItemId, ItemOp, Loc, PAPERDOLL};
 use solvane_rules::items::Slot;
 use std::collections::BTreeMap;
@@ -71,10 +72,13 @@ pub struct InventoryUi {
     /// Which worn bags have their window open, by bag slot.
     bags_open: Vec<bool>,
     clicks: CarryClicks,
+    rules: &'static Rules,
+    /// The class overview, the same window as on character creation.
+    overview: crate::class_overview::ClassOverview,
 }
 
 impl InventoryUi {
-    pub fn new(ui_dir: &Path, looks: Option<ItemLooks>) -> EngineResult<Self> {
+    pub fn new(ui_dir: &Path, looks: Option<ItemLooks>, rules: &'static Rules) -> EngineResult<Self> {
         Ok(InventoryUi {
             skin: UiSkin::load(ui_dir.join("skin.json"))?,
             dir: ui_dir.to_path_buf(),
@@ -84,6 +88,8 @@ impl InventoryUi {
             loot_closed: false,
             bags_open: vec![],
             clicks: CarryClicks::default(),
+            rules,
+            overview: crate::class_overview::ClassOverview::new(ui_dir),
             key: crate::top_bar::key_name(crate::options::Action::Inventory.default_key()),
         })
     }
@@ -137,6 +143,7 @@ impl InventoryUi {
         }
         if !self.open {
             self.clicks = CarryClicks::default();
+            self.overview.close();
         }
         if let Some(l) = &v.loot {
             self.loot_window(frame, l, self.open, &mut out);
@@ -247,6 +254,35 @@ impl InventoryUi {
             "title",
         );
         ui.label(pos2(px + 594.0, 170.0), Align2::RIGHT_TOP, &v.coin, "quiet");
+        // Everything about the calling, at the character's level.
+        let more = Rect::from_min_size(pos2(px + 404.0, 124.0), vec2(190.0, 34.0));
+        let hit = ui.button(
+            "inventory-class-overview",
+            more,
+            "Class overview",
+            ButtonKind::Normal,
+            true,
+        );
+        if hit.clicked {
+            let (class, race, level, mode) = &v.calling;
+            self.overview.open(self.rules, class, race, *mode);
+            self.overview.set_level(*level);
+        }
+        if hit.hovered && !self.overview.is_open() {
+            ui.tooltip(
+                "inventory-class-overview-tip",
+                more.left_bottom() + vec2(0.0, 8.0),
+                &Tooltip {
+                    title: "Class overview",
+                    title_color: None,
+                    lines: &[(
+                        "Every ability with its numbers, health, attributes, skills and rest times, by level",
+                        "quiet",
+                    )],
+                    width: 280.0,
+                },
+            );
+        }
         for (k, n) in satchel.iter().enumerate() {
             let (r, col) = (k / cols, k % cols);
             let rect = Rect::from_min_size(
@@ -401,6 +437,8 @@ impl InventoryUi {
                 },
             );
         }
+        // Modal: over the whole screen it belongs to.
+        self.overview.draw(&ui, self.rules);
         if ui
             .round_button(
                 "inventory-close",

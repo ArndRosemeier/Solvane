@@ -2,6 +2,13 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.390 (2026-12-14)
+
+- Sitting (`/sit` or the meditation beads) now makes health, mana, ki and endurance recover 50% faster out of combat. It used to be much faster for reserves only. On Hard, a sitting caster refills mana from empty in about 3 minutes and from 60% in under 20 seconds. Hard recovery goes from 40% to 57% of Normal to fit that.
+- The class overview has a Rest section with standing and sitting times. It also lets you pick a difficulty and starts on the one chosen for the character.
+- Fixed better gear showing a lower attack power in the class overview. It now shows a kit picked for the calling, so every grade is worth more than the one below it.
+- The inventory has a Class overview button that opens the same window, at your level and difficulty.
+
 ## 0.389 (2026-12-14)
 
 - Choose Story, Normal, Veteran, Hard or Legend at character creation or from Escape outside combat. Normal keeps the previous balance. Tougher modes increase enemy health and damage and slow recovery.

@@ -325,6 +325,27 @@ impl Rules {
         self.player_sheet_with(class, race, level, &g, difficulty)
     }
 
+    /// A full kit picked for `class`: [`Rules::model_gear`] with the rest of
+    /// each item's budget (the affix part, which the model leaves out) also
+    /// spent on the class's attributes at their price. The whole budget
+    /// counts, so a better grade is always better for the class (the model
+    /// alone gave a warrior more from Common than from Rare, Arnd
+    /// 2026-12-14). The class overview reads it; the simulator still uses
+    /// the model.
+    pub fn picked_gear(
+        &self,
+        class: &str,
+        level: u32,
+        gear: GearSpec,
+    ) -> Result<GearSum, LoadError> {
+        let mut g = self.model_gear(class, level, gear)?;
+        let share = self.items.rarities[&gear.rarity].attribute_share;
+        if share > 0.0 {
+            g.attrs.values_mut().for_each(|v| *v /= share);
+        }
+        Ok(g)
+    }
+
     /// The simulator's gear model as a [`GearSum`]: a full kit at one iLvl and rarity; the
     /// rarity's `attribute_share` of its budget becomes primary attributes split by the
     /// class's gear weights; armour and weapon follow the class's armour weight and style.

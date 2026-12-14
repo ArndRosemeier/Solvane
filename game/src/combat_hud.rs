@@ -456,7 +456,7 @@ impl CombatHud {
                         title: if on { "End meditation" } else { "Meditate" },
                         title_color: None,
                         lines: &[
-                            ("Refill your reserves faster while still.", "quiet"),
+                            ("Sit: health and reserves recover 50% faster.", "quiet"),
                             ("Moving, casting or fighting ends it.", "quiet"),
                             ("Click or type /meditate or /sit", "quiet"),
                         ],

@@ -119,6 +119,8 @@ pub struct InventoryView {
     pub stats: Vec<(String, String)>,
     /// Loot within reach.
     pub loot: Option<LootView>,
+    /// Who the class overview describes: class, people, level, difficulty.
+    pub calling: (String, String, u32, solvane_rules::data::Challenge),
 }
 
 /// Columns and cell size of a grid of `n` cells that fits `w` × `h`: at
@@ -665,6 +667,12 @@ pub fn inventory(host: &Host, who: PlayerId, looting: Option<UnitId>) -> Option<
         coin: coin_text(inv.coin()),
         stats: sheet_stats(host, who),
         loot: looting.and_then(|c| loot(host, who, c)),
+        calling: (
+            p.kit.class.clone(),
+            p.kit.race.clone(),
+            p.kit.level,
+            host.fight().difficulty(),
+        ),
     })
 }
 

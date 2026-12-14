@@ -4,7 +4,7 @@
     "floor": 0.05,
     "instant_s": 0.4,
     "combat_cap": 4.0,
-    "meditation_pct": 0.04,
+    "meditation_mult": 1.5,
     "dr_kinds": ["root", "silence", "mez", "charm"]
   },
   "melee_reach": 3.0,
@@ -375,7 +375,7 @@
       "note": "Watch the next pull and leave room to recover."
     },
     "hard": {
-      "recovery": 0.4,
+      "recovery": 0.57,
       "mob": {
         "hp": 1.15,
         "damage": 1.25

@@ -892,7 +892,9 @@ pub struct ResourceFlow {
     pub(crate) instant_s: f32,
     /// Maximum unbuffed mana per second in level-one units.
     pub(crate) combat_cap: f32,
-    pub(crate) meditation_pct: f32,
+    /// Sitting (meditation) multiplies out-of-combat recovery of health
+    /// and reserves (Arnd 2026-12-14: 50% faster, 1.5).
+    pub(crate) meditation_mult: f32,
     pub(crate) dr_kinds: Vec<Cc>,
 }
 

@@ -306,9 +306,42 @@ pub struct Unit {
 
 /// Construct only via Recovery::new for both live ticks and rest estimates.
 /// At fraction x of a pool, recovery per second is base + gain*x*x.
+/// Sitting (`flow.meditation_mult`) multiplies it out of combat.
 struct Recovery {
     base: f32,
     gain: f32,
+}
+
+/// Health recovered per second out of combat, as a share of maximum health.
+fn rest_hp_pct(rules: &Combat, meditating: bool) -> f32 {
+    let sit = if meditating { rules.flow.meditation_mult } else { 1. };
+    rules.hp_regen_rest_pct * sit
+}
+
+/// Seconds out of combat for a player with `sheet` on difficulty `mode` to
+/// recover from `from` (a fraction of the maximum) to full, standing or
+/// sitting: `resource` None is health. Unbuffed, no songs: what the class
+/// overview shows.
+pub fn refill_seconds(
+    rules: &Rules,
+    sheet: &Sheet,
+    mode: Challenge,
+    resource: Option<Resource>,
+    from: f32,
+    sitting: bool,
+) -> f32 {
+    let c = &rules.combat;
+    let recovery = c.difficulty[mode.key()].recovery;
+    let from = from.clamp(0., 1.);
+    let Some(r) = resource else {
+        return (1. - from) / (rest_hp_pct(c, sitting) * recovery);
+    };
+    let Some(p) = sheet.pools.iter().find(|p| p.resource == r) else {
+        return 0.;
+    };
+    let max = sheet.pool_max.get(&r).copied().unwrap_or(p.max);
+    let mult = (1.0 + sheet.regen_pct).max(0.01) * recovery;
+    Recovery::new(p, max, mult, c, None, sitting).seconds_left(from * max, max)
 }
 
 impl Recovery {
@@ -330,16 +363,16 @@ impl Recovery {
                 rate
             }
         } else {
-            p.regen_rest + p.regen_rest_pct * max
+            // Never speed up pools that only fill through actions.
+            let sit = if meditating && p.starts_full {
+                flow.meditation_mult
+            } else {
+                1.
+            };
+            (p.regen_rest + p.regen_rest_pct * max) * sit
         } * mult;
-        // Never create passive charges on pools that only fill through actions.
-        let extra = if meditating && combat_level.is_none() && p.starts_full {
-            flow.meditation_pct * max * mult
-        } else {
-            0.
-        };
         Self {
-            base: full * flow.floor + extra,
+            base: full * flow.floor,
             gain: full * (1. - flow.floor),
         }
     }
@@ -1209,7 +1242,8 @@ impl<'r> Fight<'r> {
         let recovery = self.recovery_factor(id);
         let rp = (1.0 + u.sheet.regen_pct + self.stat(id, Stat::RegenPct)).max(0.01) * recovery;
         let max = self.max_hp(id);
-        let mut t = (max - u.hp).max(0.0) / (self.rules.combat.hp_regen_rest_pct * max * recovery);
+        let hp_rate = rest_hp_pct(&self.rules.combat, u.meditating);
+        let mut t = (max - u.hp).max(0.0) / (hp_rate * max * recovery);
         for p in &u.sheet.pools {
             if p.starts_full {
                 let m = self.pool_max(id, p.resource);
@@ -3092,7 +3126,8 @@ impl<'r> Fight<'r> {
         }
         if !combat {
             let max = self.max_hp(id);
-            let v = self.rules.combat.hp_regen_rest_pct * max * dt * recovery;
+            let pct = rest_hp_pct(&self.rules.combat, self.units[id].meditating);
+            let v = pct * max * dt * recovery;
             self.units[id].hp = (self.units[id].hp + v).min(max);
             full &= self.units[id].hp >= max;
         }

@@ -103,11 +103,14 @@ fn meditation_breaks_on_activity_and_empty_mana_never_stalls() {
     f.step();
     let first = f.unit(p).pool(Resource::Mana);
     assert!(first > 0.);
+    let standing = f.rest_seconds(p);
     assert!(f.toggle_meditation(p));
-    assert!(f.rest_seconds(p) < 21.);
+    // Sitting is 50% faster (Arnd 2026-12-14).
+    assert!((standing / f.rest_seconds(p) - 1.5).abs() < 0.01);
     assert!(f.mirror(p).meditating);
     f.step();
-    assert!(f.unit(p).pool(Resource::Mana) > first * 15.);
+    let gain = f.unit(p).pool(Resource::Mana) - first;
+    assert!((gain / first - 1.5).abs() < 0.05, "{gain} {first}");
     f.set_pos(p, [1., 0., 0.]);
     assert!(!f.unit(p).meditating());
     f.units[p].pools.insert(Resource::Mana, max * 0.9);
@@ -464,7 +467,10 @@ fn resting_with_songs_accounts_for_upkeep_without_changing_the_singer() {
     assert_eq!(f.unit(p).pool(Resource::Mana), 0.15 * max);
     assert!(f.toggle_meditation(p));
     let active = f.rest_seconds(p);
-    assert!(active < 60.);
+    assert!(active < passive);
+    // The forecast leaves the singer as it was.
+    let songs = f.units[p].statuses.iter().filter(|s| s.def.upkeep.is_some());
+    assert_eq!(songs.count(), 4);
     let mut elapsed = 0.;
     while elapsed < active + 1. {
         elapsed += f.dt;
@@ -472,9 +478,8 @@ fn resting_with_songs_accounts_for_upkeep_without_changing_the_singer() {
             break;
         }
     }
-    assert!((active - elapsed).abs() < 0.1);
-    let songs = f.units[p].statuses.iter().filter(|s| s.def.upkeep.is_some());
-    assert_eq!(songs.count(), 4);
+    // The forecast replays upkeep and any song the pool cannot pay.
+    assert!((active - elapsed).abs() < 0.25, "{passive} {active} {elapsed}");
 }
 
 #[test]
@@ -563,4 +568,20 @@ fn difficulty_scales_mana_in_combat_at_rest_and_while_meditating() {
             assert!((gain(mode) / normal - ratio).abs() < 0.001);
         }
     }
+}
+
+#[test]
+fn hard_mode_sitting_refills_mana_in_about_three_minutes_and_fast_from_sixty() {
+    let r = rules();
+    let sheet = r.player_sheet("wizard", "human", 20, gear(20), "normal").unwrap();
+    let mana = Some(Resource::Mana);
+    let t = |mode, from, sit| refill_seconds(r, &sheet, mode, mana, from, sit);
+    let sit = t(Challenge::Hard, 0., true);
+    assert!((170. ..190.).contains(&sit), "{sit}");
+    assert!(t(Challenge::Hard, 0.6, true) < 25.);
+    let stand = t(Challenge::Normal, 0., false);
+    assert!((stand / t(Challenge::Normal, 0., true) - 1.5).abs() < 0.001);
+    let hp = |mode, sit| refill_seconds(r, &sheet, mode, None, 0., sit);
+    assert!((hp(Challenge::Normal, false) / hp(Challenge::Normal, true) - 1.5).abs() < 0.001);
+    assert!(hp(Challenge::Hard, true) > hp(Challenge::Normal, true));
 }

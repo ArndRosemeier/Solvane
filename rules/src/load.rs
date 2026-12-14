@@ -253,7 +253,7 @@ impl Rules {
         let flow = &self.combat.flow;
         if !(0. < flow.floor && flow.floor < 1.)
             || flow.instant_s < self.combat.tick
-            || flow.meditation_pct <= 0.
+            || flow.meditation_mult < 1.
             || flow.combat_cap <= 0.
         {
             return err("combat.json: invalid resource flow");

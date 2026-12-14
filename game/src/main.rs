@@ -2573,7 +2573,7 @@ fn prepare_play(
     // Armour and clothes: the worn items as garments on the player (when the wardrobe export is there).
     let outfit_looks = item_looks.clone();
     let mut wardrobe = rig.wardrobe();
-    let mut inv_ui = InventoryUi::new(&root().join("ui"), item_looks.clone())?;
+    let mut inv_ui = InventoryUi::new(&root().join("ui"), item_looks.clone(), rules)?;
     // Vendors' trading window (trade_ui.rs): the talk key by a vendor opens it.
     let mut trade_ui = solvane_game::trade_ui::TradeUi::new(&root().join("ui"), item_looks.clone())?;
     // Innkeepers' and grave-keepers' window (service_ui.rs): the talk key by them opens it.

@@ -723,7 +723,7 @@ impl State {
                 Step::RandomFace => self.random_face(),
                 Step::Overview(level, ability, pet) => {
                     self.overview
-                        .open(self.rules, &self.draft.class, &self.draft.people);
+                        .open(self.rules, &self.draft.class, &self.draft.people, self.draft.difficulty);
                     self.overview.set_level(level);
                     if let Some(a) = ability {
                         self.overview.pick(&a);
@@ -1383,7 +1383,7 @@ impl State {
         );
         if hit.clicked {
             let (c, p) = (self.draft.class.clone(), self.draft.people.clone());
-            self.overview.open(rules, &c, &p);
+            self.overview.open(rules, &c, &p, self.draft.difficulty);
         }
         if hit.hovered && !self.overview.is_open() {
             ui.tooltip(
