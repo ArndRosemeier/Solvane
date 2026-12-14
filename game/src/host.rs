@@ -4005,7 +4005,10 @@ mod tests {
         h.apply_intent(me, Intent::UseAbility("flash_of_dawn".into()));
         let full = h.fight().unit(my).hp();
         let mut ev = vec![];
-        for _ in 0..(120.0 * TICK_HZ) as usize {
+        // An unnoticed mob keeps its out-of-fight regeneration, and mobs have
+        // more health since the harder difficulty ladder (issue #463): the
+        // GM's auto-attack needs about 150 s.
+        for _ in 0..(300.0 * TICK_HZ) as usize {
             ev.extend(fight_on(&mut h, me, 1, |_| false));
             assert!(!h.fight().unit(gnoll).engaged(), "the gnoll never fights");
             assert!(!h.fight().unit(mate).engaged(), "nor does its camp");
