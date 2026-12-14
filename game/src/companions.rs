@@ -274,8 +274,14 @@ impl Roster {
         let i = self.meeting.ok_or("Meet a companion in person")?;
         let p = &self.people[i];
         let hero = host.player(PlayerId(0)).ok_or("Hero unavailable")?;
-        if host.is_mirror() || hero.dead_since.is_some() || !host.calm() {
-            return Err("You must be alive and out of combat".into());
+        if host.is_mirror() {
+            return Err("Only the host can recruit".into());
+        }
+        if hero.dead_since.is_some() {
+            return Err("You must be alive".into());
+        }
+        if !host.party_calm() {
+            return Err("Finish your fight first".into());
         }
         if self.pending.is_some() || !p.present(played) {
             return Err("Unavailable".into());
