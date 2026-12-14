@@ -98,7 +98,7 @@
             },
             "upkeep": {
               "resource": "mana",
-              "pct_of_max": 0.01
+              "pct_of_max": 0.007
             }
           }
         ],
@@ -139,7 +139,7 @@
             },
             "upkeep": {
               "resource": "mana",
-              "pct_of_max": 0.008
+              "pct_of_max": 0.0056
             }
           }
         ],
@@ -195,7 +195,7 @@
             "group": "run_speed",
             "upkeep": {
               "resource": "mana",
-              "pct_of_max": 0.008
+              "pct_of_max": 0.0056
             },
             "periodic": {
               "kind": "pulse",
@@ -365,7 +365,7 @@
             "group": "haste_song",
             "upkeep": {
               "resource": "mana",
-              "pct_of_max": 0.008
+              "pct_of_max": 0.0056
             },
             "periodic": {
               "kind": "pulse",
@@ -407,7 +407,7 @@
     },
     {
       "id": "cassindras_mana_chorus",
-      "note": "Continuously pulses Mana & Endurance regeneration to all allies within 20 m (eliminates group downtime).",
+      "note": "Continuously pulses Mana & Endurance regeneration to the Bard and all allies within range (eliminates group downtime). The Bard gets its share too, so the song pays for itself (Arnd 2026-12-14: the mana song must not drain mana).",
       "name": "Cassindra's Mana Chorus",
       "level": 20,
       "costs": [
@@ -432,12 +432,12 @@
                 "resources": [
                   {
                     "resource": "mana",
-                    "on": "allies",
+                    "on": "party",
                     "pct_of_max": 0.02
                   },
                   {
                     "resource": "endurance",
-                    "on": "allies",
+                    "on": "party",
                     "pct_of_max": 0.02
                   }
                 ]
@@ -445,7 +445,7 @@
             },
             "upkeep": {
               "resource": "mana",
-              "pct_of_max": 0.006
+              "pct_of_max": 0.0042
             }
           }
         ],
@@ -539,7 +539,7 @@
             ],
             "upkeep": {
               "resource": "mana",
-              "pct_of_max": 0.008
+              "pct_of_max": 0.0056
             },
             "periodic": {
               "kind": "pulse",
