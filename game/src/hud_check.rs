@@ -32,6 +32,8 @@ pub struct HudCheck {
     companions: Vec<PlayerId>,
     tabbed: usize,
     used: usize,
+    joined_at: Option<f32>,
+    orders_opened: bool,
     /// What the HUD had at some point.
     pub saw_party: bool,
     pub saw_target: bool,
@@ -54,6 +56,7 @@ impl HudCheck {
         };
         if !self.started && now > 2.0 {
             self.started = true;
+            self.joined_at = Some(now);
             let y = p.yaw_deg.to_radians();
             let (ahead, side) = ([y.sin(), y.cos()], [y.cos(), -y.sin()]);
             for (i, (name, people, class, level)) in PARTY.iter().enumerate() {
@@ -118,6 +121,19 @@ impl HudCheck {
     }
 
     /// Notes what the HUD would show and checks it at the end.
+    /// The companions have joined (their frames are on the HUD).
+    pub fn joined(&self) -> bool {
+        !self.companions.is_empty()
+    }
+
+    /// True once, a few seconds after the companions joined: open the first
+    /// one's orders panel for the shot (companion_ui.rs).
+    pub fn orders_due(&mut self, now: f32) -> bool {
+        let due = !self.orders_opened && self.joined_at.is_some_and(|t| now >= t + 3.0);
+        self.orders_opened |= due;
+        due
+    }
+
     pub fn check(&mut self, world: &mut World, host: &Host, who: PlayerId, now: f32) {
         self.saw_party |= view::party(host, who).len() == PARTY.len();
         if let Some(v) = view::combat(host, who) {

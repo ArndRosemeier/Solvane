@@ -5520,8 +5520,8 @@ fn prepare_play(
             if let Some(u) = out.companion {
                 companion_ui.toggle(u);
             }
-            // SOLVANE_DEMO=hud: open the first companion's orders at 6 s for the shot.
-            if hud_demo && companion_ui.open().is_none() && (6.0..6.05).contains(&now) {
+            // SOLVANE_DEMO=hud: open the first companion's orders for the shot.
+            if hud_demo && hud_check.orders_due(now) {
                 if let Some(m) = party.iter().find(|m| m.companion) {
                     companion_ui.toggle(m.unit);
                 }
@@ -5530,7 +5530,7 @@ fn prepare_play(
                 world.report("companion_orders_open", companion_ui.open().is_some());
                 world.check(
                     "companion frames offer orders",
-                    now < 4.0 || party.iter().any(|m| m.companion),
+                    !hud_check.joined() || party.iter().any(|m| m.companion),
                 );
             }
             if let Some((row, m)) = party.iter().enumerate().find(|(_, m)| Some(m.unit) == companion_ui.open()) {
