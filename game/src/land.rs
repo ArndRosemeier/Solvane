@@ -100,13 +100,19 @@ const LOW_ROCK_M: f32 = 0.6;
 /// levels and what of it is solid).
 type ModelSets = Vec<(String, bool, Vec<(Vec<LodLevel>, Footing)>)>;
 /// What the land keeps from the loading thread until the stream is made.
-type Kept = (Looks, Vec<BridgeParts>, Option<GroundLayers>);
+type Kept = (
+    Looks,
+    Vec<BridgeParts>,
+    Vec<crate::monuments::BuiltMonument>,
+    Option<GroundLayers>,
+);
 
 /// What the loading thread makes: everything that needs no `World`.
 struct Prepared {
     looks: Looks,
     models: ModelSets,
     bridges: Vec<BridgeParts>,
+    monuments: Vec<crate::monuments::BuiltMonument>,
     ground_layers: Option<GroundLayers>,
     pocket_assets: Option<crate::pockets::PocketAssets>,
     habitat_models: Option<crate::habitat_pockets::PreparedHabitatModels>,
@@ -117,6 +123,19 @@ fn prepare(area: Arc<Area>, continent: Option<Arc<Continent>>) -> EngineResult<P
     let models = generate_models()?;
     let bridges = match &continent {
         Some(c) => bridges(c, &looks)?,
+        None => vec![],
+    };
+    // The map's built landmarks (data/world/<continent>/monuments.json).
+    let monuments = match &continent {
+        Some(c) => {
+            let plan = solvane_areas::monuments::MonumentPlan::load(
+                &crate::game_root().join("../data"),
+                &c.map.id,
+                c,
+            )
+            .map_err(|e| EngineError::InvalidValue(e.0))?;
+            crate::monuments::build(&plan, &looks)?
+        }
         None => vec![],
     };
     let none = RegionRecipes::default();
@@ -147,6 +166,7 @@ fn prepare(area: Arc<Area>, continent: Option<Arc<Continent>>) -> EngineResult<P
         looks,
         models,
         bridges,
+        monuments,
         ground_layers,
         pocket_assets,
         habitat_models,
@@ -303,12 +323,12 @@ impl LandLoader {
                     world, prep_hab,
                 )?);
             }
-            self.prepared = Some((p.looks, p.bridges, p.ground_layers));
+            self.prepared = Some((p.looks, p.bridges, p.monuments, p.ground_layers));
             if start.elapsed() >= budget {
                 return Ok(None);
             }
         }
-        let (looks, _, _) = self.prepared.as_ref().expect("prepared");
+        let (looks, _, _, _) = self.prepared.as_ref().expect("prepared");
         let models = self.models.as_ref().expect("models");
         let pieces = self.pieces.as_mut().expect("pieces");
         while !pieces.done() {
@@ -330,7 +350,7 @@ impl LandLoader {
             _ => None,
         };
         let piece_meshes = pieces.finish(world)?;
-        let (looks, bridges, ground_layers) = self.prepared.take().expect("prepared");
+        let (looks, bridges, monuments, ground_layers) = self.prepared.take().expect("prepared");
         if ground_layers.is_none() {
             spawn_road(world, &self.area, &looks)?;
         }
@@ -353,8 +373,11 @@ impl LandLoader {
             habitat_models: self.habitat_models.take(),
             models: self.models.take().expect("models"),
             bridges,
+            monuments,
             solid: self.solid,
-            wall_rock: ground_layers.as_ref().and_then(|g| g.layers().get(g.under_land()?.walls).cloned()),
+            wall_rock: ground_layers
+                .as_ref()
+                .and_then(|g| g.layers().get(g.under_land()?.walls).cloned()),
             roles: pal.map_or(vec![], |p| p.roles),
             field_walls,
         };
@@ -719,11 +742,9 @@ pub fn game_continent(data: &Path, area: Arc<Area>, cell_m: f32) -> EngineResult
         )
         .map_err(|e| EngineError::InvalidValue(e.to_string()))?;
         warrens.extend(hollows.into_iter().map(Arc::new));
-        let delves = solvane_areas::dungeon::Warren::delves(
-            &data.join("world/veridia/delves.json"),
-            &land,
-        )
-        .map_err(|e| EngineError::InvalidValue(e.to_string()))?;
+        let delves =
+            solvane_areas::dungeon::Warren::delves(&data.join("world/veridia/delves.json"), &land)
+                .map_err(|e| EngineError::InvalidValue(e.to_string()))?;
         warrens.extend(delves.into_iter().map(Arc::new));
         if let Some(site) = crate::dungeon::keep::Site::find(&land) {
             warrens.push(Arc::new(site.crypt()?));
@@ -1003,6 +1024,10 @@ impl Looks {
             ("bedded_limestone", "bedded_limestone", 2.2, 0.86),
             ("red_sandstone", "red_sandstone", 2.4, 0.88),
             ("sandstone_boulder", "sandstone_boulder", 1.35, 0.88),
+            // Faces of the map's monuments' blocks (monuments.json), at a block's scale.
+            ("basalt_block", "basalt_face", 1.6, 0.8),
+            ("marble_block", "marble_face", 1.8, 0.55),
+            ("fieldstone_block", "fieldstone_face", 1.3, 0.9),
         ] {
             layers.insert(
                 name.to_string(),
@@ -1014,6 +1039,11 @@ impl Looks {
             );
         }
         Ok(Self { layers })
+    }
+
+    /// Whether a look of this name is loaded.
+    pub fn has(&self, name: &str) -> bool {
+        self.layers.contains_key(name)
     }
 
     pub fn finish(&self, mut mesh: Mesh, material: &str) -> EngineResult<Mesh> {
@@ -1495,6 +1525,9 @@ pub struct Land {
     pub models: Models,
     /// Bridges, spawned whole by the tile that holds their middle.
     bridges: Vec<BridgeParts>,
+    /// The map's built landmarks, spawned whole by the tile that holds
+    /// their middle, with their solids.
+    monuments: Vec<crate::monuments::BuiltMonument>,
     /// Scattered trees and rocks stop walkers (Engine solids on each tile).
     solid: bool,
     /// Share the cut wall's maps with its high relief.
@@ -2167,6 +2200,23 @@ impl Land {
                 }
             }
         }
+        for m in &self.monuments {
+            let [x, z] = m.middle;
+            if x >= min.x && x < max.x && z >= min.y && z < max.y {
+                for (mesh, place) in &m.meshes {
+                    tile.spawn(mesh.clone(), *place);
+                }
+                for s in &m.solids {
+                    tile.add_solid(s.clone());
+                }
+                for l in &m.lamps {
+                    tile.add_lamp(l.clone());
+                }
+                for (at, size) in &m.fires {
+                    tile.add_fire(*at, *size);
+                }
+            }
+        }
         Ok(())
     }
 }
@@ -2181,8 +2231,11 @@ impl Land {
     /// all wild scatter. Stream the usual models, LODs and trunk colliders.
     fn populate_millbank(&self, c: &Continent, tile: &mut Tile) {
         use crate::towns::landmarks::clears;
-        if self.towns.is_none() || tile.max().x < 770. || tile.min().x > 890.
-            || tile.max().y < -1480. || tile.min().y > -1380.
+        if self.towns.is_none()
+            || tile.max().x < 770.
+            || tile.min().x > 890.
+            || tile.max().y < -1480.
+            || tile.min().y > -1380.
         {
             return;
         }
@@ -2204,16 +2257,21 @@ impl Land {
             ("poplar", 810., -1442., 1.14),
             ("poplar", 829., -1414., 1.02),
             ("poplar", 825., -1412., 0.92),
-        ].into_iter().enumerate() {
+        ]
+        .into_iter()
+        .enumerate()
+        {
             for j in 0..7 {
                 let key = noise::hash3(0x318, i as i64, j);
                 let angle = noise::unit(key) * std::f32::consts::TAU;
                 let (dx, dz) = angle.sin_cos();
                 let off = if j == 0 { 0. } else { 1.4 + j as f32 * 0.42 };
                 let (x, z) = (x + off * dx, z + off * dz);
-                if !tile.contains(x, z) || clears(x, z)
+                if !tile.contains(x, z)
+                    || clears(x, z)
                     || c.water_level(x, z).is_some_and(|w| w >= c.height(x, z))
-                    || c.road_at(x, z).is_some_and(|r| r.distance < r.width_m * 0.5 + 2.)
+                    || c.road_at(x, z)
+                        .is_some_and(|r| r.distance < r.width_m * 0.5 + 2.)
                 {
                     continue;
                 }
@@ -2245,7 +2303,9 @@ impl Land {
         };
         let origin = grove.at(0.0, 0.0);
         let centre = Vec2::new(origin.x, origin.z);
-        if centre.distance_squared(centre.clamp(tile.min(), tile.max())) > Self::WOOD_EDGE * Self::WOOD_EDGE {
+        if centre.distance_squared(centre.clamp(tile.min(), tile.max()))
+            > Self::WOOD_EDGE * Self::WOOD_EDGE
+        {
             return;
         }
         let Some(town) = towns.plan_of(crate::pineward::TOWN) else {
@@ -2266,41 +2326,49 @@ impl Land {
             FieldEdge,
             Wild,
         }
-        let mut place_plant = |kind: &str, x: f32, z: f32, wide: f32, tall: f32, sink: f32, key: u64, bed: Bed| {
-            let p = grove.at(x, z);
-            if !tile.contains(p.x, p.z) {
-                return;
-            }
-            if !matches!(bed, Bed::Support) {
-                use engine::settlement::geom2::point_in_poly;
-                use engine::settlement::town::dist_to_poly;
-                let (u, v) = (p.x as f64, p.z as f64);
-                if matches!(bed, Bed::Wild) && (town.ground.paint(u, v).green < 0.8
-                    || town.ground.field(u, v).is_some_and(|f| f.inside > 0.6))
-                {
+        let mut place_plant =
+            |kind: &str, x: f32, z: f32, wide: f32, tall: f32, sink: f32, key: u64, bed: Bed| {
+                let p = grove.at(x, z);
+                if !tile.contains(p.x, p.z) {
                     return;
                 }
-                if matches!(kind, "pine" | "ponderosa")
-                    && (town.plan.wall.as_ref().is_some_and(|w| {
-                        point_in_poly(&w.ring, u, v)
-                            || dist_to_poly(&w.ring, u, v) < 3.6 * wide as f64
-                    }) || self.continent.as_ref().is_some_and(|c| {
-                        c.road_at(p.x, p.z).is_some_and(|r| r.distance < r.width_m * 0.5 + 1.4)
-                    }) || self.site_floor(p.x, p.z) > 0.1 || self.camp_worn(p.x, p.z) > 0.1)
-                {
-                    return;
+                if !matches!(bed, Bed::Support) {
+                    use engine::settlement::geom2::point_in_poly;
+                    use engine::settlement::town::dist_to_poly;
+                    let (u, v) = (p.x as f64, p.z as f64);
+                    if matches!(bed, Bed::Wild)
+                        && (town.ground.paint(u, v).green < 0.8
+                            || town.ground.field(u, v).is_some_and(|f| f.inside > 0.6))
+                    {
+                        return;
+                    }
+                    if matches!(kind, "pine" | "ponderosa")
+                        && (town.plan.wall.as_ref().is_some_and(|w| {
+                            point_in_poly(&w.ring, u, v)
+                                || dist_to_poly(&w.ring, u, v) < 3.6 * wide as f64
+                        }) || self.continent.as_ref().is_some_and(|c| {
+                            c.road_at(p.x, p.z)
+                                .is_some_and(|r| r.distance < r.width_m * 0.5 + 1.4)
+                        }) || self.site_floor(p.x, p.z) > 0.1
+                            || self.camp_worn(p.x, p.z) > 0.1)
+                    {
+                        return;
+                    }
                 }
-            }
-            let Some(model) = self.models.by_kind(kind, key) else {
-                return;
+                let Some(model) = self.models.by_kind(kind, key) else {
+                    return;
+                };
+                let place = Place::new(p.x, self.height(p.x, p.z) - sink, p.z)
+                    .with_yaw_deg(noise::unit(key) * 360.0)
+                    .with_stretch(Vec3::new(wide, tall, wide));
+                self.stand(tile, model, place);
             };
-            let place = Place::new(p.x, self.height(p.x, p.z) - sink, p.z)
-                .with_yaw_deg(noise::unit(key) * 360.0)
-                .with_stretch(Vec3::new(wide, tall, wide));
-            self.stand(tile, model, place);
-        };
         Self::pineward_plants(seed, |kind, x, z, w, h, sink, key| {
-            let bed = if kind == "ponderosa" { Bed::Support } else { Bed::Wild };
+            let bed = if kind == "ponderosa" {
+                Bed::Support
+            } else {
+                Bed::Wild
+            };
             place_plant(kind, x, z, w, h, sink, key, bed);
         });
         // The field-edge pines are planned with the grove. Their sites
@@ -2326,19 +2394,34 @@ impl Land {
                 let x = 5.25 * ix as f32 + 3.8 * (random(1) - 0.5);
                 let z = 5.25 * iz as f32 + 3.8 * (random(2) - 0.5);
                 let radius = x.hypot(z);
-                if x.abs() < 5.8 || z > 18. || radius > Self::WOOD_EDGE - 3.
+                if x.abs() < 5.8
+                    || z > 18.
+                    || radius > Self::WOOD_EDGE - 3.
                     || (x.abs() < 30. && z > -21.)
-                    || random(3) < 0.13 + ((radius - 38.) / 30.).max(0.) {
+                    || random(3) < 0.13 + ((radius - 38.) / 30.).max(0.)
+                {
                     continue;
                 }
                 // Vary the skyline. Some old giants reach over the high
                 // walk, while smaller conifers fill the space below them.
                 let height = 0.94 + 0.83 * random(4);
                 let width = 1.03 + 0.58 * random(5);
-                let kind = if random(6) < 0.56 { "ponderosa" } else { "pine" };
+                let kind = if random(6) < 0.56 {
+                    "ponderosa"
+                } else {
+                    "pine"
+                };
                 plant(kind, x, z, width, height, 0.19, key);
                 if random(7) < 0.26 {
-                    plant("pine", x + 1.8 * x.signum(), z - 1.4, 0.66, 0.5 + 0.42 * random(8), 0.14, key / 4 * 3 + 1);
+                    plant(
+                        "pine",
+                        x + 1.8 * x.signum(),
+                        z - 1.4,
+                        0.66,
+                        0.5 + 0.42 * random(8),
+                        0.14,
+                        key / 4 * 3 + 1,
+                    );
                 }
             }
         }
@@ -2702,7 +2785,10 @@ impl Land {
     }
 
     fn keep_paving(&self, x: f32, z: f32) -> f32 {
-        self.towns.as_ref().and_then(|t| t.keep).map_or(0., |site| site.paving(x, z))
+        self.towns
+            .as_ref()
+            .and_then(|t| t.keep)
+            .map_or(0., |site| site.paving(x, z))
     }
 
     /// Keep plants and stones out of camp structures and the working mill.
@@ -2844,12 +2930,8 @@ fn lay_pocket(
             let mud_share = 0.20 + 0.16 * (1.0 - n2);
             let scorch_share = 0.16 + 0.14 * (1.0 - n1);
             let litter_share = ((0.82 - k) / 0.5).clamp(0.0, 1.0) * (0.10 + 0.25 * n1);
-            let norm = earth_share
-                + gravel_share
-                + moss_share
-                + mud_share
-                + scorch_share
-                + litter_share;
+            let norm =
+                earth_share + gravel_share + moss_share + mud_share + scorch_share + litter_share;
             w[layers.trodden] += k * (earth_share / norm);
             w[layers.gravel] += k * (gravel_share / norm);
             w[layers.moss_hollow] += k * (moss_share / norm);
@@ -3084,7 +3166,9 @@ impl Land {
     // Scatter and all three grass channels start at the uncut height map.
     // Probe just beneath the roots so intact ground above a tunnel stays green.
     fn excavated(&self, x: f32, z: f32) -> bool {
-        self.continent.as_ref().and_then(|c| c.dungeon_at(x, z))
+        self.continent
+            .as_ref()
+            .and_then(|c| c.dungeon_at(x, z))
             .is_some_and(|w| surface_cut(w, x, self.height(x, z), z))
     }
 
@@ -3195,7 +3279,11 @@ impl WorldGenerator for Land {
             _ => self.area.cover(x, z).green,
         };
         let town = self.town_paint(x, z).map_or(1.0, |t| t.green);
-        let site = if self.excavated(x, z) { 0. } else { 1. - self.site_floor(x, z) };
+        let site = if self.excavated(x, z) {
+            0.
+        } else {
+            1. - self.site_floor(x, z)
+        };
         let camp = 1.0 - self.camp_worn(x, z);
         let pocket = self.pockets.as_ref().map_or(1.0, |p| p.grass_factor(x, z));
         let hab = self
@@ -3207,7 +3295,8 @@ impl WorldGenerator for Land {
             _ => 0.0,
         };
         Some(GroundCover {
-            green: (green * town * site * camp * pocket * hab * (1. - self.keep_paving(x, z))).clamp(0.0, 1.0),
+            green: (green * town * site * camp * pocket * hab * (1. - self.keep_paving(x, z)))
+                .clamp(0.0, 1.0),
             snow_line: 1.0e4,
             soil,
         })
@@ -3258,7 +3347,8 @@ impl WorldGenerator for Land {
             .habitat_pockets
             .as_ref()
             .map_or(1.0, |hp| hp.wild_factor(x, z));
-        (wild * (1.0 - self.camp_worn(x, z)) * pocket * hab * (1. - self.keep_paving(x, z))).clamp(0.0, 1.0)
+        (wild * (1.0 - self.camp_worn(x, z)) * pocket * hab * (1. - self.keep_paving(x, z)))
+            .clamp(0.0, 1.0)
     }
 
     fn paint(&self, x: f32, z: f32) -> [f32; engine::ground_paint::MAX_GROUND_LAYERS] {
@@ -3526,8 +3616,16 @@ pub fn bridges(c: &Continent, looks: &Looks) -> EngineResult<Vec<BridgeParts>> {
             )?;
             parts.push((looks.finish(m, "ashlar")?, place));
         }
-        // Piers in the water, evenly, no span longer than 12 m.
         let wet_len = dry[1] - dry[0];
+        // A named bridge of arches (the Three-Arches Toll Bridge): cut-stone
+        // arches spring from piers in the river, the spandrels up to the deck.
+        if let Some(n) = b.name.as_deref().and_then(arch_count) {
+            arched_spans(&mut parts, b, looks, dry, n)?;
+            let mid = b.deck_at(length * 0.5);
+            out.push(([mid[0], mid[2]], parts));
+            continue;
+        }
+        // Piers in the water, evenly, no span longer than 12 m.
         let piers = (wet_len / 12.0).ceil() as i32 - 1;
         for i in 1..=piers {
             let d = dry[0] + wet_len * i as f32 / (piers + 1) as f32;
@@ -3544,6 +3642,73 @@ pub fn bridges(c: &Continent, looks: &Looks) -> EngineResult<Vec<BridgeParts>> {
         out.push(([mid[0], mid[2]], parts));
     }
     Ok(out)
+}
+
+/// How many arches a named bridge has ("Three-Arches ..."), if it is one.
+fn arch_count(name: &str) -> Option<usize> {
+    name.starts_with("Three-Arches").then_some(3)
+}
+
+/// The arches of a bridge of `n` arches over its wet stretch `dry` (arc
+/// lengths along the deck): piers from below the bed to the springing a
+/// little under the water, and a masonry arch per span up to the deck.
+fn arched_spans(
+    parts: &mut Vec<(Mesh, Place)>,
+    b: &solvane_areas::bridges::Bridge,
+    looks: &Looks,
+    dry: [f32; 2],
+    n: usize,
+) -> EngineResult<()> {
+    let w = b.width_m + 0.8;
+    let pier = 2.6;
+    // The arches stand a pier's width into each bank, so the end piers sit
+    // on the shore.
+    let (a0, a1) = (dry[0] - pier * 0.5, dry[1] + pier * 0.5);
+    let span = (a1 - a0) / n as f32;
+    let m = Masonry {
+        course: [0.38, 0.52],
+        block: [0.6, 1.2],
+        missing: 0.003,
+        ..Masonry::default()
+    };
+    let along = |d: f32| {
+        let p = b.deck_at(d);
+        let q = b.deck_at(d + 0.5);
+        let yaw = (q[0] - p[0]).atan2(q[2] - p[2]).to_degrees();
+        (p, yaw)
+    };
+    for i in 0..n {
+        let mid = a0 + span * (i as f32 + 0.5);
+        let (p, yaw) = along(mid);
+        let top = p[1] - DECK_DEPTH_M + 0.25;
+        let open = span - pier;
+        // A round arch springs from its piers at the water, or below it when
+        // the deck is low for the span (the springing then stands in the
+        // river, as on old bridges), never below the bed.
+        let spring = (b.water - 0.8).min(top - open * 0.5 - 0.6);
+        if spring < b.bed + 0.5 {
+            return Err(EngineError::InvalidValue(format!(
+                "{}: deck {top:.1} m too low over the bed ({:.1} m) for {n} arches of {open:.1} m",
+                b.name.as_deref().unwrap_or("bridge"),
+                b.bed
+            )));
+        }
+        let h = top - spring;
+        let arch = masonry_arch(Vec3::new(open + 0.02, h, w), &m, 700 + i as u32)?;
+        let place = Place::new(p[0], spring, p[2]).with_yaw_deg(yaw - 90.0);
+        parts.push((looks.finish(arch, "concord_block")?, place));
+    }
+    // Piers between and at the ends of the arches, from under the bed.
+    for i in 0..=n {
+        let d = a0 + span * i as f32;
+        let (p, yaw) = along(d.clamp(0.0, b.length()));
+        let foot = b.bed - 0.8;
+        let top = p[1] - DECK_DEPTH_M + 0.25;
+        let pm = masonry_box(Vec3::new(pier, top - foot, w), &m, 720 + i as u32)?;
+        let place = Place::new(p[0], foot, p[2]).with_yaw_deg(yaw - 90.0);
+        parts.push((looks.finish(pm, "concord_block")?, place));
+    }
+    Ok(())
 }
 
 /// A block whose top slopes along +Z: across `x`, along `z`, top at
@@ -4209,8 +4374,17 @@ mod tests {
         assert!(!surface_cut(&w, 0., 0., 0.));
         let code = include_str!("land.rs").split("mod tests {").next().unwrap();
         for entry in ["fn ground_cover(", "fn grain(", "fn wild("] {
-            let body = code.split_once(entry).unwrap().1.split("\n    }").next().unwrap();
-            assert!(body.contains("self.excavated("), "{entry} ignores the excavation");
+            let body = code
+                .split_once(entry)
+                .unwrap()
+                .1
+                .split("\n    }")
+                .next()
+                .unwrap();
+            assert!(
+                body.contains("self.excavated("),
+                "{entry} ignores the excavation"
+            );
         }
     }
 

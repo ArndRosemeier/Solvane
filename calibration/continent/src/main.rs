@@ -329,6 +329,25 @@ fn main() -> EngineResult<()> {
                     let look = Vec3::new(at[0], ground(at).max(0.0) + 1.4, at[1]);
                     (eye, look)
                 }
+                "shot_list" => {
+                    // Cameras one after another, CONT_HERO_FRAMES frames each:
+                    // CONT_SHOTS="ex,ez,eye_m,lx,lz,look_m;..." (world x and z,
+                    // heights over the ground there), for monuments and set views.
+                    let shots: Vec<Vec<f32>> = setting("CONT_SHOTS")
+                        .unwrap_or_default()
+                        .split(';')
+                        .map(|c| c.split(',').filter_map(|t| t.trim().parse().ok()).collect())
+                        .filter(|v: &Vec<f32>| v.len() == 6)
+                        .collect();
+                    if shots.is_empty() {
+                        return Err(bad("CONT_SHOTS: ex,ez,eye_m,lx,lz,look_m;..."));
+                    }
+                    let hero_f = num("CONT_HERO_FRAMES", 40.0).max(1.0) as u64;
+                    let v = &shots[((frame_no.saturating_sub(1)) / hero_f) as usize % shots.len()];
+                    let eye = Vec3::new(v[0], ground([v[0], v[1]]).max(0.0) + v[2], v[1]);
+                    let look = Vec3::new(v[3], ground([v[3], v[4]]).max(0.0) + v[5], v[4]);
+                    (eye, look)
+                }
                 "pocket_tour" if setting("CONT_POCKETS").is_some() => {
                     // Several pockets in one run: each hero view for CONT_HERO_FRAMES
                     // frames (shoot the last frame of each), so one start serves many.
