@@ -610,7 +610,14 @@
       ]
     },
     {
-      "ability": "backstab"
+      "ability": "backstab",
+      "when": [
+        {
+          "if": "self_resource_pct_above",
+          "resource": "endurance",
+          "pct": 0.6
+        }
+      ]
     },
     {
       "ability": "gouge",
@@ -626,12 +633,13 @@
           "if": "any",
           "of": [
             {
-              "if": "target_casting"
+              "if": "target_cast_ends_within",
+              "s": 0.6
             },
             {
-              "if": "self_resource_at_least",
+              "if": "self_resource_pct_above",
               "resource": "endurance",
-              "amount": 45
+              "pct": 0.75
             }
           ]
         }
@@ -648,17 +656,31 @@
           "tag": "pivot_window"
         },
         {
-          "if": "self_resource_at_least",
+          "if": "self_resource_pct_above",
           "resource": "endurance",
-          "amount": 45
+          "pct": 0.75
         }
       ]
     },
     {
-      "ability": "sinister_slash"
+      "ability": "sinister_slash",
+      "when": [
+        {
+          "if": "self_resource_pct_above",
+          "resource": "endurance",
+          "pct": 0.6
+        }
+      ]
     },
     {
-      "ability": "quick_stab"
+      "ability": "quick_stab",
+      "when": [
+        {
+          "if": "self_resource_pct_above",
+          "resource": "endurance",
+          "pct": 0.6
+        }
+      ]
     },
     {
       "ability": "ankle_cut",
@@ -666,6 +688,11 @@
         {
           "if": "target_lacks",
           "tag": "snare"
+        },
+        {
+          "if": "self_resource_pct_above",
+          "resource": "endurance",
+          "pct": 0.75
         }
       ]
     }

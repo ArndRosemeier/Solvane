@@ -271,9 +271,21 @@ pub fn personalise(
                     }
                 }
             }
-            "hair" | "beard" | "mustache" => {
+            "hair" | "beard" | "beard_cards" | "mustache" => {
                 mesh.maps.look.strands = 0.32;
-                mesh.maps.roughness = 0.69;
+                let has_orm = mesh.maps.orm.is_some();
+                if !has_orm {
+                    mesh.maps.roughness = 0.69;
+                }
+                let is_sculpted_core = mesh.material == "beard" && has_orm;
+                let is_cards = mesh.material == "hair" || mesh.material == "beard_cards";
+                let alpha_boost = if is_sculpted_core {
+                    1.0
+                } else if is_cards {
+                    1.30
+                } else {
+                    1.48
+                };
                 // Fade from deeper colour at the roots to light on the ends.
                 let span = left.distance(right);
                 let centre = (left + right) * 0.5 - Vec3::Z * span * 1.25;
@@ -286,10 +298,10 @@ pub fn personalise(
                     let radial = *pos - centre;
                     let k = (0.51 + 0.195 * radial.length() / span).min(1.16);
                     // Extra coverage on the strands, leaving clear texels clear.
-                    *c *= Vec3::splat(k).extend(if mesh.material == "hair" { 1.30 } else { 1.48 });
+                    *c *= Vec3::splat(k).extend(alpha_boost);
                     // Blend card normals towards the groom envelope. Isolated
                     // ribbons then catch light as a lock instead of glittering.
-                    if mesh.material == "hair" {
+                    if is_cards {
                         let out = radial.normalize_or_zero();
                         let sign = if normal.dot(out) < 0.0 { -1.0 } else { 1.0 };
                         *normal = normal.lerp(out * sign, 0.42).normalize_or_zero();

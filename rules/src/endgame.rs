@@ -266,6 +266,35 @@ pub struct TargetMarker {
     pub note: String,
 }
 
+/// Debuffs and damage over time on the target, in a row under its health
+/// bar (Arnd, 2026-12-14). Each shows the icon of the ability that put it
+/// on; a mob's own (no class icon) shows the first `icons` entry whose tag
+/// it carries, else `fallback`.
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct TargetDebuffs {
+    /// The most shown; the viewer's own come first.
+    pub max: u32,
+    /// Design units between two icons.
+    pub spacing: f32,
+    /// Design units under the frame's anchor.
+    pub below: f32,
+    /// `[tag, icon id]` in order; icons are `status/<id>` ability icons.
+    pub icons: Vec<[String; 2]>,
+    pub fallback: String,
+    pub note: String,
+}
+
+impl TargetDebuffs {
+    /// The status icon id for a status with these tags.
+    pub fn icon_for<'a>(&'a self, tags: &[String]) -> &'a str {
+        self.icons
+            .iter()
+            .find(|[tag, _]| tags.iter().any(|t| t == tag))
+            .map_or(self.fallback.as_str(), |[_, icon]| icon.as_str())
+    }
+}
+
 /// `#rrggbb` to its three bytes.
 pub fn hex_rgb(s: &str) -> Option<[u8; 3]> {
     let h = s.strip_prefix('#')?;
@@ -286,6 +315,7 @@ pub struct UiFile {
     pub map: MapRules,
     pub threat: ThreatTell,
     pub target_marker: TargetMarker,
+    pub target_debuffs: TargetDebuffs,
 }
 
 impl Rules {
@@ -389,6 +419,10 @@ impl Rules {
             && tm.chevron.size > 0.0)
         {
             return e("ui.json: target_marker has a bad ring, party ring or chevron".into());
+        }
+        let td = &u.target_debuffs;
+        if td.max == 0 || td.spacing <= 0.0 || td.below <= 0.0 || td.fallback.is_empty() {
+            return e("ui.json: target_debuffs has a bad max, spacing, below or fallback".into());
         }
         let slots = (u.controls.hotbars.bars * u.controls.hotbars.slots) as usize;
         for (id, c) in &self.classes {

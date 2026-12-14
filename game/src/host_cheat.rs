@@ -60,6 +60,11 @@ impl Host {
                 self.fight.refill(unit);
                 "Health and power full".to_string()
             }
+            Cheat::Fill(share) => {
+                let share = share.clamp(0.01, 1.0);
+                self.fight.refill_to(unit, share);
+                format!("Health and power at {:.0} %", share * 100.0)
+            }
             Cheat::Die if self.fight.unit(unit).alive() => {
                 let hp = self.fight.unit(unit).hp();
                 let unhurt = self.fight.unhurt(unit);

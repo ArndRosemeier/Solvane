@@ -105,7 +105,7 @@ fn class_balance() {
                         rank: Rank::Standard,
                         mob_level: level + delta,
                         distance,
-                        difficulty: "normal".into(),
+                        difficulty: BALANCE.into(),
                         room: None,
                         seed,
                         log: false,

@@ -545,6 +545,11 @@ fn elemental_roles_taunt_reflect_interrupt_and_strike() {
     for _ in 0..5 {
         f.use_ability(foe, "elemental_bolt", Some(owner)).unwrap();
         assert!(f.unit(foe).casting());
+        // Air waits for the end of the cast bar, where an interrupt costs the most.
+        f.decide(air);
+        assert!(f.unit(foe).casting());
+        let (_, _, _, all) = f.unit(foe).cast_bar(f.t).unwrap();
+        f.t += all - 0.3;
         f.decide(air);
         assert!(!f.unit(foe).casting());
         if f.has_cc(foe, Cc::Stun) {

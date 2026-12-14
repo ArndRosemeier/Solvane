@@ -3,7 +3,7 @@
 //! cleric, an elf ranger, a human wizard; no bodies, they stand where they
 //! joined), three Redjaws stand a few metres ahead, the player targets one,
 //! tabs along them and fights; a companion targets another Redjaw (the
-//! party's target ring). Checks that the HUD had what it draws.
+//! party's target ring), another burns the player's (its debuff row). Checks that the HUD had what it draws.
 
 use crate::host::{Host, Kit};
 use crate::intent::{Intent, PlayerId};
@@ -17,6 +17,9 @@ const PARTY: [(&str, &str, &str, u32); 3] = [
     ("Aelith", "elf", "ranger", 9),
     ("Imani", "human", "wizard", 10),
 ];
+
+/// The ranger's damage over time on the player's foe.
+const DOT: &str = "flame_fletched_shot";
 
 /// The foes: creature, metres ahead, metres to the side.
 const FOES: [(&str, f32, f32); 3] = [
@@ -39,6 +42,7 @@ pub struct HudCheck {
     pub saw_target: bool,
     pub saw_arm_swing: bool,
     pub saw_in_combat: bool,
+    pub saw_debuffs: bool,
 }
 
 impl HudCheck {
@@ -106,12 +110,21 @@ impl HudCheck {
             if let (Some(c), Some(f)) = (self.companions.first().copied(), other) {
                 host.apply_intent(c, Intent::Target(Some(f as u32)));
             }
+            // The ranger burns the player's foe: a damage over time under
+            // its health bar (cast again, in case it was resisted).
+            if let (Some(c), Some(m)) = (self.companions.get(1).copied(), mine) {
+                host.apply_intent(c, Intent::Target(Some(m as u32)));
+                host.apply_intent(c, Intent::UseAbility(DOT.into()));
+            }
             out.push(Intent::AutoAttack(true));
             if let Some(a) = slots.first() {
                 out.push(Intent::UseAbility(a.clone()));
             }
         }
         if self.used > 0 && now > 8.0 + self.used as f32 * 2.0 {
+            if let Some(c) = self.companions.get(1).copied() {
+                host.apply_intent(c, Intent::UseAbility(DOT.into()));
+            }
             if let Some(a) = slots.get(self.used % slots.len().max(1)) {
                 out.push(Intent::UseAbility(a.clone()));
             }
@@ -141,6 +154,7 @@ impl HudCheck {
             if let Some(t) = &v.target {
                 self.saw_target |= self.foes.contains(&t.unit);
                 self.saw_arm_swing |= t.arm_deg.abs() > 1.0;
+                self.saw_debuffs |= t.debuffs.iter().any(|d| d.dot);
             }
         }
         world.report("hud party frames", view::party(host, who).len());
@@ -152,6 +166,12 @@ impl HudCheck {
                 self.saw_arm_swing,
             );
             world.check("the HUD went into combat", self.saw_in_combat);
+        }
+        if now > 11.0 {
+            world.check(
+                "a damage over time showed under the target",
+                self.saw_debuffs,
+            );
         }
     }
 }

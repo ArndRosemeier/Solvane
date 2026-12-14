@@ -1,0 +1,126 @@
+use super::recovery::Source;
+use super::*;
+use crate::GearSpec;
+use std::sync::OnceLock;
+
+fn rules() -> &'static Rules {
+    static DATA: OnceLock<Rules> = OnceLock::new();
+    DATA.get_or_init(|| {
+        Rules::load(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data")).unwrap()
+    })
+}
+
+fn player(f: &mut Fight<'static>, class: &str, x: f32) -> UnitId {
+    let gear = GearSpec {
+        ilvl: 20,
+        rarity: Rarity::Uncommon,
+    };
+    let sheet = rules()
+        .player_sheet(class, "human", 20, gear, "normal")
+        .unwrap();
+    let p = f.add_unit(sheet, Side::Players, x);
+    f.set_controlled(p, true);
+    p
+}
+
+fn gained(f: &mut Fight<'static>, p: UnitId, r: Resource) -> f32 {
+    let before = if r == Resource::Hp {
+        f.unit(p).hp()
+    } else {
+        f.unit(p).pool(r)
+    };
+    f.regen(p);
+    let after = if r == Resource::Hp {
+        f.unit(p).hp()
+    } else {
+        f.unit(p).pool(r)
+    };
+    (after - before) / f.dt
+}
+
+#[test]
+fn the_gauge_matches_live_recovery_and_is_slow_when_low() {
+    let r = rules();
+    let mut f = Fight::new(r, 13, r.combat.tick);
+    let p = player(&mut f, "wizard", 0.);
+    let max = f.pool_max(p, Resource::Mana);
+    let mut ratios = vec![];
+    for sit in [false, true] {
+        f.units[p].meditating = sit;
+        for fraction in [0.2, 0.8] {
+            f.units[p].pools.insert(Resource::Mana, max * fraction);
+            f.units[p].hp = f.max_hp(p) * 0.5;
+            let g = f.recovery_rates(p);
+            let pool = g.pool.unwrap();
+            assert_eq!(pool.sitting, sit);
+            let live = gained(&mut f, p, Resource::Mana);
+            assert!(
+                (pool.per_second - live).abs() < 0.01 * live.max(1.),
+                "{sit} {fraction}"
+            );
+            let hp_live = gained(&mut f, p, Resource::Hp);
+            assert!((g.hp.per_second - hp_live).abs() < 0.01 * hp_live.max(1.));
+            ratios.push(pool.ratio());
+            assert!(pool.seconds_to_full.is_some_and(|s| s > 0.));
+        }
+    }
+    // Standing: low is far slower than high; sitting speeds both up.
+    assert!(ratios[0] < 0.25 * ratios[1], "{ratios:?}");
+    assert!((ratios[3] / ratios[1] - r.combat.flow.meditation_mult).abs() < 0.01);
+    assert!(ratios[1] <= 1.0 && ratios[1] > 0.6);
+}
+
+#[test]
+fn songs_reach_the_group_and_their_upkeep_shows_on_the_singer() {
+    let r = rules();
+    let mut f = Fight::new(r, 13, r.combat.tick);
+    // Songs for allies work only in the world, not in the 1v1 simulator.
+    f.set_space(Line);
+    let bard = player(&mut f, "bard", 0.);
+    let wiz = player(&mut f, "wizard", 5.);
+    let far = player(&mut f, "wizard", 500.);
+    f.use_ability(bard, "hymn_of_restoration", None).unwrap();
+    f.set_time(f.time() + 0.5);
+    f.use_ability(bard, "cassindras_mana_chorus", None).unwrap();
+    let pulses = |g: &Gauge| {
+        g.parts
+            .iter()
+            .filter(|p| matches!(p.source, Source::Pulse(..)))
+            .map(|p| p.per_second)
+            .sum::<f32>()
+    };
+    let near = f.recovery_rates(wiz);
+    assert!(pulses(&near.hp) > 0.);
+    let mana = near.pool.as_ref().unwrap();
+    assert!(pulses(mana) > 0.);
+    // The chorus gives 2 % of the pool every 3 s.
+    let expected = 0.02 * f.pool_max(wiz, Resource::Mana) / 3.;
+    assert!((pulses(mana) - expected).abs() < 0.01 * expected);
+    let away = f.recovery_rates(far);
+    assert_eq!(pulses(&away.hp), 0.);
+    let own = f.recovery_rates(bard);
+    let upkeep: Vec<_> = own
+        .pool
+        .unwrap()
+        .parts
+        .into_iter()
+        .filter(|p| matches!(p.source, Source::Upkeep(_)))
+        .collect();
+    assert_eq!(upkeep.len(), 2);
+    assert!(upkeep.iter().all(|p| p.per_second < 0.));
+}
+
+#[test]
+fn time_to_full_follows_the_curve_with_songs_on_top() {
+    let rate = Recovery {
+        base: 1.0,
+        gain: 19.0,
+    };
+    let plain = rate.seconds_left(10., 100.);
+    assert!((rate.seconds_left_with(0., 10., 100.) - plain).abs() < 1e-3);
+    assert!(rate.seconds_left_with(2., 10., 100.) < plain);
+    // An upkeep larger than the floor: low pools never fill, high ones do.
+    assert!(rate.seconds_left_with(-3., 10., 100.).is_infinite());
+    let high = rate.seconds_left_with(-3., 80., 100.);
+    assert!(high.is_finite() && high > 0.);
+}

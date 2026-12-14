@@ -2113,6 +2113,11 @@ fn prepare_play(
     let mut death_check =
         solvane_game::death_check::DeathCheck::from_setting(setting("SOLVANE_DEMO").as_deref());
     let death_demo = death_check.is_some();
+    // SOLVANE_DEMO=recovery: low pools, stand, then sit (recovery_check.rs).
+    let mut recovery_check = solvane_game::recovery_check::RecoveryCheck::from_setting(
+        setting("SOLVANE_DEMO").as_deref(),
+    );
+    let recovery_demo = recovery_check.is_some();
     // SOLVANE_DEMO=swim: walk into deep water, swim, dive, come back (swim_check.rs).
     let mut swim_check =
         solvane_game::swim_check::SwimCheck::from_setting(setting("SOLVANE_DEMO").as_deref());
@@ -2728,7 +2733,11 @@ fn prepare_play(
         )
     });
     let mut field_guide = solvane_game::field_guide::FieldGuide::default();
-    let mut combat_hud = CombatHud::load(&root().join("ui"), &creature_models.looks)?;
+    let mut combat_hud = CombatHud::load(
+        &root().join("ui"),
+        &creature_models.looks,
+        rules.ui.target_debuffs.clone(),
+    )?;
     let item_looks = Some(
         solvane_game::items_look::ItemLooks::load(root().join("../data/looks/items.json"))
             .map_err(bad)?,
@@ -3709,6 +3718,7 @@ fn prepare_play(
                 && !swim_demo
                 && !climb_demo
                 && !death_demo
+                && !recovery_demo
             {
                 if let (Some(p), Some(v)) = (host.player(who).cloned(), view::combat(&host, who)) {
                     let at = v
@@ -5939,6 +5949,12 @@ fn prepare_play(
         if let Some(c) = death_check.as_mut() {
             for i in c.step(&mut host, who, feet, now) {
                 host.apply_intent(who, i);
+            }
+            c.check(world);
+        }
+        if let Some(c) = recovery_check.as_mut() {
+            for i in c.step(&host, who, now) {
+                session.act(&mut host, who, i);
             }
             c.check(world);
         }

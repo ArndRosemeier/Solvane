@@ -253,6 +253,60 @@
    "id": "Beard_S_Curly",
    "kind": "beard",
    "file": "hair/Beard_S_Curly.glb"
+  },
+  {
+   "id": "Beard_Dwarf_TwinBraids",
+   "kind": "beard",
+   "file": "hair/Beard_Dwarf_TwinBraids.glb",
+   "label": "Twin braids"
+  },
+  {
+   "id": "Beard_Dwarf_Forked",
+   "kind": "beard",
+   "file": "hair/Beard_Dwarf_Forked.glb",
+   "label": "Forked"
+  },
+  {
+   "id": "Beard_Dwarf_FullSculpted",
+   "kind": "beard",
+   "file": "hair/Beard_Dwarf_FullSculpted.glb",
+   "label": "Full dwarven"
+  },
+  {
+   "id": "Beard_Noble_VanDyke",
+   "kind": "beard",
+   "file": "hair/Beard_Noble_VanDyke.glb",
+   "label": "Van Dyke"
+  },
+  {
+   "id": "Beard_Noble_RoyalPointed",
+   "kind": "beard",
+   "file": "hair/Beard_Noble_RoyalPointed.glb",
+   "label": "Royal pointed"
+  },
+  {
+   "id": "Beard_Noble_Imperial",
+   "kind": "beard",
+   "file": "hair/Beard_Noble_Imperial.glb",
+   "label": "Imperial"
+  },
+  {
+   "id": "Beard_Noble_Tailored",
+   "kind": "beard",
+   "file": "hair/Beard_Noble_Tailored.glb",
+   "label": "Tailored short"
+  },
+  {
+   "id": "Beard_Classic_MuttonChops",
+   "kind": "beard",
+   "file": "hair/Beard_Classic_MuttonChops.glb",
+   "label": "Mutton chops"
+  },
+  {
+   "id": "Beard_Classic_Chinstrap",
+   "kind": "beard",
+   "file": "hair/Beard_Classic_Chinstrap.glb",
+   "label": "Chinstrap"
   }
  ],
  "default": {

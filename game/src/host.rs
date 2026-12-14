@@ -1104,6 +1104,11 @@ impl Host {
     }
 
     #[cfg(test)]
+    pub(crate) fn fight_mut_for_test(&mut self) -> &mut Fight<'static> {
+        &mut self.fight
+    }
+
+    #[cfg(test)]
     pub(crate) fn player_mut_for_test(&mut self, who: PlayerId) -> &mut Avatar {
         self.players.get_mut(&who).unwrap()
     }

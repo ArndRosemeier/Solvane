@@ -884,6 +884,9 @@ impl Rules {
         if cc.dr_window <= 0.0 || cc.charm_check <= 0.0 {
             return err("combat.json: cc.dr_window and cc.charm_check must be positive");
         }
+        if !(0.0..=30.0).contains(&cc.interrupt_lockout) {
+            return err("combat.json: cc.interrupt_lockout must be 0 to 30 seconds");
+        }
         for (k, v) in [
             ("duration_cap", cc.duration_cap),
             ("resist_cap", cc.resist_cap),
