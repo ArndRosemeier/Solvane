@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.400 (2026-12-14)
+
+- A character's save in memory now matches its file. The Heirloom Chest (the machine's own, never saved with a character) was copied into the in-memory save, so the creation test "the made character saves and loads back the same" always failed. `Inventory::to_save` (was `without_conjured`) now leaves the chest out too.
+
 ## 0.399 (2026-12-14)
 
 - The Nomad Caravan Oasis on the Eastern Bloodsteppe is no longer an empty spot on the map. An Iron Tusk caravan now camps there. It straddles the steppe highway and keeps the road open: hide tents round a cook fire on one side, carts and heaps of goods on the other, with braziers and red war banners at the mouth of the ring. Outriders and bowmen keep watch, and a war shaman sits at the fire (new camp stage `caravan`, `game/src/encampment.rs`, recipe `iron_tusk_caravan`). Concept, first frames and paint-over target: `calibration/villages/nomad_caravan_oasis/`.
