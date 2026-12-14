@@ -251,7 +251,8 @@
       "note": "Interrupt an active cast and silence the caster for three seconds. Costs one Ley-Charge.",
       "requires": [
         {
-          "if": "target_casting"
+          "if": "target_cast_ends_within",
+          "s": 0.6
         }
       ]
     },

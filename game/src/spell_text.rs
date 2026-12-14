@@ -253,7 +253,13 @@ impl Ctx<'_> {
                 };
                 format!("within {} of {e}", secs(*within))
             }
+            TargetLacksSoon { tag, s } => format!(
+                "the target is not {} for longer than {}",
+                self.tag(tag, false),
+                secs(*s)
+            ),
             TargetCasting => "the target is casting".into(),
+            TargetCastEndsWithin { s } => format!("the target's cast ends within {}", secs(*s)),
             TargetLooksAway => "the target is fighting someone else".into(),
             HasAggro => "your target is attacking you".into(),
             InCombat => "in combat".into(),

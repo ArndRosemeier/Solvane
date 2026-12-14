@@ -1,5 +1,6 @@
 //! Quarantine signs and the two promises seen from the road.
 use super::*;
+use crate::title::{lathe, Facing};
 
 fn ring(mesh: &mut Mesh, center: Vec3, r: f32, size: f32, color: Color) -> EngineResult<()> {
     let edge = |i: i32| {
@@ -54,15 +55,30 @@ impl Builder {
                     )?;
                 }
             }
-            let mut globe = Mesh::cylinder(at, Vec3::Y, 0.17, 0.41, 8, rgb(255, 176, 77))?;
+            // Leave air between the flame and its cage, especially from below.
+            let brass = rgb(153, 117, 67);
+            drum(&mut mesh, at - Vec3::Y * 0.175, 0.11, 0.065, brass)?;
+            drum(&mut mesh, at + Vec3::Y * 0.285, 0.14, 0.06, brass)?;
+            let mut globe = lathe(
+                &[
+                    (0.042, -0.15),
+                    (0.089, -0.064),
+                    (0.065, 0.042),
+                    (0.008, 0.148),
+                ],
+                8,
+                rgb(246, 191, 110),
+                Facing::Out,
+                &|_, _| true,
+            )?;
             globe.set_surface_material(SurfaceMaterial {
-                emission: 2.4,
+                emission: 1.15,
                 ..SurfaceMaterial::GLOWING
             });
-            mesh.append_translated(&globe, Vec3::ZERO)?;
+            mesh.append_translated(&globe, at)?;
             self.out.lamps.push(
-                Lamp::point(self.site.point(u, 3.57, v), rgb(255, 188, 115), 6.5, 5.1)
-                    .flicker(0.06),
+                Lamp::point(self.site.point(u, 3.57, v), rgb(255, 223, 177), 3.25, 4.7)
+                    .flicker(0.035),
             );
         }
         Ok(mesh)
@@ -195,34 +211,63 @@ impl Builder {
             self.bronze
                 .add_box([8.2, h, 33.43], [5.38, 0.094, 0.095], iron)?;
         }
+        let flame = lathe(
+            &[(0.007, 0.012), (0.026, 0.041), (0.003, 0.105)],
+            6,
+            rgb(242, 165, 68),
+            Facing::Out,
+            &|_, _| true,
+        )?;
         for row in 0..3 {
             let z = 34. + row as f32 * 0.44;
             let y = 0.93 + row as f32 * 0.43;
             self.trim
                 .add_box([8.2, y * 0.5, z], [5.4, y, 0.435], rgb(97, 74, 58))?;
-            for i in 0..23 {
-                let x = 5.75 + i as f32 * 0.218;
-                let h = 0.14 + ((13 * i + row * 7) % 17) as f32 * 0.03;
-                drum(
-                    &mut self.trim,
-                    Vec3::new(x, y + 0.5 * h, z),
-                    0.054,
-                    h,
-                    rgb(246, 219, 161),
-                )?;
-                drum(
-                    &mut self.lights,
-                    Vec3::new(x, y + h + 0.061, z),
-                    0.035,
-                    0.125,
-                    rgb(255, 146, 42),
-                )?;
+            // Gather offerings in small banks. Leave dark space between
+            // them and at the far left where the pyre overlaps the choir.
+            for side in [-1., 1.] {
+                for i in 0..6 {
+                    let k = (i * 7 + row * 5 + if side > 0. { 3 } else { 0 }) % 11;
+                    let x = 8.03 + side * (0.5 + 0.318 * i as f32 + 0.012 * k as f32);
+                    let p = Vec3::new(x, y, z + 0.017 * (k as f32 - 5.));
+                    let h = 0.11 + 0.026 * k as f32;
+                    drum(
+                        &mut self.bronze,
+                        p + Vec3::Y * 0.018,
+                        0.087,
+                        0.036,
+                        rgb(143, 104, 57),
+                    )?;
+                    drum(
+                        &mut self.trim,
+                        p + Vec3::Y * (0.036 + h * 0.5),
+                        0.049,
+                        h,
+                        rgb(223, 199, 157),
+                    )?;
+                    let wick = p + Vec3::Y * (h + 0.036);
+                    drum(
+                        &mut self.trim,
+                        wick + Vec3::Y * 0.01,
+                        0.006,
+                        0.026,
+                        rgb(55, 39, 26),
+                    )?;
+                    if k > 1 {
+                        self.lights.append_translated(&flame, wick)?;
+                    }
+                }
             }
         }
         for u in [6.8, 9.6] {
             self.out.lamps.push(
-                Lamp::point(self.site.point(u, 2.1, 34.2), rgb(255, 141, 54), 7.6, 4.4)
-                    .flicker(0.14),
+                Lamp::point(
+                    self.site.point(u, 2.1, 34.2),
+                    rgb(255, 196, 128),
+                    2.15,
+                    2.85,
+                )
+                .flicker(0.07),
             );
         }
         Ok(())
@@ -309,8 +354,7 @@ impl Builder {
         ));
         self.wall([0.5, 0., 33.18], [9., 0.54, 0.32], 0.)?;
         for s in [-1., 1.] {
-            let eave = pt(0.5 + 4.5 * s, 4.88);
-            let peak = pt(0.5, 9.56);
+            let [eave, peak] = gable(s);
             let depth = Vec3::Z * 2.35;
             for step in 0..=3 {
                 let z = depth * step as f32 / 3.;
@@ -370,64 +414,119 @@ impl Builder {
         self.finial(pt(0.5, 9.56), 1.1)?;
         // Sage-white bracket fungi climb the rusted end stanchions.
         for s in [-1., 1.] {
-            for j in 0..22 {
+            for j in 0..17 {
                 let t = j as f32;
-                let r = 0.16 + 0.145 * (1. + (t * 3.86).sin());
-                let p = Vec3::new(
-                    0.5 + s * 3.75 + r * 0.54 * (2. * t).sin(),
-                    0.81 + t * 0.17,
-                    33.18 - r * 0.54,
-                );
-                drum(&mut self.trim, p, r, r * 0.21, rgb(205, 186, 128))?;
-                drum(
-                    &mut self.trim,
-                    p + Vec3::Y * r * 0.12,
-                    r * 0.84,
-                    r * 0.12,
-                    rgb(177, 149, 97),
-                )?;
+                let phase = 3.86 * t + 1.7 * s;
+                let r = 0.265 + 0.119 * phase.sin();
+                let h = 0.79 + t * 0.203 + 0.037 * (t * 1.8 + s).cos();
+                bracket(&mut self.trim, pt(0.5 + s * 3.75, h), r, phase)?;
             }
         }
         Ok(())
     }
 
     pub(super) fn vines(&mut self) -> EngineResult<()> {
-        // Root the stems at coping level. Each leaf folds down from the
-        // stem onto the face of the stone, growing sparser at the tips.
-        for (start, tangent, normal) in [
-            (Vec3::new(-3.21, 4.18, 6.6), Vec3::Z, Vec3::X),
-            (Vec3::new(10.55, 5.35, 6.6), Vec3::Z, -Vec3::X),
-            (Vec3::new(-3.98, 5., 33.16), Vec3::X, -Vec3::Z),
-            (Vec3::new(-10.22, 6.25, -0.54), Vec3::X, -Vec3::Z),
+        // Use the aqueduct's leaf atlas and growth at both distances. The
+        // courtyard has one local frame, so all of its ivy can share a draw.
+        let mut ivy = IvyGrowth::new(
+            Ivy {
+                sprig: 0.27,
+                hang: 1.94,
+                strands_per_m: 3.2,
+                color: rgb(105, 129, 64),
+                ..Ivy::default()
+            },
+            482,
+        );
+        // Broken runs over the shoulders, leaving daylight at each arch
+        // crown and a clear view of the linen, lanterns and patrolling hound.
+        for (start, end) in [
+            (6.12, 7.16),
+            (10.53, 12.35),
+            (16.71, 17.43),
+            (21.5, 23.55),
+            (27.18, 27.96),
         ] {
-            for j in 0..13 {
-                let mut p = start + tangent * j as f32 * 0.43;
-                beam(&mut self.trim, p - normal * 0.18, p, 0.036, rgb(87, 80, 40))?;
-                for i in 0..(5 + j * 9 % 14) {
-                    let t = (j * 17 + i * 3) as f32;
-                    let q = p + tangent * (0.14 * t.sin()) - Vec3::Y * 0.17;
-                    beam(&mut self.trim, p, q, 0.022, rgb(88, 80, 40))?;
-                    let side = tangent * (0.12 * t.cos()) + normal * 0.05;
-                    let end = q + side * 2. - Vec3::Y * 0.18;
-                    let leaf = if i % 3 == 0 {
-                        rgb(132, 139, 62)
-                    } else {
-                        rgb(70, 96, 44)
-                    };
-                    let width = tangent * 0.093;
-                    for face in [normal, -normal] {
-                        quad(
-                            &mut self.trim,
-                            &Mat4::IDENTITY,
-                            [p, q + side - width, end, q + side + width],
-                            face,
-                            leaf,
-                        )?;
-                    }
-                    p = q;
-                }
-            }
+            let at = |v| Vec3::new(10.64, 5.4, v);
+            ivy.hang(&[at(start), at(end)], -Vec3::X);
         }
+
+        // Climb only the uninterrupted faces. The damp garden wall has
+        // overlapping growth from the paving and the lip of the vault.
+        let garden = GATE[0] + WIDTH * 0.5 + 0.7;
+        for (mid, width, height) in [(7.52, 2.8, 4.2), (13.6, 1.55, 2.4), (25.5, 3.4, 3.8)] {
+            ivy.climb(Vec3::new(garden, 0., mid), Vec3::Z, Vec3::X, width, height);
+        }
+        for (start, end) in [(6.15, 9.8), (12., 13.2), (19.1, 21.3), (25.8, 27.7)] {
+            let at = |v| Vec3::new(garden, 4.2, v);
+            ivy.hang(&[at(start), at(end)], Vec3::X);
+        }
+        for (mid, width, height) in [(8.2, 2.6, 4.9), (19.7, 1.6, 2.8)] {
+            ivy.climb(Vec3::new(16.45, 0., mid), -Vec3::Z, -Vec3::X, width, height);
+        }
+        ivy.climb(Vec3::new(-8., 0., -0.5), Vec3::X, -Vec3::Z, 4.4, 6.9);
+        ivy.climb(Vec3::new(14., 0., 33.59), Vec3::X, -Vec3::Z, 3.3, 6.65);
+
+        // Trail from the actual sloping copper rails. Leave the central
+        // panes and the two columns of shelf fungi in view.
+        for (side, from, to) in [(-1., 0.08, 0.56), (1., 0.24, 0.48)] {
+            let [eave, peak] = gable(side);
+            ivy.hang(&[eave.lerp(peak, from), eave.lerp(peak, to)], -Vec3::Z);
+        }
+        let model = ivy.build()?;
+        self.out.fringe.push((
+            model.near.prepare(),
+            model.far.prepare(),
+            self.site.place(0., 0., 0., 0.),
+        ));
         Ok(())
     }
+}
+
+fn gable(side: f32) -> [Vec3; 2] {
+    [
+        Vec3::new(0.5 + 4.5 * side, 4.88, 33.18),
+        Vec3::new(0.5, 9.56, 33.18),
+    ]
+}
+
+// A fan attached to the front of a mullion, with a thin pale lip,
+// a darker growth ring and a tilted underside leading back to the wood.
+fn bracket(mesh: &mut Mesh, root: Vec3, radius: f32, phase: f32) -> EngineResult<()> {
+    let section = |i: i32| {
+        let angle = std::f32::consts::PI * (i as f32 / 12. - 0.5);
+        let (x, depth) = angle.sin_cos();
+        let wave = (angle * 5. + phase).sin();
+        let contour = 1. + 0.09 * wave + 0.06 * (angle * 9. - phase).cos();
+        let tilt = x * phase.cos() * 0.18 + wave * 0.06;
+        let width = x * (0.066 + 1.7 * depth) + 0.49 * phase.sin() * depth;
+        let edge = Vec3::new(width, tilt, -1.42 * depth) * contour;
+        let at = |r: f32, y: f32| root + (edge * r + Vec3::Y * y) * radius;
+        [
+            at(0.04, -0.27),
+            at(1., -0.054),
+            at(1., 0.022),
+            at(0.8, 0.086),
+            at(0.04, 0.16),
+        ]
+    };
+    let mut a = section(0);
+    for i in 1..=12 {
+        let b = section(i);
+        for (k, color) in [
+            rgb(132, 118, 89),
+            rgb(215, 205, 164),
+            rgb(166, 152, 108),
+            rgb(115, 109, 77),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let face = [a[k], b[k], b[k + 1], a[k + 1]];
+            let n = (a[k + 1] - a[k]).cross(b[k] - a[k]);
+            quad(mesh, &Mat4::IDENTITY, face, n, color)?;
+        }
+        a = b;
+    }
+    Ok(())
 }

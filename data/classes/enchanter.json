@@ -548,7 +548,8 @@
       "ability": "color_flux",
       "when": [
         {
-          "if": "target_casting"
+          "if": "target_cast_ends_within",
+          "s": 0.6
         },
         {
           "if": "distance_below",

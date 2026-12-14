@@ -239,7 +239,10 @@ pub fn player_rig_as(
         crate::glog!("solvane: SOLVANE_CLIPS=off: the player fights without combat clips");
     }
     if let Some(up) = sit_up.first().and_then(|c| model.find_clip(c)) {
-        let down = crate::clipbake::reversed(up, SIT_DOWN);
+        // Only the getting up, reversed: the clip's still standing tail
+        // (about 3 s) would make the player stand there before sitting.
+        let rise = crate::clipbake::travel_done_at(up, 0.97);
+        let down = crate::clipbake::reversed(&crate::clipbake::cut_at(up, rise + 0.1), SIT_DOWN);
         model.clips.push(down);
     }
     let has = |c: &str| model.find_clip(c).is_some();
@@ -1102,3 +1105,4 @@ pub fn look_at_targets(
     }
     looking
 }
+

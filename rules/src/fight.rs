@@ -314,6 +314,9 @@ pub struct Unit {
     idle_until: f32,
     /// Diminishing returns: per CC kind, when the window opened and how many landed.
     dr: BTreeMap<Cc, (f32, u32)>,
+    /// Interrupts landed on this unit's casts: when the window opened and how
+    /// many. Past `cc.dr_steps` in one `cc.dr_window` it shrugs them off.
+    interrupted: (f32, u32),
     /// In combat (regenerates at the combat rate, mobs act).
     engaged: bool,
     /// A player steers it: the fight neither moves it nor picks its abilities.
@@ -1083,6 +1086,7 @@ impl<'r> Fight<'r> {
             events: BTreeMap::new(),
             idle_until: 0.0,
             dr: BTreeMap::new(),
+            interrupted: (0.0, 0),
             engaged: self.engage_new,
             controlled: false,
             swings: Swings::On,
@@ -1675,7 +1679,18 @@ impl<'r> Fight<'r> {
                 .events
                 .get(&ev_key(*event))
                 .is_some_and(|t| self.t - t <= *within),
+            Condition::TargetLacksSoon { tag, s } => target.is_some_and(|t| {
+                let v = &self.units[t];
+                !v.sheet.tags.iter().any(|x| x == tag)
+                    && !v.statuses.iter().any(|st| {
+                        (st.def.id == *tag || st.def.tags.iter().any(|x| x == tag))
+                            && st.ends - self.t > *s
+                    })
+            }),
             Condition::TargetCasting => target.is_some_and(|t| self.units[t].cast.is_some()),
+            Condition::TargetCastEndsWithin { s } => target.is_some_and(|t| {
+                self.units[t].cast.as_ref().is_some_and(|c| c.ends - self.t <= *s)
+            }),
             Condition::TargetLooksAway => {
                 target.is_some_and(|t| self.units[t].target != Some(user))
             }
@@ -2374,11 +2389,37 @@ impl<'r> Fight<'r> {
         }
     }
 
+    /// A cast broken by an interrupt, stun, mez or fear: the ability waits
+    /// for its own cooldown, and at least `cc.interrupt_lockout` seconds.
+    fn lock_out(&mut self, id: UnitId, ab: &Ability) {
+        let until = self.t + ab.cooldown.max(self.rules.combat.cc.interrupt_lockout);
+        let ready = self.units[id].ready_at.entry(ab.id.clone()).or_insert(until);
+        *ready = ready.max(until);
+    }
+
     fn interrupt(&mut self, user: UnitId, target: UnitId, ctx: Ctx) {
+        if self.units[target].cast.is_none() {
+            return;
+        }
+        // Repeated interrupts harden a caster like repeated stuns: one that
+        // is locked out again and again still gets a cast through.
+        let (now, cc) = (self.t, &self.rules.combat.cc);
+        let (window, steps) = (cc.dr_window, cc.dr_steps.len() as u32);
+        let e = &mut self.units[target].interrupted;
+        if e.1 == 0 || now - e.0 > window {
+            *e = (now, 0);
+        }
+        if e.1 >= steps {
+            let who = self.units[target].sheet.name.clone();
+            self.say(|| format!("{who} is hardened against interrupts for now"));
+            return;
+        }
+        e.1 += 1;
         if let Some(c) = self.units[target].cast.take() {
             let who = self.units[target].sheet.name.clone();
             let name = c.ability.name.clone();
             self.say(|| format!("{who}'s {name} is interrupted"));
+            self.lock_out(target, &c.ability);
             let ability = c.ability.id.clone();
             self.emit(|_| FightEvent::Interrupted {
                 unit: target,
@@ -2693,6 +2734,7 @@ impl<'r> Fight<'r> {
         }
         if matches!(def.cc, Some(Cc::Stun) | Some(Cc::Mez) | Some(Cc::Fear)) {
             if let Some(c) = self.units[holder].cast.take() {
+                self.lock_out(holder, &c.ability);
                 let ability = c.ability.id.clone();
                 self.emit(|_| FightEvent::CastStopped {
                     unit: holder,
