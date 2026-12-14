@@ -354,8 +354,7 @@ impl Builder {
         ));
         self.wall([0.5, 0., 33.18], [9., 0.54, 0.32], 0.)?;
         for s in [-1., 1.] {
-            let eave = pt(0.5 + 4.5 * s, 4.88);
-            let peak = pt(0.5, 9.56);
+            let [eave, peak] = gable(s);
             let depth = Vec3::Z * 2.35;
             for step in 0..=3 {
                 let z = depth * step as f32 / 3.;
@@ -427,44 +426,68 @@ impl Builder {
     }
 
     pub(super) fn vines(&mut self) -> EngineResult<()> {
-        // Root the stems at coping level. Each leaf folds down from the
-        // stem onto the face of the stone, growing sparser at the tips.
-        for (start, tangent, normal) in [
-            (Vec3::new(-3.21, 4.18, 6.6), Vec3::Z, Vec3::X),
-            (Vec3::new(10.55, 5.35, 6.6), Vec3::Z, -Vec3::X),
-            (Vec3::new(-3.98, 5., 33.16), Vec3::X, -Vec3::Z),
-            (Vec3::new(-10.22, 6.25, -0.54), Vec3::X, -Vec3::Z),
+        // Use the aqueduct's leaf atlas and growth at both distances. The
+        // courtyard has one local frame, so all of its ivy can share a draw.
+        let mut ivy = IvyGrowth::new(
+            Ivy {
+                sprig: 0.27,
+                hang: 1.94,
+                strands_per_m: 3.2,
+                color: rgb(105, 129, 64),
+                ..Ivy::default()
+            },
+            482,
+        );
+        // Broken runs over the shoulders, leaving daylight at each arch
+        // crown and a clear view of the linen, lanterns and patrolling hound.
+        for (start, end) in [
+            (6.12, 7.16),
+            (10.53, 12.35),
+            (16.71, 17.43),
+            (21.5, 23.55),
+            (27.18, 27.96),
         ] {
-            for j in 0..13 {
-                let mut p = start + tangent * j as f32 * 0.43;
-                beam(&mut self.trim, p - normal * 0.18, p, 0.036, rgb(87, 80, 40))?;
-                for i in 0..(5 + j * 9 % 14) {
-                    let t = (j * 17 + i * 3) as f32;
-                    let q = p + tangent * (0.14 * t.sin()) - Vec3::Y * 0.17;
-                    beam(&mut self.trim, p, q, 0.022, rgb(88, 80, 40))?;
-                    let side = tangent * (0.12 * t.cos()) + normal * 0.05;
-                    let end = q + side * 2. - Vec3::Y * 0.18;
-                    let leaf = if i % 3 == 0 {
-                        rgb(132, 139, 62)
-                    } else {
-                        rgb(70, 96, 44)
-                    };
-                    let width = tangent * 0.093;
-                    for face in [normal, -normal] {
-                        quad(
-                            &mut self.trim,
-                            &Mat4::IDENTITY,
-                            [p, q + side - width, end, q + side + width],
-                            face,
-                            leaf,
-                        )?;
-                    }
-                    p = q;
-                }
-            }
+            let at = |v| Vec3::new(10.64, 5.4, v);
+            ivy.hang(&[at(start), at(end)], -Vec3::X);
         }
+
+        // Climb only the uninterrupted faces. The damp garden wall has
+        // overlapping growth from the paving and the lip of the vault.
+        let garden = GATE[0] + WIDTH * 0.5 + 0.7;
+        for (mid, width, height) in [(7.52, 2.8, 4.2), (13.6, 1.55, 2.4), (25.5, 3.4, 3.8)] {
+            ivy.climb(Vec3::new(garden, 0., mid), Vec3::Z, Vec3::X, width, height);
+        }
+        for (start, end) in [(6.15, 9.8), (12., 13.2), (19.1, 21.3), (25.8, 27.7)] {
+            let at = |v| Vec3::new(garden, 4.2, v);
+            ivy.hang(&[at(start), at(end)], Vec3::X);
+        }
+        for (mid, width, height) in [(8.2, 2.6, 4.9), (19.7, 1.6, 2.8)] {
+            ivy.climb(Vec3::new(16.45, 0., mid), -Vec3::Z, -Vec3::X, width, height);
+        }
+        ivy.climb(Vec3::new(-8., 0., -0.5), Vec3::X, -Vec3::Z, 4.4, 6.9);
+        ivy.climb(Vec3::new(14., 0., 33.59), Vec3::X, -Vec3::Z, 3.3, 6.65);
+
+        // Trail from the actual sloping copper rails. Leave the central
+        // panes and the two columns of shelf fungi in view.
+        for (side, from, to) in [(-1., 0.08, 0.56), (1., 0.24, 0.48)] {
+            let [eave, peak] = gable(side);
+            ivy.hang(&[eave.lerp(peak, from), eave.lerp(peak, to)], -Vec3::Z);
+        }
+        let model = ivy.build()?;
+        self.out.fringe.push((
+            model.near.prepare(),
+            model.far.prepare(),
+            self.site.place(0., 0., 0., 0.),
+        ));
         Ok(())
     }
+}
+
+fn gable(side: f32) -> [Vec3; 2] {
+    [
+        Vec3::new(0.5 + 4.5 * side, 4.88, 33.18),
+        Vec3::new(0.5, 9.56, 33.18),
+    ]
 }
 
 // A fan attached to the front of a mullion, with a thin pale lip,

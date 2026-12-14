@@ -4081,7 +4081,7 @@ fn bare_place(p: &Piece) -> Place {
 /// `near` so nothing stands over a fallen block. `depth`: how far the top
 /// runs back from each lip (an impost ledge round its pier); none: the
 /// whole top is open and only the two long edges grow.
-fn masonry_ledge(
+pub(crate) fn masonry_ledge(
     near: &Mesh,
     s: Vec3,
     cover: f32,
