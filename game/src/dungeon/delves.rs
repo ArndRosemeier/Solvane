@@ -16,6 +16,8 @@ use solvane_rules::inventory::{Goods, Thing};
 use std::path::Path;
 use std::sync::Arc;
 
+mod ship;
+
 const IRON: [u8; 3] = [69, 65, 58];
 const BRASS: [u8; 3] = [224, 168, 62];
 const RAISE_OPEN_M: f32 = 3.25;
@@ -85,6 +87,13 @@ pub struct DelveRules {
     sites: Vec<SiteRules>,
 }
 
+fn collider(b: &InfillBox) -> (Place, Vec3) {
+    (
+        Place::new(b.center[0], b.center[1], b.center[2]).with_yaw_deg(b.yaw_deg),
+        Vec3::from_array(b.half),
+    )
+}
+
 fn infill_solid_box(b: &InfillBox) -> SolidBox {
     SolidBox {
         center: b.center.map(f64::from),
@@ -126,13 +135,8 @@ pub fn stair_world_solids(st: &StairFlight, seed: u32) -> EngineResult<(Architec
 /// cantilevered drop lips + retaining back-walls, stair landings, exact
 /// `Architecture::stair` steps, and gallery/grate leaves) for headless physics.
 pub fn plan_static_colliders(plan: &DelvePlan) -> EngineResult<Vec<(Place, Vec3)>> {
-    let mut out = Vec::new();
-    for b in plan.structural_boxes() {
-        out.push((
-            Place::new(b.center[0], b.center[1], b.center[2]).with_yaw_deg(b.yaw_deg),
-            Vec3::from_array(b.half),
-        ));
-    }
+    let mut out: Vec<_> = plan.structural_boxes().iter().map(collider).collect();
+    ship::deck_support(plan, &mut out);
     for (idx, st) in plan.stairs.iter().enumerate() {
         let (_, _, step_solids) = stair_world_solids(st, 2201u32.wrapping_add(idx as u32))?;
         out.extend(step_solids);
@@ -422,7 +426,8 @@ struct PreparedHazard {
 /// Off-thread prepared masonry jamb infill, drop lips, stairs, `#373` dungeon
 /// props, thermal fissure visuals, and host rules.
 pub struct DelveSetPlan {
-    masonry: Vec<(PreparedMesh, Place)>,
+    scenery: Vec<(PreparedMesh, Place)>,
+    ship_lamps: Vec<Lamp>,
     solids: Vec<(Place, Vec3)>,
     fixtures: Vec<PreparedFixture>,
     hazards: Vec<PreparedHazard>,
@@ -448,7 +453,8 @@ impl DelveSetPlan {
             crate::material_assets::layer(crate::land::textures_dir().join("concord_face"), 1.4)?;
         let cut = delve_masonry_cut();
 
-        let mut masonry = Vec::new();
+        let mut scenery = Vec::new();
+        let mut ship_lamps = Vec::new();
         let mut solids = Vec::new();
         let mut fixtures = Vec::new();
         let mut hazards = Vec::new();
@@ -475,10 +481,7 @@ impl DelveSetPlan {
                 Place::new(b.center[0], bottom_y, b.center[2]).with_yaw_deg(b.yaw_deg);
             pose.tint = tint;
             masonry.push((mesh.prepare(), pose));
-            solids.push((
-                Place::new(b.center[0], b.center[1], b.center[2]).with_yaw_deg(b.yaw_deg),
-                Vec3::from_array(b.half),
-            ));
+            solids.push(collider(b));
             Ok(())
         };
 
@@ -486,6 +489,7 @@ impl DelveSetPlan {
             let Some(plan) = w.delve() else {
                 continue;
             };
+            ship::prepare(plan, &mut scenery, &mut solids, &mut ship_lamps)?;
             let stone_tint = match plan.theme.as_str() {
                 "basalt_sump" => rgb(126, 118, 114),
                 "reliquary" => rgb(154, 162, 174),
@@ -494,7 +498,7 @@ impl DelveSetPlan {
             for fx in &plan.fixtures {
                 if let Some(frame) = &fx.frame {
                     for b in &frame.infill {
-                        push_slab(&mut masonry, &mut solids, &mut seed, b, stone_tint)?;
+                        push_slab(&mut scenery, &mut solids, &mut seed, b, stone_tint)?;
                     }
                 }
                 let kind = match &fx.kind {
@@ -550,11 +554,11 @@ impl DelveSetPlan {
                 });
             }
             for d in &plan.drops {
-                push_slab(&mut masonry, &mut solids, &mut seed, &d.slab, stone_tint)?;
-                push_slab(&mut masonry, &mut solids, &mut seed, &d.back_wall, stone_tint)?;
+                push_slab(&mut scenery, &mut solids, &mut seed, &d.slab, stone_tint)?;
+                push_slab(&mut scenery, &mut solids, &mut seed, &d.back_wall, stone_tint)?;
             }
             for slab in &plan.landing_slabs {
-                push_slab(&mut masonry, &mut solids, &mut seed, slab, stone_tint)?;
+                push_slab(&mut scenery, &mut solids, &mut seed, slab, stone_tint)?;
             }
             for (idx, st) in plan.stairs.iter().enumerate() {
                 let (part, mut pose, step_solids) =
@@ -567,7 +571,7 @@ impl DelveSetPlan {
                     stains: 0.45,
                 })?;
                 pose.tint = stone_tint;
-                masonry.push((mesh.prepare(), pose));
+                scenery.push((mesh.prepare(), pose));
                 solids.extend(step_solids);
             }
             for h in &plan.hazards {
@@ -595,7 +599,8 @@ impl DelveSetPlan {
         let key_relic = key_marker_geometry()?.prepare();
 
         Ok(Self {
-            masonry,
+            scenery,
+            ship_lamps,
             solids,
             fixtures,
             hazards,
@@ -617,7 +622,10 @@ impl DelveSetPlan {
     }
 
     pub fn spawn(self, world: &mut World, host: &Host) -> EngineResult<DelveSet> {
-        for (mesh, place) in self.masonry {
+        for lamp in self.ship_lamps {
+            world.add_lamp(lamp)?;
+        }
+        for (mesh, place) in self.scenery {
             let lod = world.spawn_lod_prepared(vec![(mesh, 260.0)])?;
             world.set_lod_places(lod, &[place])?;
         }
