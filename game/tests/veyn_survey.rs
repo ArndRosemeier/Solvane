@@ -45,6 +45,9 @@ fn veyn_survey() {
     let town = index("ashbury");
     assert!(wall < town && town + 1 < road.line.len());
     assert_eq!(road.line.last(), Some(&abbey.at));
+    // A conservative survey alarm. A one-metre height delta is not a
+    // substitute for walking the final collision with the controller.
+    let max_step = engine::prelude::Character::default().step_height;
     let measure = |path: &[[f32; 2]], half_width: f32| {
         let mut length = 0.;
         let mut step = 0_f32;
@@ -71,6 +74,8 @@ fn veyn_survey() {
                 }
             }
         }
+        assert_eq!(water, 0, "wet route {path:?}");
+        assert!(step <= max_step, "abrupt rise {step} on {path:?}");
         (length, step, water)
     };
     for (name, line) in [
@@ -139,6 +144,5 @@ fn veyn_survey() {
         let points: Vec<_> = path.iter().copied().map(loc).collect();
         let (length, step, water) = measure(&points, 1.);
         println!("Lane {name} length={length:.1} step={step:.2} wet={water}");
-        assert_eq!(water, 0, "water on {name}");
     }
 }
