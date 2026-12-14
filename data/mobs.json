@@ -2142,7 +2142,7 @@
       "tags": [
         "elemental"
       ],
-      "threat_mult": 2,
+      "threat_mult": 1,
       "passives": [
         {
           "id": "flame_barbs",
@@ -2191,7 +2191,7 @@
       "tags": [
         "elemental"
       ],
-      "threat_mult": 2.5,
+      "threat_mult": 1,
       "abilities": [
         {
           "id": "air_buffet",
@@ -2235,7 +2235,7 @@
       "tags": [
         "elemental"
       ],
-      "threat_mult": 1.5
+      "threat_mult": 1
     },
     {
       "id": "bone_servant",
@@ -2248,7 +2248,7 @@
         "undead",
         "skeleton"
       ],
-      "threat_mult": 3.5,
+      "threat_mult": 1.5,
       "palettes": [
         {
           "level": 3,
@@ -2291,7 +2291,7 @@
         "undead",
         "skeleton"
       ],
-      "threat_mult": 1.5,
+      "threat_mult": 1,
       "palettes": [
         {
           "level": 16,
@@ -2317,7 +2317,7 @@
         "spirit",
         "animal"
       ],
-      "threat_mult": 3,
+      "threat_mult": 1,
       "abilities": [
         {
           "id": "spirit_snap",
@@ -2372,7 +2372,7 @@
       "tags": [
         "construct"
       ],
-      "threat_mult": 3.5
+      "threat_mult": 1.5
     }
   ],
   "pet_rules": {

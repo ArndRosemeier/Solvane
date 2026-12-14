@@ -77,7 +77,8 @@ pub fn camp_pads(camps: &[Camp]) -> Vec<CampPad> {
             // A caravan stands on its map place's own pad.
             CampSite::BanditHide { .. }
             | CampSite::WatchPost { .. }
-            | CampSite::Caravan { .. } => None,
+            | CampSite::Caravan { .. }
+            | CampSite::WatchCamp { .. } => None,
         })
         .collect()
 }
@@ -102,6 +103,53 @@ fn yaw_toward_road(continent: &Continent, at: [f32; 2], seed: u32) -> f32 {
         Some((dx, dz)) => dx.atan2(dz).to_degrees().rem_euclid(360.0),
         None => ((seed % 360) as f32).rem_euclid(360.0),
     }
+}
+
+/// Yaw (deg) of a watch-camp: its mouth (local +X) faces away from the
+/// widest gap between the roads that leave its place within 60 m, so its
+/// ring (local -X) stands in that gap. A seeded angle where no road is near.
+fn yaw_off_roads(continent: &Continent, at: [f32; 2], seed: u32) -> f32 {
+    let mut bearings = Vec::new();
+    for road in &continent.roads {
+        for w in road.line.windows(2) {
+            let (a, b) = (w[0], w[1]);
+            let len = (b[0] - a[0]).hypot(b[1] - a[1]);
+            let steps = (len / 4.0).ceil().max(1.0) as usize;
+            for i in 0..=steps {
+                let t = i as f32 / steps as f32;
+                let (dx, dz) = (
+                    a[0] + (b[0] - a[0]) * t - at[0],
+                    a[1] + (b[1] - a[1]) * t - at[1],
+                );
+                let d = dx.hypot(dz);
+                if (20.0..60.0).contains(&d) {
+                    bearings.push(dx.atan2(dz).to_degrees().rem_euclid(360.0));
+                }
+            }
+        }
+    }
+    widest_gap(&mut bearings).map_or(((seed % 360) as f32).rem_euclid(360.0), |gap| {
+        (gap + 90.0).rem_euclid(360.0)
+    })
+}
+
+#[cfg(test)]
+pub(crate) fn widest_gap_for_test(bearings: &mut [f32]) -> Option<f32> {
+    widest_gap(bearings)
+}
+
+/// The middle of the widest gap between bearings (deg), if there are any.
+fn widest_gap(bearings: &mut [f32]) -> Option<f32> {
+    bearings.sort_by(f32::total_cmp);
+    let n = bearings.len();
+    (0..n)
+        .map(|i| {
+            let (a, b) = (bearings[i], bearings[(i + 1) % n]);
+            let gap = if i + 1 == n { b + 360.0 - a } else { b - a };
+            (gap, a + gap * 0.5)
+        })
+        .max_by(|x, y| x.0.total_cmp(&y.0))
+        .map(|(_, mid)| mid.rem_euclid(360.0))
 }
 
 /// The planned camps of the land's map, as the game's camps, the habitat
@@ -191,7 +239,11 @@ pub fn camps(
     let mut camps: Vec<Camp> = planned
         .into_iter()
         .map(|p| {
-            let yaw = yaw_toward_road(continent, p.at, p.seed);
+            let yaw = if p.stage == CampStage::WatchCamp {
+                yaw_off_roads(continent, p.at, p.seed)
+            } else {
+                yaw_toward_road(continent, p.at, p.seed)
+            };
             let is_perch = life
                 .habitats
                 .get(&p.recipe)
@@ -384,6 +436,11 @@ fn camp_of_oriented(p: PlannedCamp, yaw_deg: f32) -> Camp {
             region: Some(p.region.clone()),
         },
         CampStage::Caravan => CampSite::Caravan {
+            seed: p.seed,
+            yaw_deg,
+            faction: p.faction.clone(),
+        },
+        CampStage::WatchCamp => CampSite::WatchCamp {
             seed: p.seed,
             yaw_deg,
             faction: p.faction.clone(),

@@ -228,7 +228,11 @@ fn burst_wins_the_pull_but_loses_the_full_cycle() {
             assert_eq!(f.unit(p).pool(Resource::Mana), max);
             cycles += f.time();
         }
-        println!("{ability}: {:.2}s kill, {:.2}s refill", kills / 40., (cycles - kills) / 40.);
+        println!(
+            "{ability}: {:.2}s kill, {:.2}s refill",
+            kills / 40.,
+            (cycles - kills) / 40.
+        );
         (kills, cycles)
     };
     let dart = sample("ember_dart");
@@ -478,7 +482,10 @@ fn resting_with_songs_accounts_for_upkeep_without_changing_the_singer() {
     let active = f.rest_seconds(p);
     assert!(active < passive);
     // The forecast leaves the singer as it was.
-    let songs = f.units[p].statuses.iter().filter(|s| s.def.upkeep.is_some());
+    let songs = f.units[p]
+        .statuses
+        .iter()
+        .filter(|s| s.def.upkeep.is_some());
     assert_eq!(songs.count(), 4);
     let mut elapsed = 0.;
     while elapsed < active + 1. {
@@ -488,7 +495,10 @@ fn resting_with_songs_accounts_for_upkeep_without_changing_the_singer() {
         }
     }
     // The forecast replays upkeep and any song the pool cannot pay.
-    assert!((active - elapsed).abs() < 0.25, "{passive} {active} {elapsed}");
+    assert!(
+        (active - elapsed).abs() < 0.25,
+        "{passive} {active} {elapsed}"
+    );
 }
 
 #[test]
@@ -582,7 +592,9 @@ fn difficulty_scales_mana_in_combat_at_rest_and_while_meditating() {
 #[test]
 fn hard_mode_sitting_refills_mana_in_about_three_minutes_and_fast_from_sixty() {
     let r = rules();
-    let sheet = r.player_sheet("wizard", "human", 20, gear(20), "normal").unwrap();
+    let sheet = r
+        .player_sheet("wizard", "human", 20, gear(20), "normal")
+        .unwrap();
     let mana = Some(Resource::Mana);
     let t = |mode, from, sit| refill_seconds(r, &sheet, mode, mana, from, sit);
     let sit = t(Challenge::Hard, 0., true);

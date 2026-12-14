@@ -253,8 +253,12 @@ fn valenport_only_corrects_exact_old_starts_and_only_once() {
         assert_eq!(back.standing["order_of_the_dawnwarden"], -799.5);
         assert_eq!(back.standing["valenport_yeomanry"], new_guard);
         back.standing.insert("valenport_guard".into(), old_guard);
-        back.standing.insert("order_of_the_dawnwarden".into(), -800.);
-        assert_eq!(dir.decode_character(&back.to_json(), "0.313").unwrap(), back);
+        back.standing
+            .insert("order_of_the_dawnwarden".into(), -800.);
+        assert_eq!(
+            dir.decode_character(&back.to_json(), "0.313").unwrap(),
+            back
+        );
     }
     // A traveller's unrelated standing may happen to equal an old default.
     let mut elf = r

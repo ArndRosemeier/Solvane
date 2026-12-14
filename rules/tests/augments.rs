@@ -174,7 +174,10 @@ fn an_oversized_physical_pool_cannot_make_its_builder_free() {
         let price = r.combat.cost_at(a, cost, s.level).from_pool(max);
         let gain = &s.augments[id][0].resources[0];
         let refund = gain.amount + gain.pct_of_max * max;
-        assert!(refund > 0. && refund <= price * r.augments.flow_refund_cap, "{class}");
+        assert!(
+            refund > 0. && refund <= price * r.augments.flow_refund_cap,
+            "{class}"
+        );
     }
 }
 
@@ -516,7 +519,10 @@ fn legacy_runes_upgrade_only_for_a_better_grade_in_the_right_pool() {
     let r = rules();
     let id = "storm_charged";
     let old = r.rune(id, 30).unwrap();
-    assert_eq!(old.id, format!("augment_storm_charged_{}", r.item_value(30, Rare)));
+    assert_eq!(
+        old.id,
+        format!("augment_storm_charged_{}", r.item_value(30, Rare))
+    );
     assert_eq!(r.rune_grade(&old), Some(Uncommon));
     let mut book: RuneBook = serde_json::from_str(r#"["storm_charged"]"#).unwrap();
     assert_eq!(book.grade(id), Some(Uncommon));
@@ -530,8 +536,14 @@ fn legacy_runes_upgrade_only_for_a_better_grade_in_the_right_pool() {
         let before = book.clone();
         assert!(r.learn_rune("warrior", &g, &mut book).is_err());
         assert_eq!(book, before);
-        assert_eq!(r.can_learn_rune("wizard", &g, &book).is_ok(), grade > Uncommon);
-        assert_eq!(r.learn_rune("wizard", &g, &mut book).is_ok(), grade > Uncommon);
+        assert_eq!(
+            r.can_learn_rune("wizard", &g, &book).is_ok(),
+            grade > Uncommon
+        );
+        assert_eq!(
+            r.learn_rune("wizard", &g, &mut book).is_ok(),
+            grade > Uncommon
+        );
         assert!(r.learn_rune("wizard", &g, &mut book).is_err());
         assert!(!book.insert(id.into()));
         assert_eq!(book.grade(id), Some(grade));
@@ -567,7 +579,8 @@ fn grade_scales_ranked_gains_and_only_discounts_the_full_cleanse() {
         ("shield_brace", &["purifying", "warding"]),
     ]);
     r.apply_augments(&mut base, "warrior", &p).unwrap();
-    r.apply_augments_with(&mut upgraded, "warrior", &p, &book).unwrap();
+    r.apply_augments_with(&mut upgraded, "warrior", &p, &book)
+        .unwrap();
     let a = &base.augments["strike_of_iron"];
     let b = &upgraded.augments["strike_of_iron"];
     assert_eq!(a[1], b[1]);

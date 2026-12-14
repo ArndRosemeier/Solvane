@@ -1259,7 +1259,9 @@ pub struct PetDef {
     pub damage_type: DamageType,
     #[serde(default)]
     pub tags: Vec<String>,
-    /// The pet taunts: it starts with this much threat per second it fights.
+    /// Threat the pet makes, as a multiple of what its hits and spells make (0 means 1).
+    /// Only the Earth Elemental taunts (4); necromancer and enchanter pets hold a
+    /// little (1.5); every other pet makes plain threat (1) (Arnd, 2026-12-14).
     #[serde(default)]
     pub threat_mult: f32,
     /// Skeleton look by owner level (`pet_rules.palettes`).

@@ -52,6 +52,15 @@ pub const HABITAT_PROP_FILES: &[(&str, &str)] = &[
     ("firewood_heap", "camps/prop_firewood_heap.glb"),
     ("cook_spit", "camps/prop_cook_spit.glb"),
     ("caravan_cart", "camps/prop_caravan_cart.glb"),
+    // The Dawnwarden watch-camp of Hanging-Tree Crossroads (encampment.rs).
+    ("hanging_oak", "camps/prop_hanging_oak.glb"),
+    ("wall_tent", "camps/prop_wall_tent.glb"),
+    ("gibbet_cage", "camps/prop_gibbet_cage.glb"),
+    ("watchtower", "camps/prop_watchtower.glb"),
+    ("sun_banner", "camps/prop_sun_banner.glb"),
+    ("stake_palisade", "camps/prop_stake_palisade.glb"),
+    ("signpost", "camps/prop_signpost.glb"),
+    ("supply_crates", "camps/prop_supply_crates.glb"),
 ];
 
 /// Any habitat/camp `.glb` prop missing under `game_root/assets/props`.

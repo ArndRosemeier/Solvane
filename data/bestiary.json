@@ -1220,14 +1220,9 @@
       "id": "vane_man_at_arms",
       "name": "Bog-stained man-at-arms",
       "family": "skeleton",
-      "levels": [
-        15,
-        22
-      ],
+      "levels": [15, 24],
       "rank": "standard",
-      "where": [
-        "duskhollow_keep"
-      ],
+      "where": ["duskhollow_keep", "duskhollow_fen"],
       "faction": "ossuary_court"
     },
     {
@@ -1257,9 +1252,7 @@
         26
       ],
       "rank": "veteran",
-      "where": [
-        "duskhollow_keep"
-      ],
+      "where": ["duskhollow_keep", "duskhollow_fen"],
       "faction": "ossuary_court"
     },
     {
@@ -1294,9 +1287,7 @@
         26
       ],
       "rank": "standard",
-      "where": [
-        "duskhollow_keep"
-      ],
+      "where": ["duskhollow_keep", "duskhollow_fen"],
       "faction": "ossuary_court"
     },
     {
@@ -2734,14 +2725,9 @@
       "id": "mist_wraith",
       "name": "River mist-wraith",
       "family": "spectral",
-      "levels": [
-        12,
-        18
-      ],
+      "levels": [12, 24],
       "rank": "standard",
-      "where": [
-        "the_amber_riverlands"
-      ],
+      "where": ["the_amber_riverlands", "duskhollow_fen"],
       "night_only": true,
       "note": "Rises from the river banks and the Mist Ferry at night and drifts in the fog (bible c10)."
     },
@@ -2749,14 +2735,9 @@
       "id": "murkwatcher",
       "name": "Murkwatcher",
       "family": "outsider",
-      "levels": [
-        13,
-        18
-      ],
+      "levels": [13, 24],
       "rank": "standard",
-      "where": [
-        "the_amber_riverlands"
-      ],
+      "where": ["the_amber_riverlands", "duskhollow_fen"],
       "note": "A floating many-eyed horror that hangs over still ponds and reed beds at dusk and night."
     },
     {
@@ -2807,16 +2788,17 @@
       "id": "murk_slime",
       "name": "Murk slime",
       "family": "ooze",
-      "levels": [
-        14,
-        20
-      ],
+      "levels": [14, 24],
       "rank": "standard",
       "where": [
         "duskhollow_fen"
       ],
       "note": "Peat-dark slime that lies in the fen's pools like a patch of mud."
     },
+    {"id": "marsh_light", "name": "Marsh-light", "family": "spectral", "levels": [14, 26], "rank": "standard", "where": ["duskhollow_fen"], "note": "Pale will-o'-the-wisp drifting over the fen's sinkholes after nightfall (bible 03); the grave-wisp's body."},
+    {"id": "dawnwarden_inquisitor", "name": "Dawnwarden inquisitor", "family": "humanoid", "levels": [16, 26], "rank": "standard", "where": ["duskhollow_fen"], "faction": "dawnwarden_inquisitors", "note": "Witch-hunter knight of the watch-camp at Hanging-Tree Crossroads."},
+    {"id": "dawnwarden_witch_hunter", "name": "Dawnwarden witch-hunter", "family": "humanoid_archer", "levels": [16, 26], "rank": "standard", "where": ["duskhollow_fen"], "faction": "dawnwarden_inquisitors"},
+    {"id": "dawnwarden_sun_priest", "name": "Dawnwarden sun-priest", "family": "humanoid_healer", "levels": [16, 26], "rank": "standard", "where": ["duskhollow_fen"], "faction": "dawnwarden_inquisitors"},
     {
       "id": "lumen_slime",
       "name": "Lumen slime",

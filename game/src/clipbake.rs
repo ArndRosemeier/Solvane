@@ -378,9 +378,105 @@ pub fn reversed(clip: &AnimationClip, name: &str) -> AnimationClip {
     }
 }
 
+/// The moment a get-up (or sit-down) clip's body has done `share` of its
+/// travel: the joint whose place moves furthest from first to last key (the
+/// pelvis), measured along that move. A clip's still tail ends there.
+pub fn travel_done_at(clip: &AnimationClip, share: f32) -> f32 {
+    let mut best: Option<(&Vec3Track, Vec3)> = None;
+    for t in clip.channels.iter().filter_map(|c| c.translation.as_ref()) {
+        let (Some(a), Some(b)) = (t.values.first(), t.values.last()) else {
+            continue;
+        };
+        let d = *b - *a;
+        if best.is_none_or(|(_, m)| d.length_squared() > m.length_squared()) {
+            best = Some((t, d));
+        }
+    }
+    let Some((t, d)) = best.filter(|(_, d)| d.length() > 1e-3) else {
+        return clip.duration;
+    };
+    let start = t.values[0];
+    t.times
+        .iter()
+        .zip(&t.values)
+        .find(|(_, v)| (**v - start).dot(d) / d.length_squared() >= share)
+        .map_or(clip.duration, |(time, _)| *time)
+}
+
+/// The clip cut short at `end` seconds (keys after it dropped).
+pub fn cut_at(clip: &AnimationClip, end: f32) -> AnimationClip {
+    let end = end.clamp(0.0, clip.duration);
+    let keep = |times: &[f32]| {
+        times
+            .iter()
+            .take_while(|t| **t <= end + 1e-4)
+            .count()
+            .max(1)
+    };
+    let v3 = |t: &Option<Vec3Track>| {
+        t.as_ref().map(|t| {
+            let n = keep(&t.times);
+            Vec3Track {
+                times: t.times[..n].to_vec(),
+                values: t.values[..n].to_vec(),
+            }
+        })
+    };
+    AnimationClip {
+        name: clip.name.clone(),
+        duration: end,
+        channels: clip
+            .channels
+            .iter()
+            .map(|c| JointChannels {
+                translation: v3(&c.translation),
+                rotation: c.rotation.as_ref().map(|t| {
+                    let n = keep(&t.times);
+                    QuatTrack {
+                        times: t.times[..n].to_vec(),
+                        values: t.values[..n].to_vec(),
+                    }
+                }),
+                scale: v3(&c.scale),
+            })
+            .collect(),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_get_up_loses_its_still_tail() {
+        let clip = AnimationClip {
+            name: "up".into(),
+            duration: 4.0,
+            channels: vec![JointChannels {
+                translation: Some(Vec3Track {
+                    times: vec![0.0, 0.5, 1.0, 1.5, 4.0],
+                    values: vec![
+                        Vec3::ZERO,
+                        Vec3::Y * 0.1,
+                        Vec3::Y * 0.6,
+                        Vec3::Y * 0.99,
+                        Vec3::Y,
+                    ],
+                }),
+                ..Default::default()
+            }],
+        };
+        let done = travel_done_at(&clip, 0.97);
+        assert_eq!(done, 1.5);
+        let cut = cut_at(&clip, done);
+        assert_eq!(cut.duration, 1.5);
+        assert_eq!(cut.channels[0].translation.as_ref().unwrap().times.len(), 4);
+        let down = reversed(&cut, "down");
+        assert_eq!(
+            down.channels[0].translation.as_ref().unwrap().values[0],
+            Vec3::Y * 0.99
+        );
+    }
 
     #[test]
     fn a_reversed_clip_starts_where_the_clip_ends() {

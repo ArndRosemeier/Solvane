@@ -6,6 +6,8 @@ use engine::{
     prelude::*,
 };
 
+use solvane_areas::noise::Rng;
+
 mod dressing;
 
 /// Mutate only via Builder::build. Sight, walk raster and physics share solids.
@@ -43,8 +45,12 @@ impl Stone {
                 course: [0.37, 0.54],
                 block: [0.64, 1.18],
                 depth: 0.16,
-                chipped: 0.48,
-                variation: 0.34,
+                // Architecture recesses mortar just 8 mm. Keep the faces
+                // proud of it except along their edges and broken corners.
+                joint: 0.008,
+                chamfer: 0.006,
+                chipped: 0.58,
+                variation: 0.56,
                 ..Default::default()
             },
             seed: 4710,
@@ -107,19 +113,24 @@ impl Builder {
         let aperture = part
             .opening()
             .map(|corners| corners.map(|p| transform.transform_point3(p)));
-        self.limestone(part.into_mesh(), pose)?;
+        self.limestone(
+            part.into_mesh(),
+            pose,
+            Growth {
+                moss: 0.11,
+                // Rosettes retain full contrast even at low density.
+                lichen: 0.019,
+                stains: 0.41,
+            },
+        )?;
         self.seed += 1;
         Ok(aperture)
     }
 
-    fn limestone(&mut self, mut mesh: Mesh, mut pose: Place) -> EngineResult<()> {
-        pose.tint = rgb(231, 218, 191);
+    fn limestone(&mut self, mut mesh: Mesh, mut pose: Place, growth: Growth) -> EngineResult<()> {
+        pose.tint = rgb(228, 223, 215);
         self.layer.apply_scaled(&mut mesh, 1.4)?;
-        mesh.set_growth(Growth {
-            moss: 0.38,
-            lichen: 0.37,
-            stains: 0.44,
-        })?;
+        mesh.set_growth(growth)?;
         self.out.pieces.push((mesh.prepare(), pose));
         Ok(())
     }
@@ -172,7 +183,7 @@ impl Builder {
             ..SurfaceMaterial::METAL
         });
         self.lights.set_surface_material(SurfaceMaterial {
-            emission: 5.5,
+            emission: 2.,
             ..SurfaceMaterial::GLOWING
         });
         let pose = self.site.place(0., 0., 0., 0.);
@@ -186,24 +197,64 @@ impl Builder {
     // walk map and no interference with the raised sun laid by Light.
     fn flags(&mut self) -> EngineResult<()> {
         let mut flags = Mesh::new();
+        // A dark continuous bed under the bevels. Open joints never
+        // reveal the terrain, even at grazing angles through the gate.
+        flags.add_box([0., -0.05, 17.], [34., 0.12, 34.], rgb(83, 80, 77))?;
+        let mut rng = Rng::new(self.seed.into());
         for row in 0..40 {
             let v = (row as f32 + 0.5) * 0.85;
             let mut u = -17.;
-            let mut i = 0;
-            while u < 16.999 {
-                let t = (row * 19 + i * 13) % 17;
-                let width = (0.79_f32 + 0.046 * t as f32).min(17. - u);
-                let shade = 172 + (t * 3) as u8;
-                flags.add_box(
-                    [u + 0.5 * width, -0.05, v],
-                    [(width - 0.017).max(0.01), 0.16, 0.83],
-                    rgb(shade, shade - 6, shade - 13),
+            while u < 17. {
+                let mut end = u + rng.range([0.72, 1.49]);
+                if end > 16.54 {
+                    end = 17.;
+                }
+                let shade = rng.count([170, 223]) as u8;
+                let centre = Vec3::new((u + end) * 0.5, 0.008, v);
+                let x = Vec3::X * ((end - u) * 0.5 - 0.007);
+                let z = Vec3::Z * 0.417;
+                flake(
+                    &mut flags,
+                    centre,
+                    x,
+                    z,
+                    0.022,
+                    rgb(shade, shade - 3, shade - 7),
+                    &mut rng,
                 )?;
-                u += width;
-                i += 1;
+                u = end;
             }
         }
-        self.limestone(flags, self.site.place(0., 0., 0., 0.))?;
+        // Windrows against the long outside wall and the garden returns.
+        // Leave the ledger and the gate sweep clear. The widest flake
+        // stays within half a metre of the wall, off the walked flags.
+        for (u, dir, stop) in [
+            (16.45, -1., 23.),
+            (GATE[0] + WIDTH * 0.5, -1., 27.),
+            (GATE[0] - WIDTH * 0.5, 1., 27.),
+            (GATE[0] + WIDTH * 0.5 + 0.7, 1., 27.),
+        ] {
+            let mut v = 8.;
+            while v < stop {
+                for _ in 0..rng.count([5, 13]) {
+                    let p = Vec3::new(
+                        u + dir * (0.06 + 0.32 * rng.f32().powi(2)),
+                        0.008,
+                        v + rng.range([-0.44, 0.44]),
+                    );
+                    let (s, c) = rng.range([0., std::f32::consts::PI]).sin_cos();
+                    let x = Vec3::new(c, 0., s) * rng.range([0.026, 0.087]);
+                    let z = x.cross(Vec3::Y) * rng.range([0.38, 0.81]);
+                    let colour = rgb(124, 92, 56).lerp(rgb(225, 210, 181), rng.f32());
+                    let rise = rng.range([0.031, 0.065]);
+                    flake(&mut flags, p, x, z, rise, colour, &mut rng)?;
+                }
+                v += rng.range([0.72, 2.8]);
+            }
+        }
+        // Upward faces attract thick moss even for a trace of growth.
+        // Footfall wears the entire paving clean, leaving the cut visible.
+        self.limestone(flags, self.site.place(0., 0., 0., 0.), Growth::default())?;
         self.out.solids.push((
             self.site.place(0., -0.05, 17., 0.),
             Vec3::new(17., 0.08, 17.),
@@ -289,4 +340,39 @@ impl Builder {
         });
         Ok(())
     }
+}
+
+// Both worn flags and smaller spalls have a level crown and four
+// uneven chips. No underside, the base sinks into the paving below.
+fn flake(
+    mesh: &mut Mesh,
+    p: Vec3,
+    x: Vec3,
+    z: Vec3,
+    rise: f32,
+    face: Color,
+    rng: &mut Rng,
+) -> EngineResult<()> {
+    let offsets = [-x - z, -x + z, x + z, x - z];
+    let base = offsets.map(|d| p + d);
+    let bevel = (x.length().min(z.length()) * 0.65).min(0.06);
+    let top = offsets.map(|d| {
+        let wear = rng.range([0.13, 1.]) * bevel;
+        p + d + Vec3::Y * rise
+            - (x.normalize() * x.dot(d).signum() + z.normalize() * z.dot(d).signum()) * wear
+    });
+    quad(mesh, &Mat4::IDENTITY, top, Vec3::Y, face)?;
+    let edge = face.lerp(rgb(66, 60, 53), 0.47);
+    for i in 0..4 {
+        let j = (i + 1) % 4;
+        let normal = (base[j] - base[i]).cross(top[i] - base[i]);
+        quad(
+            mesh,
+            &Mat4::IDENTITY,
+            [base[i], base[j], top[j], top[i]],
+            normal,
+            edge,
+        )?;
+    }
+    Ok(())
 }

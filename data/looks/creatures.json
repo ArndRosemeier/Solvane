@@ -295,6 +295,7 @@
     "forest_sprite": { "models": ["creature_forest_sprite"] },
     "snapping_turtle": { "models": ["creature_snapping_turtle"] },
     "grave_wisp": { "models": ["creature_grave_wisp"] },
+    "marsh_light": { "models": ["creature_grave_wisp"] },
     "dust_devil": { "models": ["creature_dust_devil"] },
     "old_greymane": { "models": ["named-old_greymane"] },
     "sir_aldric_the_unburied": { "models": ["named-sir_aldric_the_unburied"] },

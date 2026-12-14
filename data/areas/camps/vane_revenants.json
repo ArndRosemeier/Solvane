@@ -1,0 +1,15 @@
+{
+  "note": "Bog-stained men-at-arms of the dead Baron Vane, still keeping the half-sunken manor walls of the fen (bible 03: cursed knights loyal to Baron Vane).",
+  "id": "vane_revenants",
+  "name": "Vane's revenants",
+  "spread_m": 6,
+  "mobs": [
+    {
+      "creature": "vane_man_at_arms",
+      "count": [
+        2,
+        3
+      ]
+    }
+  ]
+}

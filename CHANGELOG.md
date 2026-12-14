@@ -2,6 +2,23 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.420 (2026-12-14)
+
+- Saint Veyn now has exposed limestone courses, chipped paving, clustered candles, a smaller wood fire and a worn brass garden bolt. The ash warning, route and shortcut timing stay the same (#474).
+
+## 0.419 (2026-12-14)
+
+- Sitting down starts at once (Arnd: about 2 s passed before the character began to sit). The sit-down is the stand-up clip played backwards, and that clip ends with about 3 s of standing still, which came first. Only the getting-up part is reversed now (`clipbake::travel_done_at`, `clipbake::cut_at`): the sit-down lasts about 1.1 s and moves from the first frame. Guard: `a_get_up_loses_its_still_tail`.
+
+## 0.418 (2026-12-14)
+
+- Only the Earth Elemental taunts in full (Arnd). The necromancer's Bone Servant and the enchanter's Mirror-Thrall hold their foe much more weakly (1.5× threat instead of 3.5×). Every other pet makes plain threat and cannot taunt: Fire, Air and Water Elementals, the shadowknight's Bone-Vanguard and the shaman's Spirit Wolf. Taunting Bond is no longer offered to shamans and shadowknights. Pet info shows the new hold. Guard: `only_the_earth_elemental_taunts_and_undead_and_thrall_hold_weakly`.
+
+## 0.417 (2026-12-14)
+
+- Duskhollow Fen is in the alpha (#464): about 45 groups live there now. Murk slimes, alligators and murkwatchers keep to the pools; mist-wraiths, pale marsh-lights, Vane's bog-stained men-at-arms, a cursed plate knight's night watch and weeping banshees haunt the drowned walls; Dawnwarden witch-hunters walk the causeways by day. The fen is a bog (`bog` in its region file): a group without a site needs only its own spot dry, not a dry ring among the pools.
+- Hanging-Tree Crossroads: the Dawnwarden witch-hunters' watch-camp stands in the gap between the fen roads (new camp stage `watch_camp`, `encampment::watch_camp`, `life_camps::yaw_off_roads`): a great dead hanging oak with a gibbet cage, wall tents round it, a ring of stakes, a watchtower, sun banners and braziers at its mouth, the crossroads signpost. Inquisitors, witch-hunters and a sun-priest (new Dawnwarden faction looks) keep it. Eight new AssetGenerator models (game/assets/props/camps, 512 px maps). Reference and work list: calibration/villages/hanging_tree.
+
 ## 0.416 (2026-12-14)
 
 - Every difficulty is harder (Arnd: even Legend was easy, the easy ones far too easy; issue #463). Mobs have more health on every level: 1.06× the old base on Story, 1.25× on Normal and 1.88× on Legend. They hit a little harder too: Story 0.64, Normal 0.80, Legend 1.12, where the old Normal was 0.70. Story now feels like the old Normal. On Normal, an add is about a coin flip. On Hard, one add is likely fatal unless you control it, and Legend is group play. Legend rests got faster (recovery 0.18 → 0.3), so a rest stays near 4 minutes.

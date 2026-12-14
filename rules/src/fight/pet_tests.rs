@@ -638,3 +638,40 @@ fn dismiss_sends_the_summon_away_and_leaves_its_foes() {
     // A new summon answers as before.
     assert!(f.restore_pet(owner, "earth_elemental").is_ok());
 }
+
+/// Arnd (2026-12-14): only the Earth Elemental taunts in full; necromancer and
+/// enchanter pets hold a foe much more weakly; every other pet cannot taunt.
+#[test]
+fn only_the_earth_elemental_taunts_and_undead_and_thrall_hold_weakly() {
+    let weak = ["bone_servant", "mirror_thrall"];
+    let earth = rules().pet("earth_elemental").unwrap();
+    for p in &rules().mobs.pets {
+        let taunts = p
+            .abilities
+            .iter()
+            .any(|a| a.effects.threat.as_ref().is_some_and(|t| t.taunt));
+        let mult = if p.threat_mult > 0.0 {
+            p.threat_mult
+        } else {
+            1.0
+        };
+        if p.id == "earth_elemental" {
+            assert!(taunts, "the Earth Elemental keeps its taunt");
+        } else if weak.contains(&p.id.as_str()) {
+            assert!(
+                !taunts && mult > 1.0 && mult <= earth.threat_mult * 0.5,
+                "{}: {mult}",
+                p.id
+            );
+        } else {
+            assert!(!taunts && mult <= 1.0, "{} must not taunt: {mult}", p.id);
+        }
+    }
+    let pools = &rules().augments.pools;
+    for class in ["shaman", "shadowknight"] {
+        assert!(
+            !pools[class].iter().any(|a| a == "taunting_bond"),
+            "{class}"
+        );
+    }
+}
