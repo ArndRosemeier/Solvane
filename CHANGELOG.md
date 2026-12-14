@@ -1,6 +1,12 @@
 # Changelog
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
+
+## 0.385 (2026-12-14)
+
+- On Windows, open Play-Solvane.exe to install and start the game. The launcher checks for updates, reuses completed downloads and verifies the new game files before switching versions. Players no longer need development tools.
+- The website now shows the Veined Shrine in Gnollcrag, eight starter dungeon plans, technical details of the engine and an interactive look at how the Red Crags went from concept art to the playable scene.
+
 ## 0.384 (2026-12-14)
 
 - Added Neon's dungeon proposals alongside Claude's and a [route brief](docs/dungeons/README.md) with four concept views for Old Mariner's Barrow. Only the outdoor field is playable so far.
