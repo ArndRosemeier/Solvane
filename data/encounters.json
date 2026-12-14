@@ -35,6 +35,14 @@
     }
   },
   "delves": {
+    "ship_burial": {
+      "sentries": [["ivory_skeleton", "ivory_skeleton"]],
+      "packs": [["ivory_skeleton", "ivory_skeleton"]],
+      "patrol_build": true,
+      "key_guards": [["grave_wisp"]],
+      "climax": "bosun_haldrick",
+      "climax_adds": []
+    },
     "cistern": {
       "sentries": [["lumen_slime", "lumen_slime"], ["redjaw_scout", "lumen_slime"]],
       "packs": [["vat_slime", "lumen_slime"], ["river_crocodile"], ["redjaw_scout", "redjaw_scryer"]],
