@@ -86,11 +86,11 @@ impl Builder {
         // Keep the existing stone texture, mortar growth and shared solids.
         // Shift only the backing stone towards the cool colour of wet slate.
         for (_, pose) in &mut self.out.pieces[start..] {
-            pose.tint = rgb(141, 157, 166);
+            pose.tint = rgb(124, 146, 157);
         }
         self.altar()?;
         panes.set_surface_material(SurfaceMaterial {
-            emission: 0.76,
+            emission: 0.024,
             roughness: 0.22,
             ..Default::default()
         });
@@ -118,24 +118,39 @@ impl Builder {
             let a = (col as f32 - 3.) * 0.47;
             for row in 0..7 {
                 let h = row as f32 * 0.84;
-                let tint = match (i + 3 * col + 5 * row) % 7 {
-                    _ if col == 0 || col == 5 => rgb(194, 89, 31),
-                    0 | 1 => rgb(255, 230, 156),
-                    2 => rgb(225, 136, 51),
-                    _ => rgb(246, 180, 80),
+                // The flashed triangles meet along the same bias as the lead.
+                let a0 = at(h, a);
+                let b0 = at(h, a + 0.47);
+                let a1 = at(h + 0.84, a);
+                let b1 = at(h + 0.84, a + 0.47);
+                let cells = if (col + row) % 2 == 0 {
+                    [[a0, a1, b0], [b1, b0, a1]]
+                } else {
+                    [[a0, a1, b1], [a0, b1, b0]]
                 };
-                quad(
-                    panes,
-                    &Mat4::IDENTITY,
-                    [
-                        at(h, a),
-                        at(h + 0.84, a),
-                        at(h + 0.84, a + 0.47),
-                        at(h, a + 0.47),
-                    ],
-                    -sign * Vec3::X,
-                    tint.with_alpha(0.68),
-                )?;
+                for (j, triangle) in cells.into_iter().enumerate() {
+                    let tint = match (i + 3 * col + 7 * row + j as i32 * 5) % 11 {
+                        1 | 4 => rgb(33, 130, 135),
+                        2 | 6 => rgb(160, 38, 31),
+                        _ if col == 0 || col == 5 => rgb(166, 65, 21),
+                        5 | 9 => rgb(242, 191, 113),
+                        _ => rgb(202, 132, 54),
+                    };
+                    let [a, b, c] = triangle;
+                    let mut ids = [
+                        panes.add_point(a)?,
+                        panes.add_point(b)?,
+                        panes.add_point(c)?,
+                    ];
+                    for id in &ids {
+                        panes.set_point_normal(*id, -sign * Vec3::X)?;
+                        panes.set_point_color(*id, tint.with_alpha(0.82))?;
+                    }
+                    if sign > 0. {
+                        ids.reverse();
+                    }
+                    panes.add_face(&ids)?;
+                }
             }
         }
         self.out.solids.push((
@@ -159,8 +174,8 @@ impl Builder {
             self.out.lamps.push(
                 Lamp::point(
                     self.site.point(x - sign * 0.8, 4.6, z),
-                    rgb(255, 182, 91),
-                    4.4,
+                    rgb(255, 195, 126),
+                    3.2,
                     5.8,
                 )
                 .shadows(false),
@@ -228,6 +243,10 @@ impl Builder {
                 beam(&mut self.bronze, v, at - Vec3::Y * 0.36, 0.038, gold)?;
             }
         }
+        for h in [0.46, 1.21] {
+            self.bronze
+                .add_box([AXIS, h, ALTAR - 0.912], [3.86, 0.051, 0.058], gold)?;
+        }
         let center = Vec3::new(AXIS, 8.15, ALTAR);
         for side in [-1., 1.] {
             beam(
@@ -251,7 +270,7 @@ impl Builder {
         gilding.set_surface_material(SurfaceMaterial {
             metallic: 0.66,
             roughness: 0.34,
-            emission: 0.34,
+            emission: 0.012,
             ..SurfaceMaterial::METAL
         });
         self.out
@@ -287,17 +306,31 @@ impl Builder {
                 - Vec3::Y * (v * (3.46 + 0.46 * (u * std::f32::consts::PI).sin()) + tear)
                 + Vec3::Z * (0.09 * fold * v + 0.16 * v * v)
         };
+        // Stitch a gold tree through the actual folds, tapering to the
+        // worn hem. Each branch follows the position of its cloth vertices.
+        let thread = rgb(232, 167, 71);
+        let stitch = |i, j| p(i, j) - Vec3::Z * 0.026;
+        for j in 2..9 {
+            beam(cloth, stitch(9, j), stitch(9, j + 1), 0.041, thread)?;
+            if j % 2 == 0 {
+                for s in [-1, 1] {
+                    let elbow = stitch(9 + 3 * s, j).lerp(stitch(9 + 3 * s, j - 1), 0.6);
+                    beam(cloth, stitch(9, j + 1), elbow, 0.038, thread)?;
+                    beam(cloth, elbow, stitch(9 + 4 * s, j - 1), 0.064, thread)?;
+                    beam(cloth, elbow, stitch(9 + 6 * s, j), 0.039, thread)?;
+                }
+            }
+        }
         for i in 0..18 {
             for j in 0..10 {
                 if j == 9 && (i == 6 || i == 14) {
                     continue;
                 }
-                let edge =
-                    i == 0 || i == 17 || j == 1 || ((i - 8_i32).abs() + 2 * (j - 5_i32).abs() == 6);
+                let edge = i == 0 || i == 17 || j == 0 || (j == 8 && i % 4 == 0);
                 let tone = if edge {
                     rgb(165, 119, 63)
                 } else {
-                    rgb(188, 176, 145)
+                    rgb(128, 42, 41)
                 };
                 let face = [p(i, j), p(i + 1, j), p(i + 1, j + 1), p(i, j + 1)];
                 let normal = (face[1] - face[0]).cross(face[3] - face[0]);
@@ -316,8 +349,8 @@ fn sun(mesh: &mut Mesh, center: Vec3, up: Vec3, scale: f32, broken: bool) -> Eng
         let (s, c) = angle.sin_cos();
         center + (Vec3::X * s + up * c) * (radius * scale)
     };
-    let gold = rgb(240, 183, 83);
-    let ochre = rgb(148, 91, 36);
+    let gold = rgb(225, 160, 63);
+    let ochre = rgb(97, 52, 23);
     // Fine seams cut the gilt into separate hammered plates. Every third
     // ray is longer so the silhouette survives at the front screen.
     for i in 0..24 {
@@ -332,7 +365,7 @@ fn sun(mesh: &mut Mesh, center: Vec3, up: Vec3, scale: f32, broken: bool) -> Eng
         } else {
             3.61
         };
-        let tone = gold.lerp(ochre, ((i * 5) % 9) as f32 * 0.048);
+        let tone = gold.lerp(ochre, ((i * 5) % 9) as f32 * 0.068);
         let relief = if broken { Vec3::ZERO } else { n * 0.074 };
         let ridge = at(angle, 3.36) + relief;
         let tip = at(angle, reach);
@@ -368,6 +401,15 @@ fn sun(mesh: &mut Mesh, center: Vec3, up: Vec3, scale: f32, broken: bool) -> Eng
             }
         }
         if !broken {
+            // Alternating enamel drops and gilt loops catch the rim light.
+            let drop = at(angle, 2.14) + n * 0.037;
+            for dir in [-1., 1.] {
+                let spur = at(angle + dir * 0.065, 2.35) + n * 0.023;
+                beam(mesh, drop, spur, 0.032, tone)?;
+                let eye = at(angle + dir * 0.04, 3.04) + n * 0.074;
+                beam(mesh, root, eye, 0.034, ochre)?;
+                beam(mesh, eye, ridge, 0.027, gold)?;
+            }
             let at = at(angle, 2.46);
             mesh.append_translated(&Mesh::cylinder(at, n, 0.064, 0.128, 8, ochre)?, Vec3::ZERO)?;
         }
