@@ -1825,7 +1825,8 @@
      "river": "valen",
      "at": [1718, -547],
      "kind": "bridge",
-     "name": "Three-Arches Toll Bridge"
+     "name": "Three-Arches Toll Bridge",
+     "clearance_m": 7.0
     }
    ]
   },
@@ -1963,7 +1964,8 @@
      "river": "valen",
      "at": [1718, -547],
      "kind": "bridge",
-     "name": "Three-Arches Toll Bridge"
+     "name": "Three-Arches Toll Bridge",
+     "clearance_m": 7.0
     },
     {
      "river": "dusk",

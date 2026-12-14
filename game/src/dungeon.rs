@@ -556,6 +556,9 @@ pub fn spawn_dungeon(
     if let Some(rocks) = &props.rocks {
         anchors.spawn(world, rocks, dress.seen_m, &mut keep_clear)?;
     }
+    if let Some(plan) = warren.delve() {
+        delves::reserve_deck(plan, &mut keep_clear);
+    }
     shown.litter = crate::cave_litter::spawn_litter(world, warren, &keep_clear)?.pieces;
     for (name, places) in stands {
         for mesh in &props.meshes[name] {

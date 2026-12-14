@@ -2372,7 +2372,15 @@ impl Continent {
                 let Some(span) = self.bridge_span(&line, ri, c.at, width) else {
                     continue;
                 };
-                raise_to_deck(&line, &mut profile, &span, max_grade(&r.class));
+                raise_to_deck(
+                    &line,
+                    &mut profile,
+                    &span,
+                    max_grade(&r.class),
+                    c.clearance_m
+                        .unwrap_or(DECK_CLEARANCE_M)
+                        .max(DECK_CLEARANCE_M),
+                );
                 // The deck: the road's own points between the two ends.
                 let arcs = arc_lengths(&line);
                 let mut deck = vec![point_at(&line, span.from)];
@@ -2721,14 +2729,14 @@ fn side_at(line: &[P2], s: f32) -> P2 {
 /// (water and clearance) over the span and a little past its ends, falling
 /// away no steeper than the road's grade, so the road's fill makes ramps up
 /// to the deck. Lowering nothing keeps every other grade.
-fn raise_to_deck(line: &[P2], profile: &mut [f32], span: &Span, max: f32) {
+fn raise_to_deck(line: &[P2], profile: &mut [f32], span: &Span, max: f32, clearance: f32) {
     let arcs = arc_lengths(line);
     // The deck may climb with the road (at its grade), as long as it clears
     // the water under every part of it.
     let g = max * 0.98;
     for (i, s) in arcs.iter().enumerate() {
         for &(u, w) in &span.under {
-            profile[i] = profile[i].max(w + DECK_CLEARANCE_M - g * (s - u).abs());
+            profile[i] = profile[i].max(w + clearance - g * (s - u).abs());
         }
     }
     // The ends (between two points) lie on road that is straight between

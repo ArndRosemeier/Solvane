@@ -35,6 +35,18 @@
       "seed": 2024,
       "at": [3230, 1990],
       "yaw_deg": 45
+    },
+    {
+      "id": "old_mariners_barrow_delve",
+      "name": "Old Mariner's Barrow",
+      "region": "suncoast_downs",
+      "town": "millwrights_crossing",
+      "theme": "ship_burial",
+      "archetype": "ship_burial",
+      "levels": [6, 9],
+      "seed": 61302,
+      "at": [540.43, 969.59],
+      "yaw_deg": 197.47
     }
   ]
 }

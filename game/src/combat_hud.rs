@@ -18,7 +18,7 @@
 
 use crate::numbers::{NumberKind, Numbers};
 use crate::view::{CombatView, HudView, Pace, PartyView};
-use engine::egui::{pos2, vec2, Align2, Color32, Rect};
+use engine::egui::{pos2, vec2, Align2, Color32, Pos2, Rect};
 use engine::prelude::*;
 use solvane_areas::SiteKind;
 use solvane_rules::UnitId;
@@ -38,6 +38,10 @@ pub struct HudInput<'a> {
     /// The walking part: heading, places, arrival banner, refusals.
     pub walk: Option<&'a HudView>,
     pub party: &'a [PartyView],
+    /// Companions who fell and are on their way home, with their return.
+    pub away: &'a [AwayView],
+    /// The companion whose orders panel is open (its button stays lit).
+    pub companion_open: Option<UnitId>,
     pub class_id: &'a str,
     /// Ability keys held down (the sockets press in), one per socket.
     pub held: &'a [bool],
@@ -59,6 +63,19 @@ pub struct HudInput<'a> {
     pub target_people: Option<&'a str>,
 }
 
+/// A fallen companion's dimmed seat: who, and how long until they are back.
+pub struct AwayView {
+    pub name: String,
+    pub subtitle: String,
+    pub people: String,
+    pub returns_in_s: f64,
+}
+
+/// Where a companion frame's orders button sits.
+pub fn orders_button(row: Rect) -> Pos2 {
+    pos2(row.max.x - 20., row.center().y - 23.)
+}
+
 /// What the player did on the HUD.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct HudOut {
@@ -74,6 +91,9 @@ pub struct HudOut {
     pub switch_bar: bool,
     /// The auto-attack button was clicked: flip auto-attack.
     pub auto_attack: bool,
+    /// A companion's orders button (or a right click on its frame): open
+    /// or close its panel.
+    pub companion: Option<UnitId>,
 }
 
 /// A gold reticle for missing art. A missing face says nothing about species.
@@ -210,7 +230,8 @@ fn shown(calm_s: f32, hide: &[String], part: &str) -> bool {
     calm_s < 12.0 || !hide.iter().any(|h| h == part)
 }
 
-fn party_row(i: usize) -> Rect {
+/// The `i`th party frame under the player (design units).
+pub fn party_row(i: usize) -> Rect {
     Rect::from_min_size(pos2(18., 259. + 98. * i as f32), vec2(302., 94.))
 }
 
@@ -517,11 +538,13 @@ impl CombatHud {
                 let left = |dy| pos2(panel.min.x + 10., centre + dy);
                 let right = |dy| pos2(panel.max.x - 10., centre + dy);
                 let accent = ui.skin().color(if selected || hit.hovered || face.hovered { "frost" } else { "brass_hi" });
-                let name = if ui.text_width(&m.name, "name") <= panel.width() - 20. {
+                // A companion's orders button takes the top right corner.
+                let room = panel.width() - if m.companion { 46. } else { 20. };
+                let name = if ui.text_width(&m.name, "name") <= room {
                     m.name.clone()
                 } else {
                     let mut short: String = m.name.chars().take(32).collect();
-                    while ui.text_width(&short, "name") > panel.width() - 36. {
+                    while ui.text_width(&short, "name") > room - 16. {
                         if short.pop().is_none() { break; }
                     }
                     short.push_str("...");
@@ -545,6 +568,64 @@ impl CombatHud {
                 if hit.clicked || face.clicked {
                     out.target = Some(m.unit);
                 }
+                if m.companion {
+                    let open = input.companion_open == Some(m.unit);
+                    let orders = ui.round_toggle(
+                        ("party-orders", m.unit),
+                        orders_button(row),
+                        11.,
+                        Glyph::Text("..."),
+                        "",
+                        open,
+                    );
+                    if orders.clicked || hit.secondary_clicked || face.secondary_clicked {
+                        out.companion = Some(m.unit);
+                    }
+                    if orders.hovered {
+                        if let Some(p) = ui.pointer() {
+                            ui.tooltip(
+                                ("party-orders-tip", m.unit),
+                                p + vec2(14., 20.),
+                                &Tooltip {
+                                    title: &m.name,
+                                    title_color: None,
+                                    lines: &[("Orders, details and parting ways.", "tip"), ("Right-click the frame works too.", "tip")],
+                                    width: 250.,
+                                },
+                            );
+                        }
+                    }
+                }
+            }
+            // Fallen companions keep a dimmed seat with their return time.
+            for (k, a) in input.away.iter().enumerate() {
+                let i = input.party.len() + k;
+                if i >= 3 {
+                    break;
+                }
+                let row = party_row(i);
+                let centre = row.center().y;
+                ui.portrait(
+                    ("away", k),
+                    pos2(65., centre),
+                    &Portrait {
+                        image: Some(self.portraits.target(None, None, Some(&a.people))),
+                        radius: 23.,
+                        health: 0.,
+                        power: None,
+                        name: "",
+                        subtitle: "",
+                        threat: false,
+                        label: LabelSide::Hidden,
+                    },
+                );
+                let dim = ui.skin().color("text_dim");
+                let left = |dy| pos2(113. + 10., centre + dy);
+                ui.label_colored(left(-18.), Align2::LEFT_CENTER, &a.name, "name", fade(dim, 0.8));
+                ui.label_colored(left(0.), Align2::LEFT_CENTER, &a.subtitle, "small", fade(dim, 0.8));
+                let s = a.returns_in_s.max(0.).ceil() as u32;
+                let back = format!("Fell · back in {}m {:02}s", s / 60, s % 60);
+                ui.label_colored(left(18.), Align2::LEFT_CENTER, &back, "small", dim);
             }
         }
 

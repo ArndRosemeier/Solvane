@@ -2632,6 +2632,684 @@
         }
       ],
       "anchor": [0, 6]
+    },
+    {
+      "id": "lighthouse_of_solarius",
+      "name": "Lighthouse of Solarius",
+      "kind": "composed",
+      "at": [-2750, -255],
+      "radius_m": 30,
+      "yaw_deg": 180,
+      "seed": 61401,
+      "terrain": {
+        "kind": "none"
+      },
+      "ground": {
+        "paint": "gravel",
+        "paint_strength": 0.55,
+        "clear_trees_m": 18.0,
+        "suppress_grass": 0.35,
+        "suppress_wild": 0.5,
+        "suppress_cliffs": false
+      },
+      "air": null,
+      "audio": null,
+      "discoverable": true,
+      "lore": {
+        "anchor_label": "Dawn-Watch keeper's slate",
+        "title": "Lighthouse of Solarius",
+        "body": "The Dawn-Watch has kept this flame since the Concord fell: twelve rays for the Dawnwarden, and a lamp that has not gone dark in four hundred winters. Ships bound for the Exchange Wharf steer by it through the shoals.",
+        "discovery_xp": 60.0
+      },
+      "anchor": [2.5, 12.5],
+      "dress": [
+        {
+          "what": "prop:barrel",
+          "at": [-3.2, 12.6],
+          "count": 1,
+          "scale": [0.9, 1.0]
+        },
+        {
+          "what": "prop:barrel",
+          "at": [-4.1, 13.4],
+          "count": 1,
+          "scale": [0.8, 0.9],
+          "tilt_deg": 4
+        },
+        {
+          "what": "prop:crate_prop",
+          "at": [3.6, 14.0],
+          "count": 1,
+          "scale": [0.9, 1.0],
+          "yaw_deg": 20
+        },
+        {
+          "what": "prop:waypost_lantern",
+          "at": [2.4, 12.8],
+          "scale": [1.0, 1.0],
+          "lamp": {
+            "color": [255, 200, 130],
+            "intensity": 1.2,
+            "range_m": 7.0,
+            "height_m": 1.6
+          }
+        },
+        {
+          "what": "lod:granite_boulder",
+          "at": [0, 0],
+          "ring": [8.5, 24],
+          "arc_deg": [100, 260],
+          "count": 14,
+          "scale": [0.5, 1.2],
+          "sink_m": 0.35,
+          "tint": [214, 206, 190]
+        },
+        {
+          "what": "lod:granite_slab",
+          "at": [0, 0],
+          "ring": [8.0, 20],
+          "arc_deg": [110, 250],
+          "count": 8,
+          "scale": [0.6, 1.1],
+          "tilt_deg": 18,
+          "sink_m": 0.3,
+          "tint": [214, 206, 190]
+        },
+        {
+          "what": "lod:granite_block",
+          "at": [0, 0],
+          "ring": [2.0, 18],
+          "count": 36,
+          "scale": [0.05, 0.16],
+          "tilt_deg": 35,
+          "sink_m": 0.02,
+          "tint": [222, 214, 198]
+        },
+        {
+          "what": "lod:granite_boulder",
+          "at": [0, 0],
+          "ring": [3.0, 18],
+          "count": 7,
+          "scale": [0.12, 0.3],
+          "sink_m": 0.1,
+          "tint": [222, 214, 198]
+        },
+        {
+          "what": "lod:pine_log",
+          "at": [0, 0],
+          "ring": [2.0, 18],
+          "count": 12,
+          "scale": [0.12, 0.26],
+          "stretch": [1.0, 0.28, 0.28],
+          "tilt_deg": 5,
+          "sink_m": 0.02,
+          "tint": [150, 140, 122]
+        }
+      ]
+    },
+    {
+      "id": "sheared_spire",
+      "name": "The Sheared Spire",
+      "kind": "composed",
+      "at": [-1150, 1900],
+      "radius_m": 34,
+      "seed": 61402,
+      "terrain": {
+        "kind": "none"
+      },
+      "ground": {
+        "paint": "gravel",
+        "paint_strength": 0.6,
+        "clear_trees_m": 30.0,
+        "suppress_grass": 0.4,
+        "suppress_wild": 0.55,
+        "suppress_cliffs": true
+      },
+      "air": null,
+      "audio": "travel_node",
+      "discoverable": true,
+      "lore": {
+        "anchor_label": "Concord survey stone",
+        "title": "The Sheared Spire",
+        "body": "A Silver Concord spire cut through in one stroke on the night the Moon broke. Its top lies where it fell, and the cut still hums when star-ash drifts in off the shoals. The Scholars of Mirelle call it inactive. They also keep their distance.",
+        "discovery_xp": 90.0
+      },
+      "anchor": [-7, -13],
+      "dress": [
+        {
+          "what": "prop:concord_milestone",
+          "at": [-7, -13],
+          "yaw_deg": 200,
+          "scale": [1.0, 1.0]
+        },
+        {
+          "what": "prop:star_glass_cluster",
+          "at": [0, 0],
+          "ring": [7, 22],
+          "count": 9,
+          "scale": [0.35, 0.8],
+          "sink_m": 0.15,
+          "lamp": {
+            "color": [176, 150, 255],
+            "intensity": 0.5,
+            "range_m": 4.0,
+            "height_m": 0.5
+          }
+        },
+        {
+          "what": "prop:concord_column_drum",
+          "at": [0, 0],
+          "ring": [12, 28],
+          "count": 5,
+          "scale": [0.9, 1.3],
+          "tilt_deg": 80,
+          "sink_m": 0.3
+        },
+        {
+          "what": "lod:concord_block_rock",
+          "at": [0, 0],
+          "ring": [9, 30],
+          "count": 14,
+          "scale": [0.4, 0.9],
+          "tilt_deg": 20,
+          "sink_m": 0.2,
+          "tint": [236, 234, 230]
+        },
+        {
+          "what": "lod:granite_block",
+          "at": [0, 0],
+          "ring": [2.0, 24],
+          "count": 46,
+          "scale": [0.05, 0.16],
+          "tilt_deg": 35,
+          "sink_m": 0.02,
+          "tint": [238, 236, 232]
+        },
+        {
+          "what": "lod:granite_boulder",
+          "at": [0, 0],
+          "ring": [3.0, 24],
+          "count": 9,
+          "scale": [0.12, 0.3],
+          "sink_m": 0.1,
+          "tint": [238, 236, 232]
+        }
+      ]
+    },
+    {
+      "id": "shattered_pillar_of_korrath",
+      "name": "Shattered Pillar of Korrath",
+      "kind": "composed",
+      "at": [4250, -1500],
+      "radius_m": 32,
+      "yaw_deg": 20,
+      "seed": 61403,
+      "terrain": {
+        "kind": "none"
+      },
+      "ground": {
+        "paint": "trodden",
+        "paint_strength": 0.45,
+        "clear_trees_m": 24.0,
+        "suppress_grass": 0.25,
+        "suppress_wild": 0.4,
+        "suppress_cliffs": false
+      },
+      "air": null,
+      "audio": null,
+      "discoverable": true,
+      "lore": {
+        "anchor_label": "Storm-scorched offering ring",
+        "title": "The Shattered Pillar of Korrath",
+        "body": "An Age I pillar of the Storm-Tide, raised by giants who never wrote their names. Lightning broke it in the year Grom-Vash was founded; the Iron-Tusk clans still leave rags and bones here before a raid and swear on the fallen drums.",
+        "discovery_xp": 80.0
+      },
+      "anchor": [-5.5, -6.5],
+      "dress": [
+        {
+          "what": "prop:campfire_ring",
+          "at": [-5.5, -6.5],
+          "scale": [1.1, 1.1]
+        },
+        {
+          "what": "prop:gnoll_totem",
+          "at": [-8, 2],
+          "yaw_deg": 90,
+          "scale": [1.0, 1.0],
+          "sink_m": 0.2
+        },
+        {
+          "what": "prop:gnoll_totem",
+          "at": [3, -9],
+          "yaw_deg": 10,
+          "scale": [0.9, 0.9],
+          "sink_m": 0.2
+        },
+        {
+          "what": "prop:rag_stake",
+          "at": [0, 0],
+          "ring": [6.5, 9],
+          "count": 7,
+          "scale": [0.9, 1.2],
+          "tilt_deg": 6
+        },
+        {
+          "what": "prop:bone_pile",
+          "at": [-3.5, -8.5],
+          "scale": [0.6, 0.6]
+        },
+        {
+          "what": "prop:bone_pile",
+          "at": [6.5, -4.0],
+          "scale": [0.45, 0.45]
+        },
+        {
+          "what": "lod:granite_boulder",
+          "at": [12, 0],
+          "ring": [1, 14],
+          "count": 10,
+          "scale": [0.3, 0.7],
+          "sink_m": 0.2,
+          "tint": [70, 64, 62]
+        },
+        {
+          "what": "lod:granite_block",
+          "at": [0, 0],
+          "ring": [2.0, 22],
+          "count": 44,
+          "scale": [0.05, 0.16],
+          "tilt_deg": 35,
+          "sink_m": 0.02,
+          "tint": [96, 86, 80]
+        },
+        {
+          "what": "lod:granite_boulder",
+          "at": [0, 0],
+          "ring": [3.0, 22],
+          "count": 8,
+          "scale": [0.12, 0.3],
+          "sink_m": 0.1,
+          "tint": [96, 86, 80]
+        },
+        {
+          "what": "prop:bone_pile",
+          "at": [0, 0],
+          "ring": [3.0, 22],
+          "count": 3,
+          "scale": [0.35, 0.6],
+          "sink_m": 0.05
+        }
+      ]
+    },
+    {
+      "id": "iron_quarantine_wall",
+      "name": "The Iron Quarantine Wall",
+      "kind": "composed",
+      "at": [2850, 850],
+      "radius_m": 40,
+      "yaw_deg": 65,
+      "seed": 61404,
+      "terrain": {
+        "kind": "none"
+      },
+      "ground": {
+        "paint": "ash",
+        "paint_strength": 0.6,
+        "clear_trees_m": 14.0,
+        "suppress_grass": 0.45,
+        "suppress_wild": 0.6,
+        "suppress_cliffs": false
+      },
+      "air": null,
+      "audio": null,
+      "discoverable": true,
+      "lore": {
+        "anchor_label": "Warden's notice board",
+        "title": "The Iron Quarantine Wall",
+        "body": "By order of the Valenport Admiralty: no soul passes east without an apothecary's seal. The Quarantine Wardens burn what the blight touches, and the bell is rung for every cart turned back. Some nights it rings for no cart at all.",
+        "discovery_xp": 80.0
+      },
+      "anchor": [6.5, -8.0],
+      "dress": [
+        {
+          "what": "prop:timber_warning_post",
+          "at": [6.5, -8.0],
+          "yaw_deg": 180,
+          "scale": [1.0, 1.0]
+        },
+        {
+          "what": "prop:timber_warning_post",
+          "at": [-6.8, -8.5],
+          "yaw_deg": 170,
+          "scale": [0.9, 1.0],
+          "tilt_deg": 5
+        },
+        {
+          "what": "prop:cart",
+          "at": [-9.5, -14],
+          "yaw_deg": 30,
+          "scale": [1.0, 1.0]
+        },
+        {
+          "what": "prop:barrel",
+          "at": [8.5, -5.2],
+          "scale": [0.9, 1.0]
+        },
+        {
+          "what": "prop:barrel",
+          "at": [9.4, -6.0],
+          "scale": [0.9, 1.0],
+          "tilt_deg": 5
+        },
+        {
+          "what": "prop:crate_prop",
+          "at": [-8.8, -5.6],
+          "yaw_deg": 35,
+          "scale": [1.0, 1.0]
+        },
+        {
+          "what": "prop:rag_stake",
+          "at": [0, -10],
+          "ring": [1, 9],
+          "arc_deg": [-80, 80],
+          "count": 6,
+          "scale": [0.9, 1.1],
+          "tilt_deg": 10
+        },
+        {
+          "what": "lod:charred_snag",
+          "at": [0, 0],
+          "ring": [16, 38],
+          "count": 9,
+          "scale": [0.8, 1.2],
+          "tilt_deg": 4
+        },
+        {
+          "what": "lod:charred_log",
+          "at": [0, 0],
+          "ring": [8, 30],
+          "count": 6,
+          "scale": [0.7, 1.0],
+          "tilt_deg": 4,
+          "sink_m": 0.1
+        },
+        {
+          "what": "lod:granite_block",
+          "at": [0, 0],
+          "ring": [2.0, 22],
+          "count": 44,
+          "scale": [0.05, 0.16],
+          "tilt_deg": 35,
+          "sink_m": 0.02,
+          "tint": [120, 118, 116]
+        },
+        {
+          "what": "lod:granite_boulder",
+          "at": [0, 0],
+          "ring": [3.0, 22],
+          "count": 8,
+          "scale": [0.12, 0.3],
+          "sink_m": 0.1,
+          "tint": [120, 118, 116]
+        },
+        {
+          "what": "lod:pine_log",
+          "at": [0, 0],
+          "ring": [2.0, 22],
+          "count": 14,
+          "scale": [0.12, 0.26],
+          "stretch": [1.0, 0.28, 0.28],
+          "tilt_deg": 5,
+          "sink_m": 0.02,
+          "tint": [150, 140, 122]
+        },
+        {
+          "what": "prop:bone_pile",
+          "at": [0, 0],
+          "ring": [3.0, 22],
+          "count": 3,
+          "scale": [0.35, 0.6],
+          "sink_m": 0.05
+        }
+      ]
+    },
+    {
+      "id": "three_arches_toll",
+      "name": "Three-Arches Toll",
+      "kind": "composed",
+      "at": [1692, -500],
+      "radius_m": 16,
+      "yaw_deg": -13,
+      "seed": 61405,
+      "terrain": {
+        "kind": "none"
+      },
+      "ground": {
+        "paint": "trodden",
+        "paint_strength": 0.45,
+        "clear_trees_m": 10.0,
+        "suppress_grass": 0.2,
+        "suppress_wild": 0.35,
+        "suppress_cliffs": false
+      },
+      "air": null,
+      "audio": null,
+      "discoverable": true,
+      "lore": {
+        "anchor_label": "Toll-keeper's tally board",
+        "title": "Three-Arches Toll Bridge",
+        "body": "Three arches of Concord stone, older than the Causeway they carry. The Merchant Guild collects a copper a wheel and a silver a wagon; the toll-keeper swears the river takes its own toll from anyone who tries to ford below.",
+        "discovery_xp": 50.0
+      },
+      "anchor": [5, -6],
+      "dress": [
+        {
+          "what": "prop:road_signpost",
+          "at": [5, -6],
+          "yaw_deg": 90,
+          "scale": [1.0, 1.0]
+        },
+        {
+          "what": "prop:barrel",
+          "at": [-3.0, -3.4],
+          "scale": [0.9, 1.0]
+        },
+        {
+          "what": "prop:crate_prop",
+          "at": [-3.6, -1.8],
+          "yaw_deg": 25,
+          "scale": [0.9, 1.0]
+        },
+        {
+          "what": "prop:cart",
+          "at": [-6.5, 4.0],
+          "yaw_deg": 160,
+          "scale": [1.0, 1.0]
+        },
+        {
+          "what": "prop:waypost_lantern",
+          "at": [3.0, -1.0],
+          "scale": [1.0, 1.0],
+          "lamp": {
+            "color": [255, 200, 130],
+            "intensity": 1.0,
+            "range_m": 7.0,
+            "height_m": 1.6
+          }
+        },
+        {
+          "what": "lod:granite_block",
+          "at": [0, 0],
+          "ring": [2.0, 10],
+          "count": 22,
+          "scale": [0.05, 0.16],
+          "tilt_deg": 35,
+          "sink_m": 0.02,
+          "tint": [214, 200, 170]
+        },
+        {
+          "what": "lod:granite_boulder",
+          "at": [0, 0],
+          "ring": [3.0, 10],
+          "count": 4,
+          "scale": [0.12, 0.3],
+          "sink_m": 0.1,
+          "tint": [214, 200, 170]
+        },
+        {
+          "what": "lod:pine_log",
+          "at": [0, 0],
+          "ring": [2.0, 10],
+          "count": 7,
+          "scale": [0.12, 0.26],
+          "stretch": [1.0, 0.28, 0.28],
+          "tilt_deg": 5,
+          "sink_m": 0.02,
+          "tint": [150, 140, 122]
+        }
+      ]
+    },
+    {
+      "id": "griffin_crags",
+      "name": "The Griffin Crags",
+      "kind": "composed",
+      "at": [2650, -1650],
+      "radius_m": 44,
+      "yaw_deg": 0,
+      "seed": 61406,
+      "by": "steep",
+      "terrain": {
+        "kind": "none"
+      },
+      "ground": {
+        "paint": "gravel",
+        "paint_strength": 0.5,
+        "clear_trees_m": 32.0,
+        "suppress_grass": 0.3,
+        "suppress_wild": 0.4,
+        "suppress_cliffs": false
+      },
+      "air": null,
+      "audio": null,
+      "discoverable": true,
+      "lore": {
+        "anchor_label": "Picked-clean ox skull",
+        "title": "The Griffin Crags",
+        "body": "Every drover on the King's Causeway knows the shadow: a full-grown griffin nests on the highest crag, and it takes what it likes from the valley. The wise keep to the road and look up often.",
+        "discovery_xp": 70.0
+      },
+      "anchor": [9, 14],
+      "parts": [
+        {
+          "kind": "tor",
+          "at": [0, 0],
+          "radius_m": 16.0
+        },
+        {
+          "kind": "tor",
+          "at": [-22, 10],
+          "radius_m": 11.0
+        },
+        {
+          "kind": "tor",
+          "at": [18, -14],
+          "radius_m": 10.0
+        },
+        {
+          "kind": "boulder_field",
+          "at": [8, 18],
+          "radius_m": 16.0
+        }
+      ],
+      "dress": [
+        {
+          "what": "prop:roost_nest",
+          "at": [0, 0],
+          "scale": [2.2, 2.2],
+          "sink_m": 0.1
+        },
+        {
+          "what": "lod:granite_boulder",
+          "at": [0, 0],
+          "ring": [5, 14],
+          "count": 7,
+          "scale": [1.2, 2.0],
+          "stretch": [1.0, 3.2, 1.0],
+          "tilt_deg": 6,
+          "sink_m": 0.6
+        },
+        {
+          "what": "lod:granite_boulder",
+          "at": [-22, 10],
+          "ring": [3, 9],
+          "count": 5,
+          "scale": [1.0, 1.6],
+          "stretch": [1.0, 2.8, 1.0],
+          "tilt_deg": 8,
+          "sink_m": 0.5
+        },
+        {
+          "what": "lod:granite_boulder",
+          "at": [18, -14],
+          "ring": [3, 8],
+          "count": 4,
+          "scale": [0.9, 1.5],
+          "stretch": [1.0, 2.6, 1.0],
+          "tilt_deg": 8,
+          "sink_m": 0.5
+        },
+        {
+          "what": "prop:bone_pile",
+          "at": [0, 0],
+          "ring": [8, 24],
+          "count": 5,
+          "scale": [0.4, 0.8],
+          "sink_m": 0.05
+        },
+        {
+          "what": "prop:bone_pile",
+          "at": [9, 14],
+          "scale": [0.6, 0.6]
+        },
+        {
+          "what": "lod:granite_block",
+          "at": [0, 0],
+          "ring": [2.0, 30],
+          "count": 50,
+          "scale": [0.05, 0.16],
+          "tilt_deg": 35,
+          "sink_m": 0.02,
+          "tint": [168, 166, 160]
+        },
+        {
+          "what": "lod:granite_boulder",
+          "at": [0, 0],
+          "ring": [3.0, 30],
+          "count": 10,
+          "scale": [0.12, 0.3],
+          "sink_m": 0.1,
+          "tint": [168, 166, 160]
+        },
+        {
+          "what": "lod:pine_log",
+          "at": [0, 0],
+          "ring": [2.0, 30],
+          "count": 16,
+          "scale": [0.12, 0.26],
+          "stretch": [1.0, 0.28, 0.28],
+          "tilt_deg": 5,
+          "sink_m": 0.02,
+          "tint": [150, 140, 122]
+        },
+        {
+          "what": "prop:bone_pile",
+          "at": [0, 0],
+          "ring": [3.0, 30],
+          "count": 3,
+          "scale": [0.35, 0.6],
+          "sink_m": 0.05
+        }
+      ]
     }
   ]
 }

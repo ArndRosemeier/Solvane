@@ -16,6 +16,16 @@ use solvane_rules::inventory::{Goods, Thing};
 use std::path::Path;
 use std::sync::Arc;
 
+mod ship;
+
+/// Keep floor dressing out of constructed decks, including the tapered ends.
+/// Bound the actual collision slabs, never a second hand-drawn footprint.
+pub(super) fn reserve_deck(plan: &DelvePlan, clear: &mut Vec<(Vec3, f32)>) {
+    let mut deck = Vec::new();
+    ship::deck_support(plan, &mut deck);
+    clear.extend(deck.into_iter().map(|(p, half)| (p.position, half.length() + 0.2)));
+}
+
 const IRON: [u8; 3] = [69, 65, 58];
 const BRASS: [u8; 3] = [224, 168, 62];
 const RAISE_OPEN_M: f32 = 3.25;
@@ -85,6 +95,13 @@ pub struct DelveRules {
     sites: Vec<SiteRules>,
 }
 
+fn collider(b: &InfillBox) -> (Place, Vec3) {
+    (
+        Place::new(b.center[0], b.center[1], b.center[2]).with_yaw_deg(b.yaw_deg),
+        Vec3::from_array(b.half),
+    )
+}
+
 fn infill_solid_box(b: &InfillBox) -> SolidBox {
     SolidBox {
         center: b.center.map(f64::from),
@@ -126,13 +143,8 @@ pub fn stair_world_solids(st: &StairFlight, seed: u32) -> EngineResult<(Architec
 /// cantilevered drop lips + retaining back-walls, stair landings, exact
 /// `Architecture::stair` steps, and gallery/grate leaves) for headless physics.
 pub fn plan_static_colliders(plan: &DelvePlan) -> EngineResult<Vec<(Place, Vec3)>> {
-    let mut out = Vec::new();
-    for b in plan.structural_boxes() {
-        out.push((
-            Place::new(b.center[0], b.center[1], b.center[2]).with_yaw_deg(b.yaw_deg),
-            Vec3::from_array(b.half),
-        ));
-    }
+    let mut out: Vec<_> = plan.structural_boxes().iter().map(collider).collect();
+    ship::deck_support(plan, &mut out);
     for (idx, st) in plan.stairs.iter().enumerate() {
         let (_, _, step_solids) = stair_world_solids(st, 2201u32.wrapping_add(idx as u32))?;
         out.extend(step_solids);
@@ -422,7 +434,8 @@ struct PreparedHazard {
 /// Off-thread prepared masonry jamb infill, drop lips, stairs, `#373` dungeon
 /// props, thermal fissure visuals, and host rules.
 pub struct DelveSetPlan {
-    masonry: Vec<(PreparedMesh, Place)>,
+    scenery: Vec<(PreparedMesh, Place)>,
+    ship_lamps: Vec<Lamp>,
     solids: Vec<(Place, Vec3)>,
     fixtures: Vec<PreparedFixture>,
     hazards: Vec<PreparedHazard>,
@@ -448,7 +461,8 @@ impl DelveSetPlan {
             crate::material_assets::layer(crate::land::textures_dir().join("concord_face"), 1.4)?;
         let cut = delve_masonry_cut();
 
-        let mut masonry = Vec::new();
+        let mut scenery = Vec::new();
+        let mut ship_lamps = Vec::new();
         let mut solids = Vec::new();
         let mut fixtures = Vec::new();
         let mut hazards = Vec::new();
@@ -475,10 +489,7 @@ impl DelveSetPlan {
                 Place::new(b.center[0], bottom_y, b.center[2]).with_yaw_deg(b.yaw_deg);
             pose.tint = tint;
             masonry.push((mesh.prepare(), pose));
-            solids.push((
-                Place::new(b.center[0], b.center[1], b.center[2]).with_yaw_deg(b.yaw_deg),
-                Vec3::from_array(b.half),
-            ));
+            solids.push(collider(b));
             Ok(())
         };
 
@@ -486,6 +497,7 @@ impl DelveSetPlan {
             let Some(plan) = w.delve() else {
                 continue;
             };
+            ship::prepare(plan, &mut scenery, &mut solids, &mut ship_lamps)?;
             let stone_tint = match plan.theme.as_str() {
                 "basalt_sump" => rgb(126, 118, 114),
                 "reliquary" => rgb(154, 162, 174),
@@ -494,7 +506,7 @@ impl DelveSetPlan {
             for fx in &plan.fixtures {
                 if let Some(frame) = &fx.frame {
                     for b in &frame.infill {
-                        push_slab(&mut masonry, &mut solids, &mut seed, b, stone_tint)?;
+                        push_slab(&mut scenery, &mut solids, &mut seed, b, stone_tint)?;
                     }
                 }
                 let kind = match &fx.kind {
@@ -550,11 +562,11 @@ impl DelveSetPlan {
                 });
             }
             for d in &plan.drops {
-                push_slab(&mut masonry, &mut solids, &mut seed, &d.slab, stone_tint)?;
-                push_slab(&mut masonry, &mut solids, &mut seed, &d.back_wall, stone_tint)?;
+                push_slab(&mut scenery, &mut solids, &mut seed, &d.slab, stone_tint)?;
+                push_slab(&mut scenery, &mut solids, &mut seed, &d.back_wall, stone_tint)?;
             }
             for slab in &plan.landing_slabs {
-                push_slab(&mut masonry, &mut solids, &mut seed, slab, stone_tint)?;
+                push_slab(&mut scenery, &mut solids, &mut seed, slab, stone_tint)?;
             }
             for (idx, st) in plan.stairs.iter().enumerate() {
                 let (part, mut pose, step_solids) =
@@ -567,7 +579,7 @@ impl DelveSetPlan {
                     stains: 0.45,
                 })?;
                 pose.tint = stone_tint;
-                masonry.push((mesh.prepare(), pose));
+                scenery.push((mesh.prepare(), pose));
                 solids.extend(step_solids);
             }
             for h in &plan.hazards {
@@ -595,7 +607,8 @@ impl DelveSetPlan {
         let key_relic = key_marker_geometry()?.prepare();
 
         Ok(Self {
-            masonry,
+            scenery,
+            ship_lamps,
             solids,
             fixtures,
             hazards,
@@ -617,7 +630,10 @@ impl DelveSetPlan {
     }
 
     pub fn spawn(self, world: &mut World, host: &Host) -> EngineResult<DelveSet> {
-        for (mesh, place) in self.masonry {
+        for lamp in self.ship_lamps {
+            world.add_lamp(lamp)?;
+        }
+        for (mesh, place) in self.scenery {
             let lod = world.spawn_lod_prepared(vec![(mesh, 260.0)])?;
             world.set_lod_places(lod, &[place])?;
         }
@@ -1129,16 +1145,18 @@ mod tests {
         })
     }
 
-    fn single_delve(id: &str) -> Arc<Warren> {
+    fn delve_sites() -> Vec<solvane_areas::dungeon::DelveSpec> {
         let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
         let bytes = std::fs::read(data.join("world/veridia/delves.json")).unwrap();
         #[derive(serde::Deserialize)]
         struct Book {
             sites: Vec<solvane_areas::dungeon::DelveSpec>,
         }
-        let book: Book = serde_json::from_slice(&bytes).unwrap();
-        let spec = book
-            .sites
+        serde_json::from_slice::<Book>(&bytes).unwrap().sites
+    }
+
+    fn single_delve(id: &str) -> Arc<Warren> {
+        let spec = delve_sites()
             .into_iter()
             .find(|s| s.id == id)
             .unwrap_or_else(|| panic!("missing delve {id}"));
@@ -1386,7 +1404,18 @@ mod tests {
             "cantilevered overhang must physically block Character::climbs from regaining upper lip (peak_y={peak_y:.2}, y_upper={y_upper:.2})"
         );
 
-        // 2. Full-width Architecture::stair ascent proof in headless Engine World.
+        check_boarding_flight(stair);
+    }
+
+    #[test]
+    fn ship_burial_boarding_and_retreat() {
+        let tomb = single_delve("old_mariners_barrow_delve");
+        check_boarding_flight(&tomb.delve().unwrap().stairs[0]);
+    }
+
+    // Exercise the same physical treads in both directions with a normal character.
+    fn check_boarding_flight(stair: &StairFlight) {
+        const DT: f32 = 1.0 / 60.0;
         let mut stair_world = World::new();
         let (ss, sc) = stair.yaw_deg.to_radians().sin_cos();
         let up_dir = Vec3::new(ss, 0.0, sc);
@@ -1431,7 +1460,8 @@ mod tests {
         stair_world
             .add_character(climber, Character::default().climbs())
             .unwrap();
-        for _ in 0..160 {
+        let ticks = ((stair.run_m + 2.5) / (4.5 * DT)).ceil() as usize;
+        for _ in 0..ticks {
             stair_world.walk(climber, up_dir * 4.5).unwrap();
             stair_world.tick_physics(DT);
         }
@@ -1442,10 +1472,18 @@ mod tests {
             .truncate();
         assert!(
             (top_feet.y - stair.top_at[1]).abs() < 0.12,
-            "character must walk smoothly up Korrath stair to top landing {:.2}, got {:.2}",
+            "character must walk smoothly up the stair to top landing {:.2}, got {:.2}",
             stair.top_at[1],
             top_feet.y
         );
+        assert!(stair_world.character(climber).is_some_and(|s| s.grounded));
+        for _ in 0..ticks + 10 {
+            stair_world.walk(climber, -up_dir * 4.5).unwrap();
+            stair_world.tick_physics(DT);
+        }
+        let back = stair_world.world_transform(climber).unwrap().w_axis.truncate();
+        assert!((back.y - stair.bottom_at[1]).abs() < 0.12, "retreat: {back:?}");
+        assert!((back - Vec3::from_array(stair.bottom_at)).dot(up_dir) < -0.5);
         assert!(stair_world.character(climber).is_some_and(|s| s.grounded));
     }
 
@@ -1786,21 +1824,22 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "slow: loads real Veridia continent and verifies all 3 delves on live terrain"]
+    fn ship_burial_dressing_resolves() {
+        verify_delve_dressing_props("old_mariners_barrow_delve");
+    }
+
+    #[test]
+    #[ignore = "slow: loads real Veridia continent and verifies delves on live terrain"]
     fn real_map_delves_survey() {
         let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
         let area = crate::land::game_area().unwrap();
         let land = crate::land::game_continent(&data, area, 8.0).unwrap();
-        for id in [
-            "amber_weir_cistern",
-            "korrath_basalt_sump",
-            "ash_censer_reliquary",
-        ] {
-            let w = land
-                .dungeons
-                .iter()
-                .find(|w| w.id() == id)
-                .unwrap_or_else(|| panic!("{id} loaded on Veridia"));
+        let sites = delve_sites();
+        assert!(!sites.is_empty());
+        for site in sites {
+            let id = site.id.as_str();
+            let w = land.dungeons.iter().find(|w| w.id() == id)
+                .unwrap_or_else(|| panic!("{id} missing on Veridia"));
             let plan = w.delve().expect("delve plan");
             let errs = solvane_areas::dungeon::validate_geometry(w, plan, |x, z| {
                 w.shape_height(x, z, land.height(x, z))

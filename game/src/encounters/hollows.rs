@@ -26,8 +26,36 @@ pub(super) struct DelveRecipe {
     sentries: Vec<Vec<String>>,
     packs: Vec<Vec<String>>,
     key_guards: Vec<Vec<String>>,
+    /// The main approach is patrolled across the chamber's local width.
+    #[serde(default)]
+    patrol_build: bool,
     climax: String,
     climax_adds: Vec<String>,
+}
+
+/// Keep the entire file in the central 3.2 m left clear by chamber dressing.
+/// Slots travel with the file, so a pair walks abreast even after turning.
+fn room_patrol(mobs: &mut [CampMob], yaw: f32, y: f32) -> Result<Patrol, EncounterError> {
+    let spread = match mobs.len() {
+        1 => 0.,
+        2 => 1.15,
+        _ => {
+            return Err(EncounterError(
+                "a room patrol needs one or two walkers".into(),
+            ))
+        }
+    };
+    for (m, right) in mobs.iter_mut().zip([-spread, spread]) {
+        m.at = [right, 0.];
+        m.yaw_deg = 0.;
+    }
+    let (sin, cos) = yaw.sin_cos();
+    let across = |u: f32| [u * cos, -u * sin];
+    Ok(Patrol {
+        route: vec![across(-2.6), across(2.6)],
+        floors: Some(vec![y, y]),
+        pause_s: [1., 3.],
+    })
 }
 
 impl EncountersFile {
@@ -128,18 +156,7 @@ impl EncountersFile {
                     }
                 }
                 HollowRole::Roam => {
-                    // Patrol slots are relative to the moving file. Walk
-                    // abreast so both ends stay clear on the return trip.
-                    let spread = if mobs.len() == 2 { 1.15 } else { 0. };
-                    for (m, right) in mobs.iter_mut().zip([-spread, spread]) {
-                        m.at = [right, 0.];
-                        m.yaw_deg = 0.;
-                    }
-                    patrol = Some(Patrol {
-                        route: vec![offset(-2.6, 0.), offset(2.6, 0.)],
-                        floors: Some(vec![y, y]),
-                        pause_s: [1., 3.],
-                    });
+                    patrol = Some(room_patrol(&mut mobs, yaw, y)?);
                 }
                 HollowRole::Watch | HollowRole::Ward if mobs.len() == 2 => {
                     for (m, across) in mobs.iter_mut().zip([-1.15, 1.15]) {
@@ -207,7 +224,7 @@ impl EncountersFile {
             }
             let [x, y, z] = room.center;
             let yaw = (delve.rooms[0].center[0] - x).atan2(delve.rooms[0].center[2] - z);
-            let (id, mobs) = match room.beat {
+            let (id, mut mobs) = match room.beat {
                 Beat::Climax => {
                     let boss_lv = clamp_level(&recipe.climax, hi_lv)?;
                     let mut list = vec![CampMob {
@@ -273,16 +290,32 @@ impl EncountersFile {
                     (format!("{}_{}", w.id(), room.piece_id), list)
                 }
             };
+            let patrol = if room.beat == Beat::Build && recipe.patrol_build {
+                Some(room_patrol(&mut mobs, room.yaw_deg.to_radians(), y)?)
+            } else {
+                None
+            };
+            // Only a wholly nocturnal side group sleeps by day. Neither a
+            // mixed group nor the climactic guardian can disappear at dawn.
+            let active = if room.beat == Beat::Side
+                && mobs
+                    .iter()
+                    .all(|m| rules.creature(&m.creature).is_ok_and(|c| c.night_only))
+            {
+                vec!["night".into()]
+            } else {
+                vec![]
+            };
             let camp = Camp {
                 id,
                 name: w.file().name.clone(),
                 at: [x, z],
                 y: Some(y),
                 site: None,
-                patrol: None,
+                patrol,
                 mobs,
                 sleeps: true,
-                active: vec![],
+                active,
                 named: vec![],
                 watch: None,
                 starter: false,
@@ -400,7 +433,10 @@ mod tests {
                     ctx.looter_class = Some("wizard".into());
                     // Both a regular guardian and its named replacement pay on repeat.
                     for seed in 0..4 {
-                        assert!(!rules.roll_drop(&ctx, seed).unwrap().items.is_empty(), "{id}");
+                        assert!(
+                            !rules.roll_drop(&ctx, seed).unwrap().items.is_empty(),
+                            "{id}"
+                        );
                     }
                 }
                 let (id, l) = fin[1];
@@ -529,25 +565,37 @@ mod tests {
     }
 
     #[test]
-    fn delve_rosters_build_valid_camps_for_all_three_delves() {
+    fn delve_rosters_build_valid_camps_for_each_delve() {
         let data = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
         let rules = Rules::load(&data).unwrap();
         let looks = CreatureLooks::load(&data.join("looks/creatures.json")).unwrap();
         let book = EncountersFile::load(&data.join("encounters.json")).unwrap();
         let delves = Warren::delves_flat(&data.join("world/veridia/delves.json"), 55.0).unwrap();
-        assert_eq!(delves.len(), 3);
+        let guardians = [
+            ("amber_weir_cistern", "cistern_warden", 12),
+            ("korrath_basalt_sump", "basalt_matriarch", 17),
+            ("ash_censer_reliquary", "reliquary_warden", 23),
+            ("old_mariners_barrow_delve", "bosun_haldrick", 9),
+        ];
+        assert_eq!(delves.len(), guardians.len());
 
-        for (delve, expected_boss, expected_lv) in [
-            (&delves[0], "cistern_warden", 12),
-            (&delves[1], "basalt_matriarch", 17),
-            (&delves[2], "reliquary_warden", 23),
-        ] {
+        for (site, expected_boss, expected_lv) in guardians {
+            let delve = delves.iter().find(|w| w.id() == site).unwrap();
             let camps = book.dungeon_camps(delve, &rules, &looks).unwrap();
-            let ctx = rules.drop_context(expected_boss, expected_lv, true).unwrap();
+            let ctx = rules
+                .drop_context(expected_boss, expected_lv, true)
+                .unwrap();
             for seed in 0..8 {
-                assert!(!rules.roll_drop(&ctx, seed).unwrap().items.is_empty(), "{expected_boss}");
+                assert!(
+                    !rules.roll_drop(&ctx, seed).unwrap().items.is_empty(),
+                    "{expected_boss}"
+                );
             }
-            assert!(camps.len() >= 4, "{}: expected >= 4 camps", delve.id());
+            if site == "old_mariners_barrow_delve" {
+                check_ship_burial(delve, &camps, &rules);
+            } else {
+                assert!(camps.len() >= 4, "{}: expected >= 4 camps", delve.id());
+            }
             let climax_id = format!("{}_guardian", delve.id());
             let climax = camps
                 .iter()
@@ -562,5 +610,56 @@ mod tests {
                 delve.id()
             );
         }
+    }
+
+    fn check_ship_burial(w: &Warren, camps: &[Camp], rules: &Rules) {
+        let plan = w.delve().unwrap();
+        let camp_at = |beat| {
+            let room = plan.rooms.iter().find(|r| r.beat == beat).unwrap();
+            let [x, y, z] = room.center;
+            let camp = camps
+                .iter()
+                .find(|c| c.at == [x, z] && c.y == Some(y))
+                .unwrap();
+            (room, camp)
+        };
+        // One patrol, one optional wisp, one guardian. No pack on the shelf,
+        // at the grille or between the reward and the return lever.
+        assert_eq!(camps.len(), 3);
+        let (room, watch) = camp_at(Beat::Build);
+        let patrol = watch.patrol.as_ref().unwrap();
+        assert_eq!(watch.mobs.len(), 2);
+        assert!(watch.mobs.iter().all(|m| m.creature == "ivory_skeleton"));
+        assert_eq!(
+            patrol.floors.as_deref(),
+            Some([room.center[1]; 2].as_slice())
+        );
+        let (sin, cos) = room.yaw_deg.to_radians().sin_cos();
+        for &[dx, dz] in &patrol.route {
+            assert!((dx * sin + dz * cos).abs() < 0.001);
+            for m in &watch.mobs {
+                let x = room.center[0] + dx + m.at[0] * sin;
+                let z = room.center[2] + dz + m.at[0] * cos;
+                let floor = w.floor_below([x, room.center[1] + 2., z], 8.).unwrap();
+                assert!((floor - room.center[1]).abs() < 1.);
+            }
+        }
+        let (_, side) = camp_at(Beat::Side);
+        assert_eq!(side.mobs.len(), 1);
+        assert_eq!(side.mobs[0].creature, "grave_wisp");
+        assert!(side.out(0., 0.) && !side.out(12., 0.));
+        let (_, keeper) = camp_at(Beat::Climax);
+        assert_eq!(keeper.mobs.len(), 1);
+        for c in [watch, keeper] {
+            assert!(c.out(0., 0.) && c.out(12., 0.) && c.named.is_empty());
+        }
+        let mut ctx = rules
+            .drop_context(&keeper.mobs[0].creature, 9, true)
+            .unwrap();
+        ctx.first_kill = true;
+        ctx.share = DropShare::SeededOnly;
+        let loot = rules.roll_drop(&ctx, 79).unwrap();
+        assert_eq!(loot.items.len(), 1);
+        assert_eq!(loot.items[0].seeded.as_deref(), Some("haldrick_tide_ring"));
     }
 }

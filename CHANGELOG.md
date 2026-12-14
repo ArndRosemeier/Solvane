@@ -2,6 +2,24 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.403 (2026-12-14)
+
+- Old Mariner's Barrow is a level 6 to 9 walk-in ship burial in the Suncoast Downs. Look through the entrance grille, take the patrol hall or the chalk shelf, then climb past Bosun Haldrick to the three lamps. A lever on the ship opens the way home for the whole party. The grave-wisp visits the side chapel only at night (#437).
+
+## 0.402 (2026-12-14)
+
+- The seven named places on the world map that had nothing built now stand in the land (first pass, issue #452). The Lighthouse of Solarius rises on the Suncoast shore with its gallery, lantern and a broken mole into the sea. The Sheared Spire, a 58 m marble spire cut clean on a slant, stands on its cliff with its cut segments in the grass. The Shattered Pillar of Korrath stands snapped on its basalt plinth, its drums fallen in a line. The Iron Quarantine Wall closes the blight road with a gate between two towers, braziers and ruined ends. The Three-Arches Toll Bridge now crosses the Valen on three stone arches, with a toll tower and house at its end. The Griffin Crags are a knot of granite tors with an eyrie, and the Old Mariner's Barrow has its lintel and standing stones. New seam: `data/world/veridia/monuments.json` → `solvane_areas::monuments` → `game/src/monuments.rs`, built on the land's loading thread and streamed with the tile, with solids. A map crossing may ask for more clearance (`clearance_m`), and named bridges with an arch count get masonry arches. Three new stone sets (basalt, marble, fieldstone); the continent scene's `shot_list` camera. Concepts, frames, paint-overs and the open work list: `calibration/map_landmarks/`.
+
+## 0.401 (2026-12-14)
+
+- Companions are controlled from their party frames now, not from the Escape menu. Each companion's frame has a small "..." button (a right click on the frame works too). It opens a panel beside the frame with three orders, Wait here, Follow and Fall back, with the order they follow now lit. It also says what happens if they fall, and has a Part ways button. Parting now lets one companion go home while the others stay.
+- A fallen companion keeps a dimmed seat in the party frames with the time until they are back home.
+- The Escape menu's Companions button is gone. You still recruit by talking to a companion in town.
+
+## 0.400 (2026-12-14)
+
+- A character's save in memory now matches its file. The Heirloom Chest (the machine's own, never saved with a character) was copied into the in-memory save, so the creation test "the made character saves and loads back the same" always failed. `Inventory::to_save` (was `without_conjured`) now leaves the chest out too.
+
 ## 0.399 (2026-12-14)
 
 - The Nomad Caravan Oasis on the Eastern Bloodsteppe is no longer an empty spot on the map. An Iron Tusk caravan now camps there. It straddles the steppe highway and keeps the road open: hide tents round a cook fire on one side, carts and heaps of goods on the other, with braziers and red war banners at the mouth of the ring. Outriders and bowmen keep watch, and a war shaman sits at the fire (new camp stage `caravan`, `game/src/encampment.rs`, recipe `iron_tusk_caravan`). Concept, first frames and paint-over target: `calibration/villages/nomad_caravan_oasis/`.

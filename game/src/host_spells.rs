@@ -555,6 +555,6 @@ mod tests {
         let mut sold = inv.clone();
         let sell = ItemOp::Sell { from: at, count: 1, price: 1 };
         assert_eq!(sold.apply(rules(), sell).err(), Some(solvane_rules::inventory::Refusal::Conjured));
-        assert!(!inv.without_conjured().cells().iter().any(|(_, s)| s.is_some_and(|s| s.thing.conjured())));
+        assert!(!inv.to_save().cells().iter().any(|(_, s)| s.is_some_and(|s| s.thing.conjured())));
     }
 }
