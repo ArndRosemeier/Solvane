@@ -452,8 +452,19 @@ struct HazardSite {
     zones: Vec<InstalledHazard>,
 }
 
+/// A transient request for a streamed door. Never a fixture unlock or a save entry.
+#[derive(Clone, Copy, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub(super) struct DoorSignal {
+    who: PlayerId,
+    at: Pos,
+    from: Pos,
+    until: u64,
+}
+
 /// Mutate only via Host::interact and the Host restore, sync and clock methods.
 pub(super) struct Mechanisms {
+    /// Mutate only via Host::open_door and Host::sync_doors, in arrival order.
+    doors: Vec<DoorSignal>,
     by_id: BTreeMap<String, Mechanism>,
     opened: Vec<String>,
     sluice: Cycle,
@@ -477,6 +488,7 @@ pub(super) struct Mechanisms {
 impl Mechanisms {
     pub(super) fn new(base: impl Space + 'static) -> Self {
         Self {
+            doors: vec![],
             by_id: BTreeMap::new(),
             opened: vec![],
             sluice: Cycle::default(),
@@ -1112,20 +1124,85 @@ impl Host {
         !self.mechanisms.closed.blocks(eye(feet), eye(at)) && self.mechanisms.space.sees(feet, at)
     }
 
+    /// Shared reach check for a streamed leaf and a fixed fixture's handle.
+    fn reach_handle(
+        &self,
+        who: PlayerId,
+        handle: impl FnOnce(Pos) -> Pos,
+    ) -> Result<(Pos, Pos, f32), Refused> {
+        let p = self.players.get(&who).ok_or(Refused::UnknownPlayer)?;
+        if p.dead_since.is_some() || !self.fight.unit(p.unit).alive() {
+            return Err(Refused::Dead);
+        }
+        let at = handle(p.feet);
+        let d = interaction_distance(p.feet, at);
+        if d > super::LOOT_RANGE_M || !d.is_finite() {
+            return Err(Refused::TooFar);
+        }
+        Ok((p.feet, at, d))
+    }
+
+    /// The headless host has no streamed leaves. Only a Doors entry at this
+    /// centre can respond. Locks, bars and other fixtures still require interact.
+    pub(super) fn open_door(&mut self, who: PlayerId, at: Pos) {
+        if self.mirror {
+            return;
+        }
+        let Ok((from, _, _)) = self.reach_handle(who, |_| at) else {
+            return;
+        };
+        let until = self.tick + (3.0 * super::TICK_HZ) as u64;
+        // Bound signals to one per seat per tick and keep the first swing side.
+        if self.door_opener(at).is_none()
+            && !self
+                .door_signals()
+                .iter()
+                .any(|d| d.who == who && d.until == until)
+        {
+            self.mechanisms.doors.push(DoorSignal {
+                who,
+                at,
+                from,
+                until,
+            });
+        }
+    }
+
+    /// Original feet, even after the opener walks through. Allow centimetres
+    /// of rounding when streamed geometry is built on another machine.
+    pub fn door_opener(&self, at: Pos) -> Option<Pos> {
+        self.door_signals()
+            .iter()
+            .find(|d| {
+                d.until > self.tick
+                    && Vec3::from(d.at).distance_squared(Vec3::from(at)) <= 0.05 * 0.05
+            })
+            .map(|d| d.from)
+    }
+
+    pub(super) fn door_signals(&self) -> &[DoorSignal] {
+        &self.mechanisms.doors
+    }
+
+    pub(super) fn sync_doors(&mut self, incoming: &[DoorSignal]) {
+        let doors = &mut self.mechanisms.doors;
+        doors.retain(|d| d.until > self.tick);
+        if self.mirror {
+            // A guest may already have the pending tick's clicks in its snapshot.
+            for d in incoming {
+                if d.until > self.tick && !doors.contains(d) {
+                    doors.push(*d);
+                }
+            }
+        }
+    }
+
     /// Physical reach, including line of sight to the handle and the correct side.
     fn reach_fixture(&self, who: PlayerId, m: &Mechanism) -> Result<f32, Refused> {
         if matches!(m.action, Action::Grate(_)) {
             return Err(Refused::CantNow);
         }
-        let p = self.players.get(&who).ok_or(Refused::UnknownPlayer)?;
-        if p.dead_since.is_some() || !self.fight.unit(p.unit).alive() {
-            return Err(Refused::Dead);
-        }
-        let at = m.handle(p.feet);
-        let d = interaction_distance(p.feet, at);
-        if d > super::LOOT_RANGE_M || !d.is_finite() {
-            return Err(Refused::TooFar);
-        }
+        let (feet, at, d) = self.reach_handle(who, |feet| m.handle(feet))?;
         let ready = match &m.action {
             Action::Sluice { .. } => self.sluice().can_pull(),
             Action::Pyre => self.pyre_remaining(&m.id) == 0.0,
@@ -1137,8 +1214,8 @@ impl Host {
         if !ready || self.mechanism_open(&m.id) {
             return Err(Refused::NotReady);
         }
-        if matches!(&m.action, Action::Raise(l, _) if l.side(p.feet) <= 0.)
-            || !self.fixture_clear(p.feet, at)
+        if matches!(&m.action, Action::Raise(l, _) if l.side(feet) <= 0.)
+            || !self.fixture_clear(feet, at)
         {
             return Err(Refused::CantSee);
         }
@@ -1341,6 +1418,52 @@ mod tests {
             value: 0,
             weight: 0.,
         })
+    }
+
+    #[test]
+    fn ordinary_door_clicks_expire_together_and_never_raise_the_bars() {
+        let mut h = host();
+        let from = [0., 0., -5.];
+        let at = [0.; 3];
+        let who = h.join("Ada", from, 0.);
+        h.install_mechanism(barred()).unwrap();
+        let mut net = Publisher::new();
+        let snap = net.snapshot(&h, 0.);
+        let mut g =
+            Host::from_snapshot(h.rules, OpenGround, "Keep", vec![], None, &snap, who).unwrap();
+        g.apply_intent(who, Intent::OpenDoor(at));
+        assert_eq!(g.door_opener(at), None);
+        for bad in [[0., 0., 0.1], [0., 2.1, -5.], [f32::NAN, 0., 0.]] {
+            h.apply_intent(who, Intent::OpenDoor(bad));
+            assert!(h.door_signals().is_empty());
+        }
+        h.apply_intent(who, Intent::OpenDoor(at));
+        assert!(!h.mechanism_open(BAR));
+        assert_eq!(h.door_opener(at), Some(from));
+        assert_eq!(h.door_opener([0.1, 0., 0.]), None);
+        h.put_player(who, [0., 0., 1.], 0.);
+        h.tick();
+        h.apply_intent(who, Intent::OpenDoor(at));
+        // A second snapshot must not swallow a click for a connected peer.
+        let late = net.snapshot(&h, 0.);
+        let late =
+            Host::from_snapshot(h.rules, OpenGround, "Keep", vec![], None, &late, who).unwrap();
+        assert_eq!(late.door_opener(at), Some(from));
+        let tick = net.tick(&h, &[], 0.);
+        g.apply_tick(&tick, who).unwrap();
+        assert_eq!(g.door_opener(at), Some(from));
+        assert!(!g.mechanism_open(BAR));
+        h.tick = (3. * super::super::TICK_HZ) as u64 - 1;
+        let tick = net.tick(&h, &[], 0.);
+        assert!(serde_json::to_value(&tick).unwrap().get("d").is_none());
+        g.apply_tick(&tick, who).unwrap();
+        assert_eq!(g.door_opener(at), Some(from));
+        h.tick();
+        g.apply_tick(&net.tick(&h, &[], 0.), who).unwrap();
+        assert!(h.door_signals().is_empty() && g.door_signals().is_empty());
+        h.fight.lay_dead(h.players[&who].unit);
+        h.apply_intent(who, Intent::OpenDoor(at));
+        assert_eq!(h.door_opener(at), None);
     }
 
     #[test]

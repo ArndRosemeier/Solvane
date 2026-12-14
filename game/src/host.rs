@@ -1506,6 +1506,7 @@ impl Host {
         let unit = p.unit;
         match intent {
             Intent::Interact(id) => self.interact(who, &id),
+            Intent::OpenDoor(at) => self.open_door(who, at),
             Intent::Meditate => {
                 let was = self.fight.unit(unit).meditating();
                 if !self.fight.toggle_meditation(unit) && !was {
@@ -2218,6 +2219,7 @@ impl Host {
             return;
         }
         self.tick += 1;
+        self.sync_doors(&[]);
         let now = self.time_s();
         self.notice();
         self.feud_notice();
