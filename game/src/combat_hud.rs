@@ -49,6 +49,8 @@ pub struct HudInput<'a> {
     /// Which bar is shown (0 or 1) and the key that switches.
     pub bar_no: usize,
     pub switch_key: &'a str,
+    /// The key that sits down or stands up (meditation).
+    pub sit_key: &'a str,
     /// The key that toggles auto-attack (Settings, Controls), as its label.
     pub auto_key: &'a str,
     /// The model the target wears (`creature_redjaw_gnoll`), for its portrait.
@@ -458,7 +460,7 @@ impl CombatHud {
                         lines: &[
                             ("Sit: health and reserves recover 50% faster.", "quiet"),
                             ("Moving, casting or fighting ends it.", "quiet"),
-                            ("Click or type /meditate or /sit", "quiet"),
+                            (&format!("Click, press {} or type /sit", input.sit_key), "quiet"),
                         ],
                         width: 280.0,
                     },

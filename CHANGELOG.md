@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.396 (2026-12-14)
+
+- X sits down and stands up again (meditation: health and reserves recover 50% faster). Switching action bars moved to Z. Both can be changed under Settings, Controls.
+
 ## 0.395 (2026-12-14)
 
 - The last two abilities that said "Not in the game yet" now work. Every class ability is now in the game.
