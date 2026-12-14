@@ -238,6 +238,30 @@
    "id": "Beard_S_Full",
    "kind": "beard",
    "file": "hair/Beard_S_Full.glb"
+  },
+  {
+   "id": "Beard_Dwarf_FullSculpted",
+   "kind": "beard",
+   "file": "hair/Beard_Dwarf_FullSculpted.glb",
+   "label": "Full dwarven"
+  },
+  {
+   "id": "Beard_Noble_VanDyke",
+   "kind": "beard",
+   "file": "hair/Beard_Noble_VanDyke.glb",
+   "label": "Van Dyke"
+  },
+  {
+   "id": "Beard_Noble_RoyalPointed",
+   "kind": "beard",
+   "file": "hair/Beard_Noble_RoyalPointed.glb",
+   "label": "Royal pointed"
+  },
+  {
+   "id": "Beard_Noble_Tailored",
+   "kind": "beard",
+   "file": "hair/Beard_Noble_Tailored.glb",
+   "label": "Tailored short"
   }
  ],
  "default": {
