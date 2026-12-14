@@ -27,10 +27,17 @@ import numpy as np
 
 
 def _encode_png_filtered(arr: np.ndarray) -> bytes:
-    """Encode HxWx{2,3,4} uint8 array (GA, RGB, or RGBA) to compact PNG using adaptive row filters."""
-    assert arr.dtype == np.uint8 and arr.ndim == 3 and arr.shape[2] in (2, 3, 4)
+    """Encode HxWx{3,4} uint8 array (RGB or RGBA only) to compact PNG using adaptive row filters.
+
+    Engine's glTF loader only accepts 3-channel RGB (PNG color_type=2 -> R8G8B8)
+    and 4-channel RGBA (PNG color_type=6 -> R8G8B8A8); never emit L (0), P (3),
+    or LA/GA (4 / R8G8).
+    """
+    assert arr.dtype == np.uint8 and arr.ndim == 3 and arr.shape[2] in (3, 4), (
+        f"PNG input must be HxWx3 (RGB) or HxWx4 (RGBA) uint8, got {arr.shape} {arr.dtype}"
+    )
     h, w, c = arr.shape
-    color_type = {2: 4, 3: 2, 4: 6}[c]  # 4=Grayscale+Alpha, 2=RGB, 6=RGBA
+    color_type = {3: 2, 4: 6}[c]  # 2=RGB (R8G8B8), 6=RGBA (R8G8B8A8)
     rows = arr.reshape(h, w * c)
     up = np.empty_like(rows)
     up[0] = rows[0]
@@ -51,46 +58,52 @@ def _encode_png_filtered(arr: np.ndarray) -> bytes:
         return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", crc)
 
     ihdr = struct.pack(">IIBBBBB", w, h, 8, color_type, 0, 0, 0)
-    return (
+    png = (
         b"\x89PNG\r\n\x1a\n"
         + chunk(b"IHDR", ihdr)
         + chunk(b"IDAT", compressed)
         + chunk(b"IEND", b"")
     )
+    assert png[25] in (2, 6), f"unexpected PNG IHDR color_type={png[25]}"
+    return png
 
 
 def write_png(path: Path | str, arr: np.ndarray) -> None:
-    """Write an HxWx{2,3,4} uint8 array to compact PNG (stdlib zlib)."""
+    """Write an HxWx{3,4} uint8 array to compact RGB/RGBA PNG (stdlib zlib)."""
     Path(path).write_bytes(_encode_png_filtered(arr))
 
 
 def png_bytes(arr: np.ndarray) -> bytes:
-    """Encode an HxWx{2,3,4} uint8 array to compact PNG bytes in memory."""
+    """Encode an HxWx{3,4} uint8 array to compact RGB/RGBA PNG bytes in memory."""
     return _encode_png_filtered(arr)
 
 
 def get_embedded_pngs() -> dict[str, bytes]:
-    """Build deterministic compact PBR PNG byte payloads (all strictly <= 512x512) for GLB embedding."""
+    """Build deterministic compact PBR PNG byte payloads (<= 512x512, RGB/RGBA only) for GLB embedding."""
     b_alb, b_nrm, b_orm = build_beard_atlas(512)
     c_alb, c_nrm, c_orm = build_clasp_atlas(256)
-    # Neutral beard albedo as 512x512 Grayscale+Alpha PNG (color_type=4, lossless, ~140 KB)
-    gray = np.clip(
-        b_alb[:, :, 0] * 0.299 + b_alb[:, :, 1] * 0.587 + b_alb[:, :, 2] * 0.114 + 0.5,
-        0,
-        255,
-    ).astype(np.uint8)
-    b_alb_ga = np.stack([gray, b_alb[:, :, 3]], axis=-1)
-    # Smooth ORM downsampled cleanly to 256x256 (~56 KB); 512x512 normal with 1-LSB tidy rounding (~204 KB)
+    # 512x512 RGBA PNG (color_type=6 -> glTF R8G8B8A8); preserve alpha exactly, tidy 1-LSB on RGB.
+    b_alb_rgba = b_alb.copy()
+    b_alb_rgba[:, :, :3] &= 0xFE
+    # Smooth ORM downsampled cleanly to 256x256 RGB; 512x512 normal with 1-LSB tidy rounding.
     b_orm_256 = b_orm.reshape(256, 2, 256, 2, 3).mean(axis=(1, 3)).astype(np.uint8)
     c_orm_128 = c_orm.reshape(128, 2, 128, 2, 3).mean(axis=(1, 3)).astype(np.uint8)
-    return {
-        "beard_albedo": png_bytes(b_alb_ga),
+    payloads = {
+        "beard_albedo": png_bytes(b_alb_rgba),
         "beard_normal": png_bytes(b_nrm & 0xFE),
         "beard_orm": png_bytes(b_orm_256),
         "clasp_albedo": png_bytes(c_alb & 0xFE),
         "clasp_normal": png_bytes(c_nrm & 0xFE),
         "clasp_orm": png_bytes(c_orm_128),
     }
+    for name, data in payloads.items():
+        assert data[:8] == b"\x89PNG\r\n\x1a\n" and data[12:16] == b"IHDR", f"{name}: bad PNG"
+        w, h = struct.unpack(">II", data[16:24])
+        color_type = data[25]
+        assert w <= 512 and h <= 512, f"{name}: {w}x{h} exceeds 512x512"
+        assert color_type in (2, 6), f"{name}: unsupported PNG color_type={color_type}"
+    assert payloads["beard_albedo"][25] == 6, "beard_albedo must be RGBA (color_type=6)"
+    return payloads
 
 
 def smoothstep(a: float | np.ndarray, b: float | np.ndarray, x: np.ndarray) -> np.ndarray:
