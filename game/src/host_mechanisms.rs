@@ -2085,7 +2085,10 @@ mod tests {
         assert!(!host().mechanism_open("vault"));
         let src = include_str!("host.rs");
         assert!(src.contains("Intent::Interact(id) => self.interact(who, &id)"));
-        assert!(include_str!("main.rs").contains("Intent::Interact(id)"));
+        let controls = include_str!("main.rs");
+        assert!(controls.contains("Intent::Interact(id.into())"));
+        assert!(controls.contains("s.clicked(entity)") && controls.contains("hinges.request("));
+        assert!(include_str!("doors.rs").contains("Intent::OpenDoor("));
         for sibling in [
             src,
             include_str!("host_net.rs"),
