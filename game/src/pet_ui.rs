@@ -62,6 +62,11 @@ const BUTTONS: [(PetCommand, &str, &str, &str); 6] = [
 
 const RADIUS: f32 = 25.0;
 
+/// The dismiss X, at the panel's top right corner (the fold button left of it).
+fn dismiss_at(at: Pos2) -> Pos2 {
+    at + vec2(WIDTH - 21.0, 19.0)
+}
+
 fn button_center(at: Pos2, i: usize) -> Pos2 {
     // Separate orders from stances by an extra gap.
     at + vec2(
@@ -119,11 +124,13 @@ impl PetUi {
         ui.glass_panel(rect, [12.0; 4]);
         let fold = ui.round_button(
             "pet-fold",
-            at + vec2(WIDTH - 21.0, 19.0),
+            at + vec2(WIDTH - 47.0, 19.0),
             12.0,
             Glyph::Text(if self.folded { "+" } else { "-" }),
             "",
         );
+        // Send the pet away (Arnd, 2026-12-14): the small X at the corner.
+        let dismiss = ui.round_button("pet-dismiss", dismiss_at(at), 12.0, Glyph::Text("x"), "");
         ui.label(
             at + vec2(15.0, 18.0),
             Align2::LEFT_CENTER,
@@ -132,7 +139,7 @@ impl PetUi {
         );
         let (hp, max) = (pet.hp(), fight.max_hp(id));
         ui.label(
-            at + vec2(WIDTH - 43.0, 18.0),
+            at + vec2(WIDTH - 69.0, 18.0),
             Align2::RIGHT_CENTER,
             &format!("{:.0} / {:.0} HP", hp.ceil(), max.ceil()),
             "number",
@@ -206,6 +213,15 @@ impl PetUi {
                 }
             }
         }
+        if dismiss.hovered {
+            tip = Some((
+                "Dismiss",
+                "Send your pet away. Its spell summons it again.",
+            ));
+        }
+        if dismiss.clicked {
+            out.push(Intent::Pet(PetCommand::Dismiss));
+        }
         if fold.clicked {
             self.folded = !self.folded;
         }
@@ -241,12 +257,21 @@ mod tests {
             let center = button_center(rect.min, i);
             assert!(rect.shrink(RADIUS).contains(center));
             assert!(center.y - RADIUS > rect.top() + 38.);
+            assert!(dismiss_at(rect.min).distance(center) > RADIUS + 12.);
             for (j, other) in BUTTONS[..i].iter().enumerate() {
                 assert_ne!(other.0, cmd);
                 assert_ne!(other.1, icon);
                 assert!(button_center(rect.min, j).distance(center) > RADIUS * 2.);
             }
         }
+    }
+
+    #[test]
+    fn dismiss_sits_in_the_corner_clear_of_fold_and_name() {
+        let rect = bounds(vec2(1600., 900.), None, true);
+        let x = dismiss_at(rect.min);
+        assert!(rect.shrink(11.).contains(x));
+        assert!(x.distance(rect.min + vec2(WIDTH - 47.0, 19.0)) > 24.);
     }
 
     #[test]

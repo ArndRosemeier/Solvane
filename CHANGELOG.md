@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.407 (2026-12-14)
+
+- The pet panel has a small X in its corner that dismisses your pet. A summon vanishes and a charmed creature is set free. Its spell summons it again.
+- Pets level with their caster. This already happened behind the scenes, but the name over a pet kept the level it was summoned at. The name now updates when you level up.
+
 ## 0.406 (2026-12-14)
 
 - The Iron Tusk caravan at Nomad Caravan Oasis is dressed with real models: five felt yurts round the fire, covered caravan carts along the road, painted hide rugs, pelts drying on frames, a firewood heap with its chopping block, and a cook spit whose stone pit is the camp fire. They are AssetGenerator models made from reference pictures and weathered with dust and soot, with 512 px maps (AssetGenerator PR 276). Before and after shots: `calibration/villages/nomad_caravan_oasis/` (#454).

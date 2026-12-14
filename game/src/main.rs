@@ -5663,6 +5663,12 @@ fn prepare_play(
             if v.pet.is_some() && !paused {
                 let mut ui = frame.ui.skin(&menu_skin, frame.time).design_height(900.0);
                 for intent in pet_ui.draw(&mut ui, &host, who) {
+                    if intent == Intent::Pet(solvane_rules::fight::PetCommand::Dismiss) {
+                        // It vanishes here rather than playing its death.
+                        if let Some(pet) = host.player(who).and_then(|p| host.fight().pet_of(p.unit)) {
+                            pets.dismiss(pet);
+                        }
+                    }
                     session.act(&mut host, who, intent);
                 }
             }

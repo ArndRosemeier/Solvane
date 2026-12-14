@@ -18,6 +18,22 @@ struct PetBody {
     speed: f32,
     fading: Option<f32>,
     fx: solvane_game::fx_bodies::FxBody,
+    /// The name over it ("Ava · Earth Elemental L6"): set again when the
+    /// pet levels with its caster.
+    label: String,
+    /// Sent away by its owner here: it vanishes instead of dying.
+    dismissed: bool,
+}
+
+fn pet_label(world: &mut World, entity: EntityId, text: &str, height_m: f32) -> EngineResult<()> {
+    world.set_label(
+        entity,
+        Label::new(text)
+            .size(14.0)
+            .color(rgb(148, 232, 209))
+            .above(height_m + 0.3)
+            .max_distance(28.0),
+    )
 }
 
 impl Pets {
@@ -43,7 +59,7 @@ impl Pets {
             }
             // Departure and replacement have no corpse. Play a death only
             // while this seat's summon is actually gone.
-            if current.is_some() || owner.is_none() {
+            if current.is_some() || owner.is_none() || body.dismissed {
                 body.fading = Some(0.);
             } else if let Some(left) = &mut body.fading {
                 *left -= dt;
@@ -91,14 +107,8 @@ impl Pets {
                         world.spawn_animated_shared(cm.model.clone(), place(at, owner.yaw_deg))?;
                     world.set_anim_graph(entity, models.graph(model))?;
                     let name = &pet.sheet().name;
-                    world.set_label(
-                        entity,
-                        Label::new(format!("{} · {name}", owner.name))
-                            .size(14.0)
-                            .color(rgb(148, 232, 209))
-                            .above(cm.height_m + 0.3)
-                            .max_distance(28.0),
-                    )?;
+                    let label = format!("{} · {name}", owner.name);
+                    pet_label(world, entity, &label, cm.height_m)?;
                     if owner.unit == me {
                         arrival = Some(format!("{name} answers your call."));
                     }
@@ -114,9 +124,17 @@ impl Pets {
                         speed: 0.,
                         fading: None,
                         fx: Default::default(),
+                        label,
+                        dismissed: false,
                     })
                 }
             };
+            // A pet levels with its caster: its name carries the level.
+            let label = format!("{} · {}", owner.name, pet.sheet().name);
+            if b.label != label {
+                pet_label(world, b.entity, &label, cm.height_m)?;
+                b.label = label;
+            }
             // Interpolate the host's twenty ticks per second between frames.
             let delta = at - b.feet;
             if delta.length_squared() > 25.0 {
@@ -162,6 +180,13 @@ impl Pets {
             )?;
         }
         Ok(arrival)
+    }
+
+    /// The owner sent `id` away on this screen: it vanishes, no death clip.
+    pub fn dismiss(&mut self, id: UnitId) {
+        if let Some(b) = self.0.get_mut(&id) {
+            b.dismissed = true;
+        }
     }
 
     pub fn attack(&mut self, world: &mut World, id: UnitId) -> EngineResult<()> {
