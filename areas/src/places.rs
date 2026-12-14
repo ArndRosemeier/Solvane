@@ -732,6 +732,14 @@ pub fn story_parts(
                 return Err(AreaError(format!("story pocket {}: part {i} radius_m > 0", p.spec.id)));
             }
             let at = p.world_xz(part.at[0], part.at[1]);
+            // A real threshold replaces the decorative mound and its sealed
+            // doorway together. Keep the original indices of all other parts.
+            if part.kind == "barrow" && continent.dungeons.iter().any(|w| {
+                let [x, _, z] = w.file().site.yard.at;
+                w.is_walk_in() && (x - at[0]).hypot(z - at[1]) <= part.radius_m
+            }) {
+                continue;
+            }
             let ri = continent.region_index(at[0], at[1]);
             out.push(PlacedPocket {
                 id: format!("{}_{}_{}", p.spec.id, part.kind, i),
