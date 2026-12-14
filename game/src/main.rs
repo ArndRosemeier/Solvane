@@ -2072,7 +2072,7 @@ fn prepare_play(
     // The augment book (K, augment_ui.rs).
     let mut aug_ui = solvane_game::augment_ui::AugmentUi::new(&root().join("ui"), rules)?;
     let mut bar_ui = solvane_game::bar_ui::BarUi::new(&root().join("ui"))?;
-    // The action bar the HUD shows (0 or 1; X switches by default).
+    // The action bar the HUD shows (0 or 1; Z switches by default).
     let mut bar_shown = 0usize;
     let mut talk_near: Option<String> = None;
     let mut start = area
@@ -5481,11 +5481,14 @@ fn prepare_play(
                     bar_no: bar_shown,
                     switch_key: keys.get(Action::SwitchBar).as_str(),
                     auto_key: keys.get(Action::AutoAttack).as_str(),
+                    sit_key: keys.get(Action::Sit).as_str(),
                     target_model,
                     target_people: target_model.and_then(|m| humanoids.people_of(m)),
                 },
             );
-            if out.meditate && !paused && !chatting {
+            let sit_key = frame.input.pressed(keys.get(Action::Sit))
+                && !frame.ui.ctx().wants_keyboard_input();
+            if (out.meditate || sit_key) && !paused && !chatting {
                 session.act(&mut host, who, Intent::Meditate);
             }
             if v.pet.is_some() && !paused {
