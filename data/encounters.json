@@ -112,6 +112,15 @@
         }
       ]
     },
+    "blighted_abbey_of_saint_veyn": {
+      "camps": [{
+        "id": "veyn_kennel",
+        "name": "The last kennel",
+        "at": [14, 24],
+        "patrol": { "route": [[0, 0], [0, -4.25], [-4.5, -4.25]], "pause_s": [3, 6] },
+        "mobs": [{ "creature": "ash_hound", "level": 22 }]
+      }]
+    },
     "duskhollow_keep": {
       "camps": [
         {

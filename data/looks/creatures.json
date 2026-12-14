@@ -317,6 +317,7 @@
     "burial_guard": {"models": ["creature_risen_skeleton_bog"]},
     "tunnel_weaver": {"models": ["creature_forest_spider"]},
     "web_spinner": {"models": ["starter-spider-hatchling"]},
+    "ash_hound": {"models": ["grey-wolf-rabid"]},
     "rock_hound": {"models": ["creature_feral_dog"]},
     "shaft_rat": {"models": ["creature_cavern_rat"]},
     "deep_mine": {"models": ["deep-mine"]},

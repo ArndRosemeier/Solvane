@@ -2,19 +2,17 @@
 
 [Milestone #386](https://github.com/ArndRosemeier/Solvane/issues/386) · [Four concept views](../../calibration/saint_veyn/concept/README.md) · [Chapter 03](../../world_bible/03_world_gazetteer_and_dungeons.md#4-the-blighted-abbey-of-saint-veyn)
 
-**Design and terrain study.** The glasshouse is the first place the player should want to reach. Beyond it, candles through an iron screen hint at how far the abbey continues. Keep the distant choir visible even when the passage is closed.
+**First playable circuit · [#471](https://github.com/ArndRosemeier/Solvane/issues/471).** Blight Road, the yard, both covered walks, the Ash-hound and the quarantine ledger are playable. The glasshouse and choir are closed until their wings are built. The glasshouse is the first place the player should want to reach. Beyond it, candles through an iron screen hint at how far the abbey continues. Keep the distant choir visible even when the passage is closed.
 
 ![Plan of the three routes from the road to the glasshouse](saint-veyn.svg)
 
 ## A first visit
 
-At **A**, a cracked sun in the paving leads straight across the yard. A caretaker left a taper burning at the threshold. On the first visit a gust carries ash across the sun and curls around the flame. This should happen within sight of safety, before any enemy can engage. Leave two metres clear down the centre. Set the bowl to one side so a straight run never catches on it.
+At **A**, look for the burning taper just off the road. Use it to send a flame down the oil channel to the bowl. When the sun brightens, cross to **B**. The centre line stays clear of props. The warning arrives as the flame dies and ash starts to cover the outer rings. [Pyre data](../../data/pyre.json) sets the safe time, warning, radius and damage. The host clock keeps running through a party wipe. Saving the world pauses the remaining time. Format 8 reads older worlds with the pyre cold.
 
-**Cross the yard.** Lighting the pyre from the threshold sends a flame down an oil channel. The sun clears from the inside out. A dying flame, then ash creeping back across the rays, warns before damage returns. A late arrival sees the same shape. A player can wait out the crossing or turn back. Keep the timing and damage in data when this goes into playtesting.
+For a dry crossing without lighting anything, turn left and follow the knotted linen through the arcade. A level 22 Ash-hound crosses the third opening and doubles back. Watch from the piers before approaching the ledger on the outer wall. One reader shares the discovery with the party. The hound currently uses the existing rabid wolf model and animation.
 
-**Take the arcade.** Blue linen strips tied to iron rings mark the long walk under the vaults. Their shapes and the roof shadow must be legible without colour. A dog patrol crosses one opening. Watch from the piers or fight on dry ground. A quarantine ledger with the last delivery scratched out points to the dispensary. The arcade remains open with the pyre cold and carries no required interaction.
-
-**At B**, enter the garden passage and slide the bolt as you near the road. The covered return is shorter than retracing the arcade. The party keeps this route even after a wipe. Seal the cells beside the passage so the near side cannot walk around the gate. The nave screen is a separate shortcut unlocked much later.
+At **B**, enter the garden passage and slide the bolt as you near the road. Everyone can use the shortcut from then on, including after a wipe or reload. The cells beside the passage are sealed. The choir stands on the arcade side of the glasshouse so the garden passage cannot hide it from the entrance.
 
 ## Where the first circuit fits
 
@@ -33,12 +31,14 @@ The 34 m square begins at the threshold. Its back corners sit 38.01 m from the p
 
 The cloud survey found dry ground under the building and all six transects. It checks every metre or less along the centre and both sides of each lane. The test uses the default character step height as a conservative alarm for abrupt changes. These are terrain measurements before collision, dressing or encounters.
 
-**Build into the bank.** The threshold is at 49.63 m. Heights under the footprint range from 49.38 to 51.24 m. The mosaic centre is at 50.45 m and B is at 49.82 m. Try a shallow rise to the sun and a gentle fall toward the glasshouse. Seat the right-hand cells against the bank as a retaining wall. Recheck the outer corners and camera clearance before fitting the next wing. A 40 m radius only covers this circuit.
+**After construction.** The original ground ranged from 49.38 to 51.24 m. The [site survey](../../areas/src/continent/veyn.rs) now takes the threshold height of 49.63 m and the road's final bearing. It grades the court level, keeps a two-metre margin under the masonry and blends back into the bank over seven metres. The new survey found a maximum step of 3 cm on the approach and level ground on all three lanes. The 40 m site reservation covers just this circuit.
 
 The [site test](../../game/tests/veyn_survey.rs) uses the actual continent, dungeons, story pockets and habitat plan. Run only with slow-test approval.
 
 ```sh
 cargo test -p solvane_game --test veyn_survey -- --ignored --nocapture
+cargo test -p solvane_game --lib veyn -- --include-ignored --nocapture
+cargo test -p solvane_game --lib pyre -- --include-ignored --nocapture
 ```
 
 ## Four wings, four discoveries
@@ -62,14 +62,10 @@ Offer the ledger to the Quarantine Wardens. Carry a sample from the dispensary t
 | Carved space below masonry | [Keep crypt](../../game/src/dungeon/keep/crypt.rs) joins an authored stair to a Warren and resolves restore height. Check the first and last treads in both directions. |
 | Glass and candlelight | Test existing [BLEND material imports](../../game/src/pockets.rs) in a single bay. Group the flames as emissive geometry and light small clusters as in the Keep library. Measure overdraw and sight through two panes before asking Engine for a new material. |
 
-## Gaps to close in order
+## Checking this wing
 
-1. **Bring the yard to the road.** Ground marked `cut` [does not receive settlement pad levelling](../../areas/src/continent.rs). Carry a single surveyed base through terrain, paving, foliage exclusion, stair landings and host cover. Avoid a change to the whole region. The [map](../../data/world/veridia/map.json) still has the Ashen Marches outside alpha. Test explicit site loading independently of regional population.
-2. **Make the fire matter.** [HazardZone](../../areas/src/dungeon/delves.rs) currently supports periodic thermal fissures. A pyre needs a temporary safe area controlled by interaction. Extend the existing host phase query so the hit check, hint, particles and guest view all read the same remaining time. Save the remaining duration. Use [the sluice](../../game/src/host_mechanisms.rs) as a persistence example. Avoid a second client clock.
-3. **Prove the sight line.** The gate, foliage and ash must leave a clear view of the glasshouse. Check for light leaking from the choir and measure candle batches at both ends of the arcade. These are validation questions. No new Engine feature or shader is required to begin the blockout.
+The manual CI workflow offers a `veyn` suite that also checks the previous save format. The [controller walk](../TESTING.md) uses the [same fifteen stops](../../game/src/dungeon/veyn.rs) as the physical test. Only the test adds a reverse traversal. Use [the four reference views](../../calibration/saint_veyn/reference/README.md) to compare the sight lines and timing.
 
 ## Before opening the next wing
 
-- Lay out one bay and the three paths. Walk from the road at normal speed and back, alone and with a follower. Check low and high cameras at both doorways and prove the garden bolt cannot be used through the gate.
-- Let the fire die with one player on each side. Repeat after rejoining, reloading and a wipe. The long path must still work, the garden bolt must retain its state and no reward can be taken twice.
-- Capture the four [concept angles](../../calibration/saint_veyn/concept/README.md) in game, paint over the same cameras, and compare. Record frame times during a continuous walk and the first view of the nave. Keep the milestone open through the full four-wing playthrough.
+Keep the approach safe while adding the dispensary. Let a player see Corvus change the safe ground through the glass before crossing his threshold. Give the nave screen its own persistent release when that wing becomes playable. Check the first and last stair treads in both directions and repeat the handoff with a guest after a wipe.
