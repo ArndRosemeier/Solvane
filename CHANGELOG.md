@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.410 (2026-12-14)
+
+- Real sitting: X (or /sit) sits the character down on the floor, it rests there with its knees drawn up while health and reserves recover 50% faster, and it stands up again on X or when it moves. Sitting down is the Mixamo stand-up clip played backwards (`clipbake::reversed`); both play at 1.8x.
+
 ## 0.409 (2026-12-14)
 
 - Two Mixamo clips for real sitting are in the encrypted clip pack: "sitting floor idle" (on the floor, knees up, loops) and "stand up from floor". The game does not use them yet. The pack now has 333 clips (PrivateAssets 54edecc, `packs/Sitting.zip`). Note: the pack's 19 climbing and swimming clips are not in the PrivateAssets library, so this pack was built from the old pack plus the two new clips rather than rebuilt from the library.
