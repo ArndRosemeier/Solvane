@@ -1,20 +1,15 @@
-Solvane Alpha for Windows
+Solvane Alpha for 64-bit Windows 10 and 11
 
-This is a source launcher. It downloads and runs code from
-https://github.com/ArndRosemeier/Solvane on the main branch.
+Open Play-Solvane.exe. It downloads, checks and starts Solvane.
+Allow 10 GB of free space for the game, download cache and updates.
+Keep the same launcher and open it again whenever you want to play.
 
-Before you start
-* Install Git for Windows from https://git-scm.com/download/win
-* Install Visual Studio Build Tools with Desktop development with C++ and
-  the Windows SDK from https://visualstudio.microsoft.com/visual-cpp-build-tools/
-* Install Rust stable with MSVC from https://rustup.rs/
-* Allow several gigabytes for the download and extra disk space for the build.
+If a download stops, open the launcher again to reuse completed packages.
+If the update service is unavailable you can still play your installed copy.
 
-Extract this ZIP. Double-click Play Solvane.bat. The first launch clones the
-game into %LOCALAPPDATA%\SolvaneAlpha\game and hands off to the project's
-start.bat to build and play. The first build can take several minutes.
-Keep this launcher to check for updates and play again.
+The launcher keeps its files in %LOCALAPPDATA%\SolvaneAlpha\Player.
+To uninstall, close the game and remove this folder and Play-Solvane.exe.
+Your characters and settings are kept separately in %APPDATA%\Solvane.
+Do not delete that folder if you want to keep your saves.
 
-If the folder already exists but the launcher cannot verify it, check the
-location and back up your files before moving the folder aside. Do not
-delete your saves. Report problems at https://github.com/ArndRosemeier/Solvane/issues
+Report problems at https://github.com/ArndRosemeier/Solvane/issues

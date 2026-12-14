@@ -4,16 +4,32 @@ Run `python website/package.py Solvane-Website.zip` from the repository root.
 Extract that ZIP into a static web directory. Keep index.html and its sibling
 folders together. The site works under a subdirectory with no build step on
 the server. Serve .webp as image/webp, .ogg as audio/ogg, .svg as image/svg+xml
-and .zip as application/zip. For local preview, use
+and .ttf as font/ttf. For local preview, use
 `python -m http.server 8080 --directory website --bind 127.0.0.1`.
 
 ## Windows download
 
-The download is a source launcher. The batch file clones main once and hands
-off updates, builds and play to the game's start.bat. It installs no tools.
-The site package contains the launcher ZIP only, so the server never needs
-to serve raw scripts from the download folder. Rerun the packaging command
-after changing either launcher file and commit the regenerated launcher ZIP.
+All three download links point to the same executable on the latest GitHub
+release. Windows 10/11 x64 already includes .NET Framework. No ZIP extraction,
+administrator access or development tools are required. The old source checkout
+and the player's saves are outside the launcher's installation directory.
+See [player instructions](download/README.txt).
+
+For a release, push a tag named `windows-<VERSION>.<build>` (for example
+`windows-0.384.1`) on the reviewed commit. The Windows alpha workflow builds
+the portable game with static CRT, compiles the WinForms launcher, packages
+runtime files and tests installation with the game’s `--check-install`.
+It creates a **draft**. Verify the run and publish that draft as latest to
+enable downloads and updates. Ordinary branch pushes never release a build.
+Reserve the latest release for the player channel.
+
+The launcher's trust source is the repository's HTTPS release feed. Each
+manifest names an immutable tag and the SHA-256, download size and expanded
+size of each package. Never replace assets under a published tag. The local
+cache reuses unchanged content across releases. The launcher checks the
+staged game before switching its current version. An offline update check
+offers to start the installed version. Keep release permissions restricted.
+The build does not sign executables. Windows may show a publisher warning.
 
 ## Art and audio
 

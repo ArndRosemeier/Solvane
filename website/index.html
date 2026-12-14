@@ -29,7 +29,7 @@
     <a href="#engine">Engine</a><a href="#development">Development</a>
   </nav>
   <a class="source" href="https://github.com/ArndRosemeier/Solvane" aria-label="Solvane on GitHub"><svg><use href="#github"/></svg><span>GitHub</span></a>
-  <button class="outline" data-play><svg><use href="#down"/></svg>Download</button>
+  <a class="outline" href="https://github.com/ArndRosemeier/Solvane/releases/latest/download/Play-Solvane.exe" download><svg><use href="#down"/></svg>Download</a>
   <button class="menu" aria-label="Menu" aria-expanded="false" aria-controls="navigation"><svg viewBox="0 0 24 24"><path d="M1 5h22M1 12h22M1 19h22"/></svg></button>
 </header>
 <main>
@@ -39,8 +39,8 @@
   <div class="intro">
     <h1><img src="media/logo.webp" alt="Solvane" width="1457" height="501" fetchpriority="high"><span class="alpha">Alpha</span></h1>
     <p>A high fantasy RPG for 1–4 players</p>
-    <button class="gold" data-play><svg><use href="#windows"/></svg>Download for Windows</button>
-    <small>Free &amp; open source</small>
+    <a class="gold" href="https://github.com/ArndRosemeier/Solvane/releases/latest/download/Play-Solvane.exe" download><svg><use href="#windows"/></svg>Download for Windows</a>
+    <small>Free · Windows 10/11 x64 · 10 GB free space</small>
   </div>
   <div class="controls">
     <button id="sound" aria-pressed="false" aria-label="Title music">
@@ -214,7 +214,8 @@
 </section>
 <section class="end">
   <small>Free &amp; open source</small><h2>Play Solvane Alpha</h2>
-  <button class="gold" data-play><svg><use href="#windows"/></svg>Download for Windows</button>
+  <p>Open <strong>Play-Solvane.exe</strong> to install and play. Keep it to launch the game again and get updates automatically.</p>
+  <a class="gold" href="https://github.com/ArndRosemeier/Solvane/releases/latest/download/Play-Solvane.exe" download><svg><use href="#windows"/></svg>Download for Windows</a>
 </section>
 </main>
 <footer>
@@ -223,19 +224,6 @@
   <a href="https://github.com/ArndRosemeier/Solvane/issues">Report a bug</a>
   <a href="https://github.com/ArndRosemeier/Solvane/blob/main/assets/README.md">Asset credits</a>
 </footer>
-<dialog id="play" aria-labelledby="download-title">
-  <button class="close" aria-label="Close"><svg><use href="#close"/></svg></button>
-  <small>Windows · Alpha</small>
-  <h2 id="download-title">Play Solvane</h2>
-  <p>This small launcher downloads the game from GitHub and builds it on your PC. Allow several gigabytes for the game and extra space for the build. The first launch takes time.</p>
-  <ol>
-    <li>Install <a href="https://git-scm.com/download/win">Git for Windows</a>, <a href="https://visualstudio.microsoft.com/visual-cpp-build-tools/">Visual Studio Build Tools</a> with Desktop development with C++ and the Windows SDK, and <a href="https://rustup.rs/">Rust</a> (stable MSVC).</li>
-    <li>Extract the ZIP and double-click <strong>Play Solvane.bat</strong>. It creates the game folder under <strong>%LOCALAPPDATA%\SolvaneAlpha</strong>.</li>
-    <li>Use the same file to play again. It checks for updates before starting.</li>
-  </ol>
-  <a class="gold" href="download/Solvane-Alpha-Windows.zip" download><svg><use href="#down"/></svg>Get launcher ZIP</a>
-  <a href="https://github.com/ArndRosemeier/Solvane/tree/main/website/download">Inspect launcher source ↗</a>
-</dialog>
 <dialog id="viewer" aria-label="In-game screenshots">
   <button class="close" aria-label="Close"><svg><use href="#close"/></svg></button>
   <figure><img alt=""><figcaption aria-live="polite"></figcaption></figure>

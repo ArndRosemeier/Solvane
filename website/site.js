@@ -30,12 +30,9 @@ for (const d of all("dialog")) {
   d.querySelector(".close").onclick = () => d.close();
   d.onclick = e => {
     if (e.target !== d) return;
-    const rect = d.getBoundingClientRect();
-    if (d.id === "viewer" || e.clientX < rect.left || e.clientX > rect.right ||
-        e.clientY < rect.top || e.clientY > rect.bottom) d.close();
+    d.close();
   };
 }
-all("[data-play]").forEach(b => b.onclick = () => $("#play").showModal());
 
 const sound = $("#sound");
 const music = $("audio");

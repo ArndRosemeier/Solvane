@@ -2,14 +2,15 @@ name: Windows alpha
 on:
   workflow_dispatch:
   push:
-    branches: [codex/website-making-solvane]
-    paths: [.github/workflows/windows.yml]
+    tags: ['windows-*']
 permissions:
   contents: read
 jobs:
   build:
     runs-on: windows-latest
     timeout-minutes: 60
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
         with:
@@ -23,6 +24,16 @@ jobs:
             /calibration/*/Cargo.toml
             /calibration/*/src/
             /calibration/assets/textures/
+      - name: Build and test the Windows launcher
+        run: |
+          $csc = "$env:WINDIR/Microsoft.NET/Framework64/v4.0.30319/csc.exe"
+          $src = 'website/download'
+          $libs = '/reference:System.IO.Compression.dll,System.IO.Compression.FileSystem.dll'
+          & $csc /nologo /warnaserror /optimize+ /platform:x64 /target:winexe /out:Play-Solvane.exe /win32icon:website/download/Solvane.ico $libs "$src/Install.cs" "$src/Launcher.cs"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          & $csc /nologo /warnaserror /out:Check.exe $libs "$src/Install.cs" "$src/Check.cs"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -B "$src/test_pack.py" Check.exe
       - uses: dtolnay/rust-toolchain@stable
       - name: Build standalone game
         env:
@@ -35,8 +46,25 @@ jobs:
           Copy-Item target/x86_64-pc-windows-msvc/release/solvane.exe .
           Set-Location $env:RUNNER_TEMP
           & "$env:GITHUB_WORKSPACE/solvane.exe" --check-install
-      - uses: actions/upload-artifact@v4
-        with:
-          name: windows-game
-          path: solvane.exe
-          if-no-files-found: error
+      - name: Package and verify a clean install in another directory
+        run: |
+          $version = (Get-Content VERSION -Raw).Trim()
+          $tag = "windows-$version.0"
+          if ($env:GITHUB_REF_TYPE -eq 'tag') {
+            $tag = $env:GITHUB_REF_NAME
+            if (!$tag.StartsWith("windows-$version.")) { throw "Tag must match VERSION" }
+          }
+          cargo clean --release
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python website/download/pack.py dist $tag
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Copy-Item Play-Solvane.exe dist
+          ./Check.exe dist "$env:RUNNER_TEMP/Player install"
+      - name: Stage a draft after all checks pass
+        if: github.event_name == 'push' && github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $files = (Get-ChildItem dist -File).FullName
+          $notes = 'Download and open Play-Solvane.exe for 64-bit Windows 10 or 11. It installs the game, checks for updates and starts Solvane. Keep the launcher for next time. Allow 10 GB of free space. The .svpack files are game data for the launcher and retain their original licences.'
+          gh release create $env:GITHUB_REF_NAME --draft --verify-tag --title "Solvane Alpha $env:GITHUB_REF_NAME" --notes $notes @files
