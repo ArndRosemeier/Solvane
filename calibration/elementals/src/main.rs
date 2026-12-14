@@ -6,7 +6,7 @@
 //!
 //! `ELEMENTALS=fire,air,water` (which bodies, left to right),
 //! `ELEMENTALS_LEVEL` (caster level, default 1: the size),
-//! `ELEMENTALS_YAW`/`ELEMENTALS_PITCH`/`ELEMENTALS_DIST` move the camera
+//! `ELEMENTALS_YAW` (0: from the front)/`ELEMENTALS_PITCH`/`ELEMENTALS_DIST` move the camera
 //! (it drifts slowly round by itself), `ELEMENTALS_HOUR` (default 16).
 use engine::prelude::*;
 use solvane_game::element_body::{Drive, ElementBody, Summons};
@@ -40,7 +40,7 @@ fn main() -> EngineResult<()> {
     let spacing = 3.4 * size;
     let width = spacing * (figures.len() as f32 - 1.0);
     let (yaw, pitch, hour) = (
-        num("ELEMENTALS_YAW", 20.0),
+        num("ELEMENTALS_YAW", -12.0),
         num("ELEMENTALS_PITCH", 9.0),
         num("ELEMENTALS_HOUR", 16.0),
     );
@@ -96,7 +96,7 @@ fn main() -> EngineResult<()> {
                 &summons.bodies[f],
                 &Drive {
                     feet,
-                    yaw_deg: 180.0 + (k * 0.9).sin() * 25.0,
+                    yaw_deg: 180.0 + (k * 0.9).sin() * 12.0,
                     size,
                     alive: true,
                     strike_s: strikes[i],
@@ -107,8 +107,9 @@ fn main() -> EngineResult<()> {
                 },
             )?;
         }
-        let target = Vec3::new(0.0, 1.1 * size, 0.0);
-        world.look_orbit(target, dist, yaw + t * 2.0, pitch);
+        let target = Vec3::new(0.0, num("ELEMENTALS_LOOK_Y", 1.1) * size, 0.0);
+        // Orbit yaw 270 puts the eye on -Z, in front of the bodies (they face -Z).
+        world.look_orbit(target, dist, 270.0 + yaw + t * 2.0, pitch);
         world.check(
             "the bodies are drawn",
             bodies.iter().all(|b| b.pose().is_some()) || t < 0.1,

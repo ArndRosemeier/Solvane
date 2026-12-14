@@ -8,13 +8,13 @@
     "fire": {
       "element": "fire",
       "height_m": 2.0,
-      "flame": [255, 172, 84],
+      "flame": [255, 128, 44],
       "core": [255, 236, 190],
       "core_heat": 5.0,
-      "heat": 14.0,
+      "heat": 10.0,
       "smoke": [70, 62, 56],
       "eyes": [255, 246, 200],
-      "eyes_heat": 50.0,
+      "eyes_heat": 60.0,
       "light": [255, 150, 70],
       "light_intensity": 9.0,
       "light_range_m": 9.0,
@@ -29,7 +29,7 @@
       "core_heat": 10.0,
       "dust": [150, 128, 104],
       "eyes": [196, 222, 255],
-      "eyes_heat": 40.0,
+      "eyes_heat": 45.0,
       "debris": [112, 120, 70]
     },
     "water": {
@@ -37,10 +37,10 @@
       "height_m": 2.0,
       "water": [44, 150, 160],
       "absorption": [1.5, 0.38, 0.26],
-      "foam": 0.5,
+      "foam": 0.8,
       "spray": [228, 240, 246],
       "eyes": [150, 245, 255],
-      "eyes_heat": 40.0,
+      "eyes_heat": 45.0,
       "drops": [200, 230, 240]
     }
   }

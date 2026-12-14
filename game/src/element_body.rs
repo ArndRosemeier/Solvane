@@ -316,12 +316,12 @@ impl Figure {
         let mut elbow = [Vec3::ZERO; 2];
         let mut hand = [Vec3::ZERO; 2];
         for (i, side) in [-1.0f32, 1.0].into_iter().enumerate() {
-            shoulder[i] = chest + right * (side * 0.19 * h) + up * (0.06 * h);
+            shoulder[i] = chest + right * (side * 0.22 * h) + up * (0.07 * h);
             let w = wander3(s + 20 + i as u32 * 13, t * (0.55 + 0.17 * i as f32));
             let rest = shoulder[i]
-                + right * (side * (0.16 + w.x.abs() * 0.12) * h)
-                + up * ((-0.34 + w.y * 0.16) * h)
-                + fwd * ((0.08 + w.z * 0.14) * h)
+                + right * (side * (0.2 + w.x.abs() * 0.14) * h)
+                + up * ((-0.24 + w.y * 0.2) * h)
+                + fwd * ((0.2 + w.z * 0.16) * h)
                 // Trailing behind when it moves.
                 - self.velocity * 0.05 * h;
             let mut target = rest;
@@ -341,7 +341,9 @@ impl Figure {
                 (22.0, 4.2)
             };
             hand[i] = self.hands[i].step(target, k_hand, damp, dt);
-            let mid = shoulder[i].lerp(hand[i], 0.5) + right * (side * 0.07 * h) - up * (0.04 * h)
+            let mid = shoulder[i].lerp(hand[i], 0.5) + right * (side * 0.12 * h)
+                - up * (0.06 * h)
+                - fwd * (0.05 * h)
                 + wander3(s + 40 + i as u32, t * 0.8) * 0.03 * h;
             elbow[i] = self.elbows[i].step(mid, 60.0, 9.0, dt);
         }
@@ -407,6 +409,9 @@ pub struct ElementBody {
     emitters: Vec<(EmitterId, At)>,
     /// Lines of light and wind: the air body's streaks and lightning.
     lines: Vec<FxLineId>,
+    /// Where it last marked the ground (scorch, wet), and how many marks.
+    last_mark: Option<Vec3>,
+    marks: u32,
     /// 0 gone, 1 fully risen.
     rise: f32,
     /// 0 standing, 1 fallen apart.
@@ -463,9 +468,66 @@ impl ElementBody {
                 None => self.liquid = Some(world.fx_liquids_mut().spawn(liquid)?),
             }
         }
+        if d.alive && rise > 0.6 {
+            self.mark_ground(world, look, &pose, d)?;
+        }
         self.light(world, look, &pose, d, fade)?;
         self.particles(world, look, &pose, d)?;
         self.pose = Some(pose);
+        Ok(())
+    }
+
+    /// Fire scorches the ground it stands on and leaves a burnt trail of
+    /// glowing patches; water leaves the ground wet behind it.
+    fn mark_ground(
+        &mut self,
+        world: &mut World,
+        look: &BodyLook,
+        p: &Pose,
+        d: &Drive,
+    ) -> EngineResult<()> {
+        let h = p.height.max(0.3);
+        if self.last_mark.is_some_and(|m| m.distance(p.base) < 0.3 * h) {
+            return Ok(());
+        }
+        self.last_mark = Some(p.base);
+        self.marks += 1;
+        let n = self.marks as i32;
+        let angle = hash01(d.seed ^ 0xdec, n) * 6.283;
+        let size = (0.85 + 0.3 * hash01(d.seed ^ 0xded, n)) * h;
+        let at = p.base + Vec3::Y * 0.02;
+        match look.element {
+            Element::Fire => {
+                world.spawn_decal(
+                    Decal::new(DecalKind::Scorch, at, Vec3::Y, size)
+                        .angle(angle)
+                        .depth(0.5)
+                        .lifetime(14.0)
+                        .fade(0.4, 6.0),
+                )?;
+                world.spawn_decal(
+                    Decal::new(DecalKind::Scorch, at, Vec3::Y, size * 0.6)
+                        .angle(angle + 1.3)
+                        .depth(0.5)
+                        .tint(col(look.embers))
+                        .emission(2.5)
+                        .lifetime(4.0)
+                        .fade(0.3, 3.0),
+                )?;
+            }
+            Element::Water => {
+                world.spawn_decal(
+                    Decal::new(DecalKind::Splat, at, Vec3::Y, size * 1.1)
+                        .angle(angle)
+                        .depth(0.5)
+                        .tint(rgb(36, 44, 38))
+                        .opacity(0.55)
+                        .lifetime(10.0)
+                        .fade(0.3, 5.0),
+                )?;
+            }
+            Element::Air => {}
+        }
         Ok(())
     }
 
@@ -566,6 +628,14 @@ impl ElementBody {
                 At::Chest => pose.chest,
                 At::Head => pose.head + Vec3::Y * pose.height * 0.06,
                 At::Hand(i) => pose.hand[i],
+                At::Joint(j) => joint(pose, j),
+                At::Eye(side) => {
+                    let h = pose.height;
+                    pose.head
+                        + pose.forward * (0.12 * h)
+                        + pose.right * (side as f32 * 2.0 - 1.0) * 0.055 * h
+                        + Vec3::Y * 0.01 * h
+                }
                 At::Loose if pick > 0.35 => pose.hand[0],
                 At::Loose if pick < -0.35 => pose.hand[1],
                 At::Loose => pose.chest,
@@ -596,6 +666,9 @@ impl ElementBody {
         }
     }
 }
+
+/// Whether the spiral streaks are drawn (off: they looked like wire).
+const SWIRL_STRANDS: bool = false;
 
 /// A point up the body's spine: 0 its base, 0.35 waist, 0.65 chest, 0.85
 /// head, 1 above the head.
@@ -650,6 +723,9 @@ fn swirl_lines(out: &mut Vec<FxLine>, look: &BodyLook, p: &Pose, d: &Drive, fade
         Element::Water => (col(look.spray), 0.7, 0.004, 0.45, 12),
     };
     let s = d.seed.wrapping_mul(71);
+    // The strands read as wire coils (Arnd, 2026-12-15): kept for later
+    // trials, drawn for none of the bodies now.
+    let strands = if SWIRL_STRANDS { strands } else { 0 };
     for k in 0..strands {
         let clock = d.time * (0.35 + 0.09 * hash01(s, k as i32 * 3)) + hash01(s, k as i32) * 5.0;
         let life = clock.fract();
@@ -718,8 +794,108 @@ enum At {
     Chest,
     Head,
     Hand(usize),
+    /// One of the body's points (`joint`).
+    Joint(usize),
+    /// An eye (0 left, 1 right).
+    Eye(usize),
     /// Hands or chest, wandering.
     Loose,
+}
+
+/// The points a particle body is spun round: spine, shoulders, arms, the
+/// middles between them. With its girth there (share of the height).
+const JOINTS: usize = 15;
+fn joint(p: &Pose, j: usize) -> Vec3 {
+    match j {
+        0 => spine(p, 0.06),
+        1 => spine(p, 0.2),
+        2 => p.waist,
+        3 => p.waist.lerp(p.chest, 0.5),
+        4 => p.chest,
+        5 => p.head,
+        6 => p.shoulder[0],
+        7 => p.shoulder[1],
+        8 => p.shoulder[0].lerp(p.elbow[0], 0.5),
+        9 => p.shoulder[1].lerp(p.elbow[1], 0.5),
+        10 => p.elbow[0],
+        11 => p.elbow[1],
+        12 => p.elbow[0].lerp(p.hand[0], 0.6),
+        13 => p.elbow[1].lerp(p.hand[1], 0.6),
+        _ => p.head + Vec3::Y * 0.07 * p.height,
+    }
+}
+fn joint_girth(j: usize) -> f32 {
+    [
+        0.2, 0.13, 0.11, 0.14, 0.16, 0.09, 0.08, 0.08, 0.065, 0.065, 0.055, 0.055, 0.045, 0.045,
+        0.06,
+    ][j]
+}
+
+/// The body itself, drawn again in particles: one emitter on each of its
+/// points, short-lived sprites the size of the body there, carried off by
+/// its flow and spun about the point. The body moves on and leaves them,
+/// so its edges stream and boil instead of standing as a shape.
+fn body_particles(look: &BodyLook, pose: &Pose, d: &Drive) -> Vec<(ParticleEmitter, At)> {
+    use engine::particles::ParticleMask;
+    let h = pose.height.max(0.5);
+    let z = d.size;
+    // Not on the head itself (5) or above it (14): the face must read.
+    (0..JOINTS)
+        .filter(|&j| j != 5 && (j != 14 || look.element != Element::Fire))
+        .map(|j| {
+            let g = joint_girth(j);
+            let at = joint(pose, j);
+            let e = ParticleEmitter::new(at)
+                .with_shape(ParticleShape::Sphere)
+                .with_spread(Vec3::splat(g * 0.8 * h))
+                .with_force(ParticleForce::Vortex {
+                    axis: Vec3::Y,
+                    strength: 6.0 + 4.0 * hash01(d.seed ^ 0x6a, j as i32),
+                })
+                .with_size(g * 1.3 * h)
+                .with_size_variation(0.4)
+                .with_spin(3.0)
+                .with_rate((40.0 + 400.0 * g) * z);
+            let e = match look.element {
+                Element::Fire => e
+                    .with_silhouette(ParticleSilhouette::Fire)
+                    .with_blend(ParticleBlend::Additive)
+                    .with_velocity(Vec3::Y * 1.3 * z.sqrt())
+                    .with_velocity_jitter(Vec3::new(0.9, 0.5, 0.9))
+                    .with_turbulence(1.6)
+                    .with_lifetime(0.45)
+                    .with_color(col(look.flame))
+                    .with_secondary_color(col(look.smoke))
+                    .with_emissive_intensity(look.heat * 0.07)
+                    .with_size_over_life(SizeOverLife::GrowThenFade),
+                Element::Air => e
+                    .with_silhouette(ParticleSilhouette::Animated(ParticleMask::Wisp))
+                    .with_blend(ParticleBlend::Alpha)
+                    .with_velocity(Vec3::Y * 0.6)
+                    .with_velocity_jitter(Vec3::splat(0.4))
+                    .with_turbulence(1.0)
+                    .with_lifetime(0.7)
+                    .with_rate((60.0 + 600.0 * g) * z)
+                    .with_lighting(0.5)
+                    .with_emissive_intensity(0.9)
+                    .with_color(col(look.cloud))
+                    .with_size_over_life(SizeOverLife::FadeInOut),
+                Element::Water => e
+                    .with_silhouette(ParticleSilhouette::Animated(ParticleMask::Droplet))
+                    .with_blend(ParticleBlend::Alpha)
+                    .with_size(0.025)
+                    .with_rate((10.0 + 60.0 * g) * z)
+                    .with_velocity(Vec3::Y * -0.3)
+                    .with_velocity_jitter(Vec3::splat(0.3))
+                    .with_acceleration(Vec3::Y * -6.0)
+                    .with_lifetime(0.7)
+                    .with_lighting(1.0)
+                    .with_color(col(look.drops))
+                    .with_velocity_stretch(0.6),
+            };
+            (e, At::Joint(j))
+        })
+        .collect()
 }
 
 /// The particle layers over a body's volumes: what makes it seethe.
@@ -751,11 +927,30 @@ fn particle_layers(look: &BodyLook, pose: &Pose, d: &Drive) -> Vec<(ParticleEmit
             .with_emissive_intensity(look.heat * 0.18)
             .with_size_over_life(SizeOverLife::GrowThenFade)
     };
-    match look.element {
+    let mut layers = body_particles(look, pose, d);
+    // The eyes: a steady stream of tiny short-lived glows, so they burn
+    // bright through flame, mist or water.
+    for side in 0..2 {
+        layers.push((
+            ParticleEmitter::new(pose.head)
+                .with_silhouette(ParticleSilhouette::SoftOrb)
+                .with_blend(ParticleBlend::Additive)
+                .with_spread(Vec3::splat(0.004 * h))
+                .with_velocity_jitter(Vec3::splat(0.02))
+                .with_lifetime(0.12)
+                .with_rate(90.0)
+                .with_size(0.06 * h)
+                .with_size_variation(0.2)
+                .with_color(col(look.eyes))
+                .with_emissive_intensity(look.eyes_heat * 0.12)
+                .with_size_over_life(SizeOverLife::FadeInOut),
+            At::Eye(side),
+        ));
+    }
+    layers.extend(match look.element {
         Element::Fire => vec![
             // Licks of flame boiling off the torso, the arms and the ground.
-            (flame(pose.chest, 0.16, 70.0, 0.14, 0.55), At::Chest),
-            (flame(pose.head, 0.07, 30.0, 0.1, 0.45), At::Head),
+            (flame(pose.waist, 0.14, 60.0, 0.12, 0.45), At::Low),
             (flame(pose.hand[0], 0.05, 35.0, 0.09, 0.4), At::Hand(0)),
             (flame(pose.hand[1], 0.05, 35.0, 0.09, 0.4), At::Hand(1)),
             (
@@ -956,7 +1151,8 @@ fn particle_layers(look: &BodyLook, pose: &Pose, d: &Drive) -> Vec<(ParticleEmit
                 ),
                 // A splash crown round its pool.
                 (
-                    drops(pose.base, Vec3::new(0.4, 0.02, 0.4), 2.4, 90.0)
+                    drops(pose.base, Vec3::new(0.42, 0.02, 0.42), 3.2, 180.0)
+                        .with_size(0.045)
                         .with_shape(ParticleShape::Ring),
                     At::Base,
                 ),
@@ -981,7 +1177,8 @@ fn particle_layers(look: &BodyLook, pose: &Pose, d: &Drive) -> Vec<(ParticleEmit
                 ),
             ]
         }
-    }
+    });
+    layers
 }
 
 /// Chaotic flicker: 1 ± `amount`, at its own rate per part.
@@ -996,20 +1193,31 @@ fn flick(d: &Drive, part: u32, rate: f32, amount: f32) -> f32 {
 fn eyes(out: &mut Vec<FxVolume>, look: &BodyLook, p: &Pose, d: &Drive, fade: f32) {
     let h = p.height.max(0.3);
     // Just in front of the body's surface, so neither flame nor water hides them.
-    let face = p.head + p.forward * (0.1 * h);
+    let face = p.head + p.forward * (0.115 * h);
     // A slow blink-like dimming now and then, never on a beat.
     let lid = (0.75 + 0.25 * wander(d.seed ^ 0xe1e, d.time * 0.9)).clamp(0.4, 1.0);
     for side in [-1.0f32, 1.0] {
-        let at = face + p.right * (side * 0.045 * h) + Vec3::Y * (0.01 * h);
+        let at = face + p.right * (side * 0.055 * h) + Vec3::Y * (0.01 * h);
+        // A coloured halo round a white-hot core.
+        out.push(ball(
+            FxVolume::glow(at, 0.05, col(look.eyes))
+                .heat(look.eyes_heat * 0.3 * lid)
+                .density(0.8)
+                .detail(1.5)
+                .erosion(0.4)
+                .opacity(fade),
+            at,
+            0.06 * h,
+        ));
         out.push(ball(
             FxVolume::glow(at, 0.02, col(look.eyes))
                 .heat(look.eyes_heat * lid)
-                .density(1.2)
-                .detail(2.0)
-                .erosion(0.2)
+                .density(1.4)
+                .detail(1.5)
+                .erosion(0.1)
                 .opacity(fade),
             at,
-            0.03 * h,
+            0.025 * h,
         ));
     }
 }
@@ -1056,10 +1264,22 @@ fn fire(out: &mut Vec<FxVolume>, look: &BodyLook, p: &Pose, d: &Drive, fade: f32
         + p.velocity * -0.04 * h;
     out.push(span(
         flame.erosion(0.7),
-        p.head - Vec3::Y * 0.04 * h,
+        p.head - p.forward * 0.05 * h,
         tip,
-        0.1 * h,
+        0.11 * h,
         0.05 * h,
+    ));
+    // The face in the hood: a dark smouldering hollow the eyes burn out of.
+    out.push(ball(
+        FxVolume::smoke(p.head, 0.1, rgb(22, 12, 8))
+            .density(2.4)
+            .detail(2.0)
+            .erosion(0.35)
+            .turbulence(0.6)
+            .flow(Vec3::Y * 0.4)
+            .opacity(fade),
+        p.head,
+        0.075 * h,
     ));
     // Arms: upper arm, then a forearm that ends in flickering claws.
     for i in 0..2 {
@@ -1208,7 +1428,7 @@ fn air(out: &mut Vec<FxVolume>, look: &BodyLook, p: &Pose, d: &Drive, fade: f32)
     out.push(ball(cloud.density(0.25), p.head, 0.1 * h * f(8, 1.0, 0.1)));
     // A pale inner light, so the wind reads bright against any sky.
     let veil = FxVolume::glow(p.chest, 0.3, col(look.cloud))
-        .heat(0.9)
+        .heat(1.6)
         .density(0.35)
         .detail(2.5)
         .erosion(0.85)
@@ -1216,7 +1436,7 @@ fn air(out: &mut Vec<FxVolume>, look: &BodyLook, p: &Pose, d: &Drive, fade: f32)
         .flow(swirl * 1.8 + Vec3::Y * 1.0)
         .opacity(fade);
     out.push(span(veil, p.waist, p.chest, 0.12 * h, 0.2 * h));
-    out.push(ball(veil.heat(0.7), p.head, 0.11 * h));
+    out.push(ball(veil.heat(1.4).density(0.6), p.head, 0.11 * h));
     // Arms of spiralling wind, streaming out to the hands.
     for i in 0..2 {
         let u = i as u32;
@@ -1305,8 +1525,16 @@ fn water(look: &BodyLook, p: &Pose, d: &Drive, fade: f32) -> FxLiquid {
         0.09 * h,
     ));
     // Head: a wave cresting back over itself.
-    let crest = p.head + Vec3::Y * 0.06 * h - p.forward * 0.1 * h;
-    blobs.push(LiquidBlob::capsule(p.head, crest, 0.085 * h, 0.05 * h));
+    let crest = p.head
+        + Vec3::Y * 0.13 * h
+        + p.forward * 0.05 * h
+        + p.right * (0.03 * h * wander(s ^ 0xc5, t * 0.8));
+    blobs.push(LiquidBlob::capsule(
+        p.head - p.forward * 0.05 * h,
+        crest,
+        0.1 * h,
+        0.04 * h,
+    ));
     for i in 0..2 {
         blobs.push(LiquidBlob::capsule(
             p.shoulder[i],
