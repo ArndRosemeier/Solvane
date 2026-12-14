@@ -19,35 +19,60 @@ use crate::spell_card::{self, column, Item, PetInfo};
 use crate::spell_text::{self, ability_details, attribute_lines, AbilityDetails};
 use engine::egui::{pos2, vec2, Align2, Rect};
 use engine::ui_skin::{ButtonKind, Glyph, SkinUi, Window};
-use solvane_rules::data::{Ability, ArmorWeight, Attr, Rarity, WeaponStyle};
+use solvane_rules::data::{Ability, ArmorWeight, Attr, Challenge, Rarity, Resource, WeaponStyle};
+use solvane_rules::fight::refill_seconds;
 use solvane_rules::sheet::{GearSpec, Sheet};
 use solvane_rules::Rules;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-/// The gear the numbers assume: the simulator's full kit at item level =
-/// level, in one of these grades.
+/// The gear the numbers assume: a full kit of one of these grades at item
+/// level = level, picked for the class ([`Rules::picked_gear`]).
 pub const GEAR: [(Rarity, &str); 3] = [
-    (Rarity::Common, "Common gear"),
-    (Rarity::Uncommon, "Uncommon gear"),
-    (Rarity::Rare, "Rare gear"),
+    (Rarity::Common, "Common"),
+    (Rarity::Uncommon, "Uncommon"),
+    (Rarity::Rare, "Rare"),
 ];
 
-/// A player of `class` and `race` at `level` in the model kit of `rarity`.
-pub fn class_sheet(
-    rules: &Rules,
-    class: &str,
-    race: &str,
-    level: u32,
-    rarity: Rarity,
-) -> Option<Sheet> {
-    let gear = GearSpec {
-        ilvl: level.max(1),
-        rarity,
+/// A difficulty's name.
+pub fn difficulty_name(mode: Challenge) -> &'static str {
+    match mode {
+        Challenge::Story => "Story",
+        Challenge::Normal => "Normal",
+        Challenge::Veteran => "Veteran",
+        Challenge::Hard => "Hard",
+        Challenge::Legend => "Legend",
+    }
+}
+
+/// What the numbers are worked out for: level, gear grade, difficulty.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Setting {
+    pub level: u32,
+    pub rarity: Rarity,
+    pub difficulty: Challenge,
+}
+
+/// A player of `class` and `race` in typical gear at `at`.
+pub fn class_sheet(rules: &Rules, class: &str, race: &str, at: Setting) -> Option<Sheet> {
+    let spec = GearSpec {
+        ilvl: at.level.max(1),
+        rarity: at.rarity,
     };
+    let gear = rules.picked_gear(class, at.level.max(1), spec).ok()?;
     rules
-        .player_sheet(class, race, level.max(1), gear, "normal")
+        .player_sheet_with(class, race, at.level.max(1), &gear, at.difficulty.key())
         .ok()
+}
+
+/// "2 min 54 s", "18 s".
+fn duration(s: f32) -> String {
+    let s = s.round().max(0.0) as u32;
+    if s >= 60 {
+        format!("{} min {} s", s / 60, s % 60)
+    } else {
+        format!("{s} s")
+    }
 }
 
 /// Everything the overview says about a class at one level, in words.
@@ -104,16 +129,11 @@ fn pct(v: f32) -> String {
     format!("{:.0}%", v * 100.0)
 }
 
-/// What a class of people `race` is at `level` with gear of `rarity`.
-pub fn overview(
-    rules: &Rules,
-    class: &str,
-    race: &str,
-    level: u32,
-    rarity: Rarity,
-) -> Option<Overview> {
+/// What a class of people `race` is at `at`.
+pub fn overview(rules: &Rules, class: &str, race: &str, at: Setting) -> Option<Overview> {
+    let level = at.level;
     let cl = rules.class(class).ok()?;
-    let s = class_sheet(rules, class, race, level, rarity)?;
+    let s = class_sheet(rules, class, race, at)?;
     let num = spell_text::num;
     let mut sections = vec![];
 
@@ -183,6 +203,35 @@ pub fn overview(
         true,
     ));
     sections.push(("At this level".to_string(), fight));
+
+    // Rest between fights: standing and sitting (/sit, the meditation beads).
+    let mut rest = vec![];
+    let mut pools: Vec<(String, Option<Resource>)> = vec![("Health".into(), None)];
+    for p in cl
+        .pools
+        .iter()
+        .filter(|p| p.starts_full && (p.regen_rest > 0.0 || p.regen_rest_pct > 0.0))
+    {
+        pools.push((capital(resource_name(p.resource)), Some(p.resource)));
+    }
+    for (name, r) in pools {
+        let t =
+            |from: f32, sit: bool| duration(refill_seconds(rules, &s, at.difficulty, r, from, sit));
+        rest.push(Line::Row(
+            name,
+            format!(
+                "empty to full {} standing, {} sitting; from 60% {} sitting",
+                t(0.0, false),
+                t(0.0, true),
+                t(0.6, true)
+            ),
+        ));
+    }
+    rest.push(Line::Text(
+        "Recovery is slow near empty and quick near full. Sitting recovers 50% faster; moving, casting or a fight ends it".into(),
+        true,
+    ));
+    sections.push(("Rest".to_string(), rest));
 
     // Skills: fixed by class (and people), no skill-ups.
     let mut skills = vec![];
@@ -292,12 +341,14 @@ pub fn ability_at(
     rules: &Rules,
     class: &str,
     race: &str,
-    level: u32,
-    rarity: Rarity,
+    at: Setting,
     ab: &Ability,
 ) -> AbilityDetails {
-    let lv = level.max(ab.level);
-    let sheet = class_sheet(rules, class, race, lv, rarity);
+    let at = Setting {
+        level: at.level.max(ab.level),
+        ..at
+    };
+    let sheet = class_sheet(rules, class, race, at);
     ability_details(rules, ab, sheet.as_ref())
 }
 
@@ -317,9 +368,10 @@ pub struct ClassOverview {
     open: Option<(String, String)>,
     level: f32,
     gear: usize,
+    difficulty: Challenge,
     picked: Option<String>,
     shown: Option<Overview>,
-    details: Option<((String, u32, usize), AbilityDetails)>,
+    details: Option<((String, u32, usize, Challenge), AbilityDetails)>,
     icons: BTreeMap<String, Option<String>>,
     left_scroll: f32,
     list_scroll: f32,
@@ -335,6 +387,7 @@ impl ClassOverview {
             open: None,
             level: 1.0,
             gear: 1,
+            difficulty: Challenge::Normal,
             picked: None,
             shown: None,
             details: None,
@@ -346,8 +399,10 @@ impl ClassOverview {
         }
     }
 
-    /// Opens it on `class` for people `race` (keeps the level last used).
-    pub fn open(&mut self, rules: &Rules, class: &str, race: &str) {
+    /// Opens it on `class` for people `race` on difficulty `mode` (keeps
+    /// the level last used).
+    pub fn open(&mut self, rules: &Rules, class: &str, race: &str, mode: Challenge) {
+        self.difficulty = mode;
         let same = self.open.as_ref().is_some_and(|(c, _)| c == class);
         self.open = Some((class.into(), race.into()));
         self.shown = None;
@@ -426,13 +481,17 @@ impl ClassOverview {
         };
         let cap = rules.progression.level_cap.max(1);
         let level = self.level().min(cap);
-        let rarity = GEAR[self.gear.min(GEAR.len() - 1)].0;
+        let at = Setting {
+            level,
+            rarity: GEAR[self.gear.min(GEAR.len() - 1)].0,
+            difficulty: self.difficulty,
+        };
         if self
             .shown
             .as_ref()
             .is_none_or(|o| o.level != level || o.class != class)
         {
-            self.shown = overview(rules, &class, &race, level, rarity);
+            self.shown = overview(rules, &class, &race, at);
         }
         let Some(ov) = self.shown.clone() else {
             self.open = None;
@@ -456,7 +515,7 @@ impl ClassOverview {
 
         // ---- the one level slider, and the gear the numbers assume
         let mut lv = self.level.clamp(1.0, cap as f32);
-        let slider = Rect::from_min_size(pos2(x0 + 50.0, top), vec2(460.0, 36.0));
+        let slider = Rect::from_min_size(pos2(x0 + 50.0, top), vec2(340.0, 36.0));
         if ui.slider(
             "co-level",
             slider,
@@ -486,18 +545,28 @@ impl ClassOverview {
         let names: Vec<&str> = GEAR.iter().map(|g| g.1).collect();
         let mut gear = self.gear;
         let gear_rect =
-            Rect::from_min_size(pos2(slider.max.x + 80.0, top + 2.0), vec2(450.0, 34.0));
+            Rect::from_min_size(pos2(slider.max.x + 70.0, top + 2.0), vec2(320.0, 34.0));
         if ui.choice("co-gear", gear_rect, &names, &mut gear) {
             self.gear = gear;
             self.shown = None;
             self.details = None;
         }
+        let names: Vec<&str> = Challenge::ALL.iter().map(|d| difficulty_name(*d)).collect();
+        let mut diff = self.difficulty as usize;
+        let diff_rect =
+            Rect::from_min_size(pos2(gear_rect.max.x + 20.0, top + 2.0), vec2(440.0, 34.0));
+        if ui.choice("co-difficulty", diff_rect, &names, &mut diff) {
+            self.difficulty = Challenge::ALL[diff.min(Challenge::ALL.len() - 1)];
+            self.shown = None;
+            self.details = None;
+        }
         ui.label(
-            pos2(gear_rect.min.x, top + 46.0),
+            pos2(x0, top + 46.0),
             Align2::LEFT_TOP,
             &format!(
-                "{people} {}, every slot filled at item level {level}",
-                ov.name
+                "{people} {}: a kit picked for the calling at item level {level}, {} difficulty",
+                ov.name,
+                difficulty_name(self.difficulty)
             ),
             "quiet",
         );
@@ -613,9 +682,14 @@ impl ClassOverview {
                 .find(|a| Some(&a.id) == self.picked.as_ref())
         });
         if let Some(ab) = ab {
-            let key = (ab.id.clone(), level.max(ab.level), self.gear);
+            let key = (
+                ab.id.clone(),
+                level.max(ab.level),
+                self.gear,
+                self.difficulty,
+            );
             if self.details.as_ref().is_none_or(|(k, _)| *k != key) {
-                self.details = Some((key, ability_at(rules, &class, &race, level, rarity, ab)));
+                self.details = Some((key, ability_at(rules, &class, &race, at, ab)));
             }
             if let Some((_, d)) = &self.details {
                 ui.label(
@@ -680,9 +754,14 @@ mod tests {
     #[ignore = "slow: loads every rules file"]
     fn every_class_overview_grows_with_level_and_names_its_pets() {
         let r = rules();
+        let at = |level| Setting {
+            level,
+            rarity: Rarity::Uncommon,
+            difficulty: Challenge::Normal,
+        };
         for c in r.classes.keys() {
-            let lo = overview(r, c, "human", 1, Rarity::Uncommon).expect(c);
-            let hi = overview(r, c, "human", 50, Rarity::Uncommon).expect(c);
+            let lo = overview(r, c, "human", at(1)).expect(c);
+            let hi = overview(r, c, "human", at(50)).expect(c);
             assert!(!lo.abilities.is_empty(), "{c}");
             let hp = |o: &Overview| {
                 o.sections
@@ -697,12 +776,40 @@ mod tests {
             assert!(hp(&hi) > hp(&lo), "{c}: health grows");
             let cl = r.class(c).unwrap();
             for a in &cl.abilities {
-                let d = ability_at(r, c, "human", 1, Rarity::Uncommon, a);
+                let d = ability_at(r, c, "human", at(1), a);
                 assert!(d.kind.contains(&a.level.to_string()), "{c} {}", a.id);
                 if let Some(p) = &d.pet {
                     assert!(r.pet(p).is_ok(), "{c}: pet {p}");
                 }
             }
+        }
+    }
+
+    /// Arnd 2026-12-14: a warrior's attack power dropped from Common to
+    /// Rare gear (the model kit had no affix stats).
+    #[test]
+    #[ignore = "slow: loads every rules file"]
+    fn better_gear_never_makes_a_class_weaker() {
+        let r = rules();
+        for c in ["warrior", "rogue", "wizard", "cleric"] {
+            let s = |rarity| {
+                let at = Setting {
+                    level: 30,
+                    rarity,
+                    difficulty: Challenge::Normal,
+                };
+                class_sheet(r, c, "human", at).unwrap()
+            };
+            let (lo, mid, hi) = (s(Rarity::Common), s(Rarity::Uncommon), s(Rarity::Rare));
+            let power = |s: &Sheet| s.attack_power + s.spell_power;
+            assert!(
+                power(&lo) < power(&mid) && power(&mid) < power(&hi),
+                "{c}: {} {} {}",
+                power(&lo),
+                power(&mid),
+                power(&hi)
+            );
+            assert!(lo.max_hp < hi.max_hp, "{c} health");
         }
     }
 }
