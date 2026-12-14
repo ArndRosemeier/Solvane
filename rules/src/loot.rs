@@ -172,6 +172,9 @@ pub struct ItemSpec {
     /// `None` rolls the drop range.
     pub quality: Option<f32>,
     pub crafted: bool,
+    /// Personal loot for this class: its affixes lean to the stats the class
+    /// uses (`loot.json` `class_affix_floor`). `None` rolls them evenly.
+    pub class: Option<String>,
 }
 
 fn pick<T>(rng: &mut Rng, items: &[(T, f32)]) -> Option<usize> {
@@ -262,6 +265,69 @@ impl Rules {
                 .map(Some)
                 .ok_or_else(|| LoadError(format!("unknown loot region `{id}`"))),
         }
+    }
+
+    /// How much `class` gets from one point of `stat`, 0 to 1: its attributes by
+    /// its gear weights (the main one 1), pool and style stats 1 or 0, the rest
+    /// (resists, regeneration, light...) half.
+    pub fn stat_use(&self, class: &str, stat: ItemStat) -> Result<f32, LoadError> {
+        use crate::data::{Attr, Resource, WeaponStyle};
+        use ItemStat as S;
+        let cl = self.class(class)?;
+        let attr = |a: Attr| {
+            let top = cl.gear_weights.values().copied().fold(0.0f32, f32::max);
+            let w = cl.gear_weights.get(&a).copied().unwrap_or(0.0);
+            if top > 0.0 {
+                w / top
+            } else {
+                0.0
+            }
+        };
+        let pool = |r: Resource| cl.pools.iter().any(|p| p.resource == r);
+        let yes = |b: bool| if b { 1.0 } else { 0.0 };
+        let caster = cl.attribute_profile == "caster";
+        let skill = |k: &str| cl.skills.get(k).copied().unwrap_or(0.0) > 0.0;
+        Ok(match stat {
+            S::Str => attr(Attr::Str),
+            S::Dex => attr(Attr::Dex),
+            S::Res => attr(Attr::Res),
+            S::MaxMana
+            | S::ManaRegen
+            | S::SpellPower
+            | S::SpellCritPct
+            | S::SpellHastePct
+            | S::HealingPower
+            | S::DotPowerPct
+            | S::PetPowerPct => yes(pool(Resource::Mana)),
+            S::AttackPower | S::MeleeHastePct | S::CritPct | S::ArmorPenPct => yes(!caster),
+            S::EnduranceRegen => yes(pool(Resource::Endurance)),
+            S::BlockPct | S::BlockValue => {
+                yes(matches!(cl.weapon.style, WeaponStyle::OneHandShield))
+            }
+            S::ParryPct => yes(cl.parry > 0.0),
+            S::StealthRating => yes(skill("sneak")),
+            S::DetectionRating => yes(skill("tracking")),
+            S::SongPotencyPct => yes(class == "bard"),
+            _ => 0.5,
+        })
+    }
+
+    /// Weight factor of affix `a` on an item rolled for `spec.class`: from
+    /// `class_affix_floor` (no use to the class) to 1 (all its stats used).
+    fn class_lean(&self, spec: &ItemSpec, a: &AffixDef) -> f32 {
+        let Some(class) = &spec.class else { return 1.0 };
+        let total: f32 = a.stats.iter().map(|s| s.share).sum();
+        if total <= 0.0 {
+            return 1.0;
+        }
+        let used: f32 = a
+            .stats
+            .iter()
+            .map(|s| s.share * self.stat_use(class, s.stat).unwrap_or(0.5))
+            .sum::<f32>()
+            / total;
+        let floor = self.loot.class_affix_floor;
+        floor + (1.0 - floor) * used
     }
 
     /// May `class` equip `base`? Armour of its own weight or lighter, its weapon
@@ -461,7 +527,8 @@ impl Rules {
                     Rank::Minion | Rank::Standard if !ctx.guarantee_gear => start + 1,
                     _ => ctx.mob_level,
                 };
-                let wearable = ctx.mob_level
+                let wearable = ctx
+                    .mob_level
                     .saturating_sub_signed(self.items.required_level.offset);
                 let base = self.primary_weapon_base(class, rng.next_u64())?;
                 (base, ilvl.max(floor).min(wearable).min(self.items.ilvl_max))
@@ -476,6 +543,7 @@ impl Rules {
             lineage: ctx.lineage.clone(),
             quality: None,
             crafted: false,
+            class: usable.map(str::to_string),
         };
         self.build_item(&spec, item_seed)
     }
@@ -489,7 +557,12 @@ impl Rules {
             None => None,
         };
         let mut bases = vec![];
-        for b in self.items.bases.iter().filter(|b| b.drops && b.shield.is_none()) {
+        for b in self
+            .items
+            .bases
+            .iter()
+            .filter(|b| b.drops && b.shield.is_none())
+        {
             let Some(w) = b.armor_weight else { continue };
             if let Some((c, own)) = weight {
                 if w != own || !self.can_use(c, b)? {
@@ -513,6 +586,7 @@ impl Rules {
             lineage: ctx.lineage.clone(),
             quality: None,
             crafted: false,
+            class: None,
         };
         self.build_item(&spec, rng.next_u64())
     }
@@ -534,6 +608,7 @@ impl Rules {
             lineage: None,
             quality: Some(1.0),
             crafted: false,
+            class: None,
         };
         let mut rng = Rng::new(seed);
         let mut item = self.assemble(&spec, &mut rng, seed, Some(sd))?;
@@ -622,10 +697,8 @@ impl Rules {
         let plain = seeded.is_none()
             && spec.rarity == Rarity::Common
             && spec.ilvl <= self.items.mundane.max_ilvl;
-        let minor = seeded.is_none()
-            && !plain
-            && !b.implicit.is_empty()
-            && rng.chance(r.minor_chance);
+        let minor =
+            seeded.is_none() && !plain && !b.implicit.is_empty() && rng.chance(r.minor_chance);
         // Budget shares: implicit (or locked), an optional minor, the rest to affixes.
         let (fixed_share, minor_share) = match seeded {
             Some(_) => {
@@ -845,7 +918,7 @@ impl Rules {
                             continue;
                         }
                     }
-                    let mut w = a.weight;
+                    let mut w = a.weight * self.class_lean(spec, a);
                     for bias in biases {
                         w *= bias.affix_mult.get(&fam.id).copied().unwrap_or(1.0);
                         w *= bias.affix_mult.get(&a.id).copied().unwrap_or(1.0);
@@ -867,7 +940,7 @@ impl Rules {
             .affixes
             .iter()
             .filter(|a| self.affix_allowed(a, group, spec.ilvl))
-            .map(|a| (a, a.weight))
+            .map(|a| (a, a.weight * self.class_lean(spec, a)))
             .collect();
         pick(rng, &opts).map(|i| opts[i].0)
     }
@@ -988,10 +1061,64 @@ fn vault_bias_only_changes_eligible_weapon_and_plate_weights() {
         assert_eq!(vault.base_weights.weight(base), expected);
         assert_eq!(hall.base_weights.weight(base), 1.);
     }
-    assert!(!rules.can_use("wizard", rules.base("plate_head").unwrap()).unwrap());
+    assert!(!rules
+        .can_use("wizard", rules.base("plate_head").unwrap())
+        .unwrap());
 }
 
 /// `rarity_key` re-exported for callers printing items.
 pub fn rarity_name(r: Rarity) -> &'static str {
     rarity_key(r)
+}
+
+#[test]
+fn class_loot_leans_its_affixes_to_the_class_but_still_rolls_others() {
+    let rules = Rules::load(concat!(env!("CARGO_MANIFEST_DIR"), "/../data")).unwrap();
+    assert_eq!(
+        rules.stat_use("warrior", ItemStat::SpellPower).unwrap(),
+        0.0
+    );
+    assert_eq!(rules.stat_use("wizard", ItemStat::SpellPower).unwrap(), 1.0);
+    assert!(
+        rules.stat_use("wizard", ItemStat::Str).unwrap()
+            < rules.stat_use("wizard", ItemStat::Res).unwrap()
+    );
+    // Share of a warrior's affix weight that goes to stats it uses, on chests rolled for
+    // the warrior and on chests rolled for nobody.
+    let used = |class: Option<&str>| {
+        let (mut sum, mut n) = (0.0, 0.0);
+        for seed in 0..120u64 {
+            let spec = ItemSpec {
+                base: "plate_chest".into(),
+                rarity: Rarity::Rare,
+                ilvl: 30,
+                region: None,
+                lineage: None,
+                quality: None,
+                crafted: false,
+                class: class.map(str::to_string),
+            };
+            let item = rules.build_item(&spec, seed).unwrap();
+            for id in &item.affixes {
+                let a = rules.affix(id).unwrap();
+                let w = &spec;
+                let lean = rules.class_lean(
+                    &ItemSpec {
+                        class: Some("warrior".into()),
+                        ..w.clone()
+                    },
+                    a,
+                );
+                sum += lean;
+                n += 1.0;
+            }
+        }
+        sum / n
+    };
+    let (lean, even) = (used(Some("warrior")), used(None));
+    assert!(
+        lean > even + 0.15,
+        "for the warrior {lean:.2}, for nobody {even:.2}"
+    );
+    assert!(lean < 0.98, "off-class affixes still roll: {lean:.2}");
 }

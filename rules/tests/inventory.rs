@@ -34,6 +34,7 @@ fn item(base: &str, ilvl: u32, seed: u64) -> Thing {
         lineage: None,
         quality: Some(1.0),
         crafted: false,
+        class: None,
     };
     Thing::Gear(Box::new(rules().build_item(&spec, seed).unwrap()))
 }
