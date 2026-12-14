@@ -236,6 +236,35 @@
           "#1d2f4c"
         ]
       }
+    },
+    "dawnwarden_inquisitors": {
+      "peoples": {
+        "human": 1.0
+      },
+      "women": 0.35,
+      "colours": {
+        "med-tunic": [
+          "#d8cfb8",
+          "#c9bfa4"
+        ],
+        "med-mantle": [
+          "#7a2a1e",
+          "#8a3a22",
+          "#5e2418"
+        ],
+        "med-gambeson": [
+          "#cfc4a8",
+          "#b8ab8c"
+        ],
+        "med-hose": [
+          "#3a3530",
+          "#2e2b28"
+        ],
+        "wizard-robe": [
+          "#e2d8bf",
+          "#d4c39a"
+        ]
+      }
     }
   },
   "creatures": {
@@ -833,6 +862,73 @@
           "med-hose",
           "med-belt",
           "leather-boots"
+        ]
+      ]
+    },
+    "dawnwarden_inquisitor": {
+      "style": "one_hand_shield",
+      "main": "mace_1h",
+      "off": "kite_shield",
+      "wear": [
+        [
+          "briefs",
+          "med-gambeson",
+          "med-hauberk",
+          "med-hose",
+          "med-belt",
+          "medieval-boots",
+          "med-mantle",
+          "knight-helmet",
+          "gauntlet-gloves"
+        ],
+        [
+          "briefs",
+          "med-gambeson",
+          "med-hauberk",
+          "med-cuirass",
+          "med-hose",
+          "med-belt",
+          "medieval-boots",
+          "med-coif",
+          "gauntlet-gloves"
+        ]
+      ]
+    },
+    "dawnwarden_witch_hunter": {
+      "style": "ranged",
+      "off": "recurve",
+      "wear": [
+        [
+          "briefs",
+          "med-tunic",
+          "med-jerkin",
+          "med-hose",
+          "med-belt",
+          "leather-boots",
+          "med-mantle",
+          "leather-helmet"
+        ],
+        [
+          "briefs",
+          "med-gambeson",
+          "med-hose",
+          "med-belt",
+          "leather-boots",
+          "med-mantle",
+          "med-coif"
+        ]
+      ]
+    },
+    "dawnwarden_sun_priest": {
+      "style": "staff",
+      "main": "quarterstaff",
+      "wear": [
+        [
+          "briefs",
+          "wizard-robe",
+          "med-belt",
+          "leather-boots",
+          "med-mantle"
         ]
       ]
     }

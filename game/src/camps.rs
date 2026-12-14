@@ -637,6 +637,10 @@ pub fn plan(camp: &Camp, height: &(dyn Fn(f64, f64) -> f64 + Sync)) -> Option<Ca
         CampSite::Caravan { seed, yaw_deg, .. } => {
             Some(encampment::caravan(at, *yaw_deg, *seed, &h_at))
         }
+        // A fortified watch-camp that is a village of the map (encampment.rs).
+        CampSite::WatchCamp { seed, yaw_deg, .. } => {
+            Some(encampment::watch_camp(at, *yaw_deg, *seed, &h_at))
+        }
     }?;
     plan.fit_spots(height);
     Some(plan)

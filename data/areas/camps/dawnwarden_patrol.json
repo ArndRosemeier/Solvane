@@ -1,0 +1,37 @@
+{
+  "note": "Dawnwarden witch-hunters walk the fen causeways by day, hunting the dead of House Vane.",
+  "id": "dawnwarden_patrol",
+  "name": "Witch-hunter patrol",
+  "faction": "dawnwarden_inquisitors",
+  "patrol": {
+    "legs": [
+      3,
+      5
+    ],
+    "leg_m": [
+      50,
+      120
+    ],
+    "pause_s": [
+      8,
+      20
+    ],
+    "road": true
+  },
+  "mobs": [
+    {
+      "creature": "dawnwarden_inquisitor",
+      "count": [
+        1,
+        2
+      ]
+    },
+    {
+      "creature": "dawnwarden_witch_hunter",
+      "count": [
+        0,
+        1
+      ]
+    }
+  ]
+}

@@ -1,0 +1,56 @@
+{
+  "note": "Duskhollow Fen (bible 03: Lv 14-26; bog-rotted dead, marsh-trolls, young swamp hydras, will-o'-the-wisps, spectral warhounds, cursed knights of Baron Vane; Dawnwarden witch-hunters' watch-camp). Marsh-trolls, hydras and warhounds have no model yet (issue 464).",
+  "pockets": {
+    "pond": 7,
+    "wall_stub": 5,
+    "thicket": 3,
+    "copse": 2,
+    "barrow": 2,
+    "fallen_giant": 2
+  },
+  "life": [
+    {
+      "recipe": "murk_slime_pool",
+      "per_km2": 3.4
+    },
+    {
+      "recipe": "alligator_pond",
+      "per_km2": 2.9
+    },
+    {
+      "recipe": "murkwatcher_pond",
+      "per_km2": 2.3
+    },
+    {
+      "recipe": "mist_wraiths",
+      "per_km2": 2.9
+    },
+    {
+      "recipe": "marsh_lights",
+      "per_km2": 3.4
+    },
+    {
+      "recipe": "vane_revenants",
+      "per_km2": 2.9
+    },
+    {
+      "recipe": "vane_knight_patrol",
+      "per_km2": 1.15
+    },
+    {
+      "recipe": "fen_banshee",
+      "per_km2": 1.15
+    },
+    {
+      "recipe": "dawnwarden_patrol",
+      "per_km2": 0.6
+    }
+  ],
+  "at_places": [
+    {
+      "place": "hanging_tree_crossroads",
+      "recipe": "hanging_tree_watch"
+    }
+  ],
+  "bog": true
+}
