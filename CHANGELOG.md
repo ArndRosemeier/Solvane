@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.416 (2026-12-14)
+
+- Duskhollow Fen is in the alpha (#464): about 45 groups live there now. Murk slimes, alligators and murkwatchers keep to the pools; mist-wraiths, pale marsh-lights, Vane's bog-stained men-at-arms, a cursed plate knight's night watch and weeping banshees haunt the drowned walls; Dawnwarden witch-hunters walk the causeways by day. The fen is a bog (`bog` in its region file): a group without a site needs only its own spot dry, not a dry ring among the pools.
+- Hanging-Tree Crossroads: the Dawnwarden witch-hunters' watch-camp stands in the gap between the fen roads (new camp stage `watch_camp`, `encampment::watch_camp`, `life_camps::yaw_off_roads`): a great dead hanging oak with a gibbet cage, wall tents round it, a ring of stakes, a watchtower, sun banners and braziers at its mouth, the crossroads signpost. Inquisitors, witch-hunters and a sun-priest (new Dawnwarden faction looks) keep it. Eight new AssetGenerator models (game/assets/props/camps, 512 px maps). Reference and work list: calibration/villages/hanging_tree.
+
 ## 0.415 (2026-12-14)
 
 - Opened the first circuit of Saint Veyn from Blight Road. Light the pyre for a brief crossing, or pass the Ash-hound in the vaulted arcade and read the quarantine ledger. The garden bolt stays open once released from inside. Save format 8 preserves the remaining fire time and imports older worlds with the pyre cold. New saves require the updated game (#471).
