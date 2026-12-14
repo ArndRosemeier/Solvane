@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.418 (2026-12-14)
+
+- Only the Earth Elemental taunts in full (Arnd). The necromancer's Bone Servant and the enchanter's Mirror-Thrall hold their foe much more weakly (1.5× threat instead of 3.5×). Every other pet makes plain threat and cannot taunt: Fire, Air and Water Elementals, the shadowknight's Bone-Vanguard and the shaman's Spirit Wolf. Taunting Bond is no longer offered to shamans and shadowknights. Pet info shows the new hold. Guard: `only_the_earth_elemental_taunts_and_undead_and_thrall_hold_weakly`.
+
 ## 0.417 (2026-12-14)
 
 - Duskhollow Fen is in the alpha (#464): about 45 groups live there now. Murk slimes, alligators and murkwatchers keep to the pools; mist-wraiths, pale marsh-lights, Vane's bog-stained men-at-arms, a cursed plate knight's night watch and weeping banshees haunt the drowned walls; Dawnwarden witch-hunters walk the causeways by day. The fen is a bog (`bog` in its region file): a group without a site needs only its own spot dry, not a dry ring among the pools.

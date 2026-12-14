@@ -549,7 +549,12 @@ impl Inventory {
     pub fn vault(&self, rules: &Rules) -> Vec<(Loc, Option<&Stack>)> {
         let n = Self::vault_size(rules);
         (0..n)
-            .map(|i| (Loc::Vault(i as u8), self.vault.get(i).and_then(|s| s.as_ref())))
+            .map(|i| {
+                (
+                    Loc::Vault(i as u8),
+                    self.vault.get(i).and_then(|s| s.as_ref()),
+                )
+            })
             .collect()
     }
 
@@ -572,7 +577,10 @@ impl Inventory {
         let n = rules.economy.bank.shared_chest_slots as usize;
         self.heirloom = vec![None; n];
         for (i, s) in cells.into_iter().take(n).enumerate() {
-            self.heirloom[i] = s.map(|s| Stack { id: self.new_id(), ..s });
+            self.heirloom[i] = s.map(|s| Stack {
+                id: self.new_id(),
+                ..s
+            });
         }
     }
 
@@ -596,9 +604,7 @@ impl Inventory {
                 .map(|(i, s)| (Loc::BagSlot(i as u8), s.as_ref())),
         );
         all.extend(self.cells());
-        all.extend(
-            (self.vault.iter().enumerate()).map(|(i, s)| (Loc::Vault(i as u8), s.as_ref())),
-        );
+        all.extend((self.vault.iter().enumerate()).map(|(i, s)| (Loc::Vault(i as u8), s.as_ref())));
         all.extend(
             (self.heirloom.iter().enumerate()).map(|(i, s)| (Loc::Heirloom(i as u8), s.as_ref())),
         );
