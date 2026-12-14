@@ -3,8 +3,8 @@
     "eye_brighter_stops": 0.75,
     "lights": {
       "torch": {"color": [130, 196, 209], "strength": 1.8, "reach_m": 9.5},
-      "brazier": {"color": [248, 173, 90], "strength": 2.5, "reach_m": 10.5},
-      "fire": {"color": [216, 173, 111], "strength": 3.0, "reach_m": 10}
+      "brazier": {"color": [148, 193, 205], "strength": 1.65, "reach_m": 9.0},
+      "fire": {"color": [165, 201, 206], "strength": 1.9, "reach_m": 9}
     },
     "dressing": {
       "torch": "crypt_lantern",

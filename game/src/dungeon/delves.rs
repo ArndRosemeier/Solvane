@@ -18,6 +18,14 @@ use std::sync::Arc;
 
 mod ship;
 
+/// Keep floor dressing out of constructed decks, including the tapered ends.
+/// Bound the actual collision slabs, never a second hand-drawn footprint.
+pub(super) fn reserve_deck(plan: &DelvePlan, clear: &mut Vec<(Vec3, f32)>) {
+    let mut deck = Vec::new();
+    ship::deck_support(plan, &mut deck);
+    clear.extend(deck.into_iter().map(|(p, half)| (p.position, half.length() + 0.2)));
+}
+
 const IRON: [u8; 3] = [69, 65, 58];
 const BRASS: [u8; 3] = [224, 168, 62];
 const RAISE_OPEN_M: f32 = 3.25;
@@ -1137,16 +1145,18 @@ mod tests {
         })
     }
 
-    fn single_delve(id: &str) -> Arc<Warren> {
+    fn delve_sites() -> Vec<solvane_areas::dungeon::DelveSpec> {
         let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
         let bytes = std::fs::read(data.join("world/veridia/delves.json")).unwrap();
         #[derive(serde::Deserialize)]
         struct Book {
             sites: Vec<solvane_areas::dungeon::DelveSpec>,
         }
-        let book: Book = serde_json::from_slice(&bytes).unwrap();
-        let spec = book
-            .sites
+        serde_json::from_slice::<Book>(&bytes).unwrap().sites
+    }
+
+    fn single_delve(id: &str) -> Arc<Warren> {
+        let spec = delve_sites()
             .into_iter()
             .find(|s| s.id == id)
             .unwrap_or_else(|| panic!("missing delve {id}"));
@@ -1394,7 +1404,18 @@ mod tests {
             "cantilevered overhang must physically block Character::climbs from regaining upper lip (peak_y={peak_y:.2}, y_upper={y_upper:.2})"
         );
 
-        // 2. Full-width Architecture::stair ascent proof in headless Engine World.
+        check_boarding_flight(stair);
+    }
+
+    #[test]
+    fn ship_burial_boarding_and_retreat() {
+        let tomb = single_delve("old_mariners_barrow_delve");
+        check_boarding_flight(&tomb.delve().unwrap().stairs[0]);
+    }
+
+    // Exercise the same physical treads in both directions with a normal character.
+    fn check_boarding_flight(stair: &StairFlight) {
+        const DT: f32 = 1.0 / 60.0;
         let mut stair_world = World::new();
         let (ss, sc) = stair.yaw_deg.to_radians().sin_cos();
         let up_dir = Vec3::new(ss, 0.0, sc);
@@ -1439,7 +1460,8 @@ mod tests {
         stair_world
             .add_character(climber, Character::default().climbs())
             .unwrap();
-        for _ in 0..160 {
+        let ticks = ((stair.run_m + 2.5) / (4.5 * DT)).ceil() as usize;
+        for _ in 0..ticks {
             stair_world.walk(climber, up_dir * 4.5).unwrap();
             stair_world.tick_physics(DT);
         }
@@ -1450,10 +1472,18 @@ mod tests {
             .truncate();
         assert!(
             (top_feet.y - stair.top_at[1]).abs() < 0.12,
-            "character must walk smoothly up Korrath stair to top landing {:.2}, got {:.2}",
+            "character must walk smoothly up the stair to top landing {:.2}, got {:.2}",
             stair.top_at[1],
             top_feet.y
         );
+        assert!(stair_world.character(climber).is_some_and(|s| s.grounded));
+        for _ in 0..ticks + 10 {
+            stair_world.walk(climber, -up_dir * 4.5).unwrap();
+            stair_world.tick_physics(DT);
+        }
+        let back = stair_world.world_transform(climber).unwrap().w_axis.truncate();
+        assert!((back.y - stair.bottom_at[1]).abs() < 0.12, "retreat: {back:?}");
+        assert!((back - Vec3::from_array(stair.bottom_at)).dot(up_dir) < -0.5);
         assert!(stair_world.character(climber).is_some_and(|s| s.grounded));
     }
 
@@ -1794,21 +1824,22 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "slow: loads real Veridia continent and verifies all 3 delves on live terrain"]
+    fn ship_burial_dressing_resolves() {
+        verify_delve_dressing_props("old_mariners_barrow_delve");
+    }
+
+    #[test]
+    #[ignore = "slow: loads real Veridia continent and verifies delves on live terrain"]
     fn real_map_delves_survey() {
         let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
         let area = crate::land::game_area().unwrap();
         let land = crate::land::game_continent(&data, area, 8.0).unwrap();
-        for id in [
-            "amber_weir_cistern",
-            "korrath_basalt_sump",
-            "ash_censer_reliquary",
-        ] {
-            let w = land
-                .dungeons
-                .iter()
-                .find(|w| w.id() == id)
-                .unwrap_or_else(|| panic!("{id} loaded on Veridia"));
+        let sites = delve_sites();
+        assert!(!sites.is_empty());
+        for site in sites {
+            let id = site.id.as_str();
+            let w = land.dungeons.iter().find(|w| w.id() == id)
+                .unwrap_or_else(|| panic!("{id} missing on Veridia"));
             let plan = w.delve().expect("delve plan");
             let errs = solvane_areas::dungeon::validate_geometry(w, plan, |x, z| {
                 w.shape_height(x, z, land.height(x, z))

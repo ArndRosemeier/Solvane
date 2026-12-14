@@ -1003,6 +1003,9 @@ mod tests {
         let mut h = reload(&start);
         let visitor = h.join("Ash", plan.rooms[plan.graph.entrance].center, gate.yaw_deg);
         let sailor = h.join("Bea", plan.rooms[plan.graph.goal].center, 0.);
+        let floor = crate::world_map::Floor::at(&h, outside, Some(&tomb), false).unwrap();
+        assert!(floor.shows(cache.at) && floor.shows(lever));
+        assert!(!floor.shows([cache.at[0], cache.at[1] + 14., cache.at[2]]));
         let unit = h.players[&visitor].unit;
         assert!(h.fight.sees(unit, h.players[&sailor].unit));
         assert!(tomb.clear_line(
@@ -1034,6 +1037,18 @@ mod tests {
         h.apply_intent(visitor, claim.clone());
         assert!(carried_key(&h.players[&visitor].inventory, reward).is_none());
 
+        // Wipe on deck. Releasing both players must preserve world progress.
+        for who in [visitor, sailor] {
+            h.set_home(who, outside);
+            h.apply_intent(who, Intent::Cheat(crate::intent::Cheat::Die));
+            assert!(h.players[&who].dead_since.is_some());
+        }
+        for who in [visitor, sailor] {
+            h.apply_intent(who, Intent::Release);
+            assert_eq!(h.players[&who].feet, outside);
+        }
+        assert_eq!(h.route_steer(unit, outside, inside), inside);
+        assert!(h.mechanism_open(&cache.id));
         let snap = Publisher::new().snapshot(&h, 0.);
         let mut late =
             Host::from_snapshot(h.rules, OpenGround, "Keep", vec![], None, &snap, visitor).unwrap();

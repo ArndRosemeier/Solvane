@@ -35,7 +35,7 @@ pub(super) fn prepare(
         ..SurfaceMaterial::METAL
     });
     art.glass.set_surface_material(SurfaceMaterial {
-        emission: 3.2,
+        emission: 1.8,
         ..SurfaceMaterial::GLOWING
     });
     art.bronze.append_translated(&art.glass, Vec3::ZERO)?;
@@ -46,8 +46,8 @@ pub(super) fn prepare(
             Lamp::point(
                 place.to_matrix().transform_point3(p),
                 rgb(255, 164, 73),
-                2.4,
-                6.,
+                1.65,
+                4.2,
             )
             .flicker(0.13)
             .shadows(false),
@@ -135,7 +135,7 @@ impl Rail {
 }
 
 fn brass() -> Color {
-    rgb(207, 151, 79)
+    rgb(228, 199, 144)
 }
 
 fn tar() -> Color {
@@ -160,7 +160,7 @@ impl Ship {
         ship.prow(starboard[0].foot(0.))?;
         let shelf = &starboard[1];
         for i in 0..3 {
-            let at = shelf.foot(0.1 + i as f32 * 0.145) + Vec3::Y * (shelf.half.y * 2.);
+            let at = shelf.foot(0.06 + i as f32 * 0.31) + Vec3::Y * (shelf.half.y * 2.);
             ship.lantern(at, i)?;
         }
 
@@ -192,7 +192,7 @@ impl Ship {
             let w = (port.foot(1.).z - port.foot(0.).z) / n as f32;
             let mid = (a + b) * 0.5;
             let tone = ((i * 17 + 3) % 13) as f32 / 13.;
-            let color = rgb(149, 139, 131).lerp(rgb(227, 210, 192), tone);
+            let color = rgb(139, 151, 160).lerp(rgb(210, 224, 223), tone);
             self.oak.add_box(
                 mid + Vec3::Y * (BOARD_TOP - 0.18),
                 [length, 0.36, w - 0.009],
@@ -367,7 +367,7 @@ impl Ship {
                 (-0.38, 1.54),
             ] {
                 let next = at(u, y);
-                beam(&mut self.bronze, last, next, 0.03, brass())?;
+                beam(&mut self.bronze, last, next, 0.054, rgb(246, 232, 198))?;
                 last = next;
             }
         }
@@ -450,6 +450,8 @@ mod tests {
         assert!(min.z < -8.4 && max.z > 8.4 && max.y > 3.);
         let mut slabs = vec![];
         deck_support(plan, &mut slabs);
+        let mut clear = vec![];
+        super::super::reserve_deck(plan, &mut clear);
         let pose = place.to_matrix();
         for n in -16..=16 {
             for x in [-2., 0., 2.] {
@@ -459,6 +461,7 @@ mod tests {
                     d.x < h.x && (d.y - h.y).abs() < 0.001 && d.z < h.z + 0.001
                 }));
                 assert!(!rails.iter().any(|b| b.contains(p.to_array(), 0.15)));
+                assert!(clear.iter().any(|(c, r)| c.distance(p) < *r));
             }
         }
         for p in ship.votives {
