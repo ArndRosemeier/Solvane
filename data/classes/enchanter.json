@@ -354,7 +354,11 @@
     },
     {
       "id": "alacrity",
-      "requires": [{ "if": "pet_present" }],
+      "requires": [
+        {
+          "if": "pet_present"
+        }
+      ],
       "name": "Alacrity (Haste)",
       "level": 24,
       "costs": [
@@ -401,8 +405,25 @@
       ],
       "cast": 1.8,
       "spell": true,
-      "effects": {},
-      "sim_unsupported": "needs allies or a second mob; the 1v1 simulator has neither"
+      "effects": {
+        "statuses": [
+          {
+            "id": "dire_charm",
+            "duration": 90,
+            "tags": [
+              "charm"
+            ],
+            "cc": "charm"
+          }
+        ]
+      },
+      "sim_unsupported": "needs allies or a second mob; the 1v1 simulator has neither",
+      "range": 24,
+      "requires": [
+        {
+          "if": "pet_absent"
+        }
+      ]
     },
     {
       "id": "racial_illusion",

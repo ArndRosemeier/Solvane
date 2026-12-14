@@ -1991,7 +1991,9 @@ impl Host {
                 // walk home. Otherwise, when the leash releases, an idle
                 // guard walks back to its last fight position.
                 let own_way = m.returning
-                    || (!u.engaged() && (m.life.is_some() || self.patrols.contains_key(&m.camp)));
+                    || (!u.engaged()
+                        && !u.charmed()
+                        && (m.life.is_some() || self.patrols.contains_key(&m.camp)));
                 // Held back until the fight's place is well ahead (the far
                 // side of a fence): the body leads, so nothing fights
                 // through what it cannot walk through.
@@ -2042,7 +2044,8 @@ impl Host {
             });
         }
         let speed = self.fight.speed(unit).max(0.5);
-        let stroll = if u.engaged() {
+        // A charmed mob goes where the fight puts it (beside its charmer).
+        let stroll = if u.engaged() || u.charmed() {
             None
         } else {
             self.life_walk(m).or_else(|| self.patrol_walk(m, speed))
@@ -2096,7 +2099,7 @@ impl Host {
             _ if self.routes.active(unit) && d > 0.1 => yaw_to(m.feet, want),
             Some(t) if u.engaged() => yaw_to(m.feet, self.fight.unit(t).pos()),
             _ if d > 0.2 => yaw_to(m.feet, want),
-            _ if !u.engaged() && !m.returning => m.home_yaw,
+            _ if !u.engaged() && !m.returning && !u.charmed() => m.home_yaw,
             _ => m.yaw_deg,
         };
         let yaw = face(m);
@@ -2172,7 +2175,8 @@ impl Host {
         let mut sighted = vec![];
         for m in self.mobs.values() {
             let u = self.fight.unit(m.unit);
-            if !u.alive() || u.engaged() || m.returning || m.gone || m.wild.is_some() {
+            if !u.alive() || u.engaged() || m.returning || m.gone || m.wild.is_some() || u.charmed()
+            {
                 continue;
             }
             for (who, pu, level) in &players {
@@ -2209,13 +2213,15 @@ impl Host {
         // camp may span a sealed vault and the guards outside its door.
         for m in self.mobs.values() {
             let u = self.fight.unit(m.unit);
-            if u.alive() && u.engaged() && !m.returning {
+            if u.alive() && u.engaged() && !m.returning && !u.charmed() {
                 if let Some(t) = u.target() {
                     pulls.push((m.unit, t));
                 }
             }
         }
         let link = self.rules.ai.social.link_radius;
+        let calm = link * self.rules.ai.social.pacified_link;
+        let pacified = |u: UnitId| self.fight.has_tag(u, "pacified");
         let mut out = vec![];
         for (mob, who) in pulls {
             if !self.fight.unit(mob).engaged() {
@@ -2234,6 +2240,7 @@ impl Host {
                     || o.returning
                     || o.gone
                     || o.wild.is_some()
+                    || ou.charmed()
                 {
                     continue;
                 }
@@ -2241,7 +2248,10 @@ impl Host {
                 if !camp && o.creature != me.creature {
                     continue;
                 }
-                let linked = if me.underground || o.underground {
+                let linked = if pacified(mob) || pacified(o.unit) {
+                    // Calmed (Pacify, Harmony): only a close neighbour joins in.
+                    self.fight.distance(mob, o.unit) <= calm && self.fight.sees(mob, o.unit)
+                } else if me.underground || o.underground {
                     self.fight.distance(mob, o.unit) <= link && self.fight.sees(mob, o.unit)
                 } else {
                     camp || flat(o.feet, me.feet) <= link
@@ -2272,7 +2282,7 @@ impl Host {
                     m.returning = false;
                 }
             }
-            if !u.alive() || !u.engaged() || m.returning {
+            if !u.alive() || !u.engaged() || m.returning || u.charmed() {
                 continue;
             }
             let far = flat(m.feet, m.home) > l.outdoor;
@@ -3268,6 +3278,36 @@ mod tests {
                 h.report_mob(u, f, false);
             }
         }
+    }
+
+    #[test]
+    fn a_charmed_scout_follows_its_charmer_and_leaves_its_camp_calm() {
+        let mut h = host();
+        let me = h
+            .join_as("Ava", Kit::new("enchanter", "human", 30), [0., 0., 0.], 0.)
+            .unwrap();
+        let unit = h.player(me).unwrap().unit;
+        let scout = h.spawn_mob("redjaw_scout", 20, [0., 0., 22.], 180., 0, 0).unwrap();
+        let mate = h.spawn_mob("redjaw_scout", 20, [3., 0., 23.], 180., 0, 0).unwrap();
+        let dt = 1.0 / TICK_HZ;
+        h.apply_intent(me, Intent::Target(Some(scout as u32)));
+        h.apply_intent(me, Intent::UseAbility("dire_charm".into()));
+        for _ in 0..60 {
+            h.tick();
+            carry_out(&mut h, dt);
+        }
+        let ev: Vec<_> = h.take_events().into_iter().map(|e| format!("{:?}", e.event)).collect();
+        assert!(h.fight().unit(scout).charmed(), "the charm takes hold: {ev:?}");
+        assert_eq!(h.fight().pet_of(unit), Some(scout));
+        assert!(!h.fight().unit(mate).engaged(), "a charm that lands pulls nobody: {ev:?}");
+        // It walks to its charmer's side, and no leash takes it home.
+        for _ in 0..(8.0 * TICK_HZ) as usize {
+            h.tick();
+            carry_out(&mut h, dt);
+        }
+        let d = flat(h.mob(scout).unwrap().feet, [0., 0., 0.]);
+        assert!(d < 4.0, "beside its charmer: {d} m");
+        assert!(!h.mob(scout).unwrap().returning);
     }
 
     #[test]

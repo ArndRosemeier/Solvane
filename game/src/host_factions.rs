@@ -245,7 +245,7 @@ impl Host {
             .filter_map(|m| {
                 let w = self.camps.get(m.camp)?.watch?;
                 let u = self.fight.unit(m.unit);
-                (u.alive() && !u.engaged() && !m.returning && !m.gone)
+                (u.alive() && !u.engaged() && !u.charmed() && !m.returning && !m.gone)
                     .then_some((m.unit, m.feet, w))
             })
             .collect();
@@ -259,6 +259,7 @@ impl Host {
                         && !o.gone
                         && !o.returning
                         && ou.alive()
+                        && !ou.charmed()
                         && inside(o.feet)
                         && flat(o.feet, at) <= sight
                         && self.fight.foes(g, o.unit)
@@ -292,6 +293,8 @@ impl Host {
                     && !m.returning
                     && !m.gone
                     && self.fight.unit(m.unit).alive()
+                    // A charmed mob is its charmer's pet: no feud of its own.
+                    && !self.fight.unit(m.unit).charmed()
             })
             .map(|m| {
                 (

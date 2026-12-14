@@ -328,8 +328,29 @@
       ],
       "cast": 1.5,
       "spell": true,
-      "effects": {},
-      "sim_unsupported": "needs allies or a second mob; the 1v1 simulator has neither"
+      "effects": {
+        "statuses": [
+          {
+            "id": "dominate_hollowed",
+            "duration": 90,
+            "tags": [
+              "charm"
+            ],
+            "cc": "charm"
+          }
+        ]
+      },
+      "sim_unsupported": "needs allies or a second mob; the 1v1 simulator has neither",
+      "range": 24,
+      "requires": [
+        {
+          "if": "pet_absent"
+        },
+        {
+          "if": "target_has",
+          "tag": "undead"
+        }
+      ]
     },
     {
       "id": "mana_twitch",
@@ -344,8 +365,18 @@
       ],
       "cast": 1.2,
       "spell": true,
-      "effects": {},
-      "sim_unsupported": "needs allies or a second mob; the 1v1 simulator has neither"
+      "effects": {
+        "resources": [
+          {
+            "resource": "mana",
+            "on": "target",
+            "pct_of_max": 0.1
+          }
+        ]
+      },
+      "sim_unsupported": "needs allies or a second mob; the 1v1 simulator has neither",
+      "target": "ally",
+      "range": 30
     },
     {
       "id": "summon_remains",

@@ -41,6 +41,9 @@ pub struct UnitMirror {
     pub owner: Option<UnitId>,
     #[serde(rename = "pet", default, skip_serializing_if = "Option::is_none")]
     pub pet: Option<UnitId>,
+    /// A mob charmed by its owner: it fights on the owner's side.
+    #[serde(rename = "ch", default, skip_serializing_if = "is_false")]
+    pub charmed: bool,
     #[serde(rename = "ps", default, skip_serializing_if = "is_defensive")]
     pub pet_stance: PetStance,
     #[serde(rename = "stay", default, skip_serializing_if = "is_false")]
@@ -177,6 +180,7 @@ impl Fight<'_> {
             meditating: u.meditating,
             owner: u.owner,
             pet: u.pet,
+            charmed: u.charmed.is_some(),
             pet_stance: u.orders.stance(),
             pet_staying: u.orders.staying(),
             cast: u.cast.as_ref().map(|c| CastMirror {
@@ -345,6 +349,28 @@ impl Fight<'_> {
         u.meditating = m.meditating;
         u.owner = m.owner;
         u.pet = m.pet;
+        let owner_side = m
+            .owner
+            .and_then(|o| self.units.get(o))
+            .map(|o| (o.side, o.team));
+        let u = &mut self.units[id];
+        match (m.charmed, u.charmed, owner_side) {
+            (true, None, Some((side, team))) => {
+                u.charmed = Some(super::Charmed {
+                    side: u.side,
+                    team: u.team,
+                    check_at: f32::INFINITY,
+                });
+                u.side = side;
+                u.team = team;
+            }
+            (false, Some(c), _) => {
+                u.charmed = None;
+                u.side = c.side;
+                u.team = c.team;
+            }
+            _ => {}
+        }
         u.orders = PetOrders::mirrored(m.pet_stance, m.pet_staying);
         u.cast = cast;
         u.statuses = statuses;

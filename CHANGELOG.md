@@ -2,6 +2,13 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.390 (2026-12-14)
+
+- Ten class abilities that said "Not in the game yet" now work. Charms: Siren's Soliloquy (Bard), Befriend Wildkin (Druid, beasts and plants), Dire Charm (Enchanter) and Dominate Hollowed (Necromancer, undead) turn a mob into your pet until the charm runs out or breaks. A broken charm turns the mob on you. You need to be without a pet to charm, and bosses still cannot be charmed.
+- Kelin's Lullaby mesmerizes up to three foes already fighting within 10 m of the Bard. Cassindra's Mana Chorus is a song that gives nearby allies mana and endurance every 3 s. Mana Twitch lets a Necromancer give 10% of their mana to a friend.
+- Pacify (Cleric) and Harmony of the Wild (Druid, Ranger) calm foes without starting a fight. A calmed mob only calls kin, or answers their call, within about 2 m, so you can pull one mob out of a pack. Harmony calms every foe within 10 m of its target.
+- Area spells now really hit several foes. Before, they only hit the target. They catch other foes near the target that are already fighting, up to the spell's limit, and still pass over mesmerized foes. An area spell never pulls a camp nobody is fighting.
+
 ## 0.389 (2026-12-14)
 
 - Choose Story, Normal, Veteran, Hard or Legend at character creation or from Escape outside combat. Normal keeps the previous balance. Tougher modes increase enemy health and damage and slow recovery.

@@ -620,6 +620,9 @@ pub struct Effects {
     /// Raises a fallen player (the world carries it out: the fight only
     /// casts it).
     pub resurrect: Option<ResurrectFx>,
+    /// A calming spell (Pacify, Harmony): it lands on a foe without
+    /// starting a fight with it.
+    pub quiet: bool,
 }
 
 /// A resurrection: a fallen player within `range` metres who has not yet
@@ -811,6 +814,10 @@ pub struct Aoe {
     /// spell never breaks an Enchanter's Mez by accident.
     #[serde(default)]
     pub hits_mezzed: bool,
+    /// Also reaches foes not yet in a fight (a calming spell). Off by
+    /// default, so a blast never pulls a camp nobody meant to fight.
+    #[serde(default)]
+    pub unengaged: bool,
 }
 
 impl Ability {
