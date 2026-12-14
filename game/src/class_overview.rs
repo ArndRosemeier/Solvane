@@ -515,7 +515,7 @@ impl ClassOverview {
 
         // ---- the one level slider, and the gear the numbers assume
         let mut lv = self.level.clamp(1.0, cap as f32);
-        let slider = Rect::from_min_size(pos2(x0 + 50.0, top), vec2(400.0, 36.0));
+        let slider = Rect::from_min_size(pos2(x0 + 50.0, top), vec2(340.0, 36.0));
         if ui.slider(
             "co-level",
             slider,
@@ -545,7 +545,7 @@ impl ClassOverview {
         let names: Vec<&str> = GEAR.iter().map(|g| g.1).collect();
         let mut gear = self.gear;
         let gear_rect =
-            Rect::from_min_size(pos2(slider.max.x + 70.0, top + 2.0), vec2(270.0, 34.0));
+            Rect::from_min_size(pos2(slider.max.x + 70.0, top + 2.0), vec2(320.0, 34.0));
         if ui.choice("co-gear", gear_rect, &names, &mut gear) {
             self.gear = gear;
             self.shown = None;
@@ -561,7 +561,7 @@ impl ClassOverview {
             self.details = None;
         }
         ui.label(
-            pos2(gear_rect.min.x, top + 46.0),
+            pos2(x0, top + 46.0),
             Align2::LEFT_TOP,
             &format!(
                 "{people} {}: a kit picked for the calling at item level {level}, {} difficulty",
