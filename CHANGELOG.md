@@ -2,12 +2,19 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.390 (2026-12-14)
+## 0.391 (2026-12-14)
 
 - Sitting (`/sit` or the meditation beads) now makes health, mana, ki and endurance recover 50% faster out of combat. It used to be much faster for reserves only. On Hard, a sitting caster refills mana from empty in about 3 minutes and from 60% in under 20 seconds. Hard recovery goes from 40% to 57% of Normal to fit that.
 - The class overview has a Rest section with standing and sitting times. It also lets you pick a difficulty and starts on the one chosen for the character.
 - Fixed better gear showing a lower attack power in the class overview. It now shows a kit picked for the calling, so every grade is worth more than the one below it.
 - The inventory has a Class overview button that opens the same window, at your level and difficulty.
+
+## 0.390 (2026-12-14)
+
+- Ten class abilities that said "Not in the game yet" now work. Charms: Siren's Soliloquy (Bard), Befriend Wildkin (Druid, beasts and plants), Dire Charm (Enchanter) and Dominate Hollowed (Necromancer, undead) turn a mob into your pet until the charm runs out or breaks. A broken charm turns the mob on you. You need to be without a pet to charm, and bosses still cannot be charmed.
+- Kelin's Lullaby mesmerizes up to three foes already fighting within 10 m of the Bard. Cassindra's Mana Chorus is a song that gives nearby allies mana and endurance every 3 s. Mana Twitch lets a Necromancer give 10% of their mana to a friend.
+- Pacify (Cleric) and Harmony of the Wild (Druid, Ranger) calm foes without starting a fight. A calmed mob only calls kin, or answers their call, within about 2 m, so you can pull one mob out of a pack. Harmony calms every foe within 10 m of its target.
+- Area spells now really hit several foes. Before, they only hit the target. They catch other foes near the target that are already fighting, up to the spell's limit, and still pass over mesmerized foes. An area spell never pulls a camp nobody is fighting.
 
 ## 0.389 (2026-12-14)
 

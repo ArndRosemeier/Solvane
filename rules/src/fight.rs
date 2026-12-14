@@ -39,6 +39,8 @@ pub use pet_orders::{PetCommand, PetStance};
 
 #[cfg(test)]
 mod pet_tests;
+#[cfg(test)]
+mod world_only_tests;
 
 pub type UnitId = usize;
 
@@ -257,6 +259,15 @@ enum Swings {
     On,
 }
 
+/// What a charm took from a mob, given back when it breaks.
+#[derive(Debug, Clone, Copy)]
+struct Charmed {
+    side: Side,
+    team: u16,
+    /// When the next break roll comes (`combat.cc.charm_check`).
+    check_at: f32,
+}
+
 #[derive(Debug, Clone)]
 pub struct Unit {
     sheet: Sheet,
@@ -285,6 +296,9 @@ pub struct Unit {
     pet: Option<UnitId>,
     /// The pet template it was summoned from (`pets` in `mobs.json`).
     pet_kind: Option<String>,
+    /// A charmed mob's own side and team while it fights for its charmer.
+    /// Mutate only via Fight::charm and Fight::free_charmed (guests mirror the host).
+    charmed: Option<Charmed>,
     alive: bool,
     events: BTreeMap<u8, f32>,
     idle_until: f32,
@@ -437,6 +451,10 @@ impl Unit {
     /// The pet template a summoned pet was made from.
     pub fn pet_kind(&self) -> Option<&str> {
         self.pet_kind.as_deref()
+    }
+    /// A mob fighting for the player who charmed it (its owner).
+    pub fn charmed(&self) -> bool {
+        self.charmed.is_some()
     }
     /// The ability being cast, its target, and the seconds done and in all.
     pub fn cast_bar(&self, now: f32) -> Option<(&Ability, UnitId, f32, f32)> {
@@ -898,7 +916,18 @@ impl<'r> Fight<'r> {
     // summon, on the other hand, must leave combat immediately.
     fn mark_dead(&mut self, id: UnitId) {
         if let Some(pet) = self.units[id].pet.take() {
-            self.lay_dead(pet);
+            self.dismiss_pet(pet);
+        }
+        // A charmed mob dies as what it was: a mob (its corpse, its loot).
+        if let Some(c) = self.units[id].charmed.take() {
+            self.units[id].side = c.side;
+            self.units[id].team = c.team;
+            if let Some(o) = self.units[id].owner.take() {
+                if self.units[o].pet == Some(id) {
+                    self.units[o].pet = None;
+                    self.refresh_pet_boon(o);
+                }
+            }
         }
         if let Some(owner) = self.units[id].owner {
             if self.units[owner].pet == Some(id) {
@@ -999,6 +1028,7 @@ impl<'r> Fight<'r> {
             orders: Default::default(),
             pet: None,
             pet_kind: None,
+            charmed: None,
             alive: true,
             events: BTreeMap::new(),
             idle_until: 0.0,
@@ -1386,18 +1416,23 @@ impl<'r> Fight<'r> {
     }
 
     pub fn distance(&self, a: UnitId, b: UnitId) -> f32 {
-        let (pa, pb) = (self.units[a].pos, self.units[b].pos);
-        match &self.space {
-            None => (pa[0] - pb[0]).abs(),
-            Some(s) => s.distance(pa, pb),
-        }
+        self.space_distance(self.units[a].pos, self.units[b].pos)
     }
 
     /// Whether `a` sees `b` (always on the line).
     pub fn sees(&self, a: UnitId, b: UnitId) -> bool {
-        self.space
-            .as_ref()
-            .is_none_or(|s| s.sees(self.units[a].pos, self.units[b].pos))
+        self.space_sees(self.units[a].pos, self.units[b].pos)
+    }
+
+    fn space_distance(&self, a: Pos, b: Pos) -> f32 {
+        match &self.space {
+            None => (a[0] - b[0]).abs(),
+            Some(s) => s.distance(a, b),
+        }
+    }
+
+    fn space_sees(&self, a: Pos, b: Pos) -> bool {
+        self.space.as_ref().is_none_or(|s| s.sees(a, b))
     }
 
     /// The direction from `a` to `b` over the ground (x and z), unit length;
@@ -1701,7 +1736,8 @@ impl<'r> Fight<'r> {
             TargetKind::Enemy => self.foe_target(user, target.or(u.target))
                 .ok_or(Refused::NoTarget)?,
         };
-        if let Some(why) = &ab.sim_unsupported {
+        // The simulator's line (no space) cannot carry these out; the world can.
+        if let (Some(why), None) = (&ab.sim_unsupported, &self.space) {
             return Err(Refused::Unsupported(why.clone()));
         }
         if !u.alive {
@@ -1867,6 +1903,12 @@ impl<'r> Fight<'r> {
             if hits > 0 && !caster.statuses.is_empty() {
                 self.apply_effects(user, user, &caster, ctx);
             }
+        } else if let Some(area) = ab
+            .aoe
+            .as_ref()
+            .filter(|_| self.units[user].side == Side::Players)
+        {
+            self.land_area(user, ab, target, &area.clone(), ctx);
         } else {
             self.land_ability(user, ab, target, ctx);
         }
@@ -1878,8 +1920,61 @@ impl<'r> Fight<'r> {
         }
     }
 
+    /// A player's area ability: the whole ability on its target, then its
+    /// part for foes ([`area_part`]) on every other foe around the target
+    /// (around the user when it targets the user), up to the cap. Only foes
+    /// already in a fight are caught unless the area says `unengaged` (a
+    /// calming spell), so a blast never pulls a camp nobody meant to fight.
+    fn land_area(&mut self, user: UnitId, ab: &Ability, target: UnitId, area: &Aoe, ctx: Ctx) {
+        let cap = if area.targets == 0 {
+            self.rules.combat.aoe.target_cap
+        } else {
+            area.targets
+        };
+        let mut hits = 0;
+        if target == user {
+            // Self-centred: only the user's own share lands on the user.
+            self.land_part(user, ab, user, ctx, Part::Caster);
+        } else if self.land_part(user, ab, target, ctx, Part::Whole) {
+            hits += 1;
+        }
+        let centre = self.units[target].pos;
+        for id in 0..self.units.len() {
+            if hits >= cap {
+                break;
+            }
+            let u = &self.units[id];
+            let near = same_floor(centre, u.pos)
+                && self.space_distance(centre, u.pos) <= area.radius
+                && self.space_sees(centre, u.pos);
+            if id != target
+                && id != user
+                && u.alive
+                && near
+                && self.foes(user, id)
+                && !self.unnoticed(id)
+                && (u.engaged || area.unengaged)
+                && self.land_part(user, ab, id, ctx, Part::Area)
+            {
+                hits += 1;
+            }
+        }
+    }
+
     fn land_ability(&mut self, user: UnitId, ab: &Ability, target: UnitId, ctx: Ctx) -> bool {
-        if ab.aoe.as_ref().is_some_and(|a| !a.hits_mezzed)
+        self.land_part(user, ab, target, ctx, Part::Whole)
+    }
+
+    fn land_part(
+        &mut self,
+        user: UnitId,
+        ab: &Ability,
+        target: UnitId,
+        ctx: Ctx,
+        part: Part,
+    ) -> bool {
+        if part != Part::Caster
+            && ab.aoe.as_ref().is_some_and(|a| !a.hits_mezzed)
             && target != user
             && self.has_cc(target, Cc::Mez)
         {
@@ -1888,13 +1983,19 @@ impl<'r> Fight<'r> {
             return false;
         }
         let off = self.switch_is_on(user, &ab.effects);
-        self.apply_effects(user, target, &ab.effects, ctx_with_threat(ctx, &ab.effects));
+        let cut = |fx: &Effects| match part {
+            Part::Whole => fx.clone(),
+            Part::Area => area_part(fx),
+            Part::Caster => caster_part(fx),
+        };
+        let fx = cut(&ab.effects);
+        self.apply_effects(user, target, &fx, ctx_with_threat(ctx, &fx));
         if off {
             return true;
         }
         let extra = self.units[user].sheet.augments.get(&ab.id).cloned();
-        for fx in extra.iter().flatten() {
-            self.apply_effects(user, target, fx, ctx_with_threat(ctx, fx));
+        for fx in extra.iter().flatten().map(cut) {
+            self.apply_effects(user, target, &fx, ctx_with_threat(ctx, &fx));
         }
         true
     }
@@ -1924,6 +2025,7 @@ impl<'r> Fight<'r> {
         // A hostile act starts the fight between the two (a pull).
         if self.foes(target, user)
             && self.units[target].alive
+            && !fx.quiet
             && !fx_is_empty(fx)
             && (!self.units[target].engaged || !self.units[user].engaged)
         {
@@ -2258,7 +2360,7 @@ impl<'r> Fight<'r> {
     fn summon(&mut self, owner: UnitId, pet: &str) -> Result<UnitId, String> {
         let id = self.add_pet_mirror(owner, pet)?;
         if let Some(old) = self.pet_of(owner) {
-            self.lay_dead(old);
+            self.dismiss_pet(old);
         }
         self.units[id].engaged |= self.units[owner].engaged;
         self.units[owner].pet = Some(id);
@@ -2484,6 +2586,102 @@ impl<'r> Fight<'r> {
             status,
             from: user,
         });
+        if hostile && def.cc == Some(Cc::Charm) {
+            self.charm(user, holder);
+        }
+    }
+
+    /// `id` (a mob a charm just took hold of) fights for `owner` as its
+    /// pet until the charm ends ([`Fight::free_charmed`]). An earlier pet
+    /// goes: a summon is dismissed, a charmed mob is let go.
+    fn charm(&mut self, owner: UnitId, id: UnitId) {
+        if let Some(old) = self.pet_of(owner) {
+            self.dismiss_pet(old);
+        }
+        self.disengage(id);
+        let check_at = self.t + self.rules.combat.cc.charm_check;
+        let (side, team) = (self.units[owner].side, self.units[owner].team);
+        let u = &mut self.units[id];
+        u.charmed = Some(Charmed {
+            side: u.side,
+            team: u.team,
+            check_at,
+        });
+        u.side = side;
+        u.team = team;
+        u.owner = Some(owner);
+        u.orders = Default::default();
+        self.units[owner].pet = Some(id);
+        self.refresh_pet_boon(owner);
+        if self.units[owner].engaged {
+            self.join_combat(id);
+        }
+        self.choose_pet_target(owner, id);
+        let (who, name) = (
+            self.units[owner].sheet.name.clone(),
+            self.units[id].sheet.name.clone(),
+        );
+        self.say(|| format!("{name} now fights for {who}"));
+    }
+
+    /// A charm ends (its time ran out, it broke, its owner fell): the mob
+    /// is a foe again and, if its charmer still stands, turns on them.
+    fn free_charmed(&mut self, id: UnitId) {
+        let Some(c) = self.units[id].charmed.take() else {
+            return;
+        };
+        let owner = self.units[id].owner.take();
+        if let Some(o) = owner {
+            if self.units[o].pet == Some(id) {
+                self.units[o].pet = None;
+                self.refresh_pet_boon(o);
+            }
+        }
+        let u = &mut self.units[id];
+        u.statuses.retain(|s| s.def.cc != Some(Cc::Charm));
+        u.side = c.side;
+        u.team = c.team;
+        u.orders = Default::default();
+        self.disengage(id);
+        let name = self.units[id].sheet.name.clone();
+        self.say(|| format!("{name} breaks free"));
+        if let Some(o) = owner.filter(|o| self.units[*o].alive && self.units[id].alive) {
+            self.aggro(id, o);
+        }
+    }
+
+    /// A pet leaves its owner: a summon vanishes, a charmed mob is set free.
+    fn dismiss_pet(&mut self, pet: UnitId) {
+        if self.units[pet].charmed.is_some() {
+            self.free_charmed(pet);
+        } else {
+            self.lay_dead(pet);
+        }
+    }
+
+    /// Ends a charm now and then (`combat.cc.charm_check`, the charmer's
+    /// DEX holds it longer), and when its time is up.
+    fn check_charm(&mut self, id: UnitId) {
+        let Some(c) = self.units[id].charmed else {
+            return;
+        };
+        let rules = &self.rules.combat.cc;
+        let mut held = self.has_cc(id, Cc::Charm) && self.units[id].owner.is_some();
+        if held && self.t >= c.check_at {
+            let owner = self.units[id].owner.expect("checked above");
+            let hold = (self.units[owner].sheet.cc_duration
+                + self.attr_bonus(owner, Derived::CcDuration))
+            .clamp(0.0, 1.0);
+            let chance = rules.charm_break_chance * (1.0 - hold);
+            let next = self.t + rules.charm_check;
+            if let Some(cm) = &mut self.units[id].charmed {
+                cm.check_at = next;
+            }
+            held = !self.rng.chance(chance);
+        }
+        if !held {
+            self.free_charmed(id);
+        }
     }
 
     // -----------------------------------------------------------------------
@@ -3090,6 +3288,7 @@ impl<'r> Fight<'r> {
         if before != self.units[id].statuses.len() {
             self.say(|| "a status fades".to_string());
         }
+        self.check_charm(id);
     }
 
     /// Full immediately before upkeep counts as recovered. A sustained song
@@ -3586,6 +3785,53 @@ fn ctx_with_threat(ctx: Ctx, fx: &Effects) -> Ctx {
 
 /// What of a pulse's effects can happen without a target: everything that
 /// lands on the user or its friends.
+/// The part of an area ability that lands on each foe it catches: the
+/// user's own share (a heal on the user, a pool gain, a summon, cooldowns,
+/// a charge) comes once, with the main target.
+fn area_part(fx: &Effects) -> Effects {
+    Effects {
+        damage: fx.damage.clone(),
+        heal: fx.heal.clone().filter(|h| h.on == Who::Target),
+        statuses: fx
+            .statuses
+            .iter()
+            .filter(|s| s.on == Who::Target)
+            .cloned()
+            .collect(),
+        resources: fx
+            .resources
+            .iter()
+            .filter(|r| r.on == Who::Target)
+            .cloned()
+            .collect(),
+        threat: fx.threat.clone(),
+        interrupt: fx.interrupt,
+        movement: fx.movement.as_ref().map(|m| MovementFx {
+            self_move: 0.0,
+            behind_target: false,
+            ..m.clone()
+        }),
+        cleanse: fx.cleanse.clone().filter(|c| c.on == Who::Target),
+        quiet: fx.quiet,
+        ..Effects::default()
+    }
+}
+
+/// Everything but [`area_part`]: what a self-centred area ability does to its user.
+fn caster_part(fx: &Effects) -> Effects {
+    let mut f = without_target(fx);
+    f.damage = None;
+    f
+}
+
+/// Which share of an ability lands ([`Fight::land_part`]).
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Part {
+    Whole,
+    Area,
+    Caster,
+}
+
 fn without_target(fx: &Effects) -> Effects {
     let mut f = fx.clone();
     f.damage = None;

@@ -325,8 +325,34 @@
       "cast": 1.5,
       "range": 26,
       "spell": true,
-      "effects": {},
-      "sim_unsupported": "pulling tool for packs; a 1v1 fight starts engaged"
+      "effects": {
+        "quiet": true,
+        "statuses": [
+          {
+            "id": "pacified",
+            "duration": 45,
+            "tags": [
+              "pacified"
+            ]
+          }
+        ]
+      },
+      "sim_unsupported": "pulling tool for packs; a 1v1 fight starts engaged",
+      "requires": [
+        {
+          "if": "any",
+          "of": [
+            {
+              "if": "target_has",
+              "tag": "humanoid"
+            },
+            {
+              "if": "target_has",
+              "tag": "undead"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "purify_affliction",
@@ -405,9 +431,14 @@
             "id": "divine_aura",
             "on": "self",
             "duration": 10,
-            "tags": ["divine_aura"],
+            "tags": [
+              "divine_aura"
+            ],
             "mods": [
-              {"stat": "regen_pct", "value": -1.0},
+              {
+                "stat": "regen_pct",
+                "value": -1.0
+              },
               {
                 "stat": "damage_taken_pct",
                 "value": -1.0
@@ -416,7 +447,12 @@
           }
         ]
       },
-      "requires": [{"if": "self_lacks", "tag": "divine_aura"}],
+      "requires": [
+        {
+          "if": "self_lacks",
+          "tag": "divine_aura"
+        }
+      ],
       "note": "Your reserves stop their natural recovery while the aura shields you."
     },
     {
