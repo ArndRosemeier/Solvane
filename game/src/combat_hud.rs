@@ -213,6 +213,8 @@ pub struct CombatHud {
     pub items: Option<crate::items_look::ItemLooks>,
     /// HUD parts that hide out of combat (`data/ui.json` hud.hide_out_of_combat).
     pub hide_out_of_combat: Vec<String>,
+    /// The row of debuffs under the target frame (`data/ui.json` `target_debuffs`).
+    target_debuffs: solvane_rules::endgame::TargetDebuffs,
 }
 
 /// The HUD parts of `data/ui.json` that hide out of combat.
@@ -236,7 +238,11 @@ pub fn party_row(i: usize) -> Rect {
 }
 
 impl CombatHud {
-    pub fn load(ui_dir: &Path, looks: &crate::encounters::CreatureLooks) -> EngineResult<Self> {
+    pub fn load(
+        ui_dir: &Path,
+        looks: &crate::encounters::CreatureLooks,
+        target_debuffs: solvane_rules::endgame::TargetDebuffs,
+    ) -> EngineResult<Self> {
         Ok(CombatHud {
             skin: UiSkin::load(ui_dir.join("skin.json"))?,
             icons: BTreeMap::new(),
@@ -248,6 +254,7 @@ impl CombatHud {
             portraits: Portraits::load(ui_dir, looks),
             items: None,
             hide_out_of_combat: hide_list(ui_dir),
+            target_debuffs,
         })
     }
 
@@ -310,6 +317,14 @@ impl CombatHud {
         if self.log.len() > 60 {
             self.log.remove(0);
         }
+    }
+
+    /// A target status's icon: its class ability's, else the one its tags pick.
+    pub fn status_icon(&mut self, d: &crate::view::TargetStatus) -> String {
+        d.ability
+            .as_ref()
+            .and_then(|(class, id)| self.icon(class, id))
+            .unwrap_or_else(|| format!("icons/abilities/status/{}.webp", d.status_icon))
     }
 
     /// The icon of `ability` (relative to the ui folder), as the HUD shows it.
@@ -432,6 +447,12 @@ impl CombatHud {
                     .and_then(|a| self.icon(class_id, a))
                     .unwrap_or_else(|| "img/ab_ward_of_courage.webp".into())
             })
+            .collect();
+        let debuff_icons: Vec<String> = v
+            .target
+            .iter()
+            .flat_map(|t| &t.debuffs)
+            .map(|d| self.status_icon(d))
             .collect();
         let target_image = v.target.as_ref().map(|t| {
             if t.unit == v.unit {
@@ -693,6 +714,49 @@ impl CombatHud {
                     dead: t.dead,
                 },
             );
+            // Its debuffs and damage over time, in a row under the health
+            // bar: the player's own lit warm, the rest cool.
+            if !t.dead && !t.debuffs.is_empty() {
+                let cfg = &self.target_debuffs;
+                let stacks: Vec<String> =
+                    t.debuffs.iter().map(|d| format!("x{}", d.stacks)).collect();
+                let row: Vec<Buff> = t
+                    .debuffs
+                    .iter()
+                    .zip(&debuff_icons)
+                    .zip(&stacks)
+                    .map(|((d, img), n)| Buff {
+                        image: img,
+                        left: d.left,
+                        total: d.total.max(0.1),
+                        warm: d.mine,
+                        label: (d.stacks > 1).then_some(n.as_str()),
+                    })
+                    .collect();
+                let start = pos2(
+                    cx - (row.len() as f32 - 1.0) * cfg.spacing * 0.5,
+                    150.0 + cfg.below,
+                );
+                if let Some(i) = ui.buffs("target-debuffs", start, cfg.spacing, &row) {
+                    let d = &t.debuffs[i];
+                    let kind = if d.dot { "Damage over time" } else { "Debuff" };
+                    let left = d.left.map_or_else(
+                        || "Lasts while it holds".to_string(),
+                        |s| format!("{} s left", s.ceil()),
+                    );
+                    let by = format!("From {}", if d.mine { "you" } else { d.caster.as_str() });
+                    ui.tooltip(
+                        ("target-debuff-tip", i),
+                        start + vec2(i as f32 * cfg.spacing + 30.0, 30.0),
+                        &Tooltip {
+                            title: &d.name,
+                            title_color: None,
+                            lines: &[(kind, "quiet"), (&by, "quiet"), (&left, "quiet")],
+                            width: 240.0,
+                        },
+                    );
+                }
+            }
         }
 
         // Buffs and debuffs, top right.

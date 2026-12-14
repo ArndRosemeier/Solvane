@@ -2728,7 +2728,11 @@ fn prepare_play(
         )
     });
     let mut field_guide = solvane_game::field_guide::FieldGuide::default();
-    let mut combat_hud = CombatHud::load(&root().join("ui"), &creature_models.looks)?;
+    let mut combat_hud = CombatHud::load(
+        &root().join("ui"),
+        &creature_models.looks,
+        rules.ui.target_debuffs.clone(),
+    )?;
     let item_looks = Some(
         solvane_game::items_look::ItemLooks::load(root().join("../data/looks/items.json"))
             .map_err(bad)?,
