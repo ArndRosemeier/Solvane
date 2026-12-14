@@ -111,7 +111,14 @@ fn meditation_breaks_on_activity_and_empty_mana_never_stalls() {
     f.step();
     let gain = f.unit(p).pool(Resource::Mana) - first;
     assert!((gain / first - 1.5).abs() < 0.05, "{gain} {first}");
-    f.set_pos(p, [1., 0., 0.]);
+    // A standing body settles a little every frame (Arnd: X sat and stood up at once).
+    let at = f.unit(p).pos();
+    for i in 0..30 {
+        let j = 0.002 * (i % 5) as f32;
+        f.set_pos(p, [at[0] + j, at[1] - j, at[2] + j]);
+    }
+    assert!(f.unit(p).meditating());
+    f.set_pos(p, [at[0] + 1., at[1], at[2]]);
     assert!(!f.unit(p).meditating());
     f.units[p].pools.insert(Resource::Mana, max * 0.9);
     f.step();

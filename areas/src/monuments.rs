@@ -90,7 +90,9 @@ pub struct PieceSpec {
     /// on other pieces.
     #[serde(default)]
     pub on: On,
-    /// Texture look (`data/looks` stone set), e.g. `concord_block`.
+    /// Texture look (`data/looks` stone set), e.g. `concord_block`. Every
+    /// masonry piece needs one; a prop brings its own baked materials.
+    #[serde(default)]
     pub look: String,
     /// The look from afar, if it differs.
     #[serde(default)]
@@ -158,6 +160,20 @@ pub enum Shape {
         run: f32,
         steps: u32,
     },
+    /// A built model (an AssetGenerator `.glb` under the game's
+    /// `assets/props`): a portcullis, a brazier, a toll barrier. `size` is its
+    /// box at scale 1 (x across, y up, z along), for the ground under it and
+    /// its solid.
+    Prop {
+        file: String,
+        size: [f32; 3],
+        #[serde(default = "unit")]
+        scale: f32,
+    },
+}
+
+fn unit() -> f32 {
+    1.0
 }
 
 /// A tower's top cut: `low` to `high` m, the high side toward `toward_deg`
@@ -202,6 +218,7 @@ impl Shape {
                 [size[0] * 0.5, size[2] * 0.5]
             }
             Shape::Stair { width, run, .. } => [width * 0.5, run * 0.5],
+            Shape::Prop { size, scale, .. } => [size[0] * scale * 0.5, size[2] * scale * 0.5],
         }
     }
 
@@ -389,6 +406,23 @@ fn check_piece(place: &str, i: usize, p: &PieceSpec) -> Result<(), AreaError> {
                 return bad("stair width 0.8 m and more, rise, run and steps");
             }
         }
+        Shape::Prop { file, size, scale } => {
+            if !(file.ends_with(".glb")
+                && !file.starts_with('/')
+                && !file.split('/').any(|part| part == ".." || part.is_empty()))
+            {
+                return bad("prop file: a .glb path under assets/props");
+            }
+            if !(finite(size) && size.iter().all(|v| *v > 0.01 && *v <= 64.0))
+                || !(0.1..=20.0).contains(scale)
+            {
+                return bad("prop size 0.01 to 64 m, scale 0.1 to 20");
+            }
+        }
+    }
+    let masonry = !matches!(p.shape, Shape::Prop { .. });
+    if masonry == p.look.is_empty() {
+        return bad("a masonry piece needs a look, a prop has none");
     }
     if !(finite(&[p.y, p.sink_m, p.yaw_deg, p.tilt_deg[0], p.tilt_deg[1]]) && p.sink_m >= 0.0) {
         return bad("y, sink_m, yaw and tilt finite, sink_m not below 0");

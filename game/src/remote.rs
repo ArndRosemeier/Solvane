@@ -317,6 +317,7 @@ impl Others {
                     up_mps: if p.climb.climbing { rose_mps } else { 0.0 },
                     right_mps: 0.0,
                 },
+                u.meditating(),
             )?;
             if let Some(wd) = o.wardrobe.as_mut() {
                 if wd.sync(world, o.entity, rules, &self.looks, &p.inventory)? {
