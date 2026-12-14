@@ -716,6 +716,26 @@ pub fn log_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, Tone)>
             let name = host.player(*w).map_or("them".into(), |p| p.name.clone());
             return Some((format!("You call {name} to your side"), Tone::Reward));
         }
+        Event::Conjured { who: w, by, item } if *w == who && *by == who => {
+            return Some((format!("You conjure a {item}. It fades when you leave the world"), Tone::Reward));
+        }
+        Event::Conjured { who: w, by, item } if *w == who => {
+            let name = host.player(*by).map_or("Someone".into(), |p| p.name.clone());
+            return Some((format!("{name} conjures you a {item}. It fades when you leave the world"), Tone::Reward));
+        }
+        Event::Conjured { who: w, by, item } if *by == who => {
+            let name = host.player(*w).map_or("them".into(), |p| p.name.clone());
+            return Some((format!("You conjure {name} a {item}"), Tone::Reward));
+        }
+        Event::Illusion { who: w, people } if *w == who => {
+            return Some(match people {
+                Some(p) => {
+                    let name = host.rules().race(p).map_or(p.clone(), |r| r.name.clone());
+                    (format!("You take on the look of the {name}"), Tone::Reward)
+                }
+                None => ("Your illusion fades".into(), Tone::Notice),
+            });
+        }
         Event::SentHome { who: w, by } if *w == who && *by == who => {
             return Some(("You step home to your bind point".into(), Tone::Reward));
         }

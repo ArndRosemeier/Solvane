@@ -122,7 +122,7 @@ impl Host {
         if who == PlayerId(0) && !self.is_mirror() {
             out.difficulty = self.fight.difficulty();
         }
-        out.inventory = p.inventory.clone();
+        out.inventory = p.inventory.without_conjured();
         out.level = p.kit.level;
         out.xp = p.kit.xp.round().max(0.0) as u64;
         out.debt = p.kit.debt;

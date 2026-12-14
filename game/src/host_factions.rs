@@ -79,7 +79,14 @@ impl Host {
         let Some(p) = self.players.get(&who) else {
             return 0.0;
         };
-        p.kit.standing.0.get(faction).copied().unwrap_or(0.0)
+        let v = p.kit.standing.0.get(faction).copied().unwrap_or(0.0);
+        // Under a Racial Illusion the faction sees the shown people.
+        match &p.kit.illusion {
+            Some(shown) => (self.rules)
+                .illusion_standing(&p.kit.race, shown, faction, v)
+                .unwrap_or(v),
+            None => v,
+        }
     }
 
     /// Fills in the standing a kit has no number for yet (a demo kit, an old

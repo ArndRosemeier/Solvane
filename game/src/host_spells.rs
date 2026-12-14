@@ -8,7 +8,8 @@
 
 use super::{flat, Event, Host, Refused};
 use crate::intent::PlayerId;
-use solvane_rules::data::{Effects, UtilityDef};
+use solvane_rules::data::{Effects, Rarity, UtilityDef};
+use solvane_rules::inventory::{ItemOp, Thing};
 use solvane_rules::{FightEvent, UnitId};
 
 /// Status ids or tags that hide a player from every mob.
@@ -93,6 +94,15 @@ impl Host {
         if fx.pick_lock && self.lock_near(who).is_none() {
             return Err(Refused::NoLock);
         }
+        if let Some(rarity) = fx.conjure_weapon {
+            let to = self.armed(who);
+            let item = self.conjured_for(who, to, rarity).map_err(|_| Refused::CantNow)?;
+            let mut bags = self.players[&to].inventory.clone();
+            let take = ItemOp::Take { thing: Thing::Gear(Box::new(item)), count: 1 };
+            if bags.apply(self.rules, take).is_err() {
+                return Err(Refused::BagsFull);
+            }
+        }
         Ok(())
     }
 
@@ -169,12 +179,107 @@ impl Host {
                 self.pick_lock(by, id);
             }
         }
+        if let Some(rarity) = fx.conjure_weapon {
+            let to = self.armed(by);
+            match self.conjured_for(by, to, rarity) {
+                Ok(item) => {
+                    let name = item.name.clone();
+                    let take = ItemOp::Take { thing: Thing::Gear(Box::new(item)), count: 1 };
+                    let ok = (self.players.get_mut(&to))
+                        .is_some_and(|p| p.inventory.apply(self.rules, take).is_ok());
+                    if ok {
+                        self.emit(Event::Conjured { who: to, by, item: name });
+                    } else {
+                        self.emit(Event::Refused { who: by, why: Refused::BagsFull });
+                    }
+                }
+                Err(e) => crate::glog!("solvane: no conjured weapon: {e}"),
+            }
+        }
+        if fx.illusion {
+            if let Some(people) = self.illusion_aims.remove(&by) {
+                if let Some(p) = self.players.get_mut(&by) {
+                    p.kit.illusion = Some(people.clone());
+                }
+                self.emit(Event::Illusion {
+                    who: by,
+                    people: Some(people),
+                });
+            }
+        }
         if fx.bind_travel {
             if let FightEvent::Used { target, .. } = e {
                 if let Some(sent) = self.player_of(*target) {
                     self.send_home(sent, by);
                 }
             }
+        }
+    }
+
+    /// Who Conjure Armaments arms: the party member `who` targets, else
+    /// `who` themselves.
+    fn armed(&self, who: PlayerId) -> PlayerId {
+        let me = &self.players[&who];
+        (self.fight.unit(me.unit).target())
+            .and_then(|t| self.player_of(t))
+            .filter(|p| self.players[p].dead_since.is_none())
+            .unwrap_or(who)
+    }
+
+    /// The weapon `by` conjures for `to`: `to`'s style at `by`'s level.
+    fn conjured_for(
+        &self,
+        by: PlayerId,
+        to: PlayerId,
+        rarity: Rarity,
+    ) -> Result<solvane_rules::loot::Item, solvane_rules::load::LoadError> {
+        let (caster, holder) = (&self.players[&by], &self.players[&to]);
+        let seed = self.tick_count() ^ (holder.unit as u64) << 20;
+        self.rules.conjured_weapon(&holder.kit.class, caster.kit.level, rarity, seed)
+    }
+
+    /// Racial Illusion: cast it to look like `people`.
+    pub(super) fn aim_illusion(&mut self, who: PlayerId, ability: String, people: String) {
+        let Some(p) = self.players.get(&who) else {
+            return;
+        };
+        let unit = p.unit;
+        let known = (self.fight.unit(unit).sheet().abilities.iter())
+            .any(|a| a.id == ability && a.effects.illusion);
+        let why = if !known {
+            Some(Refused::UnknownAbility)
+        } else if !self.rules.races.contains_key(&people) {
+            Some(Refused::UnknownPeople)
+        } else {
+            None
+        };
+        if let Some(why) = why {
+            self.emit(Event::Refused { who, why });
+            return;
+        }
+        let target = self.fight.unit(unit).target();
+        // Kept before the use: an instant one goes off inside it.
+        self.illusion_aims.insert(who, people);
+        if let Err(r) = self.fight.use_ability(unit, &ability, target) {
+            self.illusion_aims.remove(&who);
+            let why = Refused::from_fight(&r);
+            self.emit(Event::Refused { who, why });
+        }
+        self.drain_fight();
+    }
+
+    /// An illusion ends with its status: the player looks like themselves.
+    pub(super) fn illusion_tick(&mut self) {
+        let over: Vec<PlayerId> = (self.players.iter())
+            .filter(|(_, p)| p.kit.illusion.is_some() && !self.fight.has_tag(p.unit, "illusion"))
+            .map(|(w, _)| *w)
+            .collect();
+        for who in over {
+            if let Some(p) = self.players.get_mut(&who) {
+                p.kit.illusion = None;
+            }
+            self.illusion_aims.remove(&who);
+            self.emit(Event::Illusion { who, people: None });
         }
     }
 
@@ -406,5 +511,50 @@ mod tests {
             h.tick();
         }
         assert_eq!(h.player(me).unwrap().swim.breath_used_s, 0.0);
+    }
+
+    #[test]
+    fn racial_illusion_shows_a_people_to_the_factions_until_it_fades() {
+        let mut h = host();
+        let me = h.join_as("Ava", Kit::new("enchanter", "human", 34), [0.; 3], 0.).unwrap();
+        let unit = h.player(me).unwrap().unit;
+        let own = h.standing_of(me, "iron_tusk_clans");
+        cast(&mut h, me, "racial_illusion");
+        assert!(refused(&mut h, Refused::ChooseLook), "a people first");
+        h.apply_intent(me, Intent::Illusion { ability: "racial_illusion".into(), people: "kobold".into() });
+        assert!(refused(&mut h, Refused::UnknownPeople));
+        h.apply_intent(me, Intent::Illusion { ability: "racial_illusion".into(), people: "orc".into() });
+        for _ in 0..(3.0 * TICK_HZ) as usize {
+            h.tick();
+        }
+        assert_eq!(h.player(me).unwrap().kit.illusion.as_deref(), Some("orc"));
+        assert!(own < -1000.0 && h.standing_of(me, "iron_tusk_clans") > 700.0, "the clans see an orc");
+        // Alliance: a poor standing rises, but never past Indifferent by itself.
+        let elves = h.standing_of(me, "shadow_houses_of_nyx_vael");
+        assert!(elves <= 99.0);
+        h.fight.end_tagged(unit, &["illusion"]);
+        h.tick();
+        assert_eq!(h.player(me).unwrap().kit.illusion, None);
+        assert_eq!(h.standing_of(me, "iron_tusk_clans"), own);
+    }
+
+    #[test]
+    fn conjure_armaments_arms_a_friend_with_a_weapon_that_never_leaves_them() {
+        let mut h = host();
+        let mage = h.join_as("Ava", Kit::new("magician", "human", 20), [0.; 3], 0.).unwrap();
+        let friend = h.join_as("Bo", Kit::new("warrior", "human", 20), [4., 0., 0.], 0.).unwrap();
+        let unit = h.player(friend).unwrap().unit;
+        h.apply_intent(mage, Intent::Target(Some(unit as u32)));
+        cast(&mut h, mage, "conjure_armaments");
+        let inv = h.inventory(friend).unwrap().clone();
+        let (at, stack) = (inv.cells().into_iter())
+            .find_map(|(at, s)| s.filter(|s| s.thing.conjured()).map(|s| (at, s.clone())))
+            .expect("a conjured weapon in the warrior's bags");
+        let Thing::Gear(item) = &stack.thing else { panic!("gear") };
+        assert!(item.magic && item.weapon.is_some() && item.ilvl == 20, "{item:?}");
+        let mut sold = inv.clone();
+        let sell = ItemOp::Sell { from: at, count: 1, price: 1 };
+        assert_eq!(sold.apply(rules(), sell).err(), Some(solvane_rules::inventory::Refusal::Conjured));
+        assert!(!inv.without_conjured().cells().iter().any(|(_, s)| s.is_some_and(|s| s.thing.conjured())));
     }
 }

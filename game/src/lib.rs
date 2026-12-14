@@ -91,6 +91,7 @@ pub mod portrait;
 pub mod quest_check;
 pub mod rng;
 pub mod quest_ui;
+pub mod illusion_body;
 pub mod remote;
 pub mod rifts;
 pub mod scrying;
