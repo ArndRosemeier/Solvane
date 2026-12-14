@@ -242,6 +242,15 @@ pub(crate) fn load_scene_prop(
     props_root: &Path,
     key: &str,
 ) -> EngineResult<Vec<PreparedMesh>> {
+    Ok(scene_prop_meshes(path, props_root, key)?
+        .into_iter()
+        .map(|m| m.prepare())
+        .collect())
+}
+
+/// A prop's parts as meshes, with the loader's material fixes below (the
+/// monuments place them with their masonry).
+pub(crate) fn scene_prop_meshes(path: &Path, props_root: &Path, key: &str) -> EngineResult<Vec<Mesh>> {
     let scene = crate::material_assets::scene(path, props_root)?;
     let mut out = Vec::with_capacity(scene.parts.len());
     for (pi, mut mesh) in scene.parts.into_iter().enumerate() {
@@ -275,7 +284,7 @@ pub(crate) fn load_scene_prop(
                 ..SurfaceMaterial::DEFAULT
             });
         }
-        out.push(mesh.prepare());
+        out.push(mesh);
     }
     Ok(out)
 }

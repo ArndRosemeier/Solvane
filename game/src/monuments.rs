@@ -93,9 +93,23 @@ pub fn piece_mesh(p: &PlacedPiece) -> EngineResult<(Mesh, Vec<(Place, Vec3)>)> {
             run,
             steps,
         } => Architecture::stair(*width, *rise, *run, *steps, &m, seed)?,
+        Shape::Prop { .. } => {
+            return Err(EngineError::InvalidValue(
+                "a prop is a model, not masonry (monuments::build loads it)".into(),
+            ))
+        }
     };
     let solids = built.solids().to_vec();
     Ok((built.into_mesh(), solids))
+}
+
+/// Where a piece stands: its foot, turn and lean.
+fn piece_place(p: &PlacedPiece) -> Place {
+    let [x, y, z] = p.foot;
+    Place::new(x, y, z)
+        .with_yaw_deg(p.yaw_deg)
+        .with_pitch_deg(p.spec.tilt_deg[0])
+        .with_roll_deg(p.spec.tilt_deg[1])
 }
 
 /// Build every planned monument (on the loading thread: masonry is a few
@@ -107,6 +121,22 @@ pub fn build(plan: &MonumentPlan, looks: &Looks) -> EngineResult<Vec<BuiltMonume
         let mut solids = vec![];
         let mut lamps = vec![];
         for p in &m.pieces {
+            if let Shape::Prop { file, size, scale } = &p.spec.shape {
+                let place = piece_place(p).with_scale(*scale);
+                let root = crate::pockets::props_dir();
+                for part in crate::pockets::scene_prop_meshes(&root.join(file), &root, file)? {
+                    meshes.push((part, place));
+                }
+                if p.spec.solid {
+                    let half = Vec3::from(*size) * *scale * 0.5;
+                    let [x, y, z] = p.foot;
+                    let s = Solid::cuboid(Vec3::new(x, y + half.y, z), half, p.yaw_deg);
+                    if s.is_valid() {
+                        solids.push(s);
+                    }
+                }
+                continue;
+            }
             for look in [Some(&p.spec.look), p.spec.far_look.as_ref()]
                 .into_iter()
                 .flatten()
@@ -128,10 +158,7 @@ pub fn build(plan: &MonumentPlan, looks: &Looks) -> EngineResult<Vec<BuiltMonume
                 })?;
             }
             let [x, y, z] = p.foot;
-            let mut place = Place::new(x, y, z)
-                .with_yaw_deg(p.yaw_deg)
-                .with_pitch_deg(p.spec.tilt_deg[0])
-                .with_roll_deg(p.spec.tilt_deg[1]);
+            let mut place = piece_place(p);
             if let Some([r, g, b]) = p.spec.tint {
                 place = place.with_tint(rgb(r, g, b));
             }
@@ -170,4 +197,23 @@ pub fn build(plan: &MonumentPlan, looks: &Looks) -> EngineResult<Vec<BuiltMonume
         });
     }
     Ok(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use solvane_areas::monuments::{MonumentsFile, Shape};
+
+    #[test]
+    fn every_monument_prop_is_a_model_in_the_game() {
+        let path = crate::game_root().join("../data/world/veridia/monuments.json");
+        let file: MonumentsFile = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+        let root = crate::pockets::props_dir();
+        for m in &file.monuments {
+            for p in &m.pieces {
+                if let Shape::Prop { file, .. } = &p.shape {
+                    assert!(root.join(file).is_file(), "monument {}: no prop {file}", m.place);
+                }
+            }
+        }
+    }
 }
