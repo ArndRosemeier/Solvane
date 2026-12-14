@@ -235,7 +235,7 @@
       "effects": {
         "damage": {
           "amount": {
-            "weapon": 2.0
+            "weapon": 0.6
           },
           "type": "arcane",
           "bonus": [
@@ -273,7 +273,7 @@
       "costs": [
         {
           "resource": "mana",
-          "pct_of_max": 0.04
+          "pct_of_max": 0.006
         }
       ]
     },

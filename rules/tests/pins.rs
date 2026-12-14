@@ -13,6 +13,13 @@ fn rules() -> Rules {
     Rules::load(data_dir()).expect("data/ loads")
 }
 
+/// The difficulty the class-balance pins measure. Story is about the old Normal
+/// (hp 1.06 / damage 0.64 against 1.0 / 0.7): when every level got harder
+/// (Arnd 2026-12-14, issue #463), the balance targets (an edge 1:1 with room for
+/// an add, bosses soloable 5 levels up) stayed on the gentlest level, and
+/// `pin_difficulty_ladder_climbs` measures what each harder level adds.
+const BALANCE: &str = "story";
+
 fn spec(class: &str, level: u32, rank: Rank, mob_level: u32, seed: u64) -> DuelSpec {
     DuelSpec {
         class: class.into(),
@@ -26,7 +33,7 @@ fn spec(class: &str, level: u32, rank: Rank, mob_level: u32, seed: u64) -> DuelS
         rank,
         mob_level,
         distance: 20.0,
-        difficulty: "normal".into(),
+        difficulty: BALANCE.into(),
         room: None,
         add_after: None,
         augments: Default::default(),
@@ -197,7 +204,7 @@ fn pin_every_class_wins_even_fights() {
                 win * 100.0
             );
             assert!(
-                (8.0..=45.0).contains(&secs),
+                (6.0..=45.0).contains(&secs),
                 "{class} L{level}: even fights last {secs:.1} s"
             );
         }
@@ -388,6 +395,8 @@ fn pin_every_aspect_fires_in_a_fight() {
                     let mut s = spec(class, 30, Rank::Standard, 32, seed);
                     s.family = family.into();
                     s.aspects = vec![a.id.clone()];
+                    // Hard: low-health procs need fights that hurt.
+                    s.difficulty = "hard".into();
                     let d = duel(&r, &s).unwrap();
                     if d.player.procs.get(&a.status.id).copied().unwrap_or(0) > 0 {
                         fired = true;
@@ -968,4 +977,42 @@ fn pin_no_class_ability_is_free() {
         .map(|(c, a)| format!("{}/{}", c.id, a.id))
         .collect();
     assert!(free.is_empty(), "free abilities: {free:?}");
+}
+
+/// Arnd (2026-12-14, issue #463): every difficulty is harder than the one
+/// below it. Averaged over the 14 classes at Lv 30, an even Standard with an
+/// even add joining 10 s in is survived less often on each harder level, and
+/// on Legend at most half as often as on Story.
+#[test]
+#[ignore = "slow: several hundred duels"]
+fn pin_difficulty_ladder_climbs() {
+    let r = rules();
+    let n = r.classes.len() as f64;
+    let mut survive = vec![];
+    for mode in ["story", "normal", "veteran", "hard", "legend"] {
+        let mut sum = 0.0;
+        for c in r.classes.keys() {
+            let mut s = spec(c, 30, Rank::Standard, 30, 1);
+            s.difficulty = mode.into();
+            s.add_after = Some(10.0);
+            sum += win_rate(&r, &s, 20).0;
+        }
+        survive.push((mode, sum / n));
+    }
+    for w in survive.windows(2) {
+        assert!(
+            w[1].1 < w[0].1,
+            "{} survives an add {:.0}%, not less than {} {:.0}%",
+            w[1].0,
+            w[1].1 * 100.0,
+            w[0].0,
+            w[0].1 * 100.0
+        );
+    }
+    assert!(
+        survive[4].1 <= survive[0].1 * 0.5,
+        "legend {:.0}% vs story {:.0}%",
+        survive[4].1 * 100.0,
+        survive[0].1 * 100.0
+    );
 }
