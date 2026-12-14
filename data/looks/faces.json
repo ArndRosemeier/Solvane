@@ -1,0 +1,16 @@
+{
+  "note": "Tuning of the people bases' face sliders (look.json, made by Actors) for the character builder. reach: the least range a slider offers, in its own units (1 unit = the base face moved one step on Actors' simple slider; the population range Actors writes is only what random faces use, and for some features it moves the face by less than a millimetre). people: where the people's own faces sit on a slider, relative to the base face: the builder starts there, Random draws around it and Reset returns to it. Lips: one unit is about 1.8 mm at the lip line (2026-12-14, Arnd: lip fullness did nothing, lips too full, elves most).",
+  "reach": {
+    "lips.fullness": [-4.0, 3.0]
+  },
+  "people": {
+    "elf": { "lips.fullness": -2.6 },
+    "sylvan": { "lips.fullness": -2.2 },
+    "umbral": { "lips.fullness": -2.0 },
+    "human": { "lips.fullness": -1.4 },
+    "halfling": { "lips.fullness": -1.6 },
+    "dwarf": { "lips.fullness": -1.0 },
+    "giantkin": { "lips.fullness": -1.0 },
+    "drakeborn": { "lips.fullness": -1.0 }
+  }
+}

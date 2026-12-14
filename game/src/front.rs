@@ -13,7 +13,7 @@
 //! [`Rules::deities_of`], [`Rules::new_character`]); this screen only shows
 //! them and answers with a [`CharacterSave`].
 
-mod appearance;
+pub(crate) mod appearance;
 use crate::character::{self, Base, Dice, PEOPLES};
 use crate::outfit::{Wardrobe, Wear};
 use crate::scrying::{Anchor, Chamber, Homelands};
@@ -571,6 +571,12 @@ impl Front {
 
     pub fn show_loading(&self, world: &mut World, text: &str) {
         world.show_loading(crate::loading::screen(&self.skin, text));
+    }
+
+    /// The line shown on the front end (why the player is back: a co-op
+    /// session that ended), or none.
+    pub fn set_notice(&mut self, notice: Option<String>) {
+        self.st.notice = notice;
     }
 
     /// Back from the world (Save and quit to menu): the list again, newest first.

@@ -24,6 +24,16 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{channel, Receiver};
 
+/// How a player looks to others: their own people, or the one a Racial
+/// Illusion shows.
+fn shown_look(p: &crate::host::Avatar) -> Option<crate::host::PlayerLook> {
+    let mut look = p.look.clone()?;
+    if let Some(people) = &p.kit.illusion {
+        look.people = people.clone();
+    }
+    Some(look)
+}
+
 /// What the thread makes for one player.
 struct Built {
     rig: PlayerRig,
@@ -40,6 +50,8 @@ struct Other {
     face: Vec<(String, f32)>,
     height_m: f32,
     unit: UnitId,
+    /// The people drawn: their own, or a Racial Illusion's.
+    people: Option<String>,
     wardrobe: Option<Wardrobe>,
     held: Held,
     holds: Option<crate::clips::StyleHolds>,
@@ -102,7 +114,7 @@ impl Others {
             .map_err(|e| EngineError::InvalidValue(e.to_string()))?;
         let style = class.weapon.style;
         let abilities = class.abilities.clone();
-        let look = p.look.clone();
+        let (look, illusion) = (shown_look(p), p.kit.illusion.is_some());
         let (root, book) = (self.root.clone(), self.book.clone());
         let (tx, rx) = channel();
         engine::parallel::spawn_background("remote player body", move || {
@@ -111,6 +123,14 @@ impl Others {
                     .as_ref()
                     .map(|l| Base::find(&root, &l.people, l.look.body))
                     .transpose()?;
+                // An illusion shows a plain member of that people.
+                let look = match (look, &base) {
+                    (Some(mut l), Some(b)) if illusion => {
+                        l.look = crate::illusion_body::illusion_look(b, &l.look);
+                        Some(l)
+                    }
+                    (l, _) => l,
+                };
                 let character = base.as_ref().zip(look.as_ref().map(|l| &l.look));
                 let rig = player_rig_as(&root, &book, style, &abilities, character)?;
                 let (scale, face, height_m) = match (&base, &look) {
@@ -167,9 +187,10 @@ impl Others {
             self.building.remove(&w);
         }
         for w in &others {
-            // A seat taken by someone else since: a new body.
             if let (Some(o), Some(p)) = (self.bodies.get(w), host.player(*w)) {
-                if o.unit != p.unit {
+                // A seat taken by someone else, or an illusion that began
+                // or faded: a new body.
+                if o.unit != p.unit || o.people != shown_look(p).map(|l| l.people) {
                     if let Some(o) = self.bodies.remove(w) {
                         o.held.clear(world);
                         world.despawn(o.entity);
@@ -239,6 +260,7 @@ impl Others {
                     face: b.face,
                     height_m: b.height_m,
                     unit: p.unit,
+                    people: shown_look(p).map(|l| l.people),
                     wardrobe,
                     held: Held::new(&self.root, self.looks.clone()),
                     feet: at,

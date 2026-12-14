@@ -199,6 +199,7 @@ pub enum Action {
     Gate,
     ActionBars,
     SwitchBar,
+    Sit,
     Lantern,
     Ability(u8),
 }
@@ -230,6 +231,7 @@ impl Action {
             Action::Gate,
             Action::ActionBars,
             Action::SwitchBar,
+            Action::Sit,
             Action::Lantern,
         ];
         v.extend((1..=SLOTS as u8).map(Action::Ability));
@@ -261,6 +263,7 @@ impl Action {
             Action::Gate => "gate".into(),
             Action::ActionBars => "action_bars".into(),
             Action::SwitchBar => "switch_bar".into(),
+            Action::Sit => "sit".into(),
             Action::Lantern => "lantern".into(),
             Action::Ability(n) => format!("ability_{n}"),
         }
@@ -291,6 +294,7 @@ impl Action {
             Action::Gate => "Gate (GM)".into(),
             Action::ActionBars => "Action bars".into(),
             Action::SwitchBar => "Switch bar".into(),
+            Action::Sit => "Sit / stand (meditate)".into(),
             Action::Lantern => "Belt lantern".into(),
             Action::Ability(n) => format!("Ability {n}"),
         }
@@ -321,7 +325,9 @@ impl Action {
             Action::Settings => Key::O,
             Action::Gate => Key::G,
             Action::ActionBars => Key::N,
-            Action::SwitchBar => Key::X,
+            // Arnd 2026-12-14: sit on X; bar switching moved next to it.
+            Action::SwitchBar => Key::Z,
+            Action::Sit => Key::X,
             Action::Lantern => Key::L,
             Action::Ability(n) => match n {
                 1 => Key::Digit1,
@@ -583,6 +589,17 @@ pub fn path(save_root: &Path, test_run: bool) -> Option<PathBuf> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn default_keys_never_share_and_sit_is_on_x() {
+        let all = Action::all();
+        for (i, a) in all.iter().enumerate() {
+            for b in &all[i + 1..] {
+                assert_ne!(a.default_key(), b.default_key(), "{a:?} and {b:?}");
+            }
+        }
+        assert_eq!(Action::Sit.default_key(), Key::X);
+    }
 
     #[test]
     fn defaults_check_and_round_trip() {

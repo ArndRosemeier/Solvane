@@ -122,7 +122,7 @@ impl Host {
         if who == PlayerId(0) && !self.is_mirror() {
             out.difficulty = self.fight.difficulty();
         }
-        out.inventory = p.inventory.clone();
+        out.inventory = p.inventory.to_save();
         out.level = p.kit.level;
         out.xp = p.kit.xp.round().max(0.0) as u64;
         out.debt = p.kit.debt;
@@ -505,6 +505,23 @@ mod tests {
                 .difficulty,
             Challenge::Normal
         );
+    }
+
+    #[test]
+    fn a_save_with_the_heirloom_chest_open_equals_the_save_read_back() {
+        // The front demo found a new character never matched its own file:
+        // the chest (the machine's, never saved) rode along in memory.
+        let r = rules();
+        let c = grakka();
+        let mut h = Host::new(r, OpenGround, "Downs", vec![]);
+        let me = h.join_saved(&c, [3.0, 0.0, 4.0], 90.0).unwrap();
+        h.set_heirloom(me, vec![]);
+        let saved = h
+            .character_save(me, &c, "Veridia", "suncoast_patch", 1.0, 2, "test")
+            .unwrap();
+        let back: CharacterSave =
+            serde_json::from_str(&serde_json::to_string(&saved).unwrap()).unwrap();
+        assert_eq!(back, saved);
     }
 
     #[test]
