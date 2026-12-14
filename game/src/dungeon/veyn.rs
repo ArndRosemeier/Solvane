@@ -408,6 +408,12 @@ fn glass_door(s: Site) -> EngineResult<Part> {
             beam(&mut m, at(i), Vec3::new(0., 0., -0.085), 0.032, gold)?;
         }
     }
+    for (r, depth, z, c) in [(0.095, 0.09, -0.115, gold), (0.043, 0.043, -0.165, metal)] {
+        m.append_translated(
+            &Mesh::cylinder(Vec3::ZERO, Vec3::Z, r, depth, 16, c)?,
+            Vec3::Z * z,
+        )?;
+    }
     Ok(leaf(s, DOOR, GLASS_GATE, GLASS_WIDTH, m))
 }
 

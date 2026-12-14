@@ -14,10 +14,11 @@ impl Beds {
             let mut bells = Mesh::new();
             // Scalloped trumpets of different heights. Petals
             // share one pivot above the leaves so a warning opens all of them.
-            for n in 0..13 {
+            for n in 0usize..13 {
                 let at = Vec3::new(0.35 * (n as f32 * 2.42).sin(), 0., (n as f32 - 6.) * 0.43);
                 let scale = 0.65 + 0.07 * ((n * 5 + i) % 8) as f32;
                 let turn = n as f32 * 2.15;
+                let bend = Vec3::new(turn.sin(), 0., turn.cos()) * 0.20;
                 for k in 0..20 {
                     let profile = |j: i32| {
                         let a = turn + j as f32 * TAU / 20.;
@@ -25,10 +26,11 @@ impl Beds {
                         let lip = (a * 5. + turn).sin();
                         [
                             at + d * 0.024,
-                            at + (d * 0.068 + Vec3::Y * 0.32) * scale,
-                            at + (d * 0.194 + Vec3::Y * (0.47 + 0.032 * lip)) * scale,
-                            at + (d * (0.246 + 0.024 * lip) + Vec3::Y * (0.44 + 0.053 * lip))
-                                * scale,
+                            at + bend * 0.35 + (d * 0.068 + Vec3::Y * 0.32) * scale,
+                            at + bend + (d * 0.194 + Vec3::Y * (0.47 + 0.032 * lip)) * scale,
+                            at + bend
+                                + (d * (0.246 + 0.024 * lip) + Vec3::Y * (0.44 + 0.053 * lip))
+                                    * scale,
                         ]
                     };
                     let (p, q) = (profile(k), profile(k + 1));
@@ -36,11 +38,11 @@ impl Beds {
                         let face = [p[j], q[j], q[j + 1], p[j + 1]];
                         let normal = (q[j] - p[j]).cross(p[j + 1] - p[j]).normalize();
                         let color = if j == 2 {
-                            rgb(255, 244, 179)
+                            rgb(246, 202, 131)
                         } else if k % 4 == 0 {
-                            rgb(201, 150, 84)
+                            rgb(154, 96, 63)
                         } else {
-                            rgb(247, 220, 132)
+                            rgb(227, 181, 102)
                         };
                         quad(&mut bells, &Mat4::IDENTITY, face, normal, color)?;
                         quad(&mut bells, &Mat4::IDENTITY, face, -normal, color)?;
@@ -159,8 +161,16 @@ impl Live {
                 }
                 if stage == Stage::Vent {
                     for j in 0..6 {
-                        let a = TAU * j as f32 / 6.;
+                        let a = TAU * (j as f32 + 0.5) / 12.;
                         let d = Vec3::new(a.sin(), 0., a.cos());
+                        // Favour the aisle. Never emit into the adjacent shop.
+                        let inward = if id == Host::GLASSHOUSE_BEDS[0] {
+                            1.
+                        } else {
+                            -1.
+                        };
+                        let dir = Vec3::new(inward * d.x.abs(), 0., d.z);
+                        let d = Quat::from_rotation_y(f.base.yaw_degrees.to_radians()) * dir;
                         let source = f.base.position + d * 1.15 - Vec3::Y * 0.73;
                         let cloud = ParticleEmitter::smoke(source, 1.)
                             .at(source)

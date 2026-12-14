@@ -5,6 +5,16 @@ use super::*;
 use crate::title::{lathe, Facing};
 use std::f32::consts::TAU;
 
+// Small studs and herb buds need only a few facets at player scale.
+fn bead(r: f32, sides: u32, color: Color) -> EngineResult<Mesh> {
+    lathe(
+        &[(0., -r), (r, 0.), (r * 0.68, r * 0.73), (0., r)],
+        sides,
+        color,
+        Facing::Out,
+        &|_, _| true,
+    )
+}
 impl Builder {
     pub(super) fn herbs(&mut self) -> EngineResult<()> {
         for [u, v] in BEDS {
@@ -50,6 +60,25 @@ impl Builder {
                     }
                 }
             }
+            // Tiny fallen petals track the stones close to the bed.
+            for j in 0..52 {
+                let t = j as f32 * 2.396;
+                let edge = if u < 0. { 1. } else { -1. };
+                let p = Vec3::new(
+                    u + edge * (1.15 + 0.21 * t.cos()),
+                    0.038 + (j % 4) as f32 * 0.001,
+                    v + 3.46 * t.sin(),
+                );
+                let d = Vec3::new(t.cos(), 0., t.sin()) * 0.056;
+                let e = Vec3::Y.cross(d) * 0.46;
+                quad(
+                    &mut leaves,
+                    &Mat4::IDENTITY,
+                    [p - d, p + e, p + d, p - e],
+                    Vec3::Y,
+                    rgb(206, 141, 55),
+                )?;
+            }
             let mut far = Mesh::new();
             far.add_box([u, 0.91, v], [1.48, 0.19, 6.45], rgb(65, 97, 62))?;
             self.out.fringe.push((
@@ -58,6 +87,17 @@ impl Builder {
                 self.site.place(0., 0., 0., 0.),
             ));
         }
+        // A little cool transmitted light catches the apothecary against the
+        // trees. The warm warning still belongs to the active bed alone.
+        self.out.lamps.push(
+            Lamp::point(
+                self.site.point(1.48, 2.77, 47.42),
+                rgb(165, 202, 176),
+                2.1,
+                5.4,
+            )
+            .shadows(false),
+        );
         self.still()?;
         // Deep shelves on both sides leave the middle open for a returning party.
         let oak = rgb(86, 55, 33);
@@ -77,6 +117,22 @@ impl Builder {
             ));
             self.trim
                 .add_box(at + Vec3::Y * 0.46, [1.06, 0.92, width], oak)?;
+            // Framed oak cupboard doors and round brass pulls.
+            let side = if x < -8. { 1. } else { -1. };
+            for d in 0..5 {
+                let face = at + Vec3::new(side * 0.537, 0.5, (d as f32 - 2.) * width / 5.);
+                self.trim
+                    .add_box(face, [0.035, 0.68, width / 5. - 0.06], rgb(118, 72, 41))?;
+                self.trim.add_box(
+                    face + Vec3::X * side * 0.021,
+                    [0.015, 0.56, width / 5. - 0.16],
+                    rgb(72, 49, 32),
+                )?;
+                self.bronze.append_translated(
+                    &bead(0.048, 6, rgb(190, 134, 59))?,
+                    face + Vec3::new(side * 0.054, 0.19, 0.14),
+                )?;
+            }
             for k in [-1., 1.] {
                 for d in [-1., 1.] {
                     self.trim.add_box(
@@ -168,7 +224,7 @@ impl Builder {
     fn still(&mut self) -> EngineResult<()> {
         let at = Vec3::new(LABEL[0] - 1.12, 1.02, LABEL[1] + 0.48);
         let gold = rgb(206, 139, 71);
-        let red = rgb(181, 78, 40);
+        let red = rgb(148, 83, 47);
         let green = rgb(78, 123, 100);
         let vessel = lathe(
             &[
@@ -200,6 +256,93 @@ impl Builder {
             self.bronze.append_translated(
                 &Mesh::cylinder(at + Vec3::Y * y, Vec3::Y, r, 0.052, 24, c)?,
                 Vec3::ZERO,
+            )?;
+        }
+        for y in [0.15, 0.83, 0.94] {
+            for j in -5..=5 {
+                let t = j as f32 * TAU / 22.;
+                let pos = at + Vec3::new(t.cos() * 0.49, y, t.sin() * 0.49);
+                self.bronze.append_translated(&bead(0.029, 6, gold)?, pos)?;
+            }
+        }
+        // A thick mortar and a pestle leaning over the stone lip.
+        let pot = at + Vec3::new(0.13, 0., -2.14);
+        self.trim.append_translated(
+            &lathe(
+                &[
+                    (0.145, 0.),
+                    (0.132, 0.07),
+                    (0.24, 0.25),
+                    (0.235, 0.29),
+                    (0.19, 0.29),
+                    (0.16, 0.15),
+                    (0.012, 0.14),
+                ],
+                16,
+                rgb(111, 107, 94),
+                Facing::Out,
+                &|_, _| true,
+            )?,
+            pot,
+        )?;
+        let tip = pot + Vec3::new(-0.15, 0.56, -0.15);
+        beam(
+            &mut self.trim,
+            pot + Vec3::Y * 0.15,
+            tip,
+            0.09,
+            rgb(98, 92, 77),
+        )?;
+        self.trim
+            .append_translated(&bead(0.067, 8, rgb(118, 110, 91))?, tip)?;
+        for j in 0..3 {
+            let book = at + Vec3::new(-0.09 + j as f32 * 0.04, 0.065 + 0.13 * j as f32, 1.14);
+            self.trim
+                .add_box(book, [0.63, 0.095, 0.44], rgb(181, 146, 91))?;
+            for dy in [-0.054, 0.054] {
+                self.trim
+                    .add_box(book + Vec3::Y * dy, [0.66, 0.025, 0.46], rgb(78, 39, 26))?;
+            }
+        }
+        // Dried lavender and seed heads tied to a rack behind the condenser.
+        let peg = at + Vec3::new(-0.67, 1.68, -1.69);
+        for dir in [-1., 1.] {
+            beam(
+                &mut self.bronze,
+                peg + Vec3::Z * dir,
+                peg + Vec3::Z * dir - Vec3::X * 0.19,
+                0.088,
+                gold,
+            )?;
+        }
+        beam(&mut self.bronze, peg - Vec3::Z, peg + Vec3::Z, 0.063, green)?;
+        for j in 0..5 {
+            let tie = peg + Vec3::Z * (j as f32 - 2.) * 0.42;
+            for k in 0..8 {
+                let t = k as f32 * 2.39;
+                let end = tie
+                    + Vec3::new(
+                        t.sin() * 0.136,
+                        -0.53 - 0.18 * t.sin() - 0.073 * j as f32,
+                        t.cos() * 0.176,
+                    );
+                beam(&mut self.trim, tie, end, 0.021, rgb(128, 115, 55))?;
+                let color = [rgb(139, 105, 159), rgb(181, 126, 56), rgb(126, 143, 69)][j % 3];
+                for h in 0..4 {
+                    let p = end + Vec3::Y * h as f32 * 0.054;
+                    self.trim.append_translated(&bead(0.041, 5, color)?, p)?;
+                }
+            }
+        }
+        for i in 0..32 {
+            let a = i as f32 * 2.37;
+            let p = at + Vec3::new(0.25 + 0.12 * a.cos(), 0.012, 0.8 + 0.012 * i as f32);
+            beam(
+                &mut self.trim,
+                p,
+                p + Vec3::new(a.sin() * 0.12, 0.02, a.cos() * 0.09),
+                0.032,
+                rgb(114, 120, 56),
             )?;
         }
         let condenser = at - Vec3::Z * 1.32;
@@ -236,7 +379,7 @@ impl Builder {
         )?;
         let label = at + Vec3::new(0.47, 0.5, 0.);
         self.trim
-            .add_box(label, [0.024, 0.38, 0.51], rgb(249, 202, 121))?;
+            .add_box(label, [0.024, 0.38, 0.51], rgb(194, 164, 109))?;
         for j in 0..5 {
             self.trim.add_box(
                 label + Vec3::new(0.014, 0.11 - 0.05 * j as f32, 0.),
@@ -263,8 +406,8 @@ impl Builder {
             Lamp::point(
                 self.site.point(-9.45, 2.4, 50.),
                 rgb(255, 185, 97),
-                5.5,
-                5.8,
+                1.18,
+                4.7,
             )
             .shadows(false),
         );
