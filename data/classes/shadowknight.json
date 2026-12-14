@@ -565,7 +565,8 @@
       "ability": "voice_of_terror",
       "when": [
         {
-          "if": "target_casting"
+          "if": "target_cast_ends_within",
+          "s": 0.6
         }
       ]
     },
@@ -631,10 +632,24 @@
       ]
     },
     {
-      "ability": "siphon_strike"
+      "ability": "siphon_strike",
+      "when": [
+        {
+          "if": "self_resource_pct_above",
+          "resource": "mana",
+          "pct": 0.7
+        }
+      ]
     },
     {
-      "ability": "shadow_lash"
+      "ability": "shadow_lash",
+      "when": [
+        {
+          "if": "self_resource_pct_above",
+          "resource": "mana",
+          "pct": 0.7
+        }
+      ]
     }
   ],
   "masteries": [

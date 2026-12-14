@@ -63,7 +63,7 @@
         {
           "resource": "mana",
           "starter_amount": 11,
-          "amount": 18
+          "amount": 14
         }
       ],
       "cast": 1.6,
@@ -640,7 +640,8 @@
       "ability": "stinging_swarm",
       "when": [
         {
-          "if": "target_casting"
+          "if": "target_cast_ends_within",
+          "s": 0.6
         }
       ]
     },

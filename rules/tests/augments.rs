@@ -344,7 +344,7 @@ fn no_augment_is_a_must_pick() {
         rank: Rank::Standard,
         mob_level: level + 2,
         distance: 20.0,
-        difficulty: "normal".into(),
+        difficulty: solvane_rules::duel::BALANCE.into(),
         room: None,
         add_after: None,
         augments: Default::default(),

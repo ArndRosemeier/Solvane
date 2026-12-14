@@ -493,7 +493,8 @@
           "if": "any",
           "of": [
             {
-              "if": "target_casting"
+              "if": "target_cast_ends_within",
+              "s": 0.6
             },
             {
               "if": "all",
@@ -523,8 +524,9 @@
       "ability": "creeping_rot",
       "when": [
         {
-          "if": "target_lacks",
-          "tag": "creeping_rot"
+          "if": "target_lacks_soon",
+          "tag": "creeping_rot",
+          "s": 6.0
         }
       ]
     },
