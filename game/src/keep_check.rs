@@ -240,7 +240,8 @@ impl Walk {
         }
         if arrived || !valid {
             println!(
-                "keep leg {} at {x},{y},{z} elapsed {} valid {valid}",
+                "{} leg {} at {x},{y},{z} elapsed {} valid {valid}",
+                if self.abbey.is_some() { "veyn" } else { "keep" },
                 self.leg, self.elapsed
             );
             self.start = self.elapsed;

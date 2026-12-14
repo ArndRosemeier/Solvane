@@ -3761,10 +3761,6 @@ fn prepare_play(
         }
         world.report("coop_code", coop_code.clone().unwrap_or_default());
         world.report("friends_joined", friends_joined);
-        if let Some(ref mut site) = cloister {
-            site.sync(world, &host, frame.dt)?;
-        }
-        parts.mark(world, "Saint Veyn");
         if let Some(ref mut site) = gatehouse {
             site.sync(world, &host)?;
         }
@@ -3772,6 +3768,10 @@ fn prepare_play(
             delves.sync(world, &host)?;
         }
         parts.mark(world, "intents and rules");
+        if let Some(ref mut site) = cloister {
+            site.sync(world, &host, frame.dt)?;
+        }
+        parts.mark(world, "Saint Veyn");
         // The sky and regional weather follow the world clock.
         if let Some(mut sky) = world.physical_sky() {
             let (hour, day) = SkyClock::sky_of(&rules.world, clock_s);

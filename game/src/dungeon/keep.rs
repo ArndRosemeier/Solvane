@@ -364,13 +364,7 @@ impl Gatehouse {
 mod tests {
     use super::*;
 
-    pub(super) fn host_rules() -> &'static solvane_rules::Rules {
-        static RULES: std::sync::OnceLock<solvane_rules::Rules> = std::sync::OnceLock::new();
-        RULES.get_or_init(|| {
-            let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
-            solvane_rules::Rules::load(path).unwrap()
-        })
-    }
+    use crate::dungeon::host_rules;
 
     #[test]
     fn one_gate_body_moves_above_full_headroom() {
