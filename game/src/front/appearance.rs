@@ -3,7 +3,7 @@
 use super::*;
 use crate::physique;
 
-const GROUPS: [(&str, &[&str]); 4] = [
+pub(crate) const GROUPS: [(&str, &[&str]); 4] = [
     (
         "Shape",
         &[
@@ -184,7 +184,7 @@ impl State {
                 let Some(f) = base.look.face.iter().find(|f| f.slider == *name) else {
                     continue;
                 };
-                let mut v = self.draft.look.face.get(*name).copied().unwrap_or(f.base);
+                let mut v = self.draft.look.face.get(*name).copied().unwrap_or(f.mean);
                 let lo = f.min.min(f.max);
                 let hi = f.min.max(f.max);
                 let k = ((v - lo) / (hi - lo).max(1e-4)).clamp(0.0, 1.0);

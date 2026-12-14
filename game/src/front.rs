@@ -13,7 +13,7 @@
 //! [`Rules::deities_of`], [`Rules::new_character`]); this screen only shows
 //! them and answers with a [`CharacterSave`].
 
-mod appearance;
+pub(crate) mod appearance;
 use crate::character::{self, Base, Dice, PEOPLES};
 use crate::outfit::{Wardrobe, Wear};
 use crate::scrying::{Anchor, Chamber, Homelands};
