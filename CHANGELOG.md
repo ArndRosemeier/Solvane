@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.398 (2026-12-14)
+
+- Save and quit to menu, and the end of a co-op session, now go back to the title screen inside the running game instead of restarting the program. The loading screen covers the change, and switching characters this way no longer pays for a fresh start. Uses Engine 0.330's new `World::reset`, which clears the scene but keeps settings, sound levels and the window.
+- `SOLVANE_DEMO=menu` checks the round trip: it plays, saves, goes back to the title, plays again, and reports both visits' GPU counts so a leak would show.
+
 ## 0.397 (2026-12-14)
 
 - The Lip fullness slider in the character builder now visibly changes the lips. Before, it only moved them by about half a millimetre either way. It now runs from thin lips to full ones (`data/looks/faces.json` `reach`).
