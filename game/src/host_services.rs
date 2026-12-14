@@ -221,7 +221,7 @@ impl Host {
             })
             .collect();
         let mut out = vec![];
-        for a in &def.abilities {
+        for a in rules.class_spells(&def.id) {
             let lore = if p.kit.untrained.contains(&a.id) {
                 Lore::Learn
             } else if a.level <= p.kit.level {
@@ -582,8 +582,8 @@ mod tests {
         let unit = h.player(me).unwrap().unit;
         let desk = h.desk(me, "sergeant_hale_brack").unwrap();
         assert!(!desk.lessons.is_empty() && desk.not_yours.is_none());
-        // Every ability of the class is listed, the learned and far-off too.
-        let all = rules().classes["paladin"].abilities.len();
+        // Every ability and utility of the class is listed, the learned and far-off too.
+        let all = rules().class_spells("paladin").count();
         assert_eq!(desk.lessons.len(), all);
         assert!(desk.lessons.iter().any(|l| l.lore == Lore::Known));
         assert!(desk.lessons.iter().any(|l| l.lore == Lore::Scroll));

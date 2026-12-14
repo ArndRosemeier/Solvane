@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.413 (2026-12-14)
+
+- Class utilities (Phantom Lantern, Spirit of the Wolf, Gate...) are now learned from your hall master or a scroll, like every other spell, instead of arriving free with the level. Level-ups, lessons, scrolls and the spell list all read one list (`Rules::class_spells`). Characters that got utilities free before have them back on their trainer's list once, on load.
+
 ## 0.412 (2026-12-14)
 
 - Real sitting: X (or /sit) sits the character down on the floor, it rests there with its knees drawn up while health and reserves recover 50% faster, and it stands up again on X or when it moves. Sitting down is the Mixamo stand-up clip played backwards (`clipbake::reversed`); both play at 1.8x.

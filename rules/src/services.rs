@@ -116,8 +116,8 @@ impl Rules {
 
     /// `class`'s ability `id`.
     pub fn class_ability(&self, class: &str, id: &str) -> Result<&Ability, LoadError> {
-        (self.classes.get(class))
-            .and_then(|c| c.abilities.iter().find(|a| a.id == id))
+        (self.class_spells(class))
+            .find(|a| a.id == id)
             .ok_or_else(|| LoadError(format!("class `{class}` has no ability `{id}`")))
     }
 
@@ -147,8 +147,11 @@ impl Rules {
             return None;
         }
         let (class, id) = g.id.strip_prefix("scroll_")?.split_once('.')?;
-        let (class, def) = self.classes.get_key_value(class)?;
-        Some((class.as_str(), def.abilities.iter().find(|a| a.id == id)?))
+        let (class, _) = self.classes.get_key_value(class)?;
+        Some((
+            class.as_str(),
+            self.class_spells(class).find(|a| a.id == id)?,
+        ))
     }
 
     /// The list price of an offer at `level` (copper; before the person's
@@ -230,6 +233,22 @@ mod tests {
         R.get_or_init(|| {
             Rules::load(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data")).unwrap()
         })
+    }
+
+    #[test]
+    fn every_spell_past_level_one_is_taught_by_a_trainer() {
+        // One list (`class_spells`) feeds level-ups, lessons and the sheet,
+        // so no ability or utility can arrive with a level for free.
+        let r = rules();
+        for c in r.classes.keys() {
+            for a in r.class_spells(c).filter(|a| a.level > 1) {
+                assert!(r.unlocked_at(c, a.level).contains(&a.id), "{c} {}", a.id);
+                assert!(r.class_ability(c, &a.id).is_ok(), "{c} {}", a.id);
+            }
+        }
+        assert!(r
+            .unlocked_at("magician", 3)
+            .contains(&"phantom_lantern".to_string()));
     }
 
     #[test]

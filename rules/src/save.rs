@@ -172,6 +172,10 @@ pub struct CharacterSave {
     /// Abilities within reach but not yet learned from a hall master.
     #[serde(default)]
     pub untrained: std::collections::BTreeSet<String>,
+    /// Utilities are learned from hall masters too (0.413). A save from
+    /// before has them for free: on load they go back to `untrained` once.
+    #[serde(default)]
+    pub utility_lessons: bool,
     /// The host's choice governs its party. Visiting another world never changes it.
     #[serde(default, skip_serializing_if = "crate::data::Challenge::is_normal")]
     pub difficulty: crate::data::Challenge,
@@ -402,6 +406,7 @@ impl Rules {
             pet_stance: None,
             gravestone: None,
             untrained: Default::default(),
+            utility_lessons: true,
             difficulty: Default::default(),
             travelling: Vec::new(),
             return_at: None,
