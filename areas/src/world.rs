@@ -171,6 +171,10 @@ pub struct Crossing {
     pub kind: String,
     #[serde(default)]
     pub name: Option<String>,
+    /// A bridge's room over the water (m), when it is more than the usual
+    /// deck clearance: a bridge of high arches.
+    #[serde(default)]
+    pub clearance_m: Option<f32>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
