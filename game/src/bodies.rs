@@ -182,6 +182,10 @@ pub fn player_rig_as(
     let flinch = slot("hit.light", 2);
     let death = slot("death", 1);
     let get_up = slot("react.get_up", 1);
+    // Meditation (sit, X): kneel down, pray kneeling, get up again.
+    let kneel_down = slot("kneel.down", 1);
+    let kneel = slot("kneel.pray", 1);
+    let kneel_up = slot("kneel.up", 1);
     // In deep water: treading at the surface, swimming on, swimming under.
     let tread = slot("swim.tread", 1);
     let swim_on = slot("swim.forward", 1);
@@ -362,8 +366,34 @@ pub fn player_rig_as(
             )
             .blend(0.3);
     }
+    // Meditation: from standing into the kneel while the flag is on; getting
+    // up when it goes off (moving or casting ends it in the fight).
+    let meditates = [&kneel_down, &kneel, &kneel_up]
+        .iter()
+        .all(|v| first(v).is_some());
+    if meditates {
+        let (down, hold, up) = (first(&kneel_down), first(&kneel), first(&kneel_up));
+        g = g
+            .state(AnimState::once("kneel_down", down.unwrap_or_default()).then("meditate"))
+            .state(AnimState::looped("meditate", hold.unwrap_or_default()))
+            .state(AnimState::once("kneel_up", up.unwrap_or_default()).then("idle"))
+            .transition(
+                "idle",
+                "kneel_down",
+                When::all([When::flag("meditate", true), When::below("speed", STAND_MPS)]),
+            )
+            .blend(0.3)
+            .transition("kneel_down", "kneel_up", When::flag("meditate", false))
+            .blend(0.3)
+            .transition("meditate", "kneel_up", When::flag("meditate", false))
+            .blend(0.3);
+    }
     // Locomotion from every state but death: standing, then the moving ones.
     let mut from: Vec<String> = vec!["idle".into()];
+    if meditates {
+        // Moving cuts the kneel short (the fight has ended it already).
+        from.extend(["kneel_down".into(), "meditate".into(), "kneel_up".into()]);
+    }
     if stand_fight.is_some() {
         from.push("ready".into());
     }
@@ -372,7 +402,7 @@ pub fn player_rig_as(
         from.push("get_up".into());
     }
     for f in &from {
-        let is_once = f == "get_up";
+        let is_once = matches!(f.as_str(), "get_up" | "kneel_down" | "meditate" | "kneel_up");
         for l in &locos {
             if l.state == f.as_str() {
                 continue;
@@ -682,6 +712,7 @@ impl PlayerRig {
         dead: bool,
         water: Afloat,
         wall: OnWall,
+        meditating: bool,
     ) -> EngineResult<()> {
         world.set_anim_value(body, "speed", speed)?;
         world.set_anim_flag(body, "back", back)?;
@@ -694,6 +725,7 @@ impl PlayerRig {
         let _ = world.set_anim_value(body, "climb_side", wall.right_mps);
         // The flags exist only when their states do.
         let _ = world.set_anim_flag(body, "fight", fight);
+        let _ = world.set_anim_flag(body, "meditate", meditating);
         if self.has_death {
             world.set_anim_flag(body, "dead", dead)?;
         }
@@ -1051,3 +1083,4 @@ pub fn look_at_targets(
     }
     looking
 }
+

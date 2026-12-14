@@ -4734,6 +4734,7 @@ fn prepare_play(
         let back = host.player(who).is_some_and(|p| p.forward < 0.0);
         let me_unit = host.fight().unit(my_unit);
         let (in_fight, dead) = (me_unit.engaged(), !me_unit.alive());
+        let me_meditating = me_unit.meditating();
         if faction_demo {
             world.check("the starter remains alive and out of combat", !in_fight && !dead);
             let id = if forest_start { "oakhaven_militia" } else { "valenport_guard" };
@@ -4819,6 +4820,7 @@ fn prepare_play(
                 under: state.head_under,
             },
             bodies::OnWall::of(&state),
+            me_meditating,
         )?;
 
         parts.mark(world, "reports");
@@ -5661,6 +5663,12 @@ fn prepare_play(
             if v.pet.is_some() && !paused {
                 let mut ui = frame.ui.skin(&menu_skin, frame.time).design_height(900.0);
                 for intent in pet_ui.draw(&mut ui, &host, who) {
+                    if intent == Intent::Pet(solvane_rules::fight::PetCommand::Dismiss) {
+                        // It vanishes here rather than playing its death.
+                        if let Some(pet) = host.player(who).and_then(|p| host.fight().pet_of(p.unit)) {
+                            pets.dismiss(pet);
+                        }
+                    }
                     session.act(&mut host, who, intent);
                 }
             }

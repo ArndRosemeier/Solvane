@@ -29,8 +29,8 @@ use solvane_areas::Piece;
 use crate::land::{add_box, Looks, Models, WallSet};
 use crate::pockets::PocketAssets;
 
-/// All 9 newly staged habitat/camp `.glb` props plus the 3 gnoll camp-stage
-/// `.glb`s reused by watch posts and waycamps (paths relative to
+/// The habitat and camp `.glb` props, the 3 gnoll camp-stage `.glb`s and the
+/// caravan camp's own (paths relative to
 /// `game/assets/props`).
 pub const HABITAT_PROP_FILES: &[(&str, &str)] = &[
     ("campfire_ring", "pockets/prop_campfire_ring.glb"),
@@ -45,6 +45,13 @@ pub const HABITAT_PROP_FILES: &[(&str, &str)] = &[
     ("gnoll_scaffold", "gnoll/scaffold.glb"),
     ("gnoll_brazier", "gnoll/brazier.glb"),
     ("gnoll_banner", "gnoll/banner.glb"),
+    // The caravan camp of the Nomad Caravan Oasis (encampment.rs).
+    ("orc_yurt", "camps/prop_orc_yurt.glb"),
+    ("hide_rug", "camps/prop_hide_rug.glb"),
+    ("pelt", "camps/prop_pelt.glb"),
+    ("firewood_heap", "camps/prop_firewood_heap.glb"),
+    ("cook_spit", "camps/prop_cook_spit.glb"),
+    ("caravan_cart", "camps/prop_caravan_cart.glb"),
 ];
 
 /// Any habitat/camp `.glb` prop missing under `game_root/assets/props`.

@@ -2,6 +2,19 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.407 (2026-12-14)
+
+- The pet panel has a small X in its corner that dismisses your pet. A summon vanishes and a charmed creature is set free. Its spell summons it again.
+- Pets level with their caster. This already happened behind the scenes, but the name over a pet kept the level it was summoned at. The name now updates when you level up.
+
+## 0.406 (2026-12-14)
+
+- The Iron Tusk caravan at Nomad Caravan Oasis is dressed with real models: five felt yurts round the fire, covered caravan carts along the road, painted hide rugs, pelts drying on frames, a firewood heap with its chopping block, and a cook spit whose stone pit is the camp fire. They are AssetGenerator models made from reference pictures and weathered with dust and soot, with 512 px maps (AssetGenerator PR 276). Before and after shots: `calibration/villages/nomad_caravan_oasis/` (#454).
+
+## 0.405 (2026-12-14)
+
+- Sitting (X, /sit) no longer ends at once: the standing body settling a few millimetres counted as moving. Meditation now ends only when you leave the spot (12 cm). While meditating the character kneels in prayer and gets up again (until floor-sitting clips are in).
+
 ## 0.404 (2026-12-14)
 
 - Map landmarks, second pass (#452): the Iron Quarantine Wall's gate has a raised iron-strapped portcullis, two fire braziers and red-ringed plague signs on the road, the Three-Arches toll has its counterweighted barrier pole, and driftwood lies on the shore under the Lighthouse of Solarius. The first pass's stand-in lintel at Old Mariner's Barrow is gone, since the barrow's real entrance (0.403) now stands there. The props are AssetGenerator models made from their reference pictures (AssetGenerator PR 277). A monument piece can now be such a model (`"kind": "prop"`, a .glb under `game/assets/props`). The basalt, marble and fieldstone face textures are now 512 px (texture policy). Shots: `calibration/map_landmarks/shots/pass2/`.
