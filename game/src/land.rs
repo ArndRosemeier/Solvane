@@ -1684,6 +1684,8 @@ const SNAG: OpenRule = OpenRule {
 };
 /// How far from the water's edge bank trees stand, m.
 const BANK_TREE_M: [f32; 2] = [1.5, 13.0];
+/// Spacing of the reed clumps in a bog camp's beds, m.
+const CAMP_REED_M: f32 = 0.9;
 /// How far above the water reeds still stand (the wet edge), and how deep in it, m.
 const REED_BANK_M: f32 = 0.15;
 const REED_DEPTH_M: f32 = 0.5;
@@ -2218,6 +2220,42 @@ impl Land {
             }
         }
         Ok(())
+    }
+
+    /// Reeds in a bog camp's beds ([`crate::camps::CampGrounds::bed`]), off
+    /// the roads, thicker where the bed is thick.
+    fn populate_camp_beds(&self, c: &Continent, tile: &mut Tile) {
+        let Some(camps) = &self.camps else { return };
+        let (min, max) = (tile.min(), tile.max());
+        let step = CAMP_REED_M;
+        let mut z = (min.y / step).floor() * step;
+        while z < max.y {
+            let mut x = (min.x / step).floor() * step;
+            while x < max.x {
+                let key = noise::hash3(0xBEDD, (x / step) as i64, (z / step) as i64);
+                let u = |k: u64| noise::unit(noise::hash3(key, k as i64, 3));
+                let (px, pz) = (x + (u(1) - 0.5) * step, z + (u(2) - 0.5) * step);
+                x += step;
+                if px < min.x || px >= max.x || pz < min.y || pz >= max.y {
+                    continue;
+                }
+                // Reeds stand in tight stands with sodden gaps between.
+                let stand = 0.5 + 0.5 * noise::fbm2(0x5EE1, px * 0.33, pz * 0.33, 2);
+                let bed = camps.bed(px, pz) * smoothstep(0.42, 0.62, stand);
+                if bed <= 0.05 || u(3) > bed || c.slope(px, pz) > 0.45 {
+                    continue;
+                }
+                if c.road_at(px, pz).is_some_and(|r| r.distance < r.width_m * 0.5 + 2.0) {
+                    continue;
+                }
+                let Some(model) = self.models.by_kind("reed", key) else { return };
+                let place = Place::new(px, c.height(px, pz) - 0.06, pz)
+                    .with_yaw_deg(u(4) * 360.0)
+                    .with_scale(0.85 + 0.6 * u(5) * bed.max(0.5));
+                tile.place(model, place);
+            }
+            z += step;
+        }
     }
 }
 
@@ -2784,6 +2822,12 @@ impl Land {
         self.camps.as_ref().map_or(0.0, |c| c.worn(x, z))
     }
 
+    /// How bare a mob camp has worn the ground at (x, z), and how much of
+    /// it is mud.
+    fn camp_wear(&self, x: f32, z: f32) -> (f32, f32) {
+        self.camps.as_ref().map_or((0.0, 0.0), |c| c.wear(x, z))
+    }
+
     fn abbey_paving(&self, x: f32, z: f32) -> f32 {
         self.continent.as_ref().and_then(|c| c.cloister()).map_or(0., |site| site.paving(x, z))
     }
@@ -2820,11 +2864,12 @@ impl Land {
 }
 
 /// Lays a camp's trodden earth over the paint (the towns' earth layer).
-fn lay_camp(w: &mut [f32; engine::ground_paint::MAX_GROUND_LAYERS], worn: f32) {
+fn lay_camp(w: &mut [f32; engine::ground_paint::MAX_GROUND_LAYERS], worn: f32, mud: f32) {
     for v in w.iter_mut() {
         *v *= 1.0 - worn;
     }
-    w[recipes::EARTH] += worn;
+    w[recipes::EARTH] += worn * (1.0 - mud);
+    w[recipes::MUD] += worn * mud;
 }
 
 /// Palette layer indices for Veridia pocket ground surfaces, resolved by set
@@ -3421,9 +3466,17 @@ impl WorldGenerator for Land {
             w[recipes::EARTH] += earth;
             w[recipes::MUD] += mud;
         }
-        let worn = self.camp_worn(x, z);
+        let (worn, mud) = self.camp_wear(x, z);
         if worn > 0.0 {
-            lay_camp(&mut w, worn);
+            lay_camp(&mut w, worn, mud);
+        }
+        // A bog camp's reed beds stand in sodden mud.
+        let bed = self.camps.as_ref().map_or(0.0, |c| c.bed(x, z)) * 0.8;
+        if bed > 0.0 {
+            for v in w.iter_mut() {
+                *v *= 1.0 - bed;
+            }
+            w[recipes::MUD] += bed;
         }
         if let (Some(layers), Some((kind, strength))) = (
             self.habitat_layers,
@@ -3494,9 +3547,11 @@ impl WorldGenerator for Land {
         self.populate_patch(tile)?;
         if let Some(c) = &self.continent {
             self.populate_open(c, tile)?;
+            self.populate_camp_beds(c, tile);
         }
         Ok(())
     }
+
 }
 
 fn river_sources(c: &Continent, min: Vec2, max: Vec2) -> Vec<engine::water::WaterSource> {
