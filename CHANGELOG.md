@@ -2,11 +2,19 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.413 (2026-12-14)
+## 0.415 (2026-12-14)
 
 - Every difficulty is harder (Arnd: even Legend was easy, the easy ones far too easy; issue #463). Mobs have more health on every level: 1.06× the old base on Story, 1.25× on Normal and 1.88× on Legend. They hit a little harder too: Story 0.64, Normal 0.80, Legend 1.12, where the old Normal was 0.70. Story now feels like the old Normal. On Normal, an add is about a coin flip. On Hard, one add is likely fatal unless you control it, and Legend is group play. Legend rests got faster (recovery 0.18 → 0.3), so a rest stays near 4 minutes.
 - Melee classes get ways out and ways to recover. Warrior: Iron Constitution (always on: health recovers 60% faster out of a fight, and 0.4% of max health per second in one) and Fall Back (Lv 6: 8 s of +50% run speed, snares and roots shaken off, half the foe's threat dropped). Monk: Zen Meditation (+25% health, +20% damage, health recovers 3× as fast while sitting), and Feign Death comes at Lv 8. Rogue: Cutthroat's Grit (+25% health, +20% damage), Crimson Flask at Lv 6 (it also triples health recovery for 30 s), and Smoke-Bomb Vanish at Lv 11. The class overview lists the traits.
 - Bard Resonant Thrust, Paladin Sun-Lance Smite and Shadowknight Siphon Strike could be spammed to kill an even mob in 3 to 5 seconds. They now hit for about half or less, and cost as much less, so fights last about 8 s and the mana lasts.
+
+## 0.414 (2026-12-14)
+
+- The encrypted Mixamo clip pack is rebuilt from the PrivateAssets library again (PrivateAssets 2500bb4): the 19 climbing and swimming clips, whose sources are lost, are back in the library as prebuilt clips, so the library has all 333 clips and a rebuild gives this pack byte for byte. Same clips as before (all 333 clip files are unchanged); only the index inside the pack is written the way the library writes it.
+
+## 0.413 (2026-12-14)
+
+- Class utilities (Phantom Lantern, Spirit of the Wolf, Gate...) are now learned from your hall master or a scroll, like every other spell, instead of arriving free with the level. Level-ups, lessons, scrolls and the spell list all read one list (`Rules::class_spells`). Characters that got utilities free before have them back on their trainer's list once, on load.
 
 ## 0.412 (2026-12-14)
 

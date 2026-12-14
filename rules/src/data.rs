@@ -987,6 +987,10 @@ pub struct ClassDef {
     pub passives: Vec<ClassPassive>,
     #[serde(default)]
     pub note: String,
+    /// The utilities a player casts, as abilities (`utility_spells.rs`),
+    /// made when the class is loaded. Read them with `Rules::class_spells`.
+    #[serde(skip)]
+    pub utility_spells: Vec<Ability>,
 }
 
 /// A class trait the player always has from `level`: its status goes on

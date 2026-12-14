@@ -118,6 +118,8 @@ impl Rules {
                     c.id
                 ));
             }
+            let mut c = c;
+            c.utility_spells = crate::utility_spells::castable_spells(&c);
             classes.insert(c.id.clone(), c);
         }
         let mut races = BTreeMap::new();
