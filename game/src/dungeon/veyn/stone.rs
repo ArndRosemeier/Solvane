@@ -6,14 +6,14 @@ use engine::{
     prelude::*,
 };
 
-use solvane_areas::noise::Rng;
-
 mod dressing;
+mod paving;
 
 /// Mutate only via Builder::build. Sight, walk raster and physics share solids.
 pub(super) struct Stone {
     pub(super) pieces: Vec<(PreparedMesh, Place)>,
     pub(super) solids: Vec<(Place, Vec3)>,
+    fringe: Vec<(PreparedMesh, PreparedMesh, Place)>,
     lamps: Vec<Lamp>,
     aisles: Vec<Aisle>,
 }
@@ -34,6 +34,7 @@ impl Stone {
             out: Self {
                 pieces: vec![],
                 solids: vec![],
+                fringe: vec![],
                 lamps: vec![],
                 aisles: vec![],
             },
@@ -64,6 +65,10 @@ impl Stone {
     pub(super) fn spawn(self, world: &mut World) -> EngineResult<()> {
         for (mesh, place) in self.pieces {
             let lod = world.spawn_lod_prepared(vec![(mesh, 360.)])?;
+            world.set_lod_places(lod, &[place])?;
+        }
+        for (near, far, place) in self.fringe {
+            let lod = world.spawn_lod_prepared(vec![(near, 54.), (far, 185.)])?;
             world.set_lod_places(lod, &[place])?;
         }
         for (place, half) in self.solids {
@@ -102,7 +107,12 @@ struct Builder {
 impl Builder {
     // Unlike the Keep's axis-aligned base, the entire abbey turns with the
     // road. Use the same composed pose for blocks, solids and the aperture.
-    fn mount(&mut self, part: Architecture, pose: Place) -> EngineResult<Option<[Vec3; 4]>> {
+    fn mount(
+        &mut self,
+        part: Architecture,
+        pose: Place,
+        lip: Option<Vec3>,
+    ) -> EngineResult<Option<[Vec3; 4]>> {
         let transform = pose.to_matrix();
         for &(mut b, half) in part.solids() {
             b.position = transform.transform_point3(b.position);
@@ -113,14 +123,27 @@ impl Builder {
         let aperture = part
             .opening()
             .map(|corners| corners.map(|p| transform.transform_point3(p)));
+        // The aqueduct's ledge builder tests the final stone under every root.
+        // Leave the vault interior and buried wall tops bare.
+        if let Some(size) = lip {
+            if let Some(growth) =
+                crate::land::masonry_ledge(part.mesh(), size, 0.51, Some(0.17), self.seed)
+            {
+                if growth.far.point_count() > 0 {
+                    self.out
+                        .fringe
+                        .push((growth.near.prepare(), growth.far.prepare(), pose));
+                }
+            }
+        }
         self.limestone(
             part.into_mesh(),
             pose,
             Growth {
-                moss: 0.11,
+                moss: 0.60,
                 // Rosettes retain full contrast even at low density.
-                lichen: 0.019,
-                stains: 0.41,
+                lichen: 0.043,
+                stains: 0.85,
             },
         )?;
         self.seed += 1;
@@ -139,6 +162,8 @@ impl Builder {
         self.mount(
             Architecture::slab(size.into(), &self.cut, self.seed)?,
             self.site.place(u, h, v, yaw),
+            // Broad freestanding curtain walls and the gate cap are exposed.
+            (size[0] >= 5. && (size[1] >= 5.8 || h >= 10.)).then(|| size.into()),
         )?;
         Ok(())
     }
@@ -152,12 +177,17 @@ impl Builder {
     ) -> EngineResult<[Vec3; 4]> {
         let part = Architecture::pointed(size.into(), span, spring, rise, &self.cut, self.seed)?;
         Ok(self
-            .mount(part, self.site.place(u, h, v, yaw))?
+            .mount(
+                part,
+                self.site.place(u, h, v, yaw),
+                // The little arches meet the vault along the back of their lip.
+                (h == 0. && size[1] < 10.).then(|| size.into()),
+            )?
             .expect("pointed arch aperture"))
     }
 
     fn build(mut self) -> EngineResult<Stone> {
-        self.flags()?;
+        let floor_seed = self.seed;
         self.arch([0., 0., 0.], [10., 10.6, 1.15], 0., [7.4, 5.25, 4.55])?;
         for s in [-1., 1.] {
             self.wall([s * 11., 0., 0.], [12., 6.9, 1.], 0.)?;
@@ -177,6 +207,8 @@ impl Builder {
         self.rear()?;
         self.greenhouse()?;
         self.vines()?;
+        // The paving ages against the finished wall and pier footprints.
+        self.flags(floor_seed)?;
         self.bronze.set_surface_material(SurfaceMaterial {
             metallic: 0.62,
             roughness: 0.43,
@@ -191,75 +223,6 @@ impl Builder {
             self.out.pieces.push((mesh.prepare(), pose));
         }
         Ok(self.out)
-    }
-
-    // One bearing surface under the joints. No per-flag obstacles in the
-    // walk map and no interference with the raised sun laid by Light.
-    fn flags(&mut self) -> EngineResult<()> {
-        let mut flags = Mesh::new();
-        // A dark continuous bed under the bevels. Open joints never
-        // reveal the terrain, even at grazing angles through the gate.
-        flags.add_box([0., -0.05, 17.], [34., 0.12, 34.], rgb(83, 80, 77))?;
-        let mut rng = Rng::new(self.seed.into());
-        for row in 0..40 {
-            let v = (row as f32 + 0.5) * 0.85;
-            let mut u = -17.;
-            while u < 17. {
-                let mut end = u + rng.range([0.72, 1.49]);
-                if end > 16.54 {
-                    end = 17.;
-                }
-                let shade = rng.count([170, 223]) as u8;
-                let centre = Vec3::new((u + end) * 0.5, 0.008, v);
-                let x = Vec3::X * ((end - u) * 0.5 - 0.007);
-                let z = Vec3::Z * 0.417;
-                flake(
-                    &mut flags,
-                    centre,
-                    x,
-                    z,
-                    0.022,
-                    rgb(shade, shade - 3, shade - 7),
-                    &mut rng,
-                )?;
-                u = end;
-            }
-        }
-        // Windrows against the long outside wall and the garden returns.
-        // Leave the ledger and the gate sweep clear. The widest flake
-        // stays within half a metre of the wall, off the walked flags.
-        for (u, dir, stop) in [
-            (16.45, -1., 23.),
-            (GATE[0] + WIDTH * 0.5, -1., 27.),
-            (GATE[0] - WIDTH * 0.5, 1., 27.),
-            (GATE[0] + WIDTH * 0.5 + 0.7, 1., 27.),
-        ] {
-            let mut v = 8.;
-            while v < stop {
-                for _ in 0..rng.count([5, 13]) {
-                    let p = Vec3::new(
-                        u + dir * (0.06 + 0.32 * rng.f32().powi(2)),
-                        0.008,
-                        v + rng.range([-0.44, 0.44]),
-                    );
-                    let (s, c) = rng.range([0., std::f32::consts::PI]).sin_cos();
-                    let x = Vec3::new(c, 0., s) * rng.range([0.026, 0.087]);
-                    let z = x.cross(Vec3::Y) * rng.range([0.38, 0.81]);
-                    let colour = rgb(124, 92, 56).lerp(rgb(225, 210, 181), rng.f32());
-                    let rise = rng.range([0.031, 0.065]);
-                    flake(&mut flags, p, x, z, rise, colour, &mut rng)?;
-                }
-                v += rng.range([0.72, 2.8]);
-            }
-        }
-        // Upward faces attract thick moss even for a trace of growth.
-        // Footfall wears the entire paving clean, leaving the cut visible.
-        self.limestone(flags, self.site.place(0., 0., 0., 0.), Growth::default())?;
-        self.out.solids.push((
-            self.site.place(0., -0.05, 17., 0.),
-            Vec3::new(17., 0.08, 17.),
-        ));
-        Ok(())
     }
 
     fn aisle(&mut self, garden: bool) -> EngineResult<()> {
@@ -330,6 +293,7 @@ impl Builder {
         self.mount(
             Architecture::vault(span, rise, 22., 0.47, &self.cut, self.seed)?,
             site.place(u, spring, 17., 0.),
+            None,
         )?;
         let fittings = self.pendants(u, top)?;
         self.out.aisles.push(Aisle {
@@ -340,39 +304,4 @@ impl Builder {
         });
         Ok(())
     }
-}
-
-// Both worn flags and smaller spalls have a level crown and four
-// uneven chips. No underside, the base sinks into the paving below.
-fn flake(
-    mesh: &mut Mesh,
-    p: Vec3,
-    x: Vec3,
-    z: Vec3,
-    rise: f32,
-    face: Color,
-    rng: &mut Rng,
-) -> EngineResult<()> {
-    let offsets = [-x - z, -x + z, x + z, x - z];
-    let base = offsets.map(|d| p + d);
-    let bevel = (x.length().min(z.length()) * 0.65).min(0.06);
-    let top = offsets.map(|d| {
-        let wear = rng.range([0.13, 1.]) * bevel;
-        p + d + Vec3::Y * rise
-            - (x.normalize() * x.dot(d).signum() + z.normalize() * z.dot(d).signum()) * wear
-    });
-    quad(mesh, &Mat4::IDENTITY, top, Vec3::Y, face)?;
-    let edge = face.lerp(rgb(66, 60, 53), 0.47);
-    for i in 0..4 {
-        let j = (i + 1) % 4;
-        let normal = (base[j] - base[i]).cross(top[i] - base[i]);
-        quad(
-            mesh,
-            &Mat4::IDENTITY,
-            [base[i], base[j], top[j], top[i]],
-            normal,
-            edge,
-        )?;
-    }
-    Ok(())
 }
