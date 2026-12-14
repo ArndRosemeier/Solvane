@@ -1,8 +1,12 @@
 //! Camps that are villages of the map (`camps.rs`' larger stages): a
 //! caravan stop of the steppe (Nomad Caravan Oasis).
 //!
+//! Its own props are AssetGenerator's `prop_orc_yurt`, `prop_hide_rug`,
+//! `prop_pelt`, `prop_firewood_heap`, `prop_cook_spit` and `prop_caravan_cart`
+//! (game/assets/props/camps).
+//!
 //! A caravan straddles its road. The road stays open (`ROAD_M` either side
-//! of the camp's line); hide tents stand in a ring round a cook fire on one
+//! of the camp's line); hide yurts stand in a ring round a cook fire on one
 //! side, carts, goods and the beasts' gear on the other, braziers and war
 //! banners at the ring's mouth. Local frame: +Z along the road (the camp's
 //! yaw), +X towards the carts.
@@ -13,13 +17,17 @@ use engine::settlement::camp::{CampSolid, CampSpot, CampSpotKind};
 
 /// Half the open lane the road keeps through the camp (m).
 pub const ROAD_M: f32 = 4.5;
-/// The tent ring's fire, across the road from the carts (local x, m).
-const RING_X: f32 = -15.0;
-/// How far the tents stand from the fire (m).
-const RING_R: f32 = 7.5;
-/// Where round the fire the tents stand (degrees, 0 along +Z, 90 faces
+/// The yurt ring's fire, across the road from the carts (local x, m).
+const RING_X: f32 = -19.0;
+/// How far the yurts stand from the fire (m).
+const RING_R: f32 = 10.0;
+/// A yurt's footprint radius (m; `prop_orc_yurt`, wall 2.4 m, eaves 2.6 m).
+const YURT_M: f64 = 2.6;
+/// Where round the fire the yurts stand (degrees, 0 along +Z, 90 faces
 /// the road): the ring is open towards the road.
-const TENT_TURNS: [f32; 5] = [20.0, 320.0, 260.0, 200.0, 140.0];
+const YURT_TURNS: [f32; 5] = [30.0, 330.0, 270.0, 210.0, 150.0];
+/// Small hide tents between the yurts.
+const TENT_TURNS: [f32; 2] = [0.0, 240.0];
 /// Hide tents: tanned leather, not canvas (sRGB).
 const HIDE: [u8; 3] = [132, 96, 64];
 /// Iron Tusk war banners.
@@ -72,13 +80,12 @@ pub fn caravan(at: [f32; 2], yaw: f32, seed: u32, h_at: &dyn Fn(f32, f32) -> f32
         });
     };
 
-    // The cook fire in the middle of the ring, logs to sit on beside it.
-    let fire = put(&mut props, "campfire_ring", RING_X, 0.0, 0.0, &|p| {
-        p.with_scale(1.25)
-    });
-    solid(&mut solids, fire, 1.0, 0.9);
+    // The cook fire in the middle of the ring: the spit's own stone pit, logs
+    // to sit on beside it.
+    let fire = put(&mut props, "cook_spit", RING_X, 0.0, 90.0, &|p| p);
+    solid(&mut solids, fire, 1.2, 1.6);
     fires.push(CampFire {
-        pos: Vec3::new(fire.0, h_at(fire.0, fire.1) + 0.3, fire.1),
+        pos: Vec3::new(fire.0, h_at(fire.0, fire.1) + 0.2, fire.1),
         flames: true,
         flame_scale: 0.55,
         smoke_scale: 0.6,
@@ -101,20 +108,67 @@ pub fn caravan(at: [f32; 2], yaw: f32, seed: u32, h_at: &dyn Fn(f32, f32) -> f32
     spot(&mut spots, CampSpotKind::Sit, RING_X - 0.5, 1.8, 180.0);
     spot(&mut spots, CampSpotKind::Cook, RING_X + 1.5, 0.0, 270.0);
 
-    // Hide tents round the fire, each door to it; two sleep at each mouth.
-    for (i, a) in TENT_TURNS.into_iter().enumerate() {
-        let a = a + jitter(10.0);
+    // Hide yurts round the fire, each door to it (two sleep at every
+    // other door), and small hide tents between them.
+    for (i, a) in YURT_TURNS.into_iter().enumerate() {
+        let a = a + jitter(8.0);
         let (s, c) = a.to_radians().sin_cos();
         let (lx, lz) = (RING_X + s * RING_R, c * RING_R);
-        let tent = put(&mut props, "tent_canvas", lx, lz, a + 180.0, &|p| {
-            p.with_scale(1.55).with_tint(rgb(HIDE[0], HIDE[1], HIDE[2]))
-        });
-        solid(&mut solids, tent, 1.9, 2.2);
+        let yurt = put(&mut props, "orc_yurt", lx, lz, a + 180.0, &|p| p);
+        solid(&mut solids, yurt, YURT_M, 3.1);
         if i % 2 == 0 {
-            let r = RING_R - 2.2;
+            let r = RING_R - YURT_M as f32 - 1.0;
             spot(&mut spots, CampSpotKind::Sleep, RING_X + s * r, c * r, a);
         }
     }
+    for a in TENT_TURNS {
+        let a = a + jitter(10.0);
+        let (s, c) = a.to_radians().sin_cos();
+        let r = RING_R - 1.5;
+        let tent = put(
+            &mut props,
+            "tent_canvas",
+            RING_X + s * r,
+            c * r,
+            a + 180.0,
+            &|p| p.with_scale(1.25).with_tint(rgb(HIDE[0], HIDE[1], HIDE[2])),
+        );
+        solid(&mut solids, tent, 1.6, 1.9);
+    }
+
+    // Round the fire: rugs to sit on, pelts drying on frames, firewood.
+    for (a, d) in [(205.0f32, 4.2f32), (320.0, 4.4), (95.0, 4.0)] {
+        let (s, c) = (a + jitter(12.0)).to_radians().sin_cos();
+        let turn = a + 90.0 + jitter(20.0);
+        put(&mut props, "hide_rug", RING_X + s * d, c * d, turn, &|p| {
+            p.with_scale(0.95)
+        });
+    }
+    for (a, d) in [(60.0f32, 5.6f32), (120.0, 5.5), (185.0, 5.8)] {
+        let (s, c) = (a + jitter(15.0)).to_radians().sin_cos();
+        // Long side to the fire, so the frame stays between the yurts.
+        let frame = put(
+            &mut props,
+            "pelt",
+            RING_X + s * d,
+            c * d,
+            a + jitter(10.0),
+            &|p| p,
+        );
+        solid(&mut solids, frame, 0.9, 0.8);
+    }
+    let wood = {
+        let (s, c) = 280.0f32.to_radians().sin_cos();
+        put(
+            &mut props,
+            "firewood_heap",
+            RING_X + s * 5.4,
+            c * 5.4,
+            10.0,
+            &|p| p,
+        )
+    };
+    solid(&mut solids, wood, 1.1, 0.9);
 
     // The ring's mouth: braziers and war banners facing the road.
     for side in [-1.0f32, 1.0] {
@@ -160,13 +214,13 @@ pub fn caravan(at: [f32; 2], yaw: f32, seed: u32, h_at: &dyn Fn(f32, f32) -> f32
     for (lz, turn) in [(-9.0, 4.0), (0.5, -6.0), (9.5, 180.0)] {
         let cart = put(
             &mut props,
-            "cart",
+            "caravan_cart",
             ROAD_M + 4.5,
             lz,
             turn + jitter(10.0),
-            &|p| p.with_scale(1.1),
+            &|p| p,
         );
-        solid(&mut solids, cart, 1.7, 1.8);
+        solid(&mut solids, cart, 1.6, 1.8);
     }
     for (key, lx, lz, scale) in [
         ("crate_prop", 8.0, -4.4, 1.05),
@@ -188,13 +242,7 @@ pub fn caravan(at: [f32; 2], yaw: f32, seed: u32, h_at: &dyn Fn(f32, f32) -> f32
     });
     spot(&mut spots, CampSpotKind::Stand, ROAD_M + 2.0, -4.0, 270.0);
     spot(&mut spots, CampSpotKind::Stand, ROAD_M + 2.2, 5.0, 250.0);
-    spot(
-        &mut spots,
-        CampSpotKind::Chant,
-        RING_X - RING_R - 3.0,
-        0.0,
-        90.0,
-    );
+    spot(&mut spots, CampSpotKind::Chant, RING_X - 4.0, -2.2, 60.0);
 
     // What a camp leaves about: gnawed bones by the ring, rag-hung stakes
     // at its edge, a cairn where the road comes in.
