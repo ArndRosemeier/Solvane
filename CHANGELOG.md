@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.409 (2026-12-14)
+
+- Every difficulty is harder (Arnd: even Legend was easy, the easy ones far too easy; issue #463). Mobs have more health on every level: 1.06× the old base on Story, 1.25× on Normal and 1.88× on Legend. They hit a little harder too: Story 0.64, Normal 0.80, Legend 1.12, where the old Normal was 0.70. Story now feels like the old Normal. On Normal, an add is about a coin flip. On Hard, one add is likely fatal unless you control it, and Legend is group play. Legend rests got faster (recovery 0.18 → 0.3), so a rest stays near 4 minutes.
+- Melee classes get ways out and ways to recover. Warrior: Iron Constitution (always on: health recovers 60% faster out of a fight, and 0.4% of max health per second in one) and Fall Back (Lv 6: 8 s of +50% run speed, snares and roots shaken off, half the foe's threat dropped). Monk: Zen Meditation (+25% health, +20% damage, health recovers 3× as fast while sitting), and Feign Death comes at Lv 8. Rogue: Cutthroat's Grit (+25% health, +20% damage), Crimson Flask at Lv 6 (it also triples health recovery for 30 s), and Smoke-Bomb Vanish at Lv 11. The class overview lists the traits.
+
 ## 0.408 (2026-12-14)
 
 - Map landmarks, third pass (#452). The Sheared Spire's cut is fused violet glass (a clean shear in `monuments.json` can carry a `glaze`). The Lighthouse of Solarius has a glazed lantern between eight mullions that lights up at dusk with the town windows (`night_glow`). The Iron Quarantine Wall is darker, with moss and stains, and the spire is more weathered. Habitat pockets now take the stone and trees of their own map region rather than a neighbour's, so the Griffin Crags no longer stand in the Red Crags' red sandstone, and their eyrie is bigger. Shots: `calibration/map_landmarks/shots/pass3/`.
