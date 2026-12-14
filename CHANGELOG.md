@@ -2,9 +2,17 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.418 (2026-12-14)
+## 0.420 (2026-12-14)
 
 - Saint Veyn now has exposed limestone courses, chipped paving, clustered candles, a smaller wood fire and a worn brass garden bolt. The ash warning, route and shortcut timing stay the same (#474).
+
+## 0.419 (2026-12-14)
+
+- Sitting down starts at once (Arnd: about 2 s passed before the character began to sit). The sit-down is the stand-up clip played backwards, and that clip ends with about 3 s of standing still, which came first. Only the getting-up part is reversed now (`clipbake::travel_done_at`, `clipbake::cut_at`): the sit-down lasts about 1.1 s and moves from the first frame. Guard: `a_get_up_loses_its_still_tail`.
+
+## 0.418 (2026-12-14)
+
+- Only the Earth Elemental taunts in full (Arnd). The necromancer's Bone Servant and the enchanter's Mirror-Thrall hold their foe much more weakly (1.5× threat instead of 3.5×). Every other pet makes plain threat and cannot taunt: Fire, Air and Water Elementals, the shadowknight's Bone-Vanguard and the shaman's Spirit Wolf. Taunting Bond is no longer offered to shamans and shadowknights. Pet info shows the new hold. Guard: `only_the_earth_elemental_taunts_and_undead_and_thrall_hold_weakly`.
 
 ## 0.417 (2026-12-14)
 

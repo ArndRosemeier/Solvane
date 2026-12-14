@@ -237,7 +237,7 @@ Every class is built around a **crisp, high-impact 10–12 ability kit** unlocke
 | 4 | **Clinging Darkness** | `24 Mana` · `1.0s` · `6s` | `24 m` shadow hex dealing DoT damage over `18s` and **Snaring** movement speed by `50%` (prevents dungeon runners). |
 | 8 | **Voice of Terror** | `28 Mana` · Instant · `8s` | Instant high-magnitude Threat lock (`24 m`) + spell interrupt; forces target onto the SK immediately. |
 | 12 | **Harm Touch** | `0 Mana` · Instant · `5m` | Iconic devastating shadow burst (`480%` Spell Power, unresistable core portion) that heals the SK for `35%` of damage dealt. |
-| 16 | **Raise Bone-Vanguard** | `65 Mana` · `3.0s` · `30s` | Summons a durable racial skeletal squire (`ivory`→`crypt`→`gilded` with level) providing steady flanking DPS and off-taunt. |
+| 16 | **Raise Bone-Vanguard** | `65 Mana` · `3.0s` · `30s` | Summons a durable racial skeletal squire (`ivory`→`crypt`→`gilded` with level) providing steady flanking DPS (it does not taunt). |
 | 22 | **Disease Cloud** | `20 Mana` · Instant · `6s` | High-threat AoE cone (`8 m`) afflicting up to 4 foes with lingering Blight DoT and `-10%` physical damage dealt. |
 | 28 | **Feign Death** | `35 Mana` · Instant · `25s` | Collapses in a deathlike shadow trance (`92%` base success), wiping mob aggro to split dungeon packs or survive bad pulls. |
 | 34 | **Vampiric Embrace** | `3 Dread` · Instant · `20s` | For `12s`, all melee attacks and DoT ticks heal the SK (and nearby party at `30%` efficiency) via shadow lifetap. |
@@ -341,7 +341,7 @@ Every class is built around a **crisp, high-impact 10–12 ability kit** unlocke
 
 ### Specialization / Mastery Paths
 1. **Hex-Seer (Solo DoT/Debuff):** Amplifies *Venom of the Mire* & *Frost-Bite Lance* damage by `+30%`, adds a second Spirit Disease DoT, and increases *Turgur's Slow* to `55%` on solo targets.
-2. **Spirit-Caller (Pet & Totem):** Turns *Call Spirit Wolf* into a true tanking *Spirit-Bear* option with taunt + cleave, and extends *Thunder-Totem* into a persistent healing/lightning turret.
+2. **Spirit-Caller (Pet & Totem):** Turns *Call Spirit Wolf* into a true tanking *Spirit-Bear* option with cleave (no taunt: only the Earth Elemental taunts), and extends *Thunder-Totem* into a persistent healing/lightning turret.
 3. **Blood-Alchemist (Group Healer/Buffer):** Removes the movement penalty on *Torpor*, shares `+15%` Alchemy potion efficacy with party members, and turns *Primal Haste* into a `35%` party Haste aura.
 
 ---
@@ -575,7 +575,7 @@ Every class is built around a **crisp, high-impact 10–12 ability kit** unlocke
 | Lv | Ability Name | Resource / Cast / CD | Mechanical Effect & Tactical Role |
 | :---: | :--- | :--- | :--- |
 | 1 | **Vampiric Lifetap** | `20 Mana` · `1.4s` · `0s` | Drains target's vitality for Shadow damage and heals the Necromancer for **`100%`** of damage dealt (offsets *Lich Form* effortlessly). |
-| 3 | **Animate Bone-Servant** | `65 Mana` · `3.0s` · `15s` | Raises an anatomical racial skeleton (`skeletal.ts` palette upgrades with level up to glowing-ribcage `lich` champion!) with taunt/DPS stances. |
+| 3 | **Animate Bone-Servant** | `65 Mana` · `3.0s` · `15s` | Raises an anatomical racial skeleton (`skeletal.ts` palette upgrades with level up to glowing-ribcage `lich` champion!) with a weak hold on its foe (much less than the Earth Elemental's taunt) and DPS stances. |
 | 6 | **Creeping Rot (Snare + DoT)** | `26 Mana` · `1.2s` · `6s` | Applies `55%` **Snare** + heavy Shadow/Disease DoT over `24s` (foundation of solo Fear-Kiting & runner control). |
 | 10 | **Invoke Terror (Fear / Stun)** | `30 Mana` · `1.2s` · `10s` | Terrifies target (`16s` flee—pairs with *Snare* so they crawl slowly while DoTs & skeleton shred them!). Against Fear-immune bosses, inflicts a `2.0s` **interrupt stun**. |
 | 14 | **Blood-Boil** | `38 Mana` · `1.6s` · `8s` | Blistering Fire/Shadow DoT (`24s`) that deals `+25%` bonus damage if target is already suffering from *Creeping Rot*. |

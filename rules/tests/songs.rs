@@ -104,7 +104,10 @@ fn the_pool_decides_how_many_songs_and_a_dry_pool_ends_the_newest() {
         }
         f.step();
     }
-    assert!(!has(&f, me, "psalm_of_the_four_veils"), "the newest song ended");
+    assert!(
+        !has(&f, me, "psalm_of_the_four_veils"),
+        "the newest song ended"
+    );
     assert!(has(&f, me, "selos_accelerando"), "the oldest outlasts it");
 }
 
