@@ -718,6 +718,7 @@ mod tests {
                 lineage: None,
                 quality: Some(1.0),
                 crafted: false,
+                class: None,
             };
             let item = rules.build_item(&spec, 7).unwrap();
             let take = ItemOp::Take {

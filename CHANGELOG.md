@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.393 (2026-12-14)
+
+- Random loot that drops for your class now leans to your class's stats. A warrior's plate chest mostly rolls strength, attack and defence affixes instead of mana or spell power. Off-class affixes still turn up, at about a sixth of their usual chance (`loot.json` `class_affix_floor`).
+
 ## 0.392 (2026-12-14)
 
 - Sitting (`/sit` or the meditation beads) now makes health, mana, ki and endurance recover 50% faster out of combat. It used to be much faster for reserves only. On Hard, a sitting caster refills mana from empty in about 3 minutes and from 60% in under 20 seconds. Hard recovery goes from 40% to 57% of Normal to fit that.

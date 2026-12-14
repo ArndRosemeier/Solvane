@@ -323,23 +323,39 @@ impl Rules {
             let pools: BTreeSet<Resource> = cl.pools.iter().map(|p| p.resource).collect();
             if !cl.pools.first().is_some_and(|p| p.starts_full)
                 || cl.pools.iter().any(|p| {
-                    [p.regen_combat, p.regen_combat_pct, p.regen_rest, p.regen_rest_pct, p.decay_rest]
-                        .iter().any(|n| !n.is_finite() || *n < 0.)
-                    || (p.starts_full && (p.decay_rest != 0.
-                        || p.regen_combat + p.regen_combat_pct <= 0.
-                        || p.regen_rest + p.regen_rest_pct <= 0.))
+                    [
+                        p.regen_combat,
+                        p.regen_combat_pct,
+                        p.regen_rest,
+                        p.regen_rest_pct,
+                        p.decay_rest,
+                    ]
+                    .iter()
+                    .any(|n| !n.is_finite() || *n < 0.)
+                        || (p.starts_full
+                            && (p.decay_rest != 0.
+                                || p.regen_combat + p.regen_combat_pct <= 0.
+                                || p.regen_rest + p.regen_rest_pct <= 0.))
                 })
             {
                 return err(format!("{what}: invalid resource recovery"));
             }
-            if cl.abilities.iter().any(|a| a.cooldown != 0. || !a.effects.cooldowns.is_empty()) {
-                return err(format!("{what}: player abilities use reserves instead of cooldowns"));
+            if cl
+                .abilities
+                .iter()
+                .any(|a| a.cooldown != 0. || !a.effects.cooldowns.is_empty())
+            {
+                return err(format!(
+                    "{what}: player abilities use reserves instead of cooldowns"
+                ));
             }
             for ab in &cl.abilities {
                 for cost in &ab.costs {
                     if let Some(first) = cost.starter_amount {
-                        if ab.level != 1 || cost.resource != Resource::Mana
-                            || first <= 0.0 || first > cost.amount
+                        if ab.level != 1
+                            || cost.resource != Resource::Mana
+                            || first <= 0.0
+                            || first > cost.amount
                         {
                             return err(format!("{what}: invalid starter mana cost for {}", ab.id));
                         }
@@ -527,7 +543,11 @@ impl Rules {
         ] {
             match lt.bags.drop_chance.get(&rank) {
                 Some(p) if (0.0..=1.0).contains(p) => {}
-                _ => return err(format!("loot.json: bags.drop_chance needs {rank:?} in 0..1")),
+                _ => {
+                    return err(format!(
+                        "loot.json: bags.drop_chance needs {rank:?} in 0..1"
+                    ))
+                }
             }
         }
         for r in rar {
@@ -564,6 +584,12 @@ impl Rules {
             return err(format!(
                 "loot.json: co_op `{}` is not a known loot rule (personal)",
                 lt.co_op
+            ));
+        }
+        if !(0.0..=1.0).contains(&lt.class_affix_floor) {
+            return err(format!(
+                "loot.json: class_affix_floor {} must be 0 to 1",
+                lt.class_affix_floor
             ));
         }
         let fam_ids: BTreeSet<&str> = lt.affix_families.iter().map(|f| f.id.as_str()).collect();
@@ -918,8 +944,16 @@ impl Rules {
             }
             sources.push((format!("classes/{id}.json utilities"), v));
         }
-        let families = self.mobs.families.iter().map(|f| ("family", &f.id, &f.abilities, &f.passives));
-        let pets = self.mobs.pets.iter().map(|p| ("pet", &p.id, &p.abilities, &p.passives));
+        let families = self
+            .mobs
+            .families
+            .iter()
+            .map(|f| ("family", &f.id, &f.abilities, &f.passives));
+        let pets = self
+            .mobs
+            .pets
+            .iter()
+            .map(|p| ("pet", &p.id, &p.abilities, &p.passives));
         for (kind, id, abilities, passives) in families.chain(pets) {
             let (what, mut v) = kit(format!("mobs.json {kind} `{id}`"), abilities);
             for p in passives {
@@ -1135,8 +1169,12 @@ pub(crate) fn check_kit(
         }
         check_effects(what, &a.id, &a.effects, pets)?;
         if let Some(area) = a.caster_pulse() {
-            if a.target != TargetKind::Enemy || !a.dodgeable || a.cast <= 0.0 || area.radius <= 0.0 {
-                return err(format!("{what}: pulse `{}` needs a dodgeable enemy cast and a positive radius", a.id));
+            if a.target != TargetKind::Enemy || !a.dodgeable || a.cast <= 0.0 || area.radius <= 0.0
+            {
+                return err(format!(
+                    "{what}: pulse `{}` needs a dodgeable enemy cast and a positive radius",
+                    a.id
+                ));
             }
         }
         // A toggle on the user can always be turned off again: using it again does.

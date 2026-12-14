@@ -574,6 +574,10 @@ pub struct LootFile {
     pub co_op: String,
     /// Share of item drops picked from bases the looter's class can use.
     pub usable_bias: f32,
+    /// Weight an affix keeps on a usable drop when the looter's class uses none
+    /// of its stats (1 = no lean).
+    pub class_affix_floor: f32,
+    pub class_affix_note: String,
     pub usable_note: String,
     pub affix_families: Vec<AffixFamily>,
     pub affixes: Vec<AffixDef>,

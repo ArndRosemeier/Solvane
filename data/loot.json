@@ -331,6 +331,8 @@
   },
   "co_op": "personal",
   "usable_bias": 0.6,
+  "class_affix_floor": 0.15,
+  "class_affix_note": "Those usable drops also lean their affixes to the looter's class: an affix's weight is multiplied by floor + (1 - floor) x the share of its stats the class uses (Rules::stat_use). An affix the class cannot use keeps 15% of its weight, so off-class rolls still happen.",
   "usable_note": "Personal loot: 60% of item drops are a base the looter's class can use (its own armour weight, its weapons, its focus); the rest is anything, for salvage, vendors or a friend.",
   "affix_families": [
     {
