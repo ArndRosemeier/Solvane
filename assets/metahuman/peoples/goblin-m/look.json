@@ -238,6 +238,18 @@
    "id": "Eyebrows_M_Dense",
    "kind": "eyebrows",
    "file": "hair/Eyebrows_M_Dense.glb"
+  },
+  {
+   "id": "Beard_Classic_MuttonChops",
+   "kind": "beard",
+   "file": "hair/Beard_Classic_MuttonChops.glb",
+   "label": "Mutton chops"
+  },
+  {
+   "id": "Beard_Classic_Chinstrap",
+   "kind": "beard",
+   "file": "hair/Beard_Classic_Chinstrap.glb",
+   "label": "Chinstrap"
   }
  ],
  "default": {
@@ -257,7 +269,8 @@
   ],
   "hair": [
    "hair",
-   "eyebrows"
+   "eyebrows",
+   "beard"
   ],
   "iris": [
    "eyeL",
