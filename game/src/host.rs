@@ -2793,6 +2793,30 @@ mod tests {
     }
 
     #[test]
+    fn a_fight_elsewhere_in_the_world_leaves_the_party_calm() {
+        let mut h = host();
+        let who = h.join_as("Ava", Kit::new("magician", "elf", 5), [0.; 3], 0.).unwrap();
+        let owner = h.players[&who].unit;
+        let pet = h.fight.restore_pet(owner, "earth_elemental").unwrap();
+        assert!(h.calm() && h.party_calm());
+        let a = h.spawn_mob("redjaw_scout", 5, [300., 0., 0.], 0., 0, 0).unwrap();
+        // A mob still in combat after the party left the fight (on its way
+        // home, or fighting someone else far away).
+        h.fight.aggro(a, owner);
+        h.fight.disengage(owner);
+        h.fight.disengage(pet);
+        assert!(h.fight.unit(a).engaged() && !h.fight.unit(owner).engaged());
+        assert!(!h.calm(), "a fight far away still blocks world saves");
+        assert!(h.party_calm());
+        let c = h.spawn_mob("redjaw_scout", 5, [4., 0., 0.], 0., 0, 0).unwrap();
+        h.fight.aggro(c, pet);
+        assert!(!h.party_calm(), "a pet in a fight is the party in a fight");
+        h.fight.lay_dead(c);
+        h.fight.aggro(a, owner);
+        assert!(!h.party_calm());
+    }
+
+    #[test]
     fn a_sealed_exit_releases_the_bell_only_after_the_grace_period() {
         use engine::settlement::solids::SolidBox;
         let mut h = host();

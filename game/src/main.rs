@@ -5700,7 +5700,7 @@ fn prepare_play(
                     .unwrap_or_default();
                 let blocked = if paused {
                     Some("Resume the game first.")
-                } else if !host.calm() {
+                } else if !host.party_calm() {
                     Some("Finish the fight first.")
                 } else {
                     None
@@ -6954,7 +6954,7 @@ fn prepare_play(
                             paused = false;
                         }
                     }
-                    Some(MenuPick::Part(name)) if host.calm() => {
+                    Some(MenuPick::Part(name)) if host.party_calm() => {
                         match roster.save(&host, &map_id, played_s) {
                             Ok(()) => {
                                 if let Some(Peer::Guests(group)) = peer.as_mut() {
