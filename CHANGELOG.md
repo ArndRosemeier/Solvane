@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.406 (2026-12-14)
+
+- The pet panel has a small X in its corner that dismisses your pet. A summon vanishes and a charmed creature is set free. Its spell summons it again.
+- Pets level with their caster. This already happened behind the scenes, but the name over a pet kept the level it was summoned at. The name now updates when you level up.
+
 ## 0.405 (2026-12-14)
 
 - Sitting (X, /sit) no longer ends at once: the standing body settling a few millimetres counted as moving. Meditation now ends only when you leave the spot (12 cm). While meditating the character kneels in prayer and gets up again (until floor-sitting clips are in).
