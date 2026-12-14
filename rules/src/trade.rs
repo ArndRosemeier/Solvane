@@ -123,6 +123,7 @@ impl Rules {
                     lineage: None,
                     quality: None,
                     crafted: false,
+                    class: None,
                 },
                 rng.next_u64(),
             )

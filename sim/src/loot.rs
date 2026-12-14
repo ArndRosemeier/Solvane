@@ -146,6 +146,7 @@ fn run() -> Result<(), String> {
             lineage: ctx.lineage.clone(),
             quality: None,
             crafted: false,
+            class: ctx.looter_class.clone(),
         };
         one(rules.build_item(&spec, seed).map_err(|e| e.to_string())?);
         return Ok(());

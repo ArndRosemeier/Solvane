@@ -55,6 +55,7 @@ fn early_weapon_rolls_beat_even_a_top_quality_starter_in_the_right_skill() {
                     region: None,
                     lineage: None,
                     crafted: false,
+                    class: None,
                 },
                 1,
             )

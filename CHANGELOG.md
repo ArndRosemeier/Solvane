@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.394 (2026-12-14)
+
+- Random loot that drops for your class now leans to your class's stats. A warrior's plate chest mostly rolls strength, attack and defence affixes instead of mana or spell power. Off-class affixes still turn up, at about a sixth of their usual chance (`loot.json` `class_affix_floor`).
+
 ## 0.393 (2026-12-14)
 
 - Class utilities can now be cast. Before, the game never gave them to you. They now appear with the abilities and on the action bars, out of a fight only. That covers the run speed songs and spells (Spirit of the Wolf, Song of the Open Road, Forced March), Invisibility and Shadowstep Chorus, Camouflage, Hallowed Veil and Shroud of the Grave, Enduring Breath and Tidebreath, Phantom Lantern, Conjure Rations, Gate and Translocate.

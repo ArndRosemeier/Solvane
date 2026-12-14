@@ -330,6 +330,7 @@ fn pin_gear_model_matches_rolled_items() {
                     lineage: None,
                     quality: Some(1.0),
                     crafted: false,
+                    class: None,
                 };
                 let it = r.build_item(&spec, 7 + i as u64).unwrap();
                 for l in &it.lines {
