@@ -147,11 +147,7 @@ impl Shelf {
             return Ok(m.clone());
         }
         let path = self.dir.join(file);
-        let model = Arc::new(AnimatedModel::load_with(
-            &path,
-            &self.dir,
-            &EngineLimits::default(),
-        )?);
+        let model = Arc::new(crate::character::load_model(&path, &self.dir)?);
         let mut models = self.models.lock().expect("shelf");
         Ok(models
             .entry(file.to_string())

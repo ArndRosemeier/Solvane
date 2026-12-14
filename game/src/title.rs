@@ -970,17 +970,10 @@ impl Title {
             .collect();
         let (hour, day, bearing) = moon_night(&moons);
         let cat_path = root.join("assets/creatures/creature_house_cat.glb");
-        let cat_model = AnimatedModel::load_with(
-            &cat_path,
-            cat_path.parent().unwrap_or(root),
-            &EngineLimits::default(),
-        )?;
+        let cat_model = crate::character::load_model(&cat_path, cat_path.parent().unwrap_or(root))?;
         let griffin_path = root.join("assets/creatures/creature_adult_griffin.glb");
-        let griffin_model = AnimatedModel::load_with(
-            &griffin_path,
-            griffin_path.parent().unwrap_or(root),
-            &EngineLimits::default(),
-        )?;
+        let griffin_model =
+            crate::character::load_model(&griffin_path, griffin_path.parent().unwrap_or(root))?;
         let pic = |name: &str| Picture::load(&root.join("assets/title").join(name));
         let plate_pic = |item: Item| -> EngineResult<(Item, Picture)> {
             let key = match item {

@@ -15,15 +15,31 @@ pub struct MemoryLog {
     writer: Option<SyncSender<Sample>>,
 }
 
+#[derive(Default)]
+pub struct TownMemory {
+    pub pressure: bool,
+    pub posts: usize,
+    pub actors: usize,
+}
+
 struct Sample {
     path: PathBuf,
     time: f32,
     feet: Vec3,
     census: ResourceCensus,
+    town: TownMemory,
+    pressure: engine::memory_budget::Pressure,
+    mip_drop: u8,
 }
 
 impl MemoryLog {
-    pub fn sample(&mut self, world: &World, now: f32, feet: Vec3) {
+    pub fn sample(
+        &mut self,
+        world: &World,
+        now: f32,
+        feet: Vec3,
+        town: impl FnOnce() -> TownMemory,
+    ) {
         if now < self.next {
             return;
         }
@@ -58,6 +74,9 @@ impl MemoryLog {
                 time: now,
                 feet,
                 census: world.resource_census(),
+                town: town(),
+                pressure: world.memory_pressure(),
+                mip_drop: world.texture_mip_drop(),
             });
         }
     }
@@ -67,8 +86,8 @@ impl Sample {
     fn line(&self) -> String {
         let [x, y, z] = self.feet.to_array();
         format!(
-            "MEMORY frame={} time_s={:.1} feet=({x:.1},{y:.1},{z:.1}) {}\n",
-            self.census.gpu.frame, self.time, self.census
+            "MEMORY frame={} time_s={:.1} feet=({x:.1},{y:.1},{z:.1}) {} town_pressure={} town_posts={} town_actors={} vram_pressure={:?} texture_mip_drop={}\n",
+            self.census.gpu.frame, self.time, self.census, u8::from(self.town.pressure), self.town.posts, self.town.actors, self.pressure, self.mip_drop
         )
     }
 }
@@ -86,11 +105,15 @@ mod tests {
             ..Default::default()
         };
         let feet = Vec3::new(1.0, -2.0, 3.0);
-        log.sample(&world, 1.0, feet);
+        log.sample(&world, 1.0, feet, TownMemory::default);
         assert!(rx.try_recv().is_err());
 
         world.set_hitch_log(Some("hitch.log".into()));
-        log.sample(&world, 2.0, feet);
+        log.sample(&world, 2.0, feet, || TownMemory {
+            pressure: true,
+            posts: 11,
+            actors: 0,
+        });
         let mut first = rx.try_recv().unwrap();
         assert_eq!(first.path, PathBuf::from("hitch.log"));
         first.census.gpu.frame = 450;
@@ -99,16 +122,18 @@ mod tests {
         let line = first.line();
         assert!(line.starts_with("MEMORY frame=450 time_s=2.0 feet=(1.0,-2.0,3.0) entities="));
         assert!(line.contains("vram_used_mib=9091 vram_budget_mib=10131"));
+        assert!(line.contains("vram_pressure=Normal texture_mip_drop=0"));
+        assert!(line.contains("town_pressure=1 town_posts=11 town_actors=0"));
         assert_eq!(line.lines().count(), 1);
         assert!(line.ends_with('\n'));
 
-        log.sample(&world, 16.9, feet);
+        log.sample(&world, 16.9, feet, TownMemory::default);
         assert!(rx.try_recv().is_err());
-        log.sample(&world, 17.0, feet);
+        log.sample(&world, 17.0, feet, TownMemory::default);
         assert_eq!(rx.try_recv().unwrap().time, 17.0);
-        log.sample(&world, 90.0, feet);
+        log.sample(&world, 90.0, feet, TownMemory::default);
         assert_eq!(rx.try_recv().unwrap().time, 90.0);
-        log.sample(&world, 90.1, feet);
+        log.sample(&world, 90.1, feet, TownMemory::default);
         assert!(rx.try_recv().is_err());
     }
 }

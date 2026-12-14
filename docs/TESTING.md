@@ -435,8 +435,23 @@ steps wait for workers. For ordinary timing leave `ENGINE_VERIFY`,
 - **`hitch.log`** in the folder the game runs from (`game\` for verify runs): every frame of 25 ms
   or more with its slow steps and the main thread's CPU time per phase. After loading there should be
   no new `HITCH` entries. Every 15 seconds a `MEMORY` line samples position, renderer frame,
-  driver usage and budget, buffers, textures, models and geometry pages. Compare returns to
-  the same location after streaming settles. Mesh and character totals overlap the buffer
+  driver usage and budget, buffers, textures, models and geometry pages. `town_posts` counts
+  named NPC positions known to the game and `town_actors` counts the animated entities at those
+  posts. Models join within 220 m of a player, camera or portal view. They leave past 600 m,
+  or 300 m with `town_pressure=1` (enters at 88% of the driver budget, clears below 80%).
+  To check the Oakhaven road, approach X/Z (118, -2106) and return to (118, -2178). Wait
+  for Brambleford to finish streaming. Its new posts should stay off the GPU until approached.
+  `vram_pressure` reports Engine's driver budget tier and `texture_mip_drop` the requested
+  reduction from memory or automatic quality (0 to 2 levels). `gpu_ground_layer_mib` covers the
+  painted ground arrays. `gpu_character_map_mib` is part of `gpu_character_mib`, and
+  `gpu_compact_models` counts shared rigs using smaller buffers. Check the same road twice,
+  including a close conversation and a turn back toward the horizon. Check skin, eyes, hair
+  edges, cloth seams and motion during transitions. Character maps stay at or below 512 px
+  even with automatic quality off. The source GLBs retain their original resolution.
+  Imported world materials default to 512 px. For an exception compare a matching camera
+  and lighting at normal play distance and note the visible detail, the asset and extra
+  memory in `material_assets.rs`. UI art and render targets are independent.
+  Compare returns to the same location after streaming settles. Mesh and character totals overlap the buffer
   and texture totals. See "The main thread stays clear of heavy work" in `AGENTS.md`.
   Search for `WARNING sustained slowdown` to find repeated stalls. Engine warns once
   when two consecutive blocks of 60 gameplay frames each contain at least 12 slow

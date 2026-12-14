@@ -65,11 +65,11 @@ pub struct Graphics {
     /// The share of the window's width the 3D picture is drawn at (0.5..1);
     /// TAA scales it up. With a target frame rate this is the most it draws at.
     pub render_scale: f32,
-    /// The frame rate to hold (the automatic resolution): Engine lowers the
-    /// render scale first, then detail, and brings them back when there is
-    /// room. 0 = off.
+    /// Automatic quality adjusts render scale, detail and texture resolution
+    /// to hold this frame rate. Zero disables frame-rate tuning. The engine
+    /// still manages video memory independently.
     pub target_fps: u32,
-    /// The lowest render scale the automatic resolution may go to (0.5..1).
+    /// The lowest render scale automatic quality may go to (0.5..1).
     pub min_render_scale: f32,
     /// Temporal anti-aliasing (and the upscaling from the render scale).
     pub taa: bool,
@@ -166,7 +166,7 @@ impl Default for Interface {
     }
 }
 
-/// The frame rates the automatic resolution offers (0 = off).
+/// The frame rates automatic quality offers (0 = off).
 pub const TARGETS: [u32; 6] = [0, 30, 60, 90, 120, 144];
 /// The quality presets, in menu order.
 pub const QUALITIES: [&str; 4] = ["low", "medium", "high", "ultra"];

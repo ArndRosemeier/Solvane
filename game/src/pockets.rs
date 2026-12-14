@@ -242,7 +242,7 @@ pub(crate) fn load_scene_prop(
     props_root: &Path,
     key: &str,
 ) -> EngineResult<Vec<PreparedMesh>> {
-    let scene = Model::load_scene_with(path, props_root, &EngineLimits::default())?;
+    let scene = crate::material_assets::scene(path, props_root)?;
     let mut out = Vec::with_capacity(scene.parts.len());
     for (pi, mut mesh) in scene.parts.into_iter().enumerate() {
         // Engine's glTF loader classifies any material whose name contains "crown"
@@ -336,9 +336,10 @@ impl PocketAssets {
         }
 
         // 2. Load texture layers for jointed granite, travertine ledges, & Concord masonry.
-        let granite_layer = TextureLayer::load(textures_dir.join("granite"), 2.2)?;
-        let travertine_layer = TextureLayer::load(textures_dir.join("travertine"), 2.0)?;
-        let concord_face_layer = TextureLayer::load(textures_dir.join("concord_face"), 1.4)?;
+        let granite_layer = crate::material_assets::layer(textures_dir.join("granite"), 2.2)?;
+        let travertine_layer = crate::material_assets::layer(textures_dir.join("travertine"), 2.0)?;
+        let concord_face_layer =
+            crate::material_assets::layer(textures_dir.join("concord_face"), 1.4)?;
 
         // 3. Engine procedural rock families (angular jointed granite blocks/slabs,
         //    muted Fen-style mossy granite, organic travertine lips, Concord stone).

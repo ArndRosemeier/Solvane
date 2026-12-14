@@ -14,6 +14,19 @@ use solvane_rules::save::{Body, Look};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
+/// Longest side of a character material map, including the creator and crowds.
+pub(crate) const CHARACTER_MAP_MAX: u32 = 512;
+
+/// Resize once on the loading worker before dressing, tinting or building
+/// crowd variants. Shared copies keep the same filtered pixels.
+pub(crate) fn load_model(path: impl AsRef<Path>, root: &Path) -> EngineResult<AnimatedModel> {
+    let mut model = AnimatedModel::load_with(path, root, &EngineLimits::default())?;
+    for mesh in &mut model.meshes {
+        mesh.limit_texture_size(CHARACTER_MAP_MAX);
+    }
+    Ok(model)
+}
+
 /// One face slider of a base: its morph target and how the people's faces spread on it.
 #[derive(Deserialize, Clone, Debug, PartialEq)]
 pub struct FaceSlider {
@@ -166,7 +179,7 @@ impl Base {
         })
     }
 
-    /// The creator needs full detail even when zoomed into the eyes.
+    /// The creator needs finer geometry when zoomed into the eyes.
     pub fn model(&self) -> EngineResult<AnimatedModel> {
         let mut model = self.crowd_model()?;
         crate::portrait::refine_eyes(&mut model)?;
@@ -175,11 +188,7 @@ impl Base {
 
     /// Prepare maps before sharing the same base with a whole cast.
     pub(crate) fn crowd_model(&self) -> EngineResult<AnimatedModel> {
-        let mut model = AnimatedModel::load_with(
-            self.dir.join(&self.file),
-            &self.dir,
-            &EngineLimits::default(),
-        )?;
+        let mut model = load_model(self.dir.join(&self.file), &self.dir)?;
         crate::portrait::prepare(&mut model, Some(&self.portrait));
         Ok(model)
     }
@@ -319,7 +328,7 @@ pub fn dress(model: &mut AnimatedModel, base: &Base, look: &Look) -> EngineResul
         if !path.is_file() {
             return Err(missing(&path, "a hair piece of a people's base"));
         }
-        let piece = AnimatedModel::load_with(&path, &base.dir, &EngineLimits::default())?;
+        let piece = load_model(&path, &base.dir)?;
         for m in &piece.meshes {
             hair_mats.push(m.material.clone());
         }
@@ -442,4 +451,27 @@ pub fn missing_assets(root: &Path, garments: &[String], clips: bool) -> Vec<Path
         need(mh.join("garments").join(format!("{g}.json")));
     }
     out
+}
+
+#[test]
+#[ignore = "slow: loads the player GLB and filters its material maps"]
+fn player_maps_fit_the_character_limit_before_dressing() {
+    let dir = metahumans(Path::new(env!("CARGO_MANIFEST_DIR")));
+    let model = load_model(dir.join("actors-player.glb"), &dir).unwrap();
+    let mut largest = 0;
+    for mesh in &model.meshes {
+        for map in [
+            &mesh.albedo,
+            &mesh.maps.normal,
+            &mesh.maps.orm,
+            &mesh.maps.emissive,
+        ]
+        .into_iter()
+        .flatten()
+        {
+            assert_eq!(map.rgba.len(), (map.width * map.height * 4) as usize);
+            largest = largest.max(map.width.max(map.height));
+        }
+    }
+    assert_eq!(largest, 512);
 }

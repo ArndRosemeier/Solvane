@@ -444,7 +444,8 @@ impl DelveSetPlan {
     /// every delve registered on `land`.
     pub fn prepare(land: &Continent, props_dir: &Path) -> EngineResult<Self> {
         let rules = DelveRules::from_warrens(&land.dungeons);
-        let stone = TextureLayer::load(crate::land::textures_dir().join("concord_face"), 1.4)?;
+        let stone =
+            crate::material_assets::layer(crate::land::textures_dir().join("concord_face"), 1.4)?;
         let cut = delve_masonry_cut();
 
         let mut masonry = Vec::new();
@@ -581,8 +582,7 @@ impl DelveSetPlan {
         }
 
         let load_prop = |rel: &str| -> EngineResult<PreparedMesh> {
-            Ok(Model::load_with(props_dir.join(rel), props_dir, &EngineLimits::default())?
-                .prepare())
+            Ok(crate::material_assets::mesh(props_dir.join(rel), props_dir)?.prepare())
         };
         let portcullis = load_prop("dungeon/prop_dungeon_portcullis.glb")?;
         let cell_door = load_prop("dungeon/prop_dungeon_cell_door.glb")?;

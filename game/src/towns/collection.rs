@@ -17,7 +17,7 @@ pub(super) struct Collector {
     candidates: Vec<usize>,
 }
 
-pub(super) fn distance(at: [f32; 2], views: &[Vec3]) -> f32 {
+pub(crate) fn distance(at: [f32; 2], views: &[Vec3]) -> f32 {
     views
         .iter()
         .map(|n| (at[0] - n.x).hypot(at[1] - n.z))
@@ -41,6 +41,10 @@ impl Collector {
         if !self.pressure {
             self.candidates.clear();
         }
+    }
+
+    pub(super) fn under_pressure(&self) -> bool {
+        self.pressure
     }
 
     pub(super) fn prepare_m(&self) -> f32 {

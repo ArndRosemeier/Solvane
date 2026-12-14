@@ -2,6 +2,15 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.387 (2026-12-14)
+
+- Character textures now use at most 512 pixels per side. Equipment, props and terrain also use 512 by default, keeping the original artwork intact.
+- Automatic quality can lower texture resolution during sustained rendering slowdowns. When video memory runs low, distant characters, buildings and landscape use less detail. Detail returns as conditions improve. Updated to Engine 0.328.
+
+## 0.386 (2026-12-14)
+
+- Passing a distant town no longer loads all its named residents' models onto the GPU. Their map markers stay available, and the game releases distant models sooner when video memory runs low.
+
 ## 0.385 (2026-12-14)
 
 - On Windows, open Play-Solvane.exe to install and start the game. The launcher checks for updates, reuses completed downloads and verifies the new game files before switching versions. Players no longer need development tools.
