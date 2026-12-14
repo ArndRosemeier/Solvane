@@ -13,7 +13,9 @@ use std::path::Path;
 pub mod delves;
 mod hollow;
 pub(crate) use hollow::in_route;
+mod fittings;
 pub mod keep;
+pub mod veyn;
 pub(crate) mod sluice;
 mod webs;
 

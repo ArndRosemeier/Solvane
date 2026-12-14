@@ -1,5 +1,5 @@
 //! Site selection for the first Saint Veyn circuit. Samples real ground before
-//! construction. No world edits, actors, graphics device or save files.
+//! walking the physical circuit. No world edits, actors, graphics device or save files.
 use solvane_areas::{
     places::{story_parts, HabitatPocketPlan, PocketKinds},
     pockets::PocketPlan,
@@ -91,7 +91,9 @@ fn veyn_survey() {
         (z - from[1]) / distance(from),
     );
     // Looking along the last road segment, +u is left and +v is forward.
-    let loc = |[u, v]: [f32; 2]| [x + c * u + s * v, z + c * v - s * u];
+    let site = land.cloister().unwrap();
+    assert!((site.yaw() - s.atan2(c).to_degrees()).abs() < 0.001);
+    let loc = |uv| site.world(uv);
     let approach = loc([0., -20.]);
     let end = land.road_at(approach[0], approach[1]).unwrap();
     assert_eq!(land.roads[end.road].id, road.id);

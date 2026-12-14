@@ -193,15 +193,8 @@ pub(super) fn install(host: &mut Host, origin: Vec3) -> Result<(), String> {
     ))
 }
 
-// Each movable piece has just two absolute poses. Re-entry and a replicated
-// change use the same poses. Mutate only via Gatehouse::sync.
-struct Part {
-    id: &'static str,
-    mesh: PreparedMesh,
-    poses: [Place; 2],
-    half: Option<Vec3>,
-}
-pub(super) struct Joinery(Vec<Part>);
+pub(super) use crate::dungeon::fittings::Joinery;
+use crate::dungeon::fittings::Part;
 impl Joinery {
     pub(super) fn prepare(origin: Vec3) -> EngineResult<Self> {
         let mut parts = vec![];
@@ -331,39 +324,6 @@ impl Joinery {
             half: None,
         });
         Ok(Self(parts))
-    }
-    pub(super) fn spawn(self, world: &mut World, host: &Host) -> EngineResult<Vec<Mounted>> {
-        let mut live = vec![];
-        for part in self.0 {
-            let open = host.mechanism_open(part.id);
-            let entity = world.place_prepared(part.mesh, part.poses[open as usize])?;
-            if let Some(half) = part.half {
-                world.add_body(entity, Body::kinematic().shape(BodyShape::Box(half)))?;
-            }
-            live.push(Mounted {
-                entity,
-                id: part.id,
-                poses: part.poses,
-                open,
-            });
-        }
-        Ok(live)
-    }
-}
-pub(super) struct Mounted {
-    entity: EntityId,
-    id: &'static str,
-    poses: [Place; 2],
-    open: bool,
-}
-impl Mounted {
-    pub(super) fn sync(&mut self, world: &mut World, host: &Host) -> EngineResult<()> {
-        let open = host.mechanism_open(self.id);
-        if self.open != open {
-            world.set_place(self.entity, self.poses[open as usize])?;
-            self.open = open;
-        }
-        Ok(())
     }
 }
 

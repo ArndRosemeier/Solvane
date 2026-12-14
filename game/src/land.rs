@@ -2784,16 +2784,22 @@ impl Land {
         self.camps.as_ref().map_or(0.0, |c| c.worn(x, z))
     }
 
-    fn keep_paving(&self, x: f32, z: f32) -> f32 {
+    fn abbey_paving(&self, x: f32, z: f32) -> f32 {
+        self.continent.as_ref().and_then(|c| c.cloister()).map_or(0., |site| site.paving(x, z))
+    }
+
+    fn built_paving(&self, x: f32, z: f32) -> f32 {
         self.towns
             .as_ref()
             .and_then(|t| t.keep)
             .map_or(0., |site| site.paving(x, z))
+            .max(self.abbey_paving(x, z))
     }
 
     /// Keep plants and stones out of camp structures and the working mill.
     fn building_clear(&self, x: f32, z: f32) -> bool {
-        self.camps.as_ref().is_some_and(|c| c.clear(x, z))
+        self.abbey_paving(x, z) > 0.
+            || self.camps.as_ref().is_some_and(|c| c.clear(x, z))
             || self.towns.as_ref().is_some_and(|towns| {
                 crate::towns::landmarks::clears(x, z)
                     || towns.keep.is_some_and(|site| site.clear(x, z))
@@ -3295,7 +3301,7 @@ impl WorldGenerator for Land {
             _ => 0.0,
         };
         Some(GroundCover {
-            green: (green * town * site * camp * pocket * hab * (1. - self.keep_paving(x, z)))
+            green: (green * town * site * camp * pocket * hab * (1. - self.built_paving(x, z)))
                 .clamp(0.0, 1.0),
             snow_line: 1.0e4,
             soil,
@@ -3347,7 +3353,7 @@ impl WorldGenerator for Land {
             .habitat_pockets
             .as_ref()
             .map_or(1.0, |hp| hp.wild_factor(x, z));
-        (wild * (1.0 - self.camp_worn(x, z)) * pocket * hab * (1. - self.keep_paving(x, z)))
+        (wild * (1.0 - self.camp_worn(x, z)) * pocket * hab * (1. - self.built_paving(x, z)))
             .clamp(0.0, 1.0)
     }
 
@@ -3433,7 +3439,7 @@ impl WorldGenerator for Land {
         ) {
             lay_pocket(&mut w, layers, kind, strength, x, z);
         }
-        let paved = self.keep_paving(x, z);
+        let paved = self.built_paving(x, z);
         if paved > 0. {
             for v in &mut w {
                 *v *= 1. - paved;

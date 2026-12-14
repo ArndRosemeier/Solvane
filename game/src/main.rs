@@ -1796,7 +1796,7 @@ fn prepare_play(
     let mut camps = encounters
         .camps("suncoast_patch", rules, &looks)
         .map_err(bad)?;
-    use solvane_game::dungeon::keep;
+    use solvane_game::dungeon::{keep, veyn};
     camps.extend(encounters.camps(keep::SITE, rules, &looks).map_err(bad)?);
     // Every dungeon's camps (encounters.json maps by dungeon id).
     for w in &base_continent.dungeons {
@@ -1833,6 +1833,11 @@ fn prepare_play(
         &camp_pads,
     ));
     let continent = Arc::new(unshaped.with_habitat_pockets(habitat_plan.clone()));
+    let veyn_plan = veyn::Plan::prepare(&continent)?;
+    let veyn_rules = veyn_plan.rules();
+    camps.extend(veyn_rules.patrol(&encounters, rules, &looks).map_err(bad)?);
+    let mut veyn_plan = Some(veyn_plan);
+    let mut cloister = None;
     // The map's towns (planned when first needed, drawn when the player comes
     // near). The start town is planned on a thread from here on, while the
     // creature models load: the start spot needs its plan, and planning a
@@ -1869,6 +1874,7 @@ fn prepare_play(
     let keep_rules = keep_plan.rules();
     let mut keep_plan = Some(keep_plan);
     keep_rules.install(&mut host).map_err(bad)?;
+    veyn_rules.install(&mut host).map_err(bad)?;
     let mut gatehouse = None;
     let delve_plan = solvane_game::dungeon::delves::DelveSetPlan::prepare(
         &continent,
@@ -2489,11 +2495,12 @@ fn prepare_play(
         (start.at, start.yaw_deg) = walk.start();
         start_floor = None;
     }
-    let mut keep_walk = (setting("SOLVANE_DEMO").as_deref() == Some("keep"))
+    let veyn_walk = setting("SOLVANE_DEMO").as_deref() == Some("veyn");
+    let mut keep_walk = (veyn_walk || setting("SOLVANE_DEMO").as_deref() == Some("keep"))
         .then(|| keep_check::Walk::new(&continent)).transpose()?;
     if let Some(walk) = &keep_walk {
         start.at = walk.start();
-        start.yaw_deg = if walk.sentry { 90. } else { 0. };
+        start.yaw_deg = walk.yaw();
         start_floor = None;
     }
     startup_mark("start spot");
@@ -2866,6 +2873,7 @@ fn prepare_play(
     let mut relay = net::Relay::new();
     let make = {
         let keep_rules = keep_rules.clone();
+        let veyn_rules = veyn_rules.clone();
         let delve_rules = delve_rules.clone();
         let map_towns = map_towns.clone();
         let area = area.clone();
@@ -2887,6 +2895,7 @@ fn prepare_play(
             )
             .and_then(|mut h| {
                 keep_rules.install(&mut h)?;
+                veyn_rules.install(&mut h)?;
                 delve_rules.install(&mut h)?;
                 Ok(h.with_world_map(world_map.clone()))
             })
@@ -3140,6 +3149,7 @@ fn prepare_play(
         // The host's world runs here without a screen; this screen joins it.
         let mut h = stand_in().with_continent(area.map.continent.clone());
         keep_rules.install(&mut h).map_err(bad)?;
+        veyn_rules.install(&mut h).map_err(bad)?;
         delve_rules.install(&mut h).map_err(bad)?;
         h.set_travel_nodes(host.travel_nodes().to_vec());
         solvane_game::camps::spawn(
@@ -3475,6 +3485,9 @@ fn prepare_play(
                 let (x, z) = (node.at[0], node.at[1]);
                 sounds.add_emitter("travel_node", Vec3::new(x, continent.height(x, z) + 1.5, z));
             }
+            if let Some(plan) = veyn_plan.take() {
+                cloister = Some(plan.spawn(world, &host)?);
+            }
             if let Some(plan) = keep_plan.take() {
                 for fire in plan.fires() {
                     sounds.add_emitter("campfire", fire);
@@ -3748,6 +3761,10 @@ fn prepare_play(
         }
         world.report("coop_code", coop_code.clone().unwrap_or_default());
         world.report("friends_joined", friends_joined);
+        if let Some(ref mut site) = cloister {
+            site.sync(world, &host, frame.dt)?;
+        }
+        parts.mark(world, "Saint Veyn");
         if let Some(ref mut site) = gatehouse {
             site.sync(world, &host)?;
         }
@@ -5529,7 +5546,7 @@ fn prepare_play(
                 world.report("faction_fight_seen", clash_seen);
             }
         }
-        if !tour.is_empty() {
+        if !tour.is_empty() && (!veyn_walk || played_s - tour_start < tour.len() as f64) {
             let i = ((played_s - tour_start) as usize).min(tour.len() - 1);
             let (eye, focus) = tour[i];
             world.look_at_up(eye, focus, Vec3::Y);
@@ -5763,7 +5780,8 @@ fn prepare_play(
             let floor = if map_ui.open {
                 None
             } else {
-                let room = world.room_at(feet + Vec3::Y).is_some()
+                let room = veyn_rules.inside(feet)
+                    || world.room_at(feet + Vec3::Y).is_some()
                     || (cam.indoors > 0.5 && sounds.town_at(feet).1.is_some());
                 solvane_game::world_map::Floor::at(&host, feet.to_array(), carved.map(|(w, _)| w), room)
             };
