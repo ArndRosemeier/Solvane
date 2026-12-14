@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.404 (2026-12-14)
+
+- Sitting (X, /sit) no longer ends at once: the standing body settling a few millimetres counted as moving. Meditation now ends only when you leave the spot (12 cm). While meditating the character kneels in prayer and gets up again (until floor-sitting clips are in).
+
 ## 0.403 (2026-12-14)
 
 - Old Mariner's Barrow is a level 6 to 9 walk-in ship burial in the Suncoast Downs. Look through the entrance grille, take the patrol hall or the chalk shelf, then climb past Bosun Haldrick to the three lamps. A lever on the ship opens the way home for the whole party. The grave-wisp visits the side chapel only at night (#437).

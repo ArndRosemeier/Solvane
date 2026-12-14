@@ -346,6 +346,9 @@ impl Fight<'_> {
         u.engaged = m.engaged;
         u.target = m.target;
         u.swings = if m.auto_attack { super::Swings::On } else { super::Swings::Off };
+        if m.meditating && !u.meditating {
+            u.sat_at = u.pos;
+        }
         u.meditating = m.meditating;
         u.owner = m.owner;
         u.pet = m.pet;
