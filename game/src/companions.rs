@@ -191,9 +191,39 @@ impl Roster {
         self.people.iter().position(|p| p.post == post)
     }
 
-    pub fn show(&mut self, meeting: Option<usize>) {
-        self.meeting = meeting;
+    /// The recruit dialog for the candidate met in town.
+    pub fn show(&mut self, meeting: usize) {
+        self.meeting = Some(meeting);
         self.open = true;
+    }
+
+    /// Fallen companions on their way home: who, and seconds until back.
+    pub fn away(&self, played: f64) -> Vec<(&CharacterSave, f64)> {
+        let mut away: Vec<_> = (self.people.iter())
+            .filter(|p| p.started.is_none())
+            .filter_map(|p| p.save.return_at.filter(|&t| t > played).map(|t| (&p.save, t - played)))
+            .collect();
+        away.sort_by(|a, b| a.1.total_cmp(&b.1));
+        away
+    }
+
+    /// What happens if `name` falls, in two short lines (orders panel).
+    pub fn falls(&self, name: &str, delay: u32) -> Option<[String; 2]> {
+        let p = self.people.iter().find(|p| p.save.name == name && p.started.is_some())?;
+        Some([
+            format!("If they fall, they go home and return at level {}", p.spawn.level),
+            format!("after {} min of play, without earned XP or gear.", delay / 60),
+        ])
+    }
+
+    /// One companion leaves the party (after `save`); the rest stay.
+    pub fn part_one(&mut self, name: &str) {
+        if let Some(p) = self.people.iter_mut().find(|p| p.save.name == name) {
+            p.started = None;
+        }
+        if self.pending.is_some_and(|(i, ..)| self.people[i].save.name == name) {
+            self.pending = None;
+        }
     }
 
     pub fn hint(&self, index: usize) -> String {
@@ -343,7 +373,6 @@ impl Roster {
         frame: &Frame,
         skin: &UiSkin,
         now: f32,
-        party: bool,
         host: &Host,
         posts: &[Giver],
         played: f64,
@@ -398,7 +427,7 @@ impl Roster {
                 return Some(MenuPick::Recruit);
             }
             caption(242., "Nearby kills share XP. We can level together.");
-            caption(274., "Part ways and I'll keep my progress.");
+            caption(274., "The ... on my party frame gives orders. Parting keeps my progress.");
             caption(
                 306.,
                 &format!(
@@ -408,62 +437,6 @@ impl Roster {
                 ),
             );
             caption(338., "I lose my earned XP and return with my starting gear.");
-        } else {
-            caption(78., "Look near class trainers for travelling companions.");
-            caption(106., "Talk to one below your level to recruit them.");
-            caption(134., "Experienced adventurers can be found farther afield.");
-            let mut y = 182.;
-            for p in self.people.iter().filter(|p| p.started.is_some()) {
-                let level = host
-                    .players()
-                    .find(|(_, a)| a.name == p.save.name)
-                    .map_or(p.save.level, |(_, a)| a.kit.level);
-                caption(
-                    y,
-                    &format!("{}  ·  Level {} {}", p.save.name, level, p.save.class),
-                );
-                y += 28.;
-            }
-            let mut fallen = self
-                .people
-                .iter()
-                .filter_map(|p| {
-                    p.save
-                        .return_at
-                        .filter(|&t| t > played)
-                        .map(|t| (t - played, p))
-                })
-                .collect::<Vec<_>>();
-            fallen.sort_by(|a, b| a.0.total_cmp(&b.0));
-            if let Some((left, p)) = fallen.first() {
-                let seconds = left.ceil() as u32;
-                caption(
-                    278.,
-                    &format!(
-                        "Next return  ·  {} in {}m {:02}s",
-                        p.save.name,
-                        seconds / 60,
-                        seconds % 60
-                    ),
-                );
-            }
-            caption(
-                310.,
-                "Enter opens party chat. Try “wait here” or “follow me”.",
-            );
-        }
-        if party
-            && ui
-                .button(
-                    "roster_part",
-                    row(375.),
-                    "Save and part ways",
-                    ButtonKind::Normal,
-                    host.calm() && self.pending.is_none(),
-                )
-                .clicked
-        {
-            return Some(MenuPick::Part);
         }
         None
     }
@@ -591,7 +564,7 @@ mod tests {
         let mut host = Host::new(r, OpenGround, "Downs", vec![]);
         host.join_saved(&hero, [0.; 3], 0.).unwrap();
         let i = roster.at("recruit_bram").unwrap();
-        roster.show(Some(i));
+        roster.show(i);
         let c = roster
             .recruit(&host, &[post("recruit_bram")], 10., 4)
             .unwrap();
@@ -660,7 +633,7 @@ mod tests {
         let mut host = Host::new(r, OpenGround, "Downs", vec![]);
         let me = host.join_saved(&hero, [0.; 3], 0.).unwrap();
         let mut posts = [post("recruit_bram")];
-        roster.show(Some(i));
+        roster.show(i);
         assert!(roster.recruit(&host, &posts, 0., 4).is_err());
         host.grant_xp(
             me,

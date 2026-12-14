@@ -96,7 +96,7 @@ level 10 (`Kit::default()`), muted, on default settings, keeping no options or s
 | unset (verify run) or `1` or any other value not below | The **fight bot**: walks a path round field walls towards the Redjaw lookout camp, pulls its first foe with Flash of Dawn, fights with auto-attack and Sun-Lance Smite, heals when low, stops when it is dead. | `bot.rs` `FightBot`, `main.rs` "The demo:" |
 | `0` | Direct start, **no bot**: the character stands still. Use this for your own steering, shots, perf runs. | |
 | `items` | A one-hit gnoll before the player, its loot (seeded rare mace), the inventory screen, the weapon in hand. | `items_check.rs` |
-| `hud` | Three companions and three Redjaws; target, tab, fight; checks the HUD had all it draws. | `hud_check.rs` |
+| `hud` | Three companions and three Redjaws; target, tab, fight; opens the first companion's orders panel at 6 s; checks the HUD had all it draws. | `hud_check.rs` |
 | `portal` | A wizard who knows the West Way-Spire opens a portal there and walks through. `SOLVANE_PORTAL_SIDE=back` walks round the doorway and looks from behind. | `main.rs`, `portals.rs` |
 | `gate` | A GM opens the Gate to a line of `data/world/veridia/destinations.json` (`SOLVANE_GATE_TO=<id>`, default `oakhaven`) and walks through. `SOLVANE_GATE_SINK=<m>`: the far door that deep. | `gate.rs` |
 | `inn` | Needs `SOLVANE_START=<town>:inn` (or another open house). Allow 720 frames. Check `hinged_doors_opened`, `walked in (m past the door)` and the floor check after crossing. | `main.rs` |

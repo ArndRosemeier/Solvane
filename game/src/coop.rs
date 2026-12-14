@@ -548,6 +548,11 @@ impl BotGuest {
         }
     }
 
+    /// The standing order the player last gave it (HUD companion panel).
+    pub fn order(&self) -> crate::party_chat::Order {
+        self.travel.order()
+    }
+
     /// The bot's copy of the host's world.
     pub fn world(&self) -> &Host {
         &self.copy

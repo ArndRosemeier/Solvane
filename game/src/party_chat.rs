@@ -20,6 +20,54 @@ pub(crate) fn message(raw: &str) -> Option<String> {
     Some(text.to_owned())
 }
 
+/// A companion's standing order, as the HUD shows and gives it. Each is sent
+/// as the party-chat line the companion already understands ([`Travel::hear`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Order {
+    Wait,
+    Follow,
+    FallBack,
+}
+
+impl Order {
+    pub const ALL: [Order; 3] = [Order::Wait, Order::Follow, Order::FallBack];
+
+    /// What the player says to give it (after "<name>, ").
+    pub fn phrase(self) -> &'static str {
+        match self {
+            Order::Wait => "wait here",
+            Order::Follow => "follow me",
+            Order::FallBack => "fall back",
+        }
+    }
+
+    /// The medallion's label.
+    pub fn title(self) -> &'static str {
+        match self {
+            Order::Wait => "Wait here",
+            Order::Follow => "Follow",
+            Order::FallBack => "Fall back",
+        }
+    }
+
+    pub fn detail(self) -> &'static str {
+        match self {
+            Order::Wait => "Stay on this spot and only fight what attacks them.",
+            Order::Follow => "Come along and help with your fights.",
+            Order::FallBack => "Stay by you and only defend themselves.",
+        }
+    }
+
+    /// The pet panel's art for the same meaning (reuse before creating).
+    pub fn icon(self) -> &'static str {
+        match self {
+            Order::Wait => "icons/menu/pet_stay.webp",
+            Order::Follow => "icons/menu/pet_follow.webp",
+            Order::FallBack => "icons/menu/pet_defensive.webp",
+        }
+    }
+}
+
 /// Travel preference outside combat. Mutate only via Travel::hear.
 #[derive(Default)]
 pub(crate) struct Travel {
@@ -34,6 +82,16 @@ impl Travel {
 
     pub(crate) fn assisting(&self) -> bool {
         !self.waiting && !self.defensive
+    }
+
+    pub(crate) fn order(&self) -> Order {
+        if self.waiting {
+            Order::Wait
+        } else if self.defensive {
+            Order::FallBack
+        } else {
+            Order::Follow
+        }
     }
 
     pub(crate) fn hear(&mut self, name: &str, text: &str) -> Option<&'static str> {
@@ -94,5 +152,17 @@ mod tests {
         assert!(travel.following() && travel.assisting());
         assert!(travel.hear("Bram", "Bram, follow me.").is_some());
         assert!(travel.following());
+    }
+
+    #[test]
+    fn every_hud_order_is_heard_and_reads_back() {
+        let mut travel = Travel::default();
+        assert_eq!(travel.order(), Order::Follow);
+        for order in Order::ALL {
+            assert!(travel.hear("Bram", &format!("Bram, {}", order.phrase())).is_some());
+            assert_eq!(travel.order(), order);
+            let icon = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("ui").join(order.icon());
+            assert!(icon.is_file(), "{}", icon.display());
+        }
     }
 }

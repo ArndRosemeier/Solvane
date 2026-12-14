@@ -2,6 +2,12 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.401 (2026-12-14)
+
+- Companions are controlled from their party frames now, not from the Escape menu. Each companion's frame has a small "..." button (a right click on the frame works too). It opens a panel beside the frame with three orders, Wait here, Follow and Fall back, with the order they follow now lit. It also says what happens if they fall, and has a Part ways button. Parting now lets one companion go home while the others stay.
+- A fallen companion keeps a dimmed seat in the party frames with the time until they are back home.
+- The Escape menu's Companions button is gone. You still recruit by talking to a companion in town.
+
 ## 0.400 (2026-12-14)
 
 - A character's save in memory now matches its file. The Heirloom Chest (the machine's own, never saved with a character) was copied into the in-memory save, so the creation test "the made character saves and loads back the same" always failed. `Inventory::to_save` (was `without_conjured`) now leaves the chest out too.

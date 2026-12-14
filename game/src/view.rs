@@ -320,6 +320,8 @@ pub struct PartyView {
     /// A mob is on them.
     pub threatened: bool,
     pub dead: bool,
+    /// A local companion: its frame offers orders and parting.
+    pub companion: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -494,7 +496,7 @@ pub fn party(host: &Host, who: PlayerId) -> Vec<PartyView> {
     let f = host.fight();
     host.players()
         .filter(|(w, _)| *w != who)
-        .map(|(_, p)| {
+        .map(|(id, p)| {
             let u = f.unit(p.unit);
             let power = primary_pool(u);
             let max_hp = f.max_hp(p.unit);
@@ -514,6 +516,7 @@ pub fn party(host: &Host, who: PlayerId) -> Vec<PartyView> {
                     mu.alive() && mu.engaged() && mu.target() == Some(p.unit)
                 }),
                 dead: !u.alive(),
+                companion: host.is_companion(id),
             }
         })
         .collect()
