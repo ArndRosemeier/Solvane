@@ -976,6 +976,7 @@
         "group": "run_speed"
       },
       "party": true,
+      "cast": 0.0,
       "note": "+15% run speed for the party for 10 minutes (run_speed group)."
     }
   ]

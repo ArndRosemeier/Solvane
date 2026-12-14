@@ -726,6 +726,9 @@ impl Ctx<'_> {
         if e.pick_lock {
             out.push("Opens a locked door within reach without its key".into());
         }
+        if e.bind_travel {
+            out.push("Sends whoever it is cast on home to their own bind point".into());
+        }
         if e.quiet {
             out.push("Starts no fight: the foe stays calm".into());
         }

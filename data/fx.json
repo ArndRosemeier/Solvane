@@ -48,7 +48,7 @@
   },
   "heal": "heal",
   "hex": "hex",
-  "statuses": {},
+  "statuses": {"phantom_lantern": "light_phantom_lantern"},
   "tags": [
     ["mez", "aura_mez"],
     ["stun", "aura_stun"],

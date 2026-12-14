@@ -409,13 +409,14 @@ impl Rules {
         ];
         for (id, c) in &self.classes {
             for ut in &c.utilities {
-                if (ut.kind == "buff") != ut.status.is_some() {
+                let carries = ut.kind == "buff" || ut.kind == "summon_food";
+                if carries != ut.status.is_some() || ut.cast < 0.0 {
                     return e(format!(
-                        "classes/{id}.json: utility `{}`: a buff needs a status and only a buff has one",
+                        "classes/{id}.json: utility `{}`: a buff or conjured food needs a status, nothing else has one, and a cast time is never negative",
                         ut.id
                     ));
                 }
-                if let Some(st) = &ut.status {
+                if let Some(st) = ut.status.as_ref().filter(|_| ut.kind == "buff") {
                     for t in &st.tags {
                         if t != "buff" && !self.world.utility_tags.contains_key(t) {
                             return e(format!(

@@ -880,6 +880,7 @@
         "group": "run_speed"
       },
       "party": true,
+      "cast": 2.0,
       "note": "+45% run speed for 30 minutes; shares the run_speed group with Druid and Bard run buffs, so the best one counts."
     },
     {
@@ -897,6 +898,7 @@
         ]
       },
       "party": true,
+      "cast": 2.0,
       "note": "Breathe under water for 30 minutes."
     },
     {
@@ -914,6 +916,7 @@
         ]
       },
       "party": true,
+      "cast": 2.0,
       "note": "One size smaller for an hour."
     },
     {
@@ -931,6 +934,7 @@
         ]
       },
       "party": false,
+      "cast": 2.0,
       "note": "See the invisible for 20 minutes."
     },
     {
@@ -948,6 +952,7 @@
         ]
       },
       "party": true,
+      "cast": 2.0,
       "note": "Float for 15 minutes."
     }
   ]

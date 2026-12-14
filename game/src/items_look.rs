@@ -216,6 +216,13 @@ mod tests {
                     missing.push(f);
                 }
             }
+            // Class utilities a player casts sit on the bars too.
+            for u in class.utilities.iter().filter(|u| crate::host::utility_works(u)) {
+                let f = looks.ability_icon(&class.id, &u.id);
+                if !game().join(&f).is_file() {
+                    missing.push(f);
+                }
+            }
         }
         // The GM's powers (data/gm.json): one folder for every class.
         for a in &rules.gm.abilities {

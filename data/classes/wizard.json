@@ -928,6 +928,7 @@
       "level": 8,
       "kind": "travel",
       "uses": "bind",
+      "cast": 5.0,
       "note": "Returns the caster to their own bind point after a 5 s cast (world.json bind)."
     },
     {
@@ -945,6 +946,7 @@
         ]
       },
       "party": false,
+      "cast": 2.0,
       "note": "See the invisible for 20 minutes."
     },
     {
@@ -962,6 +964,7 @@
         ]
       },
       "party": true,
+      "cast": 2.0,
       "note": "Unseen for 20 minutes."
     },
     {
@@ -979,6 +982,7 @@
         ]
       },
       "party": true,
+      "cast": 2.0,
       "note": "Float for 15 minutes."
     },
     {
@@ -987,6 +991,8 @@
       "level": 20,
       "kind": "travel",
       "uses": "bind",
+      "cast": 5.0,
+      "party": true,
       "note": "Sends a willing party member to their own bind point (02 §3). Porting to Way-Spires is world.json travel.way_spires."
     },
     {
@@ -1004,6 +1010,7 @@
         ]
       },
       "party": false,
+      "cast": 2.0,
       "note": "Send a floating eye ahead for a minute."
     }
   ]

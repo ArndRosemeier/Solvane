@@ -850,6 +850,7 @@
         ]
       },
       "party": false,
+      "cast": 0.0,
       "note": "Vanish while standing still or sneaking."
     },
     {
@@ -867,6 +868,7 @@
         ]
       },
       "party": false,
+      "cast": 0.0,
       "note": "Traps nearby glow for 10 minutes."
     }
   ]

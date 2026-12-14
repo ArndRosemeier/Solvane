@@ -797,6 +797,7 @@
         ]
       },
       "party": false,
+      "cast": 2.0,
       "note": "The dead do not see you for 20 minutes."
     },
     {
@@ -805,6 +806,7 @@
       "level": 8,
       "kind": "travel",
       "uses": "bind",
+      "cast": 5.0,
       "note": "Returns the caster to their own bind point after a 5 s cast (world.json bind)."
     },
     {
@@ -824,6 +826,7 @@
         ]
       },
       "party": false,
+      "cast": 2.0,
       "note": "Float, breathe water and see the unseen for 20 minutes, the way the dead do."
     }
   ]
