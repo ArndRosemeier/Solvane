@@ -2,9 +2,13 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.408 (2026-12-14)
+## 0.409 (2026-12-14)
 
 - Recruiting a companion no longer refuses with "You must be alive and out of combat" while you are neither dead nor fighting. It used to ask whether anything anywhere in the world was in a fight, such as a mob still in combat far away. Recruiting and parting with companions now only ask whether you, your party or your pets are fighting. The refusal now names the real reason.
+
+## 0.408 (2026-12-14)
+
+- Map landmarks, third pass (#452). The Sheared Spire's cut is fused violet glass (a clean shear in `monuments.json` can carry a `glaze`). The Lighthouse of Solarius has a glazed lantern between eight mullions that lights up at dusk with the town windows (`night_glow`). The Iron Quarantine Wall is darker, with moss and stains, and the spire is more weathered. Habitat pockets now take the stone and trees of their own map region rather than a neighbour's, so the Griffin Crags no longer stand in the Red Crags' red sandstone, and their eyrie is bigger. Shots: `calibration/map_landmarks/shots/pass3/`.
 
 ## 0.407 (2026-12-14)
 
