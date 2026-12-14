@@ -211,6 +211,12 @@ pub enum Stat {
     HealingTakenPct,
     /// Multiplies regeneration of every pool.
     RegenPct,
+    /// Added to the out-of-combat health recovery rate (1.0 doubles it).
+    HpRegenPct,
+    /// Added to the health recovery rate while sitting (Zen Meditation).
+    SitHpPct,
+    /// Share of maximum health recovered per second in combat (Iron Constitution).
+    HpRegenCombat,
     Dodge,
     Parry,
     Block,
@@ -976,12 +982,27 @@ pub struct ClassDef {
     pub masteries: Vec<MasteryDef>,
     #[serde(default)]
     pub utilities: Vec<UtilityDef>,
+    /// Always-on class traits from a level (Iron Constitution, Zen Meditation).
+    #[serde(default)]
+    pub passives: Vec<ClassPassive>,
     #[serde(default)]
     pub note: String,
     /// The utilities a player casts, as abilities (`utility_spells.rs`),
     /// made when the class is loaded. Read them with `Rules::class_spells`.
     #[serde(skip)]
     pub utility_spells: Vec<Ability>,
+}
+
+/// A class trait the player always has from `level`: its status goes on
+/// through the one effects seam as a toggle (`Sheet::passives`).
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct ClassPassive {
+    pub level: u32,
+    pub name: String,
+    /// What it does, in words (spell book, class overview).
+    pub text: String,
+    pub status: StatusDef,
 }
 
 /// One Mastery Path. Its tiers unlock at `progression.masteries.tier_levels`;

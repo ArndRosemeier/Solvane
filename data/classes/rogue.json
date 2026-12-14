@@ -427,7 +427,7 @@
     {
       "id": "smoke_bomb_vanish",
       "name": "Smoke-Bomb Vanish",
-      "level": 40,
+      "level": 11,
       "costs": [
         {
           "resource": "endurance",
@@ -460,7 +460,7 @@
     {
       "id": "crimson_flask",
       "name": "Crimson Flask",
-      "level": 32,
+      "level": 6,
       "costs": [
         {
           "resource": "endurance",
@@ -484,6 +484,17 @@
               },
               "tick": 2
             }
+          },
+          {
+            "id": "crimson_afterglow",
+            "on": "self",
+            "duration": 30,
+            "mods": [
+              {
+                "stat": "hp_regen_pct",
+                "value": 2.0
+              }
+            ]
           }
         ],
         "resources": [
@@ -500,7 +511,7 @@
           ]
         }
       },
-      "note": "Crimson Tonic restores some of the Endurance spent. Finish the current dose before taking another.",
+      "note": "Crimson Tonic restores some of the Endurance spent. Finish the current dose before taking another. Out of a fight the tonic keeps working: health recovers three times as fast for 30 s (Arnd 2026-12-14: rogues need a way to recover).",
       "requires": [
         {
           "if": "self_lacks",
@@ -870,6 +881,27 @@
       "party": false,
       "cast": 0.0,
       "note": "Traps nearby glow for 10 minutes."
+    }
+  ],
+  "passives": [
+    {
+      "level": 1,
+      "name": "Cutthroat's Grit",
+      "text": "Lives on the edge of every fight: a quarter more health and a fifth more damage.",
+      "status": {
+        "id": "cutthroats_grit",
+        "toggle": true,
+        "mods": [
+          {
+            "stat": "max_hp_pct",
+            "value": 0.25
+          },
+          {
+            "stat": "damage_done_pct",
+            "value": 0.2
+          }
+        ]
+      }
     }
   ]
 }

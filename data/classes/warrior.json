@@ -374,6 +374,43 @@
       "note": "06 calls it Second Wind; the solo loop's 'Blood-Tempered Second Wind' is this ability."
     },
     {
+      "id": "fall_back",
+      "name": "Fall Back",
+      "level": 6,
+      "costs": [
+        {
+          "resource": "endurance",
+          "amount": 20
+        }
+      ],
+      "target": "self",
+      "effects": {
+        "statuses": [
+          {
+            "id": "fall_back",
+            "on": "self",
+            "duration": 8,
+            "mods": [
+              {
+                "stat": "move_speed_pct",
+                "value": 0.5
+              }
+            ]
+          }
+        ],
+        "cleanse": {
+          "tags": [
+            "snare",
+            "root"
+          ]
+        },
+        "threat": {
+          "drop_pct": 0.5
+        }
+      },
+      "note": "The warrior's way out of a lost fight: run, shake off snares and roots, and the foe cares less (Arnd 2026-12-14)."
+    },
+    {
       "id": "bull_rush",
       "name": "Bull Rush",
       "level": 26,
@@ -978,6 +1015,27 @@
       "party": true,
       "cast": 0.0,
       "note": "+15% run speed for the party for 10 minutes (run_speed group)."
+    }
+  ],
+  "passives": [
+    {
+      "level": 1,
+      "name": "Iron Constitution",
+      "text": "Hard living: health recovers 60% faster out of a fight, and a little even in the thick of one.",
+      "status": {
+        "id": "iron_constitution",
+        "toggle": true,
+        "mods": [
+          {
+            "stat": "hp_regen_pct",
+            "value": 0.6
+          },
+          {
+            "stat": "hp_regen_combat",
+            "value": 0.004
+          }
+        ]
+      }
     }
   ]
 }

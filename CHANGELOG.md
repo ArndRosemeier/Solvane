@@ -2,10 +2,16 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.416 (2026-12-14)
+## 0.417 (2026-12-14)
 
 - Duskhollow Fen is in the alpha (#464): about 45 groups live there now. Murk slimes, alligators and murkwatchers keep to the pools; mist-wraiths, pale marsh-lights, Vane's bog-stained men-at-arms, a cursed plate knight's night watch and weeping banshees haunt the drowned walls; Dawnwarden witch-hunters walk the causeways by day. The fen is a bog (`bog` in its region file): a group without a site needs only its own spot dry, not a dry ring among the pools.
 - Hanging-Tree Crossroads: the Dawnwarden witch-hunters' watch-camp stands in the gap between the fen roads (new camp stage `watch_camp`, `encampment::watch_camp`, `life_camps::yaw_off_roads`): a great dead hanging oak with a gibbet cage, wall tents round it, a ring of stakes, a watchtower, sun banners and braziers at its mouth, the crossroads signpost. Inquisitors, witch-hunters and a sun-priest (new Dawnwarden faction looks) keep it. Eight new AssetGenerator models (game/assets/props/camps, 512 px maps). Reference and work list: calibration/villages/hanging_tree.
+
+## 0.416 (2026-12-14)
+
+- Every difficulty is harder (Arnd: even Legend was easy, the easy ones far too easy; issue #463). Mobs have more health on every level: 1.06× the old base on Story, 1.25× on Normal and 1.88× on Legend. They hit a little harder too: Story 0.64, Normal 0.80, Legend 1.12, where the old Normal was 0.70. Story now feels like the old Normal. On Normal, an add is about a coin flip. On Hard, one add is likely fatal unless you control it, and Legend is group play. Legend rests got faster (recovery 0.18 → 0.3), so a rest stays near 4 minutes.
+- Melee classes get ways out and ways to recover. Warrior: Iron Constitution (always on: health recovers 60% faster out of a fight, and 0.4% of max health per second in one) and Fall Back (Lv 6: 8 s of +50% run speed, snares and roots shaken off, half the foe's threat dropped). Monk: Zen Meditation (+25% health, +20% damage, health recovers 3× as fast while sitting), and Feign Death comes at Lv 8. Rogue: Cutthroat's Grit (+25% health, +20% damage), Crimson Flask at Lv 6 (it also triples health recovery for 30 s), and Smoke-Bomb Vanish at Lv 11. The class overview lists the traits.
+- Bard Resonant Thrust, Paladin Sun-Lance Smite and Shadowknight Siphon Strike could be spammed to kill an even mob in 3 to 5 seconds. They now hit for about half or less, and cost as much less, so fights last about 8 s and the mana lasts.
 
 ## 0.415 (2026-12-14)
 

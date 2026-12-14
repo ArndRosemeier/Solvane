@@ -190,19 +190,21 @@ fn repeated_utility_needs_charges_or_an_expired_ward() {
 #[ignore = "slow: compare 40 pairs of Wizard kills and real passive recovery ticks"]
 fn burst_wins_the_pull_but_loses_the_full_cycle() {
     let r = rules();
+    // Story: about the old Normal mob, so one spell alone still kills it
+    // inside 180 s after every level got harder (issue #463).
     let sample = |ability: &str| {
         let mut kills = 0.;
         let mut cycles = 0.;
         for seed in 0..40 {
             let mut f = Fight::new(r, seed, r.combat.tick);
             let p = f.add_unit(
-                r.player_sheet("wizard", "human", 20, gear(20), "normal")
+                r.player_sheet("wizard", "human", 20, gear(20), "story")
                     .unwrap(),
                 Side::Players,
                 0.,
             );
             let m = f.add_unit(
-                r.mob_sheet("gnoll", Rank::Standard, 20, "normal").unwrap(),
+                r.mob_sheet("gnoll", Rank::Standard, 20, "story").unwrap(),
                 Side::Mobs,
                 12.,
             );

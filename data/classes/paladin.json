@@ -68,16 +68,16 @@
       "costs": [
         {
           "resource": "mana",
-          "starter_amount": 9,
-          "amount": 18
+          "starter_amount": 4,
+          "amount": 7
         }
       ],
       "effects": {
         "damage": {
           "amount": {
-            "weapon": 1.4,
-            "spell": 0.5,
-            "flat": 26
+            "weapon": 0.63,
+            "spell": 0.225,
+            "flat": 11.7
           },
           "type": "radiant",
           "bonus": [
@@ -269,7 +269,12 @@
     {
       "id": "lay_on_hands",
       "name": "Lay on Hands",
-      "requires": [{"if": "target_lacks", "tag": "lay_on_hands_ward"}],
+      "requires": [
+        {
+          "if": "target_lacks",
+          "tag": "lay_on_hands_ward"
+        }
+      ],
       "level": 12,
       "costs": [
         {
@@ -289,7 +294,9 @@
         "statuses": [
           {
             "id": "lay_on_hands_ward",
-            "tags": ["lay_on_hands_ward"],
+            "tags": [
+              "lay_on_hands_ward"
+            ],
             "on": "target",
             "duration": 4,
             "mods": [

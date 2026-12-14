@@ -826,6 +826,10 @@
         "forced_march": [
           "a pair of armoured boots striding forward over a dusty road, a war banner behind",
           "steel and ember"
+        ],
+        "fall_back": [
+          "an armoured warrior turning away at a run, boots kicking dust, broken snare chains falling from the legs",
+          "steel and ember"
         ]
       }
     },
