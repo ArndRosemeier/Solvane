@@ -597,39 +597,8 @@ fn sheet_stats(host: &Host, who: PlayerId) -> Vec<(String, String)> {
     };
     let f = host.fight();
     let s = f.unit(p.unit).sheet();
-    let c = &host.rules().combat;
-    let mitigation = s.armor / (s.armor + c.armor_c + c.armor_l * s.level as f32);
-    let mut out = vec![];
-    for (a, n) in [
-        (Attr::Str, "Strength"),
-        (Attr::Dex, "Dexterity"),
-        (Attr::Res, "Resonance"),
-    ] {
-        out.push((
-            n.to_string(),
-            format!("{:.0}", s.attrs.get(&a).copied().unwrap_or(0.0)),
-        ));
-    }
-    out.push(("Health".into(), format!("{:.0}", f.max_hp(p.unit))));
-    out.push((
-        "Armour".into(),
-        format!("{:.0} ({:.0}%)", s.armor, mitigation * 100.0),
-    ));
-    out.push(("Weapon DPS".into(), format!("{:.1}", s.weapon_dps)));
-    if s.attack_power > 0.0 {
-        out.push(("Attack power".into(), format!("{:.0}", s.attack_power)));
-    }
-    if s.spell_power > 0.0 {
-        out.push(("Spell power".into(), format!("{:.0}", s.spell_power)));
-    }
-    out.push(("Critical".into(), format!("{:.1}%", s.crit * 100.0)));
-    out.push(("Dodge".into(), format!("{:.1}%", s.dodge * 100.0)));
-    if s.parry > 0.0 {
-        out.push(("Parry".into(), format!("{:.1}%", s.parry * 100.0)));
-    }
-    if s.block > 0.0 {
-        out.push(("Block".into(), format!("{:.1}%", s.block * 100.0)));
-    }
+    let mut out = crate::spell_text::attribute_lines(s);
+    out.extend(crate::spell_text::sheet_lines(host.rules(), s, f.max_hp(p.unit)));
     out
 }
 

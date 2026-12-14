@@ -224,6 +224,8 @@ struct State {
     /// A scripted front end for verify runs: (seconds, what to do).
     script: Vec<(f32, Step)>,
     out: Option<FrontOut>,
+    /// The class overview window (its button is under the calling).
+    overview: crate::class_overview::ClassOverview,
 }
 
 /// One step of the verify script.
@@ -236,6 +238,9 @@ pub enum Step {
     Class(String),
     Name(String),
     RandomFace,
+    /// Opens the class overview at a level, with an ability picked and,
+    /// when `true`, its pet's window over it.
+    Overview(u32, Option<String>, bool),
     Begin,
 }
 
@@ -385,6 +390,7 @@ impl Front {
             dice: Dice(now_s()),
             script: vec![],
             out: None,
+            overview: crate::class_overview::ClassOverview::new(&root.join("ui")),
         };
         st.set_people("human", Body::F);
         Ok(Front { skin, st })
@@ -540,7 +546,7 @@ impl Front {
         if frame.input.mouse_down(MouseButton::Left) && !over_ui {
             st.show.yaw += frame.input.look_delta(0.35).0;
         }
-        if st.screen == Screen::Create {
+        if st.screen == Screen::Create && !st.overview.is_open() {
             let scroll = frame.ui.ctx().input(|i| {
                 let middle = i.pointer.hover_pos().is_some_and(|p| {
                     (p.x - i.screen_rect().center().x).abs() < i.screen_rect().width() * 0.22
@@ -578,8 +584,15 @@ impl Front {
             };
             ui.vignette(0.9);
             match st.screen {
-                Screen::List => st.list_screen(&ui, frame.time),
-                Screen::Create => st.create_screen(&ui, frame.time),
+                Screen::List => {
+                    st.overview.close();
+                    st.list_screen(&ui, frame.time);
+                }
+                Screen::Create => {
+                    st.create_screen(&ui, frame.time);
+                    // Modal: drawn over the screen it belongs to.
+                    st.overview.draw(&ui, st.rules);
+                }
             }
             if let Some((text, at)) = &st.note {
                 let age = frame.time - at;
@@ -604,6 +617,8 @@ impl Front {
             },
         );
         world.report("front_characters", st.list.len());
+        world.report("front_overview", st.overview.is_open());
+        world.report("front_overview_pet", st.overview.pet_open());
         Ok(st.out.take().unwrap_or(FrontOut::Stay))
     }
 }
@@ -635,6 +650,17 @@ impl State {
                 Step::Class(c) => self.set_class(&c),
                 Step::Name(n) => self.draft.name = n,
                 Step::RandomFace => self.random_face(),
+                Step::Overview(level, ability, pet) => {
+                    self.overview
+                        .open(self.rules, &self.draft.class, &self.draft.people);
+                    self.overview.set_level(level);
+                    if let Some(a) = ability {
+                        self.overview.pick(&a);
+                    }
+                    if pet {
+                        self.overview.open_pet(self.rules);
+                    }
+                }
                 Step::Begin => self.begin(now),
             }
         }
@@ -1261,19 +1287,47 @@ impl State {
             .get(&self.draft.class)
             .map_or("", |c| c.role.split(" · ").next().unwrap_or(""));
         ui.label(
-            pos2(left.center().x, 680.0),
+            pos2(left.center().x, 670.0),
             Align2::CENTER_TOP,
             &title_case(&self.draft.class),
             "heading",
         );
         ui.label(
-            pos2(left.center().x, 708.0),
+            pos2(left.center().x, 696.0),
             Align2::CENTER_TOP,
             role,
             "quiet",
         );
+        // Everything about the calling: abilities, numbers by level, pets.
+        let more = Rect::from_center_size(pos2(left.center().x, 738.0), vec2(220.0, 34.0));
+        let hit = ui.button(
+            "class_overview",
+            more,
+            "Class overview",
+            ButtonKind::Normal,
+            !self.draft.class.is_empty(),
+        );
+        if hit.clicked {
+            let (c, p) = (self.draft.class.clone(), self.draft.people.clone());
+            self.overview.open(rules, &c, &p);
+        }
+        if hit.hovered && !self.overview.is_open() {
+            ui.tooltip(
+                "class_overview_tip",
+                more.right_top() + vec2(12.0, 0.0),
+                &engine::ui_skin::Tooltip {
+                    title: "Class overview",
+                    title_color: None,
+                    lines: &[(
+                        "Every ability with its numbers, health, attributes and skills, by level",
+                        "quiet",
+                    )],
+                    width: 260.0,
+                },
+            );
+        }
         ui.label(
-            pos2(left.center().x, 746.0),
+            pos2(left.center().x, 764.0),
             Align2::CENTER_TOP,
             "Deity",
             "caption",
@@ -1298,7 +1352,7 @@ impl State {
         // A stepper: there can be up to eight deities, too many for one bar.
         let at = ds.iter().position(|d| *d == self.draft.deity).unwrap_or(0);
         if !names.is_empty() {
-            let y = 772.0;
+            let y = 786.0;
             ui.label(
                 pos2(left.center().x, y + 18.0),
                 Align2::CENTER_CENTER,

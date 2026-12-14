@@ -1155,7 +1155,27 @@ fn main() -> EngineResult<()> {
             );
             // SOLVANE_FRONT_SHOT=<people>[,<people>...]: creation shows each
             // people for 3 s and never begins (calibration shots of the room).
+            let overview = setting("SOLVANE_FRONT_OVERVIEW");
             let steps = match setting("SOLVANE_FRONT_SHOT") {
+                // SOLVANE_FRONT_OVERVIEW=<class>[:<level>[:<ability>[:pet]]]:
+                // creation opens the class overview and never begins.
+                None if overview.is_some() => {
+                    let o = overview.unwrap_or_default();
+                    let mut it = o.split(':');
+                    let class = it.next().unwrap_or("necromancer").to_string();
+                    let level = it.next().and_then(|l| l.parse().ok()).unwrap_or(20);
+                    let ability = it.next().map(str::to_string);
+                    let pet = it.next() == Some("pet");
+                    vec![
+                        (0.5, Step::NewCharacter),
+                        (
+                            1.0,
+                            Step::People(setting("SOLVANE_FRONT_PEOPLE").unwrap_or("human".into())),
+                        ),
+                        (1.5, Step::Class(class)),
+                        (2.5, Step::Overview(level, ability, pet)),
+                    ]
+                }
                 Some(list) => {
                     let mut steps = vec![(0.5, Step::NewCharacter)];
                     for (i, p) in list.split(',').enumerate() {
