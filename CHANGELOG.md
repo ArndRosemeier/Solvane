@@ -2,6 +2,14 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.409 (2026-12-14)
+
+- Two Mixamo clips for real sitting are in the encrypted clip pack: "sitting floor idle" (on the floor, knees up, loops) and "stand up from floor". The game does not use them yet. The pack now has 333 clips (PrivateAssets 54edecc, `packs/Sitting.zip`). Note: the pack's 19 climbing and swimming clips are not in the PrivateAssets library, so this pack was built from the old pack plus the two new clips rather than rebuilt from the library.
+
+## 0.408 (2026-12-14)
+
+- Map landmarks, third pass (#452). The Sheared Spire's cut is fused violet glass (a clean shear in `monuments.json` can carry a `glaze`). The Lighthouse of Solarius has a glazed lantern between eight mullions that lights up at dusk with the town windows (`night_glow`). The Iron Quarantine Wall is darker, with moss and stains, and the spire is more weathered. Habitat pockets now take the stone and trees of their own map region rather than a neighbour's, so the Griffin Crags no longer stand in the Red Crags' red sandstone, and their eyrie is bigger. Shots: `calibration/map_landmarks/shots/pass3/`.
+
 ## 0.407 (2026-12-14)
 
 - The pet panel has a small X in its corner that dismisses your pet. A summon vanishes and a charmed creature is set free. Its spell summons it again.
