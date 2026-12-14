@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.421 (2026-12-14)
+
+- Saint Veyn shows its age in rain-streaked limestone, ivy, broken flags and moss growing along damp joints and ledges. The footpaths stay clear (#482).
+
 ## 0.420 (2026-12-14)
 
 - Saint Veyn now has exposed limestone courses, chipped paving, clustered candles, a smaller wood fire and a worn brass garden bolt. The ash warning, route and shortcut timing stay the same (#474).
