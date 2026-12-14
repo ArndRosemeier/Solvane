@@ -695,7 +695,8 @@
       "ability": "flash_of_dawn",
       "when": [
         {
-          "if": "target_casting"
+          "if": "target_cast_ends_within",
+          "s": 0.6
         }
       ]
     },
@@ -747,7 +748,14 @@
       ]
     },
     {
-      "ability": "sun_lance_smite"
+      "ability": "sun_lance_smite",
+      "when": [
+        {
+          "if": "self_resource_pct_above",
+          "resource": "mana",
+          "pct": 0.7
+        }
+      ]
     }
   ],
   "masteries": [

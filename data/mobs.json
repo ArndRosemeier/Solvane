@@ -2218,7 +2218,8 @@
           "ability": "air_buffet",
           "when": [
             {
-              "if": "target_casting"
+              "if": "target_cast_ends_within",
+              "s": 0.6
             }
           ]
         }
@@ -2356,7 +2357,7 @@
       "rotation": [
         {
           "ability": "spirit_snap",
-          "when": [{ "if": "target_casting" }]
+          "when": [{ "if": "target_cast_ends_within", "s": 0.6 }]
         },
         { "ability": "spirit_bite" }
       ]

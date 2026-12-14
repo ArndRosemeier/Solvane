@@ -13,12 +13,7 @@ fn rules() -> Rules {
     Rules::load(data_dir()).expect("data/ loads")
 }
 
-/// The difficulty the class-balance pins measure. Story is about the old Normal
-/// (hp 1.06 / damage 0.64 against 1.0 / 0.7): when every level got harder
-/// (Arnd 2026-12-14, issue #463), the balance targets (an edge 1:1 with room for
-/// an add, bosses soloable 5 levels up) stayed on the gentlest level, and
-/// `pin_difficulty_ladder_climbs` measures what each harder level adds.
-const BALANCE: &str = "story";
+use solvane_rules::duel::BALANCE;
 
 fn spec(class: &str, level: u32, rank: Rank, mob_level: u32, seed: u64) -> DuelSpec {
     DuelSpec {
@@ -823,15 +818,17 @@ fn pin_cc_level_caps_and_diminishing_returns() {
 }
 
 /// Heroic Over-Power helps: at Lv 60, gear six item levels above the
-/// player wins clearly more often against a Lv 59 dragon boss than gear at 60.
+/// player wins clearly more often against a Lv 64 dragon boss than gear at 60.
 /// Watched red: before 0.024 the bonus was subtracted (0% at iLvl 66 vs 12% at 60).
 /// 0.063: the dragon moved from Lv 58 to 59; with Resonance a warrior resists dragon
 /// fire better and already won 80% at 58 with iLvl 60 gear, too close to the 100% ceiling.
+/// 0.417: Lv 64. Once interrupts cost the caster its spell and the warrior
+/// stopped emptying its endurance on them, it won 100% at 59 in either gear.
 #[test]
 #[ignore = "slow: 205 ms here, over the 100 ms fast-test limit"]
 fn pin_over_power_helps() {
     let r = rules();
-    let mut s = spec("warrior", 60, Rank::Boss, 59, 1);
+    let mut s = spec("warrior", 60, Rank::Boss, 64, 1);
     s.family = "dragonkin".into();
     s.gear.rarity = Rarity::Exquisite;
     let (at60, _) = win_rate(&r, &s, 60);
