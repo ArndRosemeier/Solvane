@@ -187,7 +187,11 @@
     },
     {
       "id": "mend_elemental",
-      "requires": [{ "if": "pet_present" }],
+      "requires": [
+        {
+          "if": "pet_present"
+        }
+      ],
       "name": "Mend Elemental",
       "level": 5,
       "costs": [
@@ -245,7 +249,11 @@
     },
     {
       "id": "cinder_mantle",
-      "requires": [{ "if": "pet_present" }],
+      "requires": [
+        {
+          "if": "pet_present"
+        }
+      ],
       "name": "Cinder-Mantle",
       "level": 9,
       "costs": [
@@ -371,7 +379,11 @@
     },
     {
       "id": "burnout",
-      "requires": [{ "if": "pet_present" }],
+      "requires": [
+        {
+          "if": "pet_present"
+        }
+      ],
       "name": "Burnout (Pet Overdrive)",
       "level": 30,
       "costs": [
@@ -448,12 +460,18 @@
       "cast": 5.0,
       "target": "self",
       "spell": true,
-      "effects": {},
+      "effects": {
+        "call_ally": true
+      },
       "sim_unsupported": "needs allies or a second mob; the 1v1 simulator has neither"
     },
     {
       "id": "elemental_bastion",
-      "requires": [{ "if": "pet_present" }],
+      "requires": [
+        {
+          "if": "pet_present"
+        }
+      ],
       "name": "Elemental Bastion",
       "level": 52,
       "costs": [
@@ -494,7 +512,11 @@
     },
     {
       "id": "prismatic_convergence",
-      "requires": [{ "if": "pet_present" }],
+      "requires": [
+        {
+          "if": "pet_present"
+        }
+      ],
       "name": "Prismatic Convergence",
       "level": 60,
       "costs": [

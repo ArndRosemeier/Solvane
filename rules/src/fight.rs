@@ -2371,6 +2371,19 @@ impl<'r> Fight<'r> {
         Ok(id)
     }
 
+    /// Ends every status on `id` whose id or a tag is in `tags` (stealth
+    /// broken by an attack, a cast or a run). True when one ended.
+    pub fn end_tagged(&mut self, id: UnitId, tags: &[&str]) -> bool {
+        let hit = |s: &Status| tags.iter().any(|t| s.def.id == *t || s.def.tags.iter().any(|g| g == t));
+        let gone: Vec<String> = self.units[id].statuses.iter().filter(|s| hit(s)).map(|s| s.def.id.clone()).collect();
+        self.units[id].statuses.retain(|s| !hit(s));
+        for status in &gone {
+            let status = status.clone();
+            self.emit(|_| FightEvent::StatusOff { unit: id, status });
+        }
+        !gone.is_empty()
+    }
+
     /// Lays a status on `holder` from outside any ability (a meal at an inn).
     pub fn give_status(&mut self, holder: UnitId, def: &StatusDef) {
         self.apply_status(holder, holder, def);

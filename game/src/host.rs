@@ -65,6 +65,8 @@ pub mod trade;
 pub mod exchange;
 #[path = "host_death.rs"]
 mod death;
+#[path = "host_spells.rs"]
+mod spells;
 #[path = "host_bank.rs"]
 pub mod bank;
 pub use bank::BankDoor;
@@ -259,6 +261,9 @@ pub enum Refused {
     NoPet,
     Meditation,
     NeedsKey,
+    NoAlly,
+    NoRemains,
+    NoLock,
 }
 
 impl Refused {
@@ -268,6 +273,9 @@ impl Refused {
                 "Meditate while still, out of combat and between actions"
             }
             Refused::NeedsKey => "You need the key",
+            Refused::NoAlly => "Target a party member to call",
+            Refused::NoRemains => "There is no gravestone within reach of the spell",
+            Refused::NoLock => "There is no locked door within reach",
             Refused::NoPet => "You need a living pet",
             Refused::NoOne => "There is no one by that name here",
             Refused::NoFallen => "There is no fallen ally near to raise",
@@ -621,6 +629,21 @@ pub enum Event {
     PlayerLeft {
         who: PlayerId,
         name: String,
+    },
+    /// `who` was called to `by`'s side (Call of the Hero).
+    Called {
+        who: PlayerId,
+        by: PlayerId,
+    },
+    /// `who`'s gravestone was brought to `at`, at `by`'s feet (Summon Remains).
+    RemainsSummoned {
+        who: PlayerId,
+        by: PlayerId,
+        at: [f32; 3],
+    },
+    /// `who` picked a lock (Pick Locks).
+    LockPicked {
+        who: PlayerId,
     },
 }
 
@@ -1570,6 +1593,11 @@ impl Host {
                     .iter()
                     .find(|a| a.id == id)
                 {
+                    // A spell the world carries out needs something to do.
+                    if let Err(why) = self.world_spell_check(who, &ab.effects) {
+                        self.emit(Event::Refused { who, why });
+                        return;
+                    }
                     // A portal spell needs a place to go: Intent::Portal.
                     if ab.effects.portal.is_some() {
                         self.emit(Event::Refused {
@@ -2154,6 +2182,7 @@ impl Host {
         self.sleep_tick();
         self.portal_tick(now);
         self.augment_tick(now);
+        self.hiding_tick();
         self.exchange_watch();
         self.quest_places_reached();
     }
@@ -2165,8 +2194,9 @@ impl Host {
             .players
             .iter()
             .filter(|(_, p)| p.dead_since.is_none())
-            // A player with Aggro Off (GM) walks past unnoticed.
-            .filter(|(_, p)| !self.fight.unnoticed(p.unit))
+            // A player with Aggro Off (GM) walks past unnoticed, and so
+            // does a hidden one (Hide, Camouflage: host_spells.rs).
+            .filter(|(_, p)| !self.fight.unnoticed(p.unit) && !self.hidden(p.unit))
             .map(|(w, p)| (*w, p.unit, p.kit.level))
             .collect();
         let mut pulls = vec![];
@@ -2411,9 +2441,11 @@ impl Host {
                 }
                 _ => {}
             }
+            self.break_hiding(&e);
             self.emit(Event::Fight(e.clone()));
             self.portal_fight_event(&e);
             self.raise_fight_event(&e);
+            self.world_spell_event(&e);
         }
         for (unit, killer) in died {
             self.reward_kill(unit, killer);
