@@ -359,6 +359,8 @@ impl StairFlight {
 #[serde(rename_all = "snake_case")]
 pub enum HazardKind {
     ThermalFissure,
+    /// The host staggers these beds and suppresses them when their keeper falls.
+    BlightMist,
     /// Always hazardous unless suppressed by the host's taper interaction.
     PyreAsh,
 }
@@ -416,7 +418,7 @@ pub struct HazardZone {
 impl HazardZone {
     pub fn phase_at(&self, host_time_s: f32) -> HazardPhase {
         match self.kind {
-            HazardKind::ThermalFissure => {
+            HazardKind::ThermalFissure | HazardKind::BlightMist => {
                 HazardPhase::at(host_time_s, self.period_s, self.warn_frac, self.active_frac)
             }
             HazardKind::PyreAsh => HazardPhase::Active(1.0),
