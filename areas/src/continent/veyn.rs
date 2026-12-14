@@ -13,8 +13,9 @@ pub struct Cloister {
     c: f32,
 }
 impl Cloister {
+    pub const NAVE: [f32; 4] = [5., 21., 34., 64.];
     /// Local bounds shared by grading, paving and the land survey.
-    pub const COURTS: [[f32; 4]; 2] = [[-17., 17., 0., 34.], [-12., 5., 34., 54.]];
+    pub const COURTS: [[f32; 4]; 3] = [[-17., 17., 0., 34.], [-12., 5., 34., 54.], Self::NAVE];
     pub(super) fn survey(land: &Continent) -> Option<Self> {
         let at = land.map.places.iter().find(|p| p.id == SITE)?.at;
         let line = &land.map.roads.iter().find(|r| r.id == "blight_road")?.line;
@@ -48,7 +49,7 @@ impl Cloister {
     // Signed distance to the outer wall along the local axes.
     fn edge(self, x: f32, z: f32) -> f32 {
         let (dx, dz) = (x - self.at[0], z - self.at[1]);
-        if dx.abs() > 66. || dz.abs() > 66. {
+        if dx.abs() > 78. || dz.abs() > 78. {
             return f32::INFINITY;
         }
         let u = self.c * dx - self.s * dz;
@@ -96,12 +97,14 @@ mod tests {
             [0., 17.],
             [-11., 53.9],
             [4.9, 54.],
+            [14., 48.],
+            [21., 64.],
         ] {
             let [x, z] = q.world(uv);
             assert_eq!(q.grade(x, z, 52.), q.floor());
             assert_eq!(q.paving(x, z), 1.);
         }
-        let [x, z] = q.world([14., 48.]);
+        let [x, z] = q.world([22., 48.]);
         assert!(!q.inside(x, z));
         let [x, z] = q.world([0., -10.]);
         assert_eq!(q.grade(x, z, 52.), 52.);

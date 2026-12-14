@@ -140,9 +140,15 @@ impl Builder {
         // The small choir is on the arcade side so the garden wall never
         // masks it from A. Only the upper tracery opens to the sky.
         self.herb_store()?;
-        self.wall([14.2, 0., 34.], [5.6, 6.65, 0.82], 0.)?;
+        let [u, v] = super::super::NAVE_GATE;
+        let half = super::super::GLASS_WIDTH / 2.;
+        for (l, r) in [(11.4, u - half), (u + half, 21.)] {
+            self.wall([(l + r) * 0.5, 0., v], [r - l, 17., 0.82], 0.)?;
+        }
+        self.wall([u, HEIGHT, v], [half * 2., 17. - HEIGHT, 0.82], 0.)?;
+        self.wall([8.2, 14., 33.75], [6.4, 3., 0.9], 0.)?;
         self.arch([8.2, 0., 33.75], [6.4, 14., 0.9], 0., [5.2, 7.45, 5.48])?;
-        self.wall([8.2, 0., 35.56], [6.4, 6.65, 0.7], 0.)?;
+        // The entire lower screen now travels up on its inside bolt.
         for s in [-1., 1.] {
             let u = 8.2 + s * 2.9;
             self.wall([u, 0., 34.82], [1.68, 6.65, 0.6], 90.)?;
@@ -183,94 +189,14 @@ impl Builder {
             rgb(186, 163, 137),
         )?;
         let iron = rgb(71, 53, 43);
-        // Individual bars, not a sight-blocking slab. Gaps admit rays and
-        // are narrower than a capsule. The upper stone is well above a jump.
         for i in -10_i32..=10 {
             let u = 8.2 + i as f32 * 0.25;
-            let w = if i % 5 == 0 { 0.095 } else { 0.048 };
-            let p = Vec3::new(u, 2.8, 33.44);
-            self.bronze.add_box(p, [w, 5.6, w], iron)?;
-            self.out
-                .solids
-                .push((self.site.place(u, p.y, p.z, 0.), Vec3::new(w, 5.6, w) * 0.5));
-            for h in [0.67, 4.02, 5.45] {
-                self.bronze
-                    .add_box([u, h, p.z], [0.112, 0.16, 0.111], rgb(154, 108, 62))?;
-            }
-            if i % 5 == 0 {
-                for s in [-1., 1.] {
-                    beam(
-                        &mut self.bronze,
-                        Vec3::new(u, 4., p.z),
-                        Vec3::new(u + s * 0.625, 5.16, p.z),
-                        0.058,
-                        iron,
-                    )?;
-                }
-            }
-        }
-        for h in [0.67, 4.02, 5.45] {
             self.bronze
-                .add_box([8.2, h, 33.43], [5.38, 0.094, 0.095], iron)?;
+                .add_box([u, 4.46, 33.55], [0.049, 2.32, 0.071], iron)?;
         }
-        let flame = lathe(
-            &[(0.007, 0.012), (0.026, 0.041), (0.003, 0.105)],
-            6,
-            rgb(242, 165, 68),
-            Facing::Out,
-            &|_, _| true,
-        )?;
-        for row in 0..3 {
-            let z = 34. + row as f32 * 0.44;
-            let y = 0.93 + row as f32 * 0.43;
-            self.trim
-                .add_box([8.2, y * 0.5, z], [5.4, y, 0.435], rgb(97, 74, 58))?;
-            // Gather offerings in small banks. Leave dark space between
-            // them and at the far left where the pyre overlaps the choir.
-            for side in [-1., 1.] {
-                for i in 0..6 {
-                    let k = (i * 7 + row * 5 + if side > 0. { 3 } else { 0 }) % 11;
-                    let x = 8.03 + side * (0.5 + 0.318 * i as f32 + 0.012 * k as f32);
-                    let p = Vec3::new(x, y, z + 0.017 * (k as f32 - 5.));
-                    let h = 0.11 + 0.026 * k as f32;
-                    drum(
-                        &mut self.bronze,
-                        p + Vec3::Y * 0.018,
-                        0.087,
-                        0.036,
-                        rgb(143, 104, 57),
-                    )?;
-                    drum(
-                        &mut self.trim,
-                        p + Vec3::Y * (0.036 + h * 0.5),
-                        0.049,
-                        h,
-                        rgb(223, 199, 157),
-                    )?;
-                    let wick = p + Vec3::Y * (h + 0.036);
-                    drum(
-                        &mut self.trim,
-                        wick + Vec3::Y * 0.01,
-                        0.006,
-                        0.026,
-                        rgb(55, 39, 26),
-                    )?;
-                    if k > 1 {
-                        self.lights.append_translated(&flame, wick)?;
-                    }
-                }
-            }
-        }
-        for u in [6.8, 9.6] {
-            self.out.lamps.push(
-                Lamp::point(
-                    self.site.point(u, 2.1, 34.2),
-                    rgb(255, 196, 128),
-                    2.15,
-                    2.85,
-                )
-                .flicker(0.07),
-            );
+        for y in [HEIGHT + 0.06, 5.55] {
+            self.bronze
+                .add_box([8.2, y, 33.55], [5.3, 0.12, 0.16], rgb(156, 109, 66))?;
         }
         Ok(())
     }

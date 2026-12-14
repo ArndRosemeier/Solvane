@@ -15,6 +15,14 @@ use solvane_rules::Rules;
 mod bloom;
 mod light;
 mod stone;
+mod votive;
+const NAVE: &str = "saint_veyn/nave";
+const SCREEN: &str = "saint_veyn/screen";
+const REGISTER: &str = "saint_veyn/register";
+const NAVE_GATE: [f32; 2] = [14., 34.];
+const SCREEN_GATE: [f32; 2] = [8.2, 33.75];
+const BOOKREST: [f32; 2] = [16.4, 56.2];
+const VOTIVES: [[f32; 2]; 2] = [[8.3, 51.], [17.7, 51.]];
 pub const PYRE: &str = "saint_veyn/taper";
 const BOLT: &str = "saint_veyn/garden";
 const BOOK: &str = "saint_veyn/ledger";
@@ -51,6 +59,17 @@ pub const CIRCUIT: &[([f32; 2], Option<&str>)] = &[
     ([-8.75, 50.], Some(SEAL)),
     ([-8., 36.], Some(STORE)),
     ([-8., 31.], None),
+    ([14., 31.8], Some(NAVE)),
+    ([14., 37.], None),
+    ([13., 48.], None),
+    ([10., 51.], None),
+    ([16., 51.], None),
+    ([15., 56.2], Some(REGISTER)),
+    ([13., 57.], None),
+    ([13., 37.], None),
+    ([8.2, 37.], None),
+    ([8.2, 35.4], Some(SCREEN)),
+    ([8.2, 31.], None),
     ([-7., 31.], None),
     ([-7., 3.], None),
     ([0., 3.], None),
@@ -90,7 +109,13 @@ struct Return {
     width: f32,
     hint: &'static str,
 }
-const RETURNS: [Return; 2] = [
+const RETURNS: [Return; 3] = [
+    Return {
+        id: SCREEN,
+        at: SCREEN_GATE,
+        width: 5.2,
+        hint: "Unbar choir screen",
+    },
     Return {
         id: BOLT,
         at: GATE,
@@ -136,6 +161,7 @@ pub struct Plan {
     stone: stone::Stone,
     light: light::Light,
     blooms: bloom::Beds,
+    lamps: votive::Wards,
     fittings: Joinery,
     rules: SiteRules,
 }
@@ -154,12 +180,19 @@ impl SiteRules {
         for gate in RETURNS {
             gate.install(host, s)?;
         }
+        host.install_votives(VOTIVES.map(|p| s.feet(p)))?;
+        host.install_mechanism(Mechanism::key_source(
+            REGISTER,
+            s.feet(BOOKREST),
+            "Read infirmary register",
+            "infirmary register. The discharged have no signatures. Beside each name, a numbered niche below the altar.",
+        ))?;
         host.install_glasshouse(BEDS.map(|p| s.feet(p)))?;
         host.install_mechanism(Mechanism::key_source(
             SEAL,
             s.feet(LABEL),
             "Inspect sealed delivery label",
-            "dispensary seal. These vials went to the choir after quarantine. The label bears the mark of Corvus.",
+            "dispensary seal. These vials went to the choir after quarantine. Use its seal at the choir door. The blue tincture lifts the plague while its candles burn.",
         ))?;
         host.install_mechanism(Mechanism::key_source(
             BOOK,
@@ -167,15 +200,30 @@ impl SiteRules {
             "Read quarantine ledger",
             "quarantine ledger. The last delivery to the dispensary is scratched out.",
         ))?;
-        host.install_mechanism(Mechanism::progress_door(
-            DOOR,
-            s.feet(GLASS_GATE),
-            s.yaw(),
-            GLASS_WIDTH,
-            HEIGHT,
-            BOOK,
-            "the quarantine ledger in the arcade",
-        ))?;
+        for (id, gate, key, hint) in [
+            (
+                DOOR,
+                GLASS_GATE,
+                BOOK,
+                "the quarantine ledger in the arcade",
+            ),
+            (
+                NAVE,
+                NAVE_GATE,
+                SEAL,
+                "the dispensary seal behind the glasshouse",
+            ),
+        ] {
+            host.install_mechanism(Mechanism::progress_door(
+                id,
+                s.feet(gate),
+                s.yaw(),
+                GLASS_WIDTH,
+                HEIGHT,
+                key,
+                hint,
+            ))?;
+        }
         host.install_pyre(PYRE, s.feet(TAPER), s.feet(CENTER))
     }
     // Turn the spawn offsets, facing and patrol bends with the abbey.
@@ -216,6 +264,7 @@ impl Plan {
         Ok(Self {
             stone,
             light: light::Light::prepare(site, &cover)?,
+            lamps: votive::Wards::prepare(site, &cover)?,
             blooms: bloom::Beds::prepare(site, &cover)?,
             fittings,
             rules: SiteRules { site, cover },
@@ -229,6 +278,7 @@ impl Plan {
         Ok(Yard {
             parts: self.fittings.spawn(world, host)?,
             fire: self.light.spawn(world, host)?,
+            lamps: self.lamps.spawn(world, host)?,
             blooms: self.blooms.spawn(world, host)?,
         })
     }
@@ -237,6 +287,7 @@ impl Plan {
 pub struct Yard {
     parts: Vec<Mounted>,
     fire: light::Fire,
+    lamps: votive::Live,
     blooms: bloom::Live,
 }
 impl Yard {
@@ -244,6 +295,7 @@ impl Yard {
         for part in &mut self.parts {
             part.sync(world, host)?;
         }
+        self.lamps.sync(world, host)?;
         self.blooms.sync(world, host)?;
         self.fire.sync(world, host, dt)
     }
@@ -380,9 +432,13 @@ impl Return {
 
 // Pale old glass in a copper cage. The party can see the flowers change
 // through the locked door without attracting Corvus from the arcade.
-fn glass_door(s: Site) -> EngineResult<Part> {
+fn glass_door(s: Site, id: &'static str, at: [f32; 2]) -> EngineResult<Part> {
     let mut m = Mesh::new();
-    let metal = rgb(90, 119, 99);
+    let metal = if id == NAVE {
+        rgb(169, 105, 47)
+    } else {
+        rgb(90, 119, 99)
+    };
     for i in -3..=3 {
         let u = i as f32 * GLASS_WIDTH / 6.;
         m.add_box([u, 0., 0.], [0.06, HEIGHT, 0.07], metal)?;
@@ -390,7 +446,11 @@ fn glass_door(s: Site) -> EngineResult<Part> {
             m.add_box(
                 [u + 0.25, 0., 0.],
                 [0.47, HEIGHT, 0.016],
-                rgb(146, 195, 170).with_alpha(0.16),
+                if id == NAVE {
+                    rgb(43, 61, 76).with_alpha(0.68)
+                } else {
+                    rgb(146, 195, 170).with_alpha(0.16)
+                },
             )?;
         }
     }
@@ -414,7 +474,7 @@ fn glass_door(s: Site) -> EngineResult<Part> {
             Vec3::Z * z,
         )?;
     }
-    Ok(leaf(s, DOOR, GLASS_GATE, GLASS_WIDTH, m))
+    Ok(leaf(s, id, at, GLASS_WIDTH, m))
 }
 
 fn joinery(s: Site, stone: &mut stone::Stone) -> EngineResult<Joinery> {
@@ -451,17 +511,23 @@ fn joinery(s: Site, stone: &mut stone::Stone) -> EngineResult<Joinery> {
         0.015,
         rgb(144, 26, 17),
     )?;
-    stone
-        .pieces
-        .push((desk.prepare(), s.place(LEDGER[0], 0., LEDGER[1], 0.)));
+    for [u, v] in [LEDGER, BOOKREST] {
+        stone
+            .pieces
+            .push((desk.clone().prepare(), s.place(u, 0., v, 0.)));
+    }
     for ([u, v], half) in [
+        (BOOKREST, Vec3::new(0.4, 0.55, 0.58)),
         (LEDGER, Vec3::new(0.4, 0.55, 0.58)),
         (TAPER, Vec3::new(0.32, 0.58, 0.32)),
         ([light::BOWL.x, light::BOWL.z], Vec3::new(1.1, 0.47, 1.1)),
     ] {
         stone.solids.push((s.place(u, half.y, v, 0.), half));
     }
-    let mut parts = vec![glass_door(s)?];
+    let mut parts = vec![
+        glass_door(s, DOOR, GLASS_GATE)?,
+        glass_door(s, NAVE, NAVE_GATE)?,
+    ];
     for gate in RETURNS {
         parts.push(gate.leaf(s)?);
     }
@@ -497,6 +563,8 @@ mod tests {
             let at = gate.handle();
             assert!(at[1] > gate.at[1] && (at[0] - gate.at[0]).abs() < gate.width / 2.);
         }
+        let wards = include_str!("veyn/votive.rs");
+        assert!(wards.contains("host.votive_phases()") && !wards.contains("host.tick("));
         let bloom = include_str!("veyn/bloom.rs");
         assert!(bloom.contains("host.hazard_phase(") && !bloom.contains("host.tick("));
     }
@@ -516,7 +584,7 @@ mod tests {
         let looks = CreatureLooks::load(&data.join("looks/creatures.json")).unwrap();
         let file = EncountersFile::load(&data.join("encounters.json")).unwrap();
         let camps = rules.patrol(&file, r, &looks).unwrap();
-        assert_eq!(camps.len(), 2);
+        assert_eq!(camps.len(), 5);
         let dog = &camps[0];
         let path: Vec<_> = dog
             .patrol
@@ -568,6 +636,19 @@ mod tests {
         assert!(!rules
             .cover
             .blocks(s.point(0., 1.6, 3.), s.point(8., 3., 32.)));
+        let matron = h
+            .mobs()
+            .find(|m| m.creature == "blight_swollen_matron")
+            .unwrap()
+            .unit;
+        h.put_player(who, s.feet([14., 31.8]), s.yaw());
+        assert_eq!(h.near_mechanism(who), Some(NAVE));
+        assert!(!h.fight().sees(matron, h.player(who).unwrap().unit));
+        h.apply_intent(who, Intent::Interact(NAVE.into()));
+        assert!(!h.mechanism_open(NAVE));
+        h.put_player(who, s.feet([8.2, 32.]), s.yaw());
+        h.apply_intent(who, Intent::Interact(SCREEN.into()));
+        assert!(!h.mechanism_open(SCREEN));
         let entry = s.feet([0.5, 31.55]);
         let boss = h
             .mobs()
@@ -586,7 +667,7 @@ mod tests {
         h.put_player(who, s.feet([-8., 32.]), s.yaw());
         h.apply_intent(who, Intent::Interact(STORE.into()));
         assert!(!h.mechanism_open(STORE));
-        for g in [GLASS_GATE, HERB_GATE] {
+        for g in [GLASS_GATE, HERB_GATE, NAVE_GATE, SCREEN_GATE] {
             let [x, z] = s.0.world(g);
             assert!(shut.blocked(x, z));
         }
@@ -667,6 +748,12 @@ mod tests {
                 }
                 live.sync(&mut world, &h, 0.016).unwrap();
                 world.tick_physics(1. / 60.);
+                if id == NAVE {
+                    assert!(
+                        h.fight().sees(matron, walker),
+                        "open nave must reveal the altar"
+                    );
+                }
                 if id == DOOR {
                     assert!(
                         h.fight().sees(boss, walker),
@@ -690,10 +777,10 @@ mod tests {
         rules.install(&mut again).unwrap();
         assert!(again.mechanism_open(BOLT) && again.mechanism_open(BOOK));
         assert!(!map(&again).blocked(gx, gz));
-        for id in [DOOR, SEAL, STORE] {
+        for id in [DOOR, SEAL, STORE, NAVE, SCREEN, REGISTER] {
             assert!(again.mechanism_open(id));
         }
-        for g in [GLASS_GATE, HERB_GATE] {
+        for g in [GLASS_GATE, HERB_GATE, NAVE_GATE, SCREEN_GATE] {
             let [x, z] = s.0.world(g);
             assert!(!map(&again).blocked(x, z));
         }

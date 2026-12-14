@@ -6,6 +6,8 @@ use engine::{
     prelude::*,
 };
 
+mod candles;
+mod choir;
 mod dressing;
 mod glass;
 mod herbs;
@@ -210,6 +212,8 @@ impl Builder {
         self.greenhouse()?;
         self.vines()?;
         self.herbs()?;
+        self.choir()?;
+        self.candles()?;
         // The paving ages against the finished wall and pier footprints.
         self.flags(floor_seed)?;
         self.bronze.set_surface_material(SurfaceMaterial {

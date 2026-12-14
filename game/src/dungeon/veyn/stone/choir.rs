@@ -3,7 +3,7 @@
 use super::*;
 use std::f32::consts::TAU;
 
-const COURT: [f32; 4] = super::super::Cloister::COURTS[2];
+const COURT: [f32; 4] = super::super::Cloister::NAVE;
 const AXIS: f32 = (COURT[0] + COURT[1]) * 0.5;
 const HALF: f32 = 7.;
 const SPRING: f32 = 9.1;

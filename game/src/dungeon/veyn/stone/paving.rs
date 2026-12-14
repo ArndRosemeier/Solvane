@@ -78,6 +78,11 @@ impl Builder {
                             (0.12 + noise2(671, centre.x * 0.36, v * 0.36) * 0.43).max(0.),
                         )
                         .lerp(rgb(86, 87, 62), 0.66 * damp);
+                    let shade = if left == super::super::Cloister::NAVE[0] {
+                        shade.lerp(rgb(38, 48, 57), 0.73)
+                    } else {
+                        shade
+                    };
                     let top = flake(
                         if damp > 0.15 && wear.chance(damp) {
                             &mut joints
