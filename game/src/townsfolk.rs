@@ -13,16 +13,17 @@
 //!
 //! Dressing a people's bases takes seconds (clips baked on, garments
 //! bound), so it runs on a thread when the first town with someone of that
-//! people in it is drawn; the town's people stand at their posts once they
-//! are dressed, one a frame.
+//! people in it is drawn. Their posts stay known to the map and host while
+//! their animated models come and go independently of the town's buildings.
 //!
 //! No stand-ins: a missing base, garment, clip or post is an error that names it.
 
 use crate::character::{self, Base, Dice};
 use crate::clipbake;
 use crate::cliplib;
+use crate::host::sleep::{SLEEP_M, WAKE_M};
 use crate::outfit::{Wardrobe, Wear};
-use crate::towns::Planned;
+use crate::towns::{view_distance, Planned};
 use actors_core::ClipLibraryClips;
 use engine::prelude::*;
 use engine::settlement::building::{building_entrance, Entrance};
@@ -520,7 +521,7 @@ fn post_spot_raw(plan: &TownPlan, kind: &str, nth: usize) -> Option<[f64; 3]> {
 
 struct BuiltGiver {
     id: String,
-    model: AnimatedModel,
+    model: Arc<AnimatedModel>,
     face: Vec<(String, f32)>,
     scale: f32,
 }
@@ -536,7 +537,8 @@ struct Built {
 pub struct Giver {
     pub id: String,
     pub name: String,
-    pub entity: EntityId,
+    /// Absent while the post is distant. Only the visual needs an entity.
+    pub entity: Option<EntityId>,
     pub feet: Vec3,
     pub yaw_deg: f32,
     pub town: String,
@@ -558,14 +560,6 @@ struct Waiting {
     posts: Vec<(Person, StandingPost)>,
     place: String,
     planned: Arc<Planned>,
-}
-
-/// A quest person about to be put at their post (one a frame).
-struct Coming {
-    person: Person,
-    town: String,
-    feet: Vec3,
-    yaw_deg: f32,
 }
 
 /// Opens a clip pack as an Actors clip library.
@@ -697,7 +691,7 @@ fn build(
             character::dress(&mut m, &base, &look).map_err(|e| e.to_string())?;
             out_givers.push(BuiltGiver {
                 id: p.id.clone(),
-                model: m,
+                model: Arc::new(m),
                 face: character::face_weights(&base, &look),
                 scale: base.scale(&look),
             });
@@ -751,8 +745,6 @@ pub struct Folk {
     // Mutate only via Folk::town_drawn, Folk::tick and Folk::town_gone.
     building: BTreeMap<String, Receiver<Result<Built, String>>>,
     waiting: Vec<Waiting>,
-    /// People on their way to their posts.
-    coming: Vec<Coming>,
     givers: Vec<Giver>,
     /// Towns whose watch was handed out (once: the guards stay with the
     /// host, asleep while nobody is near), and watches not yet taken.
@@ -772,7 +764,6 @@ impl Folk {
             giver_models: BTreeMap::new(),
             building: BTreeMap::new(),
             waiting: vec![],
-            coming: vec![],
             givers: vec![],
             watched: BTreeSet::new(),
             new_watches: vec![],
@@ -838,11 +829,12 @@ impl Folk {
         Ok(())
     }
 
-    /// Takes in people dressed meanwhile and stands those of waiting towns
-    /// at their posts, one a frame.
+    /// Accept dressed towns and update the models nearest the player and portal views.
     pub fn tick(
         &mut self,
         world: &mut World,
+        views: &[Vec3],
+        pressure: bool,
         ground: &dyn Fn(f32, f32) -> f32,
     ) -> EngineResult<()> {
         let mut done = vec![];
@@ -871,46 +863,62 @@ impl Folk {
                 i += 1;
             }
         }
-        // One person a frame: each is a full character.
-        if let Some(c) = self.coming.pop() {
-            self.stand_giver(world, c)?;
-        }
-        Ok(())
+        self.sync_models(world, views, pressure)
     }
 
-    /// Puts a quest person at their post.
-    fn stand_giver(&mut self, world: &mut World, c: Coming) -> EngineResult<()> {
-        let p = &c.person;
-        let models = self.giver_models.get(&c.town);
-        let g = models
-            .and_then(|m| m.iter().find(|g| g.id == p.id))
-            .ok_or_else(|| EngineError::InvalidValue(format!("{} was not dressed", p.id)))?;
-        let feet = c.feet;
-        let e = world.spawn_animated(
-            g.model.clone(),
+    /// A town arrives at 900 m. Uploading every dressed resident at that
+    /// point can cost hundreds of MiB, even if nobody visits the town.
+    /// Use the same near range as other full characters. With headroom,
+    /// keep visited posts warm for longer. Even the shortest retention
+    /// range exceeds WAKE_M so releasing memory cannot trigger a reload.
+    fn sync_models(
+        &mut self,
+        world: &mut World,
+        views: &[Vec3],
+        pressure: bool,
+    ) -> EngineResult<()> {
+        let keep = if pressure { SLEEP_M } else { SLEEP_M * 2.0 };
+        let mut nearest = None;
+        let mut closest = WAKE_M;
+        for post in &mut self.givers {
+            let distance = view_distance([post.feet.x, post.feet.z], views);
+            if let Some(entity) = post.entity {
+                if distance > keep {
+                    world.despawn(entity);
+                    post.entity = None;
+                }
+            } else if distance <= closest {
+                closest = distance;
+                nearest = Some(post);
+            }
+        }
+        // At most one new animated model per frame. Share the prepared
+        // CPU mesh on return instead of cloning its vertex and morph data.
+        let Some(post) = nearest else { return Ok(()) };
+        let g = self
+            .giver_models
+            .get(&post.town)
+            .and_then(|models| models.iter().find(|g| g.id == post.id))
+            .ok_or_else(|| EngineError::InvalidValue(format!("{} was not dressed", post.id)))?;
+        let feet = post.feet;
+        let e = world.spawn_animated_shared(
+            Arc::clone(&g.model),
             Place::new(feet.x, feet.y, feet.z)
-                .with_yaw_deg(c.yaw_deg)
+                .with_yaw_deg(post.yaw_deg)
                 .with_scale(g.scale),
         )?;
         for (m, wgt) in &g.face {
             world.set_morph_weight(e, m, *wgt)?;
         }
-        let clip = self.spec.clip_of(&self.spec.givers[&p.id].pose);
+        let clip = self.spec.clip_of(&self.spec.givers[&post.id].pose);
         world.play_animation(e, &clip)?;
         world.set_label(
             e,
-            Label::new(p.name.clone())
+            Label::new(post.name.clone())
                 .size(15.0)
                 .color(rgb(240, 222, 180)),
         )?;
-        self.givers.push(Giver {
-            id: p.id.clone(),
-            name: p.name.clone(),
-            entity: e,
-            feet,
-            yaw_deg: c.yaw_deg,
-            town: c.town,
-        });
+        post.entity = Some(e);
         Ok(())
     }
 
@@ -930,8 +938,10 @@ impl Folk {
                     .and_then(|h| h.floor(x.into(), z.into()))
                     .map_or(ground, |y| ground.max(y as f32))
             };
-            self.coming.push(Coming {
-                person: p,
+            self.givers.push(Giver {
+                id: p.id,
+                name: p.name,
+                entity: None,
                 town: w.place.clone(),
                 feet: Vec3::new(x, y, z),
                 yaw_deg: plan_yaw_deg(spot[2]),
@@ -947,9 +957,10 @@ impl Folk {
         // on its thread and cannot populate a later visit to the same town.
         self.building.remove(place);
         self.waiting.retain(|w| w.place != place);
-        self.coming.retain(|c| c.town != place);
         for g in self.givers.iter().filter(|g| g.town == place) {
-            world.despawn(g.entity);
+            if let Some(entity) = g.entity {
+                world.despawn(entity);
+            }
         }
         self.givers.retain(|g| g.town != place);
         // Their dressed models go too; the town dresses them again when it comes back.
@@ -988,6 +999,89 @@ mod tests {
     }
 
     #[test]
+    fn distant_posts_release_models_and_return_nearest_first() {
+        use engine::anim::{AnimationClip, Skeleton};
+        let rules = solvane_rules::Rules::load(root().join("../data")).unwrap();
+        let book = Arc::new(
+            QuestBook::load(root().join("../data/world/veridia/quests.json"), &rules).unwrap(),
+        );
+        let mut folk = Folk::new(&root(), FolkSpec::load(&root()).unwrap(), book.clone()).unwrap();
+        let mut world = World::default();
+        // Just inside the 900 m town trigger on the Oakhaven road. Use the
+        // real roster, with simple rigs and synthetic posts near the centre.
+        let town = "brambleford";
+        let centre = Vec3::new(600., 0., -1350.);
+        let road = Vec3::new(118., 0., -2106.);
+        assert!(centre.distance(road) < crate::towns::NEAR_M);
+        for (i, person) in book.people_of(town).enumerate() {
+            let clip = folk.spec.clip_of(&folk.spec.givers[&person.id].pose);
+            let model = AnimatedModel {
+                meshes: vec![],
+                skeleton: Skeleton {
+                    joint_names: vec!["root".into()],
+                    parents: vec![None],
+                    inverse_bind: vec![Mat4::IDENTITY],
+                    joint_node_indices: vec![0],
+                    root_transforms: vec![Mat4::IDENTITY],
+                },
+                bind_local: vec![(Vec3::ZERO, Quat::IDENTITY, Vec3::ONE)],
+                clips: vec![AnimationClip {
+                    name: clip,
+                    duration: 1.0,
+                    channels: vec![Default::default()],
+                }],
+                morph_targets: vec![],
+                colliders: vec![],
+                cloth: None,
+            };
+            folk.giver_models
+                .entry(town.into())
+                .or_default()
+                .push(BuiltGiver {
+                    id: person.id.clone(),
+                    model: Arc::new(model),
+                    face: vec![],
+                    scale: 1.,
+                });
+            folk.givers.push(Giver {
+                id: person.id.clone(),
+                name: person.name.clone(),
+                entity: None,
+                town: town.into(),
+                feet: centre + Vec3::X * i as f32,
+                yaw_deg: 0.,
+            });
+        }
+        let count = folk.givers().len();
+        assert!(count > 1);
+        let mut sync = |world: &mut World, views: &[Vec3], pressure, expected| {
+            folk.tick(world, views, pressure, &|_, _| 0.).unwrap();
+            assert_eq!(folk.givers().len(), count);
+            assert_eq!(world.resource_census().animated, expected);
+            for (i, g) in folk.givers().iter().enumerate() {
+                assert_eq!(g.entity.is_some(), i < expected);
+                if let Some(e) = g.entity {
+                    assert!(world.label(e).is_some());
+                }
+            }
+        };
+        sync(&mut world, &[road], false, 0);
+        sync(&mut world, &[road], true, 0);
+        // A portal brings the nearest post in first, one per frame.
+        for n in 1..=count {
+            sync(&mut world, &[road, centre], true, n);
+        }
+        let away = centre + Vec3::Z * (SLEEP_M + 10.);
+        sync(&mut world, &[away], false, count);
+        sync(&mut world, &[away], true, 0);
+        sync(&mut world, &[away], false, 0);
+        sync(&mut world, &[centre], true, 1);
+        folk.town_gone(&mut world, town);
+        assert!(folk.givers().is_empty());
+        assert_eq!(world.resource_census().animated, 0);
+    }
+
+    #[test]
     fn leaving_a_town_disconnects_its_dressing_job_before_a_return() {
         let rules = solvane_rules::Rules::load(root().join("../data")).unwrap();
         let book =
@@ -1013,7 +1107,8 @@ mod tests {
         };
         assert!(new.send(built()).is_ok());
         assert!(other.send(built()).is_ok());
-        folk.tick(&mut world, &|_, _| 0.).unwrap();
+        folk.tick(&mut world, &[Vec3::ZERO], false, &|_, _| 0.)
+            .unwrap();
         assert!(!folk.dressing());
         assert!(folk.giver_models.contains_key("port"));
         assert!(folk.giver_models.contains_key("inn"));

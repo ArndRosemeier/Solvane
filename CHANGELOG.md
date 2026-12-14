@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.386 (2026-12-14)
+
+- Passing a distant town no longer loads all its named residents' models onto the GPU. Their map markers stay available, and the game releases distant models sooner when video memory runs low.
+
 ## 0.385 (2026-12-14)
 
 - On Windows, open Play-Solvane.exe to install and start the game. The launcher checks for updates, reuses completed downloads and verifies the new game files before switching versions. Players no longer need development tools.

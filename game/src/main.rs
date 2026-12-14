@@ -3924,7 +3924,11 @@ fn prepare_play(
             world.set_eye_adaptation(Some(eye.compensation(dark)?));
         }
         parts.mark(world, "moving");
-        memory_log.sample(world, now, feet);
+        memory_log.sample(world, now, feet, || memory_log::TownMemory {
+            pressure: towns.vram_pressure(),
+            posts: folk.givers().len(),
+            actors: folk.givers().iter().filter(|g| g.entity.is_some()).count(),
+        });
         parts.mark(world, "memory sample");
         // (A town at the far end of a portal is seen through it: it comes in the same way.)
         let mut near_towns = vec![feet];
@@ -3976,7 +3980,10 @@ fn prepare_play(
         parts.mark(world, "gate");
         // The towns' people with a function at their posts, where the host can find them.
         {
-            folk.tick(world, &|x, z| continent.height(x, z))?;
+            near_towns.push(world.camera().eye());
+            folk.tick(world, &near_towns, towns.vram_pressure(), &|x, z| {
+                continent.height(x, z)
+            })?;
             // A drawn town's watch: its guards join the host's world once
             // (a guest's host has them already) and sleep while nobody is near.
             for w in folk.take_watches() {

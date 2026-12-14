@@ -193,6 +193,7 @@ pub const PREPARE_M: f32 = 2.0 * NEAR_M;
 /// A built town nobody came near is let go past this (m), to free its memory.
 const FORGET_M: f32 = PREPARE_M + 300.0;
 mod collection;
+pub(crate) use collection::distance as view_distance;
 /// How long taking a town out of the world may hold a frame (s).
 const LEAVE_S: f32 = 0.002;
 /// How thick the dust over a war town is (light lost per metre): a
@@ -950,7 +951,7 @@ impl NearTowns {
     /// How far town `k` is from the nearest of `near` (m, on the map).
     fn dist(&self, near: &[Vec3], k: usize) -> f32 {
         let p = &self.towns.land.map.places[self.towns.towns[k].place];
-        collection::distance(p.at, near)
+        view_distance(p.at, near)
     }
 
     /// The town nearest to any of `near` (within `reach`) that is still far.
@@ -1234,7 +1235,7 @@ impl NearTowns {
             .collector
             .take(|k| {
                 let at = self.towns.land.map.places[self.towns.towns[k].place].at;
-                matches!(self.stage[k], Stage::Drawn(_)).then(|| collection::distance(at, near))
+                matches!(self.stage[k], Stage::Drawn(_)).then(|| view_distance(at, near))
             })
             .or_else(|| {
                 // Normal distance expiry still works without a reported GPU budget.
@@ -1253,6 +1254,11 @@ impl NearTowns {
     /// their folk and sounds go with them.
     pub fn take_gone(&mut self) -> Vec<String> {
         std::mem::take(&mut self.gone)
+    }
+
+    /// The same driver-budget signal used to retire distant towns.
+    pub fn vram_pressure(&self) -> bool {
+        self.collector.under_pressure()
     }
 
     /// How many towns stand in the world now (drawn or still finishing).

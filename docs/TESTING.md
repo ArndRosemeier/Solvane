@@ -435,7 +435,13 @@ steps wait for workers. For ordinary timing leave `ENGINE_VERIFY`,
 - **`hitch.log`** in the folder the game runs from (`game\` for verify runs): every frame of 25 ms
   or more with its slow steps and the main thread's CPU time per phase. After loading there should be
   no new `HITCH` entries. Every 15 seconds a `MEMORY` line samples position, renderer frame,
-  driver usage and budget, buffers, textures, models and geometry pages. Compare returns to
+  driver usage and budget, buffers, textures, models and geometry pages. `town_posts` counts
+  named NPC positions known to the game and `town_actors` counts the animated entities at those
+  posts. Models join within 220 m of a player, camera or portal view. They leave past 600 m,
+  or 300 m with `town_pressure=1` (enters at 88% of the driver budget, clears below 80%).
+  To check the Oakhaven road, approach X/Z (118, -2106) and return to (118, -2178). Wait
+  for Brambleford to finish streaming. Its new posts should stay off the GPU until approached.
+  Compare returns to
   the same location after streaming settles. Mesh and character totals overlap the buffer
   and texture totals. See "The main thread stays clear of heavy work" in `AGENTS.md`.
   Search for `WARNING sustained slowdown` to find repeated stalls. Engine warns once
