@@ -1,0 +1,42 @@
+name: Windows alpha
+on:
+  workflow_dispatch:
+  push:
+    branches: [codex/website-making-solvane]
+    paths: [.github/workflows/windows.yml]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/world_bible/
+            !/calibration/
+            /calibration/*/Cargo.toml
+            /calibration/*/src/
+            /calibration/assets/textures/
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build standalone game
+        env:
+          RUSTFLAGS: -C target-feature=+crt-static
+        run: cargo build --locked --release --target x86_64-pc-windows-msvc -p solvane_game --bin solvane --features portable
+      - name: Verify the shipped game paths without a GPU
+        env:
+          SOLVANE_MUTE: '1'
+        run: |
+          Copy-Item target/x86_64-pc-windows-msvc/release/solvane.exe .
+          Set-Location $env:RUNNER_TEMP
+          & "$env:GITHUB_WORKSPACE/solvane.exe" --check-install
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-game
+          path: solvane.exe
+          if-no-files-found: error
