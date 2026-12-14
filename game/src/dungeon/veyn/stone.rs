@@ -7,6 +7,8 @@ use engine::{
 };
 
 mod dressing;
+mod glass;
+mod herbs;
 mod paving;
 
 /// Mutate only via Builder::build. Sight, walk raster and physics share solids.
@@ -207,6 +209,7 @@ impl Builder {
         self.rear()?;
         self.greenhouse()?;
         self.vines()?;
+        self.herbs()?;
         // The paving ages against the finished wall and pier footprints.
         self.flags(floor_seed)?;
         self.bronze.set_surface_material(SurfaceMaterial {
@@ -295,7 +298,7 @@ impl Builder {
             site.place(u, spring, 17., 0.),
             None,
         )?;
-        let fittings = self.pendants(u, top)?;
+        let fittings = self.pendants(u, top, [10.5, 17., 23.5])?;
         self.out.aisles.push(Aisle {
             room,
             doors,
