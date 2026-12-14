@@ -6813,15 +6813,20 @@ fn prepare_play(
                 front_check = 1;
             }
             // SOLVANE_DEMO=menu: then Save and quit to menu, once.
+            // Both plays report what the world and the GPU hold at 10 s
+            // (the second must not hold more: nothing of the first is left).
             if front_demo
                 && now > 10.0
                 && front_check == 2
                 && setting("SOLVANE_DEMO").as_deref() == Some("menu")
-                && MENU_TRIPS.load(std::sync::atomic::Ordering::Relaxed) == 0
             {
+                let trips = MENU_TRIPS.load(std::sync::atomic::Ordering::Relaxed);
+                world.report(format!("census_play{}", trips + 1), world.resource_census().to_string());
                 front_check = 3;
-                save_now = true;
-                leave = Some(true);
+                if trips == 0 {
+                    save_now = true;
+                    leave = Some(true);
+                }
             }
             if save_now {
                 let c = character.as_ref().expect("checked above");
