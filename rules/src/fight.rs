@@ -37,6 +37,10 @@ pub const UNNOTICED_TAG: &str = "unnoticed";
 const SIT_DRIFT_M: f32 = 0.12;
 
 pub mod mirror;
+mod recovery;
+#[cfg(test)]
+mod recovery_tests;
+pub use recovery::{Gauge, Part as RecoveryPart, RecoveryRates, Source as RecoverySource};
 mod pet_orders;
 pub use pet_orders::{PetCommand, PetStance};
 
@@ -3119,10 +3123,7 @@ impl<'r> Fight<'r> {
             return;
         }
         let c = &self.rules.combat;
-        let mut v = amount
-            * self.units[user].sheet.power.healing
-            * (1.0 + self.stat(user, Stat::HealingDonePct) + self.stat(rec, Stat::HealingTakenPct))
-                .max(0.0);
+        let mut v = self.healed(user, rec, amount);
         let mut crit = false;
         if can_crit
             && !ctx.periodic
