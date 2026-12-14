@@ -264,7 +264,7 @@ mod tests {
             .next()
             .unwrap();
         assert_eq!(source.matches("Mechanism::barred(").count(), 1);
-        assert_eq!(source.matches("Cloister").count(), 2);
+        assert_eq!(source.matches("land.cloister()").count(), 1);
         for code in [include_str!("veyn/stone.rs"), include_str!("veyn/light.rs")] {
             for bypass in [
                 "3950.",
@@ -339,7 +339,10 @@ mod tests {
             "bypass {detour:?}"
         );
         assert!(crate::world_map::Floor::at(&h, s.feet([14., 15.]), None, true).is_some());
-        assert!(rules.cover.test_path(a, s.0.world([14., 31.])).is_some());
+        assert!(rules
+            .cover
+            .test_path(s.point(0., 0., 3.), s.point(14., 0., 31.))
+            .is_some());
         assert!(!rules
             .cover
             .blocks(s.point(0., 1.6, 3.), s.point(0., 3., 32.)));
