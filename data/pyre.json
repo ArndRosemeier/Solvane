@@ -1,0 +1,7 @@
+{
+  "radius_m": 4.8,
+  "height_m": 3.0,
+  "duration_s": 14.0,
+  "warning_s": 3.0,
+  "damage_per_tick": 18.0
+}

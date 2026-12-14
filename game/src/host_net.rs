@@ -174,6 +174,9 @@ pub struct WorldSnap {
     /// Full pulse checkpoint for a new guest, including an already drained site.
     #[serde(default)]
     pub sluice: Cycle,
+    /// Absolute host ticks. The existing tick stream drives the guest's view.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub pyre_deadlines: BTreeMap<String, u64>,
     /// The world clock (seconds of world time), for the sky.
     pub clock_s: f64,
 }
@@ -215,6 +218,9 @@ pub struct NetTick {
     /// A changed checkpoint, including the final tick of a release.
     #[serde(rename = "w", default, skip_serializing_if = "Option::is_none")]
     pub sluice: Option<Cycle>,
+    /// Send only when a taper is lit. Expiration needs no further message.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub pyre_deadlines: BTreeMap<String, u64>,
     /// The world clock, about once a second.
     #[serde(rename = "k", default, skip_serializing_if = "Option::is_none")]
     pub clock_s: Option<f64>,
@@ -281,6 +287,7 @@ pub struct Publisher {
     clock_sent: Option<u64>,
     /// Mutate only via Publisher::tick after the first snapshot sets the baseline.
     fixtures_sent: Option<(usize, Cycle)>,
+    pyres_sent: BTreeMap<String, u64>,
     /// Bytes sent so far in each part of the ticks (`ev`, `u`, `s`, ...),
     /// and in snapshots (`snap`): where the bandwidth goes.
     pub parts: BTreeMap<&'static str, u64>,
@@ -326,10 +333,14 @@ impl Publisher {
             doorways: host.doorways.clone(),
             opened_fixtures: host.opened_fixtures().to_vec(),
             sluice: host.sluice(),
+            pyre_deadlines: host.pyre_deadlines().clone(),
             clock_s,
         };
         // A later snapshot may be for one new guest only. Do not consume
         // a pending cache claim or the final drain for existing guests.
+        if self.fixtures_sent.is_none() {
+            self.pyres_sent.clone_from(&snap.pyre_deadlines);
+        }
         self.fixtures_sent
             .get_or_insert((snap.opened_fixtures.len(), snap.sluice));
         self.count("snap", &snap);
@@ -355,6 +366,15 @@ impl Publisher {
             .unwrap_or_default();
         t.opened_fixtures
             .extend_from_slice(opened.get(sent..).unwrap_or(opened));
+        for (id, &end) in host.pyre_deadlines() {
+            if self.pyres_sent.get(id) != Some(&end) {
+                self.pyres_sent.insert(id.clone(), end);
+                t.pyre_deadlines.insert(id.clone(), end);
+            }
+        }
+        if !t.pyre_deadlines.is_empty() {
+            self.count("pyre_deadlines", &t.pyre_deadlines);
+        }
         if sluice != previous {
             t.sluice = Some(sluice);
             self.count("w", &sluice);
@@ -604,6 +624,7 @@ impl Host {
         h.corpses = snap.corpses.iter().cloned().collect();
         h.doorways = snap.doorways.clone();
         h.restore_sluice(snap.sluice);
+        h.sync_pyres(&snap.pyre_deadlines);
         h.restore_fixtures(&snap.opened_fixtures);
         h.next_doorway = snap.doorways.iter().map(|d| d.id + 1).max().unwrap_or(1);
         let _ = h.fight.take_events();
@@ -733,6 +754,7 @@ impl Host {
         if let Some(sluice) = t.sluice {
             self.sync_sluice(sluice);
         }
+        self.sync_pyres(&t.pyre_deadlines);
         self.restore_fixtures(&t.opened_fixtures);
         self.fight.set_time(t.fight_s);
         let seen: BTreeMap<UnitId, Seen> = t.seen.iter().copied().collect();

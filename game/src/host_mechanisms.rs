@@ -1,5 +1,5 @@
 //! Dungeon fixtures. Permanent in the host's world, never in the guest's character.
-//! Only a sluice can cycle. A latch is a one-way transition. A fresh world resets it, so a live leaf
+//! Sluices and pyres can cycle. Latches stay open until a fresh world, so a live leaf
 //! cannot descend onto an occupant or strand the other half of a party.
 
 use super::{interaction_distance, Event, Host, PlayerId, Pos, Refused, Space};
@@ -8,6 +8,7 @@ use crate::{
     space::{eye, TownCover},
 };
 use engine::{glam::Vec3, settlement::solids::SolidBox};
+use solvane_areas::dungeon::{HazardKind, HazardPhase, HazardZone};
 use solvane_rules::inventory::{Inventory, ItemOp, Loc, Thing};
 use solvane_rules::sluice::Cycle;
 use std::{collections::BTreeMap, sync::Arc};
@@ -94,7 +95,7 @@ impl Leaf {
 
 enum Action {
     /// A remote lever, reachable only on the inside (+Z after yaw).
-    Raise(Leaf),
+    Raise(Leaf, &'static str),
     Unlock(Leaf, String),
     /// Permanent iron grate: admits sight, blocks crossing and reaching, never opens.
     Grate(Leaf),
@@ -109,7 +110,10 @@ enum Action {
         key_source_id: String,
         locked_hint: String,
     },
-    Sluice { blocked: bool },
+    Sluice {
+        blocked: bool,
+    },
+    Pyre,
     Cache {
         after_drain: bool,
         label: &'static str,
@@ -133,13 +137,24 @@ impl Mechanism {
         Self {
             id: id.into(),
             at: lever,
-            action: Action::Raise(Leaf {
-                at,
-                yaw: yaw_deg,
-                width,
-                height,
-            }),
+            action: Action::Raise(
+                Leaf {
+                    at,
+                    yaw: yaw_deg,
+                    width,
+                    height,
+                },
+                "Pull lever",
+            ),
         }
+    }
+
+    /// Name the inside handle of a barred return without changing its reach.
+    pub fn with_hint(mut self, hint: &'static str) -> Self {
+        if let Action::Raise(_, label) = &mut self.action {
+            *label = hint;
+        }
+        self
     }
 
     /// Permanent iron grate: no prompt, cannot open, admits sight, blocks
@@ -247,11 +262,14 @@ impl Mechanism {
 
     fn leaf(&self) -> Option<&Leaf> {
         match &self.action {
-            Action::Raise(l)
+            Action::Raise(l, _)
             | Action::Unlock(l, _)
             | Action::Grate(l)
             | Action::ProgressDoor { leaf: l, .. } => Some(l),
-            Action::KeySource { .. } | Action::Cache { .. } | Action::Sluice { .. } => None,
+            Action::KeySource { .. }
+            | Action::Cache { .. }
+            | Action::Sluice { .. }
+            | Action::Pyre => None,
         }
     }
 
@@ -265,7 +283,9 @@ impl Mechanism {
                     && (0.25..=64.).contains(&l.height)
             })
             && match &self.action {
-                Action::Raise(l) => l.side(self.at) > Self::HALF_DEPTH,
+                Action::Raise(l, hint) => {
+                    !hint.trim().is_empty() && l.side(self.at) > Self::HALF_DEPTH
+                }
                 Action::Unlock(_, key) => !key.trim().is_empty(),
                 Action::Grate(_) => true,
                 Action::KeySource { label, key_name } => {
@@ -276,7 +296,7 @@ impl Mechanism {
                     locked_hint,
                     ..
                 } => !key_source_id.trim().is_empty() && !locked_hint.trim().is_empty(),
-                Action::Cache { .. } | Action::Sluice { .. } => true,
+                Action::Cache { .. } | Action::Sluice { .. } | Action::Pyre => true,
             }
     }
 
@@ -315,16 +335,59 @@ impl Space for Interior {
     }
 }
 
-/// Damage interval (seconds) while standing inside an active thermal fissure.
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Pyre {
+    radius_m: f32,
+    height_m: f32,
+    duration_s: f32,
+    warning_s: f32,
+    damage_per_tick: f32,
+}
+
+static PYRE: std::sync::LazyLock<Pyre> = std::sync::LazyLock::new(|| {
+    serde_json::from_str(include_str!("../../data/pyre.json")).expect("pyre.json")
+});
+
+impl Pyre {
+    fn ticks(&self) -> u64 {
+        (self.duration_s * super::TICK_HZ).round() as u64
+    }
+
+    fn remaining(deadline: u64, tick: u64) -> f32 {
+        deadline.saturating_sub(tick) as f32 / super::TICK_HZ
+    }
+}
+
+/// Damage interval (seconds) while standing inside an active hazard.
 const HAZARD_DAMAGE_TICK_S: f32 = 0.5;
-/// Extra radius beyond a thermal hazard within which nearby players receive
+/// Extra radius beyond a hazard within which nearby players receive
 /// the pre-flare warning cue.
 const HAZARD_WARN_MARGIN_M: f32 = 14.0;
 
 struct InstalledHazard {
-    spec: solvane_areas::dungeon::HazardZone,
+    spec: HazardZone,
     last_warn_cycle: Option<u64>,
     damage_accum_s: f32,
+}
+
+impl InstalledHazard {
+    /// A fire's deadline identifies this lighting, just as a period identifies
+    /// one fissure flare. Both hits and presentation use this phase.
+    fn phase(&self, now: f32, tick: u64, fires: &BTreeMap<String, u64>) -> (HazardPhase, u64) {
+        let z = &self.spec;
+        if z.kind == HazardKind::PyreAsh {
+            let end = fires.get(&z.id).copied().unwrap_or_default();
+            let left = Pyre::remaining(end, tick);
+            if left > PYRE.warning_s {
+                return (HazardPhase::Dormant, end);
+            }
+            if left > 0.0 {
+                return (HazardPhase::Warning(1.0 - left / PYRE.warning_s), end);
+            }
+        }
+        (z.phase_at(now), (now / z.period_s).floor().max(0.0) as u64)
+    }
 }
 
 struct HazardSite {
@@ -334,11 +397,13 @@ struct HazardSite {
     zones: Vec<InstalledHazard>,
 }
 
-/// Mutate only via Host::interact, Host::restore_fixtures and the Host sluice clock methods.
+/// Mutate only via Host::interact and the Host restore, sync and clock methods.
 pub(super) struct Mechanisms {
     by_id: BTreeMap<String, Mechanism>,
     opened: Vec<String>,
     sluice: Cycle,
+    /// Mutate only via Host::interact, restore_pyres and sync_pyres.
+    pyre_deadlines: BTreeMap<String, u64>,
     space: Interior,
     /// Reaching through bars is forbidden even where sight is clear.
     closed: TownCover,
@@ -354,6 +419,7 @@ impl Mechanisms {
             by_id: BTreeMap::new(),
             opened: vec![],
             sluice: Cycle::default(),
+            pyre_deadlines: BTreeMap::new(),
             closed: TownCover::default(),
             space: Interior {
                 base: Arc::new(base),
@@ -389,9 +455,19 @@ impl Host {
         site: impl Into<String>,
         center: Pos,
         radius_m: f32,
-        zones: Vec<solvane_areas::dungeon::HazardZone>,
+        zones: Vec<HazardZone>,
     ) -> Result<(), String> {
-        let site = site.into();
+        self.register_hazards(site.into(), center, radius_m, zones, None)
+    }
+
+    fn register_hazards(
+        &mut self,
+        site: String,
+        center: Pos,
+        radius_m: f32,
+        zones: Vec<HazardZone>,
+        taper: Option<Pos>,
+    ) -> Result<(), String> {
         if site.trim().is_empty() || !radius_m.is_finite() || radius_m <= 0.0 {
             return Err(format!("invalid hazard site {site:?}"));
         }
@@ -400,6 +476,8 @@ impl Host {
         }
         for z in &zones {
             if z.id.trim().is_empty()
+                || (z.kind == HazardKind::PyreAsh) != taper.is_some()
+                || self.hazard_phase(&z.id).is_some()
                 || !z.period_s.is_finite()
                 || z.period_s <= 0.0
                 || z.radius_m <= 0.0
@@ -407,6 +485,13 @@ impl Host {
             {
                 return Err(format!("invalid hazard zone {}", z.id));
             }
+        }
+        if let Some(at) = taper {
+            self.install_mechanism(Mechanism {
+                id: site.clone(),
+                at,
+                action: Action::Pyre,
+            })?;
         }
         self.mechanisms.hazard_sites.push(HazardSite {
             site,
@@ -424,17 +509,107 @@ impl Host {
         Ok(())
     }
 
+    /// The taper is the only interaction point. The distant ash circle never
+    /// acts as a second handle, even while the player stands inside it.
+    pub fn install_pyre(&mut self, id: &str, taper: Pos, center: Pos) -> Result<(), String> {
+        let p = &*PYRE;
+        if !center.into_iter().all(f32::is_finite)
+            || p.ticks() == 0
+            || p.warning_s <= 0.0
+            || p.warning_s >= p.duration_s
+            || p.height_m <= 0.0
+        {
+            return Err(format!("invalid pyre {id}"));
+        }
+        let zone = HazardZone {
+            id: id.into(),
+            site: id.into(),
+            room: 0,
+            kind: HazardKind::PyreAsh,
+            center,
+            radius_m: p.radius_m,
+            height_m: p.height_m,
+            period_s: p.duration_s,
+            warn_frac: p.warning_s / p.duration_s,
+            active_frac: 0.0,
+            damage_per_tick: p.damage_per_tick,
+            escape_at: taper,
+        };
+        self.register_hazards(
+            id.into(),
+            center,
+            p.radius_m + HAZARD_WARN_MARGIN_M,
+            vec![zone],
+            Some(taper),
+        )
+    }
+
+    fn pyre(&self, id: &str) -> Option<&'static Pyre> {
+        matches!(self.mechanisms.by_id.get(id)?.action, Action::Pyre).then_some(&*PYRE)
+    }
+
+    pub fn pyre_duration(&self, id: &str) -> f32 {
+        self.pyre(id).map_or(0.0, |p| p.duration_s)
+    }
+
+    pub fn pyre_warning(&self, id: &str) -> f32 {
+        self.pyre(id).map_or(0.0, |p| p.warning_s)
+    }
+
+    pub fn pyre_radius(&self, id: &str) -> f32 {
+        self.pyre(id).map_or(0.0, |p| p.radius_m)
+    }
+
+    pub fn pyre_remaining(&self, id: &str) -> f32 {
+        self.pyre_deadlines()
+            .get(id)
+            .map_or(0.0, |&end| Pyre::remaining(end, self.tick))
+    }
+
+    pub(super) fn pyre_deadlines(&self) -> &BTreeMap<String, u64> {
+        &self.mechanisms.pyre_deadlines
+    }
+
+    pub(super) fn sync_pyres(&mut self, ends: &BTreeMap<String, u64>) {
+        if self.mirror {
+            for (id, &end) in ends {
+                let prior = self
+                    .mechanisms
+                    .pyre_deadlines
+                    .entry(id.clone())
+                    .or_default();
+                *prior = (*prior).max(end);
+            }
+        }
+    }
+
+    pub(super) fn saved_pyres(&self) -> BTreeMap<String, u64> {
+        self.pyre_deadlines()
+            .iter()
+            .filter(|&(_, &end)| end > self.tick)
+            .map(|(id, &end)| (id.clone(), end - self.tick))
+            .collect()
+    }
+
+    /// The world can be restored before its fixtures are installed.
+    pub(super) fn restore_pyres(&mut self, ticks: &BTreeMap<String, u64>) {
+        self.mechanisms.pyre_deadlines = ticks
+            .iter()
+            .map(|(id, &left)| (id.clone(), self.tick.saturating_add(left.min(PYRE.ticks()))))
+            .collect();
+    }
+
     /// Deterministic phase of an installed hazard driven by the single
     /// authoritative `host.time_s()` clock (identical on host, clients, and
     /// late joiners synced via `WorldSnap`/`NetTick`).
-    pub fn hazard_phase(&self, id: &str) -> Option<solvane_areas::dungeon::HazardPhase> {
+    pub fn hazard_phase(&self, id: &str) -> Option<HazardPhase> {
         let now = self.time_s();
         self.mechanisms
             .hazard_sites
             .iter()
             .flat_map(|s| s.zones.iter())
             .find(|z| z.spec.id == id)
-            .map(|z| z.spec.phase_at(now))
+            .map(|z| z.phase(now, self.tick, self.pyre_deadlines()).0)
     }
 
     /// Total hazard zone evaluations performed across active sites (zero while
@@ -460,7 +635,7 @@ impl Host {
             return;
         }
         let mut warnings: Vec<(PlayerId, String, String)> = Vec::new();
-        let mut hits: Vec<(solvane_rules::UnitId, f32)> = Vec::new();
+        let mut hits = Vec::new();
         let mut evaluated = 0u64;
 
         for site in &mut self.mechanisms.hazard_sites {
@@ -476,8 +651,7 @@ impl Host {
             }
             for zone in &mut site.zones {
                 evaluated += 1;
-                let phase = zone.spec.phase_at(now);
-                let cycle = (now / zone.spec.period_s).floor().max(0.0) as u64;
+                let (phase, cycle) = zone.phase(now, self.tick, &self.mechanisms.pyre_deadlines);
                 match phase {
                     solvane_areas::dungeon::HazardPhase::Dormant => {
                         zone.damage_accum_s = HAZARD_DAMAGE_TICK_S;
@@ -505,7 +679,7 @@ impl Host {
                             zone.damage_accum_s -= HAZARD_DAMAGE_TICK_S;
                             for &(_, unit, feet) in &live {
                                 if zone.spec.contains(feet) {
-                                    hits.push((unit, zone.spec.damage_per_tick));
+                                    hits.push((unit, zone.spec.damage_per_tick, zone.spec.kind));
                                 }
                             }
                         }
@@ -522,12 +696,13 @@ impl Host {
             });
         }
         if !hits.is_empty() {
-            for (unit, dmg) in hits {
-                self.fight.harm(
-                    unit,
-                    dmg,
-                    solvane_rules::fight::Cause::Status("thermal_fissure".into()),
-                );
+            for (unit, dmg, kind) in hits {
+                let cause = match kind {
+                    HazardKind::ThermalFissure => "thermal_fissure",
+                    HazardKind::PyreAsh => "choking_ash",
+                };
+                self.fight
+                    .harm(unit, dmg, solvane_rules::fight::Cause::Status(cause.into()));
             }
             self.drain_fight();
         }
@@ -711,6 +886,7 @@ impl Host {
         }
         let ready = match &m.action {
             Action::Sluice { .. } => self.sluice().can_pull(),
+            Action::Pyre => self.pyre_remaining(&m.id) == 0.0,
             Action::Cache {
                 after_drain: true, ..
             } => self.sluice().revealed(),
@@ -719,7 +895,7 @@ impl Host {
         if !ready || self.mechanism_open(&m.id) {
             return Err(Refused::NotReady);
         }
-        if matches!(&m.action, Action::Raise(l) if l.side(p.feet) <= 0.)
+        if matches!(&m.action, Action::Raise(l, _) if l.side(p.feet) <= 0.)
             || self.mechanisms.closed.blocks(eye(p.feet), eye(at))
             || !self.mechanisms.space.sees(p.feet, at)
         {
@@ -758,8 +934,9 @@ impl Host {
         let m = &self.mechanisms.by_id[self.near_mechanism(who)?];
         Some(match &m.action {
             Action::Grate(_) => return None,
-            Action::Raise(_) => "Pull lever",
+            Action::Raise(_, hint) => *hint,
             Action::Sluice { .. } => "Release the sluice",
+            Action::Pyre => "Light the pyre",
             Action::Unlock(_, key) if carried_key(&self.players[&who].inventory, key).is_none() => {
                 Refused::NeedsKey.message()
             }
@@ -814,13 +991,19 @@ impl Host {
                     why: Refused::CantNow,
                 });
             }
+            Action::Pyre => {
+                self.mechanisms
+                    .pyre_deadlines
+                    .insert(id.into(), self.tick.saturating_add(PYRE.ticks()));
+                return;
+            }
             Action::Sluice { blocked } => {
                 // Reach, line of sight, exchange and readiness were checked
                 // above. A pulse never enters the permanent fixture list.
                 self.mechanisms.sluice.pull(*blocked);
                 return;
             }
-            Action::Raise(_) => (),
+            Action::Raise(..) => (),
             Action::KeySource { key_name, .. } => {
                 found_key = Some(key_name.clone());
             }
@@ -1101,6 +1284,142 @@ mod tests {
         h.apply_intent(a, Intent::Interact("box".into()));
         assert!(h.mechanism_open("box"));
         assert!(carried_key(&h.players[&a].inventory, "prism").is_some());
+    }
+
+    const PYRE_ID: &str = "abbey/pyre";
+    const TAPER: Pos = [0., 0., 1.];
+    const SUN: Pos = [0., 0., 12.];
+
+    #[test]
+    fn pyre_clears_ash_for_every_seat_until_the_host_deadline() {
+        let mut h = host();
+        h.install_built_cover(BuiltCover::new(vec![panel(0., 1.5, 0.)], 0.));
+        h.install_pyre(PYRE_ID, TAPER, SUN).unwrap();
+        assert!(h.install_pyre(PYRE_ID, TAPER, SUN).is_err());
+        let visitor = h.join("Ash", [0., 0., -1.], 0.);
+        let walker = h.join("Rowan", SUN, 0.);
+        let unit = h.players[&walker].unit;
+        let light = Intent::Interact(PYRE_ID.into());
+        assert_eq!(h.near_mechanism(visitor), None);
+        h.apply_intent(visitor, light.clone()); // through the wall
+        h.apply_intent(walker, light.clone()); // at the sun, not the taper
+        assert_eq!(h.pyre_remaining(PYRE_ID), 0.);
+        let hp = h.fight.unit(unit).hp();
+        h.tick();
+        assert!(h.fight.unit(unit).hp() < hp);
+        h.put_player(visitor, TAPER, 0.);
+        assert_eq!(h.mechanism_hint(visitor), Some("Light the pyre"));
+        let mut net = Publisher::new();
+        let snap = net.snapshot(&h, 0.);
+        let mut guest =
+            Host::from_snapshot(h.rules, OpenGround, "Keep", vec![], None, &snap, visitor).unwrap();
+        guest.install_pyre(PYRE_ID, TAPER, SUN).unwrap();
+        guest.apply_intent(visitor, light.clone());
+        assert_eq!(guest.pyre_remaining(PYRE_ID), 0., "mirror cannot light it");
+
+        h.apply_intent(visitor, light.clone());
+        assert_eq!(h.pyre_remaining(PYRE_ID), 14.);
+        assert_eq!(h.pyre_radius(PYRE_ID), 4.8);
+        assert!(h.opened_fixtures().is_empty());
+        h.tick();
+        h.apply_intent(visitor, light.clone());
+        assert!(h.pyre_remaining(PYRE_ID) < 14., "cannot top up");
+        assert_eq!(h.near_mechanism(visitor), None);
+        assert_eq!(h.hazard_phase(PYRE_ID), Some(HazardPhase::Dormant));
+        let snap = net.snapshot(&h, 0.);
+        let mut late =
+            Host::from_snapshot(h.rules, OpenGround, "Keep", vec![], None, &snap, walker).unwrap();
+        late.install_pyre(PYRE_ID, TAPER, SUN).unwrap();
+        guest.apply_tick(&net.tick(&h, &[], 0.), visitor).unwrap();
+        guest.tick();
+        for mirror in [&late, &guest] {
+            assert_eq!(mirror.pyre_remaining(PYRE_ID), h.pyre_remaining(PYRE_ID));
+        }
+
+        // Skip the quiet middle and sample the exact warning and expiry ticks.
+        h.tick += 218;
+        h.tick();
+        assert_eq!(h.pyre_remaining(PYRE_ID), h.pyre_warning(PYRE_ID));
+        assert_eq!(h.hazard_phase(PYRE_ID), Some(HazardPhase::Warning(0.)));
+        let tick = net.tick(&h, &[], 0.);
+        assert!(
+            tick.pyre_deadlines.is_empty(),
+            "only ignition needs a payload"
+        );
+        guest.apply_tick(&tick, visitor).unwrap();
+        assert_eq!(guest.hazard_phase(PYRE_ID), h.hazard_phase(PYRE_ID));
+        let hp = h.fight.unit(unit).hp();
+        h.tick += 58;
+        h.tick();
+        assert!(h.fight.unit(unit).hp() >= hp);
+        let warnings = h
+            .take_events()
+            .into_iter()
+            .filter(|e| {
+                matches!(&e.event, Event::HazardWarning { who, hazard_id, .. }
+                if *who == walker && hazard_id == PYRE_ID)
+            })
+            .count();
+        assert_eq!(warnings, 1);
+        h.put_player(visitor, [4.81, 0., 12.], 0.);
+        let dry = h.fight.unit(h.players[&visitor].unit).hp();
+        h.tick();
+        assert_eq!(h.pyre_remaining(PYRE_ID), 0.);
+        assert!(h.fight.unit(unit).hp() < hp, "ash returns on expiry");
+        assert_eq!(h.fight.unit(h.players[&visitor].unit).hp(), dry);
+        guest.apply_tick(&net.tick(&h, &[], 0.), visitor).unwrap();
+        assert_eq!(guest.pyre_remaining(PYRE_ID), 0.);
+        h.put_player(visitor, TAPER, 0.);
+        h.apply_intent(visitor, light);
+        assert_eq!(h.pyre_remaining(PYRE_ID), h.pyre_duration(PYRE_ID));
+    }
+
+    #[test]
+    fn a_wipe_keeps_the_garden_bolt_but_never_refills_the_pyre() {
+        let install = |h: &mut Host| {
+            h.install_mechanism(
+                Mechanism::barred(BAR, [10., 0., 0.], 0., 4., 3., [10., 0., 1.])
+                    .with_hint("Slide garden bolt"),
+            )
+            .unwrap();
+            h.install_pyre(PYRE_ID, TAPER, SUN).unwrap();
+        };
+        let mut h = host();
+        install(&mut h);
+        let a = h.join("Ash", [10., 0., 1.], 0.);
+        let b = h.join("Rowan", SUN, 0.);
+        assert_eq!(h.mechanism_hint(a), Some("Slide garden bolt"));
+        h.apply_intent(a, Intent::Interact(BAR.into()));
+        h.put_player(a, TAPER, 0.);
+        h.apply_intent(a, Intent::Interact(PYRE_ID.into()));
+        h.tick += 230;
+        h.tick();
+        assert!(matches!(
+            h.hazard_phase(PYRE_ID),
+            Some(HazardPhase::Warning(_))
+        ));
+        for who in [a, b] {
+            h.set_home(who, [0., 0., -100.]);
+            h.apply_intent(who, Intent::Cheat(crate::intent::Cheat::Die));
+            assert!(h.players[&who].dead_since.is_some());
+        }
+        let left = h.pyre_remaining(PYRE_ID);
+        h.tick();
+        assert!(h.players.values().all(|p| p.dead_since.is_none()));
+        assert!(h.pyre_remaining(PYRE_ID) < left);
+        let w = h.world_save(WorldSave::new("Keep", "test", 0), 0., 0, "test");
+        let mut resumed = host();
+        resumed.restore_world(&WorldSave::from_json(&w.to_json(), "test").unwrap());
+        install(&mut resumed);
+        assert_eq!(resumed.pyre_remaining(PYRE_ID), h.pyre_remaining(PYRE_ID));
+        assert_eq!(resumed.hazard_phase(PYRE_ID), h.hazard_phase(PYRE_ID));
+        assert!(resumed.mechanism_open(BAR));
+        resumed.tick += 48;
+        assert!(resumed.saved_pyres().is_empty());
+        let back = resumed.join("Bea", TAPER, 0.);
+        resumed.apply_intent(back, Intent::Interact(PYRE_ID.into()));
+        assert_eq!(resumed.pyre_remaining(PYRE_ID), 14.);
+        assert_eq!(resumed.opened_fixtures(), &[BAR]);
     }
 
     #[test]

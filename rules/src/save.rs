@@ -20,7 +20,7 @@ use std::path::{Path, PathBuf};
 /// The format this game writes. Raise it with every change to a save type,
 /// and add the step to [`migrate_character`] or [`migrate_world`] with a
 /// fixture test.
-pub const FORMAT: u32 = 7;
+pub const FORMAT: u32 = 8;
 
 /// Woman or man: which of the people's bodies (Actors' `f` and `m`).
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -235,6 +235,9 @@ pub struct WorldSave {
     /// The Ossuary clock survives a visit. Water cells are disposable.
     #[serde(default)]
     pub sluice: crate::sluice::Cycle,
+    /// Unspent host ticks per burning pyre. No clock runs while the world is closed.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub pyre_ticks: BTreeMap<String, u64>,
     /// What was taken off vendors' tables on the day it was saved (`trade.rs`).
     #[serde(default)]
     pub sold_off: Vec<crate::trade::SoldOff>,
@@ -530,8 +533,21 @@ pub fn migrate_world(mut v: serde_json::Value, game: &str) -> Result<serde_json:
         // Earlier worlds never operated the Ossuary lever.
         v["sluice"] = serde_json::json!(crate::sluice::Cycle::default());
     }
+    if f < 8 {
+        v["pyre_ticks"] = serde_json::json!({});
+    }
     v["format"] = FORMAT.into();
     Ok(v)
+}
+
+#[test]
+fn format_seven_world_starts_cold_and_keeps_open_gates() {
+    let old = r#"{"format":7,"game":"test","saved_at":0,"name":"Abbey","clock_s":1.0,
+        "dead":[],"opened_fixtures":["garden"]}"#;
+    let world = WorldSave::from_json(old, "test").unwrap();
+    assert_eq!(world.format, FORMAT);
+    assert!(world.pyre_ticks.is_empty());
+    assert_eq!(world.opened_fixtures, ["garden"]);
 }
 
 impl CharacterSave {
@@ -564,6 +580,7 @@ impl WorldSave {
             bosses_killed: vec![],
             opened_fixtures: vec![],
             sluice: crate::sluice::Cycle::default(),
+            pyre_ticks: BTreeMap::new(),
             sold_off: vec![],
         }
     }
