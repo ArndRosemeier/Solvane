@@ -93,6 +93,9 @@ pub fn clip_pack(root: &Path) -> PathBuf {
     assets(root).join(crate::cliplib::PACK)
 }
 
+/// The player's sit-down clip: `sit.up` played backwards.
+const SIT_DOWN: &str = "sit down to floor";
+
 /// Loads the player's model (the Actors-made MetaHuman) and bakes the
 /// combat clips of `style` and `abilities` onto it.
 pub fn player_rig(
@@ -182,10 +185,10 @@ pub fn player_rig_as(
     let flinch = slot("hit.light", 2);
     let death = slot("death", 1);
     let get_up = slot("react.get_up", 1);
-    // Meditation (sit, X): kneel down, pray kneeling, get up again.
-    let kneel_down = slot("kneel.down", 1);
-    let kneel = slot("kneel.pray", 1);
-    let kneel_up = slot("kneel.up", 1);
+    // Meditation (sit, X): down onto the floor (the stand-up clip played
+    // backwards), sitting with the knees up, standing up again.
+    let sit = slot("sit", 1);
+    let sit_up = slot("sit.up", 1);
     // In deep water: treading at the surface, swimming on, swimming under.
     let tread = slot("swim.tread", 1);
     let swim_on = slot("swim.forward", 1);
@@ -234,6 +237,10 @@ pub fn player_rig_as(
         }
     } else {
         crate::glog!("solvane: SOLVANE_CLIPS=off: the player fights without combat clips");
+    }
+    if let Some(up) = sit_up.first().and_then(|c| model.find_clip(c)) {
+        let down = crate::clipbake::reversed(up, SIT_DOWN);
+        model.clips.push(down);
     }
     let has = |c: &str| model.find_clip(c).is_some();
     let first = |v: &[String]| v.first().filter(|c| has(c)).cloned();
@@ -368,31 +375,43 @@ pub fn player_rig_as(
     }
     // Meditation: from standing into the kneel while the flag is on; getting
     // up when it goes off (moving or casting ends it in the fight).
-    let meditates = [&kneel_down, &kneel, &kneel_up]
-        .iter()
-        .all(|v| first(v).is_some());
-    if meditates {
-        let (down, hold, up) = (first(&kneel_down), first(&kneel), first(&kneel_up));
+    let (hold, up) = (first(&sit), first(&sit_up));
+    let meditates = hold.is_some() && up.is_some() && has(SIT_DOWN);
+    if library && !meditates {
+        return Err(EngineError::InvalidValue(format!(
+            "the clip library lacks the floor sitting clips (sit, sit.up in data/looks/clips.json): {:?} {:?}",
+            sit, sit_up
+        )));
+    }
+    if let (Some(hold), Some(up), true) = (hold, up, meditates) {
         g = g
-            .state(AnimState::once("kneel_down", down.unwrap_or_default()).then("meditate"))
-            .state(AnimState::looped("meditate", hold.unwrap_or_default()))
-            .state(AnimState::once("kneel_up", up.unwrap_or_default()).then("idle"))
+            // The Mixamo clip takes almost 5 s; sitting and rising should not.
+            .state(
+                AnimState::once("sit_down", SIT_DOWN)
+                    .speed(1.8)
+                    .then("meditate"),
+            )
+            .state(AnimState::looped("meditate", hold))
+            .state(AnimState::once("stand_up", up).speed(1.8).then("idle"))
             .transition(
                 "idle",
-                "kneel_down",
-                When::all([When::flag("meditate", true), When::below("speed", STAND_MPS)]),
+                "sit_down",
+                When::all([
+                    When::flag("meditate", true),
+                    When::below("speed", STAND_MPS),
+                ]),
             )
             .blend(0.3)
-            .transition("kneel_down", "kneel_up", When::flag("meditate", false))
+            .transition("sit_down", "stand_up", When::flag("meditate", false))
             .blend(0.3)
-            .transition("meditate", "kneel_up", When::flag("meditate", false))
+            .transition("meditate", "stand_up", When::flag("meditate", false))
             .blend(0.3);
     }
     // Locomotion from every state but death: standing, then the moving ones.
     let mut from: Vec<String> = vec!["idle".into()];
     if meditates {
         // Moving cuts the kneel short (the fight has ended it already).
-        from.extend(["kneel_down".into(), "meditate".into(), "kneel_up".into()]);
+        from.extend(["sit_down".into(), "meditate".into(), "stand_up".into()]);
     }
     if stand_fight.is_some() {
         from.push("ready".into());
@@ -402,7 +421,7 @@ pub fn player_rig_as(
         from.push("get_up".into());
     }
     for f in &from {
-        let is_once = matches!(f.as_str(), "get_up" | "kneel_down" | "meditate" | "kneel_up");
+        let is_once = matches!(f.as_str(), "get_up" | "sit_down" | "meditate" | "stand_up");
         for l in &locos {
             if l.state == f.as_str() {
                 continue;
@@ -1083,4 +1102,3 @@ pub fn look_at_targets(
     }
     looking
 }
-

@@ -348,9 +348,59 @@ pub fn add_library_clips(
     Ok(added)
 }
 
+/// `clip` played backwards, as its own clip `name` (sitting down from a
+/// stand-up clip). Every track runs from its end to its start.
+pub fn reversed(clip: &AnimationClip, name: &str) -> AnimationClip {
+    let d = clip.duration;
+    let flip_t =
+        |times: &[f32]| -> Vec<f32> { times.iter().rev().map(|t| (d - t).max(0.0)).collect() };
+    let v3 = |t: &Option<Vec3Track>| {
+        t.as_ref().map(|t| Vec3Track {
+            times: flip_t(&t.times),
+            values: t.values.iter().rev().copied().collect(),
+        })
+    };
+    AnimationClip {
+        name: name.to_string(),
+        duration: d,
+        channels: clip
+            .channels
+            .iter()
+            .map(|c| JointChannels {
+                translation: v3(&c.translation),
+                rotation: c.rotation.as_ref().map(|t| QuatTrack {
+                    times: flip_t(&t.times),
+                    values: t.values.iter().rev().copied().collect(),
+                }),
+                scale: v3(&c.scale),
+            })
+            .collect(),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_reversed_clip_starts_where_the_clip_ends() {
+        let clip = AnimationClip {
+            name: "up".into(),
+            duration: 2.0,
+            channels: vec![JointChannels {
+                translation: Some(Vec3Track {
+                    times: vec![0.0, 0.5, 2.0],
+                    values: vec![Vec3::ZERO, Vec3::Y * 0.2, Vec3::Y],
+                }),
+                ..Default::default()
+            }],
+        };
+        let down = reversed(&clip, "down");
+        let t = down.channels[0].translation.as_ref().unwrap();
+        assert_eq!(down.name, "down");
+        assert_eq!(t.times, vec![0.0, 1.5, 2.0]);
+        assert_eq!(t.values, vec![Vec3::Y, Vec3::Y * 0.2, Vec3::ZERO]);
+    }
 
     #[test]
     fn falling_pelvis_keeps_its_motion_through_the_armature_and_parent_joints() {

@@ -172,7 +172,7 @@ pub struct CharacterSave {
     /// Abilities within reach but not yet learned from a hall master.
     #[serde(default)]
     pub untrained: std::collections::BTreeSet<String>,
-    /// Utilities are learned from hall masters too (0.412). A save from
+    /// Utilities are learned from hall masters too (0.413). A save from
     /// before has them for free: on load they go back to `untrained` once.
     #[serde(default)]
     pub utility_lessons: bool,

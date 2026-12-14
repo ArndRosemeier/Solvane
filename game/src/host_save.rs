@@ -79,7 +79,7 @@ impl Host {
             p.kit.gravestone = save.gravestone.clone();
             p.kit.untrained = save.untrained.clone();
             if !save.utility_lessons {
-                // Before 0.412 every utility came free with its level.
+                // Before 0.413 every utility came free with its level.
                 let level = p.kit.level;
                 p.kit.untrained.extend(
                     self.rules
@@ -380,7 +380,7 @@ mod tests {
             .untrained
             .contains("phantom_lantern"));
         assert!(!on_sheet(&h, who), "a utility is not given with the level");
-        // A save from before 0.412 had it free: it goes back to the trainer once.
+        // A save from before 0.413 had it free: it goes back to the trainer once.
         let mut old = magician(5);
         old.utility_lessons = false;
         let mut h = Host::new(r, OpenGround, "Downs", vec![]);
