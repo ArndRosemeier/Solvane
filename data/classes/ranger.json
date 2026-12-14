@@ -286,8 +286,24 @@
       ],
       "cast": 1.5,
       "spell": true,
-      "effects": {},
-      "sim_unsupported": "pulling tool for packs; a 1v1 fight starts engaged"
+      "effects": {
+        "quiet": true,
+        "statuses": [
+          {
+            "id": "harmony_of_the_wild",
+            "duration": 45,
+            "tags": [
+              "pacified"
+            ]
+          }
+        ]
+      },
+      "sim_unsupported": "pulling tool for packs; a 1v1 fight starts engaged",
+      "range": 30,
+      "aoe": {
+        "radius": 10,
+        "unengaged": true
+      }
     },
     {
       "id": "wind_vault",

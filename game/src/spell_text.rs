@@ -520,6 +520,13 @@ impl Ctx<'_> {
                 out.push(format!(
                     "Hides {who}{dur}: unseen until attacking, casting or running"
                 ));
+            } else if s.tags.iter().any(|t| t == "pacified") {
+                let social = &self.rules.ai.social;
+                out.push(format!(
+                    "Calms {who}{dur}: it calls its kin into a fight, or answers their call, only within {} m (else its whole camp, or kin within {} m)",
+                    num(social.link_radius * social.pacified_link),
+                    num(social.link_radius)
+                ));
             } else {
                 let n = self.name(&s.id);
                 out.push(match lead {
@@ -707,6 +714,9 @@ impl Ctx<'_> {
                 pct(r.debt_back)
             ));
         }
+        if e.quiet {
+            out.push("Starts no fight: the foe stays calm".into());
+        }
         if e.switch {
             out.push("Use it again to switch it off".into());
         }
@@ -791,6 +801,11 @@ pub fn ability_details(rules: &Rules, ab: &Ability, caster: Option<&Sheet>) -> A
         } else {
             s.push_str(", spares mesmerized foes");
         }
+        if a.unengaged {
+            s.push_str(", also foes not yet fighting");
+        } else if ab.caster_pulse().is_none() {
+            s.push_str(", others only if already fighting");
+        }
         facts.push(("Area".into(), s));
     }
     if !ab.requires.is_empty() {
@@ -799,6 +814,12 @@ pub fn ability_details(rules: &Rules, ab: &Ability, caster: Option<&Sheet>) -> A
     }
     let mut lines = vec![];
     cx.effects(&ab.effects, &mut lines);
+    if ab.target == TargetKind::Caster && ab.aoe.is_some() {
+        // A self-centred area spell lands on every foe it catches, not on you.
+        for l in &mut lines {
+            *l = l.replace("the target", "each foe caught");
+        }
+    }
     let planned = ab.effects == Effects::default();
     if ab.spell && !planned {
         lines.push(if ab.target == TargetKind::Enemy {

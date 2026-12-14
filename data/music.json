@@ -34,6 +34,7 @@
   "songs": {
     "chant_of_flame": { "style": "fire_dance" },
     "hymn_of_restoration": { "style": "chorale" },
+    "cassindras_mana_chorus": { "style": "chorale" },
     "selos_accelerando": { "style": "reel" },
     "anthem_of_alacrity": { "style": "fanfare" },
     "psalm_of_the_four_veils": { "style": "canon" }

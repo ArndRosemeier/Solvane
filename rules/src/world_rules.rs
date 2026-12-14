@@ -390,6 +390,9 @@ pub struct HelpCall {
 #[serde(deny_unknown_fields)]
 pub struct Social {
     pub link_radius: f32,
+    /// A pacified mob (Pacify, Harmony of the Wild: the `pacified` tag)
+    /// links over this share of `link_radius` only, its camp included.
+    pub pacified_link: f32,
     pub link_by: Vec<String>,
     pub help_call: HelpCall,
     pub note: String,

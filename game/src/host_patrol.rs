@@ -159,7 +159,10 @@ impl Host {
                 let u = self.fight.unit(*unit);
                 u.alive()
                     && !m.gone
-                    && (u.engaged() || m.returning || flat(m.feet, p.place_of(*slot)) > STRAGGLE_M)
+                    && (u.engaged()
+                        || u.charmed()
+                        || m.returning
+                        || flat(m.feet, p.place_of(*slot)) > STRAGGLE_M)
             });
             let standing = p.standing(now);
             if !held && !standing {

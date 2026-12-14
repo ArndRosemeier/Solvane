@@ -45,6 +45,7 @@
   },
   "social": {
     "link_radius": 9,
+    "pacified_link": 0.25,
     "link_by": [
       "camp",
       "family_and_faction"

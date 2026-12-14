@@ -417,7 +417,40 @@
         }
       ],
       "target": "self",
-      "effects": {},
+      "effects": {
+        "statuses": [
+          {
+            "id": "cassindras_mana_chorus",
+            "on": "self",
+            "toggle": true,
+            "tags": [
+              "song"
+            ],
+            "periodic": {
+              "kind": "pulse",
+              "effects": {
+                "resources": [
+                  {
+                    "resource": "mana",
+                    "on": "allies",
+                    "pct_of_max": 0.02
+                  },
+                  {
+                    "resource": "endurance",
+                    "on": "allies",
+                    "pct_of_max": 0.02
+                  }
+                ]
+              }
+            },
+            "upkeep": {
+              "resource": "mana",
+              "pct_of_max": 0.006
+            }
+          }
+        ],
+        "switch": true
+      },
       "sim_unsupported": "restores allies' mana; the 1v1 simulator has no allies"
     },
     {
@@ -426,14 +459,30 @@
       "name": "Kelin's Lullaby (AoE Mez)",
       "level": 24,
       "target": "self",
-      "effects": {},
+      "effects": {
+        "statuses": [
+          {
+            "id": "kelins_lullaby",
+            "duration": 12,
+            "tags": [
+              "mez"
+            ],
+            "cc": "mez"
+          }
+        ]
+      },
       "sim_unsupported": "needs allies or a second mob; the 1v1 simulator has neither",
       "costs": [
         {
           "resource": "mana",
           "pct_of_max": 0.1
         }
-      ]
+      ],
+      "spell": true,
+      "aoe": {
+        "radius": 10,
+        "targets": 3
+      }
     },
     {
       "id": "sirens_soliloquy",
@@ -442,12 +491,29 @@
       "level": 28,
       "cast": 1.5,
       "spell": true,
-      "effects": {},
+      "effects": {
+        "statuses": [
+          {
+            "id": "sirens_soliloquy",
+            "duration": 24,
+            "tags": [
+              "charm"
+            ],
+            "cc": "charm"
+          }
+        ]
+      },
       "sim_unsupported": "needs allies or a second mob; the 1v1 simulator has neither",
       "costs": [
         {
           "resource": "mana",
           "pct_of_max": 0.12
+        }
+      ],
+      "range": 20,
+      "requires": [
+        {
+          "if": "pet_absent"
         }
       ]
     },

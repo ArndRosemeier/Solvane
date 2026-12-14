@@ -374,7 +374,7 @@ impl Host {
             let m = &self.mobs[&unit];
             let camp = m.camp;
             let u = self.fight.unit(unit);
-            let busy = !u.alive() || u.engaged() || m.returning || m.gone;
+            let busy = !u.alive() || u.engaged() || u.charmed() || m.returning || m.gone;
             let mut life = m.life.clone().expect("filtered above");
             if busy {
                 // Back from a fight or from the dead it stands on its
