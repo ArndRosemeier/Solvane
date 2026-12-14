@@ -1,0 +1,39 @@
+{
+  "note": "The Dawnwarden witch-hunters' watch-camp at Hanging-Tree Crossroads (bible 03, Duskhollow Fen): tents round a fire where the fen roads cross, inquisitors and witch-hunters on watch, a sun-priest at the fire. A village of the map, not a wandering band: it stands at its place (region at_places).",
+  "id": "hanging_tree_watch",
+  "name": "Dawnwarden watch-camp",
+  "faction": "dawnwarden_inquisitors",
+  "site": {
+    "stage": "watch_camp",
+    "shelters": [
+      5,
+      5
+    ]
+  },
+  "mobs": [
+    {
+      "creature": "dawnwarden_inquisitor",
+      "count": [
+        3,
+        4
+      ],
+      "role": "guard"
+    },
+    {
+      "creature": "dawnwarden_witch_hunter",
+      "count": [
+        2,
+        3
+      ],
+      "role": "guard"
+    },
+    {
+      "creature": "dawnwarden_sun_priest",
+      "count": [
+        1,
+        1
+      ],
+      "role": "folk"
+    }
+  ]
+}

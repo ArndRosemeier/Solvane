@@ -50,6 +50,10 @@ pub struct RegionLife {
     /// the table says.
     #[serde(default)]
     pub at_places: Vec<AtPlace>,
+    /// A bog (the fen): pools everywhere, so a group without a site needs
+    /// only its own spot dry, not a dry ring round it.
+    #[serde(default)]
+    pub bog: bool,
 }
 
 /// Who lives at the story pockets: `data/world/<continent>/story_life.json`,
@@ -272,6 +276,9 @@ pub enum CampStage {
     /// A caravan stop at a map place: hide tents round a cook fire on one
     /// side of the road, carts and goods on the other (an orc camp village).
     Caravan,
+    /// A fortified watch-camp at a map place, set off the roads that meet
+    /// there: tents round a great tree, stakes, a watchtower (a camp village).
+    WatchCamp,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -1093,7 +1100,15 @@ pub fn plan_camps(
             } else {
                 rules::PACK_SLOPE
             };
-            let ok = |p: P2| ground_ok(continent, p, None, slope);
+            // In a bog a group without a site stands on any dry spot among
+            // the pools; a camp with a site still wants its dry ring.
+            let ok = |p: P2| {
+                if rl.bog && recipe.site.is_none() {
+                    bog_ground_ok(continent, p, slope)
+                } else {
+                    ground_ok(continent, p, None, slope)
+                }
+            };
             let level_fit = |p: P2| {
                 let lvl = band_level(field.at(continent, p), region);
                 if fits_level(recipe, lvl, levels) {
@@ -1621,6 +1636,22 @@ pub fn ground_ok(continent: &Continent, p: P2, home: Option<&str>, max_slope: f3
         return false;
     }
     camp_ground(continent, p, max_slope)
+}
+
+/// A spot in a bog (`RegionLife::bog`): clear of places, roads and
+/// rivers, gentle and dry itself, whatever water lies round it.
+fn bog_ground_ok(continent: &Continent, p: P2, max_slope: f32) -> bool {
+    use rules::*;
+    let [x, z] = p;
+    clear_of_places(continent, p, None, COAST_M)
+        && continent.road_at(x, z).is_none_or(|r| r.distance >= ROAD_M)
+        && continent
+            .river_at(x, z)
+            .is_none_or(|r| r.distance >= RIVER_M + r.width_m * 0.5)
+        && continent.slope(x, z) < max_slope
+        && continent
+            .water_level(x, z)
+            .is_none_or(|l| l < continent.height(x, z) - 0.3)
 }
 
 /// Where a patrol walks: like a camp's ground, but any slope a walker takes.

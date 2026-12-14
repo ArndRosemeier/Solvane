@@ -1521,5 +1521,114 @@
     "active": [
       "always"
     ]
+  },
+  "marsh_lights": {
+    "note": "Marsh-lights drift over fen pools and sunken walls at night.",
+    "homes": {
+      "pond": 1.0,
+      "wall_stub": 0.5,
+      "barrow": 0.4
+    },
+    "avoids": {
+      "town": 150,
+      "road": 20
+    },
+    "slope": [
+      0,
+      0.45
+    ],
+    "territory_m": 157,
+    "way": "haunt",
+    "active": [
+      "night"
+    ],
+    "resident_chance": 0.8
+  },
+  "vane_revenants": {
+    "note": "Vane's dead keep the half-sunken manor walls and barrows.",
+    "homes": {
+      "wall_stub": 1.0,
+      "barrow": 0.7
+    },
+    "avoids": {
+      "town": 150,
+      "camp": 150
+    },
+    "slope": [
+      0,
+      0.4
+    ],
+    "territory_m": 135,
+    "way": "haunt",
+    "active": [
+      "dusk",
+      "night"
+    ]
+  },
+  "vane_knight_patrol": {
+    "note": "A cursed knight's night watch over the walls and causeways.",
+    "homes": {
+      "wall_stub": 1.0,
+      "barrow": 0.5,
+      "thicket": 0.3
+    },
+    "avoids": {
+      "town": 200,
+      "camp": 150
+    },
+    "slope": [
+      0,
+      0.35
+    ],
+    "territory_m": 300,
+    "way": "patrol",
+    "active": [
+      "night"
+    ]
+  },
+  "fen_banshee": {
+    "note": "A banshee keens over a drowned wall at night.",
+    "homes": {
+      "wall_stub": 1.0,
+      "barrow": 0.6,
+      "pond": 0.3
+    },
+    "avoids": {
+      "town": 250,
+      "road": 40,
+      "camp": 150
+    },
+    "slope": [
+      0,
+      0.4
+    ],
+    "territory_m": 180,
+    "way": "haunt",
+    "active": [
+      "night"
+    ]
+  },
+  "dawnwarden_patrol": {
+    "note": "Witch-hunters walk the fen causeways by day.",
+    "homes": {
+      "thicket": 0.6,
+      "copse": 0.6,
+      "wall_stub": 0.8,
+      "barrow": 0.6
+    },
+    "avoids": {
+      "town": 80
+    },
+    "slope": [
+      0,
+      0.35
+    ],
+    "territory_m": 338,
+    "way": "patrol",
+    "active": [
+      "day",
+      "dawn",
+      "dusk"
+    ]
   }
 }

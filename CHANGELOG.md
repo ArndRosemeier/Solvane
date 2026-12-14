@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.417 (2026-12-14)
+
+- Duskhollow Fen is in the alpha (#464): about 45 groups live there now. Murk slimes, alligators and murkwatchers keep to the pools; mist-wraiths, pale marsh-lights, Vane's bog-stained men-at-arms, a cursed plate knight's night watch and weeping banshees haunt the drowned walls; Dawnwarden witch-hunters walk the causeways by day. The fen is a bog (`bog` in its region file): a group without a site needs only its own spot dry, not a dry ring among the pools.
+- Hanging-Tree Crossroads: the Dawnwarden witch-hunters' watch-camp stands in the gap between the fen roads (new camp stage `watch_camp`, `encampment::watch_camp`, `life_camps::yaw_off_roads`): a great dead hanging oak with a gibbet cage, wall tents round it, a ring of stakes, a watchtower, sun banners and braziers at its mouth, the crossroads signpost. Inquisitors, witch-hunters and a sun-priest (new Dawnwarden faction looks) keep it. Eight new AssetGenerator models (game/assets/props/camps, 512 px maps). Reference and work list: calibration/villages/hanging_tree.
+
 ## 0.416 (2026-12-14)
 
 - Every difficulty is harder (Arnd: even Legend was easy, the easy ones far too easy; issue #463). Mobs have more health on every level: 1.06× the old base on Story, 1.25× on Normal and 1.88× on Legend. They hit a little harder too: Story 0.64, Normal 0.80, Legend 1.12, where the old Normal was 0.70. Story now feels like the old Normal. On Normal, an add is about a coin flip. On Hard, one add is likely fatal unless you control it, and Legend is group play. Legend rests got faster (recovery 0.18 → 0.3), so a rest stays near 4 minutes.
