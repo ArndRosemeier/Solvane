@@ -3718,7 +3718,7 @@ mod tests {
                 }
             }
         }
-        assert_eq!(composed, 25, "the 25 story pockets of the pockets-and-life spec");
+        assert_eq!(composed, 31, "the 25 story pockets of the pockets-and-life spec and 6 map landmarks");
     }
 
     #[test]
