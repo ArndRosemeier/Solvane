@@ -781,8 +781,15 @@ struct RegionLook<'a> {
     rock_family: RockFamily,
 }
 
-fn region_look<'a>(c: &'a Continent, x: f32, z: f32) -> RegionLook<'a> {
-    let ri = c.scatter_region(x, z);
+/// The look of the pocket's own map region (`pk.region`), so a pocket near a
+/// border keeps the stone and trees of the region it belongs to.
+fn region_look<'a>(c: &'a Continent, pk: &ResolvedHabitatPocket) -> RegionLook<'a> {
+    let ri = c
+        .map
+        .regions
+        .iter()
+        .position(|r| r.id == pk.region)
+        .expect("a pocket's region is one of the map's regions");
     let region_id = c.map.regions[ri].id.as_str();
     let look = &c.map.regions[ri].look;
     let recipe = c
@@ -1054,7 +1061,7 @@ fn populate_one(
     tile: &mut Tile,
 ) {
     let mut rng = Rng::new(pk.seed as u64 ^ 0x5EED_4AB1);
-    let rl = region_look(c, pk.at[0], pk.at[1]);
+    let rl = region_look(c, pk);
     let r = pk.radius_m.max(3.0);
     let camp_blocked = |x: f32, z: f32| camps.is_some_and(|cg| cg.clear(x, z));
     let camp_blocked_r = |x: f32, z: f32, pad: f32| {

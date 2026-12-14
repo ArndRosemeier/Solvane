@@ -3225,7 +3225,7 @@
         {
           "what": "prop:roost_nest",
           "at": [0, 0],
-          "scale": [2.2, 2.2],
+          "scale": [3.0, 3.0],
           "sink_m": 0.1
         },
         {
