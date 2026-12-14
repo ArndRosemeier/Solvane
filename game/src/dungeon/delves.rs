@@ -3,6 +3,7 @@
 //! `BuiltCover` + `Mechanism` fixtures on the host, and syncs live portcullis,
 //! progress-door, lever, key-shrine and reliquary visuals from host state.
 
+use super::fittings::{between, Travel};
 use crate::host::{BuiltCover, Host, Mechanism};
 use engine::masonry::{Architecture, Masonry};
 use engine::prelude::*;
@@ -10,7 +11,6 @@ use engine::settlement::solids::SolidBox;
 use solvane_areas::continent::Continent;
 use solvane_areas::dungeon::{
     DelvePlan, DoorwayFrame, FixtureKind, HazardPhase, HazardZone, InfillBox, StairFlight, Warren,
-    GALLERY_RAIL_HEIGHT_M,
 };
 use solvane_rules::inventory::{Goods, Thing};
 use std::path::Path;
@@ -406,14 +406,11 @@ enum PreparedFixtureKind {
     Grate {
         leaf_w: f32,
         leaf_h: f32,
-        is_rail: bool,
     },
     KeySource,
     ProgressDoor {
         open_w: f32,
         open_h: f32,
-        leaf_w: f32,
-        leaf_h: f32,
     },
     BarredReturn {
         leaf_w: f32,
@@ -511,33 +508,21 @@ impl DelveSetPlan {
                 }
                 let kind = match &fx.kind {
                     FixtureKind::Grate { rail_height_m, .. } => {
-                        let (leaf_w, leaf_h, is_rail) = match rail_height_m {
+                        let (leaf_w, leaf_h) = match rail_height_m {
                             Some(rh) => (
                                 fx.frame.as_ref().map_or(2.9, |f| f.opening_width_m + 0.1),
                                 *rh,
-                                true,
                             ),
-                            None => {
-                                let (w, h) =
-                                    fx.frame.as_ref().map_or((2.6, 3.1), DoorwayFrame::leaf_size);
-                                (w, h, false)
-                            }
+                            None => fx.frame.as_ref().map_or((2.6, 3.1), DoorwayFrame::leaf_size),
                         };
-                        PreparedFixtureKind::Grate {
-                            leaf_w,
-                            leaf_h,
-                            is_rail,
-                        }
+                        PreparedFixtureKind::Grate { leaf_w, leaf_h }
                     }
                     FixtureKind::KeySource { .. } => PreparedFixtureKind::KeySource,
                     FixtureKind::ProgressDoor { .. } => {
                         let f = fx.frame.as_ref();
-                        let (leaf_w, leaf_h) = f.map_or((2.6, 3.1), DoorwayFrame::leaf_size);
                         PreparedFixtureKind::ProgressDoor {
                             open_w: f.map_or(2.5, |d| d.opening_width_m),
                             open_h: f.map_or(3.0, |d| d.opening_height_m),
-                            leaf_w,
-                            leaf_h,
                         }
                     }
                     FixtureKind::BarredReturn { lever } => {
@@ -644,188 +629,111 @@ impl DelveSetPlan {
         let mut synced = Vec::new();
         for fx in self.fixtures {
             let open = host.mechanism_open(&fx.id);
-            match fx.kind {
-                PreparedFixtureKind::Grate {
-                    leaf_w,
-                    leaf_h,
-                    is_rail,
-                } => {
-                    let mut place =
-                        Place::new(fx.at.x, fx.at.y, fx.at.z).with_yaw_deg(fx.yaw_deg);
-                    if is_rail {
-                        place = place.with_stretch(Vec3::new(
-                            leaf_w / 2.5,
-                            GALLERY_RAIL_HEIGHT_M / 3.0,
-                            1.0,
-                        ));
-                    }
-                    world.place_prepared(self.portcullis.clone(), place)?;
+            let at = fx.at;
+            let yaw = fx.yaw_deg;
+            let base = Place::new(at.x, at.y, at.z).with_yaw_deg(yaw);
+            let mut parts = Vec::new();
+            let mut mount = |world: &mut World,
+                             mesh: &PreparedMesh,
+                             path: Motion,
+                             solid: bool|
+             -> EngineResult<()> {
+                let entity =
+                    world.place_prepared(mesh.clone(), path.pose(if open { 1. } else { 0. }))?;
+                // The models start at floor level. Engine's bounding box carries
+                // their local centre and scale as the actual leaf rotates or lifts.
+                if solid {
+                    world.add_body(entity, Body::kinematic().shape(BodyShape::BoundingBox))?;
+                }
+                parts.push((entity, path));
+                Ok(())
+            };
+            let seconds = match fx.kind {
+                PreparedFixtureKind::Grate { leaf_w, leaf_h } => {
+                    world.place_prepared(self.portcullis.clone(), grille(base, leaf_w, leaf_h))?;
                     world.add_collider_box(
-                        Place::new(fx.at.x, fx.at.y + leaf_h * 0.5, fx.at.z)
-                            .with_yaw_deg(fx.yaw_deg),
+                        Place::new(at.x, at.y + leaf_h * 0.5, at.z).with_yaw_deg(yaw),
                         Vec3::new(leaf_w * 0.5, leaf_h * 0.5, Mechanism::HALF_DEPTH),
                     )?;
+                    continue;
                 }
                 PreparedFixtureKind::KeySource => {
-                    world.place_prepared(
-                        self.altar.clone(),
-                        Place::new(fx.at.x, fx.at.y, fx.at.z).with_yaw_deg(fx.yaw_deg),
-                    )?;
+                    world.place_prepared(self.altar.clone(), base)?;
                     world.add_collider_box(
-                        Place::new(fx.at.x, fx.at.y + 0.6, fx.at.z).with_yaw_deg(fx.yaw_deg),
+                        Place::new(at.x, at.y + 0.6, at.z).with_yaw_deg(yaw),
                         Vec3::new(0.75, 0.6, 0.4),
                     )?;
-                    let marker = world.place_prepared(
-                        self.key_relic.clone(),
-                        key_marker_pose(fx.at, fx.yaw_deg, open),
-                    )?;
-                    synced.push(SyncedFixture {
-                        id: fx.id,
-                        open,
-                        state: SyncState::KeySource {
-                            at: fx.at,
-                            yaw_deg: fx.yaw_deg,
-                            marker,
-                        },
-                    });
+                    let key = [false, true].map(|taken| key_marker_pose(at, yaw, taken));
+                    mount(world, &self.key_relic, Motion::Linear(key), false)?;
+                    0.28
                 }
-                PreparedFixtureKind::ProgressDoor {
-                    open_w,
-                    open_h,
-                    leaf_w,
-                    leaf_h,
-                } => {
-                    let blocker = world.spawn(Shape::box_at(
-                        (0.0, 0.0, 0.0),
-                        (0.02, 0.02, 0.02),
-                        rgb(40, 42, 46),
-                    )?);
-                    world.set_place(blocker, blocker_pose(fx.at, fx.yaw_deg, leaf_h, open))?;
-                    world.add_body(
-                        blocker,
-                        Body::kinematic().shape(BodyShape::Box(Vec3::new(
-                            leaf_w * 0.5,
-                            leaf_h * 0.5,
-                            Mechanism::HALF_DEPTH,
-                        ))),
-                    )?;
-                    let left = world.place_prepared(
-                        self.cell_door.clone(),
-                        door_leaf_pose(fx.at, fx.yaw_deg, open_w, open_h, -1.0, open),
-                    )?;
-                    let right = world.place_prepared(
-                        self.cell_door.clone(),
-                        door_leaf_pose(fx.at, fx.yaw_deg, open_w, open_h, 1.0, open),
-                    )?;
-                    synced.push(SyncedFixture {
-                        id: fx.id,
-                        open,
-                        state: SyncState::ProgressDoor {
-                            at: fx.at,
-                            yaw_deg: fx.yaw_deg,
-                            open_w,
-                            open_h,
-                            leaf_h,
-                            blocker,
-                            left,
-                            right,
-                        },
-                    });
+                PreparedFixtureKind::ProgressDoor { open_w, open_h } => {
+                    for side in [-1., 1.] {
+                        let path = Motion::leaf(base, open_w, open_h, side);
+                        mount(world, &self.cell_door, path, true)?;
+                    }
+                    0.62
                 }
                 PreparedFixtureKind::BarredReturn {
                     leaf_w,
                     leaf_h,
                     lever,
                 } => {
-                    let blocker = world.spawn(Shape::box_at(
-                        (0.0, 0.0, 0.0),
-                        (0.02, 0.02, 0.02),
-                        rgb(40, 42, 46),
-                    )?);
-                    world.set_place(blocker, blocker_pose(fx.at, fx.yaw_deg, leaf_h, open))?;
-                    world.add_body(
-                        blocker,
-                        Body::kinematic().shape(BodyShape::Box(Vec3::new(
-                            leaf_w * 0.5,
-                            leaf_h * 0.5,
-                            Mechanism::HALF_DEPTH,
-                        ))),
+                    let closed = grille(base, leaf_w, leaf_h);
+                    let mut raised = closed;
+                    raised.position.y += RAISE_OPEN_M.max(leaf_h);
+                    mount(
+                        world,
+                        &self.portcullis,
+                        Motion::Linear([closed, raised]),
+                        true,
                     )?;
-                    let gate = world.place_prepared(
-                        self.portcullis.clone(),
-                        portcullis_pose(fx.at, fx.yaw_deg, open),
-                    )?;
-                    let lever_ent = world.place_prepared(
-                        self.lever_mesh.clone(),
-                        lever_pose(lever, fx.yaw_deg, open),
-                    )?;
-                    synced.push(SyncedFixture {
-                        id: fx.id,
-                        open,
-                        state: SyncState::BarredReturn {
-                            at: fx.at,
-                            yaw_deg: fx.yaw_deg,
-                            leaf_h,
-                            lever,
-                            blocker,
-                            gate,
-                            lever_ent,
-                        },
+                    let handle = [45., 135.].map(|pitch| {
+                        Place::new(lever.x, lever.y + 1.15, lever.z)
+                            .with_yaw_deg(yaw)
+                            .with_pitch_deg(pitch)
                     });
+                    mount(world, &self.lever_mesh, Motion::Linear(handle), false)?;
+                    0.92
                 }
                 PreparedFixtureKind::Chest => {
-                    world.place_prepared(
-                        self.chest_base.clone(),
-                        Place::new(fx.at.x, fx.at.y, fx.at.z).with_yaw_deg(fx.yaw_deg),
-                    )?;
+                    world.place_prepared(self.chest_base.clone(), base)?;
                     world.add_collider_box(
-                        Place::new(fx.at.x, fx.at.y + 0.4, fx.at.z).with_yaw_deg(fx.yaw_deg),
-                        Vec3::new(0.6, 0.4, 0.4),
+                        Place::new(at.x, at.y + 0.22, at.z).with_yaw_deg(yaw),
+                        Vec3::new(0.463, 0.22, 0.284),
                     )?;
-                    let lid = world.place_prepared(
-                        self.chest_lid.clone(),
-                        chest_lid_pose(fx.at, fx.yaw_deg, open),
+                    mount(
+                        world,
+                        &self.chest_lid,
+                        Motion::lid(base, 0.44, 0.275, -100.),
+                        false,
                     )?;
-                    synced.push(SyncedFixture {
-                        id: fx.id,
-                        open,
-                        state: SyncState::Chest {
-                            at: fx.at,
-                            yaw_deg: fx.yaw_deg,
-                            lid,
-                        },
-                    });
+                    0.46
                 }
                 PreparedFixtureKind::Reliquary => {
-                    let plinth_h = 1.205;
-                    world.place_prepared(
-                        self.altar.clone(),
-                        Place::new(fx.at.x, fx.at.y, fx.at.z).with_yaw_deg(fx.yaw_deg),
-                    )?;
+                    world.place_prepared(self.altar.clone(), base)?;
                     world.add_collider_box(
-                        Place::new(fx.at.x, fx.at.y + 0.6, fx.at.z).with_yaw_deg(fx.yaw_deg),
+                        Place::new(at.x, at.y + 0.6, at.z).with_yaw_deg(yaw),
                         Vec3::new(0.75, 0.6, 0.4),
                     )?;
-                    let base_at = fx.at + Vec3::Y * plinth_h;
-                    world.place_prepared(
-                        self.reliquary_base.clone(),
-                        Place::new(base_at.x, base_at.y, base_at.z).with_yaw_deg(fx.yaw_deg),
+                    let mut shrine = base;
+                    shrine.position.y += 1.205;
+                    world.place_prepared(self.reliquary_base.clone(), shrine)?;
+                    mount(
+                        world,
+                        &self.reliquary_lid,
+                        Motion::lid(shrine, 0.29, 0.13, -110.),
+                        false,
                     )?;
-                    let lid = world.place_prepared(
-                        self.reliquary_lid.clone(),
-                        reliquary_lid_pose(base_at, fx.yaw_deg, open),
-                    )?;
-                    synced.push(SyncedFixture {
-                        id: fx.id,
-                        open,
-                        state: SyncState::Reliquary {
-                            base_at,
-                            yaw_deg: fx.yaw_deg,
-                            lid,
-                        },
-                    });
+                    0.38
                 }
-            }
+            };
+            synced.push(SyncedFixture {
+                id: fx.id,
+                travel: Travel::new(open),
+                seconds,
+                parts,
+            });
         }
 
         let mut synced_hazards = Vec::with_capacity(self.hazards.len());
@@ -852,47 +760,66 @@ impl DelveSetPlan {
     }
 }
 
+/// Mutate only via DelveSet::sync. A single clock drives both halves of a door.
 struct SyncedFixture {
     id: String,
-    open: bool,
-    state: SyncState,
+    travel: Travel,
+    seconds: f32,
+    parts: Vec<(EntityId, Motion)>,
 }
 
-enum SyncState {
-    KeySource {
-        at: Vec3,
-        yaw_deg: f32,
-        marker: EntityId,
+enum Motion {
+    Linear([Place; 2]),
+    Leaf {
+        closed: Place,
+        half_width: f32,
+        swing: f32,
     },
-    ProgressDoor {
-        at: Vec3,
-        yaw_deg: f32,
-        open_w: f32,
-        open_h: f32,
-        leaf_h: f32,
-        blocker: EntityId,
-        left: EntityId,
-        right: EntityId,
-    },
-    BarredReturn {
-        at: Vec3,
-        yaw_deg: f32,
-        leaf_h: f32,
-        lever: Vec3,
-        blocker: EntityId,
-        gate: EntityId,
-        lever_ent: EntityId,
-    },
-    Chest {
-        at: Vec3,
-        yaw_deg: f32,
-        lid: EntityId,
-    },
-    Reliquary {
-        base_at: Vec3,
-        yaw_deg: f32,
-        lid: EntityId,
-    },
+}
+
+impl Motion {
+    fn leaf(base: Place, width: f32, height: f32, side: f32) -> Self {
+        // Both models have pintles on -X. Turn the right leaf around so
+        // its lock faces the seam and both swing into the +Z passage.
+        let half_width = width * 0.25;
+        let mut closed = base.with_stretch(Vec3::new(2. * half_width / 1.041, height / 2., 1.35));
+        closed.position = base
+            .to_matrix()
+            .transform_point3(Vec3::X * (side * half_width));
+        if side > 0. {
+            closed.yaw_degrees += 180.;
+        }
+        Self::Leaf {
+            closed,
+            half_width,
+            swing: side * 100.,
+        }
+    }
+
+    fn lid(base: Place, height: f32, back: f32, angle: f32) -> Self {
+        // dungeon_props.json supplies each lid's pivot in the base frame.
+        let mut hinge = base;
+        hinge.position = base
+            .to_matrix()
+            .transform_point3(Vec3::new(0., height, -back));
+        Self::Linear([hinge, hinge.with_pitch_deg(angle)])
+    }
+
+    fn pose(&self, t: f32) -> Place {
+        match *self {
+            Self::Linear(poses) => between(poses, t),
+            Self::Leaf {
+                closed,
+                half_width,
+                swing,
+            } => crate::doors::hinged(closed.position, closed.yaw_degrees, half_width, swing * t)
+                .with_stretch(closed.stretch),
+        }
+    }
+}
+
+fn grille(base: Place, width: f32, height: f32) -> Place {
+    base.with_stretch(Vec3::new(width / 2.5, height / 3.02, 1.))
 }
 
 struct SyncedHazard {
@@ -953,59 +880,14 @@ fn hazard_light(center: Vec3, radius_m: f32, phase: HazardPhase) -> Lamp {
 }
 
 impl DelveSet {
-    pub fn sync(&mut self, world: &mut World, host: &Host) -> EngineResult<()> {
+    pub fn sync(&mut self, world: &mut World, host: &Host, dt: f32) -> EngineResult<()> {
         for fx in &mut self.synced {
             let open = host.mechanism_open(&fx.id);
-            if open == fx.open {
-                continue;
-            }
-            match fx.state {
-                SyncState::KeySource {
-                    at,
-                    yaw_deg,
-                    marker,
-                } => {
-                    world.set_place(marker, key_marker_pose(at, yaw_deg, open))?;
-                }
-                SyncState::ProgressDoor {
-                    at,
-                    yaw_deg,
-                    open_w,
-                    open_h,
-                    leaf_h,
-                    blocker,
-                    left,
-                    right,
-                } => {
-                    world.set_place(blocker, blocker_pose(at, yaw_deg, leaf_h, open))?;
-                    world.set_place(left, door_leaf_pose(at, yaw_deg, open_w, open_h, -1.0, open))?;
-                    world.set_place(right, door_leaf_pose(at, yaw_deg, open_w, open_h, 1.0, open))?;
-                }
-                SyncState::BarredReturn {
-                    at,
-                    yaw_deg,
-                    leaf_h,
-                    lever,
-                    blocker,
-                    gate,
-                    lever_ent,
-                } => {
-                    world.set_place(blocker, blocker_pose(at, yaw_deg, leaf_h, open))?;
-                    world.set_place(gate, portcullis_pose(at, yaw_deg, open))?;
-                    world.set_place(lever_ent, lever_pose(lever, yaw_deg, open))?;
-                }
-                SyncState::Chest { at, yaw_deg, lid } => {
-                    world.set_place(lid, chest_lid_pose(at, yaw_deg, open))?;
-                }
-                SyncState::Reliquary {
-                    base_at,
-                    yaw_deg,
-                    lid,
-                } => {
-                    world.set_place(lid, reliquary_lid_pose(base_at, yaw_deg, open))?;
+            if let Some(t) = fx.travel.step(open, dt, fx.seconds) {
+                for (entity, path) in &fx.parts {
+                    world.set_place(*entity, path.pose(t))?;
                 }
             }
-            fx.open = open;
         }
         for hz in &self.hazards {
             let phase = host.hazard_phase(&hz.id).unwrap_or(HazardPhase::Dormant);
@@ -1016,62 +898,12 @@ impl DelveSet {
     }
 }
 
-fn blocker_pose(at: Vec3, yaw_deg: f32, leaf_h: f32, open: bool) -> Place {
-    let y = at.y + leaf_h * 0.5 + if open { RAISE_OPEN_M } else { 0.0 };
-    Place::new(at.x, y, at.z).with_yaw_deg(yaw_deg)
-}
-
-fn portcullis_pose(at: Vec3, yaw_deg: f32, open: bool) -> Place {
-    let y = at.y + if open { RAISE_OPEN_M } else { 0.0 };
-    Place::new(at.x, y, at.z).with_yaw_deg(yaw_deg)
-}
-
-fn door_leaf_pose(
-    at: Vec3,
-    yaw_deg: f32,
-    open_w: f32,
-    open_h: f32,
-    side: f32,
-    open: bool,
-) -> Place {
-    // Each `prop_dungeon_cell_door.glb` is 1.041 m wide x 2.0 m tall.
-    let half_w = open_w * 0.5;
-    let sx = half_w / 1.041;
-    let sy = open_h / 2.0;
-    let rot = Quat::from_rotation_y(yaw_deg.to_radians());
-    let hinge = at + rot * Vec3::X * (side * half_w);
-    let leaf_yaw = yaw_deg + if open { -side * 95.0 } else { 0.0 };
-    let center =
-        hinge + Quat::from_rotation_y(leaf_yaw.to_radians()) * Vec3::X * (-side * half_w * 0.5);
-    Place::new(center.x, center.y, center.z)
-        .with_yaw_deg(leaf_yaw)
-        .with_stretch(Vec3::new(sx, sy, 1.35))
-}
-
-fn lever_pose(lever: Vec3, yaw_deg: f32, open: bool) -> Place {
-    Place::new(lever.x, lever.y + 1.15, lever.z)
-        .with_yaw_deg(yaw_deg)
-        .with_pitch_deg(if open { 135.0 } else { 45.0 })
-}
-
 fn key_marker_pose(at: Vec3, yaw_deg: f32, taken: bool) -> Place {
     // Sink cleanly inside the solid altar plinth once claimed.
     let y = at.y + if taken { 0.2 } else { 1.24 };
     Place::new(at.x, y, at.z)
         .with_yaw_deg(yaw_deg)
         .with_scale(if taken { 0.05 } else { 1.0 })
-}
-
-fn chest_lid_pose(at: Vec3, yaw_deg: f32, open: bool) -> Place {
-    Place::new(at.x, at.y + 0.58, at.z)
-        .with_yaw_deg(yaw_deg)
-        .with_pitch_deg(if open { -95.0 } else { 0.0 })
-}
-
-fn reliquary_lid_pose(base_at: Vec3, yaw_deg: f32, open: bool) -> Place {
-    Place::new(base_at.x, base_at.y + 0.29, base_at.z)
-        .with_yaw_deg(yaw_deg)
-        .with_pitch_deg(if open { -95.0 } else { 0.0 })
 }
 
 fn lever_geometry() -> EngineResult<Mesh> {
@@ -1114,6 +946,29 @@ mod tests {
     use solvane_rules::Rules;
     use std::path::PathBuf;
     use std::sync::OnceLock;
+
+    #[test]
+    fn moving_delves_keep_leaf_pintles_and_lid_pivots_fixed() {
+        let base = Place::new(6., 1., -2.).with_yaw_deg(39.);
+        let mut travel = Travel::new(false);
+        let mid = travel.step(true, 0.25, 0.5).unwrap();
+        assert!(mid > 0. && mid < 1.);
+        for side in [-1., 1.] {
+            let leaf = Motion::leaf(base, 2.5, 3., side);
+            let hinge = base.to_matrix().transform_point3(Vec3::X * (side * 1.25));
+            for t in [0., mid, 1.] {
+                let pose = leaf.pose(t);
+                let pin = pose.to_matrix().transform_point3(-Vec3::X * 0.5205);
+                assert!(pin.distance(hinge) < 0.001);
+            }
+            assert!(leaf.pose(1.).position.distance(base.position) > 1.25);
+        }
+        let lid = Motion::lid(base, 0.44, 0.275, -100.);
+        assert_eq!(lid.pose(mid).position, lid.pose(0.).position);
+        assert!(
+            lid.pose(mid).to_matrix().transform_point3(Vec3::Z * 0.5).y > base.position.y + 0.44
+        );
+    }
 
     /// Headless carved-rock space matching `LandSpace::sees` for a single Warren.
     struct WarrenSpace {
