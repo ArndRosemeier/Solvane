@@ -381,6 +381,22 @@ static MIST: std::sync::LazyLock<Mist> = std::sync::LazyLock::new(|| {
     serde_json::from_str(include_str!("../../data/veyn_mist.json")).expect("veyn_mist.json")
 });
 
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Votive {
+    matron: String,
+    attendants: [String; 2],
+    radius_m: f32,
+    lit_s: f32,
+    warning_s: f32,
+}
+
+static VOTIVE: std::sync::LazyLock<Votive> = std::sync::LazyLock::new(|| {
+    serde_json::from_str(include_str!("../../data/veyn_votive.json")).expect("veyn_votive.json")
+});
+
+const PLAGUE: &str = "matron_plague";
+
 /// Damage interval (seconds) while standing inside an active hazard.
 const HAZARD_DAMAGE_TICK_S: f32 = 0.5;
 /// Extra radius beyond a hazard within which nearby players receive
@@ -450,7 +466,11 @@ pub(super) struct Mechanisms {
     /// when no live player is within site radius).
     hazard_sites: Vec<HazardSite>,
     hazard_ticks: u64,
-    /// Mutate only via Host::bind_fixture_boss. The same unit revives on respawn.
+    /// Mutate only via Host::install_votives.
+    votives: Option<[Pos; 2]>,
+    /// Mutate only via Host::bind_fixture_actor. The same units revive on respawn.
+    votive_actors: [Option<solvane_rules::UnitId>; 3],
+    /// Mutate only via Host::bind_fixture_actor.
     mist_keeper: Option<solvane_rules::UnitId>,
 }
 
@@ -470,6 +490,8 @@ impl Mechanisms {
             hazard_sites: vec![],
             hazard_ticks: 0,
             mist_keeper: None,
+            votives: None,
+            votive_actors: [None; 3],
         }
     }
 
@@ -486,10 +508,89 @@ fn carried_key(inv: &Inventory, key: &str) -> Option<Loc> {
 
 impl Host {
     // Initial spawn and a guest's snapshot both use this binding. No world
-    // scan when a player enters the glasshouse or a bed changes phase.
-    pub(super) fn bind_fixture_boss(&mut self, creature: &str, unit: solvane_rules::UnitId) {
+    // scan when a bed changes phase or an attendant falls.
+    pub(super) fn bind_fixture_actor(&mut self, creature: &str, unit: solvane_rules::UnitId) {
         if creature == MIST.keeper {
             self.mechanisms.mist_keeper = Some(unit);
+        } else if creature == VOTIVE.matron {
+            self.mechanisms.votive_actors[0] = Some(unit);
+        } else if let Some(i) = VOTIVE.attendants.iter().position(|id| id == creature) {
+            self.mechanisms.votive_actors[1 + i] = Some(unit);
+        }
+    }
+
+    pub fn install_votives(&mut self, centers: [Pos; 2]) -> Result<(), String> {
+        let v = &*VOTIVE;
+        if self.mechanisms.votives.is_some()
+            || !centers.into_iter().flatten().all(f32::is_finite)
+            || v.radius_m <= 0.
+            || super::flat(centers[0], centers[1]) <= v.radius_m
+            || v.warning_s <= 0.
+            || v.warning_s >= v.lit_s
+            || v.attendants[0] == v.attendants[1]
+            || v.attendants
+                .iter()
+                .any(|id| self.rules.creature(id).is_err())
+            || self.rules.boss(&v.matron).is_err()
+        {
+            return Err("invalid or duplicate votive stands".into());
+        }
+        self.mechanisms.votives = Some(centers);
+        Ok(())
+    }
+
+    pub fn votive_radius() -> f32 {
+        VOTIVE.radius_m
+    }
+
+    /// The flickering lamp still cures until the other catches. If either
+    /// attendant or the Matron falls, both stay lit until all three return.
+    /// The host and every mirror already share the tick and those lives.
+    pub fn votive_phases(&self) -> [HazardPhase; 2] {
+        let lit = HazardPhase::Active(1.);
+        if self.mechanisms.votives.is_none() {
+            return [HazardPhase::Dormant; 2];
+        }
+        if !self
+            .mechanisms
+            .votive_actors
+            .iter()
+            .all(|actor| actor.is_some_and(|id| self.fight.unit(id).alive()))
+        {
+            return [lit; 2];
+        }
+        let v = &*VOTIVE;
+        let elapsed = self.time_s().rem_euclid(2. * v.lit_s);
+        let side = usize::from(elapsed >= v.lit_s);
+        let left = (side + 1) as f32 * v.lit_s - elapsed;
+        let mut phases = [HazardPhase::Dormant; 2];
+        phases[side] = if left <= v.warning_s {
+            HazardPhase::Warning(1. - left / v.warning_s)
+        } else {
+            lit
+        };
+        phases
+    }
+
+    fn tend_votives(&mut self, live: &[(PlayerId, solvane_rules::UnitId, Pos)]) {
+        let Some(stands) = self.mechanisms.votives else {
+            return;
+        };
+        let radius = Self::votive_radius();
+        for &(_, unit, feet) in live {
+            for (i, at) in stands.into_iter().enumerate() {
+                // In the rest of the world stop at two cheap bounds checks.
+                if (feet[0] - at[0]).abs() <= radius
+                    && (feet[2] - at[2]).abs() <= radius
+                    && self.fight.status_remaining(unit, PLAGUE).is_some()
+                    && interaction_distance(feet, at) <= radius
+                    && self.votive_phases()[i] != HazardPhase::Dormant
+                    && self.fixture_clear(feet, at)
+                {
+                    self.fight.end_tagged(unit, &[PLAGUE]);
+                    break;
+                }
+            }
         }
     }
 
@@ -740,7 +841,9 @@ impl Host {
     /// bounding sphere, emits clear warning cues before flare, and damages
     /// players standing inside an active zone while sparing dry escape rims.
     pub(super) fn hazard_tick(&mut self, now: f32, dt: f32) {
-        if self.mirror || self.mechanisms.hazard_sites.is_empty() {
+        if self.mirror
+            || (self.mechanisms.hazard_sites.is_empty() && self.mechanisms.votives.is_none())
+        {
             return;
         }
         let live: Vec<(PlayerId, solvane_rules::UnitId, Pos)> = self
@@ -752,6 +855,7 @@ impl Host {
         if live.is_empty() {
             return;
         }
+        self.tend_votives(&live);
         let mut warnings: Vec<(PlayerId, String, String)> = Vec::new();
         let mut hits = Vec::new();
         let mut evaluated = 0u64;
@@ -1002,6 +1106,12 @@ impl Host {
         self.fight.set_space(self.mechanisms.space());
     }
 
+    // Tinctures and handles both require a clear path, including through bars
+    // that admit light but keep hands out.
+    fn fixture_clear(&self, feet: Pos, at: Pos) -> bool {
+        !self.mechanisms.closed.blocks(eye(feet), eye(at)) && self.mechanisms.space.sees(feet, at)
+    }
+
     /// Physical reach, including line of sight to the handle and the correct side.
     fn reach_fixture(&self, who: PlayerId, m: &Mechanism) -> Result<f32, Refused> {
         if matches!(m.action, Action::Grate(_)) {
@@ -1028,8 +1138,7 @@ impl Host {
             return Err(Refused::NotReady);
         }
         if matches!(&m.action, Action::Raise(l, _) if l.side(p.feet) <= 0.)
-            || self.mechanisms.closed.blocks(eye(p.feet), eye(at))
-            || !self.mechanisms.space.sees(p.feet, at)
+            || !self.fixture_clear(p.feet, at)
         {
             return Err(Refused::CantSee);
         }
@@ -1416,6 +1525,85 @@ mod tests {
         h.apply_intent(a, Intent::Interact("box".into()));
         assert!(h.mechanism_open("box"));
         assert!(carried_key(&h.players[&a].inventory, "prism").is_some());
+    }
+
+    #[test]
+    fn votives_cleanse_only_the_matrons_plague_in_reach_on_the_host() {
+        let mut h = host();
+        let stands = [[0.; 3], [6., 0., 0.]];
+        h.install_votives(stands).unwrap();
+        assert!(h.install_votives(stands).is_err());
+        h.install_built_cover(BuiltCover::new(vec![panel(0., 1.5, 1.)], 0.));
+        let v = &*VOTIVE;
+        let [matron, left, right] = [&v.matron, &v.attendants[0], &v.attendants[1]]
+            .map(|id| h.spawn_mob(id, 31, [0., 0., 75.], 0., 0, 0).unwrap());
+        let lit = HazardPhase::Active(1.);
+        let dark = HazardPhase::Dormant;
+        assert_eq!(h.votive_phases(), [lit, dark]);
+
+        let plague = h
+            .rules
+            .boss(&v.matron)
+            .unwrap()
+            .abilities
+            .iter()
+            .flat_map(|ab| &ab.effects.statuses)
+            .find(|s| s.id == PLAGUE)
+            .unwrap()
+            .clone();
+        let afflicted = |h: &Host, unit| h.fight.status_remaining(unit, PLAGUE).is_some();
+        let solo = h.join("Ash", [0., 0., 2.], 0.);
+        let a = h.players[&solo].unit;
+        h.fight.give_status(a, &plague);
+        h.tick();
+        assert!(afflicted(&h, a), "tincture crossed a wall");
+        h.put_player(solo, [v.radius_m + 0.01, 0., 0.], 0.);
+        h.tick();
+        assert!(afflicted(&h, a), "tincture escaped the lit pool");
+        h.put_player(solo, [v.radius_m, 0., 0.], 0.);
+        let mut other = plague.clone();
+        other.id = "unrelated_disease".into();
+        h.fight.give_status(a, &other);
+        h.tick = ((v.lit_s - v.warning_s) * super::super::TICK_HZ) as u64 - 1;
+        h.tick();
+        assert_eq!(h.votive_phases(), [HazardPhase::Warning(0.), dark]);
+        assert!(!afflicted(&h, a), "flickering lamp must still work");
+        assert!(
+            h.fight.end_tagged(a, &[&other.id]),
+            "another disease was cured"
+        );
+
+        let friend = h.join("Rowan", stands[1], 0.);
+        let b = h.players[&friend].unit;
+        h.fight.give_status(b, &plague);
+        h.fight.give_status(b, &plague);
+        h.tick();
+        assert!(afflicted(&h, b), "the dark lamp cured a guest");
+        let mut net = Publisher::new();
+        let snap = net.snapshot(&h, 0.);
+        let mut guest =
+            Host::from_snapshot(h.rules, OpenGround, "Keep", vec![], None, &snap, friend).unwrap();
+        guest.install_votives(stands).unwrap();
+        assert_eq!(guest.votive_phases(), h.votive_phases());
+        guest.put_player(friend, stands[0], 0.);
+        guest.hazard_tick(guest.time_s(), 0.05);
+        assert!(afflicted(&guest, b), "mirror invented a cure");
+        h.tick = (v.lit_s * super::super::TICK_HZ) as u64 - 1;
+        h.tick();
+        assert_eq!(h.votive_phases(), [dark, lit]);
+        assert!(!afflicted(&h, b));
+        guest.apply_tick(&net.tick(&h, &[], 0.), friend).unwrap();
+        assert!(!afflicted(&guest, b));
+        assert_eq!(guest.votive_phases(), h.votive_phases());
+
+        for actor in [left, right, matron] {
+            h.fight.lay_dead(actor);
+            assert_eq!(h.votive_phases(), [lit; 2]);
+            guest.apply_tick(&net.tick(&h, &[], 0.), friend).unwrap();
+            assert_eq!(guest.votive_phases(), [lit; 2]);
+            h.fight.revive(actor, 1.);
+            assert_eq!(h.votive_phases(), [dark, lit]);
+        }
     }
 
     #[test]
