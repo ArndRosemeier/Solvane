@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.388 (2026-12-14)
+
+- Character creation has a Class overview button under the calling. It opens a large window that shows every ability, attributes and what they give, health, armour, damage, mana, skills, mastery paths, utilities and the people's perks. One level slider sets all the numbers, and you can pick the gear grade the numbers assume. Abilities above that level are faded and shown as they work once learned. For a summoning spell, the (i) opens the same pet window as in the augment book.
+- Pet window lines no longer end with two full stops, and the pet and spell windows hide the screen behind them better.
+
 ## 0.387 (2026-12-14)
 
 - Character textures now use at most 512 pixels per side. Equipment, props and terrain also use 512 by default, keeping the original artwork intact.

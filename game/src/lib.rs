@@ -28,6 +28,7 @@ pub mod attractions;
 pub mod augment_ui;
 pub mod bar_ui;
 pub mod bard_music;
+pub mod class_overview;
 pub mod bodies;
 pub mod bot;
 pub mod camera;

@@ -16,7 +16,7 @@ use solvane_rules::Rules;
 use std::hash::Hash;
 
 /// One piece of a scrolled column of text.
-enum Item {
+pub enum Item {
     /// A section title.
     Heading(String),
     /// A label and its value side by side.
@@ -47,12 +47,33 @@ fn estimate(ui: &SkinUi, text: &str, style: &str, width: f32) -> f32 {
 }
 
 const LABEL_W: f32 = 96.0;
+
+/// `text` as a sentence: a full stop at the end unless it has one.
+pub fn sentence(text: &str) -> String {
+    let t = text.trim_end();
+    if t.ends_with(['.', '!', '?']) {
+        t.to_string()
+    } else {
+        format!("{t}.")
+    }
+}
 const BULLET: f32 = 14.0;
 
-fn height(ui: &SkinUi, it: &Item, width: f32) -> f32 {
+/// The label column: wide enough for the longest label ("Slashing weapons").
+fn label_w(ui: &SkinUi, items: &[Item]) -> f32 {
+    items
+        .iter()
+        .filter_map(|i| match i {
+            Item::Row(l, _) => Some(ui.text_width(l, "stat") + 14.0),
+            _ => None,
+        })
+        .fold(LABEL_W, f32::max)
+}
+
+fn height(ui: &SkinUi, it: &Item, width: f32, label_w: f32) -> f32 {
     match it {
         Item::Heading(_) => 34.0,
-        Item::Row(_, v) => estimate(ui, v, "stat", width - LABEL_W).max(line_h("stat")) + 4.0,
+        Item::Row(_, v) => estimate(ui, v, "stat", width - label_w).max(line_h("stat")) + 4.0,
         Item::Para(t, s, b) => estimate(ui, t, s, width - if *b { BULLET } else { 0.0 }) + 6.0,
         Item::Pet(_) => 40.0,
         Item::Gap(g) => *g,
@@ -62,9 +83,16 @@ fn height(ui: &SkinUi, it: &Item, width: f32) -> f32 {
 /// Draws `items` in `rect`, scrolled by `scroll` (design units, kept in
 /// range here) with the wheel when they do not fit. Returns whether the
 /// pet line's (i) was clicked.
-fn column(ui: &SkinUi, id: impl Hash + Copy, rect: Rect, items: &[Item], scroll: &mut f32) -> bool {
+pub fn column(
+    ui: &SkinUi,
+    id: impl Hash + Copy,
+    rect: Rect,
+    items: &[Item],
+    scroll: &mut f32,
+) -> bool {
     let w = rect.width();
-    let hs: Vec<f32> = items.iter().map(|i| height(ui, i, w)).collect();
+    let lw = label_w(ui, items);
+    let hs: Vec<f32> = items.iter().map(|i| height(ui, i, w, lw)).collect();
     let total: f32 = hs.iter().sum();
     let max = (total - rect.height()).max(0.0);
     if max > 0.0 {
@@ -94,7 +122,7 @@ fn column(ui: &SkinUi, id: impl Hash + Copy, rect: Rect, items: &[Item], scroll:
                     l,
                     "stat",
                 );
-                ui.paragraph(pos2(x + LABEL_W, top), w - LABEL_W, v, "stat");
+                ui.paragraph(pos2(x + lw, top), w - lw, v, "stat");
             }
             Item::Para(t, s, bullet) => {
                 if *bullet {
@@ -184,7 +212,7 @@ pub fn details(
         items.push(Item::Para(d.note.clone(), "body", false));
     }
     for l in &d.lines {
-        items.push(Item::Para(format!("{l}."), "body", true));
+        items.push(Item::Para(sentence(l), "body", true));
     }
     if let (Some(_), Some(n)) = (&d.pet, pet_name) {
         items.push(Item::Gap(4.0));
@@ -245,7 +273,7 @@ impl PetInfo {
         let title = p.name.clone();
         // The panel is glass: darken the page under it well, so its text
         // does not show through (the window's own modal dim is lighter).
-        ui.dim(0.75);
+        ui.dim(0.9);
         let win = ui.window(Window::titled(("pet-info", p.id.as_str()), rect, &title).modal());
         let mut items = vec![
             Item::Para(
@@ -263,31 +291,31 @@ impl PetInfo {
             for (name, lines) in &p.attacks {
                 items.push(Item::Para(name.clone(), "body", false));
                 for l in lines {
-                    items.push(Item::Para(format!("{l}."), "quiet", true));
+                    items.push(Item::Para(sentence(l), "quiet", true));
                 }
             }
         }
         if !p.specials.is_empty() {
             items.push(Item::Heading("Specials".into()));
             for l in &p.specials {
-                items.push(Item::Para(format!("{l}."), "body", true));
+                items.push(Item::Para(sentence(l), "body", true));
             }
         }
         if !p.boons.is_empty() {
             items.push(Item::Heading("From your augments".into()));
             for l in &p.boons {
-                items.push(Item::Para(format!("{l}."), "body", true));
+                items.push(Item::Para(sentence(l), "body", true));
             }
         }
         if !p.owner.is_empty() {
             items.push(Item::Heading("Your powers over it".into()));
             for l in &p.owner {
-                items.push(Item::Para(format!("{l}."), "body", true));
+                items.push(Item::Para(sentence(l), "body", true));
             }
         }
         items.push(Item::Heading("How pets behave".into()));
         for l in &p.rules {
-            items.push(Item::Para(format!("{l}."), "quiet", true));
+            items.push(Item::Para(sentence(l), "quiet", true));
         }
         let inner = Rect::from_min_max(rect.min + vec2(34.0, 64.0), rect.max - vec2(34.0, 30.0));
         column(ui, "pet-info-col", inner, &items, &mut self.scroll);
@@ -337,7 +365,7 @@ impl SpellInfo {
         let title = d.name.clone();
         // The panel is glass: darken the page under it well, so its text
         // does not show through (the window's own modal dim is lighter).
-        ui.dim(0.75);
+        ui.dim(0.9);
         let win = ui.window(Window::titled(("spell-info", d.id.as_str()), rect, &title).modal());
         let inner = Rect::from_min_max(rect.min + vec2(34.0, 64.0), rect.max - vec2(34.0, 30.0));
         let pet_name = (d.pet.as_deref())
@@ -362,5 +390,20 @@ impl SpellInfo {
             self.shown = None;
         }
         self.pet.draw(ui);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::sentence;
+
+    #[test]
+    fn a_sentence_ends_with_one_full_stop() {
+        assert_eq!(
+            sentence("Lich-Guard (+40% pet health and threat)."),
+            "Lich-Guard (+40% pet health and threat)."
+        );
+        assert_eq!(sentence("It heals"), "It heals.");
+        assert_eq!(sentence("Run!"), "Run!");
     }
 }

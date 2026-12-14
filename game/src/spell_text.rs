@@ -1019,6 +1019,53 @@ fn cx_owner(rules: &Rules, a: &Ability, out: &mut Vec<String>) {
     out.extend(v.iter().map(|l| lower_first(l)));
 }
 
+/// The three attributes of a sheet: label and value (character sheets).
+pub fn attribute_lines(s: &Sheet) -> Vec<(String, String)> {
+    [
+        (Attr::Str, "Strength"),
+        (Attr::Dex, "Dexterity"),
+        (Attr::Res, "Resonance"),
+    ]
+    .into_iter()
+    .map(|(a, n)| {
+        (
+            n.to_string(),
+            format!("{:.0}", s.attrs.get(&a).copied().unwrap_or(0.0)),
+        )
+    })
+    .collect()
+}
+
+/// A sheet's fighting numbers (health `max_hp`, armour, damage, chances):
+/// label and value. Shared by the inventory's character sheet and the
+/// class overview, so both read the same.
+pub fn sheet_lines(rules: &Rules, s: &Sheet, max_hp: f32) -> Vec<(String, String)> {
+    let c = &rules.combat;
+    let mitigation = s.armor / (s.armor + c.armor_c + c.armor_l * s.level as f32);
+    let mut out = vec![];
+    out.push(("Health".into(), format!("{max_hp:.0}")));
+    out.push((
+        "Armour".into(),
+        format!("{:.0} ({:.0}%)", s.armor, mitigation * 100.0),
+    ));
+    out.push(("Weapon DPS".into(), format!("{:.1}", s.weapon_dps)));
+    if s.attack_power > 0.0 {
+        out.push(("Attack power".into(), format!("{:.0}", s.attack_power)));
+    }
+    if s.spell_power > 0.0 {
+        out.push(("Spell power".into(), format!("{:.0}", s.spell_power)));
+    }
+    out.push(("Critical".into(), format!("{:.1}%", s.crit * 100.0)));
+    out.push(("Dodge".into(), format!("{:.1}%", s.dodge * 100.0)));
+    if s.parry > 0.0 {
+        out.push(("Parry".into(), format!("{:.1}%", s.parry * 100.0)));
+    }
+    if s.block > 0.0 {
+        out.push(("Block".into(), format!("{:.1}%", s.block * 100.0)));
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
