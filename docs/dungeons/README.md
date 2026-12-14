@@ -23,4 +23,6 @@ Both proposals bring the player to a ship burial in the Suncoast Downs between t
 
 ## After the ship
 
-For [Saint Veyn](https://github.com/ArndRosemeier/Solvane/issues/386) start with a single playable circuit from the quarantine cloister. A player should be able to read a dangerous crossing and choose a sheltered way around. For [the Pale Conclave](https://github.com/ArndRosemeier/Solvane/issues/387) prototype the view from the drowned seawall toward the astrolabe and a dry retreat before committing to a whole underwater wing. Both need their own references and route tests.
+[Saint Veyn's route study](saint-veyn.md) follows Blight Road to the gate. It covers the four wings, a measured first circuit through the quarantine cloister, the concept views and the missing gameplay support. The next step is a walkable blockout.
+
+For [the Pale Conclave](https://github.com/ArndRosemeier/Solvane/issues/387) prototype the view from the drowned seawall toward the astrolabe and a dry retreat before committing to a whole underwater wing. Both need their own references and route tests.
