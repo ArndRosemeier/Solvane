@@ -253,6 +253,16 @@ impl Host {
     pub fn calm(&self) -> bool {
         !self.fight.engaged()
     }
+
+    /// No player and no player's pet is fighting. A fight elsewhere in the
+    /// world (a guard and a wolf, two feuding camps) does not count: this is
+    /// what recruiting and parting with companions ask for.
+    pub fn party_calm(&self) -> bool {
+        self.players.values().all(|p| {
+            let engaged = |u| self.fight.unit(u).engaged();
+            !engaged(p.unit) && self.fight.pet_of(p.unit).is_none_or(|pet| !engaged(pet))
+        })
+    }
 }
 
 #[cfg(test)]
