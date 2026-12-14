@@ -805,7 +805,7 @@ fn particle_layers(look: &BodyLook, pose: &Pose, d: &Drive) -> Vec<(ParticleEmit
             // Smoke pouring off its head.
             (
                 ParticleEmitter::new(pose.head)
-                    .with_silhouette(ParticleSilhouette::Puff)
+                    .with_silhouette(ParticleSilhouette::Animated(ParticleMask::Wisp))
                     .with_blend(ParticleBlend::Alpha)
                     .with_shape(ParticleShape::Sphere)
                     .with_spread(Vec3::splat(0.08 * h))
@@ -813,8 +813,8 @@ fn particle_layers(look: &BodyLook, pose: &Pose, d: &Drive) -> Vec<(ParticleEmit
                     .with_velocity_jitter(Vec3::new(0.3, 0.3, 0.3))
                     .with_turbulence(1.0)
                     .with_lifetime(2.4)
-                    .with_rate(10.0 * z)
-                    .with_size(0.16 * h)
+                    .with_rate(8.0 * z)
+                    .with_size(0.1 * h)
                     .with_size_variation(0.4)
                     .with_lighting(1.0)
                     .with_color(col(look.smoke))
@@ -1137,7 +1137,8 @@ fn air(out: &mut Vec<FxVolume>, look: &BodyLook, p: &Pose, d: &Drive, fade: f32)
     let spin = d.time * (2.6 + 0.8 * wander(d.seed ^ 0xa1, d.time * 0.2));
     let swirl = Vec3::new(spin.cos(), 0.0, spin.sin());
     let f = |part: u32, rate: f32, amount: f32| flick(d, part, rate, amount);
-    let cloud = FxVolume::smoke(p.chest, 0.3, col(look.cloud))
+    let cloud = FxVolume::frost(p.chest, 0.3)
+        .color(col(look.cloud))
         .density(0.1)
         .turbulence(1.0)
         .erosion(0.9)
@@ -1204,7 +1205,18 @@ fn air(out: &mut Vec<FxVolume>, look: &BodyLook, p: &Pose, d: &Drive, fade: f32)
         0.09 * h,
     ));
     // Head of cloud.
-    out.push(ball(cloud.density(0.6), p.head, 0.1 * h * f(8, 1.0, 0.1)));
+    out.push(ball(cloud.density(0.25), p.head, 0.1 * h * f(8, 1.0, 0.1)));
+    // A pale inner light, so the wind reads bright against any sky.
+    let veil = FxVolume::glow(p.chest, 0.3, col(look.cloud))
+        .heat(0.9)
+        .density(0.35)
+        .detail(2.5)
+        .erosion(0.85)
+        .turbulence(1.0)
+        .flow(swirl * 1.8 + Vec3::Y * 1.0)
+        .opacity(fade);
+    out.push(span(veil, p.waist, p.chest, 0.12 * h, 0.2 * h));
+    out.push(ball(veil.heat(0.7), p.head, 0.11 * h));
     // Arms of spiralling wind, streaming out to the hands.
     for i in 0..2 {
         let u = i as u32;
