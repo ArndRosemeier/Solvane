@@ -61,22 +61,32 @@ impl Swing {
         let w = site.width / n as f32;
         let inside = if index == 0 { 1. } else { -1. };
         let axis = Quat::from_rotation_y(site.yaw_deg.to_radians());
-        let hinge = site.at + axis * Vec3::X * (-inside * site.width * 0.5);
-        let t = self.fraction;
-        let yaw = site.yaw_deg - inside * self.toward * 90. * t * t * (3. - 2. * t);
-        let center = hinge
-            + Quat::from_rotation_y(yaw.to_radians())
-                * Vec3::new(inside * w * 0.5, site.height * 0.5, 0.);
-        Place::new(center.x, center.y, center.z)
-            .with_yaw_deg(yaw)
-            .with_stretch(Vec3::new(
-                w - 0.012,
-                site.height - 0.035,
-                if n == 2 && w > 2. { 3. } else { 1. },
-            ))
+        let center = site.at
+            + axis * Vec3::X * (inside * (w - site.width) * 0.5)
+            + Vec3::Y * (site.height * 0.5);
+        hinged(
+            center,
+            site.yaw_deg,
+            inside * w * 0.5,
+            -inside * self.toward * 90. * ease(self.fraction),
+        )
+        .with_stretch(Vec3::new(
+            w - 0.012,
+            site.height - 0.035,
+            if n == 2 && w > 2. { 3. } else { 1. },
+        ))
     }
 }
 
+pub(crate) fn ease(t: f32) -> f32 {
+    t * t * (3. - 2. * t)
+}
+/// A signed arm distinguishes the two leaves. Pivot about the same jamb at every angle.
+pub(crate) fn hinged(center: Vec3, yaw_deg: f32, arm: f32, delta: f32) -> Place {
+    let offset = |angle: f32| Quat::from_rotation_y(angle.to_radians()) * Vec3::X * arm;
+    let rotated = center - offset(yaw_deg) + offset(yaw_deg + delta);
+    Place::new(rotated.x, rotated.y, rotated.z).with_yaw_deg(yaw_deg + delta)
+}
 struct Door {
     site: DoorSite,
     leaves: Vec<EntityId>,

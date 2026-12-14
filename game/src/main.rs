@@ -3772,10 +3772,10 @@ fn prepare_play(
         world.report("coop_code", coop_code.clone().unwrap_or_default());
         world.report("friends_joined", friends_joined);
         if let Some(ref mut site) = gatehouse {
-            site.sync(world, &host)?;
+            site.sync(world, &host, frame.dt)?;
         }
         if let Some(ref mut delves) = delve_set {
-            delves.sync(world, &host)?;
+            delves.sync(world, &host, frame.dt)?;
         }
         parts.mark(world, "intents and rules");
         if let Some(ref mut site) = cloister {

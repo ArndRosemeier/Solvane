@@ -26,7 +26,7 @@ impl Wards {
                 &|_, _| true,
             )?;
             glass.set_surface_material(SurfaceMaterial {
-                emission: 0.92,
+                emission: 0.018,
                 roughness: 0.18,
                 ..SurfaceMaterial::DEFAULT
             });
@@ -92,7 +92,7 @@ impl Live {
                 let light = Lamp::point(
                     p.position + Vec3::Y * 0.49,
                     colour,
-                    4.6 * power,
+                    2.3 * power,
                     Host::votive_radius(),
                 )
                 .shadows(false)

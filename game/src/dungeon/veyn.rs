@@ -1,5 +1,5 @@
 //! The quarantine cloister and dispensary of Saint Veyn. All dimensions are local to the end of Blight Road.
-use super::fittings::{boxes, Joinery, Mounted, Part};
+use super::fittings::{boxes, Joinery, Motion, Mounted, Part};
 use crate::{
     encounters::{Camp, CreatureLooks, EncounterError, EncountersFile},
     host::{BuiltCover, Host, Mechanism},
@@ -151,7 +151,9 @@ fn leaf(s: Site, id: &'static str, at: [f32; 2], width: f32, mesh: Mesh) -> Part
     Part {
         id,
         mesh: mesh.prepare(),
-        poses: [0., HEIGHT + 0.12].map(|h| s.place(at[0], HEIGHT / 2. + h, at[1], 0.)),
+        motion: Motion::Slide(
+            [0., HEIGHT + 0.12].map(|h| s.place(at[0], HEIGHT / 2. + h, at[1], 0.)),
+        ),
         half: Some(Vec3::new(width / 2., HEIGHT / 2., Mechanism::HALF_DEPTH)),
     }
 }
@@ -293,7 +295,7 @@ pub struct Yard {
 impl Yard {
     pub fn sync(&mut self, world: &mut World, host: &Host, dt: f32) -> EngineResult<()> {
         for part in &mut self.parts {
-            part.sync(world, host)?;
+            part.sync(world, host, dt)?;
         }
         self.lamps.sync(world, host)?;
         self.blooms.sync(world, host)?;
@@ -432,15 +434,17 @@ impl Return {
 
 // Pale old glass in a copper cage. The party can see the flowers change
 // through the locked door without attracting Corvus from the arcade.
-fn glass_door(s: Site, id: &'static str, at: [f32; 2]) -> EngineResult<Part> {
+fn glass_leaf(s: Site, id: &'static str, at: [f32; 2], side: f32) -> EngineResult<Part> {
+    let width = GLASS_WIDTH * 0.5;
+    let arm = -side * width * 0.5;
     let mut m = Mesh::new();
     let metal = if id == NAVE {
         rgb(169, 105, 47)
     } else {
         rgb(90, 119, 99)
     };
-    for i in -3..=3 {
-        let u = i as f32 * GLASS_WIDTH / 6.;
+    for i in 0..=3 {
+        let u = (i as f32 - 1.5) * width / 3.;
         m.add_box([u, 0., 0.], [0.06, HEIGHT, 0.07], metal)?;
         if i < 3 {
             m.add_box(
@@ -455,7 +459,7 @@ fn glass_door(s: Site, id: &'static str, at: [f32; 2]) -> EngineResult<Part> {
         }
     }
     for y in [-1.6, -0.65, 0.7, 1.6] {
-        m.add_box([0., y, 0.], [GLASS_WIDTH, 0.085, 0.10], metal)?;
+        m.add_box([0., y, 0.], [width, 0.085, 0.10], metal)?;
     }
     let gold = rgb(211, 148, 69);
     for i in 0..24 {
@@ -474,7 +478,20 @@ fn glass_door(s: Site, id: &'static str, at: [f32; 2]) -> EngineResult<Part> {
             Vec3::Z * z,
         )?;
     }
-    Ok(leaf(s, id, at, GLASS_WIDTH, m))
+    for y in [-1.25, 1.25] {
+        m.append_translated(
+            &Mesh::cylinder(Vec3::new(-arm, y, 0.), Vec3::Y, 0.072, 0.36, 12, gold)?,
+            Vec3::ZERO,
+        )?;
+    }
+    m.add_box([0.75 * arm, -0.36, -0.13], [0.051, 0.39, 0.051], gold)?;
+    let closed = s.place(at[0] - arm, HEIGHT * 0.5, at[1], 0.);
+    Ok(Part {
+        id,
+        mesh: m.prepare(),
+        motion: Motion::Swing { closed, arm },
+        half: Some(Vec3::new(width * 0.5, HEIGHT * 0.5, Mechanism::HALF_DEPTH)),
+    })
 }
 
 fn joinery(s: Site, stone: &mut stone::Stone) -> EngineResult<Joinery> {
@@ -524,10 +541,12 @@ fn joinery(s: Site, stone: &mut stone::Stone) -> EngineResult<Joinery> {
     ] {
         stone.solids.push((s.place(u, half.y, v, 0.), half));
     }
-    let mut parts = vec![
-        glass_door(s, DOOR, GLASS_GATE)?,
-        glass_door(s, NAVE, NAVE_GATE)?,
-    ];
+    let mut parts = Vec::new();
+    for (id, gate) in [(DOOR, GLASS_GATE), (NAVE, NAVE_GATE)] {
+        for side in [-1., 1.] {
+            parts.push(glass_leaf(s, id, gate, side)?);
+        }
+    }
     for gate in RETURNS {
         parts.push(gate.leaf(s)?);
     }
@@ -746,8 +765,10 @@ mod tests {
                 } else {
                     assert!(h.mechanism_open(id))
                 }
-                live.sync(&mut world, &h, 0.016).unwrap();
-                world.tick_physics(1. / 60.);
+                for _ in 0..75 {
+                    live.sync(&mut world, &h, 1. / 60.).unwrap();
+                    world.tick_physics(1. / 60.);
+                }
                 if id == NAVE {
                     assert!(
                         h.fight().sees(matron, walker),

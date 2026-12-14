@@ -41,7 +41,7 @@ pub(super) fn rim(
         )?;
     }
     ring.set_surface_material(SurfaceMaterial {
-        emission: 0.35,
+        emission: 0.055,
         ..SurfaceMaterial::DEFAULT
     });
     Ok(ring.prepare())

@@ -311,7 +311,8 @@ impl Builder {
             ivy.climb(Vec3::new(16.45, 0., mid), -Vec3::Z, -Vec3::X, width, height);
         }
         ivy.climb(Vec3::new(-8., 0., -0.5), Vec3::X, -Vec3::Z, 4.4, 6.9);
-        ivy.climb(Vec3::new(14., 0., 33.59), Vec3::X, -Vec3::Z, 3.3, 6.65);
+        // Keep the opening free when the glass leaves swing inward.
+        ivy.climb(Vec3::new(16., 0., 33.59), Vec3::X, -Vec3::Z, 0.68, 6.65);
 
         self.glass_ivy(&mut ivy);
         let model = ivy.build()?;

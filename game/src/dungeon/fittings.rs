@@ -16,12 +16,69 @@ pub(super) fn boxes(parts: &[(Place, Vec3)]) -> Vec<SolidBox> {
         .collect::<Vec<_>>()
 }
 
-// Each movable piece has just two absolute poses. Re-entry and a replicated
-// change use the same poses. Mutate only via Mounted::sync.
+// A late join or save load starts at the authoritative endpoint.
+// Mutate only via Travel::step.
+pub(super) struct Travel(f32);
+impl Travel {
+    pub(super) fn new(open: bool) -> Self {
+        Self(if open { 1. } else { 0. })
+    }
+    pub(super) fn step(&mut self, open: bool, dt: f32, seconds: f32) -> Option<f32> {
+        let target = if open { 1. } else { 0. };
+        if self.0 == target || dt <= 0. {
+            return None;
+        }
+        let delta = dt.min(0.1) / seconds;
+        self.0 = if open {
+            (self.0 + delta).min(1.)
+        } else {
+            (self.0 - delta).max(0.)
+        };
+        Some(crate::doors::ease(self.0))
+    }
+}
+pub(super) fn between([a, b]: [Place; 2], t: f32) -> Place {
+    if t == 0. {
+        return a;
+    }
+    if t == 1. {
+        return b;
+    }
+    let mix = |x: f32, y: f32| x + (y - x) * t;
+    Place {
+        position: a.position.lerp(b.position, t),
+        yaw_degrees: mix(a.yaw_degrees, b.yaw_degrees),
+        pitch_degrees: mix(a.pitch_degrees, b.pitch_degrees),
+        roll_degrees: mix(a.roll_degrees, b.roll_degrees),
+        scale: mix(a.scale, b.scale),
+        stretch: a.stretch.lerp(b.stretch, t),
+        tint: a.tint.lerp(b.tint, t),
+    }
+}
+
+#[derive(Clone, Copy)]
+pub(super) enum Motion {
+    Slide([Place; 2]),
+    Swing { closed: Place, arm: f32 },
+}
+impl Motion {
+    fn at(self, t: f32) -> Place {
+        match self {
+            Self::Slide(poses) => between(poses, t),
+            Self::Swing { closed, arm } => crate::doors::hinged(
+                closed.position,
+                closed.yaw_degrees,
+                arm,
+                -90. * arm.signum() * t,
+            ),
+        }
+    }
+}
+
 pub(super) struct Part {
     pub(super) id: &'static str,
     pub(super) mesh: PreparedMesh,
-    pub(super) poses: [Place; 2],
+    pub(super) motion: Motion,
     pub(super) half: Option<Vec3>,
 }
 pub(super) struct Joinery(pub(super) Vec<Part>);
@@ -29,34 +86,77 @@ impl Joinery {
     pub(super) fn spawn(self, world: &mut World, host: &Host) -> EngineResult<Vec<Mounted>> {
         let mut live = vec![];
         for part in self.0 {
-            let open = host.mechanism_open(part.id);
-            let entity = world.place_prepared(part.mesh, part.poses[open as usize])?;
+            let travel = Travel::new(host.mechanism_open(part.id));
+            let entity = world.place_prepared(part.mesh, part.motion.at(travel.0))?;
             if let Some(half) = part.half {
                 world.add_body(entity, Body::kinematic().shape(BodyShape::Box(half)))?;
             }
             live.push(Mounted {
                 entity,
                 id: part.id,
-                poses: part.poses,
-                open,
+                motion: part.motion,
+                travel,
+                seconds: match (part.motion, part.half) {
+                    (Motion::Swing { .. }, _) => 0.76,
+                    (_, Some(_)) => 1.15,
+                    _ => 0.49,
+                },
             });
         }
         Ok(live)
     }
 }
+/// Mutate only via Mounted::sync. The visible mesh carries its own collider.
 pub(super) struct Mounted {
     entity: EntityId,
     id: &'static str,
-    poses: [Place; 2],
-    open: bool,
+    motion: Motion,
+    travel: Travel,
+    seconds: f32,
 }
 impl Mounted {
-    pub(super) fn sync(&mut self, world: &mut World, host: &Host) -> EngineResult<()> {
-        let open = host.mechanism_open(self.id);
-        if self.open != open {
-            world.set_place(self.entity, self.poses[open as usize])?;
-            self.open = open;
+    pub(super) fn sync(&mut self, world: &mut World, host: &Host, dt: f32) -> EngineResult<()> {
+        if let Some(t) = self
+            .travel
+            .step(host.mechanism_open(self.id), dt, self.seconds)
+        {
+            world.set_place(self.entity, self.motion.at(t))?;
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn opening_travels_but_rejoining_never_replays_it() {
+        let mut travel = Travel::new(false);
+        let slide = Motion::Slide([Place::default(), Place::new(0., 3.4, 0.)]);
+        for _ in 0..5 {
+            travel.step(true, 0.1, 1.);
+        }
+        let mid = slide.at(crate::doors::ease(travel.0));
+        assert!((mid.position.y - 1.7).abs() < 0.001);
+        assert!(travel.step(false, 0.1, 1.).unwrap() < 0.5);
+        for _ in 0..8 {
+            travel.step(true, 0.1, 1.);
+        }
+        assert!(travel.step(true, 0.1, 1.).is_none());
+        assert!(Travel::new(true).step(true, 0.1, 1.).is_none());
+        let closed = Place::new(31., 1.5, -19.).with_yaw_deg(45.);
+        for arm in [-0.75, 0.75] {
+            let motion = Motion::Swing { closed, arm };
+            let pin = |p: Place| {
+                p.position - Quat::from_rotation_y(p.yaw_degrees.to_radians()) * Vec3::X * arm
+            };
+            for step in 0..=10 {
+                assert!(pin(closed).distance(pin(motion.at(step as f32 / 10.))) < 0.0001);
+            }
+        }
+        for code in [include_str!("veyn.rs"), include_str!("keep.rs")] {
+            assert!(code.contains("part.sync(world, host, dt)?"));
+            assert!(!code.contains("poses[open as usize]"));
+        }
     }
 }

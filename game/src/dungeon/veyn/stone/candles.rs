@@ -11,7 +11,7 @@ impl Builder {
         self.trim.add_box(p, size, colour)
     }
     fn offerings(&mut self, p: Vec3, count: usize, seed: usize) -> EngineResult<()> {
-        let gold = rgb(255, 176, 68);
+        let gold = rgb(132, 72, 26);
         let flame = lathe(
             &[(0.008, 0.), (0.023, 0.038), (0.003, 0.117)],
             6,
@@ -44,15 +44,23 @@ impl Builder {
             }
             // Irregular wax curtains flow over the lip and cling to the carved face.
             if hash % 3 != 0 {
-                let edge = p + Vec3::new(x, 0., -0.24);
-                beam(&mut self.trim, foot, edge, 0.049, wax)?;
-                beam(
-                    &mut self.trim,
-                    edge,
-                    edge - Vec3::Y * (0.059 + 0.012 * hash as f32),
-                    0.041,
+                let lip = if count == 2 { 0.35 } else { 0.252 };
+                let edge = p + Vec3::new(x, 0., -lip);
+                let length = 0.059 + 0.012 * hash as f32;
+                let drip = lathe(
+                    &[
+                        (0.004, -length),
+                        (0.019, -length + 0.032),
+                        (0.015, -length * 0.57),
+                        (0.052, 0.),
+                    ],
+                    6,
                     wax,
+                    Facing::Out,
+                    &|_, _| true,
                 )?;
+                self.trim.append_translated(&drip, edge)?;
+                beam(&mut self.trim, foot, edge, 0.049, wax)?;
             }
         }
         Ok(())
@@ -110,6 +118,40 @@ impl Builder {
             for d in [-1., 1.] {
                 self.offerings(at(0.766) + Vec3::X * d * 0.413, 2, 12)?;
             }
+            for i in 0..8 {
+                let t = i as f32 * std::f32::consts::TAU / 8.;
+                let axis = Vec3::new(t.sin(), 0., t.cos());
+                let shoulder = at(0.98) + axis * 0.194;
+                beam(
+                    &mut self.bronze,
+                    at(0.822) + axis * 0.151,
+                    shoulder,
+                    0.014,
+                    brass,
+                )?;
+                beam(
+                    &mut self.bronze,
+                    shoulder,
+                    at(1.16) + axis * 0.065,
+                    0.014,
+                    brass,
+                )?;
+            }
+            for side in [-1., 1.] {
+                let face = at(0.39) + Vec3::Z * side * 0.323;
+                dressing::ring(&mut self.bronze, face, 0.128, 0.024, brass)?;
+                for d in [-1., 1.] {
+                    beam(
+                        &mut self.bronze,
+                        face + Vec3::X * d * 0.128,
+                        face + Vec3::Y * 0.245,
+                        0.023,
+                        brass,
+                    )?;
+                    self.bronze
+                        .add_box(face + Vec3::X * d * 0.53, [0.038, 0.68, 0.038], brass)?;
+                }
+            }
             self.bronze.append_translated(
                 &Mesh::cylinder(at(0.8), Vec3::Y, 0.24, 0.065, 16, brass)?,
                 Vec3::ZERO,
@@ -127,7 +169,7 @@ impl Builder {
             let p = Vec3::new(u - 0.74 - t * 1.4 + off, 0.044, v - t * 3.82);
             for (shift, r) in [(-0.078, 0.047), (0.027, 0.062)] {
                 self.lights.append_translated(
-                    &Mesh::cylinder(p + Vec3::Z * shift, Vec3::Y, r, 0.004, 8, rgb(47, 158, 142))?,
+                    &Mesh::cylinder(p + Vec3::Z * shift, Vec3::Y, r, 0.004, 8, rgb(18, 68, 63))?,
                     Vec3::ZERO,
                 )?;
             }
