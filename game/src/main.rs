@@ -1261,6 +1261,11 @@ fn main() -> EngineResult<()> {
     let mut returning: Option<Returning> = None;
     // Plays entered from the front end (two in SOLVANE_DEMO=menu).
     let mut plays = 0u32;
+    // Back from the world: frames the title room has run under the loading screen.
+    let mut reveal: Option<u32> = None;
+    // When the title room last came up, and whether its census was reported.
+    let mut menu_since = 0.0f32;
+    let mut menu_told = false;
     // SOLVANE_COOP=host opens the world to friends at once; join:<code>
     // joins a friend's (with SOLVANE_PLAY's character), join-file:<path>
     // reads the code from a file (two-process tests: the host writes it,
@@ -1384,7 +1389,7 @@ fn main() -> EngineResult<()> {
             world.report("menu_trips", trips);
             // SOLVANE_DEMO=menu: Continue with the character just saved.
             if demo.as_deref() == Some("menu") {
-                t.script(vec![(4.0, Some(TitleOut::Continue))]);
+                t.script(vec![(12.0, Some(TitleOut::Continue))]);
             }
             f.set_notice(r.notice);
             f.set_room(t.room_turn());
@@ -1394,7 +1399,12 @@ fn main() -> EngineResult<()> {
             front_music = Soundtrack::load(&root(), now_s() ^ 0x5EED).map_err(bad)?;
             front = Some(f);
             title = Some(t);
-            world.hide_loading(0.8);
+            // The loading screen stays up while the title room builds and
+            // its materials compile (seconds on the main thread's first
+            // frames, as at start); `reveal` lifts it once that is done.
+            reveal = Some(0);
+            menu_since = frame.time;
+            menu_told = false;
             return Ok(());
         }
         {
@@ -1567,6 +1577,27 @@ fn main() -> EngineResult<()> {
             }
             Ok(())
         })();
+        if let Some(n) = reveal {
+            reveal = if n >= 2 && world.materials_ready() {
+                world.hide_loading(0.8);
+                None
+            } else {
+                Some(n + 1)
+            };
+        }
+        // SOLVANE_DEMO=menu: what the world and the GPU hold in the title
+        // room, at start and after the trip (the same, if nothing leaked).
+        if play.is_none()
+            && title.is_some()
+            && reveal.is_none()
+            && !menu_told
+            && frame.time - menu_since > 8.0
+            && demo.as_deref() == Some("menu")
+        {
+            menu_told = true;
+            let trips = MENU_TRIPS.load(std::sync::atomic::Ordering::Relaxed);
+            world.report(format!("census_menu{trips}"), world.resource_census().to_string());
+        }
         if play.is_none() {
             if let (Some(t), Some(f)) = (title.as_ref(), front.as_ref()) {
                 let t0 = std::time::Instant::now();
@@ -1583,6 +1614,26 @@ fn main() -> EngineResult<()> {
         }
         r
     })
+}
+
+/// The fields of two character saves that differ, with both values
+/// (shortened): for the front demo's save check.
+fn save_diff(a: &CharacterSave, b: &CharacterSave) -> String {
+    let (Ok(serde_json::Value::Object(a)), Ok(serde_json::Value::Object(b))) =
+        (serde_json::to_value(a), serde_json::to_value(b))
+    else {
+        return "the saves do not serialise as objects".into();
+    };
+    let short = |v: Option<&serde_json::Value>| {
+        let t = v.map_or("-".to_string(), |v| v.to_string());
+        t.chars().take(160).collect::<String>()
+    };
+    a.keys()
+        .chain(b.keys().filter(|k| !a.contains_key(*k)))
+        .filter(|k| a.get(*k) != b.get(*k))
+        .map(|k| format!("{k}: in memory {} / loaded {}", short(a.get(k)), short(b.get(k))))
+        .collect::<Vec<_>>()
+        .join("; ")
 }
 
 /// The light file of the title room (and the world's skies).
@@ -2548,6 +2599,8 @@ fn prepare_play(
     let mut paused = false;
     let menu_skin = UiSkin::load(root().join("ui/skin.json"))?;
     let mut front_check = 0u32;
+    // SOLVANE_DEMO=menu: when this play's first frame ran (game time).
+    let mut entered_at: Option<f32> = None;
     let (mut who, mut my_unit, kit, mut slot_ids) = match &character {
         // Known once the host's world is here.
         Some(c) if joining => (
@@ -6813,17 +6866,18 @@ fn prepare_play(
                 front_check = 1;
             }
             // SOLVANE_DEMO=menu: then Save and quit to menu, once.
-            // Both plays report what the world and the GPU hold at 10 s
-            // (the second must not hold more: nothing of the first is left).
-            if front_demo
-                && now > 10.0
-                && front_check == 2
-                && setting("SOLVANE_DEMO").as_deref() == Some("menu")
-            {
+            // Both plays report what the world and the GPU hold 25 s after
+            // entering (the second must not hold more: nothing of the first
+            // is left), and the first leaves for the menu at 30 s.
+            if front_demo && setting("SOLVANE_DEMO").as_deref() == Some("menu") {
+                let since = now - *entered_at.get_or_insert(now);
                 let trips = MENU_TRIPS.load(std::sync::atomic::Ordering::Relaxed);
-                world.report(format!("census_play{}", trips + 1), world.resource_census().to_string());
-                front_check = 3;
-                if trips == 0 {
+                if since > 25.0 && front_check == 2 {
+                    world.report(format!("census_play{}", trips + 1), world.resource_census().to_string());
+                    front_check = 3;
+                }
+                if since > 30.0 && front_check == 3 && trips == 0 {
+                    front_check = 4;
                     save_now = true;
                     leave = Some(true);
                 }
@@ -6896,6 +6950,12 @@ fn prepare_play(
                     "the made character saves and loads back the same",
                     back.as_ref().is_ok_and(|b| b == c),
                 );
+                // What differs, when it does: the fields by name.
+                match &back {
+                    Ok(b) if b != c => world.report("front_save_diff", save_diff(c, b)),
+                    Err(e) => world.report("front_save_diff", e.0.clone()),
+                    Ok(_) => {}
+                }
                 world.check(
                     "the made character is an orc shaman",
                     c.people == "orc" && c.class == "shaman",
