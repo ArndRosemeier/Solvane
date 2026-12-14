@@ -2,9 +2,13 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.411 (2026-12-14)
+## 0.412 (2026-12-14)
 
 - Real sitting: X (or /sit) sits the character down on the floor, it rests there with its knees drawn up while health and reserves recover 50% faster, and it stands up again on X or when it moves. Sitting down is the Mixamo stand-up clip played backwards (`clipbake::reversed`); both play at 1.8x.
+
+## 0.411 (2026-12-14)
+
+- Surveyed the first circuit of Saint Veyn from Blight Road. The [route study](docs/dungeons/saint-veyn.md) includes four concept views and a terrain check for the courtyard, arcade and garden return. The abbey is still in design (#386).
 
 ## 0.410 (2026-12-14)
 
