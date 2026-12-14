@@ -13,9 +13,20 @@ use std::path::Path;
 pub mod delves;
 mod hollow;
 pub(crate) use hollow::in_route;
+mod fittings;
 pub mod keep;
+pub mod veyn;
 pub(crate) mod sluice;
 mod webs;
+
+#[cfg(test)]
+fn host_rules() -> &'static solvane_rules::Rules {
+    static RULES: std::sync::OnceLock<solvane_rules::Rules> = std::sync::OnceLock::new();
+    RULES.get_or_init(|| {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
+        solvane_rules::Rules::load(path).unwrap()
+    })
+}
 
 #[derive(Deserialize, Clone, Debug)]
 #[serde(deny_unknown_fields)]

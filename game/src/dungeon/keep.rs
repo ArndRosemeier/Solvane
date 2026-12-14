@@ -3,7 +3,7 @@
 use crate::host::{BuiltCover, Host, Mechanism};
 use engine::masonry::{Architecture, Masonry};
 use engine::prelude::*;
-use engine::settlement::solids::SolidBox;
+use super::fittings::boxes;
 use solvane_areas::continent::Continent;
 
 pub mod access;
@@ -110,17 +110,6 @@ impl Plan {
             .0;
         let mut b = Builder::new(at)?;
         b.court()?;
-        let boxes = |parts: &[(Place, Vec3)]| {
-            parts
-                .iter()
-                .map(|(p, h)| SolidBox {
-                    center: p.position.to_array().map(f64::from),
-                    half: h.to_array().map(f64::from),
-                    yaw_deg: p.yaw_degrees.into(),
-                    pitch_deg: -f64::from(p.pitch_degrees),
-                })
-                .collect::<Vec<_>>()
-        };
         let cover = BuiltCover::stepped(boxes(&b.solids), at.y, |x, z| {
             Site(at).stair_floor([x, at.y - 12., z]).unwrap_or(at.y)
         });
@@ -337,7 +326,7 @@ impl Plan {
 /// Mutate only via Gatehouse::sync after a host update.
 pub struct Gatehouse {
     vault: vault::Live,
-    parts: Vec<access::Mounted>,
+    parts: Vec<super::fittings::Mounted>,
     bell_keeper: Option<solvane_rules::UnitId>,
     high: OpeningId,
     open: bool,
@@ -375,13 +364,7 @@ impl Gatehouse {
 mod tests {
     use super::*;
 
-    pub(super) fn host_rules() -> &'static solvane_rules::Rules {
-        static RULES: std::sync::OnceLock<solvane_rules::Rules> = std::sync::OnceLock::new();
-        RULES.get_or_init(|| {
-            let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
-            solvane_rules::Rules::load(path).unwrap()
-        })
-    }
+    use crate::dungeon::host_rules;
 
     #[test]
     fn one_gate_body_moves_above_full_headroom() {

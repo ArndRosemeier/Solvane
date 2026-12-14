@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.415 (2026-12-14)
+
+- Opened the first circuit of Saint Veyn from Blight Road. Light the pyre for a brief crossing, or pass the Ash-hound in the vaulted arcade and read the quarantine ledger. The garden bolt stays open once released from inside. Save format 8 preserves the remaining fire time and imports older worlds with the pyre cold. New saves require the updated game (#471).
+
 ## 0.414 (2026-12-14)
 
 - The encrypted Mixamo clip pack is rebuilt from the PrivateAssets library again (PrivateAssets 2500bb4): the 19 climbing and swimming clips, whose sources are lost, are back in the library as prebuilt clips, so the library has all 333 clips and a rebuild gives this pack byte for byte. Same clips as before (all 333 clip files are unchanged); only the index inside the pack is written the way the library writes it.
