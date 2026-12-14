@@ -46,48 +46,60 @@ impl Builder {
         let mut wear = Rng::new(u64::from(seed) ^ 0xFEED);
         // A dark continuous bed under the bevels. Open joints never
         // reveal the terrain, even at grazing angles through the gate.
-        flags.add_box([0., -0.05, 17.], [34., 0.12, 34.], rgb(83, 80, 77))?;
         let mut rng = Rng::new(seed.into());
-        for row in 0..40 {
-            let v = (row as f32 + 0.5) * 0.85;
-            let mut u = -17.;
-            while u < 17. {
-                let mut end = u + rng.range([0.72, 1.49]);
-                if end > 16.54 {
-                    end = 17.;
-                }
-                let shade = rng.count([170, 223]) as u8;
-                let centre = Vec3::new((u + end) * 0.5, 0.008, v);
-                let x = Vec3::X * ((end - u) * 0.5 - 0.007);
-                let z = Vec3::Z * 0.417;
-                let damp = feet.damp(centre);
-                let shade = rgb(shade, shade - 3, shade - 7)
-                    .lerp(
-                        rgb(99, 93, 85),
-                        (0.12 + noise2(671, centre.x * 0.36, v * 0.36) * 0.43).max(0.),
-                    )
-                    .lerp(rgb(86, 87, 62), 0.66 * damp);
-                let top = flake(
-                    if damp > 0.15 && wear.chance(damp) {
-                        &mut joints
+        for [left, right, start, end_v] in super::super::Cloister::COURTS {
+            let w = right - left;
+            let d = end_v - start;
+            let cx = (left + right) * 0.5;
+            let cz = (start + end_v) * 0.5;
+            flags.add_box([cx, -0.05, cz], [w, 0.12, d], rgb(83, 80, 77))?;
+            self.out.solids.push((
+                self.site.place(cx, -0.05, cz, 0.),
+                Vec3::new(w * 0.5, 0.08, d * 0.5),
+            ));
+            let rows = (d / 0.85).round() as usize;
+            let step = d / rows as f32;
+            for row in 0..rows {
+                let v = start + (row as f32 + 0.5) * step;
+                let mut u = left;
+                while u < right {
+                    let mut end = u + rng.range([0.72, 1.49]);
+                    if end > right - 0.46 {
+                        end = right;
+                    }
+                    let shade = rng.count([170, 223]) as u8;
+                    let centre = Vec3::new((u + end) * 0.5, 0.008, v);
+                    let x = Vec3::X * ((end - u) * 0.5 - 0.007);
+                    let z = Vec3::Z * (step * 0.5 - 0.008);
+                    let damp = feet.damp(centre);
+                    let shade = rgb(shade, shade - 3, shade - 7)
+                        .lerp(
+                            rgb(99, 93, 85),
+                            (0.12 + noise2(671, centre.x * 0.36, v * 0.36) * 0.43).max(0.),
+                        )
+                        .lerp(rgb(86, 87, 62), 0.66 * damp);
+                    let top = flake(
+                        if damp > 0.15 && wear.chance(damp) {
+                            &mut joints
+                        } else {
+                            &mut flags
+                        },
+                        centre,
+                        x,
+                        z,
+                        0.022,
+                        shade,
+                        &mut rng,
+                    )?;
+                    // Only the bevels can grow moss.
+                    // Keep the flag crown bare even when its edge is covered.
+                    if wear.chance(0.21) {
+                        fracture(&mut flags, top, shade, &mut wear)?;
                     } else {
-                        &mut flags
-                    },
-                    centre,
-                    x,
-                    z,
-                    0.022,
-                    shade,
-                    &mut rng,
-                )?;
-                // Only the bevels can grow moss.
-                // Keep the flag crown bare even when its edge is covered.
-                if wear.chance(0.21) {
-                    fracture(&mut flags, top, shade, &mut wear)?;
-                } else {
-                    quad(&mut flags, &Mat4::IDENTITY, top, Vec3::Y, shade)?;
+                        quad(&mut flags, &Mat4::IDENTITY, top, Vec3::Y, shade)?;
+                    }
+                    u = end;
                 }
-                u = end;
             }
         }
         // Windrows against the long outside wall and the garden returns.
@@ -130,10 +142,6 @@ impl Builder {
                 },
             )?;
         }
-        self.out.solids.push((
-            self.site.place(0., -0.05, 17., 0.),
-            Vec3::new(17., 0.08, 17.),
-        ));
         Ok(())
     }
 }

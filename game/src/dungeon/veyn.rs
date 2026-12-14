@@ -1,4 +1,4 @@
-//! The first circuit of Saint Veyn. All dimensions are local to the end of Blight Road.
+//! The quarantine cloister and dispensary of Saint Veyn. All dimensions are local to the end of Blight Road.
 use super::fittings::{boxes, Joinery, Mounted, Part};
 use crate::{
     encounters::{Camp, CreatureLooks, EncounterError, EncountersFile},
@@ -12,6 +12,7 @@ use solvane_areas::continent::{
 };
 use solvane_rules::Rules;
 
+mod bloom;
 mod light;
 mod stone;
 pub const PYRE: &str = "saint_veyn/taper";
@@ -20,8 +21,16 @@ const BOOK: &str = "saint_veyn/ledger";
 const WIDTH: f32 = 6.;
 const HEIGHT: f32 = 3.3;
 const GATE: [f32; 2] = [-7., 7.];
+const HERB_GATE: [f32; 2] = [-8., 34.];
+const HERB_WIDTH: f32 = 4.;
+const GLASS_GATE: [f32; 2] = [0.5, 33.18];
+const GLASS_WIDTH: f32 = 3.;
+const STORE: &str = "saint_veyn/herbs";
+const DOOR: &str = "saint_veyn/glass";
+const SEAL: &str = "saint_veyn/dispensary";
+const LABEL: [f32; 2] = [-9.77, 50.];
+const BEDS: [[f32; 2]; 2] = [[-2.3, 42.], [3.3, 44.]];
 const LEDGER: [f32; 2] = [15.8, 24.75];
-const HANDLE: [f32; 2] = [-8., 7.3];
 const TAPER: [f32; 2] = [2., 4.];
 const CENTER: [f32; 2] = [0., 17.];
 pub const START: [f32; 2] = [0., -20.];
@@ -36,7 +45,12 @@ pub const CIRCUIT: &[([f32; 2], Option<&str>)] = &[
     ([14., 3.], None),
     ([14., 24.75], Some(BOOK)),
     ([14., 31.], None),
-    ([0., 31.], None),
+    ([0.5, 31.55], Some(DOOR)),
+    ([0.5, 38.], None),
+    ([0.5, 50.], None),
+    ([-8.75, 50.], Some(SEAL)),
+    ([-8., 36.], Some(STORE)),
+    ([-8., 31.], None),
     ([-7., 31.], None),
     ([-7., 3.], None),
     ([0., 3.], None),
@@ -60,8 +74,54 @@ impl Site {
         let p = self.point(u, h, v);
         Place::new(p.x, p.y, p.z).with_yaw_deg(self.yaw() + yaw_deg)
     }
-    fn gate(self) -> [Place; 2] {
-        [0., HEIGHT + 0.12].map(|rise| self.place(GATE[0], HEIGHT / 2. + rise, GATE[1], 0.))
+}
+
+// Mutate only via Return::install and Return::leaf. Handle, hint, cover and
+// animated bars all follow the same inside (+v) face in the road frame.
+struct Return {
+    id: &'static str,
+    at: [f32; 2],
+    width: f32,
+    hint: &'static str,
+}
+const RETURNS: [Return; 2] = [
+    Return {
+        id: BOLT,
+        at: GATE,
+        width: WIDTH,
+        hint: "Slide garden bolt",
+    },
+    Return {
+        id: STORE,
+        at: HERB_GATE,
+        width: HERB_WIDTH,
+        hint: "Unbar herb store",
+    },
+];
+impl Return {
+    fn handle(&self) -> [f32; 2] {
+        [self.at[0] - 1., self.at[1] + 0.3]
+    }
+    fn install(&self, host: &mut Host, s: Site) -> Result<(), String> {
+        host.install_mechanism(
+            Mechanism::barred(
+                self.id,
+                s.feet(self.at),
+                s.yaw(),
+                self.width,
+                HEIGHT,
+                s.feet(self.handle()),
+            )
+            .with_hint(self.hint),
+        )
+    }
+}
+fn leaf(s: Site, id: &'static str, at: [f32; 2], width: f32, mesh: Mesh) -> Part {
+    Part {
+        id,
+        mesh: mesh.prepare(),
+        poses: [0., HEIGHT + 0.12].map(|h| s.place(at[0], HEIGHT / 2. + h, at[1], 0.)),
+        half: Some(Vec3::new(width / 2., HEIGHT / 2., Mechanism::HALF_DEPTH)),
     }
 }
 
@@ -69,6 +129,7 @@ impl Site {
 pub struct Plan {
     stone: stone::Stone,
     light: light::Light,
+    blooms: bloom::Beds,
     fittings: Joinery,
     rules: SiteRules,
 }
@@ -84,20 +145,29 @@ impl SiteRules {
     pub fn install(&self, host: &mut Host) -> Result<(), String> {
         let s = self.site;
         host.install_built_cover(self.cover.clone());
-        host.install_mechanism(
-            Mechanism::barred(BOLT, s.feet(GATE), s.yaw(), WIDTH, HEIGHT, s.feet(HANDLE))
-                .with_hint("Slide garden bolt"),
-        )?;
+        for gate in RETURNS {
+            gate.install(host, s)?;
+        }
+        host.install_glasshouse(BEDS.map(|p| s.feet(p)))?;
+        host.install_mechanism(Mechanism::key_source(SEAL,s.feet(LABEL),"Inspect sealed delivery label","dispensary seal. These vials went to the choir after quarantine. The label bears the mark of Corvus."))?;
         host.install_mechanism(Mechanism::key_source(
             BOOK,
             s.feet(LEDGER),
             "Read quarantine ledger",
             "quarantine ledger. The last delivery to the dispensary is scratched out.",
         ))?;
+        host.install_mechanism(Mechanism::progress_door(
+            DOOR,
+            s.feet(GLASS_GATE),
+            s.yaw(),
+            GLASS_WIDTH,
+            HEIGHT,
+            BOOK,
+            "the quarantine ledger in the arcade",
+        ))?;
         host.install_pyre(PYRE, s.feet(TAPER), s.feet(CENTER))
     }
-    // A patrol's waypoints are offsets in the map frame. Keep the formation in
-    // its own frame, but turn the route with the building, including its bends.
+    // Turn the spawn offsets, facing and patrol bends with the abbey.
     pub fn patrol(
         &self,
         file: &EncountersFile,
@@ -108,6 +178,11 @@ impl SiteRules {
         for camp in &mut camps {
             let uv = Vec2::from(camp.at);
             camp.at = self.site.0.world(camp.at);
+            for m in &mut camp.mobs {
+                let pos = self.site.0.world((uv + Vec2::from(m.at)).to_array());
+                m.at = (Vec2::from(pos) - Vec2::from(camp.at)).to_array();
+                m.yaw_deg += self.site.yaw();
+            }
             if let Some(patrol) = &mut camp.patrol {
                 for pt in &mut patrol.route {
                     let pos = self.site.0.world((uv + Vec2::from(*pt)).to_array());
@@ -131,6 +206,7 @@ impl Plan {
         Ok(Self {
             stone,
             light,
+            blooms: bloom::Beds::prepare(site)?,
             fittings,
             rules: SiteRules { site, cover },
         })
@@ -143,6 +219,7 @@ impl Plan {
         Ok(Yard {
             parts: self.fittings.spawn(world, host)?,
             fire: self.light.spawn(world, host)?,
+            blooms: self.blooms.spawn(world, host)?,
         })
     }
 }
@@ -150,25 +227,32 @@ impl Plan {
 pub struct Yard {
     parts: Vec<Mounted>,
     fire: light::Fire,
+    blooms: bloom::Live,
 }
 impl Yard {
     pub fn sync(&mut self, world: &mut World, host: &Host, dt: f32) -> EngineResult<()> {
         for part in &mut self.parts {
             part.sync(world, host)?;
         }
+        self.blooms.sync(world, host)?;
         self.fire.sync(world, host, dt)
     }
 }
 
 // Fit the worn rod to the moving leaf at bake time. The top and the short
 // travel through each keeper are polished, with green oxide in the pits.
-fn garden_bolt(gate: &mut Mesh, iron: Color, brass: Color) -> EngineResult<()> {
-    let grip = HANDLE[0] - GATE[0];
-    let keepers = [-WIDTH * 0.5 + 0.12, -1.34, -0.54];
+fn garden_bolt(
+    grip: f32,
+    width: f32,
+    gate: &mut Mesh,
+    iron: Color,
+    brass: Color,
+) -> EngineResult<()> {
+    let keepers = [-width * 0.5 + 0.12, -1.34, -0.54];
     let axis = |x| Vec3::new(x, -0.59, 0.154);
     let mut previous = Vec::with_capacity(16);
     for i in 0..=48 {
-        let x = -WIDTH * 0.5 + (WIDTH * 0.5 - 0.32) * i as f32 / 48.;
+        let x = -width * 0.5 + (width * 0.5 - 0.32) * i as f32 / 48.;
         let rubbed = keepers.iter().any(|k| (x - k).abs() < 0.105);
         let mut ring = Vec::with_capacity(16);
         for j in 0..16 {
@@ -234,45 +318,92 @@ fn garden_bolt(gate: &mut Mesh, iron: Color, brass: Color) -> EngineResult<()> {
     )
 }
 
-fn joinery(s: Site, stone: &mut stone::Stone) -> EngineResult<Joinery> {
-    let bronze = rgb(202, 169, 99);
-    let iron = rgb(68, 77, 75);
-    // Narrow uprights, pointed tracery and an unmistakable horizontal bolt
-    // on the garden face. The opposite face offers no interaction.
-    let mut gate = Mesh::new();
-    for i in -10i32..=10 {
-        let x = i as f32 * (WIDTH - 0.18) / 20.;
-        gate.add_box([x, 0., 0.], [0.051, HEIGHT, 0.07], iron)?;
-        if i.abs() < 10 {
-            for dir in [-1., 1.] {
-                beam(
-                    &mut gate,
-                    Vec3::new(x, 0.68, 0.),
-                    Vec3::new(x + dir * 0.29, 1.31, 0.),
-                    0.04,
-                    iron,
+impl Return {
+    fn leaf(&self, s: Site) -> EngineResult<Part> {
+        let bronze = rgb(202, 169, 99);
+        let iron = rgb(68, 77, 75);
+        // Narrow uprights, pointed tracery and an unmistakable horizontal bolt
+        // on the garden face. The opposite face offers no interaction.
+        let mut gate = Mesh::new();
+        for i in -10i32..=10 {
+            let x = i as f32 * (self.width - 0.18) / 20.;
+            gate.add_box([x, 0., 0.], [0.051, HEIGHT, 0.07], iron)?;
+            if i.abs() < 10 {
+                for dir in [-1., 1.] {
+                    beam(
+                        &mut gate,
+                        Vec3::new(x, 0.68, 0.),
+                        Vec3::new(x + dir * self.width / 20., 1.31, 0.),
+                        0.04,
+                        iron,
+                    )?;
+                }
+            }
+            for y in [-1.4, -0.6, 0.65, 1.47] {
+                let patina = ((i * 7).rem_euclid(11) as f32) * 0.045;
+                gate.add_box(
+                    [x, y, 0.],
+                    [0.095, 0.09, 0.16],
+                    bronze.lerp(rgb(58, 121, 99), patina),
                 )?;
+                gate.add_box([x, y, 0.084], [0.026, 0.026, 0.02], iron)?;
             }
         }
         for y in [-1.4, -0.6, 0.65, 1.47] {
-            let patina = ((i * 7).rem_euclid(11) as f32) * 0.045;
-            gate.add_box(
-                [x, y, 0.],
-                [0.095, 0.09, 0.16],
-                bronze.lerp(rgb(58, 121, 99), patina),
+            gate.add_box([0., y, 0.], [self.width, 0.08, 0.11], iron)?;
+        }
+        garden_bolt(
+            self.handle()[0] - self.at[0],
+            self.width,
+            &mut gate,
+            iron,
+            bronze,
+        )?;
+        gate.set_surface_material(SurfaceMaterial {
+            roughness: 0.39,
+            metallic: 0.65,
+            ..SurfaceMaterial::METAL
+        });
+        Ok(leaf(s, self.id, self.at, self.width, gate))
+    }
+}
+
+// Pale old glass in a copper cage. The party can see the flowers change
+// through the locked door without attracting Corvus from the arcade.
+fn glass_door(s: Site) -> EngineResult<Part> {
+    let mut m = Mesh::new();
+    let metal = rgb(90, 119, 99);
+    for i in -3..=3 {
+        let u = i as f32 * GLASS_WIDTH / 6.;
+        m.add_box([u, 0., 0.], [0.06, HEIGHT, 0.07], metal)?;
+        if i < 3 {
+            m.add_box(
+                [u + 0.25, 0., 0.],
+                [0.47, HEIGHT, 0.016],
+                rgb(146, 195, 170).with_alpha(0.16),
             )?;
-            gate.add_box([x, y, 0.084], [0.026, 0.026, 0.02], iron)?;
         }
     }
-    for y in [-1.4, -0.6, 0.65, 1.47] {
-        gate.add_box([0., y, 0.], [WIDTH, 0.08, 0.11], iron)?;
+    for y in [-1.6, -0.65, 0.7, 1.6] {
+        m.add_box([0., y, 0.], [GLASS_WIDTH, 0.085, 0.10], metal)?;
     }
-    garden_bolt(&mut gate, iron, bronze)?;
-    gate.set_surface_material(SurfaceMaterial {
-        roughness: 0.39,
-        metallic: 0.65,
-        ..SurfaceMaterial::METAL
-    });
+    let gold = rgb(211, 148, 69);
+    for i in 0..24 {
+        let at = |n: i32| {
+            let (sn, cs) = (n as f32 * std::f32::consts::TAU / 24.).sin_cos();
+            Vec3::new(sn * 0.43, cs * 0.43, -0.085)
+        };
+        beam(&mut m, at(i), at(i + 1), 0.054, gold)?;
+        if i % 3 == 0 {
+            beam(&mut m, at(i), Vec3::new(0., 0., -0.085), 0.032, gold)?;
+        }
+    }
+    Ok(leaf(s, DOOR, GLASS_GATE, GLASS_WIDTH, m))
+}
+
+fn joinery(s: Site, stone: &mut stone::Stone) -> EngineResult<Joinery> {
+    let bronze = rgb(202, 169, 99);
+    let iron = rgb(68,77,75);
     let mut desk = Mesh::new();
     let oak = rgb(88, 50, 33);
     for x in [-0.29, 0.29] {
@@ -314,15 +445,11 @@ fn joinery(s: Site, stone: &mut stone::Stone) -> EngineResult<Joinery> {
     ] {
         stone.solids.push((s.place(u, half.y, v, 0.), half));
     }
-    Ok(Joinery(vec![Part {
-        id: BOLT,
-        mesh: gate.prepare(),
-        poses: s.gate(),
-        half: Some(gate_half()),
-    }]))
-}
-fn gate_half() -> Vec3 {
-    Vec3::new(WIDTH / 2., HEIGHT / 2., Mechanism::HALF_DEPTH)
+    let mut parts = vec![glass_door(s)?];
+    for gate in RETURNS {
+        parts.push(gate.leaf(s)?);
+    }
+    Ok(Joinery(parts))
 }
 #[cfg(test)]
 mod tests {
@@ -350,8 +477,12 @@ mod tests {
                 assert!(!code.contains(bypass), "layout or latch bypass {bypass}");
             }
         }
-        assert!(gate_half().x * 2. == WIDTH && gate_half().z == Mechanism::HALF_DEPTH);
-        assert!(HANDLE[1] > GATE[1] && (HANDLE[0] - GATE[0]).abs() < WIDTH / 2.);
+        for gate in RETURNS {
+            let at = gate.handle();
+            assert!(at[1] > gate.at[1] && (at[0] - gate.at[0]).abs() < gate.width / 2.);
+        }
+        let bloom = include_str!("veyn/bloom.rs");
+        assert!(bloom.contains("host.hazard_phase(") && !bloom.contains("host.tick("));
     }
 
     #[test]
@@ -369,7 +500,7 @@ mod tests {
         let looks = CreatureLooks::load(&data.join("looks/creatures.json")).unwrap();
         let file = EncountersFile::load(&data.join("encounters.json")).unwrap();
         let camps = rules.patrol(&file, r, &looks).unwrap();
-        assert_eq!(camps.len(), 1);
+        assert_eq!(camps.len(), 2);
         let dog = &camps[0];
         let path: Vec<_> = dog
             .patrol
@@ -421,6 +552,18 @@ mod tests {
         assert!(!rules
             .cover
             .blocks(s.point(0., 1.6, 3.), s.point(8., 3., 32.)));
+        let entry = s.feet([0.5, 31.55]);
+        h.put_player(who, entry, s.yaw());
+        assert_eq!(h.near_mechanism(who), Some(DOOR));
+        h.apply_intent(who, Intent::Interact(DOOR.into()));
+        assert!(!h.mechanism_open(DOOR));
+        h.put_player(who, s.feet([-8., 32.]), s.yaw());
+        h.apply_intent(who, Intent::Interact(STORE.into()));
+        assert!(!h.mechanism_open(STORE));
+        for g in [GLASS_GATE, HERB_GATE] {
+            let [x, z] = s.0.world(g);
+            assert!(shut.blocked(x, z));
+        }
         let mut world = World::new();
         // Road profile sampled in half-metre slices. Inside, use only
         // the actual paving, piers, ceiling, props and moving gate.
@@ -515,5 +658,12 @@ mod tests {
         rules.install(&mut again).unwrap();
         assert!(again.mechanism_open(BOLT) && again.mechanism_open(BOOK));
         assert!(!map(&again).blocked(gx, gz));
+        for id in [DOOR, SEAL, STORE] {
+            assert!(again.mechanism_open(id));
+        }
+        for g in [GLASS_GATE, HERB_GATE] {
+            let [x, z] = s.0.world(g);
+            assert!(!map(&again).blocked(x, z));
+        }
     }
 }

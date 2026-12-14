@@ -260,7 +260,7 @@ impl Walk {
             self.done = true;
             world.check(
                 if self.abbey.is_some() {
-                    "clear the sun, open the garden, read the ledger and return to Blight Road"
+                    "cross the yard, read the ledger, find the dispensary seal and return via the herb store"
                 } else if self.feast {
                     "take the seal, descend to the pantry and return by the kitchen bars"
                 } else {
