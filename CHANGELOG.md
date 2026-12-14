@@ -2,6 +2,12 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.395 (2026-12-14)
+
+- The last two abilities that said "Not in the game yet" now work. Every class ability is now in the game.
+- Racial Illusion & Alliance (Enchanter, level 34): pick a people from a menu. For an hour you look like a plain member of that people, on your screen and on your friends' screens in co-op. Every faction sees you as that people, and the alliance lifts a poor standing, though not past Indifferent on its own. It fades when the status ends.
+- Conjure Armaments (Magician, level 14): conjures an Uncommon Magic/Silver weapon of their own fighting style, at the Magician's level, into the bags of the party member you target (or your own). It hurts spectral undead. It cannot be sold, banked or traded, and it fades when its holder leaves the world. The Quivers and Modulation Rods from the bible are not in yet, because the game has no ammunition or usable consumables.
+
 ## 0.394 (2026-12-14)
 
 - Random loot that drops for your class now leans to your class's stats. A warrior's plate chest mostly rolls strength, attack and defence affixes instead of mana or spell power. Off-class affixes still turn up, at about a sixth of their usual chance (`loot.json` `class_affix_floor`).
