@@ -2964,7 +2964,7 @@ fn prepare_play(
 
     let mut body: Option<EntityId> = None;
     let mut mob_bodies: BTreeMap<UnitId, MobBody> = BTreeMap::new();
-    let mut pets = pets::Pets::default();
+    let mut pets = pets::Pets::load(&root().join("../data/looks/summons.json"))?;
     // Whether the first mob off the land was reported (verify runs).
     let mut mob_gap_told = false;
     // Bodies whose skeleton has no head joint (no look-at for them).

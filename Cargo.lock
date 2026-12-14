@@ -788,6 +788,14 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0e9c71c2167ca323c882b99918929403426e2373ea17242ff5653e0d5e1058be"
 
 [[package]]
+name = "elementals"
+version = "0.1.0"
+dependencies = [
+ "engine",
+ "solvane_game",
+]
+
+[[package]]
 name = "emath"
 version = "0.32.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -822,7 +830,7 @@ dependencies = [
 [[package]]
 name = "engine"
 version = "0.330.0"
-source = "git+https://github.com/ArndRosemeier/Engine?rev=3c71e16339c26fd8442b506ea3d64bf69f67745e#3c71e16339c26fd8442b506ea3d64bf69f67745e"
+source = "git+https://github.com/ArndRosemeier/Engine?rev=293b6095471886338927acade5ed9a0ffcaf87f0#293b6095471886338927acade5ed9a0ffcaf87f0"
 dependencies = [
  "ash",
  "bytemuck",
@@ -3988,7 +3996,7 @@ checksum = "a28ac98ddc8b9274cb41bb4d9d4d5c425b6020c50c46f25559911905610b4a88"
 [[package]]
 name = "wgpu"
 version = "25.0.2"
-source = "git+https://github.com/ArndRosemeier/Engine?rev=3c71e16339c26fd8442b506ea3d64bf69f67745e#3c71e16339c26fd8442b506ea3d64bf69f67745e"
+source = "git+https://github.com/ArndRosemeier/Engine?rev=293b6095471886338927acade5ed9a0ffcaf87f0#293b6095471886338927acade5ed9a0ffcaf87f0"
 dependencies = [
  "arrayvec",
  "bitflags 2.13.2",
@@ -4015,7 +4023,7 @@ dependencies = [
 [[package]]
 name = "wgpu-core"
 version = "25.0.2"
-source = "git+https://github.com/ArndRosemeier/Engine?rev=3c71e16339c26fd8442b506ea3d64bf69f67745e#3c71e16339c26fd8442b506ea3d64bf69f67745e"
+source = "git+https://github.com/ArndRosemeier/Engine?rev=293b6095471886338927acade5ed9a0ffcaf87f0#293b6095471886338927acade5ed9a0ffcaf87f0"
 dependencies = [
  "arrayvec",
  "bit-set",

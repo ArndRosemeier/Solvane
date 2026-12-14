@@ -13,9 +13,9 @@ outputs to the project.
 | --- | --- | --- |
 | `creature_mirror_thrall.glb` | mirror_thrall | Original procedural mirror and five clips. See below. |
 | `creature_earth_elemental.glb` | earth_elemental (summon) | AssetGenerator #269, built 2026-12-12 |
-| `creature_fire_elemental.glb` | fire_elemental (summon) | AssetGenerator #269, built 2026-12-12 |
-| `creature_air_elemental.glb` | air_elemental (summon) | AssetGenerator #269, built 2026-12-12 |
-| `creature_water_elemental.glb` | water_elemental (summon) | AssetGenerator #269, built 2026-12-12 |
+| `creature_kiln_spark.glb` | kiln_spark (was the fire elemental summon, which is now a body of its element: `data/looks/summons.json`) | AssetGenerator #269 (`creature_fire_elemental`), built 2026-12-12 |
+| `creature_vault_gale.glb` | vault_gale (was the air elemental summon, which is now a body of its element: `data/looks/summons.json`) | AssetGenerator #269 (`creature_air_elemental`), built 2026-12-12 |
+| `creature_meltwater_shade.glb` | meltwater_shade (was the water elemental summon, which is now a body of its element: `data/looks/summons.json`) | AssetGenerator #269 (`creature_water_elemental`), built 2026-12-12 |
 | `creature_redjaw_gnoll.glb`, `creature_redjaw_gnoll_ashpelt.glb` | redjaw_scout | AssetGenerator 2026-12-06 |
 | `creature_redjaw_pup.glb` | redjaw_pup | AssetGenerator 2026-12-06 |
 | `creature_redjaw_shaman.glb` | redjaw_bone_cackler | AssetGenerator 2026-12-06 |

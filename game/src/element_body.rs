@@ -1,0 +1,1040 @@
+//! Bodies made of their element: the fire, air and water summons.
+//!
+//! None of them has legs or plays a clip. Each rises out of its element on
+//! the ground (a burning column, a thin funnel of wind, a churning pool) and
+//! glides where the game moves it. Its spine, head and arms are a small
+//! figure of springs ([`Figure`]) chasing a pose that wanders by noise at
+//! unrelated rates, so the motion never repeats: it leans into its travel,
+//! overshoots when it stops, its arms trail and flail, a strike flings one
+//! arm at the foe. The figure's joints carry the element:
+//! - fire: Engine effect volumes of flame round a white-hot core, smoke and
+//!   haze above, a flickering light and rising embers;
+//! - air: cloud and dust volumes spun by a turning flow, a faint lightning
+//!   core, leaves caught in a vortex round it;
+//! - water: one Engine liquid shape of blobs on the joints, foam and spray
+//!   at its base, drops falling from its arms.
+//!
+//! Looks (colours, sizes) are data: `data/looks/summons.json`.
+
+use engine::prelude::*;
+use serde::Deserialize;
+use std::collections::BTreeMap;
+use std::f32::consts::PI;
+
+/// Bodies are drawn while this close to the camera (metres).
+pub const NEAR_M: f32 = 140.0;
+/// Seconds to rise when it comes; seconds to fall apart when it dies.
+pub const RISE_S: f32 = 0.9;
+pub const FALL_S: f32 = 1.8;
+
+#[derive(Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum Element {
+    Fire,
+    Air,
+    Water,
+}
+
+impl BodyLook {
+    /// "fire", "air" or "water".
+    pub fn element_name(&self) -> &'static str {
+        match self.element {
+            Element::Fire => "fire",
+            Element::Air => "air",
+            Element::Water => "water",
+        }
+    }
+}
+
+/// How one element body looks (`summons.json` `bodies`). Colours are sRGB.
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct BodyLook {
+    pub element: Element,
+    /// Standing height at caster level 1 (metres).
+    pub height_m: f32,
+    // Fire.
+    #[serde(default)]
+    pub flame: [u8; 3],
+    #[serde(default)]
+    pub heat: f32,
+    #[serde(default)]
+    pub smoke: [u8; 3],
+    #[serde(default)]
+    pub light: [u8; 3],
+    #[serde(default)]
+    pub light_intensity: f32,
+    #[serde(default)]
+    pub light_range_m: f32,
+    #[serde(default)]
+    pub embers: [u8; 3],
+    // Air.
+    #[serde(default)]
+    pub cloud: [u8; 3],
+    #[serde(default)]
+    pub shade: [u8; 3],
+    #[serde(default)]
+    pub dust: [u8; 3],
+    #[serde(default)]
+    pub debris: [u8; 3],
+    // Water.
+    #[serde(default)]
+    pub water: [u8; 3],
+    #[serde(default)]
+    pub absorption: [f32; 3],
+    #[serde(default)]
+    pub foam: f32,
+    #[serde(default)]
+    pub spray: [u8; 3],
+    #[serde(default)]
+    pub drops: [u8; 3],
+    // All: the core's light and the eyes.
+    #[serde(default)]
+    pub core: [u8; 3],
+    #[serde(default)]
+    pub core_heat: f32,
+    pub eyes: [u8; 3],
+    pub eyes_heat: f32,
+}
+
+#[derive(Deserialize, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct Summons {
+    #[allow(dead_code)]
+    note: String,
+    /// How a summon grows with its caster's level.
+    pub size: SummonSize,
+    /// The bodies made of their element, by `figure` name.
+    pub bodies: BTreeMap<String, BodyLook>,
+}
+
+/// A summon's scale at caster level 1 and at level 50; a straight line
+/// between, and on past 50.
+#[derive(Deserialize, Clone, Copy, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct SummonSize {
+    pub level_1: f32,
+    pub level_50: f32,
+}
+
+impl SummonSize {
+    pub fn at(&self, level: u32) -> f32 {
+        let k = (level.max(1) - 1) as f32 / 49.0;
+        self.level_1 + (self.level_50 - self.level_1) * k
+    }
+}
+
+impl Summons {
+    pub fn load(path: &std::path::Path) -> EngineResult<Self> {
+        let text = std::fs::read_to_string(path).map_err(|e| {
+            EngineError::InvalidValue(format!("cannot read {}: {e}", path.display()))
+        })?;
+        serde_json::from_str(&text)
+            .map_err(|e| EngineError::InvalidValue(format!("{}: {e}", path.display())))
+    }
+}
+
+fn col(c: [u8; 3]) -> Color {
+    rgb(c[0], c[1], c[2])
+}
+
+// ---- Noise that never repeats ----
+
+fn hash01(seed: u32, i: i32) -> f32 {
+    engine::rng::hash2i(seed, i, 0x5bd1) as f32 / u32::MAX as f32
+}
+
+/// Smooth value noise in -1..1 along `t`.
+fn value(seed: u32, t: f32) -> f32 {
+    let i = t.floor();
+    let f = t - i;
+    let u = f * f * (3.0 - 2.0 * f);
+    let a = hash01(seed, i as i32);
+    let b = hash01(seed, i as i32 + 1);
+    (a + (b - a) * u) * 2.0 - 1.0
+}
+
+/// Three octaves at unrelated rates: wanders without a period.
+fn wander(seed: u32, t: f32) -> f32 {
+    value(seed, t) * 0.62
+        + value(seed ^ 0x9e37, t * 2.137 + 11.3) * 0.27
+        + value(seed ^ 0x85eb, t * 4.611 + 37.9) * 0.11
+}
+
+fn wander3(seed: u32, t: f32) -> Vec3 {
+    Vec3::new(
+        wander(seed, t),
+        wander(seed.wrapping_add(101), t * 1.07 + 3.1),
+        wander(seed.wrapping_add(202), t * 0.93 + 7.7),
+    )
+}
+
+// ---- The figure ----
+
+/// A point that chases a target like a weight on a spring.
+#[derive(Default, Clone, Copy)]
+struct Spring {
+    p: Vec3,
+    v: Vec3,
+    ready: bool,
+}
+
+impl Spring {
+    fn step(&mut self, target: Vec3, k: f32, damp: f32, dt: f32) -> Vec3 {
+        if !self.ready || target.distance_squared(self.p) > 100.0 {
+            *self = Spring {
+                p: target,
+                v: Vec3::ZERO,
+                ready: true,
+            };
+        }
+        let n = (dt / (1.0 / 120.0)).ceil().clamp(1.0, 8.0) as usize;
+        let h = dt / n as f32;
+        for _ in 0..n {
+            let a = (target - self.p) * k - self.v * damp;
+            self.v += a * h;
+            self.p += self.v * h;
+        }
+        self.p
+    }
+}
+
+/// Where the body's parts are this frame (world space).
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Pose {
+    pub base: Vec3,
+    pub waist: Vec3,
+    pub chest: Vec3,
+    pub head: Vec3,
+    pub shoulder: [Vec3; 2],
+    pub elbow: [Vec3; 2],
+    pub hand: [Vec3; 2],
+    /// Height of the body now (metres): risen, scaled, collapsing.
+    pub height: f32,
+    /// Its facing (unit, flat) and its right.
+    pub forward: Vec3,
+    pub right: Vec3,
+    /// Its velocity over the ground (m/s).
+    pub velocity: Vec3,
+    /// 0 standing, 1 fallen apart.
+    pub collapse: f32,
+}
+
+/// What the game tells a body each frame.
+pub struct Drive {
+    pub feet: Vec3,
+    pub yaw_deg: f32,
+    /// Size factor (grows with the caster's level).
+    pub size: f32,
+    pub alive: bool,
+    /// Seconds since its last strike began, while one plays.
+    pub strike_s: Option<f32>,
+    /// How long a strike takes to land (s).
+    pub hit_s: f32,
+    pub time: f32,
+    pub dt: f32,
+    pub seed: u32,
+}
+
+#[derive(Default)]
+struct Figure {
+    chest: Spring,
+    head: Spring,
+    hands: [Spring; 2],
+    elbows: [Spring; 2],
+    last_feet: Option<Vec3>,
+    velocity: Vec3,
+    /// Which arm the current strike uses (changes per strike).
+    striking: usize,
+    strike_seen: bool,
+    strikes: u32,
+}
+
+impl Figure {
+    fn pose(&mut self, d: &Drive, height: f32, collapse: f32) -> Pose {
+        let s = d.seed.wrapping_mul(97);
+        let t = d.time;
+        let dt = d.dt.max(1e-4);
+        if let Some(last) = self.last_feet {
+            let v = (d.feet - last) / dt;
+            let v = Vec3::new(v.x, 0.0, v.z);
+            let v = if v.length() > 20.0 { Vec3::ZERO } else { v };
+            self.velocity += (v - self.velocity) * (1.0 - (-6.0 * dt).exp());
+        }
+        self.last_feet = Some(d.feet);
+        let yaw = d.yaw_deg.to_radians();
+        let fwd = Vec3::new(yaw.sin(), 0.0, yaw.cos());
+        let right = Vec3::new(fwd.z, 0.0, -fwd.x);
+        let up = Vec3::Y;
+        let h = height;
+        // Local offsets (right, up, forward) to world.
+        let at = |o: Vec3| d.feet + right * o.x + up * o.y + fwd * o.z;
+        // A strike: wind up, fling, recover. Alternate arms, sometimes both.
+        let strike = d.strike_s.map(|st| {
+            if !self.strike_seen {
+                self.strike_seen = true;
+                self.strikes = self.strikes.wrapping_add(1);
+                self.striking = (hash01(s ^ self.strikes, 3) * 2.0) as usize % 2;
+            }
+            let total = (d.hit_s * 2.2).max(0.4);
+            (st / total).clamp(0.0, 1.0)
+        });
+        if strike.is_none() {
+            self.strike_seen = false;
+        }
+        let k = strike.unwrap_or(0.0);
+        let hit = d.hit_s / (d.hit_s * 2.2).max(0.4);
+        // Pulled back before the blow, thrown out at it, eased home after.
+        let fling = if k <= 0.0 {
+            0.0
+        } else if k < hit {
+            -0.35 * (k / hit * PI).sin()
+        } else {
+            ((k - hit) / (1.0 - hit) * PI).sin().max(0.0) + if k < hit + 0.08 { 0.6 } else { 0.0 }
+        }
+        .clamp(-0.4, 1.0);
+        let lunge = fling.max(0.0);
+        // Leaning into its travel; restless all the time.
+        let vl = Vec3::new(self.velocity.dot(right), 0.0, self.velocity.dot(fwd));
+        let lean = (vl * 0.07).clamp(Vec3::splat(-0.3), Vec3::splat(0.3));
+        let unrest = 1.0 + 0.6 * (wander(s ^ 7, t * 0.11) * 0.5 + 0.5);
+        let chest_t = at(Vec3::new(
+            wander(s, t * 0.37) * 0.07 * h * unrest + lean.x * h,
+            0.70 * h + wander(s + 1, t * 0.53) * 0.035 * h,
+            wander(s + 2, t * 0.31) * 0.06 * h * unrest + lean.z * h + lunge * 0.14 * h,
+        ));
+        let chest = self.chest.step(chest_t, 34.0, 7.5, dt);
+        let head_t = chest
+            + up * (0.2 * h)
+            + right * (wander(s + 3, t * 0.61) * 0.05 * h)
+            + fwd * (0.04 * h + wander(s + 4, t * 0.47) * 0.035 * h + lunge * 0.06 * h);
+        let head = self.head.step(head_t, 52.0, 8.0, dt);
+        let waist = d.feet.lerp(chest, 0.55)
+            + right * (wander(s + 5, t * 0.43) * 0.05 * h)
+            + fwd * (wander(s + 6, t * 0.39) * 0.04 * h);
+        let mut shoulder = [Vec3::ZERO; 2];
+        let mut elbow = [Vec3::ZERO; 2];
+        let mut hand = [Vec3::ZERO; 2];
+        for (i, side) in [-1.0f32, 1.0].into_iter().enumerate() {
+            shoulder[i] = chest + right * (side * 0.19 * h) + up * (0.06 * h);
+            let w = wander3(s + 20 + i as u32 * 13, t * (0.55 + 0.17 * i as f32));
+            let rest = shoulder[i]
+                + right * (side * (0.16 + w.x.abs() * 0.12) * h)
+                + up * ((-0.34 + w.y * 0.16) * h)
+                + fwd * ((0.08 + w.z * 0.14) * h)
+                // Trailing behind when it moves.
+                - self.velocity * 0.05 * h;
+            let mut target = rest;
+            if strike.is_some() && i == self.striking {
+                let reach = shoulder[i] + fwd * (0.78 * h) + up * (0.04 * h);
+                let back = shoulder[i] - fwd * (0.18 * h) + up * (0.12 * h);
+                target = if fling < 0.0 {
+                    rest.lerp(back, -fling / 0.4)
+                } else {
+                    rest.lerp(reach, fling)
+                };
+            }
+            // Arms are loose: a soft spring that overshoots and flails.
+            let (k_hand, damp) = if strike.is_some() && i == self.striking {
+                (90.0, 9.0)
+            } else {
+                (22.0, 4.2)
+            };
+            hand[i] = self.hands[i].step(target, k_hand, damp, dt);
+            let mid = shoulder[i].lerp(hand[i], 0.5)
+                + right * (side * 0.07 * h)
+                - up * (0.04 * h)
+                + wander3(s + 40 + i as u32, t * 0.8) * 0.03 * h;
+            elbow[i] = self.elbows[i].step(mid, 60.0, 9.0, dt);
+        }
+        // Falling apart: down and out.
+        let c = collapse;
+        let squash = |p: Vec3| {
+            let o = p - d.feet;
+            let flat = Vec3::new(o.x, 0.0, o.z) * (1.0 + c * 0.7);
+            d.feet + flat + up * (o.y * (1.0 - c * 0.88))
+        };
+        Pose {
+            base: d.feet,
+            waist: squash(waist),
+            chest: squash(chest),
+            head: squash(head),
+            shoulder: shoulder.map(squash),
+            elbow: elbow.map(squash),
+            hand: hand.map(squash),
+            height: h * (1.0 - c * 0.88),
+            forward: fwd,
+            right,
+            velocity: self.velocity,
+            collapse: c,
+        }
+    }
+}
+
+// ---- Drawing ----
+
+/// A capsule volume from `back` (radius `r_back`) to `front` (`r_front`).
+fn span(base: FxVolume, back: Vec3, front: Vec3, r_back: f32, r_front: f32) -> FxVolume {
+    let axis = front - back;
+    let len = axis.length();
+    let r_front = r_front.max(0.01);
+    FxVolume {
+        center: (back + front) * 0.5,
+        radius: r_front,
+        axis: if len > 1e-4 { axis / len } else { Vec3::Y },
+        half_length: len * 0.5,
+        taper: (r_back / r_front).clamp(0.05, 4.0),
+        ..base
+    }
+}
+
+fn ball(base: FxVolume, at: Vec3, r: f32) -> FxVolume {
+    FxVolume {
+        center: at,
+        radius: r.max(0.01),
+        half_length: 0.0,
+        axis: Vec3::Y,
+        taper: 1.0,
+        ..base
+    }
+}
+
+/// The volumes, liquid, light and particles of one body.
+#[derive(Default)]
+pub struct ElementBody {
+    figure: Figure,
+    volumes: Vec<FxVolumeId>,
+    liquid: Option<FxLiquidId>,
+    lamp: Option<engine::lamps::LampId>,
+    emitters: Vec<EmitterId>,
+    /// 0 gone, 1 fully risen.
+    rise: f32,
+    /// 0 standing, 1 fallen apart.
+    fall: f32,
+    pose: Option<Pose>,
+}
+
+impl ElementBody {
+    /// The last pose drawn (for labels and effects).
+    pub fn pose(&self) -> Option<&Pose> {
+        self.pose.as_ref()
+    }
+
+    /// Moves and redraws the body. A body far from the camera is taken out
+    /// (it rises again when it comes near).
+    pub fn update(&mut self, world: &mut World, look: &BodyLook, d: &Drive) -> EngineResult<()> {
+        let near = world.camera().eye().distance(d.feet) < NEAR_M;
+        if d.alive {
+            self.rise = (self.rise + d.dt / RISE_S).min(1.0);
+            self.fall = 0.0;
+        } else {
+            self.fall = (self.fall + d.dt / FALL_S).min(1.0);
+        }
+        if !near || self.fall >= 1.0 {
+            self.remove(world);
+            if !near {
+                self.rise = 0.0;
+            }
+            return Ok(());
+        }
+        let rise = engine::rng::smoothstep(0.0, 1.0, self.rise);
+        let collapse = (1.0 - rise).max(engine::rng::smoothstep(0.0, 1.0, self.fall));
+        let height = look.height_m * d.size;
+        let pose = self.figure.pose(d, height, collapse);
+        let fade = (1.0 - self.fall).clamp(0.0, 1.0) * rise.max(0.15);
+        let mut vols = Vec::new();
+        match look.element {
+            Element::Fire => fire(&mut vols, look, &pose, d, fade),
+            Element::Air => air(&mut vols, look, &pose, d, fade),
+            Element::Water => water_mist(&mut vols, look, &pose, d, fade),
+        }
+        eyes(&mut vols, look, &pose, d, fade);
+        self.set_volumes(world, &vols, d.seed)?;
+        if look.element == Element::Water {
+            let liquid = water(look, &pose, d, fade);
+            match self.liquid.and_then(|id| world.fx_liquids_mut().get_mut(id)) {
+                Some(l) => *l = liquid,
+                None => self.liquid = Some(world.fx_liquids_mut().spawn(liquid)?),
+            }
+        }
+        self.light(world, look, &pose, d, fade)?;
+        self.particles(world, look, &pose, d)?;
+        self.pose = Some(pose);
+        Ok(())
+    }
+
+    fn set_volumes(&mut self, world: &mut World, vols: &[FxVolume], seed: u32) -> EngineResult<()> {
+        while self.volumes.len() > vols.len() {
+            let id = self.volumes.pop().expect("longer");
+            world.fx_volumes_mut().remove(id);
+        }
+        for (i, v) in vols.iter().enumerate() {
+            let v = FxVolume {
+                seed: seed.wrapping_mul(31).wrapping_add(i as u32),
+                ..*v
+            };
+            match self.volumes.get(i) {
+                Some(id) => {
+                    if let Some(slot) = world.fx_volumes_mut().get_mut(*id) {
+                        *slot = v;
+                    }
+                }
+                None => self.volumes.push(world.fx_volumes_mut().spawn(v)?),
+            }
+        }
+        Ok(())
+    }
+
+    fn light(
+        &mut self,
+        world: &mut World,
+        look: &BodyLook,
+        pose: &Pose,
+        d: &Drive,
+        fade: f32,
+    ) -> EngineResult<()> {
+        if look.light_intensity <= 0.0 {
+            return Ok(());
+        }
+        // A fire's light breathes with its flames, never on a beat.
+        let flicker = 0.78 + 0.22 * wander(d.seed ^ 0x51, d.time * 3.1);
+        let lamp = Lamp::point(
+            pose.chest,
+            col(look.light),
+            look.light_intensity * d.size * flicker * fade,
+            look.light_range_m * d.size.sqrt(),
+        );
+        match self.lamp {
+            Some(id) => world.set_lamp(id, lamp)?,
+            None => self.lamp = Some(world.add_lamp(lamp)?),
+        }
+        Ok(())
+    }
+
+    fn particles(
+        &mut self,
+        world: &mut World,
+        look: &BodyLook,
+        pose: &Pose,
+        d: &Drive,
+    ) -> EngineResult<()> {
+        if !d.alive {
+            if !self.emitters.is_empty() {
+                world.particles_mut().stop_all(&self.emitters);
+                self.emitters.clear();
+            }
+            return Ok(());
+        }
+        if self.emitters.is_empty() {
+            let h = pose.height.max(0.5);
+            let seed = d.seed.wrapping_mul(13);
+            let e = match look.element {
+                Element::Fire => vec![ParticleEmitter::new(pose.chest)
+                    .with_silhouette(ParticleSilhouette::Animated(
+                        engine::particles::ParticleMask::Cinder,
+                    ))
+                    .with_blend(ParticleBlend::Additive)
+                    .with_shape(ParticleShape::Sphere)
+                    .with_spread(Vec3::new(0.25, 0.4, 0.25) * h)
+                    .with_velocity(Vec3::Y * 1.4)
+                    .with_velocity_jitter(Vec3::new(0.6, 0.5, 0.6))
+                    .with_turbulence(1.2)
+                    .with_drag(0.6)
+                    .with_lifetime(1.8)
+                    .with_rate(26.0 * d.size)
+                    .with_size(0.035)
+                    .with_size_variation(0.6)
+                    .with_color(col(look.embers))
+                    .with_emissive_intensity(6.0)
+                    .with_size_over_life(SizeOverLife::Shrink)
+                    .with_seed(seed)],
+                Element::Air => vec![ParticleEmitter::new(pose.base)
+                    .with_silhouette(ParticleSilhouette::Animated(
+                        engine::particles::ParticleMask::Leaf,
+                    ))
+                    .with_blend(ParticleBlend::Alpha)
+                    .with_shape(ParticleShape::Ring)
+                    .with_spread(Vec3::new(0.55, 0.3, 0.55) * h)
+                    .with_velocity(Vec3::Y * 1.2)
+                    .with_velocity_jitter(Vec3::new(0.8, 0.6, 0.8))
+                    .with_force(ParticleForce::Vortex {
+                        axis: Vec3::Y,
+                        strength: 7.0,
+                    })
+                    .with_turbulence(1.5)
+                    .with_lifetime(2.6)
+                    .with_rate(16.0 * d.size)
+                    .with_size(0.06)
+                    .with_size_variation(0.5)
+                    .with_spin(4.0)
+                    .with_lighting(1.0)
+                    .with_color(col(look.debris))
+                    .with_size_over_life(SizeOverLife::FadeInOut)
+                    .with_seed(seed)],
+                Element::Water => vec![ParticleEmitter::new(pose.chest)
+                    .with_silhouette(ParticleSilhouette::Animated(
+                        engine::particles::ParticleMask::Droplet,
+                    ))
+                    .with_blend(ParticleBlend::Alpha)
+                    .with_shape(ParticleShape::Sphere)
+                    .with_spread(Vec3::new(0.35, 0.3, 0.35) * h)
+                    .with_velocity(Vec3::Y * 0.6)
+                    .with_velocity_jitter(Vec3::new(0.9, 0.7, 0.9))
+                    .with_acceleration(Vec3::Y * -9.0)
+                    .with_lifetime(1.1)
+                    .with_rate(30.0 * d.size)
+                    .with_size(0.03)
+                    .with_size_variation(0.5)
+                    .with_lighting(1.0)
+                    .with_color(col(look.drops))
+                    .with_velocity_stretch(0.6)
+                    .with_seed(seed)],
+            };
+            for e in e {
+                self.emitters.push(world.particles_mut().start(e)?);
+            }
+        }
+        // Embers and drops come off a different part of the body each
+        // moment; leaves circle its base.
+        let pick = wander(d.seed ^ 0x77, d.time * 1.7);
+        let from = match look.element {
+            Element::Air => pose.base + Vec3::Y * pose.height * 0.25,
+            _ if pick > 0.35 => pose.hand[0],
+            _ if pick < -0.35 => pose.hand[1],
+            _ => pose.chest,
+        };
+        for &id in &self.emitters {
+            world.particles_mut().set_emitter_position(id, from)?;
+        }
+        Ok(())
+    }
+
+    /// Takes everything out of the world.
+    pub fn remove(&mut self, world: &mut World) {
+        for id in self.volumes.drain(..) {
+            world.fx_volumes_mut().remove(id);
+        }
+        if let Some(id) = self.liquid.take() {
+            world.fx_liquids_mut().remove(id);
+        }
+        if let Some(id) = self.lamp.take() {
+            world.remove_lamp(id);
+        }
+        if !self.emitters.is_empty() {
+            world.particles_mut().stop_all(&self.emitters);
+            self.emitters.clear();
+        }
+    }
+}
+
+/// Chaotic flicker: 1 ± `amount`, at its own rate per part.
+fn flick(d: &Drive, part: u32, rate: f32, amount: f32) -> f32 {
+    1.0 + amount * wander(d.seed.wrapping_mul(7).wrapping_add(part * 131), d.time * rate)
+}
+
+fn eyes(out: &mut Vec<FxVolume>, look: &BodyLook, p: &Pose, d: &Drive, fade: f32) {
+    let h = p.height.max(0.3);
+    // Just in front of the body's surface, so neither flame nor water hides them.
+    let face = p.head + p.forward * (0.1 * h);
+    // A slow blink-like dimming now and then, never on a beat.
+    let lid = (0.75 + 0.25 * wander(d.seed ^ 0xe1e, d.time * 0.9)).clamp(0.4, 1.0);
+    for side in [-1.0f32, 1.0] {
+        let at = face + p.right * (side * 0.045 * h) + Vec3::Y * (0.01 * h);
+        out.push(ball(
+            FxVolume::glow(at, 0.02, col(look.eyes))
+                .heat(look.eyes_heat * lid)
+                .density(1.2)
+                .detail(2.0)
+                .erosion(0.2)
+                .opacity(fade),
+            at,
+            0.03 * h,
+        ));
+    }
+}
+
+fn fire(out: &mut Vec<FxVolume>, look: &BodyLook, p: &Pose, d: &Drive, fade: f32) {
+    let h = p.height.max(0.3);
+    // Flames rise and stream back from its travel.
+    let flow = Vec3::Y * (1.3 + 0.4 * d.size) - p.velocity * 0.55;
+    let flame = FxVolume::fire(p.chest, 0.3)
+        .color(col(look.flame))
+        .heat(look.heat)
+        .flow(flow)
+        .detail(2.6)
+        .turbulence(1.0)
+        .density(0.55)
+        .opacity(fade);
+    let f = |part: u32, rate: f32, amount: f32| flick(d, part, rate, amount);
+    // The burning column out of the ground, flaring where it touches.
+    out.push(span(
+        flame.erosion(0.85).detail(2.2),
+        p.base + Vec3::Y * 0.02 * h,
+        p.waist,
+        0.26 * h * f(1, 1.3, 0.2),
+        0.17 * h * f(2, 1.1, 0.15),
+    ));
+    // Torso and chest.
+    out.push(span(
+        flame.erosion(0.72),
+        p.waist,
+        p.chest + Vec3::Y * 0.04 * h,
+        0.17 * h,
+        0.22 * h * f(3, 0.9, 0.12),
+    ));
+    // Shoulders.
+    out.push(span(
+        flame.erosion(0.78),
+        p.shoulder[0],
+        p.shoulder[1],
+        0.1 * h,
+        0.1 * h * f(4, 1.2, 0.15),
+    ));
+    // Head: a hooded tongue of fire, its tip licking up and back.
+    let tip = p.head + Vec3::Y * (0.12 * h * f(5, 1.7, 0.4)) - p.forward * (0.08 * h)
+        + p.velocity * -0.04 * h;
+    out.push(span(
+        flame.erosion(0.7),
+        p.head - Vec3::Y * 0.04 * h,
+        tip,
+        0.1 * h,
+        0.05 * h,
+    ));
+    // Arms: upper arm, then a forearm that ends in flickering claws.
+    for i in 0..2 {
+        let u = i as u32;
+        out.push(span(
+            flame.erosion(0.78),
+            p.shoulder[i],
+            p.elbow[i],
+            0.075 * h,
+            0.06 * h * f(10 + u, 1.4, 0.2),
+        ));
+        out.push(span(
+            flame.erosion(0.88),
+            p.elbow[i],
+            p.hand[i] + (p.hand[i] - p.elbow[i]) * 0.25 * f(12 + u, 2.3, 0.6),
+            0.06 * h,
+            0.03 * h,
+        ));
+    }
+    // The ground burns round it: low tongues that wander about its base.
+    for k in 0..5u32 {
+        let a = k as f32 * 1.2566 + wander(d.seed ^ (0x900 + k), d.time * 0.3) * 0.8;
+        let at = p.base + (p.right * a.cos() + p.forward * a.sin()) * 0.3 * h;
+        out.push(span(
+            flame.erosion(0.9).heat(look.heat * 0.7),
+            at,
+            at + Vec3::Y * 0.14 * h * f(40 + k, 2.1, 0.7) - p.velocity * 0.04 * h,
+            0.07 * h,
+            0.02 * h,
+        ));
+    }
+    // Tongues licking up off the shoulders and back, each its own length.
+    for k in 0..4u32 {
+        let root = match k {
+            0 => p.shoulder[0],
+            1 => p.shoulder[1],
+            2 => p.chest - p.forward * 0.08 * h,
+            _ => p.waist - p.forward * 0.06 * h,
+        };
+        let lean = (p.right * wander(d.seed ^ (0x700 + k), d.time * 0.9) - p.forward * 0.4)
+            * 0.12
+            * h;
+        let len = 0.18 * h * f(30 + k, 1.9, 0.6);
+        out.push(span(
+            flame.erosion(0.9).heat(look.heat * 0.8),
+            root,
+            root + Vec3::Y * len + lean - p.velocity * 0.05 * h,
+            0.075 * h,
+            0.02 * h,
+        ));
+    }
+    // The white-hot core seen through the flames.
+    out.push(ball(
+        FxVolume::glow(p.chest, 0.1, col(look.core))
+            .heat(look.core_heat * f(20, 2.0, 0.25))
+            .density(0.9)
+            .detail(3.0)
+            .erosion(0.3)
+            .flow(Vec3::Y * 0.3)
+            .opacity(fade),
+        p.chest - p.forward * 0.02 * h,
+        0.085 * h,
+    ));
+    // Soot rising off its head, and the air bending above it.
+    let crown = p.head + Vec3::Y * 0.18 * h;
+    out.push(span(
+        FxVolume::smoke(crown, 0.3, col(look.smoke))
+            .density(0.16)
+            .flow(Vec3::Y * 1.0 - p.velocity * 0.4)
+            .turbulence(0.8)
+            .erosion(0.8)
+            .opacity(fade * 0.8),
+        crown,
+        crown + Vec3::Y * 0.45 * h - p.velocity * 0.1 * h,
+        0.08 * h,
+        0.2 * h,
+    ));
+    out.push(ball(
+        FxVolume::shimmer(crown, 0.3, 0.9).opacity(fade),
+        crown + Vec3::Y * 0.1 * h,
+        0.3 * h,
+    ));
+}
+
+fn air(out: &mut Vec<FxVolume>, look: &BodyLook, p: &Pose, d: &Drive, fade: f32) {
+    let h = p.height.max(0.3);
+    // The flow turns about the body at a wandering rate: wind spun round it.
+    let spin = d.time * (2.6 + 0.8 * wander(d.seed ^ 0xa1, d.time * 0.2));
+    let swirl = Vec3::new(spin.cos(), 0.0, spin.sin());
+    let f = |part: u32, rate: f32, amount: f32| flick(d, part, rate, amount);
+    let cloud = FxVolume::smoke(p.chest, 0.3, col(look.cloud))
+        .density(0.16)
+        .turbulence(1.0)
+        .erosion(0.9)
+        .detail(2.4)
+        .flow(swirl * 1.6 + Vec3::Y * 0.9 - p.velocity * 0.4)
+        .opacity(fade);
+    // The funnel: a thin twisting stem widening into the body.
+    let stem = p.base + p.right * (wander(d.seed ^ 0x31, d.time * 0.9) * 0.05 * h);
+    out.push(span(
+        cloud.density(0.2).flow(swirl * 2.6 + Vec3::Y * 1.6),
+        stem,
+        p.waist,
+        0.035 * h,
+        0.12 * h * f(1, 0.9, 0.2),
+    ));
+    // Dust whipped up where it touches the ground.
+    out.push(span(
+        FxVolume::smoke(p.base, 0.3, col(look.dust))
+            .density(0.35)
+            .flow(swirl * 2.0 + Vec3::Y * 0.5)
+            .turbulence(0.9)
+            .erosion(0.85)
+            .detail(3.5)
+            .opacity(fade * 0.9),
+        p.base,
+        p.base + Vec3::Y * 0.12 * h,
+        0.26 * h * f(2, 0.7, 0.25),
+        0.18 * h,
+    ));
+    // A ring of wind on the ground: puffs spun round its base, flattened.
+    for k in 0..6u32 {
+        let a = spin * 1.3 + k as f32 * 1.0472 + wander(d.seed ^ (0x950 + k), d.time * 0.4) * 0.5;
+        let rad = (0.3 + 0.12 * wander(d.seed ^ (0x960 + k), d.time * 0.5)) * h;
+        let at = p.base + (p.right * a.cos() + p.forward * a.sin()) * rad + Vec3::Y * 0.04 * h;
+        let along = p.right * -a.sin() + p.forward * a.cos();
+        out.push(span(
+            cloud.density(0.14).erosion(0.92),
+            at - along * 0.1 * h,
+            at + along * 0.1 * h,
+            0.035 * h,
+            0.05 * h,
+        ));
+    }
+    // A torso of churning cloud: a few billows that drift round the chest.
+    for k in 0..3u32 {
+        let w = wander3(d.seed.wrapping_add(300 + k * 17), d.time * 0.45);
+        let at = p.chest.lerp(p.waist, 0.25 * k as f32) + (p.right * w.x + p.forward * w.z) * 0.07 * h;
+        out.push(ball(
+            cloud.color(if k == 1 { col(look.shade) } else { col(look.cloud) }),
+            at,
+            (0.16 - 0.025 * k as f32) * h * f(3 + k, 0.8, 0.15),
+        ));
+    }
+    out.push(span(cloud, p.shoulder[0], p.shoulder[1], 0.09 * h, 0.09 * h));
+    // Head of cloud.
+    out.push(ball(cloud.density(0.6), p.head, 0.1 * h * f(8, 1.0, 0.1)));
+    // Arms of spiralling wind, streaming out to the hands.
+    for i in 0..2 {
+        let u = i as u32;
+        let along = (p.hand[i] - p.shoulder[i]).normalize_or_zero();
+        out.push(span(
+            cloud.flow(along * 2.2 + swirl * 1.2).erosion(0.8),
+            p.shoulder[i],
+            p.elbow[i],
+            0.08 * h,
+            0.06 * h,
+        ));
+        out.push(span(
+            cloud.flow(along * 2.6 + swirl).erosion(0.85),
+            p.elbow[i],
+            p.hand[i],
+            0.06 * h,
+            0.05 * h * f(10 + u, 1.6, 0.3),
+        ));
+    }
+    // Lightning in the cloud: a dim core that flares now and then.
+    let flash = engine::rng::smoothstep(0.55, 0.9, wander(d.seed ^ 0x1f1, d.time * 2.3));
+    out.push(ball(
+        FxVolume::glow(p.chest, 0.1, col(look.core))
+            .heat(look.core_heat * (0.35 + 2.2 * flash))
+            .density(0.5)
+            .detail(6.0)
+            .erosion(0.6)
+            .opacity(fade),
+        p.chest,
+        0.12 * h,
+    ));
+}
+
+/// Spray and mist round the water body (its liquid is [`water`]).
+fn water_mist(out: &mut Vec<FxVolume>, look: &BodyLook, p: &Pose, d: &Drive, fade: f32) {
+    let h = p.height.max(0.3);
+    let churn = 0.6 + 0.4 * wander(d.seed ^ 0x2c, d.time * 0.7).abs();
+    out.push(span(
+        FxVolume::frost(p.base, 0.5)
+            .color(col(look.spray))
+            .density(0.28 * churn)
+            .flow(Vec3::Y * 0.8 - p.velocity * 0.3)
+            .turbulence(0.9)
+            .erosion(0.85)
+            .detail(4.0)
+            .opacity(fade),
+        p.base,
+        p.base + Vec3::Y * 0.22 * h,
+        0.34 * h,
+        0.2 * h,
+    ));
+}
+
+/// The water body: a pool, a rising column, chest, head and arms, and a
+/// few drops thrown off as it moves. At most 24 blobs (Engine's limit).
+fn water(look: &BodyLook, p: &Pose, d: &Drive, fade: f32) -> FxLiquid {
+    let h = p.height.max(0.3);
+    let s = d.seed.wrapping_mul(53);
+    let t = d.time;
+    let mut blobs = Vec::new();
+    // The churning pool: three lenses that slide about under it.
+    for k in 0..3u32 {
+        let w = wander3(s + k * 7, t * 0.6);
+        let c = p.base + (p.right * w.x + p.forward * w.z) * 0.22 * h - Vec3::Y * 0.02 * h;
+        let dir = (p.right * w.y + p.forward * (1.0 - w.y.abs())).normalize_or_zero();
+        let r = 0.075 * h * (1.0 + 0.5 * p.collapse);
+        blobs.push(LiquidBlob::capsule(
+            c - dir * 0.3 * h * (1.0 + p.collapse),
+            c + dir * 0.3 * h * (1.0 + p.collapse),
+            r,
+            r * 0.8,
+        ));
+    }
+    // The column, thin at the waist, swelling into the chest.
+    blobs.push(LiquidBlob::capsule(p.base + Vec3::Y * 0.08 * h, p.waist, 0.2 * h, 0.1 * h));
+    blobs.push(LiquidBlob::capsule(p.waist, p.chest, 0.1 * h, 0.16 * h));
+    blobs.push(LiquidBlob::capsule(p.shoulder[0], p.shoulder[1], 0.09 * h, 0.09 * h));
+    // Head: a wave cresting back over itself.
+    let crest = p.head + Vec3::Y * 0.06 * h - p.forward * 0.1 * h;
+    blobs.push(LiquidBlob::capsule(p.head, crest, 0.085 * h, 0.05 * h));
+    for i in 0..2 {
+        blobs.push(LiquidBlob::capsule(p.shoulder[i], p.elbow[i], 0.075 * h, 0.06 * h));
+        blobs.push(LiquidBlob::capsule(p.elbow[i], p.hand[i], 0.06 * h, 0.065 * h));
+    }
+    // Drops flung off the arms and falling back: each lives a moment on
+    // its own clock, so the spray never repeats.
+    for k in 0..6u32 {
+        let clock = t * (0.9 + 0.13 * k as f32) + hash01(s, k as i32) * 7.0;
+        let life = clock.fract();
+        let n = clock.floor() as i32;
+        let from = p.hand[(k % 2) as usize].lerp(p.elbow[(k % 2) as usize], hash01(s ^ k, n) * 0.8);
+        let out_dir = Vec3::new(
+            hash01(s ^ 0x11, n + k as i32 * 31) - 0.5,
+            0.6,
+            hash01(s ^ 0x22, n + k as i32 * 31) - 0.5,
+        ) - p.velocity * 0.15;
+        let pos = from + out_dir * life * 0.5 * h - Vec3::Y * life * life * 0.6 * h;
+        let r = 0.03 * h * (1.0 - life) + 0.008 * h;
+        if pos.y > p.base.y + r {
+            blobs.push(LiquidBlob::ball(pos, r));
+        }
+    }
+    blobs.truncate(engine::MAX_LIQUID_BLOBS);
+    let a = look.absorption;
+    FxLiquid {
+        blobs,
+        blend: 0.09 * h,
+        color: col(look.water),
+        absorption: Vec3::new(a[0], a[1], a[2]),
+        refraction: 1.0,
+        ripple: 0.012 * h,
+        detail: 4.0,
+        flow: Vec3::Y * (0.9 * d.size.sqrt()) - p.velocity * 0.3,
+        foam: (look.foam * (1.0 + 0.6 * p.collapse)).min(1.0),
+        glow: Vec3::ZERO,
+        opacity: fade.clamp(0.0, 1.0),
+        seed: d.seed,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn drive(t: f32) -> Drive {
+        Drive {
+            feet: Vec3::new(3.0, 0.0, 4.0),
+            yaw_deg: 30.0,
+            size: 1.0,
+            alive: true,
+            strike_s: None,
+            hit_s: 0.5,
+            time: t,
+            dt: 1.0 / 60.0,
+            seed: 5,
+        }
+    }
+
+    #[test]
+    fn element_bodies_load_and_their_motion_never_repeats() {
+        let path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../data/looks/summons.json");
+        let file = Summons::load(&path).unwrap();
+        assert_eq!(file.size.at(1), 1.0);
+        assert!((file.size.at(50) - 2.0).abs() < 1e-5);
+        for e in ["fire", "air", "water"] {
+            assert!(file.bodies[e].height_m > 1.0, "{e} has a height");
+        }
+        // Over a minute the hands never come back to the same place and
+        // speed together (a loop would): sample the figure each half second.
+        let mut fig = Figure::default();
+        let mut seen: Vec<(Vec3, Vec3)> = Vec::new();
+        let mut t = 0.0;
+        for step in 0..3600 {
+            let p = fig.pose(&drive(t), 2.0, 0.0);
+            if step % 30 == 0 && step > 120 {
+                let key = (p.hand[0], p.hand[1]);
+                assert!(
+                    seen.iter()
+                        .all(|(a, b)| a.distance(key.0) + b.distance(key.1) > 0.004),
+                    "the arms returned to an earlier pose at {t:.1} s"
+                );
+                seen.push(key);
+            }
+            // Head above chest above waist, all off the ground.
+            assert!(p.head.y > p.chest.y && p.chest.y > p.waist.y && p.waist.y > 0.2);
+            t += 1.0 / 60.0;
+        }
+    }
+
+    #[test]
+    fn a_strike_flings_an_arm_toward_its_facing() {
+        let mut fig = Figure::default();
+        let mut rest = Pose::default();
+        for i in 0..60 {
+            rest = fig.pose(&drive(i as f32 / 60.0), 2.0, 0.0);
+        }
+        let mut reach = 0.0f32;
+        for i in 0..40 {
+            let mut d = drive(1.0 + i as f32 / 60.0);
+            d.strike_s = Some(i as f32 / 60.0);
+            let p = fig.pose(&d, 2.0, 0.0);
+            let fwd = p.forward;
+            let a = (p.hand[0] - p.chest).dot(fwd).max((p.hand[1] - p.chest).dot(fwd));
+            reach = reach.max(a);
+        }
+        let before = (rest.hand[0] - rest.chest)
+            .dot(rest.forward)
+            .max((rest.hand[1] - rest.chest).dot(rest.forward));
+        assert!(reach > before + 0.6, "reach {reach} vs rest {before}");
+    }
+}

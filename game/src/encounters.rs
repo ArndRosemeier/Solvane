@@ -432,6 +432,11 @@ pub struct ModelLook {
     /// only carries what is solid (a heart-light, whirling stones).
     #[serde(default)]
     pub volumes: Vec<crate::fx_bodies::VolumeLook>,
+    /// A body made of its element instead of the model: its key in
+    /// `data/looks/summons.json` (`crate::element_body`). The file then
+    /// only lends its clip timings and is never drawn.
+    #[serde(default)]
+    pub figure: Option<String>,
 }
 
 impl ModelLook {
@@ -619,15 +624,30 @@ mod tests {
     #[test]
     fn summoned_elementals_have_their_own_timed_models() {
         let looks = CreatureLooks::load(&data().join("looks/creatures.json")).unwrap();
+        let summons =
+            crate::element_body::Summons::load(&data().join("looks/summons.json")).unwrap();
         for element in ["earth", "fire", "air", "water"] {
             let kind = format!("{element}_elemental");
-            let id = format!("creature_{kind}");
-            assert_eq!(looks.models_of(&kind).unwrap(), &[id.as_str()]);
-            let model = &looks.models[&id];
-            assert!(model.glb.is_none() && model.file.is_none());
+            let id = &looks.models_of(&kind).unwrap()[0];
+            let model = &looks.models[id];
             assert!(model.hit_at.is_some_and(|t| t > 0. && t < 1.));
             assert!(model.run_mps > model.walk_mps && model.walk_mps > 0.);
-            assert!(!looks.volumes_of(&kind, &id).is_empty());
+            match &model.figure {
+                // Fire, air and water are bodies of their element; no art of
+                // their own is drawn.
+                Some(f) => assert_eq!(summons.bodies[f].element_name(), element),
+                None => {
+                    assert_eq!(id, "creature_earth_elemental");
+                    assert!(model.glb.is_none() && model.file.is_none());
+                    assert!(!looks.volumes_of(&kind, id).is_empty());
+                }
+            }
+        }
+        // The old summon art lives on as plain mobs, no longer elementals.
+        for mob in ["kiln_spark", "meltwater_shade", "vault_gale"] {
+            let model = format!("creature_{mob}");
+            assert_eq!(looks.models_of(mob).unwrap(), &[model.as_str()]);
+            assert!(looks.models[&model].figure.is_none());
         }
         assert!(!looks.volumes_of("spirit_wolf", "grey-wolf").is_empty());
         assert!(looks.volumes_of("grey_timber_wolf", "grey-wolf").is_empty());

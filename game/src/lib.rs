@@ -53,6 +53,7 @@ pub mod face;
 pub mod far_life;
 pub mod front;
 pub mod fx;
+pub mod element_body;
 pub mod fx_bodies;
 pub mod game_log;
 pub mod gate;

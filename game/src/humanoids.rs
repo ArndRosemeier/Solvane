@@ -162,6 +162,7 @@ impl HumanoidSpec {
                         glb: None,
                         height_m: None,
                         volumes: Vec::new(),
+                        figure: None,
                     },
                 );
             }
