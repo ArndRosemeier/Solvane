@@ -776,6 +776,7 @@
         ]
       },
       "party": true,
+      "cast": 2.0,
       "note": "Unseen for 20 minutes."
     },
     {
@@ -793,6 +794,7 @@
         ]
       },
       "party": false,
+      "cast": 2.0,
       "note": "See the invisible for 20 minutes."
     },
     {
@@ -810,6 +812,7 @@
         ]
       },
       "party": false,
+      "cast": 2.0,
       "note": "Wear another race's look for an hour (factions.json illusions)."
     },
     {
@@ -827,6 +830,7 @@
         ]
       },
       "party": true,
+      "cast": 2.0,
       "note": "Breathe under water for 30 minutes."
     },
     {
@@ -844,6 +848,7 @@
         ]
       },
       "party": true,
+      "cast": 2.0,
       "note": "Float for 15 minutes."
     }
   ]

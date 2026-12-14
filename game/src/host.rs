@@ -67,6 +67,7 @@ pub mod exchange;
 mod death;
 #[path = "host_spells.rs"]
 mod spells;
+pub use spells::utility_works;
 #[path = "host_bank.rs"]
 pub mod bank;
 pub use bank::BankDoor;
@@ -644,6 +645,11 @@ pub enum Event {
     /// `who` picked a lock (Pick Locks).
     LockPicked {
         who: PlayerId,
+    },
+    /// `who` was sent home to their bind point by `by` (Gate, Translocate).
+    SentHome {
+        who: PlayerId,
+        by: PlayerId,
     },
 }
 
@@ -2195,8 +2201,8 @@ impl Host {
             .iter()
             .filter(|(_, p)| p.dead_since.is_none())
             // A player with Aggro Off (GM) walks past unnoticed, and so
-            // does a hidden one (Hide, Camouflage: host_spells.rs).
-            .filter(|(_, p)| !self.fight.unnoticed(p.unit) && !self.hidden(p.unit))
+            // does a hidden one, below (Hide, Invisibility: host_spells.rs).
+            .filter(|(_, p)| !self.fight.unnoticed(p.unit))
             .map(|(w, p)| (*w, p.unit, p.kit.level))
             .collect();
         let mut pulls = vec![];
@@ -2210,6 +2216,9 @@ impl Host {
                 continue;
             }
             for (who, pu, level) in &players {
+                if self.hidden_from(*pu, m.unit) {
+                    continue;
+                }
                 let input = AggroInput {
                     rank: Some(m.rank),
                     mob_level: m.level,

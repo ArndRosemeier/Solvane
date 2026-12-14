@@ -59,6 +59,14 @@
         "dirge_of_dread": [
           "a mournful lute with dark notes drifting like smoke over a cowering figure",
           "grey violet"
+        ],
+        "song_of_the_open_road": [
+          "a winding road of glowing musical notes stretching to a far horizon, a traveller's lute beside it",
+          "warm gold"
+        ],
+        "shadowstep_chorus": [
+          "three faint singing silhouettes fading into drifting violet shadow and music notes",
+          "dusky violet"
         ]
       }
     },
@@ -119,6 +127,14 @@
         ],
         "smite_the_wicked": [
           "a radiant hammer of light striking down on a skull",
+          "white gold"
+        ],
+        "hallowed_veil": [
+          "a translucent veil of holy light drawn over a figure while a skeletal hand gropes past blindly",
+          "pale gold"
+        ],
+        "gate": [
+          "a glowing arched doorway of light opening onto a hearth and home far away",
           "white gold"
         ]
       }
@@ -181,6 +197,14 @@
         "moonfire": [
           "a pillar of silver moonfire falling from a crescent moon",
           "silver and blue"
+        ],
+        "camouflage": [
+          "a figure melting into ferns and leaves, only its eyes visible among the foliage",
+          "mossy green"
+        ],
+        "tidebreath": [
+          "a face under water breathing out a calm stream of silver bubbles shaped like leaves",
+          "sea green"
         ]
       }
     },
@@ -242,6 +266,14 @@
         "lethargic_hex": [
           "a drowsy spiral hex of slow purple mist with an hourglass",
           "purple"
+        ],
+        "invisibility": [
+          "a shimmering outline of a person half dissolved into sparkling air",
+          "iridescent violet"
+        ],
+        "enduring_breath": [
+          "a crystal bubble of air around a swimmer's head deep under water",
+          "aqua blue"
         ]
       }
     },
@@ -315,6 +347,22 @@
         "stoneskin_charm": [
           "a stone amulet with a glowing rune turning skin to granite",
           "stone grey and amber"
+        ],
+        "phantom_lantern": [
+          "a ghostly floating lantern of pale blue light hovering over an open hand",
+          "cold pale blue"
+        ],
+        "conjure_rations": [
+          "a loaf of bread and a water flask conjured out of swirling arcane sparks",
+          "warm amber"
+        ],
+        "gate": [
+          "a swirling circular arcane portal showing a cozy inn on the other side",
+          "bright cyan"
+        ],
+        "invisibility": [
+          "a fading figure dissolving into arcane runes and sparkles",
+          "pale cyan"
         ]
       }
     },
@@ -441,6 +489,14 @@
         "withering_curse": [
           "a withering skeletal hand casting a curse of grey decay",
           "grey green"
+        ],
+        "shroud_of_the_grave": [
+          "a hooded figure wrapped in a grey grave shroud while hollow-eyed skulls look past it",
+          "sickly green"
+        ],
+        "gate": [
+          "a doorway framed in bone opening onto a distant home under a pale moon",
+          "sickly green"
         ]
       }
     },
@@ -502,6 +558,14 @@
         "hunters_mark": [
           "a glowing hunter's crosshair mark of leaves over a target",
           "amber and green"
+        ],
+        "camouflage": [
+          "a hunter's hooded face half hidden behind tall grass and leaves",
+          "forest green"
+        ],
+        "spirit_of_the_wolf": [
+          "a spectral running wolf made of wind and blue light, paws barely touching the ground",
+          "silver blue"
         ]
       }
     },
@@ -624,6 +688,10 @@
         "dark_ward": [
           "a dark violet barrier of swirling shadow around a horned helm",
           "violet"
+        ],
+        "shroud_of_the_grave": [
+          "a dark knight wrapped in a tattered grave shroud, unseen by skeletons around him",
+          "dim crimson"
         ]
       }
     },
@@ -685,6 +753,14 @@
         "storm_spark": [
           "a crackling spark of lightning leaping from a tusk totem",
           "electric blue"
+        ],
+        "spirit_of_the_wolf": [
+          "a spirit wolf with tribal markings leaping forward in a rush of wind",
+          "spirit blue"
+        ],
+        "enduring_breath": [
+          "a totem feather trailing streams of air bubbles under deep water",
+          "teal"
         ]
       }
     },
@@ -746,6 +822,10 @@
         "shield_brace": [
           "a heavy round shield braced forward with a glowing impact dome in front of it",
           "steel and amber"
+        ],
+        "forced_march": [
+          "a pair of armoured boots striding forward over a dusty road, a war banner behind",
+          "steel and ember"
         ]
       }
     },
@@ -811,6 +891,18 @@
         "mana_shield": [
           "a shimmering sphere of arcane blue runes protecting a staff",
           "arcane blue"
+        ],
+        "gate": [
+          "a tall arcane gateway of blue runes opening onto a far-off home",
+          "electric blue"
+        ],
+        "invisibility": [
+          "a wizard's robe and hat standing empty, the body vanished into glittering air",
+          "pale blue"
+        ],
+        "translocate": [
+          "a companion being drawn into a spiral of blue runes toward a distant beacon",
+          "electric blue"
         ]
       }
     },
@@ -828,6 +920,10 @@
         "hearthguard_blessing": [
           "a warm hearth flame cupped in two gauntleted hands over a shield",
           "warm gold"
+        ],
+        "hallowed_veil": [
+          "a radiant shield-shaped veil of light hiding a knight from a groping undead hand",
+          "holy gold"
         ]
       }
     },

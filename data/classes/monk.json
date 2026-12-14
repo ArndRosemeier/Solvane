@@ -833,6 +833,7 @@
         ]
       },
       "party": false,
+      "cast": 0.0,
       "note": "Drift down from any height and run over still water for 5 minutes."
     }
   ]

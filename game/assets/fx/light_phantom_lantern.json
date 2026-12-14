@@ -1,0 +1,7 @@
+{
+  "name": "light phantom lantern",
+  "layers": [
+    {"phase": "status", "at": "target_top", "offset": [0.38, 0.32, -0.12], "fade_in": 0.6, "fade_out": 0.5, "kind": "light", "color": "#cfe4ff", "intensity": [1.9, 1.9], "range": 8.0, "flicker": 0.05},
+    {"phase": "status", "at": "target_top", "offset": [0.38, 0.32, -0.12], "kind": "particles", "rate": 3, "silhouette": "glint", "additive": true, "color": "#eaf4ff", "end_color": "#9cc6ff", "alpha": [0.8, 0.0], "spread": [0.06, 0.06, 0.06], "velocity": [0, 0.12, 0], "jitter": [0.05, 0.05, 0.05], "size": 0.03, "lifetime": 1.4, "glow": 2.2, "size_over_life": "fade_in_out"}
+  ]
+}

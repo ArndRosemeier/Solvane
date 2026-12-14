@@ -716,6 +716,17 @@ pub fn log_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, Tone)>
             let name = host.player(*w).map_or("them".into(), |p| p.name.clone());
             return Some((format!("You call {name} to your side"), Tone::Reward));
         }
+        Event::SentHome { who: w, by } if *w == who && *by == who => {
+            return Some(("You step home to your bind point".into(), Tone::Reward));
+        }
+        Event::SentHome { who: w, by } if *w == who => {
+            let name = host.player(*by).map_or("Someone".into(), |p| p.name.clone());
+            return Some((format!("{name} sends you home to your bind point"), Tone::Reward));
+        }
+        Event::SentHome { who: w, by } if *by == who => {
+            let name = host.player(*w).map_or("them".into(), |p| p.name.clone());
+            return Some((format!("You send {name} home"), Tone::Reward));
+        }
         Event::RemainsSummoned { who: w, by, .. } if *w == who && *by != who => {
             let name = host.player(*by).map_or("Someone".into(), |p| p.name.clone());
             return Some((format!("{name} brings your gravestone to them"), Tone::Reward));

@@ -854,6 +854,7 @@
         ]
       },
       "party": false,
+      "cast": 2.0,
       "note": "Melt into the wild for 10 minutes."
     },
     {
@@ -878,6 +879,7 @@
         ]
       },
       "party": true,
+      "cast": 2.0,
       "note": "Float for 15 minutes."
     },
     {
@@ -895,6 +897,7 @@
         ]
       },
       "party": true,
+      "cast": 2.0,
       "note": "Breathe under water for 30 minutes."
     }
   ]

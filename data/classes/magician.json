@@ -835,6 +835,7 @@
         ]
       },
       "party": false,
+      "cast": 2.0,
       "note": "A floating light for an hour, hands free."
     },
     {
@@ -843,6 +844,26 @@
       "level": 5,
       "kind": "summon_food",
       "uses": "economy.consumables.food",
+      "cast": 3.0,
+      "status": {
+        "id": "conjured_rations",
+        "duration": 2700,
+        "tags": [
+          "well_fed",
+          "food"
+        ],
+        "group": "food",
+        "mods": [
+          {
+            "stat": "max_hp_pct",
+            "value": 0.015
+          },
+          {
+            "stat": "regen_pct",
+            "value": 0.12
+          }
+        ]
+      },
       "note": "Conjured bread and water: a minor Well-Fed buff without a fire. Weight-reducing bags are out: there is no carry weight (inventory is slots)."
     },
     {
@@ -851,6 +872,7 @@
       "level": 10,
       "kind": "travel",
       "uses": "bind",
+      "cast": 5.0,
       "note": "Returns the caster to their own bind point after a 5 s cast (world.json bind)."
     },
     {
@@ -868,6 +890,7 @@
         ]
       },
       "party": false,
+      "cast": 2.0,
       "note": "Unseen for 20 minutes."
     }
   ]

@@ -834,6 +834,7 @@
         ]
       },
       "party": false,
+      "cast": 2.0,
       "note": "The dead do not see you for 20 minutes."
     },
     {
