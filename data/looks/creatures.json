@@ -164,6 +164,18 @@
       ]
     },
     "named-old_greymane": {"walk_mps": 1.2, "run_mps": 6.5, "scale": 1.495, "file": "wildmesh3d/grey-wolf.glb", "height_m": 0.9, "clips": {"idle": "Idle", "walk": "Walk", "run": "Run", "attack": "Attack_BiteForward", "death": "Death_Stand_L01"}, "tint": [145, 132, 124]},
+    "named-apothecary_general_corvus": {
+      "glb": "creature_spectral_wraith",
+      "scale": 1.12,
+      "tint": [151, 223, 152],
+      "walk_mps": 0.9,
+      "run_mps": 2.6,
+      "clips": { "idle": "Idle", "walk": "Walk", "run": "Walk", "attack": "Attack", "death": "Death" },
+      "volumes": [
+        { "look": "glow", "bone": "hand.L", "at": [0.0, -0.07, 0.0], "radius": 0.11, "color": [255, 202, 66], "density": 0.85, "heat": 2.4, "flow": [0.0, 0.3, 0.0] },
+        { "look": "smoke", "bone": "hand.L", "at": [0.0, 0.17, 0.0], "radius": 0.11, "length": 0.27, "taper": 1.55, "color": [201, 218, 112], "density": 0.24, "heat": 0.22, "flow": [0.0, 0.56, 0.0], "opacity": 0.55, "sway": 0.04 }
+      ]
+    },
     "named-steward_malrik": {"walk_mps": 0.927, "run_mps": 4.008, "life": {"watch": "Watch"}, "glb": "creature_risen_skeleton_bleached", "scale": 1.36, "tint": [240, 178, 191]},
     "named-lady_isolde": {"walk_mps": 0.9, "run_mps": 2.6, "clips": {"idle": "Idle", "walk": "Walk", "run": "Walk", "attack": "Attack", "death": "Death"}, "glb": "creature_pale_crown_banshee", "scale": 1.32, "tint": [200, 190, 255], "volumes": [{"look": "glow", "at": [0, 1.15, 0], "radius": 0.68, "color": [155, 194, 255], "density": 0.18, "heat": 0.7, "flow": [0, 0.28, 0], "detail": 5, "turbulence": 0.65, "erosion": 0.55, "opacity": 0.32}]},
     "named-baron_aldric_vane": {"walk_mps": 0.91, "run_mps": 3.806, "life": {"watch": "Watch"}, "glb": "creature_risen_skeleton", "scale": 1.56, "tint": [133, 119, 164]},
@@ -279,6 +291,7 @@
     "ivory_skeleton": { "models": ["creature_risen_skeleton"] },
     "roadside_skeleton": { "models": ["creature_risen_skeleton", "creature_risen_skeleton_bog"] },
     "drain_skeleton": { "models": ["creature_risen_skeleton_bog"] },
+    "apothecary_general_corvus": { "models": ["named-apothecary_general_corvus"] },
     "steward_malrik": { "models": ["named-steward_malrik"] },
     "lady_isolde": { "models": ["named-lady_isolde"] },
     "haunted_tome": { "models": ["tome-spectre"] },

@@ -690,7 +690,44 @@ mod tests {
         }
     }
 
+    #[test]
+    fn corvus_censer_and_personal_relics_use_the_boss_sheet() {
+        let id = "apothecary_general_corvus";
+        let r = rules();
+        let sheet = r.boss_sheet(id, "normal").unwrap();
+        assert_eq!(sheet.level, 28);
+        let mut moves = sheet.rotation.iter().map(|step| {
+            sheet
+                .abilities
+                .iter()
+                .find(|a| a.id == step.ability)
+                .unwrap()
+        });
+        let mist = moves.next().unwrap();
+        assert_eq!(mist.id, "blight_mist");
+        assert!(mist.dodgeable && mist.spell && mist.cast >= 1.5);
+        assert_eq!(mist.caster_pulse().unwrap().radius, 8.);
+        assert!(moves
+            .map(|a| a.id.as_str())
+            .eq(["leech_gas", "cauterizing_grenade"]));
+        let ctx = r.drop_context(id, sheet.level, false).unwrap();
+        assert_eq!(ctx.seeded_pool, ["corvus_mask", "corvus_vial"]);
+        boss_rewards(
+            id,
+            sheet.level,
+            ["quarantine_wardens", "order_of_the_silver_beak"],
+        );
+    }
+
     fn keep_rewards(creature: &str, level: u32) {
+        boss_rewards(
+            creature,
+            level,
+            ["order_of_the_dawnwarden", "valenport_guard"],
+        );
+    }
+
+    fn boss_rewards(creature: &str, level: u32, allies: [&str; 2]) {
         let r = rules();
         let ctx = r.drop_context(creature, level, true).unwrap();
         for (id, name) in ctx
@@ -702,16 +739,11 @@ mod tests {
             assert!(item.name.starts_with(name.as_str()));
             assert!(item.aspect.is_some());
         }
-        let mut h = Host::new(r, OpenGround, "Keep", vec![]);
+        let mut h = Host::new(r, OpenGround, "Dungeon", vec![]);
         let owner = h.join("Ash", [0.; 3], 0.);
         let guest = h.join("Ember", [1., 0., 0.], 0.);
         let before = |h: &Host| {
-            [
-                "order_of_the_dawnwarden",
-                "valenport_guard",
-                "order_of_the_weeping_censer",
-            ]
-            .map(|f| h.standing_of(guest, f))
+            [allies[0], allies[1], "order_of_the_weeping_censer"].map(|f| h.standing_of(guest, f))
         };
         let old = before(&h);
         let boss = h

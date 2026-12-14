@@ -3529,9 +3529,9 @@
           "level": 1,
           "cast": 1.5,
           "cooldown": 18,
-          "aoe": {
-            "radius": 8
-          },
+          "dodgeable": true,
+          "spell": true,
+          "aoe": { "caster_pulse": true, "radius": 8 },
           "effects": {
             "statuses": [
               {
