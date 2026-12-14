@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.414 (2026-12-14)
+
+- The encrypted Mixamo clip pack is rebuilt from the PrivateAssets library again (PrivateAssets 2500bb4): the 19 climbing and swimming clips, whose sources are lost, are back in the library as prebuilt clips, so the library has all 333 clips and a rebuild gives this pack byte for byte. Same clips as before (all 333 clip files are unchanged); only the index inside the pack is written the way the library writes it.
+
 ## 0.413 (2026-12-14)
 
 - Class utilities (Phantom Lantern, Spirit of the Wolf, Gate...) are now learned from your hall master or a scroll, like every other spell, instead of arriving free with the level. Level-ups, lessons, scrolls and the spell list all read one list (`Rules::class_spells`). Characters that got utilities free before have them back on their trainer's list once, on load.
