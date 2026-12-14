@@ -2,6 +2,16 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.422 (2026-12-14)
+
+- Interrupting a spell now costs the caster that spell: it waits for its own cooldown (at least 3 s, `combat.json` `cc.interrupt_lockout`), also when a stun, mez or fear breaks the cast. Before, a caster started the same spell again at once, so an interrupt won only the moment the bar had run. Interrupts on one caster harden like stuns: after three in 18 s the next cast gets through (issue #476).
+- The fight AI of every class and of the Air elemental and spirit wolf interrupts near the end of a cast bar (new rotation condition `target_cast_ends_within`) instead of at its start. It used to fire its interrupt at every new cast and spent its whole mana or endurance on it: Bards, Warriors and Shadowknights then lost to casters and bosses they should beat.
+- The sim players keep their reserves where they recover fast: Monks hold Crane Kick, Whirlwind Palm and Dragon Punch above 75% ki, Rogues their strikes above 60% endurance (Ankle Cut, Gouge outside an interrupt and Shadow-Step above 75%), Paladins Sun-Lance Smite and Shadowknights Siphon Strike and Shadow Lash above 70% mana. Necromancers renew Creeping Rot 6 s before it drops (new condition `target_lacks_soon`). Druid Sun-Sear costs 16 mana (was 18).
+- Augments that return mana (Invigorating, Kindling) give back at most a quarter of the ability's cost (was half): on a class's main spell they were a must-pick.
+- Cassindra's Mana Chorus now gives the Bard its share too (2% mana and endurance every 3 s to the whole party), so it pays for its own upkeep with some to spare. Before, it gave mana only to the others and drained the Bard's own (Arnd: the mana song must not drain mana).
+- Bard songs cost 30% less upkeep (Chant of Flame 0.7% of max mana per second, the others 0.56%, Mana Chorus 0.42%). With four songs up a Bard rested 2.5 minutes after a Lv 30 fight; now about 30 seconds, like the other classes.
+- The slow balance checks all measure on Story (`duel::BALANCE`), and all of them pass again: starter pulls, no must-pick augment, every family a fair even fight, named bosses soloable. The over-power check now uses a Lv 64 dragon (a warrior won the Lv 59 one in any gear).
+
 ## 0.421 (2026-12-14)
 
 - Saint Veyn shows its age in rain-streaked limestone, ivy, broken flags and moss growing along damp joints and ledges. The footpaths stay clear (#482).
@@ -22,16 +32,6 @@ The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 wit
 
 - Duskhollow Fen is in the alpha (#464): about 45 groups live there now. Murk slimes, alligators and murkwatchers keep to the pools; mist-wraiths, pale marsh-lights, Vane's bog-stained men-at-arms, a cursed plate knight's night watch and weeping banshees haunt the drowned walls; Dawnwarden witch-hunters walk the causeways by day. The fen is a bog (`bog` in its region file): a group without a site needs only its own spot dry, not a dry ring among the pools.
 - Hanging-Tree Crossroads: the Dawnwarden witch-hunters' watch-camp stands in the gap between the fen roads (new camp stage `watch_camp`, `encampment::watch_camp`, `life_camps::yaw_off_roads`): a great dead hanging oak with a gibbet cage, wall tents round it, a ring of stakes, a watchtower, sun banners and braziers at its mouth, the crossroads signpost. Inquisitors, witch-hunters and a sun-priest (new Dawnwarden faction looks) keep it. Eight new AssetGenerator models (game/assets/props/camps, 512 px maps). Reference and work list: calibration/villages/hanging_tree.
-
-## 0.421 (2026-12-14)
-
-- Interrupting a spell now costs the caster that spell: it waits for its own cooldown (at least 3 s, `combat.json` `cc.interrupt_lockout`), also when a stun, mez or fear breaks the cast. Before, a caster started the same spell again at once, so an interrupt won only the moment the bar had run. Interrupts on one caster harden like stuns: after three in 18 s the next cast gets through (issue #476).
-- The fight AI of every class and of the Air elemental and spirit wolf interrupts near the end of a cast bar (new rotation condition `target_cast_ends_within`) instead of at its start. It used to fire its interrupt at every new cast and spent its whole mana or endurance on it: Bards, Warriors and Shadowknights then lost to casters and bosses they should beat.
-- The sim players keep their reserves where they recover fast: Monks hold Crane Kick, Whirlwind Palm and Dragon Punch above 75% ki, Rogues their strikes above 60% endurance (Ankle Cut, Gouge outside an interrupt and Shadow-Step above 75%), Paladins Sun-Lance Smite and Shadowknights Siphon Strike and Shadow Lash above 70% mana. Necromancers renew Creeping Rot 6 s before it drops (new condition `target_lacks_soon`). Druid Sun-Sear costs 16 mana (was 18).
-- Augments that return mana (Invigorating, Kindling) give back at most a quarter of the ability's cost (was half): on a class's main spell they were a must-pick.
-- Cassindra's Mana Chorus now gives the Bard its share too (2% mana and endurance every 3 s to the whole party), so it pays for its own upkeep with some to spare. Before, it gave mana only to the others and drained the Bard's own (Arnd: the mana song must not drain mana).
-- Bard songs cost 30% less upkeep (Chant of Flame 0.7% of max mana per second, the others 0.56%, Mana Chorus 0.42%). With four songs up a Bard rested 2.5 minutes after a Lv 30 fight; now about 30 seconds, like the other classes.
-- The slow balance checks all measure on Story (`duel::BALANCE`), and all of them pass again: starter pulls, no must-pick augment, every family a fair even fight, named bosses soloable. The over-power check now uses a Lv 64 dragon (a warrior won the Lv 59 one in any gear).
 
 ## 0.416 (2026-12-14)
 
