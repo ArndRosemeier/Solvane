@@ -943,6 +943,75 @@
           "bright silver-blue and gold"
         ]
       }
+    },
+    "status": {
+      "palette": "dark menace: sickly greens, blood reds, bruised violets",
+      "abilities": {
+        "stun": [
+          "a dazed skull-less helmet ringed by circling stars and a cracked shockwave",
+          "pale yellow"
+        ],
+        "mez": [
+          "a hypnotic spiral eye whose iris swirls into violet coils, eyelid drooping",
+          "violet and pink"
+        ],
+        "fear": [
+          "a fleeing silhouette chased by a looming clawed shadow with hollow glowing eyes",
+          "sickly purple"
+        ],
+        "root": [
+          "thick gnarled roots bursting from cracked earth and coiling tightly round a pair of boots",
+          "earthy green"
+        ],
+        "silence": [
+          "a pair of lips sealed by glowing stitches and a padlock rune",
+          "cold blue"
+        ],
+        "blind": [
+          "an eye wrapped in a tight black blindfold with dark smoke curling round it",
+          "grey and violet"
+        ],
+        "charm": [
+          "a heart-shaped puppet control bar with glowing strings pulling down",
+          "rose pink"
+        ],
+        "poison": [
+          "a dripping green fang over a bubbling venom drop with toxic vapour",
+          "toxic green"
+        ],
+        "bleed": [
+          "three deep claw slashes dripping heavy drops of blood",
+          "deep crimson"
+        ],
+        "disease": [
+          "a festering plague cloud of spores and buzzing flies round a rotting boil",
+          "sickly yellow-green"
+        ],
+        "burn": [
+          "a smouldering ember-covered flame clinging to charred skin, sparks and ash",
+          "orange flame"
+        ],
+        "dot": [
+          "a black thorned wound leaking dark wisps that drain away in ticking droplets",
+          "shadowy violet"
+        ],
+        "snare": [
+          "a heavy iron ball and chain clamped round an ankle, frost holding it to the ground",
+          "icy blue"
+        ],
+        "slow": [
+          "a cracked hourglass with sand trickling thick and sluggish as tar",
+          "murky amber"
+        ],
+        "curse": [
+          "a withering grey hand clutched by coiling black smoke tendrils and tiny dripping hex runes, no stars",
+          "sickly violet"
+        ],
+        "weaken": [
+          "a cracked shield and a broken sword pointing downward, armour shattering",
+          "dull red"
+        ]
+      }
     }
   }
 }
