@@ -2,7 +2,6 @@ name: Windows alpha
 on:
   workflow_dispatch:
   push:
-    branches: [codex/website-making-solvane]
     tags: ['windows-*']
 permissions:
   contents: read
@@ -22,7 +21,7 @@ jobs:
             $details | Select-Object -Last 12 | ForEach-Object { Write-Output "::error::$_" }
             exit 1
           }
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: windows-launcher
           path: |
@@ -49,7 +48,7 @@ jobs:
             /calibration/*/Cargo.toml
             /calibration/*/src/
             /calibration/assets/textures/
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           name: windows-launcher
       - uses: dtolnay/rust-toolchain@stable
@@ -74,10 +73,17 @@ jobs:
           }
           cargo clean --release
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          python website/download/pack.py dist $tag
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python website/download/pack.py dist $tag 2>&1 | Tee-Object -Variable details
+          if ($LASTEXITCODE) {
+            $details | Select-Object -Last 8 | ForEach-Object { Write-Output "::error::$_" }
+            exit 1
+          }
           Copy-Item Play-Solvane.exe dist
-          ./Check.exe dist "$env:RUNNER_TEMP/Player install"
+          ./Check.exe dist "$env:RUNNER_TEMP/Player install" 2>&1 | Tee-Object -Variable details
+          if ($LASTEXITCODE) {
+            $details | Select-Object -First 10 | ForEach-Object { Write-Output "::error::$_" }
+            exit 1
+          }
       - name: Stage a draft after all checks pass
         if: github.event_name == 'push' && github.ref_type == 'tag'
         env:
