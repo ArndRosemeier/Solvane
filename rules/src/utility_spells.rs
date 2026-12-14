@@ -61,26 +61,64 @@ pub fn utility_ability(class: &ClassDef, ut: &UtilityDef) -> Option<Ability> {
     })
 }
 
+/// The `world.json` utility tags the game carries out. A buff utility whose
+/// tags are all here (run speed needs none) is castable; the rest stay out
+/// until the game has what they act on (falls, traps, sight of the unseen,
+/// sizes, looks).
+pub const WORKING_TAGS: [&str; 7] = [
+    "buff",
+    "invisible",
+    "invisible_undead",
+    "hidden",
+    "camouflage",
+    "water_breathing",
+    "light",
+];
+
+/// Whether the game carries a class utility out, so a player can learn and cast it.
+pub fn castable(ut: &UtilityDef) -> bool {
+    match ut.kind.as_str() {
+        "summon_food" => true,
+        "travel" => ut.uses.as_deref() == Some("bind"),
+        "buff" => ut
+            .status
+            .as_ref()
+            .is_some_and(|s| s.tags.iter().all(|t| WORKING_TAGS.contains(&t.as_str()))),
+        _ => false,
+    }
+}
+
+/// `class`'s castable utilities as abilities. A utility sharing an id with
+/// one of the class's abilities (the Rogue's Hide) is that ability.
+pub fn castable_spells(class: &ClassDef) -> Vec<Ability> {
+    (class.utilities.iter())
+        .filter(|u| castable(u) && !class.abilities.iter().any(|a| a.id == u.id))
+        .filter_map(|u| utility_ability(class, u))
+        .collect()
+}
+
 impl Rules {
-    /// Adds `class`'s utilities up to `level` that `castable` accepts to the
-    /// sheet, after its abilities. A utility sharing an id with an ability
-    /// the class already has (the Rogue's Hide) is that ability.
+    /// Everything `class` learns from its hall master or a scroll: its
+    /// abilities, then its castable utilities. The one list that level-ups,
+    /// lessons, scrolls and the sheet read.
+    pub fn class_spells<'a>(&'a self, class: &str) -> impl Iterator<Item = &'a Ability> + 'a {
+        (self.classes.get(class).into_iter())
+            .flat_map(|c| c.abilities.iter().chain(&c.utility_spells))
+    }
+
+    /// Adds `class`'s castable utilities up to `level` to the sheet, after
+    /// its abilities (the game's sheet; the simulator puts their buffs up
+    /// as passives instead, `duel.rs`).
     pub fn add_utilities(
         &self,
         sheet: &mut Sheet,
         class: &str,
         level: u32,
-        castable: impl Fn(&UtilityDef) -> bool,
     ) -> Result<(), LoadError> {
         let cl = self.class(class)?;
-        for ut in cl.utilities.iter().filter(|u| u.level <= level) {
-            let taken = cl.abilities.iter().any(|a| a.id == ut.id)
-                || sheet.abilities.iter().any(|a| a.id == ut.id);
-            if taken || !castable(ut) {
-                continue;
-            }
-            if let Some(a) = utility_ability(cl, ut) {
-                sheet.abilities.push(Arc::new(a));
+        for a in cl.utility_spells.iter().filter(|a| a.level <= level) {
+            if !sheet.abilities.iter().any(|b| b.id == a.id) {
+                sheet.abilities.push(Arc::new(a.clone()));
             }
         }
         Ok(())

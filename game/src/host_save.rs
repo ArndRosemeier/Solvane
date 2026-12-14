@@ -78,6 +78,19 @@ impl Host {
             }
             p.kit.gravestone = save.gravestone.clone();
             p.kit.untrained = save.untrained.clone();
+            if !save.utility_lessons {
+                // Before 0.412 every utility came free with its level.
+                let level = p.kit.level;
+                p.kit.untrained.extend(
+                    self.rules
+                        .classes
+                        .get(&save.class)
+                        .into_iter()
+                        .flat_map(|c| c.utility_spells.iter())
+                        .filter(|a| a.level > 1 && a.level <= level)
+                        .map(|a| a.id.clone()),
+                );
+            }
             p.buyback = save.buyback.clone();
             p.buyback.truncate(super::trade::BUYBACK_KEPT);
         }
@@ -136,6 +149,7 @@ impl Host {
         out.bars = p.kit.bars.clone();
         out.gravestone = p.kit.gravestone.clone();
         out.untrained = p.kit.untrained.clone();
+        out.utility_lessons = true;
         out.buyback = p.buyback.clone();
         out.pet = self
             .fight
@@ -331,6 +345,52 @@ mod tests {
             seed: 5,
         };
         rules().new_character(&n, "test", 1).unwrap()
+    }
+
+    fn magician(level: u32) -> CharacterSave {
+        let mut n = grakka();
+        n.class = "magician".into();
+        n.inventory.owner.class = "magician".into();
+        n.level = level;
+        n.inventory.owner.level = level;
+        n
+    }
+
+    #[test]
+    fn utilities_wait_at_the_hall_master_and_old_free_ones_go_back() {
+        let r = rules();
+        let on_sheet = |h: &Host, who| {
+            let unit = h.player(who).unwrap().unit;
+            h.fight()
+                .unit(unit)
+                .sheet()
+                .abilities
+                .iter()
+                .any(|a| a.id == "phantom_lantern")
+        };
+        // Levelling to 3 queues Phantom Lantern for the trainer, never on the sheet.
+        let mut h = Host::new(r, OpenGround, "Downs", vec![]);
+        let who = h.join_saved(&magician(2), [0.0; 3], 0.0).unwrap();
+        h.grant_xp(who, r.xp_to_next(2), XpFrom::Quest { id: "test".into() });
+        assert_eq!(h.player(who).unwrap().kit.level, 3);
+        assert!(h
+            .player(who)
+            .unwrap()
+            .kit
+            .untrained
+            .contains("phantom_lantern"));
+        assert!(!on_sheet(&h, who), "a utility is not given with the level");
+        // A save from before 0.412 had it free: it goes back to the trainer once.
+        let mut old = magician(5);
+        old.utility_lessons = false;
+        let mut h = Host::new(r, OpenGround, "Downs", vec![]);
+        let who = h.join_saved(&old, [0.0; 3], 0.0).unwrap();
+        assert!(!on_sheet(&h, who));
+        let mut again = magician(5);
+        again.untrained.clear();
+        let mut h = Host::new(r, OpenGround, "Downs", vec![]);
+        let who = h.join_saved(&again, [0.0; 3], 0.0).unwrap();
+        assert!(on_sheet(&h, who), "a learned utility stays learned");
     }
 
     #[test]

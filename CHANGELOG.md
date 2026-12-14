@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.412 (2026-12-14)
+
+- Class utilities (Phantom Lantern, Spirit of the Wolf, Gate...) are now learned from your hall master or a scroll, like every other spell, instead of arriving free with the level. Level-ups, lessons, scrolls and the spell list all read one list (`Rules::class_spells`). Characters that got utilities free before have them back on their trainer's list once, on load.
+
 ## 0.411 (2026-12-14)
 
 - Surveyed the first circuit of Saint Veyn from Blight Road. The [route study](docs/dungeons/saint-veyn.md) includes four concept views and a terrain check for the courtyard, arcade and garden return. The abbey is still in design (#386).

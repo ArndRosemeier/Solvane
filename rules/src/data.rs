@@ -978,6 +978,10 @@ pub struct ClassDef {
     pub utilities: Vec<UtilityDef>,
     #[serde(default)]
     pub note: String,
+    /// The utilities a player casts, as abilities (`utility_spells.rs`),
+    /// made when the class is loaded. Read them with `Rules::class_spells`.
+    #[serde(skip)]
+    pub utility_spells: Vec<Ability>,
 }
 
 /// One Mastery Path. Its tiers unlock at `progression.masteries.tier_levels`;

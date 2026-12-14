@@ -150,12 +150,12 @@ pub fn sheet_for(
         .player_sheet_with(&inv.owner.class, race, inv.owner.level, &gear, "normal")
         .map_err(|e| e.to_string())?;
     s.name = name.to_string();
-    // Abilities not yet learned from a hall master stay off the sheet.
-    s.abilities.retain(|a| !kit.untrained.contains(&a.id));
     // Class utilities the game carries out (Spirit of the Wolf, Gate...).
     rules
-        .add_utilities(&mut s, &inv.owner.class, inv.owner.level, super::spells::utility_works)
+        .add_utilities(&mut s, &inv.owner.class, inv.owner.level)
         .map_err(|e| e.to_string())?;
+    // Abilities and utilities not yet learned from a hall master stay off the sheet.
+    s.abilities.retain(|a| !kit.untrained.contains(&a.id));
     rules
         .apply_augments_with(
             &mut s,
