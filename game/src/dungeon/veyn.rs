@@ -160,9 +160,83 @@ impl Yard {
     }
 }
 
+// Fit the worn rod to the moving leaf at bake time. The top and the short
+// travel through each keeper are polished, with green oxide in the pits.
+fn garden_bolt(gate: &mut Mesh, iron: Color, brass: Color) -> EngineResult<()> {
+    let grip = HANDLE[0] - GATE[0];
+    let keepers = [-WIDTH * 0.5 + 0.12, -1.34, -0.54];
+    let axis = |x| Vec3::new(x, -0.59, 0.154);
+    let mut previous = Vec::with_capacity(16);
+    for i in 0..=48 {
+        let x = -WIDTH * 0.5 + (WIDTH * 0.5 - 0.32) * i as f32 / 48.;
+        let rubbed = keepers.iter().any(|k| (x - k).abs() < 0.105);
+        let mut ring = Vec::with_capacity(16);
+        for j in 0..16 {
+            let t = std::f32::consts::TAU * j as f32 / 16.;
+            let n = Vec3::new(0., t.cos(), t.sin());
+            let pit = ((i * 37 + j * 13 + i * j * 3) % 71) as f32 / 70.;
+            let oxide = if rubbed {
+                0.
+            } else {
+                (pit - 0.67).max(0.) * 2.8
+            };
+            let tone = rgb(100, 79, 49)
+                .lerp(
+                    brass,
+                    if rubbed {
+                        0.94
+                    } else {
+                        0.24 + 0.5 * n.y.max(0.)
+                    },
+                )
+                .lerp(rgb(52, 126, 111), oxide);
+            let id = gate.add_point(axis(x) + n * (0.067 - 0.002 * oxide))?;
+            gate.set_point_normal(id, n)?;
+            gate.set_point_color(id, tone)?;
+            ring.push(id);
+        }
+        if i > 0 {
+            for j in 0..16 {
+                let k = (j + 1) % 16;
+                gate.add_face(&[previous[j], previous[k], ring[k], ring[j]])?;
+            }
+        }
+        previous = ring;
+    }
+    for x in keepers {
+        gate.add_box([x, -0.59, 0.118], [0.094, 0.26, 0.15], iron)?;
+        for y in [-0.69, -0.49] {
+            gate.add_box([x, y, 0.199], [0.036, 0.034, 0.023], brass)?;
+        }
+    }
+    for (x, r, w, tone) in [
+        (keepers[0], 0.089, 0.102, brass),
+        (keepers[1], 0.089, 0.102, brass),
+        (keepers[2], 0.089, 0.102, brass),
+        (grip, 0.078, 0.084, iron),
+        (-0.38, 0.073, 0.03, brass),
+        (-0.32, 0.071, 0.038, iron),
+    ] {
+        gate.append_translated(
+            &Mesh::cylinder(Vec3::ZERO, Vec3::X, r, w, 16, tone)?,
+            axis(x),
+        )?;
+    }
+    for (y, r, h, tone) in [(-0.74, 0.033, 0.29, brass), (-0.79, 0.054, 0.04, iron)] {
+        gate.append_translated(
+            &Mesh::cylinder(Vec3::ZERO, Vec3::Y, r, h, 12, tone)?,
+            Vec3::new(grip, y, 0.18),
+        )?;
+    }
+    gate.append_translated(
+        &Mesh::ball(Vec3::ZERO, 0.105, brass)?,
+        Vec3::new(grip, -0.91, 0.18),
+    )
+}
+
 fn joinery(s: Site, stone: &mut stone::Stone) -> EngineResult<Joinery> {
-    let bronze = rgb(185, 126, 56);
-    let iron = rgb(53, 57, 58);
+    let bronze = rgb(202, 169, 99);
+    let iron = rgb(68, 77, 75);
     // Narrow uprights, pointed tracery and an unmistakable horizontal bolt
     // on the garden face. The opposite face offers no interaction.
     let mut gate = Mesh::new();
@@ -181,25 +255,24 @@ fn joinery(s: Site, stone: &mut stone::Stone) -> EngineResult<Joinery> {
             }
         }
         for y in [-1.4, -0.6, 0.65, 1.47] {
-            gate.add_box([x, y, 0.], [0.095, 0.09, 0.16], bronze)?;
+            let patina = ((i * 7).rem_euclid(11) as f32) * 0.045;
+            gate.add_box(
+                [x, y, 0.],
+                [0.095, 0.09, 0.16],
+                bronze.lerp(rgb(58, 121, 99), patina),
+            )?;
+            gate.add_box([x, y, 0.084], [0.026, 0.026, 0.02], iron)?;
         }
     }
     for y in [-1.4, -0.6, 0.65, 1.47] {
         gate.add_box([0., y, 0.], [WIDTH, 0.08, 0.11], iron)?;
     }
-    gate.append_translated(
-        &Mesh::cylinder(Vec3::ZERO, Vec3::X, 0.064, 2.4, 12, bronze)?,
-        Vec3::new(-1.5, -0.59, 0.13),
-    )?;
-    for x in [-2.4, -1.34, -0.54] {
-        gate.add_box([x, -0.59, 0.13], [0.09, 0.21, 0.17], iron)?;
-    }
-    let x = HANDLE[0] - GATE[0];
-    gate.add_box([x, -0.75, 0.18], [0.067, 0.34, 0.07], bronze)?;
-    gate.append_translated(
-        &Mesh::ball(Vec3::ZERO, 0.105, bronze)?,
-        Vec3::new(x, -0.91, 0.18),
-    )?;
+    garden_bolt(&mut gate, iron, bronze)?;
+    gate.set_surface_material(SurfaceMaterial {
+        roughness: 0.39,
+        metallic: 0.65,
+        ..SurfaceMaterial::METAL
+    });
     let mut desk = Mesh::new();
     let oak = rgb(88, 50, 33);
     for x in [-0.29, 0.29] {
