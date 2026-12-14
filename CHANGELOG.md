@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.424 (2026-12-14)
+
+- Recovery gauges (Arnd): two small stacks of chevrons beside the portrait show how fast health (red, left) and mana or endurance (blue, right) come back right now. One chevron lights per "normal" (standing, rested, unbuffed), the next one partly, up to three times normal; a glow runs up the stack faster the quicker it goes, sitting adds a gold rim, a drain turns the bottom chevron down, and a full pool dims. Low pools show it plainly: at 15 % mana barely a glint. The rate comes from the fight itself (`Fight::recovery_rates`): the slow-when-low curve, sitting, combat, difficulty, bard songs and auras that reach you, heals over time, and your own song upkeep. The tooltip names each part with its number per second and says when the pool will be full. Engine 0.331 (`ui.rate_chevrons`).
+- Test run `SOLVANE_DEMO=recovery` and the cheat `Fill` (health and power to a share of full). Guards: `the_gauge_matches_live_recovery_and_is_slow_when_low`, `songs_reach_the_group_and_their_upkeep_shows_on_the_singer`.
+
 ## 0.423 (2026-12-14)
 
 - Ten sculpted beard styles join the five existing wild beards (all legacy beards stay untouched): four Dwarven styles (Twin braids, Ringed royal, Forked, Full dwarven) with 3D intertwined braids, untinted bronze rune clasps and flared tassels, four Aristocratic styles (Van Dyke, Royal pointed, Imperial, Tailored short), and two Classic styles (Mutton chops, Chinstrap), fitted per people across 46 GLBs with native `<= 512×512` PBR maps and all 33 facial morph targets (`tools/beards/`). Hair material classification excludes `beard_clasp` from hair tinting, portraits preserve ORM roughness and smooth `beard_cards`, character creation shows each beard's `look.json` label, and townsfolk use per-people beard chances (#457).

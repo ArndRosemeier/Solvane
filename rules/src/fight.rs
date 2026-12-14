@@ -37,6 +37,10 @@ pub const UNNOTICED_TAG: &str = "unnoticed";
 const SIT_DRIFT_M: f32 = 0.12;
 
 pub mod mirror;
+mod recovery;
+#[cfg(test)]
+mod recovery_tests;
+pub use recovery::{Gauge, Part as RecoveryPart, RecoveryRates, Source as RecoverySource};
 mod pet_orders;
 pub use pet_orders::{PetCommand, PetStance};
 
@@ -1278,10 +1282,17 @@ impl<'r> Fight<'r> {
     /// Fills health and the pools that start full (mana, endurance); counted
     /// pools that build up in a fight (zeal) keep what they have. A level-up.
     pub fn refill(&mut self, id: UnitId) {
+        self.refill_to(id, 1.0);
+    }
+
+    /// Like [`Fight::refill`], to `share` (0..1) of full: a cheat for
+    /// trying recovery from low.
+    pub fn refill_to(&mut self, id: UnitId, share: f32) {
         if !self.units[id].alive {
             return;
         }
-        self.units[id].hp = self.max_hp(id);
+        let share = share.clamp(0.0, 1.0);
+        self.units[id].hp = (self.max_hp(id) * share).max(1.0);
         let full: Vec<Resource> = self.units[id]
             .sheet
             .pools
@@ -1291,7 +1302,7 @@ impl<'r> Fight<'r> {
             .collect();
         for r in full {
             let m = self.pool_max(id, r);
-            self.units[id].pools.insert(r, m);
+            self.units[id].pools.insert(r, m * share);
         }
     }
 
@@ -3161,10 +3172,7 @@ impl<'r> Fight<'r> {
             return;
         }
         let c = &self.rules.combat;
-        let mut v = amount
-            * self.units[user].sheet.power.healing
-            * (1.0 + self.stat(user, Stat::HealingDonePct) + self.stat(rec, Stat::HealingTakenPct))
-                .max(0.0);
+        let mut v = self.healed(user, rec, amount);
         let mut crit = false;
         if can_crit
             && !ctx.periodic

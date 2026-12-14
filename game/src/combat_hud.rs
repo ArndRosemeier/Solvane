@@ -488,6 +488,40 @@ impl CombatHud {
                 );
             }
         }
+        // Recovery: a stack of chevrons beside each crescent, lit by how
+        // fast health (left, red) and the main pool (right, blue) refill.
+        let gauges = [
+            (&v.recovery.hp, pos2(20.0, 100.0), "health", "hp"),
+            (&v.recovery.pool, pos2(190.0, 92.0), "power", "pool"),
+        ];
+        for (g, at, color, key) in gauges {
+            let Some(g) = g else { continue };
+            let hit = ui.rate_chevrons(
+                ("recovery", key),
+                at,
+                &RateChevrons {
+                    color,
+                    level: g.level.min(crate::recovery_view::CHEVRONS as f32),
+                    count: crate::recovery_view::CHEVRONS,
+                    boosted: g.boosted,
+                    idle: g.idle,
+                },
+            );
+            if hit.hovered {
+                let lines: Vec<(&str, &str)> =
+                    g.lines.iter().map(|(t, st)| (t.as_str(), *st)).collect();
+                ui.tooltip(
+                    ("recovery-tip", key),
+                    at + vec2(18.0, -20.0),
+                    &Tooltip {
+                        title: &g.title,
+                        title_color: None,
+                        lines: &lines,
+                        width: 300.0,
+                    },
+                );
+            }
+        }
         if let Some((name, have, max)) = &v.pips {
             if *max <= MAX_PIPS as f32 {
                 ui.pips(
