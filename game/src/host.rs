@@ -1441,6 +1441,11 @@ impl Host {
         }
     }
 
+    /// A local companion (recruited in town), not a friend.
+    pub fn is_companion(&self, who: PlayerId) -> bool {
+        self.companions.contains(&who)
+    }
+
     pub fn take_fallen_companions(&mut self) -> Vec<(PlayerId, String)> {
         std::mem::take(&mut self.fallen_companions)
     }

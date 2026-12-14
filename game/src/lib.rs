@@ -43,6 +43,7 @@ pub mod cliplib;
 pub mod clips;
 pub mod combat_hud;
 pub mod field_guide;
+pub mod companion_ui;
 pub mod coop;
 pub mod doors;
 pub mod dungeon;
