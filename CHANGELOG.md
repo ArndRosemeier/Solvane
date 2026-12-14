@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.411 (2026-12-14)
+
+- Surveyed the first circuit of Saint Veyn from Blight Road. The [route study](docs/dungeons/saint-veyn.md) includes four concept views and a terrain check for the courtyard, arcade and garden return. The abbey is still in design (#386).
+
 ## 0.410 (2026-12-14)
 
 - Recruiting a companion no longer refuses with "You must be alive and out of combat" while you are neither dead nor fighting. It used to ask whether anything anywhere in the world was in a fight, such as a mob still in combat far away. Recruiting and parting with companions now only ask whether you, your party or your pets are fighting. The refusal now names the real reason.
