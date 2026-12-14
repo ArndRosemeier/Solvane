@@ -79,7 +79,6 @@ use solvane_rules::save::{default_save_root, now_s, CharacterSave, SaveDir, Worl
 use solvane_rules::{Rules, UnitId};
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::Arc;
 
@@ -160,9 +159,7 @@ fn way_is_free(world: &World, land: &Continent, me: EntityId, from: Vec3, way: &
 /// The camp the demo bot fights at.
 const DEMO_CAMP: &str = "redjaw_lookout";
 
-fn root() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-}
+use solvane_game::game_root as root;
 
 fn setting(name: &str) -> Option<String> {
     engine::env::text(name)
@@ -1098,6 +1095,16 @@ fn main() -> EngineResult<()> {
     let rules: &'static Rules =
         Box::leak(Box::new(Rules::load(root().join("../data")).map_err(bad)?));
     check_assets()?;
+    if std::env::args_os().nth(1).as_deref() == Some(std::ffi::OsStr::new("--check-install")) {
+        UiSkin::load(root().join("ui/skin.json"))?;
+        for dir in [land::textures_dir(), land::areas_dir(), solvane_game::pockets::props_dir()] {
+            if !dir.is_dir() {
+                return Err(bad(format!("Missing directory {}", dir.display())));
+            }
+        }
+        println!("Solvane installation verified in {}", root().display());
+        return Ok(());
+    }
     startup_mark("rules and assets");
     // The player's settings (Settings screen; options.json beside the saves).
     // Test runs play on the defaults and keep nothing (SOLVANE_OPTIONS=<file>

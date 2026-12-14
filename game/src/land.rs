@@ -30,12 +30,12 @@ mod gnollcrag;
 /// Solvane's own texture sets (made from generated photographs; see the
 /// README there).
 pub fn textures_dir() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../calibration/assets/textures")
+    crate::game_root().join("../calibration/assets/textures")
 }
 
 /// `data/areas`.
 pub fn areas_dir() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data/areas")
+    crate::game_root().join("../data/areas")
 }
 
 /// What [`spawn_land`] made.

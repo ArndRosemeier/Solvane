@@ -40,7 +40,7 @@ const PROP_SEEN_M: f32 = 240.0;
 
 /// Directory holding Solvane's static `.glb` props (`game/assets/props`).
 pub fn props_dir() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("assets/props")
+    crate::game_root().join("assets/props")
 }
 
 /// All 40 QA-green `AssetGenerator` `.glb` props used by Veridia pockets,

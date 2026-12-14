@@ -489,3 +489,10 @@ results usually match the PC's, just slower).
 - **Tidy up**: delete temporary folders, worktrees and throwaway saves after the run.
 - Slow tests and verify runs are the slow suite: run them for your change, but CI never does
   (see "Tests and the CI budget" in `AGENTS.md`).
+
+## Portable Windows build
+
+Build with `--features portable` for the launcher. Place the executable
+next to the packaged `game/` directory and run `solvane.exe --check-install`
+from outside that directory. This checks rules, required assets, skin and
+world directories before starting a window, audio or a save session.

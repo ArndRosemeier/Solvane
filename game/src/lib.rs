@@ -117,3 +117,20 @@ pub mod wonders_ui;
 pub mod world_map;
 #[cfg(test)]
 mod click_rule;
+
+/// The game directory used by every runtime loader. A portable build must
+/// never pick up files from a checkout on the machine that compiled it.
+pub fn game_root() -> std::path::PathBuf {
+    #[cfg(feature = "portable")]
+    {
+        static ROOT: std::sync::OnceLock<std::path::PathBuf> = std::sync::OnceLock::new();
+        ROOT.get_or_init(|| {
+            std::env::current_exe()
+                .expect("cannot locate the Solvane executable")
+                .with_file_name("game")
+        })
+        .clone()
+    }
+    #[cfg(not(feature = "portable"))]
+    std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+}

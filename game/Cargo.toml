@@ -12,6 +12,10 @@ workspace = true
 name = "solvane"
 path = "src/main.rs"
 
+[features]
+# Player builds carry their own game directory beside solvane.exe.
+portable = []
+
 [dependencies]
 engine = { workspace = true }
 solvane_rules = { path = "../rules" }

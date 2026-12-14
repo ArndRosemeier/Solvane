@@ -695,7 +695,7 @@ fn rng(seed: u64) -> impl FnMut() -> f32 {
 }
 
 fn default_props_dir() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("assets/props")
+    crate::pockets::props_dir()
 }
 
 /// Builds every wonder of the file in the given warrens (no world: run it
