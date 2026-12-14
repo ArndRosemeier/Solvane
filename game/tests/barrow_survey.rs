@@ -102,3 +102,203 @@ fn survey_barrow_mounds() {
         }
     }
 }
+
+#[test]
+#[ignore = "slow: walk the cut Barrow on Veridia with authored habitat and dressing"]
+fn barrow_on_live_land() {
+    use solvane_areas::dungeon::{validate_geometry, LightKind, PieceKind};
+    use solvane_game::{
+        dungeon,
+        encounters::{CreatureLooks, EncountersFile},
+    };
+
+    let data = land::areas_dir().parent().unwrap().to_owned();
+    let base = land::game_continent(&data, land::game_area().unwrap(), 8.).unwrap();
+    let pockets = Arc::new(PocketPlan::load(&data, "veridia", &base).unwrap());
+    // Story mounds normally add height *after* the dungeon cut. Exercise that
+    // order here. Random habitat and pads are excluded at walk-in dungeons.
+    let unshaped = base.with_pockets(pockets.clone());
+    let kinds = PocketKinds::load(&data).unwrap();
+    let parts = story_parts(&unshaped, &kinds).unwrap();
+    let habitat = HabitatPocketPlan::compile(&unshaped, &parts, &kinds, &[]);
+    let map = unshaped.with_habitat_pockets(Arc::new(habitat));
+    let w = map
+        .dungeons
+        .iter()
+        .find(|w| w.id() == "old_mariners_barrow_delve")
+        .unwrap();
+    let plan = w.delve().unwrap();
+    let [x, y, z] = w.file().site.yard.at;
+    let (s, c) = plan.yaw_deg.to_radians().sin_cos();
+    println!("BARROW yard={x:.2},{y:.2},{z:.2} yaw={:.2}", plan.yaw_deg);
+    for r in &plan.rooms {
+        println!("ROOM {} {:.2?}", r.piece_id, r.center);
+    }
+    for f in &plan.fixtures {
+        println!(
+            "FIXTURE {} {:.2?} yaw={:.2} {:?}",
+            f.id, f.at, f.yaw_deg, f.kind
+        );
+    }
+
+    let field = &pockets
+        .pockets
+        .iter()
+        .find(|p| p.spec.id == "mariners_barrow_field")
+        .unwrap()
+        .spec;
+    assert!(field.discoverable && field.lore.is_some());
+    let belongs = |kind: &str| {
+        parts
+            .iter()
+            .filter(|p| p.id.starts_with(&field.id) && p.kind == kind)
+            .count()
+    };
+    assert_eq!(belongs("barrow"), 2, "one mound must give way to the cut");
+    assert_eq!(belongs("cairn"), 1);
+    let [cx, cz] = field.at;
+    assert_eq!(w.site_floor(cx, cz), 0., "apron reached cairn");
+    let keep = life_camps::story_keep_outs(&data, "veridia").unwrap();
+    let dry = |a: f32, b: f32| {
+        assert!(map.water_level(a, b).is_none(), "water at {a},{b}");
+        for p in &keep {
+            if p.id != field.id {
+                assert!(
+                    (a - p.at[0]).hypot(b - p.at[1]) > p.radius_m,
+                    "conflict with {} at {a},{b}",
+                    p.id
+                );
+            }
+        }
+    };
+    let faults = validate_geometry(w, plan, |a, b| map.height(a, b));
+    assert!(faults.is_empty(), "{faults:?}");
+    let mut previous: Option<f32> = None;
+    for v in -28..=4 {
+        let a = x + s * v as f32;
+        let b = z + c * v as f32;
+        dry(a, b);
+        let h = map.height(a, b);
+        if let Some(old) = previous {
+            assert!((h - old).abs() < 0.58, "surface step at {v}: {old} -> {h}");
+        }
+        if v >= 3 {
+            let floor = w.dry_floor_below([a, y + 1.5, b], 5.).unwrap();
+            assert!(
+                (h - floor).abs() < 0.45,
+                "surface misses tunnel at {v}: {h} vs {floor}"
+            );
+        }
+        previous = Some(h);
+    }
+
+    // Sample the rock floor in both branches, the mouth, the climb to the
+    // ship and the shortcut. Deliberately test the two sides of each bend.
+    let solids = plan.structural_boxes();
+    for piece in &w.file().pieces {
+        let PieceKind::Tunnel { points, .. } = &piece.kind else {
+            continue;
+        };
+        let mut last: Option<f32> = None;
+        for span in points.windows(2) {
+            let n = ((span[0][0] - span[1][0]).hypot(span[0][2] - span[1][2]) * 2.).ceil() as u32;
+            assert!(n > 0);
+            for i in 0..=n {
+                let [a, h, b] = std::array::from_fn(|k| {
+                    span[0][k] + (span[1][k] - span[0][k]) * i as f32 / n as f32
+                });
+                dry(a, b);
+                let p = [a, h + 1.5, b];
+                assert!(
+                    w.open([a, h + 3., b]) > 0. && w.open(p) > 0.,
+                    "low roof {} {p:?}",
+                    piece.id
+                );
+                assert!(
+                    !solids.iter().any(|q| q.contains(p, 0.35)),
+                    "blocked {} {p:?}",
+                    piece.id
+                );
+                let feet = w
+                    .dry_floor_below(p, 5.)
+                    .unwrap_or_else(|| panic!("no floor {} {p:?}", piece.id));
+                assert!(
+                    (feet - h).abs() < 0.45,
+                    "{} {p:?} expected {h} actual {feet}",
+                    piece.id
+                );
+                if let Some(old) = last {
+                    assert!(
+                        (feet - old).abs() < 0.52,
+                        "{} step at {p:?}: {old} -> {feet}",
+                        piece.id
+                    );
+                }
+                last = Some(feet);
+            }
+        }
+    }
+    let [stair] = plan.stairs.as_slice() else {
+        panic!("missing boarding flight")
+    };
+    let (_, _, steps) = dungeon::delves::stair_world_solids(stair, 2201).unwrap();
+    assert_eq!(steps.len(), stair.steps as usize);
+    for (place, half) in steps {
+        let [a, h, b] = place.position.to_array();
+        let top = h + half.y;
+        let floor = w
+            .dry_floor_below([a, top + 1.5, b], 4.)
+            .expect("no rock under tread");
+        assert!(
+            (floor - top).abs() < 0.45,
+            "unsupported tread at {a},{b}: {floor} vs {top}"
+        );
+    }
+    let rules = solvane_rules::Rules::load(&data).unwrap();
+    let mut looks = CreatureLooks::load(&data.join("looks/creatures.json")).unwrap();
+    solvane_game::humanoids::HumanoidSpec::load(&data)
+        .unwrap()
+        .register(&mut looks);
+    let book = EncountersFile::load(&data.join("encounters.json")).unwrap();
+    let camps = book.dungeon_camps(w, &rules, &looks).unwrap();
+    assert!(camps
+        .iter()
+        .any(|c| c.mobs.iter().any(|m| m.creature == "bosun_haldrick")));
+    for camp in &camps {
+        let stand = |[u, v]: [f32; 2], h: f32| {
+            let a = camp.at[0] + u;
+            let b = camp.at[1] + v;
+            let feet = dungeon::camp_floor(&map, a, b, h).unwrap();
+            assert!(
+                (feet - h).abs() < 0.5 && w.open([a, feet + 2., b]) > 0.,
+                "{} unsupported at {a},{b}",
+                camp.id
+            );
+        };
+        for mob in &camp.mobs {
+            stand(mob.at, camp.y.unwrap());
+        }
+        if let Some(patrol) = &camp.patrol {
+            for (&at, &h) in patrol.route.iter().zip(patrol.floors.as_ref().unwrap()) {
+                stand(at, h);
+            }
+        }
+    }
+    let props = dungeon::DungeonLooks::for_warren(&data.join("looks/dungeons"), w).unwrap();
+    let mut torches = 0;
+    for light in w
+        .light_spots()
+        .into_iter()
+        .filter(|l| l.kind == LightKind::Torch)
+    {
+        let floor = w.dry_floor_below(light.at, 4.).expect("unsupported torch");
+        assert!((light.foot()[1] - floor).abs() < 0.002, "{light:?}");
+        torches += 1;
+    }
+    assert!(torches > 0);
+    println!(
+        "BARROW {} camps, {torches} torches, {} props",
+        camps.len(),
+        props.dressing.places.len()
+    );
+}
