@@ -65,7 +65,11 @@ impl HudCheck {
                 ];
                 let kit = Kit::new(*class, *people, *level);
                 match host.join_as(*name, kit, at, p.yaw_deg) {
-                    Ok(c) => self.companions.push(c),
+                    Ok(c) => {
+                        // Local companions: their frames offer orders (companion_ui.rs).
+                        host.mark_companion(c);
+                        self.companions.push(c);
+                    }
                     Err(e) => crate::glog!("solvane: hud demo: {name} could not join: {e}"),
                 }
             }
