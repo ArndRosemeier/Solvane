@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## $next (2026-12-14)
+
+- Surveyed the first circuit of Saint Veyn from Blight Road. The [route study](docs/dungeons/saint-veyn.md) includes four concept views and a terrain check for the courtyard, arcade and garden return. The abbey is still in design (#386).
+
 ## 0.409 (2026-12-14)
 
 - Two Mixamo clips for real sitting are in the encrypted clip pack: "sitting floor idle" (on the floor, knees up, loops) and "stand up from floor". The game does not use them yet. The pack now has 333 clips (PrivateAssets 54edecc, `packs/Sitting.zip`). Note: the pack's 19 climbing and swimming clips are not in the PrivateAssets library, so this pack was built from the old pack plus the two new clips rather than rebuilt from the library.
