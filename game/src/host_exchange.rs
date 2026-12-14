@@ -176,6 +176,9 @@ impl Host {
                 if matches!(&s.thing, Thing::Goods(g) if g.kind == QUEST_KIND) {
                     return self.exchange_refused(who, "A quest thing cannot be traded");
                 }
+                if s.thing.conjured() {
+                    return self.exchange_refused(who, "A conjured thing cannot be traded");
+                }
                 if x.sides[me].things.iter().any(|o| o.id == s.id) {
                     return;
                 }

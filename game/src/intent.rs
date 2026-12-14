@@ -61,6 +61,9 @@ pub enum Intent {
     /// Cast a portal spell (an ability with a `portal` effect) to a travel
     /// node the player has attuned (its map place id).
     Portal { ability: String, to: String },
+    /// Cast an illusion spell (an ability with an `illusion` effect) to look
+    /// like `people` (a `races.json` id).
+    Illusion { ability: String, people: String },
     /// The GM switch: with it on the player has the game master's powers
     /// (`data/gm.json`: the Gate to every place ready to test) on the bar,
     /// whatever their class and level. For testing.

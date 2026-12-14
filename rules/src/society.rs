@@ -356,6 +356,36 @@ impl Rules {
         Ok(self.factions.start_value[tier])
     }
 
+    /// How `faction` sees a character of people `race` with `standing`
+    /// while they look like people `shown` (Racial Illusion & Alliance):
+    /// the race part of their standing is the shown people's (`factions.json`
+    /// illusion), then the alliance's bonus, which never lifts standing past
+    /// `diplomacy.max_tier` on its own.
+    pub fn illusion_standing(
+        &self,
+        race: &str,
+        shown: &str,
+        faction: &str,
+        standing: f32,
+    ) -> Result<f32, LoadError> {
+        let f = self.faction(faction)?;
+        let v = standing - self.race_part(race, f)? + self.race_part(shown, f)?;
+        let d = &self.factions.diplomacy;
+        let tiers = &self.factions.tiers;
+        let top = tiers
+            .iter()
+            .find(|t| t.id == d.max_tier)
+            .ok_or_else(|| LoadError(format!("unknown tier `{}`", d.max_tier)))?;
+        // The next tier up starts here: the bonus stops just below it.
+        let cap = (tiers.iter())
+            .filter(|t| t.min > top.min)
+            .map(|t| t.min)
+            .fold(self.factions.range.max + 1.0, f32::min)
+            - 1.0;
+        let v = if v >= cap { v } else { (v + d.bonus).min(cap) };
+        Ok(v.clamp(self.factions.range.min, self.factions.range.max))
+    }
+
     /// Standing a new character starts with: race (or the illusion's race),
     /// class and deity, clamped to the faction's and the deity's floors.
     pub fn starting_standing(

@@ -636,6 +636,15 @@ pub struct Effects {
     /// The world sends the ability's target (the caster, or a party member)
     /// to their own bind point (Gate, Translocate).
     pub bind_travel: bool,
+    /// The caster takes on the look of a people they choose, and that
+    /// people's place in every faction's eyes (`factions.json` illusion and
+    /// diplomacy) while a status tagged `illusion` lasts (Racial Illusion).
+    pub illusion: bool,
+    /// Conjures a weapon of the target's own fighting style, Magic/Silver,
+    /// at the caster's level and this rarity, into the target's bags; it is
+    /// never sold, banked or traded and fades when they leave the world
+    /// (Conjure Armaments; the world carries it out).
+    pub conjure_weapon: Option<crate::data::Rarity>,
 }
 
 /// A resurrection: a fallen player within `range` metres who has not yet

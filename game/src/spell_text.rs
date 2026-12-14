@@ -726,6 +726,12 @@ impl Ctx<'_> {
         if e.pick_lock {
             out.push("Opens a locked door within reach without its key".into());
         }
+        if let Some(r) = e.conjure_weapon {
+            out.push(format!("Conjures a {} Magic weapon of the fighting style of the party member you target (or your own) at your level into their bags. It hurts spectral undead, cannot be sold, banked or traded, and fades when they leave the world", format!("{r:?}").to_lowercase()));
+        }
+        if e.illusion {
+            out.push("You choose a people and look like one of them while it lasts: every faction sees you as that people, and the alliance's goodwill lifts a poor standing as far as Indifferent".into());
+        }
         if e.bind_travel {
             out.push("Sends whoever it is cast on home to their own bind point".into());
         }
