@@ -728,6 +728,23 @@ impl Host {
         Ok(d)
     }
 
+    /// The nearest keyed lock `who` can reach that is still shut (Pick Locks).
+    pub(super) fn lock_near(&self, who: PlayerId) -> Option<String> {
+        self.mechanisms
+            .by_id
+            .values()
+            .filter(|m| matches!(m.action, Action::Unlock(..)))
+            .filter_map(|m| Some((self.reach_fixture(who, m).ok()?, m.id.clone())))
+            .min_by(|a, b| a.0.total_cmp(&b.0))
+            .map(|(_, id)| id)
+    }
+
+    /// Opens lock `id` without its key (Pick Locks; reach checked by the caller).
+    pub(super) fn pick_lock(&mut self, who: PlayerId, id: String) {
+        self.restore_fixtures(&[id]);
+        self.emit(Event::LockPicked { who });
+    }
+
     pub fn near_mechanism(&self, who: PlayerId) -> Option<&str> {
         self.mechanisms
             .by_id

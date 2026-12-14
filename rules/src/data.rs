@@ -623,6 +623,16 @@ pub struct Effects {
     /// A calming spell (Pacify, Harmony): it lands on a foe without
     /// starting a fight with it.
     pub quiet: bool,
+    /// Calls the user's chosen party member, wherever they are in this
+    /// world, to the user's side (Call of the Hero; the world carries it out).
+    pub call_ally: bool,
+    /// Brings a gravestone within this many metres to the user's feet: the
+    /// chosen party member's, else the user's own, else the nearest
+    /// (Summon Remains; the world carries it out).
+    pub summon_remains: Option<f32>,
+    /// Opens a keyed lock within reach without its key (Pick Locks; the
+    /// world carries it out).
+    pub pick_lock: bool,
 }
 
 /// A resurrection: a fallen player within `range` metres who has not yet

@@ -516,9 +516,9 @@ impl Ctx<'_> {
             out.push(format!("{trig}{extra}: {}", inner.join("; ")));
         }
         if out.len() == start {
-            if s.tags.iter().any(|t| t == "stealth") {
+            if s.tags.iter().any(|t| t == "stealth" || t == "camouflage") {
                 out.push(format!(
-                    "Hides {who}{dur}: unseen until attacking, casting or running"
+                    "Hides {who}{dur}: mobs do not notice you until you attack, cast, are drawn into a fight or run"
                 ));
             } else if s.tags.iter().any(|t| t == "pacified") {
                 let social = &self.rules.ai.social;
@@ -713,6 +713,18 @@ impl Ctx<'_> {
                 pct(r.health),
                 pct(r.debt_back)
             ));
+        }
+        if e.call_ally {
+            out.push("Calls the party member you target, wherever they are in this world, to your side".into());
+        }
+        if let Some(r) = e.summon_remains {
+            out.push(format!(
+                "Brings a gravestone within {} m to your feet: your target's, else your own, else the nearest",
+                num(r)
+            ));
+        }
+        if e.pick_lock {
+            out.push("Opens a locked door within reach without its key".into());
         }
         if e.quiet {
             out.push("Starts no fight: the foe stays calm".into());

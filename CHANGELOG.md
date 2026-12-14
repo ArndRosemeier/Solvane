@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.391 (2026-12-14)
+
+- Four more abilities that said "Not in the game yet" now work. Call of the Hero (Magician) brings the party member you target to your side, wherever they are in this world. Summon Remains (Necromancer) brings a gravestone within 1 km to your feet: your target's, else your own, else the nearest. Pick Locks (Rogue) opens a locked door within reach without its key. Master Tracking (Ranger) now gives Camouflage.
+- Hiding now works. Before, Hide (Rogue) and Camouflage only showed a status and mobs still noticed you. Now mobs do not notice a hidden player until they attack, cast, get drawn into a fight or run faster than a walk.
+
 ## 0.390 (2026-12-14)
 
 - Ten class abilities that said "Not in the game yet" now work. Charms: Siren's Soliloquy (Bard), Befriend Wildkin (Druid, beasts and plants), Dire Charm (Enchanter) and Dominate Hollowed (Necromancer, undead) turn a mob into your pet until the charm runs out or breaks. A broken charm turns the mob on you. You need to be without a pet to charm, and bosses still cannot be charmed.

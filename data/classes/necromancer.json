@@ -392,7 +392,9 @@
       "cast": 4.0,
       "target": "self",
       "spell": true,
-      "effects": {},
+      "effects": {
+        "summon_remains": 1000
+      },
       "sim_unsupported": "travel or utility; nothing to simulate in a 1v1 fight"
     },
     {
