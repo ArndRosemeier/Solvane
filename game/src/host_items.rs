@@ -79,7 +79,7 @@ pub const CORPSE_LOOT_S: f32 = 120.0;
 /// What a kill left on its corpse for one player.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Corpse {
-    /// Whose loot it is (personal loot, `loot.json` → `co_op`).
+    /// Whose loot it is (personal loot, `loot.json` â†’ `co_op`).
     pub owner: PlayerId,
     /// Things and how many of each.
     pub things: Vec<(Thing, u32)>,
@@ -445,7 +445,7 @@ impl Host {
                     if m.boss && thing.gear().is_some_and(|item| item.seeded.is_some()) {
                         p.kit.boss_rewards.0.insert(m.creature.clone());
                     }
-                    taken.push(if n > 1 { format!("{name} ×{n}") } else { name });
+                    taken.push(if n > 1 { format!("{name} Ã—{n}") } else { name });
                 }
                 Err(r) => {
                     refusal = Some(r);
@@ -514,7 +514,7 @@ impl Host {
         self.emit(Event::Equipped { who });
     }
 
-    /// A player died: everything worn wears (`items.json` → `durability`).
+    /// A player died: everything worn wears (`items.json` â†’ `durability`).
     pub(super) fn death_wear(&mut self, who: PlayerId) {
         if let Some(p) = self.players.get_mut(&who) {
             if p.inventory.apply(self.rules, ItemOp::DeathWear).is_ok() {
@@ -692,30 +692,81 @@ mod tests {
 
     #[test]
     fn corvus_tests_the_player_at_release_not_when_the_censer_rises() {
+        check_pulse(
+            "apothecary_general_corvus",
+            28,
+            "blight_mist",
+            "blight_mist",
+        );
+    }
+
+    #[test]
+    fn matron_plague_can_be_dodged_and_each_guest_gets_a_wearable_girdle() {
+        let id = "blight_swollen_matron";
+        let r = rules();
+        let sheet = r.boss_sheet(id, "normal").unwrap();
+        assert_eq!(sheet.level, 31);
+        let burst = sheet
+            .abilities
+            .iter()
+            .find(|a| a.id == "plague_burst")
+            .unwrap();
+        assert!(burst.dodgeable && burst.spell && burst.cast >= 2.);
+        let plague = &burst.effects.statuses[0];
+        assert_eq!(plague.id, "matron_plague");
+        assert!(plague.tags.iter().any(|tag| tag == "disease"));
+        assert!(plague.max_stacks == 2 && plague.duration > burst.cooldown + burst.cast);
+        check_pulse(id, sheet.level, &burst.id, &plague.id);
+
+        let ctx = r.drop_context(id, sheet.level, false).unwrap();
+        assert_eq!(ctx.seeded_pool, ["matron_girdle"]);
+        let girdle = r.roll_seeded(&ctx.seeded_pool[0], 17).unwrap();
+        assert_eq!(girdle.aspect.as_deref(), Some("matron_suture"));
+        let base = r.base(&girdle.base).unwrap();
+        assert!(r.classes.keys().all(|c| r.can_use(c, base).unwrap()));
+        boss_rewards(
+            id,
+            sheet.level,
+            ["quarantine_wardens", "order_of_the_silver_beak"],
+        );
+    }
+
+    fn check_pulse(creature: &str, level: u32, ability: &str, effect: &str) {
+        use solvane_rules::fight::{Cause, FightEvent};
+
         let mut h = Host::new(rules(), OpenGround, "Abbey", vec![]);
         let runner = h.join("Ash", [5., 0., 0.], 0.);
         let linger = h.join("Rowan", [5., 0., 1.], 0.);
         let mark = h.player(runner).unwrap().unit;
         let exposed = h.player(linger).unwrap().unit;
         let boss = h
-            .spawn_mob("apothecary_general_corvus", 28, [0.; 3], 0., usize::MAX, 0)
+            .spawn_mob(creature, level, [0.; 3], 0., usize::MAX, 0)
             .unwrap();
         h.fight.set_controlled(boss, true);
         h.fight.enable_events();
-        h.fight.use_ability(boss, "blight_mist", Some(mark)).unwrap();
-        let (_, _, _, windup) = h.fight.unit(boss).cast_bar(h.fight.time()).unwrap();
+        h.fight.use_ability(boss, ability, Some(mark)).unwrap();
+        let (cast, _, _, windup) = h.fight.unit(boss).cast_bar(h.fight.time()).unwrap();
+        assert_eq!(cast.caster_pulse().unwrap().radius, 8.);
         stand(&mut h, runner, [9., 0., 0.]);
         while h.fight.time() < windup + 0.05 {
             h.fight.step();
         }
-        assert!(h.fight.status_remaining(mark, "blight_mist").is_none());
+        assert!(h.fight.status_remaining(mark, effect).is_none());
         // The player who stayed may resist, but only that player faces a roll.
-        use solvane_rules::fight::{Cause, FightEvent};
-        let rolls: Vec<_> = h.fight.take_events().into_iter().filter_map(|event| match event {
-            FightEvent::StatusOn { unit, status, .. } if status == "blight_mist" => Some(unit),
-            FightEvent::Missed { target, cause: Cause::Ability(id), .. } if id == "blight_mist" => Some(target),
-            _ => None,
-        }).collect();
+        let rolls: Vec<_> = h
+            .fight
+            .take_events()
+            .into_iter()
+            .filter_map(|event| match event {
+                FightEvent::StatusOn { unit, status, .. } if status == effect => Some(unit),
+                FightEvent::Missed {
+                    target,
+                    cause: Cause::Ability(id),
+                    ..
+                } if id == ability => Some(target),
+                _ => None,
+            })
+            .collect();
         assert_eq!(rolls, [exposed]);
     }
 

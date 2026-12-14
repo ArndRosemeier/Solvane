@@ -124,6 +124,21 @@
         "name": "The last distillation",
         "at": [2.4, 49.5],
         "mobs": [{ "creature": "apothecary_general_corvus", "level": 28, "yaw_deg": 180 }]
+      }, {
+        "id": "veyn_left_acolyte",
+        "name": "The votive rack",
+        "at": [10, 49],
+        "mobs": [{ "creature": "veyn_wick_keeper", "level": 26, "yaw_deg": 165 }]
+      }, {
+        "id": "veyn_right_acolyte",
+        "name": "The snuffed candles",
+        "at": [16, 49],
+        "mobs": [{ "creature": "veyn_candle_snuffer", "level": 27, "yaw_deg": 195 }]
+      }, {
+        "id": "veyn_matron",
+        "name": "The last bedside",
+        "at": [13, 54],
+        "mobs": [{ "creature": "blight_swollen_matron", "level": 31, "yaw_deg": 180 }]
       }]
     },
     "duskhollow_keep": {
