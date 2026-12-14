@@ -158,15 +158,9 @@ impl Rules {
 
     /// Abilities of `class` that unlock at exactly `level` (their ids, in kit order).
     pub fn unlocked_at(&self, class: &str, level: u32) -> Vec<String> {
-        self.classes
-            .get(class)
-            .map(|c| {
-                c.abilities
-                    .iter()
-                    .filter(|a| a.level == level)
-                    .map(|a| a.id.clone())
-                    .collect()
-            })
-            .unwrap_or_default()
+        (self.class_spells(class))
+            .filter(|a| a.level == level)
+            .map(|a| a.id.clone())
+            .collect()
     }
 }

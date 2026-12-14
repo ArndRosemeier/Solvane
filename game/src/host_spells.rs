@@ -8,7 +8,7 @@
 
 use super::{flat, Event, Host, Refused};
 use crate::intent::PlayerId;
-use solvane_rules::data::{Effects, Rarity, UtilityDef};
+use solvane_rules::data::{Effects, Rarity};
 use solvane_rules::inventory::{ItemOp, Thing};
 use solvane_rules::{FightEvent, UnitId};
 
@@ -24,32 +24,8 @@ const RUN_SHOWS: [&str; 3] = ["stealth", "hidden", "camouflage"];
 /// Every tag that hides, for ending them all at once.
 const ALL_HIDING: [&str; 5] = ["stealth", "hidden", "camouflage", "invisible", UNSEEN_BY_DEAD];
 
-/// The `world.json` utility tags the game carries out. A buff utility whose
-/// tags are all here (run speed needs none) is castable; the rest stay off
-/// the sheet until the game has what they act on (falls, traps, sight of
-/// the unseen, sizes, looks).
-pub const WORKING_TAGS: [&str; 7] = [
-    "buff",
-    "invisible",
-    "invisible_undead",
-    "hidden",
-    "camouflage",
-    "water_breathing",
-    "light",
-];
-
-/// Whether the game carries a class utility out, so a player can cast it.
-pub fn utility_works(ut: &UtilityDef) -> bool {
-    match ut.kind.as_str() {
-        "summon_food" => true,
-        "travel" => ut.uses.as_deref() == Some("bind"),
-        "buff" => ut
-            .status
-            .as_ref()
-            .is_some_and(|s| s.tags.iter().all(|t| WORKING_TAGS.contains(&t.as_str()))),
-        _ => false,
-    }
-}
+/// Whether the game carries a class utility out (the list is in the rules).
+pub use solvane_rules::utility_spells::castable as utility_works;
 
 /// How much faster than a walk a hidden player may go before it shows.
 const WALK_SLACK: f32 = 1.15;
