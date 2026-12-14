@@ -946,6 +946,14 @@ pub fn log_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, Tone)>
                 Tone::Notice,
             ));
         }
+        Event::HazardWarning {
+            who: w, hazard_id, ..
+        } if *w == who && Host::GLASSHOUSE_BEDS.contains(&hazard_id.as_str()) => {
+            return Some((
+                "The bright blooms are swelling! Move to the dark bed.".into(),
+                Tone::Notice,
+            ));
+        }
         Event::HazardWarning { who: w, .. } if *w == who => {
             return Some((
                 "Heat surges from the thermal fissure — step onto the dry rim!".into(),

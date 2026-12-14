@@ -119,6 +119,11 @@
         "at": [14, 24],
         "patrol": { "route": [[0, 0], [0, -4.25], [-4.5, -4.25]], "pause_s": [3, 6] },
         "mobs": [{ "creature": "ash_hound", "level": 22 }]
+      }, {
+        "id": "veyn_apothecary",
+        "name": "The last distillation",
+        "at": [2.4, 49.5],
+        "mobs": [{ "creature": "apothecary_general_corvus", "level": 28, "yaw_deg": 180 }]
       }]
     },
     "duskhollow_keep": {

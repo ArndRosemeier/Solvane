@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.426 (2026-12-14)
+
+- Open the Saint Veyn glasshouse with the quarantine ledger. Dodge Corvus and the alternating blooms, find the missing delivery label and unbar the herb store from inside (#490).
+
 ## 0.425 (2026-12-14)
 
 - Debuffs and damage over time show under the target's health bar (Arnd). A row of small moons sits under the bar: everything the other side has put on the target, your own first with a warm glow, the rest cool, each with its time left (or its stacks) and a tooltip naming it, its kind and who cast it. A class spell shows its own icon; a mob's debuff shows one of 16 new status icons picked by its tags (stun, mez, fear, root, poison, bleed, disease, burn, snare, slow, curse...). Data: `data/ui.json` `target_debuffs`. The HUD demo now has the ranger burn the player's foe and checks the row. Guards: `the_targets_dots_and_debuffs_show_the_viewers_own_first`, `a_mob_debuff_without_a_class_icon_picks_one_by_its_tags`.

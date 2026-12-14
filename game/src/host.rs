@@ -1313,6 +1313,9 @@ impl Host {
                 faction,
             },
         );
+        if boss {
+            self.bind_fixture_boss(creature, unit);
+        }
         self.emit(Event::MobSpawned { unit });
         Ok(unit)
     }

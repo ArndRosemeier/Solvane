@@ -4,8 +4,8 @@
 
 | Task | Use | Guard |
 | --- | --- | --- |
-| Light a pyre and warn before ash returns | `Host::interact` and `Host::hazard_phase` | `pyre_clears_ash_for_every_seat_until_the_host_deadline`, `a_wipe_keeps_the_garden_bolt_but_never_refills_the_pyre` |
-| Place the abbey and walk its approaches | `Continent::cloister` then `veyn::Plan::prepare` | `only_the_road_frame_sets_the_cut`, `one_road_frame_and_one_latch`, `veyn_walk` |
+| Warn before ash returns or a bed vents | `Host::interact` and `Host::hazard_phase` | `pyre_clears_ash_for_every_seat_until_the_host_deadline`, `a_wipe_keeps_the_garden_bolt_but_never_refills_the_pyre`, `glasshouse_mist_alternates_and_stops_for_every_seat` |
+| Place the abbey and walk its approaches | `Continent::cloister` then `veyn::Plan::prepare` | `only_the_road_frame_sets_the_cut`, `one_road_frame_and_shared_latches`, `veyn_walk` |
 | Stream a town landmark | MapTowns::prepare → landmarks::Art::spawn_some | landmark_solids_feed_both_sight_and_movement |
 | Fit web anchors at a cave | `Dress::pose` and `webs::Anchors::accept` | `web_pins_turn_with_the_mesh_and_fail_as_one`, `every_web_hollow_has_anchored_silk` |
 | Clear the camera at a cave exit | `camera::eye` | `cave_exit_keeps_the_eye_below_the_overhang`, `both_player_cameras_use_the_swept_eye` |
