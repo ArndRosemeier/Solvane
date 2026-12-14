@@ -491,8 +491,8 @@ impl CombatHud {
         // Recovery: a stack of chevrons beside each crescent, lit by how
         // fast health (left, red) and the main pool (right, blue) refill.
         let gauges = [
-            (&v.recovery.hp, pos2(24.0, 100.0), "health_hi", "hp"),
-            (&v.recovery.pool, pos2(186.0, 92.0), "power_hi", "pool"),
+            (&v.recovery.hp, pos2(20.0, 100.0), "health", "hp"),
+            (&v.recovery.pool, pos2(190.0, 92.0), "power", "pool"),
         ];
         for (g, at, color, key) in gauges {
             let Some(g) = g else { continue };

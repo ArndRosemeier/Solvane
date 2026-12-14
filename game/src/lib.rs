@@ -94,6 +94,7 @@ pub mod quest_check;
 pub mod rng;
 pub mod quest_ui;
 pub mod illusion_body;
+pub mod recovery_check;
 pub mod recovery_view;
 pub mod remote;
 pub mod rifts;
