@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.423 (2026-12-14)
+
+- Recovery gauges (Arnd): two small stacks of chevrons beside the portrait show how fast health (red, left) and mana or endurance (blue, right) come back right now. One chevron lights per "normal" (standing, rested, unbuffed), the next one partly, up to three times normal; a glow runs up the stack faster the quicker it goes, sitting adds a gold rim, a drain turns the bottom chevron down, and a full pool dims. Low pools show it plainly: at 15 % mana barely a glint. The rate comes from the fight itself (`Fight::recovery_rates`): the slow-when-low curve, sitting, combat, difficulty, bard songs and auras that reach you, heals over time, and your own song upkeep. The tooltip names each part with its number per second and says when the pool will be full. Engine 0.331 (`ui.rate_chevrons`).
+- Test run `SOLVANE_DEMO=recovery` and the cheat `Fill` (health and power to a share of full). Guards: `the_gauge_matches_live_recovery_and_is_slow_when_low`, `songs_reach_the_group_and_their_upkeep_shows_on_the_singer`.
+
 ## 0.422 (2026-12-14)
 
 - Interrupting a spell now costs the caster that spell: it waits for its own cooldown (at least 3 s, `combat.json` `cc.interrupt_lockout`), also when a stun, mez or fear breaks the cast. Before, a caster started the same spell again at once, so an interrupt won only the moment the bar had run. Interrupts on one caster harden like stuns: after three in 18 s the next cast gets through (issue #476).
