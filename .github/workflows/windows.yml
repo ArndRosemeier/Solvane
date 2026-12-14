@@ -2,17 +2,42 @@ name: Windows alpha
 on:
   workflow_dispatch:
   push:
+    branches: [codex/website-making-solvane]
     tags: ['windows-*']
 permissions:
   contents: read
 jobs:
+  launcher:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          filter: blob:none
+          sparse-checkout: website/download
+      - name: Build and test the Windows launcher
+        run: |
+          pwsh -File website/download/build.ps1 2>&1 | Tee-Object -Variable details
+          if ($LASTEXITCODE) {
+            $details | Select-Object -Last 12 | ForEach-Object { Write-Output "::error::$_" }
+            exit 1
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-launcher
+          path: |
+            Play-Solvane.exe
+            Check.exe
+          if-no-files-found: error
   build:
+    needs: launcher
+    if: github.ref_type == 'tag' || github.event_name == 'workflow_dispatch'
     runs-on: windows-latest
     timeout-minutes: 60
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
           filter: blob:none
@@ -24,16 +49,9 @@ jobs:
             /calibration/*/Cargo.toml
             /calibration/*/src/
             /calibration/assets/textures/
-      - name: Build and test the Windows launcher
-        run: |
-          $csc = "$env:WINDIR/Microsoft.NET/Framework64/v4.0.30319/csc.exe"
-          $src = 'website/download'
-          $libs = '/reference:System.IO.Compression.dll,System.IO.Compression.FileSystem.dll'
-          & $csc /nologo /warnaserror /optimize+ /platform:x64 /target:winexe /out:Play-Solvane.exe /win32icon:website/download/Solvane.ico $libs "$src/Install.cs" "$src/Launcher.cs"
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          & $csc /nologo /warnaserror /out:Check.exe $libs "$src/Install.cs" "$src/Check.cs"
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          python -B "$src/test_pack.py" Check.exe
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-launcher
       - uses: dtolnay/rust-toolchain@stable
       - name: Build standalone game
         env:
