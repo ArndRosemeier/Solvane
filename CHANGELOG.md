@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.404 (2026-12-14)
+
+- The Iron Tusk caravan at Nomad Caravan Oasis is dressed with real models: five felt yurts round the fire, covered caravan carts along the road, painted hide rugs, pelts drying on frames, a firewood heap with its chopping block, and a cook spit whose stone pit is the camp fire. They are AssetGenerator models made from reference pictures and weathered with dust and soot, with 512 px maps (AssetGenerator PR 276). Before and after shots: `calibration/villages/nomad_caravan_oasis/` (#454).
+
 ## 0.403 (2026-12-14)
 
 - Old Mariner's Barrow is a level 6 to 9 walk-in ship burial in the Suncoast Downs. Look through the entrance grille, take the patrol hall or the chalk shelf, then climb past Bosun Haldrick to the three lamps. A lever on the ship opens the way home for the whole party. The grave-wisp visits the side chapel only at night (#437).
