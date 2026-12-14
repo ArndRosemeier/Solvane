@@ -293,6 +293,32 @@ impl Rules {
         Ok((slot, item))
     }
 
+    /// A weapon of `class`'s fighting style made by Conjure Armaments: `rarity` at
+    /// `ilvl`, Magic/Silver (it hurts spectral undead), never sold, banked or
+    /// traded, and gone with the session. Same seed, same weapon.
+    pub fn conjured_weapon(
+        &self,
+        class: &str,
+        ilvl: u32,
+        rarity: Rarity,
+        seed: u64,
+    ) -> Result<Item, LoadError> {
+        let cl = self.class(class)?;
+        let slot = weapon_slot(cl.weapon.style);
+        let bases = self.kit_bases(class, slot)?;
+        if bases.is_empty() {
+            return Err(LoadError(format!("no weapon fits a {class}")));
+        }
+        let mut rng = Rng::new(seed);
+        let base = bases[(rng.next_u64() % bases.len() as u64) as usize];
+        let mut item = self.kit_piece(base, ilvl, rarity, rng.next_u64())?;
+        item.name = format!("Conjured {}", item.name);
+        item.magic = true;
+        item.conjured = true;
+        item.value = 0;
+        Ok(item)
+    }
+
     /// A full kit for `class` at `ilvl` and `rarity`, one item per paperdoll slot it can
     /// fill (rings twice; a two-hander leaves the off hand empty), as (paperdoll slot, item).
     /// Same seed, same kit. Starting gear and the gear-model pin use it.

@@ -258,6 +258,12 @@ pub fn item_lines(
     if item.magic {
         out.push(("Silvered: bites spirits and outsiders".into(), "quiet"));
     }
+    if item.conjured {
+        out.push((
+            "Conjured: cannot be sold, banked or traded, and fades when you leave the world".into(),
+            "quiet",
+        ));
+    }
     let max = rules.items.durability.max;
     if durability < max {
         let st = if durability <= rules.items.durability.broken_at {

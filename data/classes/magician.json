@@ -322,9 +322,12 @@
         }
       ],
       "cast": 2.5,
-      "target": "self",
+      "range": 30,
+      "target": "ally",
       "spell": true,
-      "effects": {},
+      "effects": {
+        "conjure_weapon": "uncommon"
+      },
       "sim_unsupported": "needs allies or a second mob; the 1v1 simulator has neither"
     },
     {
