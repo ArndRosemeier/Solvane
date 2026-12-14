@@ -43,6 +43,7 @@ pub enum DelveArchetype {
     Cistern,
     BasaltSump,
     Reliquary,
+    ShipBurial,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -531,6 +532,7 @@ impl DelvePlan {
             out.push(d.back_wall);
         }
         out.extend(self.landing_slabs.iter().copied());
+        out.extend(self.ship_rails());
         out
     }
 
@@ -712,11 +714,99 @@ pub fn build_single_attempt(
     attempt: u32,
 ) -> Result<Warren, WarrenError> {
     match spec.archetype {
+        DelveArchetype::ShipBurial => ship::build(spec, ground, attempt_seed, attempt),
         DelveArchetype::Cistern => build_cistern(spec, ground, attempt_seed, attempt),
         DelveArchetype::BasaltSump => build_basalt_sump(spec, ground, attempt_seed, attempt),
         DelveArchetype::Reliquary => build_reliquary(spec, ground, attempt_seed, attempt),
     }
 }
+
+/// Project the room graph once, including the shared dry entrance ramp.
+/// The room order is the stable key used by camps, the map and fixtures.
+fn carved_pieces(
+    rooms: &[DelveRoom],
+    passages: &[DelvePassage],
+    world: &impl Fn(f32, f32, f32) -> [f32; 3],
+    drop_m: f32,
+) -> Vec<PieceDef> {
+    let mut pieces = Vec::with_capacity(rooms.len() + passages.len() + 1);
+    for room in rooms {
+        pieces.push(PieceDef {
+            id: room.piece_id.clone(),
+            kind: PieceKind::Chamber {
+                at: room.center,
+                size: room.half,
+                yaw_deg: room.yaw_deg,
+                pillars: Some(Vec::new()),
+            },
+        });
+    }
+    pieces.push(PieceDef {
+        id: "mouth".into(),
+        kind: PieceKind::Tunnel {
+            points: vec![
+                world(0.0, 0.0, 3.0),
+                world(0.0, 0.0, 8.0),
+                world(0.0, drop_m, 48.0),
+                rooms[0].center,
+            ],
+            width_m: 8.5,
+            height_m: 5.2,
+            daylight: true,
+        },
+    });
+    for p in passages {
+        pieces.push(PieceDef {
+            id: format!("link_{}", p.link_id),
+            kind: PieceKind::Tunnel {
+                points: p.points.clone(),
+                width_m: p.width_m,
+                height_m: p.height_m,
+                daylight: false,
+            },
+        });
+    }
+
+    pieces
+}
+
+fn carved_warren(
+    spec: &DelveSpec,
+    attempt_seed: u64,
+    world: &impl Fn(f32, f32, f32) -> [f32; 3],
+    pieces: Vec<PieceDef>,
+    pools: Vec<Pool>,
+    note: &str,
+) -> Result<Warren, WarrenError> {
+    let yard = world(0.0, 0.0, 0.0);
+    Warren::new(WarrenFile {
+        id: spec.id.clone(),
+        name: spec.name.clone(),
+        place: spec.town.clone(),
+        note: note.into(),
+        seed: attempt_seed,
+        site: Site {
+            yard: Yard {
+                at: yard,
+                radius_m: 5.0,
+                wall_steep: 2.5,
+            },
+            gorge: Gorge {
+                from: world(0.0, -5.0, -24.0),
+                to: yard,
+                width_m: [7.0, 9.0],
+                wall_steep: 2.5,
+            },
+        },
+        pieces,
+        pools,
+        gates: vec![],
+        wings: vec![],
+        bridges: vec![],
+    })
+}
+
+mod ship;
 
 /// Build **Weir-Sluice Cistern** (`seen-goal` grate, long route to key shrine,
 /// `lock-key` progress door, climax chamber + reliquary, `barred-return`
@@ -740,7 +830,6 @@ fn build_cistern(
             spec.at[1] + v * c - u * s,
         ]
     };
-    let yard = world(0.0, 0.0, 0.0);
 
     // 1. Construct the abstract cyclic graph using the shared pattern builders.
     let mut gb = GraphBuilder::new();
@@ -1017,69 +1106,8 @@ fn build_cistern(
     ];
 
     // 5. Emit carved `Warren` pieces directly from the same plan.
-    let mut pieces = Vec::with_capacity(rooms.len() + passages.len() + 1);
-    for room in &rooms {
-        pieces.push(PieceDef {
-            id: room.piece_id.clone(),
-            kind: PieceKind::Chamber {
-                at: room.center,
-                size: room.half,
-                yaw_deg: room.yaw_deg,
-                pillars: Some(Vec::new()),
-            },
-        });
-    }
-    pieces.push(PieceDef {
-        id: "mouth".into(),
-        kind: PieceKind::Tunnel {
-            points: vec![
-                world(0.0, 0.0, 3.0),
-                world(0.0, 0.0, 8.0),
-                world(0.0, GALLERY_DROP_M, 48.0),
-                c0,
-            ],
-            width_m: 8.5,
-            height_m: 5.2,
-            daylight: true,
-        },
-    });
-    for p in &passages {
-        pieces.push(PieceDef {
-            id: format!("link_{}", p.link_id),
-            kind: PieceKind::Tunnel {
-                points: p.points.clone(),
-                width_m: p.width_m,
-                height_m: p.height_m,
-                daylight: false,
-            },
-        });
-    }
-
-    let mut warren = Warren::new(WarrenFile {
-        id: spec.id.clone(),
-        name: spec.name.clone(),
-        place: spec.town.clone(),
-        note: "Cyclic mid-level delve".into(),
-        seed: attempt_seed,
-        site: Site {
-            yard: Yard {
-                at: yard,
-                radius_m: 5.0,
-                wall_steep: 2.5,
-            },
-            gorge: Gorge {
-                from: world(0.0, -5.0, -24.0),
-                to: yard,
-                width_m: [7.0, 9.0],
-                wall_steep: 2.5,
-            },
-        },
-        pieces,
-        pools: vec![],
-        gates: vec![],
-        wings: vec![],
-        bridges: vec![],
-    })?;
+    let pieces = carved_pieces(&rooms, &passages, &world, GALLERY_DROP_M);
+    let mut warren = carved_warren(spec, attempt_seed, &world, pieces, vec![], "Cyclic mid-level delve")?;
 
     warren.delve = Some(DelvePlan {
         id: spec.id.clone(),
@@ -1134,7 +1162,6 @@ fn build_basalt_sump(
             spec.at[1] + v * c - u * s,
         ]
     };
-    let yard = world(0.0, 0.0, 0.0);
 
     // 1. Cyclic multi-storey graph.
     let mut gb = GraphBuilder::new();
@@ -1483,69 +1510,8 @@ fn build_basalt_sump(
     ];
 
     // 7. Emit carved `Warren` pieces from the same plan.
-    let mut pieces = Vec::with_capacity(rooms.len() + passages.len() + 1);
-    for room in &rooms {
-        pieces.push(PieceDef {
-            id: room.piece_id.clone(),
-            kind: PieceKind::Chamber {
-                at: room.center,
-                size: room.half,
-                yaw_deg: room.yaw_deg,
-                pillars: Some(Vec::new()),
-            },
-        });
-    }
-    pieces.push(PieceDef {
-        id: "mouth".into(),
-        kind: PieceKind::Tunnel {
-            points: vec![
-                world(0.0, 0.0, 3.0),
-                world(0.0, 0.0, 8.0),
-                world(0.0, UPPER_DROP_M, 48.0),
-                c0,
-            ],
-            width_m: 8.5,
-            height_m: 5.2,
-            daylight: true,
-        },
-    });
-    for p in &passages {
-        pieces.push(PieceDef {
-            id: format!("link_{}", p.link_id),
-            kind: PieceKind::Tunnel {
-                points: p.points.clone(),
-                width_m: p.width_m,
-                height_m: p.height_m,
-                daylight: false,
-            },
-        });
-    }
-
-    let mut warren = Warren::new(WarrenFile {
-        id: spec.id.clone(),
-        name: spec.name.clone(),
-        place: spec.town.clone(),
-        note: "Cyclic multi-storey delve".into(),
-        seed: attempt_seed,
-        site: Site {
-            yard: Yard {
-                at: yard,
-                radius_m: 5.0,
-                wall_steep: 2.5,
-            },
-            gorge: Gorge {
-                from: world(0.0, -5.0, -24.0),
-                to: yard,
-                width_m: [7.0, 9.0],
-                wall_steep: 2.5,
-            },
-        },
-        pieces,
-        pools: vec![],
-        gates: vec![],
-        wings: vec![],
-        bridges: vec![],
-    })?;
+    let pieces = carved_pieces(&rooms, &passages, &world, UPPER_DROP_M);
+    let mut warren = carved_warren(spec, attempt_seed, &world, pieces, vec![], "Cyclic multi-storey delve")?;
 
     // 8. Snap full-width `Architecture::stair` flight in r5 flush to actual
     // carved `floor_below` at both landings (within ±0.02 m).
@@ -1632,7 +1598,6 @@ fn build_reliquary(
             spec.at[1] + v * c - u * s,
         ]
     };
-    let yard = world(0.0, 0.0, 0.0);
 
     // 1. Cyclic 7-room multi-storey graph.
     let mut gb = GraphBuilder::new();
@@ -1993,43 +1958,7 @@ fn build_reliquary(
     ];
 
     // 5. Carved `Warren` pieces + flooded sump pool.
-    let mut pieces = Vec::with_capacity(rooms.len() + passages.len() + 2);
-    for room in &rooms {
-        pieces.push(PieceDef {
-            id: room.piece_id.clone(),
-            kind: PieceKind::Chamber {
-                at: room.center,
-                size: room.half,
-                yaw_deg: room.yaw_deg,
-                pillars: Some(Vec::new()),
-            },
-        });
-    }
-    pieces.push(PieceDef {
-        id: "mouth".into(),
-        kind: PieceKind::Tunnel {
-            points: vec![
-                world(0.0, 0.0, 3.0),
-                world(0.0, 0.0, 8.0),
-                world(0.0, UPPER_DROP_M, 48.0),
-                c0,
-            ],
-            width_m: 8.5,
-            height_m: 5.2,
-            daylight: true,
-        },
-    });
-    for p in &passages {
-        pieces.push(PieceDef {
-            id: format!("link_{}", p.link_id),
-            kind: PieceKind::Tunnel {
-                points: p.points.clone(),
-                width_m: p.width_m,
-                height_m: p.height_m,
-                daylight: false,
-            },
-        });
-    }
+    let mut pieces = carved_pieces(&rooms, &passages, &world, UPPER_DROP_M);
     // Dry chest shelf rising gently out of the far side of the flooded sump.
     pieces.push(PieceDef {
         id: "sump_shelf".into(),
@@ -2065,31 +1994,7 @@ fn build_reliquary(
         level: sump_water_level,
     }];
 
-    let mut warren = Warren::new(WarrenFile {
-        id: spec.id.clone(),
-        name: spec.name.clone(),
-        place: spec.town.clone(),
-        note: "Cyclic multi-storey delve".into(),
-        seed: attempt_seed,
-        site: Site {
-            yard: Yard {
-                at: yard,
-                radius_m: 5.0,
-                wall_steep: 2.5,
-            },
-            gorge: Gorge {
-                from: world(0.0, -5.0, -24.0),
-                to: yard,
-                width_m: [7.0, 9.0],
-                wall_steep: 2.5,
-            },
-        },
-        pieces,
-        pools,
-        gates: vec![],
-        wings: vec![],
-        bridges: vec![],
-    })?;
+    let mut warren = carved_warren(spec, attempt_seed, &world, pieces, pools, "Cyclic multi-storey delve")?;
 
     // 6. Double-flight `Architecture::stair` along u_st ascending `-v` from r2
     // lower nave up to r1 upper gallery, joined by a solid stone mid-landing.
@@ -2208,21 +2113,22 @@ mod tests {
         }
     }
 
-    /// 3-delve deterministic regression fixture (`delves_flat`): builds all 3
+    /// Deterministic regression fixture (`delves_flat`): builds all
     /// delves (*Weir-Sluice Cistern*, *Shattered Sump of Korrath*, *Ash-Censer
-    /// Reliquary*), asserts bit-identical repeatability, verifies all 6 `#385`
+    /// Reliquary* and the ship burial), asserts bit-identical repeatability, verifies all 6 `#385`
     /// spatial beats, and passes full Stage 1 + Stage 2 validation.
     #[test]
-    fn all_three_delves_are_deterministic_cover_all_six_beats_and_pass_validation() {
+    fn all_delves_are_deterministic_cover_all_six_beats_and_pass_validation() {
         let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../data/world/veridia/delves.json");
         let a = Warren::delves_flat(&path, 55.0).unwrap();
         let b = Warren::delves_flat(&path, 55.0).unwrap();
-        assert_eq!(a.len(), 3, "expected Cistern, Korrath, and Ash-Censer Reliquary");
+        assert_eq!(a.len(), 4);
 
         let expected_ids = [
             "amber_weir_cistern",
             "korrath_basalt_sump",
             "ash_censer_reliquary",
+            "old_mariners_barrow_delve",
         ];
         for (i, id) in expected_ids.iter().enumerate() {
             assert_eq!(a[i].id(), *id);

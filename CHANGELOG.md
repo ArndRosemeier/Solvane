@@ -2,6 +2,14 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.404 (2026-12-14)
+
+- Map landmarks, second pass (#452): the Iron Quarantine Wall's gate has a raised iron-strapped portcullis, two fire braziers and red-ringed plague signs on the road, the Three-Arches toll has its counterweighted barrier pole, and driftwood lies on the shore under the Lighthouse of Solarius. All are AssetGenerator models made from their reference pictures (AssetGenerator PR 277). A monument piece can now be such a model (`"kind": "prop"`, a .glb under `game/assets/props`). The basalt, marble and fieldstone face textures are now 512 px (texture policy). Shots: `calibration/map_landmarks/shots/pass2/`.
+
+## 0.403 (2026-12-14)
+
+- Old Mariner's Barrow is a level 6 to 9 walk-in ship burial in the Suncoast Downs. Look through the entrance grille, take the patrol hall or the chalk shelf, then climb past Bosun Haldrick to the three lamps. A lever on the ship opens the way home for the whole party. The grave-wisp visits the side chapel only at night (#437).
+
 ## 0.402 (2026-12-14)
 
 - The seven named places on the world map that had nothing built now stand in the land (first pass, issue #452). The Lighthouse of Solarius rises on the Suncoast shore with its gallery, lantern and a broken mole into the sea. The Sheared Spire, a 58 m marble spire cut clean on a slant, stands on its cliff with its cut segments in the grass. The Shattered Pillar of Korrath stands snapped on its basalt plinth, its drums fallen in a line. The Iron Quarantine Wall closes the blight road with a gate between two towers, braziers and ruined ends. The Three-Arches Toll Bridge now crosses the Valen on three stone arches, with a toll tower and house at its end. The Griffin Crags are a knot of granite tors with an eyrie, and the Old Mariner's Barrow has its lintel and standing stones. New seam: `data/world/veridia/monuments.json` → `solvane_areas::monuments` → `game/src/monuments.rs`, built on the land's loading thread and streamed with the tile, with solids. A map crossing may ask for more clearance (`clearance_m`), and named bridges with an arch count get masonry arches. Three new stone sets (basalt, marble, fieldstone); the continent scene's `shot_list` camera. Concepts, frames, paint-overs and the open work list: `calibration/map_landmarks/`.
