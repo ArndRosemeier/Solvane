@@ -1619,7 +1619,7 @@ fn main() -> EngineResult<()> {
 /// The fields of two character saves that differ, with both values
 /// (shortened): for the front demo's save check.
 fn save_diff(a: &CharacterSave, b: &CharacterSave) -> String {
-    let (Ok(serde_json::Value::Object(a)), Ok(serde_json::Value::Object(b))) =
+    let (Ok(serde_json::Value::Object(ja)), Ok(serde_json::Value::Object(jb))) =
         (serde_json::to_value(a), serde_json::to_value(b))
     else {
         return "the saves do not serialise as objects".into();
@@ -1628,12 +1628,26 @@ fn save_diff(a: &CharacterSave, b: &CharacterSave) -> String {
         let t = v.map_or("-".to_string(), |v| v.to_string());
         t.chars().take(160).collect::<String>()
     };
-    a.keys()
-        .chain(b.keys().filter(|k| !a.contains_key(*k)))
-        .filter(|k| a.get(*k) != b.get(*k))
-        .map(|k| format!("{k}: in memory {} / loaded {}", short(a.get(k)), short(b.get(k))))
+    let fields = ja
+        .keys()
+        .chain(jb.keys().filter(|k| !ja.contains_key(*k)))
+        .filter(|k| ja.get(*k) != jb.get(*k))
+        .map(|k| format!("{k}: in memory {} / loaded {}", short(ja.get(k)), short(jb.get(k))))
         .collect::<Vec<_>>()
-        .join("; ")
+        .join("; ");
+    if !fields.is_empty() {
+        return fields;
+    }
+    // Equal as JSON but not as values (a NaN reads back as null): where
+    // their debug text first differs.
+    let (da, db) = (format!("{a:?}"), format!("{b:?}"));
+    let at = da.bytes().zip(db.bytes()).take_while(|(x, y)| x == y).count();
+    let from = da[..at].char_indices().rev().nth(120).map_or(0, |(i, _)| i);
+    format!(
+        "same as JSON; debug text differs at {at}: in memory ...{} / loaded ...{}",
+        da[from..].chars().take(200).collect::<String>(),
+        db[from..].chars().take(200).collect::<String>()
+    )
 }
 
 /// The light file of the title room (and the world's skies).
