@@ -78,9 +78,10 @@ impl Rules {
     /// The plain vendor bag, priced for a buyer of `level`.
     pub fn vendor_bag(&self, level: u32) -> Result<BagDef, LoadError> {
         let inv = &self.economy.inventory;
-        let slots = *inv.bag_sizes.get("vendor").ok_or_else(|| {
-            LoadError("economy.json: inventory.bag_sizes has no `vendor`".into())
-        })?;
+        let slots = *inv
+            .bag_sizes
+            .get("vendor")
+            .ok_or_else(|| LoadError("economy.json: inventory.bag_sizes has no `vendor`".into()))?;
         Ok(BagDef {
             name: self.economy.vendors.bag_name.clone(),
             slots,
@@ -107,7 +108,9 @@ impl Rules {
             .map(|b| b.id.as_str())
             .collect();
         if bases.is_empty() {
-            return Err(LoadError(format!("trade `{trade}`: no item base of its wares")));
+            return Err(LoadError(format!(
+                "trade `{trade}`: no item base of its wares"
+            )));
         }
         let [lo, hi] = market.levels;
         let (lo, hi) = (lo.max(1), hi.max(lo.max(1)));
@@ -194,10 +197,9 @@ impl Rules {
     pub fn ware_value(&self, ware: &Ware, level: u32) -> Result<u64, LoadError> {
         Ok(match &ware.thing {
             Thing::Bag(_) => self.vendor_bag(level)?.value,
-            t if ware.loom_forged => {
-                (t.value() as f64 * self.economy.vendors.procedural_price_mult as f64).round()
-                    as u64
-            }
+            t if ware.loom_forged => (t.value() as f64
+                * self.economy.vendors.procedural_price_mult as f64)
+                .round() as u64,
             t => t.value(),
         })
     }
@@ -241,7 +243,9 @@ impl Rules {
                 }
             }
             if t.count == 0 && !t.bags {
-                return Err(LoadError(format!("economy.json: trade `{id}` sells nothing")));
+                return Err(LoadError(format!(
+                    "economy.json: trade `{id}` sells nothing"
+                )));
             }
         }
         if !self.economy.inventory.bag_sizes.contains_key("vendor") {

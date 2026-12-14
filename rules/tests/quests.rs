@@ -175,8 +175,10 @@ fn isolde_follows_malrik_and_pays_once() {
     assert!(b.on_kill(&mut log, "haunted_tome").is_empty());
     b.on_kill(&mut log, "lady_isolde");
     let done = b.hail(r, &mut log, giver, &me(23)).unwrap();
-    assert!(matches!(done.news.first(), Some(News::Completed { reward, .. })
-        if reward.xp > 0.0 && reward.coin > 0));
+    assert!(
+        matches!(done.news.first(), Some(News::Completed { reward, .. })
+        if reward.xp > 0.0 && reward.coin > 0)
+    );
     assert!(b.can_take(&log, quest, 23).is_err());
     assert!(b.hail(r, &mut log, giver, &me(23)).unwrap().news.is_empty());
 }
@@ -195,9 +197,11 @@ fn the_vault_closes_hesters_fourth_ride_once() {
     assert!(b.on_kill(&mut log, "vane_plate_knight").is_empty());
     b.on_kill(&mut log, "baron_aldric_vane");
     let done = b.hail(r, &mut log, giver, &me(26)).unwrap();
-    assert!(matches!(done.news.first(), Some(News::Completed { reward, .. })
+    assert!(
+        matches!(done.news.first(), Some(News::Completed { reward, .. })
         if reward.xp > 0.0 && reward.coin > 0 &&
-            reward.standing.iter().any(|(f, n)| f == "order_of_the_dawnwarden" && *n > 0.)));
+            reward.standing.iter().any(|(f, n)| f == "order_of_the_dawnwarden" && *n > 0.))
+    );
     assert!(b.can_take(&log, quest, 26).is_err());
     assert!(b.on_kill(&mut log, "baron_aldric_vane").is_empty());
     assert!(b.hail(r, &mut log, giver, &me(26)).unwrap().news.is_empty());
@@ -415,7 +419,10 @@ fn veridias_objectives_have_real_places_and_encounters() {
                 let file = world_data(&format!("world/veridia/regions/{region}.json"));
                 let mut ids = std::collections::BTreeSet::new();
                 let rings = world_data("world/veridia/starter_rings.json");
-                let local_groups = rings["towns"][town]["groups"].as_array().into_iter().flatten();
+                let local_groups = rings["towns"][town]["groups"]
+                    .as_array()
+                    .into_iter()
+                    .flatten();
                 for camp in file["life"].as_array().unwrap().iter().chain(local_groups) {
                     let name = camp["recipe"].as_str().unwrap();
                     let recipe = world_data(&format!("areas/camps/{name}.json"));

@@ -759,7 +759,10 @@ impl SaveDir {
         serde_json::from_str(&t).map_err(|e| err(format!("{} is broken: {e}", p.display())))
     }
 
-    pub fn save_heirloom(&self, cells: &[Option<crate::inventory::Stack>]) -> Result<PathBuf, SaveError> {
+    pub fn save_heirloom(
+        &self,
+        cells: &[Option<crate::inventory::Stack>],
+    ) -> Result<PathBuf, SaveError> {
         let p = self.heirloom_path();
         let text = serde_json::to_string_pretty(cells).map_err(|e| err(e.to_string()))?;
         write_rotating(&p, &text, self.backups)?;
