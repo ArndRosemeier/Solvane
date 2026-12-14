@@ -2,6 +2,15 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.397 (2026-12-14)
+
+- The Lip fullness slider in the character builder now visibly changes the lips. Before, it only moved them by about half a millimetre either way. It now runs from thin lips to full ones (`data/looks/faces.json` `reach`).
+- New characters start with thinner lips. Elves get the thinnest, then sylvans, umbrals, halflings and humans. Dwarves, giantkin and drakeborn get a little thinner, and orcs and goblins stay as they were (`faces.json` `people`). Random faces and the group's Reset use these lips too. Characters you already made keep the face they have.
+
+## 0.396 (2026-12-14)
+
+- X sits down and stands up again (meditation: health and reserves recover 50% faster). Switching action bars moved to Z. Both can be changed under Settings, Controls.
+
 ## 0.395 (2026-12-14)
 
 - The last two abilities that said "Not in the game yet" now work. Every class ability is now in the game.
