@@ -490,10 +490,12 @@ impl Inventory {
     }
 
     /// Every carrying cell in order (satchel first, then each bag), with its content.
-    /// This inventory as it is kept in a save: conjured things fade when
-    /// the character leaves the world.
-    pub fn without_conjured(&self) -> Inventory {
+    /// The inventory as a character save holds it: no conjured things (they
+    /// fade at logout) and no Heirloom Chest (the machine's own file). Equal
+    /// to what loading the save gives back.
+    pub fn to_save(&self) -> Inventory {
         let mut out = self.clone();
+        out.heirloom = vec![];
         let lists = [&mut out.worn, &mut out.pack, &mut out.bags, &mut out.vault]
             .into_iter()
             .chain(out.bag_cells.iter_mut());
