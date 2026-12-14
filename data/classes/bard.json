@@ -1055,6 +1055,7 @@
         "group": "run_speed"
       },
       "party": true,
+      "cast": 2.0,
       "note": "+40% run speed while it plays (run_speed group: does not stack with Spirit of the Wolf)."
     },
     {
@@ -1072,6 +1073,7 @@
         ]
       },
       "party": true,
+      "cast": 2.0,
       "note": "The party goes unseen while it plays."
     },
     {
@@ -1098,6 +1100,7 @@
         ]
       },
       "party": true,
+      "cast": 2.0,
       "note": "The party floats and breathes water while it plays."
     }
   ]

@@ -633,6 +633,9 @@ pub struct Effects {
     /// Opens a keyed lock within reach without its key (Pick Locks; the
     /// world carries it out).
     pub pick_lock: bool,
+    /// The world sends the ability's target (the caster, or a party member)
+    /// to their own bind point (Gate, Translocate).
+    pub bind_travel: bool,
 }
 
 /// A resurrection: a fallen player within `range` metres who has not yet
@@ -1314,9 +1317,13 @@ pub struct UtilityDef {
     /// world (`world.json` utility_tags). Applied through the one effects seam.
     #[serde(default)]
     pub status: Option<StatusDef>,
-    /// The buff can be cast on party members, not only on the caster.
+    /// The buff can be cast on party members, not only on the caster
+    /// (a travel spell: sends a party member, not the caster).
     #[serde(default)]
     pub party: bool,
+    /// Cast time in seconds when cast as a spell (`utility_spells.rs`).
+    #[serde(default)]
+    pub cast: f32,
     pub note: String,
 }
 

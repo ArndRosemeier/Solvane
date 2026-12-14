@@ -26,6 +26,7 @@ pub mod sheet;
 pub mod sluice;
 pub mod society;
 pub mod trade;
+pub mod utility_spells;
 pub mod world;
 pub mod world_rules;
 

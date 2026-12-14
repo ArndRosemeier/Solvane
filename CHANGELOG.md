@@ -2,6 +2,12 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.393 (2026-12-14)
+
+- Class utilities can now be cast. Before, the game never gave them to you. They now appear with the abilities and on the action bars, out of a fight only. That covers the run speed songs and spells (Spirit of the Wolf, Song of the Open Road, Forced March), Invisibility and Shadowstep Chorus, Camouflage, Hallowed Veil and Shroud of the Grave, Enduring Breath and Tidebreath, Phantom Lantern, Conjure Rations, Gate and Translocate.
+- What they do: invisibility hides you from mobs until you attack, cast or are drawn into a fight, and unlike hiding a run does not end it. Hallowed Veil and Shroud of the Grave hide you from the undead only. Enduring Breath lets you stay under water as long as you like. Phantom Lantern floats a pale light beside your head for an hour. Conjure Rations gives a lighter Well-Fed. Gate takes you home to your bind point after a 5 s cast, and Translocate sends the party member you target home.
+- Utilities the game has nothing for yet stay off the sheet: Levitate, See Invisible, Shrink, Illusion, Eye of the Spire, Sense Traps, Tracking, and the summoned steeds and diplomacy.
+
 ## 0.392 (2026-12-14)
 
 - Sitting (`/sit` or the meditation beads) now makes health, mana, ki and endurance recover 50% faster out of combat. It used to be much faster for reserves only. On Hard, a sitting caster refills mana from empty in about 3 minutes and from 60% in under 20 seconds. Hard recovery goes from 40% to 57% of Normal to fit that.

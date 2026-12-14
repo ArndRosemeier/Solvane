@@ -9,7 +9,7 @@
 
 use super::{Event, Host, PlayerId};
 use solvane_rules::fight::Cause;
-use solvane_rules::Rules;
+use solvane_rules::{Rules, UnitId};
 
 /// A player in the water, as the host knows it.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -74,6 +74,15 @@ pub fn swim_share(rules: &Rules, race: &str) -> f32 {
 }
 
 impl Host {
+    /// Players whose breath never runs out under water (Enduring Breath:
+    /// `world.json` utility_tags `water_breathing`).
+    fn water_breathers(&self) -> Vec<UnitId> {
+        (self.players.values())
+            .filter(|p| self.fight.has_tag(p.unit, "water_breathing"))
+            .map(|p| p.unit)
+            .collect()
+    }
+
     /// How fast `who` swims (m/s): their running speed x [`swim_share`].
     pub fn swim_mps(&self, who: PlayerId) -> f32 {
         let Some(p) = self.players.get(&who) else {
@@ -115,8 +124,10 @@ impl Host {
         if !self.mirror {
             return;
         }
+        let gills = self.water_breathers();
         for p in self.players.values_mut() {
-            p.swim.breath_used_s = breath_step(self.rules, p.swim.breath_used_s, p.swim.under, dt);
+            let under = p.swim.under && !gills.contains(&p.unit);
+            p.swim.breath_used_s = breath_step(self.rules, p.swim.breath_used_s, under, dt);
         }
     }
 
@@ -124,9 +135,11 @@ impl Host {
     pub(super) fn breath_tick(&mut self, dt: f32) {
         let m = self.rules.world.movement.clone();
         let mut drowning = vec![];
+        let gills = self.water_breathers();
         for (who, p) in self.players.iter_mut() {
+            let gilled = gills.contains(&p.unit);
             let s = &mut p.swim;
-            s.breath_used_s = breath_step(self.rules, s.breath_used_s, s.under, dt);
+            s.breath_used_s = breath_step(self.rules, s.breath_used_s, s.under && !gilled, dt);
             if s.under && s.breath_used_s >= m.breath_s && p.dead_since.is_none() {
                 s.drown_s += dt;
                 if s.drown_s >= m.drown_tick_s {

@@ -796,6 +796,20 @@ mod tests {
                         "{name} adds a persistent or repeated volume or light"
                     );
                 }
+                // A status that is a light source (Phantom Lantern): one
+                // lamp and no volume, on the player who cast it.
+                if name.starts_with("light_") {
+                    assert!(
+                        !matches!(&layer.what, FxWhat::Volume(_)),
+                        "{name} adds a persistent volume"
+                    );
+                }
+            }
+            if name.starts_with("light_") {
+                let lamps = (fx.layers.iter())
+                    .filter(|l| matches!(&l.what, FxWhat::Light(_)))
+                    .count();
+                assert_eq!(lamps, 1, "{name} is exactly one light");
             }
             if fx.speed.is_some_and(|speed| speed > 0.) {
                 assert!(

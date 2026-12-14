@@ -874,6 +874,7 @@
         ]
       },
       "party": false,
+      "cast": 2.0,
       "note": "Melt into the wild for 10 minutes."
     },
     {
@@ -897,6 +898,7 @@
         "group": "run_speed"
       },
       "party": true,
+      "cast": 2.0,
       "note": "+35% run speed for 30 minutes (weaker than the Druid's and Shaman's; run_speed group)."
     }
   ]
