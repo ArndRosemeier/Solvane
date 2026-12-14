@@ -293,6 +293,21 @@ pub fn overview(rules: &Rules, class: &str, race: &str, at: Setting) -> Option<O
         sections.push(("Mastery paths".to_string(), m));
     }
 
+    // Class traits that are always on (Iron Constitution, Zen Meditation).
+    if !cl.passives.is_empty() {
+        let p = cl
+            .passives
+            .iter()
+            .map(|p| {
+                Line::Text(
+                    format!("Level {}, {}: {}", p.level, p.name, p.text),
+                    p.level <= level,
+                )
+            })
+            .collect();
+        sections.push(("Traits".to_string(), p));
+    }
+
     // Utilities: travel, tracking, buffs outside fights.
     if !cl.utilities.is_empty() {
         let u = cl

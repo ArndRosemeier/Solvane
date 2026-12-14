@@ -269,7 +269,7 @@
     {
       "id": "feign_death",
       "name": "Feign Death",
-      "level": 14,
+      "level": 8,
       "costs": [
         {
           "resource": "ki",
@@ -835,6 +835,31 @@
       "party": false,
       "cast": 0.0,
       "note": "Drift down from any height and run over still water for 5 minutes."
+    }
+  ],
+  "passives": [
+    {
+      "level": 1,
+      "name": "Zen Meditation",
+      "text": "Body and breath trained as one: a quarter more health, a fifth more damage, and sitting in stillness the monk mends three times as fast as others resting.",
+      "status": {
+        "id": "zen_meditation",
+        "toggle": true,
+        "mods": [
+          {
+            "stat": "max_hp_pct",
+            "value": 0.25
+          },
+          {
+            "stat": "damage_done_pct",
+            "value": 0.2
+          },
+          {
+            "stat": "sit_hp_pct",
+            "value": 2.0
+          }
+        ]
+      }
     }
   ]
 }

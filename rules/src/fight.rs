@@ -332,6 +332,24 @@ fn rest_hp_pct(rules: &Combat, meditating: bool) -> f32 {
     rules.hp_regen_rest_pct * sit
 }
 
+/// The class and status boost on out-of-combat health recovery: 1 plus
+/// `HpRegenPct`, plus `SitHpPct` while sitting. `stat` sums a stat's mods.
+fn rest_hp_boost(stat: impl Fn(Stat) -> f32, meditating: bool) -> f32 {
+    let sit = if meditating { stat(Stat::SitHpPct) } else { 0. };
+    (1. + stat(Stat::HpRegenPct) + sit).max(0.)
+}
+
+/// A stat summed over a sheet's passives (no fight: the class overview).
+fn passive_stat(sheet: &Sheet, stat: Stat) -> f32 {
+    sheet
+        .passives
+        .iter()
+        .flat_map(|p| p.mods.iter())
+        .filter(|m| m.stat == stat)
+        .map(|m| m.value + m.per_level * (sheet.level.max(1) as f32 - 1.))
+        .sum()
+}
+
 /// Seconds out of combat for a player with `sheet` on difficulty `mode` to
 /// recover from `from` (a fraction of the maximum) to full, standing or
 /// sitting: `resource` None is health. Unbuffed, no songs: what the class
@@ -348,7 +366,8 @@ pub fn refill_seconds(
     let recovery = c.difficulty[mode.key()].recovery;
     let from = from.clamp(0., 1.);
     let Some(r) = resource else {
-        return (1. - from) / (rest_hp_pct(c, sitting) * recovery);
+        let boost = rest_hp_boost(|st| passive_stat(sheet, st), sitting);
+        return (1. - from) / (rest_hp_pct(c, sitting) * recovery * boost).max(1e-6);
     };
     let Some(p) = sheet.pools.iter().find(|p| p.resource == r) else {
         return 0.;
@@ -1272,8 +1291,9 @@ impl<'r> Fight<'r> {
         let recovery = self.recovery_factor(id);
         let rp = (1.0 + u.sheet.regen_pct + self.stat(id, Stat::RegenPct)).max(0.01) * recovery;
         let max = self.max_hp(id);
-        let hp_rate = rest_hp_pct(&self.rules.combat, u.meditating);
-        let mut t = (max - u.hp).max(0.0) / (hp_rate * max * recovery);
+        let hp_rate = rest_hp_pct(&self.rules.combat, u.meditating)
+            * rest_hp_boost(|st| self.stat(id, st), u.meditating);
+        let mut t = (max - u.hp).max(0.0) / (hp_rate * max * recovery).max(1e-6);
         for p in &u.sheet.pools {
             if p.starts_full {
                 let m = self.pool_max(id, p.resource);
@@ -3336,12 +3356,19 @@ impl<'r> Fight<'r> {
                 full &= !p.starts_full || *cur >= max;
             }
         }
+        let max = self.max_hp(id);
         if !combat {
-            let max = self.max_hp(id);
-            let pct = rest_hp_pct(&self.rules.combat, self.units[id].meditating);
+            let med = self.units[id].meditating;
+            let pct = rest_hp_pct(&self.rules.combat, med) * rest_hp_boost(|st| self.stat(id, st), med);
             let v = pct * max * dt * recovery;
             self.units[id].hp = (self.units[id].hp + v).min(max);
             full &= self.units[id].hp >= max;
+        } else if self.units[id].alive {
+            // A class power (Iron Constitution), so difficulty recovery does not slow it.
+            let v = self.stat(id, Stat::HpRegenCombat).max(0.) * max * dt;
+            if v > 0. {
+                self.units[id].hp = (self.units[id].hp + v).min(max);
+            }
         }
         self.pay_upkeep(id);
         full
