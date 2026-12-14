@@ -189,13 +189,7 @@ impl Live {
                 f.state = Some(stage);
             }
             if stage != Stage::Rest {
-                let lamp = Lamp::point(
-                    f.base.position + Vec3::Y * 0.84,
-                    rgb(255, 161, 52),
-                    power * 1.45,
-                    4.6,
-                )
-                .shadows(true);
+                let lamp = pollen_light(f.base.position, power);
                 if let Some(id) = f.lamp {
                     world.set_lamp(id, lamp)?;
                 } else {
@@ -204,5 +198,24 @@ impl Live {
             }
         }
         Ok(())
+    }
+}
+
+// Light only the flower heads. A long-range shadowed point light costs
+// additional cull views even from the far side of the cloister.
+fn pollen_light(at: Vec3, power: f32) -> Lamp {
+    Lamp::point(at + Vec3::Y * 0.84, rgb(255, 161, 52), power * 1.45, 1.35).shadows(false)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn warning_light_fades_before_the_wall() {
+        let lamp = pollen_light(Vec3::ZERO, 1.);
+        assert!(!lamp.shadows);
+        for [u, _] in BEDS {
+            assert!(lamp.range < (u + 4.).min(5. - u) - 0.30);
+        }
     }
 }
