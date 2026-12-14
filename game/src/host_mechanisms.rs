@@ -959,6 +959,110 @@ mod tests {
     }
 
     #[test]
+    fn ship_burial_return_and_reward_are_shared_only_after_boarding() {
+        use crate::dungeon::delves::DelveRules;
+        use solvane_areas::dungeon::{FixtureKind, Warren};
+
+        let path =
+            PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data/world/veridia/delves.json");
+        let tomb = Arc::new(
+            Warren::delves_flat(&path, 55.)
+                .unwrap()
+                .into_iter()
+                .find(|w| w.id() == "old_mariners_barrow_delve")
+                .unwrap(),
+        );
+        let site = DelveRules::from_warrens(std::slice::from_ref(&tomb));
+        let plan = tomb.delve().unwrap();
+        let gate = plan
+            .fixture("old_mariners_barrow_delve/barred_return_0")
+            .unwrap();
+        let cache = plan
+            .fixture("old_mariners_barrow_delve/climax_reliquary")
+            .unwrap();
+        let FixtureKind::BarredReturn { lever } = gate.kind else {
+            panic!("missing deck lever")
+        };
+        let pull = Intent::Interact(gate.id.clone());
+        let claim = Intent::Interact(cache.id.clone());
+        let (sin, cos) = gate.yaw_deg.to_radians().sin_cos();
+        let offset = |at: Pos, d: f32| [at[0] + d * sin, at[1], at[2] + d * cos];
+        let outside = offset(gate.at, -1.5);
+        let inside = offset(gate.at, 1.5);
+        let reload = |h: &Host| {
+            let saved = h.world_save(WorldSave::new("Keep", "test", 0), 0., 0, "test");
+            let mut restored = host();
+            restored.restore_world(&WorldSave::from_json(&saved.to_json(), "test").unwrap());
+            site.install(&mut restored).unwrap();
+            restored
+        };
+
+        // A save just before boarding still offers the view, never the shortcut.
+        let mut start = host();
+        site.install(&mut start).unwrap();
+        let mut h = reload(&start);
+        let visitor = h.join("Ash", plan.rooms[plan.graph.entrance].center, gate.yaw_deg);
+        let sailor = h.join("Bea", plan.rooms[plan.graph.goal].center, 0.);
+        let floor = crate::world_map::Floor::at(&h, outside, Some(&tomb), false).unwrap();
+        assert!(floor.shows(cache.at) && floor.shows(lever));
+        assert!(!floor.shows([cache.at[0], cache.at[1] + 14., cache.at[2]]));
+        let unit = h.players[&visitor].unit;
+        assert!(h.fight.sees(unit, h.players[&sailor].unit));
+        assert!(tomb.clear_line(
+            eye(h.players[&visitor].feet).to_array(),
+            eye(h.players[&sailor].feet).to_array()
+        ));
+        h.put_player(visitor, outside, gate.yaw_deg);
+        assert_ne!(h.route_steer(unit, outside, inside), inside);
+        assert_eq!(h.near_mechanism(visitor), None);
+        h.apply_intent(visitor, pull.clone());
+        h.apply_intent(visitor, claim.clone());
+        assert!(!h.mechanism_open(&gate.id) && !h.mechanism_open(&cache.id));
+
+        // Use the real deck handles. A second player can cross but cannot
+        // take a second sounding lead, even after the world is reloaded.
+        h.put_player(sailor, offset(lever, 0.8), gate.yaw_deg);
+        assert_eq!(h.near_mechanism(sailor), Some(gate.id.as_str()));
+        h.apply_intent(sailor, pull);
+        assert!(h.mechanism_open(&gate.id));
+        assert_eq!(h.route_steer(unit, outside, inside), inside);
+        assert!(!h.mechanism_open(&cache.id));
+        let by_cache = offset(cache.at, 0.8);
+        h.put_player(sailor, by_cache, gate.yaw_deg);
+        assert_eq!(h.near_mechanism(sailor), Some(cache.id.as_str()));
+        h.apply_intent(sailor, claim.clone());
+        let reward = "mariners_sounding_lead";
+        assert!(carried_key(&h.players[&sailor].inventory, reward).is_some());
+        h.put_player(visitor, by_cache, 0.);
+        h.apply_intent(visitor, claim.clone());
+        assert!(carried_key(&h.players[&visitor].inventory, reward).is_none());
+
+        // Wipe on deck. Releasing both players must preserve world progress.
+        for who in [visitor, sailor] {
+            h.set_home(who, outside);
+            h.apply_intent(who, Intent::Cheat(crate::intent::Cheat::Die));
+            assert!(h.players[&who].dead_since.is_some());
+        }
+        for who in [visitor, sailor] {
+            h.apply_intent(who, Intent::Release);
+            assert_eq!(h.players[&who].feet, outside);
+        }
+        assert_eq!(h.route_steer(unit, outside, inside), inside);
+        assert!(h.mechanism_open(&cache.id));
+        let snap = Publisher::new().snapshot(&h, 0.);
+        let mut late =
+            Host::from_snapshot(h.rules, OpenGround, "Keep", vec![], None, &snap, visitor).unwrap();
+        site.install(&mut late).unwrap();
+        let mut restored = reload(&h);
+        for id in [&gate.id, &cache.id] {
+            assert!(late.mechanism_open(id) && restored.mechanism_open(id));
+        }
+        let newcomer = restored.join("Cai", by_cache, 0.);
+        restored.apply_intent(newcomer, claim);
+        assert!(carried_key(&restored.players[&newcomer].inventory, reward).is_none());
+    }
+
+    #[test]
     fn reject_hidden_remote_and_wrong_floor_handles() {
         let mut h = host();
         let a = h.join("Ava", [0., 0., 10.], 0.);
