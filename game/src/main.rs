@@ -857,17 +857,31 @@ enum Peer {
     Host(Box<net::HeadlessHost>),
 }
 
-/// Starts the game again on its front end, with a line to show there
-/// (`SOLVANE_NOTICE`): back to the menu after a co-op session ended.
-fn relaunch(notice: Option<&str>) {
-    if let Ok(exe) = std::env::current_exe() {
-        let mut c = std::process::Command::new(exe);
-        c.env_remove("SOLVANE_PLAY").env_remove("SOLVANE_COOP");
-        if let Some(n) = notice {
-            c.env("SOLVANE_NOTICE", n);
-        }
-        let _ = c.spawn();
+/// The play asks to go back to the menu (Save and quit to menu, a co-op
+/// session over), with a line to show there. The game then drops the play,
+/// resets the world (`World::reset`) and opens the title room again, in this
+/// same process.
+#[derive(Clone, Default)]
+struct ToMenu(Rc<RefCell<Option<Option<String>>>>);
+
+impl ToMenu {
+    fn ask(&self, notice: Option<String>) {
+        *self.0.borrow_mut() = Some(notice);
     }
+
+    fn take(&self) -> Option<Option<String>> {
+        self.0.borrow_mut().take()
+    }
+}
+
+/// Trips back to the menu so far (`SOLVANE_DEMO=menu` goes once).
+static MENU_TRIPS: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+
+/// Back from the world: the title room and the front end being made ready
+/// on a thread under the loading screen, with the line to show.
+struct Returning {
+    load: std::thread::JoinHandle<EngineResult<(Title, Front)>>,
+    notice: Option<String>,
 }
 
 /// A made character for the co-op demos (the in-process friend, or this
@@ -1137,7 +1151,10 @@ fn main() -> EngineResult<()> {
     // character, enter the world, save). SOLVANE_PLAY=<name> enters with a
     // saved character.
     let demo = setting("SOLVANE_DEMO");
-    let front_demo = demo.as_deref() == Some("front");
+    // SOLVANE_DEMO=menu: the front end demo, then Save and quit to menu
+    // after the save, Continue from the title room and the same character
+    // in the world again (all in this process; see MENU_TRIPS).
+    let front_demo = matches!(demo.as_deref(), Some("front" | "menu"));
     // SOLVANE_DEMO=title: the title screen, a plate picked by key at 8 s and
     // New Character chosen at 12 s (verify shots of the opening and the way
     // out); SOLVANE_TITLE_PICK=continue shoots the shatter instead,
@@ -1239,6 +1256,16 @@ fn main() -> EngineResult<()> {
         _ => None,
     };
     let mut play: Option<Play> = None;
+    // The play asks for the menu here; `returning` is the way back.
+    let to_menu = ToMenu::default();
+    let mut returning: Option<Returning> = None;
+    // Plays entered from the front end (two in SOLVANE_DEMO=menu).
+    let mut plays = 0u32;
+    // Back from the world: frames the title room has run under the loading screen.
+    let mut reveal: Option<u32> = None;
+    // When the title room last came up, and whether its census was reported.
+    let mut menu_since = 0.0f32;
+    let mut menu_told = false;
     // SOLVANE_COOP=host opens the world to friends at once; join:<code>
     // joins a friend's (with SOLVANE_PLAY's character), join-file:<path>
     // reads the code from a file (two-process tests: the host writes it,
@@ -1269,6 +1296,7 @@ fn main() -> EngineResult<()> {
             coop.clone(),
             prefs.clone(),
             None,
+            to_menu.clone(),
         )?);
     } else if direct {
         play = Some(start_play(
@@ -1278,6 +1306,7 @@ fn main() -> EngineResult<()> {
             coop.clone(),
             prefs.clone(),
             None,
+            to_menu.clone(),
         )?);
     }
     startup_mark("play");
@@ -1321,7 +1350,62 @@ fn main() -> EngineResult<()> {
         if let Some(p) = play.as_mut() {
             let r = p(world, frame);
             prefs.borrow().overlay(world, frame, &options_skin);
-            return r;
+            r?;
+            // Back to the menu, in this process: the play and everything it
+            // holds go, the world starts afresh, and the title room and the
+            // front end are made ready on a thread under the loading screen.
+            if let Some(notice) = to_menu.take() {
+                play = None;
+                world.reset();
+                world.check("the world is empty after the reset", world.entity_count() == 0);
+                solvane_game::glog!("solvane: back to the menu (world reset {})", world.generation());
+                world.show_loading(solvane_game::loading::screen(&options_skin, "Back to the hall..."));
+                let kept = front.take();
+                let load = engine::parallel::spawn_background("menu load", move || {
+                    let mut f = match kept {
+                        Some(f) => f,
+                        None => Front::new(&root(), rules, version())?,
+                    };
+                    f.back();
+                    let t = Title::new(&root(), &light_file()?, f.has_characters())?;
+                    Ok((t, f))
+                })
+                .map_err(|e| bad(format!("menu load thread: {e}")))?;
+                returning = Some(Returning { load, notice });
+            }
+            return Ok(());
+        }
+        // The title room and the front end come back once ready.
+        if let Some(r) = returning.take() {
+            if !r.load.is_finished() {
+                returning = Some(r);
+                return Ok(());
+            }
+            let (mut t, mut f) = r
+                .load
+                .join()
+                .map_err(|_| bad("the thread that loads the menu panicked"))??;
+            let trips = MENU_TRIPS.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1;
+            world.report("menu_trips", trips);
+            // SOLVANE_DEMO=menu: Continue with the character just saved.
+            if demo.as_deref() == Some("menu") {
+                t.script(vec![(12.0, Some(TitleOut::Continue))]);
+            }
+            f.set_notice(r.notice);
+            f.set_room(t.room_turn());
+            entering = None;
+            in_front = false;
+            travel = None;
+            front_music = Soundtrack::load(&root(), now_s() ^ 0x5EED).map_err(bad)?;
+            front = Some(f);
+            title = Some(t);
+            // The loading screen stays up while the title room builds and
+            // its materials compile (seconds on the main thread's first
+            // frames, as at start); `reveal` lifts it once that is done.
+            reveal = Some(0);
+            menu_since = frame.time;
+            menu_told = false;
+            return Ok(());
         }
         {
             // The front end has the theme only: master and music levels.
@@ -1349,7 +1433,9 @@ fn main() -> EngineResult<()> {
                 let prep = load
                     .join()
                     .map_err(|_| bad("the thread that loads the play panicked"))??;
-                play = Some(prep(prefs.clone(), travel.take())?);
+                play = Some(prep(prefs.clone(), travel.take(), to_menu.clone())?);
+                plays += 1;
+                world.report("plays_entered", plays);
                 return Ok(());
             }
             let Some(f) = front.as_mut() else {
@@ -1491,6 +1577,27 @@ fn main() -> EngineResult<()> {
             }
             Ok(())
         })();
+        if let Some(n) = reveal {
+            reveal = if n >= 2 && world.materials_ready() {
+                world.hide_loading(0.8);
+                None
+            } else {
+                Some(n + 1)
+            };
+        }
+        // SOLVANE_DEMO=menu: what the world and the GPU hold in the title
+        // room, at start and after the trip (the same, if nothing leaked).
+        if play.is_none()
+            && title.is_some()
+            && reveal.is_none()
+            && !menu_told
+            && frame.time - menu_since > 8.0
+            && demo.as_deref() == Some("menu")
+        {
+            menu_told = true;
+            let trips = MENU_TRIPS.load(std::sync::atomic::Ordering::Relaxed);
+            world.report(format!("census_menu{trips}"), world.resource_census().to_string());
+        }
         if play.is_none() {
             if let (Some(t), Some(f)) = (title.as_ref(), front.as_ref()) {
                 let t0 = std::time::Instant::now();
@@ -1507,6 +1614,45 @@ fn main() -> EngineResult<()> {
         }
         r
     })
+}
+
+/// The fields of two character saves that differ, with both values
+/// (shortened): for the front demo's save check.
+fn save_diff(a: &CharacterSave, b: &CharacterSave) -> String {
+    let (Ok(serde_json::Value::Object(ja)), Ok(serde_json::Value::Object(jb))) =
+        (serde_json::to_value(a), serde_json::to_value(b))
+    else {
+        return "the saves do not serialise as objects".into();
+    };
+    let short = |v: Option<&serde_json::Value>| {
+        let t = v.map_or("-".to_string(), |v| v.to_string());
+        t.chars().take(160).collect::<String>()
+    };
+    let fields = ja
+        .keys()
+        .chain(jb.keys().filter(|k| !ja.contains_key(*k)))
+        .filter(|k| ja.get(*k) != jb.get(*k))
+        .map(|k| format!("{k}: in memory {} / loaded {}", short(ja.get(k)), short(jb.get(k))))
+        .collect::<Vec<_>>()
+        .join("; ");
+    if !fields.is_empty() {
+        return fields;
+    }
+    // Equal as JSON but not as values (a NaN reads back as null): where
+    // their debug text first differs.
+    let (da, db) = (format!("{a:?}"), format!("{b:?}"));
+    let at = da.bytes().zip(db.bytes()).take_while(|(x, y)| x == y).count();
+    let from = da[..at].char_indices().rev().nth(120).map_or(0, |(i, _)| i);
+    format!(
+        "same as JSON; debug text differs at {at}: in memory ...{} / loaded ...{}",
+        da[from..].chars().take(200).collect::<String>(),
+        db[from..].chars().take(200).collect::<String>()
+    )
+}
+
+/// The light file of the title room (and the world's skies).
+fn light_file() -> EngineResult<LightFile> {
+    LightFile::load(&root().join("../data/looks/light.json")).map_err(bad)
 }
 
 /// A friend's world code from a file the host writes (two-process tests),
@@ -1562,7 +1708,7 @@ fn start_town_hint(
 /// The play made ready off the main thread, finished on it with what only
 /// the main thread holds (the player's settings, the travel song).
 type PlayPrep =
-    Box<dyn FnOnce(Rc<RefCell<Prefs>>, Option<TravelSong>) -> EngineResult<Play> + Send>;
+    Box<dyn FnOnce(Rc<RefCell<Prefs>>, Option<TravelSong>, ToMenu) -> EngineResult<Play> + Send>;
 
 /// A direct start (demos, SOLVANE_PLAY): made ready here, before the window.
 fn start_play(
@@ -1572,8 +1718,9 @@ fn start_play(
     coop: Coop,
     prefs: Rc<RefCell<Prefs>>,
     travel: Option<TravelSong>,
+    to_menu: ToMenu,
 ) -> EngineResult<Play> {
-    prepare_play(rules, character, front_demo, coop)?(prefs, travel)
+    prepare_play(rules, character, front_demo, coop)?(prefs, travel, to_menu)
 }
 
 /// Everything the play reads and builds before its first frame: the
@@ -2469,6 +2616,8 @@ fn prepare_play(
     let mut paused = false;
     let menu_skin = UiSkin::load(root().join("ui/skin.json"))?;
     let mut front_check = 0u32;
+    // SOLVANE_DEMO=menu: when this play's first frame ran (game time).
+    let mut entered_at: Option<f32> = None;
     let (mut who, mut my_unit, kit, mut slot_ids) = match &character {
         // Known once the host's world is here.
         Some(c) if joining => (
@@ -2978,7 +3127,7 @@ fn prepare_play(
             100
         });
     startup_mark("the rest of the play");
-    Ok(Box::new(move |prefs: Rc<RefCell<Prefs>>, mut travel: Option<TravelSong>| -> EngineResult<Play> {
+    Ok(Box::new(move |prefs: Rc<RefCell<Prefs>>, mut travel: Option<TravelSong>, to_menu: ToMenu| -> EngineResult<Play> {
     // The link to the hub lives on the main thread (its transport is not Send).
     let mut peer: Option<Peer> = None;
     let add_local = |peer: &mut Option<Peer>, relay: &net::Relay, code: &str, c: CharacterSave, copy: Host| {
@@ -3240,8 +3389,7 @@ fn prepare_play(
             if engine::env::verify_run() {
                 return Err(bad(format!("co-op: {reason}")));
             }
-            relaunch(Some(&format!("Back from co-op: {reason}.")));
-            world.request_exit();
+            to_menu.ask(Some(format!("Back from co-op: {reason}.")));
             return Ok(());
         }
         if let Some(l) = land_loader.as_mut() {
@@ -6873,6 +7021,23 @@ fn prepare_play(
                 save_now = true;
                 front_check = 1;
             }
+            // SOLVANE_DEMO=menu: then Save and quit to menu, once.
+            // Both plays report what the world and the GPU hold 25 s after
+            // entering (the second must not hold more: nothing of the first
+            // is left), and the first leaves for the menu at 30 s.
+            if front_demo && setting("SOLVANE_DEMO").as_deref() == Some("menu") {
+                let since = now - *entered_at.get_or_insert(now);
+                let trips = MENU_TRIPS.load(std::sync::atomic::Ordering::Relaxed);
+                if since > 25.0 && front_check == 2 {
+                    world.report(format!("census_play{}", trips + 1), world.resource_census().to_string());
+                    front_check = 3;
+                }
+                if since > 30.0 && front_check == 3 && trips == 0 {
+                    front_check = 4;
+                    save_now = true;
+                    leave = Some(true);
+                }
+            }
             if save_now {
                 let c = character.as_ref().expect("checked above");
                 match host.character_save(
@@ -6941,6 +7106,12 @@ fn prepare_play(
                     "the made character saves and loads back the same",
                     back.as_ref().is_ok_and(|b| b == c),
                 );
+                // What differs, when it does: the fields by name.
+                match &back {
+                    Ok(b) if b != c => world.report("front_save_diff", save_diff(c, b)),
+                    Err(e) => world.report("front_save_diff", e.0.clone()),
+                    Ok(_) => {}
+                }
                 world.check(
                     "the made character is an orc shaman",
                     c.people == "orc" && c.class == "shaman",
@@ -6969,12 +7140,9 @@ fn prepare_play(
                 }
             }
             match leave {
-                // Back to the menu: the game starts again on its list (Engine
-                // has no world reset yet, so a fresh start is the clean way).
-                Some(true) => {
-                    relaunch(None);
-                    world.request_exit();
-                }
+                // Back to the menu: the game drops this play, resets the
+                // world and opens the title room again (main's ToMenu).
+                Some(true) => to_menu.ask(None),
                 Some(false) => world.request_exit(),
                 None => {}
             }
@@ -7249,3 +7417,4 @@ fn player_near(host: &solvane_game::host::Host, who: PlayerId) -> Option<PlayerI
         .min_by(|a, b| a.0.total_cmp(&b.0))
         .map(|(_, id)| id)
 }
+

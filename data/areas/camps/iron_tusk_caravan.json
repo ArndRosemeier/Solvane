@@ -1,0 +1,47 @@
+{
+  "note": "The Iron Tusk caravan that keeps the Nomad Caravan Oasis (bible 03, Eastern Bloodsteppe): hide tents round a cook fire beside the steppe highway, carts and goods across it, outriders and bowmen on watch, a war shaman at the fire. A village of the map, not a wandering band: it stands at its place (region at_places).",
+  "id": "iron_tusk_caravan",
+  "name": "Nomad Caravan",
+  "faction": "iron_tusk_clans",
+  "site": {
+    "stage": "caravan",
+    "shelters": [
+      5,
+      5
+    ]
+  },
+  "mobs": [
+    {
+      "creature": "iron_tusk_outrider",
+      "count": [
+        3,
+        4
+      ],
+      "role": "guard"
+    },
+    {
+      "creature": "iron_tusk_bowman",
+      "count": [
+        2,
+        2
+      ],
+      "role": "guard"
+    },
+    {
+      "creature": "iron_tusk_war_shaman",
+      "count": [
+        1,
+        1
+      ],
+      "role": "shaman"
+    },
+    {
+      "creature": "iron_tusk_outrider",
+      "count": [
+        2,
+        3
+      ],
+      "role": "folk"
+    }
+  ]
+}

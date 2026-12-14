@@ -27,6 +27,9 @@ use engine::settlement::draw::{spawn_camp, spawn_camp_solids};
 use solvane_areas::noise;
 use solvane_rules::world_rules::SpotKind;
 
+#[path = "encampment.rs"]
+mod encampment;
+
 /// How weathered a bivouac's wood and hides look (0 new .. 1 old).
 const AGE: f32 = 0.45;
 /// Trees and rocks keep this far outside a camp's own ground (m).
@@ -100,6 +103,7 @@ fn faction_tint(faction: Option<&str>) -> Color {
             rgb(72, 132, 74)
         }
         f if f.contains("amber") || f.contains("gold") => rgb(198, 152, 54),
+        f if f.contains("iron_tusk") => rgb(158, 58, 38),
         _ => rgb(176, 138, 86),
     }
 }
@@ -627,6 +631,11 @@ pub fn plan(camp: &Camp, height: &(dyn Fn(f64, f64) -> f64 + Sync)) -> Option<Ca
                 props,
                 bivouac: None,
             })
+        }
+
+        // A caravan stop that is a village of the map (encampment.rs).
+        CampSite::Caravan { seed, yaw_deg, .. } => {
+            Some(encampment::caravan(at, *yaw_deg, *seed, &h_at))
         }
     }?;
     plan.fit_spots(height);

@@ -573,6 +573,12 @@ impl Front {
         world.show_loading(crate::loading::screen(&self.skin, text));
     }
 
+    /// The line shown on the front end (why the player is back: a co-op
+    /// session that ended), or none.
+    pub fn set_notice(&mut self, notice: Option<String>) {
+        self.st.notice = notice;
+    }
+
     /// Back from the world (Save and quit to menu): the list again, newest first.
     pub fn back(&mut self) {
         self.st.list = self.st.saves.characters(&self.st.game);
