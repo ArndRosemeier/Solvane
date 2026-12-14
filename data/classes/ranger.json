@@ -270,8 +270,24 @@
         }
       ],
       "target": "self",
-      "effects": {},
-      "sim_unsupported": "travel or utility; nothing to simulate in a 1v1 fight"
+      "effects": {
+        "statuses": [
+          {
+            "id": "camouflage",
+            "on": "self",
+            "duration": 600,
+            "tags": [
+              "camouflage"
+            ]
+          }
+        ]
+      },
+      "sim_unsupported": "travel or utility; nothing to simulate in a 1v1 fight",
+      "requires": [
+        {
+          "if": "out_of_combat"
+        }
+      ]
     },
     {
       "id": "harmony_of_the_wild",

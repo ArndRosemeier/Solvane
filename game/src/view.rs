@@ -708,6 +708,29 @@ pub fn log_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, Tone)>
                 .map_or("Someone".into(), |p| p.name.clone());
             return Some((format!("{name} raises you from death"), Tone::Reward));
         }
+        Event::Called { who: w, by } if *w == who => {
+            let name = host.player(*by).map_or("Someone".into(), |p| p.name.clone());
+            return Some((format!("{name} calls you to their side"), Tone::Reward));
+        }
+        Event::Called { who: w, by } if *by == who => {
+            let name = host.player(*w).map_or("them".into(), |p| p.name.clone());
+            return Some((format!("You call {name} to your side"), Tone::Reward));
+        }
+        Event::RemainsSummoned { who: w, by, .. } if *w == who && *by != who => {
+            let name = host.player(*by).map_or("Someone".into(), |p| p.name.clone());
+            return Some((format!("{name} brings your gravestone to them"), Tone::Reward));
+        }
+        Event::RemainsSummoned { who: w, by, .. } if *by == who => {
+            let whose = if *w == who {
+                "your".into()
+            } else {
+                host.player(*w).map_or("their".into(), |p| format!("{}'s", p.name))
+            };
+            return Some((format!("You bring {whose} gravestone to your feet"), Tone::Reward));
+        }
+        Event::LockPicked { who: w } if *w == who => {
+            return Some(("You pick the lock".into(), Tone::Reward));
+        }
         Event::Raised { who: w, by } if *by == who => {
             let name = host.player(*w).map_or("them".into(), |p| p.name.clone());
             return Some((format!("You raise {name}"), Tone::Reward));
