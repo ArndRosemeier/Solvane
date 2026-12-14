@@ -17,7 +17,7 @@
 | Generate a starter dungeon | `Warren::hollows` → `EncountersFile::dungeon_camps` | `every_starter_has_distinct_seeded_connected_hollows` |
 | Unlock a dungeon gate, pull a sluice or claim a cache | `Intent::Interact` → `Host::interact` | `bars_admit_sight_but_reject_reach_and_open_only_from_inside`, `a_split_party_can_finish_after_the_seal_finder_disconnects`, `a_sluice_survives_rejoin_without_rearming_its_cache` |
 | Check cover at spell release | `Fight::finish_cast` and `Ability::caster_pulse` | `malrik_can_be_dodged_behind_the_table_without_an_immediate_recast`, `bell_checks_each_player_at_the_toll` |
-| Animate a door | `Doors::update` for proximity, `Travel::step` for latches, `doors::hinged` for both pivots | `hinge_stays_put_and_a_second_walker_holds_the_door`, `opening_travels_but_rejoining_never_replays_it` |
+| Animate a door | `Doors::request` then `Doors::update` for manual entry, `Travel::step` for latches, `doors::hinged` for both pivots | `hinge_stays_put_and_a_second_walker_holds_the_door`, `opening_travels_but_rejoining_never_replays_it` |
 | Reach a named person on the same floor | `interaction_distance` | `the_tree_house_shop_cannot_be_used_from_below` |
 | Fit the player's exposed tunic | `Wardrobe::fitted` and `Closet::dress_layered` | `every_player_export_has_a_non_inverting_fit`, `starter_leggings_stay_covered` |
 | Compare worn gear with a reward or bag item | `Inventory::is_upgrade` | `upgrade_marker_obeys_budget_and_eligibility` |

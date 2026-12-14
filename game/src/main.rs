@@ -3960,14 +3960,14 @@ fn prepare_play(
                 quest_ui.close_talk();
             }
             // A fixed mechanism takes priority over a player trade or pocket inscription.
-            let fixture = talk_near.is_none() && host.near_mechanism(who).is_some();
+            let nearby_door = talk_near.is_none().then(|| hinges.request(world, me, me_xz, None)).flatten();
+            let fixture = talk_near.is_none() && (nearby_door.is_some() || host.near_mechanism(who).is_some());
             if fixture && !inv_ui.open && !map_ui.open && !quest_ui.open()
                 && trade_ui.open().is_none() && trade_ui.bank_open().is_none()
                 && service_ui.open().is_none() && host.exchange(who).is_none()
                 && frame.input.pressed(keys.get(Action::Talk)) && !frame.ui.ctx().wants_keyboard_input()
             {
-                if let Some(id) = host.near_mechanism(who).map(str::to_owned) {
-                    let intent = Intent::Interact(id);
+                if let Some(intent) = nearby_door.or_else(|| host.near_mechanism(who).map(|id| Intent::Interact(id.into()))) {
                     if let Some(c) = character.as_mut().filter(|_| !demo && !front_demo && !hide_hud) {
                         solvane_game::field_guide::FieldGuide::action(&mut c.guide, &intent);
                     }
@@ -4224,6 +4224,12 @@ fn prepare_play(
         }
         parts.mark(world, "town arrivals");
         hinges.update(world, &towns, &host, frame.dt)?;
+        // These demos walk through a closed entrance. Use the same request as the talk key.
+        if (inn_demo || hollow_walk.is_some()) && !arrival.waiting() {
+            if let Some(request) = hinges.request(world, me, feet, None) {
+                host.apply_intent(who, request);
+            }
+        }
         parts.mark(world, "hinged doors");
         world.report("towns that left the world", towns_left);
         world.report("towns in the world", towns.drawn() as u32);
@@ -4988,6 +4994,26 @@ fn prepare_play(
         let view_px = Vec2::new(frame.width as f32, frame.height as f32);
         let ppp = frame.ui.ctx().pixels_per_point();
         let mut clicked_corpse: Option<UnitId> = None;
+        // The actual body identifies the clicked door. Never substitute a
+        // neighbouring latch. Progress, reach and side checks stay on the host.
+        if let Some(at) = click_at {
+            let (eye, ray) = world.camera().ray_through(at.x, at.y, view_px.x, view_px.y);
+            if let Some(entity) = world.cast_ray_ignoring(eye, ray, CLICK_RANGE_M, me).and_then(|hit| hit.entity) {
+                let action = hinges.request(world, me, feet, Some(entity)).or_else(|| {
+                    cloister.as_ref().and_then(|s| s.clicked(entity))
+                        .or_else(|| gatehouse.as_ref().and_then(|s| s.clicked(entity)))
+                        .or_else(|| delve_set.as_ref().and_then(|s| s.clicked(entity)))
+                        .map(|id| Intent::Interact(id.into()))
+                });
+                if let Some(intent) = action {
+                    if let Some(c) = character.as_mut().filter(|_| !demo && !front_demo && !hide_hud) {
+                        solvane_game::field_guide::FieldGuide::action(&mut c.guide, &intent);
+                    }
+                    session.act(&mut host, who, intent);
+                    click_at = None;
+                }
+            }
+        }
         if let Some(at) = click_at {
             let targets = click_targets(world, &host, &bodies, &wildlife, my_unit);
             if let Some(p) = click_pick(world, view_px, ppp, at, &targets, &bodies, me) {
@@ -6350,7 +6376,9 @@ fn prepare_play(
                 let inspect_near = pocket_world
                     .as_ref()
                     .and_then(|pw| pw.inspect_near([feet.x, feet.z]));
-                let hint = talk_near.is_none().then(|| host.mechanism_hint(who)).flatten();
+                let hint = talk_near.is_none().then(|| {
+                    hinges.request(world, me, feet, None).map(|_| "Open door").or_else(|| host.mechanism_hint(who))
+                }).flatten();
                 if let Some(i) = talk_near.as_deref().and_then(|id| roster.at(id)) {
                     trade_ui.action_hint(frame, keys.get(Action::Talk).as_str(), &roster.hint(i));
                 } else if let Some(action) = hint {

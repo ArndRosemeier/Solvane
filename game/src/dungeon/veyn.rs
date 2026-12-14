@@ -1,4 +1,4 @@
-//! The quarantine cloister and dispensary of Saint Veyn. All dimensions are local to the end of Blight Road.
+//! The quarantine cloister, dispensary and nave of Saint Veyn. All dimensions are local to the end of Blight Road.
 use super::fittings::{boxes, Joinery, Motion, Mounted, Part};
 use crate::{
     encounters::{Camp, CreatureLooks, EncounterError, EncountersFile},
@@ -293,6 +293,9 @@ pub struct Yard {
     blooms: bloom::Live,
 }
 impl Yard {
+    pub fn clicked(&self, entity: EntityId) -> Option<&str> {
+        super::fittings::Mounted::clicked(&self.parts, entity)
+    }
     pub fn sync(&mut self, world: &mut World, host: &Host, dt: f32) -> EngineResult<()> {
         for part in &mut self.parts {
             part.sync(world, host, dt)?;
@@ -489,7 +492,11 @@ fn glass_leaf(s: Site, id: &'static str, at: [f32; 2], side: f32) -> EngineResul
     Ok(Part {
         id,
         mesh: m.prepare(),
-        motion: Motion::Swing { closed, arm },
+        motion: Motion::Swing {
+            closed,
+            arm,
+            angle: -90. * arm.signum(),
+        },
         half: Some(Vec3::new(width * 0.5, HEIGHT * 0.5, Mechanism::HALF_DEPTH)),
     })
 }
@@ -759,7 +766,27 @@ mod tests {
             if let Some(id) = id {
                 h.put_player(who, feet(&world).to_array(), s.yaw());
                 assert_eq!(h.near_mechanism(who), Some(id));
-                h.apply_intent(who, Intent::Interact(id.into()));
+                // Aim a real physics ray at the near leaf, including from the
+                // inside face of each grille, then use exactly that latch.
+                let clicked = match id {
+                    DOOR | NAVE => Some(forward),
+                    BOLT | STORE | SCREEN => Some(-forward),
+                    _ => None,
+                };
+                if let Some(dir) = clicked {
+                    let eye = feet(&world) + Vec3::Y * 1.35;
+                    let ray = (dir + Vec3::Y.cross(dir) * 0.18).normalize();
+                    let hit = world
+                        .cast_ray_ignoring(eye, ray, 4., me)
+                        .expect("shut leaf");
+                    let chosen = live
+                        .clicked(hit.entity.expect("moving body"))
+                        .expect("door");
+                    assert_eq!(chosen, id);
+                    h.apply_intent(who, Intent::Interact(chosen.into()));
+                } else {
+                    h.apply_intent(who, Intent::Interact(id.into()));
+                }
                 if id == PYRE {
                     assert!(h.pyre_remaining(id) > 0.)
                 } else {

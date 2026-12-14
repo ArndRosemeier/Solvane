@@ -333,6 +333,9 @@ pub struct Gatehouse {
 }
 
 impl Gatehouse {
+    pub fn clicked(&self, entity: EntityId) -> Option<&str> {
+        super::fittings::Mounted::clicked(&self.parts, entity)
+    }
     pub fn sync(&mut self, world: &mut World, host: &Host, dt: f32) -> EngineResult<()> {
         self.vault.sync(world, host)?;
         world.set_glow_channel(stone::hall::TOAST, stone::hall::pulse(host.time_s()), None)?;

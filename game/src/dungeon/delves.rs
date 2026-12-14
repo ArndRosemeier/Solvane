@@ -3,7 +3,7 @@
 //! `BuiltCover` + `Mechanism` fixtures on the host, and syncs live portcullis,
 //! progress-door, lever, key-shrine and reliquary visuals from host state.
 
-use super::fittings::{between, Travel};
+use super::fittings::{Motion, Travel};
 use crate::host::{BuiltCover, Host, Mechanism};
 use engine::masonry::{Architecture, Masonry};
 use engine::prelude::*;
@@ -23,7 +23,10 @@ mod ship;
 pub(super) fn reserve_deck(plan: &DelvePlan, clear: &mut Vec<(Vec3, f32)>) {
     let mut deck = Vec::new();
     ship::deck_support(plan, &mut deck);
-    clear.extend(deck.into_iter().map(|(p, half)| (p.position, half.length() + 0.2)));
+    clear.extend(
+        deck.into_iter()
+            .map(|(p, half)| (p.position, half.length() + 0.2)),
+    );
 }
 
 const IRON: [u8; 3] = [69, 65, 58];
@@ -124,10 +127,14 @@ fn delve_masonry_cut() -> Masonry {
 
 /// Build the world-space step box colliders of a `StairFlight` directly from
 /// `Architecture::stair::solids()`. Shared by live spawning and headless tests.
-pub fn stair_world_solids(st: &StairFlight, seed: u32) -> EngineResult<(Architecture, Place, Vec<(Place, Vec3)>)> {
+pub fn stair_world_solids(
+    st: &StairFlight,
+    seed: u32,
+) -> EngineResult<(Architecture, Place, Vec<(Place, Vec3)>)> {
     let cut = delve_masonry_cut();
     let part = Architecture::stair(st.width_m, st.rise_m, st.run_m, st.steps, &cut, seed)?;
-    let pose = Place::new(st.bottom_at[0], st.bottom_at[1], st.bottom_at[2]).with_yaw_deg(st.yaw_deg);
+    let pose =
+        Place::new(st.bottom_at[0], st.bottom_at[1], st.bottom_at[2]).with_yaw_deg(st.yaw_deg);
     let transform = pose.to_matrix();
     let mut solids = Vec::with_capacity(part.solids().len());
     for &(mut local, half) in part.solids() {
@@ -156,7 +163,10 @@ pub fn plan_static_colliders(plan: &DelvePlan) -> EngineResult<Vec<(Place, Vec3)
                     fx.frame.as_ref().map_or(2.9, |f| f.opening_width_m + 0.1),
                     h,
                 ),
-                None => fx.frame.as_ref().map_or((2.6, 3.1), DoorwayFrame::leaf_size),
+                None => fx
+                    .frame
+                    .as_ref()
+                    .map_or((2.6, 3.1), DoorwayFrame::leaf_size),
             };
             out.push((
                 Place::new(fx.at[0], fx.at[1] + leaf_h * 0.5, fx.at[2]).with_yaw_deg(fx.yaw_deg),
@@ -223,7 +233,10 @@ impl SiteRules {
                             fx.frame.as_ref().map_or(2.9, |f| f.opening_width_m + 0.1),
                             *rh,
                         ),
-                        None => fx.frame.as_ref().map_or((2.6, 3.1), DoorwayFrame::leaf_size),
+                        None => fx
+                            .frame
+                            .as_ref()
+                            .map_or((2.6, 3.1), DoorwayFrame::leaf_size),
                     };
                     FixtureRule::Grate {
                         id: fx.id.clone(),
@@ -243,7 +256,10 @@ impl SiteRules {
                     key_source_id,
                     key_name,
                 } => {
-                    let (w, h) = fx.frame.as_ref().map_or((2.6, 3.1), DoorwayFrame::leaf_size);
+                    let (w, h) = fx
+                        .frame
+                        .as_ref()
+                        .map_or((2.6, 3.1), DoorwayFrame::leaf_size);
                     FixtureRule::ProgressDoor {
                         id: fx.id.clone(),
                         at: fx.at,
@@ -255,7 +271,10 @@ impl SiteRules {
                     }
                 }
                 FixtureKind::BarredReturn { lever } => {
-                    let (w, h) = fx.frame.as_ref().map_or((2.6, 3.1), DoorwayFrame::leaf_size);
+                    let (w, h) = fx
+                        .frame
+                        .as_ref()
+                        .map_or((2.6, 3.1), DoorwayFrame::leaf_size);
                     FixtureRule::BarredReturn {
                         id: fx.id.clone(),
                         at: fx.at,
@@ -466,10 +485,10 @@ impl DelveSetPlan {
         let mut seed = 1401u32;
 
         let push_slab = |masonry: &mut Vec<(PreparedMesh, Place)>,
-                             solids: &mut Vec<(Place, Vec3)>,
-                             seed: &mut u32,
-                             b: &InfillBox,
-                             tint: Color|
+                         solids: &mut Vec<(Place, Vec3)>,
+                         seed: &mut u32,
+                         b: &InfillBox,
+                         tint: Color|
          -> EngineResult<()> {
             let size = Vec3::new(b.half[0] * 2.0, b.half[1] * 2.0, b.half[2] * 2.0);
             let part = Architecture::slab(size, &cut, *seed)?;
@@ -482,8 +501,7 @@ impl DelveSetPlan {
                 stains: 0.52,
             })?;
             let bottom_y = b.center[1] - b.half[1];
-            let mut pose =
-                Place::new(b.center[0], bottom_y, b.center[2]).with_yaw_deg(b.yaw_deg);
+            let mut pose = Place::new(b.center[0], bottom_y, b.center[2]).with_yaw_deg(b.yaw_deg);
             pose.tint = tint;
             masonry.push((mesh.prepare(), pose));
             solids.push(collider(b));
@@ -513,7 +531,10 @@ impl DelveSetPlan {
                                 fx.frame.as_ref().map_or(2.9, |f| f.opening_width_m + 0.1),
                                 *rh,
                             ),
-                            None => fx.frame.as_ref().map_or((2.6, 3.1), DoorwayFrame::leaf_size),
+                            None => fx
+                                .frame
+                                .as_ref()
+                                .map_or((2.6, 3.1), DoorwayFrame::leaf_size),
                         };
                         PreparedFixtureKind::Grate { leaf_w, leaf_h }
                     }
@@ -548,7 +569,13 @@ impl DelveSetPlan {
             }
             for d in &plan.drops {
                 push_slab(&mut scenery, &mut solids, &mut seed, &d.slab, stone_tint)?;
-                push_slab(&mut scenery, &mut solids, &mut seed, &d.back_wall, stone_tint)?;
+                push_slab(
+                    &mut scenery,
+                    &mut solids,
+                    &mut seed,
+                    &d.back_wall,
+                    stone_tint,
+                )?;
             }
             for slab in &plan.landing_slabs {
                 push_slab(&mut scenery, &mut solids, &mut seed, slab, stone_tint)?;
@@ -639,7 +666,7 @@ impl DelveSetPlan {
                              solid: bool|
              -> EngineResult<()> {
                 let entity =
-                    world.place_prepared(mesh.clone(), path.pose(if open { 1. } else { 0. }))?;
+                    world.place_prepared(mesh.clone(), path.at(if open { 1. } else { 0. }))?;
                 // The models start at floor level. Engine's bounding box carries
                 // their local centre and scale as the actual leaf rotates or lifts.
                 if solid {
@@ -664,7 +691,7 @@ impl DelveSetPlan {
                         Vec3::new(0.75, 0.6, 0.4),
                     )?;
                     let key = [false, true].map(|taken| key_marker_pose(at, yaw, taken));
-                    mount(world, &self.key_relic, Motion::Linear(key), false)?;
+                    mount(world, &self.key_relic, Motion::Slide(key), false)?;
                     0.28
                 }
                 PreparedFixtureKind::ProgressDoor { open_w, open_h } => {
@@ -685,7 +712,7 @@ impl DelveSetPlan {
                     mount(
                         world,
                         &self.portcullis,
-                        Motion::Linear([closed, raised]),
+                        Motion::Slide([closed, raised]),
                         true,
                     )?;
                     let handle = [45., 135.].map(|pitch| {
@@ -693,7 +720,7 @@ impl DelveSetPlan {
                             .with_yaw_deg(yaw)
                             .with_pitch_deg(pitch)
                     });
-                    mount(world, &self.lever_mesh, Motion::Linear(handle), false)?;
+                    mount(world, &self.lever_mesh, Motion::Slide(handle), false)?;
                     0.92
                 }
                 PreparedFixtureKind::Chest => {
@@ -739,10 +766,7 @@ impl DelveSetPlan {
         let mut synced_hazards = Vec::with_capacity(self.hazards.len());
         for hz in self.hazards {
             let phase = host.hazard_phase(&hz.id).unwrap_or(HazardPhase::Dormant);
-            let plate = world.place_prepared(
-                hz.plate,
-                hazard_plate_pose(hz.center, phase),
-            )?;
+            let plate = world.place_prepared(hz.plate, hazard_plate_pose(hz.center, phase))?;
             let lamp = world.add_lamp(hazard_light(hz.center, hz.radius_m, phase))?;
             synced_hazards.push(SyncedHazard {
                 id: hz.id,
@@ -768,15 +792,6 @@ struct SyncedFixture {
     parts: Vec<(EntityId, Motion)>,
 }
 
-enum Motion {
-    Linear([Place; 2]),
-    Leaf {
-        closed: Place,
-        half_width: f32,
-        swing: f32,
-    },
-}
-
 impl Motion {
     fn leaf(base: Place, width: f32, height: f32, side: f32) -> Self {
         // Both models have pintles on -X. Turn the right leaf around so
@@ -789,10 +804,10 @@ impl Motion {
         if side > 0. {
             closed.yaw_degrees += 180.;
         }
-        Self::Leaf {
+        Self::Swing {
             closed,
-            half_width,
-            swing: side * 100.,
+            arm: half_width,
+            angle: side * 100.,
         }
     }
 
@@ -802,19 +817,7 @@ impl Motion {
         hinge.position = base
             .to_matrix()
             .transform_point3(Vec3::new(0., height, -back));
-        Self::Linear([hinge, hinge.with_pitch_deg(angle)])
-    }
-
-    fn pose(&self, t: f32) -> Place {
-        match *self {
-            Self::Linear(poses) => between(poses, t),
-            Self::Leaf {
-                closed,
-                half_width,
-                swing,
-            } => crate::doors::hinged(closed.position, closed.yaw_degrees, half_width, swing * t)
-                .with_stretch(closed.stretch),
-        }
+        Self::Slide([hinge, hinge.with_pitch_deg(angle)])
     }
 }
 
@@ -857,8 +860,8 @@ fn hazard_plate_pose(center: Vec3, phase: HazardPhase) -> Place {
         HazardPhase::Warning(_) => rgb(255, 146, 48),
         HazardPhase::Active(_) => rgb(255, 220, 120),
     };
-    let mut p = Place::new(center.x, center.y + 0.04, center.z)
-        .with_stretch(Vec3::new(scale, 1.0, scale));
+    let mut p =
+        Place::new(center.x, center.y + 0.04, center.z).with_stretch(Vec3::new(scale, 1.0, scale));
     p.tint = tint;
     p
 }
@@ -880,12 +883,18 @@ fn hazard_light(center: Vec3, radius_m: f32, phase: HazardPhase) -> Lamp {
 }
 
 impl DelveSet {
+    pub fn clicked(&self, entity: EntityId) -> Option<&str> {
+        self.synced
+            .iter()
+            .find(|fx| fx.parts.iter().any(|(id, _)| *id == entity))
+            .map(|fx| fx.id.as_str())
+    }
     pub fn sync(&mut self, world: &mut World, host: &Host, dt: f32) -> EngineResult<()> {
         for fx in &mut self.synced {
             let open = host.mechanism_open(&fx.id);
             if let Some(t) = fx.travel.step(open, dt, fx.seconds) {
                 for (entity, path) in &fx.parts {
-                    world.set_place(*entity, path.pose(t))?;
+                    world.set_place(*entity, path.at(t))?;
                 }
             }
         }
@@ -925,7 +934,10 @@ fn key_marker_geometry() -> EngineResult<Mesh> {
     let gold = rgb(BRASS[0], BRASS[1], BRASS[2]);
     m.add_box([0.0, 0.08, 0.0], [0.34, 0.06, 0.08], gold)?;
     m.add_box([0.14, 0.08, 0.07], [0.06, 0.06, 0.1], gold)?;
-    m.append_translated(&Mesh::ball(Vec3::ZERO, 0.09, gold)?, Vec3::new(-0.18, 0.08, 0.0))?;
+    m.append_translated(
+        &Mesh::ball(Vec3::ZERO, 0.09, gold)?,
+        Vec3::new(-0.18, 0.08, 0.0),
+    )?;
     Ok(m)
 }
 
@@ -957,17 +969,15 @@ mod tests {
             let leaf = Motion::leaf(base, 2.5, 3., side);
             let hinge = base.to_matrix().transform_point3(Vec3::X * (side * 1.25));
             for t in [0., mid, 1.] {
-                let pose = leaf.pose(t);
+                let pose = leaf.at(t);
                 let pin = pose.to_matrix().transform_point3(-Vec3::X * 0.5205);
                 assert!(pin.distance(hinge) < 0.001);
             }
-            assert!(leaf.pose(1.).position.distance(base.position) > 1.25);
+            assert!(leaf.at(1.).position.distance(base.position) > 1.25);
         }
         let lid = Motion::lid(base, 0.44, 0.275, -100.);
-        assert_eq!(lid.pose(mid).position, lid.pose(0.).position);
-        assert!(
-            lid.pose(mid).to_matrix().transform_point3(Vec3::Z * 0.5).y > base.position.y + 0.44
-        );
+        assert!(lid.at(mid).position.distance(lid.at(0.).position) < 0.001);
+        assert!(lid.at(mid).to_matrix().transform_point3(Vec3::Z * 0.5).y > base.position.y + 0.44);
     }
 
     /// Headless carved-rock space matching `LandSpace::sees` for a single Warren.
@@ -1110,7 +1120,11 @@ mod tests {
         ))
         .unwrap();
         host.put_player(ada, grate_offset(0.0, -1.0), grate.yaw_deg);
-        assert_eq!(host.near_mechanism(ada), None, "cannot prompt or reach through grate bars");
+        assert_eq!(
+            host.near_mechanism(ada),
+            None,
+            "cannot prompt or reach through grate bars"
+        );
         host.apply_intent(ada, Intent::Interact(grate.id.clone()));
         host.apply_intent(ada, Intent::Interact("test/behind_grate_probe".into()));
         assert!(!host.mechanism_open(&grate.id));
@@ -1128,7 +1142,10 @@ mod tests {
         let door_inside = [door.at[0] + ds * 1.4, door.at[1], door.at[2] + dc * 1.4];
         host.put_player(ada, door_outside, door.yaw_deg);
         host.put_player(bea, door_inside, door.yaw_deg);
-        assert!(!host.fight().sees(u_ada, u_bea), "closed progress door blocks sight");
+        assert!(
+            !host.fight().sees(u_ada, u_bea),
+            "closed progress door blocks sight"
+        );
         assert_ne!(
             host.route_steer(u_ada, door_outside, door_inside),
             door_inside,
@@ -1137,7 +1154,10 @@ mod tests {
         assert_eq!(host.mechanism_hint(ada), Some("Unlock door"));
         host.apply_intent(ada, Intent::Interact(door.id.clone()));
         assert!(host.mechanism_open(&door.id));
-        assert!(host.fight().sees(u_ada, u_bea), "opened progress door admits sight");
+        assert!(
+            host.fight().sees(u_ada, u_bea),
+            "opened progress door admits sight"
+        );
         assert_eq!(
             host.route_steer(u_ada, door_outside, door_inside),
             door_inside,
@@ -1155,7 +1175,11 @@ mod tests {
         let ret_outside = [ret.at[0] - rs * 1.4, ret.at[1], ret.at[2] - rc * 1.4];
         let ret_inside = [ret.at[0] + rs * 1.4, ret.at[1], ret.at[2] + rc * 1.4];
         host.put_player(ada, ret_outside, ret.yaw_deg);
-        assert_eq!(host.near_mechanism(ada), None, "cannot pull barred return from outside");
+        assert_eq!(
+            host.near_mechanism(ada),
+            None,
+            "cannot pull barred return from outside"
+        );
         host.apply_intent(ada, Intent::Interact(ret.id.clone()));
         assert!(!host.mechanism_open(&ret.id));
         assert_ne!(
@@ -1221,7 +1245,9 @@ mod tests {
         );
         let me = world
             .spawn(Shape::box_at((0.0, 0.9, 0.0), (0.6, 1.8, 0.6), rgb(200, 150, 100)).unwrap());
-        world.set_place(me, Place::new(start.x, start.y, start.z)).unwrap();
+        world
+            .set_place(me, Place::new(start.x, start.y, start.z))
+            .unwrap();
         world
             .add_character(me, Character::default().climbs())
             .unwrap();
@@ -1336,8 +1362,15 @@ mod tests {
             stair_world.walk(climber, -up_dir * 4.5).unwrap();
             stair_world.tick_physics(DT);
         }
-        let back = stair_world.world_transform(climber).unwrap().w_axis.truncate();
-        assert!((back.y - stair.bottom_at[1]).abs() < 0.12, "retreat: {back:?}");
+        let back = stair_world
+            .world_transform(climber)
+            .unwrap()
+            .w_axis
+            .truncate();
+        assert!(
+            (back.y - stair.bottom_at[1]).abs() < 0.12,
+            "retreat: {back:?}"
+        );
         assert!((back - Vec3::from_array(stair.bottom_at)).dot(up_dir) < -0.5);
         assert!(stair_world.character(climber).is_some_and(|s| s.grounded));
     }
@@ -1406,7 +1439,9 @@ mod tests {
                 ),
             )
             .unwrap();
-        world.add_character(me, Character::default().climbs()).unwrap();
+        world
+            .add_character(me, Character::default().climbs())
+            .unwrap();
         for _ in 0..200 {
             world.walk(me, up_dir * 4.5).unwrap();
             world.tick_physics(DT);
@@ -1450,7 +1485,10 @@ mod tests {
         let u_bea = host.player(bea).unwrap().unit;
 
         // `seen-key` sight from r0 through grate_0 into r3 passes; crossing blocked.
-        assert!(host.fight().sees(u_ada, u_bea), "r0 must see key room r3 through grate_0");
+        assert!(
+            host.fight().sees(u_ada, u_bea),
+            "r0 must see key room r3 through grate_0"
+        );
         let (gs, gc) = grate.yaw_deg.to_radians().sin_cos();
         let g_out = [grate.at[0] - gs * 1.4, grate.at[1], grate.at[2] - gc * 1.4];
         let g_in = [grate.at[0] + gs * 1.4, grate.at[1], grate.at[2] + gc * 1.4];
@@ -1459,10 +1497,21 @@ mod tests {
         // Upper gallery overlook r1 sees down into lower nave r2 while rail blocks walk-off.
         host.put_player(ada, plan.rooms[1].center, plan.yaw_deg);
         host.put_player(bea, plan.rooms[2].center, plan.yaw_deg);
-        assert!(host.fight().sees(u_ada, u_bea), "gallery r1 must see down into lower nave r2");
+        assert!(
+            host.fight().sees(u_ada, u_bea),
+            "gallery r1 must see down into lower nave r2"
+        );
         let (rs, rc) = gallery.yaw_deg.to_radians().sin_cos();
-        let rail_back = [gallery.at[0] - rs * 1.4, gallery.at[1], gallery.at[2] - rc * 1.4];
-        let rail_over = [gallery.at[0] + rs * 1.4, gallery.at[1], gallery.at[2] + rc * 1.4];
+        let rail_back = [
+            gallery.at[0] - rs * 1.4,
+            gallery.at[1],
+            gallery.at[2] - rc * 1.4,
+        ];
+        let rail_over = [
+            gallery.at[0] + rs * 1.4,
+            gallery.at[1],
+            gallery.at[2] + rc * 1.4,
+        ];
         assert_ne!(
             host.route_steer(u_ada, rail_back, rail_over),
             rail_over,
@@ -1559,9 +1608,20 @@ mod tests {
             host.time_s(),
             host.hazard_phase(&hz.id)
         );
-        assert!(saw_warning, "must emit clear HazardWarning before active flare");
-        assert_eq!(host.fight().unit(u_ada).hp(), ada_full, "no damage during Warning");
-        assert_eq!(host.fight().unit(u_bea).hp(), bea_full, "escape rim takes 0 damage");
+        assert!(
+            saw_warning,
+            "must emit clear HazardWarning before active flare"
+        );
+        assert_eq!(
+            host.fight().unit(u_ada).hp(),
+            ada_full,
+            "no damage during Warning"
+        );
+        assert_eq!(
+            host.fight().unit(u_bea).hp(),
+            bea_full,
+            "escape rim takes 0 damage"
+        );
 
         // 3. Late joiner receives snapshot mid-Warning and matches authoritative
         // hazard phase + visual intensity identically across Warning -> Active!
@@ -1636,8 +1696,7 @@ mod tests {
         let props_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("assets/props");
         let delve = single_delve(delve_id);
         let looks =
-            crate::dungeon::DungeonLooks::for_warren(&data.join("looks/dungeons"), &delve)
-                .unwrap();
+            crate::dungeon::DungeonLooks::for_warren(&data.join("looks/dungeons"), &delve).unwrap();
         for (name, look) in &looks.dressing.props {
             let rel = if look.file.is_empty() {
                 crate::dungeon::hollow::prop_path(name).unwrap()
@@ -1693,7 +1752,10 @@ mod tests {
         assert!(!sites.is_empty());
         for site in sites {
             let id = site.id.as_str();
-            let w = land.dungeons.iter().find(|w| w.id() == id)
+            let w = land
+                .dungeons
+                .iter()
+                .find(|w| w.id() == id)
                 .unwrap_or_else(|| panic!("{id} missing on Veridia"));
             let plan = w.delve().expect("delve plan");
             let errs = solvane_areas::dungeon::validate_geometry(w, plan, |x, z| {

@@ -37,7 +37,7 @@ impl Travel {
         Some(crate::doors::ease(self.0))
     }
 }
-pub(super) fn between([a, b]: [Place; 2], t: f32) -> Place {
+fn between([a, b]: [Place; 2], t: f32) -> Place {
     if t == 0. {
         return a;
     }
@@ -59,18 +59,16 @@ pub(super) fn between([a, b]: [Place; 2], t: f32) -> Place {
 #[derive(Clone, Copy)]
 pub(super) enum Motion {
     Slide([Place; 2]),
-    Swing { closed: Place, arm: f32 },
+    Swing { closed: Place, arm: f32, angle: f32 },
 }
 impl Motion {
-    fn at(self, t: f32) -> Place {
+    pub(super) fn at(self, t: f32) -> Place {
         match self {
             Self::Slide(poses) => between(poses, t),
-            Self::Swing { closed, arm } => crate::doors::hinged(
-                closed.position,
-                closed.yaw_degrees,
-                arm,
-                -90. * arm.signum() * t,
-            ),
+            Self::Swing { closed, arm, angle } => {
+                crate::doors::hinged(closed.position, closed.yaw_degrees, arm, angle * t)
+                    .with_stretch(closed.stretch)
+            }
         }
     }
 }
@@ -115,6 +113,9 @@ pub(super) struct Mounted {
     seconds: f32,
 }
 impl Mounted {
+    pub(super) fn clicked(parts: &[Self], entity: EntityId) -> Option<&'static str> {
+        parts.iter().find(|p| p.entity == entity).map(|p| p.id)
+    }
     pub(super) fn sync(&mut self, world: &mut World, host: &Host, dt: f32) -> EngineResult<()> {
         if let Some(t) = self
             .travel
@@ -146,7 +147,11 @@ mod tests {
         assert!(Travel::new(true).step(true, 0.1, 1.).is_none());
         let closed = Place::new(31., 1.5, -19.).with_yaw_deg(45.);
         for arm in [-0.75, 0.75] {
-            let motion = Motion::Swing { closed, arm };
+            let motion = Motion::Swing {
+                closed,
+                arm,
+                angle: -90. * arm.signum(),
+            };
             let pin = |p: Place| {
                 p.position - Quat::from_rotation_y(p.yaw_degrees.to_radians()) * Vec3::X * arm
             };
