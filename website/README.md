@@ -38,10 +38,19 @@ the entrance yard's X and Z from each chamber centre and tunnel point and
 round to metres. The room symbols use the mean of the two horizontal radii.
 Each diagram scales to fit, so distances across diagrams are not comparable.
 
-The development slider compares two Engine captures from
-`calibration/regions/red_crags/shots/` at the same camera. Its left side
-uses `road2-v1.png` encoded as `crags-first.webp`. Its right side reuses
-the gallery's `crags.webp` from `road2-haze.png`.
+The feature notes describe Engine revision `5c599c4e`. Check them against
+`engine/src/proc_terrain.rs`, `voxel_terrain.rs`, `render/instance_cull.rs`,
+`render/gi.rs`, `water/sim.rs` and `nav.rs` when updating the engine.
+
+The development chapter follows Toolbox's `docs/WAY-OF-WORKING.md` and
+rule 7 of `scaffold/AGENTS.md.template`. The Red Crags illustrate the
+general scene workflow. Under `calibration/regions/red_crags/`, the AI
+references are `concept/c1.webp` and `reference/road2-paintover.webp`,
+copied as `crags-concept.webp` and `crags-target.webp` respectively.
+Only the In engine slider compares actual game captures at the same
+camera. Its left side uses `shots/road2-v1.png` encoded as
+`crags-first.webp`. Its right side reuses the gallery's `crags.webp`
+from `shots/road2-haze.png`.
 
 ## Gnollcrag camera tour
 

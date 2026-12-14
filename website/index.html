@@ -101,7 +101,7 @@
       <p>We built our own 3D engine from the ground up in Rust, using wgpu for graphics. Our goal is to come close to the performance of AAA engines and surpass them in procedural world generation.</p>
       <p>As you follow the Watch Road, the engine streams in the hills ahead and grows grass around your feet. The river simulation travels with you, carrying the water level and current forward so the rapids keep flowing.</p>
       <p>Compare the first two dungeon plans. One recipe gives Saltwick Cut a winding passage and the Copper Lode a web of shortcuts. Each mine has its own seed, a number that lets Solvane recreate the same tunnels every time you return.</p>
-      <a class="textlink" href="https://github.com/ArndRosemeier/Engine">Explore the engine <svg aria-hidden="true"><use href="#external"/></svg></a>
+      <a class="textlink" href="#features">Engine features <svg aria-hidden="true" class="down"><use href="#next"/></svg></a>
     </div>
     <figure id="plans" aria-label="Starter dungeon plans" hidden>
       <div class="survey">
@@ -136,26 +136,80 @@
       </figcaption>
     </figure>
   </div>
+  <div id="features" role="region" aria-labelledby="features-title">
+    <h3 id="features-title">Engine features</h3>
+    <dl>
+      <div>
+        <dt>Procedural terrain</dt>
+        <dd>The GPU evaluates terrain height on a clipmap, a set of nested grids that get coarser towards the horizon. The CPU samples the same noise function to find the ground under a character’s feet.</dd>
+      </div>
+      <div>
+        <dt>Destructible rock</dt>
+        <dd>The CPU stores a 3D field of rock density for edits and collision queries. When that field changes, a surface nets algorithm on the GPU rebuilds the affected mesh, preserving smooth cave walls.</dd>
+      </div>
+      <div>
+        <dt>GPU culling</dt>
+        <dd>A compute shader tests each instance’s bounding sphere against the camera frustum. It packs visible instances into a buffer and writes indirect draw counts, so the CPU can leave visibility decisions to the GPU.</dd>
+      </div>
+      <div>
+        <dt>Indirect lighting</dt>
+        <dd>Light probes trace rays through a voxel model of the scene. Each probe combines sunlight and sky light with the previous frame’s illumination, building up multiple bounces over time without a lighting bake.</dd>
+      </div>
+      <div>
+        <dt>Layered water</dt>
+        <dd>A shallow-water solver stores a separate cell for each open space in a vertical column. A river can run above a flooded cave. Water flows between cells only where their openings overlap.</dd>
+      </div>
+      <div>
+        <dt>Navigation</dt>
+        <dd>A layered navigation grid keeps a bridge and the path beneath it walkable at the same coordinates. Slope, headroom, step height and a character’s radius determine which routes it can take.</dd>
+      </div>
+    </dl>
+    <a class="textlink" href="https://github.com/ArndRosemeier/Engine">Explore the engine source <svg aria-hidden="true"><use href="#external"/></svg></a>
+  </div>
 </section>
 <section class="chapter" id="development" aria-labelledby="dev-title">
+  <div class="process">
+    <small>Development</small>
+    <h2 id="dev-title">Vibe coded</h2>
+    <p>One person directs Solvane, describing ideas in plain language, playing the builds and deciding what feels right and what needs another pass. AI agents in Codex, Claude Code and Google Antigravity investigate problems, write code and test one another’s work.</p>
+    <p>We split each change into a focused task, give it a Git branch and track it on a shared board. A second agent checks the result independently. When a local agent changed the river simulation, a cloud agent checked whether the Watch Road stayed dry <em>and</em> the rapids stayed deep.</p>
+    <a class="textlink" href="https://github.com/ArndRosemeier/Solvane/pulls?q=is%3Apr+is%3Amerged">Follow the work <svg aria-hidden="true"><use href="#external"/></svg></a>
+  </div>
   <div class="spread">
     <div>
-      <small>Development</small>
-      <h2 id="dev-title">Vibe coded</h2>
-      <p>Arnd Rosemeier starts with an idea and describes it in everyday language. AI agents in Codex, Claude Code and Google Antigravity write the code, review each other’s changes and run tests. Arnd plays the builds and decides what feels right and what needs another pass.</p>
-      <p>The agents work in parallel on separate Git branches, sharing a project board and GitHub issues. When one changed the river simulation locally, another checked two things in the cloud. Did the road stay dry? Did the rapids stay deep?</p>
-      <p>For the Red Crags, we asked an image model to paint over an early screenshot. That gave us a target. We changed how the game places loose stone and scrub, added warm dust haze and returned to the same camera. Both views here come straight from the engine.</p>
-      <a class="textlink" href="https://github.com/ArndRosemeier/Solvane/pulls?q=is%3Apr+is%3Amerged">Follow the work <svg aria-hidden="true"><use href="#external"/></svg></a>
+      <h3>From concept to game</h3>
+      <p>We use the same process for every 3D scene, from a stretch of roadside to a dungeon chamber.</p>
+      <ol class="art-steps">
+        <li><strong>Find the composition.</strong> Before we build anything, an image model draws several views from the written description alone. We note what frames the foreground, where the eye goes and how a landmark breaks the skyline.</li>
+        <li><strong>Set the target.</strong> We block out the scene in the engine and take a screenshot. An AI paint-over keeps the camera and major shapes fixed while adding surface detail, light and props. We save the target, prompt and model alongside the scene.</li>
+        <li><strong>Close the gap.</strong> We compare the render and target side by side, change the geometry, materials and placement rules, then shoot again. In the Red Crags that meant adding loose rock, scrub and dust haze. We repeat the comparison from everyday player viewpoints, using seeds to revisit the same spots.</li>
+      </ol>
     </div>
-    <figure class="comparison">
-      <div class="crags">
-        <img loading="lazy" src="media/crags.webp" width="1376" height="768" alt="The Red Crags road with warm dust haze, scattered stones and scrub">
-        <img loading="lazy" src="media/crags-first.webp" width="1376" height="768" alt="An early pass of the same canyon">
-        <span aria-hidden="true"></span>
-        <input type="range" min="0" max="100" value="38" aria-label="Reveal the first pass of the Red Crags" aria-describedby="compare-help">
+    <div class="study">
+      <small>The Red Crags</small>
+      <div class="stages" role="group" aria-label="Red Crags development stages">
+        <button aria-pressed="false" aria-controls="concept">Concept</button>
+        <button aria-pressed="false" aria-controls="target">Paint-over</button>
+        <button aria-pressed="true" aria-controls="renders">In engine</button>
       </div>
-      <figcaption id="compare-help">First pass <span>Slide to compare</span> Later pass</figcaption>
-    </figure>
+      <figure id="concept" hidden>
+        <img loading="lazy" src="media/crags-concept.webp" width="2048" height="1152" alt="Concept art of a dirt track winding between red sandstone mesas">
+        <figcaption>AI concept art. The cliffs rise in sheer layers above slopes of loose stone.</figcaption>
+      </figure>
+      <figure id="target" hidden>
+        <img loading="lazy" src="media/crags-target.webp" width="2048" height="1152" alt="Paint-over of the canyon road with layered sandstone and dusty scrub">
+        <figcaption>AI paint-over of the first engine pass. Notice the broken rock at the foot of the cliffs.</figcaption>
+      </figure>
+      <figure class="comparison" id="renders">
+        <div class="crags">
+          <img loading="lazy" src="media/crags.webp" width="1376" height="768" alt="The Red Crags road with warm dust haze, scattered stones and scrub">
+          <img loading="lazy" src="media/crags-first.webp" width="1376" height="768" alt="An early pass of the same canyon">
+          <span aria-hidden="true"></span>
+          <input type="range" min="0" max="100" value="38" aria-label="Reveal the first pass of the Red Crags" aria-describedby="compare-help">
+        </div>
+        <figcaption id="compare-help">First pass <span>Slide to compare</span> Later pass</figcaption>
+      </figure>
+    </div>
   </div>
 </section>
 <section class="end">

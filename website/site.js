@@ -141,6 +141,16 @@ const changePlan = carousel(plans, hollows.length, i => {
 });
 changePlan(0);
 
+const stages = all(".stages button");
+for (const stage of stages) {
+  stage.onclick = () => {
+    for (const button of stages) {
+      button.setAttribute("aria-pressed", button === stage);
+      document.getElementById(button.getAttribute("aria-controls")).hidden = button !== stage;
+    }
+  };
+}
+
 const compare = $(".crags input");
 function revealFirstPass() {
   compare.parentElement.style.setProperty("--split", compare.value + "%");
