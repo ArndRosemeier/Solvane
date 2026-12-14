@@ -130,7 +130,7 @@ impl Host {
         let stone = p.kit.gravestone.as_ref();
         let mut offers = Vec::new();
         for &offer in &kind.offers {
-            // The bank and training have their own windows (not yet built).
+            // The bank and training have their own windows (bank_ui.rs, service_ui.rs).
             if matches!(offer, Offer::Bank | Offer::Train) {
                 continue;
             }

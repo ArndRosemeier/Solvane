@@ -269,6 +269,9 @@ pub enum CampStage {
     BanditHide,
     Waycamp,
     WatchPost,
+    /// A caravan stop at a map place: hide tents round a cook fire on one
+    /// side of the road, carts and goods on the other (an orc camp village).
+    Caravan,
 }
 
 #[derive(Clone, Debug, Deserialize)]

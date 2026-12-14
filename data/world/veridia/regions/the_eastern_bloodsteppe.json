@@ -50,5 +50,11 @@
       "recipe": "iron_tusk_outriders",
       "per_km2": 1.15
     }
+  ],
+  "at_places": [
+    {
+      "place": "nomad_caravan_oasis",
+      "recipe": "iron_tusk_caravan"
+    }
   ]
 }

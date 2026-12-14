@@ -74,7 +74,10 @@ pub fn camp_pads(camps: &[Camp]) -> Vec<CampPad> {
                 at: c.at,
                 radius_m: 9.5,
             }),
-            CampSite::BanditHide { .. } | CampSite::WatchPost { .. } => None,
+            // A caravan stands on its map place's own pad.
+            CampSite::BanditHide { .. }
+            | CampSite::WatchPost { .. }
+            | CampSite::Caravan { .. } => None,
         })
         .collect()
 }
@@ -379,6 +382,11 @@ fn camp_of_oriented(p: PlannedCamp, yaw_deg: f32) -> Camp {
             yaw_deg,
             faction: p.faction.clone(),
             region: Some(p.region.clone()),
+        },
+        CampStage::Caravan => CampSite::Caravan {
+            seed: p.seed,
+            yaw_deg,
+            faction: p.faction.clone(),
         },
     });
     Camp {

@@ -1,0 +1,264 @@
+//! Camps that are villages of the map (`camps.rs`' larger stages): a
+//! caravan stop of the steppe (Nomad Caravan Oasis).
+//!
+//! A caravan straddles its road. The road stays open (`ROAD_M` either side
+//! of the camp's line); hide tents stand in a ring round a cook fire on one
+//! side, carts, goods and the beasts' gear on the other, braziers and war
+//! banners at the ring's mouth. Local frame: +Z along the road (the camp's
+//! yaw), +X towards the carts.
+
+use super::{camp_world, CampFire, CampPlan, CampProp};
+use engine::prelude::*;
+use engine::settlement::camp::{CampSolid, CampSpot, CampSpotKind};
+
+/// Half the open lane the road keeps through the camp (m).
+pub const ROAD_M: f32 = 4.5;
+/// The tent ring's fire, across the road from the carts (local x, m).
+const RING_X: f32 = -15.0;
+/// How far the tents stand from the fire (m).
+const RING_R: f32 = 7.5;
+/// Where round the fire the tents stand (degrees, 0 along +Z, 90 faces
+/// the road): the ring is open towards the road.
+const TENT_TURNS: [f32; 5] = [20.0, 320.0, 260.0, 200.0, 140.0];
+/// Hide tents: tanned leather, not canvas (sRGB).
+const HIDE: [u8; 3] = [132, 96, 64];
+/// Iron Tusk war banners.
+const WAR_RED: [u8; 3] = [158, 58, 38];
+
+/// The plan of a caravan stop at `at`, its road along `yaw` (degrees).
+pub fn caravan(at: [f32; 2], yaw: f32, seed: u32, h_at: &dyn Fn(f32, f32) -> f32) -> CampPlan {
+    let mut props = Vec::new();
+    let mut solids = Vec::new();
+    let mut spots = Vec::new();
+    let mut trodden = Vec::new();
+    let mut fires = Vec::new();
+    // A jitter of a few degrees per piece, the same for the same seed.
+    let mut n = seed;
+    let mut jitter = |span: f32| {
+        n = engine::rng::lowbias32(n.wrapping_add(0x9e37_79b9));
+        (n as f32 / u32::MAX as f32 - 0.5) * span
+    };
+    let world = |lx: f32, lz: f32| camp_world(at, yaw, lx, lz);
+    let put = |props: &mut Vec<CampProp>,
+               key: &'static str,
+               lx: f32,
+               lz: f32,
+               turn: f32,
+               place: &dyn Fn(Place) -> Place| {
+        let (x, z) = world(lx, lz);
+        props.push(CampProp {
+            key,
+            place: place(
+                Place::new(x, h_at(x, z) - 0.04, z).with_yaw_deg((yaw + turn).rem_euclid(360.0)),
+            ),
+        });
+        (x, z)
+    };
+    let solid = |solids: &mut Vec<CampSolid>, (x, z): (f32, f32), radius: f64, height: f64| {
+        solids.push(CampSolid {
+            foot: [x as f64, h_at(x, z) as f64, z as f64],
+            radius,
+            height,
+        });
+    };
+    let spot = |spots: &mut Vec<CampSpot>, kind, lx: f32, lz: f32, turn: f32| {
+        let (x, z) = world(lx, lz);
+        spots.push(CampSpot {
+            kind,
+            x: x as f64,
+            z: z as f64,
+            y: h_at(x, z) as f64,
+            yaw: (yaw + turn).to_radians() as f64,
+        });
+    };
+
+    // The cook fire in the middle of the ring, logs to sit on beside it.
+    let fire = put(&mut props, "campfire_ring", RING_X, 0.0, 0.0, &|p| {
+        p.with_scale(1.25)
+    });
+    solid(&mut solids, fire, 1.0, 0.9);
+    fires.push(CampFire {
+        pos: Vec3::new(fire.0, h_at(fire.0, fire.1) + 0.3, fire.1),
+        flames: true,
+        flame_scale: 0.55,
+        smoke_scale: 0.6,
+        intensity: 8.0,
+        range: 14.0,
+    });
+    trodden.push([fire.0 as f64, fire.1 as f64, (RING_R + 2.5) as f64]);
+    for (lz, turn) in [(-2.6, 90.0), (2.7, 84.0)] {
+        let log = put(
+            &mut props,
+            "__log",
+            RING_X - 0.4,
+            lz,
+            turn + jitter(14.0),
+            &|p| p.with_stretch(Vec3::new(0.6, 0.75, 0.75)),
+        );
+        solid(&mut solids, log, 0.6, 0.5);
+    }
+    spot(&mut spots, CampSpotKind::Sit, RING_X - 0.5, -1.7, 0.0);
+    spot(&mut spots, CampSpotKind::Sit, RING_X - 0.5, 1.8, 180.0);
+    spot(&mut spots, CampSpotKind::Cook, RING_X + 1.5, 0.0, 270.0);
+
+    // Hide tents round the fire, each door to it; two sleep at each mouth.
+    for (i, a) in TENT_TURNS.into_iter().enumerate() {
+        let a = a + jitter(10.0);
+        let (s, c) = a.to_radians().sin_cos();
+        let (lx, lz) = (RING_X + s * RING_R, c * RING_R);
+        let tent = put(&mut props, "tent_canvas", lx, lz, a + 180.0, &|p| {
+            p.with_scale(1.55).with_tint(rgb(HIDE[0], HIDE[1], HIDE[2]))
+        });
+        solid(&mut solids, tent, 1.9, 2.2);
+        if i % 2 == 0 {
+            let r = RING_R - 2.2;
+            spot(&mut spots, CampSpotKind::Sleep, RING_X + s * r, c * r, a);
+        }
+    }
+
+    // The ring's mouth: braziers and war banners facing the road.
+    for side in [-1.0f32, 1.0] {
+        let b = put(
+            &mut props,
+            "gnoll_brazier",
+            -ROAD_M - 1.5,
+            side * 6.5,
+            90.0,
+            &|p| p,
+        );
+        solid(&mut solids, b, 0.55, 1.25);
+        fires.push(CampFire {
+            pos: Vec3::new(b.0, h_at(b.0, b.1) + 1.12, b.1),
+            flames: true,
+            flame_scale: 0.32,
+            smoke_scale: 0.3,
+            intensity: 5.5,
+            range: 10.0,
+        });
+        let f = put(
+            &mut props,
+            "camp_banner",
+            -ROAD_M - 2.6,
+            side * 4.2,
+            90.0 + side * 8.0,
+            &|p| {
+                p.with_scale(1.2)
+                    .with_tint(rgb(WAR_RED[0], WAR_RED[1], WAR_RED[2]))
+            },
+        );
+        solid(&mut solids, f, 0.35, 2.8);
+        spot(
+            &mut spots,
+            CampSpotKind::Guard,
+            -ROAD_M - 1.0,
+            side * 3.0,
+            90.0,
+        );
+    }
+
+    // Across the road: three carts parked along it, goods heaped between.
+    for (lz, turn) in [(-9.0, 4.0), (0.5, -6.0), (9.5, 180.0)] {
+        let cart = put(
+            &mut props,
+            "cart",
+            ROAD_M + 4.5,
+            lz,
+            turn + jitter(10.0),
+            &|p| p.with_scale(1.1),
+        );
+        solid(&mut solids, cart, 1.7, 1.8);
+    }
+    for (key, lx, lz, scale) in [
+        ("crate_prop", 8.0, -4.4, 1.05),
+        ("crate_prop", 8.6, -3.4, 0.95),
+        ("barrel", 7.4, -3.6, 1.0),
+        ("barrel", 8.2, 5.2, 1.05),
+        ("crate_prop", 7.6, 4.3, 1.1),
+        ("barrel", 12.2, 1.6, 0.95),
+        ("crate_prop", 12.6, -1.0, 1.0),
+    ] {
+        let p = put(&mut props, key, lx, lz, jitter(60.0), &move |p| {
+            p.with_scale(scale)
+        });
+        solid(&mut solids, p, 0.6, 0.95);
+    }
+    trodden.push({
+        let (x, z) = world(ROAD_M + 6.0, 0.0);
+        [x as f64, z as f64, 9.0]
+    });
+    spot(&mut spots, CampSpotKind::Stand, ROAD_M + 2.0, -4.0, 270.0);
+    spot(&mut spots, CampSpotKind::Stand, ROAD_M + 2.2, 5.0, 250.0);
+    spot(
+        &mut spots,
+        CampSpotKind::Chant,
+        RING_X - RING_R - 3.0,
+        0.0,
+        90.0,
+    );
+
+    // What a camp leaves about: gnawed bones by the ring, rag-hung stakes
+    // at its edge, a cairn where the road comes in.
+    for (lx, lz) in [(RING_X + 3.6, -4.8), (RING_X - 4.4, 5.0)] {
+        put(&mut props, "bone_pile", lx, lz, jitter(180.0), &|p| {
+            p.with_scale(0.9)
+        });
+    }
+    for (lx, lz) in [
+        (RING_X - RING_R - 4.5, -6.0),
+        (RING_X - RING_R - 4.0, 7.0),
+        (RING_X + 2.0, -RING_R - 4.0),
+    ] {
+        let s = put(&mut props, "rag_stake", lx, lz, jitter(120.0), &|p| p);
+        solid(&mut solids, s, 0.3, 2.0);
+    }
+    let cairn = put(
+        &mut props,
+        "stone_cairn",
+        ROAD_M + 2.5,
+        -17.0,
+        jitter(90.0),
+        &|p| p.with_scale(0.8),
+    );
+    solid(&mut solids, cairn, 0.9, 1.2);
+
+    // Lookouts at both ends of the camp, watching the road.
+    spot(&mut spots, CampSpotKind::Guard, ROAD_M + 1.0, 15.0, 0.0);
+    spot(&mut spots, CampSpotKind::Guard, -ROAD_M - 1.0, -15.0, 180.0);
+
+    let reach = RING_R - RING_X + 4.0;
+    CampPlan {
+        centre: [at[0] as f64, at[1] as f64],
+        radius: reach as f64,
+        own_radius: reach as f64,
+        spots,
+        trodden,
+        fires,
+        solids,
+        props,
+        bivouac: None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn caravan_keeps_its_road_open_and_its_people_out_of_its_things() {
+        let plan = caravan([0.0, 0.0], 0.0, 7, &|_, _| 0.0);
+        // At yaw 0 the road runs along z through x = 0.
+        for s in &plan.solids {
+            let edge = s.foot[0].abs() - s.radius;
+            assert!(edge >= ROAD_M as f64 - 0.01, "a solid on the road: {s:?}");
+        }
+        for p in &plan.spots {
+            for s in &plan.solids {
+                let d = (p.x - s.foot[0]).hypot(p.z - s.foot[2]);
+                assert!(d > s.radius, "spot {p:?} inside {s:?}");
+            }
+        }
+        // Enough room for the recipe's ten people.
+        assert!(plan.spots.len() >= 10, "{} spots", plan.spots.len());
+        assert!(plan.fires.len() == 3 && !plan.props.is_empty());
+    }
+}
