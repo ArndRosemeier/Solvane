@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.428 (2026-12-15)
+
+- Open the Nave of Weeping Candles with the dispensary seal. Fight the Matron, find the infirmary register and unbar the choir screen. Click to open building and dungeon doors. Gates lift and handles turn when released (#493).
+
 ## 0.427 (2026-12-14)
 
 - Hotfix sculpted beard textures: `tools/beards/textures.py` now encodes `beard_albedo` as true 4-channel RGBA (PNG color type 6 / glTF `R8G8B8A8`) instead of Grayscale+Alpha (`R8G8`), fixing Engine's glTF loader rejection when dressing `dwarf-m` and all other peoples with the new beards. All 46 beard GLBs are regenerated with RGB/RGBA embedded PNGs (`<= 512×512`), the fast PNG IHDR guard (`beard_catalog_preserves_legacy_beards_and_caps_new_textures_at_512`) now rejects any color type outside `{2, 6}`, and `all_46_new_beards_dress_cleanly_through_engine` verifies every beard through `character::dress()` (#457).

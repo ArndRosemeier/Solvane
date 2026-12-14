@@ -6,6 +6,46 @@ use engine::prelude::*;
 use solvane_areas::dungeon::HazardPhase;
 use std::f32::consts::TAU;
 
+// All radial effects use the same eye-height cover test as the host.
+pub(super) fn rim(
+    s: Site,
+    cover: &super::BuiltCover,
+    bed: [f32; 2],
+    radius: f32,
+) -> EngineResult<PreparedMesh> {
+    let mut ring = Mesh::new();
+
+    for j in 0..64 {
+        let p = |k: f32, r: f32| {
+            let a = (j as f32 + k) * TAU / 64.;
+            Vec3::new(a.sin() * r, 0., a.cos() * r)
+        };
+        if ![0., 1.]
+            .into_iter()
+            .all(|k| s.spread(cover, bed, p(k, radius)))
+        {
+            continue;
+        }
+        let inner = radius - if j % 4 == 0 { 0.20 } else { 0.052 };
+        quad(
+            &mut ring,
+            &Mat4::IDENTITY,
+            [
+                p(0., radius),
+                p(0.93, radius),
+                p(0.75, inner),
+                p(0.16, inner),
+            ],
+            Vec3::Y,
+            rgb(255, 255, 255),
+        )?;
+    }
+    ring.set_surface_material(SurfaceMaterial {
+        emission: 0.055,
+        ..SurfaceMaterial::DEFAULT
+    });
+    Ok(ring.prepare())
+}
 pub(super) struct Beds(Site, Vec<(PreparedMesh, PreparedMesh)>);
 impl Beds {
     pub(super) fn prepare(s: Site, cover: &super::BuiltCover) -> EngineResult<Self> {
@@ -53,38 +93,8 @@ impl Beds {
                 emission: 0.035,
                 ..SurfaceMaterial::DEFAULT
             });
-            let mut ring = Mesh::new();
-            let radius = Host::mist_radius();
-            for j in 0..64 {
-                let p = |k: f32, r: f32| {
-                    let a = (j as f32 + k) * TAU / 64.;
-                    Vec3::new(a.sin() * r, 0., a.cos() * r)
-                };
-                if ![0., 1.]
-                    .into_iter()
-                    .all(|k| s.spread(cover, bed, p(k, radius)))
-                {
-                    continue;
-                }
-                let inner = radius - if j % 4 == 0 { 0.20 } else { 0.052 };
-                quad(
-                    &mut ring,
-                    &Mat4::IDENTITY,
-                    [
-                        p(0., radius),
-                        p(0.93, radius),
-                        p(0.75, inner),
-                        p(0.16, inner),
-                    ],
-                    Vec3::Y,
-                    rgb(255, 212, 105),
-                )?;
-            }
-            ring.set_surface_material(SurfaceMaterial {
-                emission: 0.35,
-                ..SurfaceMaterial::DEFAULT
-            });
-            beds.push((bells.prepare(), ring.prepare()));
+            let ring = rim(s, cover, bed, Host::mist_radius())?;
+            beds.push((bells.prepare(), ring));
         }
         Ok(Self(s, beds))
     }

@@ -147,6 +147,17 @@ fn veyn_survey() {
             "dispensary",
             &[glass, [0.5, 50.], [-8., 50.], [-8., 31.], glass][..],
         ),
+        (
+            "nave",
+            &[
+                [14., 31.],
+                [14., 37.],
+                [13., 57.],
+                [13., 37.],
+                [8.2, 37.],
+                [8.2, 31.],
+            ][..],
+        ),
         ("return", &[glass, [-7., 31.], [-7., 3.], entry][..]),
     ] {
         let points: Vec<_> = path.iter().copied().map(loc).collect();

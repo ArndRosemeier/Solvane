@@ -112,6 +112,8 @@ pub enum Intent {
     Meditate,
     /// A fixed dungeon fixture. Only the host knows its position, cost and contents.
     Interact(String),
+    /// Base centre of an ordinary swinging door. No lock or fixture authority.
+    OpenDoor([f32; 3]),
 }
 
 /// The cheat menu's switches and deeds (Ctrl+Shift+F12, `game/src/cheat_ui.rs`).
