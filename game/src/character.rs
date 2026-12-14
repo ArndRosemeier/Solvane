@@ -83,6 +83,55 @@ pub struct EyeSpec {
     pub pupil: String,
 }
 
+/// `data/looks/faces.json`: how the builder offers the bases' face sliders.
+#[derive(Deserialize, Clone, Debug, PartialEq, Default)]
+#[serde(default, deny_unknown_fields)]
+pub struct FaceTuning {
+    pub note: String,
+    /// The least range a slider offers, in its own units.
+    pub reach: BTreeMap<String, [f32; 2]>,
+    /// Where a people's faces sit on a slider, relative to the base face.
+    pub people: BTreeMap<String, BTreeMap<String, f32>>,
+}
+
+impl FaceTuning {
+    pub fn load(root: &Path) -> EngineResult<FaceTuning> {
+        let path = root.join("../data/looks/faces.json");
+        let text = std::fs::read_to_string(&path)
+            .map_err(|e| EngineError::InvalidValue(format!("{}: {e}", path.display())))?;
+        serde_json::from_str(&text)
+            .map_err(|e| EngineError::InvalidValue(format!("{}: {e}", path.display())))
+    }
+
+    /// The sliders of `people` moved to the people's own faces and widened to
+    /// their reach. A slider the file names that the base lacks is an error.
+    pub fn apply(&self, people: &str, face: &mut [FaceSlider]) -> EngineResult<()> {
+        let unknown = |name: &str| {
+            EngineError::InvalidValue(format!(
+                "data/looks/faces.json names face slider {name:?}, which the {people} bases lack"
+            ))
+        };
+        for (name, &offset) in self.people.get(people).into_iter().flatten() {
+            let f = face
+                .iter_mut()
+                .find(|f| &f.slider == name)
+                .ok_or_else(|| unknown(name))?;
+            f.mean += offset;
+            f.min += offset;
+            f.max += offset;
+        }
+        for (name, &[lo, hi]) in &self.reach {
+            let f = face
+                .iter_mut()
+                .find(|f| &f.slider == name)
+                .ok_or_else(|| unknown(name))?;
+            f.min = f.min.min(lo).min(f.mean);
+            f.max = f.max.max(hi).max(f.mean);
+        }
+        Ok(())
+    }
+}
+
 /// A base's `look.json` (Actors' export writes it).
 #[derive(Deserialize, Clone, Debug, PartialEq, Default)]
 #[serde(default)]
@@ -159,8 +208,9 @@ impl Base {
         }
         let path = dir.join("look.json");
         let text = std::fs::read_to_string(&path).map_err(|_| missing(&path, "the base's look"))?;
-        let look: BaseLook = serde_json::from_str(&text)
+        let mut look: BaseLook = serde_json::from_str(&text)
             .map_err(|e| EngineError::InvalidValue(format!("{}: {e}", path.display())))?;
+        FaceTuning::load(root)?.apply(people, &mut look.face)?;
         if look.height_m <= 0.1 {
             return Err(EngineError::InvalidValue(format!(
                 "{}: height_m is missing",
@@ -363,7 +413,7 @@ pub fn face_weights(base: &Base, look: &Look) -> Vec<(String, f32)> {
         .face
         .iter()
         .map(|f| {
-            let v = look.face.get(&f.slider).copied().unwrap_or(f.base);
+            let v = look.face.get(&f.slider).copied().unwrap_or(f.mean);
             (f.morph.clone(), v - f.base)
         })
         .collect()
@@ -474,4 +524,47 @@ fn player_maps_fit_the_character_limit_before_dressing() {
         }
     }
     assert_eq!(largest, 512);
+}
+
+#[test]
+fn face_tuning_starts_thinner_lips_and_reaches_a_visible_range() {
+    let tuning = FaceTuning::load(Path::new(env!("CARGO_MANIFEST_DIR"))).unwrap();
+    let shown: Vec<&str> = crate::front::appearance::GROUPS
+        .iter()
+        .flat_map(|g| g.1.iter().copied())
+        .collect();
+    for (people, sliders) in &tuning.people {
+        assert!(
+            PEOPLES.contains(&people.as_str()),
+            "unknown people {people}"
+        );
+        assert!(
+            sliders.keys().all(|s| shown.contains(&s.as_str())),
+            "{people}: {sliders:?}"
+        );
+    }
+    assert!(tuning.reach.keys().all(|s| shown.contains(&s.as_str())));
+    // An elf base as Actors wrote it: lips at the base face, seen only within ±0.35.
+    let lips = FaceSlider {
+        slider: "lips.fullness".into(),
+        morph: "face:lips.fullness".into(),
+        mean: 0.0,
+        sd: 0.2,
+        base: 0.0,
+        min: -0.35,
+        max: 0.36,
+    };
+    let mut face = vec![lips.clone()];
+    tuning.apply("elf", &mut face).unwrap();
+    let f = &face[0];
+    assert!(f.mean <= -2.0, "elves start with thinner lips: {f:?}");
+    assert!(f.min <= -4.0 && f.max >= 3.0 && f.min <= f.mean && f.mean <= f.max);
+    // A people the file does not move keeps its mean but gets the reach.
+    let mut face = vec![lips.clone()];
+    tuning.apply("orc", &mut face).unwrap();
+    assert_eq!(face[0].mean, 0.0);
+    assert!(face[0].max - face[0].min >= 7.0);
+    // A slider the bases lack is an error, not skipped.
+    let mut none = vec![];
+    assert!(tuning.apply("elf", &mut none).is_err());
 }

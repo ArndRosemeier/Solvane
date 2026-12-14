@@ -143,6 +143,10 @@ pub struct Item {
     /// Copper a vendor charges for it (it buys at `economy.json` → `sell_ratio`).
     pub value: u64,
     pub seeded: Option<String>,
+    /// Made by a spell (Conjure Armaments): never sold, banked or traded,
+    /// and gone when the character is saved and left.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub conjured: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -857,6 +861,7 @@ impl Rules {
             weight: b.weight,
             value: self.item_value(spec.ilvl, spec.rarity),
             seeded: None,
+            conjured: false,
         })
     }
 

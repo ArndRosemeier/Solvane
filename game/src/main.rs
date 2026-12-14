@@ -2219,7 +2219,7 @@ fn prepare_play(
     // The augment book (K, augment_ui.rs).
     let mut aug_ui = solvane_game::augment_ui::AugmentUi::new(&root().join("ui"), rules)?;
     let mut bar_ui = solvane_game::bar_ui::BarUi::new(&root().join("ui"))?;
-    // The action bar the HUD shows (0 or 1; X switches by default).
+    // The action bar the HUD shows (0 or 1; Z switches by default).
     let mut bar_shown = 0usize;
     let mut talk_near: Option<String> = None;
     let mut start = area
@@ -2596,11 +2596,14 @@ fn prepare_play(
         (Some(c), Some(b)) => b.scale(&c.look),
         _ => 1.0,
     };
-    let face_weights = match (&character, &base) {
+    let mut face_weights = match (&character, &base) {
         (Some(c), Some(b)) => solvane_game::character::face_weights(b, &c.look),
         _ => vec![],
     };
     let height_m = character.as_ref().map_or(1.8, |c| c.look.height_m);
+    // The size the body is drawn at (a Racial Illusion's people may differ;
+    // the walker keeps `scale`).
+    let mut drawn_scale = scale;
     let mut character = character;
     let mut played_s = character.as_ref().map_or(0.0, |c| c.played_s);
     let mut clock_s = world_save.clock_s;
@@ -2657,6 +2660,12 @@ fn prepare_play(
         .map(|a| a.id.clone())
         .collect();
     let mut portal_menu: Option<String> = None;
+    // Illusion spells ask which people to look like before they are cast.
+    let illusion_spells: BTreeSet<String> = (rules.class(&kit.class).map_err(bad)?.abilities.iter())
+        .filter(|a| a.effects.illusion)
+        .map(|a| a.id.clone())
+        .collect();
+    let mut illusion_menu: Option<String> = None;
     // The top bar: a button per window (top_bar.rs); its icons are checked here.
     let top_bar = TopBar::new(&root().join("ui"))?;
     // The cheat menu (Ctrl+Shift+F12, cheat_ui.rs): every testing power.
@@ -2687,7 +2696,7 @@ fn prepare_play(
     // (And the GM's powers: any character can be made a game master.)
     let mut abilities: Vec<_> = rules.class(&kit.class).map_err(bad)?.abilities.clone();
     abilities.extend(rules.gm.abilities.iter().cloned());
-    let rig: PlayerRig = bodies::player_rig_as(
+    let mut rig: PlayerRig = bodies::player_rig_as(
         &root(),
         &book,
         style,
@@ -2700,6 +2709,17 @@ fn prepare_play(
         rig.baked,
         rig.bake_s
     );
+    // A Racial Illusion draws the body of another people (illusion_body.rs).
+    let mut illusion_body = character.as_ref().map(|c| {
+        solvane_game::illusion_body::IllusionBody::new(
+            root(),
+            book.clone(),
+            style,
+            abilities.clone(),
+            c.people.clone(),
+            c.look.clone(),
+        )
+    });
     let mut field_guide = solvane_game::field_guide::FieldGuide::default();
     let mut combat_hud = CombatHud::load(&root().join("ui"), &creature_models.looks)?;
     let item_looks = Some(
@@ -4012,6 +4032,9 @@ fn prepare_play(
                 match i {
                     // A portal spell: first the place it goes to.
                     Intent::UseAbility(id) if portal_spells.contains(&id) => portal_menu = Some(id),
+                    Intent::UseAbility(id) if illusion_spells.contains(&id) => {
+                        illusion_menu = Some(id)
+                    }
                     i => session.act(&mut host, who, i),
                 }
             }
@@ -4032,7 +4055,7 @@ fn prepare_play(
                 me,
                 Place::new(to[0], to[1] + 0.05, to[2])
                     .with_yaw_deg(order.yaw_deg)
-                    .with_scale(scale),
+                    .with_scale(drawn_scale),
             )?;
             // Far away (got up at home after dying): its ground may not be
             // loaded yet, and a character there would fall through the world.
@@ -4447,7 +4470,7 @@ fn prepare_play(
             me,
             Place::new(feet.x, feet.y, feet.z)
                 .with_yaw_deg(drawn_yaw)
-                .with_scale(scale),
+                .with_scale(drawn_scale),
         )?;
 
         parts.mark(world, "animals");
@@ -5214,6 +5237,24 @@ fn prepare_play(
 
         rifts.update(world, now, host.fight())?;
         parts.mark(world, "events, effects, music");
+        // A Racial Illusion began or faded: the other people's body (or
+        // the player's own again), made on a thread, takes over whole.
+        if let Some(ib) = illusion_body.as_mut() {
+            let want = host.player(who).and_then(|p| p.kit.illusion.clone());
+            if let Some(made) = ib.update(want.as_deref())? {
+                rig = made.rig;
+                drawn_scale = made.scale;
+                face_weights = made.face;
+                world.set_animated_model(me, rig.model.clone())?;
+                world.set_anim_graph(me, rig.graph())?;
+                world.set_foot_ik(me, Some(FootIk::default()))?;
+                // Garments are fitted to a body: dressed again on this one.
+                wardrobe = rig.wardrobe();
+                for (m, w) in &face_weights {
+                    let _ = world.set_morph_weight(me, m, *w);
+                }
+            }
+        }
         // 5. Camera and HUD (the inventory screen turns the camera to face the player).
         if let (Some(w), Some(l), Some(inv)) = (
             wardrobe.as_mut(),
@@ -5588,11 +5629,14 @@ fn prepare_play(
                     bar_no: bar_shown,
                     switch_key: keys.get(Action::SwitchBar).as_str(),
                     auto_key: keys.get(Action::AutoAttack).as_str(),
+                    sit_key: keys.get(Action::Sit).as_str(),
                     target_model,
                     target_people: target_model.and_then(|m| humanoids.people_of(m)),
                 },
             );
-            if out.meditate && !paused && !chatting {
+            let sit_key = frame.input.pressed(keys.get(Action::Sit))
+                && !frame.ui.ctx().wants_keyboard_input();
+            if (out.meditate || sit_key) && !paused && !chatting {
                 session.act(&mut host, who, Intent::Meditate);
             }
             if v.pet.is_some() && !paused {
@@ -5618,6 +5662,8 @@ fn prepare_play(
             {
                 if portal_spells.contains(id) {
                     portal_menu = Some(id.clone());
+                } else if illusion_spells.contains(id) {
+                    illusion_menu = Some(id.clone());
                 } else {
                     session.act(&mut host, who, Intent::UseAbility(id.clone()));
                 }
@@ -5762,6 +5808,23 @@ fn prepare_play(
                     Some(None) => portal_menu = None,
                     None => {}
                 }
+            }
+        }
+        // An illusion spell: the people to look like.
+        if let Some(ab) = illusion_menu.clone() {
+            let peoples: Vec<(String, String)> = (rules.races.values())
+                .filter(|r| r.id != kit.race)
+                .map(|r| (r.id.clone(), r.name.clone()))
+                .collect();
+            let names: Vec<&str> = peoples.iter().map(|(_, n)| n.as_str()).collect();
+            match people_menu(frame, &menu_skin, now, "Look like", &names) {
+                Some(Some(i)) => {
+                    let people = peoples[i].0.clone();
+                    session.act(&mut host, who, Intent::Illusion { ability: ab, people });
+                    illusion_menu = None;
+                }
+                Some(None) => illusion_menu = None,
+                None => {}
             }
         }
         if let Some(c) = climb_check.as_mut() {
@@ -7014,6 +7077,47 @@ fn prepare_play(
 
 /// Where a portal goes: a glass panel with one button per place, and
 /// Cancel. `Some(Some(i))`: place `i`; `Some(None)`: cancelled.
+/// The peoples a Racial Illusion can show, in two columns: the pick, `Some(None)`
+/// for cancel, `None` while open.
+fn people_menu(
+    frame: &Frame,
+    skin: &UiSkin,
+    now: f32,
+    title: &str,
+    peoples: &[&str],
+) -> Option<Option<usize>> {
+    use engine::egui::{pos2, vec2, Rect};
+    let ui = frame.ui.skin(skin, now).design_height(900.0);
+    let s = ui.size();
+    let rows = peoples.len().div_ceil(2) as f32;
+    let h = 150.0 + (rows + 1.0) * 62.0;
+    let panel = Rect::from_center_size(pos2(s.x * 0.5, s.y * 0.45), vec2(560.0, h));
+    let closed = ui
+        .window(engine::ui_skin::Window::titled("people_menu", panel, title).no_close_button())
+        .closed;
+    let b = |col: f32, row: f32| {
+        Rect::from_min_size(
+            pos2(panel.min.x + 30.0 + col * 255.0, panel.min.y + 80.0 + row * 62.0),
+            vec2(240.0, 48.0),
+        )
+    };
+    let mut pick = None;
+    for (i, name) in peoples.iter().enumerate() {
+        let at = b((i % 2) as f32, (i / 2) as f32);
+        if ui.button(("ppl", i), at, name, ButtonKind::Primary, true).clicked {
+            pick = Some(Some(i));
+        }
+    }
+    let cancel = Rect::from_min_size(
+        pos2(panel.center().x - 120.0, panel.min.y + 80.0 + rows * 62.0),
+        vec2(240.0, 48.0),
+    );
+    if ui.button("ppl_cancel", cancel, "Cancel", ButtonKind::Normal, true).clicked || closed {
+        pick = Some(None);
+    }
+    pick
+}
+
 fn place_menu(
     frame: &Frame,
     skin: &UiSkin,

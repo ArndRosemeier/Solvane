@@ -92,6 +92,11 @@ pub enum Thing {
 }
 
 impl Thing {
+    /// Made by a spell (Conjure Armaments): it never leaves its holder.
+    pub fn conjured(&self) -> bool {
+        matches!(self, Thing::Gear(i) if i.conjured)
+    }
+
     pub fn name(&self) -> &str {
         match self {
             Thing::Gear(i) => &i.name,
@@ -240,6 +245,8 @@ pub enum Refusal {
     NothingToRepair,
     SamePlace,
     QuestThing,
+    /// Conjured things are not sold, banked or kept in the Heirloom Chest.
+    Conjured,
     /// A quest thing cannot go to the Heirloom Chest (another character's).
     QuestBound,
 }
@@ -260,6 +267,7 @@ impl Refusal {
             Refusal::NothingToRepair => "Nothing needs repair".into(),
             Refusal::SamePlace => "It is already there".into(),
             Refusal::QuestThing => "Nobody buys that: it is for a quest".into(),
+            Refusal::Conjured => "A conjured thing fades if it leaves your hands".into(),
             Refusal::QuestBound => "It belongs to this character's quest".into(),
         }
     }
@@ -482,6 +490,23 @@ impl Inventory {
     }
 
     /// Every carrying cell in order (satchel first, then each bag), with its content.
+    /// This inventory as it is kept in a save: conjured things fade when
+    /// the character leaves the world.
+    pub fn without_conjured(&self) -> Inventory {
+        let mut out = self.clone();
+        let lists = [&mut out.worn, &mut out.pack, &mut out.bags, &mut out.vault]
+            .into_iter()
+            .chain(out.bag_cells.iter_mut());
+        for list in lists {
+            for cell in list.iter_mut() {
+                if cell.as_ref().is_some_and(|s| s.thing.conjured()) {
+                    *cell = None;
+                }
+            }
+        }
+        out
+    }
+
     pub fn cells(&self) -> Vec<(Loc, Option<&Stack>)> {
         let mut out: Vec<(Loc, Option<&Stack>)> = self
             .pack
@@ -646,6 +671,7 @@ impl Inventory {
     fn fits(&self, rules: &Rules, stack: &Stack, at: Loc) -> Result<(), Refusal> {
         match at {
             Loc::Pack(i) if (i as usize) < self.pack.len() => Ok(()),
+            Loc::Vault(_) | Loc::Heirloom(_) if stack.thing.conjured() => Err(Refusal::Conjured),
             Loc::Vault(i) if (i as usize) < Self::vault_size(rules) => Ok(()),
             // Only where the machine's chest was laid in (never a guest's on a host).
             Loc::Heirloom(i) if (i as usize) < self.heirloom.len() => match &stack.thing {
@@ -834,6 +860,9 @@ impl Inventory {
                     if g.kind == crate::quests::QUEST_KIND {
                         return Err(Refusal::QuestThing);
                     }
+                }
+                if self.get(from).is_some_and(|s| s.thing.conjured()) {
+                    return Err(Refusal::Conjured);
                 }
                 self.remove(from, count)?;
                 self.coin += price;

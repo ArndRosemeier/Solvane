@@ -439,7 +439,17 @@
       "cast": 1.5,
       "target": "self",
       "spell": true,
-      "effects": {},
+      "effects": {
+        "illusion": true,
+        "statuses": [
+          {
+            "id": "racial_illusion",
+            "on": "self",
+            "duration": 3600,
+            "tags": ["illusion"]
+          }
+        ]
+      },
       "sim_unsupported": "travel or utility; nothing to simulate in a 1v1 fight"
     },
     {

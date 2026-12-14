@@ -177,6 +177,10 @@ pub struct Kit {
     /// The two action bars (`solvane_rules::bars`).
     #[serde(default)]
     pub bars: solvane_rules::bars::ActionBars,
+    /// The people they look like under a Racial Illusion (host_spells.rs),
+    /// while its status lasts. Mutate only via the host's illusion spell.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub illusion: Option<String>,
     /// Where they fell and have not recovered yet (`death.json`): while it
     /// stands they are Tether-Fractured (host_death.rs).
     #[serde(default)]
@@ -207,6 +211,7 @@ impl Kit {
             bars: Default::default(),
             gravestone: None,
             untrained: Default::default(),
+            illusion: None,
         }
     }
 
@@ -265,6 +270,12 @@ pub enum Refused {
     NoAlly,
     NoRemains,
     NoLock,
+    /// An illusion spell needs a people to look like: Intent::Illusion.
+    ChooseLook,
+    /// No such people.
+    UnknownPeople,
+    /// The bags of whoever would get a conjured thing are full.
+    BagsFull,
 }
 
 impl Refused {
@@ -277,6 +288,9 @@ impl Refused {
             Refused::NoAlly => "Target a party member to call",
             Refused::NoRemains => "There is no gravestone within reach of the spell",
             Refused::NoLock => "There is no locked door within reach",
+            Refused::ChooseLook => "Choose a people to look like",
+            Refused::UnknownPeople => "There is no such people",
+            Refused::BagsFull => "Their bags have no room for it",
             Refused::NoPet => "You need a living pet",
             Refused::NoOne => "There is no one by that name here",
             Refused::NoFallen => "There is no fallen ally near to raise",
@@ -646,6 +660,17 @@ pub enum Event {
     LockPicked {
         who: PlayerId,
     },
+    /// `who` looks like people `people` now, or like themselves again (`None`).
+    Illusion {
+        who: PlayerId,
+        people: Option<String>,
+    },
+    /// `by` conjured `item` into `who`'s bags (Conjure Armaments).
+    Conjured {
+        who: PlayerId,
+        by: PlayerId,
+        item: String,
+    },
     /// `who` was sent home to their bind point by `by` (Gate, Translocate).
     SentHome {
         who: PlayerId,
@@ -885,6 +910,8 @@ pub struct Host {
     quest_book: Option<std::sync::Arc<solvane_rules::quests::QuestBook>>,
     // Mutate only via Host::set_quest_person.
     quest_people: quests::Posts,
+    /// The people each player chose for a Racial Illusion being cast.
+    illusion_aims: BTreeMap<PlayerId, String>,
     quest_places: Vec<quests::QuestPlace>,
     /// Vendors' tables, the towns' markets and buy-back lists (host_trade.rs).
     trading: trade::Trading,
@@ -972,6 +999,7 @@ impl Host {
             net_events: None,
             quest_book: None,
             quest_people: quests::Posts::default(),
+            illusion_aims: BTreeMap::new(),
             trading: trade::Trading::default(),
             quest_places: vec![],
             sleepy: BTreeMap::new(),
@@ -1127,6 +1155,8 @@ impl Host {
         let name = name.into();
         let mut kit = kit;
         Self::fill_standing(self.rules, &mut kit)?;
+        // An illusion is a status, and statuses do not outlast the session.
+        kit.illusion = None;
         let sheet = sheet_for(self.rules, &inventory, &kit, &name, false)?;
         let unit = self.fight.add_unit_at(sheet, Side::Players, feet);
         self.fight.set_controlled(unit, true);
@@ -1604,6 +1634,14 @@ impl Host {
                         self.emit(Event::Refused { who, why });
                         return;
                     }
+                    // An illusion needs a people to show: Intent::Illusion.
+                    if ab.effects.illusion {
+                        self.emit(Event::Refused {
+                            who,
+                            why: Refused::ChooseLook,
+                        });
+                        return;
+                    }
                     // A portal spell needs a place to go: Intent::Portal.
                     if ab.effects.portal.is_some() {
                         self.emit(Event::Refused {
@@ -1662,6 +1700,7 @@ impl Host {
                 }
             }
             Intent::Portal { ability, to } => self.aim_portal(who, ability, to),
+            Intent::Illusion { ability, people } => self.aim_illusion(who, ability, people),
             Intent::Augment { ability, picks } => self.start_augment(who, ability, picks),
             Intent::LearnAugment { from } => self.learn_augment(who, from),
             Intent::Scribe { from } => self.scribe(who, from),
@@ -2189,6 +2228,7 @@ impl Host {
         self.portal_tick(now);
         self.augment_tick(now);
         self.hiding_tick();
+        self.illusion_tick();
         self.exchange_watch();
         self.quest_places_reached();
     }
