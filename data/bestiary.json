@@ -848,7 +848,8 @@
       "rank": "minion",
       "where": [
         "valenport_the_harbor_wards",
-        "suncoast_downs"
+        "suncoast_downs",
+        "cinderwick_the_brass_quays"
       ],
       "note": "Packs of 3-5 from the harbour drains; the cavern rat's smaller kin."
     },
@@ -971,7 +972,8 @@
       "rank": "standard",
       "where": [
         "valenport_the_harbor_wards",
-        "suncoast_downs"
+        "suncoast_downs",
+        "cinderwick_the_brass_quays"
       ],
       "note": "Crept out of Valenport's drains; slow, sits in damp hollows."
     },
@@ -2052,7 +2054,8 @@
       ],
       "rank": "standard",
       "where": [
-        "suncoast_downs"
+        "suncoast_downs",
+        "cinderwick_the_brass_quays"
       ],
       "faction": "cliff_bandits"
     },
@@ -2066,7 +2069,8 @@
       ],
       "rank": "standard",
       "where": [
-        "suncoast_downs"
+        "suncoast_downs",
+        "cinderwick_the_brass_quays"
       ],
       "faction": "cliff_bandits"
     },
@@ -2171,6 +2175,21 @@
         "oakhaven_the_pineward_march"
       ],
       "faction": "oakhaven_militia"
+    },
+    {
+      "id": "cinderwick_town_guard",
+      "name": "Brass Quay warden",
+      "family": "humanoid",
+      "levels": [
+        32,
+        32
+      ],
+      "rank": "veteran",
+      "where": [
+        "cinderwick_the_brass_quays"
+      ],
+      "faction": "cinderwick_trade_cartels",
+      "note": "Cartel watch at Cinderwick market and the inn."
     },
     {
       "id": "valenport_town_guard",
@@ -2438,7 +2457,8 @@
       ],
       "rank": "standard",
       "where": [
-        "grom_vash_the_red_crags"
+        "grom_vash_the_red_crags",
+        "cinderwick_the_brass_quays"
       ],
       "night_only": true,
       "note": "Rises at the canyon cairns by night (pockets spec 6)."
@@ -2481,7 +2501,8 @@
       ],
       "rank": "standard",
       "where": [
-        "grom_vash_the_red_crags"
+        "grom_vash_the_red_crags",
+        "cinderwick_the_brass_quays"
       ],
       "note": "Basks on sunny ledges near the Drake Nest by day."
     },
@@ -2568,7 +2589,8 @@
         "valenport_the_harbor_wards",
         "brambleford_vale",
         "oakhaven_the_pineward_march",
-        "grom_vash_the_red_crags"
+        "grom_vash_the_red_crags",
+        "cinderwick_the_brass_quays"
       ],
       "faction": "ossuary_court",
       "gear_chance": 0.35,
@@ -2584,7 +2606,8 @@
       ],
       "rank": "standard",
       "where": [
-        "valenport_the_harbor_wards"
+        "valenport_the_harbor_wards",
+        "cinderwick_the_brass_quays"
       ],
       "faction": "cliff_bandits",
       "gear_chance": 0.35,
@@ -2661,7 +2684,8 @@
       ],
       "rank": "standard",
       "where": [
-        "suncoast_downs"
+        "suncoast_downs",
+        "cinderwick_the_brass_quays"
       ],
       "note": "Roosts of 2-4 on sea-cliff ledges and tor tops; swoops from its perch by day (bible c09)."
     },
@@ -2810,7 +2834,8 @@
       "rank": "standard",
       "where": [
         "valenport_the_harbor_wards",
-        "suncoast_downs"
+        "suncoast_downs",
+        "cinderwick_the_brass_quays"
       ],
       "note": "Packs of 2-4 run wild among the wall stubs and thickets round Valenport; out at dusk and night."
     },
@@ -2988,7 +3013,8 @@
       "rank": "minion",
       "where": [
         "suncoast_downs",
-        "valenport_the_harbor_wards"
+        "valenport_the_harbor_wards",
+        "cinderwick_the_brass_quays"
       ],
       "note": "Big red crabs on the shore below the cliffs."
     },
@@ -5653,6 +5679,26 @@
         }
       ],
       "note": "Named rare (data/world/veridia/rares.json): A scabbed, one-eared cur that leads Valenport's alley packs."
+    },
+    {
+      "id": "kettleback",
+      "name": "Kettleback",
+      "zone": "cinderwick_the_brass_quays",
+      "place": "Roaming the Brass Quays",
+      "level": 8,
+      "rank": "veteran",
+      "family": "crawler",
+      "hp": 1.6,
+      "damage": 1.2,
+      "region": "ashen_archipelago",
+      "relic_templates": [],
+      "abilities": [],
+      "rotation": [
+        {
+          "ability": "snap"
+        }
+      ],
+      "note": "The oldest crab on the quay warms its shell over a steam vent. The small crabs follow in its tracks."
     },
     {
       "id": "brinejaw",

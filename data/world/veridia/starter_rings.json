@@ -43,7 +43,7 @@
   ],
   "towns": {
     "valenport": {
-      "note": "Five peoples start here; the ring lies on the landward side (the harbour fills the rest).",
+      "note": "Four peoples start here; the ring lies on the landward side (the harbour fills the rest).",
       "groups": [
         {
           "recipe": "starter_wharf_rats",
@@ -170,6 +170,42 @@
       "roamers": [
         {
           "boss": "ashmane",
+          "every_s": 1800,
+          "out_s": 600
+        }
+      ]
+    },
+    "cinderwick": {
+      "note": "Shore crabs pry badges off the beach combs. Kettleback walks the ring for ten minutes in every half hour.",
+      "groups": [
+        {
+          "recipe": "starter_crabs",
+          "weight": 16.0
+        },
+        {
+          "recipe": "starter_wharf_rats",
+          "weight": 8.0
+        },
+        {
+          "recipe": "starter_oozes",
+          "weight": 6.0
+        },
+        {
+          "recipe": "starter_footpads",
+          "weight": 7.0
+        },
+        {
+          "recipe": "starter_bones",
+          "weight": 5.0
+        },
+        {
+          "recipe": "starter_dogs",
+          "weight": 3.0
+        }
+      ],
+      "roamers": [
+        {
+          "boss": "kettleback",
           "every_s": 1800,
           "out_s": 600
         }
