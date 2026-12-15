@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.475 (2026-12-15)
+
+- Bridge decks no longer flicker against the road at their ends, and no grass or pebbles poke up through them. The ground under every bridge deck now lies half a metre below it, easing up to meet the road at the bridge's lip.
+
 ## 0.474 (2026-12-15)
 
 - Future maps can provide their own dungeon books and town or district palettes. Map loading checks their references before play.
