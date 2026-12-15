@@ -677,6 +677,16 @@ impl Rules {
 
     fn validate_world(&self) -> Result<(), LoadError> {
         self.ai.camp_life.validate()?;
+        let stone = &self.world.bind.home_stone;
+        if !(stone.open_s > 0.0 && stone.rest_s >= stone.open_s && stone.here_m >= 0.0)
+            || ![stone.open_s, stone.rest_s, stone.here_m]
+                .iter()
+                .all(|v| v.is_finite())
+        {
+            return err(
+                "world.json bind.home_stone needs open_s > 0, rest_s >= open_s and here_m >= 0",
+            );
+        }
         // Portal spells: cast on the user, the network's channel long, and
         // the doorway open a while.
         let class_kits = self

@@ -2,11 +2,19 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.479 (2026-12-15)
+## 0.481 (2026-12-15)
 
 - New goblins start in Cinderwick on the Outer Isle. Follow the disputed salvage claim from the market to the beach, hunt the Brass Quays or explore Boiler Sink and the Lost Assay.
 - Ask Ell Quayside in Cinderwick or Darra Coil in Valenport for a paid gate. One fare opens a public crossing for everyone nearby. Ships remain scenery.
 - Walk the first four arches of the Concord bridge to the closed gate. The copper roofs, smoking foundries and cargo hoist mark the way back into port.
+
+## 0.480 (2026-12-15)
+
+- The map's peril wash no longer paints a dangerous ring round the start towns. The roaming boss that walks each town's starter ring now and then (Ashmane at Oakhaven) is left out of it, like other rare foes, so the ring of level 1 to 5 mobs reads as easy for a higher-level hero.
+
+## 0.479 (2026-12-15)
+
+- Every character now carries a home stone in its own slot beside the bags. It cannot be moved, sold or destroyed. Click it to open a doorway in front of you to your bind point for 3 minutes, walkable both ways, also for friends. The stone then rests 30 minutes, even while you are away. Characters made before it get theirs when they next load.
 
 ## 0.478 (2026-12-15)
 
