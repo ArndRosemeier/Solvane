@@ -2,7 +2,7 @@
 //! A lost summon finishes its death clip without occupying a playable seat.
 use super::*;
 
-use solvane_game::element_body::{Drive, ElementBody, Summons, FALL_S};
+use solvane_game::element_body::{Drive, EarthFx, ElementBody, Summons, FALL_S};
 
 /// Mutate only via Pets::draw, including replacement and death cleanup.
 pub(super) struct Pets(BTreeMap<UnitId, PetBody>, Summons);
@@ -26,7 +26,8 @@ struct PetBody {
     strike_age: Option<f32>,
     /// Advance the swirl on render frames between the host's 20 Hz ticks.
     figure_time: f32,
-    /// Grows with the caster's level (`summons.json` `size`).
+    earth: EarthFx,
+    /// Scale relative to the authored body or model.
     size: f32,
     /// Its height at that size (labels, numbers).
     height_m: f32,
@@ -140,12 +141,14 @@ impl Pets {
             let Some(kind) = pet.pet_kind() else { continue };
             let model = &models.looks.models_of(kind).map_err(bad)?[0];
             let cm = &models.models[model];
-            let size = self.1.size.at(pet.sheet().level);
             let figure = models.looks.models[model].figure.clone();
-            let height_m = match &figure {
+            let reference_m = match &figure {
                 Some(f) => self.1.bodies[f].height_m,
                 None => cm.height_m,
-            } * size;
+            };
+            let elemental = pet.sheet().tags.iter().any(|tag| tag == "elemental");
+            let size = self.1.scale_at(pet.sheet().level, elemental, reference_m);
+            let height_m = reference_m * size;
             let [x, y, z] = pet.pos();
             let at = Vec3::new(x, towns.body_y([x, y, z], height_m), z);
             let place = |feet: Vec3, yaw| {
@@ -183,6 +186,7 @@ impl Pets {
                         speed: 0.,
                         fading: None,
                         fx: Default::default(),
+                        earth: EarthFx::default(),
                         figure: figure.map(|f| (f, ElementBody::default())),
                         strike_age: None,
                         figure_time: 0.,
@@ -226,6 +230,11 @@ impl Pets {
             world.set_place(b.entity, place(b.feet, b.yaw))?;
             // The final interpolated step must not cancel an attack the
             // host already committed. Let movement take over after contact.
+            if kind == "earth_elemental" && b.fading.is_none() {
+                let contact = b.strike_left > 0. && b.strike_left <= dt;
+                b.earth
+                    .update(world, &self.1.earth, b.feet, height_m, contact, dt)?;
+            }
             b.strike_left = (b.strike_left - dt).max(0.);
             if b.figure.is_none() {
                 // A bigger body takes longer strides for the same speed.

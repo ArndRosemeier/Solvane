@@ -1,46 +1,60 @@
 {
-  "note": "How summons look (game/src/pets.rs, game/src/element_body.rs). `size` is how a summon grows with its caster's level: its scale at level 1 and at level 50, in a straight line between (and on past 50). `bodies` are the fire, air and water summons, made of their element: no legs and no clips; each rises out of its element on the ground and glides, and its spine, head and arms move by springs chasing a pose that never repeats (noise at unrelated rates), so no loop shows. Fire and air are Engine effect volumes, water is an Engine liquid shape. A creatures.json model names its body with `figure`. Heights are at caster level 1 (metres). Colours are sRGB. `heat` is the glow of fire or of eyes and cores (linear, bloom from about 1).",
+  "note": "How summons look (game/src/pets.rs, game/src/element_body.rs). `elemental_height_m` gives all four elemental pets a standing height in metres at caster levels 1 and 50. Other pets use `size` as a multiplier. Both grow linearly between and beyond those levels. `earth` colours the loose stones and dust around the animated earth summon. `bodies` are the fire, air and water summons, made of their element: no legs and no clips; each rises out of its element on the ground and glides, and its spine, head and arms move by springs chasing a pose that never repeats (noise at unrelated rates), so no loop shows. Fire and air are Engine effect volumes, water is an Engine liquid shape. A creatures.json model names its body with `figure`. `flow_scale_m` sets the width of the moving detail at the authored reference height `height_m`. Both scale together. `pose_fraction` reserves the rest of the standing height for the wave, cloud or flame above the head. Colours are sRGB. `heat` is the glow of fire or of eyes and cores (linear, bloom from about 1).",
   "size": {
     "level_1": 1.0,
     "level_50": 2.0
   },
+  "elemental_height_m": {
+    "level_1": 1.2,
+    "level_50": 2.4
+  },
+  "earth": {
+    "stone": [151, 123, 88],
+    "dust": [185, 153, 111]
+  },
   "bodies": {
     "fire": {
       "element": "fire",
+      "pose_fraction": 0.93,
+      "flow_scale_m": 0.165,
       "height_m": 2.0,
-      "flame": [255, 184, 112],
+      "flame": [255, 114, 44],
       "core": [255, 236, 190],
-      "core_heat": 30.0,
-      "heat": 11.0,
+      "core_heat": 15.0,
+      "heat": 7.25,
       "smoke": [70, 62, 56],
       "eyes": [255, 214, 110],
       "eyes_heat": 40.0,
       "light": [255, 150, 70],
-      "light_intensity": 4.0,
+      "light_intensity": 3.2,
       "light_range_m": 9.0,
       "embers": [255, 170, 80]
     },
     "air": {
       "element": "air",
+      "pose_fraction": 0.91,
+      "flow_scale_m": 0.134,
       "height_m": 2.4,
       "cloud": [236, 241, 248],
-      "shade": [139, 158, 191],
-      "core": [130, 170, 255],
+      "shade": [144, 163, 183],
+      "core": [157, 191, 244],
       "core_heat": 10.0,
-      "dust": [120, 100, 76],
+      "dust": [165, 145, 117],
       "eyes": [150, 205, 255],
       "eyes_heat": 24.0,
       "debris": [84, 66, 32]
     },
     "water": {
       "element": "water",
+      "pose_fraction": 0.89,
+      "flow_scale_m": 0.24,
       "height_m": 2.0,
-      "water": [45, 170, 234],
-      "absorption": [2.5, 0.62, 0.29],
+      "water": [38, 121, 145],
+      "absorption": [3.8, 1.58, 0.92],
       "foam": 0.8,
       "spray": [228, 240, 246],
       "eyes": [150, 245, 255],
-      "eyes_heat": 80.0,
+      "eyes_heat": 42.0,
       "drops": [200, 230, 240]
     }
   }

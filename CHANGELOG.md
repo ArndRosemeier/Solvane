@@ -2,9 +2,21 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.435 (2026-12-15)
+## 0.438 (2026-12-15)
 
 - Vane's Crossing, the sunken village of Duskhollow Fen, stands in the game (#464). A map place can be sunk under still water (`"ground": "flooded"`): its pad is dug into a basin with humps that break the surface, one flat water level, and a low levee round it, so the water never runs out (`Continent::floods`, `Flood::shape`; test `a_flooded_place_holds_flat_water_below_its_rim_with_islands`). In it, a new camp stage `sunken_village` (`encampment::sunken_village`) stands seven new AssetGenerator ruins in the flood: drowned half-timbered cottages, a stone house shell, a fallen cottage, a leaning chapel tower, a well, a toppled market cross and rotten fences, with jetties at the drowned shore. Its cursed dead, eight drowned villagers (new spectral mob, the wraith's body), stand at their doors, and two of Baron Vane's men-at-arms keep the chapel. The world map shows the flood. Concepts, shot, paint-over and work list: calibration/villages/vanes_crossing.
+
+## 0.437 (2026-12-15)
+
+- All four summoned elementals grow from 1.20 m at level 1 to 2.40 m at level 50. Fire sheds tumbling embers and air trails curls of mist. Loose stones lift around the earth elemental’s feet and a ring of dust and gravel jumps at the moment it strikes.
+
+## 0.436 (2026-12-15)
+
+- Fire now burns in moving folds around a hot core. Wind streams along the twisting funnel, and the water elemental catches light in ripples and broken foam. Engine 0.335 also makes those flowing textures available to spells and other creatures.
+
+## 0.435 (2026-12-15)
+
+- The cheat menu (Ctrl+Shift+F12) is up to date for testing. The Gate now goes to Duskhollow Keep (the bars, the yard, the Ossuary), Saint Veyn (Blight Road, kennel yard, glasshouse, nave), Thornwall Estate (gate, yard, coach house, Singing Fountain, orangery), the Iron Tusk caravan at the oasis, the Hanging-Tree watch-camp and the Ashbury and Brambleford gates. Two new headings fill themselves from the land: every hollow and delve at its mouth, and every pocket and map landmark, so new ones show up without anyone editing the list. New cheats: give a named item by id or name, and respawn every slain mob to walk a cleared dungeon again (#501).
 
 ## 0.434 (2026-12-15)
 

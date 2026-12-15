@@ -4,7 +4,8 @@
 //! ... be able to show logs as well").
 //!
 //! Four pages: **Player** (Aggro Off, god mode, the GM powers on the bar,
-//! the Gate, Windstride, heal, kill the target, set the level, spawn a mob),
+//! the Gate, Windstride, heal, kill the target, die, set the level, spawn a
+//! mob, learn the augments, give a named item, respawn the slain mobs),
 //! **World** (time of day, weather, teleport to coordinates, reveal the map,
 //! the stats overlay), **Library** (named items, mobs and abilities, from
 //! the rules as loaded: `library.rs`) and **Logs** (the game's console lines, the message
@@ -95,6 +96,8 @@ pub struct CheatUi {
     hour: f32,
     mob_level: f32,
     creature: String,
+    /// A named item to give (id or name).
+    give: String,
     x: String,
     z: String,
     hitch_path: PathBuf,
@@ -124,6 +127,7 @@ impl CheatUi {
             hour: 12.0,
             mob_level: 1.0,
             creature: "redjaw_scout".into(),
+            give: String::new(),
             x: String::new(),
             z: String::new(),
             hitch_path,
@@ -416,6 +420,36 @@ impl CheatUi {
                     .clicked
                 {
                     pick = Some(CheatPick::Cheat(Cheat::LearnAugments));
+                }
+                // A named item (the Library's Items) into the bags.
+                ui.text_field(
+                    "cheat_give_item",
+                    row(right, 7.0, 270.0),
+                    &mut self.give,
+                    "named item (id or name)",
+                    64,
+                );
+                let give = self.give.trim().to_string();
+                if ui
+                    .button(
+                        "cheat_give",
+                        row(right + 280.0, 7.0, 130.0),
+                        "Give",
+                        ButtonKind::Normal,
+                        !give.is_empty(),
+                    )
+                    .clicked
+                {
+                    pick = Some(CheatPick::Cheat(Cheat::Give(give)));
+                }
+                if b(
+                    "respawn",
+                    8.0,
+                    "Respawn every slain mob now",
+                    ButtonKind::Normal,
+                    true,
+                ) {
+                    pick = Some(CheatPick::Cheat(Cheat::Respawn));
                 }
             }
             1 => {

@@ -58,6 +58,9 @@ pub struct VolumeLook {
     /// How the medium streams through it, m/s in the body's frame.
     #[serde(default)]
     pub flow: [f32; 3],
+    /// Main eddy width at model scale one. Zero uses the volume radius.
+    #[serde(default)]
+    pub flow_scale_m: f32,
     #[serde(default = "five")]
     pub detail: f32,
     #[serde(default = "half")]
@@ -102,6 +105,7 @@ impl VolumeLook {
             density: self.density,
             heat: self.heat,
             flow: Vec3::from_array(self.flow) * scale,
+            flow_scale_m: self.flow_scale_m * scale,
             detail: self.detail,
             turbulence: self.turbulence,
             erosion: self.erosion,

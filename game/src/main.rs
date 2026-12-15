@@ -1964,6 +1964,9 @@ fn prepare_play(
     let in_process = matches!(coop, Coop::Solo);
     let demo_host_camps = (guest_demo && in_process).then(|| camps.clone());
     let camp_sites: Vec<(String, [f32; 2])> = camps.iter().map(|c| (c.id.clone(), c.at)).collect();
+    // ... and with their floor under the land, for the Gate's camp spots.
+    let camp_floors: Vec<(String, [f32; 2], Option<f32>)> =
+        camps.iter().map(|c| (c.id.clone(), c.at, c.y)).collect();
     // Camps that are places (fire, lean-tos, tents, watch posts): planned on the
     // shaped land here, built in the world once LandLoader finishes.
     let camp_plans = Arc::new(solvane_game::camps::plans(&camps, |x, z| {
@@ -2247,11 +2250,10 @@ fn prepare_play(
     // Where characters are put down (gate.rs): a new character's home town
     // (starts.json) and the GM gate's destinations (destinations.json).
     let continent_id = continent.map.id.to_lowercase();
-    let spots = Arc::new(solvane_game::gate::Land::new(
-        continent.clone(),
-        map_towns.clone(),
-        &encounters,
-    ));
+    let spots = Arc::new(
+        solvane_game::gate::Land::new(continent.clone(), map_towns.clone(), &encounters)
+            .with_camps(camp_floors.iter().map(|(id, at, y)| (id.as_str(), *at, *y))),
+    );
     let data_dir = root().join("../data");
     let starts = Starts::load(&data_dir, &continent_id).map_err(bad)?;
     let destinations = Destinations::load(&data_dir, &continent_id).map_err(bad)?;
@@ -2260,6 +2262,8 @@ fn prepare_play(
     if !wrong.is_empty() {
         return Err(bad(wrong.join("; ")));
     }
+    // Every hollow, delve and pocket joins the file's lines (gate.rs).
+    let destinations = solvane_game::gate::with_found(destinations, &continent);
     let mut gate = Gate::new(destinations, spots.clone());
     // SOLVANE_START=<place id> (valenport, grom_vash, ...): start there
     // instead, on the nearest road, facing along it.

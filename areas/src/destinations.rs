@@ -21,7 +21,8 @@ pub const TOWN_SPOTS: [&str; 7] = [
 ];
 
 /// A place to stand, and the way one faces there. Exactly one of `place`,
-/// `camp` and `at` anchors it (`wildlife` looks from a `place` or `at`).
+/// `camp`, `entrance`, `pocket` and `at` anchors it (`wildlife` looks from a `place`
+/// or `at`).
 #[derive(Deserialize, Clone, Debug, PartialEq, Default)]
 #[serde(deny_unknown_fields)]
 pub struct Spot {
@@ -36,6 +37,16 @@ pub struct Spot {
     /// A mob camp (`encounters.json` camp id): `back_m` before it, facing it.
     #[serde(default)]
     pub camp: Option<String>,
+    /// The way into a built dungeon: a warren's id (Gnollcrag, a hollow of
+    /// `hollows.json`, a delve of `delves.json`) stands `back_m` (8) before
+    /// its mouth, facing in; `blighted_abbey_of_saint_veyn` and
+    /// `thornwall_estate` stand at their road's end, facing the gate.
+    #[serde(default)]
+    pub entrance: Option<String>,
+    /// A pocket of `pockets.json`: outside its rim, looking at it (from the
+    /// south, or the first side that is dry land).
+    #[serde(default)]
+    pub pocket: Option<String>,
     /// A wild kind (`wildlife.json`): the nearest group of it to `place` or
     /// `at`, `back_m` before it, facing it.
     #[serde(default)]
@@ -78,6 +89,8 @@ impl Spot {
         let anchors = [
             self.place.is_some() && self.wildlife.is_none(),
             self.camp.is_some(),
+            self.entrance.is_some(),
+            self.pocket.is_some(),
             self.at.is_some() && self.wildlife.is_none(),
             self.wildlife.is_some(),
         ]
@@ -86,7 +99,7 @@ impl Spot {
         .count();
         if anchors != 1 {
             out.push(format!(
-                "{what}: needs exactly one of place, camp, at or wildlife (wildlife with a place or at to look from)"
+                "{what}: needs exactly one of place, camp, entrance, pocket, at or wildlife (wildlife with a place or at to look from)"
             ));
         }
         if self.wildlife.is_some() && self.place.is_some() == self.at.is_some() {
