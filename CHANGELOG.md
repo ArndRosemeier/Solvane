@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.448 (2026-12-15)
+
+- Walking through the Duskhollow Keep vault door no longer makes the character swim for a moment. The door lies 21 m under a fen pond, and the pond's water counted all the way down; since Engine 0.341, water on the land stops at the ground, so caves and vaults under ponds and rivers stay dry. Footsteps down there now ask the same water and sound like stone, not splashing.
+
 ## 0.447 (2026-12-15)
 
 - Walk into Thornwall’s gate lodge, stables, coach house, chapel and manor. The manor stairs link the dining hall, gallery and private chambers. Engine 0.340 uses one building plan for the rooms and their collision.

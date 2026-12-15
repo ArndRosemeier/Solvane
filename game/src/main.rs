@@ -5265,8 +5265,10 @@ fn prepare_play(
                 // road, else the land's own cover.
                 use engine::critters::Habitat;
                 let paint = towns.map().paint(feet.x, feet.z);
-                let wet =
-                    (continent.water_level(feet.x, feet.z)).is_some_and(|l| l > feet.y + 0.03);
+                // As the swimmer sees it: a pond overhead leaves a vault dry.
+                let wet = world
+                    .water_level_at(feet.x, feet.y, feet.z)
+                    .is_some_and(|l| l > feet.y + 0.03);
                 let ground = if cam.indoors > 0.5 && sounds.town_at(feet).1.is_some() {
                     "wood"
                 } else if cam.indoors > 0.5 {
