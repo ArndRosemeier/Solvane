@@ -127,47 +127,89 @@ pub(super) struct PortalAim {
     pub node: String,
 }
 
+/// Mutate only via Host::set_travel_nodes, register_door, portal_tick and guest replication.
+#[derive(Default)]
+pub(super) struct Registry {
+    nodes: Vec<TravelNode>,
+    live: Vec<Doorway>,
+    last: u32,
+}
+
+/// A desk preview. Buying always rebuilds it on the host.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Passage {
+    pub to: String,
+    pub name: String,
+    pub price: u64,
+    pub open_s: f32,
+    pub not_now: Option<String>,
+}
+
+/// The only two ways to authorize a temporary gate. No client-supplied endpoints.
+enum Access {
+    Spell,
+    Keeper,
+}
+
 impl Host {
-    /// The map's travel nodes (the game reads them from `map.json`).
-    pub fn set_travel_nodes(&mut self, nodes: Vec<TravelNode>) {
-        self.nodes = nodes;
+    /// Install physical nodes before adding GM destinations. Reject ambiguous ids.
+    pub fn set_travel_nodes(&mut self, nodes: Vec<TravelNode>) -> Result<(), String> {
+        let mut ids = std::collections::BTreeSet::new();
+        for n in &nodes {
+            if n.network.place_kind().is_none()
+                || n.id.trim().is_empty()
+                || n.id.starts_with("gate:")
+                || !ids.insert(&n.id)
+                || !n.door_yaw.is_finite()
+                || !n.at.iter().chain(n.door.iter()).all(|x| x.is_finite())
+            {
+                return Err(format!("invalid or duplicate travel node {}", n.id));
+            }
+        }
+        self.portals.nodes = nodes;
+        Ok(())
     }
 
     pub fn travel_nodes(&self) -> &[TravelNode] {
-        &self.nodes
+        &self.portals.nodes
     }
 
-    /// Adds a travel node, in place of one of the same id (the GM gate's
-    /// destinations arrive one by one as the game works out where they are).
+    /// The incremental GM resolver cannot replace a physical station.
     pub fn add_travel_node(&mut self, node: TravelNode) {
-        match self.nodes.iter_mut().find(|n| n.id == node.id) {
+        if node.network != TravelNetwork::Destinations || !node.id.starts_with("gate:") {
+            return;
+        }
+        match self.portals.nodes.iter_mut().find(|n| n.id == node.id) {
             Some(n) => *n = node,
-            None => self.nodes.push(node),
+            None => self.portals.nodes.push(node),
         }
     }
 
-    /// True when `who` may open a portal to `n`: attuned by touch, or a GM
-    /// gate destination (whoever has the Gate needs no attuning).
-    fn reaches(&self, who: PlayerId, n: &TravelNode) -> bool {
-        n.network == TravelNetwork::Destinations
-            || self
-                .players
-                .get(&who)
-                .is_some_and(|p| p.kit.attuned.contains(&n.id))
-    }
-
-    /// The doorways open now.
     pub fn doorways(&self) -> &[Doorway] {
-        &self.doorways
+        &self.portals.live
     }
 
-    /// A doorway that stands for good (a dungeon's mouth): `near` is the
-    /// end in the world, `far` the one inside. Returns its id.
+    pub(super) fn mirror_door(&mut self, id: u32, door: Option<&Doorway>) {
+        assert!(self.is_mirror());
+        self.portals.live.retain(|d| d.id != id);
+        if let Some(d) = door {
+            self.portals.live.push(d.clone());
+        }
+    }
+
+    fn register_door(&mut self, mut door: Doorway) -> u32 {
+        self.portals.last += 1;
+        door.id = self.portals.last;
+        let id = door.id;
+        self.portals.live.push(door.clone());
+        self.emit(Event::DoorOpened(door));
+        id
+    }
+
+    /// Standing dungeon mouths have no destination node or deadline.
     pub fn add_gate(&mut self, near: DoorEnd, far: DoorEnd, size: [f32; 2]) -> u32 {
-        let id = self.next_doorway;
-        self.next_doorway += 1;
-        let door = Doorway {
-            id,
+        self.register_door(Doorway {
+            id: 0,
             look: DoorLook::Cave,
             near,
             far,
@@ -175,14 +217,50 @@ impl Host {
             to: None,
             until: None,
             size: Some(size),
-        };
-        self.doorways.push(door.clone());
-        self.emit(Event::DoorOpened(door));
-        id
+        })
     }
 
-    /// The nodes `who` could open a portal to with `ability` now (attuned,
-    /// of the ability's network, not broken, not the one they stand at).
+    fn open_timed(&mut self, who: PlayerId, near: DoorEnd, node: &TravelNode, seconds: f32) {
+        self.register_door(Doorway {
+            id: 0,
+            look: DoorLook::of(node.network),
+            near,
+            far: node_end(node),
+            by: Some(who),
+            to: Some(node.id.clone()),
+            until: Some(self.time_s() + seconds),
+            size: None,
+        });
+    }
+
+    fn node(&self, network: TravelNetwork, to: &str) -> Result<&TravelNode, Refused> {
+        self.travel_nodes()
+            .iter()
+            .find(|n| n.id == to && n.network == network)
+            .ok_or(Refused::UnknownPlace)
+    }
+
+    fn destination(&self, who: PlayerId, n: &TravelNode, via: Access) -> Result<(), Refused> {
+        let network = n.network;
+        let p = self.players.get(&who).ok_or(Refused::UnknownPlayer)?;
+        match via {
+            Access::Keeper if network.place_kind().is_none() => return Err(Refused::UnknownPlace),
+            Access::Spell
+                if network != TravelNetwork::Destinations && !p.kit.attuned.contains(&n.id) =>
+            {
+                return Err(Refused::NotAttuned)
+            }
+            _ => {}
+        }
+        if n.broken {
+            return Err(Refused::NodeBroken);
+        }
+        if flat(p.feet, [n.at[0], 0.0, n.at[1]]) <= here_m(network) {
+            return Err(Refused::AlreadyThere);
+        }
+        Ok(())
+    }
+
     pub fn portal_choices(&self, who: PlayerId, ability: &str) -> Vec<&TravelNode> {
         let Some(p) = self.players.get(&who) else {
             return vec![];
@@ -191,30 +269,154 @@ impl Host {
             .fight
             .unit(p.unit)
             .ability(ability)
-            .and_then(|a| a.effects.portal.clone())
+            .and_then(|a| a.effects.portal.as_ref())
         else {
             return vec![];
         };
-        self.nodes
+        self.travel_nodes()
             .iter()
-            .filter(|n| n.network == fx.network && !n.broken && self.reaches(who, n))
-            .filter(|n| flat(p.feet, [n.at[0], 0.0, n.at[1]]) > here_m(n.network))
+            .filter(|n| n.network == fx.network && self.destination(who, n, Access::Spell).is_ok())
             .collect()
     }
 
-    /// Validate the requested destination before any cast costs are paid.
-    pub(super) fn check_portal(&self, who: PlayerId, network: TravelNetwork, to: &str) -> Result<(), Refused> {
-        let p = &self.players[&who];
-        match self.nodes.iter().find(|n| n.id == to) {
-            None => Err(Refused::UnknownPlace),
-            Some(n) if n.network != network => Err(Refused::UnknownPlace),
-            Some(n) if !self.reaches(who, n) => Err(Refused::NotAttuned),
-            Some(n) if n.broken => Err(Refused::NodeBroken),
-            Some(n) if flat(p.feet, [n.at[0], 0.0, n.at[1]]) <= here_m(n.network) => {
-                Err(Refused::AlreadyThere)
+    pub(super) fn check_portal(
+        &self,
+        who: PlayerId,
+        network: TravelNetwork,
+        to: &str,
+    ) -> Result<(), Refused> {
+        self.destination(who, self.node(network, to)?, Access::Spell)
+    }
+
+    /// Check the operator's list against this map before any town is streamed.
+    pub fn validate_passages(&self) -> Result<(), String> {
+        let book = self.quests().ok_or("missing quest book")?;
+        for np in &book.file.people {
+            if let Some(list) = &np.passages {
+                let gate = self
+                    .rules
+                    .service(np.serves.as_deref().unwrap_or_default())
+                    .ok()
+                    .and_then(|s| s.gate.as_ref())
+                    .ok_or_else(|| format!("no gate for {}", np.id))?;
+                for fare in &list.fares {
+                    self.node(gate.network, &fare.to).map_err(|_| {
+                        format!("{} cannot serve {} on this map and network", np.id, fare.to)
+                    })?;
+                }
             }
-            Some(_) => Ok(()),
         }
+        Ok(())
+    }
+
+    pub(super) fn passage_quotes(
+        &self,
+        who: PlayerId,
+        np: &solvane_rules::quests::Person,
+        kind: &solvane_rules::services::ServiceKind,
+        at: [f32; 3],
+        modifier: f32,
+    ) -> Result<Vec<Passage>, String> {
+        let Some(gate) = &kind.gate else {
+            return Ok(vec![]);
+        };
+        let list = np.passages.as_ref().ok_or("No public routes")?;
+        let p = &self.players[&who];
+        let unit = self.fight.unit(p.unit);
+        let near = ahead(at, list.yaw_deg);
+        if !unit.alive()
+            || !p.feet.iter().chain(at.iter()).all(|v| v.is_finite())
+            || !self.fixture_clear(p.feet, at)
+            || !self.fixture_clear(at, near.at)
+        {
+            return Err("You cannot reach this gate".into());
+        }
+        let busy = self.doorways().iter().any(|d| {
+            [d.near, d.far]
+                .iter()
+                .any(|end| super::interaction_distance(end.at, near.at) < DOOR_AHEAD_M)
+        });
+        list.fares
+            .iter()
+            .map(|fare| {
+                let node = self
+                    .node(gate.network, &fare.to)
+                    .map_err(Refused::message)?;
+                let price = self.rules.buy_price(u64::from(fare.copper), 1, modifier);
+                let not_now = match self.destination(who, node, Access::Keeper) {
+                    Err(why) => Some(why.message()),
+                    _ if unit.engaged() || unit.casting() => {
+                        Some("Finish fighting or casting first")
+                    }
+                    _ if busy
+                        || self
+                            .doorways()
+                            .iter()
+                            .any(|d| d.to.as_ref() == Some(&fare.to)) =>
+                    {
+                        Some("A gate is already open")
+                    }
+                    _ if price > p.inventory.coin() => Some("You cannot pay for it"),
+                    _ => None,
+                };
+                Ok(Passage {
+                    to: fare.to.clone(),
+                    name: node.name.clone(),
+                    price,
+                    open_s: gate.open_s,
+                    not_now: not_now.map(str::to_owned),
+                })
+            })
+            .collect()
+    }
+
+    /// One public opening per fare. The payer never supplies a network, yaw, duration or coordinates.
+    pub(super) fn open_passage(
+        &mut self,
+        who: PlayerId,
+        person: &str,
+        to: &str,
+        price: u64,
+    ) -> Result<(), String> {
+        if self.is_mirror() {
+            return Err("Only the host can open a gate".into());
+        }
+        let desk = self.desk(who, person)?;
+        let quote = desk
+            .passages
+            .into_iter()
+            .find(|p| p.to == to)
+            .ok_or("No such route")?;
+        if let Some(why) = quote.not_now {
+            return Err(why);
+        }
+        if price != quote.price {
+            return Err("The fare has changed".into());
+        }
+        let np = self
+            .quests()
+            .and_then(|b| b.person(person))
+            .ok_or("No keeper")?;
+        let yaw = np.passages.as_ref().ok_or("No public routes")?.yaw_deg;
+        let near = ahead(self.quest_person(person).ok_or("No keeper")?, yaw);
+        let node = self
+            .travel_nodes()
+            .iter()
+            .find(|n| n.id == to)
+            .ok_or("No destination")?
+            .clone();
+        // All fallible checks precede payment. Registration and event delivery are infallible.
+        self.players
+            .get_mut(&who)
+            .unwrap()
+            .inventory
+            .apply(
+                self.rules,
+                solvane_rules::inventory::ItemOp::Pay(quote.price),
+            )
+            .map_err(|_| "You cannot pay for it")?;
+        self.open_timed(who, near, &node, quote.open_s);
+        Ok(())
     }
 
     /// The fight's casts of portal spells: channel, open or fizzle.
@@ -238,7 +440,12 @@ impl Host {
         if !ability.is_empty() && ability != aim.ability {
             return;
         }
-        let Some(node) = self.nodes.iter().find(|n| n.id == aim.node).cloned() else {
+        let Some(node) = self
+            .travel_nodes()
+            .iter()
+            .find(|n| n.id == aim.node)
+            .cloned()
+        else {
             return;
         };
         match e {
@@ -257,32 +464,9 @@ impl Host {
                     .ability(&aim.ability)
                     .and_then(|a| a.effects.portal.clone())
                     .expect("aimed at a portal ability");
-                let yaw = p.yaw_deg.to_radians();
-                let ahead = [yaw.sin(), 0.0, yaw.cos()];
-                let near = DoorEnd {
-                    at: [
-                        p.feet[0] + ahead[0] * DOOR_AHEAD_M,
-                        p.feet[1],
-                        p.feet[2] + ahead[2] * DOOR_AHEAD_M,
-                    ],
-                    // The opening faces the caster.
-                    yaw_deg: (p.yaw_deg + 180.0).rem_euclid(360.0),
-                };
-                let id = self.next_doorway;
-                self.next_doorway += 1;
-                let door = Doorway {
-                    id,
-                    look: DoorLook::of(node.network),
-                    near,
-                    far: node_end(&node),
-                    by: Some(who),
-                    to: Some(node.id.clone()),
-                    until: Some(self.time_s() + fx.open_s),
-                    size: None,
-                };
+                let near = ahead(p.feet, p.yaw_deg);
                 self.players.get_mut(&who).expect("found above").portal = None;
-                self.doorways.push(door.clone());
-                self.emit(Event::DoorOpened(door));
+                self.open_timed(who, near, &node, fx.open_s);
             }
             _ => {
                 self.players.get_mut(&who).expect("found above").portal = None;
@@ -294,19 +478,21 @@ impl Host {
     /// Doorways whose time is up close; players touching a node attune it.
     pub(super) fn portal_tick(&mut self, now: f32) {
         let shut: Vec<u32> = self
-            .doorways
+            .doorways()
             .iter()
             .filter(|d| d.until.is_some_and(|t| now >= t))
             .map(|d| d.id)
             .collect();
         for id in shut {
-            self.doorways.retain(|d| d.id != id);
+            self.portals.live.retain(|d| d.id != id);
             self.emit(Event::DoorClosed { id });
         }
         let mut touched = vec![];
         for (who, p) in &self.players {
             // (A GM gate destination is a spot, not a monument to touch.)
-            for n in (self.nodes.iter()).filter(|n| n.network != TravelNetwork::Destinations) {
+            for n in
+                (self.portals.nodes.iter()).filter(|n| n.network != TravelNetwork::Destinations)
+            {
                 if !p.kit.attuned.contains(&n.id)
                     && flat(p.feet, [n.at[0], 0.0, n.at[1]]) <= ATTUNE_M
                 {
@@ -327,5 +513,17 @@ fn node_end(n: &TravelNode) -> DoorEnd {
     DoorEnd {
         at: n.door,
         yaw_deg: n.door_yaw,
+    }
+}
+
+fn ahead(feet: [f32; 3], yaw_deg: f32) -> DoorEnd {
+    let (sin, cos) = yaw_deg.to_radians().sin_cos();
+    DoorEnd {
+        at: [
+            feet[0] + sin * DOOR_AHEAD_M,
+            feet[1],
+            feet[2] + cos * DOOR_AHEAD_M,
+        ],
+        yaw_deg: (yaw_deg + 180.0).rem_euclid(360.0),
     }
 }

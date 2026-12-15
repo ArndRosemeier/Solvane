@@ -337,7 +337,7 @@ impl Publisher {
             units,
             seen,
             corpses: host.corpses.iter().map(|(u, c)| (*u, c.clone())).collect(),
-            doorways: host.doorways.clone(),
+            doorways: host.doorways().to_vec(),
             opened_fixtures: host.opened_fixtures().to_vec(),
             sluice: host.sluice(),
             pyre_deadlines: host.pyre_deadlines().clone(),
@@ -643,18 +643,17 @@ impl Host {
             h.fight.apply_mirror(u, m)?;
         }
         h.corpses = snap.corpses.iter().cloned().collect();
-        h.doorways = snap.doorways.clone();
         h.restore_sluice(snap.sluice);
         h.sync_pyres(&snap.pyre_deadlines);
         h.sync_doors(&snap.door_signals);
         h.restore_fixtures(&snap.opened_fixtures);
-        h.next_doorway = snap.doorways.iter().map(|d| d.id + 1).max().unwrap_or(1);
         let _ = h.fight.take_events();
         h.events.clear();
         h.recent.clear();
         // The world as it stands: doorways open now show (their events came
         // before this guest did).
         for d in snap.doorways.clone() {
+            h.mirror_door(d.id, Some(&d));
             h.emit(Event::DoorOpened(d));
         }
         let p = h
@@ -893,11 +892,8 @@ impl Host {
                         p.forced = Some(to);
                     }
                 }
-                Event::DoorOpened(d) => {
-                    self.doorways.retain(|o| o.id != d.id);
-                    self.doorways.push(d.clone());
-                }
-                Event::DoorClosed { id } => self.doorways.retain(|d| d.id != *id),
+                Event::DoorOpened(d) => self.mirror_door(d.id, Some(d)),
+                Event::DoorClosed { id } => self.mirror_door(*id, None),
                 // A ware bought from a vendor leaves this copy's table too.
                 Event::Traded {
                     vendor,

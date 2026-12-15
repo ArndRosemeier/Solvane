@@ -1,6 +1,16 @@
 {
   "note": "Town services (thread 'Discuss trainers, banker and innkeepers', Arnd 2026-12-12): what a named person with `serves` (world/<continent>/quests.json people) does for a player standing near. Prices are economy.json prices at the player's level, moved by the person's faction like a vendor's (economy.json price_mods). The inn's room and the grave-keeper's recall are death.json recoveries. No rested XP (Arnd: not an always-on MMO). Data wins over the bible.",
   "kinds": {
+    "way_keeper": {
+      "name": "Way-Spire Wizard",
+      "offers": [],
+      "gate": { "network": "way_spires", "open_s": 30.0 }
+    },
+    "circle_keeper": {
+      "name": "Star-Circle Druid",
+      "offers": [],
+      "gate": { "network": "star_circles", "open_s": 30.0 }
+    },
     "innkeeper": {
       "name": "Innkeeper",
       "offers": [

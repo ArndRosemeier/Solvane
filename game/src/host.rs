@@ -89,7 +89,7 @@ pub use life::{Life, LifeLook, Spot};
 pub use net::{follow, AvatarNet, Born, MobNet, NetTick, Publisher, Seen, WorldSnap};
 pub use patrol::PatrolWalk;
 pub use portal::{
-    gate_node_id, DoorEnd, DoorLook, Doorway, TravelNode, ATTUNE_M, DOOR_AHEAD_M, GATE_HERE_M,
+    gate_node_id, DoorEnd, DoorLook, Doorway, Passage, TravelNode, ATTUNE_M, DOOR_AHEAD_M, GATE_HERE_M,
     HERE_M,
 };
 pub use quests::{interaction_distance, quest_places, QuestPlace, TALK_M};
@@ -902,11 +902,8 @@ pub struct Host {
     loot_seed: u64,
     /// Multiplies every XP gain (1; a test knob, `SOLVANE_XP_RATE`).
     xp_rate: f32,
-    /// Way-Spires and Star-Circles of the map.
-    nodes: Vec<TravelNode>,
-    /// Doorways open now, and the next one's id.
-    doorways: Vec<Doorway>,
-    next_doorway: u32,
+    /// Mutate only via the host_portal registration, expiry and replication handlers.
+    portals: portal::Registry,
     /// A co-op guest's copy of the host's world: it never ticks and takes
     /// every unit's state from the host (`host_net.rs`).
     mirror: bool,
@@ -1000,9 +997,7 @@ impl Host {
             seed: 0x0501_7A4E,
             loot_seed: 0x0501_7A4E,
             xp_rate: 1.0,
-            nodes: Vec::new(),
-            doorways: Vec::new(),
-            next_doorway: 1,
+            portals: portal::Registry::default(),
             mirror: false,
             departed: BTreeMap::new(),
             net_events: None,
@@ -1697,6 +1692,11 @@ impl Host {
             Intent::AbandonQuest(quest) => self.abandon_quest(who, &quest),
             Intent::Trade(op) => self.trade(who, op),
             Intent::Service(op) => self.serve(who, op),
+            Intent::OpenPassage { person, to, price } => {
+                if let Err(why) = self.open_passage(who, &person, &to, price) {
+                    self.emit(Event::ServiceRefused { who, why });
+                }
+            }
             Intent::Exchange(op) => self.exchange_op(who, op),
             Intent::Item(op) => {
                 if items::player_may(&op) {
@@ -3702,7 +3702,7 @@ mod tests {
             door_yaw: 180.0,
             broken: false,
         };
-        h.set_travel_nodes(vec![spire]);
+        h.set_travel_nodes(vec![spire]).unwrap();
         let me = h
             .join_as(
                 "Ava",

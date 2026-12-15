@@ -1649,7 +1649,7 @@ fn enter_text(name: &str) -> String {
 /// `SOLVANE_START`, or a new character's home town (`starts.json`). `None`
 /// for a saved character (it stands where it was) and a guest.
 fn start_town_hint(
-    area: &Area,
+    here: &str,
     starts: &Starts,
     character: Option<&CharacterSave>,
     joining: bool,
@@ -1664,7 +1664,6 @@ fn start_town_hint(
         return None;
     }
     let c = character?;
-    let here = area.map.continent.as_deref().unwrap_or("veridia");
     if c.place.as_ref().is_some_and(|p| p.map == here) {
         return None;
     }
@@ -1770,12 +1769,8 @@ fn prepare_play(
     let joining = matches!(coop, Coop::Join(_)) || guest_demo;
     let area = land::game_area()?;
     // The continent the patch is set into (world plan W1): the land beyond it.
-    let continent_id = area
-        .map
-        .continent
-        .as_deref()
-        .unwrap_or("veridia")
-        .to_lowercase();
+    let map_id = land::patch_continent(&area)?.to_owned();
+    let continent_id = map_id.to_lowercase();
     // The land the game plays on: the patch set into its continent, the
     // dungeons carved into it (data/dungeons: the Gnollcrag Warrens).
     let base_continent = land::game_continent(&root().join("../data"), area.clone(), 8.0)?;
@@ -1797,10 +1792,12 @@ fn prepare_play(
     humanoid_spec.register(&mut looks);
     let encounters = EncountersFile::load(&root().join("../data/encounters.json")).map_err(bad)?;
     let mut camps = encounters
-        .camps("suncoast_patch", rules, &looks)
+        .camps(&area.map.id, rules, &looks)
         .map_err(bad)?;
     use solvane_game::dungeon::{keep, thornwall, veyn};
-    camps.extend(encounters.camps(keep::SITE, rules, &looks).map_err(bad)?);
+    if continent_id == "veridia" && base_continent.map.places.iter().any(|p| p.id == keep::SITE) {
+        camps.extend(encounters.camps(keep::SITE, rules, &looks).map_err(bad)?);
+    }
     // Every dungeon's camps (encounters.json maps by dungeon id).
     for w in &base_continent.dungeons {
         camps.extend(encounters.dungeon_camps(w, rules, &looks).map_err(bad)?);
@@ -1851,7 +1848,7 @@ fn prepare_play(
     // city takes seconds (Valenport 8 s on the laptop).
     let map_towns = Arc::new(solvane_game::towns::MapTowns::new(continent.clone()));
     let starts = Starts::load(&root().join("../data"), &continent.map.id.to_lowercase()).map_err(bad)?;
-    if let Some(id) = start_town_hint(&area, &starts, character.as_ref(), joining) {
+    if let Some(id) = start_town_hint(&map_id, &starts, character.as_ref(), joining) {
         let towns = map_towns.clone();
         engine::parallel::spawn_background("start town plan", move || {
             towns.plan_of(&id);
@@ -1910,7 +1907,7 @@ fn prepare_play(
         rules,
         &portal_looks,
         |x, z| continent.height(x, z),
-    ));
+    )).map_err(bad)?;
     let mut doorways = Portals::load(portal_looks, &root().join("assets/fx"))?;
     // The dungeons' mouths: doorways that stand for good.
     for w in &continent.dungeons {
@@ -2215,13 +2212,7 @@ fn prepare_play(
     let sky_speed = SkyClock::speed_from(setting("SOLVANE_CLOCK").as_deref()).map_err(bad)?;
     // M4: the world's named people and their quests (host), standing at their
     // posts in their towns (townsfolk.rs), talking and the journal (quest_ui.rs).
-    let world_dir = root().join("../data/world").join(
-        area.map
-            .continent
-            .as_deref()
-            .unwrap_or("veridia")
-            .to_lowercase(),
-    );
+    let world_dir = root().join("../data/world").join(&continent_id);
     let mut weather_file =
         solvane_game::weather::WeatherFile::load(&world_dir.join("weather.json")).map_err(bad)?;
     weather_file
@@ -2231,6 +2222,7 @@ fn prepare_play(
     let mut weather_sys = solvane_game::weather::WeatherSystem::new(weather_file, weather_override);
     let quest_book = Arc::new(QuestBook::load(world_dir.join("quests.json"), rules).map_err(bad)?);
     host.set_quests(quest_book.clone());
+    host.validate_passages().map_err(bad)?;
     host.set_quest_places(solvane_game::host::quest_places(&continent.map, &quest_book).map_err(bad)?);
     // Every town's market: its region's level band, and whether it is a capital.
     host.set_markets(
@@ -2295,7 +2287,6 @@ fn prepare_play(
         .ok_or_else(|| bad("the map has no start"))?;
     // Where characters are put down (gate.rs): a new character's home town
     // (starts.json) and the GM gate's destinations (destinations.json).
-    let continent_id = continent.map.id.to_lowercase();
     let spots = Arc::new(
         solvane_game::gate::Land::new(continent.clone(), map_towns.clone(), &encounters)
             .with_camps(camp_floors.iter().map(|(id, at, y)| (id.as_str(), *at, *y))),
@@ -2509,7 +2500,7 @@ fn prepare_play(
     // one stands where it was, and SOLVANE_START and SOLVANE_WILD put the
     // start elsewhere for development. (A guest arrives in the host's world.)
     let new_here = character.as_ref().is_some_and(|c| {
-        let here = area.map.continent.as_deref().unwrap_or("veridia");
+        let here = map_id.as_str();
         !c.place.as_ref().is_some_and(|p| p.map == here)
     });
     let mut start_pitch = -9.;
@@ -2571,12 +2562,6 @@ fn prepare_play(
     );
     // A saved character stands where it was (on this map), else at the start.
     let saves = SaveDir::new(default_save_root(), rules);
-    // The whole continent is one walkable map: a place on it is a place in Veridia.
-    let map_id = area
-        .map
-        .continent
-        .clone()
-        .unwrap_or_else(|| "veridia".into());
     let world_save = match &character {
         Some(_) if !joining => saves
             .load_world(front::WORLD, version())
@@ -2958,6 +2943,8 @@ fn prepare_play(
     // Co-op (alpha M6): the session, and for the co-op demos a peer in this process.
     let mut relay = net::Relay::new();
     let make = {
+        let map_nodes = host.travel_nodes().to_vec();
+        let people = quest_book.clone();
         let keep_rules = keep_rules.clone();
         let veyn_rules = veyn_rules.clone();
         let thornwall_rules = thornwall_rules.clone();
@@ -2981,6 +2968,9 @@ fn prepare_play(
                 me,
             )
             .and_then(|mut h| {
+                // A guest quotes the same desks from local data. Only the host accepts payment.
+                h.set_travel_nodes(map_nodes.clone())?;
+                h.set_quests(people.clone());
                 keep_rules.install(&mut h)?;
                 veyn_rules.install(&mut h)?;
                 thornwall_rules.install(&mut h)?;
@@ -3234,7 +3224,8 @@ fn prepare_play(
         veyn_rules.install(&mut h).map_err(bad)?;
         thornwall_rules.install(&mut h).map_err(bad)?;
         delve_rules.install(&mut h).map_err(bad)?;
-        h.set_travel_nodes(host.travel_nodes().to_vec());
+        h.set_travel_nodes(host.travel_nodes().to_vec()).map_err(bad)?;
+        h.set_quests(quest_book.clone());
         solvane_game::camps::spawn(
             &mut h,
             camps,
@@ -5981,7 +5972,7 @@ fn prepare_play(
             let people: Vec<MapPerson> = (folk.givers().iter())
                 .filter(|g| (g.feet.x - feet.x).hypot(g.feet.z - feet.z) < 520.0)
                 .filter(|g| floor.as_ref().is_none_or(|f| f.shows(g.feet.to_array())))
-                .filter_map(|g| MapPerson::new(&quest_book, &g.id, [g.feet.x, g.feet.z], my_hall))
+                .filter_map(|g| MapPerson::new(rules, &quest_book, &g.id, [g.feet.x, g.feet.z], my_hall))
                 .collect();
             let player = host.player(who);
             let (hour, day) = SkyClock::sky_of(&rules.world, clock_s);
@@ -6490,7 +6481,7 @@ fn prepare_play(
                     combat_hud.say(why, view::Tone::Quiet.style());
                 }
                 Ok(desk) => {
-                    world.report("service offers", desk.offers.len());
+                    world.report("service offers", desk.offers.len() + desk.passages.len());
                     let sheet = host.player(who).map(|p| host.fight().unit(p.unit).sheet().clone());
                     if let Some(i) = service_ui.draw(frame, &desk, sheet.as_ref()) {
                         session.act(&mut host, who, i);

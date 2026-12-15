@@ -723,6 +723,13 @@ pub fn game_area() -> EngineResult<Arc<Area>> {
         .map_err(|e| EngineError::InvalidValue(e.to_string()))
 }
 
+/// Keep the spelling used by saves. The directory uses its lower-case form.
+pub fn patch_continent(area: &Area) -> EngineResult<&str> {
+    area.map.continent.as_deref().ok_or_else(|| {
+        EngineError::InvalidValue(format!("{}: missing continent", area.map.id))
+    })
+}
+
 /// The land the game plays on, built the one way the game builds it: the
 /// patch ([`game_area`]) set into its continent (with its region recipes)
 /// at `cell_m`, and the dungeons carved into it. Tests that place things on
@@ -730,12 +737,7 @@ pub fn game_area() -> EngineResult<Arc<Area>> {
 pub fn game_continent(data: &Path, area: Arc<Area>, cell_m: f32) -> EngineResult<Continent> {
     // The map names it for the HUD ("Veridia"); its folder is lower case
     // (Linux file names are case-sensitive).
-    let id = area
-        .map
-        .continent
-        .as_deref()
-        .ok_or_else(|| EngineError::InvalidValue(format!("{}: missing continent", area.map.id)))?
-        .to_lowercase();
+    let id = patch_continent(&area)?.to_lowercase();
     let land = continent(data, &id, Some(area), cell_m)?;
     let mut warrens = Warren::for_continent(data, &land)
         .map_err(|e| EngineError::InvalidValue(e.to_string()))?;

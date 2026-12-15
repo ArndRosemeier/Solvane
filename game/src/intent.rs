@@ -114,6 +114,8 @@ pub enum Intent {
     Interact(String),
     /// Base centre of an ordinary swinging door. No lock or fixture authority.
     OpenDoor([f32; 3]),
+    /// Buy one public opening. Price only guards against a changed quote.
+    OpenPassage { person: String, to: String, price: u64 },
 }
 
 /// The cheat menu's switches and deeds (Ctrl+Shift+F12, `game/src/cheat_ui.rs`).

@@ -1261,7 +1261,7 @@ impl Host {
 
     // Tinctures and handles both require a clear path, including through bars
     // that admit light but keep hands out.
-    fn fixture_clear(&self, feet: Pos, at: Pos) -> bool {
+    pub(super) fn fixture_clear(&self, feet: Pos, at: Pos) -> bool {
         !self.mechanisms.closed.blocks(eye(feet), eye(at)) && self.mechanisms.space.sees(feet, at)
     }
 
