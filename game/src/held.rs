@@ -260,8 +260,28 @@ impl Held {
     }
 
     /// Puts what the player wears in the hands of `body` (built from `model`), and takes away what
-    /// it no longer wears. Cheap when nothing changed.
+    /// it no longer wears. Cheap when nothing changed. While a veil (invisibility, hiding: the
+    /// `aura_veil*` effects) hides the body, what it holds goes unseen with it.
     pub fn sync(
+        &mut self,
+        world: &mut World,
+        body: EntityId,
+        model: &AnimatedModel,
+        host: &Host,
+        player: &Avatar,
+        holds: Option<&StyleHolds>,
+    ) -> EngineResult<()> {
+        self.sync_parts(world, body, model, host, player, holds)?;
+        let veiled = world.body_fx().veils(body);
+        for p in self.shown.iter().flat_map(|(_, _, parts)| parts) {
+            if world.is_unseen(*p) != veiled {
+                world.set_unseen(*p, veiled)?;
+            }
+        }
+        Ok(())
+    }
+
+    fn sync_parts(
         &mut self,
         world: &mut World,
         body: EntityId,

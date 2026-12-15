@@ -94,6 +94,9 @@ pub struct HudOut {
     /// A companion's orders button (or a right click on its frame): open
     /// or close its panel.
     pub companion: Option<UnitId>,
+    /// One of the player's own buffs was clicked: end it (an index into
+    /// the view's `buffs`).
+    pub cancel_buff: Option<usize>,
 }
 
 /// A gold reticle for missing art. A missing face says nothing about species.
@@ -873,12 +876,43 @@ impl CombatHud {
             })
             .collect();
         if !buffs.is_empty() {
-            ui.buffs(
+            let hit = ui.buffs_hit(
                 "buffs",
                 ui.at(Anchor::TopRight, vec2(250.0, 52.0)),
                 72.0,
                 &buffs,
             );
+            // A click ends one's own buff (invisibility before a pull, a
+            // song); a foe's debuff stays. The tooltip says which.
+            out.cancel_buff = hit.clicked.filter(|i| v.buffs[*i].good);
+            if let Some(i) = hit.hovered {
+                let b = &v.buffs[i];
+                let left = b.left.map_or_else(
+                    || "Lasts while it holds".to_string(),
+                    |s| {
+                        if s > 60.0 {
+                            format!("{} min left", (s / 60.0).ceil())
+                        } else {
+                            format!("{} s left", s.ceil())
+                        }
+                    },
+                );
+                let how = if b.good {
+                    "Click to end it"
+                } else {
+                    "From a foe"
+                };
+                ui.tooltip(
+                    ("buff-tip", i),
+                    hit.hovered_at + vec2(-120.0, 44.0),
+                    &Tooltip {
+                        title: &b.name,
+                        title_color: None,
+                        lines: &[(&left, "quiet"), (how, "quiet")],
+                        width: 220.0,
+                    },
+                );
+            }
         }
 
         // The ability arc and the cast bar on it.

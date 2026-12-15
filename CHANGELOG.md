@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.485 (2026-12-15)
+
+- Invisibility now shows: your body turns to glass that bends what is behind it, with a faint shimmer at its edges, and the weapon in your hand vanishes with it (Engine 0.349 veil). You and your party see it; mobs still do not. Hiding and stealth turn the body to a dark shimmer, camouflage to a green one, and Shroud of the Grave and Hallowed Veil give a pale grave-light rim.
+- Click one of your own buffs to end it (its tooltip says so). A foe's debuff stays. New test run `SOLVANE_DEMO=veil`.
+
 ## 0.484 (2026-12-15)
 
 - New goblins start in Cinderwick on the Outer Isle. Follow the disputed salvage claim from the market to the beach, hunt the Brass Quays or explore Boiler Sink and the Lost Assay.

@@ -72,6 +72,9 @@ pub enum Intent {
     Cheat(Cheat),
     /// Stop the cast in progress.
     StopCast,
+    /// End one of one's own buffs (a click on its icon): a status id. A
+    /// foe's debuff stays.
+    CancelBuff(String),
     /// Fallen: stop waiting at the body and get up at the bind point.
     Release,
     /// Take loot from a corpse (the mob's unit id): one thing, or all of it.

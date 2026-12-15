@@ -281,6 +281,8 @@ pub struct SlotView {
 #[derive(Clone, Debug, PartialEq)]
 pub struct BuffView {
     pub status: String,
+    /// What the player reads: the ability's name, else the status's.
+    pub name: String,
     /// The ability that puts it on (for its icon), if one of the player's.
     pub ability: Option<String>,
     pub left: Option<f32>,
@@ -477,11 +479,11 @@ pub fn combat(host: &Host, who: PlayerId) -> Option<CombatView> {
             let ability = sheet
                 .abilities
                 .iter()
-                .find(|a| a.effects.statuses.iter().any(|s| s.id == def.id))
-                .map(|a| a.id.clone());
+                .find(|a| a.effects.statuses.iter().any(|s| s.id == def.id));
             BuffView {
                 status: def.id.clone(),
-                ability,
+                name: ability.map_or_else(|| status_name(&def.id), |a| a.name.clone()),
+                ability: ability.map(|a| a.id.clone()),
                 left: left.is_finite().then_some(left.max(0.0)),
                 total: def.duration,
                 good: f.unit(src).side() == me.side(),

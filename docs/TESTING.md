@@ -52,6 +52,7 @@ intent when what you want changes, not every frame.
 | `AutoAttack(bool)` | Swing at the target whenever in reach. |
 | `UseAbility(id)` | Use an ability of the kit on the current target (`data/` ability ids). |
 | `StopCast` | Stop the cast in progress. |
+| `CancelBuff(status)` | End one of one's own buffs, as a click on its icon does (a foe's debuff stays). |
 | `Loot { corpse, index }` | Take one thing (or all, `None`) from a corpse. |
 | `Hail { person }`, `Ask { person, keyword }`, `AcceptQuest(id)`, `AbandonQuest(id)` | Talk and quests (`quests.json` ids). |
 | `Trade(TradeOp)`, `Exchange(ExchangeOp)`, `Item(ItemOp)` | Vendors, player trades, inventory. |
@@ -124,6 +125,7 @@ level 10 (`Kit::default()`), muted, on default settings, keeping no options or s
 | `coop-guest` | This window is the guest; a host without a screen runs in the same process. | `coop.rs` |
 | `front` | The front end scripted: create a character (`SOLVANE_FRONT_PEOPLE`, default `orc`; `SOLVANE_FRONT_CLASS`, default `shaman`), enter, save. `SOLVANE_FRONT_SHOT=human,elf:athletic,dwarf:broad` shows each for three seconds. A people alone opens the portrait. Append a build name to show the full figure with the Body panel. Choices are `natural`, `lean`, `athletic`, `broad` and `curved`. A disposition opens Persona. Use `SOLVANE_FRONT_SHOT=human:mischievous,human:warm:laugh,human:stern:anger` to see the same portrait change its resting expression and play two temporary gestures. Use the button labels, case insensitive. `SOLVANE_FRONT_OVERVIEW=<class>[:<level>[:<ability>[:pet]]]` opens the class overview instead of beginning (`necromancer:20:animate_bone_servant:pet` shows the pet window over it). | `front.rs` |
 | `menu` | The `front` demo, then Save and quit to menu after the save: the play is dropped, the world reset (`World::reset`) and the title room made again in the same process; The first play leaves at 30 s; Continue at 12 s in the title room enters with the same character again. Checks: the world is empty after the reset, and both plays' front checks. Reports `menu_trips` (1), `plays_entered` (2), `census_play1`/`census_play2` (25 s after entering) and `census_menu1` (title room, 8 s after the return); `front_save_diff` names the fields when the save check fails. Needs `SOLVANE_SAVES` pointing at a scratch folder and enough frames for two loads. | `main.rs` (`ToMenu`) |
+| `veil` | A level 14 wizard casts Invisibility: the body turns to bending glass (`aura_veil`) and the weapon in hand goes unseen; at 7 s the buff is ended as a click on its icon does (`Intent::CancelBuff`). Allow 780 frames. Checks `invisibility veils the body` and the three `a click on the buff ...` checks. | `veil_check.rs` |
 | `title` | The title screen: a plate picked at 8 s, New Character at 12 s. `SOLVANE_TITLE_PICK=continue`, `settings` or `none`. | `title.rs` |
 
 The module comment at the top of each `*_check.rs` has the exact verify command it was made for.

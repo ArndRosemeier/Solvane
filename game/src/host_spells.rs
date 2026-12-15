@@ -428,6 +428,21 @@ mod tests {
     }
 
     #[test]
+    fn a_click_on_the_buff_ends_invisibility() {
+        let mut h = host();
+        let me = h.join_as("Ava", Kit::new("wizard", "human", 14), [0.; 3], 0.).unwrap();
+        let unit = h.player(me).unwrap().unit;
+        cast(&mut h, me, "invisibility");
+        assert!(h.hidden(unit));
+        h.apply_intent(me, Intent::CancelBuff("invisibility".into()));
+        assert!(!h.hidden(unit), "seen again");
+        assert!(h.take_events().iter().any(|e| matches!(
+            &e.event,
+            Event::Fight(FightEvent::StatusOff { status, .. }) if status == "invisibility"
+        )));
+    }
+
+    #[test]
     fn gate_takes_the_caster_home_and_translocate_sends_a_friend() {
         let mut h = host();
         let wiz = h.join_as("Ava", Kit::new("wizard", "human", 20), [500., 0., 0.], 0.).unwrap();

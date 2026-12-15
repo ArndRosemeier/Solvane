@@ -2177,6 +2177,10 @@ fn prepare_play(
         setting("SOLVANE_DEMO").as_deref(),
     );
     let recovery_demo = recovery_check.is_some();
+    // SOLVANE_DEMO=veil: cast Invisibility, see the veil, end it by its buff (veil_check.rs).
+    let mut veil_check =
+        solvane_game::veil_check::VeilCheck::from_setting(setting("SOLVANE_DEMO").as_deref());
+    let veil_demo = veil_check.is_some();
     // SOLVANE_DEMO=swim: walk into deep water, swim, dive, come back (swim_check.rs).
     let mut swim_check =
         solvane_game::swim_check::SwimCheck::from_setting(setting("SOLVANE_DEMO").as_deref());
@@ -2600,6 +2604,9 @@ fn prepare_play(
             .map_err(bad)?,
         None if summon_demo => host.join_as("Lorenzo",
             summoning.as_ref().expect("summon demo").kit.clone(), feet0.to_array(), start.yaw_deg).map_err(bad)?,
+        None if veil_demo => host.join_as("Lorenzo",
+            solvane_game::host::Kit::new(solvane_game::veil_check::CLASS, "human", solvane_game::veil_check::LEVEL),
+            feet0.to_array(), start.yaw_deg).map_err(bad)?,
         None if spell_demo => host.join_as("Lorenzo",
             solvane_game::host::Kit::new("enchanter", "elf", 1), feet0.to_array(), start.yaw_deg).map_err(bad)?,
         None if portal_demo && !gate_demo => {
@@ -3846,6 +3853,7 @@ fn prepare_play(
                 && !climb_demo
                 && !death_demo
                 && !recovery_demo
+                && !veil_demo
             {
                 if let (Some(p), Some(v)) = (host.player(who).cloned(), view::combat(&host, who)) {
                     let at = v
@@ -5940,6 +5948,9 @@ fn prepare_play(
             if out.switch_bar {
                 bar_shown = (bar_shown + 1) % bars::BARS;
             }
+            if let Some(b) = out.cancel_buff.and_then(|i| v.buffs.get(i)) {
+                session.act(&mut host, who, Intent::CancelBuff(b.status.clone()));
+            }
             if out.auto_attack {
                 session.act(&mut host, who, Intent::AutoAttack(!v.auto_attack));
             }
@@ -6136,6 +6147,12 @@ fn prepare_play(
         if let Some(c) = death_check.as_mut() {
             for i in c.step(&mut host, who, feet, now) {
                 host.apply_intent(who, i);
+            }
+            c.check(world);
+        }
+        if let Some(c) = veil_check.as_mut() {
+            for i in c.step(world, &host, who, Some(me), now) {
+                session.act(&mut host, who, i);
             }
             c.check(world);
         }

@@ -88,6 +88,11 @@
   },
   "regeneration": "aura_holy",
   "tags": [
+    ["invisible", "aura_veil"],
+    ["stealth", "aura_veil_shadow"],
+    ["hidden", "aura_veil_shadow"],
+    ["camouflage", "aura_veil_leaf"],
+    ["invisible_undead", "aura_unseen_dead"],
     ["mez", "aura_mez"],
     ["stun", "aura_stun"],
     ["fear", "aura_dread"],

@@ -1,0 +1,7 @@
+{
+  "name": "aura veil leaf",
+  "layers": [
+    {"phase": "impact", "at": "target", "kind": "particles", "burst": 10, "silhouette": "leaf", "additive": false, "color": "#8fb86c", "end_color": "#5d7d43", "alpha": [0.85, 0.0], "spread": [0.32, 0.8, 0.32], "velocity": [0, 0.35, 0], "jitter": [0.18, 0.2, 0.18], "turbulence": 0.3, "size": 0.05, "lifetime": 1.1, "glow": 0.0, "size_over_life": "fade_in_out", "spin": 0.8},
+    {"phase": "status", "at": "target", "fade_in": 0.9, "fade_out": 0.6, "kind": "body", "look": "veil", "color": "#a7d38a", "amount": [1.0, 1.0], "glow": 0.28}
+  ]
+}
