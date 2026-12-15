@@ -6,20 +6,15 @@ dependencies installed. Pass --source-ref for a fresh, unmodified export.
 """
 import argparse
 from pathlib import Path
-import subprocess
 import sys
-import tempfile
 
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools/hair'))
-from build import Writer, load_glb, read_accessor
+from exports import Writer, load_export, read_accessor
 from atlas import png, smooth
-
-
-def unit(v):
-    return v / np.maximum(1e-10, np.linalg.norm(v, axis=-1, keepdims=True))
+from geometry import unit
 
 
 def enamel():
@@ -60,7 +55,7 @@ def sculpt(side, seat, scale):
 
 
 def bake(src, body):
-    doc, data = load_glb(src)
+    doc, data = src
     mesh = doc['meshes'][0]
     prim = mesh['primitives'][-1]
 
@@ -145,13 +140,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--source-ref', default='4e9e6f5a0a01ae11e4929dd5a8bf828e611ba444')
     args = parser.parse_args()
-    with tempfile.TemporaryDirectory() as temp:
-        for body in 'mf':
-            path = Path(f'assets/metahuman/peoples/orc-{body}/character.glb')
-            src = Path(temp) / 'source.glb'
-            src.write_bytes(subprocess.check_output(
-                ['git', 'show', f'{args.source_ref}:{path.as_posix()}'], cwd=ROOT))
-            (ROOT / path).write_bytes(bake(src, body))
+    for body in 'mf':
+        path = ROOT / f'assets/metahuman/peoples/orc-{body}/character.glb'
+        path.write_bytes(bake(load_export(args.source_ref, path), body))
 
 
 if __name__ == '__main__':

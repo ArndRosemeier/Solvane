@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.454 (2026-12-15)
+
+- Sylvan leaves fold along their veins and move with their stems when the face changes. Bark now grows in irregular ridges along the hairline, temples and neck, leaving the central face clear.
+- The character editor lets you switch back to Sylvan leaves or a Drakeborn crest after trying another haircut.
+
 ## 0.453 (2026-12-15)
 
 - All ten peoples can choose any of the 27 haircuts on either body. The editor keeps local cuts first and fits the rest to the chosen head. Existing saves and town residents keep their hairstyle selections. Crests and leaves remain available on their original peoples.

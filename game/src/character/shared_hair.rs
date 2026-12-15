@@ -17,7 +17,15 @@ impl Base {
     /// Keep authored options first, including local leaves and crests. NPC
     /// rolls still draw from the original local list to keep seeded looks stable.
     pub fn creator_pieces(&self, kind: &str) -> Vec<&HairPiece> {
-        let mut choices: Vec<_> = self.pieces(kind).collect();
+        // A slot's authored default belongs in that slot even when Actors
+        // gives it its own kind (e.g. leaves). Keep the export order.
+        let default = self.look.default.get(kind);
+        let mut choices: Vec<_> = self
+            .look
+            .hair
+            .iter()
+            .filter(|piece| piece.kind == kind || default == Some(&piece.id))
+            .collect();
         if kind == "hair" {
             for piece in catalogue() {
                 if !choices.iter().any(|local| local.id == piece.id) {
@@ -158,6 +166,29 @@ mod tests {
     use super::*;
 
     #[test]
+    fn native_hair_can_be_reselected_after_switching_cuts() {
+        // Fast CI omits the large MetaHuman export. Exercise the same
+        // invariant against real exports in every_shared_cut_attaches_to_every_head.
+        let base = Base {
+            dir: Default::default(),
+            file: String::new(),
+            look: serde_json::from_str(
+                r#"{
+                "hair": [{"id":"leaves", "kind":"leaves", "file":"hair/leaves.glb"}],
+                "default": {"hair":"leaves"}
+            }"#,
+            )
+            .unwrap(),
+            portrait: crate::portrait::Portrait::for_people("sylvan").unwrap(),
+        };
+        let choices = base.creator_pieces("hair");
+        assert_eq!(choices[0].id, "leaves");
+        assert_eq!(choices.len(), catalogue().len() + 1);
+        assert!(base.creator_pieces("beard").is_empty());
+        assert_eq!(base.pieces("hair").count(), 0);
+    }
+
+    #[test]
     fn shared_catalogue_contains_only_unique_hair_assets() {
         let mut ids = std::collections::BTreeSet::new();
         for p in catalogue() {
@@ -178,6 +209,12 @@ mod tests {
         let mut heads = vec![];
         for (name, base) in &bases {
             let choices = base.creator_pieces("hair");
+            let native = &base.look.default["hair"];
+            assert_eq!(
+                choices.iter().filter(|p| &p.id == native).count(),
+                1,
+                "{name}"
+            );
             for cut in catalogue() {
                 assert_eq!(
                     choices.iter().filter(|h| h.id == cut.id).count(),
