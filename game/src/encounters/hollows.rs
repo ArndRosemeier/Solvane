@@ -418,7 +418,15 @@ mod tests {
                     let creature = rules.creature(id).unwrap();
                     assert!(creature.levels[0] <= 3 && creature.levels[1] >= 7);
                     for model in looks.models_of(id).unwrap() {
-                        if model.ends_with("_elemental") {
+                        // The old elemental art lives on as these mobs.
+                        if [
+                            "creature_earth_elemental",
+                            "creature_kiln_spark",
+                            "creature_meltwater_shade",
+                            "creature_vault_gale",
+                        ]
+                        .contains(&model.as_str())
+                        {
                             elements.insert(model);
                         }
                     }

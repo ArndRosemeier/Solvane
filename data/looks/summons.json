@@ -1,0 +1,47 @@
+{
+  "note": "How summons look (game/src/pets.rs, game/src/element_body.rs). `size` is how a summon grows with its caster's level: its scale at level 1 and at level 50, in a straight line between (and on past 50). `bodies` are the fire, air and water summons, made of their element: no legs and no clips; each rises out of its element on the ground and glides, and its spine, head and arms move by springs chasing a pose that never repeats (noise at unrelated rates), so no loop shows. Fire and air are Engine effect volumes, water is an Engine liquid shape. A creatures.json model names its body with `figure`. Heights are at caster level 1 (metres). Colours are sRGB. `heat` is the glow of fire or of eyes and cores (linear, bloom from about 1).",
+  "size": {
+    "level_1": 1.0,
+    "level_50": 2.0
+  },
+  "bodies": {
+    "fire": {
+      "element": "fire",
+      "height_m": 2.0,
+      "flame": [255, 184, 112],
+      "core": [255, 236, 190],
+      "core_heat": 30.0,
+      "heat": 11.0,
+      "smoke": [70, 62, 56],
+      "eyes": [255, 214, 110],
+      "eyes_heat": 40.0,
+      "light": [255, 150, 70],
+      "light_intensity": 4.0,
+      "light_range_m": 9.0,
+      "embers": [255, 170, 80]
+    },
+    "air": {
+      "element": "air",
+      "height_m": 2.4,
+      "cloud": [236, 241, 248],
+      "shade": [150, 160, 178],
+      "core": [130, 170, 255],
+      "core_heat": 10.0,
+      "dust": [120, 100, 76],
+      "eyes": [150, 205, 255],
+      "eyes_heat": 24.0,
+      "debris": [84, 66, 32]
+    },
+    "water": {
+      "element": "water",
+      "height_m": 2.0,
+      "water": [110, 196, 220],
+      "absorption": [0.9, 0.24, 0.16],
+      "foam": 0.8,
+      "spray": [228, 240, 246],
+      "eyes": [150, 245, 255],
+      "eyes_heat": 80.0,
+      "drops": [200, 230, 240]
+    }
+  }
+}

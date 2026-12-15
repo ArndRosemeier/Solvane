@@ -2,9 +2,10 @@
 //! A lost summon finishes its death clip without occupying a playable seat.
 use super::*;
 
+use solvane_game::element_body::{Drive, ElementBody, Summons, FALL_S};
+
 /// Mutate only via Pets::draw, including replacement and death cleanup.
-#[derive(Default)]
-pub(super) struct Pets(BTreeMap<UnitId, PetBody>);
+pub(super) struct Pets(BTreeMap<UnitId, PetBody>, Summons);
 
 struct PetBody {
     entity: EntityId,
@@ -18,6 +19,15 @@ struct PetBody {
     speed: f32,
     fading: Option<f32>,
     fx: solvane_game::fx_bodies::FxBody,
+    /// A body made of its element (model `figure`): drawn by code, no clips;
+    /// its entity is a bare pivot that carries the label.
+    figure: Option<(String, ElementBody)>,
+    /// Seconds since its strike began, while one plays (element bodies).
+    strike_age: Option<f32>,
+    /// Grows with the caster's level (`summons.json` `size`).
+    size: f32,
+    /// Its height at that size (labels, numbers).
+    height_m: f32,
     /// The name over it ("Ava · Earth Elemental L6"): set again when the
     /// pet levels with its caster.
     label: String,
@@ -37,6 +47,35 @@ fn pet_label(world: &mut World, entity: EntityId, text: &str, height_m: f32) -> 
 }
 
 impl Pets {
+    /// Reads `data/looks/summons.json` (at startup, never while playing).
+    pub fn load(path: &std::path::Path) -> EngineResult<Self> {
+        Ok(Self(BTreeMap::new(), Summons::load(path)?))
+    }
+
+    /// What the pet's body is doing ("idle", "walk", "run", "attack",
+    /// "death"): its clip state, or for a body of its element the same
+    /// words from its motion.
+    pub fn state(&self, world: &World, id: UnitId) -> Option<String> {
+        let b = self.0.get(&id)?;
+        if b.figure.is_none() {
+            return world.anim_state(b.entity).map(str::to_owned);
+        }
+        Some(
+            if b.fading.is_some() {
+                "death"
+            } else if b.strike_age.is_some() {
+                "attack"
+            } else if b.speed > 2.0 * b.size {
+                "run"
+            } else if b.speed > 0.25 {
+                "walk"
+            } else {
+                "idle"
+            }
+            .into(),
+        )
+    }
+
     pub fn model(&self, unit: UnitId) -> Option<&str> {
         self.0.get(&unit).map(|body| body.model.as_str())
     }
@@ -63,6 +102,10 @@ impl Pets {
                 body.fading = Some(0.);
             } else if let Some(left) = &mut body.fading {
                 *left -= dt;
+            } else if body.figure.is_some() {
+                // A body of its element falls apart (ElementBody::update).
+                world.remove_label(body.entity);
+                body.fading = Some(FALL_S);
             } else {
                 world.remove_label(body.entity);
                 world.set_anim_value(body.entity, "speed", 0.)?;
@@ -78,6 +121,9 @@ impl Pets {
         self.0.retain(|_, b| {
             if b.fading.is_some_and(|t| t <= 0.) {
                 b.fx.remove(world);
+                if let Some((_, body)) = &mut b.figure {
+                    body.remove(world);
+                }
                 world.despawn(b.entity);
                 return false;
             }
@@ -92,23 +138,34 @@ impl Pets {
             let Some(kind) = pet.pet_kind() else { continue };
             let model = &models.looks.models_of(kind).map_err(bad)?[0];
             let cm = &models.models[model];
+            let size = self.1.size.at(pet.sheet().level);
+            let figure = models.looks.models[model].figure.clone();
+            let height_m = match &figure {
+                Some(f) => self.1.bodies[f].height_m,
+                None => cm.height_m,
+            } * size;
             let [x, y, z] = pet.pos();
-            let at = Vec3::new(x, towns.body_y([x, y, z], cm.height_m), z);
+            let at = Vec3::new(x, towns.body_y([x, y, z], height_m), z);
             let place = |feet: Vec3, yaw| {
                 Place::new(feet.x, feet.y, feet.z)
                     .with_yaw_deg(yaw)
-                    .with_scale(cm.scale)
+                    .with_scale(cm.scale * size)
             };
             let entry = self.0.entry(id);
             let b = match entry {
                 std::collections::btree_map::Entry::Occupied(e) => e.into_mut(),
                 std::collections::btree_map::Entry::Vacant(e) => {
-                    let entity =
-                        world.spawn_animated_shared(cm.model.clone(), place(at, owner.yaw_deg))?;
-                    world.set_anim_graph(entity, models.graph(model))?;
+                    let entity = if figure.is_some() {
+                        world.spawn_pivot(place(at, owner.yaw_deg))
+                    } else {
+                        let e = world
+                            .spawn_animated_shared(cm.model.clone(), place(at, owner.yaw_deg))?;
+                        world.set_anim_graph(e, models.graph(model))?;
+                        e
+                    };
                     let name = &pet.sheet().name;
                     let label = format!("{} · {name}", owner.name);
-                    pet_label(world, entity, &label, cm.height_m)?;
+                    pet_label(world, entity, &label, height_m)?;
                     if owner.unit == me {
                         arrival = Some(format!("{name} answers your call."));
                     }
@@ -124,6 +181,10 @@ impl Pets {
                         speed: 0.,
                         fading: None,
                         fx: Default::default(),
+                        figure: figure.map(|f| (f, ElementBody::default())),
+                        strike_age: None,
+                        size,
+                        height_m,
                         label,
                         dismissed: false,
                     })
@@ -131,9 +192,11 @@ impl Pets {
             };
             // A pet levels with its caster: its name carries the level.
             let label = format!("{} · {}", owner.name, pet.sheet().name);
-            if b.label != label {
-                pet_label(world, b.entity, &label, cm.height_m)?;
+            if b.label != label || b.size != size {
+                pet_label(world, b.entity, &label, height_m)?;
                 b.label = label;
+                b.size = size;
+                b.height_m = height_m;
             }
             // Interpolate the host's twenty ticks per second between frames.
             let delta = at - b.feet;
@@ -161,10 +224,37 @@ impl Pets {
             // The final interpolated step must not cancel an attack the
             // host already committed. Let movement take over after contact.
             b.strike_left = (b.strike_left - dt).max(0.);
-            let speed = if b.strike_left > 0. { 0. } else { b.speed };
-            world.set_anim_value(b.entity, "speed", speed)?;
+            if b.figure.is_none() {
+                // A bigger body takes longer strides for the same speed.
+                let speed = if b.strike_left > 0. {
+                    0.
+                } else {
+                    b.speed / size
+                };
+                world.set_anim_value(b.entity, "speed", speed)?;
+            }
         }
         for (&id, b) in &mut self.0 {
+            if let Some((figure, body)) = &mut b.figure {
+                let strike_s = b.strike_age.map(|age| age + dt);
+                b.strike_age = strike_s.filter(|&age| age < b.hit_s * 2.2);
+                body.update(
+                    world,
+                    &self.1.bodies[figure.as_str()],
+                    &Drive {
+                        feet: b.feet,
+                        yaw_deg: b.yaw,
+                        size: b.size,
+                        alive: b.fading.is_none(),
+                        strike_s: b.strike_age,
+                        hit_s: b.hit_s,
+                        time: host.time_s(),
+                        dt,
+                        seed: id as u32,
+                    },
+                )?;
+                continue;
+            }
             let look = &models.looks.models[&b.model];
             b.fx.update(
                 world,
@@ -172,7 +262,7 @@ impl Pets {
                 models.looks.volumes_of(&b.kind, &b.model),
                 b.feet,
                 b.yaw,
-                look.scale,
+                look.scale * b.size,
                 b.fading.is_none(),
                 host.time_s(),
                 dt,
@@ -192,6 +282,10 @@ impl Pets {
     pub fn attack(&mut self, world: &mut World, id: UnitId) -> EngineResult<()> {
         if let Some(b) = self.0.get_mut(&id).filter(|b| b.fading.is_none()) {
             b.strike_left = b.hit_s;
+            if b.figure.is_some() {
+                b.strike_age = Some(0.);
+                return Ok(());
+            }
             world.set_anim_value(b.entity, "speed", 0.)?;
             world.anim_trigger(b.entity, "attack")?;
         }
@@ -215,7 +309,7 @@ impl Pets {
                 Body {
                     entity: b.entity,
                     alive: true,
-                    height_m: cm.height_m,
+                    height_m: b.height_m,
                 },
             );
         }
@@ -426,7 +520,8 @@ impl SummonDemo {
         let fight = host.fight();
         let pet = fight.pet_of(owner);
         let body = pet.and_then(|id| pets.0.get(&id));
-        if let Some(state) = body.and_then(|b| world.anim_state(b.entity)) {
+        if let Some(state) = pet.and_then(|id| pets.state(world, id)) {
+            let state = state.as_str();
             if state == "attack" {
                 let elapsed = t - *self.swing_started.get_or_insert(t);
                 if body.is_some_and(|b| elapsed >= b.hit_s) {

@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.431 (2026-12-15)
+
+- The magician's fire, air and water elementals are now bodies of their element, not rigged statues with walk clips: fire is roaring flame with a dark face, burning eyes, tongues licking up and burning ground under it; water is clear aqua with a curling wave crest, streams pouring off its arms and a churning white pool; wind is a twisted funnel of wind streaks, whirling leaves and dust and lightning in its chest. Their motion is code (springs chasing noise at unrelated rates), so no loop ever shows. Every summon, earth too, grows with its caster's level, about twice the size at 50 (`data/looks/summons.json`). The old elemental models live on as plain mobs: kiln spark, meltwater shade and vault gale. Calibration scene `calibration/elementals` with paint-over targets (#480).
+
 ## 0.430 (2026-12-15)
 
 - Explore Thornwall Estate, a haunted walled garden ruin for levels 12 to 20, west of the Wayfarer's Rest (#481). Built for one party or a solo player. Red-Briar highwaymen hold the stable yard and Captain Rook the coach house. Wraiths, skeletons and a banshee haunt the upper court, graves and chapel. Find two new Wonders, the Singing Fountain and the Orangery at Dusk. New AssetGenerator props: urns, headstones, crosses, the fountain and the orangery. Humanoid bosses now wear their faction's looks. Uses Engine 0.334, which sets masonry mortar behind the stones so walls stop showing dark with pale flecks.
