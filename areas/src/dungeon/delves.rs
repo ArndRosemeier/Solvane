@@ -789,12 +789,47 @@ pub fn build_single_attempt(
     attempt_seed: u64,
     attempt: u32,
 ) -> Result<Warren, WarrenError> {
-    match spec.archetype {
-        DelveArchetype::ShipBurial => ship::build(spec, ground, attempt_seed, attempt),
+    let mut warren = match spec.archetype {
+        // The ship's reliquary stands on deck boards, not on the carved floor.
+        DelveArchetype::ShipBurial => return ship::build(spec, ground, attempt_seed, attempt),
         DelveArchetype::Cistern => build_cistern(spec, ground, attempt_seed, attempt),
         DelveArchetype::BasaltSump => build_basalt_sump(spec, ground, attempt_seed, attempt),
         DelveArchetype::Reliquary => build_reliquary(spec, ground, attempt_seed, attempt),
+    }?;
+    settle_fixtures(&mut warren);
+    Ok(warren)
+}
+
+/// Free-standing fixtures (altars, chests, reliquaries) are laid out at a
+/// room's nominal floor height, but the carved floor is rough and usually a
+/// little lower: set each one down on the lowest point under its footprint
+/// so none hovers over the rock.
+fn settle_fixtures(warren: &mut Warren) {
+    const FOOT_M: f32 = 0.45;
+    const REACH_M: f32 = 0.6;
+    let Some(mut plan) = warren.delve.take() else {
+        return;
+    };
+    for fx in &mut plan.fixtures {
+        let free = matches!(
+            fx.kind,
+            FixtureKind::Chest { .. }
+                | FixtureKind::Reliquary { .. }
+                | FixtureKind::KeySource { lever: None, .. }
+        );
+        if !free {
+            continue;
+        }
+        let [x, y, z] = fx.at;
+        let low = [(0., 0.), (FOOT_M, 0.), (-FOOT_M, 0.), (0., FOOT_M), (0., -FOOT_M)]
+            .iter()
+            .filter_map(|(dx, dz)| warren.floor_below([x + dx, y + 0.5, z + dz], 0.5 + REACH_M))
+            .fold(f32::INFINITY, f32::min);
+        if low.is_finite() && low < y {
+            fx.at[1] = low;
+        }
     }
+    warren.delve = Some(plan);
 }
 
 /// Project the room graph once, including the shared dry entrance ramp.

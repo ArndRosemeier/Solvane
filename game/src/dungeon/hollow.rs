@@ -142,13 +142,32 @@ fn wall_group(
     occupied: &[[f32; 3]],
 ) -> Option<(Vec<Dress>, [f32; 3])> {
     let (sin, cos) = yaw.to_radians().sin_cos();
+    // Back off from the wall a little at a time; where the wall is crowded
+    // (lights, crossings) the group keeps its old place further in.
+    let reach = wall_reach(w, id, [-sin, -cos]);
+    (0..4)
+        .filter_map(|k| reach.map(|r| r - k as f32 * 0.07))
+        .chain([0.69])
+        .find_map(|r| place_group(w, id, size, set, yaw, r, occupied))
+}
+
+fn place_group(
+    w: &Warren,
+    id: &str,
+    size: [f32; 3],
+    set: &[Dress],
+    yaw: f32,
+    reach: f32,
+    occupied: &[[f32; 3]],
+) -> Option<(Vec<Dress>, [f32; 3])> {
+    let (sin, cos) = yaw.to_radians().sin_cos();
     let mut group = Vec::new();
     let mut center = None;
     for d in set {
         let [u, v] = d.at;
         let point = [
-            -sin * 0.69 + (cos * u + sin * v) / size[0],
-            -cos * 0.69 + (cos * v - sin * u) / size[2],
+            -sin * reach + (cos * u + sin * v) / size[0],
+            -cos * reach + (cos * v - sin * u) / size[2],
         ];
         let ([x, y, z], _) = w.chamber_spot(id, point).ok()?;
         if w.open([x, y + 1., z]) < 0.2
@@ -168,6 +187,37 @@ fn wall_group(
         });
     }
     Some((group, center?))
+}
+
+/// How far out along `dir` (in the chamber's own unit radii) a group's
+/// back row stands: just clear of the actual cut rock, so things meant to
+/// lean on a wall don't stand alone in the middle of the floor.
+fn wall_reach(w: &Warren, id: &str, dir: [f32; 2]) -> Option<f32> {
+    const CLEAR_M: f32 = 0.7;
+    let (mid, size, yaw) = w.file().pieces.iter().find_map(|p| match &p.kind {
+        PieceKind::Chamber {
+            at, size, yaw_deg, ..
+        } if p.id == id => Some((*at, *size, *yaw_deg)),
+        _ => None,
+    })?;
+    // The probe height over the room's own floor: one floor search, then
+    // only the cheap carved-air test along the ray.
+    let ([_, floor, _], _) = w.chamber_spot(id, [0., 0.]).ok()?;
+    let (s, c) = yaw.to_radians().sin_cos();
+    let mut r = 1.3f32;
+    while r > 0.35 {
+        let (lx, lz) = (dir[0] * r * size[0], dir[1] * r * size[2]);
+        let p = [
+            mid[0] + lx * c + lz * s,
+            floor + 0.6,
+            mid[2] - lx * s + lz * c,
+        ];
+        if w.open(p) >= CLEAR_M {
+            return Some(r);
+        }
+        r -= 0.05;
+    }
+    None
 }
 
 pub(crate) fn in_route(w: &Warren, [x, y, z]: [f32; 3]) -> bool {

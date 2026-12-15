@@ -131,6 +131,9 @@ enum Action {
     },
 }
 
+/// The prompt at a shut barred return seen from the side without its lever.
+pub const BARRED_OUTSIDE: &str = "Barred: opened from the other side";
+
 /// Host-installed data. Clients send only the stable site/object id.
 pub struct Mechanism {
     id: String,
@@ -1399,7 +1402,10 @@ impl Host {
     }
 
     pub fn mechanism_hint(&self, who: PlayerId) -> Option<&str> {
-        let m = &self.mechanisms.by_id[self.near_mechanism(who)?];
+        let Some(id) = self.near_mechanism(who) else {
+            return self.barred_outside(who).then_some(BARRED_OUTSIDE);
+        };
+        let m = &self.mechanisms.by_id[id];
         Some(match &m.action {
             Action::Grate(_) => return None,
             Action::Raise(_, hint) => *hint,
@@ -1422,6 +1428,23 @@ impl Host {
                 }
             }
             Action::Cache { label, .. } => *label,
+        })
+    }
+
+    /// Standing at a shut barred return on the side without the lever: the
+    /// bars can't be worked from here, and the prompt says so instead of
+    /// leaving the player to guess (its lever stays out of reach).
+    fn barred_outside(&self, who: PlayerId) -> bool {
+        let Some(p) = self.players.get(&who) else {
+            return false;
+        };
+        self.mechanisms.by_id.values().any(|m| match &m.action {
+            Action::Raise(l, _) if !self.mechanism_open(&m.id) => {
+                let side = l.side(p.feet);
+                let d = interaction_distance(p.feet, l.at);
+                side < 0. && d <= super::LOOT_RANGE_M && self.mechanisms.space.sees(p.feet, l.at)
+            }
+            _ => false,
         })
     }
 
@@ -1646,6 +1669,7 @@ mod tests {
             "barrier blocks the straight walk"
         );
         assert_eq!(h.near_mechanism(outside), None);
+        assert_eq!(h.mechanism_hint(outside), Some(BARRED_OUTSIDE), "say why it won't open");
         h.apply_intent(outside, Intent::Interact(BAR.into()));
         assert!(!h.mechanism_open(BAR));
         assert_eq!(h.mechanism_hint(inside), Some("Pull lever"));
@@ -1657,6 +1681,7 @@ mod tests {
             "overhead masonry must not block a return"
         );
         assert_eq!(h.near_mechanism(inside), None);
+        assert_eq!(h.mechanism_hint(outside), None, "an open return needs no word");
         h.put_player(outside, [0.; 3], 0.);
         h.apply_intent(inside, Intent::Interact(BAR.into()));
         assert!(h.mechanism_open(BAR), "never close on the second player");

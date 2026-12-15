@@ -700,6 +700,11 @@ impl Warren {
         while r < width * 0.5 + 3.0 && self.open(probe(r)) > 0.25 {
             r += 0.2;
         }
+        // No wall on this side (the passage opens into a chamber here): a
+        // torch would stand alone in the open, so try the other side.
+        if self.open(probe(r)) > 0.25 {
+            return None;
+        }
         // Try the wall first, then move in just enough to clear rough rock.
         // Leave the middle of the passage free and never anchor across a drop.
         for inset in [0.35, 0.65, 0.95] {
