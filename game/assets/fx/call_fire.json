@@ -1,0 +1,24 @@
+{
+  "name": "Ignition",
+  "layers": [
+    {"phase": "cast", "at": "caster_hand", "kind": "volume", "look": "fire", "color": "#ffe6cc", "radius":
+      [0.065, 0.205], "heat": [2.3, 4.2], "flow_scale_m": 0.1, "density": 0.84, "turbulence": 1.18, "erosion":
+      0.65, "flow": [0, 0.58, 0], "fade_in": 0.24, "fade_out": 0.13},
+    {"phase": "cast", "at": "caster_hand", "kind": "volume", "look": "glow", "color": "#ffe6cc", "radius":
+      [0.042, 0.092], "heat": [0.82, 2.85], "flow_scale_m": 0.09, "flow": [0, -0.52, 0], "fade_in": 0.35,
+      "fade_out": 0.11},
+    {"phase": "cast", "at": "caster_hand", "kind": "volume", "look": "fire", "color": "#ffe6cc", "radius":
+      [0.034, 0.077], "heat": [2.3, 4.2], "flow_scale_m": 0.082, "density": 0.84, "flow": [0, 0.29, 0],
+      "taper": 0.17, "erosion": 0.61, "orbit": {"axis": "up", "radius": [0.4, 0.055], "turns": 1.52,
+      "advance": 0.25, "wake": 0.085}, "offset": [0, -0.14, 0], "fade_in": 0.27, "fade_out": 0.095},
+    {"phase": "cast", "at": "caster_hand", "kind": "volume", "look": "fire", "color": "#ffe6cc", "radius":
+      [0.034, 0.077], "heat": [2.3, 4.2], "flow_scale_m": 0.082, "density": 0.84, "flow": [0, 0.29, 0],
+      "taper": 0.17, "erosion": 0.61, "orbit": {"axis": "up", "radius": [0.4, 0.055], "turns": 1.52, "phase":
+      0.5, "advance": 0.25, "wake": 0.085}, "offset": [0, -0.14, 0], "fade_in": 0.27, "fade_out": 0.095},
+    {"phase": "cast", "at": "caster_hand", "kind": "particles", "silhouette": "cinder", "color": "#ffe6cc",
+      "end_color": "#ef4817", "size": 0.07, "lifetime": 0.45, "rate": 17, "trail": true, "glow": 1.5, "lit":
+      0.15, "additive": true, "spin": 4.2, "size_variation": 0.59, "size_over_life": "shrink", "velocity": [0,
+      0.22, 0], "jitter": [0.34, 0.31, 0.32], "orbit": {"axis": "up", "radius": [0.39, 0.05], "turns": 1.52,
+      "advance": 0.25}, "offset": [0, -0.14, 0]}
+  ]
+}

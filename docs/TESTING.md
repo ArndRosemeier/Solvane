@@ -121,7 +121,7 @@ level 10 (`Kit::default()`), muted, on default settings, keeping no options or s
 | `pet` | As `summon`, then walk, run, stop and engage a scout. Allow 930 frames. Add `SOLVANE_PET_CONTROLS=1` for the six pet orders during the same walk and fight. Verify `pet_stay`, `pet_follow`, `pet_attack`, `pet_passive`, `pet_aggressive` and `pet_defensive` in the report. Outside verify the demo exits 12 seconds after casting for a real-time `hitch.log` check. Check `pet_model`, `pet_states` and `pet_strike` in the report. Both demos accept `SOLVANE_PET` from `data/mobs.json` (`earth_elemental` by default, `fire_elemental`, `air_elemental`, `water_elemental`, `bone_servant`, `bone_vanguard`, `spirit_wolf`, `mirror_thrall`). | `pets.rs` |
 | `coop` | A friend joins from this same process and fights beside the player (in-memory relay, no server). | `coop.rs` |
 | `coop-guest` | This window is the guest; a host without a screen runs in the same process. | `coop.rs` |
-| `front` | The front end scripted: create a character (`SOLVANE_FRONT_PEOPLE`, default `orc`; `SOLVANE_FRONT_CLASS`, default `shaman`), enter, save. `SOLVANE_FRONT_SHOT=human,elf:athletic,dwarf:broad` shows each for three seconds. A people alone opens the portrait. Append a build name to show the full figure with the Body panel. Choices are `natural`, `lean`, `athletic`, `broad` and `curved`. `SOLVANE_FRONT_OVERVIEW=<class>[:<level>[:<ability>[:pet]]]` opens the class overview instead of beginning (`necromancer:20:animate_bone_servant:pet` shows the pet window over it). | `front.rs` |
+| `front` | The front end scripted: create a character (`SOLVANE_FRONT_PEOPLE`, default `orc`; `SOLVANE_FRONT_CLASS`, default `shaman`), enter, save. `SOLVANE_FRONT_SHOT=human,elf:athletic,dwarf:broad` shows each for three seconds. A people alone opens the portrait. Append a build name to show the full figure with the Body panel. Choices are `natural`, `lean`, `athletic`, `broad` and `curved`. A disposition opens Persona. Use `SOLVANE_FRONT_SHOT=human:mischievous,human:warm:laugh,human:stern:anger` to see the same portrait change its resting expression and play two temporary gestures. Use the button labels, case insensitive. `SOLVANE_FRONT_OVERVIEW=<class>[:<level>[:<ability>[:pet]]]` opens the class overview instead of beginning (`necromancer:20:animate_bone_servant:pet` shows the pet window over it). | `front.rs` |
 | `menu` | The `front` demo, then Save and quit to menu after the save: the play is dropped, the world reset (`World::reset`) and the title room made again in the same process; The first play leaves at 30 s; Continue at 12 s in the title room enters with the same character again. Checks: the world is empty after the reset, and both plays' front checks. Reports `menu_trips` (1), `plays_entered` (2), `census_play1`/`census_play2` (25 s after entering) and `census_menu1` (title room, 8 s after the return); `front_save_diff` names the fields when the save check fails. Needs `SOLVANE_SAVES` pointing at a scratch folder and enough frames for two loads. | `main.rs` (`ToMenu`) |
 | `title` | The title screen: a plate picked at 8 s, New Character at 12 s. `SOLVANE_TITLE_PICK=continue`, `settings` or `none`. | `title.rs` |
 
@@ -142,17 +142,18 @@ a Redjaw scout. Leave the start and character overrides unset.
   should match. Mesmerize shows the tear side-on, then Mind-Fracture shows it from behind the caster.
   Suggested shots at 60 Hz are 180, 288, 459, 468, 639, 649,
   657 and 671. Compare the same phase when retries differ.
-- For a visual inventory, add `SOLVANE_FX_REEL=1` and allow 6250 frames.
+- For a visual inventory, add `SOLVANE_FX_REEL=1`. Count the JSON files in
+  `game/assets/fx` as N and allow `660 + 180 × N` frames at 60 Hz.
   This plays loaded effects directly on the same pair without combat.
   Clips start at frame 120, then every 180 frames by filename with moments
   last. Capture a tick about 6 frames in, a sustained aura 60 frames in
   and a flight 51 to 56 frames in. The portal clips show the emitted
   effects only. Use the portal demo to see the actual doorway.
-- With the current 31 files the overlap begins around frame 5820. Compare
+- The overlap begins around frame `240 + 180 × N`. Compare
   the sign on both bodies while a ward and three psychic bolts at different
   powers overlap. Check `fx_reel_frames` for the exact sequence,
-  `fx_reel_started` for all 37 cues and `fx_reel_remaining` for zero.
-  Allow more frames when the library grows.
+  `fx_reel_started` for all `N + 6` cues and `fx_reel_remaining` for zero.
+  For simultaneous summon arrivals see [the elemental scene](../calibration/elementals/reference/README.md#summoning).
 
 ## First-hour routes
 

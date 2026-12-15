@@ -1,36 +1,45 @@
 {
-  "note": "What spells look and sound like. Each name is an effect file in game/assets/fx/ (Engine Fx JSON: cast, travel, impact and status layers; sounds beside them). A spell shows its ability override, else heal, else its damage type, else hex (a spell at a foe without direct damage). A status shows an aura for as long as it lasts: by status id, else the first matching tag, else shield for absorbs. Each tick of damage over time pulses on the body (ticks, by damage type; heal for healing over time). Power grows with the ability's unlock level: bigger, brighter spells later on. Moments are not spells: `level_up` plays on the player's body when they reach a level.",
+  "note": "Shared spell timelines in game/assets/fx. One delivery supplies timing, with optional signature art in abilities. Summons use the pet kind. Active statuses layer control, periodic and absorb cues on the actual recipient. Ticks and additional hits and heals use the resolved events. See game/assets/fx/README.md.",
   "levels": [1, 60],
   "power": [1.0, 1.65],
   "moments": {
-    "level_up": "level_up"
+    "level_up": "level_up",
+    "enchanted_hit": "tick_enchanted"
+  },
+  "summons": {
+    "earth_elemental": "call_earth",
+    "fire_elemental": "call_fire",
+    "air_elemental": "call_air",
+    "water_elemental": "call_water",
+    "mirror_thrall": "psychic_bolt",
+    "bone_servant": "shadow_bolt",
+    "bone_vanguard": "shadow_bolt",
+    "spirit_wolf": "nature_bolt"
+  },
+  "arrivals": {
+    "earth_elemental": "arrive_earth",
+    "fire_elemental": "arrive_fire",
+    "air_elemental": "arrive_air",
+    "water_elemental": "arrive_water"
   },
   "abilities": {
     "tolling_bell": "tolling_bell",
     "soul_heart_flare": "soul_heart_flare",
     "dancing_knives": "dancing_knives",
-    "summon_elemental": "nature_bolt",
-    "summon_fire_elemental": "fire_bolt",
-    "summon_air_elemental": "lightning",
-    "summon_water_elemental": "frost_bolt",
-    "summon_mirror_thrall": "psychic_bolt",
-    "animate_bone_servant": "shadow_bolt",
-    "raise_bone_vanguard": "shadow_bolt",
-    "call_spirit_wolf": "nature_bolt",
-    "clinging_darkness": "shadow_bolt",
-    "disease_cloud": "shadow_bolt",
     "voice_of_terror": "shadow_bolt",
-    "creeping_rot": "shadow_bolt",
     "invoke_terror": "shadow_bolt",
     "blood_boil": "shadow_bolt",
-    "plague_of_morvath": "shadow_bolt",
-    "stinging_swarm": "poison_bolt",
-    "venom_of_the_mire": "poison_bolt",
-    "mark_of_judgment": "radiant_bolt",
     "flash_of_dawn": "radiant_bolt",
     "glacial_shackles": "frost_bolt",
-    "grasping_vines": "nature_bolt",
     "briar_snare": "nature_bolt"
+  },
+  "periodic_damage": {
+    "fire": "ember_flight"
+  },
+  "gust": "wind_burst",
+  "pet_damage": {
+    "blunt": "stone_bolt",
+    "cold": "water_bolt"
   },
   "damage": {
     "blunt": "nature_bolt",
@@ -44,23 +53,53 @@
     "arcane": "arcane_bolt",
     "psychic": "psychic_bolt",
     "astral": "astral_bolt",
-    "nature": "nature_bolt"
+    "nature": "nature_bolt",
+    "slash": "dancing_knives",
+    "pierce": "dancing_knives",
+    "spirit": "astral_bolt"
   },
   "heal": "heal",
   "hex": "hex",
-  "statuses": {"phantom_lantern": "light_phantom_lantern"},
+  "statuses": {
+    "phantom_lantern": "light_phantom_lantern",
+    "stoneskin_charm": "aura_stone",
+    "cinder_mantle": "aura_mantle",
+    "burnout": "aura_mantle",
+    "weaponshield": "aura_ward",
+    "bastion": "aura_ward",
+    "bastion_pet": "aura_ward"
+  },
+  "afflictions": {
+    "fire": "aura_mantle",
+    "cold": "aura_chill",
+    "radiant": "aura_holy",
+    "shadow": "aura_dread",
+    "arcane": "aura_static",
+    "astral": "aura_static",
+    "psychic": "aura_static",
+    "lightning": "aura_static",
+    "spirit": "aura_static",
+    "disease": "aura_rot",
+    "poison": "aura_rot",
+    "nature": "aura_rot",
+    "blunt": "aura_rot",
+    "slash": "aura_rot",
+    "pierce": "aura_rot"
+  },
+  "regeneration": "aura_holy",
   "tags": [
     ["mez", "aura_mez"],
     ["stun", "aura_stun"],
     ["fear", "aura_dread"],
     ["root", "aura_root"],
+    ["charm", "aura_mez"],
     ["silence", "aura_silence"],
+    ["snare", "aura_chill"],
+    ["slow", "aura_chill"],
     ["dot", "aura_rot"],
     ["disease", "aura_rot"],
     ["poison", "aura_rot"],
     ["bleed", "aura_rot"],
-    ["snare", "aura_chill"],
-    ["slow", "aura_chill"],
     ["hot", "aura_holy"]
   ],
   "shield": "aura_ward",

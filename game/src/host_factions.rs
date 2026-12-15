@@ -937,6 +937,7 @@ mod tests {
                     body: Body::F,
                     height_m: 1.75,
                     face_seed: 1,
+                    persona: Default::default(),
                     face: Default::default(),
                     skin_tone: 0.0,
                     hair: String::new(),

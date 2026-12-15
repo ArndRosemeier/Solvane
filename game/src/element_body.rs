@@ -180,6 +180,13 @@ pub struct EarthFx {
 }
 
 impl EarthFx {
+    /// Lift the intact rig through the fractured ground. Keep the simulation
+    /// and loose stones at the real surface throughout the rise.
+    pub fn emerge(feet: Vec3, height: f32, age: f32) -> Vec3 {
+        let rise = engine::rng::smoothstep(0.06, 0.79, age);
+        feet - Vec3::Y * ((1.0 - rise) * height)
+    }
+
     pub fn update(
         &mut self,
         world: &mut World,
@@ -1860,7 +1867,7 @@ fn water(
         .opacity(fade);
     let s = d.seed.wrapping_mul(53);
     let t = d.time;
-    let mut pool = Vec::with_capacity(12);
+    let mut pool = Vec::with_capacity(18);
     let mut blobs = Vec::with_capacity(engine::MAX_LIQUID_BLOBS);
     // The churning pool, a liquid of its own (all white water): flat
     // lenses sliding about under it, and humps that heave up and sink back,
@@ -1888,6 +1895,27 @@ fn water(
             + (p.right * a.cos() + p.forward * a.sin()) * reach
             + Vec3::Y * (heave * 0.06 - 0.03) * h;
         pool.push(LiquidBlob::ball(at, 0.04 * h * (0.4 + 0.6 * heave)));
+    }
+    // Three sheets of water rush in from different directions, bank
+    // around the foot and climb into the waist. The pool is a single
+    // refractive surface, including during formation.
+    if d.alive && d.time < RISE_S {
+        let k = engine::rng::smoothstep(0., RISE_S, d.time);
+        let full = look.pose_height(d.size);
+        let swell = (PI * k).sin();
+        for i in 0..3 {
+            let angle = i as f32 * (2. * PI / 3.) + k * 2.4;
+            let at = |turn: f32, reach: f32, lift: f32| {
+                let (sin, cos) = (angle + turn).sin_cos();
+                p.base + ((p.right * cos + p.forward * sin) * reach + Vec3::Y * lift) * full
+            };
+            let r = full * (0.004 + 0.069 * swell);
+            let edge = at(-0.88, 0.81 - 0.6 * k, 0.012);
+            let middle = at(-0.36, 0.49 - 0.29 * k, 0.018 + 0.11 * swell);
+            let lip = at(0., 0.25 - 0.14 * k, 0.03 + 0.36 * k);
+            pool.push(LiquidBlob::capsule(edge, middle, r * 0.4, r));
+            pool.push(LiquidBlob::capsule(middle, lip, r, r * 0.64));
+        }
     }
     // The column, thin at the waist, swelling into the chest.
     blobs.push(LiquidBlob::capsule(

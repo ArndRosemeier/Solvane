@@ -1,0 +1,13 @@
+{
+  "name": "Stoneskin",
+  "layers": [
+    {"phase": "impact", "at": "target_feet", "offset": [0, 0.06, 0], "duration": 0.52, "kind": "particles",
+      "silhouette": "chunk", "color": "#b09475", "end_color": "#705643", "size": 0.048, "lifetime": 0.53,
+      "rate": 24, "trail": true, "lit": 0.85, "velocity": [0, 0.53, 0], "jitter": [0.27, 0.28, 0.29],
+      "acceleration": [0, -4, 0], "size_over_life": "shrink", "spin": 6.9, "orbit": {"axis": "up", "radius":
+      [0.64, 0.37], "turns": 0.93, "phase": 0.12, "advance": 1.31}},
+
+    {"phase": "status", "at": "target", "kind": "body", "look": "glow", "color": "#d0aa7e", "amount": [0.31,
+      0.31], "glow": 0.74, "fade_in": 0.27, "fade_out": 0.25}
+  ]
+}

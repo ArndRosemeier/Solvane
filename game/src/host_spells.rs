@@ -125,12 +125,10 @@ impl Host {
         let Some(by) = self.player_of(*unit) else {
             return;
         };
-        let Some(fx) = (self.fight.unit(*unit).sheet().abilities.iter())
-            .find(|a| a.id == *ability)
-            .map(|a| a.effects.clone())
-        else {
+        let Some(ab) = self.fight.unit(*unit).ability(ability).cloned() else {
             return;
         };
+        let fx = &ab.effects;
         let me = &self.players[&by];
         let (feet, yaw) = (me.feet, me.yaw_deg);
         if fx.call_ally {
@@ -214,36 +212,6 @@ impl Host {
         self.rules.conjured_weapon(&holder.kit.class, caster.kit.level, rarity, seed)
     }
 
-    /// Racial Illusion: cast it to look like `people`.
-    pub(super) fn aim_illusion(&mut self, who: PlayerId, ability: String, people: String) {
-        let Some(p) = self.players.get(&who) else {
-            return;
-        };
-        let unit = p.unit;
-        let known = (self.fight.unit(unit).sheet().abilities.iter())
-            .any(|a| a.id == ability && a.effects.illusion);
-        let why = if !known {
-            Some(Refused::UnknownAbility)
-        } else if !self.rules.races.contains_key(&people) {
-            Some(Refused::UnknownPeople)
-        } else {
-            None
-        };
-        if let Some(why) = why {
-            self.emit(Event::Refused { who, why });
-            return;
-        }
-        let target = self.fight.unit(unit).target();
-        // Kept before the use: an instant one goes off inside it.
-        self.illusion_aims.insert(who, people);
-        if let Err(r) = self.fight.use_ability(unit, &ability, target) {
-            self.illusion_aims.remove(&who);
-            let why = Refused::from_fight(&r);
-            self.emit(Event::Refused { who, why });
-        }
-        self.drain_fight();
-    }
-
     /// An illusion ends with its status: the player looks like themselves.
     pub(super) fn illusion_tick(&mut self) {
         let over: Vec<PlayerId> = (self.players.iter())
@@ -278,8 +246,7 @@ impl Host {
         let unit = match e {
             FightEvent::Swing { unit, .. } | FightEvent::Engaged { unit } => *unit,
             FightEvent::CastStarted { unit, ability, .. } | FightEvent::Used { unit, ability, .. } => {
-                let gives = (self.fight.unit(*unit).sheet().abilities.iter())
-                    .find(|a| a.id == *ability)
+                let gives = self.fight.unit(*unit).ability(ability)
                     .is_some_and(|a| hides(&a.effects));
                 if gives {
                     return;

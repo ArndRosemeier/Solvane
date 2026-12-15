@@ -1,0 +1,11 @@
+{
+  "name": "Static charge",
+  "layers": [
+    {"phase": "status", "at": "target", "fade_in": 0.26, "fade_out": 0.32, "kind": "body", "look": "glow",
+     "amount": [0.19, 0.19], "color": "#998aff", "glow": 0.75},
+    {"phase": "status", "at": "target", "kind": "particles", "burst": 3, "rate": 6, "silhouette": "glint",
+     "additive": true, "color": "#e9faff", "end_color": "#9270fe", "size": 0.078, "lifetime": 0.32,
+     "spread": [0.42, 0.24, 0.42], "velocity": [0, 0.27, 0], "jitter": [0.24, 0.52, 0.24],
+     "glow": 2.45, "size_over_life": "fade_in_out", "alpha": [0.96, 0.21], "ring": true, "spin": 1.87}
+  ]
+}

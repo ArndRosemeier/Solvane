@@ -423,14 +423,7 @@ impl Timing for Blows<'_> {
     }
 
     fn ability_hit_s(&self, unit: UnitId, ability: &str, distance_m: f32) -> f32 {
-        let a = self
-            .host
-            .fight()
-            .unit(unit)
-            .sheet()
-            .abilities
-            .iter()
-            .find(|a| a.id == ability);
+        let a = self.host.fight().unit(unit).ability(ability);
         let flight_m = a.map_or(distance_m, |a| {
             self.rifts.flight_distance(
                 self.host.fight(),
@@ -927,6 +920,7 @@ fn demo_character_with_faith(
                     body: Body::F,
                     height_m: 1.72_f32.clamp(low, high),
                     face_seed: 3,
+                    persona: Default::default(),
                     face: Default::default(),
                     skin_tone: 0.0,
                     hair: String::new(),
@@ -2810,8 +2804,9 @@ fn prepare_play(
     ));
     let map_shot = setting("SOLVANE_MAP");
     let mut loot_click = LootClick::default();
-    // The player's face: blinks, and a wince when hit (morph targets of the Actors player).
-    let mut face = solvane_game::face::Face::default();
+    // Keep the saved disposition across wardrobe changes and racial illusions.
+    let persona = character.as_ref().map(|c| c.look.persona).unwrap_or_default();
+    let mut face = solvane_game::face::Face::new(character.as_ref().map_or(0, |c| c.look.face_seed));
     let mut lens_on = false;
     let style_holds = book.holds.get(style_key(style)).copied();
     let mut items_check = ItemsCheck::default();
@@ -4710,7 +4705,7 @@ fn prepare_play(
 
         parts.mark(world, "mobs");
         let pet_dt = if frozen { 0.0 } else { frame.dt };
-        if let Some(line) = pets.draw(world, &host, &creature_models, &map_towns, pet_dt, my_unit)? {
+        if let Some(line) = pets.draw(world, &host, &creature_models, &map_towns, pet_dt, my_unit, &mut spell_fx)? {
             combat_hud.say(line, "gold");
         }
         if let Some(script) = summoning.as_mut() {
@@ -4884,6 +4879,13 @@ fn prepare_play(
             }
             loot_click.on_event(e, who);
             party_ui.on_event(&e.event, now);
+            if let Event::PartyChat { who: speaker, .. } = &e.event {
+                if *speaker == who {
+                    face.speak();
+                } else {
+                    others.speak(*speaker);
+                }
+            }
             if let Some(c) = swim_check.as_mut() {
                 c.saw(&e.event, who);
             }
@@ -5144,7 +5146,9 @@ fn prepare_play(
                             // A flinch for a heavy blow, added over any stance.
                             let max = host.fight().max_hp(my_unit);
                             if *target == my_unit && !dead {
-                                face.hurt(0.35 + 6.0 * amount / max.max(1.0));
+                                face.hit(*amount, max);
+                            } else if others.count() > 0 {
+                                others.hit(&host, *target, *amount);
                             }
                             if *target == my_unit
                                 && (*crit || *amount > max * 0.06)
@@ -5342,7 +5346,10 @@ fn prepare_play(
                 }
             }
         }
-        face.update(world, me, frame.dt)?;
+        let activity = solvane_game::face::Activity::in_game(
+            dead, in_fight, me_meditating, quest_ui.talking_to().is_some(),
+        );
+        face.update(world, me, if frozen { 0.0 } else { frame.dt }, persona, activity)?;
         {
             // The belt lantern: lit under the rock and at night, or by its key.
             let feet = world.world_transform(me)?.w_axis.truncate();

@@ -22,6 +22,7 @@ fn recruit(r: &Rules, name: &str, people: &str, class: &str, body: Body) -> Char
                     body,
                     height_m: 1.72,
                     face_seed: 3,
+                    persona: Default::default(),
                     face: Default::default(),
                     skin_tone: 0.0,
                     hair: String::new(),

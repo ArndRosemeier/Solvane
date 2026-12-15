@@ -335,6 +335,7 @@ mod tests {
                 body: Body::F,
                 height_m: 1.9,
                 face_seed: 1,
+                persona: Default::default(),
                 face: Default::default(),
                 skin_tone: 0.0,
                 hair: String::new(),
@@ -599,7 +600,9 @@ mod tests {
     #[test]
     fn a_saved_character_joins_with_its_things_and_saves_back() {
         let r = rules();
-        let c = grakka();
+        let mut c = grakka();
+        c.look.persona.disposition = solvane_rules::save::Disposition::Warm;
+        c.look.persona.expressiveness = 84;
         let mut h = Host::new(r, OpenGround, "Downs", vec![]);
         let me = h.join_saved(&c, [3.0, 0.0, 4.0], 90.0).unwrap();
         assert_eq!(h.player(me).unwrap().inventory, c.inventory);
@@ -612,6 +615,9 @@ mod tests {
         assert_eq!(place.map, "suncoast_patch");
         assert_eq!(back.played_s, 12.5);
         assert_eq!(back.inventory, c.inventory);
+        assert_eq!(back.look.persona, c.look.persona);
+        let shown = h.player(me).unwrap().look.as_ref().unwrap();
+        assert_eq!(shown.look.persona, c.look.persona);
 
         // Level, XP and debt go into the save and come back with it.
         let need = r.xp_to_next(c.level);

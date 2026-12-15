@@ -14,6 +14,7 @@
 //! them and answers with a [`CharacterSave`].
 
 pub(crate) mod appearance;
+mod persona;
 use crate::character::{self, Base, Dice, PEOPLES};
 use crate::outfit::{Wardrobe, Wear};
 use crate::scrying::{Anchor, Chamber, Homelands};
@@ -262,6 +263,7 @@ fn dressed_base(base: &Base, outfit: &[String]) -> EngineResult<AnimatedModel> {
 const GLIDE_S: f32 = 2.6;
 /// The camera's distance from the figure (the lens widens for tall ones).
 const CAM_D: f32 = 4.6;
+const PERSONA_ZOOM: f32 = 1.055;
 
 /// Everything but the skin (so the skin can be borrowed while this changes).
 struct State {
@@ -293,6 +295,8 @@ struct State {
     dice: Dice,
     /// A scripted front end for verify runs: (seconds, what to do).
     script: Vec<(f32, Step)>,
+    still: bool,
+    pending_expression: Option<crate::face::Expression>,
     out: Option<FrontOut>,
     /// The class overview window (its button is under the calling).
     overview: crate::class_overview::ClassOverview,
@@ -304,6 +308,7 @@ pub enum Step {
     NewCharacter,
     People(String),
     Preview(String, Option<[f32; 5]>),
+    Persona(String, solvane_rules::save::Disposition, Option<crate::face::Expression>),
     Body(Body),
     Class(String),
     Name(String),
@@ -325,6 +330,9 @@ impl Step {
             return Err(EngineError::InvalidValue(format!(
                 "unknown preview people {people}"
             )));
+        }
+        if let Some((mood, gesture)) = preset.and_then(persona::parse) {
+            return Ok(Self::Persona(people.into(), mood, gesture));
         }
         let values = preset
             .map(|b| {
@@ -434,6 +442,7 @@ impl Front {
                     body: Body::F,
                     height_m: 1.7,
                     face_seed: 1,
+                    persona: Default::default(),
                     face: BTreeMap::new(),
                     skin_tone: 0.0,
                     hair: String::new(),
@@ -460,6 +469,8 @@ impl Front {
             confirm_delete: false,
             dice: Dice(now_s()),
             script: vec![],
+            still: false,
+            pending_expression: None,
             out: None,
             overview: crate::class_overview::ClassOverview::new(&root.join("ui")),
         };
@@ -643,7 +654,24 @@ impl Front {
         };
         let glide = st.show.camera(world, frame.time, zoom);
         if let Some(f) = st.show.figure {
-            st.show.face.update(world, f, frame.dt)?;
+            use crate::face::Activity;
+            let editing = st.screen == Screen::Create;
+            if !editing || st.section != 2 || st.overview.is_open() {
+                st.show.face.cancel();
+            } else if glide > 0.8 && st.show.fitting.is_none() {
+                if let Some(gesture) = st.pending_expression.take() {
+                    st.show.face.input(None, Some(gesture));
+                }
+            }
+            let activity = if editing && (st.section == 0 || st.still) {
+                Activity::Still
+            } else if editing && glide >= 1.0 && zoom > 0.7 && st.show.yaw.to_radians().cos() > 0.88 {
+                Activity::Portrait
+            } else {
+                Activity::Idle
+            };
+            let persona = look.as_ref().map(|(_, l)| l.persona).unwrap_or_default();
+            st.show.face.update(world, f, frame.dt, persona, activity)?;
         }
         let esc = frame.ui.escape_for_game();
         if esc && st.screen == Screen::Create && !st.list.is_empty() {
@@ -710,6 +738,15 @@ impl State {
             let (_, step) = self.script.remove(0);
             match step {
                 Step::NewCharacter => self.screen = Screen::Create,
+                Step::Persona(p, mood, gesture) => {
+                    if self.draft.people != p {
+                        self.set_people(&p, self.draft.look.body);
+                    }
+                    self.draft.look.persona.disposition = mood;
+                    self.section = 2;
+                    self.zoom = PERSONA_ZOOM;
+                    self.pending_expression = gesture;
+                }
                 Step::Preview(p, build) => {
                     self.set_people(&p, self.draft.look.body);
                     self.section = usize::from(build.is_some());
@@ -938,6 +975,7 @@ impl State {
                         };
                         let mut model = (*body).clone();
                         character::dress(&mut model, &b, &choice)?;
+                        crate::face::add_smirk(&mut model);
                         Ok((body, Arc::new(model)))
                     };
                     fit().map_err(|e| e.to_string())
@@ -967,7 +1005,6 @@ impl State {
             if fitting.key != key {
                 return Ok(());
             }
-            let smile = model.morph_targets.iter().any(|m| m == "smile");
             match self.show.figure {
                 Some(f) if self.show.base.as_ref() == Some(&base) => {
                     world.set_animated_model(f, model)?
@@ -982,11 +1019,8 @@ impl State {
                     )?;
                     world.play_animation(f, "idle")?;
                     self.show.figure = Some(f);
-                    self.show.face = Default::default();
+                    self.show.face = crate::face::Face::new(look.face_seed);
                 }
-            }
-            if smile {
-                world.set_morph_weight(self.show.figure.unwrap(), "smile", 0.13)?;
             }
             self.show.base = Some(base);
             self.show.dressed = Some(key.clone());

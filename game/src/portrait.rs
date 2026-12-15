@@ -257,6 +257,20 @@ pub fn personalise(
                     *c *= Vec3::from_array(face.tint(pos.to_array())).extend(1.0);
                 }
             }
+            "teeth" => {
+                // A face-sized shadow map cannot see the lip overhang. Bake
+                // the falloff into vertex colour once, deepest at the molars.
+                // Measure only this primitive, since glTF can share vertices.
+                let front = mesh.indices.iter()
+                    .map(|&i| mesh.positions[i as usize].z)
+                    .fold(f32::NEG_INFINITY, f32::max);
+                let reach = (left.distance(right) * 0.28).max(0.001);
+                for (pos, c) in mesh.positions.iter().zip(&mut mesh.colors) {
+                    let light = (1.0 - (front - pos.z) / reach).clamp(0.0, 1.0);
+                    *c *= Vec3::splat(0.12 + 0.36 * light * light).extend(1.0);
+                }
+                mesh.maps.roughness = 0.48;
+            }
             "eyeL" | "eyeR" => {
                 if let Some(map) = &iris {
                     mesh.albedo = Some(map.clone());

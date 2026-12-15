@@ -20,7 +20,7 @@ use std::path::{Path, PathBuf};
 /// The format this game writes. Raise it with every change to a save type,
 /// and add the step to [`migrate_character`] or [`migrate_world`] with a
 /// fixture test.
-pub const FORMAT: u32 = 8;
+pub const FORMAT: u32 = 9;
 
 /// Woman or man: which of the people's bodies (Actors' `f` and `m`).
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -39,6 +39,34 @@ impl Body {
     }
 }
 
+/// Affects animation only. A preview pose never becomes a character trait.
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum Disposition {
+    #[default]
+    Balanced,
+    Warm,
+    Stoic,
+    Stern,
+    Mischievous,
+    Melancholic,
+    Fierce,
+}
+
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct Persona {
+    pub disposition: Disposition,
+    /// Strength of spontaneous reactions, in percent.
+    pub expressiveness: u8,
+}
+
+impl Default for Persona {
+    fn default() -> Self {
+        Self { disposition: Disposition::Balanced, expressiveness: 65 }
+    }
+}
+
 /// How a character looks. Everything here is data the game mixes onto the
 /// people's base body: nothing is locked by class (`character.json`
 /// appearance).
@@ -51,6 +79,8 @@ pub struct Look {
     /// The seed the face was rolled from (Random face), kept so a face can
     /// be rolled again the same way.
     pub face_seed: u64,
+    #[serde(default)]
+    pub persona: Persona,
     /// Face sliders on top of the base face, by name ("brow", "jaw", ...),
     /// in standard deviations of the people's faces (Actors' simple sliders).
     #[serde(default)]
@@ -478,8 +508,27 @@ pub fn migrate_character(
         v["travelling"] = serde_json::json!([]);
         v["return_at"] = serde_json::Value::Null;
     }
+    if f < 9 {
+        if let Some(look) = v.get_mut("look").and_then(|l| l.as_object_mut()) {
+            look.insert("persona".into(), serde_json::json!(Persona::default()));
+        }
+    }
     v["format"] = FORMAT.into();
     Ok(v)
+}
+
+#[test]
+fn format_eight_acquires_a_balanced_persona_and_saves_the_chosen_one() {
+    let mut prior = migrate_character(
+        serde_json::from_str(include_str!("../tests/fixtures/character_format2.json")).unwrap(),
+        "test",
+    ).unwrap();
+    prior["format"] = 8.into();
+    prior["look"].as_object_mut().unwrap().remove("persona");
+    let mut hero = CharacterSave::from_json(&prior.to_string(), "test").unwrap();
+    assert_eq!(hero.look.persona, Persona::default());
+    hero.look.persona = Persona { disposition: Disposition::Mischievous, expressiveness: 82 };
+    assert_eq!(CharacterSave::from_json(&hero.to_json(), "test").unwrap(), hero);
 }
 
 #[test]

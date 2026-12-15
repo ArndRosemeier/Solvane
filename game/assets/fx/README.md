@@ -6,6 +6,32 @@ loads them at startup and plays the staged combat events. A separate rift
 behind the caster shows the spell's plane during a timed cast. Its size and
 opacity live in `data/planes.json`.
 
+## Composing effects
+
+Start with the [ability record](../../../docs/ARCHITECTURE.md#ability-execution).
+The shared `fx::delivery` selector gives each cast one source and flight
+time. Summons use the summoned kind, including pet-specific formation at
+the actual feet. Damage uses the resolved type, including a living pet's
+element. A hostile periodic effect can supply its own element. Knockback
+with an interrupt uses a gust. A heal uses its recipient. Remaining enemy
+spells use a hex, and friendly magic can open its ward plane without a bolt.
+The same selector feeds rifts and cast audio. Reserve `fx.json` ability
+overrides for signature art such as a boss warning.
+
+For example, a fire hit with a self-heal, Burning, Frostbitten and Warding
+shows one projectile. The heal pulses on the caster. The two periodic
+effects appear on the enemy and the absorb on the caster. Each status
+can also carry control. Shared visuals live until the last source ends.
+The actual hit, heal and status events supply the recipients. An extra
+damage type or an area hit gets a small contact pulse. A stat or resource
+change alone can stay quiet.
+
+Use `orbit` on a timeline layer to bend its motion. Radius and phase set
+the starting position around the anchor. Turns, bow and advance carry it
+through the phase. A short wake gives moving volumes depth. Use
+`ember_flight.json` and `arrive_water.json` as examples. See the
+[motion samples](../../../calibration/elementals/reference/README.md#summoning).
+
 ## Animated accents and trails
 
 The eight grayscale masks in Engine are baked with twelve poses and seven

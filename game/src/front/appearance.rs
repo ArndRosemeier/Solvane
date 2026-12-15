@@ -139,7 +139,8 @@ fn groom(ui: &SkinUi, base: &Base, right: Rect, kind: &str, current: &mut String
 impl State {
     pub(super) fn framing(&mut self, ui: &SkinUi) {
         let cx = ui.size().x * 0.5;
-        for (i, (label, zoom)) in [("Portrait", 1.0), ("Figure", 0.0)].into_iter().enumerate() {
+        let portrait = if self.section == 2 { PERSONA_ZOOM } else { 1.0 };
+        for (i, (label, zoom)) in [("Portrait", portrait), ("Figure", 0.0)].into_iter().enumerate() {
             let rect =
                 Rect::from_min_size(pos2(cx - 127.0 + i as f32 * 131.0, 36.0), vec2(123.0, 40.0));
             let kind = if (self.zoom - zoom).abs() < 0.01 {
@@ -186,10 +187,20 @@ impl State {
         if ui.choice(
             "appearance",
             row(92.0),
-            &["Face", "Body"],
+            &["Face", "Body", "Persona"],
             &mut self.section,
         ) {
-            self.zoom = if self.section == 0 { 1.0 } else { 0.0 };
+            self.zoom = match self.section {
+                1 => 0.0,
+                2 => PERSONA_ZOOM,
+                _ => 1.0,
+            };
+            self.show.face.cancel();
+            self.still = false;
+        }
+        if self.section == 2 {
+            self.persona(ui, right);
+            return;
         }
         let base = self.base(&self.draft.people, self.draft.look.body);
         if self.section == 0 {
@@ -368,7 +379,8 @@ impl State {
             )
             .clicked
         {
-            if let Some(old) = self.previous.take() {
+            if let Some(mut old) = self.previous.take() {
+                old.persona = self.draft.look.persona;
                 self.draft.look = old;
                 self.draft.hair_colour =
                     hair_colours(&base, self.looks.peoples.get(&self.draft.people))
