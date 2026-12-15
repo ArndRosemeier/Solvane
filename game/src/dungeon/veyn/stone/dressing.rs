@@ -46,48 +46,73 @@ impl Builder {
     pub(super) fn pendants(&mut self, u: f32, top: f32, bays: [f32; 3]) -> EngineResult<Mesh> {
         let mut mesh = Mesh::new();
         for v in bays {
-            let at = Vec3::new(u, 3.8, v);
-            let black = rgb(65, 49, 41);
-            beam(&mut mesh, at, Vec3::new(u, top + 0.07, v), 0.033, black)?;
-            for h in [-0.23, 0.23] {
-                drum(&mut mesh, at + Vec3::Y * h, 0.26, 0.06, black)?;
-            }
-            for s in [-1., 1.] {
-                for t in [-1., 1.] {
-                    mesh.add_box(
-                        at + Vec3::new(s * 0.15, 0., t * 0.15),
-                        [0.032, 0.45, 0.032],
-                        black,
-                    )?;
-                }
-            }
-            // Leave air between the flame and its cage, especially from below.
-            let brass = rgb(153, 117, 67);
-            drum(&mut mesh, at - Vec3::Y * 0.175, 0.11, 0.065, brass)?;
-            drum(&mut mesh, at + Vec3::Y * 0.285, 0.14, 0.06, brass)?;
-            let mut globe = lathe(
-                &[
-                    (0.042, -0.15),
-                    (0.089, -0.064),
-                    (0.065, 0.042),
-                    (0.008, 0.148),
-                ],
-                8,
-                rgb(246, 191, 110),
-                Facing::Out,
-                &|_, _| true,
+            self.pendant(
+                &mut mesh,
+                Vec3::new(u, 3.8, v),
+                top,
+                rgb(255, 223, 177),
+                true,
             )?;
-            globe.set_surface_material(SurfaceMaterial {
-                emission: 1.15,
-                ..SurfaceMaterial::GLOWING
-            });
-            mesh.append_translated(&globe, at)?;
-            self.out.lamps.push(
-                Lamp::point(self.site.point(u, 3.57, v), rgb(255, 223, 177), 3.25, 4.7)
-                    .flicker(0.035),
-            );
         }
         Ok(mesh)
+    }
+
+    pub(super) fn pendant(
+        &mut self,
+        mesh: &mut Mesh,
+        at: Vec3,
+        top: f32,
+        tint: Color,
+        shadow: bool,
+    ) -> EngineResult<()> {
+        let u = at.x;
+        let v = at.z;
+        let black = rgb(65, 49, 41);
+        beam(mesh, at, Vec3::new(u, top + 0.07, v), 0.033, black)?;
+        for h in [-0.23, 0.23] {
+            drum(mesh, at + Vec3::Y * h, 0.26, 0.06, black)?;
+        }
+        for s in [-1., 1.] {
+            for t in [-1., 1.] {
+                mesh.add_box(
+                    at + Vec3::new(s * 0.15, 0., t * 0.15),
+                    [0.032, 0.45, 0.032],
+                    black,
+                )?;
+            }
+        }
+        // Leave air between the flame and its cage, especially from below.
+        let brass = rgb(153, 117, 67);
+        drum(mesh, at - Vec3::Y * 0.175, 0.11, 0.065, brass)?;
+        drum(mesh, at + Vec3::Y * 0.285, 0.14, 0.06, brass)?;
+        let mut globe = lathe(
+            &[
+                (0.042, -0.15),
+                (0.089, -0.064),
+                (0.065, 0.042),
+                (0.008, 0.148),
+            ],
+            8,
+            tint,
+            Facing::Out,
+            &|_, _| true,
+        )?;
+        globe.set_surface_material(SurfaceMaterial {
+            emission: 1.15,
+            ..SurfaceMaterial::GLOWING
+        });
+        mesh.append_translated(&globe, at)?;
+        self.out.lamps.push(
+            Lamp::point(
+                self.site.point(u, at.y - 0.23, v),
+                tint,
+                3.25,
+                if shadow { 4.7 } else { 5.2 },
+            )
+            .shadows(shadow)
+            .flicker(0.035),
+        );
+        Ok(())
     }
 
     // The ribbons have a rolled fold, two unequal tails and a pale selvedge.

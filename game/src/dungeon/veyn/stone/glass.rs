@@ -49,7 +49,12 @@ impl Builder {
         let outer = 2. * u - side;
         let span = side - outer - 0.6;
         let lip = HERB_WIDTH / 2.;
-        self.wall([(-17. + outer) / 2., 0., v], [outer + 17., 5.8, 0.82], 0.)?;
+        self.arch(
+            [(-17. + outer) / 2., 0., v],
+            [outer + 17., 5.8, 0.82],
+            0.,
+            [2.8, 2.58, 2.32],
+        )?;
         for (start, end) in [(outer, u - lip), (u + lip, side)] {
             self.wall([(start + end) / 2., 0., v], [end - start, top, 0.82], 0.)?;
         }
