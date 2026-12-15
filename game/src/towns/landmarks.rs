@@ -7,7 +7,11 @@ use engine::settlement::solids::SolidBox;
 use engine::settlement::town::TownPlan;
 use solvane_areas::continent::Continent;
 
+mod bazaar;
 mod brambleford;
+mod cinderwick;
+mod concord;
+pub(super) use concord::Concord;
 mod grom_vash;
 mod valenport;
 pub(crate) use valenport::shore;
@@ -39,6 +43,7 @@ pub(crate) struct Art {
     meshes: Vec<(PreparedMesh, Place, f32)>,
     solids: Vec<(Place, Vec3)>,
     pub(crate) lamps: Vec<Vec3>,
+    pub(crate) steam: Vec<Vec3>,
     pub(super) lanterns: Vec<Vec3>,
     pub(crate) doors: Vec<DoorSite>,
 }
@@ -52,6 +57,12 @@ impl Art {
         let mut art = Self::default();
         match id {
             "valenport" => valenport::build(plan, land, &mut art)?,
+            "cinderwick" => {
+                cinderwick::build(plan, land, &mut art)?;
+                if let Some(bridge) = Concord::find(land) {
+                    bridge.build(&mut art)?;
+                }
+            }
             "grom_vash" => grom_vash::build(plan, land, &mut art)?,
             "brambleford" => brambleford::build(plan, land, &mut art)?,
             _ => return Ok(None),
@@ -133,6 +144,9 @@ mod tests {
         assert_eq!(b.half, [4., 5., 6.]);
         assert_eq!((b.yaw_deg, b.pitch_deg), (72., -23.));
         for src in [
+            include_str!("landmarks/concord.rs"),
+            include_str!("landmarks/cinderwick.rs"),
+            include_str!("landmarks/bazaar.rs"),
             include_str!("landmarks/brambleford.rs"),
             include_str!("landmarks/brambleford/bank.rs"),
             include_str!("landmarks/brambleford/garden.rs"),

@@ -11,12 +11,13 @@ const FRONTAGES: usize = 40;
 
 #[derive(Default)]
 struct Street {
+    saffron: bool,
     stone: Mesh,
     oak: Mesh,
     canvas: Mesh,
 }
 
-pub(super) fn build(plan: &TownPlan, art: &mut Art) -> EngineResult<()> {
+pub(super) fn build(plan: &TownPlan, art: &mut Art, saffron: bool) -> EngineResult<()> {
     let way = plan.harbour_way();
     let [cx, cz] = plan.centre;
     let distance = |x: f64, z: f64| {
@@ -121,7 +122,7 @@ pub(super) fn build(plan: &TownPlan, art: &mut Art) -> EngineResult<()> {
         }
     }
 
-    let mut s = Street::default();
+    let mut s = Street { saffron, ..Street::default() };
     fronts.sort_by(|a, b| a.0.total_cmp(&b.0));
     let mut budget = shutters::Budget::default();
     for (_, frame, width, height, blind, shade, seed, upper) in fronts.into_iter().take(FRONTAGES) {
@@ -447,6 +448,8 @@ impl Street {
         let count = (width / 0.8).round() as usize;
         let bay = width / count as f32;
         let (dark, light) = match seed % 5 {
+            0 | 1 if self.saffron => (rgb(168, 48, 30), rgb(215, 72, 39)),
+            _ if self.saffron => (rgb(201, 77, 29), rgb(238, 116, 46)),
             0 => (rgb(136, 44, 55), rgb(155, 52, 62)),
             1 => (rgb(35, 62, 87), rgb(43, 75, 105)),
             _ => (rgb(13, 86, 91), rgb(21, 101, 103)),

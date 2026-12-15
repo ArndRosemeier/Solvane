@@ -20,7 +20,7 @@ use gate::compass;
 /// The oak map already carries colour, grain and roughness. The procedural
 /// wood profile would sample the unwrapped meshes at UV zero and bypass
 /// triplanar shading, including its opaque coverage at grazing angles.
-fn add_oak(art: &mut Art, mut mesh: Mesh, at: Place) -> EngineResult<()> {
+pub(super) fn add_oak(art: &mut Art, mut mesh: Mesh, at: Place) -> EngineResult<()> {
     if mesh.face_count() > 0 {
         finish_oak(&mut mesh, &texture_layer(MedievalLayer::Oak))?;
         art.add(mesh, at);
@@ -87,8 +87,19 @@ pub(super) fn build(plan: &TownPlan, land: &Continent, art: &mut Art) -> EngineR
     }
     gate::build(plan, art)?;
     shore::build(plan, land, art)?;
-    street::build(plan, art)?;
-    ships::build(plan, land, art)
+    port("valenport", plan, land, art, false)
+}
+
+/// Both commercial ports use the same street clearances and ship moorings.
+pub(super) fn port(
+    id: &str,
+    plan: &TownPlan,
+    land: &Continent,
+    art: &mut Art,
+    saffron: bool,
+) -> EngineResult<()> {
+    street::build(plan, art, saffron)?;
+    ships::build(id, plan, land, art)
 }
 
 fn roof_frame(b: &TownBuilding, y: f32) -> Place {
