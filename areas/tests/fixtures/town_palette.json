@@ -1,0 +1,18 @@
+{
+  "id": "delta", "seed": 1, "bounds": [0, 0, 100, 100],
+  "frame": {"x": "east", "z": "south", "sea_level_m": 0},
+  "land": {"blend_m": 1, "relief_scale_m": 1, "relief_octaves": 1, "shore_m": 1, "cliff_shore_m": 1},
+  "coast": [], "regions": [], "ridges": [], "rivers": [], "lakes": [], "roads": [], "maps": [],
+  "town_palettes": [
+    {"id": "quay", "paints": [[25, 80, 95]], "arcades": 1}
+  ],
+  "places": [
+    {
+      "id": "port", "name": "Port", "kind": "settlement", "region": "d", "at": [50, 50],
+      "size": "village", "culture": "coastal", "ground": "pad", "palette": "quay",
+      "districts": [
+        {"culture": "dwarf", "palette": "quay", "bearing_deg": 90, "spread_deg": 20, "from": 0.3}
+      ]
+    }
+  ]
+}

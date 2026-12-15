@@ -5,14 +5,14 @@
 //! How a place reads (agreed with the world plan, 2026-12-07):
 //! `footprint_m` is the town's radius; `size` names an Engine size
 //! (waystation 0, hamlet 1, village 2, town 3, capital 4); `culture` names
-//! how its people build ([`culture`]); the gates face the map's roads, so a
+//! how its people build ([`WorldMap::town_recipe`]); the gates face the map's roads, so a
 //! road line that leaves the footprint is a road out of town ([`road_dirs`]).
 //! A place's `wall` walls it (stone or a palisade), its `districts` are
 //! quarters of other peoples, its `harbour` names the shore (a harbour is
 //! planned only where `TownSite::water` says the sea is: the continent's
 //! water function, when it lands). An `orc_fortress` is an orc war town
 //! (Grom-Vash: Engine's `Culture::orc_fortress`, with its arena and war
-//! dressing); cultures Engine does not build as towns yet (`orc_camp`,
+//! dressing); intentional camps and ruins (`orc_camp`,
 //! `camp`, `ruin`) give no site.
 
 pub(crate) mod landmarks;
@@ -39,33 +39,38 @@ use engine::settlement::town::{
 use engine::settlement::town_wall::beacons;
 use engine::settlement::town_wall::Rampart;
 use solvane_areas::continent::Continent;
-use solvane_areas::world::{Place, WorldMap};
+use solvane_areas::world::{Architecture, Place, TownCulture, WorldMap};
 use std::sync::{Arc, OnceLock};
 
-/// The Engine size of a size name.
-pub fn size(name: &str) -> Option<f64> {
-    Some(match name {
-        "waystation" => 0.0,
-        "hamlet" => 1.0,
-        "village" => 2.0,
-        "town" => 3.0,
-        "capital" => 4.0,
-        _ => return None,
-    })
-}
-
-/// How a people builds, by the map's culture name.
-pub fn culture(name: &str) -> Option<Culture> {
-    Some(match name {
-        "human" => Culture::human(),
-        "halfling" => Culture::halfling(),
-        "coastal" => Culture::coastal(),
-        "frontier" => Culture::frontier(),
-        "dwarf" => Culture::dwarf(),
-        "elf" => Culture::elf(),
-        "orc_fortress" => Culture::orc_fortress(),
-        _ => return None,
-    })
+/// Translate the validated style for either a settlement or its quarter.
+fn culture(style: &Architecture<'_>) -> Culture {
+    let mut c = match style.base() {
+        TownCulture::Human => Culture::human(),
+        TownCulture::Halfling => Culture::halfling(),
+        TownCulture::Coastal => Culture::coastal(),
+        TownCulture::Frontier => Culture::frontier(),
+        TownCulture::Dwarf => Culture::dwarf(),
+        TownCulture::Elf => Culture::elf(),
+        TownCulture::OrcFortress => Culture::orc_fortress(),
+    };
+    if let Some(p) = style.palette() {
+        for (src, dest) in [
+            (&p.stones, &mut c.stones),
+            (&p.paints, &mut c.paints),
+            (&p.washes, &mut c.washes),
+            (&p.timbers, &mut c.timbers),
+        ] {
+            if !src.is_empty() {
+                dest.clone_from(src);
+            }
+        }
+        c.arcades = p.arcades.unwrap_or(c.arcades);
+        c.balconies = p.balconies.unwrap_or(c.balconies);
+        c.spires = p.spires.unwrap_or(c.spires);
+        c.pointed = p.pointed.unwrap_or(c.pointed);
+        c.ashlar = p.ashlar.unwrap_or(c.ashlar);
+    }
+    c
 }
 
 /// The ways (radians, atan2(z, x)) the map's roads leave a town of radius
@@ -122,16 +127,14 @@ fn place_seed(map: &WorldMap, place: &Place) -> u32 {
 /// The town site of a settlement place on `height`, or `None` when the
 /// place is not a town Engine builds.
 pub fn town_site<'a>(map: &WorldMap, place: &Place, height: GroundFn<'a>) -> Option<TownSite<'a>> {
-    if place.kind != "settlement" {
-        return None;
-    }
-    let size = size(place.size.as_deref()?)?;
-    let people = culture(place.culture.as_deref()?)?;
+    let recipe = map
+        .town_recipe(place)
+        .expect("WorldMap::load checked town styles")?;
     let mut site = TownSite::new(
         place_seed(map, place),
         place.at[0] as f64,
         place.at[1] as f64,
-        size,
+        recipe.size,
         height,
     );
     let r = place.footprint_m.map(|f| f as f64);
@@ -140,7 +143,7 @@ pub fn town_site<'a>(map: &WorldMap, place: &Place, height: GroundFn<'a>) -> Opt
     if !dirs.is_empty() {
         site.roads = Some(dirs);
     }
-    site.culture = people;
+    site.culture = culture(&recipe.style);
     if let Some(w) = &place.wall {
         let palisade = w.kind == "palisade";
         site.culture.rampart = if palisade {
@@ -158,18 +161,18 @@ pub fn town_site<'a>(map: &WorldMap, place: &Place, height: GroundFn<'a>) -> Opt
                 .map_or(if palisade { 38.0 } else { 55.0 }, |e| e as f64),
         });
     }
-    site.districts = place
-        .districts
-        .iter()
-        .filter_map(|q| {
+    site.districts = recipe
+        .quarters
+        .into_iter()
+        .map(|(q, style)| {
             // A compass bearing (0 north = -z, 90 east = +x) as atan2(z, x).
             let b = (q.bearing_deg as f64).to_radians();
-            Some(District {
-                culture: culture(&q.culture)?,
+            District {
+                culture: culture(&style),
                 dir: (-b.cos()).atan2(b.sin()),
                 spread: (q.spread_deg as f64).to_radians(),
                 from: q.from as f64,
-            })
+            }
         })
         .collect();
     // Fields, meadows and farmsteads round the town, out to its farm edge.
@@ -244,13 +247,17 @@ pub struct MapTowns {
 
 impl MapTowns {
     pub fn new(land: Arc<Continent>) -> MapTowns {
-        let flat = |_: f64, _: f64| 0.0;
         let towns: Vec<_> = land
             .map
             .places
             .iter()
             .enumerate()
-            .filter(|(_, p)| p.in_map.is_none() && town_site(&land.map, p, &flat).is_some())
+            .filter(|(_, p)| {
+                land.map
+                    .town_recipe(p)
+                    .expect("WorldMap::load checked town styles")
+                    .is_some()
+            })
             .map(|(i, p)| {
                 let r = p.footprint_m.unwrap_or(120.0) as f64;
                 // Streets run a little past the farm edge (plan_town).
@@ -1469,12 +1476,48 @@ mod tests {
     }
 
     #[test]
+    fn town_sites_use_the_same_style_for_the_whole_map() {
+        let map: WorldMap = serde_json::from_str(include_str!(
+            "../../areas/tests/fixtures/town_palette.json"
+        ))
+        .unwrap();
+        let site = town_site(&map, &map.places[0], &|_, _| 0.).unwrap();
+        let quarter = &site.districts[0].culture;
+        assert_eq!(site.culture.paints, [[25, 80, 95]]);
+        assert_eq!(quarter.paints, site.culture.paints);
+        assert_eq!(quarter.arcades, 1.);
+        assert_eq!(site.culture.covers, Culture::coastal().covers);
+        assert_eq!(quarter.covers, Culture::dwarf().covers);
+
+        // Only the adapter may construct a base style. Planning must use
+        // the validated resolution for every district, without filtering.
+        let source = include_str!("towns.rs");
+        let site = source
+            .split("pub fn town_site")
+            .nth(1)
+            .unwrap()
+            .split("Some(site)")
+            .next()
+            .unwrap();
+        assert!(site.contains(".town_recipe(place)"));
+        assert!(!site.contains("filter_map"));
+        for sibling in [
+            site,
+            include_str!("townsfolk.rs"),
+            include_str!("towns/landmarks.rs"),
+        ] {
+            assert!(!sibling.contains("Culture::"));
+            assert!(!sibling.contains(".palette()"));
+        }
+    }
+
+    #[test]
     fn every_town_of_a_known_people_becomes_a_site_with_its_roads() {
         let map = map();
         let flat = |_: f64, _: f64| 0.0;
         let mut built = 0;
         for p in map.places.iter().filter(|p| p.kind == "settlement") {
-            let known = p.culture.as_deref().and_then(culture).is_some();
+            let known = map.town_recipe(p).unwrap().is_some();
             let site = town_site(&map, p, &flat);
             assert_eq!(site.is_some(), known, "{}", p.id);
             if let Some(s) = site {

@@ -11,6 +11,9 @@ use std::path::Path;
 
 use crate::{AreaError, Site, SiteKind};
 
+mod settlement;
+pub use settlement::{Architecture, TownCulture, TownPalette, TownRecipe};
+
 pub type P2 = [f32; 2];
 
 #[derive(Debug, Clone, Deserialize)]
@@ -32,6 +35,9 @@ pub struct WorldMap {
     pub roads: Vec<Road>,
     pub maps: Vec<MapRef>,
     pub places: Vec<Place>,
+    /// Mutate only via WorldMap::load. Resolve through WorldMap::town_recipe.
+    #[serde(default)]
+    town_palettes: Vec<TownPalette>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -202,6 +208,8 @@ pub struct Place {
     pub size: Option<String>,
     #[serde(default)]
     pub culture: Option<String>,
+    #[serde(default)]
+    palette: Option<String>,
     /// The authored map that builds it (e.g. the Suncoast patch).
     #[serde(default)]
     pub in_map: Option<String>,
@@ -232,6 +240,8 @@ pub struct TownWall {
 #[derive(Clone, Debug, Deserialize)]
 pub struct Quarter {
     pub culture: String,
+    #[serde(default)]
+    palette: Option<String>,
     /// The wedge's middle as a compass bearing from the centre (0 north, 90 east).
     pub bearing_deg: f32,
     /// Half the wedge's angle.
@@ -247,12 +257,33 @@ pub struct Harbour {
     pub out: P2,
 }
 
+fn continent_folder(name: &str) -> Result<String, AreaError> {
+    if name.is_empty()
+        || !name.bytes().all(|c| c.is_ascii_alphanumeric() || matches!(c, b'_' | b'-'))
+    {
+        return crate::bad(format!("invalid continent id '{name}'"));
+    }
+    Ok(name.to_ascii_lowercase())
+}
+
 impl WorldMap {
     /// Load `data/world/<continent>/map.json` from the data folder. The
     /// folder is lower case (`Veridia` reads `veridia/`), for every caller.
     pub fn load(data: &Path, continent: &str) -> Result<WorldMap, AreaError> {
-        let folder = continent.to_lowercase();
-        crate::read(&data.join("world").join(folder).join("map.json"))
+        let folder = continent_folder(continent)?;
+        let path = data.join("world").join(&folder).join("map.json");
+        let map: Self = crate::read(&path)?;
+        map.check_identity(&folder)
+            .and_then(|_| map.check_towns())
+            .map_err(|e| AreaError(format!("{}: {e}", path.display())))?;
+        Ok(map)
+    }
+
+    fn check_identity(&self, folder: &str) -> Result<(), AreaError> {
+        if !self.id.eq_ignore_ascii_case(folder) {
+            return crate::bad(format!("expected {folder}, found {}", self.id));
+        }
+        Ok(())
     }
 
     pub fn region(&self, id: &str) -> Option<&Region> {
@@ -455,6 +486,9 @@ impl WorldMap {
                     ));
                 }
             }
+        }
+        if let Err(e) = self.check_towns() {
+            say(e.0);
         }
         // Town walls, quarters and harbours say what Engine can build.
         for p in &self.places {
