@@ -500,7 +500,8 @@ impl TradeUi {
             if hit.clicked {
                 self.pick = Some(pick);
             }
-            if hit.secondary_clicked {
+            // Double-click (or right-click) buys at once.
+            if hit.double_clicked || hit.secondary_clicked {
                 out.push(deal(v, pick, self.tab, w));
                 self.pick = None;
             }
@@ -510,7 +511,7 @@ impl TradeUi {
                     rect.right_top() + vec2(14.0, 0.0),
                     vec![(
                         if w.afford {
-                            "Right-click to buy".to_string()
+                            "Double-click to buy".to_string()
                         } else {
                             "You cannot afford this".to_string()
                         },
@@ -559,7 +560,7 @@ impl TradeUi {
         ui.label(
             pos2(r.center().x, r.min.y + 56.0),
             Align2::CENTER_TOP,
-            "Click to sell, or drag onto the wares",
+            "Double-click to sell, or drag onto the wares",
             "quiet",
         );
         let gap = 8.0;
@@ -607,7 +608,8 @@ impl TradeUi {
             if hit.clicked {
                 self.pick = Some(Pick::Cell(n));
             }
-            if hit.secondary_clicked && c.pays.is_some() {
+            // Double-click (or right-click) sells at once.
+            if (hit.double_clicked || hit.secondary_clicked) && c.pays.is_some() {
                 out.push(sell(v, c.at, card.count));
                 self.pick = None;
             }
@@ -616,7 +618,7 @@ impl TradeUi {
                 match c.pays {
                     Some(p) => {
                         extra.push((format!("{} pays {}", first_name(&v.name), coin_words(p)), "gold"));
-                        extra.push(("Right-click to sell".into(), "quiet"));
+                        extra.push(("Double-click to sell".into(), "quiet"));
                     }
                     None => extra.push(("No vendor buys this".into(), "quiet")),
                 }

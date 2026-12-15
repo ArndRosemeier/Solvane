@@ -29,6 +29,9 @@ trade with each other in co-op on the same window. One seam each:
   gear comes back with its wear.
 - **Bags**: outfitters and provisioners sell the Traveller's Satchel (`vendor` bag size),
   priced for the buyer's level; it goes into a free bag slot.
+- **Buying and selling**: double-click a ware (or a thing in the bags) to buy (or sell) it at once;
+  right-click does the same, a single click picks it for the deal button, and bag things can be
+  dragged onto the table.
 - **Mending**: smiths (`repairs`) mend all worn gear from the purse line.
 
 ## Between players
