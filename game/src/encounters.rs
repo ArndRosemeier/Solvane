@@ -83,6 +83,36 @@ pub struct Camp {
 }
 
 impl Camp {
+    /// Move an authored camp into a rotated site's frame. Only its centre
+    /// translates. Formation offsets and patrol bends are relative to it.
+    pub(crate) fn place_in_site(&mut self, centre: [f32; 2], yaw: f32) {
+        self.at = centre;
+        let (s, c) = yaw.to_radians().sin_cos();
+        let turn = |[u, v]: [f32; 2]| [c * u + s * v, c * v - s * u];
+        for mob in &mut self.mobs {
+            mob.at = turn(mob.at);
+            if self.site.is_none() && self.patrol.is_none() {
+                mob.yaw_deg += yaw;
+            }
+        }
+        if let Some(patrol) = &mut self.patrol {
+            for bend in &mut patrol.route {
+                *bend = turn(*bend);
+            }
+        }
+        if let Some(site) = &mut self.site {
+            match site {
+                CampSite::Bivouac { .. } => {}
+                CampSite::BanditHide { yaw_deg, .. }
+                | CampSite::Waycamp { yaw_deg, .. }
+                | CampSite::WatchPost { yaw_deg, .. }
+                | CampSite::Caravan { yaw_deg, .. }
+                | CampSite::WatchCamp { yaw_deg, .. }
+                | CampSite::SunkenVillage { yaw_deg, .. } => *yaw_deg += yaw,
+            }
+        }
+    }
+
     /// Whether this camp is out at world hour `hour`, `now_s` seconds into
     /// the host's clock: inside its `active` hours and its `window`.
     pub fn out(&self, hour: f32, now_s: f32) -> bool {
@@ -573,6 +603,30 @@ mod tests {
 
     fn data() -> PathBuf {
         PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data")
+    }
+
+    #[test]
+    fn thornwall_watch_fire_and_patrol_turn_with_the_estate() {
+        let file = EncountersFile::load(&data().join("encounters.json")).unwrap();
+        let turned = |id: &str| {
+            let mut camp = file.maps["thornwall_estate"]
+                .camps
+                .iter()
+                .find(|c| c.id == id)
+                .unwrap()
+                .clone();
+            camp.place_in_site([150., -36.], 90.);
+            camp
+        };
+        let watch = turned("thornwall_gate_watch");
+        assert_eq!(watch.at, [150., -36.]);
+        let archer = &watch.mobs[1];
+        assert!((archer.at[0] - 2.5).abs() < 1e-5 && (archer.at[1] + 0.5).abs() < 1e-5);
+        assert_eq!(archer.yaw_deg, 270.);
+        let route = turned("thornwall_kitchen_garden").patrol.unwrap().route;
+        assert!((route[2][0] - 22.).abs() < 1e-5 && (route[2][1] - 10.).abs() < 1e-5);
+        let fire = turned("thornwall_yard_fire").site;
+        assert!(matches!(fire, Some(CampSite::BanditHide { yaw_deg, .. }) if yaw_deg == 90.));
     }
 
     #[test]

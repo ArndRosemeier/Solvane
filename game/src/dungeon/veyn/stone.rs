@@ -1,6 +1,6 @@
 //! Quarantine cloister. Build once during loading, in road coordinates.
 use super::{Site, GATE, HEIGHT, WIDTH};
-use crate::{land::quad, towns::landmarks::beam};
+use crate::{dungeon::linen, land::quad, towns::landmarks::beam};
 use engine::{
     masonry::{Architecture, Masonry},
     prelude::*,
@@ -12,7 +12,6 @@ mod crypt;
 mod dressing;
 mod glass;
 mod herbs;
-mod linen;
 mod paving;
 
 /// Mutate only via Builder::build. Sight, walk raster and physics share solids.
@@ -44,7 +43,7 @@ impl Stone {
                 fringe: vec![],
                 lamps: vec![],
                 aisles: vec![],
-                ties: linen::Ties::new(),
+                ties: linen::Ties::new(linen::Dye::Indigo),
             },
             layer: crate::material_assets::layer(
                 crate::land::textures_dir().join("concord_face"),

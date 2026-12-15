@@ -20,6 +20,8 @@ pub const STEP_V: f32 = 63.;
 pub const TOP_V: f32 = 67.;
 /// The upper terrace stands this much above the gate.
 pub const RISE: f32 = 1.8;
+/// The house is offset from the drive. The forecourt path ends here.
+pub const MANOR_DOOR: [f32; 2] = [12., 100.];
 /// Outside the wall the land eases back over this many metres.
 const EASE_M: f32 = 10.;
 
@@ -109,13 +111,15 @@ impl Estate {
             (1. - du.max(dv)).clamp(0., 1.)
         };
         // Drive, stable yard, forecourt round the fountain, the walk to the house.
+        let [door, front] = MANOR_DOOR;
+        let walk = lane(door - 0.6, front - 4.5, 1.45, 4.5);
         let laid = lane(0., 40., 3., 40.)
             .max(lane(38., 32., 24., 22.) * 0.9)
             .max(lane(0., 83., 12., 10.))
-            .max(lane(0., 95., 4., 4.));
+            .max(walk);
         // Abandoned for years: grass and earth have taken patches of the
         // setts back, most of all away from the worn line of the drive.
-        let worn = lane(0., 40., 1.2, 40.);
+        let worn = lane(0., 40., 1.2, 40.).max(lane(door - 0.6, front - 4.5, 0.5, 4.5));
         let weeds =
             crate::noise::smoothstep(-0.15, 0.5, crate::noise::fbm2(0x481, x / 3.5, z / 3.5, 3));
         laid * (1. - 0.85 * weeds * (1. - worn)) * 0.9
@@ -169,6 +173,11 @@ mod tests {
             );
             let back = q.local(x, z);
             assert!((back[0] - uv[0]).abs() < 1e-3 && (back[1] - uv[1]).abs() < 1e-3);
+        }
+        let [door, front] = MANOR_DOOR;
+        for v in [front - 8., front - 4., front - 0.5] {
+            let [x, z] = q.world([door, v]);
+            assert!(q.paving(x, z) > 0.7);
         }
         let [x, z] = q.world([0., -20.]);
         assert_eq!(q.grade(x, z, 30.), 30.);

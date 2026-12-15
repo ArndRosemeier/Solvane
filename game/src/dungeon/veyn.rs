@@ -290,19 +290,7 @@ impl SiteRules {
     ) -> Result<Vec<Camp>, EncounterError> {
         let mut camps = file.camps(SITE, rules, looks)?;
         for camp in &mut camps {
-            let uv = Vec2::from(camp.at);
-            camp.at = self.site.0.world(camp.at);
-            for m in &mut camp.mobs {
-                let pos = self.site.0.world((uv + Vec2::from(m.at)).to_array());
-                m.at = (Vec2::from(pos) - Vec2::from(camp.at)).to_array();
-                m.yaw_deg += self.site.yaw();
-            }
-            if let Some(patrol) = &mut camp.patrol {
-                for pt in &mut patrol.route {
-                    let pos = self.site.0.world((uv + Vec2::from(*pt)).to_array());
-                    *pt = (Vec2::from(pos) - Vec2::from(camp.at)).to_array();
-                }
-            }
+            camp.place_in_site(self.site.0.world(camp.at), self.site.yaw());
         }
         Ok(camps)
     }

@@ -14,19 +14,23 @@ A walled garden estate gone to ruin on the terrace between the King's Causeway a
   - A stair links the two terraces.
 - **Walls and ruins** are Engine masonry (`game/src/dungeon/thornwall/stone.rs`) in grey limestone with moss, lichen and stains.
   - Every standing panel gathers ivy and drops blocks at its foot.
-  - The town-built houses are in `houses.rs`. The cypress avenue, wild hedges and box beds are in `garden.rs`.
+  - The cypress avenue, wild hedges and box beds are in `garden.rs`. The red linen markers along the foot of the terrace share the abbey’s animated ties.
+- **Walk-in buildings** include the gate lodge, stables, coach house, chapel and three-storey manor. The forecourt path turns towards the manor door at `MANOR_DOOR` ([12, 100]).
+  - The ground-floor hall leads to a stair against the east wall. Cross the gallery to climb the west stair to the private chambers.
+  - `houses::layout` gives Engine the same interior for the visible rooms, physics, ground-floor routing and combat sight. Upper storeys use player physics. The estate navigation map still has a single surface per cell.
+  - Run `cargo test -p solvane_game --lib the_estate_can_be_entered_and_left_on_foot -- --ignored` to walk the five entries, both stair flights and the orangery in both directions.
 - **Props** are AssetGenerator models in `game/assets/props/thornwall/`: urns, headstones, crosses, the dry fountain with the bronze Lady, and the orangery.
   - The specs and sources are in AssetGenerator (`tools/props/thornwall.py`, plus `assets/sources/prop_thornwall_*` for the fountain and orangery).
   - The yard's carts, crates, barrels and firewood are shared camp props.
   - All of these are placed by `ornaments.rs`.
-- **Camps** are in `data/encounters.json` under `maps.thornwall_estate`, in estate-local coordinates.
+- **Camps** are in `data/encounters.json` under `maps.thornwall_estate`, in estate-local coordinates. `Camp::place_in_site` rotates each formation, facing, shelter and patrol with the lane.
   - The Red-Briar highwaymen hold the lower terrace. Captain Rook, the last Thornwall heir, holds the coach house.
   - River mist-wraiths, ivory skeletons and a weeping banshee haunt the upper terrace.
 - **Wonders** are `thornwall_singing_fountain` and `thornwall_orangery_at_dusk` in `data/wonders.json`, under `built_sites`. Both are placed through `wonders::BuiltFrame`.
 
 ## Still to build
 
-- The interiors of the house and the servants' range.
+- The interior of the roofless servants' range.
 - The cellars and the prison under the coach house, with the kitchen grate that leads down.
 - The fountain shortcut back to the lower terrace.
 - The crypt below the chapel with Lady Maribel.

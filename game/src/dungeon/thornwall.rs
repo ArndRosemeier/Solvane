@@ -1,5 +1,5 @@
-//! Thornwall Estate (#481): the grounds, the haunted court and the shell of
-//! the house. All dimensions are local to the gate at the end of the
+//! Thornwall Estate (#481): the grounds, the haunted court and the manor.
+//! All dimensions are local to the gate at the end of the
 //! Thornwall lane: +v leads in, +u is left when looking in (west). See
 //! `docs/dungeons/thornwall.md` for the plan and `calibration/thornwall/`
 //! for the concept views and the game-camera references.
@@ -13,7 +13,7 @@ use crate::{
 };
 use engine::prelude::*;
 use solvane_areas::continent::{
-    thornwall::{Estate, SITE},
+    thornwall::{Estate, MANOR_DOOR, SITE},
     Continent,
 };
 use solvane_rules::Rules;
@@ -68,7 +68,11 @@ pub(crate) const COACH_HOUSE: Footprint = Footprint::new([38., 53.], 9., 5., [0.
 /// The chapel on the east side of the haunted court, its door to the graves.
 pub(crate) const CHAPEL: Footprint = Footprint::new([-55., 101.], 5.5, 9., [1., 0.]);
 /// The intact west and centre of the house, its door on the forecourt.
-pub(crate) const HOUSE: Footprint = Footprint::new([12., 110.], 22., 10., [0., -1.]);
+pub(crate) const HOUSE: Footprint = {
+    let [u, v] = MANOR_DOOR;
+    let depth = 10.;
+    Footprint::new([u, v + depth], 22., depth, [0., -1.])
+};
 /// The fallen east wing, beside the house (masonry shell, open to the sky).
 pub(crate) const EAST_WING: ([f32; 2], [f32; 2]) = ([-34., -10.], [100., 120.]);
 /// The roofless servants' range across the court.
@@ -146,14 +150,7 @@ impl SiteRules {
     ) -> Result<Vec<Camp>, EncounterError> {
         let mut camps = file.camps(SITE, rules, looks)?;
         for camp in &mut camps {
-            let uv = Vec2::from(camp.at);
-            camp.at = self.site.0.world(camp.at);
-            if let Some(patrol) = &mut camp.patrol {
-                for pt in &mut patrol.route {
-                    let pos = self.site.0.world((uv + Vec2::from(*pt)).to_array());
-                    *pt = (Vec2::from(pos) - Vec2::from(camp.at)).to_array();
-                }
-            }
+            camp.place_in_site(self.site.0.world(camp.at), self.site.yaw());
         }
         Ok(camps)
     }

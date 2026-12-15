@@ -3,10 +3,10 @@
 //! the fallen east wing and the orangery's iron. Built once
 //! while loading, in the estate's frame (see `super::Site`).
 use super::{
-    houses, Site, CHAPEL, EAST_WING, FOUNTAIN, KITCHEN_GARDEN, ORANGERY, ORANGERY_DOOR_YAW,
+    houses, Site, CHAPEL, EAST_WING, FOUNTAIN, HOUSE, KITCHEN_GARDEN, ORANGERY, ORANGERY_DOOR_YAW,
     SERVANTS,
 };
-use crate::towns::landmarks::beam;
+use crate::{dungeon::linen, towns::landmarks::beam};
 use engine::{
     masonry::{Architecture, Masonry},
     prelude::*,
@@ -19,6 +19,8 @@ pub(in crate::dungeon) struct Stone {
     pieces: Vec<(PreparedMesh, Place)>,
     /// Ivy: near and far levels, one place.
     fringe: Vec<(PreparedMesh, PreparedMesh, Place)>,
+    rooms: houses::Rooms,
+    ties: linen::Ties,
     garden: Option<super::garden::Garden>,
     ornaments: Option<super::ornaments::Ornaments>,
     pub(super) solids: Vec<(Place, Vec3)>,
@@ -31,6 +33,8 @@ impl Stone {
             out: Self {
                 pieces: vec![],
                 fringe: vec![],
+                rooms: houses::Rooms::default(),
+                ties: linen::Ties::new(linen::Dye::Madder),
                 garden: None,
                 ornaments: None,
                 solids: vec![],
@@ -70,7 +74,7 @@ impl Stone {
             bronze: Mesh::new(),
         };
         b.build()?;
-        houses::build(site, &mut b.out.pieces, &mut b.out.solids)?;
+        b.out.rooms = houses::build(site, &mut b.out.pieces, &mut b.out.solids)?;
         b.out.garden = Some(super::garden::Garden::prepare(site, &mut b.out.solids)?);
         b.out.ornaments = Some(super::ornaments::Ornaments::prepare(
             site,
@@ -84,6 +88,8 @@ impl Stone {
             let lod = world.spawn_lod_prepared(vec![(mesh, 420.)])?;
             world.set_lod_places(lod, &[place])?;
         }
+        self.rooms.spawn(world)?;
+        self.ties.spawn(world)?;
         for (place, half) in self.solids {
             world.add_collider_box(place, half)?;
         }
@@ -266,22 +272,29 @@ impl Builder {
                 self.rng.range(0.2, 0.32),
                 self.rng.range(0.3, 0.5),
             );
-            let yaw = self.rng.range(0., std::f32::consts::TAU);
-            let tilt = self.rng.range(-0.35, 0.35);
-            let up = Vec3::new(tilt, 1., self.rng.range(-0.3, 0.3)).normalize();
-            let side_axis = Vec3::new(yaw.cos(), 0., yaw.sin());
-            let fwd = up.cross(side_axis).normalize();
-            let across = fwd.cross(up).normalize();
-            let ground = self.site.level(p.x, p.y);
-            crate::dungeon::add_turned_box(
-                &mut self.rubble,
-                Vec3::new(p.x, ground + size.y * 0.35, p.y),
-                [across, up, fwd],
-                size * 0.5,
-                rgb(255, 255, 255),
-            )?;
+            self.fallen_block(p, size)?;
         }
         Ok(())
+    }
+
+    /// The scattered limestone is low enough to step over. Embed its
+    /// lower edge in the terrace even when the block has tipped.
+    fn fallen_block(&mut self, p: Vec2, size: Vec3) -> EngineResult<()> {
+        let yaw = self.rng.range(0., std::f32::consts::TAU);
+        let up = Vec3::new(self.rng.range(-0.35, 0.35), 1., self.rng.range(-0.3, 0.3)).normalize();
+        let along = Vec3::new(yaw.cos(), 0., yaw.sin());
+        let forward = along.cross(up).normalize();
+        let across = up.cross(forward);
+        let half = size * 0.5;
+        let extent = Vec3::new(across.y, up.y, forward.y).abs().dot(half);
+        let y = self.site.level(p.x, p.y) + (0.35 - extent).min(half.y * 0.65);
+        crate::dungeon::add_turned_box(
+            &mut self.rubble,
+            Vec3::new(p.x, y, p.y),
+            [across, up, forward],
+            half,
+            rgb(255, 255, 255),
+        )
     }
 
     fn build(&mut self) -> EngineResult<()> {
@@ -295,6 +308,7 @@ impl Builder {
         self.east_wing()?;
         self.bellcote()?;
         self.orangery()?;
+        self.house_front()?;
         let pose = self.site.place(0., 0., 0., 0.);
         let mut rubble = std::mem::take(&mut self.rubble);
         if rubble.point_count() > 0 {
@@ -486,7 +500,6 @@ impl Builder {
     /// The bandits' line: red rags on posts along the foot of the terrace.
     /// They never go past it.
     fn rags(&mut self) -> EngineResult<()> {
-        let red = [rgb(150, 34, 30), rgb(122, 28, 26), rgb(170, 52, 40)];
         for i in 0..9 {
             let u = 9. + i as f32 * 7. + (i as f32 * 1.7).sin();
             let v = STEP_V - 2.2 + (i as f32 * 2.3).cos() * 0.6;
@@ -494,16 +507,20 @@ impl Builder {
             let lean = Vec3::new(0.08 * (i as f32).sin(), 2.2, 0.06);
             beam(&mut self.trim, foot, foot + lean, 0.07, oak())?;
             let top = foot + lean * 0.9;
-            for (j, c) in red.iter().enumerate() {
-                let hang = top + Vec3::new(0.1 * j as f32, -0.18 - 0.22 * j as f32, 0.09);
-                beam(
-                    &mut self.trim,
-                    hang,
-                    hang + Vec3::new(0.04, -0.55, 0.1),
-                    0.06,
-                    *c,
-                )?;
-            }
+            let knot = top - Vec3::Z * 0.045;
+            beam(
+                &mut self.trim,
+                top - Vec3::Y * 0.06,
+                top + Vec3::Y * 0.06,
+                0.11,
+                rgb(122, 28, 22),
+            )?;
+            let gust = (i as f32 * 2.4).sin();
+            self.out.ties.pin(
+                self.site
+                    .place(knot.x, knot.y, knot.z, -65. + 10. * gust)
+                    .with_scale(0.61 + 0.08 * gust),
+            );
         }
         Ok(())
     }
@@ -635,34 +652,89 @@ impl Builder {
             }
         }
         // Rubble where the rest came down.
-        let mut k = 7u32;
-        for i in 0..70 {
-            k = k.wrapping_mul(1_103_515_245).wrapping_add(12_345);
-            let r = |n: u32| ((k >> n) & 1023) as f32 / 1023.;
-            let u = u0 - 4. + r(3) * 18.;
-            let v = v0 - 2. + r(13) * (v1 - v0 + 4.);
-            let s = 0.25 + r(7) * 0.55;
-            let y = RISE + s * 0.4 * (1. + (i % 3) as f32);
-            let ax = Vec3::new(r(1) - 0.5, 1.2, r(5) - 0.5).normalize();
-            let side = ax.cross(Vec3::Z).normalize_or(Vec3::X);
-            let up = side.cross(ax);
-            crate::dungeon::add_turned_box(
-                &mut self.trim,
-                Vec3::new(u, y, v),
-                [side, ax, up],
-                Vec3::new(s, s * 0.55, s * 0.8),
-                stone_grey().lerp(rgb(150, 142, 128), r(17)),
-            )?;
+        for _ in 0..70 {
+            let at = Vec2::new(
+                self.rng.range(u0 - 4., u0 + 14.),
+                self.rng.range(v0 - 2., v1 + 2.),
+            );
+            let size = Vec3::new(
+                self.rng.range(0.35, 0.96),
+                self.rng.range(0.19, 0.42),
+                self.rng.range(0.30, 0.67),
+            );
+            self.fallen_block(at, size)?;
         }
         Ok(())
     }
 
-    /// The chapel's bellcote on its west gable, empty; the bell in the grass.
+    /// Keep a clear view of the entrance across the court. The rest of
+    /// the facade is slowly disappearing into the garden.
+    fn house_front(&mut self) -> EngineResult<()> {
+        let [u, centre] = HOUSE.at;
+        let v = centre - HOUSE.hv;
+        for side in [-1., 1.] {
+            let at = u + side * 1.32;
+            for (base, w, h, depth) in [
+                (-0.08, 0.81, 0.48, 0.85),
+                (0.4, 0.56, 2.98, 0.62),
+                (3.38, 0.76, 0.24, 0.8),
+            ] {
+                self.wall([at, RISE + base, v - 0.18], [w, h, depth], 0., 0.)?;
+            }
+        }
+        self.wall([u, RISE + 3.62, v - 0.22], [3.7, 0.36, 0.92], 0., 0.)?;
+        self.wall([u, RISE + 3.98, v - 0.23], [4.1, 0.19, 1.12], 0., 0.)?;
+        // Broad shallow flags, with a few missing from the outer edges.
+        for row in 0..10 {
+            for col in -2..=2 {
+                if matches!((row, col), (3, 2) | (6, -2) | (8, 2) | (9, -2)) {
+                    continue;
+                }
+                let h = if row < 2 { 0.11 } else { 0.04 };
+                self.rubble.add_box(
+                    [
+                        u + col as f32 * 0.78,
+                        RISE + h - 0.10,
+                        v - 0.32 - row as f32 * 0.62,
+                    ],
+                    [0.765, 0.2, 0.61],
+                    rgb(208, 208, 200),
+                )?;
+            }
+        }
+        for (x, width, height) in [
+            (-18., 5., 10.1),
+            (-12., 3., 5.2),
+            (-3.7, 2.2, 3.7),
+            (7., 4.1, 7.3),
+            (18.6, 5., 11.6),
+        ] {
+            self.ivy.climb(
+                Vec3::new(u + x, RISE, v - 0.045),
+                Vec3::X,
+                -Vec3::Z,
+                width,
+                height,
+            );
+        }
+        Ok(())
+    }
+
+    /// The empty bellcote straddles the chapel eaves. Its bell lies below.
     fn bellcote(&mut self) -> EngineResult<()> {
         let ([u0, u1], [v0, _]) = CHAPEL.extent();
         let u = (u0 + u1) * 0.5;
-        let ridge = RISE + 6.2 + 3.5;
-        self.wall([u, ridge - 1.4, v0 + 0.4], [1.8, 3.4, 0.8], 0., 0.)?;
+        let base = RISE + 6.32;
+        for side in [-1., 1.] {
+            self.wall(
+                [u + side * 0.86, base, v0 + 0.33],
+                [0.45, 3.6, 0.76],
+                0.,
+                0.,
+            )?;
+        }
+        self.wall([u, base + 3.6, v0 + 0.33], [2.4, 0.46, 1.0], 0., 0.)?;
+        self.wall([u, base + 4.06, v0 + 0.33], [1.64, 0.34, 0.84], 0., 0.15)?;
         let bell = Vec3::new(u + 4.5, RISE + 0.55, v0 - 1.5);
         let bronze = rgb(98, 92, 64);
         // On its side, mouth to the chapel door.

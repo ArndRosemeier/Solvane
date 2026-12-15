@@ -1,4 +1,4 @@
-//! The quarantine ties. Both tails share one draw and one woven map.
+//! Linen ties for the abbey and the estate. Both tails share one draw and one woven map.
 //! Each bay plays a different phase of the same draft. Bake joint rotations
 //! once so the strips bend without stretching or rebuilding a mesh each frame.
 use engine::{
@@ -15,15 +15,20 @@ const PERIOD: f32 = 9.;
 const KEYS: usize = 144;
 const TAILS: [(f32, f32); 2] = [(-1., 1.29), (1., 1.72)];
 
+pub(super) enum Dye {
+    Indigo,
+    Madder,
+}
+
 pub(super) struct Ties {
     model: AnimatedModel,
     rings: Vec<Place>,
 }
 
 impl Ties {
-    pub(super) fn new() -> Self {
+    pub(super) fn new(dye: Dye) -> Self {
         Self {
-            model: model(),
+            model: model(dye),
             rings: Vec::new(),
         }
     }
@@ -87,17 +92,20 @@ fn clip(index: usize) -> AnimationClip {
     }
 }
 
-fn linen() -> AlbedoMap {
-    // Indigo, a pale woven border and a narrow line of ochre running stitch.
+fn linen(color: Dye) -> AlbedoMap {
+    let (cloth, border, hem) = match color {
+        Dye::Indigo => ([37, 76, 115], [162, 191, 192], [146, 174, 178]),
+        Dye::Madder => ([149, 32, 24], [97, 21, 17], [107, 28, 17]),
+    };
     let mut rgba = Vec::with_capacity(96 * 384 * 4);
     for y in 0..384 {
         for x in 0..96 {
             let edge = x.min(95 - x);
             let dye = match edge {
-                1..=4 | 9 if y > 12 => [162, 191, 192],
+                1..=4 | 9 if y > 12 => border,
                 6..=7 if y % 8 < 6 => [177, 139, 77],
-                _ if y > 375 => [146, 174, 178],
-                _ => [37, 76, 115],
+                _ if y > 375 => hem,
+                _ => cloth,
             };
             let thread = (x * 37 + y * 81 + x * y * 13) % 17 - 8 + (x + y) % 2 * 8;
             rgba.extend(dye.map(|c| (c + thread) as u8));
@@ -111,7 +119,7 @@ fn linen() -> AlbedoMap {
     }
 }
 
-fn model() -> AnimatedModel {
+fn model(dye: Dye) -> AnimatedModel {
     let mut mesh = SkinMesh {
         positions: vec![],
         normals: vec![],
@@ -121,7 +129,7 @@ fn model() -> AnimatedModel {
         weights: vec![],
         indices: vec![],
         double_sided: true,
-        albedo: Some(linen()),
+        albedo: Some(linen(dye)),
         maps: MaterialMaps {
             roughness: 0.92,
             look: SurfaceLook::cloth([0.09, 0.12, 0.14]),
@@ -194,7 +202,7 @@ fn model() -> AnimatedModel {
 #[test]
 fn the_draft_travels_but_the_knots_stay_put() {
     use engine::anim::sample_joint_matrices;
-    let mut ties = Ties::new();
+    let mut ties = Ties::new(Dye::Indigo);
     for bay in 0..5 {
         ties.pin(Place::new(0., 0., 5.5 * bay as f32));
     }

@@ -28,6 +28,8 @@ shaders with looks as data. This file adds what is particular to Solvane.
 | Carve a river or size a bridge | `Continent::bake_rivers` and `RiverNear::profile` | `rapids_keep_their_grade_and_fixed_levels`, `watch_road_stays_dry_through_the_rapids` |
 | Place and animate camp walkers | `CampPlan::fit_spots`, `Host::life_tick`, `MobStride::advance` | `stalled_scout_releases_its_spot_and_resumes_a_real_walk`, `mob_stride_rejects_jitter_and_pushes_but_tracks_walk_and_run` |
 | Plant across a dungeon entrance | `Land::excavated` | `excavated_surface_rejects_all_foliage_but_keeps_the_tunnel_roof` |
+| Open a Thornwall building | `thornwall::houses::layout` → `interior_mesh` and Engine’s `append_open_building_solids` | `the_estate_can_be_entered_and_left_on_foot` |
+| Turn a camp with a built site | `Camp::place_in_site` for the whole formation | `thornwall_watch_fire_and_patrol_turn_with_the_estate` |
 | Place and route walkers on Keep and abbey stairs | `Site::stair_floor` and `Cloister::crypt_floor` feed `BuiltCover::stepped` and `Host::route_steer` | `both_descents_land_on_the_same_ossuary`, `both_flights_end_at_the_same_restore_height`, `a_guest_routes_around_a_wall_but_respects_wait` |
 | Wake a perched mob | `CreatureModels::mob_graph` and `Awakening::show` | `sentry_wakes_once_yields_to_combat_and_resets_only_at_home` |
 | Generate a starter dungeon | `Warren::hollows` → `EncountersFile::dungeon_camps` | `every_starter_has_distinct_seeded_connected_hollows` |
