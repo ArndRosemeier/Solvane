@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.461 (2026-12-15)
+
+- Recovery chevrons now light against the best rate there is right now (Arnd): all three lit when the pool is full or recovering as fast as it can with your current buffs, songs, sitting and fight; a low pool lights only a part (at 15 % mana only a faint fifth of the first chevron). Before, they measured against an unbuffed standing "normal", so a monk near full lit not even one. The tooltip says how much of the best rate you get and how the best compares with normal. Guard: `the_gauge_matches_live_recovery_and_is_slow_when_low`.
+
 ## 0.460 (2026-12-15)
 
 - The eight small roadside places that were a bare dirt disc are rebuilt and dressed: the Felled Pine Barricade (felled pines with sharpened stubs across the approach, stumps, chips, a warden fire), the Charred Supply Cart (overturned and burned, flour sacks, barrels), the Redjaw warning totems (antler-and-bone totems, bones, pelt), both Oakhaven lumber stacks (logs on skids, cordwood, sawhorse, barrow, stumps), both cold camps (fire ring, bedrolls, bundles; a red-stone windbreak on the steppe) and the fallen Concord column drum (with a broken capital and a milestone). 17 new models, all solid where they should be; grass now reaches into these places.

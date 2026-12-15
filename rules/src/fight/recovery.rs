@@ -28,6 +28,11 @@ pub struct Gauge {
     /// Points per second standing out of combat with the pool full,
     /// unbuffed, alone: what "normal" means.
     pub normal: f32,
+    /// The best it can do now: points per second with the pool full and
+    /// everything else as it is (sitting, combat, songs, heals, upkeep).
+    /// The slow-when-low curve is the only thing between `per_second` and
+    /// this; health has no curve, so for it the two are the same.
+    pub peak: f32,
     /// The natural rate's share of what it would be with the pool full:
     /// the slow-when-low curve (1 for health, which has none).
     pub curve: f32,
@@ -65,6 +70,16 @@ pub enum Source {
 }
 
 impl Gauge {
+    /// The rate against the best it can do now (1 = as fast as it gets
+    /// with these buffs, sitting and combat; less while the pool is low).
+    pub fn of_peak(&self) -> f32 {
+        if self.peak > 0.0 {
+            (self.per_second / self.peak).clamp(0.0, 1.0)
+        } else {
+            0.0
+        }
+    }
+
     /// The rate against normal (1 = standing, rested, unbuffed, full).
     pub fn ratio(&self) -> f32 {
         if self.normal > 0.0 {
@@ -113,6 +128,7 @@ impl Fight<'_> {
             max: max_hp,
             per_second: 0.0,
             normal: rest_hp_pct(c, false) * max_hp * recovery,
+            peak: 0.0,
             curve: 1.0,
             in_combat: combat,
             sitting: med && !combat,
@@ -153,6 +169,7 @@ impl Fight<'_> {
                     max,
                     per_second: 0.0,
                     normal,
+                    peak: 0.0,
                     curve: if full_rate > 0.0 {
                         rate.per_second(cur, max) / full_rate
                     } else {
@@ -231,17 +248,22 @@ impl Fight<'_> {
             }
         }
 
+        hp.peak = hp.per_second;
         hp.seconds_to_full = linear_to_full(&hp);
         if let Some(g) = pool.as_mut() {
+            let natural: f32 = g
+                .parts
+                .iter()
+                .filter(|p| p.source == Source::Natural)
+                .map(|p| p.per_second)
+                .sum();
+            let at_full = curve
+                .as_ref()
+                .map_or(natural, |r| r.per_second(g.max, g.max));
+            g.peak = g.per_second - natural + at_full;
             g.seconds_to_full = match &curve {
                 // The curve integrated, with the constant parts on its base.
                 Some(rate) if g.current < g.max => {
-                    let natural: f32 = g
-                        .parts
-                        .iter()
-                        .filter(|p| p.source == Source::Natural)
-                        .map(|p| p.per_second)
-                        .sum();
                     let s = rate.seconds_left_with(g.per_second - natural, g.current, g.max);
                     s.is_finite().then_some(s)
                 }
