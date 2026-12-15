@@ -465,6 +465,12 @@ impl AugmentUi {
         let fade = ease_out(age / 0.35);
         let full = Rect::from_min_size(Pos2::ZERO, size);
         let win = ui.window(Window::bare("augments", full).no_close_button());
+        // The backdrop fills the screen whatever its shape (cropped, never stretched).
+        let bw = size.x.max(size.y * 16.0 / 9.0);
+        let back = Rect::from_center_size(full.center(), vec2(bw, bw * 9.0 / 16.0));
+        ui.picture(back, "img/augments/backdrop.webp", fade);
+        ui.vignette(0.9);
+        // The close button goes on top of the backdrop (drawn first, the backdrop hid it).
         let close = ui.round_button(
             "augments-close",
             pos2(lay.w - 50.0, 52.0),
@@ -477,11 +483,6 @@ impl AugmentUi {
             self.confirm = false;
             return;
         }
-        // The backdrop fills the screen whatever its shape (cropped, never stretched).
-        let bw = size.x.max(size.y * 16.0 / 9.0);
-        let back = Rect::from_center_size(full.center(), vec2(bw, bw * 9.0 / 16.0));
-        ui.picture(back, "img/augments/backdrop.webp", fade);
-        ui.vignette(0.9);
 
         let abs = abilities(rules, v.class, v.level);
         let none: Vec<String> = vec![];
