@@ -91,6 +91,7 @@ impl Pets {
         towns: &solvane_game::towns::MapTowns,
         dt: f32,
         me: UnitId,
+        spells: &mut SpellFx,
     ) -> EngineResult<Option<String>> {
         let fight = host.fight();
         for (&id, body) in &mut self.0 {
@@ -121,8 +122,9 @@ impl Pets {
                 );
             }
         }
-        self.0.retain(|_, b| {
+        self.0.retain(|&id, b| {
             if b.fading.is_some_and(|t| t <= 0.) {
+                spells.remove_unit(world, id);
                 b.fx.remove(world);
                 if let Some((_, body)) = &mut b.figure {
                     body.remove(world);
@@ -168,6 +170,9 @@ impl Pets {
                         world.set_anim_graph(e, models.graph(model))?;
                         e
                     };
+                    if elemental {
+                        spells.arrival(world, kind, at, height_m, id as u32);
+                    }
                     let name = &pet.sheet().name;
                     let label = format!("{} · {name}", owner.name);
                     pet_label(world, entity, &label, height_m)?;
@@ -227,7 +232,12 @@ impl Pets {
                 let yaw = face.x.atan2(face.z).to_degrees();
                 b.yaw += solvane_game::bot::angle_diff(yaw, b.yaw).clamp(-540.0 * dt, 540.0 * dt);
             }
-            world.set_place(b.entity, place(b.feet, b.yaw))?;
+            let mut model_feet = b.feet;
+            if kind == "earth_elemental" {
+                b.figure_time += dt;
+                model_feet = EarthFx::emerge(b.feet, height_m, b.figure_time);
+            }
+            world.set_place(b.entity, place(model_feet, b.yaw))?;
             // The final interpolated step must not cancel an attack the
             // host already committed. Let movement take over after contact.
             if kind == "earth_elemental" && b.fading.is_none() {

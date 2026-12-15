@@ -17,7 +17,9 @@ use crate::encounters::Camp;
 use crate::intent::{Intent, Logged, PlayerId};
 use serde::{Deserialize, Serialize};
 use solvane_areas::{Site, SiteKind};
-use solvane_rules::data::{Rank, TargetKind};
+#[cfg(test)]
+use solvane_rules::data::TargetKind;
+use solvane_rules::data::Rank;
 use solvane_rules::fight::{FightEvent, Pos, Space};
 use solvane_rules::inventory::{Inventory, Refusal as ItemRefusal};
 use solvane_rules::world_rules::{AggroInput, LifeAct};
@@ -33,6 +35,8 @@ pub use mechanisms::{BuiltCover, Mechanism};
 mod climb;
 #[path = "host_factions.rs"]
 mod factions;
+#[path = "host_abilities.rs"]
+mod abilities;
 #[path = "host_augments.rs"]
 pub mod host_augments;
 #[path = "host_bars.rs"]
@@ -1622,63 +1626,12 @@ impl Host {
                     }),
                 }
             }
-            Intent::UseAbility(id) => {
-                let target = self.fight.unit(unit).target();
-                // A resurrection needs someone fallen near (host_death.rs).
-                let rez = (self.fight.unit(unit).sheet().abilities.iter())
-                    .find(|a| a.id == id)
-                    .and_then(|a| a.effects.resurrect.clone());
-                if let Some(rez) = rez {
-                    if !self.aim_raise(who, &id, &rez) {
-                        return;
-                    }
-                }
-                if let Some(ab) = self
-                    .fight
-                    .unit(unit)
-                    .sheet()
-                    .abilities
-                    .iter()
-                    .find(|a| a.id == id)
-                {
-                    // A spell the world carries out needs something to do.
-                    if let Err(why) = self.world_spell_check(who, &ab.effects) {
-                        self.emit(Event::Refused { who, why });
-                        return;
-                    }
-                    // An illusion needs a people to show: Intent::Illusion.
-                    if ab.effects.illusion {
-                        self.emit(Event::Refused {
-                            who,
-                            why: Refused::ChooseLook,
-                        });
-                        return;
-                    }
-                    // A portal spell needs a place to go: Intent::Portal.
-                    if ab.effects.portal.is_some() {
-                        self.emit(Event::Refused {
-                            who,
-                            why: Refused::ChoosePlace,
-                        });
-                        return;
-                    }
-                    if ab.target == TargetKind::Enemy {
-                        if let Some(t) = target {
-                            if self.fight.unit(t).side() == Side::Players {
-                                self.emit(Event::Refused {
-                                    who,
-                                    why: Refused::NotAFoe,
-                                });
-                                return;
-                            }
-                        }
-                    }
-                }
-                if let Err(r) = self.fight.use_ability(unit, &id, target) {
-                    let why = Refused::from_fight(&r);
-                    self.emit(Event::Refused { who, why });
-                }
-                self.drain_fight();
+            Intent::UseAbility(id) => self.use_player_ability(who, id, abilities::Aim::default()),
+            Intent::Portal { ability, to } => {
+                self.use_player_ability(who, ability, abilities::Aim { node: Some(to), ..Default::default() })
+            }
+            Intent::Illusion { ability, people } => {
+                self.use_player_ability(who, ability, abilities::Aim { people: Some(people), ..Default::default() })
             }
             Intent::AutoAttack(on) => {
                 if on && self.fight.unit(unit).target().is_none() {
@@ -1711,8 +1664,6 @@ impl Host {
                     }
                 }
             }
-            Intent::Portal { ability, to } => self.aim_portal(who, ability, to),
-            Intent::Illusion { ability, people } => self.aim_illusion(who, ability, people),
             Intent::Augment { ability, picks } => self.start_augment(who, ability, picks),
             Intent::LearnAugment { from } => self.learn_augment(who, from),
             Intent::Scribe { from } => self.scribe(who, from),
@@ -3691,6 +3642,16 @@ mod tests {
             .find(|a| a.target == TargetKind::Enemy && a.range == 0.0 && a.effects.damage.is_some())
             .map(|a| a.id.clone())
             .expect("a melee ability");
+        assert!(!h.fight().unit(unit).ability(&melee).unwrap().spell);
+        // Special choices are inputs, never a way around normal skill validation.
+        for intent in [
+            Intent::Portal { ability: melee.clone(), to: "far".into() },
+            Intent::Illusion { ability: melee.clone(), people: "orc".into() },
+        ] {
+            h.apply_intent(me, intent);
+            assert!(h.take_events().iter().any(|e| matches!(e.event,
+                Event::Refused { why: Refused::UnknownAbility, .. })));
+        }
         h.apply_intent(me, Intent::UseAbility(melee.clone()));
         h.apply_intent(me, Intent::Target(Some(gnoll as u32)));
         h.apply_intent(me, Intent::UseAbility(melee.clone()));

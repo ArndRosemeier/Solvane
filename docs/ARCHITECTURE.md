@@ -4,6 +4,8 @@
 
 | Task | Use | Guard |
 | --- | --- | --- |
+| Activate **any** ability (including instant skills, toggles, songs, utilities and AI) | Player intents → `Host::use_player_ability` → `Fight::use_ability`. AI calls `Fight::use_ability` directly. | `tools/check_abilities.py`, `abilities_go_through_intents_and_refusals_say_why` |
+| Combine ability effects and augments | `Fight::land_part` → `Fight::apply_effects`. Present events through `fx::delivery` and `SpellFx::on_event`. | `unknown_ability_combines_damage_heal_and_real_augments_on_their_recipients`, `renaming_an_ability_keeps_its_delivery_and_plane` |
 | Credit personal study of a shared clue | `Host::can_study` and `QuestBook::on_discovery` | `veyn_clues_need_a_visit_but_the_cuff_choice_is_personal` |
 | Time ash, flower beds, nave cures or the false sanctuary | `Host::interact` and `Host::hazard_phase` or `Host::votive_phases` | `pyre_clears_ash_for_every_seat_until_the_host_deadline`, `a_wipe_keeps_the_garden_bolt_but_never_refills_the_pyre`, `glasshouse_mist_alternates_and_stops_for_every_seat`, `votives_cleanse_only_the_matrons_plague_in_reach_on_the_host`, `prayer_marks_the_dangerous_half_and_spares_the_approach` |
 | Place the abbey and walk its approaches | `Continent::cloister` then `veyn::Plan::prepare` | `only_the_road_frame_sets_the_cut`, `one_road_frame_and_shared_latches`, `veyn_walk` |
@@ -40,6 +42,39 @@
 | Save a visiting character | `Host::character_save` | `guest_keeps_home_and_progress_across_autosave_and_exit` |
 | Recruit and save local copies | `companions::Roster` | `roster_round_trip_keeps_originals_and_cancels_exit_on_error` |
 | Route window input | Engine `ui.window` | `windows_go_through_ui_window`, `party_chat_keyboard_focus_send_and_cancel` |
+
+## Ability execution
+
+An active ability is an `Ability` on a unit's sheet. The same contract applies
+to a sword skill, a toggle, a song, a portal and a timed spell.
+
+1. Send an intent. `Host::apply_intent` passes normal, portal and illusion
+   inputs to `Host::use_player_ability` in `game/src/host_abilities.rs`.
+   Extra choices belong in `Aim`. Validate world requirements before use
+   and save choices only after acceptance, before draining events.
+2. Players and AI meet in `Fight::use_ability`. Read the equipped record via
+   `Unit::ability`. `can_use` checks readiness. Instant actions reach
+   `finish` immediately. Timed actions reach it through `finish_cast`.
+   This is where one use pays once and emits one `Used` event.
+3. `land_part` applies the base and accepted augment records through the
+   same `apply_effects` loop. A switch turning off skips extra records.
+   Area actions split caster and target effects. Triggers, song pulses and
+   passive status installation reuse the effect executor. Basic auto-attacks
+   have a swing timer and reuse `hit`. Periodic health changes use the
+   same damage and healing routines as direct effects.
+4. World-only actions such as opening a doorway and raising a player
+   consume the accepted ability's events on the host. A choice, a world
+   interaction or a UI action must never start a second combat execution.
+5. [Presentation](../game/assets/fx/README.md) consumes the staged results.
+   A new combination of supported effects needs no ability-specific Rust
+   code. For a new primitive, extend the typed rules and its reusable
+   presentation, then test it in combination with an existing primitive.
+
+The [source check](../tools/check_abilities.py) runs before fast tests. It checks
+known call sites and common hard-coded ID branches. It cannot prove the behaviour
+of arbitrary new code. Keep the executable tests for rejection, payment, timing,
+recipients and expiry. A future editor must validate targets, augment eligibility
+and required world choices before offering a combination.
 
 ## Party chat
 

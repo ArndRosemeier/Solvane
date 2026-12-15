@@ -190,10 +190,7 @@ impl Host {
         let Some(fx) = self
             .fight
             .unit(p.unit)
-            .sheet()
-            .abilities
-            .iter()
-            .find(|a| a.id == ability)
+            .ability(ability)
             .and_then(|a| a.effects.portal.clone())
         else {
             return vec![];
@@ -205,54 +202,19 @@ impl Host {
             .collect()
     }
 
-    /// `who` casts `ability` (a portal spell) to the node `to`.
-    pub(super) fn aim_portal(&mut self, who: PlayerId, ability: String, to: String) {
-        let Some(p) = self.players.get(&who) else {
-            return;
-        };
-        let unit = p.unit;
-        let Some(fx) = self
-            .fight
-            .unit(unit)
-            .sheet()
-            .abilities
-            .iter()
-            .find(|a| a.id == ability)
-            .and_then(|a| a.effects.portal.clone())
-        else {
-            self.emit(Event::Refused {
-                who,
-                why: Refused::UnknownAbility,
-            });
-            return;
-        };
-        let why = match self.nodes.iter().find(|n| n.id == to) {
-            None => Some(Refused::UnknownPlace),
-            Some(n) if n.network != fx.network => Some(Refused::UnknownPlace),
-            Some(n) if !self.reaches(who, n) => Some(Refused::NotAttuned),
-            Some(n) if n.broken => Some(Refused::NodeBroken),
+    /// Validate the requested destination before any cast costs are paid.
+    pub(super) fn check_portal(&self, who: PlayerId, network: TravelNetwork, to: &str) -> Result<(), Refused> {
+        let p = &self.players[&who];
+        match self.nodes.iter().find(|n| n.id == to) {
+            None => Err(Refused::UnknownPlace),
+            Some(n) if n.network != network => Err(Refused::UnknownPlace),
+            Some(n) if !self.reaches(who, n) => Err(Refused::NotAttuned),
+            Some(n) if n.broken => Err(Refused::NodeBroken),
             Some(n) if flat(p.feet, [n.at[0], 0.0, n.at[1]]) <= here_m(n.network) => {
-                Some(Refused::AlreadyThere)
+                Err(Refused::AlreadyThere)
             }
-            Some(_) => None,
-        };
-        if let Some(why) = why {
-            self.emit(Event::Refused { who, why });
-            return;
+            Some(_) => Ok(()),
         }
-        let me = self.fight.unit(unit).target();
-        match self.fight.use_ability(unit, &ability, me) {
-            Ok(_) => {
-                if let Some(p) = self.players.get_mut(&who) {
-                    p.portal = Some(PortalAim { ability, node: to });
-                }
-            }
-            Err(r) => {
-                let why = Refused::from_fight(&r);
-                self.emit(Event::Refused { who, why });
-            }
-        }
-        self.drain_fight();
     }
 
     /// The fight's casts of portal spells: channel, open or fizzle.
@@ -292,10 +254,7 @@ impl Host {
                 let fx = self
                     .fight
                     .unit(unit)
-                    .sheet()
-                    .abilities
-                    .iter()
-                    .find(|a| a.id == aim.ability)
+                    .ability(&aim.ability)
                     .and_then(|a| a.effects.portal.clone())
                     .expect("aimed at a portal ability");
                 let yaw = p.yaw_deg.to_radians();

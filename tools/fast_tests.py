@@ -82,6 +82,7 @@ def alone(exe: str, cwd: str, test: str) -> float:
 
 
 def main() -> int:
+    subprocess.run([sys.executable, os.path.join(os.path.dirname(__file__), "check_abilities.py")], check=True)
     opt1 = "--opt1" in sys.argv[1:]
     bins = build(opt1)
     if "--keep" in sys.argv[1:] or "--veyn" in sys.argv[1:]:

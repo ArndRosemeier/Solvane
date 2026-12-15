@@ -142,17 +142,18 @@ a Redjaw scout. Leave the start and character overrides unset.
   should match. Mesmerize shows the tear side-on, then Mind-Fracture shows it from behind the caster.
   Suggested shots at 60 Hz are 180, 288, 459, 468, 639, 649,
   657 and 671. Compare the same phase when retries differ.
-- For a visual inventory, add `SOLVANE_FX_REEL=1` and allow 6250 frames.
+- For a visual inventory, add `SOLVANE_FX_REEL=1`. Count the JSON files in
+  `game/assets/fx` as N and allow `660 + 180 × N` frames at 60 Hz.
   This plays loaded effects directly on the same pair without combat.
   Clips start at frame 120, then every 180 frames by filename with moments
   last. Capture a tick about 6 frames in, a sustained aura 60 frames in
   and a flight 51 to 56 frames in. The portal clips show the emitted
   effects only. Use the portal demo to see the actual doorway.
-- With the current 31 files the overlap begins around frame 5820. Compare
+- The overlap begins around frame `240 + 180 × N`. Compare
   the sign on both bodies while a ward and three psychic bolts at different
   powers overlap. Check `fx_reel_frames` for the exact sequence,
-  `fx_reel_started` for all 37 cues and `fx_reel_remaining` for zero.
-  Allow more frames when the library grows.
+  `fx_reel_started` for all `N + 6` cues and `fx_reel_remaining` for zero.
+  For simultaneous summon arrivals see [the elemental scene](../calibration/elementals/reference/README.md#summoning).
 
 ## First-hour routes
 

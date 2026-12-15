@@ -11,7 +11,7 @@
 //! - `Fight::use_ability` is the ONLY way an ability is used (player input,
 //!   rotations, mob AI and pets all go through it).
 //! - `Fight::apply_effects` is the ONLY place an `Effects` record changes the
-//!   fight. Abilities, procs, songs, auras and (later) augments all call it.
+//!   fight. Abilities, procs, songs, auras and augments all call it.
 //! - `Fight::step` is the ONLY way time passes.
 //! - `Fight::command_pet` gives orders to a living summon.
 //!
@@ -450,6 +450,11 @@ impl Recovery {
 impl Unit {
     pub fn sheet(&self) -> &Sheet {
         &self.sheet
+    }
+    /// The equipped version, including changes made by augments. Casts,
+    /// world actions and presentation must all read this same record.
+    pub fn ability(&self, id: &str) -> Option<&Arc<Ability>> {
+        self.sheet.abilities.iter().find(|a| a.id == id)
     }
     pub fn hp(&self) -> f32 {
         self.hp
@@ -1099,21 +1104,7 @@ impl<'r> Fight<'r> {
         }
         // Passives (item aspects, augments) are toggles the unit puts on itself
         // through the one effects seam.
-        let passives = self.units[id].sheet.passives.clone();
-        if !passives.is_empty() {
-            let fx = Effects {
-                statuses: passives,
-                ..Effects::default()
-            };
-            let ctx = Ctx {
-                spell: false,
-                threat_mult: 0.0,
-                depth: 0,
-                periodic: false,
-                auto: false,
-            };
-            self.apply_effects(id, id, &fx, ctx);
-        }
+        self.apply_passives(id);
         id
     }
 
@@ -1187,21 +1178,7 @@ impl<'r> Fight<'r> {
             pools.insert(p.resource, v);
         }
         self.units[id].pools = pools;
-        let passives = self.units[id].sheet.passives.clone();
-        if !passives.is_empty() {
-            let fx = Effects {
-                statuses: passives,
-                ..Effects::default()
-            };
-            let ctx = Ctx {
-                spell: false,
-                threat_mult: 0.0,
-                depth: 0,
-                periodic: false,
-                auto: false,
-            };
-            self.apply_effects(id, id, &fx, ctx);
-        }
+        self.apply_passives(id);
         let max = self.max_hp(id);
         if self.units[id].alive {
             self.units[id].hp = (hp_share * max).clamp(1.0, max);
@@ -1740,13 +1717,7 @@ impl<'r> Fight<'r> {
         ability: &str,
         target: Option<UnitId>,
     ) -> Result<Used, Refused> {
-        let ab = self.units[user]
-            .sheet
-            .abilities
-            .iter()
-            .find(|a| a.id == ability)
-            .cloned()
-            .ok_or(Refused::Unknown)?;
+        let ab = self.units[user].ability(ability).cloned().ok_or(Refused::Unknown)?;
         let target = self.can_use(user, &ab, target, &mut None)?;
         self.units[user].meditating = false;
         self.units[user]
@@ -2085,19 +2056,18 @@ impl<'r> Fight<'r> {
             return false;
         }
         let off = self.switch_is_on(user, &ab.effects);
-        let cut = |fx: &Effects| match part {
-            Part::Whole => fx.clone(),
-            Part::Area => area_part(fx),
-            Part::Caster => caster_part(fx),
-        };
-        let fx = cut(&ab.effects);
-        self.apply_effects(user, target, &fx, ctx_with_threat(ctx, &fx));
-        if off {
-            return true;
-        }
-        let extra = self.units[user].sheet.augments.get(&ab.id).cloned();
-        for fx in extra.iter().flatten().map(cut) {
-            self.apply_effects(user, target, &fx, ctx_with_threat(ctx, &fx));
+        // A whole cast can borrow its base record. Snapshot the extras so
+        // applying an effect cannot change this cast's remaining parts.
+        let extra = (!off)
+            .then(|| self.units[user].sheet.augments.get(&ab.id).cloned())
+            .flatten();
+        for record in std::iter::once(&ab.effects).chain(extra.iter().flatten()) {
+            let fx = match part {
+                Part::Whole => record,
+                Part::Area => &area_part(record),
+                Part::Caster => &caster_part(record),
+            };
+            self.apply_effects(user, target, fx, ctx_with_threat(ctx, fx));
         }
         true
     }
@@ -2466,13 +2436,18 @@ impl<'r> Fight<'r> {
         let Some(b) = self.units[owner].sheet.pet_boons.get(kind) else {
             return;
         };
-        if b.owner.is_empty() {
+        self.apply_passive_statuses(owner, b.owner.clone());
+    }
+
+    fn apply_passives(&mut self, id: UnitId) {
+        self.apply_passive_statuses(id, self.units[id].sheet.passives.clone());
+    }
+
+    fn apply_passive_statuses(&mut self, id: UnitId, statuses: Vec<StatusDef>) {
+        if statuses.is_empty() {
             return;
         }
-        let fx = Effects {
-            statuses: b.owner.clone(),
-            ..Effects::default()
-        };
+        let fx = Effects { statuses, ..Effects::default() };
         let ctx = Ctx {
             spell: false,
             threat_mult: 0.0,
@@ -2480,7 +2455,7 @@ impl<'r> Fight<'r> {
             periodic: false,
             auto: false,
         };
-        self.apply_effects(owner, owner, &fx, ctx);
+        self.apply_effects(id, id, &fx, ctx);
     }
 
     /// A saved summon can only come back beside a living owner who knows
@@ -2537,7 +2512,7 @@ impl<'r> Fight<'r> {
 
     /// Lays a status on `holder` from outside any ability (a meal at an inn).
     pub fn give_status(&mut self, holder: UnitId, def: &StatusDef) {
-        self.apply_status(holder, holder, def);
+        self.apply_passive_statuses(holder, vec![def.clone()]);
     }
 
     fn apply_status(&mut self, user: UnitId, holder: UnitId, def: &StatusDef) {

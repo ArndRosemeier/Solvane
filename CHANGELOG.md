@@ -2,6 +2,12 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.440 (2026-12-15)
+
+- All active player abilities now share one host entry, including instant skills, toggles, utilities, illusions and portals. Players and AI use the same combat rules. Base and augment effects run through one loop. A rejected request leaves any pending world choice intact. The fast checks guard the call sites and exercise an unlisted ability with mixed effects and recipients.
+- Magic selects its flight, rift and cast sound from the ability's effects. Controls, periodic damage, absorbs and healing can appear together on their actual recipients. Burning and Frostbitten have distinct auras. A shared visual retires when its last source ends.
+- Engine 0.336 adds curved, swept motion to reusable timeline layers. Refreshed projectiles, impacts, wards, portal openings and enchanted contact. Elementals gather at the caster and form at their own feet. [Motion samples](calibration/elementals/reference/README.md#summoning).
+
 ## 0.439 (2026-12-15)
 
 - Baked `Actors` (`a20c1e2`) fold-safe expression unfolding (`unfoldExpressionField`) into all 20 peoples' `character.glb` facial expression morphs (`blink`, `mouthOpen`, `smile`, `laugh`, `sad`, `angry`, `surprise`, `fear`, `disgust`, `pain`, `shout`) and synced the matching bound morphs on 216 affected beard, eyebrow, and scalp-cap `hair/*.glb` assets (reducing inverted face triangles from 41,048 to 840, folded creases from 39,433 to 1,072, reversed edges from 24,032 to 139, and total GLB size by 16.4 MB via compact `UNSIGNED_SHORT` sparse indices; Refs ArndRosemeier/Actors#146, ArndRosemeier/Actors#147).

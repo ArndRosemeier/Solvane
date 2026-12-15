@@ -1,6 +1,17 @@
 {
   "name": "portal grove",
   "layers": [
+    {"phase": "impact", "at": "target_feet", "offset": [0, 0.06, 0], "duration": 1.09, "kind": "particles",
+      "silhouette": "leaf", "color": "#dcffac", "end_color": "#43b991", "size": 0.122, "lifetime": 0.56,
+      "rate": 12, "trail": true, "additive": true, "velocity": [0, 0.47, 0], "jitter": [0.12, 0.15, 0.13],
+      "alpha": [0.92, 0], "glow": 1.83, "spin": 1.32, "size_over_life": "fade_in_out", "orbit": {"axis": "up",
+      "radius": [1.43, 0.57], "turns": 0.86, "advance": 1.83}},
+    {"phase": "impact", "at": "target_feet", "offset": [0, 0.06, 0], "duration": 1.09, "kind": "particles",
+      "silhouette": "leaf", "color": "#dcffac", "end_color": "#43b991", "size": 0.122, "lifetime": 0.56,
+      "rate": 12, "trail": true, "additive": true, "velocity": [0, 0.47, 0], "jitter": [0.12, 0.15, 0.13],
+      "alpha": [0.92, 0], "glow": 1.83, "spin": 1.32, "size_over_life": "fade_in_out", "orbit": {"axis": "up",
+      "radius": [1.43, 0.57], "turns": 0.86, "phase": 0.5, "advance": 1.83}},
+
     {"phase": "status", "at": "target", "kind": "sound", "file": "sounds/portal_grove_open.mp3", "volume": 0.8},
     {"phase": "status", "at": "target", "kind": "light", "color": "#cdf2d6", "intensity": [1.55, 1.55], "range": 4.2, "fade_out": 0.45},
     {"phase": "status", "at": "target_feet", "kind": "particles", "rate": 4, "silhouette": "leaf",

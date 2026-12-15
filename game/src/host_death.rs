@@ -15,7 +15,7 @@
 //! behind gets the grave-keeper's recovery for free (`co_op`
 //! guest_leaves_with_gravestone): penalty and coin back, debt kept.
 
-use super::{Event, Host, Refused};
+use super::{Event, Host};
 use crate::intent::PlayerId;
 use solvane_rules::data::ResurrectFx;
 use solvane_rules::death::{Gravestone, Recover};
@@ -200,26 +200,6 @@ impl Host {
             .map(|(w, _)| *w)
     }
 
-    /// A resurrection is about to be cast: whom it raises. False (and the
-    /// reason told) when nobody fallen is near.
-    pub(super) fn aim_raise(&mut self, who: PlayerId, ability: &str, rez: &ResurrectFx) -> bool {
-        match self.fallen_near(who, rez.range) {
-            Some(fallen) => {
-                if let Some(p) = self.players.get_mut(&who) {
-                    p.raising = Some((ability.to_string(), fallen));
-                }
-                true
-            }
-            None => {
-                self.emit(Event::Refused {
-                    who,
-                    why: Refused::NoFallen,
-                });
-                false
-            }
-        }
-    }
-
     /// A resurrection went off (or its cast stopped).
     pub(super) fn raise_fight_event(&mut self, e: &FightEvent) {
         let (unit, ability, done) = match e {
@@ -248,10 +228,7 @@ impl Host {
         let Some(rez) = self
             .fight
             .unit(unit)
-            .sheet()
-            .abilities
-            .iter()
-            .find(|a| a.id == ab)
+            .ability(&ab)
             .and_then(|a| a.effects.resurrect.clone())
         else {
             return;
@@ -384,7 +361,7 @@ mod tests {
         assert!(h.take_events().iter().any(|e| matches!(
             e.event,
             Event::Refused {
-                why: Refused::NoFallen,
+                why: crate::host::Refused::NoFallen,
                 ..
             }
         )));

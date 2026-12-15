@@ -19,6 +19,31 @@ ELEMENTALS_YAW=200 ELEMENTALS_DIST=3.6 ELEMENTALS_PITCH=4`, 2026-12-14), repaint
   splashing, the crest of a wave for a head with two cyan glowing eyes, water pouring from its arms, rising
   out of a churning foaming pool
 
+## Summoning
+
+![Fire, air, water and earth forming at their landing points](arrival.webp)
+
+Four simultaneous level-14 arrivals in the calibration scene. The earth
+body rises through broken ground while water folds into the new shape.
+The engine checks that all four effects start and that the timelines
+retire. Run `elementals` with these settings at 24 frames per second.
+
+```text
+ELEMENTALS=fire,air,water,earth ELEMENTALS_ARRIVAL=1 ELEMENTALS_LEVEL=14
+ELEMENTALS_SYNC=1 ELEMENTALS_FACE=11 ELEMENTALS_DIST=5.85 ELEMENTALS_PITCH=12
+ELEMENTALS_YAW=0 ELEMENTALS_HOUR=17.7 ENGINE_FIXED_DT=0.04166667 ENGINE_VERIFY_FRAMES=49
+```
+
+## Spells in motion
+
+![Fire, frost, shadow, a heal with a ward, and lightning](magic.webp)
+
+Engine timeline playback on two earth bodies 6.9 m apart. The fixed camera
+makes the travel speed, impact size and overlap easy to compare. Fire,
+frost, shadow, healing with a ward, then lightning. These shots isolate
+the timelines. The [game checks](../../../docs/TESTING.md#spell-effects)
+also cover combat staging, sound and the rift at the caster.
+
 ## Motion check
 
 ![Earth, water, air and fire winding up and striking together](strokes.webp)

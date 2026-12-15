@@ -1165,7 +1165,7 @@ impl SoundBook {
                 out.push(Cue::at(set, *target));
             }
             FightEvent::StatusOn { unit, status, from } => {
-                let Some(s) = cast.status(*from, status) else {
+                let Some(s) = cast.status(*unit, status) else {
                     return;
                 };
                 if s.tags.iter().any(|t| sp.quiet_tags.contains(t)) {
@@ -1322,7 +1322,7 @@ pub trait Cast {
     fn unit_of(&self, who: PlayerId) -> Option<UnitId>;
     fn voice(&self, unit: UnitId) -> Option<Voice>;
     fn ability(&self, user: UnitId, id: &str) -> Option<AbilityInfo>;
-    fn status(&self, from: UnitId, id: &str) -> Option<StatusInfo>;
+    fn status(&self, unit: UnitId, id: &str) -> Option<StatusInfo>;
     fn max_hp(&self, unit: UnitId) -> f32;
     /// Are the two on different sides?
     fn foes(&self, a: UnitId, b: UnitId) -> bool;
@@ -1434,16 +1434,12 @@ impl Cast for HostCast<'_> {
     fn ability(&self, user: UnitId, id: &str) -> Option<AbilityInfo> {
         let fight = self.host.fight();
         let unit = fight.units().get(user)?;
-        let a = unit.sheet().abilities.iter().find(|a| a.id == id)?;
+        let a = unit.ability(id)?;
         Some(AbilityInfo {
             id: a.id.clone(),
             spell: a.spell,
             cast_s: a.cast,
-            dtype: a
-                .effects
-                .damage
-                .as_ref()
-                .map(|d| fight.damage_type(user, d)),
+            dtype: crate::fx::delivery(fight, user, a).element(),
             heals: a.effects.heal.is_some(),
             hits: a.effects.damage.is_some(),
             cleanses: a.effects.cleanse.is_some(),
@@ -1451,24 +1447,11 @@ impl Cast for HostCast<'_> {
         })
     }
 
-    fn status(&self, from: UnitId, id: &str) -> Option<StatusInfo> {
+    fn status(&self, unit: UnitId, id: &str) -> Option<StatusInfo> {
         let fight = self.host.fight();
-        let find = |u: &solvane_rules::fight::Unit| {
-            u.sheet()
-                .abilities
-                .iter()
-                .flat_map(|a| a.effects.statuses.iter())
-                .find(|s| s.id == id)
-                .map(|s| StatusInfo {
-                    tags: s.tags.clone(),
-                    absorbs: s.absorb.is_some(),
-                })
-        };
-        fight
-            .units()
-            .get(from)
-            .and_then(find)
-            .or_else(|| fight.units().iter().find_map(find))
+        let (s, ..) = fight.units().get(unit)?.statuses(fight.time())
+            .find(|(s, ..)| s.id == id)?;
+        Some(StatusInfo { tags: s.tags.clone(), absorbs: s.absorb.is_some() })
     }
 
     fn max_hp(&self, unit: UnitId) -> f32 {
@@ -2649,29 +2632,33 @@ mod tests {
         let cases = [
             (
                 "summon_elemental",
-                "nature_bolt",
+                "call_earth",
+                "stone_bolt",
                 "stone",
                 "spell/cast_nature",
             ),
             (
                 "summon_fire_elemental",
+                "call_fire",
                 "fire_bolt",
                 "flame",
                 "spell/cast_fire",
             ),
             (
                 "summon_air_elemental",
+                "call_air",
                 "lightning",
                 "gale",
                 "spell/cast_lightning",
             ),
             (
                 "summon_water_elemental",
-                "frost_bolt",
+                "call_water",
+                "water_bolt",
                 "tide",
                 "spell/cast_frost",
             ),
-            ("", "fire_bolt", "flame", "spell/cast_fire"),
+            ("", "", "fire_bolt", "flame", "spell/cast_fire"),
         ];
         let mut owners = Vec::new();
         for (spell, ..) in cases {
@@ -2690,10 +2677,10 @@ mod tests {
             host: &h,
             book: &book,
         };
-        for (who, (spell, effect, plane, sound)) in owners.into_iter().zip(cases) {
+        for (who, (spell, charge, effect, plane, sound)) in owners.into_iter().zip(cases) {
             let user = h.player(who).unwrap().unit;
             let fight = h.fight();
-            let check = |id: &str| {
+            let check = |id: &str, expected: &str| {
                 let a = fight
                     .unit(user)
                     .sheet()
@@ -2701,13 +2688,13 @@ mod tests {
                     .iter()
                     .find(|a| a.id == id)
                     .unwrap();
-                assert_eq!(fx.spell(fight, user, a), Some(effect), "{id}");
+                assert_eq!(fx.spell(fight, user, a), Some(expected), "{id}");
                 assert_eq!(planes.plane_of(fight, user, a), Some(plane), "{id}");
             };
             if !spell.is_empty() {
                 let pet = fight.pet_of(user).unwrap();
                 assert!(cast.voice(pet).is_some());
-                check(spell);
+                check(spell, charge);
                 let used = Event::Fight(FightEvent::Used {
                     unit: user,
                     ability: spell.into(),
@@ -2716,7 +2703,7 @@ mod tests {
                 });
                 assert_eq!(sets(&book.cues(&used, &cast, who)), ["spell/summon"]);
             }
-            check("elemental_bolt");
+            check("elemental_bolt", effect);
             let start = Event::Fight(FightEvent::CastStarted {
                 unit: user,
                 ability: "elemental_bolt".into(),

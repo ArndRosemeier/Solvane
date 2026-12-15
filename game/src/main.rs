@@ -423,14 +423,7 @@ impl Timing for Blows<'_> {
     }
 
     fn ability_hit_s(&self, unit: UnitId, ability: &str, distance_m: f32) -> f32 {
-        let a = self
-            .host
-            .fight()
-            .unit(unit)
-            .sheet()
-            .abilities
-            .iter()
-            .find(|a| a.id == ability);
+        let a = self.host.fight().unit(unit).ability(ability);
         let flight_m = a.map_or(distance_m, |a| {
             self.rifts.flight_distance(
                 self.host.fight(),
@@ -4710,7 +4703,7 @@ fn prepare_play(
 
         parts.mark(world, "mobs");
         let pet_dt = if frozen { 0.0 } else { frame.dt };
-        if let Some(line) = pets.draw(world, &host, &creature_models, &map_towns, pet_dt, my_unit)? {
+        if let Some(line) = pets.draw(world, &host, &creature_models, &map_towns, pet_dt, my_unit, &mut spell_fx)? {
             combat_hud.say(line, "gold");
         }
         if let Some(script) = summoning.as_mut() {

@@ -15,10 +15,10 @@
 //! An opening shows `opacity` of the pocket, so the target behind it stays
 //! in sight, and grows with the spell's power.
 
-use crate::fx::damage_key;
+use crate::fx::{damage_key, delivery, Delivery};
 use engine::prelude::*;
 use serde::Deserialize;
-use solvane_rules::data::{Ability, TargetKind};
+use solvane_rules::data::Ability;
 use solvane_rules::fight::Fight;
 use solvane_rules::UnitId;
 use std::collections::BTreeMap;
@@ -40,6 +40,8 @@ pub struct PlanesTable {
     pub close_s: f32,
     #[serde(default)]
     pub abilities: BTreeMap<String, String>,
+    #[serde(default)]
+    pub summons: BTreeMap<String, String>,
     pub damage: BTreeMap<String, String>,
     pub heal: String,
     pub hex: String,
@@ -117,6 +119,7 @@ impl PlanesTable {
     /// Every plane a spell can name exists; the numbers make sense.
     pub fn check(&self) -> Result<(), String> {
         let named = (self.abilities.values())
+            .chain(self.summons.values())
             .chain(self.damage.values())
             .chain([&self.heal, &self.hex, &self.ward]);
         for p in named {
@@ -144,15 +147,11 @@ impl PlanesTable {
         if !a.spell {
             return None;
         }
-        let p = if a.effects.heal.is_some() && a.effects.damage.is_none() {
-            &self.heal
-        } else if let Some(d) = &a.effects.damage {
-            let key = damage_key(fight.damage_type(user, d));
-            return self.damage.get(&key).map(String::as_str);
-        } else if a.target == TargetKind::Enemy {
-            &self.hex
-        } else {
-            &self.ward
+        let p = match delivery(fight, user, a) {
+            Delivery::Summon(kind) => self.summons.get(kind).unwrap_or(&self.ward),
+            Delivery::Heal(_) => &self.heal,
+            Delivery::Ward => &self.ward,
+            other => other.element().and_then(|t| self.damage.get(&damage_key(t))).unwrap_or(&self.hex),
         };
         Some(p.as_str())
     }
