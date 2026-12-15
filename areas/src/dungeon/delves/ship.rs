@@ -208,6 +208,7 @@ pub(super) fn build(
             )),
             kind: FixtureKind::BarredReturn {
                 lever: world(-2.3, DECK, 82.),
+                mount: None,
             },
         },
         DelveFixture {

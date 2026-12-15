@@ -109,12 +109,16 @@ enum Action {
     KeySource {
         label: String,
         key_name: String,
+        /// A lever pulled for the party rather than a key taken from an altar.
+        lever: bool,
     },
     /// 1-to-1 progress-bound door unlocked once `key_source_id` is in `opened_fixtures`.
     ProgressDoor {
         leaf: Leaf,
         key_source_id: String,
         locked_hint: String,
+        /// Opened by pulling a lever, so a refusal names the lever, not a key.
+        by_lever: bool,
     },
     Sluice {
         blocked: bool,
@@ -192,8 +196,33 @@ impl Mechanism {
             action: Action::KeySource {
                 label: label.into(),
                 key_name: key_name.into(),
+                lever: false,
             },
         }
+    }
+
+    /// Make a key source a lever on the wall: the party is told it was pulled,
+    /// not found.
+    pub fn pulled(mut self) -> Self {
+        if let Action::KeySource { lever, .. } = &mut self.action {
+            *lever = true;
+        }
+        self
+    }
+
+    /// A progress door worked by the lever `lever_name`: its locked hint and
+    /// refusal name the lever instead of a key.
+    pub fn opened_by_lever(mut self, lever_name: &str) -> Self {
+        if let Action::ProgressDoor {
+            locked_hint,
+            by_lever,
+            ..
+        } = &mut self.action
+        {
+            *locked_hint = format!("Opened by the {lever_name}");
+            *by_lever = true;
+        }
+        self
     }
 
     /// 1-to-1 progress-bound door: blocks sight and crossing while closed;
@@ -220,6 +249,7 @@ impl Mechanism {
                 },
                 key_source_id: key_source_id.into(),
                 locked_hint: format!("Requires {key_name}"),
+                by_lever: false,
             },
         }
     }
@@ -294,7 +324,9 @@ impl Mechanism {
                 }
                 Action::Unlock(_, key) => !key.trim().is_empty(),
                 Action::Grate(_) => true,
-                Action::KeySource { label, key_name } => {
+                Action::KeySource {
+                    label, key_name, ..
+                } => {
                     !label.trim().is_empty() && !key_name.trim().is_empty()
                 }
                 Action::ProgressDoor {
@@ -1440,14 +1472,20 @@ impl Host {
                 return;
             }
             Action::Raise(..) => (),
-            Action::KeySource { key_name, .. } => {
-                found_key = Some(key_name.clone());
+            Action::KeySource {
+                key_name, lever, ..
+            } => {
+                found_key = Some((key_name.clone(), *lever));
             }
-            Action::ProgressDoor { .. } => {
+            Action::ProgressDoor { by_lever, .. } => {
                 if !has_progress_key {
                     return self.emit(Event::Refused {
                         who,
-                        why: Refused::NeedsKey,
+                        why: if *by_lever {
+                            Refused::NeedsLever
+                        } else {
+                            Refused::NeedsKey
+                        },
                     });
                 }
             }
@@ -1475,12 +1513,13 @@ impl Host {
             }
         }
         self.restore_fixtures(&[id.to_owned()]);
-        if let Some(key_name) = found_key {
+        if let Some((key_name, pulled)) = found_key {
             self.emit(Event::ProgressKeyFound {
                 who,
                 finder: finder_name,
                 fixture_id: id.to_owned(),
                 key_name,
+                pulled,
             });
         }
         if let Some(name) = took {
@@ -1645,7 +1684,7 @@ mod tests {
         let cache = plan
             .fixture("old_mariners_barrow_delve/climax_reliquary")
             .unwrap();
-        let FixtureKind::BarredReturn { lever } = gate.kind else {
+        let FixtureKind::BarredReturn { lever, .. } = gate.kind else {
             panic!("missing deck lever")
         };
         let pull = Intent::Interact(gate.id.clone());
@@ -2486,7 +2525,8 @@ mod tests {
                         who,
                         finder: name,
                         fixture_id,
-                        key_name
+                        key_name,
+                        ..
                     } if *who == finder && name == "Ada" && fixture_id == SRC && key_name == "Sluice Gate Key"
                 )
             })

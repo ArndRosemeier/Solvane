@@ -25,6 +25,7 @@ mod validate;
 use crate::noise::{fbm2, hash3, smoothstep, unit};
 pub use cyclic::{Beat, CyclicGraph, GraphBuilder, LinkEdge, LinkKind, Pattern, RoomNode, RoomSize};
 pub use delves::{
+    wall_lever, LeverMount, LEVER_PIVOT_M,
     build_delve_checked, build_single_attempt, DelveArchetype, DelveFixture, DelvePassage,
     DelvePlan, DelveRoom, DelveSpec, DoorwayFrame, DropLip, FixtureKind, HazardKind, HazardPhase,
     HazardZone, InfillBox, StairFlight, SumpZone, GALLERY_RAIL_HEIGHT_M, JAMB_THICKNESS_M,
@@ -287,6 +288,17 @@ pub struct FrameSpot {
     /// The tunnel's width and height there.
     pub width_m: f32,
     pub height_m: f32,
+}
+
+/// Where a hand-worked fitting sits on a rock wall ([`Warren::wall_mount`]).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct WallMount {
+    /// On the floor, in front of the rock face.
+    pub at: [f32; 3],
+    /// Metres from `at` back to the rock face, along the way it faces.
+    pub gap: f32,
+    /// The way the fitting faces, out of the wall (yaw, 0 faces +Z).
+    pub yaw_deg: f32,
 }
 
 #[derive(Debug)]
@@ -626,6 +638,60 @@ impl Warren {
         skip_chambers: &std::collections::BTreeSet<String>,
     ) -> Vec<LightSpot> {
         self.light_spots_filtered(Some(skip_chambers))
+    }
+
+    /// A spot on the rock wall for a fitting a player works by hand (a lever,
+    /// a wheel): walk from `from` along the floor direction `dir` until the
+    /// rock, then step back until the air is `clear` metres deep at the
+    /// fitting's working `height` above the floor (`clear` < `height`). The
+    /// fitting faces back along `-dir`; `gap` says how far the rock face is
+    /// behind it, so a bracket can be built into the wall. `None` when no
+    /// rock is met within `max` metres, or no dry floor stands there.
+    pub fn wall_mount(
+        &self,
+        from: [f32; 3],
+        [sx, sz]: [f32; 2],
+        height: f32,
+        clear: f32,
+        max: f32,
+    ) -> Option<WallMount> {
+        let len = (sx * sx + sz * sz).sqrt();
+        if len <= f32::EPSILON || clear <= 0.0 {
+            return None;
+        }
+        let (sx, sz) = (sx / len, sz / len);
+        // Heights count from the floor where the walk starts (the middle of a
+        // passage), not the curve of the floor up into the wall.
+        let floor_y = self.dry_floor_below([from[0], from[1] + height, from[2]], height + 1.0)?;
+        let at = |r: f32, h: f32| [from[0] + sx * r, floor_y + h, from[2] + sz * r];
+        let mut wall = None;
+        let mut r = 0.0;
+        while r <= max {
+            if self.open(at(r, height)) <= 0.0 {
+                wall = Some(r);
+                break;
+            }
+            r += 0.1;
+        }
+        let wall = wall?;
+        let mut r = wall;
+        while r > 0.0 {
+            r -= 0.05;
+            let base = [from[0] + sx * r, floor_y, from[2] + sz * r];
+            // `open` also counts the floor, so test only at working height
+            // and a hand above it.
+            let ok = [height, height + 0.4]
+                .iter()
+                .all(|&h| self.open([base[0], floor_y + h, base[2]]) >= clear);
+            if ok {
+                return Some(WallMount {
+                    at: base,
+                    gap: wall - r,
+                    yaw_deg: (-sx).atan2(-sz).to_degrees(),
+                });
+            }
+        }
+        None
     }
 
     fn tunnel_torch(&self, c: [f32; 3], [sx, sz]: [f32; 2], width: f32) -> Option<LightSpot> {

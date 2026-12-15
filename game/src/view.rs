@@ -929,12 +929,14 @@ pub fn log_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, Tone)>
             who: w,
             finder,
             key_name,
+            pulled,
             ..
         } => {
-            let text = if *w == who {
-                format!("You found the {key_name} (shared with your party)")
-            } else {
-                format!("{finder} found the {key_name}")
+            let text = match (*w == who, *pulled) {
+                (true, false) => format!("You found the {key_name} (shared with your party)"),
+                (false, false) => format!("{finder} found the {key_name}"),
+                (true, true) => format!("You pulled the {key_name} (for your whole party)"),
+                (false, true) => format!("{finder} pulled the {key_name}"),
             };
             return Some((text, Tone::Reward));
         }

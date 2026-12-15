@@ -166,7 +166,7 @@ impl Ship {
 
         // A riveted socket meets the moving handle at its actual pivot.
         for fixture in fixtures {
-            if let FixtureKind::BarredReturn { lever } = &fixture.kind {
+            if let FixtureKind::BarredReturn { lever, .. } = &fixture.kind {
                 let p = local.transform_point3(Vec3::from_array(*lever));
                 let pivot = p + Vec3::Y * 1.15;
                 ship.oak
