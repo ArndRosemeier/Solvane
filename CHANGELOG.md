@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.442 (2026-12-15)
+
+- Footsteps are subtler and land with the feet. A step now sounds where each foot really plants in the walk or run clip (Engine 0.338 `AnimatedModel::footfalls`; the combat walks and runs had been up to 0.3 s off), not at two fixed points of the loop. Every ground (grass, dirt, gravel, stone, wood, sand, mud, water, snow, leaves) is remade as soft, close foley with ten variants instead of five to eight, with rumble, boom and harsh highs filtered out and no cut-off tails (`tools/sounds/make.py` `soften`, `soft=True` in the catalogue); armour creaks and clinks too. They play about 4 dB quieter, armour about 5 dB quieter, with more pitch variation. Slow test `every_walk_and_run_steps_once_per_foot_each_loop` checks every player walk and run.
+
 ## 0.441 (2026-12-15)
 
 - Choose a disposition and adjust expressiveness in the new Persona tab. Click any of ten expressions to play it or hold it to linger. Still gives a neutral comparison. Only disposition and expressiveness stay with the character. Older characters start at Balanced and 65%.

@@ -22,10 +22,11 @@ def S(id, prompt, n=3, cap=2.0, level=-18.0, tail="", end=FX, tail_db=-42.0):
                       want=n, cap=cap, level_db=level, tail_db=tail_db))
 
 
-def SPLIT(id, prompt, want, takes=3, cap=0.6, level=-22.0, end=FX, **_):
-    """Several events per take, cut apart."""
+def SPLIT(id, prompt, want, takes=3, cap=0.6, level=-22.0, end=FX, soft=False, **_):
+    """Several events per take, cut apart. `soft`: polished as quiet foley
+    (make.py `soften`), and only the most alike events kept."""
     _sets.append(dict(id=id, prompt="The sound of " + prompt + end, mode="split", n_takes=takes,
-                      want=want, cap=cap, level_db=level))
+                      want=want, cap=cap, level_db=level, soft=soft))
 
 
 def BED(id, prompt, n=2, takes=5, level=-34.0, end=", no voices, no music, no wind"):
@@ -174,27 +175,30 @@ S("voice/monster_death", "a savage monster dying, a deep rattling groan that fad
 S("voice/harpy_screech", "a harpy screeching, a single piercing bird-like woman's shriek", 3, cap=1.5, level=-20, end=VOICE)
 
 # ---------------------------------------------------------------- footsteps
-STEP = "slow separate footsteps of leather boots walking on %s, one single step every second, close up"
-SPLIT("step/grass", STEP % "short dry grass", 8)
-SPLIT("step/dirt", STEP % "a hard dirt path", 8)
-SPLIT("step/gravel", STEP % "a gravel road", 6)
-SPLIT("step/stone", STEP % "stone cobbles", 6)
-SPLIT("step/wood", STEP % "a wooden plank floor indoors", 6)
-SPLIT("step/sand", STEP % "soft beach sand", 6)
-SPLIT("step/mud", STEP % "wet squelching mud", 5, takes=2)
-SPLIT("step/water", STEP % "shallow water, splashing through a ford", 6, cap=0.8)
-# Swimming (game/src/host_swim.rs): in, strokes, under, up.
+# Arnd (2026-12-15): steps must be subtle. Ask for soft, quiet, close and dry
+# foley (that wording gave the darkest, most even takes of three tried), take
+# many variants so a walk never repeats itself, and polish them in make.py
+# (`soft`: rumble and hiss cut, the bright click tamed, the tail closed).
+STEP = "quiet, soft footsteps of a person in soft leather boots walking slowly and calmly on %s, gentle muted steps, one every second, recorded close and dry, natural foley"
+SPLIT("step/grass", STEP % "short grass", 10, takes=4, soft=True)
+SPLIT("step/dirt", STEP % "a packed dirt path", 10, takes=4, soft=True)
+SPLIT("step/gravel", STEP % "a gravel road", 10, takes=4, soft=True)
+SPLIT("step/stone", STEP % "stone cobbles", 10, takes=4, soft=True)
+SPLIT("step/wood", STEP % "a wooden plank floor indoors", 10, takes=4, soft=True)
+SPLIT("step/sand", STEP % "soft sand", 10, takes=4, soft=True)
+SPLIT("step/mud", STEP % "wet soft mud", 10, takes=4, soft=True)
+SPLIT("step/water", STEP % "ankle-deep shallow water, a soft splash with each step", 10, takes=4, cap=0.8, soft=True)
 S("step/splash_in", "a person falling feet first into a deep lake, one big heavy splash of water and a gulp of bubbles, then calm", 4, cap=1.6, level=-18)
 S("step/swim_stroke", "a single breaststroke arm pull of a swimmer in a calm lake, one soft swish and gentle splash of water, then quiet", 6, cap=1.0, level=-26)
 S("step/dive", "a swimmer ducking under the surface of a calm lake, a soft gulp of water and a short burble of rising bubbles", 3, cap=1.2, level=-23)
 S("step/surface", "a swimmer's head breaking up through the surface of a calm lake, water streaming and dripping off", 3, cap=1.1, level=-23)
-SPLIT("step/snow", STEP % "crunching snow", 5, takes=2)
-SPLIT("step/leaves", STEP % "a forest floor of dry leaves and twigs", 6)
+SPLIT("step/snow", STEP % "fresh snow", 10, takes=4, soft=True)
+SPLIT("step/leaves", STEP.replace("steps,", "steps with silence between,") % "a firm forest path with a few dry leaves", 10, takes=5, soft=True)
 SPLIT("step/paws", "the soft padded paws of a large beast trotting on dry dirt, separate quick steps, close up", 5, takes=2, level=-25)
 SPLIT("step/hooves", "the hooves of a deer walking on firm earth, separate steps, close up", 5, takes=2, level=-25)
-SPLIT("step/gear_chain", "chainmail armour jingling softly with each step of a walking warrior, one soft jingle every second", 5, takes=2, level=-27)
-SPLIT("step/gear_plate", "steel plate armour clanking softly with each step of a walking knight, one soft clank every second", 5, takes=2, level=-27)
-SPLIT("step/gear_leather", "leather armour and straps creaking softly with each step of a walking ranger, one soft creak every second", 4, takes=2, level=-28)
+SPLIT("step/gear_chain", "a chainmail shirt shifting very softly with each calm step of a walking warrior, a faint muted jingle every second, close and dry", 8, takes=3, level=-28, soft=True)
+SPLIT("step/gear_plate", "steel plate armour shifting softly with each calm step of a walking knight, a faint muted clink every second, close and dry", 8, takes=3, level=-28, soft=True)
+SPLIT("step/gear_leather", "leather armour and straps creaking very softly with each calm step of a walking ranger, a faint creak every second, close and dry", 6, takes=3, level=-29, soft=True)
 S("step/jump", "a person jumping up, a single short push off the ground with a rustle of clothes", 2, cap=0.6, level=-24)
 S("step/land_soft", "a person landing on grass after a jump, a single soft double thud", 3, cap=0.7, level=-21)
 S("step/land_hard", "a person landing hard on the ground after a long fall, a single heavy thud and a scuff", 3, cap=0.9, level=-19)

@@ -41,7 +41,11 @@ soundtrack) and is only mixed here.
   Songs make no sound here: they are the bard's music. Single abilities can have their own
   sounds (`spells.abilities`: a shout, a bow's release).
 - **Footsteps** by ground (grass, dirt, gravel, stone, wood, sand, mud, water, snow, leaves),
-  with the creak or clink of the armour worn; jumps and landings.
+  with the creak or clink of the armour worn; jumps and landings. They are meant to be subtle
+  (Arnd, 2026-12-15): soft, close foley, ten variants a ground, polished by `make.py`'s
+  `soften` (`soft=True` in the catalogue), played quietly. A step sounds where the foot really
+  plants in the walk or run clip (Engine `AnimatedModel::footfalls`, events set in
+  `bodies.rs`), not at fixed points of the loop.
 - **HUD**: clicks, windows, loot by rarity, coins, equipping by armour weight, quests, errors.
   Only for the player at this screen.
 - **Animals and idle mobs** call now and then when in earshot (`animals.calls`): farm stock

@@ -74,6 +74,9 @@ pub struct PlayerRig {
     pub file: String,
     /// Where its garments are (`garments/` beside the MetaHuman), if any.
     pub garments: Option<PathBuf>,
+    /// Each walk and run clip with the moments its feet plant (seconds),
+    /// where its footsteps sound.
+    pub footfalls: Vec<(String, Vec<f32>)>,
 }
 
 /// The licensed assets the game ships in this repo: `assets/` (see
@@ -652,12 +655,22 @@ pub fn player_rig_as(
                 .blend(0.3);
         }
     }
-    // Footsteps: twice per loop of every locomotion clip.
+    // Footsteps where each foot really plants (Engine measures it from the
+    // clip: mocap often starts mid-stride, so fixed points of the loop
+    // sounded off the feet).
+    let mut footfalls = Vec::new();
     for l in &locos {
-        let half = model.find_clip(&l.clip).map_or(0.5, |c| c.duration * 0.5);
-        g = g
-            .event(l.clip.clone(), 0.0, "footstep")
-            .event(l.clip.clone(), half, "footstep");
+        let at = model.footfalls(&l.clip);
+        if at.is_empty() {
+            return Err(EngineError::InvalidValue(format!(
+                "player body {file}: no footfalls found in the `{}` clip ({})",
+                l.clip, l.state
+            )));
+        }
+        for t in &at {
+            g = g.event(l.clip.clone(), *t, "footstep");
+        }
+        footfalls.push((l.clip.clone(), at));
     }
     g.validate(&model)?;
     Ok(PlayerRig {
@@ -673,6 +686,7 @@ pub fn player_rig_as(
         baked,
         bake_s: started.elapsed().as_secs_f32(),
         garments: Some(dir.join("garments")),
+        footfalls,
         file,
     })
 }
@@ -1109,3 +1123,32 @@ pub fn look_at_targets(
     looking
 }
 
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    #[ignore = "slow: loads the player's MetaHuman and bakes its clips"]
+    fn every_walk_and_run_steps_once_per_foot_each_loop() {
+        let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+        let book = ClipBook::load(root.join("../data/looks/clips.json")).unwrap();
+        for style in [
+            WeaponStyle::OneHand,
+            WeaponStyle::TwoHand,
+            WeaponStyle::Ranged,
+            WeaponStyle::Unarmed,
+        ] {
+            let rig = player_rig(&root, &book, style, &[]).unwrap();
+            for (clip, at) in &rig.footfalls {
+                let d = rig.model.find_clip(clip).unwrap().duration;
+                eprintln!("{style:?} {clip}: {d:.3} s, footfalls {at:?}");
+                assert_eq!(at.len(), 2, "{clip}: {at:?}");
+                let gap = (at[1] - at[0]) / d;
+                assert!(
+                    (0.35..0.65).contains(&gap),
+                    "{clip}: left and right {gap} of a loop apart"
+                );
+            }
+        }
+    }
+}
