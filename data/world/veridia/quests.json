@@ -1130,7 +1130,7 @@
       "body": "f",
       "town": "cinderwick",
       "post": "market",
-      "hail": "Sold! Oh, it's you, {name}. How did you get a second [badge]? I also buy [plates] at level 3. Ask about the [auction] at 4, or [passage] anytime.",
+      "hail": "Sold! Oh, it's you, {name}. How did you get a second [badge]? At level 3, ask about the missing [plates]. Ask about the [auction] at 4, or [passage] anytime.",
       "faction": "cinderwick_trade_cartels",
       "topics": {
         "badge": {
@@ -1152,12 +1152,12 @@
           "say": "Boro Rivet keeps the tide tables by the smithy. Ask him about the beach and the crabs. Then come see me for [plates]."
         },
         "plates": {
-          "say": "Something has been shaving the names off the salvage. Rats and bilge oozes swallow the shavings. Bring two bits of stamped brass before they digest the marks.",
+          "say": "We press the ship's brass nameplates into sealing wax before a sale. Rats and bilge oozes got into the seal box. Find two impressions while we can still read them.",
           "offer": "brass_in_the_bilge",
-          "after": "A matched pair, down to the last dent. Bring Boro's sounding for the [auction]."
+          "after": "Those dents in the wax match the plates. Bring Boro's sounding for the [auction]."
         },
         "auction": {
-          "say": "The Good Aunt is back on the block. The auctioneer wants to sell her for scrap, but that sounding puts her galley above water at low tide. Ask Boro to read the plates aloud at the smithy.",
+          "say": "The Good Aunt is back on the block. The auctioneer wants to sell her for scrap, but that sounding puts her galley above water at low tide. Ask Boro to read the wax impressions aloud at the smithy.",
           "offer": "the_price_of_a_kitchen",
           "after": "The breakfast bell still rings at low tide. Need [passage]?"
         },
@@ -1194,7 +1194,7 @@
           "after": "The Good Aunt's bell rang four times. Rissa will need that for the [auction]."
         },
         "auction": {
-          "say": "No sale until Rissa at the market has the plates and I've got a sounding from the [beach]."
+          "say": "No sale until Rissa at the market has the two seals and I've got a sounding from the [beach]."
         }
       }
     },
@@ -2812,7 +2812,7 @@
         "after_choice": "comb_claim"
       },
       "summary": "Recover two scraps of the vessel's name.",
-      "offer": "Something has been shaving the names off the salvage. Rats and bilge oozes swallow the shavings. Bring two bits of stamped brass before they digest the marks.",
+      "offer": "We press the ship's brass nameplates into sealing wax before a sale. Rats and bilge oozes got into the seal box. Find two impressions while we can still read them.",
       "steps": [
         {
           "kind": "collect",
@@ -2820,9 +2820,9 @@
             "wharf_rat",
             "bilge_ooze"
           ],
-          "item": "Stamped Brass Shaving",
+          "item": "Brass Plate Impression",
           "count": 2,
-          "text": "Loot two Stamped Brass Shavings from wharf rats or bilge oozes on either side of Cinderwick. Look off the road among the rocks."
+          "text": "Loot two Brass Plate Impressions from wharf rats or bilge oozes on either side of Cinderwick. Look off the road among the rocks."
         }
       ],
       "back": "Return to Rissa Brass at Cinderwick market.",
@@ -2845,7 +2845,7 @@
         ]
       },
       "summary": "Stop the auction before the kitchen goes for scrap.",
-      "offer": "The Good Aunt is back on the block. The auctioneer wants to sell her for scrap, but that sounding puts her galley above water at low tide. Ask Boro to read the plates aloud at the smithy.",
+      "offer": "The Good Aunt is back on the block. The auctioneer wants to sell her for scrap, but that sounding puts her galley above water at low tide. Ask Boro to read the wax impressions aloud at the smithy.",
       "steps": [
         {
           "kind": "talk",
