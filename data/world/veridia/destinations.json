@@ -1,5 +1,5 @@
 {
-  "note": "The GM gate's list (data/gm.json `gm_gate`): places that are READY TO TEST, grouped. The Gate opens a real see-through doorway to the place picked, so each use also tests the portals. ADD A LINE when something new can be looked at on main (a town, an open house, a dungeon room, a camp, a herd, a landmark), and take a line out when it is gone. `where` is a Spot (areas/src/destinations.rs): `place` (a map.json place id; for a town add `spot`: market, gate, inn, temple, smithy, bakery or hall, which is before that house's door), `camp` (an encounters.json camp id), `wildlife` (a wildlife.json kind: the nearest group to `place` or `at`), or a bare point `at` [x, z] with `y` when it is under the land (a cave floor). One arrives `back_m` before the thing, looking the way `yaw_deg` says (Engine yaw: 0 south, 90 east, 180 north, 270 west; north when left out), so yaw_deg 90 comes from the west. Tests: areas/tests/destinations.rs (the map knows every place) and game/src/gate.rs (camps and kinds exist; slow: every destination resolves to open ground). A destination the game cannot resolve shows in the list as not ready, with the reason.",
+  "note": "The GM gate's list (data/gm.json `gm_gate`): places that are READY TO TEST, grouped. The Gate opens a real see-through doorway to the place picked, so each use also tests the portals. ADD A LINE when something new can be looked at on main (a town, an open house, a dungeon room, a camp, a herd, a landmark), and take a line out when it is gone. `where` is a Spot (areas/src/destinations.rs): `place` (a map.json place id; for a town add `spot`: market, gate, inn, temple, smithy, bakery or hall, which is before that house's door), `camp` (an encounters.json camp id; the abbey's and the estate's in their own frame, turned with their road), `entrance` (the way into a built dungeon: a warren, hollow or delve id, or blighted_abbey_of_saint_veyn / thornwall_estate), `pocket` (a pockets.json id), `wildlife` (a wildlife.json kind: the nearest group to `place` or `at`), or a bare point `at` [x, z] with `y` when it is under the land (a cave floor). One arrives `back_m` before the thing, looking the way `yaw_deg` says (Engine yaw: 0 south, 90 east, 180 north, 270 west; north when left out), so yaw_deg 90 comes from the west. Tests: areas/tests/destinations.rs (the map knows every place) and game/src/gate.rs (camps and kinds exist; slow: every destination resolves to open ground). The groups `delves` and `pockets` fill themselves: the game adds every hollow, delve and pocket (game/src/gate.rs `with_found`), so those need no line here. A destination the game cannot resolve shows in the list as not ready, with the reason.",
   "groups": [
     { "id": "towns", "name": "Towns" },
     { "id": "houses", "name": "Inns and houses" },
@@ -7,7 +7,9 @@
     { "id": "camps", "name": "Mob camps" },
     { "id": "wildlife", "name": "Wildlife" },
     { "id": "travel", "name": "Spires and circles" },
-    { "id": "land", "name": "Land and landmarks" }
+    { "id": "land", "name": "Land and landmarks" },
+    { "id": "delves", "name": "Hollows and delves" },
+    { "id": "pockets", "name": "Pockets and landmarks" }
   ],
   "destinations": [
     { "id": "valenport", "name": "Valenport, market", "group": "towns", "where": { "place": "valenport", "spot": "market" } },
@@ -21,6 +23,10 @@
     { "id": "wayfarers_rest", "name": "Wayfarer's Rest", "group": "towns", "where": { "place": "wayfarers_rest", "spot": "market" } },
     { "id": "cider_press_commons", "name": "Cider-Press Commons", "group": "towns", "where": { "place": "cider_press_commons", "spot": "market" } },
     { "id": "ashbury", "name": "Ashbury", "group": "towns", "where": { "place": "ashbury", "spot": "market" } },
+    { "id": "ashbury_gate", "name": "Ashbury, before the gate", "group": "towns", "where": { "place": "ashbury", "spot": "gate" } },
+    { "id": "brambleford_gate", "name": "Brambleford, before the gate", "group": "towns", "where": { "place": "brambleford", "spot": "gate" } },
+    { "id": "nomad_caravan_oasis", "name": "Nomad Caravan Oasis (Iron Tusk caravan)", "group": "towns", "where": { "place": "nomad_caravan_oasis", "back_m": 50 } },
+    { "id": "hanging_tree_crossroads", "name": "Hanging-Tree Crossroads (watch-camp)", "group": "towns", "where": { "place": "hanging_tree_crossroads", "back_m": 50 } },
 
     { "id": "oakhaven_inn", "name": "Oakhaven, the inn", "group": "houses", "where": { "place": "oakhaven", "spot": "inn" } },
     { "id": "oakhaven_smithy", "name": "Oakhaven, the smithy", "group": "houses", "where": { "place": "oakhaven", "spot": "smithy" } },
@@ -36,6 +42,18 @@
     { "id": "gnollcrag_inside", "name": "Gnollcrag Warrens, inside the mouth", "group": "dungeons", "where": { "at": [620.4, -3073.0], "y": 394.0, "yaw_deg": 131 } },
     { "id": "gnollcrag_cistern", "name": "Gnollcrag Warrens, flooded cistern", "group": "dungeons", "where": { "camp": "gnollcrag_cistern", "back_m": 6 } },
     { "id": "gnollcrag_war_hall", "name": "Gnollcrag Warrens, War-Chief's Hall", "group": "dungeons", "where": { "camp": "gnollcrag_war_hall", "back_m": 10, "yaw_deg": 119 } },
+    { "id": "duskhollow_keep", "name": "Duskhollow Keep, before the bars", "group": "dungeons", "where": { "place": "duskhollow_keep", "back_m": 23, "yaw_deg": 0 } },
+    { "id": "duskhollow_yard", "name": "Duskhollow Keep, the yard watch", "group": "dungeons", "where": { "camp": "duskhollow_yard_watch", "back_m": 6, "yaw_deg": 0 } },
+    { "id": "duskhollow_ossuary", "name": "Duskhollow Keep, the Ossuary (Baron Aldric)", "group": "dungeons", "where": { "camp": "duskhollow_ossuary", "back_m": 4 } },
+    { "id": "saint_veyn", "name": "Saint Veyn, end of Blight Road", "group": "dungeons", "where": { "entrance": "blighted_abbey_of_saint_veyn" } },
+    { "id": "saint_veyn_kennel", "name": "Saint Veyn, the kennel yard", "group": "dungeons", "where": { "camp": "veyn_kennel", "back_m": 6 } },
+    { "id": "saint_veyn_glasshouse", "name": "Saint Veyn, the glasshouse (Corvus)", "group": "dungeons", "where": { "camp": "veyn_apothecary", "back_m": 4 } },
+    { "id": "saint_veyn_nave", "name": "Saint Veyn, the nave (the Matron)", "group": "dungeons", "where": { "camp": "veyn_matron", "back_m": 6 } },
+    { "id": "thornwall", "name": "Thornwall Estate, before the gate", "group": "dungeons", "where": { "entrance": "thornwall_estate" } },
+    { "id": "thornwall_yard", "name": "Thornwall Estate, the yard fire", "group": "dungeons", "where": { "camp": "thornwall_yard_fire", "back_m": 8 } },
+    { "id": "thornwall_coach_house", "name": "Thornwall, coach house (Captain Rook)", "group": "dungeons", "where": { "camp": "thornwall_coach_house", "back_m": 8 } },
+    { "id": "thornwall_fountain", "name": "Thornwall, the Singing Fountain", "group": "dungeons", "where": { "camp": "thornwall_fountain_walk", "back_m": 8 } },
+    { "id": "thornwall_orangery", "name": "Thornwall, the orangery walk", "group": "dungeons", "where": { "camp": "thornwall_orangery_walk", "back_m": 8 } },
 
     { "id": "redjaw_lookout", "name": "Redjaw lookout", "group": "camps", "where": { "camp": "redjaw_lookout", "back_m": 30 } },
     { "id": "redjaw_cookfire", "name": "Redjaw cookfire", "group": "camps", "where": { "camp": "redjaw_cookfire", "back_m": 30 } },

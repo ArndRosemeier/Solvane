@@ -46,9 +46,19 @@ pub struct Land {
     pub continent: Arc<Continent>,
     pub towns: Arc<MapTowns>,
     /// Every camp of `encounters.json`, in the continent's frame, with the
-    /// height of its floor when it lies under the land (a dungeon's).
+    /// height of its floor when it lies under the land (a dungeon's). The
+    /// game replaces them with the camps as the host placed them
+    /// ([`Land::with_camps`]: the abbey's and the estate's turned with their
+    /// road, the world's planned camps added).
     pub camps: BTreeMap<String, ([f32; 2], Option<f32>)>,
 }
+
+/// How far before a dungeon's mouth its `entrance` stands (metres).
+const BEFORE_MOUTH_M: f32 = 8.0;
+/// How far before a warren's yard one stands when it has no mouth (metres).
+const BEFORE_YARD_M: f32 = 17.0;
+/// How far down the lane from the estate's gate (metres).
+const BEFORE_BUILT_GATE_M: f32 = 12.0;
 
 /// A herd still to be found: `back_m` before it, facing `yaw_deg`.
 pub struct Herd {
@@ -152,14 +162,23 @@ impl Land {
         encounters: &EncountersFile,
     ) -> Land {
         let mut camps = BTreeMap::new();
+        let (abbey, estate) = (continent.cloister(), continent.estate());
         for (map, m) in &encounters.maps {
             // A camp is placed in its map's frame; an authored map sits at
-            // its `at` on the continent.
+            // its `at` on the continent, and the abbey's and the estate's
+            // camps turn with their road (dungeon/veyn.rs, thornwall.rs).
             let off = (continent.map.maps.iter())
                 .find(|r| &r.id == map)
                 .map_or([0.0, 0.0], |r| r.at);
             for c in &m.camps {
-                camps.insert(c.id.clone(), ([c.at[0] + off[0], c.at[1] + off[1]], c.y));
+                let at = match map.as_str() {
+                    solvane_areas::continent::veyn::SITE => abbey.map(|q| q.world(c.at)),
+                    solvane_areas::continent::thornwall::SITE => estate.map(|e| e.world(c.at)),
+                    _ => Some([c.at[0] + off[0], c.at[1] + off[1]]),
+                };
+                if let Some(at) = at {
+                    camps.insert(c.id.clone(), (at, c.y));
+                }
             }
         }
         Land {
@@ -167,6 +186,68 @@ impl Land {
             towns,
             camps,
         }
+    }
+
+    /// The camps as the host has them, in the continent's frame (id, where,
+    /// floor height under the land): they replace the file's.
+    pub fn with_camps<'a>(
+        mut self,
+        camps: impl IntoIterator<Item = (&'a str, [f32; 2], Option<f32>)>,
+    ) -> Land {
+        for (id, at, y) in camps {
+            self.camps.insert(id.to_string(), (at, y));
+        }
+        self
+    }
+
+    /// Before the way into the built dungeon `id`, facing in (see
+    /// [`Spot::entrance`]).
+    pub fn entrance(&self, id: &str, back_m: Option<f32>) -> Result<DoorEnd, String> {
+        let land = &self.continent;
+        let built = |at: [f32; 2], yaw: f32| {
+            self.before(at, None, back_m.unwrap_or(BEFORE_BUILT_GATE_M), yaw)
+        };
+        if id == solvane_areas::continent::veyn::SITE {
+            // The route walk's start: already on the road, 20 m out.
+            let q = land.cloister().ok_or("Saint Veyn does not end Blight Road")?;
+            let at = q.world(crate::dungeon::veyn::START);
+            return self.before(at, None, back_m.unwrap_or(0.0), q.yaw());
+        }
+        if id == solvane_areas::continent::thornwall::SITE {
+            let e = land.estate().ok_or("Thornwall Estate does not end its lane")?;
+            return built(e.world([0.0, 0.0]), e.yaw());
+        }
+        let w = (land.dungeons.iter())
+            .find(|w| w.id() == id)
+            .ok_or_else(|| format!("no dungeon `{id}` (warrens, hollows.json, delves.json)"))?;
+        if let Some(g) = w.file().gates.first() {
+            let yaw = g.outside.yaw_deg + 180.0;
+            let at = [g.outside.at[0], g.outside.at[2]];
+            return self.before(at, None, back_m.unwrap_or(BEFORE_MOUTH_M), yaw);
+        }
+        let yaw = (w.hollow().map(|h| h.yaw_deg))
+            .or(w.delve().map(|d| d.yaw_deg))
+            .ok_or_else(|| format!("{id} has no mouth and no facing"))?;
+        let yard = w.file().site.yard.at;
+        self.before([yard[0], yard[2]], None, back_m.unwrap_or(BEFORE_YARD_M), yaw)
+    }
+
+    /// Before pocket `id` (`pockets.json`), outside its rim: from the
+    /// south, or from the first side that is dry land.
+    pub fn before_pocket(&self, id: &str) -> Result<DoorEnd, String> {
+        let plan = (self.continent.pockets.as_ref()).ok_or("the land has no pockets")?;
+        let p = (plan.pockets.iter())
+            .find(|p| p.spec.id == id)
+            .ok_or_else(|| format!("no pocket `{id}`"))?;
+        let back = p.spec.radius_m + 12.0;
+        let mut why = String::new();
+        for yaw in [180.0, 0.0, 90.0, 270.0] {
+            match self.before(p.spec.at, None, back, yaw) {
+                Ok(end) => return Ok(end),
+                Err(e) => why = e,
+            }
+        }
+        Err(why)
     }
 
     /// Standing on open ground at (x, z), facing `yaw_deg`; `y` puts the
@@ -248,6 +329,12 @@ impl Land {
                 (self.camps.get(id)).ok_or_else(|| format!("no camp `{id}` in encounters.json"))?;
             return (self.before(*at, *y, spot.back_m.unwrap_or(30.0), yaw)).map(Stand::At);
         }
+        if let Some(id) = &spot.entrance {
+            return self.entrance(id, spot.back_m).map(Stand::At);
+        }
+        if let Some(id) = &spot.pocket {
+            return self.before_pocket(id).map(Stand::At);
+        }
         if let Some(at) = spot.at {
             return (self.before(at, spot.y, spot.back_m.unwrap_or(0.0), yaw)).map(Stand::At);
         }
@@ -261,7 +348,19 @@ impl Land {
                 ));
             }
             let back = (spot.back_m).unwrap_or(place.footprint_m.unwrap_or(30.0) + 10.0);
-            return self.before(place.at, None, back, yaw).map(Stand::At);
+            // With no facing given, the first side that is dry land.
+            let sides: &[f32] = match spot.yaw_deg {
+                Some(_) => &[yaw],
+                None => &[180.0, 0.0, 90.0, 270.0],
+            };
+            let mut why = String::new();
+            for side in sides {
+                match self.before(place.at, None, back, *side) {
+                    Ok(end) => return Ok(Stand::At(end)),
+                    Err(e) => why = e,
+                }
+            }
+            return Err(why);
         };
         let plan = &town.plan;
         let on_street =
@@ -338,6 +437,62 @@ pub struct Gate {
 
 /// Destinations a page of the list holds (two columns).
 const PAGE: usize = 16;
+
+/// The headings the Gate fills from the land itself, so every hollow,
+/// delve and pocket is on the list the day it is built: (id, name).
+pub const FOUND_GROUPS: [(&str, &str); 2] = [
+    ("delves", "Hollows and delves"),
+    ("pockets", "Pockets and landmarks"),
+];
+
+/// `list` with a line for every hollow and delve (at its entrance) and
+/// every pocket of `continent`, under [`FOUND_GROUPS`]; lines the file
+/// already has (by id) stay as written.
+pub fn with_found(mut list: Destinations, continent: &Continent) -> Destinations {
+    use solvane_areas::destinations::{Destination, Group};
+    for (id, name) in FOUND_GROUPS {
+        if !list.groups.iter().any(|g| g.id == id) {
+            list.groups.push(Group {
+                id: id.into(),
+                name: name.into(),
+            });
+        }
+    }
+    let mut found = vec![];
+    for w in &continent.dungeons {
+        let kind = match (w.hollow(), w.delve()) {
+            (Some(h), _) => format!("hollow {}", h.level),
+            (_, Some(d)) => format!("delve {}-{}", d.levels[0], d.levels[1]),
+            _ => continue,
+        };
+        found.push(Destination {
+            id: w.id().to_string(),
+            name: format!("{} ({kind})", w.file().name),
+            group: "delves".into(),
+            spot: Spot {
+                entrance: Some(w.id().to_string()),
+                ..Spot::default()
+            },
+        });
+    }
+    for p in continent.pockets.iter().flat_map(|plan| &plan.pockets) {
+        found.push(Destination {
+            id: format!("pocket_{}", p.spec.id),
+            name: p.spec.name.clone(),
+            group: "pockets".into(),
+            spot: Spot {
+                pocket: Some(p.spec.id.clone()),
+                ..Spot::default()
+            },
+        });
+    }
+    for d in found {
+        if !list.destinations.iter().any(|l| l.id == d.id) {
+            list.destinations.push(d);
+        }
+    }
+    list
+}
 
 impl Gate {
     pub fn new(list: Destinations, land: Arc<Land>) -> Gate {
@@ -583,14 +738,14 @@ mod tests {
         Path::new(env!("CARGO_MANIFEST_DIR")).join("../data")
     }
 
+    /// The land as the game builds it: its dungeons (Gnollcrag, the
+    /// hollows, the delves, the Keep's crypt) and its pockets.
     fn land() -> Land {
-        let map = WorldMap::load(&data(), "veridia").expect("the Veridia map loads");
-        let dungeons = solvane_areas::dungeon::Warren::load_all(&data().join("dungeons"))
-            .expect("the dungeons load")
-            .into_iter()
-            .map(Arc::new)
-            .collect();
-        let continent = Arc::new(Continent::new(map, None, 16.0).with_dungeons(dungeons));
+        let area = crate::land::game_area().expect("the patch loads");
+        let base = crate::land::game_continent(&data(), area, 16.0).expect("the land builds");
+        let pockets = solvane_areas::pockets::PocketPlan::load(&data(), "veridia", &base)
+            .expect("the pockets plan");
+        let continent = Arc::new(base.with_pockets(Arc::new(pockets)));
         let towns = Arc::new(MapTowns::new(continent.clone()));
         let encounters = EncountersFile::load(&data().join("encounters.json")).unwrap();
         Land::new(continent, towns, &encounters)
@@ -607,9 +762,30 @@ mod tests {
         let text = std::fs::read_to_string(data().join("wildlife.json")).unwrap();
         let wild: serde_json::Value = serde_json::from_str(&text).unwrap();
         let list = Destinations::load(&data(), "veridia").unwrap();
+        // The built dungeons' ways in, and the pockets, by their files.
+        let ids = |file: &str, key: &str| -> Vec<String> {
+            let text = std::fs::read_to_string(data().join(file)).unwrap();
+            let v: serde_json::Value = serde_json::from_str(&text).unwrap();
+            (v[key].as_array().unwrap().iter())
+                .map(|s| s["id"].as_str().unwrap().to_string())
+                .collect()
+        };
+        let mut ways_in = ids("world/veridia/hollows.json", "sites");
+        ways_in.extend(ids("world/veridia/delves.json", "sites"));
+        ways_in.extend(
+            ["gnollcrag_warrens", "blighted_abbey_of_saint_veyn", "thornwall_estate"]
+                .map(String::from),
+        );
+        let pockets = ids("world/veridia/pockets.json", "pockets");
         for d in &list.destinations {
             if let Some(c) = &d.spot.camp {
                 assert!(camps.contains(&c), "{}: no camp {c}", d.id);
+            }
+            if let Some(e) = &d.spot.entrance {
+                assert!(ways_in.contains(e), "{}: no dungeon {e}", d.id);
+            }
+            if let Some(p) = &d.spot.pocket {
+                assert!(pockets.contains(p), "{}: no pocket {p}", d.id);
             }
             if let Some(k) = &d.spot.wildlife {
                 assert!(wild["kinds"].get(k).is_some(), "{}: no wild kind {k}", d.id);
@@ -739,7 +915,9 @@ mod tests {
     #[ignore = "slow"]
     fn every_destination_and_start_is_open_ground() {
         let land = land();
-        let list = Destinations::load(&data(), "veridia").unwrap();
+        let list = with_found(Destinations::load(&data(), "veridia").unwrap(), &land.continent);
+        assert!(list.of_group("delves").count() >= 12, "8 hollows and 4 delves");
+        assert!(list.of_group("pockets").count() >= 40);
         let mut bad = vec![];
         for d in &list.destinations {
             match land.stand(&d.spot) {

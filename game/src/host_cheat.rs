@@ -138,8 +138,56 @@ impl Host {
                 }
                 format!("Learned {n} augments")
             }
+            Cheat::Give(what) => {
+                let want = what.trim().to_lowercase();
+                let found = (self.rules.loot.seeded_items.iter())
+                    .find(|s| s.id == want || s.name.to_lowercase() == want);
+                match found {
+                    None => format!("No named item `{what}` (an id or name of the Library's items)"),
+                    Some(sd) => {
+                        let (id, name) = (sd.id.clone(), sd.name.clone());
+                        match self.rules.roll_seeded(&id, self.tick ^ 0x9e37_79b9) {
+                            Err(e) => format!("Cannot make {name}: {e}"),
+                            Ok(item) => {
+                                let p = self.players.get_mut(&who).expect("looked up above");
+                                let take = ItemOp::Take {
+                                    thing: Thing::Gear(Box::new(item)),
+                                    count: 1,
+                                };
+                                match p.inventory.apply(self.rules, take) {
+                                    Ok(_) => format!("{name} in your bags"),
+                                    Err(r) => format!("No room for {name}: {r:?}"),
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            Cheat::Respawn => format!("{} slain mobs come back", self.respawn_all()),
         };
         self.emit(Event::Cheated { who, said });
+    }
+}
+
+impl Host {
+    /// Every slain mob of a camp (not wild animals, which the game deals
+    /// anew) fades at once and comes back on the next tick, through the
+    /// usual way back (corpse gone, named turn, a sleeping camp's doze).
+    fn respawn_all(&mut self) -> usize {
+        let now = self.time_s();
+        let mut n = 0;
+        for m in self.mobs.values_mut() {
+            if m.wild.is_some() || m.dead_since.is_none() {
+                continue;
+            }
+            let long_ago = now - 1.0e6;
+            m.dead_since = Some(long_ago);
+            if m.gone {
+                m.respawn_at = now;
+            }
+            n += 1;
+        }
+        n
     }
 }
 
