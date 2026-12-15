@@ -35,12 +35,12 @@
     "water": {
       "element": "water",
       "height_m": 2.0,
-      "water": [44, 150, 160],
-      "absorption": [1.5, 0.38, 0.26],
+      "water": [110, 196, 220],
+      "absorption": [0.9, 0.24, 0.16],
       "foam": 0.8,
       "spray": [228, 240, 246],
       "eyes": [150, 245, 255],
-      "eyes_heat": 45.0,
+      "eyes_heat": 80.0,
       "drops": [200, 230, 240]
     }
   }

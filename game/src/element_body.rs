@@ -405,6 +405,8 @@ pub struct ElementBody {
     figure: Figure,
     volumes: Vec<FxVolumeId>,
     liquid: Option<FxLiquidId>,
+    /// Water's churning pool: its own liquid, all white water.
+    pool: Option<FxLiquidId>,
     lamp: Option<engine::lamps::LampId>,
     emitters: Vec<(EmitterId, At)>,
     /// Lines of light and wind: the air body's streaks and lightning.
@@ -459,13 +461,12 @@ impl ElementBody {
         swirl_lines(&mut lines, look, &pose, d, fade);
         self.set_lines(world, lines)?;
         if look.element == Element::Water {
-            let liquid = water(look, &pose, d, fade);
-            match self
-                .liquid
-                .and_then(|id| world.fx_liquids_mut().get_mut(id))
-            {
-                Some(l) => *l = liquid,
-                None => self.liquid = Some(world.fx_liquids_mut().spawn(liquid)?),
+            let (liquid, pool) = water(look, &pose, d, fade);
+            for (slot, shape) in [(&mut self.liquid, liquid), (&mut self.pool, pool)] {
+                match slot.and_then(|id| world.fx_liquids_mut().get_mut(id)) {
+                    Some(l) => *l = shape,
+                    None => *slot = Some(world.fx_liquids_mut().spawn(shape)?),
+                }
             }
         }
         if d.alive && rise > 0.6 {
@@ -649,7 +650,7 @@ impl ElementBody {
         for id in self.volumes.drain(..) {
             world.fx_volumes_mut().remove(id);
         }
-        if let Some(id) = self.liquid.take() {
+        for id in [self.liquid.take(), self.pool.take()].into_iter().flatten() {
             world.fx_liquids_mut().remove(id);
         }
         if let Some(id) = self.lamp.take() {
@@ -1121,28 +1122,50 @@ fn particle_layers(look: &BodyLook, pose: &Pose, d: &Drive) -> Vec<(ParticleEmit
                 ),
                 // A splash crown round its pool.
                 (
-                    drops(pose.base, Vec3::new(0.42, 0.02, 0.42), 3.2, 180.0)
-                        .with_size(0.045)
+                    drops(pose.base, Vec3::new(0.45, 0.02, 0.45), 2.6, 260.0)
+                        .with_size(0.06 * h)
                         .with_shape(ParticleShape::Ring),
                     At::Base,
                 ),
-                // Spray rising off the churn.
+                // White spray thrown up all round its foot and falling back.
                 (
                     ParticleEmitter::new(pose.base)
-                        .with_silhouette(ParticleSilhouette::Animated(ParticleMask::Wisp))
+                        .with_silhouette(ParticleSilhouette::SoftOrb)
                         .with_blend(ParticleBlend::Alpha)
                         .with_shape(ParticleShape::Ring)
-                        .with_spread(Vec3::new(0.35, 0.03, 0.35) * h)
-                        .with_velocity(Vec3::Y * 0.7)
-                        .with_velocity_jitter(Vec3::splat(0.3))
-                        .with_turbulence(0.8)
-                        .with_lifetime(1.6)
-                        .with_rate(14.0 * z)
-                        .with_size(0.07 * h)
+                        .with_spread(Vec3::new(0.3, 0.02, 0.3) * h)
+                        .with_velocity(Vec3::Y * 1.6)
+                        .with_velocity_jitter(Vec3::new(1.0, 0.8, 1.0))
+                        .with_acceleration(Vec3::Y * -9.0)
+                        .with_lifetime(0.55)
+                        .with_rate(420.0 * z)
+                        .with_size(0.022 * h)
+                        .with_size_variation(0.7)
+                        .with_lighting(0.5)
+                        .with_emissive_intensity(0.7)
+                        .with_color(rgb(240, 248, 252))
+                        .with_size_over_life(SizeOverLife::Shrink),
+                    At::Base,
+                ),
+                // White water churning where it meets the ground.
+                (
+                    ParticleEmitter::new(pose.base)
+                        .with_silhouette(ParticleSilhouette::Puff)
+                        .with_blend(ParticleBlend::Alpha)
+                        .with_shape(ParticleShape::Ring)
+                        .with_spread(Vec3::new(0.3, 0.02, 0.3) * h)
+                        .with_velocity(Vec3::Y * 0.35)
+                        .with_velocity_jitter(Vec3::new(0.5, 0.25, 0.5))
+                        .with_drag(0.9)
+                        .with_lifetime(0.8)
+                        .with_rate(220.0 * z)
+                        .with_size(0.12 * h)
                         .with_size_variation(0.5)
-                        .with_lighting(1.0)
-                        .with_color(col(look.spray))
-                        .with_size_over_life(SizeOverLife::Expand),
+                        .with_spin(1.5)
+                        .with_lighting(0.5)
+                        .with_emissive_intensity(0.7)
+                        .with_color(rgb(245, 250, 252))
+                        .with_size_over_life(SizeOverLife::GrowThenFade),
                     At::Base,
                 ),
             ]
@@ -1151,7 +1174,6 @@ fn particle_layers(look: &BodyLook, pose: &Pose, d: &Drive) -> Vec<(ParticleEmit
     layers
 }
 
-/// Chaotic flicker: 1 ± `amount`, at its own rate per part.
 /// A tongue of flame from `root` to `root + reach`: two segments whose
 /// middle and tip whip sideways on their own quick noise, so it licks and
 /// curls instead of standing as a cone.
@@ -1182,6 +1204,7 @@ fn tongue(
     ));
 }
 
+/// Chaotic flicker: 1 ± `amount`, at its own rate per part.
 fn flick(d: &Drive, part: u32, rate: f32, amount: f32) -> f32 {
     1.0 + amount
         * wander(
@@ -1198,6 +1221,19 @@ fn eyes(out: &mut Vec<FxVolume>, look: &BodyLook, p: &Pose, d: &Drive, fade: f32
     let lid = (0.75 + 0.25 * wander(d.seed ^ 0xe1e, d.time * 0.9)).clamp(0.4, 1.0);
     for side in [-1.0f32, 1.0] {
         let at = face + p.right * (side * 0.055 * h) + Vec3::Y * (0.01 * h);
+        // Water and wind have no dark face to set the eyes off: a halo.
+        if look.element != Element::Fire {
+            out.push(ball(
+                FxVolume::glow(at, 0.05, col(look.eyes))
+                    .heat(look.eyes_heat * 0.15 * lid)
+                    .density(0.8)
+                    .detail(1.5)
+                    .erosion(0.4)
+                    .opacity(fade),
+                at,
+                0.05 * h,
+            ));
+        }
         // A hot core, small: the eyes are slits in the dark face, not lamps.
         out.push(ball(
             FxVolume::glow(at, 0.02, col(look.eyes))
@@ -1562,23 +1598,38 @@ fn water_mist(out: &mut Vec<FxVolume>, look: &BodyLook, p: &Pose, d: &Drive, fad
 
 /// The water body: a pool, a rising column, chest, head and arms, and a
 /// few drops thrown off as it moves. At most 24 blobs (Engine's limit).
-fn water(look: &BodyLook, p: &Pose, d: &Drive, fade: f32) -> FxLiquid {
+fn water(look: &BodyLook, p: &Pose, d: &Drive, fade: f32) -> (FxLiquid, FxLiquid) {
     let h = p.height.max(0.3);
     let s = d.seed.wrapping_mul(53);
     let t = d.time;
+    let mut pool = Vec::new();
     let mut blobs = Vec::new();
-    // The churning pool: three lenses that slide about under it.
-    for k in 0..3u32 {
+    // The churning pool, a liquid of its own (all white water): flat
+    // lenses sliding about under it, and humps that heave up and sink back,
+    // each on its own clock.
+    for k in 0..4u32 {
         let w = wander3(s + k * 7, t * 0.6);
-        let c = p.base + (p.right * w.x + p.forward * w.z) * 0.22 * h - Vec3::Y * 0.02 * h;
+        let c = p.base + (p.right * w.x + p.forward * w.z) * 0.2 * h - Vec3::Y * 0.04 * h;
         let dir = (p.right * w.y + p.forward * (1.0 - w.y.abs())).normalize_or_zero();
-        let r = 0.075 * h * (1.0 + 0.5 * p.collapse);
-        blobs.push(LiquidBlob::capsule(
+        let r = 0.07 * h * (1.0 + 0.5 * p.collapse);
+        pool.push(LiquidBlob::capsule(
             c - dir * 0.3 * h * (1.0 + p.collapse),
             c + dir * 0.3 * h * (1.0 + p.collapse),
             r,
             r * 0.8,
         ));
+    }
+    for k in 0..8u32 {
+        let clock = t * (0.7 + 0.11 * k as f32) + hash01(s ^ 0x9a, k as i32) * 5.0;
+        let n = clock.floor() as i32;
+        let life = clock.fract();
+        let a = hash01(s ^ 0x9b, n * 8 + k as i32) * 6.283;
+        let reach = (0.18 + 0.22 * hash01(s ^ 0x9c, n * 8 + k as i32)) * h;
+        let heave = (life * std::f32::consts::PI).sin();
+        let at = p.base
+            + (p.right * a.cos() + p.forward * a.sin()) * reach
+            + Vec3::Y * (heave * 0.06 - 0.03) * h;
+        pool.push(LiquidBlob::ball(at, 0.04 * h * (0.4 + 0.6 * heave)));
     }
     // The column, thin at the waist, swelling into the chest.
     blobs.push(LiquidBlob::capsule(
@@ -1595,16 +1646,21 @@ fn water(look: &BodyLook, p: &Pose, d: &Drive, fade: f32) -> FxLiquid {
         0.09 * h,
     ));
     // Head: a wave cresting back over itself.
-    let crest = p.head
-        + Vec3::Y * 0.13 * h
-        + p.forward * 0.05 * h
-        + p.right * (0.03 * h * wander(s ^ 0xc5, t * 0.8));
+    // The face sits low in it; the crest rises behind and curls forward
+    // over the brow, its lip swaying on its own.
+    let sway = p.right * (0.03 * h * wander(s ^ 0xc5, t * 0.8));
+    let crown = p.head + Vec3::Y * 0.17 * h - p.forward * 0.05 * h + sway;
+    let lip =
+        crown + p.right * (0.13 + 0.03 * wander(s ^ 0xc6, t * 1.3)) * h + p.forward * 0.03 * h
+            - Vec3::Y * 0.05 * h
+            + sway * 0.6;
     blobs.push(LiquidBlob::capsule(
-        p.head - p.forward * 0.05 * h,
-        crest,
-        0.13 * h,
-        0.05 * h,
+        p.head - p.forward * 0.03 * h - Vec3::Y * 0.04 * h,
+        crown,
+        0.1 * h,
+        0.04 * h,
     ));
+    blobs.push(LiquidBlob::capsule(crown, lip, 0.045 * h, 0.022 * h));
     for i in 0..2 {
         blobs.push(LiquidBlob::capsule(
             p.shoulder[i],
@@ -1621,7 +1677,21 @@ fn water(look: &BodyLook, p: &Pose, d: &Drive, fade: f32) -> FxLiquid {
     }
     // Drops flung off the arms and falling back: each lives a moment on
     // its own clock, so the spray never repeats.
-    for k in 0..6u32 {
+    // Water pouring off each forearm into the pool: a thin stream that
+    // sways and thins as it falls.
+    for i in 0..2 {
+        let from = p.hand[i].lerp(p.elbow[i], 0.35) - Vec3::Y * 0.03 * h;
+        let drift = (p.right * wander(s ^ (0xd0 + i as u32), t * 1.1)
+            + p.forward * wander(s ^ (0xd4 + i as u32), t * 0.9))
+            * 0.05
+            * h
+            - p.velocity * 0.08 * h;
+        let mid = from - Vec3::Y * 0.22 * h + drift * 0.5;
+        let end = Vec3::new(from.x, p.base.y + 0.02 * h, from.z) + drift;
+        blobs.push(LiquidBlob::capsule(from, mid, 0.03 * h, 0.018 * h));
+        blobs.push(LiquidBlob::capsule(mid, end, 0.018 * h, 0.012 * h));
+    }
+    for k in 0..4u32 {
         let clock = t * (0.9 + 0.13 * k as f32) + hash01(s, k as i32) * 7.0;
         let life = clock.fract();
         let n = clock.floor() as i32;
@@ -1638,21 +1708,42 @@ fn water(look: &BodyLook, p: &Pose, d: &Drive, fade: f32) -> FxLiquid {
         }
     }
     blobs.truncate(engine::MAX_LIQUID_BLOBS);
+    pool.truncate(engine::MAX_LIQUID_BLOBS);
     let a = look.absorption;
-    FxLiquid {
-        blobs,
-        blend: 0.09 * h,
+    let pool = FxLiquid {
+        blobs: pool,
+        blend: 0.07 * h,
         color: col(look.water),
         absorption: Vec3::new(a[0], a[1], a[2]),
-        refraction: 1.0,
-        ripple: 0.012 * h,
-        detail: 4.0,
+        refraction: 0.55,
+        ripple: 0.02 * h,
+        // Fine: the foam lace is a froth of small cells, not big floes.
+        detail: 16.0,
+        flow: Vec3::Y * 0.4,
+        foam: 1.0,
+        glow: Vec3::new(0.03, 0.11, 0.13),
+        opacity: fade.clamp(0.0, 1.0),
+        seed: d.seed ^ 0x9001,
+    };
+    let body = FxLiquid {
+        blobs,
+        blend: 0.065 * h,
+        color: col(look.water),
+        absorption: Vec3::new(a[0], a[1], a[2]),
+        // Less than real water: full bending turns the meadow behind into
+        // dark green camouflage on it; this keeps it reading as clear water.
+        refraction: 0.55,
+        // Fine ripples: big swells mirror the meadow in green blotches.
+        ripple: 0.008 * h,
+        detail: 9.0,
         flow: Vec3::Y * (0.9 * d.size.sqrt()) - p.velocity * 0.3,
         foam: (look.foam * (1.0 + 0.6 * p.collapse)).min(1.0),
-        glow: Vec3::ZERO,
+        // A faint light of its own, so its depths stay aqua, not murky.
+        glow: Vec3::new(0.03, 0.11, 0.13),
         opacity: fade.clamp(0.0, 1.0),
         seed: d.seed,
-    }
+    };
+    (body, pool)
 }
 
 #[cfg(test)]
@@ -1727,6 +1818,9 @@ mod tests {
             .dot(rest.forward)
             .max((rest.hand[1] - rest.chest).dot(rest.forward));
         // A quarter of its height further forward than its hanging hands.
-        assert!(reach > before + 0.25 * 2.0, "reach {reach} vs rest {before}");
+        assert!(
+            reach > before + 0.25 * 2.0,
+            "reach {reach} vs rest {before}"
+        );
     }
 }
