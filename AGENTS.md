@@ -147,6 +147,10 @@ still load and play, unheard, so a missing file still fails. Do not mute in any 
 
 ## Never design a 3D scene without a reference
 
+Use the [scene quality bar](docs/SCENE_QUALITY.md) when planning and reviewing
+any environment, including generated terrain, roads, caves, rooms and encounters.
+Check the ordinary route and the reverse view alongside the hero frame.
+
 Every 3D scene, area, POI recipe or calibration shot is built against a reference picture
 **before** it is judged: the everyday views as well as the hero views.
 

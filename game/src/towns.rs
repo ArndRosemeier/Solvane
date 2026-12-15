@@ -16,6 +16,7 @@
 //! `camp`, `ruin`) give no site.
 
 pub(crate) mod landmarks;
+mod wear;
 
 use engine::prelude::*;
 use engine::settlement::building::WALL_THICK;
@@ -225,6 +226,7 @@ pub struct Planned {
     pub(crate) sounds: Option<Arc<crate::sounds::TownSounds>>,
     /// Its streets, yards and fields as ground paint.
     pub ground: TownGround,
+    wear: Option<wear::Wear>,
     /// Where its cats climb ([`crate::town_cats::spots`]): found with the
     /// plan, since going through a big town's fence posts takes over
     /// 100 ms, too long for the frame that lets the cats loose.
@@ -433,6 +435,7 @@ impl MapTowns {
                 let ground = TownGround::new(&plan, TownGroundStyle::for_plan(&plan));
                 let cat_spots = crate::town_cats::spots(&plan, land);
                 Some(Arc::new(Planned {
+                    wear: wear::Wear::bake(&place.id, &plan),
                     sounds: crate::sounds::TownSounds::prepare(&plan, |x, z| land.height(x, z)),
                     plan,
                     ground,
@@ -528,6 +531,9 @@ impl MapTowns {
     pub fn paint(&self, x: f32, z: f32) -> Option<TownPaint> {
         let t = self.town_at(x, z)?;
         let mut paint = t.ground.paint(x as f64, z as f64);
+        if let Some(wear) = &t.wear {
+            wear.apply(x, z, &mut paint);
+        }
         if landmarks::clears(x, z) {
             // The mill yard cuts into a generated field. Mow the meadow
             // and take out the crop without erasing the riverbank.

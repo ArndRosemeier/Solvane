@@ -1,5 +1,7 @@
 # Calibration scenes
 
+See the [scene quality bar](../docs/SCENE_QUALITY.md) for worked examples, review criteria and a reproducible camera tour.
+
 A calibration scene rebuilds one concept plate from `world_bible/art/` in Engine, from the same
 camera, so the plate and an Engine screenshot can be put side by side. The difference is the gap
 list: what Solvane's art direction asks for that Engine cannot draw yet. Each gap becomes a general

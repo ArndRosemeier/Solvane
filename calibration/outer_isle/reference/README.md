@@ -1,5 +1,7 @@
 # Cinderwick from the bay
 
+The [extended tour](market-tour.txt) preserves these cameras and adds the quay and market close-ups. See the [scene guide](../../../docs/SCENE_QUALITY.md#reproduce-the-cinderwick-comparison) for settings and frames.
+
 `harbour.png` is an OpenAI image generation paint-over of the native game-only view at da79571e, frame 475. The raw images stay local. Clear skies at 16.8, clock stopped, 1440 × 810, fixed 60 Hz simulation. Use `SOLVANE_START=cinderwick:market`, `SOLVANE_SHOT=landscape` and the following `SOLVANE_TOUR`.
 
 ```
