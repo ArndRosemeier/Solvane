@@ -765,7 +765,7 @@ fn swirl_lines(out: &mut Vec<FxLine>, look: &BodyLook, p: &Pose, d: &Drive, fade
     if look.element == Element::Air {
         // Lightning in the cloud: on at uneven moments, a new bolt each flicker.
         let flash = wander(d.seed ^ 0x1f1, d.time * 2.3);
-        if flash > 0.45 {
+        if flash > 0.05 {
             let n = (d.time * 14.0) as i32;
             for b in 0..2u32 {
                 let a = hash01(d.seed ^ (0xb0 + b), n) * 6.283;
@@ -777,7 +777,7 @@ fn swirl_lines(out: &mut Vec<FxLine>, look: &BodyLook, p: &Pose, d: &Drive, fade
                         engine::shapes::lightning(from, to, 6, 0.35, d.seed ^ n as u32 ^ b),
                         col(look.core),
                     )
-                    .width(0.006 * h)
+                    .width(0.009 * h)
                     .glow(look.core_heat)
                     .opacity(fade),
                 );
@@ -874,17 +874,29 @@ fn body_particles(look: &BodyLook, pose: &Pose, d: &Drive) -> Vec<(ParticleEmitt
                     .with_secondary_color(col(look.embers))
                     .with_emissive_intensity(look.heat * 0.3)
                     .with_size_over_life(SizeOverLife::GrowThenFade),
+                // Streaks of wind: soft specks drawn out along their speed
+                // as the vortex whips them round, so the body is motion.
                 Element::Air => e
-                    .with_silhouette(ParticleSilhouette::Animated(ParticleMask::Wisp))
+                    // Engine stretches only the streak sprite along its speed.
+                    .with_silhouette(ParticleSilhouette::SparkStreak)
                     .with_blend(ParticleBlend::Alpha)
-                    .with_velocity(Vec3::Y * 0.6)
-                    .with_velocity_jitter(Vec3::splat(0.4))
-                    .with_turbulence(1.0)
-                    .with_lifetime(0.7)
-                    .with_rate((60.0 + 600.0 * g) * z)
-                    .with_lighting(0.5)
-                    .with_emissive_intensity(0.9)
+                    .with_size(g * 0.6 * h)
+                    .with_force(ParticleForce::Vortex {
+                        axis: Vec3::Y,
+                        strength: 90.0 + 30.0 * hash01(d.seed ^ 0x6b, j as i32),
+                    })
+                    // Round, not up: the vortex gives them their speed.
+                    .with_velocity(Vec3::Y * 0.15)
+                    .with_velocity_jitter(Vec3::new(0.3, 0.1, 0.3))
+                    .with_velocity_stretch(0.025)
+                    .with_turbulence(0.6)
+                    .with_drag(0.9)
+                    .with_lifetime(0.35)
+                    .with_rate((30.0 + 300.0 * g) * z)
+                    .with_lighting(0.4)
+                    .with_emissive_intensity(0.7)
                     .with_color(col(look.cloud))
+                    .with_secondary_color(col(look.cloud))
                     .with_size_over_life(SizeOverLife::FadeInOut),
                 Element::Water => e
                     .with_silhouette(ParticleSilhouette::Animated(ParticleMask::Droplet))
@@ -897,6 +909,7 @@ fn body_particles(look: &BodyLook, pose: &Pose, d: &Drive) -> Vec<(ParticleEmitt
                     .with_lifetime(0.7)
                     .with_lighting(1.0)
                     .with_color(col(look.drops))
+                    .with_secondary_color(col(look.drops))
                     .with_velocity_stretch(0.6),
             };
             (e, At::Joint(j))
@@ -924,6 +937,7 @@ fn particle_layers(look: &BodyLook, pose: &Pose, d: &Drive) -> Vec<(ParticleEmit
                 .with_size(0.045 * h)
                 .with_size_variation(0.2)
                 .with_color(col(look.eyes))
+                .with_secondary_color(col(look.eyes))
                 .with_emissive_intensity(look.eyes_heat * 0.08)
                 .with_size_over_life(SizeOverLife::FadeInOut),
             At::Eye(side),
@@ -945,6 +959,7 @@ fn particle_layers(look: &BodyLook, pose: &Pose, d: &Drive) -> Vec<(ParticleEmit
                     .with_size(0.03 * h)
                     .with_size_variation(0.6)
                     .with_color(rgb(255, 60, 10))
+                    .with_secondary_color(rgb(255, 60, 10))
                     .with_emissive_intensity(1.5)
                     .with_size_over_life(SizeOverLife::FadeInOut),
                 At::Base,
@@ -965,6 +980,7 @@ fn particle_layers(look: &BodyLook, pose: &Pose, d: &Drive) -> Vec<(ParticleEmit
                     .with_size(0.03)
                     .with_size_variation(0.7)
                     .with_color(col(look.embers))
+                    .with_secondary_color(col(look.embers))
                     .with_emissive_intensity(3.0)
                     .with_size_over_life(SizeOverLife::Shrink),
                 At::Chest,
@@ -984,6 +1000,7 @@ fn particle_layers(look: &BodyLook, pose: &Pose, d: &Drive) -> Vec<(ParticleEmit
                     .with_size(0.015)
                     .with_velocity_stretch(0.12)
                     .with_color(col(look.embers))
+                    .with_secondary_color(col(look.embers))
                     .with_emissive_intensity(4.0),
                 At::Loose,
             ),
@@ -999,20 +1016,42 @@ fn particle_layers(look: &BodyLook, pose: &Pose, d: &Drive) -> Vec<(ParticleEmit
                     ParticleEmitter::new(pose.base)
                         .with_silhouette(ParticleSilhouette::Animated(ParticleMask::Leaf))
                         .with_blend(ParticleBlend::Alpha)
-                        .with_shape(ParticleShape::Ring)
-                        .with_spread(Vec3::new(0.5, 0.4, 0.5) * h)
-                        .with_velocity(Vec3::Y * 1.4)
+                        .with_shape(ParticleShape::Sphere)
+                        .with_spread(Vec3::new(0.5, 0.55, 0.5) * h)
+                        .with_velocity(Vec3::Y * 0.9)
                         .with_velocity_jitter(Vec3::new(0.8, 0.8, 0.8))
-                        .with_force(spin(9.0))
+                        .with_force(spin(12.0))
                         .with_turbulence(1.6)
-                        .with_lifetime(2.8)
-                        .with_rate(34.0 * z)
-                        .with_size(0.06)
+                        .with_lifetime(2.4)
+                        .with_rate(90.0 * z)
+                        .with_size(0.07)
                         .with_size_variation(0.6)
                         .with_spin(5.0)
-                        .with_lighting(1.0)
-                        .with_color(col(look.debris)),
+                        .with_lighting(0.7)
+                        .with_color(col(look.debris))
+                        .with_secondary_color(col(look.debris)),
                     At::Low,
+                ),
+                // Dust streaks spun flat round its foot: the whirl on the ground.
+                (
+                    ParticleEmitter::new(pose.base)
+                        .with_silhouette(ParticleSilhouette::SparkStreak)
+                        .with_blend(ParticleBlend::Alpha)
+                        .with_shape(ParticleShape::Ring)
+                        .with_spread(Vec3::new(0.38, 0.02, 0.38) * h)
+                        .with_velocity(Vec3::Y * 0.15)
+                        .with_velocity_jitter(Vec3::new(0.4, 0.05, 0.4))
+                        .with_force(spin(55.0))
+                        .with_lifetime(0.9)
+                        .with_rate(260.0 * z)
+                        .with_size(0.03 * h)
+                        .with_size_variation(0.5)
+                        .with_velocity_stretch(0.07)
+                        .with_lighting(0.8)
+                        .with_color(col(look.dust))
+                        .with_secondary_color(col(look.dust))
+                        .with_size_over_life(SizeOverLife::FadeInOut),
+                    At::Base,
                 ),
                 // Dust whipped up off the ground in a ring.
                 (
@@ -1031,44 +1070,51 @@ fn particle_layers(look: &BodyLook, pose: &Pose, d: &Drive) -> Vec<(ParticleEmit
                         .with_size_variation(0.5)
                         .with_lighting(1.0)
                         .with_color(col(look.dust))
+                        .with_secondary_color(col(look.dust))
                         .with_size_over_life(SizeOverLife::Expand),
                     At::Base,
                 ),
                 // Wisps of mist spun round its body, stretched by their speed.
                 (
                     ParticleEmitter::new(pose.chest)
-                        .with_silhouette(ParticleSilhouette::Animated(ParticleMask::Wisp))
+                        .with_silhouette(ParticleSilhouette::SparkStreak)
                         .with_blend(ParticleBlend::Alpha)
                         .with_shape(ParticleShape::Sphere)
-                        .with_spread(Vec3::new(0.28, 0.45, 0.28) * h)
-                        .with_velocity(Vec3::Y * 0.8)
-                        .with_velocity_jitter(Vec3::new(0.6, 0.6, 0.6))
-                        .with_force(spin(14.0))
+                        .with_spread(Vec3::new(0.32, 0.45, 0.32) * h)
+                        .with_velocity(Vec3::Y * 0.2)
+                        .with_velocity_jitter(Vec3::new(0.3, 0.1, 0.3))
+                        .with_force(spin(80.0))
                         .with_turbulence(1.0)
-                        .with_lifetime(1.4)
-                        .with_rate(60.0 * z)
-                        .with_size(0.12 * h)
+                        .with_drag(0.9)
+                        .with_lifetime(0.4)
+                        .with_rate(80.0 * z)
+                        .with_size(0.035 * h)
                         .with_size_variation(0.5)
-                        .with_velocity_stretch(0.8)
-                        .with_lighting(1.0)
+                        .with_velocity_stretch(0.03)
+                        .with_lighting(0.4)
+                        .with_emissive_intensity(0.7)
                         .with_color(col(look.cloud))
+                        .with_secondary_color(col(look.cloud))
                         .with_size_over_life(SizeOverLife::FadeInOut),
                     At::Chest,
                 ),
                 // Mist streaming off the hands.
                 (
                     ParticleEmitter::new(pose.hand[0])
-                        .with_silhouette(ParticleSilhouette::Animated(ParticleMask::Wisp))
+                        .with_silhouette(ParticleSilhouette::SparkStreak)
+                        .with_velocity_stretch(0.05)
+                        .with_emissive_intensity(0.6)
                         .with_blend(ParticleBlend::Alpha)
                         .with_spread(Vec3::splat(0.05 * h))
                         .with_velocity_jitter(Vec3::new(0.8, 0.8, 0.8))
                         .with_turbulence(1.4)
                         .with_lifetime(0.9)
-                        .with_rate(30.0 * z)
-                        .with_size(0.08 * h)
-                        .with_lighting(1.0)
+                        .with_rate(50.0 * z)
+                        .with_size(0.03 * h)
+                        .with_lighting(0.4)
                         .with_color(col(look.cloud))
-                        .with_size_over_life(SizeOverLife::Expand),
+                        .with_secondary_color(col(look.cloud))
+                        .with_size_over_life(SizeOverLife::FadeInOut),
                     At::Loose,
                 ),
                 // Static glints of its storm.
@@ -1083,6 +1129,7 @@ fn particle_layers(look: &BodyLook, pose: &Pose, d: &Drive) -> Vec<(ParticleEmit
                         .with_rate(18.0 * z)
                         .with_size(0.03)
                         .with_color(col(look.core))
+                        .with_secondary_color(col(look.core))
                         .with_emissive_intensity(8.0),
                     At::Chest,
                 ),
@@ -1103,6 +1150,7 @@ fn particle_layers(look: &BodyLook, pose: &Pose, d: &Drive) -> Vec<(ParticleEmit
                     .with_size_variation(0.6)
                     .with_lighting(1.0)
                     .with_color(col(look.drops))
+                    .with_secondary_color(col(look.drops))
                     .with_velocity_stretch(0.7)
             };
             vec![
@@ -1144,6 +1192,7 @@ fn particle_layers(look: &BodyLook, pose: &Pose, d: &Drive) -> Vec<(ParticleEmit
                         .with_lighting(0.5)
                         .with_emissive_intensity(0.7)
                         .with_color(rgb(240, 248, 252))
+                        .with_secondary_color(rgb(240, 248, 252))
                         .with_size_over_life(SizeOverLife::Shrink),
                     At::Base,
                 ),
@@ -1165,6 +1214,7 @@ fn particle_layers(look: &BodyLook, pose: &Pose, d: &Drive) -> Vec<(ParticleEmit
                         .with_lighting(0.5)
                         .with_emissive_intensity(0.7)
                         .with_color(rgb(245, 250, 252))
+                        .with_secondary_color(rgb(245, 250, 252))
                         .with_size_over_life(SizeOverLife::GrowThenFade),
                     At::Base,
                 ),
@@ -1465,7 +1515,7 @@ fn air(out: &mut Vec<FxVolume>, look: &BodyLook, p: &Pose, d: &Drive, fade: f32)
     let f = |part: u32, rate: f32, amount: f32| flick(d, part, rate, amount);
     let cloud = FxVolume::frost(p.chest, 0.3)
         .color(col(look.cloud))
-        .density(0.1)
+        .density(0.16)
         .turbulence(1.0)
         .erosion(0.9)
         .detail(2.4)
@@ -1490,24 +1540,10 @@ fn air(out: &mut Vec<FxVolume>, look: &BodyLook, p: &Pose, d: &Drive, fade: f32)
             .detail(3.5)
             .opacity(fade * 0.9),
         p.base,
-        p.base + Vec3::Y * 0.12 * h,
-        0.26 * h * f(2, 0.7, 0.25),
-        0.18 * h,
+        p.base + Vec3::Y * 0.07 * h,
+        0.34 * h * f(2, 0.7, 0.25),
+        0.26 * h,
     ));
-    // A ring of wind on the ground: puffs spun round its base, flattened.
-    for k in 0..6u32 {
-        let a = spin * 1.3 + k as f32 * 1.0472 + wander(d.seed ^ (0x950 + k), d.time * 0.4) * 0.5;
-        let rad = (0.3 + 0.12 * wander(d.seed ^ (0x960 + k), d.time * 0.5)) * h;
-        let at = p.base + (p.right * a.cos() + p.forward * a.sin()) * rad + Vec3::Y * 0.04 * h;
-        let along = p.right * -a.sin() + p.forward * a.cos();
-        out.push(span(
-            cloud.density(0.14).erosion(0.92),
-            at - along * 0.1 * h,
-            at + along * 0.1 * h,
-            0.035 * h,
-            0.05 * h,
-        ));
-    }
     // A torso of churning cloud: a few billows that drift round the chest.
     for k in 0..3u32 {
         let w = wander3(d.seed.wrapping_add(300 + k * 17), d.time * 0.45);
@@ -1531,7 +1567,7 @@ fn air(out: &mut Vec<FxVolume>, look: &BodyLook, p: &Pose, d: &Drive, fade: f32)
         0.09 * h,
     ));
     // Head of cloud.
-    out.push(ball(cloud.density(0.25), p.head, 0.13 * h * f(8, 1.0, 0.1)));
+    out.push(ball(cloud.density(0.32), p.head, 0.16 * h * f(8, 1.0, 0.1)));
     // A pale inner light, so the wind reads bright against any sky.
     let veil = FxVolume::glow(p.chest, 0.3, col(look.cloud))
         .heat(1.6)
