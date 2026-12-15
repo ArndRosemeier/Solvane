@@ -2,6 +2,12 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.454 (2026-12-15)
+
+- The Griffin Crags now have their griffin: a full-grown apex griffin (level 28) perches on the crags by day, as the landmark's lore promises.
+- Star-ash wisps (restless highland spirits) drift over the Crown-Scar's shard at night.
+- At night the Redjaw scouts that test the Felled Pine Barricade now stand at the line (24 m from it, was 55 m), so the barricade is not empty after the militia go home at dusk.
+
 ## 0.453 (2026-12-15)
 
 - All ten peoples can choose any of the 27 haircuts on either body. The editor keeps local cuts first and fits the rest to the chosen head. Existing saves and town residents keep their hairstyle selections. Crests and leaves remain available on their original peoples.

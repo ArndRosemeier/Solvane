@@ -513,7 +513,14 @@ fn patrols_planned_to_clash_walk_towards_each_other() {
 fn story_pockets_have_their_people() {
     let life = plan();
     let keep = life_camps::story_keep_outs(&data(), "veridia").unwrap();
-    for pocket in ["pale_rot_grove", "updraft_monoliths", "steaming_terraces"] {
+    for pocket in [
+        "pale_rot_grove",
+        "updraft_monoliths",
+        "steaming_terraces",
+        "crown_scar",
+        "griffin_crags",
+        "gnollcrag_felled_barricade",
+    ] {
         let k = keep.iter().find(|k| k.id == pocket).unwrap();
         let here: Vec<_> = life
             .camps
@@ -532,6 +539,9 @@ fn story_pockets_have_their_people() {
         .find(|c| c.id == "steaming_terraces_0")
         .unwrap();
     assert_eq!(springs.active, ["dawn", "dusk"]);
+    // The Griffin Crags' eyrie holds the full-grown griffin at its own level.
+    let eyrie = life.camps.iter().find(|c| c.id == "griffin_crags_0").unwrap();
+    assert!(eyrie.mobs.iter().any(|m| m.creature == "apex_griffin" && m.level == 28));
 }
 
 /// The plan's rhythm target (spec, "rhythm"): running through the land a
