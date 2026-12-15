@@ -33,7 +33,10 @@ public route to and from the mainland, possibly through other islands.
 `Host::validate_passages` checks the network before play. The manual CI
 selection `isle` checks the actual markets, bridge, starters and hollows.
 Rebake the atlas after a map edit with
-`cargo run --release -p solvane_game --example atlas`.
+`cargo run --release -p solvane_game --example atlas`. The manual CI selection
+`atlas` can do the same work in the cloud. It checks the tracked atlas first,
+then publishes the regenerated `world-atlas` tiles for two days. Compare the
+result, commit the tiles under `assets/map/veridia/` and rerun the tests.
 
 ### Streets
 

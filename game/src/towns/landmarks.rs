@@ -234,11 +234,16 @@ mod tests {
             }
         }
         let support = |x: f64, z: f64| {
-            let y = h.floor(x, z).unwrap() as f32;
-            let at = Vec3::new(x as f32, y, z as f32);
+            // Collision, restore and live movement all use f32 world coordinates.
+            // Quantise before resolving the surface at a pier or breakwater edge.
+            let (x, z) = (x as f32, z as f32);
+            let y = h.floor(x.into(), z.into()).unwrap() as f32;
+            let at = Vec3::new(x, y, z);
+            let actual = towns.body_y(at.to_array(), 1.7);
             assert!(
-                (towns.body_y(at.to_array(), 1.7) - y).abs() < 0.03,
-                "height at {at:?}"
+                (actual - y).abs() < 0.03,
+                "height at {at:?}, body {actual}, terrain {}, quay {}, shore {}",
+                land.height(x, z), h.quay_y, land.coast_distance(x, z)
             );
             assert!(
                 cover.blocks(at + Vec3::Y * 0.05, at - Vec3::Y * 0.05),
@@ -289,7 +294,7 @@ mod tests {
                 let x = p.x0 + (p.x1 - p.x0) * t;
                 let z = p.z0 + (p.z1 - p.z0) * t;
                 support(x, z);
-                assert!(height(x, z) < 0.);
+                assert!(height(x, z) < 0., "dry pier at {x},{z}");
             }
             assert!(towns.restore_floor([p.x1 as f32, 0., p.z1 as f32]) < 0.);
         }
