@@ -53,7 +53,7 @@ To face **Abbot Veyn the Undying**, go down again and take the middle arch. Use 
 
 Report to Tessa. Each player then chooses how Ashbury remembers Lysa. **Publish** with Oren to put her name in the Wardens' public record, or offer the **sample** to Tessa so the Silver Beak can study the blight. The experiment consumes the proof. Accept a handoff and repeat the keyword to commit. Each choice changes the player's own standing. Neither choice is required to confront Veyn.
 
-[Crypt concept views](../../calibration/saint_veyn/reliquary/concept/README.md)
+[Crypt concept views](../../calibration/saint_veyn/reliquary/concept/README.md) and [matched paint-over](../../calibration/saint_veyn/reliquary/reference/README.md)
 
 ## Where the first circuit fits
 

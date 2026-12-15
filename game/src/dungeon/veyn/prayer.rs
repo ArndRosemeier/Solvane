@@ -59,7 +59,7 @@ impl Sun {
                 // One face of each long lozenge is in shadow. Broken points
                 // echo the missing spokes in the nave's suspension.
                 let at = (k as f32 + 0.5) / n as f32;
-                let half = 0.28 / n as f32;
+                let half = 0.17 / n as f32;
                 let root = lo + 0.12;
                 let r = hi
                     - 0.12
@@ -91,14 +91,14 @@ impl Sun {
                 )?;
             }
             m.set_surface_material(SurfaceMaterial {
-                emission: 0.044,
+                emission: 0.007,
                 roughness: 0.36,
                 ..SurfaceMaterial::DEFAULT
             });
         }
         brass.set_surface_material(SurfaceMaterial {
             roughness: 0.49,
-            emission: 0.006,
+            emission: 0.002,
             ..SurfaceMaterial::DEFAULT
         });
         let [u, v] = RELIQUARY;
@@ -150,7 +150,7 @@ impl Live {
                 continue;
             }
             let (tint, lift) = match phase {
-                HazardPhase::Dormant => (rgb(40, 154, 151), 0.015),
+                HazardPhase::Dormant => (rgb(24, 126, 118), 0.015),
                 HazardPhase::Warning(t) => (
                     rgb(241, 134, 31).lerp(rgb(255, 237, 138), t),
                     0.14 + 0.83 * t * t,

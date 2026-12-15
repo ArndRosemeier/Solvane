@@ -21,15 +21,17 @@ fn plate(m: &mut Mesh, at: Vec3, number: &str) -> EngineResult<()> {
     let dark = rgb(33, 22, 18);
     m.add_box(at, [0.84, 0.34, 0.06], gold)?;
     let face = at - Vec3::Z * 0.036;
-    m.add_box(face, [0.76, 0.28, 0.017], rgb(106, 66, 34))?;
+    m.add_box(face, [0.76, 0.28, 0.017], rgb(159, 110, 63))?;
     for side in [-1., 1.] {
         m.add_box(face + Vec3::X * 0.336 * side, [0.044, 0.044, 0.02], dark)?;
     }
-    for (i, c) in number.bytes().enumerate() {
+    // The player faces +v. Positive u points to screen left.
+    for (i, c) in number.bytes().rev().enumerate() {
         let p = face + Vec3::X * ((i as f32 - (number.len() - 1) as f32 * 0.5) * 0.119)
             - Vec3::Z * 0.022;
         let y = Vec3::Y * 0.094;
         let x = Vec3::X * 0.047;
+        let gold = dark;
         match c {
             b'V' => {
                 for s in [-1., 1.] {
@@ -142,6 +144,23 @@ pub(super) fn prepare(s: Site, out: &mut stone::Stone) -> EngineResult<()> {
         out.solids
             .push((s.place(x, h + 1.47, 88.59, 0.), Vec3::new(0.6, 1.47, 0.41)));
         plate(&mut bronze, p(1.37, 88.49), numeral)?;
+        for sign in [-1., 1.] {
+            let vertical = Vec3::X * 0.405 * sign;
+            beam(
+                &mut bronze,
+                p(1.63, 88.55) + vertical,
+                p(2.39, 88.55) + vertical,
+                0.023,
+                brass,
+            )?;
+            for y in [1.61, 2.41] {
+                bronze.add_box(p(y, 88.532) + vertical, [0.083, 0.083, 0.04], brass)?;
+                bronze.add_box(p(y, 88.509) + vertical, [0.029, 0.029, 0.021], patina)?;
+            }
+        }
+        for y in [1.61, 2.41] {
+            bronze.add_box(p(y, 88.547), [0.82, 0.023, 0.02], brass)?;
+        }
         let feed = p(2.31, 88.31);
         liquid.append_translated(&flask, feed)?;
         for y in [0., 0.53] {
@@ -152,6 +171,22 @@ pub(super) fn prepare(s: Site, out: &mut stone::Stone) -> EngineResult<()> {
             let at = p(0.8, 88.31) + Vec3::X * (j as f32 - 1.) * 0.217;
             let tip = at + Vec3::Y * (0.08 + 0.026 * ((i + 3 * j) % 7) as f32);
             pipe(&mut stonework, at, tip, 0.052, rgb(223, 190, 126))?;
+            pipe(
+                &mut stonework,
+                at,
+                at + Vec3::Y * 0.024,
+                0.092,
+                rgb(214, 181, 137),
+            )?;
+            let drip = at - Vec3::Z * 0.143;
+            beam(&mut stonework, at, drip, 0.028, rgb(212, 188, 153))?;
+            beam(
+                &mut stonework,
+                drip,
+                drip - Vec3::Y * (0.039 + 0.022 * ((i + 2 * j) % 5) as f32),
+                0.023,
+                rgb(219, 192, 156),
+            )?;
             if (i + j) % 3 != 0 {
                 amber.add_box(
                     tip + Vec3::Y * 0.038,
@@ -164,7 +199,7 @@ pub(super) fn prepare(s: Site, out: &mut stone::Stone) -> EngineResult<()> {
             for j in 0..11 {
                 let cloth = |k: usize, y: f32| {
                     p(y, 88.14 - 0.032 * ((k as f32) * 1.3).sin())
-                        + Vec3::X * (0.019 * k as f32 - 0.105)
+                        + Vec3::X * (0.028 * k as f32 - 0.154)
                 };
                 quad(
                     &mut stonework,
@@ -176,11 +211,34 @@ pub(super) fn prepare(s: Site, out: &mut stone::Stone) -> EngineResult<()> {
                         cloth(j, 0.23),
                     ],
                     -Vec3::Z,
-                    rgb(26, 86, 133),
+                    rgb(27, 38, 148),
+                )?;
+            }
+            let centre = p(0.52, 88.102);
+            for k in 0..12 {
+                let (sn, cs) = (TAU * k as f32 / 12.).sin_cos();
+                let ray = Vec3::new(sn, cs, 0.);
+                beam(
+                    &mut bronze,
+                    centre + ray * 0.038,
+                    centre + ray * (if k % 2 == 0 { 0.095 } else { 0.062 }),
+                    0.008,
+                    brass,
+                )?;
+            }
+            for j in -5..=5 {
+                let edge = p(0.235, 88.127) + Vec3::X * j as f32 * 0.026;
+                beam(
+                    &mut stonework,
+                    edge,
+                    edge - Vec3::Y * (0.046 + 0.018 * (j as f32).sin()),
+                    0.009,
+                    rgb(40, 54, 112),
                 )?;
             }
             out.lamps.push(
-                Lamp::point(s.point(x, h + 1.7, 87.29), rgb(255, 181, 99), 3.7, 3.8).shadows(false),
+                Lamp::point(s.point(x, h + 1.94, 86.97), rgb(245, 220, 189), 1.38, 3.4)
+                    .shadows(false),
             );
         }
     }
@@ -239,10 +297,22 @@ pub(super) fn prepare(s: Site, out: &mut stone::Stone) -> EngineResult<()> {
             &Mat4::IDENTITY,
             [a, b, c, d],
             -Vec3::Z,
-            rgb(235, 143 + ((i * 13) % 70) as u8, 49),
+            rgb(197, 98 + ((i * 13) % 67) as u8, 36),
         )?;
         beam(&mut bronze, c, d, 0.057, brass)?;
         beam(&mut bronze, a, d, 0.044, dark)?;
+        if i % 7 == 3 || matches!(i, 4 | 10 | 24 | 28 | 40 | 44) {
+            let crack = |r: f32, offset: f32| polar(i, r) + Vec3::new(offset, 0., -0.18);
+            let joints = [
+                crack(1.43, 0.),
+                crack(1.92, -0.14),
+                crack(2.23, 0.05),
+                crack(2.65, -0.04),
+            ];
+            for pair in joints.windows(2) {
+                beam(&mut bronze, pair[0], pair[1], 0.057, patina)?;
+            }
+        }
     }
     for sign in [-1., 1.] {
         beam(
@@ -284,6 +354,11 @@ pub(super) fn prepare(s: Site, out: &mut stone::Stone) -> EngineResult<()> {
         s.place(0., h + 0.58, 116.17, 0.),
         Vec3::new(3.3, 0.58, 0.87),
     ));
+    // Soft reflected light from the mosaic gives the Abbot a face
+    // against the bright glass, even with the player's lantern off.
+    out.lamps.push(
+        Lamp::point(s.point(-1.6, h + 3.38, 102.2), rgb(217, 209, 187), 4.8, 7.1).shadows(false),
+    );
     bronze.set_surface_material(SurfaceMaterial {
         metallic: 0.64,
         roughness: 0.41,
@@ -291,12 +366,12 @@ pub(super) fn prepare(s: Site, out: &mut stone::Stone) -> EngineResult<()> {
         ..SurfaceMaterial::METAL
     });
     liquid.set_surface_material(SurfaceMaterial {
-        emission: 0.26,
+        emission: 0.036,
         roughness: 0.12,
         ..SurfaceMaterial::DEFAULT
     });
     amber.set_surface_material(SurfaceMaterial {
-        emission: 0.105,
+        emission: 0.021,
         roughness: 0.29,
         ..SurfaceMaterial::DEFAULT
     });

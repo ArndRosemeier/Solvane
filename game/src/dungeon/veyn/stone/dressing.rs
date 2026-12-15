@@ -51,7 +51,7 @@ impl Builder {
                 Vec3::new(u, 3.8, v),
                 top,
                 rgb(255, 223, 177),
-                true,
+                4.7,
             )?;
         }
         Ok(mesh)
@@ -63,7 +63,7 @@ impl Builder {
         at: Vec3,
         top: f32,
         tint: Color,
-        shadow: bool,
+        range: f32,
     ) -> EngineResult<()> {
         let u = at.x;
         let v = at.z;
@@ -103,14 +103,11 @@ impl Builder {
         });
         mesh.append_translated(&globe, at)?;
         self.out.lamps.push(
-            Lamp::point(
-                self.site.point(u, at.y - 0.23, v),
-                tint,
-                3.25,
-                if shadow { 4.7 } else { 5.2 },
-            )
-            .shadows(shadow)
-            .flicker(0.035),
+            Lamp::point(self.site.point(u, at.y - 0.23, v), tint, 3.25, range)
+                // The moving fire is a fill, as in the original cloister.
+                // A shadow cube per pendant multiplies the outdoor draw work.
+                .shadows(false)
+                .flicker(0.035),
         );
         Ok(())
     }
@@ -339,6 +336,30 @@ impl Builder {
         // Keep the opening free when the glass leaves swing inward.
         ivy.climb(Vec3::new(16., 0., 33.59), Vec3::X, -Vec3::Z, 0.68, 6.65);
 
+        // The postern walk catches runoff along the western coping.
+        for (start, end) in [
+            (34.3, 36.1),
+            (38.4, 41.8),
+            (42.1, 43.),
+            (46.1, 50.7),
+            (54.6, 58.4),
+            (59.2, 62.2),
+        ] {
+            let at = |v| Vec3::new(-16.32, 3.69, v);
+            ivy.hang(&[at(start), at(end)], Vec3::X);
+            ivy.climb(
+                Vec3::new(-16.43, 0., 0.5 * (start + end)),
+                Vec3::Z,
+                Vec3::X,
+                (end - start) * 0.68,
+                2.4,
+            );
+        }
+        ivy.hang(
+            &[Vec3::new(-9.78, 3.06, 54.1), Vec3::new(-9.78, 3.06, 58.)],
+            -Vec3::X,
+        );
+        ivy.climb(Vec3::new(-12.32, 0., 50.), -Vec3::Z, -Vec3::X, 4., 5.6);
         self.glass_ivy(&mut ivy);
         let model = ivy.build()?;
         self.out.fringe.push((

@@ -80,6 +80,30 @@ impl Builder {
             self.wall([-16.37, 0., v], [0.69, 3.8, 0.82], 0.)?;
             self.finial(Vec3::new(-16.37, 3.8, v), 0.93)?;
         }
+        // Paired lips and openwork grates mark the drain all the way
+        // down the wall. Nothing projects into the walking lane.
+        for i in 0..14 {
+            let z = 35. + 2. * i as f32;
+            let x = if z > 54. { -10.12 } else { -12.74 };
+            self.trim
+                .add_box([x, 0.035, z], [0.46, 0.014, 1.98], rgb(35, 47, 45))?;
+            for dir in [-1., 1.] {
+                self.trim.add_box(
+                    [x + dir * 0.256, 0.054, z],
+                    [0.061, 0.078, 1.98],
+                    rgb(85, 89, 79),
+                )?;
+            }
+            if i % 3 == 0 {
+                for j in -5..=5 {
+                    self.bronze.add_box(
+                        [x, 0.061, z + j as f32 * 0.091],
+                        [0.5, 0.042, 0.046],
+                        rgb(103, 81, 56),
+                    )?;
+                }
+            }
+        }
         Ok(())
     }
 
@@ -158,8 +182,15 @@ impl Builder {
             } else {
                 rgb(255, 190, 103)
             };
-            let y = self.site.0.floor_at([u, v]) + 3.12;
-            self.pendant(&mut lamps, Vec3::new(u, y, v), spring + 2.48, tint, false)?;
+            // Clear the following camera on an uphill walk.
+            let y = self.site.0.floor_at([u, v]) + 3.61;
+            self.pendant(
+                &mut lamps,
+                Vec3::new(u + if i % 2 == 0 { 1.17 } else { -1.17 }, y, v),
+                spring + 2.48,
+                tint,
+                5.2,
+            )?;
         }
         for side in [-1., 1.] {
             // Fixed brackets support a worn rail running parallel to the treads.
@@ -179,6 +210,17 @@ impl Builder {
             )?;
             for i in 0..=8 {
                 let p = rail(i as f32 / 8.);
+                let axis = (rail(1.) - rail(0.)).normalize();
+                self.bronze.append_translated(
+                    &Mesh::cylinder(p, axis, 0.073, 0.089, 12, rgb(214, 157, 74))?,
+                    Vec3::ZERO,
+                )?;
+                // Riveted anchor plates at the exact wall face.
+                self.bronze.add_box(
+                    p + Vec3::new(side * 0.252, -0.17, 0.),
+                    [0.065, 0.26, 0.14],
+                    rgb(78, 75, 59),
+                )?;
                 beam(
                     &mut self.bronze,
                     p,
@@ -229,7 +271,7 @@ impl Builder {
                 Vec3::new(x, BED + 3.23, 86.),
                 spring + 3.37,
                 tint,
-                false,
+                5.2,
             )?;
         }
         let entry = self.arch([0., BED, 89.3], [5.7, 7.55, 0.6], 0., [4., 2.82, 2.38])?;
@@ -257,7 +299,7 @@ impl Builder {
                 Vec3::new(sign * 1.52, BED + 2.6, 92.),
                 BED + 5.,
                 rgb(100, 217, 199),
-                false,
+                5.2,
             )?;
         }
         self.crypt_bay(
@@ -330,7 +372,7 @@ impl Builder {
                     Vec3::new(sign * 8.46, BED + 3.96, z),
                     spring + 6.7,
                     tone,
-                    false,
+                    5.2,
                 )?;
                 self.out.lamps.push(
                     Lamp::point(self.site.point(sign * 8.77, BED + 1.25, z), tone, 2.45, 5.1)
