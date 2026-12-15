@@ -2,9 +2,14 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.482 (2026-12-15)
+## 0.483 (2026-12-15)
 
 - Mobs no longer get stuck pressing against hedgerows and field walls. Patrols and the roaming bosses round start towns plan their rounds through the fields' gates and over open land, never across a hedge or a wall (two Redjaw scouts had a round straight through one in Brambleford). And a mob that bumps into a hedge, a wall or rocks out on the land, chasing you or walking home, now finds its way round them to a gap instead of pushing on the spot.
+
+## 0.482 (2026-12-15)
+
+- No more long freeze when a camp of new creatures comes into view (seen at the Gnollcrag mouth: 1.2 s). Their models now go up to the graphics card a few per frame instead of all in one frame (Engine 0.348).
+- The hitch log is written by its own thread instead of the game's main thread, and it now shows the main thread's time outside the four frame phases, so a freeze like the unexplained 7.9 s one in the last play session names its cause next time.
 
 ## 0.481 (2026-12-15)
 
