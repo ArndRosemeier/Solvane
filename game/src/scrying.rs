@@ -202,6 +202,42 @@ struct CandleLight {
     seed: f32,
 }
 
+// The head must block both mirror lights. Otherwise grazing highlights
+// shine through the skull onto the inner lips and lashes. Each spot takes
+// one shadow view within the existing room budget.
+fn mirror_lights(anchor: Anchor, tint: Color, mist: f32) -> [Lamp; 2] {
+    [
+        Lamp::spot(
+            anchor.p(Vec3::new(0.0, MIRROR_Y + 0.4, WALL_Z + 0.25)),
+            anchor.dir(Vec3::new(0.0, -0.35, 1.0)),
+            50.0,
+            tint,
+            (30.0 + 14.0 * mist) * GLOW_GAIN,
+            9.0,
+        )
+        .shadows(true),
+        Lamp::spot(
+            anchor.p(Vec3::new(0.0, MIRROR_Y, WALL_Z + 0.15)),
+            anchor.dir(Vec3::new(0.0, -0.75, 1.0)),
+            65.0,
+            tint,
+            (14.0 + 8.0 * mist) * GLOW_GAIN,
+            7.0,
+        )
+        .shadows(true),
+    ]
+}
+
+#[test]
+fn the_figure_occludes_the_mirror_even_while_the_land_changes() {
+    for mist in [0.0, 0.5, 1.0] {
+        for light in mirror_lights(Anchor::in_room(0.0), Color::WHITE, mist) {
+            assert!(light.shadows);
+            assert!(matches!(light.shape, engine::lamps::LampShape::Spot { .. }));
+        }
+    }
+}
+
 /// The built chamber.
 pub struct Chamber {
     anchor: Anchor,
@@ -665,28 +701,9 @@ impl Chamber {
             b: (land.b + cool.b) * 0.5,
             a: 1.0,
         };
-        world.set_lamp(
-            self.rim,
-            Lamp::spot(
-                self.anchor.p(Vec3::new(0.0, MIRROR_Y + 0.4, WALL_Z + 0.25)),
-                self.anchor.dir(Vec3::new(0.0, -0.35, 1.0)),
-                50.0,
-                tint,
-                (30.0 + 14.0 * mist) * GLOW_GAIN,
-                9.0,
-            ),
-        )?;
-        world.set_lamp(
-            self.wash,
-            Lamp::spot(
-                self.anchor.p(Vec3::new(0.0, MIRROR_Y, WALL_Z + 0.15)),
-                self.anchor.dir(Vec3::new(0.0, -0.75, 1.0)),
-                65.0,
-                tint,
-                (14.0 + 8.0 * mist) * GLOW_GAIN,
-                7.0,
-            ),
-        )?;
+        let [rim, wash] = mirror_lights(self.anchor, tint, mist);
+        world.set_lamp(self.rim, rim)?;
+        world.set_lamp(self.wash, wash)?;
         for c in &self.candles {
             let breath = candle_breath(now, c.seed);
             let p = self.anchor.p(c.at);

@@ -97,6 +97,9 @@ pub fn prepare(model: &mut AnimatedModel, profile: Option<&Portrait>) {
             mesh.maps.look = SurfaceLook::skin();
             if let Some(map) = &mut mesh.maps.orm {
                 floor_skin_roughness(&mut map.rgba);
+                if mesh.material == "head" {
+                    soften_lids(map);
+                }
             }
             if let Some(p) = profile {
                 mesh.maps.look.scatter = p.scatter;
@@ -133,7 +136,87 @@ pub fn refine_eyes(model: &mut AnimatedModel) -> EngineResult<()> {
             model.repair_eyes(name, [0.5; 2])?;
         }
     }
+    fit_blink(model);
     Ok(())
+}
+
+/// The eye is rounded during subdivision. Give the moving lid clearance
+/// over its crown without shrinking the eye or changing the open pose.
+/// Work in the nearly closed pose so neighbouring folds move together.
+fn fit_blink(model: &mut AnimatedModel) {
+    let Some(blink) = model.morph_targets.iter().position(|name| name == "blink") else {
+        return;
+    };
+    for name in ["eyeL", "eyeR"] {
+        let Some(eye) = model.meshes.iter().find(|m| m.material == name) else {
+            continue;
+        };
+        let center = centre(eye);
+        let radius = eye
+            .positions
+            .iter()
+            .map(|p| p.z - center.z)
+            .fold(0.0, f32::max);
+        if radius <= 0. {
+            continue;
+        }
+        for mesh in &mut model.meshes {
+            if !matches!(mesh.material.as_str(), "head" | "lashes" | "eyelashes") {
+                continue;
+            }
+            let Some(lid) = mesh.morphs.iter_mut().find(|m| m.target == blink) else {
+                continue;
+            };
+            for (&vertex, delta) in lid.vertices.iter().zip(&mut lid.positions) {
+                let p = (mesh.positions[vertex as usize] + *delta * 0.90 - center) / radius;
+                let t = (1.0 - (p.x * p.x + p.y * p.y) / 1.35).clamp(0., 1.);
+                let front = (4.0 * p.z - 1.0).clamp(0., 1.);
+                delta.z += 0.085 * radius * t * t * (3. - 2. * t) * front;
+            }
+        }
+    }
+}
+
+/// The shared head UVs place both upper lids in this strip. Soften their
+/// wet highlights as the skin unfolds during a blink. Leave the eye maps,
+/// nose, lips and the rest of the skin's roughness detail alone.
+fn soften_lids(map: &mut AlbedoMap) {
+    let (w, h) = (map.width as usize, map.height as usize);
+    if w == 0 || h == 0 {
+        return;
+    }
+    let pixels = &mut map.rgba[..];
+    for y in h * 32 / 100..h * 42 / 100 {
+        let v = (y as f32 + 0.5) / h as f32;
+        for x in w * 30 / 100..w * 70 / 100 {
+            let u = (x as f32 + 0.5) / w as f32;
+            let dx = ((u - 0.5).abs() - 0.12) / 0.075;
+            let dy = (v - 0.37) / 0.05;
+            let t = (2.0 - 2.0 * (dx * dx + dy * dy)).clamp(0., 1.);
+            let roughness = &mut pixels[4 * (y * w + x) + 1];
+            *roughness = (*roughness).max((184. * t) as u8);
+        }
+    }
+}
+
+#[test]
+fn the_lid_mask_is_local_and_changes_only_gloss() {
+    let mut map = AlbedoMap {
+        width: 100,
+        height: 100,
+        rgba: [211, 115, 0, 255].repeat(10_000).into(),
+    };
+    soften_lids(&mut map);
+    let at = |x: usize, y: usize| {
+        let start = 4 * (y * 100 + x);
+        &map.rgba[start..start + 4]
+    };
+    for x in [38, 62] {
+        assert_eq!(at(x, 37), [211, 184, 0, 255]);
+    }
+    for (x, y) in [(50, 37), (50, 58), (38, 22)] {
+        assert_eq!(at(x, y), [211, 115, 0, 255]);
+    }
 }
 
 fn centre(m: &SkinMesh) -> Vec3 {

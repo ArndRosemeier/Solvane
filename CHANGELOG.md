@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.444 (2026-12-15)
+
+- The character editor's mirror light now casts shadows, clearing the bright arcs under blinking eyes and inside open mouths. Eyelids have softer highlights and follow the curve of the eye more closely as they close.
+
 ## 0.443 (2026-12-15)
 
 - Vane's Crossing gets its swamp. Bald cypresses stand in the shallows and on the levee round the drowned village and among its ruins, shrouded in curtains of grey Spanish moss, with knees about their feet. They are a new Engine tree species (Engine 0.339 `TreeSpecies::BaldCypress`, a flared, fluted foot); an image-to-3D model could not make their foliage. Rotten stumps stand in the water, lily-pad patches float on the flood, and the wreckage of each house drifts at its walls (AssetGenerator `prop_cypress_knees`, `prop_drowned_stump`, `prop_lily_pads`, `prop_floating_debris`). Floating props are lifted onto the water when the camps are planned and left out where there is none (`camps::float_props`). The drowned villagers glow pale blue in a mist of their own (`drowned-villager` look). Shot `calibration/villages/vanes_crossing/shots/frame-3-300.webp`.

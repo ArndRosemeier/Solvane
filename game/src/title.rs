@@ -2012,10 +2012,12 @@ impl Title {
             world.set_custom_material(flame, material)?;
             // The light stands a little above the wick, still (a moving
             // light makes the shadows swim); only its strength breathes.
-            let lamp = world.add_lamp(
-                Lamp::point(self.at(local + Vec3::Y * 0.2), rgb(255, 164, 90), 0.0, 9.0)
-                    .shadows(k < 2),
-            )?;
+            let lamp = world.add_lamp(Lamp::point(
+                self.at(local + Vec3::Y * 0.2),
+                rgb(255, 164, 90),
+                0.0,
+                9.0,
+            ))?;
             self.lamps.push(lamp);
             self.candles.push(Candle {
                 lamp,
@@ -2403,7 +2405,9 @@ impl Title {
             .iter()
             .map(|c| (c.lamp, c.local, c.lit_at, c.flame, c.material, c.seed))
             .collect();
-        for (lamp_id, local, lit_at, flame, material, seed) in candles {
+        for (index, (lamp_id, local, lit_at, flame, material, seed)) in
+            candles.into_iter().enumerate()
+        {
             let k = ease((age - lit_at) / 0.6);
             let breath = candle_breath(now, seed);
             let at = self.at(local);
@@ -2415,7 +2419,10 @@ impl Title {
                     CANDLE * k * (1.0 + 0.06 * breath),
                     9.0,
                 )
-                .shadows(world.lamp(lamp_id).is_some_and(|l| l.shadows)),
+                // Behind the editor these two table candles outrank the
+                // mirror wash. Leave the four slots to the moon, key and
+                // both mirror spots while the camera faces the portrait.
+                .shadows(!self.ambient && index < 2),
             )?;
             let sway = candle_breath(now * 0.7, seed + 4.0);
             world.set_place(
