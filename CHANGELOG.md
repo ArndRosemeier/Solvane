@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.449 (2026-12-15)
+
+- Weir-Sluice Cistern: the inner door is worked by a sluice-gate lever on the wall of the shrine room, and now says so ("Opened by the sluice-gate lever") instead of asking for a key. The old brass "key" on the altar looked like a lever anyway. Pulling it tells the party it was pulled.
+- The portcullis levers of the barred returns in the Weir-Sluice Cistern, the Shattered Sump of Korrath and the Ash-Censer Reliquary stand on the tunnel wall on an iron bracket, no longer loose in the middle of the floor.
+
 ## 0.448 (2026-12-15)
 
 - Walking through the Duskhollow Keep vault door no longer makes the character swim for a moment. The door lies 21 m under a fen pond, and the pond's water counted all the way down; since Engine 0.341, water on the land stops at the ground, so caves and vaults under ponds and rivers stay dry. Footsteps down there now ask the same water and sound like stone, not splashing.
