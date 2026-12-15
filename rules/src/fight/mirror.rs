@@ -345,7 +345,11 @@ impl Fight<'_> {
         u.alive = !m.dead;
         u.engaged = m.engaged;
         u.target = m.target;
-        u.swings = if m.auto_attack { super::Swings::On } else { super::Swings::Off };
+        u.swings = if m.auto_attack {
+            super::Swings::On
+        } else {
+            super::Swings::Off
+        };
         if m.meditating && !u.meditating {
             u.sat_at = u.pos;
         }

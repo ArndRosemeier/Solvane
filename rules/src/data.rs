@@ -287,6 +287,12 @@ pub enum Condition {
     TargetLacks {
         tag: String,
     },
+    /// The target lacks the tag, or every status that gives it ends within
+    /// `s` seconds: renew a snare or a curse before it drops.
+    TargetLacksSoon {
+        tag: String,
+        s: f32,
+    },
     SelfHas {
         tag: String,
     },
@@ -313,6 +319,11 @@ pub enum Condition {
         within: f32,
     },
     TargetCasting,
+    /// The target's cast bar ends within `s` seconds: a well-timed interrupt
+    /// costs a caster the whole cast, one at the start only a moment.
+    TargetCastEndsWithin {
+        s: f32,
+    },
     /// The target is attacking someone else (a pet), so this unit is "behind".
     TargetLooksAway,
     /// This unit's own target is attacking it.
@@ -1248,7 +1259,9 @@ pub struct PetDef {
     pub damage_type: DamageType,
     #[serde(default)]
     pub tags: Vec<String>,
-    /// The pet taunts: it starts with this much threat per second it fights.
+    /// Threat the pet makes, as a multiple of what its hits and spells make (0 means 1).
+    /// Only the Earth Elemental taunts (4); necromancer and enchanter pets hold a
+    /// little (1.5); every other pet makes plain threat (1) (Arnd, 2026-12-14).
     #[serde(default)]
     pub threat_mult: f32,
     /// Skeleton look by owner level (`pet_rules.palettes`).
@@ -1589,6 +1602,10 @@ pub struct CcRules {
     pub charm_check: f32,
     /// Every Root must state a break chance; this is the standard one (04 §4.7).
     pub root_break_standard: f32,
+    /// An interrupted cast (or one broken by stun, mez or fear) waits for
+    /// its own cooldown, and at least this many seconds: an interrupt costs
+    /// the caster that spell, not just the moment the bar had run.
+    pub interrupt_lockout: f32,
 }
 
 /// Statuses in one group do not stack. With `stat`, the stronger one holds

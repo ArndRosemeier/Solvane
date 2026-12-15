@@ -1,0 +1,13 @@
+[package]
+name = "elementals"
+version = "0.1.0"
+edition.workspace = true
+publish.workspace = true
+description = "Calibration scene: the fire, air and water summons as bodies of their element (game/src/element_body.rs), gliding and striking"
+
+[lints]
+workspace = true
+
+[dependencies]
+engine = { workspace = true }
+solvane_game = { path = "../../game" }

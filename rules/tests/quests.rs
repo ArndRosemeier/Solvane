@@ -175,8 +175,10 @@ fn isolde_follows_malrik_and_pays_once() {
     assert!(b.on_kill(&mut log, "haunted_tome").is_empty());
     b.on_kill(&mut log, "lady_isolde");
     let done = b.hail(r, &mut log, giver, &me(23)).unwrap();
-    assert!(matches!(done.news.first(), Some(News::Completed { reward, .. })
-        if reward.xp > 0.0 && reward.coin > 0));
+    assert!(
+        matches!(done.news.first(), Some(News::Completed { reward, .. })
+        if reward.xp > 0.0 && reward.coin > 0)
+    );
     assert!(b.can_take(&log, quest, 23).is_err());
     assert!(b.hail(r, &mut log, giver, &me(23)).unwrap().news.is_empty());
 }
@@ -195,9 +197,11 @@ fn the_vault_closes_hesters_fourth_ride_once() {
     assert!(b.on_kill(&mut log, "vane_plate_knight").is_empty());
     b.on_kill(&mut log, "baron_aldric_vane");
     let done = b.hail(r, &mut log, giver, &me(26)).unwrap();
-    assert!(matches!(done.news.first(), Some(News::Completed { reward, .. })
+    assert!(
+        matches!(done.news.first(), Some(News::Completed { reward, .. })
         if reward.xp > 0.0 && reward.coin > 0 &&
-            reward.standing.iter().any(|(f, n)| f == "order_of_the_dawnwarden" && *n > 0.)));
+            reward.standing.iter().any(|(f, n)| f == "order_of_the_dawnwarden" && *n > 0.))
+    );
     assert!(b.can_take(&log, quest, 26).is_err());
     assert!(b.on_kill(&mut log, "baron_aldric_vane").is_empty());
     assert!(b.hail(r, &mut log, giver, &me(26)).unwrap().news.is_empty());
@@ -350,6 +354,30 @@ fn requirements_hold_quests_back() {
 }
 
 #[test]
+fn the_abbot_contract_is_independent_of_the_evidence_choice() {
+    let (b, r, who) = (book(), rules(), me(34));
+    let mut log = QuestLog::default();
+    let giver = "oren_vale";
+    let quest = "the_last_benediction";
+    let offer = b.say(r, &mut log, giver, "abbot", &who).unwrap();
+    assert_eq!(offer.offer.as_deref(), Some(quest));
+    b.accept(&mut log, quest, who.level).unwrap();
+    b.accept(&mut log, "after_the_seal", who.level).unwrap();
+    let clue = b.clues(&log).next().unwrap().to_owned();
+    assert!(b.on_reach(&mut log, &clue).is_empty());
+    assert!(b.on_discovery(&mut log, "unrelated").is_empty());
+    assert!(b.on_kill(&mut log, "apothecary_general_corvus").is_empty());
+    b.on_kill(&mut log, "abbot_veyn");
+    let paid = b.hail(r, &mut log, giver, &who).unwrap();
+    assert!(
+        matches!(paid.news.as_slice(), [News::Completed { reward, .. }]
+        if reward.coin > 0 && reward.xp == r.quest_xp(34, "big").unwrap())
+    );
+    assert!(log.done.contains(quest));
+    assert_eq!(log.active["after_the_seal"].step, 0);
+}
+
+#[test]
 fn broken_content_is_refused_with_a_reason() {
     let text = std::fs::read_to_string(data().join("world/veridia/quests.json")).unwrap();
     let base: QuestFile = serde_json::from_str(&text).unwrap();
@@ -372,6 +400,18 @@ fn broken_content_is_refused_with_a_reason() {
         }
     }
     refused(f, "no topic that offers it");
+    let mut f = base.clone();
+    f.quests[0].steps[0].fixture = Some("unrelated".into());
+    refused(f, "only a discovery step");
+    let mut f = base.clone();
+    let step = f
+        .quests
+        .iter_mut()
+        .flat_map(|q| &mut q.steps)
+        .find(|s| s.fixture.is_some())
+        .unwrap();
+    step.count = 2;
+    refused(f, "one fixture");
     let mut f = base;
     f.people[0].post = "castle".into();
     refused(f, "post `castle`");
@@ -415,7 +455,10 @@ fn veridias_objectives_have_real_places_and_encounters() {
                 let file = world_data(&format!("world/veridia/regions/{region}.json"));
                 let mut ids = std::collections::BTreeSet::new();
                 let rings = world_data("world/veridia/starter_rings.json");
-                let local_groups = rings["towns"][town]["groups"].as_array().into_iter().flatten();
+                let local_groups = rings["towns"][town]["groups"]
+                    .as_array()
+                    .into_iter()
+                    .flatten();
                 for camp in file["life"].as_array().unwrap().iter().chain(local_groups) {
                     let name = camp["recipe"].as_str().unwrap();
                     let recipe = world_data(&format!("areas/camps/{name}.json"));

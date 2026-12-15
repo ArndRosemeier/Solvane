@@ -39,7 +39,7 @@ fn turn(m: &mut Mesh, origin: Vec3, profile: &[(f32, f32)], metal: Color) -> Eng
 
 fn ironwork() -> EngineResult<PreparedMesh> {
     let iron = rgb(68, 59, 54);
-    let gold = rgb(208, 151, 73);
+    let gold = rgb(179, 144, 78);
     let mut m = Mesh::default();
     turn(
         &mut m,
@@ -90,7 +90,19 @@ fn ironwork() -> EngineResult<PreparedMesh> {
                 beam(&mut m, pair[0], pair[1], 0.085, iron)?;
             }
             beam(&mut m, p(0.5, 0.28), p(0.64, 0.28), 0.065, gold)?;
-            beam(&mut m, p(-0.2, 0.57), p(0.68, 0.79), 0.15, rgb(51, 39, 32))?;
+            // The ends lean together just above the rolled lip. Keep a
+            // dark outline between the fuel and the brass in daylight.
+            let tip = p(0.06, 1.07 + (i % 3) as f32 * 0.053);
+            let foot = p(0.61, 0.70);
+            beam(&mut m, foot, tip, 0.14, rgb(54, 41, 31))?;
+            let split = d * 0.068 + Vec3::Y * 0.027;
+            beam(
+                &mut m,
+                foot.lerp(tip, 0.26) + split,
+                tip + split,
+                0.016,
+                rgb(144, 95, 51),
+            )?;
         }
     }
     turn(
@@ -137,7 +149,7 @@ fn ironwork() -> EngineResult<PreparedMesh> {
 
 // All radii are fractions of the damaging footprint. Slivers of the underlying
 // paving show through the open joints and chipped edges of alternating rays.
-fn sun() -> EngineResult<Vec<PreparedMesh>> {
+fn sun(site: Site, cover: &super::BuiltCover) -> EngineResult<Vec<PreparedMesh>> {
     let mut courses = Vec::new();
     for (lo, hi) in [
         (0.008, 0.227),
@@ -149,6 +161,9 @@ fn sun() -> EngineResult<Vec<PreparedMesh>> {
         let mut m = Mesh::default();
         for i in 0..48 {
             let a = TAU * i as f32 / 48.;
+            if !site.spread(cover, CENTER, radial(a) * hi * Host::ash_radius()) {
+                continue;
+            }
             let age = ((i * 19) % 23) as f32 / 23.;
             let face = rgb(252, 211, 125).lerp(rgb(166, 109, 45), age * 0.7);
             let mut tile = |r: f32, s: f32, x: f32, y: f32, w: f32, z: f32, c| {
@@ -193,7 +208,7 @@ fn sun() -> EngineResult<Vec<PreparedMesh>> {
         m.set_surface_material(SurfaceMaterial {
             roughness: 0.51,
             metallic: 0.35,
-            emission: 0.32,
+            emission: 0.11,
             ..SurfaceMaterial::DEFAULT
         });
         courses.push(m.prepare());
@@ -208,11 +223,11 @@ pub(super) struct Light {
 }
 
 impl Light {
-    pub(super) fn prepare(site: Site) -> EngineResult<Self> {
+    pub(super) fn prepare(site: Site, cover: &super::BuiltCover) -> EngineResult<Self> {
         Ok(Self {
             site,
             metal: ironwork()?,
-            sun: sun()?,
+            sun: sun(site, cover)?,
         })
     }
 
@@ -300,13 +315,16 @@ impl Fire {
         let wick = self.site.point(TAPER.x, 1.21, TAPER.z);
         if self.wick.is_none() {
             let lamp = world.add_lamp(
-                Lamp::point(wick, rgb(255, 195, 102), 1.7, 3.8)
+                Lamp::point(wick, rgb(255, 215, 144), 0.86, 2.9)
                     .flicker(0.12)
                     .shadows(false),
             )?;
-            let flame = world
-                .particles_mut()
-                .start(ParticleEmitter::flames(wick, 0.22).with_lifetime(0.42))?;
+            let flame = world.particles_mut().start(
+                ParticleEmitter::flames(wick, 0.16)
+                    .with_silhouette(ParticleSilhouette::Flame)
+                    .with_lifetime(0.31)
+                    .with_emissive_intensity(1.35),
+            )?;
             self.wick = Some((lamp, flame));
         }
 
@@ -339,13 +357,13 @@ impl Fire {
         };
         let lamp = Lamp::point(
             fire + Vec3::Y * 0.32,
-            rgb(255, 152, 55),
+            rgb(255, 182, 91),
             if phase == Phase::Fuse {
-                4.
+                2.4
             } else {
-                1.5 + 8. * clear
+                0.85 + 3.35 * clear
             },
-            7.6,
+            5.4,
         )
         .flicker(0.16)
         .shadows(false);
@@ -354,21 +372,27 @@ impl Fire {
             self.extinguish(world);
             if phase != Phase::Cold {
                 let size = match phase {
-                    Phase::Burning => 1.15,
-                    Phase::Dying => 0.51,
-                    _ => 0.42,
+                    Phase::Burning => 0.79,
+                    Phase::Dying => 0.41,
+                    _ => 0.34,
                 };
                 self.lamp = Some(world.add_lamp(lamp)?);
-                self.emitters.push(
-                    world
-                        .particles_mut()
-                        .start(ParticleEmitter::flames(fire, size))?,
-                );
+                // Slender tongues leave gaps to the candles beyond the bowl.
+                // Match the fuse, blaze and warning to the same host phase.
+                let flame = ParticleEmitter::flames(fire, size)
+                    .with_silhouette(ParticleSilhouette::Flame)
+                    .with_rate(45. * size)
+                    .with_size(0.245 * size)
+                    .with_lifetime(0.59)
+                    .with_color(rgba(255, 186, 66, 156))
+                    .with_secondary_color(rgba(246, 78, 19, 62))
+                    .with_emissive_intensity(1.34);
+                self.emitters.push(world.particles_mut().start(flame)?);
                 if phase != Phase::Fuse {
                     self.emitters.push(
-                        world
-                            .particles_mut()
-                            .start(ParticleEmitter::embers(fire, size))?,
+                        world.particles_mut().start(
+                            ParticleEmitter::embers(fire, size).with_emissive_intensity(2.5),
+                        )?,
                     );
                 }
             }

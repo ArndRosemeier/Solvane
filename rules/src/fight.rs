@@ -37,6 +37,10 @@ pub const UNNOTICED_TAG: &str = "unnoticed";
 const SIT_DRIFT_M: f32 = 0.12;
 
 pub mod mirror;
+mod recovery;
+#[cfg(test)]
+mod recovery_tests;
+pub use recovery::{Gauge, Part as RecoveryPart, RecoveryRates, Source as RecoverySource};
 mod pet_orders;
 pub use pet_orders::{PetCommand, PetStance};
 
@@ -310,6 +314,9 @@ pub struct Unit {
     idle_until: f32,
     /// Diminishing returns: per CC kind, when the window opened and how many landed.
     dr: BTreeMap<Cc, (f32, u32)>,
+    /// Interrupts landed on this unit's casts: when the window opened and how
+    /// many. Past `cc.dr_steps` in one `cc.dr_window` it shrugs them off.
+    interrupted: (f32, u32),
     /// In combat (regenerates at the combat rate, mobs act).
     engaged: bool,
     /// A player steers it: the fight neither moves it nor picks its abilities.
@@ -334,7 +341,11 @@ struct Recovery {
 
 /// Health recovered per second out of combat, as a share of maximum health.
 fn rest_hp_pct(rules: &Combat, meditating: bool) -> f32 {
-    let sit = if meditating { rules.flow.meditation_mult } else { 1. };
+    let sit = if meditating {
+        rules.flow.meditation_mult
+    } else {
+        1.
+    };
     rules.hp_regen_rest_pct * sit
 }
 
@@ -869,8 +880,13 @@ impl<'r> Fight<'r> {
         self.disengage(id);
         // A new pull always opens with its warning. Release anyone still
         // fleeing this caster, leaving other casters' effects untouched.
-        let pulses: Vec<_> = self.units[id].sheet.abilities.iter()
-            .filter(|a| a.caster_pulse().is_some()).cloned().collect();
+        let pulses: Vec<_> = self.units[id]
+            .sheet
+            .abilities
+            .iter()
+            .filter(|a| a.caster_pulse().is_some())
+            .cloned()
+            .collect();
         for pulse in pulses {
             self.units[id].ready_at.remove(&pulse.id);
             for unit in 0..self.units.len() {
@@ -878,7 +894,10 @@ impl<'r> Fight<'r> {
                     s.source == id && pulse.effects.statuses.iter().any(|def| def.id == s.def.id)
                 }) {
                     let gone = self.units[unit].statuses.remove(i);
-                    self.emit(|_| FightEvent::StatusOff { unit, status: gone.def.id.clone() });
+                    self.emit(|_| FightEvent::StatusOff {
+                        unit,
+                        status: gone.def.id.clone(),
+                    });
                 }
             }
         }
@@ -904,7 +923,10 @@ impl<'r> Fight<'r> {
                 continue;
             }
             let pet = self.pet_of(id);
-            let held = self.units.iter().any(|m| m.side != u.side && m.holds_threat(id, pet));
+            let held = self
+                .units
+                .iter()
+                .any(|m| m.side != u.side && m.holds_threat(id, pet));
             // A pet stays in combat while its owner does.
             let owner_fights = u.owner.is_some_and(|o| self.units[o].engaged);
             // Nobody fights back an unnoticed unit: it stays in combat while
@@ -1064,6 +1086,7 @@ impl<'r> Fight<'r> {
             events: BTreeMap::new(),
             idle_until: 0.0,
             dr: BTreeMap::new(),
+            interrupted: (0.0, 0),
             engaged: self.engage_new,
             controlled: false,
             swings: Swings::On,
@@ -1259,10 +1282,17 @@ impl<'r> Fight<'r> {
     /// Fills health and the pools that start full (mana, endurance); counted
     /// pools that build up in a fight (zeal) keep what they have. A level-up.
     pub fn refill(&mut self, id: UnitId) {
+        self.refill_to(id, 1.0);
+    }
+
+    /// Like [`Fight::refill`], to `share` (0..1) of full: a cheat for
+    /// trying recovery from low.
+    pub fn refill_to(&mut self, id: UnitId, share: f32) {
         if !self.units[id].alive {
             return;
         }
-        self.units[id].hp = self.max_hp(id);
+        let share = share.clamp(0.0, 1.0);
+        self.units[id].hp = (self.max_hp(id) * share).max(1.0);
         let full: Vec<Resource> = self.units[id]
             .sheet
             .pools
@@ -1272,7 +1302,7 @@ impl<'r> Fight<'r> {
             .collect();
         for r in full {
             let m = self.pool_max(id, r);
-            self.units[id].pools.insert(r, m);
+            self.units[id].pools.insert(r, m * share);
         }
     }
 
@@ -1288,7 +1318,11 @@ impl<'r> Fight<'r> {
             rest.units = self.units.clone();
             rest.disengage(id);
             let mut elapsed = 0.;
-            while rest.units[id].statuses.iter().any(|s| s.def.upkeep.is_some()) {
+            while rest.units[id]
+                .statuses
+                .iter()
+                .any(|s| s.def.upkeep.is_some())
+            {
                 elapsed += self.dt;
                 if rest.regen(id) {
                     return elapsed;
@@ -1318,7 +1352,9 @@ impl<'r> Fight<'r> {
 
     pub fn pet_of(&self, id: UnitId) -> Option<UnitId> {
         self.units.get(id)?.pet.filter(|&p| {
-            self.units.get(p).is_some_and(|u| u.alive && u.owner == Some(id))
+            self.units
+                .get(p)
+                .is_some_and(|u| u.alive && u.owner == Some(id))
         })
     }
 
@@ -1425,7 +1461,10 @@ impl<'r> Fight<'r> {
     /// Voluntary movement, whether following an owner or closing on a foe.
     pub fn can_follow(&self, id: UnitId) -> bool {
         let u = &self.units[id];
-        u.alive && !u.orders.staying() && self.can_move(id) && !self.has_cc(id, Cc::Fear)
+        u.alive
+            && !u.orders.staying()
+            && self.can_move(id)
+            && !self.has_cc(id, Cc::Fear)
             && u.cast.as_ref().is_none_or(|c| c.ability.cast_while_moving)
     }
 
@@ -1640,7 +1679,18 @@ impl<'r> Fight<'r> {
                 .events
                 .get(&ev_key(*event))
                 .is_some_and(|t| self.t - t <= *within),
+            Condition::TargetLacksSoon { tag, s } => target.is_some_and(|t| {
+                let v = &self.units[t];
+                !v.sheet.tags.iter().any(|x| x == tag)
+                    && !v.statuses.iter().any(|st| {
+                        (st.def.id == *tag || st.def.tags.iter().any(|x| x == tag))
+                            && st.ends - self.t > *s
+                    })
+            }),
             Condition::TargetCasting => target.is_some_and(|t| self.units[t].cast.is_some()),
+            Condition::TargetCastEndsWithin { s } => target.is_some_and(|t| {
+                self.units[t].cast.as_ref().is_some_and(|c| c.ends - self.t <= *s)
+            }),
             Condition::TargetLooksAway => {
                 target.is_some_and(|t| self.units[t].target != Some(user))
             }
@@ -1657,7 +1707,10 @@ impl<'r> Fight<'r> {
     // -----------------------------------------------------------------------
 
     /// Preview the same combat checks as a cast, in sheet order.
-    pub fn ability_states(&self, user: UnitId) -> impl Iterator<Item = (&Ability, AbilityState)> + '_ {
+    pub fn ability_states(
+        &self,
+        user: UnitId,
+    ) -> impl Iterator<Item = (&Ability, AbilityState)> + '_ {
         self.ability_states_on(user, self.units[user].target)
     }
 
@@ -1736,7 +1789,11 @@ impl<'r> Fight<'r> {
     }
 
     fn cast_range(&self, user: UnitId, ab: &Ability) -> f32 {
-        if ab.range > 0.0 { ab.range } else { self.units[user].sheet.reach }
+        if ab.range > 0.0 {
+            ab.range
+        } else {
+            self.units[user].sheet.reach
+        }
     }
 
     fn within_pulse(&self, user: UnitId, target: UnitId, area: &Aoe) -> bool {
@@ -1765,7 +1822,8 @@ impl<'r> Fight<'r> {
                     return Err(Refused::NoTarget);
                 }
             }
-            TargetKind::Enemy => self.foe_target(user, target.or(u.target))
+            TargetKind::Enemy => self
+                .foe_target(user, target.or(u.target))
                 .ok_or(Refused::NoTarget)?,
         };
         // The simulator's line (no space) cannot carry these out; the world can.
@@ -1830,7 +1888,10 @@ impl<'r> Fight<'r> {
     }
 
     fn cost_value(&self, user: UnitId, ab: &Ability, c: &Cost) -> f32 {
-        let price = self.rules.combat.cost_at(ab, c, self.units[user].sheet.level);
+        let price = self
+            .rules
+            .combat
+            .cost_at(ab, c, self.units[user].sheet.level);
         price.from_pool(self.pool_max(user, price.resource))
     }
 
@@ -1907,7 +1968,11 @@ impl<'r> Fight<'r> {
         if let Some(area) = ab.caster_pulse() {
             // The marked target triggered the cast. At release everyone
             // gets their own cover check, even if the mark has escaped.
-            let cap = if area.targets == 0 { self.rules.combat.aoe.target_cap } else { area.targets };
+            let cap = if area.targets == 0 {
+                self.rules.combat.aoe.target_cap
+            } else {
+                area.targets
+            };
             // Keep self statuses in the normal ability record for the
             // sheet, sounds and HUD. Apply them once, after all victims,
             // so earlier victims never amplify a blast for later ones.
@@ -1916,7 +1981,8 @@ impl<'r> Fight<'r> {
             if ab.effects.statuses.iter().any(|s| s.on == Who::Caster) {
                 let statuses = &mut Arc::make_mut(&mut wave).effects.statuses;
                 (*statuses, caster.statuses) = std::mem::take(statuses)
-                    .into_iter().partition(|s| s.on != Who::Caster);
+                    .into_iter()
+                    .partition(|s| s.on != Who::Caster);
             }
             let mut hits = 0;
             for id in 0..self.units.len() {
@@ -1924,9 +1990,13 @@ impl<'r> Fight<'r> {
                     break;
                 }
                 let u = &self.units[id];
-                if u.side == Side::Players && u.owner.is_none() && u.alive
-                    && self.foes(user, id) && !self.unnoticed(id)
-                    && self.within_pulse(user, id, area) && self.sees(user, id)
+                if u.side == Side::Players
+                    && u.owner.is_none()
+                    && u.alive
+                    && self.foes(user, id)
+                    && !self.unnoticed(id)
+                    && self.within_pulse(user, id, area)
+                    && self.sees(user, id)
                     && self.land_ability(user, &wave, id, ctx)
                 {
                     hits += 1;
@@ -2074,7 +2144,14 @@ impl<'r> Fight<'r> {
         if let Some(h) = &fx.heal {
             for rec in self.who(user, target, h.on) {
                 let v = self.amount(user, rec, &h.amount, true);
-                let ctx = if h.no_threat { Ctx { threat_mult: 0.0, ..ctx } } else { ctx };
+                let ctx = if h.no_threat {
+                    Ctx {
+                        threat_mult: 0.0,
+                        ..ctx
+                    }
+                } else {
+                    ctx
+                };
                 self.heal(user, rec, v, ctx, true);
             }
         }
@@ -2312,11 +2389,37 @@ impl<'r> Fight<'r> {
         }
     }
 
+    /// A cast broken by an interrupt, stun, mez or fear: the ability waits
+    /// for its own cooldown, and at least `cc.interrupt_lockout` seconds.
+    fn lock_out(&mut self, id: UnitId, ab: &Ability) {
+        let until = self.t + ab.cooldown.max(self.rules.combat.cc.interrupt_lockout);
+        let ready = self.units[id].ready_at.entry(ab.id.clone()).or_insert(until);
+        *ready = ready.max(until);
+    }
+
     fn interrupt(&mut self, user: UnitId, target: UnitId, ctx: Ctx) {
+        if self.units[target].cast.is_none() {
+            return;
+        }
+        // Repeated interrupts harden a caster like repeated stuns: one that
+        // is locked out again and again still gets a cast through.
+        let (now, cc) = (self.t, &self.rules.combat.cc);
+        let (window, steps) = (cc.dr_window, cc.dr_steps.len() as u32);
+        let e = &mut self.units[target].interrupted;
+        if e.1 == 0 || now - e.0 > window {
+            *e = (now, 0);
+        }
+        if e.1 >= steps {
+            let who = self.units[target].sheet.name.clone();
+            self.say(|| format!("{who} is hardened against interrupts for now"));
+            return;
+        }
+        e.1 += 1;
         if let Some(c) = self.units[target].cast.take() {
             let who = self.units[target].sheet.name.clone();
             let name = c.ability.name.clone();
             self.say(|| format!("{who}'s {name} is interrupted"));
+            self.lock_out(target, &c.ability);
             let ability = c.ability.id.clone();
             self.emit(|_| FightEvent::Interrupted {
                 unit: target,
@@ -2331,7 +2434,9 @@ impl<'r> Fight<'r> {
 
     fn summon_sheet(&self, owner: UnitId, kind: &str) -> Result<Sheet, String> {
         let owner_sheet = &self.units.get(owner).ok_or("missing pet owner")?.sheet;
-        let mut sheet = self.rules.pet_sheet(kind, owner_sheet.level)
+        let mut sheet = self
+            .rules
+            .pet_sheet(kind, owner_sheet.level)
             .map_err(|e| format!("pet {kind}: {e}"))?;
         crate::sheet::apply_power(&mut sheet, owner_sheet.power);
         // Pet augments on its summon: toggles it holds while it lives.
@@ -2382,8 +2487,14 @@ impl<'r> Fight<'r> {
     /// its spell. Never replace an active pet via a second load.
     pub fn restore_pet(&mut self, owner: UnitId, kind: &str) -> Result<UnitId, String> {
         let u = self.units.get(owner).ok_or("missing pet owner")?;
-        if !u.alive || self.pet_of(owner).is_some() || !u.sheet.abilities.iter()
-            .any(|a| a.effects.summon.as_deref() == Some(kind)) {
+        if !u.alive
+            || self.pet_of(owner).is_some()
+            || !u
+                .sheet
+                .abilities
+                .iter()
+                .any(|a| a.effects.summon.as_deref() == Some(kind))
+        {
             return Err(format!("cannot restore `{kind}` for this owner"));
         }
         self.summon(owner, kind)
@@ -2406,8 +2517,16 @@ impl<'r> Fight<'r> {
     /// Ends every status on `id` whose id or a tag is in `tags` (stealth
     /// broken by an attack, a cast or a run). True when one ended.
     pub fn end_tagged(&mut self, id: UnitId, tags: &[&str]) -> bool {
-        let hit = |s: &Status| tags.iter().any(|t| s.def.id == *t || s.def.tags.iter().any(|g| g == t));
-        let gone: Vec<String> = self.units[id].statuses.iter().filter(|s| hit(s)).map(|s| s.def.id.clone()).collect();
+        let hit = |s: &Status| {
+            tags.iter()
+                .any(|t| s.def.id == *t || s.def.tags.iter().any(|g| g == t))
+        };
+        let gone: Vec<String> = self.units[id]
+            .statuses
+            .iter()
+            .filter(|s| hit(s))
+            .map(|s| s.def.id.clone())
+            .collect();
         self.units[id].statuses.retain(|s| !hit(s));
         for status in &gone {
             let status = status.clone();
@@ -2497,7 +2616,8 @@ impl<'r> Fight<'r> {
                 .clamp(0.0, rules.duration_cap);
             }
             if rules.dr_kinds.contains(&cc)
-                || (self.units[user].uses_reserves() && self.rules.combat.flow.dr_kinds.contains(&cc))
+                || (self.units[user].uses_reserves()
+                    && self.rules.combat.flow.dr_kinds.contains(&cc))
             {
                 let now = self.t;
                 let e = self.units[holder].dr.entry(cc).or_insert((now, 0));
@@ -2614,6 +2734,7 @@ impl<'r> Fight<'r> {
         }
         if matches!(def.cc, Some(Cc::Stun) | Some(Cc::Mez) | Some(Cc::Fear)) {
             if let Some(c) = self.units[holder].cast.take() {
+                self.lock_out(holder, &c.ability);
                 let ability = c.ability.id.clone();
                 self.emit(|_| FightEvent::CastStopped {
                     unit: holder,
@@ -2737,7 +2858,8 @@ impl<'r> Fight<'r> {
     /// and the spell the caster sees and hears.
     pub fn damage_type(&self, user: UnitId, d: &Damage) -> DamageType {
         if d.use_pet_damage_type {
-            self.pet_of(user).map_or(d.dtype, |p| self.units[p].sheet.weapon_type)
+            self.pet_of(user)
+                .map_or(d.dtype, |p| self.units[p].sheet.weapon_type)
         } else {
             d.dtype
         }
@@ -3050,10 +3172,7 @@ impl<'r> Fight<'r> {
             return;
         }
         let c = &self.rules.combat;
-        let mut v = amount
-            * self.units[user].sheet.power.healing
-            * (1.0 + self.stat(user, Stat::HealingDonePct) + self.stat(rec, Stat::HealingTakenPct))
-                .max(0.0);
+        let mut v = self.healed(user, rec, amount);
         let mut crit = false;
         if can_crit
             && !ctx.periodic
@@ -3222,10 +3341,12 @@ impl<'r> Fight<'r> {
         // The target has the entire wind-up to find cover. CastStopped
         // cancels the projectile before any of its hits enter the stage.
         let dodgeable = c.ability.dodgeable && c.ability.target == TargetKind::Enemy;
-        let lost_target = c.ability.caster_pulse().is_none() && c.target != id
+        let lost_target = c.ability.caster_pulse().is_none()
+            && c.target != id
             && (!self.units[c.target].alive
                 || self.distance(id, c.target) > self.cast_range(id, &c.ability) + 1.0
-                || ((dodgeable || c.ability.target == TargetKind::Ally) && !self.sees(id, c.target)));
+                || ((dodgeable || c.ability.target == TargetKind::Ally)
+                    && !self.sees(id, c.target)));
         if pet_lost || lost_target {
             if dodgeable && !pet_lost && self.units[c.target].alive {
                 self.start_cooldown(id, &c.ability);
@@ -3371,7 +3492,8 @@ impl<'r> Fight<'r> {
         let max = self.max_hp(id);
         if !combat {
             let med = self.units[id].meditating;
-            let pct = rest_hp_pct(&self.rules.combat, med) * rest_hp_boost(|st| self.stat(id, st), med);
+            let pct =
+                rest_hp_pct(&self.rules.combat, med) * rest_hp_boost(|st| self.stat(id, st), med);
             let v = pct * max * dt * recovery;
             self.units[id].hp = (self.units[id].hp + v).min(max);
             full &= self.units[id].hp >= max;
@@ -3438,7 +3560,11 @@ impl<'r> Fight<'r> {
     }
 
     fn threats(&self, id: UnitId) -> impl Iterator<Item = (UnitId, f32)> + '_ {
-        self.units[id].threat.iter().copied().enumerate()
+        self.units[id]
+            .threat
+            .iter()
+            .copied()
+            .enumerate()
             .filter(move |&(t, th)| th > 0.0 && self.chaseable(id, t))
     }
 
@@ -3460,7 +3586,9 @@ impl<'r> Fight<'r> {
     /// The host proved there is no route. Never reset a second player's
     /// encounter because the first escaped behind a closed door.
     pub fn lose_unreachable_target(&mut self, id: UnitId, calm: bool) -> bool {
-        let Some(t) = self.units[id].target else { return false };
+        let Some(t) = self.units[id].target else {
+            return false;
+        };
         if !calm && !self.threats(id).any(|(other, _)| other != t) {
             return false;
         }
@@ -3495,9 +3623,7 @@ impl<'r> Fight<'r> {
             return;
         }
         let c = &self.rules.combat;
-        let cur = u
-            .target
-            .filter(|t| self.chaseable(id, *t));
+        let cur = u.target.filter(|t| self.chaseable(id, *t));
         let mut best: Option<(UnitId, f32)> = None;
         for (o, th) in self.threats(id) {
             if best.is_none_or(|b| th > b.1) {
@@ -3550,8 +3676,12 @@ impl<'r> Fight<'r> {
         let assisting = u.controlled
             && u.auto_attacking()
             && self.selected_foe(id).is_some_and(|t| self.units[t].engaged);
-        (u.engaged || assisting || u.sheet.abilities.iter()
-            .any(|a| a.id == step.ability && a.target != TargetKind::Enemy))
+        (u.engaged
+            || assisting
+            || u.sheet
+                .abilities
+                .iter()
+                .any(|a| a.id == step.ability && a.target != TargetKind::Enemy))
             && step.when.iter().all(|c| self.check(id, u.target, c))
             && !self.kiting_forbids_cast(id, &step.ability)
     }
@@ -3577,15 +3707,27 @@ impl<'r> Fight<'r> {
 
     /// Skip tactics inappropriate to the party's circumstances but keep
     /// the rotation, requirements and visibility checks in the rules.
-    pub fn suggested_ability_if(&self, id: UnitId, allow: impl Fn(&Ability) -> bool) -> Option<&str> {
+    pub fn suggested_ability_if(
+        &self,
+        id: UnitId,
+        allow: impl Fn(&Ability) -> bool,
+    ) -> Option<&str> {
         let u = self.units.get(id)?;
-        if !u.alive || u.casting() || self.disabled(id) { return None; }
+        if !u.alive || u.casting() || self.disabled(id) {
+            return None;
+        }
         let mut visible = None;
         u.sheet.rotation.iter().find_map(|step| {
-            if !self.rotation_allows(id, step) { return None; }
+            if !self.rotation_allows(id, step) {
+                return None;
+            }
             let a = u.sheet.abilities.iter().find(|a| a.id == step.ability)?;
-            if !allow(a) { return None; }
-            self.can_use(id, a, None, &mut visible).ok().map(|_| a.id.as_str())
+            if !allow(a) {
+                return None;
+            }
+            self.can_use(id, a, None, &mut visible)
+                .ok()
+                .map(|_| a.id.as_str())
         })
     }
 
@@ -3708,7 +3850,9 @@ impl<'r> Fight<'r> {
             return;
         }
         let speed = self.speed(id) * self.dt;
-        if !self.units[id].engaged && (self.units[id].side == Side::Mobs || self.units[id].owner.is_some()) {
+        if !self.units[id].engaged
+            && (self.units[id].side == Side::Mobs || self.units[id].owner.is_some())
+        {
             return;
         }
         if self.units[id].side == Side::Mobs && self.t < self.units[id].idle_until {
@@ -3951,7 +4095,13 @@ mod tests {
         f.t = duration;
         f.finish_cast(boss);
         let events = f.take_events();
-        assert_eq!(events.iter().filter(|e| matches!(e, FightEvent::Used { .. })).count(), 1);
+        assert_eq!(
+            events
+                .iter()
+                .filter(|e| matches!(e, FightEvent::Used { .. }))
+                .count(),
+            1
+        );
         for id in [near, edge] {
             assert!(f.fear_velocity(id).unwrap()[0] > 0.);
             assert_eq!(f.status_remaining(id, "bell_dread"), Some(4.));
@@ -3960,7 +4110,10 @@ mod tests {
             assert!(f.fear_velocity(id).is_none());
         }
         assert_eq!(f.unit(boss).cooldown_left(bell, f.time()), 24.);
-        assert_eq!(f.use_ability(boss, bell, Some(near)), Err(Refused::Cooldown));
+        assert_eq!(
+            f.use_ability(boss, bell, Some(near)),
+            Err(Refused::Cooldown)
+        );
         f.reset(boss);
         assert!(f.fear_velocity(near).is_none());
         f.use_ability(boss, bell, Some(near)).unwrap();
@@ -3972,7 +4125,13 @@ mod tests {
 
         // The same cast with ordinary AoE metadata stays single-target.
         let mut ordinary = r.boss_sheet("lady_isolde", "normal").unwrap();
-        let ab = Arc::make_mut(ordinary.abilities.iter_mut().find(|a| a.id == bell).unwrap());
+        let ab = Arc::make_mut(
+            ordinary
+                .abilities
+                .iter_mut()
+                .find(|a| a.id == bell)
+                .unwrap(),
+        );
         ab.aoe = Some(serde_json::from_str(r#"{"radius":15}"#).unwrap());
         ab.range = 15.;
         let other = f.add_unit(ordinary, Side::Mobs, 0.);
@@ -4009,12 +4168,18 @@ mod tests {
             f.finish_cast(boss);
             assert!(!f.unit(boss).casting());
             let events = f.take_events();
-            assert_eq!(events.iter().any(|e| matches!(e, FightEvent::Used {
-                unit, ability, .. } if *unit == boss && ability == "concord_cleave"
-            )), !escape);
-            assert_eq!(events.iter().any(|e| matches!(e,
-                FightEvent::CastStopped { unit, .. } if *unit == boss
-            )), escape);
+            assert_eq!(
+                events.iter().any(|e| matches!(e, FightEvent::Used {
+                    unit, ability, .. } if *unit == boss && ability == "concord_cleave"
+                )),
+                !escape
+            );
+            assert_eq!(
+                events.iter().any(|e| matches!(e,
+                    FightEvent::CastStopped { unit, .. } if *unit == boss
+                )),
+                escape
+            );
         }
     }
 
@@ -4024,9 +4189,18 @@ mod tests {
         let r = Rules::load(data).unwrap();
         let mut f = Fight::new(&r, 7, 0.05);
         f.set_space(Line);
-        let gear = crate::GearSpec { ilvl: 1, rarity: crate::data::Rarity::Uncommon };
-        let mut sheet = r.player_sheet("cleric", "human", 4, gear, "normal").unwrap();
-        let mend = sheet.abilities.iter_mut().find(|a| a.id == "sacred_mend").unwrap();
+        let gear = crate::GearSpec {
+            ilvl: 1,
+            rarity: crate::data::Rarity::Uncommon,
+        };
+        let mut sheet = r
+            .player_sheet("cleric", "human", 4, gear, "normal")
+            .unwrap();
+        let mend = sheet
+            .abilities
+            .iter_mut()
+            .find(|a| a.id == "sacred_mend")
+            .unwrap();
         let spell = Arc::make_mut(mend);
         spell.target = TargetKind::Ally;
         spell.effects.heal.as_mut().unwrap().on = Who::Target;
@@ -4039,10 +4213,18 @@ mod tests {
             f.harm(id, 20.0, Cause::Swing);
         }
         let health = [healer, friend, foe].map(|id| f.unit(id).hp());
-        let preview = |f: &Fight| f.ability_states_on(healer, Some(friend))
-            .find(|(a, _)| a.id == "sacred_mend").unwrap().1.usable;
+        let preview = |f: &Fight| {
+            f.ability_states_on(healer, Some(friend))
+                .find(|(a, _)| a.id == "sacred_mend")
+                .unwrap()
+                .1
+                .usable
+        };
         assert!(preview(&f));
-        assert_eq!(f.use_ability(healer, "solar_bolt", Some(friend)), Err(Refused::NoTarget));
+        assert_eq!(
+            f.use_ability(healer, "solar_bolt", Some(friend)),
+            Err(Refused::NoTarget)
+        );
         f.use_ability(healer, "sacred_mend", Some(friend)).unwrap();
         f.set_target(healer, foe);
         f.set_time(5.0);
@@ -4056,9 +4238,15 @@ mod tests {
         f.finish_cast(healer);
         assert_eq!(f.unit(healer).pool(Resource::Mana), mana);
         assert!(!preview(&f));
-        assert_eq!(f.use_ability(healer, "sacred_mend", Some(friend)), Err(Refused::Range));
+        assert_eq!(
+            f.use_ability(healer, "sacred_mend", Some(friend)),
+            Err(Refused::Range)
+        );
         f.lay_dead(friend);
-        assert_eq!(f.use_ability(healer, "sacred_mend", Some(friend)), Err(Refused::NoTarget));
+        assert_eq!(
+            f.use_ability(healer, "sacred_mend", Some(friend)),
+            Err(Refused::NoTarget)
+        );
         f.use_ability(healer, "sacred_mend", None).unwrap();
         f.set_time(15.0);
         f.finish_cast(healer);
@@ -4071,8 +4259,13 @@ mod tests {
         let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
         let r = Rules::load(data).unwrap();
         let mut f = Fight::new(&r, 7, 0.05);
-        let gear = crate::GearSpec { ilvl: 1, rarity: crate::data::Rarity::Uncommon };
-        let sheet = r.player_sheet("magician", "elf", 16, gear, "normal").unwrap();
+        let gear = crate::GearSpec {
+            ilvl: 1,
+            rarity: crate::data::Rarity::Uncommon,
+        };
+        let sheet = r
+            .player_sheet("magician", "elf", 16, gear, "normal")
+            .unwrap();
         let user = f.add_unit(sheet, Side::Players, 0.0);
         let mut spell = f.unit(user).sheet().abilities[0].as_ref().clone();
         let cost = Cost {
@@ -4098,7 +4291,10 @@ mod tests {
         };
         assert_eq!(r.combat.cost_at(&spell, &edge, 16), edge);
 
-        let mut discounted = Cost { starter_amount: Some(5.0), ..cost.clone() };
+        let mut discounted = Cost {
+            starter_amount: Some(5.0),
+            ..cost.clone()
+        };
         for level in [1, 2, 8, 14, 15, 60] {
             let base = r.combat.cost_at(&spell, &cost, level).amount;
             let ratio = r.combat.cost_at(&spell, &discounted, level).amount / base;
@@ -4106,8 +4302,14 @@ mod tests {
             assert!((ratio - expected).abs() < 1e-5);
         }
         discounted.scale_by(2.0);
-        assert_eq!(r.combat.cost_at(&spell, &discounted, 1), r.combat.cost_at(&spell, &cost, 1));
-        assert_eq!(r.combat.cost_at(&spell, &discounted, 16).amount, original * 2.0);
+        assert_eq!(
+            r.combat.cost_at(&spell, &discounted, 1),
+            r.combat.cost_at(&spell, &cost, 1)
+        );
+        assert_eq!(
+            r.combat.cost_at(&spell, &discounted, 16).amount,
+            original * 2.0
+        );
     }
 
     #[test]
@@ -4115,8 +4317,14 @@ mod tests {
         let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
         let r = Rules::load(data).unwrap();
         let mut f = Fight::new(&r, 7, 0.05);
-        let gear = crate::GearSpec { ilvl: 1, rarity: crate::data::Rarity::Uncommon };
-        let mage = |level| r.player_sheet("magician", "elf", level, gear, "normal").unwrap();
+        let gear = crate::GearSpec {
+            ilvl: 1,
+            rarity: crate::data::Rarity::Uncommon,
+        };
+        let mage = |level| {
+            r.player_sheet("magician", "elf", level, gear, "normal")
+                .unwrap()
+        };
         let owner = f.add_unit(mage(1), Side::Players, 0.0);
         let foe = f.add_unit(mage(1), Side::Mobs, 8.0);
         assert!(f.restore_pet(owner, "spirit_wolf").is_err());
@@ -4192,7 +4400,9 @@ mod tests {
             ilvl: 1,
             rarity: crate::data::Rarity::Uncommon,
         };
-        let mage = r.player_sheet("magician", "elf", 1, gear, "normal").unwrap();
+        let mage = r
+            .player_sheet("magician", "elf", 1, gear, "normal")
+            .unwrap();
         f.set_space(Line);
         let guard = f.add_unit(mage.clone(), Side::Mobs, 0.6);
         let owner = f.add_unit(mage.clone(), Side::Players, 0.0);

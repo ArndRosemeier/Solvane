@@ -238,6 +238,36 @@
    "id": "Eyebrows_M_Thick",
    "kind": "eyebrows",
    "file": "hair/Eyebrows_M_Thick.glb"
+  },
+  {
+   "id": "Beard_Noble_VanDyke",
+   "kind": "beard",
+   "file": "hair/Beard_Noble_VanDyke.glb",
+   "label": "Van Dyke"
+  },
+  {
+   "id": "Beard_Noble_Imperial",
+   "kind": "beard",
+   "file": "hair/Beard_Noble_Imperial.glb",
+   "label": "Imperial"
+  },
+  {
+   "id": "Beard_Noble_Tailored",
+   "kind": "beard",
+   "file": "hair/Beard_Noble_Tailored.glb",
+   "label": "Tailored short"
+  },
+  {
+   "id": "Beard_Classic_MuttonChops",
+   "kind": "beard",
+   "file": "hair/Beard_Classic_MuttonChops.glb",
+   "label": "Mutton chops"
+  },
+  {
+   "id": "Beard_Classic_Chinstrap",
+   "kind": "beard",
+   "file": "hair/Beard_Classic_Chinstrap.glb",
+   "label": "Chinstrap"
   }
  ],
  "default": {
@@ -257,7 +287,8 @@
   ],
   "hair": [
    "hair",
-   "eyebrows"
+   "eyebrows",
+   "beard"
   ],
   "iris": [
    "eyeL",

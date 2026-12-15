@@ -23,7 +23,11 @@ fn a_vendor_lays_out_the_same_table_on_the_same_day_and_a_new_one_the_next() {
     assert_eq!(loom as u32, r.economy.vendors.procedural_stock);
     for w in &a {
         let item = w.thing.gear().expect("a smith sells gear");
-        assert!((1..=5).contains(&item.ilvl) || w.loom_forged, "{}", item.ilvl);
+        assert!(
+            (1..=5).contains(&item.ilvl) || w.loom_forged,
+            "{}",
+            item.ilvl
+        );
         let kind = &r.base(&item.base).unwrap().kind;
         assert!(r.trade("smith").unwrap().wares.contains(kind), "{kind}");
     }

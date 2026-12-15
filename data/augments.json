@@ -5,7 +5,7 @@
     "apply_s": 10,
     "note": "Out of combat only, no silver: taking one ability's augments off takes refund_s, putting a set on takes apply_s."
   },
-  "flow_refund_cap": 0.5,
+  "flow_refund_cap": 0.25,
   "rank": {
     "magnitude_step": 0.5,
     "price_step": 1.0
@@ -1130,7 +1130,6 @@
       "frenzied_bond",
       "ironhide_bond",
       "savage_bond",
-      "taunting_bond",
       "empowering_bond",
       "sheltering_bond"
     ],
@@ -1205,7 +1204,6 @@
       "frenzied_bond",
       "ironhide_bond",
       "savage_bond",
-      "taunting_bond",
       "empowering_bond",
       "sheltering_bond"
     ],

@@ -159,6 +159,18 @@
       "hair": "#4a3020",
       "pose": "guard"
     },
+    "oren_vale": {
+      "wear": ["briefs", "med-gambeson", "med-hose", "med-belt", "medieval-boots", "med-mantle"],
+      "colours": { "med-gambeson": "#534c43", "med-mantle": "#ab4d27" },
+      "hair": "#61584e",
+      "pose": "guard"
+    },
+    "tessa_wynne": {
+      "wear": ["briefs", "med-tunic", "med-hose", "med-belt", "medieval-boots", "med-mantle"],
+      "colours": { "med-tunic": "#dbceb3", "med-mantle": "#25597e" },
+      "hair": "#381f18",
+      "pose": "idle"
+    },
     "hester_fenn": {
       "wear": [
         "briefs",

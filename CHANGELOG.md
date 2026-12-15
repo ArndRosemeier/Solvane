@@ -2,9 +2,79 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.418 (2026-12-14)
+## 0.434 (2026-12-15)
 
 - Hanging-Tree Crossroads looks like a camp in a bog now (#464): its trodden ground is churned to wet mud (`CampPlan::mud`, painted through `CampGrounds::wear`), beds of reeds and cattails stand on sodden mud in clumps beyond its stakes (`CampGrounds::bed`, streamed with the land), a weathered marsh boardwalk (new AssetGenerator model `prop_boardwalk`) leads from the road to its fire, and the hanging oak is green with moss and lichen. Other camps are unchanged (their mud share is 0). Shot and what is still open: calibration/villages/hanging_tree.
+## 0.433 (2026-12-15)
+
+- The magician’s fire elemental lashes out with a curling whip of flame. Air winds up and sends a spinning gust and lightning down one arm. Water draws back, rises and crashes forward in a single wave. Each strike reaches full extension on the combat hit. The summons now move smoothly between host ticks and their spray, sparks and dust scale with the caster as the pet grows.
+
+## 0.432 (2026-12-15)
+
+- The augment book (K) shows its close button (X, top right) again: it was drawn under the full-screen backdrop and hidden. Escape still closes it too.
+
+## 0.431 (2026-12-15)
+
+- The magician's fire, air and water elementals are now bodies of their element, not rigged statues with walk clips: fire is roaring flame with a dark face, burning eyes, tongues licking up and burning ground under it; water is clear aqua with a curling wave crest, streams pouring off its arms and a churning white pool; wind is a twisted funnel of wind streaks, whirling leaves and dust and lightning in its chest. Their motion is code (springs chasing noise at unrelated rates), so no loop ever shows. Every summon, earth too, grows with its caster's level, about twice the size at 50 (`data/looks/summons.json`). The old elemental models live on as plain mobs: kiln spark, meltwater shade and vault gale. Calibration scene `calibration/elementals` with paint-over targets (#480).
+
+## 0.430 (2026-12-15)
+
+- Explore Thornwall Estate, a haunted walled garden ruin for levels 12 to 20, west of the Wayfarer's Rest (#481). Built for one party or a solo player. Red-Briar highwaymen hold the stable yard and Captain Rook the coach house. Wraiths, skeletons and a banshee haunt the upper court, graves and chapel. Find two new Wonders, the Singing Fountain and the Orangery at Dusk. New AssetGenerator props: urns, headstones, crosses, the fountain and the orangery. Humanoid bosses now wear their faction's looks. Uses Engine 0.334, which sets masonry mortar behind the stones so walls stop showing dark with pale flecks.
+
+## 0.429 (2026-12-15)
+
+- Descend from the nave to the Leper Catacombs, open the drainage postern and face Abbot Veyn in the reliquary. Meet Oren and Tessa in Ashbury to investigate the missing patients and choose what becomes of the evidence (#495).
+
+## 0.428 (2026-12-15)
+
+- Open the Nave of Weeping Candles with the dispensary seal. Fight the Matron, find the infirmary register and unbar the choir screen. Click to open building and dungeon doors. Gates lift and handles turn when released (#493).
+
+## 0.427 (2026-12-14)
+
+- Hotfix sculpted beard textures: `tools/beards/textures.py` now encodes `beard_albedo` as true 4-channel RGBA (PNG color type 6 / glTF `R8G8B8A8`) instead of Grayscale+Alpha (`R8G8`), fixing Engine's glTF loader rejection when dressing `dwarf-m` and all other peoples with the new beards. All 46 beard GLBs are regenerated with RGB/RGBA embedded PNGs (`<= 512×512`), the fast PNG IHDR guard (`beard_catalog_preserves_legacy_beards_and_caps_new_textures_at_512`) now rejects any color type outside `{2, 6}`, and `all_46_new_beards_dress_cleanly_through_engine` verifies every beard through `character::dress()` (#457).
+
+## 0.426 (2026-12-14)
+
+- Open the Saint Veyn glasshouse with the quarantine ledger. Dodge Corvus and the alternating blooms, find the missing delivery label and unbar the herb store from inside (#490).
+
+## 0.425 (2026-12-14)
+
+- Debuffs and damage over time show under the target's health bar (Arnd). A row of small moons sits under the bar: everything the other side has put on the target, your own first with a warm glow, the rest cool, each with its time left (or its stacks) and a tooltip naming it, its kind and who cast it. A class spell shows its own icon; a mob's debuff shows one of 16 new status icons picked by its tags (stun, mez, fear, root, poison, bleed, disease, burn, snare, slow, curse...). Data: `data/ui.json` `target_debuffs`. The HUD demo now has the ranger burn the player's foe and checks the row. Guards: `the_targets_dots_and_debuffs_show_the_viewers_own_first`, `a_mob_debuff_without_a_class_icon_picks_one_by_its_tags`.
+
+## 0.424 (2026-12-14)
+
+- Recovery gauges (Arnd): two small stacks of chevrons beside the portrait show how fast health (red, left) and mana or endurance (blue, right) come back right now. One chevron lights per "normal" (standing, rested, unbuffed), the next one partly, up to three times normal; a glow runs up the stack faster the quicker it goes, sitting adds a gold rim, a drain turns the bottom chevron down, and a full pool dims. Low pools show it plainly: at 15 % mana barely a glint. The rate comes from the fight itself (`Fight::recovery_rates`): the slow-when-low curve, sitting, combat, difficulty, bard songs and auras that reach you, heals over time, and your own song upkeep. The tooltip names each part with its number per second and says when the pool will be full. Engine 0.331 (`ui.rate_chevrons`).
+- Test run `SOLVANE_DEMO=recovery` and the cheat `Fill` (health and power to a share of full). Guards: `the_gauge_matches_live_recovery_and_is_slow_when_low`, `songs_reach_the_group_and_their_upkeep_shows_on_the_singer`.
+
+## 0.423 (2026-12-14)
+
+- Ten sculpted beard styles join the five existing wild beards (all legacy beards stay untouched): four Dwarven styles (Twin braids, Ringed royal, Forked, Full dwarven) with 3D intertwined braids, untinted bronze rune clasps and flared tassels, four Aristocratic styles (Van Dyke, Royal pointed, Imperial, Tailored short), and two Classic styles (Mutton chops, Chinstrap), fitted per people across 46 GLBs with native `<= 512×512` PBR maps and all 33 facial morph targets (`tools/beards/`). Hair material classification excludes `beard_clasp` from hair tinting, portraits preserve ORM roughness and smooth `beard_cards`, character creation shows each beard's `look.json` label, and townsfolk use per-people beard chances (#457).
+
+## 0.422 (2026-12-14)
+
+- Interrupting a spell now costs the caster that spell: it waits for its own cooldown (at least 3 s, `combat.json` `cc.interrupt_lockout`), also when a stun, mez or fear breaks the cast. Before, a caster started the same spell again at once, so an interrupt won only the moment the bar had run. Interrupts on one caster harden like stuns: after three in 18 s the next cast gets through (issue #476).
+- The fight AI of every class and of the Air elemental and spirit wolf interrupts near the end of a cast bar (new rotation condition `target_cast_ends_within`) instead of at its start. It used to fire its interrupt at every new cast and spent its whole mana or endurance on it: Bards, Warriors and Shadowknights then lost to casters and bosses they should beat.
+- The sim players keep their reserves where they recover fast: Monks hold Crane Kick, Whirlwind Palm and Dragon Punch above 75% ki, Rogues their strikes above 60% endurance (Ankle Cut, Gouge outside an interrupt and Shadow-Step above 75%), Paladins Sun-Lance Smite and Shadowknights Siphon Strike and Shadow Lash above 70% mana. Necromancers renew Creeping Rot 6 s before it drops (new condition `target_lacks_soon`). Druid Sun-Sear costs 16 mana (was 18).
+- Augments that return mana (Invigorating, Kindling) give back at most a quarter of the ability's cost (was half): on a class's main spell they were a must-pick.
+- Cassindra's Mana Chorus now gives the Bard its share too (2% mana and endurance every 3 s to the whole party), so it pays for its own upkeep with some to spare. Before, it gave mana only to the others and drained the Bard's own (Arnd: the mana song must not drain mana).
+- Bard songs cost 30% less upkeep (Chant of Flame 0.7% of max mana per second, the others 0.56%, Mana Chorus 0.42%). With four songs up a Bard rested 2.5 minutes after a Lv 30 fight; now about 30 seconds, like the other classes.
+- The slow balance checks all measure on Story (`duel::BALANCE`), and all of them pass again: starter pulls, no must-pick augment, every family a fair even fight, named bosses soloable. The over-power check now uses a Lv 64 dragon (a warrior won the Lv 59 one in any gear).
+
+## 0.421 (2026-12-14)
+
+- Saint Veyn shows its age in rain-streaked limestone, ivy, broken flags and moss growing along damp joints and ledges. The footpaths stay clear (#482).
+
+## 0.420 (2026-12-14)
+
+- Saint Veyn now has exposed limestone courses, chipped paving, clustered candles, a smaller wood fire and a worn brass garden bolt. The ash warning, route and shortcut timing stay the same (#474).
+
+## 0.419 (2026-12-14)
+
+- Sitting down starts at once (Arnd: about 2 s passed before the character began to sit). The sit-down is the stand-up clip played backwards, and that clip ends with about 3 s of standing still, which came first. Only the getting-up part is reversed now (`clipbake::travel_done_at`, `clipbake::cut_at`): the sit-down lasts about 1.1 s and moves from the first frame. Guard: `a_get_up_loses_its_still_tail`.
+
+## 0.418 (2026-12-14)
+
+- Only the Earth Elemental taunts in full (Arnd). The necromancer's Bone Servant and the enchanter's Mirror-Thrall hold their foe much more weakly (1.5× threat instead of 3.5×). Every other pet makes plain threat and cannot taunt: Fire, Air and Water Elementals, the shadowknight's Bone-Vanguard and the shaman's Spirit Wolf. Taunting Bond is no longer offered to shamans and shadowknights. Pet info shows the new hold. Guard: `only_the_earth_elemental_taunts_and_undead_and_thrall_hold_weakly`.
 
 ## 0.417 (2026-12-14)
 

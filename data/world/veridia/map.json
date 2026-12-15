@@ -2022,6 +2022,18 @@
    ]
   },
   {
+   "id": "thornwall_lane",
+   "name": "Thornwall lane",
+   "class": "track",
+   "width_m": 3,
+   "surface": "gravel",
+   "note": "From the King's Causeway to the gate of Thornwall Estate. Its last leg sets the estate's frame (areas/src/continent/thornwall.rs).",
+   "line": [
+    [1340, -264],
+    [1304, -324]
+   ]
+  },
+  {
    "id": "shire_lane",
    "name": "Shire lane",
    "class": "track",
@@ -2236,12 +2248,21 @@
    "ground": "pad"
   },
   {
+   "id": "thornwall_estate",
+   "name": "Thornwall Estate",
+   "kind": "dungeon",
+   "region": "the_amber_riverlands",
+   "at": [1265, -388],
+   "footprint_m": 105,
+   "ground": "cut"
+  },
+  {
    "id": "blighted_abbey_of_saint_veyn",
    "name": "Blighted Abbey of Saint Veyn",
    "kind": "dungeon",
    "region": "the_ashen_marches",
    "at": [3950, 1900],
-   "footprint_m": 40,
+   "footprint_m": 130,
    "ground": "cut"
   },
   {

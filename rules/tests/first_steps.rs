@@ -33,7 +33,12 @@ fn a_new_character_has_only_a_plain_weapon() {
         let it = worn[0].item;
         assert!(it.weapon.is_some(), "{class}: {} is no weapon", it.name);
         assert_eq!(it.rarity, Rarity::Common, "{class}");
-        assert!(it.stats.is_empty(), "{class}: {} has {:?}", it.name, it.stats);
+        assert!(
+            it.stats.is_empty(),
+            "{class}: {} has {:?}",
+            it.name,
+            it.stats
+        );
         assert!(!it.magic, "{class}");
     }
 }
@@ -128,7 +133,10 @@ fn the_first_levels_drop_plain_gear_and_the_starter_dead_drop_armour() {
         }
     }
     let share = armour as f32 / kills as f32;
-    assert!((0.25..0.5).contains(&share), "armour from {share:.2} of kills");
+    assert!(
+        (0.25..0.5).contains(&share),
+        "armour from {share:.2} of kills"
+    );
 }
 
 /// Include the smallest purse at the bottom of the spread. Only the ordinary
@@ -195,7 +203,10 @@ fn magic_items_are_rare_from_ordinary_mobs() {
         let odds = &r.loot.ranks[&rank].rarity;
         let total: f32 = odds.values().sum();
         let magic = 1.0 - odds[&Rarity::Common] / total;
-        assert!(magic <= most, "{rank:?}: {magic:.2} of item drops are magic");
+        assert!(
+            magic <= most,
+            "{rank:?}: {magic:.2} of item drops are magic"
+        );
     }
 }
 
@@ -244,5 +255,9 @@ fn a_level_one_character_with_only_a_weapon_wins_even_fights() {
         n += 1;
     }
     let avg = sum / n as f32;
-    assert!(avg >= 0.85, "the classes win {:.0}% on average", avg * 100.0);
+    assert!(
+        avg >= 0.85,
+        "the classes win {:.0}% on average",
+        avg * 100.0
+    );
 }

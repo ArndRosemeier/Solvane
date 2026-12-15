@@ -616,7 +616,8 @@
       "ability": "thunder_totem_slam",
       "when": [
         {
-          "if": "target_casting"
+          "if": "target_cast_ends_within",
+          "s": 0.6
         }
       ]
     },
@@ -756,7 +757,7 @@
       "tiers": [
         {
           "level": 20,
-          "text": "Spirit Wolf can become a tanking Spirit-Bear with a taunt and cleave.",
+          "text": "Spirit Wolf can become a sturdy Spirit-Bear with a cleave.",
           "unsupported": "A second pet template; the wolf stays."
         },
         {

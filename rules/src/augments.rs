@@ -764,7 +764,10 @@ impl Rules {
             .filter(|c| c.resource == pool)
             .map(|c| self.combat.cost_at(ab, c, level).from_pool(maximum))
             .sum();
-        let basis = if pool == Resource::Mana && spent == 0.0 && ab.costs.iter().any(|c| c.resource == Resource::LeyCharge) {
+        let basis = if pool == Resource::Mana
+            && spent == 0.0
+            && ab.costs.iter().any(|c| c.resource == Resource::LeyCharge)
+        {
             // Harvest can be used at zero mana. Its fixed exchange rate sets the limit.
             ab.effects
                 .resources
@@ -831,7 +834,13 @@ impl Rules {
             let (ab, mut extra) = self.augmented_with(class, slot, ids, main_pool, book)?;
             for p in &sheet.pools {
                 if p.starts_full || p.regen_combat + p.regen_combat_pct > 0. {
-                    self.limit_flow_refunds(&ab, sheet.level, p.resource, sheet.pool_max[&p.resource], &mut extra);
+                    self.limit_flow_refunds(
+                        &ab,
+                        sheet.level,
+                        p.resource,
+                        sheet.pool_max[&p.resource],
+                        &mut extra,
+                    );
                 }
             }
             if let Some(kind) = &slot.effects.summon {
@@ -893,7 +902,9 @@ impl Rules {
                 .chain([&runes.vendor_grades])
                 .any(|odds| odds.iter().copied().map(u16::from).sum::<u16>() != 100)
         {
-            return err("augments.json: every drop rank and vendors need rune grades summing to 100");
+            return err(
+                "augments.json: every drop rank and vendors need rune grades summing to 100",
+            );
         }
         if !self.economy.inventory.stack.contains_key(RUNE_KIND) {
             return err("economy.json: inventory.stack has no `augment` (runes)");
@@ -912,7 +923,10 @@ impl Rules {
             }
             let fx = &d.effects;
             if d.grade_reduces_price() && (d.price.is_free() || fx.cleanse.is_none()) {
-                return err(format!("augments.json: `{}` discounts only a priced cleanse", d.id));
+                return err(format!(
+                    "augments.json: `{}` discounts only a priced cleanse",
+                    d.id
+                ));
             }
             if fx.summon.is_some() || fx.portal.is_some() || fx.switch || fx.movement.is_some() {
                 return err(format!(

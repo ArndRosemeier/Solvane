@@ -417,7 +417,8 @@
     "resist_cap": 0.25,
     "charm_break_chance": 0.06,
     "charm_check": 6.0,
-    "root_break_standard": 0.15
+    "root_break_standard": 0.15,
+    "interrupt_lockout": 3.0
   },
   "stacking": {
     "haste_spell": {

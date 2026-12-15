@@ -1796,7 +1796,7 @@ fn prepare_play(
     let mut camps = encounters
         .camps("suncoast_patch", rules, &looks)
         .map_err(bad)?;
-    use solvane_game::dungeon::{keep, veyn};
+    use solvane_game::dungeon::{keep, thornwall, veyn};
     camps.extend(encounters.camps(keep::SITE, rules, &looks).map_err(bad)?);
     // Every dungeon's camps (encounters.json maps by dungeon id).
     for w in &base_continent.dungeons {
@@ -1838,6 +1838,10 @@ fn prepare_play(
     camps.extend(veyn_rules.patrol(&encounters, rules, &looks).map_err(bad)?);
     let mut veyn_plan = Some(veyn_plan);
     let mut cloister = None;
+    let thornwall_plan = thornwall::Plan::prepare(&continent)?;
+    let thornwall_rules = thornwall_plan.rules();
+    camps.extend(thornwall_rules.camps(&encounters, rules, &looks).map_err(bad)?);
+    let mut thornwall_plan = Some(thornwall_plan);
     // The map's towns (planned when first needed, drawn when the player comes
     // near). The start town is planned on a thread from here on, while the
     // creature models load: the start spot needs its plan, and planning a
@@ -1875,6 +1879,7 @@ fn prepare_play(
     let mut keep_plan = Some(keep_plan);
     keep_rules.install(&mut host).map_err(bad)?;
     veyn_rules.install(&mut host).map_err(bad)?;
+    thornwall_rules.install(&mut host).map_err(bad)?;
     let mut gatehouse = None;
     let delve_plan = solvane_game::dungeon::delves::DelveSetPlan::prepare(
         &continent,
@@ -1936,11 +1941,12 @@ fn prepare_play(
     let wonders_job = {
         let file = wonders_file.clone();
         let built = keep_rules.clone();
+        let estate = thornwall_rules.clone();
         let warrens = continent.dungeons.clone();
         let props_dir = root().join("assets/props");
         engine::parallel::spawn_background("wonders", move || {
             solvane_game::wonders::prepare_with_props(&file, &warrens, Some(&props_dir))?
-                .with_built_site(&file, &built)
+                .with_built_sites(&file, &[&built, &estate])
         })
         .map_err(|e| bad(format!("wonders thread: {e}")))?
     };
@@ -2113,6 +2119,11 @@ fn prepare_play(
     let mut death_check =
         solvane_game::death_check::DeathCheck::from_setting(setting("SOLVANE_DEMO").as_deref());
     let death_demo = death_check.is_some();
+    // SOLVANE_DEMO=recovery: low pools, stand, then sit (recovery_check.rs).
+    let mut recovery_check = solvane_game::recovery_check::RecoveryCheck::from_setting(
+        setting("SOLVANE_DEMO").as_deref(),
+    );
+    let recovery_demo = recovery_check.is_some();
     // SOLVANE_DEMO=swim: walk into deep water, swim, dive, come back (swim_check.rs).
     let mut swim_check =
         solvane_game::swim_check::SwimCheck::from_setting(setting("SOLVANE_DEMO").as_deref());
@@ -2728,7 +2739,11 @@ fn prepare_play(
         )
     });
     let mut field_guide = solvane_game::field_guide::FieldGuide::default();
-    let mut combat_hud = CombatHud::load(&root().join("ui"), &creature_models.looks)?;
+    let mut combat_hud = CombatHud::load(
+        &root().join("ui"),
+        &creature_models.looks,
+        rules.ui.target_debuffs.clone(),
+    )?;
     let item_looks = Some(
         solvane_game::items_look::ItemLooks::load(root().join("../data/looks/items.json"))
             .map_err(bad)?,
@@ -2874,6 +2889,7 @@ fn prepare_play(
     let make = {
         let keep_rules = keep_rules.clone();
         let veyn_rules = veyn_rules.clone();
+        let thornwall_rules = thornwall_rules.clone();
         let delve_rules = delve_rules.clone();
         let map_towns = map_towns.clone();
         let area = area.clone();
@@ -2896,6 +2912,7 @@ fn prepare_play(
             .and_then(|mut h| {
                 keep_rules.install(&mut h)?;
                 veyn_rules.install(&mut h)?;
+                thornwall_rules.install(&mut h)?;
                 delve_rules.install(&mut h)?;
                 Ok(h.with_world_map(world_map.clone()))
             })
@@ -2964,7 +2981,7 @@ fn prepare_play(
 
     let mut body: Option<EntityId> = None;
     let mut mob_bodies: BTreeMap<UnitId, MobBody> = BTreeMap::new();
-    let mut pets = pets::Pets::default();
+    let mut pets = pets::Pets::load(&root().join("../data/looks/summons.json"))?;
     // Whether the first mob off the land was reported (verify runs).
     let mut mob_gap_told = false;
     // Bodies whose skeleton has no head joint (no look-at for them).
@@ -3150,6 +3167,7 @@ fn prepare_play(
         let mut h = stand_in().with_continent(area.map.continent.clone());
         keep_rules.install(&mut h).map_err(bad)?;
         veyn_rules.install(&mut h).map_err(bad)?;
+        thornwall_rules.install(&mut h).map_err(bad)?;
         delve_rules.install(&mut h).map_err(bad)?;
         h.set_travel_nodes(host.travel_nodes().to_vec());
         solvane_game::camps::spawn(
@@ -3488,6 +3506,9 @@ fn prepare_play(
             if let Some(plan) = veyn_plan.take() {
                 cloister = Some(plan.spawn(world, &host)?);
             }
+            if let Some(plan) = thornwall_plan.take() {
+                plan.spawn(world)?;
+            }
             if let Some(plan) = keep_plan.take() {
                 for fire in plan.fires() {
                     sounds.add_emitter("campfire", fire);
@@ -3709,6 +3730,7 @@ fn prepare_play(
                 && !swim_demo
                 && !climb_demo
                 && !death_demo
+                && !recovery_demo
             {
                 if let (Some(p), Some(v)) = (host.player(who).cloned(), view::combat(&host, who)) {
                     let at = v
@@ -3762,10 +3784,10 @@ fn prepare_play(
         world.report("coop_code", coop_code.clone().unwrap_or_default());
         world.report("friends_joined", friends_joined);
         if let Some(ref mut site) = gatehouse {
-            site.sync(world, &host)?;
+            site.sync(world, &host, frame.dt)?;
         }
         if let Some(ref mut delves) = delve_set {
-            delves.sync(world, &host)?;
+            delves.sync(world, &host, frame.dt)?;
         }
         parts.mark(world, "intents and rules");
         if let Some(ref mut site) = cloister {
@@ -3950,14 +3972,14 @@ fn prepare_play(
                 quest_ui.close_talk();
             }
             // A fixed mechanism takes priority over a player trade or pocket inscription.
-            let fixture = talk_near.is_none() && host.near_mechanism(who).is_some();
+            let nearby_door = talk_near.is_none().then(|| hinges.request(world, me, me_xz, None)).flatten();
+            let fixture = talk_near.is_none() && (nearby_door.is_some() || host.near_mechanism(who).is_some());
             if fixture && !inv_ui.open && !map_ui.open && !quest_ui.open()
                 && trade_ui.open().is_none() && trade_ui.bank_open().is_none()
                 && service_ui.open().is_none() && host.exchange(who).is_none()
                 && frame.input.pressed(keys.get(Action::Talk)) && !frame.ui.ctx().wants_keyboard_input()
             {
-                if let Some(id) = host.near_mechanism(who).map(str::to_owned) {
-                    let intent = Intent::Interact(id);
+                if let Some(intent) = nearby_door.or_else(|| host.near_mechanism(who).map(|id| Intent::Interact(id.into()))) {
                     if let Some(c) = character.as_mut().filter(|_| !demo && !front_demo && !hide_hud) {
                         solvane_game::field_guide::FieldGuide::action(&mut c.guide, &intent);
                     }
@@ -4214,6 +4236,12 @@ fn prepare_play(
         }
         parts.mark(world, "town arrivals");
         hinges.update(world, &towns, &host, frame.dt)?;
+        // These demos walk through a closed entrance. Use the same request as the talk key.
+        if (inn_demo || hollow_walk.is_some()) && !arrival.waiting() {
+            if let Some(request) = hinges.request(world, me, feet, None) {
+                host.apply_intent(who, request);
+            }
+        }
         parts.mark(world, "hinged doors");
         world.report("towns that left the world", towns_left);
         world.report("towns in the world", towns.drawn() as u32);
@@ -4978,6 +5006,26 @@ fn prepare_play(
         let view_px = Vec2::new(frame.width as f32, frame.height as f32);
         let ppp = frame.ui.ctx().pixels_per_point();
         let mut clicked_corpse: Option<UnitId> = None;
+        // The actual body identifies the clicked door. Never substitute a
+        // neighbouring latch. Progress, reach and side checks stay on the host.
+        if let Some(at) = click_at {
+            let (eye, ray) = world.camera().ray_through(at.x, at.y, view_px.x, view_px.y);
+            if let Some(entity) = world.cast_ray_ignoring(eye, ray, CLICK_RANGE_M, me).and_then(|hit| hit.entity) {
+                let action = hinges.request(world, me, feet, Some(entity)).or_else(|| {
+                    cloister.as_ref().and_then(|s| s.clicked(entity))
+                        .or_else(|| gatehouse.as_ref().and_then(|s| s.clicked(entity)))
+                        .or_else(|| delve_set.as_ref().and_then(|s| s.clicked(entity)))
+                        .map(|id| Intent::Interact(id.into()))
+                });
+                if let Some(intent) = action {
+                    if let Some(c) = character.as_mut().filter(|_| !demo && !front_demo && !hide_hud) {
+                        solvane_game::field_guide::FieldGuide::action(&mut c.guide, &intent);
+                    }
+                    session.act(&mut host, who, intent);
+                    click_at = None;
+                }
+            }
+        }
         if let Some(at) = click_at {
             let targets = click_targets(world, &host, &bodies, &wildlife, my_unit);
             if let Some(p) = click_pick(world, view_px, ppp, at, &targets, &bodies, me) {
@@ -5942,6 +5990,12 @@ fn prepare_play(
             }
             c.check(world);
         }
+        if let Some(c) = recovery_check.as_mut() {
+            for i in c.step(&host, who, now) {
+                session.act(&mut host, who, i);
+            }
+            c.check(world);
+        }
         if let Some(c) = solids_check.as_mut() {
             let ground = |x: f32, z: f32| continent.height(x, z);
             for i in c.step(world, &mut host, who, feet, &ground, now) {
@@ -6334,7 +6388,9 @@ fn prepare_play(
                 let inspect_near = pocket_world
                     .as_ref()
                     .and_then(|pw| pw.inspect_near([feet.x, feet.z]));
-                let hint = talk_near.is_none().then(|| host.mechanism_hint(who)).flatten();
+                let hint = talk_near.is_none().then(|| {
+                    hinges.request(world, me, feet, None).map(|_| "Open door").or_else(|| host.mechanism_hint(who))
+                }).flatten();
                 if let Some(i) = talk_near.as_deref().and_then(|id| roster.at(id)) {
                     trade_ui.action_hint(frame, keys.get(Action::Talk).as_str(), &roster.hint(i));
                 } else if let Some(action) = hint {

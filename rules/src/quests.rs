@@ -1,6 +1,6 @@
 //! Quests and the people who give them: who stands where, what they say when
 //! hailed, the keywords that lead on, the quests they offer, each quest's
-//! steps (kill, collect, explore, talk) and its rewards.
+//! steps (kill, collect, explore, discover, talk) and its rewards.
 //!
 //! Collecting is real: what a collect step asks for lies in the bags. A quest
 //! thing ("Bone Fetish") drops onto the bodies of the step's targets while a
@@ -22,7 +22,8 @@
 //! creatures, factions and sizes exist). A character's progress is a
 //! [`QuestLog`] (saved with the character). Everything that moves a quest
 //! goes through [`QuestBook`]: [`QuestBook::hail`], [`QuestBook::say`],
-//! [`QuestBook::accept`], [`QuestBook::on_kill`], [`QuestBook::on_reach`].
+//! [`QuestBook::accept`], [`QuestBook::on_kill`], [`QuestBook::on_reach`],
+//! [`QuestBook::on_discovery`].
 //! Rewards (XP, coin, standing) come from `quests.json` → `rewards` through
 //! [`Rules::quest_xp`], [`Rules::wage`] and [`Rules::standing_changes`].
 //! Engine-free: the game, saves, co-op and tests share it.
@@ -150,6 +151,8 @@ pub enum StepKind {
     Collect,
     /// Find the place `place`.
     Explore,
+    /// Study a discovered fixture within reach, even after the finder leaves.
+    Discover,
     /// Talk to the person `to` (and say `keyword`, when given).
     Talk,
 }
@@ -180,6 +183,9 @@ pub struct Step {
     /// An explore step's place (a place id of the continent's map).
     #[serde(default)]
     pub place: Option<String>,
+    /// Stable key-source identifier in the shared world.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fixture: Option<String>,
     /// A talk step's person.
     #[serde(default)]
     pub to: Option<String>,
@@ -606,6 +612,9 @@ impl QuestBook {
                 if s.count == 0 {
                     return Err(at("count 0"));
                 }
+                if s.fixture.is_some() && s.kind != StepKind::Discover {
+                    return Err(at("only a discovery step takes a fixture"));
+                }
                 if s.trophy.is_some() && s.kind != StepKind::Collect {
                     return Err(at("only a collect step takes trophies"));
                 }
@@ -651,6 +660,14 @@ impl QuestBook {
                                     )))
                                 }
                             }
+                        }
+                    }
+                    StepKind::Discover => {
+                        if s.count != 1
+                            || s.fixture.as_deref().is_none_or(|id| id.trim().is_empty())
+                            || s.place.is_some()
+                        {
+                            return Err(at("a discovery needs one fixture and no map place"));
                         }
                     }
                     StepKind::Explore => {
@@ -1157,19 +1174,40 @@ impl QuestBook {
         someone.then_some(Wanted::Someone)
     }
 
-    /// The character came to `place`.
+    /// The character came to `place`. Reaching a town cannot prove a discovery.
     pub fn on_reach(&self, log: &mut QuestLog, place: &str) -> Vec<News> {
-        let ids: Vec<String> = log.active.keys().cloned().collect();
+        self.visit(log, |s| {
+            s.kind == StepKind::Explore && s.place.as_deref() == Some(place)
+        })
+    }
+
+    /// Only ask the host to check clues a character currently needs.
+    pub fn clues<'a>(&'a self, log: &'a QuestLog) -> impl Iterator<Item = &'a str> {
+        log.active.iter().filter_map(move |(id, active)| {
+            self.quest(id)?.steps.get(active.step)?.fixture.as_deref()
+        })
+    }
+
+    /// The host has verified this character can study an open fixture.
+    pub fn on_discovery(&self, log: &mut QuestLog, fixture: &str) -> Vec<News> {
+        self.visit(log, |s| {
+            s.kind == StepKind::Discover && s.fixture.as_deref() == Some(fixture)
+        })
+    }
+
+    fn visit(&self, log: &mut QuestLog, matches: impl Fn(&Step) -> bool) -> Vec<News> {
+        // No allocation on a tick with nothing new to record.
+        let hits: Vec<_> = log
+            .active
+            .iter()
+            .filter_map(|(id, active)| {
+                let step = self.quest(id)?.steps.get(active.step)?;
+                matches(step).then(|| (id.clone(), step))
+            })
+            .collect();
         let mut news = vec![];
-        for id in ids {
-            let Some(q) = self.quest(&id) else { continue };
-            let a = &log.active[&id];
-            let Some(s) = q.steps.get(a.step) else {
-                continue;
-            };
-            if s.kind == StepKind::Explore && s.place.as_deref() == Some(place) {
-                news.extend(self.count(log, &id, s));
-            }
+        for (id, step) in hits {
+            news.extend(self.count(log, &id, step));
         }
         news
     }

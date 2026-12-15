@@ -1104,6 +1104,11 @@ impl Host {
     }
 
     #[cfg(test)]
+    pub(crate) fn fight_mut_for_test(&mut self) -> &mut Fight<'static> {
+        &mut self.fight
+    }
+
+    #[cfg(test)]
     pub(crate) fn player_mut_for_test(&mut self, who: PlayerId) -> &mut Avatar {
         self.players.get_mut(&who).unwrap()
     }
@@ -1308,6 +1313,7 @@ impl Host {
                 faction,
             },
         );
+        self.bind_fixture_actor(creature, unit);
         self.emit(Event::MobSpawned { unit });
         Ok(unit)
     }
@@ -1500,6 +1506,7 @@ impl Host {
         let unit = p.unit;
         match intent {
             Intent::Interact(id) => self.interact(who, &id),
+            Intent::OpenDoor(at) => self.open_door(who, at),
             Intent::Meditate => {
                 let was = self.fight.unit(unit).meditating();
                 if !self.fight.toggle_meditation(unit) && !was {
@@ -2212,6 +2219,7 @@ impl Host {
             return;
         }
         self.tick += 1;
+        self.sync_doors(&[]);
         let now = self.time_s();
         self.notice();
         self.feud_notice();

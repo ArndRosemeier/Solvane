@@ -1,0 +1,9 @@
+{
+  "keeper": "apothecary_general_corvus",
+  "radius_m": 3.65,
+  "height_m": 2.6,
+  "cycle_s": 16.0,
+  "warning_s": 3.0,
+  "warning_margin_m": 6.0,
+  "damage_per_tick": 24.0
+}

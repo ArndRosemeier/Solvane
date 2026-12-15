@@ -356,6 +356,47 @@
       "zone": "duskhollow_fen"
     },
     {
+      "id": "thornwall_estate",
+      "name": "Thornwall Estate",
+      "levels": [
+        12,
+        20
+      ],
+      "region": "veridia",
+      "lineage": "hollowed_dead",
+      "wings": [
+        {
+          "name": "The Grounds: Lodge, Stable Yard & Coach House",
+          "levels": [
+            12,
+            16
+          ]
+        },
+        {
+          "name": "The Upper Court: Fountain, Servants' Range & Family Plot",
+          "levels": [
+            16,
+            19
+          ]
+        },
+        {
+          "name": "The Orangery",
+          "levels": [
+            17,
+            19
+          ]
+        },
+        {
+          "name": "The Crypt Below the Chapel",
+          "levels": [
+            18,
+            20
+          ]
+        }
+      ],
+      "zone": "the_amber_riverlands"
+    },
+    {
       "id": "sunken_forge_of_bel_khaz",
       "name": "The Sunken Forge of Bel-Khaz",
       "levels": [
@@ -1393,6 +1434,24 @@
       "where": [
         "sunken_forge_of_bel_khaz"
       ]
+    },
+    {
+      "id": "veyn_wick_keeper",
+      "name": "Infirmary wick-keeper",
+      "family": "purifier",
+      "levels": [26, 28],
+      "rank": "minion",
+      "where": ["blighted_abbey_of_saint_veyn"],
+      "faction": "order_of_the_weeping_censer"
+    },
+    {
+      "id": "veyn_candle_snuffer",
+      "name": "Infirmary candle-snuffer",
+      "family": "humanoid",
+      "levels": [26, 28],
+      "rank": "minion",
+      "where": ["blighted_abbey_of_saint_veyn"],
+      "faction": "order_of_the_weeping_censer"
     },
     {
       "id": "plague_doctor_acolyte",
@@ -3181,6 +3240,46 @@
       "region": "veridia"
     },
     {
+      "id": "captain_rook_thornwall",
+      "name": "Captain Rook Thornwall",
+      "dungeon": "thornwall_estate", "lineage": "hollowed_dead",
+      "place": "The Coach House",
+      "level": 16,
+      "rank": "boss",
+      "family": "humanoid",
+      "faction": "red_briar_highwaymen",
+      "relic_templates": [
+        "Rook's Briar-Hilt Sabre"
+      ],
+      "abilities": [
+        {
+          "id": "stand_and_deliver",
+          "name": "Stand and Deliver",
+          "level": 1,
+          "cast": 1.5,
+          "cooldown": 16,
+          "dodgeable": true,
+          "range": 4,
+          "effects": {
+            "damage": {
+              "amount": {
+                "weapon": 0.75
+              },
+              "type": "pierce",
+              "hits": 2
+            }
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "stand_and_deliver"
+        }
+      ],
+      "note": "The last Thornwall heir, turned highwayman captain; holds his family's coach house with a hedge witch at his back. Telegraphs his lunge: step out of reach during the wind-up.",
+      "region": "veridia"
+    },
+    {
       "id": "steward_malrik",
       "name": "Steward Malrik the Unfed",
       "dungeon": "duskhollow_keep",
@@ -3529,9 +3628,9 @@
           "level": 1,
           "cast": 1.5,
           "cooldown": 18,
-          "aoe": {
-            "radius": 8
-          },
+          "dodgeable": true,
+          "spell": true,
+          "aoe": { "caster_pulse": true, "radius": 8 },
           "effects": {
             "statuses": [
               {
@@ -3587,14 +3686,14 @@
           "level": 1,
           "cast": 2.0,
           "cooldown": 20,
-          "aoe": {
-            "radius": 8
-          },
+          "dodgeable": true,
+          "spell": true,
+          "aoe": { "caster_pulse": true, "radius": 8 },
           "effects": {
             "statuses": [
               {
                 "id": "matron_plague",
-                "duration": 18,
+                "duration": 24,
                 "tags": [
                   "dot",
                   "disease",
@@ -3622,7 +3721,7 @@
         }
       ],
       "unsupported": [
-        "Frantic acolytes guard her."
+        "The one-on-one simulator omits the wick-keeper, candle-snuffer and nave tinctures."
       ],
       "note": "A disease-cleanse check: the plague stacks twice (03 §3.4).",
       "region": "veridia",

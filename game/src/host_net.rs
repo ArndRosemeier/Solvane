@@ -23,6 +23,7 @@
 //! Units far from every player (`session.json` net.near_radius) are sent
 //! less often (snapshot_hz_far); near ones every tick.
 
+use super::mechanisms::DoorSignal;
 use super::{
     flat, Avatar, Corpse, Doorway, Event, Host, Kit, Mob, MobOrder, PlayerLook, Stamped, WildWay,
 };
@@ -177,6 +178,8 @@ pub struct WorldSnap {
     /// Absolute host ticks. The existing tick stream drives the guest's view.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub pyre_deadlines: BTreeMap<String, u64>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    door_signals: Vec<DoorSignal>,
     /// The world clock (seconds of world time), for the sky.
     pub clock_s: f64,
 }
@@ -221,6 +224,9 @@ pub struct NetTick {
     /// Send only when a taper is lit. Expiration needs no further message.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub pyre_deadlines: BTreeMap<String, u64>,
+    /// New clicks only. Every seat expires these on the host clock.
+    #[serde(rename = "d", default, skip_serializing_if = "Vec::is_empty")]
+    door_signals: Vec<DoorSignal>,
     /// The world clock, about once a second.
     #[serde(rename = "k", default, skip_serializing_if = "Option::is_none")]
     pub clock_s: Option<f64>,
@@ -288,6 +294,7 @@ pub struct Publisher {
     /// Mutate only via Publisher::tick after the first snapshot sets the baseline.
     fixtures_sent: Option<(usize, Cycle)>,
     pyres_sent: BTreeMap<String, u64>,
+    last_door_sent: Option<DoorSignal>,
     /// Bytes sent so far in each part of the ticks (`ev`, `u`, `s`, ...),
     /// and in snapshots (`snap`): where the bandwidth goes.
     pub parts: BTreeMap<&'static str, u64>,
@@ -334,12 +341,14 @@ impl Publisher {
             opened_fixtures: host.opened_fixtures().to_vec(),
             sluice: host.sluice(),
             pyre_deadlines: host.pyre_deadlines().clone(),
+            door_signals: host.door_signals().to_vec(),
             clock_s,
         };
         // A later snapshot may be for one new guest only. Do not consume
         // a pending cache claim or the final drain for existing guests.
         if self.fixtures_sent.is_none() {
             self.pyres_sent.clone_from(&snap.pyre_deadlines);
+            self.last_door_sent = snap.door_signals.last().copied();
         }
         self.fixtures_sent
             .get_or_insert((snap.opened_fixtures.len(), snap.sluice));
@@ -374,6 +383,18 @@ impl Publisher {
         }
         if !t.pyre_deadlines.is_empty() {
             self.count("pyre_deadlines", &t.pyre_deadlines);
+        }
+        // Signals are appended in order and all last the same time. If our
+        // watermark has expired, every remaining signal is new.
+        let doors = host.door_signals();
+        let start = self
+            .last_door_sent
+            .and_then(|last| doors.iter().rposition(|d| *d == last))
+            .map_or(0, |i| i + 1);
+        t.door_signals.extend_from_slice(&doors[start..]);
+        self.last_door_sent = doors.last().copied();
+        if !t.door_signals.is_empty() {
+            self.count("d", &t.door_signals);
         }
         if sluice != previous {
             t.sluice = Some(sluice);
@@ -625,6 +646,7 @@ impl Host {
         h.doorways = snap.doorways.clone();
         h.restore_sluice(snap.sluice);
         h.sync_pyres(&snap.pyre_deadlines);
+        h.sync_doors(&snap.door_signals);
         h.restore_fixtures(&snap.opened_fixtures);
         h.next_doorway = snap.doorways.iter().map(|d| d.id + 1).max().unwrap_or(1);
         let _ = h.fight.take_events();
@@ -755,6 +777,7 @@ impl Host {
             self.sync_sluice(sluice);
         }
         self.sync_pyres(&t.pyre_deadlines);
+        self.sync_doors(&t.door_signals);
         self.restore_fixtures(&t.opened_fixtures);
         self.fight.set_time(t.fight_s);
         let seen: BTreeMap<UnitId, Seen> = t.seen.iter().copied().collect();

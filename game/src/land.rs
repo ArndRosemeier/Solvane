@@ -2832,17 +2832,28 @@ impl Land {
         self.continent.as_ref().and_then(|c| c.cloister()).map_or(0., |site| site.paving(x, z))
     }
 
+    fn estate_paving(&self, x: f32, z: f32) -> f32 {
+        self.continent.as_ref().and_then(|c| c.estate()).map_or(0., |site| site.paving(x, z))
+    }
+
+    /// Thornwall's buildings and walls: no wild trees or rocks inside its wall.
+    fn estate_clear(&self, x: f32, z: f32) -> bool {
+        self.continent.as_ref().and_then(|c| c.estate()).is_some_and(|site| site.inside(x, z))
+    }
+
     fn built_paving(&self, x: f32, z: f32) -> f32 {
         self.towns
             .as_ref()
             .and_then(|t| t.keep)
             .map_or(0., |site| site.paving(x, z))
             .max(self.abbey_paving(x, z))
+            .max(self.estate_paving(x, z))
     }
 
     /// Keep plants and stones out of camp structures and the working mill.
     fn building_clear(&self, x: f32, z: f32) -> bool {
         self.abbey_paving(x, z) > 0.
+            || self.estate_clear(x, z)
             || self.camps.as_ref().is_some_and(|c| c.clear(x, z))
             || self.towns.as_ref().is_some_and(|towns| {
                 crate::towns::landmarks::clears(x, z)
@@ -4136,7 +4147,7 @@ fn bare_place(p: &Piece) -> Place {
 /// `near` so nothing stands over a fallen block. `depth`: how far the top
 /// runs back from each lip (an impost ledge round its pier); none: the
 /// whole top is open and only the two long edges grow.
-fn masonry_ledge(
+pub(crate) fn masonry_ledge(
     near: &Mesh,
     s: Vec3,
     cover: f32,

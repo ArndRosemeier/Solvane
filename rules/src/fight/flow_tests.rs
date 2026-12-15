@@ -228,7 +228,11 @@ fn burst_wins_the_pull_but_loses_the_full_cycle() {
             assert_eq!(f.unit(p).pool(Resource::Mana), max);
             cycles += f.time();
         }
-        println!("{ability}: {:.2}s kill, {:.2}s refill", kills / 40., (cycles - kills) / 40.);
+        println!(
+            "{ability}: {:.2}s kill, {:.2}s refill",
+            kills / 40.,
+            (cycles - kills) / 40.
+        );
         (kills, cycles)
     };
     let dart = sample("ember_dart");
@@ -478,7 +482,10 @@ fn resting_with_songs_accounts_for_upkeep_without_changing_the_singer() {
     let active = f.rest_seconds(p);
     assert!(active < passive);
     // The forecast leaves the singer as it was.
-    let songs = f.units[p].statuses.iter().filter(|s| s.def.upkeep.is_some());
+    let songs = f.units[p]
+        .statuses
+        .iter()
+        .filter(|s| s.def.upkeep.is_some());
     assert_eq!(songs.count(), 4);
     let mut elapsed = 0.;
     while elapsed < active + 1. {
@@ -488,7 +495,10 @@ fn resting_with_songs_accounts_for_upkeep_without_changing_the_singer() {
         }
     }
     // The forecast replays upkeep and any song the pool cannot pay.
-    assert!((active - elapsed).abs() < 0.25, "{passive} {active} {elapsed}");
+    assert!(
+        (active - elapsed).abs() < 0.25,
+        "{passive} {active} {elapsed}"
+    );
 }
 
 #[test]
@@ -582,7 +592,9 @@ fn difficulty_scales_mana_in_combat_at_rest_and_while_meditating() {
 #[test]
 fn hard_mode_sitting_refills_mana_in_about_three_minutes_and_fast_from_sixty() {
     let r = rules();
-    let sheet = r.player_sheet("wizard", "human", 20, gear(20), "normal").unwrap();
+    let sheet = r
+        .player_sheet("wizard", "human", 20, gear(20), "normal")
+        .unwrap();
     let mana = Some(Resource::Mana);
     let t = |mode, from, sit| refill_seconds(r, &sheet, mode, mana, from, sit);
     let sit = t(Challenge::Hard, 0., true);
@@ -593,4 +605,73 @@ fn hard_mode_sitting_refills_mana_in_about_three_minutes_and_fast_from_sixty() {
     let hp = |mode, sit| refill_seconds(r, &sheet, mode, None, 0., sit);
     assert!((hp(Challenge::Normal, false) / hp(Challenge::Normal, true) - 1.5).abs() < 0.001);
     assert!(hp(Challenge::Hard, true) > hp(Challenge::Normal, true));
+}
+
+/// Solvane 0.417: an interrupt costs the caster that spell (its cooldown, at
+/// least `cc.interrupt_lockout`), repeated interrupts harden like stuns, and
+/// the rotation can wait for the end of the cast bar.
+#[test]
+fn interrupts_lock_out_the_spell_and_harden_the_caster() {
+    let r = rules();
+    let mut f = Fight::new(r, 13, r.combat.tick);
+    let p = f.add_unit(
+        r.player_sheet("warrior", "human", 20, gear(20), "normal")
+            .unwrap(),
+        Side::Players,
+        0.,
+    );
+    let m = f.add_unit(
+        r.mob_sheet("humanoid_caster", Rank::Standard, 20, "normal")
+            .unwrap(),
+        Side::Mobs,
+        10.,
+    );
+    f.set_unhurt(p, true);
+    f.set_controlled(p, true);
+    f.set_controlled(m, true);
+    f.set_target(p, m);
+    f.set_target(m, p);
+    let late = Condition::TargetCastEndsWithin { s: 0.6 };
+    let ctx = Ctx {
+        spell: false,
+        threat_mult: 1.,
+        depth: 0,
+        periodic: false,
+        auto: false,
+    };
+    let cooldown = r.mobs.families.iter().find(|x| x.id == "humanoid_caster").unwrap()
+        .abilities.iter().find(|a| a.id == "fire_bolt").unwrap().cooldown;
+    for n in 0..4 {
+        f.units[m].ready_at.clear();
+        f.use_ability(m, "fire_bolt", Some(p)).unwrap();
+        assert!(!f.check(p, Some(m), &late), "too early to interrupt");
+        let (_, _, _, all) = f.unit(m).cast_bar(f.t).unwrap();
+        f.t += all - 0.3;
+        assert!(f.check(p, Some(m), &late));
+        f.interrupt(p, m, ctx);
+        if n < r.combat.cc.dr_steps.len() {
+            assert!(!f.unit(m).casting(), "interrupt {n} lands");
+            let left = f.unit(m).cooldown_left("fire_bolt", f.t);
+            assert!((left - cooldown.max(r.combat.cc.interrupt_lockout)).abs() < 1e-3);
+            assert!(f.use_ability(m, "fire_bolt", Some(p)).is_err());
+        } else {
+            assert!(f.unit(m).casting(), "a hardened caster gets the bolt through");
+        }
+        f.t += 1.0;
+    }
+}
+
+#[test]
+fn a_snare_is_renewed_before_it_drops() {
+    let (mut f, p, m) = setup(20);
+    let soon = Condition::TargetLacksSoon {
+        tag: "frozen".into(),
+        s: 3.0,
+    };
+    assert!(f.check(p, Some(m), &soon));
+    let def: StatusDef = serde_json::from_str(r#"{"id": "frozen", "duration": 10}"#).unwrap();
+    f.apply_status(p, m, &def);
+    assert!(!f.check(p, Some(m), &soon));
+    f.t += 7.5;
+    assert!(f.check(p, Some(m), &soon), "under three seconds left");
 }

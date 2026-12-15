@@ -359,6 +359,12 @@ impl StairFlight {
 #[serde(rename_all = "snake_case")]
 pub enum HazardKind {
     ThermalFissure,
+    /// The host staggers these beds and suppresses them when their keeper falls.
+    BlightMist,
+    /// Zero for a disk. A positive inner radius leaves its entire boundary safe.
+    FalseSanctuary {
+        inner_cm: u16,
+    },
     /// Always hazardous unless suppressed by the host's taper interaction.
     PyreAsh,
 }
@@ -416,7 +422,9 @@ pub struct HazardZone {
 impl HazardZone {
     pub fn phase_at(&self, host_time_s: f32) -> HazardPhase {
         match self.kind {
-            HazardKind::ThermalFissure => {
+            HazardKind::ThermalFissure
+            | HazardKind::BlightMist
+            | HazardKind::FalseSanctuary { .. } => {
                 HazardPhase::at(host_time_s, self.period_s, self.warn_frac, self.active_frac)
             }
             HazardKind::PyreAsh => HazardPhase::Active(1.0),
@@ -425,7 +433,14 @@ impl HazardZone {
 
     pub fn contains(&self, feet: [f32; 3]) -> bool {
         let horiz = (feet[0] - self.center[0]).hypot(feet[2] - self.center[2]);
-        horiz <= self.radius_m
+        let clear = match self.kind {
+            HazardKind::FalseSanctuary { inner_cm } if inner_cm != 0 => {
+                horiz <= inner_cm as f32 / 100.
+            }
+            _ => false,
+        };
+        !clear
+            && horiz <= self.radius_m
             && feet[1] >= self.center[1] - 0.8
             && feet[1] <= self.center[1] + self.height_m
     }

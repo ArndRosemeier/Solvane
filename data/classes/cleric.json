@@ -647,7 +647,8 @@
       "ability": "sound_of_force",
       "when": [
         {
-          "if": "target_casting"
+          "if": "target_cast_ends_within",
+          "s": 0.6
         }
       ]
     },

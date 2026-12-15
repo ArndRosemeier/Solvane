@@ -1,23 +1,26 @@
 {
-  "note": "How each bestiary creature looks in the game: its AssetGenerator model (game/assets/creatures/<model>.glb, built by `ag.py generate <model>` in AssetGenerator and copied here), the clip names in that file, and how fast the walk and run clips move (m/s, from AssetGenerator's catalogue) so their feet match the ground. `scale` resizes the model; `hit_at` is the share of the attack clip where the blow lands. `life` names a model's clips for camp life (ai.json camp_life acts: sit, eat, talk, laugh, watch, chant, sleep): it only goes to the spots of a camp where it can do something (the shaman's staff is too tall to sit or lie down with, the pup's arms too short to eat). A model may name its own `clips` (the cistern ooze has no run: it plays its walk faster). Bosses (bestiary `bosses`) are listed by their boss id. A model with a `file` is a licensed animal kept under the repository's assets/ (WildMesh3D in assets/wildmesh3d, see its LICENSE.md); it names its own clips and its standing height (`height_m`). A model with a `glb` is another model's file of game/assets/creatures drawn at its own scale (the bilge ooze is the cistern ooze, smaller). `volumes` draw a body that is mostly medium as Engine effect volumes round its model (game/src/fx_bodies.rs): the grave-wisp's veil and the dust devil's sand column; their model only carries the solid bits and the clips, and `height_m` gives their real height.",
+  "note": "How each bestiary creature looks in the game: its AssetGenerator model (game/assets/creatures/<model>.glb, built by `ag.py generate <model>` in AssetGenerator and copied here), the clip names in that file, and how fast the walk and run clips move (m/s, from AssetGenerator's catalogue) so their feet match the ground. `scale` resizes the model; `hit_at` is the share of the attack clip where the blow lands. `life` names a model's clips for camp life (ai.json camp_life acts: sit, eat, talk, laugh, watch, chant, sleep): it only goes to the spots of a camp where it can do something (the shaman's staff is too tall to sit or lie down with, the pup's arms too short to eat). A model may name its own `clips` (the cistern ooze has no run: it plays its walk faster). Bosses (bestiary `bosses`) are listed by their boss id. A model with a `file` is a licensed animal kept under the repository's assets/ (WildMesh3D in assets/wildmesh3d, see its LICENSE.md); it names its own clips and its standing height (`height_m`). A model with a `glb` is another model's file of game/assets/creatures drawn at its own scale (the bilge ooze is the cistern ooze, smaller). `volumes` draw a body that is mostly medium as Engine effect volumes round its model (game/src/fx_bodies.rs): the grave-wisp's veil and the dust devil's sand column; their model only carries the solid bits and the clips, and `height_m` gives their real height. A model with a `figure` is a body made of its element (the fire, air and water summons: `data/looks/summons.json`, game/src/element_body.rs): its file is never drawn, it only lends its clip timings.",
   "models": {
+    "element_fire": { "figure": "fire", "glb": "creature_grave_wisp", "walk_mps": 1.0, "run_mps": 3.2, "hit_at": 0.4 },
+    "element_air": { "figure": "air", "glb": "creature_grave_wisp", "walk_mps": 1.0, "run_mps": 3.2, "hit_at": 0.4 },
+    "element_water": { "figure": "water", "glb": "creature_grave_wisp", "walk_mps": 1.0, "run_mps": 3.2, "hit_at": 0.4 },
     "creature_earth_elemental": { "walk_mps": 0.918, "run_mps": 3.627, "hit_at": 0.44,
       "volumes": [
         {"look": "smoke", "at": [0, 0.12, 0], "radius": 0.5, "color": [171, 125, 69], "density": 0.24, "flow": [0, 0.29, 0], "detail": 7, "turbulence": 0.9, "erosion": 0.77, "opacity": 0.48}
       ]
     },
-    "creature_water_elemental": { "walk_mps": 1.111, "run_mps": 4.0, "hit_at": 0.4,
+    "creature_meltwater_shade": { "walk_mps": 1.111, "run_mps": 4.0, "hit_at": 0.4,
       "volumes": [
         {"look": "mist", "at": [0, 0.14, 0], "radius": 0.45, "color": [135, 233, 248], "density": 0.62, "heat": 0.35, "flow": [0, 0.48, 0], "detail": 8, "turbulence": 0.93, "erosion": 0.7, "opacity": 0.7}
       ]
     },
-    "creature_air_elemental": { "walk_mps": 1.258, "run_mps": 4.688, "hit_at": 0.375,
+    "creature_vault_gale": { "walk_mps": 1.258, "run_mps": 4.688, "hit_at": 0.375,
       "volumes": [
         {"look": "mist", "bone": "hips", "at": [0, -0.33, 0], "radius": 0.35, "length": 0.9, "taper": 0.62, "color": [192, 214, 255], "density": 0.44, "heat": 0.52, "flow": [0, 1.55, 0], "detail": 8, "turbulence": 0.98, "erosion": 0.75, "opacity": 0.6},
         {"look": "glow", "bone": "crest", "at": [0, 0.06, 0], "radius": 0.19, "color": [180, 200, 255], "density": 0.54, "heat": 1.55, "flow": [0, 0.45, 0]}
       ]
     },
-    "creature_fire_elemental": { "walk_mps": 1.25, "run_mps": 4.647, "hit_at": 0.45,
+    "creature_kiln_spark": { "walk_mps": 1.25, "run_mps": 4.647, "hit_at": 0.45,
       "volumes": [
         {"look": "fire", "bone": "crest", "at": [0, 0.13, 0], "radius": 0.19, "length": 0.32, "taper": 0.44, "color": [255, 135, 36], "density": 1.55, "heat": 3.4, "flow": [0, 1.3, 0], "detail": 8, "turbulence": 0.75, "erosion": 0.62}
       ]
@@ -164,6 +167,63 @@
       ]
     },
     "named-old_greymane": {"walk_mps": 1.2, "run_mps": 6.5, "scale": 1.495, "file": "wildmesh3d/grey-wolf.glb", "height_m": 0.9, "clips": {"idle": "Idle", "walk": "Walk", "run": "Run", "attack": "Attack_BiteForward", "death": "Death_Stand_L01"}, "tint": [145, 132, 124]},
+    "named-abbot_veyn": {
+      "glb": "creature_highland_spirit",
+      "scale": 1.48,
+      "tint": [255, 190, 96],
+      "walk_mps": 0.9,
+      "run_mps": 2.6,
+      "clips": { "idle": "Idle", "walk": "Walk", "run": "Walk", "attack": "Attack", "death": "Death" },
+      "volumes": [
+        { "look": "glow", "bone": "hand.R", "at": [0.0, 0.1, 0.0], "radius": 0.15, "length": 0.22, "taper": 0.18, "color": [255, 176, 44], "density": 0.8, "heat": 2.7, "flow": [0.0, 0.53, 0.0] },
+        { "look": "mist", "bone": "hand.L", "at": [0.0, -0.07, 0.0], "radius": 0.21, "length": 0.55, "taper": 0.63, "color": [77, 255, 222], "density": 0.46, "flow": [0.0, -0.54, 0.0], "opacity": 0.61, "sway": 0.06 }
+      ]
+    },
+    "abbey-hulk": {
+      "glb": "creature_cyclops_brute",
+      "scale": 0.81,
+      "tint": [166, 194, 128],
+      "walk_mps": 1.735,
+      "run_mps": 7.254,
+      "volumes": [
+        { "look": "mist", "at": [0, 1.13, 0], "radius": 0.48, "color": [198, 205, 87], "density": 0.23, "heat": 0.36, "flow": [0.0, 0.33, 0.0], "opacity": 0.34 }
+      ]
+    },
+    "named-blight_swollen_matron": {
+      "glb": "creature_pale_crown_banshee",
+      "scale": 1.43,
+      "tint": [255, 158, 108],
+      "walk_mps": 0.9,
+      "run_mps": 2.6,
+      "clips": { "idle": "Idle", "walk": "Walk", "run": "Walk", "attack": "Attack", "death": "Death" },
+      "volumes": [
+        { "look": "glow", "bone": "chest", "at": [0.0, -0.15, 0.12], "radius": 0.3, "color": [255, 115, 59], "density": 0.45, "heat": 1.35, "flow": [0.0, 0.25, 0.0], "opacity": 0.55 },
+        { "look": "mist", "bone": "chest", "at": [0.0, -0.24, 0.07], "radius": 0.45, "length": 0.32, "taper": 0.65, "color": [166, 188, 89], "density": 0.32, "flow": [0.0, -0.35, 0.0], "opacity": 0.45, "sway": 0.04 }
+      ]
+    },
+    "infirmary-wick": {
+      "glb": "creature_highland_spirit",
+      "scale": 0.91,
+      "tint": [255, 202, 106],
+      "walk_mps": 0.9,
+      "run_mps": 2.6,
+      "clips": { "idle": "Idle", "walk": "Walk", "run": "Walk", "attack": "Attack", "death": "Death" },
+      "volumes": [
+        { "look": "glow", "bone": "hand.R", "at": [0.0, 0.11, 0.0], "radius": 0.075, "length": 0.12, "taper": 0.5, "color": [255, 170, 61], "density": 0.86, "heat": 2.9, "flow": [0.0, 0.4, 0.0] }
+      ]
+    },
+    "named-apothecary_general_corvus": {
+      "glb": "creature_spectral_wraith",
+      "scale": 1.12,
+      "tint": [151, 223, 152],
+      "walk_mps": 0.9,
+      "run_mps": 2.6,
+      "clips": { "idle": "Idle", "walk": "Walk", "run": "Walk", "attack": "Attack", "death": "Death" },
+      "volumes": [
+        { "look": "glow", "bone": "hand.L", "at": [0.0, -0.07, 0.0], "radius": 0.11, "color": [255, 202, 66], "density": 0.85, "heat": 2.4, "flow": [0.0, 0.3, 0.0] },
+        { "look": "smoke", "bone": "hand.L", "at": [0.0, 0.17, 0.0], "radius": 0.11, "length": 0.27, "taper": 1.55, "color": [201, 218, 112], "density": 0.24, "heat": 0.22, "flow": [0.0, 0.56, 0.0], "opacity": 0.55, "sway": 0.04 }
+      ]
+    },
     "named-steward_malrik": {"walk_mps": 0.927, "run_mps": 4.008, "life": {"watch": "Watch"}, "glb": "creature_risen_skeleton_bleached", "scale": 1.36, "tint": [240, 178, 191]},
     "named-lady_isolde": {"walk_mps": 0.9, "run_mps": 2.6, "clips": {"idle": "Idle", "walk": "Walk", "run": "Walk", "attack": "Attack", "death": "Death"}, "glb": "creature_pale_crown_banshee", "scale": 1.32, "tint": [200, 190, 255], "volumes": [{"look": "glow", "at": [0, 1.15, 0], "radius": 0.68, "color": [155, 194, 255], "density": 0.18, "heat": 0.7, "flow": [0, 0.28, 0], "detail": 5, "turbulence": 0.65, "erosion": 0.55, "opacity": 0.32}]},
     "named-baron_aldric_vane": {"walk_mps": 0.91, "run_mps": 3.806, "life": {"watch": "Watch"}, "glb": "creature_risen_skeleton", "scale": 1.56, "tint": [133, 119, 164]},
@@ -195,9 +255,9 @@
   },
   "creatures": {
     "earth_elemental": { "models": ["creature_earth_elemental"] },
-    "fire_elemental": { "models": ["creature_fire_elemental"] },
-    "air_elemental": { "models": ["creature_air_elemental"] },
-    "water_elemental": { "models": ["creature_water_elemental"] },
+    "fire_elemental": { "models": ["element_fire"] },
+    "air_elemental": { "models": ["element_air"] },
+    "water_elemental": { "models": ["element_water"] },
     "bone_servant": { "models": ["creature_risen_skeleton"] },
     "bone_vanguard": { "models": ["creature_risen_skeleton_bleached"] },
     "spirit_wolf": {
@@ -279,6 +339,12 @@
     "ivory_skeleton": { "models": ["creature_risen_skeleton"] },
     "roadside_skeleton": { "models": ["creature_risen_skeleton", "creature_risen_skeleton_bog"] },
     "drain_skeleton": { "models": ["creature_risen_skeleton_bog"] },
+    "abbot_veyn": { "models": ["named-abbot_veyn"] },
+    "blight_hulk": { "models": ["abbey-hulk"] },
+    "blight_swollen_matron": { "models": ["named-blight_swollen_matron"] },
+    "veyn_wick_keeper": { "models": ["infirmary-wick"] },
+    "veyn_candle_snuffer": { "models": ["creature_risen_skeleton_bog"] },
+    "apothecary_general_corvus": { "models": ["named-apothecary_general_corvus"] },
     "steward_malrik": { "models": ["named-steward_malrik"] },
     "lady_isolde": { "models": ["named-lady_isolde"] },
     "haunted_tome": { "models": ["tome-spectre"] },
@@ -312,9 +378,9 @@
     "king_gnawbone": { "models": ["named-king_gnawbone"] },
     "old_mange": { "models": ["named-old_mange"] },
     "oreheart": {"models": ["creature_earth_elemental"]},
-    "kiln_spark": {"models": ["creature_fire_elemental"]},
-    "meltwater_shade": {"models": ["creature_water_elemental"]},
-    "vault_gale": {"models": ["creature_air_elemental"]},
+    "kiln_spark": {"models": ["creature_kiln_spark"]},
+    "meltwater_shade": {"models": ["creature_meltwater_shade"]},
+    "vault_gale": {"models": ["creature_vault_gale"]},
     "burial_guard": {"models": ["creature_risen_skeleton_bog"]},
     "tunnel_weaver": {"models": ["creature_forest_spider"]},
     "web_spinner": {"models": ["starter-spider-hatchling"]},
