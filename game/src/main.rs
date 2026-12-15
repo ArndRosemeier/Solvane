@@ -1969,9 +1969,11 @@ fn prepare_play(
         camps.iter().map(|c| (c.id.clone(), c.at, c.y)).collect();
     // Camps that are places (fire, lean-tos, tents, watch posts): planned on the
     // shaped land here, built in the world once LandLoader finishes.
-    let camp_plans = Arc::new(solvane_game::camps::plans(&camps, |x, z| {
-        continent.height(x, z)
-    }));
+    let camp_plans = Arc::new(solvane_game::camps::plans(
+        &camps,
+        |x, z| continent.height(x, z),
+        |x, z| continent.water_level(x, z),
+    ));
     // Solo and guest hosts store the same supported home for respawns.
     let camp_ground = {
         let towns = map_towns.clone();
