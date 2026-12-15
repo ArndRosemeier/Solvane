@@ -5681,6 +5681,53 @@
       "note": "Named rare (data/world/veridia/rares.json): A scabbed, one-eared cur that leads Valenport's alley packs."
     },
     {
+      "id": "spooltail",
+      "name": "Spooltail",
+      "zone": "cinderwick_the_brass_quays",
+      "place": "Overland, in place of a wharf rat",
+      "level": 5,
+      "rank": "veteran",
+      "family": "beast",
+      "hp": 1.35,
+      "damage": 1.15,
+      "region": "ashen_archipelago",
+      "relic_templates": [
+        "Spooltail’s Lucky Coil"
+      ],
+      "abilities": [],
+      "rotation": [
+        {
+          "ability": "rend"
+        }
+      ],
+      "note": "A wharf rat trails a spool of copper wire. Shipwrights leave small stakes on which coil goes missing next."
+    },
+    {
+      "id": "bell_thief",
+      "name": "The Bell Thief",
+      "zone": "cinderwick_the_brass_quays",
+      "place": "Overland, in place of a cliff harpy",
+      "level": 9,
+      "rank": "veteran",
+      "family": "harpy",
+      "hp": 1.35,
+      "damage": 1.15,
+      "region": "ashen_archipelago",
+      "relic_templates": [
+        "Stolen Net Bell"
+      ],
+      "abilities": [],
+      "rotation": [
+        {
+          "ability": "siren_shriek"
+        },
+        {
+          "ability": "talon_rake"
+        }
+      ],
+      "note": "The bells go missing from nets drying on the rails. Listen for them high in the roosts above Cinderwick."
+    },
+    {
       "id": "kettleback",
       "name": "Kettleback",
       "zone": "cinderwick_the_brass_quays",

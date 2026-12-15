@@ -2629,6 +2629,69 @@
       "note": "Signature of a named rare's drop (rares.json)."
     },
     {
+      "id": "second_winding",
+      "name": "Second Winding",
+      "tradition": "martial",
+      "tags": [
+        "rat"
+      ],
+      "status": {
+        "id": "aspect_second_winding",
+        "toggle": true,
+        "tags": [
+          "aspect"
+        ],
+        "procs": [
+          {
+            "trigger": "on_hit",
+            "chance": 0.15,
+            "icd": 10,
+            "effects": {
+              "heal": {
+                "amount": {
+                  "max_hp_pct": 0.03
+                }
+              }
+            }
+          }
+        ]
+      },
+      "signature": true,
+      "note": "Signature of a named rare's drop (rares.json)."
+    },
+    {
+      "id": "returning_chime",
+      "name": "Returning Chime",
+      "tradition": "ley_arcana",
+      "tags": [
+        "harpy"
+      ],
+      "status": {
+        "id": "aspect_returning_chime",
+        "toggle": true,
+        "tags": [
+          "aspect"
+        ],
+        "procs": [
+          {
+            "trigger": "on_hit",
+            "chance": 0.15,
+            "icd": 10,
+            "effects": {
+              "damage": {
+                "amount": {
+                  "spell": 0.35
+                },
+                "type": "cold"
+              }
+            }
+          }
+        ]
+      },
+      "signature": true,
+      "note": "Signature of a named rare's drop (rares.json)."
+    },
+    {
       "id": "gnawbone_plague_ward",
       "name": "Gnawbone's Plague-Ward",
       "tradition": "divine_grace",
@@ -3698,6 +3761,58 @@
       "pool_tags": [
         "arcana",
         "ward"
+      ]
+    },
+    {
+      "id": "spooltail_ring",
+      "name": "Spooltail’s Lucky Coil",
+      "source": "spooltail",
+      "base": "band",
+      "rarity": "rare",
+      "ilvl": 5,
+      "material": "Copper wire around a brass washer",
+      "locked": [
+        {
+          "stat": "attack_power",
+          "share": 0.5
+        },
+        {
+          "stat": "max_hp",
+          "share": 0.5
+        }
+      ],
+      "signature": "second_winding",
+      "prefixes": 0,
+      "suffixes": 1,
+      "pool_tags": [
+        "martial",
+        "sustain"
+      ]
+    },
+    {
+      "id": "stolen_bell",
+      "name": "Stolen Net Bell",
+      "source": "bell_thief",
+      "base": "amulet",
+      "rarity": "rare",
+      "ilvl": 9,
+      "material": "Sea glass in a silver bell",
+      "locked": [
+        {
+          "stat": "spell_power",
+          "share": 0.5
+        },
+        {
+          "stat": "max_mana",
+          "share": 0.5
+        }
+      ],
+      "signature": "returning_chime",
+      "prefixes": 0,
+      "suffixes": 1,
+      "pool_tags": [
+        "arcane",
+        "sustain"
       ]
     },
     {

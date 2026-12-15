@@ -2,6 +2,18 @@
   "note": "Named rares (world population plan, wave 6): two per alpha region. Each named (a bestiary `bosses` entry with its own loot in loot.json seeded_items) shares a spot with one mob of a planned camp of `recipe` in `region`: the one of creature `stands_in_for` (its placeholder), in the camp whose placeholder level lies closest to two below the named's. Only one of the two is up at a time; each time the placeholder comes back, the named comes instead with ai.json respawn.named.placeholder_chance (game/src/host_named.rs).",
   "rares": [
     {
+      "named": "spooltail",
+      "region": "cinderwick_the_brass_quays",
+      "recipe": "rat_pack",
+      "stands_in_for": "wharf_rat"
+    },
+    {
+      "named": "bell_thief",
+      "region": "cinderwick_the_brass_quays",
+      "recipe": "harpy_roost",
+      "stands_in_for": "cliff_harpy"
+    },
+    {
       "named": "old_greymane",
       "region": "suncoast_downs",
       "recipe": "wolf_pack",
