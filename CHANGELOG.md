@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.464 (2026-12-15)
+
+- The world map now shows Peril for your level, even on uncharted land. Hover over open ground to judge a hunt. A matching line below the outdoor minimap shows the local danger. Switch Peril off in the legend to hide both across characters.
+
 ## 0.463 (2026-12-15)
 
 - The navigation test now checks that the host receives town routes regardless of how the terrain grid is constructed. Gameplay is unchanged.

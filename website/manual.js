@@ -201,7 +201,9 @@ page("party",2,"Companions & co-op","Travelling together","delve","Find a recrui
     ${note("Opening a menu or this guide does not pause a network game. Find shelter first. A local companion party uses the party system too, so plan your party before opening an invite.")}`]
 ]);
 page("travel",2,"Maps & exploration","Beyond the gates","veridia","Read the map, find a nearby hollow and learn when to turn back.",[
-  ["map","Read your map",()=>`<p>Open ${key("map")} or click the minimap. Ink marks public knowledge. Colour fills in as you explore, revealing ground within ${D.sight} m. Uncharted land can hide entire camps.</p>
+  ["map","Read your map",()=>`<p>Open ${key("map")} or click the minimap. Ink marks public knowledge. Walking reveals terrain within ${D.sight} m. Uncharted land can hide entire camps.</p>
+    <p><strong>Peril</strong> shows how tough the country is for your level, even before you visit. Look for blue for a promising hunt and deep wine for overwhelming odds. Hover over open ground to read the warning. A matching line below the minimap shows the peril where you stand.</p>
+    <p>These are estimates for the surface. Patrols wander, and dungeons have dangers of their own. Click <strong>Peril</strong> in the legend to hide or restore the colours. Your choice carries across characters.</p>
     <p>Hover over town tokens for buildings and gold pins for quests. Use the journal ${key("journal")} to review objectives. Open ${key("wonders")} for discoveries. At night, toggle your belt lantern with ${key("lantern")}.</p>
     <p>Brass pointers on the rim lead toward nearby places worth exploring. In mapped interiors the minimap switches to a floor plan. Gold outlines walls, ochre marks open ground and blue marks pools.</p>`],
   ["rings","Hunt near town",()=>`<p>Wandering groups grow tougher away from the starting settlements. Here are the bands used to place them. Patrols can cross these boundaries, so always check your target.</p>

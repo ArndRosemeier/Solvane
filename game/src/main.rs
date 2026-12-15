@@ -1971,6 +1971,11 @@ fn prepare_play(
         .flat_map(|c| c.mobs.iter().map(|m| m.creature.clone()))
         .filter(|c| !humanoid_spec.has(c))
         .collect();
+    // Use the final outdoor plans before the host takes ownership. This
+    // runs in play preparation, never as part of opening or moving the map.
+    let peril = solvane_game::world_map::Peril::survey(
+        &continent, &world_life.field, &camps, rules,
+    );
     let demo_camp = camps.iter().find(|c| c.id == DEMO_CAMP).map(|c| c.at);
     // The in-process host of the guest demo gets the same camps.
     // (With SOLVANE_COOP the demos use the real server and another process.)
@@ -2824,6 +2829,7 @@ fn prepare_play(
         &root().join("../assets"),
         &continent.map.id,
         UiSkin::load(root().join("ui/skin.json"))?,
+        peril,
     )
     .map_err(bad)?;
     // Dungeons and pockets the minimap points to from beyond its rim.
@@ -5707,7 +5713,8 @@ fn prepare_play(
                 host.discover_with_xp(who, &id, &name, xp);
             }
         }
-        map_ui.upload(frame.ui.ctx());
+        let peril_enabled = prefs.borrow().opts.interface.map_peril;
+        map_ui.upload(frame.ui.ctx(), viewer_level, peril_enabled);
         if let Some(z) = map_shot.as_deref().filter(|_| !map_ui.open) {
             map_ui.set_open(true, now, [feet.x, feet.z]);
             map_ui.zoom_to(z.parse().unwrap_or(1.0));
@@ -5924,6 +5931,9 @@ fn prepare_play(
             };
             if map_ui.open {
                 map_ui.screen(frame, &charting, &mv);
+                if map_ui.peril_enabled != peril_enabled {
+                    prefs.borrow_mut().set_map_peril(map_ui.peril_enabled);
+                }
                 if map_shot.is_some() && now > 0.5 {
                     world.check("the world map shows its land", map_ui.tiles_shown() > 0);
                 }

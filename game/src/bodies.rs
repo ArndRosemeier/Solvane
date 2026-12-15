@@ -1056,33 +1056,52 @@ pub fn model_extent(model: &AnimatedModel) -> (f32, f32) {
     (d.y.max(0.5), (d.x.max(d.z) * 0.5).max(0.1))
 }
 
-/// One relative difficulty colour for both world labels and the target HUD.
-/// Construct only via Con::between, using the current observer's level.
+/// The same combat comparison drives world labels, target HUD and map peril.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Con([u8; 3]);
+pub enum Con {
+    Grey,
+    Green,
+    LightBlue,
+    DarkBlue,
+    White,
+    Yellow,
+    Orange,
+    Red,
+}
 
 impl Con {
     pub fn between(rules: &solvane_rules::Rules, observer: u32, target: u32) -> Self {
-        let row = rules.delta_row(target as i32 - observer as i32);
-        Self(match row.con.as_str() {
-            "grey" => [164, 170, 179],
-            "green" => [72, 228, 99],
-            "light_blue" => [91, 225, 255],
-            "dark_blue" | "blue" => [83, 132, 255],
-            "white" => [255, 255, 255],
-            "yellow" => [255, 230, 57],
-            "orange" => [255, 144, 45],
-            "red" => [255, 68, 61],
-            _ => [255, 255, 255],
-        })
+        Self::from_row(rules.delta_row(target as i32 - observer as i32))
+    }
+
+    pub(crate) fn from_row(row: &solvane_rules::data::DeltaRow) -> Self {
+        match row.con.as_str() {
+            "grey" => Self::Grey,
+            "green" => Self::Green,
+            "light_blue" => Self::LightBlue,
+            "dark_blue" | "blue" => Self::DarkBlue,
+            "yellow" => Self::Yellow,
+            "orange" => Self::Orange,
+            "red" => Self::Red,
+            _ => Self::White,
+        }
     }
 
     pub fn srgb(self) -> [u8; 3] {
-        self.0
+        match self {
+            Self::Grey => [164, 170, 179],
+            Self::Green => [72, 228, 99],
+            Self::LightBlue => [91, 225, 255],
+            Self::DarkBlue => [83, 132, 255],
+            Self::White => [255, 255, 255],
+            Self::Yellow => [255, 230, 57],
+            Self::Orange => [255, 144, 45],
+            Self::Red => [255, 68, 61],
+        }
     }
 
     pub fn color(self) -> Color {
-        let [r, g, b] = self.0;
+        let [r, g, b] = self.srgb();
         rgb(r, g, b)
     }
 }

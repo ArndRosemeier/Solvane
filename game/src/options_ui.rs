@@ -537,6 +537,11 @@ impl Prefs {
         self.save();
     }
 
+    pub fn set_map_peril(&mut self, enabled: bool) {
+        self.opts.interface.map_peril = enabled;
+        self.save();
+    }
+
     fn save(&mut self) {
         if let Some(p) = &self.path {
             self.problem = self

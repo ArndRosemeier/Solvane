@@ -4,6 +4,19 @@ The map starts as what every citizen of Veridia knows, drawn in ink on vellum, a
 in colour wherever the player has walked. Press **M** for the world map; the minimap sits in
 the top right corner while playing (click it to open the map, + and − zoom it).
 
+## Peril
+
+The atlas starts with a faint wash that compares outdoor threats to the viewing hero's
+level. It covers unvisited ground. Hover over the land for a qualitative reading. The
+line under the outdoor minimap plaque uses the same scale. The legend switch controls
+both and is remembered in the profile. Peril never changes a chart or reveals a pin.
+
+During world preparation, `world_map::Peril` samples the population level field and the
+planned outdoor encounters. Tough camps and patrols raise the estimate over a broad
+area. Temporary kills, rare substitutes, town guards and underground encounters do
+not drive it. The map worker colours one low-resolution sheet from the combat comparison
+table when needed. Panning, zooming and new discoveries reuse it.
+
 ## Inside
 
 The dial switches from the atlas to a local floor plan in carved dungeons and rooms with

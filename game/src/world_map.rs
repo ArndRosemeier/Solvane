@@ -243,8 +243,14 @@ impl Charting {
 
 mod interior;
 pub use interior::Floor;
+mod peril;
+pub use peril::Peril;
 
 enum Job {
+    Peril {
+        survey: Arc<Peril>,
+        viewer: u32,
+    },
     Interior {
         floor: Floor,
         centre: [f32; 2],
@@ -266,6 +272,10 @@ enum Job {
 
 /// A finished picture from the art thread.
 pub enum Done {
+    Peril {
+        img: egui::ColorImage,
+        viewer: u32,
+    },
     Interior {
         floor: Floor,
         centre: [f32; 2],
@@ -321,6 +331,10 @@ impl MapArt {
             while let Ok(job) = rx.recv() {
                 // Only the newest window matters: skip the stale ones.
                 let out = match job {
+                    Job::Peril { survey, viewer } => Done::Peril {
+                        img: survey.paint(viewer),
+                        viewer,
+                    },
                     Job::Interior { floor, centre } => Done::Interior {
                         img: floor.paint(centre),
                         floor,
@@ -703,6 +717,12 @@ struct Shown {
 /// The map screen and the minimap.
 pub struct MapUi {
     pub art: MapArt,
+    survey: Arc<Peril>,
+    viewer: u32,
+    pub peril_enabled: bool,
+    peril_pending: bool,
+    wash: Option<(u32, egui::TextureHandle)>,
+    ramp: Option<egui::TextureHandle>,
     pub open: bool,
     /// The key that opens it, as its title names it (follows Settings).
     pub key: String,
@@ -734,10 +754,16 @@ pub struct MapUi {
 }
 
 impl MapUi {
-    pub fn new(assets: &Path, world: &str, skin: UiSkin) -> Result<MapUi, String> {
+    pub fn new(assets: &Path, world: &str, skin: UiSkin, survey: Peril) -> Result<MapUi, String> {
         let art = MapArt::start(atlas::atlas_dir(assets, world))?;
         let b = art.meta.bounds;
         Ok(MapUi {
+            survey: Arc::new(survey),
+            viewer: 1,
+            peril_enabled: true,
+            peril_pending: false,
+            wash: None,
+            ramp: None,
             art,
             open: false,
             key: crate::top_bar::key_name(crate::options::Action::Map.default_key()),
@@ -805,7 +831,31 @@ impl MapUi {
 
     /// Takes the art thread's finished pictures and uploads a few (call
     /// once a frame, before drawing).
-    pub fn upload(&mut self, ctx: &egui::Context) {
+    pub fn upload(&mut self, ctx: &egui::Context, viewer: u32, enabled: bool) {
+        self.viewer = viewer;
+        self.peril_enabled = enabled;
+        if self.ramp.is_none() {
+            let pixels = peril::KEY
+                .iter()
+                .map(|&(_, [r, g, b], _)| egui::Color32::from_rgb(r, g, b))
+                .collect();
+            let img = egui::ColorImage::new([1, peril::KEY.len()], pixels);
+            self.ramp = Some(ctx.load_texture("peril legend", img, egui::TextureOptions::LINEAR));
+        }
+        if self.open
+            && enabled
+            && !self.peril_pending
+            && self.wash.as_ref().is_none_or(|(level, _)| *level != viewer)
+        {
+            self.peril_pending = self
+                .art
+                .jobs
+                .send(Job::Peril {
+                    survey: self.survey.clone(),
+                    viewer: self.viewer,
+                })
+                .is_ok();
+        }
         self.pending.extend(self.art.finished());
         // At most two pictures a frame (a 1 MB copy each).
         for _ in 0..2 {
@@ -813,6 +863,19 @@ impl MapUi {
                 break;
             };
             match d {
+                Done::Peril { img, viewer } => {
+                    self.peril_pending = false;
+                    if viewer == self.viewer {
+                        let tex = match self.wash.take() {
+                            Some((_, mut tex)) => {
+                                tex.set(img, egui::TextureOptions::LINEAR);
+                                tex
+                            }
+                            None => ctx.load_texture("peril", img, egui::TextureOptions::LINEAR),
+                        };
+                        self.wash = Some((viewer, tex));
+                    }
+                }
                 Done::Interior { floor, centre, img } => {
                     self.indoor_pending = false;
                     let tex = match self.indoor.take() {
@@ -1135,11 +1198,45 @@ impl MapUi {
         let name = v.site.unwrap_or(v.region);
         let (h, mi) = (v.hour.floor() as u32 % 24, ((v.hour.fract()) * 60.0) as u32);
         let clock = format!("Day {} · {} · {h:02}:{mi:02}", v.day, part_of_day(v.hour));
-        let content = ui.text_width(name, "name").max(ui.text_width(&clock, "small"));
+        let content = ui
+            .text_width(name, "name")
+            .max(ui.text_width(&clock, "small"));
         let plaque = location_plaque(c + vec2(0., r + 40.), w, content);
         ui.glass_panel(plaque, [6.0; 4]);
-        ui.label(plaque.center() + vec2(0., -8.), Align2::CENTER_CENTER, name, "name");
-        ui.label(plaque.center() + vec2(0., 11.), Align2::CENTER_CENTER, &clock, "small");
+        ui.label(
+            plaque.center() + vec2(0., -8.),
+            Align2::CENTER_CENTER,
+            name,
+            "name",
+        );
+        ui.label(
+            plaque.center() + vec2(0., 11.),
+            Align2::CENTER_CENTER,
+            &clock,
+            "small",
+        );
+        if floor.is_none() && self.peril_enabled {
+            if let (Some(ramp), Some((_, value))) =
+                (&self.ramp, self.survey.read(v.me, self.viewer))
+            {
+                let t = (value + 0.5) / peril::KEY.len() as f32;
+                let mark =
+                    Rect::from_center_size(plaque.center_bottom() - vec2(0., 2.), vec2(88., 3.));
+                ui.texture(
+                    mark,
+                    ramp.id(),
+                    Rect::from_min_max(pos2(0., t), pos2(1., t)),
+                    None,
+                    0.92,
+                );
+                if ui.pointer().is_some_and(|p| plaque.contains(p)) {
+                    tip = Some((
+                        plaque.left_center(),
+                        format!("Peril · {}", peril::KEY[value.round() as usize].0),
+                    ));
+                }
+            }
+        }
         if let Some((p, name)) = tip {
             let lines: [(&str, &str); 0] = [];
             ui.tooltip(
@@ -1159,6 +1256,136 @@ impl MapUi {
         let _ = charting;
     }
 
+    fn legend(&mut self, ui: &engine::ui_skin::SkinUi, lg: Rect) {
+        let legend = ui.book("worldmap-legend", lg, false);
+        ui.label(
+            pos2(lg.center().x, lg.min.y + 30.0),
+            Align2::CENTER_CENTER,
+            "Legend",
+            "ink_label",
+        );
+        let rows: [(&str, &str); 8] = [
+            ("img/map/capital.webp", "City"),
+            ("img/map/town.webp", "Town"),
+            ("img/map/village.webp", "Village"),
+            ("img/map/dungeon.webp", "Dungeon"),
+            ("img/map/way_spire.webp", "Way-Spire"),
+            ("img/map/star_circle.webp", "Star-Circle"),
+            ("img/map/landmark.webp", "Landmark"),
+            ("", "You"),
+        ];
+        for (k, (img, name)) in rows.iter().enumerate() {
+            let y = lg.min.y + 66.0 + k as f32 * 35.0;
+            let at = pos2(lg.min.x + 46.0, y);
+            if img.is_empty() {
+                ui.map_pin(at, MapPin::You(0.0), 1.0);
+            } else {
+                ui.picture(
+                    Rect::from_center_size(at + vec2(0.0, -2.0), vec2(34.0, 34.0)),
+                    img,
+                    1.0,
+                );
+            }
+            ui.label(
+                pos2(lg.min.x + 84.0, y),
+                Align2::LEFT_CENTER,
+                name,
+                "ink_minor",
+            );
+        }
+        // Who stands in the towns, by what they do.
+        let top = lg.min.y + 66.0 + rows.len() as f32 * 35.0;
+        ui.label(
+            pos2(lg.center().x, top),
+            Align2::CENTER_CENTER,
+            "People",
+            "ink_label",
+        );
+        for (k, role) in Role::ALL.iter().enumerate() {
+            let y = top + 34.0 + k as f32 * 29.0;
+            let at = pos2(lg.min.x + 46.0, y);
+            person_pin(ui, at, *role, 28.0, 1.0);
+            let name = match role {
+                Role::Quest => "Quest giver",
+                Role::Merchant => "Merchant",
+                Role::Trainer => "Guild master",
+                Role::Banker => "Banker",
+                Role::Innkeeper => "Innkeeper",
+                Role::GraveKeeper => "Grave keeper",
+            };
+            ui.label(
+                pos2(lg.min.x + 84.0, y),
+                Align2::LEFT_CENTER,
+                name,
+                "ink_minor",
+            );
+        }
+        let mid = lg.center().x;
+        let y = lg.top() + 550.;
+        ui.ink_rule(
+            &legend,
+            pos2(lg.left() + 22., y),
+            pos2(lg.right() - 22., y),
+            0.,
+        );
+        let toggle = ui.button(
+            "map-peril",
+            Rect::from_center_size(pos2(mid, y + 30.), vec2(188., 36.)),
+            if self.peril_enabled {
+                "Peril · On"
+            } else {
+                "Peril · Off"
+            },
+            if self.peril_enabled {
+                engine::ui_skin::ButtonKind::Primary
+            } else {
+                engine::ui_skin::ButtonKind::Normal
+            },
+            true,
+        );
+        if toggle.clicked {
+            self.peril_enabled = !self.peril_enabled;
+        }
+        if toggle.hovered {
+            ui.tooltip(
+                "map-peril-help",
+                pos2(lg.left() - 268., y),
+                &engine::ui_skin::Tooltip {
+                    title: "Peril",
+                    title_color: None,
+                    lines: &[
+                        ("Show or hide danger for your level, even in uncharted lands.", "tip"),
+                        ("Hover over open ground to judge a hunt. Dungeons have their own dangers.", "quiet"),
+                    ],
+                    width: 260.,
+                },
+            );
+        }
+        if let Some(ramp) = &self.ramp {
+            let key = Rect::from_min_size(pos2(lg.left() + 38., y + 59.), vec2(13., 147.));
+            ui.texture(
+                key,
+                ramp.id(),
+                Rect::from_min_max(pos2(0., 0.), pos2(1., 1.)),
+                None,
+                if self.peril_enabled { 0.92 } else { 0.32 },
+            );
+            for (i, (name, _, _)) in peril::KEY.iter().enumerate() {
+                let at = pos2(
+                    key.right() + 14.,
+                    key.top() + (i as f32 + 0.5) * key.height() / peril::KEY.len() as f32,
+                );
+                ui.label_faded(
+                    at,
+                    Align2::LEFT_CENTER,
+                    name,
+                    "ink_minor",
+                    if self.peril_enabled { 1. } else { 0.5 },
+                );
+            }
+        }
+    }
+
     /// The map screen. Returns true while it is open.
     pub fn screen(&mut self, frame: &Frame, charting: &Charting, v: &MapView) -> bool {
         if !self.open {
@@ -1174,11 +1401,11 @@ impl MapUi {
         );
         // The page has the map's shape; the legend stands to its right.
         let aspect = (b[2] - b[0]) / (b[3] - b[1]);
-        let ph = 780.0;
+        let legend_w = 238.0;
+        let ph = 780.0_f32.min((size.x - legend_w - 66.).max(1.) / aspect);
         let pw = ph * aspect;
-        let legend_w = 230.0;
         let left = (size.x - (pw + 34.0 + legend_w)) * 0.5;
-        let page = Rect::from_min_size(pos2(left, 66.0), vec2(pw, ph));
+        let page = Rect::from_min_size(pos2(left, 66.0 + (780. - ph) * 0.5), vec2(pw, ph));
         let book = ui.book("worldmap", page, false);
         let vp = page.shrink(4.0);
         // The view: whole map at zoom 1, up to 6x.
@@ -1260,6 +1487,24 @@ impl MapUi {
                         ui.texture(r, s.tex.id(), uv, Some(vp), 1.0);
                     }
                 }
+            }
+        }
+        // One translucent sheet under all live ink. Its coordinates are
+        // independent of tile LOD, discovery and the pan/zoom cache.
+        if self.peril_enabled {
+            if let Some((_, tex)) = self
+                .wash
+                .as_ref()
+                .filter(|(level, _)| *level == self.viewer)
+            {
+                let extent = Rect::from_min_max(to_ui([b[0], b[1]]), to_ui([b[2], b[3]]));
+                ui.texture(
+                    extent,
+                    tex.id(),
+                    Rect::from_min_max(pos2(0., 0.), pos2(1., 1.)),
+                    Some(vp),
+                    1.,
+                );
             }
         }
         ui.page_edges(page, 1.0);
@@ -1434,77 +1679,15 @@ impl MapUi {
         ui.label(
             page.min + vec2(36.0, 76.0),
             Align2::LEFT_CENTER,
-            "Inked as you walk; the rest is what every citizen knows.",
+            if self.peril_enabled {
+                "Hover to judge the peril."
+            } else {
+                "Charted as you explore."
+            },
             "ink_sub",
         );
-        // The legend: a glass pane right of the page.
-        let lg = Rect::from_min_size(
-            pos2(page.max.x + 34.0, page.min.y + 40.0),
-            vec2(legend_w, 720.0),
-        );
-        ui.book("worldmap-legend", lg, false);
-        ui.label(
-            pos2(lg.center().x, lg.min.y + 30.0),
-            Align2::CENTER_CENTER,
-            "Legend",
-            "ink_label",
-        );
-        let rows: [(&str, &str); 8] = [
-            ("img/map/capital.webp", "City"),
-            ("img/map/town.webp", "Town"),
-            ("img/map/village.webp", "Village"),
-            ("img/map/dungeon.webp", "Dungeon"),
-            ("img/map/way_spire.webp", "Way-Spire"),
-            ("img/map/star_circle.webp", "Star-Circle"),
-            ("img/map/landmark.webp", "Landmark"),
-            ("", "You"),
-        ];
-        for (k, (img, name)) in rows.iter().enumerate() {
-            let y = lg.min.y + 74.0 + k as f32 * 48.0;
-            let at = pos2(lg.min.x + 46.0, y);
-            if img.is_empty() {
-                ui.map_pin(at, MapPin::You(0.0), 1.0);
-            } else {
-                ui.picture(
-                    Rect::from_center_size(at + vec2(0.0, -2.0), vec2(40.0, 40.0)),
-                    img,
-                    1.0,
-                );
-            }
-            ui.label(
-                pos2(lg.min.x + 84.0, y),
-                Align2::LEFT_CENTER,
-                name,
-                "ink_minor",
-            );
-        }
-        // Who stands in the towns, by what they do.
-        let top = lg.min.y + 74.0 + rows.len() as f32 * 48.0 - 12.0;
-        ui.label(
-            pos2(lg.center().x, top),
-            Align2::CENTER_CENTER,
-            "People",
-            "ink_label",
-        );
-        for (k, role) in Role::ALL.iter().enumerate() {
-            let y = top + 38.0 + k as f32 * 36.0;
-            let at = pos2(lg.min.x + 46.0, y);
-            person_pin(&ui, at, *role, 28.0, 1.0);
-            let name = match role {
-                Role::Quest => "Quest giver",
-                Role::Merchant => "Merchant",
-                Role::Trainer => "Guild master",
-                Role::Banker => "Banker",
-                Role::Innkeeper => "Innkeeper",
-                Role::GraveKeeper => "Grave keeper",
-            };
-            ui.label(
-                pos2(lg.min.x + 84.0, y),
-                Align2::LEFT_CENTER,
-                name,
-                "ink_minor",
-            );
-        }
+        let lg = Rect::from_min_size(pos2(page.max.x + 34.0, 66.0), vec2(legend_w, 780.0));
+        self.legend(&ui, lg);
         // The compass: the minimap's brass ring, north up.
         ui.compass_rose("worldmap-compass", compass_at, 44.0, 0.0);
         // The scale: two steps of a round length that keeps the bar near 220 px.
@@ -1542,6 +1725,30 @@ impl MapUi {
                 bar + vec2(k as f32 * px, 5.0),
                 0.0,
             );
+        }
+        if self.peril_enabled && hovered.is_none() && use_tip.is_none() && !pan.pressed {
+            if let Some(p) = hover.filter(|p| !compass.contains(*p)) {
+                if let Some((region, value)) =
+                    self.survey.read(self.to_map(p, vp, fit), self.viewer)
+                {
+                    let (rating, _, hint) = peril::KEY[value.round() as usize];
+                    let title = charting
+                        .regions
+                        .get(region)
+                        .filter(|(id, _, _)| charting.know.knows_region(id))
+                        .map_or("Peril", |(_, name, _)| name.as_str());
+                    ui.tooltip(
+                        "map-peril-tip",
+                        p + vec2(16., 12.),
+                        &engine::ui_skin::Tooltip {
+                            title,
+                            title_color: None,
+                            lines: &[(rating, "tip"), (hint, "quiet")],
+                            width: 256.,
+                        },
+                    );
+                }
+            }
         }
         if let (None, Some((p, name))) = (hovered, &use_tip) {
             let lines: [(&str, &str); 0] = [];
@@ -1740,7 +1947,6 @@ mod tests {
         }
     }
 }
-
 
 /// Keep short names centred below the compass. Long names expand to the left
 /// once the plaque reaches the right inset.

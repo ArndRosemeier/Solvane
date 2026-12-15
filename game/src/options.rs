@@ -119,6 +119,8 @@ pub struct Interface {
     pub show_fps: bool,
     /// Master switch for automatic guide prompts across this profile.
     pub onboarding_tips: bool,
+    /// Relative danger on the atlas and the outdoor location plaque.
+    pub map_peril: bool,
 }
 
 impl Default for Graphics {
@@ -165,6 +167,7 @@ impl Default for Interface {
             combat_numbers: true,
             show_fps: false,
             onboarding_tips: true,
+            map_peril: true,
         }
     }
 }
@@ -571,10 +574,12 @@ mod tests {
     use super::*;
 
     #[test]
-    fn onboarding_defaults_on_for_existing_profiles_and_persists_off() {
+    fn interface_guidance_defaults_on_for_existing_profiles_and_persists_off() {
         let mut o: Options = serde_json::from_str(r#"{"interface":{"show_fps":true}}"#).unwrap();
         assert!(o.interface.onboarding_tips);
         o.interface.onboarding_tips = false;
+        assert!(o.interface.map_peril);
+        o.interface.map_peril = false;
         let saved = serde_json::to_string(&o).unwrap();
         assert_eq!(serde_json::from_str::<Options>(&saved).unwrap(), o);
     }
