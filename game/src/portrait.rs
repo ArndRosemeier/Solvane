@@ -266,16 +266,23 @@ fn fold_scalp(model: &mut AnimatedModel) {
     let Some(j) = model.meshes.iter().position(|m| m.material == "head") else {
         return;
     };
-    let Some(shade) = cap.colors.first().map(|c| c.truncate()) else {
+    // Exported caps can share their attributes with thousands of unrelated
+    // card vertices. Only referenced roots may participate in the fit.
+    let mut roots = cap.indices.clone();
+    roots.sort_unstable();
+    roots.dedup();
+    let Some(&first) = roots.first() else {
+        return;
+    };
+    let Some(shade) = cap.colors.get(first as usize).map(|c| c.truncate()) else {
         return;
     };
     let Some(coverage) = actors_core::portrait::scalp_coverage(
         model.meshes[j].positions.iter().map(|p| p.to_array()),
-        cap.positions
-            .iter()
-            .zip(&cap.normals)
-            .zip(&cap.uvs)
-            .map(|((p, n), uv)| (p.to_array(), n.to_array(), uv[0])),
+        roots.into_iter().map(|index| {
+            let k = index as usize;
+            (cap.positions[k].to_array(), cap.normals[k].to_array(), cap.uvs[k][0])
+        }),
     ) else {
         return;
     };
@@ -371,15 +378,16 @@ pub fn personalise(
                     }
                 }
             }
-            "hair" | "beard" | "beard_cards" | "mustache" => {
+            "hair" | "hair_core" | "beard" | "beard_cards" | "mustache" => {
                 mesh.maps.look.strands = 0.68;
                 let has_orm = mesh.maps.orm.is_some();
                 if !has_orm {
                     mesh.maps.roughness = 0.69;
                 }
-                let is_sculpted_core = mesh.material == "beard" && has_orm;
+                // Preserve the authored core/fringe boundary on clump atlases.
+                let authored = matches!(mesh.material.as_str(), "hair_core" | "hair" | "beard") && has_orm;
                 let is_cards = mesh.material == "hair" || mesh.material == "beard_cards";
-                let alpha_boost = if is_sculpted_core {
+                let alpha_boost = if authored {
                     1.0
                 } else if is_cards {
                     1.30
@@ -493,13 +501,19 @@ mod tests {
             height: 1,
             rgba: vec![255, 255, 255, 255].into(),
         });
-        let scalp = make_mesh(
+        let mut scalp = make_mesh(
             "scalp",
             Vec3::new(0.0, 1.7004, 0.0),
             Vec3::Y,
             [1.0, 0.5],
             Vec4::new(0.0, 0.0, 0.0, 1.0),
         );
+        // A floating, differently coloured card shares the same attributes.
+        scalp.positions.insert(0, Vec3::new(0.0, 1.74, 0.0));
+        scalp.normals.insert(0, Vec3::Z);
+        scalp.uvs.insert(0, [0.5, 0.5]);
+        scalp.colors.insert(0, Vec4::ONE);
+        scalp.indices = vec![1, 1, 1];
         let eye_l = make_mesh("eyeL", Vec3::new(-0.03, 1.65, 0.08), Vec3::Z, [0.5, 0.5], Vec4::ONE);
         let eye_r = make_mesh("eyeR", Vec3::new(0.03, 1.65, 0.08), Vec3::Z, [0.5, 0.5], Vec4::ONE);
         let mut hair_orm = make_mesh("hair", Vec3::new(0.0, 1.72, 0.0), Vec3::Y, [0.5, 0.5], Vec4::ONE);
@@ -546,5 +560,48 @@ mod tests {
         assert!((hairs[0].maps.look.strands - 0.68).abs() < 1e-6);
         assert!((hairs[0].maps.roughness - 1.0).abs() < 1e-6, "ORM roughness factor must be preserved");
         assert!((hairs[1].maps.roughness - 0.69).abs() < 1e-6, "fallback roughness must stay 0.69");
+    }
+
+    #[test]
+    #[ignore = "slow: load every exported hair piece and its base through Engine"]
+    fn all_hair_caps_fold_and_keep_opaque_cores() {
+        use crate::character::{load_model, Base};
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+        let mut count = 0;
+        let mut styles = std::collections::BTreeSet::new();
+        for (name, base) in Base::all(root).unwrap() {
+            for id in base.look.default.get("hair").into_iter().chain(base.portrait.hair.values()) {
+                assert!(!id.contains("Afro"), "{name} defaults to {id}");
+            }
+            let model = base.crowd_model().unwrap();
+            let head = model.meshes.iter().find(|m| m.material == "head").unwrap();
+            for hair in base.pieces("hair").filter(|h| h.id.starts_with("Hair_")) {
+                let mut piece = load_model(base.dir.join(&hair.file), &base.dir).unwrap();
+                let label = format!("{name}/{}", hair.id);
+                assert!(piece.meshes.iter().any(|m| m.material == "scalp"), "{label}");
+                piece.meshes.push(head.clone());
+                fold_scalp(&mut piece);
+                assert!(!piece.meshes.iter().any(|m| m.material == "scalp"), "{label}");
+                for material in ["hair", "hair_core"] {
+                    let mesh = piece.meshes.iter().find(|m| m.material == material)
+                        .unwrap_or_else(|| panic!("{label} missing {material}"));
+                    assert!(!mesh.indices.is_empty(), "{label}");
+                    let map = mesh.albedo.as_ref().unwrap();
+                    assert!(map.width <= 512 && map.height <= 512, "{label}");
+                    let solid = map.rgba.chunks_exact(4).filter(|p| p[3] == 255).count();
+                    let pixels = map.rgba.len() / 4;
+                    assert!(solid * 100 >= 65 * pixels, "{label}");
+                    assert_eq!(solid == pixels, material == "hair_core", "{label}");
+                    let normal = mesh.maps.normal.as_ref().unwrap();
+                    let orm = mesh.maps.orm.as_ref().unwrap();
+                    assert_eq!((normal.width, normal.height), (512, 512), "{label}");
+                    assert_eq!((orm.width, orm.height), (256, 256), "{label}");
+                }
+                count += 1;
+                styles.insert(hair.id.clone());
+            }
+        }
+        eprintln!("{count} hair pieces, {} styles", styles.len());
+        assert!(count >= 104 && styles.len() >= 27);
     }
 }

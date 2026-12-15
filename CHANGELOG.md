@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.450 (2026-12-15)
+
+- All 27 hairstyles now have fitted, solid roots and locks under finer strands. Engine 0.342 blends the soft edges while keeping dense hair opaque. Hair follows face changes and tucks under closed helmets and hoods.
+- New human characters, Bram and Nessa start with straight or swept hair. Both Afro styles remain available in the character editor.
+
 ## 0.449 (2026-12-15)
 
 - Weir-Sluice Cistern: the inner door is worked by a sluice-gate lever on the wall of the shrine room, and now says so ("Opened by the sluice-gate lever") instead of asking for a key. The old brass "key" on the altar looked like a lever anyway. Pulling it tells the party it was pulled.

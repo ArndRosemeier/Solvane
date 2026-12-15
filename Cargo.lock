@@ -829,8 +829,8 @@ dependencies = [
 
 [[package]]
 name = "engine"
-version = "0.341.0"
-source = "git+https://github.com/ArndRosemeier/Engine?rev=097353f367e6034eb780636fec479a34902550b5#097353f367e6034eb780636fec479a34902550b5"
+version = "0.342.0"
+source = "git+https://github.com/ArndRosemeier/Engine?rev=fb191dedd357d3a536b33be3cd1c0ef9571db0d8#fb191dedd357d3a536b33be3cd1c0ef9571db0d8"
 dependencies = [
  "ash",
  "bytemuck",
@@ -1243,6 +1243,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "fdf242682df893b86f33a73828fb09ca4b2d3bb6cc95249707fc684d27484b91"
 dependencies = [
  "bitflags 2.13.2",
+]
+
+[[package]]
+name = "hair_showroom"
+version = "0.1.0"
+dependencies = [
+ "engine",
+ "solvane_game",
+ "solvane_rules",
 ]
 
 [[package]]
@@ -3996,7 +4005,7 @@ checksum = "a28ac98ddc8b9274cb41bb4d9d4d5c425b6020c50c46f25559911905610b4a88"
 [[package]]
 name = "wgpu"
 version = "25.0.2"
-source = "git+https://github.com/ArndRosemeier/Engine?rev=097353f367e6034eb780636fec479a34902550b5#097353f367e6034eb780636fec479a34902550b5"
+source = "git+https://github.com/ArndRosemeier/Engine?rev=fb191dedd357d3a536b33be3cd1c0ef9571db0d8#fb191dedd357d3a536b33be3cd1c0ef9571db0d8"
 dependencies = [
  "arrayvec",
  "bitflags 2.13.2",
@@ -4023,7 +4032,7 @@ dependencies = [
 [[package]]
 name = "wgpu-core"
 version = "25.0.2"
-source = "git+https://github.com/ArndRosemeier/Engine?rev=097353f367e6034eb780636fec479a34902550b5#097353f367e6034eb780636fec479a34902550b5"
+source = "git+https://github.com/ArndRosemeier/Engine?rev=fb191dedd357d3a536b33be3cd1c0ef9571db0d8#fb191dedd357d3a536b33be3cd1c0ef9571db0d8"
 dependencies = [
  "arrayvec",
  "bit-set",
