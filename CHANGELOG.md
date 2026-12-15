@@ -2,6 +2,18 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.434 (2026-12-15)
+
+- Hanging-Tree Crossroads looks like a camp in a bog now (#464): its trodden ground is churned to wet mud (`CampPlan::mud`, painted through `CampGrounds::wear`), beds of reeds and cattails stand on sodden mud in clumps beyond its stakes (`CampGrounds::bed`, streamed with the land), a weathered marsh boardwalk (new AssetGenerator model `prop_boardwalk`) leads from the road to its fire, and the hanging oak is green with moss and lichen. Other camps are unchanged (their mud share is 0). Shot and what is still open: calibration/villages/hanging_tree.
+
+## 0.433 (2026-12-15)
+
+- The magician’s fire elemental lashes out with a curling whip of flame. Air winds up and sends a spinning gust and lightning down one arm. Water draws back, rises and crashes forward in a single wave. Each strike reaches full extension on the combat hit. The summons now move smoothly between host ticks and their spray, sparks and dust scale with the caster as the pet grows.
+
+## 0.432 (2026-12-15)
+
+- The augment book (K) shows its close button (X, top right) again: it was drawn under the full-screen backdrop and hidden. Escape still closes it too.
+
 ## 0.431 (2026-12-15)
 
 - The magician's fire, air and water elementals are now bodies of their element, not rigged statues with walk clips: fire is roaring flame with a dark face, burning eyes, tongues licking up and burning ground under it; water is clear aqua with a curling wave crest, streams pouring off its arms and a churning white pool; wind is a twisted funnel of wind streaks, whirling leaves and dust and lightning in its chest. Their motion is code (springs chasing noise at unrelated rates), so no loop ever shows. Every summon, earth too, grows with its caster's level, about twice the size at 50 (`data/looks/summons.json`). The old elemental models live on as plain mobs: kiln spark, meltwater shade and vault gale. Calibration scene `calibration/elementals` with paint-over targets (#480).

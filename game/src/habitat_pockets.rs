@@ -61,6 +61,7 @@ pub const HABITAT_PROP_FILES: &[(&str, &str)] = &[
     ("stake_palisade", "camps/prop_stake_palisade.glb"),
     ("signpost", "camps/prop_signpost.glb"),
     ("supply_crates", "camps/prop_supply_crates.glb"),
+    ("boardwalk", "camps/prop_boardwalk.glb"),
 ];
 
 /// Any habitat/camp `.glb` prop missing under `game_root/assets/props`.

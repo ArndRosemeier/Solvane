@@ -22,3 +22,32 @@ ELEMENTALS_YAW=200 ELEMENTALS_DIST=3.6 ELEMENTALS_PITCH=4`, 2026-12-14), repaint
 Work list from the comparison (first pass): air still reads as smoke, not streaks of wind; the ground
 under fire should be scorched and the pool should splash and foam more; the paintings' faces are bigger
 and more readable than ours.
+
+## Motion check
+
+![Water, air and fire winding up and striking together](strokes.webp)
+
+This crop shows frames 13 through 84 of the in-engine capture at 24 fps.
+Water is on the left, air in the centre and fire on the right.
+
+Set `ELEMENTALS_SYNC=1` for a fixed lineup. The summons attack together
+and alternate the leading arm on consecutive strokes. Use
+`ELEMENTALS_FACE=32` to see the reach of the flame, then try the opposite
+angle to check the breaker. The ordinary scene still glides and staggers
+the attacks.
+
+For the three-quarter view, use these settings with the elementals
+calibration executable.
+
+```sh
+ELEMENTALS_SYNC=1 ELEMENTALS_FACE=32 ELEMENTALS_DIST=7.85 \
+ELEMENTALS_YAW=0 ELEMENTALS_PITCH=13 ELEMENTALS_HOUR=17.4 \
+ENGINE_FIXED_DT=0.04166667 ENGINE_VERIFY=/tmp/elementals \
+ENGINE_VERIFY_SHOTS=14,36,54,57,59,61,72,131 ENGINE_VERIFY_FRAMES=153 \
+cargo run -p elementals
+```
+
+Check the eyes during the rise, then watch the silhouettes at 2.45 and
+5.45 seconds. Fire should leave an open hook below its hand. The upper
+curl of the funnel should turn out along the lightning. Water should
+bring both arms together and throw spray from the wave as it breaks.

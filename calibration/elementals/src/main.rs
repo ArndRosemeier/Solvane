@@ -4,10 +4,12 @@
 //! waits, glides to and fro and strikes now and then, as a pet does in a
 //! fight; nothing loops.
 //!
-//! `ELEMENTALS=fire,air,water` (which bodies, left to right),
+//! `ELEMENTALS=fire,air,water` (which bodies, right to left from the front),
 //! `ELEMENTALS_LEVEL` (caster level, default 1: the size),
 //! `ELEMENTALS_YAW` (0: from the front)/`ELEMENTALS_PITCH`/`ELEMENTALS_DIST` move the camera
 //! (it drifts slowly round by itself), `ELEMENTALS_HOUR` (default 16).
+//! `ELEMENTALS_SYNC=1` locks the camera and feet, then strikes together at
+//! 2 s and every 3 s thereafter. Use `ELEMENTALS_FACE` to turn the lineup.
 use engine::prelude::*;
 use solvane_game::element_body::{Drive, ElementBody, Summons};
 use std::path::PathBuf;
@@ -35,6 +37,8 @@ fn main() -> EngineResult<()> {
             .and_then(|v| v.parse().ok())
             .unwrap_or(d)
     };
+    let sync = num("ELEMENTALS_SYNC", 0.) > 0.;
+    let face = num("ELEMENTALS_FACE", 0.);
     let level = num("ELEMENTALS_LEVEL", 1.0) as u32;
     let size = summons.size.at(level);
     let spacing = 3.4 * size;
@@ -46,7 +50,7 @@ fn main() -> EngineResult<()> {
     );
     let dist = num("ELEMENTALS_DIST", width * 0.75 + 5.0 * size);
     let mut bodies: Vec<ElementBody> = figures.iter().map(|_| ElementBody::default()).collect();
-    let mut strikes: Vec<Option<f32>> = vec![None; figures.len()];
+
     let settings = Settings::default().vsync(false);
     Engine::run_with_settings("elementals", settings, move |world, frame| {
         if frame.first {
@@ -77,30 +81,29 @@ fn main() -> EngineResult<()> {
         for (i, f) in figures.iter().enumerate() {
             let home = Vec3::new(i as f32 * spacing - width * 0.5, 0.0, 0.0);
             // Rest 3 s, then glide out and back along a slow, uneven path.
-            let k = ((t - 3.0) * 0.21 + i as f32 * 1.3).max(0.0);
-            let glide = if t > 3.0 {
-                Vec3::new((k * 1.7).sin() * 0.9, 0.0, (k).sin() * 1.6) * size
-            } else {
-                Vec3::ZERO
-            };
+            let glide_t = if sync { 0. } else { (t - 3.).max(0.) };
+            let k = glide_t * 0.21 + i as f32 * 1.3;
+            let ease = engine::rng::smoothstep(0., 1.4, glide_t);
+            let glide = Vec3::new((k * 1.7).sin() * 0.9, 0.0, k.sin() * 1.6) * size * ease;
             let feet = home + glide;
-            // Strikes at uneven times after the glide starts.
-            let next = 4.5 + i as f32 * 0.8;
-            let period = 2.9 + i as f32 * 0.45;
-            if t > next {
-                let phase = (t - next) % period;
-                strikes[i] = (phase < 1.2).then_some(phase);
-            }
+            let (next, period) = if sync {
+                (2., 3.)
+            } else {
+                (4.5 + i as f32 * 0.8, 2.9 + i as f32 * 0.45)
+            };
+            let phase = (t - next) % period;
+            let hit_s = 0.45;
+            let strike_s = (t >= next && phase < 2.2 * hit_s).then_some(phase);
             bodies[i].update(
                 world,
                 &summons.bodies[f],
                 &Drive {
                     feet,
-                    yaw_deg: 180.0 + (k * 0.9).sin() * 12.0,
+                    yaw_deg: 180.0 + face + (k * 0.9).sin() * 12.0 * ease,
                     size,
                     alive: true,
-                    strike_s: strikes[i],
-                    hit_s: 0.45,
+                    strike_s,
+                    hit_s,
                     time: t,
                     dt,
                     seed: 11 + i as u32 * 7,
@@ -109,7 +112,12 @@ fn main() -> EngineResult<()> {
         }
         let target = Vec3::new(0.0, num("ELEMENTALS_LOOK_Y", 1.1) * size, 0.0);
         // Orbit yaw 270 puts the eye on -Z, in front of the bodies (they face -Z).
-        world.look_orbit(target, dist, 270.0 + yaw + t * 2.0, pitch);
+        world.look_orbit(
+            target,
+            dist,
+            270.0 + yaw + if sync { 0. } else { t * 2.0 },
+            pitch,
+        );
         world.check(
             "the bodies are drawn",
             bodies.iter().all(|b| b.pose().is_some()) || t < 0.1,
