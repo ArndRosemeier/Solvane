@@ -58,6 +58,46 @@ const BEDS: &[(f32, f32, f32, Crown)] = {
     ]
 };
 
+// Both the landmark worker and the streamed planting tiles select the
+// same beds. Coordinates identify compositions, never clearance exceptions.
+type Anchor = (f32, f32, f32, Crown);
+const QUAYS: &[Anchor] = {
+    use Crown::*;
+    &[
+        (-1612., 3590., 23., Pine),
+        (-1599., 3594., 12., Shelf),
+        (-1592., 3578., -15., Olive),
+        (-1580., 3599., 14., Cypress),
+        (-1573., 3590., 3., Olive),
+        (-1561., 3595., -12., Shelf),
+        (-1557., 3586., -7., Pine),
+        (-1545., 3593., 8., Olive),
+        (-1535., 3586., -18., Shelf),
+        (-1528., 3596., 8., Cypress),
+        (-1517., 3588., 4., Olive),
+        (-1496., 3591., 8., Cypress),
+        (-1484., 3593., -8., Shelf),
+        (-1476., 3598., 16., Olive),
+        (-1471., 3582., 5., Pine),
+        (-1459., 3591., 16., Olive),
+        (-1449., 3586., 12., Shelf),
+        (-1441., 3596., 7., Pine),
+        (-1432., 3589., -21., Shelf),
+        (-1422., 3596., 6., Cypress),
+        (-1410., 3586., -5., Pine),
+        (-1403., 3594., -16., Olive),
+        (-1385., 3592., -7., Shelf),
+        (-1372., 3587., 0., Pine),
+    ]
+};
+fn plot(id: &str) -> Option<(&'static [Anchor], Vec2, Vec2)> {
+    match id {
+        "valenport" => Some((BEDS, MIN, MAX)),
+        "cinderwick" => Some((QUAYS, Vec2::new(-1620., 3568.), Vec2::new(-1360., 3608.))),
+        _ => None,
+    }
+}
+
 struct Bed {
     at: Vec2,
     along: Vec2,
@@ -70,27 +110,33 @@ const MIN: Vec2 = Vec2::new(-2730., -630.);
 const MAX: Vec2 = Vec2::new(-2540., -555.);
 
 fn beds<'a>(
+    anchors: &'static [Anchor],
     plan: &'a TownPlan,
     land: &'a Continent,
     min: Vec2,
     max: Vec2,
 ) -> impl Iterator<Item = Bed> + 'a {
-    BEDS.iter().filter_map(move |&(x, z, angle, crown)| {
+    anchors.iter().filter_map(move |&(x, z, angle, crown)| {
         let at = Vec2::new(x, z);
         if at.distance_squared(at.clamp(min, max)) > REACH * REACH {
             return None;
         }
         let h = plan.harbour.as_ref()?;
-        let w = plan.wall.as_ref()?;
         let r = f64::from(REACH);
         let (a, b) = (f64::from(x), f64::from(z));
         if h.floor(a, b).is_some()
             || dist_point_poly_edge(&h.quay, a, b) <= r
-            || inside_wall(w, a, b)
-            || wall_blocks(w, a, b, r + 0.8)
-            || w.gates
+            || plan.wall.as_ref().is_some_and(|w| {
+                inside_wall(w, a, b)
+                    || wall_blocks(w, a, b, r + 0.8)
+                    || w.gates
+                        .iter()
+                        .any(|g| (g.x - a).hypot(g.z - b) <= g.half + r)
+            })
+            || plan
+                .fixtures
                 .iter()
-                .any(|g| (g.x - a).hypot(g.z - b) <= g.half + r)
+                .any(|f| (f.x - a).hypot(f.z - b) < r + 1.5)
             || plan.streets.iter().any(|s| {
                 let d = if s.closed {
                     dist_point_poly_edge(&s.pts, a, b)
@@ -218,32 +264,40 @@ pub(crate) fn plant(
     max: Vec2,
     mut emit: impl FnMut(&'static str, u64, Place),
 ) {
-    if max.cmplt(MIN).any() || min.cmpgt(MAX).any() {
-        return;
-    }
     for &k in &towns.ports {
         let t = &towns.towns[k];
-        if land.map.places[t.place].id == "valenport" {
-            if let Some(Some(town)) = t.planned.get() {
-                for bed in beds(&town.plan, land, min, max) {
-                    bed.scatter(&mut emit);
-                }
+        let Some((anchors, lo, hi)) = plot(&land.map.places[t.place].id) else {
+            continue;
+        };
+        if max.cmplt(lo).any() || min.cmpgt(hi).any() {
+            continue;
+        }
+        if let Some(Some(town)) = t.planned.get() {
+            for bed in beds(anchors, &town.plan, land, min, max) {
+                bed.scatter(&mut emit);
             }
-            break;
         }
     }
 }
 
 // A single prepared mesh of low flowers among the sage. Each tuft is a
 // spray of tapered leaves carrying a few bells, taller for sea lavender.
-pub(super) fn build(plan: &TownPlan, land: &Continent, art: &mut Art) -> EngineResult<()> {
+pub(super) fn build(
+    id: &str,
+    plan: &TownPlan,
+    land: &Continent,
+    art: &mut Art,
+) -> EngineResult<()> {
     let Some(h) = &plan.harbour else {
         return Ok(());
     };
     let [x, z] = h.landing();
     let origin = Vec3::new(x as f32, 0., z as f32);
     let mut flowers = Mesh::new();
-    for bed in beds(plan, land, MIN, MAX) {
+    let Some((anchors, min, max)) = plot(id) else {
+        return Ok(());
+    };
+    for bed in beds(anchors, plan, land, min, max) {
         let mut rng = Rng::new(bed.key ^ 0x551);
         for i in 0..5 {
             let d =
@@ -322,43 +376,48 @@ mod tests {
     use super::*;
     #[test]
     fn shore_scatter_stays_inside_the_reserved_beds() {
-        for &(x, z, angle, crown) in BEDS {
-            let at = Vec2::new(x, z);
-            let bed = Bed {
-                at,
-                along: Vec2::from_angle(angle.to_radians()),
-                crown,
-                key: hash3(0x331, x as i64, z as i64),
-            };
-            assert!((at - Vec2::splat(REACH)).cmpge(MIN).all());
-            assert!((at + Vec2::splat(REACH)).cmple(MAX).all());
-            let mut count = 0;
-            let mut pebbles = 0;
-            let mut sprigs = 0;
-            bed.scatter(&mut |kind, _, p| {
-                if kind == sprig_kind("dry_shrub") {
-                    sprigs += 1;
-                }
-                let r = match kind {
-                    "slab" => 1.4 * p.stretch.x,
-                    "block" => 1.3 * p.stretch.x,
-                    PEBBLE => {
-                        pebbles += 1;
-                        assert!(p.stretch.max_element() <= PEBBLE_SCALE);
-                        1.3 * p.stretch.x
-                    }
-                    "boulder" | "dry_shrub" => panic!("small shore detail drew a full-size batch"),
-                    _ => 0.8,
+        for id in ["valenport", "cinderwick"] {
+            let (anchors, lo, hi) = plot(id).unwrap();
+            for &(x, z, angle, crown) in anchors {
+                let at = Vec2::new(x, z);
+                let bed = Bed {
+                    at,
+                    along: Vec2::from_angle(angle.to_radians()),
+                    crown,
+                    key: hash3(0x331, x as i64, z as i64),
                 };
-                assert!(
-                    at.distance(Vec2::new(p.position.x, p.position.z)) + r <= REACH,
-                    "{kind} escaped at {at:?}"
-                );
-                count += 1;
-            });
-            assert!((7..=13).contains(&count));
-            assert!((2..=4).contains(&pebbles));
-            assert!((4..=7).contains(&sprigs));
+                assert!((at - Vec2::splat(REACH)).cmpge(lo).all());
+                assert!((at + Vec2::splat(REACH)).cmple(hi).all());
+                let mut count = 0;
+                let mut pebbles = 0;
+                let mut sprigs = 0;
+                bed.scatter(&mut |kind, _, p| {
+                    if kind == sprig_kind("dry_shrub") {
+                        sprigs += 1;
+                    }
+                    let r = match kind {
+                        "slab" => 1.4 * p.stretch.x,
+                        "block" => 1.3 * p.stretch.x,
+                        PEBBLE => {
+                            pebbles += 1;
+                            assert!(p.stretch.max_element() <= PEBBLE_SCALE);
+                            1.3 * p.stretch.x
+                        }
+                        "boulder" | "dry_shrub" => {
+                            panic!("small shore detail drew a full-size batch")
+                        }
+                        _ => 0.8,
+                    };
+                    assert!(
+                        at.distance(Vec2::new(p.position.x, p.position.z)) + r <= REACH,
+                        "{kind} escaped at {at:?}"
+                    );
+                    count += 1;
+                });
+                assert!((7..=13).contains(&count));
+                assert!((2..=4).contains(&pebbles));
+                assert!((4..=7).contains(&sprigs));
+            }
         }
         let land = include_str!("../../../land.rs");
         let body = land

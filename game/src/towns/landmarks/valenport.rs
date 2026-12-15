@@ -86,7 +86,6 @@ pub(super) fn build(plan: &TownPlan, land: &Continent, art: &mut Art) -> EngineR
         }
     }
     gate::build(plan, art)?;
-    shore::build(plan, land, art)?;
     port("valenport", plan, land, art, false)
 }
 
@@ -98,6 +97,7 @@ pub(super) fn port(
     art: &mut Art,
     saffron: bool,
 ) -> EngineResult<()> {
+    shore::build(id, plan, land, art)?;
     street::build(plan, art, saffron)?;
     ships::build(id, plan, land, art)
 }

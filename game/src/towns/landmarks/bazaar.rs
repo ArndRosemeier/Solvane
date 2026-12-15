@@ -14,11 +14,12 @@ const LOAD_X: f32 = 1.46;
 const SITE: &str = "salvage_beach";
 
 fn metal(m: &mut Mesh) -> EngineResult<()> {
-    layer(MedievalLayer::Iron).apply_triplanar(m)?;
+    // Dark iron albedo multiplied into copper hid every rivet in the
+    // shade. Preserve the vertex alloys and break up the surface in world space.
     m.set_surface_material(SurfaceMaterial {
-        roughness: 0.39,
-        metallic: 0.55,
-        ..SurfaceMaterial::METAL.with_variation(35., 4.)
+        roughness: 0.46,
+        metallic: 0.37,
+        ..SurfaceMaterial::DEFAULT.with_variation(48., 3.)
     });
     Ok(())
 }
@@ -182,7 +183,7 @@ fn gantry(art: &mut Art, p: Place) -> EngineResult<()> {
     let mut lamps = Mesh::new();
     let iron = rgb(75, 57, 51);
     let gold = rgb(232, 166, 81);
-    let oak = rgb(188, 129, 84);
+    let oak = rgb(252, 216, 179);
     let mut plinth = Mesh::new();
     for x in -3..=3 {
         plinth.add_box(
@@ -339,6 +340,24 @@ fn gantry(art: &mut Art, p: Place) -> EngineResult<()> {
         ..SurfaceMaterial::DEFAULT
     });
     layer(MedievalLayer::Oak).apply_triplanar(&mut wood)?;
+    // Furnace inspection lights wash across the wheels under the eave.
+    for x in [-2.95, -0.75] {
+        let lamp = Vec3::new(x, 3.81, 0.76);
+        pipe(&mut brass, lamp, lamp - Vec3::Z * 0.88, 0.05, gold)?;
+        drum(
+            &mut lamps,
+            lamp - Vec3::Y * 0.18,
+            Vec3::Y,
+            0.12,
+            0.34,
+            rgb(255, 172, 54),
+        )?;
+        for dy in [0., -0.37] {
+            drum(&mut brass, lamp + Vec3::Y * dy, Vec3::Y, 0.17, 0.065, gold)?;
+        }
+        art.lanterns
+            .push(face(p, lamp + Vec3::new(0., -0.35, 0.46)).position);
+    }
     metal(&mut brass)?;
     art.add(wood, p);
     art.add(brass, p);
@@ -374,7 +393,7 @@ fn gantry(art: &mut Art, p: Place) -> EngineResult<()> {
     for x in [-0.08, 0.08] {
         drum(&mut cable, Vec3::new(x, -0.5, 0.), Vec3::Y, 0.026, 1., iron)?;
     }
-    layer(MedievalLayer::Oak).apply_triplanar(&mut load)?;
+    load.set_surface_material(SurfaceMaterial::DEFAULT.with_variation(45., 2.));
     art.animate(load, face(p, Vec3::new(LOAD_X, HOOK, 0.)), Motion::Cargo);
     art.animate(cable, face(p, Vec3::new(LOAD_X, SHEAVE, 0.)), Motion::Cable);
     Ok(())

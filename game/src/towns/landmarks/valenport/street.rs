@@ -15,6 +15,7 @@ struct Street {
     stone: Mesh,
     oak: Mesh,
     canvas: Mesh,
+    amber: Mesh,
 }
 
 pub(super) fn build(plan: &TownPlan, art: &mut Art, saffron: bool) -> EngineResult<()> {
@@ -73,7 +74,10 @@ pub(super) fn build(plan: &TownPlan, art: &mut Art, saffron: bool) -> EngineResu
             let score = |p: Vec3| distance(cx + p.x as f64, cz + p.z as f64);
             let d = score(mid);
             // Give the exposed ends of attached rows the same attention as shop fronts.
-            if width < 4. || d > 42. || (!front && d + 0.3 < score(mid + outward * 2.)) {
+            if width < 4.
+                || d > if saffron { 58. } else { 42. }
+                || (!front && d + 0.3 < score(mid + outward * 2.))
+            {
                 continue;
             }
             let frame =
@@ -95,14 +99,14 @@ pub(super) fn build(plan: &TownPlan, art: &mut Art, saffron: bool) -> EngineResu
             }
             let height = (g.y1 - g.y0) as f32;
             let head = wall.opens.iter().map(|o| o.t1 as f32).fold(0., f32::max);
-            if height - head < 0.55 {
+            if height - head < if saffron { 0.39 } else { 0.55 } {
                 continue;
             }
             let seed = b.seed.rotate_left(7 * wall.id as u32);
             let blind = wall.opens.is_empty();
             let shade = !blind
-                && head + 1.0 <= height
-                && (front || d < 12. || (wall.id != WallSide::Back && seed % 3 == 0));
+                && head + (if saffron { 0.55 } else { 1.0 }) <= height
+                && (front || saffron || d < 12. || (wall.id != WallSide::Back && seed % 3 == 0));
             // The broad exposed ends of attached rows have no windows.
             // Reuse the street and neighbour tests above, including the
             // ground footprint. Each upper storey may jetty out farther.
@@ -122,7 +126,10 @@ pub(super) fn build(plan: &TownPlan, art: &mut Art, saffron: bool) -> EngineResu
         }
     }
 
-    let mut s = Street { saffron, ..Street::default() };
+    let mut s = Street {
+        saffron,
+        ..Street::default()
+    };
     fronts.sort_by(|a, b| a.0.total_cmp(&b.0));
     let mut budget = shutters::Budget::default();
     for (_, frame, width, height, blind, shade, seed, upper) in fronts.into_iter().take(FRONTAGES) {
@@ -132,7 +139,7 @@ pub(super) fn build(plan: &TownPlan, art: &mut Art, saffron: bool) -> EngineResu
             for (index, (y, rise)) in upper.into_iter().enumerate() {
                 budget.dress(&mut s, offset(frame, 0., y, 0.), width, rise, seed, index)?;
             }
-        } else if shade && height >= 3.5 {
+        } else if shade && height >= if saffron { 3.15 } else { 3.5 } {
             s.awning(
                 frame,
                 (width - 1.1).min(4.2 + (seed % 4) as f32 * 0.52),
@@ -151,7 +158,7 @@ pub(super) fn build(plan: &TownPlan, art: &mut Art, saffron: bool) -> EngineResu
             .zip(h.edge.chunks_exact(2))
             .enumerate()
         {
-            if i < 2 || i + 2 >= h.edge.len() / 2 || shades.len() == 8 {
+            if i < 2 || i + 2 >= h.edge.len() / 2 || shades.len() == if saffron { 14 } else { 8 } {
                 continue;
             }
             let a = Vec2::new(back[0] as f32, back[1] as f32);
@@ -161,7 +168,10 @@ pub(super) fn build(plan: &TownPlan, art: &mut Art, saffron: bool) -> EngineResu
             }
             let dir = d.normalize();
             let p = a + dir * 0.73;
-            if shades.iter().any(|q: &Vec2| q.distance(p) < 17.) {
+            if shades
+                .iter()
+                .any(|q: &Vec2| q.distance(p) < if saffron { 10.5 } else { 17. })
+            {
                 continue;
             }
             let clear = |x: f32| {
@@ -171,7 +181,11 @@ pub(super) fn build(plan: &TownPlan, art: &mut Art, saffron: bool) -> EngineResu
                     && h.floor(x, z) == Some(h.quay_y)
                     && engine::settlement::geom2::dist_point_poly_edge(&h.quay, x, z) > 0.42
             };
-            if ![-2., -1., 0., 1., 2.].into_iter().all(clear) {
+            let half = shade_width(saffron) * 0.5;
+            if ![-half, -half * 0.5, 0., half * 0.5, half]
+                .into_iter()
+                .all(clear)
+            {
                 continue;
             }
             let base =
@@ -185,6 +199,34 @@ pub(super) fn build(plan: &TownPlan, art: &mut Art, saffron: bool) -> EngineResu
                     .transform_point3(Vec3::new(x, height * 0.5, 0.12));
                 art.solid(pose, Vec3::new(radius, height * 0.5, radius));
             })?;
+            if saffron {
+                // Market tables are admitted on the same flat pavement as
+                // the canopy, away from fixture clearances and pier lanes.
+                let side = if shades.len() % 2 == 0 { 1. } else { -1. };
+                for k in 0..3 {
+                    let x = side * (2.88 - k as f32 * 1.13);
+                    let mut pose = base;
+                    pose.position = base.to_matrix().transform_point3(Vec3::new(x, 0., 1.02));
+                    let centre = pose.position;
+                    if plan
+                        .fixtures
+                        .iter()
+                        .any(|f| (f.x - centre.x as f64).hypot(f.z - centre.z as f64) < 2.9)
+                        || ![-0.54, 0.54].into_iter().all(|u| {
+                            [-0.54, 0.54].into_iter().all(|v| {
+                                let c = pose.to_matrix().transform_point3(Vec3::new(u, 0., v));
+                                !h.blocks_approach(c.x as f64, c.z as f64)
+                                    && h.floor(c.x as f64, c.z as f64) == Some(h.quay_y)
+                            })
+                        })
+                    {
+                        continue;
+                    }
+                    let height = s.freight(offset(frame, x, 0., 1.02), shades.len() + k)?;
+                    pose.position.y += height * 0.5;
+                    art.solid(pose, Vec3::new(0.54, height * 0.5, 0.54));
+                }
+            }
             shades.push(p);
         }
         #[cfg(test)]
@@ -205,13 +247,87 @@ pub(super) fn build(plan: &TownPlan, art: &mut Art, saffron: bool) -> EngineResu
         art.add(s.stone, at);
     }
     super::add_oak(art, s.oak, at)?;
+    if s.amber.face_count() > 0 {
+        s.amber.set_surface_material(SurfaceMaterial {
+            emission: 2.6,
+            ..SurfaceMaterial::DEFAULT
+        });
+        art.add(s.amber, at);
+    }
     if s.canvas.face_count() > 0 {
         art.add(s.canvas, at);
     }
     Ok(())
 }
 
+fn shade_width(saffron: bool) -> f32 {
+    if saffron {
+        8.4
+    } else {
+        4.12
+    }
+}
+
 impl Street {
+    fn freight(&mut self, f: Mat4, seed: usize) -> EngineResult<f32> {
+        use crate::land::add_cylinder;
+        let strap = rgb(89, 54, 38);
+        if seed % 3 == 0 {
+            for (y, rise, w) in [(0., 1.28, 0.87), (0.14, 1.0, 0.94), (0.33, 0.62, 1.01)] {
+                add_cylinder(
+                    &mut self.oak,
+                    &offset(f, 0., y, 0.),
+                    Vec3::new(w, rise, w),
+                    rgb(245, 209, 162),
+                )?;
+            }
+            for (y, d) in [(0.04, 0.91), (0.26, 0.98), (0.76, 1.05), (1.11, 0.99)] {
+                add_cylinder(
+                    &mut self.canvas,
+                    &offset(f, 0., y, 0.),
+                    Vec3::new(d, 0.09, d),
+                    strap,
+                )?;
+            }
+            return Ok(1.28);
+        }
+        let count = if seed % 3 == 1 { 2 } else { 1 };
+        for n in 0..count {
+            let y = n as f32;
+            for k in -2..=2 {
+                add_box(
+                    &mut self.oak,
+                    &offset(f, k as f32 * 0.191, y, 0.),
+                    Vec3::new(0.186, 0.96, 0.935),
+                    rgb(238, 204, 165),
+                )?;
+            }
+            for d in [-0.41, 0.41] {
+                add_box(
+                    &mut self.canvas,
+                    &offset(f, d, y, 0.),
+                    Vec3::new(0.082, 0.977, 0.98),
+                    strap,
+                )?;
+                add_box(
+                    &mut self.canvas,
+                    &offset(f, 0., y + 0.45 + d, 0.),
+                    Vec3::new(1.015, 0.113, 1.0),
+                    if n == 0 { gold() } else { rgb(56, 131, 119) },
+                )?;
+                let pt = |x, h| f.transform_point3(Vec3::new(x, y + h, d.signum() * 0.49));
+                beam(
+                    &mut self.oak,
+                    pt(-0.4, 0.11),
+                    pt(0.4, 0.87),
+                    0.09,
+                    rgb(255, 224, 182),
+                )?;
+            }
+        }
+        Ok(count as f32)
+    }
+
     /// Reuse the sailmakers' scalloped fabric on the landward edge.
     /// Draw both feet and register their solid from the same post centres.
     fn sail_shade(
@@ -220,8 +336,12 @@ impl Street {
         seed: u32,
         mut foot: impl FnMut(f32, f32, f32),
     ) -> EngineResult<()> {
-        let width = 4.12;
-        let h = 3.78;
+        let width = shade_width(self.saffron);
+        let h = if self.saffron {
+            4.65 + (seed % 3) as f32 * 0.4
+        } else {
+            3.78
+        };
         self.awning(f, width, h, seed + 2)?;
         let oak = rgb(178, 143, 121);
         let at = |x, y| f.transform_point3(Vec3::new(x, y, 0.12));
@@ -267,6 +387,92 @@ impl Street {
                     gold(),
                 )?;
             }
+        }
+        if self.saffron {
+            // The counterweight roof and the awning share the same two uprights.
+            // Keep the full bay open for walkers, including the ramp to town.
+            let apex = Vec3::new(0., h + 1.6, 0.12);
+            for sign in [-1., 1.] {
+                let edge = Vec3::new(sign * (span + 0.38), h - 0.18, 0.12);
+                let ridge = |p: Vec3, z: f32| f.transform_point3(p + Vec3::Z * z);
+                for z in [-1.52, 0., 1.52] {
+                    beam(&mut self.oak, ridge(edge, z), ridge(apex, z), 0.21, oak)?;
+                    beam(
+                        &mut self.oak,
+                        ridge(edge, z),
+                        at(0., h - 0.31) + f.transform_vector3(Vec3::Z * z),
+                        0.145,
+                        oak,
+                    )?;
+                }
+                for k in 0..5 {
+                    let a = k as f32 * 0.6 - 1.5;
+                    let off = Vec3::Z * a;
+                    let step = Vec3::Z * 0.60;
+                    self.cloth(
+                        f,
+                        [edge + off, edge + off + step, apex + off + step, apex + off],
+                        if k % 2 == 0 {
+                            rgb(49, 121, 112)
+                        } else {
+                            rgb(45, 99, 94)
+                        },
+                    )?;
+                    beam(
+                        &mut self.canvas,
+                        ridge(edge, a),
+                        ridge(apex, a),
+                        0.067,
+                        gold(),
+                    )?;
+                }
+                beam(
+                    &mut self.oak,
+                    ridge(edge, -1.62),
+                    ridge(edge, 1.62),
+                    0.24,
+                    oak,
+                )?;
+                let x = sign * span;
+                for z in [-1.43, 1.43] {
+                    beam(&mut self.oak, at(x, h - 1.3), ridge(edge, z), 0.145, oak)?;
+                }
+                let light = |y| offset(f, x, h + y, 2.92);
+                beam(
+                    &mut self.oak,
+                    at(x, h - 0.39),
+                    light(-0.4).transform_point3(Vec3::ZERO),
+                    0.132,
+                    oak,
+                )?;
+                add_box(
+                    &mut self.canvas,
+                    &light(-0.99),
+                    Vec3::new(0.074, 0.61, 0.074),
+                    gold(),
+                )?;
+                add_box(
+                    &mut self.amber,
+                    &light(-1.51),
+                    Vec3::new(0.39, 0.56, 0.39),
+                    rgb(255, 154, 42),
+                )?;
+                for y in [-1.56, -0.98] {
+                    add_box(
+                        &mut self.canvas,
+                        &light(y),
+                        Vec3::new(0.55, 0.105, 0.55),
+                        gold(),
+                    )?;
+                }
+            }
+            beam(
+                &mut self.canvas,
+                f.transform_point3(apex - Vec3::Z * 1.72),
+                f.transform_point3(apex + Vec3::Z * 1.72),
+                0.23,
+                gold(),
+            )?;
         }
         // A forked wind pennant on one post, catching the sea breeze.
         let side = if seed % 2 == 0 { 1. } else { -1. };
@@ -414,7 +620,11 @@ impl Street {
         let half = width * 0.5;
         let oak = rgb(188, 153, 126);
         let edge = h - 0.69;
-        let reach = 1.48;
+        let reach = if self.saffron && width > 8. {
+            3.68
+        } else {
+            1.48
+        };
         let at = |x, y, z| f.transform_point3(Vec3::new(x, y, z));
         for x in [-half + 0.12, half - 0.12] {
             beam(
@@ -498,6 +708,31 @@ mod tests {
         let (low, high) = s.canvas.bounds().unwrap();
         assert!(low.y > 0.69 && high.y > 5.0);
         assert!(s.canvas.face_count() < 260);
+    }
+
+    #[test]
+    fn freight_matches_the_solid_and_stays_below_the_lamps() {
+        for seed in 0..3 {
+            let mut s = Street {
+                saffron: true,
+                ..Street::default()
+            };
+            let h = s.freight(Mat4::IDENTITY, seed).unwrap();
+            for mesh in [&s.oak, &s.canvas] {
+                let (lo, hi) = mesh.bounds().unwrap();
+                assert!(
+                    lo.y >= -0.01
+                        && hi.y <= h + 0.01
+                        && hi.x <= 0.54
+                        && lo.x >= -0.54
+                        && hi.z <= 0.54
+                        && lo.z >= -0.54
+                );
+            }
+            s.sail_shade(Mat4::IDENTITY, seed as u32, |_, _, _| {})
+                .unwrap();
+            assert!(s.amber.bounds().unwrap().0.y > h + 1.);
+        }
     }
 
     #[test]

@@ -260,6 +260,27 @@ impl Section<'_> {
                         Vec3::new(0.59, 0.16, 0.59),
                         rgb(118, 81, 39),
                     )?;
+                    // Shade the bulb with bronze mullions and a stepped cap.
+                    for x in [-0.20, 0.20] {
+                        for z in [-0.20, 0.20] {
+                            block(
+                                &mut self.trim,
+                                light + Vec3::new(x, 0.81, z),
+                                Vec3::new(0.054, 0.68, 0.054),
+                                rgb(75, 47, 37),
+                            )?;
+                        }
+                    }
+                    for (y, width, rise) in
+                        [(0.8, 0.53, 0.1), (1.63, 0.40, 0.12), (1.75, 0.17, 0.17)]
+                    {
+                        block(
+                            &mut self.trim,
+                            light + Vec3::Y * y,
+                            Vec3::new(width, rise, width),
+                            rgb(58, 118, 112),
+                        )?;
+                    }
                     if index < GATE && k == 4 && sign < 0. {
                         self.art
                             .lanterns

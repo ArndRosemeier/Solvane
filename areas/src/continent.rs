@@ -3097,6 +3097,17 @@ fn relieve(
         let t = ((v - (1.0 - c)) / (c * 0.7)).clamp(0.0, 1.0);
         add += s.knoll_m * t * t * (3.0 - 2.0 * t);
     }
+    // Fracture the high rock without shifting the lowland town, road or
+    // beach. Fade in by height and use the same surface for play and art.
+    if let Some([foot, amount, spacing]) = s.crags_m {
+        if h > foot && amount > 0. {
+            let step = spacing.max(1.);
+            let t = smoothstep(foot, foot + amount, h);
+            let broad = fbm2(seed ^ 0xC2A6, x / step, z / step, 4);
+            let cuts = fbm2(seed ^ 0xF107, x * 3.2 / step, z * 2.4 / step, 3);
+            add += t * amount * (broad + 0.31 * (0.25 - cuts.abs()));
+        }
+    }
     let mut out = h + add * k;
     if s.terrace_m > 0.0 {
         let t = out / s.terrace_m;
@@ -3156,6 +3167,24 @@ fn rapid_cut(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn crags_keep_the_valley_floor_and_fade_at_the_border() {
+        let s: recipes::ReliefSpec =
+            serde_json::from_str(r#"{"crags_m":[30,45,57]}"#).unwrap();
+        let plain: recipes::ReliefSpec = serde_json::from_str("{}").unwrap();
+        let mut range = 0.0_f32;
+        for i in 0..50 {
+            let at = |spec, k, h| relieve(42, 0, spec, k, h, i as f32 * 4., 7.);
+            assert_eq!(at(&s, 1., 30.), 30.);
+            assert_eq!(at(&s, 0., 95.), 95.);
+            assert_eq!(at(&plain, 1., 95.), 95.);
+            let delta = at(&s, 1., 95.) - 95.;
+            assert!((at(&s, 0.5, 95.) - 95. - delta * 0.5).abs() < 0.0001);
+            range = range.max(delta.abs());
+        }
+        assert!(range > 5.);
+    }
 
     #[test]
     fn rapids_keep_their_grade_and_fixed_levels() {

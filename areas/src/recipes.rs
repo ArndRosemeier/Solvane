@@ -79,6 +79,10 @@ pub struct CoastSpec {
 pub struct ReliefSpec {
     #[serde(default)]
     pub note: Option<String>,
+    /// [Height where crags start, vertical relief, fracture spacing], metres.
+    /// Mutate only via the relief recipe, sampled by continent::relieve.
+    #[serde(default)]
+    pub(crate) crags_m: Option<[f32; 3]>,
     /// Rolling swells: their height either way of the mean, metres.
     #[serde(default)]
     pub swell_m: f32,

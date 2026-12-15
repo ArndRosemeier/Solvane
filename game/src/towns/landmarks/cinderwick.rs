@@ -9,6 +9,8 @@ use engine::settlement::town::{BuildingKind, TownBuilding, TownPlan};
 use solvane_areas::continent::Continent;
 use std::f32::consts::TAU;
 
+mod roof;
+
 fn iron() -> Color {
     rgb(74, 61, 57)
 }
@@ -355,7 +357,15 @@ fn foundries(art: &mut Art, plan: &TownPlan, cranes: &[usize]) -> EngineResult<(
             }
         }
     }
-    if !used.is_empty() {
+    for b in &plan.buildings {
+        let occupied = cranes.contains(&b.id)
+            || used.iter().any(|p| {
+                (p.x + base.position.x - b.cx as f32).hypot(p.z + base.position.z - b.cz as f32)
+                    < 0.1
+            });
+        roof::dress(&mut w, b, base.position, occupied)?;
+    }
+    if w.frame.face_count() > 0 {
         w.publish(art, base)?;
     }
     Ok(())

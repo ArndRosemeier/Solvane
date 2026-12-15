@@ -1234,6 +1234,13 @@
    "line": [[-771, 3540], [-784, 3674], [-929, 3865], [-930, 3960]],
    "height_m": 77, "half_width_m": 58
   },
+  {"id": "west_horn", "line": [[-1862, 2992], [-1848, 3018]], "height_m": 46, "half_width_m": 31},
+  {"id": "furnace_peak", "line": [[-1298, 2944], [-1269, 2965]], "height_m": 65, "half_width_m": 37},
+  {"id": "split_spur", "line": [[-1060, 3028], [-1049, 3067]], "height_m": 34, "half_width_m": 23},
+  {"id": "slag_tooth", "line": [[-976, 3100], [-1005, 3122]], "height_m": 59, "half_width_m": 31},
+  {"id": "hook_spine", "line": [[-809, 3698], [-840, 3723]], "height_m": 52, "half_width_m": 32},
+  {"id": "hook_horn", "line": [[-918, 3840], [-946, 3850]], "height_m": 28, "half_width_m": 23},
+  {"id": "hook_end", "line": [[-927, 3949], [-900, 3964]], "height_m": 63, "half_width_m": 37},
   {
    "id": "drowned_teeth",
    "line": [[-1640, 3830], [-1540, 3947], [-1607, 4100], [-1411, 4124], [-1403, 3865]],
