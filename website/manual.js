@@ -221,6 +221,8 @@ page("towns",2,"Gear & services","Gear & town services","hill","Turn a first dro
       ["Grave-Keeper","Pay to recover lost coin and lift the Echo penalty.",link("death/debt","XP debt")],
       ["Banker","Move items into a personal vault or your local Heirloom Chest.",link("towns/bank","Storage")]
     ])}`],
+  ["home","Home stone",()=>`${stats([["Doorway open",Math.round(D.home_stone.open_s/60)+" min"],["Rests after use",Math.round(D.home_stone.rest_s/60)+" min"]])}
+    <p>Every character carries a home stone in its own slot beside the bags. It cannot be moved, sold or destroyed. Click it to open a doorway in front of you to your bind point. You and your friends can walk through it either way until it closes. The stone then rests, even while you are away. Bind with an innkeeper to choose where it leads.</p>`],
   ["bank","Bank & heirlooms",()=>`${stats([["Vault slots",D.bank.slots],["Extra sanctum slots",D.bank.inner_sanctum_slots],["Heirloom slots",D.bank.shared_chest_slots]])}
     <p>Bankers access your character’s vault. Reach Warmly with the banker’s faction to use the inner sanctum. The Heirloom Chest is shared between your own characters on this computer. It stays home when you visit a friend.</p>`]
 ]);

@@ -219,6 +219,23 @@ pub struct Bind {
     pub binders: Vec<String>,
     pub npc_binders: Vec<String>,
     pub forbidden: Vec<String>,
+    /// Every character's home stone: a portal home to the bind point.
+    pub home_stone: HomeStone,
+    pub note: String,
+}
+
+/// The home stone every character carries in its own reserved slot: used,
+/// it opens a doorway from in front of its bearer to their bind point.
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct HomeStone {
+    /// How long the doorway stays open (seconds).
+    pub open_s: f32,
+    /// How long the stone rests after use before it opens another (seconds,
+    /// real time: it rests while the character is away too).
+    pub rest_s: f32,
+    /// A bind point this near (metres) is "here": no doorway to it.
+    pub here_m: f32,
     pub note: String,
 }
 

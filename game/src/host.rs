@@ -89,8 +89,8 @@ pub use life::{Life, LifeLook, Spot};
 pub use net::{follow, AvatarNet, Born, MobNet, NetTick, Publisher, Seen, WorldSnap};
 pub use patrol::PatrolWalk;
 pub use portal::{
-    gate_node_id, DoorEnd, DoorLook, Doorway, Passage, TravelNode, ATTUNE_M, DOOR_AHEAD_M, GATE_HERE_M,
-    HERE_M,
+    gate_node_id, rest_text, DoorEnd, DoorLook, Doorway, Passage, TravelNode, ATTUNE_M, DOOR_AHEAD_M,
+    GATE_HERE_M, HERE_M,
 };
 pub use quests::{interaction_distance, quest_places, QuestPlace, TALK_M};
 pub use swim::{breath_left, breath_step, Swimming, WaterChange};
@@ -193,6 +193,10 @@ pub struct Kit {
     /// master (host_services.rs): left off the sheet until then.
     #[serde(default)]
     pub untrained: std::collections::BTreeSet<String>,
+    /// Host time (`Host::time_s`) the home stone is ready again (0: ready).
+    /// Mutate only via Host::use_home_stone and a saved character's join.
+    #[serde(default)]
+    pub home_stone_ready_s: f32,
 }
 
 impl Kit {
@@ -216,6 +220,7 @@ impl Kit {
             gravestone: None,
             untrained: Default::default(),
             illusion: None,
+            home_stone_ready_s: 0.0,
         }
     }
 
@@ -684,6 +689,15 @@ pub enum Event {
     SentHome {
         who: PlayerId,
         by: PlayerId,
+    },
+    /// A character made before the home stone got one as it joined.
+    HomeStoneGiven {
+        who: PlayerId,
+    },
+    /// The home stone opened no doorway; a line for the player says why.
+    HomeStoneRefused {
+        who: PlayerId,
+        why: String,
     },
 }
 
@@ -1205,6 +1219,7 @@ impl Host {
         );
         self.settle_bars(who);
         self.emit(Event::Joined { who, name });
+        self.give_home_stone(who);
         let region = self.region_of(who).to_string();
         self.emit(Event::EnteredRegion { who, region });
         self.update_site(who);
@@ -1692,6 +1707,11 @@ impl Host {
             Intent::AbandonQuest(quest) => self.abandon_quest(who, &quest),
             Intent::Trade(op) => self.trade(who, op),
             Intent::Service(op) => self.serve(who, op),
+            Intent::HomeStone => {
+                if let Err(why) = self.use_home_stone(who) {
+                    self.emit(Event::HomeStoneRefused { who, why });
+                }
+            }
             Intent::OpenPassage { person, to, price } => {
                 if let Err(why) = self.open_passage(who, &person, &to, price) {
                     self.emit(Event::ServiceRefused { who, why });

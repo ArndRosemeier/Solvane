@@ -114,6 +114,9 @@ pub enum Intent {
     Interact(String),
     /// Base centre of an ordinary swinging door. No lock or fixture authority.
     OpenDoor([f32; 3]),
+    /// Use the home stone: a doorway to the player's bind point
+    /// (`world.json` bind.home_stone). The host picks both ends.
+    HomeStone,
     /// Buy one public opening. Price only guards against a changed quote.
     OpenPassage { person: String, to: String, price: u64 },
 }
