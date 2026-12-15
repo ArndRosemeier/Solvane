@@ -24,6 +24,9 @@ use solvane_rules::items::Slot;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
+/// Height of the attribute row over the character sheet.
+const ATTR_ROW_H: f32 = 58.0;
+
 /// Where each paperdoll slot rides: (outer ring, degrees from the top, clockwise).
 fn ring_place(slot: Slot, second_ring: bool) -> Option<(bool, f32)> {
     Some(match slot {
@@ -243,7 +246,13 @@ impl InventoryUi {
         let stats_rows = v.stats.len().div_ceil(3);
         let bags_y = 200.0 + rows as f32 * (cell + gap) + 30.0;
         let sy = bags_y + cell + 24.0;
-        let height = sy - 110.0 + stats_rows as f32 * 25.0 + 24.0;
+        // The attributes in a row of their own over the sheet's numbers.
+        let attr_h = if v.attributes.is_empty() {
+            0.0
+        } else {
+            ATTR_ROW_H
+        };
+        let height = sy - 110.0 + attr_h + stats_rows as f32 * 25.0 + 24.0;
         let panel = Rect::from_min_size(pos2(px, 110.0), vec2(620.0, height));
         ui.glass_panel(panel, [6.0, 40.0, 6.0, 6.0]);
         let x0 = px + 26.0;
@@ -349,9 +358,56 @@ impl InventoryUi {
         // The character sheet, as the fight sees it (an open bag lies over it).
         let any_open = (v.bags.iter().zip(&self.bags_open)).any(|(b, o)| *o && b.card.is_some());
         if !any_open {
+            for (k, a) in v.attributes.iter().enumerate() {
+                let at = pos2(x0 + k as f32 * 194.0, sy);
+                ui.label(at, Align2::LEFT_TOP, &a.name.to_uppercase(), "caption");
+                let r = ui.label(
+                    at + vec2(0.0, 17.0),
+                    Align2::LEFT_TOP,
+                    &format!("{:.0}", a.value),
+                    "heading",
+                );
+                let gear = a.value - a.natural;
+                if gear.abs() >= 0.5 {
+                    ui.label(
+                        pos2(r.max.x + 8.0, r.max.y - 18.0),
+                        Align2::LEFT_TOP,
+                        &format!("{gear:+.0} from gear"),
+                        if gear > 0.0 { "good" } else { "bad" },
+                    );
+                }
+                let area = Rect::from_min_size(at, vec2(180.0, ATTR_ROW_H - 10.0));
+                if ui.hit_rect(("inventory-attribute", k), area).hovered {
+                    let title = format!("{} {:.0}", a.name, a.value);
+                    let born = if gear.abs() >= 0.5 {
+                        format!("{:.0} of your own, {gear:+.0} from gear", a.natural)
+                    } else {
+                        "All of it your own: gear can add more".to_string()
+                    };
+                    let every = format!(
+                        "Every 10 points above {:.0} give you {}",
+                        a.baseline,
+                        if a.per_ten.is_empty() {
+                            "nothing your class uses".to_string()
+                        } else {
+                            a.per_ten.join(", ")
+                        }
+                    );
+                    ui.tooltip(
+                        ("inventory-attribute-tip", k),
+                        area.left_bottom() + vec2(0.0, 6.0),
+                        &Tooltip {
+                            title: &title,
+                            title_color: None,
+                            lines: &[(&born, "quiet"), (&every, "tip")],
+                            width: 300.0,
+                        },
+                    );
+                }
+            }
             for (k, (name, val)) in v.stats.iter().enumerate() {
                 let x = x0 + (k % 3) as f32 * 194.0;
-                let y = sy + (k / 3) as f32 * 25.0;
+                let y = sy + attr_h + (k / 3) as f32 * 25.0;
                 let r = ui.label(pos2(x, y), Align2::LEFT_TOP, &format!("{name} "), "stat");
                 ui.label(pos2(r.max.x, y), Align2::LEFT_TOP, val, "stat_value");
             }

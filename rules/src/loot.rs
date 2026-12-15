@@ -696,7 +696,8 @@ impl Rules {
                 (o[0], o[1])
             }
         };
-        let affix_ids = self.pick_affixes(spec, sd.group, n_pre, n_suf, &biases, seeded, rng)?;
+        let affix_ids =
+            self.pick_affixes(spec, b.slot, sd.group, n_pre, n_suf, &biases, seeded, rng)?;
         // Plain low-level gear (items.json `mundane`): damage or armour, no lines.
         let plain = seeded.is_none()
             && spec.rarity == Rarity::Common
@@ -725,7 +726,7 @@ impl Rules {
             lines.push(("implicit".into(), budget * fixed_share, opt.clone()));
         }
         if minor {
-            if let Some(a) = self.pick_minor(spec, sd.group, rng) {
+            if let Some(a) = self.pick_minor(spec, b.slot, sd.group, rng) {
                 lines.push(("minor".into(), budget * minor_share, a.stats.clone()));
             }
         }
@@ -886,18 +887,21 @@ impl Rules {
         self.affix_family(a).kind
     }
 
-    fn affix_allowed(&self, a: &AffixDef, group: SlotGroup, ilvl: u32) -> bool {
+    fn affix_allowed(&self, a: &AffixDef, slot: Slot, group: SlotGroup, ilvl: u32) -> bool {
         let slots = a
             .slots
             .as_ref()
             .unwrap_or_else(|| &self.affix_family(a).slots);
-        a.min_ilvl <= ilvl && slots.contains(&group)
+        a.min_ilvl <= ilvl
+            && slots.contains(&group)
+            && a.only.as_ref().is_none_or(|o| o.contains(&slot))
     }
 
     #[allow(clippy::too_many_arguments)]
     fn pick_affixes(
         &self,
         spec: &ItemSpec,
+        slot: Slot,
         group: SlotGroup,
         n_pre: u32,
         n_suf: u32,
@@ -914,7 +918,7 @@ impl Rules {
                     let fam = self.affix_family(a);
                     if fam.kind != kind
                         || families.contains(&fam.id)
-                        || !self.affix_allowed(a, group, spec.ilvl)
+                        || !self.affix_allowed(a, slot, group, spec.ilvl)
                     {
                         continue;
                     }
@@ -939,12 +943,18 @@ impl Rules {
     }
 
     /// A Common's unnamed minor affix: any affix that fits the slot.
-    fn pick_minor(&self, spec: &ItemSpec, group: SlotGroup, rng: &mut Rng) -> Option<&AffixDef> {
+    fn pick_minor(
+        &self,
+        spec: &ItemSpec,
+        slot: Slot,
+        group: SlotGroup,
+        rng: &mut Rng,
+    ) -> Option<&AffixDef> {
         let opts: Vec<(&AffixDef, f32)> = self
             .loot
             .affixes
             .iter()
-            .filter(|a| self.affix_allowed(a, group, spec.ilvl))
+            .filter(|a| self.affix_allowed(a, slot, group, spec.ilvl))
             .map(|a| (a, a.weight * self.class_lean(spec, a)))
             .collect();
         pick(rng, &opts).map(|i| opts[i].0)

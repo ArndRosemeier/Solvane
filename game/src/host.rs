@@ -377,6 +377,10 @@ pub enum Event {
         who: PlayerId,
         fall_m: f32,
     },
+    /// A climber lost their grip and let go of the wall (host_climb.rs).
+    Slipped {
+        who: PlayerId,
+    },
     /// A player went into or out of deep water, under or up (host_swim.rs).
     Water {
         who: PlayerId,
@@ -740,6 +744,8 @@ pub struct Avatar {
     pub swim: Swimming,
     /// On a wall, pulling up onto a ledge (host_climb.rs).
     pub climb: Climbing,
+    /// Their grip on the wall: slip rolls, a slip under way (host_climb.rs).
+    pub grip: climb::Grip,
     /// How they look (a made character's people and look; `None` for the
     /// default demo character).
     pub look: Option<PlayerLook>,
@@ -833,6 +839,8 @@ pub struct MoveOrder {
     pub jump_mps: Option<f32>,
     /// Put the player here at once (once).
     pub teleport: Option<[f32; 3]>,
+    /// Let go of the wall at once: a slip (host_climb.rs).
+    pub let_go: bool,
 }
 
 /// What Engine reports back after moving a player.
@@ -1198,6 +1206,7 @@ impl Host {
                 peak_y: feet[1],
                 swim: Swimming::default(),
                 climb: Climbing::default(),
+                grip: climb::Grip::default(),
                 look: None,
                 respec: None,
                 buyback: vec![],
@@ -1836,6 +1845,10 @@ impl Host {
     /// The move Engine should carry out for `who` now. Takes a pending jump.
     pub fn move_order(&mut self, who: PlayerId) -> Option<MoveOrder> {
         let speeds = self.speeds;
+        // A slip lets go of the wall (and keeps letting go should a hold
+        // outlast the order).
+        let let_go = self.grip_slips(who)
+            || (self.players.get(&who)).is_some_and(|p| p.grip.slipping && p.climb.climbing);
         let p = self.players.get_mut(&who)?;
         if let Some(to) = p.teleport.take() {
             return Some(MoveOrder {
@@ -1843,6 +1856,7 @@ impl Host {
                 yaw_deg: p.yaw_deg,
                 jump_mps: None,
                 teleport: Some(to),
+                let_go,
             });
         }
         if p.dead_since.is_some() {
@@ -1852,6 +1866,7 @@ impl Host {
                 yaw_deg: p.yaw_deg,
                 jump_mps: None,
                 teleport: None,
+                let_go,
             });
         }
         if let Some(velocity) = self.fight.fear_velocity(p.unit) {
@@ -1862,6 +1877,7 @@ impl Host {
                 yaw_deg: p.yaw_deg,
                 jump_mps: None,
                 teleport: None,
+                let_go,
             });
         }
         if let Some(to) = p.forced {
@@ -1877,6 +1893,7 @@ impl Host {
                     yaw_deg: p.yaw_deg,
                     jump_mps: None,
                     teleport: None,
+                    let_go,
                 });
             }
             p.forced = None;
@@ -1929,12 +1946,15 @@ impl Host {
         };
         // Afloat: rise or dive as held, a little slower than swimming on.
         let up = if swimming { p.swim.up * run * 0.8 } else { 0.0 };
-        let jump = std::mem::take(&mut p.jump);
+        let jump = std::mem::take(&mut p.jump) && !p.grip.slipping;
+        // Slipped: no moving until down, so the hands find no new hold.
+        let pace = if p.grip.slipping { 0.0 } else { pace };
         let order = MoveOrder {
             velocity: [v[0] * pace, up, v[2] * pace],
             yaw_deg: p.yaw_deg,
             jump_mps: None,
             teleport: None,
+            let_go,
         };
         if jump {
             self.emit(Event::Jumped { who });
@@ -1955,6 +1975,7 @@ impl Host {
         let was_grounded = p.grounded;
         let (swimming, under) = (m.swimming, m.under);
         self.water_report(who, swimming, under);
+        self.grip_report(who, &m);
         let Some(p) = self.players.get_mut(&who) else {
             return;
         };

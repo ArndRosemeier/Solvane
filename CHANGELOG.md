@@ -2,6 +2,12 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.477 (2026-12-15)
+
+- Climbing can slip. Every class now has a fixed Climbing skill (rogues and monks best, rangers and bards good, plate wearers and casters poor), and a little Dexterity and climbing gear add to it. Each metre on a wall carries a small chance to lose your grip: about 4% over a 10 m wall for a rogue, about 30% for a paladin, and never zero for anyone. A slip drops you from where you were, with the usual fall damage, and you cannot grab the wall again on the way down.
+- Climbing gear drops: gloves, boots and belts can roll "of the Crag" (Climbing % and Dexterity), and gloves and boots "Sure-Grip" (Dexterity and Climbing %).
+- The inventory's character sheet shows Strength, Dexterity and Resonance large in their own row, with what gear adds. Hover one to see what 10 more points would give your class. The sheet and the class overview also list your Climbing skill.
+
 ## 0.476 (2026-12-15)
 
 - Falls now hurt, gently: drops up to 8 m are free, then 3% of max health per metre, at most 80%. Below 40 m a fall never takes your last point of health; only a 40 m drop kills. Landing in deep water, climbing, Levitate and the Safe Fall skill (monks, rogues, bards) all soften or prevent it. The hit shows as "Falling".

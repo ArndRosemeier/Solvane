@@ -53,6 +53,7 @@
     "spellcraft": 1.0,
     "first_aid": 1,
     "safe_fall": 0.0,
+    "climb": 0.8,
     "pick_locks": 0.0,
     "tracking": 1,
     "sneak": 0.7

@@ -1114,6 +1114,9 @@ pub fn sheet_lines(rules: &Rules, s: &Sheet, max_hp: f32) -> Vec<(String, String
     if s.block > 0.0 {
         out.push(("Block".into(), format!("{:.1}%", s.block * 100.0)));
     }
+    if s.climb > 0.0 {
+        out.push(("Climbing".into(), format!("{:.0}%", s.climb * 100.0)));
+    }
     out
 }
 

@@ -605,6 +605,22 @@ impl Rules {
                 return err(format!("{what}: unknown family `{}`", a.family));
             }
             shares_ok(&what, &a.stats)?;
+            // `only` narrows the slot groups: each slot must be in one of them.
+            let fam_slots = lt
+                .affix_families
+                .iter()
+                .find(|f| f.id == a.family)
+                .map(|f| &f.slots);
+            let groups = a.slots.as_ref().or(fam_slots);
+            for s in a.only.iter().flatten() {
+                let ok = it
+                    .slots
+                    .get(s)
+                    .is_some_and(|d| groups.is_some_and(|g| g.contains(&d.group)));
+                if !ok {
+                    return err(format!("{what}: only names {s:?}, outside its slot groups"));
+                }
+            }
         }
         let pets: BTreeSet<&str> = self.mobs.pets.iter().map(|p| p.id.as_str()).collect();
         let mut aspect_ids = BTreeSet::new();

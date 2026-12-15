@@ -102,6 +102,7 @@ pub struct Movement {
     pub drown_tick_s: f32,
     pub jump_m: f32,
     pub fall: Fall,
+    pub climb: ClimbSlip,
     pub speed_rule: String,
     pub note: String,
 }
@@ -120,6 +121,21 @@ pub struct Fall {
     pub lethal_m: f32,
     /// Safe metres added by the class skill `safe_fall` at 1.
     pub safe_fall_m: f32,
+}
+
+/// How often a climber slips (Arnd, 2026-12-15: a chance to drop that never
+/// goes away and depends on the class; no stamina, nothing to grind).
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct ClimbSlip {
+    /// Chance per metre on a wall at climbing skill 0.
+    pub slip_most_per_m: f32,
+    /// Chance per metre at skill 1 and above: never 0.
+    pub slip_least_per_m: f32,
+    /// The most skill DEX adds.
+    pub dex_most: f32,
+    /// DEX above the baseline that gives all of `dex_most`, as a + b·level.
+    pub dex_full: [f32; 2],
 }
 
 #[derive(Deserialize, Clone, Debug, PartialEq)]
@@ -482,6 +498,23 @@ impl WorldFile {
         (share * max_hp).min(hp - 1.0).max(0.0)
     }
 
+    /// The climbing skill DEX adds at `level`: `dex_most` once DEX above
+    /// `baseline` reaches `dex_full`, in proportion below it.
+    pub fn climb_from_dex(&self, dex: f32, baseline: f32, level: u32) -> f32 {
+        let c = &self.movement.climb;
+        let full = (c.dex_full[0] + c.dex_full[1] * level as f32).max(1.0);
+        c.dex_most * ((dex - baseline) / full).clamp(0.0, 1.0)
+    }
+
+    /// Chance a climber of climbing skill `skill` slips over `metres` on a
+    /// wall. The skill counts up to 1, where the chance is the least, never 0.
+    pub fn slip_chance(&self, skill: f32, metres: f32) -> f32 {
+        let c = &self.movement.climb;
+        let s = skill.clamp(0.0, 1.0);
+        let per_m = c.slip_least_per_m + (c.slip_most_per_m - c.slip_least_per_m) * (1.0 - s);
+        1.0 - (1.0 - per_m).powf(metres.max(0.0))
+    }
+
     /// Run speed multiplier: the best of mount and run buff, then snares (negative).
     pub fn speed_mult(&self, run_buff: f32, mount: f32, snares: f32) -> f32 {
         ((1.0 + run_buff.max(mount)) * (1.0 + snares)).max(0.0)
@@ -509,6 +542,20 @@ impl Rules {
                 ));
             }
             at = p.hours[1];
+        }
+        let c = &w.movement.climb;
+        if !(0.0 < c.slip_least_per_m
+            && c.slip_least_per_m <= c.slip_most_per_m
+            && c.slip_most_per_m < 1.0
+            && (0.0..=1.0).contains(&c.dex_most)
+            && c.dex_full[0] > 0.0
+            && c.dex_full[1] >= 0.0)
+        {
+            return e(
+                "movement.climb: slips need 0 < slip_least_per_m <= slip_most_per_m < 1 (never 0: \
+                 even the best climber slips), dex_most 0..1 and dex_full above 0"
+                    .into(),
+            );
         }
         if (at - first - 24.0).abs() > 1e-6 {
             return e(format!("clock.phases run {} hours, not 24", at - first));

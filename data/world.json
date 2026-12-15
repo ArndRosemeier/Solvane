@@ -100,8 +100,17 @@
       "lethal_m": 40,
       "safe_fall_m": 4
     },
+    "climb": {
+      "slip_most_per_m": 0.05,
+      "slip_least_per_m": 0.004,
+      "dex_most": 0.15,
+      "dex_full": [
+        20,
+        1.0
+      ]
+    },
     "speed_rule": "run × (1 + max(mount bonus, run buff)) × (1 + snares), never below 0",
-    "note": "Run-speed buffs (Spirit of the Wolf, Selo's) share the run_speed stacking group: the best one counts. A mount replaces them while ridden. Snares multiply on top. Sprinting is outside combat only and costs Endurance (classes without Endurance pay nothing). Breath runs out after 30 s under water; then 10% of max health every 2 s. Falls are gentle (Arnd, 2026-12-15: falling should not kill easily): they hurt from 8 m, 3% of max health per metre beyond, at most 80%, and below 40 m never the last point of health; only a drop of 40 m or more kills. Safe Fall adds 4 safe metres × the class skill to both heights; the Elf's Sylvaris Step halves it. Water breaks any fall, and height climbed is no fall."
+    "note": "Run-speed buffs (Spirit of the Wolf, Selo's) share the run_speed stacking group: the best one counts. A mount replaces them while ridden. Snares multiply on top. Sprinting is outside combat only and costs Endurance (classes without Endurance pay nothing). Breath runs out after 30 s under water; then 10% of max health every 2 s. Falls are gentle (Arnd, 2026-12-15: falling should not kill easily): they hurt from 8 m, 3% of max health per metre beyond, at most 80%, and below 40 m never the last point of health; only a drop of 40 m or more kills. Safe Fall adds 4 safe metres × the class skill to both heights; the Elf's Sylvaris Step halves it. Water breaks any fall, and height climbed is no fall. Climbing can slip (Arnd, 2026-12-15: a chance to drop that never goes away and depends on the class; no stamina, nothing to grind): the climbing skill is the class value (progression.json `climb`), plus DEX (up to dex_most when DEX above the baseline reaches dex_full a + b·level) and Climbing % on gear. Each metre on a wall slips with slip_least_per_m + (slip_most_per_m − slip_least_per_m) × (1 − skill), skill counted up to 1, so even the best climber slips now and then. A slip lets go of the wall, the climber cannot take hold again before the ground or water, and the drop is an ordinary fall from where they slipped."
   },
   "mounts": {
     "from_level": 15,
