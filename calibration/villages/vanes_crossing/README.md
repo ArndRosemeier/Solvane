@@ -54,3 +54,13 @@ What they teach:
 4. The drowned villagers pale and see-through, faintly blue (they read as dark figures).
 5. A green-black waterline on every wall and the tower.
 6. Rain and mist (region weather).
+
+## Pass 2 (0.443): shot `shots/frame-3-300.webp`
+
+Done: moss-hung bald cypresses round and in the flood (Engine `TreeSpecies::BaldCypress`;
+two image-to-3D tries made bare tiers and flat "pancake" crowns, so Engine grows it), knees,
+stumps, floating lily pads, wreckage at the houses, pale glowing villagers.
+Still open: cypress bark reads reddish and the flare is lost at distance (grey bark, flare in
+the mid/far levels); the water stays flat milky brown (reflections, rain rings, darker); reed
+islands in clumps; the waterline on the walls; the villagers are pale only from some sides, not
+see-through (an Engine see-through look for animated bodies); rain.
