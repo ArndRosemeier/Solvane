@@ -4,7 +4,8 @@
 
 | Task | Use | Guard |
 | --- | --- | --- |
-| Time ash, flower beds or nave cures | `Host::interact` and `Host::hazard_phase` or `Host::votive_phases` | `pyre_clears_ash_for_every_seat_until_the_host_deadline`, `a_wipe_keeps_the_garden_bolt_but_never_refills_the_pyre`, `glasshouse_mist_alternates_and_stops_for_every_seat`, `votives_cleanse_only_the_matrons_plague_in_reach_on_the_host` |
+| Credit personal study of a shared clue | `Host::can_study` and `QuestBook::on_discovery` | `veyn_clues_need_a_visit_but_the_cuff_choice_is_personal` |
+| Time ash, flower beds, nave cures or the false sanctuary | `Host::interact` and `Host::hazard_phase` or `Host::votive_phases` | `pyre_clears_ash_for_every_seat_until_the_host_deadline`, `a_wipe_keeps_the_garden_bolt_but_never_refills_the_pyre`, `glasshouse_mist_alternates_and_stops_for_every_seat`, `votives_cleanse_only_the_matrons_plague_in_reach_on_the_host`, `prayer_marks_the_dangerous_half_and_spares_the_approach` |
 | Place the abbey and walk its approaches | `Continent::cloister` then `veyn::Plan::prepare` | `only_the_road_frame_sets_the_cut`, `one_road_frame_and_shared_latches`, `veyn_walk` |
 | Stream a town landmark | MapTowns::prepare → landmarks::Art::spawn_some | landmark_solids_feed_both_sight_and_movement |
 | Fit web anchors at a cave | `Dress::pose` and `webs::Anchors::accept` | `web_pins_turn_with_the_mesh_and_fail_as_one`, `every_web_hollow_has_anchored_silk` |
@@ -12,7 +13,7 @@
 | Carve a river or size a bridge | `Continent::bake_rivers` and `RiverNear::profile` | `rapids_keep_their_grade_and_fixed_levels`, `watch_road_stays_dry_through_the_rapids` |
 | Place and animate camp walkers | `CampPlan::fit_spots`, `Host::life_tick`, `MobStride::advance` | `stalled_scout_releases_its_spot_and_resumes_a_real_walk`, `mob_stride_rejects_jitter_and_pushes_but_tracks_walk_and_run` |
 | Plant across a dungeon entrance | `Land::excavated` | `excavated_surface_rejects_all_foliage_but_keeps_the_tunnel_roof` |
-| Place and route walkers on Keep stairs | `Site::stair_floor` feeds `BuiltCover::stepped` and `Host::route_steer` | `both_flights_end_at_the_same_restore_height`, `a_guest_routes_around_a_wall_but_respects_wait` |
+| Place and route walkers on Keep and abbey stairs | `Site::stair_floor` and `Cloister::crypt_floor` feed `BuiltCover::stepped` and `Host::route_steer` | `both_descents_land_on_the_same_ossuary`, `both_flights_end_at_the_same_restore_height`, `a_guest_routes_around_a_wall_but_respects_wait` |
 | Wake a perched mob | `CreatureModels::mob_graph` and `Awakening::show` | `sentry_wakes_once_yields_to_combat_and_resets_only_at_home` |
 | Generate a starter dungeon | `Warren::hollows` → `EncountersFile::dungeon_camps` | `every_starter_has_distinct_seeded_connected_hollows` |
 | Unlock a dungeon gate, pull a sluice or claim a cache | `Intent::Interact` → `Host::interact` | `bars_admit_sight_but_reject_reach_and_open_only_from_inside`, `a_split_party_can_finish_after_the_seal_finder_disconnects`, `a_sluice_survives_rejoin_without_rearming_its_cache` |
