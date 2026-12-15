@@ -2,12 +2,17 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.482 (2026-12-15)
+## 0.483 (2026-12-15)
 
 - New goblins start in Cinderwick on the Outer Isle. Follow the disputed salvage claim from the market to the beach, hunt the Brass Quays or explore Boiler Sink and the Lost Assay.
 - Ask Ell Quayside in Cinderwick or Darra Coil in Valenport for a paid gate. One fare opens a public crossing for everyone nearby. Ships remain scenery.
 - Moss and low shrubs now patch rocky hillsides on the Outer Isle and in the greener regions of Veridia. The patches stay visible from across the bay.
 - Walk the first four arches of the Concord bridge to the closed gate. The copper roofs, smoking foundries and cargo hoist mark the way back into port.
+
+## 0.482 (2026-12-15)
+
+- No more long freeze when a camp of new creatures comes into view (seen at the Gnollcrag mouth: 1.2 s). Their models now go up to the graphics card a few per frame instead of all in one frame (Engine 0.348).
+- The hitch log is written by its own thread instead of the game's main thread, and it now shows the main thread's time outside the four frame phases, so a freeze like the unexplained 7.9 s one in the last play session names its cause next time.
 
 ## 0.481 (2026-12-15)
 
