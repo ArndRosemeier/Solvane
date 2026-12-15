@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.450 (2026-12-15)
+
+- No crash after going through a doorway into a town on cards with a 128 MiB storage limit (the 4060 laptop): Engine 0.343 asks the card for its real buffer limits and repacks its instance buffer instead of growing it past them. Also brings Engine 0.342's hair drawing (solid locks, blended wisps).
+
 ## 0.449 (2026-12-15)
 
 - Weir-Sluice Cistern: the inner door is worked by a sluice-gate lever on the wall of the shrine room, and now says so ("Opened by the sluice-gate lever") instead of asking for a key. The old brass "key" on the altar looked like a lever anyway. Pulling it tells the party it was pulled.
