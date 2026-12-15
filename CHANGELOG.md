@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.467 (2026-12-15)
+
+- Three independent design proposals explore the Emerald Reach, the Ashen Archipelago and the Frozen Crown in the world bible. Gameplay is unchanged.
+
 ## 0.466 (2026-12-15)
 
 - Towns and shared scenery stream in with fewer long frames. Engine 0.345 updates only affected mesh batches, keeps distant foot placement cached and prepares texture transparency with the mesh.
