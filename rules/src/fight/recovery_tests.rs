@@ -61,6 +61,12 @@ fn the_gauge_matches_live_recovery_and_is_slow_when_low() {
             let hp_live = gained(&mut f, p, Resource::Hp);
             assert!((g.hp.per_second - hp_live).abs() < 0.01 * hp_live.max(1.));
             ratios.push(pool.ratio());
+            // The peak is the rate this pool would have full, as it is now.
+            let max = pool.max;
+            f.units[p].pools.insert(Resource::Mana, max);
+            let at_full = f.recovery_rates(p).pool.unwrap();
+            assert!((at_full.per_second - pool.peak).abs() < 1e-3 * pool.peak);
+            assert!((at_full.of_peak() - 1.0).abs() < 1e-4);
             assert!(pool.seconds_to_full.is_some_and(|s| s > 0.));
         }
     }
@@ -68,6 +74,10 @@ fn the_gauge_matches_live_recovery_and_is_slow_when_low() {
     assert!(ratios[0] < 0.25 * ratios[1], "{ratios:?}");
     assert!((ratios[3] / ratios[1] - r.combat.flow.meditation_mult).abs() < 0.01);
     assert!(ratios[1] <= 1.0 && ratios[1] > 0.6);
+    // Low mana fills a small part of what is possible now.
+    f.units[p].meditating = false;
+    f.units[p].pools.insert(Resource::Mana, max * 0.15);
+    assert!(f.recovery_rates(p).pool.unwrap().of_peak() < 0.15);
 }
 
 #[test]

@@ -25,8 +25,13 @@ pub struct RecoveryView {
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct GaugeView {
-    /// The rate against normal (1 = standing, rested, unbuffed); below 0 drains.
+    /// Chevrons lit, 0..CHEVRONS: all at the best rate there is now (the
+    /// pool full, these buffs, sitting and fight); -1 drains.
     pub level: f32,
+    /// Points per second now.
+    pub per_second: f32,
+    /// The rate against normal (standing, rested, unbuffed, full).
+    pub normal: f32,
     /// Full and nothing draining: the stack dims.
     pub idle: bool,
     /// Sitting speeds it up.
@@ -138,31 +143,56 @@ fn duration(s: f32) -> String {
 pub fn gauge_view(g: &Gauge, name: &dyn Fn(&RecoverySource) -> String) -> GaugeView {
     let what = pool_word(g.resource);
     let full = g.current >= g.max - 1e-3;
-    let level = g.ratio();
+    // All chevrons lit at the best rate there is now (the pool full, the
+    // same buffs, sitting and fight): only a low pool dims them. A drain
+    // turns the bottom one down.
+    let best = g.of_peak();
+    let level = if g.per_second < 0.0 {
+        -1.0
+    } else if full {
+        CHEVRONS as f32
+    } else {
+        CHEVRONS as f32 * best
+    };
+    let normal = g.ratio();
     let mut lines: Vec<(String, &'static str)> = Vec::new();
     let pct = |x: f32| format!("{:.0} %", (x * 100.0).round());
     let faster = pct(g.sit_mult - 1.0);
     let speed = if full && g.per_second >= 0.0 {
         format!("{what} is full.")
     } else if g.per_second < 0.0 {
-        format!(
-            "Draining: {} ({} of normal recovery).",
-            rate(g.per_second),
-            pct(level)
-        )
+        format!("Draining: {}.", rate(g.per_second),)
     } else if g.per_second == 0.0 {
         "Not recovering.".to_string()
     } else {
-        format!("{}, {} of normal.", rate(g.per_second), pct(level))
+        format!(
+            "{}: {} of the best it can do now (with {} full).",
+            rate(g.per_second),
+            pct(best),
+            what.to_lowercase()
+        )
     };
-    let tone = if g.per_second < 0.0 || (!full && level < 0.5) {
+    let tone = if g.per_second < 0.0 || (!full && best < 0.5) {
         "bad"
-    } else if level > 1.05 {
+    } else if best > 0.95 {
         "good"
     } else {
         "text_body"
     };
     lines.push((speed, tone));
+    if g.per_second > 0.0 && g.normal > 0.0 {
+        lines.push((
+            format!(
+                "At full that is {} of normal (standing, unbuffed).",
+                pct(g.peak / g.normal)
+            ),
+            if g.peak > g.normal * 1.05 {
+                "good"
+            } else {
+                "quiet"
+            },
+        ));
+    }
 
     // Why: the state first, then every part with its number.
     if g.in_combat {
@@ -207,6 +237,8 @@ pub fn gauge_view(g: &Gauge, name: &dyn Fn(&RecoverySource) -> String) -> GaugeV
     }
     GaugeView {
         level,
+        per_second: g.per_second,
+        normal,
         idle: full && g.per_second >= 0.0,
         boosted: g.sitting,
         title: format!("{what} recovery"),
@@ -226,6 +258,7 @@ mod tests {
             max: 100.0,
             per_second,
             normal: 2.0,
+            peak: 2.0,
             curve: 0.2,
             in_combat: false,
             sitting: false,
@@ -242,10 +275,11 @@ mod tests {
     #[test]
     fn low_mana_explains_the_curve_and_the_time_to_full() {
         let v = gauge_view(&gauge(30.0, 0.4), &|_| "Natural recovery".into());
-        assert!((v.level - 0.2).abs() < 1e-6);
+        // A fifth of the best rate: a fifth of the stack.
+        assert!((v.level - 0.2 * CHEVRONS as f32).abs() < 1e-5);
         assert!(!v.idle);
         let text: Vec<&str> = v.lines.iter().map(|l| l.0.as_str()).collect();
-        assert!(text[0].starts_with("+0.4/s, 20 %"), "{text:?}");
+        assert!(text[0].starts_with("+0.4/s: 20 % of the best"), "{text:?}");
         assert!(text.iter().any(|t| t.contains("Mana at 30 %")), "{text:?}");
         assert!(text.iter().any(|t| t.starts_with("Sit to")));
         assert_eq!(*text.last().unwrap(), "Full in 1 min 35 s.");
@@ -255,11 +289,12 @@ mod tests {
     fn a_full_pool_dims_and_a_drain_says_so() {
         let full = gauge_view(&gauge(100.0, 2.0), &|_| String::new());
         assert!(full.idle);
+        assert_eq!(full.level, CHEVRONS as f32);
         assert_eq!(full.lines[0].0, "Mana is full.");
         let mut g = gauge(50.0, -1.5);
         g.seconds_to_full = None;
         let drain = gauge_view(&g, &|_| String::new());
-        assert!(drain.level < 0.0 && !drain.idle);
+        assert!(drain.level == -1.0 && !drain.idle);
         assert!(drain.lines[0].0.starts_with("Draining"));
         assert_eq!(
             drain.lines.last().unwrap().0,
