@@ -196,6 +196,15 @@ impl Walk {
             }
             arrived = self.blocked > 0.6;
         }
+        if let Some(q) = self.abbey.filter(|_| arrived) {
+            if let Some(expected) = q.crypt_floor(goal[0], goal[1]) {
+                valid &= (y - expected).abs() < 0.45;
+                if fixture == Some(solvane_game::dungeon::veyn::NICHE) {
+                    world.report("veyn_crypt_depth_m", self.court_y - y);
+                    world.check("the numbered niche stands on the lower floor", valid);
+                }
+            }
+        }
         if arrived && self.bell && goal == [0., 60.] {
             world.report("keep_belfry_rise_m", y - self.court_y);
             valid &= (y - self.court_y - 4.54).abs() < 0.15;
@@ -242,7 +251,8 @@ impl Walk {
             println!(
                 "{} leg {} at {x},{y},{z} elapsed {} valid {valid}",
                 if self.abbey.is_some() { "veyn" } else { "keep" },
-                self.leg, self.elapsed
+                self.leg,
+                self.elapsed
             );
             self.start = self.elapsed;
             self.leg += 1;
@@ -260,7 +270,7 @@ impl Walk {
             self.done = true;
             world.check(
                 if self.abbey.is_some() {
-                    "read the ledger, claim the seal, search the infirmary and return through the choir"
+                    "read the register, identify VII, reach the reliquary and return through the drain"
                 } else if self.feast {
                     "take the seal, descend to the pantry and return by the kitchen bars"
                 } else {

@@ -954,6 +954,16 @@ pub fn log_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, Tone)>
                 Tone::Notice,
             ));
         }
+        Event::HazardWarning {
+            who: w, hazard_id, ..
+        } if *w == who && Host::PRAYER_RINGS.contains(&hazard_id.as_str()) => {
+            let cue = if hazard_id == Host::PRAYER_RINGS[0] {
+                "The sun is breaking! Move out to the aisle."
+            } else {
+                "The aisle is breaking! Move inside the sun."
+            };
+            return Some((cue.into(), Tone::Notice));
+        }
         Event::HazardWarning { who: w, .. } if *w == who => {
             return Some((
                 "Heat surges from the thermal fissure — step onto the dry rim!".into(),

@@ -1,18 +1,25 @@
-# Saint Veyn · The road ends at the gate
+# The Blighted Abbey of Saint Veyn
+
 
 [Milestone #386](https://github.com/ArndRosemeier/Solvane/issues/386) · [Four concept views](../../calibration/saint_veyn/concept/README.md) · [Chapter 03](../../world_bible/03_world_gazetteer_and_dungeons.md#4-the-blighted-abbey-of-saint-veyn)
 
-**First playable circuit · [#471](https://github.com/ArndRosemeier/Solvane/issues/471).** Blight Road, the yard, both covered walks, the Ash-hound and the quarantine ledger are playable. The glasshouse is open in [#490](https://github.com/ArndRosemeier/Solvane/issues/490). The [Nave of Weeping Candles](https://github.com/ArndRosemeier/Solvane/issues/493) is the third playable wing. The grille behind the altar marks the future crypt entrance.
+[The yard](https://github.com/ArndRosemeier/Solvane/issues/471), [the glasshouses](https://github.com/ArndRosemeier/Solvane/issues/490), [the nave](https://github.com/ArndRosemeier/Solvane/issues/493) and [the crypt](https://github.com/ArndRosemeier/Solvane/issues/495) form a single walk from Blight Road. One player can open every route. Left-click a door or use the interaction key (default **F**). Use the same key to read a book, study a label or light a taper. Shared discoveries survive a wipe.
 
-![Plan of the three routes from the road to the glasshouse](saint-veyn.svg)
+![Map of the four wings and the route back to Blight Road](saint-veyn-circuit.svg)
+
+## Before leaving Ashbury
+
+Look for **Oren Vale**, the Warden in the rust cloak at the market. Ask about the **ledger** to take *After the Seal* at level 22. At level 30 you can also ask about the **abbot** for *The Last Benediction*. Both leads are independent. **Dr. Tessa Wynne** in blue offers *The Seventh Niche* at level 27. Ask about **Lysa**.
+
+A party member can open a door for everyone. Each investigator must visit the evidence. If someone already read a page, walk up to it to study it. A late arrival can still complete the investigation.
 
 ## A first visit
 
-At **A**, look for the burning taper just off the road. Use it to send a flame down the oil channel to the bowl. When the sun brightens, cross to **B**. The centre line stays clear of props. The warning arrives as the flame dies and ash starts to cover the outer rings. [Pyre data](../../data/pyre.json) sets the safe time, warning, radius and damage. The host clock keeps running through a party wipe. Saving the world pauses the remaining time. Format 8 reads older worlds with the pyre cold.
+Just inside the gate, look for the burning taper just off the road. Use it to send a flame down the oil channel to the bowl. When the sun brightens, cross the mosaic. The centre line stays clear of props. The warning arrives as the flame dies and ash starts to cover the outer rings. [Pyre data](../../data/pyre.json) sets the safe time, warning, radius and damage. The host clock keeps running through a party wipe. Saving the world pauses the remaining time. Format 8 reads older worlds with the pyre cold.
 
 For a dry crossing without lighting anything, turn left and follow the knotted linen through the arcade. A level 22 Ash-hound crosses the third opening and doubles back. Watch from the piers before approaching the ledger on the outer wall. One reader shares the discovery with the party. The hound currently uses the existing rabid wolf model and animation.
 
-At **B**, enter the garden passage and slide the bolt as you near the road. Everyone can use the shortcut from then on, including after a wipe or reload. The cells beside the passage are sealed. The choir stands on the arcade side of the glasshouse so the garden passage cannot hide it from the entrance.
+At the far end of the yard, enter the garden passage and slide the bolt as you near the road. Everyone can use the shortcut from then on, including after a wipe or reload. The cells beside the passage are sealed. The choir stands on the arcade side of the glasshouse so the garden passage cannot hide it from the entrance.
 
 ## The glasshouse and dispensary
 
@@ -33,6 +40,20 @@ Beyond the last pew, the Matron casts Plague Burst. Step out of reach as she cas
 Follow the turquoise footprints to the infirmary register. Its discharge entries point to niches under the altar. Defeating the Matron gives each eligible player a personal chance at the Girdle of Enduring Flesh.
 
 [Nave concepts](../../calibration/saint_veyn/nave/concept/README.md) and [paint-over](../../calibration/saint_veyn/nave/reference/README.md)
+
+## The Leper Catacombs and Reliquary
+
+Go around the high altar and use the register to lift the grille. Descend past the handrails and step through the arch into the burial hall. Look for an indigo cuff hanging under the seventh plate. Read **VII** before you follow the pipe. Lysa Marr, a dyer of Ashbury, never made it home.
+
+First pass the middle arch and climb the stair at the far end of the hall. Slide the bolt **from inside**. Now you can go back to the garden and the road without entering the boss room. If the party falls, take the garden passage and follow the outside of the herb store up to the open postern.
+
+To face **Abbot Veyn the Undying**, go down again and take the middle arch. Use the brass ring as your guide. The inner disc and outer aisle take turns flaring. When shards rise under your feet, cross the ring to the flat turquoise side. The [prayer](../../data/veyn_prayer.json) gives you 3.5 seconds to move. The floor quiets when Veyn falls. His personal relics are *Saint Veyn's Purifying Lantern* and *Crozier of the Ashen Mercy*.
+
+### Bring the evidence back
+
+Report to Tessa. Each player then chooses how Ashbury remembers Lysa. **Publish** with Oren to put her name in the Wardens' public record, or offer the **sample** to Tessa so the Silver Beak can study the blight. The experiment consumes the proof. Accept a handoff and repeat the keyword to commit. Each choice changes the player's own standing. Neither choice is required to confront Veyn.
+
+[Crypt concept views](../../calibration/saint_veyn/reliquary/concept/README.md) and [matched paint-over](../../calibration/saint_veyn/reliquary/reference/README.md)
 
 ## Where the first circuit fits
 
@@ -67,25 +88,15 @@ cargo test -p solvane_game --lib pyre -- --include-ignored --nocapture
 | --- | --- | --- |
 | Quarantine Cloister and Ash-Pyre Yard · 22–26 | The fire clears the ash. The ledger records a delivery made after the gates were sealed. | Garden bolt back to the gate. |
 | Glasshouses and Dispensary · 25–29 | A bloom gives away which bed will vent. Corvus (28) moves the safe ground with his censer. Read the missing delivery label on a still. | Unbar the herb store to the cloister. Use the shared seal at the nave side door. |
-| Nave of Weeping Candles · 27–32 | Light reveals tracks to the infirmary. The Matron (31) sends attendants to snuff the safe pools. Offer tinctures in reach of a solo player. | Release the screen seen from A. The stair behind the altar remains sealed. |
+| Nave of Weeping Candles · 27–32 | Light reveals tracks to the infirmary. The Matron (31) sends attendants to snuff the safe pools. Offer tinctures in reach of a solo player. | Release the screen seen from the yard. The register opens the altar stair. |
 | Leper Catacombs and Reliquary · 30–34 | The names in the ledger match the votive niches. Veyn (34) alternates a false sanctuary with a dangerous aisle. A break in the sun motif warns which one will fail. | Release the drainage postern from the crypt before the final fight. Return above ground without crossing a boss room. |
 
-**Planned quest branches.** Offer the ledger to the Quarantine Wardens. Carry a sample from the dispensary to Ashbury or preserve it as evidence in the crypt. Use the existing [faction IDs](../../data/factions.json) and [boss and relic entries](../../data/bestiary.json). Keep personal faction outcomes separate from shared gates and shared quest access. Avoid locking a returning guest out because the player who found the seal left.
+## How the descent works
 
-## What the kit already does
+The [survey](../../areas/src/continent/veyn.rs) gives both flights, their landings, the ossuary and the reliquary one floor profile. Terrain is excavated below the treads. [Architecture](../../game/src/dungeon/veyn/stone/crypt.rs) supplies masonry, collision, rooms and openings. The [site rules](../../game/src/dungeon/veyn.rs) use the same profile when placing fixtures and building the stepped walk map. Restore, camp and follower heights go through the same floor query. Shortcuts and the locked descent use the shared animated fittings.
 
-| Need | Use this first |
-| --- | --- |
-| Pier, opening, vault and stair collision | Engine [Architecture](https://github.com/ArndRosemeier/Engine/blob/3c71e16339c26fd8442b506ea3d64bf69f67745e/engine/src/masonry/architecture.rs) supplies the mesh, solids and aperture. Extract the placement work in [Keep stone](../../game/src/dungeon/keep/stone.rs) when adding the second builder. Transform each part once for movement, sight and rendering. |
-| Looking through a locked screen | [Host mechanisms](../../game/src/host_mechanisms.rs) provide barred returns, key sources and progress doors. Use a barred leaf for the screen that eventually opens. A permanent grate cannot be released. Keep an iron screen's sight opening visible while its collision blocks travel and interaction. |
-| Interior visibility and rain | Use the [Keep room and opening setup](../../game/src/dungeon/keep.rs). Assign the vaulted arcade and cells separately. Leave the court outdoors. Use RainBreach only where rain blows through a real gap. |
-| Carved space below masonry | [Keep crypt](../../game/src/dungeon/keep/crypt.rs) joins an authored stair to a Warren and resolves restore height. Check the first and last treads in both directions. |
-| Glass and candlelight | Test existing [BLEND material imports](../../game/src/pockets.rs) in a single bay. Group the flames as emissive geometry and light small clusters as in the Keep library. Measure overdraw and sight through two panes before asking Engine for a new material. |
+## Checking the complete route
 
-## Checking this wing
+The manual CI workflow offers a `veyn` suite covering the road and terrain, live gates, controller and follower, return routes, party wipe and rejoin, save compatibility and Ashbury quest posts. The [muted controller walk](../TESTING.md) shares its 48 stops with the physical test. The test also retraces them in reverse. The walk disables aggro. Separate host tests exercise the prayer, rewards and individual decisions.
 
-The manual CI workflow offers a `veyn` suite that also checks the previous save format. The [controller walk](../TESTING.md) uses the [same 31 stops](../../game/src/dungeon/veyn.rs) as the physical test. Only the test adds a reverse traversal. Use [the four reference views](../../calibration/saint_veyn/reference/README.md) to compare the sight lines and timing.
-
-## Before opening the next wing
-
-Join the grille behind the high altar to the crypt stair and keep the infirmary register readable after a wipe. Check the first and last stair treads in both directions and repeat the handoff with a guest after a wipe.
+The [original court plan](saint-veyn.svg) and [early calibration views](../../calibration/saint_veyn/reference/README.md) document the first build.

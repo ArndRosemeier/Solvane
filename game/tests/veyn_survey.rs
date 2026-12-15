@@ -103,8 +103,30 @@ fn veyn_survey() {
     let mut cut = 0_f32;
     let mut fill = 0_f32;
     let level = height(abbey.at);
+    // Check the final continent, after all water, road and habitat edits.
+    // Every tread and the two underground rooms must clear the terrain.
+    for u in -15..=15 {
+        for half in 128..=234 {
+            let v = half as f32 * 0.5;
+            let p = loc([u as f32, v]);
+            if let Some(deck) = site.crypt_floor(p[0], p[1]) {
+                let ground = height(p);
+                assert!(
+                    distance(p) <= radius && !wet(p),
+                    "wet or outside site {u} {v}"
+                );
+                assert!(
+                    ground <= deck + 0.05,
+                    "ground {ground} above tread {deck} at {u} {v}"
+                );
+            }
+        }
+    }
     // Only the road through the gate may cross either court.
-    for [l, r, a, b] in solvane_areas::continent::veyn::Cloister::COURTS {
+    for [l, r, a, b] in solvane_areas::continent::veyn::Cloister::COURTS
+        .into_iter()
+        .chain(solvane_areas::continent::veyn::Cloister::DRAIN_LANE)
+    {
         for u in l as i32..=r as i32 {
             for v in a as i32..=b as i32 {
                 let p = loc([u as f32, v as f32]);

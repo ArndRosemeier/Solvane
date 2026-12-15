@@ -7,7 +7,8 @@ use engine::{
 };
 
 mod candles;
-mod choir;
+pub(super) mod choir;
+mod crypt;
 mod dressing;
 mod glass;
 mod herbs;
@@ -17,8 +18,8 @@ mod paving;
 pub(super) struct Stone {
     pub(super) pieces: Vec<(PreparedMesh, Place)>,
     pub(super) solids: Vec<(Place, Vec3)>,
-    fringe: Vec<(PreparedMesh, PreparedMesh, Place)>,
-    lamps: Vec<Lamp>,
+    pub(super) fringe: Vec<(PreparedMesh, PreparedMesh, Place)>,
+    pub(super) lamps: Vec<Lamp>,
     aisles: Vec<Aisle>,
 }
 
@@ -167,7 +168,7 @@ impl Builder {
             Architecture::slab(size.into(), &self.cut, self.seed)?,
             self.site.place(u, h, v, yaw),
             // Broad freestanding curtain walls and the gate cap are exposed.
-            (size[0] >= 5. && (size[1] >= 5.8 || h >= 10.)).then(|| size.into()),
+            (h >= 0. && size[0] >= 5. && (size[1] >= 5.8 || h >= 10.)).then(|| size.into()),
         )?;
         Ok(())
     }
@@ -215,6 +216,7 @@ impl Builder {
         self.choir()?;
         self.candles()?;
         // The paving ages against the finished wall and pier footprints.
+        self.crypt()?;
         self.flags(floor_seed)?;
         self.bronze.set_surface_material(SurfaceMaterial {
             metallic: 0.62,

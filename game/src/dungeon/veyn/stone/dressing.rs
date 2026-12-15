@@ -46,48 +46,70 @@ impl Builder {
     pub(super) fn pendants(&mut self, u: f32, top: f32, bays: [f32; 3]) -> EngineResult<Mesh> {
         let mut mesh = Mesh::new();
         for v in bays {
-            let at = Vec3::new(u, 3.8, v);
-            let black = rgb(65, 49, 41);
-            beam(&mut mesh, at, Vec3::new(u, top + 0.07, v), 0.033, black)?;
-            for h in [-0.23, 0.23] {
-                drum(&mut mesh, at + Vec3::Y * h, 0.26, 0.06, black)?;
-            }
-            for s in [-1., 1.] {
-                for t in [-1., 1.] {
-                    mesh.add_box(
-                        at + Vec3::new(s * 0.15, 0., t * 0.15),
-                        [0.032, 0.45, 0.032],
-                        black,
-                    )?;
-                }
-            }
-            // Leave air between the flame and its cage, especially from below.
-            let brass = rgb(153, 117, 67);
-            drum(&mut mesh, at - Vec3::Y * 0.175, 0.11, 0.065, brass)?;
-            drum(&mut mesh, at + Vec3::Y * 0.285, 0.14, 0.06, brass)?;
-            let mut globe = lathe(
-                &[
-                    (0.042, -0.15),
-                    (0.089, -0.064),
-                    (0.065, 0.042),
-                    (0.008, 0.148),
-                ],
-                8,
-                rgb(246, 191, 110),
-                Facing::Out,
-                &|_, _| true,
+            self.pendant(
+                &mut mesh,
+                Vec3::new(u, 3.8, v),
+                top,
+                rgb(255, 223, 177),
+                4.7,
             )?;
-            globe.set_surface_material(SurfaceMaterial {
-                emission: 1.15,
-                ..SurfaceMaterial::GLOWING
-            });
-            mesh.append_translated(&globe, at)?;
-            self.out.lamps.push(
-                Lamp::point(self.site.point(u, 3.57, v), rgb(255, 223, 177), 3.25, 4.7)
-                    .flicker(0.035),
-            );
         }
         Ok(mesh)
+    }
+
+    pub(super) fn pendant(
+        &mut self,
+        mesh: &mut Mesh,
+        at: Vec3,
+        top: f32,
+        tint: Color,
+        range: f32,
+    ) -> EngineResult<()> {
+        let u = at.x;
+        let v = at.z;
+        let black = rgb(65, 49, 41);
+        beam(mesh, at, Vec3::new(u, top + 0.07, v), 0.033, black)?;
+        for h in [-0.23, 0.23] {
+            drum(mesh, at + Vec3::Y * h, 0.26, 0.06, black)?;
+        }
+        for s in [-1., 1.] {
+            for t in [-1., 1.] {
+                mesh.add_box(
+                    at + Vec3::new(s * 0.15, 0., t * 0.15),
+                    [0.032, 0.45, 0.032],
+                    black,
+                )?;
+            }
+        }
+        // Leave air between the flame and its cage, especially from below.
+        let brass = rgb(153, 117, 67);
+        drum(mesh, at - Vec3::Y * 0.175, 0.11, 0.065, brass)?;
+        drum(mesh, at + Vec3::Y * 0.285, 0.14, 0.06, brass)?;
+        let mut globe = lathe(
+            &[
+                (0.042, -0.15),
+                (0.089, -0.064),
+                (0.065, 0.042),
+                (0.008, 0.148),
+            ],
+            8,
+            tint,
+            Facing::Out,
+            &|_, _| true,
+        )?;
+        globe.set_surface_material(SurfaceMaterial {
+            emission: 1.15,
+            ..SurfaceMaterial::GLOWING
+        });
+        mesh.append_translated(&globe, at)?;
+        self.out.lamps.push(
+            Lamp::point(self.site.point(u, at.y - 0.23, v), tint, 3.25, range)
+                // The moving fire is a fill, as in the original cloister.
+                // A shadow cube per pendant multiplies the outdoor draw work.
+                .shadows(false)
+                .flicker(0.035),
+        );
+        Ok(())
     }
 
     // The ribbons have a rolled fold, two unequal tails and a pale selvedge.
@@ -314,6 +336,30 @@ impl Builder {
         // Keep the opening free when the glass leaves swing inward.
         ivy.climb(Vec3::new(16., 0., 33.59), Vec3::X, -Vec3::Z, 0.68, 6.65);
 
+        // The postern walk catches runoff along the western coping.
+        for (start, end) in [
+            (34.3, 36.1),
+            (38.4, 41.8),
+            (42.1, 43.),
+            (46.1, 50.7),
+            (54.6, 58.4),
+            (59.2, 62.2),
+        ] {
+            let at = |v| Vec3::new(-16.32, 3.69, v);
+            ivy.hang(&[at(start), at(end)], Vec3::X);
+            ivy.climb(
+                Vec3::new(-16.43, 0., 0.5 * (start + end)),
+                Vec3::Z,
+                Vec3::X,
+                (end - start) * 0.68,
+                2.4,
+            );
+        }
+        ivy.hang(
+            &[Vec3::new(-9.78, 3.06, 54.1), Vec3::new(-9.78, 3.06, 58.)],
+            -Vec3::X,
+        );
+        ivy.climb(Vec3::new(-12.32, 0., 50.), -Vec3::Z, -Vec3::X, 4., 5.6);
         self.glass_ivy(&mut ivy);
         let model = ivy.build()?;
         self.out.fringe.push((

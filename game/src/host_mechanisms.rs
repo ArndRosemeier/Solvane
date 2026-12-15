@@ -395,6 +395,28 @@ static VOTIVE: std::sync::LazyLock<Votive> = std::sync::LazyLock::new(|| {
     serde_json::from_str(include_str!("../../data/veyn_votive.json")).expect("veyn_votive.json")
 });
 
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Prayer {
+    keeper: String,
+    inner_cm: u16,
+    outer_m: f32,
+    height_m: f32,
+    cycle_s: f32,
+    warning_s: f32,
+    flare_s: f32,
+    damage_per_tick: f32,
+}
+static PRAYER: std::sync::LazyLock<Prayer> = std::sync::LazyLock::new(|| {
+    serde_json::from_str(include_str!("../../data/veyn_prayer.json")).expect("veyn_prayer.json")
+});
+
+#[derive(Clone, Copy)]
+struct Keepers {
+    mist: bool,
+    prayer: bool,
+}
+
 const PLAGUE: &str = "matron_plague";
 
 /// Damage interval (seconds) while standing inside an active hazard.
@@ -418,7 +440,7 @@ impl InstalledHazard {
         mut now: f32,
         tick: u64,
         fires: &BTreeMap<String, u64>,
-        mist_live: bool,
+        live: Keepers,
     ) -> (HazardPhase, u64) {
         let z = &self.spec;
         if z.kind == HazardKind::PyreAsh {
@@ -431,15 +453,17 @@ impl InstalledHazard {
                 return (HazardPhase::Warning(1.0 - left / PYRE.warning_s), end);
             }
         }
-        if z.kind == HazardKind::BlightMist {
-            if !mist_live {
+        // Shift the warning serial with the flare itself. No per-client clocks.
+        let first = match z.kind {
+            HazardKind::BlightMist if live.mist => z.id == Host::GLASSHOUSE_BEDS[0],
+            HazardKind::FalseSanctuary { inner_cm } if live.prayer => inner_cm == 0,
+            HazardKind::BlightMist | HazardKind::FalseSanctuary { .. } => {
                 return (HazardPhase::Dormant, 0);
             }
-            // Stagger the warning serial as well as the visible and damaging
-            // phases. No per-bed clocks to drift on a late join.
-            if z.id == Host::GLASSHOUSE_BEDS[0] {
-                now += z.period_s * 0.5;
-            }
+            _ => false,
+        };
+        if first {
+            now += z.period_s * 0.5;
         }
         (z.phase_at(now), (now / z.period_s).floor().max(0.0) as u64)
     }
@@ -483,6 +507,8 @@ pub(super) struct Mechanisms {
     votive_actors: [Option<solvane_rules::UnitId>; 3],
     /// Mutate only via Host::bind_fixture_actor.
     mist_keeper: Option<solvane_rules::UnitId>,
+    /// Mutate only via Host::bind_fixture_actor.
+    abbot: Option<solvane_rules::UnitId>,
 }
 
 impl Mechanisms {
@@ -502,6 +528,7 @@ impl Mechanisms {
             hazard_sites: vec![],
             hazard_ticks: 0,
             mist_keeper: None,
+            abbot: None,
             votives: None,
             votive_actors: [None; 3],
         }
@@ -524,6 +551,8 @@ impl Host {
     pub(super) fn bind_fixture_actor(&mut self, creature: &str, unit: solvane_rules::UnitId) {
         if creature == MIST.keeper {
             self.mechanisms.mist_keeper = Some(unit);
+        } else if creature == PRAYER.keeper {
+            self.mechanisms.abbot = Some(unit);
         } else if creature == VOTIVE.matron {
             self.mechanisms.votive_actors[0] = Some(unit);
         } else if let Some(i) = VOTIVE.attendants.iter().position(|id| id == creature) {
@@ -682,10 +711,63 @@ impl Host {
         MIST.radius_m
     }
 
-    fn mist_live(&self) -> bool {
-        self.mechanisms
-            .mist_keeper
-            .is_some_and(|id| self.fight.unit(id).alive())
+    fn keepers(&self) -> Keepers {
+        let alive = |id: solvane_rules::UnitId| self.fight.unit(id).alive();
+        Keepers {
+            mist: self.mechanisms.mist_keeper.is_some_and(alive),
+            prayer: self.mechanisms.abbot.is_some_and(alive),
+        }
+    }
+
+    /// The split sun and its surrounding aisle share one clock and one edge.
+    pub const PRAYER_RINGS: [&str; 2] = ["saint_veyn/sanctuary", "saint_veyn/aisle"];
+
+    pub(crate) fn prayer_radii() -> [f32; 2] {
+        [PRAYER.inner_cm as f32 / 100., PRAYER.outer_m]
+    }
+
+    pub fn install_prayer(&mut self, center: Pos) -> Result<(), String> {
+        let p = &*PRAYER;
+        let radii = Self::prayer_radii();
+        if !center.into_iter().all(f32::is_finite)
+            || radii[0] <= 0.
+            || radii[0] >= radii[1]
+            || p.height_m <= 0.
+            || p.warning_s <= 0.
+            || p.flare_s <= 0.
+            || p.warning_s + p.flare_s > 0.5 * p.cycle_s
+            || self.rules.boss(&p.keeper).is_err()
+        {
+            return Err("invalid sanctuary".into());
+        }
+        let site = "saint_veyn/reliquary";
+        let zones = Self::PRAYER_RINGS
+            .into_iter()
+            .enumerate()
+            .map(|(i, id)| {
+                let mut escape_at = center;
+                if i == 0 {
+                    escape_at[0] += 0.5 * (radii[0] + radii[1]);
+                }
+                HazardZone {
+                    id: id.into(),
+                    site: site.into(),
+                    room: 0,
+                    kind: HazardKind::FalseSanctuary {
+                        inner_cm: if i == 0 { 0 } else { p.inner_cm },
+                    },
+                    center,
+                    radius_m: radii[i],
+                    height_m: p.height_m,
+                    period_s: p.cycle_s,
+                    warn_frac: p.warning_s / p.cycle_s,
+                    active_frac: p.flare_s / p.cycle_s,
+                    damage_per_tick: p.damage_per_tick,
+                    escape_at,
+                }
+            })
+            .collect();
+        self.register_hazards(site.into(), center, radii[1] + p.height_m, zones, None)
     }
 
     /// The warning and release together occupy half a cycle. One player
@@ -838,7 +920,7 @@ impl Host {
             .flat_map(|s| s.zones.iter())
             .find(|z| z.spec.id == id)
             .map(|z| {
-                z.phase(now, self.tick, self.pyre_deadlines(), self.mist_live())
+                z.phase(now, self.tick, self.pyre_deadlines(), self.keepers())
                     .0
             })
     }
@@ -872,7 +954,7 @@ impl Host {
         let mut hits = Vec::new();
         let mut evaluated = 0u64;
 
-        let mist_live = self.mist_live();
+        let keepers = self.keepers();
         let walls = &self.mechanisms.space.rooms;
         for site in &mut self.mechanisms.hazard_sites {
             let r2 = site.radius_m * site.radius_m;
@@ -888,10 +970,12 @@ impl Host {
             for zone in &mut site.zones {
                 evaluated += 1;
                 let (phase, cycle) =
-                    zone.phase(now, self.tick, &self.mechanisms.pyre_deadlines, mist_live);
+                    zone.phase(now, self.tick, &self.mechanisms.pyre_deadlines, keepers);
                 let reaches = |feet| {
                     zone.spec.kind == HazardKind::ThermalFissure
-                        || walls.iter().all(|room| room.contains_spread(zone.spec.center, feet))
+                        || walls
+                            .iter()
+                            .all(|room| room.contains_spread(zone.spec.center, feet))
                 };
                 match phase {
                     solvane_areas::dungeon::HazardPhase::Dormant => {
@@ -901,12 +985,13 @@ impl Host {
                         zone.damage_accum_s = HAZARD_DAMAGE_TICK_S;
                         if zone.last_warn_cycle != Some(cycle) {
                             zone.last_warn_cycle = Some(cycle);
-                            let warn_r = zone.spec.radius_m
-                                + if zone.spec.kind == HazardKind::BlightMist {
-                                    MIST.warning_margin_m
-                                } else {
-                                    HAZARD_WARN_MARGIN_M
-                                };
+                            let warn_r = match zone.spec.kind {
+                                HazardKind::FalseSanctuary { .. } => PRAYER.outer_m + 1.,
+                                HazardKind::BlightMist => {
+                                    zone.spec.radius_m + MIST.warning_margin_m
+                                }
+                                _ => zone.spec.radius_m + HAZARD_WARN_MARGIN_M,
+                            };
                             for &(who, _, feet) in &live {
                                 let d = (feet[0] - zone.spec.center[0])
                                     .hypot(feet[2] - zone.spec.center[2]);
@@ -948,6 +1033,7 @@ impl Host {
                     HazardKind::ThermalFissure => "thermal_fissure",
                     HazardKind::PyreAsh => "choking_ash",
                     HazardKind::BlightMist => "blight_mist",
+                    HazardKind::FalseSanctuary { .. } => "false_sanctuary",
                 };
                 self.fight
                     .harm(unit, dmg, solvane_rules::fight::Cause::Status(cause.into()));
@@ -1195,6 +1281,18 @@ impl Host {
                 }
             }
         }
+    }
+
+    /// An already shared discovery remains readable at its stand for a late arrival.
+    pub(super) fn can_study(&self, who: PlayerId, id: &str) -> bool {
+        let Some(m) = self.mechanisms.by_id.get(id) else {
+            return false;
+        };
+        self.mechanism_open(id)
+            && matches!(m.action, Action::KeySource { .. })
+            && self
+                .reach_handle(who, |p| m.handle(p))
+                .is_ok_and(|(feet, at, _)| self.fixture_clear(feet, at))
     }
 
     /// Physical reach, including line of sight to the handle and the correct side.
@@ -1727,6 +1825,73 @@ mod tests {
             h.fight.revive(actor, 1.);
             assert_eq!(h.votive_phases(), [dark, lit]);
         }
+    }
+
+    #[test]
+    fn prayer_marks_the_dangerous_half_and_spares_the_approach() {
+        let mut h = host();
+        h.install_prayer([0.; 3]).unwrap();
+        assert!(h.install_prayer([0.; 3]).is_err());
+        let [sun, aisle] = Host::PRAYER_RINGS;
+        let [inner, outer] = Host::prayer_radii();
+        let phases = |h: &Host| Host::PRAYER_RINGS.map(|id| h.hazard_phase(id).unwrap());
+        let quiet = HazardPhase::Dormant;
+        let keeper = h
+            .spawn_mob(&PRAYER.keeper, 34, [0., 0., 75.], 0., 0, 0)
+            .unwrap();
+        let a = h.join("Ash", [inner, 0., 0.], 0.);
+        let b = h.join("Rowan", [inner + 0.02, 0., 0.], 0.);
+        let c = h.join("Ivy", [0., 0., -outer - 0.5], 0.);
+        let hp = |h: &Host| [a, b, c].map(|id| h.fight.unit(h.players[&id].unit).hp());
+        let before = hp(&h);
+        let half = PRAYER.cycle_s * 0.5;
+        let release = half - PRAYER.flare_s;
+        let tick_at = |s: f32| (s * super::super::TICK_HZ) as u64;
+        h.tick = tick_at(release - PRAYER.warning_s) - 1;
+        h.tick();
+        assert_eq!(phases(&h), [HazardPhase::Warning(0.), quiet]);
+        let warning = |h: &mut Host, id: &str| {
+            let e = h.take_events().into_iter().find(|e| matches!(
+                &e.event, Event::HazardWarning { who, hazard_id, .. } if *who == a && hazard_id == id
+            )).unwrap();
+            crate::view::log_line(h, a, &e.event).unwrap().0
+        };
+        assert!(warning(&mut h, sun).contains("out to the aisle"));
+        assert_eq!(hp(&h), before);
+        let mut net = Publisher::new();
+        let snap = net.snapshot(&h, 0.);
+        let mut visitor =
+            Host::from_snapshot(h.rules, OpenGround, "Keep", vec![], None, &snap, b).unwrap();
+        visitor.install_prayer([0.; 3]).unwrap();
+        assert_eq!(phases(&visitor), phases(&h));
+
+        h.tick = tick_at(release) - 1;
+        h.tick();
+        let first = hp(&h);
+        assert!(first[0] < before[0]);
+        assert_eq!(first[1..], before[1..]);
+        h.tick = tick_at(half + release - PRAYER.warning_s) - 1;
+        h.tick();
+        assert_eq!(phases(&h), [quiet, HazardPhase::Warning(0.)]);
+        assert!(warning(&mut h, aisle).contains("inside the sun"));
+        h.tick = tick_at(half + release) - 1;
+        h.tick();
+        let second = hp(&h);
+        assert!(second[0] >= first[0] && second[1] < first[1]);
+        assert_eq!(second[2], before[2]);
+        visitor.apply_tick(&net.tick(&h, &[], 0.), b).unwrap();
+        assert_eq!(phases(&visitor), phases(&h));
+        h.fight.lay_dead(keeper);
+        assert_eq!(phases(&h), [quiet; 2]);
+        visitor.apply_tick(&net.tick(&h, &[], 0.), b).unwrap();
+        assert_eq!(phases(&visitor), [quiet; 2]);
+        h.fight.revive(keeper, 1.);
+        assert!(matches!(phases(&h)[1], HazardPhase::Active(_)));
+
+        // The artwork must read the gameplay radius and time, including on guests.
+        let art = include_str!("dungeon/veyn/prayer.rs");
+        assert!(art.contains("Host::prayer_radii()") && art.contains("host.hazard_phase(id)"));
+        assert!(!art.contains("phase_at(") && !art.contains("veyn_prayer.json"));
     }
 
     #[test]

@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.429 (2026-12-15)
+
+- Descend from the nave to the Leper Catacombs, open the drainage postern and face Abbot Veyn in the reliquary. Meet Oren and Tessa in Ashbury to investigate the missing patients and choose what becomes of the evidence (#495).
+
 ## 0.428 (2026-12-15)
 
 - Open the Nave of Weeping Candles with the dispensary seal. Fight the Matron, find the infirmary register and unbar the choir screen. Click to open building and dungeon doors. Gates lift and handles turn when released (#493).

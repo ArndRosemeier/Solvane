@@ -354,6 +354,30 @@ fn requirements_hold_quests_back() {
 }
 
 #[test]
+fn the_abbot_contract_is_independent_of_the_evidence_choice() {
+    let (b, r, who) = (book(), rules(), me(34));
+    let mut log = QuestLog::default();
+    let giver = "oren_vale";
+    let quest = "the_last_benediction";
+    let offer = b.say(r, &mut log, giver, "abbot", &who).unwrap();
+    assert_eq!(offer.offer.as_deref(), Some(quest));
+    b.accept(&mut log, quest, who.level).unwrap();
+    b.accept(&mut log, "after_the_seal", who.level).unwrap();
+    let clue = b.clues(&log).next().unwrap().to_owned();
+    assert!(b.on_reach(&mut log, &clue).is_empty());
+    assert!(b.on_discovery(&mut log, "unrelated").is_empty());
+    assert!(b.on_kill(&mut log, "apothecary_general_corvus").is_empty());
+    b.on_kill(&mut log, "abbot_veyn");
+    let paid = b.hail(r, &mut log, giver, &who).unwrap();
+    assert!(
+        matches!(paid.news.as_slice(), [News::Completed { reward, .. }]
+        if reward.coin > 0 && reward.xp == r.quest_xp(34, "big").unwrap())
+    );
+    assert!(log.done.contains(quest));
+    assert_eq!(log.active["after_the_seal"].step, 0);
+}
+
+#[test]
 fn broken_content_is_refused_with_a_reason() {
     let text = std::fs::read_to_string(data().join("world/veridia/quests.json")).unwrap();
     let base: QuestFile = serde_json::from_str(&text).unwrap();
@@ -376,6 +400,18 @@ fn broken_content_is_refused_with_a_reason() {
         }
     }
     refused(f, "no topic that offers it");
+    let mut f = base.clone();
+    f.quests[0].steps[0].fixture = Some("unrelated".into());
+    refused(f, "only a discovery step");
+    let mut f = base.clone();
+    let step = f
+        .quests
+        .iter_mut()
+        .flat_map(|q| &mut q.steps)
+        .find(|s| s.fixture.is_some())
+        .unwrap();
+    step.count = 2;
+    refused(f, "one fixture");
     let mut f = base;
     f.people[0].post = "castle".into();
     refused(f, "post `castle`");

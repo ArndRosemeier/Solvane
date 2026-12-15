@@ -47,14 +47,30 @@ impl Builder {
         // A dark continuous bed under the bevels. Open joints never
         // reveal the terrain, even at grazing angles through the gate.
         let mut rng = Rng::new(seed.into());
-        for [left, right, start, end_v] in super::super::Cloister::COURTS {
+        use super::super::Cloister;
+        for ([left, right, start, end_v], floor) in Cloister::COURTS
+            .into_iter()
+            .chain(Cloister::DRAIN_LANE)
+            .chain([[-15., -11., 64., 66.], [11., 15., 64., 66.]])
+            .map(|r| (r, 0.))
+            .chain(
+                [
+                    [-15., -11., 82., 83.],
+                    [11., 15., 82., 83.],
+                    [-15.5, 15.5, 83., 89.],
+                    [-2., 2., 89., 95.],
+                    [-10., 10., 95., 117.],
+                ]
+                .map(|r| (r, Cloister::CRYPT_FLOOR)),
+            )
+        {
             let w = right - left;
             let d = end_v - start;
             let cx = (left + right) * 0.5;
             let cz = (start + end_v) * 0.5;
-            flags.add_box([cx, -0.05, cz], [w, 0.12, d], rgb(83, 80, 77))?;
+            flags.add_box([cx, floor - 0.05, cz], [w, 0.12, d], rgb(83, 80, 77))?;
             self.out.solids.push((
-                self.site.place(cx, -0.05, cz, 0.),
+                self.site.place(cx, floor - 0.05, cz, 0.),
                 Vec3::new(w * 0.5, 0.08, d * 0.5),
             ));
             let rows = (d / 0.85).round() as usize;
@@ -68,7 +84,7 @@ impl Builder {
                         end = right;
                     }
                     let shade = rng.count([170, 223]) as u8;
-                    let centre = Vec3::new((u + end) * 0.5, 0.008, v);
+                    let centre = Vec3::new((u + end) * 0.5, floor + 0.008, v);
                     let x = Vec3::X * ((end - u) * 0.5 - 0.007);
                     let z = Vec3::Z * (step * 0.5 - 0.008);
                     let damp = feet.damp(centre);
@@ -78,7 +94,7 @@ impl Builder {
                             (0.12 + noise2(671, centre.x * 0.36, v * 0.36) * 0.43).max(0.),
                         )
                         .lerp(rgb(86, 87, 62), 0.66 * damp);
-                    let shade = if left == super::super::Cloister::NAVE[0] {
+                    let shade = if floor < 0. || left == Cloister::NAVE[0] {
                         shade.lerp(rgb(38, 48, 57), 0.73)
                     } else {
                         shade

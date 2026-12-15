@@ -139,6 +139,16 @@
         "name": "The last bedside",
         "at": [13, 54],
         "mobs": [{ "creature": "blight_swollen_matron", "level": 31, "yaw_deg": 180 }]
+      }, {
+        "id": "veyn_sutures",
+        "name": "The last patient",
+        "at": [9, 86],
+        "mobs": [{ "creature": "blight_hulk", "level": 31, "yaw_deg": 110 }]
+      }, {
+        "id": "veyn_reliquary",
+        "name": "The false sanctuary",
+        "at": [0, 105],
+        "mobs": [{ "creature": "abbot_veyn", "level": 34, "yaw_deg": 180 }]
       }]
     },
     "duskhollow_keep": {

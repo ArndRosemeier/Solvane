@@ -66,23 +66,9 @@ impl Builder {
                 }
             }
         }
-        // A dark grille in front of the sealed postern. The solid back
-        // continues behind it until a real stair is opened in the crypt.
-        self.wall([AXIS, 0., REAR], [15.4, TOP, 0.72], 0.)?;
-        self.arch([AXIS, 0., 63.31], [5.3, 5.92, 0.64], 0., [3.2, 2.51, 2.8])?;
-        for i in -6_i32..=6 {
-            let u = AXIS + i as f32 * 0.245;
-            self.bronze
-                .add_box([u, 2.64, 63.41], [0.058, 5.28, 0.064], rgb(57, 61, 65))?;
-        }
-        for h in [0.51, 2., 2.14] {
-            self.bronze
-                .add_box([AXIS, h, 63.35], [3.25, 0.071, 0.077], rgb(91, 78, 59))?;
-        }
-        self.out.solids.push((
-            self.site.place(AXIS, 2.66, 63.4, 0.),
-            Vec3::new(1.61, 2.66, 0.075),
-        ));
+        // A rising grille now occupies the opening, with a pocket above it.
+        doors.push(self.arch([AXIS, 0., REAR], [15.4, TOP, 0.72], 0., [3.2, 3.3, 2.])?);
+        self.wall([AXIS, 3.3, REAR + 0.39], [3.25, 2.2, 0.36], 0.)?;
         // Keep the existing stone texture, mortar growth and shared solids.
         // Shift only the backing stone towards the cool colour of wet slate.
         for (_, pose) in &mut self.out.pieces[start..] {
@@ -343,7 +329,13 @@ impl Builder {
     }
 }
 
-fn sun(mesh: &mut Mesh, center: Vec3, up: Vec3, scale: f32, broken: bool) -> EngineResult<()> {
+pub(in crate::dungeon::veyn) fn sun(
+    mesh: &mut Mesh,
+    center: Vec3,
+    up: Vec3,
+    scale: f32,
+    broken: bool,
+) -> EngineResult<()> {
     let n = up.cross(Vec3::X);
     let at = |angle: f32, radius: f32| {
         let (s, c) = angle.sin_cos();
