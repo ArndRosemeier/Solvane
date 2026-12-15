@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.489 (2026-12-16)
+
+- Port paving now follows the shore around bends. Look for pale edging, cart tracks, a narrow drain and salt-darkened stone. The surface stays level on the way to the piers (Engine 0.351).
+
 ## 0.488 (2026-12-16)
 
 - Cinderwick’s cobbles darken around the well, stalls and walls. Rain has washed through patches of render beneath the windows. The quay now has staggered stacks of freight, coiled rope and worn wood.
