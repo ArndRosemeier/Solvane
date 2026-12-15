@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.470 (2026-12-15)
+
+- The world bible brings nine proposals together in three final designs for the lands beyond Veridia. The index links each journey and its original drafts. These lands remain future work.
+
 ## 0.469 (2026-12-15)
 
 - World entry streams terrain at the arrival point while workers prepare camps, cave dressing, trees, rocks and HUD art. Engine 0.346 spreads mesh and material uploads across covered loading frames.

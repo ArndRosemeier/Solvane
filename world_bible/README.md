@@ -15,7 +15,30 @@
 | **05** | [`05_visual_art_and_engine_direction.md`](./05_visual_art_and_engine_direction.md) | **"Grounded Next-Gen High Fantasy"** PBR & lighting rules, **Engine target & pipeline**, **The Pale Crown** sky law, biome/city color scripts, 10-race shader & scale bible, 7 skeletal palettes, AAA extensions beyond `Actors`, environmental archaeology & HUD/camera philosophy. | Art Direction, Lighting, Shaders, Character Tech, UI/UX |
 | **06** | [`06_classes_abilities_and_procedural_loot.md`](./06_classes_abilities_and_procedural_loot.md) | Full **14-Class Ability Kits** (solo-viable loops & 1–4 player Trinity+ synergies), **Loom-Forged Procedural Loot Engine** (5 rarity tiers *Common → Mythic/Star-Forged*, biome/faction-biased affixes, procedural aspects, salvage/reforging, and Seeded Boss/Epic Archetypes). | Class Design, Combat Engineering, Economy, Loot & Itemization |
 
-**Concepts (not yet canon):** [`concepts/continents/`](./concepts/continents/README.md) holds purely conceptual work on the three continents beyond Veridia (Emerald Reach and Under-Roots, Ashen Archipelago and Verdant Rim, Frozen Crown), each with open questions for Arnd.
+### Beyond Veridia
+
+These three chapters set the design direction for future lands in 612 AS. Each journey starts with a small local mystery a lone traveler can pursue. Friends and companions are optional throughout. Chapters 01–06 and the game data remain authoritative for existing lore and rules.
+
+| Journey | First clue | Final design |
+| --- | --- | --- |
+| East | Why does a dead tree still get more letters than any street in Sylvaris? | [The Emerald Reach and the Under-Roots](./concepts/final/emerald_reach.md) |
+| South | Two fires guide the fishing boats home. Who lit the third? | [The Ashen Archipelago and the Verdant Rim](./concepts/final/ashen_archipelago.md) |
+| North | A child counts an extra four people on a road sealed under the ice. | [The Frozen Crown](./concepts/final/frozen_crown.md) |
+
+<details>
+<summary>Original proposals and editorial choices</summary>
+
+The deciding questions were what a traveler could discover by looking, how a solo player could recover from a mistake, and what would be different on the road home.
+
+| Land | Claude | Astra | Neon | Editorial decision |
+| --- | --- | --- | --- | --- |
+| East | [Stacked habitats](./concepts/continents/emerald_reach.md) | [Morrow and the lamp school](./concepts/astra/emerald_reach.md) | [Secret trade and the threatened canopy](./concepts/neon/emerald_reach.md) | A wooden fish carries letters between layers. Following the post works in either direction and gives the people below a reason to investigate on their own. |
+| South | [The drowned colonies](./concepts/continents/ashen_archipelago.md) | [The floating Acre](./concepts/astra/ashen_archipelago.md) | [The quarantine and rival claims](./concepts/neon/ashen_archipelago.md) | Sell the right to extinguish a beacon. The player can test the bidders’ promises by piloting the same channel at both tides. |
+| North | [The thaw](./concepts/continents/frozen_crown.md) | [The long supper](./concepts/astra/frozen_crown.md) | [The suspended battle](./concepts/neon/frozen_crown.md) | Follow the road under the ice to learn who was left behind. Rescuing a street stays possible under every allegiance. |
+
+See also the [original overview and concept maps](./concepts/continents/README.md). Use the [current travel data](../data/world.json) to trace the ship routes.
+
+</details>
 
 ---
 
