@@ -46,7 +46,7 @@ def _reset_scene(samples: int = 32, res: int = 512) -> None:
     scene.cycles.max_bounces = 6
     scene.cycles.diffuse_bounces = 3
     scene.cycles.glossy_bounces = 3
-    scene.cycles.transparent_max_bounces = 12
+    scene.cycles.transparent_max_bounces = 64
     scene.render.resolution_x = res
     scene.render.resolution_y = res
     scene.render.resolution_percentage = 100

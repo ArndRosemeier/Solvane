@@ -78,9 +78,18 @@ def png_bytes(arr: np.ndarray) -> bytes:
     return _encode_png_filtered(arr)
 
 
-def get_embedded_pngs() -> dict[str, bytes]:
-    """Build deterministic compact PBR PNG byte payloads (<= 512x512, RGB/RGBA only) for GLB embedding."""
-    b_alb, b_nrm, b_orm = build_beard_atlas(512)
+def get_embedded_pngs(variant: str = "default") -> dict[str, bytes]:
+    """Build deterministic compact PBR PNG byte payloads (<= 512x512, RGB/RGBA only) for GLB embedding.
+
+    variant='default': standard sculpted hair lock + herringbone braid atlas (all 10 new styles & non-curly legacy styles).
+    variant='curly':   wavy/ringlet S-curl + tight coiled-tuft atlas for Beard_M_Curly and Beard_S_Curly.
+    """
+    if variant == "curly":
+        b_alb, b_nrm, b_orm = build_curly_beard_atlas(512)
+    elif variant == "default":
+        b_alb, b_nrm, b_orm = build_beard_atlas(512)
+    else:
+        raise ValueError(f"Unknown beard atlas variant: {variant}")
     c_alb, c_nrm, c_orm = build_clasp_atlas(256)
     # 512x512 RGBA PNG (color_type=6 -> glTF R8G8B8A8); preserve alpha exactly, tidy 1-LSB on RGB.
     b_alb_rgba = b_alb.copy()
@@ -415,6 +424,278 @@ def build_beard_atlas(size: int = 512) -> tuple[np.ndarray, np.ndarray, np.ndarr
     brough = np.clip(0.64 + 0.26 * (1.0 - bh), 0.64, 0.92)
     orm[:, x0:x1, 0] = np.clip(bao * 255.0 + 0.5, 0, 255).astype(np.uint8)
     orm[:, x0:x1, 1] = np.clip(brough * 255.0 + 0.5, 0, 255).astype(np.uint8)
+    orm[:, x0:x1, 2] = 0
+
+    return albedo, normal, orm
+
+
+def _draw_curly_strand_field(
+    u: np.ndarray,
+    v: np.ndarray,
+    n_bundles: int,
+    n_fine: int,
+    wave_amp: float,
+    v_cycles: float,
+    seed: int,
+    periodic_u: bool = True,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Generate strongly wavy / S-curl coiled hair strand height, luminance, and AO.
+
+    Strictly monotonic in U (never folds into marble ovals), with crisp flowing S-wave locks!
+    """
+    tau = 2.0 * np.pi
+    # Keep horizontal phase drift small enough that du_w/du stays strictly positive everywhere!
+    u_drift = u * (1.0 if periodic_u else 0.6)
+    w1 = np.sin(tau * (v * v_cycles + u_drift)) * wave_amp
+    w2 = np.sin(tau * (v * (v_cycles * 2.0) - u_drift + 0.31)) * (wave_amp * 0.36)
+    u_w = u + w1 + w2
+
+    b_phase = (u_w * n_bundles) % 1.0
+    b_arch = np.sin(np.pi * b_phase) ** 0.70
+    # Secondary overlapping curly sub-wave layer slightly out of phase for rich depth
+    u_w2 = u + np.sin(tau * (v * v_cycles - u_drift + 0.42)) * (wave_amp * 0.85)
+    b2_phase = ((u_w2 + 0.37 / n_bundles) * n_bundles) % 1.0
+    b2_arch = np.sin(np.pi * b2_phase) ** 0.85
+
+    # Helical ringlet crest shading along V so every S-bend catches light like a 3D curl!
+    curl_crest = 0.5 + 0.5 * np.sin(tau * (v * v_cycles + u_drift + 0.18))
+    b_comb = np.clip(0.74 * b_arch + 0.26 * b2_arch, 0.0, 1.0)
+    b_comb = np.clip(b_comb * (0.78 + 0.28 * curl_crest), 0.0, 1.0)
+
+    b_id = np.floor(u_w * n_bundles).astype(np.int32) % max(n_bundles, 1)
+    rng = np.random.default_rng(seed)
+    b_tone = rng.uniform(0.82, 1.09, size=max(n_bundles, 1)).astype(np.float32)[b_id]
+
+    f_coarse = value_noise_2d(u_w % 1.0, v % 1.0, n_fine, 6, seed + 13)
+    f_fine = value_noise_2d((u_w + 0.003 * np.sin(tau * v * (v_cycles * 1.5))) % 1.0, v % 1.0, int(n_fine * 1.8), 8, seed + 37)
+    fiber_ridge = 0.5 + 0.5 * np.cos(tau * (u_w * n_fine + 0.38 * f_coarse))
+    fiber = 0.40 * f_coarse + 0.34 * f_fine + 0.26 * fiber_ridge
+    fiber_crisp = np.clip((fiber - 0.5) * 1.38 + 0.5, 0.0, 1.0)
+
+    height = np.clip(0.54 * b_comb + 0.12 * curl_crest + 0.34 * fiber_crisp, 0.0, 1.0)
+    ao = np.clip(0.24 + 0.50 * b_comb + 0.26 * fiber_crisp, 0.22, 1.0)
+    lum = (0.22 + 0.28 * b_comb + 0.31 * fiber_crisp) * b_tone
+    lum = np.clip(lum, 0.18, 0.84)
+    return height.astype(np.float32), lum.astype(np.float32), ao.astype(np.float32)
+
+
+def _generate_tight_curl_quadrant(h: int, w: int, seed: int = 809) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Generate seamless tileable dense tight curly beard-tuft texture (128x512).
+
+    Organic multi-directional tangled S-tufts & soft curled clusters with fine hair fibers
+    and deep pocket AO (reads as real dense tight curly facial hair, zero geometric rings!).
+    """
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    u = (xx + 0.5) / w
+    v = (yy + 0.5) / h
+    tau = 2.0 * np.pi
+
+    # Base tight S-wave curly hair bed
+    bed_h, bed_l, bed_ao = _draw_curly_strand_field(u, v, n_bundles=6, n_fine=54, wave_amp=0.052, v_cycles=5.0, seed=seed, periodic_u=True)
+
+    # Organic domain-warped overlapping curly S-lock tufts (5 cols x 18 rows, irregular & fibrous)
+    nx, ny = 5, 18
+    rng = np.random.default_rng(seed + 101)
+    jx = rng.uniform(-0.30, 0.30, size=(ny, nx)).astype(np.float32)
+    jy = rng.uniform(-0.30, 0.30, size=(ny, nx)).astype(np.float32)
+    tilt = rng.uniform(-0.55, 0.55, size=(ny, nx)).astype(np.float32)
+    curve = rng.uniform(-0.48, 0.48, size=(ny, nx)).astype(np.float32)
+    sx = rng.uniform(0.55, 0.85, size=(ny, nx)).astype(np.float32)
+    sy = rng.uniform(0.95, 1.45, size=(ny, nx)).astype(np.float32)
+    tone = rng.uniform(0.80, 1.14, size=(ny, nx)).astype(np.float32)
+
+    # Organic pixel-space warp so no tuft ever looks mathematically smooth
+    wx = (value_noise_2d(u, v, 10, 32, seed + 201) - 0.5) * 0.42
+    wy = (value_noise_2d(u, v, 10, 32, seed + 209) - 0.5) * 0.42
+    gx = u * nx + wx
+    gy = v * ny + wy
+    cx0 = np.floor(u * nx).astype(np.int32)
+    cy0 = np.floor(v * ny).astype(np.int32)
+
+    tuft_h = np.zeros((h, w), dtype=np.float32)
+    tuft_l = np.zeros((h, w), dtype=np.float32)
+    tuft_ao = np.ones((h, w), dtype=np.float32)
+    tuft_cov = np.zeros((h, w), dtype=np.float32)
+
+    for dy in (-1, 0, 1):
+        for dx in (-1, 0, 1):
+            ix = (cx0 + dx) % nx
+            iy = (cy0 + dy) % ny
+            stagger = 0.5 * (iy & 1)
+            px = (cx0 + dx).astype(np.float32) + 0.5 + jx[iy, ix] + (stagger - 0.25)
+            py = (cy0 + dy).astype(np.float32) + 0.5 + jy[iy, ix]
+            ddx = gx - px
+            ddx = ddx - nx * np.round(ddx / nx)
+            ddy = gy - py
+            ddy = ddy - ny * np.round(ddy / ny)
+
+            # Local tilted & S-curved lock coordinates
+            ct = np.cos(tilt[iy, ix])
+            st = np.sin(tilt[iy, ix])
+            lx = (ddx * ct - ddy * st) / sx[iy, ix]
+            ly = (ddx * st + ddy * ct) / sy[iy, ix]
+            # S-bend along the curly tuft axis
+            lx_c = lx - curve[iy, ix] * np.sin(np.pi * np.clip(ly, -1.2, 1.2))
+            # Almond/curved-lock envelope tapering at both ends
+            r2 = (lx_c / 0.52) ** 2 + (ly / 0.85) ** 2
+            env = np.clip(1.0 - r2, 0.0, 1.0) ** 0.72
+            # Fine hair strands running along the curved tuft
+            fib = 0.5 + 0.5 * np.cos(tau * (lx_c * 5.5 + 0.25 * np.sin(ly * 4.0)))
+            h_here = env * (0.58 + 0.42 * fib)
+            # Soft shadow pocket tucked underneath the bottom curve of each tuft
+            under_sh = np.exp(-(((lx_c) / 0.65) ** 2 + ((ly - 0.55) / 0.45) ** 2)) * 0.36
+            l_here = (0.20 + 0.36 * env + 0.28 * fib * env) * tone[iy, ix]
+
+            higher = h_here > tuft_h
+            tuft_h = np.where(higher, h_here, tuft_h)
+            tuft_l = np.where(higher, l_here, tuft_l)
+            tuft_cov = np.maximum(tuft_cov, env)
+            tuft_ao = np.minimum(tuft_ao, np.clip(1.0 - under_sh, 0.26, 1.0))
+
+    blend = smoothstep(0.08, 0.52, tuft_cov)
+    height = np.clip(bed_h * (1.0 - 0.76 * blend) + (0.22 + 0.78 * tuft_h) * (0.76 * blend), 0.0, 1.0)
+    ao = np.clip((bed_ao * (1.0 - 0.58 * blend) + (0.22 + 0.78 * tuft_h) * (0.58 * blend)) * tuft_ao, 0.20, 1.0)
+    lum = np.clip((bed_l * (1.0 - 0.74 * blend) + tuft_l * (0.74 * blend)) * (0.76 + 0.24 * tuft_ao), 0.16, 0.80)
+    return height.astype(np.float32), lum.astype(np.float32), ao.astype(np.float32)
+
+
+def _generate_curly_card_strip(
+    h: int, w: int, mode: str, seed: int
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    """Generate one 64x512 curly/wavy alpha-blended fringe card strip."""
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    u = (xx + 0.5) / w
+    v = (yy + 0.5) / h
+    tau = 2.0 * np.pi
+
+    if mode == "cheek":
+        height, lum, ao = _draw_curly_strand_field(u, v, n_bundles=5, n_fine=34, wave_amp=0.055, v_cycles=3.5, seed=seed, periodic_u=False)
+        side_env = smoothstep(0.02, 0.14, u) * smoothstep(0.02, 0.14, 1.0 - u)
+        root_var = value_noise_2d(u, np.zeros_like(v), 28, 1, seed + 3)
+        root_start = 0.05 + 0.26 * root_var
+        root_fade = smoothstep(root_start, root_start + 0.22, v)
+        tip_var = value_noise_2d(u, np.ones_like(v) * 0.5, 24, 1, seed + 5)
+        tip_end = 0.76 + 0.22 * tip_var
+        tip_fade = 1.0 - smoothstep(tip_end - 0.14, tip_end, v)
+        strand_density = smoothstep(0.16, 0.56, 0.55 * height + 0.45 * root_fade)
+        alpha = np.clip(side_env * root_fade * tip_fade * (0.48 + 0.52 * strand_density) * 1.15, 0.0, 0.96)
+        lum = lum * (0.76 + 0.16 * smoothstep(0.05, 0.45, v))
+        return height, lum, ao, alpha.astype(np.float32)
+
+    elif mode == "lock":
+        height, lum, ao = _draw_curly_strand_field(u, v, n_bundles=5, n_fine=32, wave_amp=0.062, v_cycles=3.0, seed=seed, periodic_u=False)
+        centers = np.array([0.17, 0.31, 0.45, 0.58, 0.72, 0.84], dtype=np.float32)
+        lengths = np.array([0.74, 0.89, 0.96, 0.92, 0.84, 0.72], dtype=np.float32)
+        widths = np.array([0.11, 0.12, 0.13, 0.13, 0.12, 0.11], dtype=np.float32)
+        amps = np.array([0.075, -0.085, 0.080, -0.082, 0.078, -0.070], dtype=np.float32)
+        freqs = np.array([2.2, 2.5, 2.0, 2.4, 2.1, 2.6], dtype=np.float32)
+
+        mask = np.zeros_like(u)
+        lock_h = np.zeros_like(u)
+        for c, L, hw, amp, fr in zip(centers, lengths, widths, amps, freqs):
+            t = np.clip(v / L, 0.0, 1.2)
+            # Clear S-wave corkscrew oscillation + J-hook curl at the tip!
+            uc = c + amp * np.sin(tau * fr * t) * smoothstep(0.05, 0.35, t) + (amp * 0.65) * (t ** 2.4)
+            w_t = hw * np.where(t < 0.45, 1.06 - 0.14 * t, np.maximum(1.0 - (t - 0.45) / 0.55, 0.0) ** 0.78)
+            d = np.abs(u - uc) / np.maximum(w_t, 1e-4)
+            m = (1.0 - smoothstep(0.70, 1.02, d)) * (1.0 - smoothstep(L - 0.03, L + 0.01, v))
+            lh = np.clip(1.0 - d * d, 0.0, 1.0) * m
+            mask = np.maximum(mask, m)
+            lock_h = np.maximum(lock_h, lh)
+
+        root_in = smoothstep(0.01, 0.09, v)
+        alpha = np.clip(mask * root_in * (0.84 + 0.16 * height), 0.0, 0.98)
+        height = np.clip(0.55 * lock_h + 0.45 * height, 0.0, 1.0)
+        lum = np.clip(lum * 0.82, 0.18, 0.78)
+        return height, lum, ao, alpha.astype(np.float32)
+
+    elif mode in ("tip", "tassel"):
+        height, lum, ao = _draw_curly_strand_field(u, v, n_bundles=4, n_fine=28, wave_amp=0.068, v_cycles=3.5, seed=seed, periodic_u=False)
+        specs = [
+            (0.50, 0.95, 0.24, 0.11, 2.3),
+            (0.28, 0.76, 0.16, -0.10, 2.6),
+            (0.72, 0.74, 0.16, 0.10, 2.5),
+            (0.40, 0.62, 0.14, -0.09, 2.8),
+        ]
+        mask = np.zeros_like(u)
+        lock_h = np.zeros_like(u)
+        for c, L, hw, amp, fr in specs:
+            t = np.clip(v / L, 0.0, 1.2)
+            uc = c + amp * np.sin(tau * fr * t) * smoothstep(0.06, 0.30, t)
+            w_t = hw * (np.maximum(1.0 - t, 0.0) ** 0.74) * (0.76 + 0.24 * smoothstep(0.0, 0.18, v))
+            d = np.abs(u - uc) / np.maximum(w_t, 1e-4)
+            m = (1.0 - smoothstep(0.68, 1.02, d)) * (1.0 - smoothstep(L - 0.03, L + 0.01, v))
+            lh = np.clip(1.0 - d * d, 0.0, 1.0) * m
+            mask = np.maximum(mask, m)
+            lock_h = np.maximum(lock_h, lh)
+        root_in = smoothstep(0.0, 0.08, v)
+        alpha = np.clip(mask * root_in, 0.0, 0.98)
+        height = np.clip(0.58 * lock_h + 0.42 * height, 0.0, 1.0)
+        lum = np.clip(lum * 0.82, 0.18, 0.78)
+        return height, lum, ao, alpha.astype(np.float32)
+
+    raise ValueError(f"Unknown curly card mode: {mode}")
+
+
+def build_curly_beard_atlas(size: int = 512) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Build 512x512 curly/wavy beard PBR textures: (albedo_rgba, normal_rgb, orm_rgb).
+
+    Uses the exact same UV layout and mean sRGB luminance calibration (~0.56) as build_beard_atlas:
+      - u in [0.000, 0.500]: 4 curly feathered BLEND fringe strips (cheek, lock, tip, tuft)
+      - u in [0.500, 0.750]: S-wave curly hair locks (OPAQUE, tileable)
+      - u in [0.750, 1.000]: Tight coiled ringlet tuft field (OPAQUE, tileable)
+    """
+    assert size == 512
+    h = w = size
+
+    albedo = np.zeros((h, w, 4), dtype=np.uint8)
+    normal = np.zeros((h, w, 3), dtype=np.uint8)
+    orm = np.zeros((h, w, 3), dtype=np.uint8)
+
+    sw = w // 8  # 64
+    for idx, (mode, seed) in enumerate([("cheek", 111), ("lock", 212), ("tip", 313), ("tassel", 414)]):
+        x0, x1 = idx * sw, (idx + 1) * sw
+        ch, cl, cao, ca = _generate_curly_card_strip(h, sw, mode, seed)
+        albedo[:, x0:x1, 0] = np.clip(cl * 1.015 * 255.0 + 0.5, 0, 255).astype(np.uint8)
+        albedo[:, x0:x1, 1] = np.clip(cl * 1.000 * 255.0 + 0.5, 0, 255).astype(np.uint8)
+        albedo[:, x0:x1, 2] = np.clip(cl * 0.982 * 255.0 + 0.5, 0, 255).astype(np.uint8)
+        albedo[:, x0:x1, 3] = np.clip(ca * 255.0 + 0.5, 0, 255).astype(np.uint8)
+
+        normal[:, x0:x1] = height_to_normal(ch, strength=4.2, wrap_x=False, wrap_y=False)
+        rough = np.clip(0.68 + 0.24 * (1.0 - ch), 0.66, 0.92)
+        orm[:, x0:x1, 0] = np.clip(cao * 255.0 + 0.5, 0, 255).astype(np.uint8)
+        orm[:, x0:x1, 1] = np.clip(rough * 255.0 + 0.5, 0, 255).astype(np.uint8)
+        orm[:, x0:x1, 2] = 0
+
+    qw = w // 4  # 128
+    # Quadrant 3: S-wave curly hair locks (u in [0.5, 0.75])
+    x0, x1 = w // 2, w // 2 + qw
+    yy, xx = np.mgrid[0:h, 0:qw].astype(np.float32)
+    u = (xx + 0.5) / qw
+    v = (yy + 0.5) / h
+    sh, sl, sao = _draw_curly_strand_field(u, v, n_bundles=6, n_fine=60, wave_amp=0.068, v_cycles=3.0, seed=515, periodic_u=True)
+    sl = np.clip(sl * (0.94 - 0.08 * smoothstep(0.35, 1.0, v)), 0.16, 0.78)
+    albedo[:, x0:x1, 0] = np.clip(sl * 1.015 * 255.0 + 0.5, 0, 255).astype(np.uint8)
+    albedo[:, x0:x1, 1] = np.clip(sl * 1.000 * 255.0 + 0.5, 0, 255).astype(np.uint8)
+    albedo[:, x0:x1, 2] = np.clip(sl * 0.982 * 255.0 + 0.5, 0, 255).astype(np.uint8)
+    albedo[:, x0:x1, 3] = 255
+    normal[:, x0:x1] = height_to_normal(sh, strength=6.2, wrap_x=True, wrap_y=True)
+    srough = np.clip(0.66 + 0.26 * (1.0 - sh), 0.66, 0.92)
+    orm[:, x0:x1, 0] = np.clip(sao * 255.0 + 0.5, 0, 255).astype(np.uint8)
+    orm[:, x0:x1, 1] = np.clip(srough * 255.0 + 0.5, 0, 255).astype(np.uint8)
+    orm[:, x0:x1, 2] = 0
+
+    # Quadrant 4: Tight coiled ringlet tuft field (u in [0.75, 1.0])
+    x0, x1 = w // 2 + qw, w
+    ch, cl, cao = _generate_tight_curl_quadrant(h, qw, seed=819)
+    albedo[:, x0:x1, 0] = np.clip(cl * 1.015 * 255.0 + 0.5, 0, 255).astype(np.uint8)
+    albedo[:, x0:x1, 1] = np.clip(cl * 1.000 * 255.0 + 0.5, 0, 255).astype(np.uint8)
+    albedo[:, x0:x1, 2] = np.clip(cl * 0.982 * 255.0 + 0.5, 0, 255).astype(np.uint8)
+    albedo[:, x0:x1, 3] = 255
+    normal[:, x0:x1] = height_to_normal(ch, strength=6.4, wrap_x=True, wrap_y=True)
+    crough = np.clip(0.66 + 0.26 * (1.0 - ch), 0.66, 0.92)
+    orm[:, x0:x1, 0] = np.clip(cao * 255.0 + 0.5, 0, 255).astype(np.uint8)
+    orm[:, x0:x1, 1] = np.clip(crough * 255.0 + 0.5, 0, 255).astype(np.uint8)
     orm[:, x0:x1, 2] = 0
 
     return albedo, normal, orm
