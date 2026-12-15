@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.468 (2026-12-15)
+
+- World bible: independent concept proposals by Neon for the three continents beyond Veridia (`world_bible/concepts/neon/`: `emerald_reach.md`, `ashen_archipelago.md`, `frozen_crown.md`). No gameplay changes.
+
 ## 0.467 (2026-12-15)
 
 - Three independent design proposals explore the Emerald Reach, the Ashen Archipelago and the Frozen Crown in the world bible. Gameplay is unchanged.
