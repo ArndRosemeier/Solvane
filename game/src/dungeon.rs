@@ -20,6 +20,8 @@ pub mod thornwall;
 pub mod veyn;
 pub(crate) mod sluice;
 mod webs;
+#[cfg(test)]
+mod survey;
 
 #[cfg(test)]
 fn host_rules() -> &'static solvane_rules::Rules {

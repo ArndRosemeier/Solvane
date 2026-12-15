@@ -2,6 +2,15 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.450 (2026-12-15)
+
+- Mini dungeon survey (all four delves and all eight hollows). Fixed what it found:
+  - About one torch pole in five stood alone in the open where a passage opens into a chamber (the wall search found no wall on that side and placed it anyway). Torches now go on the side that has a wall, or not at all.
+  - At a shut portcullis seen from the side without its lever, the game said nothing. It now says "Barred: opened from the other side".
+  - Altars, chests and reliquaries in the delves hovered 15 to 30 cm over the rough carved floor; they are now set down on it.
+  - Prop groups meant to stand against a chamber's wall (barrels, crates, grilles, cocoons, cairns) stood 2 to 5 m out in the room; they now go to the actual rock, and back off only where torches or passages crowd the wall.
+- `survey_mini_dungeons` (slow test in game/src/dungeon/survey.rs) writes the survey report and floor maps to `SURVEY_OUT`.
+
 ## 0.449 (2026-12-15)
 
 - Weir-Sluice Cistern: the inner door is worked by a sluice-gate lever on the wall of the shrine room, and now says so ("Opened by the sluice-gate lever") instead of asking for a key. The old brass "key" on the altar looked like a lever anyway. Pulling it tells the party it was pulled.
