@@ -177,6 +177,36 @@ impl WalkMap {
         m
     }
 
+    /// The land round `centre` (x, z) as Engine's solids stand on it there:
+    /// trunks, rocks, hedgerows, field walls, everything a body bumps into
+    /// out on the land that the field map does not hold. `floor`: the
+    /// ground under (x, z); what is stepped over or walked under is left open.
+    pub fn land(
+        solids: &[engine::solids::Solid],
+        centre: [f32; 2],
+        half_m: f32,
+        floor: impl Fn(f32, f32) -> f32,
+    ) -> Self {
+        let [x, z] = centre;
+        let mut m = Self::open([x - half_m, z - half_m, x + half_m, z + half_m]);
+        for s in solids {
+            let (a, b) = s.bounds_xz();
+            let mid = (a + b) * 0.5;
+            if s.stops_feet_at(floor(mid.x, mid.y)) {
+                m.block_solid(s);
+            }
+        }
+        m
+    }
+
+    /// Is (x, z) on the map, `margin` metres in from its edge or more?
+    pub(crate) fn covers(&self, x: f32, z: f32, margin: f32) -> bool {
+        x >= self.min[0] + margin
+            && z >= self.min[1] + margin
+            && x < self.min[0] + self.nx as f32 * CELL_M - margin
+            && z < self.min[1] + self.nz as f32 * CELL_M - margin
+    }
+
     /// An open map (tests).
     pub fn open(rect: [f32; 4]) -> Self {
         let nx = ((rect[2] - rect[0]) / CELL_M).ceil().max(1.0) as usize;
@@ -468,10 +498,24 @@ pub(crate) struct Routes {
     field: Option<Arc<WalkMap>>,
     built: Vec<(f32, Arc<WalkMap>)>,
     towns: Option<Arc<crate::towns::MapTowns>>,
+    /// Maps of the land's solids round bodies that bumped into them (the
+    /// newest last), with the host time each was made.
+    land: Vec<(f32, Arc<WalkMap>)>,
     detours: BTreeMap<UnitId, Detour>,
 }
 
 const REPLAN_M: f32 = 1.5;
+
+/// Half the side of a land map made round a held body (m): a field and the
+/// fields beside it, so the way round a hedgerow to its gate is on it.
+pub const LAND_MAP_HALF_M: f32 = 64.0;
+/// A body this near a land map's edge, or nearer, gets a new one (m).
+const LAND_MAP_MARGIN_M: f32 = 20.0;
+/// After this long a land map is made again where a body is held (s):
+/// tiles stream in with their trees and hedges.
+const LAND_MAP_FRESH_S: f32 = 8.0;
+/// Land maps kept at once (the oldest goes).
+const LAND_MAPS: usize = 6;
 
 impl Routes {
     pub(crate) fn new(field: Arc<WalkMap>, towns: Option<Arc<crate::towns::MapTowns>>) -> Self {
@@ -490,6 +534,26 @@ impl Routes {
 
     pub(crate) fn clear(&mut self, unit: UnitId) {
         self.detours.remove(&unit);
+    }
+
+    /// Does a body held at `feet` (out on the land) want a land map made
+    /// round it at host time `now`: none covers it well, or the one that
+    /// does is stale?
+    pub(crate) fn needs_land(&self, feet: [f32; 3], now: f32) -> bool {
+        let (x, z) = (feet[0], feet[2]);
+        self.interior(feet, false).is_none()
+            && !self
+                .land
+                .iter()
+                .any(|(made, m)| now - made < LAND_MAP_FRESH_S && m.covers(x, z, LAND_MAP_MARGIN_M))
+    }
+
+    pub(crate) fn add_land(&mut self, map: Arc<WalkMap>, now: f32) {
+        self.land.push((now, map));
+        if self.land.len() > LAND_MAPS {
+            let old = self.land.remove(0).1;
+            self.detours.retain(|_, r| !Arc::ptr_eq(&r.map, &old));
+        }
     }
 
     pub(crate) fn active(&self, unit: UnitId) -> bool {
@@ -523,7 +587,17 @@ impl Routes {
     }
 
     fn map_for(&self, feet: [f32; 3], underground: bool) -> Option<&Arc<WalkMap>> {
-        self.interior(feet, underground).or(self.field.as_ref())
+        self.interior(feet, underground)
+            .or_else(|| {
+                // The newest land map under it (never under the ground).
+                self.land
+                    .iter()
+                    .rev()
+                    .filter(|_| !underground)
+                    .map(|(_, m)| m)
+                    .find(|m| m.covers(feet[0], feet[2], 0.0))
+            })
+            .or(self.field.as_ref())
     }
 
     pub(crate) fn clear_offset(&self, feet: [f32; 3], target: [f32; 3]) -> bool {
@@ -665,10 +739,54 @@ mod tests {
         // The real host must receive town routes. The terrain grid can be
         // constructed inline or in a local binding.
         let main: String = include_str!("main.rs").split_whitespace().collect();
-        let (_, call) = main.split_once("host.set_walk_map(").expect("install routes");
+        let (_, call) = main
+            .split_once("host.set_walk_map(")
+            .expect("install routes");
         let (args, _) = call.split_once(';').expect("walk map statement");
         assert!(args.contains(",Some(map_towns.clone())"));
         assert!(include_str!("towns.rs").contains("WalkMap::town(&solids"));
+    }
+
+    /// Two Redjaw scouts pressed against a hedgerow (Arnd, 2026-12-15).
+    /// Once a body is held out on the land, the land's solids become a map
+    /// and the body walks round the hedge, through its gate, to the far side.
+    #[test]
+    fn a_body_held_by_a_hedgerow_routes_through_its_gate() {
+        use engine::solids::Solid;
+        // Ten 4 m sections along x at z = 0, a 4 m gap at x 8..12.
+        let hedge: Vec<Solid> = (-10..10)
+            .filter(|i| *i != 2)
+            .map(|i| Solid::cuboid([i as f32 * 4. + 2., 0.9, 0.], [2., 0.9, 0.6], 0.))
+            .collect();
+        let mut routes = Routes::new(Arc::new(WalkMap::open([0.; 4])), None);
+        let (mut at, goal) = ([0., 0., -5.], [0., 0., 6.]);
+        // Blind: straight on into the hedge.
+        assert_eq!(routes.steer(1, at, goal, goal, false), goal);
+        assert!(routes.needs_land(at, 0.));
+        let map = WalkMap::land(&hedge, [at[0], at[2]], LAND_MAP_HALF_M, |_, _| 0.);
+        routes.add_land(Arc::new(map), 0.);
+        assert!(!routes.needs_land(at, 1.), "fresh and covering");
+        assert!(routes.needs_land(at, LAND_MAP_FRESH_S + 1.), "stale");
+        let r = crate::land::BODY_RADIUS_M;
+        for _ in 0..2000 {
+            let to = routes.steer(1, at, goal, goal, false);
+            let (dx, dz) = (to[0] - at[0], to[2] - at[2]);
+            let d = dx.hypot(dz);
+            if d > 0.1 {
+                at = [at[0] + dx / d * 0.1, 0., at[2] + dz / d * 0.1];
+            } else {
+                at = to;
+            }
+            let c = engine::glam::Vec2::new(at[0], at[2]);
+            assert!(
+                hedge.iter().all(|h| h.push_out(c, r).is_none()),
+                "walked into the hedge at {at:?}"
+            );
+            if (at[0] - goal[0]).hypot(at[2] - goal[2]) < 0.2 {
+                break;
+            }
+        }
+        assert!(at[2] > 5.5, "never got through the gate: at {at:?}");
     }
 
     #[test]

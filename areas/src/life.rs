@@ -1425,7 +1425,7 @@ fn ring_circuit(
         (1..=n).all(|k| {
             let f = k as f32 / n as f32;
             walkable([a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f])
-        })
+        }) && !continent.farm_bound_across(a, b, BOUND_CLEAR_M)
     };
     // From each of the sixteen bearings in turn (cliffs can cut a
     // bearing off): the longest chain wins.
@@ -2096,6 +2096,10 @@ fn make(
     })
 }
 
+/// A walk's leg keeps this far from a field's wall or hedgerow (m): a
+/// body's half width and half the hedge, so no leg runs into one.
+const BOUND_CLEAR_M: f32 = 1.2;
+
 /// A patrol's round from its start: legs that keep to good ground.
 fn round(
     continent: &Continent,
@@ -2124,7 +2128,8 @@ fn round(
                 ];
                 walk_ok(continent, s, home) && keep.is_none_or(|(c, m)| dist(c, s) >= m)
             });
-            if ok {
+            // Not across a field's wall or hedgerow (a gap is a gate).
+            if ok && !continent.farm_bound_across(here, q, BOUND_CLEAR_M) {
                 found = Some((q, a));
                 break;
             }

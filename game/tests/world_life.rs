@@ -944,3 +944,53 @@ fn check_occupancy(land: &CritterLand, life: &life_camps::WorldLife) {
         }
     }
 }
+
+/// Two Redjaw scouts stood pressed against a hedgerow (Arnd, 2026-12-15):
+/// their round ran across a field's edge. Patrol and roamer walks keep to
+/// the gates and the open land, never through a wall or a hedge.
+#[test]
+#[ignore = "slow: builds the native continent and its whole life plan"]
+fn patrols_never_walk_through_field_walls_or_hedgerows() {
+    let (land, life) = native();
+    let terrain = &land.continent;
+    let mut legs = 0;
+    for c in &life.camps {
+        let Some(p) = &c.patrol else { continue };
+        if p.floors.is_some() {
+            continue;
+        }
+        let at = c.at;
+        let walk: Vec<[f32; 2]> = p
+            .route
+            .iter()
+            .map(|[dx, dz]| [at[0] + dx, at[1] + dz])
+            .collect();
+        for w in walk.windows(2) {
+            legs += 1;
+            assert!(
+                !terrain.farm_bound_across(w[0], w[1], 0.6),
+                "{}'s walk from {:?} to {:?} crosses a field's wall or hedge",
+                c.id,
+                w[0],
+                w[1]
+            );
+        }
+    }
+    assert!(legs > 50, "only {legs} patrol legs planned");
+}
+
+/// The land and the world's life the way the game makes them: the 8 m
+/// continent with its story pockets.
+fn native() -> &'static (CritterLand, life_camps::WorldLife) {
+    static N: OnceLock<(CritterLand, life_camps::WorldLife)> = OnceLock::new();
+    N.get_or_init(|| {
+        use solvane_game::land::{game_area, game_continent};
+        let area = game_area().unwrap();
+        let base = game_continent(&data(), area.clone(), 8.).unwrap();
+        let story = solvane_areas::pockets::PocketPlan::load(&data(), "veridia", &base).unwrap();
+        let continent = Arc::new(base.with_pockets(Arc::new(story)));
+        let land = CritterLand { area, continent };
+        let life = life_camps::camps(&data(), &land, rules(), &looks()).unwrap();
+        (land, life)
+    })
+}
