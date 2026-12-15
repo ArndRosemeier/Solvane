@@ -72,6 +72,7 @@ pub struct Desk {
     /// The kind's name ("Innkeeper").
     pub kind: String,
     pub offers: Vec<DeskOffer>,
+    pub passages: Vec<super::Passage>,
     /// The player's bind point is by this person.
     pub bound_here: bool,
     /// The coin waiting in the player's gravestone, if they have one.
@@ -169,6 +170,7 @@ impl Host {
             hail: np.hail.replace("{name}", &p.name),
             kind: kind.name.clone(),
             offers,
+            passages: self.passage_quotes(who, np, kind, at, m)?,
             bound_here: flat(p.home, at) <= BOUND_HERE_M,
             stone_coin: stone.map(|s| s.coin),
             purse: p.inventory.coin(),
@@ -766,5 +768,233 @@ mod tests {
         assert_eq!(lore(&h), Lore::Known);
         let unit = h.player(me).unwrap().unit;
         assert!((h.fight().unit(unit).sheet().abilities.iter()).any(|a| a.id == far.ability));
+    }
+
+    fn station(kind: &str) -> solvane_rules::quests::QuestFile {
+        serde_json::from_value(serde_json::json!({
+            "lines":{"too_low":"","not_yet":"","on_it":"","unknown":""},
+            "people":[{"id":"keeper","name":"Ell","people":"human","body":"f",
+                "town":"port","post":"market","hail":"Where to?","serves":kind,
+                "passages":{"yaw_deg":90,"fares":[{"to":"far","copper":12}]}}],
+            "quests":[]
+        }))
+        .unwrap()
+    }
+
+    fn destination() -> super::super::TravelNode {
+        super::super::TravelNode {
+            id: "far".into(),
+            name: "Far Shore".into(),
+            network: solvane_rules::data::TravelNetwork::WaySpires,
+            at: [900., 0.],
+            door: [900., 0., 4.],
+            door_yaw: 180.,
+            broken: false,
+        }
+    }
+
+    fn at_gate(kind: &str) -> (Host, PlayerId) {
+        let mut h = Host::new(rules(), crate::host::OpenGround, "Port", vec![]);
+        h.set_quests(Arc::new(QuestBook::new(station(kind), rules()).unwrap()));
+        h.set_quest_person("keeper", [1., 0., 0.]);
+        let me = h.join("Traveler", [0.; 3], 0.);
+        (h, me)
+    }
+
+    fn request(to: &str, price: u64) -> Intent {
+        Intent::OpenPassage {
+            person: "keeper".into(),
+            to: to.into(),
+            price,
+        }
+    }
+
+    #[test]
+    fn one_fare_buys_one_public_opening_and_replicates() {
+        use crate::host::{DoorLook, OpenGround, Publisher};
+        for (kind, look) in [
+            ("way_keeper", DoorLook::Ley),
+            ("circle_keeper", DoorLook::Grove),
+        ] {
+            let (mut h, me) = at_gate(kind);
+            let mut end = destination();
+            if look == DoorLook::Grove {
+                end.network = solvane_rules::data::TravelNetwork::StarCircles;
+            }
+            h.set_travel_nodes(vec![end.clone()]).unwrap();
+            h.validate_passages().unwrap();
+            h.grant_coin(me, 1000);
+            let before = h.player(me).unwrap().inventory.coin();
+            let pass = h.desk(me, "keeper").unwrap().passages.remove(0);
+            assert!(pass.not_now.is_none() && pass.price > 0);
+            assert!(h.check_portal(me, end.network, "far").is_err());
+            let mut publisher = Publisher::new();
+            let snap = publisher.snapshot(&h, 0.);
+            let mut mirror =
+                Host::from_snapshot(rules(), OpenGround, "Port", vec![], None, &snap, me).unwrap();
+            h.take_events();
+            let buy = request("far", pass.price);
+            h.apply_intent(me, buy.clone());
+            h.apply_intent(me, buy);
+            assert_eq!(h.doorways().len(), 1);
+            let door = h.doorways()[0].clone();
+            assert_eq!(door.look, look);
+            assert_eq!(door.far.at, end.door);
+            assert_eq!(door.until, Some(h.time_s() + pass.open_s));
+            assert_eq!(door.near.at[0], 1. + crate::host::DOOR_AHEAD_M);
+            assert!(h.player(me).unwrap().kit.attuned.is_empty());
+            assert_eq!(h.player(me).unwrap().inventory.coin(), before - pass.price);
+            let updates = h.take_events();
+            assert_eq!(
+                updates
+                    .iter()
+                    .filter(|e| matches!(e.event, Event::DoorOpened(_)))
+                    .count(),
+                1
+            );
+            let tick = publisher.tick(&h, &updates, 0.);
+            mirror.apply_tick(&tick, me).unwrap();
+            assert_eq!(mirror.doorways(), h.doorways());
+            assert_eq!(
+                mirror.player(me).unwrap().inventory.coin(),
+                before - pass.price
+            );
+            let snap = publisher.snapshot(&h, 0.);
+            let late =
+                Host::from_snapshot(rules(), OpenGround, "Port", vec![], None, &snap, me).unwrap();
+            assert_eq!(late.doorways(), h.doorways());
+            h.portal_tick(door.until.unwrap());
+            assert!(h.doorways().is_empty());
+            assert!(h.desk(me, "keeper").unwrap().passages[0].not_now.is_none());
+        }
+    }
+
+    #[test]
+    fn a_bad_passage_never_takes_money_or_opens_a_door() {
+        let (mut h, me) = at_gate("way_keeper");
+        let mut end = destination();
+        assert!(h.validate_passages().is_err());
+        assert!(h.set_travel_nodes(vec![end.clone(), end.clone()]).is_err());
+        end.network = solvane_rules::data::TravelNetwork::StarCircles;
+        h.set_travel_nodes(vec![end]).unwrap();
+        assert!(h.validate_passages().is_err());
+        h.apply_intent(me, request("far", 12));
+        h.set_travel_nodes(vec![destination()]).unwrap();
+        let purse = h.player(me).unwrap().inventory.coin();
+        if purse > 0 {
+            h.player_mut_for_test(me)
+                .inventory
+                .apply(rules(), ItemOp::Pay(purse))
+                .unwrap();
+        }
+        let fare = h.desk(me, "keeper").unwrap().passages[0].price;
+        h.apply_intent(me, request("far", fare));
+        assert!(h.doorways().is_empty());
+        h.grant_coin(me, 1000);
+        let before = h.player(me).unwrap().inventory.coin();
+        for (to, price) in [
+            ("gate:far", fare),
+            ("elsewhere", fare),
+            ("far", 0),
+            ("far", fare + 1),
+        ] {
+            h.apply_intent(me, request(to, price));
+        }
+        for at in [[25., 0., 0.], [1., 4., 0.]] {
+            h.set_quest_person("keeper", at);
+            h.apply_intent(me, request("far", fare));
+        }
+        h.set_quest_person("keeper", [1., 0., 0.]);
+        h.player_mut_for_test(me).dead_since = Some(0.);
+        h.apply_intent(me, request("far", fare));
+        h.player_mut_for_test(me).dead_since = None;
+        for node in [
+            crate::host::TravelNode {
+                broken: true,
+                ..destination()
+            },
+            crate::host::TravelNode {
+                at: [30., 0.],
+                ..destination()
+            },
+        ] {
+            h.set_travel_nodes(vec![node]).unwrap();
+            h.apply_intent(me, request("far", fare));
+        }
+        assert!(h.doorways().is_empty());
+        assert_eq!(h.player(me).unwrap().inventory.coin(), before);
+    }
+
+    #[test]
+    fn a_keeper_cannot_sell_an_opening_through_a_wall_or_over_a_drop() {
+        struct Apron {
+            wall: bool,
+            height: f32,
+        }
+        impl solvane_rules::fight::Space for Apron {
+            fn distance(&self, a: [f32; 3], b: [f32; 3]) -> f32 {
+                super::super::flat(a, b)
+            }
+            fn ground_y(&self, p: [f32; 3]) -> f32 {
+                if p[0] > 2. {
+                    self.height
+                } else {
+                    0.
+                }
+            }
+            fn sees(&self, _: [f32; 3], b: [f32; 3]) -> bool {
+                !self.wall || b[0] < 2.
+            }
+        }
+        for (wall, height) in [(true, 0.), (false, -4.), (false, 0.1)] {
+            let mut h = Host::new(rules(), Apron { wall, height }, "Port", vec![]);
+            h.set_quests(Arc::new(
+                QuestBook::new(station("way_keeper"), rules()).unwrap(),
+            ));
+            h.set_quest_person("keeper", [1., 0., 0.]);
+            h.set_travel_nodes(vec![destination()]).unwrap();
+            let me = h.join("Traveler", [0.; 3], 0.);
+            h.grant_coin(me, 1000);
+            let before = h.player(me).unwrap().inventory.coin();
+            let fare = h
+                .desk(me, "keeper")
+                .map(|d| d.passages[0].price)
+                .unwrap_or(12);
+            h.apply_intent(me, request("far", fare));
+            if wall || height < 0. {
+                assert!(h.desk(me, "keeper").is_err());
+                assert!(h.doorways().is_empty());
+                assert_eq!(h.player(me).unwrap().inventory.coin(), before);
+            } else {
+                assert_eq!(h.doorways()[0].near.at[1], height);
+            }
+        }
+    }
+
+    #[test]
+    fn keepers_are_explicit_and_only_the_host_can_issue_passages() {
+        for kind in ["way_keeper", "circle_keeper"] {
+            let mut file = station(kind);
+            let list = file.people[0].passages.as_mut().unwrap();
+            list.fares.push(list.fares[0].clone());
+            assert!(QuestBook::new(file, rules()).is_err());
+            let mut file = station(kind);
+            file.people[0].passages.as_mut().unwrap().fares[0].copper = 0;
+            assert!(QuestBook::new(file, rules()).is_err());
+        }
+        assert!(QuestBook::new(station("innkeeper"), rules()).is_err());
+        for other in [
+            include_str!("host.rs"),
+            include_str!("host_net.rs"),
+            include_str!("host_abilities.rs"),
+            include_str!("service_ui.rs"),
+            include_str!("main.rs"),
+        ] {
+            assert!(
+                !other.contains(".portals.live")
+                    && !other.contains(".register_door(")
+                    && !other.contains(".open_timed(")
+            );
+        }
     }
 }

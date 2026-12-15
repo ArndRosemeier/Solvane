@@ -1,25 +1,25 @@
-//! The service window: what an innkeeper or a grave-keeper offers, at what
-//! price, and a button for each (`Intent::Service`). Opened by the talk key
-//! by a person with `serves` (quests.json), like a vendor's trading window.
+//! The talk key opens a named person's service desk (quests.json).
 //! The prices and whether an offer can be had come from the host
 //! ([`Host::desk`]); this file only draws them.
 
-use crate::host::{Desk, Lore, ServiceOp};
+use crate::host::{Desk, Lore, Passage, ServiceOp};
 use crate::intent::Intent;
 use engine::egui::{pos2, vec2, Align2, Pos2, Rect};
 use engine::prelude::*;
-use engine::ui_skin::{ButtonKind, Glyph, Window};
+use engine::ui_skin::{ButtonKind, Glyph, SkinUi, Window};
 use solvane_rules::inventory::coin_text;
 use solvane_rules::services::Offer;
+use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 pub struct ServiceUi {
     skin: Arc<UiSkin>,
     dir: PathBuf,
+    portraits: BTreeSet<String>,
     open: Option<String>,
     key: String,
-    /// The page of a hall master's lessons (chosen when the window opens).
+    /// The page of a keeper's gates or a hall master's lessons.
     page: Option<usize>,
     rules: &'static solvane_rules::Rules,
     /// A lesson's full description, opened by its (i).
@@ -44,9 +44,27 @@ pub fn offer_words(o: Offer) -> (&'static str, &'static str) {
     }
 }
 
+/// Send exactly the selection and price that the host showed this player.
+fn request_passage(person: &str, passage: &Passage) -> Option<Intent> {
+    passage.not_now.is_none().then(|| Intent::OpenPassage {
+        person: person.to_owned(),
+        to: passage.to.clone(),
+        price: passage.price,
+    })
+}
+
 impl ServiceUi {
     pub fn new(ui_dir: &Path, rules: &'static solvane_rules::Rules) -> EngineResult<ServiceUi> {
+        // Index the art during preparation. A keeper without a custom portrait
+        // should never trigger a per-frame filesystem check at the counter.
+        let portraits = std::fs::read_dir(ui_dir.join("img/portraits/services"))
+            .into_iter()
+            .flatten()
+            .flatten()
+            .filter_map(|file| file.file_name().into_string().ok())
+            .collect();
         Ok(ServiceUi {
+            portraits,
             skin: Arc::new(UiSkin::load(ui_dir.join("skin.json"))?),
             dir: ui_dir.to_path_buf(),
             open: None,
@@ -106,15 +124,109 @@ impl ServiceUi {
     }
 
     fn portrait(&self, d: &Desk) -> String {
-        let own = format!("img/portraits/services/{}.webp", d.person);
-        if self.dir.join(&own).is_file() {
-            own
+        let own = format!("{}.webp", d.person);
+        if self.portraits.contains(&own) {
+            format!("img/portraits/services/{own}")
         } else {
             format!("img/portraits/people/{}.webp", d.people)
         }
     }
 
-    /// Draws the open window for `d`; returns the service asked for.
+    /// Keep a full page of rows above the controls even on a short last page.
+    fn list_start(
+        &mut self,
+        ui: &SkinUi,
+        panel: Rect,
+        rows: usize,
+        per_page: usize,
+        first: usize,
+    ) -> usize {
+        let pages = rows.div_ceil(per_page).max(1);
+        let mut shown = self.page.unwrap_or(first / per_page).min(pages - 1);
+        if pages > 1 {
+            let at = pos2(panel.min.x, panel.max.y - 78.);
+            let b = Rect::from_min_size(at, vec2(120., 34.));
+            let prev = ui.button("service-prev", b, "Back", ButtonKind::Normal, shown > 0);
+            let next = ui.button(
+                "service-next",
+                b.translate(vec2(240., 0.)),
+                "More",
+                ButtonKind::Normal,
+                shown + 1 < pages,
+            );
+            let wheel = ui.wheel_rect("service-pages", panel).wheel.y;
+            if prev.clicked || wheel > 0. {
+                shown = shown.saturating_sub(1);
+            } else if next.clicked || wheel < 0. {
+                shown = (shown + 1).min(pages - 1);
+            }
+            ui.label(
+                pos2(b.max.x + 60., b.center().y),
+                Align2::CENTER_CENTER,
+                &format!("{} / {pages}", shown + 1),
+                "quiet",
+            );
+        }
+        self.page = Some(shown);
+        shown * per_page
+    }
+
+    fn gates(&mut self, ui: &SkinUi, panel: Rect, d: &Desk) -> Option<Intent> {
+        const ROWS: usize = 4;
+        let start = self.list_start(ui, panel, d.passages.len(), ROWS, 0);
+        ui.paragraph(
+            panel.min + vec2(0., 4.),
+            panel.width(),
+            "One fare opens a public gate. Walk through while it is open. Anyone can follow.",
+            "body",
+        );
+        for (i, passage) in d.passages.iter().skip(start).take(ROWS).enumerate() {
+            let row = Rect::from_min_size(
+                panel.min + vec2(0., 50. + i as f32 * 94.),
+                vec2(panel.width(), 86.),
+            );
+            ui.glass_panel(row, [6.; 4]);
+            let button = Rect::from_min_size(row.right_bottom() - vec2(164., 49.), vec2(150., 38.));
+            let text_width = button.min.x - row.min.x - 26.;
+            let style = if ui.text_width(&passage.name, "heading") <= text_width {
+                "heading"
+            } else {
+                "body"
+            };
+            ui.paragraph(row.min + vec2(14., 9.), text_width, &passage.name, style);
+            let duration = format!("Open for {} s", passage.open_s);
+            ui.paragraph(
+                row.min + vec2(14., 48.),
+                text_width,
+                passage.not_now.as_deref().unwrap_or(&duration),
+                "quiet",
+            );
+            ui.label(
+                pos2(button.center().x, row.min.y + 9.),
+                Align2::CENTER_TOP,
+                &coin_text(passage.price),
+                "body",
+            );
+            let available = passage.not_now.is_none();
+            if ui
+                .button(
+                    ("service-gate", d.person.as_str(), passage.to.as_str(), passage.price),
+                    button,
+                    if available { "Open gate" } else { "Unavailable" },
+                    ButtonKind::Primary,
+                    available,
+                )
+                .clicked
+            {
+                let request = request_passage(&d.person, passage)?;
+                self.close();
+                return Some(request);
+            }
+        }
+        None
+    }
+
+    /// Draw the desk and return the requested service.
     /// `sheet`: the player's, for the numbers in a lesson's description.
     pub fn draw(
         &mut self,
@@ -133,6 +245,7 @@ impl ServiceUi {
         let r = Rect::from_min_size(pos2((size.x - w) * 0.5, 120.0), vec2(w, 600.0));
         if ui.window(Window::titled("service", r, &d.kind).margin(30.0)).closed {
             self.close();
+            return None;
         }
         // Left: who they are and what they say.
         let left = Rect::from_min_size(r.min + vec2(24.0, 56.0), vec2(330.0, r.height() - 80.0));
@@ -178,7 +291,11 @@ impl ServiceUi {
             pos2(r.max.x - 24.0, left.max.y),
         );
         let mut y = right.min.y + 6.0;
-        let mut asked = None;
+        let mut asked = if d.passages.is_empty() {
+            None
+        } else {
+            self.gates(&ui, right, d)
+        };
         for (i, o) in d.offers.iter().enumerate() {
             let (name, what) = offer_words(o.offer);
             let row = Rect::from_min_size(pos2(right.min.x, y), vec2(right.width(), 104.0));
@@ -250,15 +367,13 @@ impl ServiceUi {
                 ui.paragraph(pos2(right.min.x, y), right.width(), why, "quiet");
             }
             const PAGE: usize = 6;
-            let pages = d.lessons.len().div_ceil(PAGE).max(1);
             // Opens on the page of the first thing to learn now, else the
             // first scroll for sale.
             let first = (d.lessons.iter().position(|l| l.lore == Lore::Learn))
                 .or_else(|| d.lessons.iter().position(|l| l.lore == Lore::Scroll))
                 .unwrap_or(0);
-            let shown = self.page.unwrap_or(first / PAGE).min(pages - 1);
-            self.page = Some(shown);
-            for (i, l) in d.lessons.iter().enumerate().skip(shown * PAGE).take(PAGE) {
+            let start = self.list_start(&ui, right, d.lessons.len(), PAGE, first);
+            for (i, l) in d.lessons.iter().enumerate().skip(start).take(PAGE) {
                 let row = Rect::from_min_size(pos2(right.min.x, y), vec2(right.width(), 60.0));
                 ui.glass_panel(row, [6.0, 6.0, 6.0, 6.0]);
                 let icon = format!("icons/abilities/{}/{}.webp", d.class, l.ability);
@@ -351,35 +466,6 @@ impl ServiceUi {
                 }
                 y = row.max.y + 6.0;
             }
-            if pages > 1 {
-                let b = Rect::from_min_size(pos2(right.min.x, y + 4.0), vec2(120.0, 34.0));
-                if ui
-                    .button("service-prev", b, "Back", ButtonKind::Normal, shown > 0)
-                    .clicked
-                {
-                    self.page = Some(shown - 1);
-                }
-                let n = format!("{} / {pages}", shown + 1);
-                ui.label(
-                    pos2(b.max.x + 60.0, b.center().y),
-                    Align2::CENTER_CENTER,
-                    &n,
-                    "quiet",
-                );
-                let b2 = b.translate(vec2(240.0, 0.0));
-                if ui
-                    .button(
-                        "service-next",
-                        b2,
-                        "More",
-                        ButtonKind::Normal,
-                        shown + 1 < pages,
-                    )
-                    .clicked
-                {
-                    self.page = Some(shown + 1);
-                }
-            }
         }
         // The state the player is in, at the foot.
         let mut foot: Vec<String> = vec![format!("Your purse: {}", coin_text(d.purse))];
@@ -394,5 +480,31 @@ impl ServiceUi {
         // A lesson's description over the window, last: it is modal.
         self.info.draw(&ui, self.rules);
         asked
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn public_gate_requests_keep_the_quote_and_ignore_disabled_rows() {
+        let mut passage = Passage {
+            to: "far_spire".into(),
+            name: "Far Spire".into(),
+            price: 123,
+            not_now: None,
+            open_s: 18.,
+        };
+        assert_eq!(
+            request_passage("pilot", &passage),
+            Some(Intent::OpenPassage {
+                person: "pilot".into(),
+                to: "far_spire".into(),
+                price: 123,
+            })
+        );
+        passage.not_now = Some("The spire is broken".into());
+        assert_eq!(request_passage("pilot", &passage), None);
     }
 }

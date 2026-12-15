@@ -1,0 +1,119 @@
+# Building beyond Veridia
+
+## What an author can use today
+
+The game still starts with the Suncoast patch. This change adds map-owned dungeon
+books, settlement palettes and a paid way to open a portal on the loaded map.
+No new stops have been placed. Ships remain scenery.
+
+### Land
+
+Give the patch an explicit `continent`. Its lower-case spelling selects
+`data/world/<id>/map.json`. Use a single folder name made of ASCII letters,
+digits, underscores or hyphens. The map id must agree with it. Preserve the
+patch spelling for saves. Build live terrain through `land::game_continent`.
+
+A draft can omit any of `dungeons/`, `hollows.json` and `delves.json` under
+its own world directory. An invalid book, a duplicate dungeon id or a reference
+to an absent place must fail. Veridia still requires its original books and
+uses `data/dungeons/` for authored caves.
+
+### Streets
+
+In `map.json`, add a reusable palette to `town_palettes`. For example
+
+```json
+[{"id":"quay","paints":[[25,80,95],[149,75,44]],"arcades":0.5,"pointed":true}]
+```
+
+Set `"culture":"coastal","palette":"quay"` on a settlement or one of its
+districts. The culture still determines the people and music. Palettes can
+override RGB lists for stones, paints, timbers and washes, probabilities from
+0 to 1 for arcades, balconies and spires, and the pointed and ashlar flags.
+Town planning and map validation both resolve these through `WorldMap::town_recipe`.
+
+### Public gates
+
+An illustrative entry for the `people` array of the map's `quests.json` follows.
+Replace both fictional place ids with real places on that map.
+
+```json
+{
+  "id":"quay_wizard", "name":"Ell", "people":"human", "body":"f",
+  "town":"example_quay", "post":"market", "hail":"Where to?",
+  "serves":"way_keeper",
+  "passages":{"yaw_deg":90,"fares":[{"to":"example_way_spire","copper":12}]}
+}
+```
+
+Use `way_keeper` for Way-Spires or `circle_keeper` for Star-Circles. Reserve
+a level, clear approach in the authored direction (0 faces +Z, 90 faces +X).
+Walk the route in both directions before shipping a stop. A keeper needs at
+least one unique, positively priced destination and cannot double as a trader.
+Only physical nodes in the corresponding network are eligible. Broken nodes
+stay visible with a refusal. GM destinations are excluded.
+
+The desk shows a fare adjusted by the normal trade rules. Selecting it asks
+the host to open a gate. The host checks the keeper, reach, status, route,
+occupancy and current price again before taking copper. The fare buys **one
+public opening**, currently 30 seconds in `data/services.json`. Anyone there
+can walk through during that time. The buyer needs no prior attunement and
+the purchase itself grants none. Personal spells still require touching the
+node. A player's choice of destination never supplies a transform.
+
+## Draft work for later
+
+These are unassigned drafts for discussion. The numbers below are local to
+this document. They do not reserve work or authorize a Veridia retrofit.
+
+### Shared work
+
+1. **Register a second playable map.** Start with a tiny fixture with its own
+   patch, weather, encounters, region, spawn, bind and save. Select it from
+   character data and restore the correct map after relaunch or guest rejoin.
+   Reject unknown ids and test two maps with an identically named node.
+2. **Cross continents through a keeper.** After 1, qualify endpoints by map.
+   Prepare the receiving map before committing payment. Test a failed load,
+   an expiring opening, a late arrival, followers, split parties, disconnect
+   and reconnect. A traveller must always have safe ground and a way home.
+   Decide how the host handles players on different maps before enabling sales.
+3. **Prove the seven street silhouettes.** Make reference views before geometry.
+   Compare street-level views of each home, including ordinary side streets.
+   Walk doors, steps, markets and keeper approaches with the shortest and
+   tallest supported bodies. Check that the town is identifiable without a label.
+
+### Continent drafts
+
+4. **Emerald Reach.** Connect Sylvaris, Vael-Root, Khaz-Dûrn and Nyx-Vael.
+   Trace a canopy walk, the Ironspine pass and the Under-Roots descent. Confirm
+   NPC reach, maps and respawn select the right floor at every overlap.
+5. **Ashen Archipelago.** Block out Cinderwick, Solkara and the Verdant Rim.
+   Let monumental Concord aqueduct bridges carry a continuous public footpath
+   between the main islands. A ruined spur can reward exploration. Verify the
+   crossing without a spell, a fare or a working ship.
+6. **Frozen Crown.** Set Kraghold on the thawing shore. Give the fjord two
+   ways round, with shelters, markets and a visible approach to Steam-Vent
+   Valley. Follow the lights back to the long supper after dark.
+
+### First hours
+
+Each draft needs a safe first fight and respawn, an affordable supply stop,
+trainers and a recruitable companion. Give players two distinct starter hollows,
+a route toward a shared delve and an optional hunting path through levels 1–15.
+Test solo and with a small party. No objective should depend on strangers being
+online. Each hook below should teach a useful action and allow a player to leave.
+
+7. **Sylvaris.** Deliver a letter to a forbidden address. Let a player learn
+   whose directions to trust by comparing two routes through the canopy.
+8. **Vael-Root.** Help a vine bridge grow. Show the destination across the
+   gap first and keep a walking route available while the bridge grows.
+9. **Khaz-Dûrn.** Trace a missing nursery through a shift change. Use foundry
+   sounds and a familiar object to lead the way back through a different hall.
+10. **Nyx-Vael.** Follow bruised mushrooms below the city. Teach players to
+    read a disturbed trail before asking them to find it under pressure.
+11. **Cinderwick.** Get a boiler crab out of the works. Leave room to lure it
+    away from the pipes or fight it in the yard.
+12. **Solkara.** Meet a defeated pilot. Walk the broken span together and
+    recover a marker that reveals the safe way across.
+13. **Kraghold.** Relight the fjord lamps. Make each new light reveal the next
+    shelter and let the last one guide the player home for supper.

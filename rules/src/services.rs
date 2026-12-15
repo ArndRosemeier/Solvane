@@ -33,6 +33,9 @@ pub enum Offer {
 pub struct ServiceKind {
     pub name: String,
     pub offers: Vec<Offer>,
+    /// Dedicated public operator. The network and opening time belong to the service.
+    #[serde(default)]
+    pub gate: Option<crate::data::PortalFx>,
 }
 
 #[derive(Deserialize, Clone, Debug, PartialEq)]
@@ -214,7 +217,16 @@ impl Rules {
             return e("economy.json inventory.stack has no `scroll`".into());
         }
         for (k, s) in &self.services.kinds {
-            if s.offers.is_empty() {
+            if let Some(gate) = &s.gate {
+                if gate.network.place_kind().is_none()
+                    || !gate.open_s.is_finite()
+                    || gate.open_s <= 0.0
+                    || !s.offers.is_empty()
+                    || matches!(k.as_str(), "trainer" | "banker")
+                {
+                    return e(format!("invalid public gate service {k}"));
+                }
+            } else if s.offers.is_empty() {
                 return e(format!("`{k}` offers nothing"));
             }
         }

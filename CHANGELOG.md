@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.474 (2026-12-15)
+
+- Future maps can provide their own dungeon books and town or district palettes. Map loading checks their references before play.
+- Authors can give wizard and druid keepers priced routes to existing spires and circles. One fare opens a shared gate. No services have been placed in Veridia yet.
+
 ## 0.473 (2026-12-15)
 
 - Beyond Veridia now opens with a painted map of Solvane. Follow the five planned sea routes or explore Veridia’s ten regions on a chart drawn from game data.

@@ -43,11 +43,7 @@ fn build_land(with_hollows: bool) -> CritterLand {
     let area = Arc::new(Area::load(&data().join("areas"), &map.maps[0].id).unwrap());
     let mut terrain = Continent::new(map, Some(area.clone()), 16.0);
     if with_hollows {
-        let hollows = solvane_areas::dungeon::Warren::hollows(
-            &data().join("world/veridia/hollows.json"),
-            &terrain,
-        )
-        .unwrap();
+        let hollows = solvane_areas::dungeon::Warren::starter_hollows(&data(), &terrain).unwrap();
         terrain = terrain.with_dungeons(hollows.into_iter().map(Arc::new).collect());
     }
     CritterLand {

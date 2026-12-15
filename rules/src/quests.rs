@@ -53,6 +53,32 @@ pub fn post_kind(post: &str) -> Option<(&str, usize)> {
     POSTS.contains(&kind).then_some((kind, n))
 }
 
+/// Direction from this keeper to the clear patch reserved for the doorway.
+#[derive(Deserialize, Serialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct PassageList {
+    pub yaw_deg: f32,
+    pub fares: Vec<Fare>,
+}
+
+#[derive(Deserialize, Serialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Fare {
+    /// A physical node in the loaded map. No GM destinations or coordinates.
+    pub to: String,
+    pub copper: u32,
+}
+
+impl PassageList {
+    fn valid(&self) -> bool {
+        let mut seen = BTreeSet::new();
+        self.yaw_deg.is_finite() && !self.fares.is_empty() && self.fares.iter().all(|fare| {
+            fare.copper > 0 && !fare.to.trim().is_empty()
+                && !fare.to.starts_with("gate:") && seen.insert(&fare.to)
+        })
+    }
+}
+
 /// A named person: a quest giver, a trainer, someone with something to say.
 #[derive(Deserialize, Serialize, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
@@ -81,6 +107,8 @@ pub struct Person {
     /// innkeeper, grave_keeper, banker, trainer).
     #[serde(default)]
     pub serves: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub passages: Option<PassageList>,
     /// For a guild master: the hall they keep (`services.json` halls).
     #[serde(default)]
     pub hall: Option<String>,
@@ -514,10 +542,13 @@ impl QuestBook {
                     .trade(t)
                     .map_err(|e| LoadError(format!("person `{}`: {}", p.id, e.0)))?;
             }
-            if let Some(s) = &p.serves {
-                rules
-                    .service(s)
-                    .map_err(|e| LoadError(format!("person `{}`: {}", p.id, e.0)))?;
+            let keeper = p.serves.as_deref().map(|s| rules.service(s)).transpose()
+                .map_err(|e| LoadError(format!("person `{}`: {}", p.id, e.0)))?
+                .is_some_and(|s| s.gate.is_some());
+            match (keeper, &p.passages) {
+                (true, Some(list)) if list.valid() && p.trade.is_none() => {}
+                (false, None) => {}
+                _ => return err(format!("person `{}`: invalid or misplaced gate fares", p.id)),
             }
             match (p.serves.as_deref(), &p.hall) {
                 (Some("trainer"), Some(h)) if rules.services.halls.contains_key(h) => {}

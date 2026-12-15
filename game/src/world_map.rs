@@ -584,12 +584,18 @@ pub struct MapPerson<'a> {
 }
 
 impl<'a> MapPerson<'a> {
-    pub fn new(book: &'a QuestBook, id: &str, at: [f32; 2], my_hall: Option<&str>) -> Option<Self> {
+    pub fn new(
+        rules: &solvane_rules::Rules,
+        book: &'a QuestBook,
+        id: &str,
+        at: [f32; 2],
+        my_hall: Option<&str>,
+    ) -> Option<Self> {
         let person = book.person(id)?;
         Some(Self {
             at,
             name: &person.name,
-            role: Role::of(book, person)?,
+            role: Role::of(rules, book, person)?,
             independent: person.independent_merchant(),
             // Only trainers have halls. Keep the highlight even if a master gives quests.
             my_trainer: my_hall.is_some() && person.hall.as_deref() == my_hall,
@@ -626,19 +632,24 @@ enum Role {
     Banker,
     Innkeeper,
     GraveKeeper,
+    GateKeeper,
 }
 
 impl Role {
     /// A person's role from the quest book (quests win over trade, trade
     /// over a service). None: nobody the map shows.
-    fn of(book: &QuestBook, p: &Person) -> Option<Role> {
+    fn of(rules: &solvane_rules::Rules, book: &QuestBook, p: &Person) -> Option<Role> {
         if book.gives_quests(&p.id) {
             return Some(Role::Quest);
         }
         if p.trade.is_some() {
             return Some(Role::Merchant);
         }
-        match p.serves.as_deref()? {
+        let kind = p.serves.as_deref()?;
+        if rules.service(kind).ok()?.gate.is_some() {
+            return Some(Role::GateKeeper);
+        }
+        match kind {
             "trainer" => Some(Role::Trainer),
             "banker" => Some(Role::Banker),
             "innkeeper" => Some(Role::Innkeeper),
@@ -647,7 +658,7 @@ impl Role {
         }
     }
 
-    /// The pin picture (`game/ui/img/map/npc`); None for the quest mark.
+    /// Use the portal glyph for public gates. None uses the gold quest mark.
     fn icon(self) -> Option<&'static str> {
         Some(match self {
             Role::Quest => return None,
@@ -656,6 +667,7 @@ impl Role {
             Role::Banker => "img/map/npc/banker.webp",
             Role::Innkeeper => "img/map/npc/innkeeper.webp",
             Role::GraveKeeper => "img/map/npc/grave_keeper.webp",
+            Role::GateKeeper => "icons/menu/gate.webp",
         })
     }
 
@@ -668,16 +680,18 @@ impl Role {
             Role::Banker => "banker",
             Role::Innkeeper => "innkeeper",
             Role::GraveKeeper => "grave keeper",
+            Role::GateKeeper => "public gates",
         }
     }
 
-    const ALL: [Role; 6] = [
+    const ALL: [Role; 7] = [
         Role::Quest,
         Role::Merchant,
         Role::Trainer,
         Role::Banker,
         Role::Innkeeper,
         Role::GraveKeeper,
+        Role::GateKeeper,
     ];
 }
 
@@ -1345,10 +1359,12 @@ impl MapUi {
             "People",
             "ink_label",
         );
+        let divider = lg.top() + 550.;
+        let stride = (divider - top - 28.0) / Role::ALL.len() as f32;
         for (k, role) in Role::ALL.iter().enumerate() {
-            let y = top + 34.0 + k as f32 * 29.0;
+            let y = top + 29.0 + k as f32 * stride;
             let at = pos2(lg.min.x + 46.0, y);
-            person_pin(ui, at, *role, 28.0, 1.0);
+            person_pin(ui, at, *role, stride.min(28.0), 1.0);
             let name = match role {
                 Role::Quest => "Quest giver",
                 Role::Merchant => "Merchant",
@@ -1356,6 +1372,7 @@ impl MapUi {
                 Role::Banker => "Banker",
                 Role::Innkeeper => "Innkeeper",
                 Role::GraveKeeper => "Grave keeper",
+                Role::GateKeeper => "Public gates",
             };
             ui.label(
                 pos2(lg.min.x + 84.0, y),
@@ -1365,7 +1382,7 @@ impl MapUi {
             );
         }
         let mid = lg.center().x;
-        let y = lg.top() + 550.;
+        let y = divider;
         ui.ink_rule(
             &legend,
             pos2(lg.left() + 22., y),
@@ -1983,15 +2000,23 @@ mod tests {
         let book = QuestBook::load(root.join("../data/world/veridia/quests.json"), &rules).unwrap();
         for p in book.all_people() {
             assert!(
-                MapPerson::new(&book, &p.id, [0.0; 2], None).is_some(),
+                MapPerson::new(&rules, &book, &p.id, [0.0; 2], None).is_some(),
                 "{} has nothing the map shows",
                 p.id
             );
         }
         let pin = |id: &str, class: &str| {
             let hall = rules.hall_of(class).map(|(key, _)| key);
-            MapPerson::new(&book, id, [0.0; 2], hall).unwrap()
+            MapPerson::new(&rules, &book, id, [0.0; 2], hall).unwrap()
         };
+        // Classify both kinds through their service data before any town has a keeper.
+        for service in ["way_keeper", "circle_keeper"] {
+            let mut keeper = book.person("bess_marlowe").unwrap().clone();
+            keeper.id = "test_keeper".into();
+            keeper.trade = None;
+            keeper.serves = Some(service.into());
+            assert_eq!(Role::of(&rules, &book, &keeper), Some(Role::GateKeeper));
+        }
         let quest = pin("urda_redclay", "warrior");
         let merchant = pin("ghorza_ironhide", "warrior");
         let master = pin("warmaster_drogg", "warrior");
