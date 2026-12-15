@@ -253,6 +253,56 @@ def cut_split(mono, cap):
     return out
 
 
+def centroid(x):
+    """Where a sound's energy sits in pitch, Hz (bright clicks high, thuds low)."""
+    X = np.abs(np.fft.rfft(x))
+    f = np.fft.rfftfreq(len(x), 1.0 / RATE)
+    return float((X * f).sum() / max(X.sum(), 1e-9))
+
+
+def cut_short(x):
+    """A cut that ends while it is still loud: the event was chopped (just
+    before cut_split's closing fade, 70 ms from the end, still within 15 dB
+    of its peak)."""
+    env = envelope_db(x)
+    return len(env) < 20 or env[-15:-12].mean() > env.max() - 15.0
+
+
+def soften(x):
+    """Quiet foley (footsteps): rumble under 110 Hz and hiss over 9 kHz
+    gone, the boomy stomp around 200 Hz and the bright click above 3.5 kHz
+    each tamed, the click of the attack eased, and the tail faded out where
+    it has died away (45 dB under its peak). No compression: squeezing the
+    attack made steps denser and read louder, not softer. Done on
+    the spectrum: these cuts are a few hundred milliseconds long."""
+    n = len(x)
+    pad = 1 << int(np.ceil(np.log2(n + 2048)))
+    X = np.fft.rfft(x, pad)
+    f = np.maximum(np.fft.rfftfreq(pad, 1.0 / RATE), 1.0)
+    hp = 1.0 / np.sqrt(1.0 + (110.0 / f) ** 4)
+    lp = 1.0 / np.sqrt(1.0 + (f / 9000.0) ** 4)
+    octave = np.log2(f)
+    boom = 10 ** (-4.0 / 20 * np.exp(-((octave - np.log2(200.0)) / 0.8) ** 2))
+    shelf = 10 ** (-7.0 / 20 * np.clip((np.log2(f / 3500.0) + 1.0) / 2.0, 0.0, 1.0))
+    y = np.fft.irfft(X * hp * lp * boom * shelf, pad)[:n]
+    env = envelope_db(y)
+    alive = np.nonzero(env > env.max() - 45.0)[0]
+    y = y[: min(n, (alive[-1] + 4) * WIN)]
+    return fade(y, 0.006, min(0.12, 0.45 * len(y) / RATE))
+
+
+def pick_alike(cuts, want):
+    """The `want` cuts closest to the set's middle in brightness and length,
+    so a walk does not jump between a thud and a click."""
+    if len(cuts) <= want:
+        return cuts
+    c = np.array([np.log2(centroid(x[0])) for x in cuts])
+    l = np.array([np.log2(len(x[0])) for x in cuts])
+    score = np.abs(c - np.median(c)) / max(np.std(c), 1e-3) + 0.5 * np.abs(l - np.median(l)) / max(np.std(l), 1e-3)
+    keep = sorted(np.argsort(score)[:want])
+    return [cuts[k] for k in keep]
+
+
 def trim_quiet(x, below_db=12.0):
     """Cuts off the head and tail where a take has gone quiet (the model
     often stops a few seconds before the file ends): a loop with that in
@@ -335,6 +385,8 @@ def process_set(job):
                     t = dict(t, id="%s (heard: %s)" % (t["id"], h))
         elif s["mode"] == "split":
             cuts = cut_split(x.mean(axis=1), s["cap"])
+            if s.get("soft"):
+                cuts = [c for c in (soften(c) for c in cuts if not cut_short(c)) if len(c) >= 0.1 * RATE]
         else:
             cut = cut_one(x.mean(axis=1), s["cap"], s["tail_db"], s["gap_s"], s["whole"])
             cuts = [cut] if cut is not None else []
@@ -349,6 +401,8 @@ def process_set(job):
         for cuts in per_take:
             if cuts:
                 made.append(cuts.pop(0))
+    if s.get("soft"):
+        made = pick_alike(made, s["want"])
     # A take with nothing to use only matters when the set comes up short.
     if len(made) < s["want"]:
         problems.append("%s: %d sounds, wanted %d (nothing to use in %s)" % (s["id"], len(made), s["want"], ", ".join(unused) or "no take"))
