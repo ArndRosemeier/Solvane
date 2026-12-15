@@ -734,6 +734,7 @@ mod tests {
             body: Body::M,
             height_m: base.height_m(),
             face_seed: 7,
+            persona: Default::default(),
             face: Default::default(),
             skin_tone: 0.0,
             hair: "Hair_S_Clean".into(),

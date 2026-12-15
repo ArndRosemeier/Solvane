@@ -16,6 +16,8 @@ shaders with looks as data. This file adds what is particular to Solvane.
 
 | Task | Use | Guard |
 | --- | --- | --- |
+| Activate **any** ability (including instant skills, toggles, songs, utilities and AI) | Player intents → `Host::use_player_ability` → `Fight::use_ability`. AI calls `Fight::use_ability` directly. | `tools/check_abilities.py`, `abilities_go_through_intents_and_refusals_say_why` |
+| Combine ability effects and augments | `Fight::land_part` → `Fight::apply_effects`. Present events through `fx::delivery` and `SpellFx::on_event`. | `unknown_ability_combines_damage_heal_and_real_augments_on_their_recipients`, `renaming_an_ability_keeps_its_delivery_and_plane` |
 | Credit personal study of a shared clue | `Host::can_study` and `QuestBook::on_discovery` | `veyn_clues_need_a_visit_but_the_cuff_choice_is_personal` |
 | Time ash, flower beds, nave cures or the false sanctuary | `Host::interact` and `Host::hazard_phase` or `Host::votive_phases` | `pyre_clears_ash_for_every_seat_until_the_host_deadline`, `a_wipe_keeps_the_garden_bolt_but_never_refills_the_pyre`, `glasshouse_mist_alternates_and_stops_for_every_seat`, `votives_cleanse_only_the_matrons_plague_in_reach_on_the_host`, `prayer_marks_the_dangerous_half_and_spares_the_approach` |
 | Place the abbey and walk its approaches | `Continent::cloister` then `veyn::Plan::prepare` | `only_the_road_frame_sets_the_cut`, `one_road_frame_and_shared_latches`, `veyn_walk` |
@@ -53,6 +55,12 @@ shaders with looks as data. This file adds what is particular to Solvane.
 | Change difficulty | `Host::choose_difficulty` → `Fight::set_difficulty`, `Rules::power` | `difficulty_follows_host_across_camps_mirrors_and_character_saves` |
 | Describe a class at a chosen level (creation's class overview) | `class_overview::overview`, `spell_card::details` and `PetInfo` | `every_class_overview_grows_with_level_and_names_its_pets` |
 | Route window input | Engine `ui.window` | `windows_go_through_ui_window`, `party_chat_keyboard_focus_send_and_cancel` |
+
+For new abilities, compose existing `Effects` in data first. Keep activation,
+payment and resolution in the [shared ability path](docs/ARCHITECTURE.md#ability-execution).
+Keep ability IDs out of gameplay branches. Run `python3 tools/check_abilities.py`
+and a behavioural test for the combination. The fast test runner checks the
+same call sites. A new effect kind should work for any ability that uses it.
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for party message flow.
 

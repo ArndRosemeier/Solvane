@@ -20,6 +20,7 @@ fn look(height_m: f32) -> Look {
         body: Body::F,
         height_m,
         face_seed: 7,
+        persona: Default::default(),
         face: [("jaw".to_string(), 0.4)].into_iter().collect(),
         skin_tone: -0.2,
         hair: "Hair_L_Braids".into(),

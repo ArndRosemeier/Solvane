@@ -44,6 +44,7 @@ struct Built {
 
 /// One other player's body.
 struct Other {
+    expression: crate::face::Face,
     entity: EntityId,
     rig: PlayerRig,
     scale: f32,
@@ -258,6 +259,7 @@ impl Others {
                     rig: b.rig,
                     scale: b.scale,
                     face: b.face,
+                    expression: crate::face::Face::new(p.look.as_ref().map_or(0, |l| l.look.face_seed)),
                     height_m: b.height_m,
                     unit: p.unit,
                     people: shown_look(p).map(|l| l.people),
@@ -326,10 +328,29 @@ impl Others {
                     }
                 }
             }
+            let activity = if world.camera().eye().distance_squared(f) < 16.0 * 16.0 {
+                crate::face::Activity::in_game(!u.alive(), u.engaged(), u.meditating(), false)
+            } else {
+                crate::face::Activity::Still
+            };
+            let persona = p.look.as_ref().map(|l| l.look.persona).unwrap_or_default();
+            o.expression.update(world, o.entity, dt, persona, activity)?;
             o.held
                 .sync(world, o.entity, &o.rig.model, host, p, o.holds.as_ref())?;
         }
         Ok(())
+    }
+
+    pub fn speak(&mut self, who: PlayerId) {
+        if let Some(o) = self.bodies.get_mut(&who) {
+            o.expression.speak();
+        }
+    }
+
+    pub fn hit(&mut self, host: &Host, unit: UnitId, damage: f32) {
+        if let Some(o) = self.bodies.values_mut().find(|o| o.unit == unit) {
+            o.expression.hit(damage, host.fight().max_hp(unit));
+        }
     }
 
     /// Swings and casts of other players start their clips at once (as the

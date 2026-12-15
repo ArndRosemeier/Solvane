@@ -841,6 +841,7 @@ fn all_46_new_beards_dress_cleanly_through_engine() {
                     body: b,
                     height_m: base.height_m(),
                     face_seed: 42,
+                    persona: Default::default(),
                     face: BTreeMap::new(),
                     skin_tone: 0.0,
                     hair: default_hair.clone(),

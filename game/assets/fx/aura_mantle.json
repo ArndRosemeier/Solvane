@@ -1,0 +1,15 @@
+{
+  "name": "Cinder mantle",
+  "layers": [
+    {"phase": "impact", "at": "target_feet", "offset": [0, 0.17, 0], "duration": 0.68, "kind": "volume",
+      "look": "fire", "color": "#ffb768", "radius": [0.116, 0.046], "heat": [2.11, 1.16], "flow_scale_m":
+      0.115, "taper": 0.13, "erosion": 0.68, "turbulence": 1.15, "flow": [0, 0.73, 0], "orbit": {"axis": "up",
+      "radius": [0.52, 0.24], "turns": 0.89, "phase": 0.23, "advance": 0.84, "wake": 0.127}, "fade_in": 0.065,
+      "fade_out": 0.13},
+
+    {"phase": "status", "at": "target_feet", "offset": [0, 0.19, 0], "kind": "particles", "silhouette":
+      "cinder", "color": "#ffd18c", "end_color": "#fb460d", "size": 0.041, "lifetime": 0.59, "velocity": [0,
+      0.67, 0], "jitter": [0.16, 0.22, 0.16], "additive": true, "size_over_life": "shrink", "spin": 4.9,
+      "alpha": [0.95, 0], "glow": 2.08, "rate": 5, "ring": true, "spread": [0.39, 0.14, 0.39]}
+  ]
+}

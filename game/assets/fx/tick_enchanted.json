@@ -1,0 +1,13 @@
+{
+  "name": "Enchanted contact",
+  "layers": [
+    {"phase": "impact", "at": "target", "duration": 0.11, "kind": "particles", "silhouette": "crystal",
+      "color": "#cbf6ff", "end_color": "#9281dc", "size": 0.064, "lifetime": 0.27, "burst": 5, "additive":
+      true, "spread": [0.16, 0.15, 0.16], "velocity": [0, 0.31, 0], "jitter": [1.43, 1.18, 1.33], "spin": 6.3,
+      "alpha": [0.94, 0], "glow": 2.37, "size_over_life": "shrink"},
+    {"phase": "impact", "at": "target", "duration": 0.16, "kind": "particles", "silhouette": "glint", "color":
+      "#ffe4fa", "end_color": "#ad98fc", "size": 0.053, "lifetime": 0.23, "rate": 25, "additive": true,
+      "trail": true, "alpha": [1, 0], "glow": 2.22, "spin": 5.1, "size_over_life": "shrink", "orbit": {"axis":
+      "up", "radius": [0.37, 0.23], "turns": 0.47, "advance": 0.21}}
+  ]
+}

@@ -19,6 +19,14 @@ const GAME: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../game");
 fn main() -> EngineResult<()> {
     let root = PathBuf::from(GAME);
     let summons = Summons::load(&root.join("../data/looks/summons.json"))?;
+    let mut arrival = if std::env::var("ELEMENTALS_ARRIVAL").as_deref() == Ok("1") {
+        Some(
+            solvane_game::fx::SpellFx::load(&root.join("../data/fx.json"), &root.join("assets/fx"))
+                .map_err(EngineError::InvalidValue)?,
+        )
+    } else {
+        None
+    };
     let figures: Vec<String> = std::env::var("ELEMENTALS")
         .unwrap_or_else(|_| "fire,air,water".into())
         .split(',')
@@ -130,11 +138,23 @@ fn main() -> EngineResult<()> {
             let phase = (t - next) % period;
             let yaw_deg = 180.0 + face + (k * 0.9).sin() * 12.0 * ease;
             let seed = 11 + i as u32 * 7;
+            if frame.first {
+                if let Some(spells) = &mut arrival {
+                    let started =
+                        spells.arrival(world, &format!("{f}_elemental"), feet, height, seed);
+                    world.check(format!("{f} arrives"), started);
+                }
+            }
             if f == "earth" {
                 let (models, id) = earth.as_ref().expect("loaded the stone summon");
                 let model = &models.models[id];
                 let scale = summons.scale_at(level, true, model.height_m);
-                let place = Place::new(feet.x, feet.y, feet.z)
+                let at = if arrival.is_some() {
+                    EarthFx::emerge(feet, height, t)
+                } else {
+                    feet
+                };
+                let place = Place::new(at.x, at.y, at.z)
                     .with_yaw_deg(yaw_deg)
                     .with_scale(model.scale * scale);
                 if stone[i].is_none() {
@@ -180,6 +200,9 @@ fn main() -> EngineResult<()> {
                     seed,
                 },
             )?;
+        }
+        if arrival.is_some() && t > 1.8 {
+            world.check("summon timelines retired", world.fx_player().playing() == 0);
         }
         let target = Vec3::new(0.0, num("ELEMENTALS_LOOK_Y", 1.1) * size, 0.0);
         // Orbit yaw 270 puts the eye on -Z, in front of the bodies (they face -Z).

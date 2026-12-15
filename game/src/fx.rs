@@ -10,15 +10,14 @@
 //! stream; the HUD's bars read the rules.
 //!
 //! [`SpellFx`] is what spells look and sound like: `data/fx.json` says
-//! which effect file (`game/assets/fx/`, Engine's `Fx` JSON) each ability
-//! and each status shows; [`SpellFx::on_event`] plays them, once per event,
-//! in the order the stage presents them.
+//! which timelines (`game/assets/fx/`, Engine's `Fx` JSON) a delivery and
+//! its resolved effects show. [`SpellFx::on_event`] plays them in stage order.
 
 use crate::host::{Event, Stamped};
 use crate::rifts::Rifts;
 use engine::prelude::*;
 use serde::Deserialize;
-use solvane_rules::data::{Ability, StatusDef, TargetKind};
+use solvane_rules::data::{Ability, Cc, DamageType, Periodic, StatusDef, TargetKind, Who};
 use solvane_rules::fight::{Cause, Fight, FightEvent};
 use solvane_rules::UnitId;
 use std::collections::BTreeMap;
@@ -48,6 +47,60 @@ impl Bodies {
     }
 }
 
+/// A cast has one origin and flight clock. Further effects are read from
+/// the actual Hit, Healed and status events, including procs and augments.
+/// FX, rifts and audio share this selection. No ability names belong here.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) enum Delivery<'a> {
+    Summon(&'a str),
+    Damage(DamageType, bool),
+    Periodic(DamageType),
+    Heal(Who),
+    Gust,
+    Hex,
+    Ward,
+}
+
+impl Delivery<'_> {
+    pub(crate) fn element(self) -> Option<DamageType> {
+        match self {
+            Self::Damage(t, _) | Self::Periodic(t) => Some(t),
+            Self::Gust => Some(DamageType::Lightning),
+            _ => None,
+        }
+    }
+}
+
+pub(crate) fn delivery<'a>(fight: &Fight, user: UnitId, a: &'a Ability) -> Delivery<'a> {
+    let fx = &a.effects;
+    if let Some(kind) = &fx.summon {
+        return Delivery::Summon(kind);
+    }
+    if let Some(d) = &fx.damage {
+        return Delivery::Damage(fight.damage_type(user, d), d.use_pet_damage_type);
+    }
+    if a.target == TargetKind::Enemy {
+        for s in &fx.statuses {
+            if s.on == Who::Target {
+                if let Some(Periodic::Damage { dtype, .. }) = s.periodic {
+                    return Delivery::Periodic(dtype);
+                }
+            }
+        }
+        if fx.interrupt && fx.movement.as_ref().is_some_and(|m| m.knockback > 0.) {
+            return Delivery::Gust;
+        }
+    }
+    if let Some(h) = &fx.heal {
+        return Delivery::Heal(h.on);
+    }
+    if a.target == TargetKind::Enemy {
+        Delivery::Hex
+    } else {
+        Delivery::Ward
+    }
+}
+
 /// `data/fx.json`: which effect each ability and status shows.
 #[derive(Deserialize, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
@@ -60,13 +113,28 @@ pub struct FxTable {
     /// Effect per ability id; an empty name shows nothing.
     #[serde(default)]
     pub abilities: BTreeMap<String, String>,
+    /// Cast by summoned kind, including summons with no ground effect.
+    #[serde(default)]
+    pub summons: BTreeMap<String, String>,
+    #[serde(default)]
+    pub periodic_damage: BTreeMap<DamageType, String>,
+    pub gust: String,
+    /// One ground effect per summoned kind, played on first appearance.
+    #[serde(default)]
+    pub arrivals: BTreeMap<String, String>,
     /// A damaging spell's effect by its damage type.
-    pub damage: BTreeMap<String, String>,
+    pub damage: BTreeMap<DamageType, String>,
+    /// Pet-infused attacks can have a different material from ordinary
+    /// damage of that type, e.g. a water jet instead of frost.
+    #[serde(default)]
+    pub pet_damage: BTreeMap<DamageType, String>,
     /// A healing spell.
     pub heal: String,
     /// A spell at a foe that does no direct damage (curses, crowd control).
     pub hex: String,
-    /// Aura per status id (before the tags).
+    pub afflictions: BTreeMap<DamageType, String>,
+    pub regeneration: String,
+    /// Optional signature art, independent of control, damage and wards.
     #[serde(default)]
     pub statuses: BTreeMap<String, String>,
     /// Aura by status tag: the first tag in this list that the status has.
@@ -77,7 +145,7 @@ pub struct FxTable {
     /// type, and `heal` for healing over time.
     #[serde(default)]
     pub ticks: BTreeMap<String, String>,
-    /// Moments that are not spells, on the player's own body: `level_up`.
+    /// One-shot effects on a body, including level-up and enchanted contact.
     #[serde(default)]
     pub moments: BTreeMap<String, String>,
 }
@@ -92,6 +160,12 @@ impl FxTable {
         let mut v: Vec<&str> = self
             .abilities
             .values()
+            .chain(self.summons.values())
+            .chain(self.periodic_damage.values())
+            .chain(self.afflictions.values())
+            .chain([&self.gust, &self.regeneration])
+            .chain(self.arrivals.values())
+            .chain(self.pet_damage.values())
             .chain(self.damage.values())
             .chain(self.statuses.values())
             .chain(self.tags.iter().map(|(_, n)| n))
@@ -111,30 +185,62 @@ impl FxTable {
         let name = match self.abilities.get(&a.id) {
             Some(n) => n.as_str(),
             None if !a.spell => return None,
-            None if a.effects.heal.is_some() && a.effects.damage.is_none() => &self.heal,
-            None => match &a.effects.damage {
-                Some(d) => self
-                    .damage
-                    .get(&damage_key(fight.damage_type(user, d)))?
-                    .as_str(),
-                None if a.target == TargetKind::Enemy => &self.hex,
-                None => return None,
+            None => match delivery(fight, user, a) {
+                Delivery::Summon(kind) => self.summons.get(kind)?,
+                Delivery::Damage(t, pet) => {
+                    let specific = if pet { self.pet_damage.get(&t) } else { None };
+                    specific.or_else(|| self.damage.get(&t))?
+                }
+                Delivery::Periodic(t) => self
+                    .periodic_damage
+                    .get(&t)
+                    .or_else(|| self.damage.get(&t))?,
+                Delivery::Gust => &self.gust,
+                Delivery::Heal(_) => &self.heal,
+                Delivery::Hex => &self.hex,
+                Delivery::Ward => return None,
             },
         };
         (!name.is_empty()).then_some(name)
     }
 
-    /// The aura a status shows while it lasts, if any.
-    pub fn aura(&self, s: &StatusDef) -> Option<&str> {
-        let name = match self.statuses.get(&s.id) {
-            Some(n) => n.as_str(),
-            None => match self.tags.iter().find(|(t, _)| s.tags.contains(t)) {
-                Some((_, n)) => n.as_str(),
-                None if s.absorb.is_some() => &self.shield,
-                None => return None,
-            },
+    /// Independent visual channels. Identical names share one live handle.
+    fn auras(&self, s: &StatusDef) -> impl Iterator<Item = &str> {
+        let control = s.cc.map(|cc| match cc {
+            Cc::Root => "root",
+            Cc::Stun => "stun",
+            Cc::Mez => "mez",
+            Cc::Silence => "silence",
+            Cc::Fear => "fear",
+            Cc::Charm => "charm",
+        });
+        let periodic = match s.periodic {
+            Some(Periodic::Damage { dtype, .. }) => self.afflictions.get(&dtype),
+            Some(Periodic::Heal { .. }) => Some(&self.regeneration),
+            _ => None,
         };
-        (!name.is_empty()).then_some(name)
+        let tag = self
+            .tags
+            .iter()
+            .find(|(t, _)| {
+                if let Some(cc) = control {
+                    return t == cc;
+                }
+                s.tags.contains(t)
+                    && !(periodic.is_some()
+                        && matches!(t.as_str(), "dot" | "hot" | "disease" | "poison" | "bleed"))
+            })
+            .map(|(_, n)| n);
+        [
+            self.statuses.get(&s.id),
+            tag,
+            periodic,
+            s.absorb.as_ref().map(|_| &self.shield),
+        ]
+        .into_iter()
+        .flatten()
+        .map(String::as_str)
+        .filter(|n| !n.is_empty())
     }
 
     // A delayed StatusOn must still exist when the spell arrives. Reading
@@ -150,7 +256,60 @@ impl FxTable {
             .filter(|u| u.alive())
             .into_iter()
             .flat_map(move |u| u.statuses(fight.time()))
-            .filter_map(|(def, _, _, _)| Some((def.id.as_str(), self.aura(def)?)))
+            .flat_map(|(def, _, _, _)| self.auras(def).map(move |name| (def.id.as_str(), name)))
+    }
+
+    /// One flight covers a single direct recipient. Proc, area and
+    /// secondary results need their own small contact cue where they land.
+    fn pulse(&self, fight: &Fight, event: &FightEvent) -> Option<(UnitId, &str)> {
+        let source = |user: UnitId, id: &str| fight.units().get(user)?.ability(id);
+        match event {
+            FightEvent::Hit {
+                user,
+                target,
+                amount,
+                dtype,
+                cause,
+                ..
+            } if *amount > 0. => {
+                match cause {
+                    Cause::Swing => return None,
+                    Cause::Status(_) => (),
+                    Cause::Ability(id) => {
+                        let a = source(*user, id)?;
+                        if a.aoe.is_none()
+                            && matches!(delivery(fight, *user, a),
+                            Delivery::Damage(t, _) if t == *dtype)
+                        {
+                            return None;
+                        }
+                    }
+                }
+                Some((*target, self.tick(*dtype)?))
+            }
+            FightEvent::Healed {
+                user,
+                target,
+                amount,
+                cause,
+                ..
+            } if *amount > 0. => {
+                if let Cause::Ability(id) = cause {
+                    let a = source(*user, id)?;
+                    if a.spell
+                        && a.aoe.is_none()
+                        && matches!(
+                            delivery(fight, *user, a),
+                            Delivery::Heal(Who::Caster | Who::Pet | Who::Target)
+                        )
+                    {
+                        return None;
+                    }
+                }
+                Some((*target, self.heal_tick()?))
+            }
+            _ => None,
+        }
     }
 
     /// The pulse for one tick of damage over time of `dtype`.
@@ -190,7 +349,7 @@ pub struct SpellFx {
     effects: BTreeMap<String, Fx>,
     /// Casts under way, by (caster, ability): stopped if the cast is.
     casting: BTreeMap<(UnitId, String), FxHandle>,
-    /// Mutate only via SpellFx::on_event. One instance per (unit, visual).
+    /// One instance per (unit, visual), retired on expiry or unit removal.
     auras: BTreeMap<(UnitId, String), FxHandle>,
     /// Effects started (for verify reports).
     pub played: u32,
@@ -239,6 +398,32 @@ impl SpellFx {
         Some(h)
     }
 
+    /// Anchor the disturbance to the summoning site. It must stay behind
+    /// when the new pet takes off or gets replaced.
+    pub fn arrival(
+        &mut self,
+        world: &mut World,
+        kind: &str,
+        feet: Vec3,
+        height: f32,
+        seed: u32,
+    ) -> bool {
+        let Some(name) = self.table.arrivals.get(kind).cloned() else {
+            return false;
+        };
+        if world.camera().eye().distance(feet) > crate::element_body::NEAR_M {
+            return false;
+        }
+        // FxPlay points are chest positions. Recipes use target_feet and
+        // linear power_size, written for a level-one body.
+        let chest = feet + Vec3::Y * (0.6 * height);
+        let play = FxPlay::points(chest, chest)
+            .height(height)
+            .power((height / 1.2).clamp(0.5, 2.))
+            .seed(seed);
+        self.play(world, &name, play).is_some()
+    }
+
     /// A moment (`data/fx.json` moments: `level_up`) on `body`; false when
     /// the table names none.
     pub fn moment(&mut self, world: &mut World, key: &str, body: Body) -> bool {
@@ -247,6 +432,18 @@ impl SpellFx {
         };
         let play = FxPlay::on(body.entity).height(body.height_m.max(0.3));
         self.play(world, &name, play).is_some()
+    }
+
+    /// Pet dismissal can remove a unit without a death event.
+    pub fn remove_unit(&mut self, world: &mut World, unit: UnitId) {
+        for handles in [&mut self.casting, &mut self.auras] {
+            handles.retain(|(u, _), h| {
+                if *u == unit {
+                    world.stop_fx(*h);
+                }
+                *u != unit
+            });
+        }
     }
 
     /// Effects for one staged event.
@@ -259,14 +456,6 @@ impl SpellFx {
         rifts: &mut Rifts,
         now: f32,
     ) {
-        let ability = |unit: UnitId, id: &str| -> Option<Ability> {
-            let u = fight.units().get(unit)?;
-            u.sheet()
-                .abilities
-                .iter()
-                .find(|a| a.id == id)
-                .map(|a| (**a).clone())
-        };
         let between = |from: Body, to: Body| {
             FxPlay::between(from.entity, to.entity).height(from.height_m.max(0.3))
         };
@@ -293,24 +482,29 @@ impl SpellFx {
                     }
                     0.0
                 };
-                let (Some(a), Some(from)) = (ability(*unit, id), bodies.get(*unit)) else {
+                let (Some(a), Some(from)) = (
+                    fight.units().get(*unit).and_then(|u| u.ability(id)),
+                    bodies.get(*unit),
+                ) else {
                     return;
                 };
                 // A pulse can be triggered by an enemy who then leaves sight.
                 // Its target layers stay on the caster, even without that body.
-                let to = if a.target == TargetKind::Caster || a.caster_pulse().is_some() {
-                    Some(from)
-                } else {
-                    bodies.get(*target)
+                let to = match delivery(fight, *unit, a) {
+                    Delivery::Heal(Who::Pet) => fight.pet_of(*unit).and_then(|pet| bodies.get(pet)),
+                    Delivery::Heal(Who::Caster | Who::Allies | Who::Party)
+                    | Delivery::Summon(_) => Some(from),
+                    _ if a.target == TargetKind::Caster || a.caster_pulse().is_some() => Some(from),
+                    _ => bodies.get(*target),
                 };
                 // Wards have no flight timeline but still open their plane.
                 // Instants emit only Used. They need the same launch point.
                 let play = between(from, to.unwrap_or(from))
                     .cast_time(seconds)
                     .power(self.table.power(a.level));
-                let play = rifts.open(world, fight, *unit, &a, now, play);
+                let play = rifts.open(world, fight, *unit, a, now, play);
                 let (Some(_), Some(name)) =
-                    (to, self.table.spell(fight, *unit, &a).map(str::to_string))
+                    (to, self.table.spell(fight, *unit, a).map(str::to_string))
                 else {
                     return;
                 };
@@ -335,70 +529,66 @@ impl SpellFx {
                 let Some(body) = bodies.get(*unit).filter(|b| b.alive) else {
                     return;
                 };
-                let Some((_, name)) = self
-                    .table
-                    .active_auras(fight, *unit)
-                    .find(|(id, _)| id == status)
-                else {
-                    return;
-                };
-                let key = (*unit, name.to_owned());
-                if !self.auras.contains_key(&key) {
-                    let play = FxPlay::on(body.entity).height(body.height_m.max(0.3));
-                    if let Some(h) = self.play(world, &key.1, play) {
-                        self.auras.insert(key, h);
+                for (id, name) in self.table.active_auras(fight, *unit) {
+                    if id != status {
+                        continue;
+                    }
+                    let key = (*unit, name.to_owned());
+                    if let std::collections::btree_map::Entry::Vacant(slot) = self.auras.entry(key)
+                    {
+                        let play = FxPlay::on(body.entity).height(body.height_m.max(0.3));
+                        if let Some(h) = self
+                            .effects
+                            .get(name)
+                            .and_then(|fx| world.play_fx(fx, play).ok())
+                        {
+                            self.played += 1;
+                            slot.insert(h);
+                        }
                     }
                 }
             }
-            // Damage and healing over time: a pulse on the body each tick.
+            // The stage already held this hit until contact. Mobs and
+            // summoned spirits can also count as magical for immunity.
             FightEvent::Hit {
+                user,
                 target,
-                cause: Cause::Status(_),
-                dtype,
+                amount,
+                cause: Cause::Swing,
                 ..
-            } => {
-                let name = self.table.tick(*dtype).map(str::to_string);
-                if let (Some(name), Some(body)) = (name, bodies.get(*target)) {
-                    self.play(
-                        world,
-                        &name,
-                        FxPlay::on(body.entity).height(body.height_m.max(0.3)),
-                    );
+            } if *amount > 0. => {
+                if let (Some(wielder), Some(body)) = (fight.units().get(*user), bodies.get(*target))
+                {
+                    let gear = wielder.sheet();
+                    if gear.is_player_side
+                        && !gear.is_mob
+                        && wielder.pet_kind().is_none()
+                        && gear.magic_weapon
+                    {
+                        self.moment(world, "enchanted_hit", body);
+                    }
                 }
             }
-            FightEvent::Healed {
-                target,
-                cause: Cause::Status(_),
-                ..
-            } => {
-                let name = self.table.heal_tick().map(str::to_string);
-                if let (Some(name), Some(body)) = (name, bodies.get(*target)) {
-                    self.play(
-                        world,
-                        &name,
-                        FxPlay::on(body.entity).height(body.height_m.max(0.3)),
-                    );
+            FightEvent::Hit { .. } | FightEvent::Healed { .. } => {
+                if let Some((target, name)) = self.table.pulse(fight, event) {
+                    if let Some(body) = bodies.get(target) {
+                        let play = FxPlay::on(body.entity).height(body.height_m.max(0.3));
+                        self.play(world, &name.to_owned(), play);
+                    }
                 }
             }
-            FightEvent::StatusOff { unit, .. } | FightEvent::Died { unit, .. } => {
-                if matches!(event, FightEvent::Died { .. }) {
-                    rifts.finish(*unit, None, now, false);
-                    self.casting.retain(|(u, _), h| {
-                        if u == unit {
-                            world.stop_fx(*h);
-                        }
-                        u != unit
-                    });
-                }
-                // Two poisons can share a visual. Stop it only when the last
-                // source ends. A dead actor loses every aura together.
+            FightEvent::Died { unit, .. } => {
+                rifts.finish(*unit, None, now, false);
+                self.remove_unit(world, *unit);
+            }
+            FightEvent::StatusOff { unit, .. } => {
+                // A visual can outlive any one of the statuses sharing it.
                 self.auras.retain(|(u, name), h| {
                     let keep = u != unit
-                        || (!matches!(event, FightEvent::Died { .. })
-                            && self
-                                .table
-                                .active_auras(fight, *unit)
-                                .any(|(_, n)| n == name));
+                        || self
+                            .table
+                            .active_auras(fight, *unit)
+                            .any(|(_, n)| n == name);
                     if !keep {
                         world.stop_fx(*h);
                     }
@@ -560,6 +750,17 @@ mod tests {
             );
         }
         let rules = Rules::load(game().join("../data")).unwrap();
+        let planes = crate::rifts::PlanesTable::load(&game().join("../data/planes.json")).unwrap();
+        // Cover the editor's vocabulary, even types no current class uses.
+        for dtype in rules.combat.damage_types.keys() {
+            assert!(t.damage.contains_key(dtype), "no delivery for {dtype:?}");
+            assert!(t.afflictions.contains_key(dtype), "no aura for {dtype:?}");
+            assert!(t.tick(*dtype).is_some(), "no pulse for {dtype:?}");
+            assert!(
+                planes.damage.contains_key(&damage_key(*dtype)),
+                "no plane for {dtype:?}"
+            );
+        }
         let mut fight = Fight::new(&rules, 1, 0.05);
         let caster = fight.add_unit(
             rules.pet_sheet("earth_elemental", 1).unwrap(),
@@ -576,15 +777,6 @@ mod tests {
                         a.id
                     );
                 }
-                if let Some(d) = &a.effects.damage {
-                    if a.spell {
-                        assert!(
-                            t.damage.contains_key(&damage_key(d.dtype)),
-                            "no effect for {:?}",
-                            d.dtype
-                        );
-                    }
-                }
                 for s in &a.effects.statuses {
                     // Damage over time pulses on the body each tick.
                     if let Some(Periodic::Damage { dtype, .. }) = &s.periodic {
@@ -597,7 +789,11 @@ mod tests {
                         .iter()
                         .any(|g| s.tags.iter().any(|t| t == g))
                     {
-                        assert!(t.aura(s).is_some(), "{class} status {} has no aura", s.id);
+                        assert!(
+                            t.auras(s).next().is_some(),
+                            "{class} status {} has no aura",
+                            s.id
+                        );
                         statuses += 1;
                     }
                 }
@@ -607,6 +803,181 @@ mod tests {
         // Later spells are stronger.
         assert_eq!(t.power(1), t.power[0]);
         assert!(t.power(60) > t.power(20) && t.power(20) > t.power(1));
+    }
+
+    #[test]
+    fn unknown_ability_combines_damage_heal_and_real_augments_on_their_recipients() {
+        use solvane_rules::{data::Rarity, sheet::GearSpec, Side};
+        let rules = Rules::load(game().join("../data")).unwrap();
+        let mut sheet = rules
+            .player_sheet(
+                "magician",
+                "elf",
+                30,
+                GearSpec {
+                    ilvl: 30,
+                    rarity: Rarity::Uncommon,
+                },
+                "normal",
+            )
+            .unwrap();
+        let id = "unlisted_trial";
+        let a = std::sync::Arc::make_mut(
+            sheet
+                .abilities
+                .iter_mut()
+                .find(|a| a.id == "elemental_bolt")
+                .unwrap(),
+        );
+        a.id = id.into();
+        a.effects.heal =
+            Some(serde_json::from_str(r#"{"on":"self","amount":{"spell":1.0}}"#).unwrap());
+        a.effects.damage.as_mut().unwrap().unresistable = true;
+        let picks = ["burning", "frostbitten", "warding"]
+            .map(String::from)
+            .to_vec();
+        rules
+            .apply_augments(
+                &mut sheet,
+                "magician",
+                &[(id.to_owned(), picks)].into_iter().collect(),
+            )
+            .unwrap();
+        // A hypothetical fourth augment adds an independent direct hit.
+        // Resolve it through the real rules instead of fabricating an event.
+        sheet.augments.get_mut(id).unwrap().push(
+            serde_json::from_str(
+                r#"{"damage":{"type":"cold","amount":{"spell":0.1},"unresistable":true}}"#,
+            )
+            .unwrap(),
+        );
+        let mut f = Fight::new(&rules, 1, 0.05);
+        let caster = f.add_unit(sheet, Side::Players, 0.);
+        let foe = f.add_unit(
+            rules.pet_sheet("earth_elemental", 32).unwrap(),
+            Side::Mobs,
+            6.,
+        );
+        for u in [caster, foe] {
+            f.set_controlled(u, true);
+            f.set_auto_attack(u, false);
+        }
+        let t = table();
+        let a = f.unit(caster).ability(id).unwrap();
+        assert_eq!(t.spell(&f, caster, a), Some("fire_bolt"));
+        assert!(!t.abilities.contains_key(id));
+        f.harm(caster, 0.4 * f.max_hp(caster), Cause::Swing);
+        f.enable_events();
+        f.use_ability(caster, id, Some(foe)).unwrap();
+        for _ in 0..80 {
+            if !f.unit(caster).casting() {
+                break;
+            }
+            f.step();
+        }
+        let events = f.take_events();
+        assert_eq!(
+            events
+                .iter()
+                .filter(|e| matches!(e, FightEvent::Used { .. }))
+                .count(),
+            1
+        );
+        assert!(events.iter().any(
+            |e| matches!(e, FightEvent::Hit{target,dtype:DamageType::Fire,..} if *target == foe)
+        ));
+        assert_eq!(
+            events
+                .iter()
+                .filter_map(|e| t.pulse(&f, e))
+                .collect::<Vec<_>>(),
+            [(caster, "tick_light"), (foe, "tick_frost")]
+        );
+        let visible = |f: &Fight, unit| {
+            t.active_auras(f, unit)
+                .map(|(_, name)| name.to_owned())
+                .collect::<std::collections::BTreeSet<_>>()
+        };
+        assert_eq!(
+            visible(&f, foe),
+            ["aura_chill".into(), "aura_mantle".into()].into(),
+            "{events:?}"
+        );
+        assert_eq!(visible(&f, caster), ["aura_ward".into()].into());
+        assert!(f.end_tagged(foe, &["burning"]));
+        assert_eq!(visible(&f, foe), ["aura_chill".into()].into());
+        assert_eq!(visible(&f, caster), ["aura_ward".into()].into());
+    }
+
+    #[test]
+    fn one_status_can_show_control_periodic_damage_and_absorption() {
+        let t = table();
+        let status: StatusDef = serde_json::from_str(
+            r#"{
+            "id":"unlisted", "duration":9, "cc":"stun", "absorb":{"max_hp_pct":0.1},
+            "periodic":{"kind":"damage", "type":"fire", "total":{"spell":1}}
+        }"#,
+        )
+        .unwrap();
+        assert_eq!(
+            t.auras(&status).collect::<Vec<_>>(),
+            ["aura_stun", "aura_mantle", "aura_ward"]
+        );
+    }
+
+    #[test]
+    fn renaming_an_ability_keeps_its_delivery_and_plane() {
+        let t = table();
+        let planes = crate::rifts::PlanesTable::load(&game().join("../data/planes.json")).unwrap();
+        let rules = Rules::load(game().join("../data")).unwrap();
+        let mut f = Fight::new(&rules, 1, 0.05);
+        let user = f.add_unit(
+            rules.pet_sheet("earth_elemental", 1).unwrap(),
+            solvane_rules::Side::Players,
+            0.,
+        );
+        for (original, visual, plane) in [
+            ("summon_water_elemental", "call_water", "tide"),
+            ("gale_snap", "wind_burst", "gale"),
+            ("ember_swarm", "ember_flight", "flame"),
+        ] {
+            let mut a = rules.classes["magician"]
+                .abilities
+                .iter()
+                .find(|a| a.id == original)
+                .unwrap()
+                .clone();
+            a.id = "unlisted".into();
+            assert_eq!(t.spell(&f, user, &a), Some(visual));
+            assert_eq!(planes.plane_of(&f, user, &a), Some(plane));
+        }
+    }
+
+    #[test]
+    fn summons_charge_at_the_source_and_break_ground_only_on_arrival() {
+        use engine::fx::{FxAnchor, FxPhase};
+        let t = table();
+        let file = |name: &str| -> Fx {
+            let path = game().join(format!("assets/fx/{name}.json"));
+            let fx: Fx = serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
+            fx.validate().unwrap();
+            fx
+        };
+        for element in ["earth", "air", "water", "fire"] {
+            let charge = file(&t.summons[&format!("{element}_elemental")]);
+            assert_eq!(charge.travel_time(8.), 0.);
+            assert!(charge
+                .layers
+                .iter()
+                .all(|l| l.phase == FxPhase::Cast && l.at == FxAnchor::CasterHand));
+            let rise = file(&t.arrivals[&format!("{element}_elemental")]);
+            assert!(rise
+                .layers
+                .iter()
+                .all(|l| l.phase == FxPhase::Impact && l.at == FxAnchor::TargetFeet));
+            assert!(rise.layers.iter().any(|l| l.orbit.is_some()));
+        }
+        assert!(!t.arrivals.contains_key("spirit_wolf"));
     }
 
     #[test]
@@ -650,6 +1021,7 @@ mod tests {
     fn every_effect_file_loads() {
         let fx = SpellFx::load(&game().join("../data/fx.json"), &game().join("assets/fx")).unwrap();
         assert_eq!(fx.effects.len(), fx.table.names().len());
+        assert!(fx.effect("tick_enchanted").is_some());
     }
 
     struct T;
@@ -769,6 +1141,14 @@ mod tests {
             let mut trail = false;
             let mut particles = 0;
             for layer in &fx.layers {
+                if let FxWhat::Volume(v) = &layer.what {
+                    if layer.orbit.is_some() {
+                        assert!(
+                            v.radius.iter().all(|&r| r <= 0.7),
+                            "{name} sweeps a volume wider than the body"
+                        );
+                    }
+                }
                 if let FxWhat::Particles(p) = &layer.what {
                     animated |= matches!(p.silhouette, FxSilhouette::Animated(_));
                     if layer.phase == FxPhase::Travel && p.rate > 0. {
