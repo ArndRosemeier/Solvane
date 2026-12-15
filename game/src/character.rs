@@ -334,6 +334,7 @@ pub(crate) fn is_hair_material(material: &str) -> bool {
     matches!(
         base,
         "hair"
+            | "hair_core"
             | "beard"
             | "beard_cards"
             | "beard_fringe"

@@ -22,7 +22,7 @@ pub(super) fn tuck(meshes: &mut [SkinMesh]) {
     for m in meshes {
         // The single-body export uses names such as hair:Hair_S_Messy.
         let kind = m.material.split(':').next().unwrap_or_default();
-        if matches!(kind, "hair" | "scalp" | "leaves" | "crest") {
+        if matches!(kind, "hair" | "hair_core" | "scalp" | "leaves" | "crest") {
             m.indices.clear();
         }
     }
@@ -115,6 +115,7 @@ mod tests {
             "beard_clasp",
             "lashes",
             "hair",
+            "hair_core",
             "scalp",
             "leaves",
             "crest",

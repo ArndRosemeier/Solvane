@@ -2,7 +2,7 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.450 (2026-12-15)
+## 0.451 (2026-12-15)
 
 - Mini dungeon survey (all four delves and all eight hollows). Fixed what it found:
   - About one torch pole in five stood alone in the open where a passage opens into a chamber (the wall search found no wall on that side and placed it anyway). Torches now go on the side that has a wall, or not at all.
@@ -10,6 +10,11 @@ The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 wit
   - Altars, chests and reliquaries in the delves hovered 15 to 30 cm over the rough carved floor; they are now set down on it.
   - Prop groups meant to stand against a chamber's wall (barrels, crates, grilles, cocoons, cairns) stood 2 to 5 m out in the room; they now go to the actual rock, and back off only where torches or passages crowd the wall.
 - `survey_mini_dungeons` (slow test in game/src/dungeon/survey.rs) writes the survey report and floor maps to `SURVEY_OUT`.
+
+## 0.450 (2026-12-15)
+
+- All 27 hairstyles now have fitted, solid roots and locks under finer strands. Engine 0.342 blends the soft edges while keeping dense hair opaque. Hair follows face changes and tucks under closed helmets and hoods.
+- New human characters, Bram and Nessa start with straight or swept hair. Both Afro styles remain available in the character editor.
 
 ## 0.449 (2026-12-15)
 
