@@ -9,6 +9,7 @@
 //! for any bridge (a road's, a dungeon's rope bridge over a ravine): each end
 //! must rest on the ground across its whole width.
 
+use crate::noise::smoothstep;
 use crate::world::P2;
 
 /// How far a road bridge's deck top stands over the highest water under it.
@@ -19,6 +20,24 @@ pub const SEAT_M: f32 = 2.0;
 /// The most a bridge end may stand off the ground (above or below) and still
 /// count as resting on it.
 pub const GROUNDED_TOLERANCE_M: f32 = 0.3;
+/// How far a deck runs on past each end onto the road (its lip), metres.
+pub const DECK_OVERRUN_M: f32 = 0.6;
+/// How far the ground under a deck lies below its top, metres. The road's
+/// fill carries a bridge's ramps right up to the deck, so without this the
+/// ground and the deck are one surface: they z-fight, and the road's grass
+/// and pebbles come up through the deck (2026-12-15). Half a metre lies
+/// on the abutment's top and hides even long grass.
+pub const UNDER_DECK_M: f32 = 0.5;
+/// The ground eases down to [`UNDER_DECK_M`] from this far out on the road
+/// before an end (a metre past the lip, so the lip stands a few
+/// centimetres over the road) ...
+const EASE_OUT_M: f32 = DECK_OVERRUN_M + 1.0;
+/// ... to this far in from the end, inside the seat (an end still rests on
+/// the ground within [`GROUNDED_TOLERANCE_M`]).
+pub const EASE_IN_M: f32 = 4.0;
+/// Across the deck the ground eases back up to the road this far either
+/// side of the deck's edge (under the parapets).
+const EASE_SIDE_M: f32 = 0.3;
 
 /// A road bridge over a river, as the land makes it.
 #[derive(Clone, Debug)]
@@ -44,6 +63,9 @@ pub struct Bridge {
     /// How far from the river's line its cut channel reaches (half the
     /// channel and the bank), metres: piers stand inside it, abutments at it.
     pub channel_m: f32,
+    /// The box (min x, min z, max x, max z) outside which the bridge does
+    /// not touch the ground ([`Self::reach`], once the deck has its heights).
+    pub bounds: [f32; 4],
 }
 
 impl Bridge {
@@ -76,6 +98,76 @@ impl Bridge {
             left -= l;
         }
         self.deck[self.deck.len() - 1]
+    }
+
+    /// The box round everything [`Self::ground_cap`] may lower: the deck,
+    /// its width and the ease out onto the road at each end.
+    pub fn reach(&self) -> [f32; 4] {
+        let pad = self.width_m * 0.5 + EASE_SIDE_M + EASE_OUT_M;
+        let mut b = [f32::MAX, f32::MAX, f32::MIN, f32::MIN];
+        for p in &self.deck {
+            b = [
+                b[0].min(p[0] - pad),
+                b[1].min(p[2] - pad),
+                b[2].max(p[0] + pad),
+                b[3].max(p[2] + pad),
+            ];
+        }
+        b
+    }
+
+    /// Where (x, z) lies against the deck: the arc length along it from the
+    /// first end (negative before it, past [`Self::length`] after the last,
+    /// along the ends' own line), the distance from its centre line and the
+    /// deck top there (the end grades carried on past the ends).
+    fn locate(&self, x: f32, z: f32) -> Option<(f32, f32, f32)> {
+        let n = self.deck.len();
+        let mut best: Option<(f32, f32, f32)> = None;
+        let mut arc = 0.0;
+        for (i, w) in self.deck.windows(2).enumerate() {
+            let (dx, dz) = (w[1][0] - w[0][0], w[1][2] - w[0][2]);
+            let l2 = dx * dx + dz * dz;
+            if l2 < 1e-6 {
+                continue;
+            }
+            let l = l2.sqrt();
+            let mut t = ((x - w[0][0]) * dx + (z - w[0][2]) * dz) / l2;
+            if i > 0 {
+                t = t.max(0.0);
+            }
+            if i + 2 < n {
+                t = t.min(1.0);
+            }
+            let side = (x - w[0][0] - dx * t).hypot(z - w[0][2] - dz * t);
+            if best.is_none_or(|b| side < b.1) {
+                best = Some((arc + l * t, side, w[0][1] + (w[1][1] - w[0][1]) * t));
+            }
+            arc += l;
+        }
+        best
+    }
+
+    /// The highest the ground may stand at (x, z) for this bridge, or
+    /// `None` where the bridge leaves it alone: [`UNDER_DECK_M`] under the
+    /// deck top below the deck, easing up to the road at the ends (from
+    /// inside the seat to a metre past the lip) and at the edges.
+    pub fn ground_cap(&self, x: f32, z: f32) -> Option<f32> {
+        let (s, side, top) = self.locate(x, z)?;
+        let length = self.length();
+        let along = smoothstep(-EASE_OUT_M, EASE_IN_M, s.min(length - s));
+        let half = self.width_m * 0.5;
+        let across = 1.0 - smoothstep(half - EASE_SIDE_M, half + EASE_SIDE_M, side);
+        (along > 0.0 && across > 0.0).then_some(top - UNDER_DECK_M * along * across)
+    }
+
+    /// Whether (x, z) lies under the deck, its lips included: nothing grows
+    /// there (it would come up through the deck where the ground eases up).
+    pub fn covers(&self, x: f32, z: f32) -> bool {
+        self.locate(x, z).is_some_and(|(s, side, _)| {
+            side <= self.width_m * 0.5
+                && s >= -DECK_OVERRUN_M
+                && s <= self.length() + DECK_OVERRUN_M
+        })
     }
 }
 
@@ -135,6 +227,70 @@ pub fn ends_grounded(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A 20 m deck on a 5% ramp, 5 m wide, along +x.
+    fn ramp() -> Bridge {
+        let mut b = Bridge {
+            road: 0,
+            river: 0,
+            name: None,
+            crossing: [10.0, 0.0],
+            deck: vec![[0.0, 1.0, 0.0], [10.0, 1.5, 0.0], [20.0, 1.0, 0.0]],
+            width_m: 5.0,
+            water: -2.0,
+            bed: -4.0,
+            channel_m: 6.0,
+            bounds: [0.0; 4],
+        };
+        b.bounds = b.reach();
+        b
+    }
+
+    /// The road's fill (the ground) runs up to the deck top, so the land
+    /// must lie well below the deck under it, or the two surfaces z-fight
+    /// and the road's grass comes up through the deck (2026-12-15).
+    #[test]
+    fn the_ground_under_a_deck_lies_below_it_but_its_ends_still_rest_on_the_road() {
+        let b = ramp();
+        // Under the deck, away from the ends: the full gap across the deck.
+        for x in [EASE_IN_M, 5.0, 10.0, 15.0, 20.0 - EASE_IN_M] {
+            let top = b.deck_at(x)[1];
+            for z in [-2.2f32, -1.0, 0.0, 1.0, 2.2] {
+                let cap = b.ground_cap(x, z).expect("under the deck");
+                assert!(
+                    top - cap >= UNDER_DECK_M * 0.5,
+                    "the ground at ({x}, {z}) may stand {:.2} m under the deck",
+                    top - cap
+                );
+            }
+            let mid = b.ground_cap(x, 0.0).unwrap();
+            assert!(
+                (top - mid - UNDER_DECK_M).abs() < 1e-4,
+                "{x}: {}",
+                top - mid
+            );
+        }
+        // The lip stands over the road, but only a step.
+        for (x, top) in [
+            (-DECK_OVERRUN_M, 1.0 - 0.05 * DECK_OVERRUN_M),
+            (20.0 + DECK_OVERRUN_M, 1.0 - 0.05 * DECK_OVERRUN_M),
+        ] {
+            let gap = top - b.ground_cap(x, 0.0).unwrap();
+            assert!(
+                (0.03..0.15).contains(&gap),
+                "the lip at {x} stands {gap:.2} m over the road"
+            );
+        }
+        // The road beyond the ease and beside the deck is left alone.
+        assert_eq!(b.ground_cap(-EASE_OUT_M - 0.1, 0.0), None);
+        assert_eq!(b.ground_cap(10.0, 2.5 + EASE_SIDE_M + 0.1), None);
+        // Ends still rest on the ground (here: on the cap).
+        let ground = |x: f32, z: f32| b.ground_cap(x, z).unwrap_or(1.0);
+        assert_eq!(ends_grounded(b.ends(), b.width_m, &ground), None);
+        // Nothing grows under the deck and its lips, the road beyond is free.
+        assert!(b.covers(-DECK_OVERRUN_M + 0.05, 0.0) && b.covers(10.0, 2.4));
+        assert!(!b.covers(-DECK_OVERRUN_M - 0.1, 0.0) && !b.covers(10.0, 2.6));
+    }
 
     #[test]
     fn a_deck_on_its_road_is_grounded_and_a_floating_one_is_not() {
