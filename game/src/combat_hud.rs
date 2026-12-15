@@ -177,6 +177,7 @@ const XP_BAR_W: f32 = 380.0;
 /// A second pool with more points than this shows as a bar, not pips.
 const MAX_PIPS: usize = 10;
 const BEADS: &str = "icons/items/meditation_beads.webp";
+const PLAYER_RADIUS: f32 = 50.0;
 /// The breath bar, well over the ability arc (design units).
 const BREATH_BAR_Y: f32 = 560.0;
 const BREATH_BAR_W: f32 = 260.0;
@@ -275,6 +276,17 @@ impl CombatHud {
     pub fn warm_combat(&self, frame: &Frame) {
         let ui = frame.ui.skin(&self.skin, frame.time).design_height(900.0);
         let off = pos2(-3000.0, -3000.0);
+        // The player frame adds the crescent gauge materials, even at rest.
+        ui.portrait(
+            "warm_player",
+            off,
+            &Portrait {
+                radius: PLAYER_RADIUS,
+                health: 1.0,
+                power: Some(1.0),
+                ..Default::default()
+            },
+        );
         ui.hotbar(
             "warm_cooldown",
             &Hotbar {
@@ -529,7 +541,7 @@ impl CombatHud {
             pos2(104.0, 104.0),
             &Portrait {
                 image: Some(self.portrait.as_str()),
-                radius: 50.0,
+                radius: PLAYER_RADIUS,
                 health: v.health,
                 power: v.power,
                 name: &v.name,

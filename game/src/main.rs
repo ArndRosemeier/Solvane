@@ -2853,6 +2853,7 @@ fn prepare_play(
         &continent.map.id,
         UiSkin::load(root().join("ui/skin.json"))?,
         peril,
+        &charting.places,
     )
     .map_err(bad)?;
     // Dungeons and pockets the minimap points to from beyond its rim.
@@ -3202,9 +3203,10 @@ fn prepare_play(
     let mut cave_cursor = 0;
     let (mut cave_lamps, mut cave_props) = (0, 0);
     let mut art_ready = false;
+    let mut hud_warm = false;
     // Towns taken out of the world again while playing (everyone went far).
     let mut towns_left = 0u32;
-    let mut ground_since: Option<f32> = None;
+    let mut entry = None;
     let enter_text = enter_text(character.as_ref().map_or("Lorenzo", |c| c.name.as_str()));
     // Work per frame while loading. The loading screen has its own thread,
     // so this only keeps the window answering (events, the progress bar);
@@ -3339,7 +3341,10 @@ fn prepare_play(
             world.set_loading_upload_budget(Some(std::time::Duration::from_millis(32)));
         }
         if !art_ready {
-            art_ready = combat_hud.poll_art(frame, &menu_skin, &kit.class, &known)?;
+            let combat_ready = combat_hud.poll_art(frame, &menu_skin, &kit.class, &known)?;
+            let map_ready = map_ui.poll_art(frame)?;
+            art_ready = combat_ready && map_ready;
+            parts.mark(world, "HUD art");
         }
         // The travel song plays on under the loading and lingers after it.
         if let Some(t) = travel.as_mut() {
@@ -3496,6 +3501,15 @@ fn prepare_play(
         // Keep polling the session and UI above while a covered frame
         // drains. Never publish another slice into a backed-up renderer.
         if world.loading_uploads_pending() {
+            return Ok(());
+        }
+        // Give the procedural HUD textures their own covered update, separate
+        // from the last cave, the avatar and its first physics step.
+        if art_ready && !hud_warm {
+            combat_hud.warm_combat(frame);
+            map_ui.warm_minimap(frame, kit.level, prefs.borrow().opts.interface.map_peril);
+            hud_warm = true;
+            parts.mark(world, "HUD materials");
             return Ok(());
         }
         if let Some(l) = land_loader.as_mut() {
@@ -3668,20 +3682,20 @@ fn prepare_play(
             world.set_anim_graph(b, rig.graph())?;
             world.set_foot_ik(b, Some(FootIk::default()))?;
             body = Some(b);
-            combat_hud.warm_combat(frame);
             parts.mark(world, "wonders and avatar");
             // The ground streams in around the camera: aim it first, load
             // the ground there, then let the character stand on it.
             cam.place(world, b, feet0, 0.0);
             startup_mark("world dressed");
-            ground_since = Some(frame.time);
+            entry = Some(solvane_game::arrival::Entry::new(
+                world, b, feet0, walker(scale), frame.time,
+            ));
             world.set_loading_progress(0.90);
             // Give the renderer at least one covered sync for the avatar
             // and the last cave before the screen may fade.
             return Ok(());
         }
-        if let (Some(since), Some(b)) = (ground_since, body) {
-            let ready = world.prepare_stream(load_budget.as_secs_f32());
+        if let (Some(loading), Some(b)) = (entry.as_mut(), body) {
             // The short sounds are decoded by now, or nearly (a worker
             // thread does it while the land loads).
             if !art_ready || sounds.loading()?.is_some() {
@@ -3704,15 +3718,12 @@ fn prepare_play(
                     return Ok(());
                 }
             }
-            // A stream that is never ready (far from any ground) still lets
-            // the game start after 30 s, as before.
-            if !ready && frame.time - since < 30.0 {
-                let k = ((frame.time - since) / 3.0).min(0.95);
-                world.set_loading_progress(0.90 + 0.10 * k);
-                return Ok(());
-            }
-            ground_since = None;
-            world.add_character(b, walker(scale))?;
+            // No inputs or host movement while the first physics step runs
+            // under cover. Next frame still polls co-op and checks uploads.
+            let release = loading.poll(world, frame.time, frame.dt)?;
+            parts.mark(world, "player arrival");
+            let Some(ready) = release else { return Ok(()) };
+            entry = None;
             world.report("character", rig.kind);
             world.report("combat_clips", rig.baked);
             world.report("clip_bake_s", rig.bake_s);
@@ -4209,8 +4220,8 @@ fn prepare_play(
             // Far away (got up at home after dying): its ground may not be
             // loaded yet, and a character there would fall through the world.
             let at = Vec3::from_array(to);
-            let ground = solvane_game::arrival::ground_loaded(world, at);
-            if !ground {
+            arrival.put(world, me, at, walker(scale))?;
+            if arrival.waiting() {
                 ground_waits += 1;
                 solvane_game::glog!(
                     "solvane: put down at {:.0} {:.0}: waiting for the ground there",
@@ -4218,12 +4229,8 @@ fn prepare_play(
                     at.z
                 );
             }
-            arrival.put(world, me, at, ground, walker(scale))?;
         }
-        if let Some(at) = arrival.held_at() {
-            let ground = solvane_game::arrival::ground_loaded(world, at);
-            arrival.tick(world, me, ground, frame.dt)?;
-        }
+        arrival.tick(world, me, frame.dt)?;
         world.report("waits for the ground after being put down", ground_waits);
         if !arrival.waiting() {
             world.walk(me, Vec3::from_array(order.velocity))?;
