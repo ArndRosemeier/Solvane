@@ -992,6 +992,7 @@ fn avatar_from_net(a: &AvatarNet, unit: UnitId, feet: [f32; 3], yaw_deg: f32) ->
         peak_y: feet[1],
         swim: Default::default(),
         climb: a.climb,
+        grip: Default::default(),
         look: a.look.clone(),
         respec: a.respec.clone(),
         buyback: a.buyback.clone(),

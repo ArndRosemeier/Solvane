@@ -473,6 +473,12 @@
       "decimals": 0,
       "name": "Stealth"
     },
+    "climb_pct": {
+      "cost": 0.15,
+      "cap": 15,
+      "decimals": 0,
+      "name": "Climbing %"
+    },
     "detection_rating": {
       "cost": 0.5,
       "cap": 0,

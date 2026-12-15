@@ -13,7 +13,10 @@
 //! Draws from [`InventoryView`]; answers with intents, never edits anything.
 
 use crate::intent::Intent;
-use crate::item_view::{rarity_rgb, slot_label, Card, InventoryView, LootView};
+use crate::host::rest_text;
+use crate::item_view::{
+    rarity_rgb, slot_label, Card, HomeStoneView, InventoryView, LootView, HOME_STONE_ICON,
+};
 use crate::items_look::ItemLooks;
 use engine::egui::{pos2, vec2, Align2, Color32, Pos2, Rect};
 use engine::prelude::*;
@@ -23,6 +26,9 @@ use solvane_rules::inventory::{ItemId, ItemOp, Loc, PAPERDOLL};
 use solvane_rules::items::Slot;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
+
+/// Height of the attribute row over the character sheet.
+const ATTR_ROW_H: f32 = 58.0;
 
 /// Where each paperdoll slot rides: (outer ring, degrees from the top, clockwise).
 fn ring_place(slot: Slot, second_ring: bool) -> Option<(bool, f32)> {
@@ -49,10 +55,61 @@ fn ring_place(slot: Slot, second_ring: bool) -> Option<(bool, f32)> {
     })
 }
 
+/// The home stone's slot in `rect`: its picture (dim while it rests, with
+/// the time left on it) and its tooltip. True when clicked.
+fn home_stone_slot(ui: &SkinUi, stone: &HomeStoneView, rect: Rect) -> bool {
+    let resting = stone.rest_s > 0.0;
+    let hit = ui.item_cell(
+        "home-stone",
+        HOME_STONE_KEY,
+        rect,
+        &SlotView {
+            image: None,
+            label: "",
+            count: 0,
+            rarity: Some(Color32::from_rgb(214, 178, 104)),
+            accepts: false,
+        },
+    );
+    ui.picture(rect.shrink(4.0), HOME_STONE_ICON, if resting { 0.35 } else { 1.0 });
+    if resting {
+        ui.label(rect.center(), Align2::CENTER_CENTER, &rest_text(stone.rest_s), "cooldown");
+    }
+    if hit.hovered {
+        let open = format!(
+            "Opens a doorway to your bind point for {} minutes; walk through it either way",
+            (stone.open_s / 60.0).round()
+        );
+        let rests = format!("Rests {} minutes after each use", (stone.rest_total_s / 60.0).round());
+        let state = if resting {
+            format!("Resting: {} more", rest_text(stone.rest_s))
+        } else {
+            "Ready: click to use".to_string()
+        };
+        ui.tooltip(
+            "home-stone-tip",
+            rect.left_top() + vec2(-310.0, 0.0),
+            &Tooltip {
+                title: "Home Stone",
+                title_color: Some(Color32::from_rgb(214, 178, 104)),
+                lines: &[
+                    (open.as_str(), "quiet"),
+                    (rests.as_str(), "quiet"),
+                    (state.as_str(), if resting { "bad" } else { "good" }),
+                    ("Yours alone: it cannot be moved, sold or destroyed", "quiet"),
+                ],
+                width: 300.0,
+            },
+        );
+    }
+    hit.clicked
+}
+
 /// Drag keys: paperdoll indices are 0..19, bag slots 90 + their slot,
-/// carrying cells 100 + their order.
+/// carrying cells 100 + their order, the home stone 89 (never dragged).
 const CELL_KEY: u64 = 100;
 const BAG_KEY: u64 = 90;
+const HOME_STONE_KEY: u64 = 89;
 
 fn rgb32(c: [u8; 3]) -> Color32 {
     Color32::from_rgb(c[0], c[1], c[2])
@@ -241,7 +298,13 @@ impl InventoryUi {
         let stats_rows = v.stats.len().div_ceil(3);
         let bags_y = 200.0 + rows as f32 * (cell + gap) + 30.0;
         let sy = bags_y + cell + 24.0;
-        let height = sy - 110.0 + stats_rows as f32 * 25.0 + 24.0;
+        // The attributes in a row of their own over the sheet's numbers.
+        let attr_h = if v.attributes.is_empty() {
+            0.0
+        } else {
+            ATTR_ROW_H
+        };
+        let height = sy - 110.0 + attr_h + stats_rows as f32 * 25.0 + 24.0;
         let panel = Rect::from_min_size(pos2(px, 110.0), vec2(620.0, height));
         ui.glass_panel(panel, [6.0, 40.0, 6.0, 6.0]);
         let x0 = px + 26.0;
@@ -344,12 +407,69 @@ impl InventoryUi {
             }
         }
 
+        // The home stone: its own slot at the end of the bag row. It never
+        // moves (no drag image, no drag key); a click uses it.
+        if let Some(stone) = &v.home_stone {
+            let rect = Rect::from_min_size(pos2(px + 620.0 - 26.0 - cell, bags_y), vec2(cell, cell));
+            ui.label(pos2(rect.min.x, bags_y - 26.0), Align2::LEFT_TOP, "Home", "quiet");
+            if home_stone_slot(&ui, stone, rect) {
+                out.push(Intent::HomeStone);
+            }
+        }
+
         // The character sheet, as the fight sees it (an open bag lies over it).
         let any_open = (v.bags.iter().zip(&self.bags_open)).any(|(b, o)| *o && b.card.is_some());
         if !any_open {
+            for (k, a) in v.attributes.iter().enumerate() {
+                let at = pos2(x0 + k as f32 * 194.0, sy);
+                ui.label(at, Align2::LEFT_TOP, &a.name.to_uppercase(), "caption");
+                let r = ui.label(
+                    at + vec2(0.0, 17.0),
+                    Align2::LEFT_TOP,
+                    &format!("{:.0}", a.value),
+                    "heading",
+                );
+                let gear = a.value - a.natural;
+                if gear.abs() >= 0.5 {
+                    ui.label(
+                        pos2(r.max.x + 8.0, r.max.y - 18.0),
+                        Align2::LEFT_TOP,
+                        &format!("{gear:+.0} from gear"),
+                        if gear > 0.0 { "good" } else { "bad" },
+                    );
+                }
+                let area = Rect::from_min_size(at, vec2(180.0, ATTR_ROW_H - 10.0));
+                if ui.hit_rect(("inventory-attribute", k), area).hovered {
+                    let title = format!("{} {:.0}", a.name, a.value);
+                    let born = if gear.abs() >= 0.5 {
+                        format!("{:.0} of your own, {gear:+.0} from gear", a.natural)
+                    } else {
+                        "All of it your own: gear can add more".to_string()
+                    };
+                    let every = format!(
+                        "Every 10 points above {:.0} give you {}",
+                        a.baseline,
+                        if a.per_ten.is_empty() {
+                            "nothing your class uses".to_string()
+                        } else {
+                            a.per_ten.join(", ")
+                        }
+                    );
+                    ui.tooltip(
+                        ("inventory-attribute-tip", k),
+                        area.left_bottom() + vec2(0.0, 6.0),
+                        &Tooltip {
+                            title: &title,
+                            title_color: None,
+                            lines: &[(&born, "quiet"), (&every, "tip")],
+                            width: 300.0,
+                        },
+                    );
+                }
+            }
             for (k, (name, val)) in v.stats.iter().enumerate() {
                 let x = x0 + (k % 3) as f32 * 194.0;
-                let y = sy + (k / 3) as f32 * 25.0;
+                let y = sy + attr_h + (k / 3) as f32 * 25.0;
                 let r = ui.label(pos2(x, y), Align2::LEFT_TOP, &format!("{name} "), "stat");
                 ui.label(pos2(r.max.x, y), Align2::LEFT_TOP, val, "stat_value");
             }
@@ -736,6 +856,13 @@ fn carry_cell<'v>(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_home_stone_has_its_icon_and_no_drag_key_of_a_place() {
+        let ui = Path::new(env!("CARGO_MANIFEST_DIR")).join("ui");
+        assert!(ui.join(HOME_STONE_ICON).exists());
+        assert!(HOME_STONE_KEY < BAG_KEY && HOME_STONE_KEY >= PAPERDOLL.len() as u64);
+    }
 
     fn gear(id: u64) -> Card {
         Card {

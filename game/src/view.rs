@@ -40,7 +40,7 @@ pub struct HudView {
     pub marks: Vec<Mark>,
     /// A place name fading in and out as the player arrives.
     pub banner: Option<Banner>,
-    /// The last refusal, for a short line ("You are in the air").
+    /// The last refusal or slip, for a short line ("You are in the air").
     pub refusal: Option<(&'static str, f32)>,
 }
 
@@ -168,6 +168,9 @@ pub fn hud(host: &Host, who: PlayerId) -> Option<HudView> {
             }
             Event::Refused { who: w, why } if *w == who && refusal.is_none() && a < 2.0 => {
                 refusal = Some((why.message(), a));
+            }
+            Event::Slipped { who: w } if *w == who && refusal.is_none() && a < 2.0 => {
+                refusal = Some(("You lose your grip!", a));
             }
             _ => {}
         }
@@ -673,6 +676,9 @@ pub fn log_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, Tone)>
     };
     let ev = match e {
         Event::Fight(fe) => fe,
+        Event::Slipped { who: w } if *w == who => {
+            return Some(("You lose your grip and fall".into(), Tone::Taken));
+        }
         // (A fight between factions far off is none of the player's.)
         Event::MobLeashed { unit } if !near_me(host, who, *unit) => return None,
         Event::MobLeashed { unit } => {
@@ -1012,10 +1018,21 @@ pub fn log_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, Tone)>
             ));
         }
         Event::DoorOpened(d) if d.by == Some(who) => {
-            let to =
-                d.to.as_deref()
-                    .map_or("elsewhere".to_string(), |n| node_name(host, n));
-            return Some((format!("A doorway opens to {to}"), Tone::Notice));
+            // Only the home stone opens a doorway with no node behind it.
+            let line = match d.to.as_deref() {
+                Some(n) => format!("A doorway opens to {}", node_name(host, n)),
+                None => "Your home stone opens a doorway to your bind point".to_string(),
+            };
+            return Some((line, Tone::Notice));
+        }
+        Event::HomeStoneGiven { who: w } if *w == who => {
+            return Some((
+                "A home stone now rests in your inventory: use it to open a doorway home".into(),
+                Tone::Reward,
+            ));
+        }
+        Event::HomeStoneRefused { who: w, why } if *w == who => {
+            return Some((why.clone(), Tone::Quiet));
         }
         _ => return None,
     };
