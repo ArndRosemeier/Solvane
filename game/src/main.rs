@@ -2077,7 +2077,10 @@ fn prepare_play(
     // destinations.json (SOLVANE_GATE_TO, else Oakhaven's market) and walks
     // through: the portal demo with the GM's power.
     let gate_demo = setting("SOLVANE_DEMO").is_some_and(|v| v == "gate");
-    let demo_to = if gate_demo {
+    let passage_demo = setting("SOLVANE_DEMO").is_some_and(|v| v == "passage");
+    let demo_to = if passage_demo {
+        "valenport_way_spire".to_owned()
+    } else if gate_demo {
         solvane_game::host::gate_node_id(
             &setting("SOLVANE_GATE_TO").unwrap_or_else(|| "oakhaven".into()),
         )
@@ -2089,7 +2092,7 @@ fn prepare_play(
     } else {
         "way_spire_portal"
     };
-    let portal_demo = portal_demo || gate_demo;
+    let portal_demo = portal_demo || gate_demo || passage_demo;
     // SOLVANE_GATE_SINK=<m>: the gate demo comes out of the far door that
     // deep in the ground, as Arnd did on Beacon Hill's slope (2026-12-10).
     let gate_sink: f32 = setting("SOLVANE_GATE_SINK")
@@ -2101,7 +2104,7 @@ fn prepare_play(
         .unwrap_or(0.0);
     // SOLVANE_PORTAL_SIDE=back: the portal demo walks round its doorway and
     // goes in from behind (a spell's doorway has two faces).
-    let portal_from_behind = setting("SOLVANE_PORTAL_SIDE").is_some_and(|v| v == "back");
+    let portal_from_behind = !passage_demo && setting("SOLVANE_PORTAL_SIDE").is_some_and(|v| v == "back");
     // SOLVANE_DEMO=inn with SOLVANE_START=<town>:inn (or another open
     // house): walk in through the door, no fight.
     let inn_demo = setting("SOLVANE_DEMO").is_some_and(|v| v == "inn");
@@ -2594,6 +2597,8 @@ fn prepare_play(
             summoning.as_ref().expect("summon demo").kit.clone(), feet0.to_array(), start.yaw_deg).map_err(bad)?,
         None if spell_demo => host.join_as("Lorenzo",
             solvane_game::host::Kit::new("enchanter", "elf", 1), feet0.to_array(), start.yaw_deg).map_err(bad)?,
+        None if passage_demo => host.join_as("Brin",
+            solvane_game::host::Kit::new("warrior", "goblin", 1), feet0.to_array(), start.yaw_deg).map_err(bad)?,
         None if portal_demo && !gate_demo => {
             let mut kit = solvane_game::host::Kit::new("wizard", "human", 40);
             kit.attuned.insert(PORTAL_DEMO_TO.to_string());
@@ -2750,6 +2755,7 @@ fn prepare_play(
     // Settings opened from the top bar or its key go back to play when done
     // (from the game menu they go back to the menu).
     let mut settings_from_bar = false;
+    let mut passage_duration = None;
     let (mut crossed, mut crossed_at, mut portal_step) = (0u32, None::<f32>, 0u32);
     let mut grounded_after_crossing = 0.0f32;
     // Where the player came out of the doorway, and how far it went on.
@@ -6201,7 +6207,29 @@ fn prepare_play(
                 portal_step = 20;
             }
             let start = if portal_from_behind { 20 } else { 0 };
-            if portal_step == start && now > 3.0 && known {
+            if passage_demo && known && now > 3.0 && portal_step == 0 {
+                let person = "ell_quayside";
+                if let Some(at) = host.quest_person(person) {
+                    let yaw = host.quests().and_then(|b| b.person(person))
+                        .and_then(|p| p.passages.as_ref()).ok_or_else(|| bad("missing keeper"))?.yaw_deg;
+                    let (dx, dz) = yaw.to_radians().sin_cos();
+                    let (x, z) = (at[0] + dx * 1.4, at[2] + dz * 1.4);
+                    host.put_player(who, [x, continent.height(x, z) + 0.05, z], yaw);
+                    host.grant_coin(who, 10);
+                    let fare = host.desk(who, person).map_err(bad)?.passages.into_iter()
+                        .find(|f| f.to == demo_to).ok_or_else(|| bad("no passage to Valenport"))?;
+                    if let Some(why) = fare.not_now {
+                        return Err(bad(why));
+                    }
+                    passage_duration = Some(fare.open_s);
+                    world.report("passage_copper", fare.price);
+                    session.act(&mut host, who, Intent::OpenPassage {
+                        person: person.to_owned(), to: fare.to, price: fare.price,
+                    });
+                    portal_step = 1;
+                }
+            }
+            if !passage_demo && portal_step == start && now > 3.0 && known {
                 session.act(
                     &mut host,
                     who,
@@ -6212,7 +6240,7 @@ fn prepare_play(
                 );
                 portal_step = 1;
             }
-            let open_s = if gate_demo { 60.0 } else { 30.0 };
+            let open_s = passage_duration.unwrap_or(if gate_demo { 60.0 } else { 30.0 });
             // (Not a dungeon's mouth, which stands for good.)
             let open_since = (host.doorways().iter())
                 .find(|d| d.to.as_deref() == Some(demo_to.as_str()))
@@ -6315,6 +6343,8 @@ fn prepare_play(
                     world.check(
                         if gate_demo {
                             "the player came out at the Gate's destination"
+                        } else if passage_demo {
+                            "the goblin came out at the Valenport spire"
                         } else {
                             "the player came out at the West Way-Spire"
                         },
@@ -6332,7 +6362,7 @@ fn prepare_play(
                     );
                 }
             }
-            if now > 30.0 {
+            if now > 30.0 || (passage_demo && now > 14.0) {
                 world.check(
                     "the portal opened and was crossed by second 30",
                     crossed >= 1,

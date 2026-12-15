@@ -2551,6 +2551,8 @@ mod tests {
         assert_eq!(
             suppressed,
             BTreeSet::from([
+                ("boiler_sink".to_string(), "room_2".to_string()),
+                ("the_lost_assay".to_string(), "room_3".to_string()),
                 ("saltwick_cut".to_string(), "room_2".to_string()),
                 ("bellkeepers_rest".to_string(), "room_1".to_string()),
                 ("the_ash_vault".to_string(), "room_3".to_string()),
@@ -2562,7 +2564,7 @@ mod tests {
         let hollows = Warren::hollows_flat(&data.join("world/veridia/hollows.json"), 55.0).unwrap();
         // Check a representative suppressed hollow + an unsuppressed hollow so
         // this test stays well under 40 ms even at opt-level 0.
-        for id in ["saltwick_cut", "bellkeepers_rest", "the_ash_vault", "the_copper_lode"] {
+        for id in ["saltwick_cut", "bellkeepers_rest", "the_ash_vault", "the_copper_lode", "boiler_sink", "the_lost_assay"] {
             let w = hollows.iter().find(|h| h.id() == id).unwrap();
             let skip = file.suppressed_chambers_for(w.id());
             let all_spots = w.light_spots();

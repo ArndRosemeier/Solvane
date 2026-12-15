@@ -436,7 +436,18 @@ mod tests {
                 >= 4
         );
         assert!(art.steam.len() >= 4);
-        assert!(art.meshes.iter().any(|(_, _, motion)| matches!(motion, super::super::Motion::Cargo)));
+        let (_, hook, _) = art
+            .meshes
+            .iter()
+            .find(|(_, _, motion)| matches!(motion, super::super::Motion::Cargo))
+            .expect("a clear quay site for the hoist");
+        println!(
+            "Cinderwick hook {:?} yaw {}, market {:?}, quay {:?}",
+            hook.position,
+            hook.yaw_degrees,
+            town.plan.centre,
+            town.plan.harbour.as_ref().unwrap().approach()
+        );
         let span = Concord::find(&land).unwrap();
         let mut y = span.foot.y;
         for i in 0..=GATE * 80 {

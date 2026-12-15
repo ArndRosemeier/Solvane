@@ -43,7 +43,7 @@
   ],
   "towns": {
     "valenport": {
-      "note": "Four peoples start here; the ring lies on the landward side (the harbour fills the rest).",
+      "note": "The ring lies on the landward side (the harbour fills the rest).",
       "groups": [
         {
           "recipe": "starter_wharf_rats",

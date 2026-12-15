@@ -83,7 +83,6 @@ fn rotor(r: f32) -> EngineResult<Mesh> {
         0.34,
         rgb(124, 67, 33),
     )?;
-    metal(&mut m)?;
     Ok(m)
 }
 
@@ -297,7 +296,9 @@ fn gantry(art: &mut Art, p: Place) -> EngineResult<()> {
     let (ra, rb) = (0.91, 0.48);
     for (pt, r) in [(a, ra), (b, rb)] {
         drum(&mut brass, pt - Vec3::Z * 0.55, Vec3::Z, 0.14, 1.22, iron)?;
-        art.wheel(rotor(r)?, face(p, pt), 44. * ra / r);
+        let mut drive = rotor(r)?;
+        metal(&mut drive)?;
+        art.wheel(drive, face(p, pt), 44. * ra / r);
     }
     let axis = (b - a).normalize();
     let tangent = (ra - rb) * 1.05 / a.distance(b);
@@ -385,77 +386,59 @@ pub(super) fn travel(t: f32) -> (f32, f32) {
     (lift, SHEAVE - HOOK - lift)
 }
 
-// Try sites facing the market. Keep the centre, all stall counters,
-// thoroughfares and the approaches to doors free.
-fn curb(plan: &TownPlan, land: &Continent) -> Option<Place> {
-    let [x, z] = plan.centre;
-    let centre = Vec2::new(x as f32, z as f32);
+// Keep a working berth in view from the harbour approach.
+fn curb(plan: &TownPlan) -> Option<Place> {
+    use engine::settlement::fixtures::fixture_solid;
+    let h = plan.harbour.as_ref()?;
+    let [lx, lz] = h.landing();
     let mut best = None;
-    let mut score = f32::MAX;
-    for ring in 0..24 {
-        let r = 7.5 + ring as f32;
-        for i in 0..64 {
-            let a = i as f32 * TAU / 64.;
-            let toward = Vec2::new(a.sin(), a.cos());
-            let side = Vec2::new(a.cos(), -a.sin());
-            let pt = centre - toward * r;
-            let clear = |v: Vec2, margin: f32| {
-                let d = v - pt;
-                (d.dot(side).abs() - 3.62)
-                    .max(0.)
-                    .hypot((d.dot(toward).abs() - 1.45).max(0.))
-                    > margin
-            };
-            if !plan
-                .fixtures
-                .iter()
-                .all(|f| clear(Vec2::new(f.x as f32, f.z as f32), 3.1))
-            {
-                continue;
-            }
-            let y = land.height(pt.x, pt.y);
-            let mut rise = 0f32;
-            let mut free = true;
-            for k in -2..=2 {
-                let q = pt + side * k as f32 * 1.78;
-                let (u, v) = (q.x as f64, q.y as f64);
-                if plan.buildings.iter().any(|b| {
-                    (u - b.cx).hypot(v - b.cz) < b.hu + b.hv + 4.
-                        && (geom2::point_in_poly(&b.poly, u, v)
-                            || geom2::dist_point_poly_edge(&b.poly, u, v) < 3.05
-                            || (b.door[0] - u).hypot(b.door[1] - v) < 5.)
-                }) || plan.streets.iter().any(|s| {
-                    s.pts.windows(4).step_by(2).any(|l| {
-                        geom2::dist_sq_point_seg(u, v, l[0], l[1], l[2], l[3])
-                            < (s.width * 0.5 + 1.93).powi(2)
+    let mut score = f64::MAX;
+    // Load freight along the edge, facing inland. Leave the ramp, every pier
+    // approach and a continuous walking lane behind the load well clear.
+    for (edge, out) in h.edge.chunks_exact(2).zip(h.out.chunks_exact(2)) {
+        let (dx, dz) = (-out[0], -out[1]);
+        for offset in [-1., 0., 1., 2.] {
+            for depth in [2.4, 3.4, 4.4, 5.4, 7.8, 8.8] {
+                let x = edge[0] + dx * depth + dz * offset;
+                let z = edge[1] + dz * depth - dx * offset;
+                let rank = (x - lx).hypot(z - lz) + depth;
+                if rank >= score
+                    || !(-4..=4).all(|i| {
+                        let u = x + dz * i as f64 * 0.9;
+                        let v = z - dx * i as f64 * 0.9;
+                        !h.blocks_approach(u, v)
+                            && geom2::point_in_poly(&h.quay, u, v)
+                            && geom2::dist_point_poly_edge(&h.quay, u, v) > 1.65
+                            && [-1.4, 0., 1.4]
+                                .into_iter()
+                                .all(|d| h.floor(u + d * dx, v + d * dz) == Some(h.quay_y))
                     })
+                {
+                    continue;
+                }
+                if plan.fixtures.iter().any(|f| {
+                    let a = f.x - x;
+                    let b = f.z - z;
+                    let gap = ((a * dz - b * dx).abs() - 3.62)
+                        .max(0.)
+                        .hypot(((a * dx + b * dz).abs() - 1.45).max(0.));
+                    gap < fixture_solid(f.kind).map_or(0.9, |(w, h)| w.hypot(h) + 0.6)
                 }) {
-                    free = false;
-                    break;
+                    continue;
                 }
-                for v in [-1.4, 1.4] {
-                    let t = q + toward * v;
-                    rise = rise.max((land.height(t.x, t.y) - y).abs());
-                }
-            }
-            if !free || rise > 0.26 {
-                continue;
-            }
-            let rank = r + rise * 12. + (1. - toward.y) * 1.5;
-            if rank < score {
                 score = rank;
-                best = Some(Place::new(pt.x, y, pt.y).with_yaw_deg(a.to_degrees()));
+                best = Some(
+                    Place::new(x as f32, h.quay_y as f32, z as f32)
+                        .with_yaw_deg(dx.atan2(dz).to_degrees() as f32),
+                );
             }
-        }
-        if score <= r + 1. {
-            break;
         }
     }
     best
 }
 
 pub(super) fn build(plan: &TownPlan, land: &Continent, art: &mut Art) -> EngineResult<()> {
-    if let Some(p) = curb(plan, land) {
+    if let Some(p) = curb(plan) {
         gantry(art, p)?;
     }
     if let Some(beach) = land.map.places.iter().find(|f| f.id == SITE) {
