@@ -2098,6 +2098,20 @@ impl Host {
         }
     }
 
+    /// After [`Self::report_mob`] said `held`: does the host want a map of
+    /// the land's solids round that mob ([`crate::nav::WalkMap::land`]), so
+    /// it routes round the hedgerow, wall or rocks it bumped into instead of
+    /// pressing against them? Out on the land only, and once per stretch.
+    pub fn wants_land_map(&self, unit: UnitId, feet: [f32; 3]) -> bool {
+        self.mobs.get(&unit).is_some_and(|m| !m.underground)
+            && self.routes.needs_land(feet, self.time_s())
+    }
+
+    /// A map of the land's solids for mobs to route on (see [`Self::wants_land_map`]).
+    pub fn add_land_map(&mut self, map: std::sync::Arc<crate::nav::WalkMap>) {
+        self.routes.add_land(map, self.time_s());
+    }
+
     /// What Engine should do with a mob now (`dt`: this frame's seconds).
     pub fn mob_order(&mut self, unit: UnitId, dt: f32) -> Option<MobOrder> {
         let respawned = if let Some(i) = self.respawned.iter().position(|u| *u == unit) {
