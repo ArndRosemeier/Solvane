@@ -2,6 +2,12 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.445 (2026-12-15)
+
+- Overhauled all character hair, eyebrows and legacy beards across all 20 peoples (#504): replaced all 165 `2048×2048` groom textures with native `512×512` straight-alpha RGBA maps using pull-push RGB edge dilation (eliminating black-void edge halos) and coverage-preserving downsampling, added synthesized `512×512` tangent-space strand normal maps and `256×256` crevice-AO/roughness ORM maps to all 104 `Hair_*.glb` styles, and switched groom card materials from `MASK` to soft `BLEND` alpha (cutting groom GLB disk footprint by 330.7 MB, from 1319.1 MB to 988.4 MB).
+- Normalized groom base colours to neutral `#c8c4be` across all 20 `look.json` palettes and 223 `hair/*.glb` assets (keeping sculpted beards colour-matched and bronze clasps untinted), fixing all clamped hair dyes so light and silver shades render accurately instead of crushing to charcoal.
+- Lifted recessed skull-clipping root vertices on `Hair_S_BrushCut` and `Hair_S_Cornrows` (`145,951` vertices) without touching scalp caps, added smooth `head` → `neck_02` → `neck_01` → `spine_05` skin weights on hanging long hairstyles (`178,638` vertices), and tuned `portrait.rs` for Engine `0.337+` hair shading (`strands = 0.68`, ORM roughness preservation, and `0.92` covered scalp cap in `fold_scalp`).
+
 ## 0.444 (2026-12-15)
 
 - The character editor's mirror light now casts shadows, clearing the bright arcs under blinking eyes and inside open mouths. Eyelids have softer highlights and follow the curve of the eye more closely as they close.
