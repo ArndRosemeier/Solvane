@@ -21,32 +21,69 @@ ELEMENTALS_YAW=200 ELEMENTALS_DIST=3.6 ELEMENTALS_PITCH=4`, 2026-12-14), repaint
 
 ## Motion check
 
-![Water, air and fire winding up and striking together](strokes.webp)
+![Earth, water, air and fire winding up and striking together](strokes.webp)
 
-This crop shows frames 13 through 84 of the in-engine capture at 24 fps.
-Water is on the left, air in the centre and fire on the right.
-
-Set `ELEMENTALS_SYNC=1` for a fixed lineup. The summons attack together
-and alternate the leading arm on consecutive strokes. Use
-`ELEMENTALS_FACE=32` to see the reach of the flame, then try the opposite
-angle to check the breaker. The ordinary scene still glides and staggers
-the attacks.
-
-For the three-quarter view, use these settings with the elementals
-calibration executable.
+From left to right, earth, water, air and fire at level 1. This crop
+shows frames 13 through 84 of an in-engine capture at 24 fps.
 
 ```sh
-ELEMENTALS_SYNC=1 ELEMENTALS_FACE=32 ELEMENTALS_DIST=7.85 \
-ELEMENTALS_YAW=0 ELEMENTALS_PITCH=13 ELEMENTALS_HOUR=17.4 \
+ELEMENTALS=fire,air,water,earth ELEMENTALS_LEVEL=1 ELEMENTALS_SYNC=1 \
+ELEMENTALS_FACE=19 ELEMENTALS_DIST=5.75 ELEMENTALS_YAW=0 \
+ELEMENTALS_PITCH=10 ELEMENTALS_HOUR=17.7 ENGINE_WIDTH=1280 ENGINE_HEIGHT=576 \
 ENGINE_FIXED_DT=0.04166667 ENGINE_VERIFY=/tmp/elementals \
-ENGINE_VERIFY_SHOTS=14,36,54,57,59,61,72,131 ENGINE_VERIFY_FRAMES=153 \
+ENGINE_VERIFY_SHOTS=14,20,36,54,57,59,61,72,131 ENGINE_VERIFY_FRAMES=153 \
 cargo run -p elementals
 ```
 
-Check the eyes during the rise, then watch the silhouettes at 2.45 and
-5.45 seconds. Fire should leave an open hook below its hand. The upper
-curl of the funnel should turn out along the lightning. Water should
-bring both arms together and throw spray from the wave as it breaks.
+The stone rig kicks up gravel on its attack clip's hit frame. The other
+three alternate the leading arm on consecutive strokes. In a longer run, compare the strikes at
+2.45 and 5.45 seconds. Fire should leave an open hook below its hand.
+The upper curl of the funnel should turn out along the lightning.
+Water should throw spray from the wave as it breaks.
+
+## Impact at dusk
+
+![Air and fire at contact before and after removing the streaks](impact.webp)
+
+Compare the hands and the sky around the heads at frame 59. The old
+streaks (top) made straight lines and starbursts. The new mist and
+tumbling cinders (bottom) leave the lightning visible. Reserve
+`SparkStreak` for deliberately straight sparks. The shader stretches
+that rectangular silhouette in proportion to speed, especially in a vortex.
+
+The new shot uses level 34 to approximate the old level 1 size.
+Use the motion check with `ELEMENTALS=fire,air`, `ELEMENTALS_LEVEL=34`,
+`ELEMENTALS_FACE=18`, `ELEMENTALS_DIST=5.1`, `ELEMENTALS_HOUR=19.3`
+and `ENGINE_WIDTH=1024`.
+
+## Earth close-up
+
+![The earth elemental lifts gravel, swings and kicks up a ring of dust](earth.webp)
+
+Watch the ground around its feet. Small patches of loose stone lift
+and settle between attacks. The full ring of gravel and dust should
+appear once, when the fist lands. Both use short bursts that expire
+on their own.
+
+For this view, use the motion check above with `ELEMENTALS=earth`,
+`ELEMENTALS_FACE=14`, `ELEMENTALS_DIST=2.1`, `ELEMENTALS_PITCH=11`,
+`ELEMENTALS_HOUR=16.4`, `ENGINE_WIDTH=832` and `ENGINE_HEIGHT=512`.
+
+## Standing height
+
+![Same camera at levels 1 and 50 beside a striped measuring post](height.webp)
+
+The post is 1.80 m tall. Each band is 30 cm. The standing bodies reach
+roughly four bands at level 1 (top) and eight at level 50 (bottom).
+The crest sways with the pose. Smoke, flying embers and splashes can
+reach higher. `pose_fraction` reserves space for the visible crest
+within the standing height. Earth uses the rig's measured height.
+
+Use the same lineup with `ELEMENTALS_RULER=1`, `ELEMENTALS_FACE=0`,
+`ELEMENTALS_DIST=8.5`, `ELEMENTALS_PITCH=2`, `ELEMENTALS_HOUR=16.5`,
+`ENGINE_HEIGHT=640` and `ENGINE_FIXED_DT=0.083333`. Compare frame 20
+with `ELEMENTALS_LEVEL=1` and `ELEMENTALS_LEVEL=50`. The ruler keeps
+the camera and spacing fixed between levels.
 
 ## Reusing the materials
 

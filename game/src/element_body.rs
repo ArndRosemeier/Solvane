@@ -36,6 +36,10 @@ pub enum Element {
 }
 
 impl BodyLook {
+    fn pose_height(&self, scale: f32) -> f32 {
+        self.height_m * self.pose_fraction * scale
+    }
+
     /// "fire", "air" or "water".
     pub fn element_name(&self) -> &'static str {
         match self.element {
@@ -51,8 +55,10 @@ impl BodyLook {
 #[serde(deny_unknown_fields)]
 pub struct BodyLook {
     pub element: Element,
-    /// Standing height at caster level 1 (metres).
+    /// Reference height of the authored shape before scaling (metres).
     pub height_m: f32,
+    /// Leave space above the moving joints for the visible crest.
+    pub pose_fraction: f32,
     /// Main eddy width at the base size. Keep this independent of pose.
     #[serde(default)]
     pub flow_scale_m: f32,
@@ -105,13 +111,16 @@ pub struct BodyLook {
 pub struct Summons {
     #[allow(dead_code)]
     note: String,
-    /// How a summon grows with its caster's level.
+    /// Scale of non-elemental pets relative to their original model.
     pub size: SummonSize,
+    /// Standing height, independent of the source model or effect rig.
+    pub elemental_height_m: SummonSize,
+    pub earth: EarthLook,
     /// The bodies made of their element, by `figure` name.
     pub bodies: BTreeMap<String, BodyLook>,
 }
 
-/// A summon's scale at caster level 1 and at level 50; a straight line
+/// A measurement at caster level 1 and at level 50, with a straight line
 /// between, and on past 50.
 #[derive(Deserialize, Clone, Copy, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
@@ -128,12 +137,106 @@ impl SummonSize {
 }
 
 impl Summons {
+    /// Apply one world-space height curve to solid and procedural elementals.
+    pub fn scale_at(&self, level: u32, elemental: bool, reference_m: f32) -> f32 {
+        if elemental {
+            self.elemental_height_m.at(level) / reference_m
+        } else {
+            self.size.at(level)
+        }
+    }
+
     pub fn load(path: &std::path::Path) -> EngineResult<Self> {
         let text = std::fs::read_to_string(path).map_err(|e| {
             EngineError::InvalidValue(format!("cannot read {}: {e}", path.display()))
         })?;
-        serde_json::from_str(&text)
-            .map_err(|e| EngineError::InvalidValue(format!("{}: {e}", path.display())))
+        let summons: Self = serde_json::from_str(&text)
+            .map_err(|e| EngineError::InvalidValue(format!("{}: {e}", path.display())))?;
+        for (name, body) in &summons.bodies {
+            if body.height_m <= 0. || body.pose_fraction <= 0. || body.pose_fraction > 1. {
+                return Err(EngineError::InvalidValue(format!(
+                    "{}: {name} needs a positive height_m and pose_fraction in (0, 1]",
+                    path.display()
+                )));
+            }
+        }
+        Ok(summons)
+    }
+}
+
+#[derive(Deserialize, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct EarthLook {
+    pub stone: [u8; 3],
+    pub dust: [u8; 3],
+}
+
+/// Loose scree at the feet of the animated stone summon. Bursts expire
+/// on their own, including after dismissal, leaving no running emitters.
+#[derive(Default)]
+pub struct EarthFx {
+    wait: f32,
+    pulse: u32,
+}
+
+impl EarthFx {
+    pub fn update(
+        &mut self,
+        world: &mut World,
+        look: &EarthLook,
+        feet: Vec3,
+        height: f32,
+        contact: bool,
+        dt: f32,
+    ) -> EngineResult<()> {
+        if dt <= 0. || world.camera().eye().distance(feet) > NEAR_M {
+            return Ok(());
+        }
+        self.wait -= dt;
+        if !contact && self.wait > 0. {
+            return Ok(());
+        }
+        self.pulse = self.pulse.wrapping_add(1);
+        let seed = self.pulse ^ feet.x.to_bits().rotate_left(13) ^ feet.z.to_bits();
+        self.wait = 0.34 + 0.29 * hash01(seed, 0);
+        // Heave one patch of soil at a time. At contact the whole ring
+        // breaks loose. Scale launch speed with sqrt(height) under gravity.
+        let a = hash01(seed, 1) * 2. * PI;
+        let offset = Vec3::new(a.cos(), 0., a.sin()) * 0.36;
+        let at = feet + (Vec3::Y * 0.035 + if contact { Vec3::ZERO } else { offset }) * height;
+        let radius = if contact { 0.38 } else { 0.075 };
+        let spread = Vec3::new(radius, 0.018, radius) * height;
+        let speed = height.sqrt() * if contact { 2.35 } else { 1.65 };
+        world.particles_mut().burst(
+            ParticleEmitter::debris(at, col(look.stone), if contact { 18 } else { 4 }, speed)
+                .with_shape(ParticleShape::Ring)
+                .with_spread(spread)
+                .with_velocity(Vec3::Y * speed)
+                .with_velocity_jitter(Vec3::new(0.44, 0.35, 0.44) * speed)
+                .with_size(height * if contact { 0.047 } else { 0.033 })
+                .with_lifetime(1.05 * height.sqrt())
+                .with_seed(seed),
+        )?;
+        let dust = col(look.dust);
+        world.particles_mut().burst(
+            ParticleEmitter::new(at)
+                .with_burst_count(if contact { 15 } else { 4 })
+                .with_shape(ParticleShape::Ring)
+                .with_spread(spread)
+                .with_silhouette(ParticleSilhouette::Puff)
+                .with_blend(ParticleBlend::Alpha)
+                .with_color(dust.with_alpha(0.48))
+                .with_secondary_color(dust.with_alpha(0.0))
+                .with_velocity(Vec3::Y * (0.18 * speed))
+                .with_velocity_jitter(Vec3::new(0.29, 0.08, 0.29) * speed)
+                .with_turbulence(0.45)
+                .with_drag(0.94)
+                .with_size(height * if contact { 0.11 } else { 0.069 })
+                .with_size_variation(0.5)
+                .with_size_over_life(SizeOverLife::Expand)
+                .with_lifetime(0.73)
+                .with_seed(seed ^ 0x79a),
+        )
     }
 }
 
@@ -564,7 +667,7 @@ impl ElementBody {
         }
         let rise = engine::rng::smoothstep(0.0, 1.0, self.rise);
         let collapse = (1.0 - rise).max(engine::rng::smoothstep(0.0, 1.0, self.fall));
-        let height = look.height_m * d.size;
+        let height = look.pose_height(d.size);
         let pose = self.figure.pose(d, height, collapse, look.element);
         let fade = (1.0 - self.fall).clamp(0.0, 1.0) * rise.max(0.15);
         let mut vols = std::mem::take(&mut self.volume_scratch);
@@ -869,20 +972,29 @@ fn impact(world: &mut World, look: &BodyLook, p: &Pose, d: &Drive) -> EngineResu
             .with_size_over_life(SizeOverLife::Shrink);
         let burst = match look.element {
             Element::Fire => burst
-                .with_silhouette(ParticleSilhouette::SparkStreak)
+                .with_silhouette(ParticleSilhouette::Animated(ParticleMask::Cinder))
+                .with_shape(ParticleShape::Sphere)
                 .with_blend(ParticleBlend::Additive)
-                .with_velocity_stretch(0.039)
+                .with_size(0.027 * p.height)
+                .with_size_variation(0.66)
+                .with_spin(5.0)
+                .with_drag(0.8)
                 .with_color(col(look.core))
                 .with_secondary_color(col(look.embers))
                 .with_emissive_intensity(4.0)
                 .with_acceleration(Vec3::Y * 2.6),
             Element::Air => burst
-                .with_silhouette(ParticleSilhouette::SparkStreak)
-                .with_color(col(look.core))
-                .with_secondary_color(col(look.cloud))
-                .with_velocity_stretch(0.049)
-                .with_lifetime(0.25)
-                .with_emissive_intensity(2.0),
+                .with_silhouette(ParticleSilhouette::Puff)
+                .with_shape(ParticleShape::Sphere)
+                .with_color(col(look.core).with_alpha(0.43))
+                .with_secondary_color(col(look.cloud).with_alpha(0.0))
+                .with_size(0.061 * p.height)
+                .with_size_variation(0.55)
+                .with_size_over_life(SizeOverLife::GrowThenFade)
+                .with_turbulence(1.7)
+                .with_drag(1.0)
+                .with_lifetime(0.36)
+                .with_emissive_intensity(1.5),
             Element::Water => burst
                 .with_silhouette(ParticleSilhouette::Animated(ParticleMask::Droplet))
                 .with_blend(ParticleBlend::Alpha)
@@ -910,7 +1022,7 @@ enum At {
 /// The particle layers over a body's volumes: what makes it seethe.
 fn particle_layers(look: &BodyLook, pose: &Pose, d: &Drive) -> Vec<(ParticleEmitter, At)> {
     use engine::particles::ParticleMask;
-    let h = look.height_m * d.size;
+    let h = look.pose_height(d.size);
     let z = d.size;
     // Emitters persist from the compressed first frame through the
     // whole summon. Scale the spray and sparks for the standing pose.
@@ -956,10 +1068,10 @@ fn particle_layers(look: &BodyLook, pose: &Pose, d: &Drive) -> Vec<(ParticleEmit
                     .with_size_over_life(SizeOverLife::Shrink),
                 At::Chest,
             ),
-            // Sparks that streak off when it moves or strikes.
+            // Flecks turn and cool as they peel away from the hot hand.
             (
                 ParticleEmitter::new(pose.chest)
-                    .with_silhouette(ParticleSilhouette::SparkStreak)
+                    .with_silhouette(ParticleSilhouette::Animated(ParticleMask::Cinder))
                     .with_blend(ParticleBlend::Additive)
                     .with_shape(ParticleShape::Sphere)
                     .with_spread(Vec3::splat(0.08 * h))
@@ -968,9 +1080,12 @@ fn particle_layers(look: &BodyLook, pose: &Pose, d: &Drive) -> Vec<(ParticleEmit
                     .with_acceleration(Vec3::Y * -2.0)
                     .with_lifetime(0.7)
                     .with_rate(18.0 * z)
-                    .with_size(0.015)
-                    .with_velocity_stretch(0.12)
-                    .with_color(col(look.embers))
+                    .with_size(0.018 * h)
+                    .with_size_variation(0.65)
+                    .with_spin(4.6)
+                    .with_turbulence(2.4)
+                    .with_size_over_life(SizeOverLife::Shrink)
+                    .with_color(col(look.core))
                     .with_secondary_color(col(look.embers))
                     .with_emissive_intensity(4.0),
                 At::Loose,
@@ -1004,10 +1119,10 @@ fn particle_layers(look: &BodyLook, pose: &Pose, d: &Drive) -> Vec<(ParticleEmit
                         .with_secondary_color(col(look.debris)),
                     At::Low,
                 ),
-                // Dust streaks spun flat round its foot: the whirl on the ground.
+                // Low curls skim the ground, separate from the rising dust.
                 (
                     ParticleEmitter::new(pose.base)
-                        .with_silhouette(ParticleSilhouette::SparkStreak)
+                        .with_silhouette(ParticleSilhouette::Animated(ParticleMask::Wisp))
                         .with_blend(ParticleBlend::Alpha)
                         .with_shape(ParticleShape::Ring)
                         .with_spread(Vec3::new(0.27, 0.012, 0.27) * h)
@@ -1016,13 +1131,13 @@ fn particle_layers(look: &BodyLook, pose: &Pose, d: &Drive) -> Vec<(ParticleEmit
                         .with_force(spin(9.0))
                         .with_drag(0.94)
                         .with_lifetime(0.55)
-                        .with_rate(100.0 * z)
-                        .with_size(0.010 * h)
+                        .with_rate(56.0 * z)
+                        .with_size(0.057 * h)
                         .with_size_variation(0.5)
-                        .with_velocity_stretch(0.04)
+                        .with_spin(2.8)
                         .with_lighting(0.8)
-                        .with_color(col(look.dust))
-                        .with_secondary_color(col(look.dust))
+                        .with_color(col(look.dust).with_alpha(0.19))
+                        .with_secondary_color(col(look.dust).with_alpha(0.0))
                         .with_size_over_life(SizeOverLife::FadeInOut),
                     At::Base,
                 ),
@@ -1040,7 +1155,6 @@ fn particle_layers(look: &BodyLook, pose: &Pose, d: &Drive) -> Vec<(ParticleEmit
                         .with_turbulence(1.2)
                         .with_lifetime(0.66)
                         .with_rate(38.0 * z)
-                        .with_velocity_stretch(0.055)
                         .with_size(0.011 * h)
                         .with_size_variation(0.5)
                         .with_lighting(1.0)
@@ -1049,46 +1163,47 @@ fn particle_layers(look: &BodyLook, pose: &Pose, d: &Drive) -> Vec<(ParticleEmit
                         .with_size_over_life(SizeOverLife::Expand),
                     At::Base,
                 ),
-                // Wisps of mist spun round its body, stretched by their speed.
+                // Broad curls turn in the draft and lose opacity as they escape.
                 (
                     ParticleEmitter::new(pose.chest)
-                        .with_silhouette(ParticleSilhouette::SparkStreak)
+                        .with_silhouette(ParticleSilhouette::Animated(ParticleMask::Wisp))
                         .with_blend(ParticleBlend::Alpha)
                         .with_shape(ParticleShape::Sphere)
                         .with_spread(Vec3::new(0.32, 0.45, 0.32) * h)
                         .with_velocity(Vec3::Y * 0.2)
                         .with_velocity_jitter(Vec3::new(0.3, 0.1, 0.3))
-                        .with_force(spin(32.0))
+                        .with_force(spin(9.0))
                         .with_turbulence(1.0)
                         .with_drag(0.9)
                         .with_lifetime(0.4)
-                        .with_rate(80.0 * z)
-                        .with_size(0.015 * h)
+                        .with_rate(50.0 * z)
+                        .with_size(0.061 * h)
                         .with_size_variation(0.5)
-                        .with_velocity_stretch(0.03)
+                        .with_spin(3.1)
                         .with_lighting(0.4)
                         .with_emissive_intensity(0.7)
-                        .with_color(col(look.cloud))
-                        .with_secondary_color(col(look.cloud))
+                        .with_color(col(look.cloud).with_alpha(0.13))
+                        .with_secondary_color(col(look.cloud).with_alpha(0.0))
                         .with_size_over_life(SizeOverLife::FadeInOut),
                     At::Chest,
                 ),
                 // Mist streaming off the hands.
                 (
                     ParticleEmitter::new(pose.hand[0])
-                        .with_silhouette(ParticleSilhouette::SparkStreak)
-                        .with_velocity_stretch(0.05)
+                        .with_silhouette(ParticleSilhouette::Puff)
+                        .with_spin(2.2)
                         .with_emissive_intensity(0.6)
                         .with_blend(ParticleBlend::Alpha)
                         .with_spread(Vec3::splat(0.05 * h))
                         .with_velocity_jitter(Vec3::new(0.8, 0.8, 0.8))
                         .with_turbulence(1.4)
-                        .with_lifetime(0.9)
-                        .with_rate(50.0 * z)
-                        .with_size(0.010 * h)
+                        .with_lifetime(0.68)
+                        .with_rate(34.0 * z)
+                        .with_size(0.057 * h)
+                        .with_size_variation(0.6)
                         .with_lighting(0.4)
-                        .with_color(col(look.cloud))
-                        .with_secondary_color(col(look.cloud))
+                        .with_color(col(look.cloud).with_alpha(0.16))
+                        .with_secondary_color(col(look.cloud).with_alpha(0.0))
                         .with_size_over_life(SizeOverLife::FadeInOut),
                     At::Loose,
                 ),
@@ -1958,6 +2073,39 @@ mod tests {
     }
 
     #[test]
+    fn elemental_height_is_independent_of_the_source_and_other_pets_keep_their_scale() {
+        let path =
+            std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data/looks/summons.json");
+        let looks = Summons::load(&path).unwrap();
+        for reference in looks.bodies.values().map(|b| b.height_m).chain([2.12]) {
+            for (level, height) in [(1, 1.2), (25, 1.2 + 1.2 * 24. / 49.), (50, 2.4)] {
+                let scale = looks.scale_at(level, true, reference);
+                assert!((scale * reference - height).abs() < 1e-5);
+                assert_eq!(
+                    looks.scale_at(level, false, reference),
+                    looks.size.at(level)
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn earth_heaves_once_at_contact_and_leaves_no_emitter_running() {
+        let path =
+            std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data/looks/summons.json");
+        let looks = Summons::load(&path).unwrap();
+        let mut world = World::new();
+        let mut earth = EarthFx::default();
+        for contact in [false, true, false] {
+            earth
+                .update(&mut world, &looks.earth, Vec3::ZERO, 1.2, contact, 0.016)
+                .unwrap();
+        }
+        assert_eq!(earth.pulse, 2);
+        assert_eq!(world.particles_mut().running(), 0);
+    }
+
+    #[test]
     fn element_bodies_load_and_their_motion_never_repeats() {
         let path =
             std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data/looks/summons.json");
@@ -2044,7 +2192,7 @@ mod tests {
                     ..Pose::default()
                 };
                 let mut d = drive(0.);
-                d.size = looks.size.at(level);
+                d.size = looks.scale_at(level, true, look.height_m);
                 particle_layers(look, &pose, &d)
                     .into_iter()
                     .map(|(e, _)| e)
@@ -2069,7 +2217,7 @@ mod tests {
                 let mut d = drive(t);
                 d.dt = 0.1;
                 d.seed = u32::MAX;
-                d.size = looks.size.at(if frame < 5 { 1 } else { 50 });
+                d.size = looks.scale_at(if frame < 5 { 1 } else { 50 }, true, look.height_m);
                 d.feet.x += if frame < 12 { t * 4. } else { -21. };
                 d.strike_s = (12..23).contains(&frame).then_some(t - 1.2);
                 d.alive = frame < 23;

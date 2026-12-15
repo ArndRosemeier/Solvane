@@ -1,12 +1,21 @@
 {
-  "note": "How summons look (game/src/pets.rs, game/src/element_body.rs). `size` is how a summon grows with its caster's level: its scale at level 1 and at level 50, in a straight line between (and on past 50). `bodies` are the fire, air and water summons, made of their element: no legs and no clips; each rises out of its element on the ground and glides, and its spine, head and arms move by springs chasing a pose that never repeats (noise at unrelated rates), so no loop shows. Fire and air are Engine effect volumes, water is an Engine liquid shape. A creatures.json model names its body with `figure`. `flow_scale_m` sets the width of the moving detail at level 1, independent of the current pose. Heights are at caster level 1 (metres). Colours are sRGB. `heat` is the glow of fire or of eyes and cores (linear, bloom from about 1).",
+  "note": "How summons look (game/src/pets.rs, game/src/element_body.rs). `elemental_height_m` gives all four elemental pets a standing height in metres at caster levels 1 and 50. Other pets use `size` as a multiplier. Both grow linearly between and beyond those levels. `earth` colours the loose stones and dust around the animated earth summon. `bodies` are the fire, air and water summons, made of their element: no legs and no clips; each rises out of its element on the ground and glides, and its spine, head and arms move by springs chasing a pose that never repeats (noise at unrelated rates), so no loop shows. Fire and air are Engine effect volumes, water is an Engine liquid shape. A creatures.json model names its body with `figure`. `flow_scale_m` sets the width of the moving detail at the authored reference height `height_m`. Both scale together. `pose_fraction` reserves the rest of the standing height for the wave, cloud or flame above the head. Colours are sRGB. `heat` is the glow of fire or of eyes and cores (linear, bloom from about 1).",
   "size": {
     "level_1": 1.0,
     "level_50": 2.0
   },
+  "elemental_height_m": {
+    "level_1": 1.2,
+    "level_50": 2.4
+  },
+  "earth": {
+    "stone": [151, 123, 88],
+    "dust": [185, 153, 111]
+  },
   "bodies": {
     "fire": {
       "element": "fire",
+      "pose_fraction": 0.93,
       "flow_scale_m": 0.165,
       "height_m": 2.0,
       "flame": [255, 114, 44],
@@ -23,6 +32,7 @@
     },
     "air": {
       "element": "air",
+      "pose_fraction": 0.91,
       "flow_scale_m": 0.134,
       "height_m": 2.4,
       "cloud": [236, 241, 248],
@@ -36,6 +46,7 @@
     },
     "water": {
       "element": "water",
+      "pose_fraction": 0.89,
       "flow_scale_m": 0.24,
       "height_m": 2.0,
       "water": [38, 121, 145],

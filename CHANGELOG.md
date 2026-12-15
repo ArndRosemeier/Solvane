@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.437 (2026-12-15)
+
+- All four summoned elementals grow from 1.20 m at level 1 to 2.40 m at level 50. Fire sheds tumbling embers and air trails curls of mist. Loose stones lift around the earth elemental’s feet and a ring of dust and gravel jumps at the moment it strikes.
+
 ## 0.436 (2026-12-15)
 
 - Fire now burns in moving folds around a hot core. Wind streams along the twisting funnel, and the water elemental catches light in ripples and broken foam. Engine 0.335 also makes those flowing textures available to spells and other creatures.
