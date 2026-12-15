@@ -315,12 +315,10 @@ impl CombatHud {
             .chain([RETICLE, BEADS])
             .chain(known.iter().filter_map(|id| self.icon_path(class, id)))
             .collect();
-        let menu = self
-            .windows
-            .iter()
-            .map(String::as_str)
-            .chain(crate::pet_ui::PetUi::images())
-            .collect();
+        let mut menu: Vec<&str> = self.windows.iter().map(String::as_str).collect();
+        for path in crate::pet_ui::PetUi::images() {
+            menu.push(path);
+        }
         (combat, menu)
     }
 

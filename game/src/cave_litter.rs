@@ -30,7 +30,11 @@ fn rocks(kind: LitterKind) -> &'static [(RockShape, u32)] {
             (RockShape::Slab, 22),
             (RockShape::Boulder, 23),
         ],
-        LitterKind::Block => &[(RockShape::Block, 31), (RockShape::Block, 32), (RockShape::Slab, 33)],
+        LitterKind::Block => &[
+            (RockShape::Block, 31),
+            (RockShape::Block, 32),
+            (RockShape::Slab, 33),
+        ],
         LitterKind::Bone | LitterKind::Skull => &[],
     }
 }
@@ -68,19 +72,30 @@ fn skull_stretch(long: bool) -> Vec3 {
     }
 }
 
-/// What [`spawn_litter`] put into Engine.
-pub struct LitterShown {
-    pub pieces: usize,
-    pub lods: Vec<LodId>,
+type Variant = (LitterKind, usize);
+
+/// One model per variant for the whole world. Mutate only via prepare_litter.
+#[derive(Default)]
+pub(super) struct Models {
+    variants: std::collections::BTreeMap<LitterKind, Vec<(f32, f32, Vec3)>>,
+    meshes: std::collections::BTreeMap<Variant, PreparedMesh>,
 }
 
-/// Spawn `warren`'s litter, leaving out what lies within `keep_clear`
-/// (centre, radius) of anything the game set on the floor.
-pub fn spawn_litter(
-    world: &mut World,
+/// Shared GPU owners live as long as these permanent dungeons. Mutate only via Plan::spawn.
+#[derive(Default)]
+pub(super) struct Owners(std::collections::BTreeMap<Variant, LodId>);
+
+#[derive(Default)]
+pub(super) struct Plan {
+    batches: Vec<(Variant, Vec<Place>)>,
+    blocks: Vec<(Place, Vec3)>,
+}
+
+pub(super) fn prepare_litter(
     warren: &Warren,
     keep_clear: &[(Vec3, f32)],
-) -> EngineResult<LitterShown> {
+    bank: &mut Models,
+) -> EngineResult<Plan> {
     let all: Vec<Litter> = litter(warren)
         .into_iter()
         .filter(|l| {
@@ -90,34 +105,43 @@ pub fn spawn_litter(
                 .any(|(c, r)| c.distance(p) < r + l.size_m * 0.5)
         })
         .collect();
-    let mut shown = LitterShown {
-        pieces: 0,
-        lods: vec![],
-    };
+    let mut plan = Plan::default();
     for kind in LitterKind::ALL {
         let mine: Vec<&Litter> = all.iter().filter(|l| l.kind == kind).collect();
         if mine.is_empty() {
             continue;
         }
-        let seen = seen_m(kind);
-        // (Mesh, its natural size across, how deep it sits in the floor as
-        // a share of its size, its stretch.)
-        let models: Vec<(Mesh, f32, f32, Vec3)> = match kind {
-            LitterKind::Bone => vec![(bone_mesh()?, 1.0, 0.02, Vec3::ONE)],
-            LitterKind::Skull => vec![
-                (skull_mesh(true)?, 1.1, 0.04, skull_stretch(true)),
-                (skull_mesh(false)?, 0.9, 0.06, skull_stretch(false)),
-            ],
-            _ => rocks(kind)
-                .iter()
-                .map(|&(shape, seed)| {
-                    let r = rock_model(shape, seed)?;
-                    Ok((r.near, (2.0 * r.foot).max(0.1), 0.2, Vec3::ONE))
-                })
-                .collect::<EngineResult<_>>()?,
+        let models = match bank.variants.entry(kind) {
+            std::collections::btree_map::Entry::Occupied(e) => e.into_mut(),
+            std::collections::btree_map::Entry::Vacant(e) => {
+                let models: Vec<(Mesh, f32, f32, Vec3)> = match kind {
+                    LitterKind::Bone => vec![(bone_mesh()?, 1.0, 0.02, Vec3::ONE)],
+                    LitterKind::Skull => vec![
+                        (skull_mesh(true)?, 1.1, 0.04, skull_stretch(true)),
+                        (skull_mesh(false)?, 0.9, 0.06, skull_stretch(false)),
+                    ],
+                    _ => rocks(kind)
+                        .iter()
+                        .map(|&(shape, seed)| {
+                            let r = rock_model(shape, seed)?;
+                            Ok((r.near, (2.0 * r.foot).max(0.1), 0.2, Vec3::ONE))
+                        })
+                        .collect::<EngineResult<_>>()?,
+                };
+                e.insert(
+                    models
+                        .into_iter()
+                        .enumerate()
+                        .map(|(i, (mesh, across, sink, stretch))| {
+                            bank.meshes.insert((kind, i), mesh.prepare());
+                            (across, sink, stretch)
+                        })
+                        .collect(),
+                )
+            }
         };
         let n = models.len();
-        for (v, (mesh, across, sink, stretch)) in models.into_iter().enumerate() {
+        for (v, &(across, sink, stretch)) in models.iter().enumerate() {
             let places: Vec<Place> = mine
                 .iter()
                 .filter(|l| l.variant as usize % n == v)
@@ -140,21 +164,91 @@ pub fn spawn_litter(
             if places.is_empty() {
                 continue;
             }
-            shown.pieces += places.len();
-            shown
-                .lods
-                .push(world.spawn_lod_at(vec![LodLevel::new(mesh, seen)], &places)?);
+            plan.batches.push(((kind, v), places));
         }
         // A fallen block stops a walker.
         if kind == LitterKind::Block {
             for l in &mine {
                 let h = l.size_m * 0.35;
-                world.add_collider_box(
+                plan.blocks.push((
                     Place::new(l.at[0], l.at[1] + h * 0.5, l.at[2]).with_yaw_deg(l.yaw_deg),
                     Vec3::new(l.size_m * 0.4, h * 0.5 + 0.05, l.size_m * 0.4),
-                )?;
+                ));
             }
         }
     }
-    Ok(shown)
+    Ok(plan)
+}
+
+impl Plan {
+    pub(super) fn spawn(
+        self,
+        world: &mut World,
+        models: &mut Models,
+        owners: &mut Owners,
+    ) -> EngineResult<usize> {
+        let mut pieces = 0;
+        for (variant, places) in self.batches {
+            if let Some(owner) = owners.0.get(&variant) {
+                world.spawn_lod_like(*owner, &places)?;
+            } else {
+                let mesh = models
+                    .meshes
+                    .remove(&variant)
+                    .expect("prepared litter model");
+                let owner = world.spawn_lod_prepared(vec![(mesh, seen_m(variant.0))])?;
+                world.set_lod_places(owner, &places)?;
+                owners.0.insert(variant, owner);
+            }
+            pieces += places.len();
+        }
+        for (at, half) in self.blocks {
+            world.add_collider_box(at, half)?;
+        }
+        Ok(pieces)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn two_caves_share_a_model_but_keep_their_own_places() {
+        let mut world = World::new();
+        let mut owners = Owners::default();
+        let mut models = Models::default();
+        let variant = (LitterKind::Bone, 0);
+        models.meshes.insert(
+            variant,
+            Shape::box_at((0., 0., 0.), (1., 1., 1.), rgb(255, 255, 255))
+                .unwrap()
+                .prepare(),
+        );
+        for n in 1..=2 {
+            let plan = Plan {
+                batches: vec![(variant, vec![Place::default(); n])],
+                blocks: vec![],
+            };
+            assert_eq!(plan.spawn(&mut world, &mut models, &mut owners).unwrap(), n);
+            assert!(models.meshes.is_empty());
+            assert_eq!(owners.0.len(), 1);
+        }
+        assert_eq!(world.entity_count(), 2);
+        // Only the inspection/calibration path may build on the caller.
+        let play = include_str!("main.rs");
+        assert!(!play.contains("spawn_dungeon("));
+        assert!(!play.contains("prepare_litter("));
+        assert!(play.contains("caves.spawn_next("));
+        assert!(play.contains("dressing_job.poll()"));
+        assert!(!play.contains("camps::dress_with_props("));
+        let land = include_str!("land.rs")
+            .split("impl LandLoader {")
+            .nth(1)
+            .unwrap()
+            .split("const GRASS:")
+            .next()
+            .unwrap();
+        assert!(land.contains("world.spawn_lod_prepared(levels)"));
+        assert!(!land.contains("world.spawn_lod("));
+    }
 }

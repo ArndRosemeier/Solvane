@@ -167,12 +167,15 @@ impl Anchors {
         true
     }
 
+    pub(super) fn reserve(&self, clear: &mut Vec<(Vec3, f32)>) {
+        clear.extend(self.0.iter().flatten().map(|s| (s.foot, s.radius + 0.3)));
+    }
+
     pub(super) fn spawn(
         self,
         world: &mut World,
         rocks: &Rocks,
         seen: f32,
-        clear: &mut Vec<(Vec3, f32)>,
     ) -> EngineResult<()> {
         let mut solids = Vec::new();
         for (batch, stone) in self.0.into_iter().zip(&rocks.0) {
@@ -188,7 +191,6 @@ impl Anchors {
                         s.height / stone.height,
                         s.radius / stone.foot,
                     ));
-                clear.push((s.foot, s.radius + 0.3));
                 solids.push(engine::rocks::rock_solid(stone.foot, stone.height, &p));
                 places.push(p);
             }

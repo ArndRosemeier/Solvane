@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.468 (2026-12-15)
+
+- World entry streams terrain at the arrival point while workers prepare camps, cave dressing, trees, rocks and HUD art. Engine 0.346 spreads mesh and material uploads across covered loading frames.
+
 ## 0.467 (2026-12-15)
 
 - Three independent design proposals explore the Emerald Reach, the Ashen Archipelago and the Frozen Crown in the world bible. Gameplay is unchanged.
