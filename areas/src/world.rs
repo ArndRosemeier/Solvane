@@ -24,10 +24,10 @@ pub struct WorldMap {
     pub bounds: [f32; 4],
     pub frame: Frame,
     pub land: LandRules,
-    /// The coastline, one ring, land inside.
-    pub coast: Vec<P2>,
+    /// Mutate only via WorldMap::load. Every land query uses shorelines().
+    coast: Vec<P2>,
     #[serde(default)]
-    pub islands: Vec<Vec<P2>>,
+    islands: Vec<Vec<P2>>,
     pub regions: Vec<Region>,
     pub ridges: Vec<Ridge>,
     pub rivers: Vec<River>,
@@ -60,6 +60,9 @@ pub struct LandRules {
 pub struct Region {
     /// The bestiary zone id.
     pub id: String,
+    /// Mutate only via WorldMap::load. Resolve through region_continent().
+    #[serde(default)]
+    continent: Option<String>,
     pub name: String,
     /// Where the world map writes its name.
     #[serde(default)]
@@ -294,9 +297,29 @@ impl WorldMap {
         self.rivers.iter().find(|r| r.id == id)
     }
 
-    /// Inside the coastline (or on an island).
+    /// A neighbouring island can share the playable grid while retaining its homeland.
+    pub fn region_continent<'a>(&'a self, region: &'a Region) -> &'a str {
+        region.continent.as_deref().unwrap_or(&self.id)
+    }
+
+    /// The authored coastal rings, shared by rasterisation, access and placement.
+    pub(crate) fn shorelines(&self) -> impl Iterator<Item = &Vec<P2>> {
+        std::iter::once(&self.coast).chain(&self.islands)
+    }
+
+    /// A map-local index, zero on the mainland. Never persist an index in a save.
+    pub fn landmass(&self, p: P2) -> Option<usize> {
+        self.shorelines().position(|ring| inside(ring, p))
+    }
+
     pub fn on_land(&self, p: P2) -> bool {
-        inside(&self.coast, p) || self.islands.iter().any(|i| inside(i, p))
+        self.landmass(p).is_some()
+    }
+
+    fn shore_distance(&self, p: P2) -> f32 {
+        self.shorelines()
+            .map(|ring| polyline_distance(ring, p, true))
+            .fold(f32::MAX, f32::min)
     }
 
     /// The map's settlements as named places one arrives at: the ground
@@ -443,7 +466,7 @@ impl WorldMap {
                 say(format!("river {} rises in the sea", r.id));
             }
             let ends_well = !self.on_land(*mouth)
-                || polyline_distance(&self.coast, *mouth, true) < 60.0
+                || self.shore_distance(*mouth) < 60.0
                 || self.lakes.iter().any(|l| {
                     inside(&l.outline, *mouth) || polyline_distance(&l.outline, *mouth, true) < 30.0
                 })
@@ -513,7 +536,7 @@ impl WorldMap {
                 let out = |s: f32| [h.at[0] + h.out[0] * s, h.at[1] + h.out[1] * s];
                 if (len - 1.0).abs() > 0.02 {
                     say(format!("{}: harbour out is not a unit vector", p.id));
-                } else if polyline_distance(&self.coast, h.at, true) > 30.0 {
+                } else if self.shore_distance(h.at) > 30.0 {
                     say(format!("{}: harbour is not on the shore", p.id));
                 } else if self.on_land(out(60.0)) || self.on_land(out(200.0)) {
                     say(format!("{}: harbour does not face the sea", p.id));
@@ -523,9 +546,10 @@ impl WorldMap {
                 }
             }
         }
-        // Every settlement on a road, all on one network with the first town.
+        // Every settlement needs a road. Streets form one connected network
+        // per landmass. The transport service covers open water.
         let net = road_networks(&self.roads);
-        let mut home = None;
+        let mut homes = std::collections::BTreeMap::new();
         for p in self
             .places
             .iter()
@@ -538,13 +562,12 @@ impl WorldMap {
                 .position(|r| polyline_distance(&r.line, p.at, false) <= reach);
             match on {
                 None => say(format!("{} is on no road", p.id)),
-                Some(i) => match home {
-                    None => home = Some((p.id.clone(), net[i])),
-                    Some((ref first, n)) if n != net[i] => {
+                Some(i) => {
+                    let (first, n) = homes.entry(self.landmass(p.at)).or_insert((&p.id, net[i]));
+                    if *n != net[i] {
                         say(format!("{} has no road to {first}", p.id))
                     }
-                    _ => {}
-                },
+                }
             }
         }
         out

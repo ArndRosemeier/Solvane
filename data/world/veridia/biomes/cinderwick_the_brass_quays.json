@@ -1,0 +1,49 @@
+{
+  "id": "cinderwick_the_brass_quays",
+  "note": "The north wall of a breached caldera. Black jointed faces above the furnaces give way to gold grass and heather. Keep the waterline at the quay and abutment precise. The offshore teeth have their own coast rings. All texture pitches and clutter reuse existing ground layers.",
+  "ground": {
+    "floor": {"set": "sea_heath", "tile_m": 2.5},
+    "scrub": {"set": "heather", "tile_m": 2.5},
+    "scrub_share": 0.39,
+    "scrub_m": 22.0,
+    "scrub_edge": 0.16,
+    "tufts": 0.86,
+    "green": 0.61,
+    "soil": 0.45,
+    "top": {"set": "granite", "tile_m": 5.0},
+    "outcrops": 0.13,
+    "cliff": {"set": "basalt_marble", "tile_m": 20.0},
+    "talus": {"set": "granite_scree", "tile_m": 3.0},
+    "road": {"set": "road_flags", "tile_m": 4.0},
+    "ruts": {"set": "lane_ruts", "tile_m": 3.0},
+    "verge": {"set": "verge", "tile_m": 2.0},
+    "bank": {"set": "ash_floor", "tile_m": 2.5},
+    "steep": [0.35, 0.75]
+  },
+  "relief": {
+    "swell_m": 3.0,
+    "swell_scale_m": 240.0,
+    "knoll_m": 2.4,
+    "knoll_scale_m": 82.0,
+    "knoll_cover": 0.48
+  },
+  "scatter": {
+    "tree": "pine",
+    "trees": 0.07,
+    "shrub": "dry_shrub",
+    "rock_tint": "#55525B",
+    "talus_rocks": 0.94,
+    "outcrop_rocks": 0.46,
+    "brush": 0.37,
+    "sprigs": 0.56,
+    "ruins": 0.13
+  },
+  "cliffs": {
+    "amount": 1.0,
+    "bed_m": 9.0,
+    "depth_m": 2.4,
+    "joint_m": 3.4,
+    "rough_m": 0.25
+  },
+  "coast": {"shore_m": 39.0, "ragged_m": 0.0}
+}

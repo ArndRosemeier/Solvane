@@ -142,6 +142,13 @@ impl Grid {
     /// Cells inside rings (even-odd), by scanlines.
     fn fill(&self, rings: &[Vec<P2>]) -> Vec<bool> {
         let mut out = vec![false; self.len()];
+        self.paint(&mut out, rings);
+        out
+    }
+
+    /// Paint one polygon without clearing other land. An island is always
+    /// added to the mainland mask, never an even-odd cut out of it.
+    fn paint(&self, out: &mut [bool], rings: &[Vec<P2>]) {
         let mut xs = Vec::new();
         for j in 0..self.nz {
             let z = self.z0 + j as f32 * self.cell;
@@ -165,7 +172,6 @@ impl Grid {
                 }
             }
         }
-        out
     }
 
     /// Distance in metres from every cell to the nearest `true` cell
@@ -829,7 +835,10 @@ impl Continent {
                 w[k] /= sum_w[k].max(1e-6);
             }
         }
-        let land = grid.fill(std::slice::from_ref(&map.coast));
+        let mut land = vec![false; grid.len()];
+        for ring in map.shorelines() {
+            grid.paint(&mut land, std::slice::from_ref(ring));
+        }
         let to_land = grid.distance(&land);
         let sea: Vec<bool> = land.iter().map(|l| !l).collect();
         let to_sea = grid.distance(&sea);
@@ -3195,6 +3204,34 @@ mod tests {
         let d = g.distance(&m);
         assert!((d[5 * g.nx + 8] - 3.0).abs() < 1e-4);
         assert!((d[9 * g.nx + 8] - 5.0).abs() < 1e-4);
+    }
+
+    #[test]
+    fn the_coast_mask_includes_islands_and_keeps_the_channel_open() {
+        let map: WorldMap = serde_json::from_str(
+            r##"{
+            "id": "test", "seed": 11, "bounds": [-300,-140,300,140],
+            "frame": {"x":"east","z":"south","sea_level_m":0},
+            "land": {"blend_m":100,"relief_scale_m":200,"relief_octaves":2,
+                     "shore_m":40,"cliff_shore_m":20},
+            "coast": [[-260,-100],[-80,-100],[-80,100],[-260,100]],
+            "islands": [[[80,-80],[240,-80],[240,80],[80,80]]],
+            "regions": [{"id":"r","name":"R","levels":[1,5],"biome":"r",
+                "outline":[[[-300,-140],[300,-140],[300,140],[-300,140]]],
+                "base_m":14,"relief_m":0,"cliffs":false,"colour":"#888888","alpha":true}],
+            "ridges":[], "lakes":[], "roads":[], "maps":[], "rivers":[], "places":[]
+            }"##,
+        )
+        .unwrap();
+        let c = Continent::new(map, None, 10.);
+        for (x, land) in [(-160., true), (0., false), (160., true), (280., false)] {
+            assert_eq!(c.map.on_land([x, 0.]), land);
+            assert_eq!(c.coast_distance(x, 0.) > 0., land);
+            assert_eq!(c.height(x, 0.) > 0., land);
+        }
+        let source = include_str!("continent.rs").split("mod tests {").next().unwrap();
+        assert!(source.contains("map.shorelines()"));
+        assert!(!source.contains("map.coast") && !source.contains("map.islands"));
     }
 
     #[test]
