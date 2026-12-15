@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.473 (2026-12-15)
+
+- Beyond Veridia now opens with a painted map of Solvane. Follow the five planned sea routes or explore Veridia’s ten regions on a chart drawn from game data.
+
 ## 0.472 (2026-12-15)
 
 - Open world_bible/atlas/index.html for Beyond Veridia, an offline reader with seven new paintings and 24 expandable topics across three proposed continents.

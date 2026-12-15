@@ -179,7 +179,69 @@ dialog.art{background:none;padding:0;width:fit-content;max-width:96vw;border:non
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 h1:focus{outline:none}
-#contents{background:#07101bd9;padding:0 12px;border:1px solid var(--line);border-radius:4px}
+.tools{display:flex;align-items:center;gap:8px}
+.tools .tool{background:#07101bd9;padding:0 12px;border:1px solid var(--line);border-radius:4px}
+.tools .tool:hover,.chart-controls button:hover{border-color:var(--gold)}
+.cartography{position:relative;scroll-margin-top:12px;margin-bottom:44px}
+.chart-bar,.chart-controls,.chart-key{display:flex;align-items:center;gap:10px}
+.chart-bar,.chart-key{justify-content:space-between}
+.chart-bar{padding:10px 0 14px}
+.chart-bar h2{color:var(--ivory);font-size:clamp(22px,2.1vw,36px);display:flex;align-items:center;gap:12px}
+.chart-bar h2 svg{color:var(--gold)}
+.chart-controls button{border:1px solid var(--line);color:var(--gold);height:38px;min-width:38px;border-radius:4px;font:18px Label}
+.chart-controls button:disabled{opacity:.42;cursor:default}
+.chart-controls button[aria-pressed=true]{color:var(--ink);background:var(--gold)}
+.chart-controls .layer{padding:0 12px;font-size:16px}
+.chart-controls button svg{margin:auto}
+.chart-view{border:1px solid #b39261;overflow:auto;background:#092234;position:relative;scrollbar-color:#ad9263 #061421;scrollbar-width:thin}
+.chart-view:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.chart-view[tabindex]{cursor:grab}
+.sheet{position:relative;container-type:inline-size}
+.sheet svg,.sheet img{display:block;width:100%;height:auto;stroke:none;user-select:none;-webkit-user-drag:none}
+.sea .sheet svg{position:absolute;inset:0;pointer-events:none}
+.land-name{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;line-height:1;text-align:center;padding:1.2% 2.4%;font:2.55cqw/1.1 Inscription;color:#fff4d8;text-shadow:0 2px 3px #000,0 1px 6px #000,0 0 16px #000;background:radial-gradient(ellipse,#041321e0 10%,#06132096 50%,transparent 72%)}
+.land-name:hover,.land-name:focus-visible{color:#ffdc84;background:radial-gradient(ellipse,#05111bfa 30%,transparent 73%)}
+.land-name:after{content:"";display:block;width:48%;margin:4px auto 0;height:1px;background:linear-gradient(90deg,transparent,#f7d590,transparent)}
+.sheet text{font:26px Book;fill:var(--ivory);stroke:#041322;stroke-width:6;paint-order:stroke}
+.sheet .water-name{font:italic 27px Book;fill:#cee4e6;letter-spacing:3px}
+.chart-key{margin-top:13px;font:17px/1.4 Label;color:#cdc5b6;flex-wrap:wrap}
+.chart-key a,.chart-key button,.return-map{color:var(--gold)}
+.chart-key a:hover,.chart-key button:hover,.return-map:hover{text-decoration:underline}
+.chart-nav{display:flex;flex-wrap:wrap;gap:10px 25px}
+.route-list{display:flex;flex-wrap:wrap;gap:14px 26px;margin-top:20px}
+.route-list button{font:17px/1.4 Label;text-align:left;color:#c5c6c8}
+.route-list button b{display:block;font:18px Book;color:var(--gold)}
+.route-list button:hover b,.route-list button[aria-pressed=true] b{color:#fff;text-decoration:underline;text-underline-offset:4px}
+.cartography [hidden]{display:none}
+.chart-overview{padding-top:96px}
+.chart-overview h1{font-size:clamp(40px,6vw,80px);margin:14px 0}
+.chart-overview p{max-width:68ch;color:#dbd4c7;margin-bottom:28px}
+#region-summary{margin:18px 0;color:var(--gold);font:20px/1.4 Book}
+.region-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,265px),1fr));gap:8px;margin:20px 0}
+.region-grid button{text-align:left;padding:12px;border:1px solid var(--line);font:17px Label;color:#e3ddcf}
+.region-grid button[aria-pressed=true],.region-grid button:hover{border-color:var(--gold);background:#d9a24f14}
+.region-grid b{color:var(--gold);font:20px/1.25 Book;display:block;margin-bottom:6px}
+.sheet .district{font:204px Book;stroke-width:40;fill:#fff4db}
+.sheet .place{font:172px Label;stroke-width:41;fill:#fff}
+.sheet .sea-title{font:italic 202px Book;fill:#9ebfc4;letter-spacing:18px}
+.sheet .district-pin{cursor:pointer}
+@media(max-width:760px){
+ .chart-bar{flex-wrap:wrap}
+ .chart-controls{gap:5px}
+ .chart-controls .layer{padding:0 8px}
+ .chart-bar h2 svg{display:none}
+ .chart-key,.route-list button{font-size:16px}
+ .sheet .land-name{font-size:3.7cqw;padding:4% 2%}
+ .chart-controls button{min-width:34px}
+ .chart-controls .layer{font-size:15px}
+ .chart-bar h2{font-size:20px}
+ .sheet .district{font-size:246px}
+ .sheet .ports text{font-size:32px}
+ .tools{gap:5px}
+ .tools .tool{padding:0 8px;letter-spacing:.04em}
+ .tools .tool svg{display:none}
+}
+@media(max-width:380px){.brand svg{display:none}.brand{letter-spacing:.05em}.chart-bar h2{width:100%}}
 .inset{margin:32px 0 12px}
 .inset button{width:100%;position:relative;cursor:zoom-in}
 .inset img{display:block;width:100%;height:auto;border:1px solid var(--line)}
@@ -197,6 +259,7 @@ h1:focus{outline:none}
 <symbol id="arrow" viewBox="0 0 28 20"><path d="M1 10H26L19 4M26 10L19 16"/></symbol>
 <symbol id="cross" viewBox="0 0 24 24"><path d="M3 12H21M12 3V21"/></symbol>
 <symbol id="zoom" viewBox="0 0 24 24"><path d="M4 10V4H10 M14 4H20V10 M20 14V20H14 M10 20H4V14"/></symbol>
+<symbol id="chart" viewBox="0 0 24 24"><path d="M2 5L9 2L15 5L22 2V19L15 22L9 19L2 22ZM9 2V19M15 5V22"/></symbol>
 <symbol id="list" viewBox="0 0 24 24"><path d="M4 5H20M4 12H20M4 19H20"/></symbol>
 <symbol id="east" viewBox="0 0 100 68">
  <path d="M14 37 Q33 12 70 33 L87 23 Q80 35 87 48 L69 39 Q38 62 14 37Z M31 25 Q39 36 31 46 M37 24 Q50 9 63 23 L56 26 M51 47 60 51 59 44"/>
@@ -215,7 +278,7 @@ h1:focus{outline:none}
 </svg>
 <header class="wrap">
  <a href="#atlas" class="brand"><svg aria-hidden="true"><use href="#star"/></svg>Solvane</a>
- <button class="tool" id="contents"><svg aria-hidden="true"><use href="#list"/></svg>Contents</button>
+ <nav class="tools"><a class="tool" href="#map"><svg aria-hidden="true"><use href="#chart"/></svg>World map</a><button class="tool" id="contents"><svg aria-hidden="true"><use href="#list"/></svg>Contents</button></nav>
 </header>
 <main id="stage"></main>
 <footer class="wrap foot"><button id="about">About this atlas</button><svg aria-hidden="true"><use href="#star"/></svg><button id="top">Back to top ↑</button></footer>
@@ -256,15 +319,154 @@ function plate(src,label,person=false){
 $('.close').onclick=()=>modal.close();
 modal.addEventListener('click',e=>{if(e.target===modal||e.target.closest('a'))modal.close()});
 $('#top').onclick=()=>scrollTo(0,0);
-$('#contents').onclick=()=>show('<h2 id="modalName">Beyond Veridia</h2><nav><a href="#atlas"><b>The illustrated atlas</b>'+icon('arrow')+'</a>'+books.map((b,i)=>'<a href="#'+b.id+'"><img alt="" src="'+b.art+'"><div><span class="small">'+roman[i]+' · '+b.dir+' · '+b.topics.length+' topics</span><b>'+b.title+'</b></div>'+icon('arrow')+'</a>').join('')+'</nav>');
+$('#contents').onclick=()=>show('<h2 id="modalName">Beyond Veridia</h2><nav><a href="#atlas"><b>The illustrated atlas</b>'+icon('arrow')+'</a><a href="#map"><b>World map</b>'+icon('arrow')+'</a><a href="#veridia"><b>Veridia</b>'+icon('arrow')+'</a>'+books.map((b,i)=>'<a href="#'+b.id+'"><img alt="" src="'+b.art+'"><div><span class="small">'+roman[i]+' · '+b.dir+' · '+b.topics.length+' topics</span><b>'+b.title+'</b></div>'+icon('arrow')+'</a>').join('')+'</nav>');
 $('#about').onclick=()=>{
- show('<h2 id="modalName">About this atlas</h2><p>Three journeys through the lands beyond Veridia, as imagined for Solvane in 612 AS. These are concepts for future adventures, written for a lone traveler, companions or a small party.</p><p>Claude, Neon and Astra each proposed a version of every continent. Short notes credit the ideas behind each topic. “Synthesis” marks an idea that emerged in the combined edition.</p><p>The seven original paintings were made for this edition with OpenAI image generation. The portraits come from Solvane’s character art. Open any painting or portrait for a closer look.</p><p>Set in Cinzel, IM Fell English and Alegreya Sans.</p>');
+ show('<h2 id="modalName">About this atlas</h2><p>Three journeys through the lands beyond Veridia, as imagined for Solvane in 612 AS. These are concepts for future adventures, written for a lone traveler, companions or a small party.</p><p>Claude, Neon and Astra each proposed a version of every continent. Short notes credit the ideas behind each topic. “Synthesis” marks an idea that emerged in the combined edition.</p><p>The world map and seven original paintings were made for this edition with OpenAI image generation. Veridia’s regional chart uses game data. The wider map shows proposed geography and voyages. The portraits come from Solvane’s character art. Open any painting or portrait for a closer look.</p><p>Set in Cinzel, IM Fell English and Alegreya Sans.</p>');
  txt.append($('#licences').content.cloneNode(true));
 };
+const worldArt="@@WORLD@@",geo=@@CHARTS@@;
+function mapTools(id,layer){
+ return `<div class="chart-controls"><button class="layer" aria-pressed="false" id="${id}">${layer}</button>
+ <button data-z="-1" aria-label="Zoom out" title="Zoom out">−</button>
+ <button data-z="1" aria-label="Zoom in" title="Zoom in">+</button>
+ <button data-z="0" aria-label="Fit map" title="Fit map">${icon('zoom')}</button></div>`
+}
+function bindZoom(){
+ const view=$('.chart-view'),sheet=$('.sheet'),tools=$('.chart-controls');
+ let step=0;
+ function zoomTo(level){
+  const x=(view.scrollLeft+view.clientWidth/2)/sheet.clientWidth,y=(view.scrollTop+view.clientHeight/2)/sheet.clientHeight;
+  step=level;
+  view.style.maxHeight=step?Math.min(view.clientWidth*0.78+128,innerHeight*.8)+'px':'';
+  sheet.style.width=100*Math.pow(1.6,step)+'%';
+  view.scrollLeft=x*sheet.clientWidth-view.clientWidth/2;
+  view.scrollTop=y*sheet.clientHeight-view.clientHeight/2;
+  for(const button of tools.querySelectorAll('[data-z]'))button.disabled=button.dataset.z==='1'?step===3:!step;
+  if(step)view.tabIndex=0;else view.removeAttribute('tabindex');
+ }
+ for(const button of tools.querySelectorAll('[data-z]'))button.onclick=()=>{
+  const move=Number(button.dataset.z);zoomTo(move?step+move:0);
+ };
+ zoomTo(0);
+ let start,moved=false;
+ view.onpointerdown=e=>{
+  moved=false;
+  if(!step||e.pointerType!=='mouse'||e.button!==0)return;
+  start=[e.clientX,e.clientY,view.scrollLeft,view.scrollTop];
+ };
+ view.onpointermove=e=>{
+  if(!start||!e.buttons)return;
+  const dx=e.clientX-start[0],dy=e.clientY-start[1];
+  if(Math.abs(dx)+Math.abs(dy)<5&&!moved)return;
+  moved=true;view.setPointerCapture(e.pointerId);view.scrollTo(start[2]-dx,start[3]-dy);
+ };
+ view.onpointerup=view.onpointercancel=()=>start=null;
+ view.addEventListener('click',e=>{if(moved&&e.detail){e.preventDefault();e.stopPropagation()}moved=false},true);
+}
+function worldChart(){
+ const ports={valenport:[52,476,21,48],sylvaris:[986,413,31,-12],cinderwick:[608,743,-153,-12],solkara:[979,728,21,31],kraghold:[742,222,22,32]};
+ // Decorative bends in the painted sea. Endpoints and route names come from world.json.
+ const bends={sundered_sea:'C-38 710 158 822 429 767 Q540 748',emerald_strait:'C-49 241 217 136 456 209 S843 363',ashen_crossing:'C877 432 859 551 894 636 Q919 696',frostbite_sound:'C-60 213 286 91 487 192 Q611 245',rim_passage:'C685 631 718 559 727 459 Q756 320'};
+ const cap=id=>id.split('_').map(s=>s[0].toUpperCase()+s.slice(1)).join(' ');
+ const routes=geo.routes.map(({id,ports:[a,b]})=>{
+  const [x,y]=ports[a],[xx,yy]=ports[b];
+  return `<path data-lane="${id}" d="M${x} ${y}${bends[id]} ${xx} ${yy}"/>`;
+ });
+ const labels=[['veridia','Veridia',22,54],['north','Frozen Crown',50,11],['east','Emerald Reach',80,47],['south','Ashen Archipelago',54,87]];
+ return `<section class="wrap cartography sea" id="map" aria-label="World map">
+ <div class="chart-bar"><h2>${icon('star')}World map</h2>${mapTools('lanes','Sea routes')}</div>
+ <div class="chart-view" role="region" aria-label="Map of Solvane">
+ <div class="sheet"><img src="${worldArt}" width="1586" height="992" alt="Veridia lies west of the Sundered Sea, the Emerald Reach east, the Frozen Crown north and the Ashen Archipelago south.">
+ <svg viewBox="0 0 1586 992" aria-hidden="true">
+ <g id="paths" stroke="#ffe0a2" stroke-width="3.7" stroke-dasharray="4 10" fill="none" style="display:none">${routes.join('')}</g>
+ <text class="water-name" x="805" y="506" text-anchor="middle">Sundered</text><text class="water-name" x="805" y="540" text-anchor="middle">Sea</text>
+ <g class="ports">${Object.entries(ports).map(([id,[x,y,dx,dy]])=>`<circle cx="${x}" cy="${y}" r="11" stroke="#ffdfa1" stroke-width="3" fill="#061421"/><circle cx="${x}" cy="${y}" r="5" fill="#ffdfa1"/><text x="${x+dx}" y="${y+dy}">${cap(id)}</text>`).join('')}</g></svg>
+ ${labels.map(([id,text,x,y])=>`<a href="#${id}" class="land-name" style="left:${x}%;top:${y}%">${text}</a>`).join('')}</div></div>
+ <div class="chart-key"><span>Choose a continent to explore. Coastlines beyond Veridia are imagined.</span><nav class="chart-nav"><a href="#veridia">Veridia in detail →</a><button id="whole">View painting</button></nav></div>
+ <div class="route-list" hidden>${geo.routes.map(({id,ports:[a,b]})=>`<button data-route="${id}" aria-pressed="false"><b>${cap(id)}</b>${cap(a)} ↔ ${cap(b)}</button>`).join('')}<span class="small">Planned crossings</span></div></section>`;
+}
+function bindWorld(){
+ bindZoom();
+ $('#whole').onclick=()=>plate(worldArt,'Solvane · The four continents');
+ $('#lanes').onclick=()=>{
+  const list=$('.route-list');list.hidden=!list.hidden;
+  $('#paths').style.display=list.hidden?'none':'';
+  $('#lanes').setAttribute('aria-pressed',String(!list.hidden));
+ };
+ const choices=stage.querySelectorAll('[data-route]');
+ for(const b of choices)b.onclick=()=>{
+  const id=b.getAttribute('aria-pressed')==='true'?null:b.dataset.route;
+  choices.forEach(c=>c.setAttribute('aria-pressed',String(c.dataset.route===id)));
+  stage.querySelectorAll('[data-lane]').forEach(p=>p.style.opacity=!id||p.dataset.lane===id?1:.09);
+ };
+}
+function veridia(){
+ current=null;document.title='Veridia · Beyond Veridia';
+ const {regions,bounds:[x,y,x1,y1]}=geo;
+ const line=pts=>'M'+pts.map(q=>q.join(',')).join('L');
+ const marks=regions.map(({label_at:[x,y]},i)=>`<g class="district-pin" data-pin="${i}" transform="translate(${x} ${y})"><title>${regions[i].name}</title><circle r="175" stroke="#f4da9e" stroke-width="16" fill="#071624"/><text class="district" text-anchor="middle" y="71">${pad(i)}</text></g>`);
+ const places=regions.map((r,i)=>r.places.map(({name,at:[x,y],kind})=>{
+  const glyph=kind==='dungeon'?'<path d="M0 -71L65 0L0 71L-65 0Z" fill="#601f12"/>':'<circle r="51" fill="#0b1720"/>';
+  return `<g transform="translate(${x} ${y})" stroke="#fff1ba" stroke-width="17">${glyph}<title>${name}</title></g>`;
+ }).join(''));
+ const starters=['Valenport','Oakhaven','Brambleford','Grom-Vash'];
+ const towns=regions.flatMap(r=>r.places).filter(t=>starters.includes(t.name));
+ stage.innerHTML=`<article class="chart-overview wrap"><a class="return-map" href="#map">← World map</a>
+ <h1>Veridia</h1><p>From the bell towers of Valenport, follow the river inland to the farms of Brambleford. North of the fields, the road climbs into Oakhaven’s pines. The red mesas of Grom-Vash rise far to the east.</p>
+ <section class="cartography"><div class="chart-bar"><h2>Ten regions</h2>${mapTools('roads','Roads')}</div>
+ <div class="chart-view" role="region" aria-label="Veridia, north up"><div class="sheet">
+ <svg viewBox="${x} ${y} ${x1-x} ${y1-y}" aria-label="Veridia’s coastline, settlements, dungeons and regions">
+ <defs><clipPath id="shore"><path d="${line(geo.coast)}Z"/></clipPath>
+ <pattern id="grid" width="1000" height="1000" patternUnits="userSpaceOnUse"><path d="M0 1000V0H1000" stroke="#dfc18d" opacity=".22" stroke-width="8"/></pattern>
+ <pattern id="hachure" width="42" height="42" patternUnits="userSpaceOnUse"><path d="M0 42L42 0" stroke="#161b11" stroke-width="9" opacity=".19"/></pattern></defs>
+ <rect x="${x}" y="${y}" width="100%" height="100%" fill="url(#grid)"/>
+ ${[192,105,42].map(w=>`<path d="${line(geo.coast)}Z" stroke="#57acb9" stroke-width="${w}" opacity=".28"/>`).join('')}
+ <path d="${line(geo.coast)}Z" fill="#8d8356" stroke="#f7d490" stroke-width="26"/>
+ <g clip-path="url(#shore)">
+ ${regions.map(r=>`<path d="${line(r.outline)}Z" fill="${r.colour}" stroke="#262818" stroke-width="8"/>`).join('')}
+ <rect x="${x}" y="${y}" width="100%" height="100%" fill="url(#hachure)"/>
+ <g fill="#154762">${geo.lakes.map(a=>`<path d="${line(a)}Z"/>`).join('')}</g>
+ <path d="${geo.rivers.map(line).join('')}" stroke="#14506d" stroke-width="26"/>
+ <g id="roadways"><path d="${geo.roads.map(line).join('')}" stroke="#2b211b" stroke-width="34"/><path d="${geo.roads.map(line).join('')}" stroke="#ffe0a6" stroke-width="18"/></g></g>
+ <text x="1260" y="2890" class="sea-title" text-anchor="middle">Sundered Sea</text>
+ ${places.join('')}${towns.map(t=>`<text class="place" x="${t.at[0]}" y="${t.at[1]+223}" text-anchor="middle">${t.name}</text>`).join('')}
+ ${marks.join('')}</svg></div></div>
+ <div class="chart-key"><span>● Town or camp &nbsp; ◆ Dungeon &nbsp; · &nbsp; North up &nbsp; · &nbsp; Sea grid 1 km</span><a href="#map">World map ↑</a></div>
+ <div id="region-summary" aria-live="polite">Select a number to see its region and landmarks.</div>
+ <nav class="region-grid" aria-label="Highlight a region">${regions.map((r,i)=>`<button aria-pressed="false" data-region="${i}"><b>${pad(i)} · ${r.name}</b>Levels ${r.levels.join('–')}<br>${r.places.map(p=>p.name).join(' · ')}</button>`).join('')}</nav>
+ <p>The numbers follow Veridia’s regional map. Level ranges and landmarks reflect the world plan. Some sites are still in development.</p>
+ <a class="return-map" href="#map">← Back to the four continents</a></section></article>`;
+ bindZoom();
+ const roads=$('#roads');
+ roads.setAttribute('aria-pressed','true');
+ roads.onclick=()=>{
+  const visible=roads.getAttribute('aria-pressed')!=='true';
+  $('#roadways').style.display=visible?'':'none';
+  roads.setAttribute('aria-pressed',String(visible));
+ };
+ const keys=Array.from(stage.querySelectorAll('[data-region]'));
+ const pins=Array.from(stage.querySelectorAll('[data-pin]'));
+ keys.forEach((key,i)=>{
+  function selectRegion(fromKey){
+   const select=key.getAttribute('aria-pressed')==='false';
+   keys.forEach((item,n)=>{
+    const on=n===i&&select;
+    item.setAttribute('aria-pressed',String(on));
+    pins[n].querySelector('circle').setAttribute('fill',on?'#a23c1c':'#071624');
+    pins[n].querySelector('circle').setAttribute('stroke-width',on?'46':'16');
+   });
+   $('#region-summary').textContent=select?key.innerText.replaceAll('\n','  ·  '):'Select a number to see its region and landmarks.';
+   if(select&&fromKey)pins[i].scrollIntoView({block:'center',inline:'center'});
+  };
+  key.onclick=()=>selectRegion(true);
+  pins[i].onclick=()=>selectRegion(false);
+ });
+}
 function home(){
  current=null;document.title='Beyond Veridia · The Solvane Atlas';
- stage.innerHTML='<section class="hero">'+sky(cover,note)+'<div class="wrap"><div class="eyebrow">A traveler’s atlas &nbsp;·&nbsp; 612 AS</div><h1>Beyond Veridia</h1><p class="blurb">Three voyages across the Sundered Sea, beneath the light of a broken moon.</p></div>'+zoom+'</section><nav aria-label="Journeys" class="journeys wrap">'+books.map((b,i)=>
+ stage.innerHTML='<section class="hero">'+sky(cover,note)+'<div class="wrap"><div class="eyebrow">A traveler’s atlas &nbsp;·&nbsp; 612 AS</div><h1>Beyond Veridia</h1><p class="blurb">Three voyages across the Sundered Sea, beneath the light of a broken moon.</p></div>'+zoom+'</section>'+worldChart()+'<nav aria-label="Journeys" class="journeys wrap">'+books.map((b,i)=>
  '<a class="plate" href="#'+b.id+'"><img src="'+b.art+'" alt="'+b.alt+'"><span class="serial"><b>'+roman[i]+'</b>'+b.dir+'</span><span class="plate-end">'+icon(b.id,'illustration')+'<span class="plate-title">'+b.title+'</span><span class="tease">'+b.line+'</span><span class="read small">Explore '+icon('arrow')+'</span></span></a>').join('')+'</nav>';
+ bindWorld();
  $('.artZoom').onclick=()=>plate(cover,note);
 }
 function chapter(b){
@@ -290,7 +492,8 @@ function chapter(b){
 }
 function route(){
  const [where,num]=location.hash.slice(1).split('/'),book=books.find(b=>b.id===where);
- if(!book)home();else if(book!==current||!num)chapter(book);
+ if(where==='map'){home();$('#map').scrollIntoView();$('#lanes').focus({preventScroll:true});return}
+ if(where==='veridia')veridia();else if(!book)home();else if(book!==current||!num)chapter(book);
  const topic=num&&book&&Number.isInteger(+num)?$('#topic-'+(+num-1)):null;
  if(topic){topic.open=true;topic.scrollIntoView();topic.querySelector('summary').focus({preventScroll:true})}
  else{scrollTo(0,0);const h=$('h1');h.tabIndex=-1;h.focus({preventScroll:true})}

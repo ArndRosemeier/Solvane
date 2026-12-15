@@ -81,6 +81,27 @@ def chapters(linked):
     return journeys
 
 
+def charts():
+    """Only take geography and planned crossings from the game. North is negative Z."""
+    world = json.loads(read(ROOT / "data/world.json"))
+    land = json.loads(read(ROOT / "data/world/veridia/map.json"))
+    regions = [{k: r[k] for k in ("name", "id", "levels", "outline", "label_at", "colour")}
+               for r in land["regions"]]
+    for r in regions:
+        r["places"] = [{k: p[k] for k in ("name", "at", "kind")}
+                       for p in land["places"] if p["region"] == r["id"]
+                       and p["kind"] in ("settlement", "dungeon")]
+    return dict(routes=world["travel"]["galleon"]["routes"], regions=regions,
+                coast=land["coast"], bounds=land["bounds"],
+                roads=[r["line"] for r in land["roads"]],
+                rivers=[r["line"] for r in land["rivers"]],
+                lakes=[r["outline"] for r in land["lakes"]])
+
+
+def script_data(data):
+    return json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("<", r"\u003c")
+
+
 def build(linked=False):
     template = read(HERE / "atlas.html.in")
     for marker, file in [("DISPLAY", "Cinzel-Medium"), ("PROSE", "IMFellEnglish-Regular"),
@@ -89,8 +110,9 @@ def build(linked=False):
     licenses = "\n\n".join(escape(read(path)) for path in sorted(FONT.glob("OFL-*.txt")))
     template = template.replace("@@LICENSES@@", licenses)
     template = template.replace("@@COVER@@", asset(HERE / "cover.webp", linked))
-    data = json.dumps(chapters(linked), ensure_ascii=False, separators=(",", ":")).replace("<", r"\u003c")
-    return template.replace("@@JOURNEYS@@", data)
+    template = template.replace("@@WORLD@@", asset(HERE / "solvane.webp", linked))
+    template = template.replace("@@CHARTS@@", script_data(charts()))
+    return template.replace("@@JOURNEYS@@", script_data(chapters(linked)))
 
 
 if __name__ == "__main__":
