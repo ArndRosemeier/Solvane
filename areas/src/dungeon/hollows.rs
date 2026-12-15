@@ -654,7 +654,7 @@ mod tests {
                 _ => {}
             }
         }
-        assert_eq!(patterns.len(), 8);
+        assert_eq!(patterns.len(), Book::read(&path).unwrap().sites.len());
     }
 
     #[test]

@@ -1121,6 +1121,270 @@
       "serves": "trainer",
       "hall": "arcane",
       "hail": "Not the Spire, {name}, but the lessons are the same and the queue is shorter. Wizards, magicians, enchanters: come when you're ready."
+    },
+    {
+      "id": "rissa_brass",
+      "name": "Rissa Brass",
+      "title": "Salvage Appraiser",
+      "people": "goblin",
+      "body": "f",
+      "town": "cinderwick",
+      "post": "market",
+      "hail": "Sold! Oh, it's you, {name}. How did you get a second [badge]? At level 3, ask about the missing [plates]. Ask about the [auction] at 4, or [passage] anytime.",
+      "faction": "cinderwick_trade_cartels",
+      "topics": {
+        "badge": {
+          "say": "Your badge went for three copper at breakfast. I put it in your hand myself. So why did Boro just stamp it a second time? Ask him by the smithy.",
+          "offer": "one_badge_two_owners",
+          "after": "One stamp for you and one for the crab. Read the [charter] or stand with the [crew]."
+        },
+        "charter": {
+          "say": "File under the Cartel charter. The owner gets salvage rights, the beach hands get a fixed wage. Three meals on a good day or a bad one. Tell Boro 'charter' at the smithy, or hear out the [crew].",
+          "offer": "the_cartels_mark",
+          "after": "Boro has the charter. Ask him about the [beach]."
+        },
+        "crew": {
+          "say": "Sign the night crew's book. Split every find among the hands. On a lean tide, they'll go hungry. Tell Boro 'crew' at the smithy, or read the [charter] again.",
+          "offer": "the_crews_mark",
+          "after": "Your name's in the night book. Ask Boro about the [beach]."
+        },
+        "beach": {
+          "say": "Boro Rivet keeps the tide tables by the smithy. Ask him about the beach and the crabs. Then come see me for [plates]."
+        },
+        "plates": {
+          "say": "We press the ship's brass nameplates into sealing wax before a sale. Rats and bilge oozes got into the seal box. Find two impressions while we can still read them.",
+          "offer": "brass_in_the_bilge",
+          "after": "Those dents in the wax match the plates. Bring Boro's sounding for the [auction]."
+        },
+        "auction": {
+          "say": "The Good Aunt is back on the block. The auctioneer wants to sell her for scrap, but that sounding puts her galley above water at low tide. Ask Boro to read the wax impressions aloud at the smithy.",
+          "offer": "the_price_of_a_kitchen",
+          "after": "The breakfast bell still rings at low tide. Need [passage]?"
+        },
+        "passage": {
+          "say": "Ell Quayside opens a gate to Valenport here at market. Walk through while it shines. Darra Coil at the far market can bring you home. The wizard sells the opening, so friends can follow you."
+        }
+      }
+    },
+    {
+      "id": "boro_rivet",
+      "name": "Boro Rivet",
+      "title": "Inspector of Beach Combs",
+      "people": "goblin",
+      "body": "m",
+      "town": "cinderwick",
+      "post": "smithy:2",
+      "hail": "Mind the steam. Did Rissa send you for the [charter], or are you with the [crew]? I pay for [crabs] and a sounding at the [beach]. Waiting on the [auction]?",
+      "faction": "cinderwick_trade_cartels",
+      "topics": {
+        "charter": {
+          "say": "The Cartel pays on an empty net. Rissa at the market keeps the contract."
+        },
+        "crew": {
+          "say": "The hands take their chances with the tide. Sign up at Rissa's market stall."
+        },
+        "crabs": {
+          "say": "Little shore crabs keep jamming the beach combs. Clear two. Mind the great steaming one. We call her Kettleback, and she's eaten bigger folk than us.",
+          "offer": "teeth_of_the_comb",
+          "after": "One comb back in service. Can you take a sounding at the [beach]?"
+        },
+        "beach": {
+          "say": "A crab has made a home in the diving bell of the Good Aunt. It hauled the bell up to Salvage Beach. Take a sounding there and we'll see how deep the wreck lies.",
+          "offer": "soundings_at_salvage_beach",
+          "after": "The Good Aunt's bell rang four times. Rissa will need that for the [auction]."
+        },
+        "auction": {
+          "say": "No sale until Rissa at the market has the two seals and I've got a sounding from the [beach]."
+        }
+      }
+    },
+    {
+      "id": "ell_quayside",
+      "name": "Ell Quayside",
+      "title": "Passage Wizard",
+      "people": "goblin",
+      "body": "f",
+      "town": "cinderwick",
+      "post": "market",
+      "hail": "Bound for Valenport? Stay close and step through the gate together.",
+      "serves": "way_keeper",
+      "passages": {
+        "yaw_deg": 0,
+        "fares": [
+          {
+            "to": "valenport_way_spire",
+            "copper": 2
+          }
+        ]
+      }
+    },
+    {
+      "id": "darra_coil",
+      "name": "Darra Coil",
+      "title": "Passage Wizard",
+      "people": "goblin",
+      "body": "f",
+      "town": "valenport",
+      "post": "market",
+      "hail": "Bound for Cinderwick? Stay close and step through the gate together.",
+      "serves": "way_keeper",
+      "passages": {
+        "yaw_deg": 180,
+        "fares": [
+          {
+            "to": "cinderwick_way_spire",
+            "copper": 2
+          }
+        ]
+      }
+    },
+    {
+      "id": "old_tav",
+      "name": "Old Tav",
+      "title": "Outfitter",
+      "people": "goblin",
+      "body": "m",
+      "town": "cinderwick",
+      "post": "stall",
+      "hail": "Every pocket checked for crabs. Every boot checked twice.",
+      "trade": "outfitter"
+    },
+    {
+      "id": "mili_tongs",
+      "name": "Mili Tongs",
+      "title": "Smith",
+      "people": "goblin",
+      "body": "f",
+      "town": "cinderwick",
+      "post": "smithy",
+      "hail": "Hammered cold. The work goes quicker when you have eight apprentices.",
+      "trade": "smith"
+    },
+    {
+      "id": "cora_cork",
+      "name": "Cora Cork",
+      "title": "Provisioner",
+      "people": "goblin",
+      "body": "f",
+      "town": "cinderwick",
+      "post": "stall:2",
+      "hail": "Bread keeps for days. Keep it out of the mist.",
+      "trade": "provisioner"
+    },
+    {
+      "id": "nip_scale",
+      "name": "Nip Scale",
+      "title": "Bowyer",
+      "people": "goblin",
+      "body": "m",
+      "town": "cinderwick",
+      "post": "workshop",
+      "hail": "I buy straight timber and sell it bent.",
+      "trade": "bowyer"
+    },
+    {
+      "id": "tally_needle",
+      "name": "Tally Needle",
+      "title": "Dealer in Curios",
+      "people": "goblin",
+      "body": "f",
+      "town": "cinderwick",
+      "post": "stall:3",
+      "hail": "I pay cash. You keep the story.",
+      "trade": "curios"
+    },
+    {
+      "id": "pax_bell",
+      "name": "Pax Bell",
+      "title": "Innkeeper",
+      "people": "goblin",
+      "body": "m",
+      "town": "cinderwick",
+      "post": "inn",
+      "hail": "A warm bunk above the boiler, or a quiet one for the same price.",
+      "serves": "innkeeper"
+    },
+    {
+      "id": "kiri_lowtide",
+      "name": "Kiri Lowtide",
+      "title": "Keeper of Names",
+      "people": "goblin",
+      "body": "f",
+      "town": "cinderwick",
+      "post": "temple",
+      "hail": "Your name goes on a slate. We wash it off when you come home.",
+      "serves": "grave_keeper"
+    },
+    {
+      "id": "vix_seal",
+      "name": "Vix Seal",
+      "title": "Bonded Banker",
+      "people": "goblin",
+      "body": "f",
+      "town": "cinderwick",
+      "post": "hall",
+      "hail": "Three locks and a dry floor. That's my guarantee.",
+      "serves": "banker"
+    },
+    {
+      "id": "grib_wrench",
+      "name": "Grib Wrench",
+      "title": "Hall of Arms",
+      "people": "goblin",
+      "body": "m",
+      "town": "cinderwick",
+      "post": "hall:2",
+      "hail": "Warriors, paladins and monks, plant your feet. Ships move.",
+      "serves": "trainer",
+      "hall": "arms"
+    },
+    {
+      "id": "luma_wick",
+      "name": "Luma Wick",
+      "title": "Hall of Faith",
+      "people": "goblin",
+      "body": "f",
+      "town": "cinderwick",
+      "post": "temple:2",
+      "hail": "The tide brings me shamans, clerics and druids. All learn here.",
+      "serves": "trainer",
+      "hall": "faith"
+    },
+    {
+      "id": "lom_ratline",
+      "name": "Lom Ratline",
+      "title": "Hall of Roads",
+      "people": "goblin",
+      "body": "m",
+      "town": "cinderwick",
+      "post": "inn:2",
+      "hail": "Rogues, bards and rangers. No climbing the rafters until after the lesson.",
+      "serves": "trainer",
+      "hall": "roads"
+    },
+    {
+      "id": "tiz_flux",
+      "name": "Tiz Flux",
+      "title": "Hall of the Arcane",
+      "people": "goblin",
+      "body": "f",
+      "town": "cinderwick",
+      "post": "workshop:2",
+      "hail": "Wizards, magicians and enchanters, please extinguish any stray sparks.",
+      "serves": "trainer",
+      "hall": "arcane"
+    },
+    {
+      "id": "sen_soot",
+      "name": "Sen Soot",
+      "title": "The Dusk Lodge",
+      "people": "goblin",
+      "body": "m",
+      "town": "cinderwick",
+      "post": "house",
+      "hail": "Necromancers and shadowknights pay the same as everyone else.",
+      "serves": "trainer",
+      "hall": "shadow"
     }
   ],
   "quests": [
@@ -2401,6 +2665,201 @@
       "back": "Return to Urda Redclay in the gold cloak at Grom-Vash market.",
       "done": "You brought it back to me? Hah. Clever child. Sit under my awning. The first drink's mine. The next is yours. After that we'll talk about the [long road].",
       "emblem": "letter"
+    },
+    {
+      "id": "one_badge_two_owners",
+      "title": "One Badge, Two Owners",
+      "level": 1,
+      "size": "normal",
+      "giver": "rissa_brass",
+      "requires": {
+        "level": 1
+      },
+      "summary": "Find out who else wears your salvage badge.",
+      "offer": "Your badge went for three copper at breakfast. I put it in your hand myself. So why did Boro just stamp it a second time? Ask him by the smithy.",
+      "steps": [
+        {
+          "kind": "talk",
+          "to": "boro_rivet",
+          "text": "Stay in Cinderwick. Hail Inspector Boro Rivet beside the smithy.",
+          "reply": "A shore crab dragged a boiler past the scale with your badge on it. It paid the weight fee in mussels. If you're partners, I owe you six mussels."
+        }
+      ],
+      "back": "Return to Rissa Brass at Cinderwick market.",
+      "done": "I see. You bought a share in the comb, and the crab bought a share in you. We've got two ways of dividing the catch. Choose the [charter] or the [crew].",
+      "emblem": "letter",
+      "equipment": true
+    },
+    {
+      "id": "the_cartels_mark",
+      "title": "A Wage on an Empty Net",
+      "level": 1,
+      "size": "big",
+      "giver": "rissa_brass",
+      "requires": {
+        "level": 1,
+        "done": [
+          "one_badge_two_owners"
+        ],
+        "choice": "comb_claim"
+      },
+      "summary": "Take the Cartel's fixed wage.",
+      "offer": "File under the Cartel charter. The owner gets salvage rights, the beach hands get a fixed wage. Three meals on a good day or a bad one. Tell Boro 'charter' at the smithy, or hear out the [crew].",
+      "steps": [
+        {
+          "kind": "talk",
+          "to": "boro_rivet",
+          "keyword": "charter",
+          "text": "Find Boro Rivet beside the smithy. Say 'charter'.",
+          "reply": "I'll sign for you. The crab has already made its mark."
+        }
+      ],
+      "back": "Return to Boro Rivet by the smithy in Cinderwick.",
+      "done": "Breakfast is paid for. Now, about those [crabs]. I also need a sounding at the [beach].",
+      "emblem": "letter",
+      "turn_in": "boro_rivet",
+      "faction": "cinderwick_trade_cartels"
+    },
+    {
+      "id": "the_crews_mark",
+      "title": "Eighteen Shares and a Claw",
+      "level": 1,
+      "size": "big",
+      "giver": "rissa_brass",
+      "requires": {
+        "level": 1,
+        "done": [
+          "one_badge_two_owners"
+        ],
+        "choice": "comb_claim"
+      },
+      "summary": "Split the salvage with the night crew.",
+      "offer": "Sign the night crew's book. Split every find among the hands. On a lean tide, they'll go hungry. Tell Boro 'crew' at the smithy, or read the [charter] again.",
+      "steps": [
+        {
+          "kind": "talk",
+          "to": "boro_rivet",
+          "keyword": "crew",
+          "text": "Find Boro Rivet beside the smithy. Say 'crew'.",
+          "reply": "Eighteen hands, and we'll count the claw as half."
+        }
+      ],
+      "back": "Return to Boro Rivet by the smithy in Cinderwick.",
+      "done": "I'll lay out an extra bowl. First, the little [crabs]. Then a sounding at the [beach].",
+      "emblem": "letter",
+      "turn_in": "boro_rivet",
+      "faction": "cinderwick_night_market"
+    },
+    {
+      "id": "teeth_of_the_comb",
+      "title": "Teeth of the Comb",
+      "level": 2,
+      "size": "normal",
+      "giver": "boro_rivet",
+      "requires": {
+        "level": 2,
+        "after_choice": "comb_claim"
+      },
+      "summary": "Free the beach combs from two shore crabs.",
+      "offer": "Little shore crabs keep jamming the beach combs. Clear two. Mind the great steaming one. We call her Kettleback, and she's eaten bigger folk than us.",
+      "steps": [
+        {
+          "kind": "kill",
+          "count": 2,
+          "targets": [
+            "shore_crab"
+          ],
+          "text": "Take either road out of Cinderwick. Hunt two lone shore crabs on the grass just past the houses. Give Kettleback a wide berth."
+        }
+      ],
+      "back": "Return to Boro Rivet by the smithy in Cinderwick.",
+      "done": "The comb's turning again. Hear that fourth knock? That's the Good Aunt's bell. Take a sounding at the [beach].",
+      "emblem": "eye",
+      "faction": "cinderwick_trade_cartels"
+    },
+    {
+      "id": "soundings_at_salvage_beach",
+      "title": "Soundings at Salvage Beach",
+      "level": 3,
+      "size": "big",
+      "giver": "boro_rivet",
+      "requires": {
+        "level": 2,
+        "after_choice": "comb_claim"
+      },
+      "summary": "Read the tide at Salvage Beach.",
+      "offer": "A crab has made a home in the diving bell of the Good Aunt. It hauled the bell up to Salvage Beach. Take a sounding there and we'll see how deep the wreck lies.",
+      "steps": [
+        {
+          "kind": "explore",
+          "place": "salvage_beach",
+          "text": "Take the west road past the Way-Spire. Follow its bend south along the inside of the harbour to Salvage Beach, southwest of Cinderwick."
+        }
+      ],
+      "back": "Return to Boro Rivet by the smithy in Cinderwick.",
+      "done": "Four fathoms? The galley should clear the water at low tide. Take that to Rissa at the market. Ask her about the plates and the [auction].",
+      "emblem": "eye",
+      "faction": "cinderwick_trade_cartels"
+    },
+    {
+      "id": "brass_in_the_bilge",
+      "title": "Brass in the Bilge",
+      "level": 4,
+      "size": "big",
+      "giver": "rissa_brass",
+      "requires": {
+        "level": 3,
+        "after_choice": "comb_claim"
+      },
+      "summary": "Recover two scraps of the vessel's name.",
+      "offer": "We press the ship's brass nameplates into sealing wax before a sale. Rats and bilge oozes got into the seal box. Find two impressions while we can still read them.",
+      "steps": [
+        {
+          "kind": "collect",
+          "targets": [
+            "wharf_rat",
+            "bilge_ooze"
+          ],
+          "item": "Brass Plate Impression",
+          "count": 2,
+          "text": "Loot two Brass Plate Impressions from wharf rats or bilge oozes on either side of Cinderwick. Look off the road among the rocks."
+        }
+      ],
+      "back": "Return to Rissa Brass at Cinderwick market.",
+      "done": "GOOD on one, AUNT on the other. My mother ran a kitchen on that boat. Boro has a job for you at the [beach]. I'll see you at the [auction].",
+      "emblem": "eye",
+      "faction": "cinderwick_night_market"
+    },
+    {
+      "id": "the_price_of_a_kitchen",
+      "title": "The Price of a Kitchen",
+      "level": 5,
+      "size": "big",
+      "giver": "rissa_brass",
+      "requires": {
+        "level": 4,
+        "after_choice": "comb_claim",
+        "done": [
+          "brass_in_the_bilge",
+          "soundings_at_salvage_beach"
+        ]
+      },
+      "summary": "Stop the auction before the kitchen goes for scrap.",
+      "offer": "The Good Aunt is back on the block. The auctioneer wants to sell her for scrap, but that sounding puts her galley above water at low tide. Ask Boro to read the wax impressions aloud at the smithy.",
+      "steps": [
+        {
+          "kind": "talk",
+          "to": "boro_rivet",
+          "keyword": "auction",
+          "text": "Find Boro Rivet beside the smithy. Say 'auction'.",
+          "reply": "The kitchen's still in service! The crew ate there last night. The crab paid for everyone's soup. Take my seal to Rissa."
+        }
+      ],
+      "back": "Return to Rissa Brass at Cinderwick market.",
+      "done": "One vote to sell, eighteen to keep her. And half a vote for more mussels. Try Boiler Sink west of Salvage Beach, or the Lost Assay beyond the east road when you're stronger. For Valenport, ask me about [passage].",
+      "emblem": "letter",
+      "equipment": true,
+      "faction": "cinderwick_trade_cartels"
     }
   ]
 }

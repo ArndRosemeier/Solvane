@@ -142,6 +142,13 @@ impl Grid {
     /// Cells inside rings (even-odd), by scanlines.
     fn fill(&self, rings: &[Vec<P2>]) -> Vec<bool> {
         let mut out = vec![false; self.len()];
+        self.paint(&mut out, rings);
+        out
+    }
+
+    /// Paint one polygon without clearing other land. An island is always
+    /// added to the mainland mask, never an even-odd cut out of it.
+    fn paint(&self, out: &mut [bool], rings: &[Vec<P2>]) {
         let mut xs = Vec::new();
         for j in 0..self.nz {
             let z = self.z0 + j as f32 * self.cell;
@@ -165,7 +172,6 @@ impl Grid {
                 }
             }
         }
-        out
     }
 
     /// Distance in metres from every cell to the nearest `true` cell
@@ -478,6 +484,12 @@ impl Patch {
 /// How far a region's coast character (`coast` recipe, map cliffs) reaches
 /// past its outline, metres (weights exp(-d / this)).
 const COAST_BLEND_M: f32 = 35.0;
+
+/// The regional blend has a long tail. A neighbouring ragged coast's
+/// sub-centimetre contribution must never switch on full-height reefs.
+fn reef_weight(ragged_m: f32) -> f32 {
+    smoothstep(0.01, 1.0, ragged_m)
+}
 /// Land at least this high above the sea meets it in a sheer cliff where its
 /// region has one; half of it or lower, in the gentle shore.
 const CLIFF_LAND_M: f32 = 24.0;
@@ -829,7 +841,10 @@ impl Continent {
                 w[k] /= sum_w[k].max(1e-6);
             }
         }
-        let land = grid.fill(std::slice::from_ref(&map.coast));
+        let mut land = vec![false; grid.len()];
+        for ring in map.shorelines() {
+            grid.paint(&mut land, std::slice::from_ref(ring));
+        }
         let to_land = grid.distance(&land);
         let sea: Vec<bool> = land.iter().map(|l| !l).collect();
         let to_sea = grid.distance(&sea);
@@ -985,10 +1000,15 @@ impl Continent {
             let mut floor = (beach + dc * 0.08).max(-35.0);
             // Ragged coasts: a broken rock shelf at the cliff foot, reefs that
             // break the surface, so the surf foams round them.
-            if dc > -30.0 && self.grid.sample(&self.ragged, x, z) > 0.0 {
+            let reef = if dc > -30.0 {
+                reef_weight(self.grid.sample(&self.ragged, x, z))
+            } else {
+                0.
+            };
+            if reef > 0.0 {
                 let s = self.map.seed ^ 0x5EEF;
                 let n = fbm2(s, x / 9.0, z / 9.0, 2);
-                floor += (n - 0.05).max(0.0) * 3.2 * smoothstep(-30.0, -12.0, dc);
+                floor += (n - 0.05).max(0.0) * 3.2 * smoothstep(-30.0, -12.0, dc) * reef;
             }
             return floor;
         }
@@ -1844,12 +1864,47 @@ impl Continent {
         hollow(relief_seed(self.map.seed, region), s, x, z) * k
     }
 
-    /// Where a region's scrub patches lie, 0..1 (0 for a region without a recipe).
-    pub fn scrub_at(&self, region: usize, x: f32, z: f32) -> f32 {
+    /// One world-space mask at every terrain LOD. Large trailing patches
+    /// survive the coarse distant grid. Finer gaps break up their edges
+    /// near the player. A crag keeps its exposed vertical rock.
+    fn slope_cover(
+        spec: &recipes::SlopeCover, seed: u64, x: f32, z: f32, h: f32, slope: f32,
+    ) -> f32 {
+        if h <= 3. || slope <= 0.25 || slope >= 3.4 || spec.share <= 0. {
+            return 0.;
+        }
+        let m = spec.spread_m.max(18.);
+        let broad = fbm2(seed ^ 0xC101, x / m, z / m, 3);
+        // The narrow layer follows contours instead of stretching up
+        // a wall. Small bare breaks remain even inside a large moss bed.
+        let edge = fbm2(seed ^ 0x6E1D, (x + h) / 23., (z - h * 1.4) / 23., 2);
+        let patch = broad + edge * 0.74 + (spec.share.clamp(0., 1.) - 0.5) * 1.4;
+        let tilt = smoothstep(0.25, 0.55, slope) * (1. - smoothstep(1.25, 3.4, slope));
+        let spray = smoothstep(3., 19., h);
+        let gaps = 0.63 + 0.36 * smoothstep(-0.35, 0.28, edge);
+        spray * gaps * tilt * smoothstep(-0.18, 0.15, patch)
+    }
+
+    /// The existing brush scatter supplies the near silhouette. On steep
+    /// ground only the moss mask can authorise it. Trees are unaffected.
+    pub fn brush_at(&self, region: usize, x: f32, z: f32, h: f32, slope: f32) -> f32 {
         let Some(Some(rc)) = self.recipes.recipes.get(region) else {
-            return 0.0;
+            return 0.;
         };
-        self.scrub_patch(&rc.ground, self.map.seed ^ (region as u64 * 0x9E37), x, z)
+        let seed = self.map.seed ^ (region as u64 * 0x9E37);
+        let brush = rc.scatter.as_ref().map_or(0., |s| s.brush);
+        if brush <= 0. {
+            return 0.;
+        }
+        let plain = if slope <= 0.6 {
+            brush * self.scrub_patch(&rc.ground, seed, x, z)
+        } else {
+            0.
+        };
+        let ledge = rc.ground.slope_cover.as_ref().map_or(0., |spec| {
+            Self::slope_cover(spec, seed, x, z, h, slope) * (brush * 2.).min(1.)
+        });
+        plain.max(ledge)
     }
 
     /// Where bare rock breaks through a region's floor (recipe
@@ -2018,14 +2073,15 @@ impl Continent {
         // Ragged sea-cliffs and stacks: the face within a few metres is cliff
         // all the way down to the water (a coarse paint map far off would
         // otherwise smear the shore or the heath up the face).
-        let sea_face = if self.grid.sample(&self.ragged, x, z) > 0.0 && h < 120.0 {
+        let reef = reef_weight(self.grid.sample(&self.ragged, x, z));
+        let sea_face = if reef > 0.0 && h < 120.0 {
             let e = 6.0;
             let d = |dx: f32, dz: f32| (self.height(x + dx, z + dz) - h).abs() / e;
             smoothstep(
                 0.9,
                 1.6,
                 d(e, 0.0).max(d(-e, 0.0)).max(d(0.0, e)).max(d(0.0, -e)),
-            )
+            ) * reef
         } else {
             0.0
         };
@@ -2100,6 +2156,15 @@ impl Continent {
                     role[recipes::FLOOR] = soft * (1.0 - scrub);
                     role[recipes::BANK] = wet;
                     role[recipes::FIELD] = field;
+                    if let Some(spec) = &g.slope_cover {
+                        // Transfer rock only, before roads, shores and town
+                        // surfaces take their usual priority.
+                        let cover = Self::slope_cover(spec, seed, x, z, h, slope)
+                            * (1. - gate_rock) * (1. - sea_face);
+                        role[recipes::SLOPE_COVER] = (cliff + talus) * cover;
+                        role[recipes::CLIFF] *= 1. - cover;
+                        role[recipes::TALUS] *= 1. - cover;
+                    }
                     for v in role.iter_mut() {
                         *v *= rest * (1.0 - verge);
                     }
@@ -3076,6 +3141,17 @@ fn relieve(
         let t = ((v - (1.0 - c)) / (c * 0.7)).clamp(0.0, 1.0);
         add += s.knoll_m * t * t * (3.0 - 2.0 * t);
     }
+    // Fracture the high rock without shifting the lowland town, road or
+    // beach. Fade in by height and use the same surface for play and art.
+    if let Some([foot, amount, spacing]) = s.crags_m {
+        if h > foot && amount > 0. {
+            let step = spacing.max(1.);
+            let t = smoothstep(foot, foot + amount, h);
+            let broad = fbm2(seed ^ 0xC2A6, x / step, z / step, 4);
+            let cuts = fbm2(seed ^ 0xF107, x * 3.2 / step, z * 2.4 / step, 3);
+            add += t * amount * (broad + 0.31 * (0.25 - cuts.abs()));
+        }
+    }
     let mut out = h + add * k;
     if s.terrace_m > 0.0 {
         let t = out / s.terrace_m;
@@ -3135,6 +3211,44 @@ fn rapid_cut(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn ground_and_brush_share_patchy_rock_cover() {
+        let spec: recipes::SlopeCover = serde_json::from_str(
+            r#"{"mat":{"set":"pine_moss","tile_m":2.5},"spread_m":65,"share":0.5}"#,
+        ).unwrap();
+        let mut samples = 0;
+        for i in 0..96 {
+            let at = |slope| Continent::slope_cover(&spec, 43, i as f32 * 6., 35., 54., slope);
+            assert_eq!(Continent::slope_cover(&spec, 43, i as f32, 35., 2., 0.8), 0.);
+            assert_eq!(at(0.2), 0.);
+            assert_eq!(at(4.), 0.);
+            assert!((0.0..=1.0).contains(&at(0.8)));
+            assert_eq!(at(0.8), at(1.25));
+            samples += usize::from(at(0.8) > 0.5);
+        }
+        assert!((8..89).contains(&samples));
+        let src = include_str!("continent.rs").split("mod tests {").next().unwrap();
+        assert_eq!(src.matches("Self::slope_cover(").count(), 2);
+    }
+
+    #[test]
+    fn crags_keep_the_valley_floor_and_fade_at_the_border() {
+        let s: recipes::ReliefSpec =
+            serde_json::from_str(r#"{"crags_m":[30,45,57]}"#).unwrap();
+        let plain: recipes::ReliefSpec = serde_json::from_str("{}").unwrap();
+        let mut range = 0.0_f32;
+        for i in 0..50 {
+            let at = |spec, k, h| relieve(42, 0, spec, k, h, i as f32 * 4., 7.);
+            assert_eq!(at(&s, 1., 30.), 30.);
+            assert_eq!(at(&s, 0., 95.), 95.);
+            assert_eq!(at(&plain, 1., 95.), 95.);
+            let delta = at(&s, 1., 95.) - 95.;
+            assert!((at(&s, 0.5, 95.) - 95. - delta * 0.5).abs() < 0.0001);
+            range = range.max(delta.abs());
+        }
+        assert!(range > 5.);
+    }
 
     #[test]
     fn rapids_keep_their_grade_and_fixed_levels() {
@@ -3215,6 +3329,45 @@ mod tests {
         let d = g.distance(&m);
         assert!((d[5 * g.nx + 8] - 3.0).abs() < 1e-4);
         assert!((d[9 * g.nx + 8] - 5.0).abs() < 1e-4);
+    }
+
+    #[test]
+    fn reef_relief_and_paint_fade_at_a_sheltered_coast() {
+        let leaked = 75.0 * (-985.0 / COAST_BLEND_M).exp();
+        assert!(leaked > 0.0);
+        assert_eq!(reef_weight(leaked), 0.);
+        assert!((0.4..0.6).contains(&reef_weight(0.5)));
+        assert_eq!(reef_weight(75.), 1.);
+        let src = include_str!("continent.rs").split("mod tests {").next().unwrap();
+        assert_eq!(src.matches("reef_weight(self.grid.sample(").count(), 2);
+    }
+
+    #[test]
+    fn the_coast_mask_includes_islands_and_keeps_the_channel_open() {
+        let map: WorldMap = serde_json::from_str(
+            r##"{
+            "id": "test", "seed": 11, "bounds": [-300,-140,300,140],
+            "frame": {"x":"east","z":"south","sea_level_m":0},
+            "land": {"blend_m":100,"relief_scale_m":200,"relief_octaves":2,
+                     "shore_m":40,"cliff_shore_m":20},
+            "coast": [[-260,-100],[-80,-100],[-80,100],[-260,100]],
+            "islands": [[[80,-80],[240,-80],[240,80],[80,80]]],
+            "regions": [{"id":"r","name":"R","levels":[1,5],"biome":"r",
+                "outline":[[[-300,-140],[300,-140],[300,140],[-300,140]]],
+                "base_m":14,"relief_m":0,"cliffs":false,"colour":"#888888","alpha":true}],
+            "ridges":[], "lakes":[], "roads":[], "maps":[], "rivers":[], "places":[]
+            }"##,
+        )
+        .unwrap();
+        let c = Continent::new(map, None, 10.);
+        for (x, land) in [(-160., true), (0., false), (160., true), (280., false)] {
+            assert_eq!(c.map.on_land([x, 0.]), land);
+            assert_eq!(c.coast_distance(x, 0.) > 0., land);
+            assert_eq!(c.height(x, 0.) > 0., land);
+        }
+        let source = include_str!("continent.rs").split("mod tests {").next().unwrap();
+        assert!(source.contains("map.shorelines()"));
+        assert!(!source.contains("map.coast") && !source.contains("map.islands"));
     }
 
     #[test]

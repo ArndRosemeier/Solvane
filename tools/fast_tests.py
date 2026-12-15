@@ -84,14 +84,31 @@ def alone(exe: str, cwd: str, test: str) -> float:
 def main() -> int:
     subprocess.run([sys.executable, os.path.join(os.path.dirname(__file__), "check_abilities.py")], check=True)
     opt1 = "--opt1" in sys.argv[1:]
+    if "--atlas" in sys.argv[1:]:
+        cmd = ["cargo", "run", "--locked", "-p", "solvane_game", "--example", "atlas"]
+        for c in FAST_BUILD:
+            cmd += ["--config", c]
+        return subprocess.call(cmd)
     bins = build(opt1)
-    if "--keep" in sys.argv[1:] or "--veyn" in sys.argv[1:]:
+    if set(sys.argv[1:]) & {"--keep", "--veyn", "--isle"}:
         # Manual dispatch only. Use the same binaries and package working directories as CI.
         suites = [("solvane_game", "dungeon::keep::"), ("solvane_game", "dungeon::sluice::")]
         if "--veyn" in sys.argv[1:]:
             suites = [("solvane_game", "dungeon::veyn::"), ("solvane_game", "pyre"),
                       ("solvane_game", "every_quest_person_has_a_look_and_a_post_in_their_town"),
                       ("veyn_survey", "veyn_survey"), ("solvane_rules", "format_seven_world")]
+        if "--isle" in sys.argv[1:]:
+            suites = [("solvane_game", "public_passages_clear_the_real_markets"),
+                      ("solvane_game", "cinderwick_working_port_and_concord_approach"),
+                      ("solvane_game", "every_quest_person_has_a_look_and_a_post_in_their_town"),
+                      ("solvane", "recruit_posts_fit_the_real_towns_and_leave_room_for_guards"),
+                      ("hollows", "starter_hollows_are_accessible_on_the_live_land"),
+                      ("continent", "region_recipes_load_and_paint_their_own_sets"),
+                      ("solvane_game", "every_town_on_the_map_plans_with_its_gates_on_its_roads"),
+                      ("solvane_game", "veridia_landmarks_have_solid_roots_and_open_approaches"),
+                      ("world_life", "start_towns_have_dense_low_level_rings"),
+                      ("world_life", "all_rare_hosts_survive_on_the_native_terrain"),
+                      ("world_life", "patrols_never_walk_through_field_walls_or_hedgerows")]
         failed = False
         for binary, suite in suites:
             [(exe, cwd)] = [(exe, cwd) for name, exe, cwd in bins if name.startswith(binary + " (")]

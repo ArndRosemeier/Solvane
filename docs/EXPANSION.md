@@ -2,9 +2,16 @@
 
 ## What an author can use today
 
-The game still starts with the Suncoast patch. This change adds map-owned dungeon
-books, settlement palettes and a paid way to open a portal on the loaded map.
-No new stops have been placed. Ships remain scenery.
+The Outer Isle of the Ashen Archipelago sits south of Veridia on the same
+streamed map. Goblins start at the market in Cinderwick. Ell Quayside and
+Darra Coil offer passage between the Cinderwick and Valenport markets and
+the opposite way-spires. Ships remain scenery. The first stretch of the
+Concord road ends at a closed gate. The spans beyond it show the future route.
+
+Keep towns functional. Give each resident a service, conversation, guard post
+or companion role. Players can count on finding them. Use working machinery,
+weather, surf and lighting to give a port movement. No simulated population,
+background economy or NPC daily schedules are needed.
 
 ### Land
 
@@ -18,6 +25,28 @@ its own world directory. An invalid book, a duplicate dungeon id or a reference
 to an absent place must fail. Veridia still requires its original books and
 uses `data/dungeons/` for authored caves.
 
+A map can include disconnected land. Keep its original coast, append closed
+land outlines under `islands` and grow the bounds without moving the origin.
+Use `WorldMap::landmass` for connectivity and `WorldMap::shorelines` for
+terrain. Group roads on each landmass. Every inhabited island needs a working
+public route to and from the mainland, possibly through other islands.
+`Host::validate_passages` checks the network before play. The manual CI
+selection `isle` checks the actual markets, bridge, starters and hollows.
+Rebake the atlas after a map edit with
+`cargo run --release -p solvane_game --example atlas`. The manual CI selection
+`atlas` can do the same work in the cloud. It checks the tracked atlas first,
+then publishes the regenerated `world-atlas` tiles for two days. Compare the
+result, commit the tiles under `assets/map/veridia/` and rerun the tests.
+
+### Green ledges
+
+Use `ground.slope_cover` for moss under low shrubs. The material in `mat`
+should name an existing set at the same tile pitch. `spread_m` sets the size
+of broad patches and `share` their prevalence. `Continent::slope_cover` feeds
+terrain paint and `Continent::brush_at` on the same coordinates. Keep the
+near scatter ranges intact. Vertical faces and the waterline stay bare.
+The island suite checks the palette with both cave layers included.
+
 ### Streets
 
 In `map.json`, add a reusable palette to `town_palettes`. For example
@@ -29,7 +58,9 @@ In `map.json`, add a reusable palette to `town_palettes`. For example
 Set `"culture":"coastal","palette":"quay"` on a settlement or one of its
 districts. The culture still determines the people and music. Palettes can
 override RGB lists for stones, paints, timbers and washes, probabilities from
-0 to 1 for arcades, balconies and spires, and the pointed and ashlar flags.
+0 to 1 for arcades, balconies and spires, and the pointed, ashlar and copper_roofs flags.
+Set "farmland" to false on a settlement to keep crop fields and farm tracks
+out of its surroundings. The default keeps the farms.
 Town planning and map validation both resolve these through `WorldMap::town_recipe`.
 
 ### Public gates

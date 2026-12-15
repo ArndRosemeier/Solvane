@@ -1661,7 +1661,7 @@ const BRUSH: OpenRule = OpenRule {
     spacing: 4.5,
     density: 0.6,
     scale: [0.35, 0.85],
-    max_slope: 0.6,
+    max_slope: 1.1, // Continent::brush_at admits only planted ledges past 0.6
     clear: 2.5,
     sink: 0.0,
 };
@@ -1867,7 +1867,7 @@ impl Land {
             smoothstep(1.0 - cover, 1.0 - cover + 0.08, v).max((trees * 0.15).min(0.3))
         };
         // A rule's share at a point for the region that holds it there.
-        let share = |rule: &OpenRule, x: f32, z: f32| -> Option<(f32, &str)> {
+        let share = |rule: &OpenRule, x: f32, z: f32, ground: Option<(f32, f32)>| -> Option<(f32, &str)> {
             let region = if matches!(rule.salt, 1..=3) {
                 tree_region(c, x, z)
             } else {
@@ -1936,10 +1936,10 @@ impl Land {
                         }[((x * 5.0 + z * 11.0).abs() as usize) % 4],
                     )
                 }
-                7 => (
-                    recipe.map_or(0.0, |r| r.brush) * c.scrub_at(region, x, z),
-                    shrub,
-                ),
+                7 => {
+                    let (h, slope) = ground.unwrap_or_else(|| (c.height(x, z), c.slope(x, z)));
+                    (c.brush_at(region, x, z, h, slope), shrub)
+                }
                 11 => (
                     recipe.map_or(0.0, |r| r.sprigs) * (0.4 + 0.6 * clump(35.0, 0.6)),
                     sprig_kind(shrub),
@@ -2034,6 +2034,7 @@ impl Land {
                 return false;
             }
             let h = c.height(x, z);
+            let brush_slope = (rule.salt == BRUSH.salt).then(|| c.slope(x, z));
             let reed = rule.salt == REED.salt;
             if reed {
                 // Only in the shallows and on the wet edge of fresh water (no sea).
@@ -2055,7 +2056,7 @@ impl Land {
                 }
             } else if c.water_level(x, z).is_some_and(|l| l > h - 0.3)
                 || h < 1.0
-                || c.slope(x, z) > rule.max_slope
+                || brush_slope.unwrap_or_else(|| c.slope(x, z)) > rule.max_slope
             {
                 return false;
             }
@@ -2065,7 +2066,7 @@ impl Land {
                 return false;
             }
             if rule.salt == BANK.salt {
-                if share(rule, x, z).is_none() {
+                if share(rule, x, z, brush_slope.map(|s| (h, s))).is_none() {
                     return false;
                 }
                 // On the bank: near a river's edge or a lake's shore.
@@ -2123,7 +2124,7 @@ impl Land {
             if self.excavated(x, z) || self.under_deck(x, z) {
                 return false;
             }
-            let Some((amount, _)) = share(rule, x, z) else {
+            let Some((amount, _)) = share(rule, x, z, brush_slope.map(|s| (h, s))) else {
                 return false;
             };
             // Plants crowd a wall's foot, where nothing treads.
@@ -2151,7 +2152,7 @@ impl Land {
                 .only_where(|x, z| allowed(rule, x, z))
                 .places()?;
             for (i, p) in places.into_iter().enumerate() {
-                let Some((_, kind)) = share(rule, p.position.x, p.position.z) else {
+                let Some((_, kind)) = share(rule, p.position.x, p.position.z, None) else {
                     continue;
                 };
                 let Some(model) = self.models.by_kind(kind, i as u64 ^ tile.seed() as u64) else {
@@ -4711,6 +4712,9 @@ mod tests {
     /// shrub a region's recipe names.
     #[test]
     fn ground_cover_is_drawn_only_near() {
+        let src = include_str!("land.rs").split("mod tests {").next().unwrap();
+        assert!(src.contains("c.brush_at("));
+        assert!(!src.contains("slope_cover("));
         let dir =
             std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data/world/veridia/biomes");
         let mut shrubs = vec!["shrub".to_string()];

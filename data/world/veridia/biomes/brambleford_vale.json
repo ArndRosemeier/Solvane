@@ -10,6 +10,7 @@
       "set": "turf",
       "tile_m": 2.5
     },
+    "slope_cover": {"mat": {"set": "clover_meadow", "tile_m": 2.5}, "spread_m": 58, "share": 0.47},
     "scrub_share": 0.3,
     "scrub_m": 26.0,
     "tufts": 0.0,

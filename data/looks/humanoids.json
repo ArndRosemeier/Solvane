@@ -213,6 +213,25 @@
         ]
       }
     },
+    "cinderwick_trade_cartels": {
+      "peoples": {
+        "goblin": 1.0
+      },
+      "women": 0.5,
+      "colours": {
+        "med-tunic": [
+          "#195356",
+          "#22434a"
+        ],
+        "med-mantle": [
+          "#a04d22",
+          "#d68935"
+        ],
+        "med-hose": [
+          "#39342c"
+        ]
+      }
+    },
     "valenport_guard": {
       "peoples": {
         "human": 0.8,
@@ -688,6 +707,33 @@
           "med-hose",
           "med-belt",
           "leather-boots",
+          "med-mantle"
+        ]
+      ]
+    },
+    "cinderwick_town_guard": {
+      "style": "one_hand",
+      "main": "club",
+      "wear": [
+        [
+          "briefs",
+          "med-tunic",
+          "med-jerkin",
+          "med-vambraces",
+          "med-hose",
+          "med-belt",
+          "ankle-boots",
+          "med-mantle",
+          "leather-helmet"
+        ],
+        [
+          "briefs",
+          "med-tunic",
+          "med-jerkin",
+          "med-vambraces",
+          "med-hose",
+          "med-belt",
+          "ankle-boots",
           "med-mantle"
         ]
       ]

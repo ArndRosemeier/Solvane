@@ -291,6 +291,7 @@ impl Host {
     /// Check the operator's list against this map before any town is streamed.
     pub fn validate_passages(&self) -> Result<(), String> {
         let book = self.quests().ok_or("missing quest book")?;
+        let mut crossings = Vec::new();
         for np in &book.file.people {
             if let Some(list) = &np.passages {
                 let gate = self
@@ -300,9 +301,41 @@ impl Host {
                     .and_then(|s| s.gate.as_ref())
                     .ok_or_else(|| format!("no gate for {}", np.id))?;
                 for fare in &list.fares {
-                    self.node(gate.network, &fare.to).map_err(|_| {
+                    let node = self.node(gate.network, &fare.to).map_err(|_| {
                         format!("{} cannot serve {} on this map and network", np.id, fare.to)
                     })?;
+                    if let Some(map) = self.world_map.as_ref().filter(|_| !node.broken) {
+                        let from = map.places.iter().find(|p| p.id == np.town)
+                            .and_then(|p| map.landmass(p.at))
+                            .ok_or_else(|| format!("{} needs a town on land", np.id))?;
+                        let to = map.landmass(node.at)
+                            .ok_or_else(|| format!("{} lands at sea", node.id))?;
+                        crossings.push((from, to));
+                    }
+                }
+            }
+        }
+        // Check both directions separately. Intermediate islands can relay a journey.
+        if let Some(map) = &self.world_map {
+            for reverse in [false, true] {
+                let mut reached = std::collections::BTreeSet::from([0]);
+                loop {
+                    let before = reached.len();
+                    for &(a, b) in &crossings {
+                        let (from, to) = if reverse { (b, a) } else { (a, b) };
+                        if reached.contains(&from) {
+                            reached.insert(to);
+                        }
+                    }
+                    if reached.len() == before {
+                        break;
+                    }
+                }
+                for place in map.places.iter().filter(|p| p.kind == "settlement") {
+                    if !map.landmass(place.at).is_some_and(|id| reached.contains(&id)) {
+                        let direction = if reverse { "from" } else { "to" };
+                        return Err(format!("no public route {direction} the land of {}", place.id));
+                    }
                 }
             }
         }

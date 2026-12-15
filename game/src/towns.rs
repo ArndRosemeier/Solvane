@@ -64,6 +64,21 @@ fn culture(style: &Architecture<'_>) -> Culture {
                 dest.clone_from(src);
             }
         }
+        if let Some(share) = p.copper_roofs {
+            use engine::settlement::town::RoofCover;
+            // Keep the relative mix of the remaining roof materials.
+            c.covers.retain(|(kind, _)| *kind != RoofCover::Copper);
+            let sum = c.covers.iter().map(|(_, weight)| weight).sum::<f64>();
+            if sum > 0. {
+                for (_, weight) in &mut c.covers {
+                    *weight *= (1. - share) / sum;
+                }
+            }
+            c.covers.retain(|(_, weight)| *weight > 0.);
+            if share > 0. || c.covers.is_empty() {
+                c.covers.insert(0, (RoofCover::Copper, if sum > 0. { share } else { 1. }));
+            }
+        }
         c.arcades = p.arcades.unwrap_or(c.arcades);
         c.balconies = p.balconies.unwrap_or(c.balconies);
         c.spires = p.spires.unwrap_or(c.spires);
@@ -176,7 +191,7 @@ pub fn town_site<'a>(map: &WorldMap, place: &Place, height: GroundFn<'a>) -> Opt
         })
         .collect();
     // Fields, meadows and farmsteads round the town, out to its farm edge.
-    site.farmland = true;
+    site.farmland = recipe.farmland;
     site.harbour = place.harbour.as_ref().map(|h| HarbourSite {
         x: h.at[0] as f64,
         z: h.at[1] as f64,
@@ -237,6 +252,7 @@ struct PreparedCover {
 /// streets and fields into the streamed ground ([`MapTowns::paint`]).
 pub struct MapTowns {
     pub(crate) keep: Option<crate::dungeon::keep::Site>,
+    concord: Option<landmarks::Concord>,
     land: Arc<Continent>,
     towns: Vec<MapTown>,
     // Mutate only via MapTowns::new. Most body queries are far from a port.
@@ -277,6 +293,7 @@ impl MapTowns {
             .collect();
         MapTowns {
             keep: crate::dungeon::keep::Site::find(&land),
+            concord: landmarks::Concord::find(&land),
             ports,
             land,
             towns,
@@ -323,6 +340,11 @@ impl MapTowns {
         Some((from, to, g.approach().1))
     }
 
+    /// Atlas segments in world metres. The flag marks the road open to walkers.
+    pub fn concord_road(&self) -> impl Iterator<Item = ([f32; 2], [f32; 2], f32, bool)> {
+        self.concord.into_iter().flat_map(landmarks::Concord::road)
+    }
+
     /// During play only read plans published by the town or tile worker.
     /// Loading a saved position may also be the first visit to the town.
     fn harbour_floor(&self, [x, y, z]: [f32; 3], loading: bool) -> Option<f32> {
@@ -355,6 +377,7 @@ impl MapTowns {
             .and_then(|site| site.stair_floor(feet))
             .or_else(|| self.land.cloister()?.crypt_floor(feet[0],feet[2]))
             .or_else(|| self.pineward.get().and_then(Option::as_ref).and_then(|g| g.floor(feet)))
+            .or_else(|| self.concord.and_then(|span| span.floor(feet)))
             .or_else(|| self.harbour_floor(feet, false))
     }
 
@@ -440,6 +463,7 @@ impl MapTowns {
         if let Some(h) = &art {
             lights.cottage_lamps.extend_from_slice(&h.lamps);
             lights.lanterns.extend_from_slice(&h.lanterns);
+            lights.steam.extend_from_slice(&h.steam);
             lights.doors.extend_from_slice(&h.doors);
         }
         self.towns[k].cover.get_or_init(|| {
@@ -448,7 +472,9 @@ impl MapTowns {
                 solids.extend(h.cover());
             }
             let walk = crate::nav::WalkMap::town(&solids, |x, z| {
-                self.ground_under([x, self.land.height(x, z), z])
+                self.concord
+                    .and_then(|span| span.deck(x, z))
+                    .unwrap_or_else(|| self.ground_under([x, self.land.height(x, z), z]))
             });
             PreparedCover {
                 sight: crate::space::TownCover::new(solids),
@@ -627,6 +653,7 @@ pub struct InsideLights {
     pub fires: Vec<Vec3>,
     pub lanterns: Vec<Vec3>,
     cottage_lamps: Vec<Vec3>,
+    steam: Vec<Vec3>,
     // Collect thresholds on the same worker pass, without planning another interior.
     doors: Vec<DoorSite>,
 }
@@ -1348,6 +1375,16 @@ impl NearTowns {
                 }
             }
             Last::Smoke => {
+                for (i, &tip) in lights.steam.iter().enumerate() {
+                    let steam = ParticleEmitter::smoke(tip, 2.2)
+                        .with_velocity(Vec3::new(0.35, 3.2, 0.45))
+                        .with_color(rgba(242, 231, 211, 172))
+                        .with_secondary_color(rgba(203, 202, 221, 55))
+                        .with_lifetime(4.5)
+                        .with_rate(4.)
+                        .with_seed(i as u32 + 302);
+                    here.emitters.push(world.particles_mut().start(steam)?);
+                }
                 for (k, c) in chimney_tops(plan).into_iter().enumerate() {
                     if k % 3 == 0 {
                         let at = Vec3::new(c[0] as f32, c[1] as f32, c[2] as f32);
