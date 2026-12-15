@@ -123,6 +123,8 @@ pub struct InventoryView {
     pub loot: Option<LootView>,
     /// Who the class overview describes: class, people, level, difficulty.
     pub calling: (String, String, u32, solvane_rules::data::Challenge),
+    /// The home stone in its reserved slot (`None`: none carried).
+    pub home_stone: Option<HomeStoneView>,
 }
 
 /// One attribute on the character sheet: what it is now, what the
@@ -138,6 +140,20 @@ pub struct AttrView {
     /// What ten points give this class at this level ("+34 health").
     pub per_ten: Vec<String>,
 }
+
+/// The home stone's slot: how long it still rests, and its rules.
+#[derive(Clone, Debug, PartialEq)]
+pub struct HomeStoneView {
+    /// Seconds it still rests (0: ready).
+    pub rest_s: f32,
+    /// The full rest after a use and how long its doorway stays open
+    /// (`world.json` bind.home_stone).
+    pub rest_total_s: f32,
+    pub open_s: f32,
+}
+
+/// The game icon of the home stone, relative to the skin folder.
+pub const HOME_STONE_ICON: &str = "icons/items/home_stone.webp";
 
 /// Columns and cell size of a grid of `n` cells that fits `w` × `h`: at
 /// least `min_cols` columns, cells at most `max_cell`, as large as fit. More
@@ -390,6 +406,15 @@ pub fn rune_icon(icon: &str) -> Option<String> {
     }
     icon.strip_prefix(RUNE_ICON)
         .map(|a| format!("icons/augments/{a}.webp"))
+}
+
+/// The icon of a kill trophy (`trophy_<family>_<value>`, `Rules::trophy`): its family's own
+/// picture, `icons/items/trophy_<family>.webp`, so a pelt, a fang and a gear-scrap look apart.
+/// `None` for an id that is not a trophy.
+pub fn trophy_icon(id: &str) -> Option<String> {
+    let (family, value) = id.strip_prefix("trophy_")?.rsplit_once('_')?;
+    let digits = !value.is_empty() && value.bytes().all(|b| b.is_ascii_digit());
+    (!family.is_empty() && digits).then(|| format!("icons/items/trophy_{family}.webp"))
 }
 
 /// Paperdoll indices where `slot` can be worn.
@@ -726,6 +751,14 @@ pub fn inventory(host: &Host, who: PlayerId, looting: Option<UnitId>) -> Option<
             p.kit.level,
             host.fight().difficulty(),
         ),
+        home_stone: inv.has_home_stone().then(|| {
+            let stone = &rules.world.bind.home_stone;
+            HomeStoneView {
+                rest_s: host.home_stone_rest(who),
+                rest_total_s: stone.rest_s,
+                open_s: stone.open_s,
+            }
+        }),
     })
 }
 
@@ -1154,5 +1187,22 @@ mod tests {
         assert!(cols as f32 * cell + (cols - 1) as f32 * 8.0 <= 400.0 + 0.01);
         assert!(rows * cell + (rows - 1.0) * 8.0 <= 600.0 + 0.01);
         assert!(cell > 35.0, "cells stay big enough to click: {cell}");
+    }
+
+    #[test]
+    fn every_mob_family_has_its_own_trophy_icon() {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+        let rules = Rules::load(root.join("../data")).unwrap();
+        let gnoll = trophy_icon("trophy_gnoll_12");
+        assert_eq!(gnoll.as_deref(), Some("icons/items/trophy_gnoll.webp"));
+        let rabbit = trophy_icon("trophy_small_game_3");
+        assert_eq!(rabbit.as_deref(), Some("icons/items/trophy_small_game.webp"));
+        assert_eq!(trophy_icon("trophy_gnoll"), None);
+        assert_eq!(trophy_icon("sword_1h"), None);
+        for family in rules.loot.mob_families.keys() {
+            let icon = trophy_icon(&rules.trophy(family, 7).id).unwrap();
+            let path = root.join("ui").join(&icon);
+            assert!(path.exists(), "family `{family}`: no icon {icon}");
+        }
     }
 }

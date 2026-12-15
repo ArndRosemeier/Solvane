@@ -2,11 +2,23 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.477 (2026-12-15)
+## 0.480 (2026-12-15)
 
 - Climbing can slip. Every class now has a fixed Climbing skill (rogues and monks best, rangers and bards good, plate wearers and casters poor), and a little Dexterity and climbing gear add to it. Each metre on a wall carries a small chance to lose your grip: about 4% over a 10 m wall for a rogue, about 30% for a paladin, and never zero for anyone. A slip drops you from where you were, with the usual fall damage, and you cannot grab the wall again on the way down.
 - Climbing gear drops: gloves, boots and belts can roll "of the Crag" (Climbing % and Dexterity), and gloves and boots "Sure-Grip" (Dexterity and Climbing %).
 - The inventory's character sheet shows Strength, Dexterity and Resonance large in their own row, with what gear adds. Hover one to see what 10 more points would give your class. The sheet and the class overview also list your Climbing skill.
+
+## 0.479 (2026-12-15)
+
+- Every character now carries a home stone in its own slot beside the bags. It cannot be moved, sold or destroyed. Click it to open a doorway in front of you to your bind point for 3 minutes, walkable both ways, also for friends. The stone then rests 30 minutes, even while you are away. Characters made before it get theirs when they next load.
+
+## 0.478 (2026-12-15)
+
+- Trophies from kills no longer all share one picture. Every creature family has its own icon now: a rolled pelt from wolves and rats, a bear pelt, a gnoll fang, crossed boar tusks, a bone shard, a vial of ectoplasm, a clockwork gear, spider silk on a spindle, a griffin feather and so on (37 in all), in the inventory and at traders.
+
+## 0.477 (2026-12-15)
+
+- At a merchant, double-click a ware to buy it, or a thing in your bags to sell it. Right-click still does the same, and a single click still picks it for the deal button. Engine 0.347 gives every skinned widget a double click.
 
 ## 0.476 (2026-12-15)
 

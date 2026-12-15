@@ -20,6 +20,15 @@ to check it, and what is still open. The numbers (budgets, rarities, loot tables
   (`rules/src/quests.rs`: `Step::quest_thing`): they drop while a player is on the collect step
   that takes them, no vendor buys them (`Refusal::QuestThing`), and they leave the bags when the
   quest is handed in or given up (`ItemOp::Give`).
+- **Home stone** (Arnd 2026-12-15): every character carries one in its own slot at the end of the
+  bag row (`Inventory::has_home_stone`). It is no `Loc`, so no `ItemOp` moves, sells, banks, gives
+  or destroys it; a character saved before it gets one when it joins (`Host::give_home_stone`,
+  event `HomeStoneGiven`). A click sends `Intent::HomeStone`: the host opens a `Ley` doorway from
+  in front of the player to their bind point (`Host::use_home_stone`, `host_portal.rs`) for
+  `world.json` bind.home_stone `open_s`, walkable both ways, then the stone rests `rest_s`
+  (`Kit::home_stone_ready_s` in host time; saves keep `home_stone_rest_s`, which runs on in real
+  time from `saved_at`). Refused out of reach of firm ground, in a fight or cast, dead, resting or
+  within `here_m` of the bind point (`HomeStoneRefused` with the reason).
 - **Bags:** four bag slots (`economy.json` → `inventory.bag_slots`) under the 16-cell satchel.
   A bag worn in a slot adds its cells (`inventory.bag_sizes`: the vendor's plain bag 8, then 10,
   12, 14, 16 by rarity). The contents belong to the slot, so a bag comes off only when empty

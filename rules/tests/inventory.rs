@@ -577,3 +577,20 @@ fn a_new_bag_goes_on_the_back_and_its_things_survive_a_save() {
         .get(Loc::Pack(0))
         .is_some_and(|s| matches!(s.thing, Thing::Bag(_))));
 }
+
+#[test]
+fn every_character_carries_a_home_stone_and_old_saves_get_theirs() {
+    let r = rules();
+    let mut inv = Inventory::new_character(r, owner("warrior", 1), 0, 3).unwrap();
+    assert!(inv.has_home_stone(), "a new character has one");
+    assert!(!inv.grant_home_stone(), "a second one is never given");
+    // An inventory saved before the stone existed has none until it loads.
+    let mut json = serde_json::to_value(&inv).unwrap();
+    json.as_object_mut().unwrap().remove("home_stone");
+    let mut old: Inventory = serde_json::from_value(json).unwrap();
+    assert!(!old.has_home_stone());
+    assert!(old.grant_home_stone());
+    let back: Inventory = serde_json::from_str(&serde_json::to_string(&old).unwrap()).unwrap();
+    assert!(back.has_home_stone(), "and keeps it through the next save");
+    assert!(inv.to_save().has_home_stone());
+}
