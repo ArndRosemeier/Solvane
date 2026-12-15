@@ -98,7 +98,7 @@ pub(super) fn port(
     saffron: bool,
 ) -> EngineResult<()> {
     shore::build(id, plan, land, art)?;
-    street::build(plan, art, saffron)?;
+    street::build(plan, land, art, saffron)?;
     ships::build(id, plan, land, art)
 }
 

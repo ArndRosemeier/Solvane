@@ -5,6 +5,7 @@ use engine::prelude::*;
 use engine::settlement::building::{house_shape, WallSide};
 use engine::settlement::town::{dist_to_line, BuildingKind, TownPlan};
 
+mod market;
 mod shutters;
 
 const FRONTAGES: usize = 40;
@@ -18,7 +19,7 @@ struct Street {
     amber: Mesh,
 }
 
-pub(super) fn build(plan: &TownPlan, art: &mut Art, saffron: bool) -> EngineResult<()> {
+pub(super) fn build(plan: &TownPlan, land: &solvane_areas::continent::Continent, art: &mut Art, saffron: bool) -> EngineResult<()> {
     let way = plan.harbour_way();
     let [cx, cz] = plan.centre;
     let distance = |x: f64, z: f64| {
@@ -29,6 +30,10 @@ pub(super) fn build(plan: &TownPlan, art: &mut Art, saffron: bool) -> EngineResu
         saffron,
         ..Street::default()
     };
+    let mut market = market::Garden::new();
+    if saffron {
+        s.stalls(plan, land)?;
+    }
     let mut fronts = Vec::new();
     for b in &plan.buildings {
         if !matches!(
@@ -55,6 +60,9 @@ pub(super) fn build(plan: &TownPlan, art: &mut Art, saffron: bool) -> EngineResu
             (b.floor_y + g.y0) as f32,
             (b.cz - cz) as f32,
         );
+        if saffron && distance(b.cx, b.cz) < 44. && !b.style.arcade {
+            market.train(&mut s, b, &shape.storeys, origin, u, v)?;
+        }
         // Rig the high sun shades to the upper wall plates of the market.
         // Leave the entire street open below, including each shop's own awning.
         if saffron && distance(b.cx, b.cz) < 36. && shape.hoist.is_none() && shape.balcony.is_none()
@@ -262,6 +270,7 @@ pub(super) fn build(plan: &TownPlan, art: &mut Art, saffron: bool) -> EngineResu
         s.canvas.face_count()
     );
     let at = Place::new(cx as f32, 0., cz as f32);
+    market.publish(art, at)?;
     if s.stone.face_count() > 0 {
         s.stone
             .set_surface_material(SurfaceMaterial::STONE.with_variation(48., 5.));
@@ -352,6 +361,34 @@ impl Street {
     fn freight(&mut self, f: Mat4, seed: usize) -> EngineResult<f32> {
         use crate::land::add_cylinder;
         let strap = rgb(89, 54, 38);
+        if seed % 6 == 5 {
+            // Canvas bolts on a slatted pallet, bound to stop them rolling.
+            // Use the same admitted cargo footprint and report the full stack.
+            for x in [-0.39, 0., 0.39] {
+                add_box(&mut self.oak, &offset(f, x, 0., 0.), Vec3::new(0.18, 0.105, 1.), strap)?;
+            }
+            for z in [-0.39, -0.13, 0.13, 0.39] {
+                add_box(&mut self.oak, &offset(f, 0., 0.105, z), Vec3::new(1.03, 0.068, 0.24), rgb(215, 164, 112))?;
+            }
+            let axis = f.transform_vector3(Vec3::Z);
+            let dyes = [rgb(185, 68, 34), rgb(230, 171, 83), rgb(41, 126, 128)];
+            for row in 0..3 {
+                for j in 0..(3-row) {
+                    let x = (j as f32 + 0.5 * row as f32 - 1.) * 0.33;
+                    let p = f.transform_point3(Vec3::new(x, 0.299 + row as f32 * 0.286, 0.));
+                    let dye = dyes[(seed / 3 + j + row) % dyes.len()];
+                    for (r, len, z, c) in [
+                        (0.162, 0.91, 0., dye),
+                        (0.045, 0.96, 0., strap),
+                        (0.167, 0.045, -0.31, gold()),
+                        (0.167, 0.045, 0.31, gold()),
+                    ] {
+                        self.canvas.append_translated(&Mesh::cylinder(p + axis*z, axis, r, len, 10, c)?, Vec3::ZERO)?;
+                    }
+                }
+            }
+            return Ok(1.04);
+        }
         if seed % 3 == 0 {
             for (y, rise, w) in [(0., 1.28, 0.87), (0.14, 1.0, 0.94), (0.33, 0.62, 1.01)] {
                 add_cylinder(
@@ -833,7 +870,7 @@ mod tests {
 
     #[test]
     fn freight_matches_the_solid_and_stays_below_the_lamps() {
-        for seed in 0..3 {
+        for seed in 0..6 {
             let mut s = Street {
                 saffron: true,
                 ..Street::default()
