@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.476 (2026-12-15)
+
+- The map's peril wash no longer paints a dangerous ring round the start towns. The roaming boss that walks each town's starter ring now and then (Ashmane at Oakhaven) is left out of it, like other rare foes, so the ring of level 1 to 5 mobs reads as easy for a higher-level hero.
+
 ## 0.475 (2026-12-15)
 
 - Bridge decks no longer flicker against the road at their ends, and no grass or pebbles poke up through them. The ground under every bridge deck now lies half a metre below it, easing up to meet the road at the bridge's lip.
