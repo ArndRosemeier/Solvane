@@ -42,7 +42,8 @@ impl VeilCheck {
     ) -> Vec<Intent> {
         let veils = || body.is_some_and(|b| world.body_fx().veils(b));
         let buff = || {
-            view::combat(host, who).is_some_and(|v| v.buffs.iter().any(|b| b.status == "invisibility"))
+            view::combat(host, who)
+                .is_some_and(|v| v.buffs.iter().any(|b| b.status == "invisibility"))
         };
         let unit = host.player(who).map(|p| p.unit);
         match self.step {
