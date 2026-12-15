@@ -62,6 +62,22 @@ impl Garden {
             let y = (floor.y0 - floors[0].y0) as f32;
             let h = (floor.y1 - floor.y0) as f32;
             let left = origin + u * w.a0 as f32 + v * w.b0 as f32 + Vec3::Y * y;
+            if i == 0 && b.style.awning.is_none() && h > 2.65 {
+                if let Some(door) = w.opens.iter().find(|o| o.door) {
+                    let a = door.s0 as f32;
+                    let b1 = door.s1 as f32;
+                    let clear = a > 0.74
+                        && b1 + 0.74 < width
+                        && w.opens
+                            .iter()
+                            .filter(|o| !o.door)
+                            .all(|o| o.s1 as f32 <= a - 0.74 || o.s0 as f32 >= b1 + 0.74);
+                    if clear {
+                        let top = left + u * ((a + b1) * 0.5) + Vec3::Y * door.t1 as f32;
+                        s.lintel(Mat4::from_translation(top) * rot, (b1 - a) * 0.5, b.seed)?;
+                    }
+                }
+            }
             let ends = cheeks(width, w.opens.iter().map(|o| (o.s0 as f32, o.s1 as f32)));
             for (end, (a, bound)) in ends.into_iter().enumerate() {
                 let span = bound - a;
@@ -132,7 +148,7 @@ impl Garden {
                 self.strips += 1;
             }
             // Trailing baskets between the upper windows soften long shop rows.
-            if i == 0 || i > 2 || self.strips >= 110 {
+            if (i == 0 && b.floor_y - b.ground_y < 1.15) || i > 2 || self.strips >= 110 {
                 continue;
             }
             for (j, o) in w.opens.iter().enumerate() {
@@ -209,18 +225,204 @@ impl Street {
                 .unwrap_or_else(|| land.height(x as f32, z as f32) as f64)
         };
         for f in &plan.fixtures {
-            let fish = match f.kind {
-                FixtureKind::Stall => false,
-                FixtureKind::Fishstall => true,
-                _ => continue,
-            };
+            if !matches!(
+                f.kind,
+                FixtureKind::Well | FixtureKind::Stall | FixtureKind::Fishstall
+            ) {
+                continue;
+            }
             let at = Vec3::new(
                 (f.x - plan.centre[0]) as f32,
                 seated(f, &height),
                 (f.z - plan.centre[1]) as f32,
             );
             let frame = Mat4::from_translation(at) * Mat4::from_rotation_y(-f.yaw as f32);
-            self.fit_counter(frame, fish, f.id)?;
+            if f.kind == FixtureKind::Well {
+                self.well(frame)?;
+            } else {
+                self.fit_counter(frame, f.kind == FixtureKind::Fishstall, f.id)?;
+            }
+        }
+        Ok(())
+    }
+
+    // The traders use a bracket above the lintel. Backboards, hooks and
+    // hanging pots are outboard of the jambs. Nothing crosses the threshold.
+    fn lintel(&mut self, f: Mat4, half: f32, seed: u32) -> EngineResult<()> {
+        let oak = rgb(213, 160, 103);
+        let brass = rgb(228, 167, 74);
+        let dye = [rgb(43, 117, 106), rgb(141, 48, 29), rgb(52, 89, 120)][seed as usize % 3];
+        let at = |x, y, z| f.transform_point3(Vec3::new(x, y, z));
+        let span = half + 0.62;
+        add_box(
+            &mut self.oak,
+            &offset(f, 0., 0.06, 0.12),
+            Vec3::new(2. * span, 0.18, 0.31),
+            oak,
+        )?;
+        for side in [-1., 1.] {
+            let x = (half + 0.37) * side;
+            add_box(
+                &mut self.oak,
+                &offset(f, x, -1.34, 0.08),
+                Vec3::new(0.16, 1.56, 0.19),
+                oak,
+            )?;
+            beam(
+                &mut self.oak,
+                at(x, -0.36, 0.12),
+                at(x, 0.13, 0.6),
+                0.081,
+                oak,
+            )?;
+            add_box(
+                &mut self.canvas,
+                &offset(f, x, 0.09, 0.36),
+                Vec3::new(0.115, 0.11, 0.78),
+                brass,
+            )?;
+            let pot = offset(f, x, -0.92, 0.54);
+            for dz in [-0.16, 0.16] {
+                beam(
+                    &mut self.canvas,
+                    at(x, 0.15, 0.54),
+                    at(x, -0.68, 0.54 + dz),
+                    0.023,
+                    brass,
+                )?;
+            }
+            for (y, rise, w, c) in [
+                (0., 0.14, 0.24, dye),
+                (0.14, 0.16, 0.36, dye),
+                (0.27, 0.055, 0.4, brass),
+            ] {
+                crate::land::add_cylinder(
+                    &mut self.canvas,
+                    &offset(pot, 0., y, 0.),
+                    Vec3::new(w, rise, w),
+                    c,
+                )?;
+            }
+            let p = at(x, -0.58, 0.54);
+            for k in -2..=2 {
+                let t = k as f32 * 0.63;
+                let tip = p + f.transform_vector3(Vec3::new(0.22 * t.sin(), 0.28 * t.cos(), 0.09));
+                beam(
+                    &mut self.canvas,
+                    p - Vec3::Y * 0.08,
+                    tip,
+                    0.054,
+                    rgb(104, 136, 51),
+                )?;
+            }
+            // Only the central tendrils trail over the pot.
+            blossom(
+                &mut self.canvas,
+                offset(pot, 0., 0.35, 0.13) * Mat4::from_scale(Vec3::new(0.54, 0.83, 1.)),
+                0.74,
+                seed,
+            )?;
+        }
+        let board = offset(f, 0., 0.16, 0.31);
+        self.canvas.append_translated(
+            &Mesh::cylinder(
+                at(0., 0.16, 0.28),
+                f.transform_vector3(Vec3::Z),
+                0.285,
+                0.09,
+                16,
+                dye,
+            )?,
+            Vec3::ZERO,
+        )?;
+        super::compass(&mut self.canvas, &offset(board, 0., 0., 0.018), 0.26)
+    }
+
+    fn well(&mut self, f: Mat4) -> EngineResult<()> {
+        let at = |x, y, z| f.transform_point3(Vec3::new(x, y, z));
+        let bronze = rgb(205, 119, 51);
+        let gold = rgb(239, 177, 73);
+        let patina = rgb(53, 134, 116);
+        let rope = rgb(204, 167, 116);
+        // The beam and bucket belong to the well fixture. Give it a wound
+        // drum, a line reaching the bucket, braces and a copper ridge.
+        beam(
+            &mut self.canvas,
+            at(0., 1.4, 0.),
+            at(0., 1.65, 0.),
+            0.04,
+            rope,
+        )?;
+        let axis = f.transform_vector3(Vec3::Z);
+        for k in -4_i32..=4 {
+            let p = at(0., 1.65, k as f32 * 0.049);
+            self.canvas.append_translated(
+                &Mesh::cylinder(
+                    p,
+                    axis,
+                    if k.abs() == 4 { 0.146 } else { 0.107 },
+                    0.046,
+                    10,
+                    if k.abs() == 4 { bronze } else { rope },
+                )?,
+                Vec3::ZERO,
+            )?;
+        }
+        beam(
+            &mut self.canvas,
+            at(0., 2.61, -1.),
+            at(0., 2.61, 1.),
+            0.087,
+            bronze,
+        )?;
+        for side in [-1., 1.] {
+            let z = side * 0.72;
+            for x in [-0.65, 0.65] {
+                beam(
+                    &mut self.oak,
+                    at(0., 1.73, z),
+                    at(x * 0.84, 2.2, z),
+                    0.072,
+                    rope,
+                )?;
+                beam(
+                    &mut self.canvas,
+                    at(x, 2.15, side * 0.95),
+                    at(0., 2.6, side * 0.95),
+                    0.063,
+                    bronze,
+                )?;
+            }
+            for y in [0.81, 1.49, 1.81, 2.08] {
+                add_box(
+                    &mut self.canvas,
+                    &offset(f, 0., y, z),
+                    Vec3::new(0.19, 0.054, 0.19),
+                    gold,
+                )?;
+            }
+            let eave = side * 0.65;
+            beam(
+                &mut self.canvas,
+                at(eave, 2.15, -0.95),
+                at(eave, 2.15, 0.95),
+                0.088,
+                patina,
+            )?;
+            for k in 0..5 {
+                let z = -0.95 + k as f32 * 0.38;
+                let tip = Vec3::new(eave, 1.89 + 0.07 * (k % 2) as f32, z + 0.19);
+                self.cloth(
+                    f,
+                    [
+                        Vec3::new(eave, 2.16, z),
+                        Vec3::new(eave, 2.16, z + 0.38),
+                        tip + Vec3::Z * 0.045,
+                        tip - Vec3::Z * 0.045,
+                    ],
+                    if k % 2 == 0 { patina } else { gold },
+                )?;
+            }
         }
         Ok(())
     }
@@ -244,6 +446,36 @@ impl Street {
         let dark = rgb(70, 46, 34);
         let at = |x, y, z| f.transform_point3(Vec3::new(x, y, z));
         let side = if id % 2 == 0 { -1. } else { 1. };
+        // The tall end pole marks the counter above the crowd. The tilted
+        // split tail attaches to a crossbar at the back of the canopy.
+        let z = side * end;
+        let pole = h + 1.23;
+        beam(
+            &mut self.oak,
+            at(rear, h + 0.12, z),
+            at(rear, pole, z),
+            0.065,
+            oak,
+        )?;
+        beam(
+            &mut self.canvas,
+            at(rear - 0.05, pole - 0.11, z),
+            at(rear + 0.62, pole - 0.11, z),
+            0.047,
+            edge,
+        )?;
+        let p =
+            |x: f32, y: f32| Vec3::new(rear + x, pole - y, z + 0.049 * (x * 13. + y * 4.).sin());
+        for i in 0..6 {
+            let a = 0.045 + 0.09 * i as f32;
+            let b = a + 0.09;
+            let tip = |x: f32| p(x, 0.65 + 0.62 * (x - 0.315).abs());
+            self.cloth(
+                f,
+                [p(a, 0.11), p(b, 0.11), tip(b), tip(a)],
+                if i == 0 || i == 5 { edge } else { dye },
+            )?;
+        }
         // Uneven slats, two worn brass bands and a small woven apron.
         for j in 0..12 {
             let z = j as f32 * 0.195 - 1.0725;
@@ -414,11 +646,22 @@ mod tests {
                 s.fit_counter(Mat4::IDENTITY, fish, id).unwrap();
                 for mesh in [&s.canvas, &s.oak, &s.amber] {
                     let (lo, hi) = mesh.bounds().unwrap();
-                    assert!(lo.y >= 0. && hi.y <= 2.25 && hi.x <= 0.6 && lo.x >= -1.65);
+                    assert!(lo.y >= 0. && hi.y <= 3.25 && hi.x <= 0.6 && lo.x >= -1.65);
                     assert!(lo.z >= -1.39 && hi.z <= 1.39);
                     assert!(mesh.face_count() < 450);
                 }
             }
+        }
+    }
+
+    #[test]
+    fn well_trimmings_stay_inside_the_gable_and_above_the_rim() {
+        let mut s = Street::default();
+        s.well(Mat4::IDENTITY).unwrap();
+        for m in [&s.canvas, &s.oak] {
+            let (lo, hi) = m.bounds().unwrap();
+            assert!(lo.x >= -0.72 && hi.x <= 0.72 && lo.z >= -1.06 && hi.z <= 1.06);
+            assert!(lo.y > 0.75 && hi.y < 2.7);
         }
     }
 
