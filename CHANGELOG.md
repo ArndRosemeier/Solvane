@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.433 (2026-12-15)
+
+- The magician’s fire elemental lashes out with a curling whip of flame. Air winds up and sends a spinning gust and lightning down one arm. Water draws back, rises and crashes forward in a single wave. Each strike reaches full extension on the combat hit. The summons now move smoothly between host ticks and their spray, sparks and dust scale with the caster as the pet grows.
+
 ## 0.432 (2026-12-15)
 
 - The augment book (K) shows its close button (X, top right) again: it was drawn under the full-screen backdrop and hidden. Escape still closes it too.

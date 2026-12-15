@@ -24,6 +24,8 @@ struct PetBody {
     figure: Option<(String, ElementBody)>,
     /// Seconds since its strike began, while one plays (element bodies).
     strike_age: Option<f32>,
+    /// Advance the swirl on render frames between the host's 20 Hz ticks.
+    figure_time: f32,
     /// Grows with the caster's level (`summons.json` `size`).
     size: f32,
     /// Its height at that size (labels, numbers).
@@ -183,6 +185,7 @@ impl Pets {
                         fx: Default::default(),
                         figure: figure.map(|f| (f, ElementBody::default())),
                         strike_age: None,
+                        figure_time: 0.,
                         size,
                         height_m,
                         label,
@@ -236,6 +239,7 @@ impl Pets {
         }
         for (&id, b) in &mut self.0 {
             if let Some((figure, body)) = &mut b.figure {
+                b.figure_time += dt;
                 let strike_s = b.strike_age.map(|age| age + dt);
                 b.strike_age = strike_s.filter(|&age| age < b.hit_s * 2.2);
                 body.update(
@@ -248,7 +252,7 @@ impl Pets {
                         alive: b.fading.is_none(),
                         strike_s: b.strike_age,
                         hit_s: b.hit_s,
-                        time: host.time_s(),
+                        time: b.figure_time,
                         dt,
                         seed: id as u32,
                     },
