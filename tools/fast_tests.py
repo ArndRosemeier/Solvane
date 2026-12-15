@@ -107,7 +107,8 @@ def main() -> int:
                       ("solvane_game", "every_town_on_the_map_plans_with_its_gates_on_its_roads"),
                       ("solvane_game", "veridia_landmarks_have_solid_roots_and_open_approaches"),
                       ("world_life", "start_towns_have_dense_low_level_rings"),
-                      ("world_life", "all_rare_hosts_survive_on_the_native_terrain")]
+                      ("world_life", "all_rare_hosts_survive_on_the_native_terrain"),
+                      ("world_life", "patrols_never_walk_through_field_walls_or_hedgerows")]
         failed = False
         for binary, suite in suites:
             [(exe, cwd)] = [(exe, cwd) for name, exe, cwd in bins if name.startswith(binary + " (")]

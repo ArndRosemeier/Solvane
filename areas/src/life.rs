@@ -1403,7 +1403,8 @@ fn plant_starter_rings(
 /// A circuit round a start town at about `mid` m from its middle: sixteen
 /// points a step apart, each moved in or out to walkable ground, joined by
 /// legs a walker can take, back to the first where it can (round a mesa
-/// the cliffs leave an arc, walked there and back). `None` if what can be
+/// the cliffs leave an arc, walked there and back). Try finer steps round
+/// fields when no coarse route works. `None` if what can be
 /// joined is under 400 m long.
 fn ring_circuit(
     continent: &Continent,
@@ -1450,12 +1451,57 @@ fn ring_circuit(
         }
         pts
     };
-    let pts = (0..16)
+    // Prefer existing routes, but discard short arcs before ranking by points.
+    let length = |pts: &[P2]| pts.windows(2).map(|w| dist(w[0], w[1])).sum::<f32>();
+    (0..16)
         .map(chain)
+        .filter(|p| length(p) >= ROAM_M)
         .max_by_key(|p| p.len())
-        .unwrap_or_default();
-    let length: f32 = pts.windows(2).map(|w| dist(w[0], w[1])).sum();
-    (length >= 400.0).then_some(pts)
+        .or_else(|| field_arc(place.at, mid, start, walkable, leg_ok))
+}
+
+const ROAM_M: f32 = 400.0;
+
+/// The coarse bearings can be over 170 m apart at a capital. A single
+/// field wall can veto every chord. Only then try short legs, retaining a
+/// way to each radius so a dead end inside a field cannot hide a way round.
+/// The same walk and leg checks apply. The walker retraces an open arc.
+fn field_arc(
+    centre: P2,
+    mid: f32,
+    start: f32,
+    walkable: impl Fn(P2) -> bool,
+    leg_ok: impl Fn(P2, P2) -> bool,
+) -> Option<Vec<P2>> {
+    const STEPS: usize = 192;
+    const LANES: usize = 29; // -150 to +200 m at 12.5 m intervals
+    let mut prev = vec![Vec::<P2>::new(); LANES];
+    // Two turns cover any arc straddling the starting bearing.
+    for i in 0..2 * STEPS {
+        let a = start + (i % STEPS) as f32 * std::f32::consts::TAU / STEPS as f32;
+        let (x, z) = a.sin_cos();
+        let mut next = vec![Vec::new(); LANES];
+        for (j, path) in next.iter_mut().enumerate() {
+            let r = mid - 150.0 + j as f32 * 12.5;
+            let p = [centre[0] + r * x, centre[1] + r * z];
+            if r <= 0.0 || !walkable(p) {
+                continue;
+            }
+            // Prefer a level radius on ties, then allow one step in or out.
+            for k in [j, j.wrapping_sub(1), j + 1] {
+                let Some(candidate) = prev.get(k) else { continue };
+                if candidate.len() > path.len() && leg_ok(candidate[candidate.len() - 1], p) {
+                    path.clone_from(candidate);
+                }
+            }
+            path.push(p);
+            if dist(path[0], p) >= ROAM_M {
+                return Some(std::mem::take(path));
+            }
+        }
+        prev = next;
+    }
+    None
 }
 
 /// The ground round a town that a walker reaches on foot from the roads
@@ -2144,7 +2190,7 @@ fn round(
 
 #[cfg(test)]
 mod tests {
-    use super::{CampRecipe, Habitat, Home, RingField};
+    use super::{dist, field_arc, CampRecipe, Habitat, Home, RingField, P2, ROAM_M};
 
     #[test]
     fn one_bounded_reservation_turn_per_host_before_general_placement() {
@@ -2202,6 +2248,19 @@ mod tests {
 
     /// A start town's ring: its lowest level at the inner edge, its top at
     /// the outer edge, rising slowly at first, and no say past the fade.
+    #[test]
+    fn short_legs_find_a_way_round_fields_without_crossing_walls() {
+        let clear = |a: P2, b: P2| {
+            dist(a, b) < 24.0 && !(a[0] < 0.0 && b[0] >= 0.0)
+        };
+        let open = |p: P2| p[1] > 0.0 && p[0] > -110.0 && p[0] < 500.0;
+        let path = field_arc([0.; 2], 450., -0.3, open, clear).unwrap();
+        assert!(path.iter().copied().all(open));
+        assert!(path.windows(2).all(|w| clear(w[0], w[1])));
+        assert!(dist(path[0], *path.last().unwrap()) >= ROAM_M);
+        assert!(field_arc([0.; 2], 450., 0., open, |_, _| false).is_none());
+    }
+
     #[test]
     fn a_start_rings_level_rises_from_the_gate_and_fades_out() {
         let r = RingField {
