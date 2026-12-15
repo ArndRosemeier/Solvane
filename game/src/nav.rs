@@ -662,9 +662,12 @@ mod tests {
         let host = include_str!("host.rs");
         assert!(host.contains("self.routes.steer("));
         assert!(!host.contains("map.path("));
-        assert!(
-            include_str!("main.rs").contains("host.set_walk_map(walk, Some(map_towns.clone()))")
-        );
+        // The real host must receive town routes. The terrain grid can be
+        // constructed inline or in a local binding.
+        let main: String = include_str!("main.rs").split_whitespace().collect();
+        let (_, call) = main.split_once("host.set_walk_map(").expect("install routes");
+        let (args, _) = call.split_once(';').expect("walk map statement");
+        assert!(args.contains(",Some(map_towns.clone())"));
         assert!(include_str!("towns.rs").contains("WalkMap::town(&solids"));
     }
 

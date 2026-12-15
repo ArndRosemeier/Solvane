@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.463 (2026-12-15)
+
+- The navigation test now checks that the host receives town routes regardless of how the terrain grid is constructed. Gameplay is unchanged.
+
 ## 0.462 (2026-12-15)
 
 - Start preparing the world during the camera move into the passage. Overlap terrain, town and outfit preparation with other loading work. Keep the window responsive while travel music opens.
