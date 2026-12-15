@@ -1,4 +1,4 @@
-//! The quarantine cloister, dispensary and nave of Saint Veyn. All dimensions are local to the end of Blight Road.
+//! The cloister, dispensary, nave and reliquary of Saint Veyn. All dimensions are local to the end of Blight Road.
 use super::fittings::{boxes, Joinery, Motion, Mounted, Part};
 use crate::{
     encounters::{Camp, CreatureLooks, EncounterError, EncountersFile},
@@ -14,18 +14,29 @@ use solvane_rules::Rules;
 
 mod bloom;
 mod light;
+mod prayer;
+mod relic;
 mod stone;
+const RELIQUARY: [f32; 2] = [0., 105.];
+pub const NICHE: &str = "saint_veyn/niche";
+const VII: [f32; 2] = [4., 88.17];
+const DESCENT: &str = "saint_veyn/descent";
+const DRAIN: &str = "saint_veyn/drain";
+const STAIR: [f32; 2] = [13., 64.];
+const POSTERN: [f32; 2] = [-13., 64.];
+const STAIR_WIDTH: f32 = 3.2;
+
 mod votive;
 const NAVE: &str = "saint_veyn/nave";
 const SCREEN: &str = "saint_veyn/screen";
-const REGISTER: &str = "saint_veyn/register";
+pub const REGISTER: &str = "saint_veyn/register";
 const NAVE_GATE: [f32; 2] = [14., 34.];
 const SCREEN_GATE: [f32; 2] = [8.2, 33.75];
 const BOOKREST: [f32; 2] = [16.4, 56.2];
 const VOTIVES: [[f32; 2]; 2] = [[8.3, 51.], [17.7, 51.]];
 pub const PYRE: &str = "saint_veyn/taper";
 const BOLT: &str = "saint_veyn/garden";
-const BOOK: &str = "saint_veyn/ledger";
+pub const BOOK: &str = "saint_veyn/ledger";
 const WIDTH: f32 = 6.;
 const HEIGHT: f32 = 3.3;
 const GATE: [f32; 2] = [-7., 7.];
@@ -35,7 +46,7 @@ const GLASS_GATE: [f32; 2] = [0.5, 33.18];
 const GLASS_WIDTH: f32 = 3.;
 const STORE: &str = "saint_veyn/herbs";
 const DOOR: &str = "saint_veyn/glass";
-const SEAL: &str = "saint_veyn/dispensary";
+pub const SEAL: &str = "saint_veyn/dispensary";
 const LABEL: [f32; 2] = [-9.77, 50.];
 const BEDS: [[f32; 2]; 2] = [[-2.3, 42.], [3.3, 44.]];
 const LEDGER: [f32; 2] = [15.8, 24.75];
@@ -61,15 +72,32 @@ pub const CIRCUIT: &[([f32; 2], Option<&str>)] = &[
     ([-8., 31.], None),
     ([14., 31.8], Some(NAVE)),
     ([14., 37.], None),
+    ([8.2, 37.], None),
+    ([8.2, 35.4], Some(SCREEN)),
+    ([13., 37.], None),
     ([13., 48.], None),
     ([10., 51.], None),
     ([16., 51.], None),
     ([15., 56.2], Some(REGISTER)),
-    ([13., 57.], None),
-    ([13., 37.], None),
-    ([8.2, 37.], None),
-    ([8.2, 35.4], Some(SCREEN)),
-    ([8.2, 31.], None),
+    ([15., 54.85], None),
+    ([17.82, 54.85], None),
+    ([17.82, 62.15], None),
+    ([13., 62.15], Some(DESCENT)),
+    ([13., 65.8], None),
+    ([13., 86.], None),
+    ([4., 86.], Some(NICHE)),
+    ([-13., 86.], None),
+    ([-13., 65.7], Some(DRAIN)),
+    ([-13., 86.], None),
+    ([0., 86.], None),
+    ([0., 96.], None),
+    (RELIQUARY, None),
+    ([0., 86.], None),
+    ([-13., 86.], None),
+    ([-13., 65.7], None),
+    ([-13., 62.], None),
+    ([-14., 56.], None),
+    ([-14., 31.], None),
     ([-7., 31.], None),
     ([-7., 3.], None),
     ([0., 3.], None),
@@ -84,7 +112,7 @@ impl Site {
         Vec3::new(x, self.0.floor() + h, z)
     }
     fn feet(self, [u, v]: [f32; 2]) -> [f32; 3] {
-        self.point(u, 0., v).to_array()
+        self.point(u, self.0.floor_at([u, v]), v).to_array()
     }
     fn spread(self, cover: &BuiltCover, source: [f32; 2], offset: Vec3) -> bool {
         cover.contains_spread(
@@ -109,7 +137,13 @@ struct Return {
     width: f32,
     hint: &'static str,
 }
-const RETURNS: [Return; 3] = [
+const RETURNS: [Return; 4] = [
+    Return {
+        id: DRAIN,
+        at: POSTERN,
+        width: STAIR_WIDTH,
+        hint: "Unbar drainage postern",
+    },
     Return {
         id: SCREEN,
         at: SCREEN_GATE,
@@ -164,6 +198,7 @@ pub struct Plan {
     light: light::Light,
     blooms: bloom::Beds,
     lamps: votive::Wards,
+    sun: prayer::Sun,
     fittings: Joinery,
     rules: SiteRules,
 }
@@ -174,7 +209,11 @@ pub struct SiteRules {
 }
 impl SiteRules {
     pub fn inside(&self, p: Vec3) -> bool {
-        (p.y - self.site.0.floor()).abs() < 2. && self.site.0.inside(p.x, p.z)
+        let q = self.site.0;
+        q.crypt_floor(p.x, p.z).map_or_else(
+            || (p.y - q.floor()).abs() < 2. && q.inside(p.x, p.z),
+            |y| (p.y - y).abs() < 2.,
+        )
     }
     pub fn install(&self, host: &mut Host) -> Result<(), String> {
         let s = self.site;
@@ -182,12 +221,17 @@ impl SiteRules {
         for gate in RETURNS {
             gate.install(host, s)?;
         }
+        host.install_prayer(s.feet(RELIQUARY))?;
+        host.install_mechanism(Mechanism::key_source(
+            NICHE,s.feet(VII),"Read the plate at VII",
+            "stained cuff of Lysa Marr. The dyer never left. A glass tube leads from her niche to the Abbot. Follow the unbroken light when he prays.",
+        ))?;
         host.install_votives(VOTIVES.map(|p| s.feet(p)))?;
         host.install_mechanism(Mechanism::key_source(
             REGISTER,
             s.feet(BOOKREST),
             "Read infirmary register",
-            "infirmary register. The discharged have no signatures. Beside each name, a numbered niche below the altar.",
+            "infirmary register. Lysa Marr, dyer of Ashbury. Discharged. No signature. Find VII below the altar.",
         ))?;
         host.install_glasshouse(BEDS.map(|p| s.feet(p)))?;
         host.install_mechanism(Mechanism::key_source(
@@ -202,25 +246,34 @@ impl SiteRules {
             "Read quarantine ledger",
             "quarantine ledger. The last delivery to the dispensary is scratched out.",
         ))?;
-        for (id, gate, key, hint) in [
+        for (id, gate, key, hint, width) in [
+            (
+                DESCENT,
+                STAIR,
+                REGISTER,
+                "the infirmary register beside the altar",
+                STAIR_WIDTH,
+            ),
             (
                 DOOR,
                 GLASS_GATE,
                 BOOK,
                 "the quarantine ledger in the arcade",
+                GLASS_WIDTH,
             ),
             (
                 NAVE,
                 NAVE_GATE,
                 SEAL,
                 "the dispensary seal behind the glasshouse",
+                GLASS_WIDTH,
             ),
         ] {
             host.install_mechanism(Mechanism::progress_door(
                 id,
                 s.feet(gate),
                 s.yaw(),
-                GLASS_WIDTH,
+                width,
                 HEIGHT,
                 key,
                 hint,
@@ -262,10 +315,15 @@ impl Plan {
             })?);
         let mut stone = stone::Stone::prepare(site)?;
         let fittings = joinery(site, &mut stone)?;
-        let cover = BuiltCover::new(boxes(&stone.solids), site.0.floor());
+        relic::prepare(site, &mut stone)?;
+        let q = site.0;
+        let cover = BuiltCover::stepped(boxes(&stone.solids), q.floor(), |x, z| {
+            q.crypt_floor(x, z).unwrap_or(q.floor())
+        });
         Ok(Self {
             stone,
             light: light::Light::prepare(site, &cover)?,
+            sun: prayer::Sun::prepare(site)?,
             lamps: votive::Wards::prepare(site, &cover)?,
             blooms: bloom::Beds::prepare(site, &cover)?,
             fittings,
@@ -278,6 +336,7 @@ impl Plan {
     pub fn spawn(self, world: &mut World, host: &Host) -> EngineResult<Yard> {
         self.stone.spawn(world)?;
         Ok(Yard {
+            sun: self.sun.spawn(world, host)?,
             parts: self.fittings.spawn(world, host)?,
             fire: self.light.spawn(world, host)?,
             lamps: self.lamps.spawn(world, host)?,
@@ -289,6 +348,7 @@ impl Plan {
 pub struct Yard {
     parts: Vec<Mounted>,
     fire: light::Fire,
+    sun: prayer::Live,
     lamps: votive::Live,
     blooms: bloom::Live,
 }
@@ -300,6 +360,7 @@ impl Yard {
         for part in &mut self.parts {
             part.sync(world, host, dt)?;
         }
+        self.sun.sync(world, host)?;
         self.lamps.sync(world, host)?;
         self.blooms.sync(world, host)?;
         self.fire.sync(world, host, dt)
@@ -548,7 +609,13 @@ fn joinery(s: Site, stone: &mut stone::Stone) -> EngineResult<Joinery> {
     ] {
         stone.solids.push((s.place(u, half.y, v, 0.), half));
     }
-    let mut parts = Vec::new();
+    let descent = Return {
+        id: DESCENT,
+        at: STAIR,
+        width: STAIR_WIDTH,
+        hint: "",
+    };
+    let mut parts = vec![descent.leaf(s)?];
     for (id, gate) in [(DOOR, GLASS_GATE), (NAVE, NAVE_GATE)] {
         for side in [-1., 1.] {
             parts.push(glass_leaf(s, id, gate, side)?);
@@ -610,7 +677,7 @@ mod tests {
         let looks = CreatureLooks::load(&data.join("looks/creatures.json")).unwrap();
         let file = EncountersFile::load(&data.join("encounters.json")).unwrap();
         let camps = rules.patrol(&file, r, &looks).unwrap();
-        assert_eq!(camps.len(), 5);
+        assert_eq!(camps.len(), 7);
         let dog = &camps[0];
         let path: Vec<_> = dog
             .patrol
@@ -632,7 +699,7 @@ mod tests {
             camps,
             &looks,
             |x, z| land.height(x, z),
-            |x, z, _| Ok(land.height(x, z)),
+            |x, z, _| Ok(s.0.crypt_floor(x, z).unwrap_or_else(|| land.height(x, z))),
         )
         .unwrap();
         assert!(h.patrol(0).is_some());
@@ -697,6 +764,23 @@ mod tests {
             let [x, z] = s.0.world(g);
             assert!(shut.blocked(x, z));
         }
+        // An arrival from Ashbury cannot skip the register or lift
+        // the drain from the hillside, even by sending the right id.
+        for (uv, id) in [([13., 62.15], DESCENT), ([-13., 62.], DRAIN)] {
+            h.put_player(who, s.feet(uv), s.yaw());
+            h.apply_intent(who, Intent::Interact(id.into()));
+            assert!(!h.mechanism_open(id));
+        }
+        let abbot = h.mobs().find(|m| m.creature == "abbot_veyn").unwrap().unit;
+        assert!(
+            Vec3::from(h.fight().unit(abbot).pos()).distance(Vec3::from(s.feet(RELIQUARY))) < 0.3
+        );
+        assert!(h.interior_map(s.feet(RELIQUARY), false).is_some());
+        h.put_player(who, s.feet([9., 86.]), s.yaw());
+        assert!(
+            !h.fight().sees(abbot, walker),
+            "Veyn must not pull across the ossuary"
+        );
         let mut world = World::new();
         // Road profile sampled in half-metre slices. Inside, use only
         // the actual paving, piers, ceiling, props and moving gate.
@@ -756,7 +840,10 @@ mod tests {
                     crate::land::BODY_RADIUS_M,
                 );
                 follower = next;
-                follower.y = land.height(next.x, next.z) + 0.04;
+                follower.y =
+                    s.0.crypt_floor(next.x, next.z)
+                        .unwrap_or_else(|| land.height(next.x, next.z))
+                        + 0.04;
             }
             assert!(
                 follower.distance(end) < 0.25,
@@ -769,8 +856,8 @@ mod tests {
                 // Aim a real physics ray at the near leaf, including from the
                 // inside face of each grille, then use exactly that latch.
                 let clicked = match id {
-                    DOOR | NAVE => Some(forward),
-                    BOLT | STORE | SCREEN => Some(-forward),
+                    DOOR | NAVE | DESCENT => Some(forward),
+                    BOLT | STORE | SCREEN | DRAIN => Some(-forward),
                     _ => None,
                 };
                 if let Some(dir) = clicked {
@@ -819,14 +906,46 @@ mod tests {
             walk(&mut world, Vec3::from(s.feet(uv)));
         }
         walk(&mut world, Vec3::from(s.feet(START)));
+        // A wiped party can re-enter without repeating the investigation.
+        // Join after the original players have returned to the road.
+        let guest = h.join("Beren", s.feet(RELIQUARY), s.yaw());
+        for seat in [who, guest] {
+            h.set_home(seat, s.feet(START));
+            h.put_player(seat, s.feet(RELIQUARY), s.yaw());
+            h.apply_intent(seat, Intent::Cheat(crate::intent::Cheat::Die));
+            h.apply_intent(seat, Intent::Release);
+            assert_eq!(h.player(seat).unwrap().feet, s.feet(START));
+        }
+        let snap = crate::host::Publisher::new().snapshot(&h, 0.);
+        let mut guest_host =
+            Host::from_snapshot(r, OpenGround, "Abbey", vec![], None, &snap, guest).unwrap();
+        rules.install(&mut guest_host).unwrap();
+        let lower = guest_host.interior_map(s.feet(RELIQUARY), false).unwrap();
+        assert!(
+            lower
+                .path(s.0.world([-13., 62.]), s.0.world(RELIQUARY), 40000)
+                .is_some(),
+            "postern recovery"
+        );
+        assert!(
+            lower
+                .path(s.0.world([13., 62.]), s.0.world(RELIQUARY), 40000)
+                .is_some(),
+            "altar recovery"
+        );
         let save = h.world_save(WorldSave::new("Abbey", "test", 0), 0., 0, "test");
         let mut again = Host::new(r, OpenGround, "Abbey", vec![]);
         again.restore_world(&WorldSave::from_json(&save.to_json(), "test").unwrap());
         rules.install(&mut again).unwrap();
         assert!(again.mechanism_open(BOLT) && again.mechanism_open(BOOK));
         assert!(!map(&again).blocked(gx, gz));
-        for id in [DOOR, SEAL, STORE, NAVE, SCREEN, REGISTER] {
-            assert!(again.mechanism_open(id));
+        for id in [
+            DOOR, SEAL, STORE, NAVE, SCREEN, REGISTER, DESCENT, NICHE, DRAIN,
+        ] {
+            assert!(
+                again.mechanism_open(id) && guest_host.mechanism_open(id),
+                "{id}"
+            );
         }
         for g in [GLASS_GATE, HERB_GATE, NAVE_GATE, SCREEN_GATE] {
             let [x, z] = s.0.world(g);
