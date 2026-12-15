@@ -1012,10 +1012,21 @@ pub fn log_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, Tone)>
             ));
         }
         Event::DoorOpened(d) if d.by == Some(who) => {
-            let to =
-                d.to.as_deref()
-                    .map_or("elsewhere".to_string(), |n| node_name(host, n));
-            return Some((format!("A doorway opens to {to}"), Tone::Notice));
+            // Only the home stone opens a doorway with no node behind it.
+            let line = match d.to.as_deref() {
+                Some(n) => format!("A doorway opens to {}", node_name(host, n)),
+                None => "Your home stone opens a doorway to your bind point".to_string(),
+            };
+            return Some((line, Tone::Notice));
+        }
+        Event::HomeStoneGiven { who: w } if *w == who => {
+            return Some((
+                "A home stone now rests in your inventory: use it to open a doorway home".into(),
+                Tone::Reward,
+            ));
+        }
+        Event::HomeStoneRefused { who: w, why } if *w == who => {
+            return Some((why.clone(), Tone::Quiet));
         }
         _ => return None,
     };
