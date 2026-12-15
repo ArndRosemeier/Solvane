@@ -416,24 +416,35 @@ impl Host {
         }
     }
 
-    /// Players standing at a place a quest sends them to (each tick).
+    /// Check map visits and reachable discoveries for each active journal on the host tick.
     pub(super) fn quest_places_reached(&mut self) {
         let Some(book) = self.quest_book.clone() else {
             return;
         };
-        if self.quest_places.is_empty() {
-            return;
-        }
         let mut found = vec![];
+        let mut studied = vec![];
         for (w, p) in &self.players {
             if p.kit.quests.active.is_empty() || p.dead_since.is_some() {
                 continue;
+            }
+            // The first reader unlocks the clue for everyone. Later visitors can
+            // study it at the same spot without resetting the shared mechanism.
+            for id in book.clues(&p.kit.quests) {
+                if self.can_study(*w, id) {
+                    studied.push((*w, id.to_owned()));
+                }
             }
             for place in &self.quest_places {
                 let d = (p.feet[0] - place.at[0]).hypot(p.feet[2] - place.at[1]);
                 if d <= place.radius {
                     found.push((*w, place.id.clone()));
                 }
+            }
+        }
+        for (w, fixture) in studied {
+            let p = self.players.get_mut(&w).expect("listed above");
+            for n in book.on_discovery(&mut p.kit.quests, &fixture) {
+                self.quest_news(w, n);
             }
         }
         for (w, place) in found {
@@ -972,6 +983,118 @@ mod tests {
                 );
             }
         }
+    }
+
+    #[test]
+    fn veyn_clues_need_a_visit_but_the_cuff_choice_is_personal() {
+        use crate::dungeon::veyn::{BOOK, NICHE, REGISTER, SEAL};
+        use crate::host::{Kit, Mechanism};
+
+        let mut h = host();
+        let town = [0.; 3];
+        let officer = "oren_vale";
+        let doctor = "tessa_wynne";
+        let first = "after_the_seal";
+        let cuff = "the_seventh_niche";
+        for id in [officer, doctor] {
+            h.set_quest_person(id, town);
+        }
+        let sign_up = |h: &mut Host, name: &str| {
+            let who = h
+                .join_as(name, Kit::new("paladin", "human", 34), town, 0.)
+                .unwrap();
+            for id in [first, cuff] {
+                h.apply_intent(who, Intent::AcceptQuest(id.into()));
+            }
+            who
+        };
+        let a = sign_up(&mut h, "Anja");
+        let stops = [
+            (BOOK, [11., 0., 0.]),
+            (SEAL, [22., 0., 0.]),
+            (REGISTER, [33., 0., 0.]),
+            (NICHE, [33., -8., 0.]),
+        ];
+        for (id, pos) in stops {
+            h.install_mechanism(Mechanism::key_source(id, pos, "Read", "Clue"))
+                .unwrap();
+            h.put_player(a, pos, 0.);
+            h.quest_places_reached();
+            assert!(h
+                .quests()
+                .unwrap()
+                .clues(&h.player(a).unwrap().kit.quests)
+                .any(|s| s == id));
+            h.apply_intent(a, Intent::Interact(id.into()));
+            h.quest_places_reached();
+        }
+        // A later visitor gets no credit at the market or through the floor.
+        h.put_player(a, town, 0.);
+        let b = sign_up(&mut h, "Linn");
+        h.quest_places_reached();
+        assert_eq!(h.player(b).unwrap().kit.quests.active[first].step, 0);
+        for (_, pos) in stops {
+            h.put_player(b, pos, 0.);
+            h.quest_places_reached();
+            h.quest_places_reached();
+            if pos == stops[2].1 {
+                assert_eq!(h.player(b).unwrap().kit.quests.active[cuff].step, 1);
+            }
+        }
+        h.put_player(b, town, 0.);
+        for who in [a, b] {
+            for id in [officer, doctor] {
+                h.apply_intent(who, Intent::Hail { person: id.into() });
+            }
+            let done = &h.player(who).unwrap().kit.quests.done;
+            assert!(done.contains(first) && done.contains(cuff));
+        }
+
+        let publish = "a_name_in_the_ash";
+        let sample = "the_colour_that_held";
+        for (who, giver, choice, word, other, faction) in [
+            (a, officer, publish, "publish", sample, "quarantine_wardens"),
+            (
+                b,
+                doctor,
+                sample,
+                "sample",
+                publish,
+                "order_of_the_silver_beak",
+            ),
+        ] {
+            let before = h.standing_of(who, faction);
+            let ask = Intent::Ask {
+                person: giver.into(),
+                keyword: word.into(),
+            };
+            h.apply_intent(
+                who,
+                Intent::Hail {
+                    person: giver.into(),
+                },
+            );
+            assert!(events(&mut h)
+                .iter()
+                .any(|e| matches!(e, Event::Said { reply, .. }
+                if reply.person == giver && reply.keywords.iter().any(|k| k == word))));
+            h.apply_intent(who, ask.clone());
+            assert!(events(&mut h)
+                .iter()
+                .any(|e| matches!(e, Event::Said { reply, .. }
+                if reply.offer.as_deref() == Some(choice))));
+            h.apply_intent(who, Intent::AcceptQuest(choice.into()));
+            h.apply_intent(who, ask);
+            h.apply_intent(who, Intent::AcceptQuest(other.into()));
+            let log = &h.player(who).unwrap().kit.quests;
+            assert!(log.done.contains(choice) && !log.active.contains_key(other));
+            assert!(h.standing_of(who, faction) > before);
+        }
+        assert!(h.standing_of(a, "quarantine_wardens") > h.standing_of(b, "quarantine_wardens"));
+        assert!(
+            h.standing_of(b, "order_of_the_silver_beak")
+                > h.standing_of(a, "order_of_the_silver_beak")
+        );
     }
 
     #[test]
