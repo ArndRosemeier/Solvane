@@ -198,7 +198,9 @@ fn thousands(v: f32) -> String {
 /// What the HUD keeps between frames.
 pub struct CombatHud {
     skin: UiSkin,
-    icons: BTreeMap<String, Option<String>>,
+    // Mutate only via CombatHud::index_icons on the play preparation worker.
+    icons: BTreeMap<String, BTreeMap<String, String>>,
+    windows: Vec<String>,
     dir: std::path::PathBuf,
     /// Log lines with their palette style, newest last.
     pub log: Vec<(String, &'static str)>,
@@ -209,8 +211,6 @@ pub struct CombatHud {
     /// The player's portrait, relative to the skin's folder.
     portrait: String,
     portraits: Portraits,
-    /// Where Solvane's icons are (`data/looks/items.json`).
-    pub items: Option<crate::items_look::ItemLooks>,
     /// HUD parts that hide out of combat (`data/ui.json` hud.hide_out_of_combat).
     pub hide_out_of_combat: Vec<String>,
     /// The row of debuffs under the target frame (`data/ui.json` `target_debuffs`).
@@ -252,7 +252,7 @@ impl CombatHud {
             was_meditating: false,
             portrait: RETICLE.into(),
             portraits: Portraits::load(ui_dir, looks),
-            items: None,
+            windows: crate::top_bar::Window::ALL.map(|w| w.icon()).into(),
             hide_out_of_combat: hide_list(ui_dir),
             target_debuffs,
         })
@@ -272,7 +272,7 @@ impl CombatHud {
     /// Prime the skin's procedural textures on the loading frame. Its cache
     /// keys include the design scale. The first cooldown otherwise paints
     /// the frost from scratch on the very frame a summon arrives.
-    pub fn warm_combat(&self, frame: &Frame) -> EngineResult<()> {
+    pub fn warm_combat(&self, frame: &Frame) {
         let ui = frame.ui.skin(&self.skin, frame.time).design_height(900.0);
         let off = pos2(-3000.0, -3000.0);
         ui.hotbar(
@@ -300,16 +300,46 @@ impl CombatHud {
                 ..Default::default()
             },
         );
-        let paths: Vec<_> = self
+    }
+
+    /// The two skins have separate texture caches. Keep the menu and pet
+    /// images on the same skin that draws their medallions.
+    fn entry_paths(&self, class: &str, known: &[String]) -> (Vec<&str>, Vec<&str>) {
+        let combat = self
             .portraits
             .people
             .values()
-            // Creature paintings use Engine's background image cache on demand.
+            // Creature paintings still load on demand.
             .chain(self.portraits.players.values())
             .map(String::as_str)
             .chain([RETICLE, BEADS])
+            .chain(known.iter().filter_map(|id| self.icon_path(class, id)))
             .collect();
-        ui.preload(&paths)
+        let menu = self
+            .windows
+            .iter()
+            .map(String::as_str)
+            .chain(crate::pet_ui::PetUi::images())
+            .collect();
+        (combat, menu)
+    }
+
+    /// Poll both batches every loading frame so one never waits for the
+    /// other to finish. No file lookups or decoding here.
+    pub fn poll_art(
+        &self,
+        frame: &Frame,
+        menu_skin: &UiSkin,
+        class: &str,
+        known: &[String],
+    ) -> EngineResult<bool> {
+        let (combat, menu) = self.entry_paths(class, known);
+        let combat_ready = frame
+            .ui
+            .skin(&self.skin, frame.time)
+            .poll_preload(&combat)?;
+        let menu_ready = frame.ui.skin(menu_skin, frame.time).poll_preload(&menu)?;
+        Ok(combat_ready && menu_ready)
     }
 
     pub fn say(&mut self, line: String, style: &'static str) {
@@ -320,39 +350,65 @@ impl CombatHud {
     }
 
     /// A target status's icon: its class ability's, else the one its tags pick.
-    pub fn status_icon(&mut self, d: &crate::view::TargetStatus) -> String {
+    pub fn status_icon(&self, d: &crate::view::TargetStatus) -> String {
         d.ability
             .as_ref()
             .and_then(|(class, id)| self.icon(class, id))
             .unwrap_or_else(|| format!("icons/abilities/status/{}.webp", d.status_icon))
     }
 
-    /// The icon of `ability` (relative to the ui folder), as the HUD shows it.
-    pub fn icon(&mut self, class: &str, ability: &str) -> Option<String> {
-        let dir = self.dir.clone();
-        // A GM power's icon is in the GM pool's folder, whatever the class
-        // (gm.json: its ids start with `gm_`).
+    /// Resolve file names during play preparation, including those of later
+    /// levels and other party members whose effects may appear on a target.
+    pub fn index_icons(
+        &mut self,
+        items: &crate::items_look::ItemLooks,
+        rules: &solvane_rules::load::Rules,
+    ) {
+        self.icons.clear();
+        let mut add = |class: &str, ability: &str| {
+            let made = items.ability_icon(class, ability);
+            let path = made
+                .strip_prefix("ui/")
+                .map(str::to_owned)
+                .into_iter()
+                .chain(
+                    std::iter::once(ability)
+                        .chain(ability.strip_suffix("_zeal"))
+                        .map(|id| format!("img/ab_{id}.webp")),
+                )
+                .find(|path| self.dir.join(path).is_file());
+            if let Some(path) = path {
+                self.icons
+                    .entry(class.to_owned())
+                    .or_default()
+                    .insert(ability.to_owned(), path);
+            }
+        };
+        for class in rules.classes.values() {
+            for ability in &class.abilities {
+                add(&class.id, &ability.id);
+            }
+            for utility in &class.utilities {
+                add(&class.id, &utility.id);
+            }
+        }
+        for ability in &rules.gm.abilities {
+            add("gm", &ability.id);
+        }
+    }
+
+    fn icon_path(&self, class: &str, ability: &str) -> Option<&str> {
         let class = if ability.starts_with("gm_") {
             "gm"
         } else {
             class
         };
-        let made = self.items.as_ref().map(|l| l.ability_icon(class, ability));
-        self.icons
-            .entry(ability.to_string())
-            .or_insert_with(|| {
-                // Solvane's own icons (data/looks/items.json, relative to
-                // game/), else the mock's.
-                let base = ability.strip_suffix("_zeal").unwrap_or(ability);
-                made.and_then(|m| m.strip_prefix("ui/").map(str::to_string))
-                    .into_iter()
-                    .chain([
-                        format!("img/ab_{ability}.webp"),
-                        format!("img/ab_{base}.webp"),
-                    ])
-                    .find(|p| dir.join(p).exists())
-            })
-            .clone()
+        self.icons.get(class)?.get(ability).map(String::as_str)
+    }
+
+    /// The icon of `ability` (relative to the ui folder), as the HUD shows it.
+    pub fn icon(&self, class: &str, ability: &str) -> Option<String> {
+        self.icon_path(class, ability).map(str::to_owned)
     }
 
     /// Draws the HUD; returns what was clicked.
@@ -1106,6 +1162,54 @@ impl CombatHud {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn entry_art_uses_the_drawing_paths_on_each_skin() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+        let rules = solvane_rules::load::Rules::load(root.join("../data")).unwrap();
+        let looks =
+            crate::encounters::CreatureLooks::load(&root.join("../data/looks/creatures.json"))
+                .unwrap();
+        let items =
+            crate::items_look::ItemLooks::load(root.join("../data/looks/items.json")).unwrap();
+        let mut hud =
+            CombatHud::load(&root.join("ui"), &looks, rules.ui.target_debuffs.clone()).unwrap();
+        hud.index_icons(&items, &rules);
+        hud.set_player_portrait(None, "elf");
+        let (combat, menu) = hud.entry_paths(
+            "paladin",
+            &["flash_of_dawn".into(), "gm_gate".into(), "unknown".into()],
+        );
+        assert!(combat.contains(&hud.portrait.as_str()));
+        for path in [
+            RETICLE,
+            BEADS,
+            &hud.icon("paladin", "flash_of_dawn").unwrap(),
+            &hud.icon("paladin", "gm_gate").unwrap(),
+        ] {
+            assert!(combat.contains(&path));
+            assert!(!menu.contains(&path));
+        }
+        assert!(!combat.iter().any(|path| path.contains("unknown")));
+        for path in crate::pet_ui::PetUi::images() {
+            assert!(menu.contains(&path));
+            assert!(!combat.contains(&path));
+        }
+        for window in crate::top_bar::Window::ALL {
+            assert!(menu.contains(&window.icon().as_str()));
+        }
+        // The play loop cannot switch back to synchronous image reads.
+        let main = include_str!("main.rs");
+        assert!(main.contains(".index_icons("));
+        assert!(main.contains(".poll_art("));
+        assert!(!main.contains(".preload("));
+        assert!(!include_str!("pet_ui.rs").contains(".preload("));
+        let hud = include_str!("combat_hud.rs")
+            .split("#[cfg(test)]")
+            .next()
+            .unwrap();
+        assert!(!hud.contains(".preload("));
+    }
 
     #[test]
     fn recruiting_after_a_quiet_minute_still_shows_the_group() {
