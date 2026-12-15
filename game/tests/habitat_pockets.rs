@@ -94,7 +94,7 @@ fn all_four_camp_stages_build_valid_plans_with_spots_solids_and_trodden_rings() 
     ];
 
     let ground = |x: f32, z: f32| (x * 0.01).sin() + (z * 0.01).cos();
-    let plans = camps::plans(&cases, ground);
+    let plans = camps::plans(&cases, ground, |_, _| None);
     assert_eq!(plans.len(), cases.len());
     for (camp, plan) in cases.iter().zip(&plans) {
         let spots = camps::spots(plan);
