@@ -119,6 +119,13 @@
         "note": "Multiplies the safe metres it adds (world.json movement.fall.safe_fall_m)."
       },
       {
+        "id": "climb",
+        "name": "Climbing",
+        "kind": "utility",
+        "kinds": [],
+        "note": "Sure grip on walls and cliffs: the class value, a little DEX and Climbing % on gear add up to the climbing skill, and the higher it is, the rarer a slip (world.json movement.climb)."
+      },
+      {
         "id": "pick_locks",
         "name": "Pick Locks",
         "kind": "utility",
