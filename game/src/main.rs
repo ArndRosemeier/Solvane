@@ -1073,8 +1073,9 @@ impl Parts {
         let now = std::time::Instant::now();
         let ms = (now - self.since).as_secs_f32() * 1000.0;
         self.since = now;
-        // (Engine prints these only for a frame that hitched.)
-        if ms >= 0.5 {
+        // (Engine prints those of 0.5 ms or more for a frame that hitched;
+        // its CPU trace, ENGINE_CPU_TRACE=1, averages them all.)
+        if ms >= 0.02 {
             world.hitch_span(name, ms, "");
         }
     }
