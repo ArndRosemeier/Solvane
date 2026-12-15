@@ -698,7 +698,7 @@ fn pools_lie_flat_and_hold_their_water() {
 #[test]
 #[ignore = "slow: 421 ms here, over the 100 ms fast-test limit"]
 fn every_bridge_rests_on_its_banks() {
-    use solvane_areas::bridges::{ends_grounded, DECK_CLEARANCE_M};
+    use solvane_areas::bridges::{ends_grounded, DECK_CLEARANCE_M, EASE_IN_M, UNDER_DECK_M};
     let base = veridia();
     let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
     let dungeons: Vec<_> = solvane_areas::dungeon::Warren::load_all(&data.join("dungeons"))
@@ -737,13 +737,30 @@ fn every_bridge_rests_on_its_banks() {
         }
         let steps = (b.length() / 0.5) as usize;
         for i in 0..=steps {
-            let p = b.deck_at(i as f32 * 0.5);
+            let d = i as f32 * 0.5;
+            let p = b.deck_at(d);
             let ground = height(p[0], p[2]);
-            assert!(
-                ground < p[1] + 0.3,
-                "{name}: the deck is sunk {:.2} m into the ground at {p:?}",
-                ground - p[1]
-            );
+            // Never the deck's own surface (they z-fight and grass grows
+            // through it, 2026-12-15): well below it past the seats, and
+            // under it, across its width, everywhere.
+            let inside = d >= EASE_IN_M && d <= b.length() - EASE_IN_M;
+            let gap = if inside { UNDER_DECK_M * 0.9 } else { 0.0 };
+            let (dx, dz) = {
+                let q = b.deck_at((d + 0.5).min(b.length()));
+                let r = b.deck_at((d - 0.5).max(0.0));
+                let l = (q[0] - r[0]).hypot(q[2] - r[2]).max(1e-3);
+                ((q[0] - r[0]) / l, (q[2] - r[2]) / l)
+            };
+            for side in [-0.5f32, 0.0, 0.5] {
+                let off = side * (b.width_m - 0.8);
+                let (x, z) = (p[0] + dz * off, p[2] - dx * off);
+                let g = height(x, z);
+                assert!(
+                    g <= p[1] - gap + 0.01,
+                    "{name}: the ground at ({x:.1}, {z:.1}), {d:.1} m along, stands {:.2} m under the deck top (wants {gap:.2})",
+                    p[1] - g
+                );
+            }
             if let Some(w) = base.water_level(p[0], p[2]).filter(|w| *w > ground) {
                 assert!(
                     p[1] - w > DECK_CLEARANCE_M - 0.5,
