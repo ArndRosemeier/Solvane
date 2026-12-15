@@ -50,6 +50,10 @@
     {
       "place": "hanging_tree_crossroads",
       "recipe": "hanging_tree_watch"
+    },
+    {
+      "place": "vanes_crossing",
+      "recipe": "vanes_drowned"
     }
   ],
   "bog": true

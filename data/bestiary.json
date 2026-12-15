@@ -2855,6 +2855,7 @@
       "note": "Peat-dark slime that lies in the fen's pools like a patch of mud."
     },
     {"id": "marsh_light", "name": "Marsh-light", "family": "spectral", "levels": [14, 26], "rank": "standard", "where": ["duskhollow_fen"], "note": "Pale will-o'-the-wisp drifting over the fen's sinkholes after nightfall (bible 03); the grave-wisp's body."},
+    {"id": "drowned_villager", "name": "Drowned villager", "family": "spectral", "levels": [16, 24], "rank": "standard", "where": ["duskhollow_fen"], "note": "The cursed dead of Vane's Crossing, pale shades standing in the flood at their own doors (bible 03); the spectral wraith's body."},
     {"id": "dawnwarden_inquisitor", "name": "Dawnwarden inquisitor", "family": "humanoid", "levels": [16, 26], "rank": "standard", "where": ["duskhollow_fen"], "faction": "dawnwarden_inquisitors", "note": "Witch-hunter knight of the watch-camp at Hanging-Tree Crossroads."},
     {"id": "dawnwarden_witch_hunter", "name": "Dawnwarden witch-hunter", "family": "humanoid_archer", "levels": [16, 26], "rank": "standard", "where": ["duskhollow_fen"], "faction": "dawnwarden_inquisitors"},
     {"id": "dawnwarden_sun_priest", "name": "Dawnwarden sun-priest", "family": "humanoid_healer", "levels": [16, 26], "rank": "standard", "where": ["duskhollow_fen"], "faction": "dawnwarden_inquisitors"},

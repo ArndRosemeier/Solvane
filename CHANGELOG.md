@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.438 (2026-12-15)
+
+- Vane's Crossing, the sunken village of Duskhollow Fen, stands in the game (#464). A map place can be sunk under still water (`"ground": "flooded"`): its pad is dug into a basin with humps that break the surface, one flat water level, and a low levee round it, so the water never runs out (`Continent::floods`, `Flood::shape`; test `a_flooded_place_holds_flat_water_below_its_rim_with_islands`). In it, a new camp stage `sunken_village` (`encampment::sunken_village`) stands seven new AssetGenerator ruins in the flood: drowned half-timbered cottages, a stone house shell, a fallen cottage, a leaning chapel tower, a well, a toppled market cross and rotten fences, with jetties at the drowned shore. Its cursed dead, eight drowned villagers (new spectral mob, the wraith's body), stand at their doors, and two of Baron Vane's men-at-arms keep the chapel. The world map shows the flood. Concepts, shot, paint-over and work list: calibration/villages/vanes_crossing.
+
 ## 0.437 (2026-12-15)
 
 - All four summoned elementals grow from 1.20 m at level 1 to 2.40 m at level 50. Fire sheds tumbling embers and air trails curls of mist. Loose stones lift around the earth elemental’s feet and a ring of dust and gravel jumps at the moment it strikes.

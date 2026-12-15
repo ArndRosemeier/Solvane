@@ -1,0 +1,30 @@
+{
+  "note": "The sunken village of Vane's Crossing (bible 03, Duskhollow Fen): ruined houses standing in the flood round a leaning chapel tower, its drowned villagers standing at their doors in the shallows, two of Baron Vane's dead men-at-arms keeping the chapel. A village of the map: it stands at its place (region at_places), whose ground is flooded.",
+  "id": "vanes_drowned",
+  "name": "The drowned of Vane's Crossing",
+  "site": {
+    "stage": "sunken_village",
+    "shelters": [
+      6,
+      6
+    ]
+  },
+  "mobs": [
+    {
+      "creature": "drowned_villager",
+      "count": [
+        6,
+        8
+      ],
+      "role": "folk"
+    },
+    {
+      "creature": "vane_man_at_arms",
+      "count": [
+        2,
+        2
+      ],
+      "role": "guard"
+    }
+  ]
+}

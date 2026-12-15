@@ -279,6 +279,10 @@ pub enum CampStage {
     /// A fortified watch-camp at a map place, set off the roads that meet
     /// there: tents round a great tree, stakes, a watchtower (a camp village).
     WatchCamp,
+    /// A drowned village at a map place sunk under still water (map ground
+    /// `flooded`): ruined houses in the flood round a leaning chapel tower,
+    /// its cursed people in the shallows.
+    SunkenVillage,
 }
 
 #[derive(Clone, Debug, Deserialize)]
