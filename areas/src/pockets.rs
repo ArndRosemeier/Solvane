@@ -92,13 +92,6 @@ pub enum PocketKind {
     UpdraftMonoliths,
     GlassOrchard,
     WildfireScar,
-    // Causal spillover, lumber-edge & roadside micro-vignettes
-    BurnedCart,
-    FelledBarricade,
-    RedjawWarning,
-    LumberStack,
-    ColdCamp,
-    ConcordDrum,
     /// Built from data alone: its habitat-pocket `parts` (barrows, gullies,
     /// tors, thickets...) and its `dress` (landmark props and Engine models
     /// placed by rule). The new story pockets of the pockets-and-life spec.
