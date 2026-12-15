@@ -462,6 +462,7 @@ mod tests {
                 >= 4
         );
         assert!(art.steam.len() >= 4);
+        assert!(art.leaves.is_some(), "the market has trained ivy");
         let (_, hook, _) = art
             .meshes
             .iter()

@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.486 (2026-12-15)
+
+- Cinderwick shopkeepers train ivy over trellises and hang flowering plants above the market. Look for suncloth, strings of peppers, dried catch and lanterns on the stalls and bundles of dyed canvas on the quay.
+
 ## 0.485 (2026-12-15)
 
 - Invisibility now shows: your body turns to glass that bends what is behind it, with a faint shimmer at its edges, and the weapon in your hand vanishes with it (Engine 0.349 veil). You and your party see it; mobs still do not. Hiding and stealth turn the body to a dark shimmer, camouflage to a green one, and Shroud of the Grave and Hallowed Veil give a pale grave-light rim.

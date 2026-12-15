@@ -1,0 +1,433 @@
+//! Brass Quays. Work in the town's frame, on the town worker. Trained ivy
+//! only goes on shop fronts, which settlement ivy skips because of the door.
+use super::super::blossom;
+use super::{add_box, beam, offset, Art, Street, TownPlan};
+use engine::prelude::*;
+use engine::settlement::building::{HouseStorey, WallSide};
+use engine::settlement::fixtures::fixture_mesh_with;
+use engine::settlement::town::{Fixture, FixtureKind, TownBuilding};
+use solvane_areas::continent::Continent;
+
+/// Mutate only via Garden::train on the worker, then consume via publish.
+pub(super) struct Garden {
+    leaves: IvyGrowth,
+    strips: usize,
+}
+
+// A run of solid masonry at each end of the facade. Leave a margin for
+// shutters, corner posts and leaf movement. Never bridge the entrance.
+fn cheeks(width: f32, gaps: impl Iterator<Item = (f32, f32)>) -> [(f32, f32); 2] {
+    let (a, b) = gaps.fold((width, 0_f32), |(a, b), (l, r)| (a.min(l), b.max(r)));
+    [
+        (0.12, (a - 0.36).min(2.42)),
+        ((b + 0.36).max(width - 2.42), width - 0.12),
+    ]
+}
+
+impl Garden {
+    pub(super) fn new() -> Self {
+        Self {
+            leaves: IvyGrowth::new(
+                Ivy {
+                    reach: 1.,
+                    density: 15.,
+                    vines_per_m: 5.2,
+                    sprig: 0.43,
+                    hang: 1.65,
+                    strands_per_m: 6.5,
+                    color: rgb(110, 165, 61),
+                },
+                0xC1D3,
+            ),
+            strips: 0,
+        }
+    }
+
+    pub(super) fn train(
+        &mut self,
+        s: &mut Street,
+        b: &TownBuilding,
+        floors: &[HouseStorey],
+        origin: Vec3,
+        u: Vec3,
+        v: Vec3,
+    ) -> EngineResult<()> {
+        let out = -v;
+        let rot = Mat4::from_rotation_y(out.x.atan2(out.z));
+        for (i, floor) in floors.iter().enumerate() {
+            let Some(w) = floor.walls.iter().find(|w| w.id == WallSide::Front) else {
+                continue;
+            };
+            let width = (w.a1 - w.a0) as f32;
+            let y = (floor.y0 - floors[0].y0) as f32;
+            let h = (floor.y1 - floor.y0) as f32;
+            let left = origin + u * w.a0 as f32 + v * w.b0 as f32 + Vec3::Y * y;
+            let ends = cheeks(width, w.opens.iter().map(|o| (o.s0 as f32, o.s1 as f32)));
+            for (end, (a, bound)) in ends.into_iter().enumerate() {
+                let span = bound - a;
+                if span < 0.58 || self.strips >= 110 {
+                    continue;
+                }
+                let at = left + u * ((a + bound) * 0.5);
+                // The trellis follows the actual wall plane on each jetty.
+                // The vine starts at the plinth or a supported upper trough.
+                let f = Mat4::from_translation(at) * rot;
+                let start = if i == 0 {
+                    let foot = (b.ground_y - b.floor_y) as f32;
+                    foot.min(0.)
+                } else {
+                    add_box(
+                        &mut s.oak,
+                        &offset(f, 0., 0.04, 0.16),
+                        Vec3::new(span, 0.22, 0.36),
+                        rgb(192, 148, 100),
+                    )?;
+                    add_box(
+                        &mut s.canvas,
+                        &offset(f, 0., 0.22, 0.17),
+                        Vec3::new(span + 0.04, 0.06, 0.38),
+                        rgb(175, 106, 52),
+                    )?;
+                    self.leaves.hang(
+                        &[
+                            at - u * span * 0.45 + out * 0.33 + Vec3::Y * 0.26,
+                            at + u * span * 0.45 + out * 0.33 + Vec3::Y * 0.26,
+                        ],
+                        out,
+                    );
+                    if b.seed.wrapping_add(end as u32) % 3 != 0 && span > 1.05 {
+                        blossom(
+                            &mut s.canvas,
+                            offset(f, 0., 0.29, 0.35),
+                            1.2,
+                            b.seed.rotate_left(end as u32 + 1),
+                        )?;
+                    }
+                    0.23
+                };
+                for k in [-1., 1.] {
+                    add_box(
+                        &mut s.oak,
+                        &offset(f, k * span * 0.32, start, 0.053),
+                        Vec3::new(0.048, h - start - 0.27, 0.07),
+                        rgb(171, 128, 81),
+                    )?;
+                }
+                for j in 0..4 {
+                    let y = start + (h - start - 0.35) * (j as f32 + 0.5) / 4.;
+                    add_box(
+                        &mut s.oak,
+                        &offset(f, 0., y, 0.085),
+                        Vec3::new(span * 0.89, 0.054, 0.045),
+                        rgb(209, 168, 104),
+                    )?;
+                }
+                self.leaves.climb(
+                    at + Vec3::Y * start + out * 0.095,
+                    u,
+                    out,
+                    span,
+                    h - start - 0.16,
+                );
+                self.strips += 1;
+            }
+            // Trailing baskets between the upper windows soften long shop rows.
+            if i == 0 || i > 2 || self.strips >= 110 {
+                continue;
+            }
+            for (j, o) in w.opens.iter().enumerate() {
+                if o.door || o.t0 < 0.58 || (j as u32 ^ b.seed) % 3 == 0 || self.strips >= 110 {
+                    continue;
+                }
+                let p = left + u * ((o.s0 + o.s1) * 0.5) as f32 + Vec3::Y * (o.t0 as f32 - 0.17);
+                let f = Mat4::from_translation(p) * rot;
+                let width = ((o.s1 - o.s0) as f32 + 0.24).min(1.65);
+                add_box(
+                    &mut s.oak,
+                    &offset(f, 0., -0.11, 0.19),
+                    Vec3::new(width, 0.2, 0.42),
+                    rgb(187, 121, 68),
+                )?;
+                for side in [-1., 1.] {
+                    add_box(
+                        &mut s.canvas,
+                        &offset(f, side * width * 0.37, -0.13, 0.2),
+                        Vec3::new(0.07, 0.24, 0.45),
+                        rgb(65, 118, 101),
+                    )?;
+                }
+                self.leaves.hang(
+                    &[
+                        p - u * width * 0.45 + out * 0.4 + Vec3::Y * 0.12,
+                        p + u * width * 0.45 + out * 0.4 + Vec3::Y * 0.12,
+                    ],
+                    out,
+                );
+                blossom(
+                    &mut s.canvas,
+                    offset(f, 0., 0.14, 0.41),
+                    0.84,
+                    b.seed.rotate_left(j as u32),
+                )?;
+                self.strips += 1;
+            }
+        }
+        Ok(())
+    }
+
+    pub(super) fn publish(self, art: &mut Art, at: Place) -> EngineResult<()> {
+        if self.strips > 0 {
+            art.ivy(self.leaves.build()?, at);
+        }
+        Ok(())
+    }
+}
+
+// Engine seats the complete fixture against the lowest ground under its feet.
+// Read that result on the worker, including the quay override and sack positions.
+fn seated(f: &Fixture, height: &dyn Fn(f64, f64) -> f64) -> f32 {
+    let m = fixture_mesh_with(
+        std::slice::from_ref(f),
+        height,
+        [f.x, 0., f.z],
+        true,
+        true,
+        &|_, _| true,
+    );
+    m.position
+        .iter()
+        .map(|p| p[1])
+        .fold(f32::INFINITY, f32::min)
+}
+
+impl Street {
+    pub(super) fn stalls(&mut self, plan: &TownPlan, land: &Continent) -> EngineResult<()> {
+        let height = |x: f64, z: f64| {
+            plan.harbour
+                .as_ref()
+                .and_then(|h| h.floor(x, z))
+                .unwrap_or_else(|| land.height(x as f32, z as f32) as f64)
+        };
+        for f in &plan.fixtures {
+            let fish = match f.kind {
+                FixtureKind::Stall => false,
+                FixtureKind::Fishstall => true,
+                _ => continue,
+            };
+            let at = Vec3::new(
+                (f.x - plan.centre[0]) as f32,
+                seated(f, &height),
+                (f.z - plan.centre[1]) as f32,
+            );
+            let frame = Mat4::from_translation(at) * Mat4::from_rotation_y(-f.yaw as f32);
+            self.fit_counter(frame, fish, f.id)?;
+        }
+        Ok(())
+    }
+
+    /// The frame follows the existing pitch. +X faces customers. Everything
+    /// stays inside the canopy, leaving the two side posts free for vendors.
+    fn fit_counter(&mut self, f: Mat4, fish: bool, id: usize) -> EngineResult<()> {
+        let (end, rear, h) = if fish {
+            (1.2, -1.35, 1.85)
+        } else {
+            (1.3, -1.55, 1.95)
+        };
+        let dye = [
+            rgb(46, 125, 124),
+            rgb(184, 52, 32),
+            rgb(236, 156, 52),
+            rgb(70, 102, 142),
+        ][id % 4];
+        let oak = rgb(223, 177, 116);
+        let edge = rgb(252, 193, 90);
+        let dark = rgb(70, 46, 34);
+        let at = |x, y, z| f.transform_point3(Vec3::new(x, y, z));
+        let side = if id % 2 == 0 { -1. } else { 1. };
+        // Uneven slats, two worn brass bands and a small woven apron.
+        for j in 0..12 {
+            let z = j as f32 * 0.195 - 1.0725;
+            let sun = ((j + id) % 5) as f32 * 0.062;
+            add_box(
+                &mut self.oak,
+                &offset(f, 0.417, 0.048, z),
+                Vec3::new(0.048, 0.84, 0.19),
+                oak.lerp(dark, sun),
+            )?;
+        }
+        for y in [0.09, 0.835] {
+            add_box(
+                &mut self.canvas,
+                &offset(f, 0.45, y, 0.),
+                Vec3::new(0.055, 0.055, 2.4),
+                edge,
+            )?;
+        }
+        let cloth = offset(f, 0.49, 0.9, side * 0.25);
+        for i in 0..8 {
+            let a = (i as f32 - 4.) * 0.115;
+            let b = a + 0.115;
+            let pt = |z: f32, t: f32| {
+                Vec3::new(
+                    0.016 * (z * 27.).cos() + 0.015 * t,
+                    -t * (0.39 + 0.074 * (z * 7.).cos()),
+                    z,
+                )
+            };
+            self.cloth(
+                cloth,
+                [pt(a, 0.), pt(b, 0.), pt(b, 1.), pt(a, 1.)],
+                if i == 1 || i == 6 { edge } else { dye },
+            )?;
+        }
+        add_box(
+            &mut self.oak,
+            &offset(f, 0.445, 0.89, 0.),
+            Vec3::new(0.146, 0.04, 2.42),
+            oak,
+        )?;
+
+        // Rails between the awning uprights. A dyed windbreak on one end
+        // shields the hanging stock. Cloth has folds, a sag and a woven hem.
+        for z in [-end, end] {
+            beam(
+                &mut self.oak,
+                at(rear, h + 0.19, z),
+                at(0.45, h - 0.09, z),
+                0.072,
+                oak,
+            )?;
+            for y in [0.65, 1.22, h - 0.16] {
+                add_box(
+                    &mut self.canvas,
+                    &offset(f, 0.45, y, z),
+                    Vec3::new(0.137, 0.067, 0.132),
+                    edge,
+                )?;
+            }
+        }
+        let drape = |t: f32, v: f32| {
+            Vec3::new(
+                rear + (0.45 - rear) * t,
+                h + 0.18 - 0.28 * t - v * (0.92 + 0.14 * (t * 5.).sin()),
+                side * (end + 0.041 * (t * 28.).sin()),
+            )
+        };
+        for j in 0..12 {
+            let a = j as f32 / 12.;
+            let b = (j + 1) as f32 / 12.;
+            for (p, q, c) in [
+                (0., 0.87, if j % 4 == 0 { rgb(240, 198, 134) } else { dye }),
+                (0.87, 0.92, edge),
+                (0.92, 1., dye),
+            ] {
+                self.cloth(f, [drape(a, p), drape(b, p), drape(b, q), drape(a, q)], c)?;
+            }
+        }
+        let rail = h - 0.18;
+        beam(
+            &mut self.oak,
+            at(0.45, rail, -end),
+            at(0.45, rail, end),
+            0.076,
+            oak,
+        )?;
+        // Caged lantern on the sheltered end. Only a luminous pane, no light.
+        let z = side * (end - 0.17);
+        let y = rail - 0.44;
+        beam(
+            &mut self.canvas,
+            at(0.45, rail, z),
+            at(0.45, y + 0.28, z),
+            0.027,
+            dark,
+        )?;
+        add_box(
+            &mut self.amber,
+            &offset(f, 0.45, y, z),
+            Vec3::new(0.145, 0.26, 0.145),
+            rgb(255, 178, 61),
+        )?;
+        for dy in [-0.03, 0.26] {
+            add_box(
+                &mut self.canvas,
+                &offset(f, 0.45, y + dy, z),
+                Vec3::new(0.21, 0.039, 0.21),
+                edge,
+            )?;
+        }
+        for x in [0.376, 0.524] {
+            for dz in [-0.074, 0.074] {
+                add_box(
+                    &mut self.canvas,
+                    &offset(f, x, y, z + dz),
+                    Vec3::new(0.02, 0.26, 0.02),
+                    dark,
+                )?;
+            }
+        }
+        // Dried silver catch or strings of peppers under one side of the
+        // lintel. Keep the centre open for talking across the counter.
+        for n in 0..4 {
+            let z = -side * (end - 0.17 - n as f32 * 0.151);
+            let top = rail - 0.08 - (n % 3) as f32 * 0.056;
+            let p = at(0.45, top, z);
+            beam(&mut self.canvas, at(0.45, rail, z), p, 0.019, edge)?;
+            let colors = if fish {
+                [rgb(150, 198, 194), rgb(90, 142, 163)]
+            } else {
+                [rgb(245, 80, 23), rgb(254, 165, 32)]
+            };
+            for j in 0..if fish { 1 } else { 4 } {
+                let b = p - Vec3::Y * j as f32 * 0.069;
+                let tip = b - Vec3::Y * if fish { 0.26 } else { 0.105 };
+                let d = f.transform_vector3(Vec3::new(
+                    0.026,
+                    0.,
+                    if j % 2 == 0 { 0.048 } else { -0.05 },
+                ));
+                let c = colors[(id + j + n) % 2];
+                let mid = b.lerp(tip, 0.42);
+                let up = Vec3::Y * 0.017;
+                self.cloth(Mat4::IDENTITY, [b + up, mid + d, tip, mid - d * 0.58], c)?;
+                if fish {
+                    self.cloth(
+                        Mat4::IDENTITY,
+                        [b - d * 0.12, b + d * 0.12, b + up * 4. + d, b + up * 4. - d],
+                        c,
+                    )?;
+                }
+            }
+        }
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn market_wares_keep_the_seller_and_shoppers_clear() {
+        for fish in [false, true] {
+            for id in 0..2 {
+                let mut s = Street::default();
+                s.fit_counter(Mat4::IDENTITY, fish, id).unwrap();
+                for mesh in [&s.canvas, &s.oak, &s.amber] {
+                    let (lo, hi) = mesh.bounds().unwrap();
+                    assert!(lo.y >= 0. && hi.y <= 2.25 && hi.x <= 0.6 && lo.x >= -1.65);
+                    assert!(lo.z >= -1.39 && hi.z <= 1.39);
+                    assert!(mesh.face_count() < 450);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn trellises_leave_the_outer_openings_and_an_empty_strip_clear() {
+        let ends = cheeks(9., [(6., 7.), (1.2, 3.), (4., 5.)].into_iter());
+        assert!(ends[0].1 <= 0.85 && ends[1].0 >= 7.35);
+        assert!(cheeks(6., [(0., 6.)].into_iter())
+            .iter()
+            .all(|(a, b)| b <= a));
+    }
+}

@@ -41,6 +41,7 @@ pub(crate) fn beam(m: &mut Mesh, a: Vec3, b: Vec3, size: f32, color: Color) -> E
 #[derive(Default)]
 pub(crate) struct Art {
     meshes: Vec<(PreparedMesh, Place, Motion)>,
+    leaves: Option<(Vec<(PreparedMesh, f32)>, Place)>,
     solids: Vec<(Place, Vec3)>,
     pub(crate) lamps: Vec<Vec3>,
     pub(crate) steam: Vec<Vec3>,
@@ -72,6 +73,12 @@ impl Art {
 
     pub(crate) fn add(&mut self, mesh: Mesh, place: Place) {
         self.animate(mesh, place, Motion::Still);
+    }
+
+    // One trained canopy per town, prepared with the buildings and
+    // evicted through the same list as the settlement's wild ivy.
+    fn ivy(&mut self, model: IvyModel, at: Place) {
+        self.leaves = Some((vec![(model.near.prepare(), 50.), (model.far.prepare(), 260.)], at));
     }
 
     pub(crate) fn solid(&mut self, place: Place, half: Vec3) {
@@ -108,6 +115,12 @@ impl Art {
                 };
                 here.spawned.solids.push(world.add_collider_box(p, h)?);
             }
+            return Ok(false);
+        }
+        if let Some((levels, at)) = self.leaves.take() {
+            let id = world.spawn_lod_prepared(levels)?;
+            here.spawned.sets.push(id);
+            world.set_lod_places(id, &[at])?;
             return Ok(false);
         }
         if let Some((mesh, place, motion)) = self.meshes.pop() {
@@ -176,7 +189,7 @@ mod tests {
             include_str!("landmarks/concord.rs"),
             include_str!("landmarks/cinderwick.rs"),
             include_str!("landmarks/bazaar.rs"),
-            include_str!("landmarks/bazaar.rs"),
+            include_str!("landmarks/valenport/street/market.rs"),
             include_str!("landmarks/cinderwick.rs"),
             include_str!("landmarks/concord.rs"),
             include_str!("landmarks/brambleford.rs"),
