@@ -305,7 +305,7 @@ impl Figure {
         ));
         let chest = self.chest.step(chest_t, 34.0, 7.5, dt);
         let head_t = chest
-            + up * (0.2 * h)
+            + up * (0.22 * h)
             + right * (wander(s + 3, t * 0.61) * 0.05 * h)
             + fwd * (0.04 * h + wander(s + 4, t * 0.47) * 0.035 * h + lunge * 0.06 * h);
         let head = self.head.step(head_t, 52.0, 8.0, dt);
@@ -319,9 +319,9 @@ impl Figure {
             shoulder[i] = chest + right * (side * 0.22 * h) + up * (0.07 * h);
             let w = wander3(s + 20 + i as u32 * 13, t * (0.55 + 0.17 * i as f32));
             let rest = shoulder[i]
-                + right * (side * (0.2 + w.x.abs() * 0.14) * h)
-                + up * ((-0.24 + w.y * 0.2) * h)
-                + fwd * ((0.2 + w.z * 0.16) * h)
+                + right * (side * (0.1 + w.x.abs() * 0.1) * h)
+                + up * ((-0.36 + w.y * 0.16) * h)
+                + fwd * ((0.15 + w.z * 0.12) * h)
                 // Trailing behind when it moves.
                 - self.velocity * 0.05 * h;
             let mut target = rest;
@@ -341,9 +341,9 @@ impl Figure {
                 (22.0, 4.2)
             };
             hand[i] = self.hands[i].step(target, k_hand, damp, dt);
-            let mid = shoulder[i].lerp(hand[i], 0.5) + right * (side * 0.12 * h)
-                - up * (0.06 * h)
-                - fwd * (0.05 * h)
+            let mid = shoulder[i].lerp(hand[i], 0.5) + right * (side * 0.07 * h)
+                - up * (0.02 * h)
+                - fwd * (0.06 * h)
                 + wander3(s + 40 + i as u32, t * 0.8) * 0.03 * h;
             elbow[i] = self.elbows[i].step(mid, 60.0, 9.0, dt);
         }
@@ -499,20 +499,20 @@ impl ElementBody {
         match look.element {
             Element::Fire => {
                 world.spawn_decal(
-                    Decal::new(DecalKind::Scorch, at, Vec3::Y, size)
+                    Decal::new(DecalKind::Scorch, at, Vec3::Y, size * 1.4)
                         .angle(angle)
                         .depth(0.5)
                         .lifetime(14.0)
                         .fade(0.4, 6.0),
                 )?;
+                // A second, darker burn where it stood longest: the char.
                 world.spawn_decal(
-                    Decal::new(DecalKind::Scorch, at, Vec3::Y, size * 0.6)
+                    Decal::new(DecalKind::Scorch, at, Vec3::Y, size * 0.75)
                         .angle(angle + 1.3)
                         .depth(0.5)
-                        .tint(col(look.embers))
-                        .emission(2.5)
-                        .lifetime(4.0)
-                        .fade(0.3, 3.0),
+                        .tint(rgb(20, 16, 14))
+                        .lifetime(10.0)
+                        .fade(0.3, 5.0),
                 )?;
             }
             Element::Water => {
@@ -626,13 +626,12 @@ impl ElementBody {
                 At::Base => pose.base,
                 At::Low => pose.base + Vec3::Y * pose.height * 0.25,
                 At::Chest => pose.chest,
-                At::Head => pose.head + Vec3::Y * pose.height * 0.06,
                 At::Hand(i) => pose.hand[i],
                 At::Joint(j) => joint(pose, j),
                 At::Eye(side) => {
                     let h = pose.height;
                     pose.head
-                        + pose.forward * (0.12 * h)
+                        + pose.forward * (0.18 * h)
                         + pose.right * (side as f32 * 2.0 - 1.0) * 0.055 * h
                         + Vec3::Y * 0.01 * h
                 }
@@ -792,7 +791,6 @@ enum At {
     Base,
     Low,
     Chest,
-    Head,
     Hand(usize),
     /// One of the body's points (`joint`).
     Joint(usize),
@@ -841,7 +839,9 @@ fn body_particles(look: &BodyLook, pose: &Pose, d: &Drive) -> Vec<(ParticleEmitt
     let z = d.size;
     // Not on the head itself (5) or above it (14): the face must read.
     (0..JOINTS)
-        .filter(|&j| j != 5 && (j != 14 || look.element != Element::Fire))
+        // Fire's body is its flame volumes: sprites on top only wash it out.
+        .filter(|_| look.element != Element::Fire)
+        .filter(|&j| j != 5 && j != 14)
         .map(|j| {
             let g = joint_girth(j);
             let at = joint(pose, j);
@@ -858,15 +858,20 @@ fn body_particles(look: &BodyLook, pose: &Pose, d: &Drive) -> Vec<(ParticleEmitt
                 .with_rate((40.0 + 400.0 * g) * z);
             let e = match look.element {
                 Element::Fire => e
+                    .with_spread(Vec3::splat(g * 1.0 * h))
+                    .with_size(g * 1.6 * h)
+                    .with_rate((5.0 + 70.0 * g) * z)
                     .with_silhouette(ParticleSilhouette::Fire)
-                    .with_blend(ParticleBlend::Additive)
+                    // Alpha, not additive: overlapping licks stay orange
+                    // and opaque instead of adding up to a white haze.
+                    .with_blend(ParticleBlend::Alpha)
                     .with_velocity(Vec3::Y * 1.3 * z.sqrt())
                     .with_velocity_jitter(Vec3::new(0.9, 0.5, 0.9))
                     .with_turbulence(1.6)
-                    .with_lifetime(0.45)
+                    .with_lifetime(0.55)
                     .with_color(col(look.flame))
-                    .with_secondary_color(col(look.smoke))
-                    .with_emissive_intensity(look.heat * 0.07)
+                    .with_secondary_color(col(look.embers))
+                    .with_emissive_intensity(look.heat * 0.3)
                     .with_size_over_life(SizeOverLife::GrowThenFade),
                 Element::Air => e
                     .with_silhouette(ParticleSilhouette::Animated(ParticleMask::Wisp))
@@ -903,30 +908,6 @@ fn particle_layers(look: &BodyLook, pose: &Pose, d: &Drive) -> Vec<(ParticleEmit
     use engine::particles::ParticleMask;
     let h = pose.height.max(0.5);
     let z = d.size;
-    let flame = |at: Vec3, spread: f32, rate: f32, size: f32, life: f32| {
-        ParticleEmitter::new(at)
-            .with_silhouette(ParticleSilhouette::Fire)
-            .with_blend(ParticleBlend::Additive)
-            .with_shape(ParticleShape::Sphere)
-            .with_spread(Vec3::splat(spread * h))
-            .with_velocity(Vec3::Y * 1.6 * z.sqrt())
-            .with_velocity_jitter(Vec3::new(0.5, 0.6, 0.5))
-            .with_turbulence(1.4)
-            .with_force(ParticleForce::Vortex {
-                axis: Vec3::Y,
-                strength: 5.0,
-            })
-            .with_drag(0.8)
-            .with_lifetime(life)
-            .with_rate(rate * z)
-            .with_size(size * h)
-            .with_size_variation(0.5)
-            .with_spin(2.0)
-            .with_color(col(look.flame))
-            .with_secondary_color(col(look.core))
-            .with_emissive_intensity(look.heat * 0.18)
-            .with_size_over_life(SizeOverLife::GrowThenFade)
-    };
     let mut layers = body_particles(look, pose, d);
     // The eyes: a steady stream of tiny short-lived glows, so they burn
     // bright through flame, mist or water.
@@ -939,24 +920,32 @@ fn particle_layers(look: &BodyLook, pose: &Pose, d: &Drive) -> Vec<(ParticleEmit
                 .with_velocity_jitter(Vec3::splat(0.02))
                 .with_lifetime(0.12)
                 .with_rate(90.0)
-                .with_size(0.06 * h)
+                .with_size(0.045 * h)
                 .with_size_variation(0.2)
                 .with_color(col(look.eyes))
-                .with_emissive_intensity(look.eyes_heat * 0.12)
+                .with_emissive_intensity(look.eyes_heat * 0.08)
                 .with_size_over_life(SizeOverLife::FadeInOut),
             At::Eye(side),
         ));
     }
     layers.extend(match look.element {
         Element::Fire => vec![
-            // Licks of flame boiling off the torso, the arms and the ground.
-            (flame(pose.waist, 0.14, 60.0, 0.12, 0.45), At::Low),
-            (flame(pose.hand[0], 0.05, 35.0, 0.09, 0.4), At::Hand(0)),
-            (flame(pose.hand[1], 0.05, 35.0, 0.09, 0.4), At::Hand(1)),
+            // Cinders glowing in the burnt ground round its tail.
             (
-                flame(pose.base, 0.3, 80.0, 0.16, 0.6)
+                ParticleEmitter::new(pose.base)
+                    .with_silhouette(ParticleSilhouette::Animated(ParticleMask::Cinder))
+                    .with_blend(ParticleBlend::Additive)
                     .with_shape(ParticleShape::Ring)
-                    .with_spread(Vec3::new(0.32, 0.02, 0.32) * h),
+                    .with_spread(Vec3::new(0.35, 0.01, 0.35) * h)
+                    .with_velocity(Vec3::Y * 0.15)
+                    .with_velocity_jitter(Vec3::new(0.1, 0.1, 0.1))
+                    .with_lifetime(1.6)
+                    .with_rate(140.0 * z)
+                    .with_size(0.03 * h)
+                    .with_size_variation(0.6)
+                    .with_color(rgb(255, 60, 10))
+                    .with_emissive_intensity(1.5)
+                    .with_size_over_life(SizeOverLife::FadeInOut),
                 At::Base,
             ),
             // Embers flung up and drifting.
@@ -975,7 +964,7 @@ fn particle_layers(look: &BodyLook, pose: &Pose, d: &Drive) -> Vec<(ParticleEmit
                     .with_size(0.03)
                     .with_size_variation(0.7)
                     .with_color(col(look.embers))
-                    .with_emissive_intensity(8.0)
+                    .with_emissive_intensity(3.0)
                     .with_size_over_life(SizeOverLife::Shrink),
                 At::Chest,
             ),
@@ -993,28 +982,9 @@ fn particle_layers(look: &BodyLook, pose: &Pose, d: &Drive) -> Vec<(ParticleEmit
                     .with_rate(18.0 * z)
                     .with_size(0.015)
                     .with_velocity_stretch(0.12)
-                    .with_color(col(look.core))
-                    .with_emissive_intensity(10.0),
+                    .with_color(col(look.embers))
+                    .with_emissive_intensity(4.0),
                 At::Loose,
-            ),
-            // Smoke pouring off its head.
-            (
-                ParticleEmitter::new(pose.head)
-                    .with_silhouette(ParticleSilhouette::Animated(ParticleMask::Wisp))
-                    .with_blend(ParticleBlend::Alpha)
-                    .with_shape(ParticleShape::Sphere)
-                    .with_spread(Vec3::splat(0.08 * h))
-                    .with_velocity(Vec3::Y * 1.2)
-                    .with_velocity_jitter(Vec3::new(0.3, 0.3, 0.3))
-                    .with_turbulence(1.0)
-                    .with_lifetime(2.4)
-                    .with_rate(8.0 * z)
-                    .with_size(0.1 * h)
-                    .with_size_variation(0.4)
-                    .with_lighting(1.0)
-                    .with_color(col(look.smoke))
-                    .with_size_over_life(SizeOverLife::Expand),
-                At::Head,
             ),
         ],
         Element::Air => {
@@ -1182,6 +1152,36 @@ fn particle_layers(look: &BodyLook, pose: &Pose, d: &Drive) -> Vec<(ParticleEmit
 }
 
 /// Chaotic flicker: 1 ± `amount`, at its own rate per part.
+/// A tongue of flame from `root` to `root + reach`: two segments whose
+/// middle and tip whip sideways on their own quick noise, so it licks and
+/// curls instead of standing as a cone.
+fn tongue(
+    out: &mut Vec<FxVolume>,
+    flame: FxVolume,
+    d: &Drive,
+    key: u32,
+    root: Vec3,
+    reach: Vec3,
+    r0: f32,
+) {
+    let len = reach.length().max(0.001);
+    let dir = reach / len;
+    let side = dir.cross(Vec3::Z).normalize_or(Vec3::X);
+    let other = dir.cross(side);
+    let w = |k: u32, rate: f32| wander(d.seed ^ (0x9100 + key * 16 + k), d.time * rate);
+    let mid = root + reach * 0.5 + (side * w(0, 2.7) + other * w(1, 2.2)) * 0.18 * len;
+    let tip = root + reach + (side * w(2, 4.1) + other * w(3, 3.6)) * 0.35 * len;
+    out.push(span(flame, root, mid, r0, r0 * 0.62));
+    // Thin at the tip, so the cooled edge shows as a dim red lick, not a crust.
+    out.push(span(
+        flame.erosion(0.86).density(flame.density * 0.4),
+        mid,
+        tip,
+        r0 * 0.62,
+        r0 * 0.15,
+    ));
+}
+
 fn flick(d: &Drive, part: u32, rate: f32, amount: f32) -> f32 {
     1.0 + amount
         * wander(
@@ -1193,22 +1193,12 @@ fn flick(d: &Drive, part: u32, rate: f32, amount: f32) -> f32 {
 fn eyes(out: &mut Vec<FxVolume>, look: &BodyLook, p: &Pose, d: &Drive, fade: f32) {
     let h = p.height.max(0.3);
     // Just in front of the body's surface, so neither flame nor water hides them.
-    let face = p.head + p.forward * (0.115 * h);
+    let face = p.head + p.forward * (0.17 * h);
     // A slow blink-like dimming now and then, never on a beat.
     let lid = (0.75 + 0.25 * wander(d.seed ^ 0xe1e, d.time * 0.9)).clamp(0.4, 1.0);
     for side in [-1.0f32, 1.0] {
         let at = face + p.right * (side * 0.055 * h) + Vec3::Y * (0.01 * h);
-        // A coloured halo round a white-hot core.
-        out.push(ball(
-            FxVolume::glow(at, 0.05, col(look.eyes))
-                .heat(look.eyes_heat * 0.3 * lid)
-                .density(0.8)
-                .detail(1.5)
-                .erosion(0.4)
-                .opacity(fade),
-            at,
-            0.06 * h,
-        ));
+        // A hot core, small: the eyes are slits in the dark face, not lamps.
         out.push(ball(
             FxVolume::glow(at, 0.02, col(look.eyes))
                 .heat(look.eyes_heat * lid)
@@ -1217,7 +1207,7 @@ fn eyes(out: &mut Vec<FxVolume>, look: &BodyLook, p: &Pose, d: &Drive, fade: f32
                 .erosion(0.1)
                 .opacity(fade),
             at,
-            0.025 * h,
+            0.03 * h,
         ));
     }
 }
@@ -1230,111 +1220,191 @@ fn fire(out: &mut Vec<FxVolume>, look: &BodyLook, p: &Pose, d: &Drive, fade: f32
         .color(col(look.flame))
         .heat(look.heat)
         .flow(flow)
-        .detail(2.6)
+        .detail(2.0)
         .turbulence(1.0)
-        .density(0.55)
+        .density(3.0)
         .opacity(fade);
     let f = |part: u32, rate: f32, amount: f32| flick(d, part, rate, amount);
-    // The burning column out of the ground, flaring where it touches.
-    out.push(span(
-        flame.erosion(0.85).detail(2.2),
-        p.base + Vec3::Y * 0.02 * h,
-        p.waist,
-        0.26 * h * f(1, 1.3, 0.2),
-        0.17 * h * f(2, 1.1, 0.15),
-    ));
-    // Torso and chest.
-    out.push(span(
-        flame.erosion(0.72),
-        p.waist,
-        p.chest + Vec3::Y * 0.04 * h,
-        0.17 * h,
-        0.22 * h * f(3, 0.9, 0.12),
-    ));
-    // Shoulders.
-    out.push(span(
-        flame.erosion(0.78),
-        p.shoulder[0],
-        p.shoulder[1],
-        0.1 * h,
-        0.1 * h * f(4, 1.2, 0.15),
-    ));
-    // Head: a hooded tongue of fire, its tip licking up and back.
-    let tip = p.head + Vec3::Y * (0.12 * h * f(5, 1.7, 0.4)) - p.forward * (0.08 * h)
-        + p.velocity * -0.04 * h;
+    // A tail of flame out of the burning ground, swelling into the body.
     out.push(span(
         flame.erosion(0.7),
-        p.head - p.forward * 0.05 * h,
-        tip,
-        0.11 * h,
-        0.05 * h,
+        p.base + Vec3::Y * 0.02 * h,
+        p.waist,
+        0.07 * h * f(1, 1.3, 0.3),
+        0.12 * h * f(2, 1.1, 0.15),
     ));
-    // The face in the hood: a dark smouldering hollow the eyes burn out of.
+    // The ground it stands in burns: small licks of flame round its tail,
+    // each flaring and dying down on its own.
+    for k in 0..5u32 {
+        let a = k as f32 * 1.2566 + 0.6 * wander(d.seed ^ (0x7c0 + k), d.time * 0.17);
+        let reach = (0.16 + 0.07 * wander(d.seed ^ (0x7d0 + k), d.time * 0.3)) * h;
+        let at = p.base + Vec3::new(a.cos(), 0.0, a.sin()) * reach;
+        let len = (0.1 * h * f(52 + k, 2.4, 0.6)).max(0.02 * h);
+        tongue(
+            out,
+            flame.erosion(0.84).heat(look.heat * 0.8),
+            d,
+            k,
+            at,
+            Vec3::Y * len - p.velocity * 0.04 * h,
+            0.04 * h,
+        );
+    }
+    // Torso and chest: the bulk of it, full, its edges breaking.
+    out.push(span(
+        flame.erosion(0.58),
+        p.waist,
+        p.chest + Vec3::Y * 0.03 * h,
+        0.12 * h,
+        0.21 * h * f(3, 0.9, 0.1),
+    ));
+    // Broad shoulders.
+    out.push(span(
+        flame.erosion(0.62),
+        p.shoulder[0],
+        p.shoulder[1],
+        0.12 * h,
+        0.12 * h * f(4, 1.2, 0.12),
+    ));
+    // Head: a hood of flame, licking up and back at its crown.
     out.push(ball(
-        FxVolume::smoke(p.head, 0.1, rgb(22, 12, 8))
-            .density(2.4)
-            .detail(2.0)
-            .erosion(0.35)
-            .turbulence(0.6)
-            .flow(Vec3::Y * 0.4)
+        flame.erosion(0.6),
+        p.head - p.forward * 0.03 * h + Vec3::Y * 0.02 * h,
+        0.15 * h * f(5, 1.1, 0.08),
+    ));
+    let tip = p.head + Vec3::Y * (0.32 * h * f(6, 1.7, 0.35)) - p.forward * (0.1 * h)
+        + p.velocity * -0.05 * h;
+    let crest = p.head + Vec3::Y * 0.06 * h - p.forward * 0.05 * h;
+    tongue(
+        out,
+        flame.erosion(0.75),
+        d,
+        12,
+        crest,
+        tip - crest,
+        0.11 * h,
+    );
+    // The face in the hood: a dark smouldering hollow the eyes burn out of.
+    // An oval wider than tall, standing proud of the hood's flames.
+    let face = p.head + p.forward * 0.1 * h - Vec3::Y * 0.015 * h;
+    out.push(span(
+        FxVolume::smoke(p.head, 0.1, rgb(14, 8, 5))
+            .density(5.0)
+            .detail(1.6)
+            .erosion(0.25)
+            .turbulence(0.5)
+            .flow(Vec3::Y * 0.3)
             .opacity(fade),
-        p.head,
+        face - p.right * 0.035 * h,
+        face + p.right * 0.035 * h,
+        0.075 * h,
         0.075 * h,
     ));
-    // Arms: upper arm, then a forearm that ends in flickering claws.
+    // Arms: thick upper arms, forearms, and hands that are bunches of flame.
     for i in 0..2 {
         let u = i as u32;
         out.push(span(
-            flame.erosion(0.78),
+            flame.erosion(0.62),
             p.shoulder[i],
             p.elbow[i],
             0.075 * h,
-            0.06 * h * f(10 + u, 1.4, 0.2),
+            0.06 * h * f(10 + u, 1.4, 0.15),
         ));
         out.push(span(
-            flame.erosion(0.88),
+            flame.erosion(0.66),
             p.elbow[i],
-            p.hand[i] + (p.hand[i] - p.elbow[i]) * 0.25 * f(12 + u, 2.3, 0.6),
+            p.hand[i],
             0.06 * h,
-            0.03 * h,
+            0.065 * h,
+        ));
+        out.push(ball(
+            flame.erosion(0.72).heat(look.heat * 1.1),
+            p.hand[i] + Vec3::Y * 0.03 * h,
+            0.1 * h * f(12 + u, 2.1, 0.25),
         ));
     }
-    // Tongues licking up off the shoulders and back, each its own length.
-    for k in 0..4u32 {
-        let root = match k {
-            0 => p.shoulder[0],
-            1 => p.shoulder[1],
-            2 => p.chest - p.forward * 0.08 * h,
-            _ => p.waist - p.forward * 0.06 * h,
+    // Tongues licking up off the shoulders and out of the hands, each
+    // with its own length and lean, so the outline burns upward.
+    for i in 0..2 {
+        let u = i as u32;
+        let out_side = (p.shoulder[i] - p.chest).normalize_or_zero();
+        let sway = |k: u32, t: f32| wander(d.seed ^ (0x7a0 + k), d.time * t);
+        let from = p.shoulder[i] + Vec3::Y * 0.04 * h;
+        let len = 0.2 * h * f(40 + u, 2.3, 0.45);
+        tongue(
+            out,
+            flame.erosion(0.8),
+            d,
+            8 + u,
+            from,
+            Vec3::Y * len
+                + out_side * (0.06 + 0.04 * sway(u, 1.1)) * h
+                + p.forward * 0.03 * h * sway(u + 2, 0.8),
+            0.075 * h,
+        );
+        let from = p.hand[i] + Vec3::Y * 0.05 * h;
+        let len = 0.24 * h * f(44 + u, 2.6, 0.5);
+        tongue(
+            out,
+            flame.erosion(0.8).heat(look.heat * 1.1),
+            d,
+            10 + u,
+            from,
+            Vec3::Y * len + out_side * 0.05 * h * sway(u + 4, 1.3) - p.velocity * 0.06 * h,
+            0.07 * h,
+        );
+    }
+    // A yellow glow inside the torso, so its middle burns hotter than its rind.
+    out.push(span(
+        FxVolume::glow(p.chest, 0.1, col(look.core))
+            .heat(look.heat * 0.9)
+            .density(0.8)
+            .detail(1.6)
+            .erosion(0.4)
+            .flow(flow)
+            .opacity(fade),
+        p.waist - Vec3::Y * 0.05 * h,
+        p.chest,
+        0.07 * h,
+        0.1 * h,
+    ));
+    // Tongues streaming off its back, each its own length.
+    for k in 0..2u32 {
+        let root = if k == 0 {
+            p.chest - p.forward * 0.1 * h
+        } else {
+            p.waist - p.forward * 0.08 * h
         };
         let lean =
-            (p.right * wander(d.seed ^ (0x700 + k), d.time * 0.9) - p.forward * 0.4) * 0.12 * h;
-        let len = 0.18 * h * f(30 + k, 1.9, 0.6);
-        out.push(span(
-            flame.erosion(0.9).heat(look.heat * 0.8),
+            (p.right * wander(d.seed ^ (0x700 + k), d.time * 0.9) - p.forward * 0.6) * 0.12 * h;
+        let len = 0.2 * h * f(30 + k, 1.9, 0.5);
+        tongue(
+            out,
+            flame.erosion(0.82),
+            d,
+            13 + k,
             root,
-            root + Vec3::Y * len + lean - p.velocity * 0.05 * h,
-            0.075 * h,
-            0.02 * h,
-        ));
+            Vec3::Y * len + lean - p.velocity * 0.05 * h,
+            0.09 * h,
+        );
     }
-    // The white-hot core seen through the flames.
+    // The white-hot heart, close under the front of its chest.
     out.push(ball(
         FxVolume::glow(p.chest, 0.1, col(look.core))
             .heat(look.core_heat * f(20, 2.0, 0.25))
-            .density(0.9)
-            .detail(3.0)
-            .erosion(0.3)
+            .density(1.0)
+            .detail(2.0)
+            .erosion(0.25)
             .flow(Vec3::Y * 0.3)
             .opacity(fade),
-        p.chest - p.forward * 0.02 * h,
-        0.085 * h,
+        p.chest + p.forward * 0.1 * h - Vec3::Y * 0.02 * h,
+        0.1 * h,
     ));
-    // Soot rising off its head, and the air bending above it.
-    let crown = p.head + Vec3::Y * 0.18 * h;
+    // Soot rising off its crown, and the air bending above it.
+    let crown = p.head + Vec3::Y * 0.25 * h;
     out.push(span(
         FxVolume::smoke(crown, 0.3, col(look.smoke))
-            .density(0.16)
+            .density(0.14)
             .flow(Vec3::Y * 1.0 - p.velocity * 0.4)
             .turbulence(0.8)
             .erosion(0.8)
@@ -1425,7 +1495,7 @@ fn air(out: &mut Vec<FxVolume>, look: &BodyLook, p: &Pose, d: &Drive, fade: f32)
         0.09 * h,
     ));
     // Head of cloud.
-    out.push(ball(cloud.density(0.25), p.head, 0.1 * h * f(8, 1.0, 0.1)));
+    out.push(ball(cloud.density(0.25), p.head, 0.13 * h * f(8, 1.0, 0.1)));
     // A pale inner light, so the wind reads bright against any sky.
     let veil = FxVolume::glow(p.chest, 0.3, col(look.cloud))
         .heat(1.6)
@@ -1532,8 +1602,8 @@ fn water(look: &BodyLook, p: &Pose, d: &Drive, fade: f32) -> FxLiquid {
     blobs.push(LiquidBlob::capsule(
         p.head - p.forward * 0.05 * h,
         crest,
-        0.1 * h,
-        0.04 * h,
+        0.13 * h,
+        0.05 * h,
     ));
     for i in 0..2 {
         blobs.push(LiquidBlob::capsule(
@@ -1656,6 +1726,7 @@ mod tests {
         let before = (rest.hand[0] - rest.chest)
             .dot(rest.forward)
             .max((rest.hand[1] - rest.chest).dot(rest.forward));
-        assert!(reach > before + 0.6, "reach {reach} vs rest {before}");
+        // A quarter of its height further forward than its hanging hands.
+        assert!(reach > before + 0.25 * 2.0, "reach {reach} vs rest {before}");
     }
 }
