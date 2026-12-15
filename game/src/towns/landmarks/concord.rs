@@ -475,7 +475,7 @@ mod tests {
                     continue;
                 }
                 let seen = towns.paint(x, z).unwrap();
-                assert_eq!(seen.green, base.green);
+                assert_eq!((seen.green, seen.ruts), (base.green, base.ruts));
                 let dirt = base.paved - seen.paved;
                 range = (range.0.min(dirt), range.1.max(dirt));
             }

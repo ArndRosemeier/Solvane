@@ -90,8 +90,9 @@ impl Wear {
         let fraction = (a + z.fract() * (row(i + SIDE) - a)) / 255.;
         let dirt = p.paved * fraction;
         p.paved -= dirt;
-        p.earth += dirt * 0.22;
-        p.ruts += dirt * 0.78;
+        // Dry traffic wear only. Rut mud also paints bank habitat and
+        // admits GPU reed clumps, even with TownPaint::green at zero.
+        p.earth += dirt;
     }
 }
 
@@ -114,7 +115,7 @@ mod tests {
             };
             field.apply(x, 0., &mut p);
             assert!((p.paved + p.earth + p.ruts - 0.75).abs() < 1e-6);
-            assert_eq!((p.gravel, p.green), (0.10, 0.15));
+            assert_eq!((p.gravel, p.green, p.ruts), (0.10, 0.15, 0.));
             p.paved
         };
         assert!(at(0.) < at(0.5) && at(0.5) < at(1.));

@@ -2,7 +2,7 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.488 (2026-12-15)
+## 0.488 (2026-12-16)
 
 - Cinderwick’s cobbles darken around the well, stalls and walls. Rain has washed through patches of render beneath the windows. The quay now has staggered stacks of freight, coiled rope and worn wood.
 
