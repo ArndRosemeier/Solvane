@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.435 (2026-12-15)
+
+- Vane's Crossing, the sunken village of Duskhollow Fen, stands in the game (#464). A map place can be sunk under still water (`"ground": "flooded"`): its pad is dug into a basin with humps that break the surface, one flat water level, and a low levee round it, so the water never runs out (`Continent::floods`, `Flood::shape`; test `a_flooded_place_holds_flat_water_below_its_rim_with_islands`). In it, a new camp stage `sunken_village` (`encampment::sunken_village`) stands seven new AssetGenerator ruins in the flood: drowned half-timbered cottages, a stone house shell, a fallen cottage, a leaning chapel tower, a well, a toppled market cross and rotten fences, with jetties at the drowned shore. Its cursed dead, eight drowned villagers (new spectral mob, the wraith's body), stand at their doors, and two of Baron Vane's men-at-arms keep the chapel. The world map shows the flood. Concepts, shot, paint-over and work list: calibration/villages/vanes_crossing.
+
 ## 0.434 (2026-12-15)
 
 - Hanging-Tree Crossroads looks like a camp in a bog now (#464): its trodden ground is churned to wet mud (`CampPlan::mud`, painted through `CampGrounds::wear`), beds of reeds and cattails stand on sodden mud in clumps beyond its stakes (`CampGrounds::bed`, streamed with the land), a weathered marsh boardwalk (new AssetGenerator model `prop_boardwalk`) leads from the road to its fire, and the hanging oak is green with moss and lichen. Other camps are unchanged (their mud share is 0). Shot and what is still open: calibration/villages/hanging_tree.

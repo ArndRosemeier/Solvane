@@ -78,7 +78,8 @@ pub fn camp_pads(camps: &[Camp]) -> Vec<CampPad> {
             CampSite::BanditHide { .. }
             | CampSite::WatchPost { .. }
             | CampSite::Caravan { .. }
-            | CampSite::WatchCamp { .. } => None,
+            | CampSite::WatchCamp { .. }
+            | CampSite::SunkenVillage { .. } => None,
         })
         .collect()
 }
@@ -441,6 +442,11 @@ fn camp_of_oriented(p: PlannedCamp, yaw_deg: f32) -> Camp {
             faction: p.faction.clone(),
         },
         CampStage::WatchCamp => CampSite::WatchCamp {
+            seed: p.seed,
+            yaw_deg,
+            faction: p.faction.clone(),
+        },
+        CampStage::SunkenVillage => CampSite::SunkenVillage {
             seed: p.seed,
             yaw_deg,
             faction: p.faction.clone(),

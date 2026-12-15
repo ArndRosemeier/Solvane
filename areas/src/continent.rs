@@ -486,6 +486,72 @@ const CLIFF_FOOT_M: f32 = 14.0;
 /// A shore narrower than this is a sea-cliff (gullies, buttresses, ledges).
 const CLIFF_SHORE_M: f32 = 30.0;
 
+/// The map `ground` of a place sunk under still water (Vane's Crossing).
+pub const FLOODED: &str = "flooded";
+/// How deep a sunken place's basin is dug below its pad (m).
+const FLOOD_DIG_M: f32 = 1.3;
+/// Where the water stands below the pad (m), at most; lower where the
+/// land round it is lower.
+const FLOOD_BELOW_PAD_M: f32 = 0.35;
+/// How far the water stays below the lowest land round it (m).
+const FLOOD_FREEBOARD_M: f32 = 0.15;
+/// The basin's full depth out to this share of the footprint, rising to
+/// the pad by the second.
+const FLOOD_RIM: [f32; 2] = [0.62, 0.95];
+/// The levee round a sunken place: at the pad's level out to the first
+/// share of the footprint, fallen `FLOOD_LEVEE_FALL_M` by the second.
+const FLOOD_LEVEE: [f32; 2] = [1.08, 1.45];
+const FLOOD_LEVEE_FALL_M: f32 = 3.0;
+
+/// A place sunk under still water: its pad dug into a basin with humps
+/// and islands, and one flat water level in it.
+#[derive(Clone, Debug)]
+pub struct Flood {
+    pub at: [f32; 2],
+    pub radius_m: f32,
+    /// The level of the pad it was dug into.
+    pub pad: f32,
+    /// The water's level.
+    pub level: f32,
+    seed: u64,
+}
+
+impl Flood {
+    /// The land at (x, z) given its height `h` with the pad: inside, the
+    /// pad's level dug into the basin; round it, a low levee at the pad's
+    /// level that falls away to the land, so the water stays in.
+    pub fn shape(&self, x: f32, z: f32, h: f32) -> f32 {
+        let d = (x - self.at[0]).hypot(z - self.at[1]);
+        let r = self.radius_m;
+        if d > r * FLOOD_LEVEE[1] {
+            return h;
+        }
+        let flat = 1.0 - smoothstep(r * FLOOD_RIM[1], r * FLOOD_LEVEE[0], d);
+        let h = h + (self.pad - self.dig(x, z) - h) * flat;
+        let levee = self.pad - 0.05 - FLOOD_LEVEE_FALL_M * smoothstep(r * FLOOD_LEVEE[0], r * FLOOD_LEVEE[1], d);
+        if d < r * FLOOD_RIM[1] {
+            h
+        } else {
+            h.max(levee)
+        }
+    }
+
+    /// How deep the basin is dug at (x, z) (m): full in the middle, none
+    /// past the rim, shallower on humps (a few break the surface as
+    /// islands of mud and reed).
+    pub fn dig(&self, x: f32, z: f32) -> f32 {
+        let d = (x - self.at[0]).hypot(z - self.at[1]);
+        let r = self.radius_m;
+        if d >= r * FLOOD_RIM[1] {
+            return 0.0;
+        }
+        let edge = 1.0 - smoothstep(r * FLOOD_RIM[0], r * FLOOD_RIM[1], d);
+        let hump = 0.5 + 0.5 * fbm2(self.seed, x / 11.0, z / 11.0, 3);
+        let rise = smoothstep(0.56, 0.7, hump);
+        FLOOD_DIG_M * edge * (1.0 - 0.85 * rise)
+    }
+}
+
 /// The land of a whole continent.
 pub struct Continent {
     cloister: Option<veyn::Cloister>,
@@ -514,6 +580,9 @@ pub struct Continent {
     /// The road bridges, found from the land (see [`crate::bridges`]): each
     /// rests on its road at both ends by construction.
     pub bridges: Vec<Bridge>,
+    /// Places sunk under still water (map `ground` `flooded`): see
+    /// [`Flood`].
+    pub floods: Vec<Flood>,
     river_index: Buckets,
     road_index: Buckets,
     /// Dungeons carved into the land (`data/dungeons`): their sites shape
@@ -828,6 +897,7 @@ impl Continent {
             rivers: vec![],
             roads: vec![],
             bridges: vec![],
+            floods: vec![],
         };
         // The mesas cut back into slopes round town gates (before the
         // roads, which read the land).
@@ -848,6 +918,9 @@ impl Continent {
         c.bake_lakes();
         c.bake_rivers();
         c.bake_roads();
+        // After the roads: they keep the height of the land before the
+        // flood, so a road into a sunken place runs on as a causeway.
+        c.floods = c.bake_floods();
         c.cloister = veyn::Cloister::survey(&c);
         c.estate = thornwall::Estate::survey(&c);
         c
@@ -1017,7 +1090,7 @@ impl Continent {
                 (r.valley_level() + BANK_RISE, k)
             });
         for p in &self.map.places {
-            if p.ground != "pad" || p.in_map.is_some() {
+            if (p.ground != "pad" && p.ground != FLOODED) || p.in_map.is_some() {
                 continue;
             }
             let Some(r) = p.footprint_m else { continue };
@@ -1033,7 +1106,54 @@ impl Continent {
                 h += (level - h) * w;
             }
         }
+        for f in &self.floods {
+            h = f.shape(x, z, h);
+        }
         h
+    }
+
+    /// The sunken places ([`Flood`]): each place whose map `ground` is
+    /// `flooded`, its basin dug into its pad and the still water in it,
+    /// kept below the lowest point of the land round it, so it never runs
+    /// out.
+    fn bake_floods(&self) -> Vec<Flood> {
+        let mut out = vec![];
+        for (i, p) in self.map.places.iter().enumerate() {
+            if p.ground != FLOODED || p.in_map.is_some() {
+                continue;
+            }
+            let Some(r) = p.footprint_m else { continue };
+            let pad = self.padded(p.at[0], p.at[1]);
+            let mut rim = f32::MAX;
+            let mut f = Flood {
+                at: p.at,
+                radius_m: r,
+                pad,
+                level: pad - FLOOD_BELOW_PAD_M,
+                seed: 0xF100_D000 ^ i as u64,
+            };
+            // The levee round it holds the water by construction; this
+            // only lowers it where the land round it would still not.
+            for k in 0..48 {
+                let a = k as f32 / 48.0 * std::f32::consts::TAU;
+                for m in [FLOOD_RIM[1], 1.0, 1.05] {
+                    let (x, z) = (p.at[0] + a.cos() * r * m, p.at[1] + a.sin() * r * m);
+                    rim = rim.min(f.shape(x, z, self.padded(x, z)));
+                }
+            }
+            f.level = f.level.min(rim - FLOOD_FREEBOARD_M);
+            out.push(f);
+        }
+        out
+    }
+
+    /// Still water over a sunken place ([`Flood`]), where the land is
+    /// below it.
+    pub fn flood_level(&self, x: f32, z: f32) -> Option<f32> {
+        self.floods.iter().find_map(|f| {
+            let d = (x - f.at[0]).hypot(z - f.at[1]);
+            (d < f.radius_m * FLOOD_RIM[1] && self.channelled(x, z) < f.level).then_some(f.level)
+        })
     }
 
     /// Layer 6: roads, graded and level across.
@@ -1395,6 +1515,9 @@ impl Continent {
             return Some(r.surface);
         }
         if let Some(level) = self.pool_level(x, z) {
+            return Some(level);
+        }
+        if let Some(level) = self.flood_level(x, z) {
             return Some(level);
         }
         if let Some(level) = self
@@ -2526,7 +2649,7 @@ fn mesa_field(
             for p in &map.places {
                 // Towns and camps stand on open ground; hunting grounds
                 // (a gulch, the flats) are the land itself.
-                let built = p.ground == "pad" || p.size.is_some();
+                let built = p.ground == "pad" || p.ground == FLOODED || p.size.is_some();
                 let near = p.footprint_m.unwrap_or(30.0) * if built { 1.1 } else { 0.3 };
                 b += away((p.at[0] - x).hypot(p.at[1] - z), near);
             }
@@ -3082,6 +3205,51 @@ mod tests {
         for w in p.windows(2) {
             assert!((w[1] - w[0]).abs() <= 0.8 + 1e-3);
         }
+    }
+
+    #[test]
+    fn a_flooded_place_holds_flat_water_below_its_rim_with_islands() {
+        let map: WorldMap = serde_json::from_str(
+            r##"{
+            "id": "t", "seed": 7, "bounds": [-256, -256, 256, 256],
+            "frame": {"x": "east", "z": "south", "sea_level_m": 0},
+            "land": {"blend_m": 120, "relief_scale_m": 300, "relief_octaves": 2,
+                     "shore_m": 150, "cliff_shore_m": 40},
+            "coast": [[-250,-250],[250,-250],[250,250],[-250,250]],
+            "regions": [{"id": "r", "name": "R", "levels": [1,5], "biome": "r",
+                "outline": [[[-256,-256],[256,-256],[256,256],[-256,256]]],
+                "base_m": 14, "relief_m": 3, "cliffs": false, "colour": "#888888", "alpha": true}],
+            "ridges": [], "lakes": [], "roads": [], "maps": [], "rivers": [],
+            "places": [{"id":"sunk","name":"Sunk","kind":"settlement","region":"r",
+                "at":[0,0],"footprint_m":60,"ground":"flooded","size":"village"}]
+        }"##,
+        )
+        .expect("map");
+        let c = Continent::new(map, None, 16.);
+        let f = c.floods.first().expect("a flood");
+        let (mut wet, mut islands) = (0, 0);
+        for i in -8..=8 {
+            for j in -8..=8 {
+                let (x, z) = (i as f32 * 5.0, j as f32 * 5.0);
+                let d = x.hypot(z);
+                let h = c.height(x, z);
+                if d < 60.0 * FLOOD_RIM[0] {
+                    match c.water_level(x, z) {
+                        Some(l) => {
+                            assert_eq!(l, f.level, "one flat level");
+                            wet += 1;
+                        }
+                        None => islands += 1,
+                    }
+                }
+                if d > 60.0 * FLOOD_RIM[1] {
+                    assert!(c.flood_level(x, z).is_none(), "water past the rim at {x},{z}");
+                    assert!(h > f.level, "the rim at {x},{z} ({h}) is below the water");
+                }
+            }
+        }
+        // Mostly water, with a few humps breaking it.
+        assert!(wet > 80 && islands > 0, "wet {wet} islands {islands}");
     }
 
     #[test]

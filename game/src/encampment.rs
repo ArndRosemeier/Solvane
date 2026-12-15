@@ -1,6 +1,7 @@
 //! Camps that are villages of the map (`camps.rs`' larger stages): a
-//! caravan stop of the steppe (Nomad Caravan Oasis) and a fortified
-//! watch-camp round a great tree (Hanging-Tree Crossroads).
+//! caravan stop of the steppe (Nomad Caravan Oasis), a fortified
+//! watch-camp round a great tree (Hanging-Tree Crossroads) and a drowned
+//! village in the flood (Vane's Crossing).
 //!
 //! Its own props are AssetGenerator's `prop_orc_yurt`, `prop_hide_rug`,
 //! `prop_pelt`, `prop_firewood_heap`, `prop_cook_spit` and `prop_caravan_cart`
@@ -558,6 +559,167 @@ pub fn watch_camp(at: [f32; 2], yaw: f32, seed: u32, h_at: &dyn Fn(f32, f32) -> 
     }
 }
 
+/// The drowned village's ruins round its square (local x, z, which model,
+/// how it faces the square, degrees): cottages, stone house shells and
+/// fallen cottages, standing in the flood.
+const SUNKEN_HOUSES: [(f32, f32, &str); 8] = [
+    (-20.0, 14.0, "drowned_cottage"),
+    (-27.0, -8.0, "drowned_stone_house"),
+    (-12.0, -26.0, "drowned_cottage_fallen"),
+    (12.0, -27.0, "drowned_cottage"),
+    (30.0, 6.0, "drowned_cottage_fallen"),
+    (21.0, 24.0, "drowned_stone_house"),
+    (-3.0, 33.0, "drowned_cottage"),
+    (-36.0, 22.0, "drowned_cottage_fallen"),
+];
+/// A ruin's footprint radius (m; the cottages are about 6 x 5 m).
+const SUNKEN_HOUSE_M: f64 = 3.4;
+/// The leaning chapel tower: where it stands, which way it leans (degrees
+/// of yaw) and how far (degrees).
+const SUNKEN_TOWER: (f32, f32, f32, f32) = (9.0, 9.0, 35.0, 4.5);
+/// How deep the ruins stand in the mud of the flood's floor (m): their
+/// footings are buried, their doorsills near the water.
+const SUNKEN_SINK_M: f32 = 0.25;
+
+/// The plan of the drowned village at `at` (a map place whose ground is
+/// `flooded`): ruined houses standing in the flood round a square with a
+/// well and a toppled cross, the leaning chapel tower over them, rotten
+/// fences and jetties, and spots in the shallows for its cursed people.
+pub fn sunken_village(
+    at: [f32; 2],
+    yaw: f32,
+    seed: u32,
+    h_at: &dyn Fn(f32, f32) -> f32,
+) -> CampPlan {
+    let mut props = Vec::new();
+    let mut solids = Vec::new();
+    let mut spots = Vec::new();
+    let mut n = seed;
+    let mut jitter = |span: f32| {
+        n = engine::rng::lowbias32(n.wrapping_add(0x9e37_79b9));
+        (n as f32 / u32::MAX as f32 - 0.5) * span
+    };
+    let world = |lx: f32, lz: f32| camp_world(at, yaw, lx, lz);
+    // A ruin stands on the lowest ground under it, so no corner floats.
+    let low = |x: f32, z: f32, r: f32| {
+        [(0.0, 0.0), (r, 0.0), (-r, 0.0), (0.0, r), (0.0, -r)]
+            .iter()
+            .map(|(dx, dz)| h_at(x + dx, z + dz))
+            .fold(f32::MAX, f32::min)
+    };
+    let put = |props: &mut Vec<CampProp>,
+               key: &'static str,
+               lx: f32,
+               lz: f32,
+               turn: f32,
+               r: f32,
+               place: &dyn Fn(Place) -> Place| {
+        let (x, z) = world(lx, lz);
+        props.push(CampProp {
+            key,
+            place: place(
+                Place::new(x, low(x, z, r) - SUNKEN_SINK_M, z)
+                    .with_yaw_deg((yaw + turn).rem_euclid(360.0)),
+            ),
+        });
+        (x, z)
+    };
+    let solid = |solids: &mut Vec<CampSolid>, (x, z): (f32, f32), radius: f64, height: f64| {
+        solids.push(CampSolid {
+            foot: [x as f64, h_at(x, z) as f64, z as f64],
+            radius,
+            height,
+        });
+    };
+    let spot = |spots: &mut Vec<CampSpot>, kind, lx: f32, lz: f32, turn: f32| {
+        let (x, z) = world(lx, lz);
+        spots.push(CampSpot {
+            kind,
+            x: x as f64,
+            z: z as f64,
+            y: h_at(x, z) as f64,
+            yaw: (yaw + turn).to_radians() as f64,
+        });
+    };
+    // Facing (degrees) from (lx, lz) to the square.
+    let to_square = |lx: f32, lz: f32| (-lx).atan2(-lz).to_degrees();
+
+    // The houses, each facing the square, a cursed villager at its door.
+    for (lx, lz, key) in SUNKEN_HOUSES {
+        let (lx, lz) = (lx + jitter(2.0), lz + jitter(2.0));
+        let face = to_square(lx, lz);
+        let h = put(&mut props, key, lx, lz, face + jitter(14.0), 3.0, &|p| {
+            p.with_roll_deg(jitter_free(lx, lz, 3.0))
+        });
+        solid(&mut solids, h, SUNKEN_HOUSE_M, 5.0);
+        let d = (lx * lx + lz * lz).sqrt().max(1.0);
+        let door = 1.0 - (SUNKEN_HOUSE_M as f32 + 2.2) / d;
+        spot(&mut spots, CampSpotKind::Stand, lx * door, lz * door, face);
+    }
+
+    // The leaning chapel tower, the landmark; two of Vane's dead keep it.
+    let (tx, tz, lean_to, lean) = SUNKEN_TOWER;
+    let tower = put(&mut props, "chapel_tower_ruin", tx, tz, lean_to, 3.0, &|p| {
+        p.with_pitch_deg(lean)
+    });
+    solid(&mut solids, tower, 3.0, 12.0);
+    spot(&mut spots, CampSpotKind::Guard, tx - 4.5, tz - 3.0, to_square(tx, tz));
+    spot(&mut spots, CampSpotKind::Guard, tx + 1.0, tz - 5.0, to_square(tx, tz));
+
+    // The square: the well and the toppled market cross.
+    let well = put(&mut props, "stone_well", -6.0, 3.0, jitter(360.0), 1.2, &|p| p);
+    solid(&mut solids, well, 1.2, 2.0);
+    let cross = put(&mut props, "fallen_cross", 1.5, -4.0, 30.0 + jitter(20.0), 1.4, &|p| p);
+    solid(&mut solids, cross, 1.6, 1.0);
+    spot(&mut spots, CampSpotKind::Stand, -2.0, 0.5, 200.0);
+    spot(&mut spots, CampSpotKind::Stand, -9.0, -2.0, 70.0);
+    spot(&mut spots, CampSpotKind::Chant, 4.5, -1.0, 250.0);
+
+    // Rotten fences along the old garths, leaning every way.
+    for (i, (lx, lz)) in [(-24.0, 22.0), (-33.0, -2.0), (4.0, -32.0), (34.0, 14.0), (13.0, 31.0), (-14.0, 36.0)]
+        .into_iter()
+        .enumerate()
+    {
+        put(&mut props, "broken_fence", lx + jitter(2.0), lz + jitter(2.0), i as f32 * 67.0 + jitter(40.0), 1.5, &|p| {
+            // The model is a 1.9 m run: stretched along to about 2.7 m.
+            p.with_roll_deg(jitter_free(lx, lz, 9.0))
+                .with_stretch(Vec3::new(1.4, 1.0, 1.0))
+        });
+    }
+
+    // Rotten jetties out from the drowned shore.
+    for (lx, lz, turn) in [(-44.0, 6.0, 95.0), (36.0, -26.0, 305.0)] {
+        put(&mut props, "boardwalk", lx, lz, turn + jitter(6.0), 2.4, &|mut p| {
+            p.position.y += SUNKEN_SINK_M - 0.1;
+            p
+        });
+    }
+
+    CampPlan {
+        centre: [at[0] as f64, at[1] as f64],
+        radius: SUNKEN_REACH_M as f64,
+        own_radius: SUNKEN_REACH_M as f64,
+        spots,
+        trodden: Vec::new(),
+        mud: 0.0,
+        fires: Vec::new(),
+        solids,
+        props,
+        bivouac: None,
+    }
+}
+
+/// How far the drowned village reaches from its middle (m): its ruins and
+/// jetties; the flood itself is the map place's footprint.
+const SUNKEN_REACH_M: f32 = 48.0;
+
+/// A small seeded tilt (degrees, -span/2 .. span/2) from a position, for a
+/// lean that does not use up the layout's jitter.
+fn jitter_free(lx: f32, lz: f32, span: f32) -> f32 {
+    let h = engine::rng::hash2i(0x5A11, (lx * 10.0) as i32, (lz * 10.0) as i32);
+    (h as f32 / u32::MAX as f32 - 0.5) * span
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -627,6 +789,22 @@ mod tests {
         }
         assert!(mud > 0.5 && bed > 0.5, "mud {mud} bed {bed}");
         assert_eq!(bed_in_stakes, 0.0);
+    }
+
+    #[test]
+    fn sunken_village_keeps_its_people_out_of_its_ruins_and_inside_its_flood() {
+        let plan = sunken_village([0.0, 0.0], 30.0, 5, &|_, _| 0.0);
+        for p in &plan.spots {
+            for s in &plan.solids {
+                let d = (p.x - s.foot[0]).hypot(p.z - s.foot[2]);
+                assert!(d > s.radius, "spot {p:?} inside {s:?}");
+            }
+            // Its people stand in the flood (the place's footprint is 70 m).
+            assert!(p.x.hypot(p.z) < 40.0, "spot {p:?} out of the village");
+        }
+        // Room for the recipe's ten people.
+        assert!(plan.spots.len() >= 10, "{} spots", plan.spots.len());
+        assert!(plan.props.iter().any(|p| p.key == "chapel_tower_ruin"));
     }
 
     #[test]

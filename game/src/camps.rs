@@ -648,6 +648,10 @@ pub fn plan(camp: &Camp, height: &(dyn Fn(f64, f64) -> f64 + Sync)) -> Option<Ca
         CampSite::WatchCamp { seed, yaw_deg, .. } => {
             Some(encampment::watch_camp(at, *yaw_deg, *seed, &h_at))
         }
+        // A drowned village that is a village of the map (encampment.rs).
+        CampSite::SunkenVillage { seed, yaw_deg, .. } => {
+            Some(encampment::sunken_village(at, *yaw_deg, *seed, &h_at))
+        }
     }?;
     plan.fit_spots(height);
     Some(plan)

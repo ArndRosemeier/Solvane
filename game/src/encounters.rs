@@ -190,6 +190,15 @@ pub enum CampSite {
         #[serde(default)]
         faction: Option<String>,
     },
+    /// A drowned village that is a village of the map (`encampment.rs`):
+    /// ruined houses standing in the flood round a leaning chapel tower.
+    SunkenVillage {
+        seed: u32,
+        #[serde(default)]
+        yaw_deg: f32,
+        #[serde(default)]
+        faction: Option<String>,
+    },
 }
 
 #[derive(Deserialize, Clone, Debug)]
@@ -370,7 +379,8 @@ pub fn check_camp(c: &Camp, rules: &Rules, looks: &CreatureLooks) -> Result<(), 
                 Some(
                     CampSite::WatchPost { .. }
                     | CampSite::Caravan { .. }
-                    | CampSite::WatchCamp { .. },
+                    | CampSite::WatchCamp { .. }
+                    | CampSite::SunkenVillage { .. },
                 )
                 | None => {}
             }
