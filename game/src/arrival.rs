@@ -14,13 +14,131 @@ use engine::prelude::*;
 pub const GROUND_WAIT_S: f32 = 60.0;
 
 /// Whether the solid ground under `at` is loaded (always, without a stream).
-pub fn ground_loaded(world: &World, at: Vec3) -> bool {
+fn ground_loaded(world: &World, at: Vec3) -> bool {
     world.stream().is_none_or(|s| s.ground_ready_at(at))
+}
+
+fn check_wait(at: Vec3, waited_s: f32) -> EngineResult<()> {
+    if waited_s > GROUND_WAIT_S {
+        return Err(EngineError::InvalidValue(format!(
+            "the ground at {:.0} {:.0} never loaded ({GROUND_WAIT_S} s): the player cannot be put down there",
+            at.x, at.z
+        )));
+    }
+    Ok(())
+}
+
+// Replacing a character discards its velocity, ground contact and queued jump.
+fn attach(world: &mut World, me: EntityId, character: Character) -> EngineResult<()> {
+    if !world.is_character(me) {
+        world.add_character(me, character)?;
+    }
+    Ok(())
+}
+
+/// Initial arrival. Mutate only via Entry::poll, once per covered frame.
+pub struct Entry {
+    me: EntityId,
+    at: Vec3,
+    character: Character,
+    since: f32,
+    phase: Phase,
+}
+
+enum Phase {
+    Feet,
+    View,
+    // Time already offered to Engine's physics at the end of covered frames.
+    Physics(f32),
+}
+
+impl Entry {
+    pub fn new(world: &mut World, me: EntityId, at: Vec3, character: Character, now: f32) -> Self {
+        // The swept camera can be in a different voxel block from the feet.
+        // Ask for the missing ring once, then return focus to the camera.
+        let phase = if ground_loaded(world, at) {
+            Phase::View
+        } else {
+            if let Some(stream) = world.stream_mut() {
+                stream.set_focus(Some(at));
+            }
+            Phase::Feet
+        };
+        Self {
+            me,
+            at,
+            character,
+            since: now,
+            phase,
+        }
+    }
+
+    /// None keeps the cover up. On release report whether the full view loaded.
+    pub fn poll(&mut self, world: &mut World, now: f32, dt: f32) -> EngineResult<Option<bool>> {
+        // Engine ticks the stream after every update. Only fixed-frame verify
+        // runs need the old accelerated stream preparation within their frame budget.
+        let ready = if world.is_verifying() && !matches!(self.phase, Phase::Physics(_)) {
+            world.prepare_stream(0.4)
+        } else {
+            world.stream().is_none_or(|s| s.is_ready())
+        };
+        let ground = ground_loaded(world, self.at);
+        self.advance(world, now, dt, ready, ground)
+    }
+
+    fn advance(
+        &mut self,
+        world: &mut World,
+        now: f32,
+        dt: f32,
+        ready: bool,
+        ground: bool,
+    ) -> EngineResult<Option<bool>> {
+        let elapsed = now - self.since;
+        world.set_loading_progress(0.90 + 0.10 * (elapsed / 3.0).min(0.95));
+        if !ground {
+            // If a changed stream withdrew the floor during staging, stop
+            // gravity before the next tick, just as on a far teleport.
+            if matches!(self.phase, Phase::Physics(_)) {
+                world.remove_character(self.me);
+                self.phase = Phase::View;
+            }
+            check_wait(self.at, elapsed)?;
+            return Ok(None);
+        }
+        let view_ready = ready || elapsed >= 30.0;
+        match &mut self.phase {
+            Phase::Feet => {
+                if let Some(stream) = world.stream_mut() {
+                    stream.set_focus(None);
+                }
+                // Read readiness again only after Engine ticks the new focus.
+                self.phase = Phase::View;
+            }
+            Phase::View => {
+                // A slow horizon may time out. The player's ground never may.
+                if view_ready {
+                    attach(world, self.me, self.character)?;
+                    self.phase = Phase::Physics(dt);
+                }
+            }
+            Phase::Physics(covered) => {
+                // A frame at high refresh may be shorter than a physics step.
+                // Count only completed frames. Never step the world manually.
+                if *covered >= world.physics_settings().steps_per_second.recip() {
+                    return Ok(view_ready.then_some(ready));
+                }
+                *covered += dt;
+            }
+        }
+        Ok(None)
+    }
 }
 
 /// A body that waits for the ground under it.
 #[derive(Debug, Default)]
 pub struct Arrival {
+    // Mutate only via Arrival::put and Arrival::tick.
     waiting: Option<Waiting>,
 }
 
@@ -37,24 +155,23 @@ impl Arrival {
         self.waiting.is_some()
     }
 
-    /// `me` has just been put at `at` (feet). If the ground there is not
-    /// loaded (`ground`), it leaves the physics until it is; `character`
-    /// is how it walks again then.
+    /// A teleport onto unloaded ground leaves physics until it is safe.
     pub fn put(
         &mut self,
         world: &mut World,
         me: EntityId,
         at: Vec3,
-        ground: bool,
         character: Character,
     ) -> EngineResult<()> {
-        if ground {
-            // (Put again while waiting, and the ground is there already.)
-            if self.waiting.take().is_some() {
-                world.add_character(me, character)?;
-            }
-            return Ok(());
+        if ground_loaded(world, at) {
+            self.waiting = None;
+            return attach(world, me, character);
         }
+        self.hold(world, me, at, character);
+        Ok(())
+    }
+
+    fn hold(&mut self, world: &mut World, me: EntityId, at: Vec3, character: Character) {
         if world.is_character(me) {
             world.remove_character(me);
         }
@@ -63,39 +180,30 @@ impl Arrival {
             character,
             waited_s: 0.0,
         });
-        Ok(())
     }
 
-    /// Every frame: `ground` says whether the ground under the waiting body
-    /// is loaded now. Returns whether it is still waiting.
-    pub fn tick(
+    /// Restore the character as soon as its ground arrives.
+    pub fn tick(&mut self, world: &mut World, me: EntityId, dt: f32) -> EngineResult<()> {
+        self.advance(world, me, dt, ground_loaded)
+    }
+
+    fn advance(
         &mut self,
         world: &mut World,
         me: EntityId,
-        ground: bool,
         dt: f32,
-    ) -> EngineResult<bool> {
+        loaded: impl FnOnce(&World, Vec3) -> bool,
+    ) -> EngineResult<()> {
         let Some(w) = self.waiting.as_mut() else {
-            return Ok(false);
+            return Ok(());
         };
-        if !ground {
+        if !loaded(world, w.at) {
             w.waited_s += dt;
-            if w.waited_s > GROUND_WAIT_S {
-                return Err(EngineError::InvalidValue(format!(
-                    "the ground at {:.0} {:.0} never loaded ({GROUND_WAIT_S} s): the player cannot be put down there",
-                    w.at.x, w.at.z
-                )));
-            }
-            return Ok(true);
+            return check_wait(w.at, w.waited_s);
         }
-        let w = self.waiting.take().expect("waiting");
-        world.add_character(me, w.character)?;
-        Ok(false)
-    }
-
-    /// Where the waiting body is held, if it waits.
-    pub fn held_at(&self) -> Option<Vec3> {
-        self.waiting.as_ref().map(|w| w.at)
+        attach(world, me, w.character)?;
+        self.waiting = None;
+        Ok(())
     }
 }
 
@@ -143,6 +251,94 @@ mod tests {
         world.world_transform(me).unwrap().w_axis.truncate()
     }
 
+    #[test]
+    fn entry_covers_the_first_physics_step() {
+        let mut world = World::new();
+        let me = player(&mut world, Vec3::ZERO);
+        world.remove_character(me);
+        // No terrain stream and a display twice as fast as physics.
+        let dt = 0.5 / world.physics_settings().steps_per_second;
+        let mut entry = Entry::new(&mut world, me, Vec3::ZERO, Character::default(), 0.0);
+        for n in 1..=2 {
+            assert_eq!(entry.poll(&mut world, n as f32 * dt, dt).unwrap(), None);
+            assert!(world.is_character(me));
+            world.tick_physics(dt);
+        }
+        let state = world.character(me).unwrap();
+        assert_ne!(state.gravity, Vec3::ZERO);
+        assert!(state.feet.x.abs() + state.feet.z.abs() < 1e-4);
+        assert_eq!(entry.poll(&mut world, 3. * dt, dt).unwrap(), Some(true));
+        assert_eq!(world.character(me), Some(state), "kept the same controller");
+
+        let main = include_str!("main.rs");
+        for bypass in [
+            ".prepare_stream(",
+            ".add_character(",
+            ".tick_physics(",
+            ".ground_ready_at(",
+        ] {
+            assert!(!main.contains(bypass), "{bypass} bypasses arrival");
+        }
+        let mut code = main;
+        for step in [
+            "g.poll(&mut host",
+            "world.loading_uploads_pending()",
+            "session.guest() && !host.is_mirror()",
+            "arrival::Entry::new(",
+            "if !art_ready || sounds.loading()?",
+            "if w.busy()",
+            "loading.poll(world,",
+            "let Some(ready) = release else",
+            "world.hide_loading(",
+            "host.move_order(who)",
+        ] {
+            code = code
+                .split_once(step)
+                .unwrap_or_else(|| panic!("missing or out of order: {step}"))
+                .1;
+        }
+    }
+
+    #[test]
+    fn entry_never_times_out_the_players_ground() {
+        let mut world = World::new();
+        let me = player(&mut world, Vec3::ZERO);
+        world.remove_character(me);
+        let mut entry = Entry::new(&mut world, me, Vec3::ZERO, Character::default(), 1.);
+        entry.phase = Phase::Feet;
+        assert_eq!(
+            entry.advance(&mut world, 31., DT, true, false).unwrap(),
+            None
+        );
+        assert!(!world.is_character(me));
+        assert!(entry
+            .advance(&mut world, 2. + GROUND_WAIT_S, DT, true, false)
+            .is_err());
+        assert!(!world.is_character(me));
+
+        // The feet ring can be ready before the swept camera's ring.
+        let mut entry = Entry::new(&mut world, me, Vec3::ZERO, Character::default(), 1.);
+        entry.phase = Phase::Feet;
+        assert_eq!(entry.advance(&mut world, 2., DT, true, true).unwrap(), None);
+        assert_eq!(
+            entry.advance(&mut world, 30.99, DT, false, true).unwrap(),
+            None
+        );
+        assert!(!world.is_character(me));
+        assert_eq!(
+            entry.advance(&mut world, 31., DT, false, true).unwrap(),
+            None
+        );
+        assert!(world.is_character(me));
+        world.tick_physics(DT);
+        assert_eq!(
+            entry
+                .advance(&mut world, 31. + DT, DT, false, true)
+                .unwrap(),
+            Some(false)
+        );
+    }
+
     /// Arnd (2026-12-08): got up at home after dying and fell below the
     /// world, as the ground there had not streamed in yet. Now the body
     /// waits where it was put until the ground is there, then stands on it.
@@ -156,11 +352,10 @@ mod tests {
             .set_place(me, Place::new(home.x, home.y + 0.05, home.z))
             .unwrap();
         let mut arrival = Arrival::default();
-        arrival
-            .put(&mut world, me, home, false, Character::default())
-            .unwrap();
+        arrival.hold(&mut world, me, home, Character::default());
         for _ in 0..120 {
-            assert!(arrival.tick(&mut world, me, false, DT).unwrap());
+            arrival.advance(&mut world, me, DT, |_, _| false).unwrap();
+            assert!(arrival.waiting());
             world.tick_physics(DT);
         }
         assert!(
@@ -180,7 +375,8 @@ mod tests {
                 Body::fixed().shape(BodyShape::Box(Vec3::new(10.0, 0.1, 10.0))),
             )
             .unwrap();
-        assert!(!arrival.tick(&mut world, me, true, DT).unwrap());
+        arrival.tick(&mut world, me, DT).unwrap();
+        assert!(!arrival.waiting());
         assert!(world.is_character(me));
         for _ in 0..60 {
             world.tick_physics(DT);
@@ -204,7 +400,6 @@ mod tests {
                 &mut world,
                 me,
                 Vec3::new(5.0, 0.0, 5.0),
-                true,
                 Character::default(),
             )
             .unwrap();
@@ -217,19 +412,16 @@ mod tests {
         let mut world = World::new();
         let me = player(&mut world, Vec3::ZERO);
         let mut arrival = Arrival::default();
+        arrival.hold(
+            &mut world,
+            me,
+            Vec3::new(900.0, 0.0, 0.0),
+            Character::default(),
+        );
         arrival
-            .put(
-                &mut world,
-                me,
-                Vec3::new(900.0, 0.0, 0.0),
-                false,
-                Character::default(),
-            )
+            .advance(&mut world, me, GROUND_WAIT_S - 1.0, |_, _| false)
             .unwrap();
-        assert!(arrival
-            .tick(&mut world, me, false, GROUND_WAIT_S - 1.0)
-            .unwrap());
-        assert!(arrival.tick(&mut world, me, false, 2.0).is_err());
+        assert!(arrival.advance(&mut world, me, 2.0, |_, _| false).is_err());
     }
 
     /// A walker put `depth` into a hillside (16 degrees, like Beacon Hill

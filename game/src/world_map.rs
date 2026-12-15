@@ -708,6 +708,29 @@ fn person_tip(m: &MapPerson) -> String {
 
 /// The minimap's zoom steps: metres from its middle to its rim.
 const MINI_RADII_M: [f32; 3] = [140.0, 260.0, 480.0];
+const MINI_RADIUS: f32 = 88.0;
+
+fn town_icon(kind: &str) -> String {
+    format!("img/map/use/{kind}.webp")
+}
+
+/// Collected on the play preparation worker. Town plans arrive later, so
+/// include the small set of possible service markers up front.
+fn entry_icons(places: &[MapPlace]) -> Vec<String> {
+    let markers: std::collections::BTreeSet<_> = places
+        .iter()
+        .map(icon)
+        .chain(Role::ALL.into_iter().filter_map(Role::icon))
+        .collect();
+    let services = [
+        "inn", "smithy", "bakery", "temple", "hall", "market", "stable", "workshop",
+    ];
+    markers
+        .into_iter()
+        .map(str::to_owned)
+        .chain(services.into_iter().map(town_icon))
+        .collect()
+}
 
 struct Shown {
     tex: egui::TextureHandle,
@@ -727,6 +750,7 @@ pub struct MapUi {
     /// The key that opens it, as its title names it (follows Settings).
     pub key: String,
     skin: Arc<UiSkin>,
+    entry_icons: Vec<String>,
     tiles: HashMap<(usize, usize, usize), Shown>,
     /// Tiles asked for and not back yet.
     asked: HashMap<(usize, usize, usize), u64>,
@@ -754,7 +778,13 @@ pub struct MapUi {
 }
 
 impl MapUi {
-    pub fn new(assets: &Path, world: &str, skin: UiSkin, survey: Peril) -> Result<MapUi, String> {
+    pub fn new(
+        assets: &Path,
+        world: &str,
+        skin: UiSkin,
+        survey: Peril,
+        places: &[MapPlace],
+    ) -> Result<MapUi, String> {
         let art = MapArt::start(atlas::atlas_dir(assets, world))?;
         let b = art.meta.bounds;
         Ok(MapUi {
@@ -768,6 +798,7 @@ impl MapUi {
             open: false,
             key: crate::top_bar::key_name(crate::options::Action::Map.default_key()),
             skin: Arc::new(skin),
+            entry_icons: entry_icons(places),
             tiles: HashMap::new(),
             asked: HashMap::new(),
             mini: None,
@@ -827,6 +858,19 @@ impl MapUi {
                 c
             }
         }
+    }
+
+    /// The map has a separate skin cache from the combat and menu skins.
+    pub fn poll_art(&self, frame: &Frame) -> EngineResult<bool> {
+        let paths: Vec<_> = self.entry_icons.iter().map(String::as_str).collect();
+        frame.ui.skin(&self.skin, frame.time).poll_preload(&paths)
+    }
+
+    /// Build the legend and the dial's procedural materials under cover.
+    pub fn warm_minimap(&mut self, frame: &Frame, viewer: u32, enabled: bool) {
+        self.upload(frame.ui.ctx(), viewer, enabled);
+        let ui = frame.ui.skin(&self.skin, frame.time).design_height(900.0);
+        ui.dial("warm_minimap", pos2(-3000.0, -3000.0), MINI_RADIUS, 0.0);
     }
 
     /// Takes the art thread's finished pictures and uploads a few (call
@@ -1053,7 +1097,7 @@ impl MapUi {
         let ui = frame.ui.skin(&skin, frame.time).design_height(900.0);
         let w = ui.size().x;
         let c = pos2(w - 132.0, 128.0);
-        let r = 88.0;
+        let r = MINI_RADIUS;
         // A click on the window opens the map: through a hit area made
         // before the studs, so they and any window drawn over it come first.
         let open_hit = ui.hit_disc("minimap-open", c, r - 4.0);
@@ -1102,7 +1146,7 @@ impl MapUi {
                 drawn.push(p);
                 ui.picture(
                     Rect::from_center_size(p, Vec2::splat(size)),
-                    &format!("img/map/use/{}.webp", u.kind),
+                    &town_icon(u.kind),
                     1.0,
                 );
                 if hover.is_some_and(|h| (h - p).length() < size * 0.5) {
@@ -1642,7 +1686,7 @@ impl MapUi {
                     drawn.push(p);
                     ui.picture(
                         Rect::from_center_size(p, Vec2::splat(size)),
-                        &format!("img/map/use/{}.webp", u.kind),
+                        &town_icon(u.kind),
                         fade(0.3),
                     );
                     if hover.is_some_and(|h| (h - p).length() < size * 0.5) {
@@ -1903,6 +1947,32 @@ mod tests {
     use solvane_rules::quests::QuestBook;
     use solvane_rules::Rules;
     use std::path::PathBuf;
+
+    #[test]
+    fn minimap_preloads_its_own_markers_once() {
+        let hollow = super::MapPlace {
+            id: "hollow".into(),
+            name: "Hollow".into(),
+            kind: "dungeon".into(),
+            size: None,
+            at: [0.; 2],
+            footprint_m: 10.,
+        };
+        let icons = super::entry_icons(&[hollow.clone(), hollow.clone()]);
+        for path in Role::ALL
+            .into_iter()
+            .filter_map(Role::icon)
+            .chain([super::icon(&hollow)])
+        {
+            assert_eq!(icons.iter().filter(|s| s.as_str() == path).count(), 1);
+        }
+        assert!(icons.contains(&super::town_icon("market")));
+        let main = include_str!("main.rs");
+        let entry = main.split_once("map_ui.poll_art(frame)").unwrap().1;
+        let covered = entry.split_once("world.hide_loading(").unwrap().0;
+        assert!(covered.contains("map_ui.warm_minimap("));
+        assert!(!main.contains("img/map/"));
+    }
 
     /// Every named person of Veridia has a function the map can show, and
     /// each function's pin picture is there.
