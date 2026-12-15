@@ -121,7 +121,23 @@ pub struct InventoryView {
     pub loot: Option<LootView>,
     /// Who the class overview describes: class, people, level, difficulty.
     pub calling: (String, String, u32, solvane_rules::data::Challenge),
+    /// The home stone in its reserved slot (`None`: none carried).
+    pub home_stone: Option<HomeStoneView>,
 }
+
+/// The home stone's slot: how long it still rests, and its rules.
+#[derive(Clone, Debug, PartialEq)]
+pub struct HomeStoneView {
+    /// Seconds it still rests (0: ready).
+    pub rest_s: f32,
+    /// The full rest after a use and how long its doorway stays open
+    /// (`world.json` bind.home_stone).
+    pub rest_total_s: f32,
+    pub open_s: f32,
+}
+
+/// The game icon of the home stone, relative to the skin folder.
+pub const HOME_STONE_ICON: &str = "icons/items/home_stone.webp";
 
 /// Columns and cell size of a grid of `n` cells that fits `w` × `h`: at
 /// least `min_cols` columns, cells at most `max_cell`, as large as fit. More
@@ -688,6 +704,14 @@ pub fn inventory(host: &Host, who: PlayerId, looting: Option<UnitId>) -> Option<
             p.kit.level,
             host.fight().difficulty(),
         ),
+        home_stone: inv.has_home_stone().then(|| {
+            let stone = &rules.world.bind.home_stone;
+            HomeStoneView {
+                rest_s: host.home_stone_rest(who),
+                rest_total_s: stone.rest_s,
+                open_s: stone.open_s,
+            }
+        }),
     })
 }
 

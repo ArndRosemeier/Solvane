@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.479 (2026-12-15)
+
+- Every character now carries a home stone in its own slot beside the bags. It cannot be moved, sold or destroyed. Click it to open a doorway in front of you to your bind point for 3 minutes, walkable both ways, also for friends. The stone then rests 30 minutes, even while you are away. Characters made before it get theirs when they next load.
+
 ## 0.478 (2026-12-15)
 
 - Trophies from kills no longer all share one picture. Every creature family has its own icon now: a rolled pelt from wolves and rats, a bear pelt, a gnoll fang, crossed boar tusks, a bone shard, a vial of ectoplasm, a clockwork gear, spider silk on a spindle, a griffin feather and so on (37 in all), in the inventory and at traders.

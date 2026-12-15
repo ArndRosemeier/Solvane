@@ -232,6 +232,15 @@ pub struct CharacterSave {
     /// What it sold to vendors lately, newest first, to buy back (`trade.rs`).
     #[serde(default)]
     pub buyback: Vec<crate::trade::Sold>,
+    /// Seconds the home stone still rested when this was written
+    /// (`world.json` bind.home_stone: it rests on in real time while the
+    /// character is away, counted from `saved_at`).
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub home_stone_rest_s: f32,
+}
+
+fn is_zero(v: &f32) -> bool {
+    *v == 0.0
 }
 
 /// A mob that is dead in a host's world, and how long until it is back.
@@ -449,6 +458,7 @@ impl Rules {
             learned_augments: Default::default(),
             bars: Default::default(),
             buyback: vec![],
+            home_stone_rest_s: 0.0,
         })
     }
 }
@@ -600,6 +610,12 @@ fn format_seven_world_starts_cold_and_keeps_open_gates() {
 }
 
 impl CharacterSave {
+    /// Seconds the home stone still rests at `now` (seconds since 1970).
+    pub fn home_stone_rest_at(&self, now: u64) -> f32 {
+        let away = now.saturating_sub(self.saved_at) as f32;
+        (self.home_stone_rest_s - away).max(0.0)
+    }
+
     pub fn from_json(text: &str, game: &str) -> Result<Self, SaveError> {
         let v: serde_json::Value =
             serde_json::from_str(text).map_err(|e| err(format!("The save is damaged: {e}")))?;
