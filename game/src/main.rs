@@ -1992,6 +1992,29 @@ fn prepare_play(
         |x, z| continent.height(x, z),
         |x, z| continent.water_level(x, z),
     ));
+    // Floor probes, geometry and packing run beside the land job. The
+    // renderer receives only the completed plans, in stable map order.
+    let dressing_job = {
+        let map = continent.clone();
+        let looks = dungeon_looks.clone();
+        let camps = camp_plans.clone();
+        let wonders = wonders_file.clone();
+        engine::parallel::Job::start("entry dressing", move || -> EngineResult<_> {
+            let camps = solvane_game::camps::prepare(
+                &camps,
+                &|x, z| map.height(x as f32, z as f32) as f64,
+            )?;
+            let mut caves = solvane_game::dungeon::DressingBatch::default();
+            for (w, look) in map.dungeons.iter().zip(&looks) {
+                caves.prepare(
+                    w, look, &|x, z| map.height(x, z),
+                    &wonders.suppressed_chambers_for(w.id()),
+                )?;
+            }
+            Ok((camps, caves))
+        })
+        .map_err(bad)?
+    };
     let mut land_loader = Some(land_loader.with_camps(Arc::new(
         solvane_game::camps::CampGrounds::new(&camp_plans),
     )));
@@ -2790,7 +2813,7 @@ fn prepare_play(
         &root(), humanoid_spec, book.clone(), items.clone(), rules,
     );
     let item_looks = Some(items.clone());
-    combat_hud.items = item_looks.clone();
+    combat_hud.index_icons(&items, rules);
     // Items (M2): weapons in hand from what is worn, the inventory screen and the loot window.
     let mut in_hand = item_looks.clone().map(|l| Held::new(&root(), l));
     let mut hinges = solvane_game::doors::Doors::new()?;
@@ -3174,6 +3197,11 @@ fn prepare_play(
     // Loading, a step per frame under the loading view (loading.rs): the
     // land (LandLoader), then the ground around the start, then the view fades.
     let mut towns_near_start: Option<u32> = None;
+    let mut pending_camps = None;
+    let mut prepared_caves = None;
+    let mut cave_cursor = 0;
+    let (mut cave_lamps, mut cave_props) = (0, 0);
+    let mut art_ready = false;
     // Towns taken out of the world again while playing (everyone went far).
     let mut towns_left = 0u32;
     let mut ground_since: Option<f32> = None;
@@ -3308,6 +3336,10 @@ fn prepare_play(
                     enter_text.clone(),
                 ));
             }
+            world.set_loading_upload_budget(Some(std::time::Duration::from_millis(32)));
+        }
+        if !art_ready {
+            art_ready = combat_hud.poll_art(frame, &menu_skin, &kit.class, &known)?;
         }
         // The travel song plays on under the loading and lingers after it.
         if let Some(t) = travel.as_mut() {
@@ -3461,11 +3493,21 @@ fn prepare_play(
             to_menu.ask(Some(format!("Back from co-op: {reason}.")));
             return Ok(());
         }
+        // Keep polling the session and UI above while a covered frame
+        // drains. Never publish another slice into a backed-up renderer.
+        if world.loading_uploads_pending() {
+            return Ok(());
+        }
         if let Some(l) = land_loader.as_mut() {
             let Some(stats) = l.step(world, load_budget)? else {
                 world.set_loading_progress(0.85 * l.progress());
                 return Ok(());
             };
+            // The engine ticks the new stream at the end of *this* frame.
+            // Start at the arrival point, before the avatar and its swept
+            // camera exist, so the workers never build the menu's terrain.
+            world.look_first_person(feet0, cam.yaw, cam.pitch);
+            startup_mark("land complete");
             let pocket_assets = l.take_pocket_assets();
             let camp_props = l.take_camp_props();
             solvane_game::dungeon::DungeonProps::bind_pockets(
@@ -3483,20 +3525,26 @@ fn prepare_play(
                 sounds.add_emitter(kind, *at);
             }
             pocket_world = Some(pw);
-            // The mob camps (bivouacs, bandit hides, waycamps, watch posts)
-            // built from background-prepared props (zero main-thread decoding).
-            let dressed = solvane_game::camps::dress_with_props(
-                world,
-                &camp_plans,
-                &|x, z| continent.height(x as f32, z as f32) as f64,
-                camp_props.as_ref(),
-            )?;
+            pending_camps = Some(camp_props);
+            world.set_loading_progress(0.85);
+            parts.mark(world, "pockets");
+            return Ok(());
+        }
+        if pending_camps.is_some() {
+            let Some(result) = dressing_job.poll() else {
+                return Ok(());
+            };
+            let (camps, caves) = result.map_err(bad)??;
+            prepared_caves = Some(caves);
+            let dressed = camps.spawn(world, pending_camps.take().expect("pending camps"))?;
             world.report("camp_fires", dressed.fires.len());
             for f in &dressed.fires {
                 sounds.add_emitter("campfire", *f);
             }
             camp_fires = dressed.fires;
             towns_near_start = Some(0);
+            parts.mark(world, "camp dressing");
+            return Ok(());
         }
         parts.mark(world, "session");
         // A guest waits for the host's world before its ground loads.
@@ -3559,34 +3607,38 @@ fn prepare_play(
             if let Some(plan) = delve_plan.take() {
                 delve_set = Some(plan.spawn(world, &host)?);
             }
-            // The dungeons' own lights, dressing and still pools (the rock is the land's).
-            let (mut lamps, mut props) = (0, 0);
-            for ((w, looks), models) in (continent.dungeons.iter())
-                .zip(&dungeon_looks)
-                .zip(&dungeon_props)
-            {
-                let suppressed = wonders_file.suppressed_chambers_for(w.id());
-                let shown = solvane_game::dungeon::spawn_dungeon(
-                    world,
-                    w,
-                    looks,
-                    models,
-                    &|x, z| continent.height(x, z),
-                    &suppressed,
-                )?;
+            parts.mark(world, "built sites and portals");
+            return Ok(());
+        }
+        if let Some(caves) = prepared_caves.as_mut() {
+            let began = std::time::Instant::now();
+            let count = continent.dungeons.len();
+            while cave_cursor < count {
+                let w = &continent.dungeons[cave_cursor];
+                let shown = caves.spawn_next(world, w, &dungeon_props[cave_cursor])?;
                 hinges.install(world, w)?;
-                lamps += shown.lamps.len();
-                props += shown.props;
-                // Torches hiss, braziers and fires crackle where they burn.
+                cave_lamps += shown.lamps.len();
+                cave_props += shown.props;
                 for (kind, at) in shown.fires {
                     sounds.add_emitter(kind, at);
                 }
+                cave_cursor += 1;
+                if began.elapsed() >= std::time::Duration::from_millis(12) {
+                    break;
+                }
             }
+            parts.mark(world, "cave dressing");
+            if cave_cursor < count {
+                world.set_loading_progress(0.85 + 0.05 * cave_cursor as f32 / count as f32);
+                return Ok(());
+            }
+            prepared_caves = None;
+            dungeon_props.clear();
             world.report("planned_camps", planned_camp_count);
             world.report("planned_pockets", planned_pocket_count);
             world.report("planned_clashes", planned_clash_count);
-            world.report("dungeon_lamps", lamps);
-            world.report("dungeon_props", props);
+            world.report("dungeon_lamps", cave_lamps);
+            world.report("dungeon_props", cave_props);
             if let Some(job) = wonders_job.take() {
                 let prepared = job
                     .join()
@@ -3616,18 +3668,23 @@ fn prepare_play(
             world.set_anim_graph(b, rig.graph())?;
             world.set_foot_ik(b, Some(FootIk::default()))?;
             body = Some(b);
-            combat_hud.warm_combat(frame)?;
-            solvane_game::pet_ui::PetUi::preload(&frame.ui.skin(&menu_skin, frame.time))?;
+            combat_hud.warm_combat(frame);
+            parts.mark(world, "wonders and avatar");
             // The ground streams in around the camera: aim it first, load
             // the ground there, then let the character stand on it.
             cam.place(world, b, feet0, 0.0);
+            startup_mark("world dressed");
             ground_since = Some(frame.time);
+            world.set_loading_progress(0.90);
+            // Give the renderer at least one covered sync for the avatar
+            // and the last cave before the screen may fade.
+            return Ok(());
         }
         if let (Some(since), Some(b)) = (ground_since, body) {
             let ready = world.prepare_stream(load_budget.as_secs_f32());
             // The short sounds are decoded by now, or nearly (a worker
             // thread does it while the land loads).
-            if sounds.loading()?.is_some() {
+            if !art_ready || sounds.loading()?.is_some() {
                 return Ok(());
             }
             // The player's outfit: dressed on a thread while the land loads
@@ -3651,7 +3708,7 @@ fn prepare_play(
             // the game start after 30 s, as before.
             if !ready && frame.time - since < 30.0 {
                 let k = ((frame.time - since) / 3.0).min(0.95);
-                world.set_loading_progress(0.85 + 0.15 * k);
+                world.set_loading_progress(0.90 + 0.10 * k);
                 return Ok(());
             }
             ground_since = None;
@@ -3666,6 +3723,7 @@ fn prepare_play(
             world.report("loading_frames", stats.frames);
             world.report("loading_longest_gap_s", stats.longest_gap_s);
             world.hide_loading(solvane_game::loading::FADE_S);
+            startup_mark("control");
         }
         let Some(me) = body else { return Ok(()) };
         let now = frame.time;
