@@ -21,6 +21,10 @@ Both proposals bring the player to a ship burial in the Suncoast Downs between t
 - Extend the existing [delve planner](../../areas/src/dungeon/delves.rs) for the ship burial. ShipBurial anchors the hull to the goal chamber. Give the carved space, fixtures, camps, collision and minimap one shared plan. Reuse the host's barred return and shared loot handling. Prepare the hull off the frame thread.
 - Prove that a player cannot take the reward or release the return through the bars. Walk both paths in both directions, including after a wipe. Check floor support, camera clearance beneath ribs, a second player joining late, and save and reload before and after the lever. Compare the four camera views against paint-overs before judging the art.
 
+## Thornwall Estate
+
+The haunted garden estate west of the Wayfarer's Rest (levels 12-20) has its grounds, camps, Captain Rook and both Wonders built. See [thornwall.md](thornwall.md) for the plan, what is still to build, and how to shoot it.
+
 ## After the ship
 
 [Saint Veyn's route study](saint-veyn.md) follows Blight Road to the gate. It covers the four wings, a measured first circuit through the quarantine cloister, the concept views and the missing gameplay support. The next step is a walkable blockout.

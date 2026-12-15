@@ -47,6 +47,22 @@ pub struct WondersFile {
     built_sites: Vec<BuiltSite>,
 }
 
+/// A built dungeon's frame for its wonders: the place of an offset (local
+/// metres) and the walls that hide it.
+pub trait BuiltFrame {
+    fn dungeon(&self) -> &str;
+    fn wonder_frame(&self, offset: Vec3) -> (Vec3, crate::host::BuiltCover);
+}
+
+impl BuiltFrame for crate::dungeon::keep::SiteRules {
+    fn dungeon(&self) -> &str {
+        crate::dungeon::keep::SITE
+    }
+    fn wonder_frame(&self, offset: Vec3) -> (Vec3, crate::host::BuiltCover) {
+        crate::dungeon::keep::SiteRules::wonder_frame(self, offset)
+    }
+}
+
 /// Built rooms may provide their own spectacle (a toast or suspended books).
 /// A wisp swarm is optional. Distances are local metres.
 #[derive(Deserialize, Clone, Debug)]
@@ -645,18 +661,17 @@ pub struct PreparedWonders {
 impl PreparedWonders {
     /// Register the actual walls used for combat. A light on the other side
     /// of a wall must not grant a discovery.
-    pub fn with_built_site(
+    pub fn with_built_sites(
         mut self,
         file: &WondersFile,
-        site: &crate::dungeon::keep::SiteRules,
+        sites: &[&dyn BuiltFrame],
     ) -> Result<Self, String> {
-        let (origin,_) = site.wonder_frame(Vec3::ZERO);
-        let id = crate::dungeon::keep::SITE;
         for w in &file.built_sites {
-            if w.dungeon != id {
-                return Err(format!("unknown built dungeon {}", w.dungeon));
-            }
-            let (centre,cover) = site.wonder_frame(Vec3::from_array(w.offset_m));
+            let site = sites
+                .iter()
+                .find(|f| f.dungeon() == w.dungeon)
+                .ok_or_else(|| format!("unknown built dungeon {}", w.dungeon))?;
+            let (centre, cover) = site.wonder_frame(Vec3::from_array(w.offset_m));
             self.built.insert(w.id.clone(),cover);
             if let Some(s) = &w.wisps {
                 let swarm = Swarm::new(Drifter::Wisp, centre)
@@ -665,7 +680,7 @@ impl PreparedWonders {
                     .count(s.count)
                     .lamps(s.count.min(2))
                     .seed(s.seed)
-                    .lead_to(Some(origin + Vec3::from_array(s.lead_m)));
+                    .lead_to(Some(site.wonder_frame(Vec3::from_array(s.lead_m)).0));
                 self.swarms.push(swarm.prepare().map_err(|e| e.to_string())?);
             }
             self.sites.push(Site {
@@ -2244,8 +2259,8 @@ mod tests {
         let props_root = default_props_dir();
         let file = WondersFile::load(&data).unwrap();
         assert_eq!(file.places.len(), 14, "3 Gnollcrag + 8 Starter Hollows + 3 Mid-Level Delves");
-        assert_eq!(file.built_sites.len(), 4);
-        assert_eq!(file.total_places(), 18);
+        assert_eq!(file.built_sites.len(), 6);
+        assert_eq!(file.total_places(), 20);
 
         // Validate phantom_stars WGSL compiles through Engine's naga validator.
         phantom_stars_material().check().unwrap();
@@ -2686,9 +2701,10 @@ mod tests {
         let area = crate::land::game_area().unwrap();
         let land = crate::land::game_continent(&data, area, 8.0).unwrap();
         let keep_plan = crate::dungeon::keep::Plan::prepare(&land).unwrap();
+        let estate_plan = crate::dungeon::thornwall::Plan::prepare(&land).unwrap();
         let prepared = prepare(&file, &land.dungeons)
             .unwrap()
-            .with_built_site(&file, &keep_plan.rules())
+            .with_built_sites(&file, &[&keep_plan.rules(), &estate_plan.rules()])
             .unwrap();
         assert_eq!(prepared.sites.len(), file.total_places());
         assert!(prepared.sites.len() >= 12);

@@ -610,7 +610,7 @@ mod tests {
         let data_file = crate::wonders::WondersFile::load(&data).unwrap();
         let prepared = crate::wonders::prepare(&data_file, &land.dungeons)
             .unwrap()
-            .with_built_site(&data_file, &plan.rules)
+            .with_built_sites(&data_file, &[&plan.rules])
             .unwrap();
         for (id, eye) in [
             ("duskhollow_last_toast", eyes(2., 35.6)),

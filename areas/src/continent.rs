@@ -489,6 +489,7 @@ const CLIFF_SHORE_M: f32 = 30.0;
 /// The land of a whole continent.
 pub struct Continent {
     cloister: Option<veyn::Cloister>,
+    estate: Option<thornwall::Estate>,
     pub map: WorldMap,
     patch: Option<Patch>,
     grid: Grid,
@@ -812,6 +813,7 @@ impl Continent {
             pockets: None,
             habitat_pockets: None,
             cloister: None,
+            estate: None,
             map,
             patch,
             grid,
@@ -847,6 +849,7 @@ impl Continent {
         c.bake_rivers();
         c.bake_roads();
         c.cloister = veyn::Cloister::survey(&c);
+        c.estate = thornwall::Estate::survey(&c);
         c
     }
 
@@ -1142,6 +1145,7 @@ impl Continent {
             .map_or(0.0, |p| p.dig);
         let h = self.pocketed(x, z, h);
         let h = self.cloister.map_or(h, |q| q.grade(x, z, h));
+        let h = self.estate.map_or(h, |q| q.grade(x, z, h));
         self.banked(x, z, h)
     }
 
@@ -1244,6 +1248,10 @@ impl Continent {
 
     pub fn cloister(&self) -> Option<veyn::Cloister> {
         self.cloister
+    }
+
+    pub fn estate(&self) -> Option<thornwall::Estate> {
+        self.estate
     }
 
     // ------------------------------------------------------------ queries
@@ -3337,4 +3345,5 @@ fn graded_to_mouth(line: &[P2], surface: &mut [f32], end: f32, grade: f32) {
     }
 }
 
+pub mod thornwall;
 pub mod veyn;

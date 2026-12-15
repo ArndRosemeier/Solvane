@@ -195,7 +195,9 @@
       "name": "The Drowned Register", "kind_name": "Tomb of the tithe", "plate": "living_veins",
       "about": "Two small figures lie on the stone that divides the flood. Their names are on the library register. Beside each one, in the Baron's hand, someone has written Paid.",
       "offset_m": [27.55, -19.95, -66.0], "found_m": 5.2, "xp": 285
-    }
+    },
+    {"id": "thornwall_singing_fountain", "dungeon": "thornwall_estate", "name": "The Singing Fountain", "plate": "singing_seam", "kind_name": "A fountain that remembers water", "about": "The basin has been dry for thirty years. Standing by it at dusk I heard water anyway, running over stone that was not wet, and under it a woman humming the same four notes. The Lady's lantern was lit. Nobody had lit it.", "offset_m": [0.0, 5.6, 82.0], "found_m": 9.0, "xp": 240, "wisps": {"reach_m": [2.6, 1.4, 2.6], "lead_m": [12.0, 2.2, 99.0], "color": [150, 214, 255], "count": 5, "seed": 4811}},
+    {"id": "thornwall_orangery_at_dusk", "dungeon": "thornwall_estate", "name": "The Orangery at Dusk", "plate": "wisp_water", "kind_name": "Lights under broken glass", "about": "The glass is mostly gone but the orange trees were never told. Small amber lights sit in their branches like fruit that has learned to glow, and when I stepped under the iron ribs they drifted down to meet me, then back towards the mere, as if the Gardener had sent them to see who had come.", "offset_m": [-50.0, 3.4, 134.0], "found_m": 10.0, "xp": 260, "wisps": {"reach_m": [6.5, 1.6, 6.5], "lead_m": [-56.0, 2.4, 147.0], "color": [255, 186, 96], "count": 8, "seed": 4812}}
   ],
   "places": [
     { "id": "gnollcrag_drifting_lights", "name": "The Drifting Lights", "kind": "glow_jellies", "dungeon": "gnollcrag_warrens", "chamber": "ooze_grotto", "seed": 11 },

@@ -202,6 +202,43 @@
         }
       ]
     },
+    "thornwall_estate": {
+      "camps": [
+        { "id": "thornwall_gate_watch", "name": "The lodge watch", "at": [3.5, 10],
+          "mobs": [{ "creature": "red_briar_highwayman", "level": 13, "yaw_deg": 180 },
+                   { "creature": "red_briar_bowman", "level": 13, "at": [0.5, 2.5], "yaw_deg": 180 }] },
+        { "id": "thornwall_yard_fire", "name": "The stable-yard fire", "at": [30, 26],
+          "site": { "kind": "bandit_hide", "seed": 481, "shelters": 1, "yaw_deg": -149, "faction": "red_briar_highwaymen" },
+          "mobs": [{ "creature": "red_briar_highwayman", "level": 14, "role": "guard" },
+                   { "creature": "red_briar_hedge_witch", "level": 14, "role": "folk" }] },
+        { "id": "thornwall_stable_door", "name": "The stable door", "at": [44, 34],
+          "mobs": [{ "creature": "red_briar_bowman", "level": 14, "yaw_deg": 270 }] },
+        { "id": "thornwall_kitchen_garden", "name": "The cabbage thief", "at": [-24, 22],
+          "patrol": { "route": [[0, 0], [0, 22], [-10, 22], [-10, 0]], "pause_s": [4, 8] },
+          "mobs": [{ "creature": "red_briar_highwayman", "level": 15 }] },
+        { "id": "thornwall_coach_house", "name": "Rook's coach house", "at": [38, 45],
+          "mobs": [{ "creature": "captain_rook_thornwall", "level": 16, "yaw_deg": 180 },
+                   { "creature": "red_briar_hedge_witch", "level": 15, "at": [3, -0.5], "yaw_deg": 180 }] },
+        { "id": "thornwall_fountain_walk", "name": "The lady's walk", "at": [6, 76],
+          "patrol": { "route": [[0, 0], [0, 12], [-12, 12], [-12, 0]], "pause_s": [5, 9] },
+          "mobs": [{ "creature": "mist_wraith", "level": 16 }] },
+        { "id": "thornwall_servants_hall", "name": "The servants' hall", "at": [-52, 75],
+          "mobs": [{ "creature": "ivory_skeleton", "level": 16, "yaw_deg": 90 },
+                   { "creature": "ivory_skeleton", "level": 16, "at": [3, 0.5], "yaw_deg": 120 }] },
+        { "id": "thornwall_graves", "name": "The family plot", "at": [-38, 97],
+          "mobs": [{ "creature": "mist_wraith", "level": 17, "yaw_deg": 200 }] },
+        { "id": "thornwall_chapel_door", "name": "The chapel door", "at": [-44, 104],
+          "mobs": [{ "creature": "weeping_banshee", "level": 19, "yaw_deg": 270 }] },
+        { "id": "thornwall_east_wing", "name": "The fallen wing", "at": [-22, 96],
+          "mobs": [{ "creature": "mist_wraith", "level": 18, "yaw_deg": 180 },
+                   { "creature": "ivory_skeleton", "level": 16, "at": [-4, 2], "yaw_deg": 160 }] },
+        { "id": "thornwall_house_steps", "name": "The house steps", "at": [12, 96],
+          "mobs": [{ "creature": "mist_wraith", "level": 18, "yaw_deg": 180 }] },
+        { "id": "thornwall_orangery_walk", "name": "The orangery walk", "at": [-38, 128],
+          "patrol": { "route": [[0, 0], [10, 0]], "pause_s": [4, 8] },
+          "mobs": [{ "creature": "mist_wraith", "level": 19 }] }
+      ]
+    },
     "gnollcrag_warrens": {
       "camps": [
         {

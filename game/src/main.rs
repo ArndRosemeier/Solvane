@@ -1796,7 +1796,7 @@ fn prepare_play(
     let mut camps = encounters
         .camps("suncoast_patch", rules, &looks)
         .map_err(bad)?;
-    use solvane_game::dungeon::{keep, veyn};
+    use solvane_game::dungeon::{keep, thornwall, veyn};
     camps.extend(encounters.camps(keep::SITE, rules, &looks).map_err(bad)?);
     // Every dungeon's camps (encounters.json maps by dungeon id).
     for w in &base_continent.dungeons {
@@ -1838,6 +1838,10 @@ fn prepare_play(
     camps.extend(veyn_rules.patrol(&encounters, rules, &looks).map_err(bad)?);
     let mut veyn_plan = Some(veyn_plan);
     let mut cloister = None;
+    let thornwall_plan = thornwall::Plan::prepare(&continent)?;
+    let thornwall_rules = thornwall_plan.rules();
+    camps.extend(thornwall_rules.camps(&encounters, rules, &looks).map_err(bad)?);
+    let mut thornwall_plan = Some(thornwall_plan);
     // The map's towns (planned when first needed, drawn when the player comes
     // near). The start town is planned on a thread from here on, while the
     // creature models load: the start spot needs its plan, and planning a
@@ -1875,6 +1879,7 @@ fn prepare_play(
     let mut keep_plan = Some(keep_plan);
     keep_rules.install(&mut host).map_err(bad)?;
     veyn_rules.install(&mut host).map_err(bad)?;
+    thornwall_rules.install(&mut host).map_err(bad)?;
     let mut gatehouse = None;
     let delve_plan = solvane_game::dungeon::delves::DelveSetPlan::prepare(
         &continent,
@@ -1936,11 +1941,12 @@ fn prepare_play(
     let wonders_job = {
         let file = wonders_file.clone();
         let built = keep_rules.clone();
+        let estate = thornwall_rules.clone();
         let warrens = continent.dungeons.clone();
         let props_dir = root().join("assets/props");
         engine::parallel::spawn_background("wonders", move || {
             solvane_game::wonders::prepare_with_props(&file, &warrens, Some(&props_dir))?
-                .with_built_site(&file, &built)
+                .with_built_sites(&file, &[&built, &estate])
         })
         .map_err(|e| bad(format!("wonders thread: {e}")))?
     };
@@ -2874,6 +2880,7 @@ fn prepare_play(
     let make = {
         let keep_rules = keep_rules.clone();
         let veyn_rules = veyn_rules.clone();
+        let thornwall_rules = thornwall_rules.clone();
         let delve_rules = delve_rules.clone();
         let map_towns = map_towns.clone();
         let area = area.clone();
@@ -2896,6 +2903,7 @@ fn prepare_play(
             .and_then(|mut h| {
                 keep_rules.install(&mut h)?;
                 veyn_rules.install(&mut h)?;
+                thornwall_rules.install(&mut h)?;
                 delve_rules.install(&mut h)?;
                 Ok(h.with_world_map(world_map.clone()))
             })
@@ -3150,6 +3158,7 @@ fn prepare_play(
         let mut h = stand_in().with_continent(area.map.continent.clone());
         keep_rules.install(&mut h).map_err(bad)?;
         veyn_rules.install(&mut h).map_err(bad)?;
+        thornwall_rules.install(&mut h).map_err(bad)?;
         delve_rules.install(&mut h).map_err(bad)?;
         h.set_travel_nodes(host.travel_nodes().to_vec());
         solvane_game::camps::spawn(
@@ -3487,6 +3496,9 @@ fn prepare_play(
             }
             if let Some(plan) = veyn_plan.take() {
                 cloister = Some(plan.spawn(world, &host)?);
+            }
+            if let Some(plan) = thornwall_plan.take() {
+                plan.spawn(world)?;
             }
             if let Some(plan) = keep_plan.take() {
                 for fire in plan.fires() {
