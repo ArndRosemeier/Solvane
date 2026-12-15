@@ -197,9 +197,7 @@ impl TradeUi {
             .entry(base.to_string())
             .or_insert_with(|| {
                 let own = format!("icons/items/{base}.webp");
-                let trophy = base
-                    .starts_with("trophy_")
-                    .then(|| "icons/items/trophy.webp".to_string());
+                let trophy = crate::item_view::trophy_icon(base);
                 crate::item_view::rune_icon(base)
                     .into_iter()
                     .chain(made.and_then(|m| m.strip_prefix("ui/").map(str::to_string)))
