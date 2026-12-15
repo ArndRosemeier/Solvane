@@ -2241,7 +2241,7 @@
    "kind": "dungeon",
    "region": "the_ashen_marches",
    "at": [3950, 1900],
-   "footprint_m": 40,
+   "footprint_m": 130,
    "ground": "cut"
   },
   {

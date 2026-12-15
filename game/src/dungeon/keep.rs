@@ -1,9 +1,9 @@
 //! Duskhollow's first circuit. All dimensions in metres around the map pin.
 //! Local +Z leads from Fen Road through the gate and into the yard.
+use super::fittings::boxes;
 use crate::host::{BuiltCover, Host, Mechanism};
 use engine::masonry::{Architecture, Masonry};
 use engine::prelude::*;
-use super::fittings::boxes;
 use solvane_areas::continent::Continent;
 
 pub mod access;
@@ -333,7 +333,10 @@ pub struct Gatehouse {
 }
 
 impl Gatehouse {
-    pub fn sync(&mut self, world: &mut World, host: &Host) -> EngineResult<()> {
+    pub fn clicked(&self, entity: EntityId) -> Option<&str> {
+        super::fittings::Mounted::clicked(&self.parts, entity)
+    }
+    pub fn sync(&mut self, world: &mut World, host: &Host, dt: f32) -> EngineResult<()> {
         self.vault.sync(world, host)?;
         world.set_glow_channel(stone::hall::TOAST, stone::hall::pulse(host.time_s()), None)?;
         let fight = host.fight();
@@ -349,7 +352,7 @@ impl Gatehouse {
             });
         world.set_glow_channel(stone::library::TOLL, toll, None)?;
         for part in &mut self.parts {
-            part.sync(world, host)?;
+            part.sync(world, host, dt)?;
         }
         let open = host.mechanism_open(access::DOOR);
         if open != self.open {

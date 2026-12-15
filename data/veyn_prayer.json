@@ -1,0 +1,10 @@
+{
+  "keeper": "abbot_veyn",
+  "inner_cm": 425,
+  "outer_m": 9.25,
+  "height_m": 2.6,
+  "cycle_s": 16.0,
+  "warning_s": 3.5,
+  "flare_s": 2.5,
+  "damage_per_tick": 36.0
+}

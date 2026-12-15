@@ -642,8 +642,9 @@ fn hair_material_classification_excludes_beard_clasp_and_keeps_beard_layers() {
 }
 
 /// Fast seek-only PNG header check inside a GLB's BIN chunk (parses only `bufferViews` and `images`, < 15 ms for all 46 GLBs at opt-level 0).
+/// Returns `(width, height, color_type)` from each embedded PNG's IHDR chunk (byte 25 is `color_type`).
 #[cfg(test)]
-fn glb_png_dimensions(path: &Path) -> Vec<(u32, u32)> {
+fn glb_png_headers(path: &Path) -> Vec<(u32, u32, u8)> {
     use std::io::{Read, Seek, SeekFrom};
     #[derive(serde::Deserialize)]
     struct Bv {
@@ -693,12 +694,12 @@ fn glb_png_dimensions(path: &Path) -> Vec<(u32, u32)> {
         .map(|s| serde_json::from_str(s).expect("parse images"))
         .unwrap_or_default();
     let bin_data_start = (20 + json_len + 8) as u64;
-    let mut dims = Vec::with_capacity(images.len());
+    let mut headers = Vec::with_capacity(images.len());
     for img in images {
         let off = bvs[img.buffer_view].byte_offset;
         f.seek(SeekFrom::Start(bin_data_start + off))
             .expect("seek PNG");
-        let mut png = [0u8; 24];
+        let mut png = [0u8; 26];
         f.read_exact(&mut png).expect("read PNG IHDR");
         assert!(
             &png[0..8] == b"\x89PNG\r\n\x1a\n" && &png[12..16] == b"IHDR",
@@ -707,9 +708,10 @@ fn glb_png_dimensions(path: &Path) -> Vec<(u32, u32)> {
         );
         let w = u32::from_be_bytes(png[16..20].try_into().unwrap());
         let h = u32::from_be_bytes(png[20..24].try_into().unwrap());
-        dims.push((w, h));
+        let color_type = png[25];
+        headers.push((w, h, color_type));
     }
-    dims
+    headers
 }
 
 #[test]
@@ -744,12 +746,17 @@ fn beard_catalog_preserves_legacy_beards_and_caps_new_textures_at_512() {
                         look_path.display(),
                         h.id
                     );
-                    let dims = glb_png_dimensions(&glb);
-                    assert!(!dims.is_empty(), "{} has no embedded textures", glb.display());
-                    for (w, h_px) in dims {
+                    let headers = glb_png_headers(&glb);
+                    assert!(!headers.is_empty(), "{} has no embedded textures", glb.display());
+                    for (w, h_px, color_type) in headers {
                         assert!(
                             w <= 512 && h_px <= 512,
                             "{} has texture {w}x{h_px} > 512x512",
+                            glb.display()
+                        );
+                        assert!(
+                            color_type == 2 || color_type == 6,
+                            "{} has unsupported PNG color_type={color_type} (Engine glTF loader requires RGB=2 or RGBA=6)",
                             glb.display()
                         );
                     }
@@ -776,4 +783,146 @@ fn beard_catalog_preserves_legacy_beards_and_caps_new_textures_at_512() {
     }
     assert_eq!(new_seen.len(), 10, "all 10 new beard styles must be registered");
     assert_eq!(checked_glbs, 46, "all 46 per-people new beard GLBs must exist");
+}
+
+#[test]
+#[ignore = "slow: dresses all 46 new beard GLBs through real Engine loader"]
+fn all_46_new_beards_dress_cleanly_through_engine() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let mut dressed = 0usize;
+
+    for p in PEOPLES {
+        for b in [Body::F, Body::M] {
+            let base = Base::find(root, p, b)
+                .unwrap_or_else(|e| panic!("Base::find({p}-{}) failed: {e}", b.id()));
+            let new_beards: Vec<&HairPiece> = base
+                .look
+                .hair
+                .iter()
+                .filter(|h| {
+                    h.kind == "beard"
+                        && (h.id.starts_with("Beard_Dwarf_")
+                            || h.id.starts_with("Beard_Noble_")
+                            || h.id.starts_with("Beard_Classic_"))
+                })
+                .collect();
+            if new_beards.is_empty() {
+                continue;
+            }
+            // Prepare base once through the real portrait pipeline, then clone per beard.
+            let base_model = base
+                .crowd_model()
+                .unwrap_or_else(|e| panic!("crowd_model({p}-{}) failed: {e}", b.id()));
+            let base_morphs = base_model.morph_targets.len();
+            assert!(
+                base_morphs >= 33,
+                "{p}-{} expected >= 33 morph targets, got {base_morphs}",
+                b.id()
+            );
+            let hair_colour = base
+                .palette("hair")
+                .into_iter()
+                .next()
+                .unwrap_or_else(|| "#8b4513".into());
+            let skin_colour = base
+                .palette("skin")
+                .into_iter()
+                .next()
+                .unwrap_or_default();
+            let eye_colour = base
+                .palette("iris")
+                .into_iter()
+                .next()
+                .unwrap_or_default();
+            let default_hair = base.look.default.get("hair").cloned().unwrap_or_default();
+
+            for h in new_beards {
+                let look = Look {
+                    body: b,
+                    height_m: base.height_m(),
+                    face_seed: 42,
+                    face: BTreeMap::new(),
+                    skin_tone: 0.0,
+                    hair: default_hair.clone(),
+                    beard: h.id.clone(),
+                    hair_colour: hair_colour.clone(),
+                    skin_colour: skin_colour.clone(),
+                    eye_colour: eye_colour.clone(),
+                };
+                let mut model = base_model.clone();
+                dress(&mut model, &base, &look).unwrap_or_else(|e| {
+                    panic!("dressing {p}-{} with {} failed: {e}", b.id(), h.id)
+                });
+                assert_eq!(
+                    model.morph_targets.len(),
+                    base_morphs,
+                    "{p}-{} {}: morph target count changed after attach",
+                    b.id(),
+                    h.id
+                );
+                let has_beard = model
+                    .meshes
+                    .iter()
+                    .any(|m| m.material == "beard" && m.maps.look.strands > 0.0);
+                assert!(
+                    has_beard,
+                    "{p}-{} {}: missing shaded 'beard' mesh after dress()",
+                    b.id(),
+                    h.id
+                );
+                if matches!(
+                    h.id.as_str(),
+                    "Beard_Dwarf_TwinBraids" | "Beard_Dwarf_RoyalRinged"
+                ) {
+                    let clasp = model
+                        .meshes
+                        .iter()
+                        .find(|m| m.material == "beard_clasp")
+                        .unwrap_or_else(|| {
+                            panic!("{p}-{} {}: missing 'beard_clasp' mesh", b.id(), h.id)
+                        });
+                    assert_eq!(
+                        clasp.maps.look.strands, 0.0,
+                        "{p}-{} {}: beard_clasp must not receive hair shading",
+                        b.id(),
+                        h.id
+                    );
+                    assert!(
+                        clasp.colors.is_empty()
+                            || clasp
+                                .colors
+                                .iter()
+                                .all(|c| (c.truncate() - Vec3::ONE).length() < 1e-4),
+                        "{p}-{} {}: beard_clasp must stay untinted by hair dye",
+                        b.id(),
+                        h.id
+                    );
+                }
+                for m in model.meshes.iter().filter(|m| {
+                    matches!(m.material.as_str(), "beard" | "beard_cards" | "beard_clasp")
+                }) {
+                    for map in [&m.albedo, &m.maps.normal, &m.maps.orm, &m.maps.emissive]
+                        .into_iter()
+                        .flatten()
+                    {
+                        assert!(
+                            map.width <= CHARACTER_MAP_MAX && map.height <= CHARACTER_MAP_MAX,
+                            "{p}-{} {} ({}) map {}x{} > {CHARACTER_MAP_MAX}",
+                            b.id(),
+                            h.id,
+                            m.material,
+                            map.width,
+                            map.height
+                        );
+                        assert_eq!(
+                            map.rgba.len(),
+                            (map.width * map.height * 4) as usize
+                        );
+                    }
+                }
+                dressed += 1;
+            }
+        }
+    }
+    assert_eq!(dressed, 46, "expected to dress all 46 new beard GLBs");
 }

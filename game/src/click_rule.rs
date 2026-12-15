@@ -47,14 +47,43 @@ const NOT_YET: [&str; 1] = ["pockets.rs"];
 /// How many lines above a read its `raw pointer:` note may stand.
 const NOTE_REACH: usize = 8;
 
-/// Whether `code` calls one of [`RAW`]. Looks only where a call opens (each
-/// `(`), so the whole source is scanned once: this test must stay under
-/// 100 ms in CI's unoptimised build.
-fn reads_a_button(code: &str) -> bool {
-    code.match_indices('(').any(|(at, _)| {
-        let before = &code[..=at];
-        RAW.iter().any(|r| before.ends_with(r))
-    })
+// Four suffixes find every candidate with four scans. Only check the
+// full name and nearby comment on matching lines, even in a large source.
+const ENDINGS: [&str; 4] = ["_click", "_pressed(", "_released(", "_down("];
+
+fn unguarded(text: &str) -> Vec<usize> {
+    let mut bad = vec![];
+    for suffix in ENDINGS {
+        for (i, _) in text.match_indices(suffix) {
+            let start = text[..i].rfind('\n').map_or(0, |p| p + 1);
+            let line = text[start..].lines().next().unwrap();
+            let code = line.split_once("//").map_or(line, |(code, _)| code);
+            if RAW.iter().any(|r| code.contains(r))
+                && !line.contains("raw pointer:")
+                && !text[..start]
+                    .lines()
+                    .rev()
+                    .take(NOTE_REACH)
+                    .any(|l| l.contains("raw pointer:"))
+                && !bad.contains(&start)
+            {
+                bad.push(start);
+            }
+        }
+    }
+    bad
+}
+
+#[test]
+fn suffixes_find_every_raw_call_and_respect_note_distance() {
+    for call in RAW {
+        let read = format!("ui.{});", call);
+        assert_eq!(unguarded(&read), vec![0]);
+        assert!(unguarded(&format!("// {read}")).is_empty());
+        let note = format!("// raw pointer: own drag{}", "\n".repeat(NOTE_REACH));
+        assert!(unguarded(&format!("{note}{read}")).is_empty());
+        assert_eq!(unguarded(&format!("{note}\n{read}")).len(), 1);
+    }
 }
 
 fn sources() -> Vec<std::path::PathBuf> {
@@ -110,36 +139,10 @@ fn ui_clicks_go_through_hit_areas() {
             continue;
         }
         let text = std::fs::read_to_string(&p).unwrap();
-        // Search the whole text for each call (fast), then look at its line.
-        let mut hits: Vec<usize> = RAW
-            .iter()
-            .flat_map(|r| text.match_indices(r).map(|(i, _)| i))
-            .collect();
-        if hits.is_empty() {
-            continue;
-        }
-        hits.sort_unstable();
-        let lines: Vec<&str> = text.lines().collect();
-        let mut starts = vec![0usize];
-        starts.extend(text.match_indices('\n').map(|(i, _)| i + 1));
-        let mut last = usize::MAX;
-        for at in hits {
-            let n = starts.partition_point(|s| *s <= at) - 1;
-            if n == last {
-                continue;
-            }
-            last = n;
-            let l = lines[n];
-            let code = l.split("//").next().unwrap_or("");
-            if !reads_a_button(code) {
-                continue;
-            }
-            let noted = lines[n.saturating_sub(NOTE_REACH)..=n]
-                .iter()
-                .any(|l| l.contains("raw pointer:"));
-            if !noted {
-                bad.push(format!("{}:{}: {}", p.display(), n + 1, l.trim()));
-            }
+        for offset in unguarded(&text) {
+            let line = text[offset..].lines().next().unwrap();
+            let number = text[..offset].lines().count() + 1;
+            bad.push(format!("{}:{}: {}", p.display(), number, line.trim()));
         }
     }
     assert!(

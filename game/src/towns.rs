@@ -345,6 +345,7 @@ impl MapTowns {
     fn raised_floor(&self, feet: [f32; 3]) -> Option<f32> {
         self.keep
             .and_then(|site| site.stair_floor(feet))
+            .or_else(|| self.land.cloister()?.crypt_floor(feet[0],feet[2]))
             .or_else(|| self.pineward.get().and_then(Option::as_ref).and_then(|g| g.floor(feet)))
             .or_else(|| self.harbour_floor(feet, false))
     }

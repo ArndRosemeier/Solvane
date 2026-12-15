@@ -2741,6 +2741,97 @@
       "note": "The moonstone restores 5% of the wearer's mana on a cast, once every 24 seconds."
     },
     {
+      "id": "veyn_wick",
+      "name": "Watch beside the Sick",
+      "tradition": "divine_grace",
+      "tags": ["blight", "sustain", "defensive"],
+      "status": {
+        "id": "aspect_veyn_wick",
+        "toggle": true,
+        "tags": ["aspect"],
+        "procs": [{
+          "trigger": "on_low_hp", "hp_pct": 0.5, "icd": 32,
+          "effects": {
+            "cleanse": {"on": "self", "limit": 2, "tags": ["disease", "poison"]},
+            "heal": {"amount": {"max_hp_pct": 0.06}}
+          }
+        }]
+      },
+      "signature": true,
+      "note": "Below half health, the lamp burns away up to two diseases or poisons and restores 6% of your health. Once every 32 seconds."
+    },
+    {
+      "id": "veyn_mercy",
+      "name": "An Abbot's Indulgence",
+      "tradition": "shadow_hollowing",
+      "tags": ["blight", "sustain"],
+      "status": {
+        "id": "aspect_veyn_mercy",
+        "toggle": true,
+        "tags": ["aspect"],
+        "procs": [{
+          "trigger": "on_crit", "icd": 12,
+          "effects": {"damage": {"amount": {"spell": 0.56}, "type": "shadow", "lifesteal": 0.75}}
+        }]
+      },
+      "signature": true,
+      "note": "A critical hit draws health from the target with a shadow strike. You receive three quarters of its damage, once every 12 seconds."
+    },
+    {
+      "id": "matron_suture",
+      "name": "The Last Stitch",
+      "tradition": "divine_grace",
+      "tags": ["blight", "sustain", "defensive"],
+      "status": {
+        "id": "aspect_matron_suture",
+        "toggle": true,
+        "tags": ["aspect"],
+        "procs": [{
+          "trigger": "on_low_hp", "hp_pct": 0.4, "icd": 36,
+          "effects": {"statuses": [{
+            "id": "matron_suture", "on": "self", "duration": 6, "tags": ["hot"],
+            "periodic": {"kind": "heal", "total": {"max_hp_pct": 0.12}, "tick": 2}
+          }]}
+        }]
+      },
+      "signature": true,
+      "note": "Below 40% health, the stitches draw tight and restore 12% of maximum health over six seconds, once every 36 seconds."
+    },
+    {
+      "id": "corvus_filter",
+      "name": "Charcoal and Rue",
+      "tradition": "divine_grace",
+      "tags": ["blight", "disease_res", "defensive"],
+      "status": {
+        "id": "aspect_corvus_filter",
+        "toggle": true,
+        "tags": ["aspect"],
+        "periodic": {
+          "kind": "pulse", "tick": 15,
+          "effects": {"cleanse": {"on": "self", "limit": 1, "tags": ["disease", "poison"]}}
+        }
+      },
+      "signature": true,
+      "note": "The filter draws out one disease or poison every 15 seconds."
+    },
+    {
+      "id": "corvus_ichor",
+      "name": "Pale Transfusion",
+      "tradition": "shadow_hollowing",
+      "tags": ["blight", "sustain"],
+      "status": {
+        "id": "aspect_corvus_ichor",
+        "toggle": true,
+        "tags": ["aspect"],
+        "procs": [{
+          "trigger": "on_crit", "icd": 14,
+          "effects": {"damage": {"amount": {"weapon": 0.2, "spell": 0.35}, "type": "disease", "lifesteal": 0.5}}
+        }]
+      },
+      "signature": true,
+      "note": "A critical hit releases a dose of blight and returns half the damage as health, once every 14 seconds."
+    },
+    {
       "id": "malrik_three_courses",
       "name": "Three Courses",
       "tradition": "martial",
@@ -3086,6 +3177,76 @@
       "prefixes": 0,
       "suffixes": 1,
       "pool_tags": ["arcane", "grace", "sustain"]
+    },
+    {
+      "id": "veyn_lantern",
+      "name": "Saint Veyn's Purifying Lantern",
+      "source": "abbot_veyn",
+      "base": "oil_lantern",
+      "rarity": "rare",
+      "ilvl": 37,
+      "material": "Honey glass bound in votive brass",
+      "locked": [{"stat": "res_disease", "share": 0.5}, {"stat": "max_hp", "share": 0.5}],
+      "signature": "veyn_wick",
+      "prefixes": 0,
+      "suffixes": 1,
+      "pool_tags": ["sustain", "ward"]
+    },
+    {
+      "id": "veyn_crozier",
+      "name": "Crozier of the Ashen Mercy",
+      "source": "abbot_veyn",
+      "base": "staff",
+      "rarity": "rare",
+      "ilvl": 37,
+      "material": "Split sunwood veined with silver",
+      "locked": [{"stat": "healing_power", "share": 0.45}, {"stat": "spell_power", "share": 0.55}],
+      "signature": "veyn_mercy",
+      "prefixes": 0,
+      "suffixes": 1,
+      "pool_tags": ["arcane", "grace", "sustain"]
+    },
+    {
+      "id": "matron_girdle",
+      "name": "Girdle of Enduring Flesh",
+      "source": "blight_swollen_matron",
+      "base": "cloth_waist",
+      "rarity": "rare",
+      "ilvl": 33,
+      "material": "Gold-stitched winding linen",
+      "locked": [{"stat": "max_hp", "share": 0.6}, {"stat": "res_disease", "share": 0.4}],
+      "signature": "matron_suture",
+      "prefixes": 0,
+      "suffixes": 1,
+      "pool_tags": ["sustain", "ward"]
+    },
+    {
+      "id": "corvus_mask",
+      "name": "Beaked Mask of the Apothecary",
+      "source": "apothecary_general_corvus",
+      "base": "cloth_head",
+      "rarity": "rare",
+      "ilvl": 30,
+      "material": "Waxed quarantine linen",
+      "locked": [{"stat": "spell_power", "share": 0.6}, {"stat": "res_disease", "share": 0.4}],
+      "signature": "corvus_filter",
+      "prefixes": 0,
+      "suffixes": 1,
+      "pool_tags": ["arcane", "ward"]
+    },
+    {
+      "id": "corvus_vial",
+      "name": "Vial of Pale Ichors",
+      "source": "apothecary_general_corvus",
+      "base": "charm",
+      "rarity": "rare",
+      "ilvl": 30,
+      "material": "Clouded dispensary glass",
+      "locked": [{"stat": "res", "share": 0.45}, {"stat": "max_hp", "share": 0.55}],
+      "signature": "corvus_ichor",
+      "prefixes": 0,
+      "suffixes": 1,
+      "pool_tags": ["sustain", "ward"]
     },
     {
       "id": "malrik_dirk",

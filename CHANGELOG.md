@@ -2,6 +2,22 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.429 (2026-12-15)
+
+- Descend from the nave to the Leper Catacombs, open the drainage postern and face Abbot Veyn in the reliquary. Meet Oren and Tessa in Ashbury to investigate the missing patients and choose what becomes of the evidence (#495).
+
+## 0.428 (2026-12-15)
+
+- Open the Nave of Weeping Candles with the dispensary seal. Fight the Matron, find the infirmary register and unbar the choir screen. Click to open building and dungeon doors. Gates lift and handles turn when released (#493).
+
+## 0.427 (2026-12-14)
+
+- Hotfix sculpted beard textures: `tools/beards/textures.py` now encodes `beard_albedo` as true 4-channel RGBA (PNG color type 6 / glTF `R8G8B8A8`) instead of Grayscale+Alpha (`R8G8`), fixing Engine's glTF loader rejection when dressing `dwarf-m` and all other peoples with the new beards. All 46 beard GLBs are regenerated with RGB/RGBA embedded PNGs (`<= 512×512`), the fast PNG IHDR guard (`beard_catalog_preserves_legacy_beards_and_caps_new_textures_at_512`) now rejects any color type outside `{2, 6}`, and `all_46_new_beards_dress_cleanly_through_engine` verifies every beard through `character::dress()` (#457).
+
+## 0.426 (2026-12-14)
+
+- Open the Saint Veyn glasshouse with the quarantine ledger. Dodge Corvus and the alternating blooms, find the missing delivery label and unbar the herb store from inside (#490).
+
 ## 0.425 (2026-12-14)
 
 - Debuffs and damage over time show under the target's health bar (Arnd). A row of small moons sits under the bar: everything the other side has put on the target, your own first with a warm glow, the rest cool, each with its time left (or its stacks) and a tooltip naming it, its kind and who cast it. A class spell shows its own icon; a mob's debuff shows one of 16 new status icons picked by its tags (stun, mez, fear, root, poison, bleed, disease, burn, snare, slow, curse...). Data: `data/ui.json` `target_debuffs`. The HUD demo now has the ranger burn the player's foe and checks the row. Guards: `the_targets_dots_and_debuffs_show_the_viewers_own_first`, `a_mob_debuff_without_a_class_icon_picks_one_by_its_tags`.

@@ -1,5 +1,5 @@
 {
-  "note": "Veridia's named people and quests. A person with a `serves` (services.json kinds: innkeeper, grave_keeper, banker, trainer with a `hall`) gives a town service. A person with a `trade` (economy.json trades) is a vendor: talking to them opens their wares (alpha M4, rules/src/quests.rs). People stand at a post in their town (a building kind, a fixture kind, the market or a gate; the game finds it in the town's plan). Hail a person: [keywords] in their words lead on; a topic may offer a quest. Steps: kill, collect (real things in the bags, taken at the hand-in: a quest thing `item` that `targets` drop with `chance` while the step is open, or with `trophy` a mob family's ordinary trophies, named as loot.json names them), explore (a place id of map.json), talk. Rewards come from quests.json rewards by size at the quest's level. Every kill target must stand somewhere in the world (rules/tests/quests.rs checks encounters.json camps). Directions are in the words: no markers.",
+  "note": "Veridia's named people and quests. A person with a `serves` (services.json kinds: innkeeper, grave_keeper, banker, trainer with a `hall`) gives a town service. A person with a `trade` (economy.json trades) is a vendor: talking to them opens their wares (alpha M4, rules/src/quests.rs). People stand at a post in their town (a building kind, a fixture kind, the market or a gate; the game finds it in the town's plan). Hail a person: [keywords] in their words lead on; a topic may offer a quest. Steps: kill, collect (real things in the bags, taken at the hand-in: a quest thing `item` that `targets` drop with `chance` while the step is open, or with `trophy` a mob family's ordinary trophies, named as loot.json names them), explore (a place id of map.json), discover (study an opened key source at its fixture), talk. Rewards come from quests.json rewards by size at the quest's level. Every kill target must stand somewhere in the world (rules/tests/quests.rs checks encounters.json camps). Directions are in the words: no markers.",
   "lines": {
     "too_low": "You have the right spirit, {name}, but come back when you have seen a little more of the road. (Level {level})",
     "not_yet": "Not yet. There is something else that wants doing first.",
@@ -38,6 +38,57 @@
         },
         "valenport": {
           "say": "The white city on the bay, two hours west on foot. The Harbour-Warden there, Ysolde Varre, keeps the land gate. Tell her Maren sends her regards. She'll know what that means."
+        }
+      }
+    },
+    {
+      "id": "oren_vale",
+      "name": "Oren Vale",
+      "title": "Quarantine Warden",
+      "people": "human",
+      "body": "m",
+      "town": "ashbury",
+      "post": "market",
+      "faction": "quarantine_wardens",
+      "hail": "I mark a stroke on this post for every cart I stop. See the old cuts? Someone let the carts through for a month after the abbey sealed its doors. Ask about the [ledger] or the [abbot]. If you've spoken with Tessa about the dyer, we could [publish] her name.",
+      "topics": {
+        "ledger": {
+          "say": "Follow Blight Road south-east to Saint Veyn. Find the ledger in the covered walk. Then look for the matching label on the still behind the glasshouse. Dr. Tessa Wynne here at the market needs a favour there too.",
+          "offer": "after_the_seal",
+          "after": "That last cart was a Warden's wagon. My grandfather cut the harness himself. We'll be reading the old accounts a little closer."
+        },
+        "abbot": {
+          "say": "The last man we sent down said the floor knelt when the abbot prayed. I think he meant the sun in the tiles. Can you put an end to Veyn? Open the drain first. It comes up outside.",
+          "offer": "the_last_benediction",
+          "after": "I still count the wagons. Yesterday one brought a fiddle and three baskets of pears."
+        },
+        "publish": {
+          "say": "I'll mount the indigo cuff beside the false discharge and sign my name under hers. The Wardens will stand behind you. Tessa would have to give up her only sample. Will you sign the record?",
+          "offer": "a_name_in_the_ash",
+          "after": "A woman came by this morning. She stood here a long while, then went home for her spectacles and read every name aloud."
+        }
+      }
+    },
+    {
+      "id": "tessa_wynne",
+      "name": "Tessa Wynne",
+      "title": "Physician of the Silver Beak",
+      "people": "human",
+      "body": "f",
+      "town": "ashbury",
+      "post": "market",
+      "faction": "order_of_the_silver_beak",
+      "hail": "In my family we leave one place empty at supper. A hundred years of cold soup for [Lysa] Marr. If you have the dyer's cuff, we should talk about that [sample].",
+      "topics": {
+        "lysa": {
+          "say": "Lysa dyed linen here. The abbey sent her home in good health, they said. Read the register in the nave and find where she really went. Oren in the rust cloak knows the way through the glasshouse.",
+          "offer": "the_seventh_niche",
+          "after": "I set a candle in her place last night. Oren can publish the record or I can test the [sample]."
+        },
+        "sample": {
+          "say": "The blue on her cuff might tell the Silver Beak what Veyn added to his medicine. Testing it will destroy the only evidence the Wardens could show the families. Shall I test it?",
+          "offer": "the_colour_that_held",
+          "after": "The first girl to drink the new draught asked for bread. I brought the whole loaf."
         }
       }
     },
@@ -1232,6 +1283,115 @@
       "back": "Report to Ranger-Captain Aldric Thorne at Oakhaven's gate.",
       "done": "Tracks, old fires, gnawed bones. They camp there, then. Good eyes, {name}. At level 7, ask me about the [Gnollcrag] itself.",
       "emblem": "paw"
+    },
+    {
+      "id": "after_the_seal",
+      "title": "After the Seal",
+      "level": 26,
+      "size": "normal",
+      "giver": "oren_vale",
+      "faction": "quarantine_wardens",
+      "requires": { "level": 22 },
+      "summary": "Trace the last delivery into Saint Veyn.",
+      "offer": "Compare the ledger with the label on the dispensary still. If someone already read either, stand beside it to study it yourself.",
+      "steps": [
+        {
+          "kind": "discover",
+          "fixture": "saint_veyn/ledger",
+          "text": "Take Blight Road south-east from Ashbury for 920 m. Enter the abbey and read the ledger along the covered walk on the nave side of the court."
+        },
+        {
+          "kind": "discover",
+          "fixture": "saint_veyn/dispensary",
+          "text": "Open the glasshouse at the far end of the court. Avoid the rising flowers. At the back turn through the stone arch and read the label on the still."
+        }
+      ],
+      "back": "Follow Blight Road north-west to Oren Vale in the rust cloak at Ashbury market.",
+      "done": "Same date. Same seal. I know that cart mark, {name}. Fetch the Warden's books. We'll start with my family.",
+      "emblem": "letter"
+    },
+    {
+      "id": "the_seventh_niche",
+      "title": "The Seventh Niche",
+      "level": 31,
+      "size": "big",
+      "giver": "tessa_wynne",
+      "faction": "order_of_the_silver_beak",
+      "requires": { "level": 27 },
+      "summary": "Trace Lysa Marr from the discharge register to her resting place.",
+      "offer": "Read the register by the high altar and search below for Lysa's indigo cuff. You can study a clue someone else found by standing close to it.",
+      "steps": [
+        {
+          "kind": "discover",
+          "fixture": "saint_veyn/register",
+          "text": "Follow Blight Road south-east to Saint Veyn. Use the arcade ledger to open the glasshouse and the still's seal to open the nave. Follow the glowing tracks to the register beside the high altar."
+        },
+        {
+          "kind": "discover",
+          "fixture": "saint_veyn/niche",
+          "text": "Go around the altar. Open the grille and descend. Follow the burial wall towards the middle of the crossing and inspect niche VII for Lysa's indigo cuff."
+        }
+      ],
+      "back": "Take the cuff to Tessa Wynne in blue at Ashbury market, north-west along Blight Road.",
+      "done": "She stitched her initials on the inside. See? L.M. Pick one use for this cloth. Ask Oren to publish her name or give the Silver Beak a [sample].",
+      "emblem": "eye"
+    },
+    {
+      "id": "a_name_in_the_ash",
+      "title": "A Name in the Ash",
+      "level": 31,
+      "size": "small",
+      "giver": "oren_vale",
+      "faction": "quarantine_wardens",
+      "requires": { "done": ["the_seventh_niche"], "choice": "lysa_marr" },
+      "summary": "Pledge the cuff to the Wardens for the public record.",
+      "offer": "Let the families see what the abbey did. The cloth will be sealed behind glass. There will be no sample for Tessa. Ask me to publish again when you're sure.",
+      "carries": "Lysa's indigo cuff",
+      "steps": [
+        { "kind": "talk", "to": "oren_vale", "keyword": "publish", "text": "Speak to Oren at Ashbury market. Say 'publish' to commit the cloth to the Wardens.", "reply": "Here, take my pen." }
+      ],
+      "back": "Speak to Oren Vale at Ashbury market.",
+      "done": "Lysa Marr, dyer of Ashbury. Now where it says discharged, we write buried. I'll leave room below it for the other six.",
+      "emblem": "letter"
+    },
+    {
+      "id": "the_colour_that_held",
+      "title": "The Colour That Held",
+      "level": 31,
+      "size": "small",
+      "giver": "tessa_wynne",
+      "faction": "order_of_the_silver_beak",
+      "requires": { "done": ["the_seventh_niche"], "choice": "lysa_marr" },
+      "summary": "Let the Silver Beak dissolve the evidence to study the blight.",
+      "offer": "A thread won't do. I need the whole cuff. Oren will have no proof for the public record. Ask for the sample again when you're sure.",
+      "carries": "Lysa's indigo cuff",
+      "steps": [
+        { "kind": "talk", "to": "tessa_wynne", "keyword": "sample", "text": "Speak to Tessa at Ashbury market. Say 'sample' to commit the cloth to the Silver Beak.", "reply": "Watch the dye lift." }
+      ],
+      "back": "Speak to Tessa Wynne at Ashbury market.",
+      "done": "Look at the black grit in the bowl. Star-ash in the very draught he gave them. Now we know what to strain out.",
+      "emblem": "eye"
+    },
+    {
+      "id": "the_last_benediction",
+      "title": "The Last Benediction",
+      "level": 34,
+      "size": "big",
+      "giver": "oren_vale",
+      "faction": "quarantine_wardens",
+      "requires": { "level": 30 },
+      "summary": "End Abbot Veyn's prayers beneath Saint Veyn.",
+      "offer": "Take Blight Road south-east. Read the arcade ledger, the dispensary label and the nave register. Below the altar, unbar the drain before you face the abbot.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": ["abbot_veyn"],
+          "text": "Descend behind the altar. At the middle of the burial hall take the passage into the reliquary. Defeat Abbot Veyn (34). Follow the unbroken light on the floor when he prays."
+        }
+      ],
+      "back": "Take the drain stairs back to daylight. Report to Oren Vale at Ashbury market.",
+      "done": "Hear that? The old quarantine bell. Three strokes to open the road. I had to look up how many.",
+      "emblem": "tower"
     },
     {
       "id": "six_empty_saddles",
