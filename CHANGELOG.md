@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.466 (2026-12-15)
+
+- Towns and shared scenery stream in with fewer long frames. Engine 0.345 updates only affected mesh batches, keeps distant foot placement cached and prepares texture transparency with the mesh.
+- The town arrival check now starts its 4.6-second clock when play begins.
+
 ## 0.465 (2026-12-15)
 
 - World bible: concepts for the three continents beyond Veridia (the Emerald Reach and Under-Roots, the Ashen Archipelago and Verdant Rim, the Frozen Crown) and an overview, in `world_bible/concepts/continents/`. Purely conceptual, with open questions; no game changes.

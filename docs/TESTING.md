@@ -318,7 +318,7 @@ All optional; combine freely with a demo.
 | `SOLVANE_AIR=off`, `SOLVANE_CLOUDS=flat` | Analytic sky / flat clouds, for before-and-after shots. |
 | `SOLVANE_LIGHT_AB=nolantern,neutralgrade,noairglow,dimfires,darkeye` | Lighting comparisons (any of them): the belt lantern stays out, Engine's plain grade instead of the region's, lamps light no air, dungeon fires at half strength and 0.6 reach, the eye a stop darker in a dungeon. Recipe and results: `calibration/dungeon_lighting/`. |
 | `SOLVANE_NUMBERS=on\|off` | Damage and heal numbers. |
-| `SOLVANE_TOWNS=arrive` | Towns come in while playing instead of before the world shows (tests town streaming). |
+| `SOLVANE_TOWNS=arrive` | Stream the starting town during play. The check requires a complete town after 4.6 seconds of gameplay in this session. Use at least 300 playable frames at 60 Hz. Loading and saved play time do not count. |
 | `SOLVANE_GM=1` | The GM powers (Gate, Windstride) on the bar from the start. |
 | `SOLVANE_XP_RATE=<x>` | Every XP gain times x (see level-ups quickly). |
 | `SOLVANE_CLIPS=off` | Skip the combat clip library (faster start when no fight is shown). |
