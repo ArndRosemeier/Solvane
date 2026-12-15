@@ -1854,7 +1854,7 @@ impl Land {
             smoothstep(1.0 - cover, 1.0 - cover + 0.08, v).max((trees * 0.15).min(0.3))
         };
         // A rule's share at a point for the region that holds it there.
-        let share = |rule: &OpenRule, x: f32, z: f32, slope: Option<f32>| -> Option<(f32, &str)> {
+        let share = |rule: &OpenRule, x: f32, z: f32, ground: Option<(f32, f32)>| -> Option<(f32, &str)> {
             let region = if matches!(rule.salt, 1..=3) {
                 tree_region(c, x, z)
             } else {
@@ -1923,7 +1923,10 @@ impl Land {
                         }[((x * 5.0 + z * 11.0).abs() as usize) % 4],
                     )
                 }
-                7 => (c.brush_at(region, x, z, slope.unwrap_or_else(|| c.slope(x, z))), shrub),
+                7 => {
+                    let (h, slope) = ground.unwrap_or_else(|| (c.height(x, z), c.slope(x, z)));
+                    (c.brush_at(region, x, z, h, slope), shrub)
+                }
                 11 => (
                     recipe.map_or(0.0, |r| r.sprigs) * (0.4 + 0.6 * clump(35.0, 0.6)),
                     sprig_kind(shrub),
@@ -2050,7 +2053,7 @@ impl Land {
                 return false;
             }
             if rule.salt == BANK.salt {
-                if share(rule, x, z, brush_slope).is_none() {
+                if share(rule, x, z, brush_slope.map(|s| (h, s))).is_none() {
                     return false;
                 }
                 // On the bank: near a river's edge or a lake's shore.
@@ -2108,7 +2111,7 @@ impl Land {
             if self.excavated(x, z) || self.under_deck(x, z) {
                 return false;
             }
-            let Some((amount, _)) = share(rule, x, z, brush_slope) else {
+            let Some((amount, _)) = share(rule, x, z, brush_slope.map(|s| (h, s))) else {
                 return false;
             };
             // Plants crowd a wall's foot, where nothing treads.

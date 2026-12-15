@@ -4,7 +4,7 @@
   "ground": {
     "floor": {"set": "clover_meadow", "tile_m": 2.5},
     "scrub": {"set": "heather", "tile_m": 2.5},
-    "slope_cover": {"mat": {"set": "clover_meadow", "tile_m": 2.5}, "spread_m": 81, "share": 0.55},
+    "slope_cover": {"mat": {"set": "clover_meadow", "tile_m": 2.5}, "spread_m": 58, "share": 0.55},
     "scrub_share": 0.39,
     "scrub_m": 22.0,
     "scrub_edge": 0.16,

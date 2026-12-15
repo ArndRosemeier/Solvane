@@ -103,6 +103,7 @@ def main() -> int:
                       ("solvane_game", "every_quest_person_has_a_look_and_a_post_in_their_town"),
                       ("solvane", "recruit_posts_fit_the_real_towns_and_leave_room_for_guards"),
                       ("hollows", "starter_hollows_are_accessible_on_the_live_land"),
+                      ("continent", "region_recipes_load_and_paint_their_own_sets"),
                       ("solvane_game", "every_town_on_the_map_plans_with_its_gates_on_its_roads"),
                       ("solvane_game", "veridia_landmarks_have_solid_roots_and_open_approaches"),
                       ("world_life", "start_towns_have_dense_low_level_rings"),

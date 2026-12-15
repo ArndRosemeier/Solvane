@@ -38,6 +38,15 @@ Rebake the atlas after a map edit with
 then publishes the regenerated `world-atlas` tiles for two days. Compare the
 result, commit the tiles under `assets/map/veridia/` and rerun the tests.
 
+### Green ledges
+
+Use `ground.slope_cover` for moss under low shrubs. The material in `mat`
+should name an existing set at the same tile pitch. `spread_m` sets the size
+of broad patches and `share` their prevalence. `Continent::slope_cover` feeds
+terrain paint and `Continent::brush_at` on the same coordinates. Keep the
+near scatter ranges intact. Vertical faces and the waterline stay bare.
+The island suite checks the palette with both cave layers included.
+
 ### Streets
 
 In `map.json`, add a reusable palette to `town_palettes`. For example

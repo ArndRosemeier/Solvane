@@ -1867,21 +1867,27 @@ impl Continent {
     /// One world-space mask at every terrain LOD. Large trailing patches
     /// survive the coarse distant grid. Finer gaps break up their edges
     /// near the player. A crag keeps its exposed vertical rock.
-    fn slope_cover(spec: &recipes::SlopeCover, seed: u64, x: f32, z: f32, slope: f32) -> f32 {
-        if slope <= 0.25 || slope >= 3.8 || spec.share <= 0. {
+    fn slope_cover(
+        spec: &recipes::SlopeCover, seed: u64, x: f32, z: f32, h: f32, slope: f32,
+    ) -> f32 {
+        if h <= 3. || slope <= 0.25 || slope >= 3.4 || spec.share <= 0. {
             return 0.;
         }
         let m = spec.spread_m.max(18.);
         let broad = fbm2(seed ^ 0xC101, x / m, z / m, 3);
-        let edge = fbm2(seed ^ 0x6E1D, x / 15., z / 15., 2);
-        let patch = broad + edge * 0.36 + (spec.share.clamp(0., 1.) - 0.5) * 1.4;
-        let tilt = smoothstep(0.25, 0.55, slope) * (1. - smoothstep(1.45, 3.8, slope));
-        tilt * smoothstep(-0.15, 0.12, patch) * 0.97
+        // The narrow layer follows contours instead of stretching up
+        // a wall. Small bare breaks remain even inside a large moss bed.
+        let edge = fbm2(seed ^ 0x6E1D, (x + h) / 23., (z - h * 1.4) / 23., 2);
+        let patch = broad + edge * 0.74 + (spec.share.clamp(0., 1.) - 0.5) * 1.4;
+        let tilt = smoothstep(0.25, 0.55, slope) * (1. - smoothstep(1.25, 3.4, slope));
+        let spray = smoothstep(3., 19., h);
+        let gaps = 0.63 + 0.36 * smoothstep(-0.35, 0.28, edge);
+        spray * gaps * tilt * smoothstep(-0.18, 0.15, patch)
     }
 
     /// The existing brush scatter supplies the near silhouette. On steep
     /// ground only the moss mask can authorise it. Trees are unaffected.
-    pub fn brush_at(&self, region: usize, x: f32, z: f32, slope: f32) -> f32 {
+    pub fn brush_at(&self, region: usize, x: f32, z: f32, h: f32, slope: f32) -> f32 {
         let Some(Some(rc)) = self.recipes.recipes.get(region) else {
             return 0.;
         };
@@ -1896,7 +1902,7 @@ impl Continent {
             0.
         };
         let ledge = rc.ground.slope_cover.as_ref().map_or(0., |spec| {
-            Self::slope_cover(spec, seed, x, z, slope) * (brush * 2.).min(1.)
+            Self::slope_cover(spec, seed, x, z, h, slope) * (brush * 2.).min(1.)
         });
         plain.max(ledge)
     }
@@ -2153,7 +2159,7 @@ impl Continent {
                     if let Some(spec) = &g.slope_cover {
                         // Transfer rock only, before roads, shores and town
                         // surfaces take their usual priority.
-                        let cover = Self::slope_cover(spec, seed, x, z, slope)
+                        let cover = Self::slope_cover(spec, seed, x, z, h, slope)
                             * (1. - gate_rock) * (1. - sea_face);
                         role[recipes::SLOPE_COVER] = (cliff + talus) * cover;
                         role[recipes::CLIFF] *= 1. - cover;
@@ -3213,7 +3219,8 @@ mod tests {
         ).unwrap();
         let mut samples = 0;
         for i in 0..96 {
-            let at = |slope| Continent::slope_cover(&spec, 43, i as f32 * 6., 35., slope);
+            let at = |slope| Continent::slope_cover(&spec, 43, i as f32 * 6., 35., 54., slope);
+            assert_eq!(Continent::slope_cover(&spec, 43, i as f32, 35., 2., 0.8), 0.);
             assert_eq!(at(0.2), 0.);
             assert_eq!(at(4.), 0.);
             assert!((0.0..=1.0).contains(&at(0.8)));
