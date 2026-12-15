@@ -281,12 +281,23 @@ pub fn caravan(at: [f32; 2], yaw: f32, seed: u32, h_at: &dyn Fn(f32, f32) -> f32
         own_radius: reach as f64,
         spots,
         trodden,
+        mud: 0.0,
         fires,
         solids,
         props,
         bivouac: None,
     }
 }
+
+/// How much of the watch-camp's trodden ground is mud (it stands in the fen).
+const WATCH_MUD: f32 = 0.7;
+
+/// The boardwalk's sections (`prop_boardwalk`, about 5.2 m long): their
+/// middles along local x, and the line they run on (local z, m).
+const BOARDWALK_X: [f32; 2] = [-7.8, -12.9];
+const BOARDWALK_Z: f32 = 1.9;
+/// How deep the boardwalk sits in the mud (its planks stand 0.45 m up).
+const BOARDWALK_SINK_M: f32 = 0.3;
 
 /// The watch-camp's ring: the great tree, off the roads (local x, m).
 const WATCH_X: f32 = -21.0;
@@ -484,6 +495,23 @@ pub fn watch_camp(at: [f32; 2], yaw: f32, seed: u32, h_at: &dyn Fn(f32, f32) -> 
         solid(&mut solids, f, 0.35, 4.0);
     }
 
+    // A boardwalk over the churned mud from the road to the fire, two
+    // sections laid end to end, a little crooked; sunk so its planks lie
+    // a hand above the mud.
+    for (i, lx) in BOARDWALK_X.into_iter().enumerate() {
+        put(
+            &mut props,
+            "boardwalk",
+            lx,
+            BOARDWALK_Z + jitter(0.25),
+            90.0 + jitter(3.0) + i as f32 * 180.0,
+            &|mut p| {
+                p.position.y -= BOARDWALK_SINK_M;
+                p
+            },
+        );
+    }
+
     // The crossroads' signpost at the corner of the camp.
     let sign = put(
         &mut props,
@@ -521,6 +549,8 @@ pub fn watch_camp(at: [f32; 2], yaw: f32, seed: u32, h_at: &dyn Fn(f32, f32) -> 
         own_radius: reach as f64,
         spots,
         trodden,
+        // A camp in the fen: its trodden ground is churned to mud.
+        mud: WATCH_MUD,
         fires,
         solids,
         props,
@@ -571,6 +601,32 @@ mod tests {
         // Room for the recipe's eight people.
         assert!(plan.spots.len() >= 8, "{} spots", plan.spots.len());
         assert!(plan.fires.len() == 3);
+    }
+
+    #[test]
+    fn a_bog_camp_churns_mud_and_grows_reeds_beyond_its_stakes_but_not_on_them() {
+        use crate::camps::CampGrounds;
+        let bog = watch_camp([0.0, 0.0], 0.0, 11, &|_, _| 0.0);
+        let mut dry = bog.clone();
+        dry.mud = 0.0;
+        let (wet_g, dry_g) = (CampGrounds::new(&[bog.clone()]), CampGrounds::new(&[dry]));
+        let (mut mud, mut bed, mut bed_in_stakes) = (0.0f32, 0.0f32, 0.0f32);
+        for i in 0..90 {
+            for j in 0..90 {
+                let (x, z) = (-60.0 + i as f32, -45.0 + j as f32);
+                mud = mud.max(wet_g.wear(x, z).1);
+                let b = wet_g.bed(x, z);
+                bed = bed.max(b);
+                // Nothing grows on the trodden ground or among the stakes.
+                if (x - WATCH_X).hypot(z) < STAKE_R + 1.0 {
+                    bed_in_stakes = bed_in_stakes.max(b);
+                }
+                assert_eq!(dry_g.wear(x, z).1, 0.0);
+                assert_eq!(dry_g.bed(x, z), 0.0);
+            }
+        }
+        assert!(mud > 0.5 && bed > 0.5, "mud {mud} bed {bed}");
+        assert_eq!(bed_in_stakes, 0.0);
     }
 
     #[test]

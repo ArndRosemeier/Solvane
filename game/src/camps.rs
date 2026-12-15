@@ -73,6 +73,9 @@ pub struct CampPlan {
     spots: Vec<CampSpot>,
     /// Ground worn bare by feet: circles `(x, z, radius_m)`.
     pub trodden: Vec<[f64; 3]>,
+    /// How much of the trodden ground is wet mud, not dry earth: 0 dry ..
+    /// 1 all mud (a camp in a bog).
+    pub mud: f32,
     /// Fires, braziers, and lantern lights.
     pub fires: Vec<CampFire>,
     /// Walk-blocking solids (used by both `WalkMap` and Engine `World::add_solids`).
@@ -176,6 +179,7 @@ pub fn plan(camp: &Camp, height: &(dyn Fn(f64, f64) -> f64 + Sync)) -> Option<Ca
                 own_radius: reach,
                 spots: bp.spots.clone(),
                 trodden: bp.trodden.clone(),
+                mud: 0.0,
                 fires,
                 solids,
                 props: Vec::new(),
@@ -307,6 +311,7 @@ pub fn plan(camp: &Camp, height: &(dyn Fn(f64, f64) -> f64 + Sync)) -> Option<Ca
                 own_radius: 3.0,
                 spots,
                 trodden,
+                mud: 0.0,
                 fires,
                 solids,
                 props,
@@ -454,6 +459,7 @@ pub fn plan(camp: &Camp, height: &(dyn Fn(f64, f64) -> f64 + Sync)) -> Option<Ca
                 own_radius: 6.5,
                 spots,
                 trodden,
+                mud: 0.0,
                 fires,
                 solids,
                 props,
@@ -626,6 +632,7 @@ pub fn plan(camp: &Camp, height: &(dyn Fn(f64, f64) -> f64 + Sync)) -> Option<Ca
                 own_radius: 4.2,
                 spots,
                 trodden,
+                mud: 0.0,
                 fires,
                 solids,
                 props,
@@ -802,12 +809,19 @@ pub fn block(walk: &mut WalkMap, plans: &[CampPlan]) {
     }
 }
 
+/// A trodden circle this wide or more grows reed beds round it in a bog (m).
+const BED_MIN_R: f32 = 8.0;
+/// Where a bog camp's reed beds grow: this far beyond its trodden circle's
+/// edge, out past the stakes (m).
+const BED_FROM_M: f32 = 11.0;
+const BED_TO_M: f32 = 20.0;
+
 /// The ground of the camps, for the land: worn bare where it is trodden,
 /// no trees or rocks on it.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct CampGrounds {
-    /// Trodden circles: x, z, radius (m).
-    trodden: Vec<[f32; 3]>,
+    /// Trodden circles: x, z, radius (m), mud share (0 dry .. 1 mud).
+    trodden: Vec<[f32; 4]>,
     /// Each camp's own ground: x, z, radius (m).
     own: Vec<[f32; 3]>,
 }
@@ -817,7 +831,8 @@ impl CampGrounds {
         let mut g = CampGrounds::default();
         for p in plans {
             for t in &p.trodden {
-                g.trodden.push([t[0] as f32, t[1] as f32, t[2] as f32]);
+                g.trodden
+                    .push([t[0] as f32, t[1] as f32, t[2] as f32, p.mud.clamp(0.0, 1.0)]);
             }
             g.own
                 .push([p.centre[0] as f32, p.centre[1] as f32, p.own_radius as f32]);
@@ -828,7 +843,15 @@ impl CampGrounds {
     /// How bare the ground is worn at (x, z): 0 untouched .. 1 bare earth.
     /// Ragged at the edge, so no camp sits on a drawn circle.
     pub fn worn(&self, x: f32, z: f32) -> f32 {
+        self.wear(x, z).0
+    }
+
+    /// How bare the ground is worn at (x, z) (0 .. 1), and how much of that
+    /// bare ground is mud (0 dry earth .. 1 mud): a camp in a bog churns
+    /// its ground to mud, wettest in the hollows of a noise, never evenly.
+    pub fn wear(&self, x: f32, z: f32) -> (f32, f32) {
         let mut w: f32 = 0.0;
+        let mut mud: f32 = 0.0;
         for t in &self.trodden {
             let d = (x - t[0]).hypot(z - t[1]);
             if d > t[2] + 2.0 {
@@ -836,9 +859,40 @@ impl CampGrounds {
             }
             let ragged = noise::fbm2(0xCA3B, x * 0.45, z * 0.45, 3) * 0.9;
             let edge = t[2] + ragged;
-            w = w.max(1.0 - noise::smoothstep(edge - 1.6, edge + 0.4, d));
+            let here = 1.0 - noise::smoothstep(edge - 1.6, edge + 0.4, d);
+            if here > w {
+                w = here;
+                mud = t[3];
+            }
         }
-        w
+        if mud > 0.0 {
+            // Churned where the feet go most, drier in between.
+            let wet = 0.5 + 0.5 * noise::fbm2(0x3D7A, x * 0.21, z * 0.21, 3);
+            mud = (mud * (0.35 + 1.1 * wet) * (0.4 + 0.6 * w)).clamp(0.0, 1.0);
+        }
+        (w, mud)
+    }
+
+    /// How much a reed bed holds (x, z): 0 none .. 1 thick. A camp in a bog
+    /// ([`CampPlan::mud`]) stands among wet hollows: beds of reeds on sodden
+    /// ground in clumps round its trodden ground, beyond its stakes.
+    pub fn bed(&self, x: f32, z: f32) -> f32 {
+        let mut b: f32 = 0.0;
+        for t in &self.trodden {
+            if t[3] <= 0.0 || t[2] < BED_MIN_R {
+                continue;
+            }
+            let d = (x - t[0]).hypot(z - t[1]);
+            let (inner, outer) = (t[2] + BED_FROM_M, t[2] + BED_TO_M);
+            if d < inner - 2.0 || d > outer + 1.0 {
+                continue;
+            }
+            let band = noise::smoothstep(inner - 2.0, inner + 1.0, d)
+                * (1.0 - noise::smoothstep(outer - 2.5, outer + 1.0, d));
+            let clump = 0.5 + 0.5 * noise::fbm2(0x5EED, x * 0.085, z * 0.085, 3);
+            b = b.max(band * noise::smoothstep(0.44, 0.6, clump) * t[3].min(1.0));
+        }
+        b
     }
 
     /// Whether (x, z) is a camp's own ground (no wild trees or rocks).

@@ -25,3 +25,12 @@ The Dawnwarden witch-hunters' watch-camp where the Fen & Blight Road and the Bli
 4. A plank boardwalk on the approach from the road.
 5. Fen land round it: bald cypresses with hanging moss in the distance, mist, rain (region look and
    weather, not this camp).
+
+## Dressing pass 1 (0.418)
+
+`shots/close-2-300.webp`: `SOLVANE_SHOT=landscape SOLVANE_HOUR=16
+SOLVANE_CAMP=duskhollow_fen_0:95,30,3,16`, frame 300. Done: 1 (trodden ground churned to mud,
+`CampPlan::mud`; no puddles yet), 2 in part (moss and lichen colour on the oak; no hanging moss
+strands, crown unchanged), 3 (reed beds with cattails on mud beyond the stakes,
+`CampGrounds::bed`), 4 (two `prop_boardwalk` sections from the road to the fire). Still open:
+puddles that hold water, hanging moss, black pools close by, 5.

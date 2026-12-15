@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.434 (2026-12-15)
+
+- Hanging-Tree Crossroads looks like a camp in a bog now (#464): its trodden ground is churned to wet mud (`CampPlan::mud`, painted through `CampGrounds::wear`), beds of reeds and cattails stand on sodden mud in clumps beyond its stakes (`CampGrounds::bed`, streamed with the land), a weathered marsh boardwalk (new AssetGenerator model `prop_boardwalk`) leads from the road to its fire, and the hanging oak is green with moss and lichen. Other camps are unchanged (their mud share is 0). Shot and what is still open: calibration/villages/hanging_tree.
+
 ## 0.433 (2026-12-15)
 
 - The magician’s fire elemental lashes out with a curling whip of flame. Air winds up and sends a spinning gust and lightning down one arm. Water draws back, rises and crashes forward in a single wave. Each strike reaches full extension on the combat hit. The summons now move smoothly between host ticks and their spray, sparks and dust scale with the caster as the pet grows.
