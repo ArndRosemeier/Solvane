@@ -53,6 +53,9 @@ pub struct BodyLook {
     pub element: Element,
     /// Standing height at caster level 1 (metres).
     pub height_m: f32,
+    /// Main eddy width at the base size. Keep this independent of pose.
+    #[serde(default)]
+    pub flow_scale_m: f32,
     // Fire.
     #[serde(default)]
     pub flame: [u8; 3],
@@ -524,7 +527,7 @@ pub struct ElementBody {
     lamp: Option<engine::lamps::LampId>,
     emitters: Vec<(EmitterId, At)>,
     emitter_size: f32,
-    /// Lightning and the slits in the fire hood.
+    /// Lightning in the air body.
     lines: Vec<FxLineId>,
     /// Where it last marked the ground (scorch, wet), and how many marks.
     last_mark: Option<Vec3>,
@@ -579,14 +582,10 @@ impl ElementBody {
                 }
             }
         }
-        let mut lines = Vec::new();
-        if look.element == Element::Fire {
-            fire_eyes(&mut lines, look, &pose, world.camera().eye(), fade);
-        } else {
-            eyes(&mut vols, look, &pose, d, fade);
-        }
+        eyes(&mut vols, look, &pose, d, fade);
         self.set_volumes(world, &vols, d.seed)?;
         self.volume_scratch = vols;
+        let mut lines = Vec::new();
         if look.element == Element::Air {
             storm_lightning(&mut lines, look, &pose, d, fade);
         }
@@ -1014,13 +1013,13 @@ fn particle_layers(look: &BodyLook, pose: &Pose, d: &Drive) -> Vec<(ParticleEmit
                         .with_spread(Vec3::new(0.27, 0.012, 0.27) * h)
                         .with_velocity(Vec3::Y * 0.15)
                         .with_velocity_jitter(Vec3::new(0.4, 0.05, 0.4))
-                        .with_force(spin(24.0))
+                        .with_force(spin(9.0))
                         .with_drag(0.94)
-                        .with_lifetime(0.9)
+                        .with_lifetime(0.55)
                         .with_rate(100.0 * z)
                         .with_size(0.010 * h)
                         .with_size_variation(0.5)
-                        .with_velocity_stretch(0.07)
+                        .with_velocity_stretch(0.04)
                         .with_lighting(0.8)
                         .with_color(col(look.dust))
                         .with_secondary_color(col(look.dust))
@@ -1036,12 +1035,13 @@ fn particle_layers(look: &BodyLook, pose: &Pose, d: &Drive) -> Vec<(ParticleEmit
                         .with_spread(Vec3::new(0.295, 0.025, 0.295) * h)
                         .with_velocity(Vec3::Y * 0.6)
                         .with_velocity_jitter(Vec3::new(0.6, 0.3, 0.6))
-                        .with_force(spin(5.0))
+                        .with_force(spin(11.0))
                         .with_drag(0.94)
                         .with_turbulence(1.2)
-                        .with_lifetime(0.85)
-                        .with_rate(18.0 * z)
-                        .with_size(0.028 * h)
+                        .with_lifetime(0.66)
+                        .with_rate(38.0 * z)
+                        .with_velocity_stretch(0.055)
+                        .with_size(0.011 * h)
                         .with_size_variation(0.5)
                         .with_lighting(1.0)
                         .with_color(col(look.dust))
@@ -1183,7 +1183,7 @@ fn particle_layers(look: &BodyLook, pose: &Pose, d: &Drive) -> Vec<(ParticleEmit
                         .with_drag(0.9)
                         .with_lifetime(0.8)
                         .with_rate(90.0 * z)
-                        .with_size(0.036 * h)
+                        .with_size(0.019 * h)
                         .with_size_variation(0.5)
                         .with_spin(1.5)
                         .with_lighting(0.5)
@@ -1215,15 +1215,20 @@ fn tongue(
     let side = dir.cross(Vec3::Z).normalize_or(Vec3::X);
     let other = dir.cross(side);
     let w = |k: u32, rate: f32| wander(d.seed ^ (0x9100 + key * 16 + k), d.time * rate);
-    let mid = root + reach * 0.5 + (side * w(0, 2.7) + other * w(1, 2.2)) * 0.18 * len;
-    let tip = root + reach + (side * w(2, 4.1) + other * w(3, 3.6)) * 0.35 * len;
-    out.push(span(flame, root, mid, r0, r0 * 0.62));
+    let bend = side * w(0, 2.7) + other * w(1, 2.2);
+    let mid = root + (reach * 0.54 + bend * (0.32 * len));
+    let tip = root + reach + (side * w(2, 4.1) + other * w(3, 3.6) - bend * 0.42) * 0.38 * len;
+    let stream = |tangent: Vec3| flame.flow(flame.flow * 0.65 + tangent.normalize_or_zero() * 0.55);
+    out.push(span(stream(mid - root), root, mid, r0, r0 * 0.52));
     // Thin at the tip, so the cooled edge shows as a dim red lick, not a crust.
     out.push(span(
-        flame.erosion(0.86).density(flame.density * 0.4),
+        stream(tip - mid)
+            .erosion(0.96)
+            .density(flame.density * 0.39)
+            .opacity(flame.opacity * 0.68),
         mid,
         tip,
-        r0 * 0.62,
+        r0 * 0.52,
         r0 * 0.15,
     ));
 }
@@ -1239,36 +1244,20 @@ fn flick(d: &Drive, part: u32, rate: f32, amount: f32) -> f32 {
 
 // Keep the eyes on the moving face. Even short-lived particles leave
 // a second pair behind during the rise and the release of a stroke.
-fn fire_eyes(out: &mut Vec<FxLine>, look: &BodyLook, p: &Pose, camera: Vec3, fade: f32) {
-    // The smoke hood absorbs a glow inside it. Draw two short slits
-    // directly on the face, fading the far eye as it turns away.
-    let view = (camera - p.head).normalize_or_zero();
-    for side in [-1., 1.] {
-        let outward = p.right * side;
-        let visibility = engine::rng::smoothstep(-0.15, 0.42, view.dot(p.forward + outward * 0.42));
-        let at = p.head + (p.forward * 0.112 + outward * 0.047 + Vec3::Y * 0.01) * p.height;
-        let half = (outward * 0.023 + Vec3::Y * 0.009) * p.height;
-        out.push(
-            FxLine::open(vec![at - half, at + half], col(look.eyes))
-                .width(0.029 * p.height)
-                .glow(look.eyes_heat * 0.48)
-                .opacity(visibility * fade),
-        );
-    }
-}
-
 fn eyes(out: &mut Vec<FxVolume>, look: &BodyLook, p: &Pose, d: &Drive, fade: f32) {
     let h = p.height.max(0.3);
     // A slow blink-like dimming now and then, never on a beat.
     let lid = (0.75 + 0.25 * wander(d.seed ^ 0xe1e, d.time * 0.9)).clamp(0.4, 1.0);
-    let depth = if look.element == Element::Air {
-        0.148
-    } else {
-        0.133
+    // Seat the embers within the hood even in profile. The water and
+    // wind faces have wider crests and need more separation.
+    let (depth, spacing) = match look.element {
+        Element::Fire => (0.132, 0.038),
+        Element::Air => (0.12, 0.049),
+        Element::Water => (0.133, 0.053),
     };
     for side in [-1., 1.] {
         let at =
-            p.head + (p.forward * depth + p.right * (side * 0.053) + Vec3::Y * 0.008) * p.height;
+            p.head + (p.forward * depth + p.right * (side * spacing) + Vec3::Y * 0.008) * p.height;
         // A halo keeps the eyes visible against bright water.
         if look.element == Element::Water {
             out.push(ball(
@@ -1279,19 +1268,20 @@ fn eyes(out: &mut Vec<FxVolume>, look: &BodyLook, p: &Pose, d: &Drive, fade: f32
                     .erosion(0.4)
                     .opacity(fade),
                 at,
-                0.05 * h,
+                0.037 * h,
             ));
         }
         // Compact cores stay visible through the cloud and spray.
         out.push(ball(
             FxVolume::glow(at, 0.02, col(look.eyes))
-                .heat(look.eyes_heat * 1.65 * lid)
+                .heat(look.eyes_heat * 2.35 * lid)
+                .flow(Vec3::Y * 0.06)
                 .density(1.4)
                 .detail(1.5)
                 .erosion(0.1)
                 .opacity(fade),
             at,
-            0.036 * h,
+            0.024 * h,
         ));
     }
 }
@@ -1299,14 +1289,15 @@ fn eyes(out: &mut Vec<FxVolume>, look: &BodyLook, p: &Pose, d: &Drive, fade: f32
 fn fire(out: &mut Vec<FxVolume>, look: &BodyLook, p: &Pose, d: &Drive, fade: f32) {
     let h = p.height.max(0.3);
     // Flames rise and stream back from its travel.
-    let flow = Vec3::Y * (1.3 + 0.4 * d.size);
+    let flow = Vec3::Y * (0.84 * d.size.sqrt());
     let flame = FxVolume::fire(p.chest, 0.3)
         .color(col(look.flame))
         .heat(look.heat)
         .flow(flow)
-        .detail(2.0)
-        .turbulence(1.0)
-        .density(3.0)
+        .flow_scale_m(look.flow_scale_m * d.size)
+        .detail(2.85)
+        .turbulence(1.42)
+        .density(0.64)
         .opacity(fade);
     let f = |part: u32, rate: f32, amount: f32| flick(d, part, rate, amount);
     // A tail of flame out of the burning ground, swelling into the body.
@@ -1315,13 +1306,13 @@ fn fire(out: &mut Vec<FxVolume>, look: &BodyLook, p: &Pose, d: &Drive, fade: f32
         p.base + Vec3::Y * 0.02 * h,
         p.waist,
         0.07 * h * f(1, 1.3, 0.3),
-        0.12 * h * f(2, 1.1, 0.15),
+        0.145 * h * f(2, 1.1, 0.15),
     ));
     // The ground it stands in burns: small licks of flame round its tail,
     // each flaring and dying down on its own.
     for k in 0..2u32 {
         let a = k as f32 * PI + 0.6 * wander(d.seed ^ (0x7c0 + k), d.time * 0.17);
-        let reach = (0.16 + 0.07 * wander(d.seed ^ (0x7d0 + k), d.time * 0.3)) * h;
+        let reach = (0.21 + 0.09 * wander(d.seed ^ (0x7d0 + k), d.time * 0.3)) * h;
         let at = p.base + Vec3::new(a.cos(), 0.0, a.sin()) * reach;
         let len = (0.1 * h * f(52 + k, 2.4, 0.6)).max(0.02 * h);
         tongue(
@@ -1336,11 +1327,11 @@ fn fire(out: &mut Vec<FxVolume>, look: &BodyLook, p: &Pose, d: &Drive, fade: f32
     }
     // Torso and chest: the bulk of it, full, its edges breaking.
     out.push(span(
-        flame.erosion(0.58),
+        flame.erosion(0.77),
         p.waist,
         p.chest + Vec3::Y * 0.03 * h,
-        0.12 * h,
-        0.174 * h * f(3, 0.9, 0.1),
+        0.143 * h,
+        0.194 * h * f(3, 0.9, 0.1),
     ));
     // Broad shoulders.
     out.push(span(
@@ -1354,9 +1345,9 @@ fn fire(out: &mut Vec<FxVolume>, look: &BodyLook, p: &Pose, d: &Drive, fade: f32
     out.push(ball(
         flame.erosion(0.6),
         p.head - p.forward * 0.005 * h + Vec3::Y * 0.02 * h,
-        0.175 * h * f(5, 1.1, 0.08),
+        0.212 * h * f(5, 1.1, 0.08),
     ));
-    let tip = p.head + Vec3::Y * (0.36 * h * f(6, 1.7, 0.48)) - p.forward * (0.1 * h)
+    let tip = p.head + Vec3::Y * (0.34 * h * f(6, 1.7, 0.58)) - p.forward * (0.1 * h)
         + p.velocity * -0.05 * h;
     let crest = p.head + Vec3::Y * 0.06 * h - p.forward * 0.05 * h;
     tongue(
@@ -1370,19 +1361,20 @@ fn fire(out: &mut Vec<FxVolume>, look: &BodyLook, p: &Pose, d: &Drive, fade: f32
     );
     // The face in the hood: a dark smouldering hollow the eyes burn out of.
     // An oval wider than tall, standing proud of the hood's flames.
-    let face = p.head + p.forward * 0.074 * h;
+    let face = p.head + p.forward * 0.091 * h;
     out.push(span(
         FxVolume::smoke(p.head, 0.1, rgb(14, 8, 5))
-            .density(5.0)
-            .detail(1.6)
-            .erosion(0.25)
-            .turbulence(0.5)
+            .density(1.05)
+            .flow_scale_m(look.flow_scale_m * d.size * 0.85)
+            .detail(2.6)
+            .erosion(0.54)
+            .turbulence(0.87)
             .flow(Vec3::Y * 0.3)
             .opacity(fade),
-        face - p.right * 0.035 * h,
-        face + p.right * 0.035 * h,
-        0.098 * h,
-        0.098 * h,
+        face - p.right * 0.023 * h,
+        face + p.right * 0.023 * h,
+        0.082 * h,
+        0.096 * h,
     ));
     // A rolling front of heat travels into the hand. The trailing edge
     // fans away from the swing and is drawn back through the elbow.
@@ -1399,14 +1391,14 @@ fn fire(out: &mut Vec<FxVolume>, look: &BodyLook, p: &Pose, d: &Drive, fade: f32
             p.elbow[i] + arch * h,
             p.hand[i],
             [
-                0.085,
-                0.060 + 0.023 * lash,
-                0.049 + 0.018 * ripple,
-                0.075 + 0.04 * lash,
+                0.106,
+                0.073 + 0.02 * lash,
+                0.056 + 0.018 * ripple,
+                0.088 + 0.048 * lash,
             ],
             |a, b, r, s| {
                 out.push(span(
-                    flame.erosion(0.72).heat(look.heat * (1. + lash)),
+                    flame.erosion(0.72).heat(look.heat * (1. + 0.65 * lash)),
                     a,
                     b,
                     r * h,
@@ -1422,7 +1414,7 @@ fn fire(out: &mut Vec<FxVolume>, look: &BodyLook, p: &Pose, d: &Drive, fade: f32
         let out_side = (p.shoulder[i] - p.chest).normalize_or_zero();
         let sway = |k: u32, t: f32| wander(d.seed ^ (0x7a0 + k), d.time * t);
         let from = p.shoulder[i] + Vec3::Y * 0.04 * h;
-        let len = 0.30 * h * f(40 + u, 2.3, 0.52);
+        let len = 0.19 * h * f(40 + u, 2.3, 0.91);
         tongue(
             out,
             flame.erosion(0.8),
@@ -1430,9 +1422,9 @@ fn fire(out: &mut Vec<FxVolume>, look: &BodyLook, p: &Pose, d: &Drive, fade: f32
             8 + u,
             from,
             Vec3::Y * len
-                + out_side * (0.185 + 0.17 * sway(u, 1.1)) * h
+                + out_side * (0.15 + 0.26 * sway(u, 1.1)) * h
                 + p.forward * 0.03 * h * sway(u + 2, 0.8),
-            0.088 * h,
+            0.105 * h,
         );
         let from = p.hand[i] + Vec3::Y * 0.05 * h;
         let lash = if i == p.stroke.arm {
@@ -1468,7 +1460,7 @@ fn fire(out: &mut Vec<FxVolume>, look: &BodyLook, p: &Pose, d: &Drive, fade: f32
         [0.082, 0.071, 0.059, 0.046, 0.029, 0.006],
         |a, b, r, s| {
             out.push(span(
-                flame.opacity(fade * strength).heat(look.heat * 1.85),
+                flame.opacity(fade * strength).heat(look.heat * 1.54),
                 a,
                 b,
                 r * h,
@@ -1479,9 +1471,10 @@ fn fire(out: &mut Vec<FxVolume>, look: &BodyLook, p: &Pose, d: &Drive, fade: f32
     // A yellow glow inside the torso, so its middle burns hotter than its rind.
     out.push(span(
         FxVolume::glow(p.chest, 0.1, col(look.core))
-            .heat(look.heat * 0.9)
+            .heat(look.heat * 0.53)
             .density(0.8)
             .detail(1.6)
+            .flow_scale_m(look.flow_scale_m * d.size * 0.68)
             .erosion(0.4)
             .flow(flow)
             .opacity(fade),
@@ -1512,6 +1505,7 @@ fn fire(out: &mut Vec<FxVolume>, look: &BodyLook, p: &Pose, d: &Drive, fade: f32
             .heat(look.core_heat * f(20, 2.0, 0.25))
             .density(1.0)
             .detail(2.0)
+            .flow_scale_m(look.flow_scale_m * d.size * 0.5)
             .erosion(0.25)
             .flow(Vec3::Y * 0.3)
             .opacity(fade),
@@ -1522,8 +1516,9 @@ fn fire(out: &mut Vec<FxVolume>, look: &BodyLook, p: &Pose, d: &Drive, fade: f32
     let crown = p.head + Vec3::Y * 0.25 * h;
     out.push(span(
         FxVolume::smoke(crown, 0.3, col(look.smoke))
-            .density(0.14)
-            .flow(Vec3::Y * 1.0)
+            .density(0.24)
+            .flow_scale_m(look.flow_scale_m * d.size * 1.6)
+            .flow(Vec3::Y * 0.66)
             .turbulence(0.8)
             .erosion(0.8)
             .opacity(fade * 0.8),
@@ -1533,7 +1528,9 @@ fn fire(out: &mut Vec<FxVolume>, look: &BodyLook, p: &Pose, d: &Drive, fade: f32
         0.2 * h,
     ));
     out.push(ball(
-        FxVolume::shimmer(crown, 0.3, 0.9).opacity(fade),
+        FxVolume::shimmer(crown, 0.3, 0.9)
+            .flow_scale_m(look.flow_scale_m * d.size)
+            .opacity(fade),
         crown + Vec3::Y * 0.1 * h,
         0.3 * h,
     ));
@@ -1570,37 +1567,49 @@ fn air(out: &mut Vec<FxVolume>, look: &BodyLook, p: &Pose, d: &Drive, fade: f32)
     let radial = |a: f32| p.right * a.cos() + p.forward * a.sin();
     let cloud = FxVolume::frost(p.chest, 0.3)
         .color(col(look.cloud))
-        .density(0.36)
-        .turbulence(0.93)
-        .erosion(0.78)
-        .detail(1.95)
-        .flow(Vec3::Y * 1.35)
+        .density(0.22)
+        .turbulence(0.87)
+        .erosion(0.83)
+        .detail(3.25)
+        .flow_scale_m(look.flow_scale_m * d.size)
+        .flow(Vec3::Y * 0.62)
         .opacity(fade);
+    // Flow along each changing curve. The moving texture traces the
+    // spiral through the shoulder and uncurls into the gust at contact.
+    let ribbon = |a: Vec3, b: Vec3| cloud.flow((b - a).normalize_or_zero() * 0.92);
     // Opposed banks of cloud fold around an open funnel, one dark and
     // heavy, one pale and breaking up. Lift them into the shoulders.
     for side in [0., PI] {
         let bank = if side == 0. {
             cloud
         } else {
-            cloud.color(col(look.shade)).density(0.56)
+            cloud.color(col(look.shade)).density(0.32)
         };
         let point = |i: usize| {
             let u = i as f32 / 8.;
-            let a = spin + side - 8.6 * u;
-            let r = 0.019 + u * u * (0.178 + 0.035 * charge) + 0.025 * u * (a * 2.).sin();
+            let a = spin + side - 10.1 * u;
+            let r = 0.023 + u * (0.083 + u * (0.125 + 0.035 * charge)) + 0.025 * u * (a * 2.).sin();
             let at = spine(p, 0.749 * u) + radial(a) * r * h + Vec3::Y * (0.035 * u * a.sin() * h);
-            (at, (0.04 + u * (0.098 + 0.024 * a.cos())) * h)
+            (at, (0.045 + u * (0.106 + 0.028 * a.cos())) * h)
         };
         let mut last = point(0);
         for i in 1..=8 {
             let next = point(i);
-            out.push(span(bank, last.0, next.0, last.1, next.1));
+            let tangent = (next.0 - last.0).normalize_or_zero();
+            out.push(span(
+                bank.flow(tangent * 0.84),
+                last.0,
+                next.0,
+                last.1,
+                next.1,
+            ));
             last = next;
         }
     }
     out.push(span(
         FxVolume::smoke(p.base, 0.3, col(look.dust))
             .density(0.32)
+            .flow_scale_m(look.flow_scale_m * d.size)
             .flow(Vec3::Y * 0.6)
             .turbulence(0.9)
             .erosion(0.85)
@@ -1619,9 +1628,9 @@ fn air(out: &mut Vec<FxVolume>, look: &BodyLook, p: &Pose, d: &Drive, fade: f32)
         0.12 * h,
     ));
     out.push(ball(
-        cloud.color(col(look.shade)).density(0.86),
+        cloud.color(col(look.shade)).density(0.64),
         p.head,
-        0.181 * h,
+        0.189 * h,
     ));
     // A shearing skirt at the foot.
     let skirt = |v: f32| {
@@ -1634,7 +1643,7 @@ fn air(out: &mut Vec<FxVolume>, look: &BodyLook, p: &Pose, d: &Drive, fade: f32)
         skirt(0.5) + radial(spin * 1.35 - 1.275) * 0.18 * h,
         skirt(1.),
         [0.012, 0.036, 0.049, 0.043, 0.029, 0.009],
-        |a, b, r, s| out.push(span(cloud.density(0.29), a, b, r * h, s * h)),
+        |a, b, r, s| out.push(span(ribbon(a, b).density(0.18), a, b, r * h, s * h)),
     );
     // Send the upper curl out along the arm as a horizontal vortex.
     // Reuse the same five volumes all the way through contact.
@@ -1650,14 +1659,9 @@ fn air(out: &mut Vec<FxVolume>, look: &BodyLook, p: &Pose, d: &Drive, fade: f32)
     };
     for i in 0..5 {
         let u = i as f32 * 0.2;
+        let (a, b) = (gust(u), gust(u + 0.2));
         let width = |u: f32| (0.023 + 0.056 * (u * PI).sin()) * h;
-        out.push(span(
-            cloud,
-            gust(u),
-            gust(u + 0.2),
-            width(u),
-            width(u + 0.2),
-        ));
+        out.push(span(ribbon(a, b), a, b, width(u), width(u + 0.2)));
     }
     // A swept-back plume rolls over the head.
     let curl = p.right * (-0.22 + 0.16 * (spin * 0.81).sin()) - p.forward * 0.19;
@@ -1665,24 +1669,28 @@ fn air(out: &mut Vec<FxVolume>, look: &BodyLook, p: &Pose, d: &Drive, fade: f32)
         p.head,
         p.head + (Vec3::Y * 0.2 + curl * 0.45) * h,
         p.head + (curl + Vec3::Y * (0.19 + 0.082 * spin.cos())) * h,
-        [0.125, 0.104, 0.027],
-        |a, b, r, s| out.push(span(cloud, a, b, r * h, s * h)),
+        [0.155, 0.134, 0.063],
+        |a, b, r, s| out.push(span(ribbon(a, b), a, b, r * h, s * h)),
     );
     for i in 0..2 {
         let gust = if i == p.stroke.arm { charge } else { 0. };
-        let bow = radial(spin + i as f32 * PI) * 0.09 * h;
+        let bow = (radial(spin + i as f32 * PI) * 0.16
+            + Vec3::Y * (0.13 * (spin + i as f32 * PI).sin()))
+            * h;
         bend(
             p.shoulder[i],
             p.elbow[i] + bow,
             p.hand[i],
             [0.101, 0.068, 0.048 + 0.037 * gust, 0.017 + 0.035 * gust],
-            |a, b, r, s| out.push(span(cloud, a, b, r * h, s * h)),
+            |a, b, r, s| out.push(span(ribbon(a, b), a, b, r * h, s * h)),
         );
     }
     let flash = engine::rng::smoothstep(0.28, 0.6, wander(d.seed ^ 0x1f1, d.time * 2.3));
     out.push(span(
         FxVolume::glow(p.chest, 0.1, col(look.core))
-            .heat(look.core_heat * (1.2 + 2.1 * flash + charge))
+            .heat(look.core_heat * (0.48 + 1.8 * flash + charge))
+            .flow_scale_m(look.flow_scale_m * d.size * 0.54)
+            .flow(Vec3::Y * 0.72)
             .density(0.75)
             .detail(3.0)
             .erosion(0.38)
@@ -1701,7 +1709,8 @@ fn water_mist(out: &mut Vec<FxVolume>, look: &BodyLook, p: &Pose, d: &Drive, fad
     out.push(span(
         FxVolume::frost(p.base, 0.5)
             .color(col(look.spray))
-            .density(0.28 * churn)
+            .density(0.125 * churn)
+            .flow_scale_m(look.flow_scale_m * d.size * 0.7)
             .flow(Vec3::Y * 0.8)
             .turbulence(0.9)
             .erosion(0.85)
@@ -1728,8 +1737,9 @@ fn water(
     let froth = FxVolume::frost(p.head, 0.1)
         .color(col(look.spray))
         .flow(Vec3::Y * 0.68)
-        .density(0.46)
-        .detail(2.6)
+        .density(0.23)
+        .flow_scale_m(look.flow_scale_m * d.size * 0.45)
+        .detail(3.2)
         .erosion(0.91)
         .turbulence(1.3)
         .opacity(fade);
@@ -1896,13 +1906,14 @@ fn water(
         blend: 0.07 * h,
         color: col(look.water),
         absorption: Vec3::new(a[0], a[1], a[2]),
-        refraction: 0.78,
+        refraction: 0.97,
         ripple: 0.02 * h,
         // Fine: the foam lace is a froth of small cells, not big floes.
         detail: 16.0,
-        flow: Vec3::Y * 0.4,
+        flow: Vec3::Y * 0.35,
+        flow_scale_m: look.flow_scale_m * d.size * 0.65,
         foam: 1.0,
-        glow: Vec3::new(0.008, 0.112, 0.248),
+        glow: Vec3::new(0.004, 0.048, 0.086),
         opacity: fade.clamp(0.0, 1.0),
         seed: d.seed ^ 0x9001,
     };
@@ -1913,14 +1924,15 @@ fn water(
         absorption: Vec3::new(a[0], a[1], a[2]),
         // Less than real water: full bending turns the meadow behind into
         // dark green camouflage on it; this keeps it reading as clear water.
-        refraction: 0.78,
+        refraction: 0.97,
         // Fine ripples: big swells mirror the meadow in green blotches.
-        ripple: 0.014 * h,
-        detail: 6.5,
-        flow: Vec3::Y * (0.9 * d.size.sqrt()),
+        ripple: 0.018 * h,
+        detail: 9.5,
+        flow: Vec3::new(0.08, 0.28, 0.05) * d.size.sqrt(),
+        flow_scale_m: look.flow_scale_m * d.size,
         foam: (look.foam * (1.0 + 0.6 * p.collapse)).min(1.0),
         // A faint light of its own, so its depths stay aqua, not murky.
-        glow: Vec3::new(0.008, 0.112, 0.248),
+        glow: Vec3::new(0.004, 0.048, 0.086),
         opacity: fade.clamp(0.0, 1.0),
         seed: d.seed,
     };
@@ -1954,6 +1966,7 @@ mod tests {
         assert!((file.size.at(50) - 2.0).abs() < 1e-5);
         for e in ["fire", "air", "water"] {
             assert!(file.bodies[e].height_m > 1.0, "{e} has a height");
+            assert!(file.bodies[e].flow_scale_m > 0.0, "{e} has moving detail");
         }
         // Over a minute the hands never come back to the same place and
         // speed together (a loop would): sample the figure each half second.

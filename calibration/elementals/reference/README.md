@@ -19,10 +19,6 @@ ELEMENTALS_YAW=200 ELEMENTALS_DIST=3.6 ELEMENTALS_PITCH=4`, 2026-12-14), repaint
   splashing, the crest of a wave for a head with two cyan glowing eyes, water pouring from its arms, rising
   out of a churning foaming pool
 
-Work list from the comparison (first pass): air still reads as smoke, not streaks of wind; the ground
-under fire should be scorched and the pool should splash and foam more; the paintings' faces are bigger
-and more readable than ours.
-
 ## Motion check
 
 ![Water, air and fire winding up and striking together](strokes.webp)
@@ -51,3 +47,34 @@ Check the eyes during the rise, then watch the silhouettes at 2.45 and
 5.45 seconds. Fire should leave an open hook below its hand. The upper
 curl of the funnel should turn out along the lightning. Water should
 bring both arms together and throw spray from the wave as it breaks.
+
+## Reusing the materials
+
+For a new spell, start with a volume layer and set `flow_scale_m` in
+its JSON. For a creature, the same field lives on each volume in the
+body look. See the [Engine guide](https://github.com/ArndRosemeier/Engine/blob/c03b16a36fdde448050e9c8d63492e6d4aadc393/README.md#common-recipes)
+under **Flowing textures for spells and liquid** for a complete layer.
+The summons set one value per body in `data/looks/summons.json` and derive their accents from it.
+
+- Pick the width of one visible curl at the effect's normal size.
+  Scale it with the caster or spell power once. Keep it fixed through
+  the wind-up and strike, even when the shape gets thin.
+- For a flame, leave room for dark gas around the hot folds. Check it
+  at combat distance. If it reads as a solid orange shape, reduce
+  heat and the inner glow before adding more fine noise.
+- For a vortex, pass the tangent of each segment to `flow`. Wind the
+  actual path around an open centre. The texture alone cannot give a
+  straight limb a spiral silhouette.
+- For liquid, keep a stable first blob as the texture origin. Use
+  refraction and absorption to establish depth before turning up foam.
+  Look at the coloured posts through the water during a strike.
+- Reserve short-lived particles for material that leaves the body.
+  Keep features that travel with the pose, including eyes, attached to
+  the moving shape.
+
+For close inspection set `ELEMENTALS=fire`, `ELEMENTALS_YAW=0`,
+`ELEMENTALS_FACE=6`,
+`ELEMENTALS_DIST=3.0`, `ELEMENTALS_LOOK_Y=1.24` and
+`ELEMENTALS_PITCH=7`. Repeat with water, then use 3.5 m for air.
+Check both a bright sky and a dark background. A full-size capture
+can hide loss of contrast in the small silhouette seen during play.

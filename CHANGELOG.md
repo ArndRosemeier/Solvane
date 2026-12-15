@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.436 (2026-12-15)
+
+- Fire now burns in moving folds around a hot core. Wind streams along the twisting funnel, and the water elemental catches light in ripples and broken foam. Engine 0.335 also makes those flowing textures available to spells and other creatures.
+
 ## 0.435 (2026-12-15)
 
 - The cheat menu (Ctrl+Shift+F12) is up to date for testing. The Gate now goes to Duskhollow Keep (the bars, the yard, the Ossuary), Saint Veyn (Blight Road, kennel yard, glasshouse, nave), Thornwall Estate (gate, yard, coach house, Singing Fountain, orangery), the Iron Tusk caravan at the oasis, the Hanging-Tree watch-camp and the Ashbury and Brambleford gates. Two new headings fill themselves from the land: every hollow and delve at its mouth, and every pocket and map landmark, so new ones show up without anyone editing the list. New cheats: give a named item by id or name, and respawn every slain mob to walk a cleared dungeon again (#501).
