@@ -1019,6 +1019,23 @@ pub fn dress_with_props(
                 let model = log_model(TreeSpecies::Oak, 77)?;
                 world.spawn_lod_at(model.lod_levels(), &places)?;
             }
+            // The drowned village's swamp trees, grown by Engine: two
+            // variants (every other tree the second), shrouded in moss.
+            encampment::BALD_CYPRESS => {
+                let decay = Decay {
+                    moss: 0.9,
+                    sparse: 0.3,
+                    ..Decay::fen()
+                };
+                for v in 0..2u32 {
+                    let mine: Vec<Place> =
+                        places.iter().skip(v as usize).step_by(2).copied().collect();
+                    if !mine.is_empty() {
+                        let model = tree_model_decayed(TreeSpecies::BaldCypress, 61 + v, &decay)?;
+                        world.spawn_lod_at(model.lod_levels(), &mine)?;
+                    }
+                }
+            }
             "__parapet" => {
                 let mut rock =
                     rock_model_with(RockShape::Block, 701, Some(NaturalLayer::RockFace))?;

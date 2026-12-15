@@ -723,7 +723,7 @@ pub fn sunken_village(
             continue;
         }
         let size = 0.8 + 0.35 * (jitter(1.0) + 0.5);
-        let c = put(&mut props, "bald_cypress", lx, lz, jitter(360.0), 1.5, &|p| {
+        let c = put(&mut props, BALD_CYPRESS, lx, lz, jitter(360.0), 1.5, &|p| {
             p.with_scale(size).with_roll_deg(jitter_free(lx, lz, 4.0))
         });
         solid(&mut solids, c, SUNKEN_CYPRESS_M * size as f64, 12.0);
@@ -753,7 +753,7 @@ pub fn sunken_village(
         let (a, r) = (jitter(std::f32::consts::TAU), 31.0 + jitter(46.0));
         let (lx, lz) = (a.sin() * r, a.cos() * r);
         if taken.iter().all(|&(tx, tz, room)| (lx - tx).hypot(lz - tz) > room - 1.5) {
-            let size = 0.7 + 0.7 * (jitter(1.0) + 0.5);
+            let size = 1.0 + 1.0 * (jitter(1.0) + 0.5);
             put(&mut props, "lily_pads", lx, lz, jitter(360.0), 0.0, &|p| p.with_scale(size));
         }
     }
@@ -787,12 +787,15 @@ const SUNKEN_REACH_M: f32 = 48.0;
 /// village, alternately in the shallows and on the levee.
 const SUNKEN_CYPRESS_INNER: [(f32, f32); 3] = [(-18.0, -17.0), (24.0, -12.0), (7.0, 24.0)];
 const SUNKEN_CYPRESS_RING: usize = 16;
+/// The camp prop key of an Engine-grown bald cypress hung with moss
+/// (`camps::dress_with_props`).
+pub const BALD_CYPRESS: &str = "__bald_cypress";
 /// A cypress's buttressed foot (m, at scale one).
 const SUNKEN_CYPRESS_M: f64 = 1.3;
 /// Tries at rotten stumps in the water, and lily-pad patches (those with
 /// no water under them are left out when the camp is planned).
 const SUNKEN_STUMPS: usize = 8;
-const SUNKEN_LILY_PATCHES: usize = 22;
+const SUNKEN_LILY_PATCHES: usize = 40;
 /// Houses with wreckage at their walls.
 const SUNKEN_DEBRIS: usize = 6;
 
@@ -889,7 +892,7 @@ mod tests {
         assert!(plan.spots.len() >= 10, "{} spots", plan.spots.len());
         assert!(plan.props.iter().any(|p| p.key == "chapel_tower_ruin"));
         let count = |key: &str| plan.props.iter().filter(|p| p.key == key).count();
-        assert!(count("bald_cypress") >= 12, "{} cypresses", count("bald_cypress"));
+        assert!(count(BALD_CYPRESS) >= 12, "{} cypresses", count(BALD_CYPRESS));
         assert!(count("lily_pads") >= 12 && count("floating_debris") == SUNKEN_DEBRIS);
     }
 
@@ -905,7 +908,7 @@ mod tests {
             assert!(p.place.position.x < 0.0 && (p.place.position.y - 0.22).abs() < 1e-4);
         }
         // What does not float stays where it was put.
-        assert!(plan.props.iter().any(|p| p.key == "bald_cypress" && p.place.position.x > 0.0));
+        assert!(plan.props.iter().any(|p| p.key == BALD_CYPRESS && p.place.position.x > 0.0));
     }
 
     #[test]
