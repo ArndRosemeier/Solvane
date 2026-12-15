@@ -1,0 +1,210 @@
+[
+  {
+    "id": "east",
+    "file": "emerald_reach",
+    "title": "The Emerald Reach",
+    "sub": "and the Under-Roots",
+    "dir": "East",
+    "art": "world_bible/atlas/east.webp",
+    "alt": "The wooden post of Morrow beneath the canopy bridges.",
+    "line": "Follow a letter through a forest with three floors.",
+    "intro": "The last family left Morrow a year ago. Why does a dead tree still get more letters than any street in Sylvaris?",
+    "people": [
+      [
+        "elf",
+        "Elf",
+        "Sylvaris"
+      ],
+      [
+        "sylvan",
+        "Sylvan",
+        "Vael-Root"
+      ],
+      [
+        "dwarf",
+        "Dwarf",
+        "Khaz-Dûrn"
+      ],
+      [
+        "umbral",
+        "Umbral",
+        "Nyx-Vael"
+      ]
+    ],
+    "topics": [
+      [
+        "Each morning a postman empties his bag into a waterfall. The letters swim away in little wooden fish. Far below, a child asks for another picture of a leaf.",
+        "Astra · Morrow",
+        "Synthesis · the fish post"
+      ],
+      [
+        "Water runs from the redwood crowns through white limestone to a sea of luminous fungi. Watch what travels with it to find a second tree in danger.",
+        "Claude · the three layers",
+        "Neon · Whisper-Bough"
+      ],
+      [
+        "Copy a forbidden address, carry a bridge, return a nursery or step into a house feud. Four homes put you on different ends of the same road.",
+        "Astra · four front doors",
+        "Neon · the trading houses"
+      ],
+      [
+        "Moth dust outlines a web across the post road. Farther on, a house is coming down through the branches, room by room.",
+        "Astra · the long removal",
+        "Neon · the logging spur"
+      ],
+      [
+        "Follow a lamp into the drowned forge or a barge riding too low on an underground sea. Both trails lead to a school between two worlds.",
+        "Neon · the bone barge",
+        "Astra · the lamp school"
+      ],
+      [
+        "Under the school a garden grows around a wound. Learn what killed Morrow and choose who can be trusted with the evidence.",
+        "Claude · fungal ecology",
+        "Neon · the second tree"
+      ],
+      [
+        "A public name can prove a family lived here. A drawing can keep them safe. Decide how to address your letter and watch for the reply.",
+        "Astra · the address dispute",
+        "Synthesis · personal replies"
+      ]
+    ],
+    "inset": "school",
+    "caption": "The lamp school. On the far shore, the evening boat has lit its lantern.",
+    "after": 4
+  },
+  {
+    "id": "south",
+    "file": "ashen_archipelago",
+    "title": "The Ashen Archipelago",
+    "sub": "and the Verdant Rim",
+    "dir": "South",
+    "art": "world_bible/atlas/south.webp",
+    "alt": "Auntie’s Acre above the sunken streets, with the temple fire on the left.",
+    "line": "Steer by two fires. Find out who lit the third.",
+    "intro": "A fire burns on the roof of a drowned temple. This morning the auctioneer in Cinderwick is selling the right to put it out.",
+    "people": [
+      [
+        "goblin",
+        "Goblin",
+        "Cinderwick"
+      ],
+      [
+        "drakeborn",
+        "Drakeborn",
+        "Solkara"
+      ]
+    ],
+    "topics": [
+      [
+        "Two beacons bring the fishing boats home. A third has led them onto the reef. As the bidding starts, a baker asks who will pay to move his town.",
+        "Astra · the auction",
+        "Synthesis · the false light"
+      ],
+      [
+        "The sea fills a broken crater. A steam crane on one shore and a red stair on the other help you read the old coastline under the water.",
+        "Claude · the caldera",
+        "Neon · the two ports"
+      ],
+      [
+        "Forked stakes, weed and mussel shells tell you when to cross. At high water the same passage has a different way home.",
+        "Astra · pilot windows",
+        "Claude · the tides"
+      ],
+      [
+        "A Goblin buys a badge with strings attached. A Drakeborn sits with a defeated pilot. A net of marked salvage waits on the quarantine jetty.",
+        "Neon · quarantine jetty",
+        "Astra · two inheritances"
+      ],
+      [
+        "Generations of shipwrecks have grown into Auntie’s Acre. Walk across its roofs and find the refuge under the bakery.",
+        "Astra · Auntie’s Acre",
+        "Claude · drowned colonies"
+      ],
+      [
+        "Crested raptors scatter at the rain. Follow fish baskets up a ruined aqueduct, then climb to the furnaces where rivals make their case for power.",
+        "Astra · the aqueduct",
+        "Neon · Ash-Throne claims"
+      ],
+      [
+        "A cartographer in an overturned ship and a machine beneath Cinderwick explain why the sea floor moves. Beyond them is a temple where rain climbs the steps.",
+        "Neon · the wreck",
+        "Astra · climbing rain"
+      ],
+      [
+        "Rebuild a watch on the reef or put a light on a ship the pilots can move. Only one plan saves the ovens.",
+        "Neon · rival patrons",
+        "Synthesis · the lightship"
+      ]
+    ],
+    "inset": "college",
+    "caption": "The College of the Tide. A shoal of fish takes the front row.",
+    "after": 6
+  },
+  {
+    "id": "north",
+    "file": "frozen_crown",
+    "title": "The Frozen Crown",
+    "sub": "and the Elder War",
+    "dir": "North",
+    "art": "world_bible/atlas/north.webp",
+    "alt": "A child glimpses the procession beneath Kraghold’s ice.",
+    "line": "Trace a road beneath the ice to the last supper table.",
+    "intro": "A child pours warm water on the ice at Kraghold. Beneath her feet, forty-three people walk a buried road. Her grandmother remembers thirty-nine.",
+    "people": [
+      [
+        "giantkin",
+        "Giantkin",
+        "Kraghold"
+      ]
+    ],
+    "topics": [
+      [
+        "Two roads leave Kraghold. Only one is on the surface. The thaw is giving back pieces of the other, from a ship’s rib to an entire battlefield.",
+        "Claude · the thaw",
+        "Synthesis · the ice window"
+      ],
+      [
+        "Every table along the road promises a meal and safe passage. The guest at the last one once counted people in chains.",
+        "Astra · the long supper"
+      ],
+      [
+        "Steam keeps the southern harbor open all year. Learn the scale of a Giantkin home at the wharf before following the first sledge tracks inland.",
+        "Claude · Kraghold",
+        "Neon · the volcanic fjord"
+      ],
+      [
+        "Use smoke to find shelter and watch the mammoths to learn the safe ground. A walk between hot springs slowly becomes a mountain crossing.",
+        "Claude · thermal refuges",
+        "Astra · mammoth country"
+      ],
+      [
+        "Look at a battle frozen in a glacier from both sides. The street exposed by the thaw still has people who need a way out.",
+        "Neon · the suspended battle",
+        "Synthesis · the rescue"
+      ],
+      [
+        "Three powers offer passage through the war. Learn what each will ask in return and how to keep walking if you refuse them all.",
+        "Neon · the Exiles",
+        "Astra · three seats"
+      ],
+      [
+        "The officer has brought tablets that name the missing. Hear two survivors out before deciding what the promise of a meal obliges them to do.",
+        "Astra · the keeper",
+        "Synthesis · the hearing"
+      ],
+      [
+        "A giant’s stair can stop a Halfling. A dragon’s wing can sweep a traveler off a ledge. Find the side paths into two rival courts.",
+        "Claude · the two courts",
+        "Astra · parallel expeditions"
+      ],
+      [
+        "Help a grounded griffin back into the air, seek a seal at the edge of the world and help the child at the wharf finish her list.",
+        "Neon · the griffin route",
+        "Astra · the homecoming"
+      ]
+    ],
+    "inset": "supper",
+    "caption": "The long supper at Kraghold. Someone has left steps for the smaller guests.",
+    "after": 2
+  }
+]

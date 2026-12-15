@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Beyond Veridia · The Solvane Atlas</title>
+<style>
+@font-face{font-family:Inscription;src:url("@@DISPLAY@@")}
+@font-face{font-family:Book;src:url("@@PROSE@@")}
+@font-face{font-family:Label;src:url("@@SANS@@")}
+*{box-sizing:border-box}
+:root{--ink:#091016;--gold:#e9c68a;--ivory:#fff3d8;--line:#d3b67e50;--page:min(89%,1360px);--small:clamp(12px,1vw,15px)}
+body{margin:0;color:var(--ivory);background:var(--ink);font:20px/1.5 Book,Georgia,serif;overflow-wrap:break-word}
+button,input{font:inherit;color:inherit}
+button,summary,a{cursor:pointer;-webkit-tap-highlight-color:transparent}
+button,a{background:none;border:0;text-decoration:none;padding:0;color:inherit}
+button:focus-visible,summary:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #ffdb9c;outline-offset:4px}
+h1,h2,h3,h4,p,figure{margin:0;font-weight:400}
+h1,h2,h3,h4,.caps,.plate-title{font-family:Inscription,Georgia,serif}
+h1,h2,h3,h4{line-height:1.15;text-wrap:balance}
+svg{display:block;width:1.2em;height:1.2em;stroke:currentColor;fill:none;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+[hidden]{display:none!important}
+:focus:not(:focus-visible){outline:none}
+.wrap{width:var(--page);margin-inline:auto}
+.eyebrow,.tool,.serial,.small,.credit,.foot,.subnav{font:var(--small)/1.35 Label,sans-serif;letter-spacing:.18em;text-transform:uppercase}
+.eyebrow,.tool,.serial,.credit,.foot,.subnav{color:var(--gold)}
+header{position:absolute;z-index:5;inset:0 0 auto;display:flex;align-items:center;justify-content:space-between;height:86px}
+.brand,.tool,.foot,.subnav,.eyebrow,.inline,.indexHead{display:flex;align-items:center;gap:12px}
+.brand{font:clamp(19px,2vw,27px) Inscription;letter-spacing:.18em}
+.brand svg{height:42px;width:42px;color:var(--gold)}
+.tool{min-height:42px;letter-spacing:.12em;font-size:14px;color:#fae3ba}
+.tool svg{width:20px;height:20px;color:var(--gold)}
+.brand:hover,.tool:hover,.foot button:hover,.subnav a:hover,.toc a:hover{color:white;text-shadow:0 0 16px #f4ce8388}
+.hero{isolation:isolate;position:relative;display:grid;align-items:center;min-height:clamp(390px,52vh,670px);padding:115px 0 62px}
+.sky{position:absolute;inset:0 0 -95px;z-index:-1;overflow:hidden;background:var(--ink)}
+.sky>img{width:100%;height:100%;object-fit:cover;object-position:50% 12%;display:block}
+.sky:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#040b15a8,transparent 25%,transparent 55%,var(--ink) 99%),linear-gradient(90deg,#050b12ed 1%,#07111d94 36%,transparent 78%)}
+.hero h1{font-size:clamp(52px,6.65vw,109px);line-height:1.12;letter-spacing:-.04em;margin:19px 0 12px;text-shadow:0 3px 22px #000b}
+.hero .blurb{max-width:570px;text-wrap:balance;font-size:clamp(20px,1.9vw,29px);line-height:1.36;color:#e3dfd4;text-shadow:0 2px 6px #000}
+.eyebrow:before,.eyebrow:after{content:"";width:48px;height:1px;background:linear-gradient(90deg,transparent,var(--gold))}
+.eyebrow:after{background:linear-gradient(90deg,var(--gold),transparent)}
+.hero .eyebrow:before{display:none}
+.motes{position:absolute;inset:0;pointer-events:none}
+.motes i{width:3px;height:3px;border-radius:50%;box-shadow:0 0 8px #f0bf72;background:#fff3c9;position:absolute;animation:drift 9s linear infinite;opacity:0}
+@keyframes drift{0%{opacity:0;transform:translate(0,20px)}45%{opacity:.9}100%{opacity:0;transform:translate(24px,-65px)}}
+.journeys{position:relative;display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(16px,1.9vw,35px)}
+.plate{isolation:isolate;position:relative;display:flex;flex-direction:column;justify-content:space-between;align-items:center;text-align:center;min-height:clamp(355px,29vw,472px);padding:20px 20px 26px;background:#0a131a;border:1px solid #baa06d99;color:var(--ivory);overflow:hidden;transition:border-color .4s,transform .4s}
+.plate:before{position:absolute;content:"";inset:6px;border:1px solid #f3d9a24d;pointer-events:none}
+.plate img,.plate:after{content:"";position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2;transition:transform 1.2s}
+.plate:after{z-index:-1;background:linear-gradient(180deg,#04080fc2 0%,transparent 29%,#03080517 39%,#040c12d9 68%,#070f16fa 99%)}
+.plate:hover,.plate:focus-visible{border-color:var(--gold);transform:translateY(-4px)}
+.plate:hover img,.plate:focus-visible img{transform:scale(1.055)}
+.serial{width:100%;display:flex;justify-content:space-between;align-items:center;letter-spacing:.21em;color:#ffe6b7;text-shadow:0 1px 5px #000}
+.serial b{font:21px Inscription;letter-spacing:0}
+.plate-title{display:block;font-size:clamp(19px,1.87vw,31px);line-height:1.12;letter-spacing:-.025em;text-shadow:0 2px 12px #000}
+.plate-end{width:100%;display:grid;justify-items:center}
+.plate-end .illustration{width:78px;height:54px;color:#ffdda0;filter:drop-shadow(0 1px 4px #000);margin-bottom:5px}
+.tease{display:block;max-width:290px;font:clamp(17px,1.4vw,21px)/1.25 Book;margin:10px auto 18px;min-height:2.5em;color:#ddd9ce;text-wrap:balance}
+.read{display:flex;gap:11px;color:var(--gold);align-items:center;font-size:13px}
+.read svg{width:24px;transition:transform .3s}
+.plate:hover .read svg{transform:translateX(5px)}
+.foot{justify-content:space-between;margin-top:35px;padding:22px 0 32px;border-top:1px solid var(--line);font-size:12px;color:#b8aa94;gap:8px;letter-spacing:.13em}
+.foot button{text-transform:inherit;letter-spacing:inherit}
+.foot svg{height:27px;width:27px}
+.book .hero{min-height:clamp(365px,48vh,580px);padding-bottom:42px}
+.book .sky{bottom:-34px}
+.book .sky img{object-position:center 42%}
+.book.east .sky img{object-position:50% 84%}
+.book.east .sky:after{background:linear-gradient(180deg,#040b15aa,transparent 28%,transparent 60%,var(--ink)),linear-gradient(90deg,#050e15fc 1%,#07111dbe 33%,transparent 70%)}
+@media(min-width:761px){.book.east .sky img{width:76%;margin-left:auto;mask-image:linear-gradient(90deg,transparent,#000 34%)}}
+.book .hero h1{font-size:clamp(42px,5.25vw,80px);margin-bottom:0}
+.book .subtitle{font-size:clamp(22px,2.4vw,34px);color:var(--gold);margin:2px 0 20px}
+.book .hero .blurb{max-width:620px;font-size:clamp(20px,1.65vw,26px)}
+.artZoom{position:absolute;right:5.5%;bottom:56px;background:#071219ac;border:1px solid var(--line);border-radius:100%;width:46px;height:46px;display:grid;place-items:center}
+.artZoom:hover{border-color:var(--gold)}
+.subnav{position:relative;border-block:1px solid var(--line);display:flex;justify-content:space-between;font-size:13px;letter-spacing:.13em;gap:12px}
+.subnav a{display:flex;align-items:center;gap:9px;padding:18px 0}
+.subnav a svg{width:24px}
+.subnav .prev svg{transform:rotate(180deg)}
+.subnav .center{color:#e0d9c9}
+.columns{display:grid;grid-template-columns:minmax(200px,24%) minmax(0,1fr);gap:6.5%;margin-top:42px;align-items:start}
+.toc{position:sticky;top:20px;align-self:start;padding:9px 0;color:#b8c2c3}
+.toc .eyebrow:before,.indexHead .eyebrow:before{display:none}
+.toc a{font:18px/1.15 Label;display:flex;gap:15px;padding:9px 2px}
+.toc a span{font:13px/1.7 Inscription;color:var(--gold);min-width:19px}
+.toc .eyebrow{margin-bottom:14px}
+.toc a.current{color:var(--ivory)}
+.indexHead{justify-content:space-between;margin-bottom:8px}
+.indexHead .tool{text-transform:none;letter-spacing:.035em;font-size:17px}
+.sections{max-width:920px}
+.topic{border-bottom:1px solid var(--line);scroll-margin-top:16px}
+.topic>summary{list-style:none;padding:28px 0;display:grid;grid-template-columns:38px minmax(0,1fr) 36px;column-gap:17px;align-items:start}
+summary::-webkit-details-marker{display:none}
+.number{color:var(--gold);font:21px/1.6 Inscription}
+.topic-name{font:clamp(24px,2.1vw,33px)/1.25 Book;color:var(--ivory);display:block;text-wrap:balance}
+.lead{display:block;font:clamp(18px,1.36vw,22px)/1.48 Label;color:#bac6cb;margin-top:8px;max-width:65ch}
+.fold{border:1px solid var(--line);color:var(--gold);border-radius:50%;width:33px;height:33px;display:grid;place-items:center;transition:transform .24s}
+summary:hover .fold,.topic[open] .fold{background:#e5c18516;border-color:var(--gold)}
+.fold svg{width:18px}
+.topic[open] .fold{transform:rotate(45deg)}
+.topic[open] .topic-name{color:var(--gold)}
+.origin{font:14px/1.45 Label;color:#ceba96;letter-spacing:.035em;margin-top:10px;display:flex;gap:3px 16px;flex-wrap:wrap}
+.origin span{display:inline-flex;align-items:center;gap:6px}
+.origin span:before{content:"";width:4px;height:4px;transform:rotate(45deg);background:#c9a466}
+.copy{max-width:66ch;margin:0 24px 24px 55px;font:clamp(20px,1.6vw,24px)/1.58 Book;color:#e7e1d6}
+.copy p,.copy ul,.copy ol,.copy .table{margin:0 0 1.1em}
+.copy strong{font-weight:400;color:#f5ce90}
+.copy h3,.copy h4{font-size:1.02em;color:#f4d396;margin:1.8em 0 .8em;line-height:1.3}
+.copy h4{font-size:.92em}
+.copy ol,.copy ul{padding-left:1.25em}
+.copy li{padding-left:.2em;margin-bottom:.6em}
+.copy li::marker{color:var(--gold)}
+.table{overflow:auto}
+table{width:100%;border-collapse:collapse;font:18px/1.38 Label}
+th,td{border-bottom:1px solid var(--line);text-align:left;padding:.65em .5em;vertical-align:top}
+th{font-weight:400;color:var(--gold);background:#d7ac6612}
+.people{display:flex;gap:12px 20px;margin-top:29px;flex-wrap:wrap}
+.people button{color:#c8c0ab;display:flex;flex-direction:column;align-items:center;font:14px Label}
+.people img{border-radius:50%;border:1px solid #dfb5739c;width:57px;margin-bottom:5px}
+.people button:hover img{border-color:var(--gold)}
+.end{display:flex;align-items:center;justify-content:space-between;padding:27px 0 4px}
+.end a{display:flex;align-items:center;font:21px Book;color:var(--gold);gap:14px}
+dialog{background:#0b141c;color:var(--ivory);border:1px solid var(--line);max-width:min(730px,94vw);max-height:92dvh;padding:clamp(18px,3vw,40px);width:100%}
+dialog::backdrop{background:#03070def}
+body:has(dialog[open]){overflow:hidden}
+.close{position:absolute;right:14px;top:14px;background:#080e15dc;border:1px solid var(--line);border-radius:50%;padding:8px;z-index:2}
+.close svg{transform:rotate(45deg)}
+dialog h2{margin-bottom:18px;font-size:28px;padding-right:40px}
+dialog p{margin-bottom:1em;font-size:19px;color:#d4d7d4}
+dialog pre{font:14px/1.45 Label;white-space:pre-wrap}
+dialog.art{background:none;padding:0;width:fit-content;max-width:96vw;border:none}
+.art img{display:block;max-width:100%;max-height:78dvh;object-fit:contain;margin:auto}
+.art figcaption{font:18px/1.35 Label;text-align:center;margin:15px auto;color:#e5c58a}
+.art .portrait{width:min(340px,78vw);margin-top:20px}
+@media(max-width:980px){
+ .hero{min-height:380px}
+ .plate{padding-inline:13px}
+ .plate-title{min-height:2.25em;display:flex;align-items:center;justify-content:center;text-wrap:balance}
+ .tease{min-height:3.75em}
+ .columns{gap:4%}
+ .toc a{font-size:16px}
+ .copy{margin-left:0;margin-right:0}
+}
+@media(max-width:760px){
+ :root{--page:89%}
+ header{height:65px}
+ .brand{gap:6px;font-size:17px}
+ .brand svg{width:31px;height:31px}
+ .hero,.book .hero{min-height:430px;align-items:end;padding:180px 0 28px}
+ .hero h1{font-size:clamp(41px,10.7vw,65px);margin:14px 0 8px}
+ .hero .blurb,.book .hero .blurb{font-size:20px}
+ .sky,.book .sky{bottom:0}
+ .sky>img{object-position:78% 45%}
+ .sky:after{background:linear-gradient(180deg,#050912b0,transparent 29%,#050a1085 45%,var(--ink) 98%)}
+ .book .sky>img{object-position:center}
+ .book .subtitle{margin:2px 0 14px}
+ .artZoom{top:80px;bottom:auto;width:40px;height:40px}
+ .journeys{grid-template-columns:1fr}
+ .plate{min-height:340px}
+ .plate-title{min-height:0;font-size:27px}
+ .tease{min-height:0;font-size:19px}
+ .columns{display:block;margin-top:16px}
+ .toc{display:none}
+ .copy{font-size:20px}
+ .topic>summary{grid-template-columns:23px 1fr 30px;column-gap:12px;padding:22px 0}
+ .number{font-size:16px}
+ .lead,.origin{grid-column:2/-1}
+ .fold{width:28px;height:28px}
+ .subnav .center{display:none}
+ .subnav a{letter-spacing:.05em;font-size:12px;text-align:center}
+ .people{gap:12px}
+ .people img{width:47px}
+ .people button{font-size:13px}
+ .tool{font-size:12px;gap:6px}
+ .end a{font-size:18px}
+ .foot{font-size:10px;letter-spacing:.06em}
+ table{font-size:16px;min-width:430px}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+h1:focus{outline:none}
+#contents{background:#07101bd9;padding:0 12px;border:1px solid var(--line);border-radius:4px}
+.inset{margin:32px 0 12px}
+.inset button{width:100%;position:relative;cursor:zoom-in}
+.inset img{display:block;width:100%;height:auto;border:1px solid var(--line)}
+.inset .artZoom{right:12px;bottom:12px;top:auto}
+.inset figcaption{font:18px/1.35 Book;color:var(--gold);text-align:center;padding:11px 5px}
+</style>
+</head><body>
+<svg width="0" height="0" style="position:absolute;width:0;height:0" aria-hidden="true">
+<defs>
+<symbol id="star" viewBox="0 0 64 64" stroke-width="1">
+ <circle cx="32" cy="32" r="22"/><circle cx="32" cy="32" r="25" stroke-dasharray="1 3.91"/>
+ <path d="M32 1 36 27 63 32 36 36 32 63 28 36 1 32 28 27Z M10 10 29 24 32 32 23 29Z M54 10 40 29 32 32 35 23Z M54 54 35 40 32 32 41 35Z M10 54 24 35 32 32 29 41Z" />
+ <path d="M32 1V32L28 27ZM63 32H32L36 27ZM32 63V32L36 36ZM1 32H32L28 36Z" fill="currentColor"/><circle cx="32" cy="32" r="3" fill="#121820"/>
+</symbol>
+<symbol id="arrow" viewBox="0 0 28 20"><path d="M1 10H26L19 4M26 10L19 16"/></symbol>
+<symbol id="cross" viewBox="0 0 24 24"><path d="M3 12H21M12 3V21"/></symbol>
+<symbol id="zoom" viewBox="0 0 24 24"><path d="M4 10V4H10 M14 4H20V10 M20 14V20H14 M10 20H4V14"/></symbol>
+<symbol id="list" viewBox="0 0 24 24"><path d="M4 5H20M4 12H20M4 19H20"/></symbol>
+<symbol id="east" viewBox="0 0 100 68">
+ <path d="M14 37 Q33 12 70 33 L87 23 Q80 35 87 48 L69 39 Q38 62 14 37Z M31 25 Q39 36 31 46 M37 24 Q50 9 63 23 L56 26 M51 47 60 51 59 44"/>
+ <path d="M17 38 24 38 M41 31q7 4 0 9 M46 31q7 4 0 9 M51 32q7 3 0 7 M56 33q7 2 0 6 M68 36 79 36 M22 52Q37 58 51 54T81 55 M6 45Q14 43 20 47 M60 26Q71 22 70 14T84 10" />
+ <circle cx="26" cy="34" r="2" fill="currentColor"/><path d="M23 6v14M16 13h14M49 54v8M45 58h8"/>
+</symbol>
+<symbol id="south" viewBox="0 0 100 68">
+ <path d="M26 37H74L63 47H37Z M30 40H70 M40 48 36 54 M60 48 64 54 M34 55H66 M43 37C27 26 49 24 46 8Q61 17 58 27L66 20Q69 33 56 37M50 37Q43 30 53 24Q52 32 55 37"/>
+ <path d="M15 25 24 28 M25 10 31 17 M75 10 69 17 M85 25 76 28 M17 54q6-5 12 0M71 54q6-5 12 0 M22 60q7-4 14 0t14 0t14 0t14 0 M72 31v-9M68 26h8"/>
+</symbol>
+<symbol id="north" viewBox="0 0 100 68">
+ <path d="M10 42 35 19 41 26 52 11 67 34 74 25 90 42Z M25 41 41 26 M35 19 31 30 38 27 M52 11 46 31 53 26 60 32 57 21 M60 42 67 34 M74 25 73 35 78 31 M20 48 80 48 M32 54H66 M46 60H55"/>
+ <path d="M65 6Q63 16 73 17 Q62 17 62 27 Q62 16 53 16Q64 16 65 6Z M23 10V26 M16 18H30 M29 10l-11 16 M12 35h9"/>
+</symbol>
+</defs>
+</svg>
+<header class="wrap">
+ <a href="#atlas" class="brand"><svg aria-hidden="true"><use href="#star"/></svg>Solvane</a>
+ <button class="tool" id="contents"><svg aria-hidden="true"><use href="#list"/></svg>Contents</button>
+</header>
+<main id="stage"></main>
+<footer class="wrap foot"><button id="about">About this atlas</button><svg aria-hidden="true"><use href="#star"/></svg><button id="top">Back to top ↑</button></footer>
+<dialog id="modal" aria-labelledby="modalName">
+ <button class="close" aria-label="Close"><svg aria-hidden="true"><use href="#cross"/></svg></button>
+ <div id="modalText"></div>
+</dialog>
+<template id="licences"><details><summary>Typeface licenses</summary><pre>@@LICENSES@@</pre></details></template>
+<style>
+#modalText nav{display:grid;gap:14px}
+#modalText nav a{border-top:1px solid var(--line);display:flex;align-items:center;gap:18px;padding-top:14px}
+#modalText nav a:hover{color:var(--gold)}
+#modalText nav img{width:26%;height:78px;object-fit:cover}
+#modalText nav b{font:clamp(17px,2.4vw,25px) Book}
+#modalText nav .small{color:var(--gold);font-size:12px;display:block;margin-bottom:4px}
+#modalText nav a svg{margin-left:auto}
+.coverArt{position:absolute;inset:auto 5.5% 62px auto;z-index:2}
+@media(max-width:760px){.coverArt{top:80px;bottom:auto}}
+</style>
+<script>
+const books=@@JOURNEYS@@;
+const cover="@@COVER@@";
+const $=s=>document.querySelector(s),stage=$('#stage'),modal=$('#modal'),txt=$('#modalText');
+const icon=(name,cls='')=>'<svg aria-hidden="true" class="'+cls+'"><use href="#'+name+'"/></svg>';
+const roman=['I','II','III'];
+const pad=i=>String(i+1).padStart(2,'0');
+const dust=Array.from({length:42},(_,i)=>'<i style="left:'+((i*37.8)%99)+'%;top:'+((i*i*13.72)%95)+'%;animation-delay:-'+((i*5.45)%9)+'s"></i>').join('');
+const sky=(src,alt)=>'<div class="sky"><img alt="'+alt+'" src="'+src+'"><div class="motes" aria-hidden="true">'+dust+'</div></div>';
+const zoom='<button class="artZoom" aria-label="View complete painting">'+icon('zoom')+'</button>';
+const note='The Pale Crown over the Sundered Sea';
+let current;
+function show(html,art=false){
+ modal.classList.toggle('art',art);txt.innerHTML=html;modal.showModal();modal.scrollTop=0;
+}
+function plate(src,label,person=false){
+ show('<figure><img class="'+(person?'portrait':'')+'" src="'+src+'" alt="'+label+'"><figcaption id="modalName">'+label+'</figcaption></figure>',true);
+}
+$('.close').onclick=()=>modal.close();
+modal.addEventListener('click',e=>{if(e.target===modal||e.target.closest('a'))modal.close()});
+$('#top').onclick=()=>scrollTo(0,0);
+$('#contents').onclick=()=>show('<h2 id="modalName">Beyond Veridia</h2><nav><a href="#atlas"><b>The illustrated atlas</b>'+icon('arrow')+'</a>'+books.map((b,i)=>'<a href="#'+b.id+'"><img alt="" src="'+b.art+'"><div><span class="small">'+roman[i]+' · '+b.dir+' · '+b.topics.length+' topics</span><b>'+b.title+'</b></div>'+icon('arrow')+'</a>').join('')+'</nav>');
+$('#about').onclick=()=>{
+ show('<h2 id="modalName">About this atlas</h2><p>Three journeys through the lands beyond Veridia, as imagined for Solvane in 612 AS. These are concepts for future adventures, written for a lone traveler, companions or a small party.</p><p>Claude, Neon and Astra each proposed a version of every continent. Short notes credit the ideas behind each topic. “Synthesis” marks an idea that emerged in the combined edition.</p><p>The seven original paintings were made for this edition with OpenAI image generation. The portraits come from Solvane’s character art. Open any painting or portrait for a closer look.</p><p>Set in Cinzel, IM Fell English and Alegreya Sans.</p>');
+ txt.append($('#licences').content.cloneNode(true));
+};
+function home(){
+ current=null;document.title='Beyond Veridia · The Solvane Atlas';
+ stage.innerHTML='<section class="hero">'+sky(cover,note)+'<div class="wrap"><div class="eyebrow">A traveler’s atlas &nbsp;·&nbsp; 612 AS</div><h1>Beyond Veridia</h1><p class="blurb">Three voyages across the Sundered Sea, beneath the light of a broken moon.</p></div>'+zoom+'</section><nav aria-label="Journeys" class="journeys wrap">'+books.map((b,i)=>
+ '<a class="plate" href="#'+b.id+'"><img src="'+b.art+'" alt="'+b.alt+'"><span class="serial"><b>'+roman[i]+'</b>'+b.dir+'</span><span class="plate-end">'+icon(b.id,'illustration')+'<span class="plate-title">'+b.title+'</span><span class="tease">'+b.line+'</span><span class="read small">Explore '+icon('arrow')+'</span></span></a>').join('')+'</nav>';
+ $('.artZoom').onclick=()=>plate(cover,note);
+}
+function chapter(b){
+ current=b;document.title=b.title+' · Beyond Veridia';
+ const n=books.indexOf(b),prev=books[(n+2)%3],next=books[(n+1)%3];
+ stage.innerHTML='<article class="book '+b.id+'"><section class="hero">'+sky(b.art,b.alt)+'<div class="wrap"><div class="eyebrow">Voyage '+roman[n]+' &nbsp;·&nbsp; '+b.dir+'</div><h1>'+b.title+'</h1><h2 class="subtitle">'+b.sub+'</h2><p class="blurb">'+b.intro+'</p><div class="people">'+b.people.map(([src,who,city],i)=>'<button data-portrait="'+i+'" title="'+city+'"><img alt="" src="'+src+'">'+who+'</button>').join('')+'</div></div>'+zoom+'</section>'+
+ '<nav class="wrap subnav" aria-label="Browse voyages"><a class="prev" href="#'+prev.id+'">'+icon('arrow')+prev.title+'</a><a href="#atlas" class="center">'+icon('star')+' Atlas</a><a href="#'+next.id+'">'+next.title+icon('arrow')+'</a></nav>'+
+ '<div class="columns wrap"><nav class="toc" aria-label="Jump to topic"><div class="eyebrow">In this voyage</div>'+b.topics.map((t,i)=>'<a href="#'+b.id+'/'+(i+1)+'"><span>'+pad(i)+'</span>'+t.title+'</a>').join('')+'</nav>'+
+ '<div class="sections"><div class="indexHead"><div class="eyebrow">'+b.topics.length+' topics</div><button id="all" class="tool">Expand all +</button></div>'+
+ b.topics.map((t,i)=>'<details class="topic" id="topic-'+i+'"><summary><span class="number">'+pad(i)+'</span><span><span class="topic-name">'+t.title+'</span><span class="lead">'+t.lead+'</span><span class="origin">'+t.origins.map(c=>'<span>'+c+'</span>').join('')+'</span></span><span class="fold">'+icon('cross')+'</span></summary><div class="copy">'+t.body+'<button class="tool finish">Close topic ↑</button></div></details>'+
+ (i+1===b.after?'<figure class="inset"><button aria-label="View complete painting"><img width="1672" height="941" src="'+b.inset+'" alt="'+b.caption+'"><span class="artZoom">'+icon('zoom')+'</span></button><figcaption>'+b.caption+'</figcaption></figure>':'')).join('')+
+ '<div class="end"><a href="#atlas">'+icon('star')+' Atlas</a><a href="#'+next.id+'">'+next.title+icon('arrow')+'</a></div></div></div></article>';
+ $('.artZoom').onclick=()=>plate(b.art,b.alt);
+ $('.inset button').onclick=()=>plate(b.inset,b.caption);
+ stage.querySelectorAll('[data-portrait]').forEach(x=>x.onclick=()=>{const [src,who,city]=b.people[x.dataset.portrait];plate(src,who+' · '+city,true)});
+ const topics=Array.from(stage.querySelectorAll('.topic')),toc=Array.from(stage.querySelectorAll('.toc a'));
+ const all=$('#all'),isOpen=()=>topics.every(x=>x.open);
+ all.onclick=()=>{const open=!isOpen();topics.forEach(x=>x.open=open)};
+ topics.forEach((topic,i)=>{
+  topic.ontoggle=()=>{all.textContent=isOpen()?'Collapse all −':'Expand all +';toc[i].classList.toggle('current',topic.open)};
+  topic.querySelector('.finish').onclick=()=>{topic.open=false;topic.scrollIntoView();topic.querySelector('summary').focus({preventScroll:true})};
+ });
+}
+function route(){
+ const [where,num]=location.hash.slice(1).split('/'),book=books.find(b=>b.id===where);
+ if(!book)home();else if(book!==current||!num)chapter(book);
+ const topic=num&&book&&Number.isInteger(+num)?$('#topic-'+(+num-1)):null;
+ if(topic){topic.open=true;topic.scrollIntoView();topic.querySelector('summary').focus({preventScroll:true})}
+ else{scrollTo(0,0);const h=$('h1');h.tabIndex=-1;h.focus({preventScroll:true})}
+}
+window.addEventListener('hashchange',route);
+document.addEventListener('click',e=>{
+ const a=e.target.closest('a');
+ if(a&&a.hash&&a.hash===location.hash){e.preventDefault();route()}
+});
+history.scrollRestoration='manual';route();
+</script>
+</body></html>
