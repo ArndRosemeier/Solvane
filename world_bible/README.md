@@ -15,6 +15,8 @@
 | **05** | [`05_visual_art_and_engine_direction.md`](./05_visual_art_and_engine_direction.md) | **"Grounded Next-Gen High Fantasy"** PBR & lighting rules, **Engine target & pipeline**, **The Pale Crown** sky law, biome/city color scripts, 10-race shader & scale bible, 7 skeletal palettes, AAA extensions beyond `Actors`, environmental archaeology & HUD/camera philosophy. | Art Direction, Lighting, Shaders, Character Tech, UI/UX |
 | **06** | [`06_classes_abilities_and_procedural_loot.md`](./06_classes_abilities_and_procedural_loot.md) | Full **14-Class Ability Kits** (solo-viable loops & 1–4 player Trinity+ synergies), **Loom-Forged Procedural Loot Engine** (5 rarity tiers *Common → Mythic/Star-Forged*, biome/faction-biased affixes, procedural aspects, salvage/reforging, and Seeded Boss/Epic Archetypes). | Class Design, Combat Engineering, Economy, Loot & Itemization |
 
+**Concepts (not yet canon):** [`concepts/continents/`](./concepts/continents/README.md) holds purely conceptual work on the three continents beyond Veridia (Emerald Reach and Under-Roots, Ashen Archipelago and Verdant Rim, Frozen Crown), each with open questions for Arnd.
+
 ---
 
 ## 2. Canonical Spine — Locked World Constants
