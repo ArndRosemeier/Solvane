@@ -63,3 +63,17 @@ HAIR_STYLES=orc-m/S_Clean,orc-f/L_Straight,halfling-f/S_SlickBack,giantkin-m/M_B
   xvfb-run -a python3 ../Engine/tools/verify.py hair_showroom --manifest-path Cargo.toml \
   --width 360 --height 360 --frames 80 --shots "$(seq -s, 5 5 80)" --out /tmp/solvane-fits
 ```
+
+## Sylvan foliage and bark
+
+Run `python3 -B tools/sylvan/bake.py` from the repository root with the same
+dependencies. This replaces both Sylvan character and leaf GLBs. It reads
+the original exports from commit `91b7f8d8`. Use `--source-ref` for a new
+set of matching Actors exports. The two clean skin scans come from the
+female orc and human exports with matching normal maps.
+
+The bark generator samples the same 3D pattern on the head and body. Each
+leaf inherits joints and face offsets at its stem, so moving a face slider
+cannot stretch the tip independently. Check the crown, jaw and back of the
+neck with a second dye and at both ends of the face sliders. In the creator,
+a slot's default must always be selectable again after changing cuts.
