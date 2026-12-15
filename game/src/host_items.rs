@@ -771,6 +771,32 @@ mod tests {
     }
 
     #[test]
+    fn abbot_prays_and_leaves_a_personal_lantern_or_crozier() {
+        let id = "abbot_veyn";
+        let r = rules();
+        let sheet = r.boss_sheet(id, "normal").unwrap();
+        assert_eq!(sheet.level, 34);
+        assert!(sheet
+            .rotation
+            .iter()
+            .all(|step| { sheet.abilities.iter().any(|a| a.id == step.ability) }));
+        for spell in ["false_prayer", "necrotic_plague"] {
+            let ab = sheet.abilities.iter().find(|a| a.id == spell).unwrap();
+            assert!(ab.spell && ab.cast >= 2.);
+        }
+        let ctx = r.drop_context(id, sheet.level, true).unwrap();
+        assert_eq!(ctx.seeded_pool, ["veyn_lantern", "veyn_crozier"]);
+        for (i, base) in ["oil_lantern", "staff"].into_iter().enumerate() {
+            assert_eq!(r.roll_seeded(&ctx.seeded_pool[i], 17).unwrap().base, base);
+        }
+        boss_rewards(
+            id,
+            sheet.level,
+            ["quarantine_wardens", "order_of_the_silver_beak"],
+        );
+    }
+
+    #[test]
     fn corvus_censer_and_personal_relics_use_the_boss_sheet() {
         let id = "apothecary_general_corvus";
         let r = rules();
