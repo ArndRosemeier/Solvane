@@ -101,7 +101,7 @@ fn the_games_camps_settle_on_their_spots() {
     let (h, camps) = game_camps();
     let cl = &rules().ai.camp_life;
     let mut walk = WalkMap::open([-400.0, -400.0, 400.0, 400.0]);
-    camps::block(&mut walk, &camps::plans(&camps, ground));
+    camps::block(&mut walk, &camps::plans(&camps, ground, |_, _| None));
     for (c, def) in camps.iter().enumerate() {
         if def.patrol.is_some() {
             continue;
@@ -408,7 +408,7 @@ fn the_games_patrols_walk_their_round_on_open_ground() {
         0.5,
     );
     let mut walk = walk;
-    let plans = camps::plans(&camps, ground);
+    let plans = camps::plans(&camps, ground, |_, _| None);
     camps::block(&mut walk, &plans);
     let mut patrols = 0;
     for (c, def) in camps.iter().enumerate() {

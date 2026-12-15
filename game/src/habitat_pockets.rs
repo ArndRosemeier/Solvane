@@ -69,6 +69,10 @@ pub const HABITAT_PROP_FILES: &[(&str, &str)] = &[
     ("stone_well", "camps/prop_stone_well.glb"),
     ("fallen_cross", "camps/prop_fallen_cross.glb"),
     ("broken_fence", "camps/prop_broken_fence.glb"),
+    ("cypress_knees", "camps/prop_cypress_knees.glb"),
+    ("drowned_stump", "camps/prop_drowned_stump.glb"),
+    ("lily_pads", "camps/prop_lily_pads.glb"),
+    ("floating_debris", "camps/prop_floating_debris.glb"),
 ];
 
 /// Any habitat/camp `.glb` prop missing under `game_root/assets/props`.

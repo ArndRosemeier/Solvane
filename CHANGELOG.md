@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.443 (2026-12-15)
+
+- Vane's Crossing gets its swamp. Bald cypresses stand in the shallows and on the levee round the drowned village and among its ruins, shrouded in curtains of grey Spanish moss, with knees about their feet. They are a new Engine tree species (Engine 0.339 `TreeSpecies::BaldCypress`, a flared, fluted foot); an image-to-3D model could not make their foliage. Rotten stumps stand in the water, lily-pad patches float on the flood, and the wreckage of each house drifts at its walls (AssetGenerator `prop_cypress_knees`, `prop_drowned_stump`, `prop_lily_pads`, `prop_floating_debris`). Floating props are lifted onto the water when the camps are planned and left out where there is none (`camps::float_props`). The drowned villagers glow pale blue in a mist of their own (`drowned-villager` look). Shot `calibration/villages/vanes_crossing/shots/frame-3-300.webp`.
+
 ## 0.442 (2026-12-15)
 
 - Footsteps are subtler and land with the feet. A step now sounds where each foot really plants in the walk or run clip (Engine 0.338 `AnimatedModel::footfalls`; the combat walks and runs had been up to 0.3 s off), not at two fixed points of the loop. Every ground (grass, dirt, gravel, stone, wood, sand, mud, water, snow, leaves) is remade as soft, close foley with ten variants instead of five to eight, with rumble, boom and harsh highs filtered out and no cut-off tails (`tools/sounds/make.py` `soften`, `soft=True` in the catalogue); armour creaks and clinks too. They play about 4 dB quieter, armour about 5 dB quieter, with more pitch variation. Slow test `every_walk_and_run_steps_once_per_foot_each_loop` checks every player walk and run.

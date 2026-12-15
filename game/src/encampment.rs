@@ -695,6 +695,77 @@ pub fn sunken_village(
         });
     }
 
+    // The swamp grown over it: bald cypresses in the shallows and on the
+    // levee all round, a few among the ruins, knees about their feet;
+    // rotten stumps, lily pads and the village's wreckage on the water.
+    let taken: Vec<(f32, f32, f32)> = SUNKEN_HOUSES
+        .iter()
+        .map(|&(lx, lz, _)| (lx, lz, SUNKEN_HOUSE_M as f32 + 3.5))
+        .chain([(tx, tz, 6.0), (-6.0, 3.0, 3.0), (1.5, -4.0, 3.0)])
+        .chain([(-44.0, 6.0, 7.0), (36.0, -26.0, 7.0)])
+        .collect();
+    let people: Vec<(f64, f64)> = spots.iter().map(|s| (s.x, s.z)).collect();
+    let free = |lx: f32, lz: f32, room: f32| {
+        let (x, z) = world(lx, lz);
+        taken.iter().all(|&(tx, tz, r)| (lx - tx).hypot(lz - tz) > r)
+            && people
+                .iter()
+                .all(|&(px, pz)| (x as f64 - px).hypot(z as f64 - pz) > room as f64)
+    };
+    let mut cypresses: Vec<(f32, f32)> = SUNKEN_CYPRESS_INNER.to_vec();
+    for i in 0..SUNKEN_CYPRESS_RING {
+        let a = (i as f32 + 0.5 + jitter(0.6)) * std::f32::consts::TAU / SUNKEN_CYPRESS_RING as f32;
+        let r = if i % 2 == 0 { 50.0 } else { 70.0 } + jitter(14.0);
+        cypresses.push((a.sin() * r, a.cos() * r));
+    }
+    for (lx, lz) in cypresses {
+        if !free(lx, lz, SUNKEN_CYPRESS_M as f32 + 1.0) {
+            continue;
+        }
+        let size = 0.8 + 0.35 * (jitter(1.0) + 0.5);
+        let c = put(&mut props, BALD_CYPRESS, lx, lz, jitter(360.0), 1.5, &|p| {
+            p.with_scale(size).with_roll_deg(jitter_free(lx, lz, 4.0))
+        });
+        solid(&mut solids, c, SUNKEN_CYPRESS_M * size as f64, 12.0);
+        for _ in 0..2 {
+            let (a, r) = (jitter(std::f32::consts::TAU), 3.0 + jitter(2.0));
+            let (kx, kz) = (lx + a.sin() * r, lz + a.cos() * r);
+            let size = 0.8 + 0.5 * (jitter(1.0) + 0.5);
+            // Sunk so the mud skirt of the model lies under the water.
+            put(&mut props, "cypress_knees", kx, kz, jitter(360.0), 0.5, &|mut p| {
+                p.position.y -= 0.12 * size;
+                p.with_scale(size)
+            });
+        }
+    }
+    for _ in 0..SUNKEN_STUMPS {
+        let (a, r) = (jitter(std::f32::consts::TAU), 30.0 + jitter(32.0));
+        let (lx, lz) = (a.sin() * r, a.cos() * r);
+        if free(lx, lz, 1.6) {
+            let size = 0.75 + 0.5 * (jitter(1.0) + 0.5);
+            let st = put(&mut props, "drowned_stump", lx, lz, jitter(360.0), 0.8, &|p| {
+                p.with_scale(size).with_roll_deg(jitter_free(lx, lz, 10.0))
+            });
+            solid(&mut solids, st, 0.6 * size as f64, 1.5);
+        }
+    }
+    for _ in 0..SUNKEN_LILY_PATCHES {
+        let (a, r) = (jitter(std::f32::consts::TAU), 31.0 + jitter(46.0));
+        let (lx, lz) = (a.sin() * r, a.cos() * r);
+        if taken.iter().all(|&(tx, tz, room)| (lx - tx).hypot(lz - tz) > room - 1.5) {
+            let size = 1.0 + 1.0 * (jitter(1.0) + 0.5);
+            put(&mut props, "lily_pads", lx, lz, jitter(360.0), 0.0, &|p| p.with_scale(size));
+        }
+    }
+    // The wreckage of each house drifts at its walls.
+    for (hx, hz, _) in SUNKEN_HOUSES.iter().take(SUNKEN_DEBRIS) {
+        let a = jitter(std::f32::consts::TAU);
+        let r = SUNKEN_HOUSE_M as f32 + 1.8 + jitter(1.5);
+        put(&mut props, "floating_debris", hx + a.sin() * r, hz + a.cos() * r, jitter(360.0), 0.0, &|p| {
+            p.with_roll_deg(jitter_free(*hx, *hz, 8.0))
+        });
+    }
+
     CampPlan {
         centre: [at[0] as f64, at[1] as f64],
         radius: SUNKEN_REACH_M as f64,
@@ -712,6 +783,21 @@ pub fn sunken_village(
 /// How far the drowned village reaches from its middle (m): its ruins and
 /// jetties; the flood itself is the map place's footprint.
 const SUNKEN_REACH_M: f32 = 48.0;
+/// Bald cypresses among the ruins (local x, z); more stand round the
+/// village, alternately in the shallows and on the levee.
+const SUNKEN_CYPRESS_INNER: [(f32, f32); 3] = [(-18.0, -17.0), (24.0, -12.0), (7.0, 24.0)];
+const SUNKEN_CYPRESS_RING: usize = 16;
+/// The camp prop key of an Engine-grown bald cypress hung with moss
+/// (`camps::dress_with_props`).
+pub const BALD_CYPRESS: &str = "__bald_cypress";
+/// A cypress's buttressed foot (m, at scale one).
+const SUNKEN_CYPRESS_M: f64 = 1.3;
+/// Tries at rotten stumps in the water, and lily-pad patches (those with
+/// no water under them are left out when the camp is planned).
+const SUNKEN_STUMPS: usize = 8;
+const SUNKEN_LILY_PATCHES: usize = 40;
+/// Houses with wreckage at their walls.
+const SUNKEN_DEBRIS: usize = 6;
 
 /// A small seeded tilt (degrees, -span/2 .. span/2) from a position, for a
 /// lean that does not use up the layout's jitter.
@@ -805,6 +891,24 @@ mod tests {
         // Room for the recipe's ten people.
         assert!(plan.spots.len() >= 10, "{} spots", plan.spots.len());
         assert!(plan.props.iter().any(|p| p.key == "chapel_tower_ruin"));
+        let count = |key: &str| plan.props.iter().filter(|p| p.key == key).count();
+        assert!(count(BALD_CYPRESS) >= 12, "{} cypresses", count(BALD_CYPRESS));
+        assert!(count("lily_pads") >= 12 && count("floating_debris") == SUNKEN_DEBRIS);
+    }
+
+    #[test]
+    fn lily_pads_float_on_the_flood_and_never_lie_on_dry_land() {
+        let mut plan = sunken_village([0.0, 0.0], 30.0, 5, &|_, _| -1.0);
+        let pads = plan.props.iter().filter(|p| p.key == "lily_pads").count();
+        // Water only west of x = 0, at 0.2 m.
+        crate::camps::float_props(&mut plan, &|x, _| (x < 0.0).then_some(0.2));
+        let kept: Vec<_> = plan.props.iter().filter(|p| p.key == "lily_pads").collect();
+        assert!(!kept.is_empty() && kept.len() < pads, "{} of {pads}", kept.len());
+        for p in kept {
+            assert!(p.place.position.x < 0.0 && (p.place.position.y - 0.22).abs() < 1e-4);
+        }
+        // What does not float stays where it was put.
+        assert!(plan.props.iter().any(|p| p.key == BALD_CYPRESS && p.place.position.x > 0.0));
     }
 
     #[test]

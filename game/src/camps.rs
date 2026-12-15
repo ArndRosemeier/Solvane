@@ -748,10 +748,43 @@ pub fn life_look(looks: &CreatureLooks, m: &Mob) -> Result<LifeLook, String> {
     })
 }
 
-/// The plans of the camps that are places, on ground `height`.
-pub fn plans(camps: &[Camp], height: impl Fn(f32, f32) -> f32 + Sync) -> Vec<CampPlan> {
+/// The plans of the camps that are places, on ground `height`. Props that
+/// float (`FLOATING_PROPS`: lily pads, wreckage) are lifted onto the water
+/// `water` says lies there, and left out where there is none: lily pads
+/// only grow on water.
+pub fn plans(
+    camps: &[Camp],
+    height: impl Fn(f32, f32) -> f32 + Sync,
+    water: impl Fn(f32, f32) -> Option<f32>,
+) -> Vec<CampPlan> {
     let ground = |x: f64, z: f64| height(x as f32, z as f32) as f64;
-    camps.iter().filter_map(|c| plan(c, &ground)).collect()
+    let mut plans: Vec<CampPlan> = camps.iter().filter_map(|c| plan(c, &ground)).collect();
+    for p in &mut plans {
+        float_props(p, &water);
+    }
+    plans
+}
+
+/// Props that lie on the water, not the ground, and how far below its
+/// surface their origin sits (m): pads flat on it, wreckage half sunk.
+pub const FLOATING_PROPS: [(&str, f32); 2] = [("lily_pads", -0.02), ("floating_debris", 0.18)];
+
+/// Lifts `plan`'s floating props onto the water and drops those with no
+/// water under them (see [`plans`]).
+pub fn float_props(plan: &mut CampPlan, water: &dyn Fn(f32, f32) -> Option<f32>) {
+    plan.props.retain_mut(|prop| {
+        let Some(&(_, sink)) = FLOATING_PROPS.iter().find(|(k, _)| *k == prop.key) else {
+            return true;
+        };
+        let at = prop.place.position;
+        match water(at.x, at.z) {
+            Some(level) if level > at.y => {
+                prop.place.position.y = level - sink;
+                true
+            }
+            _ => false,
+        }
+    });
 }
 
 /// Puts `camps` in the host's world, settles the mobs of every camp that
@@ -985,6 +1018,23 @@ pub fn dress_with_props(
             "__log" => {
                 let model = log_model(TreeSpecies::Oak, 77)?;
                 world.spawn_lod_at(model.lod_levels(), &places)?;
+            }
+            // The drowned village's swamp trees, grown by Engine: two
+            // variants (every other tree the second), shrouded in moss.
+            encampment::BALD_CYPRESS => {
+                let decay = Decay {
+                    moss: 0.9,
+                    sparse: 0.3,
+                    ..Decay::fen()
+                };
+                for v in 0..2u32 {
+                    let mine: Vec<Place> =
+                        places.iter().skip(v as usize).step_by(2).copied().collect();
+                    if !mine.is_empty() {
+                        let model = tree_model_decayed(TreeSpecies::BaldCypress, 61 + v, &decay)?;
+                        world.spawn_lod_at(model.lod_levels(), &mine)?;
+                    }
+                }
             }
             "__parapet" => {
                 let mut rock =
