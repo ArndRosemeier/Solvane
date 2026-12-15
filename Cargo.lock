@@ -1246,6 +1246,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "hair_showroom"
+version = "0.1.0"
+dependencies = [
+ "engine",
+ "solvane_game",
+ "solvane_rules",
+]
+
+[[package]]
 name = "half"
 version = "2.7.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"

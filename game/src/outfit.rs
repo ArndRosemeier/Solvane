@@ -761,7 +761,7 @@ mod tests {
         inv.apply(&rules, ItemOp::Unequip { slot }).unwrap();
         let restored = wardrobe.dress(&outfit(&rules, &looks, &inv)).unwrap();
         for (i, m) in original.meshes.iter().enumerate() {
-            if matches!(m.material.as_str(), "hair" | "scalp") {
+            if matches!(m.material.as_str(), "hair" | "hair_core" | "scalp") {
                 assert_eq!(restored.meshes[i].indices, m.indices);
             }
         }

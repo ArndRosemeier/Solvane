@@ -1,6 +1,6 @@
 [
-  {"name": "Bram", "level": 1, "class": "warrior", "people": "human", "body": "m", "trainer": "captain_dorran_vell", "hair": "Hair_S_AfroFade", "height_m": 1.89, "beard": "Beard_S_Full"},
-  {"name": "Nessa", "level": 2, "class": "cleric", "people": "human", "body": "f", "trainer": "sister_maelis", "hair": "Hair_L_AfroCurly", "height_m": 1.66},
+  {"name": "Bram", "level": 1, "class": "warrior", "people": "human", "body": "m", "trainer": "captain_dorran_vell", "hair": "Hair_S_Clean", "height_m": 1.89, "beard": "Beard_S_Full"},
+  {"name": "Nessa", "level": 2, "class": "cleric", "people": "human", "body": "f", "trainer": "sister_maelis", "hair": "Hair_L_Straight", "height_m": 1.66},
   {"name": "Vey", "level": 4, "class": "necromancer", "people": "human", "body": "m", "trainer": "the_pale_scholar", "hair": "Hair_S_Clean", "height_m": 1.78},
   {"name": "Leth", "level": 1, "class": "ranger", "people": "elf", "body": "f", "trainer": "liesl_ambrose", "hair": "Hair_M_TwistedBraids", "height_m": 1.84},
   {"name": "Orin", "level": 2, "class": "magician", "people": "elf", "body": "m", "trainer": "magister_eira_lark", "hair": "Hair_S_LowPonytail", "height_m": 1.93},

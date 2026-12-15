@@ -2,9 +2,14 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.451 (2026-12-15)
+
+- No crash after going through a doorway into a town on cards with a 128 MiB storage limit (the 4060 laptop): Engine 0.343 asks the card for its real buffer limits and repacks its instance buffer instead of growing it past them.
+
 ## 0.450 (2026-12-15)
 
-- No crash after going through a doorway into a town on cards with a 128 MiB storage limit (the 4060 laptop): Engine 0.343 asks the card for its real buffer limits and repacks its instance buffer instead of growing it past them. Also brings Engine 0.342's hair drawing (solid locks, blended wisps).
+- All 27 hairstyles now have fitted, solid roots and locks under finer strands. Engine 0.342 blends the soft edges while keeping dense hair opaque. Hair follows face changes and tucks under closed helmets and hoods.
+- New human characters, Bram and Nessa start with straight or swept hair. Both Afro styles remain available in the character editor.
 
 ## 0.449 (2026-12-15)
 
