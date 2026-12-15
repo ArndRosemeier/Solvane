@@ -4230,6 +4230,10 @@ fn prepare_play(
         }
         arrival.tick(world, me, frame.dt)?;
         world.report("waits for the ground after being put down", ground_waits);
+        if order.let_go {
+            // A slip: the hands lose the wall (host_climb.rs).
+            world.let_go(me)?;
+        }
         if !arrival.waiting() {
             world.walk(me, Vec3::from_array(order.velocity))?;
             if let Some(up) = order.jump_mps {
@@ -4767,6 +4771,15 @@ fn prepare_play(
             )?;
             if !host.is_mirror() {
                 host.report_mob(u, f.to_array(), held);
+                // Pressed against a hedgerow, a wall, rocks: map the land's
+                // solids round it, so it routes round them (to a gate).
+                if held && host.wants_land_map(u, f.to_array()) {
+                    let mut map = land::land_walk_map(world, f, |x, z| {
+                        map_towns.ground_under([x, f.y, z])
+                    });
+                    solvane_game::camps::block(&mut map, &camp_plans);
+                    host.add_land_map(Arc::new(map));
+                }
             }
             world.set_anim_value(mb.entity, "speed", speed)?;
             let unit = host.fight().unit(u);

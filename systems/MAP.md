@@ -13,8 +13,8 @@ both and is remembered in the profile. Peril never changes a chart or reveals a 
 
 During world preparation, `world_map::Peril` samples the population level field and the
 planned outdoor encounters. Tough camps and patrols raise the estimate over a broad
-area. Temporary kills, rare substitutes, town guards and underground encounters do
-not drive it. The map worker colours one low-resolution sheet from the combat comparison
+area. Temporary kills, rare substitutes, a start town's part-time roaming boss, town
+guards and underground encounters do not drive it. The map worker colours one low-resolution sheet from the combat comparison
 table when needed. Panning, zooming and new discoveries reuse it.
 
 ## Inside

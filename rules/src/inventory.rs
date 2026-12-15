@@ -323,6 +323,12 @@ pub struct Inventory {
     /// ([`Inventory::set_heirloom`]); never part of a save or sent to a host.
     #[serde(skip)]
     heirloom: Vec<Option<Stack>>,
+    /// The home stone, in its own reserved slot (`world.json` bind.home_stone).
+    /// It is no [`Loc`], so no [`ItemOp`] reaches it: it is never moved, sold,
+    /// banked, given away or destroyed. Saves from before it have none
+    /// ([`Inventory::grant_home_stone`] gives it when they load).
+    #[serde(default)]
+    home_stone: bool,
     /// Ids are `id_base + n` (co-op gives each player its own base).
     id_base: u64,
     next: u64,
@@ -341,9 +347,21 @@ impl Inventory {
             coin: 0,
             vault: vec![],
             heirloom: vec![],
+            home_stone: true,
             id_base,
             next: 0,
         }
+    }
+
+    /// Whether the home stone is in its slot.
+    pub fn has_home_stone(&self) -> bool {
+        self.home_stone
+    }
+
+    /// Puts the home stone in its slot (a character made before it had
+    /// none). True if it was not there yet.
+    pub fn grant_home_stone(&mut self) -> bool {
+        !std::mem::replace(&mut self.home_stone, true)
     }
 
     /// A character's kit: `Rules::roll_kit` at its level and `rarity`, worn.

@@ -517,6 +517,118 @@ impl Host {
     }
 }
 
+/// The home stone (`world.json` bind.home_stone): every character carries
+/// one in its own inventory slot. Used, it opens a doorway from in front of
+/// its bearer to their bind point for `open_s`, then rests `rest_s`.
+impl Host {
+    /// Seconds `who`'s home stone still rests (0: ready).
+    pub fn home_stone_rest(&self, who: PlayerId) -> f32 {
+        self.players
+            .get(&who)
+            .map_or(0.0, |p| (p.kit.home_stone_ready_s - self.time_s()).max(0.0))
+    }
+
+    /// Opens `who`'s doorway home, or says why not. Every check comes first.
+    pub(super) fn use_home_stone(&mut self, who: PlayerId) -> Result<(), String> {
+        if self.is_mirror() {
+            return Err("Only the host can open a doorway".into());
+        }
+        let stone = self.rules.world.bind.home_stone.clone();
+        let p = self
+            .players
+            .get(&who)
+            .ok_or(Refused::UnknownPlayer.message())?;
+        if !p.inventory.has_home_stone() {
+            return Err("You have no home stone".into());
+        }
+        let unit = self.fight.unit(p.unit);
+        if p.dead_since.is_some() || !unit.alive() {
+            return Err(Refused::Dead.message().into());
+        }
+        let rest = self.home_stone_rest(who);
+        if rest > 0.0 {
+            return Err(format!(
+                "Your home stone is still resting ({})",
+                rest_text(rest)
+            ));
+        }
+        if unit.engaged() || unit.casting() {
+            return Err("Finish fighting or casting first".into());
+        }
+        if !p.grounded || p.swim.swimming || p.climb.climbing {
+            return Err("You need firm ground under your feet".into());
+        }
+        if flat(p.feet, p.home) <= stone.here_m {
+            return Err("You are already at your bind point".into());
+        }
+        let (feet, yaw, home) = (p.feet, p.yaw_deg, p.home);
+        let mut near = ahead(feet, yaw);
+        near.at[1] = self.fixture_floor(near.at);
+        if !solvane_rules::fight::same_floor(feet, near.at) || !self.fixture_clear(feet, near.at) {
+            return Err("There is no room for a doorway here".into());
+        }
+        let far = self.home_end(home, yaw);
+        self.register_door(Doorway {
+            id: 0,
+            look: DoorLook::Ley,
+            near,
+            far,
+            by: Some(who),
+            to: None,
+            until: Some(self.time_s() + stone.open_s),
+            size: None,
+        });
+        let ready = self.time_s() + stone.rest_s;
+        self.players
+            .get_mut(&who)
+            .expect("checked above")
+            .kit
+            .home_stone_ready_s = ready;
+        Ok(())
+    }
+
+    /// The far end at the bind point: the doorway stands on it and lets its
+    /// walkers out the way they faced, or the nearest turn of that with room.
+    fn home_end(&self, home: [f32; 3], yaw: f32) -> DoorEnd {
+        const TURNS: [f32; 8] = [0.0, 45.0, -45.0, 90.0, -90.0, 135.0, -135.0, 180.0];
+        TURNS
+            .iter()
+            .map(|t| (yaw + t).rem_euclid(360.0))
+            .find(|y| {
+                let mut out = ahead(home, *y);
+                out.at[1] = self.fixture_floor(out.at);
+                solvane_rules::fight::same_floor(home, out.at) && self.fixture_clear(home, out.at)
+            })
+            .map_or(
+                DoorEnd {
+                    at: home,
+                    yaw_deg: yaw.rem_euclid(360.0),
+                },
+                |y| DoorEnd {
+                    at: home,
+                    yaw_deg: y,
+                },
+            )
+    }
+
+    /// A character made before the home stone gets one as it joins.
+    pub(super) fn give_home_stone(&mut self, who: PlayerId) {
+        let given = self
+            .players
+            .get_mut(&who)
+            .is_some_and(|p| p.inventory.grant_home_stone());
+        if given {
+            self.emit(Event::HomeStoneGiven { who });
+        }
+    }
+}
+
+/// "29:41" for a rest in seconds (rounded up).
+pub fn rest_text(seconds: f32) -> String {
+    let s = seconds.max(0.0).ceil() as u32;
+    format!("{}:{:02}", s / 60, s % 60)
+}
+
 fn node_end(n: &TravelNode) -> DoorEnd {
     DoorEnd {
         at: n.door,
@@ -533,5 +645,101 @@ fn ahead(feet: [f32; 3], yaw_deg: f32) -> DoorEnd {
             feet[2] + cos * DOOR_AHEAD_M,
         ],
         yaw_deg: (yaw_deg + 180.0).rem_euclid(360.0),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::{Event, Kit, OpenGround};
+    use super::*;
+    use crate::intent::{Cheat, Intent};
+    use solvane_rules::inventory::{ItemOp, Loc};
+    use solvane_rules::Rules;
+    use std::path::PathBuf;
+    use std::sync::OnceLock;
+
+    fn rules() -> &'static Rules {
+        static R: OnceLock<Rules> = OnceLock::new();
+        R.get_or_init(|| {
+            Rules::load(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data")).unwrap()
+        })
+    }
+
+    fn stone(h: &mut Host, who: PlayerId) -> Result<Doorway, String> {
+        h.take_events();
+        h.apply_intent(who, Intent::HomeStone);
+        let mut opened = None;
+        for e in h.take_events() {
+            match e.event {
+                Event::DoorOpened(d) => opened = Some(d),
+                Event::HomeStoneRefused { who: w, why } if w == who => return Err(why),
+                _ => {}
+            }
+        }
+        opened.ok_or_else(|| "nothing happened".into())
+    }
+
+    #[test]
+    fn the_home_stone_opens_a_doorway_home_then_rests() {
+        let stone_rules = &rules().world.bind.home_stone;
+        let mut h = Host::new(rules(), OpenGround, "Downs", vec![]);
+        let me = h
+            .join_as("Ava", Kit::new("warrior", "human", 5), [500., 0., 0.], 90.)
+            .unwrap();
+        h.set_home(me, [0., 0., 0.]);
+        assert!(
+            h.inventory(me).unwrap().has_home_stone(),
+            "every character carries one"
+        );
+        let door = stone(&mut h, me).unwrap();
+        // In front of the player (facing +X), facing them; the far end on the bind point.
+        assert!(
+            (door.near.at[0] - (500. + DOOR_AHEAD_M)).abs() < 0.01,
+            "{door:?}"
+        );
+        assert!((door.near.yaw_deg - 270.).abs() < 0.01, "{door:?}");
+        assert_eq!(door.far.at, [0., 0., 0.]);
+        assert_eq!((door.by, door.to.as_deref()), (Some(me), None));
+        assert_eq!(door.until, Some(h.time_s() + stone_rules.open_s));
+        assert_eq!(h.doorways().len(), 1);
+        // Then it rests: a second use says how long.
+        assert_eq!(h.home_stone_rest(me), stone_rules.rest_s);
+        let why = stone(&mut h, me).unwrap_err();
+        assert!(why.contains("resting (30:00)"), "{why}");
+        assert_eq!(h.doorways().len(), 1);
+        // Rested: it opens again.
+        h.player_mut_for_test(me).kit.home_stone_ready_s = h.time_s();
+        assert!(stone(&mut h, me).is_ok());
+    }
+
+    #[test]
+    fn the_home_stone_stays_put_and_refuses_at_home_and_when_dead() {
+        let mut h = Host::new(rules(), OpenGround, "Downs", vec![]);
+        let me = h
+            .join_as("Ava", Kit::new("warrior", "human", 5), [10., 0., 0.], 0.)
+            .unwrap();
+        h.set_home(me, [0., 0., 0.]);
+        assert!(stone(&mut h, me)
+            .unwrap_err()
+            .contains("already at your bind point"));
+        // No item op reaches it: it has no place in the bags.
+        let inv = h.inventory(me).unwrap();
+        assert!(inv
+            .cells()
+            .iter()
+            .all(|(l, _)| matches!(l, Loc::Pack(_) | Loc::Bag { .. })));
+        h.apply_intent(me, Intent::Item(ItemOp::Destroy { from: Loc::Pack(0) }));
+        assert!(h.inventory(me).unwrap().has_home_stone());
+        h.set_home(me, [400., 0., 0.]);
+        h.apply_intent(me, Intent::Cheat(Cheat::Die));
+        assert_eq!(stone(&mut h, me).unwrap_err(), Refused::Dead.message());
+        assert_eq!(h.home_stone_rest(me), 0.0, "a refused use costs no rest");
+    }
+
+    #[test]
+    fn rest_reads_as_minutes_and_seconds() {
+        assert_eq!(rest_text(1800.0), "30:00");
+        assert_eq!(rest_text(61.2), "1:02");
+        assert_eq!(rest_text(0.0), "0:00");
     }
 }

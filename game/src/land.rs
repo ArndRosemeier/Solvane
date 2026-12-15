@@ -1199,6 +1199,19 @@ pub fn walk_body(
     (got, true)
 }
 
+/// The land's solids round a body held at `feet` as a walk map, for the
+/// host to route it round them ([`crate::host::Host::wants_land_map`]).
+/// `floor`: the ground under (x, z).
+pub fn land_walk_map(
+    world: &World,
+    feet: Vec3,
+    floor: impl Fn(f32, f32) -> f32,
+) -> crate::nav::WalkMap {
+    let half = crate::nav::LAND_MAP_HALF_M;
+    let solids = world.solids_near(feet, half * std::f32::consts::SQRT_2);
+    crate::nav::WalkMap::land(&solids, [feet.x, feet.z], half, floor)
+}
+
 /// Where ground cover (ferns, reeds, the low sprigs) stops being drawn, m.
 /// Small and dense: scattered every metre or two through the woods and over
 /// the open ground, they are millions of instances out to a tree's range

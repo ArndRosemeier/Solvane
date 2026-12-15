@@ -170,7 +170,14 @@ impl Peril {
             .collect();
         let base = self.cells.clone();
         for camp in camps {
-            if camp.y.is_some() || camp.watch.is_some() || camp.mobs.is_empty() {
+            // A start town's roamer (`window`) is out only now and then and
+            // walks the whole ring: like a rare, it is news, not the lay of
+            // the land. Painting its circuit turned the starter ring red.
+            if camp.y.is_some()
+                || camp.watch.is_some()
+                || camp.window.is_some()
+                || camp.mobs.is_empty()
+            {
                 continue;
             }
             // A broad warning around the tougher encounters. Estimate the
@@ -368,8 +375,10 @@ mod tests {
         rare.mobs.push(camp.mobs[0].clone());
         rare.mobs[1].level = 6;
         rare.named = vec![[0, 1]];
+        let mut roamer = camp.clone();
+        roamer.window = Some([1800., 600., 0.]);
         let mut map = plain();
-        map.add_encounters(&[watch, underground, rare]);
+        map.add_encounters(&[watch, underground, rare, roamer]);
         assert!(map.cells.iter().all(|c| c.level == 6.));
 
         let mut patrol = camp.clone();
@@ -392,5 +401,61 @@ mod tests {
         assert_eq!(map.cells[60].level, 10.5);
         assert!((6.0..10.5).contains(&map.cells[63].level));
         assert_eq!(map.cells[65].level, 6.);
+    }
+
+    /// Where a start town's low-level mobs live reads as easy for a level 8
+    /// (Arnd, 2026-12-15: a red ring round Oakhaven, mostly level 1 mobs).
+    #[test]
+    #[ignore = "slow: plans the whole continent's camps"]
+    fn starter_rings_read_easy_for_a_level_eight() {
+        use solvane_areas::{dungeon::Warren, pockets::PocketPlan, world::WorldMap, Area};
+        use std::sync::Arc;
+        let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
+        let rules = plain().rules;
+        let mut looks =
+            crate::encounters::CreatureLooks::load(&data.join("looks/creatures.json")).unwrap();
+        crate::humanoids::HumanoidSpec::load(&data)
+            .unwrap()
+            .register(&mut looks);
+        let map = WorldMap::load(&data, "veridia").unwrap();
+        let area = Arc::new(Area::load(&data.join("areas"), &map.maps[0].id).unwrap());
+        let warrens = Warren::load_all(&data.join("dungeons")).unwrap();
+        let base = crate::land::continent(&data, "veridia", Some(area.clone()), 8.0)
+            .unwrap()
+            .with_dungeons(warrens.into_iter().map(Arc::new).collect());
+        let pockets = Arc::new(PocketPlan::load(&data, "veridia", &base).unwrap());
+        let continent = Arc::new(base.with_pockets(pockets));
+        let land = crate::ambient::CritterLand {
+            area,
+            continent: continent.clone(),
+        };
+        let life = crate::life_camps::camps(&data, &land, rules, &looks).unwrap();
+        let peril = Peril::survey(&continent, &life.field, &life.camps, rules);
+        let mut towns: Vec<&str> = life
+            .camps
+            .iter()
+            .filter_map(|c| c.id.split_once("_start_").map(|(town, _)| town))
+            .collect();
+        towns.dedup();
+        assert!(towns.len() >= 4, "start towns {towns:?}");
+        for town in towns {
+            let prefix = format!("{town}_start_");
+            let mut read: Vec<f32> = life
+                .camps
+                .iter()
+                .filter(|c| c.id.starts_with(&prefix))
+                .filter_map(|c| peril.read(c.at, 8))
+                .map(|(_, score)| score)
+                .collect();
+            read.sort_by(f32::total_cmp);
+            let mean = read.iter().sum::<f32>() / read.len() as f32;
+            let p90 = read[read.len() * 9 / 10];
+            // Below "Favourable" (2): grey to light blue, with room for the
+            // real camps beyond the ring.
+            assert!(
+                mean < 1.6 && p90 < 2.2,
+                "{town}: mean {mean:.2}, p90 {p90:.2}"
+            );
+        }
     }
 }

@@ -605,6 +605,22 @@ impl Rules {
                 return err(format!("{what}: unknown family `{}`", a.family));
             }
             shares_ok(&what, &a.stats)?;
+            // `only` narrows the slot groups: each slot must be in one of them.
+            let fam_slots = lt
+                .affix_families
+                .iter()
+                .find(|f| f.id == a.family)
+                .map(|f| &f.slots);
+            let groups = a.slots.as_ref().or(fam_slots);
+            for s in a.only.iter().flatten() {
+                let ok = it
+                    .slots
+                    .get(s)
+                    .is_some_and(|d| groups.is_some_and(|g| g.contains(&d.group)));
+                if !ok {
+                    return err(format!("{what}: only names {s:?}, outside its slot groups"));
+                }
+            }
         }
         let pets: BTreeSet<&str> = self.mobs.pets.iter().map(|p| p.id.as_str()).collect();
         let mut aspect_ids = BTreeSet::new();
@@ -677,6 +693,16 @@ impl Rules {
 
     fn validate_world(&self) -> Result<(), LoadError> {
         self.ai.camp_life.validate()?;
+        let stone = &self.world.bind.home_stone;
+        if !(stone.open_s > 0.0 && stone.rest_s >= stone.open_s && stone.here_m >= 0.0)
+            || ![stone.open_s, stone.rest_s, stone.here_m]
+                .iter()
+                .all(|v| v.is_finite())
+        {
+            return err(
+                "world.json bind.home_stone needs open_s > 0, rest_s >= open_s and here_m >= 0",
+            );
+        }
         // Portal spells: cast on the user, the network's channel long, and
         // the doorway open a while.
         let class_kits = self

@@ -850,6 +850,11 @@ impl Wildlife {
                             .with_scale(b.scale),
                     )?;
                     host.report_mob(u, f.to_array(), held);
+                    // Round the hedgerow or rocks it bumped into (main.rs does the same).
+                    if held && host.wants_land_map(u, f.to_array()) {
+                        let map = crate::land::land_walk_map(world, f, |x, z| c.height(x, z));
+                        host.add_land_map(std::sync::Arc::new(map));
+                    }
                     world.set_anim_value(b.entity, "speed", o.velocity[0].hypot(o.velocity[2]))?;
                 }
                 None => {

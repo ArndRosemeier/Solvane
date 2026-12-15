@@ -54,6 +54,10 @@ impl Host {
             }
         }
         kit.bars = save.bars.clone();
+        let rest = save.home_stone_rest_at(solvane_rules::save::now_s());
+        if rest > 0.0 {
+            kit.home_stone_ready_s = self.time_s() + rest;
+        }
         if save.inventory.owner.class != save.class {
             return Err(format!(
                 "{}'s things belong to a {}, not a {}",
@@ -151,6 +155,7 @@ impl Host {
         out.untrained = p.kit.untrained.clone();
         out.utility_lessons = true;
         out.buyback = p.buyback.clone();
+        out.home_stone_rest_s = (p.kit.home_stone_ready_s - self.time_s()).max(0.0);
         out.pet = self
             .fight
             .pet_of(p.unit)
@@ -678,7 +683,10 @@ mod tests {
         base.augments.insert(ability.into(), vec![bond.into()]);
         let mut grant = |grade, count| {
             let thing = Thing::Goods(r.graded_rune(bond, base.level, grade).unwrap());
-            let taken = base.inventory.apply(r, ItemOp::Take { thing, count }).unwrap();
+            let taken = base
+                .inventory
+                .apply(r, ItemOp::Take { thing, count })
+                .unwrap();
             base.inventory.find(taken.added.unwrap()).unwrap()
         };
         let rare = grant(Rare, 2);
@@ -809,5 +817,50 @@ mod tests {
             .world_save(WorldSave::new("Veridia", "test", 1), 8.0, 3, "test")
             .dead
             .is_empty());
+    }
+
+    #[test]
+    fn an_old_character_gets_its_home_stone_and_the_stone_rests_on_while_away() {
+        use crate::host::Event;
+        let r = rules();
+        // A save from before the home stone: its inventory has none.
+        let mut old = grakka();
+        let mut inv = serde_json::to_value(&old.inventory).unwrap();
+        inv.as_object_mut().unwrap().remove("home_stone");
+        old.inventory = serde_json::from_value(inv).unwrap();
+        assert!(!old.inventory.has_home_stone());
+        let mut h = Host::new(r, OpenGround, "Downs", vec![]);
+        let who = h.join_saved(&old, [0.0; 3], 0.0).unwrap();
+        assert!(h.inventory(who).unwrap().has_home_stone());
+        assert!(h
+            .take_events()
+            .iter()
+            .any(|e| e.event == Event::HomeStoneGiven { who }));
+        // Used 100 s ago: saved with 1700 s to rest.
+        let rest = r.world.bind.home_stone.rest_s;
+        h.player_mut_for_test(who).kit.home_stone_ready_s = h.time_s() + rest - 100.0;
+        let now = solvane_rules::save::now_s();
+        let saved = h
+            .character_save(who, &old, "Veridia", "veridia", 1.0, now, "t")
+            .unwrap();
+        assert!(saved.inventory.has_home_stone(), "kept in the save");
+        assert!((saved.home_stone_rest_s - (rest - 100.0)).abs() < 0.1);
+        // Loaded at once: it rests on. Loaded after 20 minutes away: 20 fewer.
+        let mut h = Host::new(r, OpenGround, "Downs", vec![]);
+        let who = h.join_saved(&saved, [0.0; 3], 0.0).unwrap();
+        assert!(h
+            .take_events()
+            .iter()
+            .all(|e| !matches!(e.event, Event::HomeStoneGiven { .. })));
+        assert!((h.home_stone_rest(who) - (rest - 100.0)).abs() < 5.0);
+        let mut away = saved.clone();
+        away.saved_at -= 1200;
+        let mut h = Host::new(r, OpenGround, "Downs", vec![]);
+        let who = h.join_saved(&away, [0.0; 3], 0.0).unwrap();
+        assert!((h.home_stone_rest(who) - (rest - 1300.0)).abs() < 5.0);
+        away.saved_at -= 3600;
+        let mut h = Host::new(r, OpenGround, "Downs", vec![]);
+        let who = h.join_saved(&away, [0.0; 3], 0.0).unwrap();
+        assert_eq!(h.home_stone_rest(who), 0.0, "rested out while away");
     }
 }

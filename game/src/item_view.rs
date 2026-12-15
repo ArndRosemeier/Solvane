@@ -115,13 +115,45 @@ pub struct InventoryView {
     /// The bag slots, in order.
     pub bags: Vec<BagView>,
     pub coin: String,
+    /// Strength, Dexterity and Resonance, shown large over the sheet.
+    pub attributes: Vec<AttrView>,
     /// The character sheet: (name, value) pairs, in order.
     pub stats: Vec<(String, String)>,
     /// Loot within reach.
     pub loot: Option<LootView>,
     /// Who the class overview describes: class, people, level, difficulty.
     pub calling: (String, String, u32, solvane_rules::data::Challenge),
+    /// The home stone in its reserved slot (`None`: none carried).
+    pub home_stone: Option<HomeStoneView>,
 }
+
+/// One attribute on the character sheet: what it is now, what the
+/// character has without gear, and what each point gives this class.
+#[derive(Clone, Debug, PartialEq)]
+pub struct AttrView {
+    pub name: &'static str,
+    pub value: f32,
+    /// Without gear (class, people and level).
+    pub natural: f32,
+    /// Points count above this (`combat.json` attributes `baseline`).
+    pub baseline: f32,
+    /// What ten points give this class at this level ("+34 health").
+    pub per_ten: Vec<String>,
+}
+
+/// The home stone's slot: how long it still rests, and its rules.
+#[derive(Clone, Debug, PartialEq)]
+pub struct HomeStoneView {
+    /// Seconds it still rests (0: ready).
+    pub rest_s: f32,
+    /// The full rest after a use and how long its doorway stays open
+    /// (`world.json` bind.home_stone).
+    pub rest_total_s: f32,
+    pub open_s: f32,
+}
+
+/// The game icon of the home stone, relative to the skin folder.
+pub const HOME_STONE_ICON: &str = "icons/items/home_stone.webp";
 
 /// Columns and cell size of a grid of `n` cells that fits `w` × `h`: at
 /// least `min_cols` columns, cells at most `max_cell`, as large as fit. More
@@ -332,9 +364,16 @@ fn worth_text(rules: &Rules, class: &str, level: u32, s: ItemStat, v: f32) -> Op
         ItemStat::Res => Attr::Res,
         _ => return None,
     };
-    let parts: Vec<String> = rules
-        .attribute_worth(class, level, attr, v)
-        .ok()?
+    let parts = worth_parts(rules, class, level, attr, v);
+    (!parts.is_empty()).then(|| format!("  for you: {}", parts.join(", ")))
+}
+
+/// What `points` of `attr` give `class` at `level`: "+150 health", "+0.4% dodge".
+fn worth_parts(rules: &Rules, class: &str, level: u32, attr: Attr, points: f32) -> Vec<String> {
+    let Ok(worth) = rules.attribute_worth(class, level, attr, points) else {
+        return vec![];
+    };
+    worth
         .into_iter()
         .filter(|(_, x)| x.abs() >= 0.0005)
         .map(|(d, x)| {
@@ -345,8 +384,7 @@ fn worth_text(rules: &Rules, class: &str, level: u32, s: ItemStat, v: f32) -> Op
             }
         })
         .filter(|t| !t.starts_with("+0 ") && !t.starts_with("+0.0%"))
-        .collect();
-    (!parts.is_empty()).then(|| format!("  for you: {}", parts.join(", ")))
+        .collect()
 }
 
 fn capital(s: &str) -> String {
@@ -368,6 +406,15 @@ pub fn rune_icon(icon: &str) -> Option<String> {
     }
     icon.strip_prefix(RUNE_ICON)
         .map(|a| format!("icons/augments/{a}.webp"))
+}
+
+/// The icon of a kill trophy (`trophy_<family>_<value>`, `Rules::trophy`): its family's own
+/// picture, `icons/items/trophy_<family>.webp`, so a pelt, a fang and a gear-scrap look apart.
+/// `None` for an id that is not a trophy.
+pub fn trophy_icon(id: &str) -> Option<String> {
+    let (family, value) = id.strip_prefix("trophy_")?.rsplit_once('_')?;
+    let digits = !value.is_empty() && value.bytes().all(|b| b.is_ascii_digit());
+    (!family.is_empty() && digits).then(|| format!("icons/items/trophy_{family}.webp"))
 }
 
 /// Paperdoll indices where `slot` can be worn.
@@ -605,9 +652,33 @@ fn sheet_stats(host: &Host, who: PlayerId) -> Vec<(String, String)> {
     };
     let f = host.fight();
     let s = f.unit(p.unit).sheet();
-    let mut out = crate::spell_text::attribute_lines(s);
-    out.extend(crate::spell_text::sheet_lines(host.rules(), s, f.max_hp(p.unit)));
-    out
+    crate::spell_text::sheet_lines(host.rules(), s, f.max_hp(p.unit))
+}
+
+/// The three attributes of `who`'s fight sheet, with what gear adds and
+/// what each point is worth to their class.
+fn attributes(host: &Host, who: PlayerId) -> Vec<AttrView> {
+    let Some(p) = host.player(who) else {
+        return vec![];
+    };
+    let rules = host.rules();
+    let (class, race, level) = (&p.kit.class, &p.kit.race, p.kit.level);
+    let s = host.fight().unit(p.unit).sheet();
+    let natural = rules.natural_attrs(class, race, level).unwrap_or_default();
+    [
+        (Attr::Str, "Strength"),
+        (Attr::Dex, "Dexterity"),
+        (Attr::Res, "Resonance"),
+    ]
+    .into_iter()
+    .map(|(a, name)| AttrView {
+        name,
+        value: s.attrs.get(&a).copied().unwrap_or(0.0),
+        natural: natural.get(&a).copied().unwrap_or(0.0),
+        baseline: rules.combat.attributes.baseline,
+        per_ten: worth_parts(rules, class, level, a, 10.0),
+    })
+    .collect()
 }
 
 /// The inventory screen of `who`, with the loot window of the corpse they
@@ -671,6 +742,7 @@ pub fn inventory(host: &Host, who: PlayerId, looting: Option<UnitId>) -> Option<
         cells,
         bags,
         coin: coin_text(inv.coin()),
+        attributes: attributes(host, who),
         stats: sheet_stats(host, who),
         loot: looting.and_then(|c| loot(host, who, c)),
         calling: (
@@ -679,6 +751,14 @@ pub fn inventory(host: &Host, who: PlayerId, looting: Option<UnitId>) -> Option<
             p.kit.level,
             host.fight().difficulty(),
         ),
+        home_stone: inv.has_home_stone().then(|| {
+            let stone = &rules.world.bind.home_stone;
+            HomeStoneView {
+                rest_s: host.home_stone_rest(who),
+                rest_total_s: stone.rest_s,
+                open_s: stone.open_s,
+            }
+        }),
     })
 }
 
@@ -1107,5 +1187,22 @@ mod tests {
         assert!(cols as f32 * cell + (cols - 1) as f32 * 8.0 <= 400.0 + 0.01);
         assert!(rows * cell + (rows - 1.0) * 8.0 <= 600.0 + 0.01);
         assert!(cell > 35.0, "cells stay big enough to click: {cell}");
+    }
+
+    #[test]
+    fn every_mob_family_has_its_own_trophy_icon() {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+        let rules = Rules::load(root.join("../data")).unwrap();
+        let gnoll = trophy_icon("trophy_gnoll_12");
+        assert_eq!(gnoll.as_deref(), Some("icons/items/trophy_gnoll.webp"));
+        let rabbit = trophy_icon("trophy_small_game_3");
+        assert_eq!(rabbit.as_deref(), Some("icons/items/trophy_small_game.webp"));
+        assert_eq!(trophy_icon("trophy_gnoll"), None);
+        assert_eq!(trophy_icon("sword_1h"), None);
+        for family in rules.loot.mob_families.keys() {
+            let icon = trophy_icon(&rules.trophy(family, 7).id).unwrap();
+            let path = root.join("ui").join(&icon);
+            assert!(path.exists(), "family `{family}`: no icon {icon}");
+        }
     }
 }
