@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.430 (2026-12-15)
+
+- Explore Thornwall Estate, a haunted walled garden ruin for levels 12 to 20, west of the Wayfarer's Rest (#481). Built for one party or a solo player. Red-Briar highwaymen hold the stable yard and Captain Rook the coach house. Wraiths, skeletons and a banshee haunt the upper court, graves and chapel. Find two new Wonders, the Singing Fountain and the Orangery at Dusk. New AssetGenerator props: urns, headstones, crosses, the fountain and the orangery. Humanoid bosses now wear their faction's looks. Uses Engine 0.334, which sets masonry mortar behind the stones so walls stop showing dark with pale flecks.
+
 ## 0.429 (2026-12-15)
 
 - Descend from the nave to the Leper Catacombs, open the drainage postern and face Abbot Veyn in the reliquary. Meet Oren and Tessa in Ashbury to investigate the missing patients and choose what becomes of the evidence (#495).
