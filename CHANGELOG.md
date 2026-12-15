@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.439 (2026-12-15)
+
+- Baked `Actors` (`a20c1e2`) fold-safe expression unfolding (`unfoldExpressionField`) into all 20 peoples' `character.glb` facial expression morphs (`blink`, `mouthOpen`, `smile`, `laugh`, `sad`, `angry`, `surprise`, `fear`, `disgust`, `pain`, `shout`) and synced the matching bound morphs on 216 affected beard, eyebrow, and scalp-cap `hair/*.glb` assets (reducing inverted face triangles from 41,048 to 840, folded creases from 39,433 to 1,072, reversed edges from 24,032 to 139, and total GLB size by 16.4 MB via compact `UNSIGNED_SHORT` sparse indices; Refs ArndRosemeier/Actors#146, ArndRosemeier/Actors#147).
+
 ## 0.438 (2026-12-15)
 
 - Vane's Crossing, the sunken village of Duskhollow Fen, stands in the game (#464). A map place can be sunk under still water (`"ground": "flooded"`): its pad is dug into a basin with humps that break the surface, one flat water level, and a low levee round it, so the water never runs out (`Continent::floods`, `Flood::shape`; test `a_flooded_place_holds_flat_water_below_its_rim_with_islands`). In it, a new camp stage `sunken_village` (`encampment::sunken_village`) stands seven new AssetGenerator ruins in the flood: drowned half-timbered cottages, a stone house shell, a fallen cottage, a leaning chapel tower, a well, a toppled market cross and rotten fences, with jetties at the drowned shore. Its cursed dead, eight drowned villagers (new spectral mob, the wraith's body), stand at their doors, and two of Baron Vane's men-at-arms keep the chapel. The world map shows the flood. Concepts, shot, paint-over and work list: calibration/villages/vanes_crossing.
