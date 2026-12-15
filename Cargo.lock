@@ -821,8 +821,8 @@ dependencies = [
 
 [[package]]
 name = "engine"
-version = "0.331.0"
-source = "git+https://github.com/ArndRosemeier/Engine?rev=1321302133abebee61cb528bff1ca68e12e42b2b#1321302133abebee61cb528bff1ca68e12e42b2b"
+version = "0.334.0"
+source = "git+https://github.com/ArndRosemeier/Engine?rev=225bb4b06f8e2be25a5a1df3ab5d3ae185b82e3a#225bb4b06f8e2be25a5a1df3ab5d3ae185b82e3a"
 dependencies = [
  "ash",
  "bytemuck",
@@ -3988,7 +3988,7 @@ checksum = "a28ac98ddc8b9274cb41bb4d9d4d5c425b6020c50c46f25559911905610b4a88"
 [[package]]
 name = "wgpu"
 version = "25.0.2"
-source = "git+https://github.com/ArndRosemeier/Engine?rev=1321302133abebee61cb528bff1ca68e12e42b2b#1321302133abebee61cb528bff1ca68e12e42b2b"
+source = "git+https://github.com/ArndRosemeier/Engine?rev=225bb4b06f8e2be25a5a1df3ab5d3ae185b82e3a#225bb4b06f8e2be25a5a1df3ab5d3ae185b82e3a"
 dependencies = [
  "arrayvec",
  "bitflags 2.13.2",
@@ -4015,7 +4015,7 @@ dependencies = [
 [[package]]
 name = "wgpu-core"
 version = "25.0.2"
-source = "git+https://github.com/ArndRosemeier/Engine?rev=1321302133abebee61cb528bff1ca68e12e42b2b#1321302133abebee61cb528bff1ca68e12e42b2b"
+source = "git+https://github.com/ArndRosemeier/Engine?rev=225bb4b06f8e2be25a5a1df3ab5d3ae185b82e3a#225bb4b06f8e2be25a5a1df3ab5d3ae185b82e3a"
 dependencies = [
  "arrayvec",
  "bit-set",

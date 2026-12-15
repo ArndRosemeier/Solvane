@@ -83,6 +83,15 @@ pub struct HumanoidSpec {
 }
 
 /// The model id of a creature's `v`-th look.
+/// A creature's or a named boss's faction: humanoid bosses (Captain Rook)
+/// are dressed by their faction like its rank and file.
+fn mob_faction(rules: &Rules, id: &str) -> Option<String> {
+    match rules.creature(id) {
+        Ok(c) => c.faction.clone(),
+        Err(_) => rules.boss(id).ok().and_then(|b| b.faction.clone()),
+    }
+}
+
 pub fn model_id(creature: &str, v: usize) -> String {
     format!("{creature}#{v}")
 }
@@ -112,11 +121,13 @@ impl HumanoidSpec {
             }
         }
         for (id, k) in &self.creatures {
-            let c = rules.creature(id).map_err(|x| format!("{FILE}: {x}"))?;
-            let Some(f) = &c.faction else {
+            if rules.creature(id).is_err() && rules.boss(id).is_err() {
+                return e(format!("{FILE}: unknown creature or boss `{id}`"));
+            }
+            let Some(f) = mob_faction(rules, id) else {
                 return e(format!("{id} has no faction in the bestiary"));
             };
-            if !self.factions.contains_key(f) {
+            if !self.factions.contains_key(&f) {
                 return e(format!("{id}: faction {f} has no look here"));
             }
             if k.wear.is_empty() || k.wear.iter().any(|w| w.is_empty()) {
@@ -341,11 +352,7 @@ impl Humanoids {
     }
 
     fn faction_of(&self, creature: &str) -> EngineResult<String> {
-        self.rules
-            .creature(creature)
-            .ok()
-            .and_then(|c| c.faction.clone())
-            .ok_or_else(|| EngineError::InvalidValue(format!("{creature} has no faction")))
+        mob_faction(&self.rules, creature).ok_or_else(|| EngineError::InvalidValue(format!("{creature} has no faction")))
     }
 
     /// Puts a freshly spawned humanoid body's face and weapons on (nothing
@@ -429,7 +436,7 @@ fn build(
     let mut plans = vec![];
     let total: f32 = fl.peoples.values().sum::<f32>().max(1e-6);
     for (id, k) in spec.creatures.iter().filter(|(id, _)| {
-        rules.creature(id).ok().and_then(|c| c.faction.as_deref()) == Some(&faction)
+        mob_faction(rules, id).as_deref() == Some(faction.as_str())
     }) {
         for v in 0..spec.variants_of(k) {
             let seed = Dice(
@@ -527,6 +534,7 @@ fn build(
                     rules
                         .creature(&p.creature)
                         .map(|c| c.levels[1])
+                        .or_else(|_| rules.boss(&p.creature).map(|b| b.level))
                         .unwrap_or(10),
                 )
                 .tier;

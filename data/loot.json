@@ -1474,6 +1474,23 @@
   ],
   "aspects": [
     {
+      "id": "rook_stand_and_deliver",
+      "name": "Stand and Deliver",
+      "tradition": "martial",
+      "tags": ["outlaw"],
+      "status": {
+        "id": "aspect_rook_stand_and_deliver",
+        "toggle": true,
+        "tags": ["aspect"],
+        "procs": [{
+          "trigger": "on_crit", "icd": 14,
+          "effects": {"damage": {"amount": {"weapon": 0.22}, "type": "pierce", "hits": 2}}
+        }]
+      },
+      "signature": true,
+      "note": "Rook's old trick: a critical hit is followed at once by two quick thrusts."
+    },
+    {
       "id": "cinder_veil_ignition",
       "name": "Cinder-Veil Ignition",
       "tradition": "martial",
@@ -3136,6 +3153,20 @@
     }
   ],
   "seeded_items": [
+    {
+      "id": "rook_briar_sabre",
+      "name": "Rook's Briar-Hilt Sabre",
+      "source": "captain_rook_thornwall",
+      "base": "sword_1h",
+      "rarity": "rare",
+      "ilvl": 16,
+      "material": "Thornwall family steel, the briar on the hilt filed off",
+      "locked": [{"stat": "dex", "share": 0.5}, {"stat": "attack_power", "share": 0.5}],
+      "signature": "rook_stand_and_deliver",
+      "prefixes": 0,
+      "suffixes": 1,
+      "pool_tags": ["skirmisher", "dual"]
+    },
     {
       "id": "vane_claymore",
       "name": "Vane's Moon-Touched Claymore",

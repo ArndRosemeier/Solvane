@@ -520,6 +520,23 @@
         ]
       ]
     },
+    "captain_rook_thornwall": {
+      "style": "one_hand",
+      "main": "longsword_1h",
+      "variants": 1,
+      "wear": [
+        [
+          "briefs",
+          "med-tunic",
+          "med-hauberk",
+          "med-hose",
+          "med-belt",
+          "medieval-boots",
+          "med-mantle",
+          "gauntlet-gloves"
+        ]
+      ]
+    },
     "iron_tusk_outrider": {
       "style": "one_hand_shield",
       "main": "axe_1h",
