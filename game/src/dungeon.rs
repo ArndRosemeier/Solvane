@@ -15,6 +15,7 @@ mod hollow;
 pub(crate) use hollow::in_route;
 mod fittings;
 pub mod keep;
+pub mod thornwall;
 pub mod veyn;
 pub(crate) mod sluice;
 mod webs;

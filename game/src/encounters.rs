@@ -803,8 +803,14 @@ mod tests {
         let rules = Rules::load(data()).unwrap();
         let looks = CreatureLooks::load(&data().join("looks/creatures.json")).unwrap();
         let file = EncountersFile::load(&data().join("encounters.json")).unwrap();
+        // Humanoids (Thornwall's highwaymen) are dressed at run time from
+        // their own looks file; the game registers them the same way.
+        let mut with_humanoids = looks.clone();
+        crate::humanoids::HumanoidSpec::load(&data())
+            .unwrap()
+            .register(&mut with_humanoids);
         for map in file.maps.keys() {
-            let camps = file.camps(map, &rules, &looks).unwrap();
+            let camps = file.camps(map, &rules, &with_humanoids).unwrap();
             assert!(!camps.is_empty());
         }
         let assets = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("assets/creatures");
