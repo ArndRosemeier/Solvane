@@ -2,7 +2,10 @@
 
 Open **index.html** in a browser from a full Solvane checkout. It runs offline.
 Use Contents to choose a journey. Open a topic for its story, or choose Expand all.
-The corners on each large painting open the complete picture. Press Escape to return.
+Select World map to explore the four continents. Select a continent name to open
+its chapter or Veridia’s regional chart. Use Sea routes to highlight a planned
+crossing. Zoom with the plus button and drag or scroll to pan.
+The corners on each chapter painting open the complete picture. Press Escape to return.
 
 This atlas imagines three future destinations. The small credits next to each summary
 point to particular ideas from Claude, Neon and Astra. Synthesis marks a new connection
@@ -32,9 +35,19 @@ python world_bible/atlas/build.py --linked
 The builder checks that each chapter has a summary for every topic. Open the updated
 index offline and check each topic, illustration and portrait on narrow and wide screens.
 
+## Map sources
+
+The world painting follows a layout sketch made from Veridia’s playable coast and
+rivers, with imagined shores for the other three landmasses in the gazetteer’s
+cardinal directions. Distances between continents and offshore courses are illustrative.
+The names and endpoints of the five proposed crossings come from the galleon routes
+in `data/world.json`. The regional chart uses `data/world/veridia/map.json` for
+all ten regions, levels, landmarks, waterways and the planned road network.
+Regenerate the atlas when these files change.
+
 ## Illustrations
 
-Seven original paintings were made for this edition with OpenAI image generation.
+The world chart and seven original paintings were made for this edition with OpenAI image generation.
 Each was reviewed against the chapter, then encoded as WebP.
 
 | Voyage | Opening view | Interior view |
