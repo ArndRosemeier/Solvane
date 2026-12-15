@@ -316,6 +316,19 @@ impl Continent {
     /// (or another field), with a gateway now and then, clear of roads,
     /// water and places.
     pub fn farm_bounds(&self, min: [f32; 2], max: [f32; 2]) -> Vec<FarmBound> {
+        self.farm_bounds_where(min, max, |_, _, _| true)
+    }
+
+    /// [`Self::farm_bounds`], asking `keep(from, to, slack)` first: once for
+    /// a whole edge, unwarped (`slack`: how far the warp may move it), then
+    /// for each piece (`slack` 0). What it turns down is never warped or
+    /// checked against the land (the costly part).
+    fn farm_bounds_where(
+        &self,
+        min: [f32; 2],
+        max: [f32; 2],
+        keep: impl Fn([f32; 2], [f32; 2], f32) -> bool,
+    ) -> Vec<FarmBound> {
         let mut regions: Vec<usize> = vec![];
         for x in [min[0], (min[0] + max[0]) * 0.5, max[0]] {
             for z in [min[1], (min[1] + max[1]) * 0.5, max[1]] {
@@ -386,6 +399,15 @@ impl Continent {
                         let step = if wall { b.segment_m } else { b.hedge_spacing_m };
                         let n = (len / step).ceil().max(1.0) as usize;
                         let (cu0, cv0) = (eu as f32 * f.cell_m[0], ev as f32 * f.cell_m[1]);
+                        let (cu1, cv1) = if vertical {
+                            (cu0, cv0 + len)
+                        } else {
+                            (cu0 + len, cv0)
+                        };
+                        let flat = |u: f32, v: f32| [u * c + v * s, -u * s + v * c];
+                        if !keep(flat(cu0, cv0), flat(cu1, cv1), f.warp_m * 2.0 + 1.0) {
+                            continue;
+                        }
                         let at = |t: f32| {
                             if vertical {
                                 self.farm_point(r, f, cu0, cv0 + t)
@@ -409,7 +431,7 @@ impl Continent {
                             {
                                 continue;
                             }
-                            if !self.bound_clear(r, mid) {
+                            if !keep(p0, p1, 0.0) || !self.bound_clear(r, mid) {
                                 continue;
                             }
                             out.push(FarmBound {
@@ -426,6 +448,28 @@ impl Continent {
             }
         }
         out
+    }
+
+    /// Does a field's wall or hedgerow stand across the straight walk from
+    /// `a` to `b`, within `margin` metres of it? Gates leave their gap; the
+    /// loose shrubs of a region without hedgerows are walked through.
+    pub fn farm_bound_across(&self, a: [f32; 2], b: [f32; 2], margin: f32) -> bool {
+        // A piece is kept by its middle: reach out half a piece and more.
+        let pad = margin + 4.0;
+        let min = [a[0].min(b[0]) - pad, a[1].min(b[1]) - pad];
+        let max = [a[0].max(b[0]) + pad, a[1].max(b[1]) + pad];
+        let hedged = |r: usize| {
+            self.farm(r)
+                .and_then(|f| f.bounds.as_ref())
+                .and_then(|b| b.hedge.as_ref())
+                .is_some_and(|h| !h.kinds.is_empty())
+        };
+        let near = |from: [f32; 2], to: [f32; 2], slack: f32| {
+            segments_apart(a, b, from, to) < margin + slack
+        };
+        self.farm_bounds_where(min, max, near)
+            .iter()
+            .any(|fb| fb.wall || hedged(fb.region))
     }
 
     /// May a wall or hedge stand at `p` (in region `r`, off roads, water,
@@ -456,4 +500,30 @@ impl Continent {
         }
         self.slope(x, z) < 0.45
     }
+}
+
+/// The least distance between the segments `a`-`b` and `c`-`d`.
+fn segments_apart(a: [f32; 2], b: [f32; 2], c: [f32; 2], d: [f32; 2]) -> f32 {
+    let cross = |o: [f32; 2], p: [f32; 2], q: [f32; 2]| {
+        (p[0] - o[0]) * (q[1] - o[1]) - (p[1] - o[1]) * (q[0] - o[0])
+    };
+    let (d1, d2) = (cross(a, b, c), cross(a, b, d));
+    let (d3, d4) = (cross(c, d, a), cross(c, d, b));
+    if d1 * d2 < 0.0 && d3 * d4 < 0.0 {
+        return 0.0;
+    }
+    let to_seg = |p: [f32; 2], s: [f32; 2], e: [f32; 2]| {
+        let (dx, dz) = (e[0] - s[0], e[1] - s[1]);
+        let l2 = dx * dx + dz * dz;
+        let t = if l2 > 0.0 {
+            (((p[0] - s[0]) * dx + (p[1] - s[1]) * dz) / l2).clamp(0.0, 1.0)
+        } else {
+            0.0
+        };
+        (p[0] - s[0] - dx * t).hypot(p[1] - s[1] - dz * t)
+    };
+    to_seg(a, c, d)
+        .min(to_seg(b, c, d))
+        .min(to_seg(c, a, b))
+        .min(to_seg(d, a, b))
 }
