@@ -6,6 +6,8 @@
 //! There is no stand-in: a missing base, hair piece or garment is an error
 //! that names the file ([`missing_assets`] lists them all at start).
 
+mod shared_hair;
+
 use crate::bodies::{clip_pack, metahumans};
 use engine::glam::Vec4;
 use engine::prelude::*;
@@ -81,6 +83,7 @@ pub struct SkinSpec {
 #[serde(default)]
 pub struct EyeSpec {
     pub pupil: String,
+    pub glow: f32,
 }
 
 /// `data/looks/faces.json`: how the builder offers the bases' face sliders.
@@ -410,17 +413,7 @@ pub fn dress(model: &mut AnimatedModel, base: &Base, look: &Look) -> EngineResul
         wanted.push(b.clone());
     }
     for id in wanted.iter().filter(|w| !w.is_empty()) {
-        let p = base.look.hair.iter().find(|h| &h.id == id).ok_or_else(|| {
-            EngineError::InvalidValue(format!(
-                "{}: no hair piece {id} in look.json",
-                base.dir.display()
-            ))
-        })?;
-        let path = base.dir.join(&p.file);
-        if !path.is_file() {
-            return Err(missing(&path, "a hair piece of a people's base"));
-        }
-        let piece = load_model(&path, &base.dir)?;
+        let piece = base.load_piece(model, id)?;
         for m in &piece.meshes {
             if is_hair_material(&m.material) {
                 hair_mats.push(m.material.clone());
@@ -520,6 +513,9 @@ pub fn missing_assets(root: &Path, garments: &[String], clips: bool) -> Vec<Path
         }
     };
     need(mh.join("actors-player.glb"));
+    for style in shared_hair::catalogue() {
+        need(mh.join("hair_fits").join(format!("{}.fit", style.id)));
+    }
     if clips {
         need(clip_pack(root));
     }
@@ -603,9 +599,13 @@ fn face_tuning_starts_thinner_lips_and_reaches_a_visible_range() {
     let f = &face[0];
     assert!(f.mean <= -2.0, "elves start with thinner lips: {f:?}");
     assert!(f.min <= -4.0 && f.max >= 3.0 && f.min <= f.mean && f.mean <= f.max);
-    // A people the file does not move keeps its mean but gets the reach.
+    // Give the tusks clearance while keeping the full slider range.
     let mut face = vec![lips.clone()];
     tuning.apply("orc", &mut face).unwrap();
+    assert!(face[0].mean < 0.0 && face[0].min <= -4.0 && face[0].max >= 3.0);
+    // A people the file does not move keeps its mean but gets the reach.
+    let mut face = vec![lips.clone()];
+    tuning.apply("goblin", &mut face).unwrap();
     assert_eq!(face[0].mean, 0.0);
     assert!(face[0].max - face[0].min >= 7.0);
     // A slider the bases lack is an error, not skipped.

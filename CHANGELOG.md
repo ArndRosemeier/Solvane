@@ -2,6 +2,12 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.453 (2026-12-15)
+
+- All ten peoples can choose any of the 27 haircuts on either body. The editor keeps local cuts first and fits the rest to the chosen head. Existing saves and town residents keep their hairstyle selections. Crests and leaves remain available on their original peoples.
+- Orc tusks now curve up from the lower jaw and move with speech and expressions. Both orc faces start with less prominent lips and keep the full slider range.
+- Drakeborn horns sweep out from the temples, the crests have depth and the tails have scales. Eyes adapt to face size, pale eyebrows keep their contrast and some complexions have light freckles.
+
 ## 0.452 (2026-12-15)
 
 - Mini dungeon survey (all four delves and all eight hollows). Fixed what it found:

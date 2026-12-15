@@ -1571,7 +1571,7 @@ impl State {
             &mut self.draft.look,
             std::array::from_fn(|_| d.normal() * 0.36),
         );
-        let hairs: Vec<String> = base.pieces("hair").map(|h| h.id.clone()).collect();
+        let hairs: Vec<String> = base.creator_pieces("hair").into_iter().map(|h| h.id.clone()).collect();
         if let Some(h) = d.pick(&hairs) {
             self.draft.look.hair = h.clone();
         }

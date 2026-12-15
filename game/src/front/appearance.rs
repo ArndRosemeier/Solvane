@@ -96,7 +96,7 @@ fn groom_label(piece: &crate::character::HairPiece) -> String {
 }
 
 fn groom(ui: &SkinUi, base: &Base, right: Rect, kind: &str, current: &mut String, y: f32) -> bool {
-    let pieces: Vec<&crate::character::HairPiece> = base.pieces(kind).collect();
+    let pieces = base.creator_pieces(kind);
     if pieces.is_empty() {
         return false;
     }

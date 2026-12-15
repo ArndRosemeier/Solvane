@@ -9,6 +9,7 @@
     "umbral": { "lips.fullness": -2.0 },
     "human": { "lips.fullness": -1.4 },
     "halfling": { "lips.fullness": -1.6 },
+    "orc": { "lips.fullness": -1.8 },
     "dwarf": { "lips.fullness": -1.0 },
     "giantkin": { "lips.fullness": -1.0 },
     "drakeborn": { "lips.fullness": -1.0 }

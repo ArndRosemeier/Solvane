@@ -6,6 +6,10 @@ use engine::{anim::SkinMesh, prelude::*, AlbedoMap};
 use serde::Deserialize;
 use std::collections::BTreeMap;
 
+mod drake;
+
+const IRIS_UV: f32 = 0.151;
+
 #[derive(Clone, Debug, Deserialize, PartialEq)]
 pub struct Portrait {
     /// Optional first style per body. Only consulted for a new character.
@@ -18,6 +22,10 @@ pub struct Portrait {
     roughness: f32,
     detail: f32,
     stubble: Option<Stubble>,
+    #[serde(default)]
+    drake_parts: bool,
+    #[serde(default)]
+    freckles: f32,
     pub tunic: String,
     pub trim: String,
 }
@@ -93,6 +101,9 @@ impl Portrait {
 /// copy and re-hash two megapixel maps per member of a crowd.
 pub fn prepare(model: &mut AnimatedModel, profile: Option<&Portrait>) {
     for mesh in &mut model.meshes {
+        if profile.is_some_and(|p| p.drake_parts) {
+            drake::prepare(mesh);
+        }
         if matches!(mesh.material.as_str(), "skin_body" | "head" | "skin") {
             mesh.maps.look = SurfaceLook::skin();
             if let Some(map) = &mut mesh.maps.orm {
@@ -107,19 +118,30 @@ pub fn prepare(model: &mut AnimatedModel, profile: Option<&Portrait>) {
                 mesh.maps.normal_scale *= p.detail;
                 mesh.maps.roughness *= p.roughness;
                 if mesh.material == "head" {
-                    if let (Some(s), Some(map)) = (&p.stubble, &mut mesh.albedo) {
-                        s.soften(map);
+                    if let Some(map) = &mut mesh.albedo {
+                        if let Some(s) = &p.stubble {
+                            s.soften(map);
+                        }
+                        if p.freckles > 0. {
+                            freckles(map, p.freckles);
+                        }
                     }
                 }
             }
         }
     }
     for name in ["eyeL", "eyeR"] {
-        if model.meshes.iter().any(|m| m.material == name) {
+        if let Some(eye) = model.meshes.iter().find(|m| m.material == name) {
+            // The same 2.5 mm of corneal refraction is too much on a
+            // goblin's small eye and barely shows on a giantkin's.
+            let radius = eye.positions.iter().map(|p| p.y).fold(f32::NEG_INFINITY, f32::max)
+                - centre(eye).y;
+            let scale = (radius / 0.012).clamp(0.55, 1.65);
             model.set_look(
                 name,
                 SurfaceLook::eye(EyeLook {
-                    iris_size: 0.151,
+                    iris_size: IRIS_UV,
+                    depth_m: EyeLook::default().depth_m * scale,
                     wet: 1.28,
                     ..EyeLook::default()
                 }),
@@ -177,6 +199,36 @@ fn fit_blink(model: &mut AnimatedModel) {
     }
 }
 
+/// A sparse, sun-exposed band on the shared head UV island. Work only
+/// at base load so changing clothes never duplicates a face texture.
+fn freckles(map: &mut AlbedoMap, density: f32) {
+    let (w, h) = (map.width as usize, map.height as usize);
+    let mut state = 0x7d13_5915u32;
+    let mut unit = || {
+        state = state.wrapping_mul(1664525).wrapping_add(1013904223);
+        (state >> 8) as f32 / 16777216.
+    };
+    let pixels = &mut map.rgba[..];
+    for _ in 0..(density.clamp(0., 1.) * 280.) as usize {
+        let u = (unit() - 0.5) * 0.44;
+        let v = 0.44 + unit() * 0.08 - 0.023 * (1. - (u / 0.06).abs()).max(0.);
+        let cx = (0.5 + u) * w as f32;
+        let cy = v * h as f32;
+        let radius = 0.7 + unit().powi(2) * 1.5;
+        let pigment = (0.10 + unit() * 0.20) * (1. - (u / 0.22).powi(4));
+        for y in (cy as usize).saturating_sub(2)..h.min(cy as usize + 3) {
+            for x in (cx as usize).saturating_sub(2)..w.min(cx as usize + 3) {
+                let d2 = (cx - x as f32).powi(2) + (cy - y as f32).powi(2);
+                let shade = pigment * (1. - d2 / (radius * radius)).max(0.);
+                let i = (w*y+x)*4;
+                for (c, absorb) in pixels[i..i+3].iter_mut().zip([0.6, 0.9, 1.]) {
+                    *c = (*c as f32 * (1. - shade * absorb)).round() as u8;
+                }
+            }
+        }
+    }
+}
+
 /// The shared head UVs place both upper lids in this strip. Soften their
 /// wet highlights as the skin unfolds during a blink. Leave the eye maps,
 /// nose, lips and the rest of the skin's roughness detail alone.
@@ -225,6 +277,32 @@ fn centre(m: &SkinMesh) -> Vec3 {
         |(a, b), &x| (a.min(x), b.max(x)),
     );
     (a + b) * 0.5
+}
+
+/// Emission uses the mesh UV, unlike refracted eye colour. Keep a dark
+/// margin around the pupil and limbus. Only the coloured band glows.
+/// One small mask per pupil shape is shared by all eye colours and races.
+fn iris_fibres(slit: bool) -> AlbedoMap {
+    use std::sync::OnceLock;
+    static ROUND: OnceLock<AlbedoMap> = OnceLock::new();
+    static SLIT: OnceLock<AlbedoMap> = OnceLock::new();
+    let mask = if slit { &SLIT } else { &ROUND };
+    mask.get_or_init(|| {
+        const N: u32 = 128;
+        let mut rgba = Vec::with_capacity((N * N * 4) as usize);
+        let coord = |v: u32| ((v as f32 + 0.5) / N as f32 - 0.5) / IRIS_UV;
+        for y in 0..N {
+            for x in 0..N {
+                let (u, v) = (coord(x), coord(y));
+                let r = u.hypot(v);
+                let pupil = if slit { (u * 3.2).hypot(v * 0.63) } else { r };
+                let k = ((pupil - 0.40) * 5.).clamp(0., 1.) * ((0.91 - r) * 5.).clamp(0., 1.);
+                let value = (k * (227. + 25. * (v.atan2(u) * 37. + r * 4.).sin())) as u8;
+                rgba.extend([value, value, value, 255]);
+            }
+        }
+        AlbedoMap { width: N, height: N, rgba: rgba.into() }
+    }).clone()
 }
 
 fn eye_map(colour: [u8; 3], slit: bool) -> AlbedoMap {
@@ -350,6 +428,7 @@ pub fn personalise(
                     *c *= Vec3::from_array(face.tint(pos.to_array())).extend(1.0);
                 }
             }
+            "crest" if p.drake_parts => drake::crest(mesh),
             "teeth" => {
                 // A face-sized shadow map cannot see the lip overhang. Bake
                 // the falloff into vertex colour once, deepest at the molars.
@@ -367,6 +446,13 @@ pub fn personalise(
             "eyeL" | "eyeR" => {
                 if let Some(map) = &iris {
                     mesh.albedo = Some(map.clone());
+                    let glow = base.look.spec.eyes.glow.clamp(0., 1.);
+                    if glow > 0. {
+                        if let Some(dye) = crate::character::linear(eye_colour) {
+                            mesh.maps.emissive = Some(iris_fibres(base.look.spec.eyes.pupil == "slit"));
+                            mesh.maps.emissive_factor = (dye * (0.65 * glow)).to_array();
+                        }
+                    }
                 }
             }
             "eyebrows" | "lashes" | "eyelashes" => {
@@ -374,7 +460,9 @@ pub fn personalise(
                 mesh.maps.roughness = 0.82;
                 if mesh.material == "eyebrows" {
                     for c in &mut mesh.colors {
-                        *c *= Vec3::splat(0.42).extend(2.65);
+                        // Pale dyes otherwise erase the brow against fair skin.
+                        let shade = 0.42 / (1. + 0.75 * c.truncate().max_element());
+                        *c *= Vec3::splat(shade).extend(2.65);
                     }
                 }
             }
@@ -459,6 +547,36 @@ mod tests {
             assert!(map.rgba[chin] > source.rgba[chin] && map.rgba[chin] < s.skin[0]);
             assert_eq!(source.rgba[chin], 50);
             assert!(map.rgba.chunks_exact(4).all(|p| p[3] == 127));
+        }
+    }
+
+    #[test]
+    fn freckles_are_local_and_leave_alpha_alone() {
+        let mut map = AlbedoMap {
+            width: 128,
+            height: 128,
+            rgba: [190, 160, 130, 77].repeat(128 * 128).into(),
+        };
+        let original = map.clone();
+        freckles(&mut map, 0.8);
+        assert!(map.rgba[..] != original.rgba[..]);
+        for (i,p) in map.rgba.chunks_exact(4).enumerate() {
+            assert_eq!(p[3], 77);
+            if !(48..70).contains(&(i / 128)) {
+                assert_eq!(p, [190, 160, 130, 77]);
+            }
+        }
+    }
+
+    #[test]
+    fn lit_iris_keeps_sclera_and_pupils_dark() {
+        for slit in [false, true] {
+            let map = iris_fibres(slit);
+            let sample = |x: usize, y: usize| map.rgba[4 * (128 * y + x)];
+            assert_eq!(sample(64, 64), 0);
+            assert_eq!(sample(84, 64), 0);
+            assert!(sample(76, 64) > 160);
+            assert_eq!(sample(64, 75) == 0, slit);
         }
     }
 

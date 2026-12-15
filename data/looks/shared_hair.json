@@ -1,0 +1,137 @@
+[
+  {
+    "id": "Hair_L_AfroCurly",
+    "kind": "hair",
+    "file": "human-f/hair/Hair_L_AfroCurly.glb"
+  },
+  {
+    "id": "Hair_L_MessyClumps",
+    "kind": "hair",
+    "file": "halfling-m/hair/Hair_L_MessyClumps.glb"
+  },
+  {
+    "id": "Hair_L_Straight",
+    "kind": "hair",
+    "file": "human-f/hair/Hair_L_Straight.glb"
+  },
+  {
+    "id": "Hair_L_StraightBangs",
+    "kind": "hair",
+    "file": "human-f/hair/Hair_L_StraightBangs.glb"
+  },
+  {
+    "id": "Hair_M_BobBangs",
+    "kind": "hair",
+    "file": "human-f/hair/Hair_M_BobBangs.glb"
+  },
+  {
+    "id": "Hair_M_BobCurly",
+    "kind": "hair",
+    "file": "human-f/hair/Hair_M_BobCurly.glb"
+  },
+  {
+    "id": "Hair_M_BobMessy",
+    "kind": "hair",
+    "file": "halfling-m/hair/Hair_M_BobMessy.glb"
+  },
+  {
+    "id": "Hair_M_BobSlick",
+    "kind": "hair",
+    "file": "human-f/hair/Hair_M_BobSlick.glb"
+  },
+  {
+    "id": "Hair_M_BobStraight",
+    "kind": "hair",
+    "file": "elf-m/hair/Hair_M_BobStraight.glb"
+  },
+  {
+    "id": "Hair_M_FauxMohawk",
+    "kind": "hair",
+    "file": "umbral-m/hair/Hair_M_FauxMohawk.glb"
+  },
+  {
+    "id": "Hair_M_Layered",
+    "kind": "hair",
+    "file": "elf-m/hair/Hair_M_Layered.glb"
+  },
+  {
+    "id": "Hair_M_Mohawk",
+    "kind": "hair",
+    "file": "orc-f/hair/Hair_M_Mohawk.glb"
+  },
+  {
+    "id": "Hair_M_TwistedBraids",
+    "kind": "hair",
+    "file": "elf-f/hair/Hair_M_TwistedBraids.glb"
+  },
+  {
+    "id": "Hair_S_AfroFade",
+    "kind": "hair",
+    "file": "human-m/hair/Hair_S_AfroFade.glb"
+  },
+  {
+    "id": "Hair_S_BrushCut",
+    "kind": "hair",
+    "file": "human-m/hair/Hair_S_BrushCut.glb"
+  },
+  {
+    "id": "Hair_S_Casual",
+    "kind": "hair",
+    "file": "human-m/hair/Hair_S_Casual.glb"
+  },
+  {
+    "id": "Hair_S_Clean",
+    "kind": "hair",
+    "file": "human-m/hair/Hair_S_Clean.glb"
+  },
+  {
+    "id": "Hair_S_Cornrows",
+    "kind": "hair",
+    "file": "elf-f/hair/Hair_S_Cornrows.glb"
+  },
+  {
+    "id": "Hair_S_CurlyFade",
+    "kind": "hair",
+    "file": "human-m/hair/Hair_S_CurlyFade.glb"
+  },
+  {
+    "id": "Hair_S_HairLoss",
+    "kind": "hair",
+    "file": "goblin-m/hair/Hair_S_HairLoss.glb"
+  },
+  {
+    "id": "Hair_S_LowPonytail",
+    "kind": "hair",
+    "file": "elf-m/hair/Hair_S_LowPonytail.glb"
+  },
+  {
+    "id": "Hair_S_Messy",
+    "kind": "hair",
+    "file": "human-m/hair/Hair_S_Messy.glb"
+  },
+  {
+    "id": "Hair_S_SideSweptFringe",
+    "kind": "hair",
+    "file": "halfling-m/hair/Hair_S_SideSweptFringe.glb"
+  },
+  {
+    "id": "Hair_S_SlickBack",
+    "kind": "hair",
+    "file": "umbral-m/hair/Hair_S_SlickBack.glb"
+  },
+  {
+    "id": "Hair_S_Updo",
+    "kind": "hair",
+    "file": "elf-f/hair/Hair_S_Updo.glb"
+  },
+  {
+    "id": "Hair_S_UpdoBraids",
+    "kind": "hair",
+    "file": "elf-f/hair/Hair_S_UpdoBraids.glb"
+  },
+  {
+    "id": "Hair_S_UpdoBuns",
+    "kind": "hair",
+    "file": "dwarf-f/hair/Hair_S_UpdoBuns.glb"
+  }
+]

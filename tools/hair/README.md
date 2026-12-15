@@ -40,3 +40,26 @@ HAIR_STYLES=S_Casual,S_Clean,L_Straight,M_Layered,S_SlickBack,S_Cornrows,M_Twist
 Each comma-separated style omits the `Hair_` prefix. Each takes 20 frames,
 with a front, three-quarter, crown and side view at five-frame intervals.
 The default uses TAA. Set `HAIR_MSAA=1` for 4× MSAA.
+
+## Sharing a cut across peoples
+
+Run `python3 -B tools/hair/share.py` after baking the GLBs. It selects one
+donor per cut, writes `data/looks/shared_hair.json` and creates the matching
+`assets/metahuman/hair_fits/*.fit` files. The editor offers local pieces first,
+then shared cuts. Seeded town residents keep their local pool. Crests, leaves
+and facial hair stay local. Save files still contain just the hairstyle ID.
+
+All 20 heads share a vertex order. A tetrahedral cage binds each card and
+core vertex to four head landmarks with quantised weights and an offset.
+The scalp uses exact head indices so the roots land on the skin. At dress
+time the game checks counts and joints, evaluates the binding once in the
+receiving rest pose and scales the original shape keys with head size.
+The GPU needs no additional work to display a shared cut. Rebuild bindings
+whenever the geometry, vertex order or native roster changes.
+
+```sh
+cargo test --locked -p solvane_game --lib every_shared_cut -- --ignored --nocapture
+HAIR_STYLES=orc-m/S_Clean,orc-f/L_Straight,halfling-f/S_SlickBack,giantkin-m/M_BobStraight \
+  xvfb-run -a python3 ../Engine/tools/verify.py hair_showroom --manifest-path Cargo.toml \
+  --width 360 --height 360 --frames 80 --shots "$(seq -s, 5 5 80)" --out /tmp/solvane-fits
+```
