@@ -287,6 +287,9 @@ fn fold_scalp(model: &mut AnimatedModel) {
         if amount <= 0.0 {
             continue;
         }
+        // Actors caps scalp_coverage at 0.80; lift covered crown vertices up to 0.92
+        // so sparse crowns and buzz cuts do not bleed bright skin beneath the roots.
+        let amount = (amount * (0.92 / 0.80)).min(0.92);
         let texel = |t: f32, n: u32| (t.clamp(0.0, 1.0) * (n - 1) as f32).round() as u32;
         let k = ((texel(uv[1], map.height) * map.width + texel(uv[0], map.width)) * 4) as usize;
         let colour = Vec3::from_array(std::array::from_fn(|i| {
@@ -369,7 +372,7 @@ pub fn personalise(
                 }
             }
             "hair" | "beard" | "beard_cards" | "mustache" => {
-                mesh.maps.look.strands = 0.32;
+                mesh.maps.look.strands = 0.68;
                 let has_orm = mesh.maps.orm.is_some();
                 if !has_orm {
                     mesh.maps.roughness = 0.69;
@@ -463,5 +466,85 @@ mod tests {
             assert!(p.roughness >= 1.0 && p.detail > 0.0);
             assert!(srgb(&p.tunic).is_some() && srgb(&p.trim).is_some());
         }
+    }
+
+    #[test]
+    fn hair_personalise_sets_strands_preserves_orm_and_boosts_scalp() {
+        use engine::glam::Vec4;
+        use engine::MaterialMaps;
+        let make_mesh = |material: &str, pos: Vec3, nrm: Vec3, uv: [f32; 2], color: Vec4| SkinMesh {
+            positions: vec![pos],
+            normals: vec![nrm],
+            colors: vec![color],
+            uvs: vec![uv],
+            joints: vec![[0; 4]],
+            weights: vec![[1.0, 0.0, 0.0, 0.0]],
+            indices: vec![],
+            double_sided: false,
+            albedo: None,
+            maps: MaterialMaps::default(),
+            morphs: vec![],
+            material: material.into(),
+            push: vec![],
+        };
+        let mut head = make_mesh("head", Vec3::new(0.0, 1.7, 0.0), Vec3::Y, [0.5, 0.5], Vec4::ONE);
+        head.albedo = Some(AlbedoMap {
+            width: 1,
+            height: 1,
+            rgba: vec![255, 255, 255, 255].into(),
+        });
+        let scalp = make_mesh(
+            "scalp",
+            Vec3::new(0.0, 1.7004, 0.0),
+            Vec3::Y,
+            [1.0, 0.5],
+            Vec4::new(0.0, 0.0, 0.0, 1.0),
+        );
+        let eye_l = make_mesh("eyeL", Vec3::new(-0.03, 1.65, 0.08), Vec3::Z, [0.5, 0.5], Vec4::ONE);
+        let eye_r = make_mesh("eyeR", Vec3::new(0.03, 1.65, 0.08), Vec3::Z, [0.5, 0.5], Vec4::ONE);
+        let mut hair_orm = make_mesh("hair", Vec3::new(0.0, 1.72, 0.0), Vec3::Y, [0.5, 0.5], Vec4::ONE);
+        hair_orm.maps.roughness = 1.0;
+        hair_orm.maps.orm = Some(AlbedoMap {
+            width: 1,
+            height: 1,
+            rgba: vec![200, 150, 0, 255].into(),
+        });
+        let mut hair_plain = make_mesh("hair", Vec3::new(0.0, 1.72, 0.0), Vec3::Y, [0.5, 0.5], Vec4::ONE);
+        hair_plain.maps.roughness = 1.0;
+
+        let mut model = AnimatedModel {
+            skeleton: engine::anim::Skeleton {
+                joint_names: vec![],
+                parents: vec![],
+                inverse_bind: vec![],
+                joint_node_indices: vec![],
+                root_transforms: vec![],
+            },
+            meshes: vec![head, scalp, eye_l, eye_r, hair_orm, hair_plain],
+            clips: vec![],
+            bind_local: vec![],
+            morph_targets: vec![],
+            colliders: vec![],
+            cloth: None,
+        };
+        let base = Base {
+            dir: std::path::PathBuf::new(),
+            file: String::new(),
+            look: crate::character::BaseLook {
+                people: "human".into(),
+                ..Default::default()
+            },
+            portrait: Portrait::for_people("human").unwrap(),
+        };
+        personalise(&mut model, &base, 7, "").unwrap();
+        assert!(model.meshes.iter().all(|m| m.material != "scalp"));
+        // Covered scalp vertex darkened by 0.92 (leaving <= 0.12 before complexion tint).
+        let head_c = model.meshes.iter().find(|m| m.material == "head").unwrap().colors[0];
+        assert!(head_c.x < 0.12 && head_c.y < 0.12 && head_c.z < 0.12, "head_c={head_c:?}");
+        let hairs: Vec<_> = model.meshes.iter().filter(|m| m.material == "hair").collect();
+        assert_eq!(hairs.len(), 2);
+        assert!((hairs[0].maps.look.strands - 0.68).abs() < 1e-6);
+        assert!((hairs[0].maps.roughness - 1.0).abs() < 1e-6, "ORM roughness factor must be preserved");
+        assert!((hairs[1].maps.roughness - 0.69).abs() < 1e-6, "fallback roughness must stay 0.69");
     }
 }
