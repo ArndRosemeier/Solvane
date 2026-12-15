@@ -1200,7 +1200,15 @@ impl<'r> Fight<'r> {
     }
 
     fn foe_target(&self, unit: UnitId, target: Option<UnitId>) -> Option<UnitId> {
-        target.filter(|&t| self.units.get(t).is_some_and(|u| u.alive) && self.foes(unit, t))
+        target.filter(|&t| self.can_target_foe(unit, t))
+    }
+
+    /// The common hostile recipient check. Range, cover and shape belong to
+    /// the delivery. Being unnoticed protects the recipient, not the attacker.
+    fn can_target_foe(&self, user: UnitId, target: UnitId) -> bool {
+        self.units.get(target).is_some_and(|u| u.alive)
+            && self.foes(user, target)
+            && !self.unnoticed(target)
     }
 
     /// A summon chooses through its orders alone, even when hit or taunted.
@@ -1406,6 +1414,28 @@ impl<'r> Fight<'r> {
     /// fight back. Off again, everything is as before.
     pub fn set_aggro_off(&mut self, id: UnitId, on: bool) {
         self.units[id].aggro_off = on;
+        if !on {
+            return;
+        }
+        // Forget only this player and their summon. Disengaging a whole
+        // boss here would also erase every other player's threat.
+        let pet = self.pet_of(id);
+        for mob in 0..self.units.len() {
+            if !self.units[mob].alive || !self.foes(mob, id) {
+                continue;
+            }
+            let mut lost = self.forget_opponent(mob, id);
+            if let Some(pet) = pet {
+                lost |= self.forget_opponent(mob, pet);
+            }
+            if lost {
+                if self.has_opponent(mob) {
+                    self.choose_target(mob);
+                } else {
+                    self.disengage(mob);
+                }
+            }
+        }
     }
 
     /// Whether the Aggro Off switch is on (not the tag).
@@ -1963,9 +1993,7 @@ impl<'r> Fight<'r> {
                 let u = &self.units[id];
                 if u.side == Side::Players
                     && u.owner.is_none()
-                    && u.alive
-                    && self.foes(user, id)
-                    && !self.unnoticed(id)
+                    && self.can_target_foe(user, id)
                     && self.within_pulse(user, id, area)
                     && self.sees(user, id)
                     && self.land_ability(user, &wave, id, ctx)
@@ -2022,10 +2050,8 @@ impl<'r> Fight<'r> {
                 && self.space_sees(centre, u.pos);
             if id != target
                 && id != user
-                && u.alive
                 && near
-                && self.foes(user, id)
-                && !self.unnoticed(id)
+                && self.can_target_foe(user, id)
                 && (u.engaged || area.unengaged)
                 && self.land_part(user, ab, id, ctx, Part::Area)
             {
@@ -2319,11 +2345,20 @@ impl<'r> Fight<'r> {
         }
     }
 
-    /// The unit stops its cast (it moved, or its player cancelled it).
     /// Harm from the world, not from a foe (drowning): `amount` of health
     /// off at once, no mitigation, shown as a hit of the unit on itself
     /// with `cause` (`Cause::Status("drowning")` reads "Drowning"). It can kill.
     pub fn harm(&mut self, id: UnitId, amount: f32, cause: Cause) {
+        self.harm_from(None, id, amount, cause);
+    }
+
+    /// Fixed damage from a persistent hazard. World hazards have no owner.
+    /// A hostile field keeps its real source for targeting and combat events.
+    pub fn harm_from(&mut self, source: Option<UnitId>, id: UnitId, amount: f32, cause: Cause) {
+        if source.is_some_and(|user| !self.can_target_foe(user, id)) {
+            return;
+        }
+        let user = source.unwrap_or(id);
         if !self.units[id].alive || amount.is_nan() || amount <= 0.0 || self.units[id].unhurt {
             return;
         }
@@ -2333,7 +2368,7 @@ impl<'r> Fight<'r> {
         self.units[id].metrics.damage_taken += dealt as f64;
         let c = cause.clone();
         self.emit(move |_| FightEvent::Hit {
-            user: id,
+            user,
             target: id,
             amount: dealt,
             crit: false,
@@ -2347,11 +2382,12 @@ impl<'r> Fight<'r> {
             self.say(|| format!("{n} dies ({cause:?})"));
             self.emit(|_| FightEvent::Died {
                 unit: id,
-                killer: id,
+                killer: user,
             });
         }
     }
 
+    /// The unit stops its cast (it moved, or its player cancelled it).
     pub fn stop_cast(&mut self, id: UnitId) {
         if let Some(c) = self.units[id].cast.take() {
             let ability = c.ability.id.clone();
@@ -2852,6 +2888,11 @@ impl<'r> Fight<'r> {
 
     /// Rolls and applies one hit of `base` damage.
     fn deal(&mut self, user: UnitId, target: UnitId, base: f32, d: &Damage, ctx: Ctx) {
+        // Periodic damage and reactive hits can outlive the original target
+        // selection. Recheck at impact without requiring the source to live.
+        if user != target && !self.can_target_foe(user, target) {
+            return;
+        }
         let c = &self.rules.combat;
         let weapon_based = d.amount.weapon > 0.0 || ctx.auto;
         let mut mult = 1.0;
@@ -3319,6 +3360,7 @@ impl<'r> Fight<'r> {
         let lost_target = c.ability.caster_pulse().is_none()
             && c.target != id
             && (!self.units[c.target].alive
+                || (c.ability.target == TargetKind::Enemy && !self.can_target_foe(id, c.target))
                 || self.distance(id, c.target) > self.cast_range(id, &c.ability) + 1.0
                 || ((dodgeable || c.ability.target == TargetKind::Ally)
                     && !self.sees(id, c.target)));
@@ -3528,24 +3570,17 @@ impl<'r> Fight<'r> {
         }
     }
 
-    // Death keeps threat for kill credit. Only living, detectable foes
-    // can keep the encounter running or inherit the current target.
-    fn chaseable(&self, id: UnitId, other: UnitId) -> bool {
-        self.foe_target(id, Some(other)).is_some() && !self.unnoticed(other)
-    }
-
     fn threats(&self, id: UnitId) -> impl Iterator<Item = (UnitId, f32)> + '_ {
         self.units[id]
             .threat
             .iter()
             .copied()
             .enumerate()
-            .filter(move |&(t, th)| th > 0.0 && self.chaseable(id, t))
+            .filter(move |&(t, th)| th > 0.0 && self.can_target_foe(id, t))
     }
 
     pub fn has_opponent(&self, id: UnitId) -> bool {
-        self.units[id].target.is_some_and(|t| self.chaseable(id, t))
-            || self.threats(id).next().is_some()
+        self.selected_foe(id).is_some() || self.threats(id).next().is_some()
     }
 
     fn forget_opponent(&mut self, id: UnitId, other: UnitId) -> bool {
@@ -3598,7 +3633,7 @@ impl<'r> Fight<'r> {
             return;
         }
         let c = &self.rules.combat;
-        let cur = u.target.filter(|t| self.chaseable(id, *t));
+        let cur = self.selected_foe(id);
         let mut best: Option<(UnitId, f32)> = None;
         for (o, th) in self.threats(id) {
             if best.is_none_or(|b| th > b.1) {
@@ -4057,6 +4092,10 @@ mod tests {
         let quiet = f.add_unit(sheet, Side::Players, 5.);
         f.set_aggro_off(quiet, true);
         let bell = "tolling_bell";
+        assert_eq!(
+            f.use_ability(boss, bell, Some(quiet)),
+            Err(Refused::NoTarget)
+        );
         assert_eq!(f.use_ability(boss, bell, Some(below)), Err(Refused::Range));
         assert_eq!(f.use_ability(boss, bell, Some(far)), Err(Refused::Range));
         assert_eq!(f.use_ability(boss, bell, Some(mark)), Ok(Used::Casting));
@@ -4323,6 +4362,53 @@ mod tests {
         assert!(!f.unit(next).alive());
         assert_eq!(f.pet_of(owner), None);
         assert!(f.restore_pet(owner, "earth_elemental").is_err());
+    }
+
+    #[test]
+    fn aggro_off_drops_a_summon_without_resetting_the_other_players_fight() {
+        let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
+        let r = Rules::load(data).unwrap();
+        let mut f = Fight::new(&r, 7, 0.05);
+        f.set_space(Line);
+        let sheet = r.pet_sheet("earth_elemental", 1).unwrap();
+        let owner = f.add_unit(sheet.clone(), Side::Players, 1.);
+        let pet = f.summon(owner, "earth_elemental").unwrap();
+        let ally = f.add_unit(sheet, Side::Players, 2.);
+        let corvus = r.boss_sheet("apothecary_general_corvus", "normal").unwrap();
+        let mut mist = corvus
+            .abilities
+            .iter()
+            .find(|a| a.id == "blight_mist")
+            .unwrap()
+            .effects
+            .statuses[0]
+            .clone();
+        mist.unresistable = true;
+        let boss = f.add_unit(corvus, Side::Mobs, 0.);
+        for target in [pet, owner, ally] {
+            f.aggro(boss, target);
+        }
+        assert_eq!(f.unit(boss).target(), Some(pet));
+        f.apply_status(boss, owner, &mist);
+        let full = f.unit(owner).hp();
+        f.set_aggro_off(owner, true);
+        assert!(f.unit(boss).engaged());
+        assert_eq!(f.unit(boss).target(), Some(ally));
+        assert_eq!(f.unit(boss).threat_on(owner), 0.);
+        assert_eq!(f.unit(boss).threat_on(pet), 0.);
+        let tick = f.units[owner]
+            .statuses
+            .iter()
+            .find(|s| s.def.id == mist.id)
+            .unwrap()
+            .next_tick;
+        f.t = tick;
+        f.tick_statuses(owner);
+        assert_eq!(f.unit(owner).hp(), full);
+        f.set_aggro_off(owner, false);
+        f.t += tick;
+        f.tick_statuses(owner);
+        assert!(f.unit(owner).hp() < full);
     }
 
     #[test]

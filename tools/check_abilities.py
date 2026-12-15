@@ -61,9 +61,21 @@ def check():
             if key in ids:
                 raise SystemExit(f"{name}::{caller(text, match)} names ability {key!r}. "
                                  "Use effect data or an authored presentation override.")
+    # Only non-combat world damage and explicit GM commands can omit a
+    # source. A field supplies its owner to the same Fight target policy.
+    harm_sites = {
+        ("game/src/host_swim.rs", "breath_tick", "harm"),
+        ("game/src/host_cheat.rs", "cheat", "harm"),
+        ("game/src/host_mechanisms.rs", "hazard_tick", "harm_from"),
+    }
     players = []
     for path in (ROOT / "game/src").rglob("*.rs"):
         text = production(path)
+        for m in re.finditer(r"(?:\.|\bFight::)\s*(harm|harm_from)\s*\(", text):
+            site = (path.relative_to(ROOT).as_posix(), caller(text, m), m[1])
+            if site not in harm_sites:
+                raise SystemExit(f"Unexpected direct harm at {site}. Use ability effects or "
+                                 "register a hazard with its source.")
         for m in re.finditer(r"(?:\.|\bFight::)\s*use_ability\s*\(", text):
             players.append((path.relative_to(ROOT).as_posix(), caller(text, m)))
     if players != [("game/src/host_abilities.rs", "try_use_ability")]:

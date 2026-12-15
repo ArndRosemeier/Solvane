@@ -413,8 +413,28 @@ static PRAYER: std::sync::LazyLock<Prayer> = std::sync::LazyLock::new(|| {
 
 #[derive(Clone, Copy)]
 struct Keepers {
-    mist: bool,
-    prayer: bool,
+    mist: Option<solvane_rules::UnitId>,
+    prayer: Option<solvane_rules::UnitId>,
+}
+
+#[derive(Clone, Copy)]
+struct HazardSource {
+    owner: Option<solvane_rules::UnitId>,
+    cause: &'static str,
+}
+
+impl Keepers {
+    /// Resolve ownership and the log name together. An absent keeper
+    /// silences its field instead of turning it into an unowned hazard.
+    fn source(self, kind: HazardKind) -> Option<HazardSource> {
+        let (owner, cause) = match kind {
+            HazardKind::ThermalFissure => (None, "thermal_fissure"),
+            HazardKind::PyreAsh => (None, "choking_ash"),
+            HazardKind::BlightMist => (Some(self.mist?), "glasshouse_mist"),
+            HazardKind::FalseSanctuary { .. } => (Some(self.prayer?), "false_sanctuary"),
+        };
+        Some(HazardSource { owner, cause })
+    }
 }
 
 const PLAGUE: &str = "matron_plague";
@@ -440,8 +460,11 @@ impl InstalledHazard {
         mut now: f32,
         tick: u64,
         fires: &BTreeMap<String, u64>,
-        live: Keepers,
+        source: Option<HazardSource>,
     ) -> (HazardPhase, u64) {
+        if source.is_none() {
+            return (HazardPhase::Dormant, 0);
+        }
         let z = &self.spec;
         if z.kind == HazardKind::PyreAsh {
             let end = fires.get(&z.id).copied().unwrap_or_default();
@@ -455,11 +478,8 @@ impl InstalledHazard {
         }
         // Shift the warning serial with the flare itself. No per-client clocks.
         let first = match z.kind {
-            HazardKind::BlightMist if live.mist => z.id == Host::GLASSHOUSE_BEDS[0],
-            HazardKind::FalseSanctuary { inner_cm } if live.prayer => inner_cm == 0,
-            HazardKind::BlightMist | HazardKind::FalseSanctuary { .. } => {
-                return (HazardPhase::Dormant, 0);
-            }
+            HazardKind::BlightMist => z.id == Host::GLASSHOUSE_BEDS[0],
+            HazardKind::FalseSanctuary { inner_cm } => inner_cm == 0,
             _ => false,
         };
         if first {
@@ -712,10 +732,10 @@ impl Host {
     }
 
     fn keepers(&self) -> Keepers {
-        let alive = |id: solvane_rules::UnitId| self.fight.unit(id).alive();
+        let alive = |&id: &solvane_rules::UnitId| self.fight.unit(id).alive();
         Keepers {
-            mist: self.mechanisms.mist_keeper.is_some_and(alive),
-            prayer: self.mechanisms.abbot.is_some_and(alive),
+            mist: self.mechanisms.mist_keeper.filter(alive),
+            prayer: self.mechanisms.abbot.filter(alive),
         }
     }
 
@@ -920,8 +940,8 @@ impl Host {
             .flat_map(|s| s.zones.iter())
             .find(|z| z.spec.id == id)
             .map(|z| {
-                z.phase(now, self.tick, self.pyre_deadlines(), self.keepers())
-                    .0
+                let source = self.keepers().source(z.spec.kind);
+                z.phase(now, self.tick, self.pyre_deadlines(), source).0
             })
     }
 
@@ -969,8 +989,9 @@ impl Host {
             }
             for zone in &mut site.zones {
                 evaluated += 1;
+                let source = keepers.source(zone.spec.kind);
                 let (phase, cycle) =
-                    zone.phase(now, self.tick, &self.mechanisms.pyre_deadlines, keepers);
+                    zone.phase(now, self.tick, &self.mechanisms.pyre_deadlines, source);
                 let reaches = |feet| {
                     zone.spec.kind == HazardKind::ThermalFissure
                         || walls
@@ -1009,9 +1030,10 @@ impl Host {
                         zone.damage_accum_s += dt;
                         if zone.damage_accum_s >= HAZARD_DAMAGE_TICK_S {
                             zone.damage_accum_s -= HAZARD_DAMAGE_TICK_S;
+                            let Some(source) = source else { continue };
                             for &(_, unit, feet) in &live {
                                 if zone.spec.contains(feet) && reaches(feet) {
-                                    hits.push((unit, zone.spec.damage_per_tick, zone.spec.kind));
+                                    hits.push((unit, zone.spec.damage_per_tick, source));
                                 }
                             }
                         }
@@ -1028,15 +1050,13 @@ impl Host {
             });
         }
         if !hits.is_empty() {
-            for (unit, dmg, kind) in hits {
-                let cause = match kind {
-                    HazardKind::ThermalFissure => "thermal_fissure",
-                    HazardKind::PyreAsh => "choking_ash",
-                    HazardKind::BlightMist => "blight_mist",
-                    HazardKind::FalseSanctuary { .. } => "false_sanctuary",
-                };
-                self.fight
-                    .harm(unit, dmg, solvane_rules::fight::Cause::Status(cause.into()));
+            for (unit, dmg, source) in hits {
+                self.fight.harm_from(
+                    source.owner,
+                    unit,
+                    dmg,
+                    solvane_rules::fight::Cause::Status(source.cause.into()),
+                );
             }
             self.drain_fight();
         }
@@ -1895,6 +1915,42 @@ mod tests {
     }
 
     #[test]
+    fn boss_fields_respect_aggro_off_per_player_and_tick() {
+        use crate::intent::Cheat;
+        use solvane_rules::fight::{Cause, FightEvent};
+        for (keeper, level, release, cause) in [
+            (&MIST.keeper, 28, MIST.warning_s, "glasshouse_mist"),
+            (
+                &PRAYER.keeper,
+                34,
+                PRAYER.cycle_s * 0.5 - PRAYER.flare_s,
+                "false_sanctuary",
+            ),
+        ] {
+            let mut h = host();
+            h.install_glasshouse([[0.; 3], [6., 0., 0.]]).unwrap();
+            h.install_prayer([0.; 3]).unwrap();
+            let boss = h.spawn_mob(keeper, level, [0., 0., 75.], 0., 0, 0).unwrap();
+            let a = h.join("Ash", [0.; 3], 0.);
+            let b = h.join("Rowan", [0.; 3], 0.);
+            let quiet = h.players[&a].unit;
+            let exposed = h.players[&b].unit;
+            let full = h.fight.unit(quiet).hp();
+            h.apply_intent(a, Intent::Cheat(Cheat::AggroOff(true)));
+            h.hazard_tick(release + 0.01, HAZARD_DAMAGE_TICK_S);
+            assert_eq!(h.fight.unit(quiet).hp(), full);
+            assert!(h.take_events().iter().any(|e| matches!(
+                &e.event,
+                Event::Fight(FightEvent::Hit { user, target, cause: Cause::Status(id), .. })
+                    if *user == boss && *target == exposed && id == cause
+            )));
+            h.apply_intent(a, Intent::Cheat(Cheat::AggroOff(false)));
+            h.hazard_tick(release + 0.51, HAZARD_DAMAGE_TICK_S);
+            assert!(h.fight.unit(quiet).hp() < full);
+        }
+    }
+
+    #[test]
     fn glasshouse_mist_alternates_and_stops_for_every_seat() {
         let beds = [[-2.3, 0., 0.], [3.3, 0., 0.]];
         let [west, east] = Host::GLASSHOUSE_BEDS;
@@ -1997,8 +2053,11 @@ mod tests {
         h.apply_intent(walker, light.clone()); // at the sun, not the taper
         assert_eq!(h.pyre_remaining(PYRE_ID), 0.);
         let hp = h.fight.unit(unit).hp();
+        // Choking ash has no enemy owner. Only God Mode stops it.
+        h.apply_intent(walker, Intent::Cheat(crate::intent::Cheat::AggroOff(true)));
         h.tick();
         assert!(h.fight.unit(unit).hp() < hp);
+        h.apply_intent(walker, Intent::Cheat(crate::intent::Cheat::AggroOff(false)));
         h.put_player(visitor, TAPER, 0.);
         assert_eq!(h.mechanism_hint(visitor), Some("Light the pyre"));
         let mut net = Publisher::new();

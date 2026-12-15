@@ -15,14 +15,6 @@ impl Host {
         let said = match cheat {
             Cheat::AggroOff(on) => {
                 self.fight.set_aggro_off(unit, on);
-                if on {
-                    // Whoever is after the player already lets go.
-                    for m in self.mobs.keys().copied().collect::<Vec<_>>() {
-                        if self.fight.unit(m).target() == Some(unit) {
-                            self.fight.disengage(m);
-                        }
-                    }
-                }
                 format!("Aggro off: {}", on_off(on))
             }
             Cheat::God(on) => {
