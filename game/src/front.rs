@@ -457,7 +457,7 @@ impl Front {
             base_outfit: crate::items_look::ItemLooks::load(root.join("../data/looks/items.json"))
                 .map_err(bad)?
                 .armour
-                .base_outfit,
+                .base_outfit.clone(),
             bases: Base::all(root)?,
             homelands: Homelands::load(root, &PEOPLES)?,
             show: Showroom::default(),

@@ -55,7 +55,7 @@ shaders with looks as data. This file adds what is particular to Solvane.
 | Price a spell and preview readiness | `Combat::cost_at` and `Fight::ability_states` | `teaching_a_spell_early_can_preserve_its_later_mana_cost`, `slot_readiness_matches_scaled_cost_and_only_checks_sight_once` |
 | Strengthen a pet by augments on its summon | `Rules::pet_boon` → `Sheet::pet_boons` → `Fight::summon_sheet`, `refresh_pet_boon` | `pet_augments_hold_while_the_pet_lives` |
 | Restore an owned summon | `Fight::restore_pet` | `pet_save_restores_only_the_current_living_summon` |
-| Checkpoint or close a playable character | `automatic_save` -> Save or Save and Quit | `closing_always_requests_save_and_quit_even_between_checkpoints` |
+| Checkpoint or close a playable character | `automatic_save` → `checkpoint::Snapshot`. Timed saves use `checkpoint::Writer`, explicit writes drain it first. | `closing_always_requests_save_and_quit_even_between_checkpoints`, `autosaves_are_ordered_and_drain_on_exit` |
 | Calculate live and predicted mana recovery | `Recovery::new` | `meditation_breaks_on_activity_and_empty_mana_never_stalls` |
 | Save a visiting character | `Host::character_save` | `guest_keeps_home_and_progress_across_autosave_and_exit` |
 | Recruit a local companion | `Folk::posts` → `companions::Roster` → `Host::mark_companion` | `recruit_posts_fit_the_real_towns_and_leave_room_for_guards`, `roster_round_trip_keeps_originals_and_cancels_exit_on_error` |

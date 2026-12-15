@@ -2,6 +2,13 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.459 (2026-12-15)
+
+- Timed saves now encode the explored map and write files on a background thread. Explicit saves, companion dismissal and leaving the game wait for outstanding writes.
+- Build the visible combat HUD once per frame. Skip verification scans during ordinary play and avoid copying every mob to move it.
+- Prepare sounds with each town and preserve nearby campfires when the town unloads.
+- Share the item catalogue, reuse unchanged outfits and keep only the latest equipment request during a fitting. Prepare companion wardrobes off the main thread and spread simultaneous party arrivals over several frames.
+
 ## 0.458 (2026-12-15)
 
 - Turn off automatic onboarding for all characters from a hint, the field guide or Settings → Interface. Long location names now expand the minimap plaque.
