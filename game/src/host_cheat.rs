@@ -2,9 +2,9 @@
 //! `cheat_ui.rs`). For testing only: nothing here is a game rule.
 
 use super::{Event, Host};
+use solvane_rules::inventory::{ItemOp, Thing};
 use crate::intent::{Cheat, PlayerId};
 use solvane_rules::fight::Cause;
-use solvane_rules::inventory::{ItemOp, Thing};
 
 impl Host {
     pub(super) fn cheat(&mut self, who: PlayerId, cheat: Cheat) {
@@ -69,8 +69,7 @@ impl Host {
                 let hp = self.fight.unit(unit).hp();
                 let unhurt = self.fight.unhurt(unit);
                 self.fight.set_unhurt(unit, false);
-                self.fight
-                    .harm(unit, hp + 1.0, Cause::Status("cheat".into()));
+                self.fight.harm(unit, hp + 1.0, Cause::Status("cheat".into()));
                 self.fight.set_unhurt(unit, unhurt);
                 self.drain_fight();
                 "You died".to_string()

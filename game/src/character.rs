@@ -363,7 +363,11 @@ fn tint_materials(model: &mut AnimatedModel, names: &[String], k: Vec3) -> usize
     })
 }
 
-fn tint_matching(model: &mut AnimatedModel, k: Vec3, mut pred: impl FnMut(&str) -> bool) -> usize {
+fn tint_matching(
+    model: &mut AnimatedModel,
+    k: Vec3,
+    mut pred: impl FnMut(&str) -> bool,
+) -> usize {
     let mut n = 0;
     for m in &mut model.meshes {
         if pred(&m.material) {
@@ -672,8 +676,8 @@ fn glb_png_dimensions(path: &Path) -> Vec<(u32, u32)> {
         None
     }
 
-    let mut f =
-        std::fs::File::open(path).unwrap_or_else(|e| panic!("open {}: {e}", path.display()));
+    let mut f = std::fs::File::open(path)
+        .unwrap_or_else(|e| panic!("open {}: {e}", path.display()));
     let mut hdr = [0u8; 20];
     f.read_exact(&mut hdr).expect("GLB header");
     assert_eq!(&hdr[0..4], b"glTF", "bad GLB: {}", path.display());
@@ -681,9 +685,10 @@ fn glb_png_dimensions(path: &Path) -> Vec<(u32, u32)> {
     let mut jbuf = vec![0u8; json_len];
     f.read_exact(&mut jbuf).expect("GLB JSON chunk");
     let jstr = std::str::from_utf8(&jbuf).expect("GLB JSON utf8");
-    let bvs: Vec<Bv> =
-        serde_json::from_str(extract_array_slice(jstr, "\"bufferViews\"").expect("bufferViews"))
-            .expect("parse bufferViews");
+    let bvs: Vec<Bv> = serde_json::from_str(
+        extract_array_slice(jstr, "\"bufferViews\"").expect("bufferViews"),
+    )
+    .expect("parse bufferViews");
     let images: Vec<Img> = extract_array_slice(jstr, "\"images\"")
         .map(|s| serde_json::from_str(s).expect("parse images"))
         .unwrap_or_default();
@@ -740,11 +745,7 @@ fn beard_catalog_preserves_legacy_beards_and_caps_new_textures_at_512() {
                         h.id
                     );
                     let dims = glb_png_dimensions(&glb);
-                    assert!(
-                        !dims.is_empty(),
-                        "{} has no embedded textures",
-                        glb.display()
-                    );
+                    assert!(!dims.is_empty(), "{} has no embedded textures", glb.display());
                     for (w, h_px) in dims {
                         assert!(
                             w <= 512 && h_px <= 512,
@@ -773,13 +774,6 @@ fn beard_catalog_preserves_legacy_beards_and_caps_new_textures_at_512() {
             "legacy wild beard {legacy} must remain intact"
         );
     }
-    assert_eq!(
-        new_seen.len(),
-        10,
-        "all 10 new beard styles must be registered"
-    );
-    assert_eq!(
-        checked_glbs, 46,
-        "all 46 per-people new beard GLBs must exist"
-    );
+    assert_eq!(new_seen.len(), 10, "all 10 new beard styles must be registered");
+    assert_eq!(checked_glbs, 46, "all 46 per-people new beard GLBs must exist");
 }

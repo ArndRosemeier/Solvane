@@ -30,11 +30,7 @@ impl DeathUi {
         let size = ui.size();
         let rect = Rect::from_center_size(pos2(size.x * 0.5, 250.0), vec2(560.0, 230.0));
         // Not shut by hand: only Release (or a resurrection) ends it.
-        ui.window(
-            Window::titled("death", rect, "You have fallen")
-                .no_close_button()
-                .no_escape(),
-        );
+        ui.window(Window::titled("death", rect, "You have fallen").no_close_button().no_escape());
         let coin = p.kit.gravestone.as_ref().map_or(0, |s| s.coin);
         let stone = if coin > 0 {
             format!(

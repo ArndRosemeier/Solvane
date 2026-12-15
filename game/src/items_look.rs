@@ -217,11 +217,7 @@ mod tests {
                 }
             }
             // Class utilities a player casts sit on the bars too.
-            for u in class
-                .utilities
-                .iter()
-                .filter(|u| crate::host::utility_works(u))
-            {
+            for u in class.utilities.iter().filter(|u| crate::host::utility_works(u)) {
                 let f = looks.ability_icon(&class.id, &u.id);
                 if !game().join(&f).is_file() {
                     missing.push(f);

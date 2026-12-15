@@ -90,8 +90,8 @@ pub fn litter(w: &Warren) -> Vec<Litter> {
                 hit
             };
             let bones = if chamber { 0.07 } else { 0.015 };
-            let bones =
-                bones * (0.3 + 1.4 * (0.5 + noise2(seed ^ 0xb0, x * 0.2, z * 0.2)).clamp(0.0, 1.0));
+            let bones = bones
+                * (0.3 + 1.4 * (0.5 + noise2(seed ^ 0xb0, x * 0.2, z * 0.2)).clamp(0.0, 1.0));
             let kind = if wall > 0.5 && pick(0.1 * patch) {
                 LitterKind::Block
             } else if pick((0.03 + 0.35 * wall) * patch) {

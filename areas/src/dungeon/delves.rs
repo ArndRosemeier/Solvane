@@ -179,7 +179,11 @@ impl DoorwayFrame {
     ) -> Self {
         let (s, c) = yaw_deg.to_radians().sin_cos();
         let place = |lx: f32, ly: f32, lz: f32| -> [f32; 3] {
-            [at[0] + lx * c + lz * s, at[1] + ly, at[2] + lz * c - lx * s]
+            [
+                at[0] + lx * c + lz * s,
+                at[1] + ly,
+                at[2] + lz * c - lx * s,
+            ]
         };
         let half_open = opening_width_m * 0.5;
         let wing = JAMB_WING_M.max(carved_width_m * 0.5 - half_open + 2.5);
@@ -229,7 +233,11 @@ impl DoorwayFrame {
     ) -> Self {
         let (s, c) = yaw_deg.to_radians().sin_cos();
         let place = |lx: f32, ly: f32, lz: f32| -> [f32; 3] {
-            [at[0] + lx * c + lz * s, at[1] + ly, at[2] + lz * c - lx * s]
+            [
+                at[0] + lx * c + lz * s,
+                at[1] + ly,
+                at[2] + lz * c - lx * s,
+            ]
         };
         let half_open = opening_width_m * 0.5;
         let wing = JAMB_WING_M.max(carved_width_m * 0.5 - half_open + 2.5);
@@ -447,14 +455,19 @@ pub enum FixtureKind {
         rail_height_m: Option<f32>,
     },
     /// Shared world-progress key source resting on a shrine altar.
-    KeySource { label: String, key_name: String },
+    KeySource {
+        label: String,
+        key_name: String,
+    },
     /// 1-to-1 progress-bound door unlocked once `key_source_id` is recorded.
     ProgressDoor {
         key_source_id: String,
         key_name: String,
     },
     /// Lever-operated shortcut back to the entrance (`lever` on the +Z inside).
-    BarredReturn { lever: [f32; 3] },
+    BarredReturn {
+        lever: [f32; 3],
+    },
     /// Risk-reward optional cache chest (hazard loop or flooded sump).
     Chest {
         reward_id: String,
@@ -628,12 +641,12 @@ impl Warren {
                 let ground = land.height(x, z);
                 let (warren, _) = build_delve_checked(spec, ground, |qx, qz| land.height(qx, qz))
                     .map_err(|fails| {
-                    let first = fails
-                        .first()
-                        .map(ToString::to_string)
-                        .unwrap_or_else(|| "unknown failure".into());
-                    WarrenError(format!("{}: delve validation failed: {first}", spec.id))
-                })?;
+                        let first = fails
+                            .first()
+                            .map(ToString::to_string)
+                            .unwrap_or_else(|| "unknown failure".into());
+                        WarrenError(format!("{}: delve validation failed: {first}", spec.id))
+                    })?;
                 Ok(warren)
             })
             .collect()
@@ -646,17 +659,13 @@ impl Warren {
         book.sites
             .iter()
             .map(|spec| {
-                let (warren, _) =
-                    build_delve_checked(spec, ground, |_, _| ground).map_err(|fails| {
-                        let first = fails
-                            .first()
-                            .map(ToString::to_string)
-                            .unwrap_or_else(|| "unknown failure".into());
-                        WarrenError(format!(
-                            "{}: flat delve validation failed: {first}",
-                            spec.id
-                        ))
-                    })?;
+                let (warren, _) = build_delve_checked(spec, ground, |_, _| ground).map_err(|fails| {
+                    let first = fails
+                        .first()
+                        .map(ToString::to_string)
+                        .unwrap_or_else(|| "unknown failure".into());
+                    WarrenError(format!("{}: flat delve validation failed: {first}", spec.id))
+                })?;
                 Ok(warren)
             })
             .collect()
@@ -672,9 +681,9 @@ pub fn build_delve_checked(
 ) -> Result<(Warren, Vec<SeedFailure>), Vec<SeedFailure>> {
     let mut rejected = Vec::new();
     for attempt in 0..MAX_ATTEMPTS {
-        let attempt_seed = spec
-            .seed
-            .wrapping_add((attempt as u64).wrapping_mul(0x9e37_79b9_7f4a_7c15));
+        let attempt_seed = spec.seed.wrapping_add(
+            (attempt as u64).wrapping_mul(0x9e37_79b9_7f4a_7c15),
+        );
         let warren = match build_single_attempt(spec, ground, attempt_seed, attempt) {
             Ok(w) => w,
             Err(e) => {
@@ -831,46 +840,11 @@ fn build_cistern(
 
     // 1. Construct the abstract cyclic graph using the shared pattern builders.
     let mut gb = GraphBuilder::new();
-    let r0 = gb.room(
-        "room_0",
-        Beat::Entrance,
-        RoomSize::Medium,
-        0,
-        1,
-        &["entrance", "vestibule"],
-    );
-    let r1 = gb.room(
-        "room_1",
-        Beat::Build,
-        RoomSize::Medium,
-        0,
-        1,
-        &["basin", "sentries"],
-    );
-    let r2 = gb.room(
-        "room_2",
-        Beat::Build,
-        RoomSize::Medium,
-        0,
-        1,
-        &["gallery", "pack"],
-    );
-    let r3 = gb.room(
-        "room_3",
-        Beat::Side,
-        RoomSize::Small,
-        0,
-        1,
-        &["shrine", "key"],
-    );
-    let r4 = gb.room(
-        "room_4",
-        Beat::Climax,
-        RoomSize::Large,
-        0,
-        1,
-        &["goal", "vault", "wonder"],
-    );
+    let r0 = gb.room("room_0", Beat::Entrance, RoomSize::Medium, 0, 1, &["entrance", "vestibule"]);
+    let r1 = gb.room("room_1", Beat::Build, RoomSize::Medium, 0, 1, &["basin", "sentries"]);
+    let r2 = gb.room("room_2", Beat::Build, RoomSize::Medium, 0, 1, &["gallery", "pack"]);
+    let r3 = gb.room("room_3", Beat::Side, RoomSize::Small, 0, 1, &["shrine", "key"]);
+    let r4 = gb.room("room_4", Beat::Climax, RoomSize::Large, 0, 1, &["goal", "vault", "wonder"]);
 
     let l_grate = gb.apply_seen_goal(r0, r4);
     let l_01 = gb.link(r0, r1, LinkKind::Open, &["long-route"]);
@@ -889,47 +863,15 @@ fn build_cistern(
 
     let c0 = world(0.0, GALLERY_DROP_M, 60.0);
     let c4 = world(0.0, GALLERY_DROP_M, 90.0);
-    let c1 = world(
-        side * 30.0 + j(&mut rng, 1.5),
-        GALLERY_DROP_M,
-        60.0 + j(&mut rng, 1.5),
-    );
-    let c2 = world(
-        side * 32.0 + j(&mut rng, 1.5),
-        GALLERY_DROP_M,
-        90.0 + j(&mut rng, 1.2),
-    );
-    let c3 = world(
-        side * 30.0 + j(&mut rng, 1.5),
-        GALLERY_DROP_M,
-        120.0 + j(&mut rng, 1.5),
-    );
+    let c1 = world(side * 30.0 + j(&mut rng, 1.5), GALLERY_DROP_M, 60.0 + j(&mut rng, 1.5));
+    let c2 = world(side * 32.0 + j(&mut rng, 1.5), GALLERY_DROP_M, 90.0 + j(&mut rng, 1.2));
+    let c3 = world(side * 30.0 + j(&mut rng, 1.5), GALLERY_DROP_M, 120.0 + j(&mut rng, 1.5));
 
-    let r0_half = [
-        rng.range([8.2, 8.8]),
-        rng.range([6.2, 6.8]),
-        rng.range([8.2, 8.8]),
-    ];
-    let r1_half = [
-        rng.range([8.0, 9.0]),
-        rng.range([6.2, 7.0]),
-        rng.range([8.0, 9.0]),
-    ];
-    let r2_half = [
-        rng.range([8.2, 9.2]),
-        rng.range([6.4, 7.2]),
-        rng.range([8.2, 9.2]),
-    ];
-    let r3_half = [
-        rng.range([7.6, 8.4]),
-        rng.range([6.0, 6.8]),
-        rng.range([7.6, 8.4]),
-    ];
-    let r4_half = [
-        rng.range([9.4, 10.2]),
-        rng.range([7.4, 8.0]),
-        rng.range([9.4, 10.2]),
-    ];
+    let r0_half = [rng.range([8.2, 8.8]), rng.range([6.2, 6.8]), rng.range([8.2, 8.8])];
+    let r1_half = [rng.range([8.0, 9.0]), rng.range([6.2, 7.0]), rng.range([8.0, 9.0])];
+    let r2_half = [rng.range([8.2, 9.2]), rng.range([6.4, 7.2]), rng.range([8.2, 9.2])];
+    let r3_half = [rng.range([7.6, 8.4]), rng.range([6.0, 6.8]), rng.range([7.6, 8.4])];
+    let r4_half = [rng.range([9.4, 10.2]), rng.range([7.4, 8.0]), rng.range([9.4, 10.2])];
 
     let rooms = vec![
         DelveRoom {
@@ -990,7 +932,11 @@ fn build_cistern(
     let grate_pts = vec![c0, grate_at, c4];
 
     // Locked door passage: straight along v = 90 from room_2 to room_4.
-    let lock_mid = [(c2[0] + c4[0]) * 0.5, floor_y, (c2[2] + c4[2]) * 0.5];
+    let lock_mid = [
+        (c2[0] + c4[0]) * 0.5,
+        floor_y,
+        (c2[2] + c4[2]) * 0.5,
+    ];
     let lock_dx = c4[0] - c2[0];
     let lock_dz = c4[2] - c2[2];
     let lock_yaw = lock_dx.atan2(lock_dz).to_degrees();
@@ -1168,14 +1114,7 @@ fn build_cistern(
 
     // 5. Emit carved `Warren` pieces directly from the same plan.
     let pieces = carved_pieces(&rooms, &passages, &world, GALLERY_DROP_M);
-    let mut warren = carved_warren(
-        spec,
-        attempt_seed,
-        &world,
-        pieces,
-        vec![],
-        "Cyclic mid-level delve",
-    )?;
+    let mut warren = carved_warren(spec, attempt_seed, &world, pieces, vec![], "Cyclic mid-level delve")?;
 
     warren.delve = Some(DelvePlan {
         id: spec.id.clone(),
@@ -1233,54 +1172,12 @@ fn build_basalt_sump(
 
     // 1. Cyclic multi-storey graph.
     let mut gb = GraphBuilder::new();
-    let r0 = gb.room(
-        "room_0",
-        Beat::Entrance,
-        RoomSize::Medium,
-        1,
-        1,
-        &["entrance", "upper"],
-    );
-    let r1 = gb.room(
-        "room_1",
-        Beat::Foreshadow,
-        RoomSize::Small,
-        1,
-        1,
-        &["gallery", "upper"],
-    );
-    let r2 = gb.room(
-        "room_2",
-        Beat::Build,
-        RoomSize::Large,
-        0,
-        2,
-        &["basalt-hall", "sentries"],
-    );
-    let r3 = gb.room(
-        "room_3",
-        Beat::Side,
-        RoomSize::Medium,
-        0,
-        1,
-        &["hazard", "thermal-fissure"],
-    );
-    let r4 = gb.room(
-        "room_4",
-        Beat::Climax,
-        RoomSize::Large,
-        0,
-        1,
-        &["goal", "fire-well", "wonder"],
-    );
-    let r5 = gb.room(
-        "room_5",
-        Beat::Build,
-        RoomSize::Large,
-        0,
-        2,
-        &["stairwell", "pack"],
-    );
+    let r0 = gb.room("room_0", Beat::Entrance, RoomSize::Medium, 1, 1, &["entrance", "upper"]);
+    let r1 = gb.room("room_1", Beat::Foreshadow, RoomSize::Small, 1, 1, &["gallery", "upper"]);
+    let r2 = gb.room("room_2", Beat::Build, RoomSize::Large, 0, 2, &["basalt-hall", "sentries"]);
+    let r3 = gb.room("room_3", Beat::Side, RoomSize::Medium, 0, 1, &["hazard", "thermal-fissure"]);
+    let r4 = gb.room("room_4", Beat::Climax, RoomSize::Large, 0, 1, &["goal", "fire-well", "wonder"]);
+    let r5 = gb.room("room_5", Beat::Build, RoomSize::Large, 0, 2, &["stairwell", "pack"]);
 
     let l_01 = gb.link(r0, r1, LinkKind::Open, &["upper-approach"]);
     let l_gallery = gb.apply_gallery(r1, r2);
@@ -1299,31 +1196,15 @@ fn build_basalt_sump(
     let c0 = world(0.0, UPPER_DROP_M, 60.0);
     let c1 = world(0.0, UPPER_DROP_M, 76.5);
     let c2 = world(0.0, LOWER_DROP_M, 95.0);
-    let c3 = world(
-        side * 34.0 + j(&mut rng, 1.2),
-        LOWER_DROP_M,
-        106.0 + j(&mut rng, 1.2),
-    );
+    let c3 = world(side * 34.0 + j(&mut rng, 1.2), LOWER_DROP_M, 106.0 + j(&mut rng, 1.2));
     let c4 = world(0.0, LOWER_DROP_M, 130.0);
     let c5 = world(-side * 32.0, LOWER_DROP_M, 96.0);
 
-    let r0_half = [
-        rng.range([8.0, 8.6]),
-        rng.range([6.0, 6.5]),
-        rng.range([8.0, 8.5]),
-    ];
+    let r0_half = [rng.range([8.0, 8.6]), rng.range([6.0, 6.5]), rng.range([8.0, 8.5])];
     let r1_half = [10.4, 5.8, 4.4];
     let r2_half = [15.0, rng.range([11.2, 11.8]), 14.2];
-    let r3_half = [
-        rng.range([8.8, 9.4]),
-        rng.range([6.5, 7.0]),
-        rng.range([8.8, 9.4]),
-    ];
-    let r4_half = [
-        rng.range([10.0, 10.6]),
-        rng.range([7.4, 8.0]),
-        rng.range([10.0, 10.6]),
-    ];
+    let r3_half = [rng.range([8.8, 9.4]), rng.range([6.5, 7.0]), rng.range([8.8, 9.4])];
+    let r4_half = [rng.range([10.0, 10.6]), rng.range([7.4, 8.0]), rng.range([10.0, 10.6])];
     let r5_half = [10.2, rng.range([11.2, 11.7]), 11.2];
 
     let rooms = vec![
@@ -1542,8 +1423,16 @@ fn build_basalt_sump(
     let to_r2_dz = c2[2] - c3[2];
     let to_r2_len = to_r2_dx.hypot(to_r2_dz).max(1.0);
     let (ex_dir_x, ex_dir_z) = (to_r2_dx / to_r2_len, to_r2_dz / to_r2_len);
-    let escape_at = [c3[0] + ex_dir_x * 3.3, y_lower, c3[2] + ex_dir_z * 3.3];
-    let chest_at = [c3[0] - ex_dir_x * 4.8, y_lower, c3[2] - ex_dir_z * 4.8];
+    let escape_at = [
+        c3[0] + ex_dir_x * 3.3,
+        y_lower,
+        c3[2] + ex_dir_z * 3.3,
+    ];
+    let chest_at = [
+        c3[0] - ex_dir_x * 4.8,
+        y_lower,
+        c3[2] - ex_dir_z * 4.8,
+    ];
     let chest_yaw = ex_dir_x.atan2(ex_dir_z).to_degrees().rem_euclid(360.0);
 
     let hazards = vec![HazardZone {
@@ -1629,14 +1518,7 @@ fn build_basalt_sump(
 
     // 7. Emit carved `Warren` pieces from the same plan.
     let pieces = carved_pieces(&rooms, &passages, &world, UPPER_DROP_M);
-    let mut warren = carved_warren(
-        spec,
-        attempt_seed,
-        &world,
-        pieces,
-        vec![],
-        "Cyclic multi-storey delve",
-    )?;
+    let mut warren = carved_warren(spec, attempt_seed, &world, pieces, vec![], "Cyclic multi-storey delve")?;
 
     // 8. Snap full-width `Architecture::stair` flight in r5 flush to actual
     // carved `floor_below` at both landings (within ±0.02 m).
@@ -1726,62 +1608,13 @@ fn build_reliquary(
 
     // 1. Cyclic 7-room multi-storey graph.
     let mut gb = GraphBuilder::new();
-    let r0 = gb.room(
-        "room_0",
-        Beat::Entrance,
-        RoomSize::Medium,
-        1,
-        1,
-        &["entrance", "narthex"],
-    );
-    let r1 = gb.room(
-        "room_1",
-        Beat::Foreshadow,
-        RoomSize::Small,
-        1,
-        1,
-        &["gallery", "upper"],
-    );
-    let r2 = gb.room(
-        "room_2",
-        Beat::Build,
-        RoomSize::Large,
-        0,
-        2,
-        &["nave", "sentries"],
-    );
-    let r3 = gb.room(
-        "room_3",
-        Beat::Side,
-        RoomSize::Small,
-        1,
-        1,
-        &["chancel", "key"],
-    );
-    let r4 = gb.room(
-        "room_4",
-        Beat::Build,
-        RoomSize::Medium,
-        0,
-        1,
-        &["transept", "pack"],
-    );
-    let r5 = gb.room(
-        "room_5",
-        Beat::Side,
-        RoomSize::Medium,
-        0,
-        1,
-        &["hazard", "flooded-sump"],
-    );
-    let r6 = gb.room(
-        "room_6",
-        Beat::Climax,
-        RoomSize::Large,
-        0,
-        1,
-        &["goal", "astrolabe", "wonder"],
-    );
+    let r0 = gb.room("room_0", Beat::Entrance, RoomSize::Medium, 1, 1, &["entrance", "narthex"]);
+    let r1 = gb.room("room_1", Beat::Foreshadow, RoomSize::Small, 1, 1, &["gallery", "upper"]);
+    let r2 = gb.room("room_2", Beat::Build, RoomSize::Large, 0, 2, &["nave", "sentries"]);
+    let r3 = gb.room("room_3", Beat::Side, RoomSize::Small, 1, 1, &["chancel", "key"]);
+    let r4 = gb.room("room_4", Beat::Build, RoomSize::Medium, 0, 1, &["transept", "pack"]);
+    let r5 = gb.room("room_5", Beat::Side, RoomSize::Medium, 0, 1, &["hazard", "flooded-sump"]);
+    let r6 = gb.room("room_6", Beat::Climax, RoomSize::Large, 0, 1, &["goal", "astrolabe", "wonder"]);
 
     let l_seen_key = gb.apply_seen_key(r0, r3);
     let l_01 = gb.link(r0, r1, LinkKind::Open, &["upper-approach"]);
@@ -1802,37 +1635,17 @@ fn build_reliquary(
     let c1 = world(0.0, UPPER_DROP_M, 76.5);
     let c2 = world(0.0, LOWER_DROP_M, 95.0);
     let c3 = world(side * 28.0, UPPER_DROP_M, 60.0);
-    let c4 = world(
-        side * 30.0 + j(&mut rng, 1.0),
-        LOWER_DROP_M,
-        95.0 + j(&mut rng, 1.0),
-    );
+    let c4 = world(side * 30.0 + j(&mut rng, 1.0), LOWER_DROP_M, 95.0 + j(&mut rng, 1.0));
     let c5 = world(side * 30.0, SUMP_DROP_M, 126.0);
     let c6 = world(0.0, LOWER_DROP_M, 130.0);
 
-    let r0_half = [
-        rng.range([8.2, 8.6]),
-        rng.range([6.2, 6.6]),
-        rng.range([8.0, 8.5]),
-    ];
+    let r0_half = [rng.range([8.2, 8.6]), rng.range([6.2, 6.6]), rng.range([8.0, 8.5])];
     let r1_half = [10.4, 5.8, 4.4];
     let r2_half = [15.0, rng.range([11.4, 12.0]), 14.2];
-    let r3_half = [
-        rng.range([7.6, 8.2]),
-        rng.range([6.0, 6.5]),
-        rng.range([7.6, 8.2]),
-    ];
-    let r4_half = [
-        rng.range([8.4, 9.0]),
-        rng.range([6.6, 7.1]),
-        rng.range([8.4, 9.0]),
-    ];
+    let r3_half = [rng.range([7.6, 8.2]), rng.range([6.0, 6.5]), rng.range([7.6, 8.2])];
+    let r4_half = [rng.range([8.4, 9.0]), rng.range([6.6, 7.1]), rng.range([8.4, 9.0])];
     let r5_half = [8.8, 7.4, 8.8];
-    let r6_half = [
-        rng.range([10.0, 10.6]),
-        rng.range([7.6, 8.1]),
-        rng.range([10.0, 10.6]),
-    ];
+    let r6_half = [rng.range([10.0, 10.6]), rng.range([7.6, 8.1]), rng.range([10.0, 10.6])];
 
     let rooms = vec![
         DelveRoom {
@@ -1906,10 +1719,7 @@ fn build_reliquary(
 
     // `seen-key` grate straight from r0 to r3 along v = 60.
     let grate_at = world(side * 14.0, UPPER_DROP_M, 60.0);
-    let grate_yaw = (c3[0] - c0[0])
-        .atan2(c3[2] - c0[2])
-        .to_degrees()
-        .rem_euclid(360.0);
+    let grate_yaw = (c3[0] - c0[0]).atan2(c3[2] - c0[2]).to_degrees().rem_euclid(360.0);
     let grate_pts = vec![c0, grate_at, c3];
 
     // Gallery overlook window along u = 0 from r1 across solid rim (v=79.0) into r2's upper air.
@@ -2191,14 +2001,7 @@ fn build_reliquary(
         level: sump_water_level,
     }];
 
-    let mut warren = carved_warren(
-        spec,
-        attempt_seed,
-        &world,
-        pieces,
-        pools,
-        "Cyclic multi-storey delve",
-    )?;
+    let mut warren = carved_warren(spec, attempt_seed, &world, pieces, pools, "Cyclic multi-storey delve")?;
 
     // 6. Double-flight `Architecture::stair` along u_st ascending `-v` from r2
     // lower nave up to r1 upper gallery, joined by a solid stone mid-landing.
@@ -2307,20 +2110,12 @@ mod tests {
         for w in Warren::delves_flat(&path, 55.0).unwrap() {
             let spots = w.light_spots();
             let torches = spots.iter().filter(|s| s.kind == LightKind::Torch);
-            assert!(
-                torches.clone().next().is_some(),
-                "{} lost all its torches",
-                w.id()
-            );
+            assert!(torches.clone().next().is_some(), "{} lost all its torches", w.id());
             for s in torches {
                 let foot = s.foot();
                 let rock = w.dry_floor_below(s.at, 4.0).expect("torch above a void");
                 assert!((rock - foot[1]).abs() < 0.002, "{}: {s:?}", w.id());
-                assert!(
-                    (s.at[1] - rock - TORCH_HIGH_M).abs() <= 0.651,
-                    "{}: {s:?}",
-                    w.id()
-                );
+                assert!((s.at[1] - rock - TORCH_HIGH_M).abs() <= 0.651, "{}: {s:?}", w.id());
             }
         }
     }
@@ -2347,14 +2142,8 @@ mod tests {
             assert_eq!(a[i].bounds(), b[i].bounds());
             let pa = a[i].delve().expect("delve plan");
             let pb = b[i].delve().expect("delve plan");
-            assert_eq!(
-                pa, pb,
-                "{id}: same seed must produce bit-identical DelvePlan"
-            );
-            assert_eq!(
-                pa.attempt, 0,
-                "{id}: authored seed should pass on attempt 0"
-            );
+            assert_eq!(pa, pb, "{id}: same seed must produce bit-identical DelvePlan");
+            assert_eq!(pa.attempt, 0, "{id}: authored seed should pass on attempt 0");
             assert!(
                 validate_graph(&pa.graph, &pa.id, pa.seed, pa.attempt).is_empty(),
                 "{id}: Stage 1 failed"
@@ -2481,18 +2270,11 @@ mod tests {
         let pool = &w.file().pools[0];
         let sump = &plan.sumps[0];
         let water_depth = pool.level - sump.center[1];
-        assert!(
-            water_depth >= 1.4,
-            "expected swimmable sump depth, got {water_depth:.2} m"
-        );
+        assert!(water_depth >= 1.4, "expected swimmable sump depth, got {water_depth:.2} m");
         // Dry swim-out ramp exits onto dry carved floor well within 12 s (breath_s = 30 s).
         assert!(w
             .dry_floor_below(
-                [
-                    sump.escape_at[0],
-                    sump.escape_at[1] + 1.6,
-                    sump.escape_at[2]
-                ],
+                [sump.escape_at[0], sump.escape_at[1] + 1.6, sump.escape_at[2]],
                 3.5
             )
             .is_some());

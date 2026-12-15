@@ -714,14 +714,10 @@ pub fn log_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, Tone)>
             }
             // Scrolls bought ahead are scribed from the bags; the rest wait
             // at the hall master.
-            let (bags, hall): (Vec<&String>, Vec<&String>) = to_train
-                .iter()
-                .partition(|id| carries_scroll(host, who, id));
+            let (bags, hall): (Vec<&String>, Vec<&String>) =
+                to_train.iter().partition(|id| carries_scroll(host, who, id));
             let names = |ids: &[&String]| -> String {
-                let n: Vec<String> = ids
-                    .iter()
-                    .map(|id| class_ability(host, who, id).0)
-                    .collect();
+                let n: Vec<String> = ids.iter().map(|id| class_ability(host, who, id).0).collect();
                 n.join(", ")
             };
             if !hall.is_empty() {
@@ -799,9 +795,7 @@ pub fn log_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, Tone)>
             return Some((format!("{name} raises you from death"), Tone::Reward));
         }
         Event::Called { who: w, by } if *w == who => {
-            let name = host
-                .player(*by)
-                .map_or("Someone".into(), |p| p.name.clone());
+            let name = host.player(*by).map_or("Someone".into(), |p| p.name.clone());
             return Some((format!("{name} calls you to their side"), Tone::Reward));
         }
         Event::Called { who: w, by } if *by == who => {
@@ -809,19 +803,11 @@ pub fn log_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, Tone)>
             return Some((format!("You call {name} to your side"), Tone::Reward));
         }
         Event::Conjured { who: w, by, item } if *w == who && *by == who => {
-            return Some((
-                format!("You conjure a {item}. It fades when you leave the world"),
-                Tone::Reward,
-            ));
+            return Some((format!("You conjure a {item}. It fades when you leave the world"), Tone::Reward));
         }
         Event::Conjured { who: w, by, item } if *w == who => {
-            let name = host
-                .player(*by)
-                .map_or("Someone".into(), |p| p.name.clone());
-            return Some((
-                format!("{name} conjures you a {item}. It fades when you leave the world"),
-                Tone::Reward,
-            ));
+            let name = host.player(*by).map_or("Someone".into(), |p| p.name.clone());
+            return Some((format!("{name} conjures you a {item}. It fades when you leave the world"), Tone::Reward));
         }
         Event::Conjured { who: w, by, item } if *by == who => {
             let name = host.player(*w).map_or("them".into(), |p| p.name.clone());
@@ -840,38 +826,24 @@ pub fn log_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, Tone)>
             return Some(("You step home to your bind point".into(), Tone::Reward));
         }
         Event::SentHome { who: w, by } if *w == who => {
-            let name = host
-                .player(*by)
-                .map_or("Someone".into(), |p| p.name.clone());
-            return Some((
-                format!("{name} sends you home to your bind point"),
-                Tone::Reward,
-            ));
+            let name = host.player(*by).map_or("Someone".into(), |p| p.name.clone());
+            return Some((format!("{name} sends you home to your bind point"), Tone::Reward));
         }
         Event::SentHome { who: w, by } if *by == who => {
             let name = host.player(*w).map_or("them".into(), |p| p.name.clone());
             return Some((format!("You send {name} home"), Tone::Reward));
         }
         Event::RemainsSummoned { who: w, by, .. } if *w == who && *by != who => {
-            let name = host
-                .player(*by)
-                .map_or("Someone".into(), |p| p.name.clone());
-            return Some((
-                format!("{name} brings your gravestone to them"),
-                Tone::Reward,
-            ));
+            let name = host.player(*by).map_or("Someone".into(), |p| p.name.clone());
+            return Some((format!("{name} brings your gravestone to them"), Tone::Reward));
         }
         Event::RemainsSummoned { who: w, by, .. } if *by == who => {
             let whose = if *w == who {
                 "your".into()
             } else {
-                host.player(*w)
-                    .map_or("their".into(), |p| format!("{}'s", p.name))
+                host.player(*w).map_or("their".into(), |p| format!("{}'s", p.name))
             };
-            return Some((
-                format!("You bring {whose} gravestone to your feet"),
-                Tone::Reward,
-            ));
+            return Some((format!("You bring {whose} gravestone to your feet"), Tone::Reward));
         }
         Event::LockPicked { who: w } if *w == who => {
             return Some(("You pick the lock".into(), Tone::Reward));
@@ -1230,9 +1202,7 @@ mod tests {
         }
         let mut h = Host::new(rules(), OpenGround, "Downs", vec![]);
         let me = h.join("Ash", [0.; 3], 0.);
-        let u = h
-            .spawn_mob("redjaw_scout", 9, [0., 0., 4.], 0., 0, 0)
-            .unwrap();
+        let u = h.spawn_mob("redjaw_scout", 9, [0., 0., 4.], 0., 0, 0).unwrap();
         h.apply_intent(me, crate::intent::Intent::Target(Some(u as u32)));
         for level in [8, 9, 10, 12, 16] {
             h.player_mut_for_test(me).kit.level = level;
@@ -1320,19 +1290,9 @@ mod tests {
             ("monk", Resource::Ki),
             ("warrior", Resource::Endurance),
         ] {
-            let seat = h
-                .join_as(
-                    class,
-                    crate::host::Kit::new(class, "human", 1),
-                    [2., 0., 0.],
-                    0.,
-                )
-                .unwrap();
+            let seat = h.join_as(class, crate::host::Kit::new(class, "human", 1), [2., 0., 0.], 0.).unwrap();
             let group = party(&h, me);
-            let mate = group
-                .iter()
-                .find(|m| m.unit == h.player(seat).unwrap().unit)
-                .unwrap();
+            let mate = group.iter().find(|m| m.unit == h.player(seat).unwrap().unit).unwrap();
             let own = combat(&h, seat).unwrap();
             let pool = mate.power.unwrap();
             assert_eq!(mate.hp, own.hp);

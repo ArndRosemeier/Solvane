@@ -2249,11 +2249,16 @@ impl Sounds {
     fn update_emitters(&mut self, world: &mut World, ear: Vec3, hour: f32) -> EngineResult<()> {
         for i in 0..self.emitters.len() {
             let (kind, at) = (&self.emitters[i].kind, self.emitters[i].at);
-            let def = self.book.ambience.emitters.get(kind).ok_or_else(|| {
-                EngineError::InvalidValue(format!(
-                    "sounds: unknown emitter `{kind}` (data/sounds.json)"
-                ))
-            })?;
+            let def = self
+                .book
+                .ambience
+                .emitters
+                .get(kind)
+                .ok_or_else(|| {
+                    EngineError::InvalidValue(format!(
+                        "sounds: unknown emitter `{kind}` (data/sounds.json)"
+                    ))
+                })?;
             let d = at.distance(ear);
             let on = d < def.hear_m && def.hours.is_none_or(|h| in_hours(hour, h));
             if !on {

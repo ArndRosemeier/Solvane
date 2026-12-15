@@ -78,9 +78,7 @@ const SHELVES: [&str; 3] = ["Items", "Mobs", "Abilities"];
 /// Library rows on one page.
 const LIB_ROWS: usize = 19;
 const LOGS: [&str; 4] = ["Game log", "Messages", "hitch.log", "Frame and memory"];
-const WEATHERS: [&str; 7] = [
-    "Regions", "Clear", "Overcast", "Rain", "Squall", "Storm", "Star-ash",
-];
+const WEATHERS: [&str; 7] = ["Regions", "Clear", "Overcast", "Rain", "Squall", "Storm", "Star-ash"];
 /// Log lines on one page.
 const ROWS: usize = 22;
 
@@ -338,13 +336,7 @@ impl CheatUi {
                 if b("kill", 6.0, &kill, ButtonKind::Danger, v.target.is_some()) {
                     pick = Some(CheatPick::Cheat(Cheat::KillTarget));
                 }
-                if b(
-                    "die",
-                    7.0,
-                    "Die (try death and the gravestone)",
-                    ButtonKind::Danger,
-                    true,
-                ) {
+                if b("die", 7.0, "Die (try death and the gravestone)", ButtonKind::Danger, true) {
                     pick = Some(CheatPick::Cheat(Cheat::Die));
                 }
                 // Level.

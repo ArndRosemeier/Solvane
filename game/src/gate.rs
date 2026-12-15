@@ -720,10 +720,7 @@ mod tests {
             let inside = engine::settlement::geom2::point_in_poly(&wall.ring, point.0, point.1);
             assert!(above >= 3.5, "{centre:?} only {above:.1}m above soil");
             assert!(!inside && dist > 4., "{centre:?} overlaps the palisade");
-            assert_eq!(
-                land.towns.restore_floor([at.x, at.y + centre.y, at.z]),
-                at.y + centre.y
-            );
+            assert_eq!(land.towns.restore_floor([at.x, at.y + centre.y, at.z]), at.y + centre.y);
         }
         let p = grove.at(0., 12.05);
         let deck = land.towns.restore_floor([p.x, p.y + 4., p.z]);

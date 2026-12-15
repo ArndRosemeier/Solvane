@@ -1105,3 +1105,4 @@ pub fn look_at_targets(
     }
     looking
 }
+

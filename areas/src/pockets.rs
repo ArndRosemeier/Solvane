@@ -1356,10 +1356,7 @@ mod tests {
 
     #[test]
     fn updraft_monoliths_perches_are_elevated_above_ground() {
-        let pk = synthetic_pocket(
-            PocketKind::UpdraftMonoliths,
-            PocketTerrain::Pad { blend: 1.0 },
-        );
+        let pk = synthetic_pocket(PocketKind::UpdraftMonoliths, PocketTerrain::Pad { blend: 1.0 });
         let h = |_: f32, _: f32| 12.0f32;
         let perches = pk.perches(&h);
         assert_eq!(perches.len(), 8);

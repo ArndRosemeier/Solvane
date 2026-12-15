@@ -18,9 +18,9 @@ use crate::items_look::ItemLooks;
 use engine::egui::{pos2, vec2, Align2, Color32, Pos2, Rect};
 use engine::prelude::*;
 use engine::ui_skin::{ButtonKind, Window};
+use solvane_rules::Rules;
 use solvane_rules::inventory::{ItemId, ItemOp, Loc, PAPERDOLL};
 use solvane_rules::items::Slot;
-use solvane_rules::Rules;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
@@ -78,11 +78,7 @@ pub struct InventoryUi {
 }
 
 impl InventoryUi {
-    pub fn new(
-        ui_dir: &Path,
-        looks: Option<ItemLooks>,
-        rules: &'static Rules,
-    ) -> EngineResult<Self> {
+    pub fn new(ui_dir: &Path, looks: Option<ItemLooks>, rules: &'static Rules) -> EngineResult<Self> {
         Ok(InventoryUi {
             skin: UiSkin::load(ui_dir.join("skin.json"))?,
             dir: ui_dir.to_path_buf(),
@@ -297,16 +293,7 @@ impl InventoryUi {
                 vec2(cell, cell),
             );
             carry_cell(
-                &ui,
-                v,
-                *n,
-                rect,
-                &cell_icons,
-                dragged,
-                &mut clicked,
-                &mut drop,
-                &mut tip,
-                -300.0,
+                &ui, v, *n, rect, &cell_icons, dragged, &mut clicked, &mut drop, &mut tip, -300.0,
             );
         }
 
@@ -314,8 +301,10 @@ impl InventoryUi {
         ui.label(pos2(x0, bags_y - 26.0), Align2::LEFT_TOP, "Bags", "quiet");
         self.bags_open.resize(v.bags.len(), false);
         for (b, bag) in v.bags.iter().enumerate() {
-            let rect =
-                Rect::from_min_size(pos2(x0 + b as f32 * (cell + gap), bags_y), vec2(cell, cell));
+            let rect = Rect::from_min_size(
+                pos2(x0 + b as f32 * (cell + gap), bags_y),
+                vec2(cell, cell),
+            );
             let c = bag.card.as_ref();
             if c.is_none() {
                 self.bags_open[b] = false;
@@ -338,19 +327,10 @@ impl InventoryUi {
                     rect.right_bottom() + vec2(-6.0, -2.0),
                     Align2::RIGHT_BOTTOM,
                     &format!("{}/{}", bag.used, bag.cells.len()),
-                    if bag.used == bag.cells.len() {
-                        "bad"
-                    } else {
-                        "quiet"
-                    },
+                    if bag.used == bag.cells.len() { "bad" } else { "quiet" },
                 );
                 if self.bags_open[b] {
-                    ui.label(
-                        rect.left_top() + vec2(6.0, 2.0),
-                        Align2::LEFT_TOP,
-                        "●",
-                        "good",
-                    );
+                    ui.label(rect.left_top() + vec2(6.0, 2.0), Align2::LEFT_TOP, "●", "good");
                 }
             }
             if let Some(from) = hit.dropped_from {
@@ -407,9 +387,8 @@ impl InventoryUi {
                 Align2::LEFT_TOP,
                 &c.name,
                 "body",
-                c.rarity.map_or(Color32::from_rgb(0xD8, 0xD4, 0xCC), |r| {
-                    rgb32(rarity_rgb(r))
-                }),
+                c.rarity
+                    .map_or(Color32::from_rgb(0xD8, 0xD4, 0xCC), |r| rgb32(rarity_rgb(r))),
             );
             for (k, n) in bag.cells.clone().enumerate() {
                 let rect = Rect::from_min_size(
@@ -420,22 +399,9 @@ impl InventoryUi {
                         ),
                     vec2(bcell, bcell),
                 );
-                let side = if r.min.x > 320.0 {
-                    -300.0
-                } else {
-                    bcell + 10.0
-                };
+                let side = if r.min.x > 320.0 { -300.0 } else { bcell + 10.0 };
                 carry_cell(
-                    &ui,
-                    v,
-                    n,
-                    rect,
-                    &cell_icons,
-                    dragged,
-                    &mut clicked,
-                    &mut drop,
-                    &mut tip,
-                    side,
+                    &ui, v, n, rect, &cell_icons, dragged, &mut clicked, &mut drop, &mut tip, side,
                 );
             }
         }
@@ -513,11 +479,7 @@ impl InventoryUi {
         // A click on the window is not a click on the world behind it;
         // Escape or its close button shut it.
         if ui
-            .window(Window::glass(
-                ("loot", l.corpse),
-                panel,
-                [6.0, 30.0, 6.0, 6.0],
-            ))
+            .window(Window::glass(("loot", l.corpse), panel, [6.0, 30.0, 6.0, 6.0]))
             .closed
         {
             self.loot_closed = true;
@@ -557,11 +519,7 @@ impl InventoryUi {
             } else {
                 None
             };
-            let name_y = if note.is_some() {
-                top + 18.0
-            } else {
-                top + 27.0
-            };
+            let name_y = if note.is_some() { top + 18.0 } else { top + 27.0 };
             ui.label_colored(
                 pos2(x + 86.0, name_y),
                 Align2::LEFT_CENTER,
@@ -708,12 +666,7 @@ impl CarryClicks {
 /// The same upgrade marker in a bag, a loot window and a vendor row.
 pub(crate) fn upgrade_mark(ui: &SkinUi, rect: Rect, card: &Card) {
     if card.upgrade {
-        ui.label(
-            rect.left_top() + vec2(6.0, 2.0),
-            Align2::LEFT_TOP,
-            "▲",
-            "good",
-        );
+        ui.label(rect.left_top() + vec2(6.0, 2.0), Align2::LEFT_TOP, "▲", "good");
     }
 }
 

@@ -656,10 +656,7 @@ mod tests {
         base.augments.insert(ability.into(), vec![bond.into()]);
         let mut grant = |grade, count| {
             let thing = Thing::Goods(r.graded_rune(bond, base.level, grade).unwrap());
-            let taken = base
-                .inventory
-                .apply(r, ItemOp::Take { thing, count })
-                .unwrap();
+            let taken = base.inventory.apply(r, ItemOp::Take { thing, count }).unwrap();
             base.inventory.find(taken.added.unwrap()).unwrap()
         };
         let rare = grant(Rare, 2);

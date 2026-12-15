@@ -773,7 +773,12 @@ pub fn spawn(
     }
     for (i, p) in patrols.iter().enumerate() {
         if let Some(p) = p {
-            host.start_patrol(first + i, p, &floor, |m| life_look(looks, m))?;
+            host.start_patrol(
+                first + i,
+                p,
+                &floor,
+                |m| life_look(looks, m),
+            )?;
         }
     }
     // The world plan's camps sleep until a player comes near.

@@ -62,11 +62,7 @@ impl CompanionUi {
 
     /// The frame's button: open this companion's panel, or close it again.
     pub fn toggle(&mut self, unit: UnitId) {
-        self.open = if self.open == Some(unit) {
-            None
-        } else {
-            Some(unit)
-        };
+        self.open = if self.open == Some(unit) { None } else { Some(unit) };
     }
 
     pub fn close(&mut self) {
@@ -75,37 +71,18 @@ impl CompanionUi {
 
     /// Draws the open panel for `card` (the companion in party frame `row`).
     /// Draw it after the HUD: drawing order is input order.
-    pub fn draw(
-        &mut self,
-        ui: &SkinUi<'_>,
-        row: usize,
-        card: &CompanionCard,
-    ) -> Option<CompanionPick> {
+    pub fn draw(&mut self, ui: &SkinUi<'_>, row: usize, card: &CompanionCard) -> Option<CompanionPick> {
         if self.open != Some(card.unit) {
             return None;
         }
         let rect = bounds(ui.size(), row);
-        let w = ui.window(Window::glass(
-            ("companion-orders", card.unit),
-            rect,
-            [12.; 4],
-        ));
+        let w = ui.window(Window::glass(("companion-orders", card.unit), rect, [12.; 4]));
         if w.closed {
             self.open = None;
             return None;
         }
-        ui.label(
-            rect.min + vec2(16., 22.),
-            Align2::LEFT_CENTER,
-            card.name,
-            "name",
-        );
-        ui.label(
-            rect.min + vec2(16., 42.),
-            Align2::LEFT_CENTER,
-            card.subtitle,
-            "small",
-        );
+        ui.label(rect.min + vec2(16., 22.), Align2::LEFT_CENTER, card.name, "name");
+        ui.label(rect.min + vec2(16., 42.), Align2::LEFT_CENTER, card.subtitle, "small");
         let mut pick = None;
         let mut tip: Option<(&str, &str)> = None;
         for (i, order) in Order::ALL.into_iter().enumerate() {
@@ -155,12 +132,7 @@ impl CompanionUi {
             ui.tooltip(
                 ("companion-tip", title),
                 p + vec2(14., 20.),
-                &Tooltip {
-                    title,
-                    title_color: None,
-                    lines: &[(text, "tip")],
-                    width: 250.,
-                },
+                &Tooltip { title, title_color: None, lines: &[(text, "tip")], width: 250. },
             );
         }
         if pick.is_some() {

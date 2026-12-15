@@ -30,11 +30,7 @@ fn rocks(kind: LitterKind) -> &'static [(RockShape, u32)] {
             (RockShape::Slab, 22),
             (RockShape::Boulder, 23),
         ],
-        LitterKind::Block => &[
-            (RockShape::Block, 31),
-            (RockShape::Block, 32),
-            (RockShape::Slab, 33),
-        ],
+        LitterKind::Block => &[(RockShape::Block, 31), (RockShape::Block, 32), (RockShape::Slab, 33)],
         LitterKind::Bone | LitterKind::Skull => &[],
     }
 }

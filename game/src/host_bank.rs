@@ -46,12 +46,7 @@ impl Host {
         let book = self.quests()?;
         (book.file.people.iter())
             .filter(|n| n.serves.as_deref() == Some("banker"))
-            .filter_map(|n| {
-                Some((
-                    super::interaction_distance(p.feet, self.quest_person(&n.id)?),
-                    n,
-                ))
-            })
+            .filter_map(|n| Some((super::interaction_distance(p.feet, self.quest_person(&n.id)?), n)))
             .filter(|(d, _)| *d <= TRADE_M)
             .min_by(|a, b| a.0.total_cmp(&b.0))
             .map(|(_, n)| n.id.clone())

@@ -646,9 +646,7 @@ mod tests {
             for x in 0..exposed {
                 h.join("Guest", [-(x as f32), 0., 6.], 0.);
             }
-            let boss = h
-                .spawn_mob("baron_aldric_vane", 26, [0.; 3], 0., 0, 0)
-                .unwrap();
+            let boss = h.spawn_mob("baron_aldric_vane", 26, [0.; 3], 0., 0, 0).unwrap();
             h.fight.enable_events();
             h.fight.set_controlled(boss, true);
             h.fight.revive(boss, 0.5);
@@ -670,16 +668,8 @@ mod tests {
             let mut buffs = 0;
             for event in h.fight.take_events() {
                 match event {
-                    FightEvent::Hit {
-                        target,
-                        cause: Cause::Ability(id),
-                        ..
-                    }
-                    | FightEvent::Missed {
-                        target,
-                        cause: Cause::Ability(id),
-                        ..
-                    } if id == flare => {
+                    FightEvent::Hit { target, cause: Cause::Ability(id), .. }
+                    | FightEvent::Missed { target, cause: Cause::Ability(id), .. } if id == flare => {
                         assert_ne!(target, mark);
                         rolls += 1;
                     }
@@ -856,16 +846,10 @@ mod tests {
             assert!(crate::item_view::loot(&h, far, body).is_none());
             h.loot(friend, body, None);
             if id == "deep_web" {
-                assert!(h.corpses().any(|(u, c)| u == body
-                    && c.owner == hero
+                assert!(h.corpses().any(|(u, c)| u == body && c.owner == hero
                     && c.things.iter().any(|(t, _)| t.gear().is_some())));
-            } else if h.corpses().any(|(u, c)| {
-                u == body
-                    && c.owner == hero
-                    && c.things
-                        .iter()
-                        .any(|(t, _)| matches!(t, Thing::Goods(g) if g.name == "Spider Silk"))
-            }) {
+            } else if h.corpses().any(|(u, c)| u == body && c.owner == hero &&
+                c.things.iter().any(|(t, _)| matches!(t, Thing::Goods(g) if g.name == "Spider Silk"))) {
                 silk += 1;
             }
             if crate::item_view::loot(&h, hero, body).is_some() {
@@ -914,10 +898,7 @@ mod tests {
         assert!(sword(&h, away, u).is_none());
         assert!(h.inventory(guest).unwrap().coin() > save.inventory.coin());
         let (_, pile) = h.corpses().find(|(_, c)| c.owner == guest).unwrap();
-        assert!(pile
-            .things
-            .iter()
-            .any(|(t, _)| t.gear().is_some_and(|g| g.seeded.is_none())));
+        assert!(pile.things.iter().any(|(t, _)| t.gear().is_some_and(|g| g.seeded.is_none())));
         // Someone who missed credit cannot take a pile by stepping closer.
         stand(&mut h, away, [0.0; 3]);
         h.loot(away, u, None);
@@ -1282,10 +1263,7 @@ mod tests {
         let mut receipt = 0;
         for e in h.take_events() {
             click.on_event(&e, me);
-            if let Event::Looted {
-                who, corpse, coin, ..
-            } = e.event
-            {
+            if let Event::Looted { who, corpse, coin, .. } = e.event {
                 assert_eq!(who, me);
                 purse += coin;
                 if corpse == bare {

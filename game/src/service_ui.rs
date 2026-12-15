@@ -131,10 +131,7 @@ impl ServiceUi {
         let size = ui.size();
         let w = 1040.0_f32.min(size.x - 60.0);
         let r = Rect::from_min_size(pos2((size.x - w) * 0.5, 120.0), vec2(w, 600.0));
-        if ui
-            .window(Window::titled("service", r, &d.kind).margin(30.0))
-            .closed
-        {
+        if ui.window(Window::titled("service", r, &d.kind).margin(30.0)).closed {
             self.close();
         }
         // Left: who they are and what they say.
