@@ -836,6 +836,9 @@ impl Rules {
                 "quests.json: trainers.price must name economy.json price `trainer_ability` at the ability level",
             );
         }
+        if !(1..self.progression.level_cap).contains(&self.session.party.companion_level_gap) {
+            return err("session.json: companion_level_gap must be positive and below level_cap");
+        }
         for n in 1..=self.session.party.max_players {
             if !self.session.xp.group_total.contains_key(&n) {
                 return err(format!(

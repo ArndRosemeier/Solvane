@@ -20,7 +20,7 @@ bars, switchable, never shown together; a very intuitive, beautiful screen to ar
 
 - **HUD:** the ability arc always shows the eight sockets of the bar shown, empty ones as dark
   glass, each labelled with its real key (Settings, Controls). A small plaque at the arc's left
-  end shows I or II; clicking it, or **X**, switches bars, also in a fight.
+  end shows I or II; clicking it, or **Z**, switches bars, also in a fight.
 - **Keys:** `Action::Ability(1..=8)` (1 to 8), `Action::SwitchBar` (Z), `Action::ActionBars` (N), `Action::Sit` (X: sit down or stand up, meditation).
   Options files from 0.190 to 0.197 had ability keys 9 and 0; loading drops them.
 - **The window, "Action Bars (N)"** (`game/src/bar_ui.rs`; concept `action-bars/concept/` in

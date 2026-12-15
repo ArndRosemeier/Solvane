@@ -2,3 +2,4 @@
 *.glb binary
 *.pack binary
 *.ogg binary
+website/manual-data.js linguist-generated=true

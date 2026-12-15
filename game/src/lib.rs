@@ -79,6 +79,7 @@ pub mod loot_click;
 pub mod monuments;
 pub mod nav;
 pub mod numbers;
+pub mod manual;
 pub mod options;
 pub mod options_ui;
 pub mod outfit;

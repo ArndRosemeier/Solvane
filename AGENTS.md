@@ -8,6 +8,8 @@ shaders with looks as data. This file adds what is particular to Solvane.
   Other threads push too: fetch main and renumber before pushing.
 - **Data, not prose:** game rules live in `data/` and the `rules` crate; the world bible
   (`world_bible/`) says what and why, the data files say how much.
+- **Player manual:** after editing game data run `python3 -B tools/build_manual.py` and include
+  any changed `website/manual-data.js`. CI checks it. See `website/README.md` for packaging.
 - **Engine:** Solvane is pinned to a rev of [ArndRosemeier/Engine](https://github.com/ArndRosemeier/Engine)
   (`Cargo.toml`: the `engine` dependency and the `wgpu`/`wgpu-core` patches, bumped together).
   When Engine lacks something, add it to Engine as a general feature, not a Solvane workaround.

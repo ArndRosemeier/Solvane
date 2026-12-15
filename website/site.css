@@ -180,7 +180,7 @@ dialog[open]{animation:arrive .3s ease-out}
   .art img{width:calc((100svh - var(--bar))*1.78);inset:0 0 0 auto;object-position:right top;mask-image:linear-gradient(90deg,transparent,black 27%)}
   .intro{margin-left:clamp(7vw,calc(86vw - 156vh),30vw)}
 }
-@media(max-width:1150px){
+@media(max-width:1270px){
   #features dl{grid-template-columns:repeat(2,minmax(0,1fr))}
   header{gap:18px}
   nav{margin-left:0;gap:1.7vw;font-size:12px}
@@ -195,7 +195,7 @@ dialog[open]{animation:arrive .3s ease-out}
   .study{grid-area:auto}
   section:not(#home).chapter .spread p{max-width:none}
 }
-@media(max-width:900px),(max-aspect-ratio:9/10){
+@media(max-width:1020px),(max-aspect-ratio:9/10){
   :root{--bar:64px}
   header{gap:20px}
   .menu{display:grid;place-items:center;width:34px;height:44px}

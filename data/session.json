@@ -3,6 +3,7 @@
   "party": {
     "max_players": 4,
     "companion_return_s": 900,
+    "companion_level_gap": 1,
     "pets_count": false,
     "charmed_count": false,
     "group_teleport_radius": 30,

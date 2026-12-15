@@ -269,7 +269,6 @@ impl Roster {
         host: &Host,
         posts: &[Giver],
         played: f64,
-        limit: u32,
     ) -> Result<(usize, [f32; 3], f32), String> {
         let i = self.meeting.ok_or("Meet a companion in person")?;
         let p = &self.people[i];
@@ -295,10 +294,12 @@ impl Roster {
                         <= solvane_game::host::TALK_M
             })
             .ok_or("Move closer to talk")?;
-        if hero.kit.level <= p.save.level {
-            return Err(format!("Reach level {} to recruit", p.save.level + 1));
+        let party = &host.rules().session.party;
+        let required = p.save.level.saturating_add(party.companion_level_gap);
+        if hero.kit.level < required {
+            return Err(format!("Reach level {required} to recruit"));
         }
-        if host.players().count() >= limit as usize {
+        if host.players().count() >= party.max_players as usize {
             return Err("Party full".into());
         }
         Ok((i, g.feet.to_array(), g.yaw_deg))
@@ -309,9 +310,8 @@ impl Roster {
         host: &Host,
         posts: &[Giver],
         played: f64,
-        limit: u32,
     ) -> Result<CharacterSave, String> {
-        let meeting = self.check(host, posts, played, limit)?;
+        let meeting = self.check(host, posts, played)?;
         let candidate = &mut self.people[meeting.0];
         candidate.started = Some(played);
         candidate.save.return_at = None;
@@ -415,7 +415,7 @@ impl Roster {
                 ),
             );
             let party_rules = &host.rules().session.party;
-            let check = self.check(host, posts, played, party_rules.max_players);
+            let check = self.check(host, posts, played);
             if ui
                 .button(
                     "roster_invite",
@@ -572,7 +572,7 @@ mod tests {
         let i = roster.at("recruit_bram").unwrap();
         roster.show(i);
         let c = roster
-            .recruit(&host, &[post("recruit_bram")], 10., 4)
+            .recruit(&host, &[post("recruit_bram")], 10.)
             .unwrap();
         assert_eq!(c.level, 1);
         let guest = host.join_saved(&c, [0.; 3], 0.).unwrap();
@@ -640,7 +640,7 @@ mod tests {
         let me = host.join_saved(&hero, [0.; 3], 0.).unwrap();
         let mut posts = [post("recruit_bram")];
         roster.show(i);
-        assert!(roster.recruit(&host, &posts, 0., 4).is_err());
+        assert!(roster.recruit(&host, &posts, 0.).is_err());
         host.grant_xp(
             me,
             r.xp_to_next(1),
@@ -649,11 +649,11 @@ mod tests {
             },
         );
         posts[0].feet.y = 10.;
-        assert!(roster.recruit(&host, &posts, 0., 4).is_err());
+        assert!(roster.recruit(&host, &posts, 0.).is_err());
         posts[0].feet.y = 0.;
-        let c = roster.recruit(&host, &posts, 1., 4).unwrap();
+        let c = roster.recruit(&host, &posts, 1.).unwrap();
         assert_eq!(roster.pending_at(), Some(([0.; 3], 32.)));
-        assert!(roster.recruit(&host, &posts, 1., 4).is_err());
+        assert!(roster.recruit(&host, &posts, 1.).is_err());
         let guest = host.join_saved(&c, [0.; 3], 0.).unwrap();
         roster.joined(&mut host, guest, &c.name);
         host.grant_xp(

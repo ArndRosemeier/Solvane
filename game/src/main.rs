@@ -1104,8 +1104,10 @@ fn main() -> EngineResult<()> {
     // The rules live as long as the game (the fight borrows them).
     let rules: &'static Rules =
         Box::leak(Box::new(Rules::load(root().join("../data")).map_err(bad)?));
+    solvane_game::options::install_bindings(rules).map_err(bad)?;
     check_assets()?;
     if std::env::args_os().nth(1).as_deref() == Some(std::ffi::OsStr::new("--check-install")) {
+        solvane_game::manual::check().map_err(bad)?;
         UiSkin::load(root().join("ui/skin.json"))?;
         for dir in [land::textures_dir(), land::areas_dir(), solvane_game::pockets::props_dir()] {
             if !dir.is_dir() {
@@ -7030,7 +7032,7 @@ fn prepare_play(
                 };
                 match pick {
                     Some(MenuPick::Recruit) if local_ready => {
-                        if let Ok(c) = roster.recruit(&host, folk.givers(), played_s, rules.session.party.max_players) {
+                        if let Ok(c) = roster.recruit(&host, folk.givers(), played_s) {
                             let copy = Host::new(rules, solvane_game::host::OpenGround, "Joining", vec![]);
                             if let Some(code) = coop_code.as_deref().filter(|_| companion) {
                                 add_local(&mut peer, &relay, code, c, copy);
@@ -7084,6 +7086,11 @@ fn prepare_play(
                     }
                     Some(MenuPick::Difficulty(mode)) => {
                         host.choose_difficulty(mode);
+                    }
+                    Some(MenuPick::Manual) => {
+                        if let Err(message) = solvane_game::manual::open() {
+                            combat_hud.say(message, "bad");
+                        }
                     }
                     Some(MenuPick::Settings) => prefs.borrow_mut().ui.show(),
                     Some(MenuPick::Invite) => {
@@ -7348,6 +7355,7 @@ enum MenuPick {
     Part(String),
     Invite,
     Resume,
+    Manual,
     Settings,
     Save,
     ToMenu,
@@ -7398,7 +7406,7 @@ fn game_menu(
     use engine::egui::{pos2, vec2, Align2, Rect};
     let ui = frame.ui.skin(skin, now).design_height(900.0);
     let s = ui.size();
-    let panel = Rect::from_center_size(pos2(s.x * 0.5, s.y * 0.5), vec2(340.0, 648.0));
+    let panel = Rect::from_center_size(pos2(s.x * 0.5, s.y * 0.5), vec2(340.0, 714.0));
     // Escape or the close button resume, like the Resume button.
     let closed = ui
         .window(engine::ui_skin::Window::titled("game_menu", panel, "Paused (Esc)").modal())
@@ -7424,7 +7432,13 @@ fn game_menu(
         pick = Some(MenuPick::Settings);
     }
     if ui
-        .button("gm_save", b(2.0), "Save", ButtonKind::Normal, calm)
+        .button("gm_manual", b(2.0), "Player manual", ButtonKind::Normal, true)
+        .clicked
+    {
+        pick = Some(MenuPick::Manual);
+    }
+    if ui
+        .button("gm_save", b(3.0), "Save", ButtonKind::Normal, calm)
         .clicked
     {
         pick = Some(MenuPick::Save);
@@ -7432,7 +7446,7 @@ fn game_menu(
     if ui
         .button(
             "gm_menu",
-            b(3.0),
+            b(4.0),
             "Save and quit to menu",
             ButtonKind::Normal,
             true,
@@ -7444,7 +7458,7 @@ fn game_menu(
     if ui
         .button(
             "gm_quit",
-            b(4.0),
+            b(5.0),
             "Save and quit game",
             ButtonKind::Danger,
             true,
@@ -7457,7 +7471,7 @@ fn game_menu(
         && ui
             .button(
                 "gm_invite",
-                b(5.0),
+                b(6.0),
                 "Invite friends",
                 ButtonKind::Normal,
                 true,
@@ -7468,7 +7482,7 @@ fn game_menu(
     }
     if let Some(line) = coop {
         ui.label(
-            pos2(panel.center().x, b(5.0).center().y),
+            pos2(panel.center().x, b(6.0).center().y),
             Align2::CENTER_CENTER,
             line,
             "body",

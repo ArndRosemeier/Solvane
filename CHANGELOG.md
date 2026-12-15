@@ -2,6 +2,12 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.457 (2026-12-15)
+
+- Added a searchable, illustrated player manual to the website, character list and Escape menu. The installer includes an offline edition with class and ability references, a companion finder, difficulty comparisons and party XP shares.
+- Generate both editions from the game data. Keyboard labels and defaults now use a validated cache populated from `data/ui.json`. The recruitment level gap lives in `data/session.json`.
+- Check action bar dimensions against the save format and allow classes to learn more abilities than fit on both bars.
+
 ## 0.456 (2026-12-15)
 
 - Overhauled all 5 legacy MetaHuman beard styles (15 `.glb` instances across `dwarf-m`, `giantkin-m`, `human-m`, `orc-m` and `sylvan-m`, #508): `Beard_L_Full`, `Beard_M_Curly`, `Beard_S_Curly`, `Beard_S_Full` and `Beard_S_Uneven` now use the sculpted hybrid-PBR beard pipeline (`tools/beards/generate_beards.py --set legacy`) with a dedicated curly/wavy `512×512` PBR texture atlas for the curly styles, feathered `BLEND` cheek and tip fringe cards, jaw/neck/chest skinning, 33 sparse facial morph targets, and clean lower-tusk framing on `orc-m` (cutting disk footprint from `77.89 MB` to `23.00 MB`, saving `54.89 MB`, while keeping all legacy `look.json` IDs intact).
