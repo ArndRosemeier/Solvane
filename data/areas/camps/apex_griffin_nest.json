@@ -1,5 +1,5 @@
 {
-  "note": "Rare: a full-grown griffin at its nest on the Griffin Crags.",
+  "note": "Rare: a full-grown griffin at its nest on the Griffin Crags (story_life.json). It stands far above the land's level: its level is the place's plus 14, so about 28 whatever the field there.",
   "id": "apex_griffin_nest",
   "name": "Griffin eyrie",
   "spread_m": 4,
@@ -9,7 +9,8 @@
       "count": [
         1,
         1
-      ]
+      ],
+      "level": 14
     }
   ]
 }

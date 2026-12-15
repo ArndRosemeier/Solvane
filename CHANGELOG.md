@@ -2,6 +2,12 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.455 (2026-12-15)
+
+- The Griffin Crags now have their griffin: a full-grown apex griffin (level 28) perches on the crags by day, as the landmark's lore promises.
+- Star-ash wisps (restless highland spirits) drift over the Crown-Scar's shard at night.
+- At night the Redjaw scouts that test the Felled Pine Barricade now stand at the line (24 m from it, was 55 m), so the barricade is not empty after the militia go home at dusk.
+
 ## 0.454 (2026-12-15)
 
 - Sylvan leaves fold along their veins and move with their stems when the face changes. Bark now grows in irregular ridges along the hairline, temples and neck, leaving the central face clear.

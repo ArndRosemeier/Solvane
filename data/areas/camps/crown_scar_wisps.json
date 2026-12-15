@@ -1,0 +1,30 @@
+{
+  "note": "Star-ash wisps drifting over the shard of the Crown-Scar at night (story_life.json): highland spirits two levels over the land there (the scar lies in a level 5 corner of the Pineward).",
+  "id": "crown_scar_wisps",
+  "name": "Star-ash wisps",
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      14,
+      26
+    ],
+    "pause_s": [
+      15,
+      35
+    ],
+    "file_m": 4.0
+  },
+  "mobs": [
+    {
+      "creature": "highland_spirit",
+      "count": [
+        1,
+        2
+      ],
+      "level": 2
+    }
+  ]
+}
