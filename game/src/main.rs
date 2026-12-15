@@ -3084,7 +3084,7 @@ fn prepare_play(
             tour.push((Vec3::new(x, y, z), Vec3::new(a, b, c)));
         }
     }
-    let tour_start = played_s;
+    let session_start_played_s = played_s;
     let shot_view = match setting("SOLVANE_VIEW") {
         None => None,
         Some(v) => Some(
@@ -3713,6 +3713,8 @@ fn prepare_play(
             clock_s += frame.dt as f64 * sky_speed;
             since_save += frame.dt;
         }
+        // Exclude the loading screen, pauses and time already on a saved character.
+        let session_played_s = played_s - session_start_played_s;
         // Camps live by the hour of the day (who sleeps, who keeps watch).
         host.set_hour(SkyClock::sky_of(&rules.world, clock_s).0);
         // Vendors restock by the world's day (host_trade.rs).
@@ -4296,7 +4298,7 @@ fn prepare_play(
                 "town last steps: lights, livestock, cats, smoke (ms)",
                 format!("{:.1?}", a.last_steps_ms),
             );
-            if towns_arrive && now > 4.6 {
+            if towns_arrive && session_played_s > 4.6 {
                 world.check("the start's town came in while the game ran", a.towns >= 1);
             }
         }
@@ -5657,8 +5659,8 @@ fn prepare_play(
                 world.report("faction_fight_seen", clash_seen);
             }
         }
-        if !tour.is_empty() && (!veyn_walk || played_s - tour_start < tour.len() as f64) {
-            let i = ((played_s - tour_start) as usize).min(tour.len() - 1);
+        if !tour.is_empty() && (!veyn_walk || session_played_s < tour.len() as f64) {
+            let i = (session_played_s as usize).min(tour.len() - 1);
             let (eye, focus) = tour[i];
             world.look_at_up(eye, focus, Vec3::Y);
         }
