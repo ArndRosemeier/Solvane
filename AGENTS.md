@@ -63,6 +63,7 @@ shaders with looks as data. This file adds what is particular to Solvane.
 | Strengthen a pet by augments on its summon | `Rules::pet_boon` → `Sheet::pet_boons` → `Fight::summon_sheet`, `refresh_pet_boon` | `pet_augments_hold_while_the_pet_lives` |
 | Restore an owned summon | `Fight::restore_pet` | `pet_save_restores_only_the_current_living_summon` |
 | Checkpoint or close a playable character | `automatic_save` → `checkpoint::Snapshot`. Timed saves use `checkpoint::Writer`, explicit writes drain it first. | `closing_always_requests_save_and_quit_even_between_checkpoints`, `autosaves_are_ordered_and_drain_on_exit` |
+| Hurt a player who lands from a fall (water, climbing and levitation break it) | `Host::report_motion` → `Host::fall_hurts` → `World::fall_harm` | `falls_hurt_gently_and_only_a_huge_drop_kills`, `water_and_climbing_break_no_bones_but_letting_go_does` |
 | Calculate live and predicted mana recovery | `Recovery::new` | `meditation_breaks_on_activity_and_empty_mana_never_stalls` |
 | Save a visiting character | `Host::character_save` | `guest_keeps_home_and_progress_across_autosave_and_exit` |
 | Recruit a local companion | `Folk::posts` → `companions::Roster` → `Host::mark_companion` | `recruit_posts_fit_the_real_towns_and_leave_room_for_guards`, `roster_round_trip_keeps_originals_and_cancels_exit_on_error` |

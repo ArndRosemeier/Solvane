@@ -65,6 +65,7 @@ def check():
     # source. A field supplies its owner to the same Fight target policy.
     harm_sites = {
         ("game/src/host_swim.rs", "breath_tick", "harm"),
+        ("game/src/host_fall.rs", "fall_hurts", "harm"),
         ("game/src/host_cheat.rs", "cheat", "harm"),
         ("game/src/host_mechanisms.rs", "hazard_tick", "harm_from"),
     }

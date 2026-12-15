@@ -1286,7 +1286,25 @@ impl Continent {
         let h = self.pocketed(x, z, h);
         let h = self.cloister.map_or(h, |q| q.grade(x, z, h));
         let h = self.estate.map_or(h, |q| q.grade(x, z, h));
-        self.banked(x, z, h)
+        self.decked(x, z, self.banked(x, z, h))
+    }
+
+    /// The very last word: under a bridge's deck the road's fill stands
+    /// below the deck ([`Bridge::ground_cap`]), never the same surface
+    /// (they z-fight and the road's grass grows through the deck).
+    fn decked(&self, x: f32, z: f32, h: f32) -> f32 {
+        self.bridges
+            .iter()
+            .filter(|b| in_box(&b.bounds, x, z))
+            .filter_map(|b| b.ground_cap(x, z))
+            .fold(h, f32::min)
+    }
+
+    /// Whether (x, z) lies under a bridge's deck (nothing grows there).
+    pub fn under_deck(&self, x: f32, z: f32) -> bool {
+        self.bridges
+            .iter()
+            .any(|b| in_box(&b.bounds, x, z) && b.covers(x, z))
     }
 
     /// The last word on the land beside a river: its channel keeps its
@@ -2560,6 +2578,7 @@ impl Continent {
                     water: span.water,
                     bed: span.bed,
                     channel_m: self.rivers[ri].width_m * 0.5 + BANK_M,
+                    bounds: [0.0; 4],
                 });
             }
             roads.push(RoadLine {
@@ -2589,6 +2608,7 @@ impl Continent {
             for e in &mut b.deck {
                 e[1] = height_on(r, [e[0], e[2]]);
             }
+            b.bounds = b.reach();
         }
         let mut idx = Buckets::new(self.map.bounds, 128.0);
         for (i, r) in roads.iter().enumerate() {
