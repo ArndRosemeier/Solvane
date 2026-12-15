@@ -33,7 +33,6 @@ use engine::prelude::*;
 use engine::ui_skin::ButtonKind;
 use solvane_areas::continent::Continent;
 use solvane_areas::destinations::{Destinations, Starts};
-use solvane_areas::Area;
 use solvane_game::bard_music::{BardMusic, Heard};
 use solvane_game::bodies::{self, Con, CreatureModels, PlayerRig};
 use solvane_game::bot::{angle_diff, FightBot};

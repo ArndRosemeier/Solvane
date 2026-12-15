@@ -926,6 +926,52 @@ mod tests {
     }
 
     #[test]
+    fn a_keeper_cannot_sell_an_opening_through_a_wall_or_over_a_drop() {
+        struct Apron {
+            wall: bool,
+            height: f32,
+        }
+        impl solvane_rules::fight::Space for Apron {
+            fn distance(&self, a: [f32; 3], b: [f32; 3]) -> f32 {
+                super::super::flat(a, b)
+            }
+            fn ground_y(&self, p: [f32; 3]) -> f32 {
+                if p[0] > 2. {
+                    self.height
+                } else {
+                    0.
+                }
+            }
+            fn sees(&self, _: [f32; 3], b: [f32; 3]) -> bool {
+                !self.wall || b[0] < 2.
+            }
+        }
+        for (wall, height) in [(true, 0.), (false, -4.), (false, 0.1)] {
+            let mut h = Host::new(rules(), Apron { wall, height }, "Port", vec![]);
+            h.set_quests(Arc::new(
+                QuestBook::new(station("way_keeper"), rules()).unwrap(),
+            ));
+            h.set_quest_person("keeper", [1., 0., 0.]);
+            h.set_travel_nodes(vec![destination()]).unwrap();
+            let me = h.join("Traveler", [0.; 3], 0.);
+            h.grant_coin(me, 1000);
+            let before = h.player(me).unwrap().inventory.coin();
+            let fare = h
+                .desk(me, "keeper")
+                .map(|d| d.passages[0].price)
+                .unwrap_or(12);
+            h.apply_intent(me, request("far", fare));
+            if wall || height < 0. {
+                assert!(h.desk(me, "keeper").is_err());
+                assert!(h.doorways().is_empty());
+                assert_eq!(h.player(me).unwrap().inventory.coin(), before);
+            } else {
+                assert_eq!(h.doorways()[0].near.at[1], height);
+            }
+        }
+    }
+
+    #[test]
     fn keepers_are_explicit_and_only_the_host_can_issue_passages() {
         for kind in ["way_keeper", "circle_keeper"] {
             let mut file = station(kind);

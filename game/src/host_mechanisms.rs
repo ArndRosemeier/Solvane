@@ -1259,6 +1259,11 @@ impl Host {
         self.fight.set_space(self.mechanisms.space());
     }
 
+    /// Use the same stacked floors as walkers without copying the room index.
+    pub(super) fn fixture_floor(&self, at: Pos) -> f32 {
+        self.mechanisms.space.ground_y(at)
+    }
+
     // Tinctures and handles both require a clear path, including through bars
     // that admit light but keep hands out.
     pub(super) fn fixture_clear(&self, feet: Pos, at: Pos) -> bool {

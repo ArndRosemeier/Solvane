@@ -108,7 +108,7 @@ pub struct Doorway {
     /// The near end (in front of the caster) and the far end.
     pub near: DoorEnd,
     pub far: DoorEnd,
-    /// Who opened it, if a spell did.
+    /// The caster or the player paying a keeper for this opening.
     pub by: Option<PlayerId>,
     /// The node it leads to, if any.
     pub to: Option<String>,
@@ -309,6 +309,15 @@ impl Host {
         Ok(())
     }
 
+    fn keeper_end(&self, at: [f32; 3], yaw: f32) -> Result<DoorEnd, String> {
+        let mut near = ahead(at, yaw);
+        near.at[1] = self.fixture_floor(near.at);
+        if !solvane_rules::fight::same_floor(at, near.at) || !self.fixture_clear(at, near.at) {
+            return Err("The opening is obstructed".into());
+        }
+        Ok(near)
+    }
+
     pub(super) fn passage_quotes(
         &self,
         who: PlayerId,
@@ -323,14 +332,13 @@ impl Host {
         let list = np.passages.as_ref().ok_or("No public routes")?;
         let p = &self.players[&who];
         let unit = self.fight.unit(p.unit);
-        let near = ahead(at, list.yaw_deg);
         if !unit.alive()
             || !p.feet.iter().chain(at.iter()).all(|v| v.is_finite())
             || !self.fixture_clear(p.feet, at)
-            || !self.fixture_clear(at, near.at)
         {
             return Err("You cannot reach this gate".into());
         }
+        let near = self.keeper_end(at, list.yaw_deg)?;
         let busy = self.doorways().iter().any(|d| {
             [d.near, d.far]
                 .iter()
@@ -398,7 +406,7 @@ impl Host {
             .and_then(|b| b.person(person))
             .ok_or("No keeper")?;
         let yaw = np.passages.as_ref().ok_or("No public routes")?.yaw_deg;
-        let near = ahead(self.quest_person(person).ok_or("No keeper")?, yaw);
+        let near = self.keeper_end(self.quest_person(person).ok_or("No keeper")?, yaw)?;
         let node = self
             .travel_nodes()
             .iter()

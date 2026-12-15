@@ -1,9 +1,14 @@
 # Solvane gameplay paths
 
+See [Building beyond Veridia](EXPANSION.md) for map data, keeper fares and proposed first hours.
+
 ## Canonical spine
 
 | Task | Use | Guard |
 | --- | --- | --- |
+| Select the patch and dungeon sources | `land::game_continent` → `Warren::for_continent` | `drafts_never_inherit_veridias_dungeons`, `game_land_gets_its_dungeons_only_from_the_loaded_continent` |
+| Resolve town and district architecture | `WorldMap::town_recipe` → `town_site` | `town_and_quarter_share_a_validated_palette`, `town_sites_use_the_same_style_for_the_whole_map` |
+| Buy a public gate opening | `Host::desk` → `Intent::OpenPassage` → `Host::open_passage` | `one_fare_buys_one_public_opening_and_replicates`, `a_bad_passage_never_takes_money_or_opens_a_door`, `keepers_are_explicit_and_only_the_host_can_issue_passages` |
 | Activate **any** ability (including instant skills, toggles, songs, utilities and AI) | Player intents → `Host::use_player_ability` → `Fight::use_ability`. AI calls `Fight::use_ability` directly. | `tools/check_abilities.py`, `abilities_go_through_intents_and_refusals_say_why` |
 | Combine ability effects and augments | `Fight::land_part` → `Fight::apply_effects`. Present events through `fx::delivery` and `SpellFx::on_event`. | `unknown_ability_combines_damage_heal_and_real_augments_on_their_recipients`, `renaming_an_ability_keeps_its_delivery_and_plane` |
 | Start walking on streamed terrain | arrival::Entry::poll for startup, Arrival::put and Arrival::tick for travel | entry_covers_the_first_physics_step, entry_never_times_out_the_players_ground |
