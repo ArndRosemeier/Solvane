@@ -82,6 +82,40 @@ STYLE_CATALOG: list[dict] = [
     },
 ]
 
+# Authoritative 5-style legacy wild/curly/rugged catalog (15 GLBs replaced in-place, preserving exact IDs & filenames)
+LEGACY_STYLE_CATALOG: list[dict] = [
+    {
+        "id": "Beard_L_Full",
+        "label": "Long full",
+        "peoples": ["dwarf-m", "giantkin-m", "human-m", "sylvan-m"],
+        "atlas": "default",
+    },
+    {
+        "id": "Beard_M_Curly",
+        "label": "Curly",
+        "peoples": ["dwarf-m", "giantkin-m", "sylvan-m"],
+        "atlas": "curly",
+    },
+    {
+        "id": "Beard_S_Curly",
+        "label": "Short curls",
+        "peoples": ["human-m", "orc-m"],
+        "atlas": "curly",
+    },
+    {
+        "id": "Beard_S_Full",
+        "label": "Short full",
+        "peoples": ["dwarf-m", "giantkin-m", "human-m", "orc-m", "sylvan-m"],
+        "atlas": "default",
+    },
+    {
+        "id": "Beard_S_Uneven",
+        "label": "Uneven",
+        "peoples": ["orc-m"],
+        "atlas": "default",
+    },
+]
+
 # UV strips inside the 512x512 beard atlas
 UV_CARDS = {
     "cheek": (0.006, 0.119),
@@ -91,6 +125,7 @@ UV_CARDS = {
 }
 UV_SCULPT = (0.506, 0.744)
 UV_BRAID = (0.756, 0.994)
+UV_CURL_TIGHT = (0.756, 0.994)  # Quadrant 4 in variant='curly' atlas (tight coiled tufts)
 
 # Clean sideburn outer angle right in front of the ear tragus (never overlaps ear cartilage -> zero V-notch!)
 EAR_MAX_ANG = 74.0
@@ -335,6 +370,71 @@ class BeardBuilder:
             v_regs,
         )
 
+    def add_curly_lock(
+        self,
+        guide_pts: np.ndarray,
+        guide_nrms: np.ndarray,
+        widths: np.ndarray,
+        thicks: np.ndarray,
+        regions: list[str],
+        n_turns: float = 1.8,
+        amp_lat: float = 0.08,
+        amp_out: float = 0.05,
+        phase: float = 0.0,
+        hook_tip: float = 0.35,
+        u_sub: tuple[float, float] | None = None,
+        v_repeat: float = 1.0,
+        flip_uv_x: bool = False,
+        root_tuck: bool = True,
+        tip_tuck: bool = False,
+        back_close: bool = True,
+        chest_clear: bool = True,
+    ) -> None:
+        """Build a genuine 3D helical corkscrew / S-wave curly hair lock around a guide spline."""
+        k = len(guide_pts)
+        assert k >= 4
+        pts = np.zeros_like(guide_pts)
+        nrms = np.zeros_like(guide_nrms)
+        tau = 2.0 * math.pi
+        for i in range(k):
+            t = i / (k - 1)
+            if i == 0:
+                tang = _norm(guide_pts[1] - guide_pts[0])
+            elif i == k - 1:
+                tang = _norm(guide_pts[-1] - guide_pts[-2])
+            else:
+                tang = _norm(guide_pts[i + 1] - guide_pts[i - 1])
+            n_out = _norm(guide_nrms[i] - tang * float(np.dot(guide_nrms[i], tang)))
+            side = _norm(np.cross(tang, n_out))
+            n_out = _norm(np.cross(side, tang))
+
+            # Fade curl amplitude smoothly from skin root (zero seam) to full corkscrew coils + curled tip hook
+            env = _smoothstep(0.0, 0.24, t) * (1.0 - 0.16 * (t ** 2.5))
+            ang = tau * n_turns * t + phase
+            # Elliptical helical curl: lateral S-wave + forward/backward coil depth + J-hook tip curl
+            hook = hook_tip * (t ** 2.6) * math.cos(phase)
+            off_s = (amp_lat * math.sin(ang) + amp_lat * hook) * env
+            off_n = amp_out * (0.42 + 0.58 * math.cos(ang)) * env
+            p = guide_pts[i] + side * off_s + n_out * off_n
+            pts[i] = self._chest_clear(p, extra_clear=0.18) if chest_clear else p
+            nrms[i] = _norm(n_out + side * (0.28 * math.sin(ang) * env))
+
+        self.add_sculpted_lock(
+            pts,
+            nrms,
+            widths,
+            thicks,
+            regions,
+            u_sub=u_sub,
+            v_repeat=v_repeat,
+            flip_uv_x=flip_uv_x,
+            tuck_edges=0.22,
+            back_close=back_close,
+            root_tuck=root_tuck,
+            tip_tuck=tip_tuck,
+            normal_side_tilt=0.52,
+        )
+
     def add_fringe_card(
         self,
         pts: np.ndarray,
@@ -420,6 +520,8 @@ class BeardBuilder:
         v_tiles: float = 1.05,
         pos_mod_fn=None,
         under_jaw_tuck: bool = False,
+        u_range: tuple[float, float] | None = None,
+        chest_clear: bool = True,
     ) -> None:
         """Build a smooth, skin-hugging sculpted hair cushion with feathered zero-step edges,
         subtle organic hair relief, smooth analytic normals, and optional C2 silhouette shaping!
@@ -431,7 +533,7 @@ class BeardBuilder:
         valid = np.ones((na, ny), dtype=bool)
         regs: list[str] = []
 
-        u0, u1 = UV_SCULPT
+        u0, u1 = u_range if u_range is not None else UV_SCULPT
         th_min, th_max = float(thetas.min()), float(thetas.max())
         th_span = max(th_max - th_min, 1.0)
         mc_cut_ang = self.mc_ang * (1.28 if self.is_orc else 1.06)
@@ -485,7 +587,8 @@ class BeardBuilder:
                     p = p - n_skin * (0.018 * self.S * ut) + np.array([0.0, -0.008 * self.S * ut, -0.026 * self.S * ut], dtype=np.float32)
                 if pos_mod_fn is not None:
                     p = pos_mod_fn(th_f, ty, y, p, p_skin, n_skin)
-                p = self._chest_clear(p, extra_clear=0.14)
+                if chest_clear:
+                    p = self._chest_clear(p, extra_clear=0.14)
                 verts[ia, iy] = p
                 skin_nrms[ia, iy] = n_skin
                 u_norm = (th_f - th_min) / th_span
@@ -2174,6 +2277,895 @@ class BeardBuilder:
 
         self.add_cheek_feather_border(4.0, ear - 3.0, y_strap_top, card_len_s=0.18, n_per_side=24, offset_base_s=0.002, offset_end_s=0.009)
 
+    # =========================================================================
+    # THE 5 OVERHAULED LEGACY WILD / CURLY / RUGGED BEARD STYLES
+    # =========================================================================
+
+    def _sculpt_continuous_mustache(
+        self,
+        width_mult: float = 1.10,
+        thick_mult: float = 1.15,
+        droop: float = 0.34,
+        wavy: bool = False,
+        curl_tip: float = 0.0,
+        u_range: tuple[float, float] | None = None,
+    ) -> None:
+        """Plush, 100% continuous natural mustache (zero center philtrum gap!) hugging the upper lip
+        and cascading seamlessly around the mouth corners into the full cheek beard. Skips orc-m tusks!
+        """
+        if self.is_orc:
+            return
+        S = self.S
+        end_ang = self.mc_ang * 1.48 * width_mult
+        y_top_center = self.y_subnasale - 0.014 * S
+        y_lip_bot = self.y_ulip_top - (0.048 if droop > 0.42 else 0.024) * S
+
+        # 1. Plush continuous upper-lip base cushion spanning [-end_ang, +end_ang] (eliminates center split!)
+        thetas = np.linspace(-end_ang, end_ang, 31)
+
+        def y_m_top(th: float) -> float:
+            u = min(abs(th) / max(end_ang, 1.0), 1.0)
+            # Gentle organic nostril/philtrum dip at center, softly arching down toward corners
+            return y_top_center - (0.020 * math.exp(-((abs(th) / 7.0) ** 2)) + (0.14 + 0.10 * droop) * (u ** 1.35)) * S
+
+        def y_m_bot(th: float) -> float:
+            u = min(abs(th) / max(self.mc_ang, 1.0), 1.6)
+            # Clears vermilion upper lip at center, cascades gracefully down around mouth corners into cheek beard!
+            corner_drop = (0.18 + 0.44 * droop) * _smoothstep(0.62, 1.38, u)
+            return y_lip_bot - (0.025 * (u ** 1.4) + corner_drop) * S
+
+        self.add_contoured_cushion(
+            thetas,
+            y_top_fn=y_m_top,
+            y_bot_fn=y_m_bot,
+            thick_fn=lambda th, ty: (
+                (0.018 + 0.028 * math.sin(math.pi * min(ty * 0.90 + 0.05, 1.0)))
+                * thick_mult
+                * (0.86 + 0.20 * math.exp(-(((abs(th) - self.mc_ang * 0.55) / max(self.mc_ang * 0.65, 1.0)) ** 2)))
+            ) * S,
+            ny=7,
+            mouth_cutout=False,
+            flute_freq=26.0,
+            flute_amp=0.025,
+            tuck_top=0.38,
+            tuck_bot=0.22,
+            tuck_sides=0.14,
+            u_tiles=3.0,
+            v_tiles=0.45,
+            u_range=u_range,
+            chest_clear=False,
+        )
+
+        # 2. Overlapping directional mustache locks crossing past the midline (0 deg) so hair sweeps naturally outward!
+        for side in (-1.0, 1.0):
+            n_locks = 6
+            for li in range(n_locks):
+                f = li / (n_locks - 1)
+                a0 = -side * (2.6 * (1.0 - f)) + side * (5.5 * f)
+                a_end = side * (end_ang * (0.82 + 0.20 * (1.0 - f)))
+                k = 10
+                pts = np.zeros((k, 3), dtype=np.float32)
+                nrms = np.zeros((k, 3), dtype=np.float32)
+                ws = np.zeros(k, dtype=np.float32)
+                ths = np.zeros(k, dtype=np.float32)
+                for s in range(k):
+                    t = s / (k - 1)
+                    ang = a0 + (a_end - a0) * (1.0 - (1.0 - t) ** 1.12)
+                    u_mc = abs(ang) / max(self.mc_ang, 1.0)
+                    y_s0 = y_top_center - (0.038 + 0.075 * f) * S
+                    y_end = self.y_llip_bot - (0.06 + 0.42 * droop) * S + 0.08 * (1.0 - f) * S
+                    tip_flick = curl_tip * S * (_smoothstep(0.72, 1.0, t) ** 1.45) * (1.0 - 0.35 * f)
+                    y_c = y_s0 + (y_end - y_s0) * (_smoothstep(0.18, 1.0, t) ** 1.18) + tip_flick
+                    lip_mask = 1.0 - _smoothstep(0.64, 1.04, u_mc)
+                    y_min_lip = y_lip_bot + (0.032 * (1.0 - f) - 0.020 * (u_mc ** 1.4)) * S
+                    y_c = y_c * (1.0 - lip_mask) + max(y_c, y_min_lip) * lip_mask
+                    p_sk, n_sk = self.h.surface(ang, y_c)
+                    env = math.sin(math.pi * min(t * 0.90 + 0.06, 1.0))
+                    d_out = (0.012 + (0.034 + 0.022 * droop) * env) * S * thick_mult
+                    pts[s] = p_sk + n_sk * d_out
+                    nrms[s] = _norm(n_sk * 0.92 + np.array([0.0, 0.04, 0.16], dtype=np.float32))
+                    ws[s] = max((0.135 + 0.035 * droop) * S * thick_mult * (0.72 + 0.34 * env) * (1.0 - 0.42 * (t ** 2.0)), 0.036 * S)
+                    ths[s] = max((0.030 + 0.018 * droop) * S * thick_mult * (0.50 + 0.56 * env) * (1.0 - 0.48 * (t ** 1.9)), 0.012 * S)
+                if wavy:
+                    self.add_curly_lock(
+                        pts, nrms, ws, ths, ["upper"] * k,
+                        n_turns=1.1, amp_lat=0.016 * S, amp_out=0.010 * S, phase=li * 0.9, hook_tip=0.18,
+                        v_repeat=0.72, flip_uv_x=(side < 0), root_tuck=(li > 1), tip_tuck=True,
+                        back_close=False, chest_clear=False,
+                    )
+                else:
+                    self.add_sculpted_lock(
+                        pts, nrms, ws, ths, ["upper"] * k, v_repeat=0.72, flip_uv_x=(side < 0),
+                        root_tuck=(li > 1), tip_tuck=True, back_close=False, normal_side_tilt=0.34,
+                    )
+
+        # 3. Soft feathered philtrum top border (strictly outside skin chord so alpha fade shows cleanly!)
+        self.add_cheek_feather_border(
+            0.5,
+            self.mc_ang * 1.05,
+            lambda ath: y_m_top(ath) + 0.025 * S,
+            card_len_s=0.16,
+            n_per_side=14,
+            offset_base_s=0.008,
+            offset_end_s=0.018,
+        )
+
+    def build_legacy_long_full(self) -> None:
+        """Legacy 1 — Beard_L_Full (Wild Long Full Beard):
+        Thick, broad, lush, organically layered wild full beard flowing generously down onto
+        the upper chest with heavy drooping wild mustache, full natural cheek coverage,
+        multi-tiered shaggy wavy locks, and wispy feathered fringe cards. NO clasps or braids!
+        """
+        S = self.S
+        ear = self.ear_ang
+        p_chin, _ = self.h.surface(0.0, self.y_chin_bot)
+
+        def y_cheek_top(ath: float) -> float:
+            # High, lush natural wild cheek line sweeping smoothly from mouth corners up across cheekbones to sideburns!
+            y_lip = self.y_llip_bot - 0.012 * S
+            y_mid = self.y_subnasale + 0.24 * S
+            y_ear = self.y_subnasale + 0.68 * S
+            t1 = _smoothstep(18.0, ear * 0.62, ath)
+            t2 = _smoothstep(ear * 0.45, ear, ath)
+            return y_lip + (y_mid - y_lip) * (t1 ** 0.95) + (y_ear - y_mid) * (t2 ** 1.05)
+
+        def drop_at(ath: float) -> float:
+            # BROAD lush flowing wild beard (deep across chin AND jaw flanks, NOT a narrow V-bib!)
+            u = min(ath / ear, 1.0)
+            return (2.38 * (1.0 - 0.44 * (u ** 2.15))) * S
+
+        def wild_core_mod(th_f: float, ty: float, y: float, p: np.ndarray, p_skin: np.ndarray, n_skin: np.ndarray) -> np.ndarray:
+            ath = abs(th_f)
+            lat = 1.0 - 0.28 * _smoothstep(48.0, ear, ath)
+            swell = math.sin(math.pi * _smoothstep(0.06, 1.0, ty)) ** 0.80
+            p2 = p.copy()
+            breadth = 1.0 + 0.16 * math.sin(math.pi * ty * 0.82) - 0.14 * (_smoothstep(0.68, 1.0, ty) ** 1.65)
+            p2[0] = float(p2[0]) * breadth
+            z_target = float(p_chin[2]) + (0.32 * swell * lat) * S
+            blend_z = _smoothstep(0.22, 0.80, ty) * (1.0 - 0.42 * _smoothstep(52.0, ear, ath))
+            p2[2] = float(p2[2]) * (1.0 - blend_z) + max(float(p2[2]), z_target) * blend_z
+            return p2
+
+        # 1. Broad, lush, opaque inner wild beard core (mouth_cutout=False since y_cheek_top smoothly hugs below lower lip!)
+        thetas = np.linspace(-ear, ear, 41)
+        self.add_contoured_cushion(
+            thetas,
+            y_top_fn=lambda th: y_cheek_top(abs(th)),
+            y_bot_fn=lambda th: self.y_chin_bot - drop_at(abs(th)) * (0.86 + 0.04 * math.sin(math.radians(th * 4.7))),
+            thick_fn=lambda th, ty: (0.06 + 0.31 * math.sin(math.pi * min(ty * 0.88 + 0.04, 1.0))) * S * (1.0 - 0.24 * _smoothstep(52.0, ear, abs(th))),
+            ny=11,
+            mouth_cutout=False,
+            flute_freq=15.0,
+            flute_amp=0.065,
+            tuck_top=0.40,
+            tuck_bot=0.14,
+            tuck_sides=0.10,
+            u_tiles=4.4,
+            v_tiles=1.20,
+            pos_mod_fn=wild_core_mod,
+        )
+
+        # 2. Three staggered organic tiers of broad, lush, wavy shaggy wild locks
+        tier_specs = [
+            # (n_locks, ang_max, d_boost, len_lo, len_hi, w_base, th_base, y_drop_start, wave_amp_s)
+            (15, 70.0, 0.18, 0.88, 1.05, 0.50, 0.125, 0.04, 0.065),
+            (13, 62.0, 0.32, 0.90, 1.12, 0.42, 0.105, 0.22, 0.085),
+            (10, 64.0, 0.42, 0.64, 1.14, 0.30, 0.080, 0.34, 0.100),
+        ]
+        for tier, (n_locks, ang_max, d_boost, len_lo, len_hi, w_base, th_base, y_drop_start, w_amp) in enumerate(tier_specs):
+            angles = np.linspace(-ang_max, ang_max, n_locks)
+            for li, th in enumerate(angles):
+                th_f = float(th) + float(self.rng.uniform(-3.0, 3.0))
+                ath = abs(th_f)
+                yt = y_cheek_top(ath) - y_drop_start * S
+                if ath < self.mc_ang * 1.06:
+                    yt = min(yt, self.y_llip_bot - 0.02 * S)
+                drop = drop_at(ath) * float(self.rng.uniform(len_lo, len_hi))
+                yb = self.y_chin_bot - drop
+                lat_fade = 1.0 - 0.30 * _smoothstep(48.0, ear, ath)
+
+                wave1 = float(self.rng.uniform(-0.22, 0.22)) * S
+                wave2 = -wave1 * 0.65 + float(self.rng.uniform(-0.18, 0.18)) * S
+                tip_splay = (1.0 if th_f >= 0.0 else -1.0) * float(self.rng.uniform(-0.04, 0.16)) * S
+
+                p0_sk, n0_sk = self.h.surface(th_f, yt)
+                p0 = p0_sk + n0_sk * (0.015 * S)
+
+                p1_sk, n1_sk = self.h.surface(th_f * 0.98, self.y_chin_bot + 0.06 * S)
+                p1 = p1_sk + n1_sk * ((0.18 + d_boost * 0.56) * S * lat_fade)
+                p1[0] = float(p1[0]) * 1.12 + wave1 * 0.50
+
+                p2_sk, _ = self.h.surface(th_f * 0.96, self.y_chin_bot - 0.06 * S)
+                p2 = p2_sk + n1_sk * ((0.22 + d_boost * 0.72) * S * lat_fade)
+                p2[0] = float(p2_sk[0]) * 1.15 + wave1
+                p2[1] = self.y_chin_bot - drop * 0.52
+                p2[2] = max(float(p2[2]), float(p_chin[2]) + (0.22 + d_boost * 0.54) * S * lat_fade)
+                p2 = self._chest_clear(p2, extra_clear=0.26)
+
+                p3 = p2_sk.copy()
+                p3[0] = float(p2_sk[0]) * 0.98 + wave2 + tip_splay
+                p3[1] = yb
+                p3[2] = max(float(p2_sk[2]) + 0.14 * S * lat_fade, float(p_chin[2]) + (0.12 + d_boost * 0.34) * S * lat_fade)
+                p3 = self._chest_clear(p3, extra_clear=0.24)
+
+                k = 11
+                pts = np.zeros((k, 3), dtype=np.float32)
+                nrms = np.zeros((k, 3), dtype=np.float32)
+                ws = np.zeros(k, dtype=np.float32)
+                ths = np.zeros(k, dtype=np.float32)
+                regs: list[str] = []
+                w_var = float(self.rng.uniform(0.86, 1.22))
+                wave_ph = float(self.rng.uniform(0.0, 2.0 * math.pi))
+                for s in range(k):
+                    t = s / (k - 1)
+                    p = _eval_cubic(p0, p1, p2, p3, t)
+                    p[0] += float(w_amp * S * math.sin(2.0 * math.pi * 1.45 * t + wave_ph) * _smoothstep(0.14, 0.88, t))
+                    p = self._chest_clear(p, extra_clear=0.24)
+                    pts[s] = p
+                    n_low = _norm(n1_sk * 0.76 + np.array([0.0, -0.16, 0.54 * lat_fade], dtype=np.float32))
+                    nt = _smoothstep(0.18, 0.72, t)
+                    nrms[s] = _norm(n0_sk * (1.0 - nt) + n_low * nt)
+                    tip_tap = max(0.0, 1.0 - (t ** 1.75))
+                    ws[s] = max((w_base * w_var) * S * (0.76 + 0.30 * math.sin(math.pi * t * 0.82)) * (0.12 + 0.88 * tip_tap), 0.028 * S)
+                    ths[s] = max((th_base * S) * (0.50 + 0.52 * math.sin(math.pi * t * 0.86)) * (0.14 + 0.86 * tip_tap), 0.014 * S)
+                    regs.append("upper" if p[1] >= self.y_mouth_mid else ("jaw" if p[1] >= self.y_chin_bot - 0.10 * S else "hang"))
+                self.add_sculpted_lock(
+                    pts, nrms, ws, ths, regs, v_repeat=1.15, flip_uv_x=(li % 2 == 1),
+                    root_tuck=True, tip_tuck=False, back_close=True, normal_side_tilt=0.34,
+                )
+
+        # 3. Wispy multi-tiered feathered fringe cards along the broad jagged hem & jaw flanks
+        for ci, th in enumerate(np.linspace(-64.0, 64.0, 15)):
+            ath = abs(float(th))
+            k = 5
+            pts = np.zeros((k, 3), dtype=np.float32)
+            nrms = np.zeros((k, 3), dtype=np.float32)
+            ws = np.zeros(k, dtype=np.float32)
+            regs = []
+            j_mult = float(self.rng.uniform(0.92, 1.15))
+            y_end = self.y_chin_bot - drop_at(ath) * j_mult
+            y_beg = y_end + float(self.rng.uniform(0.85, 1.15)) * S
+            p_base, n_base = self.h.surface(float(th) * 0.94, self.y_chin_bot)
+            lat_fade = 1.0 - 0.30 * _smoothstep(48.0, ear, ath)
+            sway = float(self.rng.uniform(-0.14, 0.14)) * S
+            for s in range(k):
+                u = s / (k - 1)
+                y_s = y_beg + (y_end - y_beg) * u
+                p = np.array(
+                    [
+                        float(p_base[0]) * (1.12 - 0.12 * u) + sway * (u ** 1.3),
+                        y_s,
+                        float(p_base[2]) + (0.36 * lat_fade * (1.0 - 0.24 * u)) * S,
+                    ],
+                    dtype=np.float32,
+                )
+                pts[s] = self._chest_clear(p, extra_clear=0.26)
+                nrms[s] = _norm(n_base * 0.80 + np.array([0.0, -0.18, 0.42], dtype=np.float32))
+                ws[s] = float(self.rng.uniform(0.40, 0.54)) * S * (1.0 - 0.20 * u)
+                regs.append("jaw" if y_s >= self.y_chin_bot - 0.10 * S else "hang")
+            strip = "tip" if (ci % 3 == 0) else "lock"
+            self.add_fringe_card(pts, nrms, ws, strip, regs, camber=0.16, flip_u=(ci % 2 == 1))
+
+        # 4. Lush, continuous, heavy drooping wild mustache + wide soul patch + soft high cheek fade!
+        self._sculpt_continuous_mustache(width_mult=1.18, thick_mult=1.22, droop=0.62, wavy=False)
+        self.sculpt_soul_patch(width_s=0.44, length_s=0.46, thick_s=0.095)
+        self.add_cheek_feather_border(
+            18.0, ear - 2.0, lambda ath: y_cheek_top(ath) + 0.08 * S,
+            card_len_s=0.42, n_per_side=28, offset_base_s=0.009, offset_end_s=0.024,
+        )
+
+    def build_legacy_medium_curly(self) -> None:
+        """Legacy 2 — Beard_M_Curly (Medium Curly Beard):
+        Voluminous, plush, rounded medium-length curly beard sculpted from broad overlapping
+        helical S-wave ringlet clusters + full wavy mustache + feathered wisps. Uses curly PBR atlas!
+        """
+        S = self.S
+        ear = self.ear_ang
+        p_chin, _ = self.h.surface(0.0, self.y_chin_bot)
+
+        def y_cheek_top(ath: float) -> float:
+            y_lip = self.y_llip_bot - 0.012 * S
+            y_mid = self.y_subnasale + 0.26 * S
+            y_ear = self.y_subnasale + 0.68 * S
+            t1 = _smoothstep(18.0, ear * 0.62, ath)
+            t2 = _smoothstep(ear * 0.45, ear, ath)
+            return y_lip + (y_mid - y_lip) * (t1 ** 0.95) + (y_ear - y_mid) * (t2 ** 1.05)
+
+        def drop_at(ath: float) -> float:
+            u = min(ath / ear, 1.0)
+            return (1.24 * (1.0 - 0.48 * (u ** 2.2))) * S
+
+        def curly_cushion_mod(th_f: float, ty: float, y: float, p: np.ndarray, p_skin: np.ndarray, n_skin: np.ndarray) -> np.ndarray:
+            ath = abs(th_f)
+            ar = math.radians(th_f)
+            bump = (
+                0.032 * math.sin(ar * 8.0 + ty * 6.5)
+                + 0.022 * math.cos(ar * 13.0 - ty * 9.5)
+            ) * S * math.sin(math.pi * min(ty * 0.92 + 0.04, 1.0))
+            lat = 1.0 - 0.28 * _smoothstep(50.0, ear, ath)
+            p2 = p + n_skin * bump
+            breadth = 1.0 + 0.16 * math.sin(math.pi * ty * 0.86) - 0.10 * (_smoothstep(0.76, 1.0, ty) ** 1.5)
+            p2[0] = float(p2[0]) * breadth
+            if ty > 0.30:
+                swell = math.sin(math.pi * _smoothstep(0.08, 1.0, ty)) ** 0.80
+                z_target = float(p_chin[2]) + (0.24 * swell * lat) * S
+                bz = _smoothstep(0.30, 0.82, ty) * (1.0 - 0.42 * _smoothstep(52.0, ear, ath))
+                p2[2] = float(p2[2]) * (1.0 - bz) + max(float(p2[2]), z_target) * bz
+            return p2
+
+        # 1. Plush opaque curly base cushion (mouth_cutout=False closes the two under-lip notches cleanly!)
+        thetas = np.linspace(-ear, ear, 41)
+        self.add_contoured_cushion(
+            thetas,
+            y_top_fn=lambda th: y_cheek_top(abs(th)),
+            y_bot_fn=lambda th: self.y_chin_bot - drop_at(abs(th)) * 0.96,
+            thick_fn=lambda th, ty: (0.06 + 0.23 * math.sin(math.pi * min(ty * 0.88 + 0.04, 1.0))) * S * (1.0 - 0.24 * _smoothstep(52.0, ear, abs(th))),
+            ny=11,
+            mouth_cutout=False,
+            flute_freq=16.0,
+            flute_amp=0.04,
+            tuck_top=0.40,
+            tuck_bot=0.14,
+            tuck_sides=0.10,
+            u_tiles=3.8,
+            v_tiles=0.95,
+            pos_mod_fn=curly_cushion_mod,
+            u_range=UV_CURL_TIGHT,
+        )
+
+        # 2. Layer 1: 16 BROAD, chunky overlapping S-wave curly clusters wrapping cheeks, jaw, and lower beard!
+        for li, th in enumerate(np.linspace(-68.0, 68.0, 16)):
+            th_f = float(th) + float(self.rng.uniform(-2.0, 2.0))
+            ath = abs(th_f)
+            yt = y_cheek_top(ath) - float(self.rng.uniform(0.06, 0.22)) * S
+            if ath < self.mc_ang * 1.05:
+                yt = min(yt, self.y_llip_bot - 0.025 * S)
+            drop = drop_at(ath) * float(self.rng.uniform(0.88, 1.06))
+            yb = self.y_chin_bot - drop
+            lat_fade = 1.0 - 0.28 * _smoothstep(50.0, ear, ath)
+
+            k = 13
+            g_pts = np.zeros((k, 3), dtype=np.float32)
+            g_nrms = np.zeros((k, 3), dtype=np.float32)
+            ws = np.zeros(k, dtype=np.float32)
+            ths = np.zeros(k, dtype=np.float32)
+            regs: list[str] = []
+            for s in range(k):
+                t = s / (k - 1)
+                y_s = yt + (yb - yt) * t
+                p_sk, n_sk = self.h.surface(th_f * (1.0 - 0.05 * t), max(y_s, self.y_chin_bot - 0.08 * S))
+                puff = math.sin(math.pi * min(t * 0.86 + 0.08, 1.0))
+                d = (0.045 + (0.20 * lat_fade) * puff) * S
+                p = p_sk + n_sk * d
+                if y_s < self.y_chin_bot - 0.08 * S:
+                    p[1] = y_s
+                    u_low = (self.y_chin_bot - y_s) / max(drop, 1e-4)
+                    p[0] = float(p[0]) * (1.08 - 0.14 * u_low)
+                    p[2] = max(float(p[2]), float(p_chin[2]) + (0.24 * lat_fade * (1.0 - 0.22 * u_low)) * S)
+                g_pts[s] = self._chest_clear(p, extra_clear=0.22)
+                g_nrms[s] = _norm(n_sk * 0.82 + np.array([0.0, -0.14, 0.42 * lat_fade], dtype=np.float32))
+                tip_t = max(0.0, 1.0 - (t ** 2.1))
+                ws[s] = max(0.32 * S * (0.78 + 0.28 * math.sin(math.pi * t * 0.85)) * (0.24 + 0.76 * tip_t), 0.060 * S)
+                ths[s] = max(0.125 * S * (0.55 + 0.48 * math.sin(math.pi * t * 0.88)) * (0.22 + 0.78 * tip_t), 0.028 * S)
+                regs.append("upper" if g_pts[s, 1] >= self.y_mouth_mid else ("jaw" if g_pts[s, 1] >= self.y_chin_bot - 0.10 * S else "hang"))
+
+            self.add_curly_lock(
+                g_pts, g_nrms, ws, ths, regs,
+                n_turns=float(self.rng.uniform(1.25, 1.80)),
+                amp_lat=float(self.rng.uniform(0.062, 0.092)) * S,
+                amp_out=float(self.rng.uniform(0.036, 0.056)) * S,
+                phase=float(self.rng.uniform(0.0, 2.0 * math.pi)),
+                hook_tip=0.40,
+                v_repeat=1.15,
+                flip_uv_x=(li % 2 == 1),
+            )
+
+        # 3. Layer 2: 14 plush lower-hem curly ringlet clusters sculpting a bouncy scalloped curly bottom edge!
+        for li, th in enumerate(np.linspace(-58.0, 58.0, 14)):
+            th_f = float(th) + float(self.rng.uniform(-2.5, 2.5))
+            ath = abs(th_f)
+            yt = self.y_chin_front + float(self.rng.uniform(0.02, 0.22)) * S
+            if ath > 34.0:
+                yt += 0.16 * S * _smoothstep(34.0, 62.0, ath)
+            drop = drop_at(ath) * float(self.rng.uniform(0.95, 1.12))
+            yb = self.y_chin_bot - drop
+            lat_fade = 1.0 - 0.30 * _smoothstep(46.0, ear, ath)
+
+            k = 12
+            g_pts = np.zeros((k, 3), dtype=np.float32)
+            g_nrms = np.zeros((k, 3), dtype=np.float32)
+            ws = np.zeros(k, dtype=np.float32)
+            ths = np.zeros(k, dtype=np.float32)
+            regs = []
+            for s in range(k):
+                t = s / (k - 1)
+                y_s = yt + (yb - yt) * t
+                p_sk, n_sk = self.h.surface(th_f * (1.0 - 0.06 * t), max(y_s, self.y_chin_bot - 0.06 * S))
+                d = (0.14 + 0.14 * math.sin(math.pi * min(t * 0.85 + 0.10, 1.0))) * S * lat_fade
+                p = p_sk + n_sk * d
+                if y_s < self.y_chin_bot - 0.06 * S:
+                    p[1] = y_s
+                    p[0] = float(p[0]) * 1.05
+                    p[2] = max(float(p[2]), float(p_chin[2]) + (0.28 * lat_fade * (1.0 - 0.20 * t)) * S)
+                g_pts[s] = self._chest_clear(p, extra_clear=0.22)
+                g_nrms[s] = _norm(n_sk * 0.80 + np.array([0.0, -0.16, 0.46 * lat_fade], dtype=np.float32))
+                tip_t = max(0.0, 1.0 - (t ** 2.0))
+                ws[s] = max(0.28 * S * (0.80 + 0.24 * math.sin(math.pi * t * 0.85)) * (0.22 + 0.78 * tip_t), 0.052 * S)
+                ths[s] = max(0.115 * S * (0.60 + 0.42 * math.sin(math.pi * t * 0.85)) * (0.20 + 0.80 * tip_t), 0.024 * S)
+                regs.append("jaw" if g_pts[s, 1] >= self.y_chin_bot - 0.10 * S else "hang")
+
+            self.add_curly_lock(
+                g_pts, g_nrms, ws, ths, regs,
+                n_turns=float(self.rng.uniform(1.45, 2.05)),
+                amp_lat=float(self.rng.uniform(0.072, 0.105)) * S,
+                amp_out=float(self.rng.uniform(0.042, 0.064)) * S,
+                phase=float(self.rng.uniform(0.0, 2.0 * math.pi)),
+                hook_tip=0.48,
+                v_repeat=1.20,
+                flip_uv_x=(li % 2 == 0),
+            )
+
+        # 4. Full, plush, continuous wavy mustache (matching Ref #2!) + wide seamless soul patch
+        self._sculpt_continuous_mustache(width_mult=1.14, thick_mult=1.16, droop=0.42, wavy=True, curl_tip=0.075, u_range=UV_SCULPT)
+        if not self.is_orc:
+            self.sculpt_soul_patch(width_s=0.46, length_s=0.44, thick_s=0.095)
+
+        # 5. Soft curly feathered cheek fade + wavy fringe wisps softening the curly bottom silhouette
+        self.add_cheek_feather_border(
+            18.0, ear - 2.0, lambda ath: y_cheek_top(ath) + 0.08 * S,
+            card_len_s=0.40, n_per_side=28, offset_base_s=0.009, offset_end_s=0.024,
+        )
+        for ci, th in enumerate(np.linspace(-60.0, 60.0, 11)):
+            ath = abs(float(th))
+            k = 5
+            pts = np.zeros((k, 3), dtype=np.float32)
+            nrms = np.zeros((k, 3), dtype=np.float32)
+            ws = np.zeros(k, dtype=np.float32)
+            regs = []
+            y_end = self.y_chin_bot - drop_at(ath) * float(self.rng.uniform(1.00, 1.14))
+            y_beg = y_end + 0.72 * S
+            p_base, n_base = self.h.surface(float(th) * 0.94, self.y_chin_bot)
+            lat_fade = 1.0 - 0.30 * _smoothstep(48.0, ear, ath)
+            for s in range(k):
+                u = s / (k - 1)
+                y_s = y_beg + (y_end - y_beg) * u
+                p = np.array(
+                    [
+                        float(p_base[0]) * (1.06 - 0.08 * u),
+                        y_s,
+                        float(p_base[2]) + (0.34 * lat_fade * (1.0 - 0.18 * u)) * S,
+                    ],
+                    dtype=np.float32,
+                )
+                pts[s] = self._chest_clear(p, extra_clear=0.24)
+                nrms[s] = _norm(n_base * 0.80 + np.array([0.0, -0.16, 0.42], dtype=np.float32))
+                ws[s] = 0.40 * S * (1.0 - 0.18 * u)
+                regs.append("jaw" if y_s >= self.y_chin_bot - 0.10 * S else "hang")
+            self.add_fringe_card(pts, nrms, ws, "lock" if ci % 2 == 0 else "tip", regs, camber=0.18, flip_u=(ci % 2 == 1))
+
+    def build_legacy_short_curly(self) -> None:
+        """Legacy 3 — Beard_S_Curly (Short Curly Beard):
+        Close-cropped dense tight curly/tufted beard covering cheeks naturally with a soft
+        feathered cheek fade, hugging jaw and chin cleanly (ZERO orc under-chin shelf!),
+        proportional continuous curled mustache on human-m, crystal-clear lower tusks on orc-m!
+        """
+        S = self.S
+        ear = self.ear_ang
+
+        def y_cheek_top(ath: float) -> float:
+            if self.is_orc:
+                t_out = _smoothstep(24.0, ear - 4.0, ath)
+                y_low = self.y_llip_bot - 0.068 * S
+                y_high = self.y_subnasale + 0.62 * S
+                return y_low + (y_high - y_low) * (t_out ** 1.05)
+            # Natural smooth cheek diagonal (no concave scoop, no pointy ear-front triangle spike!)
+            y_lip = self.y_llip_bot - 0.014 * S
+            y_corner = self.mc_y + 0.06 * S
+            y_cheek = self.y_subnasale + 0.28 * S
+            y_temple = self.y_subnasale + 0.66 * S
+            t_mc = _smoothstep(self.mc_ang * 0.72, self.mc_ang * 1.25, ath)
+            t_ck = _smoothstep(self.mc_ang * 1.00, ear * 0.74, ath)
+            t_tp = _smoothstep(ear * 0.58, ear, ath)
+            return y_lip + (y_corner - y_lip) * t_mc + (y_cheek - y_corner) * (t_ck ** 0.90) + (y_temple - y_cheek) * (t_tp ** 1.15)
+
+        def y_bot(ath: float) -> float:
+            jaw_lift = 0.24 * S * (_smoothstep(ear - 16.0, ear, ath) ** 1.40)
+            drop = (0.24 * (1.0 - 0.60 * _smoothstep(24.0, ear, ath))) * S
+            return self.y_chin_bot - drop + jaw_lift
+
+        def tight_curl_mod(th_f: float, ty: float, y: float, p: np.ndarray, p_skin: np.ndarray, n_skin: np.ndarray) -> np.ndarray:
+            ar = math.radians(th_f)
+            env = math.sin(math.pi * min(ty * 0.90 + 0.05, 1.0))
+            bump = (
+                0.015 * math.sin(ar * 18.0 + ty * 11.0)
+                + 0.011 * math.cos(ar * 27.0 - ty * 16.0)
+            ) * S * env
+            return p + n_skin * bump
+
+        # 1. Close-cropped dense tight-curl cushion (mouth_cutout=False -> smooth continuous lip contour!)
+        thetas = np.linspace(-ear, ear, 57)
+        self.add_contoured_cushion(
+            thetas,
+            y_top_fn=lambda th: y_cheek_top(abs(th)),
+            y_bot_fn=lambda th: y_bot(abs(th)),
+            thick_fn=lambda th, ty: (
+                (0.018 + 0.044 * math.sin(math.pi * min(ty * 0.88 + 0.04, 1.0)))
+                * (1.0 + 0.24 * _smoothstep(38.0, 0.0, abs(th)))
+                * (1.0 - 0.24 * _smoothstep(ear - 16.0, ear, abs(th)))
+            ) * S,
+            ny=11,
+            mouth_cutout=False,
+            flute_freq=24.0,
+            flute_amp=0.03,
+            tuck_top=0.44,
+            tuck_bot=0.22,
+            tuck_sides=0.06,
+            u_tiles=4.6,
+            v_tiles=0.78,
+            pos_mod_fn=tight_curl_mod,
+            under_jaw_tuck=True,
+            u_range=UV_CURL_TIGHT,
+            chest_clear=False,
+        )
+
+        # 2. Dense 2-row shingle of 36 tight, compact 3D curly tuft coils hugging the beard contour
+        rows = [
+            (19, ear - 6.0, 0.16, 0.26, 0.40, 0.034, 0.145, True),
+            (17, ear - 10.0, 0.50, 0.24, 0.36, 0.040, 0.150, False),
+        ]
+        for r_idx, (n_tufts, ang_max, y_f0, l_lo, l_hi, th_s, w_s, t_tuck) in enumerate(rows):
+            for li, th in enumerate(np.linspace(-ang_max, ang_max, n_tufts)):
+                th_f = float(th) + float(self.rng.uniform(-1.8, 1.8))
+                ath = abs(th_f)
+                yt_all = y_cheek_top(ath)
+                yb_all = y_bot(ath)
+                y0 = yt_all + (yb_all - yt_all) * y_f0
+                if self.is_orc and ath < 27.0:
+                    y0 = min(y0, self.y_llip_bot - 0.08 * S)
+                elif ath < self.mc_ang * 1.05:
+                    y0 = min(y0, self.y_llip_bot - 0.025 * S)
+                L = float(self.rng.uniform(l_lo, l_hi)) * S
+                y1 = max(y0 - L, yb_all - 0.03 * S)
+                if y0 - y1 < 0.12 * S:
+                    y1 = y0 - 0.14 * S
+
+                k = 8
+                g_pts = np.zeros((k, 3), dtype=np.float32)
+                g_nrms = np.zeros((k, 3), dtype=np.float32)
+                ws = np.zeros(k, dtype=np.float32)
+                ths = np.zeros(k, dtype=np.float32)
+                regs: list[str] = []
+                for s in range(k):
+                    t = s / (k - 1)
+                    y_s = y0 + (y1 - y0) * t
+                    p_sk, n_sk = self.h.surface(th_f, max(y_s, self.y_chin_bot - 0.04 * S))
+                    d = (0.020 + (0.036 + 0.012 * r_idx) * math.sin(math.pi * min(t * 0.90 + 0.05, 1.0))) * S
+                    p = p_sk + n_sk * d
+                    if y_s < self.y_chin_bot - 0.04 * S:
+                        p[1] = y_s
+                        p[2] = float(p[2]) - 0.028 * S * _smoothstep(0.60, 1.0, t)
+                    g_pts[s] = p
+                    g_nrms[s] = _norm(n_sk * 0.90 + np.array([0.0, -0.10, 0.20], dtype=np.float32))
+                    ws[s] = max(w_s * S * (0.78 + 0.28 * math.sin(math.pi * t * 0.85)) * (1.0 - 0.44 * (t ** 2.0)), 0.042 * S)
+                    ths[s] = max(th_s * S * (0.52 + 0.52 * math.sin(math.pi * t * 0.88)) * (1.0 - 0.48 * (t ** 1.9)), 0.015 * S)
+                    regs.append("upper" if y_s >= self.y_mouth_mid else ("jaw" if y_s >= self.y_chin_bot - 0.08 * S else "hang"))
+
+                self.add_curly_lock(
+                    g_pts, g_nrms, ws, ths, regs,
+                    n_turns=float(self.rng.uniform(1.05, 1.50)),
+                    amp_lat=float(self.rng.uniform(0.032, 0.046)) * S,
+                    amp_out=float(self.rng.uniform(0.016, 0.026)) * S,
+                    phase=float(self.rng.uniform(0.0, 2.0 * math.pi)),
+                    hook_tip=0.20,
+                    u_sub=UV_SCULPT,
+                    v_repeat=0.68,
+                    flip_uv_x=((li + r_idx) % 2 == 1),
+                    tip_tuck=t_tuck,
+                    chest_clear=False,
+                )
+
+        # 3. Proportional, continuous short curled mustache & soul patch (non-orc only!)
+        self._sculpt_continuous_mustache(width_mult=1.06, thick_mult=0.82, droop=0.22, wavy=True, curl_tip=0.040, u_range=UV_CURL_TIGHT)
+        if not self.is_orc:
+            self.sculpt_soul_patch(width_s=0.36, length_s=0.36, thick_s=0.046)
+
+        # 4. Wide soft curly feathered cheek transition strictly outside cheek skin chord!
+        start_a = 26.0 if self.is_orc else self.mc_ang * 1.05
+        self.add_cheek_feather_border(
+            start_a, ear - 2.0, lambda ath: y_cheek_top(ath) + 0.095 * S,
+            card_len_s=0.38, n_per_side=30, offset_base_s=0.009, offset_end_s=0.022,
+        )
+
+    def build_legacy_short_full(self) -> None:
+        """Legacy 4 — Beard_S_Full (Short Full Rugged Beard):
+        Classic hearty seasoned-ranger short full beard covering cheeks organically with a soft
+        feathered cheek/neck fade, hugging jaw and chin with rich layered directional locks and
+        proportional continuous mustache. Clears orc-m lower tusks cleanly with zero under-chin shelf!
+        """
+        S = self.S
+        ear = self.ear_ang
+
+        def y_cheek_top(ath: float) -> float:
+            if self.is_orc:
+                t_out = _smoothstep(24.0, ear - 4.0, ath)
+                y_low = self.y_llip_bot - 0.068 * S
+                y_high = self.y_subnasale + 0.64 * S
+                return y_low + (y_high - y_low) * (t_out ** 1.05)
+            # Natural smooth ranger cheek diagonal (matching Ref #4!)
+            y_lip = self.y_llip_bot - 0.014 * S
+            y_corner = self.mc_y + 0.06 * S
+            y_cheek = self.y_subnasale + 0.28 * S
+            y_temple = self.y_subnasale + 0.68 * S
+            t_mc = _smoothstep(self.mc_ang * 0.72, self.mc_ang * 1.25, ath)
+            t_ck = _smoothstep(self.mc_ang * 1.00, ear * 0.74, ath)
+            t_tp = _smoothstep(ear * 0.58, ear, ath)
+            return y_lip + (y_corner - y_lip) * t_mc + (y_cheek - y_corner) * (t_ck ** 0.90) + (y_temple - y_cheek) * (t_tp ** 1.15)
+
+        def y_bot(ath: float) -> float:
+            jaw_lift = 0.24 * S * (_smoothstep(ear - 16.0, ear, ath) ** 1.40)
+            drop = (0.26 * (1.0 - 0.62 * _smoothstep(24.0, ear, ath))) * S
+            return self.y_chin_bot - drop + jaw_lift
+
+        # 1. Hearty full sculpted base cushion (mouth_cutout=False & chest_clear=False!)
+        thetas = np.linspace(-ear, ear, 57)
+        self.add_contoured_cushion(
+            thetas,
+            y_top_fn=lambda th: y_cheek_top(abs(th)),
+            y_bot_fn=lambda th: y_bot(abs(th)),
+            thick_fn=lambda th, ty: (
+                (0.018 + 0.042 * math.sin(math.pi * min(ty * 0.88 + 0.04, 1.0)))
+                * (1.0 + 0.34 * _smoothstep(36.0, 0.0, abs(th)))
+                * (1.0 - 0.22 * _smoothstep(ear - 16.0, ear, abs(th)))
+            ) * S,
+            ny=11,
+            mouth_cutout=False,
+            flute_freq=26.0,
+            flute_amp=0.028,
+            tuck_top=0.44,
+            tuck_bot=0.24,
+            tuck_sides=0.05,
+            u_tiles=4.8,
+            v_tiles=0.84,
+            under_jaw_tuck=True,
+            chest_clear=False,
+        )
+
+        # 2. 28 layered rugged directional locks breaking up cheeks, jaw, and chin into crisp real 3D hair!
+        lock_rows = [
+            (17, ear - 6.0, 0.14, 0.02, 0.185, 0.030, 0.034),
+            (11, 46.0, 0.44, 0.06, 0.195, 0.038, 0.046),
+        ]
+        for r_idx, (n_locks, ang_max, y_f0, drop_ex, w_s, th_s, d_off) in enumerate(lock_rows):
+            for li, th in enumerate(np.linspace(-ang_max, ang_max, n_locks)):
+                th_f = float(th) + float(self.rng.uniform(-1.8, 1.8))
+                ath = abs(th_f)
+                yt_all = y_cheek_top(ath)
+                yb_all = y_bot(ath)
+                y0 = yt_all + (yb_all - yt_all) * y_f0
+                if self.is_orc and ath < 27.0:
+                    y0 = min(y0, self.y_llip_bot - 0.08 * S)
+                elif ath < self.mc_ang * 1.05:
+                    y0 = min(y0, self.y_llip_bot - 0.025 * S)
+                y1 = yb_all - float(self.rng.uniform(0.0, drop_ex)) * S
+                if y0 - y1 < 0.14 * S:
+                    y1 = y0 - 0.16 * S
+
+                k = 7
+                pts = np.zeros((k, 3), dtype=np.float32)
+                nrms = np.zeros((k, 3), dtype=np.float32)
+                ws = np.zeros(k, dtype=np.float32)
+                ths = np.zeros(k, dtype=np.float32)
+                regs: list[str] = []
+                sweep_a = (-1.0 if th_f >= 0.0 else 1.0) * float(self.rng.uniform(2.0, 5.5)) * _smoothstep(12.0, 55.0, ath)
+                w_var = float(self.rng.uniform(0.86, 1.18))
+                for s in range(k):
+                    t = s / (k - 1)
+                    y_s = y0 + (y1 - y0) * t
+                    th_s_cur = th_f + sweep_a * (t ** 1.15)
+                    p_sk, n_sk = self.h.surface(th_s_cur, max(y_s, self.y_chin_bot - 0.04 * S))
+                    chin_boost = 1.0 + 0.34 * _smoothstep(34.0, 0.0, ath)
+                    d = (0.015 + d_off * chin_boost * math.sin(math.pi * min(t * 0.90 + 0.05, 1.0))) * S
+                    p = p_sk + n_sk * d
+                    if y_s < self.y_chin_bot - 0.04 * S:
+                        p[1] = y_s
+                        p[2] = float(p[2]) - 0.032 * S * _smoothstep(0.60, 1.0, t)
+                    pts[s] = p
+                    nrms[s] = _norm(n_sk * 0.88 + np.array([0.0, -0.14, 0.22], dtype=np.float32))
+                    tip_t = max(0.0, 1.0 - (t ** 1.85))
+                    ws[s] = max(w_s * w_var * S * (0.72 + 0.32 * math.sin(math.pi * t * 0.85)) * (0.18 + 0.82 * tip_t), 0.026 * S)
+                    ths[s] = max(th_s * S * (0.48 + 0.54 * math.sin(math.pi * t * 0.88)) * (0.18 + 0.82 * tip_t), 0.010 * S)
+                    regs.append("upper" if y_s >= self.y_mouth_mid else ("jaw" if y_s >= self.y_chin_bot - 0.08 * S else "hang"))
+                self.add_sculpted_lock(
+                    pts, nrms, ws, ths, regs, v_repeat=0.72, flip_uv_x=((li + r_idx) % 2 == 1),
+                    root_tuck=True, tip_tuck=True, back_close=False, normal_side_tilt=0.34,
+                )
+
+        # 3. Proportional, continuous ranger mustache & soul patch (non-orc only; orc tusks stay 100% clear!)
+        self._sculpt_continuous_mustache(width_mult=1.06, thick_mult=0.84, droop=0.24, wavy=False)
+        if not self.is_orc:
+            self.sculpt_soul_patch(width_s=0.36, length_s=0.38, thick_s=0.044)
+
+        # 4. Wide soft feathered cheek fade strictly outside cheek skin + subtle chin/jaw underside wisps
+        start_a = 26.0 if self.is_orc else self.mc_ang * 1.05
+        self.add_cheek_feather_border(
+            start_a, ear - 2.0, lambda ath: y_cheek_top(ath) + 0.095 * S,
+            card_len_s=0.38, n_per_side=30, offset_base_s=0.009, offset_end_s=0.022,
+        )
+        for ci, th in enumerate(np.linspace(-52.0, 52.0, 9)):
+            ath = abs(float(th))
+            k = 4
+            pts = np.zeros((k, 3), dtype=np.float32)
+            nrms = np.zeros((k, 3), dtype=np.float32)
+            ws = np.zeros(k, dtype=np.float32)
+            regs = []
+            y_end = y_bot(ath) - 0.06 * S
+            y_beg = y_end + 0.30 * S
+            for s in range(k):
+                u = s / (k - 1)
+                y_s = y_beg + (y_end - y_beg) * u
+                p_sk, n_sk = self.h.surface(float(th), max(y_s, self.y_chin_bot - 0.04 * S))
+                p = p_sk + n_sk * ((0.036 * (1.0 - 0.45 * u)) * S)
+                if y_s < self.y_chin_bot - 0.04 * S:
+                    p[1] = y_s
+                    p[2] = float(p[2]) - 0.025 * S * u
+                pts[s] = p
+                nrms[s] = _norm(n_sk * 0.86 + np.array([0.0, -0.22, 0.22], dtype=np.float32))
+                ws[s] = 0.24 * S * (1.0 - 0.22 * u)
+                regs.append("jaw" if y_s >= self.y_chin_bot - 0.08 * S else "hang")
+            self.add_fringe_card(pts, nrms, ws, "lock", regs, camber=0.12, flip_u=(ci % 2 == 1))
+
+    def build_legacy_short_uneven(self) -> None:
+        """Legacy 5 — Beard_S_Uneven (Short Uneven Scruffy Orc Beard):
+        Feral, asymmetric, jagged chin/jaw tufts growing organically from a ragged, uneven
+        lower-jaw & shaggy sideburn hairline (ZERO floating cheek stripes, ZERO under-chin shelf!),
+        framing orc-m's lower tusks cleanly just like reference #5!
+        """
+        S = self.S
+        ear = self.ear_ang
+
+        # Organic ragged asymmetric upper jawline contour: stays cleanly below tusks, climbs raggedly to sideburns!
+        def y_uneven_top(th: float) -> float:
+            ath = abs(th)
+            asym = (
+                0.080 * math.sin(math.radians(th * 3.4 + 32.0))
+                + 0.050 * math.cos(math.radians(th * 7.1 - 20.0))
+            ) * _smoothstep(24.0, 42.0, ath)
+            if ath < 25.0:
+                return self.y_chin_front + 0.06 * S
+            jaw_rise = _smoothstep(25.0, ear - 6.0, ath)
+            sb_rise = _smoothstep(ear - 24.0, ear - 4.0, ath)
+            y_base = self.y_chin_front + 0.06 * S
+            y_mid = self.y_subnasale + 0.02 * S   # low rugged jaw scruff exposing scarred upper cheeks!
+            y_sb = self.y_subnasale + 0.44 * S    # natural shaggy sideburn (no thin ear-front spike!)
+            return y_base + (y_mid - y_base) * (jaw_rise ** 1.05) + (y_sb - y_mid) * (sb_rise ** 1.25) + asym * S
+
+        def y_uneven_bot(th: float) -> float:
+            ath = abs(th)
+            jag = 0.06 * math.sin(math.radians(th * 4.8 + 40.0))
+            chin_drop = (0.18 + 0.14 * _smoothstep(34.0, 0.0, ath)) * S
+            jaw_lift = 0.28 * S * (_smoothstep(ear - 18.0, ear, ath) ** 1.3)
+            return self.y_chin_bot - chin_drop + jaw_lift + jag * S
+
+        # 1. Continuous ragged jaw/chin/sideburn under-cushion (mouth_cutout=False & chest_clear=False!)
+        thetas = np.linspace(-ear, ear, 57)
+        self.add_contoured_cushion(
+            thetas,
+            y_top_fn=y_uneven_top,
+            y_bot_fn=y_uneven_bot,
+            thick_fn=lambda th, ty: (
+                (0.014 + 0.028 * math.sin(math.pi * min(ty * 0.90 + 0.05, 1.0)))
+                * (0.76 + 0.36 * (0.5 + 0.5 * math.sin(math.radians(th * 4.5 + 19.0))))
+                * (1.0 - 0.24 * _smoothstep(ear - 14.0, ear, abs(th)))
+            ) * S,
+            ny=10,
+            mouth_cutout=False,
+            flute_freq=22.0,
+            flute_amp=0.045,
+            tuck_top=0.44,
+            tuck_bot=0.22,
+            tuck_sides=0.06,
+            u_tiles=4.6,
+            v_tiles=0.72,
+            under_jaw_tuck=True,
+            chest_clear=False,
+        )
+
+        # 2. 24 asymmetric jagged spiky/shaggy tufts rooted directly along the jaw, chin, & shaggy sideburns!
+        jagged_specs = [
+            (-68.0, 0.04, 0.15, 0.032, -0.03, 0.025),
+            (-60.0, 0.16, 0.16, 0.038, -0.05, 0.035),
+            (-52.0, 0.24, 0.16, 0.044, -0.06, 0.042),
+            (-44.0, 0.15, 0.14, 0.036, -0.02, 0.038),
+            (-36.0, 0.30, 0.17, 0.048, -0.05, 0.050),
+            (-28.0, 0.20, 0.14, 0.040, -0.02, 0.048),
+            (-20.0, 0.38, 0.18, 0.054, -0.04, 0.064),
+            (-12.0, 0.28, 0.15, 0.046, -0.02, 0.060),
+            (-5.0, 0.48, 0.20, 0.062, -0.02, 0.074),
+            (3.0, 0.34, 0.17, 0.052, 0.01, 0.068),
+            (10.5, 0.52, 0.21, 0.064, 0.03, 0.074),
+            (19.0, 0.26, 0.15, 0.044, 0.02, 0.058),
+            (27.0, 0.40, 0.18, 0.054, 0.05, 0.060),
+            (35.5, 0.18, 0.14, 0.038, 0.03, 0.045),
+            (44.0, 0.32, 0.17, 0.048, 0.06, 0.050),
+            (53.0, 0.20, 0.15, 0.040, 0.05, 0.038),
+            (62.0, 0.22, 0.16, 0.040, 0.06, 0.034),
+            (69.0, 0.06, 0.14, 0.030, 0.03, 0.024),
+            (-32.0, 0.28, 0.15, 0.044, -0.04, 0.052),
+            (-15.5, 0.36, 0.16, 0.050, -0.03, 0.070),
+            (-0.5, 0.44, 0.18, 0.056, 0.01, 0.078),
+            (14.5, 0.38, 0.16, 0.050, 0.04, 0.070),
+            (39.0, 0.28, 0.15, 0.044, 0.05, 0.048),
+            (-48.0, 0.26, 0.15, 0.042, -0.05, 0.044),
+        ]
+        for li, (th_f, drop_s, w_s, th_s, sp_x, fwd_s) in enumerate(jagged_specs):
+            ath = abs(th_f)
+            yt = y_uneven_top(th_f) - float(self.rng.uniform(0.01, 0.08)) * S
+            if ath < 26.0:
+                yt = min(yt, self.y_chin_front + 0.05 * S)
+            yb = self.y_chin_bot - drop_s * S + 0.26 * S * (_smoothstep(48.0, ear, ath) ** 1.35)
+
+            k = 8
+            pts = np.zeros((k, 3), dtype=np.float32)
+            nrms = np.zeros((k, 3), dtype=np.float32)
+            ws = np.zeros(k, dtype=np.float32)
+            ths = np.zeros(k, dtype=np.float32)
+            regs: list[str] = []
+            for s in range(k):
+                t = s / (k - 1)
+                y_s = yt + (yb - yt) * t
+                p_sk, n_sk = self.h.surface(th_f, max(y_s, self.y_chin_bot - 0.04 * S))
+                d = (0.012 + fwd_s * math.sin(math.pi * min(t * 0.86 + 0.08, 1.0))) * S
+                p = p_sk + n_sk * d + np.array([sp_x * S * (t ** 1.45), 0.0, 0.0], dtype=np.float32)
+                if y_s < self.y_chin_bot - 0.04 * S:
+                    p[1] = y_s
+                    p[2] = float(p[2]) - 0.022 * S * _smoothstep(0.55, 1.0, t)
+                pts[s] = p
+                nrms[s] = _norm(n_sk * 0.88 + np.array([sp_x * 1.4, -0.20, 0.24], dtype=np.float32))
+                tip_t = max(0.0, 1.0 - (t ** 1.45))
+                ws[s] = max(w_s * S * (0.72 + 0.34 * math.sin(math.pi * t * 0.78)) * (0.08 + 0.92 * tip_t), 0.016 * S)
+                ths[s] = max(th_s * S * (0.48 + 0.54 * math.sin(math.pi * t * 0.82)) * (0.10 + 0.90 * tip_t), 0.008 * S)
+                regs.append("upper" if y_s >= self.y_mouth_mid else ("jaw" if y_s >= self.y_chin_bot - 0.08 * S else "hang"))
+            self.add_sculpted_lock(
+                pts, nrms, ws, ths, regs, v_repeat=0.72, flip_uv_x=(li % 2 == 1),
+                root_tuck=True, tip_tuck=False, back_close=True, normal_side_tilt=0.44,
+            )
+
+        # 3. Asymmetric scraggly wispy fringe cards along the jagged chin/jaw tips
+        card_specs = [
+            (-54.0, 0.28), (-39.0, 0.36), (-23.0, 0.44), (-8.0, 0.54),
+            (6.0, 0.58), (21.0, 0.44), (37.0, 0.38), (52.0, 0.28),
+            (-15.0, 0.42), (13.0, 0.50),
+        ]
+        for ci, (th_f, drop_s) in enumerate(card_specs):
+            ath = abs(th_f)
+            k = 4
+            pts = np.zeros((k, 3), dtype=np.float32)
+            nrms = np.zeros((k, 3), dtype=np.float32)
+            ws = np.zeros(k, dtype=np.float32)
+            regs = []
+            y_end = self.y_chin_bot - drop_s * S + 0.22 * S * (_smoothstep(46.0, ear, ath) ** 1.4)
+            y_beg = y_end + float(self.rng.uniform(0.36, 0.52)) * S
+            splay = (0.045 if th_f >= 0 else -0.045) * S * (0.5 + 0.5 * (ci % 2))
+            for s in range(k):
+                u = s / (k - 1)
+                y_s = y_beg + (y_end - y_beg) * u
+                p_sk, n_sk = self.h.surface(th_f, max(y_s, self.y_chin_bot - 0.04 * S))
+                p = p_sk + n_sk * ((0.046 * (1.0 - 0.25 * u)) * S) + np.array([splay * (u ** 1.4), 0.0, 0.0], dtype=np.float32)
+                if y_s < self.y_chin_bot - 0.04 * S:
+                    p[1] = y_s
+                    p[2] = float(p[2]) - 0.020 * S * u
+                pts[s] = p
+                nrms[s] = _norm(n_sk * 0.86 + np.array([0.0, -0.22, 0.26], dtype=np.float32))
+                ws[s] = float(self.rng.uniform(0.18, 0.26)) * S * (1.0 - 0.30 * u)
+                regs.append("jaw" if y_s >= self.y_chin_bot - 0.08 * S else "hang")
+            self.add_fringe_card(pts, nrms, ws, "tip" if (ci % 2 == 0) else "lock", regs, camber=0.14, flip_u=(ci % 2 == 1))
+
+        # 4. Wide ragged feathered cheek border melting the uneven jaw/sideburn hairline organically into green skin!
+        self.add_cheek_feather_border(
+            26.0, ear - 2.0, lambda ath: y_uneven_top(ath) + 0.090 * S,
+            card_len_s=0.34, n_per_side=28, offset_base_s=0.009, offset_end_s=0.022,
+        )
+
 
 STYLE_BUILDERS = {
     "Beard_Dwarf_TwinBraids": BeardBuilder.build_dwarf_twin_braids,
@@ -2186,6 +3178,17 @@ STYLE_BUILDERS = {
     "Beard_Noble_Tailored": BeardBuilder.build_noble_tailored,
     "Beard_Classic_MuttonChops": BeardBuilder.build_classic_mutton_chops,
     "Beard_Classic_Chinstrap": BeardBuilder.build_classic_chinstrap,
+    # 5 overhauled legacy wild / curly / rugged styles
+    "Beard_L_Full": BeardBuilder.build_legacy_long_full,
+    "Beard_M_Curly": BeardBuilder.build_legacy_medium_curly,
+    "Beard_S_Curly": BeardBuilder.build_legacy_short_curly,
+    "Beard_S_Full": BeardBuilder.build_legacy_short_full,
+    "Beard_S_Uneven": BeardBuilder.build_legacy_short_uneven,
+}
+
+STYLE_ATLAS_VARIANT = {
+    s["id"]: s.get("atlas", "default")
+    for s in (STYLE_CATALOG + LEGACY_STYLE_CATALOG)
 }
 
 
@@ -2230,34 +3233,49 @@ def update_look_jsons(peoples_root: Path) -> None:
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description="Generate Solvane's 10 sculpted Dwarven/Aristocratic/Classic beard GLBs.")
+    ap = argparse.ArgumentParser(description="Generate Solvane's sculpted Dwarven/Aristocratic/Classic & legacy PBR beard GLBs.")
     ap.add_argument("--repo", type=Path, default=Path(__file__).resolve().parents[2])
     ap.add_argument("--out", type=Path, default=None, help="Optional alternate root dir instead of assets/metahuman/peoples")
+    ap.add_argument("--set", choices=["new", "legacy", "all"], default="new", help="Which catalog set to generate (default: new)")
     ap.add_argument("--people", nargs="*", default=None, help="Filter to specific people(s), e.g. dwarf-m human-m")
     ap.add_argument("--style", nargs="*", default=None, help="Filter to specific style ID(s)")
-    ap.add_argument("--update-look", action="store_true", help="Also update each eligible base's look.json")
+    ap.add_argument("--update-look", action="store_true", help="Also update each eligible base's look.json (new styles only)")
     args = ap.parse_args()
 
     peoples_root = args.repo / "assets" / "metahuman" / "peoples"
     faces_json = args.repo / "data" / "looks" / "faces.json"
     out_root = args.out if args.out is not None else peoples_root
 
-    pngs = get_embedded_pngs()
-    print(
-        "Built deterministic <=512x512 PBR PNG payloads: "
-        + ", ".join(f"{k}={len(v)//1024}KB" for k, v in pngs.items())
-    )
-
     wanted_people = set(args.people) if args.people else None
     wanted_styles = set(args.style) if args.style else None
+
+    if wanted_styles:
+        catalog = STYLE_CATALOG + LEGACY_STYLE_CATALOG
+    elif args.set == "legacy":
+        catalog = LEGACY_STYLE_CATALOG
+    elif args.set == "all":
+        catalog = STYLE_CATALOG + LEGACY_STYLE_CATALOG
+    else:
+        catalog = STYLE_CATALOG
+
     jobs_by_people: dict[str, list[str]] = {}
-    for s in STYLE_CATALOG:
+    needed_variants: set[str] = set()
+    for s in catalog:
         if wanted_styles and s["id"] not in wanted_styles:
             continue
         for p in s["peoples"]:
             if wanted_people and p not in wanted_people:
                 continue
             jobs_by_people.setdefault(p, []).append(s["id"])
+            needed_variants.add(STYLE_ATLAS_VARIANT.get(s["id"], "default"))
+
+    png_by_variant: dict[str, dict[str, bytes]] = {}
+    for var in sorted(needed_variants):
+        png_by_variant[var] = get_embedded_pngs(variant=var)
+        print(
+            f"Built deterministic <=512x512 PBR PNG payloads [{var}]: "
+            + ", ".join(f"{k}={len(v)//1024}KB" for k, v in png_by_variant[var].items())
+        )
 
     total_files = 0
     total_bytes = 0
@@ -2266,12 +3284,13 @@ def main() -> None:
         print(f"=== {people} (scale S={head.scale*1000:.1f} mm, morphs={len(head.morph_names)}) ===")
         for sid in style_ids:
             out_path = out_root / people / "hair" / f"{sid}.glb"
-            info = generate_one(sid, head, out_path, pngs)
+            var = STYLE_ATLAS_VARIANT.get(sid, "default")
+            info = generate_one(sid, head, out_path, png_by_variant[var])
             total_files += 1
             total_bytes += info["bytes"]
             print(
                 f"  {sid:26s} -> {info['bytes']/1024:6.1f} KB | {info['tris']:5d} tris | "
-                f"{info['verts']:5d} verts | mats={info['materials']}"
+                f"{info['verts']:5d} verts | mats={info['materials']} | atlas={var}"
             )
 
     print(f"\nGenerated {total_files} beard GLBs ({total_bytes / (1024 * 1024):.2f} MB total).")

@@ -725,6 +725,7 @@ fn beard_catalog_preserves_legacy_beards_and_caps_new_textures_at_512() {
     let mut legacy_seen = std::collections::BTreeSet::new();
     let mut new_seen = std::collections::BTreeSet::new();
     let mut checked_glbs = 0usize;
+    let mut legacy_checked_glbs = 0usize;
 
     for p in PEOPLES {
         for b in [Body::F, Body::M] {
@@ -737,6 +738,20 @@ fn beard_catalog_preserves_legacy_beards_and_caps_new_textures_at_512() {
             for h in look.hair.iter().filter(|h| h.kind == "beard") {
                 let glb = dir.join(&h.file);
                 assert!(glb.is_file(), "missing beard GLB: {}", glb.display());
+                let headers = glb_png_headers(&glb);
+                assert!(!headers.is_empty(), "{} has no embedded textures", glb.display());
+                for (w, h_px, color_type) in headers {
+                    assert!(
+                        w <= 512 && h_px <= 512,
+                        "{} has texture {w}x{h_px} > 512x512",
+                        glb.display()
+                    );
+                    assert!(
+                        color_type == 2 || color_type == 6,
+                        "{} has unsupported PNG color_type={color_type} (Engine glTF loader requires RGB=2 or RGBA=6)",
+                        glb.display()
+                    );
+                }
                 if h.id.starts_with("Beard_Dwarf_")
                     || h.id.starts_with("Beard_Noble_")
                     || h.id.starts_with("Beard_Classic_")
@@ -747,24 +762,11 @@ fn beard_catalog_preserves_legacy_beards_and_caps_new_textures_at_512() {
                         look_path.display(),
                         h.id
                     );
-                    let headers = glb_png_headers(&glb);
-                    assert!(!headers.is_empty(), "{} has no embedded textures", glb.display());
-                    for (w, h_px, color_type) in headers {
-                        assert!(
-                            w <= 512 && h_px <= 512,
-                            "{} has texture {w}x{h_px} > 512x512",
-                            glb.display()
-                        );
-                        assert!(
-                            color_type == 2 || color_type == 6,
-                            "{} has unsupported PNG color_type={color_type} (Engine glTF loader requires RGB=2 or RGBA=6)",
-                            glb.display()
-                        );
-                    }
                     new_seen.insert(h.id.clone());
                     checked_glbs += 1;
                 } else {
                     legacy_seen.insert(h.id.clone());
+                    legacy_checked_glbs += 1;
                 }
             }
         }
@@ -782,6 +784,7 @@ fn beard_catalog_preserves_legacy_beards_and_caps_new_textures_at_512() {
             "legacy wild beard {legacy} must remain intact"
         );
     }
+    assert_eq!(legacy_checked_glbs, 15, "all 15 overhauled legacy beard GLBs must exist");
     assert_eq!(new_seen.len(), 10, "all 10 new beard styles must be registered");
     assert_eq!(checked_glbs, 46, "all 46 per-people new beard GLBs must exist");
 }
@@ -927,4 +930,126 @@ fn all_46_new_beards_dress_cleanly_through_engine() {
         }
     }
     assert_eq!(dressed, 46, "expected to dress all 46 new beard GLBs");
+}
+
+#[test]
+#[ignore = "slow: dresses all 15 overhauled legacy beard GLBs through real Engine loader"]
+fn all_15_legacy_beards_dress_cleanly_through_engine() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let mut dressed = 0usize;
+
+    for p in PEOPLES {
+        for b in [Body::F, Body::M] {
+            let base = Base::find(root, p, b)
+                .unwrap_or_else(|e| panic!("Base::find({p}-{}) failed: {e}", b.id()));
+            let legacy_beards: Vec<&HairPiece> = base
+                .look
+                .hair
+                .iter()
+                .filter(|h| {
+                    h.kind == "beard"
+                        && matches!(
+                            h.id.as_str(),
+                            "Beard_L_Full"
+                                | "Beard_M_Curly"
+                                | "Beard_S_Curly"
+                                | "Beard_S_Full"
+                                | "Beard_S_Uneven"
+                        )
+                })
+                .collect();
+            if legacy_beards.is_empty() {
+                continue;
+            }
+            let base_model = base
+                .crowd_model()
+                .unwrap_or_else(|e| panic!("crowd_model({p}-{}) failed: {e}", b.id()));
+            let base_morphs = base_model.morph_targets.len();
+            assert!(
+                base_morphs >= 33,
+                "{p}-{} expected >= 33 morph targets, got {base_morphs}",
+                b.id()
+            );
+            let hair_colour = base
+                .palette("hair")
+                .into_iter()
+                .next()
+                .unwrap_or_else(|| "#8b4513".into());
+            let skin_colour = base
+                .palette("skin")
+                .into_iter()
+                .next()
+                .unwrap_or_default();
+            let eye_colour = base
+                .palette("iris")
+                .into_iter()
+                .next()
+                .unwrap_or_default();
+            let default_hair = base.look.default.get("hair").cloned().unwrap_or_default();
+
+            for h in legacy_beards {
+                let look = Look {
+                    body: b,
+                    height_m: base.height_m(),
+                    face_seed: 42,
+                    persona: Default::default(),
+                    face: BTreeMap::new(),
+                    skin_tone: 0.0,
+                    hair: default_hair.clone(),
+                    beard: h.id.clone(),
+                    hair_colour: hair_colour.clone(),
+                    skin_colour: skin_colour.clone(),
+                    eye_colour: eye_colour.clone(),
+                };
+                let mut model = base_model.clone();
+                dress(&mut model, &base, &look).unwrap_or_else(|e| {
+                    panic!("dressing {p}-{} with {} failed: {e}", b.id(), h.id)
+                });
+                assert_eq!(
+                    model.morph_targets.len(),
+                    base_morphs,
+                    "{p}-{} {}: morph target count changed after attach",
+                    b.id(),
+                    h.id
+                );
+                let has_beard = model
+                    .meshes
+                    .iter()
+                    .any(|m| m.material == "beard" && m.maps.look.strands > 0.0);
+                let has_cards = model
+                    .meshes
+                    .iter()
+                    .any(|m| m.material == "beard_cards" && m.maps.look.strands > 0.0);
+                assert!(
+                    has_beard && has_cards,
+                    "{p}-{} {}: missing shaded 'beard'/'beard_cards' meshes after dress()",
+                    b.id(),
+                    h.id
+                );
+                for m in model
+                    .meshes
+                    .iter()
+                    .filter(|m| matches!(m.material.as_str(), "beard" | "beard_cards"))
+                {
+                    for map in [&m.albedo, &m.maps.normal, &m.maps.orm, &m.maps.emissive]
+                        .into_iter()
+                        .flatten()
+                    {
+                        assert!(
+                            map.width <= CHARACTER_MAP_MAX && map.height <= CHARACTER_MAP_MAX,
+                            "{p}-{} {} ({}) map {}x{} > {CHARACTER_MAP_MAX}",
+                            b.id(),
+                            h.id,
+                            m.material,
+                            map.width,
+                            map.height
+                        );
+                        assert_eq!(map.rgba.len(), (map.width * map.height * 4) as usize);
+                    }
+                }
+                dressed += 1;
+            }
+        }
+    }
+    assert_eq!(dressed, 15, "expected to dress all 15 overhauled legacy beard GLBs");
 }
