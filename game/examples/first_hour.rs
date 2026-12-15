@@ -631,6 +631,7 @@ fn main() -> Result<(), String> {
                         body: Body::F,
                         height_m: rules.character.races[people].height_m.iter().sum::<f32>() * 0.5,
                         face_seed: 3,
+                        persona: Default::default(),
                         face: Default::default(),
                         skin_tone: 0.,
                         hair: String::new(),

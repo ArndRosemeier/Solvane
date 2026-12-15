@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.441 (2026-12-15)
+
+- Choose a disposition and adjust expressiveness in the new Persona tab. Click any of ten expressions to play it or hold it to linger. Still gives a neutral comparison. Only disposition and expressiveness stay with the character. Older characters start at Balanced and 65%.
+- Characters react in conversation and combat, glance at the portrait camera and move their lips briefly when speaking in party chat. A wince shares eyelid movement with blinks. The Mischievous smile lifts one corner of the mouth and carries fitted beards with it.
+
 ## 0.440 (2026-12-15)
 
 - All active player abilities now share one host entry, including instant skills, toggles, utilities, illusions and portals. Players and AI use the same combat rules. Base and augment effects run through one loop. A rejected request leaves any pending world choice intact. The fast checks guard the call sites and exercise an unlisted ability with mixed effects and recipients.

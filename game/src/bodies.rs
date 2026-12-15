@@ -147,6 +147,9 @@ pub fn player_rig_as(
     }
     if let Some((base, look)) = character {
         crate::character::dress(&mut model, base, look)?;
+        if look.persona.disposition == solvane_rules::save::Disposition::Mischievous {
+            crate::face::add_smirk(&mut model);
+        }
     } else {
         // Legacy single-body export.
         for hair in ["hair", "eyelashes", "eyebrows", "beard", "lashes"] {

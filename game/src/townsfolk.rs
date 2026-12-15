@@ -642,6 +642,7 @@ pub(crate) fn rolled_look(base: &Base, body: Body, seed: u64, hair: Option<&str>
         body,
         height_m: base.height_m(),
         face_seed: seed,
+        persona: Default::default(),
         face: character::random_face(base, &mut Dice(seed ^ 0xface)),
         skin_tone: d.normal().clamp(-2.0, 2.0) * 0.15,
         hair: d.pick(&hairs).cloned().unwrap_or_default(),
