@@ -147,6 +147,12 @@ pub enum Cheat {
     Rune(String),
     /// Every priced augment of the player's class pool is learned (no runes).
     LearnAugments,
+    /// A named item (a `loot.json` seeded item, by id or by name) into the
+    /// bags, as it drops.
+    Give(String),
+    /// Every slain mob of the world's camps comes back now (to walk a
+    /// cleared dungeon again).
+    Respawn,
 }
 
 /// One applied intent with its rules tick, as the replay log keeps it.
