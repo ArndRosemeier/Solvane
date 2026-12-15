@@ -238,7 +238,7 @@
           "mobs": [{ "creature": "red_briar_highwayman", "level": 13, "yaw_deg": 180 },
                    { "creature": "red_briar_bowman", "level": 13, "at": [0.5, 2.5], "yaw_deg": 180 }] },
         { "id": "thornwall_yard_fire", "name": "The stable-yard fire", "at": [30, 26],
-          "site": { "kind": "bandit_hide", "seed": 481, "shelters": 1, "yaw_deg": -149, "faction": "red_briar_highwaymen" },
+          "site": { "kind": "bandit_hide", "seed": 481, "shelters": 1, "yaw_deg": 0, "faction": "red_briar_highwaymen" },
           "mobs": [{ "creature": "red_briar_highwayman", "level": 14, "role": "guard" },
                    { "creature": "red_briar_hedge_witch", "level": 14, "role": "folk" }] },
         { "id": "thornwall_stable_door", "name": "The stable door", "at": [44, 34],
