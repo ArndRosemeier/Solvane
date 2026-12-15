@@ -113,6 +113,8 @@ pub enum ItemStat {
     LightRadiusM,
     MoveSpeedPct,
     StealthRating,
+    /// Adds to the climbing skill (percentage points; `world.json` movement `climb`).
+    ClimbPct,
     DetectionRating,
 }
 
@@ -489,6 +491,10 @@ pub struct AffixDef {
     /// Overrides the family's slot groups.
     #[serde(default)]
     pub slots: Option<Vec<SlotGroup>>,
+    /// Narrows it further to these slots (climbing lines only on gloves,
+    /// boots and belts).
+    #[serde(default)]
+    pub only: Option<Vec<Slot>>,
 }
 
 #[derive(Deserialize, Clone, Debug, PartialEq)]

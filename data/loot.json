@@ -1381,6 +1381,57 @@
       "tags": []
     },
     {
+      "id": "of_the_crag",
+      "family": "tactical_edge",
+      "name": "of the Crag",
+      "min_ilvl": 1,
+      "weight": 4,
+      "stats": [
+        {
+          "stat": "climb_pct",
+          "share": 0.6
+        },
+        {
+          "stat": "dex",
+          "share": 0.4
+        }
+      ],
+      "tags": [],
+      "slots": [
+        "armor"
+      ],
+      "only": [
+        "hands",
+        "feet",
+        "waist"
+      ]
+    },
+    {
+      "id": "sure_grip",
+      "family": "skirmisher_finesse",
+      "name": "Sure-Grip",
+      "min_ilvl": 4,
+      "weight": 5,
+      "stats": [
+        {
+          "stat": "dex",
+          "share": 0.6
+        },
+        {
+          "stat": "climb_pct",
+          "share": 0.4
+        }
+      ],
+      "tags": [],
+      "slots": [
+        "armor"
+      ],
+      "only": [
+        "hands",
+        "feet"
+      ]
+    },
+    {
       "id": "of_keen_sight",
       "family": "tactical_edge",
       "name": "of Keen Sight",

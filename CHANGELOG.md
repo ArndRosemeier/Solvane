@@ -2,11 +2,17 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.481 (2026-12-15)
+## 0.482 (2026-12-15)
 
 - New goblins start in Cinderwick on the Outer Isle. Follow the disputed salvage claim from the market to the beach, hunt the Brass Quays or explore Boiler Sink and the Lost Assay.
 - Ask Ell Quayside in Cinderwick or Darra Coil in Valenport for a paid gate. One fare opens a public crossing for everyone nearby. Ships remain scenery.
 - Walk the first four arches of the Concord bridge to the closed gate. The copper roofs, smoking foundries and cargo hoist mark the way back into port.
+
+## 0.481 (2026-12-15)
+
+- Climbing can slip. Every class now has a fixed Climbing skill (rogues and monks best, rangers and bards good, plate wearers and casters poor), and a little Dexterity and climbing gear add to it. Each metre on a wall carries a small chance to lose your grip: about 4% over a 10 m wall for a rogue, about 30% for a paladin, and never zero for anyone. A slip drops you from where you were, with the usual fall damage, and you cannot grab the wall again on the way down.
+- Climbing gear drops: gloves, boots and belts can roll "of the Crag" (Climbing % and Dexterity), and gloves and boots "Sure-Grip" (Dexterity and Climbing %).
+- The inventory's character sheet shows Strength, Dexterity and Resonance large in their own row, with what gear adds. Hover one to see what 10 more points would give your class. The sheet and the class overview also list your Climbing skill.
 
 ## 0.480 (2026-12-15)
 

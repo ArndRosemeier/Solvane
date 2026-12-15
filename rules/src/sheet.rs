@@ -157,6 +157,10 @@ pub struct Sheet {
     pub weapon_skill: f32,
     /// Multiplier on the spell-power part of spells: the class's spellcraft.
     pub spellcraft: f32,
+    /// Grip on walls and cliffs: the class's climbing skill, a little DEX
+    /// and Climbing % on gear (`Rules::climb_skill`); the higher, the rarer
+    /// a slip (`WorldFile::slip_chance`). 0 for mobs and pets.
+    pub climb: f32,
 }
 
 impl Rules {
@@ -392,6 +396,27 @@ impl Rules {
         })
     }
 
+    /// The attributes a player of `class` and `race` has at `level` before
+    /// gear: the class's start and growth plus the people's points.
+    pub fn natural_attrs(
+        &self,
+        class: &str,
+        race: &str,
+        level: u32,
+    ) -> Result<BTreeMap<Attr, f32>, LoadError> {
+        let cl = self.class(class)?;
+        let rc = self.race(race)?;
+        let lv = level as f32;
+        Ok(ATTRS
+            .iter()
+            .map(|&a| {
+                let v =
+                    cl.attributes[&a] + cl.attribute_growth[&a] * (lv - 1.0) + rc.attributes[&a];
+                (a, v)
+            })
+            .collect())
+    }
+
     /// A player of `class` and `race` at `level` wearing `gear` (the model kit or real items,
     /// see [`GearSum`]). The one place a player's sheet is built.
     pub fn player_sheet_with(
@@ -408,13 +433,9 @@ impl Rules {
         let c = &self.combat;
         let lv = level as f32;
 
-        let mut attrs = BTreeMap::new();
-        for a in ATTRS {
-            let v = cl.attributes[&a]
-                + cl.attribute_growth[&a] * (lv - 1.0)
-                + rc.attributes[&a]
-                + gear.attrs.get(&a).copied().unwrap_or(0.0);
-            attrs.insert(a, v);
+        let mut attrs = self.natural_attrs(class, race, level)?;
+        for (a, v) in attrs.iter_mut() {
+            *v += gear.attrs.get(a).copied().unwrap_or(0.0);
         }
         let ae = &c.attributes;
         let above = |a: Attr| (attrs[&a] - ae.baseline).max(0.0);
@@ -538,6 +559,11 @@ impl Rules {
             spell_haste: haste + stat(S::SpellHastePct) / 100.0,
             weapon_skill: self.skill(class, race, &gear.weapon_skill)?,
             spellcraft: self.skill(class, race, "spellcraft")?,
+            climb: self.skill(class, race, "climb")?
+                + self
+                    .world
+                    .climb_from_dex(attrs[&Attr::Dex], ae.baseline, level)
+                + stat(S::ClimbPct) / 100.0,
             attr_rates,
             attrs,
         })
@@ -659,6 +685,7 @@ impl Rules {
             spell_haste: 0.0,
             weapon_skill: 1.0,
             spellcraft: 1.0,
+            climb: 0.0,
         };
         apply_power(&mut s, power);
         Ok(s)
@@ -736,6 +763,7 @@ impl Rules {
             spell_haste: 0.0,
             weapon_skill: 1.0,
             spellcraft: 1.0,
+            climb: 0.0,
         })
     }
 }

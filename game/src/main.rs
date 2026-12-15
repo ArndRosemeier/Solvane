@@ -4231,6 +4231,10 @@ fn prepare_play(
         }
         arrival.tick(world, me, frame.dt)?;
         world.report("waits for the ground after being put down", ground_waits);
+        if order.let_go {
+            // A slip: the hands lose the wall (host_climb.rs).
+            world.let_go(me)?;
+        }
         if !arrival.waiting() {
             world.walk(me, Vec3::from_array(order.velocity))?;
             if let Some(up) = order.jump_mps {
