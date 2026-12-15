@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#09131e">
+  <title>Player manual · Solvane</title>
+  <meta name="description" content="Find your starting town, explore the classes of Solvane and learn how to fight, recruit companions and recover from a fall.">
+  <link rel="icon" href="mark.svg">
+  <link rel="preload" href="fonts/Cinzel-Medium.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="manual.css">
+  <script defer src="manual-data.js"></script>
+  <script defer src="callings.js"></script>
+  <script defer src="manual.js"></script>
+</head>
+<body>
+<a href="#article" class="skip">Skip to chapter</a>
+<header>
+  <button id="menu" aria-label="Chapters" aria-expanded="false" aria-controls="chapters" data-icon="menu"></button>
+  <a class="brand" href="index.html" title="Solvane home"><img src="mark.svg" alt="" width="52" height="52">Solvane</a>
+  <button id="search" aria-label="Search the manual" data-icon="search"><span>Search the manual…</span><kbd>/</kbd></button>
+  <div class="tools">
+    <button id="saved" data-icon="bookmark" aria-label="Saved pages" title="Saved pages"><span>Saved</span><b hidden></b></button>
+    <button id="reading" aria-label="Reading settings" title="Reading settings">Aa</button>
+    <a class="home" href="index.html" data-icon="return">Game site</a>
+  </div>
+  <div id="progress"></div>
+</header>
+<div id="shade" hidden></div>
+<div class="layout">
+  <nav id="chapters" aria-label="Manual chapters"></nav>
+  <main>
+    <div class="crumb"><a href="#start">Player manual</a><i data-icon="right"></i><span id="current"></span>
+      <button id="save" aria-label="Save page" data-icon="bookmark"></button>
+    </div>
+    <article id="article" tabindex="-1">
+      <h1>Solvane player manual</h1>
+      <p>Enable JavaScript and keep the manual alongside its data files to read this edition.</p>
+    </article>
+    <nav id="turn" aria-label="Adjacent chapters"></nav>
+  </main>
+</div>
+<dialog id="find" aria-labelledby="dialog-title">
+  <div class="modal-head"><h2 id="dialog-title">Search the manual</h2><button aria-label="Close" data-icon="close"></button></div>
+  <div id="query"><input type="search" aria-label="Search" placeholder="Try a class, spell, town or key…" autocomplete="off"></div>
+  <div id="matches"></div>
+  <div id="summary" role="status"></div>
+</dialog>
+<dialog id="settings" aria-label="Reading settings">
+  <div class="modal-head"><h2>Reading settings</h2><button aria-label="Close" data-icon="close"></button></div>
+  <div class="row"><label for="scale">Text size</label><input id="scale" type="range" min="90" max="140" step="10"><output for="scale"></output></div>
+  <label class="row"><input type="checkbox" id="contrast"> Higher contrast</label>
+  <button class="link" id="reset">Restore defaults</button>
+</dialog>
+<div id="notice" role="status"></div>
+</body>
+</html>

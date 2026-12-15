@@ -87,6 +87,7 @@
           "stealth"
         ]
       },
+      "description": "Build Edge with a swift thrust. Attacking ends stealth.",
       "note": "+2 Edge on a crit is not modelled."
     },
     {
@@ -304,10 +305,12 @@
           }
         ]
       },
+      "description": "Coat your weapon with a venom that can heal you when you hit.",
       "note": "Crippling (50% snare) and Mind-Numb (+35% cast time) are the other coatings."
     },
     {
       "id": "pick_locks",
+      "description": "Open a lock within reach.",
       "note": "Unlocks sealed dungeon doors/chests and disables floor/clockwork traps (sabotaging Cinderwick Automata for -25% armor!).",
       "name": "Pick Locks & Disarm Trap",
       "level": 16,
@@ -422,6 +425,7 @@
           }
         ]
       },
+      "description": "Spend Edge to open a wound that bleeds over time.",
       "note": "Consumes 3 Edge in the simulator (06: 1-5); faster ticks with venoms not modelled."
     },
     {
@@ -511,6 +515,7 @@
           ]
         }
       },
+      "description": "Drink to mend your wounds. The tonic helps you recover between fights.",
       "note": "Crimson Tonic restores some of the Endurance spent. Finish the current dose before taking another. Out of a fight the tonic keeps working: health recovers three times as fast for 30 s (Arnd 2026-12-14: rogues need a way to recover).",
       "requires": [
         {
@@ -889,6 +894,7 @@
       },
       "party": false,
       "cast": 0.0,
+      "description": "Conceal yourself from view.",
       "note": "Vanish while standing still or sneaking."
     },
     {

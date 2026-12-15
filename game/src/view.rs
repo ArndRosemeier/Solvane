@@ -272,7 +272,7 @@ pub struct SlotView {
     pub usable: bool,
     /// An on/off power that is on now (a song, a form): using it turns it off.
     pub active: bool,
-    pub note: String,
+    pub description: String,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -460,10 +460,10 @@ pub fn combat(host: &Host, who: PlayerId) -> Option<CombatView> {
             range_m: if a.range > 0.0 { a.range } else { sheet.reach },
             usable: state.usable,
             active: state.active,
-            note: if state.requires_pet {
-                format!("Requires a living pet. {}", a.note)
+            description: if state.requires_pet {
+                format!("Requires a living pet. {}", a.description)
             } else {
-                a.note.clone()
+                a.description.clone()
             },
         })
         .collect();

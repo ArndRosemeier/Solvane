@@ -64,16 +64,42 @@ pub struct Wear {
     pub colour: Option<String>,
 }
 
+// These are the only changing inputs to the garment lookup. Losing a
+// durability point only changes the outfit when the piece actually breaks.
+fn wearable(inv: &Inventory) -> impl Iterator<Item = (&str, u32)> {
+    inv.worn_iter()
+        .filter(|w| w.durability > 0.)
+        .map(|w| (w.item.base.as_str(), w.item.ilvl))
+}
+
+#[derive(Default)]
+struct OutfitRequest {
+    gear: Option<Vec<(String, u32)>>,
+    want: Vec<Wear>,
+}
+
+impl OutfitRequest {
+    fn update(&mut self, rules: &Rules, looks: &ItemLooks, inv: &Inventory) {
+        if self.gear.as_ref().is_some_and(|gear| {
+            wearable(inv).eq(gear.iter().map(|(base, level)| (base.as_str(), *level)))
+        }) {
+            return;
+        }
+        self.gear = Some(
+            wearable(inv)
+                .map(|(id, level)| (id.to_owned(), level))
+                .collect(),
+        );
+        self.want = outfit(rules, looks, inv);
+    }
+}
+
 /// The garments `inv`'s worn items put on, the base outfit under the parts they leave bare.
 pub fn outfit(rules: &Rules, looks: &ItemLooks, inv: &Inventory) -> Vec<Wear> {
     let mut covered: BTreeSet<String> = BTreeSet::new();
     let mut out: Vec<Wear> = vec![];
-    for w in inv.worn() {
-        if w.durability <= 0.0 {
-            continue;
-        }
-        let item = w.item;
-        let Some(base) = rules.items.bases.iter().find(|b| b.id == item.base) else {
+    for (id, ilvl) in wearable(inv) {
+        let Ok(base) = rules.base(id) else {
             continue;
         };
         let Some(weight) = base.armor_weight else {
@@ -82,7 +108,7 @@ pub fn outfit(rules: &Rules, looks: &ItemLooks, inv: &Inventory) -> Vec<Wear> {
         let name = |v: serde_json::Value| v.as_str().unwrap_or_default().to_string();
         let weight = name(serde_json::to_value(weight).unwrap_or_default());
         let slot = name(serde_json::to_value(base.slot).unwrap_or_default());
-        let tier = rules.tier_for(item.ilvl).tier;
+        let tier = rules.tier_for(ilvl).tier;
         if let Some((garments, colour)) = looks.armour(&weight, &slot, tier) {
             covered.insert(slot);
             for g in garments {
@@ -168,6 +194,7 @@ pub struct Wardrobe {
     closet: Arc<Mutex<Closet>>,
     /// What the player wears now.
     pub worn: Vec<Wear>,
+    request: OutfitRequest,
     /// An outfit a thread is dressing now, and where the model will come.
     dressing: Option<(Vec<Wear>, Receiver<Dressed>)>,
 }
@@ -225,6 +252,7 @@ impl Wardrobe {
                 dresser: None,
             })),
             worn: vec![],
+            request: OutfitRequest::default(),
             dressing: None,
         }
     }
@@ -245,15 +273,18 @@ impl Wardrobe {
             .dress_layered(wear)
     }
 
-    /// Starts dressing what `inv` wears on a thread when it differs from what is worn and
-    /// from what is being dressed. The loading screen calls it early, so the first outfit
-    /// is ready when the world shows.
+    /// One worker per wardrobe at most. While it fits an outfit, keep only
+    /// the newest request. A swap back to the current clothes cancels the change.
     pub fn begin(&mut self, rules: &Rules, looks: &ItemLooks, inv: &Inventory) -> EngineResult<()> {
-        let want = outfit(rules, looks, inv);
-        let under_way = self.dressing.as_ref().is_some_and(|(w, _)| *w == want);
-        if want == self.worn || under_way {
+        self.request.update(rules, looks, inv);
+        self.start_requested()
+    }
+
+    fn start_requested(&mut self) -> EngineResult<()> {
+        if self.dressing.is_some() || self.request.want == self.worn {
             return Ok(());
         }
+        let want = self.request.want.clone();
         let (tx, rx) = channel();
         let closet = self.closet.clone();
         let wear = want.clone();
@@ -262,7 +293,6 @@ impl Wardrobe {
                 .lock()
                 .map_err(|_| "a dressing thread panicked".to_string())
                 .and_then(|mut c| c.dress(&wear).map_err(|e| e.to_string()));
-            // (A newer outfit may be wanted by now: then nobody takes this one.)
             let _ = tx.send(dressed);
         })?;
         self.dressing = Some((want, rx));
@@ -285,10 +315,11 @@ impl Wardrobe {
         inv: &Inventory,
     ) -> EngineResult<bool> {
         if engine::env::verify_run() {
-            let want = outfit(rules, looks, inv);
-            if want == self.worn {
+            self.request.update(rules, looks, inv);
+            if self.request.want == self.worn {
                 return Ok(false);
             }
+            let want = self.request.want.clone();
             let dressed = self.dress(&want)?;
             world.set_animated_model(player, Arc::new(dressed))?;
             self.worn = want;
@@ -304,6 +335,10 @@ impl Wardrobe {
             Err(TryRecvError::Disconnected) => Err("the dressing thread stopped".to_string()),
         };
         let (want, _) = self.dressing.take().expect("an outfit was being dressed");
+        if want != self.request.want {
+            self.start_requested()?;
+            return Ok(false);
+        }
         let dressed = dressed
             .map_err(|e| EngineError::InvalidValue(format!("dressing the player failed: {e}")))?;
         world.set_animated_model(player, Arc::new(dressed))?;
@@ -540,6 +575,58 @@ mod tests {
             trim_overlaps(&mut faces, &original, 5, &masks);
             assert_eq!(faces, [1, 2, 3, 2, 3, 4]);
         }
+    }
+
+    #[test]
+    #[ignore = "loads the rules and starter kit"]
+    fn wardrobe_reuses_unchanged_gear_and_tracks_breaks_and_repairs() {
+        use solvane_rules::inventory::{paperdoll_index, Loc};
+        use solvane_rules::items::Slot;
+        let rules = Rules::load(game().join("../data")).unwrap();
+        let looks = ItemLooks::load(game().join("../data/looks/items.json")).unwrap();
+        let mut inv = starting_inventory(&rules, "paladin", 10, PlayerId(0), 1).unwrap();
+        let mut request = OutfitRequest::default();
+        request.update(&rules, &looks, &inv);
+        let full = request.want.clone();
+        let original = request.want.as_ptr();
+        let chest = Loc::Worn(paperdoll_index(Slot::Chest));
+        inv.set_durability(chest, 1.);
+        request.update(&rules, &looks, &inv);
+        assert_eq!(request.want.as_ptr(), original);
+        inv.set_durability(chest, 0.);
+        request.update(&rules, &looks, &inv);
+        assert_ne!(request.want, full);
+        assert_eq!(request.want, outfit(&rules, &looks, &inv));
+        inv.set_durability(chest, 1.);
+        request.update(&rules, &looks, &inv);
+        assert_eq!(request.want, full);
+
+        // Simulate a fitting still in progress when the chest is repaired.
+        // The old receiver must remain the only one, and its reply is stale.
+        let dir = crate::bodies::metahumans(&game());
+        let body = Arc::new(
+            AnimatedModel::load_with(
+                dir.join("actors-player.glb"),
+                &dir,
+                &EngineLimits::default(),
+            )
+            .unwrap(),
+        );
+        let mut world = World::new();
+        let id = world
+            .spawn_animated_shared(body.clone(), Place::new(0., 0., 0.))
+            .unwrap();
+        let mut wardrobe = Wardrobe::new(&dir.join("garments"), body);
+        wardrobe.worn = full.clone();
+        inv.set_durability(chest, 0.);
+        let (send, receive) = channel();
+        wardrobe.dressing = Some((outfit(&rules, &looks, &inv), receive));
+        inv.set_durability(chest, 1.);
+        wardrobe.begin(&rules, &looks, &inv).unwrap();
+        send.send(Err("obsolete fitting".into())).unwrap();
+        assert!(!wardrobe.sync(&mut world, id, &rules, &looks, &inv).unwrap());
+        assert_eq!(wardrobe.worn, full);
+        assert!(!wardrobe.busy());
     }
 
     #[test]

@@ -29,11 +29,11 @@ pub struct AbilityDetails {
     pub facts: Vec<(String, String)>,
     /// What it does, one sentence each, numbers at the caster's level.
     pub lines: Vec<String>,
-    /// The data's own note (what the world bible says), may be empty.
-    pub note: String,
+    /// Optional player-facing advice from the ability definition.
+    pub description: String,
     /// The pet it summons (`pets` in `mobs.json`).
     pub pet: Option<String>,
-    /// The rules do nothing with it yet (no effects): the note says what it
+    /// The rules do nothing with it yet (no effects): the description says what it
     /// will do. Shown plainly, never hidden.
     pub planned: bool,
 }
@@ -869,7 +869,7 @@ pub fn ability_details(rules: &Rules, ab: &Ability, caster: Option<&Sheet>) -> A
         kind,
         facts,
         lines,
-        note: ab.note.clone(),
+        description: ab.description.clone(),
         pet: ab.effects.summon.clone(),
         planned,
     }
@@ -1139,7 +1139,7 @@ mod tests {
                 rarity: solvane_rules::data::Rarity::Uncommon,
             };
             let sheet = r.player_sheet(&c.id, "human", 30, gear, "normal").ok();
-            for a in &c.abilities {
+            for a in r.class_spells(&c.id) {
                 let d = ability_details(r, a, sheet.as_ref());
                 if std::env::var("SPELL_TEXT_DUMP").is_ok() {
                     println!("== {} / {} ({})\n  {:?}", c.id, d.name, d.kind, d.facts);
@@ -1148,7 +1148,7 @@ mod tests {
                     }
                 }
                 assert!(
-                    (!d.planned && !d.lines.is_empty()) || (d.planned && !d.note.is_empty()),
+                    (!d.planned && !d.lines.is_empty()) || (d.planned && !d.description.is_empty()),
                     "{}: {} says nothing",
                     c.id,
                     a.id

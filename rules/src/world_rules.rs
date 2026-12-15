@@ -809,6 +809,8 @@ pub struct Quests {
 #[serde(deny_unknown_fields)]
 pub struct Party {
     pub companion_return_s: u32,
+    /// Only checked on recruitment. Party members may level up together.
+    pub companion_level_gap: u32,
     pub max_players: u32,
     pub pets_count: bool,
     pub charmed_count: bool,

@@ -21,6 +21,7 @@
 //! stand-in: the game refuses to start while any of them is missing, with the
 //! list of missing files (see `systems/ASSETS.md`).
 
+mod checkpoint;
 mod companions;
 mod memory_log;
 mod pets;
@@ -993,16 +994,19 @@ fn clips_on() -> bool {
     setting("SOLVANE_CLIPS").as_deref() != Some("off")
 }
 
-/// A town was drawn: its folk follow (an error if the town has no plan).
-fn folk_come(
+/// Both the loading screen and streamed arrivals use the same prepared plan.
+fn town_arrived(
     folk: &mut Folk,
+    sounds: &mut Sounds,
     towns: &solvane_game::towns::NearTowns,
     id: &str,
 ) -> EngineResult<()> {
     let planned = towns
         .planned_of(id)
         .ok_or_else(|| bad(format!("the town {id} was drawn without a plan")))?;
-    folk.town_drawn(id, planned).map_err(bad)
+    folk.town_drawn(id, planned.clone()).map_err(bad)?;
+    sounds.town_drawn(&planned, towns.fires_inside(id));
+    Ok(())
 }
 
 /// The camp of a town's watch: its guards at their posts, at the level
@@ -1104,8 +1108,10 @@ fn main() -> EngineResult<()> {
     // The rules live as long as the game (the fight borrows them).
     let rules: &'static Rules =
         Box::leak(Box::new(Rules::load(root().join("../data")).map_err(bad)?));
+    solvane_game::options::install_bindings(rules).map_err(bad)?;
     check_assets()?;
     if std::env::args_os().nth(1).as_deref() == Some(std::ffi::OsStr::new("--check-install")) {
+        solvane_game::manual::check().map_err(bad)?;
         UiSkin::load(root().join("ui/skin.json"))?;
         for dir in [land::textures_dir(), land::areas_dir(), solvane_game::pockets::props_dir()] {
             if !dir.is_dir() {
@@ -2528,7 +2534,7 @@ fn prepare_play(
         .continent
         .clone()
         .unwrap_or_else(|| "veridia".into());
-    let mut world_save = match &character {
+    let world_save = match &character {
         Some(_) if !joining => saves
             .load_world(front::WORLD, version())
             .map_err(bad)?
@@ -2629,6 +2635,7 @@ fn prepare_play(
     if clock_s <= 0.0 || setting("SOLVANE_HOUR").is_some() {
         clock_s = rules.world.world_s_at(0, hour as f64);
     }
+    let mut writer = checkpoint::Writer::new(saves.clone()).map_err(bad)?;
     let mut since_save = 0.0f32;
     let mut saved_at: Option<f32> = None;
     let mut paused = false;
@@ -2744,18 +2751,14 @@ fn prepare_play(
         &creature_models.looks,
         rules.ui.target_debuffs.clone(),
     )?;
-    let item_looks = Some(
-        solvane_game::items_look::ItemLooks::load(root().join("../data/looks/items.json"))
-            .map_err(bad)?,
+    let items = solvane_game::items_look::ItemLooks::load(root().join("../data/looks/items.json"))
+        .map_err(bad)?;
+    humanoid_spec.check(rules, &items).map_err(bad)?;
+    let mut humanoids = solvane_game::humanoids::Humanoids::new(
+        &root(), humanoid_spec, book.clone(), items.clone(), rules,
     );
+    let item_looks = Some(items.clone());
     combat_hud.items = item_looks.clone();
-    let mut humanoids = {
-        let items =
-            solvane_game::items_look::ItemLooks::load(root().join("../data/looks/items.json"))
-                .map_err(bad)?;
-        humanoid_spec.check(rules, &items).map_err(bad)?;
-        solvane_game::humanoids::Humanoids::new(&root(), humanoid_spec, book.clone(), items, rules)
-    };
     // Items (M2): weapons in hand from what is worn, the inventory screen and the loot window.
     let mut in_hand = item_looks.clone().map(|l| Held::new(&root(), l));
     let mut hinges = solvane_game::doors::Doors::new()?;
@@ -2969,11 +2972,7 @@ fn prepare_play(
     let mut hud_pick: Option<MenuPick> = None;
     let code_file = setting("SOLVANE_COOP_CODE_FILE");
     // Other players' bodies.
-    let mut others = Others::new(
-        &root(),
-        book.clone(),
-        item_looks.ok_or_else(|| bad("no item looks"))?,
-    );
+    let mut others = Others::new(&root(), book.clone(), items);
     let (mut friends_joined, mut coop_code) = (0u32, None::<String>);
     // What the in-process friend of the co-op demo saw: blows and kills.
     let mut friend_seen = (0u32, 0u32);
@@ -2981,6 +2980,7 @@ fn prepare_play(
     let mut over: Option<String> = None;
 
     let mut body: Option<EntityId> = None;
+    let mut mob_units = Vec::new();
     let mut mob_bodies: BTreeMap<UnitId, MobBody> = BTreeMap::new();
     let mut pets = pets::Pets::load(&root().join("../data/looks/summons.json"))?;
     // Whether the first mob off the land was reported (verify runs).
@@ -3399,6 +3399,17 @@ fn prepare_play(
                 }
             }
         }
+        // Poll without blocking during play. A departing guest must not
+        // race a previous autosave when writing their final character.
+        if let Some(result) = writer.complete(&mut roster, over.is_some()) {
+            match result {
+                Ok(()) => saved_at = Some(frame.time),
+                Err(e) => {
+                    saved_at = None;
+                    combat_hud.say(format!("Save incomplete: {}", e.0), "bad");
+                }
+            }
+        }
         // The host is gone (or never let us in): our character is saved as
         // our copy of the host's world has it, and we go home.
         if let Some(reason) = over.take() {
@@ -3475,12 +3486,7 @@ fn prepare_play(
                 let (came, done) = towns.draw_near(world, feet0, load_budget)?;
                 for id in came {
                     solvane_game::glog!("solvane: drew the town {id}");
-                    folk_come(&mut folk, &towns, &id)?;
-                    if let Some(p) = towns.planned_of(&id) {
-                        sounds.town_drawn(&p.plan, towns.fires_inside(&id), &|x, z| {
-                            continent.height(x, z)
-                        });
-                    }
+                    town_arrived(&mut folk, &mut sounds, &towns, &id)?;
                     *drawn += 1;
                 }
                 if !done {
@@ -3641,8 +3647,12 @@ fn prepare_play(
         // trade, a player trade, books, the map, the cheat menu ...); only
         // an Escape no window took is the game's.
         let party = !demo && session.active() && host.in_party();
-        let (targeting, meditation) = view::combat(&host, who)
-            .map_or((false, false), |v| (v.target.is_some(), v.meditation.is_some()));
+        // Escape and chat only need two flags. A full combat view evaluates
+        // every ability, builds target descriptions and scans for threats.
+        let (targeting, meditation) = host.player(who).map_or((false, false), |p| {
+            let unit = host.fight().unit(p.unit);
+            (unit.target().is_some(), unit.uses_reserves())
+        });
         let show_chat = !demo && (party || meditation)
             && !paused && !inv_ui.open && !map_ui.open && !cheat_ui.open;
         let chatting = party_ui.keys(
@@ -3771,19 +3781,21 @@ fn prepare_play(
                 .ui
                 .text_styled(Anchor::Top, line, 14.0, rgb(150, 210, 255));
         }
-        if let Session::Hosting(hs) = &session {
-            world.report("coop_guests", hs.guests().len());
-            let kb_s = hs.bytes_out() as f32 / 1024.0 / host.time_s().max(1.0);
-            world.report("coop_kb_per_s", format!("{kb_s:.2}"));
-            let parts: Vec<String> = hs
-                .bytes_by_part()
-                .iter()
-                .map(|(k, b)| format!("{k} {:.1}", *b as f32 / 1024.0))
-                .collect();
-            world.report("coop_kb_by_part", parts.join(", "));
+        if world.is_verifying() {
+            if let Session::Hosting(hs) = &session {
+                world.report("coop_guests", hs.guests().len());
+                let kb_s = hs.bytes_out() as f32 / 1024.0 / host.time_s().max(1.0);
+                world.report("coop_kb_per_s", format!("{kb_s:.2}"));
+                let parts: Vec<String> = hs
+                    .bytes_by_part()
+                    .iter()
+                    .map(|(k, b)| format!("{k} {:.1}", *b as f32 / 1024.0))
+                    .collect();
+                world.report("coop_kb_by_part", parts.join(", "));
+            }
+            world.report("coop_code", coop_code.clone().unwrap_or_default());
+            world.report("friends_joined", friends_joined);
         }
-        world.report("coop_code", coop_code.clone().unwrap_or_default());
-        world.report("friends_joined", friends_joined);
         if let Some(ref mut site) = gatehouse {
             site.sync(world, &host, frame.dt)?;
         }
@@ -4218,12 +4230,7 @@ fn prepare_play(
                 "solvane: the town {id} came in over {} frames, by {now:.1} s (worst slice {:.1} ms; lights, livestock, cats, smoke {:.1?} ms)",
                 a.frames, a.worst_slice_ms, a.last_steps_ms
             );
-            folk_come(&mut folk, &towns, &id)?;
-            if let Some(p) = towns.planned_of(&id) {
-                sounds.town_drawn(&p.plan, towns.fires_inside(&id), &|x, z| {
-                    continent.height(x, z)
-                });
-            }
+            town_arrived(&mut folk, &mut sounds, &towns, &id)?;
         }
         // Towns everyone has gone far from leave the world, their folk and
         // sounds with them (they come back when someone returns).
@@ -4231,7 +4238,7 @@ fn prepare_play(
             solvane_game::glog!("solvane: the town {id} left the world, by {now:.1} s");
             folk.town_gone(world, &id);
             if let Some(p) = towns.planned_of(&id) {
-                sounds.town_gone(world, &p.plan);
+                sounds.town_gone(world, &p);
             }
             towns_left += 1;
         }
@@ -4246,7 +4253,7 @@ fn prepare_play(
         parts.mark(world, "hinged doors");
         world.report("towns that left the world", towns_left);
         world.report("towns in the world", towns.drawn() as u32);
-        {
+        if world.is_verifying() || towns_arrive {
             let a = towns.arrivals();
             world.report("towns that came in while playing", a.towns);
             world.report("frames that took a slice of a town", a.frames);
@@ -4296,11 +4303,13 @@ fn prepare_play(
                 .filter(|(d, _)| *d <= solvane_game::host::TALK_M)
                 .min_by(|a, b| a.0.total_cmp(&b.0))
                 .map(|(_, g)| g.id.clone());
-            world.report("quest_givers", folk.givers().len());
-            let (guards, up) = (host.mobs())
-                .filter(|m| host.camps().get(m.camp).is_some_and(|c| c.watch.is_some()))
-                .fold((0u32, 0u32), |(n, up), m| (n + 1, up + u32::from(!m.gone)));
-            world.report("watch_guards", format!("{up} up of {guards}"));
+            if world.is_verifying() {
+                world.report("quest_givers", folk.givers().len());
+                let (guards, up) = (host.mobs())
+                    .filter(|m| host.camps().get(m.camp).is_some_and(|c| c.watch.is_some()))
+                    .fold((0u32, 0u32), |(n, up), m| (n + 1, up + u32::from(!m.gone)));
+                world.report("watch_guards", format!("{up} up of {guards}"));
+            }
             if watch_demo || faction_demo {
                 // The nearest guard: a short step, on land already streamed in.
                 let first = (host.mobs())
@@ -4350,12 +4359,14 @@ fn prepare_play(
                     now < 60.0 || watch_stood.is_some(),
                 );
             }
-            world.report(
-                "folk_towns",
-                folk.towns().into_iter().collect::<Vec<_>>().join(" "),
-            );
-            for (people, s) in &folk.dressed_s {
-                world.report(format!("folk_dressed_s {people}"), format!("{s:.1}"));
+            if world.is_verifying() {
+                world.report(
+                    "folk_towns",
+                    folk.towns().into_iter().collect::<Vec<_>>().join(" "),
+                );
+                for (people, s) in &folk.dressed_s {
+                    world.report(format!("folk_dressed_s {people}"), format!("{s:.1}"));
+                }
             }
         }
         let (hour, _) = SkyClock::sky_of(&rules.world, clock_s);
@@ -4495,25 +4506,27 @@ fn prepare_play(
             world.report("muted", world.audio().muted());
         }
         parts.mark(world, "sounds");
-        if let Some(l) = towns.livestock() {
-            let (herds, animals) = l.herds().counts();
-            world.report("herds", herds);
-            world.report("farm animals", animals);
-        }
-        if let Some(c) = towns.cats() {
-            let all: Vec<CatView> = c.cats().cats().collect();
-            world.report("cats", all.len());
-            let perched = all.iter().filter(|v| v.perched.is_some()).count();
-            let asleep = (all.iter())
-                .filter(|v| v.activity == CatActivity::Sleeping)
-                .count();
-            world.report("cats perched", perched);
-            world.report("cats asleep", asleep);
-            let mut coats: Vec<&str> = all.iter().map(|v| c.coat(v)).collect();
-            coats.sort_unstable();
-            world.report("cat coats", coats.join(" "));
-            let on_land = all.iter().all(|v| v.at.is_finite());
-            world.check("cats stand on the land", on_land);
+        if world.is_verifying() {
+            if let Some(l) = towns.livestock() {
+                let (herds, animals) = l.herds().counts();
+                world.report("herds", herds);
+                world.report("farm animals", animals);
+            }
+            if let Some(c) = towns.cats() {
+                let all: Vec<CatView> = c.cats().cats().collect();
+                world.report("cats", all.len());
+                let perched = all.iter().filter(|v| v.perched.is_some()).count();
+                let asleep = (all.iter())
+                    .filter(|v| v.activity == CatActivity::Sleeping)
+                    .count();
+                world.report("cats perched", perched);
+                world.report("cats asleep", asleep);
+                let mut coats: Vec<&str> = all.iter().map(|v| c.coat(v)).collect();
+                coats.sort_unstable();
+                world.report("cat coats", coats.join(" "));
+                let on_land = all.iter().all(|v| v.at.is_finite());
+                world.check("cats stand on the land", on_land);
+            }
         }
         world.set_place(
             me,
@@ -4542,23 +4555,21 @@ fn prepare_play(
                 }
             }
         }
-        world.report("humanoid_looks", humanoids.made);
-        let (awake, sleepy) = host.camps_awake();
-        world.report("world_camps_awake", format!("{awake} of {sleepy}"));
-        // Named rares up in the world now (host_named.rs).
-        world.report("named_up", host.named_up().join(", "));
+        if world.is_verifying() {
+            world.report("humanoid_looks", humanoids.made);
+            let (awake, sleepy) = host.camps_awake();
+            world.report("world_camps_awake", format!("{awake} of {sleepy}"));
+            // Named rares up in the world now (host_named.rs).
+            world.report("named_up", host.named_up().join(", "));
+        }
         // ... and the mobs, on the land (they never fall through it).
         let mut mobs_held = 0u32;
         let viewer_level = host.player(who).map_or(kit.level, |p| p.kit.level);
-        let units: Vec<UnitId> = host.mobs().map(|m| m.unit).collect();
-        for u in units {
-            let Some(m) = host.mob(u).cloned() else {
-                continue;
-            };
-            if m.wild.is_some() {
-                // Wild animals are drawn by the wildlife (their herds).
-                continue;
-            }
+        // Keep only ids across the mutable movement step. Wildlife has its own renderer.
+        mob_units.clear();
+        mob_units.extend(host.mobs().filter(|m| m.wild.is_none()).map(|m| m.unit));
+        for &u in &mob_units {
+            let Some(m) = host.mob(u) else { continue };
             if m.gone {
                 if let Some(mut b) = mob_bodies.remove(&u) {
                     for h in b.held {
@@ -4589,7 +4600,7 @@ fn prepare_play(
                         .with_yaw_deg(m.yaw_deg)
                         .with_scale(cm.scale),
                 )?;
-                let graph = creature_models.mob_graph(&model, &m, host.fight().unit(u));
+                let graph = creature_models.mob_graph(&model, m, host.fight().unit(u));
                 world.set_anim_graph(e, graph)?;
                 let held = humanoids.outfit(world, e, &model)?;
                 slot.insert(MobBody {
@@ -4620,7 +4631,7 @@ fn prepare_play(
             let play_dt = if frozen { 0.0 } else { frame.dt };
             // A guest's mobs run where the host says they are.
             let o = if host.is_mirror() {
-                let at = mob_bodies.get(&u).expect("spawned above").feet.to_array();
+                let at = body.feet.to_array();
                 host.follow_order(u, at, frame.dt)
             } else {
                 host.mob_order(u, play_dt)
@@ -4628,7 +4639,7 @@ fn prepare_play(
             let Some(o) = o else {
                 continue;
             };
-            let mb = mob_bodies.get_mut(&u).expect("spawned above");
+            let mb = body;
             // Round trunks, rocks, fences and walls (a guest's mobs go
             // where the host's already went).
             let step = Vec3::new(o.velocity[0], 0.0, o.velocity[2]) * frame.dt;
@@ -4662,6 +4673,7 @@ fn prepare_play(
             let unit = host.fight().unit(u);
             let alive = unit.alive();
             world.set_anim_flag(mb.entity, "dead", !alive)?;
+            let Some(m) = host.mob(u) else { continue };
             let look = &creature_models.looks.models[&mb.model];
             mb.fx.update(
                 world,
@@ -4678,28 +4690,30 @@ fn prepare_play(
             // What it is doing in its camp (sitting, sleeping, on watch).
             creature_models.show_act(world, mb.entity, &mb.model, o.act)?;
             if let Some(a) = &look.awakening {
-                a.show(world, mb.entity, &m, unit)?;
+                a.show(world, mb.entity, m, unit)?;
             }
-            if !o.act.is_idle() {
-                camp_acts_seen.insert(o.act.id());
-            }
-            let on_patrol = host.mob(u).is_some_and(|m| host.patrol(m.camp).is_some());
-            if on_patrol && o.act == solvane_rules::world_rules::LifeAct::Walk && alive {
-                patrol_walk_frames += 1;
-                patrol_walk_stalls += (speed < 0.3) as u32;
-            }
-            // Nobody walks through a cook fire.
-            if host.fight().unit(u).alive() {
-                world.check(
-                    "mobs keep out of the camp fires",
-                    camp_fires.iter().all(|c| c.distance(f) > 0.6),
-                );
-            }
-            if let Some(s) = world.anim_state(mb.entity) {
-                mob_states_seen.insert(s.to_string());
-                if look.awakening.is_some() {
-                    if let Some(walk) = &mut keep_walk {
-                        walk.sentry_states.insert(s.to_string());
+            if world.is_verifying() || demo || camp_shot.is_some() || keep_walk.is_some() {
+                if !o.act.is_idle() {
+                    camp_acts_seen.insert(o.act.id());
+                }
+                let on_patrol = host.patrol(m.camp).is_some();
+                if on_patrol && o.act == solvane_rules::world_rules::LifeAct::Walk && alive {
+                    patrol_walk_frames += 1;
+                    patrol_walk_stalls += (speed < 0.3) as u32;
+                }
+                // Nobody walks through a cook fire.
+                if host.fight().unit(u).alive() {
+                    world.check(
+                        "mobs keep out of the camp fires",
+                        camp_fires.iter().all(|c| c.distance(f) > 0.6),
+                    );
+                }
+                if let Some(s) = world.anim_state(mb.entity) {
+                    mob_states_seen.insert(s.to_string());
+                    if look.awakening.is_some() {
+                        if let Some(walk) = &mut keep_walk {
+                            walk.sentry_states.insert(s.to_string());
+                        }
                     }
                 }
             }
@@ -5670,10 +5684,12 @@ fn prepare_play(
             map_ui.set_open(true, now, [feet.x, feet.z]);
             map_ui.zoom_to(z.parse().unwrap_or(1.0));
         }
-        world.report("chart_cells", charting.chart.seen_count());
-        world.report("chart_places", charting.chart.places.len());
-        if let Some(v) = view::combat(&host, who)
-            .filter(|_| !inv_ui.open && !hide_hud && !map_ui.open && !cheat_ui.open)
+        if world.is_verifying() {
+            world.report("chart_cells", charting.chart.seen_count());
+            world.report("chart_places", charting.chart.places.len());
+        }
+        if let Some(v) = (!inv_ui.open && !hide_hud && !map_ui.open && !cheat_ui.open)
+            .then(|| view::combat(&host, who)).flatten()
         {
             let walk = view::hud(&host, who);
             let party = view::party(&host, who);
@@ -5865,24 +5881,25 @@ fn prepare_play(
                 .filter(|g| floor.as_ref().is_none_or(|f| f.shows(g.feet.to_array())))
                 .filter_map(|g| MapPerson::new(&quest_book, &g.id, [g.feet.x, g.feet.z], my_hall))
                 .collect();
-            let walk = view::hud(&host, who);
+            let player = host.player(who);
+            let (hour, day) = SkyClock::sky_of(&rules.world, clock_s);
             let mv = MapView {
                 people: &people,
                 me: [feet.x, feet.z],
                 yaw_deg: drawn_yaw,
                 party: &party,
                 foes: &foes,
-                region: walk.as_ref().map_or("", |w| w.region.as_str()),
-                site: walk.as_ref().and_then(|w| w.site.as_deref()),
-                hour: SkyClock::sky_of(&rules.world, clock_s).0,
-                day: SkyClock::sky_of(&rules.world, clock_s).1 as u32 + 1,
+                region: host.region_of(who),
+                site: player.and_then(|p| p.site.as_deref()),
+                hour,
+                day: day as u32 + 1,
             };
             if map_ui.open {
                 map_ui.screen(frame, &charting, &mv);
                 if map_shot.is_some() && now > 0.5 {
                     world.check("the world map shows its land", map_ui.tiles_shown() > 0);
                 }
-            } else if view::combat(&host, who).is_some() {
+            } else if player.is_some() {
                 map_ui.minimap(frame, &charting, &mv, floor.as_ref());
             }
             world.report("map_tiles_shown", map_ui.tiles_shown());
@@ -6535,6 +6552,7 @@ fn prepare_play(
             guide.augments = aug_ui.open;
             guide.wonders = wonders_ui.open;
             guide.settings = prefs.borrow().ui.open;
+            guide.tips_off = !prefs.borrow().opts.interface.onboarding_tips;
             guide.portal = !p.kit.attuned.is_empty()
                 && slot_ids.iter().any(|id| portal_spells.contains(id) && !gate_spells.contains(id));
             guide.grave = p.kit.gravestone.is_some();
@@ -6545,7 +6563,7 @@ fn prepare_play(
                 || guide.bars || guide.augments || guide.wonders || guide.trading || guide.banking
                 || quest_ui.open() || cheat_ui.open || exchange.is_some() || service_ui.open().is_some()
                 || portal_menu.is_some() || frame.ui.windows_open() > usize::from(field_guide.reviewing());
-            field_guide.draw(frame, &menu_skin, &mut c.guide, &guide, &keys, rules, &p.kit.class);
+            field_guide.draw(frame, &menu_skin, &mut c.guide, &guide, &keys, rules, &p.kit.class, &mut prefs.borrow_mut());
         }
         // The top bar over the HUD and the windows: a button per window, lit
         // while it is open. A click opens that window (and shuts the others)
@@ -6772,212 +6790,215 @@ fn prepare_play(
                 session.act(&mut host, who, i);
             }
         }
-        world.report("face morphs", face.has_faces());
-        items_check.check(
-            world,
-            &host,
-            who,
-            in_hand.as_ref().map_or(0, Held::count),
-            demo && bot_done,
-        );
-
+        if world.is_verifying() || demo {
+            world.report("face morphs", face.has_faces());
+            items_check.check(
+                world,
+                &host,
+                who,
+                in_hand.as_ref().map_or(0, Held::count),
+                demo && bot_done,
+            );
+        }
         parts.mark(world, "doorways and screens");
-        // Self-checks for verify runs.
-        let ground = continent.height(feet.x, feet.z);
-        // (Not while SOLVANE_HERD, a cat shot or a far camp shot holds the camera
-        // far off: the land streams round the camera there, not the player.)
-        if shot_herd.is_none() && shot_cat.is_none() && !camp_eye_away {
-            // (On it, or under it in a dungeon's air.)
-            let on_land = feet.y > ground - 0.6 || carved.is_some();
-            if !on_land && !land_gap_told {
-                // Where it first went wrong, for the verify report.
-                land_gap_told = true;
-                world.report(
-                    "land_gap_first",
-                    format!(
-                        "feet {:.1} {:.1} {:.1}, ground {ground:.1}",
-                        feet.x, feet.y, feet.z
-                    ),
-                );
-            }
-            world.check("the player stays on the land", on_land);
-        }
-        if let Some(last) = last_feet {
-            moved_m += Vec3::new(feet.x - last.x, 0.0, feet.z - last.z).length();
-        }
-        last_feet = Some(feet);
-        was_airborne |= !state.grounded && feet.y > ground + 0.3;
-        for layer in [solvane_game::bodies::UPPER, solvane_game::bodies::FLINCH] {
-            if world.layer_weight(me, layer)? > 0.5 {
-                states_seen.insert(format!("layer:{layer}"));
-            }
-        }
-        if let Some(s) = world.anim_state(me) {
-            states_seen.insert(s.to_string());
-        }
-        for (u, b) in &mob_bodies {
-            let p = world.world_transform(b.entity)?.w_axis.truncate();
-            // Where the land, a dungeon's floor or the water holds it (the
-            // height the mob loop puts it at).
-            let tall = creature_models.models[&b.model].height_m;
-            let want = map_towns.body_y(p.to_array(), tall);
-            let on_land = (p.y - want).abs() < 0.3;
-            if !on_land && !mob_gap_told {
-                // The first one that went wrong, for the verify report.
-                mob_gap_told = true;
-                let m = host.mob(*u);
-                world.report(
-                    "mob_land_gap_first",
-                    format!(
-                        "{} at {:.1} {:.1} {:.1}, belongs at {want:.1} (land {:.1}, water {:?}), alive {}",
-                        m.map_or("?", |m| m.creature.as_str()),
-                        p.x,
-                        p.y,
-                        p.z,
-                        continent.height(p.x, p.z),
-                        continent.water_level(p.x, p.z),
-                        host.fight().unit(*u).alive()
-                    ),
-                );
-            }
-            world.check("mobs stand on the land", on_land);
-        }
-        if bot.phase() == solvane_game::bot::FightPhase::Done {
-            done_at.get_or_insert(now);
-        }
-        // A second after the bot is done, when the last blow has been shown.
-        if demo && done_at.is_some_and(|t| now > t + 1.0) {
-            world.check("the bot walked to the camp (40 m or more)", moved_m > 40.0);
-            world.check("a jump left the ground", was_airborne);
-            world.check(
-                "walking and running play their clips",
-                states_seen.contains("run") && states_seen.contains("walk"),
-            );
-            world.check("footsteps sound", steps > 10);
-            world.check(
-                "the bot pulled with its opener",
-                bot.used.first().map(String::as_str) == bot.opener.as_deref(),
-            );
-            world.check("the gnoll died", kills >= 1);
-            world.check("the player lived", !player_died);
-            world.check("blows landed", hits_seen > 5);
-            world.check("the fight was heard", sounds.stats.fight > 10);
-            world.check("the place has its air", sounds.stats.beds >= 1);
-            world.check(
-                "the gnoll attacked and died on screen",
-                mob_states_seen.contains("attack") && mob_states_seen.contains("death"),
-            );
-            if rig.baked > 0 {
-                world.check("the player swung", states_seen.contains("layer:upper"));
-                world.check("fighters looked at their targets", most_looking >= 1);
-                world.check(
-                    "the player fought from a fighting stance",
-                    states_seen.contains("ready")
-                        || states_seen.contains("fwalk")
-                        || states_seen.contains("frun"),
-                );
-            }
-            world.check("the combat log has lines", combat_hud.log.len() >= 5);
-            world.check(
-                "damage numbers rose from the fighters",
-                numbers.shown > 5 && numbers_seen >= 1,
-            );
-            world.check(
-                "a click on the target picks it",
-                clicks_tried >= 3 && clicks_right * 10 >= clicks_tried * 7,
-            );
-            world.report("numbers shown", numbers.shown);
-            world.report(
-                "clicks on the target",
-                format!("{clicks_right} of {clicks_tried}"),
-            );
-        }
-        // With another process as the guest, the host stays a while longer,
-        // so the guest's own checks run before its host is gone.
-        let linger = if coop_demo && !in_process { 8.0 } else { 1.0 };
-        if (coop_demo || guest_demo) && done_at.is_some_and(|t| now > t + linger) {
-            // (Seen at any time: a guest in another process may be home again by now.)
-            world.check("the other player is drawn", other_drawn);
-            if coop_demo {
-                world.check("a friend joined", friends_joined >= 1);
-                if in_process {
-                    world.check("the friend received the world", matches!(&peer, Some(Peer::Guests(group)) if group.iter().any(|g| g.world().is_mirror())));
-                    world.check("the friend saw the blows", friend_seen.0 > 5);
-                    world.check("the friend saw the kill", friend_seen.1 >= 1);
+        if world.is_verifying() || demo {
+            // Self-checks for verify runs.
+            let ground = continent.height(feet.x, feet.z);
+            // (Not while SOLVANE_HERD, a cat shot or a far camp shot holds the camera
+            // far off: the land streams round the camera there, not the player.)
+            if shot_herd.is_none() && shot_cat.is_none() && !camp_eye_away {
+                // (On it, or under it in a dungeon's air.)
+                let on_land = feet.y > ground - 0.6 || carved.is_some();
+                if !on_land && !land_gap_told {
+                    // Where it first went wrong, for the verify report.
+                    land_gap_told = true;
+                    world.report(
+                        "land_gap_first",
+                        format!(
+                            "feet {:.1} {:.1} {:.1}, ground {ground:.1}",
+                            feet.x, feet.y, feet.z
+                        ),
+                    );
                 }
-            } else {
+                world.check("the player stays on the land", on_land);
+            }
+            if let Some(last) = last_feet {
+                moved_m += Vec3::new(feet.x - last.x, 0.0, feet.z - last.z).length();
+            }
+            last_feet = Some(feet);
+            was_airborne |= !state.grounded && feet.y > ground + 0.3;
+            for layer in [solvane_game::bodies::UPPER, solvane_game::bodies::FLINCH] {
+                if world.layer_weight(me, layer)? > 0.5 {
+                    states_seen.insert(format!("layer:{layer}"));
+                }
+            }
+            if let Some(s) = world.anim_state(me) {
+                states_seen.insert(s.to_string());
+            }
+            for (u, b) in &mob_bodies {
+                let p = world.world_transform(b.entity)?.w_axis.truncate();
+                // Where the land, a dungeon's floor or the water holds it (the
+                // height the mob loop puts it at).
+                let tall = creature_models.models[&b.model].height_m;
+                let want = map_towns.body_y(p.to_array(), tall);
+                let on_land = (p.y - want).abs() < 0.3;
+                if !on_land && !mob_gap_told {
+                    // The first one that went wrong, for the verify report.
+                    mob_gap_told = true;
+                    let m = host.mob(*u);
+                    world.report(
+                        "mob_land_gap_first",
+                        format!(
+                            "{} at {:.1} {:.1} {:.1}, belongs at {want:.1} (land {:.1}, water {:?}), alive {}",
+                            m.map_or("?", |m| m.creature.as_str()),
+                            p.x,
+                            p.y,
+                            p.z,
+                            continent.height(p.x, p.z),
+                            continent.water_level(p.x, p.z),
+                            host.fight().unit(*u).alive()
+                        ),
+                    );
+                }
+                world.check("mobs stand on the land", on_land);
+            }
+            if bot.phase() == solvane_game::bot::FightPhase::Done {
+                done_at.get_or_insert(now);
+            }
+            // A second after the bot is done, when the last blow has been shown.
+            if demo && done_at.is_some_and(|t| now > t + 1.0) {
+                world.check("the bot walked to the camp (40 m or more)", moved_m > 40.0);
+                world.check("a jump left the ground", was_airborne);
                 world.check(
-                    "the guest plays in the host's world",
-                    host.is_mirror() && who != PlayerId(0),
+                    "walking and running play their clips",
+                    states_seen.contains("run") && states_seen.contains("walk"),
+                );
+                world.check("footsteps sound", steps > 10);
+                world.check(
+                    "the bot pulled with its opener",
+                    bot.used.first().map(String::as_str) == bot.opener.as_deref(),
+                );
+                world.check("the gnoll died", kills >= 1);
+                world.check("the player lived", !player_died);
+                world.check("blows landed", hits_seen > 5);
+                world.check("the fight was heard", sounds.stats.fight > 10);
+                world.check("the place has its air", sounds.stats.beds >= 1);
+                world.check(
+                    "the gnoll attacked and died on screen",
+                    mob_states_seen.contains("attack") && mob_states_seen.contains("death"),
+                );
+                if rig.baked > 0 {
+                    world.check("the player swung", states_seen.contains("layer:upper"));
+                    world.check("fighters looked at their targets", most_looking >= 1);
+                    world.check(
+                        "the player fought from a fighting stance",
+                        states_seen.contains("ready")
+                            || states_seen.contains("fwalk")
+                            || states_seen.contains("frun"),
+                    );
+                }
+                world.check("the combat log has lines", combat_hud.log.len() >= 5);
+                world.check(
+                    "damage numbers rose from the fighters",
+                    numbers.shown > 5 && numbers_seen >= 1,
+                );
+                world.check(
+                    "a click on the target picks it",
+                    clicks_tried >= 3 && clicks_right * 10 >= clicks_tried * 7,
+                );
+                world.report("numbers shown", numbers.shown);
+                world.report(
+                    "clicks on the target",
+                    format!("{clicks_right} of {clicks_tried}"),
                 );
             }
-            // Loading takes a varying number of frames: a co-op verify run
-            // asks for plenty and ends here, once its checks have run.
-            if engine::env::verify_run() {
-                world.request_exit();
+            // With another process as the guest, the host stays a while longer,
+            // so the guest's own checks run before its host is gone.
+            let linger = if coop_demo && !in_process { 8.0 } else { 1.0 };
+            if (coop_demo || guest_demo) && done_at.is_some_and(|t| now > t + linger) {
+                // (Seen at any time: a guest in another process may be home again by now.)
+                world.check("the other player is drawn", other_drawn);
+                if coop_demo {
+                    world.check("a friend joined", friends_joined >= 1);
+                    if in_process {
+                        world.check("the friend received the world", matches!(&peer, Some(Peer::Guests(group)) if group.iter().any(|g| g.world().is_mirror())));
+                        world.check("the friend saw the blows", friend_seen.0 > 5);
+                        world.check("the friend saw the kill", friend_seen.1 >= 1);
+                    }
+                } else {
+                    world.check(
+                        "the guest plays in the host's world",
+                        host.is_mirror() && who != PlayerId(0),
+                    );
+                }
+                // Loading takes a varying number of frames: a co-op verify run
+                // asks for plenty and ends here, once its checks have run.
+                if engine::env::verify_run() {
+                    world.request_exit();
+                }
             }
-        }
-        other_drawn |= others.count() >= 1;
-        world.report("others_drawn", others.count());
-        world.report("feet", format!("{:.1} {:.1} {:.1}", feet.x, feet.y, feet.z));
-        world.report("spell_effects_played", spell_fx.played);
-        world.report("rifts_opened", rifts.opened);
-        world.report("rift_open_frames", rifts.open_frames);
-        world.report("speed", speed);
-        world.report("moved_m", moved_m);
-        world.report("anim_state", world.anim_state(me).unwrap_or("").to_string());
-        world.report(
-            "anim_states_seen",
-            states_seen.iter().cloned().collect::<Vec<_>>().join(" "),
-        );
-        world.report(
-            "mob_states_seen",
-            mob_states_seen
-                .iter()
-                .cloned()
-                .collect::<Vec<_>>()
-                .join(" "),
-        );
-        world.report("intents", host.log().len());
-        world.report(
-            "site",
-            host.player(who)
-                .and_then(|p| p.site.clone())
-                .unwrap_or_default(),
-        );
-        world.report("sites_arrived", arrived);
-        world.report("footsteps", steps);
-        world.report("bot_phase", format!("{:?}", bot.phase()));
-        world.report("bot_used", bot.used.join(" "));
-        world.report("hits_seen", hits_seen);
-        world.report("kills", kills);
-        if let Some(p) = host.player(who) {
-            world.report("level", p.kit.level);
+            other_drawn |= others.count() >= 1;
+            world.report("others_drawn", others.count());
+            world.report("feet", format!("{:.1} {:.1} {:.1}", feet.x, feet.y, feet.z));
+            world.report("spell_effects_played", spell_fx.played);
+            world.report("rifts_opened", rifts.opened);
+            world.report("rift_open_frames", rifts.open_frames);
+            world.report("speed", speed);
+            world.report("moved_m", moved_m);
+            world.report("anim_state", world.anim_state(me).unwrap_or("").to_string());
             world.report(
-                "xp",
-                format!("{:.0} / {:.0}", p.kit.xp, rules.xp_to_next(p.kit.level)),
+                "anim_states_seen",
+                states_seen.iter().cloned().collect::<Vec<_>>().join(" "),
             );
-            world.report("xp_debt", format!("{:.0}", p.kit.debt));
-            world.report("levels_gained", levels_gained);
-            if player_kills > 0 && demo {
-                world.check("kills gave experience", p.kit.xp > 0.0 || levels_gained > 0);
+            world.report(
+                "mob_states_seen",
+                mob_states_seen
+                    .iter()
+                    .cloned()
+                    .collect::<Vec<_>>()
+                    .join(" "),
+            );
+            world.report("intents", host.log().len());
+            world.report(
+                "site",
+                host.player(who)
+                    .and_then(|p| p.site.clone())
+                    .unwrap_or_default(),
+            );
+            world.report("sites_arrived", arrived);
+            world.report("footsteps", steps);
+            world.report("bot_phase", format!("{:?}", bot.phase()));
+            world.report("bot_used", bot.used.join(" "));
+            world.report("hits_seen", hits_seen);
+            world.report("kills", kills);
+            if let Some(p) = host.player(who) {
+                world.report("level", p.kit.level);
+                world.report(
+                    "xp",
+                    format!("{:.0} / {:.0}", p.kit.xp, rules.xp_to_next(p.kit.level)),
+                );
+                world.report("xp_debt", format!("{:.0}", p.kit.debt));
+                world.report("levels_gained", levels_gained);
+                if player_kills > 0 && demo {
+                    world.check("kills gave experience", p.kit.xp > 0.0 || levels_gained > 0);
+                }
             }
+            world.report("fight_s", fight_s);
+            world.report("player_hp", host.fight().unit(my_unit).hp());
+            world.report("most_looking_at_targets", most_looking);
+            world.report("in_combat", in_fight);
+            world.report(
+                "log_tail",
+                combat_hud
+                    .log
+                    .iter()
+                    .rev()
+                    .take(6)
+                    .map(|(l, _)| l.clone())
+                    .collect::<Vec<_>>()
+                    .join(" | "),
+            );
         }
-        world.report("fight_s", fight_s);
-        world.report("player_hp", host.fight().unit(my_unit).hp());
-        world.report("most_looking_at_targets", most_looking);
-        world.report("in_combat", in_fight);
-        world.report(
-            "log_tail",
-            combat_hud
-                .log
-                .iter()
-                .rev()
-                .take(6)
-                .map(|(l, _)| l.clone())
-                .collect::<Vec<_>>()
-                .join(" | "),
-        );
         // The game menu and saves (alpha M5).
         if character.is_some() {
             // Only intercept close once this character is in the world and can be saved.
@@ -6985,6 +7006,9 @@ fn prepare_play(
             let request = automatic_save(
                 world.take_close_requested(), since_save, rules.session.save.autosave_seconds,
             );
+            // Defer another timer tick if the disk is still busy. A close
+            // request always takes priority and writes a fresh snapshot.
+            let request = request.filter(|r| !matches!(r, MenuPick::Save) || !writer.pending());
             let autosave = matches!(request, Some(MenuPick::Save));
             // A pick from the HUD (parting with a companion) takes the menu's path.
             let request = request.or(hud_pick.take());
@@ -7030,7 +7054,7 @@ fn prepare_play(
                 };
                 match pick {
                     Some(MenuPick::Recruit) if local_ready => {
-                        if let Ok(c) = roster.recruit(&host, folk.givers(), played_s, rules.session.party.max_players) {
+                        if let Ok(c) = roster.recruit(&host, folk.givers(), played_s) {
                             let copy = Host::new(rules, solvane_game::host::OpenGround, "Joining", vec![]);
                             if let Some(code) = coop_code.as_deref().filter(|_| companion) {
                                 add_local(&mut peer, &relay, code, c, copy);
@@ -7044,7 +7068,8 @@ fn prepare_play(
                         }
                     }
                     Some(MenuPick::Part(name)) if host.party_calm() => {
-                        match roster.save(&host, &map_id, played_s) {
+                        let previous = writer.complete(&mut roster, true).unwrap_or(Ok(()));
+                        match previous.and_then(|_| roster.save(&host, &map_id, played_s)) {
                             Ok(()) => {
                                 if let Some(Peer::Guests(group)) = peer.as_mut() {
                                     group.retain_mut(|bg| {
@@ -7084,6 +7109,11 @@ fn prepare_play(
                     }
                     Some(MenuPick::Difficulty(mode)) => {
                         host.choose_difficulty(mode);
+                    }
+                    Some(MenuPick::Manual) => {
+                        if let Err(message) = solvane_game::manual::open() {
+                            combat_hud.say(message, "bad");
+                        }
                     }
                     Some(MenuPick::Settings) => prefs.borrow_mut().ui.show(),
                     Some(MenuPick::Invite) => {
@@ -7147,44 +7177,44 @@ fn prepare_play(
                     version(),
                 ) {
                     Some(mut new) => {
-                        new.chart = charting.save();
                         if in_process && !demo && !front_demo && (companion || matches!(session, Session::Solo)) {
                             roster.record(&mut new);
                         }
-                        // A guest saves its character; the world is the host's.
                         let guest = session.guest();
-                        // The Heirloom Chest first: a crash between the two keeps
-                        // a thing twice rather than losing it.
-                        let chest = match host.heirloom_of(who).filter(|_| !guest) {
-                            Some(cells) => saves.save_heirloom(&cells).map(|_| ()),
-                            None => Ok(()),
+                        let background = autosave && leave.is_none() && !front_demo;
+                        if !background {
+                            // Even if a prior checkpoint failed, retry the
+                            // latest state now, including dirty companions.
+                            let _ = writer.complete(&mut roster, true);
+                        }
+                        // Field guide progress can continue changing during the
+                        // write. Never replace the live character on completion.
+                        let mut job = checkpoint::Snapshot {
+                            hero: new,
+                            world: (!guest).then(|| host.world_save(world_save.clone(), clock_s, now_s(), version())),
+                            chest: if guest { None } else { host.heirloom_of(who) },
+                            party: roster.snapshot(&host, &map_id, played_s),
                         };
-                        let primary = chest.and_then(|_| saves.save_character(&new)).and_then(|_| {
-                            if guest {
-                                return Ok(());
-                            }
-                            world_save =
-                                host.world_save(world_save.clone(), clock_s, now_s(), version());
-                            saves.save_world(&world_save).map(|_| ())
-                        });
-                        // A broken companion folder cannot prevent the hero and world
-                        // from saving. Keep playing on any error and retry next interval.
-                        let wrote = roster.finish_save(primary, &host, &map_id, played_s, &mut leave);
+                        job.hero.chart = charting.chart.clone();
                         since_save = 0.0;
-                        match wrote {
-                            Ok(_) => {
+                        let result = if background {
+                            writer.submit(job)
+                        } else {
+                            let wrote = job.finish_save(&saves, &mut roster, &mut leave);
+                            character = Some(job.hero);
+                            if wrote.is_ok() {
                                 saved_at = Some(now);
                                 if !autosave {
                                     combat_hud.say("Saved.".into(), "gold");
                                 }
                             }
-                            Err(e) => {
-                                saved_at = None;
-                                paused = false;
-                                combat_hud.say(format!("Save incomplete: {}", e.0), "bad");
-                            }
+                            wrote
+                        };
+                        if let Err(e) = result {
+                            saved_at = None;
+                            paused = false;
+                            combat_hud.say(format!("Save incomplete: {}", e.0), "bad");
                         }
-                        character = Some(new);
                     }
                     None => {
                         leave = None;
@@ -7348,6 +7378,7 @@ enum MenuPick {
     Part(String),
     Invite,
     Resume,
+    Manual,
     Settings,
     Save,
     ToMenu,
@@ -7398,7 +7429,7 @@ fn game_menu(
     use engine::egui::{pos2, vec2, Align2, Rect};
     let ui = frame.ui.skin(skin, now).design_height(900.0);
     let s = ui.size();
-    let panel = Rect::from_center_size(pos2(s.x * 0.5, s.y * 0.5), vec2(340.0, 648.0));
+    let panel = Rect::from_center_size(pos2(s.x * 0.5, s.y * 0.5), vec2(340.0, 714.0));
     // Escape or the close button resume, like the Resume button.
     let closed = ui
         .window(engine::ui_skin::Window::titled("game_menu", panel, "Paused (Esc)").modal())
@@ -7424,7 +7455,13 @@ fn game_menu(
         pick = Some(MenuPick::Settings);
     }
     if ui
-        .button("gm_save", b(2.0), "Save", ButtonKind::Normal, calm)
+        .button("gm_manual", b(2.0), "Player manual", ButtonKind::Normal, true)
+        .clicked
+    {
+        pick = Some(MenuPick::Manual);
+    }
+    if ui
+        .button("gm_save", b(3.0), "Save", ButtonKind::Normal, calm)
         .clicked
     {
         pick = Some(MenuPick::Save);
@@ -7432,7 +7469,7 @@ fn game_menu(
     if ui
         .button(
             "gm_menu",
-            b(3.0),
+            b(4.0),
             "Save and quit to menu",
             ButtonKind::Normal,
             true,
@@ -7444,7 +7481,7 @@ fn game_menu(
     if ui
         .button(
             "gm_quit",
-            b(4.0),
+            b(5.0),
             "Save and quit game",
             ButtonKind::Danger,
             true,
@@ -7457,7 +7494,7 @@ fn game_menu(
         && ui
             .button(
                 "gm_invite",
-                b(5.0),
+                b(6.0),
                 "Invite friends",
                 ButtonKind::Normal,
                 true,
@@ -7468,7 +7505,7 @@ fn game_menu(
     }
     if let Some(line) = coop {
         ui.label(
-            pos2(panel.center().x, b(5.0).center().y),
+            pos2(panel.center().x, b(6.0).center().y),
             Align2::CENTER_CENTER,
             line,
             "body",
@@ -7515,3 +7552,8 @@ fn player_near(host: &solvane_game::host::Host, who: PlayerId) -> Option<PlayerI
         .map(|(_, id)| id)
 }
 
+#[cfg(test)]
+fn test_rules() -> &'static Rules {
+    static RULES: std::sync::OnceLock<Rules> = std::sync::OnceLock::new();
+    RULES.get_or_init(|| Rules::load(root().join("../data")).unwrap())
+}

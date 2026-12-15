@@ -204,6 +204,7 @@ const DUST_DENSITY: f32 = 0.012;
 /// streaming in or the town being drawn) and shared after.
 pub struct Planned {
     pub plan: TownPlan,
+    pub(crate) sounds: Option<Arc<crate::sounds::TownSounds>>,
     /// Its streets, yards and fields as ground paint.
     pub ground: TownGround,
     /// Where its cats climb ([`crate::town_cats::spots`]): found with the
@@ -402,6 +403,7 @@ impl MapTowns {
                 let ground = TownGround::new(&plan, TownGroundStyle::for_plan(&plan));
                 let cat_spots = crate::town_cats::spots(&plan, land);
                 Some(Arc::new(Planned {
+                    sounds: crate::sounds::TownSounds::prepare(&plan, |x, z| land.height(x, z)),
                     plan,
                     ground,
                     cat_spots,

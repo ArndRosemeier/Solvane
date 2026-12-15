@@ -107,6 +107,7 @@
           }
         ]
       },
+      "description": "Scorch your foe and weaken its resistance to fire and poison. Undead enemies take extra damage.",
       "note": "'-12% fire/nature resist' as -15 resist rating. Sunlight burns the dead: +60% against undead (Arnd, 0.025: Druids had no answer to liches, whose 25 m bolts make rooting and kiting useless)."
     },
     {
@@ -187,6 +188,7 @@
           }
         ]
       },
+      "description": "Direct hits can break the roots. The vines still slow your foe after it breaks free.",
       "note": "Root breaks on direct hits only (15% per hit); the 45% snare runs alongside."
     },
     {
@@ -284,6 +286,7 @@
         ],
         "interrupt": true
       },
+      "description": "Interrupt a spell and leave the swarm to sting the caster.",
       "note": "Moved from Lv 18 to Lv 10 (swapped with Ironbark Thorns): the Druid's interrupt by Lv 10."
     },
     {
@@ -399,10 +402,12 @@
         ],
         "switch": true
       },
+      "description": "Take bear form to withstand heavy blows. Leave the form to cast spells again.",
       "note": "Wolf form (+35% speed, stealth) is the other choice."
     },
     {
       "id": "harmony_of_the_wild",
+      "description": "Calm a group before drawing a single enemy away.",
       "note": "Outdoor AoE Pacify (10 m radius): prevents nearby wild beasts and camp guards from assisting when pulling a single target.",
       "name": "Harmony of the Wild",
       "level": 26,
@@ -435,6 +440,7 @@
     },
     {
       "id": "befriend_wildkin",
+      "description": "Turn a wild creature into a temporary ally.",
       "note": "Charms an animal or botanical creature (up to PlayerLv + 1) for 60s to fight beside the Druid (shows clear duration halo).",
       "name": "Befriend Wildkin",
       "level": 32,
@@ -502,6 +508,7 @@
           "open_s": 30
         }
       },
+      "description": "Open a doorway to an attuned Star-Circle. Anyone can step through while it lasts.",
       "note": "Opens a real see-through doorway to an attuned Star-Circle in front of the druid; it stays open 30 s and anyone who walks through comes out in the circle. The host opens it (game/src/host_portal.rs); the 1v1 simulator never casts it."
     },
     {
@@ -856,6 +863,7 @@
       },
       "party": false,
       "cast": 2.0,
+      "description": "Blend into the landscape.",
       "note": "Melt into the wild for 10 minutes."
     },
     {
@@ -899,6 +907,7 @@
       },
       "party": true,
       "cast": 2.0,
+      "description": "Breathe underwater.",
       "note": "Breathe under water for 30 minutes."
     }
   ]

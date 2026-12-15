@@ -51,6 +51,22 @@ pub(super) struct Roster {
     pub open: bool,
 }
 
+/// Dirty files stay dirty until the writer confirms this exact snapshot.
+#[derive(Default)]
+pub(super) struct PartyFiles(Vec<(usize, SaveDir, CharacterSave)>);
+
+impl PartyFiles {
+    pub fn write(&self) -> Result<(), SaveError> {
+        let mut result = Ok(());
+        for (_, dir, save) in &self.0 {
+            if let Err(e) = dir.save_character(save) {
+                result = Err(SaveError(format!("{}: {}", save.name, e.0)));
+            }
+        }
+        result
+    }
+}
+
 impl Roster {
     pub fn load(
         rules: &'static Rules,
@@ -269,7 +285,6 @@ impl Roster {
         host: &Host,
         posts: &[Giver],
         played: f64,
-        limit: u32,
     ) -> Result<(usize, [f32; 3], f32), String> {
         let i = self.meeting.ok_or("Meet a companion in person")?;
         let p = &self.people[i];
@@ -295,10 +310,12 @@ impl Roster {
                         <= solvane_game::host::TALK_M
             })
             .ok_or("Move closer to talk")?;
-        if hero.kit.level <= p.save.level {
-            return Err(format!("Reach level {} to recruit", p.save.level + 1));
+        let party = &host.rules().session.party;
+        let required = p.save.level.saturating_add(party.companion_level_gap);
+        if hero.kit.level < required {
+            return Err(format!("Reach level {required} to recruit"));
         }
-        if host.players().count() >= limit as usize {
+        if host.players().count() >= party.max_players as usize {
             return Err("Party full".into());
         }
         Ok((i, g.feet.to_array(), g.yaw_deg))
@@ -309,9 +326,8 @@ impl Roster {
         host: &Host,
         posts: &[Giver],
         played: f64,
-        limit: u32,
     ) -> Result<CharacterSave, String> {
-        let meeting = self.check(host, posts, played, limit)?;
+        let meeting = self.check(host, posts, played)?;
         let candidate = &mut self.people[meeting.0];
         candidate.started = Some(played);
         candidate.save.return_at = None;
@@ -328,24 +344,27 @@ impl Roster {
         self.open = false;
     }
 
-    pub fn finish_save(
-        &mut self,
-        primary: Result<(), SaveError>,
-        host: &Host,
-        map: &str,
-        played: f64,
-        leave: &mut Option<bool>,
-    ) -> Result<(), SaveError> {
-        let saved = primary.and(self.save(host, map, played));
-        if saved.is_err() {
-            *leave = None;
-        }
-        saved
+    pub fn save(&mut self, host: &Host, map: &str, played: f64) -> Result<(), SaveError> {
+        let files = self.snapshot(host, map, played);
+        files.write()?;
+        self.acknowledge(&files);
+        Ok(())
     }
 
-    pub fn save(&mut self, host: &Host, map: &str, played: f64) -> Result<(), SaveError> {
-        let mut result = Ok(());
-        for p in &mut self.people {
+    pub fn acknowledge(&mut self, files: &PartyFiles) {
+        for (index, _, saved) in &files.0 {
+            let p = &mut self.people[*index];
+            // A companion may have fallen since the snapshot. Never clear
+            // that new respawn timer when the previous write completes.
+            if p.save == *saved {
+                p.dirty = false;
+            }
+        }
+    }
+
+    pub fn snapshot(&mut self, host: &Host, map: &str, played: f64) -> PartyFiles {
+        let mut files = PartyFiles::default();
+        for (index, p) in self.people.iter_mut().enumerate() {
             if let Some(started) = p.started {
                 let Some((id, _)) = host
                     .players()
@@ -365,13 +384,10 @@ impl Roster {
                 }
             }
             if p.dirty {
-                match p.dir.save_character(&p.save) {
-                    Ok(_) => p.dirty = false,
-                    Err(e) => result = Err(SaveError(format!("{}: {}", p.save.name, e.0))),
-                }
+                files.0.push((index, p.dir.clone(), p.save.clone()));
             }
         }
-        result
+        files
     }
 
     pub fn draw(
@@ -415,7 +431,7 @@ impl Roster {
                 ),
             );
             let party_rules = &host.rules().session.party;
-            let check = self.check(host, posts, played, party_rules.max_players);
+            let check = self.check(host, posts, played);
             if ui
                 .button(
                     "roster_invite",
@@ -452,12 +468,7 @@ impl Roster {
 mod tests {
     use super::*;
     use solvane_game::host::{OpenGround, XpFrom};
-    use std::sync::OnceLock;
-
-    fn rules() -> &'static Rules {
-        static R: OnceLock<Rules> = OnceLock::new();
-        R.get_or_init(|| Rules::load(root().join("../data")).unwrap())
-    }
+    use crate::test_rules as rules;
 
     fn load(saves: &SaveDir, hero: &CharacterSave) -> Roster {
         let world = root().join("../data/world/veridia");
@@ -572,7 +583,7 @@ mod tests {
         let i = roster.at("recruit_bram").unwrap();
         roster.show(i);
         let c = roster
-            .recruit(&host, &[post("recruit_bram")], 10., 4)
+            .recruit(&host, &[post("recruit_bram")], 10.)
             .unwrap();
         assert_eq!(c.level, 1);
         let guest = host.join_saved(&c, [0.; 3], 0.).unwrap();
@@ -588,22 +599,24 @@ mod tests {
         std::fs::create_dir_all(blocked.parent().unwrap()).unwrap();
         std::fs::write(&blocked, b"broken").unwrap();
         let mut leave = Some(true);
-        assert!(roster
-            .finish_save(Ok(()), &host, "map", 15., &mut leave)
-            .is_err());
+        let mut job = checkpoint::Snapshot {
+            hero: hero.clone(),
+            world: None,
+            chest: None,
+            party: roster.snapshot(&host, "map", 15.),
+        };
+        assert!(job.finish_save(&saves, &mut roster, &mut leave).is_err());
         assert_eq!(leave, None);
         std::fs::remove_file(blocked).unwrap();
         hero.played_s = 25.;
         roster.record(&mut hero);
-        roster
-            .finish_save(
-                saves.save_character(&hero).map(|_| ()),
-                &host,
-                "map",
-                25.,
-                &mut leave,
-            )
-            .unwrap();
+        let mut writer = checkpoint::Writer::new(saves.clone()).unwrap();
+        job.hero = hero.clone();
+        job.party = roster.snapshot(&host, "map", 25.);
+        writer.submit(job).unwrap();
+        assert!(writer.pending());
+        writer.complete(&mut roster, true).unwrap().unwrap();
+        assert!(!writer.pending());
         let hero = saves.load_character(&hero.file_stem(), version()).unwrap();
         let mut restored = load(&saves, &hero);
         let party = restored.resume(&hero, 4);
@@ -615,7 +628,10 @@ mod tests {
         restored.part();
         assert!(restored.people[i].present(25.));
         assert_eq!(restored.people[i].save.level, 2);
+        let older = roster.snapshot(&host, "map", 25.);
         roster.fallen("Bram", 25., r.session.party.companion_return_s);
+        roster.acknowledge(&older);
+        assert!(roster.people[i].dirty);
         roster.save(&host, "map", 26.).unwrap();
         let mut restored = load(&saves, &hero);
         assert!(restored.resume(&hero, 4).is_empty());
@@ -640,7 +656,7 @@ mod tests {
         let me = host.join_saved(&hero, [0.; 3], 0.).unwrap();
         let mut posts = [post("recruit_bram")];
         roster.show(i);
-        assert!(roster.recruit(&host, &posts, 0., 4).is_err());
+        assert!(roster.recruit(&host, &posts, 0.).is_err());
         host.grant_xp(
             me,
             r.xp_to_next(1),
@@ -649,11 +665,11 @@ mod tests {
             },
         );
         posts[0].feet.y = 10.;
-        assert!(roster.recruit(&host, &posts, 0., 4).is_err());
+        assert!(roster.recruit(&host, &posts, 0.).is_err());
         posts[0].feet.y = 0.;
-        let c = roster.recruit(&host, &posts, 1., 4).unwrap();
+        let c = roster.recruit(&host, &posts, 1.).unwrap();
         assert_eq!(roster.pending_at(), Some(([0.; 3], 32.)));
-        assert!(roster.recruit(&host, &posts, 1., 4).is_err());
+        assert!(roster.recruit(&host, &posts, 1.).is_err());
         let guest = host.join_saved(&c, [0.; 3], 0.).unwrap();
         roster.joined(&mut host, guest, &c.name);
         host.grant_xp(

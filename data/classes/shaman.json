@@ -165,6 +165,7 @@
           }
         ]
       },
+      "description": "Slow your foe’s attacks and spellcasting.",
       "note": "Slow grows from 35% at Lv 1 to 55% at Lv 56+ (06 §6). Canonical value; 04's 45% and 02's 65-75% are retired (GAPS CMB conflicts)."
     },
     {
@@ -266,6 +267,7 @@
       "aoe": {
         "radius": 12
       },
+      "description": "Interrupt nearby enemies with a stunning burst of lightning.",
       "note": "Moved from Lv 44 to Lv 10: the Shaman's interrupt by Lv 10."
     },
     {
@@ -441,6 +443,7 @@
           }
         ]
       },
+      "description": "Strengthen your melee blows and strike more often.",
       "note": "+15% STR/STA/AGI (before 0.063) approximated as flat +24 STR."
     },
     {
@@ -530,6 +533,7 @@
           }
         ]
       },
+      "description": "Call on the storm to increase your damage.",
       "note": "Storm-Bear pet upgrade and free Cannibalize not modelled."
     }
   ],
@@ -882,6 +886,7 @@
       },
       "party": true,
       "cast": 2.0,
+      "description": "Run faster. Only your strongest speed blessing applies.",
       "note": "+45% run speed for 30 minutes; shares the run_speed group with Druid and Bard run buffs, so the best one counts."
     },
     {
@@ -900,6 +905,7 @@
       },
       "party": true,
       "cast": 2.0,
+      "description": "Breathe underwater.",
       "note": "Breathe under water for 30 minutes."
     },
     {

@@ -117,6 +117,8 @@ pub struct Interface {
     pub combat_numbers: bool,
     /// The frame rate (and the render scale) in a corner.
     pub show_fps: bool,
+    /// Master switch for automatic guide prompts across this profile.
+    pub onboarding_tips: bool,
 }
 
 impl Default for Graphics {
@@ -162,6 +164,7 @@ impl Default for Interface {
         Interface {
             combat_numbers: true,
             show_fps: false,
+            onboarding_tips: true,
         }
     }
 }
@@ -269,82 +272,59 @@ impl Action {
         }
     }
 
+    fn binding(self) -> &'static (String, Key) {
+        // Tests and calibration programs can use the same defaults without a full host.
+        let table = DEFAULTS.get_or_init(|| {
+            let ui: solvane_rules::endgame::UiFile =
+                serde_json::from_str(include_str!("../../data/ui.json")).expect("data/ui.json");
+            bindings(&ui.controls.keyboard_mouse).expect("valid keyboard defaults")
+        });
+        &table[&self]
+    }
+
     pub fn label(self) -> String {
-        match self {
-            Action::Forward => "Forward".into(),
-            Action::Back => "Back".into(),
-            Action::TurnLeft => "Turn left".into(),
-            Action::TurnRight => "Turn right".into(),
-            Action::StepLeft => "Step left".into(),
-            Action::StepRight => "Step right".into(),
-            Action::Walk => "Walk (hold)".into(),
-            Action::AutoRun => "Auto-run".into(),
-            Action::Jump => "Jump / swim up".into(),
-            Action::Dive => "Dive".into(),
-            Action::NextTarget => "Next target".into(),
-            Action::AutoAttack => "Auto-attack".into(),
-            Action::Talk => "Talk".into(),
-            Action::Inventory => "Inventory".into(),
-            Action::Bags => "Bags".into(),
-            Action::Journal => "Quests & factions".into(),
-            Action::Wonders => "Wonders of Veridia".into(),
-            Action::Map => "Map".into(),
-            Action::Augments => "Augments".into(),
-            Action::Settings => "Settings".into(),
-            Action::Gate => "Gate (GM)".into(),
-            Action::ActionBars => "Action bars".into(),
-            Action::SwitchBar => "Switch bar".into(),
-            Action::Sit => "Sit / stand (meditate)".into(),
-            Action::Lantern => "Belt lantern".into(),
-            Action::Ability(n) => format!("Ability {n}"),
-        }
+        self.binding().0.clone()
     }
 
     pub fn default_key(self) -> Key {
-        match self {
-            Action::Forward => Key::W,
-            Action::Back => Key::S,
-            Action::TurnLeft => Key::A,
-            Action::TurnRight => Key::D,
-            Action::StepLeft => Key::Q,
-            Action::StepRight => Key::E,
-            Action::Walk => Key::Shift,
-            Action::AutoRun => Key::R,
-            Action::Jump => Key::Space,
-            Action::Dive => Key::C,
-            Action::NextTarget => Key::Tab,
-            // The key left of 1 (` on US keyboards, ^ on German ones).
-            Action::AutoAttack => Key::Backtick,
-            Action::Talk => Key::F,
-            Action::Inventory => Key::I,
-            Action::Bags => Key::B,
-            Action::Journal => Key::J,
-            Action::Wonders => Key::U,
-            Action::Map => Key::M,
-            Action::Augments => Key::K,
-            Action::Settings => Key::O,
-            Action::Gate => Key::G,
-            Action::ActionBars => Key::N,
-            // Arnd 2026-12-14: sit on X; bar switching moved next to it.
-            Action::SwitchBar => Key::Z,
-            Action::Sit => Key::X,
-            Action::Lantern => Key::L,
-            Action::Ability(n) => match n {
-                1 => Key::Digit1,
-                2 => Key::Digit2,
-                3 => Key::Digit3,
-                4 => Key::Digit4,
-                5 => Key::Digit5,
-                6 => Key::Digit6,
-                7 => Key::Digit7,
-                _ => Key::Digit8,
-            },
-        }
+        self.binding().1
     }
 
     fn from_id(id: &str) -> Option<Action> {
         Action::all().into_iter().find(|a| a.id() == id)
     }
+}
+
+type Bindings = BTreeMap<Action, (String, Key)>;
+static DEFAULTS: std::sync::OnceLock<Bindings> = std::sync::OnceLock::new();
+
+fn bindings(rows: &BTreeMap<String, (String, String)>) -> Result<Bindings, String> {
+    let mut keys = std::collections::HashSet::new();
+    let mut result = BTreeMap::new();
+    for action in Action::all() {
+        let (label, name) = rows
+            .get(&action.id())
+            .ok_or_else(|| format!("data/ui.json: missing control {action:?}"))?;
+        let key =
+            Key::from_name(name).ok_or_else(|| format!("data/ui.json: unknown key {name}"))?;
+        if label.trim().is_empty() || !keys.insert(key) {
+            return Err(format!(
+                "data/ui.json: blank label or duplicate key for {action:?}"
+            ));
+        }
+        result.insert(action, (label.clone(), key));
+    }
+    if rows.len() != result.len() {
+        return Err("data/ui.json: unknown keyboard control".into());
+    }
+    Ok(result)
+}
+
+/// Resolve the shipped settings once before reading the player's overrides.
+pub fn install_bindings(rules: &solvane_rules::Rules) -> Result<(), String> {
+    DEFAULTS
+        .set(bindings(&rules.ui.controls.keyboard_mouse)?)
+        .map_err(|_| "Keyboard defaults already initialized".into())
 }
 
 /// The keys in force: the defaults with the player's changes.
@@ -591,7 +571,33 @@ mod tests {
     use super::*;
 
     #[test]
+    fn onboarding_defaults_on_for_existing_profiles_and_persists_off() {
+        let mut o: Options = serde_json::from_str(r#"{"interface":{"show_fps":true}}"#).unwrap();
+        assert!(o.interface.onboarding_tips);
+        o.interface.onboarding_tips = false;
+        let saved = serde_json::to_string(&o).unwrap();
+        assert_eq!(serde_json::from_str::<Options>(&saved).unwrap(), o);
+    }
+
+    #[test]
+    fn data_controls_set_defaults_and_reject_conflicts() {
+        let ui: solvane_rules::endgame::UiFile =
+            serde_json::from_str(include_str!("../../data/ui.json")).unwrap();
+        let mut rows = ui.controls.keyboard_mouse;
+        rows.get_mut("jump").unwrap().1 = "V".into();
+        assert_eq!(bindings(&rows).unwrap()[&Action::Jump].1, Key::V);
+        let other = rows["forward"].1.clone();
+        rows.get_mut("jump").unwrap().1 = other;
+        assert!(bindings(&rows).is_err());
+    }
+
+    #[test]
     fn default_keys_never_share_and_sit_is_on_x() {
+        let ui: serde_json::Value =
+            serde_json::from_str(include_str!("../../data/ui.json")).unwrap();
+        let bars = &ui["controls"]["hotbars"];
+        assert_eq!(bars["bars"], solvane_rules::bars::BARS);
+        assert_eq!(bars["slots"], SLOTS);
         let all = Action::all();
         for (i, a) in all.iter().enumerate() {
             for b in &all[i + 1..] {
@@ -620,7 +626,10 @@ mod tests {
         w.display.set_full_screen(false);
         let text = serde_json::to_string(&w).unwrap();
         assert!(!text.contains("\"fullscreen\""), "{text}");
-        assert!(!serde_json::from_str::<Options>(&text).unwrap().display.full_screen());
+        assert!(!serde_json::from_str::<Options>(&text)
+            .unwrap()
+            .display
+            .full_screen());
     }
 
     #[test]

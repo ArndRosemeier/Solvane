@@ -126,8 +126,8 @@ pub struct Hotbars {
 #[derive(Deserialize, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Controls {
-    /// Key layout for keyboard and mouse; free-form, read by the game's input layer.
-    pub keyboard_mouse: Value,
+    /// Action id to (display label, physical key name).
+    pub keyboard_mouse: BTreeMap<String, (String, String)>,
     pub controller: Value,
     pub hotbars: Hotbars,
     pub rebinding: bool,
@@ -424,12 +424,22 @@ impl Rules {
         if td.max == 0 || td.spacing <= 0.0 || td.below <= 0.0 || td.fallback.is_empty() {
             return e("ui.json: target_debuffs has a bad max, spacing, below or fallback".into());
         }
-        let slots = (u.controls.hotbars.bars * u.controls.hotbars.slots) as usize;
+        // These dimensions also define the serialized character save layout.
+        // Incompatible data must never silently change the meaning of a save.
+        let bars = &u.controls.hotbars;
+        if bars.bars as usize != crate::bars::BARS || bars.slots as usize != crate::bars::SLOTS {
+            return e("ui.json: hotbar dimensions disagree with the save format".into());
+        }
+        let slots = crate::bars::BARS * crate::bars::SLOTS;
         for (id, c) in &self.classes {
-            if c.abilities.len() > slots {
+            // Only the starting loadout must fit. ActionBars::settle leaves
+            // later overflow in the book for the player to place manually.
+            let initial = c.abilities.iter()
+                .filter(|a| a.level <= self.character.start.level)
+                .count();
+            if initial > slots {
                 return e(format!(
-                    "ui.json: class `{id}` has {} abilities, more than {slots} hotbar slots",
-                    c.abilities.len()
+                    "ui.json: class `{id}` starts with {initial} abilities, more than {slots} hotbar slots"
                 ));
             }
         }

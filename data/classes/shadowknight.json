@@ -175,6 +175,7 @@
         },
         "interrupt": true
       },
+      "description": "Break an enemy’s cast and force its attention onto you.",
       "note": "Moved from Lv 22 to Lv 8 so the Shadowknight has an interrupt by Lv 10 (06 §1.4 promise; GAPS CLS-03)."
     },
     {
@@ -288,6 +289,7 @@
         "radius": 8,
         "targets": 4
       },
+      "description": "Weaken your foe’s attacks while disease eats away at its health.",
       "note": "Moved from Lv 8 to Lv 22 (swapped with Voice of Terror)."
     },
     {
@@ -498,6 +500,7 @@
           }
         ]
       },
+      "description": "Strike harder as waves of shadow lash your foe.",
       "note": "The Lich-Knight pet upgrade is not modelled."
     }
   ],
@@ -850,6 +853,7 @@
       },
       "party": false,
       "cast": 2.0,
+      "description": "Pass unseen by the undead.",
       "note": "The dead do not see you for 20 minutes."
     },
     {

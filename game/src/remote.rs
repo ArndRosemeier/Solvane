@@ -23,19 +23,31 @@ use solvane_rules::{Rules, UnitId};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{channel, Receiver};
+use std::sync::Arc;
 
-/// How a player looks to others: their own people, or the one a Racial
-/// Illusion shows.
-fn shown_look(p: &crate::host::Avatar) -> Option<crate::host::PlayerLook> {
-    let mut look = p.look.clone()?;
-    if let Some(people) = &p.kit.illusion {
-        look.people = people.clone();
+/// Compare both pending and visible bodies without copying character data each frame.
+struct Appearance {
+    unit: UnitId,
+    people: Option<String>,
+    illusion: bool,
+}
+
+impl Appearance {
+    fn matches(&self, p: &crate::host::Avatar) -> bool {
+        let people = p
+            .look
+            .as_ref()
+            .map(|l| p.kit.illusion.as_deref().unwrap_or(&l.people));
+        self.unit == p.unit
+            && self.people.as_deref() == people
+            && self.illusion == p.kit.illusion.is_some()
     }
-    Some(look)
 }
 
 /// What the thread makes for one player.
 struct Built {
+    appearance: Appearance,
+    wardrobe: Option<Wardrobe>,
     rig: PlayerRig,
     scale: f32,
     face: Vec<(String, f32)>,
@@ -50,9 +62,7 @@ struct Other {
     scale: f32,
     face: Vec<(String, f32)>,
     height_m: f32,
-    unit: UnitId,
-    /// The people drawn: their own, or a Racial Illusion's.
-    people: Option<String>,
+    appearance: Appearance,
     wardrobe: Option<Wardrobe>,
     held: Held,
     holds: Option<crate::clips::StyleHolds>,
@@ -65,7 +75,7 @@ struct Other {
 /// Every other player's body.
 pub struct Others {
     root: PathBuf,
-    book: ClipBook,
+    book: Arc<ClipBook>,
     looks: ItemLooks,
     bodies: BTreeMap<PlayerId, Other>,
     building: BTreeMap<PlayerId, Receiver<Result<Built, String>>>,
@@ -77,7 +87,7 @@ impl Others {
     pub fn new(root: &Path, book: ClipBook, looks: ItemLooks) -> Self {
         Others {
             root: root.to_path_buf(),
-            book,
+            book: Arc::new(book),
             looks,
             bodies: BTreeMap::new(),
             building: BTreeMap::new(),
@@ -94,7 +104,7 @@ impl Others {
     pub fn body_of(&self, unit: UnitId) -> Option<(EntityId, f32)> {
         self.bodies
             .values()
-            .find(|o| o.unit == unit)
+            .find(|o| o.appearance.unit == unit)
             .map(|o| (o.entity, o.height_m))
     }
 
@@ -102,7 +112,7 @@ impl Others {
     pub fn units(&self) -> Vec<(UnitId, EntityId, f32)> {
         self.bodies
             .values()
-            .map(|o| (o.unit, o.entity, o.height_m))
+            .map(|o| (o.appearance.unit, o.entity, o.height_m))
             .collect()
     }
 
@@ -114,8 +124,15 @@ impl Others {
             .class(&p.kit.class)
             .map_err(|e| EngineError::InvalidValue(e.to_string()))?;
         let style = class.weapon.style;
-        let abilities = class.abilities.clone();
-        let (look, illusion) = (shown_look(p), p.kit.illusion.is_some());
+        let mut look = p.look.clone();
+        if let (Some(l), Some(people)) = (&mut look, &p.kit.illusion) {
+            l.people.clone_from(people);
+        }
+        let appearance = Appearance {
+            unit: p.unit,
+            people: look.as_ref().map(|l| l.people.clone()),
+            illusion: p.kit.illusion.is_some(),
+        };
         let (root, book) = (self.root.clone(), self.book.clone());
         let (tx, rx) = channel();
         engine::parallel::spawn_background("remote player body", move || {
@@ -126,14 +143,14 @@ impl Others {
                     .transpose()?;
                 // An illusion shows a plain member of that people.
                 let look = match (look, &base) {
-                    (Some(mut l), Some(b)) if illusion => {
+                    (Some(mut l), Some(b)) if appearance.illusion => {
                         l.look = crate::illusion_body::illusion_look(b, &l.look);
                         Some(l)
                     }
                     (l, _) => l,
                 };
                 let character = base.as_ref().zip(look.as_ref().map(|l| &l.look));
-                let rig = player_rig_as(&root, &book, style, &abilities, character)?;
+                let rig = player_rig_as(&root, &book, style, &class.abilities, character)?;
                 let (scale, face, height_m) = match (&base, &look) {
                     (Some(b), Some(l)) => (
                         b.scale(&l.look),
@@ -143,6 +160,8 @@ impl Others {
                     _ => (1.0, vec![], 1.8),
                 };
                 Ok(Built {
+                    appearance,
+                    wardrobe: rig.wardrobe(),
                     rig,
                     scale,
                     face,
@@ -191,7 +210,7 @@ impl Others {
             if let (Some(o), Some(p)) = (self.bodies.get(w), host.player(*w)) {
                 // A seat taken by someone else, or an illusion that began
                 // or faded: a new body.
-                if o.unit != p.unit || o.people != shown_look(p).map(|l| l.people) {
+                if !o.appearance.matches(p) {
                     if let Some(o) = self.bodies.remove(w) {
                         o.held.clear(world);
                         world.despawn(o.entity);
@@ -218,6 +237,10 @@ impl Others {
                 continue;
             };
             let Some(p) = host.player(w) else { continue };
+            // A seat or illusion may have changed during the bake. Rebuild next frame.
+            if !b.appearance.matches(p) {
+                continue;
+            }
             let at = Vec3::from_array(feet);
             let e = world.spawn_animated_shared(
                 b.rig.model.clone(),
@@ -243,7 +266,6 @@ impl Others {
                 .map_err(|e| EngineError::InvalidValue(e.to_string()))?
                 .weapon
                 .style;
-            let wardrobe = b.rig.wardrobe();
             self.made += 1;
             crate::glog!(
                 "solvane: {} is drawn ({} clips baked in {:.1} s)",
@@ -261,9 +283,8 @@ impl Others {
                     face: b.face,
                     expression: crate::face::Face::new(p.look.as_ref().map_or(0, |l| l.look.face_seed)),
                     height_m: b.height_m,
-                    unit: p.unit,
-                    people: shown_look(p).map(|l| l.people),
-                    wardrobe,
+                    appearance: b.appearance,
+                    wardrobe: b.wardrobe,
                     held: Held::new(&self.root, self.looks.clone()),
                     feet: at,
                     yaw,
@@ -271,6 +292,10 @@ impl Others {
                     casting: None,
                 },
             );
+            // Spread simultaneous joins across frames, as for townsfolk.
+            if !world.is_verifying() {
+                break;
+            }
         }
         // Each body: where the world saw it, dressed, animated.
         for (w, o) in self.bodies.iter_mut() {
@@ -348,7 +373,7 @@ impl Others {
     }
 
     pub fn hit(&mut self, host: &Host, unit: UnitId, damage: f32) {
-        if let Some(o) = self.bodies.values_mut().find(|o| o.unit == unit) {
+        if let Some(o) = self.bodies.values_mut().find(|o| o.appearance.unit == unit) {
             o.expression.hit(damage, host.fight().max_hp(unit));
         }
     }
@@ -363,7 +388,7 @@ impl Others {
             | FightEvent::CastStopped { unit, .. } => *unit,
             _ => return Ok(()),
         };
-        let Some(o) = self.bodies.values_mut().find(|o| o.unit == unit) else {
+        let Some(o) = self.bodies.values_mut().find(|o| o.appearance.unit == unit) else {
             return Ok(());
         };
         match fe {

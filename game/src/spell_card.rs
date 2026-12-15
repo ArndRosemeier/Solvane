@@ -209,7 +209,7 @@ pub fn details(
             "body",
             false,
         ));
-        items.push(Item::Para(d.note.clone(), "body", false));
+        items.push(Item::Para(d.description.clone(), "body", false));
     }
     for l in &d.lines {
         items.push(Item::Para(sentence(l), "body", true));
@@ -218,9 +218,9 @@ pub fn details(
         items.push(Item::Gap(4.0));
         items.push(Item::Pet(n.to_string()));
     }
-    if !d.note.is_empty() && !d.planned {
+    if !d.description.is_empty() && !d.planned {
         items.push(Item::Gap(8.0));
-        items.push(Item::Para(d.note.clone(), "quiet", false));
+        items.push(Item::Para(d.description.clone(), "quiet", false));
     }
     DetailsOut {
         pet_info: column(ui, id, rect, &items, scroll),

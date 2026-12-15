@@ -55,44 +55,6 @@
   },
   "abilities": [
     {
-      "id": "weight_discipline",
-      "name": "Weight Discipline",
-      "level": 1,
-      "costs": [
-        {
-          "resource": "ki",
-          "amount": 20
-        }
-      ],
-      "target": "self",
-      "requires": [
-        {
-          "if": "out_of_combat"
-        }
-      ],
-      "effects": {
-        "statuses": [
-          {
-            "id": "weight_discipline",
-            "on": "self",
-            "toggle": true,
-            "mods": [
-              {
-                "stat": "dodge",
-                "value": 0.18
-              },
-              {
-                "stat": "melee_haste",
-                "value": 0.15
-              }
-            ]
-          }
-        ],
-        "switch": true
-      },
-      "note": "Passive (06 §9): carrying under 25 stone of armour. A toggle the simulator switches on before the fight."
-    },
-    {
       "id": "tiger_claw",
       "name": "Tiger Claw",
       "level": 1,
@@ -128,6 +90,7 @@
           ]
         }
       },
+      "description": "A quick blow that hits especially hard against skeletons and golems.",
       "note": "A light strike that costs less Ki than a kick."
     },
     {
@@ -516,15 +479,6 @@
   ],
   "rotation": [
     {
-      "ability": "weight_discipline",
-      "when": [
-        {
-          "if": "self_lacks",
-          "tag": "weight_discipline"
-        }
-      ]
-    },
-    {
       "ability": "mend",
       "when": [
         {
@@ -859,6 +813,26 @@
     }
   ],
   "passives": [
+    {
+      "level": 1,
+      "name": "Weight Discipline",
+      "text": "A light stance helps you dodge attacks and strike faster in melee. This benefit is always active.",
+      "status": {
+        "id": "weight_discipline",
+        "on": "self",
+        "toggle": true,
+        "mods": [
+          {
+            "stat": "dodge",
+            "value": 0.18
+          },
+          {
+            "stat": "melee_haste",
+            "value": 0.15
+          }
+        ]
+      }
+    },
     {
       "level": 1,
       "name": "Zen Meditation",

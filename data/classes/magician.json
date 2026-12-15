@@ -71,6 +71,7 @@
       "effects": {
         "summon": "earth_elemental"
       },
+      "description": "A sturdy guardian that taunts and roots its foe.",
       "note": "A sturdy guardian that taunts and roots its foe."
     },
     {
@@ -89,6 +90,7 @@
       "effects": {
         "summon": "fire_elemental"
       },
+      "description": "A fragile caster that hurls fire and burns enemies who strike it in melee.",
       "note": "A fragile caster with a permanent Flame Barbs shield. Direct weapon hits burn the attacker. Hurls bursts of flame."
     },
     {
@@ -107,6 +109,7 @@
       "effects": {
         "summon": "air_elemental"
       },
+      "description": "Watches for an enemy spell, then stuns the caster to interrupt it.",
       "note": "Waits for an enemy cast to stun and interrupt it."
     },
     {
@@ -125,6 +128,7 @@
       "effects": {
         "summon": "water_elemental"
       },
+      "description": "Trades protection for powerful cold strikes.",
       "note": "Trades protection for powerful cold strikes."
     },
     {
@@ -151,6 +155,7 @@
           "use_pet_damage_type": true
         }
       },
+      "description": "Match your elemental’s damage type. Without an elemental, the bolt deals fire damage.",
       "note": "Matches the active elemental's Veil, or fire without a pet."
     },
     {
@@ -308,10 +313,12 @@
           "knockback": 2
         }
       },
+      "description": "Break an enemy’s cast and push them back.",
       "note": "Moved from Lv 18 to Lv 10 so the interrupt does not depend on calling the Air elemental."
     },
     {
       "id": "conjure_armaments",
+      "description": "Conjure a weapon suited to your ally’s fighting style.",
       "note": "Summons temporary session-bound Magic/Silver weapons (for pet or allies vs. Wraiths!), Quivers of Endless Arrows, and Modulation Rods (consumable crystal converting 10% HP into 18% Mana for any party member).",
       "name": "Conjure Armaments & Provisions",
       "level": 14,
@@ -451,6 +458,7 @@
     },
     {
       "id": "call_of_the_hero",
+      "description": "Bring a party member to your side.",
       "note": "Iconic dungeon logistics: teleports a willing party member from anywhere in the same zone directly to the Magician's camp!",
       "name": "Call of the Hero",
       "level": 44,
@@ -511,6 +519,7 @@
           }
         ]
       },
+      "description": "Call on your elemental to shield you from incoming damage.",
       "note": "40% redirect plus 30% reduction modelled as -58% for the Magician."
     },
     {
@@ -554,6 +563,7 @@
           }
         ]
       },
+      "description": "Strengthen your elemental before a hard fight.",
       "note": "The Avatar is modelled as an empowered pet."
     }
   ],
@@ -840,6 +850,7 @@
       },
       "party": false,
       "cast": 2.0,
+      "description": "Light your way with a floating lantern.",
       "note": "A floating light for an hour, hands free."
     },
     {
@@ -868,6 +879,7 @@
           }
         ]
       },
+      "description": "Conjure a meal to gain the Well-Fed blessing.",
       "note": "Conjured bread and water: a minor Well-Fed buff without a fire. Weight-reducing bags are out: there is no carry weight (inventory is slots)."
     },
     {
@@ -877,6 +889,7 @@
       "kind": "travel",
       "uses": "bind",
       "cast": 5.0,
+      "description": "Return to your bind point.",
       "note": "Returns the caster to their own bind point after a 5 s cast (world.json bind)."
     },
     {
@@ -895,6 +908,7 @@
       },
       "party": false,
       "cast": 2.0,
+      "description": "Slip past enemies that cannot see the invisible.",
       "note": "Unseen for 20 minutes."
     }
   ]

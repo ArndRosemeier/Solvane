@@ -168,6 +168,7 @@
           }
         ]
       },
+      "description": "Keep one enemy asleep while you fight another. Damage wakes the sleeper.",
       "note": "Canonical 30 s (06); 24-45 s in 04 and 12 s for the Bard's song are separate spells (GAPS conflict resolved)."
     },
     {
@@ -186,6 +187,7 @@
       "effects": {
         "summon": "mirror_thrall"
       },
+      "description": "Summon a mirror duelist to hold an enemy’s attention while you cast.",
       "note": "Moved from Lv 12 to Lv 5: the Enchanter has no other way to survive a 1v1 fight before it."
     },
     {
@@ -390,10 +392,12 @@
           }
         ]
       },
+      "description": "Hasten your companion’s melee attacks.",
       "note": "35% at Lv 24 growing toward 45%; cast on the pet in the simulator."
     },
     {
       "id": "dire_charm",
+      "description": "Turn an enemy into a temporary ally. Leave room to retreat when the charm ends.",
       "note": "Enslaves a non-boss creature (≤ PlayerLv + 1) for 90s (+25% damage while Hasted!). Displays a clear 5s warning chime before break.",
       "name": "Dire Charm",
       "level": 28,
@@ -427,6 +431,7 @@
     },
     {
       "id": "racial_illusion",
+      "description": "Take on the appearance of another people.",
       "note": "Transforms Enchanter (or party at Lv 46) into any of Solvane's 10 Peoples + grants +250 temporary Faction Diplomacy standing!",
       "name": "Racial Illusion & Alliance",
       "level": 34,
@@ -499,6 +504,7 @@
           }
         ]
       },
+      "description": "Time your strongest attacks to land while the echo amplifies your damage.",
       "note": "Echoes at 50% power: +50% damage."
     }
   ],
@@ -788,6 +794,7 @@
       },
       "party": true,
       "cast": 2.0,
+      "description": "Slip past enemies that cannot see the invisible.",
       "note": "Unseen for 20 minutes."
     },
     {
@@ -842,6 +849,7 @@
       },
       "party": true,
       "cast": 2.0,
+      "description": "Breathe underwater.",
       "note": "Breathe under water for 30 minutes."
     },
     {

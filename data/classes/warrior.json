@@ -128,6 +128,7 @@
         },
         "interrupt": true
       },
+      "description": "Stun your foe and prepare a riposte.",
       "note": "Martial stun: no resist roll beyond the level-based land chance."
     },
     {
@@ -330,6 +331,7 @@
         "radius": 5,
         "targets": 3
       },
+      "description": "Weaken the armour of nearby foes and draw their attention.",
       "note": "Hits up to 3 frontal foes; one in the simulator."
     },
     {
@@ -371,6 +373,7 @@
           ]
         }
       },
+      "description": "Recover health immediately and continue healing as you fight.",
       "note": "06 calls it Second Wind; the solo loop's 'Blood-Tempered Second Wind' is this ability."
     },
     {
@@ -408,6 +411,7 @@
           "drop_pct": 0.5
         }
       },
+      "description": "Shake off roots and snares, shed some threat and sprint away.",
       "note": "The warrior's way out of a lost fight: run, shake off snares and roots, and the foe cares less (Arnd 2026-12-14)."
     },
     {
@@ -522,6 +526,7 @@
           "mult": 2.5
         }
       },
+      "description": "Land a heavy strike that draws your enemy’s attention.",
       "note": "Refunds 50% Endurance on a kill (not modelled: the fight ends)."
     },
     {
@@ -1015,6 +1020,7 @@
       },
       "party": true,
       "cast": 0.0,
+      "description": "Lead your party at a faster pace.",
       "note": "+15% run speed for the party for 10 minutes (run_speed group)."
     }
   ],

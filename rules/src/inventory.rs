@@ -441,16 +441,17 @@ impl Inventory {
 
     /// Worn gear with durability, for [`Rules::worn_gear`].
     pub fn worn(&self) -> Vec<Worn<'_>> {
-        self.worn
-            .iter()
-            .flatten()
-            .filter_map(|s| {
-                s.thing.gear().map(|item| Worn {
-                    item,
-                    durability: s.durability,
-                })
+        self.worn_iter().collect()
+    }
+
+    /// Borrow equipped items without allocating a list on each frame.
+    pub fn worn_iter(&self) -> impl Iterator<Item = Worn<'_>> {
+        self.worn.iter().flatten().filter_map(|s| {
+            s.thing.gear().map(|item| Worn {
+                item,
+                durability: s.durability,
             })
-            .collect()
+        })
     }
 
     pub fn pack_len(&self) -> usize {

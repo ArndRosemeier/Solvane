@@ -34,6 +34,7 @@ use solvane_rules::{Rules, UnitId};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{channel, Receiver, Sender};
+use std::sync::Arc;
 
 // ------------------------------------------------------------------ data
 
@@ -1554,6 +1555,7 @@ struct Bed {
 }
 
 struct Emitter {
+    owner: Option<Arc<TownSounds>>,
     kind: String,
     at: Vec3,
     file: Option<String>,
@@ -1570,10 +1572,67 @@ struct Room {
     half: [f32; 2],
 }
 
-struct TownSounds {
+pub(crate) struct TownSounds {
+    sources: Vec<(&'static str, Vec3)>,
     centre: [f32; 2],
     radius: f32,
     rooms: Vec<Room>,
+}
+
+impl TownSounds {
+    /// Plan once with the town on the terrain or town worker. Only audible
+    /// fixtures need a terrain sample, even in a densely dressed capital.
+    pub(crate) fn prepare(
+        plan: &engine::settlement::town::TownPlan,
+        ground: impl Fn(f32, f32) -> f32,
+    ) -> Option<Arc<Self>> {
+        use engine::settlement::town::{BuildingKind as K, FixtureKind as F};
+        let mut rooms = Vec::new();
+        let (mut lo, mut hi) = ([f32::MAX; 2], [f32::MIN; 2]);
+        for b in &plan.buildings {
+            let (x, z) = (b.cx as f32, b.cz as f32);
+            lo = [lo[0].min(x), lo[1].min(z)];
+            hi = [hi[0].max(x), hi[1].max(z)];
+        }
+        for b in crate::towns::open_buildings(plan) {
+            rooms.push(Room {
+                kind: match b.kind {
+                    K::Inn => "inn",
+                    K::Temple => "temple",
+                    _ => "other",
+                },
+                centre: [b.cx as f32, b.cz as f32],
+                u: [b.angle.cos() as f32, b.angle.sin() as f32],
+                v: [b.vx as f32, b.vz as f32],
+                half: [b.hu as f32, b.hv as f32],
+            });
+        }
+        if lo[0] > hi[0] {
+            return None;
+        }
+        let centre = [(lo[0] + hi[0]) * 0.5, (lo[1] + hi[1]) * 0.5];
+        let radius = (hi[0] - lo[0]).hypot(hi[1] - lo[1]) * 0.5 + 10.0;
+        let mut sources = Vec::new();
+        for f in &plan.fixtures {
+            let (x, z) = (f.x as f32, f.z as f32);
+            let kind = match f.kind {
+                F::Forge => "forge",
+                F::Oven => "oven",
+                _ => continue,
+            };
+            sources.push((kind, Vec3::new(x, ground(x, z) + 1.0, z)));
+        }
+        for b in plan.buildings.iter().filter(|b| b.kind == K::Temple) {
+            let (x, z) = (b.cx as f32, b.cz as f32);
+            sources.push(("bell", Vec3::new(x, ground(x, z) + BELL_M, z)));
+        }
+        Some(Arc::new(Self {
+            centre,
+            radius,
+            rooms,
+            sources,
+        }))
+    }
 }
 
 /// A temple's bell hangs this high over the ground, m.
@@ -1610,7 +1669,7 @@ pub struct Sounds {
     portal_casts: BTreeMap<PlayerId, SoundId>,
     bed: Option<Bed>,
     emitters: Vec<Emitter>,
-    towns: Vec<TownSounds>,
+    towns: Vec<Arc<TownSounds>>,
     next_call: f32,
     call_clock: f32,
     pub stats: SoundStats,
@@ -1994,96 +2053,43 @@ impl Sounds {
         Ok(())
     }
 
-    /// A town was drawn: its open buildings are rooms with their own bed,
-    /// its forges and ovens sound where they stand, the fires inside its
-    /// open buildings (`fires`, world metres) crackle, a bell tolls from
-    /// each temple now and then.
-    /// `ground` gives the height of the land.
-    pub fn town_drawn(
-        &mut self,
-        plan: &engine::settlement::town::TownPlan,
-        fires: &[Vec3],
-        ground: &dyn Fn(f32, f32) -> f32,
-    ) {
-        use engine::settlement::town::{BuildingKind as K, FixtureKind as F};
-        let mut rooms = Vec::new();
-        let (mut lo, mut hi) = ([f32::MAX; 2], [f32::MIN; 2]);
-        for b in &plan.buildings {
-            let (x, z) = (b.cx as f32, b.cz as f32);
-            lo = [lo[0].min(x), lo[1].min(z)];
-            hi = [hi[0].max(x), hi[1].max(z)];
+    /// Attach the cached rooms and sources, plus the fires in this build's interiors.
+    pub fn town_drawn(&mut self, planned: &crate::towns::Planned, fires: &[Vec3]) {
+        let Some(town) = &planned.sounds else { return };
+        for &(kind, at) in &town.sources {
+            self.attach(kind, at, Some(town.clone()));
         }
-        for b in crate::towns::open_buildings(plan) {
-            rooms.push(Room {
-                kind: match b.kind {
-                    K::Inn => "inn",
-                    K::Temple => "temple",
-                    _ => "other",
-                },
-                centre: [b.cx as f32, b.cz as f32],
-                u: [b.angle.cos() as f32, b.angle.sin() as f32],
-                v: [b.vx as f32, b.vz as f32],
-                half: [b.hu as f32, b.hv as f32],
-            });
-        }
-        if lo[0] > hi[0] {
-            return;
-        }
-        let centre = [(lo[0] + hi[0]) * 0.5, (lo[1] + hi[1]) * 0.5];
-        let radius = (hi[0] - lo[0]).hypot(hi[1] - lo[1]) * 0.5 + 10.0;
-        for f in &plan.fixtures {
-            let (x, z) = (f.x as f32, f.z as f32);
-            let at = Vec3::new(x, ground(x, z) + 0.8, z);
-            let kind = match f.kind {
-                F::Forge => "forge",
-                F::Oven => "oven",
-                _ => continue,
-            };
-            self.add_emitter(kind, at + Vec3::Y * 0.2);
-        }
-        self.towns.push(TownSounds {
-            centre,
-            radius,
-            rooms,
-        });
         for &at in fires {
-            self.add_emitter("hearth", at);
+            self.attach("hearth", at, Some(town.clone()));
         }
-        for b in plan.buildings.iter().filter(|b| b.kind == K::Temple) {
-            let (x, z) = (b.cx as f32, b.cz as f32);
-            self.add_emitter("bell", Vec3::new(x, ground(x, z) + BELL_M, z));
-        }
+        self.towns.push(town.clone());
     }
 
-    /// A town drawn with [`Sounds::town_drawn`] was taken out of the world:
-    /// its rooms and the hearths, forges, ovens and bells in it
-    /// go quiet and are forgotten (they come back with the town).
-    pub fn town_gone(&mut self, world: &mut World, plan: &engine::settlement::town::TownPlan) {
-        let Some(at) = self.towns.iter().position(|t| {
-            let [x, z] = plan.centre;
-            (t.centre[0] - x as f32).hypot(t.centre[1] - z as f32) < t.radius
-        }) else {
-            return;
-        };
-        let town = self.towns.remove(at);
-        // A bell hangs over its temple, a hearth sits in a room: all lie
-        // within the town's round.
+    /// Retire only this town's emitters. A nearby camp or overlapping town
+    /// keeps playing even if it lies within the same bounding circle.
+    pub fn town_gone(&mut self, world: &mut World, planned: &crate::towns::Planned) {
+        let Some(town) = &planned.sounds else { return };
+        self.towns.retain(|t| !Arc::ptr_eq(t, town));
         self.emitters.retain_mut(|e| {
-            let inside = (e.at.x - town.centre[0]).hypot(e.at.z - town.centre[1]) <= town.radius;
-            if inside {
+            let owned = e.owner.as_ref().is_some_and(|t| Arc::ptr_eq(t, town));
+            if owned {
                 if let Some(id) = e.sound.take() {
                     world.stop_sound(id, 1.5);
                 }
             }
-            !inside
+            !owned
         });
     }
 
-    /// Something that sounds where it stands (`ambience.emitters` kinds:
-    /// `forge`, `oven`, `campfire`).
+    /// Place a persistent source such as a campfire or travel node.
     pub fn add_emitter(&mut self, kind: &str, at: Vec3) {
+        self.attach(kind, at, None);
+    }
+
+    fn attach(&mut self, kind: &str, at: Vec3, owner: Option<Arc<TownSounds>>) {
         self.stats.sources += 1;
         self.emitters.push(Emitter {
+            owner,
             kind: kind.to_string(),
             at,
             file: None,
@@ -2440,6 +2446,32 @@ mod tests {
 
     fn root() -> &'static Path {
         Path::new(env!("CARGO_MANIFEST_DIR"))
+    }
+
+    #[test]
+    #[ignore = "slow: prepares a full town and opens the sound bank"]
+    fn town_audio_reuses_the_plan_and_only_retires_its_own_sources() {
+        use solvane_areas::{continent::Continent, world::WorldMap};
+        let map = WorldMap::load(&root().join("../data"), "veridia").unwrap();
+        let towns = crate::towns::MapTowns::new(Arc::new(Continent::new(map, None, 16.0)));
+        let oak = towns.plan_of("oakhaven").unwrap();
+        let town = oak.sounds.as_ref().unwrap();
+        let room = town.rooms.first().unwrap();
+        let at = Vec3::new(room.centre[0], 0., room.centre[1]);
+        let mut sounds = Sounds::load(root()).unwrap();
+        let mut world = World::new();
+        sounds.add_emitter("campfire", at);
+        for _ in 0..2 {
+            sounds.town_drawn(&oak, &[at]);
+            assert_eq!(sounds.town_at(at), (true, Some(room.kind)));
+            assert_eq!(sounds.emitters.len(), town.sources.len() + 2);
+            let plan = towns.plan_of("oakhaven").unwrap();
+            assert!(Arc::ptr_eq(town, plan.sounds.as_ref().unwrap()));
+            sounds.town_gone(&mut world, &plan);
+            assert_eq!(sounds.town_at(at), (false, None));
+            assert_eq!(sounds.emitters.len(), 1);
+            assert_eq!(sounds.emitters[0].kind, "campfire");
+        }
     }
 
     fn rules() -> &'static Rules {

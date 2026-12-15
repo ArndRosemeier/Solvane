@@ -28,7 +28,7 @@ screen once.
 | Graphics | Quality (Low..Ultra), TAA, render scale 50-100 %, automatic resolution (hold off/30/60/90/120/144 fps, default 60), lowest render scale (default 80 %) | `set_quality`, `set_taa`, `set_render_scale`, `set_target_fps`, `set_min_render_scale` |
 | Sound | Master, Music (soundtrack), Bard songs, Effects, Ambience, Interface | master + bus volumes, per-voice levels |
 | Controls | Mouse look speed, invert mouse, every key (click, then press a key; a key already used swaps) | game input |
-| Interface | Damage and healing numbers, frame rate in the corner | |
+| Interface | Damage and healing numbers, frame rate in the corner, onboarding tips for all characters | |
 
 Automatic resolution lowers the render scale first (down to the lowest render scale), then LOD,
 then GI and AO, and brings them back when the frame rate has room. The render scale slider is the
@@ -50,10 +50,12 @@ Test runs stay mute (`SOLVANE_MUTE`, Engine's mute) whatever the levels say.
 
 ## Keys
 
-`options::Action` lists every bindable action with its default key; `Controls::keys()` gives the
+`data/ui.json` supplies the label and physical key for each `options::Action`. At startup
+`install_bindings` validates the complete table and caches it in a `OnceLock` before applying
+player overrides. `Controls::keys()` gives the
 `Keys` in force. Fixed: Escape (menu, clear target), Ctrl+Enter, Ctrl+Shift+F12 (the cheat menu, CHEATS.md), the mouse. The
 arrow keys walk too unless an action is bound to Up or Down. A new action needs a line in
-`Action` (id, label, default) and the call site reading `keys.get(Action::...)`. Ability keys
+`Action`, a row in `controls.keyboard_mouse` and the call site reading `keys.get(Action::...)`. Ability keys
 are eight, one per slot of the action bar shown (`systems/ACTION_BARS.md`).
 
 Every window names its key in its title ("Augments (K)", `top_bar::titled`) and has a button in

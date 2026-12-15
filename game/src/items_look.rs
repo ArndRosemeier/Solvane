@@ -13,10 +13,31 @@
 use serde::Deserialize;
 use std::collections::BTreeMap;
 use std::path::Path;
+use std::sync::Arc;
+
+/// One immutable catalogue shared by the HUD, inventories, remote players
+/// and dressing workers. Cloning the handle never copies its lookup tables.
+#[derive(Deserialize, Clone, Debug)]
+#[serde(from = "ItemLookData")]
+pub struct ItemLooks(Arc<ItemLookData>);
+
+impl From<ItemLookData> for ItemLooks {
+    fn from(data: ItemLookData) -> Self {
+        Self(Arc::new(data))
+    }
+}
+
+impl std::ops::Deref for ItemLooks {
+    type Target = ItemLookData;
+
+    fn deref(&self) -> &Self::Target {
+        &self.0
+    }
+}
 
 #[derive(Deserialize, Clone, Debug)]
 #[serde(deny_unknown_fields)]
-pub struct ItemLooks {
+pub struct ItemLookData {
     pub about: String,
     pub held: Held,
     pub armour: Armour,

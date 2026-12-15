@@ -179,7 +179,7 @@ pub fn difficulty_choice(
             &engine::ui_skin::Tooltip {
                 title: name,
                 title_color: None,
-                lines: &[(&stats, "body"), (locked.unwrap_or(&d.note), "quiet")],
+                lines: &[(&stats, "body"), (locked.unwrap_or(&d.description), "quiet")],
                 width: 270.,
             },
         );
@@ -457,7 +457,7 @@ impl Front {
             base_outfit: crate::items_look::ItemLooks::load(root.join("../data/looks/items.json"))
                 .map_err(bad)?
                 .armour
-                .base_outfit,
+                .base_outfit.clone(),
             bases: Base::all(root)?,
             homelands: Homelands::load(root, &PEOPLES)?,
             show: Showroom::default(),
@@ -1177,7 +1177,7 @@ impl State {
             ui.card("notice", r, false);
             ui.paragraph(r.min + vec2(16.0, 14.0), r.width() - 32.0, n, "body");
         }
-        let right = Rect::from_min_size(pos2(w - 340.0, 260.0), vec2(300.0, 400.0));
+        let right = Rect::from_min_size(pos2(w - 340.0, 190.0), vec2(300.0, 470.0));
         ui.titled_panel(right, "");
         let b = |k: f32| {
             Rect::from_min_size(
@@ -1292,7 +1292,15 @@ impl State {
             }
         }
         if ui
-            .button("quit", b(4.0), "Quit", ButtonKind::Normal, true)
+            .button("manual", b(4.0), "Player manual", ButtonKind::Normal, true)
+            .clicked
+        {
+            if let Err(message) = crate::manual::open() {
+                self.say(message, now);
+            }
+        }
+        if ui
+            .button("quit", b(5.0), "Quit", ButtonKind::Normal, true)
             .clicked
         {
             self.out = Some(FrontOut::Quit);

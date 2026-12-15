@@ -515,7 +515,7 @@ fn card(host: &Host, who: PlayerId, s: &Stack, upgrade: bool) -> Option<Card> {
             let d = crate::spell_text::ability_details(rules, a, sheet);
             if d.planned {
                 lines.push(("Not in the game yet: using it does nothing for now".into(), "bad"));
-                lines.push((d.note.clone(), "quiet"));
+                lines.push((d.description.clone(), "quiet"));
             }
             for l in &d.lines {
                 lines.push((format!("{l}."), "good"));

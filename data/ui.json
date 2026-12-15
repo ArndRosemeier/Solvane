@@ -2,27 +2,39 @@
   "note": "Controls and HUD (GAPS UI-01..05). Chapter 05 says what the HUD must not be (arcade number explosions, clutter); this says what it is.",
   "controls": {
     "keyboard_mouse": {
-      "move": "WASD",
-      "turn": "mouse with right button held; Q/E turn",
-      "target": {
-        "next_enemy": "Tab",
-        "previous_enemy": "Shift+Tab",
-        "self": "F1",
-        "party": [
-          "F2",
-          "F3",
-          "F4",
-          "F5"
-        ],
-        "click": "left mouse on a unit or its nameplate",
-        "assist": "F (target your target's target)"
-      },
-      "auto_attack": "`",
-      "click_to_move": false,
-      "jump": "Space",
-      "autorun": "Num Lock",
-      "sneak": "Ctrl",
-      "camera": "mouse wheel zoom; first person at full zoom"
+      "forward": ["Forward", "W"],
+      "back": ["Back", "S"],
+      "turn_left": ["Turn left", "A"],
+      "turn_right": ["Turn right", "D"],
+      "step_left": ["Step left", "Q"],
+      "step_right": ["Step right", "E"],
+      "walk": ["Walk (hold)", "Shift"],
+      "auto_run": ["Auto-run", "R"],
+      "jump": ["Jump / swim up", "Space"],
+      "dive": ["Dive", "C"],
+      "next_target": ["Next target", "Tab"],
+      "auto_attack": ["Auto-attack", "`"],
+      "talk": ["Talk", "F"],
+      "inventory": ["Inventory", "I"],
+      "bags": ["Bags", "B"],
+      "journal": ["Quests & factions", "J"],
+      "wonders": ["Wonders of Veridia", "U"],
+      "map": ["Map", "M"],
+      "augments": ["Augments", "K"],
+      "settings": ["Settings", "O"],
+      "gate": ["Gate (GM)", "G"],
+      "action_bars": ["Action bars", "N"],
+      "switch_bar": ["Switch bar", "Z"],
+      "sit": ["Sit / stand (meditate)", "X"],
+      "lantern": ["Belt lantern", "L"],
+      "ability_1": ["Ability 1", "1"],
+      "ability_2": ["Ability 2", "2"],
+      "ability_3": ["Ability 3", "3"],
+      "ability_4": ["Ability 4", "4"],
+      "ability_5": ["Ability 5", "5"],
+      "ability_6": ["Ability 6", "6"],
+      "ability_7": ["Ability 7", "7"],
+      "ability_8": ["Ability 8", "8"]
     },
     "controller": {
       "supported": true,
@@ -36,9 +48,9 @@
       "hotbars": "L2 and R2 hold to switch between 3 bars of 4 face buttons (12 slots each layer)"
     },
     "hotbars": {
-      "bars": 4,
-      "slots": 12,
-      "note": "Four bars of 12 (1–9, 0, -, = and modifiers Shift/Ctrl/Alt for bars 2–4). Kits have 14 abilities since 0.186 (the 12 of 06 plus two early ones), so a kit takes the first bar and two slots of the second; the rest is consumables and toggles."
+      "bars": 2,
+      "slots": 8,
+      "note": "The keys operate the visible bar. Counts must match rules/src/bars.rs."
     },
     "rebinding": true,
     "note": "Tab targeting (Arnd's decision, CMB-18). No click-to-move: it fights the walk-and-turn feel of tab-target combat. Every key can be rebound."

@@ -108,6 +108,7 @@
           }
         ]
       },
+      "description": "Strike with radiant light, then take advantage of faster casting to follow up with a heal.",
       "note": "Graceful Echo speeds the next heal by 25%; modelled as 6 s of +25% spell haste."
     },
     {
@@ -313,6 +314,7 @@
     },
     {
       "id": "pacify",
+      "description": "Calm a foe before a fight so you can draw its neighbours away more easily.",
       "note": "Calms an unengaged humanoid or undead (26 m), slashing its aggro-link radius by 75% for 45s (clean dungeon pulling).",
       "name": "Pacify (Lull)",
       "level": 18,
@@ -453,6 +455,7 @@
           "tag": "divine_aura"
         }
       ],
+      "description": "Your reserves stop their natural recovery while the aura shields you.",
       "note": "Your reserves stop their natural recovery while the aura shields you."
     },
     {
@@ -839,6 +842,7 @@
       ]
     }
   ],
+  "description": "Wear plate and carry a shield so you can stand beside the front line while you heal.",
   "note": "Battle-cleric: plate, mace and shield; melees between spells.",
   "utilities": [
     {
@@ -857,6 +861,7 @@
       },
       "party": true,
       "cast": 2.0,
+      "description": "Pass unseen by the undead.",
       "note": "The dead do not see you for 20 minutes."
     },
     {
@@ -866,6 +871,7 @@
       "kind": "travel",
       "uses": "bind",
       "cast": 5.0,
+      "description": "Return to your bind point.",
       "note": "Returns the caster to their own bind point after a 5 s cast (world.json bind)."
     }
   ]

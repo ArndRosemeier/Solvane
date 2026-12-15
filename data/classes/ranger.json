@@ -231,6 +231,7 @@
           }
         }
       },
+      "description": "Close the distance and recover health with a flurry of melee strikes.",
       "note": "Restores 8% HP only on a snared or bleeding target; modelled as 4% always."
     },
     {
@@ -260,6 +261,7 @@
     },
     {
       "id": "master_tracking",
+      "description": "Blend into your surroundings.",
       "note": "Track: Directional compass radar revealing mobs/bosses/stealthers (200 m). Camo: Outdoor invisibility for scouting & ambush.",
       "name": "Master Tracking & Camouflage",
       "level": 12,
@@ -291,6 +293,7 @@
     },
     {
       "id": "harmony_of_the_wild",
+      "description": "Calm a group before drawing a single enemy away.",
       "note": "Outdoor AoE pacify (10 m) preventing nearby pack-mates from assisting on pull.",
       "name": "Harmony of the Wild",
       "level": 20,
@@ -858,6 +861,7 @@
       ]
     }
   ],
+  "description": "Open with your bow. Switch to close strikes when an enemy reaches you.",
   "note": "Fights from the bow; twin blades (Predator's Flurry) only in melee. Weapon damage of melee abilities uses the bow's numbers.",
   "utilities": [
     {
@@ -876,6 +880,7 @@
       },
       "party": false,
       "cast": 2.0,
+      "description": "Blend into the landscape.",
       "note": "Melt into the wild for 10 minutes."
     },
     {
@@ -900,6 +905,7 @@
       },
       "party": true,
       "cast": 2.0,
+      "description": "Run faster. Only your strongest speed blessing applies.",
       "note": "+35% run speed for 30 minutes (weaker than the Druid's and Shaman's; run_speed group)."
     }
   ]

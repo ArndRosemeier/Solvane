@@ -104,6 +104,7 @@
         ],
         "switch": true
       },
+      "description": "Keep the chant going to burn your foe as you fight.",
       "note": "Cold version (Chant of Frost) is the same with cold damage.",
       "costs": [
         {
@@ -145,6 +146,7 @@
         ],
         "switch": true
       },
+      "description": "Keep the hymn going to heal your party over time.",
       "note": "Twice as strong out of combat (not modelled).",
       "costs": [
         {
@@ -296,6 +298,7 @@
         ],
         "interrupt": true
       },
+      "description": "Break an enemy’s cast and briefly stun them.",
       "note": "Moved from Lv 12 to Lv 10 so the interrupt arrives by Lv 10.",
       "costs": [
         {
@@ -407,6 +410,7 @@
     },
     {
       "id": "cassindras_mana_chorus",
+      "description": "Restore mana and endurance to yourself and nearby allies as you sing.",
       "note": "Continuously pulses Mana & Endurance regeneration to the Bard and all allies within range (eliminates group downtime). The Bard gets its share too, so the song pays for itself (Arnd 2026-12-14: the mana song must not drain mana).",
       "name": "Cassindra's Mana Chorus",
       "level": 20,
@@ -455,6 +459,7 @@
     },
     {
       "id": "kelins_lullaby",
+      "description": "Put nearby enemies to sleep. Avoid striking them until you are ready to fight them.",
       "note": "Mesmerizes up to 3 nearby enemies (10 m) for 12s (breaks on damage; clear golden musical-note halo tells allies to hold AoE).",
       "name": "Kelin's Lullaby (AoE Mez)",
       "level": 24,
@@ -486,6 +491,7 @@
     },
     {
       "id": "sirens_soliloquy",
+      "description": "Charm an enemy into fighting on your side. Be ready when the song wears off.",
       "note": "Charms a target (≤ PlayerLv + 1) for 24s to fight for the Bard: core solo camp-clearing and emergency CC tool.",
       "name": "Siren's Soliloquy (Charm)",
       "level": 28,
@@ -626,6 +632,7 @@
           }
         ]
       },
+      "description": "Play the symphony before your strongest attacks to increase their damage.",
       "note": "+50% song potency modelled as +25% damage."
     }
   ],
@@ -870,7 +877,7 @@
       "tiers": [
         {
           "level": 20,
-          "text": "Bards may wear plate from Lv 20 with this path (06 said Lv 15; masteries open at 20).",
+          "text": "This path lets you wear plate armour.",
           "passives": [
             {
               "id": "dancer_plate",
@@ -1033,6 +1040,7 @@
       ]
     }
   ],
+  "description": "Songs draw on your mana as you sing. When your reserves run low, end a song to keep the others going.",
   "note": "Songs cost mana to start and to sustain. Near full mana, recovery pays for about three songs at rest or one in combat. Spending down the pool slows recovery, and unpaid songs end newest first. The Bard can run with Selo's speed while Chant pulses and Resonant Thrust strikes from range. Bards wear chain armour. Blade-Dancer unlocks plate when masteries open at level 20 (PRG-09).",
   "utilities": [
     {
@@ -1057,6 +1065,7 @@
       },
       "party": true,
       "cast": 2.0,
+      "description": "Help your party travel faster.",
       "note": "+40% run speed while it plays (run_speed group: does not stack with Spirit of the Wolf)."
     },
     {
@@ -1075,6 +1084,7 @@
       },
       "party": true,
       "cast": 2.0,
+      "description": "Hide your party from sight.",
       "note": "The party goes unseen while it plays."
     },
     {

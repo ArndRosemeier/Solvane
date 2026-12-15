@@ -99,8 +99,7 @@ pub fn wanted(music: &Music, fight: &Fight, unit: UnitId, inventory: &Inventory)
     let mut want = Wanted {
         combat: u.engaged(),
         held: inventory
-            .worn()
-            .iter()
+            .worn_iter()
             .find_map(|w| music.held_of(&w.item.base)),
         ..Wanted::default()
     };

@@ -7,6 +7,22 @@ the server. Serve .webp as image/webp, .ogg as audio/ogg, .svg as image/svg+xml
 and .ttf as font/ttf. For local preview, use
 `python -m http.server 8080 --directory website --bind 127.0.0.1`.
 
+## Player manual
+
+The site and Windows installer both ship `manual.html` with its local scripts, fonts and
+art. The character list and Escape menu open it in the default browser. Search, filters
+and links work offline. Bookmarks and reading settings use the browser’s local storage.
+
+After changing game data, run `python3 -B tools/build_manual.py` and commit any change
+to `website/manual-data.js`. The source edition omits the build number. Both package
+builders regenerate it directly from `data/` with the release version, without changing
+the checkout. Keep player-facing fields in `tools/manual_data.py`. Leave calculations
+that need a live character to the game.
+
+CI runs `python3 -B tools/test_manual_data.py` and `python3 -B tools/build_manual.py --check`.
+For a browser check with Playwright and Chromium, run `python3 -B website/test_manual.py`.
+Pass an extracted website directory as its argument to test a packaged edition.
+
 ## Windows download
 
 All three download links point to the same executable on the latest GitHub

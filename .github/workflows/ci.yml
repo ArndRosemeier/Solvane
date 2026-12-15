@@ -78,6 +78,10 @@ jobs:
       # moves) build at opt-level 0: half the time (FAST_BUILD in tools/fast_tests.py). The
       # script passes --config flags, not CARGO_PROFILE_*: rust-cache keys on CARGO_* variables.
       # Examples build in the slow job.
+      - name: Check the player manual against game data
+        run: |
+          python3 -B tools/test_manual_data.py
+          python3 -B tools/build_manual.py --check
       - name: Build the tests
         id: build
         run: python3 tools/fast_tests.py --build-only

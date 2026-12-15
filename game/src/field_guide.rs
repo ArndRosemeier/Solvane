@@ -16,6 +16,7 @@ use solvane_rules::{fight::FightEvent, save::GuideProgress, UnitId};
 #[derive(Default)]
 pub struct Context {
     pub blocked: bool,
+    pub tips_off: bool,
     pub dead: bool,
     pub fighting: bool,
     pub moving: bool,
@@ -271,8 +272,9 @@ impl FieldGuide {
         let dt = dt.clamp(0., 0.1);
         self.played += dt;
         self.delay = (self.delay - dt).max(0.);
-        if b.muted() {
+        if c.tips_off || b.muted() {
             self.showing = None;
+            self.visible = 0.;
             return;
         }
         let next = self.choose(b, c);
@@ -303,6 +305,7 @@ impl FieldGuide {
         keys: &Keys,
         rules: &solvane_rules::Rules,
         class: &str,
+        prefs: &mut crate::options_ui::Prefs,
     ) {
         if self.level != c.level {
             self.level = c.level;
@@ -310,7 +313,7 @@ impl FieldGuide {
         }
         let ui = frame.ui.skin(skin, frame.time).design_height(900.);
         let at = pos2(if c.party { 336. } else { 176. }, 337.);
-        let card = Rect::from_min_size(at, vec2(430., 104.));
+        let card = Rect::from_min_size(at, vec2(430., 144.));
         self.advance(
             b,
             c,
@@ -356,7 +359,7 @@ impl FieldGuide {
             return;
         };
         let rect = if review.is_some() {
-            Rect::from_min_size(at, vec2(card.width(), 240.))
+            Rect::from_min_size(at, vec2(card.width(), 276.))
         } else {
             card
         };
@@ -425,7 +428,6 @@ impl FieldGuide {
             self.dismiss(b);
             return;
         }
-        let Some(page) = review else { return };
         let button = |id: &str, x: f32, y: f32, w: f32, text: &str| {
             ui.button(
                 ("guide", id),
@@ -436,6 +438,19 @@ impl FieldGuide {
             )
             .clicked
         };
+        let caption = if c.tips_off {
+            "Enable tips for all characters"
+        } else {
+            "Turn off tips for all characters"
+        };
+        if button("profile-tips", 13., if review.is_some() { 230. } else { 101. }, 401., caption) {
+            prefs.set_onboarding_tips(c.tips_off);
+            self.showing = None;
+            self.visible = 0.;
+            self.delay = 0.;
+            return;
+        }
+        let Some(page) = review else { return };
         // Chapters jump directly to their first topic, even after a reset.
         for (i, (name, first)) in [
             ("Travel", Move),
@@ -470,15 +485,15 @@ impl FieldGuide {
         if button("next", 139., 190., 44., ">") {
             self.review = Some((page + 1) % ALL.len());
         }
-        if button(
+        if !c.tips_off && button(
             "tips",
             202.,
             190.,
             116.,
             if b.muted() {
-                "Enable tips"
+                "Unmute hero"
             } else {
-                "Mute tips"
+                "Mute hero"
             },
         ) {
             b.set_muted(!b.muted());
@@ -585,6 +600,24 @@ mod tests {
             );
             assert_eq!(b.done(Attack.id()), expected);
         }
+    }
+
+    #[test]
+    fn profile_switch_hides_active_and_new_tips_without_muting_the_hero() {
+        let (mut g, mut b) = (ready(), GuideProgress::default());
+        let mut c = Context { swimming: true, ..Default::default() };
+        g.advance(&mut b, &c, 0.1, false);
+        assert_eq!(g.showing, Some(Swim));
+        c.tips_off = true;
+        g.advance(&mut b, &c, 0.1, false);
+        assert!(g.showing.is_none());
+        assert!(!b.muted() && !b.done(Swim.id()));
+        let mut other = ready();
+        other.advance(&mut GuideProgress::default(), &c, 0.1, false);
+        assert!(other.showing.is_none());
+        c.tips_off = false;
+        g.advance(&mut b, &c, 0.1, false);
+        assert_eq!(g.showing, Some(Swim));
     }
 
     #[test]
