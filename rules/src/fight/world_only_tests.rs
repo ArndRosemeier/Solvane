@@ -227,3 +227,24 @@ fn mana_twitch_and_the_mana_chorus_feed_an_allys_mana() {
         "a pulse reached the cleric"
     );
 }
+
+#[test]
+fn a_player_ends_their_own_buff_but_not_a_foes_debuff() {
+    let mut f = world();
+    let me = f.add_unit(player("wizard", 20), Side::Players, 0.);
+    let wolf = f.add_unit(mob("beast", 20), Side::Mobs, 30.);
+    let def = |id: &str, tag: &str| StatusDef {
+        id: id.into(),
+        duration: 600.0,
+        tags: vec![tag.into()],
+        ..serde_json::from_str::<StatusDef>(r#"{"id": "x"}"#).unwrap()
+    };
+    f.give_status(me, &def("invisibility", "invisible"));
+    f.give_status(me, &def("curse", "curse"));
+    // The curse came from the wolf.
+    f.units[me].statuses.iter_mut().find(|s| s.def.id == "curse").unwrap().source = wolf;
+    assert!(!f.cancel_buff(me, "curse"), "a foe's debuff stays");
+    assert!(f.cancel_buff(me, "invisibility"));
+    assert!(!f.has_tag(me, "invisible") && f.has_tag(me, "curse"));
+    assert!(!f.cancel_buff(me, "invisibility"), "already gone");
+}

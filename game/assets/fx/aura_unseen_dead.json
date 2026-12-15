@@ -1,0 +1,8 @@
+{
+  "name": "aura unseen dead",
+  "layers": [
+    {"phase": "impact", "at": "target", "kind": "particles", "burst": 8, "silhouette": "wisp", "additive": true, "color": "#d6ccff", "end_color": "#9c8cdb", "alpha": [0.85, 0.0], "spread": [0.32, 0.8, 0.32], "velocity": [0, 0.35, 0], "jitter": [0.18, 0.2, 0.18], "turbulence": 0.3, "size": 0.05, "lifetime": 1.1, "glow": 1.4, "size_over_life": "fade_in_out", "spin": 0.8},
+    {"phase": "status", "at": "target", "fade_in": 0.6, "fade_out": 0.5, "kind": "body", "look": "glow", "color": "#c4b5ff", "amount": [0.32, 0.32], "glow": 0.6},
+    {"phase": "status", "at": "target", "kind": "particles", "rate": 0.9, "silhouette": "wisp", "additive": true, "color": "#cfc4ff", "end_color": "#8f80cc", "alpha": [0.55, 0.0], "spread": [0.26, 0.75, 0.26], "velocity": [0, 0.12, 0], "jitter": [0.05, 0.06, 0.05], "turbulence": 0.15, "size": 0.028, "lifetime": 1.6, "glow": 1.2, "size_over_life": "fade_in_out", "spin": 0.4}
+  ]
+}

@@ -1682,6 +1682,11 @@ impl Host {
                 self.fight.stop_cast(unit);
                 self.drain_fight();
             }
+            Intent::CancelBuff(status) => {
+                if self.fight.cancel_buff(unit, &status) {
+                    self.drain_fight();
+                }
+            }
             Intent::Release => self.release(who),
             Intent::Loot { corpse, index } => {
                 self.loot(who, corpse as UnitId, index.map(|i| i as usize))

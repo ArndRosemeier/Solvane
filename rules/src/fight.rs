@@ -2546,6 +2546,26 @@ impl<'r> Fight<'r> {
         !gone.is_empty()
     }
 
+    /// The holder ends one of its own buffs (a click on its icon): the
+    /// status `status` on `id`, if a friend (or `id` itself) put it there.
+    /// A foe's debuff cannot be ended this way. True when one ended.
+    pub fn cancel_buff(&mut self, id: UnitId, status: &str) -> bool {
+        let Some(u) = self.units.get(id) else {
+            return false;
+        };
+        let friendly = u
+            .statuses
+            .iter()
+            .any(|s| s.def.id == status && !self.foes(id, s.source));
+        if !friendly {
+            return false;
+        }
+        self.units[id].statuses.retain(|s| s.def.id != status);
+        let status = status.to_string();
+        self.emit(|_| FightEvent::StatusOff { unit: id, status });
+        true
+    }
+
     /// Lays a status on `holder` from outside any ability (a meal at an inn).
     pub fn give_status(&mut self, holder: UnitId, def: &StatusDef) {
         self.apply_passive_statuses(holder, vec![def.clone()]);
