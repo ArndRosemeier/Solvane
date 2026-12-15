@@ -33,6 +33,7 @@ pub struct TownPalette {
     pub washes: Vec<[u8; 3]>,
     #[serde(default)]
     pub timbers: Vec<[u8; 3]>,
+    pub copper_roofs: Option<f64>,
     pub arcades: Option<f64>,
     pub balconies: Option<f64>,
     pub spires: Option<f64>,
@@ -60,6 +61,7 @@ impl Architecture<'_> {
 #[derive(Debug)]
 pub struct TownRecipe<'a> {
     pub size: f64,
+    pub farmland: bool,
     pub style: Architecture<'a>,
     pub quarters: Vec<(&'a Quarter, Architecture<'a>)>,
 }
@@ -76,6 +78,7 @@ impl WorldMap {
                 )));
             }
             for (field, chance) in [
+                ("copper_roofs", p.copper_roofs),
                 ("arcades", p.arcades),
                 ("balconies", p.balconies),
                 ("spires", p.spires),
@@ -141,6 +144,7 @@ impl WorldMap {
         }
         Ok(Some(TownRecipe {
             size,
+            farmland: p.farmland.unwrap_or(true),
             style,
             quarters,
         }))
@@ -175,7 +179,7 @@ mod tests {
             assert!(map.town_recipe(&camp).unwrap().is_none());
         }
 
-        for (field, value) in [("arcades", -0.01), ("spires", 1.01), ("balconies", 2.)] {
+        for (field, value) in [("copper_roofs", 1.1), ("arcades", -0.01), ("spires", 1.01), ("balconies", 2.)] {
             let mut bad = sample();
             bad.town_palettes
                 .push(serde_json::from_value(json!({"id":"unused", (field):value})).unwrap());

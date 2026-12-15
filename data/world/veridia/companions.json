@@ -15,5 +15,8 @@
   {"name": "Sael", "level": 3, "class": "enchanter", "people": "elf", "body": "m", "trainer": "hedge_master_orrin", "hair": "Hair_M_Layered", "height_m": 1.82},
   {"name": "Nim", "level": 8, "class": "bard", "people": "halfling", "body": "f", "trainer": "pip_quickfinger", "outpost": "cider_press_commons", "hair": "Hair_L_StraightBangs", "height_m": 1.01},
   {"name": "Corin", "level": 16, "class": "cleric", "people": "human", "body": "m", "trainer": "sister_maelis", "outpost": "wayfarers_rest", "hair": "Hair_S_CurlyFade", "height_m": 1.81},
-  {"name": "Alda", "level": 32, "class": "warrior", "people": "human", "body": "f", "trainer": "captain_dorran_vell", "outpost": "ashbury", "hair": "Hair_M_BobSlick", "height_m": 1.76}
+  {"name": "Alda", "level": 32, "class": "warrior", "people": "human", "body": "f", "trainer": "captain_dorran_vell", "outpost": "ashbury", "hair": "Hair_M_BobSlick", "height_m": 1.76},
+  {"name": "Vekka", "level": 1, "people": "goblin", "body": "f", "trainer": "grib_wrench", "hair": "Hair_S_UpdoBuns", "height_m": 1.02, "class": "warrior"},
+  {"name": "Bol", "level": 2, "people": "goblin", "body": "m", "trainer": "luma_wick", "hair": "Hair_S_Clean", "height_m": 0.93, "class": "shaman"},
+  {"name": "Siv", "level": 3, "people": "goblin", "body": "f", "trainer": "tiz_flux", "hair": "Hair_M_BobBangs", "height_m": 0.97, "class": "wizard"}
 ]

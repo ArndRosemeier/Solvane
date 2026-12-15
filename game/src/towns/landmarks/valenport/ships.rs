@@ -82,7 +82,7 @@ fn approaches(
     }
 }
 
-pub(super) fn build(plan: &TownPlan, land: &Continent, art: &mut Art) -> EngineResult<()> {
+pub(super) fn build(id: &str, plan: &TownPlan, land: &Continent, art: &mut Art) -> EngineResult<()> {
     let sea = land.map.frame.sea_level_m;
     let depth = |x, z| {
         // The estuary can be a few centimetres above sea level.
@@ -127,7 +127,7 @@ pub(super) fn build(plan: &TownPlan, land: &Continent, art: &mut Art) -> EngineR
         .map
         .places
         .iter()
-        .find(|p| p.id == "valenport")
+        .find(|p| p.id == id)
         .and_then(|p| p.harbour.as_ref())
     {
         let out = Vec3::new(h.out[0], 0., h.out[1]).normalize_or(Vec3::Z);

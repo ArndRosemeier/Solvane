@@ -15,6 +15,7 @@
       "set": "pine_moss",
       "tile_m": 2.5
     },
+    "slope_cover": {"mat": {"set": "pine_moss", "tile_m": 2.5}, "spread_m": 46, "share": 0.57},
     "scrub_share": 0.45,
     "scrub_m": 22.0,
     "tufts": 0.5,

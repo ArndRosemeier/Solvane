@@ -870,6 +870,73 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "slow: builds the continent and both towns to inspect passage posts"]
+    fn public_passages_clear_the_real_markets() {
+        let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
+        let area = crate::land::game_area().unwrap();
+        let land = Arc::new(crate::land::game_continent(&data, area.clone(), 8.).unwrap());
+        let towns = Arc::new(crate::towns::MapTowns::new(land.clone()));
+        let looks = crate::portals::PortalLooks::load(&data.join("looks/portals.json")).unwrap();
+        let nodes = crate::portals::travel_nodes(&land.map, rules(), &looks, |x, z| land.height(x, z));
+        let book = book();
+        let mut routes = 0;
+        for keeper in &book.file.people {
+            let Some(list) = &keeper.passages else { continue };
+            let plan = towns.plan_of(&keeper.town).unwrap();
+            let (_, post) = crate::townsfolk::town_posts(&plan.plan, &book, &keeper.town)
+                .unwrap().into_iter().find(|(p, _)| p.id == keeper.id).unwrap();
+            let [x, z, _] = post.spot;
+            let (x, z) = (x as f32, z as f32);
+            let (dx, dz) = list.yaw_deg.to_radians().sin_cos();
+            let (u, v) = (x + dx * 1.4, z + dz * 1.4);
+            for fare in &list.fares {
+                let space = crate::space::LandSpace {
+                    area: area.clone(), continent: Some(land.clone()),
+                }.with_towns(towns.clone());
+                let mut h = Host::new(rules(), space, "Port", vec![]);
+                h.set_travel_nodes(nodes.clone()).unwrap();
+                h.set_quests(book.clone());
+                h.set_quest_person(&keeper.id, [x, land.height(x, z), z]);
+                let me = h.join_as("Brin", super::super::Kit::new("warrior", "goblin", 1),
+                    [u, land.height(u, v), v], list.yaw_deg).unwrap();
+                h.grant_coin(me, 10);
+                let desk = h.desk(me, &keeper.id).unwrap_or_else(|e| panic!("{} at {x},{z}: {e}", keeper.id));
+                let pass = desk.passages.iter().find(|p| p.to == fare.to).unwrap();
+                assert_eq!(pass.not_now, None, "{}", keeper.id);
+                let before = h.player(me).unwrap().inventory.coin();
+                h.apply_intent(me, Intent::OpenPassage {
+                    person: keeper.id.clone(), to: fare.to.clone(), price: pass.price,
+                });
+                assert_eq!(h.player(me).unwrap().inventory.coin(), before - pass.price);
+                let door = h.doorways().iter().find(|d| d.to.as_ref() == Some(&fare.to)).unwrap();
+                println!("{} {:?} to {:?}", keeper.id, door.near.at, door.far.at);
+                routes += 1;
+            }
+        }
+        assert!(routes >= 2);
+    }
+
+    #[test]
+    fn inhabited_islands_need_a_public_round_trip() {
+        let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
+        let map = Arc::new(solvane_areas::world::WorldMap::load(&data, "veridia").unwrap());
+        let looks = crate::portals::PortalLooks::load(&data.join("looks/portals.json")).unwrap();
+        let nodes = crate::portals::travel_nodes(&map, rules(), &looks, |_, _| 0.);
+        for broken in ["", "cinderwick_way_spire", "valenport_way_spire"] {
+            let mut h = Host::new(rules(), crate::host::OpenGround, "Port", vec![])
+                .with_world_map(map.clone());
+            let mut route = nodes.clone();
+            for node in &mut route {
+                node.broken |= node.id == broken;
+            }
+            h.set_travel_nodes(route).unwrap();
+            h.set_quests(book());
+            let result = h.validate_passages();
+            assert_eq!(result.is_ok(), broken.is_empty(), "{broken} {result:?}");
+        }
+    }
+
+    #[test]
     fn a_bad_passage_never_takes_money_or_opens_a_door() {
         let (mut h, me) = at_gate("way_keeper");
         let mut end = destination();

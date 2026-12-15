@@ -30,18 +30,20 @@ fn regions_are_the_bestiary_zones() {
     let m = veridia();
     let text = std::fs::read_to_string(data().join("bestiary.json")).unwrap();
     let b: serde_json::Value = serde_json::from_str(&text).unwrap();
-    let zones: Vec<_> = b["zones"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .filter(|z| z["continent"] == "veridia")
-        .collect();
-    assert_eq!(zones.len(), m.regions.len(), "one region per Veridia zone");
-    for z in zones {
+    let zones = b["zones"].as_array().unwrap();
+    // Every mainland zone must still be present, including when a second
+    // continent shares the grid. A neighbouring region uses its real zone.
+    for z in zones.iter().filter(|z| z["continent"] == m.id.as_str()) {
         let id = z["id"].as_str().unwrap();
-        let r = m
-            .region(id)
-            .unwrap_or_else(|| panic!("no region for zone {id}"));
+        assert!(m.region(id).is_some(), "no region for zone {id}");
+    }
+    for r in &m.regions {
+        let id = &r.id;
+        let z = zones
+            .iter()
+            .find(|z| z["id"].as_str() == Some(id.as_str()))
+            .unwrap_or_else(|| panic!("no zone for region {id}"));
+        assert_eq!(z["continent"], m.region_continent(r), "{id}: homeland");
         let lv = [
             z["levels"][0].as_u64().unwrap() as u32,
             z["levels"][1].as_u64().unwrap() as u32,
@@ -93,4 +95,49 @@ fn valenport_has_its_harbour_and_quarters() {
     assert!(v.harbour.is_some());
     assert_eq!(v.districts.len(), 2);
     assert_eq!(v.wall.as_ref().map(|w| w.kind.as_str()), Some("stone"));
+}
+
+#[test]
+fn the_outer_isle_has_two_landfalls_and_a_clear_harbour() {
+    let m = veridia();
+    let pin = |id: &str| m.places.iter().find(|p| p.id == id).unwrap();
+    let town = pin("cinderwick");
+    let isle = m.landmass(town.at).expect("Cinderwick on land");
+    assert_ne!(isle, 0);
+    assert_eq!(
+        m.region_continent(m.region_at(town.at)),
+        "ashen_archipelago"
+    );
+    assert_eq!(m.landmass(pin("valenport_way_spire").at), Some(0));
+    for id in ["cinderwick_way_spire", "concord_abutment", "salvage_beach"] {
+        assert_eq!(m.landmass(pin(id).at), Some(isle), "{id}");
+    }
+    let h = town.harbour.as_ref().unwrap();
+    let bridge = pin("concord_abutment");
+    for offset in [-20., 0., 20.] {
+        for step in (60..=200).step_by(10) {
+            assert!(!m.on_land([h.at[0] + offset, h.at[1] + step as f32]));
+        }
+        for step in (60..=820).step_by(10) {
+            assert!(!m.on_land([bridge.at[0] + offset, bridge.at[1] + step as f32]));
+        }
+    }
+
+    // One detached settlement on the same island still needs a connecting road.
+    let mut broken = m.clone();
+    let mut isolated = town.clone();
+    isolated.id = "isolated".into();
+    isolated.at = [-2070., 3900.];
+    isolated.footprint_m = Some(25.);
+    isolated.harbour = None;
+    let mut road = m.roads[0].clone();
+    road.id = "detached".into();
+    road.line = vec![isolated.at, [-2070., 3990.]];
+    road.crossings.clear();
+    broken.places.push(isolated);
+    broken.roads.push(road);
+    assert!(broken
+        .problems()
+        .iter()
+        .any(|e| e == "isolated has no road to cinderwick"));
 }

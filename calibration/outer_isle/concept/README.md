@@ -1,0 +1,15 @@
+# Cinderwick on the Outer Isle
+
+Original concepts generated with OpenAI image generation from the descriptions below, before laying out the scenes.
+
+## brass-quays.png
+
+A high view should show the harbour stepped against black rock, warm cloth below copper roofs and cranes, and long pale arches crossing blue water. From the street the hoist should read above the shopfronts. The beach needs a close salvage silhouette and a clear way up.
+
+> Create one premium illustrated fantasy RPG environment development sheet, wide landscape composition with three distinct concept views as one large panorama across top half and two equal lower panels. Thin charcoal separators, no lettering or HUD. Original world Solvane, Cinderwick on the Outer Isle. Painterly grounded believable game art, strong readability and atmosphere. Top: standing high above a broken volcanic crater overlooking a sheltered blue-green sea harbour open to south, a goblin city climbs the inner basalt slope on stepped switchback streets, pale weathered stone lower floors, oxidised turquoise copper roofs, orange awnings and many chimneys, great brass steam crane silhouettes and drifts of steam, sea stacks, evening, furnace lights. Enormous ancient pale ashlar arched aqueduct carrying a road marches out over the sea toward a distant green volcanic coast in mist. Lower left: eye height on a crooked wide walkable market street, copper pipes, timber lift, goblin vendors and auction canopy, sunrise gradients and inviting glowing doorways, great crane overhead. Lower right: player view on black shingle Salvage Beach leading to a grotto at volcanic tide pools, rusty stranded boiler with a small crab, seaweed, wet rock and tall grassy banks, golden light; massive bridge piers frame the skyline. Worn textures, details at several scales, readable foot routes.
+
+## winch.png
+
+Keep the moving load visible between the posts. Couple the two wheel speeds to their radii, shorten the rope as the load rises, and repeat the banded boiler in the wreck. The machine supplies motion without inventing a population of workers.
+
+> Original Solvane fantasy RPG industrial design study, one wide 2-panel painted environment artwork. Eye height, sunset light. Left two-thirds: a freestanding goblin steam winch on a raised stone curb in a harbour market, legible silhouettes. Four massive dark timber legs with arched brass braces, riveted industrial copper steam cylinder, horizontal smokestack duct, two spoked brass flywheel cogs of different sizes turned toward camera with thick black drive belt, brass pressure gauge, steam wisps, yellow lanterns. Taut ropes raise a small suspended bolted freight crate in clear view inside the open timber gantry. Paving, orange sailcloth shades and teal roofs, green goblin workers. Right: black shingle and rust-streaked copper boiler washed ashore half-open and tipped with riveted bands, crooked brass valve pipes, bright scuttling crab, tidepool with seaweed, warm reflected early sunlight, limestone aqueduct over the sea in distance. Art for a high end game. Grounded, convincing patina, readable geometry. No text.

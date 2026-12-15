@@ -10,6 +10,7 @@
       "set": "verge",
       "tile_m": 2.0
     },
+    "slope_cover": {"mat": {"set": "clover_meadow", "tile_m": 2.5}, "spread_m": 62, "share": 0.4},
     "scrub_share": 0.22,
     "scrub_m": 30.0,
     "tufts": 0.0,

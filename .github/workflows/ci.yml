@@ -13,7 +13,7 @@ on:
       suite:
         description: Manual test scope
         type: choice
-        options: [all, keep, veyn]
+        options: [all, keep, veyn, isle, atlas]
         default: all
 
 concurrency:
@@ -92,13 +92,30 @@ jobs:
 
       # Only on explicit manual dispatch. Reuse the compiled test binary
       # so a route check does not need another full build or a local GPU.
-      - name: Selected dungeon route checks
-        if: "!cancelled() && steps.build.outcome == 'success' && github.event_name == 'workflow_dispatch' && (inputs.suite == 'keep' || inputs.suite == 'veyn')"
+      - name: Selected route checks
+        if: "!cancelled() && steps.build.outcome == 'success' && github.event_name == 'workflow_dispatch' && (inputs.suite == 'keep' || inputs.suite == 'veyn' || inputs.suite == 'isle')"
         run: |
           git sparse-checkout add '/calibration/assets/textures/concord_face/'
+          if [ "$DUNGEON" = "isle" ]; then
+            # The combined surface and cave palette test checks both maps on disk.
+            git sparse-checkout add '/calibration/assets/textures/bedded_limestone/albedo.png' '/calibration/assets/textures/cave_floor/albedo.png'
+          fi
           python3 tools/fast_tests.py "--$DUNGEON"
         env:
           DUNGEON: ${{ inputs.suite }}
+
+      # Bake after testing the tracked map so a stale atlas still fails CI.
+      - name: Prepare world map tiles
+        id: bake
+        if: "!cancelled() && steps.build.outcome == 'success' && github.event_name == 'workflow_dispatch' && inputs.suite == 'atlas'"
+        run: |
+          python3 tools/fast_tests.py --atlas
+      - uses: actions/upload-artifact@v4
+        if: "!cancelled() && steps.bake.outcome == 'success' && github.event_name == 'workflow_dispatch' && inputs.suite == 'atlas'"
+        with:
+          name: world-atlas
+          path: assets/map/veridia
+          retention-days: 2
 
   slow:
     if: github.event_name == 'workflow_dispatch' && inputs.suite == 'all'

@@ -21,7 +21,7 @@ pub const TILE_PX: usize = 512;
 /// zoomed-in map, level 1 the whole map.
 pub const LEVEL_M: [f32; 2] = [2.0, 4.0];
 /// The baker's own version: raise it when its look changes.
-pub const BAKER: u32 = 2;
+pub const BAKER: u32 = 3;
 
 /// An sRGB colour, 0..1 a channel.
 pub type Rgb = [f32; 3];
@@ -398,6 +398,25 @@ mod tests {
             "the world map art is older than map.json / knowledge.json / looks/atlas.json: \
              bake it again with `cargo run --release -p solvane_game --example atlas` and commit assets/map"
         );
+    }
+
+    #[test]
+    fn a_mainland_chart_keeps_its_visits_as_the_map_grows_south() {
+        use solvane_rules::chart::Chart;
+        let map = solvane_areas::world::WorldMap::load(&data(), "veridia").unwrap();
+        let town = |name: &str| map.places.iter().find(|p| p.id == name).unwrap().at;
+        let [x, z] = town("valenport");
+        let [u, v] = town("cinderwick");
+        let mut old = Chart::new("veridia", [-3600., -4000., 5600., 3200.], 16.);
+        old.reveal_disc(x, z, 60.);
+        let mut expanded = Chart::new("veridia", map.bounds, 16.);
+        expanded.merge_saved(&old.to_save());
+        assert!(expanded.seen_at(x, z));
+        assert!(!expanded.seen_at(u, v));
+        expanded.reveal_disc(u, v, 60.);
+        let mut again = Chart::new("veridia", map.bounds, 16.);
+        again.merge_saved(&expanded.to_save());
+        assert!(again.seen_at(x, z) && again.seen_at(u, v));
     }
 
     #[test]

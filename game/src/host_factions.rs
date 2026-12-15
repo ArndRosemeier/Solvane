@@ -887,6 +887,7 @@ mod tests {
                     "iron_tusk_bowman",
                     "iron_tusk_war_shaman",
                 ]),
+                "cinderwick" => {} // Only the Cartel watch patrols the quays.
                 _ => panic!("check the roads around new start {town}"),
             }
             for class in r.classes_of(people).unwrap() {

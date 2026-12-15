@@ -1,6 +1,7 @@
 {
   "note": "Colours of the painted world map (the map screen and the minimap), sRGB hex. regions: per map.json region, the wash from lit to shaded ground, rock, and its tree crowns. A change needs the map art baked again: cargo run --release -p solvane_game --example atlas (systems/MAP.md).",
   "regions": {
+    "cinderwick_the_brass_quays": { "light": "#c5b778", "dark": "#67754c", "rock": "#615563", "trees": "#405640" },
     "valenport_the_harbor_wards":         { "light": "#c9cf92", "dark": "#7d9154", "rock": "#bdb7a6", "trees": "#4d7438" },
     "suncoast_downs":                     { "light": "#dcd680", "dark": "#8e9a4f", "rock": "#e4dccb", "trees": "#3e5f2c" },
     "brambleford_vale":                   { "light": "#b2d071", "dark": "#5f8f3e", "rock": "#b9b29a", "trees": "#3a7433" },
