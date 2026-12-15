@@ -10,6 +10,7 @@
       "set": "garrigue",
       "tile_m": 3.0
     },
+    "slope_cover": {"mat": {"set": "pine_moss", "tile_m": 2.5}, "spread_m": 42, "share": 0.38},
     "scrub_share": 0.42,
     "scrub_m": 18.0,
     "tufts": 0.85,

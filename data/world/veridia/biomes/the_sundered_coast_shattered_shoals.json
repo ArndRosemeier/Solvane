@@ -10,6 +10,7 @@
       "set": "heather",
       "tile_m": 2.5
     },
+    "slope_cover": {"mat": {"set": "pine_moss", "tile_m": 2.5}, "spread_m": 70, "share": 0.43},
     "scrub_share": 0.45,
     "scrub_m": 28.0,
     "tufts": 0.8,

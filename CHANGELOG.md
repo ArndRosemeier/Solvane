@@ -6,6 +6,7 @@ The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 wit
 
 - New goblins start in Cinderwick on the Outer Isle. Follow the disputed salvage claim from the market to the beach, hunt the Brass Quays or explore Boiler Sink and the Lost Assay.
 - Ask Ell Quayside in Cinderwick or Darra Coil in Valenport for a paid gate. One fare opens a public crossing for everyone nearby. Ships remain scenery.
+- Moss and low shrubs now patch rocky hillsides on the Outer Isle and in the greener regions of Veridia. The patches stay visible from across the bay.
 - Walk the first four arches of the Concord bridge to the closed gate. The copper roofs, smoking foundries and cargo hoist mark the way back into port.
 
 ## 0.481 (2026-12-15)

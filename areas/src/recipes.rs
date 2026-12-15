@@ -337,6 +337,16 @@ pub struct ScatterRecipe {
     pub avenue_m: Option<f32>,
 }
 
+/// Low growth on rocky slopes. Mutate only via the biome recipe.
+/// Continent::slope_cover shares its footprint between terrain and brush.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct SlopeCover {
+    pub mat: PaintSet,
+    pub spread_m: f32,
+    pub share: f32,
+}
+
 /// The texture sets of a region's ground, by role.
 #[derive(Debug, Clone, Deserialize)]
 pub struct GroundRecipe {
@@ -344,6 +354,9 @@ pub struct GroundRecipe {
     pub floor: PaintSet,
     /// A second open ground in patches (scrub, grass tufts).
     pub scrub: PaintSet,
+    /// Optional moss mats on ledges, using an existing ground material.
+    #[serde(default)]
+    pub(crate) slope_cover: Option<SlopeCover>,
     /// Share of the open ground under `scrub`, 0..1.
     pub scrub_share: f32,
     /// Size of the scrub patches, metres.
@@ -524,7 +537,7 @@ impl RegionRecipes {
 
 /// The roles of a region's ground, in the order [`GroundRecipe::sets`]
 /// lists them.
-pub const ROLES: usize = 12;
+pub const ROLES: usize = 13;
 pub const FLOOR: usize = 0;
 pub const SCRUB: usize = 1;
 pub const TOP: usize = 2;
@@ -538,13 +551,14 @@ pub const FIELD: usize = 9;
 pub const TOWN_EARTH: usize = 10;
 /// A town's paved streets: always a set without loose stones.
 pub const TOWN_STREET: usize = 11;
+pub const SLOPE_COVER: usize = 12;
 
 impl GroundRecipe {
     /// The sets by role: floor, scrub, top, cliff, talus, road, verge,
     /// bank, ruts (the road's own set where it has none), field (the
     /// floor's where it has none), town earth (the towns' `trodden_earth`,
     /// [`EARTH`], where it has none), town street (the road's where it has
-    /// none; the palette drops its stones).
+    /// none; the palette drops its stones), then slope cover.
     pub fn sets(&self) -> [&PaintSet; ROLES] {
         [
             &self.floor,
@@ -559,6 +573,7 @@ impl GroundRecipe {
             self.field.as_ref().unwrap_or(&self.floor),
             self.town_earth.as_ref().unwrap_or(&TRODDEN),
             self.town_street.as_ref().unwrap_or(&self.road),
+            self.slope_cover.as_ref().map_or(&self.scrub, |c| &c.mat),
         ]
     }
 }
