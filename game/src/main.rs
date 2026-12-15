@@ -5787,6 +5787,7 @@ fn prepare_play(
         if !inv_ui.open && !hide_hud {
             numbers_seen = numbers_seen.max(combat_hud.numbers(frame, world, &numbers));
         }
+        parts.mark(world, "hud: numbers");
         // The HUD (moon-glass skin). The inventory screen has the whole frame: no HUD under it.
         // The chart grows round every player; the map's art arrives from its thread.
         let players: Vec<(u8, [f32; 2])> = host
@@ -5810,6 +5811,7 @@ fn prepare_play(
             world.report("chart_cells", charting.chart.seen_count());
             world.report("chart_places", charting.chart.places.len());
         }
+        parts.mark(world, "hud: chart");
         if let Some(v) = (!inv_ui.open && !hide_hud && !map_ui.open && !cheat_ui.open)
             .then(|| view::combat(&host, who)).flatten()
         {
@@ -5825,6 +5827,7 @@ fn prepare_play(
                         wildlife.unit_model(t.unit).map(|(model, _)| model)
                     })
             });
+            parts.mark(world, "hud: combat view");
             let hud_t0 = std::time::Instant::now();
             // Each socket of the bar shown, as an index into the view's abilities.
             let bar_at: Vec<Option<usize>> = bar_ids
@@ -5873,6 +5876,7 @@ fn prepare_play(
                     target_people: target_model.and_then(|m| humanoids.people_of(m)),
                 },
             );
+            parts.mark(world, "hud: frames and bars");
             let sit_key = frame.input.pressed(keys.get(Action::Sit))
                 && !frame.ui.ctx().wants_keyboard_input();
             if (out.meditate || sit_key) && !paused && !chatting {
@@ -5941,6 +5945,7 @@ fn prepare_play(
                     None => {}
                 }
             }
+            parts.mark(world, "hud: pet and companion");
             // The HUD's own CPU time (building the egui shapes; a running
             // average, so first-use picture loads fade out), for the perf floor.
             hud_ms += (hud_t0.elapsed().as_secs_f32() * 1000.0 - hud_ms) * 0.05;
@@ -5979,6 +5984,7 @@ fn prepare_play(
                 session.act(&mut host, who, intent);
             }
         }
+        parts.mark(world, "hud: chat");
         // The minimap over the HUD, or the map screen instead of it.
         if !inv_ui.open && !hide_hud {
             let floor = if map_ui.open {
@@ -6034,7 +6040,7 @@ fn prepare_play(
             world.report("map_attractions", map_ui.attractions.len());
         }
 
-        parts.mark(world, "hud");
+        parts.mark(world, "hud: map");
         // Doorways open, turn and close; a portal spell asks where to go.
         doorways.update(world, now)?;
         // The Gate picked in the cheat menu, once the GM powers are on the bar.
