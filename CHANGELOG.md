@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.476 (2026-12-15)
+
+- Falls now hurt, gently: drops up to 8 m are free, then 3% of max health per metre, at most 80%. Below 40 m a fall never takes your last point of health; only a 40 m drop kills. Landing in deep water, climbing, Levitate and the Safe Fall skill (monks, rogues, bards) all soften or prevent it. The hit shows as "Falling".
+
 ## 0.475 (2026-12-15)
 
 - Bridge decks no longer flicker against the road at their ends, and no grass or pebbles poke up through them. The ground under every bridge deck now lies half a metre below it, easing up to meet the road at the bridge's lip.
