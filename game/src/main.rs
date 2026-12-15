@@ -1310,9 +1310,7 @@ fn main() -> EngineResult<()> {
         )?);
     }
     startup_mark("play");
-    let mut entering: Option<(CharacterSave, Coop, u32)> = None;
-    // The play of a character entering from the front end, made ready on a thread.
-    let mut loading_play: Option<std::thread::JoinHandle<EngineResult<PlayPrep>>> = None;
+    let mut entering: Option<WorldEntry> = None;
     let mute = muted()?;
     // The front end has the theme; the world's own music takes over inside.
     let mut front_music = Soundtrack::load(&root(), now_s() ^ 0x5EED).map_err(bad)?;
@@ -1419,36 +1417,15 @@ fn main() -> EngineResult<()> {
         // The front end and the title room; then the passage behind the
         // room's mouth, seen from the camera as this frame left it.
         let r = (|| -> EngineResult<()> {
-            // The play being made ready on its thread: the loading view
-            // shows and the travel song plays meanwhile.
-            if let Some(load) = loading_play.take() {
-                if let Some(t) = travel.as_mut() {
-                    t.set_level(prefs.borrow().opts.sound.soundtrack);
-                    t.update(world, true, false, frame.dt)?;
-                }
-                if !load.is_finished() {
-                    loading_play = Some(load);
-                    return Ok(());
-                }
-                let prep = load
-                    .join()
-                    .map_err(|_| bad("the thread that loads the play panicked"))??;
-                play = Some(prep(prefs.clone(), travel.take(), to_menu.clone())?);
-                plays += 1;
-                world.report("plays_entered", plays);
-                return Ok(());
-            }
             let Some(f) = front.as_mut() else {
                 return Ok(());
             };
-            // Into the world: the loading screen goes up, the next frame starts
-            // the thread that makes the play ready.
-            if let Some((c, how, n)) = entering.as_mut() {
+            if let Some(entry) = entering.as_mut() {
                 // The travel song begins with the turn to the passage; the
                 // theme fades under it.
                 if travel.is_none() {
                     let level = prefs.borrow().opts.sound.soundtrack;
-                    let t = TravelSong::begin(&root(), now_s() ^ 0x7A7E1, level).map_err(bad)?;
+                    let t = front_music.travel_song(now_s() ^ 0x7A7E1, level);
                     front_music.stop(world, t.theme_fade_s());
                     travel = Some(t);
                 }
@@ -1457,54 +1434,41 @@ fn main() -> EngineResult<()> {
                     t.update(world, true, false, frame.dt)?;
                     world.report("music_travel", t.playing().map_or("over", |t| &t.id));
                 }
-                // First the title room's camera turns to the passage in its
-                // wall and flies in; the loading view goes on from inside.
-                if *n == 0 {
-                    if let Some(t) = title.as_mut() {
-                        t.dive(world, frame.time);
-                        if !t.dive_frame(world, frame, &light)? {
-                            return Ok(());
+                // Even a fast load must finish the camera move and show the
+                // loading view before the front end releases the room.
+                match entry.phase {
+                    EntryPhase::Passage => {
+                        if let Some(t) = title.as_mut() {
+                            t.dive(world, frame.time);
+                            if !t.dive_frame(world, frame, &light)? {
+                                return Ok(());
+                            }
+                        }
+                        f.show_loading(world, &entry.text);
+                        entry.phase = EntryPhase::LeaveRoom;
+                    }
+                    EntryPhase::LeaveRoom => {
+                        f.leave(world);
+                        if let Some(mut t) = title.take() {
+                            t.leave(world);
+                            solvane_game::loading::forget_way();
+                        }
+                        front_music.stop(world, 4.0);
+                        entry.phase = EntryPhase::Loading;
+                    }
+                    EntryPhase::Loading => {
+                        if let Some(result) = entry.job.poll() {
+                            let prep = result.map_err(bad)??;
+                            entering = None;
+                            play = Some(prep(prefs.clone(), travel.take(), to_menu.clone())?);
+                            plays += 1;
+                            world.report("plays_entered", plays);
                         }
                     }
                 }
-                *n += 1;
-                if *n == 1 {
-                    let text = match how {
-                        Coop::Join(code) => format!("{} joins the world {code}...", c.name),
-                        _ => enter_text(&c.name),
-                    };
-                    f.show_loading(world, &text);
-                }
-                if *n >= 2 {
-                    let (c, how) = (c.clone(), how.clone());
-                    entering = None;
-                    f.leave(world);
-                    if let Some(mut t) = title.take() {
-                        t.leave(world);
-                        solvane_game::loading::forget_way();
-                    }
-                    front_music.stop(world, 4.0);
-                    // Playing before this thread loads the world (the
-                    // loading view and the sound have threads of their own).
-                    if let Some(t) = travel.as_mut() {
-                        t.wait_open(world)?;
-                    }
-                    startup_mark("title and front end");
-                    // The play is made ready on a thread (seconds: the
-                    // continent, the start town's plan, the creature models)
-                    // while this one keeps the window answering under the
-                    // loading view; it is finished here once ready.
-                    let load = engine::parallel::spawn_background("play load", move || {
-                        prepare_play(rules, Some(c), front_demo, how)
-                    })
-                    .map_err(|e| bad(format!("play load thread: {e}")))?;
-                    loading_play = Some(load);
-                }
                 return Ok(());
             }
-            if entering.is_none() {
-                front_music.update(world, &soundtrack::Now::menu(), frame.dt)?;
-            }
+            front_music.update(world, &soundtrack::Now::menu(), frame.dt)?;
             if let Some(t) = title.as_mut() {
                 if in_front {
                     t.ambient(world, frame, &light)?;
@@ -1540,7 +1504,7 @@ fn main() -> EngineResult<()> {
                         }
                         TitleOut::Continue => match f.newest() {
                             Some(c) => {
-                                entering = Some((c, Coop::Solo, 0));
+                                entering = Some(WorldEntry::start(rules, c, front_demo, Coop::Solo)?);
                                 None
                             }
                             None => Some(Open::Create),
@@ -1572,8 +1536,12 @@ fn main() -> EngineResult<()> {
             match f.frame(world, frame)? {
                 FrontOut::Stay => {}
                 FrontOut::Quit => world.request_exit(),
-                FrontOut::Play(c) => entering = Some((*c, Coop::Solo, 0)),
-                FrontOut::Join(c, code) => entering = Some((*c, Coop::Join(code), 0)),
+                FrontOut::Play(c) => {
+                    entering = Some(WorldEntry::start(rules, *c, front_demo, Coop::Solo)?);
+                }
+                FrontOut::Join(c, code) => {
+                    entering = Some(WorldEntry::start(rules, *c, front_demo, Coop::Join(code))?);
+                }
             }
             Ok(())
         })();
@@ -1677,13 +1645,12 @@ fn enter_text(name: &str) -> String {
     format!("{name} enters {}...", front::WORLD)
 }
 
-/// The world with `character` in it (the default paladin when `None`).
-/// `front_demo`: a scripted run checks the save and leaves.
 /// The town a play is likely to start in, to plan it early: the place of
 /// `SOLVANE_START`, or a new character's home town (`starts.json`). `None`
 /// for a saved character (it stands where it was) and a guest.
 fn start_town_hint(
     area: &Area,
+    starts: &Starts,
     character: Option<&CharacterSave>,
     joining: bool,
 ) -> Option<String> {
@@ -1701,7 +1668,6 @@ fn start_town_hint(
     if c.place.as_ref().is_some_and(|p| p.map == here) {
         return None;
     }
-    let starts = Starts::load(&root().join("../data"), &here.to_lowercase()).ok()?;
     starts.of(&c.people).ok()?.place.clone()
 }
 
@@ -1709,6 +1675,43 @@ fn start_town_hint(
 /// the main thread holds (the player's settings, the travel song).
 type PlayPrep =
     Box<dyn FnOnce(Rc<RefCell<Prefs>>, Option<TravelSong>, ToMenu) -> EngineResult<Play> + Send>;
+
+/// Enter, Continue and Join all commit to the character at the start of
+/// the passage. Only CPU preparation may run alongside the title scene.
+struct WorldEntry {
+    text: String,
+    phase: EntryPhase,
+    job: engine::parallel::Job<EngineResult<PlayPrep>>,
+}
+
+enum EntryPhase {
+    Passage,
+    LeaveRoom,
+    Loading,
+}
+
+impl WorldEntry {
+    fn start(
+        rules: &'static Rules,
+        character: CharacterSave,
+        front_demo: bool,
+        how: Coop,
+    ) -> EngineResult<Self> {
+        let text = match &how {
+            Coop::Join(code) => format!("{} joins the world {code}...", character.name),
+            _ => enter_text(&character.name),
+        };
+        startup_mark("title and front end");
+        let job = engine::parallel::Job::start("play load", move || {
+            prepare_play(rules, Some(character), front_demo, how)
+        })?;
+        Ok(Self {
+            text,
+            phase: EntryPhase::Passage,
+            job,
+        })
+    }
+}
 
 /// A direct start (demos, SOLVANE_PLAY): made ready here, before the window.
 fn start_play(
@@ -1726,7 +1729,7 @@ fn start_play(
 /// Everything the play reads and builds before its first frame: the
 /// continent, the world's life, the start town's plan, the creature models,
 /// the saves. Arnd (2026-12-07): no hitches; a character entering from the
-/// front end makes it ready on a thread (`PlayLoad`), so the window keeps
+/// front end makes it ready on a thread (`WorldEntry`), so the window keeps
 /// answering for the seconds it takes (Valenport's plan alone takes 8 s on
 /// the laptop, past Windows' 5 s "Not Responding").
 fn prepare_play(
@@ -1832,7 +1835,7 @@ fn prepare_play(
         &world_life.kinds,
         &camp_pads,
     ));
-    let continent = Arc::new(unshaped.with_habitat_pockets(habitat_plan.clone()));
+    let continent = Arc::new(unshaped.with_habitat_pockets(habitat_plan));
     let veyn_plan = veyn::Plan::prepare(&continent)?;
     let veyn_rules = veyn_plan.rules();
     camps.extend(veyn_rules.patrol(&encounters, rules, &looks).map_err(bad)?);
@@ -1847,13 +1850,23 @@ fn prepare_play(
     // creature models load: the start spot needs its plan, and planning a
     // city takes seconds (Valenport 8 s on the laptop).
     let map_towns = Arc::new(solvane_game::towns::MapTowns::new(continent.clone()));
-    if let Some(id) = start_town_hint(&area, character.as_ref(), joining) {
+    let starts = Starts::load(&root().join("../data"), &continent.map.id.to_lowercase()).map_err(bad)?;
+    if let Some(id) = start_town_hint(&area, &starts, character.as_ref(), joining) {
         let towns = map_towns.clone();
         engine::parallel::spawn_background("start town plan", move || {
             towns.plan_of(&id);
         })
         .map_err(|e| bad(format!("start town plan thread: {e}")))?;
     }
+    // Start CPU work as soon as the shaped continent is final. LandLoader
+    // inherits both pocket plans from it. World registration still happens
+    // in step(), after the title room has been released.
+    let land_loader = land::LandLoader::new(
+        area.clone(),
+        Some(continent.clone()),
+        Some(map_towns.clone()),
+        true,
+    );
     // Which region a player stands in, and the towns one arrives at.
     let world_map = Arc::new(continent.map.clone());
     // The places one arrives at: the area's, and the dungeons (by their name
@@ -1974,6 +1987,9 @@ fn prepare_play(
         |x, z| continent.height(x, z),
         |x, z| continent.water_level(x, z),
     ));
+    let mut land_loader = Some(land_loader.with_camps(Arc::new(
+        solvane_game::camps::CampGrounds::new(&camp_plans),
+    )));
     // Solo and guest hosts store the same supported home for respawns.
     let camp_ground = {
         let towns = map_towns.clone();
@@ -2257,7 +2273,6 @@ fn prepare_play(
             .with_camps(camp_floors.iter().map(|(id, at, y)| (id.as_str(), *at, *y))),
     );
     let data_dir = root().join("../data");
-    let starts = Starts::load(&data_dir, &continent_id).map_err(bad)?;
     let destinations = Destinations::load(&data_dir, &continent_id).map_err(bad)?;
     let mut wrong = starts.problems(&continent.map, rules.races.keys().map(String::as_str));
     wrong.extend(destinations.problems(&continent.map));
@@ -2611,6 +2626,18 @@ fn prepare_play(
     if !joining && (camp_shot.is_some() || hollow_walk.is_some() || keep_walk.is_some()) {
         host.apply_intent(who, Intent::Cheat(Cheat::AggroOff(true)));
     }
+    // The saved location can be far from the character's home. Start the
+    // nearest town here, alongside rig baking. Guests wait for Welcome.
+    let towns_arrive = setting("SOLVANE_TOWNS").as_deref() == Some("arrive");
+    let mut towns = solvane_game::towns::NearTowns::new(map_towns.clone())
+        .with_livestock(solvane_game::livestock::Livestock::load(&root())?)
+        .with_cats(solvane_game::town_cats::TownCats::load(
+            &root(),
+            continent.clone(),
+        )?);
+    if !joining && !towns_arrive {
+        towns.prepare_start(feet0)?;
+    }
     // The character's look: its people's base, face sliders and height.
     let base = character
         .as_ref()
@@ -2767,6 +2794,13 @@ fn prepare_play(
     // Armour and clothes: the worn items as garments on the player (when the wardrobe export is there).
     let outfit_looks = item_looks.clone();
     let mut wardrobe = rig.wardrobe();
+    // Start fitting from the restored inventory. sync rechecks the request
+    // before applying it, including a change received while loading.
+    if !joining {
+        if let (Some(w), Some(inv)) = (wardrobe.as_mut(), host.inventory(who)) {
+            w.begin(rules, &items, inv)?;
+        }
+    }
     let mut inv_ui = InventoryUi::new(&root().join("ui"), item_looks.clone(), rules)?;
     // Vendors' trading window (trade_ui.rs): the talk key by a vendor opens it.
     let mut trade_ui = solvane_game::trade_ui::TradeUi::new(&root().join("ui"), item_looks.clone())?;
@@ -2805,7 +2839,7 @@ fn prepare_play(
             .iter()
             .map(|p| (p.id.clone(), p.at))
             .collect(),
-        start.at,
+        [feet0.x, feet0.z],
     ));
     let map_shot = setting("SOLVANE_MAP");
     let mut loot_click = LootClick::default();
@@ -2853,18 +2887,21 @@ fn prepare_play(
     let stop_at = [start.at[0] + dx / len * stop, start.at[1] + dz / len * stop];
     // Around the field walls, not into them.
     let b = area.map.bounds;
-    let mut walk = WalkMap::from_area(&area, [b[0], b[1], b[2], b[3]], 0.5);
-    solvane_game::camps::block(&mut walk, &camp_plans);
-    solvane_game::pockets::block(&mut walk, &pockets_plan);
-    let walk = Arc::new(walk);
-    host.set_walk_map(walk, Some(map_towns.clone()));
-    // The bot keeps a wider berth than mobs (its turns are not exact).
-    let mut berth = WalkMap::from_area(&area, [b[0], b[1], b[2], b[3]], 0.9);
-    solvane_game::camps::block(&mut berth, &camp_plans);
-    solvane_game::pockets::block(&mut berth, &pockets_plan);
-    let route = berth
-        .path(start.at, stop_at, 400_000)
-        .unwrap_or_else(|| vec![stop_at]);
+    let paths = |radius| {
+        let mut walk = WalkMap::from_area(&area, b, radius);
+        solvane_game::camps::block(&mut walk, &camp_plans);
+        solvane_game::pockets::block(&mut walk, &pockets_plan);
+        walk
+    };
+    host.set_walk_map(Arc::new(paths(0.5)), Some(map_towns.clone()));
+    // Only the scripted demo bot needs a second navigation grid and path.
+    let route = if demo {
+        paths(0.9)
+            .path(start.at, stop_at, 400_000)
+            .unwrap_or_else(|| vec![stop_at])
+    } else {
+        Vec::new()
+    };
     let mut bot = FightBot::new(route, camp);
     // A guest's bar comes with the host's world: its class's abilities of its level meanwhile.
     let known: Vec<String> = if joining {
@@ -3124,24 +3161,15 @@ fn prepare_play(
     let mut fight_started: Option<f32> = None;
     let mut fight_s = 0.0f32;
     let mut done_at: Option<f32> = None;
-    // The map's towns, drawn whole when the player comes near.
-    let mut towns = solvane_game::towns::NearTowns::new(map_towns.clone())
-        .with_livestock(solvane_game::livestock::Livestock::load(&root())?)
-        .with_cats(solvane_game::town_cats::TownCats::load(
-            &root(),
-            continent.clone(),
-        )?);
     let mut first = true;
     // In a fight last frame (the travel song is told before this frame's is known).
     let mut last_fight = false;
     let mut outdoor_shadows = None;
     // Loading, a step per frame under the loading view (loading.rs): the
     // land (LandLoader), then the ground around the start, then the view fades.
-    let mut land_loader: Option<land::LandLoader> = None;
     let mut towns_near_start: Option<u32> = None;
     // Towns taken out of the world again while playing (everyone went far).
     let mut towns_left = 0u32;
-    let towns_arrive = setting("SOLVANE_TOWNS").as_deref() == Some("arrive");
     let mut ground_since: Option<f32> = None;
     let enter_text = enter_text(character.as_ref().map_or("Lorenzo", |c| c.name.as_str()));
     // Work per frame while loading. The loading screen has its own thread,
@@ -3267,17 +3295,6 @@ fn prepare_play(
             // The cats' crowds (a far model per coat) are made here, under
             // the loading screen, not when the first town is drawn.
             towns.prepare_animals(world)?;
-            land_loader = Some(
-                land::LandLoader::new(
-                    area.clone(),
-                    Some(continent.clone()),
-                    Some(towns.map()),
-                    true,
-                )
-                .with_camps(Arc::new(solvane_game::camps::CampGrounds::new(&camp_plans)))
-                .with_pockets(pockets_plan.clone())
-                .with_habitat_pockets(habitat_plan.clone()),
-            );
             // Up already when the front end sent us; a direct start shows it here.
             if !world.loading_shown() {
                 world.show_loading(solvane_game::loading::screen(
@@ -3384,6 +3401,12 @@ fn prepare_play(
                     who = me;
                     my_unit = p.unit;
                     feet0 = Vec3::from_array(p.feet);
+                    if !towns_arrive {
+                        towns.prepare_start(feet0)?;
+                    }
+                    if let (Some(w), Some(looks)) = (wardrobe.as_mut(), outfit_looks.as_ref()) {
+                        w.begin(rules, looks, &p.inventory)?;
+                    }
                     start.yaw_deg = p.yaw_deg;
                     cam.yaw = p.yaw_deg;
                     drawn_yaw = p.yaw_deg;
@@ -3493,6 +3516,11 @@ fn prepare_play(
                     world.set_loading_progress(0.85);
                     return Ok(());
                 }
+            }
+            // The one-shot world handoff below consumes this result. Keep
+            // servicing the window and co-op while the worker is unfinished.
+            if wonders_job.as_ref().is_some_and(|job| !job.is_finished()) {
+                return Ok(());
             }
             world.report("towns_near_start", *drawn);
             towns_near_start = None;

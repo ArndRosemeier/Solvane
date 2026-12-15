@@ -1077,13 +1077,12 @@ pub struct TravelSong {
     clock: TravelClock,
 }
 
-impl TravelSong {
-    /// Picks a piece by chance and starts opening it (on a thread).
-    pub fn begin(root: &Path, seed: u64, level: f32) -> Result<TravelSong, String> {
-        let rules = Arc::new(Rules::load(root)?);
+impl Soundtrack {
+    /// Start opening travel music on a worker using the menu's loaded rules.
+    pub fn travel_song(&self, seed: u64, level: f32) -> TravelSong {
         let mut song = TravelSong {
-            rules,
-            root: root.to_path_buf(),
+            rules: self.rules.clone(),
+            root: self.root.clone(),
             rng: seed | 1,
             last: None,
             voice: None,
@@ -1091,9 +1090,11 @@ impl TravelSong {
             clock: TravelClock::default(),
         };
         song.open_next();
-        Ok(song)
+        song
     }
+}
 
+impl TravelSong {
     /// How long the front end's theme takes to fade under it.
     pub fn theme_fade_s(&self) -> f32 {
         self.rules.travel.theme_fade_s
@@ -1128,8 +1129,8 @@ impl TravelSong {
         });
     }
 
-    /// Starts the piece once it is open; with `wait`, waits for it.
-    fn sound(&mut self, world: &mut World, wait: bool) -> EngineResult<()> {
+    /// Frames continue through the passage and loading screen while the file opens.
+    fn sound(&mut self, world: &mut World) -> EngineResult<()> {
         let Some(Voice::Opening {
             stream,
             volume,
@@ -1139,17 +1140,15 @@ impl TravelSong {
         else {
             return Ok(());
         };
-        let opened = if wait {
-            stream.recv().map_err(|_| ())
-        } else {
-            match stream.try_recv() {
-                Ok(s) => Ok(s),
-                Err(TryRecvError::Empty) => return Ok(()),
-                Err(TryRecvError::Disconnected) => Err(()),
+        let stream = match stream.try_recv() {
+            Ok(s) => s?,
+            Err(TryRecvError::Empty) => return Ok(()),
+            Err(TryRecvError::Disconnected) => {
+                return Err(EngineError::Audio(
+                    "the thread opening the travel song died".into(),
+                ));
             }
         };
-        let stream = opened
-            .map_err(|_| EngineError::Audio("the thread opening the travel song died".into()))??;
         let clock = stream.clock();
         let volume = *volume * self.user;
         let play = PlaySound::ambient()
@@ -1165,12 +1164,6 @@ impl TravelSong {
         Ok(())
     }
 
-    /// Before the world loads on this thread: the song is playing when the
-    /// frames stop (the loading view has its own thread; so has the sound).
-    pub fn wait_open(&mut self, world: &mut World) -> EngineResult<()> {
-        self.sound(world, true)
-    }
-
     /// One frame: `loading` while the loading view shows, `fight` when the
     /// player is in one. A file that cannot be played is an error.
     pub fn update(
@@ -1183,7 +1176,7 @@ impl TravelSong {
         if self.clock.over() {
             return Ok(());
         }
-        self.sound(world, false)?;
+        self.sound(world)?;
         let ended = match &mut self.voice {
             Some(Voice::Sounding { sound, volume, .. }) => {
                 let to = self.rules.travel.volume * self.user;

@@ -964,6 +964,51 @@ impl NearTowns {
             .min_by(|&a, &b| self.dist(near, a).total_cmp(&self.dist(near, b)))
     }
 
+    /// Queue the same single worker used in play, once the true spawn is
+    /// known. No world handles or uploads until draw_near, after the land.
+    pub fn prepare_start(&mut self, feet: Vec3) -> EngineResult<()> {
+        if !self.busy() && !self.stage.iter().any(|s| matches!(s, Stage::Ready(_))) {
+            if let Some(k) = self.nearest_far(&[feet], NEAR_M) {
+                self.start_build(k)?;
+            }
+        }
+        Ok(())
+    }
+
+    fn start_build(&mut self, k: usize) -> EngineResult<()> {
+        debug_assert!(matches!(self.stage[k], Stage::Far));
+        let (towns, look) = (self.towns.clone(), self.look());
+        let shelf = self.livestock.as_ref().map(|l| l.shelf());
+        let build = engine::parallel::spawn_background("solvane-town", move || {
+            let Some(planned) = towns.planned(k) else {
+                return Ok(None);
+            };
+            let (town, art, lights) = towns.prepare(k, &planned.plan, look)?;
+            // The animal models are read here, not in a frame.
+            let herds = (shelf.as_ref())
+                .map(|s| s.prepare(&planned.plan))
+                .transpose()?;
+            Ok(Some(Built {
+                planned,
+                town,
+                art,
+                lights,
+                herds,
+            }))
+        })
+        .map_err(|e| EngineError::InvalidValue(format!("a town's thread: {e}")))?;
+        self.stage[k] = Stage::Building(build);
+        Ok(())
+    }
+
+    fn pending_near(&self, feet: Vec3) -> bool {
+        self.stage.iter().enumerate().any(|(k, stage)| match stage {
+            Stage::Far | Stage::Ready(_) => self.dist(&[feet], k) < NEAR_M,
+            Stage::Building(_) | Stage::Arriving(..) | Stage::Finishing(..) => true,
+            Stage::Drawn(_) | Stage::Leaving(_) => false,
+        })
+    }
+
     /// Behind the loading screen: brings every town within [`NEAR_M`] of
     /// `feet` into the world, built on its own thread as when one walks up
     /// to a town, and handed over in big slices for about `budget` a call,
@@ -976,6 +1021,11 @@ impl NearTowns {
         feet: Vec3,
         budget: std::time::Duration,
     ) -> EngineResult<(Vec<String>, bool)> {
+        // A wilderness start must not wait for a distant town that only
+        // qualifies for speculative preparation during ordinary play.
+        if !self.pending_near(feet) {
+            return Ok((Vec::new(), true));
+        }
         let t = std::time::Instant::now();
         let play = self.hand_over;
         // The renderer uploads what is handed over in the next frame: a
@@ -999,13 +1049,7 @@ impl NearTowns {
                 }
             };
             came.extend(step);
-            let waiting = (0..self.stage.len()).any(|k| match &self.stage[k] {
-                Stage::Far => self.dist(&[feet], k) < NEAR_M,
-                Stage::Building(_) | Stage::Arriving(..) | Stage::Finishing(..) => true,
-                Stage::Ready(_) => self.dist(&[feet], k) < NEAR_M,
-                Stage::Drawn(_) | Stage::Leaving(_) => false,
-            });
-            if !waiting {
+            if !self.pending_near(feet) {
                 break true;
             }
             let building =
@@ -1116,27 +1160,7 @@ impl NearTowns {
                 self.collector.prepare_m()
             };
             if let Some(k) = self.nearest_far(near, reach) {
-                let (towns, look) = (self.towns.clone(), self.look());
-                let shelf = self.livestock.as_ref().map(|l| l.shelf());
-                let build = engine::parallel::spawn_background("solvane-town", move || {
-                    let Some(planned) = towns.planned(k) else {
-                        return Ok(None);
-                    };
-                    let (town, art, lights) = towns.prepare(k, &planned.plan, look)?;
-                    // The animal models are read here, not in a frame.
-                    let herds = (shelf.as_ref())
-                        .map(|s| s.prepare(&planned.plan))
-                        .transpose()?;
-                    Ok(Some(Built {
-                        planned,
-                        town,
-                        art,
-                        lights,
-                        herds,
-                    }))
-                })
-                .map_err(|e| EngineError::InvalidValue(format!("a town's thread: {e}")))?;
-                self.stage[k] = Stage::Building(build);
+                self.start_build(k)?;
             }
             return Ok(None);
         };
@@ -1483,6 +1507,61 @@ mod tests {
             from: 0.3,
         };
         assert!(q.dir.abs() < 1e-9);
+    }
+
+    #[test]
+    #[ignore = "slow: builds a full starting town"]
+    fn entry_prepares_only_nearby_towns_and_publishes_once() {
+        let land = Arc::new(Continent::new(map(), None, 16.0));
+        let mut towns = NearTowns::new(Arc::new(MapTowns::new(land.clone())));
+        let mut world = World::new();
+        let oak = land.map.places.iter().find(|p| p.id == "oakhaven").unwrap();
+        let feet = Vec3::new(oak.at[0], 0., oak.at[1]);
+        let outside = (1..80)
+            .map(|i| feet + Vec3::X * (i as f32 * 125.))
+            .find(|at| {
+                towns.nearest_far(&[*at], NEAR_M).is_none()
+                    && towns.nearest_far(&[*at], PREPARE_M).is_some()
+            })
+            .expect("a town in the preload ring");
+        let budget = std::time::Duration::from_millis(100);
+        towns.prepare_start(outside).unwrap();
+        assert_eq!(
+            towns.draw_near(&mut world, outside, budget).unwrap(),
+            (vec![], true)
+        );
+        assert!(!towns.busy());
+        let before = world.entity_count();
+        towns.prepare_start(feet).unwrap();
+        towns.prepare_start(feet).unwrap();
+        assert_eq!(
+            towns
+                .stage
+                .iter()
+                .filter(|s| matches!(s, Stage::Building(_)))
+                .count(),
+            1
+        );
+        assert_eq!(world.entity_count(), before);
+        assert_eq!(towns.drawn(), 0);
+        let mut came = Vec::new();
+        let start = std::time::Instant::now();
+        loop {
+            let (next, done) = towns.draw_near(&mut world, feet, budget).unwrap();
+            came.extend(next);
+            if done {
+                break;
+            }
+            assert!(start.elapsed().as_secs() < 300);
+            std::thread::sleep(std::time::Duration::from_millis(1));
+        }
+        assert_eq!(came, ["oakhaven"]);
+        assert!(world.entity_count() > before);
+        assert_eq!(
+            towns.draw_near(&mut world, feet, budget).unwrap(),
+            (vec![], true)
+        );
+        assert!(!towns.busy());
     }
 
     /// A town everyone has gone far from leaves the world whole: its

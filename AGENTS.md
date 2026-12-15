@@ -87,6 +87,13 @@ cheats, and the rules for runs on Arnd's PCs. Keep it up to date when you add a 
 
 ## The main thread stays clear of heavy work
 
+Standing order for every change, including startup, menus, loading and transitions. Keep work
+off the main thread whenever practical. Remove redundant work first, overlap independent
+preparation on bounded workers and publish results on the owning thread in small steps.
+Poll unfinished jobs without blocking frames. Preserve readiness checks, deterministic
+ordering, error handling and safe shutdown. Flag expensive work that still needs the main
+thread and explain why.
+
 Arnd (2026-12-07): no hitches. A frame at Oakhaven takes about 8 ms; anything that makes one
 take 25 ms shows.
 

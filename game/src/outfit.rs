@@ -314,7 +314,9 @@ impl Wardrobe {
         looks: &ItemLooks,
         inv: &Inventory,
     ) -> EngineResult<bool> {
-        if engine::env::verify_run() {
+        // A fit already started behind the loading screen must be polled,
+        // even in verification. The loading screen waits for busy() to clear.
+        if engine::env::verify_run() && !self.busy() {
             self.request.update(rules, looks, inv);
             if self.request.want == self.worn {
                 return Ok(false);
