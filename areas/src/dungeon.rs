@@ -18,6 +18,7 @@
 //!
 //! Engine-free, like the rest of the crate.
 
+mod catalog;
 mod cyclic;
 mod delves;
 mod hollows;
@@ -366,16 +367,14 @@ impl Warren {
 
     /// Every dungeon file in `dir` (`data/dungeons`), by file name.
     pub fn load_all(dir: &Path) -> Result<Vec<Self>, WarrenError> {
-        let mut names: Vec<String> = std::fs::read_dir(dir)
-            .map_err(|e| WarrenError(format!("{}: {e}", dir.display())))?
-            .filter_map(|e| e.ok())
-            .filter_map(|e| {
-                e.file_name()
-                    .to_str()
-                    .and_then(|n| n.strip_suffix(".json"))
-                    .map(str::to_owned)
-            })
-            .collect();
+        let io = |e| WarrenError(format!("{}: {e}", dir.display()));
+        let mut names = Vec::new();
+        for entry in std::fs::read_dir(dir).map_err(io)? {
+            let name = entry.map_err(io)?.file_name();
+            if let Some(id) = name.to_str().and_then(|n| n.strip_suffix(".json")) {
+                names.push(id.to_owned());
+            }
+        }
         names.sort();
         names.iter().map(|n| Self::load(dir, n)).collect()
     }

@@ -11,6 +11,7 @@ use engine::ground_paint::{ScatterRule as GpuScatterRule, MAX_SCATTER_RULES};
 use engine::prelude::*;
 use engine::stream::{StreamSettings, Tile, WorldGenerator, WorldStream};
 use solvane_areas::continent::Continent;
+use solvane_areas::dungeon::Warren;
 use solvane_areas::places::{HabitatPaint, HabitatPocketPlan};
 use solvane_areas::pockets::{PocketPaint, PocketPlan};
 use solvane_areas::recipes::{self, Landform, LandformSample, Palette, RegionRecipes};
@@ -729,31 +730,48 @@ pub fn game_area() -> EngineResult<Arc<Area>> {
 pub fn game_continent(data: &Path, area: Arc<Area>, cell_m: f32) -> EngineResult<Continent> {
     // The map names it for the HUD ("Veridia"); its folder is lower case
     // (Linux file names are case-sensitive).
-    let id = (area.map.continent.as_deref())
-        .unwrap_or("veridia")
+    let id = area
+        .map
+        .continent
+        .as_deref()
+        .ok_or_else(|| EngineError::InvalidValue(format!("{}: missing continent", area.map.id)))?
         .to_lowercase();
     let land = continent(data, &id, Some(area), cell_m)?;
-    let mut warrens: Vec<_> = solvane_areas::dungeon::Warren::load_all(&data.join("dungeons"))
-        .map_err(|e| EngineError::InvalidValue(e.to_string()))?
-        .into_iter()
-        .map(Arc::new)
-        .collect();
-    if id == "veridia" {
-        let hollows = solvane_areas::dungeon::Warren::hollows(
-            &data.join("world/veridia/hollows.json"),
-            &land,
-        )
+    let mut warrens = Warren::for_continent(data, &land)
         .map_err(|e| EngineError::InvalidValue(e.to_string()))?;
-        warrens.extend(hollows.into_iter().map(Arc::new));
-        let delves =
-            solvane_areas::dungeon::Warren::delves(&data.join("world/veridia/delves.json"), &land)
-                .map_err(|e| EngineError::InvalidValue(e.to_string()))?;
-        warrens.extend(delves.into_iter().map(Arc::new));
+    if id == "veridia" {
         if let Some(site) = crate::dungeon::keep::Site::find(&land) {
-            warrens.push(Arc::new(site.crypt()?));
+            warrens.push(site.crypt()?);
         }
     }
-    Ok(land.with_dungeons(warrens))
+    let sites = checked_dungeons(&id, warrens, |place| {
+        land.map.places.iter().any(|p| p.id == place)
+    })?;
+    Ok(land.with_dungeons(sites))
+}
+
+// A dungeon ID also keys encounters and saved state. Check all sources
+// together, including built sites, before publishing any carved terrain.
+fn checked_dungeons(
+    id: &str,
+    warrens: Vec<Warren>,
+    has_place: impl Fn(&str) -> bool,
+) -> EngineResult<Vec<Arc<Warren>>> {
+    let mut ids = std::collections::BTreeSet::new();
+    for w in &warrens {
+        if w.id().is_empty() || !ids.insert(w.id()) {
+            return Err(EngineError::InvalidValue(format!(
+                "{id}: empty or duplicate dungeon id '{}'", w.id()
+            )));
+        }
+        let place = &w.file().place;
+        if !has_place(place) {
+            return Err(EngineError::InvalidValue(format!(
+                "{id}: dungeon '{}' refers to unknown place '{place}'", w.id()
+            )));
+        }
+    }
+    Ok(warrens.into_iter().map(Arc::new).collect())
 }
 
 /// Engine's mesas as a region's landform.
@@ -3264,7 +3282,7 @@ impl Land {
     }
 }
 
-fn surface_cut(w: &solvane_areas::dungeon::Warren, x: f32, h: f32, z: f32) -> bool {
+fn surface_cut(w: &Warren, x: f32, h: f32, z: f32) -> bool {
     w.open([x, h - 0.3, z]) > 0.
 }
 
@@ -4456,6 +4474,27 @@ pub const TREE_BLEND_FLOOR: f32 = 0.2;
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn game_land_gets_its_dungeons_only_from_the_loaded_continent() {
+        let crypt = crate::dungeon::keep::crypt::test_crypt();
+        let same = vec![crypt.clone(), crypt.clone()];
+        assert!(checked_dungeons("draft", same, |_| true).is_err());
+        assert!(checked_dungeons("draft", vec![crypt.clone()], |_| false).is_err());
+        assert!(checked_dungeons("veridia", vec![crypt], |p| p == crate::dungeon::keep::SITE).is_ok());
+
+        let source = include_str!("land.rs").split("mod tests {").next().unwrap();
+        assert_eq!(source.matches("Warren::for_continent(data, &land)").count(), 1);
+        assert!(source.contains("land.with_dungeons(sites)"));
+        for caller in [source, include_str!("main.rs")] {
+            for bypass in ["Warren::load", "Warren::hollows", "Warren::delves"] {
+                assert!(
+                    !caller.contains(bypass),
+                    "live terrain bypasses the selected map: {bypass}"
+                );
+            }
+        }
+    }
 
     #[test]
     fn excavated_surface_rejects_all_foliage_but_keeps_the_tunnel_roof() {

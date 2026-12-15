@@ -5,7 +5,7 @@ use super::*;
 use crate::{continent::Continent, noise::Rng};
 use std::collections::{BTreeMap, BTreeSet};
 
-/// Mutate only via Warren::hollows. Shared by terrain, encounters and dressing.
+/// Mutate only via Warren::for_continent. Shared by terrain, encounters and dressing.
 #[derive(Clone, Debug)]
 pub struct Hollow {
     pub theme: String,
@@ -226,7 +226,7 @@ impl Warren {
     }
 
     /// The one generator used for both the site survey and the live world.
-    pub fn hollows(path: &Path, land: &Continent) -> Result<Vec<Self>, WarrenError> {
+    pub(super) fn hollows(path: &Path, land: &Continent) -> Result<Vec<Self>, WarrenError> {
         let book = Book::read(path)?;
         book.sites
             .iter()

@@ -2,7 +2,7 @@
 //! carving (`Warren`), fitted masonry jamb infill, host mechanisms, dressing,
 //! encounters and two-stage validation.
 //!
-//! Offline site anchors live in `data/world/veridia/delves.json` so a biome or
+//! Offline site anchors live in `data/world/<continent>/delves.json` so a biome or
 //! survey tweak can never move an occupied delve.
 
 use super::cyclic::{Beat, CyclicGraph, GraphBuilder, LinkKind, RoomSize};
@@ -693,8 +693,8 @@ impl Warren {
             .or_else(|| self.delve.as_ref().map(|d| d.axis))
     }
 
-    /// Load and build every delve in `path` against the live Veridia continent.
-    pub fn delves(path: &Path, land: &Continent) -> Result<Vec<Self>, WarrenError> {
+    /// Load and build every delve against its own terrain.
+    pub(super) fn delves(path: &Path, land: &Continent) -> Result<Vec<Self>, WarrenError> {
         let book = DelveBook::read(path)?;
         book.sites
             .iter()
