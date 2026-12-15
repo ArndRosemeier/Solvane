@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.482 (2026-12-15)
+
+- Mobs no longer get stuck pressing against hedgerows and field walls. Patrols and the roaming bosses round start towns plan their rounds through the fields' gates and over open land, never across a hedge or a wall (two Redjaw scouts had a round straight through one in Brambleford). And a mob that bumps into a hedge, a wall or rocks out on the land, chasing you or walking home, now finds its way round them to a gap instead of pushing on the spot.
+
 ## 0.481 (2026-12-15)
 
 - Climbing can slip. Every class now has a fixed Climbing skill (rogues and monks best, rangers and bards good, plate wearers and casters poor), and a little Dexterity and climbing gear add to it. Each metre on a wall carries a small chance to lose your grip: about 4% over a 10 m wall for a rogue, about 30% for a paladin, and never zero for anyone. A slip drops you from where you were, with the usual fall damage, and you cannot grab the wall again on the way down.
