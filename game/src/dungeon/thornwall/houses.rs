@@ -160,11 +160,13 @@ fn building(i: usize, spec: &Spec, town: &TownSite, rng: &mut Rng) -> TownBuildi
     b.roof = RoofKind::Gable;
     b.ridge_along_u = spec.ridge_along_u;
     b.style.ashlar = true;
-    b.style.stone = Some([206, 198, 182]);
+    b.style.stone = Some([156, 160, 162]);
     b.style.stone_base = true;
     b.style.no_jetty = true;
     b.style.shutters = Some(0.5);
     b.style.paint = Some([70, 78, 64]);
-    b.style.heavy = spec.floors > 1;
+    // Never `heavy`: that lays dwarves' dark basalt, not limestone.
+    b.style.heavy = false;
     b
 }
+
