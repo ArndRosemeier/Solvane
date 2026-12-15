@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.435 (2026-12-15)
+
+- The cheat menu (Ctrl+Shift+F12) is up to date for testing. The Gate now goes to Duskhollow Keep (the bars, the yard, the Ossuary), Saint Veyn (Blight Road, kennel yard, glasshouse, nave), Thornwall Estate (gate, yard, coach house, Singing Fountain, orangery), the Iron Tusk caravan at the oasis, the Hanging-Tree watch-camp and the Ashbury and Brambleford gates. Two new headings fill themselves from the land: every hollow and delve at its mouth, and every pocket and map landmark, so new ones show up without anyone editing the list. New cheats: give a named item by id or name, and respawn every slain mob to walk a cleared dungeon again (#501).
+
 ## 0.434 (2026-12-15)
 
 - Hanging-Tree Crossroads looks like a camp in a bog now (#464): its trodden ground is churned to wet mud (`CampPlan::mud`, painted through `CampGrounds::wear`), beds of reeds and cattails stand on sodden mud in clumps beyond its stakes (`CampGrounds::bed`, streamed with the land), a weathered marsh boardwalk (new AssetGenerator model `prop_boardwalk`) leads from the road to its fire, and the hanging oak is green with moss and lichen. Other camps are unchanged (their mud share is 0). Shot and what is still open: calibration/villages/hanging_tree.
