@@ -37,6 +37,11 @@ impl Concord {
         })
     }
 
+    pub(in crate::towns) fn road(self) -> impl Iterator<Item = ([f32; 2], [f32; 2], f32, bool)> {
+        let at = move |i: usize| [self.foot.x, self.foot.z + i as f32 * BAY];
+        (0..BAYS).map(move |i| (at(i), at(i + 1), HALF * 2., i < GATE))
+    }
+
     fn rise(self, s: f32) -> f32 {
         (s / APRON).clamp(0., 1.) * (self.sea + 32. - self.foot.y).max(3.)
     }
@@ -450,6 +455,8 @@ mod tests {
         );
         super::super::tests::check_quay(&towns, &town.plan, &land, &art);
         let span = Concord::find(&land).unwrap();
+        assert_eq!(towns.concord_road().take_while(|bay| bay.3).count(), GATE);
+        assert!(town.plan.farmland.props.is_empty());
         let mut y = span.foot.y;
         for i in 0..=GATE * 80 {
             let at = span.foot + Vec3::Z * i as f32 * 0.5;

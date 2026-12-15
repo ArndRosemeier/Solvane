@@ -191,7 +191,7 @@ pub fn town_site<'a>(map: &WorldMap, place: &Place, height: GroundFn<'a>) -> Opt
         })
         .collect();
     // Fields, meadows and farmsteads round the town, out to its farm edge.
-    site.farmland = true;
+    site.farmland = recipe.farmland;
     site.harbour = place.harbour.as_ref().map(|h| HarbourSite {
         x: h.at[0] as f64,
         z: h.at[1] as f64,
@@ -338,6 +338,11 @@ impl MapTowns {
             to.y = self.land.height(to.x, to.z);
         }
         Some((from, to, g.approach().1))
+    }
+
+    /// Atlas segments in world metres. The flag marks the road open to walkers.
+    pub fn concord_road(&self) -> impl Iterator<Item = ([f32; 2], [f32; 2], f32, bool)> {
+        self.concord.into_iter().flat_map(landmarks::Concord::road)
     }
 
     /// During play only read plans published by the town or tile worker.

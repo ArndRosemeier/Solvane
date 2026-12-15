@@ -531,6 +531,19 @@ impl Bake<'_> {
         self.stamp_patch(&mut img, f);
         self.stamp_trees(&mut img, f);
         self.stamp_towns(&mut img);
+        let town = &self.look.town;
+        for (a, b, width, open) in self.towns.concord_road() {
+            let (a, b) = (self.px(a), self.px(b));
+            let w = width / self.m;
+            self.seg_paint(&mut img, a, b, w + 1., town.wall_dark, 1.);
+            self.seg_paint(&mut img, a, b, w, town.wall, 1.);
+            if open {
+                self.seg_paint(&mut img, a, b, w * 0.62, town.paved, 1.);
+            }
+            // Pier caps describe the cadence of the arches even at 4 m per pixel.
+            self.seg_paint(&mut img, a, a, w * 1.35, town.wall_dark, 1.);
+            self.seg_paint(&mut img, a, a, w, town.wall, 1.);
+        }
         img
     }
 

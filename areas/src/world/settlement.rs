@@ -61,6 +61,7 @@ impl Architecture<'_> {
 #[derive(Debug)]
 pub struct TownRecipe<'a> {
     pub size: f64,
+    pub farmland: bool,
     pub style: Architecture<'a>,
     pub quarters: Vec<(&'a Quarter, Architecture<'a>)>,
 }
@@ -143,6 +144,7 @@ impl WorldMap {
         }
         Ok(Some(TownRecipe {
             size,
+            farmland: p.farmland.unwrap_or(true),
             style,
             quarters,
         }))

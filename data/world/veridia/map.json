@@ -2679,6 +2679,7 @@
    "size": "town",
    "culture": "coastal",
    "palette": "verdigris",
+   "farmland": false,
    "harbour": {"at": [-1500, 3610], "out": [0, 1]},
    "note": "The harbour follows the natural slope. Levelling a full circular town pad would bury the inner quay."
   },

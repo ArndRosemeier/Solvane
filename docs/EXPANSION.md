@@ -50,6 +50,8 @@ Set `"culture":"coastal","palette":"quay"` on a settlement or one of its
 districts. The culture still determines the people and music. Palettes can
 override RGB lists for stones, paints, timbers and washes, probabilities from
 0 to 1 for arcades, balconies and spires, and the pointed, ashlar and copper_roofs flags.
+Set "farmland" to false on a settlement to keep crop fields and farm tracks
+out of its surroundings. The default keeps the farms.
 Town planning and map validation both resolve these through `WorldMap::town_recipe`.
 
 ### Public gates

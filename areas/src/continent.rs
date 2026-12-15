@@ -484,6 +484,12 @@ impl Patch {
 /// How far a region's coast character (`coast` recipe, map cliffs) reaches
 /// past its outline, metres (weights exp(-d / this)).
 const COAST_BLEND_M: f32 = 35.0;
+
+/// The regional blend has a long tail. A neighbouring ragged coast's
+/// sub-centimetre contribution must never switch on full-height reefs.
+fn reef_weight(ragged_m: f32) -> f32 {
+    smoothstep(0.01, 1.0, ragged_m)
+}
 /// Land at least this high above the sea meets it in a sheer cliff where its
 /// region has one; half of it or lower, in the gentle shore.
 const CLIFF_LAND_M: f32 = 24.0;
@@ -994,10 +1000,15 @@ impl Continent {
             let mut floor = (beach + dc * 0.08).max(-35.0);
             // Ragged coasts: a broken rock shelf at the cliff foot, reefs that
             // break the surface, so the surf foams round them.
-            if dc > -30.0 && self.grid.sample(&self.ragged, x, z) > 0.0 {
+            let reef = if dc > -30.0 {
+                reef_weight(self.grid.sample(&self.ragged, x, z))
+            } else {
+                0.
+            };
+            if reef > 0.0 {
                 let s = self.map.seed ^ 0x5EEF;
                 let n = fbm2(s, x / 9.0, z / 9.0, 2);
-                floor += (n - 0.05).max(0.0) * 3.2 * smoothstep(-30.0, -12.0, dc);
+                floor += (n - 0.05).max(0.0) * 3.2 * smoothstep(-30.0, -12.0, dc) * reef;
             }
             return floor;
         }
@@ -2009,14 +2020,15 @@ impl Continent {
         // Ragged sea-cliffs and stacks: the face within a few metres is cliff
         // all the way down to the water (a coarse paint map far off would
         // otherwise smear the shore or the heath up the face).
-        let sea_face = if self.grid.sample(&self.ragged, x, z) > 0.0 && h < 120.0 {
+        let reef = reef_weight(self.grid.sample(&self.ragged, x, z));
+        let sea_face = if reef > 0.0 && h < 120.0 {
             let e = 6.0;
             let d = |dx: f32, dz: f32| (self.height(x + dx, z + dz) - h).abs() / e;
             smoothstep(
                 0.9,
                 1.6,
                 d(e, 0.0).max(d(-e, 0.0)).max(d(0.0, e)).max(d(0.0, -e)),
-            )
+            ) * reef
         } else {
             0.0
         };
@@ -3204,6 +3216,17 @@ mod tests {
         let d = g.distance(&m);
         assert!((d[5 * g.nx + 8] - 3.0).abs() < 1e-4);
         assert!((d[9 * g.nx + 8] - 5.0).abs() < 1e-4);
+    }
+
+    #[test]
+    fn reef_relief_and_paint_fade_at_a_sheltered_coast() {
+        let leaked = 75.0 * (-985.0 / COAST_BLEND_M).exp();
+        assert!(leaked > 0.0);
+        assert_eq!(reef_weight(leaked), 0.);
+        assert!((0.4..0.6).contains(&reef_weight(0.5)));
+        assert_eq!(reef_weight(75.), 1.);
+        let src = include_str!("continent.rs").split("mod tests {").next().unwrap();
+        assert_eq!(src.matches("reef_weight(self.grid.sample(").count(), 2);
     }
 
     #[test]

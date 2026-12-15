@@ -222,6 +222,9 @@ pub struct Place {
     /// Quarters where other peoples live, inside a settlement.
     #[serde(default)]
     pub districts: Vec<Quarter>,
+    /// Mutate only via WorldMap::load. Exposed through town_recipe.
+    #[serde(default)]
+    farmland: Option<bool>,
     /// Where a coastal settlement's harbour goes.
     #[serde(default)]
     pub harbour: Option<Harbour>,
