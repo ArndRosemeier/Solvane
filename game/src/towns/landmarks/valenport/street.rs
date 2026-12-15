@@ -25,6 +25,10 @@ pub(super) fn build(plan: &TownPlan, art: &mut Art, saffron: bool) -> EngineResu
         let market = (x - cx).hypot(z - cz);
         way.map_or(market, |s| market.min(dist_to_line(&s.pts, x, z)))
     };
+    let mut s = Street {
+        saffron,
+        ..Street::default()
+    };
     let mut fronts = Vec::new();
     for b in &plan.buildings {
         if !matches!(
@@ -51,6 +55,28 @@ pub(super) fn build(plan: &TownPlan, art: &mut Art, saffron: bool) -> EngineResu
             (b.floor_y + g.y0) as f32,
             (b.cz - cz) as f32,
         );
+        // Rig the high sun shades to the upper wall plates of the market.
+        // Leave the entire street open below, including each shop's own awning.
+        if saffron && distance(b.cx, b.cz) < 36. && shape.hoist.is_none() && shape.balcony.is_none()
+        {
+            if let Some(top) = shape.storeys.last().filter(|t| t.y1 - g.y0 >= 5.4) {
+                let width = (b.hu as f32 * 1.78).min(11.);
+                let f = Mat4::from_translation(origin + v * top.front as f32)
+                    * Mat4::from_rotation_y((-v.x).atan2(-v.z));
+                let clear = [-0.5, 0., 0.5].into_iter().all(|side| {
+                    let p = f.transform_point3(Vec3::new(side * width, 0., 2.05));
+                    !plan.buildings.iter().any(|other| {
+                        let (x, z) = (cx + p.x as f64 - other.cx, cz + p.z as f64 - other.cz);
+                        b.id != other.id
+                            && (x * other.vx + z * other.vz).abs() < other.hv + 1.6
+                            && (z * other.vx - x * other.vz).abs() < other.hu + 0.6
+                    })
+                });
+                if clear && width > 4.5 {
+                    s.market_sail(f, width, (top.y1 - g.y0) as f32 - 0.33, b.seed)?;
+                }
+            }
+        }
         for wall in &g.walls {
             let front = wall.id == WallSide::Front;
             if front
@@ -126,10 +152,6 @@ pub(super) fn build(plan: &TownPlan, art: &mut Art, saffron: bool) -> EngineResu
         }
     }
 
-    let mut s = Street {
-        saffron,
-        ..Street::default()
-    };
     fronts.sort_by(|a, b| a.0.total_cmp(&b.0));
     let mut budget = shutters::Budget::default();
     for (_, frame, width, height, blind, shade, seed, upper) in fronts.into_iter().take(FRONTAGES) {
@@ -200,7 +222,7 @@ pub(super) fn build(plan: &TownPlan, art: &mut Art, saffron: bool) -> EngineResu
                 art.solid(pose, Vec3::new(radius, height * 0.5, radius));
             })?;
             if saffron {
-                // Market tables are admitted on the same flat pavement as
+                // Freight is admitted on the same flat pavement as
                 // the canopy, away from fixture clearances and pier lanes.
                 let side = if shades.len() % 2 == 0 { 1. } else { -1. };
                 for k in 0..3 {
@@ -269,6 +291,64 @@ fn shade_width(saffron: bool) -> f32 {
 }
 
 impl Street {
+    fn market_sail(&mut self, f: Mat4, width: f32, h: f32, seed: u32) -> EngineResult<()> {
+        let reach = 2.7 + 0.28 * (seed % 4) as f32;
+        let edge = |u: f32, t: f32| {
+            Vec3::new(
+                width * (u - 0.5),
+                h - 0.94 * t - 0.56 * t * (1. - t) - 2.4 * u * (1. - u) * t,
+                reach * t,
+            )
+        };
+        for u in [0., 1.] {
+            let at = |t| f.transform_point3(edge(u, t));
+            beam(&mut self.oak, at(0.), at(1.), 0.152, rgb(215, 152, 90))?;
+            beam(
+                &mut self.oak,
+                at(0.) - Vec3::Y * 1.72,
+                at(0.78),
+                0.107,
+                rgb(238, 179, 128),
+            )?;
+            let light = edge(u, 1.);
+            add_box(
+                &mut self.amber,
+                &(f * Mat4::from_translation(light - Vec3::Y * 0.45)),
+                Vec3::new(0.23, 0.45, 0.23),
+                rgb(255, 168, 56),
+            )?;
+        }
+        for i in 0..12 {
+            let a = i as f32 / 12.;
+            let b = (i + 1) as f32 / 12.;
+            let dye = match i {
+                0 | 11 => gold(),
+                1 | 10 => rgb(142, 46, 19),
+                _ if i % 2 == 0 => rgb(231, 92, 36),
+                _ => rgb(199, 67, 23),
+            };
+            for k in 0..4 {
+                let s = k as f32 * 0.25;
+                let t = s + 0.25;
+                self.cloth(f, [edge(a, s), edge(b, s), edge(b, t), edge(a, t)], dye)?;
+            }
+            let drop = Vec3::Y * 0.29;
+            self.cloth(
+                f,
+                [
+                    edge(a, 1.),
+                    edge(b, 1.),
+                    edge(b, 1.) - drop,
+                    edge(a, 1.) - drop,
+                ],
+                dye,
+            )?;
+            let hem = |u| f.transform_point3(edge(u, 1.) - drop);
+            beam(&mut self.canvas, hem(a), hem(b), 0.06, gold())?;
+        }
+        Ok(())
+    }
+
     fn freight(&mut self, f: Mat4, seed: usize) -> EngineResult<f32> {
         use crate::land::add_cylinder;
         let strap = rgb(89, 54, 38);
@@ -391,7 +471,32 @@ impl Street {
         if self.saffron {
             // The counterweight roof and the awning share the same two uprights.
             // Keep the full bay open for walkers, including the ramp to town.
-            let apex = Vec3::new(0., h + 1.6, 0.12);
+            let apex = Vec3::new(0., h + [1.67, 0.9, 2.1, 1.2][seed as usize % 4], 0.12);
+            // A rope of triangular shipping pennants seen below the sail.
+            let line = |t: f32| Vec3::new(span * (2. * t - 1.), h - 0.8 - 1.6 * t * (1. - t), 0.14);
+            for k in 0..12 {
+                let a = line(k as f32 / 12.);
+                let b = line((k + 1) as f32 / 12.);
+                let tip = a.lerp(b, 0.5) + Vec3::new(0.13, -0.51, 0.08);
+                beam(
+                    &mut self.oak,
+                    f.transform_point3(a),
+                    f.transform_point3(b),
+                    0.041,
+                    oak,
+                )?;
+                let dye = match (k + seed) % 4 {
+                    0 => gold(),
+                    1 => rgb(227, 172, 78),
+                    2 => rgb(59, 136, 137),
+                    _ => rgb(197, 62, 28),
+                };
+                self.cloth(
+                    f,
+                    [a.lerp(b, 0.12), a.lerp(b, 0.88), tip + Vec3::X * 0.022, tip],
+                    dye,
+                )?;
+            }
             for sign in [-1., 1.] {
                 let edge = Vec3::new(sign * (span + 0.38), h - 0.18, 0.12);
                 let ridge = |p: Vec3, z: f32| f.transform_point3(p + Vec3::Z * z);
@@ -412,7 +517,13 @@ impl Street {
                     self.cloth(
                         f,
                         [edge + off, edge + off + step, apex + off + step, apex + off],
-                        if k % 2 == 0 {
+                        if seed % 3 == 1 {
+                            if k % 2 == 0 {
+                                rgb(165, 68, 31)
+                            } else {
+                                rgb(189, 77, 43)
+                            }
+                        } else if k % 2 == 0 {
                             rgb(49, 121, 112)
                         } else {
                             rgb(45, 99, 94)
@@ -708,6 +819,16 @@ mod tests {
         let (low, high) = s.canvas.bounds().unwrap();
         assert!(low.y > 0.69 && high.y > 5.0);
         assert!(s.canvas.face_count() < 260);
+    }
+
+    #[test]
+    fn market_sails_keep_the_shopfront_clear() {
+        let mut s = Street::default();
+        s.market_sail(Mat4::IDENTITY, 11., 5.07, 3).unwrap();
+        for m in [&s.canvas, &s.amber, &s.oak] {
+            let (lo, hi) = m.bounds().unwrap();
+            assert!(lo.y > 3.1 && hi.z < 3.75);
+        }
     }
 
     #[test]

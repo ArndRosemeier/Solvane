@@ -13,7 +13,7 @@ const HOOK: f32 = 2.45;
 const LOAD_X: f32 = 1.46;
 const SITE: &str = "salvage_beach";
 
-fn metal(m: &mut Mesh) -> EngineResult<()> {
+fn metal(m: &mut Mesh) {
     // Dark iron albedo multiplied into copper hid every rivet in the
     // shade. Preserve the vertex alloys and break up the surface in world space.
     m.set_surface_material(SurfaceMaterial {
@@ -21,7 +21,6 @@ fn metal(m: &mut Mesh) -> EngineResult<()> {
         metallic: 0.37,
         ..SurfaceMaterial::DEFAULT.with_variation(48., 3.)
     });
-    Ok(())
 }
 
 fn drum(m: &mut Mesh, p: Vec3, axis: Vec3, radius: f32, depth: f32, c: Color) -> EngineResult<()> {
@@ -91,7 +90,7 @@ fn boiler(m: &mut Mesh, at: Vec3, wreck: bool) -> EngineResult<()> {
     let copper = if wreck {
         rgb(165, 84, 48)
     } else {
-        rgb(209, 110, 61)
+        rgb(174, 85, 49)
     };
     let band = rgb(86, 62, 47);
     let gold = rgb(231, 167, 84);
@@ -298,7 +297,7 @@ fn gantry(art: &mut Art, p: Place) -> EngineResult<()> {
     for (pt, r) in [(a, ra), (b, rb)] {
         drum(&mut brass, pt - Vec3::Z * 0.55, Vec3::Z, 0.14, 1.22, iron)?;
         let mut drive = rotor(r)?;
-        metal(&mut drive)?;
+        metal(&mut drive);
         art.wheel(drive, face(p, pt), 44. * ra / r);
     }
     let axis = (b - a).normalize();
@@ -335,10 +334,7 @@ fn gantry(art: &mut Art, p: Place) -> EngineResult<()> {
             },
         )?;
     }
-    lamps.set_surface_material(SurfaceMaterial {
-        emission: 3.3,
-        ..SurfaceMaterial::DEFAULT
-    });
+
     layer(MedievalLayer::Oak).apply_triplanar(&mut wood)?;
     // Furnace inspection lights wash across the wheels under the eave.
     for x in [-2.95, -0.75] {
@@ -355,10 +351,18 @@ fn gantry(art: &mut Art, p: Place) -> EngineResult<()> {
         for dy in [0., -0.37] {
             drum(&mut brass, lamp + Vec3::Y * dy, Vec3::Y, 0.17, 0.065, gold)?;
         }
-        art.lanterns
-            .push(face(p, lamp + Vec3::new(0., -0.35, 0.46)).position);
+        // One shared pool of light, set back from the tank to preserve
+        // the hammered copper and dial under late-day exposure.
+        if x < -2. {
+            art.lanterns
+                .push(face(p, lamp + Vec3::new(-0.2, 0.12, 1.39)).position);
+        }
     }
-    metal(&mut brass)?;
+    lamps.set_surface_material(SurfaceMaterial {
+        emission: 1.65,
+        ..SurfaceMaterial::DEFAULT
+    });
+    metal(&mut brass);
     art.add(wood, p);
     art.add(brass, p);
     art.add(lamps, p);
@@ -368,7 +372,11 @@ fn gantry(art: &mut Art, p: Place) -> EngineResult<()> {
         load.add_box(
             [i as f32 * 0.184, -1.325, 0.],
             [0.177, 0.88, 0.89],
-            if i % 2 == 0 { oak } else { rgb(211, 162, 94) },
+            if i % 2 == 0 {
+                rgb(152, 101, 63)
+            } else {
+                rgb(174, 123, 78)
+            },
         )?;
     }
     for x in [-0.54, 0.54] {
@@ -386,7 +394,7 @@ fn gantry(art: &mut Art, p: Place) -> EngineResult<()> {
             Vec3::new(-0.53, -1.72, z),
             Vec3::new(0.53, -0.93, z),
             0.094,
-            oak,
+            rgb(199, 146, 101),
         )?;
     }
     drum(&mut load, Vec3::ZERO, Vec3::Z, 0.168, 0.14, gold)?;
@@ -474,7 +482,7 @@ pub(super) fn build(plan: &TownPlan, land: &Continent, art: &mut Art) -> EngineR
             let c = Vec3::new(-1.3 + k as f32 * 0.23, d.y, d.z);
             beam(&mut m, c, c + Vec3::X * 0.28, 0.066, rgb(62, 117, 107))?;
         }
-        metal(&mut m)?;
+        metal(&mut m);
         art.add(m, p);
         art.solid(
             Place::new(x, p.position.y, z).with_yaw_deg(p.yaw_degrees),
