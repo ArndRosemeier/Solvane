@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.482 (2026-12-15)
+
+- No more long freeze when a camp of new creatures comes into view (seen at the Gnollcrag mouth: 1.2 s). Their models now go up to the graphics card a few per frame instead of all in one frame (Engine 0.348).
+- The hitch log is written by its own thread instead of the game's main thread, and it now shows the main thread's time outside the four frame phases, so a freeze like the unexplained 7.9 s one in the last play session names its cause next time.
+
 ## 0.481 (2026-12-15)
 
 - Climbing can slip. Every class now has a fixed Climbing skill (rogues and monks best, rangers and bards good, plate wearers and casters poor), and a little Dexterity and climbing gear add to it. Each metre on a wall carries a small chance to lose your grip: about 4% over a 10 m wall for a rogue, about 30% for a paladin, and never zero for anyone. A slip drops you from where you were, with the usual fall damage, and you cannot grab the wall again on the way down.
