@@ -833,8 +833,11 @@ pub struct Ability {
     #[serde(default)]
     pub sim_unsupported: Option<String>,
     /// Free text: what the bible says, design notes.
+    #[serde(default, rename = "note")]
+    pub(crate) _design_note: String,
+    /// Optional player-facing advice. Never fall back to internal design notes.
     #[serde(default)]
-    pub note: String,
+    pub description: String,
 }
 
 /// An area ability (GAPS CMB-16).
@@ -996,8 +999,11 @@ pub struct ClassDef {
     /// Always-on class traits from a level (Iron Constitution, Zen Meditation).
     #[serde(default)]
     pub passives: Vec<ClassPassive>,
+    #[serde(default, rename = "note")]
+    pub(crate) _design_note: String,
+    /// Optional player-facing advice. Never fall back to internal design notes.
     #[serde(default)]
-    pub note: String,
+    pub description: String,
     /// The utilities a player casts, as abilities (`utility_spells.rs`),
     /// made when the class is loaded. Read them with `Rules::class_spells`.
     #[serde(skip)]
@@ -1371,7 +1377,11 @@ pub struct UtilityDef {
     /// Cast time in seconds when cast as a spell (`utility_spells.rs`).
     #[serde(default)]
     pub cast: f32,
-    pub note: String,
+    #[serde(default, rename = "note")]
+    pub(crate) _design_note: String,
+    /// Optional player-facing advice. Never fall back to internal design notes.
+    #[serde(default)]
+    pub description: String,
 }
 
 // ---------------------------------------------------------------------------
@@ -1711,7 +1721,11 @@ pub struct Difficulty {
     /// Multiplies `combat.json` power.mob for this difficulty.
     #[serde(default)]
     pub mob: Power,
-    pub note: String,
+    #[serde(default, rename = "note")]
+    pub(crate) _design_note: String,
+    /// Optional player-facing advice. Never fall back to internal design notes.
+    #[serde(default)]
+    pub description: String,
 }
 
 /// Flat multipliers on one side's power: everything a unit of that side does

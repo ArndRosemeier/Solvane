@@ -71,6 +71,7 @@ function ability(a){
   const reach = a.range ? a.range+" m" : (a.target==="enemy"?"Melee":"—");
   return `<details id="skill-${a.id}"><summary><span class="level">Lv ${a.level}</span><span><b>${html(a.name)}</b><small>${html(a.effects.join(" · "))}</small></span><small>${title(a.target)}</small></summary>
   <div>${stats([["Type",a.type],["Target",title(a.target)],["Base cost",a.cost],["Cast",a.cast?a.cast+" s":"Instant"],["Range",reach],...(a.cooldown?[["Cooldown",a.cooldown+" s"]]:[])])}
+  ${a.description?"<p>"+html(a.description)+"</p>":""}
   ${a.requires.map(r=>"<p><strong>Requires</strong> "+html(r)+"</p>").join("")}
   ${a.moving?"<p>You can cast this while moving.</p>":""}
   ${link("classes/"+selected.id+"/skill-"+a.id,"Link to this ability")}</div></details>`;
@@ -159,6 +160,7 @@ page("classes",1,"Classes & abilities","Classes & abilities","delve","Find a cal
   ["calling","Choose a class",c=>`<div class="sigil">${D.classes.map(k=>`<a href="#classes/${k.id}" ${k===c?'aria-current="true"':""}>${sigil(k.id)}${html(k.name)}</a>`).join("")}</div>
     <div class="panel"><div class="line">${sigil(c.id)}<div><h3>${html(c.name)}</h3><p>${html(CALLINGS[c.name] || c.role)}</p></div></div>
     ${stats([["Armour",title(c.armor)],["Weapon",title(c.weapon)],["Resources",c.pools.map(title).join(", ") || "—"]])}
+    ${c.traits.map(t=>`<div id="trait-${t.id}" class="listrow"><div><strong>${html(t.name)}</strong> · Passive · Lv ${t.level}<small>${html(t.text)}</small></div></div>`).join("")}
     <p class="caption">Available to</p><p>${D.races.filter(r=>r.classes.includes(c.id)).map(r=>link("people/"+r.id,r.name)).join(" · ")}</p></div>`],
   ["booklet","Ability book",spellbook],
   ["trainers","Find a trainer",c=>`<p>Seek the <strong>${html(c.hall)}</strong>. A guild master offers lessons when you reach the required level and have sufficient standing. You can buy a scroll early and click it in your bags once you qualify.</p>
@@ -237,6 +239,7 @@ page("saves",3,"Saves & settings","Saves & settings","pineward","Keep a backup, 
     <p>On Windows, enter <strong>%APPDATA%\\Solvane</strong> in File Explorer. Close the game before copying the whole folder to a safe place. Keep your character, world and shared chest together when you make a backup.</p>
     <p>The host owns the world. You own your character’s progress. Return to your own world to use the local Heirloom Chest.</p>`],
   ["display","Performance & sound",()=>`<p>Open ${key("settings")} and check Display for frame rate and render size. In Graphics, pick a preset, enable temporal anti-aliasing for upscaling and set an automatic frame rate target. Lower the minimum render scale if busy towns run slowly.</p>
+    <p>Choose Interface → Onboarding tips to turn automatic hints on or off for every hero on this computer. Each hint has the same switch. Use the <strong>?</strong> button to read the field guide even with tips off.</p>
     <p>Automatic quality can reduce resolution and distant detail. Turning it off leaves video memory management active. In Sound, use separate sliders for music, bard songs, effects and ambient sound.</p>`],
   ["reading","Use this manual",()=>`<p>Press <kbd>/</kbd> or <kbd>Ctrl</kbd> + <kbd>K</kbd> to search. Use the arrow keys to move through results and Enter to follow a link. Bookmark the current page with Save page. For a specific skill, open it and choose Link to this ability before saving. Choose <strong>Aa</strong> to enlarge text or increase contrast.</p>
     <p>Saved pages and reading preferences belong to this browser. They do not change game saves. The installed edition works offline and may differ from a newer website edition.</p>`]
@@ -419,7 +422,8 @@ function buildIndex(){
   for(const c of D.classes){
     entry("classes/"+c.id,c.name,"Class · "+c.hall,c.role);
     entry("classes/"+c.id+"/trainers",c.name+" trainers",c.hall,c.teachers.map(t=>t.name+" "+t.town).join(" "));
-    for(const a of c.abilities)entry("classes/"+c.id+"/skill-"+a.id,a.name,c.name+" · Level "+a.level,[a.type,...a.effects,...a.requires].join(" "));
+    for(const t of c.traits)entry("classes/"+c.id+"/trait-"+t.id,t.name,c.name+" · Passive · Level "+t.level,t.text);
+    for(const a of c.abilities)entry("classes/"+c.id+"/skill-"+a.id,a.name,c.name+" · Level "+a.level,[a.type,a.description,...a.effects,...a.requires].join(" "));
   }
   for(const a of D.augments)entry("augments/rune-"+a.id,a.name,"Augment · "+title(a.fits),a.text);
   for(const p of D.companions)entry("party/recruit-"+p.name,p.name,"Companion · "+prof(p.class).name+" · "+p.location,p.trainer);

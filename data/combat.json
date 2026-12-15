@@ -363,15 +363,18 @@
         "hp": 0.85,
         "damage": 0.8
       },
+      "description": "Explore at a gentler pace with easier fights and faster recovery.",
       "note": "Gentler fights and faster recovery for exploring the world: about the old Normal (an add is usually survivable)."
     },
     "normal": {
       "recovery": 1.0,
+      "description": "A steady challenge against a single foe. A second enemy can turn the fight.",
       "note": "The base balance (power.mob, raised 2026-12-14): even fights are safe, an add is about a coin flip for the average class."
     },
     "veteran": {
       "recovery": 0.70,
       "mob": { "hp": 1.12, "damage": 1.1 },
+      "description": "Watch the next pull and leave room to recover.",
       "note": "Watch the next pull and leave room to recover."
     },
     "hard": {
@@ -380,11 +383,13 @@
         "hp": 1.25,
         "damage": 1.2
       },
+      "description": "Pull carefully and rest between fights.",
       "note": "Pull carefully and rest between fights."
     },
     "legend": {
       "recovery": 0.3,
       "mob": { "hp": 1.5, "damage": 1.4 },
+      "description": "Separate enemies, fight together and plan for long rests.",
       "note": "Classic group play. Separate enemies and plan long rests."
     }
   },

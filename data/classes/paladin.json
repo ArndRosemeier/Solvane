@@ -107,6 +107,7 @@
           }
         ]
       },
+      "description": "Build Zeal with a radiant strike.",
       "note": "Radiant damage and one Zeal. Two hits pay for Hearth-Light Mend."
     },
     {
@@ -172,6 +173,7 @@
         },
         "interrupt": true
       },
+      "description": "Interrupt your foe and draw its attention with a burst of light.",
       "note": "The solo loop's 'Blinding Flash' is this ability."
     },
     {
@@ -264,6 +266,7 @@
           ]
         }
       },
+      "description": "Spend Zeal to cast Hearth-Light Mend instantly.",
       "note": "Spend 2 Zeal to cast Hearth-Light Mend instantly."
     },
     {
@@ -604,6 +607,7 @@
           }
         ]
       },
+      "description": "Take less damage while striking harder.",
       "note": "Solar cleave arcs and chained heals have no second target in the simulator."
     }
   ],
@@ -969,6 +973,7 @@
       },
       "party": false,
       "cast": 2.0,
+      "description": "Pass unseen by the undead.",
       "note": "The dead do not see you for 20 minutes."
     }
   ]

@@ -117,6 +117,8 @@ pub struct Interface {
     pub combat_numbers: bool,
     /// The frame rate (and the render scale) in a corner.
     pub show_fps: bool,
+    /// Master switch for automatic guide prompts across this profile.
+    pub onboarding_tips: bool,
 }
 
 impl Default for Graphics {
@@ -162,6 +164,7 @@ impl Default for Interface {
         Interface {
             combat_numbers: true,
             show_fps: false,
+            onboarding_tips: true,
         }
     }
 }
@@ -566,6 +569,15 @@ pub fn path(save_root: &Path, test_run: bool) -> Option<PathBuf> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn onboarding_defaults_on_for_existing_profiles_and_persists_off() {
+        let mut o: Options = serde_json::from_str(r#"{"interface":{"show_fps":true}}"#).unwrap();
+        assert!(o.interface.onboarding_tips);
+        o.interface.onboarding_tips = false;
+        let saved = serde_json::to_string(&o).unwrap();
+        assert_eq!(serde_json::from_str::<Options>(&saved).unwrap(), o);
+    }
 
     #[test]
     fn data_controls_set_defaults_and_reject_conflicts() {

@@ -19,7 +19,7 @@
       {
         "id": "trade_tongue",
         "name": "Trade-Tongue",
-        "text": "+50 standing with neutral merchant guilds; 5% better vendor prices (economy.json price_mods.race).",
+        "text": "+50 standing with neutral merchant guilds; 5% better vendor prices.",
         "values": {
           "faction_bonus": 50
         }
@@ -27,7 +27,7 @@
       {
         "id": "rallying_breath",
         "name": "Rallying Breath",
-        "text": "Active, 10 min: a surge of stamina and will restores 20% Endurance and Mana. (Renamed from Second Wind, which is the Warrior ability; NAM-02.)",
+        "text": "Active, 10 min: a surge of stamina and will restores 20% Endurance and Mana.",
         "ability": {
           "id": "rallying_breath",
           "name": "Rallying Breath",
@@ -136,7 +136,7 @@
       {
         "id": "forge_tempered",
         "name": "Forge-Tempered",
-        "text": "Poison and fire resistance (race mods) and 50% shorter knockbacks.",
+        "text": "Poison and fire resistance and 50% shorter knockbacks.",
         "values": {
           "knockback_pct": 0.5
         }
@@ -196,7 +196,7 @@
       {
         "id": "nimble_luck",
         "name": "Nimble Luck",
-        "text": "+2% dodge (race mods)."
+        "text": "+2% dodge."
       },
       {
         "id": "sure_footed",
@@ -242,7 +242,7 @@
       {
         "id": "forest_meld",
         "name": "Forest-Meld",
-        "text": "Active, 2 min: standing still outdoors near foliage, aggro radius × 0.7 until moving (ai.json stealth.perks.sylvan_forest_meld)."
+        "text": "Active, 2 min: standing still outdoors near foliage, aggro radius × 0.7 until moving."
       },
       {
         "id": "seasonal_sap_mend",
@@ -285,7 +285,7 @@
       {
         "id": "root_stride",
         "name": "Root-Stride",
-        "text": "No slowdown in brush and roots; fire, poison and disease resist live in the race mods."
+        "text": "Move freely through brush and roots. Resist fire, poison and disease."
       }
     ],
     "vision": "low_light",
@@ -356,7 +356,7 @@
       {
         "id": "mountain_hide",
         "name": "Mountain-Hide",
-        "text": "Cold resistance and +4% max HP (race mods). Huge body: see world.json size."
+        "text": "Cold resistance and +4% max HP. Your large frame needs extra room."
       }
     ],
     "vision": "infravision",
@@ -437,7 +437,7 @@
       {
         "id": "scavenge_tinker",
         "name": "Scavenge-Tinker",
-        "text": "Basic Tinkering recipes without sponsorship (crafting.json) and +5% salvage from constructs.",
+        "text": "Basic Tinkering recipes without sponsorship and +5% salvage from constructs.",
         "values": {
           "salvage_pct": 0.05
         }
@@ -507,7 +507,7 @@
       {
         "id": "scale_ward",
         "name": "Scale-Ward",
-        "text": "+6% armour and fire resistance (race mods)."
+        "text": "+6% armour and fire resistance."
       },
       {
         "id": "tail_balance",
@@ -542,7 +542,7 @@
       {
         "id": "shade_fade",
         "name": "Shade-Fade",
-        "text": "Active, 2 min: hide while standing still in dim light for 30 s. (Renamed from Shadow-Step, which the Rogue's Shadow-Step Pivot echoes; NAM-02.)",
+        "text": "Active, 2 min: hide while standing still in dim light for 30 s.",
         "values": {
           "stealth_s": 30
         }

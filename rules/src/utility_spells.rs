@@ -57,7 +57,8 @@ pub fn utility_ability(class: &ClassDef, ut: &UtilityDef) -> Option<Ability> {
         effects,
         aoe: None,
         sim_unsupported: Some(SIM_REFUSAL.into()),
-        note: ut.note.clone(),
+        _design_note: String::new(),
+        description: ut.description.clone(),
     })
 }
 

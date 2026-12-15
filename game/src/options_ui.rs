@@ -336,6 +336,19 @@ impl OptionsUi {
                 ) {
                     i.show_fps = v == 1;
                 }
+                let mut v = on_off(i.onboarding_tips);
+                if row(
+                    "opt_onboarding",
+                    right,
+                    top,
+                    "Onboarding tips",
+                    &["Off", "On"],
+                    &mut v,
+                ) {
+                    i.onboarding_tips = v == 1;
+                }
+                note(right, top + 64., "Applies to all characters on this computer.");
+                note(right, top + 86., "Open ? to read lessons at any time.");
             }
         }
         let by = panel.max.y - 72.0;
@@ -516,6 +529,12 @@ impl Prefs {
 
     pub fn path(&self) -> Option<&std::path::Path> {
         self.path.as_deref()
+    }
+
+    /// The field guide changes this outside the settings screen.
+    pub fn set_onboarding_tips(&mut self, enabled: bool) {
+        self.opts.interface.onboarding_tips = enabled;
+        self.save();
     }
 
     fn save(&mut self) {

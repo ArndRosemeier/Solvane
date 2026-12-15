@@ -28,7 +28,7 @@ screen once.
 | Graphics | Quality (Low..Ultra), TAA, render scale 50-100 %, automatic resolution (hold off/30/60/90/120/144 fps, default 60), lowest render scale (default 80 %) | `set_quality`, `set_taa`, `set_render_scale`, `set_target_fps`, `set_min_render_scale` |
 | Sound | Master, Music (soundtrack), Bard songs, Effects, Ambience, Interface | master + bus volumes, per-voice levels |
 | Controls | Mouse look speed, invert mouse, every key (click, then press a key; a key already used swaps) | game input |
-| Interface | Damage and healing numbers, frame rate in the corner | |
+| Interface | Damage and healing numbers, frame rate in the corner, onboarding tips for all characters | |
 
 Automatic resolution lowers the render scale first (down to the lowest render scale), then LOD,
 then GI and AO, and brings them back when the frame rate has room. The render scale slider is the

@@ -950,8 +950,8 @@ impl CombatHud {
                 }
             );
             let mut lines = vec![(q.as_str(), "quiet")];
-            if !s.note.is_empty() {
-                lines.push((s.note.as_str(), "tip"));
+            if !s.description.is_empty() {
+                lines.push((s.description.as_str(), "tip"));
             }
             ui.tooltip(
                 ("ability", i),

@@ -154,6 +154,7 @@
           }
         ]
       },
+      "description": "Direct hits can break the ice. The lingering chill still slows your foe.",
       "note": "Root breaks on direct hits only; the snare runs alongside instead of after."
     },
     {
@@ -248,6 +249,7 @@
         ],
         "interrupt": true
       },
+      "description": "Interrupt a spell and briefly silence the caster.",
       "note": "Interrupt an active cast and silence the caster for three seconds. Costs one Ley-Charge.",
       "requires": [
         {
@@ -318,6 +320,7 @@
           }
         ]
       },
+      "description": "Spend Ley-Charges on a burst of fire that always lands a critical hit in combat.",
       "note": "Spend three Ley-Charges. A hit in combat always crits. Restores 12 mana.",
       "mana_cost_level": 14
     },
@@ -412,6 +415,7 @@
           "open_s": 30
         }
       },
+      "description": "Open a doorway to an attuned Way-Spire. Anyone can step through while it lasts.",
       "note": "Opens a real see-through doorway to an attuned Way-Spire in front of the wizard; it stays open 30 s and anyone who walks through comes out at the spire. The host opens it (game/src/host_portal.rs); the 1v1 simulator never casts it."
     },
     {
@@ -930,6 +934,7 @@
       "kind": "travel",
       "uses": "bind",
       "cast": 5.0,
+      "description": "Return to your bind point.",
       "note": "Returns the caster to their own bind point after a 5 s cast (world.json bind)."
     },
     {
@@ -966,6 +971,7 @@
       },
       "party": true,
       "cast": 2.0,
+      "description": "Slip past enemies that cannot see the invisible.",
       "note": "Unseen for 20 minutes."
     },
     {
@@ -994,6 +1000,7 @@
       "uses": "bind",
       "cast": 5.0,
       "party": true,
+      "description": "Send an ally to their own bind point.",
       "note": "Sends a willing party member to their own bind point (02 §3). Porting to Way-Spires is world.json travel.way_spires."
     },
     {

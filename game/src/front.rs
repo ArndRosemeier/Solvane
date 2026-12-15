@@ -179,7 +179,7 @@ pub fn difficulty_choice(
             &engine::ui_skin::Tooltip {
                 title: name,
                 title_color: None,
-                lines: &[(&stats, "body"), (locked.unwrap_or(&d.note), "quiet")],
+                lines: &[(&stats, "body"), (locked.unwrap_or(&d.description), "quiet")],
                 width: 270.,
             },
         );

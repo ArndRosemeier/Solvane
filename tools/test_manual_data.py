@@ -101,6 +101,22 @@ class ManualDataTests(unittest.TestCase):
             self.assertNotIn("333", spell["cost"])
             self.assertEqual(spell["effects"], ["Fire damage", "Interrupt"])
 
+    def test_player_descriptions_exclude_working_notes(self):
+        def check(value):
+            if isinstance(value, dict):
+                for key, child in value.items():
+                    if key in ("text", "description") and isinstance(child, str):
+                        self.assertNotRegex(child, r"(?i)simulator|\.json|\.rs\b|§|Arnd |GAPS |NAM-\d|modelled|power\.mob")
+                    check(child)
+            elif isinstance(value, list):
+                for item in value:
+                    check(item)
+
+        for path in (ROOT / "data/classes").glob("*.json"):
+            check(read(path))
+        check(read(ROOT / "data/races.json"))
+        check(read(ROOT / "data/combat.json")["difficulty"])
+
     def test_design_notes_do_not_leak_into_the_manual(self):
         text = json.dumps(self.book, allow_nan=False)
         self.assertNotRegex(text, r'\.json|NAM-\d+|GAPS |Arnd |"note":')

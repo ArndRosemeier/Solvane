@@ -360,6 +360,22 @@ mod tests {
     }
 
     #[test]
+    fn weight_discipline_is_active_without_a_cast_or_a_slot() {
+        let r = rules();
+        let mut hero = grakka();
+        hero.class = "monk".into();
+        hero.inventory.owner.class = hero.class.clone();
+        let mut host = Host::new(r, OpenGround, "Downs", vec![]);
+        let who = host.join_saved(&hero, [0.; 3], 0.).unwrap();
+        let p = host.player(who).unwrap();
+        let unit = host.fight().unit(p.unit);
+        let id = "weight_discipline";
+        assert!(unit.statuses(host.fight().time()).any(|(s, ..)| s.id == id));
+        assert!(!unit.sheet().abilities.iter().any(|a| a.id == id));
+        assert!(p.kit.bars.find(id).is_none());
+    }
+
+    #[test]
     fn utilities_wait_at_the_hall_master_and_old_free_ones_go_back() {
         let r = rules();
         let on_sheet = |h: &Host, who| {

@@ -145,6 +145,7 @@ def _ability(row):
     return {
         **_fields(row, "id", "name", "level"),
         "target": target,
+        "description": row.get("description", ""),
         "type": "Spell" if row.get("spell") else "Skill",
         "moving": row.get("cast_while_moving", False),
         "requires": list(map(_requirement, row.get("requires", []))),
@@ -161,6 +162,8 @@ def _class(row):
         **_fields(row, "id", "name", "armor"),
         "weapon": row["weapon"]["style"],
         "pools": [pool["resource"] for pool in row["pools"]],
+        "traits": [{"id": t["status"]["id"], **_fields(t, "level", "name", "text")}
+                   for t in row.get("passives", [])],
         "abilities": sorted(map(_ability, row["abilities"]), key=lambda a: a["level"]),
     }
 

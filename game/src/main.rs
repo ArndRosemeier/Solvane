@@ -6537,6 +6537,7 @@ fn prepare_play(
             guide.augments = aug_ui.open;
             guide.wonders = wonders_ui.open;
             guide.settings = prefs.borrow().ui.open;
+            guide.tips_off = !prefs.borrow().opts.interface.onboarding_tips;
             guide.portal = !p.kit.attuned.is_empty()
                 && slot_ids.iter().any(|id| portal_spells.contains(id) && !gate_spells.contains(id));
             guide.grave = p.kit.gravestone.is_some();
@@ -6547,7 +6548,7 @@ fn prepare_play(
                 || guide.bars || guide.augments || guide.wonders || guide.trading || guide.banking
                 || quest_ui.open() || cheat_ui.open || exchange.is_some() || service_ui.open().is_some()
                 || portal_menu.is_some() || frame.ui.windows_open() > usize::from(field_guide.reviewing());
-            field_guide.draw(frame, &menu_skin, &mut c.guide, &guide, &keys, rules, &p.kit.class);
+            field_guide.draw(frame, &menu_skin, &mut c.guide, &guide, &keys, rules, &p.kit.class, &mut prefs.borrow_mut());
         }
         // The top bar over the HUD and the windows: a button per window, lit
         // while it is open. A click opens that window (and shuts the others)

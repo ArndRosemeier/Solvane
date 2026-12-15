@@ -271,8 +271,8 @@ pub fn overview(rules: &Rules, class: &str, race: &str, at: Setting) -> Option<O
             format!("{} with a shield", pct(cl.block)),
         ));
     }
-    if !cl.note.is_empty() {
-        make.push(Line::Text(cl.note.clone(), true));
+    if !cl.description.is_empty() {
+        make.push(Line::Text(cl.description.clone(), true));
     }
     sections.push(("The calling".to_string(), make));
 
@@ -309,13 +309,13 @@ pub fn overview(rules: &Rules, class: &str, race: &str, at: Setting) -> Option<O
     }
 
     // Utilities: travel, tracking, buffs outside fights.
-    if !cl.utilities.is_empty() {
+    if !cl.utility_spells.is_empty() {
         let u = cl
-            .utilities
+            .utility_spells
             .iter()
             .map(|u| {
                 Line::Text(
-                    format!("Level {}, {}: {}", u.level, u.name, u.note),
+                    format!("Level {}, {}: {}", u.level, u.name, u.description),
                     u.level <= level,
                 )
             })

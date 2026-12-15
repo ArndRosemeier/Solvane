@@ -223,6 +223,7 @@
         ],
         "interrupt": true
       },
+      "description": "Interrupt the caster and send enemies vulnerable to fear fleeing.",
       "note": "Fear for 16 s; a fear-immune target gets only the 2 s interrupt stun."
     },
     {
@@ -256,6 +257,7 @@
           }
         ]
       },
+      "description": "Burn your foe from within. Cast early to give the heat time to work.",
       "note": "+25% with Creeping Rot on the target is not modelled."
     },
     {
@@ -317,6 +319,7 @@
     },
     {
       "id": "dominate_hollowed",
+      "description": "Bind an undead enemy to your will for a short time.",
       "note": "Undead Mez (35s) OR Undead Charm (90s): makes Duskhollow Keep and Vault of the Pale Conclave the Necromancer's personal playground.",
       "name": "Dominate Hollowed",
       "level": 30,
@@ -354,6 +357,7 @@
     },
     {
       "id": "mana_twitch",
+      "description": "Share mana with an ally who needs it.",
       "note": "Funnels 10% Max Mana directly into an allied healer or caster (turning the Necromancer's Lich pool into a group mana battery!).",
       "name": "Mana Twitch",
       "level": 36,
@@ -380,6 +384,7 @@
     },
     {
       "id": "summon_remains",
+      "description": "Bring an Echo-Gravestone to your feet.",
       "note": "Pulls a fallen ally's (or own) Echo-Gravestone from anywhere in the same dungeon (or within 1 km in the open) straight to the Necromancer's feet for immediate looting/Rez.",
       "name": "Summon Remains",
       "level": 42,
@@ -457,6 +462,7 @@
           }
         ]
       },
+      "description": "Empower your attacks for a short time.",
       "note": "Wraiths and doubled tick speed modelled as +35% damage."
     }
   ],
@@ -800,6 +806,7 @@
       },
       "party": false,
       "cast": 2.0,
+      "description": "Pass unseen by the undead.",
       "note": "The dead do not see you for 20 minutes."
     },
     {
@@ -809,6 +816,7 @@
       "kind": "travel",
       "uses": "bind",
       "cast": 5.0,
+      "description": "Return to your bind point.",
       "note": "Returns the caster to their own bind point after a 5 s cast (world.json bind)."
     },
     {

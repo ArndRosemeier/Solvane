@@ -1132,22 +1132,14 @@ impl MapUi {
             *zoom += 1;
         }
         // The plaque: where you are and the hour.
-        let plaque = Rect::from_center_size(c + vec2(0.0, r + 40.0), vec2(196.0, 44.0));
-        ui.glass_panel(plaque, [6.0; 4]);
         let name = v.site.unwrap_or(v.region);
-        ui.label(
-            plaque.center() + vec2(0.0, -8.0),
-            Align2::CENTER_CENTER,
-            name,
-            "name",
-        );
         let (h, mi) = (v.hour.floor() as u32 % 24, ((v.hour.fract()) * 60.0) as u32);
-        ui.label(
-            plaque.center() + vec2(0.0, 11.0),
-            Align2::CENTER_CENTER,
-            &format!("Day {} · {} · {h:02}:{mi:02}", v.day, part_of_day(v.hour)),
-            "small",
-        );
+        let clock = format!("Day {} · {} · {h:02}:{mi:02}", v.day, part_of_day(v.hour));
+        let content = ui.text_width(name, "name").max(ui.text_width(&clock, "small"));
+        let plaque = location_plaque(c + vec2(0., r + 40.), w, content);
+        ui.glass_panel(plaque, [6.0; 4]);
+        ui.label(plaque.center() + vec2(0., -8.), Align2::CENTER_CENTER, name, "name");
+        ui.label(plaque.center() + vec2(0., 11.), Align2::CENTER_CENTER, &clock, "small");
         if let Some((p, name)) = tip {
             let lines: [(&str, &str); 0] = [];
             ui.tooltip(
@@ -1747,4 +1739,22 @@ mod tests {
             }
         }
     }
+}
+
+
+/// Keep short names centred below the compass. Long names expand to the left
+/// once the plaque reaches the right inset.
+fn location_plaque(anchor: Pos2, screen_width: f32, text_width: f32) -> Rect {
+    let width = (text_width.ceil() + 28.).max(196.);
+    let x = anchor.x.min(screen_width - 12. - width * 0.5);
+    Rect::from_center_size(pos2(x, anchor.y), vec2(width, 44.))
+}
+
+#[test]
+fn location_plaque_fits_long_names_inside_the_right_edge() {
+    let anchor = pos2(1468., 256.);
+    assert_eq!(location_plaque(anchor, 1600., 85.).center(), anchor);
+    let long = location_plaque(anchor, 1600., 269.7);
+    assert!(long.width() >= 269.7 + 28.);
+    assert!(long.right() <= 1588.);
 }

@@ -2,6 +2,12 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.458 (2026-12-15)
+
+- Turn off automatic onboarding for all characters from a hint, the field guide or Settings → Interface. Long location names now expand the minimap plaque.
+- Weight Discipline is a Monk passive from level one. Its dodge and melee haste bonuses apply without spending Ki or occupying an action slot. The manual lists and searches passive traits.
+- Separated player descriptions from developer notes across ability cards, the HUD, class previews and difficulty selection. The class overview lists only usable utilities. Removed internal references from racial traits and mastery text.
+
 ## 0.457 (2026-12-15)
 
 - Added a searchable, illustrated player manual to the website, character list and Escape menu. The installer includes an offline edition with class and ability references, a companion finder, difficulty comparisons and party XP shares.

@@ -262,8 +262,8 @@ pub fn abilities(rules: &Rules) -> Table {
         let mut effects = effects_text(&a.effects);
         if a.requires_pet() {
             effects = format!("Requires a living pet. {effects}");
-        } else if a.effects.summon.is_some() && !a.note.is_empty() {
-            effects = format!("{effects}. {}", a.note);
+        } else if a.effects.summon.is_some() && !a.description.is_empty() {
+            effects = format!("{effects}. {}", a.description);
         }
         t.push(vec![
             who.to_string(),
