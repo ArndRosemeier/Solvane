@@ -36,7 +36,7 @@ impl Wear {
         }
         for f in &plan.fixtures {
             let r = match f.kind {
-                FixtureKind::Stall | FixtureKind::Well => 4.6,
+                FixtureKind::Stall | FixtureKind::Fishstall | FixtureKind::Well => 5.2,
                 FixtureKind::Barrel
                 | FixtureKind::Trough
                 | FixtureKind::Workbench
@@ -53,9 +53,11 @@ impl Wear {
             let grain = fbm2(0x5155, x * 0.51, z * 0.33, 3);
             let broad = fbm2(0x7142, x * 0.16, z * 0.12, 2);
             let load = *cell as f32 / 255.;
-            let amount = 0.11 + 0.53 * load + 0.44 * grain + 0.35 * broad;
+            // Height blending favours the raised cobbles. Keep one
+            // dominant dirt layer and break the edges with exposed stone.
+            let amount = 0.19 + 0.84 * load + 0.68 * grain + 0.55 * broad;
             let edge = x.min(z).min((SIDE - 1) as f32 - x.max(z));
-            *cell = (255. * amount.clamp(0., 0.86) * (edge * 0.125).min(1.)) as u8;
+            *cell = (255. * amount.clamp(0., 0.96) * (edge * 0.125).min(1.)) as u8;
         }
         Some(field)
     }
@@ -88,8 +90,8 @@ impl Wear {
         let fraction = (a + z.fract() * (row(i + SIDE) - a)) / 255.;
         let dirt = p.paved * fraction;
         p.paved -= dirt;
-        p.earth += dirt * 0.58;
-        p.ruts += dirt * 0.42;
+        p.earth += dirt * 0.22;
+        p.ruts += dirt * 0.78;
     }
 }
 

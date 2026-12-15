@@ -463,6 +463,24 @@ mod tests {
         );
         assert!(art.steam.len() >= 4);
         assert!(art.leaves.is_some(), "the market has trained ivy");
+        // Compare the actual terrain sampler against the undecorated plan.
+        // Some paving must show through and the busiest patches must break it up.
+        let [cx, cz] = town.plan.centre;
+        let mut range = (1_f32, 0_f32);
+        for i in -10..=10 {
+            for j in -10..=10 {
+                let (x, z) = (cx as f32 + i as f32, cz as f32 + j as f32);
+                let base = town.ground.paint(x as f64, z as f64);
+                if base.paved < 0.9 {
+                    continue;
+                }
+                let seen = towns.paint(x, z).unwrap();
+                assert_eq!(seen.green, base.green);
+                let dirt = base.paved - seen.paved;
+                range = (range.0.min(dirt), range.1.max(dirt));
+            }
+        }
+        assert!(range.0 < 0.35 && range.1 > 0.65, "market wear {range:?}");
         let (_, hook, _) = art
             .meshes
             .iter()

@@ -62,6 +62,46 @@ impl Garden {
             let y = (floor.y0 - floors[0].y0) as f32;
             let h = (floor.y1 - floor.y0) as f32;
             let left = origin + u * w.a0 as f32 + v * w.b0 as f32 + Vec3::Y * y;
+            // Water darkens the lower course. Exclude every opening, even
+            // a low shop window, with a reveal on both sides.
+            if i == 0 {
+                let mut x = 0.06;
+                let mut key = b.seed;
+                while x < width - 0.46 {
+                    key = key.wrapping_mul(1664525).wrapping_add(1013904223);
+                    let span = (0.32 + (key % 41) as f32 * 0.01).min(width - x - 0.05);
+                    let end = x + span;
+                    if w.opens
+                        .iter()
+                        .all(|o| end + 0.08 < o.s0 as f32 || x - 0.08 > o.s1 as f32)
+                    {
+                        let base = left + u * ((x + end) * 0.5);
+                        let f = Mat4::from_translation(base) * rot;
+                        let rise = 0.29 + ((key >> 8) % 7) as f32 * 0.012;
+                        let c = [
+                            rgb(110, 82, 71),
+                            rgb(166, 120, 87),
+                            rgb(147, 106, 85),
+                            rgb(141, 118, 94),
+                        ];
+                        add_box(
+                            &mut s.stone,
+                            &offset(f, 0., -0.035, 0.016),
+                            Vec3::new(span - 0.014, rise, 0.105),
+                            c[(key >> 16) as usize % 4],
+                        )?;
+                        if key % 5 != 0 {
+                            add_box(
+                                &mut s.stone,
+                                &offset(f, 0., rise - 0.035, 0.045),
+                                Vec3::new(span - 0.01, 0.065, 0.128),
+                                rgb(185, 157, 121),
+                            )?;
+                        }
+                    }
+                    x = end;
+                }
+            }
             for (j, window) in w.opens.iter().enumerate() {
                 if window.door || window.t0 < 0.41 {
                     continue;
@@ -260,8 +300,6 @@ impl Street {
         Ok(())
     }
 
-    // The traders use a bracket above the lintel. Backboards, hooks and
-    // hanging pots are outboard of the jambs. Nothing crosses the threshold.
     // Rain tracks start under the sill ends. A few have taken the wash
     // off in steps, exposing short, staggered courses of warm clay brick.
     // Stay inside the window's own bay even beside a deep shop door.
@@ -282,7 +320,7 @@ impl Street {
             let edge = if j < 4 { side } else { -side };
             let x = edge * (width * 0.47 - (j % 4) as f32 * 0.057);
             let depth = drop.min(1.35) * (0.32 + (hash % 63) as f32 * 0.01);
-            let k = 0.65 + ((hash >> 8) % 25) as f32 * 0.01;
+            let k = 0.49 + ((hash >> 8) % 33) as f32 * 0.01;
             let [r, g, b] = tint.map(|c| (c as f32 * k) as u8);
             let point = |dx, h| Vec3::new(x + dx, h, 0.017);
             quad(
@@ -298,8 +336,17 @@ impl Street {
                 rgb(r, g, b),
             )?;
         }
-        if seed % 3 == 0 && width > 0.9 && drop > 0.62 {
-            let brick = [rgb(167, 93, 61), rgb(184, 123, 84), rgb(131, 79, 59)];
+        if seed % 3 != 1 && width > 0.9 && drop > 0.62 {
+            let brick = [rgb(151, 81, 49), rgb(200, 125, 68), rgb(112, 63, 48)];
+            // Irregular lime mortar backing behind the broken wash.
+            let m = |x, y: f32| Vec3::new(x * side, -y, 0.024);
+            quad(
+                &mut self.canvas,
+                &f,
+                [m(-0.3, 0.09), m(0.42, 0.12), m(0.36, 0.58), m(-0.06, 0.46)],
+                Vec3::Z,
+                rgb(158, 133, 101),
+            )?;
             for (j, (dx, y, w)) in [
                 (0.24, 0.27, 0.30),
                 (-0.05, 0.27, 0.25),
@@ -320,6 +367,8 @@ impl Street {
         Ok(())
     }
 
+    // The traders use a bracket above the lintel. Backboards, hooks and
+    // hanging pots are outboard of the jambs. Nothing crosses the threshold.
     fn lintel(&mut self, f: Mat4, half: f32, seed: u32) -> EngineResult<()> {
         let oak = rgb(213, 160, 103);
         let brass = rgb(228, 167, 74);
