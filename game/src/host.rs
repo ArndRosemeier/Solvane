@@ -35,6 +35,8 @@ pub use mechanisms::{BuiltCover, Mechanism};
 mod climb;
 #[path = "host_factions.rs"]
 mod factions;
+#[path = "host_fall.rs"]
+mod fall;
 #[path = "host_abilities.rs"]
 mod abilities;
 #[path = "host_augments.rs"]
@@ -1843,6 +1845,7 @@ impl Host {
     pub fn put_player(&mut self, who: PlayerId, feet: [f32; 3], yaw_deg: f32) {
         if let Some(p) = self.players.get_mut(&who) {
             p.feet = feet;
+            p.peak_y = feet[1];
             p.yaw_deg = yaw_deg;
             p.teleport = Some(feet);
             p.forced = None;
@@ -1981,6 +1984,10 @@ impl Host {
             p.yaw_deg = m.climb.wall_yaw_deg;
             p.peak_y = m.feet[1];
         }
+        // Afloat: the water broke the fall, and a swim is no fall.
+        if m.swimming {
+            p.peak_y = m.feet[1];
+        }
         if self.mirror {
             // A guest moves its own character; the host decides what that
             // means (casts broken, places reached).
@@ -2022,6 +2029,7 @@ impl Host {
         if m.grounded && !was_grounded {
             let fall_m = (self.players[&who].peak_y - m.feet[1]).max(0.0);
             self.emit(Event::Landed { who, fall_m });
+            self.fall_hurts(who, fall_m);
         }
         // Moving breaks a cast that needs standing still.
         let breaks = self

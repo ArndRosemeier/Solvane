@@ -10,6 +10,7 @@ use engine::glam::{Mat3, Vec2};
 use engine::ground_paint::{ScatterRule as GpuScatterRule, MAX_SCATTER_RULES};
 use engine::prelude::*;
 use engine::stream::{StreamSettings, Tile, WorldGenerator, WorldStream};
+use solvane_areas::bridges::DECK_OVERRUN_M;
 use solvane_areas::continent::Continent;
 use solvane_areas::dungeon::Warren;
 use solvane_areas::places::{HabitatPaint, HabitatPocketPlan};
@@ -2106,7 +2107,7 @@ impl Land {
             } else {
                 1.0
             };
-            if self.excavated(x, z) {
+            if self.excavated(x, z) || self.under_deck(x, z) {
                 return false;
             }
             let Some((amount, _)) = share(rule, x, z) else {
@@ -3273,6 +3274,14 @@ impl Land {
             .is_some_and(|w| surface_cut(w, x, self.height(x, z), z))
     }
 
+    /// Under a bridge's deck: no grass, flowers or scatter (where the
+    /// ground eases up to the road at the ends they would show through).
+    fn under_deck(&self, x: f32, z: f32) -> bool {
+        self.continent
+            .as_ref()
+            .is_some_and(|c| !self.in_patch(x, z) && c.under_deck(x, z))
+    }
+
     /// How much of a dungeon site's trodden floor is at (x, z) (0 elsewhere).
     fn site_floor(&self, x: f32, z: f32) -> f32 {
         self.continent.as_ref().map_or(0.0, |c| {
@@ -3380,7 +3389,7 @@ impl WorldGenerator for Land {
             _ => self.area.cover(x, z).green,
         };
         let town = self.town_paint(x, z).map_or(1.0, |t| t.green);
-        let site = if self.excavated(x, z) {
+        let site = if self.excavated(x, z) || self.under_deck(x, z) {
             0.
         } else {
             1. - self.site_floor(x, z)
@@ -3404,7 +3413,7 @@ impl WorldGenerator for Land {
     }
 
     fn grain(&self, x: f32, z: f32) -> f32 {
-        if self.excavated(x, z) {
+        if self.excavated(x, z) || self.under_deck(x, z) {
             return 0.;
         }
         let own = match &self.continent {
@@ -3429,7 +3438,7 @@ impl WorldGenerator for Land {
     }
 
     fn wild(&self, x: f32, z: f32) -> f32 {
-        if self.excavated(x, z) {
+        if self.excavated(x, z) || self.under_deck(x, z) {
             return 0.;
         }
         let own = match &self.continent {
@@ -3619,13 +3628,11 @@ pub type BridgeParts = ([f32; 2], Vec<(Mesh, Place)>);
 
 /// Deck thickness under its top, m.
 const DECK_DEPTH_M: f32 = 0.8;
-/// How far a deck runs on past its ends onto the road, m.
-const DECK_OVERRUN_M: f32 = 0.6;
-
 /// A stone bridge at every bridge the land makes ([`Continent::bridges`]):
 /// the deck follows the road from bank to bank (its ends are the road, so
 /// they rest on the ground by construction, `every_bridge_rests_on_its_banks`
-/// checks it), with parapets, a stone abutment under each end filling the
+/// checks it; the land lies [`solvane_areas::bridges::UNDER_DECK_M`] below
+/// the deck under it, so the two never z-fight), with parapets, a stone abutment under each end filling the
 /// bank down into the ground, and piers in the water. Each part is its own
 /// convex piece, so the body made from its hull is exact: walkers stand on
 /// the deck, not on a hull over the parapets.
