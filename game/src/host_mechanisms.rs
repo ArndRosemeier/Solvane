@@ -32,6 +32,12 @@ impl BuiltCover {
         self.walls.blocks(a, b)
     }
 
+    /// Walls contain ground hazards. Test above the planter or brazier,
+    /// on the same segment for the prepared rim, warning and hit.
+    pub(crate) fn contains_spread(&self, source: Pos, at: Pos) -> bool {
+        !self.blocks(eye(source),eye(at))
+    }
+
     /// Only accept points within this site's footprint. Outside it the
     /// absence of walls says nothing about an unrelated cave's bedrock.
     pub(crate) fn air_at(&self, p: Vec3, margin: f32) -> bool {
@@ -359,12 +365,67 @@ impl Pyre {
     }
 }
 
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Mist {
+    keeper: String,
+    radius_m: f32,
+    height_m: f32,
+    cycle_s: f32,
+    warning_s: f32,
+    warning_margin_m: f32,
+    damage_per_tick: f32,
+}
+
+static MIST: std::sync::LazyLock<Mist> = std::sync::LazyLock::new(|| {
+    serde_json::from_str(include_str!("../../data/veyn_mist.json")).expect("veyn_mist.json")
+});
+
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Votive {
+    matron: String,
+    attendants: [String; 2],
+    radius_m: f32,
+    lit_s: f32,
+    warning_s: f32,
+}
+
+static VOTIVE: std::sync::LazyLock<Votive> = std::sync::LazyLock::new(|| {
+    serde_json::from_str(include_str!("../../data/veyn_votive.json")).expect("veyn_votive.json")
+});
+
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Prayer {
+    keeper: String,
+    inner_cm: u16,
+    outer_m: f32,
+    height_m: f32,
+    cycle_s: f32,
+    warning_s: f32,
+    flare_s: f32,
+    damage_per_tick: f32,
+}
+static PRAYER: std::sync::LazyLock<Prayer> = std::sync::LazyLock::new(|| {
+    serde_json::from_str(include_str!("../../data/veyn_prayer.json")).expect("veyn_prayer.json")
+});
+
+#[derive(Clone, Copy)]
+struct Keepers {
+    mist: bool,
+    prayer: bool,
+}
+
+const PLAGUE: &str = "matron_plague";
+
 /// Damage interval (seconds) while standing inside an active hazard.
 const HAZARD_DAMAGE_TICK_S: f32 = 0.5;
 /// Extra radius beyond a hazard within which nearby players receive
 /// the pre-flare warning cue.
 const HAZARD_WARN_MARGIN_M: f32 = 14.0;
 
+/// Mutate only via Host::register_hazards and Host::hazard_tick.
 struct InstalledHazard {
     spec: HazardZone,
     last_warn_cycle: Option<u64>,
@@ -374,7 +435,13 @@ struct InstalledHazard {
 impl InstalledHazard {
     /// A fire's deadline identifies this lighting, just as a period identifies
     /// one fissure flare. Both hits and presentation use this phase.
-    fn phase(&self, now: f32, tick: u64, fires: &BTreeMap<String, u64>) -> (HazardPhase, u64) {
+    fn phase(
+        &self,
+        mut now: f32,
+        tick: u64,
+        fires: &BTreeMap<String, u64>,
+        live: Keepers,
+    ) -> (HazardPhase, u64) {
         let z = &self.spec;
         if z.kind == HazardKind::PyreAsh {
             let end = fires.get(&z.id).copied().unwrap_or_default();
@@ -385,6 +452,18 @@ impl InstalledHazard {
             if left > 0.0 {
                 return (HazardPhase::Warning(1.0 - left / PYRE.warning_s), end);
             }
+        }
+        // Shift the warning serial with the flare itself. No per-client clocks.
+        let first = match z.kind {
+            HazardKind::BlightMist if live.mist => z.id == Host::GLASSHOUSE_BEDS[0],
+            HazardKind::FalseSanctuary { inner_cm } if live.prayer => inner_cm == 0,
+            HazardKind::BlightMist | HazardKind::FalseSanctuary { .. } => {
+                return (HazardPhase::Dormant, 0);
+            }
+            _ => false,
+        };
+        if first {
+            now += z.period_s * 0.5;
         }
         (z.phase_at(now), (now / z.period_s).floor().max(0.0) as u64)
     }
@@ -397,8 +476,19 @@ struct HazardSite {
     zones: Vec<InstalledHazard>,
 }
 
+/// A transient request for a streamed door. Never a fixture unlock or a save entry.
+#[derive(Clone, Copy, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub(super) struct DoorSignal {
+    who: PlayerId,
+    at: Pos,
+    from: Pos,
+    until: u64,
+}
+
 /// Mutate only via Host::interact and the Host restore, sync and clock methods.
 pub(super) struct Mechanisms {
+    /// Mutate only via Host::open_door and Host::sync_doors, in arrival order.
+    doors: Vec<DoorSignal>,
     by_id: BTreeMap<String, Mechanism>,
     opened: Vec<String>,
     sluice: Cycle,
@@ -411,11 +501,20 @@ pub(super) struct Mechanisms {
     /// when no live player is within site radius).
     hazard_sites: Vec<HazardSite>,
     hazard_ticks: u64,
+    /// Mutate only via Host::install_votives.
+    votives: Option<[Pos; 2]>,
+    /// Mutate only via Host::bind_fixture_actor. The same units revive on respawn.
+    votive_actors: [Option<solvane_rules::UnitId>; 3],
+    /// Mutate only via Host::bind_fixture_actor.
+    mist_keeper: Option<solvane_rules::UnitId>,
+    /// Mutate only via Host::bind_fixture_actor.
+    abbot: Option<solvane_rules::UnitId>,
 }
 
 impl Mechanisms {
     pub(super) fn new(base: impl Space + 'static) -> Self {
         Self {
+            doors: vec![],
             by_id: BTreeMap::new(),
             opened: vec![],
             sluice: Cycle::default(),
@@ -428,6 +527,10 @@ impl Mechanisms {
             },
             hazard_sites: vec![],
             hazard_ticks: 0,
+            mist_keeper: None,
+            abbot: None,
+            votives: None,
+            votive_actors: [None; 3],
         }
     }
 
@@ -443,6 +546,95 @@ fn carried_key(inv: &Inventory, key: &str) -> Option<Loc> {
 }
 
 impl Host {
+    // Initial spawn and a guest's snapshot both use this binding. No world
+    // scan when a bed changes phase or an attendant falls.
+    pub(super) fn bind_fixture_actor(&mut self, creature: &str, unit: solvane_rules::UnitId) {
+        if creature == MIST.keeper {
+            self.mechanisms.mist_keeper = Some(unit);
+        } else if creature == PRAYER.keeper {
+            self.mechanisms.abbot = Some(unit);
+        } else if creature == VOTIVE.matron {
+            self.mechanisms.votive_actors[0] = Some(unit);
+        } else if let Some(i) = VOTIVE.attendants.iter().position(|id| id == creature) {
+            self.mechanisms.votive_actors[1 + i] = Some(unit);
+        }
+    }
+
+    pub fn install_votives(&mut self, centers: [Pos; 2]) -> Result<(), String> {
+        let v = &*VOTIVE;
+        if self.mechanisms.votives.is_some()
+            || !centers.into_iter().flatten().all(f32::is_finite)
+            || v.radius_m <= 0.
+            || super::flat(centers[0], centers[1]) <= v.radius_m
+            || v.warning_s <= 0.
+            || v.warning_s >= v.lit_s
+            || v.attendants[0] == v.attendants[1]
+            || v.attendants
+                .iter()
+                .any(|id| self.rules.creature(id).is_err())
+            || self.rules.boss(&v.matron).is_err()
+        {
+            return Err("invalid or duplicate votive stands".into());
+        }
+        self.mechanisms.votives = Some(centers);
+        Ok(())
+    }
+
+    pub fn votive_radius() -> f32 {
+        VOTIVE.radius_m
+    }
+
+    /// The flickering lamp still cures until the other catches. If either
+    /// attendant or the Matron falls, both stay lit until all three return.
+    /// The host and every mirror already share the tick and those lives.
+    pub fn votive_phases(&self) -> [HazardPhase; 2] {
+        let lit = HazardPhase::Active(1.);
+        if self.mechanisms.votives.is_none() {
+            return [HazardPhase::Dormant; 2];
+        }
+        if !self
+            .mechanisms
+            .votive_actors
+            .iter()
+            .all(|actor| actor.is_some_and(|id| self.fight.unit(id).alive()))
+        {
+            return [lit; 2];
+        }
+        let v = &*VOTIVE;
+        let elapsed = self.time_s().rem_euclid(2. * v.lit_s);
+        let side = usize::from(elapsed >= v.lit_s);
+        let left = (side + 1) as f32 * v.lit_s - elapsed;
+        let mut phases = [HazardPhase::Dormant; 2];
+        phases[side] = if left <= v.warning_s {
+            HazardPhase::Warning(1. - left / v.warning_s)
+        } else {
+            lit
+        };
+        phases
+    }
+
+    fn tend_votives(&mut self, live: &[(PlayerId, solvane_rules::UnitId, Pos)]) {
+        let Some(stands) = self.mechanisms.votives else {
+            return;
+        };
+        let radius = Self::votive_radius();
+        for &(_, unit, feet) in live {
+            for (i, at) in stands.into_iter().enumerate() {
+                // In the rest of the world stop at two cheap bounds checks.
+                if (feet[0] - at[0]).abs() <= radius
+                    && (feet[2] - at[2]).abs() <= radius
+                    && self.fight.status_remaining(unit, PLAGUE).is_some()
+                    && interaction_distance(feet, at) <= radius
+                    && self.votive_phases()[i] != HazardPhase::Dormant
+                    && self.fixture_clear(feet, at)
+                {
+                    self.fight.end_tagged(unit, &[PLAGUE]);
+                    break;
+                }
+            }
+        }
+    }
+
     pub fn install_built_cover(&mut self, cover: BuiltCover) {
         self.mechanisms.space.rooms.push(cover);
         self.refresh_mechanisms();
@@ -457,6 +649,9 @@ impl Host {
         radius_m: f32,
         zones: Vec<HazardZone>,
     ) -> Result<(), String> {
+        if zones.iter().any(|z| z.kind != HazardKind::ThermalFissure) {
+            return Err("a controlled hazard needs its own installer".into());
+        }
         self.register_hazards(site.into(), center, radius_m, zones, None)
     }
 
@@ -509,6 +704,117 @@ impl Host {
         Ok(())
     }
 
+    /// West then east in the local road frame.
+    pub const GLASSHOUSE_BEDS: [&str; 2] = ["saint_veyn/west_bed", "saint_veyn/east_bed"];
+
+    pub fn mist_radius() -> f32 {
+        MIST.radius_m
+    }
+
+    fn keepers(&self) -> Keepers {
+        let alive = |id: solvane_rules::UnitId| self.fight.unit(id).alive();
+        Keepers {
+            mist: self.mechanisms.mist_keeper.is_some_and(alive),
+            prayer: self.mechanisms.abbot.is_some_and(alive),
+        }
+    }
+
+    /// The split sun and its surrounding aisle share one clock and one edge.
+    pub const PRAYER_RINGS: [&str; 2] = ["saint_veyn/sanctuary", "saint_veyn/aisle"];
+
+    pub(crate) fn prayer_radii() -> [f32; 2] {
+        [PRAYER.inner_cm as f32 / 100., PRAYER.outer_m]
+    }
+
+    pub fn install_prayer(&mut self, center: Pos) -> Result<(), String> {
+        let p = &*PRAYER;
+        let radii = Self::prayer_radii();
+        if !center.into_iter().all(f32::is_finite)
+            || radii[0] <= 0.
+            || radii[0] >= radii[1]
+            || p.height_m <= 0.
+            || p.warning_s <= 0.
+            || p.flare_s <= 0.
+            || p.warning_s + p.flare_s > 0.5 * p.cycle_s
+            || self.rules.boss(&p.keeper).is_err()
+        {
+            return Err("invalid sanctuary".into());
+        }
+        let site = "saint_veyn/reliquary";
+        let zones = Self::PRAYER_RINGS
+            .into_iter()
+            .enumerate()
+            .map(|(i, id)| {
+                let mut escape_at = center;
+                if i == 0 {
+                    escape_at[0] += 0.5 * (radii[0] + radii[1]);
+                }
+                HazardZone {
+                    id: id.into(),
+                    site: site.into(),
+                    room: 0,
+                    kind: HazardKind::FalseSanctuary {
+                        inner_cm: if i == 0 { 0 } else { p.inner_cm },
+                    },
+                    center,
+                    radius_m: radii[i],
+                    height_m: p.height_m,
+                    period_s: p.cycle_s,
+                    warn_frac: p.warning_s / p.cycle_s,
+                    active_frac: p.flare_s / p.cycle_s,
+                    damage_per_tick: p.damage_per_tick,
+                    escape_at,
+                }
+            })
+            .collect();
+        self.register_hazards(site.into(), center, radii[1] + p.height_m, zones, None)
+    }
+
+    /// The warning and release together occupy half a cycle. One player
+    /// can always cross to the other bed before any damage lands.
+    pub fn install_glasshouse(&mut self, beds: [Pos; 2]) -> Result<(), String> {
+        let p = &*MIST;
+        let span = super::flat(beds[0], beds[1]);
+        if !beds.into_iter().flatten().all(f32::is_finite)
+            || span <= p.radius_m
+            || p.height_m <= 0.0
+            || p.warning_s <= 0.0
+            || p.warning_s >= p.cycle_s * 0.5
+            || p.warning_margin_m < 0.0
+            || self.rules.boss(&p.keeper).is_err()
+        {
+            return Err("invalid glasshouse mist".into());
+        }
+        let site = "saint_veyn/glasshouse";
+        let warn_frac = p.warning_s / p.cycle_s;
+        let zones = Self::GLASSHOUSE_BEDS
+            .into_iter()
+            .enumerate()
+            .map(|(i, id)| HazardZone {
+                id: id.into(),
+                site: site.into(),
+                room: 0,
+                kind: HazardKind::BlightMist,
+                center: beds[i],
+                radius_m: p.radius_m,
+                height_m: p.height_m,
+                period_s: p.cycle_s,
+                warn_frac,
+                active_frac: 0.5 - warn_frac,
+                damage_per_tick: p.damage_per_tick,
+                escape_at: beds[1 - i],
+            })
+            .collect();
+        let center = std::array::from_fn(|i| (beds[0][i] + beds[1][i]) * 0.5);
+        self.register_hazards(
+            site.into(),
+            center,
+            span * 0.5 + p.radius_m + p.warning_margin_m,
+            zones,
+            None,
+        )
+    }
+
     /// The taper is the only interaction point. The distant ash circle never
     /// acts as a second handle, even while the player stands inside it.
     pub fn install_pyre(&mut self, id: &str, taper: Pos, center: Pos) -> Result<(), String> {
@@ -554,6 +860,10 @@ impl Host {
 
     pub fn pyre_warning(&self, id: &str) -> f32 {
         self.pyre(id).map_or(0.0, |p| p.warning_s)
+    }
+
+    pub(crate) fn ash_radius() -> f32 {
+        PYRE.radius_m
     }
 
     pub fn pyre_radius(&self, id: &str) -> f32 {
@@ -609,7 +919,10 @@ impl Host {
             .iter()
             .flat_map(|s| s.zones.iter())
             .find(|z| z.spec.id == id)
-            .map(|z| z.phase(now, self.tick, self.pyre_deadlines()).0)
+            .map(|z| {
+                z.phase(now, self.tick, self.pyre_deadlines(), self.keepers())
+                    .0
+            })
     }
 
     /// Total hazard zone evaluations performed across active sites (zero while
@@ -622,7 +935,9 @@ impl Host {
     /// bounding sphere, emits clear warning cues before flare, and damages
     /// players standing inside an active zone while sparing dry escape rims.
     pub(super) fn hazard_tick(&mut self, now: f32, dt: f32) {
-        if self.mirror || self.mechanisms.hazard_sites.is_empty() {
+        if self.mirror
+            || (self.mechanisms.hazard_sites.is_empty() && self.mechanisms.votives.is_none())
+        {
             return;
         }
         let live: Vec<(PlayerId, solvane_rules::UnitId, Pos)> = self
@@ -634,10 +949,13 @@ impl Host {
         if live.is_empty() {
             return;
         }
+        self.tend_votives(&live);
         let mut warnings: Vec<(PlayerId, String, String)> = Vec::new();
         let mut hits = Vec::new();
         let mut evaluated = 0u64;
 
+        let keepers = self.keepers();
+        let walls = &self.mechanisms.space.rooms;
         for site in &mut self.mechanisms.hazard_sites {
             let r2 = site.radius_m * site.radius_m;
             let active_site = live.iter().any(|(_, _, feet)| {
@@ -651,7 +969,14 @@ impl Host {
             }
             for zone in &mut site.zones {
                 evaluated += 1;
-                let (phase, cycle) = zone.phase(now, self.tick, &self.mechanisms.pyre_deadlines);
+                let (phase, cycle) =
+                    zone.phase(now, self.tick, &self.mechanisms.pyre_deadlines, keepers);
+                let reaches = |feet| {
+                    zone.spec.kind == HazardKind::ThermalFissure
+                        || walls
+                            .iter()
+                            .all(|room| room.contains_spread(zone.spec.center, feet))
+                };
                 match phase {
                     solvane_areas::dungeon::HazardPhase::Dormant => {
                         zone.damage_accum_s = HAZARD_DAMAGE_TICK_S;
@@ -660,11 +985,18 @@ impl Host {
                         zone.damage_accum_s = HAZARD_DAMAGE_TICK_S;
                         if zone.last_warn_cycle != Some(cycle) {
                             zone.last_warn_cycle = Some(cycle);
-                            let warn_r = zone.spec.radius_m + HAZARD_WARN_MARGIN_M;
+                            let warn_r = match zone.spec.kind {
+                                HazardKind::FalseSanctuary { .. } => PRAYER.outer_m + 1.,
+                                HazardKind::BlightMist => {
+                                    zone.spec.radius_m + MIST.warning_margin_m
+                                }
+                                _ => zone.spec.radius_m + HAZARD_WARN_MARGIN_M,
+                            };
                             for &(who, _, feet) in &live {
                                 let d = (feet[0] - zone.spec.center[0])
                                     .hypot(feet[2] - zone.spec.center[2]);
                                 if d <= warn_r
+                                    && reaches(feet)
                                     && (feet[1] - zone.spec.center[1]).abs()
                                         <= zone.spec.height_m + 3.0
                                 {
@@ -678,7 +1010,7 @@ impl Host {
                         if zone.damage_accum_s >= HAZARD_DAMAGE_TICK_S {
                             zone.damage_accum_s -= HAZARD_DAMAGE_TICK_S;
                             for &(_, unit, feet) in &live {
-                                if zone.spec.contains(feet) {
+                                if zone.spec.contains(feet) && reaches(feet) {
                                     hits.push((unit, zone.spec.damage_per_tick, zone.spec.kind));
                                 }
                             }
@@ -700,6 +1032,8 @@ impl Host {
                 let cause = match kind {
                     HazardKind::ThermalFissure => "thermal_fissure",
                     HazardKind::PyreAsh => "choking_ash",
+                    HazardKind::BlightMist => "blight_mist",
+                    HazardKind::FalseSanctuary { .. } => "false_sanctuary",
                 };
                 self.fight
                     .harm(unit, dmg, solvane_rules::fight::Cause::Status(cause.into()));
@@ -870,20 +1204,103 @@ impl Host {
         self.fight.set_space(self.mechanisms.space());
     }
 
+    // Tinctures and handles both require a clear path, including through bars
+    // that admit light but keep hands out.
+    fn fixture_clear(&self, feet: Pos, at: Pos) -> bool {
+        !self.mechanisms.closed.blocks(eye(feet), eye(at)) && self.mechanisms.space.sees(feet, at)
+    }
+
+    /// Shared reach check for a streamed leaf and a fixed fixture's handle.
+    fn reach_handle(
+        &self,
+        who: PlayerId,
+        handle: impl FnOnce(Pos) -> Pos,
+    ) -> Result<(Pos, Pos, f32), Refused> {
+        let p = self.players.get(&who).ok_or(Refused::UnknownPlayer)?;
+        if p.dead_since.is_some() || !self.fight.unit(p.unit).alive() {
+            return Err(Refused::Dead);
+        }
+        let at = handle(p.feet);
+        let d = interaction_distance(p.feet, at);
+        if d > super::LOOT_RANGE_M || !d.is_finite() {
+            return Err(Refused::TooFar);
+        }
+        Ok((p.feet, at, d))
+    }
+
+    /// The headless host has no streamed leaves. Only a Doors entry at this
+    /// centre can respond. Locks, bars and other fixtures still require interact.
+    pub(super) fn open_door(&mut self, who: PlayerId, at: Pos) {
+        if self.mirror {
+            return;
+        }
+        let Ok((from, _, _)) = self.reach_handle(who, |_| at) else {
+            return;
+        };
+        let until = self.tick + (3.0 * super::TICK_HZ) as u64;
+        // Bound signals to one per seat per tick and keep the first swing side.
+        if self.door_opener(at).is_none()
+            && !self
+                .door_signals()
+                .iter()
+                .any(|d| d.who == who && d.until == until)
+        {
+            self.mechanisms.doors.push(DoorSignal {
+                who,
+                at,
+                from,
+                until,
+            });
+        }
+    }
+
+    /// Original feet, even after the opener walks through. Allow centimetres
+    /// of rounding when streamed geometry is built on another machine.
+    pub fn door_opener(&self, at: Pos) -> Option<Pos> {
+        self.door_signals()
+            .iter()
+            .find(|d| {
+                d.until > self.tick
+                    && Vec3::from(d.at).distance_squared(Vec3::from(at)) <= 0.05 * 0.05
+            })
+            .map(|d| d.from)
+    }
+
+    pub(super) fn door_signals(&self) -> &[DoorSignal] {
+        &self.mechanisms.doors
+    }
+
+    pub(super) fn sync_doors(&mut self, incoming: &[DoorSignal]) {
+        let doors = &mut self.mechanisms.doors;
+        doors.retain(|d| d.until > self.tick);
+        if self.mirror {
+            // A guest may already have the pending tick's clicks in its snapshot.
+            for d in incoming {
+                if d.until > self.tick && !doors.contains(d) {
+                    doors.push(*d);
+                }
+            }
+        }
+    }
+
+    /// An already shared discovery remains readable at its stand for a late arrival.
+    pub(super) fn can_study(&self, who: PlayerId, id: &str) -> bool {
+        let Some(m) = self.mechanisms.by_id.get(id) else {
+            return false;
+        };
+        self.mechanism_open(id)
+            && matches!(m.action, Action::KeySource { .. })
+            && self
+                .reach_handle(who, |p| m.handle(p))
+                .is_ok_and(|(feet, at, _)| self.fixture_clear(feet, at))
+    }
+
     /// Physical reach, including line of sight to the handle and the correct side.
     fn reach_fixture(&self, who: PlayerId, m: &Mechanism) -> Result<f32, Refused> {
         if matches!(m.action, Action::Grate(_)) {
             return Err(Refused::CantNow);
         }
-        let p = self.players.get(&who).ok_or(Refused::UnknownPlayer)?;
-        if p.dead_since.is_some() || !self.fight.unit(p.unit).alive() {
-            return Err(Refused::Dead);
-        }
-        let at = m.handle(p.feet);
-        let d = interaction_distance(p.feet, at);
-        if d > super::LOOT_RANGE_M || !d.is_finite() {
-            return Err(Refused::TooFar);
-        }
+        let (feet, at, d) = self.reach_handle(who, |feet| m.handle(feet))?;
         let ready = match &m.action {
             Action::Sluice { .. } => self.sluice().can_pull(),
             Action::Pyre => self.pyre_remaining(&m.id) == 0.0,
@@ -895,9 +1312,8 @@ impl Host {
         if !ready || self.mechanism_open(&m.id) {
             return Err(Refused::NotReady);
         }
-        if matches!(&m.action, Action::Raise(l, _) if l.side(p.feet) <= 0.)
-            || self.mechanisms.closed.blocks(eye(p.feet), eye(at))
-            || !self.mechanisms.space.sees(p.feet, at)
+        if matches!(&m.action, Action::Raise(l, _) if l.side(feet) <= 0.)
+            || !self.fixture_clear(feet, at)
         {
             return Err(Refused::CantSee);
         }
@@ -1103,6 +1519,52 @@ mod tests {
     }
 
     #[test]
+    fn ordinary_door_clicks_expire_together_and_never_raise_the_bars() {
+        let mut h = host();
+        let from = [0., 0., -5.];
+        let at = [0.; 3];
+        let who = h.join("Ada", from, 0.);
+        h.install_mechanism(barred()).unwrap();
+        let mut net = Publisher::new();
+        let snap = net.snapshot(&h, 0.);
+        let mut g =
+            Host::from_snapshot(h.rules, OpenGround, "Keep", vec![], None, &snap, who).unwrap();
+        g.apply_intent(who, Intent::OpenDoor(at));
+        assert_eq!(g.door_opener(at), None);
+        for bad in [[0., 0., 0.1], [0., 2.1, -5.], [f32::NAN, 0., 0.]] {
+            h.apply_intent(who, Intent::OpenDoor(bad));
+            assert!(h.door_signals().is_empty());
+        }
+        h.apply_intent(who, Intent::OpenDoor(at));
+        assert!(!h.mechanism_open(BAR));
+        assert_eq!(h.door_opener(at), Some(from));
+        assert_eq!(h.door_opener([0.1, 0., 0.]), None);
+        h.put_player(who, [0., 0., 1.], 0.);
+        h.tick();
+        h.apply_intent(who, Intent::OpenDoor(at));
+        // A second snapshot must not swallow a click for a connected peer.
+        let late = net.snapshot(&h, 0.);
+        let late =
+            Host::from_snapshot(h.rules, OpenGround, "Keep", vec![], None, &late, who).unwrap();
+        assert_eq!(late.door_opener(at), Some(from));
+        let tick = net.tick(&h, &[], 0.);
+        g.apply_tick(&tick, who).unwrap();
+        assert_eq!(g.door_opener(at), Some(from));
+        assert!(!g.mechanism_open(BAR));
+        h.tick = (3. * super::super::TICK_HZ) as u64 - 1;
+        let tick = net.tick(&h, &[], 0.);
+        assert!(serde_json::to_value(&tick).unwrap().get("d").is_none());
+        g.apply_tick(&tick, who).unwrap();
+        assert_eq!(g.door_opener(at), Some(from));
+        h.tick();
+        g.apply_tick(&net.tick(&h, &[], 0.), who).unwrap();
+        assert!(h.door_signals().is_empty() && g.door_signals().is_empty());
+        h.fight.lay_dead(h.players[&who].unit);
+        h.apply_intent(who, Intent::OpenDoor(at));
+        assert_eq!(h.door_opener(at), None);
+    }
+
+    #[test]
     fn bars_admit_sight_but_reject_reach_and_open_only_from_inside() {
         let mut h = host();
         let a = [0., 0., -1.];
@@ -1284,6 +1746,236 @@ mod tests {
         h.apply_intent(a, Intent::Interact("box".into()));
         assert!(h.mechanism_open("box"));
         assert!(carried_key(&h.players[&a].inventory, "prism").is_some());
+    }
+
+    #[test]
+    fn votives_cleanse_only_the_matrons_plague_in_reach_on_the_host() {
+        let mut h = host();
+        let stands = [[0.; 3], [6., 0., 0.]];
+        h.install_votives(stands).unwrap();
+        assert!(h.install_votives(stands).is_err());
+        h.install_built_cover(BuiltCover::new(vec![panel(0., 1.5, 1.)], 0.));
+        let v = &*VOTIVE;
+        let [matron, left, right] = [&v.matron, &v.attendants[0], &v.attendants[1]]
+            .map(|id| h.spawn_mob(id, 31, [0., 0., 75.], 0., 0, 0).unwrap());
+        let lit = HazardPhase::Active(1.);
+        let dark = HazardPhase::Dormant;
+        assert_eq!(h.votive_phases(), [lit, dark]);
+
+        let plague = h
+            .rules
+            .boss(&v.matron)
+            .unwrap()
+            .abilities
+            .iter()
+            .flat_map(|ab| &ab.effects.statuses)
+            .find(|s| s.id == PLAGUE)
+            .unwrap()
+            .clone();
+        let afflicted = |h: &Host, unit| h.fight.status_remaining(unit, PLAGUE).is_some();
+        let solo = h.join("Ash", [0., 0., 2.], 0.);
+        let a = h.players[&solo].unit;
+        h.fight.give_status(a, &plague);
+        h.tick();
+        assert!(afflicted(&h, a), "tincture crossed a wall");
+        h.put_player(solo, [v.radius_m + 0.01, 0., 0.], 0.);
+        h.tick();
+        assert!(afflicted(&h, a), "tincture escaped the lit pool");
+        h.put_player(solo, [v.radius_m, 0., 0.], 0.);
+        let mut other = plague.clone();
+        other.id = "unrelated_disease".into();
+        h.fight.give_status(a, &other);
+        h.tick = ((v.lit_s - v.warning_s) * super::super::TICK_HZ) as u64 - 1;
+        h.tick();
+        assert_eq!(h.votive_phases(), [HazardPhase::Warning(0.), dark]);
+        assert!(!afflicted(&h, a), "flickering lamp must still work");
+        assert!(
+            h.fight.end_tagged(a, &[&other.id]),
+            "another disease was cured"
+        );
+
+        let friend = h.join("Rowan", stands[1], 0.);
+        let b = h.players[&friend].unit;
+        h.fight.give_status(b, &plague);
+        h.fight.give_status(b, &plague);
+        h.tick();
+        assert!(afflicted(&h, b), "the dark lamp cured a guest");
+        let mut net = Publisher::new();
+        let snap = net.snapshot(&h, 0.);
+        let mut guest =
+            Host::from_snapshot(h.rules, OpenGround, "Keep", vec![], None, &snap, friend).unwrap();
+        guest.install_votives(stands).unwrap();
+        assert_eq!(guest.votive_phases(), h.votive_phases());
+        guest.put_player(friend, stands[0], 0.);
+        guest.hazard_tick(guest.time_s(), 0.05);
+        assert!(afflicted(&guest, b), "mirror invented a cure");
+        h.tick = (v.lit_s * super::super::TICK_HZ) as u64 - 1;
+        h.tick();
+        assert_eq!(h.votive_phases(), [dark, lit]);
+        assert!(!afflicted(&h, b));
+        guest.apply_tick(&net.tick(&h, &[], 0.), friend).unwrap();
+        assert!(!afflicted(&guest, b));
+        assert_eq!(guest.votive_phases(), h.votive_phases());
+
+        for actor in [left, right, matron] {
+            h.fight.lay_dead(actor);
+            assert_eq!(h.votive_phases(), [lit; 2]);
+            guest.apply_tick(&net.tick(&h, &[], 0.), friend).unwrap();
+            assert_eq!(guest.votive_phases(), [lit; 2]);
+            h.fight.revive(actor, 1.);
+            assert_eq!(h.votive_phases(), [dark, lit]);
+        }
+    }
+
+    #[test]
+    fn prayer_marks_the_dangerous_half_and_spares_the_approach() {
+        let mut h = host();
+        h.install_prayer([0.; 3]).unwrap();
+        assert!(h.install_prayer([0.; 3]).is_err());
+        let [sun, aisle] = Host::PRAYER_RINGS;
+        let [inner, outer] = Host::prayer_radii();
+        let phases = |h: &Host| Host::PRAYER_RINGS.map(|id| h.hazard_phase(id).unwrap());
+        let quiet = HazardPhase::Dormant;
+        let keeper = h
+            .spawn_mob(&PRAYER.keeper, 34, [0., 0., 75.], 0., 0, 0)
+            .unwrap();
+        let a = h.join("Ash", [inner, 0., 0.], 0.);
+        let b = h.join("Rowan", [inner + 0.02, 0., 0.], 0.);
+        let c = h.join("Ivy", [0., 0., -outer - 0.5], 0.);
+        let hp = |h: &Host| [a, b, c].map(|id| h.fight.unit(h.players[&id].unit).hp());
+        let before = hp(&h);
+        let half = PRAYER.cycle_s * 0.5;
+        let release = half - PRAYER.flare_s;
+        let tick_at = |s: f32| (s * super::super::TICK_HZ) as u64;
+        h.tick = tick_at(release - PRAYER.warning_s) - 1;
+        h.tick();
+        assert_eq!(phases(&h), [HazardPhase::Warning(0.), quiet]);
+        let warning = |h: &mut Host, id: &str| {
+            let e = h.take_events().into_iter().find(|e| matches!(
+                &e.event, Event::HazardWarning { who, hazard_id, .. } if *who == a && hazard_id == id
+            )).unwrap();
+            crate::view::log_line(h, a, &e.event).unwrap().0
+        };
+        assert!(warning(&mut h, sun).contains("out to the aisle"));
+        assert_eq!(hp(&h), before);
+        let mut net = Publisher::new();
+        let snap = net.snapshot(&h, 0.);
+        let mut visitor =
+            Host::from_snapshot(h.rules, OpenGround, "Keep", vec![], None, &snap, b).unwrap();
+        visitor.install_prayer([0.; 3]).unwrap();
+        assert_eq!(phases(&visitor), phases(&h));
+
+        h.tick = tick_at(release) - 1;
+        h.tick();
+        let first = hp(&h);
+        assert!(first[0] < before[0]);
+        assert_eq!(first[1..], before[1..]);
+        h.tick = tick_at(half + release - PRAYER.warning_s) - 1;
+        h.tick();
+        assert_eq!(phases(&h), [quiet, HazardPhase::Warning(0.)]);
+        assert!(warning(&mut h, aisle).contains("inside the sun"));
+        h.tick = tick_at(half + release) - 1;
+        h.tick();
+        let second = hp(&h);
+        assert!(second[0] >= first[0] && second[1] < first[1]);
+        assert_eq!(second[2], before[2]);
+        visitor.apply_tick(&net.tick(&h, &[], 0.), b).unwrap();
+        assert_eq!(phases(&visitor), phases(&h));
+        h.fight.lay_dead(keeper);
+        assert_eq!(phases(&h), [quiet; 2]);
+        visitor.apply_tick(&net.tick(&h, &[], 0.), b).unwrap();
+        assert_eq!(phases(&visitor), [quiet; 2]);
+        h.fight.revive(keeper, 1.);
+        assert!(matches!(phases(&h)[1], HazardPhase::Active(_)));
+
+        // The artwork must read the gameplay radius and time, including on guests.
+        let art = include_str!("dungeon/veyn/prayer.rs");
+        assert!(art.contains("Host::prayer_radii()") && art.contains("host.hazard_phase(id)"));
+        assert!(!art.contains("phase_at(") && !art.contains("veyn_prayer.json"));
+    }
+
+    #[test]
+    fn glasshouse_mist_alternates_and_stops_for_every_seat() {
+        let beds = [[-2.3, 0., 0.], [3.3, 0., 0.]];
+        let [west, east] = Host::GLASSHOUSE_BEDS;
+        let mut h = host();
+        h.install_glasshouse(beds).unwrap();
+        assert_eq!(h.hazard_phase(west), Some(HazardPhase::Dormant));
+        assert!(h.install_glasshouse(beds).is_err());
+        let mut copy = h.mechanisms.hazard_sites[0].zones[0].spec.clone();
+        copy.id = "orphan".into();
+        assert!(h
+            .install_hazard_site("other", beds[0], 10., vec![copy])
+            .is_err());
+
+        // Outside aggro range so only a bed can hurt a player. On a mirror
+        // the boss is reconstructed before the beds, unlike on this host.
+        let keeper = h
+            .spawn_mob(&MIST.keeper, 28, [0., 0., 75.], 0., 0, 0)
+            .unwrap();
+        h.install_built_cover(BuiltCover::new(vec![panel(-2.3, 1.5, 1.0)], 0.));
+        let a = h.join("Ash", [0., 0., -40.], 0.);
+        h.tick();
+        assert_eq!(h.hazard_ticks_processed(), 0);
+        h.put_player(a, beds[0], 0.);
+        h.tick();
+        assert!(matches!(
+            h.hazard_phase(west),
+            Some(HazardPhase::Warning(_))
+        ));
+        assert_eq!(h.hazard_phase(east), Some(HazardPhase::Dormant));
+        let events = h.take_events();
+        let warning = events
+            .iter()
+            .find(|e| {
+                matches!(&e.event,
+                    Event::HazardWarning { who, hazard_id, .. } if *who == a && hazard_id == west
+                )
+            })
+            .unwrap();
+        assert!(crate::view::log_line(&h, a, &warning.event)
+            .unwrap()
+            .0
+            .contains("blooms"));
+
+        let b = h.join("Rowan", beds[1], 0.);
+        let behind = h.join("Sheltered", [-2.3, 0., 2.], 0.);
+        let mut net = Publisher::new();
+        let snap = net.snapshot(&h, 0.);
+        let mut guest =
+            Host::from_snapshot(h.rules, OpenGround, "Keep", vec![], None, &snap, b).unwrap();
+        guest.install_glasshouse(beds).unwrap();
+        assert_eq!(guest.hazard_phase(west), h.hazard_phase(west));
+        let hp = |h: &Host, who| h.fight.unit(h.players[&who].unit).hp();
+        let sheltered = hp(&h, behind);
+        let (dry_a, dry_b) = (hp(&h, a), hp(&h, b));
+        h.tick = (MIST.warning_s * super::super::TICK_HZ) as u64 - 2;
+        h.tick();
+        assert_eq!(hp(&h, a), dry_a);
+        h.tick();
+        assert!(matches!(h.hazard_phase(west), Some(HazardPhase::Active(_))));
+        assert!(hp(&h, a) < dry_a);
+        assert_eq!(hp(&h, behind), sheltered, "mist crossed the herb store wall");
+        assert_eq!(hp(&h, b), dry_b);
+        guest.apply_tick(&net.tick(&h, &[], 0.), b).unwrap();
+        assert_eq!(guest.hazard_phase(west), h.hazard_phase(west));
+        let wet_a = hp(&h, a);
+        h.tick += (MIST.cycle_s * 0.5 * super::super::TICK_HZ) as u64 - 1;
+        h.tick();
+        assert_eq!(h.hazard_phase(west), Some(HazardPhase::Dormant));
+        assert!(hp(&h, a) >= wet_a);
+        assert!(hp(&h, b) < dry_b);
+
+        h.fight
+            .harm(keeper, f32::MAX, solvane_rules::fight::Cause::Swing);
+        let wet_b = hp(&h, b);
+        h.tick();
+        guest.apply_tick(&net.tick(&h, &[], 0.), b).unwrap();
+        for id in Host::GLASSHOUSE_BEDS {
+            assert_eq!(h.hazard_phase(id), Some(HazardPhase::Dormant));
+            assert_eq!(guest.hazard_phase(id), h.hazard_phase(id));
+        }
+        assert!(hp(&h, b) >= wet_b);
     }
 
     const PYRE_ID: &str = "abbey/pyre";
@@ -1558,7 +2250,10 @@ mod tests {
         assert!(!host().mechanism_open("vault"));
         let src = include_str!("host.rs");
         assert!(src.contains("Intent::Interact(id) => self.interact(who, &id)"));
-        assert!(include_str!("main.rs").contains("Intent::Interact(id)"));
+        let controls = include_str!("main.rs");
+        assert!(controls.contains("Intent::Interact(id.into())"));
+        assert!(controls.contains("s.clicked(entity)") && controls.contains("hinges.request("));
+        assert!(include_str!("doors.rs").contains("Intent::OpenDoor("));
         for sibling in [
             src,
             include_str!("host_net.rs"),

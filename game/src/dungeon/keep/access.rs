@@ -194,7 +194,7 @@ pub(super) fn install(host: &mut Host, origin: Vec3) -> Result<(), String> {
 }
 
 pub(super) use crate::dungeon::fittings::Joinery;
-use crate::dungeon::fittings::Part;
+use crate::dungeon::fittings::{Motion, Part};
 impl Joinery {
     pub(super) fn prepare(origin: Vec3) -> EngineResult<Self> {
         let mut parts = vec![];
@@ -240,7 +240,7 @@ impl Joinery {
                 parts.push(Part {
                     id: p.id,
                     mesh: lever.clone(),
-                    poses: [mount.with_pitch_deg(45.), mount.with_pitch_deg(135.)],
+                    motion: Motion::Slide([mount.with_pitch_deg(45.), mount.with_pitch_deg(135.)]),
                     half: None,
                 });
                 stone::bars(p.width)?.prepare()
@@ -250,7 +250,7 @@ impl Joinery {
             parts.push(Part {
                 id: p.id,
                 mesh,
-                poses,
+                motion: Motion::Slide(poses),
                 half: Some(Vec3::new(
                     p.width * 0.5,
                     p.height * 0.5,
@@ -271,7 +271,7 @@ impl Joinery {
         parts.push(Part {
             id: vault::DOOR.id,
             mesh: ossuary::door()?,
-            poses: vault::DOOR.poses(origin + vault::AT),
+            motion: Motion::Slide(vault::DOOR.poses(origin + vault::AT)),
             half: Some(Vec3::new(
                 vault::DOOR.width * 0.5,
                 vault::DOOR.height * 0.5,
@@ -289,13 +289,13 @@ impl Joinery {
             parts.push(Part {
                 id,
                 mesh: base.clone(),
-                poses: [pose(point).with_yaw_deg(180.); 2],
+                motion: Motion::Slide([pose(point).with_yaw_deg(180.); 2]),
                 half: None,
             });
             parts.push(Part {
                 id,
                 mesh: lid.clone(),
-                poses: [hinge, hinge.with_pitch_deg(-100.)],
+                motion: Motion::Slide([hinge, hinge.with_pitch_deg(-100.)]),
                 half: None,
             });
         }
@@ -317,10 +317,10 @@ impl Joinery {
         parts.push(Part {
             id: SEAL,
             mesh: medallion.prepare(),
-            poses: [
+            motion: Motion::Slide([
                 pose(seal + Vec3::Y * 0.86).with_yaw_deg(-55.),
                 pose(seal + Vec3::Y * 0.21).with_scale(0.01),
-            ],
+            ]),
             half: None,
         });
         Ok(Self(parts))

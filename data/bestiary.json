@@ -1436,6 +1436,24 @@
       ]
     },
     {
+      "id": "veyn_wick_keeper",
+      "name": "Infirmary wick-keeper",
+      "family": "purifier",
+      "levels": [26, 28],
+      "rank": "minion",
+      "where": ["blighted_abbey_of_saint_veyn"],
+      "faction": "order_of_the_weeping_censer"
+    },
+    {
+      "id": "veyn_candle_snuffer",
+      "name": "Infirmary candle-snuffer",
+      "family": "humanoid",
+      "levels": [26, 28],
+      "rank": "minion",
+      "where": ["blighted_abbey_of_saint_veyn"],
+      "faction": "order_of_the_weeping_censer"
+    },
+    {
       "id": "plague_doctor_acolyte",
       "name": "Weeping Censer acolyte",
       "family": "purifier",
@@ -3610,9 +3628,9 @@
           "level": 1,
           "cast": 1.5,
           "cooldown": 18,
-          "aoe": {
-            "radius": 8
-          },
+          "dodgeable": true,
+          "spell": true,
+          "aoe": { "caster_pulse": true, "radius": 8 },
           "effects": {
             "statuses": [
               {
@@ -3668,14 +3686,14 @@
           "level": 1,
           "cast": 2.0,
           "cooldown": 20,
-          "aoe": {
-            "radius": 8
-          },
+          "dodgeable": true,
+          "spell": true,
+          "aoe": { "caster_pulse": true, "radius": 8 },
           "effects": {
             "statuses": [
               {
                 "id": "matron_plague",
-                "duration": 18,
+                "duration": 24,
                 "tags": [
                   "dot",
                   "disease",
@@ -3703,7 +3721,7 @@
         }
       ],
       "unsupported": [
-        "Frantic acolytes guard her."
+        "The one-on-one simulator omits the wick-keeper, candle-snuffer and nave tinctures."
       ],
       "note": "A disease-cleanse check: the plague stacks twice (03 §3.4).",
       "region": "veridia",

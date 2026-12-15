@@ -103,28 +103,52 @@ fn veyn_survey() {
     let mut cut = 0_f32;
     let mut fill = 0_f32;
     let level = height(abbey.at);
-    // Outer walls 34 x 34 m. Leave the 4 m road and both shoulders
-    // clear through the first arch. The furthest corner is 38.01 m out.
-    for u in -17i32..=17 {
-        for v in 0..=34 {
-            let p = loc([u as f32, v as f32]);
-            assert!(
-                distance(p) <= radius && !wet(p),
-                "outside dry ground at {p:?}"
-            );
-            if let Some(r) = land.road_at(p[0], p[1]) {
-                if r.distance <= r.width_m * 0.5 + 1. {
-                    assert!(
-                        land.roads[r.road].id == road.id && u.abs() <= 3 && v <= 3,
-                        "road collision {p:?}"
-                    );
-                }
+    // Check the final continent, after all water, road and habitat edits.
+    // Every tread and the two underground rooms must clear the terrain.
+    for u in -15..=15 {
+        for half in 128..=234 {
+            let v = half as f32 * 0.5;
+            let p = loc([u as f32, v]);
+            if let Some(deck) = site.crypt_floor(p[0], p[1]) {
+                let ground = height(p);
+                assert!(
+                    distance(p) <= radius && !wet(p),
+                    "wet or outside site {u} {v}"
+                );
+                assert!(
+                    ground <= deck + 0.05,
+                    "ground {ground} above tread {deck} at {u} {v}"
+                );
             }
-            let h = height(p);
-            lo = lo.min(h);
-            hi = hi.max(h);
-            cut += (h - level).max(0.);
-            fill += (level - h).max(0.);
+        }
+    }
+    // Only the road through the gate may cross either court.
+    for [l, r, a, b] in solvane_areas::continent::veyn::Cloister::COURTS
+        .into_iter()
+        .chain(solvane_areas::continent::veyn::Cloister::DRAIN_LANE)
+    {
+        for u in l as i32..=r as i32 {
+            for v in a as i32..=b as i32 {
+                let p = loc([u as f32, v as f32]);
+                assert!(
+                    distance(p) <= radius && !wet(p),
+                    "outside dry ground at {p:?}"
+                );
+                if let Some(r) = land.road_at(p[0], p[1]) {
+                    if r.distance <= r.width_m * 0.5 + 1. {
+                        assert!(
+                            land.roads[r.road].id == road.id && u.abs() <= 3 && v <= 3,
+                            "road collision {p:?}"
+                        );
+                    }
+                }
+                let h = height(p);
+                assert!((h - level).abs() < 0.06, "raised paving {u} {v} {h}");
+                lo = lo.min(h);
+                hi = hi.max(h);
+                cut += (h - level).max(0.);
+                fill += (level - h).max(0.);
+            }
         }
     }
     println!(
@@ -141,6 +165,21 @@ fn veyn_survey() {
         ("gate", &[[0., -20.], entry][..]),
         ("yard", &[entry, glass][..]),
         ("arcade", &[entry, [14., 3.], [14., 31.], glass][..]),
+        (
+            "dispensary",
+            &[glass, [0.5, 50.], [-8., 50.], [-8., 31.], glass][..],
+        ),
+        (
+            "nave",
+            &[
+                [14., 31.],
+                [14., 37.],
+                [13., 57.],
+                [13., 37.],
+                [8.2, 37.],
+                [8.2, 31.],
+            ][..],
+        ),
         ("return", &[glass, [-7., 31.], [-7., 3.], entry][..]),
     ] {
         let points: Vec<_> = path.iter().copied().map(loc).collect();

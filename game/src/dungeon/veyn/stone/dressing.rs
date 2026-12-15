@@ -2,7 +2,13 @@
 use super::*;
 use crate::title::{lathe, Facing};
 
-fn ring(mesh: &mut Mesh, center: Vec3, r: f32, size: f32, color: Color) -> EngineResult<()> {
+pub(super) fn ring(
+    mesh: &mut Mesh,
+    center: Vec3,
+    r: f32,
+    size: f32,
+    color: Color,
+) -> EngineResult<()> {
     let edge = |i: i32| {
         let (s, c) = (std::f32::consts::TAU * i as f32 / 16.).sin_cos();
         center + Vec3::new(s, c, 0.) * r
@@ -37,51 +43,73 @@ impl Builder {
         Ok(())
     }
 
-    pub(super) fn pendants(&mut self, u: f32, top: f32) -> EngineResult<Mesh> {
+    pub(super) fn pendants(&mut self, u: f32, top: f32, bays: [f32; 3]) -> EngineResult<Mesh> {
         let mut mesh = Mesh::new();
-        for v in [10.5, 17., 23.5] {
-            let at = Vec3::new(u, 3.8, v);
-            let black = rgb(65, 49, 41);
-            beam(&mut mesh, at, Vec3::new(u, top + 0.07, v), 0.033, black)?;
-            for h in [-0.23, 0.23] {
-                drum(&mut mesh, at + Vec3::Y * h, 0.26, 0.06, black)?;
-            }
-            for s in [-1., 1.] {
-                for t in [-1., 1.] {
-                    mesh.add_box(
-                        at + Vec3::new(s * 0.15, 0., t * 0.15),
-                        [0.032, 0.45, 0.032],
-                        black,
-                    )?;
-                }
-            }
-            // Leave air between the flame and its cage, especially from below.
-            let brass = rgb(153, 117, 67);
-            drum(&mut mesh, at - Vec3::Y * 0.175, 0.11, 0.065, brass)?;
-            drum(&mut mesh, at + Vec3::Y * 0.285, 0.14, 0.06, brass)?;
-            let mut globe = lathe(
-                &[
-                    (0.042, -0.15),
-                    (0.089, -0.064),
-                    (0.065, 0.042),
-                    (0.008, 0.148),
-                ],
-                8,
-                rgb(246, 191, 110),
-                Facing::Out,
-                &|_, _| true,
+        for v in bays {
+            self.pendant(
+                &mut mesh,
+                Vec3::new(u, 3.8, v),
+                top,
+                rgb(255, 223, 177),
+                4.7,
             )?;
-            globe.set_surface_material(SurfaceMaterial {
-                emission: 1.15,
-                ..SurfaceMaterial::GLOWING
-            });
-            mesh.append_translated(&globe, at)?;
-            self.out.lamps.push(
-                Lamp::point(self.site.point(u, 3.57, v), rgb(255, 223, 177), 3.25, 4.7)
-                    .flicker(0.035),
-            );
         }
         Ok(mesh)
+    }
+
+    pub(super) fn pendant(
+        &mut self,
+        mesh: &mut Mesh,
+        at: Vec3,
+        top: f32,
+        tint: Color,
+        range: f32,
+    ) -> EngineResult<()> {
+        let u = at.x;
+        let v = at.z;
+        let black = rgb(65, 49, 41);
+        beam(mesh, at, Vec3::new(u, top + 0.07, v), 0.033, black)?;
+        for h in [-0.23, 0.23] {
+            drum(mesh, at + Vec3::Y * h, 0.26, 0.06, black)?;
+        }
+        for s in [-1., 1.] {
+            for t in [-1., 1.] {
+                mesh.add_box(
+                    at + Vec3::new(s * 0.15, 0., t * 0.15),
+                    [0.032, 0.45, 0.032],
+                    black,
+                )?;
+            }
+        }
+        // Leave air between the flame and its cage, especially from below.
+        let brass = rgb(153, 117, 67);
+        drum(mesh, at - Vec3::Y * 0.175, 0.11, 0.065, brass)?;
+        drum(mesh, at + Vec3::Y * 0.285, 0.14, 0.06, brass)?;
+        let mut globe = lathe(
+            &[
+                (0.042, -0.15),
+                (0.089, -0.064),
+                (0.065, 0.042),
+                (0.008, 0.148),
+            ],
+            8,
+            tint,
+            Facing::Out,
+            &|_, _| true,
+        )?;
+        globe.set_surface_material(SurfaceMaterial {
+            emission: 1.15,
+            ..SurfaceMaterial::GLOWING
+        });
+        mesh.append_translated(&globe, at)?;
+        self.out.lamps.push(
+            Lamp::point(self.site.point(u, at.y - 0.23, v), tint, 3.25, range)
+                // The moving fire is a fill, as in the original cloister.
+                // A shadow cube per pendant multiplies the outdoor draw work.
+                .shadows(false)
+                .flicker(0.035),
+        );
+        Ok(())
     }
 
     // The ribbons have a rolled fold, two unequal tails and a pale selvedge.
@@ -133,14 +161,16 @@ impl Builder {
     pub(super) fn rear(&mut self) -> EngineResult<()> {
         // The small choir is on the arcade side so the garden wall never
         // masks it from A. Only the upper tracery opens to the sky.
-        self.wall([-10.5, 0., 34.], [13., 5.8, 0.82], 0.)?;
-        self.wall([0.5, 0., 35.48], [9., 4.7, 0.7], 0.)?;
-        for u in [-4., 5.] {
-            self.wall([u, 0., 34.47], [2.5, 5., 0.58], 90.)?;
+        self.herb_store()?;
+        let [u, v] = super::super::NAVE_GATE;
+        let half = super::super::GLASS_WIDTH / 2.;
+        for (l, r) in [(11.4, u - half), (u + half, 21.)] {
+            self.wall([(l + r) * 0.5, 0., v], [r - l, 17., 0.82], 0.)?;
         }
-        self.wall([14.2, 0., 34.], [5.6, 6.65, 0.82], 0.)?;
+        self.wall([u, HEIGHT, v], [half * 2., 17. - HEIGHT, 0.82], 0.)?;
+        self.wall([8.2, 14., 33.75], [6.4, 3., 0.9], 0.)?;
         self.arch([8.2, 0., 33.75], [6.4, 14., 0.9], 0., [5.2, 7.45, 5.48])?;
-        self.wall([8.2, 0., 35.56], [6.4, 6.65, 0.7], 0.)?;
+        // The entire lower screen now travels up on its inside bolt.
         for s in [-1., 1.] {
             let u = 8.2 + s * 2.9;
             self.wall([u, 0., 34.82], [1.68, 6.65, 0.6], 90.)?;
@@ -181,201 +211,36 @@ impl Builder {
             rgb(186, 163, 137),
         )?;
         let iron = rgb(71, 53, 43);
-        // Individual bars, not a sight-blocking slab. Gaps admit rays and
-        // are narrower than a capsule. The upper stone is well above a jump.
         for i in -10_i32..=10 {
             let u = 8.2 + i as f32 * 0.25;
-            let w = if i % 5 == 0 { 0.095 } else { 0.048 };
-            let p = Vec3::new(u, 2.8, 33.44);
-            self.bronze.add_box(p, [w, 5.6, w], iron)?;
-            self.out
-                .solids
-                .push((self.site.place(u, p.y, p.z, 0.), Vec3::new(w, 5.6, w) * 0.5));
-            for h in [0.67, 4.02, 5.45] {
-                self.bronze
-                    .add_box([u, h, p.z], [0.112, 0.16, 0.111], rgb(154, 108, 62))?;
-            }
-            if i % 5 == 0 {
-                for s in [-1., 1.] {
-                    beam(
-                        &mut self.bronze,
-                        Vec3::new(u, 4., p.z),
-                        Vec3::new(u + s * 0.625, 5.16, p.z),
-                        0.058,
-                        iron,
-                    )?;
-                }
-            }
-        }
-        for h in [0.67, 4.02, 5.45] {
             self.bronze
-                .add_box([8.2, h, 33.43], [5.38, 0.094, 0.095], iron)?;
+                .add_box([u, 4.46, 33.55], [0.049, 2.32, 0.071], iron)?;
         }
-        let flame = lathe(
-            &[(0.007, 0.012), (0.026, 0.041), (0.003, 0.105)],
-            6,
-            rgb(242, 165, 68),
-            Facing::Out,
-            &|_, _| true,
-        )?;
-        for row in 0..3 {
-            let z = 34. + row as f32 * 0.44;
-            let y = 0.93 + row as f32 * 0.43;
-            self.trim
-                .add_box([8.2, y * 0.5, z], [5.4, y, 0.435], rgb(97, 74, 58))?;
-            // Gather offerings in small banks. Leave dark space between
-            // them and at the far left where the pyre overlaps the choir.
-            for side in [-1., 1.] {
-                for i in 0..6 {
-                    let k = (i * 7 + row * 5 + if side > 0. { 3 } else { 0 }) % 11;
-                    let x = 8.03 + side * (0.5 + 0.318 * i as f32 + 0.012 * k as f32);
-                    let p = Vec3::new(x, y, z + 0.017 * (k as f32 - 5.));
-                    let h = 0.11 + 0.026 * k as f32;
-                    drum(
-                        &mut self.bronze,
-                        p + Vec3::Y * 0.018,
-                        0.087,
-                        0.036,
-                        rgb(143, 104, 57),
-                    )?;
-                    drum(
-                        &mut self.trim,
-                        p + Vec3::Y * (0.036 + h * 0.5),
-                        0.049,
-                        h,
-                        rgb(223, 199, 157),
-                    )?;
-                    let wick = p + Vec3::Y * (h + 0.036);
-                    drum(
-                        &mut self.trim,
-                        wick + Vec3::Y * 0.01,
-                        0.006,
-                        0.026,
-                        rgb(55, 39, 26),
-                    )?;
-                    if k > 1 {
-                        self.lights.append_translated(&flame, wick)?;
-                    }
-                }
-            }
-        }
-        for u in [6.8, 9.6] {
-            self.out.lamps.push(
-                Lamp::point(
-                    self.site.point(u, 2.1, 34.2),
-                    rgb(255, 196, 128),
-                    2.15,
-                    2.85,
-                )
-                .flicker(0.07),
-            );
+        for y in [HEIGHT + 0.06, 5.55] {
+            self.bronze
+                .add_box([8.2, y, 33.55], [5.3, 0.12, 0.16], rgb(156, 109, 66))?;
         }
         Ok(())
     }
 
-    pub(super) fn greenhouse(&mut self) -> EngineResult<()> {
-        let copper = rgb(156, 104, 63);
-        let green = rgb(70, 119, 109);
-        let mut panes = Mesh::new();
-        // One translucent surface, broken towards the peak. Cut each last
-        // light against the sloping roof instead of filling the gable.
-        let top = |x: f32| 9.56 - (x - 0.5).abs() * 1.04;
-        let pt = |x, h| Vec3::new(x, h, 33.18);
-        for col in 0..=12 {
-            let x = -4. + col as f32 * 0.75;
-            beam(
-                &mut self.bronze,
-                pt(x, 0.),
-                pt(x, top(x)),
-                if col % 3 == 0 { 0.12 } else { 0.064 },
-                copper,
-            )?;
-            if col == 12 {
-                break;
-            }
-            let end = x + 0.75;
-            for row in 0..9 {
-                let y = 0.56 + row as f32;
-                if y >= top(x).max(top(end)) {
-                    break;
-                }
-                let (a, b) = if x < 0.5 {
-                    ((0.5_f32 - (9.56 - y) / 1.04).max(x), end)
-                } else {
-                    (x, (0.5_f32 + (9.56 - y) / 1.04).min(end))
-                };
-                if b - a < 0.01 {
-                    continue;
-                }
-                beam(&mut self.bronze, pt(a, y), pt(b, y), 0.059, green)?;
-                let k = (col * 5 + row * 7) % 11;
-                if row >= 4 && k < 2 {
-                    continue;
-                }
-                let y1: f32 = y + 1.;
-                let p = [
-                    pt(a, y),
-                    pt(b, y),
-                    pt(b, y1.min(top(b))),
-                    pt(a, y1.min(top(a))),
-                ];
-                // Only three corners remain where the rafter meets a rail.
-                let mut ids = Vec::with_capacity(4);
-                for i in [3, 2, 1, 0] {
-                    if i >= 2 && (p[i] - p[3 - i]).length() < 0.001 {
-                        continue;
-                    }
-                    let id = panes.add_point(p[i])?;
-                    panes.set_point_normal(id, -Vec3::Z)?;
-                    panes.set_point_color(
-                        id,
-                        rgb(110, 166, 153).with_alpha(0.27 + k as f32 * 0.027),
-                    )?;
-                    ids.push(id);
-                }
-                panes.add_face(&ids)?;
-                if k == 3 || k == 7 {
-                    let sh = Vec3::Z * 0.026;
-                    beam(&mut self.bronze, p[0] - sh, p[2] - sh, 0.026, green)?;
-                }
-            }
-        }
-        panes.set_surface_material(SurfaceMaterial {
-            roughness: 0.19,
-            metallic: 0.28,
-            ..Default::default()
-        });
-        self.out
-            .pieces
-            .push((panes.prepare(), self.site.place(0., 0., 0., 0.)));
-        self.out.solids.push((
-            self.site.place(0.5, 2.4, 33.18, 0.),
-            Vec3::new(4.5, 2.4, 0.06),
-        ));
-        self.wall([0.5, 0., 33.18], [9., 0.54, 0.32], 0.)?;
+    pub(super) fn apothecary_shelves(
+        &mut self,
+        mid: f32,
+        front: f32,
+        half: f32,
+    ) -> EngineResult<()> {
         for s in [-1., 1.] {
-            let [eave, peak] = gable(s);
-            let depth = Vec3::Z * 2.35;
-            for step in 0..=3 {
-                let z = depth * step as f32 / 3.;
-                beam(&mut self.bronze, eave + z, peak + z, 0.16, copper)?;
-            }
-            quad(
-                &mut self.trim,
-                &Mat4::IDENTITY,
-                [eave, peak, peak + depth, eave + depth],
-                Vec3::new(s, 1., 0.),
-                green,
-            )?;
-            for i in 0..=8 {
-                let p = eave.lerp(peak, i as f32 / 8.);
-                beam(&mut self.bronze, p, p + depth, 0.07, copper)?;
-            }
-            let center = 0.5 + 2.67 * s;
+            // Centre each shelf in a side light. The clay pots leave the entrance clear.
+            let center = mid + (half - 1.5) * s;
+            let shelf = front + 0.88;
+            self.out.solids.push((
+                self.site.place(center, 2., shelf, 0.),
+                Vec3::new(1.34, 2., 0.33),
+            ));
             for step in 0..4 {
                 let y = 0.82 + 0.98 * step as f32;
                 self.trim
-                    .add_box([center, y, 34.06], [2.68, 0.09, 0.66], rgb(109, 76, 45))?;
+                    .add_box([center, y, shelf], [2.68, 0.09, 0.66], rgb(109, 76, 45))?;
                 for j in 0..6 {
                     let x = center - 1.11 + j as f32 * 0.44;
                     let h = 0.22 + 0.063 * ((step * 5 + j * 7) % 6) as f32;
@@ -386,14 +251,14 @@ impl Builder {
                     };
                     drum(
                         &mut self.trim,
-                        Vec3::new(x, y + 0.042 + h * 0.5, 34.),
+                        Vec3::new(x, y + 0.042 + h * 0.5, shelf - 0.06),
                         0.138,
                         h,
                         pot,
                     )?;
                     drum(
                         &mut self.trim,
-                        Vec3::new(x, y + 0.08 + h, 34.),
+                        Vec3::new(x, y + 0.08 + h, shelf - 0.06),
                         0.085,
                         0.096,
                         pot,
@@ -401,17 +266,20 @@ impl Builder {
                 }
             }
             for dx in [-1.22, 1.22] {
-                self.trim
-                    .add_box([center + dx, 2., 34.26], [0.12, 4., 0.12], rgb(102, 74, 53))?;
+                self.trim.add_box(
+                    [center + dx, 2., shelf + 0.2],
+                    [0.12, 4., 0.12],
+                    rgb(102, 74, 53),
+                )?;
             }
             self.out.lamps.push(Lamp::point(
-                self.site.point(center, 2.6, 33.78),
+                self.site.point(center, 2.6, shelf - 0.28),
                 rgb(184, 216, 139),
                 3.7,
                 3.8,
             ));
         }
-        self.finial(pt(0.5, 9.56), 1.1)?;
+        let pt = |x, h| Vec3::new(x, h, front);
         // Sage-white bracket fungi climb the rusted end stanchions.
         for s in [-1., 1.] {
             for j in 0..17 {
@@ -419,7 +287,7 @@ impl Builder {
                 let phase = 3.86 * t + 1.7 * s;
                 let r = 0.265 + 0.119 * phase.sin();
                 let h = 0.79 + t * 0.203 + 0.037 * (t * 1.8 + s).cos();
-                bracket(&mut self.trim, pt(0.5 + s * 3.75, h), r, phase)?;
+                bracket(&mut self.trim, pt(mid + s * (half - 0.75), h), r, phase)?;
             }
         }
         Ok(())
@@ -465,14 +333,34 @@ impl Builder {
             ivy.climb(Vec3::new(16.45, 0., mid), -Vec3::Z, -Vec3::X, width, height);
         }
         ivy.climb(Vec3::new(-8., 0., -0.5), Vec3::X, -Vec3::Z, 4.4, 6.9);
-        ivy.climb(Vec3::new(14., 0., 33.59), Vec3::X, -Vec3::Z, 3.3, 6.65);
+        // Keep the opening free when the glass leaves swing inward.
+        ivy.climb(Vec3::new(16., 0., 33.59), Vec3::X, -Vec3::Z, 0.68, 6.65);
 
-        // Trail from the actual sloping copper rails. Leave the central
-        // panes and the two columns of shelf fungi in view.
-        for (side, from, to) in [(-1., 0.08, 0.56), (1., 0.24, 0.48)] {
-            let [eave, peak] = gable(side);
-            ivy.hang(&[eave.lerp(peak, from), eave.lerp(peak, to)], -Vec3::Z);
+        // The postern walk catches runoff along the western coping.
+        for (start, end) in [
+            (34.3, 36.1),
+            (38.4, 41.8),
+            (42.1, 43.),
+            (46.1, 50.7),
+            (54.6, 58.4),
+            (59.2, 62.2),
+        ] {
+            let at = |v| Vec3::new(-16.32, 3.69, v);
+            ivy.hang(&[at(start), at(end)], Vec3::X);
+            ivy.climb(
+                Vec3::new(-16.43, 0., 0.5 * (start + end)),
+                Vec3::Z,
+                Vec3::X,
+                (end - start) * 0.68,
+                2.4,
+            );
         }
+        ivy.hang(
+            &[Vec3::new(-9.78, 3.06, 54.1), Vec3::new(-9.78, 3.06, 58.)],
+            -Vec3::X,
+        );
+        ivy.climb(Vec3::new(-12.32, 0., 50.), -Vec3::Z, -Vec3::X, 4., 5.6);
+        self.glass_ivy(&mut ivy);
         let model = ivy.build()?;
         self.out.fringe.push((
             model.near.prepare(),
@@ -481,13 +369,6 @@ impl Builder {
         ));
         Ok(())
     }
-}
-
-fn gable(side: f32) -> [Vec3; 2] {
-    [
-        Vec3::new(0.5 + 4.5 * side, 4.88, 33.18),
-        Vec3::new(0.5, 9.56, 33.18),
-    ]
 }
 
 // A fan attached to the front of a mullion, with a thin pale lip,

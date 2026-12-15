@@ -1,0 +1,7 @@
+{
+  "matron": "blight_swollen_matron",
+  "attendants": ["veyn_wick_keeper", "veyn_candle_snuffer"],
+  "radius_m": 2.65,
+  "lit_s": 10.0,
+  "warning_s": 3.0
+}

@@ -226,6 +226,8 @@ pub struct CombatView {
     pub xp: XpView,
     /// Breath left (0..1) while it is not full: under water, or just up.
     pub breath: Option<f32>,
+    /// How fast health and the main pool come back, and why.
+    pub recovery: crate::recovery_view::RecoveryView,
 }
 
 /// The XP bar: the level, how far into it, and the Ashen XP Debt.
@@ -305,6 +307,85 @@ pub struct TargetView {
     /// Where the target astrolabe's arm points (degrees from straight up):
     /// its place among the foes Tab goes through, so tabbing swings it.
     pub arm_deg: f32,
+    /// Debuffs and damage over time on it, the viewer's own first
+    /// (`data/ui.json` `target_debuffs`).
+    pub debuffs: Vec<TargetStatus>,
+}
+
+/// One debuff or damage over time on the target.
+#[derive(Clone, Debug, PartialEq)]
+pub struct TargetStatus {
+    pub status: String,
+    /// `(class, ability)` of the class ability that put it on: its icon.
+    pub ability: Option<(String, String)>,
+    /// The `status` icon its tags pick, for the rest.
+    pub status_icon: String,
+    /// The ability that put it on, else the status.
+    pub name: String,
+    pub caster: String,
+    /// Put on by the viewer or the viewer's pet.
+    pub mine: bool,
+    /// Damage over time.
+    pub dot: bool,
+    pub stacks: u32,
+    pub left: Option<f32>,
+    pub total: f32,
+}
+
+/// Statuses the other side put on `target`, the viewer's own first, at most
+/// `ui.json` `target_debuffs.max`.
+pub fn target_debuffs(host: &Host, viewer: UnitId, target: UnitId) -> Vec<TargetStatus> {
+    use solvane_rules::data::Periodic;
+    let f = host.fight();
+    let rules = host.rules();
+    let cfg = &rules.ui.target_debuffs;
+    let u = f.unit(target);
+    let pet = f.pet_of(viewer);
+    let mut out: Vec<TargetStatus> = u
+        .statuses(f.time())
+        .filter(|(def, ..)| !def.tags.iter().any(|t| t == "hidden"))
+        .filter(|(.., src)| f.unit(*src).side() != u.side())
+        .map(|(def, left, stacks, src)| {
+            let caster = f.unit(src).sheet();
+            let ability = caster
+                .abilities
+                .iter()
+                .find(|a| a.effects.statuses.iter().any(|s| s.id == def.id));
+            let class = ability.and_then(|a| {
+                rules
+                    .classes
+                    .values()
+                    .find(|c| c.abilities.iter().any(|b| b.id == a.id))
+            });
+            TargetStatus {
+                status: def.id.clone(),
+                ability: class
+                    .zip(ability)
+                    .map(|(c, a)| (c.id.clone(), a.id.clone())),
+                status_icon: cfg.icon_for(&def.tags).to_string(),
+                name: ability.map_or_else(|| status_name(&def.id), |a| a.name.clone()),
+                caster: caster.name.clone(),
+                mine: src == viewer || Some(src) == pet,
+                dot: matches!(def.periodic, Some(Periodic::Damage { .. })),
+                stacks,
+                left: left.is_finite().then_some(left.max(0.0)),
+                total: def.duration,
+            }
+        })
+        .collect();
+    // Stable: the viewer's own first, otherwise in the order they landed.
+    out.sort_by_key(|s| !s.mine);
+    out.truncate(cfg.max as usize);
+    out
+}
+
+/// "ash_choke" -> "Ash choke".
+fn status_name(id: &str) -> String {
+    let s = id.replace('_', " ");
+    let mut c = s.chars();
+    c.next()
+        .map(|f| f.to_uppercase().chain(c).collect())
+        .unwrap_or_default()
 }
 
 /// Another player of the group, for the party frames.
@@ -433,6 +514,7 @@ pub fn combat(host: &Host, who: PlayerId) -> Option<CombatView> {
                 .and_then(|w| host.player(w))
                 .map(|o| o.kit.race.clone()),
             arm_deg: arm_deg(&host.tab_order(who), t),
+            debuffs: target_debuffs(host, p.unit, t),
         }
     });
     let threatened = host.mobs().any(|m| {
@@ -479,6 +561,7 @@ pub fn combat(host: &Host, who: PlayerId) -> Option<CombatView> {
             let left = crate::host::breath_left(host.rules(), p.swim.breath_used_s);
             (left < 0.999).then_some(left)
         },
+        recovery: crate::recovery_view::recovery(f, p.unit),
     })
 }
 
@@ -863,6 +946,24 @@ pub fn log_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, Tone)>
                 Tone::Notice,
             ));
         }
+        Event::HazardWarning {
+            who: w, hazard_id, ..
+        } if *w == who && Host::GLASSHOUSE_BEDS.contains(&hazard_id.as_str()) => {
+            return Some((
+                "The bright blooms are swelling! Move to the dark bed.".into(),
+                Tone::Notice,
+            ));
+        }
+        Event::HazardWarning {
+            who: w, hazard_id, ..
+        } if *w == who && Host::PRAYER_RINGS.contains(&hazard_id.as_str()) => {
+            let cue = if hazard_id == Host::PRAYER_RINGS[0] {
+                "The sun is breaking! Move out to the aisle."
+            } else {
+                "The aisle is breaking! Move inside the sun."
+            };
+            return Some((cue.into(), Tone::Notice));
+        }
         Event::HazardWarning { who: w, .. } if *w == who => {
             return Some((
                 "Heat surges from the thermal fissure — step onto the dry rim!".into(),
@@ -1125,6 +1226,60 @@ mod tests {
             h.player_mut_for_test(me).kit.level = level;
             let name = combat(&h, me).unwrap().target.unwrap().con;
             assert_eq!(name, Con::between(rules(), level, 9));
+        }
+    }
+
+    #[test]
+    fn the_targets_dots_and_debuffs_show_the_viewers_own_first() {
+        let mut h = Host::new(rules(), OpenGround, "Downs", vec![]);
+        let kit = || crate::host::Kit::new("druid", "human", 10);
+        let me = h.join_as("Ava", kit(), [0.; 3], 0.).unwrap();
+        let mate = h.join_as("Brannoc", kit(), [1., 0., 0.], 0.).unwrap();
+        let mob = h
+            .spawn_mob("redjaw_scout", 2, [0., 0., 6.], 180., 0, 0)
+            .unwrap();
+        let (mine, theirs) = (h.player(me).unwrap().unit, h.player(mate).unwrap().unit);
+        h.apply_intent(me, crate::intent::Intent::Target(Some(mob as u32)));
+        let f = h.fight_mut_for_test();
+        // Spells can be resisted: cast until it lands.
+        let cast = |f: &mut solvane_rules::Fight<'static>, who| {
+            for _ in 0..20 {
+                f.use_ability(who, "moonfire", Some(mob)).unwrap();
+                if f.unit(mob).statuses(f.time()).any(|s| s.3 == who) {
+                    return;
+                }
+            }
+            panic!("moonfire never landed");
+        };
+        cast(f, theirs);
+        // The mob's own buff on itself is no debuff.
+        let ward: solvane_rules::data::StatusDef =
+            serde_json::from_str(r#"{"id":"ward","duration":10,"tags":["shield"]}"#).unwrap();
+        f.give_status(mob, &ward);
+        let d = target_debuffs(&h, mine, mob);
+        assert_eq!(d.len(), 1, "the mate's moonfire only: {d:?}");
+        assert!(!d[0].mine && d[0].caster == "Brannoc");
+        cast(h.fight_mut_for_test(), mine);
+        let d = combat(&h, me).unwrap().target.unwrap().debuffs;
+        assert!(
+            d[0].mine && d[0].dot && d[0].name == "Moonfire" && d[0].caster == "Ava",
+            "{d:?}"
+        );
+        assert_eq!(d[0].ability, Some(("druid".into(), "moonfire".into())));
+        assert!(d[0].left.is_some_and(|s| s > 17.0) && d[0].total == 18.0);
+    }
+
+    #[test]
+    fn a_mob_debuff_without_a_class_icon_picks_one_by_its_tags() {
+        let cfg = &rules().ui.target_debuffs;
+        let tags = |t: &[&str]| t.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        assert_eq!(cfg.icon_for(&tags(&["dot", "poison"])), "poison");
+        assert_eq!(cfg.icon_for(&tags(&["bleed", "dot"])), "bleed");
+        assert_eq!(cfg.icon_for(&tags(&["stun"])), "stun");
+        assert_eq!(cfg.icon_for(&tags(&[])), cfg.fallback);
+        let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("ui/icons/abilities/status");
+        for id in cfg.icons.iter().map(|[_, i]| i).chain([&cfg.fallback]) {
+            assert!(dir.join(format!("{id}.webp")).exists(), "status icon {id}");
         }
     }
 

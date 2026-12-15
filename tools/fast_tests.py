@@ -89,6 +89,7 @@ def main() -> int:
         suites = [("solvane_game", "dungeon::keep::"), ("solvane_game", "dungeon::sluice::")]
         if "--veyn" in sys.argv[1:]:
             suites = [("solvane_game", "dungeon::veyn::"), ("solvane_game", "pyre"),
+                      ("solvane_game", "every_quest_person_has_a_look_and_a_post_in_their_town"),
                       ("veyn_survey", "veyn_survey"), ("solvane_rules", "format_seven_world")]
         failed = False
         for binary, suite in suites:

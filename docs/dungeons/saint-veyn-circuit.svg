@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1050 900" role="img" aria-labelledby="title description">
+<title id="title">Saint Veyn, the four wings</title>
+<desc id="description">Facing southeast from Blight Road. Follow the ledger to the glasshouse and the seal to the nave. The stair behind the high altar descends to VII. Across the hall, unbar the drain before taking the middle passage to Veyn. Return through the garden.</desc>
+<defs>
+ <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" fill="none" stroke="#52534e" stroke-width=".7" opacity=".34"/></pattern>
+ <pattern id="stair" width="40" height="7" patternUnits="userSpaceOnUse"><path d="M0 0H40" fill="none" stroke="#9e8d70" stroke-width="2"/></pattern>
+ <g id="sun" stroke="#f1bf6d" fill="none"><circle r="27" stroke-width="3"/><circle r="20"/><circle r="42" stroke-width="24" stroke-dasharray="3 13.5"/></g>
+ <g id="gate" fill="#141e24" stroke="#7ee0d1" stroke-width="2.5"><rect x="-12" y="-5" width="24" height="10"/><path d="M-5 -4V4M0 -4V4M5 -4V4"/></g>
+ <circle id="clue" r="6" fill="#ffdb8d" stroke="#24180d" stroke-width="2"/>
+ <style>text{font-family:Georgia,serif;fill:#eee4ca;font-size:19px}.tag{font:600 13px sans-serif;letter-spacing:2px;fill:#f1bf6d}.note{font:16px sans-serif;fill:#baccce}.link{stroke:#817864;stroke-width:1.5;fill:none}.small{font:13px sans-serif;fill:#eee4ca}</style>
+</defs>
+<path fill="#101b20" d="M0 0H1050V900H0Z"/><path fill="url(#grid)" d="M0 0H1050V900H0Z"/>
+<rect x="14" y="14" width="1022" height="872" rx="4" fill="none" stroke="#8e7554"/>
+<g transform="translate(52 64)">
+<text style="font-size:35px">Saint Veyn</text><text class="tag" y="30">THE FOUR WINGS</text>
+<text y="74" class="note">Enter from Blight Road.</text><text y="97" class="note">Face southeast into the yard.</text>
+</g>
+<g fill="#283439" stroke="#b09a78" stroke-width="3">
+<path d="M393 790H328V586H361V466H466V406H562V586H532V790H467Z"/>
+<path d="M328 586V406H366V466H361V586Z" fill="#1e3e3b"/>
+<path d="M340 406V292H520V406H496V292H364V406Z" fill="url(#stair)"/>
+<path d="M340 292H337V256H418V220H370V88H490V220H442V256H523V292Z" fill="#383237"/>
+<path d="M361 586H562M466 586V466M361 466H466M370 622V751H390V622Z"/>
+<path d="M328 623H364V750H328ZM361 466H401V586H361Z" fill="#131b1c"/>
+</g>
+<use href="#sun" x="430" y="160"/><use href="#sun" x="430" y="689" opacity=".57"/>
+<g stroke="#c19362" stroke-width="2" fill="#141e22"><rect x="488" y="422" width="40" height="12"/><circle cx="414" cy="526" r="12"/><circle cx="445" cy="540" r="12"/><circle cx="480" cy="484" r="10"/><circle cx="536" cy="484" r="10"/></g>
+<g stroke-linecap="round" stroke-linejoin="round" fill="none">
+<path stroke="#f1bf6d" stroke-width="3" d="M430 836V773H514V641L525 641L514 641V602H427V490H378V601H514V452L528 452H538V415H508V274H454L454 261V274H352V398"/>
+<path stroke="#e4b776" stroke-dasharray="3 6" stroke-width="3" d="M358 398V280H430V161"/>
+<path stroke="#72cebb" stroke-width="3" stroke-dasharray="8 5" d="M425 178V268H346V406L346 605H388V772H421V836"/>
+</g>
+<g><use href="#gate" x="352" y="406"/><use href="#gate" x="381" y="586"/><use href="#gate" x="388" y="748"/><use href="#gate" x="479" y="586"/></g>
+<g><use href="#clue" x="525" y="641"/><use href="#clue" x="378" y="490"/><use href="#clue" x="528" y="452"/><use href="#clue" x="454" y="261"/></g>
+<g class="link"><path d="M490 160H614M454 251L544 232H614M521 342H614M539 452H614M562 516H614M532 641H614M533 718H614M468 819H614"/><path d="M340 332H285M352 406H285M372 490H285M339 560H285M328 689H285"/></g>
+<g transform="translate(634 0)">
+<text y="118" class="tag">IV   /   LEVELS 30-34</text><text y="150">Abbot Veyn the Undying</text><text y="175" class="note">Leave the rising half of the sun.</text>
+<text y="226">Niche VII</text><text y="250" class="note">Lysa Marr's indigo cuff</text>
+<text y="336">Altar stair</text><text y="360" class="note">Eight metres down to the dead</text>
+<text y="415" class="tag">III   /   LEVELS 27-32</text><text y="447">Infirmary register</text><text y="474" class="note">Read it to open the stair.</text>
+<text y="513">Nave of Weeping Candles</text><text y="537" class="note">Two tincture stands flank the Matron.</text>
+<text y="604" class="tag">I   /   LEVELS 22-26</text><text y="636">Quarantine ledger</text><text y="662" class="note">Opens the glasshouse.</text>
+<text y="716">Ash-Pyre Yard</text><text y="742" class="note">Light the taper or take the arcade.</text>
+<text y="816">Blight Road</text><text y="842" class="note">Ashbury market is 920 m away.</text>
+</g>
+<g transform="translate(52 0)"><text y="323">Drain stair</text><text y="347" class="note">Open before the fight.</text>
+<text y="400">Postern</text><text y="424" class="note">Inside bolt</text>
+<text y="467" class="tag">II   /   LEVELS 25-29</text><text y="496">Dispensary seal</text><text y="521" class="note">Opens the nave.</text>
+<text y="559">Glasshouses</text><text y="582" class="note">Watch Corvus and the beds.</text>
+<text y="684">Garden passage</text><text y="709" class="note">Return to the road.</text>
+<path stroke="#f1bf6d" stroke-width="3" d="M0 783H36"/><path stroke="#72cebb" stroke-width="3" stroke-dasharray="8 5" d="M0 816H36"/><use href="#gate" x="18" y="847"/>
+<text x="52" y="788" class="small">Investigation</text><text x="52" y="821" class="small">Return</text><text x="52" y="852" class="small">Shortcut bolt</text>
+</g></svg>

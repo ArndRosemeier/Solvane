@@ -164,6 +164,63 @@
       ]
     },
     "named-old_greymane": {"walk_mps": 1.2, "run_mps": 6.5, "scale": 1.495, "file": "wildmesh3d/grey-wolf.glb", "height_m": 0.9, "clips": {"idle": "Idle", "walk": "Walk", "run": "Run", "attack": "Attack_BiteForward", "death": "Death_Stand_L01"}, "tint": [145, 132, 124]},
+    "named-abbot_veyn": {
+      "glb": "creature_highland_spirit",
+      "scale": 1.48,
+      "tint": [255, 190, 96],
+      "walk_mps": 0.9,
+      "run_mps": 2.6,
+      "clips": { "idle": "Idle", "walk": "Walk", "run": "Walk", "attack": "Attack", "death": "Death" },
+      "volumes": [
+        { "look": "glow", "bone": "hand.R", "at": [0.0, 0.1, 0.0], "radius": 0.15, "length": 0.22, "taper": 0.18, "color": [255, 176, 44], "density": 0.8, "heat": 2.7, "flow": [0.0, 0.53, 0.0] },
+        { "look": "mist", "bone": "hand.L", "at": [0.0, -0.07, 0.0], "radius": 0.21, "length": 0.55, "taper": 0.63, "color": [77, 255, 222], "density": 0.46, "flow": [0.0, -0.54, 0.0], "opacity": 0.61, "sway": 0.06 }
+      ]
+    },
+    "abbey-hulk": {
+      "glb": "creature_cyclops_brute",
+      "scale": 0.81,
+      "tint": [166, 194, 128],
+      "walk_mps": 1.735,
+      "run_mps": 7.254,
+      "volumes": [
+        { "look": "mist", "at": [0, 1.13, 0], "radius": 0.48, "color": [198, 205, 87], "density": 0.23, "heat": 0.36, "flow": [0.0, 0.33, 0.0], "opacity": 0.34 }
+      ]
+    },
+    "named-blight_swollen_matron": {
+      "glb": "creature_pale_crown_banshee",
+      "scale": 1.43,
+      "tint": [255, 158, 108],
+      "walk_mps": 0.9,
+      "run_mps": 2.6,
+      "clips": { "idle": "Idle", "walk": "Walk", "run": "Walk", "attack": "Attack", "death": "Death" },
+      "volumes": [
+        { "look": "glow", "bone": "chest", "at": [0.0, -0.15, 0.12], "radius": 0.3, "color": [255, 115, 59], "density": 0.45, "heat": 1.35, "flow": [0.0, 0.25, 0.0], "opacity": 0.55 },
+        { "look": "mist", "bone": "chest", "at": [0.0, -0.24, 0.07], "radius": 0.45, "length": 0.32, "taper": 0.65, "color": [166, 188, 89], "density": 0.32, "flow": [0.0, -0.35, 0.0], "opacity": 0.45, "sway": 0.04 }
+      ]
+    },
+    "infirmary-wick": {
+      "glb": "creature_highland_spirit",
+      "scale": 0.91,
+      "tint": [255, 202, 106],
+      "walk_mps": 0.9,
+      "run_mps": 2.6,
+      "clips": { "idle": "Idle", "walk": "Walk", "run": "Walk", "attack": "Attack", "death": "Death" },
+      "volumes": [
+        { "look": "glow", "bone": "hand.R", "at": [0.0, 0.11, 0.0], "radius": 0.075, "length": 0.12, "taper": 0.5, "color": [255, 170, 61], "density": 0.86, "heat": 2.9, "flow": [0.0, 0.4, 0.0] }
+      ]
+    },
+    "named-apothecary_general_corvus": {
+      "glb": "creature_spectral_wraith",
+      "scale": 1.12,
+      "tint": [151, 223, 152],
+      "walk_mps": 0.9,
+      "run_mps": 2.6,
+      "clips": { "idle": "Idle", "walk": "Walk", "run": "Walk", "attack": "Attack", "death": "Death" },
+      "volumes": [
+        { "look": "glow", "bone": "hand.L", "at": [0.0, -0.07, 0.0], "radius": 0.11, "color": [255, 202, 66], "density": 0.85, "heat": 2.4, "flow": [0.0, 0.3, 0.0] },
+        { "look": "smoke", "bone": "hand.L", "at": [0.0, 0.17, 0.0], "radius": 0.11, "length": 0.27, "taper": 1.55, "color": [201, 218, 112], "density": 0.24, "heat": 0.22, "flow": [0.0, 0.56, 0.0], "opacity": 0.55, "sway": 0.04 }
+      ]
+    },
     "named-steward_malrik": {"walk_mps": 0.927, "run_mps": 4.008, "life": {"watch": "Watch"}, "glb": "creature_risen_skeleton_bleached", "scale": 1.36, "tint": [240, 178, 191]},
     "named-lady_isolde": {"walk_mps": 0.9, "run_mps": 2.6, "clips": {"idle": "Idle", "walk": "Walk", "run": "Walk", "attack": "Attack", "death": "Death"}, "glb": "creature_pale_crown_banshee", "scale": 1.32, "tint": [200, 190, 255], "volumes": [{"look": "glow", "at": [0, 1.15, 0], "radius": 0.68, "color": [155, 194, 255], "density": 0.18, "heat": 0.7, "flow": [0, 0.28, 0], "detail": 5, "turbulence": 0.65, "erosion": 0.55, "opacity": 0.32}]},
     "named-baron_aldric_vane": {"walk_mps": 0.91, "run_mps": 3.806, "life": {"watch": "Watch"}, "glb": "creature_risen_skeleton", "scale": 1.56, "tint": [133, 119, 164]},
@@ -279,6 +336,12 @@
     "ivory_skeleton": { "models": ["creature_risen_skeleton"] },
     "roadside_skeleton": { "models": ["creature_risen_skeleton", "creature_risen_skeleton_bog"] },
     "drain_skeleton": { "models": ["creature_risen_skeleton_bog"] },
+    "abbot_veyn": { "models": ["named-abbot_veyn"] },
+    "blight_hulk": { "models": ["abbey-hulk"] },
+    "blight_swollen_matron": { "models": ["named-blight_swollen_matron"] },
+    "veyn_wick_keeper": { "models": ["infirmary-wick"] },
+    "veyn_candle_snuffer": { "models": ["creature_risen_skeleton_bog"] },
+    "apothecary_general_corvus": { "models": ["named-apothecary_general_corvus"] },
     "steward_malrik": { "models": ["named-steward_malrik"] },
     "lady_isolde": { "models": ["named-lady_isolde"] },
     "haunted_tome": { "models": ["tome-spectre"] },

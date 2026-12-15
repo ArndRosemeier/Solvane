@@ -2119,6 +2119,11 @@ fn prepare_play(
     let mut death_check =
         solvane_game::death_check::DeathCheck::from_setting(setting("SOLVANE_DEMO").as_deref());
     let death_demo = death_check.is_some();
+    // SOLVANE_DEMO=recovery: low pools, stand, then sit (recovery_check.rs).
+    let mut recovery_check = solvane_game::recovery_check::RecoveryCheck::from_setting(
+        setting("SOLVANE_DEMO").as_deref(),
+    );
+    let recovery_demo = recovery_check.is_some();
     // SOLVANE_DEMO=swim: walk into deep water, swim, dive, come back (swim_check.rs).
     let mut swim_check =
         solvane_game::swim_check::SwimCheck::from_setting(setting("SOLVANE_DEMO").as_deref());
@@ -2734,7 +2739,11 @@ fn prepare_play(
         )
     });
     let mut field_guide = solvane_game::field_guide::FieldGuide::default();
-    let mut combat_hud = CombatHud::load(&root().join("ui"), &creature_models.looks)?;
+    let mut combat_hud = CombatHud::load(
+        &root().join("ui"),
+        &creature_models.looks,
+        rules.ui.target_debuffs.clone(),
+    )?;
     let item_looks = Some(
         solvane_game::items_look::ItemLooks::load(root().join("../data/looks/items.json"))
             .map_err(bad)?,
@@ -3721,6 +3730,7 @@ fn prepare_play(
                 && !swim_demo
                 && !climb_demo
                 && !death_demo
+                && !recovery_demo
             {
                 if let (Some(p), Some(v)) = (host.player(who).cloned(), view::combat(&host, who)) {
                     let at = v
@@ -3774,10 +3784,10 @@ fn prepare_play(
         world.report("coop_code", coop_code.clone().unwrap_or_default());
         world.report("friends_joined", friends_joined);
         if let Some(ref mut site) = gatehouse {
-            site.sync(world, &host)?;
+            site.sync(world, &host, frame.dt)?;
         }
         if let Some(ref mut delves) = delve_set {
-            delves.sync(world, &host)?;
+            delves.sync(world, &host, frame.dt)?;
         }
         parts.mark(world, "intents and rules");
         if let Some(ref mut site) = cloister {
@@ -3962,14 +3972,14 @@ fn prepare_play(
                 quest_ui.close_talk();
             }
             // A fixed mechanism takes priority over a player trade or pocket inscription.
-            let fixture = talk_near.is_none() && host.near_mechanism(who).is_some();
+            let nearby_door = talk_near.is_none().then(|| hinges.request(world, me, me_xz, None)).flatten();
+            let fixture = talk_near.is_none() && (nearby_door.is_some() || host.near_mechanism(who).is_some());
             if fixture && !inv_ui.open && !map_ui.open && !quest_ui.open()
                 && trade_ui.open().is_none() && trade_ui.bank_open().is_none()
                 && service_ui.open().is_none() && host.exchange(who).is_none()
                 && frame.input.pressed(keys.get(Action::Talk)) && !frame.ui.ctx().wants_keyboard_input()
             {
-                if let Some(id) = host.near_mechanism(who).map(str::to_owned) {
-                    let intent = Intent::Interact(id);
+                if let Some(intent) = nearby_door.or_else(|| host.near_mechanism(who).map(|id| Intent::Interact(id.into()))) {
                     if let Some(c) = character.as_mut().filter(|_| !demo && !front_demo && !hide_hud) {
                         solvane_game::field_guide::FieldGuide::action(&mut c.guide, &intent);
                     }
@@ -4226,6 +4236,12 @@ fn prepare_play(
         }
         parts.mark(world, "town arrivals");
         hinges.update(world, &towns, &host, frame.dt)?;
+        // These demos walk through a closed entrance. Use the same request as the talk key.
+        if (inn_demo || hollow_walk.is_some()) && !arrival.waiting() {
+            if let Some(request) = hinges.request(world, me, feet, None) {
+                host.apply_intent(who, request);
+            }
+        }
         parts.mark(world, "hinged doors");
         world.report("towns that left the world", towns_left);
         world.report("towns in the world", towns.drawn() as u32);
@@ -4990,6 +5006,26 @@ fn prepare_play(
         let view_px = Vec2::new(frame.width as f32, frame.height as f32);
         let ppp = frame.ui.ctx().pixels_per_point();
         let mut clicked_corpse: Option<UnitId> = None;
+        // The actual body identifies the clicked door. Never substitute a
+        // neighbouring latch. Progress, reach and side checks stay on the host.
+        if let Some(at) = click_at {
+            let (eye, ray) = world.camera().ray_through(at.x, at.y, view_px.x, view_px.y);
+            if let Some(entity) = world.cast_ray_ignoring(eye, ray, CLICK_RANGE_M, me).and_then(|hit| hit.entity) {
+                let action = hinges.request(world, me, feet, Some(entity)).or_else(|| {
+                    cloister.as_ref().and_then(|s| s.clicked(entity))
+                        .or_else(|| gatehouse.as_ref().and_then(|s| s.clicked(entity)))
+                        .or_else(|| delve_set.as_ref().and_then(|s| s.clicked(entity)))
+                        .map(|id| Intent::Interact(id.into()))
+                });
+                if let Some(intent) = action {
+                    if let Some(c) = character.as_mut().filter(|_| !demo && !front_demo && !hide_hud) {
+                        solvane_game::field_guide::FieldGuide::action(&mut c.guide, &intent);
+                    }
+                    session.act(&mut host, who, intent);
+                    click_at = None;
+                }
+            }
+        }
         if let Some(at) = click_at {
             let targets = click_targets(world, &host, &bodies, &wildlife, my_unit);
             if let Some(p) = click_pick(world, view_px, ppp, at, &targets, &bodies, me) {
@@ -5954,6 +5990,12 @@ fn prepare_play(
             }
             c.check(world);
         }
+        if let Some(c) = recovery_check.as_mut() {
+            for i in c.step(&host, who, now) {
+                session.act(&mut host, who, i);
+            }
+            c.check(world);
+        }
         if let Some(c) = solids_check.as_mut() {
             let ground = |x: f32, z: f32| continent.height(x, z);
             for i in c.step(world, &mut host, who, feet, &ground, now) {
@@ -6346,7 +6388,9 @@ fn prepare_play(
                 let inspect_near = pocket_world
                     .as_ref()
                     .and_then(|pw| pw.inspect_near([feet.x, feet.z]));
-                let hint = talk_near.is_none().then(|| host.mechanism_hint(who)).flatten();
+                let hint = talk_near.is_none().then(|| {
+                    hinges.request(world, me, feet, None).map(|_| "Open door").or_else(|| host.mechanism_hint(who))
+                }).flatten();
                 if let Some(i) = talk_near.as_deref().and_then(|id| roster.at(id)) {
                     trade_ui.action_hint(frame, keys.get(Action::Talk).as_str(), &roster.hint(i));
                 } else if let Some(action) = hint {

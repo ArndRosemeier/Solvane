@@ -149,7 +149,7 @@ fn ironwork() -> EngineResult<PreparedMesh> {
 
 // All radii are fractions of the damaging footprint. Slivers of the underlying
 // paving show through the open joints and chipped edges of alternating rays.
-fn sun() -> EngineResult<Vec<PreparedMesh>> {
+fn sun(site: Site, cover: &super::BuiltCover) -> EngineResult<Vec<PreparedMesh>> {
     let mut courses = Vec::new();
     for (lo, hi) in [
         (0.008, 0.227),
@@ -161,6 +161,9 @@ fn sun() -> EngineResult<Vec<PreparedMesh>> {
         let mut m = Mesh::default();
         for i in 0..48 {
             let a = TAU * i as f32 / 48.;
+            if !site.spread(cover, CENTER, radial(a) * hi * Host::ash_radius()) {
+                continue;
+            }
             let age = ((i * 19) % 23) as f32 / 23.;
             let face = rgb(252, 211, 125).lerp(rgb(166, 109, 45), age * 0.7);
             let mut tile = |r: f32, s: f32, x: f32, y: f32, w: f32, z: f32, c| {
@@ -220,11 +223,11 @@ pub(super) struct Light {
 }
 
 impl Light {
-    pub(super) fn prepare(site: Site) -> EngineResult<Self> {
+    pub(super) fn prepare(site: Site, cover: &super::BuiltCover) -> EngineResult<Self> {
         Ok(Self {
             site,
             metal: ironwork()?,
-            sun: sun()?,
+            sun: sun(site, cover)?,
         })
     }
 
