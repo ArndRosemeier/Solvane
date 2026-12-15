@@ -16,7 +16,6 @@ Clothing references · [Results](clothing/Clothing-results.md) · [Earlier revie
 | 9 | [Solvane #248](https://github.com/ArndRosemeier/Solvane/issues/248) | On hold | Retain #244 files and steering branch. Arnd will start the next assignment when ready for a combined comparison. |
 | 10 | [Engine #356](https://github.com/ArndRosemeier/Engine/issues/356#issuecomment-7638812257) | Cloud Codex · [PR #359](https://github.com/ArndRosemeier/Engine/pull/359) | Ground cache reuse, fewer detail sets sorted, restored close-ups. `0bea25f` passed CI. Paths released. [Benchmark branch](https://github.com/ArndRosemeier/Engine/compare/f93a92c...8defe2b) for later comparison only. |
 
-| 77 | [Solvane #529](https://github.com/ArndRosemeier/Solvane/issues/529) | Local Astra + Handover | codex/entry-next Solvane 3ee9176a · arrival, main, land and HUD loading |
 | 78 | [Solvane #530](https://github.com/ArndRosemeier/Solvane/issues/530) | Local Astra | codex/beyond-atlas Solvane 3ee9176a · illustrated world_bible atlas |
 **Shared release files.** Fetch main before each landing. Coordinate VERSION, CHANGELOG.md, pins and lockfiles on the relevant issues.
 
