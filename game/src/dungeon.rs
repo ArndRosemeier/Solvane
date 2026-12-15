@@ -394,233 +394,329 @@ pub fn spawn_dungeon(
     land: &dyn Fn(f32, f32) -> f32,
     suppressed_braziers: &BTreeSet<String>,
 ) -> EngineResult<DungeonShown> {
-    if !props.pending.is_empty() {
-        return Err(bad(
-            "bind the land's prepared dungeon props before spawning",
-        ));
-    }
-    let mut shown = DungeonShown {
-        lamps: vec![],
-        entities: vec![],
-        props: 0,
-        litter: 0,
-        fires: vec![],
-    };
-    let (lights, dress) = (&looks.lights, &looks.dressing);
-    // Where each prop stands, and the boxes that stop walkers.
-    let mut stands: BTreeMap<&str, Vec<Place>> = BTreeMap::new();
-    let mut solids: Vec<(Place, Vec3)> = vec![];
-    let mut stand = |name: &'_ str, at: Vec3, yaw_deg: f32, scale: f32| {
-        let (name, look) = dress
-            .props
-            .get_key_value(name)
-            .expect("checked by DungeonProps::load");
-        let s = look.scale * scale;
-        stands.entry(name.as_str()).or_default().push(
-            Place::new(at.x, at.y, at.z)
-                .with_yaw_deg(yaw_deg)
-                .with_scale(s),
-        );
-        if let Some(h) = look.solid {
-            let half = Vec3::from_array(h) * s;
-            solids.push((
-                Place::new(at.x, at.y + half.y, at.z).with_yaw_deg(yaw_deg),
-                half,
+    let mut batch = DressingBatch::default();
+    batch.prepare(warren, looks, land, suppressed_braziers)?;
+    batch.spawn_next(world, warren, props)
+}
+
+/// All generated cave geometry, in canonical map order. Mutate only via
+/// prepare on a worker and spawn_next on the world owner.
+#[derive(Default)]
+pub struct DressingBatch {
+    models: crate::cave_litter::Models,
+    owners: crate::cave_litter::Owners,
+    pending: std::collections::VecDeque<PreparedCave>,
+}
+
+struct PreparedCave {
+    id: String,
+    seen: f32,
+    lamps: Vec<Lamp>,
+    fires: Vec<(&'static str, Vec3)>,
+    anchors: webs::Anchors,
+    litter: crate::cave_litter::Plan,
+    stands: Vec<(String, Vec<Place>)>,
+    solids: Vec<(Place, Vec3)>,
+    rings: Vec<(PreparedMesh, Place)>,
+    glows: Vec<(PreparedMesh, Vec<Place>)>,
+    surfaces: Vec<(PreparedMesh, Place)>,
+}
+
+impl DressingBatch {
+    pub fn prepare(
+        &mut self,
+        warren: &Warren,
+        looks: &DungeonLooks,
+        land: &dyn Fn(f32, f32) -> f32,
+        suppressed_braziers: &BTreeSet<String>,
+    ) -> EngineResult<()> {
+        let (mut rings, mut glows, mut surfaces) = (Vec::new(), Vec::new(), Vec::new());
+        let (mut lamps, mut fires) = (Vec::new(), Vec::new());
+        let (lights, dress) = (&looks.lights, &looks.dressing);
+        // Where each prop stands, and the boxes that stop walkers.
+        let mut stands: BTreeMap<&str, Vec<Place>> = BTreeMap::new();
+        let mut solids: Vec<(Place, Vec3)> = vec![];
+        let mut stand = |name: &'_ str, at: Vec3, yaw_deg: f32, scale: f32| {
+            let (name, look) = dress
+                .props
+                .get_key_value(name)
+                .expect("checked by DungeonProps::load");
+            let s = look.scale * scale;
+            stands.entry(name.as_str()).or_default().push(
+                Place::new(at.x, at.y, at.z)
+                    .with_yaw_deg(yaw_deg)
+                    .with_scale(s),
+            );
+            if let Some(h) = look.solid {
+                let half = Vec3::from_array(h) * s;
+                solids.push((
+                    Place::new(at.x, at.y + half.y, at.z).with_yaw_deg(yaw_deg),
+                    half,
+                ));
+            }
+            s
+        };
+        // The flames' and coals' glow: one small shape, many places.
+        let mut flames: Vec<Place> = vec![];
+        let mut coals: Vec<Place> = vec![];
+        let spots = warren.light_spots_without_braziers(suppressed_braziers);
+        let mut fixtures = vec![];
+        for (k, s) in spots.iter().enumerate() {
+            let LightSpot {
+                yaw_deg,
+                kind,
+                size,
+                ..
+            } = *s;
+            let p = Vec3::from_array(s.foot());
+            let flicker = 0.35 + (k % 5) as f32 * 0.05;
+            match kind {
+                LightKind::Torch => {
+                    // A torch on a pole at the wall's foot, leaning into the tunnel.
+                    fixtures.push((&dress.torch, p, yaw_deg, size, flicker, k % 3 == 0));
+                }
+                LightKind::Brazier => {
+                    fixtures.push((
+                        &dress.brazier,
+                        p,
+                        k as f32 * 47.0,
+                        size,
+                        flicker,
+                        k % 3 == 0,
+                    ));
+                }
+                LightKind::Fire => {
+                    let mut ring =
+                        Shape::cylinder((0.0, 0.08, 0.0), Vec3::Y, 0.7, 0.16, 12, rgb(90, 86, 80))?;
+                    let mut embers = Shape::cylinder(
+                        (0.0, 0.0, 0.0),
+                        Vec3::Y,
+                        0.5,
+                        0.05,
+                        10,
+                        rgb(255, 120, 40),
+                    )?;
+                    embers.set_surface_material(glow(3.0));
+                    ring.append_translated(&embers, Vec3::new(0.0, 0.17, 0.0))?;
+                    rings.push((ring.prepare(), Place::new(p.x, p.y, p.z)));
+                    fires.push(("campfire", p + Vec3::Y * 0.5));
+                    let lamp = lights
+                        .fire
+                        .lamp(p + Vec3::Y * 0.9, flicker, size)
+                        .shadows(true);
+                    lamps.push(lamp);
+                }
+            }
+        }
+        // Timber frames across the tunnels, as wide as the tunnel and no
+        // higher than it; the posts' feet a little in the floor.
+        if let Some(frame) = &dress.frame {
+            for f in warren.frame_spots() {
+                let FrameSpot {
+                    at,
+                    yaw_deg,
+                    width_m,
+                    height_m,
+                } = f;
+                let fit = ((width_m + 0.5) / FRAME_WIDE_M).min((height_m - 0.1) / FRAME_HIGH_M);
+                stand(
+                    frame,
+                    Vec3::from_array(at) - Vec3::Y * 0.15,
+                    yaw_deg,
+                    fit / dress.props[frame].scale,
+                );
+            }
+        }
+        // The pieces placed by hand or by a hollow recipe.
+        let mut anchors = webs::Anchors::default();
+        for d in &dress.places {
+            let pose = d.pose(warren, land, dress.props[&d.prop].scale)?;
+            if !anchors.accept(warren, d, pose, land) {
+                continue;
+            }
+            let (at, yaw) = (pose.position, pose.yaw_degrees);
+            if d.prop == dress.torch || d.prop == dress.brazier {
+                let flicker = if d.prop == dress.torch { 0.4 } else { 0.45 };
+                fixtures.push((&d.prop, at, yaw, d.scale, flicker, false));
+            } else {
+                stand(&d.prop, at, yaw, d.scale);
+            }
+        }
+        // Natural crystal and fungus give steady light without fire audio,
+        // sparks or a shadow map. Hand-placed and procedural lights agree.
+        for (name, at, yaw, size, flicker, shadow) in fixtures {
+            let s = stand(name, at, yaw, size);
+            let torch = name == &dress.torch;
+            let lamp = if let Some(height) = dress.props[name].glow_m {
+                let light = if torch {
+                    &lights.torch
+                } else {
+                    &lights.brazier
+                };
+                light.lamp(at + Vec3::Y * (height * s), 0.0, size)
+            } else if torch {
+                let (flame, lamp) = torch_fire(lights, at, yaw, s, size, flicker);
+                fires.push(("torch", flame.position));
+                flames.push(flame);
+                lamp
+            } else {
+                let (coal, lamp) = brazier_fire(lights, at, s, size, flicker);
+                fires.push(("campfire", coal.position));
+                coals.push(coal);
+                lamp.shadows(shadow)
+            };
+            lamps.push(lamp);
+        }
+        // The floor's litter, clear of every prop, fire and light set on it.
+        let mut keep_clear: Vec<(Vec3, f32)> = vec![];
+        for (name, places) in &stands {
+            let look = &dress.props[*name];
+            let r = look.solid.map_or(0.6, |h| h[0].max(h[2]) * 1.3);
+            for p in places {
+                keep_clear.push((p.position, r * p.scale.max(0.1) + 0.3));
+            }
+        }
+        for (place, half) in &solids {
+            keep_clear.push((place.position, half.x.max(half.z) + 0.3));
+        }
+        for s in &spots {
+            let r = match s.kind {
+                LightKind::Torch => 0.5,
+                LightKind::Brazier => 1.0 * s.size,
+                LightKind::Fire => 1.3,
+            };
+            keep_clear.push((Vec3::from_array(s.foot()), r));
+        }
+        for b in &warren.file().bridges {
+            for end in [b.from, b.to] {
+                keep_clear.push((Vec3::from_array(end), b.width_m));
+            }
+        }
+        anchors.reserve(&mut keep_clear);
+        if let Some(plan) = warren.delve() {
+            delves::reserve_deck(plan, &mut keep_clear);
+        }
+        let litter = crate::cave_litter::prepare_litter(warren, &keep_clear, &mut self.models)?;
+        // (Small and not too hot: close by, a brighter one burns out to white.)
+        if !flames.is_empty() {
+            let mut flame = Shape::ball((0.0, 0.0, 0.0), 0.06, rgb(255, 150, 60))?;
+            flame.set_surface_material(glow(2.2));
+            glows.push((flame.prepare(), flames));
+        }
+        if !coals.is_empty() {
+            let mut ember =
+                Shape::cylinder((0.0, 0.0, 0.0), Vec3::Y, 0.3, 0.04, 10, rgb(255, 120, 40))?;
+            ember.set_surface_material(glow(3.0));
+            glows.push((ember.prepare(), coals));
+        }
+        // Rope bridges over the drops, walkable: a deck of boxes along the sag,
+        // and the hand ropes as walls so nobody walks off the side.
+        for b in &warren.file().bridges {
+            let (mesh, boxes) = rope_bridge(b)?;
+            surfaces.push((mesh.prepare(), Place::new(b.from[0], b.from[1], b.from[2])));
+            solids.extend(boxes);
+        }
+        // Still water in the pools (the land's water window would pour it down
+        // the tunnels): a dark, glassy sheet over the carved air at the pool's
+        // level. (Engine's water material on a free mesh draws stray triangles
+        // today, so the pools are opaque until Engine has still water for them.)
+        for pool in &warren.file().pools {
+            let mut sheet = pool_sheet(warren, pool)?;
+            sheet.set_surface_material(SurfaceMaterial {
+                roughness: 0.04,
+                ..SurfaceMaterial::DEFAULT
+            });
+            surfaces.push((
+                sheet.prepare(),
+                Place::new(pool.at[0], pool.level, pool.at[1]),
             ));
         }
-        s
-    };
-    // The flames' and coals' glow: one small shape, many places.
-    let mut flames: Vec<Place> = vec![];
-    let mut coals: Vec<Place> = vec![];
-    let spots = warren.light_spots_without_braziers(suppressed_braziers);
-    let mut fixtures = vec![];
-    for (k, s) in spots.iter().enumerate() {
-        let LightSpot {
-            yaw_deg,
-            kind,
-            size,
-            ..
-        } = *s;
-        let p = Vec3::from_array(s.foot());
-        let flicker = 0.35 + (k % 5) as f32 * 0.05;
-        match kind {
-            LightKind::Torch => {
-                // A torch on a pole at the wall's foot, leaning into the tunnel.
-                fixtures.push((
-                    &dress.torch,
-                    p,
-                    yaw_deg,
-                    size,
-                    flicker,
-                    k % 3 == 0,
-                ));
-            }
-            LightKind::Brazier => {
-                fixtures.push((
-                    &dress.brazier,
-                    p,
-                    k as f32 * 47.0,
-                    size,
-                    flicker,
-                    k % 3 == 0,
-                ));
-            }
-            LightKind::Fire => {
-                let mut ring =
-                    Shape::cylinder((0.0, 0.08, 0.0), Vec3::Y, 0.7, 0.16, 12, rgb(90, 86, 80))?;
-                let mut embers =
-                    Shape::cylinder((0.0, 0.0, 0.0), Vec3::Y, 0.5, 0.05, 10, rgb(255, 120, 40))?;
-                embers.set_surface_material(glow(3.0));
-                ring.append_translated(&embers, Vec3::new(0.0, 0.17, 0.0))?;
-                let e = world.place(ring, Place::new(p.x, p.y, p.z))?;
-                shown.entities.push(e);
-                shown.fires.push(("campfire", p + Vec3::Y * 0.5));
-                let lamp = lights
-                    .fire
-                    .lamp(p + Vec3::Y * 0.9, flicker, size)
-                    .shadows(true);
-                shown.lamps.push(world.add_lamp(lamp)?);
-            }
-        }
+        self.pending.push_back(PreparedCave {
+            id: warren.id().to_owned(),
+            seen: dress.seen_m,
+            lamps,
+            fires,
+            anchors,
+            litter,
+            stands: stands
+                .into_iter()
+                .map(|(name, places)| (name.to_owned(), places))
+                .collect(),
+            solids,
+            rings,
+            glows,
+            surfaces,
+        });
+        Ok(())
     }
-    // Timber frames across the tunnels, as wide as the tunnel and no
-    // higher than it; the posts' feet a little in the floor.
-    if let Some(frame) = &dress.frame {
-        for f in warren.frame_spots() {
-            let FrameSpot {
-                at,
-                yaw_deg,
-                width_m,
-                height_m,
-            } = f;
-            let fit = ((width_m + 0.5) / FRAME_WIDE_M).min((height_m - 0.1) / FRAME_HIGH_M);
-            stand(
-                frame,
-                Vec3::from_array(at) - Vec3::Y * 0.15,
-                yaw_deg,
-                fit / dress.props[frame].scale,
-            );
+
+    pub fn spawn_next(
+        &mut self,
+        world: &mut World,
+        warren: &Warren,
+        props: &DungeonProps,
+    ) -> EngineResult<DungeonShown> {
+        if self.pending.front().is_none_or(|c| c.id != warren.id()) {
+            return Err(bad(format!(
+                "missing prepared dressing for {}",
+                warren.id()
+            )));
         }
-    }
-    // The pieces placed by hand or by a hollow recipe.
-    let mut anchors = webs::Anchors::default();
-    for d in &dress.places {
-        let pose = d.pose(warren, land, dress.props[&d.prop].scale)?;
-        if !anchors.accept(warren, d, pose, land) {
-            continue;
+        if !props.pending.is_empty() {
+            return Err(bad(
+                "bind the land's prepared dungeon props before spawning",
+            ));
         }
-        let (at, yaw) = (pose.position, pose.yaw_degrees);
-        if d.prop == dress.torch || d.prop == dress.brazier {
-            let flicker = if d.prop == dress.torch { 0.4 } else { 0.45 };
-            fixtures.push((&d.prop, at, yaw, d.scale, flicker, false));
-        } else {
-            stand(&d.prop, at, yaw, d.scale);
-        }
-    }
-    // Natural crystal and fungus give steady light without fire audio,
-    // sparks or a shadow map. Hand-placed and procedural lights agree.
-    for (name, at, yaw, size, flicker, shadow) in fixtures {
-        let s = stand(name, at, yaw, size);
-        let torch = name == &dress.torch;
-        let lamp = if let Some(height) = dress.props[name].glow_m {
-            let light = if torch {
-                &lights.torch
-            } else {
-                &lights.brazier
-            };
-            light.lamp(at + Vec3::Y * (height * s), 0.0, size)
-        } else if torch {
-            let (flame, lamp) = torch_fire(lights, at, yaw, s, size, flicker);
-            shown.fires.push(("torch", flame.position));
-            flames.push(flame);
-            lamp
-        } else {
-            let (coal, lamp) = brazier_fire(lights, at, s, size, flicker);
-            shown.fires.push(("campfire", coal.position));
-            coals.push(coal);
-            lamp.shadows(shadow)
+        let mut shown = DungeonShown {
+            lamps: vec![],
+            entities: vec![],
+            props: 0,
+            litter: 0,
+            fires: vec![],
         };
-        shown.lamps.push(world.add_lamp(lamp)?);
-    }
-    // The floor's litter, clear of every prop, fire and light set on it.
-    let mut keep_clear: Vec<(Vec3, f32)> = vec![];
-    for (name, places) in &stands {
-        let look = &dress.props[*name];
-        let r = look.solid.map_or(0.6, |h| h[0].max(h[2]) * 1.3);
-        for p in places {
-            keep_clear.push((p.position, r * p.scale.max(0.1) + 0.3));
+        let PreparedCave {
+            id: _,
+            seen,
+            lamps,
+            fires,
+            anchors,
+            litter,
+            stands,
+            solids,
+            rings,
+            glows,
+            surfaces,
+        } = self.pending.pop_front().expect("checked above");
+        shown.fires = fires;
+        for (mesh, at) in rings {
+            shown.entities.push(world.place_prepared(mesh, at)?);
         }
-    }
-    for (place, half) in &solids {
-        keep_clear.push((place.position, half.x.max(half.z) + 0.3));
-    }
-    for s in &spots {
-        let r = match s.kind {
-            LightKind::Torch => 0.5,
-            LightKind::Brazier => 1.0 * s.size,
-            LightKind::Fire => 1.3,
-        };
-        keep_clear.push((Vec3::from_array(s.foot()), r));
-    }
-    for b in &warren.file().bridges {
-        for end in [b.from, b.to] {
-            keep_clear.push((Vec3::from_array(end), b.width_m));
+        for lamp in lamps {
+            shown.lamps.push(world.add_lamp(lamp)?);
         }
-    }
-    if let Some(rocks) = &props.rocks {
-        anchors.spawn(world, rocks, dress.seen_m, &mut keep_clear)?;
-    }
-    if let Some(plan) = warren.delve() {
-        delves::reserve_deck(plan, &mut keep_clear);
-    }
-    shown.litter = crate::cave_litter::spawn_litter(world, warren, &keep_clear)?.pieces;
-    for (name, places) in stands {
-        for mesh in &props.meshes[name] {
-            let lod = world.spawn_lod_prepared(vec![(mesh.clone(), dress.seen_m)])?;
-            world.set_lod_places(lod, &places)?;
+        if let Some(rocks) = &props.rocks {
+            anchors.spawn(world, rocks, seen)?;
         }
-        shown.props += places.len();
-    }
-    for (place, half) in solids {
-        world.add_collider_box(place, half)?;
-    }
-    // (Small and not too hot: close by, a brighter one burns out to white.)
-    if !flames.is_empty() {
-        let mut flame = Shape::ball((0.0, 0.0, 0.0), 0.06, rgb(255, 150, 60))?;
-        flame.set_surface_material(glow(2.2));
-        world.spawn_lod_at(vec![LodLevel::new(flame, dress.seen_m)], &flames)?;
-    }
-    if !coals.is_empty() {
-        let mut ember =
-            Shape::cylinder((0.0, 0.0, 0.0), Vec3::Y, 0.3, 0.04, 10, rgb(255, 120, 40))?;
-        ember.set_surface_material(glow(3.0));
-        world.spawn_lod_at(vec![LodLevel::new(ember, dress.seen_m)], &coals)?;
-    }
-    // Rope bridges over the drops, walkable: a deck of boxes along the sag,
-    // and the hand ropes as walls so nobody walks off the side.
-    for b in &warren.file().bridges {
-        let (mesh, boxes) = rope_bridge(b)?;
-        let e = world.place(mesh, Place::new(b.from[0], b.from[1], b.from[2]))?;
-        shown.entities.push(e);
-        for (place, half) in boxes {
+        shown.litter = litter.spawn(world, &mut self.models, &mut self.owners)?;
+        for (name, places) in stands {
+            for mesh in &props.meshes[&name] {
+                let lod = world.spawn_lod_prepared(vec![(mesh.clone(), seen)])?;
+                world.set_lod_places(lod, &places)?;
+            }
+            shown.props += places.len();
+        }
+        for (place, half) in solids {
             world.add_collider_box(place, half)?;
         }
+        for (mesh, places) in glows {
+            let id = world.spawn_lod_prepared(vec![(mesh, seen)])?;
+            world.set_lod_places(id, &places)?;
+        }
+        for (mesh, at) in surfaces {
+            shown.entities.push(world.place_prepared(mesh, at)?);
+        }
+        Ok(shown)
     }
-    // Still water in the pools (the land's water window would pour it down
-    // the tunnels): a dark, glassy sheet over the carved air at the pool's
-    // level. (Engine's water material on a free mesh draws stray triangles
-    // today, so the pools are opaque until Engine has still water for them.)
-    for pool in &warren.file().pools {
-        let mut sheet = pool_sheet(warren, pool)?;
-        sheet.set_surface_material(SurfaceMaterial {
-            roughness: 0.04,
-            ..SurfaceMaterial::DEFAULT
-        });
-        let e = world.place(sheet, Place::new(pool.at[0], pool.level, pool.at[1]))?;
-        shown.entities.push(e);
-    }
-    Ok(shown)
 }
 
 /// A box turned to the axes `x` (across), `y` (up) and `z` (along), with

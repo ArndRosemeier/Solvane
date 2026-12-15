@@ -98,7 +98,7 @@ const LOW_ROCK_M: f32 = 0.6;
 
 /// Tree and rock models as made: (kind, tree or rock, each variant's LOD
 /// levels and what of it is solid).
-type ModelSets = Vec<(String, bool, Vec<(Vec<LodLevel>, Footing)>)>;
+type ModelSets<L = LodLevel> = Vec<(String, bool, Vec<(Vec<L>, Footing)>)>;
 /// What the land keeps from the loading thread until the stream is made.
 type Kept = (
     Looks,
@@ -110,7 +110,7 @@ type Kept = (
 /// What the loading thread makes: everything that needs no `World`.
 struct Prepared {
     looks: Looks,
-    models: ModelSets,
+    models: ModelSets<(PreparedMesh, f32)>,
     bridges: Vec<BridgeParts>,
     monuments: Vec<crate::monuments::BuiltMonument>,
     ground_layers: Option<GroundLayers>,
@@ -119,8 +119,11 @@ struct Prepared {
 }
 
 fn prepare(area: Arc<Area>, continent: Option<Arc<Continent>>) -> EngineResult<Prepared> {
+    // Independent of the paint, bridges and props. Only this worker
+    // waits for the model job, never the game's loading callback.
+    let models = engine::parallel::Job::start("land models", prepare_models)
+        .map_err(|e| EngineError::InvalidValue(e.to_string()))?;
     let looks = Looks::load(&textures_dir())?;
-    let models = generate_models()?;
     let bridges = match &continent {
         Some(c) => bridges(c, &looks)?,
         None => vec![],
@@ -164,7 +167,7 @@ fn prepare(area: Arc<Area>, continent: Option<Arc<Continent>>) -> EngineResult<P
     };
     Ok(Prepared {
         looks,
-        models,
+        models: models.wait().map_err(EngineError::InvalidValue)??,
         bridges,
         monuments,
         ground_layers,
@@ -304,7 +307,7 @@ impl LandLoader {
             for (name, tree, set) in p.models {
                 let mut ids = vec![];
                 for (levels, footing) in set {
-                    let id = world.spawn_lod(levels)?;
+                    let id = world.spawn_lod_prepared(levels)?;
                     m.footing.insert(id, footing);
                     ids.push(id);
                 }
@@ -1492,6 +1495,22 @@ fn generate_models() -> EngineResult<ModelSets> {
         ));
     }
     Ok(out)
+}
+
+fn prepare_models() -> EngineResult<ModelSets<(PreparedMesh, f32)>> {
+    let mut models = Vec::new();
+    for (name, tree, variants) in generate_models()? {
+        let mut prepared = Vec::with_capacity(variants.len());
+        for (levels, footing) in variants {
+            let meshes = levels
+                .into_iter()
+                .map(|level| (level.mesh.prepare(), level.max_distance))
+                .collect();
+            prepared.push((meshes, footing));
+        }
+        models.push((name, tree, prepared));
+    }
+    Ok(models)
 }
 
 /// Engine place of a model piece (a tree or a rock).

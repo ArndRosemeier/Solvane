@@ -92,8 +92,8 @@ fn bounds(screen: Vec2, position: Option<Pos2>, folded: bool) -> Rect {
 }
 
 impl PetUi {
-    pub fn preload(ui: &SkinUi<'_>) -> engine::prelude::EngineResult<()> {
-        ui.preload(&BUTTONS.map(|(_, image, ..)| image))
+    pub(crate) fn images() -> impl Iterator<Item = &'static str> {
+        BUTTONS.into_iter().map(|(_, image, ..)| image)
     }
 
     pub fn draw(&mut self, ui: &mut SkinUi<'_>, host: &Host, who: PlayerId) -> Vec<Intent> {

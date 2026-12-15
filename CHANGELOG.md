@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.469 (2026-12-15)
+
+- World entry streams terrain at the arrival point while workers prepare camps, cave dressing, trees, rocks and HUD art. Engine 0.346 spreads mesh and material uploads across covered loading frames.
+
 ## 0.468 (2026-12-15)
 
 - World bible: independent concept proposals by Neon for the three continents beyond Veridia (`world_bible/concepts/neon/`: `emerald_reach.md`, `ashen_archipelago.md`, `frozen_crown.md`). No gameplay changes.

@@ -8,11 +8,11 @@
 //! - [`CampGrounds`] wears trodden ground bare and keeps wild scatter off the
 //!   camp's clearing (tight `~5.5 m` for `bandit_hide` so surrounding cover stays lush).
 //! - [`block`] blocks walkers from fires, tents, scaffolds, crates, and parapets.
-//! - [`dress_with_props`] (and [`dress`]) builds every camp in Engine using
-//!   background-prepared `.glb` props (zero main-thread disk decoding) and
-//!   Engine instancing (`MegaInstances`).
+//! - [`prepare`] builds the geometry on a worker. [`PreparedCamps::spawn`]
+//!   places it and the land loader's prepared props in the world.
 
 use std::collections::BTreeMap;
+use std::sync::Arc;
 
 use crate::encounters::{Camp, CampSite, CreatureLooks, Patrol};
 use crate::habitat_pockets::HABITAT_PROP_FILES;
@@ -23,7 +23,7 @@ use engine::prelude::*;
 use engine::settlement::camp::{
     plan_bivouac, BivouacSite, CampPlan as EngineCampPlan, CampSolid, CampSpot, CampSpotKind,
 };
-use engine::settlement::draw::{spawn_camp, spawn_camp_solids};
+use engine::settlement::draw::{prepare_camp, spawn_camp_solids, PreparedCamp};
 use solvane_areas::noise;
 use solvane_rules::world_rules::SpotKind;
 
@@ -83,7 +83,7 @@ pub struct CampPlan {
     /// Placed props for `bandit_hide`, `waycamp`, and `watch_post`.
     pub props: Vec<CampProp>,
     /// Underlying Engine bivouac plan when the stage is `Bivouac`.
-    bivouac: Option<EngineCampPlan>,
+    bivouac: Option<Arc<EngineCampPlan>>,
 }
 
 /// Local `(lx, lz)` -> world `(x, z)` for a camp at `centre` oriented by `yaw_deg`
@@ -183,7 +183,7 @@ pub fn plan(camp: &Camp, height: &(dyn Fn(f64, f64) -> f64 + Sync)) -> Option<Ca
                 fires,
                 solids,
                 props: Vec::new(),
-                bivouac: Some(bp),
+                bivouac: Some(Arc::new(bp)),
             })
         }
 
@@ -940,7 +940,7 @@ impl CampGrounds {
     }
 }
 
-/// What [`dress`] / [`dress_with_props`] put into the world.
+/// What [`PreparedCamps::spawn`] puts into the world.
 #[derive(Debug, Default)]
 pub struct CampDress {
     /// Where the fires burn (for positional crackle audio).
@@ -958,31 +958,127 @@ fn prop_rel_path(key: &str) -> Option<&'static str> {
         .map(|&(_, rel)| rel)
 }
 
-/// Builds every camp in the world using background-prepared multi-material
-/// `.glb` props from `LandLoader::take_camp_props()` (zero main-thread disk decoding).
-pub fn dress_with_props(
-    world: &mut World,
+/// A batch is either generated here or already decoded by the land loader.
+enum Batch {
+    Model(Vec<(PreparedMesh, f32)>, Vec<Place>),
+    Prop(&'static str, Vec<Place>),
+}
+
+impl Batch {
+    fn model(levels: Vec<LodLevel>, places: Vec<Place>) -> Self {
+        let levels = levels
+            .into_iter()
+            .map(|l| (l.mesh.prepare(), l.max_distance))
+            .collect();
+        Self::Model(levels, places)
+    }
+}
+
+/// Geometry, collision and lights in plan order. Keep the original bivouac
+/// plans for Engine's box colliders without copying them or their meshes.
+/// Mutate only via [`prepare`] and [`PreparedCamps::spawn`].
+pub struct PreparedCamps {
+    bivouacs: Vec<(PreparedCamp, Arc<EngineCampPlan>)>,
+    fires: Vec<CampFire>,
+    extra_solids: Vec<Solid>,
+    batches: Vec<Batch>,
+}
+
+/// Prepare all procedural geometry and placement lists on a worker while the
+/// land loader decodes the shared scene props. Only one camp's raw meshes
+/// are needed at a time.
+pub fn prepare(
     plans: &[CampPlan],
     height: &(dyn Fn(f64, f64) -> f64 + Sync),
-    prepared_props: Option<&BTreeMap<&'static str, Vec<PreparedMesh>>>,
-) -> EngineResult<CampDress> {
-    let mut out = CampDress::default();
+) -> EngineResult<PreparedCamps> {
+    let mut bivouacs = Vec::new();
+    let mut fires = Vec::new();
+    let mut extra_solids = Vec::new();
     let mut prop_batches: BTreeMap<&'static str, Vec<Place>> = BTreeMap::new();
-    let mut extra_solids: Vec<Solid> = Vec::new();
-
     for p in plans {
         if let Some(bp) = &p.bivouac {
-            spawn_camp(world, bp, height, AGE)?;
-            out.solids += spawn_camp_solids(world, bp)?.len();
+            bivouacs.push((prepare_camp(bp, height, AGE)?, Arc::clone(bp)));
         } else {
             for prop in &p.props {
                 prop_batches.entry(prop.key).or_default().push(prop.place);
             }
-            for s in &p.solids {
-                extra_solids.push(post(s));
+            extra_solids.extend(p.solids.iter().map(post));
+        }
+        fires.extend_from_slice(&p.fires);
+    }
+
+    let mut batches = Vec::new();
+    for (key, places) in prop_batches {
+        match key {
+            "__log" => {
+                let model = log_model(TreeSpecies::Oak, 77)?;
+                batches.push(Batch::model(model.lod_levels(), places));
+            }
+            // The drowned village's swamp trees, grown by Engine: two
+            // variants (every other tree the second), shrouded in moss.
+            encampment::BALD_CYPRESS => {
+                let decay = Decay {
+                    moss: 0.9,
+                    sparse: 0.3,
+                    ..Decay::fen()
+                };
+                for v in 0..2u32 {
+                    let mine: Vec<Place> =
+                        places.iter().skip(v as usize).step_by(2).copied().collect();
+                    if !mine.is_empty() {
+                        let model = tree_model_decayed(TreeSpecies::BaldCypress, 61 + v, &decay)?;
+                        batches.push(Batch::model(model.lod_levels(), mine));
+                    }
+                }
+            }
+            "__parapet" => {
+                let mut rock =
+                    rock_model_with(RockShape::Block, 701, Some(NaturalLayer::RockFace))?;
+                let g = Growth {
+                    moss: 0.35,
+                    lichen: 0.45,
+                    stains: 0.30,
+                };
+                rock.near.set_growth(g)?;
+                rock.mid.set_growth(g)?;
+                rock.far.set_growth(g)?;
+                batches.push(Batch::model(rock.lod_levels(), places));
+            }
+            _ => batches.push(Batch::Prop(key, places)),
+        }
+    }
+    Ok(PreparedCamps {
+        bivouacs,
+        fires,
+        extra_solids,
+        batches,
+    })
+}
+
+impl PreparedCamps {
+    /// Consume the land loader's props to avoid cloning vertex buffers. A
+    /// missing prop is a loading error here: no disk reads during handoff.
+    pub fn spawn(
+        self,
+        world: &mut World,
+        props: Option<BTreeMap<&'static str, Vec<PreparedMesh>>>,
+    ) -> EngineResult<CampDress> {
+        let mut props = props.unwrap_or_default();
+        for batch in &self.batches {
+            if let Batch::Prop(key, _) = batch {
+                if !props.contains_key(key) {
+                    return Err(EngineError::InvalidValue(format!(
+                        "missing prepared camp prop '{key}'"
+                    )));
+                }
             }
         }
-        for f in &p.fires {
+        let mut out = CampDress::default();
+        for (camp, bp) in self.bivouacs {
+            camp.spawn(world)?;
+            out.solids += spawn_camp_solids(world, &bp)?.len();
+        }
+        for f in self.fires {
             if f.flames {
                 world
                     .particles_mut()
@@ -1001,70 +1097,56 @@ pub fn dress_with_props(
                     .range(f.range),
             )?;
         }
-    }
-
-    if !extra_solids.is_empty() {
-        out.solids += extra_solids.len();
-        world.add_solids(extra_solids)?;
-    }
-
-    // Spawn all non-bivouac camp props as instanced LODs (1 draw call per material submesh).
-    let props_root = crate::pockets::props_dir();
-    for (key, places) in prop_batches {
-        if places.is_empty() {
-            continue;
+        if !self.extra_solids.is_empty() {
+            out.solids += self.extra_solids.len();
+            world.add_solids(self.extra_solids)?;
         }
-        match key {
-            "__log" => {
-                let model = log_model(TreeSpecies::Oak, 77)?;
-                world.spawn_lod_at(model.lod_levels(), &places)?;
+        let mut place = |levels, places: &[Place]| {
+            let lod = world.spawn_lod_prepared(levels)?;
+            if let Err(e) = world.set_lod_places(lod, places) {
+                world.despawn_lod(lod);
+                return Err(e);
             }
-            // The drowned village's swamp trees, grown by Engine: two
-            // variants (every other tree the second), shrouded in moss.
-            encampment::BALD_CYPRESS => {
-                let decay = Decay {
-                    moss: 0.9,
-                    sparse: 0.3,
-                    ..Decay::fen()
-                };
-                for v in 0..2u32 {
-                    let mine: Vec<Place> =
-                        places.iter().skip(v as usize).step_by(2).copied().collect();
-                    if !mine.is_empty() {
-                        let model = tree_model_decayed(TreeSpecies::BaldCypress, 61 + v, &decay)?;
-                        world.spawn_lod_at(model.lod_levels(), &mine)?;
+            Ok(())
+        };
+        for batch in self.batches {
+            match batch {
+                Batch::Model(levels, places) => place(levels, &places)?,
+                Batch::Prop(key, places) => {
+                    // `prepare` groups all placements of a key into one batch.
+                    for part in props.remove(key).expect("checked above") {
+                        place(vec![(part, 260.0)], &places)?;
                     }
                 }
             }
-            "__parapet" => {
-                let mut rock =
-                    rock_model_with(RockShape::Block, 701, Some(NaturalLayer::RockFace))?;
-                let g = Growth {
-                    moss: 0.35,
-                    lichen: 0.45,
-                    stains: 0.30,
-                };
-                rock.near.set_growth(g)?;
-                rock.mid.set_growth(g)?;
-                rock.far.set_growth(g)?;
-                world.spawn_lod_at(rock.lod_levels(), &places)?;
-            }
-            _ => {
-                let parts = if let Some(m) = prepared_props.and_then(|map| map.get(key)) {
-                    m.clone()
-                } else if let Some(rel) = prop_rel_path(key) {
-                    crate::pockets::load_scene_prop(&props_root.join(rel), &props_root, key)?
-                } else {
-                    continue;
-                };
-                for part in parts {
-                    let lod = world.spawn_lod_prepared(vec![(part, 260.0)])?;
-                    world.set_lod_places(lod, &places)?;
-                }
-            }
         }
+        Ok(out)
     }
-    Ok(out)
+}
+
+/// Synchronous convenience for calibration, including its on-disk fallback
+/// for props absent from the borrowed set. Game entry uses [`prepare`].
+pub fn dress_with_props(
+    world: &mut World,
+    plans: &[CampPlan],
+    height: &(dyn Fn(f64, f64) -> f64 + Sync),
+    prepared_props: Option<&BTreeMap<&'static str, Vec<PreparedMesh>>>,
+) -> EngineResult<CampDress> {
+    let prepared = prepare(plans, height)?;
+    let mut props = BTreeMap::new();
+    for batch in &prepared.batches {
+        let Batch::Prop(key, _) = batch else { continue };
+        let parts = if let Some(parts) = prepared_props.and_then(|map| map.get(key)) {
+            parts.clone()
+        } else if let Some(rel) = prop_rel_path(key) {
+            let root = crate::pockets::props_dir();
+            crate::pockets::load_scene_prop(&root.join(rel), &root, key)?
+        } else {
+            Vec::new()
+        };
+        props.insert(*key, parts);
+    }
+    prepared.spawn(world, Some(props))
 }
 
 /// Builds the camps in the world (convenience wrapper without pre-loaded props).
@@ -1074,4 +1156,35 @@ pub fn dress(
     height: &(dyn Fn(f64, f64) -> f64 + Sync),
 ) -> EngineResult<CampDress> {
     dress_with_props(world, plans, height, None)
+}
+
+#[test]
+fn camp_handoff_requires_loader_props_and_instances_each_material_once() {
+    let mut plan = encampment::watch_camp([10., 20.], 30., 11, &|_, _| 3.);
+    plan.props.retain(|p| p.key == "wall_tent");
+    assert!(plan.props.len() > 1);
+    let build = || prepare(std::slice::from_ref(&plan), &|_, _| 3.).unwrap();
+    let mut world = World::new();
+    let before = world.entity_count();
+    // A real asset key cannot silently trigger synchronous disk fallback.
+    let err = build().spawn(&mut world, None).unwrap_err();
+    assert!(err
+        .to_string()
+        .contains("missing prepared camp prop 'wall_tent'"));
+    assert_eq!(world.entity_count(), before);
+
+    let part = Shape::box_at(Vec3::ZERO, Vec3::ONE, rgb(110, 75, 43))
+        .unwrap()
+        .prepare();
+    let props = BTreeMap::from([("wall_tent", vec![part.clone(), part])]);
+    let dressed = build().spawn(&mut world, Some(props)).unwrap();
+    assert_eq!(world.entity_count(), before + 2);
+    assert_eq!(dressed.solids, plan.solids.len());
+    let fires: Vec<_> = plan
+        .fires
+        .iter()
+        .filter(|f| f.flames)
+        .map(|f| f.pos)
+        .collect();
+    assert_eq!(dressed.fires, fires);
 }
