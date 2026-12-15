@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.460 (2026-12-15)
+
+- The eight small roadside places that were a bare dirt disc are rebuilt and dressed: the Felled Pine Barricade (felled pines with sharpened stubs across the approach, stumps, chips, a warden fire), the Charred Supply Cart (overturned and burned, flour sacks, barrels), the Redjaw warning totems (antler-and-bone totems, bones, pelt), both Oakhaven lumber stacks (logs on skids, cordwood, sawhorse, barrow, stumps), both cold camps (fire ring, bedrolls, bundles; a red-stone windbreak on the steppe) and the fallen Concord column drum (with a broken capital and a milestone). 17 new models, all solid where they should be; grass now reaches into these places.
+
 ## 0.459 (2026-12-15)
 
 - Timed saves now encode the explored map and write files on a background thread. Explicit saves, companion dismissal and leaving the game wait for outstanding writes.

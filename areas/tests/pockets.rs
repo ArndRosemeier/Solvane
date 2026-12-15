@@ -40,7 +40,7 @@ fn all_pockets_are_dry_clear_scenic_and_non_overlapping() {
     assert_eq!(
         pockets.pockets.len(),
         39,
-        "expected 6 hero pockets + 8 frontier/roadside vignettes + 25 composed story pockets"
+        "expected 6 hero pockets + 8 roadside vignettes + 25 composed story pockets"
     );
     let hero_count = pockets
         .pockets

@@ -43,9 +43,10 @@ pub fn props_dir() -> PathBuf {
     crate::game_root().join("assets/props")
 }
 
-/// All 40 QA-green `AssetGenerator` `.glb` props used by Veridia pockets,
+/// All 61 QA-green `AssetGenerator` `.glb` props used by Veridia pockets,
 /// frontier spillover vignettes, and road wayfinding (paths relative to
-/// `game/assets/props`; reuses `gnoll/palisade.glb` & `gnoll/totem.glb` directly).
+/// `game/assets/props`; reuses `gnoll/palisade.glb`, `gnoll/totem.glb` and four
+/// camp props directly).
 pub const POCKET_PROP_FILES: &[(&str, &str)] = &[
     ("road_signpost", "pockets/prop_road_signpost.glb"),
     ("concord_milestone", "pockets/prop_concord_milestone.glb"),
@@ -94,6 +95,27 @@ pub const POCKET_PROP_FILES: &[(&str, &str)] = &[
     ("den_mouth", "pockets/prop_den_mouth.glb"),
     ("termite_mound", "pockets/prop_termite_mound.glb"),
     ("meadow_wildflowers", "pockets/plant_meadow_wildflowers.glb"),
+    ("felled_abatis", "pockets/prop_felled_abatis.glb"),
+    ("burned_cart_wreck", "pockets/prop_burned_cart_wreck.glb"),
+    ("flour_sacks", "pockets/prop_flour_sacks.glb"),
+    ("antler_totem", "pockets/prop_antler_totem.glb"),
+    ("log_stack_skids", "pockets/prop_log_stack_skids.glb"),
+    ("sawhorse_log", "pockets/prop_sawhorse_log.glb"),
+    ("wheelbarrow", "pockets/prop_wheelbarrow.glb"),
+    ("cordwood_rank", "pockets/prop_cordwood_rank.glb"),
+    ("chopping_block", "pockets/prop_chopping_block.glb"),
+    ("half_log_bench", "pockets/prop_half_log_bench.glb"),
+    ("bedroll", "pockets/prop_bedroll.glb"),
+    ("cold_fire_ring", "pockets/prop_cold_fire_ring.glb"),
+    ("sandstone_windbreak", "pockets/prop_sandstone_windbreak.glb"),
+    ("canvas_bundle", "pockets/prop_canvas_bundle.glb"),
+    ("water_trough", "pockets/prop_water_trough.glb"),
+    ("fallen_column_drum", "pockets/prop_fallen_column_drum.glb"),
+    ("broken_capital", "pockets/prop_broken_capital.glb"),
+    ("stake_palisade", "camps/prop_stake_palisade.glb"),
+    ("firewood_heap", "camps/prop_firewood_heap.glb"),
+    ("pelt", "camps/prop_pelt.glb"),
+    ("supply_crates", "camps/prop_supply_crates.glb"),
     ("gnoll_palisade", "gnoll/palisade.glb"),
     ("gnoll_totem", "gnoll/totem.glb"),
 ];
@@ -1144,12 +1166,6 @@ pub fn block(walk: &mut WalkMap, plan: &PocketPlan) {
                     walk.block_box(pt, [1.0, 1.0], 0.0);
                 }
             }
-            PocketKind::BurnedCart => {
-                walk.block_box(p.spec.at, [1.9, 1.3], p.spec.yaw_deg);
-            }
-            PocketKind::FelledBarricade => {
-                walk.block_box(p.spec.at, [3.8, 1.2], p.spec.yaw_deg);
-            }
             _ => {}
         }
     }
@@ -1463,20 +1479,6 @@ fn place_fallen_log_family(
     );
 }
 
-#[allow(clippy::too_many_arguments)]
-fn place_fallen_log(
-    batch: &mut InstanceBatch,
-    assets: &PocketAssets,
-    variant: usize,
-    a: [f32; 2],
-    b: [f32; 2],
-    thickness: f32,
-    tint: Color,
-    height: &dyn Fn(f32, f32) -> f32,
-) {
-    place_fallen_log_family(batch, assets, "pine_log", variant, a, b, thickness, tint, height);
-}
-
 /// Append one 3D curved cut-stone ashlar block (top, inner/outer faces, recessed
 /// end faces) between angles `[a0, a1]`, radii `[r_in, r_out]`, and heights
 /// `[y_bot, y_top]` with outward normals.
@@ -1745,12 +1747,6 @@ fn spawn_pocket(
         }
         PocketKind::GlassOrchard => spawn_glass_orchard(world, p, assets, height, batch),
         PocketKind::WildfireScar => spawn_wildfire_scar(world, p, assets, height, batch),
-        PocketKind::BurnedCart => spawn_burned_cart(world, p, height, batch),
-        PocketKind::FelledBarricade => spawn_felled_barricade(world, p, assets, height, batch),
-        PocketKind::RedjawWarning => spawn_redjaw_warning(world, p, height, batch),
-        PocketKind::LumberStack => spawn_lumber_stack(world, p, assets, height, batch),
-        PocketKind::ColdCamp => spawn_cold_camp(world, p, assets, height, batch),
-        PocketKind::ConcordDrum => spawn_concord_drum(world, p, height, batch),
         PocketKind::Composed => spawn_composed(world, p, height, batch),
     }
 }
@@ -3402,243 +3398,6 @@ fn spawn_wildfire_scar(
     Ok(())
 }
 
-// --------------------------------------------------- frontier & roadside vignettes
-
-fn spawn_burned_cart(
-    world: &mut World,
-    p: &PlannedPocket,
-    height: &dyn Fn(f32, f32) -> f32,
-    batch: &mut InstanceBatch,
-) -> EngineResult<()> {
-    let [cx, cz] = p.spec.at;
-    let cy = height(cx, cz);
-    let char_tint = rgb(92, 82, 74);
-    batch.prop(
-        "cart",
-        Place::new(cx, cy - 0.04, cz)
-            .with_yaw_deg(p.spec.yaw_deg)
-            .with_roll_deg(32.0)
-            .with_scale(1.22)
-            .with_tint(char_tint),
-    );
-    for &(lx, lz, yaw, roll, prop) in &[
-        (2.2, 0.8, 35.0, 86.0, "barrel"),
-        (-1.9, 1.5, 120.0, 10.0, "barrel"),
-        (1.4, -1.8, 70.0, 0.0, "crate_prop"),
-        (-1.2, -1.4, 20.0, 0.0, "bone_pile"),
-    ] {
-        let pt = p.world_xz(lx, lz);
-        let y = height(pt[0], pt[1]);
-        batch.prop(
-            prop,
-            Place::new(pt[0], y - 0.03, pt[1])
-                .with_yaw_deg(yaw)
-                .with_roll_deg(roll)
-                .with_scale(1.1)
-                .with_tint(char_tint),
-        );
-    }
-    world.add_collider_box(Place::new(cx, cy + 0.65, cz), Vec3::new(1.5, 0.75, 1.1))?;
-    Ok(())
-}
-
-fn spawn_felled_barricade(
-    world: &mut World,
-    p: &PlannedPocket,
-    assets: &PocketAssets,
-    height: &dyn Fn(f32, f32) -> f32,
-    batch: &mut InstanceBatch,
-) -> EngineResult<()> {
-    let timber = rgb(162, 138, 112);
-    for (i, &(lz, thick)) in [(-0.45, 1.15), (0.35, 1.05), (0.0, 0.95)]
-        .iter()
-        .enumerate()
-    {
-        let a = p.world_xz(-3.6, lz);
-        let b = p.world_xz(3.6, lz + 0.3);
-        place_fallen_log(batch, assets, i, a, b, thick, timber, height);
-    }
-    // Gnoll/frontier timber palisade wall section braced behind the felled logs.
-    let [cx, cz] = p.spec.at;
-    let pal_pt = p.world_xz(0.0, 0.9);
-    batch.prop(
-        "gnoll_palisade",
-        Place::new(pal_pt[0], height(pal_pt[0], pal_pt[1]) - 0.12, pal_pt[1])
-            .with_yaw_deg(p.spec.yaw_deg)
-            .with_scale(0.85),
-    );
-    world.add_collider_box(
-        Place::new(cx, height(cx, cz) + 0.6, cz).with_yaw_deg(p.spec.yaw_deg),
-        Vec3::new(3.6, 0.7, 0.9),
-    )?;
-    Ok(())
-}
-
-fn spawn_redjaw_warning(
-    world: &mut World,
-    p: &PlannedPocket,
-    height: &dyn Fn(f32, f32) -> f32,
-    batch: &mut InstanceBatch,
-) -> EngineResult<()> {
-    for &(lx, lz, s) in &[(0.0, 0.0, 0.95), (-2.2, 1.1, 0.78), (2.3, -0.8, 0.82)] {
-        let pt = p.world_xz(lx, lz);
-        let y = height(pt[0], pt[1]);
-        batch.prop(
-            "gnoll_totem",
-            Place::new(pt[0], y - 0.08, pt[1])
-                .with_yaw_deg(p.spec.yaw_deg + lx * 14.0)
-                .with_scale(s),
-        );
-    }
-    let bp = p.world_xz(0.8, 0.9);
-    batch.prop(
-        "bone_pile",
-        Place::new(bp[0], height(bp[0], bp[1]) - 0.03, bp[1])
-            .with_yaw_deg(p.spec.yaw_deg + 45.0)
-            .with_scale(1.35),
-    );
-    let [cx, cz] = p.spec.at;
-    world.add_collider_box(
-        Place::new(cx, height(cx, cz) + 1.2, cz),
-        Vec3::new(0.45, 1.3, 0.45),
-    )?;
-    Ok(())
-}
-
-fn spawn_lumber_stack(
-    world: &mut World,
-    p: &PlannedPocket,
-    assets: &PocketAssets,
-    height: &dyn Fn(f32, f32) -> f32,
-    batch: &mut InstanceBatch,
-) -> EngineResult<()> {
-    let [cx, cz] = p.spec.at;
-    let cy = height(cx, cz);
-    let peeled = rgb(196, 168, 128);
-    // Stacked real Engine pine logs + work crate.
-    for row in 0..2 {
-        let count = 3 - row;
-        for i in 0..count {
-            let offset_x = (i as f32 - (count - 1) as f32 * 0.5) * 0.62;
-            let lift = row as f32 * 0.42;
-            let a = p.world_xz(offset_x, -2.0);
-            let b = p.world_xz(offset_x, 2.0);
-            let lod = &assets.pine_log[(row * 3 + i) % assets.pine_log.len()];
-            let pa = Vec3::new(a[0], height(a[0], a[1]) + 0.16 + lift, a[1]);
-            let pb = Vec3::new(b[0], height(b[0], b[1]) + 0.16 + lift, b[1]);
-            let mid = (pa + pb) * 0.5;
-            let d = pb - pa;
-            let len = d.length().max(0.8);
-            let yaw = (-d.z).atan2(d.x).to_degrees();
-            batch.lod(
-                "pine_log",
-                row * 3 + i,
-                Place::new(mid.x, mid.y, mid.z)
-                    .with_yaw_deg(yaw)
-                    .with_stretch(Vec3::new(
-                        (len / lod.length_x.max(1.0)).clamp(0.5, 2.0),
-                        0.92,
-                        0.92,
-                    ))
-                    .with_tint(peeled),
-            );
-        }
-    }
-    let cp = p.world_xz(-1.8, 1.4);
-    batch.prop(
-        "crate_prop",
-        Place::new(cp[0], height(cp[0], cp[1]) - 0.02, cp[1])
-            .with_yaw_deg(p.spec.yaw_deg + 20.0)
-            .with_scale(1.15),
-    );
-    world.add_collider_box(
-        Place::new(cx, cy + 0.7, cz).with_yaw_deg(p.spec.yaw_deg),
-        Vec3::new(1.1, 0.75, 2.0),
-    )?;
-    // Fresh-cut pine stumps nearby.
-    for (i, &(lx, lz, s)) in [(2.6, 1.8, 1.05), (-2.8, -1.4, 1.18), (2.2, -2.2, 0.92)]
-        .iter()
-        .enumerate()
-    {
-        let pt = p.world_xz(lx, lz);
-        batch.lod(
-            "pine_stump",
-            i,
-            Place::new(pt[0], height(pt[0], pt[1]) - 0.10, pt[1])
-                .with_yaw_deg(i as f32 * 95.0)
-                .with_scale(s),
-        );
-    }
-    Ok(())
-}
-
-fn spawn_cold_camp(
-    _world: &mut World,
-    p: &PlannedPocket,
-    assets: &PocketAssets,
-    height: &dyn Fn(f32, f32) -> f32,
-    batch: &mut InstanceBatch,
-) -> EngineResult<()> {
-    // Fire ring of real Engine granite boulders.
-    for i in 0..8 {
-        let a = i as f32 * TAU / 8.0;
-        let pt = p.world_xz(a.cos() * 0.78, a.sin() * 0.78);
-        batch.lod(
-            "granite_boulder",
-            i,
-            Place::new(pt[0], height(pt[0], pt[1]) - 0.08, pt[1])
-                .with_yaw_deg(a.to_degrees())
-                .with_scale(0.24)
-                .with_tint(rgb(132, 128, 122)),
-        );
-    }
-    // Camp crate, barrel, and quiet crypt lantern beside the ring.
-    let cp = p.world_xz(1.4, 0.5);
-    batch.prop(
-        "crate_prop",
-        Place::new(cp[0], height(cp[0], cp[1]) - 0.02, cp[1])
-            .with_yaw_deg(p.spec.yaw_deg + 15.0)
-            .with_scale(1.05),
-    );
-    let bp = p.world_xz(1.9, -0.4);
-    batch.prop(
-        "barrel",
-        Place::new(bp[0], height(bp[0], bp[1]) - 0.02, bp[1])
-            .with_yaw_deg(p.spec.yaw_deg)
-            .with_scale(0.95),
-    );
-    batch.prop(
-        "crypt_lantern",
-        Place::new(cp[0], height(cp[0], cp[1]) + 0.56, cp[1])
-            .with_yaw_deg(p.spec.yaw_deg)
-            .with_scale(0.95),
-    );
-    // Hewn log bench.
-    let a = p.world_xz(-1.6, -1.2);
-    let b = p.world_xz(1.2, -1.6);
-    place_fallen_log(batch, assets, 0, a, b, 0.85, rgb(162, 142, 118), height);
-    Ok(())
-}
-
-fn spawn_concord_drum(
-    world: &mut World,
-    p: &PlannedPocket,
-    height: &dyn Fn(f32, f32) -> f32,
-    batch: &mut InstanceBatch,
-) -> EngineResult<()> {
-    let [cx, cz] = p.spec.at;
-    let cy = height(cx, cz);
-    batch.prop(
-        "concord_column_drum",
-        Place::new(cx, cy + 0.42, cz)
-            .with_yaw_deg(p.spec.yaw_deg)
-            .with_pitch_deg(82.0)
-            .with_scale(1.35),
-    );
-    world.add_collider_box(Place::new(cx, cy + 0.55, cz), Vec3::new(0.95, 0.65, 0.95))?;
-    Ok(())
-}
-
 // --------------------------------------------------- wayfinding builders
 
 fn spawn_signpost(
@@ -3702,7 +3461,7 @@ mod tests {
             missing.is_empty(),
             "missing pocket prop .glb files: {missing:?}"
         );
-        assert_eq!(POCKET_PROP_FILES.len(), 40);
+        assert_eq!(POCKET_PROP_FILES.len(), 61);
     }
 
     /// Every dressing rule of a composed story pocket names a known prop or
@@ -3727,7 +3486,7 @@ mod tests {
                 }
             }
         }
-        assert_eq!(composed, 31, "the 25 story pockets of the pockets-and-life spec and 6 map landmarks");
+        assert_eq!(composed, 39, "the 25 story pockets of the pockets-and-life spec, 6 map landmarks and 8 roadside vignettes");
     }
 
     #[test]

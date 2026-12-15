@@ -215,7 +215,7 @@
     {
       "id": "gnollcrag_burned_cart",
       "name": "Charred Supply Cart",
-      "kind": "burned_cart",
+      "kind": "composed",
       "at": [340.0, -2785.0],
       "radius_m": 11.0,
       "aspect": 1.0,
@@ -224,10 +224,10 @@
       "terrain": { "kind": "pad", "blend": 0.65 },
       "ground": {
         "paint": "ash",
-        "paint_strength": 0.82,
+        "paint_strength": 0.5,
         "clear_trees_m": 11.0,
-        "suppress_grass": 0.8,
-        "suppress_wild": 0.85,
+        "suppress_grass": 0.35,
+        "suppress_wild": 0.45,
         "suppress_cliffs": false
       },
       "air": null,
@@ -238,12 +238,99 @@
         "title": "Ambushed Oakhaven Cart",
         "body": "An iron-rimmed timber cart overturned and fired off the watch road, stamped with Oakhaven flour marks. Heavy paw tracks and dragged barrel staves lead northeast toward the gorge of Gnollcrag Warrens.",
         "discovery_xp": 0.0
-      }
+      },
+      "dress": [
+        { "what": "prop:burned_cart_wreck", "at": [0, 0], "yaw_deg": 25, "solid": [1.3, 0.7, 1.6] },
+        { "what": "prop:flour_sacks", "at": [2.6, 1.5], "yaw_deg": 60, "scale": [0.9, 0.9] },
+        {
+          "what": "prop:flour_sacks",
+          "at": [-2.4, -1.8],
+          "yaw_deg": 200,
+          "scale": [0.7, 0.8],
+          "tilt_deg": 25
+        },
+        {
+          "what": "prop:barrel",
+          "at": [0, 0],
+          "ring": [2.5, 6],
+          "count": 3,
+          "scale": [0.8, 0.95],
+          "tilt_deg": 80,
+          "tint": [176, 158, 140]
+        },
+        {
+          "what": "prop:crate_prop",
+          "at": [0, 0],
+          "ring": [2.5, 7],
+          "count": 4,
+          "scale": [0.6, 0.9],
+          "tilt_deg": 40,
+          "tint": [176, 158, 140]
+        },
+        {
+          "what": "lod:charred_log",
+          "at": [0, 0],
+          "ring": [2, 6],
+          "count": 4,
+          "scale": [0.3, 0.5],
+          "tilt_deg": 8
+        },
+        {
+          "what": "lod:scorched_edge_tree",
+          "at": [0, 0],
+          "ring": [9, 11],
+          "arc_deg": [120, 240],
+          "count": 2,
+          "scale": [0.8, 1.0]
+        },
+        { "what": "prop:bone_pile", "at": [-4, 3], "scale": [0.4, 0.5] },
+        {
+          "what": "lod:pine_log",
+          "at": [0, 0],
+          "ring": [0.5, 9],
+          "count": 30,
+          "scale": [0.1, 0.24],
+          "stretch": [1.0, 0.28, 0.28],
+          "tilt_deg": 5,
+          "sink_m": 0.02,
+          "tint": [92, 86, 80]
+        },
+        {
+          "what": "lod:granite_block",
+          "at": [0, 0],
+          "ring": [1.0, 10],
+          "count": 14,
+          "scale": [0.05, 0.15],
+          "tilt_deg": 35,
+          "sink_m": 0.02,
+          "tint": [228, 222, 212]
+        },
+        {
+          "what": "lod:granite_boulder",
+          "at": [0, 0],
+          "ring": [2.0, 10],
+          "count": 5,
+          "scale": [0.12, 0.3],
+          "sink_m": 0.1,
+          "tint": [228, 222, 212]
+        },
+        {
+          "what": "lod:pine_log",
+          "at": [0, 0],
+          "ring": [0.2, 4],
+          "count": 40,
+          "scale": [0.04, 0.08],
+          "stretch": [1.0, 0.35, 0.6],
+          "tilt_deg": 20,
+          "sink_m": 0.01,
+          "tint": [214, 196, 160]
+        }
+      ]
     },
     {
       "id": "gnollcrag_felled_barricade",
       "name": "Felled Pine Barricade",
-      "kind": "felled_barricade",
+      "kind": "composed",
       "at": [440.0, -2740.0],
       "radius_m": 12.0,
       "aspect": 1.2,
@@ -252,10 +339,10 @@
       "terrain": { "kind": "none" },
       "ground": {
         "paint": "trodden",
-        "paint_strength": 0.78,
+        "paint_strength": 0.5,
         "clear_trees_m": 12.0,
-        "suppress_grass": 0.65,
-        "suppress_wild": 0.75,
+        "suppress_grass": 0.35,
+        "suppress_wild": 0.45,
         "suppress_cliffs": false
       },
       "air": null,
@@ -266,12 +353,124 @@
         "title": "Frontier Check-Line",
         "body": "Fresh-cut pines dragged across the approach ridge and braced with sharpened stakes. Oakhaven wardens threw this breastwork up to keep Redjaw raiding packs from slipping south through the timber.",
         "discovery_xp": 0.0
-      }
+      },
+      "dress": [
+        {
+          "what": "prop:felled_abatis",
+          "at": [-4.6, 0],
+          "yaw_deg": 4,
+          "scale": [1.0, 1.0],
+          "stretch": [1.2, 1, 1],
+          "solid": [2.4, 0.8, 0.8]
+        },
+        {
+          "what": "prop:felled_abatis",
+          "at": [0.2, 0.4],
+          "yaw_deg": -3,
+          "scale": [1.05, 1.05],
+          "stretch": [1.2, 1, 1],
+          "solid": [2.4, 0.8, 0.8]
+        },
+        {
+          "what": "prop:felled_abatis",
+          "at": [5.0, -0.2],
+          "yaw_deg": 6,
+          "scale": [0.95, 0.95],
+          "stretch": [1.2, 1, 1],
+          "solid": [2.4, 0.8, 0.8]
+        },
+        {
+          "what": "prop:felled_abatis",
+          "at": [-9.2, 1.6],
+          "yaw_deg": -28,
+          "scale": [0.85, 0.85],
+          "stretch": [1.1, 1, 1],
+          "solid": [2.2, 0.8, 0.8]
+        },
+        {
+          "what": "prop:felled_abatis",
+          "at": [9.6, 1.4],
+          "yaw_deg": 30,
+          "scale": [0.85, 0.85],
+          "stretch": [1.1, 1, 1],
+          "solid": [2.2, 0.8, 0.8]
+        },
+        {
+          "what": "lod:pine_stump",
+          "at": [0, -7],
+          "ring": [1, 6],
+          "count": 9,
+          "scale": [0.8, 1.1]
+        },
+        {
+          "what": "lod:pine_log",
+          "at": [-3, -6],
+          "yaw_deg": 80,
+          "scale": [0.9, 0.9],
+          "sink_m": 0.05
+        },
+        { "what": "prop:chopping_block", "at": [2.5, -4.5], "solid": [0.4, 0.5, 0.4] },
+        {
+          "what": "prop:supply_crates",
+          "at": [-2.8, -4.0],
+          "yaw_deg": 20,
+          "scale": [0.85, 0.85],
+          "solid": [0.7, 0.6, 0.6]
+        },
+        { "what": "prop:firewood_heap", "at": [4.6, -5.2], "yaw_deg": -30, "scale": [0.8, 0.8] },
+        {
+          "what": "prop:campfire_ring",
+          "at": [0.5, -7.5],
+          "lamp": { "color": [255, 150, 80], "intensity": 1.1, "range_m": 6.0, "height_m": 0.5 }
+        },
+        {
+          "what": "lod:pine_log",
+          "at": [2.5, -4.5],
+          "ring": [0.2, 5],
+          "count": 60,
+          "scale": [0.04, 0.08],
+          "stretch": [1.0, 0.35, 0.6],
+          "tilt_deg": 20,
+          "sink_m": 0.01,
+          "tint": [214, 196, 160]
+        },
+        {
+          "what": "lod:pine_log",
+          "at": [0, 0],
+          "ring": [0.5, 11],
+          "count": 26,
+          "scale": [0.1, 0.24],
+          "stretch": [1.0, 0.28, 0.28],
+          "tilt_deg": 5,
+          "sink_m": 0.02,
+          "tint": [176, 168, 150]
+        },
+        {
+          "what": "lod:granite_block",
+          "at": [0, 0],
+          "ring": [1.0, 11],
+          "count": 18,
+          "scale": [0.05, 0.15],
+          "tilt_deg": 35,
+          "sink_m": 0.02,
+          "tint": [228, 222, 212]
+        },
+        {
+          "what": "lod:granite_boulder",
+          "at": [0, 0],
+          "ring": [2.0, 11],
+          "count": 6,
+          "scale": [0.12, 0.3],
+          "sink_m": 0.1,
+          "tint": [228, 222, 212]
+        },
+        { "what": "lod:fern", "at": [0, 0], "ring": [8, 12], "count": 10, "scale": [0.6, 1.0] }
+      ]
     },
     {
       "id": "gnollcrag_redjaw_warning",
       "name": "Redjaw Boundary Totems",
-      "kind": "redjaw_warning",
+      "kind": "composed",
       "at": [300.0, -3040.0],
       "radius_m": 11.0,
       "aspect": 1.0,
@@ -280,10 +479,10 @@
       "terrain": { "kind": "none" },
       "ground": {
         "paint": "scorched",
-        "paint_strength": 0.8,
+        "paint_strength": 0.5,
         "clear_trees_m": 11.0,
-        "suppress_grass": 0.75,
-        "suppress_wild": 0.8,
+        "suppress_grass": 0.35,
+        "suppress_wild": 0.45,
         "suppress_cliffs": false
       },
       "air": null,
@@ -294,12 +493,82 @@
         "title": "Redjaw Pack Boundary",
         "body": "Three crooked timber poles bound with soot-stained hide strips and bleached elk antlers mark the outer hunting ground of the Redjaw gnolls. Beyond this ridge, every trail funnels toward Gnollcrag Warrens.",
         "discovery_xp": 0.0
-      }
+      },
+      "dress": [
+        { "what": "prop:antler_totem", "at": [0, 0], "yaw_deg": 0, "solid": [0.4, 1.5, 0.4] },
+        {
+          "what": "prop:antler_totem",
+          "at": [-4.5, 1.5],
+          "yaw_deg": -25,
+          "scale": [0.75, 0.8],
+          "solid": [0.4, 1.5, 0.4]
+        },
+        {
+          "what": "prop:antler_totem",
+          "at": [4.8, 1.0],
+          "yaw_deg": 30,
+          "scale": [0.8, 0.85],
+          "solid": [0.4, 1.5, 0.4]
+        },
+        { "what": "prop:gnoll_totem", "at": [0, -5], "scale": [0.7, 0.7] },
+        {
+          "what": "prop:bone_pile",
+          "at": [0, 0],
+          "ring": [1, 7],
+          "count": 5,
+          "scale": [0.35, 0.6]
+        },
+        {
+          "what": "prop:rag_stake",
+          "at": [0, 0],
+          "ring": [6, 9],
+          "arc_deg": [-70, 70],
+          "count": 4
+        },
+        { "what": "prop:pelt", "at": [2, -3], "yaw_deg": 40, "scale": [0.8, 0.8] },
+        {
+          "what": "lod:charred_stump",
+          "at": [0, 0],
+          "ring": [5, 10],
+          "count": 4,
+          "scale": [0.6, 0.9]
+        },
+        {
+          "what": "lod:granite_boulder",
+          "at": [0, 0],
+          "ring": [3, 9],
+          "count": 5,
+          "scale": [0.25, 0.45],
+          "sink_m": 0.15,
+          "tint": [120, 90, 80]
+        },
+        {
+          "what": "lod:granite_block",
+          "at": [0, 0],
+          "ring": [1.0, 10],
+          "count": 18,
+          "scale": [0.05, 0.15],
+          "tilt_deg": 35,
+          "sink_m": 0.02,
+          "tint": [228, 222, 212]
+        },
+        {
+          "what": "lod:pine_log",
+          "at": [0, 0],
+          "ring": [0.5, 9],
+          "count": 18,
+          "scale": [0.1, 0.24],
+          "stretch": [1.0, 0.28, 0.28],
+          "tilt_deg": 5,
+          "sink_m": 0.02,
+          "tint": [92, 86, 80]
+        }
+      ]
     },
     {
       "id": "oakhaven_lumber_east",
       "name": "East Timber Yard",
-      "kind": "lumber_stack",
+      "kind": "composed",
       "at": [45.0, -2380.0],
       "radius_m": 12.0,
       "aspect": 1.1,
@@ -308,10 +577,10 @@
       "terrain": { "kind": "pad", "blend": 0.6 },
       "ground": {
         "paint": "trodden",
-        "paint_strength": 0.82,
+        "paint_strength": 0.5,
         "clear_trees_m": 14.0,
-        "suppress_grass": 0.7,
-        "suppress_wild": 0.8,
+        "suppress_grass": 0.35,
+        "suppress_wild": 0.45,
         "suppress_cliffs": false
       },
       "air": null,
@@ -322,12 +591,107 @@
         "title": "Oakhaven Palisade Timber",
         "body": "Freshly peeled pine trunks stacked on skids to season beside clean-sawn stumps and a carpenter's sawhorse. Oakhaven's woodwrights haul beams from this clearing whenever the north gate needs shoring.",
         "discovery_xp": 0.0
-      }
+      },
+      "dress": [
+        {
+          "what": "prop:log_stack_skids",
+          "at": [0, 0],
+          "yaw_deg": 90,
+          "stretch": [1, 1, 3.2],
+          "solid": [0.8, 0.65, 2.6]
+        },
+        {
+          "what": "prop:log_stack_skids",
+          "at": [3.2, 0.6],
+          "yaw_deg": 92,
+          "scale": [0.9, 0.9],
+          "stretch": [1, 1, 3.0],
+          "solid": [0.8, 0.65, 2.4]
+        },
+        {
+          "what": "prop:cordwood_rank",
+          "at": [-1, -5.5],
+          "yaw_deg": 0,
+          "scale": [0.8, 0.8],
+          "solid": [3.1, 0.5, 0.5]
+        },
+        { "what": "prop:sawhorse_log", "at": [-4.5, 2.5], "yaw_deg": 15, "solid": [1.0, 0.6, 0.4] },
+        { "what": "prop:chopping_block", "at": [-3.5, -2.0], "solid": [0.4, 0.5, 0.4] },
+        { "what": "prop:wheelbarrow", "at": [5.5, -3.0], "yaw_deg": -40 },
+        { "what": "prop:half_log_bench", "at": [-6, -1.0], "yaw_deg": 80 },
+        {
+          "what": "lod:pine_stump",
+          "at": [0, 7],
+          "ring": [0, 6],
+          "count": 10,
+          "scale": [0.8, 1.2]
+        },
+        {
+          "what": "lod:pine_log",
+          "at": [5, 5],
+          "yaw_deg": 10,
+          "scale": [0.9, 1.0],
+          "sink_m": 0.05
+        },
+        {
+          "what": "lod:pine_log",
+          "at": [-4, 1],
+          "ring": [0.2, 4],
+          "count": 90,
+          "scale": [0.04, 0.08],
+          "stretch": [1.0, 0.35, 0.6],
+          "tilt_deg": 20,
+          "sink_m": 0.01,
+          "tint": [214, 196, 160]
+        },
+        {
+          "what": "lod:pine_log",
+          "at": [-3.5, -2],
+          "ring": [0.2, 3],
+          "count": 40,
+          "scale": [0.04, 0.08],
+          "stretch": [1.0, 0.35, 0.6],
+          "tilt_deg": 20,
+          "sink_m": 0.01,
+          "tint": [214, 196, 160]
+        },
+        {
+          "what": "lod:pine_log",
+          "at": [0, 0],
+          "ring": [0.5, 11],
+          "count": 30,
+          "scale": [0.1, 0.24],
+          "stretch": [1.0, 0.28, 0.28],
+          "tilt_deg": 5,
+          "sink_m": 0.02,
+          "tint": [176, 168, 150]
+        },
+        {
+          "what": "lod:granite_block",
+          "at": [0, 0],
+          "ring": [1.0, 11],
+          "count": 10,
+          "scale": [0.05, 0.15],
+          "tilt_deg": 35,
+          "sink_m": 0.02,
+          "tint": [228, 222, 212]
+        },
+        {
+          "what": "lod:granite_boulder",
+          "at": [0, 0],
+          "ring": [2.0, 11],
+          "count": 4,
+          "scale": [0.12, 0.3],
+          "sink_m": 0.1,
+          "tint": [228, 222, 212]
+        },
+        { "what": "lod:fern", "at": [0, 0], "ring": [8, 13], "count": 14, "scale": [0.6, 1.0] }
+      ]
     },
     {
       "id": "oakhaven_lumber_west",
       "name": "West Felling Clearing",
-      "kind": "lumber_stack",
+      "kind": "composed",
       "at": [-340.0, -2420.0],
       "radius_m": 12.0,
       "aspect": 1.1,
@@ -336,10 +700,10 @@
       "terrain": { "kind": "pad", "blend": 0.6 },
       "ground": {
         "paint": "trodden",
-        "paint_strength": 0.8,
+        "paint_strength": 0.5,
         "clear_trees_m": 14.0,
-        "suppress_grass": 0.7,
-        "suppress_wild": 0.8,
+        "suppress_grass": 0.35,
+        "suppress_wild": 0.45,
         "suppress_cliffs": false
       },
       "air": null,
@@ -350,12 +714,107 @@
         "title": "West Ridge Cordwood",
         "body": "Stacked pine rounds and wedges of resinous bark smell sharp in the highland air. Axes have worked this slope steadily since spring thaw to feed Oakhaven's watch-braziers.",
         "discovery_xp": 0.0
-      }
+      },
+      "dress": [
+        {
+          "what": "prop:log_stack_skids",
+          "at": [0, 0],
+          "yaw_deg": 90,
+          "stretch": [1, 1, 3.2],
+          "solid": [0.8, 0.65, 2.6]
+        },
+        {
+          "what": "prop:log_stack_skids",
+          "at": [-3.2, 0.6],
+          "yaw_deg": 92,
+          "scale": [0.9, 0.9],
+          "stretch": [1, 1, 3.0],
+          "solid": [0.8, 0.65, 2.4]
+        },
+        {
+          "what": "prop:cordwood_rank",
+          "at": [1, -5.5],
+          "yaw_deg": 0,
+          "scale": [0.8, 0.8],
+          "solid": [3.1, 0.5, 0.5]
+        },
+        { "what": "prop:sawhorse_log", "at": [4.5, 2.5], "yaw_deg": 15, "solid": [1.0, 0.6, 0.4] },
+        { "what": "prop:chopping_block", "at": [3.5, -2.0], "solid": [0.4, 0.5, 0.4] },
+        { "what": "prop:wheelbarrow", "at": [-5.5, -3.0], "yaw_deg": -40 },
+        { "what": "prop:half_log_bench", "at": [6, -1.0], "yaw_deg": 80 },
+        {
+          "what": "lod:pine_stump",
+          "at": [0, 7],
+          "ring": [0, 6],
+          "count": 10,
+          "scale": [0.8, 1.2]
+        },
+        {
+          "what": "lod:pine_log",
+          "at": [-5, 5],
+          "yaw_deg": 10,
+          "scale": [0.9, 1.0],
+          "sink_m": 0.05
+        },
+        {
+          "what": "lod:pine_log",
+          "at": [4, 1],
+          "ring": [0.2, 4],
+          "count": 90,
+          "scale": [0.04, 0.08],
+          "stretch": [1.0, 0.35, 0.6],
+          "tilt_deg": 20,
+          "sink_m": 0.01,
+          "tint": [214, 196, 160]
+        },
+        {
+          "what": "lod:pine_log",
+          "at": [3.5, -2],
+          "ring": [0.2, 3],
+          "count": 40,
+          "scale": [0.04, 0.08],
+          "stretch": [1.0, 0.35, 0.6],
+          "tilt_deg": 20,
+          "sink_m": 0.01,
+          "tint": [214, 196, 160]
+        },
+        {
+          "what": "lod:pine_log",
+          "at": [0, 0],
+          "ring": [0.5, 11],
+          "count": 30,
+          "scale": [0.1, 0.24],
+          "stretch": [1.0, 0.28, 0.28],
+          "tilt_deg": 5,
+          "sink_m": 0.02,
+          "tint": [176, 168, 150]
+        },
+        {
+          "what": "lod:granite_block",
+          "at": [0, 0],
+          "ring": [1.0, 11],
+          "count": 10,
+          "scale": [0.05, 0.15],
+          "tilt_deg": 35,
+          "sink_m": 0.02,
+          "tint": [228, 222, 212]
+        },
+        {
+          "what": "lod:granite_boulder",
+          "at": [0, 0],
+          "ring": [2.0, 11],
+          "count": 4,
+          "scale": [0.12, 0.3],
+          "sink_m": 0.1,
+          "tint": [228, 222, 212]
+        },
+        { "what": "lod:fern", "at": [0, 0], "ring": [8, 13], "count": 14, "scale": [0.6, 1.0] }
+      ]
     },
     {
       "id": "road_cold_camp_causeway",
       "name": "Roadside Cold Camp",
-      "kind": "cold_camp",
+      "kind": "composed",
       "at": [900.0, 2.0],
       "radius_m": 9.0,
       "aspect": 1.0,
@@ -364,10 +823,10 @@
       "terrain": { "kind": "none" },
       "ground": {
         "paint": "trodden",
-        "paint_strength": 0.75,
+        "paint_strength": 0.5,
         "clear_trees_m": 9.5,
-        "suppress_grass": 0.65,
-        "suppress_wild": 0.8,
+        "suppress_grass": 0.35,
+        "suppress_wild": 0.45,
         "suppress_cliffs": false
       },
       "air": null,
@@ -378,12 +837,79 @@
         "title": "Wayfarer's Cold Camp",
         "body": "A tight ring of river cobbles cradling rain-settled wood ash beside a hewn log seat. Merchants riding the King's Causeway pull off here at dusk when Wayfarer's Rest is still half a league ahead.",
         "discovery_xp": 0.0
-      }
+      },
+      "dress": [
+        {
+          "what": "prop:cold_fire_ring",
+          "at": [0, 0],
+          "solid": [0.6, 0.15, 0.6],
+          "scale": [1.3, 1.3]
+        },
+        { "what": "prop:bedroll", "at": [-2.6, 0.8], "yaw_deg": 100, "scale": [1.3, 1.3] },
+        { "what": "prop:bedroll", "at": [2.4, 1.6], "yaw_deg": 70, "scale": [1.23, 1.23] },
+        { "what": "prop:canvas_bundle", "at": [-1.5, -2.8], "yaw_deg": 30, "scale": [1.17, 1.17] },
+        { "what": "prop:half_log_bench", "at": [0.6, -2.6], "yaw_deg": 5, "scale": [1.04, 1.04] },
+        {
+          "what": "prop:water_trough",
+          "at": [4.5, -2.5],
+          "yaw_deg": 70,
+          "solid": [1.1, 0.35, 0.4],
+          "scale": [1.3, 1.3]
+        },
+        { "what": "prop:firewood_heap", "at": [-4, -1], "yaw_deg": -20, "scale": [0.91, 0.91] },
+        {
+          "what": "lod:granite_block",
+          "at": [0, 0],
+          "ring": [1.0, 8],
+          "count": 15,
+          "scale": [0.05, 0.15],
+          "tilt_deg": 35,
+          "sink_m": 0.02,
+          "tint": [228, 222, 212]
+        },
+        {
+          "what": "lod:granite_boulder",
+          "at": [0, 0],
+          "ring": [2.0, 8],
+          "count": 4,
+          "scale": [0.12, 0.3],
+          "sink_m": 0.1,
+          "tint": [228, 222, 212]
+        },
+        {
+          "what": "lod:pine_log",
+          "at": [0, 0],
+          "ring": [0.5, 7],
+          "count": 14,
+          "scale": [0.1, 0.24],
+          "stretch": [1.0, 0.28, 0.28],
+          "tilt_deg": 5,
+          "sink_m": 0.02,
+          "tint": [92, 86, 80]
+        },
+        { "what": "prop:road_signpost", "at": [5.5, 3], "yaw_deg": -20 },
+        {
+          "what": "lod:mossy_boulder",
+          "at": [0, 0],
+          "ring": [5, 8],
+          "count": 3,
+          "scale": [0.3, 0.5],
+          "sink_m": 0.2
+        },
+        {
+          "what": "lod:pine_log",
+          "at": [-3.5, 2.8],
+          "yaw_deg": 70,
+          "scale": [0.45, 0.45],
+          "sink_m": 0.05
+        },
+        { "what": "prop:barrel", "at": [3.2, 1.8], "scale": [0.85, 0.85], "tint": [176, 158, 140] }
+      ]
     },
     {
       "id": "road_cold_camp_steppe",
       "name": "Steppe Caravanserai Stop",
-      "kind": "cold_camp",
+      "kind": "composed",
       "at": [2420.0, -736.0],
       "radius_m": 9.0,
       "aspect": 1.0,
@@ -392,10 +918,10 @@
       "terrain": { "kind": "none" },
       "ground": {
         "paint": "trodden",
-        "paint_strength": 0.75,
+        "paint_strength": 0.5,
         "clear_trees_m": 9.5,
-        "suppress_grass": 0.65,
-        "suppress_wild": 0.8,
+        "suppress_grass": 0.35,
+        "suppress_wild": 0.45,
         "suppress_cliffs": false
       },
       "air": null,
@@ -406,12 +932,79 @@
         "title": "Caravan Halt",
         "body": "Charred scrub-root embers and a weathered canvas bundle tucked under a red-stone windbreak. Steppe caravans water their mules along this verge before climbing toward the Bloodsteppe Way-Spire.",
         "discovery_xp": 0.0
-      }
+      },
+      "dress": [
+        {
+          "what": "prop:sandstone_windbreak",
+          "at": [0, 3.2],
+          "yaw_deg": 0,
+          "solid": [1.6, 0.45, 0.6],
+          "scale": [1.25, 1.25],
+          "tint": [232, 196, 164]
+        },
+        {
+          "what": "prop:cold_fire_ring",
+          "at": [0, 0],
+          "solid": [0.6, 0.15, 0.6],
+          "scale": [1.3, 1.3]
+        },
+        { "what": "prop:bedroll", "at": [-2.6, 0.8], "yaw_deg": 100, "scale": [1.3, 1.3] },
+        { "what": "prop:bedroll", "at": [2.4, 1.6], "yaw_deg": 70, "scale": [1.23, 1.23] },
+        { "what": "prop:canvas_bundle", "at": [-1.5, -2.8], "yaw_deg": 30, "scale": [1.17, 1.17] },
+        { "what": "prop:half_log_bench", "at": [0.6, -2.6], "yaw_deg": 5, "scale": [1.04, 1.04] },
+        {
+          "what": "prop:supply_crates",
+          "at": [4, -2.4],
+          "yaw_deg": 30,
+          "scale": [1.04, 1.04],
+          "solid": [0.6, 0.55, 0.5]
+        },
+        { "what": "prop:firewood_heap", "at": [-4, -1], "yaw_deg": -20, "scale": [0.91, 0.91] },
+        {
+          "what": "lod:granite_block",
+          "at": [0, 0],
+          "ring": [1.0, 8],
+          "count": 15,
+          "scale": [0.05, 0.15],
+          "tilt_deg": 35,
+          "sink_m": 0.02,
+          "tint": [228, 222, 212]
+        },
+        {
+          "what": "lod:granite_boulder",
+          "at": [0, 0],
+          "ring": [2.0, 8],
+          "count": 4,
+          "scale": [0.12, 0.3],
+          "sink_m": 0.1,
+          "tint": [160, 120, 96]
+        },
+        {
+          "what": "lod:pine_log",
+          "at": [0, 0],
+          "ring": [0.5, 7],
+          "count": 14,
+          "scale": [0.1, 0.24],
+          "stretch": [1.0, 0.28, 0.28],
+          "tilt_deg": 5,
+          "sink_m": 0.02,
+          "tint": [176, 168, 150]
+        },
+        { "what": "prop:pelt", "at": [1.5, -1.4], "yaw_deg": 120, "scale": [1.04, 1.04] },
+        {
+          "what": "lod:pine_log",
+          "at": [-3.5, 2.8],
+          "yaw_deg": 70,
+          "scale": [0.45, 0.45],
+          "sink_m": 0.05
+        },
+        { "what": "prop:barrel", "at": [3.2, 1.8], "scale": [0.85, 0.85], "tint": [176, 158, 140] }
+      ]
     },
     {
       "id": "road_concord_drum_west",
       "name": "Fallen Concord Drum",
-      "kind": "concord_drum",
+      "kind": "composed",
       "at": [-1380.0, -310.0],
       "radius_m": 9.0,
       "aspect": 1.0,
@@ -420,10 +1013,10 @@
       "terrain": { "kind": "none" },
       "ground": {
         "paint": "gravel",
-        "paint_strength": 0.7,
+        "paint_strength": 0.4,
         "clear_trees_m": 9.5,
-        "suppress_grass": 0.5,
-        "suppress_wild": 0.65,
+        "suppress_grass": 0.35,
+        "suppress_wild": 0.45,
         "suppress_cliffs": false
       },
       "air": null,
@@ -434,7 +1027,59 @@
         "title": "Age II Column Drum",
         "body": "A fluted Silver Concord marble drum half-sunk in roadside moss, its bronze dowel socket still intact. Local stonemasons chipped their initials into the lee face centuries after the road arch fell.",
         "discovery_xp": 0.0
-      }
+      },
+      "dress": [
+        {
+          "what": "prop:fallen_column_drum",
+          "at": [0, 0],
+          "yaw_deg": 20,
+          "solid": [0.6, 0.6, 0.9],
+          "scale": [1.45, 1.45]
+        },
+        {
+          "what": "prop:broken_capital",
+          "at": [3.2, 1.8],
+          "yaw_deg": -35,
+          "solid": [0.6, 0.4, 0.6],
+          "scale": [1.3, 1.3]
+        },
+        {
+          "what": "prop:concord_milestone",
+          "at": [-3.5, -1.0],
+          "yaw_deg": 10,
+          "scale": [0.9, 0.9]
+        },
+        {
+          "what": "lod:concord_block_rock",
+          "at": [0, 0],
+          "ring": [2, 6],
+          "count": 5,
+          "scale": [0.18, 0.32],
+          "tilt_deg": 25,
+          "sink_m": 0.15
+        },
+        {
+          "what": "lod:granite_slab",
+          "at": [0, 0],
+          "ring": [1.5, 5],
+          "count": 4,
+          "scale": [0.15, 0.25],
+          "tilt_deg": 6,
+          "sink_m": 0.05,
+          "tint": [196, 190, 178]
+        },
+        {
+          "what": "lod:granite_block",
+          "at": [0, 0],
+          "ring": [1.0, 8],
+          "count": 24,
+          "scale": [0.05, 0.15],
+          "tilt_deg": 35,
+          "sink_m": 0.02,
+          "tint": [228, 222, 212]
+        },
+        { "what": "lod:fern", "at": [0, 0], "ring": [3, 8], "count": 6, "scale": [0.5, 0.8] }
+      ]
     },
     {
       "id": "drain_mouth",
