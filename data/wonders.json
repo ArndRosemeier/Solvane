@@ -200,6 +200,26 @@
     {"id": "thornwall_orangery_at_dusk", "dungeon": "thornwall_estate", "name": "The Orangery at Dusk", "plate": "wisp_water", "kind_name": "Lights under broken glass", "about": "The glass is mostly gone but the orange trees were never told. Small amber lights sit in their branches like fruit that has learned to glow, and when I stepped under the iron ribs they drifted down to meet me, then back towards the mere, as if the Gardener had sent them to see who had come.", "offset_m": [-50.0, 3.4, 134.0], "found_m": 10.0, "xp": 260, "wisps": {"reach_m": [6.5, 1.6, 6.5], "lead_m": [-56.0, 2.4, 147.0], "color": [255, 186, 96], "count": 8, "seed": 4812}}
   ],
   "places": [
+    {
+      "id": "boiler_sink_exhaust",
+      "name": "The Second Stroke",
+      "kind": "cinder_vent",
+      "dungeon": "boiler_sink",
+      "chamber": "room_2",
+      "seed": 1537,
+      "suppress_braziers": true,
+      "about": "The old engine stopped years ago. A crack under its foundations still breathes on the upstroke."
+    },
+    {
+      "id": "assay_false_silver",
+      "name": "The Counterfeit Sky",
+      "kind": "daylight_grotto",
+      "dungeon": "the_lost_assay",
+      "chamber": "room_3",
+      "seed": 1538,
+      "suppress_braziers": true,
+      "about": "The assayers followed a seam of silver to this flooded gallery. The silver turned out to be sunlight."
+    },
     { "id": "gnollcrag_drifting_lights", "name": "The Drifting Lights", "kind": "glow_jellies", "dungeon": "gnollcrag_warrens", "chamber": "ooze_grotto", "seed": 11 },
     { "id": "gnollcrag_veined_shrine", "name": "The Veined Shrine", "kind": "living_veins", "dungeon": "gnollcrag_warrens", "chamber": "watch_shrine", "seed": 23 },
     { "id": "gnollcrag_cistern_stars", "name": "The Cistern of Stars", "kind": "wisp_water", "dungeon": "gnollcrag_warrens", "chamber": "cistern_vault", "seed": 37 },

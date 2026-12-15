@@ -431,11 +431,12 @@ mod tests {
         assert!(
             art.meshes
                 .iter()
-                .filter(|(_, _, speed)| *speed != 0.)
+                .filter(|(_, _, speed)| matches!(speed, super::super::Motion::Spin(_)))
                 .count()
                 >= 4
         );
         assert!(art.steam.len() >= 4);
+        assert!(art.meshes.iter().any(|(_, _, motion)| matches!(motion, super::super::Motion::Cargo)));
         let span = Concord::find(&land).unwrap();
         let mut y = span.foot.y;
         for i in 0..=GATE * 80 {

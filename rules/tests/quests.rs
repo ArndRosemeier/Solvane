@@ -485,7 +485,7 @@ fn every_start_has_a_first_keyword_and_a_safe_local_round_trip() {
         .map(|s| (s["place"].as_str().unwrap(), s["spot"].as_str().unwrap()))
         .collect();
     let towns: std::collections::BTreeSet<_> = arrivals.iter().map(|(town, _)| *town).collect();
-    assert_eq!(towns.len(), 4);
+    assert!(towns.contains("cinderwick") && towns.len() == 5);
     for (town, post) in arrivals {
         let local = |id: &str| {
             let p = b.person(id).unwrap();
@@ -549,6 +549,14 @@ fn every_start_has_a_first_keyword_and_a_safe_local_round_trip() {
 fn both_sides_of_every_market_choice_pay_once_and_rejoin_after_a_save() {
     let (r, b) = (rules(), book());
     for (first, words, hunt, visit, goods, ending) in [
+        (
+            "one_badge_two_owners",
+            ["charter", "crew"],
+            "crabs",
+            "soundings_at_salvage_beach",
+            "plates",
+            "auction",
+        ),
         (
             "the_linnet_by_land",
             ["customs", "crew"],

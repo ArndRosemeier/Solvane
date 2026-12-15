@@ -50,6 +50,15 @@
     "note": "Where the player is decides the lists of pieces. `lands`: by map region (data/world/veridia/map.json), the lists for each phase of the day in the open (the world clock's phases, data/world.json `clock.phases`), `under` a roof outside a town (caves, barrows, dungeons), and in a fight (`combat`, `under_combat`). `towns`: by the culture of a settlement of the map, within its footprint plus `town_edge_m`, by day (dawn to dusk) and by night; a culture that is not listed (camp, ruin) keeps the land's music. `menu`: the front end. `travel`: the way into the world (the loading tunnel), see `travel`.",
     "town_edge_m": 25,
     "lands": {
+      "cinderwick_the_brass_quays": {
+        "dawn": ["dawn", "suncoast", "vale"],
+        "day": ["suncoast", "vale"],
+        "dusk": ["dusk", "suncoast", "vale"],
+        "night": ["night"],
+        "under": ["crypt", "cave"],
+        "combat": ["combat"],
+        "under_combat": ["combat_dark", "combat"]
+      },
       "valenport_the_harbor_wards": {
         "dawn": ["dawn", "suncoast", "riverlands", "vale"],
         "day": ["suncoast", "riverlands", "vale"],

@@ -870,6 +870,26 @@ mod tests {
     }
 
     #[test]
+    fn inhabited_islands_need_a_public_round_trip() {
+        let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
+        let map = Arc::new(solvane_areas::world::WorldMap::load(&data, "veridia").unwrap());
+        let looks = crate::portals::PortalLooks::load(&data.join("looks/portals.json")).unwrap();
+        let nodes = crate::portals::travel_nodes(&map, rules(), &looks, |_, _| 0.);
+        for broken in ["", "cinderwick_way_spire", "valenport_way_spire"] {
+            let mut h = Host::new(rules(), crate::host::OpenGround, "Port", vec![])
+                .with_world_map(map.clone());
+            let mut route = nodes.clone();
+            for node in &mut route {
+                node.broken |= node.id == broken;
+            }
+            h.set_travel_nodes(route).unwrap();
+            h.set_quests(book());
+            let result = h.validate_passages();
+            assert_eq!(result.is_ok(), broken.is_empty(), "{broken} {result:?}");
+        }
+    }
+
+    #[test]
     fn a_bad_passage_never_takes_money_or_opens_a_door() {
         let (mut h, me) = at_gate("way_keeper");
         let mut end = destination();

@@ -85,13 +85,20 @@ def main() -> int:
     subprocess.run([sys.executable, os.path.join(os.path.dirname(__file__), "check_abilities.py")], check=True)
     opt1 = "--opt1" in sys.argv[1:]
     bins = build(opt1)
-    if "--keep" in sys.argv[1:] or "--veyn" in sys.argv[1:]:
+    if set(sys.argv[1:]) & {"--keep", "--veyn", "--isle"}:
         # Manual dispatch only. Use the same binaries and package working directories as CI.
         suites = [("solvane_game", "dungeon::keep::"), ("solvane_game", "dungeon::sluice::")]
         if "--veyn" in sys.argv[1:]:
             suites = [("solvane_game", "dungeon::veyn::"), ("solvane_game", "pyre"),
                       ("solvane_game", "every_quest_person_has_a_look_and_a_post_in_their_town"),
                       ("veyn_survey", "veyn_survey"), ("solvane_rules", "format_seven_world")]
+        if "--isle" in sys.argv[1:]:
+            suites = [("solvane_game", "cinderwick_working_port_and_concord_approach"),
+                      ("solvane_game", "every_quest_person_has_a_look_and_a_post_in_their_town"),
+                      ("solvane_game", "recruit_posts_fit_the_real_towns_and_leave_room_for_guards"),
+                      ("hollows", "starter_hollows_are_accessible_on_the_live_land"),
+                      ("world_life", "start_towns_have_dense_low_level_rings"),
+                      ("world_life", "all_rare_hosts_survive_on_the_native_terrain")]
         failed = False
         for binary, suite in suites:
             [(exe, cwd)] = [(exe, cwd) for name, exe, cwd in bins if name.startswith(binary + " (")]

@@ -496,6 +496,7 @@ mod tests {
         let book = QuestBook::load(world.join("quests.json"), rules()).unwrap();
         let mut hubs = BTreeMap::<_, BTreeSet<_>>::new();
         let mut classes = BTreeSet::new();
+        let mut local = BTreeSet::new();
         for r in &records {
             if r.outpost.is_some() {
                 continue;
@@ -505,11 +506,12 @@ mod tests {
                 mentor.hall.as_deref(),
                 Some(rules().hall_of(&r.class).unwrap().0)
             );
-            assert!(classes.insert(&r.class));
+            classes.insert(&r.class);
+            assert!(local.insert((&mentor.town, &r.class)));
             assert!(hubs.entry(&mentor.town).or_default().insert(r.level));
         }
         assert_eq!(classes, rules().classes.keys().collect());
-        assert_eq!(hubs.len(), 5);
+        assert_eq!(hubs.len(), 6);
         assert!(hubs
             .values()
             .all(|levels| levels.contains(&1) && levels.len() <= 3));

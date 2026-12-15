@@ -2251,16 +2251,16 @@ mod tests {
         copy
     }
 
-    /// Every wonder of the file (3 Gnollcrag + The Last Reins + 8 Starter Hollows + 3 Mid-Level Delves)
+    /// Every wonder of the file (3 Gnollcrag + The Last Reins + 10 Starter Hollows + 3 Mid-Level Delves)
     /// validates its data, chamber placement, prop files, shaders and sound emitters.
     #[test]
     fn wonders_lay_out_in_their_dungeons() {
         let data = data_dir();
         let props_root = default_props_dir();
         let file = WondersFile::load(&data).unwrap();
-        assert_eq!(file.places.len(), 14, "3 Gnollcrag + 8 Starter Hollows + 3 Mid-Level Delves");
+        assert_eq!(file.places.len(), 16, "3 Gnollcrag + 10 Starter Hollows + 3 Mid-Level Delves");
         assert_eq!(file.built_sites.len(), 6);
-        assert_eq!(file.total_places(), 20);
+        assert_eq!(file.total_places(), 22);
 
         // Validate phantom_stars WGSL compiles through Engine's naga validator.
         phantom_stars_material().check().unwrap();
@@ -2291,7 +2291,7 @@ mod tests {
         }
 
         // Verify every place's chamber exists and its centre sits in open air across
-        // Gnollcrag + all 8 Starter Hollows (built flat in < 10 ms).
+        // Gnollcrag + all 10 Starter Hollows (built flat in < 10 ms).
         let warrens = all_warrens_flat();
         for pl in &file.places {
             let w = warrens
@@ -2370,7 +2370,10 @@ mod tests {
                 .into_iter()
                 .map(Arc::new)
                 .collect();
-        assert_eq!(file.places.len(), 8);
+        assert_eq!(file.places.len(), hollows.len());
+        for h in &hollows {
+            assert_eq!(file.places.iter().filter(|p| p.dungeon == h.id()).count(), 1);
+        }
 
         let sites = resolve_sites(&file, &hollows);
         let mut world = World::new();
@@ -2692,8 +2695,8 @@ mod tests {
         assert!(f.total_places() >= 12);
     }
 
-    /// Real-continent verification of all 12 wonders (3 Gnollcrag + The Last
-    /// Reins + 8 Starter Hollows) with full GLB prop loading on the real Veridia map.
+    /// Real-continent verification of all 14 wonders (3 Gnollcrag + The Last
+    /// Reins + 10 Starter Hollows) with full GLB prop loading on the real Veridia map.
     #[test]
     #[ignore = "slow: loads real Veridia continent"]
     fn real_map_hollow_wonders_survey() {

@@ -40,7 +40,7 @@ pub(crate) fn beam(m: &mut Mesh, a: Vec3, b: Vec3, size: f32, color: Color) -> E
 /// then drain via Art::spawn_some. Neither callers nor recipes own handles.
 #[derive(Default)]
 pub(crate) struct Art {
-    meshes: Vec<(PreparedMesh, Place, f32)>,
+    meshes: Vec<(PreparedMesh, Place, Motion)>,
     solids: Vec<(Place, Vec3)>,
     pub(crate) lamps: Vec<Vec3>,
     pub(crate) steam: Vec<Vec3>,
@@ -71,7 +71,7 @@ impl Art {
     }
 
     pub(crate) fn add(&mut self, mesh: Mesh, place: Place) {
-        self.meshes.push((mesh.prepare(), place, 0.));
+        self.animate(mesh, place, Motion::Still);
     }
 
     pub(crate) fn solid(&mut self, place: Place, half: Vec3) {
@@ -79,7 +79,11 @@ impl Art {
     }
 
     fn wheel(&mut self, mesh: Mesh, place: Place, degrees_per_sec: f32) {
-        self.meshes.push((mesh.prepare(), place, degrees_per_sec));
+        self.animate(mesh, place, Motion::Spin(degrees_per_sec));
+    }
+
+    fn animate(&mut self, mesh: Mesh, place: Place, motion: Motion) {
+        self.meshes.push((mesh.prepare(), place, motion));
     }
 
     pub(super) fn cover(&self) -> impl Iterator<Item = SolidBox> + '_ {
@@ -106,28 +110,53 @@ impl Art {
             }
             return Ok(false);
         }
-        if let Some((mesh, place, speed)) = self.meshes.pop() {
+        if let Some((mesh, place, motion)) = self.meshes.pop() {
             let id = world.place_prepared(mesh, place)?;
             here.spawned.panes.push(id);
-            if speed != 0. {
-                here.wheels.push(Wheel { id, place, speed });
+            if !matches!(motion, Motion::Still) {
+                here.wheels.push(Wheel { id, place, motion, phase: 0. });
             }
         }
         Ok(self.meshes.is_empty())
     }
 }
 
+#[derive(Clone, Copy)]
+enum Motion {
+    Still,
+    Spin(f32),
+    Cargo,
+    Cable,
+}
+
 /// Mutate only via Wheel::advance while the owning town is drawn.
 pub(super) struct Wheel {
     id: EntityId,
     place: Place,
-    speed: f32,
+    motion: Motion,
+    phase: f32,
 }
 
 impl Wheel {
     pub(super) fn advance(&mut self, world: &mut World, dt: f32) -> EngineResult<()> {
-        self.place.roll_degrees = (self.place.roll_degrees + self.speed * dt).rem_euclid(360.);
-        world.set_place(self.id, self.place)
+        let mut next = self.place;
+        match self.motion {
+            Motion::Still => return Ok(()),
+            Motion::Spin(rate) => {
+                self.phase = (self.phase + rate * dt).rem_euclid(360.);
+                next.roll_degrees += self.phase;
+            }
+            Motion::Cargo | Motion::Cable => {
+                self.phase = (self.phase + dt).rem_euclid(11.);
+                let (lift, length) = bazaar::travel(self.phase);
+                if matches!(self.motion, Motion::Cable) {
+                    next.stretch.y = length;
+                } else {
+                    next.position.y += lift;
+                }
+            }
+        }
+        world.set_place(self.id, next)
     }
 }
 
@@ -147,6 +176,9 @@ mod tests {
             include_str!("landmarks/concord.rs"),
             include_str!("landmarks/cinderwick.rs"),
             include_str!("landmarks/bazaar.rs"),
+            include_str!("landmarks/bazaar.rs"),
+            include_str!("landmarks/cinderwick.rs"),
+            include_str!("landmarks/concord.rs"),
             include_str!("landmarks/brambleford.rs"),
             include_str!("landmarks/brambleford/bank.rs"),
             include_str!("landmarks/brambleford/garden.rs"),
@@ -321,7 +353,7 @@ mod tests {
                 "{name}"
             );
             assert_eq!(
-                art.meshes.iter().filter(|(_, _, s)| *s != 0.).count(),
+                art.meshes.iter().filter(|(_, _, s)| matches!(s, Motion::Spin(_))).count(),
                 usize::from(name == "brambleford")
             );
             if name == "valenport" {
