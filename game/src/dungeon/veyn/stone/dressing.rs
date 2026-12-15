@@ -114,7 +114,7 @@ impl Builder {
 
     // The ribbons have a rolled fold, two unequal tails and a pale selvedge.
     // They silhouette against the open arches even in monochrome.
-    pub(super) fn linen(&mut self, v: f32, i: i32) -> EngineResult<()> {
+    pub(super) fn linen(&mut self, v: f32) -> EngineResult<()> {
         let p = Vec3::new(10.49, 3.18, v);
         let iron = rgb(72, 57, 51);
         beam(&mut self.bronze, p, p + Vec3::X * 0.39, 0.066, iron)?;
@@ -123,38 +123,26 @@ impl Builder {
             self.trim
                 .add_box([11., h, v], [w, 0.16, w], rgb(185, 168, 142))?;
         }
-        for side in [-1., 1.] {
-            let point = |j: i32, k: i32| {
-                let t = j as f32 / 9.;
-                let x = k as f32 / 4. - 0.5;
-                p + Vec3::new(
-                    -t * (0.6 + 0.055 * i as f32) + 0.06 * (8. * t + 3. * x).sin(),
-                    -0.15 - t * (1.28 + 0.22 * side) + t * x * 0.14,
-                    (side * 0.44 + x * 0.31) * t + 0.09 * x + 0.08 * (6. * t).sin(),
-                )
-            };
-            for j in 0..9 {
-                for k in 0..4 {
-                    let points = [
-                        point(j, k),
-                        point(j, k + 1),
-                        point(j + 1, k + 1),
-                        point(j + 1, k),
-                    ];
-                    let n = (points[1] - points[0])
-                        .cross(points[3] - points[0])
-                        .normalize();
-                    let color = if k == 0 {
-                        rgb(185, 213, 218)
-                    } else {
-                        rgb(56, 106, 155)
-                    };
-                    for face in [n, -n] {
-                        quad(&mut self.trim, &Mat4::IDENTITY, points, face, color)?;
-                    }
-                }
-            }
-        }
+        // A gathered binding conceals the two pinned roots at the ring.
+        let knot = p - Vec3::Y * 0.16;
+        let wrap = lathe(
+            &[
+                (0.012, -0.052),
+                (0.046, -0.03),
+                (0.041, -0.012),
+                (0.048, 0.006),
+                (0.039, 0.029),
+                (0.01, 0.041),
+            ],
+            12,
+            rgb(41, 79, 112),
+            Facing::Out,
+            &|_, _| true,
+        )?;
+        self.trim.append_translated(&wrap, knot)?;
+        self.out
+            .ties
+            .pin(self.site.place(knot.x, knot.y, knot.z, 0.));
         Ok(())
     }
 

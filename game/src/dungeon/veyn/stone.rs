@@ -12,6 +12,7 @@ mod crypt;
 mod dressing;
 mod glass;
 mod herbs;
+mod linen;
 mod paving;
 
 /// Mutate only via Builder::build. Sight, walk raster and physics share solids.
@@ -21,6 +22,7 @@ pub(super) struct Stone {
     pub(super) fringe: Vec<(PreparedMesh, PreparedMesh, Place)>,
     pub(super) lamps: Vec<Lamp>,
     aisles: Vec<Aisle>,
+    ties: linen::Ties,
 }
 
 // Only the covered walks are rooms. Their stone shells and exterior trim
@@ -42,6 +44,7 @@ impl Stone {
                 fringe: vec![],
                 lamps: vec![],
                 aisles: vec![],
+                ties: linen::Ties::new(),
             },
             layer: crate::material_assets::layer(
                 crate::land::textures_dir().join("concord_face"),
@@ -91,6 +94,7 @@ impl Stone {
             let item = world.place_prepared(mesh, p)?;
             world.set_room(item, Some(id))?;
         }
+        self.ties.spawn(world)?;
         for lamp in self.lamps {
             world.add_lamp(lamp)?;
         }
@@ -296,7 +300,7 @@ impl Builder {
                 );
             }
             for i in 0..=4 {
-                self.linen(6. + 5.5 * i as f32, i)?;
+                self.linen(6. + 5.5 * i as f32)?;
             }
         }
         self.mount(

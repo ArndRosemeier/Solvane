@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.446 (2026-12-15)
+
+- Aggro Off now protects a player and their summon from hostile targeting and damage, including ongoing disease, Corvus's glasshouse mist and the Abbot's false sanctuary. Other players keep their threat. The combat log distinguishes Glasshouse Mist from Blight-Mist Censer. Unowned hazards such as choking ash still hurt.
+- Saint Veyn's five iron rings now carry woven blue ribbons. A draft moves along the arcade, lifting and twisting the ten tails independently while their knots stay anchored.
+
 ## 0.445 (2026-12-15)
 
 - Overhauled all character hair, eyebrows and legacy beards across all 20 peoples (#504): replaced all 165 `2048×2048` groom textures with native `512×512` straight-alpha RGBA maps using pull-push RGB edge dilation (eliminating black-void edge halos) and coverage-preserving downsampling, added synthesized `512×512` tangent-space strand normal maps and `256×256` crevice-AO/roughness ORM maps to all 104 `Hair_*.glb` styles, and switched groom card materials from `MASK` to soft `BLEND` alpha (cutting groom GLB disk footprint by 330.7 MB, from 1319.1 MB to 988.4 MB).
