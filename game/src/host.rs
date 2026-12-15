@@ -271,6 +271,7 @@ pub enum Refused {
     NoPet,
     Meditation,
     NeedsKey,
+    NeedsLever,
     NoAlly,
     NoRemains,
     NoLock,
@@ -289,6 +290,7 @@ impl Refused {
                 "Meditate while still, out of combat and between actions"
             }
             Refused::NeedsKey => "You need the key",
+            Refused::NeedsLever => "Its lever has not been pulled yet",
             Refused::NoAlly => "Target a party member to call",
             Refused::NoRemains => "There is no gravestone within reach of the spell",
             Refused::NoLock => "There is no locked door within reach",
@@ -425,6 +427,9 @@ pub enum Event {
         finder: String,
         fixture_id: String,
         key_name: String,
+        /// A lever was pulled (the source is a wall lever, not a key).
+        #[serde(default)]
+        pulled: bool,
     },
     /// Clear warning telegraph emitted before a timed delve hazard flares active.
     HazardWarning {

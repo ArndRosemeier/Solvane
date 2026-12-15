@@ -469,10 +469,12 @@ pub enum FixtureKind {
         /// full-height fitted doorway grate.
         rail_height_m: Option<f32>,
     },
-    /// Shared world-progress key source resting on a shrine altar.
+    /// Shared world-progress key source: a key resting on a shrine altar, or
+    /// (`lever: Some`) a lever on the rock wall that the whole party shares.
     KeySource {
         label: String,
         key_name: String,
+        lever: Option<LeverMount>,
     },
     /// 1-to-1 progress-bound door unlocked once `key_source_id` is recorded.
     ProgressDoor {
@@ -480,8 +482,11 @@ pub enum FixtureKind {
         key_name: String,
     },
     /// Lever-operated shortcut back to the entrance (`lever` on the +Z inside).
+    /// `mount: Some` fixes the lever to the tunnel wall; `None` stands it on
+    /// the floor facing along the passage (a ship's deck socket).
     BarredReturn {
         lever: [f32; 3],
+        mount: Option<LeverMount>,
     },
     /// Risk-reward optional cache chest (hazard loop or flooded sump).
     Chest {
@@ -493,6 +498,55 @@ pub enum FixtureKind {
         reward_id: String,
         reward_name: String,
     },
+}
+
+/// How a lever is fixed to the rock: the way it faces out of the wall and how
+/// far behind it the rock face is, so its bracket reaches into the stone.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct LeverMount {
+    pub yaw_deg: f32,
+    pub gap_m: f32,
+}
+
+/// Height of a wall lever's pivot above the floor.
+pub const LEVER_PIVOT_M: f32 = 1.15;
+
+/// Put a lever on the rock wall met from `from` along `dir`: the floor point
+/// in front of the face and how it is fixed there.
+pub fn wall_lever(
+    warren: &Warren,
+    from: [f32; 3],
+    dir: [f32; 2],
+) -> Result<([f32; 3], LeverMount), WarrenError> {
+    let m = warren
+        .wall_mount(from, dir, LEVER_PIVOT_M, 0.45, 16.0)
+        .ok_or_else(|| WarrenError(format!("no rock wall for a lever from {from:?} along {dir:?}")))?;
+    Ok((
+        m.at,
+        LeverMount {
+            yaw_deg: m.yaw_deg,
+            gap_m: m.gap,
+        },
+    ))
+}
+
+/// Fix every barred return's lever to the throat's rock wall, met from `from`
+/// (on the inside of the portcullis) across the passage along `dir`, instead
+/// of standing it loose in the middle of the floor.
+fn mount_return_levers(
+    warren: &Warren,
+    fixtures: &mut [DelveFixture],
+    from: [f32; 3],
+    dir: [f32; 2],
+) -> Result<(), WarrenError> {
+    for fx in fixtures {
+        if let FixtureKind::BarredReturn { lever, mount } = &mut fx.kind {
+            let (at, m) = wall_lever(warren, from, dir)?;
+            *lever = at;
+            *mount = Some(m);
+        }
+    }
+    Ok(())
 }
 
 /// One stable, world-positioned fixture belonging to a delve.
@@ -1036,7 +1090,9 @@ fn build_cistern(
 
     // 4. Build stable fixtures with fitted 2.5 m portcullis / doorway jamb infill.
     let key_source_id = format!("{}/key_source_0", spec.id);
-    let key_name = "Sluice Gate Key".to_string();
+    // The sluice gate is worked by a lever on room_3's far wall (placed on the
+    // carved rock below, once the warren exists).
+    let key_name = "sluice-gate lever".to_string();
     // Place key altar slightly past centre of room_3, facing back toward room_2.
     let key_at = [c3[0] + s * 2.2, floor_y, c3[2] + c * 2.2];
     let key_yaw = (spec.yaw_deg + 180.0).rem_euclid(360.0);
@@ -1045,7 +1101,7 @@ fn build_cistern(
     let reliquary_at = world(0.0, GALLERY_DROP_M, 94.5);
     let reliquary_yaw = (spec.yaw_deg + 180.0).rem_euclid(360.0);
 
-    let fixtures = vec![
+    let mut fixtures = vec![
         DelveFixture {
             id: format!("{}/grate_0", spec.id),
             room: r0,
@@ -1073,8 +1129,9 @@ fn build_cistern(
             at: key_at,
             yaw_deg: key_yaw,
             kind: FixtureKind::KeySource {
-                label: format!("Take {key_name}"),
+                label: format!("Pull the {key_name}"),
                 key_name: key_name.clone(),
+                lever: None,
             },
             frame: None,
         },
@@ -1103,7 +1160,10 @@ fn build_cistern(
             link_id: Some(l_return),
             at: ret_mid,
             yaw_deg: ret_yaw,
-            kind: FixtureKind::BarredReturn { lever: ret_lever },
+            kind: FixtureKind::BarredReturn {
+                lever: ret_lever,
+                mount: None,
+            },
             frame: Some(DoorwayFrame::fitted(
                 ret_mid,
                 ret_yaw,
@@ -1130,6 +1190,18 @@ fn build_cistern(
     // 5. Emit carved `Warren` pieces directly from the same plan.
     let pieces = carved_pieces(&rooms, &passages, &world, GALLERY_DROP_M);
     let mut warren = carved_warren(spec, attempt_seed, &world, pieces, vec![], "Cyclic mid-level delve")?;
+
+    // 6. Fix both levers to the carved rock: the sluice-gate lever on room_3's
+    // far wall (away from room_2), the return lever on the throat's flank.
+    let (lever_at, lever_mount) = wall_lever(&warren, [c3[0], floor_y, c3[2]], [s, c])?;
+    for fx in &mut fixtures {
+        if let FixtureKind::KeySource { lever, .. } = &mut fx.kind {
+            fx.at = lever_at;
+            fx.yaw_deg = lever_mount.yaw_deg;
+            *lever = Some(lever_mount);
+        }
+    }
+    mount_return_levers(&warren, &mut fixtures, world(ret_u, GALLERY_DROP_M, 77.4), [-side * c, side * s])?;
 
     warren.delve = Some(DelvePlan {
         id: spec.id.clone(),
@@ -1469,7 +1541,7 @@ fn build_basalt_sump(
     let reliquary_at = world(0.0, LOWER_DROP_M, 134.5);
     let reliquary_yaw = (spec.yaw_deg + 180.0).rem_euclid(360.0);
 
-    let fixtures = vec![
+    let mut fixtures = vec![
         DelveFixture {
             id: format!("{}/gallery_grate_0", spec.id),
             room: r1,
@@ -1507,7 +1579,10 @@ fn build_basalt_sump(
             link_id: Some(l_return),
             at: ret_mid,
             yaw_deg: ret_yaw,
-            kind: FixtureKind::BarredReturn { lever: ret_lever },
+            kind: FixtureKind::BarredReturn {
+                lever: ret_lever,
+                mount: None,
+            },
             frame: Some(DoorwayFrame::fitted(
                 ret_mid,
                 ret_yaw,
@@ -1534,6 +1609,7 @@ fn build_basalt_sump(
     // 7. Emit carved `Warren` pieces from the same plan.
     let pieces = carved_pieces(&rooms, &passages, &world, UPPER_DROP_M);
     let mut warren = carved_warren(spec, attempt_seed, &world, pieces, vec![], "Cyclic multi-storey delve")?;
+    mount_return_levers(&warren, &mut fixtures, world(ret_u, UPPER_DROP_M, 77.4), [-side * c, side * s])?;
 
     // 8. Snap full-width `Architecture::stair` flight in r5 flush to actual
     // carved `floor_below` at both landings (within ±0.02 m).
@@ -1866,7 +1942,7 @@ fn build_reliquary(
     let reliquary_at = world(0.0, LOWER_DROP_M, 134.5);
     let reliquary_yaw = (spec.yaw_deg + 180.0).rem_euclid(360.0);
 
-    let fixtures = vec![
+    let mut fixtures = vec![
         DelveFixture {
             id: format!("{}/grate_0", spec.id),
             room: r0,
@@ -1915,6 +1991,7 @@ fn build_reliquary(
             kind: FixtureKind::KeySource {
                 label: format!("Take {key_name}"),
                 key_name: key_name.clone(),
+                lever: None,
             },
             frame: None,
         },
@@ -1955,7 +2032,10 @@ fn build_reliquary(
             link_id: Some(l_return),
             at: ret_mid,
             yaw_deg: ret_yaw,
-            kind: FixtureKind::BarredReturn { lever: ret_lever },
+            kind: FixtureKind::BarredReturn {
+                lever: ret_lever,
+                mount: None,
+            },
             frame: Some(DoorwayFrame::fitted(
                 ret_mid,
                 ret_yaw,
@@ -2017,6 +2097,7 @@ fn build_reliquary(
     }];
 
     let mut warren = carved_warren(spec, attempt_seed, &world, pieces, pools, "Cyclic multi-storey delve")?;
+    mount_return_levers(&warren, &mut fixtures, world(ret_u, UPPER_DROP_M, 77.4), [-side * c, side * s])?;
 
     // 6. Double-flight `Architecture::stair` along u_st ascending `-v` from r2
     // lower nave up to r1 upper gallery, joined by a solid stone mid-landing.

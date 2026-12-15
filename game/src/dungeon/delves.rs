@@ -10,7 +10,8 @@ use engine::prelude::*;
 use engine::settlement::solids::SolidBox;
 use solvane_areas::continent::Continent;
 use solvane_areas::dungeon::{
-    DelvePlan, DoorwayFrame, FixtureKind, HazardPhase, HazardZone, InfillBox, StairFlight, Warren,
+    DelvePlan, DoorwayFrame, FixtureKind, HazardPhase, HazardZone, InfillBox, LeverMount,
+    StairFlight, Warren, LEVER_PIVOT_M,
 };
 use solvane_rules::inventory::{Goods, Thing};
 use std::path::Path;
@@ -59,6 +60,7 @@ enum FixtureRule {
         at: [f32; 3],
         label: String,
         key_name: String,
+        lever: bool,
     },
     ProgressDoor {
         id: String,
@@ -68,6 +70,8 @@ enum FixtureRule {
         height: f32,
         key_source_id: String,
         key_name: String,
+        /// The source is a lever, so the locked door names it, not a key.
+        by_lever: bool,
     },
     BarredReturn {
         id: String,
@@ -246,11 +250,16 @@ impl SiteRules {
                         height: h,
                     }
                 }
-                FixtureKind::KeySource { label, key_name } => FixtureRule::KeySource {
+                FixtureKind::KeySource {
+                    label,
+                    key_name,
+                    lever,
+                } => FixtureRule::KeySource {
                     id: fx.id.clone(),
                     at: fx.at,
                     label: label.clone(),
                     key_name: key_name.clone(),
+                    lever: lever.is_some(),
                 },
                 FixtureKind::ProgressDoor {
                     key_source_id,
@@ -268,9 +277,12 @@ impl SiteRules {
                         height: h,
                         key_source_id: key_source_id.clone(),
                         key_name: key_name.clone(),
+                        by_lever: plan.fixture(key_source_id).is_some_and(|src| {
+                            matches!(src.kind, FixtureKind::KeySource { lever: Some(_), .. })
+                        }),
                     }
                 }
-                FixtureKind::BarredReturn { lever } => {
+                FixtureKind::BarredReturn { lever, .. } => {
                     let (w, h) = fx
                         .frame
                         .as_ref()
@@ -352,7 +364,15 @@ impl FixtureRule {
                 at,
                 label,
                 key_name,
-            } => Mechanism::key_source(id, *at, label.clone(), key_name.clone()),
+                lever,
+            } => {
+                let m = Mechanism::key_source(id, *at, label.clone(), key_name.clone());
+                if *lever {
+                    m.pulled()
+                } else {
+                    m
+                }
+            }
             FixtureRule::ProgressDoor {
                 id,
                 at,
@@ -361,15 +381,23 @@ impl FixtureRule {
                 height,
                 key_source_id,
                 key_name,
-            } => Mechanism::progress_door(
-                id,
-                *at,
-                *yaw_deg,
-                *width,
-                *height,
-                key_source_id,
-                key_name,
-            ),
+                by_lever,
+            } => {
+                let door = Mechanism::progress_door(
+                    id,
+                    *at,
+                    *yaw_deg,
+                    *width,
+                    *height,
+                    key_source_id,
+                    key_name,
+                );
+                if *by_lever {
+                    door.opened_by_lever(key_name)
+                } else {
+                    door
+                }
+            }
             FixtureRule::BarredReturn {
                 id,
                 at,
@@ -426,7 +454,9 @@ enum PreparedFixtureKind {
         leaf_w: f32,
         leaf_h: f32,
     },
-    KeySource,
+    KeySource {
+        lever: Option<LeverMount>,
+    },
     ProgressDoor {
         open_w: f32,
         open_h: f32,
@@ -435,6 +465,7 @@ enum PreparedFixtureKind {
         leaf_w: f32,
         leaf_h: f32,
         lever: Vec3,
+        mount: Option<LeverMount>,
     },
     Chest,
     Reliquary,
@@ -538,7 +569,12 @@ impl DelveSetPlan {
                         };
                         PreparedFixtureKind::Grate { leaf_w, leaf_h }
                     }
-                    FixtureKind::KeySource { .. } => PreparedFixtureKind::KeySource,
+                    FixtureKind::KeySource { lever, .. } => {
+                        if let Some(m) = lever {
+                            scenery.push(lever_bracket(Vec3::from_array(fx.at), m)?);
+                        }
+                        PreparedFixtureKind::KeySource { lever: *lever }
+                    }
                     FixtureKind::ProgressDoor { .. } => {
                         let f = fx.frame.as_ref();
                         PreparedFixtureKind::ProgressDoor {
@@ -546,15 +582,19 @@ impl DelveSetPlan {
                             open_h: f.map_or(3.0, |d| d.opening_height_m),
                         }
                     }
-                    FixtureKind::BarredReturn { lever } => {
+                    FixtureKind::BarredReturn { lever, mount } => {
                         let (leaf_w, leaf_h) = fx
                             .frame
                             .as_ref()
                             .map_or((2.6, 3.1), DoorwayFrame::leaf_size);
+                        if let Some(m) = mount {
+                            scenery.push(lever_bracket(Vec3::from_array(*lever), m)?);
+                        }
                         PreparedFixtureKind::BarredReturn {
                             leaf_w,
                             leaf_h,
                             lever: Vec3::from_array(*lever),
+                            mount: *mount,
                         }
                     }
                     FixtureKind::Chest { .. } => PreparedFixtureKind::Chest,
@@ -684,7 +724,12 @@ impl DelveSetPlan {
                     )?;
                     continue;
                 }
-                PreparedFixtureKind::KeySource => {
+                PreparedFixtureKind::KeySource { lever: Some(m) } => {
+                    let handle = lever_poses(at, m.yaw_deg);
+                    mount(world, &self.lever_mesh, Motion::Slide(handle), false)?;
+                    0.6
+                }
+                PreparedFixtureKind::KeySource { lever: None } => {
                     world.place_prepared(self.altar.clone(), base)?;
                     world.add_collider_box(
                         Place::new(at.x, at.y + 0.6, at.z).with_yaw_deg(yaw),
@@ -705,6 +750,7 @@ impl DelveSetPlan {
                     leaf_w,
                     leaf_h,
                     lever,
+                    mount: wall,
                 } => {
                     let closed = grille(base, leaf_w, leaf_h);
                     let mut raised = closed;
@@ -715,11 +761,7 @@ impl DelveSetPlan {
                         Motion::Slide([closed, raised]),
                         true,
                     )?;
-                    let handle = [45., 135.].map(|pitch| {
-                        Place::new(lever.x, lever.y + 1.15, lever.z)
-                            .with_yaw_deg(yaw)
-                            .with_pitch_deg(pitch)
-                    });
+                    let handle = lever_poses(lever, wall.map_or(yaw, |m| m.yaw_deg));
                     mount(world, &self.lever_mesh, Motion::Slide(handle), false)?;
                     0.92
                 }
@@ -915,6 +957,28 @@ fn key_marker_pose(at: Vec3, yaw_deg: f32, taken: bool) -> Place {
         .with_scale(if taken { 0.05 } else { 1.0 })
 }
 
+/// The lever handle up and down about its pivot, facing `yaw_deg`.
+fn lever_poses(at: Vec3, yaw_deg: f32) -> [Place; 2] {
+    [45., 135.].map(|pitch| {
+        Place::new(at.x, at.y + LEVER_PIVOT_M, at.z)
+            .with_yaw_deg(yaw_deg)
+            .with_pitch_deg(pitch)
+    })
+}
+
+/// An iron bracket from a wall lever's pivot back into the rock face, so the
+/// lever is visibly fixed to the wall: a plate on the stone and an arm out.
+fn lever_bracket(at: Vec3, m: &LeverMount) -> EngineResult<(PreparedMesh, Place)> {
+    let iron = rgb(IRON[0], IRON[1], IRON[2]);
+    let back = m.gap_m + 0.25;
+    let mut mesh = Mesh::new();
+    // Local +Z faces out of the wall; the rock face is `gap_m` behind the pivot.
+    mesh.add_box([0.0, 0.0, -back * 0.5], [0.16, 0.16, back], iron)?;
+    mesh.add_box([0.0, 0.0, -m.gap_m], [0.42, 0.62, 0.08], iron)?;
+    let pose = Place::new(at.x, at.y + LEVER_PIVOT_M, at.z).with_yaw_deg(m.yaw_deg);
+    Ok((mesh.prepare(), pose))
+}
+
 fn lever_geometry() -> EngineResult<Mesh> {
     let mut m = Mesh::new();
     m.add_box(
@@ -1051,7 +1115,7 @@ mod tests {
         let door = plan.fixture("amber_weir_cistern/keyed_door_0").unwrap();
         let ret = plan.fixture("amber_weir_cistern/barred_return_0").unwrap();
         let reliq = plan.fixture("amber_weir_cistern/climax_reliquary").unwrap();
-        let FixtureKind::BarredReturn { lever } = ret.kind else {
+        let FixtureKind::BarredReturn { lever, .. } = ret.kind else {
             panic!("expected barred return lever");
         };
 
@@ -1130,15 +1194,50 @@ mod tests {
         assert!(!host.mechanism_open(&grate.id));
         assert!(!host.mechanism_open("test/behind_grate_probe"));
 
-        // 5. Walking the long route reaches the key source cleanly and records progress.
-        host.put_player(ada, [key_src.at[0], key_src.at[1], key_src.at[2]], 0.0);
-        assert_eq!(host.near_mechanism(ada), Some(key_src.id.as_str()));
-        host.apply_intent(ada, Intent::Interact(key_src.id.clone()));
-        assert!(host.mechanism_open(&key_src.id));
-
-        // 6. Progress door blocks sight and crossing while locked, opens once with key.
+        // 5. The locked door names the sluice-gate lever, never a key, and a
+        // try before it is pulled says so.
         let (ds, dc) = door.yaw_deg.to_radians().sin_cos();
         let door_outside = [door.at[0] - ds * 1.4, door.at[1], door.at[2] - dc * 1.4];
+        host.put_player(ada, door_outside, door.yaw_deg);
+        assert_eq!(host.mechanism_hint(ada), Some("Opened by the sluice-gate lever"));
+        host.take_events();
+        host.apply_intent(ada, Intent::Interact(door.id.clone()));
+        assert!(host.take_events().iter().any(|e| matches!(
+            e.event,
+            crate::host::Event::Refused {
+                why: crate::host::Refused::NeedsLever,
+                ..
+            }
+        )));
+
+        // 6. Walking the long route reaches the sluice-gate lever on room_3's
+        // wall and records progress for the party as pulled, not found.
+        let FixtureKind::KeySource {
+            lever: Some(mount), ..
+        } = &key_src.kind
+        else {
+            panic!("the cistern's key source is a wall lever");
+        };
+        assert!(mount.gap_m < 1.0, "lever bracket reaches the rock ({})", mount.gap_m);
+        assert!(!cistern.clear_line(
+            [key_src.at[0], key_src.at[1] + 1.15, key_src.at[2]],
+            {
+                let (s, c) = mount.yaw_deg.to_radians().sin_cos();
+                let back = mount.gap_m + 0.3;
+                [key_src.at[0] - s * back, key_src.at[1] + 1.15, key_src.at[2] - c * back]
+            },
+        ));
+        host.put_player(ada, [key_src.at[0], key_src.at[1], key_src.at[2]], 0.0);
+        assert_eq!(host.near_mechanism(ada), Some(key_src.id.as_str()));
+        assert_eq!(host.mechanism_hint(ada), Some("Pull the sluice-gate lever"));
+        host.apply_intent(ada, Intent::Interact(key_src.id.clone()));
+        assert!(host.mechanism_open(&key_src.id));
+        assert!(host.take_events().iter().any(|e| matches!(
+            e.event,
+            crate::host::Event::ProgressKeyFound { pulled: true, .. }
+        )));
+
+        // 7. Progress door blocks sight and crossing while locked, opens once the lever is pulled.
         let door_inside = [door.at[0] + ds * 1.4, door.at[1], door.at[2] + dc * 1.4];
         host.put_player(ada, door_outside, door.yaw_deg);
         host.put_player(bea, door_inside, door.yaw_deg);
@@ -1164,13 +1263,13 @@ mod tests {
             "opened progress door admits crossing"
         );
 
-        // 7. Climax reliquary in room_4 is reachable and claims reward once.
+        // 8. Climax reliquary in room_4 is reachable and claims reward once.
         host.put_player(ada, reliq.at, 0.0);
         assert_eq!(host.near_mechanism(ada), Some(reliq.id.as_str()));
         host.apply_intent(ada, Intent::Interact(reliq.id.clone()));
         assert!(host.mechanism_open(&reliq.id));
 
-        // 8. Barred return rejects outside interact and opens from the inside lever.
+        // 9. Barred return rejects outside interact and opens from the inside lever.
         let (rs, rc) = ret.yaw_deg.to_radians().sin_cos();
         let ret_outside = [ret.at[0] - rs * 1.4, ret.at[1], ret.at[2] - rc * 1.4];
         let ret_inside = [ret.at[0] + rs * 1.4, ret.at[1], ret.at[2] + rc * 1.4];
@@ -1188,6 +1287,16 @@ mod tests {
             "closed barred return blocks crossing"
         );
 
+        // The lever is fixed to the throat's rock wall, not loose mid-floor.
+        let FixtureKind::BarredReturn {
+            mount: Some(wall), ..
+        } = ret.kind
+        else {
+            panic!("the return lever is on the wall");
+        };
+        assert!(wall.gap_m < 1.0, "return lever bracket reaches the rock ({})", wall.gap_m);
+        let off_axis = ((lever[0] - ret.at[0]) * rc - (lever[2] - ret.at[2]) * rs).abs();
+        assert!(off_axis > 1.2, "return lever stands beside the passage, {off_axis} m off its axis");
         host.put_player(ada, lever, ret.yaw_deg);
         assert_eq!(host.mechanism_hint(ada), Some("Pull lever"));
         host.apply_intent(ada, Intent::Interact(ret.id.clone()));

@@ -558,7 +558,7 @@ pub fn validate_geometry(
                     }
                 }
             }
-            FixtureKind::BarredReturn { lever } => {
+            FixtureKind::BarredReturn { lever, .. } => {
                 let (s, c) = fx.yaw_deg.to_radians().sin_cos();
                 let side = (lever[0] - fx.at[0]) * s + (lever[2] - fx.at[2]) * c;
                 if side <= LEVER_MIN_SIDE_M {

@@ -968,7 +968,7 @@ impl SoundBook {
                 out.push(ui("loot_open"));
                 out.push(ui("item_pick").after(0.12));
             }
-            Event::ProgressKeyFound { .. } => {
+            Event::ProgressKeyFound { pulled: false, .. } => {
                 out.push(ui("item_pick"));
             }
             Event::HazardWarning { who, .. } if *who == own => {
