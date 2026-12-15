@@ -8,10 +8,10 @@
     "fire": {
       "element": "fire",
       "height_m": 2.0,
-      "flame": [255, 214, 160],
+      "flame": [255, 184, 112],
       "core": [255, 236, 190],
       "core_heat": 30.0,
-      "heat": 9.0,
+      "heat": 11.0,
       "smoke": [70, 62, 56],
       "eyes": [255, 214, 110],
       "eyes_heat": 40.0,
