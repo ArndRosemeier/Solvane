@@ -1744,7 +1744,13 @@ fn prepare_play(
     let faction_demo = setting("SOLVANE_DEMO").as_deref() == Some("factions");
     let forest_start =
         faction_demo && setting("SOLVANE_FACTION_RACE").is_some_and(|p| p != "human");
-    let character = if guest_demo {
+    let passage_demo = setting("SOLVANE_DEMO").is_some_and(|v| v == "passage");
+    let character = if passage_demo {
+        if setting("SOLVANE_SAVES").is_none() {
+            return Err(bad("Set SOLVANE_SAVES to a scratch directory for the passage demo"));
+        }
+        Some(demo_character(rules, "Brin", "goblin", "warrior", 1)?)
+    } else if guest_demo {
         Some(demo_character(rules, "Wren", "human", "paladin", 10)?)
     } else if faction_demo {
         if setting("SOLVANE_SAVES").is_none() {
@@ -2077,7 +2083,6 @@ fn prepare_play(
     // destinations.json (SOLVANE_GATE_TO, else Oakhaven's market) and walks
     // through: the portal demo with the GM's power.
     let gate_demo = setting("SOLVANE_DEMO").is_some_and(|v| v == "gate");
-    let passage_demo = setting("SOLVANE_DEMO").is_some_and(|v| v == "passage");
     let demo_to = if passage_demo {
         "valenport_way_spire".to_owned()
     } else if gate_demo {
@@ -2597,8 +2602,6 @@ fn prepare_play(
             summoning.as_ref().expect("summon demo").kit.clone(), feet0.to_array(), start.yaw_deg).map_err(bad)?,
         None if spell_demo => host.join_as("Lorenzo",
             solvane_game::host::Kit::new("enchanter", "elf", 1), feet0.to_array(), start.yaw_deg).map_err(bad)?,
-        None if passage_demo => host.join_as("Brin",
-            solvane_game::host::Kit::new("warrior", "goblin", 1), feet0.to_array(), start.yaw_deg).map_err(bad)?,
         None if portal_demo && !gate_demo => {
             let mut kit = solvane_game::host::Kit::new("wizard", "human", 40);
             kit.attuned.insert(PORTAL_DEMO_TO.to_string());

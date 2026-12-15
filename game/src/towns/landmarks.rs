@@ -202,7 +202,7 @@ mod tests {
         }
     }
 
-    fn check_port(towns: &crate::towns::MapTowns, plan: &TownPlan, land: &Continent, art: &Art) {
+    pub(super) fn check_quay(towns: &crate::towns::MapTowns, plan: &TownPlan, land: &Continent, art: &Art) {
         use engine::settlement::solids::town_solids_on;
         let height = |x: f64, z: f64| land.height(x as f32, z as f32) as f64;
         let mut solids = town_solids_on(plan, true, &height);
@@ -213,36 +213,18 @@ mod tests {
             let [x, z] = prop.at();
             assert!(h.floor(x, z).is_none(), "farm prop in port at {x},{z}");
         }
-        let mut plants = std::collections::BTreeMap::new();
-        shore::plant(
-            towns,
-            land,
-            Vec2::new(-2730., -630.),
-            Vec2::new(-2540., -555.),
-            |kind, _, _| {
-                *plants.entry(kind).or_insert(0usize) += 1;
-            },
-        );
-        eprintln!("Valenport shoreline {plants:?}");
-        assert!(plants.contains_key("slab") && plants.contains_key("cypress"));
-        assert_eq!(art.lanterns.len(), 4);
-        assert!(art.meshes.len() <= 24, "harbour batch budget");
-        assert!(
-            art.solids.len() > 29 && art.solids.len() < 100,
-            "gate, piers and ships"
-        );
         let lane = plan.harbour_way().unwrap();
-        let wall = plan.wall.as_ref().unwrap();
-        assert!(wall
-            .gates
-            .iter()
-            .any(|g| std::ptr::eq(&plan.streets[g.road], lane)));
+        if let Some(wall) = &plan.wall {
+            assert!(wall.gates.iter().any(|g| std::ptr::eq(&plan.streets[g.road], lane)));
+        }
         for p in lane.pts.windows(4).step_by(2) {
             for j in 0..32 {
                 let t = j as f64 / 32.;
                 let x = p[0] + (p[2] - p[0]) * t;
                 let z = p[1] + (p[3] - p[1]) * t;
-                assert!(!engine::settlement::town_wall::wall_blocks(wall, x, z, 0.6));
+                if let Some(wall) = &plan.wall {
+                    assert!(!engine::settlement::town_wall::wall_blocks(wall, x, z, 0.6));
+                }
                 let y = h.floor(x, z).unwrap_or_else(|| height(x, z));
                 let at = Vec3::new(x as f32, y as f32, z as f32);
                 assert!(
@@ -311,6 +293,29 @@ mod tests {
             }
             assert!(towns.restore_floor([p.x1 as f32, 0., p.z1 as f32]) < 0.);
         }
+    }
+
+    fn check_port(towns: &crate::towns::MapTowns, plan: &TownPlan, land: &Continent, art: &Art) {
+        check_quay(towns, plan, land, art);
+        assert!(plan.wall.is_some());
+        let mut plants = std::collections::BTreeMap::new();
+        shore::plant(
+            towns,
+            land,
+            Vec2::new(-2730., -630.),
+            Vec2::new(-2540., -555.),
+            |kind, _, _| {
+                *plants.entry(kind).or_insert(0usize) += 1;
+            },
+        );
+        eprintln!("Valenport shoreline {plants:?}");
+        assert!(plants.contains_key("slab") && plants.contains_key("cypress"));
+        assert_eq!(art.lanterns.len(), 4);
+        assert!(art.meshes.len() <= 24, "harbour batch budget");
+        assert!(
+            art.solids.len() > 29 && art.solids.len() < 100,
+            "gate, piers and ships"
+        );
         // The last bank once closed the mouth between two wet samples.
         let valen = land.rivers.iter().find(|r| r.id == "valen").unwrap();
         let end = valen.line.len();

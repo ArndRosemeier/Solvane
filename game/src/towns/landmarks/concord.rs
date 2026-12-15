@@ -448,6 +448,7 @@ mod tests {
             town.plan.centre,
             town.plan.harbour.as_ref().unwrap().approach()
         );
+        super::super::tests::check_quay(&towns, &town.plan, &land, &art);
         let span = Concord::find(&land).unwrap();
         let mut y = span.foot.y;
         for i in 0..=GATE * 80 {

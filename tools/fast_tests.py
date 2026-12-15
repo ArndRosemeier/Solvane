@@ -103,6 +103,7 @@ def main() -> int:
                       ("solvane_game", "every_quest_person_has_a_look_and_a_post_in_their_town"),
                       ("solvane", "recruit_posts_fit_the_real_towns_and_leave_room_for_guards"),
                       ("hollows", "starter_hollows_are_accessible_on_the_live_land"),
+                      ("solvane_game", "every_town_on_the_map_plans_with_its_gates_on_its_roads"),
                       ("world_life", "start_towns_have_dense_low_level_rings"),
                       ("world_life", "all_rare_hosts_survive_on_the_native_terrain")]
         failed = False

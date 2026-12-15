@@ -1215,6 +1215,11 @@
    "height_m": 22, "half_width_m": 122
   },
   {
+   "id": "assay_brow",
+   "line": [[-893, 3436], [-890, 3498], [-885, 3558]],
+   "height_m": 6, "half_width_m": 57
+  },
+  {
    "id": "concord_buttress",
    "line": [[-1250, 3584], [-1250, 3640]],
    "height_m": 14, "half_width_m": 83
