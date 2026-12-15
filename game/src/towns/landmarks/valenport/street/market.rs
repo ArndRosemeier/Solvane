@@ -1,7 +1,7 @@
 //! Brass Quays. Work in the town's frame, on the town worker. Trained ivy
 //! only goes on shop fronts, which settlement ivy skips because of the door.
 use super::super::blossom;
-use super::{add_box, beam, offset, Art, Street, TownPlan};
+use super::{add_box, beam, offset, quad, Art, Street, TownPlan};
 use engine::prelude::*;
 use engine::settlement::building::{HouseStorey, WallSide};
 use engine::settlement::fixtures::fixture_mesh_with;
@@ -62,6 +62,20 @@ impl Garden {
             let y = (floor.y0 - floors[0].y0) as f32;
             let h = (floor.y1 - floor.y0) as f32;
             let left = origin + u * w.a0 as f32 + v * w.b0 as f32 + Vec3::Y * y;
+            for (j, window) in w.opens.iter().enumerate() {
+                if window.door || window.t0 < 0.41 {
+                    continue;
+                }
+                let sill =
+                    left + u * ((window.s0 + window.s1) * 0.5) as f32 + Vec3::Y * window.t0 as f32;
+                s.runoff(
+                    Mat4::from_translation(sill) * rot,
+                    (window.s1 - window.s0) as f32,
+                    window.t0 as f32,
+                    floor.tint,
+                    b.seed.rotate_left((i * 3 + j) as u32),
+                )?;
+            }
             if i == 0 && b.style.awning.is_none() && h > 2.65 {
                 if let Some(door) = w.opens.iter().find(|o| o.door) {
                     let a = door.s0 as f32;
@@ -248,6 +262,64 @@ impl Street {
 
     // The traders use a bracket above the lintel. Backboards, hooks and
     // hanging pots are outboard of the jambs. Nothing crosses the threshold.
+    // Rain tracks start under the sill ends. A few have taken the wash
+    // off in steps, exposing short, staggered courses of warm clay brick.
+    // Stay inside the window's own bay even beside a deep shop door.
+    fn runoff(
+        &mut self,
+        f: Mat4,
+        width: f32,
+        drop: f32,
+        tint: [u8; 3],
+        seed: u32,
+    ) -> EngineResult<()> {
+        if width < 0.55 || drop < 0.41 {
+            return Ok(());
+        }
+        let side = if seed & 1 == 0 { -1. } else { 1. };
+        for j in 0..7 {
+            let hash = seed.rotate_left(4 * j);
+            let edge = if j < 4 { side } else { -side };
+            let x = edge * (width * 0.47 - (j % 4) as f32 * 0.057);
+            let depth = drop.min(1.35) * (0.32 + (hash % 63) as f32 * 0.01);
+            let k = 0.65 + ((hash >> 8) % 25) as f32 * 0.01;
+            let [r, g, b] = tint.map(|c| (c as f32 * k) as u8);
+            let point = |dx, h| Vec3::new(x + dx, h, 0.017);
+            quad(
+                &mut self.canvas,
+                &f,
+                [
+                    point(-0.027, -0.02),
+                    point(0.027, -0.02),
+                    point(0.014, -depth * 0.84),
+                    point(-0.001, -depth),
+                ],
+                Vec3::Z,
+                rgb(r, g, b),
+            )?;
+        }
+        if seed % 3 == 0 && width > 0.9 && drop > 0.62 {
+            let brick = [rgb(167, 93, 61), rgb(184, 123, 84), rgb(131, 79, 59)];
+            for (j, (dx, y, w)) in [
+                (0.24, 0.27, 0.30),
+                (-0.05, 0.27, 0.25),
+                (0.12, 0.40, 0.32),
+                (0.21, 0.53, 0.19),
+            ]
+            .into_iter()
+            .enumerate()
+            {
+                add_box(
+                    &mut self.stone,
+                    &offset(f, dx * side, -y, 0.012),
+                    Vec3::new(w, 0.111, 0.05),
+                    brick[(seed as usize + j) % 3],
+                )?;
+            }
+        }
+        Ok(())
+    }
+
     fn lintel(&mut self, f: Mat4, half: f32, seed: u32) -> EngineResult<()> {
         let oak = rgb(213, 160, 103);
         let brass = rgb(228, 167, 74);
@@ -638,6 +710,22 @@ impl Street {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn rain_and_spalled_masonry_stop_inside_the_sill_bay() {
+        for seed in 0..6 {
+            let mut s = Street::default();
+            s.runoff(Mat4::IDENTITY, 1., 0.7, [180, 150, 110], seed)
+                .unwrap();
+            assert!(s.canvas.face_count() > 0);
+            for mesh in [&s.canvas, &s.stone] {
+                if let Some((lo, hi)) = mesh.bounds() {
+                    assert!(lo.y >= -0.7 && hi.y <= 0. && lo.x >= -0.5 && hi.x <= 0.5);
+                    assert!(hi.z <= 0.04);
+                }
+            }
+        }
+    }
+
     #[test]
     fn market_wares_keep_the_seller_and_shoppers_clear() {
         for fish in [false, true] {

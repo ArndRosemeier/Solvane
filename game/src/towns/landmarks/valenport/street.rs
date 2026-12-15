@@ -232,11 +232,7 @@ pub(super) fn build(plan: &TownPlan, land: &solvane_areas::continent::Continent,
             if saffron {
                 // Freight is admitted on the same flat pavement as
                 // the canopy, away from fixture clearances and pier lanes.
-                let side = if shades.len() % 2 == 0 { 1. } else { -1. };
-                for k in 0..3 {
-                    let x = side * (2.88 - k as f32 * 1.13);
-                    let mut pose = base;
-                    pose.position = base.to_matrix().transform_point3(Vec3::new(x, 0., 1.02));
+                for (k, mut pose) in cargo_poses(base, shades.len()).into_iter().enumerate() {
                     let centre = pose.position;
                     if plan
                         .fixtures
@@ -252,7 +248,9 @@ pub(super) fn build(plan: &TownPlan, land: &solvane_areas::continent::Continent,
                     {
                         continue;
                     }
-                    let height = s.freight(offset(frame, x, 0., 1.02), shades.len() + k)?;
+                    let local = Mat4::from_translation(-Vec3::new(cx as f32, 0., cz as f32))
+                        * pose.to_matrix();
+                    let height = s.freight(local, shades.len() + k)?;
                     pose.position.y += height * 0.5;
                     art.solid(pose, Vec3::new(0.54, height * 0.5, 0.54));
                 }
@@ -275,6 +273,10 @@ pub(super) fn build(plan: &TownPlan, land: &solvane_areas::continent::Continent,
         s.stone
             .set_surface_material(SurfaceMaterial::STONE.with_variation(48., 5.));
         texture_layer(FacadeLayer::Limestone).apply_triplanar(&mut s.stone)?;
+        if saffron {
+            use engine::settlement::{building::BuildingMat, draw::wall_growth};
+            s.stone.set_growth(wall_growth(BuildingMat::Ashlar, 0.91, 0.8))?;
+        }
         art.add(s.stone, at);
     }
     super::add_oak(art, s.oak, at)?;
@@ -289,6 +291,21 @@ pub(super) fn build(plan: &TownPlan, land: &solvane_areas::continent::Continent,
         art.add(s.canvas, at);
     }
     Ok(())
+}
+
+// All four corners stay within 0.65 m of each local centre on both
+// axes, even at 13 degrees. Keep the centre line of the quay open.
+fn cargo_poses(base: Place, bay: usize) -> [Place; 3] {
+    let side = if bay % 2 == 0 { 1. } else { -1. };
+    let depths = [[1.04, 1.82, 1.35], [1.73, 1.12, 1.01], [1.28, 1.64, 0.93]];
+    std::array::from_fn(|k| {
+        let x = side * (3.15 - k as f32 * 1.34);
+        let z = depths[bay % depths.len()][k];
+        let mut pose = base;
+        pose.position = base.to_matrix().transform_point3(Vec3::new(x, 0., z));
+        pose.yaw_degrees += ((bay * 17 + k * 11) % 27) as f32 - 13.;
+        pose
+    })
 }
 
 fn shade_width(saffron: bool) -> f32 {
@@ -361,6 +378,16 @@ impl Street {
     fn freight(&mut self, f: Mat4, seed: usize) -> EngineResult<f32> {
         use crate::land::add_cylinder;
         let strap = rgb(89, 54, 38);
+        // Frayed dunnage and chips trapped around the feet. Keep these
+        // inside the admitted pavement, including on the last bay by a pier.
+        for j in 0..17 {
+            let a = (seed * 19 + j * 7) as f32 * 1.37;
+            let (z, x) = a.sin_cos();
+            let r = 0.47 / x.abs().max(z.abs());
+            let chip = offset(f, x*r, 0., z*r) * Mat4::from_rotation_y(a*2.7);
+            add_box(&mut self.oak, &chip, Vec3::new(0.072 + 0.04 * x, 0.014 + 0.008*z, 0.038),
+                if j % 3 == 0 { rgb(209, 157, 89) } else { strap })?;
+        }
         if seed % 6 == 5 {
             // Canvas bolts on a slatted pallet, bound to stop them rolling.
             // Use the same admitted cargo footprint and report the full stack.
@@ -406,33 +433,52 @@ impl Street {
                     strap,
                 )?;
             }
+            // The rope is wound on the lid, never loose across the walking lane.
+            if seed % 2 == 0 {
+                for j in 0..40 {
+                    let end = |k: usize| {
+                        let a = k as f32 * std::f32::consts::TAU / 12.;
+                        let r = 0.118 + k as f32 * 0.0061;
+                        f.transform_point3(Vec3::new(r*a.cos(), 1.313, r*a.sin()))
+                    };
+                    beam(&mut self.canvas, end(j), end(j+1), 0.063, rgb(182, 134, 74))?;
+                }
+                return Ok(1.345);
+            }
             return Ok(1.28);
         }
         let count = if seed % 3 == 1 { 2 } else { 1 };
         for n in 0..count {
-            let y = n as f32;
+            // Sit a smaller, cross-loaded case on the lower battens.
+            let f = if n == 0 { f } else {
+                let yaw = if seed % 2 == 0 { 0.21 } else { -0.15 };
+                offset(f, 0.054, 0.973, -0.033)
+                    * Mat4::from_rotation_y(yaw)
+                    * Mat4::from_scale(Vec3::splat(0.77))
+            };
             for k in -2..=2 {
                 add_box(
                     &mut self.oak,
-                    &offset(f, k as f32 * 0.191, y, 0.),
+                    &offset(f, k as f32 * 0.191, 0., 0.),
                     Vec3::new(0.186, 0.96, 0.935),
-                    rgb(238, 204, 165),
+                    [rgb(238, 204, 165), rgb(195, 141, 91), rgb(223, 175, 118)]
+                        [(seed + (k + 2) as usize + n) % 3],
                 )?;
             }
             for d in [-0.41, 0.41] {
                 add_box(
                     &mut self.canvas,
-                    &offset(f, d, y, 0.),
+                    &offset(f, d, 0., 0.),
                     Vec3::new(0.082, 0.977, 0.98),
                     strap,
                 )?;
                 add_box(
                     &mut self.canvas,
-                    &offset(f, 0., y + 0.45 + d, 0.),
+                    &offset(f, 0., 0.45 + d, 0.),
                     Vec3::new(1.015, 0.113, 1.0),
                     if n == 0 { gold() } else { rgb(56, 131, 119) },
                 )?;
-                let pt = |x, h| f.transform_point3(Vec3::new(x, y + h, d.signum() * 0.49));
+                let pt = |x, h| f.transform_point3(Vec3::new(x, h, d.signum() * 0.49));
                 beam(
                     &mut self.oak,
                     pt(-0.4, 0.11),
@@ -442,7 +488,7 @@ impl Street {
                 )?;
             }
         }
-        Ok(count as f32)
+        Ok(if count == 2 { 0.973 + 0.77 * 0.977 } else { 0.977 })
     }
 
     /// Reuse the sailmakers' scalloped fabric on the landward edge.
@@ -865,6 +911,26 @@ mod tests {
         for m in [&s.canvas, &s.amber, &s.oak] {
             let (lo, hi) = m.bounds().unwrap();
             assert!(lo.y > 3.1 && hi.z < 3.75);
+        }
+    }
+
+    #[test]
+    fn cargo_keeps_clear_of_its_neighbours_and_shade_posts() {
+        for bay in 0..54 {
+            let poses = cargo_poses(Place::new(0., 0., 0.), bay);
+            let mut last = f32::INFINITY;
+            for pose in poses {
+                let mut near = last;
+                for u in [-0.54, 0.54] {
+                    for v in [-0.54, 0.54] {
+                        let p = pose.to_matrix().transform_point3(Vec3::new(u, 0., v));
+                        assert!(p.x.abs() < last && p.x.abs() < shade_width(true)*0.5-0.35);
+                        assert!(p.z > 0. && p.z < 2.5);
+                        near = near.min(p.x.abs());
+                    }
+                }
+                last = near;
+            }
         }
     }
 

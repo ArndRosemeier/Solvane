@@ -35,7 +35,7 @@ fn metal(m: &mut Mesh) {
     m.set_surface_material(SurfaceMaterial {
         roughness: 0.56,
         metallic: 0.49,
-        ..SurfaceMaterial::METAL
+        ..SurfaceMaterial::METAL.with_variation(71., 3.5)
     });
 }
 
