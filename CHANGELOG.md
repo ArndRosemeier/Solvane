@@ -2,9 +2,21 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.476 (2026-12-15)
+## 0.479 (2026-12-15)
 
 - The map's peril wash no longer paints a dangerous ring round the start towns. The roaming boss that walks each town's starter ring now and then (Ashmane at Oakhaven) is left out of it, like other rare foes, so the ring of level 1 to 5 mobs reads as easy for a higher-level hero.
+
+## 0.478 (2026-12-15)
+
+- Trophies from kills no longer all share one picture. Every creature family has its own icon now: a rolled pelt from wolves and rats, a bear pelt, a gnoll fang, crossed boar tusks, a bone shard, a vial of ectoplasm, a clockwork gear, spider silk on a spindle, a griffin feather and so on (37 in all), in the inventory and at traders.
+
+## 0.477 (2026-12-15)
+
+- At a merchant, double-click a ware to buy it, or a thing in your bags to sell it. Right-click still does the same, and a single click still picks it for the deal button. Engine 0.347 gives every skinned widget a double click.
+
+## 0.476 (2026-12-15)
+
+- Falls now hurt, gently: drops up to 8 m are free, then 3% of max health per metre, at most 80%. Below 40 m a fall never takes your last point of health; only a 40 m drop kills. Landing in deep water, climbing, Levitate and the Safe Fall skill (monks, rogues, bards) all soften or prevent it. The hit shows as "Falling".
 
 ## 0.475 (2026-12-15)
 

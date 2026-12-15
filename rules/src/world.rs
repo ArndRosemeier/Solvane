@@ -109,9 +109,16 @@ pub struct Movement {
 #[derive(Deserialize, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Fall {
+    /// A drop up to this height does no harm.
     pub safe_m: f32,
+    /// Share of max health per metre beyond `safe_m`.
     pub pct_per_m: f32,
+    /// Below `lethal_m` a fall takes at most this share of max health, and
+    /// never the last point of health.
+    pub most_pct: f32,
+    /// A drop this high (plus any extra safe metres) kills.
     pub lethal_m: f32,
+    /// Safe metres added by the class skill `safe_fall` at 1.
     pub safe_fall_m: f32,
 }
 
@@ -455,13 +462,24 @@ impl WorldFile {
         }
     }
 
-    /// Fall damage as a fraction of max health (`extra_safe_m`: Safe Fall and the like).
+    /// Fall damage as a fraction of max health (`extra_safe_m`: Safe Fall and
+    /// the like). 1 only from `lethal_m` up; below it at most `most_pct`.
     pub fn fall_damage(&self, height_m: f32, extra_safe_m: f32) -> f32 {
         let f = &self.movement.fall;
         if height_m >= f.lethal_m + extra_safe_m {
             return 1.0;
         }
-        ((height_m - f.safe_m - extra_safe_m).max(0.0) * f.pct_per_m).min(1.0)
+        ((height_m - f.safe_m - extra_safe_m).max(0.0) * f.pct_per_m).min(f.most_pct)
+    }
+
+    /// Health a fall of `height_m` takes from a unit with `hp` of `max_hp`.
+    /// Gentle: below the lethal height it always leaves at least 1 health.
+    pub fn fall_harm(&self, height_m: f32, extra_safe_m: f32, hp: f32, max_hp: f32) -> f32 {
+        let share = self.fall_damage(height_m, extra_safe_m);
+        if share >= 1.0 {
+            return hp.max(max_hp);
+        }
+        (share * max_hp).min(hp - 1.0).max(0.0)
     }
 
     /// Run speed multiplier: the best of mount and run buff, then snares (negative).
