@@ -2,6 +2,12 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.492 (2026-12-16)
+
+- Cinderwick’s caldera now breaks into dark basalt ribs, weathered ash gullies and uneven summits. The Ashen Marches share one granite scale across outcrops and cliffs to keep the terrain palette at 64 layers.
+- Penny Springs has animated mineral water. Three falls feed the two lower basins, with spray at the rock lips and landings. The springs stay separate from the open-world flood simulation.
+- Slag-wings at Slag Tooth now have their own winged adult body, bite, gait and colours. The canyon hatchling keeps its original form. The bestiary also has a young lava drake, a frost drake and a crystal wyrm look.
+
 ## 0.491 (2026-12-16)
 
 - Follow the missing wages of the Good Aunt's crew across the Outer Isle. Rissa Brass and Boro Rivet offer ten new quests with two mutually exclusive endings. The route links the starter hollows, Contraband Cove, Penny Springs, Last Shift Works and the Slag Tooth roost. Hunters can find opponents from level 1 through 15.
