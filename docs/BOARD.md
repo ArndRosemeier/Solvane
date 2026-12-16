@@ -12,6 +12,7 @@ Clothing references · [Results](clothing/Clothing-results.md) · [Earlier revie
 
 | Row | Issue | Owner and state | Scope and next action |
 | --- | --- | --- | --- |
+| 595 | [Solvane #595](https://github.com/ArndRosemeier/Solvane/issues/595) | Local Astra · Solvane 92876bb5 · codex/solkara-loot | Starter population, creature and loot rules, manual, version and changelog after #593. |
 | 593 | [Solvane #593](https://github.com/ArndRosemeier/Solvane/issues/593) · [Engine #445](https://github.com/ArndRosemeier/Engine/issues/445) | Local Astra · Solvane 4e10807d · Engine cd305cc · codex/sea-reflections | Ocean surface & reflections, Engine pin, versions and locks. Cloud QA handles comparison views. |
 | 1 | [Engine #356](https://github.com/ArndRosemeier/Engine/issues/356#issuecomment-7638444008) | Cloud Codex · [PR #357](https://github.com/ArndRosemeier/Engine/pull/357) | Capture PR at `e4a145a` (0.295), CI green. [Three returns](https://github.com/ArndRosemeier/Solvane/issues/244#issuecomment-7638272009) on `f93a92c` showed full renderer syncs. Keep the original capture for the combined comparison. |
 | 9 | [Solvane #248](https://github.com/ArndRosemeier/Solvane/issues/248) | On hold | Retain #244 files and steering branch. Arnd will start the next assignment when ready for a combined comparison. |
