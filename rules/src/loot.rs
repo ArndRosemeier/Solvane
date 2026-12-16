@@ -534,8 +534,7 @@ impl Rules {
         };
         let mut bases = vec![];
         for b in &self.items.bases {
-            if !b.drops || (carry != Carry::Gear && !matches!(b.slot, Slot::Ring | Slot::Trinket))
-            {
+            if !b.drops || (carry != Carry::Gear && !matches!(b.slot, Slot::Ring | Slot::Trinket)) {
                 continue;
             }
             if let Some(c) = usable {
@@ -1235,6 +1234,8 @@ fn equipment_rolls_stay_private_to_the_kill_roller() {
     let src = include_str!("loot.rs");
     for name in ["roll_item", "roll_bag", "roll_armour", "equipment_roll"] {
         let declaration = format!("fn {name}(");
-        assert!(src.lines().any(|line| line.trim_start().starts_with(&declaration)));
+        assert!(src
+            .lines()
+            .any(|line| line.trim_start().starts_with(&declaration)));
     }
 }
