@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.529 (2026-12-16)
+
+- In Gnollcrag, the Redjaw pup now follows the scout in single file along the dry cistern ledge. Both turn at the opening to the ooze grotto, clear of the rock wall.
+
 ## 0.528 (2026-12-16)
 
 - Boiler Sink’s entrance ramp now levels out before the first chamber. Generated passages leave room for level landings at both ends, including the side chambers in the Lost Assay and Silkroot Grotto. Rock detail stays clear of the walking lane.
