@@ -194,5 +194,19 @@
     "depth_m": 1.0,
     "joint_m": 6.0,
     "rough_m": 0.25
+  },
+  "mini_mesas": {
+    "note": "Low chalk buttes breaking the smooth downs.",
+    "seed": 203,
+    "scale_m": 130.0,
+    "cover": 0.08,
+    "height_m": 7.0,
+    "tiers": 1,
+    "cliff": 0.55,
+    "cliff_m": 2.5,
+    "talus_m": 11.0,
+    "ragged": 0.5,
+    "clear_m": 25.0,
+    "max_slope": 0.18
   }
 }

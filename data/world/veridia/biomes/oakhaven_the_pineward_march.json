@@ -200,5 +200,19 @@
     "talus_m": 10.0,
     "batter": 0.2
   },
-  "cliffs": { "amount": 1.0, "bed_m": 2.6, "depth_m": 2.4, "joint_m": 4.5, "rough_m": 0.3 }
+  "cliffs": { "amount": 1.0, "bed_m": 2.6, "depth_m": 2.4, "joint_m": 4.5, "rough_m": 0.3 },
+  "mini_mesas": {
+    "note": "Small bedded-limestone buttes among the pines, on the gentler ground between the mesas.",
+    "seed": 204,
+    "scale_m": 150.0,
+    "cover": 0.11,
+    "height_m": 11.0,
+    "tiers": 1,
+    "cliff": 0.6,
+    "cliff_m": 3.0,
+    "talus_m": 14.0,
+    "ragged": 0.6,
+    "clear_m": 25.0,
+    "max_slope": 0.22
+  }
 }

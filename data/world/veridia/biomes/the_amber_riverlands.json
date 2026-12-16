@@ -207,5 +207,20 @@
       "wind": 0.95,
       "seed": 106
     }
-  ]
+  ],
+  "mini_mesas": {
+    "note": "Low earthen buttes left standing between the river terraces.",
+    "seed": 205,
+    "scale_m": 140.0,
+    "cover": 0.12,
+    "height_m": 6.0,
+    "tiers": 1,
+    "cliff": 0.55,
+    "cliff_m": 2.0,
+    "talus_m": 10.0,
+    "ragged": 0.5,
+    "clear_m": 25.0,
+    "max_slope": 0.16
+  },
+  "cliffs": {"amount": 0.6, "bed_m": 1.1, "depth_m": 0.7, "joint_m": 3.5, "rough_m": 0.2}
 }
