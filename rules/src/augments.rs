@@ -773,7 +773,7 @@ impl Rules {
                 .resources
                 .iter()
                 .filter(|r| r.resource == pool && r.on == Who::Caster)
-                .map(|r| r.amount.max(0.0))
+                .map(|r| (r.amount + r.pct_of_max * maximum).max(0.0))
                 .sum()
         } else {
             spent

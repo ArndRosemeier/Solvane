@@ -235,8 +235,13 @@ fn flow_refunds_are_bounded_and_ley_costs_stay_whole() {
     let spent = price("spark_lance", Mana);
     let back = refund("spark_lance");
     assert!((back - spent * r.augments.flow_refund_cap).abs() < 0.001);
-    let harvest = spell("harvest_of_the_ley").effects.resources[0].amount;
-    assert!(3.0 * (spent - back) > harvest + refund("harvest_of_the_ley"));
+    // Harvest gives a third of the pool, far more than three Spark-Lances
+    // cost; its two minute cooldown keeps it from funding endless casting.
+    let harvest_spell = spell("harvest_of_the_ley");
+    assert!(harvest_spell.cooldown >= 120.0);
+    let gain = &harvest_spell.effects.resources[0];
+    let harvest = gain.amount + gain.pct_of_max * mana;
+    assert!(refund("harvest_of_the_ley") <= r.augments.flow_refund_cap * harvest + 0.001);
 }
 
 /// A discounted percentage cost, even with many ranks, bounds the refund too.
