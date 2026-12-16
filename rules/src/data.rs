@@ -927,7 +927,10 @@ pub struct PoolDef {
     pub regen_combat_pct: f32,
     #[serde(default)]
     pub regen_rest_pct: f32,
-    /// Lost per second out of combat (momentum-type pools).
+    /// Lost per second out of combat, only for a pool that also refills by
+    /// itself in a fight (Focus). Counted charges (Ley Charge, Zeal, Edge,
+    /// Dread, Momentum) never fade: a player keeps them until spent, so they
+    /// are saved for the next pull (Arnd, 2026-12-16). Checked at load.
     #[serde(default)]
     pub decay_rest: f32,
 }

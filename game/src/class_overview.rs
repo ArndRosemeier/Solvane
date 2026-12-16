@@ -183,6 +183,9 @@ pub fn overview(rules: &Rules, class: &str, race: &str, at: Setting) -> Option<O
         let mut v = format!("{max:.0}");
         if !p.starts_full {
             v.push_str(", starts empty and builds in a fight");
+            if p.decay_rest == 0.0 {
+                v.push_str(", kept until spent");
+            }
         }
         fight.push(Line::Row(capital(name), v));
     }
