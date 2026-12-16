@@ -1,0 +1,30 @@
+{
+  "note": "Wanders a round of its home near a start town (starter_rings.json). Drops plain armour now and then.",
+  "id": "starter_terrace_robbers",
+  "name": "Terrace robber",
+  "faction": "cliff_bandits",
+  "patrol": {
+    "legs": [
+      4,
+      6
+    ],
+    "leg_m": [
+      25,
+      55
+    ],
+    "pause_s": [
+      6,
+      16
+    ],
+    "file_m": 1.8
+  },
+  "mobs": [
+    {
+      "creature": "terrace_robber",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}

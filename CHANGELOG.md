@@ -2,9 +2,17 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.509 (2026-12-16)
+## 0.511 (2026-12-16)
 
 - Nothing changes in play. The wonders' `prepare_with_props` (760 lines) now hands each kind of part to its own function (`root_vault`, `wall_props`, `daylight_shaft`, `wall_murals`, `glow_worms`, `veins`, `motes`, `geodes`, `wisps`, `crystals`, `shallow_pool`, `mist`, `thermal_vent`), in the same order and from the same random numbers. It is 146 lines now. 133 functions over 150 lines are left.
+
+## 0.510 (2026-12-16)
+
+- Terrace robbers now patrol outside Solkara alongside the restless dead. Both carry coin and can drop plain armour. Ordinary beasts leave hides, scales and other parts with a 1% chance of a lost ring or trinket. Look for outlaws or undead for weapons, armour and bags. Named treasure and dungeon caches remain.
+
+## 0.509 (2026-12-16)
+
+- Wind breaks up the regular bands between ocean swells. Distant shores and tall summits fade out of the reflection where the camera loses sight of them. Updates Engine and its wgpu patches together to 0.360.
 
 ## 0.508 (2026-12-16)
 

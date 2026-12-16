@@ -69,8 +69,7 @@ fn early_weapon_rolls_beat_even_a_top_quality_starter_in_the_right_skill() {
         let mut ctx = r.drop_context("restless_bones", 2, false).unwrap();
         ctx.looter_class = Some(class.clone());
         let mut found = 0;
-        for seed in 0..64 {
-            let item = r.roll_item(&ctx, seed).unwrap();
+        for item in (0..256).flat_map(|seed| r.roll_drop(&ctx, seed).unwrap().items) {
             let Some(w) = &item.weapon else { continue };
             let kind = &r.base(&item.base).unwrap().kind;
             assert_eq!(
@@ -158,6 +157,7 @@ fn humanoid_and_undead_purses_belong_to_the_ordinary_owner() {
     for (id, level) in [
         ("restless_bones", 1),
         ("cliff_bandit_footpad", 1),
+        ("terrace_robber", 1),
         ("grave_wisp", 5),
         ("redjaw_pup", 8),
         ("war_chief_ironmaw", 1),
@@ -177,7 +177,7 @@ fn humanoid_and_undead_purses_belong_to_the_ordinary_owner() {
 /// Starter vermin usually leave a pelt. More trophies must not mean a purse
 /// or an increased chance of equipment.
 #[test]
-fn wharf_rats_pay_in_pelts_and_rarely_carry_gear() {
+fn wharf_rats_pay_in_pelts_and_rarely_carry_keepsakes() {
     let r = rules();
     let ctx = r.drop_context("wharf_rat", 1, false).unwrap();
     let (mut pelts, mut gear) = (0, 0);
@@ -188,10 +188,18 @@ fn wharf_rats_pay_in_pelts_and_rarely_carry_gear() {
             assert_eq!(r.trophy(&ctx.family, *value).name, "Pelt");
             pelts += 1;
         }
+        assert!(drop.bags.is_empty());
+        for item in &drop.items {
+            use solvane_rules::items::Slot;
+            assert!(matches!(
+                r.base(&item.base).unwrap().slot,
+                Slot::Ring | Slot::Trinket
+            ));
+        }
         gear += drop.items.len();
     }
     assert!(pelts >= 160, "only {pelts} pelts in 200 kills");
-    assert!(gear < 25, "{gear} equipment drops in 200 kills");
+    assert!(gear <= 8, "{gear} keepsakes in 200 kills");
 }
 
 /// Magic (Uncommon and better) is a small share of what ordinary mobs drop.

@@ -42,7 +42,7 @@ See [Building beyond Veridia](EXPANSION.md) for map data, keeper fares and propo
 | Interpret an addressed travel request | `Travel::hear` on the guest | `party_chat_bounds_and_addresses` |
 | Teach a local action | `FieldGuide::advance`, `FieldGuide::action` and `FieldGuide::event` persist through `GuideProgress` | `only_a_local_attack_or_deliberate_gear_action_counts` |
 | Read primary reserves on player and party frames | `view::primary_pool` | `group_rows_match_each_members_own_primary_pool` |
-| Apply kill credit and create personal drops | `Host::reward_kill` | `spider_clear_leaves_personal_loot_after_the_finisher_takes_theirs`, `ironmaw_personal_claims_survive_guest_sync_and_reload` |
+| Apply kill credit and roll creature drops | `Host::reward_kill` → `Rules::roll_drop` via `Rules::equipment_roll` | `only_carriers_roll_full_gear_even_when_bonus_armour_and_bags_are_certain`, `equipment_rolls_stay_private_to_the_kill_roller`, `spider_clear_leaves_personal_loot_after_the_finisher_takes_theirs`, `ironmaw_personal_claims_survive_guest_sync_and_reload` |
 | Record a first boss pickup | `Host::loot` | `ironmaw_full_bag_does_not_spend_a_guarantee_or_steal_another_pile` |
 | Find and order your living summon | `Fight::pet_of`, `Intent::Pet` → `Fight::command_pet` | `pet_orders_are_owned_and_checked_before_the_guest_sees_them` |
 | Launch a spell from a tear | Rifts::open binds the cast to its source | rift_origin_is_shared_by_the_lens_and_spell |

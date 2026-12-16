@@ -205,9 +205,6 @@ pub struct SlotDef {
 fn one_u32() -> u32 {
     1
 }
-fn one() -> f32 {
-    1.0
-}
 
 #[derive(Deserialize, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
@@ -440,6 +437,8 @@ pub struct DungeonLoot {
 #[derive(Deserialize, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct FamilyLoot {
+    /// Read only via Rules::equipment_roll. Required even for new non-carriers.
+    pub(crate) carry: Carry,
     /// What its trophy is called (a pelt, a fang, gear-scrap).
     #[serde(default)]
     pub trophy: String,
@@ -447,8 +446,14 @@ pub struct FamilyLoot {
     pub(crate) coin: bool,
     /// Chance of a trophy (pelt, fang, gear-scrap): vendor value and crafting material.
     pub trophy_chance: f32,
-    #[serde(default = "one")]
-    pub item_mult: f32,
+}
+
+#[derive(Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub(crate) enum Carry {
+    Gear,
+    Keepsake,
+    None,
 }
 
 #[derive(Deserialize, Clone, Debug, PartialEq)]
@@ -569,11 +574,13 @@ pub struct LootFile {
     pub coin: Curve,
     pub coin_spread: [f32; 2],
     pub dungeon: DungeonLoot,
+    /// Absolute probability of one small find on a keepsake carrier.
+    pub(crate) keepsake_chance: f32,
     pub mob_families: BTreeMap<String, FamilyLoot>,
     /// A trophy's vendor value as a share of the mob's coin curve.
     pub trophy_value: f32,
     pub trophy_note: String,
-    /// Bags a kill can leave ([`crate::Rules::roll_bag`]).
+    /// Bags a kill can leave ([`crate::Rules::roll_drop`]).
     pub bags: BagLoot,
     pub seeded: SeededRules,
     /// How co-op loot is shared. Only `personal` exists.
