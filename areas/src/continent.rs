@@ -2165,6 +2165,14 @@ impl Continent {
                         role[recipes::CLIFF] *= 1. - cover;
                         role[recipes::TALUS] *= 1. - cover;
                     }
+                    if role[recipes::CLIFF] > 0. {
+                        if let Some(spec) = &rc.relief {
+                            let rock = crag(spec, relief_seed(self.map.seed, r), x, z, h);
+                            let worn = role[recipes::CLIFF] * rock.weathering;
+                            role[recipes::CLIFF] -= worn;
+                            role[recipes::TOP] += worn;
+                        }
+                    }
                     for v in role.iter_mut() {
                         *v *= rest * (1.0 - verge);
                     }
@@ -3118,6 +3126,41 @@ fn relief_seed(seed: u64, region: usize) -> u64 {
     seed ^ 0x2E11_EF00 ^ (region as u64).wrapping_mul(0x9E37_79B9)
 }
 
+/// The same fractures shape a ridge and break up its exposed rock at
+/// every paint LOD. Mutate only via `crag`. No camera or tile coordinates.
+#[derive(Default)]
+struct Crag {
+    rise: f32,
+    weathering: f32,
+}
+
+fn crag(spec: &recipes::ReliefSpec, seed: u64, x: f32, z: f32, h: f32) -> Crag {
+    let Some([foot, amount, spacing]) = spec.crags_m else {
+        return Crag::default();
+    };
+    if h <= foot || amount <= 0. {
+        return Crag::default();
+    }
+    let scale = spacing.max(1.);
+    let u = (0.96 * x + 0.28 * z) / scale;
+    let v = (0.96 * z - 0.28 * x) / scale;
+    // Broad saddles and individual summits interrupt a long ridge. Bend
+    // narrower buttresses round them. Folded noise gives a hard arris
+    // where it crosses zero and broader troughs between outcrops.
+    let massif = fbm2(seed ^ 0xC2A6, x / (2.1 * scale), z / (2.1 * scale), 2);
+    let rib = fbm2(seed ^ 0x7E1D, u * 1.65 + massif * 0.58, v * 0.87, 3).abs();
+    let rill = fbm2(seed ^ 0xF107, u * 3.8, v * 2.4 - rib * 0.36, 2);
+    let relief = massif * 1.17 + (0.24 - rib) * 1.1 + rill * 0.29;
+    let fade = smoothstep(foot, foot + amount, h);
+    // Outer rock wears into the gullies. Transfer only exposed
+    // rock after moss, never outcrop paint from the valley floor.
+    let seam = rib + 0.38 * rill + 0.11 * massif;
+    Crag {
+        rise: amount * fade * relief.clamp(-0.88, 1.1),
+        weathering: 0.76 * fade * smoothstep(0.20, 0.47, seam),
+    }
+}
+
 /// A region's relief laid on the height `h` with weight `k`: swells and
 /// knolls added, then soft terrace steps.
 fn relieve(
@@ -3145,15 +3188,7 @@ fn relieve(
     }
     // Fracture the high rock without shifting the lowland town, road or
     // beach. Fade in by height and use the same surface for play and art.
-    if let Some([foot, amount, spacing]) = s.crags_m {
-        if h > foot && amount > 0. {
-            let step = spacing.max(1.);
-            let t = smoothstep(foot, foot + amount, h);
-            let broad = fbm2(seed ^ 0xC2A6, x / step, z / step, 4);
-            let cuts = fbm2(seed ^ 0xF107, x * 3.2 / step, z * 2.4 / step, 3);
-            add += t * amount * (broad + 0.31 * (0.25 - cuts.abs()));
-        }
-    }
+    add += crag(s, seed, x, z, h).rise;
     let mut out = h + add * k;
     if s.terrace_m > 0.0 {
         let t = out / s.terrace_m;
@@ -3260,6 +3295,34 @@ mod tests {
         assert!((8..89).contains(&samples));
         let src = include_str!("continent.rs").split("mod tests {").next().unwrap();
         assert_eq!(src.matches("Self::slope_cover(").count(), 2);
+    }
+
+    #[test]
+    fn crag_gullies_and_ribs_share_one_fracture_field() {
+        let spec: recipes::ReliefSpec =
+            serde_json::from_str(r#"{"crags_m":[30,52,66]}"#).unwrap();
+        let seed = relief_seed(42, 0);
+        let mut bare = 0;
+        let mut worn = 0;
+        let mut relief = [0.0_f32; 2];
+        // Coarse distant paint spacing. A face must contain both dark
+        // buttresses and weathered cuts even far beyond the detail mesh.
+        for i in 0..128 {
+            let x = -1900. + i as f32 * 6.;
+            let z = 2954.;
+            assert_eq!(crag(&spec, seed, x, z, 30.).weathering, 0.);
+            let rock = crag(&spec, seed, x, z, 110.);
+            assert!((0.0..=1.0).contains(&rock.weathering));
+            assert_eq!(110. + rock.rise, relieve(42, 0, &spec, 1., 110., x, z));
+            bare += (rock.weathering < 0.1) as usize;
+            worn += (rock.weathering > 0.55) as usize;
+            relief[0] = relief[0].min(rock.rise);
+            relief[1] = relief[1].max(rock.rise);
+        }
+        assert!(bare >= 12 && worn >= 6, "{bare} bare, {worn} worn");
+        assert!(relief[1] - relief[0] > 35., "{relief:?}");
+        let source = include_str!("continent.rs").split("#[cfg(test)]").next().unwrap();
+        assert_eq!(source.matches(".crags_m").count(), 1);
     }
 
     #[test]
