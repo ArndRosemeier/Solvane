@@ -1,6 +1,8 @@
 {
   "note": "Named rares (world population plan, wave 6): two per alpha region. Each named (a bestiary `bosses` entry with its own loot in loot.json seeded_items) shares a spot with one mob of a planned camp of `recipe` in `region`: the one of creature `stands_in_for` (its placeholder), in the camp whose placeholder level lies closest to two below the named's. Only one of the two is up at a time; each time the placeholder comes back, the named comes instead with ai.json respawn.named.placeholder_chance (game/src/host_named.rs).",
   "rares": [
+    {"named": "old_tolljaw", "region": "duskhollow_fen", "recipe": "alligator_pond", "stands_in_for": "mire_alligator", "existing_host": true},
+    {"named": "elsin_of_the_reeds", "region": "duskhollow_fen", "recipe": "fen_banshee", "stands_in_for": "weeping_banshee", "existing_host": true},
     {"named": "korr_of_the_lost_clutch", "region": "solkara_the_ember_terraces", "recipe": "drake_hatchlings", "stands_in_for": "canyon_drake_hatchling"},
     {"named": "sunspindle", "region": "solkara_the_ember_terraces", "recipe": "shore_crabs", "stands_in_for": "shore_crab"},
     {

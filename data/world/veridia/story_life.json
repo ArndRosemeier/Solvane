@@ -56,7 +56,7 @@
         "active": [
           "night"
         ],
-        "off_m": 24
+        "off_m": 30
       }
     ],
     "gnollcrag_redjaw_warning": [
@@ -90,7 +90,7 @@
         "active": [
           "night"
         ],
-        "off_m": 14
+        "off_m": 26
       }
     ],
     "smugglers_steps": [
@@ -132,7 +132,7 @@
     "briar_hollow_thicket": [
       {
         "recipe": "spriggan_thicket",
-        "off_m": 24
+        "off_m": 42
       },
       {
         "recipe": "sprite_ring",
@@ -231,7 +231,7 @@
     "red_scrub_flats": [
       {
         "recipe": "giant_scorpion",
-        "off_m": 20
+        "off_m": 42
       },
       {
         "recipe": "warthog_sounder",
@@ -273,7 +273,7 @@
           "dusk",
           "night"
         ],
-        "off_m": 30
+        "off_m": 40
       },
       {
         "recipe": "iron_tusk_outriders",

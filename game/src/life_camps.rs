@@ -166,7 +166,9 @@ pub fn camps(
     let map_id = continent.map.id.to_lowercase();
     let rares = load_rares(data, &map_id)?;
     for rare in &rares {
-        life.reserve_rare_home(&rare.region, &rare.recipe);
+        if !rare.existing_host {
+            life.reserve_rare_home(&rare.region, &rare.recipe);
+        }
     }
     let field = LevelField::new(&continent.map, &life);
     let levels = |id: &str| rules.creature(id).ok().map(|c| c.levels);
@@ -208,10 +210,10 @@ pub fn camps(
             }
         }
     }
-    let planned = plan.camps;
-    // Only what the bestiary lets live in the region (its `where`).
-    let mut planned = planned;
+    // Check where the camp actually landed, including authored offsets.
+    let mut planned = plan.camps;
     for c in &mut planned {
+        let region = &continent.map.regions[continent.region_index(c.at[0], c.at[1])].id;
         for m in &mut c.mobs {
             // A start town's roamer: a boss at its own level.
             if let Ok(b) = rules.boss(&m.creature) {
@@ -225,10 +227,10 @@ pub fn camps(
                 continue;
             }
             let def = rules.creature(&m.creature).map_err(|e| e.to_string())?;
-            if !def.r#where.contains(&c.region) {
+            if !def.r#where.contains(region) {
                 return Err(format!(
                     "planned camp {} ({}): {} does not live in {} (bestiary `where`)",
-                    c.id, c.recipe, m.creature, c.region
+                    c.id, c.recipe, m.creature, region
                 ));
             }
         }
@@ -321,6 +323,10 @@ pub struct Rare {
     pub recipe: String,
     /// The creature of that camp it stands in for (its placeholder).
     pub stands_in_for: String,
+    /// Use a normal placement so adding a rare to an established habitat
+    /// does not reorder saved camp IDs. `add_rares` still requires a host.
+    #[serde(default)]
+    pub existing_host: bool,
 }
 
 #[derive(serde::Deserialize)]

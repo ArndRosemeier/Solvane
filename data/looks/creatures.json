@@ -187,6 +187,8 @@
         { "look": "smoke", "at": [0.0, 0.3, 0.0], "radius": 0.75, "color": [176, 124, 92], "density": 0.4, "flow": [0.0, 0.8, 0.0], "detail": 3.5, "turbulence": 0.8, "erosion": 0.8, "sway": 0.1 }
       ]
     },
+    "named-old_tolljaw": {"walk_mps": 0.6, "run_mps": 4.0, "scale": 1.28, "file": "wildmesh3d/alligator.glb", "height_m": 0.6, "clips": {"idle": "Idle", "walk": "Walk fwd", "run": "Sprint fwd", "attack": "Attack Aggressive fwd", "death": "Walk fwd injured dead reaction lft"}, "tint": [237, 221, 173]},
+    "named-elsin_of_the_reeds": {"walk_mps": 0.9, "run_mps": 2.6, "clips": {"idle": "Idle", "walk": "Walk", "run": "Walk", "attack": "Attack", "death": "Death"}, "glb": "creature_pale_crown_banshee", "scale": 1.19, "tint": [150, 248, 203], "volumes": [{"look": "glow", "at": [0, 0.87, 0], "radius": 0.82, "color": [94, 232, 174], "density": 0.18, "heat": 0.7, "flow": [0, 0.18, 0], "detail": 5, "turbulence": 0.65, "erosion": 0.55, "opacity": 0.28}]},
     "named-old_greymane": {"walk_mps": 1.2, "run_mps": 6.5, "scale": 1.495, "file": "wildmesh3d/grey-wolf.glb", "height_m": 0.9, "clips": {"idle": "Idle", "walk": "Walk", "run": "Run", "attack": "Attack_BiteForward", "death": "Death_Stand_L01"}, "tint": [145, 132, 124]},
     "named-abbot_veyn": {
       "glb": "creature_highland_spirit",
@@ -411,6 +413,8 @@
     "lens_ward": {"models": ["ember-lens-ward"]},
     "furnace_echo": {"models": ["ember-furnace-echo"]},
     "saar_the_lamplighter": {"models": ["ember-saar-the-lamplighter"]},
+    "old_tolljaw": {"models": ["named-old_tolljaw"]},
+    "elsin_of_the_reeds": {"models": ["named-elsin_of_the_reeds"]},
     "sunspindle": {"models": ["named-kettleback"]},
     "korr_of_the_lost_clutch": {"models": ["lava-juvenile"]},
     "high_noon": {"models": ["ember-dawnscale"]},

@@ -7,7 +7,7 @@ use solvane_areas::world::WorldMap;
 use solvane_areas::Area;
 use solvane_game::ambient::CritterLand;
 use solvane_game::camps;
-use solvane_game::encounters::{Camp, CreatureLooks};
+use solvane_game::encounters::{Camp, CampSite, CreatureLooks};
 use solvane_game::host::{Host, OpenGround};
 use solvane_game::life_camps;
 use solvane_rules::Rules;
@@ -53,10 +53,14 @@ fn build_land(with_hollows: bool) -> CritterLand {
 }
 
 #[test]
-#[ignore = "slow: needs the shared world life plan (~2.4 s to build); over the 100 ms fast-test limit"]
+#[ignore = "slow: checks the coarse and native population plans"]
 fn the_worlds_camps_fit_their_region_and_its_levels() {
-    let land = land();
-    let life = plan();
+    check_camp_sites(land(), plan());
+    let (land, life) = native();
+    check_camp_sites(land, life);
+}
+
+fn check_camp_sites(land: &CritterLand, life: &life_camps::WorldLife) {
     let (camps, field) = (&life.camps, &life.field);
     let map = &land.continent.map;
     assert!(
@@ -112,6 +116,14 @@ fn the_worlds_camps_fit_their_region_and_its_levels() {
                 region.id,
                 region.levels
             );
+            // The adult at the eyrie is deliberately far above the
+            // regional band. Pin its one home and exact bestiary level.
+            if m.creature == "apex_griffin" {
+                assert_eq!(c.id, "griffin_crags_0");
+                assert_eq!(def.levels, [28, 28]);
+                assert_eq!(m.level, 28);
+                continue;
+            }
             // Hand-placed life (map places, story pockets) keeps the
             // regions' own level near a start town's ring.
             let own = field
@@ -131,11 +143,23 @@ fn the_worlds_camps_fit_their_region_and_its_levels() {
             if c.starter && c.id.starts_with(&format!("{}_", p.id)) {
                 continue;
             }
+            // These three built sites form the settlement. Their residents
+            // must stand at its exact centre and clear every other village.
+            if matches!(
+                (&c.site, p.id.as_str()),
+                (Some(CampSite::Caravan { .. }), "nomad_caravan_oasis")
+                    | (Some(CampSite::WatchCamp { .. }), "hanging_tree_crossroads")
+                    | (Some(CampSite::SunkenVillage { .. }), "vanes_crossing")
+            ) {
+                assert_eq!(c.at, p.at, "{}", c.id);
+                continue;
+            }
             let d = (p.at[0] - c.at[0]).hypot(p.at[1] - c.at[1]) - p.footprint_m.unwrap_or(0.0);
             assert!(d >= 120.0, "{} is {d:.0} m from the edge of {}", c.id, p.id);
         }
         assert!(c.sleeps, "{} sleeps while nobody is near", c.id);
     }
+    let starter_gap = ring_gap();
     for (i, a) in camps.iter().enumerate() {
         for b in &camps[i + 1..] {
             let d = (a.at[0] - b.at[0]).hypot(a.at[1] - b.at[1]);
@@ -145,7 +169,7 @@ fn the_worlds_camps_fit_their_region_and_its_levels() {
                 continue;
             }
             let least = if a.starter || b.starter {
-                ring_gap()
+                starter_gap
             } else {
                 40.0
             };
@@ -480,10 +504,22 @@ fn patrols_planned_to_clash_are_a_close_fight() {
 /// Enemy road patrols planned to clash set off towards each other: one
 /// walking away would keep ahead of the other until it turned back.
 #[test]
-#[ignore = "slow: needs the shared world life plan (~2.4 s to build); over the 100 ms fast-test limit"]
+#[ignore = "slow: checks the coarse and native population plans"]
 fn patrols_planned_to_clash_walk_towards_each_other() {
-    let life = plan();
-    assert!(!life.clashes.is_empty(), "the world plans a clash");
+    check_clash_approaches(plan());
+    check_clash_approaches(&native().1);
+}
+
+fn check_clash_approaches(life: &life_camps::WorldLife) {
+    // Don't lose the encounter when the two starts are off the road.
+    assert!(
+        life.clashes.iter().any(|cl| {
+            ["contested_pillar_0", "contested_pillar_1"]
+                .iter()
+                .all(|id| cl.camps.iter().any(|c| c == id))
+        }),
+        "the two rival patrols must meet at the Contested Pillar"
+    );
     let camp = |id: &str| life.camps.iter().find(|c| c.id == id).unwrap();
     for cl in &life.clashes {
         let (a, b) = (camp(&cl.camps[0]), camp(&cl.camps[1]));
@@ -844,14 +880,7 @@ fn start_towns_have_dense_low_level_rings() {
 #[test]
 #[ignore = "slow: builds the native continent and its whole life plan"]
 fn all_rare_hosts_survive_on_the_native_terrain() {
-    use solvane_game::land::{game_area, game_continent};
-
-    let area = game_area().unwrap();
-    let base = game_continent(&data(), area.clone(), 8.).unwrap();
-    let story = solvane_areas::pockets::PocketPlan::load(&data(), "veridia", &base).unwrap();
-    let continent = Arc::new(base.with_pockets(Arc::new(story)));
-    let land = CritterLand { area, continent };
-    let life = life_camps::camps(&data(), &land, rules(), &looks()).unwrap();
+    let (land, life) = native();
     for rare in life_camps::load_rares(&data(), "veridia").unwrap() {
         let hosts = life.camps.iter().filter(|c| {
             c.named.iter().any(|&[n, p]| {
@@ -860,7 +889,7 @@ fn all_rare_hosts_survive_on_the_native_terrain() {
         });
         assert_eq!(hosts.count(), 1, "{}", rare.named);
     }
-    check_occupancy(&land, &life);
+    check_occupancy(land, life);
 }
 
 #[test]

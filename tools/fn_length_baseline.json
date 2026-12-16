@@ -11,7 +11,7 @@
   "areas/src/dungeon/validate.rs::validate_geometry": 503,
   "areas/src/dungeon/validate.rs::validate_graph": 164,
   "areas/src/life.rs::LifeData::check": 199,
-  "areas/src/life.rs::plan_camps": 300,
+  "areas/src/life.rs::plan_camps": 234,
   "areas/src/life.rs::plant_starter_rings": 176,
   "areas/src/places.rs::ResolvedHabitatPocket::paint_at": 214,
   "areas/src/pockets.rs::plan_wayfinding": 222,

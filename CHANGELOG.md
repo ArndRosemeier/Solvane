@@ -2,6 +2,12 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.527 (2026-12-16)
+
+- Fixed camps cast a smaller warning on the Peril map. Cinderwick’s first hunts read as easier ground while the vents and Slag-Tooth Roost still show their danger. Patrols keep their wider warning along the road.
+- More wild packs settle in suitable habitats. Duskhollow Fen has two named rares with their own keepsakes. Old Tolljaw hunts the pools by day and Elsin of the Reeds haunts the fen at night.
+- The rival patrols meet at the Contested Pillar. Story camps keep to their home region, including the hill giant on Giant’s Path. Five crowded groups have more room.
+
 ## 0.526 (2026-12-16)
 
 - Nothing changes in play. Engine 0.371 pinned: the CPU trace and `hitch.log` time the frame's lists on their own (`render.lists`), for the measurements of Engine's core refactor.

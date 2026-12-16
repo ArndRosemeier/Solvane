@@ -926,47 +926,16 @@ pub mod rules {
     pub const ROAD_STEP_M: f32 = 60.0;
 }
 
-/// Plans the habitat pockets and the camps of every alpha region of
-/// `continent`: camps at the map's places first, then each region's life
-/// table, group by group, where its habitat profile wants to be (see
-/// [`crate::places`]). `levels(creature)` is a creature's bestiary range
-/// (`None` if unknown: an error); `keep`: what pockets keep clear of (the
-/// story pockets); `enemies(a, b)`: factions `a` and `b` are at war (their
-/// groups keep [`rules::FACTION_GAP_M`] apart, their patrols clash).
-#[allow(clippy::too_many_arguments)]
-pub fn plan_camps(
+fn story_camps(
     continent: &Continent,
     life: &LifeData,
     field: &LevelField,
-    land: &dyn LifeLand,
     levels: &dyn Fn(&str) -> Option<[u32; 2]>,
-    enemies: &dyn Fn(&str, &str) -> bool,
     keep: &[KeepOut],
     seed: u64,
-) -> Result<LifePlan, AreaError> {
+) -> Result<Vec<PlannedCamp>, AreaError> {
     let map = &continent.map;
-    for r in life.recipes.values() {
-        for m in &r.mobs {
-            if levels(&m.creature).is_none() {
-                return Err(AreaError(format!(
-                    "camp recipe {}: no creature {}",
-                    r.id, m.creature
-                )));
-            }
-        }
-    }
-    let mixes: BTreeMap<String, (BTreeMap<String, f32>, Clump)> = life
-        .regions
-        .iter()
-        .map(|(id, r)| (id.clone(), (r.pockets.clone(), r.clump.clone())))
-        .collect();
-    let pockets = plan_pockets(continent, land, &life.kinds, &mixes, keep, seed)?;
-    // Resolve the same downhill turns and bends that the land will use.
-    // Pads only exist after planning and do not change pocket geometry.
-    let shapes = HabitatPocketPlan::resolve(continent, &pockets, &life.kinds);
     let mut out: Vec<PlannedCamp> = Vec::new();
-    // Homes of each recipe so far (territories reach over borders).
-    let mut taken: BTreeMap<String, Vec<P2>> = BTreeMap::new();
     // The story pockets' own people first (they are what makes the place).
     // Every misfit at once, not the first only.
     let mut story_why: Vec<String> = Vec::new();
@@ -987,10 +956,28 @@ pub fn plan_camps(
             // Round the pocket, each line a golden angle on from the last.
             let base = (hash3(seed, pid.len() as i64, 0x5707) % 360) as f32;
             let a = (base + li as f32 * 137.5).to_radians();
-            let at = [
-                k.at[0] + line.off_m * a.sin(),
-                k.at[1] + line.off_m * a.cos(),
-            ];
+            // The recipe belongs to the centre's region. If the offset
+            // crosses a border, try the nearest bearings on the same ring.
+            let at = (0..12).find_map(|i| {
+                let turn = ((i + 1) / 2) as f32 * if i % 2 == 0 { -30. } else { 30. };
+                let angle = a + turn.to_radians();
+                let p = [
+                    k.at[0] + line.off_m * angle.sin(),
+                    k.at[1] + line.off_m * angle.cos(),
+                ];
+                (continent.region_index(p[0], p[1]) == ri
+                    && out
+                        .iter()
+                        .all(|other| dist(other.at, p) >= rules::GROUP_GAP_M))
+                .then_some(p)
+            });
+            let Some(at) = at else {
+                story_why.push(format!(
+                    "story pocket {pid}: no room for {} in {}",
+                    line.recipe, region.id
+                ));
+                continue;
+            };
             let recipe = &life.recipes[&line.recipe];
             let lvl = band_level(field.regions_at(continent, at), region);
             // A story pocket set on a map place (a hand area, a camp ground)
@@ -1029,12 +1016,58 @@ pub fn plan_camps(
                     .map_or_else(|| vec!["always".into()], |h| h.active.clone()),
             };
             camp.pocket = Some(pid.clone());
-            taken.entry(recipe.id.clone()).or_default().push(camp.at);
             out.push(camp);
         }
     }
     if !story_why.is_empty() {
         return Err(AreaError(story_why.join("; ")));
+    }
+    Ok(out)
+}
+
+/// Plans the habitat pockets and the camps of every alpha region of
+/// `continent`: camps at the map's places first, then each region's life
+/// table, group by group, where its habitat profile wants to be (see
+/// [`crate::places`]). `levels(creature)` is a creature's bestiary range
+/// (`None` if unknown: an error); `keep`: what pockets keep clear of (the
+/// story pockets); `enemies(a, b)`: factions `a` and `b` are at war (their
+/// groups keep [`rules::FACTION_GAP_M`] apart, their patrols clash).
+#[allow(clippy::too_many_arguments)]
+pub fn plan_camps(
+    continent: &Continent,
+    life: &LifeData,
+    field: &LevelField,
+    land: &dyn LifeLand,
+    levels: &dyn Fn(&str) -> Option<[u32; 2]>,
+    enemies: &dyn Fn(&str, &str) -> bool,
+    keep: &[KeepOut],
+    seed: u64,
+) -> Result<LifePlan, AreaError> {
+    let map = &continent.map;
+    for r in life.recipes.values() {
+        for m in &r.mobs {
+            if levels(&m.creature).is_none() {
+                return Err(AreaError(format!(
+                    "camp recipe {}: no creature {}",
+                    r.id, m.creature
+                )));
+            }
+        }
+    }
+    let mixes: BTreeMap<String, (BTreeMap<String, f32>, Clump)> = life
+        .regions
+        .iter()
+        .map(|(id, r)| (id.clone(), (r.pockets.clone(), r.clump.clone())))
+        .collect();
+    let pockets = plan_pockets(continent, land, &life.kinds, &mixes, keep, seed)?;
+    // Resolve the same downhill turns and bends that the land will use.
+    // Pads only exist after planning and do not change pocket geometry.
+    let shapes = HabitatPocketPlan::resolve(continent, &pockets, &life.kinds);
+    let mut out = story_camps(continent, life, field, levels, keep, seed)?;
+    // Homes of each recipe so far (territories reach over borders).
+    let mut taken: BTreeMap<String, Vec<P2>> = BTreeMap::new();
+    for camp in &out {
+        taken.entry(camp.recipe.clone()).or_default().push(camp.at);
     }
     // Fixed camps get their space before a starter band chooses its spots.
     // The band's usual gap check now sees every authored encounter.
@@ -1507,7 +1540,9 @@ fn field_arc(
             }
             // Prefer a level radius on ties, then allow one step in or out.
             for k in [j, j.wrapping_sub(1), j + 1] {
-                let Some(candidate) = prev.get(k) else { continue };
+                let Some(candidate) = prev.get(k) else {
+                    continue;
+                };
                 if candidate.len() > path.len() && leg_ok(candidate[candidate.len() - 1], p) {
                     path.clone_from(candidate);
                 }
@@ -1872,6 +1907,42 @@ fn seg_distance(p: P2, a: P2, b: P2) -> f32 {
     dist(p, [a[0] + dx * t, a[1] + dz * t])
 }
 
+/// Rival camps can be on the same side of the road. If they share a
+/// nearby story site, meet on open ground before joining the road. Keep
+/// the return leg symmetric, including the approaches to the meeting.
+fn meet_at_site(land: &Continent, a: &mut PlannedCamp, b: &mut PlannedCamp) -> bool {
+    if a.pocket.is_none() || a.pocket != b.pocket || dist(a.at, b.at) > 2. * rules::CLASH_M {
+        return false;
+    }
+    let mid = [(a.at[0] + b.at[0]) * 0.5, (a.at[1] + b.at[1]) * 0.5];
+    let clear = |p: P2| {
+        !land.farm_bound_across(p, mid, BOUND_CLEAR_M)
+            && (0..=8).all(|k| {
+                let t = k as f32 / 8.;
+                open_walk(
+                    land,
+                    [p[0] + (mid[0] - p[0]) * t, p[1] + (mid[1] - p[1]) * t],
+                    None,
+                )
+            })
+    };
+    let (Some((wa, _)), Some((wb, _))) = (&mut a.patrol, &mut b.patrol) else {
+        return false;
+    };
+    for (at, walk) in [(a.at, &*wa), (b.at, &*wb)] {
+        let q = walk[1];
+        if !clear(at) || !clear([at[0] + q[0], at[1] + q[1]]) {
+            return false;
+        }
+    }
+    for (at, walk) in [(a.at, wa), (b.at, wb)] {
+        let q = [mid[0] - at[0], mid[1] - at[1]];
+        walk.insert(1, q);
+        walk.push(q);
+    }
+    true
+}
+
 /// War parties go looking for their enemies: a road patrol with an enemy
 /// road patrol on the same road within [`rules::MEET_M`] walks to it, so
 /// their walks cross (and they fight there) instead of turning back short.
@@ -1910,8 +1981,17 @@ fn send_to_meet(
             .filter(|&(_, d)| d < rules::MEET_M)
             .min_by(|a, b| a.1.total_cmp(&b.1));
         let Some((j, d)) = other else { continue };
+        let (left, right) = camps.split_at_mut(i.max(j));
+        if meet_at_site(continent, &mut left[i.min(j)], &mut right[0]) {
+            met[i] = true;
+            met[j] = true;
+            continue;
+        }
         // The way along the road that heads towards `to`, far enough to pass it.
         let towards = |at: P2, to: P2| {
+            // A story camp may stand back from the road. Aim for its
+            // access to the road, which both patrols can actually reach.
+            let setback = continent.road_at(to[0], to[1])?.distance;
             [true, false]
                 .into_iter()
                 .filter_map(|fw| road_walk(continent, at, d * 1.4 + 30.0, fw))
@@ -1923,7 +2003,7 @@ fn send_to_meet(
                     (w, gap)
                 })
                 .min_by(|a, b| a.1.total_cmp(&b.1))
-                .filter(|(_, gap)| *gap < rules::CLASH_M)
+                .filter(|(_, gap)| *gap < setback + rules::CLASH_M)
                 .map(|(w, _)| w)
         };
         // Both set off towards each other (one walking away would keep
@@ -2268,9 +2348,7 @@ mod tests {
     /// the outer edge, rising slowly at first, and no say past the fade.
     #[test]
     fn short_legs_find_a_way_round_fields_without_crossing_walls() {
-        let clear = |a: P2, b: P2| {
-            dist(a, b) < 24.0 && !(a[0] < 0.0 && b[0] >= 0.0)
-        };
+        let clear = |a: P2, b: P2| dist(a, b) < 24.0 && !(a[0] < 0.0 && b[0] >= 0.0);
         let open = |p: P2| p[1] > 0.0 && p[0] > -110.0 && p[0] < 500.0;
         let path = field_arc([0.; 2], 450., -0.3, open, clear).unwrap();
         assert!(path.iter().copied().all(open));

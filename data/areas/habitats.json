@@ -25,7 +25,7 @@
     "active": [
       "always"
     ],
-    "resident_chance": 0.68
+    "resident_chance": 0.88
   },
   "warthog_sounder": {
     "note": "Crag warthogs graze among boulders and washes, never far from a waterhole.",
@@ -52,7 +52,7 @@
     "active": [
       "always"
     ],
-    "resident_chance": 0.68
+    "resident_chance": 0.88
   },
   "rat_pack": {
     "note": "Wharf rats in old walls, thickets and wet places near the city.",
@@ -123,7 +123,7 @@
     "active": [
       "always"
     ],
-    "resident_chance": 0.72
+    "resident_chance": 0.88
   },
   "rabid_wolves": {
     "note": "Sick wolves alone in deep wood and dens.",
@@ -169,7 +169,7 @@
     "active": [
       "always"
     ],
-    "resident_chance": 0.7
+    "resident_chance": 0.85
   },
   "lion_pride": {
     "note": "Lion prides rest in the shade of acacia islands and outcrops near water.",
@@ -194,7 +194,7 @@
     "active": [
       "always"
     ],
-    "resident_chance": 0.78
+    "resident_chance": 0.88
   },
   "lynx_hunting": {
     "note": "A lynx keeps to rocks and fallen trees above its hunting ground.",
@@ -219,7 +219,7 @@
     "active": [
       "always"
     ],
-    "resident_chance": 0.7
+    "resident_chance": 0.82
   },
   "puma_prowling": {
     "note": "A puma lies up on outcrops and in gullies.",
@@ -244,7 +244,7 @@
     "active": [
       "always"
     ],
-    "resident_chance": 0.74
+    "resident_chance": 0.82
   },
   "bear_roaming": {
     "note": "A brown bear lies up under fallen trees and in boulder fields and wanders to water.",
@@ -272,7 +272,7 @@
     "active": [
       "always"
     ],
-    "resident_chance": 0.65
+    "resident_chance": 0.85
   },
   "redjaw_bivouac": {
     "note": "Redjaw camps on high ground with a view, by cover.",

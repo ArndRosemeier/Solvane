@@ -10,7 +10,10 @@ use solvane_rules::{data::Rank, Rules};
 use std::collections::HashMap;
 
 const SPACING: f32 = 40.;
-const REACH: f32 = 200.;
+// Patrols threaten a corridor. Fixed encounters have a much smaller
+// footprint, especially where a hard landmark borders a starter ring.
+const PATROL_REACH: f32 = 200.;
+const CAMP_REACH: f32 = 140.;
 
 // The palette is for ink over warm vellum. Keep the labels and both maps
 // on the same ramp. The thresholds come from the combat comparison table.
@@ -209,17 +212,17 @@ impl Peril {
                 0.5 * (count as f32).log2().min(3.)
             };
             let danger = strongest + pack;
-            self.warn(&base, camp.at, danger);
+            self.warn(&base, camp.at, danger, camp.patrol.is_some());
             if let Some(patrol) = &camp.patrol {
                 // Fill long legs too. A patrol can be between waypoints.
                 let mut from = camp.at;
                 for &[x, z] in &patrol.route {
                     let to = [camp.at[0] + x, camp.at[1] + z];
                     let (dx, dz) = (to[0] - from[0], to[1] - from[1]);
-                    let steps = (dx.hypot(dz) / (REACH * 0.5)).ceil() as usize;
+                    let steps = (dx.hypot(dz) / (PATROL_REACH * 0.5)).ceil() as usize;
                     for k in 1..=steps {
                         let t = k as f32 / steps as f32;
-                        self.warn(&base, [from[0] + dx * t, from[1] + dz * t], danger);
+                        self.warn(&base, [from[0] + dx * t, from[1] + dz * t], danger, true);
                     }
                     from = to;
                 }
@@ -240,11 +243,12 @@ impl Peril {
 
     // Only visit nearby cells. Take the strongest local influence against
     // the original field so overlapping camps never accumulate or depend on order.
-    fn warn(&mut self, base: &[Cell], at: [f32; 2], danger: f32) {
+    fn warn(&mut self, base: &[Cell], at: [f32; 2], danger: f32, patrol: bool) {
+        let reach = if patrol { PATROL_REACH } else { CAMP_REACH };
         let span = |k: usize| {
             let v = at[k] - self.bounds[k];
-            let start = ((v - REACH) / self.step(k)).floor() as usize;
-            let end = ((v + REACH) / self.step(k)).ceil() as usize;
+            let start = ((v - reach) / self.step(k)).floor() as usize;
+            let end = ((v + reach) / self.step(k)).ceil() as usize;
             start..end.min(self.size[k])
         };
         let xs = span(0);
@@ -258,7 +262,9 @@ impl Peril {
                 }
                 let [px, pz] = self.centre(x, z);
                 let d2 = (px - at[0]).powi(2) + (pz - at[1]).powi(2);
-                let weight = (1. - d2 / (REACH * REACH)).max(0.).powi(2);
+                let weight = (1. - d2 / (reach * reach)).max(0.).powi(2);
+                // Keep the peak, but let the surrounding field take over quickly.
+                let weight = if patrol { weight } else { weight * weight };
                 self.cells[i].level = self.cells[i].level.max(level + (danger - level) * weight);
             }
         }
@@ -404,6 +410,10 @@ mod tests {
         assert_eq!(map.cells[60].level, 10.5);
         assert!((6.0..10.5).contains(&map.cells[63].level));
         assert_eq!(map.cells[65].level, 6.);
+        map.soften();
+        // Keep the landmark dangerous without washing out nearby easy ground.
+        assert!(map.read([0., 0.], 8).unwrap().1 >= 4.);
+        assert!(map.read([120., 0.], 8).unwrap().1 < 2.2);
     }
 
     /// Where a start town's low-level mobs live reads as easy for a level 8
