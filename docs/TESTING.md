@@ -483,6 +483,13 @@ steps wait for workers. For ordinary timing leave `ENGINE_VERIFY`,
   memory in `material_assets.rs`. UI art and render targets are independent.
   Compare returns to the same location after streaming settles. Mesh and character totals overlap the buffer
   and texture totals. See "The main thread stays clear of heavy work" in `AGENTS.md`.
+  Since Engine 0.381 the game draws on a thread of its own, beside the game's thread (not in
+  verify, screenshot and fixed-step runs, which draw in step so they repeat exactly). A hitch
+  entry of such a frame says `drawn beside the game` and counts the game thread's wait for the
+  frame before instead of the drawing time. `ENGINE_RENDER_THREAD=0` draws every frame in step
+  as before, `=1` puts even a verify run on the drawing thread (its report then counts the
+  frames in `drawn_beside`): run both to compare timings or to see whether a fault comes from
+  the thread.
   Search for `WARNING sustained slowdown` to find repeated stalls. Engine warns once
   when two consecutive blocks of 60 gameplay frames each contain at least 12 slow
   frames. Two blocks with fewer than six each rearm it. The summary describes the

@@ -829,8 +829,8 @@ dependencies = [
 
 [[package]]
 name = "engine"
-version = "0.375.0"
-source = "git+https://github.com/ArndRosemeier/Engine?rev=2522e4dd34f81b5114a9dfbcb755566a51f60ece#2522e4dd34f81b5114a9dfbcb755566a51f60ece"
+version = "0.381.0"
+source = "git+https://github.com/ArndRosemeier/Engine?rev=27a7c423bddcb371b9b412dac09263b48897c7eb#27a7c423bddcb371b9b412dac09263b48897c7eb"
 dependencies = [
  "ash",
  "bytemuck",
@@ -838,6 +838,7 @@ dependencies = [
  "egui",
  "egui-wgpu",
  "egui-winit",
+ "engine_procgen",
  "flate2",
  "glam 0.33.12",
  "gltf",
@@ -859,6 +860,14 @@ dependencies = [
  "wgpu-core",
  "windows-sys 0.59.0",
  "winit",
+]
+
+[[package]]
+name = "engine_procgen"
+version = "0.1.0"
+source = "git+https://github.com/ArndRosemeier/Engine?rev=27a7c423bddcb371b9b412dac09263b48897c7eb#27a7c423bddcb371b9b412dac09263b48897c7eb"
+dependencies = [
+ "glam 0.33.12",
 ]
 
 [[package]]
@@ -4005,7 +4014,7 @@ checksum = "a28ac98ddc8b9274cb41bb4d9d4d5c425b6020c50c46f25559911905610b4a88"
 [[package]]
 name = "wgpu"
 version = "25.0.2"
-source = "git+https://github.com/ArndRosemeier/Engine?rev=2522e4dd34f81b5114a9dfbcb755566a51f60ece#2522e4dd34f81b5114a9dfbcb755566a51f60ece"
+source = "git+https://github.com/ArndRosemeier/Engine?rev=27a7c423bddcb371b9b412dac09263b48897c7eb#27a7c423bddcb371b9b412dac09263b48897c7eb"
 dependencies = [
  "arrayvec",
  "bitflags 2.13.2",
@@ -4032,7 +4041,7 @@ dependencies = [
 [[package]]
 name = "wgpu-core"
 version = "25.0.2"
-source = "git+https://github.com/ArndRosemeier/Engine?rev=2522e4dd34f81b5114a9dfbcb755566a51f60ece#2522e4dd34f81b5114a9dfbcb755566a51f60ece"
+source = "git+https://github.com/ArndRosemeier/Engine?rev=27a7c423bddcb371b9b412dac09263b48897c7eb#27a7c423bddcb371b9b412dac09263b48897c7eb"
 dependencies = [
  "arrayvec",
  "bit-set",
