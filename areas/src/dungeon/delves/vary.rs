@@ -222,7 +222,9 @@ fn vary_passages(
                     shape: &shapes[p.b],
                 },
             );
-            let route = layout::route(kind, &ends.0, &ends.1, bend, rng, roof_limit);
+            let Some(route) = layout::route(kind, &ends.0, &ends.1, bend, rng, roof_limit) else {
+                continue;
+            };
             // Keep rock between it and every room and passage it does not join.
             let pts = sample(&route.points[1..route.points.len() - 1], 2.0);
             let half = route.width_m() * 0.5;

@@ -1453,8 +1453,7 @@ fn open_in(pc: &Piece, p: [f32; 3], seed: u64) -> f32 {
             let swell = 1.0 + (noise3(seed ^ 0x121, s * 0.12, 0.0, 0.0) * 0.16).max(-0.05) * free;
             let tall = 1.0 + noise3(seed ^ 0x122, s * 0.1, 0.0, 0.0) * 0.1 * free;
             let v = p[1] - floor;
-            let o = vault(u, v, half * swell, height_m * tall, seed, p);
-            o + dug(seed, p, o, v, dig)
+            vault(u, v, half * swell, height_m * tall, seed, p, dig)
         }
         PieceKind::Chamber {
             at,
@@ -1822,7 +1821,7 @@ fn dug(seed: u64, p: [f32; 3], o: f32, above: f32, dig: &Dig) -> f32 {
 
 /// Inside a tunnel's cross-section: `u` across from the middle, `v` up from
 /// the floor; a flat floor, straight lower walls and a rounded roof.
-fn vault(u: f32, v: f32, half: f32, height: f32, seed: u64, p: [f32; 3]) -> f32 {
+fn vault(u: f32, v: f32, half: f32, height: f32, seed: u64, p: [f32; 3], dig: &Dig) -> f32 {
     let floor_n = noise3(seed ^ 0x13, p[0] * 0.3, 0.0, p[2] * 0.3) * FLOOR_ROUGH_M;
     let above = v - floor_n;
     let wall_h = height * 0.45;
@@ -1835,7 +1834,11 @@ fn vault(u: f32, v: f32, half: f32, height: f32, seed: u64, p: [f32; 3]) -> f32 
         let e = ((u / half).powi(2) + ((v - wall_h) / ry).powi(2)).sqrt();
         (1.0 - e) * half.min(ry)
     };
-    above.min(roof) + 0.3 * rough(seed, p) * smoothstep(0.0, 1.5, above)
+    let o = above.min(roof) + 0.3 * rough(seed, p) * smoothstep(0.0, 1.5, above);
+    // Wall noise can leave a floating shelf above a perfectly good ramp.
+    // Keep the walking lane open down to its own uneven floor.
+    let lane = (LANE_HALF_M.min(half) - u).min(CORE_H_M - v).min(above);
+    (o + dug(seed, p, o, v, dig)).max(lane)
 }
 
 #[cfg(test)]

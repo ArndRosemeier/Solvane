@@ -179,6 +179,10 @@ const LAYOUT_ATTEMPTS: u32 = 80;
 /// The highest a roof may reach over the entrance floor: the rock cover
 /// of the old hollows on flat ground, so no new room is closer to the sky.
 const ROOF_OVER_FLOOR_M: f32 = 8.6;
+/// The mouth descends 12.5 m over this run, just under MAX_FLOOR_GRADE.
+const MOUTH_RUN_M: f32 = 35.;
+const MOUTH_LIMIT_M: f32 = 43.;
+const GALLERY_DROP_M: f32 = 12.5;
 /// The steepest a passage's ramp between two floors may be.
 const RAMP_GRADE: f32 = 0.26;
 
@@ -248,7 +252,7 @@ fn realize(
             ]
         })
         .collect();
-    at[order[0]] = [0., 43. + reach[order[0]] * 0.9];
+    at[order[0]] = [0., MOUTH_LIMIT_M + reach[order[0]] * 0.9];
     let fixed: Vec<bool> = (0..count).map(|c| c == order[0]).collect();
     layout::relax(
         &mut at,
@@ -280,7 +284,8 @@ fn realize(
             bend,
             rng,
             roof_limit,
-        );
+        )
+        .ok_or("no room for a ramp between chambers")?;
         routes.push((a, b, route));
     }
     // The side cuts: longer and lower, bending away from the room they
@@ -307,7 +312,8 @@ fn realize(
             side * rng.range([0.25, 0.4]),
             rng,
             roof_limit,
-        );
+        )
+        .ok_or("no room for a side ramp between chambers")?;
         sides.push((a, b, route));
     }
     for (_, _, r) in routes.iter().chain(&sides) {
@@ -327,12 +333,16 @@ fn realize(
     }
     // The ramp from the mouth keeps clear of every room but the first.
     for (c, shape) in shapes.iter().enumerate() {
-        let (_, d) = layout::seg([0., -10.], [0., 43.], at[c]);
+        let (_, d) = layout::seg([0., -10.], [0., MOUTH_LIMIT_M], at[c]);
         if c != order[0] && d < shape.reach_m() + 10. {
             return Err(format!("room {c} by the ramp ({d:.1} m)"));
         }
     }
-    Ok(emit(order, &shapes, &mid, world, floor, routes, sides))
+    // Keep room positions and the length of the descent fixed. Slide the
+    // ramp towards daylight so it lands before the entrance chamber.
+    let first = order[0];
+    let foot = at[first][1] - shapes[first].landing_m();
+    Ok(emit(order, &shapes, &mid, world, foot, routes, sides))
 }
 
 /// Each cell's room shape for its kind, and how far its floor sinks below
@@ -406,7 +416,7 @@ fn emit(
     shapes: &[RoomShape],
     mid: &[[f32; 3]],
     world: &impl Fn(f32, f32, f32) -> [f32; 3],
-    floor: f32,
+    foot: f32,
     routes: Vec<(usize, usize, layout::Route)>,
     sides: Vec<(usize, usize, layout::Route)>,
 ) -> Vec<PieceDef> {
@@ -429,8 +439,8 @@ fn emit(
         kind: PieceKind::Tunnel {
             points: vec![
                 world(0., 0., 3.),
-                world(0., 0., 8.),
-                [world(0., 0., 43.)[0], floor, world(0., 0., 43.)[2]],
+                world(0., 0., foot - MOUTH_RUN_M),
+                world(0., GALLERY_DROP_M, foot),
                 mid[order[0]],
             ],
             width_m: 8.5,
@@ -605,8 +615,6 @@ impl SiteSpec {
         let mut rng = Rng::new(self.seed);
         let (s, c) = self.yaw_deg.to_radians().sin_cos();
         let y = ground - 5.;
-        // The 35 m ramp ends before the widest possible chamber wall.
-        const GALLERY_DROP_M: f32 = 12.5;
         let world = |u: f32, d: f32, v: f32| {
             [
                 self.at[0] + u * c + v * s,
@@ -835,6 +843,62 @@ pub fn survey(
 #[cfg(test)]
 mod tests {
     use super::*;
+    /// A chamber that extends into a descent cuts the floor out from
+    /// under the passage. Probe below the designed path, including bends.
+    #[test]
+    fn chamber_floors_do_not_cut_steps_into_ramps() {
+        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../data/world/veridia/hollows.json");
+        for w in Warren::hollows_flat(&path, 55.).unwrap() {
+            for piece in &w.file().pieces {
+                let PieceKind::Tunnel { points, .. } = &piece.kind else {
+                    continue;
+                };
+                for span in points.windows(2) {
+                    let [a, b] = [span[0], span[1]];
+                    if a[1] == b[1] {
+                        continue;
+                    }
+                    let n = ((b[0] - a[0]).hypot(b[2] - a[2]) / 0.25).ceil() as usize;
+                    for i in 0..=n {
+                        let [x, y, z] = lerp3(a, b, i as f32 / n as f32);
+                        assert!(
+                            w.open([x, y - 0.45, z]) <= 0.,
+                            "{} {} missing floor at {x},{y},{z}",
+                            w.id(),
+                            piece.id
+                        );
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn hard_rock_does_not_leave_a_second_floor_in_the_entrance() {
+        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../data/world/veridia/hollows.json");
+        let book = Book::read(&path).unwrap();
+        let mut site = book
+            .sites
+            .into_iter()
+            .find(|s| s.id == "greybough_deep")
+            .unwrap();
+        // This bed used to leave a ledge 1.4 m above the walking surface.
+        site.seed = 764;
+        let w = site.build(&book.recipes[&site.theme], 34.28056).unwrap();
+        let mouth = w.file().pieces.iter().find(|d| d.id == "mouth").unwrap();
+        let PieceKind::Tunnel { points, .. } = &mouth.kind else {
+            panic!()
+        };
+        for i in 0..=50 {
+            let [x, y, z] = lerp3(points[1], points[2], i as f32 / 50.);
+            let floor = w.floor_below([x, y + 1.5, z], 6.).unwrap();
+            assert!(
+                (floor - y).abs() < 0.45,
+                "step at {i}: expected {y}, got {floor}"
+            );
+        }
+    }
+
     #[test]
     fn side_passages_offer_real_choices_and_stay_open() {
         use HollowRole::*;

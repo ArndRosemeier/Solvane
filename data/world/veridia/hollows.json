@@ -10,13 +10,13 @@
     {"id": "the_blind_mint", "route": "vigil", "name": "The Blind Mint", "town": "solkara", "theme": "mine", "level": 6, "seed": 1585, "at": [-710, 4580], "yaw_deg": 90},
     {"id": "boiler_sink", "route": "refuge", "name": "Boiler Sink", "town": "cinderwick", "theme": "mine", "level": 3, "seed": 1537, "at": [-1980, 3810], "yaw_deg": 280},
     {"id": "the_lost_assay", "route": "hunt", "name": "The Lost Assay", "town": "cinderwick", "theme": "barrow", "level": 6, "seed": 1538, "at": [-970, 3490], "yaw_deg": 85},
-    {"id": "saltwick_cut", "route": "vigil", "name": "Saltwick Cut", "town": "valenport", "theme": "mine", "level": 3, "seed": 920, "at": [-2045, -493], "yaw_deg": 56},
+    {"id": "saltwick_cut", "route": "vigil", "name": "Saltwick Cut", "town": "valenport", "theme": "mine", "level": 3, "seed": 920, "at": [-2045, -493], "yaw_deg": 47},
     {"id": "bellkeepers_rest", "route": "smugglers", "name": "Bellkeeper's Rest", "town": "valenport", "theme": "barrow", "level": 6, "seed": 475, "at": [-2280, 58], "yaw_deg": 45},
     {"id": "briarjaw_hollow", "route": "hunt", "name": "Briarjaw Hollow", "town": "brambleford", "theme": "den", "level": 3, "seed": 917, "at": [238, -1206], "yaw_deg": 281},
     {"id": "the_copper_lode", "route": "smugglers", "name": "The Copper Lode", "town": "brambleford", "theme": "mine", "level": 5, "seed": 916, "at": [843, -1798], "yaw_deg": 116},
     {"id": "silkroot_grotto", "route": "refuge", "name": "Silkroot Grotto", "town": "oakhaven", "theme": "web", "level": 3, "seed": 149, "at": [8, -2600], "yaw_deg": 195},
     {"id": "greybough_deep", "route": "refuge", "name": "Greybough Deep", "town": "oakhaven", "theme": "den", "level": 6, "seed": 736, "at": [-507, -1827], "yaw_deg": 338},
-    {"id": "the_ash_vault", "route": "vigil", "name": "The Ash Vault", "town": "grom_vash", "theme": "barrow", "level": 3, "seed": 815, "at": [4410, -2775], "yaw_deg": 67},
+    {"id": "the_ash_vault", "route": "vigil", "name": "The Ash Vault", "town": "grom_vash", "theme": "barrow", "level": 3, "seed": 815, "at": [4410, -2775], "yaw_deg": 51},
     {"id": "emberweb_rift", "route": "hunt", "name": "Emberweb Rift", "town": "grom_vash", "theme": "web", "level": 5, "seed": 781, "at": [3437, -2510], "yaw_deg": 280}
   ]
 }

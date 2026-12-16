@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.528 (2026-12-16)
+
+- Boiler Sink’s entrance ramp now levels out before the first chamber. Generated passages leave room for level landings at both ends, including the side chambers in the Lost Assay and Silkroot Grotto. Rock detail stays clear of the walking lane.
+- Saltwick Cut and the Ash Vault turn farther into the hillside so their passages and chambers stay underground. Both entrances remain in place.
+
 ## 0.527 (2026-12-16)
 
 - Fixed camps cast a smaller warning on the Peril map. Cinderwick’s first hunts read as easier ground while the vents and Slag-Tooth Roost still show their danger. Patrols keep their wider warning along the road.

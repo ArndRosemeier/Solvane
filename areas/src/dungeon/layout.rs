@@ -80,6 +80,12 @@ impl RoomShape {
             .fold(self.size[0].max(self.size[2]), f32::max)
     }
 
+    /// Keep a level landing across the entire room, including side bays.
+    /// The carved outline can bulge past its nominal wall.
+    pub fn landing_m(&self) -> f32 {
+        self.reach_m() + 1.0
+    }
+
     /// Whether the plan point (x, z) in the room's own frame is inside its
     /// planned outline (without the rock noise).
     pub fn inside_local(&self, x: f32, z: f32) -> bool {
@@ -237,8 +243,9 @@ pub struct End<'a> {
 
 /// Lay a passage of `kind` from room `a` to room `b`. It leaves each room
 /// through its wall, curves by `bend` (a share of its length, signed) and
-/// ramps between the two floors outside the rooms, never steeper than
-/// `max_grade`. `roof_limit` (y) is the highest any roof may reach.
+/// ramps between the landings. Returns `None` if there is no space to
+/// change height. Callers check [`steepest`] against their grade limit.
+/// `roof_limit` (y) is the highest any roof may reach.
 pub fn route(
     kind: PassageKind,
     a: &End,
@@ -246,7 +253,7 @@ pub fn route(
     bend: f32,
     rng: &mut Rng,
     roof_limit: f32,
-) -> Route {
+) -> Option<Route> {
     // Where it leaves each room: inside the wall by a little, so the join
     // is cut by both.
     let ea = {
@@ -260,6 +267,20 @@ pub fn route(
     let (dx, dz) = (eb[0] - ea[0], eb[2] - ea[2]);
     let len = dx.hypot(dz).max(0.1);
     let (nx, nz) = (-dz / len, dx / len);
+    // The curve starts inside each wall. Only change height between the
+    // landings: a lower chamber carved through a ramp cuts a step into it.
+    // The curve's projection on the chord advances linearly with t.
+    let landing = |end: &End, p: [f32; 3]| {
+        (end.shape.landing_m() - (end.at[0] - p[0]).hypot(end.at[2] - p[2])).max(0.)
+    };
+    let (start, finish) = if ea[1] == eb[1] {
+        (0., len)
+    } else {
+        (landing(a, ea), len - landing(b, eb))
+    };
+    if finish <= start {
+        return None;
+    }
     // A quadratic curve through a control point off the straight line.
     let ctrl = [
         (ea[0] + eb[0]) * 0.5 + nx * bend * len,
@@ -294,7 +315,8 @@ pub fn route(
         let u = 1.0 - t;
         let x = u * u * ea[0] + 2.0 * u * t * ctrl[0] + t * t * eb[0];
         let z = u * u * ea[2] + 2.0 * u * t * ctrl[1] + t * t * eb[2];
-        let y = ea[1] + (eb[1] - ea[1]) * t;
+        let rise = ((t * len - start) / (finish - start)).clamp(0., 1.);
+        let y = ea[1] + (eb[1] - ea[1]) * rise;
         points.push([x, y, z]);
         let bump = event.map_or(1.0, |(at, f)| {
             1.0 + (f - 1.0) * (-((t - at) / breadth).powi(2)).exp()
@@ -312,12 +334,12 @@ pub fn route(
     heights.insert(0, heights[0]);
     widths.push(*widths.last().unwrap_or(&w0));
     heights.push(*heights.last().unwrap_or(&h0));
-    Route {
+    Some(Route {
         kind,
         points,
         widths,
         heights,
-    }
+    })
 }
 
 /// The point `r` metres from `from` towards `to`, on `from`'s floor.
