@@ -65,7 +65,6 @@
   "game/src/loading.rs::draw": 356,
   "game/src/loading.rs::panel": 203,
   "game/src/loading.rs::rib": 160,
-  "game/src/main.rs::main": 480,
   "game/src/main.rs::prepare_play": 225,
   "game/src/options_ui.rs::OptionsUi::frame": 339,
   "game/src/pets.rs::Pets::draw": 211,

@@ -1124,139 +1124,16 @@ fn main() -> EngineResult<()> {
         return Ok(());
     }
     startup_mark("rules and assets");
-    // The player's settings (Settings screen; options.json beside the saves).
-    // Test runs play on the defaults and keep nothing (SOLVANE_OPTIONS=<file>
-    // gives them a file).
-    let test_run = engine::env::verify_run() || setting("SOLVANE_DEMO").is_some();
-    let prefs = Rc::new(RefCell::new(
-        Prefs::load(options::path(&default_save_root(), test_run)).map_err(bad)?,
-    ));
-    if let Some(p) = prefs.borrow().path() {
-        println!("solvane: settings in {}", p.display());
-    }
-    // SOLVANE_OPTIONS_SHOT=<page>: the Settings screen opens on that page
-    // (Display, Graphics, Sound, Controls, Interface), for verify shots;
-    // =all turns to the next page every 3 s.
-    let options_shot = setting("SOLVANE_OPTIONS_SHOT");
-    if let Some(page) = &options_shot {
-        prefs.borrow_mut().ui.show_page(page);
-    }
-    let settings = prefs.borrow().opts.startup(
-        Settings::default()
-            .window(WIDTH, HEIGHT)
-            .vsync(false)
-            .quality(Quality::High),
-    );
-    let options_skin = UiSkin::load(root().join("ui/skin.json"))?;
-    // Verify runs and the demos go straight into the world with the default
-    // character; SOLVANE_DEMO=front scripts the front end instead (create a
-    // character, enter the world, save). SOLVANE_PLAY=<name> enters with a
-    // saved character.
-    let demo = setting("SOLVANE_DEMO");
-    // SOLVANE_DEMO=menu: the front end demo, then Save and quit to menu
-    // after the save, Continue from the title room and the same character
-    // in the world again (all in this process; see MENU_TRIPS).
-    let front_demo = matches!(demo.as_deref(), Some("front" | "menu"));
-    // SOLVANE_DEMO=title: the title screen, a plate picked by key at 8 s and
-    // New Character chosen at 12 s (verify shots of the opening and the way
-    // out); SOLVANE_TITLE_PICK=continue shoots the shatter instead,
-    // =settings opens the Settings screen over the room.
-    let title_demo = demo.as_deref() == Some("title");
-    let direct = (engine::env::verify_run() || demo.is_some())
-        && !front_demo
-        && !title_demo;
-    let mut front = if direct {
-        None
-    } else {
-        let mut f = Front::new(&root(), rules, version())?;
-        if front_demo {
-            let name: String = format!(
-                "Grakka{}",
-                ["a", "o", "u", "ash", "ul"][(now_s() % 5) as usize]
-            );
-            // SOLVANE_FRONT_SHOT=<people>[,<people>...]: creation shows each
-            // people for 3 s and never begins (calibration shots of the room).
-            let overview = setting("SOLVANE_FRONT_OVERVIEW");
-            let steps = match setting("SOLVANE_FRONT_SHOT") {
-                // SOLVANE_FRONT_OVERVIEW=<class>[:<level>[:<ability>[:pet]]]:
-                // creation opens the class overview and never begins.
-                None if overview.is_some() => {
-                    let o = overview.unwrap_or_default();
-                    let mut it = o.split(':');
-                    let class = it.next().unwrap_or("necromancer").to_string();
-                    let level = it.next().and_then(|l| l.parse().ok()).unwrap_or(20);
-                    let ability = it.next().map(str::to_string);
-                    let pet = it.next() == Some("pet");
-                    vec![
-                        (0.5, Step::NewCharacter),
-                        (
-                            1.0,
-                            Step::People(setting("SOLVANE_FRONT_PEOPLE").unwrap_or("human".into())),
-                        ),
-                        (1.5, Step::Class(class)),
-                        (2.5, Step::Overview(level, ability, pet)),
-                    ]
-                }
-                Some(list) => {
-                    let mut steps = vec![(0.5, Step::NewCharacter)];
-                    for (i, p) in list.split(',').enumerate() {
-                        steps.push((1.0 + 3.0 * i as f32, Step::preview(p)?));
-                    }
-                    steps
-                }
-                // SOLVANE_FRONT_PEOPLE / SOLVANE_FRONT_CLASS: who is made
-                // (an orc shaman, else; a human starts at Valenport).
-                None => vec![
-                    (0.5, Step::NewCharacter),
-                    (
-                        1.0,
-                        Step::People(setting("SOLVANE_FRONT_PEOPLE").unwrap_or("orc".into())),
-                    ),
-                    (
-                        1.5,
-                        Step::Class(setting("SOLVANE_FRONT_CLASS").unwrap_or("shaman".into())),
-                    ),
-                    (2.0, Step::RandomFace),
-                    (2.5, Step::Name(name)),
-                    (3.0, Step::Begin),
-                ],
-            };
-            f.script(steps, 7);
-        }
-        Some(f)
-    };
+    let FrontEndSetup { front_demo, mut front, title_demo, prefs, direct, settings, options_skin,
+        demo, options_shot, } =
+        front_end_setup(rules)?;
     // The title screen comes first whenever the front end does, except in
     // the scripted front end demo.
     let light = LightFile::load(&root().join("../data/looks/light.json")).map_err(bad)?;
     // The front end stands in an alcove of the title's room: the room lives
     // on behind it (in the scripted front end demo too).
     let mut in_front = front_demo;
-    let mut title = match front.as_mut() {
-        Some(f) if front_demo => {
-            let t = Title::new(&root(), &light, false)?;
-            f.set_room(t.room_turn());
-            Some(t)
-        }
-        Some(f) => {
-            let mut t = Title::new(&root(), &light, f.has_characters() || title_demo)?;
-            f.set_room(t.room_turn());
-            if title_demo {
-                let pick = match setting("SOLVANE_TITLE_PICK").as_deref() {
-                    Some("continue") => TitleOut::Continue,
-                    Some("settings") => TitleOut::Settings,
-                    _ => TitleOut::NewCharacter,
-                };
-                // SOLVANE_TITLE_PICK=none: no pick, the room plays on
-                // (to shoot the griffin's whole flight).
-                if setting("SOLVANE_TITLE_PICK").as_deref() != Some("none") {
-                    t.script(vec![(8.0, None), (12.0, Some(pick))]);
-                }
-                t.cat_awake();
-            }
-            Some(t)
-        }
-        _ => None,
-    };
+    let mut title = open_title(&mut front, front_demo, &light, title_demo)?;
     let mut play: Option<Play> = None;
     // The play asks for the menu here; `returning` is the way back.
     let to_menu = ToMenu::default();
@@ -1272,45 +1149,7 @@ fn main() -> EngineResult<()> {
     // joins a friend's (with SOLVANE_PLAY's character), join-file:<path>
     // reads the code from a file (two-process tests: the host writes it,
     // SOLVANE_COOP_CODE_FILE).
-    let coop = match setting("SOLVANE_COOP") {
-        None => Coop::Solo,
-        Some(v) if v == "host" => Coop::Host,
-        Some(v) => match v.split_once(':') {
-            Some(("join", code)) => Coop::Join(code.trim().to_string()),
-            Some(("join-file", path)) => Coop::Join(wait_for_code(path)?),
-            _ => {
-                return Err(bad(format!(
-                    "SOLVANE_COOP={v}: use host, join:<code> or join-file:<path>"
-                )))
-            }
-        },
-    };
-    if let Some(name) = setting("SOLVANE_PLAY") {
-        let saves = SaveDir::new(default_save_root(), rules);
-        let c = saves
-            .load_character(&solvane_rules::save::slug(&name), version())
-            .map_err(bad)?;
-        front = None;
-        play = Some(start_play(
-            rules,
-            Some(c),
-            false,
-            coop.clone(),
-            prefs.clone(),
-            None,
-            to_menu.clone(),
-        )?);
-    } else if direct {
-        play = Some(start_play(
-            rules,
-            None,
-            false,
-            coop.clone(),
-            prefs.clone(),
-            None,
-            to_menu.clone(),
-        )?);
-    }
+    start_direct_play(rules, &mut front, &mut play, &prefs, &to_menu, direct)?;
     startup_mark("play");
     let mut entering: Option<WorldEntry> = None;
     let mute = muted()?;
@@ -1323,27 +1162,7 @@ fn main() -> EngineResult<()> {
     let mut way_ms = 0.0f32;
     Engine::run_with_settings("Solvane", settings, move |world, frame| {
         if frame.first {
-            // Test runs are silent (the front end and the world alike).
-            world.audio_mut().set_muted(mute);
-            if mute {
-                println!("solvane: muted (a test run; SOLVANE_MUTE=0 to hear it)");
-            }
-            // Escape is the game's: it clears the target or opens the game menu.
-            world.set_escape_quits(false);
-            // "What's new" lists Solvane's own changes first, Engine's below.
-            world.set_game_changelog("Solvane", include_str!("../../CHANGELOG.md"));
-            // The guard on the main thread: every frame of 25 ms or more is
-            // written here with the step that took the time (the game's own
-            // parts by name, see `Parts`), and whether the main thread
-            // worked or waited. The file holds this session's hitches.
-            let log = std::path::PathBuf::from(HITCH_LOG);
-            match std::fs::remove_file(&log) {
-                Ok(()) => {}
-                Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
-                Err(e) => return Err(EngineError::Io(e)),
-            }
-            world.set_hitch_ms(25.0);
-            world.set_hitch_log(Some(log));
+            first_frame(world, mute)?;
         }
         // The player's display and graphics settings, and Ctrl+Enter's full screen kept.
         prefs.borrow_mut().keep_in_step(world)?;
@@ -1419,132 +1238,7 @@ fn main() -> EngineResult<()> {
         // The front end and the title room; then the passage behind the
         // room's mouth, seen from the camera as this frame left it.
         let r = (|| -> EngineResult<()> {
-            let Some(f) = front.as_mut() else {
-                return Ok(());
-            };
-            if let Some(entry) = entering.as_mut() {
-                // The travel song begins with the turn to the passage; the
-                // theme fades under it.
-                if travel.is_none() {
-                    let level = prefs.borrow().opts.sound.soundtrack;
-                    let t = front_music.travel_song(now_s() ^ 0x7A7E1, level);
-                    front_music.stop(world, t.theme_fade_s());
-                    travel = Some(t);
-                }
-                if let Some(t) = travel.as_mut() {
-                    t.set_level(prefs.borrow().opts.sound.soundtrack);
-                    t.update(world, true, false, frame.dt)?;
-                    world.report("music_travel", t.playing().map_or("over", |t| &t.id));
-                }
-                // Even a fast load must finish the camera move and show the
-                // loading view before the front end releases the room.
-                match entry.phase {
-                    EntryPhase::Passage => {
-                        if let Some(t) = title.as_mut() {
-                            t.dive(world, frame.time);
-                            if !t.dive_frame(world, frame, &light)? {
-                                return Ok(());
-                            }
-                        }
-                        f.show_loading(world, &entry.text);
-                        entry.phase = EntryPhase::LeaveRoom;
-                    }
-                    EntryPhase::LeaveRoom => {
-                        f.leave(world);
-                        if let Some(mut t) = title.take() {
-                            t.leave(world);
-                            solvane_game::loading::forget_way();
-                        }
-                        front_music.stop(world, 4.0);
-                        entry.phase = EntryPhase::Loading;
-                    }
-                    EntryPhase::Loading => {
-                        if let Some(result) = entry.job.poll() {
-                            let prep = result.map_err(bad)??;
-                            entering = None;
-                            play = Some(prep(prefs.clone(), travel.take(), to_menu.clone())?);
-                            plays += 1;
-                            world.report("plays_entered", plays);
-                        }
-                    }
-                }
-                return Ok(());
-            }
-            front_music.update(world, &soundtrack::Now::menu(), frame.dt)?;
-            if let Some(t) = title.as_mut() {
-                if in_front {
-                    t.ambient(world, frame, &light)?;
-                } else {
-                    // The front end's chamber is built (and its figure dressed)
-                    // while the title shows, so the glide finds it ready.
-                    f.prepare(world, frame.time)?;
-                    // The Settings plate opens the Settings screen over the
-                    // room; the plates wait under it.
-                    let settings_open = prefs.borrow().ui.open;
-                    t.set_listening(!settings_open);
-                    let out = t.frame(world, frame, &light)?;
-                    if settings_open {
-                        if options_shot.as_deref() == Some("all") {
-                            let pages = solvane_game::options_ui::PAGES;
-                            let page = pages[(frame.time / 3.0) as usize % pages.len()];
-                            prefs.borrow_mut().ui.show_page(page);
-                        }
-                        prefs.borrow_mut().screen(world, frame, &options_skin)?;
-                    }
-                    if out == TitleOut::Settings {
-                        prefs.borrow_mut().ui.show();
-                        return Ok(());
-                    }
-                    if out == TitleOut::Stay {
-                        return Ok(());
-                    }
-                    let open = match out {
-                        TitleOut::Settings => return Ok(()),
-                        TitleOut::Quit => {
-                            world.request_exit();
-                            None
-                        }
-                        TitleOut::Continue => match f.newest() {
-                            Some(c) => {
-                                entering = Some(WorldEntry::start(rules, c, front_demo, Coop::Solo)?);
-                                None
-                            }
-                            None => Some(Open::Create),
-                        },
-                        TitleOut::Characters => Some(Open::List),
-                        TitleOut::Join => Some(Open::Join),
-                        TitleOut::NewCharacter | TitleOut::Stay => Some(Open::Create),
-                    };
-                    match open {
-                        // The room stays; the camera turns from the orrery to the dais.
-                        Some(at) => {
-                            f.open(at);
-                            f.glide_from(world, frame.time);
-                            in_front = true;
-                        }
-                        // Into the world: the room stays for the way in (the
-                        // passage in its wall); Quit leaves it.
-                        None => {
-                            if out == TitleOut::Quit {
-                                t.leave(world);
-                                title = None;
-                                solvane_game::loading::forget_way();
-                            }
-                        }
-                    }
-                    return Ok(());
-                }
-            }
-            match f.frame(world, frame)? {
-                FrontOut::Stay => {}
-                FrontOut::Quit => world.request_exit(),
-                FrontOut::Play(c) => {
-                    entering = Some(WorldEntry::start(rules, *c, front_demo, Coop::Solo)?);
-                }
-                FrontOut::Join(c, code) => {
-                    entering = Some(WorldEntry::start(rules, *c, front_demo, Coop::Join(code))?);
-                }
-            }
+            front_frame(world, frame, &mut front, &mut entering, &mut travel, &prefs, &mut front_music, &mut title, &light, &mut play, &to_menu, &mut plays, &mut in_front, &options_shot, &options_skin, rules, front_demo)?;
             Ok(())
         })();
         if let Some(n) = reveal {
@@ -1555,35 +1249,396 @@ fn main() -> EngineResult<()> {
                 Some(n + 1)
             };
         }
-        // SOLVANE_DEMO=menu: what the world and the GPU hold in the title
-        // room, at start and after the trip (the same, if nothing leaked).
-        if play.is_none()
-            && title.is_some()
-            && reveal.is_none()
-            && !menu_told
-            && frame.time - menu_since > 8.0
-            && demo.as_deref() == Some("menu")
-        {
-            menu_told = true;
-            let trips = MENU_TRIPS.load(std::sync::atomic::Ordering::Relaxed);
-            world.report(format!("census_menu{trips}"), world.resource_census().to_string());
-        }
-        if play.is_none() {
-            if let (Some(t), Some(f)) = (title.as_ref(), front.as_ref()) {
-                let t0 = std::time::Instant::now();
-                solvane_game::loading::warm(&frame.ui, f.skin(), frame.time);
-                solvane_game::loading::way_in(&frame.ui, f.skin(), t.way_camera(world), frame.time);
-                // Its cost on the main thread (verify runs read it back).
-                let ms = t0.elapsed().as_secs_f32() * 1000.0;
-                if ms > way_ms && engine::env::verify_run() {
-                    eprintln!("solvane: the passage in the wall took {ms:.2} ms");
-                }
-                way_ms = way_ms.max(ms);
-                world.report("way_in_ms_max", way_ms);
-            }
-        }
+        title_room_reports(world, frame, &play, &title, &reveal, &mut menu_told, menu_since, &demo, &front, &mut way_ms)?;
         r
     })
+}
+
+/// While the title room shows: the SOLVANE_DEMO=menu census, and the passage in its wall drawn under the loading screen.
+fn title_room_reports(world: &mut World, frame: &Frame, play: &Option<Play>, title: &Option<Title>, reveal: &Option<u32>, menu_told_io: &mut bool, menu_since: f32, demo: &Option<String>, front: &Option<Front>, way_ms_io: &mut f32) -> EngineResult<()> {
+    let mut menu_told = *menu_told_io;
+    let mut way_ms = *way_ms_io;
+    // SOLVANE_DEMO=menu: what the world and the GPU hold in the title
+    // room, at start and after the trip (the same, if nothing leaked).
+    if play.is_none()
+        && title.is_some()
+        && reveal.is_none()
+        && !menu_told
+        && frame.time - menu_since > 8.0
+        && demo.as_deref() == Some("menu")
+    {
+        menu_told = true;
+        let trips = MENU_TRIPS.load(std::sync::atomic::Ordering::Relaxed);
+        world.report(format!("census_menu{trips}"), world.resource_census().to_string());
+    }
+    if play.is_none() {
+        if let (Some(t), Some(f)) = (title.as_ref(), front.as_ref()) {
+            let t0 = std::time::Instant::now();
+            solvane_game::loading::warm(&frame.ui, f.skin(), frame.time);
+            solvane_game::loading::way_in(&frame.ui, f.skin(), t.way_camera(world), frame.time);
+            // Its cost on the main thread (verify runs read it back).
+            let ms = t0.elapsed().as_secs_f32() * 1000.0;
+            if ms > way_ms && engine::env::verify_run() {
+                eprintln!("solvane: the passage in the wall took {ms:.2} ms");
+            }
+            way_ms = way_ms.max(ms);
+            world.report("way_in_ms_max", way_ms);
+        }
+    }
+    *menu_told_io = menu_told;
+    *way_ms_io = way_ms;
+    Ok(())
+}
+
+/// What `front_end_setup` hands on to the rest of the setup.
+struct FrontEndSetup {
+    front_demo: bool,
+    front: Option<Front>,
+    title_demo: bool,
+    prefs: Rc<RefCell<Prefs>>,
+    direct: bool,
+    settings: Settings,
+    options_skin: UiSkin,
+    demo: Option<String>,
+    options_shot: Option<String>,
+}
+
+/// The player's settings, the demo switches and the front end (scripted in SOLVANE_DEMO=front).
+fn front_end_setup(rules: &'static Rules) -> EngineResult<FrontEndSetup> {
+    // The player's settings (Settings screen; options.json beside the saves).
+    // Test runs play on the defaults and keep nothing (SOLVANE_OPTIONS=<file>
+    // gives them a file).
+    let test_run = engine::env::verify_run() || setting("SOLVANE_DEMO").is_some();
+    let prefs = Rc::new(RefCell::new(
+        Prefs::load(options::path(&default_save_root(), test_run)).map_err(bad)?,
+    ));
+    if let Some(p) = prefs.borrow().path() {
+        println!("solvane: settings in {}", p.display());
+    }
+    // SOLVANE_OPTIONS_SHOT=<page>: the Settings screen opens on that page
+    // (Display, Graphics, Sound, Controls, Interface), for verify shots;
+    // =all turns to the next page every 3 s.
+    let options_shot = setting("SOLVANE_OPTIONS_SHOT");
+    if let Some(page) = &options_shot {
+        prefs.borrow_mut().ui.show_page(page);
+    }
+    let settings = prefs.borrow().opts.startup(
+        Settings::default()
+            .window(WIDTH, HEIGHT)
+            .vsync(false)
+            .quality(Quality::High),
+    );
+    let options_skin = UiSkin::load(root().join("ui/skin.json"))?;
+    // Verify runs and the demos go straight into the world with the default
+    // character; SOLVANE_DEMO=front scripts the front end instead (create a
+    // character, enter the world, save). SOLVANE_PLAY=<name> enters with a
+    // saved character.
+    let demo = setting("SOLVANE_DEMO");
+    // SOLVANE_DEMO=menu: the front end demo, then Save and quit to menu
+    // after the save, Continue from the title room and the same character
+    // in the world again (all in this process; see MENU_TRIPS).
+    let front_demo = matches!(demo.as_deref(), Some("front" | "menu"));
+    // SOLVANE_DEMO=title: the title screen, a plate picked by key at 8 s and
+    // New Character chosen at 12 s (verify shots of the opening and the way
+    // out); SOLVANE_TITLE_PICK=continue shoots the shatter instead,
+    // =settings opens the Settings screen over the room.
+    let title_demo = demo.as_deref() == Some("title");
+    let direct = (engine::env::verify_run() || demo.is_some())
+        && !front_demo
+        && !title_demo;
+    let front = if direct {
+        None
+    } else {
+        let mut f = Front::new(&root(), rules, version())?;
+        if front_demo {
+            let name: String = format!(
+                "Grakka{}",
+                ["a", "o", "u", "ash", "ul"][(now_s() % 5) as usize]
+            );
+            // SOLVANE_FRONT_SHOT=<people>[,<people>...]: creation shows each
+            // people for 3 s and never begins (calibration shots of the room).
+            let overview = setting("SOLVANE_FRONT_OVERVIEW");
+            let steps = match setting("SOLVANE_FRONT_SHOT") {
+                // SOLVANE_FRONT_OVERVIEW=<class>[:<level>[:<ability>[:pet]]]:
+                // creation opens the class overview and never begins.
+                None if overview.is_some() => {
+                    let o = overview.unwrap_or_default();
+                    let mut it = o.split(':');
+                    let class = it.next().unwrap_or("necromancer").to_string();
+                    let level = it.next().and_then(|l| l.parse().ok()).unwrap_or(20);
+                    let ability = it.next().map(str::to_string);
+                    let pet = it.next() == Some("pet");
+                    vec![
+                        (0.5, Step::NewCharacter),
+                        (
+                            1.0,
+                            Step::People(setting("SOLVANE_FRONT_PEOPLE").unwrap_or("human".into())),
+                        ),
+                        (1.5, Step::Class(class)),
+                        (2.5, Step::Overview(level, ability, pet)),
+                    ]
+                }
+                Some(list) => {
+                    let mut steps = vec![(0.5, Step::NewCharacter)];
+                    for (i, p) in list.split(',').enumerate() {
+                        steps.push((1.0 + 3.0 * i as f32, Step::preview(p)?));
+                    }
+                    steps
+                }
+                // SOLVANE_FRONT_PEOPLE / SOLVANE_FRONT_CLASS: who is made
+                // (an orc shaman, else; a human starts at Valenport).
+                None => vec![
+                    (0.5, Step::NewCharacter),
+                    (
+                        1.0,
+                        Step::People(setting("SOLVANE_FRONT_PEOPLE").unwrap_or("orc".into())),
+                    ),
+                    (
+                        1.5,
+                        Step::Class(setting("SOLVANE_FRONT_CLASS").unwrap_or("shaman".into())),
+                    ),
+                    (2.0, Step::RandomFace),
+                    (2.5, Step::Name(name)),
+                    (3.0, Step::Begin),
+                ],
+            };
+            f.script(steps, 7);
+        }
+        Some(f)
+    };
+    Ok(FrontEndSetup { front_demo, front, title_demo, prefs, direct, settings, options_skin, demo, options_shot })
+}
+
+/// The title room behind the front end (scripted in SOLVANE_DEMO=title).
+fn open_title(front: &mut Option<Front>, front_demo: bool, light: &LightFile, title_demo: bool) -> EngineResult<Option<Title>> {
+    let title = match front.as_mut() {
+        Some(f) if front_demo => {
+            let t = Title::new(&root(), &light, false)?;
+            f.set_room(t.room_turn());
+            Some(t)
+        }
+        Some(f) => {
+            let mut t = Title::new(&root(), &light, f.has_characters() || title_demo)?;
+            f.set_room(t.room_turn());
+            if title_demo {
+                let pick = match setting("SOLVANE_TITLE_PICK").as_deref() {
+                    Some("continue") => TitleOut::Continue,
+                    Some("settings") => TitleOut::Settings,
+                    _ => TitleOut::NewCharacter,
+                };
+                // SOLVANE_TITLE_PICK=none: no pick, the room plays on
+                // (to shoot the griffin's whole flight).
+                if setting("SOLVANE_TITLE_PICK").as_deref() != Some("none") {
+                    t.script(vec![(8.0, None), (12.0, Some(pick))]);
+                }
+                t.cat_awake();
+            }
+            Some(t)
+        }
+        _ => None,
+    };
+    Ok(title)
+}
+
+/// SOLVANE_COOP and SOLVANE_PLAY: open or join a world, and go straight into it with a saved or the default character.
+fn start_direct_play(rules: &'static Rules, front: &mut Option<Front>, play: &mut Option<Play>, prefs: &Rc<RefCell<Prefs>>, to_menu: &ToMenu, direct: bool) -> EngineResult<()> {
+    let coop = match setting("SOLVANE_COOP") {
+        None => Coop::Solo,
+        Some(v) if v == "host" => Coop::Host,
+        Some(v) => match v.split_once(':') {
+            Some(("join", code)) => Coop::Join(code.trim().to_string()),
+            Some(("join-file", path)) => Coop::Join(wait_for_code(path)?),
+            _ => {
+                return Err(bad(format!(
+                    "SOLVANE_COOP={v}: use host, join:<code> or join-file:<path>"
+                )))
+            }
+        },
+    };
+    if let Some(name) = setting("SOLVANE_PLAY") {
+        let saves = SaveDir::new(default_save_root(), rules);
+        let c = saves
+            .load_character(&solvane_rules::save::slug(&name), version())
+            .map_err(bad)?;
+        *front = None;
+        *play = Some(start_play(
+            rules,
+            Some(c),
+            false,
+            coop.clone(),
+            prefs.clone(),
+            None,
+            to_menu.clone(),
+        )?);
+    } else if direct {
+        *play = Some(start_play(
+            rules,
+            None,
+            false,
+            coop.clone(),
+            prefs.clone(),
+            None,
+            to_menu.clone(),
+        )?);
+    }
+    Ok(())
+}
+
+/// The first frame: the mute switch, Escape for the game, the changelog and a fresh hitch log.
+fn first_frame(world: &mut World, mute: bool) -> EngineResult<()> {
+    // Test runs are silent (the front end and the world alike).
+    world.audio_mut().set_muted(mute);
+    if mute {
+        println!("solvane: muted (a test run; SOLVANE_MUTE=0 to hear it)");
+    }
+    // Escape is the game's: it clears the target or opens the game menu.
+    world.set_escape_quits(false);
+    // "What's new" lists Solvane's own changes first, Engine's below.
+    world.set_game_changelog("Solvane", include_str!("../../CHANGELOG.md"));
+    // The guard on the main thread: every frame of 25 ms or more is
+    // written here with the step that took the time (the game's own
+    // parts by name, see `Parts`), and whether the main thread
+    // worked or waited. The file holds this session's hitches.
+    let log = std::path::PathBuf::from(HITCH_LOG);
+    match std::fs::remove_file(&log) {
+        Ok(()) => {}
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+        Err(e) => return Err(EngineError::Io(e)),
+    }
+    world.set_hitch_ms(25.0);
+    world.set_hitch_log(Some(log));
+    Ok(())
+}
+
+/// One frame of the front end: the way into the world while it loads, the title room and its plates, and the character screens.
+fn front_frame(world: &mut World, frame: &Frame, front: &mut Option<Front>, entering: &mut Option<WorldEntry>, travel: &mut Option<TravelSong>, prefs: &Rc<RefCell<Prefs>>, front_music: &mut Soundtrack, title: &mut Option<Title>, light: &LightFile, play: &mut Option<Play>, to_menu: &ToMenu, plays: &mut u32, in_front: &mut bool, options_shot: &Option<String>, options_skin: &UiSkin, rules: &'static Rules, front_demo: bool) -> EngineResult<()> {
+    let Some(f) = front.as_mut() else {
+        return Ok(());
+    };
+    if let Some(entry) = entering.as_mut() {
+        // The travel song begins with the turn to the passage; the
+        // theme fades under it.
+        if travel.is_none() {
+            let level = prefs.borrow().opts.sound.soundtrack;
+            let t = front_music.travel_song(now_s() ^ 0x7A7E1, level);
+            front_music.stop(world, t.theme_fade_s());
+            *travel = Some(t);
+        }
+        if let Some(t) = travel.as_mut() {
+            t.set_level(prefs.borrow().opts.sound.soundtrack);
+            t.update(world, true, false, frame.dt)?;
+            world.report("music_travel", t.playing().map_or("over", |t| &t.id));
+        }
+        // Even a fast load must finish the camera move and show the
+        // loading view before the front end releases the room.
+        match entry.phase {
+            EntryPhase::Passage => {
+                if let Some(t) = title.as_mut() {
+                    t.dive(world, frame.time);
+                    if !t.dive_frame(world, frame, &light)? {
+                        return Ok(());
+                    }
+                }
+                f.show_loading(world, &entry.text);
+                entry.phase = EntryPhase::LeaveRoom;
+            }
+            EntryPhase::LeaveRoom => {
+                f.leave(world);
+                if let Some(mut t) = title.take() {
+                    t.leave(world);
+                    solvane_game::loading::forget_way();
+                }
+                front_music.stop(world, 4.0);
+                entry.phase = EntryPhase::Loading;
+            }
+            EntryPhase::Loading => {
+                if let Some(result) = entry.job.poll() {
+                    let prep = result.map_err(bad)??;
+                    *entering = None;
+                    *play = Some(prep(prefs.clone(), travel.take(), to_menu.clone())?);
+                    *plays += 1;
+                    world.report("plays_entered", plays);
+                }
+            }
+        }
+        return Ok(());
+    }
+    front_music.update(world, &soundtrack::Now::menu(), frame.dt)?;
+    if let Some(t) = title.as_mut() {
+        if *in_front {
+            t.ambient(world, frame, &light)?;
+        } else {
+            // The front end's chamber is built (and its figure dressed)
+            // while the title shows, so the glide finds it ready.
+            f.prepare(world, frame.time)?;
+            // The Settings plate opens the Settings screen over the
+            // room; the plates wait under it.
+            let settings_open = prefs.borrow().ui.open;
+            t.set_listening(!settings_open);
+            let out = t.frame(world, frame, &light)?;
+            if settings_open {
+                if options_shot.as_deref() == Some("all") {
+                    let pages = solvane_game::options_ui::PAGES;
+                    let page = pages[(frame.time / 3.0) as usize % pages.len()];
+                    prefs.borrow_mut().ui.show_page(page);
+                }
+                prefs.borrow_mut().screen(world, frame, &options_skin)?;
+            }
+            if out == TitleOut::Settings {
+                prefs.borrow_mut().ui.show();
+                return Ok(());
+            }
+            if out == TitleOut::Stay {
+                return Ok(());
+            }
+            let open = match out {
+                TitleOut::Settings => return Ok(()),
+                TitleOut::Quit => {
+                    world.request_exit();
+                    None
+                }
+                TitleOut::Continue => match f.newest() {
+                    Some(c) => {
+                        *entering = Some(WorldEntry::start(rules, c, front_demo, Coop::Solo)?);
+                        None
+                    }
+                    None => Some(Open::Create),
+                },
+                TitleOut::Characters => Some(Open::List),
+                TitleOut::Join => Some(Open::Join),
+                TitleOut::NewCharacter | TitleOut::Stay => Some(Open::Create),
+            };
+            match open {
+                // The room stays; the camera turns from the orrery to the dais.
+                Some(at) => {
+                    f.open(at);
+                    f.glide_from(world, frame.time);
+                    *in_front = true;
+                }
+                // Into the world: the room stays for the way in (the
+                // passage in its wall); Quit leaves it.
+                None => {
+                    if out == TitleOut::Quit {
+                        t.leave(world);
+                        *title = None;
+                        solvane_game::loading::forget_way();
+                    }
+                }
+            }
+            return Ok(());
+        }
+    }
+    match f.frame(world, frame)? {
+        FrontOut::Stay => {}
+        FrontOut::Quit => world.request_exit(),
+        FrontOut::Play(c) => {
+            *entering = Some(WorldEntry::start(rules, *c, front_demo, Coop::Solo)?);
+        }
+        FrontOut::Join(c, code) => {
+            *entering = Some(WorldEntry::start(rules, *c, front_demo, Coop::Join(code))?);
+        }
+    }
+    Ok(())
 }
 
 /// The fields of two character saves that differ, with both values
