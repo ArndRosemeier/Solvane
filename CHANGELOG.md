@@ -2,10 +2,16 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.494 (2026-12-16)
+## 0.495 (2026-12-16)
 
 - **Runes are things now** (Arnd: "I want the looted runes to be real things, only usable once. They can be taken out of an ability like all augments and put somewhere else"). A rune no longer teaches its augment: in the augment book (K) you set it into one ability, where it is that augment; like every augment it uses a point. Take it out and the same rune, grade and value, goes back to your bags, to set somewhere else, sell or trade. Two runes of one augment on one ability make rank II. The book shows only the free augments and the runes you carry; a click on a rune in your bags opens the book on an ability it fits. A rune that finds no room when it comes out waits and drops into your bags once a cell is free.
 - Old characters keep what they had: every priced augment they had put on becomes a rune of the grade they had learned, set in the same place, and each learned augment that was on no ability comes back as a rune in the bags. The cheat "Learn every augment" is now "A rune of every augment of your class".
+
+## 0.494 (2026-12-16)
+
+- Cinderwick’s caldera now breaks into dark basalt ribs, weathered ash gullies and uneven summits. The Ashen Marches share one granite scale across outcrops and cliffs to keep the terrain palette at 64 layers.
+- Penny Springs has animated mineral water. Engine 0.353 bends ripples and carries foam down steep spills. Three falls feed the two lower basins, with spray at the rock lips and landings. The springs stay separate from the open-world flood simulation.
+- Slag-wings at Slag Tooth now have their own winged adult body, bite, gait and colours. The canyon hatchling keeps its original form. The bestiary also has a young lava drake, a frost drake and a crystal wyrm look.
 
 ## 0.493 (2026-12-16)
 

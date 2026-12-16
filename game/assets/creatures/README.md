@@ -11,6 +11,8 @@ outputs to the project.
 
 | File | Bestiary creature | From |
 | --- | --- | --- |
+| `creature_slag_wing.glb` | slag_wing, young_lava_drake | AssetGenerator #284, original OpenAI concept to Hunyuan3D v3, 25 joints and five clips. |
+| `creature_frost_drake.glb` | frost_drake, crystal_wyrm | AssetGenerator #284, Slag-wing rig with a cold palette for scales, membranes and horn tips. |
 | `creature_mirror_thrall.glb` | mirror_thrall | Original procedural mirror and five clips. See below. |
 | `creature_earth_elemental.glb` | earth_elemental (summon) | AssetGenerator #269, built 2026-12-12 |
 | `creature_kiln_spark.glb` | kiln_spark (was the fire elemental summon, which is now a body of its element: `data/looks/summons.json`) | AssetGenerator #269 (`creature_fire_elemental`), built 2026-12-12 |

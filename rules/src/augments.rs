@@ -89,7 +89,7 @@ const GRADES: [Rarity; 4] = [
     Rarity::Mythic,
 ];
 
-/// What saves before runes were things (0.494) had learned: the best grade
+/// What saves before runes were things (0.495) had learned: the best grade
 /// per augment. Read only: joining such a save turns it into runes
 /// (`host_save.rs`).
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq, Eq)]

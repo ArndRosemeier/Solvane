@@ -304,7 +304,7 @@ pub(super) fn joined_picks(
     (picks, owed)
 }
 
-/// Picks of an old save (before runes were things, 0.494) made current: a
+/// Picks of an old save (before runes were things, 0.495) made current: a
 /// priced augment named plainly becomes a rune of the grade the save had
 /// learned (Uncommon if none), and each learned augment no pick holds comes
 /// back as a rune for the bags. Returns the picks and those runes.
