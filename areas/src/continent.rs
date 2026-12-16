@@ -3301,8 +3301,14 @@ mod tests {
     fn crag_gullies_and_ribs_share_one_fracture_field() {
         let recipe: recipes::RegionRecipe = serde_json::from_str(include_str!(
             "../../data/world/veridia/biomes/cinderwick_the_brass_quays.json"
-        )).unwrap();
-        let spec = recipe.relief.expect("caldera relief");
+        ))
+        .unwrap();
+        let mut spec = recipe.relief.expect("caldera relief");
+        // Compare the crag contribution in isolation. Broad swells, grassy
+        // knolls and terraces have their own height offsets.
+        spec.swell_m = 0.;
+        spec.knoll_m = 0.;
+        spec.terrace_m = 0.;
         // Even a perfect pair of masks would repeat the same stone if
         // both roles resolved to one texture, as on the original rim.
         assert_ne!(recipe.ground.cliff.set, recipe.ground.top.set);
@@ -3327,7 +3333,10 @@ mod tests {
         }
         assert!(bare >= 12 && worn >= 6, "{bare} bare, {worn} worn");
         assert!(relief[1] - relief[0] > 35., "{relief:?}");
-        let source = include_str!("continent.rs").split("#[cfg(test)]").next().unwrap();
+        let source = include_str!("continent.rs")
+            .split("#[cfg(test)]")
+            .next()
+            .unwrap();
         assert_eq!(source.matches(".crags_m").count(), 1);
     }
 
