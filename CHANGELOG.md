@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.502 (2026-12-16)
+
+- Nothing changes in play. Two more giant functions are split into named parts: the habitat pockets' `populate_one` (1,729 lines) into one function per pocket kind in `game/src/habitat_pockets/` (woods, rocks, water, ruins), and the title room's `Title::build` (1,141 lines) into 17 parts (`build_room`, `build_orrery`, `build_table`, `build_griffin` ...). The title room looks the same before and after. 141 functions over 150 lines are left.
+
 ## 0.501 (2026-12-16)
 
 - Nothing changes in play. CI now stops new long functions: `tools/fn_length.py` fails on any new function over 150 lines in the game, rules, sim, coop, areas and song crates. The 143 that are longer today are listed in `tools/fn_length_baseline.json`: they may shrink but never grow (`--update` lowers their entries after a split, `--top 30` lists the longest). See "Short functions" in AGENTS.md.
