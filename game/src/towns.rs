@@ -204,6 +204,8 @@ pub fn town_site<'a>(map: &WorldMap, place: &Place, height: GroundFn<'a>) -> Opt
 
 /// How near (m) the player starts for a town to be drawn behind the loading screen.
 pub const NEAR_M: f32 = 900.0;
+/// The permanent, host-owned lower sight on the Concord Span.
+pub const TIDE_DIAL: &str = "concord/tide_dial";
 /// How near (m) the player comes before a town starts to be built in the
 /// background while the game runs. Once built it waits until the player is
 /// within [`NEAR_M`]: drawn earlier, its thousand pieces only cost frames
@@ -264,6 +266,11 @@ pub struct MapTowns {
 }
 
 impl MapTowns {
+    /// Use the same map for passage posts, town planning and landmark positions.
+    pub fn world_map(&self) -> &WorldMap {
+        &self.land.map
+    }
+
     pub fn new(land: Arc<Continent>) -> MapTowns {
         let towns: Vec<_> = land
             .map
@@ -345,6 +352,20 @@ impl MapTowns {
     /// Atlas segments in world metres. The flag marks the road open to walkers.
     pub fn concord_road(&self) -> impl Iterator<Item = ([f32; 2], [f32; 2], f32, bool)> {
         self.concord.into_iter().flat_map(landmarks::Concord::road)
+    }
+
+    /// The pointer axle used for the pilot's optional observation.
+    pub fn concord_dial(&self) -> Option<[f32; 3]> {
+        self.concord.map(landmarks::Concord::dial)
+    }
+
+    /// Recheck the same approaches on arrival and eviction, including portals.
+    fn stream_distance(&self, near: &[Vec3], k: usize) -> f32 {
+        let town = &self.land.map.places[self.towns[k].place];
+        let centre = view_distance(town.at, near);
+        self.concord.map_or(centre, |span| {
+            centre.min(span.stream_distance(&town.id, near))
+        })
     }
 
     /// During play only read plans published by the town or tile worker.
@@ -757,6 +778,7 @@ struct Here {
     doors: Vec<DoorSite>,
     spawned: SpawnedTown,
     wheels: Vec<landmarks::Wheel>,
+    tide: landmarks::TideDial,
     lamps: Vec<LampId>,
     emitters: Vec<EmitterId>,
     fogs: Vec<LocalFogId>,
@@ -876,14 +898,18 @@ impl NearTowns {
 
     /// Leaving towns have already stopped ticking before eviction removes
     /// the first mesh. Never address a wheel after its town unloads.
-    pub fn tick_landmarks(&mut self, world: &mut World, dt: f32) -> EngineResult<()> {
-        if dt > 0. {
-            for stage in &mut self.stage {
-                if let Stage::Drawn(here) = stage {
-                    for wheel in &mut here.wheels {
-                        wheel.advance(world, dt)?;
-                    }
-                }
+    pub fn tick_landmarks(&mut self, world: &mut World, dt: f32, dial_open: bool) -> EngineResult<()> {
+        for stage in &mut self.stage {
+            // Synchronise the sight as each piece arrives. Other machinery
+            // starts only once the town has finished its normal handover.
+            let (here, running) = match stage {
+                Stage::Drawn(here) => (here, dt),
+                Stage::Arriving(_, here) | Stage::Finishing(_, here, _) => (here, 0.),
+                _ => continue,
+            };
+            let tide = here.tide.advance(dial_open, dt);
+            for wheel in &mut here.wheels {
+                wheel.advance(world, running, tide)?;
             }
         }
         Ok(())
@@ -990,8 +1016,7 @@ impl NearTowns {
 
     /// How far town `k` is from the nearest of `near` (m, on the map).
     fn dist(&self, near: &[Vec3], k: usize) -> f32 {
-        let p = &self.towns.land.map.places[self.towns.towns[k].place];
-        view_distance(p.at, near)
+        self.towns.stream_distance(near, k)
     }
 
     /// The town nearest to any of `near` (within `reach`) that is still far.
@@ -1303,8 +1328,8 @@ impl NearTowns {
         let far = self
             .collector
             .take(|k| {
-                let at = self.towns.land.map.places[self.towns.towns[k].place].at;
-                matches!(self.stage[k], Stage::Drawn(_)).then(|| view_distance(at, near))
+                matches!(self.stage[k], Stage::Drawn(_))
+                    .then(|| self.towns.stream_distance(near, k))
             })
             .or_else(|| {
                 // Normal distance expiry still works without a reported GPU budget.

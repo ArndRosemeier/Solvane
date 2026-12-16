@@ -2045,7 +2045,11 @@ impl PlayLoop {
         }
         let (hour, _) = SkyClock::sky_of(&rules.world, clock_s);
         let daylight = solvane_game::town_cats::daylight(hour);
-        towns.tick_landmarks(world, if frozen { 0. } else { frame.dt })?;
+        towns.tick_landmarks(
+            world,
+            if frozen { 0. } else { frame.dt },
+            host.mechanism_open(solvane_game::towns::TIDE_DIAL),
+        )?;
         towns.tick_animals(world, frame.dt, feet, daylight)?;
         solvane_game::towns::set_window_daylight(world, daylight)?;
         parts.mark(world, "townsfolk");

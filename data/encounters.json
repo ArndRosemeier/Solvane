@@ -35,6 +35,13 @@
     }
   },
   "delves": {
+    "sunken_lens": {
+      "sentries": [["lens_ward"]],
+      "packs": [["furnace_echo"], ["lens_ward", "furnace_echo"]],
+      "key_guards": [["lens_ward", "lens_ward"]],
+      "climax": "saar_the_lamplighter",
+      "climax_adds": []
+    },
     "dynamo": {
       "sentries": [["cavern_rat", "lumen_slime"]],
       "packs": [["dust_devil"]],

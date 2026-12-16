@@ -145,6 +145,7 @@
     }
   },
   "regions": {
+    "solkara_the_ember_terraces": { "climate": "coastal", "phase_offset_hours": 3.7, "rain_bias": 0.61, "mist_bias": 0.73, "wind_bias": 0.90 },
     "cinderwick_the_brass_quays": { "climate": "coastal", "phase_offset_hours": 2.4, "rain_bias": 0.80, "mist_bias": 0.73, "wind_bias": 0.90 },
     "valenport_the_harbor_wards": { "climate": "coastal", "phase_offset_hours": 0.0, "rain_bias": 1.0, "mist_bias": 1.0, "wind_bias": 1.05 },
     "suncoast_downs": { "climate": "coastal", "phase_offset_hours": 0.0, "rain_bias": 0.92, "mist_bias": 0.95, "wind_bias": 1.0 },

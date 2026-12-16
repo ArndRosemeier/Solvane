@@ -1,0 +1,14 @@
+{
+  "id": "glasswing_perch",
+  "name": "Glasswing",
+  "spread_m": 4,
+  "mobs": [
+    {
+      "creature": "glasswing",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}

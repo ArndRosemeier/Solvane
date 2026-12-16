@@ -9,7 +9,7 @@ use std::f32::consts::TAU;
 
 mod cove;
 mod roost;
-mod springs;
+pub(super) mod springs;
 mod strand;
 mod works;
 
