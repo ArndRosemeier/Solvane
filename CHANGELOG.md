@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.510 (2026-12-16)
+
+- Terrace robbers now patrol outside Solkara alongside the restless dead. Both carry coin and can drop plain armour. Ordinary beasts leave hides, scales and other parts with a 1% chance of a lost ring or trinket. Look for outlaws or undead for weapons, armour and bags. Named treasure and dungeon caches remain.
+
 ## 0.509 (2026-12-16)
 
 - Wind breaks up the regular bands between ocean swells. Distant shores and tall summits fade out of the reflection where the camera loses sight of them. Updates Engine and its wgpu patches together to 0.360.

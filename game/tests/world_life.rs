@@ -1101,6 +1101,18 @@ fn solkara_solo_hunts_and_safe_return() {
     let c = &land.continent;
     let pin = |id: &str| c.map.places.iter().find(|p| p.id == id).unwrap().at;
     let town = pin("solkara");
+    for mob in ["terrace_robber", "restless_bones"] {
+        let single = life.camps.iter().any(|a| {
+            a.starter
+                && a.id.starts_with("solkara_start_")
+                && a.mobs.len() == 1
+                && a.mobs[0].level == 1
+                && a.mobs[0].creature == mob
+                && a.out(12., 0.)
+                && a.out(0., 0.)
+        });
+        assert!(single, "missing solo level-one {mob} outside Solkara");
+    }
     for (place, mob) in [
         ("warm_spring_cliffs", "glasswing"),
         ("watch_camp_ember", "kiln_thief"),

@@ -216,7 +216,7 @@ pub fn bag_size_key(rarity: Rarity) -> &'static str {
     }
 }
 
-const RARITIES: [Rarity; 5] = [
+pub(crate) const RARITIES: [Rarity; 5] = [
     Rarity::Common,
     Rarity::Uncommon,
     Rarity::Rare,
@@ -231,6 +231,13 @@ fn next_rarity(r: Rarity) -> Rarity {
         Rarity::Rare | Rarity::Exquisite => Rarity::Exquisite,
         Rarity::Mythic => Rarity::Mythic,
     }
+}
+
+/// Construct only via Rules::equipment_roll for both kills and the wage estimate.
+struct EquipmentRoll {
+    carry: Carry,
+    chance: f32,
+    count: [u32; 2],
 }
 
 impl RankLoot {
@@ -355,6 +362,36 @@ impl Rules {
         Ok(true)
     }
 
+    // A guaranteed lair cache may contain the victims' equipment. Simply
+    // being in a dungeon, carrying coin or having high rank grants no cache.
+    fn equipment_roll(
+        &self,
+        fam: &FamilyLoot,
+        rl: &RankLoot,
+        level: u32,
+        lair: bool,
+    ) -> EquipmentRoll {
+        let carry = if lair { Carry::Gear } else { fam.carry };
+        let (chance, count) = match carry {
+            Carry::Gear => {
+                let plain = &self.items.mundane;
+                let mult = if level <= plain.max_mob_level {
+                    plain.item_mult
+                } else {
+                    1.0
+                };
+                ((rl.item_chance * mult).min(1.0), rl.items)
+            }
+            Carry::Keepsake => (self.loot.keepsake_chance, [1, 1]),
+            Carry::None => (0.0, [0, 0]),
+        };
+        EquipmentRoll {
+            carry,
+            chance,
+            count,
+        }
+    }
+
     /// Loot for one kill. Same seed and context, same drop.
     pub fn roll_drop(&self, ctx: &DropContext, seed: u64) -> Result<Drop, LoadError> {
         let mut rng = Rng::new(seed);
@@ -376,18 +413,15 @@ impl Rules {
             trophies.push((coin_base * self.loot.trophy_value).round().max(1.0) as u64);
         }
         let mut items = vec![];
-        let mundane = if ctx.mob_level <= self.items.mundane.max_mob_level {
-            self.items.mundane.item_mult
-        } else {
-            1.0
-        };
-        if ordinary && rng.chance(rl.item_chance * fam.item_mult * mundane) {
-            let n = int_in(&mut rng, rl.items[0] as i32, rl.items[1] as i32);
+        let roll = self.equipment_roll(fam, rl, ctx.mob_level, ctx.guarantee_gear);
+        let gear = ordinary && roll.carry == Carry::Gear;
+        if ordinary && rng.chance(roll.chance) {
+            let n = int_in(&mut rng, roll.count[0] as i32, roll.count[1] as i32);
             for _ in 0..n {
-                items.push(self.roll_item(ctx, rng.next_u64())?);
+                items.push(self.roll_item(ctx, roll.carry, rng.next_u64())?);
             }
         }
-        if ordinary && ctx.gear_chance > 0.0 {
+        if gear && ctx.gear_chance > 0.0 {
             // Its own stream: the ordinary drop stays what it was.
             let mut g = Rng::new(seed ^ 0x6765_6172_6472_6f70);
             if g.chance(ctx.gear_chance) {
@@ -408,7 +442,7 @@ impl Rules {
         }
         // A named reward already satisfies the guarantee. Keep the fallback
         // on its own stream so it cannot change rarity, runes or bag rolls.
-        if ordinary && ctx.guarantee_gear && items.is_empty() {
+        if gear && ctx.guarantee_gear && items.is_empty() {
             items.push(self.roll_armour(ctx, seed ^ 0x6775_6172_6469_616e)?);
         }
         let mut runes = vec![];
@@ -417,7 +451,7 @@ impl Rules {
             runes.extend(self.roll_rune(ctx.rank, ctx.mob_level, class, seed)?);
         }
         let mut bags = vec![];
-        if ordinary {
+        if gear {
             bags.extend(self.roll_bag(ctx.rank, ctx.mob_level, seed)?);
         }
         Ok(Drop {
@@ -429,10 +463,10 @@ impl Rules {
         })
     }
 
-    /// The bag a kill leaves, if any: its own stream of `seed`, so the rest of
+    /// The bag a gear carrier leaves, if any: its own stream of `seed`, so the rest of
     /// the drop is the same with or without bags. Rarity from the rank's table,
     /// cells from `economy.json` → `inventory.bag_sizes`.
-    pub fn roll_bag(
+    fn roll_bag(
         &self,
         rank: Rank,
         level: u32,
@@ -476,7 +510,7 @@ impl Rules {
 
     /// One random item from a kill: rarity from the rank table, item level from
     /// the mob, a base (biased to the looter's class), then `build_item`.
-    pub fn roll_item(&self, ctx: &DropContext, seed: u64) -> Result<Item, LoadError> {
+    fn roll_item(&self, ctx: &DropContext, carry: Carry, seed: u64) -> Result<Item, LoadError> {
         let mut rng = Rng::new(seed);
         let odds: Vec<(Rarity, f32)> = RARITIES
             .iter()
@@ -500,7 +534,7 @@ impl Rules {
         };
         let mut bases = vec![];
         for b in &self.items.bases {
-            if !b.drops {
+            if !b.drops || (carry != Carry::Gear && !matches!(b.slot, Slot::Ring | Slot::Trinket)) {
                 continue;
             }
             if let Some(c) = usable {
@@ -554,7 +588,7 @@ impl Rules {
 
     /// A plain piece of armour from a kill (bestiary `gear_chance`): Common, of
     /// the looter's own armour weight when there is a looter, at the mob's level.
-    pub fn roll_armour(&self, ctx: &DropContext, seed: u64) -> Result<Item, LoadError> {
+    fn roll_armour(&self, ctx: &DropContext, seed: u64) -> Result<Item, LoadError> {
         let mut rng = Rng::new(seed);
         let weight = match &ctx.looter_class {
             Some(c) => Some((c.as_str(), self.class(c)?.armor)),
@@ -1032,16 +1066,8 @@ impl Rules {
             fam.trophy_chance as f64 * f64::from(coin_base * self.loot.trophy_value).max(1.0);
         // The first levels drop Common only, more often (items.json `mundane`).
         let mundane = level <= self.items.mundane.max_mob_level;
-        let more = if mundane {
-            self.items.mundane.item_mult as f64
-        } else {
-            1.0
-        };
-        let n_items = rl.item_chance as f64
-            * fam.item_mult as f64
-            * more
-            * (rl.items[0] + rl.items[1]) as f64
-            / 2.0;
+        let roll = self.equipment_roll(fam, rl, level, false);
+        let n_items = f64::from(roll.chance) * f64::from(roll.count[0] + roll.count[1]) / 2.0;
         let mut item_value = 0.0;
         for r in RARITIES {
             let p = match (mundane, r) {
@@ -1136,4 +1162,80 @@ fn class_loot_leans_its_affixes_to_the_class_but_still_rolls_others() {
         "for the warrior {lean:.2}, for nobody {even:.2}"
     );
     assert!(lean < 0.98, "off-class affixes still roll: {lean:.2}");
+}
+
+#[test]
+fn loot_bags_have_their_rarity_size_and_roll_on_their_own_stream() {
+    let r = Rules::load(concat!(env!("CARGO_MANIFEST_DIR"), "/../data")).unwrap();
+    let plain = r.vendor_bag(20).unwrap();
+    for (rarity, key) in [
+        (Rarity::Common, "vendor"),
+        (Rarity::Uncommon, "uncommon"),
+        (Rarity::Rare, "rare"),
+        (Rarity::Exquisite, "exquisite"),
+        (Rarity::Mythic, "mythic"),
+    ] {
+        let b = r.loot_bag(rarity, 20).unwrap();
+        assert_eq!(b.slots, r.economy.inventory.bag_sizes[key], "{rarity:?}");
+        assert_eq!(b.rarity, Some(rarity));
+        assert!(!b.name.is_empty() && b.value >= plain.value);
+    }
+    // Same seed, same bag; a boss leaves one about as often as loot.json says.
+    let mut n = 0;
+    for seed in 0..2000 {
+        let a = r.roll_bag(Rank::Boss, 20, seed).unwrap();
+        assert_eq!(a, r.roll_bag(Rank::Boss, 20, seed).unwrap());
+        n += usize::from(a.is_some());
+    }
+    let want = r.loot.bags.drop_chance[&Rank::Boss] * 2000.0;
+    assert!(
+        (n as f32 - want).abs() < want * 0.3,
+        "{n} bags, want about {want}"
+    );
+}
+
+#[test]
+fn only_carriers_roll_full_gear_even_when_bonus_armour_and_bags_are_certain() {
+    let mut r = Rules::load(concat!(env!("CARGO_MANIFEST_DIR"), "/../data")).unwrap();
+    assert_eq!(r.loot.keepsake_chance, 0.01);
+    r.loot.keepsake_chance = 1.0;
+    r.loot.bags.drop_chance.insert(Rank::Standard, 1.0);
+    for f in &r.mobs.families {
+        if !f.tags.iter().any(|t| t == "beast")
+            && !matches!(f.id.as_str(), "ooze" | "dragonkin" | "elemental_fire")
+        {
+            continue;
+        }
+        let mut ctx = DropContext::new(2, Rank::Standard, &f.id);
+        ctx.gear_chance = 1.0;
+        ctx.dungeon = true;
+        let drop = r.roll_drop(&ctx, 17).unwrap();
+        assert!(drop.bags.is_empty(), "{}", f.id);
+        let wild = f.tags.iter().any(|t| t == "wild");
+        assert_eq!(drop.items.len(), usize::from(!wild), "{}", f.id);
+        for item in drop.items {
+            let slot = r.base(&item.base).unwrap().slot;
+            assert!(matches!(slot, Slot::Ring | Slot::Trinket), "{}", f.id);
+        }
+    }
+    let mut ctx = r.drop_context("terrace_robber", 1, false).unwrap();
+    assert_eq!(ctx.gear_chance, 0.35);
+    ctx.gear_chance = 1.0;
+    let drop = r.roll_drop(&ctx, 17).unwrap();
+    assert!(drop.coin > 0 && drop.bags.len() == 1);
+    assert!(drop.items.iter().any(|i| i.armor > 0.0));
+    ctx.share = DropShare::SeededOnly;
+    let personal = r.roll_drop(&ctx, 17).unwrap();
+    assert!(personal.items.is_empty() && personal.bags.is_empty());
+}
+
+#[test]
+fn equipment_rolls_stay_private_to_the_kill_roller() {
+    let src = include_str!("loot.rs");
+    for name in ["roll_item", "roll_bag", "roll_armour", "equipment_roll"] {
+        let declaration = format!("fn {name}(");
+        assert!(src
+            .lines()
+            .any(|line| line.trim_start().starts_with(&declaration)));
+    }
 }
