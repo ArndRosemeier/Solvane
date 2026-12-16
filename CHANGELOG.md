@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.535 (2026-12-16)
+
+- Engine 0.373: butterflies, birds and moths no longer make the renderer sort and upload every batch of instanced things again in every frame (about 2 ms of each frame in a fight on the last measurement; the gain itself is not measured yet). `hitch.log` and the CPU trace now name every table the renderer makes anew (`rebuilds`).
+
 ## 0.534 (2026-12-16)
 
 - Moon-Tide Harbor opens on the west coast of the Emerald Reach. Walk west from Sylvaris market to the quay and piers. The harbour appears on the map and in the GM gate under Land and landmarks.
