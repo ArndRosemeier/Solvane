@@ -1,0 +1,14 @@
+{
+  "id": "penny_steam_vent",
+  "name": "Penny steam",
+  "spread_m": 5,
+  "mobs": [
+    {
+      "creature": "penny_steam",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "id": "slag_nest",
+  "name": "Slag-wing brood",
+  "spread_m": 5,
+  "mobs": [
+    {
+      "creature": "slag_wing",
+      "count": [
+        2,
+        2
+      ]
+    }
+  ]
+}

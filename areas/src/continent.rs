@@ -2851,7 +2851,9 @@ fn height_on(r: &RoadLine, p: P2) -> f32 {
     best.1
 }
 
-/// Where roads meet or run together, a raise of one (for a bridge) is
+/// Roads grade independently. A shared vertex joins their elevations even
+/// on dry land: pin it to the higher grade, then propagate the ramps just
+/// like a bridge approach. Where roads meet or run together, a raise is
 /// carried into the other, ramped at its own grade: where a raised road
 /// touches another, that one rises to meet it. Only raises, so it settles.
 fn carry_raises(roads: &mut [RoadLine], graded: &[Vec<f32>], bounds: [f32; 4]) {
@@ -2866,7 +2868,7 @@ fn carry_raises(roads: &mut [RoadLine], graded: &[Vec<f32>], bounds: [f32; 4]) {
             let g = max_grade(&roads[i].class) * 0.98;
             for k in 0..roads[i].line.len() {
                 let p = roads[i].line[k];
-                // The highest road touching this point that a bridge raised.
+                // A shared node, or the raised approach of a neighbouring road.
                 let mut target = f32::MIN;
                 for &(j, s) in idx.at(p[0], p[1]) {
                     let j = j as usize;
@@ -2882,7 +2884,7 @@ fn carry_raises(roads: &mut [RoadLine], graded: &[Vec<f32>], bounds: [f32; 4]) {
                     let rj = &roads[j].profile;
                     let gj = &graded[j];
                     let lift = (rj[s] - gj[s]) + ((rj[s + 1] - gj[s + 1]) - (rj[s] - gj[s])) * t;
-                    if lift > 0.01 {
+                    if p == a || p == b || lift > 0.01 {
                         target = target.max(rj[s] + (rj[s + 1] - rj[s]) * t);
                     }
                 }

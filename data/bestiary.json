@@ -178,7 +178,7 @@
       "continent": "ashen_archipelago",
       "levels": [
         1,
-        10
+        15
       ]
     },
     {
@@ -3032,6 +3032,10 @@
       ],
       "note": "An air elemental of the Dust-Devil Pan and the dry washes: a 3.5 m column of red sand and stones that drifts by day (pockets spec 6)."
     },
+    {"id": "penny_steam", "name": "Penny steam", "family": "elemental_frost", "levels": [8, 10], "rank": "standard", "where": ["cinderwick_the_brass_quays"]},
+    {"id": "shift_clinker", "name": "Shift clinker", "family": "elemental_fire", "levels": [10, 12], "rank": "standard", "where": ["cinderwick_the_brass_quays"]},
+    {"id": "slag_wing", "name": "Slag-wing", "family": "dragonkin", "levels": [12, 15], "rank": "standard", "where": ["cinderwick_the_brass_quays"]},
+    {"id": "slag_crust", "name": "Slag crust", "family": "construct", "levels": [11, 14], "rank": "standard", "where": ["cinderwick_the_brass_quays"]},
     {"id": "oreheart", "name": "Oreheart elemental", "family": "construct", "levels": [3, 7], "rank": "standard", "where": ["valenport_the_harbor_wards", "brambleford_vale"]},
     {"id": "kiln_spark", "name": "Escaped kiln spark", "family": "elemental_fire", "levels": [3, 7], "rank": "standard", "where": ["valenport_the_harbor_wards", "brambleford_vale"]},
     {"id": "meltwater_shade", "name": "Meltwater shade", "family": "elemental_frost", "levels": [3, 7], "rank": "standard", "where": ["grom_vash_the_red_crags", "valenport_the_harbor_wards"]},

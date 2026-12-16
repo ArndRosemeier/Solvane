@@ -1,0 +1,14 @@
+{
+  "id": "slag_crust_vent",
+  "name": "Slag crust",
+  "spread_m": 5,
+  "mobs": [
+    {
+      "creature": "slag_crust",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}

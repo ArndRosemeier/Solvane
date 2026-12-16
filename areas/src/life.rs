@@ -216,6 +216,9 @@ pub struct Anchor {
 pub struct AtPlace {
     pub place: String,
     pub recipe: String,
+    /// East and south of the pin, to leave visitor paths and structures clear.
+    #[serde(default)]
+    pub offset_m: P2,
 }
 
 /// How a kind of camp is made: `data/areas/camps/<id>.json`.
@@ -1050,7 +1053,8 @@ pub fn plan_camps(
                 .find(|p| p.id == ap.place)
                 .expect("checked at load");
             let recipe = &life.recipes[&ap.recipe];
-            let lvl = band_level(field.regions_at(continent, place.at), region);
+            let at = [place.at[0] + ap.offset_m[0], place.at[1] + ap.offset_m[1]];
+            let lvl = band_level(field.regions_at(continent, at), region);
             let s = hash3(seed, ri as i64 * 7919, n as i64 + 100_000);
             let camp = make(
                 continent,
@@ -1058,7 +1062,7 @@ pub fn plan_camps(
                 region,
                 ri,
                 n,
-                place.at,
+                at,
                 lvl,
                 s,
                 levels,

@@ -1,5 +1,5 @@
 {
-  "note": "Cinderwick, Outer Isle. Crabs and scavengers around the market roads give way to cliff roosts, sunning drakes and drowned sailors after dark.",
+  "note": "From the contraband runners on the west coast up to the hot springs, the abandoned pump works and the drake nurseries. Lone stragglers away from their groups allow a solo approach.",
   "pockets": {
     "outcrop": 8,
     "tor": 4,
@@ -38,6 +38,180 @@
     {
       "recipe": "cliff_bandit_lurkers",
       "per_km2": 4.0
+    }
+  ],
+  "levels": {
+    "anchors": [
+      {
+        "at": [
+          -2170,
+          3380
+        ],
+        "level": 7,
+        "radius_m": 190
+      },
+      {
+        "at": [
+          -1800,
+          3110
+        ],
+        "level": 9,
+        "radius_m": 230
+      },
+      {
+        "at": [
+          -1570,
+          3090
+        ],
+        "level": 10,
+        "radius_m": 170
+      },
+      {
+        "at": [
+          -1370,
+          3070
+        ],
+        "level": 11,
+        "radius_m": 230
+      },
+      {
+        "at": [
+          -1160,
+          3170
+        ],
+        "level": 12,
+        "radius_m": 180
+      },
+      {
+        "at": [
+          -1000,
+          3210
+        ],
+        "level": 14,
+        "radius_m": 190
+      },
+      {
+        "at": [
+          -1044,
+          3155
+        ],
+        "level": 15,
+        "radius_m": 100
+      }
+    ]
+  },
+  "at_places": [
+    {
+      "place": "contraband_cove",
+      "recipe": "cliff_bandit_lurkers",
+      "offset_m": [
+        35,
+        -20
+      ]
+    },
+    {
+      "place": "penny_springs",
+      "recipe": "penny_steam_vent",
+      "offset_m": [
+        -42,
+        -10
+      ]
+    },
+    {
+      "place": "penny_springs",
+      "recipe": "penny_steam_vent",
+      "offset_m": [
+        22,
+        43
+      ]
+    },
+    {
+      "place": "penny_springs",
+      "recipe": "penny_steam_vent",
+      "offset_m": [
+        75,
+        -12
+      ]
+    },
+    {
+      "place": "last_shift",
+      "recipe": "shift_clinker_vent",
+      "offset_m": [
+        -63,
+        -3
+      ]
+    },
+    {
+      "place": "last_shift",
+      "recipe": "shift_pair",
+      "offset_m": [
+        -100,
+        56
+      ]
+    },
+    {
+      "place": "last_shift",
+      "recipe": "shift_clinker_vent",
+      "offset_m": [
+        47,
+        10
+      ]
+    },
+    {
+      "place": "last_shift",
+      "recipe": "slag_crust_vent",
+      "offset_m": [
+        120,
+        12
+      ]
+    },
+    {
+      "place": "slag_tooth_roost",
+      "recipe": "slag_crust_vent",
+      "offset_m": [
+        -154,
+        -8
+      ]
+    },
+    {
+      "place": "slag_tooth_roost",
+      "recipe": "slag_wing_vent",
+      "offset_m": [
+        -91,
+        -13
+      ]
+    },
+    {
+      "place": "slag_tooth_roost",
+      "recipe": "slag_nest",
+      "offset_m": [
+        -51,
+        -55
+      ]
+    },
+    {
+      "place": "slag_tooth_roost",
+      "recipe": "slag_wing_vent",
+      "offset_m": [
+        -18,
+        -20
+      ]
+    },
+    {
+      "place": "slag_tooth_roost",
+      "recipe": "slag_wing_vent",
+      "offset_m": [
+        -62,
+        36
+      ]
+    },
+    {
+      "place": "slag_tooth_roost",
+      "recipe": "slag_crust_vent",
+      "offset_m": [
+        17,
+        68
+      ]
     }
   ]
 }
