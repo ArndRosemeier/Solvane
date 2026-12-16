@@ -1,4 +1,44 @@
 {
+  "dynamo": {
+    "eye_brighter_stops": 0.8,
+    "lights": {
+      "torch": {"color": [255, 187, 104], "strength": 1.72, "reach_m": 9.5},
+      "brazier": {"color": [89, 205, 231], "strength": 2.45, "reach_m": 10.1},
+      "fire": {"color": [253, 161, 83], "strength": 2.7, "reach_m": 9.5}
+    },
+    "dressing": {
+      "torch": "crypt_lantern",
+      "brazier": "brazier",
+      "frame": null,
+      "seen_m": 155,
+      "props": {
+        "crypt_lantern": {"scale": 1.75, "glow_m": 0.67},
+        "brazier": {"file": "gnoll/brazier.glb", "solid": [0.4, 0.6, 0.4]},
+        "floor_grate": {"file": "dungeon/prop_dungeon_floor_grate.glb", "scale": 1.15},
+        "wheelbarrow": {"file": "pockets/prop_wheelbarrow.glb"},
+        "concord_column_base": {"solid": [0.45, 1.35, 0.45]},
+        "barrel": {"scale": 1.14, "solid": [0.31, 0.45, 0.31]},
+        "crate_prop": {"scale": 1.22, "solid": [0.3, 0.27, 0.28]}
+      },
+      "places": [
+        {"prop": "concord_column_base", "at": [-3.6, 1.75], "scale": 1.45},
+        {"prop": "concord_column_base", "at": [3.6, 1.75], "scale": 1.45},
+        {"prop": "brazier", "at": [-3.2, 0]},
+        {"prop": "wheelbarrow", "at": [3.45, -1.32], "yaw_deg": -27},
+        {"prop": "barrel", "at": [-3.45, -1.62], "yaw_deg": -32}
+      ]
+    },
+    "clusters": [
+      [{"prop": "floor_grate", "at": [-0.5, 0.0]}, {"prop": "barrel", "at": [0.88, 0.4]}],
+      [{"prop": "wheelbarrow", "at": [0.35, 0.15], "yaw_deg": 37}, {"prop": "crate_prop", "at": [-0.84, -0.32], "yaw_deg": -18}],
+      [{"prop": "concord_column_base", "at": [-0.75, 0.15]}, {"prop": "crate_prop", "at": [0.58, -0.1], "yaw_deg": 16}]
+    ],
+    "heart": [
+      {"prop": "floor_grate", "at": [0, -0.1]},
+      {"prop": "concord_column_base", "at": [-1.6, 0.28], "scale": 1.25},
+      {"prop": "barrel", "at": [1.32, 0.06]}
+    ]
+  },
   "ship_burial": {
     "eye_brighter_stops": 0.75,
     "lights": {

@@ -47,6 +47,18 @@
       "seed": 61302,
       "at": [540.43, 969.59],
       "yaw_deg": 197.47
+    },
+    {
+      "id": "drowned_dynamo",
+      "name": "The Drowned Dynamo",
+      "region": "cinderwick_the_brass_quays",
+      "town": "cinderwick",
+      "theme": "dynamo",
+      "archetype": "dynamo",
+      "levels": [10, 15],
+      "seed": 1015,
+      "at": [-1370, 3005],
+      "yaw_deg": 180
     }
   ]
 }

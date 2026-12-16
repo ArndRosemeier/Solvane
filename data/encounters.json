@@ -35,6 +35,13 @@
     }
   },
   "delves": {
+    "dynamo": {
+      "sentries": [["cavern_rat", "lumen_slime"]],
+      "packs": [["dust_devil"]],
+      "key_guards": [["cistern_ooze"], ["vat_slime"]],
+      "climax": "old_overtime",
+      "climax_adds": []
+    },
     "ship_burial": {
       "sentries": [["ivory_skeleton", "ivory_skeleton"]],
       "packs": [["ivory_skeleton", "ivory_skeleton"]],

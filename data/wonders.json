@@ -127,6 +127,18 @@
         { "part": "sound", "emitter": "wonder_vent", "height_m": 1.2 }
       ]
     },
+    "brine_furnace": {
+      "name": "Brine furnace",
+      "about": "Brine runs through the copper seams in the pump room. The long streaks of blue light left by every flood climb halfway up the stair.",
+      "xp": 235,
+      "found_m": 14,
+      "parts": [
+        { "part": "daylight_shaft", "color": [255, 224, 169], "angle_deg": 26.0, "tilt_deg": 12.0, "intensity": 8.5, "crack_radius_m": 1.25, "haze_density": 0.035, "at": [0.12, -0.02] },
+        { "part": "veins", "colors": [[44, 178, 215], [116, 244, 241]], "count": 5, "length_m": 8.4, "width_m": 0.14, "glow": 0.58, "height_m": 1.55 },
+        { "part": "motes", "color": [247, 215, 149], "rate": 4.5, "spread": [0.48, 0.35, 0.4], "height_m": 2.8, "velocity": [0.04, -0.09, 0.0], "size_m": 0.019 },
+        { "part": "sound", "emitter": "wonder_seam", "height_m": 1.2 }
+      ]
+    },
     "sluice_vault": {
       "name": "Sluice-glass vault",
       "about": "A high spillway split lets a single bright shaft of riverland daylight drop into a turquoise settling basin where pale glow-jellies drift slowly above the submerged masonry, humming softly with the current in the rock.",
@@ -297,6 +309,14 @@
       "chamber": "room_1",
       "seed": 191,
       "about": "A cleft in the floor of Emberweb Rift draws breath every ten seconds, sending shimmering columns of heat and bright streaks of rising cinders up past low glowing magma seams while the draught sighs like a distant forge."
+    },
+    {
+      "id": "dynamo_high_water",
+      "name": "The High-Water Mark",
+      "kind": "brine_furnace",
+      "dungeon": "drowned_dynamo",
+      "chamber": "room_2",
+      "seed": 241
     },
     {
       "id": "amber_weir_sluice_glass_vault",
