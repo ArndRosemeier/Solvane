@@ -675,3 +675,17 @@ fn a_snare_is_renewed_before_it_drops() {
     f.t += 7.5;
     assert!(f.check(p, Some(m), &soon), "under three seconds left");
 }
+
+/// A vanish aims at its user, yet every foe forgets them (the wipe once
+/// needed the target to be a foe, so Feign Death and Phase Veil did nothing).
+#[test]
+fn a_self_aimed_vanish_drops_the_user_off_every_threat_list() {
+    let (mut f, p, m) = setup(24);
+    f.set_auto_attack(p, true);
+    f.aggro(m, p);
+    assert!(f.unit(m).threat_on(p) > 0.);
+    f.use_ability(p, "phase_veil", None).unwrap();
+    assert_eq!(f.unit(m).threat_on(p), 0.);
+    assert_ne!(f.unit(m).target(), Some(p));
+    assert!(!f.unit(p).auto_attacking(), "no swing straight back in");
+}
