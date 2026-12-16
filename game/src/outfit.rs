@@ -1115,7 +1115,11 @@ mod tests {
                 );
             }
         }
-        assert_eq!(r.total(), 0, "human-f in the base outfit, idle: {r}");
+        // Inner cloth that would leave a hole if cut stays drawn (Engine
+        // 0.363): standing, briefs sit a few millimetres inside the hose at
+        // the crotch and the hose inside the boot tops, never seen. Anything
+        // deeper is a real poke.
+        assert!(r.deepest <= 0.003, "human-f in the base outfit, idle: {r}");
         assert_eq!(
             tears.total(),
             0,
