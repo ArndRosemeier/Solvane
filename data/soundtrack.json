@@ -50,6 +50,141 @@
     "note": "Where the player is decides the lists of pieces. `lands`: by map region (data/world/veridia/map.json), the lists for each phase of the day in the open (the world clock's phases, data/world.json `clock.phases`), `under` a roof outside a town (caves, barrows, dungeons), and in a fight (`combat`, `under_combat`). `towns`: by the culture of a settlement of the map, within its footprint plus `town_edge_m`, by day (dawn to dusk) and by night; a culture that is not listed (camp, ruin) keeps the land's music. `menu`: the front end. `travel`: the way into the world (the loading tunnel), see `travel`.",
     "town_edge_m": 25,
     "lands": {
+      "kraghold_the_south_rim_fjord": {
+        "dawn": ["sundered", "dawn"],
+        "day": ["sundered", "pineward"],
+        "dusk": ["dusk", "pineward"],
+        "night": ["night", "sundered"],
+        "under": ["cave", "crypt"],
+        "combat": ["combat"],
+        "under_combat": ["combat_dark", "combat"]
+      },
+      "the_steam_vent_valleys": {
+        "dawn": ["pineward", "dawn"],
+        "day": ["pineward", "steppe"],
+        "dusk": ["dusk", "steppe"],
+        "night": ["night", "night_dry"],
+        "under": ["cave", "crypt"],
+        "combat": ["combat"],
+        "under_combat": ["combat_dark", "combat"]
+      },
+      "the_glacial_spine_rune_road": {
+        "dawn": ["crags", "dawn"],
+        "day": ["crags", "sundered"],
+        "dusk": ["dusk", "sundered"],
+        "night": ["night_dry", "night_dark"],
+        "under": ["vault", "cave"],
+        "combat": ["combat_dark", "combat"],
+        "under_combat": ["combat_dark", "combat"]
+      },
+      "the_sundered_fjord": {
+        "dawn": ["sundered", "dawn"],
+        "day": ["sundered", "crags"],
+        "dusk": ["dusk", "crags"],
+        "night": ["night_dark", "sundered"],
+        "under": ["vault", "cave"],
+        "combat": ["combat_dark", "combat"],
+        "under_combat": ["combat_dark", "combat"]
+      },
+      "the_aurora_peaks_crown_rim": {
+        "dawn": ["sundered", "dawn"],
+        "day": ["sundered", "steppe"],
+        "dusk": ["dusk", "steppe"],
+        "night": ["night_dark", "night_dry"],
+        "under": ["vault", "cave"],
+        "combat": ["combat_dark", "combat"],
+        "under_combat": ["combat_dark", "combat"]
+      },
+      "sylvaris_the_alabaster_spires": {
+        "dawn": ["suncoast", "dawn"],
+        "day": ["suncoast", "pineward"],
+        "dusk": ["dusk", "pineward"],
+        "night": ["night"],
+        "under": ["cave", "crypt"],
+        "combat": ["combat"],
+        "under_combat": ["combat_dark", "combat"]
+      },
+      "vael_root_the_golden_canopy": {
+        "dawn": ["vale", "dawn"],
+        "day": ["vale", "pineward"],
+        "dusk": ["dusk", "pineward"],
+        "night": ["night"],
+        "under": ["cave", "crypt"],
+        "combat": ["combat"],
+        "under_combat": ["combat_dark", "combat"]
+      },
+      "the_whispering_deepwood": {
+        "dawn": ["pineward", "dawn"],
+        "day": ["pineward", "fen"],
+        "dusk": ["dusk", "fen"],
+        "night": ["night", "fen"],
+        "under": ["cave", "crypt"],
+        "combat": ["combat"],
+        "under_combat": ["combat_dark", "combat"]
+      },
+      "khaz_durn_the_ironspine_gate": {
+        "dawn": ["crags", "dawn"],
+        "day": ["crags", "riverlands"],
+        "dusk": ["dusk", "riverlands"],
+        "night": ["night", "night_dry"],
+        "under": ["vault", "cave"],
+        "combat": ["combat"],
+        "under_combat": ["combat_dark", "combat"]
+      },
+      "the_ironspine_highlands": {
+        "dawn": ["crags", "dawn"],
+        "day": ["crags", "pineward"],
+        "dusk": ["dusk", "pineward"],
+        "night": ["night_dry", "night"],
+        "under": ["vault", "cave"],
+        "combat": ["combat"],
+        "under_combat": ["combat_dark", "combat"]
+      },
+      "the_chasm_of_falling_roots": {
+        "dawn": ["fen", "dawn"],
+        "day": ["fen", "sundered"],
+        "dusk": ["dusk", "sundered"],
+        "night": ["night_dark", "fen"],
+        "under": ["cave", "crypt"],
+        "combat": ["combat_dark", "combat"],
+        "under_combat": ["combat_dark", "combat"]
+      },
+      "the_verdant_rim_jungles": {
+        "dawn": ["pineward", "dawn"],
+        "day": ["pineward", "suncoast"],
+        "dusk": ["dusk", "suncoast"],
+        "night": ["night"],
+        "under": ["cave", "crypt"],
+        "combat": ["combat"],
+        "under_combat": ["combat_dark", "combat"]
+      },
+      "the_soot_glass_caldera": {
+        "dawn": ["ashen", "dawn"],
+        "day": ["ashen", "crags"],
+        "dusk": ["dusk", "crags"],
+        "night": ["night_dark", "ashen"],
+        "under": ["vault", "cave"],
+        "combat": ["combat_dark", "combat"],
+        "under_combat": ["combat_dark", "combat"]
+      },
+      "the_emerald_reef_sea_cliffs": {
+        "dawn": ["suncoast", "dawn"],
+        "day": ["suncoast", "sundered"],
+        "dusk": ["dusk", "sundered"],
+        "night": ["night", "sundered"],
+        "under": ["cave", "crypt"],
+        "combat": ["combat_dark", "combat"],
+        "under_combat": ["combat_dark", "combat"]
+      },
+      "the_veil_scarred_basin": {
+        "dawn": ["ashen", "dawn"],
+        "day": ["ashen", "sundered"],
+        "dusk": ["dusk", "sundered"],
+        "night": ["night_dark", "sundered"],
+        "under": ["crypt", "cave"],
+        "combat": ["combat_dark", "combat"],
+        "under_combat": ["combat_dark", "combat"]
+      },
       "solkara_the_ember_terraces": {
         "dawn": ["dawn", "suncoast", "vale"],
         "day": ["vale", "suncoast"],
