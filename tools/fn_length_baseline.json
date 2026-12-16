@@ -27,7 +27,6 @@
   "game/src/cheat_ui.rs::CheatUi::library": 169,
   "game/src/class_overview.rs::ClassOverview::draw": 261,
   "game/src/class_overview.rs::overview": 222,
-  "game/src/combat_hud.rs::CombatHud::draw": 715,
   "game/src/dungeon.rs::DressingBatch::prepare": 226,
   "game/src/dungeon/delves.rs::DelveSetPlan::prepare": 176,
   "game/src/dungeon/delves.rs::tests::weir_sluice_cistern_real_collision_sight_and_reach_geometry_proof": 212,
