@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.504 (2026-12-16)
+
+- A mob's rank now shows on its name (Arnd's design). The name's colour is still its level; the letters carry the rank: Minions slanted and a bit smaller, Standards plain, Veterans bold with a silver edge, Bosses bold with a gold edge, Sovereigns bold with a glowing gold edge, each tier a little bigger. Nameplates over mobs and the target frame look the same, and the target's subtitle names the rank ("level 12 · Veteran gnoll"). Sizes, colours and widths are in `data/ui.json` `rank_names`. The world map's danger shading counts a Veteran as 3 levels up (was 1), a Boss 4 (was 3) and a Minion 2 down, closer to what their health and damage are worth. Engine 0.356 (`NameLook`).
+
 ## 0.503 (2026-12-16)
 
 - Nothing changes in play. The game's start, `prepare_play` (1,627 lines after the frame loop moved out in 0.500), is now 228 lines that call 15 named loaders in the old order: `prepare_land`, `prepare_places`, `prepare_life`, `demo_flags`, `demo_flags_late`, `prepare_world_books`, `gate_and_start`, `shot_starts`, `place_start`, `prepare_character`, `prepare_player_ui`, `prepare_map_and_bot`, `start_coop`, `prepare_party_and_hud` and `start_run_state`, each returning its values in a struct of the same name. 141 functions over 150 lines are left (prepare_play among them, at 228, mostly the list of the play loop's fields).
