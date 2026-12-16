@@ -2162,7 +2162,8 @@ fn build_gallery_vault(
 
     let mut warren = carved_warren(spec, attempt_seed, &world, pieces, pools, "Cyclic multi-storey delve")?;
     // The operator's cut-out is visible through the grille, opposite the entry.
-    // The lower junction vents across the direct route. Both flanks stay dry.
+    // The optional paybox branch vents before the swim. Leave dry standing
+    // room at its swim-out point and a safe retreat towards the fork.
     let mut hazards = Vec::new();
     if dynamo {
         mount_key_lever(&warren, &mut fixtures, c3, [side * c, -side * s])?;
@@ -2170,15 +2171,15 @@ fn build_gallery_vault(
             id: format!("{}/manifold", spec.id),
             site: spec.id.clone(),
             kind: HazardKind::ThermalFissure,
-            room: r4,
-            center: c4,
-            radius_m: 2.1,
+            room: r5,
+            center: world(side * 30.0, LOWER_DROP_M, 113.0),
+            radius_m: 1.65,
             height_m: 3.2,
             period_s: 12.0,
             warn_frac: 0.25,
             active_frac: 0.25,
             damage_per_tick: 10.0,
-            escape_at: [c4[0] - side * c * 3.5, y_lower, c4[2] + side * s * 3.5],
+            escape_at: world(side * 30.0, LOWER_DROP_M, 109.5),
         });
     }
     mount_return_levers(&warren, &mut fixtures, world(ret_u, UPPER_DROP_M, 77.4), [-side * c, side * s])?;
@@ -2335,6 +2336,8 @@ mod tests {
         assert!(matches!(switch.kind, FixtureKind::KeySource { lever: Some(_), .. }));
         assert_eq!(works.sumps.len(), 1);
         assert_eq!(works.hazards.len(), 1);
+        assert_eq!(works.hazards[0].room, works.sumps[0].room);
+        assert!(!works.hazards[0].contains(works.sumps[0].escape_at));
         assert!(!works.hazards[0].contains(works.hazards[0].escape_at));
         assert!(works.graph.patterns.contains(&Pattern::BarredReturn));
 
