@@ -44,6 +44,8 @@ pub(crate) struct Art {
     meshes: Vec<(PreparedMesh, Place, Motion)>,
     leaves: Option<(Vec<(PreparedMesh, f32)>, Place)>,
     solids: Vec<(Place, Vec3)>,
+    // Mutate only via outpost. Each remote cluster gets its own walk raster.
+    outposts: Vec<Vec<(Place, Vec3)>>,
     pub(crate) lamps: Vec<Vec3>,
     pub(crate) steam: Vec<Vec3>,
     pub(super) lanterns: Vec<Vec3>,
@@ -94,13 +96,50 @@ impl Art {
         self.meshes.push((mesh.prepare(), place, motion));
     }
 
-    pub(super) fn cover(&self) -> impl Iterator<Item = SolidBox> + '_ {
-        self.solids.iter().map(|(p, h)| SolidBox {
+    fn outpost(&mut self, draw: impl FnOnce(&mut Self) -> EngineResult<()>) -> EngineResult<()> {
+        let start = self.solids.len();
+        draw(self)?;
+        if self.solids.len() > start {
+            self.outposts.push(self.solids.split_off(start));
+        }
+        Ok(())
+    }
+
+    fn boxes(solids: &[(Place, Vec3)]) -> impl Iterator<Item = SolidBox> + '_ {
+        solids.iter().map(|(p, h)| SolidBox {
             center: p.position.to_array().map(f64::from),
             half: h.to_array().map(f64::from),
             yaw_deg: p.yaw_degrees.into(),
             pitch_deg: -f64::from(p.pitch_degrees),
         })
+    }
+
+    #[cfg(test)]
+    fn cover(&self) -> impl Iterator<Item = SolidBox> + '_ {
+        Self::boxes(&self.solids).chain(self.outposts.iter().flat_map(|post| Self::boxes(post)))
+    }
+
+    /// Keep a single sparse sight index. A rectangular town walk grid that
+    /// spans every isolated outpost would mask the field map between them.
+    pub(super) fn prepare_cover(
+        &self,
+        mut solids: Vec<SolidBox>,
+        floor: impl Fn(f32, f32) -> f32,
+    ) -> super::PreparedCover {
+        use crate::nav::WalkMap;
+        use std::sync::Arc;
+        solids.extend(Self::boxes(&self.solids));
+        let mut walk = Vec::with_capacity(self.outposts.len() + 1);
+        walk.push(Arc::new(WalkMap::town(&solids, &floor)));
+        for post in &self.outposts {
+            let start = solids.len();
+            solids.extend(Self::boxes(post));
+            walk.push(Arc::new(WalkMap::town(&solids[start..], &floor)));
+        }
+        super::PreparedCover {
+            sight: crate::space::TownCover::new(solids),
+            walk,
+        }
     }
 
     pub(super) fn spawn_some(
@@ -109,6 +148,9 @@ impl Art {
         here: &mut Here,
         limit: usize,
     ) -> EngineResult<bool> {
+        if self.solids.is_empty() {
+            self.solids = self.outposts.pop().unwrap_or_default();
+        }
         if !self.solids.is_empty() {
             for _ in 0..limit.max(1) {
                 let Some((p, h)) = self.solids.pop() else {
@@ -128,7 +170,12 @@ impl Art {
             let id = world.place_prepared(mesh, place)?;
             here.spawned.panes.push(id);
             if !matches!(motion, Motion::Still) {
-                here.wheels.push(Wheel { id, place, motion, phase: 0. });
+                here.wheels.push(Wheel {
+                    id,
+                    place,
+                    motion,
+                    phase: 0.,
+                });
             }
         }
         Ok(self.meshes.is_empty())
@@ -177,6 +224,30 @@ impl Wheel {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn distant_outposts_leave_the_intervening_land_grid_in_charge() {
+        let mut art = Art::default();
+        for x in [-750., 740.] {
+            art.outpost(|post| {
+                post.solid(Place::new(x, 1., 0.), Vec3::ONE);
+                Ok(())
+            })
+            .unwrap();
+        }
+        art.solid(Place::new(0., 1., 0.), Vec3::ONE);
+        let cover = art.prepare_cover(vec![], |_, _| 0.);
+        for x in [-750., 0., 740.] {
+            assert!(cover
+                .walk
+                .iter()
+                .any(|map| map.inside(x, 0.) && map.blocked(x, 0.)));
+            assert!(cover
+                .sight
+                .blocks(Vec3::new(x, 0., 0.), Vec3::new(x, 3., 0.)));
+        }
+        assert!(cover.walk.iter().all(|map| !map.inside(300., 0.)));
+    }
+
     #[test]
     fn landmark_solids_feed_both_sight_and_movement() {
         let mut art = Art::default();

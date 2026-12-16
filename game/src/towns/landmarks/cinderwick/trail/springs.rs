@@ -98,11 +98,15 @@ fn pool(rock: &mut Mesh, water: &mut Mesh, top: Vec3, r: f32, floor: f32) -> Eng
     const N: usize = 80;
     let axis = |a: f32| v(a.cos(), 0., a.sin());
     let step = TAU / N as f32;
-    let rim = |a: f32| {
+    let radius = |a: f32| {
         let wave = (a * 7.).sin() * 0.022 + (a * 3.).cos() * 0.037;
         let flutes = (a * 23.).sin() * 0.018;
+        (r * (1. + wave + flutes), flutes)
+    };
+    let rim = |a: f32| {
         let n = axis(a);
-        let p = top + n * r * (1. + wave + flutes);
+        let (reach, flutes) = radius(a);
+        let p = top + n * reach;
         let lip = 0.10 + 0.062 * (a * 9.).cos();
         [
             v(p.x, floor, p.z),
@@ -143,7 +147,9 @@ fn pool(rock: &mut Mesh, water: &mut Mesh, top: Vec3, r: f32, floor: f32) -> Eng
         for j in 0..9 {
             let point = |theta: f32, k: usize| {
                 let t = k as f32 / 9.;
-                let d = 0.22 + (r - 0.31) * t + 0.03 * (theta * 6. + t * 20.).sin();
+                // Terminate in the same scalloped wall, between its
+                // inside bevel and outside edge, even in the deepest flute.
+                let d = 0.22 + (radius(theta).0 - 0.45) * t + 0.03 * (theta * 6. + t * 20.).sin();
                 top + axis(theta) * d - Vec3::Y * (0.014 * (theta * 5. + t * 36.).sin().abs())
             };
             let row = [

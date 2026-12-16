@@ -118,17 +118,19 @@ pub(super) fn build(land: &Continent, art: &mut Art) -> EngineResult<()> {
             _ => continue,
         };
         let [x, z] = pin.at;
-        let mut site = Site {
-            art,
-            at: Place::new(x, land.height(x, z), z),
-            land,
-            stone: Mesh::new(),
-            metal: Mesh::new(),
-            oak: Mesh::new(),
-            glow: Mesh::new(),
-        };
-        draw(&mut site)?;
-        site.publish()?;
+        art.outpost(|art| {
+            let mut site = Site {
+                art,
+                at: Place::new(x, land.height(x, z), z),
+                land,
+                stone: Mesh::new(),
+                metal: Mesh::new(),
+                oak: Mesh::new(),
+                glow: Mesh::new(),
+            };
+            draw(&mut site)?;
+            site.publish()
+        })?;
     }
     Ok(())
 }
