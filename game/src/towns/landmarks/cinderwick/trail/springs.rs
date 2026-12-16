@@ -6,6 +6,7 @@ pub(super) fn build(s: &mut Site<'_>) -> EngineResult<()> {
     let mut water = Mesh::new();
     let mut rock = Mesh::new();
     let mut spray = Vec::new();
+    let mut still = Vec::new();
     // Two springs feed one low pool. Leave a dry spur at the marker.
     let mut levels: Vec<Vec3> = Vec::new();
     for (x, z, r, step, feeds) in [
@@ -28,16 +29,8 @@ pub(super) fn build(s: &mut Site<'_>) -> EngineResult<()> {
         let level = down.map_or(high + 0.38, |q| (q.y + step).max(high + 0.46));
         let top = v(x, level, z);
         levels.push(top);
-        pool(
-            &mut rock,
-            &mut water,
-            &mut spray,
-            s.at.position,
-            top,
-            r,
-            low - 0.64,
-            down,
-        )?;
+        let floor = low - 0.64;
+        pool(&mut rock, &mut water, &mut spray, &mut still, s.at.position, top, r, floor, down)?;
         for i in 0..4 {
             s.art.solid(
                 s.place(v(x, (level + low - 0.64) * 0.5, z))
@@ -49,7 +42,7 @@ pub(super) fn build(s: &mut Site<'_>) -> EngineResult<()> {
             s.art.steam.push(s.at.position + top + Vec3::Y * 0.04);
         }
     }
-    s.art.spring(water, s.at, spray);
+    s.art.spring(water, s.at, spray, still);
     texture_layer(NaturalLayer::Limestone).apply_scaled(&mut rock, 1.15)?;
     rock.set_growth(Growth {
         moss: 0.115,
@@ -155,10 +148,15 @@ pub(super) fn build(s: &mut Site<'_>) -> EngineResult<()> {
     Ok(())
 }
 
+/// One travertine terrace: the rock bowl into `rock`, its outlet's falling
+/// veil into `water` (the spring material), and the pool itself as Engine
+/// still water in world space into `still`, held by the bowl's own floor.
+#[allow(clippy::too_many_arguments)]
 pub(in crate::towns::landmarks) fn pool(
     rock: &mut Mesh,
     water: &mut Mesh,
     spray: &mut Vec<ParticleEmitter>,
+    still: &mut Vec<StillWater>,
     origin: Vec3,
     top: Vec3,
     r: f32,
@@ -206,11 +204,8 @@ pub(in crate::towns::landmarks) fn pool(
     let cream = rgb(255, 244, 211);
     let ochre = rgb(190, 119, 51);
     // A real submerged floor shows through at the edge of the sheet.
-    let bed = rock.add_point(top - Vec3::Y * 0.48)?;
+    let bed = rock.add_point(top - Vec3::Y * BED)?;
     rock.set_point_color(bed, rgb(44, 94, 88))?;
-    let centre = wet(water, top, 0.67)?;
-    const RINGS: usize = 9;
-    let mut spokes = Vec::with_capacity(N);
     for i in 0..N {
         let a = i as f32 * step;
         let (p, q) = (rim(a), rim(a + step));
@@ -258,27 +253,8 @@ pub(in crate::towns::landmarks) fn pool(
         let left = bottom(p[8])?;
         let right = bottom(q[8])?;
         rock.add_triangle(bed, right, left)?;
-
-        // Engine shades the continuous depth field. No flat rings of colour.
-        let mut spoke = Vec::with_capacity(RINGS);
-        let edge = (radius(a).0 - 0.195).max(0.1);
-        for j in 1..=RINGS {
-            let t = j as f32 / RINGS as f32;
-            let depth = 0.018
-                + (0.54 + 0.16 * (a * 6. + t * 7.).sin() + 0.075 * (a * 17. - t * 9.).cos())
-                    * (1. - t * t);
-            spoke.push(wet(water, top + axis(a) * edge * t, depth)?);
-        }
-        spokes.push(spoke);
     }
-    for i in 0..N {
-        let a = &spokes[i];
-        let b = &spokes[(i + 1) % N];
-        water.add_triangle(centre, b[0], a[0])?;
-        for j in 1..RINGS {
-            water.add_quad(a[j - 1], b[j - 1], b[j], a[j])?;
-        }
-    }
+    still.push(bowl_water(origin, top, r, |a| rim(a))?);
 
     if let (Some(lower), Some(out)) = (down, outlet) {
         let across = v(-out.z, 0., out.x);
@@ -324,6 +300,42 @@ pub(in crate::towns::landmarks) fn pool(
 }
 
 use crate::towns::landmarks::wet;
+
+/// How far the bowl's centre lies under the water line.
+const BED: f32 = 0.48;
+
+/// The pool in a terrace bowl: Engine still water at the bowl's level over
+/// the same floor the rock draws, the bed's cone out to the lip's inner
+/// foot, then up the inner wall to the crest (`rim(a)` gives the rim's
+/// profile points at angle `a`, the bowl's inner side last: 8, 7, 6).
+fn bowl_water(
+    origin: Vec3,
+    top: Vec3,
+    r: f32,
+    rim: impl Fn(f32) -> [Vec3; 9],
+) -> EngineResult<StillWater> {
+    const CELL: f32 = 0.12;
+    let centre = origin + top;
+    // Whole cells either side, so a corner sits on the bed's lowest point.
+    let reach = (r * 1.3 / CELL).ceil() * CELL;
+    let min = Vec2::new(centre.x - reach, centre.z - reach);
+    let floor = |x: f32, z: f32| {
+        let off = Vec2::new(x - centre.x, z - centre.z);
+        let d = off.length();
+        let p = rim(off.y.atan2(off.x));
+        let at = |k: usize| ((p[k] - top).with_y(0.).length(), p[k].y - top.y);
+        let mut last = (0., -BED);
+        for (dk, yk) in [at(8), at(7), at(6)] {
+            if d <= dk {
+                let t = ((d - last.0) / (dk - last.0).max(1e-4)).clamp(0., 1.);
+                return Some(centre.y + last.1 + (yk - last.1) * t);
+            }
+            last = (dk, yk);
+        }
+        None // Past the crest: the outer flank, never water.
+    };
+    StillWater::fill(centre.y, min, min + Vec2::splat(reach * 2.), CELL, floor)
+}
 
 // Mutate only via Fall::between. A closed ornamental circuit, never a
 // terrain source. The end of the arc is just under the receiving surface.
@@ -391,6 +403,25 @@ impl Fall {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A terrace pool is Engine still water at its level, held by its bowl:
+    /// deepest at the centre, dry past the crest, the outlet's veil apart.
+    #[test]
+    fn terrace_pools_are_still_water_in_their_bowl() {
+        let (mut rock, mut veil, mut spray, mut still) = (Mesh::new(), Mesh::new(), vec![], vec![]);
+        let origin = v(100., 5., -40.);
+        let (top, lower) = (v(0., 1.2, 0.), v(0., 0.3, -5.));
+        pool(&mut rock, &mut veil, &mut spray, &mut still, origin, top, 2., -0.5, Some(lower))
+            .unwrap();
+        let [water] = &still[..] else { panic!("one pool, one water") };
+        let c = origin + top;
+        assert_eq!(water.level(), c.y);
+        let deep = water.depth_at(c.x, c.z);
+        assert!(deep.is_some_and(|d| (d - BED).abs() < 0.02), "the bed: {deep:?}");
+        assert_eq!(water.surface_at(c.x, c.z + 1.2), Some(c.y), "short of the rim");
+        assert_eq!(water.surface_at(c.x + 3., c.z), None, "past the crest");
+        assert!(veil.point_count() > 0 && spray.len() == 2, "the outlet still falls");
+    }
 
     #[test]
     fn spill_and_spray_share_the_bounded_drop() {
