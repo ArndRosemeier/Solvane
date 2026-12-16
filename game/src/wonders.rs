@@ -1716,15 +1716,22 @@ impl Basin {
 
     /// Across the lip: out from the crest (m), height over the water (m),
     /// or None to sit on the floor (sunk a little into it). A wall that
-    /// rises out of the water, a rounded crest, a long slope outside.
-    const PROFILE: [(f32, Option<f32>); 8] = [
+    /// rises out of the water, a rounded crest, and outside a slope that
+    /// comes down in small dams (gours), each a ledge and a drop, the way
+    /// rimstone grows: never one smooth sheet.
+    const PROFILE: [(f32, Option<f32>); 13] = [
         (-0.5, None),
         (-0.22, Some(-0.08)),
         (-0.12, Some(0.06)),
         (-0.03, Some(0.15)),
         (0.09, Some(0.16)),
-        (0.3, Some(0.09)),
-        (0.62, Some(-0.04)),
+        (0.22, Some(0.135)),
+        (0.27, Some(0.085)),
+        (0.42, Some(0.075)),
+        (0.47, Some(0.025)),
+        (0.63, Some(0.015)),
+        (0.68, Some(-0.035)),
+        (0.86, Some(-0.045)),
         (1.1, None),
     ];
     /// Which point of the profile is the crest.
@@ -1733,7 +1740,7 @@ impl Basin {
     /// The lip's points round the pool (rows across it), relative to the
     /// pool's middle at y 0: lobed, lumpy and uneven all round, the way
     /// rimstone grows, never a smooth band.
-    fn lip(&self, floor: &dyn Fn(f32, f32) -> f32) -> Vec<[Vec3; 8]> {
+    fn lip(&self, floor: &dyn Fn(f32, f32) -> f32) -> Vec<[Vec3; 13]> {
         let mut r = rng(self.wobble[0].to_bits() as u64);
         let [a, b, c, d] = self.wobble;
         let lump = |t: f32| {
@@ -1746,8 +1753,20 @@ impl Basin {
                 let crest = self.shore(angle);
                 let spread = 1.0 + 0.25 * (5.0 * angle + d).sin();
                 let bump = lump(angle);
-                Self::PROFILE.map(|(out, over)| {
-                    let dist = crest + out * spread + (r() - 0.5) * 0.03;
+                std::array::from_fn(|i| {
+                    let (out, over) = Self::PROFILE[i];
+                    // Each dam on the slope scallops on its own, so the
+                    // ledges wander in and out rather than ring the pool.
+                    // A ledge and its drop move together; small enough that
+                    // neighbouring dams never cross.
+                    let scallop = if i > Self::CREST + 1 {
+                        let dam = ((i - Self::CREST - 2) / 2) as f32;
+                        0.04 * (7.0 * angle + dam * 1.9 + b).sin()
+                            + 0.02 * (17.0 * angle + dam * 2.7 + c).sin()
+                    } else {
+                        0.0
+                    };
+                    let dist = crest + out * spread + scallop + (r() - 0.5) * 0.03;
                     let (x, z) = (dir.x * dist, dir.y * dist);
                     let ground = floor(self.centre.x + x, self.centre.z + z);
                     let y = match over {
