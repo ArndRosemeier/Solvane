@@ -1217,7 +1217,7 @@ impl CombatHud {
             if let Some(b) = &w.banner {
                 let a = b.alpha();
                 let title = b.title.to_uppercase();
-                let at = pos2(cx, 900.0 * 0.3);
+                let at = pos2(cx, BANNER_Y);
                 ui.label_colored(
                     at,
                     Align2::CENTER_CENTER,
@@ -1251,6 +1251,10 @@ impl CombatHud {
 }
 
 
+/// The arrival banner's title line (design units): below the third quest note, so a quest
+/// line never lands on the place name (both show when a kill finishes a step on arrival).
+pub const BANNER_Y: f32 = 360.0;
+
 /// The line under the target's name: its level, rank word and kind, or
 /// "Slain" ("level 12 · Veteran gnoll").
 fn target_subtitle(t: &crate::view::TargetView) -> String {
@@ -1266,6 +1270,15 @@ fn target_subtitle(t: &crate::view::TargetView) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_arrival_banner_clears_the_quest_notes() {
+        use crate::quest_ui::{NOTE_STEP, NOTE_TOP};
+        // A toast is about 30 units tall, the banner title about 40.
+        let notes_end = NOTE_TOP + 2.0 * NOTE_STEP + 15.0;
+        assert!(BANNER_Y - 20.0 > notes_end, "banner {BANNER_Y} vs notes to {notes_end}");
+        assert!(BANNER_Y + 34.0 + 12.0 < 900.0 * 0.62 - 15.0, "banner subtitle vs refusals");
+    }
 
     #[test]
     fn entry_art_uses_the_drawing_paths_on_each_skin() {

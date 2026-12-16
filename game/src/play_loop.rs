@@ -1862,7 +1862,7 @@ impl PlayLoop {
         let carved = carved_at.map(|i| (&continent.dungeons[i], &dungeon_looks[i]));
         let inside = carved
             .filter(|_| continent.height(feet.x, feet.z) - feet.y > 6.0)
-            .map(|(w, looks)| (w.is_walk_in(), looks.eye_brighter_stops));
+            .map(|(w, looks)| (w.is_walk_in(), (looks.eye_brighter_stops, looks.eye_compensation_stops)));
         // A belt lantern and one local fire suffice in a small enclosed cave.
         // Do not pay for distant town lamp shadows through the roof.
         if matches!(inside, Some((true, _))) {
@@ -1874,10 +1874,10 @@ impl PlayLoop {
         } else if let Some(budget) = outdoor_shadows.take() {
             world.set_lamp_shadow_budget(budget);
         }
-        if let (Some((_, cap)), Some(eye)) = (inside, world.eye_adaptation()) {
+        if let (Some((_, (cap, settle))), Some(eye)) = (inside, world.eye_adaptation()) {
             let (darker, brighter) = eye.range_stops();
             let eye = eye.range(-darker, brighter.min(cap))?;
-            let dark = if lights_ab.dark_eye { -1.0 } else { eye.compensation_stops() };
+            let dark = if lights_ab.dark_eye { -1.0 } else { eye.compensation_stops() + settle };
             world.set_eye_adaptation(Some(eye.compensation(dark)?));
         }
         parts.mark(world, "moving");

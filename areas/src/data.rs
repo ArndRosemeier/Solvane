@@ -197,6 +197,10 @@ pub struct UnderLandSpec {
     pub walls: PaintSet,
     /// The floors.
     pub floors: PaintSet,
+    /// How damp the caves are, 0..1: wet patches that shine in the torchlight and
+    /// puddles in the floors' hollows (Engine `GroundLayers::with_damp_under_land`).
+    #[serde(default)]
+    pub damp: f32,
 }
 
 /// One texture set: its folder under `calibration/assets/textures` and how

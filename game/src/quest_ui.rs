@@ -41,6 +41,11 @@ pub struct JournalEntry {
     pub emblem: String,
 }
 
+/// Where quest notes stand (design units, centre of the first) and how far apart: up to three,
+/// below the target's frame and above the arrival banner (`combat_hud::BANNER_Y`).
+pub const NOTE_TOP: f32 = 252.0;
+pub const NOTE_STEP: f32 = 34.0;
+
 /// The quest screens.
 pub struct QuestUi {
     skin: std::sync::Arc<UiSkin>,
@@ -232,7 +237,7 @@ impl QuestUi {
         // Notes, newest at the bottom, each for a few seconds, below the target's frame.
         self.notes.retain(|(_, at)| now - at < 5.0);
         for (i, (text, at)) in self.notes.iter().rev().take(3).enumerate() {
-            ui.toast(pos2(size.x * 0.5, 252.0 + i as f32 * 34.0), text, now - at);
+            ui.toast(pos2(size.x * 0.5, NOTE_TOP + i as f32 * NOTE_STEP), text, now - at);
         }
         out
     }
