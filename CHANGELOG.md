@@ -2,6 +2,15 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.521 (2026-12-16)
+
+- More of the game's water is real Engine water, drawn like the lakes and waded in, instead of a hand-coloured sheet:
+  - The Keep's sluice: when the channel floods, its simulated water now shows as Engine water that follows the simulated surface down the channel and parts around the tomb.
+  - Penny Springs at Cinderwick and the bath terraces at Solkara: each terrace pool is still water held by its own rock bowl. The waterfalls between them stay as before.
+  - The surge well under the Concord refuge's grate.
+- The rimstone pool in Saltwick Mine (and the other wonder pools) has a rim that reads as stone: taller and paler, with lumps and a slope outside that comes down in small scalloped dams. Where the chamber floor rises, the rim moves in so that no dry floor pokes through the water.
+- Water in caves no longer shows bright streaks at the edge of the screen or a pale haze: Engine 0.367 lights and mirrors it only with the sky that reaches it. Engine 0.367 is pinned (was 0.366).
+
 ## 0.520 (2026-12-16)
 
 - Legs no longer turn see-through above leg armour, a tunic, jerkin, hauberk or robe (Engine 0.363, in the pinned 0.366). Hose that came through an outer piece in one pose was cut there, and the skin under it was already cut, so a stride showed a hole through the leg. Now hose is cut only where the outer layers hide it in every pose. Over all 20 bases in 8 outfits the leg skin that shows through fell from 7,859 cm² to 209 cm². In a stride the hose can now show through a jerkin or tunic skirt in patches where there was a hole before.

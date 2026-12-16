@@ -785,6 +785,8 @@ struct Here {
     fogs: Vec<LocalFogId>,
     herds: Vec<HerdId>,
     cats: Option<CatTownId>,
+    // Pools and basins: Engine still water, taken out with the lamps.
+    still: Vec<engine::water::StillWaterId>,
 }
 
 impl Here {
@@ -821,6 +823,10 @@ impl Here {
         }
         for l in self.lamps.drain(..) {
             world.remove_lamp(l);
+        }
+        for w in self.still.drain(..) {
+            // Already gone (the world was reset) is fine: it is out either way.
+            let _ = world.remove_still_water(w);
         }
         for e in self.emitters.drain(..) {
             // Already gone (a burst that ended) is fine: it is out either way.

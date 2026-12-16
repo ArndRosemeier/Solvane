@@ -1,9 +1,10 @@
 //! The Ossuary channel is local to this visit. Only the host clock crosses
-//! the wire. Replay, water cells and mesh preparation live on one worker.
+//! the wire. Replay, water cells and the shaped surface live on one worker;
+//! the main thread only swaps Engine still water.
 
 use engine::prelude::{
-    rgba, EngineError, EngineResult, EntityId, Mesh, Place, PreparedMesh, Vec2, Vec3, Water,
-    WaterRegion, WaterSample, World,
+    EngineError, EngineResult, StillWater, StillWaterId, Vec2, Vec3, Water, WaterRegion,
+    WaterSample, World,
 };
 use engine::water::HeightMapTerrain;
 use solvane_rules::sluice::Cycle;
@@ -44,10 +45,10 @@ fn basin() -> Water {
     )
 }
 
-/// Mutate only via Surface::sync. The mesh never decides whether a route is open.
+/// Mutate only via Surface::sync. The water drawn never decides whether a route is open.
 pub(crate) struct Surface {
-    at: Place,
-    entity: Option<EntityId>,
+    origin: Vec3,
+    water: Option<StillWaterId>,
     latest: Cycle,
     worker: Option<Worker>,
 }
@@ -55,8 +56,8 @@ pub(crate) struct Surface {
 impl Surface {
     pub(crate) fn new(origin: Vec3) -> Self {
         Self {
-            at: Place::new(origin.x, origin.y, origin.z),
-            entity: None,
+            origin,
+            water: None,
             latest: Cycle::default(),
             worker: None,
         }
@@ -73,7 +74,7 @@ impl Surface {
         let target =
             (nearby && self.latest.active() && self.latest.tick() > 0).then_some(self.latest);
         if self.worker.is_none() && target.is_some() {
-            self.worker = Some(Worker::start()?);
+            self.worker = Some(Worker::start(self.origin)?);
         }
         let Some(worker) = &mut self.worker else {
             return Ok(());
@@ -81,14 +82,12 @@ impl Surface {
         let frame = worker.poll(target)?;
         if target.is_none() || release != self.latest.release() || matches!(frame, Frame::Ready(_))
         {
-            if let Some(old) = self.entity.take() {
-                world.despawn(old);
+            if let Some(old) = self.water.take() {
+                world.remove_still_water(old)?;
             }
         }
-        if let Frame::Ready(Some(mesh)) = frame {
-            let id = world.place_prepared(mesh, self.at)?;
-            world.set_casts_shadow(id, false)?;
-            self.entity = Some(id);
+        if let Frame::Ready(Some(water)) = frame {
+            self.water = Some(world.add_still_water(water)?);
         }
         Ok(())
     }
@@ -96,7 +95,7 @@ impl Surface {
 
 enum Frame {
     Pending,
-    Ready(Option<PreparedMesh>),
+    Ready(Option<StillWater>),
 }
 
 /// Mutate only via Worker::poll. One outstanding batch, no queue of past ticks.
@@ -108,7 +107,7 @@ struct Worker {
 }
 
 impl Worker {
-    fn start() -> EngineResult<Self> {
+    fn start(origin: Vec3) -> EngineResult<Self> {
         let (request, work) = mpsc::sync_channel(1);
         let (done, reply) = mpsc::sync_channel(1);
         engine::parallel::spawn_background("Ossuary water", move || {
@@ -118,8 +117,7 @@ impl Worker {
                     view.follow(clock, 16);
                     if view.caught_up() {
                         let water = view.water().expect("positive active tick");
-                        sheet(water.region(), |p| water.sample(p))
-                            .map(|mesh| Frame::Ready(mesh.map(Mesh::prepare)))
+                        sheet(water.region(), origin, |p| water.sample(p)).map(Frame::Ready)
                     } else {
                         Ok(Frame::Pending)
                     }
@@ -152,7 +150,7 @@ impl Worker {
             };
             self.busy = false;
             replay = matches!(result, Frame::Pending);
-            // Never install a late mesh after leaving or starting another pulse.
+            // Never install late water after leaving or starting another pulse.
             if self.sent.map(Cycle::release) == target.map(Cycle::release) {
                 frame = result;
             }
@@ -166,15 +164,17 @@ impl Worker {
     }
 }
 
-/// Each wet column contributes one quad. Average only the neighbouring
-/// wet columns at its corners, so dry gaps stay open around the tomb.
+/// Each wet column covers its cell. A corner takes the mean surface of the
+/// wet columns beside it, so dry gaps stay open around the tomb. The result
+/// is Engine still water in world space, drawn and waded like any pool.
 fn sheet(
     region: &WaterRegion,
+    origin: Vec3,
     sample: impl Fn(Vec3) -> Option<WaterSample>,
-) -> EngineResult<Option<Mesh>> {
+) -> EngineResult<Option<StillWater>> {
     let stride = region.cells_x as usize + 1;
-    let mut corners = vec![(Vec3::ZERO, 0u8); stride * (region.cells_z as usize + 1)];
-    let mut faces = Vec::new();
+    let mut corners = vec![(0f32, 0u8); stride * (region.cells_z as usize + 1)];
+    let mut wet = false;
     for z in 0..region.cells_z {
         for x in 0..region.cells_x {
             let p = region.column_centre(x, z);
@@ -182,41 +182,25 @@ fn sheet(
                 continue;
             };
             let i = z as usize * stride + x as usize;
-            let face = [i, i + stride, i + stride + 1, i + 1];
-            let contribution = Vec3::new(s.surface_y, s.water_depth, s.current.length());
-            for j in face {
-                corners[j].0 += contribution;
+            for j in [i, i + stride, i + stride + 1, i + 1] {
+                corners[j].0 += s.surface_y;
                 corners[j].1 += 1;
             }
-            faces.push(face);
+            wet = true;
         }
     }
-    if faces.is_empty() {
+    if !wet {
         return Ok(None);
     }
-    let mut mesh = Mesh::new();
-    let mut ids = vec![None; corners.len()];
-    let shallow = rgba(88, 161, 159, 92);
-    let deep = rgba(23, 79, 94, 192);
-    let foam = rgba(201, 231, 217, 220);
-    for (i, (sum, count)) in corners.into_iter().enumerate() {
-        if count == 0 {
-            continue;
-        }
-        let [height, depth, speed] = (sum / count as f32).to_array();
-        let p =
-            region.min_xz + Vec2::new((i % stride) as f32, (i / stride) as f32) * region.cell_size;
-        let y = height.max(bed(p.x) + 0.004);
-        let id = mesh.add_point(Vec3::new(p.x, y, p.y))?;
-        let color = shallow.lerp(deep, (depth / 0.5).min(1.));
-        mesh.set_point_color(id, color.lerp(foam, ((speed - 1.) / 3.).clamp(0., 1.)))?;
-        // Zero asks Engine for the averaged face normal on an indexed mesh.
-        mesh.set_point_normal(id, Vec3::ZERO)?;
-        ids[i] = Some(id);
-    }
-    for face in faces {
-        let [a, b, c, d] = face.map(|i| ids[i].expect("wet corner"));
-        mesh.add_quad(a, b, c, d)?;
-    }
-    Ok(Some(mesh))
+    let size = Vec2::new(region.cells_x as f32, region.cells_z as f32) * region.cell_size;
+    let min = region.min_xz + Vec2::new(origin.x, origin.z);
+    let water = StillWater::shaped(min, min + size, region.cell_size, |x, z| {
+        let local = (Vec2::new(x, z) - min) / region.cell_size;
+        let i = local.y.round() as usize * stride + local.x.round() as usize;
+        let (sum, count) = *corners.get(i)?;
+        let floor = bed(x - origin.x);
+        // A film over the bed keeps a thin edge wet rather than torn.
+        (count > 0).then(|| (origin.y + (sum / count as f32).max(floor + 0.004), origin.y + floor))
+    })?;
+    Ok(Some(water))
 }

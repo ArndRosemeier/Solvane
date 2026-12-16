@@ -84,8 +84,9 @@ pub(crate) struct Art {
     meshes: Vec<(PreparedMesh, Place, Motion)>,
     // Mutate only via Art::emitter and Art::spawn_some.
     effects: Vec<ParticleEmitter>,
-    // Mutate only via Art::spring and Art::spawn_some.
-    springs: Vec<(PreparedMesh, Place, Vec<ParticleEmitter>)>,
+    // Mutate only via Art::spring and Art::spawn_some: the falls' veil (if
+    // any), its spray, and the pools as Engine still water.
+    springs: Vec<(Option<PreparedMesh>, Place, Vec<ParticleEmitter>, Vec<StillWater>)>,
     leaves: Option<(Vec<(PreparedMesh, f32)>, Place)>,
     solids: Vec<(Place, Vec3)>,
     // Mutate only via outpost. Each remote cluster gets its own walk raster.
@@ -137,8 +138,15 @@ impl Art {
         self.effects.push(emitter);
     }
 
-    fn spring(&mut self, mesh: Mesh, place: Place, spray: Vec<ParticleEmitter>) {
-        self.springs.push((mesh.prepare(), place, spray));
+    fn spring(
+        &mut self,
+        falls: Mesh,
+        place: Place,
+        spray: Vec<ParticleEmitter>,
+        pools: Vec<StillWater>,
+    ) {
+        let falls = (falls.point_count() > 0).then(|| falls.prepare());
+        self.springs.push((falls, place, spray, pools));
     }
 
     fn wheel(&mut self, mesh: Mesh, place: Place, degrees_per_sec: f32) {
@@ -224,10 +232,15 @@ impl Art {
             here.emitters.push(world.particles_mut().start(emitter)?);
             return Ok(false);
         }
-        if let Some((mesh, place, spray)) = self.springs.pop() {
-            let id = world.place_prepared(mesh, place)?;
-            here.spawned.panes.push(id);
-            water.bind(world, id)?;
+        if let Some((falls, place, spray, pools)) = self.springs.pop() {
+            if let Some(mesh) = falls {
+                let id = world.place_prepared(mesh, place)?;
+                here.spawned.panes.push(id);
+                water.bind(world, id)?;
+            }
+            for pool in pools {
+                here.still.push(world.add_still_water(pool)?);
+            }
             for emitter in spray {
                 here.emitters.push(world.particles_mut().start(emitter)?);
             }
@@ -406,22 +419,26 @@ mod tests {
                 Color::rgba(100, 200, 200, 80),
             )
             .unwrap();
+            let pool = StillWater::fill(1., Vec2::ZERO, Vec2::ONE, 0.25, |_, _| Some(0.)).unwrap();
             art.spring(
                 mesh,
                 Place::default(),
                 vec![ParticleEmitter::new(Vec3::ZERO)],
+                vec![pool],
             );
             while !art
                 .spawn_some(&mut world, &mut here, &mut cache, 1)
                 .unwrap()
             {}
             assert_eq!(world.entity_count(), initial + 1);
+            assert_eq!(world.still_waters().len(), 1, "the pool is Engine still water");
             let spray = here.emitters[0];
             let material = cache.0.unwrap();
             assert_eq!(last.unwrap_or(material), material);
             last = Some(material);
             assert!(here.take_out_some(&mut world, None, None, f32::INFINITY));
             assert_eq!(world.entity_count(), initial);
+            assert_eq!(world.still_waters().len(), 0, "the pool left with the town");
             assert!(world.particles_mut().stop(spray).is_err());
         }
     }
