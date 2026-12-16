@@ -69,13 +69,17 @@ fn one_camp(mobs: &str) -> Host {
 
 /// One frame of every mob's body, as the game's main loop carries it out.
 fn frame(h: &mut Host, dt: f32) {
+    frame_on(h, dt, |_, [x, _, z]| ground(x, z));
+}
+
+fn frame_on(h: &mut Host, dt: f32, floor: impl Fn(UnitId, [f32; 3]) -> f32) {
     let units: Vec<UnitId> = h.mobs().map(|m| m.unit).collect();
     for u in units {
         let feet = h.mob(u).unwrap().feet;
         if let Some(o) = h.mob_order(u, dt) {
             let f = o.teleport.unwrap_or(feet);
             let (x, z) = (f[0] + o.velocity[0] * dt, f[2] + o.velocity[2] * dt);
-            h.report_mob(u, [x, ground(x, z), z], false);
+            h.report_mob(u, [x, floor(u, [x, f[1], z]), z], false);
         }
     }
 }
@@ -380,6 +384,75 @@ fn a_guest_sees_what_each_one_does() {
         }
     }
     assert!(seen.len() >= 3, "the guest saw only {seen:?}");
+}
+
+/// Waypoints alone miss the follower swinging into the rock as the file
+/// wheels on the dry ledge between the cistern channel and the vault wall.
+#[test]
+#[ignore = "slow: walk both cistern patrol members out and back on the carved floor"]
+fn cistern_rounds_keep_both_walkers_on_the_dry_ledge() {
+    use solvane_areas::{continent::Continent, dungeon::Warren, world::WorldMap};
+    use solvane_game::{dungeon, host::TICK_HZ, land::BODY_RADIUS_M};
+    use std::sync::Arc;
+
+    let w = Arc::new(Warren::load(&data().join("dungeons"), "gnollcrag_warrens").unwrap());
+    let map = Continent::new(WorldMap::load(&data(), "veridia").unwrap(), None, 32.)
+        .with_dungeons(vec![w.clone()]);
+    let book = EncountersFile::load(&data().join("encounters.json")).unwrap();
+    let camp = book.maps[w.id()]
+        .camps
+        .iter()
+        .find(|c| c.id == "gnollcrag_cistern_rounds")
+        .unwrap();
+    let mut host = Host::new(rules(), OpenGround, w.id(), vec![]);
+    camps::spawn(
+        &mut host,
+        vec![camp.clone()],
+        &looks(),
+        |x, z| map.height(x, z),
+        |x, z, y| dungeon::camp_floor(&map, x, z, y.unwrap()),
+    )
+    .unwrap();
+    let units: Vec<_> = host.patrol(0).unwrap().file.iter().map(|f| f.0).collect();
+    assert_eq!(units.len(), 2);
+    let mut returning = false;
+    while host.time_s() < 360. {
+        host.tick();
+        for _ in 0..3 {
+            frame_on(&mut host, 1. / (3. * TICK_HZ), |unit, [x, last_y, z]| {
+                let y = dungeon::ground_under(&map, x, z, last_y);
+                // Recheck support from the new feet. The movement query can
+                // keep the previous height when a walker runs into rock.
+                let floor = w.dry_floor_below([x, y + 1.5, z], 5.);
+                assert!(
+                    floor.is_some_and(|f| (f - y).abs() < 0.3),
+                    "walker {unit} at ({x}, {y}, {z}) over {floor:?}"
+                );
+                assert!(
+                    (y - last_y).abs() < 0.3,
+                    "walker {unit} stepped from {last_y} to {y} at ({x}, {z})"
+                );
+                // The carved field includes the chamber's stone pillars.
+                for up in [0.6, 1., 1.5, 2.] {
+                    assert!(
+                        w.open([x, y + up, z]) >= BODY_RADIUS_M,
+                        "walker {unit} meets rock at ({x}, {y}, {z}) + {up}"
+                    );
+                }
+                y
+            });
+        }
+        let p = host.patrol(0).unwrap();
+        for &u in &units {
+            let m = host.mob(u).unwrap();
+            assert!(flat(m.feet, m.home) < 1.5, "{} fell behind", m.creature);
+        }
+        if returning && !p.back && !p.standing(host.time_s()) {
+            return;
+        }
+        returning |= p.back;
+    }
+    panic!("cistern patrol never completed the round trip");
 }
 
 /// A patrol of two scouts on a three-point round over rolling ground.
