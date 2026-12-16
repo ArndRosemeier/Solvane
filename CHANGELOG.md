@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.513 (2026-12-16)
+
+- Nothing changes in play. The combat HUD's `CombatHud::draw` (715 lines) now draws each part of the HUD in its own function, in the old order: notices, breath and XP, the hotbar's ends, buffs, compass, recovery, meditation, the combat log, the target frame and the party frames. `draw` is 147 lines.
+
 ## 0.512 (2026-12-16)
 
 - Hollows and delves no longer read as a grid. Hollow rooms come in five kinds (nooks, chambers, long halls, great caverns with pillars, low pillared halls) placed freely on the same room graph, with floors that step up and down. Their passages are squeezes, tunnels with a bay, wide galleries or tall rifts that curve and change width and height along the way. Delves keep every door, grate, lever, stair, drop and sump where it was. Their free rooms grow side lobes and bays, and their plain passages curve and change kind. Dressing groups follow a lobe to its far wall.
