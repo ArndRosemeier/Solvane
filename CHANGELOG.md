@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.512 (2026-12-16)
+
+- Hollows and delves no longer read as a grid. Hollow rooms come in five kinds (nooks, chambers, long halls, great caverns with pillars, low pillared halls) placed freely on the same room graph, with floors that step up and down. Their passages are squeezes, tunnels with a bay, wide galleries or tall rifts that curve and change width and height along the way. Delves keep every door, grate, lever, stair, drop and sump where it was. Their free rooms grow side lobes and bays, and their plain passages curve and change kind. Dressing groups follow a lobe to its far wall.
+
 ## 0.511 (2026-12-16)
 
 - Nothing changes in play. The wonders' `prepare_with_props` (760 lines) now hands each kind of part to its own function (`root_vault`, `wall_props`, `daylight_shaft`, `wall_murals`, `glow_worms`, `veins`, `motes`, `geodes`, `wisps`, `crystals`, `shallow_pool`, `mist`, `thermal_vent`), in the same order and from the same random numbers. It is 146 lines now. 133 functions over 150 lines are left.

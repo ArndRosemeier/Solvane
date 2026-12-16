@@ -1,6 +1,7 @@
 //! Small, continuous dungeons. The survey fixes only the entrance, so a change
 //! to the biome sampler cannot move a saved character to another cave. All
 //! floors, passages, branches and chamber dimensions come from the recipe.
+use super::layout::{self, PassageKind, RoomKind, RoomShape};
 use super::*;
 use crate::{continent::Continent, noise::Rng};
 use std::collections::{BTreeMap, BTreeSet};
@@ -162,11 +163,305 @@ struct Book {
 #[serde(deny_unknown_fields)]
 struct Recipe {
     rooms: [u32; 2],
-    radius_m: [f32; 2],
-    vault_m: [f32; 2],
-    passage_m: [f32; 2],
+    /// The kinds of the rooms between the entrance (a chamber) and the
+    /// keeper's room, by weight.
+    room_kinds: BTreeMap<RoomKind, f32>,
+    /// The keeper's room.
+    keeper: RoomKind,
+    /// The kinds of the passages, by weight.
+    passage_kinds: BTreeMap<PassageKind, f32>,
     branch: f32,
     loop_chance: f32,
+}
+
+/// How many seeded tries a hollow's layout gets before it is an error.
+const LAYOUT_ATTEMPTS: u32 = 80;
+/// The highest a roof may reach over the entrance floor: the rock cover
+/// of the old hollows on flat ground, so no new room is closer to the sky.
+const ROOF_OVER_FLOOR_M: f32 = 8.6;
+/// The steepest a passage's ramp between two floors may be.
+const RAMP_GRADE: f32 = 0.26;
+
+/// The gap (wall to wall) a link of this kind asks for, in metres.
+fn gap_for(kind: PassageKind, rng: &mut Rng) -> f32 {
+    rng.range(match kind {
+        PassageKind::Squeeze => [5.0, 10.0],
+        PassageKind::Tunnel => [8.0, 34.0],
+        PassageKind::Gallery => [7.0, 18.0],
+        PassageKind::Rift => [10.0, 24.0],
+    })
+}
+
+/// One seeded realization of a hollow's graph: room kinds and shapes,
+/// places without a lattice, floors, and routed passages, or why it
+/// leaves too little rock somewhere.
+#[allow(clippy::too_many_arguments)]
+fn realize(
+    r: &Recipe,
+    cells: &[(i32, i32)],
+    edges: &[(usize, usize)],
+    order: &[usize],
+    bypasses: &[(usize, usize, usize)],
+    world: &impl Fn(f32, f32, f32) -> [f32; 3],
+    floor: f32,
+    roof_limit: f32,
+    rng: &mut Rng,
+) -> Result<Vec<PieceDef>, String> {
+    let count = cells.len();
+    let kinds_w: Vec<(RoomKind, f32)> = r.room_kinds.iter().map(|(k, w)| (*k, *w)).collect();
+    let pass_w: Vec<(PassageKind, f32)> = r.passage_kinds.iter().map(|(k, w)| (*k, *w)).collect();
+    // Kinds by cell; the entrance is a chamber, the last room the keeper's.
+    let mut kind = vec![RoomKind::Chamber; count];
+    for (i, &cell) in order.iter().enumerate().skip(1) {
+        kind[cell] = if i + 1 == count {
+            r.keeper
+        } else {
+            layout::pick(rng, &kinds_w)
+        };
+    }
+    let (shapes, sink) = room_shapes(&kind, order, rng);
+    let reach: Vec<f32> = shapes.iter().map(|s| s.reach_m()).collect();
+    let link_kind: Vec<PassageKind> = edges
+        .iter()
+        .map(|&(a, b)| {
+            let small = [a, b].iter().any(|&x| kind[x] == RoomKind::Nook);
+            let mut k = layout::pick(rng, &pass_w);
+            if small && k == PassageKind::Gallery {
+                k = PassageKind::Tunnel;
+            }
+            k
+        })
+        .collect();
+    let links: Vec<(usize, usize, f32)> = edges
+        .iter()
+        .zip(&link_kind)
+        .map(|(&(a, b), &k)| (a, b, gap_for(k, rng)))
+        .collect();
+    // Start from the graph's own cells, loosened, then let sizes and gaps
+    // find the places. The entrance stays at the ramp's foot.
+    let mut at: Vec<[f32; 2]> = cells
+        .iter()
+        .map(|&(x, z)| {
+            [
+                x as f32 * 34. + rng.range([-13., 13.]),
+                58. + z as f32 * 34. + rng.range([-13., 13.]),
+            ]
+        })
+        .collect();
+    at[order[0]] = [0., 43. + reach[order[0]] * 0.9];
+    let fixed: Vec<bool> = (0..count).map(|c| c == order[0]).collect();
+    layout::relax(
+        &mut at,
+        &reach,
+        &links,
+        &fixed,
+        ([0., -10.], [0., 40.], 12.),
+    );
+    let floor_of = floors(order, edges, &at, &reach, &sink, &shapes, floor, roof_limit);
+    let mid: Vec<[f32; 3]> = (0..count)
+        .map(|c| {
+            let p = world(at[c][0], 0., at[c][1]);
+            [p[0], floor_of[c], p[2]]
+        })
+        .collect();
+    let mut routes = vec![];
+    for (&(a, b), &k) in edges.iter().zip(&link_kind) {
+        let bend = rng.range([0.06, 0.2]) * if rng.chance(0.5) { 1. } else { -1. };
+        let route = layout::route(
+            k,
+            &layout::End {
+                at: mid[a],
+                shape: &shapes[a],
+            },
+            &layout::End {
+                at: mid[b],
+                shape: &shapes[b],
+            },
+            bend,
+            rng,
+            roof_limit,
+        );
+        routes.push((a, b, route));
+    }
+    // The side cuts: longer and lower, bending away from the room they
+    // go round.
+    let mut sides = vec![];
+    for &(a, via, b) in bypasses {
+        let (p, q, v) = (mid[a], mid[b], mid[via]);
+        let side = ((q[0] - p[0]) * (v[2] - p[2]) - (q[2] - p[2]) * (v[0] - p[0])).signum();
+        let kind = if rng.chance(0.5) {
+            PassageKind::Squeeze
+        } else {
+            PassageKind::Tunnel
+        };
+        let route = layout::route(
+            kind,
+            &layout::End {
+                at: p,
+                shape: &shapes[a],
+            },
+            &layout::End {
+                at: q,
+                shape: &shapes[b],
+            },
+            side * rng.range([0.25, 0.4]),
+            rng,
+            roof_limit,
+        );
+        sides.push((a, b, route));
+    }
+    for (_, _, r) in routes.iter().chain(&sides) {
+        let g = layout::steepest(r);
+        if g > MAX_FLOOR_GRADE * 0.9 {
+            return Err(format!("ramp grade {g:.2}"));
+        }
+    }
+    let rooms: Vec<([f32; 3], &RoomShape)> = mid.iter().copied().zip(shapes.iter()).collect();
+    let all: Vec<(usize, usize, &layout::Route)> = routes
+        .iter()
+        .chain(&sides)
+        .map(|(a, b, r)| (*a, *b, r))
+        .collect();
+    if let Some(why) = layout::crowding(&rooms, &all) {
+        return Err(why);
+    }
+    // The ramp from the mouth keeps clear of every room but the first.
+    for (c, shape) in shapes.iter().enumerate() {
+        let (_, d) = layout::seg([0., -10.], [0., 43.], at[c]);
+        if c != order[0] && d < shape.reach_m() + 10. {
+            return Err(format!("room {c} by the ramp ({d:.1} m)"));
+        }
+    }
+    Ok(emit(order, &shapes, &mid, world, floor, routes, sides))
+}
+
+/// Each cell's room shape for its kind, and how far its floor sinks below
+/// the entrance's. A room may sink to stand taller; none rises.
+fn room_shapes(kind: &[RoomKind], order: &[usize], rng: &mut Rng) -> (Vec<RoomShape>, Vec<f32>) {
+    let count = kind.len();
+    let mut sink = vec![0.0f32; count];
+    let shapes: Vec<RoomShape> = (0..count)
+        .map(|cell| {
+            let yaw = rng.range([0.0, 360.0]);
+            if cell != order[0] {
+                sink[cell] = rng.range([0.0, 2.5]);
+            }
+            let mut shape = kind[cell].shape(rng, yaw, ROOF_OVER_FLOOR_M + 6.0);
+            // Tall rooms sink so their roofs stay under the limit.
+            sink[cell] = sink[cell].max(shape.top_m() - ROOF_OVER_FLOOR_M);
+            if cell == order[0] {
+                // The entrance keeps its floor: the ramp lands on it.
+                shape = RoomKind::Chamber.shape(rng, yaw, ROOF_OVER_FLOOR_M);
+                sink[cell] = 0.0;
+            }
+            shape
+        })
+        .collect();
+    (shapes, sink)
+}
+
+/// Each room's floor: below its parent by its own sink, the ramps no
+/// steeper than RAMP_GRADE over the rock between them, and the roof under
+/// `roof_limit`.
+#[allow(clippy::too_many_arguments)]
+fn floors(
+    order: &[usize],
+    edges: &[(usize, usize)],
+    at: &[[f32; 2]],
+    reach: &[f32],
+    sink: &[f32],
+    shapes: &[RoomShape],
+    floor: f32,
+    roof_limit: f32,
+) -> Vec<f32> {
+    let count = at.len();
+    let mut floor_of = vec![floor; count];
+    let rank = |c: usize| order.iter().position(|o| *o == c).unwrap_or(usize::MAX);
+    for &cell in order.iter().skip(1) {
+        // The neighbour it was reached from (the first in breadth order).
+        let parent = edges
+            .iter()
+            .filter_map(|&(a, b)| match (a == cell, b == cell) {
+                (true, _) => Some(b),
+                (_, true) => Some(a),
+                _ => None,
+            })
+            .min_by_key(|&n| rank(n))
+            .unwrap_or(order[0]);
+        let gap = (at[cell][0] - at[parent][0]).hypot(at[cell][1] - at[parent][1])
+            - reach[cell]
+            - reach[parent];
+        let most = RAMP_GRADE * gap.max(0.0);
+        floor_of[cell] = (floor - sink[cell])
+            .clamp(floor_of[parent] - most, floor_of[parent] + most)
+            .min(roof_limit - shapes[cell].top_m());
+    }
+    floor_of
+}
+
+/// The carved pieces of a realized hollow: its rooms in breadth order, the
+/// mouth's ramp to the first, the links and the side cuts.
+fn emit(
+    order: &[usize],
+    shapes: &[RoomShape],
+    mid: &[[f32; 3]],
+    world: &impl Fn(f32, f32, f32) -> [f32; 3],
+    floor: f32,
+    routes: Vec<(usize, usize, layout::Route)>,
+    sides: Vec<(usize, usize, layout::Route)>,
+) -> Vec<PieceDef> {
+    let mut pieces = vec![];
+    for (i, &cell) in order.iter().enumerate() {
+        let shape = &shapes[cell];
+        pieces.push(PieceDef {
+            id: format!("room_{i}"),
+            kind: PieceKind::Chamber {
+                at: mid[cell],
+                size: shape.size,
+                yaw_deg: shape.yaw_deg,
+                pillars: Some(shape.pillars.clone()),
+                lobes: shape.lobes.clone(),
+            },
+        });
+    }
+    pieces.push(PieceDef {
+        id: "mouth".into(),
+        kind: PieceKind::Tunnel {
+            points: vec![
+                world(0., 0., 3.),
+                world(0., 0., 8.),
+                [world(0., 0., 43.)[0], floor, world(0., 0., 43.)[2]],
+                mid[order[0]],
+            ],
+            width_m: 8.5,
+            height_m: 6.,
+            daylight: true,
+            widths: vec![],
+            heights: vec![],
+        },
+    });
+    for (i, (_, _, route)) in routes.into_iter().enumerate() {
+        pieces.push(tunnel_piece(format!("link_{i}"), route));
+    }
+    for (i, (_, _, route)) in sides.into_iter().enumerate() {
+        pieces.push(tunnel_piece(format!("side_cut_{i}"), route));
+    }
+    pieces
+}
+
+/// A routed passage as a carved tunnel.
+fn tunnel_piece(id: String, route: layout::Route) -> PieceDef {
+    PieceDef {
+        id,
+        kind: PieceKind::Tunnel {
+            width_m: route.width_m(),
+            height_m: route.height_m(),
+            points: route.points,
+            widths: route.widths,
+            heights: route.heights,
+            daylight: false,
+        },
+    }
 }
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -202,13 +497,12 @@ impl Book {
             if r.rooms[0] < 2
                 || r.rooms[1] > 6
                 || r.rooms[0] > r.rooms[1]
-                || ![
-                    (r.radius_m, 7.5, 11.),
-                    (r.vault_m, 5., 9.),
-                    (r.passage_m, 5., 9.),
-                ]
-                .iter()
-                .all(|(v, min, max)| *min <= v[0] && v[0] <= v[1] && v[1] <= *max)
+                || r.room_kinds.is_empty()
+                || r.passage_kinds.is_empty()
+                || r.room_kinds
+                    .values()
+                    .chain(r.passage_kinds.values())
+                    .any(|w| w.is_nan() || *w <= 0.0)
                 || ![r.branch, r.loop_chance]
                     .iter()
                     .all(|v| (0.0..=1.0).contains(v))
@@ -372,82 +666,38 @@ impl SiteSpec {
         }
         let roles = self.route.plan(&cells, &edges, &order);
         let bypasses = self.route.bypasses(&cells, &edges, &order, &roles);
-        let mut centers = vec![yard; count];
-        let mut pieces = vec![];
-        for (i, &cell) in order.iter().enumerate() {
-            let (x, z) = cells[cell];
-            let u = x as f32 * 31. + if i == 0 { 0. } else { rng.range([-3., 3.]) };
-            // Finish the descent before the entrance reaches the first dome.
-            // Overlapping a slope with a flat room cuts a one-way drop at its lip.
-            // Keep the gallery level through every junction, including loops.
-            let v = 58. + z as f32 * 31. + rng.range([-2., 2.]);
-            let at = world(u, GALLERY_DROP_M, v);
-            centers[cell] = at;
-            pieces.push(PieceDef {
-                id: format!("room_{i}"),
-                kind: PieceKind::Chamber {
-                    at,
-                    size: [
-                        rng.range(r.radius_m),
-                        rng.range(r.vault_m),
-                        rng.range(r.radius_m),
-                    ],
-                    yaw_deg: self.yaw_deg + rng.range([-32., 32.]),
-                    pillars: Some(Vec::new()),
-                },
-            });
+        // The graph above never changes with the realization below, so a
+        // room keeps its number, role, Wonder and camps whatever shape it
+        // takes. Its kinds, sizes and places come from their own stream.
+        let floor = y - GALLERY_DROP_M;
+        let roof_limit = floor + ROOF_OVER_FLOOR_M;
+        let mut why = String::new();
+        for attempt in 0..LAYOUT_ATTEMPTS {
+            let mut rng = Rng::new(self.seed ^ 0x1a40 ^ (attempt as u64).wrapping_mul(0x9e37));
+            match realize(
+                r, &cells, &edges, &order, &bypasses, &world, floor, roof_limit, &mut rng,
+            ) {
+                Ok(pieces) => {
+                    return self.finish(pieces, yard, &world, [s, c], roles);
+                }
+                Err(e) => why = e,
+            }
         }
-        pieces.push(PieceDef {
-            id: "mouth".into(),
-            kind: PieceKind::Tunnel {
-                points: vec![
-                    world(0., 0., 3.),
-                    world(0., 0., 8.),
-                    world(0., GALLERY_DROP_M, 43.),
-                    centers[0],
-                ],
-                width_m: 8.5,
-                height_m: 6.,
-                daylight: true,
-            },
-        });
-        for (i, (a, b)) in edges.into_iter().enumerate() {
-            let (p, q) = (centers[a], centers[b]);
-            let t = rng.range([0.38, 0.62]);
-            let mid = [
-                p[0] + (q[0] - p[0]) * t + rng.range([-3., 3.]),
-                p[1] + (q[1] - p[1]) * t,
-                p[2] + (q[2] - p[2]) * t + rng.range([-3., 3.]),
-            ];
-            pieces.push(PieceDef {
-                id: format!("link_{i}"),
-                kind: PieceKind::Tunnel {
-                    points: vec![p, mid, q],
-                    width_m: rng.range(r.passage_m),
-                    height_m: rng.range([5.4, 6.6]),
-                    daylight: false,
-                },
-            });
-        }
-        // Preserve the surveyed passages and their random stream. The side
-        // cut is longer and lower, bending away from the pack at the elbow.
-        // Keep a flat walking plane and avoid opening a sightline through it.
-        for (i, (a, via, b)) in bypasses.into_iter().enumerate() {
-            let (p, corner, q) = (centers[a], centers[via], centers[b]);
-            let bend = |k: usize| {
-                let mid = (p[k] + q[k]) * 0.5;
-                mid + (mid - corner[k]) * 0.32
-            };
-            pieces.push(PieceDef {
-                id: format!("side_cut_{i}"),
-                kind: PieceKind::Tunnel {
-                    points: vec![p, [bend(0), p[1], bend(2)], q],
-                    width_m: r.passage_m[0],
-                    height_m: MIN_HEADROOM_M + 0.5,
-                    daylight: false,
-                },
-            });
-        }
+        Err(WarrenError(format!(
+            "{}: no layout in {LAYOUT_ATTEMPTS} tries ({why})",
+            self.id
+        )))
+    }
+
+    fn finish(
+        &self,
+        pieces: Vec<PieceDef>,
+        yard: [f32; 3],
+        world: &impl Fn(f32, f32, f32) -> [f32; 3],
+        axis: [f32; 2],
+        roles: Vec<HollowRole>,
+    ) -> Result<Warren, WarrenError> {
+        let [s, c] = axis;
         let mut w = Warren::new(WarrenFile {
             id: self.id.clone(),
             name: self.name.clone(),
@@ -586,7 +836,7 @@ pub fn survey(
 mod tests {
     use super::*;
     #[test]
-    fn side_passages_offer_real_choices_and_keep_the_old_floor() {
+    fn side_passages_offer_real_choices_and_stay_open() {
         use HollowRole::*;
         let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../data/world/veridia/hollows.json");
         let mut patterns = BTreeSet::new();
@@ -612,8 +862,8 @@ mod tests {
                         sides += 1;
                         for span in points.windows(2) {
                             for n in 0..=24 {
+                                // Open along its own floor line, ramps and all.
                                 let [x, y, z] = lerp3(span[0], span[1], n as f32 / 24.);
-                                assert!((y - 37.5).abs() < 0.001);
                                 assert!(
                                     w.open([x, y + 2., z]) > 0.5,
                                     "{} blocked at {x},{z}",
