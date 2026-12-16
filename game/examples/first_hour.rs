@@ -597,7 +597,7 @@ fn main() -> Result<(), String> {
         let mut h = Host::new(rules, OpenGround, area.region_name(), area.sites())
             .with_world_map(map.clone());
         let town_plan = towns.plan_of(town).unwrap();
-        for (p, at) in town_posts(&town_plan.plan, &book, town)? {
+        for (p, at) in town_posts(&town_plan.plan, &book, town, &map)? {
             let xz = at.spot;
             h.set_quest_person(&p.id, [xz[0] as f32, 0., xz[1] as f32]);
         }

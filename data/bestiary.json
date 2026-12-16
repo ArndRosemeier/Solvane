@@ -726,6 +726,7 @@
     }
   ],
   "creatures": [
+    {"id": "solkara_sun_guard", "name": "Ember Terrace guard", "family": "humanoid", "levels": [32, 32], "rank": "veteran", "where": ["solkara_the_ember_terraces"], "faction": "ember_blood_houses"},
     {
       "id": "redjaw_pup",
       "name": "Redjaw pup",
@@ -863,6 +864,7 @@
       ],
       "rank": "minion",
       "where": [
+        "solkara_the_ember_terraces",
         "suncoast_downs",
         "brambleford_vale",
         "oakhaven_the_pineward_march",
@@ -928,6 +930,7 @@
       ],
       "rank": "minion",
       "where": [
+        "solkara_the_ember_terraces",
         "grom_vash_the_red_crags",
         "the_eastern_bloodsteppe"
       ],
@@ -971,6 +974,7 @@
       ],
       "rank": "standard",
       "where": [
+        "solkara_the_ember_terraces",
         "valenport_the_harbor_wards",
         "suncoast_downs",
         "cinderwick_the_brass_quays"
@@ -1033,8 +1037,7 @@
         12
       ],
       "rank": "standard",
-      "where": [
-        "suncoast_downs",
+      "where": ["solkara_the_ember_terraces", "suncoast_downs",
         "brambleford_vale",
         "grom_vash_the_red_crags"
       ]
@@ -2473,6 +2476,7 @@
       ],
       "rank": "standard",
       "where": [
+        "solkara_the_ember_terraces",
         "grom_vash_the_red_crags"
       ],
       "note": "Waits under outcrops and in boulder fields; out at night and dawn. 0.75 m to the sting."
@@ -2486,8 +2490,7 @@
         10
       ],
       "rank": "standard",
-      "where": [
-        "grom_vash_the_red_crags"
+      "where": ["solkara_the_ember_terraces", "grom_vash_the_red_crags"
       ],
       "note": "Ambushes from gullies at night; the canyon scorpion 1.4x, black chitin."
     },
@@ -2500,8 +2503,7 @@
         10
       ],
       "rank": "standard",
-      "where": [
-        "grom_vash_the_red_crags",
+      "where": ["solkara_the_ember_terraces", "grom_vash_the_red_crags",
         "cinderwick_the_brass_quays"
       ],
       "note": "Basks on sunny ledges near the Drake Nest by day."
@@ -2586,6 +2588,7 @@
       ],
       "rank": "standard",
       "where": [
+        "solkara_the_ember_terraces",
         "valenport_the_harbor_wards",
         "brambleford_vale",
         "oakhaven_the_pineward_march",
@@ -2683,8 +2686,7 @@
         10
       ],
       "rank": "standard",
-      "where": [
-        "suncoast_downs",
+      "where": ["solkara_the_ember_terraces", "suncoast_downs",
         "cinderwick_the_brass_quays"
       ],
       "note": "Roosts of 2-4 on sea-cliff ledges and tor tops; swoops from its perch by day (bible c09)."
@@ -2755,8 +2757,7 @@
         4
       ],
       "rank": "minion",
-      "where": [
-        "oakhaven_the_pineward_march"
+      "where": ["solkara_the_ember_terraces", "oakhaven_the_pineward_march"
       ],
       "night_only": true,
       "note": "Pale, long-legged crickets that crawl out of boulder fields and outcrops after dark."
@@ -2833,6 +2834,7 @@
       ],
       "rank": "standard",
       "where": [
+        "solkara_the_ember_terraces",
         "valenport_the_harbor_wards",
         "suncoast_downs",
         "cinderwick_the_brass_quays"
@@ -3011,8 +3013,7 @@
         3
       ],
       "rank": "minion",
-      "where": [
-        "suncoast_downs",
+      "where": ["solkara_the_ember_terraces", "suncoast_downs",
         "valenport_the_harbor_wards",
         "cinderwick_the_brass_quays"
       ],
@@ -3032,6 +3033,11 @@
       ],
       "note": "An air elemental of the Dust-Devil Pan and the dry washes: a 3.5 m column of red sand and stones that drifts by day (pockets spec 6)."
     },
+    {"id": "glasswing", "name": "Glasswing", "family": "dragonkin", "levels": [3, 5], "rank": "standard", "where": ["solkara_the_ember_terraces"]},
+    {"id": "kiln_thief", "name": "Kiln thief", "family": "elemental_fire", "levels": [6, 8], "rank": "standard", "where": ["solkara_the_ember_terraces"]},
+    {"id": "dawnscale", "name": "Dawnscale", "family": "dragonkin", "levels": [8, 10], "rank": "standard", "where": ["solkara_the_ember_terraces"]},
+    {"id": "lens_ward", "name": "Lens ward", "family": "construct", "levels": [9, 12], "rank": "standard", "where": ["solkara_the_ember_terraces"]},
+    {"id": "furnace_echo", "name": "Furnace echo", "family": "elemental_fire", "levels": [9, 12], "rank": "standard", "where": ["solkara_the_ember_terraces"]},
     {"id": "penny_steam", "name": "Penny steam", "family": "elemental_frost", "levels": [8, 10], "rank": "standard", "where": ["cinderwick_the_brass_quays"]},
     {"id": "shift_clinker", "name": "Shift clinker", "family": "elemental_fire", "levels": [10, 12], "rank": "standard", "where": ["cinderwick_the_brass_quays"]},
     {"id": "slag_wing", "name": "Slag-wing", "family": "dragonkin", "levels": [12, 15], "rank": "standard", "where": ["cinderwick_the_brass_quays"]},
@@ -3045,12 +3051,57 @@
     {"id": "web_spinner", "name": "Silk spinner", "family": "spider", "levels": [3, 7], "rank": "minion", "where": ["oakhaven_the_pineward_march", "grom_vash_the_red_crags"]},
     {"id": "rock_hound", "name": "Rock hound", "family": "beast", "levels": [3, 7], "rank": "minion", "where": ["brambleford_vale", "oakhaven_the_pineward_march"]},
     {"id": "shaft_rat", "name": "Burrow rat", "family": "beast", "levels": [3, 7], "rank": "minion", "where": ["valenport_the_harbor_wards", "brambleford_vale", "grom_vash_the_red_crags"]},
-    {"id": "deep_mine", "guarantee_gear": true, "name": "Goblin pit boss", "family": "humanoid", "levels": [3, 7], "rank": "veteran", "where": ["valenport_the_harbor_wards", "brambleford_vale"]},
+    {"id": "deep_mine", "guarantee_gear": true, "name": "Goblin pit boss", "family": "humanoid", "levels": [3, 7], "rank": "veteran", "where": ["solkara_the_ember_terraces", "valenport_the_harbor_wards", "brambleford_vale"]},
     {"id": "deep_barrow", "guarantee_gear": true, "name": "Crypt seneschal", "family": "skeleton", "levels": [3, 7], "rank": "veteran", "where": ["grom_vash_the_red_crags", "valenport_the_harbor_wards"]},
-    {"id": "deep_web", "guarantee_gear": true, "name": "Silk matron", "family": "spider", "levels": [3, 7], "rank": "veteran", "where": ["oakhaven_the_pineward_march", "grom_vash_the_red_crags"]},
+    {"id": "deep_web", "guarantee_gear": true, "name": "Silk matron", "family": "spider", "levels": [3, 7], "rank": "veteran", "where": ["solkara_the_ember_terraces", "oakhaven_the_pineward_march", "grom_vash_the_red_crags"]},
     {"id": "deep_den", "guarantee_gear": true, "name": "Den alpha", "family": "beast", "levels": [3, 7], "rank": "veteran", "where": ["brambleford_vale", "oakhaven_the_pineward_march"]}
   ],
   "bosses": [
+    {"id": "high_noon", "name": "High Noon", "zone": "solkara_the_ember_terraces", "place": "The Ember Terraces", "level": 8, "rank": "veteran", "family": "dragonkin", "hp": 1.33, "damage": 1.1, "region": "ashen_archipelago", "relic_templates": [], "abilities": [], "rotation": [{"ability": "fire_breath"}]},
+    {"id": "korr_of_the_lost_clutch", "name": "Korr of the Lost Clutch", "zone": "solkara_the_ember_terraces", "place": "The Ember Terraces", "level": 9, "rank": "veteran", "family": "dragonkin", "hp": 1.33, "damage": 1.1, "region": "ashen_archipelago", "relic_templates": ["Clutch-Keeper’s Loop"], "abilities": [], "rotation": [{"ability": "fire_breath"}]},
+    {"id": "sunspindle", "name": "Sunspindle", "zone": "solkara_the_ember_terraces", "place": "The Ember Terraces", "level": 6, "rank": "veteran", "family": "crawler", "hp": 1.33, "damage": 1.1, "region": "ashen_archipelago", "relic_templates": ["The Tide Needle"], "abilities": [], "rotation": [{"ability": "snap"}]},
+    {
+      "id": "saar_the_lamplighter",
+      "name": "Saar the Lamplighter",
+      "zone": "solkara_the_ember_terraces",
+      "place": "The Sunken Lens, mirror vault",
+      "level": 12,
+      "rank": "veteran",
+      "family": "dragonkin",
+      "hp": 1.23,
+      "damage": 1.06,
+      "region": "ashen_archipelago",
+      "guarantee_gear": true,
+      "relic_templates": [
+        "Saar's Sight Glass"
+      ],
+      "abilities": [
+        {
+          "id": "solar_flare",
+          "name": "Solar Flare",
+          "level": 1,
+          "cast": 2.7,
+          "cooldown": 12,
+          "range": 6,
+          "dodgeable": true,
+          "spell": true,
+          "effects": {
+            "damage": {
+              "amount": {
+                "weapon": 1.8
+              },
+              "type": "fire"
+            }
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "solar_flare"
+        }
+      ],
+      "note": "The last keeper fed a drake whenever the lamps went out. Now it puts them out itself."
+    },
     {
       "id": "fang_caller_grizzak",
       "name": "Fang-Caller Grizzak",

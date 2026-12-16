@@ -1065,14 +1065,19 @@ fn outer_isle_on_foot_from_the_first_ring_to_the_last_shift() {
     ] {
         assert!(c.route(town, pin(id)).is_some(), "no route to {id}");
     }
+    check_island_roads(land, town);
+}
+
+fn check_island_roads(land: &CritterLand, town: [f32; 2]) {
+    let c = &land.continent;
     for road in c
         .map
         .roads
         .iter()
-        .filter(|r| c.map.landmass(r.line[0]) == island)
+        .filter(|r| c.map.landmass(r.line[0]) == c.map.landmass(town))
     {
         for seg in road.line.windows(2) {
-            let n = distance(seg[0], seg[1]).ceil() as usize;
+            let n = (seg[1][0] - seg[0][0]).hypot(seg[1][1] - seg[0][1]).ceil() as usize;
             let mut last = c.height(seg[0][0], seg[0][1]);
             for i in 1..=n {
                 let t = i as f32 / n as f32;
@@ -1087,4 +1092,35 @@ fn outer_isle_on_foot_from_the_first_ring_to_the_last_shift() {
             }
         }
     }
+}
+
+#[test]
+#[ignore = "slow: samples the populated Ember Terraces at the game's terrain resolution"]
+fn solkara_solo_hunts_and_safe_return() {
+    let (land, life) = native();
+    let c = &land.continent;
+    let pin = |id: &str| c.map.places.iter().find(|p| p.id == id).unwrap().at;
+    let town = pin("solkara");
+    for (place, mob) in [
+        ("warm_spring_cliffs", "glasswing"),
+        ("watch_camp_ember", "kiln_thief"),
+        ("ash_gate", "dawnscale"),
+    ] {
+        let [x, z] = pin(place);
+        assert!(c.route(town, [x, z]).is_some(), "no road to {place}");
+        let solo = life.camps.iter().any(|a| {
+            (a.at[0] - x).hypot(a.at[1] - z) < 85.
+                && a.mobs.len() == 1
+                && a.mobs[0].creature == mob
+                && a.out(12., 0.)
+                && a.out(0., 0.)
+                && c.water_level(a.at[0], a.at[1])
+                    .is_none_or(|y| y < c.height(a.at[0], a.at[1]))
+        });
+        assert!(solo, "no independent day and night pull for {mob} near {place}");
+    }
+    for id in ["solkara_landing", "solkara_way_spire"] {
+        assert!(c.route(town, pin(id)).is_some(), "no return route to {id}");
+    }
+    check_island_roads(land, town);
 }

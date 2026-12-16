@@ -774,7 +774,7 @@ mod tests {
         serde_json::from_value(serde_json::json!({
             "lines":{"too_low":"","not_yet":"","on_it":"","unknown":""},
             "people":[{"id":"keeper","name":"Ell","people":"human","body":"f",
-                "town":"port","post":"market","hail":"Where to?","serves":kind,
+                "town":"port","post":"station:home","hail":"Where to?","serves":kind,
                 "passages":{"yaw_deg":90,"fares":[{"to":"far","copper":12}]}}],
             "quests":[]
         }))
@@ -791,6 +791,18 @@ mod tests {
             door_yaw: 180.,
             broken: false,
         }
+    }
+
+    fn route(end: super::super::TravelNode) -> Vec<super::super::TravelNode> {
+        let home = super::super::TravelNode {
+            id: "home".into(),
+            name: "Near Shore".into(),
+            at: [-8., -6.],
+            door: [-8., 0., 34.],
+            network: end.network,
+            ..destination()
+        };
+        vec![home, end]
     }
 
     fn at_gate(kind: &str) -> (Host, PlayerId) {
@@ -821,7 +833,7 @@ mod tests {
             if look == DoorLook::Grove {
                 end.network = solvane_rules::data::TravelNetwork::StarCircles;
             }
-            h.set_travel_nodes(vec![end.clone()]).unwrap();
+            h.set_travel_nodes(route(end.clone())).unwrap();
             h.validate_passages().unwrap();
             h.grant_coin(me, 1000);
             let before = h.player(me).unwrap().inventory.coin();
@@ -870,35 +882,67 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "slow: builds the continent and both towns to inspect passage posts"]
-    fn public_passages_clear_the_real_markets() {
+    #[ignore = "slow: builds the continent and towns to inspect passage posts"]
+    fn public_passages_clear_the_real_stations() {
         let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
         let area = crate::land::game_area().unwrap();
         let land = Arc::new(crate::land::game_continent(&data, area.clone(), 8.).unwrap());
         let towns = Arc::new(crate::towns::MapTowns::new(land.clone()));
         let looks = crate::portals::PortalLooks::load(&data.join("looks/portals.json")).unwrap();
         let nodes = crate::portals::travel_nodes(&land.map, rules(), &looks, |x, z| land.height(x, z));
+        let spec = crate::townsfolk::FolkSpec::load(&PathBuf::from(env!("CARGO_MANIFEST_DIR"))).unwrap();
         let book = book();
         let mut routes = 0;
         for keeper in &book.file.people {
             let Some(list) = &keeper.passages else { continue };
             let plan = towns.plan_of(&keeper.town).unwrap();
-            let (_, post) = crate::townsfolk::town_posts(&plan.plan, &book, &keeper.town)
-                .unwrap().into_iter().find(|(p, _)| p.id == keeper.id).unwrap();
+            let posts = crate::townsfolk::town_posts(&plan.plan, &book, &keeper.town, &land.map).unwrap();
+            let (_, post) = posts.iter().find(|(p, _)| p.id == keeper.id).unwrap();
+            let home = nodes.iter().find(|n| Some(n.id.as_str()) == keeper.station()).unwrap();
             let [x, z, _] = post.spot;
             let (x, z) = (x as f32, z as f32);
             let (dx, dz) = list.yaw_deg.to_radians().sin_cos();
             let (u, v) = (x + dx * 1.4, z + dz * 1.4);
+            if let Some(watch) = spec.watch.get(&keeper.town) {
+                let taken: Vec<_> = posts.iter().map(|(_, p)| [p.spot[0], p.spot[1]]).collect();
+                let (guards, _, _) = crate::townsfolk::watch_places(
+                    &plan.plan, &keeper.town, watch, &taken,
+                ).unwrap();
+                let ai = &rules().ai;
+                let rank = rules().creature(&watch.creature).unwrap().rank;
+                let reach = ai.aggro.radius[&rank] * ai.aggro.max_mult
+                    * ai.camp_life.aggro_mult[&solvane_rules::world_rules::LifeAct::Watch];
+                // Include the arrival sill, walk to the keeper and departure
+                // apron. Even an enemy of the local watch can go home.
+                for ([gx, gz], _) in guards {
+                    for j in 0..=48 {
+                        let t = j as f32 / 48.;
+                        let px = home.door[0] + (x - home.door[0]) * t;
+                        let pz = home.door[2] + (z - home.door[2]) * t;
+                        let gap = (gx as f32 - px).hypot(gz as f32 - pz);
+                        assert!(gap > reach + crate::host::DOOR_AHEAD_M, "{}: guard {gap} m away", keeper.id);
+                    }
+                }
+            }
             for fare in &list.fares {
                 let space = crate::space::LandSpace {
                     area: area.clone(), continent: Some(land.clone()),
                 }.with_towns(towns.clone());
-                let mut h = Host::new(rules(), space, "Port", vec![]);
+                let mut h = Host::new(rules(), space, "Port", vec![])
+                    .with_world_map(Arc::new(land.map.clone()));
                 h.set_travel_nodes(nodes.clone()).unwrap();
                 h.set_quests(book.clone());
+                h.validate_passages().unwrap();
                 h.set_quest_person(&keeper.id, [x, land.height(x, z), z]);
                 let me = h.join_as("Brin", super::super::Kit::new("warrior", "goblin", 1),
                     [u, land.height(u, v), v], list.yaw_deg).unwrap();
+                let watch = &spec.watch[&keeper.town];
+                let faction = rules().creature(&watch.creature).unwrap().faction.clone().unwrap();
+                h.change_standing(me, &[(faction.clone(), -100_000.)]);
+                assert_eq!(
+                    rules().tier_of(h.standing_of(me, &faction)).guards,
+                    solvane_rules::society::Guards::Attack,
+                );
                 h.grant_coin(me, 10);
                 let desk = h.desk(me, &keeper.id).unwrap_or_else(|e| panic!("{} at {x},{z}: {e}", keeper.id));
                 let pass = desk.passages.iter().find(|p| p.to == fare.to).unwrap();
@@ -913,7 +957,7 @@ mod tests {
                 routes += 1;
             }
         }
-        assert!(routes >= 2);
+        assert!(routes >= 4);
     }
 
     #[test]
@@ -922,7 +966,7 @@ mod tests {
         let map = Arc::new(solvane_areas::world::WorldMap::load(&data, "veridia").unwrap());
         let looks = crate::portals::PortalLooks::load(&data.join("looks/portals.json")).unwrap();
         let nodes = crate::portals::travel_nodes(&map, rules(), &looks, |_, _| 0.);
-        for broken in ["", "cinderwick_way_spire", "valenport_way_spire"] {
+        for broken in ["", "solkara_way_spire", "cinderwick_way_spire", "valenport_way_spire"] {
             let mut h = Host::new(rules(), crate::host::OpenGround, "Port", vec![])
                 .with_world_map(map.clone());
             let mut route = nodes.clone();
@@ -946,7 +990,7 @@ mod tests {
         h.set_travel_nodes(vec![end]).unwrap();
         assert!(h.validate_passages().is_err());
         h.apply_intent(me, request("far", 12));
-        h.set_travel_nodes(vec![destination()]).unwrap();
+        h.set_travel_nodes(route(destination())).unwrap();
         let purse = h.player(me).unwrap().inventory.coin();
         if purse > 0 {
             h.player_mut_for_test(me)
@@ -985,7 +1029,7 @@ mod tests {
                 ..destination()
             },
         ] {
-            h.set_travel_nodes(vec![node]).unwrap();
+            h.set_travel_nodes(route(node)).unwrap();
             h.apply_intent(me, request("far", fare));
         }
         assert!(h.doorways().is_empty());
@@ -1019,7 +1063,7 @@ mod tests {
                 QuestBook::new(station("way_keeper"), rules()).unwrap(),
             ));
             h.set_quest_person("keeper", [1., 0., 0.]);
-            h.set_travel_nodes(vec![destination()]).unwrap();
+            h.set_travel_nodes(route(destination())).unwrap();
             let me = h.join("Traveler", [0.; 3], 0.);
             h.grant_coin(me, 1000);
             let before = h.player(me).unwrap().inventory.coin();
@@ -1035,6 +1079,36 @@ mod tests {
             } else {
                 assert_eq!(h.doorways()[0].near.at[1], height);
             }
+        }
+    }
+
+    #[test]
+    fn public_keepers_need_a_neutral_post_at_a_working_home_node() {
+        for post in ["market", "station:", "station:gate:port", "station:far"] {
+            let mut file = station("way_keeper");
+            file.people[0].post = post.into();
+            assert!(QuestBook::new(file, rules()).is_err());
+        }
+        let mut file = station("way_keeper");
+        file.people[0].faction = Some(rules().factions.factions[0].id.clone());
+        assert!(QuestBook::new(file, rules()).is_err());
+        let (mut h, me) = at_gate("way_keeper");
+        h.grant_coin(me, 1000);
+        let mut broken = route(destination());
+        broken[0].broken = true;
+        for nodes in [vec![destination()], broken] {
+            h.set_travel_nodes(nodes).unwrap();
+            assert!(h.validate_passages().is_err());
+            assert!(h.desk(me, "keeper").is_err());
+            h.apply_intent(me, request("far", 12));
+            assert!(h.doorways().is_empty());
+        }
+        for src in [
+            include_str!("host_portal.rs"),
+            include_str!("townsfolk.rs"),
+            include_str!("world_map.rs"),
+        ] {
+            assert!(!src.contains("strip_prefix(\"station:"));
         }
     }
 

@@ -960,6 +960,50 @@ impl Bake<'_> {
 
     // ------------------------------------------------------------------ ink
 
+    // Known roads: the Causeway as a double line, roads dashed.
+    fn known_roads(&self, ink: &mut [f32], scale: f32) {
+        let (w, h, m) = (self.w, self.h, self.m);
+        // The bridge is a public causeway even over unseen sea tiles.
+        for (a, b, _, open) in self.towns.concord_road() {
+            if open {
+                polyline(ink, w, h, &[a, b], |p| self.px(p), 2.2 * scale.sqrt(), 0.88, None);
+            }
+        }
+        for r in &self.c.map.roads {
+            if !self.know.roads.contains(&r.id) {
+                continue;
+            }
+            let pts = &r.line;
+            if r.class == "causeway" {
+                for side in [-1.0f32, 1.0] {
+                    let off = (r.width_m * 0.5 / m).max(1.3 * scale) * side;
+                    let shifted = offset(pts, off * m);
+                    polyline(
+                        ink,
+                        w,
+                        h,
+                        &shifted,
+                        |p| self.px(p),
+                        0.9 * scale.sqrt(),
+                        0.8,
+                        None,
+                    );
+                }
+            } else {
+                polyline(
+                    ink,
+                    w,
+                    h,
+                    pts,
+                    |p| self.px(p),
+                    1.0 * scale.sqrt(),
+                    0.75,
+                    Some((5.0 * scale, 9.0 * scale)),
+                );
+            }
+        }
+    }
+
     fn ink(&self, f: &[Field]) -> Img {
         let (w, h) = (self.w, self.h);
         let m = self.m;
@@ -1064,40 +1108,7 @@ impl Bake<'_> {
                 );
             }
         }
-        // Known roads: the Causeway as a double line, roads dashed.
-        for r in &self.c.map.roads {
-            if !self.know.roads.contains(&r.id) {
-                continue;
-            }
-            let pts = &r.line;
-            if r.class == "causeway" {
-                for side in [-1.0f32, 1.0] {
-                    let off = (r.width_m * 0.5 / m).max(1.3 * scale) * side;
-                    let shifted = offset(pts, off * m);
-                    polyline(
-                        &mut ink,
-                        w,
-                        h,
-                        &shifted,
-                        |p| self.px(p),
-                        0.9 * scale.sqrt(),
-                        0.8,
-                        None,
-                    );
-                }
-            } else {
-                polyline(
-                    &mut ink,
-                    w,
-                    h,
-                    pts,
-                    |p| self.px(p),
-                    1.0 * scale.sqrt(),
-                    0.75,
-                    Some((5.0 * scale, 9.0 * scale)),
-                );
-            }
-        }
+        self.known_roads(&mut ink, scale);
         // Mountain marks along the known ridges, forest marks in the known woods.
         let mut marks: Vec<(f32, f32, f32, u8)> = vec![];
         for r in &self.c.map.ridges {

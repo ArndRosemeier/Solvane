@@ -70,6 +70,17 @@ pub fn held(inv: &Inventory, s: &Step) -> u32 {
 }
 
 impl Host {
+    /// The dial is a permanent clue. Opening it helps the party, but each
+    /// witness needs to stand beside it to read the lower sight.
+    pub fn install_tide_dial(&mut self, at: [f32; 3]) -> Result<(), String> {
+        self.install_mechanism(super::Mechanism::key_source(
+            crate::towns::TIDE_DIAL,
+            at,
+            "Sight the drowned temple",
+            "A third glimmer moves below the fork",
+        ))
+    }
+
     /// The world's quests (`data/world/<world>/quests.json`).
     pub fn set_quests(&mut self, book: Arc<QuestBook>) {
         self.quest_book = Some(book);
@@ -983,6 +994,36 @@ mod tests {
                 );
             }
         }
+    }
+
+    #[test]
+    fn the_tide_dial_requires_a_personal_visit_below_the_span() {
+        let mut h = host();
+        let dial = [10., 3., 20.];
+        let road = [10., 32., 20.];
+        let quest = "a_third_glimmer";
+        h.install_tide_dial(dial).unwrap();
+        h.set_quest_person("irrai_gold", road);
+        let mut join = |name| {
+            let w = h.join_as(name, super::super::Kit::new("wizard", "drakeborn", 2), road, 0.).unwrap();
+            h.apply_intent(w, Intent::AcceptQuest(quest.into()));
+            w
+        };
+        let a = join("Ash");
+        let b = join("Reed");
+        let read = |h: &mut Host, w| {
+            h.apply_intent(w, Intent::Interact(crate::towns::TIDE_DIAL.into()));
+            h.quest_places_reached();
+        };
+        read(&mut h, a);
+        assert!(!h.mechanism_open(crate::towns::TIDE_DIAL));
+        h.put_player(a, dial, 0.);
+        read(&mut h, a);
+        assert_eq!(h.player(a).unwrap().kit.quests.active[quest].step, 1);
+        assert_eq!(h.player(b).unwrap().kit.quests.active[quest].step, 0);
+        h.put_player(b, dial, 0.);
+        h.quest_places_reached();
+        assert_eq!(h.player(b).unwrap().kit.quests.active[quest].step, 1);
     }
 
     #[test]

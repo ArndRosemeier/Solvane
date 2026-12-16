@@ -5,11 +5,38 @@ build order, lessons from the Outer Isle and checks before opening a route.
 
 ## What an author can use today
 
-The Outer Isle of the Ashen Archipelago sits south of Veridia on the same
-streamed map. Goblins start at the market in Cinderwick. Ell Quayside and
-Darra Coil offer passage between the Cinderwick and Valenport markets and
-the opposite way-spires. Ships remain scenery. The first stretch of the
-Concord road ends at a closed gate. The spans beyond it show the future route.
+Two islands of the Ashen Archipelago share the streamed map with Veridia.
+Goblins start at Cinderwick auction market. New Drakeborn start at Solkara
+market. Existing characters keep their saved positions. Ships remain scenery.
+
+### Getting there and home
+
+| Departure | Keeper beside the Way-Spire | Public destinations |
+| --- | --- | --- |
+| South of Valenport | Darra Coil | Cinderwick |
+| West of Cinderwick | Ell Quayside | Valenport and Solkara |
+| West of Solkara | Tessar the Far-Sighted | Cinderwick |
+
+You can also cross for free. From Cinderwick take Concord Rise east and turn
+south onto the 680 m span. The road goes straight across. At the bronze ring,
+the lamp opposite marks an optional descent into the pier. Take the five
+flights down to the sea window and use the dial. Return the same way.
+The Ember Stair and Bath Walk both lead from Solkara Landing to the market.
+Follow the same road north for the crossing back to Cinderwick.
+
+### A witness in Solkara
+
+Ask Irrai at the market about the **loser**. Rath Three-Knots waits by the
+smithy. The first job stays in town and pays enough to start travelling.
+The low sight is a separate investigation. If a friend already turned it,
+visit the dial yourself to read it. Looking down from the bridge earns no credit.
+
+Ask Rath about his **frame**. Find a glasswing beyond the western spire and
+take the sight to the Sun-Terrace. Irrai offers a choice of who should keep
+the testimony. Both paths leave the east road open. The Salt Loom and the
+Blind Mint are the two starter hollows. Follow the Rim Causeway to Watch-Camp
+Ember, then turn south at the camp for the Ash Gate and the Sunken Lens.
+Saar the Lamplighter guards the mirror vault.
 
 Keep towns functional. Give each resident a service, conversation, guard post
 or companion role. Players can count on finding them. Use working machinery,
@@ -106,11 +133,17 @@ Replace both fictional place ids with real places on that map.
 ```json
 {
   "id":"quay_wizard", "name":"Ell", "people":"human", "body":"f",
-  "town":"example_quay", "post":"market", "hail":"Where to?",
+  "town":"example_quay", "post":"station:example_home_spire", "hail":"Where to?",
   "serves":"way_keeper",
   "passages":{"yaw_deg":90,"fares":[{"to":"example_way_spire","copper":12}]}
 }
 ```
+
+Give every public keeper a neutral station outside the watch. The `town`
+selects the stream owner. The `station:` post names an actual local node.
+Use `Person::station` and `station_spot` to resolve the post. Omit the
+faction so even an enemy of the local watch can buy a return trip. Verify
+the guard clearance along the walk from the exit to the desk in both directions.
 
 Use `way_keeper` for Way-Spires or `circle_keeper` for Star-Circles. Reserve
 a level, clear approach in the authored direction (0 faces +Z, 90 faces +X).
@@ -153,10 +186,8 @@ this document. They do not reserve work or authorize a Veridia retrofit.
 4. **Emerald Reach.** Connect Sylvaris, Vael-Root, Khaz-Dûrn and Nyx-Vael.
    Trace a canopy walk, the Ironspine pass and the Under-Roots descent. Confirm
    NPC reach, maps and respawn select the right floor at every overlap.
-5. **Ashen Archipelago.** Use Cinderwick as the playable starting point. Block out Solkara and the Verdant Rim.
-   Let monumental Concord aqueduct bridges carry a continuous public footpath
-   between the main islands. A ruined spur can reward exploration. Verify the
-   crossing without a spell, a fare or a working ship.
+5. **Ashen Archipelago.** Extend the route from Solkara into the Verdant Rim.
+   Preserve the free crossing and the right to travel without taking a side.
 6. **Frozen Crown.** Set Kraghold on the thawing shore. Give the fjord two
    ways round, with shelters, markets and a visible approach to Steam-Vent
    Valley. Follow the lights back to the long supper after dark.
@@ -179,7 +210,7 @@ online. Each hook below should teach a useful action and allow a player to leave
     read a disturbed trail before asking them to find it under pressure.
 11. **Cinderwick.** The Good Aunt's crew and their missing pay lead from
     the market to the Drowned Dynamo. See the playable route above.
-12. **Solkara.** Meet a defeated pilot. Walk the broken span together and
-    recover a marker that reveals the safe way across.
+12. **Solkara.** Follow the pilot’s unresolved third light beyond Watch-Camp
+    Ember. The witness, glasswing, practice court and dial are playable.
 13. **Kraghold.** Relight the fjord lamps. Make each new light reveal the next
     shelter and let the last one guide the player home for supper.

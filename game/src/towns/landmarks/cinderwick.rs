@@ -11,6 +11,7 @@ use std::f32::consts::TAU;
 
 mod roof;
 mod trail;
+pub(in crate::towns::landmarks) use trail::springs::pool;
 
 fn iron() -> Color {
     rgb(74, 61, 57)
