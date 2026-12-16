@@ -98,7 +98,6 @@
   "game/src/spell_text.rs::Ctx::status": 194,
   "game/src/spell_text.rs::pet_details": 179,
   "game/src/title.rs::Title::animate": 206,
-  "game/src/title.rs::Title::build": 1141,
   "game/src/title.rs::Title::griffin_fly": 157,
   "game/src/title.rs::Title::menu": 197,
   "game/src/towns/landmarks/bazaar.rs::gantry": 230,
