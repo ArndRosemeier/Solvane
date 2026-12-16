@@ -699,6 +699,19 @@ mod tests {
         } else {
             frame.knee_y
         };
+        leg_gap(original, dressed, layers, from)
+    }
+
+    /// The largest area of leg skin (from height `from` up to the hips) that
+    /// shows through the dressed model's garments, in cm², over idle, walk
+    /// and jog: skin that is cut away under a garment that is not there.
+    fn leg_gap(
+        original: &AnimatedModel,
+        dressed: &AnimatedModel,
+        layers: &[Layered],
+        from: f32,
+    ) -> f32 {
+        let frame = crate::physique::frame(original).unwrap();
         let skin = original
             .meshes
             .iter()
@@ -1109,6 +1122,43 @@ mod tests {
             "human-f in the base outfit, idle: torn {:?}",
             tears.torn
         );
+    }
+
+    /// Legs never turn see-through: in every people, both bodies and every
+    /// kit, no more than a sliver of the cut-away leg skin shows through the
+    /// garments in any sampled pose of idle, walk and jog. Hose that came
+    /// through a greave, tunic or robe skirt in one pose used to be cut, so
+    /// the leg showed a hole where it bent out (up to 244 cm² on giantkin in
+    /// plate). The clipping gate counts what comes through; this counts what
+    /// is missing. Slow (several minutes in release); `GATE_BASES=a,b`
+    /// narrows the run.
+    #[test]
+    #[ignore = "slow: dresses every base in every kit"]
+    fn legs_never_show_through_any_kit() {
+        const LIMIT_CM2: f32 = 10.0;
+        let bases = crate::character::Base::all(&game()).unwrap();
+        let looks = ItemLooks::load(game().join("../data/looks/items.json")).unwrap();
+        let only = std::env::var("GATE_BASES").ok();
+        let mut bad = vec![];
+        for (id, base) in &bases {
+            if only
+                .as_deref()
+                .is_some_and(|o| !o.split(',').any(|b| b == id))
+            {
+                continue;
+            }
+            let body = Arc::new(base.model().unwrap());
+            let mut wardrobe = Wardrobe::new(&base.garments(), body.clone());
+            for (kit, wear) in kits(&looks) {
+                let (model, layers) = wardrobe.dress_layered(&wear).unwrap();
+                let gap = leg_gap(&body, &model, &layers, f32::MIN);
+                println!("{id:12} {kit:12} legs gap {gap:6.2} cm²");
+                if gap > LIMIT_CM2 {
+                    bad.push(format!("{id} in {kit}: {gap:.1} cm² of leg shows through"));
+                }
+            }
+        }
+        assert!(bad.is_empty(), "legs show through:\n{}", bad.join("\n"));
     }
 
     /// The anti-clipping gate: every people, both bodies, every kit, standing,

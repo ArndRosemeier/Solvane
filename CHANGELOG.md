@@ -2,6 +2,12 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.515 (2026-12-16)
+
+- Legs no longer turn see-through above leg armour, a tunic, jerkin, hauberk or robe (Engine 0.363). Hose that came through an outer piece in one pose was cut there, and the skin under it was already cut, so a stride showed a hole through the leg. Now hose is cut only where the outer layers hide it in every pose. Over all 20 bases in 8 outfits the leg skin that shows through fell from 7,859 cm² to 209 cm². In a stride the hose can now show through a jerkin or tunic skirt in patches where there was a hole before.
+- New slow test `legs_never_show_through_any_kit`: no more than 10 cm² of leg in any base and kit (worst now 9.6 cm², goblin in plate).
+- The clipping gate's baseline is reset: 52,620 vertices through over 100 outfits, from 247. Hose and briefs that were cut away (making the holes) are drawn again, and the meter counts where they cross an outer piece. 40,060 of them are briefs inside the hose at the crotch, which never show in renders. Tears 34,534 (from 33,804).
+
 ## 0.514 (2026-12-16)
 
 - Nothing changes in play. The player's animation graph (`player_rig_as`, 576 lines) is built in named parts, in the old order: `load_player_model`, `bake_library_clips`, `rig_locos`, `rig_overlays`, `death_states`, `meditation_states` and `moving_states` (with `loco_transitions`, `swim_states` and `climb_states`).
