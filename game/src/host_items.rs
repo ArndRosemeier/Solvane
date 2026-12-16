@@ -157,12 +157,7 @@ pub fn sheet_for(
     // Abilities and utilities not yet learned from a hall master stay off the sheet.
     s.abilities.retain(|a| !kit.untrained.contains(&a.id));
     rules
-        .apply_augments_with(
-            &mut s,
-            &inv.owner.class,
-            &kit.augments,
-            &kit.learned_augments,
-        )
+        .apply_augments(&mut s, &inv.owner.class, &kit.augments)
         .map_err(|e| e.to_string())?;
     if kit.gm {
         rules.add_gm_powers(&mut s);

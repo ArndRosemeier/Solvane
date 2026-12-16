@@ -87,13 +87,12 @@ pub enum Intent {
     AcceptQuest(String),
     /// Give up a quest (it can be taken again).
     AbandonQuest(String),
-    /// Set the augments on one ability (ids from `augments.json`, a repeat
-    /// being a higher rank; empty takes them all off). Out of a fight only;
-    /// it takes `augments.json` respec time and breaks off if a fight starts.
+    /// Set the augments on one ability (neutral augment ids from
+    /// `augments.json`, and the ids of runes in the bags to set into it; a
+    /// repeat being a higher rank; empty takes them all off). Runes it had
+    /// and no longer has go back to the bags. Out of a fight only; it takes
+    /// `augments.json` respec time and breaks off if a fight starts.
     Augment { ability: String, picks: Vec<String> },
-    /// Learn the priced augment of the rune in the bags at `from` (the rune
-    /// is used up); only then may points go on it (`augments.json` → `runes`).
-    LearnAugment { from: solvane_rules::inventory::Loc },
     /// Scribe the ability scroll in the bags at `from` (it is used up): its
     /// ability is learned once the level is reached (services.json `scrolls`).
     Scribe { from: solvane_rules::inventory::Loc },
@@ -153,8 +152,8 @@ pub enum Cheat {
     Spawn { creature: String, level: u32 },
     /// The rune of augment `0` (an `augments.json` id) into the bags.
     Rune(String),
-    /// Every priced augment of the player's class pool is learned (no runes).
-    LearnAugments,
+    /// A rune of every priced augment of the player's class pool into the bags.
+    ClassRunes,
     /// A named item (a `loot.json` seeded item, by id or by name) into the
     /// bags, as it drops.
     Give(String),

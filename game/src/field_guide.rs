@@ -112,7 +112,7 @@ impl FieldGuide {
         hostile: impl Fn(UnitId) -> bool,
     ) {
         let learned = match event {
-            Event::AugmentLearned { who, .. } if *who == me => Rune,
+            Event::RunesMoved { who, set, .. } if *who == me && !set.is_empty() => Rune,
             Event::AugmentsSet { who, .. } if *who == me => Augment,
             Event::BarsSet { who, .. } if *who == me => Bars,
             Event::Traded { who, .. } if *who == me => Vendor,
