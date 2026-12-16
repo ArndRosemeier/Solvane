@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.509 (2026-12-16)
+
+- Nothing changes in play. The wonders' `prepare_with_props` (760 lines) now hands each kind of part to its own function (`root_vault`, `wall_props`, `daylight_shaft`, `wall_murals`, `glow_worms`, `veins`, `motes`, `geodes`, `wisps`, `crystals`, `shallow_pool`, `mist`, `thermal_vent`), in the same order and from the same random numbers. It is 146 lines now. 133 functions over 150 lines are left.
+
 ## 0.508 (2026-12-16)
 
 - Nothing changes in play. The program's `main` (480 lines) is now 148 lines that call named parts in the old order: `front_end_setup` (settings, demo switches, the front end), `open_title`, `start_direct_play` (SOLVANE_COOP and SOLVANE_PLAY), and in each frame `first_frame`, `front_frame` (the title room, the character screens and the way into the world) and `title_room_reports`. 134 functions over 150 lines are left.
