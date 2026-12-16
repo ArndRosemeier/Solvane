@@ -2,6 +2,33 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.520 (2026-12-16)
+
+- More of the game's water is real Engine water, drawn like the lakes and waded in, instead of a hand-coloured sheet:
+  - The Keep's sluice: when the channel floods, its simulated water now shows as Engine water that follows the simulated surface down the channel and parts around the tomb.
+  - Penny Springs at Cinderwick and the bath terraces at Solkara: each terrace pool is still water held by its own rock bowl. The waterfalls between them stay as before.
+  - The surge well under the Concord refuge's grate.
+- The rimstone pool in Saltwick Mine (and the other wonder pools) has a rim that reads as stone: taller and paler, with lumps and a slope outside that comes down in small scalloped dams. Where the chamber floor rises, the rim moves in so that no dry floor pokes through the water.
+- Water in caves no longer shows bright streaks at the edge of the screen or a pale haze: Engine 0.367 lights and mirrors it only with the sky that reaches it. Engine 0.367 is pinned (was 0.366).
+
+## 0.519 (2026-12-16)
+
+- Nothing changes in play. Engine 0.366 is pinned (was 0.362): its drawing code no longer reads the world directly. It draws each frame from a scene: the frame's settings, lists filled once a frame (lamps, reflection probes, decals, far views, body effects, crowds) and a fixed set of lookups. This is stage 2 of the Engine core refactor that prepares drawing on its own thread. The pin also brings Engine 0.363 (legs stay drawn above leg armour) and 0.364 (still water with a surface the game shapes).
+
+## 0.518 (2026-12-16)
+
+- Nothing changes in play. Five more of the longest functions are cut into named parts, called in the old order:
+  - The camp planner (`camps::plan`, 527 lines) plans each kind of camp in its own function: `bandit_hide_plan`, `waycamp_plan` and `watch_post_plan`. The watch post's two looks are `gnoll_watch_post` and `stone_watch_post`.
+  - The cheat menu (`CheatUi::draw`, 501 lines) draws one method per page: `page_player`, `page_world` and `page_logs`, with `player_right_column` and `teleport_cheat`.
+  - The combat log's `log_line` (493 lines) hands the non-fight events to `progress_line`, `death_and_magic_line`, `service_line` and `world_event_line`, in the old order.
+  - The open-land scatter (`Land::populate_open`, 418 lines) gets its rule share and its check from the methods `open_share` and `open_allowed`, with `deadwood_kind` and `populate_open_sites` beside them.
+  - The world map (`MapUi::screen`, 413 lines) draws in parts: `draw_land`, `place_marks`, `draw_region_names`, `draw_town_uses`, `draw_pins`, `draw_scale` and `draw_tips`.
+- The function-length baseline is down to 123 entries.
+
+## 0.517 (2026-12-16)
+
+- The delves no longer sit on a grid (Arnd: they "read as if on a grid that is just painted over"). Each delve now places its own rooms freely around its fixed route: the Weir-Sluice Cistern's three side rooms, the Basalt Sump's far rooms and the reliquary beyond them, the Gallery Vault's grate room, chest and reliquary rooms, and the five side rooms of the wreck all move and change size with the seed, with at least 7 to 9 m of rock between rooms. Keys, levers, grates, barred returns and drops move with their rooms, and every delve still passes all its checks on the first try, on flat ground and on the real land.
+
 ## 0.516 (2026-12-16)
 
 - The pools in the dungeons are real water now (Arnd: Saltwick Mine's pool "is not our water"). The Brine-Glass Skylight in Saltwick Mine and the Sluice-Glass Vault hold their water, 40 cm deep, in a lobed rimstone lip of travertine, and use the game's own water, the same as the lakes: it ripples, reflects the cave, shows the floor through it and gets darker where it is deeper. Before, each was a flat painted sheet with jagged edges. The flooded sumps of the delves and Gnollcrag's cistern are the same water, and so is the wet aisle in the Keep's ossuary. You wade through the shallow ones and swim in the deep ones. The Salt Mirror and the Pale Astrolabe Nave keep their magic star mirrors, now edged by the same rim. Engine 0.362 (`StillWater`).

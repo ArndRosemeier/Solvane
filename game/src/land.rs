@@ -1867,153 +1867,8 @@ impl Land {
             smoothstep(1.0 - cover, 1.0 - cover + 0.08, v).max((trees * 0.15).min(0.3))
         };
         // A rule's share at a point for the region that holds it there.
-        let share = |rule: &OpenRule, x: f32, z: f32, ground: Option<(f32, f32)>| -> Option<(f32, &str)> {
-            let region = if matches!(rule.salt, 1..=3) {
-                tree_region(c, x, z)
-            } else {
-                c.scatter_region(x, z)
-            };
-            let recipe = c
-                .recipes
-                .recipes
-                .get(region)
-                .and_then(|r| r.as_ref())
-                .and_then(|r| r.scatter.as_ref());
-            let look = &c.map.regions[region].look;
-            let trees = c.wooded_look(region).trees;
-            let tree = recipe
-                .and_then(|r| r.tree.as_deref())
-                .unwrap_or(look.tree.as_str());
-            let shrub = recipe.and_then(|r| r.shrub.as_deref()).unwrap_or("shrub");
-            let clump = |scale: f32, cover: f32| {
-                let v = noise::fbm2(seed ^ (rule.salt as u64 * 0x51), x / scale, z / scale, 3)
-                    * 0.5
-                    + 0.5;
-                smoothstep(1.0 - cover, 1.0 - cover + 0.08, v)
-            };
-            let sand = recipe.and_then(|r| r.stone.as_deref()) == Some("sandstone");
-            let rock = || {
-                let i = ((x * 7.0 + z * 13.0).abs() as usize) % 3;
-                if sand {
-                    ["sand_boulder", "sand_block", "sand_slab"][i]
-                } else {
-                    ["boulder", "block", "slab"][i]
-                }
-            };
-            let (amount, kind) = match rule.salt {
-                1 => (clump(140.0, ((trees - 0.6) / 2.4).clamp(0.0, 0.95)), tree),
-                2 => (clump(60.0, (trees * 0.25).min(0.6)), tree),
-                3 => (
-                    (trees * 0.8).min(1.0),
-                    if recipe.and_then(|r| r.tree.as_deref()).is_some() {
-                        tree
-                    } else if look.tree == "pine" {
-                        "pine"
-                    } else {
-                        "oak"
-                    },
-                ),
-                4 => (0.25 + 0.35 * trees.min(1.0) * (1.0 - look.dry), shrub),
-                6 => {
-                    let talus = c
-                        .landform_at(region, x, z)
-                        .map_or(0.0, |l| l.talus)
-                        .max(c.cut_talus(x, z))
-                        .max(c.sea_cliff_foot(x, z));
-                    let outcrop = recipe.map_or(0.0, |r| r.outcrop_rocks);
-                    let outcrop = if outcrop > 0.0 {
-                        outcrop * c.outcrop_at(region, x, z)
-                    } else {
-                        0.0
-                    };
-                    (
-                        (recipe.map_or(0.0, |r| r.talus_rocks) * smoothstep(0.05, 0.6, talus))
-                            .max(outcrop),
-                        if sand {
-                            ["sand_block", "sand_slab", "sand_block", "sand_boulder"]
-                        } else {
-                            ["block", "slab", "block", "boulder"]
-                        }[((x * 5.0 + z * 11.0).abs() as usize) % 4],
-                    )
-                }
-                7 => {
-                    let (h, slope) = ground.unwrap_or_else(|| (c.height(x, z), c.slope(x, z)));
-                    (c.brush_at(region, x, z, h, slope), shrub)
-                }
-                11 => (
-                    recipe.map_or(0.0, |r| r.sprigs) * (0.4 + 0.6 * clump(35.0, 0.6)),
-                    sprig_kind(shrub),
-                ),
-                18 => (
-                    recipe.map_or(0.0, |r| r.ruins) * (0.15 + 0.85 * clump(120.0, 0.35)),
-                    ["marble_drum", "marble_drum", "marble_base"]
-                        [((x * 7.0 + z * 13.0).abs() as usize) % 3],
-                ),
-                8 => (
-                    recipe.map_or(0.0, |r| r.monoliths) * (0.35 + 0.65 * clump(180.0, 0.5)),
-                    ["boulder", "block", "slab"][((x * 7.0 + z * 13.0).abs() as usize) % 3],
-                ),
-                16 => (
-                    {
-                        // Thicker by the water: drowned trees stand round pools.
-                        let wet = [(6.0, 0.0), (-6.0, 0.0), (0.0, 6.0), (0.0, -6.0)]
-                            .iter()
-                            .any(|&(dx, dz)| c.water_level(x + dx, z + dz).is_some());
-                        recipe.map_or(0.0, |r| r.snags)
-                            * (0.25 + 0.75 * clump(90.0, 0.5)).max(if wet { 0.8 } else { 0.0 })
-                    },
-                    recipe.and_then(|r| r.snag.as_deref()).unwrap_or("fen_snag"),
-                ),
-                15 => (
-                    recipe.map_or(0.0, |r| r.bank_trees) * (0.35 + 0.65 * clump(70.0, 0.55)),
-                    recipe
-                        .and_then(|r| r.bank_tree.as_deref())
-                        .unwrap_or("willow"),
-                ),
-                13 => (
-                    // Wherever the land is not dry, in beds along the shore.
-                    (1.0 - look.dry).clamp(0.0, 1.0) * (0.3 + 0.7 * clump(30.0, 0.6)),
-                    "reed",
-                ),
-                12 => {
-                    // Thick in the woods' shade, in patches; a few out in the open.
-                    let shade = woods(x, z, trees);
-                    (
-                        recipe.map_or(0.0, |r| r.ferns)
-                            * (0.1 + 0.9 * shade)
-                            * (0.45 + 0.55 * clump(25.0, 0.55)),
-                        "fern",
-                    )
-                }
-                14 => (
-                    0.85 * self.wall_foot(x, z),
-                    if sand {
-                        ["sand_block", "sand_slab"]
-                    } else {
-                        ["block", "slab"]
-                    }[((x * 5.0 + z * 11.0).abs() as usize) % 2],
-                ),
-                9 | 10 => {
-                    let woods = woods(x, z, trees);
-                    let oak = tree.ends_with("oak");
-                    // The fen's deadwood is mossed over.
-                    let mossy = tree.starts_with("fen_");
-                    let birch = tree.contains("birch");
-                    let kind = match (rule.salt, oak, mossy) {
-                        (9, _, _) if birch => "birch_stump",
-                        (_, _, _) if birch => "birch_log",
-                        (9, true, true) => "mossy_oak_stump",
-                        (9, true, false) => "oak_stump",
-                        (9, false, _) => "pine_stump",
-                        (_, true, true) => "mossy_oak_log",
-                        (_, true, false) => "oak_log",
-                        _ => "pine_log",
-                    };
-                    (recipe.map_or(0.0, |r| r.deadwood) * woods, kind)
-                }
-                _ => ((look.rocks * 0.45 + c.slope(x, z) * 0.8).min(1.0), rock()),
-            };
-            (amount > 0.0).then_some((amount, kind))
+        let share = |rule: &OpenRule, x: f32, z: f32, ground: Option<(f32, f32)>| {
+            self.open_share(c, seed, &woods, rule, x, z, ground)
         };
         // The colour a region lays on its rocks.
         let tint = |x: f32, z: f32| -> Option<Color> {
@@ -2029,116 +1884,8 @@ impl Land {
                 .as_deref()?;
             hex_rgb(hex).ok()
         };
-        let allowed = |rule: &OpenRule, x: f32, z: f32| -> bool {
-            if self.in_patch(x, z) {
-                return false;
-            }
-            let h = c.height(x, z);
-            let brush_slope = (rule.salt == BRUSH.salt).then(|| c.slope(x, z));
-            let reed = rule.salt == REED.salt;
-            if reed {
-                // Only in the shallows and on the wet edge of fresh water (no sea).
-                let shallow = c
-                    .water_level(x, z)
-                    .is_some_and(|l| l >= 1.0 && (-REED_BANK_M..=REED_DEPTH_M).contains(&(l - h)));
-                if !shallow || c.slope(x, z) > rule.max_slope {
-                    return false;
-                }
-            } else if rule.salt == TALUS.salt && h < 1.0 {
-                // Fallen blocks lie in the shallows under sea-cliffs too.
-                if !(-2.5..1.0).contains(&h) || c.sea_cliff_foot(x, z) < 0.2 {
-                    return false;
-                }
-            } else if rule.salt == RUIN.salt && h < 1.0 {
-                // Fallen columns also lie in the sea's shallows at the cliff foot.
-                if !(-2.5..1.0).contains(&h) || !(-45.0..0.0).contains(&c.coast_distance(x, z)) {
-                    return false;
-                }
-            } else if c.water_level(x, z).is_some_and(|l| l > h - 0.3)
-                || h < 1.0
-                || brush_slope.unwrap_or_else(|| c.slope(x, z)) > rule.max_slope
-            {
-                return false;
-            }
-            if c.road_at(x, z)
-                .is_some_and(|r| r.distance < r.width_m * 0.5 + rule.clear)
-            {
-                return false;
-            }
-            if rule.salt == BANK.salt {
-                if share(rule, x, z, brush_slope.map(|s| (h, s))).is_none() {
-                    return false;
-                }
-                // On the bank: near a river's edge or a lake's shore.
-                let river = c.river_at(x, z).is_some_and(|r| {
-                    let d = r.distance - r.width_m * 0.5;
-                    !r.in_lake && (BANK_TREE_M[0]..BANK_TREE_M[1]).contains(&d)
-                });
-                if !river
-                    && !(BANK_TREE_M[0]..BANK_TREE_M[1] + 4.0).contains(&c.lake_distance(x, z))
-                {
-                    return false;
-                }
-                if c.ford_or_bridge_near(x, z) {
-                    return false;
-                }
-            } else if !reed
-                && c.river_at(x, z)
-                    .is_some_and(|r| r.distance < r.width_m * 0.5 + rule.clear + 2.0)
-            {
-                return false;
-            }
-            if c.map.places.iter().any(|p| {
-                p.kind == "settlement"
-                    && (p.at[0] - x).hypot(p.at[1] - z) < p.footprint_m.unwrap_or(0.0)
-            }) {
-                return false;
-            }
-            if self.towns.as_ref().is_some_and(|t| t.farmed(x, z))
-                || self.building_clear(x, z)
-                || self.pocket_clear(x, z)
-                || self.habitat_clear(x, z)
-            {
-                return false;
-            }
-            // Nothing in the fields; ground cover on the strips round them.
-            let field = c.field_at(x, z);
-            if field > 0.05 && !(rule.salt == SPRIG.salt && field < 0.5) {
-                return false;
-            }
-            // A dungeon's yard and gorge floor stay open, and nothing
-            // stands where a dungeon cut the ground away (it would float).
-            // Only at the foot of its walls: fallen blocks, sprigs and ferns.
-            let foot = if self.site_floor(x, z) > 0.05 {
-                let f = match rule.salt {
-                    11 | 12 | 14 => self.wall_foot(x, z),
-                    _ => 0.0,
-                };
-                if f <= 0.0 {
-                    return false;
-                }
-                f
-            } else {
-                1.0
-            };
-            if self.excavated(x, z) || self.under_deck(x, z) {
-                return false;
-            }
-            let Some((amount, _)) = share(rule, x, z, brush_slope.map(|s| (h, s))) else {
-                return false;
-            };
-            // Plants crowd a wall's foot, where nothing treads.
-            let amount = if foot < 1.0 || self.site_floor(x, z) > 0.05 {
-                amount.max(0.55)
-            } else {
-                amount
-            };
-            noise::unit(noise::hash3(
-                seed ^ rule.salt as u64,
-                (x * 4.0) as i64,
-                (z * 4.0) as i64,
-            )) < amount * foot
-        };
+        let allowed =
+            |rule: &OpenRule, x: f32, z: f32| self.open_allowed(c, seed, &share, rule, x, z);
         for rule in [
             &FOREST, &GROVE, &LONE, &SHRUB, &BRUSH, &ROCK, &TALUS, &MONOLITH, &STUMP, &LOG, &SPRIG,
             &FERN, &REED, &FOOT, &BANK, &SNAG, &RUIN,
@@ -2220,6 +1967,18 @@ impl Land {
         self.populate_pineward(tile);
         self.populate_millbank(c, tile);
         self.populate_gnollcrag(c, tile)?;
+        self.populate_open_sites(c, tile, min, max)?;
+        Ok(())
+    }
+
+    /// The open tile's towns, habitat pockets, bridges and monuments.
+    fn populate_open_sites(
+        &self,
+        c: &Continent,
+        tile: &mut Tile,
+        min: Vec2,
+        max: Vec2,
+    ) -> EngineResult<()> {
         if let Some(towns) = &self.towns {
             crate::towns::landmarks::shore::plant(
                 towns,
@@ -2276,6 +2035,273 @@ impl Land {
         Ok(())
     }
 
+    /// A rule's share at a point for the region that holds it there (`populate_open`).
+    #[allow(clippy::too_many_arguments)]
+    fn open_share<'c>(
+        &self,
+        c: &'c Continent,
+        seed: u64,
+        woods: &dyn Fn(f32, f32, f32) -> f32,
+        rule: &OpenRule,
+        x: f32,
+        z: f32,
+        ground: Option<(f32, f32)>,
+    ) -> Option<(f32, &'c str)> {
+        let region = if matches!(rule.salt, 1..=3) {
+            tree_region(c, x, z)
+        } else {
+            c.scatter_region(x, z)
+        };
+        let recipe = c
+            .recipes
+            .recipes
+            .get(region)
+            .and_then(|r| r.as_ref())
+            .and_then(|r| r.scatter.as_ref());
+        let look = &c.map.regions[region].look;
+        let trees = c.wooded_look(region).trees;
+        let tree = recipe
+            .and_then(|r| r.tree.as_deref())
+            .unwrap_or(look.tree.as_str());
+        let shrub = recipe.and_then(|r| r.shrub.as_deref()).unwrap_or("shrub");
+        let clump = |scale: f32, cover: f32| {
+            let v = noise::fbm2(seed ^ (rule.salt as u64 * 0x51), x / scale, z / scale, 3)
+                * 0.5
+                + 0.5;
+            smoothstep(1.0 - cover, 1.0 - cover + 0.08, v)
+        };
+        let sand = recipe.and_then(|r| r.stone.as_deref()) == Some("sandstone");
+        let rock = || {
+            let i = ((x * 7.0 + z * 13.0).abs() as usize) % 3;
+            if sand {
+                ["sand_boulder", "sand_block", "sand_slab"][i]
+            } else {
+                ["boulder", "block", "slab"][i]
+            }
+        };
+        let (amount, kind) = match rule.salt {
+            1 => (clump(140.0, ((trees - 0.6) / 2.4).clamp(0.0, 0.95)), tree),
+            2 => (clump(60.0, (trees * 0.25).min(0.6)), tree),
+            3 => (
+                (trees * 0.8).min(1.0),
+                if recipe.and_then(|r| r.tree.as_deref()).is_some() {
+                    tree
+                } else if look.tree == "pine" {
+                    "pine"
+                } else {
+                    "oak"
+                },
+            ),
+            4 => (0.25 + 0.35 * trees.min(1.0) * (1.0 - look.dry), shrub),
+            6 => {
+                let talus = c
+                    .landform_at(region, x, z)
+                    .map_or(0.0, |l| l.talus)
+                    .max(c.cut_talus(x, z))
+                    .max(c.sea_cliff_foot(x, z));
+                let outcrop = recipe.map_or(0.0, |r| r.outcrop_rocks);
+                let outcrop = if outcrop > 0.0 {
+                    outcrop * c.outcrop_at(region, x, z)
+                } else {
+                    0.0
+                };
+                (
+                    (recipe.map_or(0.0, |r| r.talus_rocks) * smoothstep(0.05, 0.6, talus))
+                        .max(outcrop),
+                    if sand {
+                        ["sand_block", "sand_slab", "sand_block", "sand_boulder"]
+                    } else {
+                        ["block", "slab", "block", "boulder"]
+                    }[((x * 5.0 + z * 11.0).abs() as usize) % 4],
+                )
+            }
+            7 => {
+                let (h, slope) = ground.unwrap_or_else(|| (c.height(x, z), c.slope(x, z)));
+                (c.brush_at(region, x, z, h, slope), shrub)
+            }
+            11 => (
+                recipe.map_or(0.0, |r| r.sprigs) * (0.4 + 0.6 * clump(35.0, 0.6)),
+                sprig_kind(shrub),
+            ),
+            18 => (
+                recipe.map_or(0.0, |r| r.ruins) * (0.15 + 0.85 * clump(120.0, 0.35)),
+                ["marble_drum", "marble_drum", "marble_base"]
+                    [((x * 7.0 + z * 13.0).abs() as usize) % 3],
+            ),
+            8 => (
+                recipe.map_or(0.0, |r| r.monoliths) * (0.35 + 0.65 * clump(180.0, 0.5)),
+                ["boulder", "block", "slab"][((x * 7.0 + z * 13.0).abs() as usize) % 3],
+            ),
+            16 => (
+                {
+                    // Thicker by the water: drowned trees stand round pools.
+                    let wet = [(6.0, 0.0), (-6.0, 0.0), (0.0, 6.0), (0.0, -6.0)]
+                        .iter()
+                        .any(|&(dx, dz)| c.water_level(x + dx, z + dz).is_some());
+                    recipe.map_or(0.0, |r| r.snags)
+                        * (0.25 + 0.75 * clump(90.0, 0.5)).max(if wet { 0.8 } else { 0.0 })
+                },
+                recipe.and_then(|r| r.snag.as_deref()).unwrap_or("fen_snag"),
+            ),
+            15 => (
+                recipe.map_or(0.0, |r| r.bank_trees) * (0.35 + 0.65 * clump(70.0, 0.55)),
+                recipe
+                    .and_then(|r| r.bank_tree.as_deref())
+                    .unwrap_or("willow"),
+            ),
+            13 => (
+                // Wherever the land is not dry, in beds along the shore.
+                (1.0 - look.dry).clamp(0.0, 1.0) * (0.3 + 0.7 * clump(30.0, 0.6)),
+                "reed",
+            ),
+            12 => {
+                // Thick in the woods' shade, in patches; a few out in the open.
+                let shade = woods(x, z, trees);
+                (
+                    recipe.map_or(0.0, |r| r.ferns)
+                        * (0.1 + 0.9 * shade)
+                        * (0.45 + 0.55 * clump(25.0, 0.55)),
+                    "fern",
+                )
+            }
+            14 => (
+                0.85 * self.wall_foot(x, z),
+                if sand {
+                    ["sand_block", "sand_slab"]
+                } else {
+                    ["block", "slab"]
+                }[((x * 5.0 + z * 11.0).abs() as usize) % 2],
+            ),
+            9 | 10 => {
+                let woods = woods(x, z, trees);
+                let kind = deadwood_kind(rule.salt, tree);
+                (recipe.map_or(0.0, |r| r.deadwood) * woods, kind)
+            }
+            _ => ((look.rocks * 0.45 + c.slope(x, z) * 0.8).min(1.0), rock()),
+        };
+        (amount > 0.0).then_some((amount, kind))
+    }
+
+    /// Whether `rule` may place a thing at a point (`populate_open`).
+    fn open_allowed<'c>(
+        &self,
+        c: &'c Continent,
+        seed: u64,
+        share: &dyn Fn(&OpenRule, f32, f32, Option<(f32, f32)>) -> Option<(f32, &'c str)>,
+        rule: &OpenRule,
+        x: f32,
+        z: f32,
+    ) -> bool {
+        if self.in_patch(x, z) {
+            return false;
+        }
+        let h = c.height(x, z);
+        let brush_slope = (rule.salt == BRUSH.salt).then(|| c.slope(x, z));
+        let reed = rule.salt == REED.salt;
+        if reed {
+            // Only in the shallows and on the wet edge of fresh water (no sea).
+            let shallow = c
+                .water_level(x, z)
+                .is_some_and(|l| l >= 1.0 && (-REED_BANK_M..=REED_DEPTH_M).contains(&(l - h)));
+            if !shallow || c.slope(x, z) > rule.max_slope {
+                return false;
+            }
+        } else if rule.salt == TALUS.salt && h < 1.0 {
+            // Fallen blocks lie in the shallows under sea-cliffs too.
+            if !(-2.5..1.0).contains(&h) || c.sea_cliff_foot(x, z) < 0.2 {
+                return false;
+            }
+        } else if rule.salt == RUIN.salt && h < 1.0 {
+            // Fallen columns also lie in the sea's shallows at the cliff foot.
+            if !(-2.5..1.0).contains(&h) || !(-45.0..0.0).contains(&c.coast_distance(x, z)) {
+                return false;
+            }
+        } else if c.water_level(x, z).is_some_and(|l| l > h - 0.3)
+            || h < 1.0
+            || brush_slope.unwrap_or_else(|| c.slope(x, z)) > rule.max_slope
+        {
+            return false;
+        }
+        if c.road_at(x, z)
+            .is_some_and(|r| r.distance < r.width_m * 0.5 + rule.clear)
+        {
+            return false;
+        }
+        if rule.salt == BANK.salt {
+            if share(rule, x, z, brush_slope.map(|s| (h, s))).is_none() {
+                return false;
+            }
+            // On the bank: near a river's edge or a lake's shore.
+            let river = c.river_at(x, z).is_some_and(|r| {
+                let d = r.distance - r.width_m * 0.5;
+                !r.in_lake && (BANK_TREE_M[0]..BANK_TREE_M[1]).contains(&d)
+            });
+            if !river
+                && !(BANK_TREE_M[0]..BANK_TREE_M[1] + 4.0).contains(&c.lake_distance(x, z))
+            {
+                return false;
+            }
+            if c.ford_or_bridge_near(x, z) {
+                return false;
+            }
+        } else if !reed
+            && c.river_at(x, z)
+                .is_some_and(|r| r.distance < r.width_m * 0.5 + rule.clear + 2.0)
+        {
+            return false;
+        }
+        if c.map.places.iter().any(|p| {
+            p.kind == "settlement"
+                && (p.at[0] - x).hypot(p.at[1] - z) < p.footprint_m.unwrap_or(0.0)
+        }) {
+            return false;
+        }
+        if self.towns.as_ref().is_some_and(|t| t.farmed(x, z))
+            || self.building_clear(x, z)
+            || self.pocket_clear(x, z)
+            || self.habitat_clear(x, z)
+        {
+            return false;
+        }
+        // Nothing in the fields; ground cover on the strips round them.
+        let field = c.field_at(x, z);
+        if field > 0.05 && !(rule.salt == SPRIG.salt && field < 0.5) {
+            return false;
+        }
+        // A dungeon's yard and gorge floor stay open, and nothing
+        // stands where a dungeon cut the ground away (it would float).
+        // Only at the foot of its walls: fallen blocks, sprigs and ferns.
+        let foot = if self.site_floor(x, z) > 0.05 {
+            let f = match rule.salt {
+                11 | 12 | 14 => self.wall_foot(x, z),
+                _ => 0.0,
+            };
+            if f <= 0.0 {
+                return false;
+            }
+            f
+        } else {
+            1.0
+        };
+        if self.excavated(x, z) || self.under_deck(x, z) {
+            return false;
+        }
+        let Some((amount, _)) = share(rule, x, z, brush_slope.map(|s| (h, s))) else {
+            return false;
+        };
+        // Plants crowd a wall's foot, where nothing treads.
+        let amount = if foot < 1.0 || self.site_floor(x, z) > 0.05 {
+            amount.max(0.55)
+        } else {
+            amount
+        };
+        noise::unit(noise::hash3(
+            seed ^ rule.salt as u64,
+            (x * 4.0) as i64,
+            (z * 4.0) as i64,
+        )) < amount * foot
+    }
+
     /// Reeds in a bog camp's beds ([`crate::camps::CampGrounds::bed`]), off
     /// the roads, thicker where the bed is thick.
     fn populate_camp_beds(&self, c: &Continent, tile: &mut Tile) {
@@ -2310,6 +2336,24 @@ impl Land {
             }
             z += step;
         }
+    }
+}
+
+/// The stump or log for an open-land deadwood rule (`salt` 9 stumps, 10 logs) under `tree`.
+fn deadwood_kind(salt: u32, tree: &str) -> &'static str {
+    let oak = tree.ends_with("oak");
+    // The fen's deadwood is mossed over.
+    let mossy = tree.starts_with("fen_");
+    let birch = tree.contains("birch");
+    match (salt, oak, mossy) {
+        (9, _, _) if birch => "birch_stump",
+        (_, _, _) if birch => "birch_log",
+        (9, true, true) => "mossy_oak_stump",
+        (9, true, false) => "oak_stump",
+        (9, false, _) => "pine_stump",
+        (_, true, true) => "mossy_oak_log",
+        (_, true, false) => "oak_log",
+        _ => "pine_log",
     }
 }
 
