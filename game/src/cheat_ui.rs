@@ -274,432 +274,14 @@ impl CheatUi {
         let mut pick = None;
         match self.page {
             0 => {
-                let on_off = |on: bool| if on { "on" } else { "off" };
-                let b = |id: &str, k: f32, label: &str, kind: ButtonKind, enabled: bool| {
-                    ui.button(("cheat", id), row(left, k, 410.0), label, kind, enabled)
-                        .clicked
-                };
-                if b(
-                    "aggro",
-                    0.0,
-                    &format!("Aggro off: {}", on_off(v.aggro_off)),
-                    switch(v.aggro_off),
-                    true,
-                ) {
-                    pick = Some(CheatPick::Cheat(Cheat::AggroOff(!v.aggro_off)));
-                }
-                if b(
-                    "god",
-                    1.0,
-                    &format!("God mode: {}", on_off(v.god)),
-                    switch(v.god),
-                    true,
-                ) {
-                    pick = Some(CheatPick::Cheat(Cheat::God(!v.god)));
-                }
-                if b(
-                    "gm",
-                    2.0,
-                    &format!("GM powers on the bar: {}", on_off(v.gm)),
-                    switch(v.gm),
-                    true,
-                ) {
-                    pick = Some(CheatPick::Gm(!v.gm));
-                }
-                if b(
-                    "gate",
-                    3.0,
-                    &format!("Gate to a test place ({})", v.gate_key),
-                    ButtonKind::Normal,
-                    true,
-                ) {
-                    pick = Some(CheatPick::Gate);
-                }
-                if b(
-                    "wind",
-                    4.0,
-                    "Windstride (run x3 for an hour)",
-                    ButtonKind::Normal,
-                    true,
-                ) {
-                    pick = Some(CheatPick::Windstride);
-                }
-                if b(
-                    "heal",
-                    5.0,
-                    "Health and power full",
-                    ButtonKind::Normal,
-                    true,
-                ) {
-                    pick = Some(CheatPick::Cheat(Cheat::Heal));
-                }
-                let kill = match &v.target {
-                    Some(t) => format!("Kill {t}"),
-                    None => "Kill the target (none)".into(),
-                };
-                if b("kill", 6.0, &kill, ButtonKind::Danger, v.target.is_some()) {
-                    pick = Some(CheatPick::Cheat(Cheat::KillTarget));
-                }
-                if b("die", 7.0, "Die (try death and the gravestone)", ButtonKind::Danger, true) {
-                    pick = Some(CheatPick::Cheat(Cheat::Die));
-                }
-                // Level.
-                let cap = v.level_cap.max(1) as f32;
-                let mut level = self.level.clamp(1.0, cap);
-                let lv = level.round() as u32;
-                ui.slider(
-                    "cheat_level",
-                    row(right, 0.0, 410.0),
-                    "Level",
-                    &format!("{lv} (now {})", v.level),
-                    &mut level,
-                    1.0..=cap,
-                );
-                self.level = level;
-                if ui
-                    .button(
-                        "cheat_set_level",
-                        row(right, 1.0, 410.0),
-                        &format!("Set level {lv}"),
-                        ButtonKind::Primary,
-                        lv != v.level,
-                    )
-                    .clicked
-                {
-                    pick = Some(CheatPick::Cheat(Cheat::SetLevel(lv)));
-                }
-                // A mob ahead.
-                ui.label(
-                    pos2(right, top + 2.6 * 58.0),
-                    Align2::LEFT_TOP,
-                    "Spawn a mob 6 m ahead (bestiary id)",
-                    "caption",
-                );
-                ui.text_field(
-                    "cheat_creature",
-                    row(right, 3.0, 410.0),
-                    &mut self.creature,
-                    "redjaw_scout",
-                    48,
-                );
-                let mut ml = self.mob_level.clamp(1.0, cap);
-                let mlv = ml.round() as u32;
-                ui.slider(
-                    "cheat_mob_level",
-                    row(right, 4.0, 410.0),
-                    "Mob level",
-                    &mlv.to_string(),
-                    &mut ml,
-                    1.0..=cap,
-                );
-                self.mob_level = ml;
-                let creature = self.creature.trim().to_string();
-                if ui
-                    .button(
-                        "cheat_spawn",
-                        row(right, 5.0, 410.0),
-                        "Spawn",
-                        ButtonKind::Normal,
-                        !creature.is_empty(),
-                    )
-                    .clicked
-                {
-                    pick = Some(CheatPick::Cheat(Cheat::Spawn {
-                        creature,
-                        level: mlv,
-                    }));
-                }
-                if ui
-                    .button(
-                        "cheat_class_runes",
-                        row(right, 6.0, 410.0),
-                        "A rune of every augment of your class",
-                        ButtonKind::Normal,
-                        true,
-                    )
-                    .clicked
-                {
-                    pick = Some(CheatPick::Cheat(Cheat::ClassRunes));
-                }
-                // A named item (the Library's Items) into the bags.
-                ui.text_field(
-                    "cheat_give_item",
-                    row(right, 7.0, 270.0),
-                    &mut self.give,
-                    "named item (id or name)",
-                    64,
-                );
-                let give = self.give.trim().to_string();
-                if ui
-                    .button(
-                        "cheat_give",
-                        row(right + 280.0, 7.0, 130.0),
-                        "Give",
-                        ButtonKind::Normal,
-                        !give.is_empty(),
-                    )
-                    .clicked
-                {
-                    pick = Some(CheatPick::Cheat(Cheat::Give(give)));
-                }
-                if b(
-                    "respawn",
-                    8.0,
-                    "Respawn every slain mob now",
-                    ButtonKind::Normal,
-                    true,
-                ) {
-                    pick = Some(CheatPick::Cheat(Cheat::Respawn));
-                }
+                self.page_player(&ui, left, v, &mut pick, right, top, &row, &switch);
             }
             1 => {
-                let world_note = if v.owns_world { "" } else { " (the host's)" };
-                let mut hour = self.hour.rem_euclid(24.0);
-                let minutes = (hour * 60.0).round() as u32 % (24 * 60);
-                ui.slider(
-                    "cheat_hour",
-                    row(left, 0.0, 410.0),
-                    &format!("Time of day{world_note}: {}", v.clock),
-                    &format!("{:02}:{:02}", minutes / 60, minutes % 60),
-                    &mut hour,
-                    0.0..=23.99,
-                );
-                self.hour = hour;
-                let half = |k: f32, second: bool| {
-                    let r = row(left, k, 200.0);
-                    if second {
-                        r.translate(vec2(210.0, 0.0))
-                    } else {
-                        r
-                    }
-                };
-                if ui
-                    .button(
-                        "cheat_set_hour",
-                        half(1.0, false),
-                        "Set the time",
-                        ButtonKind::Primary,
-                        v.owns_world,
-                    )
-                    .clicked
-                {
-                    pick = Some(CheatPick::Hour(hour));
-                }
-                if ui
-                    .button(
-                        "cheat_hour_on",
-                        half(1.0, true),
-                        "One hour on (F8)",
-                        ButtonKind::Normal,
-                        v.owns_world,
-                    )
-                    .clicked
-                {
-                    pick = Some(CheatPick::HourLater);
-                }
-                ui.label(
-                    pos2(left, top + 2.15 * 58.0),
-                    Align2::LEFT_TOP,
-                    "Weather",
-                    "caption",
-                );
-                let mut wx = match v.weather {
-                    None => 0,
-                    Some(WeatherOverride::Clear) => 1,
-                    Some(WeatherOverride::Overcast) => 2,
-                    Some(WeatherOverride::Rain) => 3,
-                    Some(WeatherOverride::Squall) => 4,
-                    Some(WeatherOverride::Storm) => 5,
-                    Some(WeatherOverride::StarAsh) => 6,
-                };
-                let wrow = Rect::from_min_size(pos2(left, top + 2.55 * 58.0), vec2(860.0, 40.0));
-                if ui.choice("cheat_weather", wrow, &WEATHERS, &mut wx) {
-                    pick = Some(CheatPick::Weather(match wx {
-                        1 => Some(WeatherOverride::Clear),
-                        2 => Some(WeatherOverride::Overcast),
-                        3 => Some(WeatherOverride::Rain),
-                        4 => Some(WeatherOverride::Squall),
-                        5 => Some(WeatherOverride::Storm),
-                        6 => Some(WeatherOverride::StarAsh),
-                        _ => None,
-                    }));
-                }
-                // Teleport.
-                ui.label(
-                    pos2(left, top + 3.6 * 58.0),
-                    Align2::LEFT_TOP,
-                    &format!(
-                        "Teleport to map x, z (you are at {:.0}, {:.0}; height {:.0})",
-                        v.feet[0], v.feet[2], v.feet[1]
-                    ),
-                    "caption",
-                );
-                let k = 4.0;
-                ui.text_field(
-                    "cheat_x",
-                    Rect::from_min_size(pos2(left, top + k * 58.0), vec2(200.0, 46.0)),
-                    &mut self.x,
-                    "x",
-                    12,
-                );
-                ui.text_field(
-                    "cheat_z",
-                    Rect::from_min_size(pos2(left + 210.0, top + k * 58.0), vec2(200.0, 46.0)),
-                    &mut self.z,
-                    "z",
-                    12,
-                );
-                let at = (self.x.trim().parse::<f32>(), self.z.trim().parse::<f32>());
-                let ok = matches!(at, (Ok(x), Ok(z)) if x.is_finite() && z.is_finite());
-                if ui
-                    .button(
-                        "cheat_go",
-                        row(left + 420.0, k, 160.0),
-                        "Go",
-                        ButtonKind::Primary,
-                        ok,
-                    )
-                    .clicked
-                {
-                    if let (Ok(x), Ok(z)) = at {
-                        pick = Some(CheatPick::Teleport { x, z });
-                    }
-                }
-                ui.label(
-                    pos2(left + 600.0, top + k * 58.0 + 23.0),
-                    Align2::LEFT_CENTER,
-                    &format!("Named places: Gate ({})", v.gate_key),
-                    "quiet",
-                );
-                if ui
-                    .button(
-                        "cheat_reveal",
-                        row(left, 5.2, 410.0),
-                        "Reveal the whole map",
-                        ButtonKind::Normal,
-                        true,
-                    )
-                    .clicked
-                {
-                    pick = Some(CheatPick::RevealMap);
-                }
-                let stats_label =
-                    format!("Stats overlay: {}", if self.stats { "on" } else { "off" });
-                if ui
-                    .button(
-                        "cheat_stats",
-                        row(right, 5.2, 410.0),
-                        &stats_label,
-                        switch(self.stats),
-                        true,
-                    )
-                    .clicked
-                {
-                    self.stats = !self.stats;
-                    pick = Some(CheatPick::Stats(self.stats));
-                }
+                self.page_world(v, &ui, left, &mut pick, top, right, &row, &switch);
             }
             2 => self.library(frame, &ui, panel, top, v.library),
             _ => {
-                let mut log = self.log;
-                let lrow = Rect::from_min_size(pos2(left, top - 6.0), vec2(860.0, 36.0));
-                if ui.choice("cheat_log", lrow, &LOGS, &mut log) {
-                    self.log = log;
-                    self.back = 0;
-                    if log == 2 {
-                        self.read_hitch_log();
-                    }
-                }
-                let lines: Vec<String> = match self.log {
-                    0 => crate::game_log::lines(),
-                    1 => v.messages.iter().map(|(l, _)| l.clone()).collect(),
-                    2 if self.hitch_wait.is_some() => vec!["reading hitch.log ...".into()],
-                    2 => self.hitch.clone(),
-                    _ => v.stats.to_vec(),
-                };
-                let n = lines.len();
-                self.back = self.back.min(n.saturating_sub(ROWS));
-                let end = n - self.back;
-                let start = end.saturating_sub(ROWS);
-                for (k, l) in lines[start..end].iter().enumerate() {
-                    let text: String = if l.chars().count() > 130 {
-                        l.chars().take(129).chain(std::iter::once('…')).collect()
-                    } else {
-                        l.clone()
-                    };
-                    ui.label(
-                        pos2(left, top + 42.0 + k as f32 * 19.0),
-                        Align2::LEFT_TOP,
-                        &text,
-                        "log",
-                    );
-                }
-                if n == 0 {
-                    ui.label(
-                        pos2(left, top + 42.0),
-                        Align2::LEFT_TOP,
-                        "(nothing yet)",
-                        "quiet",
-                    );
-                }
-                let foot = panel.max.y - 66.0;
-                let small =
-                    |k: f32| Rect::from_min_size(pos2(left + k * 150.0, foot), vec2(140.0, 40.0));
-                if ui
-                    .button(
-                        "cheat_older",
-                        small(0.0),
-                        "Older",
-                        ButtonKind::Normal,
-                        start > 0,
-                    )
-                    .clicked
-                {
-                    self.back += ROWS;
-                }
-                if ui
-                    .button(
-                        "cheat_newer",
-                        small(1.0),
-                        "Newer",
-                        ButtonKind::Normal,
-                        self.back > 0,
-                    )
-                    .clicked
-                {
-                    self.back = self.back.saturating_sub(ROWS);
-                }
-                if ui
-                    .button(
-                        "cheat_newest",
-                        small(2.0),
-                        "Newest",
-                        ButtonKind::Normal,
-                        self.back > 0,
-                    )
-                    .clicked
-                {
-                    self.back = 0;
-                }
-                if self.log == 2
-                    && ui
-                        .button(
-                            "cheat_reread",
-                            small(3.0),
-                            "Read again",
-                            ButtonKind::Normal,
-                            self.hitch_wait.is_none(),
-                        )
-                        .clicked
-                {
-                    self.read_hitch_log();
-                }
-                ui.label(
-                    pos2(left + 620.0, foot + 20.0),
-                    Align2::LEFT_CENTER,
-                    &format!("{}-{} of {n}", start + (n > 0) as usize, end),
-                    "quiet",
-                );
+                self.page_logs(left, top, &ui, v, &panel);
             }
         }
         if self.page < 2 && !self.said.is_empty() {
@@ -711,6 +293,477 @@ impl CheatUi {
             );
         }
         pick
+    }
+
+    /// The Player page: aggro, god, GM, Gate, kill and die switches, then the right column.
+    #[allow(clippy::too_many_arguments)]
+    fn page_player(
+        &mut self,
+        ui: &SkinUi<'_>,
+        left: f32,
+        v: &CheatView<'_>,
+        pick: &mut Option<CheatPick>,
+        right: f32,
+        top: f32,
+        row: &dyn Fn(f32, f32, f32) -> Rect,
+        switch: &dyn Fn(bool) -> ButtonKind,
+    ) {
+        let on_off = |on: bool| if on { "on" } else { "off" };
+        let b = |id: &str, k: f32, label: &str, kind: ButtonKind, enabled: bool| {
+            ui.button(("cheat", id), row(left, k, 410.0), label, kind, enabled)
+                .clicked
+        };
+        if b(
+            "aggro",
+            0.0,
+            &format!("Aggro off: {}", on_off(v.aggro_off)),
+            switch(v.aggro_off),
+            true,
+        ) {
+            *pick = Some(CheatPick::Cheat(Cheat::AggroOff(!v.aggro_off)));
+        }
+        if b(
+            "god",
+            1.0,
+            &format!("God mode: {}", on_off(v.god)),
+            switch(v.god),
+            true,
+        ) {
+            *pick = Some(CheatPick::Cheat(Cheat::God(!v.god)));
+        }
+        if b(
+            "gm",
+            2.0,
+            &format!("GM powers on the bar: {}", on_off(v.gm)),
+            switch(v.gm),
+            true,
+        ) {
+            *pick = Some(CheatPick::Gm(!v.gm));
+        }
+        if b(
+            "gate",
+            3.0,
+            &format!("Gate to a test place ({})", v.gate_key),
+            ButtonKind::Normal,
+            true,
+        ) {
+            *pick = Some(CheatPick::Gate);
+        }
+        if b(
+            "wind",
+            4.0,
+            "Windstride (run x3 for an hour)",
+            ButtonKind::Normal,
+            true,
+        ) {
+            *pick = Some(CheatPick::Windstride);
+        }
+        if b(
+            "heal",
+            5.0,
+            "Health and power full",
+            ButtonKind::Normal,
+            true,
+        ) {
+            *pick = Some(CheatPick::Cheat(Cheat::Heal));
+        }
+        let kill = match &v.target {
+            Some(t) => format!("Kill {t}"),
+            None => "Kill the target (none)".into(),
+        };
+        if b("kill", 6.0, &kill, ButtonKind::Danger, v.target.is_some()) {
+            *pick = Some(CheatPick::Cheat(Cheat::KillTarget));
+        }
+        if b("die", 7.0, "Die (try death and the gravestone)", ButtonKind::Danger, true) {
+            *pick = Some(CheatPick::Cheat(Cheat::Die));
+        }
+        self.player_right_column(v, ui, right, pick, top, row, &b);
+    }
+
+    /// The World page: time of day, weather, named places, the whole map and the stats overlay.
+    #[allow(clippy::too_many_arguments)]
+    fn page_world(
+        &mut self,
+        v: &CheatView<'_>,
+        ui: &SkinUi<'_>,
+        left: f32,
+        pick: &mut Option<CheatPick>,
+        top: f32,
+        right: f32,
+        row: &dyn Fn(f32, f32, f32) -> Rect,
+        switch: &dyn Fn(bool) -> ButtonKind,
+    ) {
+        let world_note = if v.owns_world { "" } else { " (the host's)" };
+        let mut hour = self.hour.rem_euclid(24.0);
+        let minutes = (hour * 60.0).round() as u32 % (24 * 60);
+        ui.slider(
+            "cheat_hour",
+            row(left, 0.0, 410.0),
+            &format!("Time of day{world_note}: {}", v.clock),
+            &format!("{:02}:{:02}", minutes / 60, minutes % 60),
+            &mut hour,
+            0.0..=23.99,
+        );
+        self.hour = hour;
+        let half = |k: f32, second: bool| {
+            let r = row(left, k, 200.0);
+            if second {
+                r.translate(vec2(210.0, 0.0))
+            } else {
+                r
+            }
+        };
+        if ui
+            .button(
+                "cheat_set_hour",
+                half(1.0, false),
+                "Set the time",
+                ButtonKind::Primary,
+                v.owns_world,
+            )
+            .clicked
+        {
+            *pick = Some(CheatPick::Hour(hour));
+        }
+        if ui
+            .button(
+                "cheat_hour_on",
+                half(1.0, true),
+                "One hour on (F8)",
+                ButtonKind::Normal,
+                v.owns_world,
+            )
+            .clicked
+        {
+            *pick = Some(CheatPick::HourLater);
+        }
+        ui.label(
+            pos2(left, top + 2.15 * 58.0),
+            Align2::LEFT_TOP,
+            "Weather",
+            "caption",
+        );
+        let mut wx = match v.weather {
+            None => 0,
+            Some(WeatherOverride::Clear) => 1,
+            Some(WeatherOverride::Overcast) => 2,
+            Some(WeatherOverride::Rain) => 3,
+            Some(WeatherOverride::Squall) => 4,
+            Some(WeatherOverride::Storm) => 5,
+            Some(WeatherOverride::StarAsh) => 6,
+        };
+        let wrow = Rect::from_min_size(pos2(left, top + 2.55 * 58.0), vec2(860.0, 40.0));
+        if ui.choice("cheat_weather", wrow, &WEATHERS, &mut wx) {
+            *pick = Some(CheatPick::Weather(match wx {
+                1 => Some(WeatherOverride::Clear),
+                2 => Some(WeatherOverride::Overcast),
+                3 => Some(WeatherOverride::Rain),
+                4 => Some(WeatherOverride::Squall),
+                5 => Some(WeatherOverride::Storm),
+                6 => Some(WeatherOverride::StarAsh),
+                _ => None,
+            }));
+        }
+        // Teleport.
+        ui.label(
+            pos2(left, top + 3.6 * 58.0),
+            Align2::LEFT_TOP,
+            &format!(
+                "Teleport to map x, z (you are at {:.0}, {:.0}; height {:.0})",
+                v.feet[0], v.feet[2], v.feet[1]
+            ),
+            "caption",
+        );
+        let k = 4.0;
+        ui.text_field(
+            "cheat_x",
+            Rect::from_min_size(pos2(left, top + k * 58.0), vec2(200.0, 46.0)),
+            &mut self.x,
+            "x",
+            12,
+        );
+        ui.text_field(
+            "cheat_z",
+            Rect::from_min_size(pos2(left + 210.0, top + k * 58.0), vec2(200.0, 46.0)),
+            &mut self.z,
+            "z",
+            12,
+        );
+        let at = (self.x.trim().parse::<f32>(), self.z.trim().parse::<f32>());
+        let ok = matches!(at, (Ok(x), Ok(z)) if x.is_finite() && z.is_finite());
+        if ui
+            .button(
+                "cheat_go",
+                row(left + 420.0, k, 160.0),
+                "Go",
+                ButtonKind::Primary,
+                ok,
+            )
+            .clicked
+        {
+            if let (Ok(x), Ok(z)) = at {
+                *pick = Some(CheatPick::Teleport { x, z });
+            }
+        }
+        ui.label(
+            pos2(left + 600.0, top + k * 58.0 + 23.0),
+            Align2::LEFT_CENTER,
+            &format!("Named places: Gate ({})", v.gate_key),
+            "quiet",
+        );
+        if ui
+            .button(
+                "cheat_reveal",
+                row(left, 5.2, 410.0),
+                "Reveal the whole map",
+                ButtonKind::Normal,
+                true,
+            )
+            .clicked
+        {
+            *pick = Some(CheatPick::RevealMap);
+        }
+        let stats_label =
+            format!("Stats overlay: {}", if self.stats { "on" } else { "off" });
+        if ui
+            .button(
+                "cheat_stats",
+                row(right, 5.2, 410.0),
+                &stats_label,
+                switch(self.stats),
+                true,
+            )
+            .clicked
+        {
+            self.stats = !self.stats;
+            *pick = Some(CheatPick::Stats(self.stats));
+        }
+    }
+
+    /// The Logs page: the game log, messages, hitch.log and frame and memory numbers, paged.
+    fn page_logs(&mut self, left: f32, top: f32, ui: &SkinUi<'_>, v: &CheatView<'_>, panel: &Rect) {
+        let mut log = self.log;
+        let lrow = Rect::from_min_size(pos2(left, top - 6.0), vec2(860.0, 36.0));
+        if ui.choice("cheat_log", lrow, &LOGS, &mut log) {
+            self.log = log;
+            self.back = 0;
+            if log == 2 {
+                self.read_hitch_log();
+            }
+        }
+        let lines: Vec<String> = match self.log {
+            0 => crate::game_log::lines(),
+            1 => v.messages.iter().map(|(l, _)| l.clone()).collect(),
+            2 if self.hitch_wait.is_some() => vec!["reading hitch.log ...".into()],
+            2 => self.hitch.clone(),
+            _ => v.stats.to_vec(),
+        };
+        let n = lines.len();
+        self.back = self.back.min(n.saturating_sub(ROWS));
+        let end = n - self.back;
+        let start = end.saturating_sub(ROWS);
+        for (k, l) in lines[start..end].iter().enumerate() {
+            let text: String = if l.chars().count() > 130 {
+                l.chars().take(129).chain(std::iter::once('…')).collect()
+            } else {
+                l.clone()
+            };
+            ui.label(
+                pos2(left, top + 42.0 + k as f32 * 19.0),
+                Align2::LEFT_TOP,
+                &text,
+                "log",
+            );
+        }
+        if n == 0 {
+            ui.label(
+                pos2(left, top + 42.0),
+                Align2::LEFT_TOP,
+                "(nothing yet)",
+                "quiet",
+            );
+        }
+        let foot = panel.max.y - 66.0;
+        let small =
+            |k: f32| Rect::from_min_size(pos2(left + k * 150.0, foot), vec2(140.0, 40.0));
+        if ui
+            .button(
+                "cheat_older",
+                small(0.0),
+                "Older",
+                ButtonKind::Normal,
+                start > 0,
+            )
+            .clicked
+        {
+            self.back += ROWS;
+        }
+        if ui
+            .button(
+                "cheat_newer",
+                small(1.0),
+                "Newer",
+                ButtonKind::Normal,
+                self.back > 0,
+            )
+            .clicked
+        {
+            self.back = self.back.saturating_sub(ROWS);
+        }
+        if ui
+            .button(
+                "cheat_newest",
+                small(2.0),
+                "Newest",
+                ButtonKind::Normal,
+                self.back > 0,
+            )
+            .clicked
+        {
+            self.back = 0;
+        }
+        if self.log == 2
+            && ui
+                .button(
+                    "cheat_reread",
+                    small(3.0),
+                    "Read again",
+                    ButtonKind::Normal,
+                    self.hitch_wait.is_none(),
+                )
+                .clicked
+        {
+            self.read_hitch_log();
+        }
+        ui.label(
+            pos2(left + 620.0, foot + 20.0),
+            Align2::LEFT_CENTER,
+            &format!("{}-{} of {n}", start + (n > 0) as usize, end),
+            "quiet",
+        );
+    }
+
+    /// The Player page's right column: set the level, spawn a mob ahead, give a named item,
+    /// respawn the slain.
+    #[allow(clippy::too_many_arguments)]
+    fn player_right_column(
+        &mut self,
+        v: &CheatView<'_>,
+        ui: &SkinUi<'_>,
+        right: f32,
+        pick: &mut Option<CheatPick>,
+        top: f32,
+        row: &dyn Fn(f32, f32, f32) -> Rect,
+        b: &dyn Fn(&str, f32, &str, ButtonKind, bool) -> bool,
+    ) {
+        // Level.
+        let cap = v.level_cap.max(1) as f32;
+        let mut level = self.level.clamp(1.0, cap);
+        let lv = level.round() as u32;
+        ui.slider(
+            "cheat_level",
+            row(right, 0.0, 410.0),
+            "Level",
+            &format!("{lv} (now {})", v.level),
+            &mut level,
+            1.0..=cap,
+        );
+        self.level = level;
+        if ui
+            .button(
+                "cheat_set_level",
+                row(right, 1.0, 410.0),
+                &format!("Set level {lv}"),
+                ButtonKind::Primary,
+                lv != v.level,
+            )
+            .clicked
+        {
+            *pick = Some(CheatPick::Cheat(Cheat::SetLevel(lv)));
+        }
+        // A mob ahead.
+        ui.label(
+            pos2(right, top + 2.6 * 58.0),
+            Align2::LEFT_TOP,
+            "Spawn a mob 6 m ahead (bestiary id)",
+            "caption",
+        );
+        ui.text_field(
+            "cheat_creature",
+            row(right, 3.0, 410.0),
+            &mut self.creature,
+            "redjaw_scout",
+            48,
+        );
+        let mut ml = self.mob_level.clamp(1.0, cap);
+        let mlv = ml.round() as u32;
+        ui.slider(
+            "cheat_mob_level",
+            row(right, 4.0, 410.0),
+            "Mob level",
+            &mlv.to_string(),
+            &mut ml,
+            1.0..=cap,
+        );
+        self.mob_level = ml;
+        let creature = self.creature.trim().to_string();
+        if ui
+            .button(
+                "cheat_spawn",
+                row(right, 5.0, 410.0),
+                "Spawn",
+                ButtonKind::Normal,
+                !creature.is_empty(),
+            )
+            .clicked
+        {
+            *pick = Some(CheatPick::Cheat(Cheat::Spawn {
+                creature,
+                level: mlv,
+            }));
+        }
+        if ui
+            .button(
+                "cheat_class_runes",
+                row(right, 6.0, 410.0),
+                "A rune of every augment of your class",
+                ButtonKind::Normal,
+                true,
+            )
+            .clicked
+        {
+            *pick = Some(CheatPick::Cheat(Cheat::ClassRunes));
+        }
+        // A named item (the Library's Items) into the bags.
+        ui.text_field(
+            "cheat_give_item",
+            row(right, 7.0, 270.0),
+            &mut self.give,
+            "named item (id or name)",
+            64,
+        );
+        let give = self.give.trim().to_string();
+        if ui
+            .button(
+                "cheat_give",
+                row(right + 280.0, 7.0, 130.0),
+                "Give",
+                ButtonKind::Normal,
+                !give.is_empty(),
+            )
+            .clicked
+        {
+            *pick = Some(CheatPick::Cheat(Cheat::Give(give)));
+        }
+        if b(
+            "respawn",
+            8.0,
+            "Respawn every slain mob now",
+            ButtonKind::Normal,
+            true,
+        ) {
+            *pick = Some(CheatPick::Cheat(Cheat::Respawn));
+        }
     }
 }
 
