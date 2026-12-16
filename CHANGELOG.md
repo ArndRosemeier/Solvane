@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.526 (2026-12-16)
+
+- Nothing changes in play. Engine 0.371 pinned: the CPU trace and `hitch.log` time the frame's lists on their own (`render.lists`), for the measurements of Engine's core refactor.
+
 ## 0.525 (2026-12-16)
 
 - Solkara's Dragonkin build in basalt and sunstone. Swept fins run down red scale roofs, paired horns mark the inns and halls, and bronze screens catch light over the street. The world atlas has been baked again with the current terrain.
