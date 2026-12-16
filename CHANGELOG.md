@@ -2,7 +2,7 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.517 (2026-12-16)
+## 0.518 (2026-12-16)
 
 - Nothing changes in play. Five more of the longest functions are cut into named parts, called in the old order:
   - The camp planner (`camps::plan`, 527 lines) plans each kind of camp in its own function: `bandit_hide_plan`, `waycamp_plan` and `watch_post_plan`. The watch post's two looks are `gnoll_watch_post` and `stone_watch_post`.
@@ -11,6 +11,10 @@ The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 wit
   - The open-land scatter (`Land::populate_open`, 418 lines) gets its rule share and its check from the methods `open_share` and `open_allowed`, with `deadwood_kind` and `populate_open_sites` beside them.
   - The world map (`MapUi::screen`, 413 lines) draws in parts: `draw_land`, `place_marks`, `draw_region_names`, `draw_town_uses`, `draw_pins`, `draw_scale` and `draw_tips`.
 - The function-length baseline is down to 123 entries.
+
+## 0.517 (2026-12-16)
+
+- The delves no longer sit on a grid (Arnd: they "read as if on a grid that is just painted over"). Each delve now places its own rooms freely around its fixed route: the Weir-Sluice Cistern's three side rooms, the Basalt Sump's far rooms and the reliquary beyond them, the Gallery Vault's grate room, chest and reliquary rooms, and the five side rooms of the wreck all move and change size with the seed, with at least 7 to 9 m of rock between rooms. Keys, levers, grates, barred returns and drops move with their rooms, and every delve still passes all its checks on the first try, on flat ground and on the real land.
 
 ## 0.516 (2026-12-16)
 
