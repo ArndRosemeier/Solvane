@@ -176,31 +176,35 @@
       ]
     },
     "solkara": {
-      "note": "Sun-warmed rock shelters scorpions and young boars outside the garden walls.",
+      "note": "Cliff-Bandits follow the brass trade to Solkara. Look for robbers and restless bones for early armour among the scorpions and boars.",
       "groups": [
         {
           "recipe": "starter_scorpions",
-          "weight": 12
+          "weight": 9
         },
         {
           "recipe": "starter_warthog_piglets",
-          "weight": 8
-        },
-        {
-          "recipe": "starter_oozes",
-          "weight": 7
-        },
-        {
-          "recipe": "starter_field_rats",
           "weight": 6
         },
         {
+          "recipe": "starter_oozes",
+          "weight": 5
+        },
+        {
+          "recipe": "starter_field_rats",
+          "weight": 5
+        },
+        {
           "recipe": "starter_bones",
-          "weight": 4
+          "weight": 5
         },
         {
           "recipe": "starter_dogs",
           "weight": 3
+        },
+        {
+          "recipe": "starter_terrace_robbers",
+          "weight": 7
         }
       ],
       "roamers": [{"boss": "high_noon", "every_s": 1800, "out_s": 600}]

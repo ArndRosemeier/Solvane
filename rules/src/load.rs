@@ -391,15 +391,7 @@ impl Rules {
 
     fn validate_items(&self) -> Result<(), LoadError> {
         let it = &self.items;
-        let lt = &self.loot;
-        let rar = [
-            Rarity::Common,
-            Rarity::Uncommon,
-            Rarity::Rare,
-            Rarity::Exquisite,
-            Rarity::Mythic,
-        ];
-        for r in rar {
+        for r in crate::loot::RARITIES {
             let Some(d) = it.rarities.get(&r) else {
                 return err(format!("items.json: rarities has no {r:?}"));
             };
@@ -451,21 +443,6 @@ impl Rules {
                 it.ilvl_max
             ));
         }
-        let shares_ok = |what: &str, v: &[crate::items::StatShare]| -> Result<(), LoadError> {
-            let sum: f32 = v.iter().map(|s| s.share).sum();
-            if (sum - 1.0).abs() > 0.001 {
-                return err(format!("{what}: stat shares add up to {sum}, not 1"));
-            }
-            for s in v {
-                if !it.stats.contains_key(&s.stat) {
-                    return err(format!(
-                        "{what}: stat {:?} has no cost in items.json stats",
-                        s.stat
-                    ));
-                }
-            }
-            Ok(())
-        };
         let mut base_ids = BTreeSet::new();
         let mut kinds = BTreeSet::new();
         for b in &it.bases {
@@ -475,7 +452,7 @@ impl Rules {
             }
             kinds.insert(b.kind.as_str());
             for opt in &b.implicit {
-                shares_ok(&what, opt)?;
+                self.validate_shares(&what, opt)?;
             }
             if let Some(w) = &b.weapon {
                 if !it.hand.contains_key(&w.hand) {
@@ -515,7 +492,28 @@ impl Rules {
                 return err(format!("items.json: class_use has no `{c}`"));
             }
         }
-        // loot.json
+        self.validate_drop_tables()?;
+        self.validate_affixes(&base_ids)
+    }
+
+    fn validate_shares(&self, what: &str, v: &[crate::items::StatShare]) -> Result<(), LoadError> {
+        let sum: f32 = v.iter().map(|s| s.share).sum();
+        if (sum - 1.0).abs() > 0.001 {
+            return err(format!("{what}: stat shares add up to {sum}, not 1"));
+        }
+        for s in v {
+            if !self.items.stats.contains_key(&s.stat) {
+                return err(format!(
+                    "{what}: stat {:?} has no cost in items.json stats",
+                    s.stat
+                ));
+            }
+        }
+        Ok(())
+    }
+
+    fn validate_drop_tables(&self) -> Result<(), LoadError> {
+        let lt = &self.loot;
         for rank in [
             Rank::Minion,
             Rank::Standard,
@@ -526,7 +524,7 @@ impl Rules {
             let Some(rl) = lt.ranks.get(&rank) else {
                 return err(format!("loot.json: ranks has no {rank:?}"));
             };
-            let sum: f32 = rar
+            let sum: f32 = crate::loot::RARITIES
                 .iter()
                 .map(|r| rl.rarity.get(r).copied().unwrap_or(f32::NAN))
                 .sum();
@@ -543,14 +541,6 @@ impl Rules {
             if rl.items[0] > rl.items[1] {
                 return err(format!("loot.json: ranks.{rank:?}.items is [min, max]"));
             }
-        }
-        for rank in [
-            Rank::Minion,
-            Rank::Standard,
-            Rank::Veteran,
-            Rank::Boss,
-            Rank::Sovereign,
-        ] {
             match lt.bags.drop_chance.get(&rank) {
                 Some(p) if (0.0..=1.0).contains(p) => {}
                 _ => {
@@ -560,7 +550,7 @@ impl Rules {
                 }
             }
         }
-        for r in rar {
+        for r in crate::loot::RARITIES {
             if lt.bags.names.get(&r).is_none_or(|n| n.is_empty()) {
                 return err(format!("loot.json: bags.names has no {r:?}"));
             }
@@ -578,6 +568,9 @@ impl Rules {
                     crate::loot::bag_size_key(r)
                 ));
             }
+        }
+        if !(0.0..=1.0).contains(&lt.keepsake_chance) {
+            return err("loot.json: keepsake_chance must be in 0..1");
         }
         for f in &self.mobs.families {
             let Some(family) = lt.mob_families.get(&f.id) else {
@@ -602,6 +595,12 @@ impl Rules {
                 lt.class_affix_floor
             ));
         }
+        Ok(())
+    }
+
+    fn validate_affixes(&self, base_ids: &BTreeSet<&str>) -> Result<(), LoadError> {
+        let it = &self.items;
+        let lt = &self.loot;
         let fam_ids: BTreeSet<&str> = lt.affix_families.iter().map(|f| f.id.as_str()).collect();
         let mut affix_ids = BTreeSet::new();
         for a in &lt.affixes {
@@ -612,7 +611,7 @@ impl Rules {
             if !fam_ids.contains(a.family.as_str()) {
                 return err(format!("{what}: unknown family `{}`", a.family));
             }
-            shares_ok(&what, &a.stats)?;
+            self.validate_shares(&what, &a.stats)?;
             // `only` narrows the slot groups: each slot must be in one of them.
             let fam_slots = lt
                 .affix_families
@@ -688,7 +687,7 @@ impl Rules {
             if !a.signature {
                 return err(format!("{what}: aspect `{}` is not marked signature", a.id));
             }
-            shares_ok(&what, &sd.locked)?;
+            self.validate_shares(&what, &sd.locked)?;
             let normal = it.rarities[&sd.rarity].affixes[0];
             if sd.prefixes + sd.suffixes > normal[0] + normal[1] {
                 return err(format!(

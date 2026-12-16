@@ -2,9 +2,21 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.512 (2026-12-16)
+
+- The pools in the dungeons are real water now (Arnd: Saltwick Mine's pool "is not our water"). The Brine-Glass Skylight in Saltwick Mine and the Sluice-Glass Vault hold their water, 40 cm deep, in a lobed rimstone lip of travertine, and use the game's own water, the same as the lakes: it ripples, reflects the cave, shows the floor through it and gets darker where it is deeper. Before, each was a flat painted sheet with jagged edges. The flooded sumps of the delves and Gnollcrag's cistern are the same water, and so is the wet aisle in the Keep's ossuary. You wade through the shallow ones and swim in the deep ones. The Salt Mirror and the Pale Astrolabe Nave keep their magic star mirrors, now edged by the same rim. Engine 0.362 (`StillWater`).
+
+## 0.511 (2026-12-16)
+
+- Nothing changes in play. The wonders' `prepare_with_props` (760 lines) now hands each kind of part to its own function (`root_vault`, `wall_props`, `daylight_shaft`, `wall_murals`, `glow_worms`, `veins`, `motes`, `geodes`, `wisps`, `crystals`, `shallow_pool`, `mist`, `thermal_vent`), in the same order and from the same random numbers. It is 146 lines now. 133 functions over 150 lines are left.
+
+## 0.510 (2026-12-16)
+
+- Terrace robbers now patrol outside Solkara alongside the restless dead. Both carry coin and can drop plain armour. Ordinary beasts leave hides, scales and other parts with a 1% chance of a lost ring or trinket. Look for outlaws or undead for weapons, armour and bags. Named treasure and dungeon caches remain.
+
 ## 0.509 (2026-12-16)
 
-- The pools in the dungeons are real water now (Arnd: Saltwick Mine's pool "is not our water"). The Brine-Glass Skylight in Saltwick Mine, the Drowned Belfry and the Sluice-Glass Vault hold their water in a low rimstone lip and use the game's own water, the same as the lakes: it ripples, reflects the cave, shows the floor through it and gets darker where it is deeper. Before, each was a flat painted sheet with jagged edges. The flooded sumps of the delves and Gnollcrag's cistern are the same water, and so is the wet aisle in the Keep's ossuary. You wade through the shallow ones and swim in the deep ones. The Salt Mirror, the Counterfeit Sky and the Pale Astrolabe Nave keep their magic star mirrors, now edged by the same rim. Engine 0.358 (`StillWater`).
+- Wind breaks up the regular bands between ocean swells. Distant shores and tall summits fade out of the reflection where the camera loses sight of them. Updates Engine and its wgpu patches together to 0.360.
 
 ## 0.508 (2026-12-16)
 

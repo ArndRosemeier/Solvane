@@ -1,7 +1,7 @@
 //! The inventory seam (`Inventory::apply(ItemOp)`) and the sheet built from
 //! worn items. Each test was watched failing once before it was trusted.
 
-use solvane_rules::data::{Attr, Rank, Rarity};
+use solvane_rules::data::{Attr, Rarity};
 use solvane_rules::gear::Worn;
 use solvane_rules::inventory::{
     coin_text, paperdoll_index, BagDef, Goods, Owner, Refusal, Thing, MAIN_HAND, OFF_HAND,
@@ -494,36 +494,6 @@ fn equipping_swaps_the_fighters_sheet() {
         "full health stays full"
     );
     assert!(f.unit(me).sheet().armor > 0.0);
-}
-
-#[test]
-fn loot_bags_have_their_rarity_size_and_roll_on_their_own_stream() {
-    let r = rules();
-    let plain = r.vendor_bag(20).unwrap();
-    for (rarity, key) in [
-        (Rarity::Common, "vendor"),
-        (Rarity::Uncommon, "uncommon"),
-        (Rarity::Rare, "rare"),
-        (Rarity::Exquisite, "exquisite"),
-        (Rarity::Mythic, "mythic"),
-    ] {
-        let b = r.loot_bag(rarity, 20).unwrap();
-        assert_eq!(b.slots, r.economy.inventory.bag_sizes[key], "{rarity:?}");
-        assert_eq!(b.rarity, Some(rarity));
-        assert!(!b.name.is_empty() && b.value >= plain.value);
-    }
-    // Same seed, same bag; a boss leaves one about as often as loot.json says.
-    let mut n = 0;
-    for seed in 0..2000 {
-        let a = r.roll_bag(Rank::Boss, 20, seed).unwrap();
-        assert_eq!(a, r.roll_bag(Rank::Boss, 20, seed).unwrap());
-        n += usize::from(a.is_some());
-    }
-    let want = r.loot.bags.drop_chance[&Rank::Boss] * 2000.0;
-    assert!(
-        (n as f32 - want).abs() < want * 0.3,
-        "{n} bags, want about {want}"
-    );
 }
 
 #[test]
