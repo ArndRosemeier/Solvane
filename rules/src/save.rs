@@ -223,7 +223,7 @@ pub struct CharacterSave {
     /// Ability augments put on: ability id → augment ids (`augments.rs`).
     #[serde(default)]
     pub augments: crate::augments::Picks,
-    /// Saves from before runes were things (0.492): the best grade learned
+    /// Saves from before runes were things (0.493): the best grade learned
     /// per priced augment. Joining turns it into runes and writes it empty.
     #[serde(default, skip_serializing_if = "crate::augments::RuneBook::is_empty")]
     pub learned_augments: crate::augments::RuneBook,

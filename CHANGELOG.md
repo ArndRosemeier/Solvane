@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.493 (2026-12-16)
+
+- **Runes are things now** (Arnd: "I want the looted runes to be real things, only usable once. They can be taken out of an ability like all augments and put somewhere else"). A rune no longer teaches its augment: in the augment book (K) you set it into one ability, where it is that augment, and it takes no augment point. Take it out and the same rune, grade and value, goes back to your bags, to set somewhere else, sell or trade. Two runes of one augment on one ability make rank II. The book shows only the free augments and the runes you carry; a click on a rune in your bags opens the book on an ability it fits. A rune that finds no room when it comes out waits and drops into your bags once a cell is free.
+- Old characters keep what they had: every priced augment they had put on becomes a rune of the grade they had learned, set in the same place, and each learned augment that was on no ability comes back as a rune in the bags. The cheat "Learn every augment" is now "A rune of every augment of your class".
+
 ## 0.492 (2026-12-16)
 
 - Charges no longer fade after a fight (Arnd). Wizard Ley Charges, Paladin Zeal, Rogue Edge, Shadowknight Dread and Warrior Momentum stay until you spend them, so you can carry a full set into the next pull. Death still clears them. Ranger Focus, which fills by itself during a fight, still fades afterwards.
