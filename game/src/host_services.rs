@@ -1055,7 +1055,7 @@ mod tests {
             include_str!("host_net.rs"),
             include_str!("host_abilities.rs"),
             include_str!("service_ui.rs"),
-            include_str!("main.rs"),
+            concat!(include_str!("main.rs"), include_str!("play_loop.rs")),
         ] {
             assert!(
                 !other.contains(".portals.live")

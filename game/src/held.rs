@@ -380,7 +380,7 @@ mod tests {
         assert!(displayed_items(false, main).eq([(MAIN_HAND, ItemId(3))]));
         assert_eq!(displayed_items(false, |_| None).count(), 0);
         // Both views must delegate to Held without choosing equipment themselves.
-        for view in [include_str!("main.rs"), include_str!("remote.rs")] {
+        for view in [concat!(include_str!("main.rs"), include_str!("play_loop.rs")), include_str!("remote.rs")] {
             assert!(view.contains("Held::new("));
             assert!(!view.contains("paperdoll_index(Slot::Ranged)"));
         }

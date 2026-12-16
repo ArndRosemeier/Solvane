@@ -1512,7 +1512,7 @@ mod tests {
 
     #[test]
     fn body_placement_uses_prepared_town_floors() {
-        for src in [include_str!("main.rs"), include_str!("pets.rs")] {
+        for src in [concat!(include_str!("main.rs"), include_str!("play_loop.rs")), include_str!("pets.rs")] {
             assert!(src.contains(".body_y("));
             assert!(!src.contains("dungeon::body_y("));
         }

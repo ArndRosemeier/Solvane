@@ -270,7 +270,7 @@ mod tests {
         assert_eq!(entry.poll(&mut world, 3. * dt, dt).unwrap(), Some(true));
         assert_eq!(world.character(me), Some(state), "kept the same controller");
 
-        let main = include_str!("main.rs");
+        let main = concat!(include_str!("main.rs"), include_str!("play_loop.rs"));
         for bypass in [
             ".prepare_stream(",
             ".add_character(",
@@ -281,7 +281,7 @@ mod tests {
         }
         let mut code = main;
         for step in [
-            "g.poll(&mut host",
+            "g.poll(host",
             "world.loading_uploads_pending()",
             "session.guest() && !host.is_mirror()",
             "arrival::Entry::new(",
