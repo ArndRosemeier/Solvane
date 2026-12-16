@@ -2,6 +2,18 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.498 (2026-12-16)
+
+- Added four [concept views for the Concord Span and Solkara](calibration/concord_span/concept/README.md), from the pilot's bench to the Ember Terraces. The playable road still ends at the fourth bay.
+
+## 0.497 (2026-12-16)
+
+- Added a [continent creation guide](docs/CONTINENT_CREATION.md) with the Outer Isle build sequence, lessons from Cinderwick and checks for terrain, travel, solo play and small groups.
+
+## 0.496 (2026-12-16)
+
+- **Harvest of the Ley reworked** (Arnd): a long 5 second cast that restores a third of the wizard's maximum mana, with a 2 minute cooldown. It still spends 3 Ley Charges. Casting it in a fight is a risk, and the cooldown stops wizards from going all out every pull. Player abilities may now carry a cooldown of 60 s or more (short ones are still refused: reserves pace the rotation).
+
 ## 0.495 (2026-12-16)
 
 - **Runes are things now** (Arnd: "I want the looted runes to be real things, only usable once. They can be taken out of an ability like all augments and put somewhere else"). A rune no longer teaches its augment: in the augment book (K) you set it into one ability, where it is that augment; like every augment it uses a point. Take it out and the same rune, grade and value, goes back to your bags, to set somewhere else, sell or trade. Two runes of one augment on one ability make rank II. The book shows only the free augments and the runes you carry; a click on a rune in your bags opens the book on an ability it fits. A rune that finds no room when it comes out waits and drops into your bags once a cell is free.

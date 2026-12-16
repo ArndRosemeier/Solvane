@@ -13,6 +13,10 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 use std::path::{Path, PathBuf};
 
+/// The shortest cooldown a player ability may have: reserves pace the
+/// rotation, and only a big spell gets a lockout.
+pub const LONG_COOLDOWN_S: f32 = 60.0;
+
 #[derive(Debug)]
 pub struct LoadError(pub String);
 
@@ -344,13 +348,15 @@ impl Rules {
             {
                 return err(format!("{what}: invalid resource recovery"));
             }
-            if cl
-                .abilities
-                .iter()
-                .any(|a| a.cooldown != 0. || !a.effects.cooldowns.is_empty())
-            {
+            // Reserves pace the rotation, so no short cooldowns. A long lockout
+            // on a big comeback spell is fine (Harvest of the Ley: 2 minutes,
+            // Arnd 2026-12-16).
+            if cl.abilities.iter().any(|a| {
+                (a.cooldown != 0. && a.cooldown < LONG_COOLDOWN_S) || !a.effects.cooldowns.is_empty()
+            }) {
                 return err(format!(
-                    "{what}: player abilities use reserves instead of cooldowns"
+                    "{what}: player abilities use reserves instead of cooldowns \
+                     (only lockouts of {LONG_COOLDOWN_S} s or more)"
                 ));
             }
             for ab in &cl.abilities {
