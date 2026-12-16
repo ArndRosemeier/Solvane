@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.498 (2026-12-16)
+
+- Added four [concept views for the Concord Span and Solkara](calibration/concord_span/concept/README.md), from the pilot's bench to the Ember Terraces. The playable road still ends at the fourth bay.
+
 ## 0.497 (2026-12-16)
 
 - Added a [continent creation guide](docs/CONTINENT_CREATION.md) with the Outer Isle build sequence, lessons from Cinderwick and checks for terrain, travel, solo play and small groups.
