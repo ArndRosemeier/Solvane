@@ -54,6 +54,7 @@ pub(super) fn build(
     let bank = if rng.chance(0.5) { -1.0 } else { 1.0 };
     let inside = bank * 28.;
     let outside = bank * rng.range([54., 57.]);
+    let ([f, w, sh, st, sp], [hf, hw, hs, ht, hp]) = side_rooms(&mut rng, inside, outside);
     let mut gb = GraphBuilder::new();
     let mut rooms = Vec::new();
     let mut room =
@@ -80,34 +81,10 @@ pub(super) fn build(
         60.,
         [8., 6.8, 8.],
     );
-    let fork = room("fork", Beat::Safe, Medium, inside, DECK, 60., [8., 6.2, 8.]);
-    let watch = room(
-        "keel_watch",
-        Beat::Build,
-        Medium,
-        inside,
-        BED,
-        90.,
-        [9., 7., 9.],
-    );
-    let shelf = room(
-        "chalk_shelf",
-        Beat::Safe,
-        Small,
-        outside,
-        DECK,
-        90.,
-        [6., 5.8, 8.],
-    );
-    let stern = room(
-        "stern",
-        Beat::Safe,
-        Medium,
-        inside,
-        BED,
-        123.,
-        [8., 6.5, 8.],
-    );
+    let fork = room("fork", Beat::Safe, Medium, f[0], DECK, f[1], hf);
+    let watch = room("keel_watch", Beat::Build, Medium, w[0], BED, w[1], hw);
+    let shelf = room("chalk_shelf", Beat::Safe, Small, sh[0], DECK, sh[1], hs);
+    let stern = room("stern", Beat::Safe, Medium, st[0], BED, st[1], ht);
     let keeper = room(
         "boarding",
         Beat::Climax,
@@ -117,15 +94,7 @@ pub(super) fn build(
         123.,
         [9., 7.8, 9.],
     );
-    let spur = room(
-        "tide_chapel",
-        Beat::Side,
-        Small,
-        outside,
-        DECK,
-        122.,
-        [6.5, 6.2, 7.],
-    );
+    let spur = room("tide_chapel", Beat::Side, Small, sp[0], DECK, sp[1], hp);
     let deck = room(
         "longship",
         Beat::Foreshadow,
@@ -158,16 +127,16 @@ pub(super) fn build(
     link(
         fork,
         watch,
-        &[world(inside, DECK, 70.), world(inside, BED, 79.)],
+        &[world(f[0], DECK, f[1] + 10.), world(w[0], BED, w[1] - 11.)],
         6.2,
         "patrol",
     );
     link(watch, stern, &[], 6.2, "patrol");
-    link(fork, shelf, &[world(outside, DECK, 66.)], 4.5, "shelf");
+    link(fork, shelf, &[world(sh[0], DECK, f[1] + 6.)], 4.5, "shelf");
     link(
         shelf,
         stern,
-        &[world(outside, DECK, 101.), world(inside, BED, 112.)],
+        &[world(sh[0], DECK, sh[1] + 11.), world(st[0], BED, st[1] - 11.)],
         4.5,
         "shelf",
     );
@@ -266,4 +235,32 @@ pub(super) fn build(
         ..DelvePlan::base(spec, attempt, [s, c], floor_y, graph, rooms, passages, fixtures)
     });
     Ok(warren)
+}
+
+/// The barrow's side rooms off any grid, each its own size (Arnd,
+/// 2026-12-16): the fork, the keel watch, the chalk shelf, the stern and
+/// the tide chapel, near their old places on the `inside` and `outside`
+/// lines. The longship's hold and the boarding hall stay where the ship and
+/// the stair are fitted.
+#[allow(clippy::type_complexity)]
+fn side_rooms(rng: &mut Rng, inside: f32, outside: f32) -> ([[f32; 2]; 5], [[f32; 3]; 5]) {
+    let mut at = |u: f32, v: f32, du: f32, dv: f32| {
+        [u + rng.range([-du, du]), v + rng.range([-dv, dv])]
+    };
+    let places = [
+        at(inside, 60., 3., 4.),
+        at(inside, 90., 4., 5.),
+        at(outside, 90., 3., 6.),
+        at(inside, 123., 3., 3.),
+        at(outside, 122., 4., 5.),
+    ];
+    let mut grow = |h: [f32; 3]| [h[0] * rng.range([0.8, 1.2]), h[1], h[2] * rng.range([0.8, 1.2])];
+    let halves = [
+        grow([8., 6.2, 8.]),
+        grow([9., 7., 9.]),
+        grow([6., 5.8, 8.]),
+        grow([8., 6.5, 8.]),
+        grow([6.5, 6.2, 7.]),
+    ];
+    (places, halves)
 }

@@ -791,6 +791,18 @@ pub struct MapUi {
     opened_at: f32,
 }
 
+/// A place on the open world map: where its symbol and name go (`MapUi::screen`).
+struct Mark<'p> {
+    place: &'p MapPlace,
+    at: Pos2,
+    icon: Rect,
+    name_at: Pos2,
+    align: Align2,
+    name: Rect,
+    style: &'static str,
+    alpha: f32,
+}
+
 impl MapUi {
     pub fn new(
         assets: &Path,
@@ -1508,48 +1520,7 @@ impl MapUi {
         self.centre[1] = clamp(self.centre[1], b[1], b[3], hh);
         let centre = self.centre;
         let to_ui = |p: [f32; 2]| vp.center() + vec2(p[0] - centre[0], p[1] - centre[1]) / mpu;
-        // The land: the coarse level, the fine one when close.
-        let screen_px_per_unit = ctx.screen_rect().height() / 900.0 * ctx.pixels_per_point();
-        let level = if mpu / screen_px_per_unit < 2.6 { 0 } else { 1 };
-        let lm = self.art.meta.levels[level].clone();
-        let tile_m = lm.m_per_px * TILE_PX as f32;
-        let view = [
-            centre[0] - hw,
-            centre[1] - hh,
-            centre[0] + hw,
-            centre[1] + hh,
-        ];
-        let c0 = ((view[0] - b[0]) / tile_m).floor().max(0.0) as usize;
-        let r0 = ((view[1] - b[1]) / tile_m).floor().max(0.0) as usize;
-        let c1 = (((view[2] - b[0]) / tile_m).ceil() as usize).min(lm.cols);
-        let r1 = (((view[3] - b[1]) / tile_m).ceil() as usize).min(lm.rows);
-        for row in r0..r1 {
-            for col in c0..c1 {
-                self.want_tile(charting, level, col, row);
-                let rect = self.art.tile_rect(level, col, row);
-                let r = Rect::from_min_max(to_ui([rect[0], rect[1]]), to_ui([rect[2], rect[3]]));
-                let full = egui::Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0));
-                if let Some(s) = self.tiles.get(&(level, col, row)) {
-                    ui.texture(r, s.tex.id(), full, Some(vp), 1.0);
-                } else if level == 0 {
-                    // The coarse tile under it until the fine one is here.
-                    let tm1 = self.art.meta.levels[1].m_per_px * TILE_PX as f32;
-                    let (cc, rr) = (
-                        ((rect[0] - b[0]) / tm1) as usize,
-                        ((rect[1] - b[1]) / tm1) as usize,
-                    );
-                    self.want_tile(charting, 1, cc, rr);
-                    if let Some(s) = self.tiles.get(&(1, cc, rr)) {
-                        let o = self.art.tile_rect(1, cc, rr);
-                        let uv = Rect::from_min_max(
-                            pos2((rect[0] - o[0]) / tm1, (rect[1] - o[1]) / tm1),
-                            pos2((rect[2] - o[0]) / tm1, (rect[3] - o[1]) / tm1),
-                        );
-                        ui.texture(r, s.tex.id(), uv, Some(vp), 1.0);
-                    }
-                }
-            }
-        }
+        self.draw_land(&ctx, mpu, centre, hw, hh, b, charting, &ui, vp, &to_ui);
         // One translucent sheet under all live ink. Its coordinates are
         // independent of tile LOD, discovery and the pan/zoom cache.
         if self.peril_enabled {
@@ -1573,104 +1544,12 @@ impl MapUi {
         let fade = |start: f32| ((age - start) / 0.5).clamp(0.0, 1.0);
         // Places, biggest first: work out where symbols and names go, so the
         // region names can keep clear of them.
-        struct Mark<'p> {
-            place: &'p MapPlace,
-            at: Pos2,
-            icon: Rect,
-            name_at: Pos2,
-            align: Align2,
-            name: Rect,
-            style: &'static str,
-            alpha: f32,
-        }
-        let mut marks: Vec<Mark> = Vec::new();
-        for rank in 0..4u8 {
-            for place in charting
-                .places
-                .iter()
-                .filter(|p| p.rank() == rank && charting.knows(p))
-            {
-                let p = to_ui(place.at);
-                if !vp.shrink(10.0).contains(p) {
-                    continue;
-                }
-                // Small places only once the map is close enough.
-                if rank == 3 && zoom < 1.8 {
-                    continue;
-                }
-                let s =
-                    [64.0, 50.0, 38.0, 30.0][rank as usize] * (1.0 + (zoom - 1.0) * 0.08).min(1.4);
-                let icon_rect = Rect::from_min_size(p - vec2(s * 0.5, s * 0.78), vec2(s, s));
-                let style = [
-                    "ink_place",
-                    "ink_place_small",
-                    "ink_minor_map",
-                    "ink_small_map",
-                ][rank as usize];
-                // Names to the right, or to the left near the page's right edge.
-                let w = ui.text_width(&place.name, style);
-                let h = [24.0, 20.0, 16.0, 15.0][rank as usize];
-                let (name_at, align, name) = if p.x + s * 0.5 + 3.0 + w > vp.max.x - 8.0 {
-                    let at = p + vec2(-s * 0.5 - 3.0, -s * 0.3);
-                    (
-                        at,
-                        Align2::RIGHT_CENTER,
-                        Rect::from_min_size(at - vec2(w, h * 0.5), vec2(w, h)),
-                    )
-                } else {
-                    let at = p + vec2(s * 0.5 + 3.0, -s * 0.3);
-                    (
-                        at,
-                        Align2::LEFT_CENTER,
-                        Rect::from_min_size(at - vec2(0.0, h * 0.5), vec2(w, h)),
-                    )
-                };
-                let alpha = fade(0.25 + rank as f32 * 0.12);
-                marks.push(Mark {
-                    place,
-                    at: p,
-                    icon: icon_rect.shrink(s * 0.15),
-                    name_at,
-                    align,
-                    name,
-                    style,
-                    alpha,
-                });
-            }
-        }
+        let marks = Self::place_marks(charting, &vp, zoom, &ui, &fade, &to_ui);
         // Region names (known to all): moved up or down off any place's name
         // and the compass.
         let compass_at = page.right_bottom() + vec2(-78.0, -82.0);
         let compass = Rect::from_center_size(compass_at, vec2(140.0, 140.0));
-        for (id, name, at) in &charting.regions {
-            if !charting.know.knows_region(id) {
-                continue;
-            }
-            let text = spaced(name);
-            let w = ui.text_width(&text, "ink_region_map");
-            let p0 = to_ui(*at);
-            let free = |p: Pos2| {
-                let r = Rect::from_center_size(p, vec2(w, 22.0));
-                vp.shrink(6.0).contains_rect(r)
-                    && !compass.intersects(r)
-                    && !marks
-                        .iter()
-                        .any(|m| m.name.intersects(r) || m.icon.intersects(r))
-            };
-            let p = [0.0, -26.0, 26.0, -52.0, 52.0, -78.0, 78.0]
-                .iter()
-                .map(|dy| p0 + vec2(0.0, *dy))
-                .find(|p| free(*p));
-            if let Some(p) = p {
-                ui.label_faded(
-                    p,
-                    Align2::CENTER_CENTER,
-                    &text,
-                    "ink_region_map",
-                    0.8 * fade(0.1),
-                );
-            }
-        }
+        Self::draw_region_names(charting, &ui, &vp, &compass, &marks, &fade, &to_ui);
         let mut hovered: Option<&MapPlace> = None;
         for m in &marks {
             ui.picture(
@@ -1684,6 +1563,62 @@ impl MapUi {
             }
         }
         // Close in, the towns' usable places where one has been.
+        let mut use_tip = self.draw_town_uses(zoom, &vp, charting, &ui, &fade, &hover, &to_ui);
+        self.draw_pins(zoom, v, &vp, &ui, hover, &mut use_tip, &to_ui);
+        // Title, hint and the scale.
+        ui.label(
+            page.min + vec2(34.0, 40.0),
+            Align2::LEFT_CENTER,
+            &crate::top_bar::titled("Map of Veridia", &self.key),
+            "ink_title",
+        );
+        ui.label(
+            page.min + vec2(36.0, 76.0),
+            Align2::LEFT_CENTER,
+            if self.peril_enabled {
+                "Hover to judge the peril."
+            } else {
+                "Charted as you explore."
+            },
+            "ink_sub",
+        );
+        let lg = Rect::from_min_size(pos2(page.max.x + 34.0, 66.0), vec2(legend_w, 780.0));
+        self.legend(&ui, lg);
+        // The compass: the minimap's brass ring, north up.
+        ui.compass_rose("worldmap-compass", compass_at, 44.0, 0.0);
+        self.draw_scale(mpu, &page, &ui, &book);
+        self.draw_tips(&hovered, &use_tip, &pan, &hover, &compass, vp, fit, charting, &ui, &to_ui);
+        let close = ui.round_button(
+            "map-close",
+            ui.at(Anchor::TopRight, vec2(42.0, 38.0)),
+            22.0,
+            Glyph::Close,
+            "",
+        );
+        ui.label(
+            ui.at(Anchor::Bottom, vec2(0.0, 22.0)),
+            Align2::CENTER_CENTER,
+            "M or Escape closes · wheel zooms · drag moves",
+            "caption",
+        );
+        if close.clicked || win.closed {
+            self.open = false;
+        }
+        self.open
+    }
+
+    /// Close in, the towns' usable places where one has been; the one under the pointer for its tip.
+    #[allow(clippy::too_many_arguments)]
+    fn draw_town_uses(
+        &mut self,
+        zoom: f32,
+        vp: &Rect,
+        charting: &Charting,
+        ui: &SkinUi<'_>,
+        fade: &dyn Fn(f32) -> f32,
+        hover: &Option<Pos2>,
+        to_ui: &dyn Fn([f32; 2]) -> Pos2,
+    ) -> Option<(Pos2, String)> {
         let mut use_tip: Option<(Pos2, String)> = None;
         if let Some(uses) = self.uses.as_mut() {
             uses.poll();
@@ -1712,11 +1647,26 @@ impl MapUi {
                 }
             }
         }
+        use_tip
+    }
+
+    /// Pins: the people you know where they are, the party, and you.
+    #[allow(clippy::too_many_arguments)]
+    fn draw_pins(
+        &mut self,
+        zoom: f32,
+        v: &MapView<'_>,
+        vp: &Rect,
+        ui: &SkinUi<'_>,
+        hover: Option<Pos2>,
+        use_tip: &mut Option<(Pos2, String)>,
+        to_ui: &dyn Fn([f32; 2]) -> Pos2,
+    ) {
         let pin = (8.0 + zoom * 2.4).min(24.0);
         for m in sorted_people(v.people) {
             let p = to_ui(m.at);
             if vp.contains(p) && m.draw(&ui, p, pin, hover) {
-                use_tip = Some((p, person_tip(m)));
+                *use_tip = Some((p, person_tip(m)));
             }
         }
         // The party and you.
@@ -1730,63 +1680,23 @@ impl MapUi {
         if vp.contains(me) {
             ui.map_pin(me, MapPin::You(bearing(v.yaw_deg)), 1.0);
         }
-        // Title, hint and the scale.
-        ui.label(
-            page.min + vec2(34.0, 40.0),
-            Align2::LEFT_CENTER,
-            &crate::top_bar::titled("Map of Veridia", &self.key),
-            "ink_title",
-        );
-        ui.label(
-            page.min + vec2(36.0, 76.0),
-            Align2::LEFT_CENTER,
-            if self.peril_enabled {
-                "Hover to judge the peril."
-            } else {
-                "Charted as you explore."
-            },
-            "ink_sub",
-        );
-        let lg = Rect::from_min_size(pos2(page.max.x + 34.0, 66.0), vec2(legend_w, 780.0));
-        self.legend(&ui, lg);
-        // The compass: the minimap's brass ring, north up.
-        ui.compass_rose("worldmap-compass", compass_at, 44.0, 0.0);
-        // The scale: two steps of a round length that keeps the bar near 220 px.
-        let step_m = [50.0, 100.0, 250.0, 500.0, 1000.0, 2000.0]
-            .into_iter()
-            .find(|m| m / mpu >= 100.0)
-            .unwrap_or(2000.0);
-        let px = step_m / mpu;
-        let bar = page.left_bottom() + vec2(40.0, -38.0);
-        let (unit, per) = if step_m >= 1000.0 {
-            ("km", 1000.0)
-        } else {
-            ("m", 1.0)
-        };
-        for k in 0..=2 {
-            let n = k as f32 * step_m / per;
-            ui.label(
-                bar + vec2(k as f32 * px, -14.0),
-                Align2::CENTER_CENTER,
-                &format!("{n}"),
-                "ink_small",
-            );
-        }
-        ui.label(
-            bar + vec2(2.0 * px + 26.0, -14.0),
-            Align2::LEFT_CENTER,
-            unit,
-            "ink_small",
-        );
-        ui.ink_rule(&book, bar, bar + vec2(2.0 * px, 0.0), 0.0);
-        for k in 0..=2 {
-            ui.ink_rule(
-                &book,
-                bar + vec2(k as f32 * px, -5.0),
-                bar + vec2(k as f32 * px, 5.0),
-                0.0,
-            );
-        }
+    }
+
+    /// Tooltips: the peril under the pointer, a town's usable place, or the hovered place's card.
+    #[allow(clippy::too_many_arguments)]
+    fn draw_tips(
+        &mut self,
+        hovered: &Option<&MapPlace>,
+        use_tip: &Option<(Pos2, String)>,
+        pan: &engine::ui_skin::Hit,
+        hover: &Option<Pos2>,
+        compass: &Rect,
+        vp: Rect,
+        fit: f32,
+        charting: &Charting,
+        ui: &SkinUi<'_>,
+        to_ui: &dyn Fn([f32; 2]) -> Pos2,
+    ) {
         if self.peril_enabled && hovered.is_none() && use_tip.is_none() && !pan.pressed {
             if let Some(p) = hover.filter(|p| !compass.contains(*p)) {
                 if let Some((region, value)) =
@@ -1843,23 +1753,206 @@ impl MapUi {
                 },
             );
         }
-        let close = ui.round_button(
-            "map-close",
-            ui.at(Anchor::TopRight, vec2(42.0, 38.0)),
-            22.0,
-            Glyph::Close,
-            "",
-        );
-        ui.label(
-            ui.at(Anchor::Bottom, vec2(0.0, 22.0)),
-            Align2::CENTER_CENTER,
-            "M or Escape closes · wheel zooms · drag moves",
-            "caption",
-        );
-        if close.clicked || win.closed {
-            self.open = false;
+    }
+
+    /// The land: the coarse level, the fine one when close.
+    #[allow(clippy::too_many_arguments)]
+    fn draw_land(
+        &mut self,
+        ctx: &engine::egui::Context,
+        mpu: f32,
+        centre: [f32; 2],
+        hw: f32,
+        hh: f32,
+        b: [f32; 4],
+        charting: &Charting,
+        ui: &SkinUi<'_>,
+        vp: Rect,
+        to_ui: &dyn Fn([f32; 2]) -> Pos2,
+    ) {
+        // The land: the coarse level, the fine one when close.
+        let screen_px_per_unit = ctx.screen_rect().height() / 900.0 * ctx.pixels_per_point();
+        let level = if mpu / screen_px_per_unit < 2.6 { 0 } else { 1 };
+        let lm = self.art.meta.levels[level].clone();
+        let tile_m = lm.m_per_px * TILE_PX as f32;
+        let view = [
+            centre[0] - hw,
+            centre[1] - hh,
+            centre[0] + hw,
+            centre[1] + hh,
+        ];
+        let c0 = ((view[0] - b[0]) / tile_m).floor().max(0.0) as usize;
+        let r0 = ((view[1] - b[1]) / tile_m).floor().max(0.0) as usize;
+        let c1 = (((view[2] - b[0]) / tile_m).ceil() as usize).min(lm.cols);
+        let r1 = (((view[3] - b[1]) / tile_m).ceil() as usize).min(lm.rows);
+        for row in r0..r1 {
+            for col in c0..c1 {
+                self.want_tile(charting, level, col, row);
+                let rect = self.art.tile_rect(level, col, row);
+                let r = Rect::from_min_max(to_ui([rect[0], rect[1]]), to_ui([rect[2], rect[3]]));
+                let full = egui::Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0));
+                if let Some(s) = self.tiles.get(&(level, col, row)) {
+                    ui.texture(r, s.tex.id(), full, Some(vp), 1.0);
+                } else if level == 0 {
+                    // The coarse tile under it until the fine one is here.
+                    let tm1 = self.art.meta.levels[1].m_per_px * TILE_PX as f32;
+                    let (cc, rr) = (
+                        ((rect[0] - b[0]) / tm1) as usize,
+                        ((rect[1] - b[1]) / tm1) as usize,
+                    );
+                    self.want_tile(charting, 1, cc, rr);
+                    if let Some(s) = self.tiles.get(&(1, cc, rr)) {
+                        let o = self.art.tile_rect(1, cc, rr);
+                        let uv = Rect::from_min_max(
+                            pos2((rect[0] - o[0]) / tm1, (rect[1] - o[1]) / tm1),
+                            pos2((rect[2] - o[0]) / tm1, (rect[3] - o[1]) / tm1),
+                        );
+                        ui.texture(r, s.tex.id(), uv, Some(vp), 1.0);
+                    }
+                }
+            }
         }
-        self.open
+    }
+
+    /// Places, biggest first: where symbols and names go, so the region names can keep clear of them.
+    fn place_marks<'p>(charting: &'p Charting, vp: &Rect, zoom: f32, ui: &SkinUi<'_>, fade: &dyn Fn(f32) -> f32, to_ui: &dyn Fn([f32; 2]) -> Pos2) -> Vec<Mark<'p>> {
+        let mut marks: Vec<Mark> = Vec::new();
+        for rank in 0..4u8 {
+            for place in charting
+                .places
+                .iter()
+                .filter(|p| p.rank() == rank && charting.knows(p))
+            {
+                let p = to_ui(place.at);
+                if !vp.shrink(10.0).contains(p) {
+                    continue;
+                }
+                // Small places only once the map is close enough.
+                if rank == 3 && zoom < 1.8 {
+                    continue;
+                }
+                let s =
+                    [64.0, 50.0, 38.0, 30.0][rank as usize] * (1.0 + (zoom - 1.0) * 0.08).min(1.4);
+                let icon_rect = Rect::from_min_size(p - vec2(s * 0.5, s * 0.78), vec2(s, s));
+                let style = [
+                    "ink_place",
+                    "ink_place_small",
+                    "ink_minor_map",
+                    "ink_small_map",
+                ][rank as usize];
+                // Names to the right, or to the left near the page's right edge.
+                let w = ui.text_width(&place.name, style);
+                let h = [24.0, 20.0, 16.0, 15.0][rank as usize];
+                let (name_at, align, name) = if p.x + s * 0.5 + 3.0 + w > vp.max.x - 8.0 {
+                    let at = p + vec2(-s * 0.5 - 3.0, -s * 0.3);
+                    (
+                        at,
+                        Align2::RIGHT_CENTER,
+                        Rect::from_min_size(at - vec2(w, h * 0.5), vec2(w, h)),
+                    )
+                } else {
+                    let at = p + vec2(s * 0.5 + 3.0, -s * 0.3);
+                    (
+                        at,
+                        Align2::LEFT_CENTER,
+                        Rect::from_min_size(at - vec2(0.0, h * 0.5), vec2(w, h)),
+                    )
+                };
+                let alpha = fade(0.25 + rank as f32 * 0.12);
+                marks.push(Mark {
+                    place,
+                    at: p,
+                    icon: icon_rect.shrink(s * 0.15),
+                    name_at,
+                    align,
+                    name,
+                    style,
+                    alpha,
+                });
+            }
+        }
+        marks
+    }
+
+    /// Region names (known to all): moved up or down off any place's name and the compass.
+    fn draw_region_names(
+        charting: &Charting,
+        ui: &SkinUi<'_>,
+        vp: &Rect,
+        compass: &Rect,
+        marks: &[Mark<'_>],
+        fade: &dyn Fn(f32) -> f32,
+        to_ui: &dyn Fn([f32; 2]) -> Pos2,
+    ) {
+        for (id, name, at) in &charting.regions {
+            if !charting.know.knows_region(id) {
+                continue;
+            }
+            let text = spaced(name);
+            let w = ui.text_width(&text, "ink_region_map");
+            let p0 = to_ui(*at);
+            let free = |p: Pos2| {
+                let r = Rect::from_center_size(p, vec2(w, 22.0));
+                vp.shrink(6.0).contains_rect(r)
+                    && !compass.intersects(r)
+                    && !marks
+                        .iter()
+                        .any(|m| m.name.intersects(r) || m.icon.intersects(r))
+            };
+            let p = [0.0, -26.0, 26.0, -52.0, 52.0, -78.0, 78.0]
+                .iter()
+                .map(|dy| p0 + vec2(0.0, *dy))
+                .find(|p| free(*p));
+            if let Some(p) = p {
+                ui.label_faded(
+                    p,
+                    Align2::CENTER_CENTER,
+                    &text,
+                    "ink_region_map",
+                    0.8 * fade(0.1),
+                );
+            }
+        }
+    }
+
+    /// The scale: two steps of a round length that keeps the bar near 220 px.
+    fn draw_scale(&mut self, mpu: f32, page: &Rect, ui: &SkinUi<'_>, book: &engine::ui_skin::Book) {
+        // The scale: two steps of a round length that keeps the bar near 220 px.
+        let step_m = [50.0, 100.0, 250.0, 500.0, 1000.0, 2000.0]
+            .into_iter()
+            .find(|m| m / mpu >= 100.0)
+            .unwrap_or(2000.0);
+        let px = step_m / mpu;
+        let bar = page.left_bottom() + vec2(40.0, -38.0);
+        let (unit, per) = if step_m >= 1000.0 {
+            ("km", 1000.0)
+        } else {
+            ("m", 1.0)
+        };
+        for k in 0..=2 {
+            let n = k as f32 * step_m / per;
+            ui.label(
+                bar + vec2(k as f32 * px, -14.0),
+                Align2::CENTER_CENTER,
+                &format!("{n}"),
+                "ink_small",
+            );
+        }
+        ui.label(
+            bar + vec2(2.0 * px + 26.0, -14.0),
+            Align2::LEFT_CENTER,
+            unit,
+            "ink_small",
+        );
+        ui.ink_rule(&book, bar, bar + vec2(2.0 * px, 0.0), 0.0);
+        for k in 0..=2 {
+            ui.ink_rule(
+                &book,
+                bar + vec2(k as f32 * px, -5.0),
+                bar + vec2(k as f32 * px, 5.0),
+                0.0,
+            );
+        }
     }
 
     fn to_map(&self, p: Pos2, vp: Rect, fit: f32) -> [f32; 2] {

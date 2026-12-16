@@ -2,11 +2,33 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.515 (2026-12-16)
+## 0.519 (2026-12-16)
 
 - Legs no longer turn see-through above leg armour, a tunic, jerkin, hauberk or robe (Engine 0.363). Hose that came through an outer piece in one pose was cut there, and the skin under it was already cut, so a stride showed a hole through the leg. Now hose is cut only where the outer layers hide it in every pose. Over all 20 bases in 8 outfits the leg skin that shows through fell from 7,859 cm² to 209 cm². In a stride the hose can now show through a jerkin or tunic skirt in patches where there was a hole before.
 - New slow test `legs_never_show_through_any_kit`: no more than 10 cm² of leg in any base and kit (worst now 9.6 cm², goblin in plate).
 - The clipping gate's baseline is reset: 52,620 vertices through over 100 outfits, from 247. Hose and briefs that were cut away (making the holes) are drawn again, and the meter counts where they cross an outer piece. 40,060 of them are briefs inside the hose at the crotch, which never show in renders. Tears 34,534 (from 33,804).
+
+## 0.518 (2026-12-16)
+
+- Nothing changes in play. Five more of the longest functions are cut into named parts, called in the old order:
+  - The camp planner (`camps::plan`, 527 lines) plans each kind of camp in its own function: `bandit_hide_plan`, `waycamp_plan` and `watch_post_plan`. The watch post's two looks are `gnoll_watch_post` and `stone_watch_post`.
+  - The cheat menu (`CheatUi::draw`, 501 lines) draws one method per page: `page_player`, `page_world` and `page_logs`, with `player_right_column` and `teleport_cheat`.
+  - The combat log's `log_line` (493 lines) hands the non-fight events to `progress_line`, `death_and_magic_line`, `service_line` and `world_event_line`, in the old order.
+  - The open-land scatter (`Land::populate_open`, 418 lines) gets its rule share and its check from the methods `open_share` and `open_allowed`, with `deadwood_kind` and `populate_open_sites` beside them.
+  - The world map (`MapUi::screen`, 413 lines) draws in parts: `draw_land`, `place_marks`, `draw_region_names`, `draw_town_uses`, `draw_pins`, `draw_scale` and `draw_tips`.
+- The function-length baseline is down to 123 entries.
+
+## 0.517 (2026-12-16)
+
+- The delves no longer sit on a grid (Arnd: they "read as if on a grid that is just painted over"). Each delve now places its own rooms freely around its fixed route: the Weir-Sluice Cistern's three side rooms, the Basalt Sump's far rooms and the reliquary beyond them, the Gallery Vault's grate room, chest and reliquary rooms, and the five side rooms of the wreck all move and change size with the seed, with at least 7 to 9 m of rock between rooms. Keys, levers, grates, barred returns and drops move with their rooms, and every delve still passes all its checks on the first try, on flat ground and on the real land.
+
+## 0.516 (2026-12-16)
+
+- The pools in the dungeons are real water now (Arnd: Saltwick Mine's pool "is not our water"). The Brine-Glass Skylight in Saltwick Mine and the Sluice-Glass Vault hold their water, 40 cm deep, in a lobed rimstone lip of travertine, and use the game's own water, the same as the lakes: it ripples, reflects the cave, shows the floor through it and gets darker where it is deeper. Before, each was a flat painted sheet with jagged edges. The flooded sumps of the delves and Gnollcrag's cistern are the same water, and so is the wet aisle in the Keep's ossuary. You wade through the shallow ones and swim in the deep ones. The Salt Mirror and the Pale Astrolabe Nave keep their magic star mirrors, now edged by the same rim. Engine 0.362 (`StillWater`).
+
+## 0.515 (2026-12-16)
+
+- A slip from a wall is a real fall now (Arnd: "I just fall a bit lower and automatically cling to the wall again"). Once you lose your grip, or jump off a wall, your hands take no new hold on the way down, even with forward still held, until you stand on ground you could walk on or float in water. Then you can climb again. The slip also no longer ends early at the steep foot of the face you slid down. Engine 0.359 (`CharacterState::off_wall`).
 
 ## 0.514 (2026-12-16)
 

@@ -28,6 +28,10 @@ pub struct Climbing {
     pub mantling: bool,
     /// The facing that looks at the wall, degrees.
     pub wall_yaw_deg: f32,
+    /// Let go of a wall or jumped off it and not yet down on walkable
+    /// ground or afloat (Engine's `off_wall`): still falling from the wall.
+    #[serde(default)]
+    pub off_wall: bool,
 }
 
 impl Climbing {
@@ -78,7 +82,9 @@ impl Host {
             g.last = None;
             g.metres = 0.0;
         }
-        if g.slipping && (m.grounded || m.swimming) {
+        // A slip lasts until the feet are on ground one could walk on (not
+        // the foot of the face it slid down) or the climber floats.
+        if g.slipping && ((m.grounded && !m.climb.off_wall) || m.swimming) {
             g.slipping = false;
         }
     }
@@ -223,6 +229,21 @@ mod tests {
         on_wall(&mut h, me, y - 2.0, false, false);
         let falling = h.move_order(me).unwrap();
         assert!(!falling.let_go && falling.velocity == [0.0; 3]);
+        // Caught on a steep foot of the face: Engine says grounded but the
+        // fall from the wall is not over, so still no walking into the wall.
+        h.report_motion(
+            me,
+            Motion {
+                feet: [0.0, 1.0, 0.0],
+                grounded: true,
+                climb: Climbing {
+                    off_wall: true,
+                    ..Climbing::default()
+                },
+                ..Motion::default()
+            },
+        );
+        assert_eq!(h.move_order(me).unwrap().velocity, [0.0; 3]);
         // Down: free to walk again.
         on_wall(&mut h, me, 0.0, false, true);
         let walking = h.move_order(me).unwrap();

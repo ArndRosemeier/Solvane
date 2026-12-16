@@ -688,365 +688,7 @@ pub fn log_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, Tone)>
     };
     let ev = match e {
         Event::Fight(fe) => fe,
-        Event::Slipped { who: w } if *w == who => {
-            return Some(("You lose your grip and fall".into(), Tone::Taken));
-        }
-        // (A fight between factions far off is none of the player's.)
-        Event::MobLeashed { unit } if !near_me(host, who, *unit) => return None,
-        Event::MobLeashed { unit } => {
-            return Some((
-                format!("{} gives up the chase", host.unit_name(*unit)),
-                Tone::Quiet,
-            ))
-        }
-        Event::Xp {
-            who: w,
-            earned,
-            paid,
-            from,
-        } if *w == who => {
-            let (earned, paid) = (earned.round() as i64, paid.round() as i64);
-            let what = match from {
-                crate::host::XpFrom::Discovery { site } => format!("You discover {site}. "),
-                _ => String::new(),
-            };
-            let line = if paid > 0 {
-                format!("{what}You gain {earned} experience ({paid} pays off your Ashen debt)")
-            } else {
-                format!("{what}You gain {earned} experience")
-            };
-            return Some((line, Tone::Reward));
-        }
-        Event::LevelUp {
-            who: w,
-            level,
-            learned,
-            to_train,
-        } if *w == who => {
-            let mut line = format!("You have reached level {level}!");
-            for id in learned {
-                line.push_str(&format!(
-                    " You learned {}.",
-                    ability_or_status_name(host, id)
-                ));
-            }
-            // Scrolls bought ahead are scribed from the bags; the rest wait
-            // at the hall master.
-            let (bags, hall): (Vec<&String>, Vec<&String>) =
-                to_train.iter().partition(|id| carries_scroll(host, who, id));
-            let names = |ids: &[&String]| -> String {
-                let n: Vec<String> = ids.iter().map(|id| class_ability(host, who, id).0).collect();
-                n.join(", ")
-            };
-            if !hall.is_empty() {
-                line.push_str(&format!(" New at your hall master: {}.", names(&hall)));
-            }
-            if !bags.is_empty() {
-                line.push_str(&format!(" Scribe from your bags: {}.", names(&bags)));
-            }
-            return Some((line, Tone::Notice));
-        }
-        Event::Trained {
-            who: w,
-            ability,
-            paid,
-        } if *w == who => {
-            return Some((
-                format!(
-                    "You learned {} ({})",
-                    ability_or_status_name(host, ability),
-                    solvane_rules::inventory::coin_text(*paid)
-                ),
-                Tone::Reward,
-            ));
-        }
-        Event::ScrollBought {
-            who: w,
-            ability,
-            paid,
-        } if *w == who => {
-            let (name, level) = class_ability(host, who, ability);
-            return Some((
-                format!(
-                    "You bought the scroll of {name} ({}): scribe it from your bags at level {level}",
-                    solvane_rules::inventory::coin_text(*paid)
-                ),
-                Tone::Reward,
-            ));
-        }
-        Event::Scribed { who: w, ability } if *w == who => {
-            let (name, _) = class_ability(host, who, ability);
-            return Some((format!("You scribed {name}: you know it now"), Tone::Reward));
-        }
-        Event::Cheated { who: w, said } if *w == who => {
-            return Some((format!("Cheat: {said}"), Tone::Notice));
-        }
-        Event::Fell {
-            who: w,
-            coin,
-            merged,
-            ..
-        } if *w == who => {
-            let mut line = "You have fallen. A gravestone marks the spot".to_string();
-            if *coin > 0 {
-                line.push_str(&format!(
-                    "; it holds {}",
-                    solvane_rules::inventory::coin_text(*coin)
-                ));
-            }
-            if *merged {
-                line.push_str(". Your older stone has crumbled into it");
-            }
-            line.push_str(". Your echo is torn: your gear serves you less until you recover it");
-            return Some((line, Tone::Taken));
-        }
-        Event::Released { who: w } if *w == who => {
-            return Some((
-                "You wake at your bind point. Walk back to your gravestone, rest at an inn, or see a temple's grave-keeper to recover it".into(),
-                Tone::Notice,
-            ));
-        }
-        Event::Raised { who: w, by } if *w == who => {
-            let name = host
-                .player(*by)
-                .map_or("Someone".into(), |p| p.name.clone());
-            return Some((format!("{name} raises you from death"), Tone::Reward));
-        }
-        Event::Called { who: w, by } if *w == who => {
-            let name = host.player(*by).map_or("Someone".into(), |p| p.name.clone());
-            return Some((format!("{name} calls you to their side"), Tone::Reward));
-        }
-        Event::Called { who: w, by } if *by == who => {
-            let name = host.player(*w).map_or("them".into(), |p| p.name.clone());
-            return Some((format!("You call {name} to your side"), Tone::Reward));
-        }
-        Event::Conjured { who: w, by, item } if *w == who && *by == who => {
-            return Some((format!("You conjure a {item}. It fades when you leave the world"), Tone::Reward));
-        }
-        Event::Conjured { who: w, by, item } if *w == who => {
-            let name = host.player(*by).map_or("Someone".into(), |p| p.name.clone());
-            return Some((format!("{name} conjures you a {item}. It fades when you leave the world"), Tone::Reward));
-        }
-        Event::Conjured { who: w, by, item } if *by == who => {
-            let name = host.player(*w).map_or("them".into(), |p| p.name.clone());
-            return Some((format!("You conjure {name} a {item}"), Tone::Reward));
-        }
-        Event::Illusion { who: w, people } if *w == who => {
-            return Some(match people {
-                Some(p) => {
-                    let name = host.rules().race(p).map_or(p.clone(), |r| r.name.clone());
-                    (format!("You take on the look of the {name}"), Tone::Reward)
-                }
-                None => ("Your illusion fades".into(), Tone::Notice),
-            });
-        }
-        Event::SentHome { who: w, by } if *w == who && *by == who => {
-            return Some(("You step home to your bind point".into(), Tone::Reward));
-        }
-        Event::SentHome { who: w, by } if *w == who => {
-            let name = host.player(*by).map_or("Someone".into(), |p| p.name.clone());
-            return Some((format!("{name} sends you home to your bind point"), Tone::Reward));
-        }
-        Event::SentHome { who: w, by } if *by == who => {
-            let name = host.player(*w).map_or("them".into(), |p| p.name.clone());
-            return Some((format!("You send {name} home"), Tone::Reward));
-        }
-        Event::RemainsSummoned { who: w, by, .. } if *w == who && *by != who => {
-            let name = host.player(*by).map_or("Someone".into(), |p| p.name.clone());
-            return Some((format!("{name} brings your gravestone to them"), Tone::Reward));
-        }
-        Event::RemainsSummoned { who: w, by, .. } if *by == who => {
-            let whose = if *w == who {
-                "your".into()
-            } else {
-                host.player(*w).map_or("their".into(), |p| format!("{}'s", p.name))
-            };
-            return Some((format!("You bring {whose} gravestone to your feet"), Tone::Reward));
-        }
-        Event::LockPicked { who: w } if *w == who => {
-            return Some(("You pick the lock".into(), Tone::Reward));
-        }
-        Event::Raised { who: w, by } if *by == who => {
-            let name = host.player(*w).map_or("them".into(), |p| p.name.clone());
-            return Some((format!("You raise {name}"), Tone::Reward));
-        }
-        Event::Recovered {
-            who: w,
-            how,
-            coin,
-            debt_off,
-        } if *w == who => {
-            let mut line = how.line().to_string();
-            if *coin > 0 {
-                line.push_str(&format!(
-                    ", with {}",
-                    solvane_rules::inventory::coin_text(*coin)
-                ));
-            }
-            if *debt_off >= 1.0 {
-                line.push_str(&format!(
-                    ". {} of your Ashen debt is lifted",
-                    debt_off.round() as i64
-                ));
-            }
-            return Some((line, Tone::Reward));
-        }
-        Event::Served {
-            who: w,
-            person,
-            offer,
-            paid,
-            morning,
-        } if *w == who => {
-            use solvane_rules::services::Offer;
-            let name = (host.quests().and_then(|b| b.person(person)))
-                .map_or(person.clone(), |p| p.name.clone());
-            let what = match offer {
-                Offer::Bind => format!("{name} writes your name in the book: you are bound here"),
-                Offer::Room if *morning => {
-                    "You sleep the night through and wake rested".to_string()
-                }
-                Offer::Room => "You rest a while and rise refreshed".to_string(),
-                Offer::Meal => "A hot meal by the fire: you are Well-Fed".to_string(),
-                Offer::Recall => format!("{name} says the rites over your gravestone"),
-                Offer::Bank | Offer::Train => return None,
-            };
-            let paid = if *paid > 0 {
-                format!(" ({})", solvane_rules::inventory::coin_text(*paid))
-            } else {
-                String::new()
-            };
-            return Some((format!("{what}{paid}"), Tone::Reward));
-        }
-        Event::ServiceRefused { who: w, why } if *w == who => {
-            return Some((why.clone(), Tone::Quiet));
-        }
-        Event::Debt { who: w, added } if *w == who => {
-            let owed = host.player(who).map_or(*added, |p| p.kit.debt.max(*added));
-            return Some((
-                format!(
-                    "Death leaves an Ashen debt: {} experience to work off",
-                    owed.round() as i64
-                ),
-                Tone::Taken,
-            ));
-        }
-        Event::LootReady { who: w, corpse, .. } if *w == who => {
-            return Some((
-                format!(
-                    "{} left loot: click the body to take it",
-                    host.unit_name(*corpse)
-                ),
-                Tone::Reward,
-            ));
-        }
-        Event::CacheLooted { who: w, name } if *w == who => {
-            return Some((format!("You loot {name}"), Tone::Reward));
-        }
-        Event::ProgressKeyFound {
-            who: w,
-            finder,
-            key_name,
-            pulled,
-            ..
-        } => {
-            let text = match (*w == who, *pulled) {
-                (true, false) => format!("You found the {key_name} (shared with your party)"),
-                (false, false) => format!("{finder} found the {key_name}"),
-                (true, true) => format!("You pulled the {key_name} (for your whole party)"),
-                (false, true) => format!("{finder} pulled the {key_name}"),
-            };
-            return Some((text, Tone::Reward));
-        }
-        Event::HazardWarning {
-            who: w, hazard_id, ..
-        } if *w == who && host.pyre_duration(hazard_id) > 0. => {
-            return Some((
-                "The pyre is fading! Leave the ash circle.".into(),
-                Tone::Notice,
-            ));
-        }
-        Event::HazardWarning {
-            who: w, hazard_id, ..
-        } if *w == who && Host::GLASSHOUSE_BEDS.contains(&hazard_id.as_str()) => {
-            return Some((
-                "The bright blooms are swelling! Move to the dark bed.".into(),
-                Tone::Notice,
-            ));
-        }
-        Event::HazardWarning {
-            who: w, hazard_id, ..
-        } if *w == who && Host::PRAYER_RINGS.contains(&hazard_id.as_str()) => {
-            let cue = if hazard_id == Host::PRAYER_RINGS[0] {
-                "The sun is breaking! Move out to the aisle."
-            } else {
-                "The aisle is breaking! Move inside the sun."
-            };
-            return Some((cue.into(), Tone::Notice));
-        }
-        Event::HazardWarning { who: w, .. } if *w == who => {
-            return Some((
-                "Heat surges from the thermal fissure — step onto the dry rim!".into(),
-                Tone::Notice,
-            ));
-        }
-        Event::Looted {
-            who: w,
-            coin,
-            things,
-            ..
-        } if *w == who => {
-            let mut got: Vec<String> = things.clone();
-            if *coin > 0 {
-                got.insert(0, solvane_rules::inventory::coin_text(*coin));
-            }
-            if got.is_empty() {
-                return None;
-            }
-            return Some((format!("You loot {}", got.join(", ")), Tone::Reward));
-        }
-        Event::Warned { unit, who: w } if *w == who => {
-            return Some((
-                format!("{} warns you off: come no closer", host.unit_name(*unit)),
-                Tone::Notice,
-            ));
-        }
-        Event::Standing {
-            who: w,
-            faction,
-            by,
-        } if *w == who => {
-            let name = host
-                .rules()
-                .faction(faction)
-                .map_or(faction.as_str(), |f| f.name.as_str());
-            let tone = if *by > 0.0 { Tone::Reward } else { Tone::Taken };
-            return Some((format!("{}  {name}", standing_score(*by)), tone));
-        }
-        Event::Attuned { who: w, node } if *w == who => {
-            return Some((
-                format!("You attune to {}", node_name(host, node)),
-                Tone::Notice,
-            ));
-        }
-        Event::DoorOpened(d) if d.by == Some(who) => {
-            // Only the home stone opens a doorway with no node behind it.
-            let line = match d.to.as_deref() {
-                Some(n) => format!("A doorway opens to {}", node_name(host, n)),
-                None => "Your home stone opens a doorway to your bind point".to_string(),
-            };
-            return Some((line, Tone::Notice));
-        }
-        Event::HomeStoneGiven { who: w } if *w == who => {
-            return Some((
-                "A home stone now rests in your inventory: use it to open a doorway home".into(),
-                Tone::Reward,
-            ));
-        }
-        Event::HomeStoneRefused { who: w, why } if *w == who => {
-            return Some((why.clone(), Tone::Quiet));
-        }
-        _ => return None,
+        _ => return progress_line(host, who, e),
     };
     let involves = |a: UnitId, b: UnitId| a == me || b == me;
     match ev {
@@ -1162,6 +804,394 @@ pub fn log_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, Tone)>
         )),
         FightEvent::Revived { unit } if *unit == me => {
             Some(("You rise again".into(), Tone::Notice))
+        }
+        _ => None,
+    }
+}
+
+/// A line for the player's own progress: slips, leashed mobs, XP, levels, training, scrolls,
+/// scribing and cheats.
+fn progress_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, Tone)> {
+    match e {
+        Event::Slipped { who: w } if *w == who => {
+            return Some(("You lose your grip and fall".into(), Tone::Taken));
+        }
+        // (A fight between factions far off is none of the player's.)
+        Event::MobLeashed { unit } if !near_me(host, who, *unit) => return None,
+        Event::MobLeashed { unit } => {
+            return Some((
+                format!("{} gives up the chase", host.unit_name(*unit)),
+                Tone::Quiet,
+            ))
+        }
+        Event::Xp {
+            who: w,
+            earned,
+            paid,
+            from,
+        } if *w == who => {
+            let (earned, paid) = (earned.round() as i64, paid.round() as i64);
+            let what = match from {
+                crate::host::XpFrom::Discovery { site } => format!("You discover {site}. "),
+                _ => String::new(),
+            };
+            let line = if paid > 0 {
+                format!("{what}You gain {earned} experience ({paid} pays off your Ashen debt)")
+            } else {
+                format!("{what}You gain {earned} experience")
+            };
+            return Some((line, Tone::Reward));
+        }
+        Event::LevelUp {
+            who: w,
+            level,
+            learned,
+            to_train,
+        } if *w == who => {
+            let mut line = format!("You have reached level {level}!");
+            for id in learned {
+                line.push_str(&format!(
+                    " You learned {}.",
+                    ability_or_status_name(host, id)
+                ));
+            }
+            // Scrolls bought ahead are scribed from the bags; the rest wait
+            // at the hall master.
+            let (bags, hall): (Vec<&String>, Vec<&String>) =
+                to_train.iter().partition(|id| carries_scroll(host, who, id));
+            let names = |ids: &[&String]| -> String {
+                let n: Vec<String> = ids.iter().map(|id| class_ability(host, who, id).0).collect();
+                n.join(", ")
+            };
+            if !hall.is_empty() {
+                line.push_str(&format!(" New at your hall master: {}.", names(&hall)));
+            }
+            if !bags.is_empty() {
+                line.push_str(&format!(" Scribe from your bags: {}.", names(&bags)));
+            }
+            return Some((line, Tone::Notice));
+        }
+        Event::Trained {
+            who: w,
+            ability,
+            paid,
+        } if *w == who => {
+            return Some((
+                format!(
+                    "You learned {} ({})",
+                    ability_or_status_name(host, ability),
+                    solvane_rules::inventory::coin_text(*paid)
+                ),
+                Tone::Reward,
+            ));
+        }
+        Event::ScrollBought {
+            who: w,
+            ability,
+            paid,
+        } if *w == who => {
+            let (name, level) = class_ability(host, who, ability);
+            return Some((
+                format!(
+                    "You bought the scroll of {name} ({}): scribe it from your bags at level {level}",
+                    solvane_rules::inventory::coin_text(*paid)
+                ),
+                Tone::Reward,
+            ));
+        }
+        Event::Scribed { who: w, ability } if *w == who => {
+            let (name, _) = class_ability(host, who, ability);
+            return Some((format!("You scribed {name}: you know it now"), Tone::Reward));
+        }
+        Event::Cheated { who: w, said } if *w == who => {
+            return Some((format!("Cheat: {said}"), Tone::Notice));
+        }
+        _ => death_and_magic_line(host, who, e),
+    }
+}
+
+/// A line for falls, release and raising, calls, conjured things, illusions, sending home,
+/// summoned remains, picked locks and recovery.
+fn death_and_magic_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, Tone)> {
+    match e {
+        Event::Fell {
+            who: w,
+            coin,
+            merged,
+            ..
+        } if *w == who => {
+            let mut line = "You have fallen. A gravestone marks the spot".to_string();
+            if *coin > 0 {
+                line.push_str(&format!(
+                    "; it holds {}",
+                    solvane_rules::inventory::coin_text(*coin)
+                ));
+            }
+            if *merged {
+                line.push_str(". Your older stone has crumbled into it");
+            }
+            line.push_str(". Your echo is torn: your gear serves you less until you recover it");
+            return Some((line, Tone::Taken));
+        }
+        Event::Released { who: w } if *w == who => {
+            return Some((
+                "You wake at your bind point. Walk back to your gravestone, rest at an inn, or see a temple's grave-keeper to recover it".into(),
+                Tone::Notice,
+            ));
+        }
+        Event::Raised { who: w, by } if *w == who => {
+            let name = host
+                .player(*by)
+                .map_or("Someone".into(), |p| p.name.clone());
+            return Some((format!("{name} raises you from death"), Tone::Reward));
+        }
+        Event::Called { who: w, by } if *w == who => {
+            let name = host.player(*by).map_or("Someone".into(), |p| p.name.clone());
+            return Some((format!("{name} calls you to their side"), Tone::Reward));
+        }
+        Event::Called { who: w, by } if *by == who => {
+            let name = host.player(*w).map_or("them".into(), |p| p.name.clone());
+            return Some((format!("You call {name} to your side"), Tone::Reward));
+        }
+        Event::Conjured { who: w, by, item } if *w == who && *by == who => {
+            return Some((format!("You conjure a {item}. It fades when you leave the world"), Tone::Reward));
+        }
+        Event::Conjured { who: w, by, item } if *w == who => {
+            let name = host.player(*by).map_or("Someone".into(), |p| p.name.clone());
+            return Some((format!("{name} conjures you a {item}. It fades when you leave the world"), Tone::Reward));
+        }
+        Event::Conjured { who: w, by, item } if *by == who => {
+            let name = host.player(*w).map_or("them".into(), |p| p.name.clone());
+            return Some((format!("You conjure {name} a {item}"), Tone::Reward));
+        }
+        Event::Illusion { who: w, people } if *w == who => {
+            return Some(match people {
+                Some(p) => {
+                    let name = host.rules().race(p).map_or(p.clone(), |r| r.name.clone());
+                    (format!("You take on the look of the {name}"), Tone::Reward)
+                }
+                None => ("Your illusion fades".into(), Tone::Notice),
+            });
+        }
+        Event::SentHome { who: w, by } if *w == who && *by == who => {
+            return Some(("You step home to your bind point".into(), Tone::Reward));
+        }
+        Event::SentHome { who: w, by } if *w == who => {
+            let name = host.player(*by).map_or("Someone".into(), |p| p.name.clone());
+            return Some((format!("{name} sends you home to your bind point"), Tone::Reward));
+        }
+        Event::SentHome { who: w, by } if *by == who => {
+            let name = host.player(*w).map_or("them".into(), |p| p.name.clone());
+            return Some((format!("You send {name} home"), Tone::Reward));
+        }
+        Event::RemainsSummoned { who: w, by, .. } if *w == who && *by != who => {
+            let name = host.player(*by).map_or("Someone".into(), |p| p.name.clone());
+            return Some((format!("{name} brings your gravestone to them"), Tone::Reward));
+        }
+        Event::RemainsSummoned { who: w, by, .. } if *by == who => {
+            let whose = if *w == who {
+                "your".into()
+            } else {
+                host.player(*w).map_or("their".into(), |p| format!("{}'s", p.name))
+            };
+            return Some((format!("You bring {whose} gravestone to your feet"), Tone::Reward));
+        }
+        Event::LockPicked { who: w } if *w == who => {
+            return Some(("You pick the lock".into(), Tone::Reward));
+        }
+        Event::Raised { who: w, by } if *by == who => {
+            let name = host.player(*w).map_or("them".into(), |p| p.name.clone());
+            return Some((format!("You raise {name}"), Tone::Reward));
+        }
+        Event::Recovered {
+            who: w,
+            how,
+            coin,
+            debt_off,
+        } if *w == who => {
+            let mut line = how.line().to_string();
+            if *coin > 0 {
+                line.push_str(&format!(
+                    ", with {}",
+                    solvane_rules::inventory::coin_text(*coin)
+                ));
+            }
+            if *debt_off >= 1.0 {
+                line.push_str(&format!(
+                    ". {} of your Ashen debt is lifted",
+                    debt_off.round() as i64
+                ));
+            }
+            return Some((line, Tone::Reward));
+        }
+        _ => service_line(host, who, e),
+    }
+}
+
+/// A line for services, refusals, debt, loot, caches and progress keys.
+fn service_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, Tone)> {
+    match e {
+        Event::Served {
+            who: w,
+            person,
+            offer,
+            paid,
+            morning,
+        } if *w == who => {
+            use solvane_rules::services::Offer;
+            let name = (host.quests().and_then(|b| b.person(person)))
+                .map_or(person.clone(), |p| p.name.clone());
+            let what = match offer {
+                Offer::Bind => format!("{name} writes your name in the book: you are bound here"),
+                Offer::Room if *morning => {
+                    "You sleep the night through and wake rested".to_string()
+                }
+                Offer::Room => "You rest a while and rise refreshed".to_string(),
+                Offer::Meal => "A hot meal by the fire: you are Well-Fed".to_string(),
+                Offer::Recall => format!("{name} says the rites over your gravestone"),
+                Offer::Bank | Offer::Train => return None,
+            };
+            let paid = if *paid > 0 {
+                format!(" ({})", solvane_rules::inventory::coin_text(*paid))
+            } else {
+                String::new()
+            };
+            return Some((format!("{what}{paid}"), Tone::Reward));
+        }
+        Event::ServiceRefused { who: w, why } if *w == who => {
+            return Some((why.clone(), Tone::Quiet));
+        }
+        Event::Debt { who: w, added } if *w == who => {
+            let owed = host.player(who).map_or(*added, |p| p.kit.debt.max(*added));
+            return Some((
+                format!(
+                    "Death leaves an Ashen debt: {} experience to work off",
+                    owed.round() as i64
+                ),
+                Tone::Taken,
+            ));
+        }
+        Event::LootReady { who: w, corpse, .. } if *w == who => {
+            return Some((
+                format!(
+                    "{} left loot: click the body to take it",
+                    host.unit_name(*corpse)
+                ),
+                Tone::Reward,
+            ));
+        }
+        Event::CacheLooted { who: w, name } if *w == who => {
+            return Some((format!("You loot {name}"), Tone::Reward));
+        }
+        Event::ProgressKeyFound {
+            who: w,
+            finder,
+            key_name,
+            pulled,
+            ..
+        } => {
+            let text = match (*w == who, *pulled) {
+                (true, false) => format!("You found the {key_name} (shared with your party)"),
+                (false, false) => format!("{finder} found the {key_name}"),
+                (true, true) => format!("You pulled the {key_name} (for your whole party)"),
+                (false, true) => format!("{finder} pulled the {key_name}"),
+            };
+            return Some((text, Tone::Reward));
+        }
+        _ => world_event_line(host, who, e),
+    }
+}
+
+/// A line for hazards, loot, warnings, standing, attunement, doors and home stones.
+fn world_event_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, Tone)> {
+    match e {
+        Event::HazardWarning {
+            who: w, hazard_id, ..
+        } if *w == who && host.pyre_duration(hazard_id) > 0. => {
+            return Some((
+                "The pyre is fading! Leave the ash circle.".into(),
+                Tone::Notice,
+            ));
+        }
+        Event::HazardWarning {
+            who: w, hazard_id, ..
+        } if *w == who && Host::GLASSHOUSE_BEDS.contains(&hazard_id.as_str()) => {
+            return Some((
+                "The bright blooms are swelling! Move to the dark bed.".into(),
+                Tone::Notice,
+            ));
+        }
+        Event::HazardWarning {
+            who: w, hazard_id, ..
+        } if *w == who && Host::PRAYER_RINGS.contains(&hazard_id.as_str()) => {
+            let cue = if hazard_id == Host::PRAYER_RINGS[0] {
+                "The sun is breaking! Move out to the aisle."
+            } else {
+                "The aisle is breaking! Move inside the sun."
+            };
+            return Some((cue.into(), Tone::Notice));
+        }
+        Event::HazardWarning { who: w, .. } if *w == who => {
+            return Some((
+                "Heat surges from the thermal fissure — step onto the dry rim!".into(),
+                Tone::Notice,
+            ));
+        }
+        Event::Looted {
+            who: w,
+            coin,
+            things,
+            ..
+        } if *w == who => {
+            let mut got: Vec<String> = things.clone();
+            if *coin > 0 {
+                got.insert(0, solvane_rules::inventory::coin_text(*coin));
+            }
+            if got.is_empty() {
+                return None;
+            }
+            return Some((format!("You loot {}", got.join(", ")), Tone::Reward));
+        }
+        Event::Warned { unit, who: w } if *w == who => {
+            return Some((
+                format!("{} warns you off: come no closer", host.unit_name(*unit)),
+                Tone::Notice,
+            ));
+        }
+        Event::Standing {
+            who: w,
+            faction,
+            by,
+        } if *w == who => {
+            let name = host
+                .rules()
+                .faction(faction)
+                .map_or(faction.as_str(), |f| f.name.as_str());
+            let tone = if *by > 0.0 { Tone::Reward } else { Tone::Taken };
+            return Some((format!("{}  {name}", standing_score(*by)), tone));
+        }
+        Event::Attuned { who: w, node } if *w == who => {
+            return Some((
+                format!("You attune to {}", node_name(host, node)),
+                Tone::Notice,
+            ));
+        }
+        Event::DoorOpened(d) if d.by == Some(who) => {
+            // Only the home stone opens a doorway with no node behind it.
+            let line = match d.to.as_deref() {
+                Some(n) => format!("A doorway opens to {}", node_name(host, n)),
+                None => "Your home stone opens a doorway to your bind point".to_string(),
+            };
+            return Some((line, Tone::Notice));
+        }
+        Event::HomeStoneGiven { who: w } if *w == who => {
+            return Some((
+                "A home stone now rests in your inventory: use it to open a doorway home".into(),
+                Tone::Reward,
+            ));
+        }
+        Event::HomeStoneRefused { who: w, why } if *w == who => {
+            return Some((why.clone(), Tone::Quiet));
         }
         _ => None,
     }
