@@ -12,6 +12,7 @@ Clothing references · [Results](clothing/Clothing-results.md) · [Earlier revie
 
 | Row | Issue | Owner and state | Scope and next action |
 | --- | --- | --- | --- |
+| 565 | [Solvane #565](https://github.com/ArndRosemeier/Solvane/issues/565) | Local Astra · codex/drakes @ c059a39d | Solvane Penny Springs water and cascades. Shared release with #563. |
 | 564 | [Solvane #564](https://github.com/ArndRosemeier/Solvane/issues/564) | Local Astra / massif · codex/massif @ c059a39d | Solvane mountain shape, material and checks. Compare at Cinderwick. Astra handles release. |
 | 563 | [Solvane #563](https://github.com/ArndRosemeier/Solvane/issues/563) | Local Astra · codex/drakes | AssetGenerator @ 2a8fa0f dragon source and rig · Solvane @ c059a39d model, looks and release. Verify movement and colours. |
 | 1 | [Engine #356](https://github.com/ArndRosemeier/Engine/issues/356#issuecomment-7638444008) | Cloud Codex · [PR #357](https://github.com/ArndRosemeier/Engine/pull/357) | Capture PR at `e4a145a` (0.295), CI green. [Three returns](https://github.com/ArndRosemeier/Solvane/issues/244#issuecomment-7638272009) on `f93a92c` showed full renderer syncs. Keep the original capture for the combined comparison. |
