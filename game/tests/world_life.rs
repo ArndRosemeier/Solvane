@@ -994,3 +994,97 @@ fn native() -> &'static (CritterLand, life_camps::WorldLife) {
         (land, life)
     })
 }
+
+#[test]
+#[ignore = "slow: builds island roads and the populated game continent at playing resolution"]
+fn outer_isle_on_foot_from_the_first_ring_to_the_last_shift() {
+    let (land, life) = native();
+    let c = &land.continent;
+    let gap = ring_gap();
+    let pin = |id: &str| c.map.places.iter().find(|p| p.id == id).unwrap().at;
+    let town = pin("cinderwick");
+    let distance = |p: [f32; 2], q: [f32; 2]| (p[0] - q[0]).hypot(p[1] - q[1]);
+    let island = c.map.landmass(town);
+    let mut levels = std::collections::BTreeSet::new();
+    let mut ids = std::collections::BTreeSet::new();
+    for camp in life.camps.iter().filter(|a| c.map.landmass(a.at) == island) {
+        assert!(ids.insert(&camp.id), "duplicate save key {}", camp.id);
+        for m in &camp.mobs {
+            levels.insert(m.level);
+            if !matches!(
+                m.creature.as_str(),
+                "penny_steam" | "shift_clinker" | "slag_wing" | "slag_crust"
+            ) {
+                continue;
+            }
+            let [x, z] = [camp.at[0] + m.at[0], camp.at[1] + m.at[1]];
+            let h = c.height(x, z);
+            let slope = (c.height(x + 0.5, z) - c.height(x - 0.5, z))
+                .hypot(c.height(x, z + 0.5) - c.height(x, z - 0.5));
+            let rd = c.road_at(x, z).map_or(f32::INFINITY, |r| r.distance);
+            assert!(
+                slope < 0.65 && rd > 8. && c.water_level(x, z).is_none_or(|y| y < h),
+                "{} on steep, wet or travelled ground at {x},{z}",
+                m.creature
+            );
+            assert!(camp.id.contains("_at_"), "reused a legacy save key");
+            assert!(distance([x, z], town) > 360.);
+            for other in &life.camps {
+                if other.id != camp.id && other.window.is_none() {
+                    let d = distance(other.at, camp.at);
+                    assert!(
+                        d >= if other.starter { gap } else { 40. },
+                        "{} and {} {d}m apart",
+                        camp.id,
+                        other.id
+                    );
+                }
+            }
+        }
+    }
+    assert!((1..=15).all(|level| levels.contains(&level)), "{levels:?}");
+    for (id, mob) in [
+        ("penny_springs", "penny_steam"),
+        ("last_shift", "shift_clinker"),
+        ("slag_tooth_roost", "slag_wing"),
+    ] {
+        assert!(
+            life.camps.iter().any(|a| distance(a.at, pin(id)) < 85.
+                && a.mobs.len() == 1
+                && a.mobs[0].creature == mob
+                && a.out(12., 0.)
+                && a.out(0., 0.)),
+            "no solo hunt by {id}"
+        );
+    }
+    for id in [
+        "contraband_cove",
+        "penny_springs",
+        "last_shift",
+        "slag_tooth_roost",
+    ] {
+        assert!(c.route(town, pin(id)).is_some(), "no route to {id}");
+    }
+    for road in c
+        .map
+        .roads
+        .iter()
+        .filter(|r| c.map.landmass(r.line[0]) == island)
+    {
+        for seg in road.line.windows(2) {
+            let n = distance(seg[0], seg[1]).ceil() as usize;
+            let mut last = c.height(seg[0][0], seg[0][1]);
+            for i in 1..=n {
+                let t = i as f32 / n as f32;
+                let [x, z] = [0, 1].map(|j| seg[0][j] + t * (seg[1][j] - seg[0][j]));
+                let h = c.height(x, z);
+                assert!(
+                    c.water_level(x, z).is_none_or(|water| water < h) && (h - last).abs() < 0.45,
+                    "{} breaks at {x},{z} ({last} -> {h})",
+                    road.id
+                );
+                last = h;
+            }
+        }
+    }
+}

@@ -2,6 +2,12 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.491 (2026-12-16)
+
+- Follow the missing wages of the Good Aunt's crew across the Outer Isle. Rissa Brass and Boro Rivet offer ten new quests with two mutually exclusive endings. The route links the starter hollows, Contraband Cove, Penny Springs, Last Shift Works and the Slag Tooth roost. Hunters can find opponents from level 1 through 15.
+- Enter the Drowned Dynamo beneath the works at levels 10–15. Trip the gallery lever, discover the Brine Furnace, brave the optional flooded paybox and face Old Overtime. A single player can open the way for the party.
+- Kept loose wall rubble out of generated cave entrances, joined road grades at shared junctions and kept starter groups away from fixed encounters. Improved generated delve stair, lever and sightline clearance. Updated the atlas and manual. The hollow walk check can also test delve approaches.
+
 ## 0.490 (2026-12-16)
 
 - The game spends less time per frame on its main thread (Engine 0.352). Characters no longer search the ground under their feet again every frame because of the weapon or lantern they carry, and moving props no longer make the engine rebuild its list of instanced draws each frame. Together that is about 2.5 ms per frame in a busy scene.

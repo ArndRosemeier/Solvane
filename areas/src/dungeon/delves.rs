@@ -35,8 +35,7 @@ pub const JAMB_WING_M: f32 = 3.5;
 /// Top of the masonry header above floor level, sealing into the roof rock (m).
 pub const JAMB_TOP_M: f32 = 7.0;
 
-/// Supported delve archetypes (Phase 2A: `Cistern`; Phase 2B: `BasaltSump` and
-/// `Reliquary`).
+/// The Dynamo and Reliquary share a gallery, two flights and an optional flooded branch.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum DelveArchetype {
@@ -44,6 +43,7 @@ pub enum DelveArchetype {
     BasaltSump,
     Reliquary,
     ShipBurial,
+    Dynamo,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -337,6 +337,14 @@ pub struct StairFlight {
 }
 
 impl StairFlight {
+    pub(super) const MAX_RISER_M: f32 = 0.20;
+
+    // The last few centimetres of rise depend on the rock at both landings.
+    // Add a tread when fitting a flight would otherwise leave a high step.
+    fn fitted_steps(rise: f32, nominal: u32) -> u32 {
+        nominal.max((rise / Self::MAX_RISER_M).ceil() as u32)
+    }
+
     pub fn riser_m(&self) -> f32 {
         if self.steps == 0 {
             f32::INFINITY
@@ -528,6 +536,24 @@ pub fn wall_lever(
             gap_m: m.gap,
         },
     ))
+}
+
+/// A switch can only replace the key pedestal once its wall has been carved.
+fn mount_key_lever(
+    warren: &Warren,
+    fixtures: &mut [DelveFixture],
+    from: [f32; 3],
+    dir: [f32; 2],
+) -> Result<(), WarrenError> {
+    let (at, mount) = wall_lever(warren, from, dir)?;
+    for fx in fixtures {
+        if let FixtureKind::KeySource { lever, .. } = &mut fx.kind {
+            fx.at = at;
+            fx.yaw_deg = mount.yaw_deg;
+            *lever = Some(mount);
+        }
+    }
+    Ok(())
 }
 
 /// Fix every barred return's lever to the throat's rock wall, met from `from`
@@ -794,7 +820,9 @@ pub fn build_single_attempt(
         DelveArchetype::ShipBurial => return ship::build(spec, ground, attempt_seed, attempt),
         DelveArchetype::Cistern => build_cistern(spec, ground, attempt_seed, attempt),
         DelveArchetype::BasaltSump => build_basalt_sump(spec, ground, attempt_seed, attempt),
-        DelveArchetype::Reliquary => build_reliquary(spec, ground, attempt_seed, attempt),
+        DelveArchetype::Reliquary | DelveArchetype::Dynamo => {
+            build_gallery_vault(spec, ground, attempt_seed, attempt)
+        }
     }?;
     settle_fixtures(&mut warren);
     Ok(warren)
@@ -879,6 +907,34 @@ fn carved_pieces(
     }
 
     pieces
+}
+
+/// Clear the lower floor beneath a stair or cantilever independently of the
+/// cavern's noisy perimeter. Leave the rounded end beyond the upper threshold.
+fn landing_bay(id: &str, bottom: [f32; 3], head: [f32; 3], height_m: f32) -> PieceDef {
+    PieceDef {
+        id: id.into(),
+        kind: PieceKind::Tunnel {
+            points: vec![bottom, head],
+            width_m: 5.6,
+            height_m,
+            daylight: false,
+        },
+    }
+}
+
+/// Cut the floor beyond the rail along the sightline to the lower hall.
+/// A level gallery can leave rock across the view when the hall narrows.
+fn gallery_window(
+    viewer: [f32; 3],
+    rail: [f32; 3],
+    mut end: [f32; 3],
+    target: [f32; 3],
+) -> Vec<[f32; 3]> {
+    let distance = |p: [f32; 3]| (p[0] - viewer[0]).hypot(p[2] - viewer[2]);
+    let grade = (target[1] - viewer[1]) / distance(target);
+    end[1] = rail[1] + grade * (distance(end) - distance(rail));
+    vec![viewer, rail, end]
 }
 
 fn carved_warren(
@@ -1228,14 +1284,7 @@ fn build_cistern(
 
     // 6. Fix both levers to the carved rock: the sluice-gate lever on room_3's
     // far wall (away from room_2), the return lever on the throat's flank.
-    let (lever_at, lever_mount) = wall_lever(&warren, [c3[0], floor_y, c3[2]], [s, c])?;
-    for fx in &mut fixtures {
-        if let FixtureKind::KeySource { lever, .. } = &mut fx.kind {
-            fx.at = lever_at;
-            fx.yaw_deg = lever_mount.yaw_deg;
-            *lever = Some(lever_mount);
-        }
-    }
+    mount_key_lever(&warren, &mut fixtures, [c3[0], floor_y, c3[2]], [s, c])?;
     mount_return_levers(&warren, &mut fixtures, world(ret_u, GALLERY_DROP_M, 77.4), [-side * c, side * s])?;
 
     warren.delve = Some(DelvePlan {
@@ -1393,7 +1442,7 @@ fn build_basalt_sump(
     // Gallery overlook window along u = 0 from r1 (v=76.5) across solid rim
     // (v=79.0) into r2's upper air (v=86).
     let gallery_at = world(0.0, UPPER_DROP_M, 79.0);
-    let gallery_pts = vec![c1, gallery_at, world(0.0, UPPER_DROP_M, 86.0)];
+    let gallery_pts = gallery_window(c1, gallery_at, world(0.0, UPPER_DROP_M, 86.0), c2);
 
     // Drop-in cantilevered balcony at u = side * 7.6 from r1 into r2's upper air.
     let u_drop = side * 7.6;
@@ -1402,16 +1451,17 @@ fn build_basalt_sump(
         world(u_drop, UPPER_DROP_M, 85.2),
     ];
 
-    // Barred-return upper passage from r5's top stair landing (v=87.6) back to r0 (v=60).
+    // Break the upper passage at the top tread and slope its apron down
+    // into the lower cut. A level apron can leave a ledge across the stairs.
     let ret_u = -side * 32.0;
-    let stair_top_nom = world(ret_u, UPPER_DROP_M, 87.8);
-    let ret_p1 = world(ret_u, UPPER_DROP_M, 84.0);
+    let stair_top_nom = world(ret_u, UPPER_DROP_M, 83.5);
+    let apron = world(ret_u, UPPER_DROP_M + 1.3, 87.8);
     let ret_mid = world(ret_u, UPPER_DROP_M, 75.0);
     let ret_p2 = world(ret_u, UPPER_DROP_M, 66.0);
     let ret_turn = world(ret_u, UPPER_DROP_M, 60.0);
     let ret_yaw = spec.yaw_deg;
     let ret_lever = world(ret_u, UPPER_DROP_M, 76.65);
-    let ret_pts = vec![stair_top_nom, ret_p1, ret_mid, ret_p2, ret_turn, c0];
+    let ret_pts = vec![apron, stair_top_nom, ret_mid, ret_p2, ret_turn, c0];
 
     let mid_lower = |rng: &mut Rng, a: [f32; 3], b: [f32; 3]| -> [f32; 3] {
         [
@@ -1642,7 +1692,19 @@ fn build_basalt_sump(
     ];
 
     // 7. Emit carved `Warren` pieces from the same plan.
-    let pieces = carved_pieces(&rooms, &passages, &world, UPPER_DROP_M);
+    let mut pieces = carved_pieces(&rooms, &passages, &world, UPPER_DROP_M);
+    pieces.push(landing_bay(
+        "stair_bay",
+        world(ret_u, LOWER_DROP_M, 93.0),
+        world(ret_u, LOWER_DROP_M, 86.9),
+        9.0,
+    ));
+    pieces.push(landing_bay(
+        "drop_bay",
+        world(u_drop, LOWER_DROP_M, 91.0),
+        world(u_drop, LOWER_DROP_M, 85.0),
+        5.0,
+    ));
     let mut warren = carved_warren(spec, attempt_seed, &world, pieces, vec![], "Cyclic multi-storey delve")?;
     mount_return_levers(&warren, &mut fixtures, world(ret_u, UPPER_DROP_M, 77.4), [-side * c, side * s])?;
 
@@ -1650,7 +1712,6 @@ fn build_basalt_sump(
     // carved `floor_below` at both landings (within ±0.02 m).
     let stair_yaw = (spec.yaw_deg + 180.0).rem_euclid(360.0);
     let stair_bot_nom = world(ret_u, LOWER_DROP_M, 91.2);
-    let stair_top_nom = world(ret_u, UPPER_DROP_M, 83.5);
     let bot_probe = world(ret_u, LOWER_DROP_M, 91.55);
     let top_probe = world(ret_u, UPPER_DROP_M, 83.15);
     let y_bot = warren
@@ -1660,7 +1721,7 @@ fn build_basalt_sump(
         .floor_below([top_probe[0], top_probe[1] + 1.5, top_probe[2]], 3.5)
         .unwrap_or(y_upper);
     let rise_m = (y_top - y_bot).max(3.6);
-    let steps = 22u32;
+    let steps = StairFlight::fitted_steps(rise_m, 22);
     let stairs = vec![StairFlight {
         id: format!("{}/stair_0", spec.id),
         from_room: r5,
@@ -1700,14 +1761,14 @@ fn build_basalt_sump(
     Ok(warren)
 }
 
-/// Build **Ash-Censer Reliquary** (Ashen Marches, Lv 20–24):
+/// Build the Ash-Censer Reliquary and Drowned Dynamo from one gallery plan.
 /// outer narthex with `seen-key` iron bars (`grate_0` sighting `key_source_0`),
 /// upper `gallery` overlooking a tall double-height nave, double-flight
 /// `Architecture::stair` with solid stone mid-landing, 1:1 `lock-key` progress
 /// door (`keyed_door_0`), optional flooded sump side alcove (`Warren::pools` +
-/// dry swim-out ramp + `sump_chest_0`), climax Pale Astrolabe Nave
+/// dry swim-out ramp + `sump_chest_0`), climax room
 /// (`climax_reliquary`), and quarantine `barred-return` lever shortcut.
-fn build_reliquary(
+fn build_gallery_vault(
     spec: &DelveSpec,
     ground: f32,
     attempt_seed: u64,
@@ -1733,6 +1794,7 @@ fn build_reliquary(
     };
 
     // 1. Cyclic 7-room multi-storey graph.
+    let dynamo = spec.archetype == DelveArchetype::Dynamo;
     let mut gb = GraphBuilder::new();
     let r0 = gb.room("room_0", Beat::Entrance, RoomSize::Medium, 1, 1, &["entrance", "narthex"]);
     let r1 = gb.room("room_1", Beat::Foreshadow, RoomSize::Small, 1, 1, &["gallery", "upper"]);
@@ -1740,7 +1802,8 @@ fn build_reliquary(
     let r3 = gb.room("room_3", Beat::Side, RoomSize::Small, 1, 1, &["chancel", "key"]);
     let r4 = gb.room("room_4", Beat::Build, RoomSize::Medium, 0, 1, &["transept", "pack"]);
     let r5 = gb.room("room_5", Beat::Side, RoomSize::Medium, 0, 1, &["hazard", "flooded-sump"]);
-    let r6 = gb.room("room_6", Beat::Climax, RoomSize::Large, 0, 1, &["goal", "astrolabe", "wonder"]);
+    let r6 = gb.room("room_6", Beat::Climax, RoomSize::Large, 0, 1,
+        if dynamo { &["goal", "flywheel"] } else { &["goal", "astrolabe", "wonder"] });
 
     let l_seen_key = gb.apply_seen_key(r0, r3);
     let l_01 = gb.link(r0, r1, LinkKind::Open, &["upper-approach"]);
@@ -1850,13 +1913,15 @@ fn build_reliquary(
 
     // Gallery overlook window along u = 0 from r1 across solid rim (v=79.0) into r2's upper air.
     let gallery_at = world(0.0, UPPER_DROP_M, 79.0);
-    let gallery_pts = vec![c1, gallery_at, world(0.0, UPPER_DROP_M, 86.0)];
+    let gallery_pts = gallery_window(c1, gallery_at, world(0.0, UPPER_DROP_M, 86.0), c2);
 
     // Upper stair-head corridor at u = -side * 7.6 joining r1 to the top of flight_1.
     let u_st = -side * 7.6;
+    let f1_top_nom = world(u_st, UPPER_DROP_M, 79.0);
     let stair_head_pts = vec![
         world(u_st, UPPER_DROP_M, 76.5),
-        world(u_st, UPPER_DROP_M, 85.2),
+        f1_top_nom,
+        world(u_st, UPPER_DROP_M + 1.9, 85.2),
     ];
 
     // Locked door passage straight along u = 0 from r2 to r6.
@@ -1865,7 +1930,8 @@ fn build_reliquary(
     let lock_pts = vec![c2, lock_mid, c6];
 
     // Optional flooded sump swim-out ramp r4 -> r5 (gentle 2.1 m grade over 31 m).
-    let sump_escape_at = world(side * 30.0, LOWER_DROP_M, 116.5);
+    // Keep a dry landing beyond the widest possible bulge of the sump dome.
+    let sump_escape_at = world(side * 30.0, LOWER_DROP_M, 114.5);
     let sump_ramp_pts = vec![c4, sump_escape_at, c5];
 
     // Dry chest alcove rising out of the far rim of the flooded sump.
@@ -1971,7 +2037,7 @@ fn build_reliquary(
 
     // 4. Stable fixtures.
     let key_source_id = format!("{}/key_source_0", spec.id);
-    let key_name = "Censer Sanctum Key".to_string();
+    let key_name = if dynamo { "trip lever" } else { "Censer Sanctum Key" }.to_string();
     let key_at = world(side * 25.5, UPPER_DROP_M, 60.0);
     let key_yaw = (grate_yaw + 180.0).rem_euclid(360.0);
     let reliquary_at = world(0.0, LOWER_DROP_M, 134.5);
@@ -2024,7 +2090,7 @@ fn build_reliquary(
             at: key_at,
             yaw_deg: key_yaw,
             kind: FixtureKind::KeySource {
-                label: format!("Take {key_name}"),
+                label: if dynamo { format!("Pull the {key_name}") } else { format!("Take {key_name}") },
                 key_name: key_name.clone(),
                 lever: None,
             },
@@ -2055,9 +2121,16 @@ fn build_reliquary(
             link_id: None,
             at: sump_chest_at,
             yaw_deg: sump_chest_yaw,
-            kind: FixtureKind::Chest {
-                reward_id: "censer_sump_coffer".into(),
-                reward_name: "Ashen Censer Coffer".into(),
+            kind: if dynamo {
+                FixtureKind::Chest {
+                    reward_id: "dynamo_wage_box".into(),
+                    reward_name: "Sealed Night-Shift Paybox".into(),
+                }
+            } else {
+                FixtureKind::Chest {
+                    reward_id: "censer_sump_coffer".into(),
+                    reward_name: "Ashen Censer Coffer".into(),
+                }
             },
             frame: None,
         },
@@ -2086,9 +2159,16 @@ fn build_reliquary(
             link_id: None,
             at: reliquary_at,
             yaw_deg: reliquary_yaw,
-            kind: FixtureKind::Reliquary {
-                reward_id: "pale_astrolabe_seal".into(),
-                reward_name: "Pale Astrolabe Seal".into(),
+            kind: if dynamo {
+                FixtureKind::Reliquary {
+                    reward_id: "dynamo_punch_clock".into(),
+                    reward_name: "Last Shift's Punch Clock".into(),
+                }
+            } else {
+                FixtureKind::Reliquary {
+                    reward_id: "pale_astrolabe_seal".into(),
+                    reward_name: "Pale Astrolabe Seal".into(),
+                }
             },
             frame: None,
         },
@@ -2109,18 +2189,12 @@ fn build_reliquary(
     // Level double-height stair bay carved out along the flank of r2 so both
     // stair flights and the mid-landing have guaranteed >= 4.5 m headroom
     // independent of dome wall noise while leaving solid rock under top landing.
-    pieces.push(PieceDef {
-        id: "stair_bay".into(),
-        kind: PieceKind::Tunnel {
-            points: vec![
-                world(u_st, LOWER_DROP_M, 93.0),
-                world(u_st, LOWER_DROP_M, 83.0),
-            ],
-            width_m: 5.6,
-            height_m: 9.0,
-            daylight: false,
-        },
-    });
+    pieces.push(landing_bay(
+        "stair_bay",
+        world(u_st, LOWER_DROP_M, 93.0),
+        world(u_st, LOWER_DROP_M, 82.4),
+        9.0,
+    ));
 
     let pool_id = format!("{}/sump_pool_0", spec.id);
     let pool_radius = 5.4f32;
@@ -2132,6 +2206,27 @@ fn build_reliquary(
     }];
 
     let mut warren = carved_warren(spec, attempt_seed, &world, pieces, pools, "Cyclic multi-storey delve")?;
+    // The operator's cut-out is visible through the grille, opposite the entry.
+    // The optional paybox branch vents before the swim. Leave dry standing
+    // room at its swim-out point and a safe retreat towards the fork.
+    let mut hazards = Vec::new();
+    if dynamo {
+        mount_key_lever(&warren, &mut fixtures, c3, [side * c, -side * s])?;
+        hazards.push(HazardZone {
+            id: format!("{}/manifold", spec.id),
+            site: spec.id.clone(),
+            kind: HazardKind::ThermalFissure,
+            room: r5,
+            center: world(side * 30.0, LOWER_DROP_M, 111.0),
+            radius_m: 1.65,
+            height_m: 3.2,
+            period_s: 12.0,
+            warn_frac: 0.25,
+            active_frac: 0.25,
+            damage_per_tick: 10.0,
+            escape_at: world(side * 30.0, LOWER_DROP_M, 107.5),
+        });
+    }
     mount_return_levers(&warren, &mut fixtures, world(ret_u, UPPER_DROP_M, 77.4), [-side * c, side * s])?;
 
     // 6. Double-flight `Architecture::stair` along u_st ascending `-v` from r2
@@ -2140,7 +2235,6 @@ fn build_reliquary(
     let f0_bot_nom = world(u_st, LOWER_DROP_M, 89.9);
     let f0_top_nom = world(u_st, UPPER_DROP_M, 86.05);
     let f1_bot_nom = world(u_st, UPPER_DROP_M, 82.85);
-    let f1_top_nom = world(u_st, UPPER_DROP_M, 79.0);
     let bot_probe = world(u_st, LOWER_DROP_M, 90.25);
     let top_probe = world(u_st, UPPER_DROP_M, 78.65);
     let y_bot = warren
@@ -2175,7 +2269,7 @@ fn build_reliquary(
             width_m: 3.2,
             rise_m: half_rise,
             run_m: 3.85,
-            steps: 11,
+            steps: StairFlight::fitted_steps(half_rise, 11),
         },
         StairFlight {
             id: format!("{}/stair_upper", spec.id),
@@ -2187,7 +2281,7 @@ fn build_reliquary(
             width_m: 3.2,
             rise_m: half_rise,
             run_m: 3.85,
-            steps: 11,
+            steps: StairFlight::fitted_steps(half_rise, 11),
         },
     ];
 
@@ -2220,7 +2314,7 @@ fn build_reliquary(
         drops: vec![],
         stairs,
         landing_slabs: vec![mid_landing],
-        hazards: vec![],
+        hazards,
         sumps,
     });
     Ok(warren)
@@ -2251,23 +2345,21 @@ mod tests {
         }
     }
 
-    /// Deterministic regression fixture (`delves_flat`): builds all
-    /// delves (*Weir-Sluice Cistern*, *Shattered Sump of Korrath*, *Ash-Censer
-    /// Reliquary* and the ship burial), asserts bit-identical repeatability, verifies all 6 `#385`
+    /// Builds all delves, asserts bit-identical repeatability, verifies all 6 `#385`
     /// spatial beats, and passes full Stage 1 + Stage 2 validation.
     #[test]
     fn all_delves_are_deterministic_cover_all_six_beats_and_pass_validation() {
         let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../data/world/veridia/delves.json");
         let a = Warren::delves_flat(&path, 55.0).unwrap();
         let b = Warren::delves_flat(&path, 55.0).unwrap();
-        assert_eq!(a.len(), 4);
-
         let expected_ids = [
             "amber_weir_cistern",
             "korrath_basalt_sump",
             "ash_censer_reliquary",
             "old_mariners_barrow_delve",
+            "drowned_dynamo",
         ];
+        assert_eq!(a.len(), expected_ids.len());
         for (i, id) in expected_ids.iter().enumerate() {
             assert_eq!(a[i].id(), *id);
             assert_eq!(a[i].bounds(), b[i].bounds());
@@ -2283,7 +2375,25 @@ mod tests {
             assert!(errs.is_empty(), "{id}: Stage 2 failed: {errs:?}");
         }
 
-        // Verify all stable fixture IDs across all 3 delves.
+        let works = a[4].delve().unwrap();
+        for w in &a {
+            let [x, _, z] = w.file().site.yard.at;
+            let (s, c) = w.delve().unwrap().yaw_deg.to_radians().sin_cos();
+            for forward in [-17., 0., 3., 6.] {
+                assert!(w.entrance_lane(x + s * forward, z + c * forward));
+            }
+            assert!(!w.entrance_lane(x + c * 9., z - s * 9.));
+        }
+        let switch = works.fixture("drowned_dynamo/key_source_0").unwrap();
+        assert!(matches!(switch.kind, FixtureKind::KeySource { lever: Some(_), .. }));
+        assert_eq!(works.sumps.len(), 1);
+        assert_eq!(works.hazards.len(), 1);
+        assert_eq!(works.hazards[0].room, works.sumps[0].room);
+        assert!(!works.hazards[0].contains(works.sumps[0].escape_at));
+        assert!(!works.hazards[0].contains(works.hazards[0].escape_at));
+        assert!(works.graph.patterns.contains(&Pattern::BarredReturn));
+
+        // Verify stable fixture IDs.
         let p_cistern = a[0].delve().unwrap();
         for id in [
             "amber_weir_cistern/grate_0",
@@ -2424,55 +2534,28 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "slow: 100-seed sweep across all 3 delve archetypes (Cistern, BasaltSump, Reliquary)"]
+    #[ignore = "slow: 100-seed sweep across the shipped delve plans"]
     fn delve_seed_sweep_records_failures() {
-        let templates = [
-            DelveSpec {
-                id: "amber_weir_cistern".into(),
-                name: "Weir-Sluice Cistern".into(),
-                region: "the_amber_riverlands".into(),
-                town: "wayfarers_rest".into(),
-                theme: "cistern".into(),
-                archetype: DelveArchetype::Cistern,
-                levels: [9, 12],
-                seed: 1,
-                at: [2150.0, -500.0],
-                yaw_deg: 115.0,
-            },
-            DelveSpec {
-                id: "korrath_basalt_sump".into(),
-                name: "Shattered Sump of Korrath".into(),
-                region: "the_eastern_bloodsteppe".into(),
-                town: "nomad_caravan_oasis".into(),
-                theme: "basalt_sump".into(),
-                archetype: DelveArchetype::BasaltSump,
-                levels: [14, 17],
-                seed: 1,
-                at: [3570.0, 40.0],
-                yaw_deg: 215.0,
-            },
-            DelveSpec {
-                id: "ash_censer_reliquary".into(),
-                name: "Ash-Censer Reliquary".into(),
-                region: "the_ashen_marches".into(),
-                town: "ashbury".into(),
-                theme: "reliquary".into(),
-                archetype: DelveArchetype::Reliquary,
-                levels: [20, 24],
-                seed: 1,
-                at: [3230.0, 1990.0],
-                yaw_deg: 45.0,
-            },
-        ];
-        let mut logged_failures = Vec::new();
-        for mut spec in templates {
+        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../data/world/veridia/delves.json");
+        let mut logged_failures = 0;
+        for mut spec in DelveBook::read(&path).unwrap().sites {
+            let mut cases = std::collections::BTreeMap::new();
+            let mut retries = 0;
             for seed in 1u64..=100 {
                 spec.seed = seed;
                 let (w, rejects) = build_delve_checked(&spec, 55.0, |_, _| 55.0).unwrap();
-                assert!(w.delve().is_some());
-                logged_failures.extend(rejects);
+                retries += w.delve().unwrap().attempt;
+                logged_failures += rejects.len();
+                for reject in rejects {
+                    let entry = cases.entry(format!("{:?}", reject.rule)).or_insert((0, reject));
+                    entry.0 += 1;
+                }
+            }
+            eprintln!("{}: {retries} retries across 100 seeds", spec.id);
+            for (_, (count, example)) in cases {
+                eprintln!("  {count} diagnostics like {example}");
             }
         }
-        assert!(logged_failures.len() < 300);
+        assert!(logged_failures < 300, "{logged_failures} diagnostics");
     }
 }

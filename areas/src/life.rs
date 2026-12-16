@@ -216,6 +216,9 @@ pub struct Anchor {
 pub struct AtPlace {
     pub place: String,
     pub recipe: String,
+    /// East and south of the pin, to leave visitor paths and structures clear.
+    #[serde(default)]
+    pub offset_m: P2,
 }
 
 /// How a kind of camp is made: `data/areas/camps/<id>.json`.
@@ -1033,7 +1036,8 @@ pub fn plan_camps(
     if !story_why.is_empty() {
         return Err(AreaError(story_why.join("; ")));
     }
-    plant_starter_rings(continent, life, levels, seed, &mut out, &mut taken)?;
+    // Fixed camps get their space before a starter band chooses its spots.
+    // The band's usual gap check now sees every authored encounter.
     for (ri, region) in map.regions.iter().enumerate() {
         let Some(rl) = life.regions.get(&region.id) else {
             continue;
@@ -1041,16 +1045,15 @@ pub fn plan_camps(
         if !region.alpha {
             continue;
         }
-        let mut n = 0usize;
-        // Camps at the map's own places first.
-        for ap in &rl.at_places {
+        for (n, ap) in rl.at_places.iter().enumerate() {
             let place = map
                 .places
                 .iter()
                 .find(|p| p.id == ap.place)
                 .expect("checked at load");
             let recipe = &life.recipes[&ap.recipe];
-            let lvl = band_level(field.regions_at(continent, place.at), region);
+            let at = [place.at[0] + ap.offset_m[0], place.at[1] + ap.offset_m[1]];
+            let lvl = band_level(field.regions_at(continent, at), region);
             let s = hash3(seed, ri as i64 * 7919, n as i64 + 100_000);
             let camp = make(
                 continent,
@@ -1058,7 +1061,7 @@ pub fn plan_camps(
                 region,
                 ri,
                 n,
-                place.at,
+                at,
                 lvl,
                 s,
                 levels,
@@ -1072,13 +1075,28 @@ pub fn plan_camps(
                 ))
             })?;
             let mut camp = camp;
+            // Saves key a dead mob by camp and slot. Newly offset encounters
+            // must never inherit an old roaming group's numeric id.
+            if ap.offset_m != [0., 0.] {
+                let [dx, dz] = ap.offset_m;
+                camp.id = format!("{}_at_{}_{}_{}_{}", region.id, place.id, recipe.id, dx, dz);
+            }
             if let Some(h) = life.habitats.get(&recipe.id) {
                 camp.active = h.active.clone();
             }
             taken.entry(recipe.id.clone()).or_default().push(camp.at);
             out.push(camp);
-            n += 1;
         }
+    }
+    plant_starter_rings(continent, life, levels, seed, &mut out, &mut taken)?;
+    for (ri, region) in map.regions.iter().enumerate() {
+        let Some(rl) = life.regions.get(&region.id) else {
+            continue;
+        };
+        if !region.alpha {
+            continue;
+        }
+        let mut n = rl.at_places.len();
         // Then the open land: each group where its habitat wants to be.
         let rseed = hash3(seed, ri as i64, 0x90C);
         let (_, km2) = region_samples(continent, ri, 400, rseed);

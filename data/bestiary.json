@@ -178,7 +178,7 @@
       "continent": "ashen_archipelago",
       "levels": [
         1,
-        10
+        15
       ]
     },
     {
@@ -3032,6 +3032,10 @@
       ],
       "note": "An air elemental of the Dust-Devil Pan and the dry washes: a 3.5 m column of red sand and stones that drifts by day (pockets spec 6)."
     },
+    {"id": "penny_steam", "name": "Penny steam", "family": "elemental_frost", "levels": [8, 10], "rank": "standard", "where": ["cinderwick_the_brass_quays"]},
+    {"id": "shift_clinker", "name": "Shift clinker", "family": "elemental_fire", "levels": [10, 12], "rank": "standard", "where": ["cinderwick_the_brass_quays"]},
+    {"id": "slag_wing", "name": "Slag-wing", "family": "dragonkin", "levels": [12, 15], "rank": "standard", "where": ["cinderwick_the_brass_quays"]},
+    {"id": "slag_crust", "name": "Slag crust", "family": "construct", "levels": [11, 14], "rank": "standard", "where": ["cinderwick_the_brass_quays"]},
     {"id": "oreheart", "name": "Oreheart elemental", "family": "construct", "levels": [3, 7], "rank": "standard", "where": ["valenport_the_harbor_wards", "brambleford_vale"]},
     {"id": "kiln_spark", "name": "Escaped kiln spark", "family": "elemental_fire", "levels": [3, 7], "rank": "standard", "where": ["valenport_the_harbor_wards", "brambleford_vale"]},
     {"id": "meltwater_shade", "name": "Meltwater shade", "family": "elemental_frost", "levels": [3, 7], "rank": "standard", "where": ["grom_vash_the_red_crags", "valenport_the_harbor_wards"]},
@@ -5835,6 +5839,35 @@
     {"id": "red_whorl", "guarantee_gear": true, "name": "Red Whorl", "zone": "grom_vash_the_red_crags", "place": "Deepest chamber", "level": 6, "rank": "veteran", "family": "spider", "hp": 1.1, "damage": 1.04, "region": "veridia", "relic_templates": ["Red Whorl's Amber Tear"], "abilities": [], "rotation": [{"ability": "web_snare"}, {"ability": "paralytic_bite"}]},
     {"id": "grey_latch", "guarantee_gear": true, "name": "Grey Latch", "zone": "brambleford_vale", "place": "Deepest chamber", "level": 4, "rank": "veteran", "family": "beast", "hp": 1.1, "damage": 1.04, "region": "veridia", "relic_templates": ["Grey Latch's Fang"], "abilities": [], "rotation": [{"ability": "rend"}]},
     {"id": "heatherback", "guarantee_gear": true, "name": "Heatherback", "zone": "oakhaven_the_pineward_march", "place": "Deepest chamber", "level": 7, "rank": "veteran", "family": "beast", "hp": 1.1, "damage": 1.04, "region": "veridia", "relic_templates": ["Heatherback's Winter Torc"], "abilities": [], "rotation": [{"ability": "rend"}]},
+    {
+      "id": "old_overtime",
+      "name": "Old Overtime",
+      "zone": "cinderwick_the_brass_quays",
+      "place": "The Drowned Dynamo, flywheel hall",
+      "level": 15,
+      "rank": "veteran",
+      "family": "construct",
+      "hp": 1.28,
+      "damage": 1.08,
+      "region": "veridia",
+      "guarantee_gear": true,
+      "relic_templates": ["Overtime's Escapement"],
+      "abilities": [
+        {
+          "id": "boiler_blowdown",
+          "name": "Boiler Blowdown",
+          "level": 1,
+          "cast": 2.4,
+          "cooldown": 12,
+          "range": 5,
+          "dodgeable": true,
+          "spell": true,
+          "effects": {"damage": {"amount": {"weapon": 1.8}, "type": "fire"}}
+        }
+      ],
+      "rotation": [{"ability": "boiler_blowdown"}],
+      "note": "The night shift built a clock that could haul a pump rod. When the works flooded, nobody was left to clock it out."
+    },
     {
       "id": "bosun_haldrick",
       "name": "Bosun Haldrick",

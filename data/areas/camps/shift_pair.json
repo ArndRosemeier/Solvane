@@ -1,0 +1,21 @@
+{
+  "id": "shift_pair",
+  "name": "The broken coupling",
+  "spread_m": 5,
+  "mobs": [
+    {
+      "creature": "shift_clinker",
+      "count": [
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "slag_crust",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}

@@ -1130,7 +1130,7 @@
       "body": "f",
       "town": "cinderwick",
       "post": "market",
-      "hail": "Sold! Oh, it's you, {name}. How did you get a second [badge]? At level 3, ask about the missing [plates]. Ask about the [auction] at 4, or [passage] anytime.",
+      "hail": "Sold! Oh, it's you, {name}. How did you get a second [badge]? Ask for [plates] at level 3 and the [auction] at 4. I also keep the island [ledger] and arrange [passage].",
       "faction": "cinderwick_trade_cartels",
       "topics": {
         "badge": {
@@ -1159,10 +1159,49 @@
         "auction": {
           "say": "The Good Aunt is back on the block. The auctioneer wants to sell her for scrap, but that sounding puts her galley above water at low tide. Ask Boro to read the wax impressions aloud at the smithy.",
           "offer": "the_price_of_a_kitchen",
-          "after": "The breakfast bell still rings at low tide. Need [passage]?"
+          "after": "The Good Aunt still serves breakfast. The [ledger] has work on both sides of the island."
         },
         "passage": {
           "say": "Ell Quayside opens a gate to Valenport here at market. Walk through while it shines. Darra Coil at the far market can bring you home. The wizard sells the opening, so friends can follow you."
+        },
+        "ledger": {
+          "say": "The Lost [Assay] lies east. An Enchanter could read the [wax] right here. West, a strange [invoice] came in after the auction. Boro has jobs inland by the smithy. For old hands, the [ridge] and [overtime]. Need [help]?"
+        },
+        "help": {
+          "say": "Looking for company? Try Vekka by the arms trainer, Bol at the temple or Siv by the arcane trainer. Ask them yourself. I get no cut of anyone's wages. Anymore."
+        },
+        "assay": {
+          "say": "The dead charge duty on every crate we land. I'd like to see their warrant. Defeat the crypt seneschal in the Lost Assay east of here, or read the [wax] for me if you're an Enchanter.",
+          "offer": "the_cold_seal",
+          "after": "Customs is still counting thumbs. See the [ledger] for other work."
+        },
+        "invoice": {
+          "say": "Eighteen hands and half a crab. So why does the Good Aunt bill me for nineteen and a half dinners? Trace the extra bowl to Contraband Cove and show Boro the receipt. Ask him about Penny Springs before you go.",
+          "offer": "nineteen_and_a_half",
+          "after": "Boro has the receipt at the smithy. He can send you to the works. Or check my [ledger]."
+        },
+        "ridge": {
+          "say": "Ever had a hot rivet dropped down your collar? A Slag-wing mistook me for a nest. Drive one off the east ridge. You can come home by Concord Rise.",
+          "offer": "a_hot_delivery",
+          "after": "My collar's buttoned up tight. Need [help] for a trip below the works?"
+        },
+        "overtime": {
+          "say": "My mother sent that extra dinner to Old Overtime every night. He'd stop the wheel so everyone could eat. He's still counting the hands who never came back. Take him off duty down in the Drowned Dynamo.",
+          "offer": "clocking_off",
+          "after": "The spoon belongs at the [hall] or in the [galley]. Ask Boro to mount it once you've chosen."
+        },
+        "hall": {
+          "say": "Each name on that spoon has a claim. Hang it at the hall and the Cartel owes eighteen families a wage. Tell Boro 'hall' to file it, or hear the [galley] plan.",
+          "offer": "a_debt_in_brass",
+          "after": "The families have their pay. I'll see you at breakfast."
+        },
+        "galley": {
+          "say": "Hang the spoon in the galley. Anyone who reads a name aloud gets a hot dinner on the night crew's account. Tell Boro 'galley', or file for wages at the [hall].",
+          "offer": "a_place_at_the_table",
+          "after": "The galley served nineteen dinners last night. And half a bowl of mussels."
+        },
+        "wax": {
+          "say": "This seal is cold as a tomb. If you're an Enchanter, take the Lost [Assay] case and see whose hand pressed the wax."
         }
       }
     },
@@ -1174,7 +1213,7 @@
       "body": "m",
       "town": "cinderwick",
       "post": "smithy:2",
-      "hail": "Mind the steam. Did Rissa send you for the [charter], or are you with the [crew]? I pay for [crabs] and a sounding at the [beach]. Waiting on the [auction]?",
+      "hail": "Mind the steam. Are you with the [charter] or the [crew]? I pay for [crabs] and a sounding at the [beach] before the [auction]. More work [inland]. Here to fit a sign at the [hall] or in the [galley]?",
       "faction": "cinderwick_trade_cartels",
       "topics": {
         "charter": {
@@ -1191,10 +1230,39 @@
         "beach": {
           "say": "A crab has made a home in the diving bell of the Good Aunt. It hauled the bell up to Salvage Beach. Take a sounding there and we'll see how deep the wreck lies.",
           "offer": "soundings_at_salvage_beach",
-          "after": "The Good Aunt's bell rang four times. Rissa will need that for the [auction]."
+          "after": "Rissa will need that for the [auction]. Head back out past the beach for Boiler [Sink]."
         },
         "auction": {
           "say": "No sale until Rissa at the market has the two seals and I've got a sounding from the [beach]."
+        },
+        "inland": {
+          "say": "Boiler [Sink] is out past the beach. Beyond the west ridge, Penny [Springs]. After Rissa's invoice, take both the [works] survey and the [clinker] job on the same trip."
+        },
+        "sink": {
+          "say": "The pit bosses sell our own steam back to us by the spoonful. Put one out of business. Our nearest is in Boiler Sink, a little west of Salvage Beach.",
+          "offer": "steam_by_the_spoonful",
+          "after": "Enough steam for three kettles. Have a look [inland] if you want another job."
+        },
+        "springs": {
+          "say": "My bath pipes whistle the shift tune at midnight. A puff of Penny steam gets into a pipe and sings the whole way down. Go break one up at the springs. Rissa has an invoice to chase along the way.",
+          "offer": "the_singing_pipes",
+          "after": "It sings in three keys. Two of them fit my front door. Looking for work [inland]?"
+        },
+        "works": {
+          "say": "The timekeeper punched that receipt. We called him Old Overtime. Find the great wheel at Last Shift Works and count the strokes between its teeth. Take the [clinker] job along if you like.",
+          "offer": "the_punch_clock",
+          "after": "Old Overtime is still on duty. Talk to Rissa at market about overtime."
+        },
+        "clinker": {
+          "say": "When the shift walked out, I banked the fire for the next morning. A coal just walked into the yard on two legs. Break up a Shift clinker before one finds its way down to the market.",
+          "offer": "banked_until_morning",
+          "after": "Cool enough to touch. For the great wheel, see the [works] survey."
+        },
+        "hall": {
+          "say": "Rissa handles claims at the market. Ask her what to do with the spoon."
+        },
+        "galley": {
+          "say": "Rissa's mother ran the galley. Ask Rissa at market about the spoon."
         }
       }
     },
@@ -2856,10 +2924,306 @@
         }
       ],
       "back": "Return to Rissa Brass at Cinderwick market.",
-      "done": "One vote to sell, eighteen to keep her. And half a vote for more mussels. Try Boiler Sink west of Salvage Beach, or the Lost Assay beyond the east road when you're stronger. For Valenport, ask me about [passage].",
+      "done": "One vote to sell, eighteen to keep her. And half a vote for more mussels. Try the Lost [Assay] east of town, or look into this [invoice] out west. Boro still pays for Boiler Sink. For Valenport, ask me about [passage].",
       "emblem": "letter",
       "equipment": true,
       "faction": "cinderwick_trade_cartels"
+    },
+    {
+      "id": "steam_by_the_spoonful",
+      "title": "Steam by the Spoonful",
+      "level": 4,
+      "size": "big",
+      "giver": "boro_rivet",
+      "requires": {
+        "level": 3,
+        "after_choice": "comb_claim"
+      },
+      "summary": "Break the pit bosses' hold on steam.",
+      "offer": "The pit bosses sell our own steam back to us by the spoonful. Put one out of business. Our nearest is in Boiler Sink, a little west of Salvage Beach.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "deep_mine"
+          ],
+          "count": 1,
+          "text": "Defeat a Goblin pit boss. Follow the road west and south to Salvage Beach, then turn west into Boiler Sink. Watch for a second guard in the last chamber."
+        }
+      ],
+      "back": "Return to Boro Rivet by the smithy in Cinderwick.",
+      "done": "Look at that. The price just dropped to free. Ask Rissa about the Lost Assay when you're ready for a deeper hole.",
+      "emblem": "skull",
+      "faction": "cinderwick_night_market"
+    },
+    {
+      "id": "the_cold_seal",
+      "title": "The Cold Seal",
+      "level": 7,
+      "size": "big",
+      "giver": "rissa_brass",
+      "requires": {
+        "level": 5,
+        "after_choice": "comb_claim"
+      },
+      "summary": "Challenge the customs claim of the dead.",
+      "offer": "The dead charge duty on every crate we land. I'd like to see their warrant. Defeat the crypt seneschal in the Lost Assay east of here, or read the [wax] for me if you're an Enchanter.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "deep_barrow"
+          ],
+          "count": 1,
+          "text": "Take Concord Rise east, then Assay Lane. Keep east when the lane bends south. Defeat the Crypt seneschal deep in the Lost Assay. Enchanters can instead ask Rissa at market about the ledger, then the wax.",
+          "witnesses": [
+            {
+              "to": "rissa_brass",
+              "keyword": "wax",
+              "class": "enchanter",
+              "reply": "Soften the wax just a hair. Now lift the spell. Oh, look at that!"
+            }
+          ]
+        }
+      ],
+      "back": "Return to Rissa Brass at Cinderwick market.",
+      "done": "A thumbprint under the seal. When did you last see a skeleton with a thumbprint? I'll take this to customs. Ask about the [invoice] if you want another puzzle.",
+      "emblem": "skull",
+      "faction": "cinderwick_trade_cartels",
+      "equipment": true
+    },
+    {
+      "id": "nineteen_and_a_half",
+      "title": "Nineteen and a Half",
+      "level": 6,
+      "size": "big",
+      "giver": "rissa_brass",
+      "requires": {
+        "level": 5,
+        "done": [
+          "the_price_of_a_kitchen"
+        ]
+      },
+      "summary": "Trace a meal bill to Contraband Cove.",
+      "offer": "Eighteen hands and half a crab. So why does the Good Aunt bill me for nineteen and a half dinners? Trace the extra bowl to Contraband Cove and show Boro the receipt. Ask him about Penny Springs before you go.",
+      "steps": [
+        {
+          "kind": "explore",
+          "place": "contraband_cove",
+          "text": "Take Salvage Road west past the Way-Spire. Take Runner's Cut northwest through the ridge. Stay west at the fork to inspect the cargo at Contraband Cove."
+        }
+      ],
+      "back": "Return to Boro Rivet by the smithy in Cinderwick.",
+      "done": "This receipt is stamped LAST SHIFT. I made that punch for our timekeeper. The [works] have been shut for years. Ask about the [clinker] too.",
+      "emblem": "letter",
+      "faction": "cinderwick_night_market",
+      "turn_in": "boro_rivet"
+    },
+    {
+      "id": "the_singing_pipes",
+      "title": "The Singing Pipes",
+      "level": 8,
+      "size": "big",
+      "giver": "boro_rivet",
+      "requires": {
+        "level": 6,
+        "after_choice": "comb_claim"
+      },
+      "summary": "Quiet the pipes at Penny Springs.",
+      "offer": "My bath pipes whistle the shift tune at midnight. A puff of Penny steam gets into a pipe and sings the whole way down. Go break one up at the springs. Rissa has an invoice to chase along the way.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "penny_steam"
+          ],
+          "count": 1,
+          "text": "West past the Way-Spire, take Runner's Cut northwest. Just short of Contraband Cove, turn northeast on Brine Run. Disperse one Penny steam near the pools."
+        },
+        {
+          "kind": "explore",
+          "place": "penny_springs",
+          "text": "Walk up to the mineral pools at Penny Springs. Listen for the tune at its source."
+        }
+      ],
+      "back": "Return to Boro Rivet by the smithy in Cinderwick.",
+      "done": "Still whistling? Then something uphill is calling the shifts. Track Rissa's invoice from the market and we'll look into the [works].",
+      "emblem": "eye",
+      "faction": "cinderwick_trade_cartels",
+      "equipment": true
+    },
+    {
+      "id": "the_punch_clock",
+      "title": "The Punch Clock",
+      "level": 10,
+      "size": "big",
+      "giver": "boro_rivet",
+      "requires": {
+        "level": 8,
+        "done": [
+          "nineteen_and_a_half"
+        ]
+      },
+      "summary": "Read the time at Last Shift Works.",
+      "offer": "The timekeeper punched that receipt. We called him Old Overtime. Find the great wheel at Last Shift Works and count the strokes between its teeth. Take the [clinker] job along if you like.",
+      "steps": [
+        {
+          "kind": "explore",
+          "place": "last_shift",
+          "text": "Take Brine Run from the fork just east of Contraband Cove, past Penny Springs and east to the great wheel at Last Shift Works, north of Cinderwick."
+        }
+      ],
+      "back": "Return to Boro Rivet by the smithy in Cinderwick.",
+      "done": "Eighteen strokes and a pause. He thinks the whole shift is trapped below. Take this count to Rissa at market. Ask about overtime. She'll know what to do.",
+      "emblem": "tower",
+      "faction": "cinderwick_trade_cartels"
+    },
+    {
+      "id": "banked_until_morning",
+      "title": "Banked Until Morning",
+      "level": 11,
+      "size": "big",
+      "giver": "boro_rivet",
+      "requires": {
+        "level": 9,
+        "done": [
+          "nineteen_and_a_half"
+        ]
+      },
+      "summary": "Put out a live clinker near Last Shift Works.",
+      "offer": "When the shift walked out, I banked the fire for the next morning. A coal just walked into the yard on two legs. Break up a Shift clinker before one finds its way down to the market.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "shift_clinker"
+          ],
+          "count": 1,
+          "text": "Follow Brine Run east from Penny Springs to Last Shift Works, north of Cinderwick. Defeat a Shift clinker outside the works."
+        }
+      ],
+      "back": "Return to Boro Rivet by the smithy in Cinderwick.",
+      "done": "A coal that walks is bad enough. Rissa says the ones on the east ridge can fly. Ask her at the market about the ridge.",
+      "emblem": "eye",
+      "faction": "cinderwick_trade_cartels",
+      "equipment": true
+    },
+    {
+      "id": "a_hot_delivery",
+      "title": "A Hot Delivery",
+      "level": 13,
+      "size": "big",
+      "giver": "rissa_brass",
+      "requires": {
+        "level": 11
+      },
+      "summary": "Stop a Slag-wing on the east ridge.",
+      "offer": "Ever had a hot rivet dropped down your collar? A Slag-wing mistook me for a nest. Drive one off the east ridge. You can come home by Concord Rise.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "slag_wing"
+          ],
+          "count": 1,
+          "text": "Hunt a Slag-wing at Slag Tooth, southeast of Last Shift Works. From town take Concord Rise east to Assay Lane, then Slag Road north at the fork."
+        }
+      ],
+      "back": "Return to Rissa Brass at Cinderwick market.",
+      "done": "Three rivets in the gutters this week. Enough for a pan. How about [overtime] if you're heading north again?",
+      "emblem": "paw",
+      "faction": "cinderwick_night_market",
+      "equipment": true
+    },
+    {
+      "id": "clocking_off",
+      "title": "Clocking Off",
+      "level": 15,
+      "size": "big",
+      "giver": "rissa_brass",
+      "requires": {
+        "level": 12,
+        "done": [
+          "the_punch_clock"
+        ]
+      },
+      "summary": "Give Old Overtime his last shift below the works.",
+      "offer": "My mother sent that extra dinner to Old Overtime every night. He'd stop the wheel so everyone could eat. He's still counting the hands who never came back. Take him off duty down in the Drowned Dynamo.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "old_overtime"
+          ],
+          "count": 1,
+          "text": "Take Shift Path north from Last Shift Works into the Drowned Dynamo. Follow the gallery stair, skirt the manifold and pull the lever in the cage. Return to the iron gate, open it and defeat Old Overtime."
+        }
+      ],
+      "back": "Return to Rissa Brass at Cinderwick market.",
+      "done": "A soup spoon in his chest and every name punched into it. We could hang it at the [hall] to claim back pay, or in the [galley] to feed the next shift. You decide.",
+      "emblem": "tower",
+      "faction": "cinderwick_trade_cartels",
+      "equipment": true
+    },
+    {
+      "id": "a_debt_in_brass",
+      "title": "A Debt in Brass",
+      "level": 15,
+      "size": "normal",
+      "giver": "rissa_brass",
+      "requires": {
+        "level": 12,
+        "done": [
+          "clocking_off"
+        ],
+        "choice": "last_shift_spoon"
+      },
+      "summary": "File the names with the Cartel for back pay.",
+      "offer": "Each name on that spoon has a claim. Hang it at the hall and the Cartel owes eighteen families a wage. Tell Boro 'hall' to file it, or hear the [galley] plan.",
+      "steps": [
+        {
+          "kind": "talk",
+          "to": "boro_rivet",
+          "keyword": "hall",
+          "text": "Tell Boro Rivet 'hall' beside the smithy in Cinderwick.",
+          "reply": "A stamp beside each name. And one more."
+        }
+      ],
+      "back": "Return to Boro Rivet by the smithy in Cinderwick.",
+      "done": "That last wage is Old Overtime's. I've sent it to his cook.",
+      "emblem": "letter",
+      "faction": "cinderwick_trade_cartels",
+      "turn_in": "boro_rivet"
+    },
+    {
+      "id": "a_place_at_the_table",
+      "title": "A Place at the Table",
+      "level": 15,
+      "size": "normal",
+      "giver": "rissa_brass",
+      "requires": {
+        "level": 12,
+        "done": [
+          "clocking_off"
+        ],
+        "choice": "last_shift_spoon"
+      },
+      "summary": "Give the spoon to the Good Aunt's crew.",
+      "offer": "Hang the spoon in the galley. Anyone who reads a name aloud gets a hot dinner on the night crew's account. Tell Boro 'galley', or file for wages at the [hall].",
+      "steps": [
+        {
+          "kind": "talk",
+          "to": "boro_rivet",
+          "keyword": "galley",
+          "text": "Tell Boro Rivet 'galley' beside the smithy in Cinderwick.",
+          "reply": "I'll rivet it over the serving hatch."
+        }
+      ],
+      "back": "Return to Boro Rivet by the smithy in Cinderwick.",
+      "done": "Someone's scratched your name on the handle, {name}. Say it loud.",
+      "emblem": "letter",
+      "faction": "cinderwick_night_market",
+      "turn_in": "boro_rivet"
     }
   ]
 }

@@ -256,7 +256,11 @@ impl EncountersFile {
                 beat => {
                     let (table, target_lv) = match beat {
                         Beat::Side => (&recipe.key_guards, hi_lv.saturating_sub(1).max(lo_lv)),
-                        Beat::Build if room.id == 1 => (&recipe.sentries, lo_lv),
+                        // A safe overlook can occupy room 1. Follow the encounter
+                        // tag so the first fight still uses the entrance tier.
+                        Beat::Build if delve.graph.rooms[room.id].tags.iter().any(|t| t == "sentries") => {
+                            (&recipe.sentries, lo_lv)
+                        }
                         _ => (&recipe.packs, ((lo_lv + hi_lv) / 2).max(lo_lv)),
                     };
                     if table.is_empty() {
@@ -584,6 +588,7 @@ mod tests {
             ("korrath_basalt_sump", "basalt_matriarch", 17),
             ("ash_censer_reliquary", "reliquary_warden", 23),
             ("old_mariners_barrow_delve", "bosun_haldrick", 9),
+            ("drowned_dynamo", "old_overtime", 15),
         ];
         assert_eq!(delves.len(), guardians.len());
 
@@ -601,6 +606,12 @@ mod tests {
             }
             if site == "old_mariners_barrow_delve" {
                 check_ship_burial(delve, &camps, &rules);
+            } else if site == "drowned_dynamo" {
+                assert_eq!(camps.len(), 5);
+                for (id, tier) in [(2, 10), (4, 12), (3, 14), (5, 14)] {
+                    let camp = camps.iter().find(|c| c.id == format!("{site}_room_{id}")).unwrap();
+                    assert!(camp.mobs.iter().all(|m| m.level == tier), "room {id}");
+                }
             } else {
                 assert!(camps.len() >= 4, "{}: expected >= 4 camps", delve.id());
             }

@@ -100,6 +100,9 @@ def main() -> int:
         if "--isle" in sys.argv[1:]:
             suites = [("solvane_game", "public_passages_clear_the_real_markets"),
                       ("solvane_game", "cinderwick_working_port_and_concord_approach"),
+                      ("solvane_game", "cinderwick_trail_keeps_the_pins_and_return_lane_open"),
+                      ("solvane_game", "real_map_delves_survey"),
+                      ("world_life", "outer_isle_on_foot"),
                       ("solvane_game", "every_quest_person_has_a_look_and_a_post_in_their_town"),
                       ("solvane", "recruit_posts_fit_the_real_towns_and_leave_room_for_guards"),
                       ("hollows", "starter_hollows_are_accessible_on_the_live_land"),

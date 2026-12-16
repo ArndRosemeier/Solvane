@@ -431,7 +431,7 @@
  ],
  "islands": [
   [
-   [-2264, 3600], [-2220, 3495], [-2250, 3400], [-2175, 3260],
+   [-2264, 3600], [-2220, 3495], [-2250, 3412], [-2210, 3390], [-2214, 3360], [-2230, 3342], [-2175, 3260],
    [-2192, 3150], [-2135, 3070], [-2090, 3080], [-2000, 2980],
    [-1910, 2935], [-1865, 2860], [-1710, 2880], [-1675, 2820],
    [-1600, 2835], [-1515, 2808], [-1435, 2862], [-1330, 2828],
@@ -1099,7 +1099,7 @@
    "id": "cinderwick_the_brass_quays",
    "name": "Cinderwick & The Brass Quays",
    "continent": "ashen_archipelago",
-   "levels": [1, 10],
+   "levels": [1, 15],
    "biome": "cinderwick_the_brass_quays",
    "label_at": [-1510, 3370],
    "outline": [[[-2460, 2630], [-620, 2630], [-440, 3200], [-590, 4030], [-960, 4320], [-1770, 4512], [-2350, 4480], [-2440, 4000], [-2690, 3200]]],
@@ -1186,13 +1186,44 @@
   },
   {
    "id": "outer_rim",
-   "line": [[-2180, 3440], [-2105, 3190], [-1900, 3016], [-1715, 2954], [-1600, 2924], [-1360, 2954], [-1225, 2940], [-1050, 3040], [-896, 3190]],
+   "line": [[-2108, 3270], [-2105, 3190], [-1900, 3016], [-1715, 2954], [-1600, 2924], [-1360, 2954], [-1225, 2940], [-1050, 3040], [-896, 3190]],
    "height_m": 108, "half_width_m": 49
   },
   {
    "id": "kiln_teeth",
    "line": [[-1830, 2978], [-1740, 2972], [-1660, 2978], [-1570, 2963], [-1495, 2978], [-1400, 2980], [-1305, 2986]],
    "height_m": 47, "half_width_m": 24
+  },
+  {
+   "id": "contraband_bluff",
+   "line": [[-2192, 3530], [-2150, 3476]],
+   "height_m": 54, "half_width_m": 41
+  },
+  {"id": "runners_bluff", "line": [[-2215, 3345], [-2196, 3353]], "height_m": 16, "half_width_m": 11},
+  {"id": "smugglers_needle", "line": [[-2224, 3418], [-2214, 3422]], "height_m": 21, "half_width_m": 12},
+  {"id": "customs_rock", "line": [[-2085, 3295], [-2098, 3308]], "height_m": 27, "half_width_m": 16},
+  {"id": "penny_brow", "line": [[-1813, 3078], [-1802, 3089], [-1778, 3088]], "height_m": 6, "half_width_m": 12},
+  {"id": "copper_saddle", "line": [[-1760, 3048], [-1720, 3096]], "height_m": 16, "half_width_m": 22},
+  {"id": "calcite_comb", "line": [[-1848, 3062], [-1858, 3070]], "height_m": 23, "half_width_m": 20},
+  {"id": "fumarole", "line": [[-1592, 3018], [-1570, 3035]], "height_m": 40, "half_width_m": 33},
+  {"id": "broken_crucible", "line": [[-1450, 3005], [-1440, 3010]], "height_m": 33, "half_width_m": 22},
+  {"id": "crucible_tooth", "line": [[-1280, 3024], [-1265, 3010]], "height_m": 41, "half_width_m": 19},
+  {"id": "slag_buttress", "line": [[-986, 3170], [-970, 3198]], "height_m": 24, "half_width_m": 15},
+  {"id": "slag_foot", "line": [[-952, 3255], [-943, 3275]], "height_m": 18, "half_width_m": 16},
+  {
+   "id": "dynamo_back",
+   "line": [[-1370, 3005], [-1370, 2877]],
+   "height_m": 24, "half_width_m": 86
+  },
+  {
+   "id": "dynamo_cap",
+   "line": [[-1424, 2897], [-1370, 2883], [-1320, 2893]],
+   "height_m": 51, "half_width_m": 68
+  },
+  {
+   "id": "dynamo_lintel",
+   "line": [[-1430, 2950], [-1320, 2950]],
+   "height_m": 8, "half_width_m": 58
   },
   {
    "id": "brass_crown",
@@ -2195,7 +2226,11 @@
    "width_m": 3,
    "surface": "gravel",
    "line": [[-1250, 3500], [-1110, 3515], [-1035, 3600], [-988, 3700]]
-  }
+  },
+  {"id": "runners_cut", "name": "Runner's Cut", "class": "track", "width_m": 3, "surface": "gravel", "line": [[-1825, 3510], [-1920, 3460], [-2000, 3450], [-2070, 3380], [-2130, 3398], [-2187, 3380]]},
+  {"id": "brine_run", "name": "Brine Run", "class": "track", "width_m": 3, "surface": "gravel", "line": [[-2070, 3380], [-2010, 3330], [-1990, 3265], [-1940, 3235], [-1900, 3172], [-1830, 3118], [-1800, 3118], [-1760, 3118], [-1670, 3160], [-1560, 3090], [-1460, 3100], [-1410, 3078], [-1370, 3078], [-1360, 3078]]},
+  {"id": "shift_path", "name": "Shift Path", "class": "road", "width_m": 3, "surface": "gravel", "line": [[-1360, 3078], [-1360, 3050], [-1370, 3025], [-1370, 3010]]},
+  {"id": "slag_road", "name": "Slag Road", "class": "track", "width_m": 3, "surface": "gravel", "line": [[-1360, 3078], [-1280, 3100], [-1200, 3175], [-1100, 3166], [-1000, 3210], [-1020, 3280], [-1120, 3340], [-1150, 3440], [-1110, 3515]]}
  ],
  "maps": [
   {
@@ -2708,6 +2743,10 @@
    "footprint_m": 21,
    "ground": "keep"
   },
+  {"id": "contraband_cove", "name": "Contraband Cove", "kind": "landmark", "region": "cinderwick_the_brass_quays", "at": [-2193, 3380], "footprint_m": 13, "ground": "pad"},
+  {"id": "penny_springs", "name": "Penny Springs", "kind": "landmark", "region": "cinderwick_the_brass_quays", "at": [-1800, 3110], "footprint_m": 16, "ground": "pad"},
+  {"id": "last_shift", "name": "Last Shift Works", "kind": "landmark", "region": "cinderwick_the_brass_quays", "at": [-1370, 3070], "footprint_m": 20, "ground": "pad"},
+  {"id": "slag_tooth_roost", "name": "Slag Tooth", "kind": "landmark", "region": "cinderwick_the_brass_quays", "at": [-1000, 3210], "footprint_m": 13, "ground": "keep"},
   {
    "id": "cinderwick_way_spire",
    "name": "Cinderwick Way-Spire",

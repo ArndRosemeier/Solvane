@@ -13,6 +13,38 @@ or companion role. Players can count on finding them. Use working machinery,
 weather, surf and lighting to give a port movement. No simulated population,
 background economy or NPC daily schedules are needed.
 
+### Playing beyond the Brass Quays
+
+Ask Rissa Brass at the Cinderwick market about the **ledger**. Boro Rivet
+by the smithy has work **inland**. Both leads remain available to returning
+characters. Their jobs take in Boiler Sink and the Lost Assay, the smugglers
+at Contraband Cove, the pipes at Penny Springs and the night shift at Last
+Shift Works. Follow the road east to Slag Tooth for a separate hunt.
+
+Shift Path leads beneath the aqueduct to the Drowned Dynamo (levels 10–15).
+Follow the gallery to the trip lever. A solo player can operate it, and
+its state is shared by the party. The vent and submerged paybox are optional.
+Take the story of Old Overtime back to the market. Filing for back pay
+and putting the crew's names in the galley are mutually exclusive endings.
+
+### Building another such route
+
+- Put the destination and road in the map. Give intersecting roads an
+  identical vertex so the grade is shared. Check the actual ground at
+  one-metre intervals, including the last stretch over the dungeon cut.
+- Place groups around a landmark with `at_places[].offset_m` (east, south).
+  The offset is measured from the pin. Leave the pin, approach and main
+  sightline free. Keep a single opponent within reach by day and night
+  for each required hunt. The planner reserves authored groups before
+  it fills the starter rings.
+- Prepare the scenery in `Art::outpost` so distant groups of solids have
+  separate navigation grids. Keep the whole site inside the town's streaming
+  radius. Place the player near each camera for the visual check because
+  the player's position controls terrain residency.
+- With approval, `python tools/fast_tests.py --isle` runs the focused
+  real-map checks. See the [camera references](../calibration/outer_isle/reference/)
+  and [visual quality guide](SCENE_QUALITY.md) for the comparison.
+
 ### Land
 
 Give the patch an explicit `continent`. Its lower-case spelling selects
@@ -118,7 +150,7 @@ this document. They do not reserve work or authorize a Veridia retrofit.
 4. **Emerald Reach.** Connect Sylvaris, Vael-Root, Khaz-Dûrn and Nyx-Vael.
    Trace a canopy walk, the Ironspine pass and the Under-Roots descent. Confirm
    NPC reach, maps and respawn select the right floor at every overlap.
-5. **Ashen Archipelago.** Block out Cinderwick, Solkara and the Verdant Rim.
+5. **Ashen Archipelago.** Use Cinderwick as the playable starting point. Block out Solkara and the Verdant Rim.
    Let monumental Concord aqueduct bridges carry a continuous public footpath
    between the main islands. A ruined spur can reward exploration. Verify the
    crossing without a spell, a fare or a working ship.
@@ -142,8 +174,8 @@ online. Each hook below should teach a useful action and allow a player to leave
    sounds and a familiar object to lead the way back through a different hall.
 10. **Nyx-Vael.** Follow bruised mushrooms below the city. Teach players to
     read a disturbed trail before asking them to find it under pressure.
-11. **Cinderwick.** Get a boiler crab out of the works. Leave room to lure it
-    away from the pipes or fight it in the yard.
+11. **Cinderwick.** The Good Aunt's crew and their missing pay lead from
+    the market to the Drowned Dynamo. See the playable route above.
 12. **Solkara.** Meet a defeated pilot. Walk the broken span together and
     recover a marker that reveals the safe way across.
 13. **Kraghold.** Relight the fjord lamps. Make each new light reveal the next

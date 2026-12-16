@@ -553,6 +553,18 @@ impl Warren {
         out.min(wall)
     }
 
+    /// Keep loose rock out of a generated entrance even if no gate is fitted.
+    /// The flat core of the apron follows the actual cut for both walk-in types.
+    pub fn entrance_lane(&self, x: f32, z: f32) -> bool {
+        if let Some(axis) = self.walk_in_axis() {
+            return self.apron(axis, x, z) >= 0.99;
+        }
+        self.covers(x, z)
+            && self.file.gates.iter().any(|g| {
+                (g.outside.at[0] - x).hypot(g.outside.at[2] - z) < 16.0
+            })
+    }
+
     /// How much of the site's trodden floor (the gorge's and the yard's) is
     /// at (x, z): 1 on it, easing to 0 a few metres up its walls. Keep trees
     /// and grass off it, lay trodden earth on it.
@@ -682,7 +694,12 @@ impl Warren {
             let ok = [height, height + 0.4]
                 .iter()
                 .all(|&h| self.open([base[0], floor_y + h, base[2]]) >= clear);
-            if ok {
+            // A recess can be open at hand height while the rock below it
+            // rises above the base. Pull the bracket forward to supported floor.
+            if ok && self.open(at(r, 1.4)) > 0.2
+                && self.dry_floor_below(at(r, 1.6), 3.5)
+                    .is_some_and(|y| (y - floor_y).abs() <= 0.45)
+            {
                 return Some(WallMount {
                     at: base,
                     gap: wall - r,

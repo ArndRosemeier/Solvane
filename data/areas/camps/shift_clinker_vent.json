@@ -1,0 +1,14 @@
+{
+  "id": "shift_clinker_vent",
+  "name": "Shift clinker",
+  "spread_m": 5,
+  "mobs": [
+    {
+      "creature": "shift_clinker",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}

@@ -2851,7 +2851,9 @@ fn height_on(r: &RoadLine, p: P2) -> f32 {
     best.1
 }
 
-/// Where roads meet or run together, a raise of one (for a bridge) is
+/// Roads grade independently. A shared vertex joins their elevations even
+/// on dry land: pin it to the higher grade, then propagate the ramps just
+/// like a bridge approach. Where roads meet or run together, a raise is
 /// carried into the other, ramped at its own grade: where a raised road
 /// touches another, that one rises to meet it. Only raises, so it settles.
 fn carry_raises(roads: &mut [RoadLine], graded: &[Vec<f32>], bounds: [f32; 4]) {
@@ -2866,7 +2868,7 @@ fn carry_raises(roads: &mut [RoadLine], graded: &[Vec<f32>], bounds: [f32; 4]) {
             let g = max_grade(&roads[i].class) * 0.98;
             for k in 0..roads[i].line.len() {
                 let p = roads[i].line[k];
-                // The highest road touching this point that a bridge raised.
+                // A shared node, or the raised approach of a neighbouring road.
                 let mut target = f32::MIN;
                 for &(j, s) in idx.at(p[0], p[1]) {
                     let j = j as usize;
@@ -2882,7 +2884,7 @@ fn carry_raises(roads: &mut [RoadLine], graded: &[Vec<f32>], bounds: [f32; 4]) {
                     let rj = &roads[j].profile;
                     let gj = &graded[j];
                     let lift = (rj[s] - gj[s]) + ((rj[s + 1] - gj[s + 1]) - (rj[s] - gj[s])) * t;
-                    if lift > 0.01 {
+                    if p == a || p == b || lift > 0.01 {
                         target = target.max(rj[s] + (rj[s + 1] - rj[s]) * t);
                     }
                 }
@@ -3211,6 +3213,34 @@ fn rapid_cut(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn road_junction_grades_are_continuous_even_without_a_bridge() {
+        let road = |line: Vec<P2>, y| RoadLine {
+            id: "track".into(),
+            class: "track".into(),
+            profile: vec![y; line.len()],
+            line,
+            width_m: 3.,
+            fords: vec![],
+            bridges: vec![],
+        };
+        let mut roads = [
+            road(vec![[-30., 0.], [0., 0.], [30., 0.]], 10.),
+            road(vec![[0., 0.], [0., 5.], [0., 30.]], 7.),
+            road(vec![[0., -30.], [0., -5.], [0., 0.]], 8.),
+        ];
+        let graded: Vec<_> = roads.iter().map(|r| r.profile.clone()).collect();
+        carry_raises(&mut roads, &graded, [-100., -100., 100., 100.]);
+        for r in &roads {
+            assert_eq!(height_on(r, [0., 0.]), 10.);
+            for (p, h) in r.line.windows(2).zip(r.profile.windows(2)) {
+                let run = (p[1][0] - p[0][0]).hypot(p[1][1] - p[0][1]);
+                assert!((h[1] - h[0]).abs() <= max_grade(&r.class) * run);
+            }
+        }
+        assert_eq!(roads[1].profile[2], 7.);
+    }
 
     #[test]
     fn ground_and_brush_share_patchy_rock_cover() {

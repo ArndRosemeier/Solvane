@@ -650,7 +650,9 @@ pub fn validate_geometry(
     for st in &plan.stairs {
         let riser = st.riser_m();
         let tread = st.tread_m();
-        if st.width_m < 2.8 || st.steps == 0 || riser <= 0.0 || riser > 0.20 || tread < 0.30 {
+        if st.width_m < 2.8 || st.steps == 0 || riser <= 0.0
+            || riser > super::delves::StairFlight::MAX_RISER_M || tread < 0.30
+        {
             out.push(fail(
                 sid,
                 seed,

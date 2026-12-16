@@ -744,7 +744,15 @@ mod tests {
             .expect("install routes");
         let (args, _) = call.split_once(';').expect("walk map statement");
         assert!(args.contains(",Some(map_towns.clone())"));
-        assert!(include_str!("towns.rs").contains("WalkMap::town(&solids"));
+        // The central town and remote outposts prepare separate grids. The
+        // intervening field must stay on the land map. See the coverage test
+        // in towns/landmarks.rs for the actual grid boundaries.
+        let towns = include_str!("towns.rs").split("#[cfg(test)]\nmod tests").next().unwrap();
+        assert!(towns.contains(".prepare_cover(solids, floor)"));
+        assert!(!towns.contains("WalkMap::town("));
+        let landmarks = include_str!("towns/landmarks.rs");
+        assert!(landmarks.contains("WalkMap::town(&solids,"));
+        assert!(landmarks.contains("WalkMap::town(&solids[start..],"));
     }
 
     /// Two Redjaw scouts pressed against a hedgerow (Arnd, 2026-12-15).

@@ -246,7 +246,7 @@ struct MapTown {
 // Mutate only via MapTowns::prepare. Both queries see exactly the same town.
 struct PreparedCover {
     sight: crate::space::TownCover,
-    walk: Arc<crate::nav::WalkMap>,
+    walk: Vec<Arc<crate::nav::WalkMap>>,
 }
 
 /// Every settlement of the map that Engine builds as a town, planned on
@@ -470,19 +470,15 @@ impl MapTowns {
             lights.doors.extend_from_slice(&h.doors);
         }
         self.towns[k].cover.get_or_init(|| {
-            let mut solids = town_solids_on(plan, look.interiors, &height);
-            if let Some(h) = &art {
-                solids.extend(h.cover());
-            }
-            let walk = crate::nav::WalkMap::town(&solids, |x, z| {
+            let solids = town_solids_on(plan, look.interiors, &height);
+            let floor = |x, z| {
                 self.concord
                     .and_then(|span| span.deck(x, z))
                     .unwrap_or_else(|| self.ground_under([x, self.land.height(x, z), z]))
-            });
-            PreparedCover {
-                sight: crate::space::TownCover::new(solids),
-                walk: Arc::new(walk),
-            }
+            };
+            art.as_ref()
+                .unwrap_or(&landmarks::Art::default())
+                .prepare_cover(solids, floor)
         });
         Ok((town, art, lights))
     }
@@ -490,8 +486,7 @@ impl MapTowns {
     /// Never start or wait for a town build in a mob's movement order.
     pub(crate) fn walk_at(&self, [x, z]: [f32; 2]) -> Option<&Arc<crate::nav::WalkMap>> {
         self.towns.iter().find_map(|t| {
-            let map = &t.cover.get()?.walk;
-            map.inside(x, z).then_some(map)
+            t.cover.get()?.walk.iter().find(|map| map.inside(x, z))
         })
     }
 

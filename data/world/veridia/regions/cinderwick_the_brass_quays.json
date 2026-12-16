@@ -1,5 +1,5 @@
 {
-  "note": "Cinderwick, Outer Isle. Crabs and scavengers around the market roads give way to cliff roosts, sunning drakes and drowned sailors after dark.",
+  "note": "From the contraband runners on the west coast up to the hot springs, the abandoned pump works and the drake nurseries. Lone stragglers away from their groups allow a solo approach.",
   "pockets": {
     "outcrop": 8,
     "tor": 4,
@@ -38,6 +38,284 @@
     {
       "recipe": "cliff_bandit_lurkers",
       "per_km2": 4.0
+    }
+  ],
+  "levels": {
+    "anchors": [
+      {
+        "at": [
+          -2170,
+          3380
+        ],
+        "level": 7,
+        "radius_m": 190
+      },
+      {
+        "at": [
+          -1800,
+          3110
+        ],
+        "level": 9,
+        "radius_m": 230
+      },
+      {
+        "at": [
+          -1570,
+          3090
+        ],
+        "level": 10,
+        "radius_m": 170
+      },
+      {
+        "at": [
+          -1370,
+          3070
+        ],
+        "level": 11,
+        "radius_m": 230
+      },
+      {
+        "at": [
+          -1160,
+          3170
+        ],
+        "level": 12,
+        "radius_m": 180
+      },
+      {
+        "at": [
+          -1000,
+          3210
+        ],
+        "level": 14,
+        "radius_m": 190
+      },
+      {
+        "at": [
+          -1044,
+          3155
+        ],
+        "level": 15,
+        "radius_m": 100
+      },
+      {
+        "at": [
+          -1995,
+          3220
+        ],
+        "level": 7,
+        "radius_m": 180
+      },
+      {
+        "at": [
+          -1658,
+          3178
+        ],
+        "level": 9,
+        "radius_m": 145
+      }
+    ]
+  },
+  "at_places": [
+    {
+      "place": "contraband_cove",
+      "recipe": "cliff_bandit_lurkers",
+      "offset_m": [
+        35,
+        -20
+      ]
+    },
+    {
+      "place": "penny_springs",
+      "recipe": "penny_steam_vent",
+      "offset_m": [
+        -42,
+        -10
+      ]
+    },
+    {
+      "place": "penny_springs",
+      "recipe": "penny_steam_vent",
+      "offset_m": [
+        22,
+        43
+      ]
+    },
+    {
+      "place": "penny_springs",
+      "recipe": "penny_steam_vent",
+      "offset_m": [
+        75,
+        -12
+      ]
+    },
+    {
+      "place": "last_shift",
+      "recipe": "shift_clinker_vent",
+      "offset_m": [
+        -63,
+        -3
+      ]
+    },
+    {
+      "place": "last_shift",
+      "recipe": "shift_pair",
+      "offset_m": [
+        -132,
+        43
+      ]
+    },
+    {
+      "place": "last_shift",
+      "recipe": "shift_clinker_vent",
+      "offset_m": [
+        48,
+        -5
+      ]
+    },
+    {
+      "place": "last_shift",
+      "recipe": "slag_crust_vent",
+      "offset_m": [
+        121,
+        7
+      ]
+    },
+    {
+      "place": "slag_tooth_roost",
+      "recipe": "slag_crust_vent",
+      "offset_m": [
+        -154,
+        -8
+      ]
+    },
+    {
+      "place": "slag_tooth_roost",
+      "recipe": "slag_wing_vent",
+      "offset_m": [
+        -91,
+        -13
+      ]
+    },
+    {
+      "place": "slag_tooth_roost",
+      "recipe": "slag_nest",
+      "offset_m": [
+        -63,
+        -46
+      ]
+    },
+    {
+      "place": "slag_tooth_roost",
+      "recipe": "slag_wing_vent",
+      "offset_m": [
+        -35,
+        3
+      ]
+    },
+    {
+      "place": "slag_tooth_roost",
+      "recipe": "slag_wing_vent",
+      "offset_m": [
+        -70,
+        59
+      ]
+    },
+    {
+      "place": "slag_tooth_roost",
+      "recipe": "slag_crust_vent",
+      "offset_m": [
+        28,
+        75
+      ]
+    },
+    {
+      "place": "contraband_cove",
+      "recipe": "cliff_bandit_lurkers",
+      "offset_m": [
+        62,
+        38
+      ]
+    },
+    {
+      "place": "contraband_cove",
+      "recipe": "drake_hatchlings",
+      "offset_m": [
+        145,
+        -50
+      ]
+    },
+    {
+      "place": "penny_springs",
+      "recipe": "cliff_bandit_lurkers",
+      "offset_m": [
+        -155,
+        95
+      ]
+    },
+    {
+      "place": "penny_springs",
+      "recipe": "penny_steam_vent",
+      "offset_m": [
+        -93,
+        22
+      ]
+    },
+    {
+      "place": "penny_springs",
+      "recipe": "penny_steam_vent",
+      "offset_m": [
+        154,
+        -12
+      ]
+    },
+    {
+      "place": "last_shift",
+      "recipe": "shift_clinker_vent",
+      "offset_m": [
+        -230,
+        15
+      ]
+    },
+    {
+      "place": "last_shift",
+      "recipe": "slag_crust_vent",
+      "offset_m": [
+        -161,
+        2
+      ]
+    },
+    {
+      "place": "last_shift",
+      "recipe": "shift_clinker_vent",
+      "offset_m": [
+        -67,
+        44
+      ]
+    },
+    {
+      "place": "last_shift",
+      "recipe": "shift_clinker_vent",
+      "offset_m": [
+        105,
+        77
+      ]
+    },
+    {
+      "place": "last_shift",
+      "recipe": "shift_pair",
+      "offset_m": [
+        157,
+        69
+      ]
+    },
+    {
+      "place": "slag_tooth_roost",
+      "recipe": "slag_wing_vent",
+      "offset_m": [
+        -121,
+        41
+      ]
     }
   ]
 }

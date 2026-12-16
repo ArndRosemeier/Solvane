@@ -1,0 +1,14 @@
+{
+  "id": "slag_wing_vent",
+  "name": "Slag-wing",
+  "spread_m": 5,
+  "mobs": [
+    {
+      "creature": "slag_wing",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}

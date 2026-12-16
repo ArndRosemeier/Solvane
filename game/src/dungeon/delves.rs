@@ -17,6 +17,7 @@ use solvane_rules::inventory::{Goods, Thing};
 use std::path::Path;
 use std::sync::Arc;
 
+mod dynamo;
 mod ship;
 
 /// Keep floor dressing out of constructed decks, including the tapered ends.
@@ -482,7 +483,7 @@ struct PreparedHazard {
 /// props, thermal fissure visuals, and host rules.
 pub struct DelveSetPlan {
     scenery: Vec<(PreparedMesh, Place)>,
-    ship_lamps: Vec<Lamp>,
+    scenery_lamps: Vec<Lamp>,
     solids: Vec<(Place, Vec3)>,
     fixtures: Vec<PreparedFixture>,
     hazards: Vec<PreparedHazard>,
@@ -509,7 +510,7 @@ impl DelveSetPlan {
         let cut = delve_masonry_cut();
 
         let mut scenery = Vec::new();
-        let mut ship_lamps = Vec::new();
+        let mut scenery_lamps = Vec::new();
         let mut solids = Vec::new();
         let mut fixtures = Vec::new();
         let mut hazards = Vec::new();
@@ -543,9 +544,11 @@ impl DelveSetPlan {
             let Some(plan) = w.delve() else {
                 continue;
             };
-            ship::prepare(plan, &mut scenery, &mut solids, &mut ship_lamps)?;
+            ship::prepare(plan, &mut scenery, &mut solids, &mut scenery_lamps)?;
+            dynamo::prepare(plan, &mut scenery, &mut scenery_lamps)?;
             let stone_tint = match plan.theme.as_str() {
                 "basalt_sump" => rgb(126, 118, 114),
+                "dynamo" => rgb(114, 132, 133),
                 "reliquary" => rgb(154, 162, 174),
                 _ => rgb(168, 178, 184),
             };
@@ -660,7 +663,7 @@ impl DelveSetPlan {
 
         Ok(Self {
             scenery,
-            ship_lamps,
+            scenery_lamps,
             solids,
             fixtures,
             hazards,
@@ -682,7 +685,7 @@ impl DelveSetPlan {
     }
 
     pub fn spawn(self, world: &mut World, host: &Host) -> EngineResult<DelveSet> {
-        for lamp in self.ship_lamps {
+        for lamp in self.scenery_lamps {
             world.add_lamp(lamp)?;
         }
         for (mesh, place) in self.scenery {
@@ -1849,6 +1852,49 @@ mod tests {
     #[test]
     fn ship_burial_dressing_resolves() {
         verify_delve_dressing_props("old_mariners_barrow_delve");
+    }
+
+    #[test]
+    fn dynamo_trip_works_across_storeys_and_leaves_the_paybox_optional() {
+        let w = single_delve("drowned_dynamo");
+        let plan = w.delve().unwrap();
+        let mut host = Host::new(
+            rules(),
+            WarrenSpace { warren: w.clone() },
+            "The Drowned Dynamo",
+            vec![],
+        );
+        DelveRules::from_warrens(std::slice::from_ref(&w)).install(&mut host).unwrap();
+        let switch = plan.fixture("drowned_dynamo/key_source_0").unwrap();
+        let gate = plan.fixture("drowned_dynamo/keyed_door_0").unwrap();
+        let (s, c) = gate.yaw_deg.to_radians().sin_cos();
+        let outside = [gate.at[0] - s * 1.4, gate.at[1], gate.at[2] - c * 1.4];
+        let ada = host.join("Ada", outside, gate.yaw_deg);
+        let bea = host.join("Bea", switch.at, switch.yaw_deg);
+        host.apply_intent(ada, Intent::Interact(gate.id.clone()));
+        assert!(!host.mechanism_open(&gate.id));
+        assert_eq!(host.mechanism_hint(bea), Some("Pull the trip lever"));
+        host.apply_intent(bea, Intent::Interact(switch.id.clone()));
+        assert!(host.mechanism_open(&switch.id));
+        assert!(!host.mechanism_open(&gate.id));
+        host.apply_intent(ada, Intent::Interact(gate.id.clone()));
+        assert!(host.mechanism_open(&gate.id));
+        assert!(!host.mechanism_open("drowned_dynamo/sump_chest_0"));
+    }
+
+    #[test]
+    fn dynamo_clock_clears_the_player_and_has_a_back_wall() {
+        verify_delve_dressing_props("drowned_dynamo");
+        let w = single_delve("drowned_dynamo");
+        let plan = w.delve().unwrap();
+        let pose = dynamo::anchor(plan).to_matrix();
+        assert!(dynamo::HEIGHT - dynamo::RADIUS > 2.7);
+        for i in 0..12 {
+            let (s, c) = (std::f32::consts::TAU * i as f32 / 12.).sin_cos();
+            let p = pose.transform_point3(Vec3::new(s, c, 0.) * dynamo::RADIUS);
+            assert!(w.open(p.to_array()) > 0.1);
+        }
+        assert!(w.open(pose.transform_point3(Vec3::Z * dynamo::SHAFT).to_array()) < 0.);
     }
 
     #[test]
