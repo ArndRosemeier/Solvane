@@ -1243,7 +1243,7 @@ mod tests {
             assert!(menu.contains(&window.icon().as_str()));
         }
         // The play loop cannot switch back to synchronous image reads.
-        let main = include_str!("main.rs");
+        let main = concat!(include_str!("main.rs"), include_str!("play_loop.rs"));
         assert!(main.contains(".index_icons("));
         assert!(main.contains(".poll_art("));
         assert!(!main.contains(".preload("));

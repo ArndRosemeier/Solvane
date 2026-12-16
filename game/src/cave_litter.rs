@@ -235,7 +235,7 @@ mod tests {
         }
         assert_eq!(world.entity_count(), 2);
         // Only the inspection/calibration path may build on the caller.
-        let play = include_str!("main.rs");
+        let play = concat!(include_str!("main.rs"), include_str!("play_loop.rs"));
         assert!(!play.contains("spawn_dungeon("));
         assert!(!play.contains("prepare_litter("));
         assert!(play.contains("caves.spawn_next("));

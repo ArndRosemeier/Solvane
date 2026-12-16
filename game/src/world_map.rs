@@ -1984,7 +1984,7 @@ mod tests {
             assert_eq!(icons.iter().filter(|s| s.as_str() == path).count(), 1);
         }
         assert!(icons.contains(&super::town_icon("market")));
-        let main = include_str!("main.rs");
+        let main = concat!(include_str!("main.rs"), include_str!("play_loop.rs"));
         let entry = main.split_once("map_ui.poll_art(frame)").unwrap().1;
         let covered = entry.split_once("world.hide_loading(").unwrap().0;
         assert!(covered.contains("map_ui.warm_minimap("));

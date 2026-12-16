@@ -738,7 +738,7 @@ mod tests {
         assert!(!host.contains("map.path("));
         // The real host must receive town routes. The terrain grid can be
         // constructed inline or in a local binding.
-        let main: String = include_str!("main.rs").split_whitespace().collect();
+        let main: String = concat!(include_str!("main.rs"), include_str!("play_loop.rs")).split_whitespace().collect();
         let (_, call) = main
             .split_once("host.set_walk_map(")
             .expect("install routes");
