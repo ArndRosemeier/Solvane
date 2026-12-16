@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.495 (2026-12-16)
+
+- **Harvest of the Ley reworked** (Arnd): a long 5 second cast that restores a third of the wizard's maximum mana, with a 2 minute cooldown. It still spends 3 Ley Charges. Casting it in a fight is a risk, and the cooldown stops wizards from going all out every pull. Player abilities may now carry a cooldown of 60 s or more (short ones are still refused: reserves pace the rotation).
+
 ## 0.494 (2026-12-16)
 
 - Cinderwick’s caldera now breaks into dark basalt ribs, weathered ash gullies and uneven summits. The Ashen Marches share one granite scale across outcrops and cliffs to keep the terrain palette at 64 layers.
