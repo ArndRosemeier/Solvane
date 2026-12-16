@@ -796,16 +796,7 @@ pub fn prepare_with_props(
             let seed = pl.seed.wrapping_mul(31).wrapping_add(k as u64);
             let err = |e: EngineError| format!("wonders: {} part {k}: {e}", pl.id);
             match part {
-                Part::Jellies {
-                    core,
-                    skin,
-                    count,
-                    lamps,
-                    size_m,
-                    reach,
-                    height_m,
-                    at,
-                } => {
+                Part::Jellies { core, skin, count, lamps, size_m, reach, height_m, at } => {
                     let p = room.map(*at);
                     let home = Vec3::new(p.x, room.floor(w, p) + height_m, p.z);
                     let look = LivingLook {
@@ -820,662 +811,57 @@ pub fn prepare_with_props(
                         .seed(seed);
                     out.swarms.push(s.prepare().map_err(err)?);
                 }
-                Part::Wisps {
-                    color,
-                    count,
-                    lamps,
-                    size_m,
-                    reach,
-                    height_m,
-                    at,
-                    lead_to,
-                } => {
-                    let p = room.map(*at);
-                    // Over water: the water's level is the floor.
-                    let base = w.water_level(p.x, p.z).unwrap_or_else(|| room.floor(w, p));
-                    let home = Vec3::new(p.x, base + height_m, p.z);
-                    let lead = lead_to.map(|l| {
-                        let q = room.map(l);
-                        let b = w.water_level(q.x, q.z).unwrap_or_else(|| room.floor(w, q));
-                        Vec3::new(q.x, b + 1.0, q.z)
-                    });
-                    let look = LivingLook {
-                        size_m: *size_m,
-                        ..LivingLook::wisp(col(*color))
-                    };
-                    let s = Swarm::new(Drifter::Wisp, home)
-                        .look(look)
-                        .reach(Vec3::from_array(*reach) * room.half)
-                        .count(*count)
-                        .lamps(*lamps)
-                        .seed(seed)
-                        .lead_to(lead);
-                    out.swarms.push(s.prepare().map_err(err)?);
+                Part::Wisps { color, count, lamps, size_m, reach, height_m, at, lead_to } => {
+                    wisps(&room, at, w, height_m, lead_to, size_m, color, reach, count, lamps, seed, &mut out, &err)?;
                 }
-                Part::GlowWorms {
-                    color,
-                    spacing_m,
-                    area,
-                    glow,
-                } => {
-                    let mut points = vec![];
-                    let n = [
-                        (room.half.x * area[0] / spacing_m).ceil() as i32,
-                        (room.half.z * area[1] / spacing_m).ceil() as i32,
-                    ];
-                    for i in -n[0]..=n[0] {
-                        for j in -n[1]..=n[1] {
-                            let fx = (i as f32 + r() - 0.5) / n[0].max(1) as f32 * area[0];
-                            let fz = (j as f32 + r() - 0.5) / n[1].max(1) as f32 * area[1];
-                            if (fx * 5.0 + seed as f32).sin() * (fz * 4.0).cos() < -0.35 {
-                                continue;
-                            }
-                            let p = room.map([fx, fz]);
-                            let Some(f) = w.floor_below([p.x, room.mid.y + 2.0, p.z], 6.0) else {
-                                continue;
-                            };
-                            if let Some(top) =
-                                wall_along(w, Vec3::new(p.x, f + 1.0, p.z), Vec3::Y, 30.0)
-                            {
-                                if let Some((q, n)) = rock_near(w, top) {
-                                    if n.y < -0.4 {
-                                        points.push(q);
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    if points.is_empty() {
-                        return Err(format!(
-                            "wonders: {}: no roof found for the glow-worms",
-                            pl.id
-                        ));
-                    }
-                    let c = GlowCeiling {
-                        color: col(*color),
-                        glow: *glow,
-                        seed,
-                        ..GlowCeiling::new(points)
-                    };
-                    out.ceilings.push(c.prepare().map_err(err)?);
+                Part::GlowWorms { color, spacing_m, area, glow } => {
+                    glow_worms(&room, area, spacing_m, seed, w, pl, color, glow, &mut out, &err, &mut r)?;
                 }
-                Part::Veins {
-                    colors,
-                    count,
-                    length_m,
-                    width_m,
-                    glow,
-                    height_m,
-                } => {
-                    let look = VeinLook {
-                        colors: [col(colors[0]), col(colors[1])],
-                        width_m: *width_m,
-                        length_m: *length_m,
-                        glow: *glow,
-                        ..VeinLook::default()
-                    };
-                    let mut grown = 0;
-                    for v in 0..*count * 3 {
-                        if grown == *count {
-                            break;
-                        }
-                        let a = (v as f32 / *count as f32 + r() * 0.3) * TAU;
-                        let from = Vec3::new(mid.x, floor + height_m, mid.z);
-                        let dir = Vec3::new(a.cos(), 0.0, a.sin());
-                        let Some(hit) = wall_along(w, from, dir, 30.0) else {
-                            continue;
-                        };
-                        let surface = |p: Vec3| rock_near(w, p);
-                        let up = Vec3::new(r() - 0.5, 1.0, r() - 0.5);
-                        if let Ok(m) = grow_veins(hit, up, &look, seed + v as u64, &surface) {
-                            out.meshes.push((
-                                m,
-                                vec![Place::new(0.0, 0.0, 0.0)],
-                                MeshLook::Vein(look),
-                            ));
-                            grown += 1;
-                        }
-                    }
-                    if grown == 0 {
-                        return Err(format!("wonders: {}: no wall for the veins", pl.id));
-                    }
+                Part::Veins { colors, count, length_m, width_m, glow, height_m } => {
+                    veins(colors, width_m, length_m, glow, count, mid, floor, height_m, w, seed, &mut out, pl, &mut r)?;
                 }
-                Part::Geodes {
-                    crystal,
-                    count,
-                    size_m,
-                    spread,
-                    glow,
-                } => {
-                    let look = CrystalLook {
-                        crystal: col4(*crystal),
-                        size_m: *size_m,
-                        glow: *glow,
-                        ..CrystalLook::default()
-                    };
-                    let g = geode(&look, seed).map_err(err)?;
-                    let places = floor_spots(w, &room, *count, *spread, &mut r)
-                        .into_iter()
-                        .map(|(p, s)| {
-                            Place::new(p.x, p.y + 0.18 * s * size_m, p.z)
-                                .with_pitch_deg(15.0 + 25.0 * r())
-                                .with_yaw_deg(360.0 * r())
-                                .with_scale(s)
-                        })
-                        .collect::<Vec<_>>();
-                    if let Some(p) = places.first() {
-                        out.lamps.push(
-                            Lamp::point(p.position + Vec3::Y * 0.6, look.crystal, 0.5, 3.5)
-                                .shadows(false),
-                        );
-                    }
-                    out.meshes.push((g.rind, places.clone(), MeshLook::Plain));
-                    out.meshes.push((g.crystals, places, MeshLook::Plain));
+                Part::Geodes { crystal, count, size_m, spread, glow } => {
+                    geodes(crystal, size_m, glow, seed, &err, w, &room, count, spread, &mut r, &mut out)?;
                 }
-                Part::Crystals {
-                    crystal,
-                    count,
-                    points,
-                    size_m,
-                    spread,
-                    glow,
-                } => {
-                    let look = CrystalLook {
-                        crystal: col4(*crystal),
-                        size_m: *size_m,
-                        glow: *glow,
-                        ..CrystalLook::default()
-                    };
-                    let m = crystal_cluster(&look, *points, seed).map_err(err)?;
-                    let places = floor_spots(w, &room, *count, *spread, &mut r)
-                        .into_iter()
-                        .map(|(p, s)| {
-                            out.lamps.push(
-                                Lamp::point(p + Vec3::Y * size_m, look.crystal, 0.6, 4.5)
-                                    .shadows(false),
-                            );
-                            Place::new(p.x, p.y, p.z)
-                                .with_yaw_deg(360.0 * r())
-                                .with_scale(s)
-                        })
-                        .collect();
-                    out.meshes.push((m, places, MeshLook::Plain));
+                Part::Crystals { crystal, count, points, size_m, spread, glow } => {
+                    crystals(crystal, size_m, glow, points, seed, &err, w, &room, count, spread, &mut r, &mut out)?;
                 }
                 Part::Motes {
-                    color,
-                    rate,
-                    spread,
-                    height_m,
-                    velocity,
-                    size_m,
-                    streak,
-                    lifetime_s,
-                    glow,
+                    color, rate, spread, height_m, velocity, size_m, streak, lifetime_s, glow,
                 } => {
-                    let at = Vec3::new(mid.x, floor + height_m, mid.z);
-                    let sil = if *streak {
-                        ParticleSilhouette::SparkStreak
-                    } else {
-                        ParticleSilhouette::SoftOrb
-                    };
-                    let jitter = if *streak { 0.14 } else { 0.05 };
-                    let e = ParticleEmitter::new(at)
-                        .with_seed(seed as u32)
-                        .with_rate(*rate)
-                        .with_lifetime(*lifetime_s)
-                        .with_shape(ParticleShape::Sphere)
-                        .with_spread(Vec3::from_array(*spread) * room.half)
-                        .with_velocity(Vec3::from_array(*velocity))
-                        .with_velocity_jitter(Vec3::splat(jitter))
-                        .with_drag(if *streak { 0.15 } else { 0.5 })
-                        .with_size(*size_m)
-                        .with_size_variation(0.5)
-                        .with_size_over_life(SizeOverLife::FadeInOut)
-                        .with_silhouette(sil)
-                        .with_blend(ParticleBlend::Additive)
-                        .with_color(col(*color))
-                        .with_secondary_color(rgb(255, 255, 255))
-                        .with_emissive_intensity(*glow)
-                        .validate()
-                        .map_err(err)?;
-                    out.motes.push((at, e));
+                    motes(mid, floor, height_m, streak, seed, rate, lifetime_s, spread, &room, velocity, size_m, color, glow, &err, &mut out)?;
                 }
                 Part::DaylightShaft {
-                    color,
-                    angle_deg,
-                    tilt_deg,
-                    intensity,
-                    crack_radius_m,
-                    haze_density,
-                    at,
+                    color, angle_deg, tilt_deg, intensity, crack_radius_m, haze_density, at,
                 } => {
-                    let p = room.map(*at);
-                    let f = room.floor(w, p);
-                    let ceil_y = wall_along(w, Vec3::new(p.x, f + 1.0, p.z), Vec3::Y, 30.0)
-                        .and_then(|hit| rock_near(w, hit))
-                        .map(|(q, _)| q.y)
-                        .unwrap_or(f + room.half.y * 0.9);
-                    let height = (ceil_y - f).max(3.5);
-                    let tilt = tilt_deg.to_radians();
-                    let az = (room.yaw_deg + 25.0).to_radians();
-                    let dir = Vec3::new(
-                        tilt.sin() * az.sin(),
-                        -tilt.cos(),
-                        tilt.sin() * az.cos(),
-                    )
-                    .normalize();
-                    let top = Vec3::new(p.x, ceil_y - 0.12, p.z);
-                    let crack = sky_crack_mesh(*crack_radius_m, col(*color), seed).map_err(err)?;
-                    let crack_place = Place::new(top.x, top.y, top.z)
-                        .with_yaw_deg(room.yaw_deg + 25.0)
-                        .with_pitch_deg(*tilt_deg * 0.4);
-                    out.meshes
-                        .push((crack, vec![crack_place], MeshLook::NoShadow));
-                    let spot_pos = top + dir * 0.35;
-                    let spot = Lamp::spot(
-                        spot_pos,
-                        dir,
-                        *angle_deg,
-                        col(*color),
-                        *intensity,
-                        (height + 8.0).max(14.0),
-                    )
-                    .shadows(true);
-                    spot.validate().map_err(err)?;
-                    out.lamps.push(spot);
-                    // Gentle bounce light where the sunbeam strikes the pool/floor.
-                    let hit_floor = Vec3::new(
-                        top.x + dir.x * (height / (-dir.y).max(0.3)),
-                        f + 0.55,
-                        top.z + dir.z * (height / (-dir.y).max(0.3)),
-                    );
-                    out.lamps.push(
-                        Lamp::point(hit_floor, col(*color), intensity * 0.24, 9.0).shadows(false),
-                    );
-                    let haze_mid = top.lerp(hit_floor, 0.5);
-                    let haze_size = Vec3::new(
-                        (*crack_radius_m * 3.4).max(3.5),
-                        height,
-                        (*crack_radius_m * 3.4).max(3.5),
-                    );
-                    let haze = LocalFog::haze(haze_mid, haze_size)
-                        .yaw(room.yaw_deg)
-                        .color(col(*color))
-                        .density(*haze_density)
-                        .forward(0.75)
-                        .seed(seed as u32);
-                    haze.validate().map_err(err)?;
-                    out.fogs.push(haze);
+                    daylight_shaft(&room, at, w, tilt_deg, crack_radius_m, color, seed, &err, &mut out, angle_deg, intensity, haze_density)?;
                 }
                 Part::ShallowPool {
-                    color,
-                    roughness,
-                    bay_offset,
-                    radius_frac,
-                    depth_m,
-                    phantom_stars,
+                    color, roughness, bay_offset, radius_frac, depth_m, phantom_stars,
                 } => {
-                    let c = room.map(*bay_offset);
-                    let center_floor = room.floor(w, c);
-                    let radius = (room.half.x.min(room.half.z) * *radius_frac).max(2.0);
-                    let sheet = shallow_pool_mesh(
-                        w,
-                        c,
-                        center_floor,
-                        radius,
-                        *depth_m,
-                        col(*color),
-                        *roughness,
-                        *phantom_stars,
-                    )
-                    .map_err(err)?;
-                    let look = if *phantom_stars {
-                        MeshLook::PhantomStars
-                    } else {
-                        MeshLook::NoShadow
-                    };
-                    out.meshes
-                        .push((sheet, vec![Place::new(c.x, center_floor + *depth_m, c.z)], look));
+                    shallow_pool(&room, bay_offset, w, radius_frac, depth_m, color, roughness, phantom_stars, &err, &mut out)?;
                 }
-                Part::Mist {
-                    color,
-                    density,
-                    height_m,
-                    falloff_m,
-                    haze,
-                    glow,
-                    spread,
-                } => {
-                    let size = Vec3::new(
-                        (room.half.x * 2.0 * *spread).max(3.0),
-                        height_m.max(0.5),
-                        (room.half.z * 2.0 * *spread).max(3.0),
-                    );
-                    let center = Vec3::new(mid.x, floor + size.y * 0.5 - 0.15, mid.z);
-                    let mut fog = if *haze {
-                        LocalFog::haze(center, size)
-                    } else {
-                        LocalFog::ground_mist(center, size)
-                    }
-                    .yaw(room.yaw_deg)
-                    .color(col(*color))
-                    .density(*density)
-                    .falloff(*falloff_m)
-                    .seed(seed as u32);
-                    if let Some(g) = glow {
-                        fog = fog.glow(col(*g));
-                    }
-                    fog.validate().map_err(err)?;
-                    out.fogs.push(fog);
+                Part::Mist { color, density, height_m, falloff_m, haze, glow, spread } => {
+                    mist(&room, spread, height_m, mid, floor, haze, color, density, falloff_m, seed, glow, &err, &mut out)?;
                 }
                 Part::WallProps {
-                    prop,
-                    count,
-                    scale,
-                    height_m,
-                    tint,
-                    lamp_color,
-                    lamp_intensity,
-                    lamp_range_m,
+                    prop, count, scale, height_m, tint, lamp_color, lamp_intensity, lamp_range_m,
                     lamps,
                 } => {
-                    let mut places: Vec<Place> = Vec::new();
-                    let mut normals: Vec<Vec3> = Vec::new();
-                    let attempts = (*count * 6).max(24);
-                    for i in 0..attempts {
-                        if places.len() as u32 >= *count {
-                            break;
-                        }
-                        let a = (i as f32 / attempts as f32 + r() * 0.04) * TAU;
-                        let h = height_m[0] + (height_m[1] - height_m[0]) * r();
-                        let from = Vec3::new(mid.x, floor + h, mid.z);
-                        let dir = Vec3::new(a.cos(), 0.0, a.sin());
-                        let Some(hit) = wall_along(w, from, dir, room.half.x.max(room.half.z) + 3.0)
-                        else {
-                            continue;
-                        };
-                        let Some((pos, n)) = rock_near(w, hit) else {
-                            continue;
-                        };
-                        if n.y.abs() > 0.55 {
-                            continue;
-                        }
-                        let horiz = Vec3::new(pos.x - mid.x, 0.0, pos.z - mid.z).length();
-                        if horiz < 3.25
-                            || crate::dungeon::in_route(w, [pos.x, floor, pos.z])
-                            || places.iter().any(|p| p.position.distance(pos) < 1.8)
-                        {
-                            continue;
-                        }
-                        let sc = scale[0] + (scale[1] - scale[0]) * r();
-                        let yaw = n.x.atan2(n.z).to_degrees();
-                        let mut pl_pose = Place::new(pos.x, pos.y, pos.z)
-                            .with_yaw_deg(yaw)
-                            .with_scale(sc);
-                        if let Some(t) = tint {
-                            pl_pose = pl_pose.with_tint(col(*t));
-                        }
-                        places.push(pl_pose);
-                        normals.push(n);
-                    }
-                    if places.is_empty() {
-                        return Err(format!("wonders: {}: no wall for props {prop:?}", pl.id));
-                    }
-                    if let Some(lc) = lamp_color {
-                        let n_lamps = (*lamps as usize).min(places.len());
-                        let step = (places.len() / n_lamps.max(1)).max(1);
-                        for (idx, (p, n)) in places.iter().zip(&normals).step_by(step).enumerate() {
-                            if idx >= n_lamps {
-                                break;
-                            }
-                            let lamp = Lamp::point(
-                                p.position + *n * 0.45,
-                                col(*lc),
-                                *lamp_intensity,
-                                *lamp_range_m,
-                            )
-                            .shadows(false);
-                            lamp.validate().map_err(err)?;
-                            out.lamps.push(lamp);
-                        }
-                    }
-                    out.prop_anchors.push((prop.clone(), places.clone()));
-                    if let Some(parts) = load_prop(prop)? {
-                        out.props.push((parts, places));
-                    }
+                    wall_props(count, height_m, mid, floor, w, &room, scale, tint, pl, prop, lamp_color, lamps, lamp_intensity, lamp_range_m, &err, &mut out, &mut r, &mut load_prop)?;
                 }
                 Part::RootVault {
-                    arches,
-                    bark,
-                    ivy_color,
-                    thickness_m,
-                    base_prop,
-                    lamp_color,
-                    lamps,
+                    arches, bark, ivy_color, thickness_m, base_prop, lamp_color, lamps,
                 } => {
-                    let target = (*arches).clamp(6, 8);
-                    let mut bases: Vec<(Vec3, Vec3, f32)> = Vec::new(); // (foot, inward_dir, ceil_y)
-                    let candidates = target * 3;
-                    for i in 0..candidates {
-                        if bases.len() as u32 >= target {
-                            break;
-                        }
-                        let a = (i as f32 / candidates as f32 + r() * 0.03) * TAU;
-                        let rad_frac = 0.72 + 0.13 * r();
-                        let p = room.map([a.cos() * rad_frac, a.sin() * rad_frac]);
-                        let Some(fy) = w.floor_below([p.x, room.mid.y + 2.0, p.z], 6.0) else {
-                            continue;
-                        };
-                        let foot = Vec3::new(p.x, fy, p.z);
-                        let horiz = Vec3::new(foot.x - mid.x, 0.0, foot.z - mid.z).length();
-                        if horiz < 3.25
-                            || crate::dungeon::in_route(w, [foot.x, fy, foot.z])
-                            || bases.iter().any(|(b, _, _)| b.distance(foot) < 2.4)
-                        {
-                            continue;
-                        }
-                        let ceil_y = wall_along(w, foot + Vec3::Y * 1.0, Vec3::Y, 24.0)
-                            .and_then(|h| rock_near(w, h))
-                            .map(|(q, _)| q.y)
-                            .unwrap_or(fy + room.half.y * 0.92);
-                        let inward = Vec3::new(mid.x - foot.x, 0.0, mid.z - foot.z).normalize_or(Vec3::Z);
-                        bases.push((foot, inward, ceil_y));
-                    }
-                    if bases.is_empty() {
-                        return Err(format!("wonders: {}: no perimeter for root vault", pl.id));
-                    }
-                    let apex_y = wall_along(w, Vec3::new(mid.x, floor + 1.0, mid.z), Vec3::Y, 24.0)
-                        .and_then(|h| rock_near(w, h))
-                        .map(|(q, _)| q.y - 0.35)
-                        .unwrap_or(floor + room.half.y * 0.92)
-                        .max(floor + 5.1);
-                    let apex = Vec3::new(mid.x, apex_y, mid.z);
-
-                    let mut ivy = IvyGrowth::new(
-                        Ivy {
-                            color: col(*ivy_color),
-                            hang: 1.35,
-                            strands_per_m: 2.2,
-                            sprig: 0.34,
-                            ..Ivy::default()
-                        },
-                        seed as u32,
-                    );
-                    let mut plate_places: Vec<Place> = Vec::new();
-                    let mut arch_mesh = Mesh::new();
-
-                    for (idx, &(foot, inward, ceil_y)) in bases.iter().enumerate() {
-                        let arch_start_y = (ceil_y - 0.55).max(floor + 4.65);
-                        let rise = (arch_start_y - foot.y).max(4.5);
-                        let outward_angle = (-inward.z).atan2(-inward.x);
-                        let root_spec = RootSpec {
-                            angle: outward_angle,
-                            reach: 0.65,
-                            hug: 0.2,
-                            rise,
-                            wrap: if idx % 2 == 0 { 0.45 } else { -0.45 },
-                            thickness: *thickness_m,
-                            color: col(*bark),
-                            seed: seed as u32 + idx as u32 * 17,
-                        };
-                        let pillar = root_mesh(&root_spec).map_err(err)?;
-                        out.meshes.push((
-                            pillar,
-                            vec![Place::new(foot.x, foot.y, foot.z)],
-                            MeshLook::Plain,
-                        ));
-
-                        // Overhead ribbed arch staying strictly above floor + 4.55 m.
-                        let start = Vec3::new(foot.x, arch_start_y, foot.z);
-                        let rib_pts = arch_curve(start, apex, floor + 4.6, 8);
-                        add_root_rib(
-                            &mut arch_mesh,
-                            &rib_pts,
-                            *thickness_m * 0.72,
-                            *thickness_m * 0.32,
-                            col(*bark),
-                        )
-                        .map_err(err)?;
-                        ivy.hang(&rib_pts[1..], inward);
-
-                        if idx % 2 == 0 {
-                            let yaw = inward.x.atan2(inward.z).to_degrees();
-                            plate_places.push(
-                                Place::new(foot.x, foot.y - 0.08, foot.z)
-                                    .with_yaw_deg(yaw)
-                                    .with_scale(0.85 + 0.2 * r()),
-                            );
-                        }
-                    }
-                    arch_mesh.set_surface_material(SurfaceMaterial {
-                        roughness: 0.9,
-                        ..SurfaceMaterial::DEFAULT
-                    });
-                    out.meshes.push((
-                        arch_mesh,
-                        vec![Place::new(0.0, 0.0, 0.0)],
-                        MeshLook::Plain,
-                    ));
-                    if let Ok(ivy_model) = ivy.build() {
-                        out.meshes.push((
-                            ivy_model.near,
-                            vec![Place::new(0.0, 0.0, 0.0)],
-                            MeshLook::NoShadow,
-                        ));
-                    }
-                    if let Some(rel) = base_prop {
-                        if !plate_places.is_empty() {
-                            out.prop_anchors.push((rel.clone(), plate_places.clone()));
-                            if let Some(parts) = load_prop(rel)? {
-                                out.props.push((parts, plate_places));
-                            }
-                        }
-                    }
-                    if let Some(lc) = lamp_color {
-                        let n_lamps = (*lamps).max(1);
-                        for li in 0..n_lamps {
-                            let a = (li as f32 / n_lamps as f32) * TAU + 0.4;
-                            let off = Vec3::new(a.cos() * 2.2, 0.0, a.sin() * 2.2);
-                            let lamp = Lamp::point(
-                                Vec3::new(mid.x + off.x, (apex_y - 0.6).max(floor + 4.2), mid.z + off.z),
-                                col(*lc),
-                                2.0,
-                                10.5,
-                            )
-                            .shadows(false);
-                            lamp.validate().map_err(err)?;
-                            out.lamps.push(lamp);
-                        }
-                    }
+                    root_vault(arches, &room, w, mid, pl, floor, ivy_color, seed, thickness_m, bark, &err, &mut out, base_prop, lamp_color, lamps, &mut r, &mut load_prop)?;
                 }
-                Part::WallMurals {
-                    color,
-                    count,
-                    size_m,
-                    height_m,
-                    emission,
-                    lamp_color,
-                } => {
-                    let target = (*count).clamp(3, 5);
-                    let mut placed: Vec<PreparedMural> = Vec::new();
-                    let attempts = target * 5;
-                    for i in 0..attempts {
-                        if placed.len() as u32 >= target {
-                            break;
-                        }
-                        let a = (i as f32 / attempts as f32 + r() * 0.05) * TAU;
-                        let from = Vec3::new(mid.x, floor + *height_m, mid.z);
-                        let dir = Vec3::new(a.cos(), 0.0, a.sin());
-                        let Some(hit) = wall_along(w, from, dir, room.half.x.max(room.half.z) + 3.0)
-                        else {
-                            continue;
-                        };
-                        let Some((pos, n)) = rock_near(w, hit) else {
-                            continue;
-                        };
-                        if n.y.abs() > 0.45
-                            || crate::dungeon::in_route(w, [pos.x, floor, pos.z])
-                            || placed.iter().any(|m| m.at.distance(pos) < *size_m * 0.9)
-                        {
-                            continue;
-                        }
-                        placed.push(PreparedMural {
-                            at: pos,
-                            normal: n,
-                            size_m: *size_m * (0.9 + 0.2 * r()),
-                            color: col(*color),
-                            emission: *emission,
-                            angle: (r() - 0.5) * 0.22,
-                        });
-                        if let Some(lc) = lamp_color {
-                            let lamp = Lamp::point(pos + n * 0.9, col(*lc), 1.65, 9.5).shadows(false);
-                            lamp.validate().map_err(err)?;
-                            out.lamps.push(lamp);
-                        }
-                    }
-                    if placed.is_empty() {
-                        return Err(format!("wonders: {}: no wall for murals", pl.id));
-                    }
-                    if out.mural_rgba.is_none() {
-                        out.mural_rgba = Some(concord_mural_rgba());
-                    }
-                    out.murals.extend(placed);
+                Part::WallMurals { color, count, size_m, height_m, emission, lamp_color } => {
+                    wall_murals(count, mid, floor, height_m, w, &room, size_m, color, emission, lamp_color, &err, &mut out, pl, &mut r)?;
                 }
-                Part::ThermalVent {
-                    color,
-                    radius_m,
-                    height_m,
-                    period_s,
-                    shimmer,
-                    heat,
-                    at,
-                } => {
-                    let p = room.map(*at);
-                    let f = room.floor(w, p);
-                    let center = Vec3::new(p.x, f + *height_m * 0.45, p.z);
-                    let ring = vent_fissure_mesh(*radius_m * 0.65, col(*color)).map_err(err)?;
-                    out.meshes.push((
-                        ring,
-                        vec![Place::new(p.x, f + 0.03, p.z).with_yaw_deg(room.yaw_deg)],
-                        MeshLook::NoShadow,
-                    ));
-                    out.vents.push(PreparedVent {
-                        center,
-                        radius_m: *radius_m,
-                        height_m: *height_m,
-                        period_s: period_s.max(1.0),
-                        shimmer: *shimmer,
-                        heat: *heat,
-                        color: col(*color),
-                        phase: r() * TAU,
-                        seed: seed as u32,
-                    });
+                Part::ThermalVent { color, radius_m, height_m, period_s, shimmer, heat, at } => {
+                    thermal_vent(&room, at, w, height_m, radius_m, color, &err, &mut out, period_s, shimmer, heat, seed, &mut r)?;
                 }
-                Part::Sound {
-                    emitter,
-                    at,
-                    height_m,
-                } => {
+                Part::Sound { emitter, at, height_m } => {
                     let p = room.map(*at);
                     let f = room.floor(w, p);
                     out.sounds
@@ -1485,6 +871,596 @@ pub fn prepare_with_props(
         }
     }
     Ok(out)
+}
+
+/// Wisps that drift through the chamber and carry their own light.
+fn wisps(room: &Room, at: &[f32; 2], w: &Arc<Warren>, height_m: &f32, lead_to: &Option<[f32; 2]>, size_m: &f32, color: &[u8; 3], reach: &[f32; 3], count: &u32, lamps: &u32, seed: u64, out: &mut PreparedWonders, err: &dyn Fn(EngineError) -> String) -> Result<(), String> {
+    let p = room.map(*at);
+    // Over water: the water's level is the floor.
+    let base = w.water_level(p.x, p.z).unwrap_or_else(|| room.floor(w, p));
+    let home = Vec3::new(p.x, base + height_m, p.z);
+    let lead = lead_to.map(|l| {
+        let q = room.map(l);
+        let b = w.water_level(q.x, q.z).unwrap_or_else(|| room.floor(w, q));
+        Vec3::new(q.x, b + 1.0, q.z)
+    });
+    let look = LivingLook {
+        size_m: *size_m,
+        ..LivingLook::wisp(col(*color))
+    };
+    let s = Swarm::new(Drifter::Wisp, home)
+        .look(look)
+        .reach(Vec3::from_array(*reach) * room.half)
+        .count(*count)
+        .lamps(*lamps)
+        .seed(seed)
+        .lead_to(lead);
+    out.swarms.push(s.prepare().map_err(err)?);
+    Ok(())
+}
+
+/// A ceiling of glow-worms with their hanging threads.
+fn glow_worms(room: &Room, area: &[f32; 2], spacing_m: &f32, seed: u64, w: &Arc<Warren>, pl: &WonderPlace, color: &[u8; 3], glow: &f32, out: &mut PreparedWonders, err: &dyn Fn(EngineError) -> String, r: &mut dyn FnMut() -> f32) -> Result<(), String> {
+    let mut points = vec![];
+    let n = [
+        (room.half.x * area[0] / spacing_m).ceil() as i32,
+        (room.half.z * area[1] / spacing_m).ceil() as i32,
+    ];
+    for i in -n[0]..=n[0] {
+        for j in -n[1]..=n[1] {
+            let fx = (i as f32 + r() - 0.5) / n[0].max(1) as f32 * area[0];
+            let fz = (j as f32 + r() - 0.5) / n[1].max(1) as f32 * area[1];
+            if (fx * 5.0 + seed as f32).sin() * (fz * 4.0).cos() < -0.35 {
+                continue;
+            }
+            let p = room.map([fx, fz]);
+            let Some(f) = w.floor_below([p.x, room.mid.y + 2.0, p.z], 6.0) else {
+                continue;
+            };
+            if let Some(top) =
+                wall_along(w, Vec3::new(p.x, f + 1.0, p.z), Vec3::Y, 30.0)
+            {
+                if let Some((q, n)) = rock_near(w, top) {
+                    if n.y < -0.4 {
+                        points.push(q);
+                    }
+                }
+            }
+        }
+    }
+    if points.is_empty() {
+        return Err(format!(
+            "wonders: {}: no roof found for the glow-worms",
+            pl.id
+        ));
+    }
+    let c = GlowCeiling {
+        color: col(*color),
+        glow: *glow,
+        seed,
+        ..GlowCeiling::new(points)
+    };
+    out.ceilings.push(c.prepare().map_err(err)?);
+    Ok(())
+}
+
+/// Glowing veins over a wall of the chamber.
+fn veins(colors: &[[u8; 3]; 2], width_m: &f32, length_m: &f32, glow: &f32, count: &u32, mid: Vec3, floor: f32, height_m: &f32, w: &Arc<Warren>, seed: u64, out: &mut PreparedWonders, pl: &WonderPlace, r: &mut dyn FnMut() -> f32) -> Result<(), String> {
+    let look = VeinLook {
+        colors: [col(colors[0]), col(colors[1])],
+        width_m: *width_m,
+        length_m: *length_m,
+        glow: *glow,
+        ..VeinLook::default()
+    };
+    let mut grown = 0;
+    for v in 0..*count * 3 {
+        if grown == *count {
+            break;
+        }
+        let a = (v as f32 / *count as f32 + r() * 0.3) * TAU;
+        let from = Vec3::new(mid.x, floor + height_m, mid.z);
+        let dir = Vec3::new(a.cos(), 0.0, a.sin());
+        let Some(hit) = wall_along(w, from, dir, 30.0) else {
+            continue;
+        };
+        let surface = |p: Vec3| rock_near(w, p);
+        let up = Vec3::new(r() - 0.5, 1.0, r() - 0.5);
+        if let Ok(m) = grow_veins(hit, up, &look, seed + v as u64, &surface) {
+            out.meshes.push((
+                m,
+                vec![Place::new(0.0, 0.0, 0.0)],
+                MeshLook::Vein(look),
+            ));
+            grown += 1;
+        }
+    }
+    if grown == 0 {
+        return Err(format!("wonders: {}: no wall for the veins", pl.id));
+    }
+    Ok(())
+}
+
+/// Broken geodes in the chamber's walls.
+fn geodes(crystal: &[u8; 4], size_m: &f32, glow: &f32, seed: u64, err: &dyn Fn(EngineError) -> String, w: &Arc<Warren>, room: &Room, count: &u32, spread: &f32, mut r: &mut dyn FnMut() -> f32, out: &mut PreparedWonders) -> Result<(), String> {
+    let look = CrystalLook {
+        crystal: col4(*crystal),
+        size_m: *size_m,
+        glow: *glow,
+        ..CrystalLook::default()
+    };
+    let g = geode(&look, seed).map_err(err)?;
+    let places = floor_spots(w, &room, *count, *spread, &mut r)
+        .into_iter()
+        .map(|(p, s)| {
+            Place::new(p.x, p.y + 0.18 * s * size_m, p.z)
+                .with_pitch_deg(15.0 + 25.0 * r())
+                .with_yaw_deg(360.0 * r())
+                .with_scale(s)
+        })
+        .collect::<Vec<_>>();
+    if let Some(p) = places.first() {
+        out.lamps.push(
+            Lamp::point(p.position + Vec3::Y * 0.6, look.crystal, 0.5, 3.5)
+                .shadows(false),
+        );
+    }
+    out.meshes.push((g.rind, places.clone(), MeshLook::Plain));
+    out.meshes.push((g.crystals, places, MeshLook::Plain));
+    Ok(())
+}
+
+/// Clusters of crystals on the chamber's floor and walls.
+fn crystals(crystal: &[u8; 4], size_m: &f32, glow: &f32, points: &u32, seed: u64, err: &dyn Fn(EngineError) -> String, w: &Arc<Warren>, room: &Room, count: &u32, spread: &f32, mut r: &mut dyn FnMut() -> f32, out: &mut PreparedWonders) -> Result<(), String> {
+    let look = CrystalLook {
+        crystal: col4(*crystal),
+        size_m: *size_m,
+        glow: *glow,
+        ..CrystalLook::default()
+    };
+    let m = crystal_cluster(&look, *points, seed).map_err(err)?;
+    let places = floor_spots(w, &room, *count, *spread, &mut r)
+        .into_iter()
+        .map(|(p, s)| {
+            out.lamps.push(
+                Lamp::point(p + Vec3::Y * size_m, look.crystal, 0.6, 4.5)
+                    .shadows(false),
+            );
+            Place::new(p.x, p.y, p.z)
+                .with_yaw_deg(360.0 * r())
+                .with_scale(s)
+        })
+        .collect();
+    out.meshes.push((m, places, MeshLook::Plain));
+    Ok(())
+}
+
+/// Drifting motes of light in the chamber.
+fn motes(mid: Vec3, floor: f32, height_m: &f32, streak: &bool, seed: u64, rate: &f32, lifetime_s: &f32, spread: &[f32; 3], room: &Room, velocity: &[f32; 3], size_m: &f32, color: &[u8; 3], glow: &f32, err: &dyn Fn(EngineError) -> String, out: &mut PreparedWonders) -> Result<(), String> {
+    let at = Vec3::new(mid.x, floor + height_m, mid.z);
+    let sil = if *streak {
+        ParticleSilhouette::SparkStreak
+    } else {
+        ParticleSilhouette::SoftOrb
+    };
+    let jitter = if *streak { 0.14 } else { 0.05 };
+    let e = ParticleEmitter::new(at)
+        .with_seed(seed as u32)
+        .with_rate(*rate)
+        .with_lifetime(*lifetime_s)
+        .with_shape(ParticleShape::Sphere)
+        .with_spread(Vec3::from_array(*spread) * room.half)
+        .with_velocity(Vec3::from_array(*velocity))
+        .with_velocity_jitter(Vec3::splat(jitter))
+        .with_drag(if *streak { 0.15 } else { 0.5 })
+        .with_size(*size_m)
+        .with_size_variation(0.5)
+        .with_size_over_life(SizeOverLife::FadeInOut)
+        .with_silhouette(sil)
+        .with_blend(ParticleBlend::Additive)
+        .with_color(col(*color))
+        .with_secondary_color(rgb(255, 255, 255))
+        .with_emissive_intensity(*glow)
+        .validate()
+        .map_err(err)?;
+    out.motes.push((at, e));
+    Ok(())
+}
+
+/// A shaft of daylight from a hole in the ceiling, with its light, dust and green below.
+fn daylight_shaft(room: &Room, at: &[f32; 2], w: &Arc<Warren>, tilt_deg: &f32, crack_radius_m: &f32, color: &[u8; 3], seed: u64, err: &dyn Fn(EngineError) -> String, out: &mut PreparedWonders, angle_deg: &f32, intensity: &f32, haze_density: &f32) -> Result<(), String> {
+    let p = room.map(*at);
+    let f = room.floor(w, p);
+    let ceil_y = wall_along(w, Vec3::new(p.x, f + 1.0, p.z), Vec3::Y, 30.0)
+        .and_then(|hit| rock_near(w, hit))
+        .map(|(q, _)| q.y)
+        .unwrap_or(f + room.half.y * 0.9);
+    let height = (ceil_y - f).max(3.5);
+    let tilt = tilt_deg.to_radians();
+    let az = (room.yaw_deg + 25.0).to_radians();
+    let dir = Vec3::new(
+        tilt.sin() * az.sin(),
+        -tilt.cos(),
+        tilt.sin() * az.cos(),
+    )
+    .normalize();
+    let top = Vec3::new(p.x, ceil_y - 0.12, p.z);
+    let crack = sky_crack_mesh(*crack_radius_m, col(*color), seed).map_err(err)?;
+    let crack_place = Place::new(top.x, top.y, top.z)
+        .with_yaw_deg(room.yaw_deg + 25.0)
+        .with_pitch_deg(*tilt_deg * 0.4);
+    out.meshes
+        .push((crack, vec![crack_place], MeshLook::NoShadow));
+    let spot_pos = top + dir * 0.35;
+    let spot = Lamp::spot(
+        spot_pos,
+        dir,
+        *angle_deg,
+        col(*color),
+        *intensity,
+        (height + 8.0).max(14.0),
+    )
+    .shadows(true);
+    spot.validate().map_err(err)?;
+    out.lamps.push(spot);
+    // Gentle bounce light where the sunbeam strikes the pool/floor.
+    let hit_floor = Vec3::new(
+        top.x + dir.x * (height / (-dir.y).max(0.3)),
+        f + 0.55,
+        top.z + dir.z * (height / (-dir.y).max(0.3)),
+    );
+    out.lamps.push(
+        Lamp::point(hit_floor, col(*color), intensity * 0.24, 9.0).shadows(false),
+    );
+    let haze_mid = top.lerp(hit_floor, 0.5);
+    let haze_size = Vec3::new(
+        (*crack_radius_m * 3.4).max(3.5),
+        height,
+        (*crack_radius_m * 3.4).max(3.5),
+    );
+    let haze = LocalFog::haze(haze_mid, haze_size)
+        .yaw(room.yaw_deg)
+        .color(col(*color))
+        .density(*haze_density)
+        .forward(0.75)
+        .seed(seed as u32);
+    haze.validate().map_err(err)?;
+    out.fogs.push(haze);
+    Ok(())
+}
+
+/// A shallow pool on the chamber's floor.
+fn shallow_pool(room: &Room, bay_offset: &[f32; 2], w: &Arc<Warren>, radius_frac: &f32, depth_m: &f32, color: &[u8; 3], roughness: &f32, phantom_stars: &bool, err: &dyn Fn(EngineError) -> String, out: &mut PreparedWonders) -> Result<(), String> {
+    let c = room.map(*bay_offset);
+    let center_floor = room.floor(w, c);
+    let radius = (room.half.x.min(room.half.z) * *radius_frac).max(2.0);
+    let sheet = shallow_pool_mesh(
+        w,
+        c,
+        center_floor,
+        radius,
+        *depth_m,
+        col(*color),
+        *roughness,
+        *phantom_stars,
+    )
+    .map_err(err)?;
+    let look = if *phantom_stars {
+        MeshLook::PhantomStars
+    } else {
+        MeshLook::NoShadow
+    };
+    out.meshes
+        .push((sheet, vec![Place::new(c.x, center_floor + *depth_m, c.z)], look));
+    Ok(())
+}
+
+/// A mist lying in the chamber.
+fn mist(room: &Room, spread: &f32, height_m: &f32, mid: Vec3, floor: f32, haze: &bool, color: &[u8; 3], density: &f32, falloff_m: &f32, seed: u64, glow: &Option<[u8; 3]>, err: &dyn Fn(EngineError) -> String, out: &mut PreparedWonders) -> Result<(), String> {
+    let size = Vec3::new(
+        (room.half.x * 2.0 * *spread).max(3.0),
+        height_m.max(0.5),
+        (room.half.z * 2.0 * *spread).max(3.0),
+    );
+    let center = Vec3::new(mid.x, floor + size.y * 0.5 - 0.15, mid.z);
+    let mut fog = if *haze {
+        LocalFog::haze(center, size)
+    } else {
+        LocalFog::ground_mist(center, size)
+    }
+    .yaw(room.yaw_deg)
+    .color(col(*color))
+    .density(*density)
+    .falloff(*falloff_m)
+    .seed(seed as u32);
+    if let Some(g) = glow {
+        fog = fog.glow(col(*g));
+    }
+    fog.validate().map_err(err)?;
+    out.fogs.push(fog);
+    Ok(())
+}
+
+/// Props along a chamber's walls, each set on the floor against the rock.
+fn wall_props(count: &u32, height_m: &[f32; 2], mid: Vec3, floor: f32, w: &Arc<Warren>, room: &Room, scale: &[f32; 2], tint: &Option<[u8; 3]>, pl: &WonderPlace, prop: &String, lamp_color: &Option<[u8; 3]>, lamps: &u32, lamp_intensity: &f32, lamp_range_m: &f32, err: &dyn Fn(EngineError) -> String, out: &mut PreparedWonders, r: &mut dyn FnMut() -> f32, load_prop: &mut dyn FnMut(&str) -> Result<Option<Vec<PreparedMesh>>, String>) -> Result<(), String> {
+    let mut places: Vec<Place> = Vec::new();
+    let mut normals: Vec<Vec3> = Vec::new();
+    let attempts = (*count * 6).max(24);
+    for i in 0..attempts {
+        if places.len() as u32 >= *count {
+            break;
+        }
+        let a = (i as f32 / attempts as f32 + r() * 0.04) * TAU;
+        let h = height_m[0] + (height_m[1] - height_m[0]) * r();
+        let from = Vec3::new(mid.x, floor + h, mid.z);
+        let dir = Vec3::new(a.cos(), 0.0, a.sin());
+        let Some(hit) = wall_along(w, from, dir, room.half.x.max(room.half.z) + 3.0)
+        else {
+            continue;
+        };
+        let Some((pos, n)) = rock_near(w, hit) else {
+            continue;
+        };
+        if n.y.abs() > 0.55 {
+            continue;
+        }
+        let horiz = Vec3::new(pos.x - mid.x, 0.0, pos.z - mid.z).length();
+        if horiz < 3.25
+            || crate::dungeon::in_route(w, [pos.x, floor, pos.z])
+            || places.iter().any(|p| p.position.distance(pos) < 1.8)
+        {
+            continue;
+        }
+        let sc = scale[0] + (scale[1] - scale[0]) * r();
+        let yaw = n.x.atan2(n.z).to_degrees();
+        let mut pl_pose = Place::new(pos.x, pos.y, pos.z)
+            .with_yaw_deg(yaw)
+            .with_scale(sc);
+        if let Some(t) = tint {
+            pl_pose = pl_pose.with_tint(col(*t));
+        }
+        places.push(pl_pose);
+        normals.push(n);
+    }
+    if places.is_empty() {
+        return Err(format!("wonders: {}: no wall for props {prop:?}", pl.id));
+    }
+    if let Some(lc) = lamp_color {
+        let n_lamps = (*lamps as usize).min(places.len());
+        let step = (places.len() / n_lamps.max(1)).max(1);
+        for (idx, (p, n)) in places.iter().zip(&normals).step_by(step).enumerate() {
+            if idx >= n_lamps {
+                break;
+            }
+            let lamp = Lamp::point(
+                p.position + *n * 0.45,
+                col(*lc),
+                *lamp_intensity,
+                *lamp_range_m,
+            )
+            .shadows(false);
+            lamp.validate().map_err(err)?;
+            out.lamps.push(lamp);
+        }
+    }
+    out.prop_anchors.push((prop.clone(), places.clone()));
+    if let Some(parts) = load_prop(prop)? {
+        out.props.push((parts, places));
+    }
+    Ok(())
+}
+
+/// A root vault: arches of roots from the walls to the ceiling, with ivy, props at their feet and lamps.
+fn root_vault(arches: &u32, room: &Room, w: &Arc<Warren>, mid: Vec3, pl: &WonderPlace, floor: f32, ivy_color: &[u8; 3], seed: u64, thickness_m: &f32, bark: &[u8; 3], err: &dyn Fn(EngineError) -> String, out: &mut PreparedWonders, base_prop: &Option<String>, lamp_color: &Option<[u8; 3]>, lamps: &u32, r: &mut dyn FnMut() -> f32, load_prop: &mut dyn FnMut(&str) -> Result<Option<Vec<PreparedMesh>>, String>) -> Result<(), String> {
+    let target = (*arches).clamp(6, 8);
+    let mut bases: Vec<(Vec3, Vec3, f32)> = Vec::new(); // (foot, inward_dir, ceil_y)
+    let candidates = target * 3;
+    for i in 0..candidates {
+        if bases.len() as u32 >= target {
+            break;
+        }
+        let a = (i as f32 / candidates as f32 + r() * 0.03) * TAU;
+        let rad_frac = 0.72 + 0.13 * r();
+        let p = room.map([a.cos() * rad_frac, a.sin() * rad_frac]);
+        let Some(fy) = w.floor_below([p.x, room.mid.y + 2.0, p.z], 6.0) else {
+            continue;
+        };
+        let foot = Vec3::new(p.x, fy, p.z);
+        let horiz = Vec3::new(foot.x - mid.x, 0.0, foot.z - mid.z).length();
+        if horiz < 3.25
+            || crate::dungeon::in_route(w, [foot.x, fy, foot.z])
+            || bases.iter().any(|(b, _, _)| b.distance(foot) < 2.4)
+        {
+            continue;
+        }
+        let ceil_y = wall_along(w, foot + Vec3::Y * 1.0, Vec3::Y, 24.0)
+            .and_then(|h| rock_near(w, h))
+            .map(|(q, _)| q.y)
+            .unwrap_or(fy + room.half.y * 0.92);
+        let inward = Vec3::new(mid.x - foot.x, 0.0, mid.z - foot.z).normalize_or(Vec3::Z);
+        bases.push((foot, inward, ceil_y));
+    }
+    if bases.is_empty() {
+        return Err(format!("wonders: {}: no perimeter for root vault", pl.id));
+    }
+    let apex_y = wall_along(w, Vec3::new(mid.x, floor + 1.0, mid.z), Vec3::Y, 24.0)
+        .and_then(|h| rock_near(w, h))
+        .map(|(q, _)| q.y - 0.35)
+        .unwrap_or(floor + room.half.y * 0.92)
+        .max(floor + 5.1);
+    let apex = Vec3::new(mid.x, apex_y, mid.z);
+
+    let mut ivy = IvyGrowth::new(
+        Ivy {
+            color: col(*ivy_color),
+            hang: 1.35,
+            strands_per_m: 2.2,
+            sprig: 0.34,
+            ..Ivy::default()
+        },
+        seed as u32,
+    );
+    let mut plate_places: Vec<Place> = Vec::new();
+    let mut arch_mesh = Mesh::new();
+
+    for (idx, &(foot, inward, ceil_y)) in bases.iter().enumerate() {
+        let arch_start_y = (ceil_y - 0.55).max(floor + 4.65);
+        let rise = (arch_start_y - foot.y).max(4.5);
+        let outward_angle = (-inward.z).atan2(-inward.x);
+        let root_spec = RootSpec {
+            angle: outward_angle,
+            reach: 0.65,
+            hug: 0.2,
+            rise,
+            wrap: if idx % 2 == 0 { 0.45 } else { -0.45 },
+            thickness: *thickness_m,
+            color: col(*bark),
+            seed: seed as u32 + idx as u32 * 17,
+        };
+        let pillar = root_mesh(&root_spec).map_err(err)?;
+        out.meshes.push((
+            pillar,
+            vec![Place::new(foot.x, foot.y, foot.z)],
+            MeshLook::Plain,
+        ));
+
+        // Overhead ribbed arch staying strictly above floor + 4.55 m.
+        let start = Vec3::new(foot.x, arch_start_y, foot.z);
+        let rib_pts = arch_curve(start, apex, floor + 4.6, 8);
+        add_root_rib(
+            &mut arch_mesh,
+            &rib_pts,
+            *thickness_m * 0.72,
+            *thickness_m * 0.32,
+            col(*bark),
+        )
+        .map_err(err)?;
+        ivy.hang(&rib_pts[1..], inward);
+
+        if idx % 2 == 0 {
+            let yaw = inward.x.atan2(inward.z).to_degrees();
+            plate_places.push(
+                Place::new(foot.x, foot.y - 0.08, foot.z)
+                    .with_yaw_deg(yaw)
+                    .with_scale(0.85 + 0.2 * r()),
+            );
+        }
+    }
+    arch_mesh.set_surface_material(SurfaceMaterial {
+        roughness: 0.9,
+        ..SurfaceMaterial::DEFAULT
+    });
+    out.meshes.push((
+        arch_mesh,
+        vec![Place::new(0.0, 0.0, 0.0)],
+        MeshLook::Plain,
+    ));
+    if let Ok(ivy_model) = ivy.build() {
+        out.meshes.push((
+            ivy_model.near,
+            vec![Place::new(0.0, 0.0, 0.0)],
+            MeshLook::NoShadow,
+        ));
+    }
+    if let Some(rel) = base_prop {
+        if !plate_places.is_empty() {
+            out.prop_anchors.push((rel.clone(), plate_places.clone()));
+            if let Some(parts) = load_prop(rel)? {
+                out.props.push((parts, plate_places));
+            }
+        }
+    }
+    if let Some(lc) = lamp_color {
+        let n_lamps = (*lamps).max(1);
+        for li in 0..n_lamps {
+            let a = (li as f32 / n_lamps as f32) * TAU + 0.4;
+            let off = Vec3::new(a.cos() * 2.2, 0.0, a.sin() * 2.2);
+            let lamp = Lamp::point(
+                Vec3::new(mid.x + off.x, (apex_y - 0.6).max(floor + 4.2), mid.z + off.z),
+                col(*lc),
+                2.0,
+                10.5,
+            )
+            .shadows(false);
+            lamp.validate().map_err(err)?;
+            out.lamps.push(lamp);
+        }
+    }
+    Ok(())
+}
+
+/// Murals on a chamber's walls: decals placed on the rock round the room.
+fn wall_murals(count: &u32, mid: Vec3, floor: f32, height_m: &f32, w: &Arc<Warren>, room: &Room, size_m: &f32, color: &[u8; 3], emission: &f32, lamp_color: &Option<[u8; 3]>, err: &dyn Fn(EngineError) -> String, out: &mut PreparedWonders, pl: &WonderPlace, r: &mut dyn FnMut() -> f32) -> Result<(), String> {
+    let target = (*count).clamp(3, 5);
+    let mut placed: Vec<PreparedMural> = Vec::new();
+    let attempts = target * 5;
+    for i in 0..attempts {
+        if placed.len() as u32 >= target {
+            break;
+        }
+        let a = (i as f32 / attempts as f32 + r() * 0.05) * TAU;
+        let from = Vec3::new(mid.x, floor + *height_m, mid.z);
+        let dir = Vec3::new(a.cos(), 0.0, a.sin());
+        let Some(hit) = wall_along(w, from, dir, room.half.x.max(room.half.z) + 3.0)
+        else {
+            continue;
+        };
+        let Some((pos, n)) = rock_near(w, hit) else {
+            continue;
+        };
+        if n.y.abs() > 0.45
+            || crate::dungeon::in_route(w, [pos.x, floor, pos.z])
+            || placed.iter().any(|m| m.at.distance(pos) < *size_m * 0.9)
+        {
+            continue;
+        }
+        placed.push(PreparedMural {
+            at: pos,
+            normal: n,
+            size_m: *size_m * (0.9 + 0.2 * r()),
+            color: col(*color),
+            emission: *emission,
+            angle: (r() - 0.5) * 0.22,
+        });
+        if let Some(lc) = lamp_color {
+            let lamp = Lamp::point(pos + n * 0.9, col(*lc), 1.65, 9.5).shadows(false);
+            lamp.validate().map_err(err)?;
+            out.lamps.push(lamp);
+        }
+    }
+    if placed.is_empty() {
+        return Err(format!("wonders: {}: no wall for murals", pl.id));
+    }
+    if out.mural_rgba.is_none() {
+        out.mural_rgba = Some(concord_mural_rgba());
+    }
+    out.murals.extend(placed);
+    Ok(())
+}
+
+/// A thermal vent: its plume, glow and the warm haze over it.
+fn thermal_vent(room: &Room, at: &[f32; 2], w: &Arc<Warren>, height_m: &f32, radius_m: &f32, color: &[u8; 3], err: &dyn Fn(EngineError) -> String, out: &mut PreparedWonders, period_s: &f32, shimmer: &f32, heat: &f32, seed: u64, r: &mut dyn FnMut() -> f32) -> Result<(), String> {
+    let p = room.map(*at);
+    let f = room.floor(w, p);
+    let center = Vec3::new(p.x, f + *height_m * 0.45, p.z);
+    let ring = vent_fissure_mesh(*radius_m * 0.65, col(*color)).map_err(err)?;
+    out.meshes.push((
+        ring,
+        vec![Place::new(p.x, f + 0.03, p.z).with_yaw_deg(room.yaw_deg)],
+        MeshLook::NoShadow,
+    ));
+    out.vents.push(PreparedVent {
+        center,
+        radius_m: *radius_m,
+        height_m: *height_m,
+        period_s: period_s.max(1.0),
+        shimmer: *shimmer,
+        heat: *heat,
+        color: col(*color),
+        phase: r() * TAU,
+        seed: seed as u32,
+    });
+    Ok(())
 }
 
 /// Spots on the floor near the walls (things lie where nobody walks):
