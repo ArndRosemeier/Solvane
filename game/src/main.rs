@@ -1073,8 +1073,9 @@ impl Parts {
         let now = std::time::Instant::now();
         let ms = (now - self.since).as_secs_f32() * 1000.0;
         self.since = now;
-        // (Engine prints these only for a frame that hitched.)
-        if ms >= 0.5 {
+        // (Engine prints those of 0.5 ms or more for a frame that hitched;
+        // its CPU trace, ENGINE_CPU_TRACE=1, averages them all.)
+        if ms >= 0.02 {
             world.hitch_span(name, ms, "");
         }
     }
@@ -5787,6 +5788,7 @@ fn prepare_play(
         if !inv_ui.open && !hide_hud {
             numbers_seen = numbers_seen.max(combat_hud.numbers(frame, world, &numbers));
         }
+        parts.mark(world, "hud: numbers");
         // The HUD (moon-glass skin). The inventory screen has the whole frame: no HUD under it.
         // The chart grows round every player; the map's art arrives from its thread.
         let players: Vec<(u8, [f32; 2])> = host
@@ -5810,6 +5812,7 @@ fn prepare_play(
             world.report("chart_cells", charting.chart.seen_count());
             world.report("chart_places", charting.chart.places.len());
         }
+        parts.mark(world, "hud: chart");
         if let Some(v) = (!inv_ui.open && !hide_hud && !map_ui.open && !cheat_ui.open)
             .then(|| view::combat(&host, who)).flatten()
         {
@@ -5825,6 +5828,7 @@ fn prepare_play(
                         wildlife.unit_model(t.unit).map(|(model, _)| model)
                     })
             });
+            parts.mark(world, "hud: combat view");
             let hud_t0 = std::time::Instant::now();
             // Each socket of the bar shown, as an index into the view's abilities.
             let bar_at: Vec<Option<usize>> = bar_ids
@@ -5873,6 +5877,7 @@ fn prepare_play(
                     target_people: target_model.and_then(|m| humanoids.people_of(m)),
                 },
             );
+            parts.mark(world, "hud: frames and bars");
             let sit_key = frame.input.pressed(keys.get(Action::Sit))
                 && !frame.ui.ctx().wants_keyboard_input();
             if (out.meditate || sit_key) && !paused && !chatting {
@@ -5941,6 +5946,7 @@ fn prepare_play(
                     None => {}
                 }
             }
+            parts.mark(world, "hud: pet and companion");
             // The HUD's own CPU time (building the egui shapes; a running
             // average, so first-use picture loads fade out), for the perf floor.
             hud_ms += (hud_t0.elapsed().as_secs_f32() * 1000.0 - hud_ms) * 0.05;
@@ -5979,6 +5985,7 @@ fn prepare_play(
                 session.act(&mut host, who, intent);
             }
         }
+        parts.mark(world, "hud: chat");
         // The minimap over the HUD, or the map screen instead of it.
         if !inv_ui.open && !hide_hud {
             let floor = if map_ui.open {
@@ -6034,7 +6041,7 @@ fn prepare_play(
             world.report("map_attractions", map_ui.attractions.len());
         }
 
-        parts.mark(world, "hud");
+        parts.mark(world, "hud: map");
         // Doorways open, turn and close; a portal spell asks where to go.
         doorways.update(world, now)?;
         // The Gate picked in the cheat menu, once the GM powers are on the bar.
@@ -6433,6 +6440,7 @@ fn prepare_play(
         world.report("doorway_crossings", crossed);
         world.report("far_views", world.far_views().len());
 
+        parts.mark(world, "doorways and menus");
         // Loot: a click on a body (`clicked_corpse`, from the world pick) opens its loot
         // window, and bodies with loot for this player glint.
         if let Some(unit) = clicked_corpse {
@@ -6723,6 +6731,7 @@ fn prepare_play(
                 || portal_menu.is_some() || frame.ui.windows_open() > usize::from(field_guide.reviewing());
             field_guide.draw(frame, &menu_skin, &mut c.guide, &guide, &keys, rules, &p.kit.class, &mut prefs.borrow_mut());
         }
+        parts.mark(world, "screens: loot, trade, death");
         // The top bar over the HUD and the windows: a button per window, lit
         // while it is open. A click opens that window (and shuts the others)
         // or shuts it again.
@@ -6903,6 +6912,7 @@ fn prepare_play(
                 None => {}
             }
         }
+        parts.mark(world, "screens: top bar and cheats");
         if quest_demo {
             for i in quest_check.step(&mut host, who, &folk, &mut quest_ui, now) {
                 session.act(&mut host, who, i);
@@ -6958,7 +6968,7 @@ fn prepare_play(
                 demo && bot_done,
             );
         }
-        parts.mark(world, "doorways and screens");
+        parts.mark(world, "test runs (demos)");
         if world.is_verifying() || demo {
             // Self-checks for verify runs.
             let ground = continent.height(feet.x, feet.z);

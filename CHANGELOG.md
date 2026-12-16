@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.490 (2026-12-16)
+
+- The game spends less time per frame on its main thread (Engine 0.352). Characters no longer search the ground under their feet again every frame because of the weapon or lantern they carry, and moving props no longer make the engine rebuild its list of instanced draws each frame. Together that is about 2.5 ms per frame in a busy scene.
+- `hitch.log` and `ENGINE_CPU_TRACE=1` now name the HUD's pieces (numbers, chart, combat view, frames and bars, pet and companion, chat, map) and the pieces of the old "doorways and screens" part. The trace lists every part of the update, however small.
+
 ## 0.489 (2026-12-16)
 
 - Port paving now follows the shore around bends. Look for pale edging, cart tracks, a narrow drain and salt-darkened stone. The surface stays level on the way to the piers (Engine 0.351).
