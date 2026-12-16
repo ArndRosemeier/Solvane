@@ -1828,6 +1828,27 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "slow: builds Solkara on the island terrain"]
+    fn solkara_builds_both_kinds_of_crested_front() {
+        use engine::settlement::town::Crest;
+        let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
+        let land =
+            crate::land::game_continent(&data, crate::land::game_area().unwrap(), 8.).unwrap();
+        let towns = MapTowns::new(Arc::new(land));
+        let town = towns.plan_of("solkara").unwrap();
+        let houses = &town.plan.buildings;
+        let count = |kind| houses.iter().filter(|b| b.style.crest == Some(kind)).count();
+        let basalt = count(Crest::Basalt);
+        let sunstone = count(Crest::Sunstone);
+        eprintln!(
+            "Solkara has {basalt} basalt and {sunstone} sunstone fronts among {} buildings",
+            houses.len()
+        );
+        assert!(basalt > 0 && sunstone > 0);
+        assert!(basalt + sunstone > houses.len() / 2);
+    }
+
+    #[test]
     #[ignore = "slow"]
     fn every_town_on_the_map_plans_with_its_gates_on_its_roads() {
         let map = map();
