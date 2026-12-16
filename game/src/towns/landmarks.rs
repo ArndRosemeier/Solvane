@@ -82,8 +82,9 @@ impl SpringWater {
 #[derive(Default)]
 pub(crate) struct Art {
     meshes: Vec<(PreparedMesh, Place, Motion)>,
-    // Mutate only via Art::spring and Art::spawn_some.
+    // Mutate only via Art::emitter and Art::spawn_some.
     effects: Vec<ParticleEmitter>,
+    // Mutate only via Art::spring and Art::spawn_some.
     springs: Vec<(PreparedMesh, Place, Vec<ParticleEmitter>)>,
     leaves: Option<(Vec<(PreparedMesh, f32)>, Place)>,
     solids: Vec<(Place, Vec3)>,
@@ -368,6 +369,7 @@ mod tests {
             include_str!("landmarks/solkara/lights.rs"),
             include_str!("landmarks/concord.rs"),
             include_str!("landmarks/concord/refuge.rs"),
+            include_str!("landmarks/concord/refuge/instruments.rs"),
             include_str!("landmarks/cinderwick.rs"),
             include_str!("landmarks/bazaar.rs"),
             include_str!("landmarks/valenport/street/market.rs"),

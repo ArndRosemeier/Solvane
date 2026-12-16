@@ -5,7 +5,7 @@
   "ridges": ["pineward_crest", "gnollcrag_tooth", "griffin_hills", "grom_vash_mesa"],
   "rivers": ["valen", "dusk"],
   "lakes": ["mirrormere", "waymere", "fen_a"],
-  "roads": ["kings_causeway", "shire_road", "steppe_highway", "watch_road", "crag_road", "fen_road", "blight_road", "coastal_spur"],
+  "roads": ["concord_rise", "ember_stair", "bath_walk", "warm_spring_road", "kings_causeway", "shire_road", "steppe_highway", "watch_road", "crag_road", "fen_road", "blight_road", "coastal_spur"],
   "forests": ["oakhaven_the_pineward_march", "brambleford_vale", "duskhollow_fen"],
   "places": [
     "solkara", "solkara_way_spire", "solkara_landing", "concord_abutment",

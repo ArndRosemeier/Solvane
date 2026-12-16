@@ -1004,7 +1004,7 @@ fn town_arrived(
     let planned = towns
         .planned_of(id)
         .ok_or_else(|| bad(format!("the town {id} was drawn without a plan")))?;
-    folk.town_drawn(id, planned.clone()).map_err(bad)?;
+    folk.town_drawn(id, planned.clone(), towns.map().world_map()).map_err(bad)?;
     sounds.town_drawn(&planned, towns.fires_inside(id));
     Ok(())
 }
@@ -1726,6 +1726,30 @@ fn start_play(
     prepare_play(rules, character, front_demo, coop)?(prefs, travel, to_menu)
 }
 
+/// All host variants install the same physical mechanisms before restoring progress.
+/// Mutate only via WorldSites::install.
+#[derive(Clone)]
+struct WorldSites {
+    keep: solvane_game::dungeon::keep::SiteRules,
+    abbey: solvane_game::dungeon::veyn::SiteRules,
+    estate: solvane_game::dungeon::thornwall::SiteRules,
+    delves: solvane_game::dungeon::delves::DelveRules,
+    dial: Option<[f32; 3]>,
+}
+
+impl WorldSites {
+    fn install(&self, host: &mut Host) -> Result<(), String> {
+        self.keep.install(host)?;
+        self.abbey.install(host)?;
+        self.estate.install(host)?;
+        self.delves.install(host)?;
+        if let Some(at) = self.dial {
+            host.install_tide_dial(at)?;
+        }
+        Ok(())
+    }
+}
+
 /// Everything the play reads and builds before its first frame: the
 /// continent, the world's life, the start town's plan, the creature models,
 /// the saves. Arnd (2026-12-07): no hitches; a character entering from the
@@ -1894,9 +1918,6 @@ fn prepare_play(
     let keep_plan = keep::Plan::prepare(&continent)?;
     let keep_rules = keep_plan.rules();
     let keep_plan = Some(keep_plan);
-    keep_rules.install(&mut host).map_err(bad)?;
-    veyn_rules.install(&mut host).map_err(bad)?;
-    thornwall_rules.install(&mut host).map_err(bad)?;
     let gatehouse = None;
     let delve_plan = solvane_game::dungeon::delves::DelveSetPlan::prepare(
         &continent,
@@ -1904,7 +1925,11 @@ fn prepare_play(
     )?;
     let delve_rules = delve_plan.rules();
     let delve_plan = Some(delve_plan);
-    delve_rules.install(&mut host).map_err(bad)?;
+    let sites_to_install = WorldSites {
+        keep: keep_rules.clone(), abbey: veyn_rules.clone(), estate: thornwall_rules.clone(),
+        delves: delve_rules, dial: map_towns.concord_dial(),
+    };
+    sites_to_install.install(&mut host).map_err(bad)?;
     let delve_set = None;
     // Way-Spires and Star-Circles: the travel nodes the portal spells go to.
     let portal_looks =
@@ -2962,10 +2987,7 @@ fn prepare_play(
     let make: Box<dyn Fn(&solvane_game::host::WorldSnap, PlayerId) -> Result<Host, String> + Send> = Box::new({
         let map_nodes = host.travel_nodes().to_vec();
         let people = quest_book.clone();
-        let keep_rules = keep_rules.clone();
-        let veyn_rules = veyn_rules.clone();
-        let thornwall_rules = thornwall_rules.clone();
-        let delve_rules = delve_rules.clone();
+        let sites_to_install = sites_to_install.clone();
         let map_towns = map_towns.clone();
         let area = area.clone();
         let continent = continent.clone();
@@ -2988,10 +3010,7 @@ fn prepare_play(
                 // A guest quotes the same desks from local data. Only the host accepts payment.
                 h.set_travel_nodes(map_nodes.clone())?;
                 h.set_quests(people.clone());
-                keep_rules.install(&mut h)?;
-                veyn_rules.install(&mut h)?;
-                thornwall_rules.install(&mut h)?;
-                delve_rules.install(&mut h)?;
+                sites_to_install.install(&mut h)?;
                 Ok(h.with_world_map(world_map.clone()))
             })
         }
@@ -3237,10 +3256,7 @@ fn prepare_play(
     let session = if let Some(camps) = demo_host_camps {
         // The host's world runs here without a screen; this screen joins it.
         let mut h = stand_in().with_continent(area.map.continent.clone());
-        keep_rules.install(&mut h).map_err(bad)?;
-        veyn_rules.install(&mut h).map_err(bad)?;
-        thornwall_rules.install(&mut h).map_err(bad)?;
-        delve_rules.install(&mut h).map_err(bad)?;
+        sites_to_install.install(&mut h).map_err(bad)?;
         h.set_travel_nodes(host.travel_nodes().to_vec()).map_err(bad)?;
         h.set_quests(quest_book.clone());
         solvane_game::camps::spawn(
