@@ -113,13 +113,9 @@ fn the_outer_isle_has_two_landfalls_and_a_clear_harbour() {
         assert_eq!(m.landmass(pin(id).at), Some(isle), "{id}");
     }
     let h = town.harbour.as_ref().unwrap();
-    let bridge = pin("concord_abutment");
     for offset in [-20., 0., 20.] {
         for step in (60..=200).step_by(10) {
             assert!(!m.on_land([h.at[0] + offset, h.at[1] + step as f32]));
-        }
-        for step in (60..=820).step_by(10) {
-            assert!(!m.on_land([bridge.at[0] + offset, bridge.at[1] + step as f32]));
         }
     }
 
@@ -140,4 +136,80 @@ fn the_outer_isle_has_two_landfalls_and_a_clear_harbour() {
         .problems()
         .iter()
         .any(|e| e == "isolated has no road to cinderwick"));
+}
+
+#[test]
+fn the_concord_channel_stays_open_between_two_dry_landings() {
+    let m = veridia();
+    let pin = |id: &str| m.places.iter().find(|p| p.id == id).unwrap().at;
+    let [x, north] = pin("concord_abutment");
+    let [east, south] = pin("solkara_landing");
+    let outer = m.landmass(pin("cinderwick")).unwrap();
+    let rim = m.landmass(pin("solkara")).unwrap();
+    assert!(rim != 0 && rim != outer);
+    assert_eq!(east, x);
+    assert!(south > north + 120.);
+    for offset in [-20., 0., 20.] {
+        assert_eq!(m.landmass([x + offset, north]), Some(outer));
+        assert_eq!(m.landmass([x + offset, south]), Some(rim));
+        for z in ((north + 60.) as i32..=(south - 60.) as i32).step_by(10) {
+            assert!(!m.on_land([x + offset, z as f32]), "blocked at {z}");
+        }
+    }
+    assert!(!m.on_land(pin("drowned_temple")));
+    assert_eq!(m.landmass(pin("solkara_way_spire")), Some(rim));
+    let road = |id: &str| m.roads.iter().find(|r| r.id == id).unwrap();
+    let stair = road("ember_stair");
+    let baths = road("bath_walk");
+    assert_eq!(stair.line[0], pin("solkara_landing"));
+    assert!(stair.line.contains(&pin("sun_terrace")));
+    assert!(stair.line.contains(&baths.line[0]));
+    assert!(baths.line[0][1] < pin("sun_terrace")[1]);
+    for r in [stair, baths] {
+        assert_eq!(r.line.last(), Some(&pin("solkara")));
+        assert!(r.line.iter().all(|&p| m.landmass(p) == Some(rim)));
+    }
+    let court = pin("sun_terrace");
+    assert!(solvane_areas::world::polyline_distance(&baths.line, court, false) > 50.);
+}
+
+#[test]
+fn solkara_hunts_leave_the_return_roads_clear() {
+    use solvane_areas::life::{rules, RegionLife};
+    use solvane_areas::world::{dist, polyline_distance};
+    let m = veridia();
+    let pin = |id: &str| m.places.iter().find(|p| p.id == id).unwrap();
+    let town = pin("solkara");
+    let region = m.region_at(town.at);
+    let load = |folder: &str, name: &str| {
+        std::fs::read(data().join(format!("world/veridia/{folder}/{name}.json"))).unwrap()
+    };
+    let biome: solvane_areas::recipes::RegionRecipe =
+        serde_json::from_slice(&load("biomes", &region.biome)).unwrap();
+    assert_eq!(biome.id, region.biome);
+    let life: RegionLife = serde_json::from_slice(&load("regions", &region.id)).unwrap();
+    let mut spots = vec![];
+    for (place, recipe) in [
+        ("warm_spring_cliffs", "glasswing_perch"),
+        ("watch_camp_ember", "kiln_thief"),
+        ("ash_gate", "dawnscale_roost"),
+    ] {
+        let site = pin(place);
+        let mut count = 0;
+        for hunt in life.at_places.iter().filter(|a| a.place == place) {
+            assert_eq!(hunt.recipe, recipe);
+            let at = [0, 1].map(|i| site.at[i] + hunt.offset_m[i]);
+            assert_eq!(m.landmass(at), m.landmass(town.at));
+            assert!(dist(at, town.at) >= town.footprint_m.unwrap() + rules::TOWN_M);
+            assert!(dist(at, site.at) > site.footprint_m.unwrap());
+            assert!(spots.iter().all(|&p| dist(p, at) >= rules::GROUP_GAP_M));
+            for road in &m.roads {
+                let gap = polyline_distance(&road.line, at, false) - road.width_m * 0.5;
+                assert!(gap >= 8., "{recipe} at {at:?} on {}", road.name);
+            }
+            spots.push(at);
+            count += 1;
+        }
+        assert!(count >= 2, "{place} needs a second solo pull");
+    }
 }

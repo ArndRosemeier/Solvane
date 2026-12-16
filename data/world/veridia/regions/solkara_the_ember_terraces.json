@@ -1,0 +1,45 @@
+{
+  "note": "Go west past the spire to recover the pilot's frame. Follow the east causeway for the camp, then turn south between the two bowls. The three hunts are always present. Daytime perches empty at dusk as crickets and scorpions come out.",
+  "pockets": {
+    "outcrop": 7,
+    "tor": 4,
+    "thicket": 4,
+    "copse": 2,
+    "boulder_field": 4,
+    "spring": 3,
+    "gully": 4,
+    "acacia_island": 2
+  },
+  "life": [
+    {"recipe": "shore_crabs", "per_km2": 5.0},
+    {"recipe": "cave_crickets", "per_km2": 6.0},
+    {"recipe": "boar_sounder", "per_km2": 6.0},
+    {"recipe": "drake_hatchlings", "per_km2": 5.0},
+    {"recipe": "harpy_roost", "per_km2": 3.0},
+    {"recipe": "giant_scorpion", "per_km2": 4.0}
+  ],
+  "levels": {
+    "anchors": [
+      {"at": [-1250, 4340], "level": 1, "radius_m": 180},
+      {"at": [-1600, 4520], "level": 4, "radius_m": 168},
+      {"at": [-1710, 4800], "level": 3, "radius_m": 160},
+      {"at": [-710, 4580], "level": 6, "radius_m": 188},
+      {"at": [-810, 4820], "level": 7, "radius_m": 208},
+      {"at": [-952, 4994], "level": 8, "radius_m": 152},
+      {"at": [-1090, 5110], "level": 9, "radius_m": 166},
+      {"at": [-1090, 5300], "level": 10, "radius_m": 135},
+      {"at": [-609, 5130], "level": 10, "radius_m": 220}
+    ]
+  },
+  "at_places": [
+    {"place": "warm_spring_cliffs", "recipe": "glasswing_perch", "offset_m": [-10, -42]},
+    {"place": "warm_spring_cliffs", "recipe": "glasswing_perch", "offset_m": [-60, -8]},
+    {"place": "warm_spring_cliffs", "recipe": "glasswing_perch", "offset_m": [32, 34]},
+    {"place": "watch_camp_ember", "recipe": "kiln_thief", "offset_m": [50, -10]},
+    {"place": "watch_camp_ember", "recipe": "kiln_thief", "offset_m": [-30, -45]},
+    {"place": "watch_camp_ember", "recipe": "kiln_thief", "offset_m": [35, 52]},
+    {"place": "ash_gate", "recipe": "dawnscale_roost", "offset_m": [60, 0]},
+    {"place": "ash_gate", "recipe": "dawnscale_roost", "offset_m": [-60, 0]},
+    {"place": "ash_gate", "recipe": "dawnscale_roost", "offset_m": [-28, -58]}
+  ]
+}

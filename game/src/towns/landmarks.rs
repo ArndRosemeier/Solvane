@@ -12,6 +12,7 @@ mod brambleford;
 mod cinderwick;
 pub(crate) use cinderwick::wheel as flywheel;
 mod concord;
+mod solkara;
 pub(super) use concord::Concord;
 mod grom_vash;
 mod valenport;
@@ -35,6 +36,17 @@ pub(crate) fn beam(m: &mut Mesh, a: Vec3, b: Vec3, size: f32, color: Color) -> E
     let axes = [Vec3::X, Vec3::Y, Vec3::Z].map(|v| frame.to_matrix().transform_vector3(v));
     let half = Vec3::new(size, size, a.distance(b) + 0.015) * 0.5;
     crate::dungeon::add_turned_box(m, frame.position, axes, half, color)
+}
+
+// The water pass draws translucent faces only. Vertex alpha carries
+// depth in metres at SpringWater's one-metre depth scale.
+fn wet(mesh: &mut Mesh, at: Vec3, depth: f32) -> EngineResult<engine::mesh::PointId> {
+    let point = mesh.add_point(at)?;
+    mesh.set_point_color(
+        point,
+        Color::rgba(166, 215, 208, (depth.clamp(0.01, 0.9) * 255.) as u8),
+    )?;
+    Ok(point)
 }
 
 /// One analytic water material for the lifetime of this world's town stream.
@@ -70,6 +82,8 @@ impl SpringWater {
 #[derive(Default)]
 pub(crate) struct Art {
     meshes: Vec<(PreparedMesh, Place, Motion)>,
+    // Mutate only via Art::emitter and Art::spawn_some.
+    effects: Vec<ParticleEmitter>,
     // Mutate only via Art::spring and Art::spawn_some.
     springs: Vec<(PreparedMesh, Place, Vec<ParticleEmitter>)>,
     leaves: Option<(Vec<(PreparedMesh, f32)>, Place)>,
@@ -91,6 +105,7 @@ impl Art {
         let mut art = Self::default();
         match id {
             "valenport" => valenport::build(plan, land, &mut art)?,
+            "solkara" => solkara::build(land, &mut art)?,
             "cinderwick" => {
                 cinderwick::build(plan, land, &mut art)?;
                 if let Some(bridge) = Concord::find(land) {
@@ -116,6 +131,10 @@ impl Art {
 
     pub(crate) fn solid(&mut self, place: Place, half: Vec3) {
         self.solids.push((place, half));
+    }
+
+    fn emitter(&mut self, emitter: ParticleEmitter) {
+        self.effects.push(emitter);
     }
 
     fn spring(&mut self, mesh: Mesh, place: Place, spray: Vec<ParticleEmitter>) {
@@ -201,6 +220,10 @@ impl Art {
             world.set_lod_places(id, &[at])?;
             return Ok(false);
         }
+        if let Some(emitter) = self.effects.pop() {
+            here.emitters.push(world.particles_mut().start(emitter)?);
+            return Ok(false);
+        }
         if let Some((mesh, place, spray)) = self.springs.pop() {
             let id = world.place_prepared(mesh, place)?;
             here.spawned.panes.push(id);
@@ -211,14 +234,23 @@ impl Art {
             return Ok(false);
         }
         if let Some((mesh, place, motion)) = self.meshes.pop() {
-            let id = world.place_prepared(mesh, place)?;
+            // Until the first host snapshot, show the surveyed pose so a
+            // restored sight never flicks back to the start of its travel.
+            let (initial, phase) = match motion {
+                Motion::Dial(part) => {
+                    let t = here.tide.0.unwrap_or(1.);
+                    (part.pose(place, t), t)
+                }
+                _ => (place, 0.),
+            };
+            let id = world.place_prepared(mesh, initial)?;
             here.spawned.panes.push(id);
             if !matches!(motion, Motion::Still) {
                 here.wheels.push(Wheel {
                     id,
                     place,
                     motion,
-                    phase: 0.,
+                    phase,
                 });
             }
         }
@@ -232,6 +264,55 @@ enum Motion {
     Spin(f32),
     Cargo,
     Cable,
+    Dial(Instrument),
+}
+
+/// One clock for both moving parts, even when they arrive on different
+/// frames. Mutate only via TideDial::advance from the host's permanent clue.
+#[derive(Default)]
+pub(super) struct TideDial(Option<f32>);
+
+impl TideDial {
+    pub(super) fn advance(&mut self, open: bool, dt: f32) -> f32 {
+        let t = match (self.0, open) {
+            (_, false) => 0.,
+            // Rejoining, reloading or streaming the pier back in never
+            // replays an interaction the observer did not witness.
+            (None, true) => 1.,
+            (Some(t), true) => (t + dt.max(0.) / 1.65).min(1.),
+        };
+        self.0 = Some(t);
+        t
+    }
+}
+
+#[derive(Clone, Copy)]
+enum Instrument {
+    Hand,
+    Glimmer,
+}
+
+impl Instrument {
+    fn pose(self, mut at: Place, t: f32) -> Place {
+        let ease = |v: f32| {
+            let u = v.clamp(0., 1.);
+            u * u * (3. - 2. * u)
+        };
+        match self {
+            Self::Hand => {
+                // Zero yaw is the surveyed bearing. The arm is modelled
+                // relative to the axle, so the counterweight travels too.
+                at.yaw_degrees += 76. * (1. - ease(t / 0.58));
+                at
+            }
+            Self::Glimmer => {
+                // First appears in the fork, then slips beneath it.
+                let drift = ease((t - 0.58) / 0.42);
+                at.position += Vec3::new(1.12, -0.61, 0.) * drift;
+                at.with_scale(ease((t - 0.48) / 0.13).max(0.001))
+            }
+        }
+    }
 }
 
 /// Mutate only via Wheel::advance while the owning town is drawn.
@@ -243,9 +324,17 @@ pub(super) struct Wheel {
 }
 
 impl Wheel {
-    pub(super) fn advance(&mut self, world: &mut World, dt: f32) -> EngineResult<()> {
+    pub(super) fn advance(&mut self, world: &mut World, dt: f32, tide: f32) -> EngineResult<()> {
         let mut next = self.place;
         match self.motion {
+            Motion::Dial(part) => {
+                if self.phase == tide {
+                    return Ok(());
+                }
+                self.phase = tide;
+                next = part.pose(self.place, tide);
+            }
+            _ if dt <= 0. => return Ok(()),
             Motion::Still => return Ok(()),
             Motion::Spin(rate) => {
                 self.phase = (self.phase + rate * dt).rem_euclid(360.);
@@ -268,6 +357,37 @@ impl Wheel {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn tide_hand_aligns_before_the_glimmer_parts_and_never_replays_on_reload() {
+        let mut clock = TideDial::default();
+        let hub = Place::new(9., 4., 1.);
+        let ray = Place::new(8., 4.6, 12.);
+        let hand = |t| Instrument::Hand.pose(hub, t);
+        let light = |t| Instrument::Glimmer.pose(ray, t);
+        let closed = clock.advance(false, 10.);
+        let turn = clock.advance(true, 0.4);
+        assert!(hand(closed).yaw_degrees > hand(turn).yaw_degrees);
+        assert!(hand(turn).yaw_degrees > 0.);
+        assert_eq!(hand(turn).position, hub.position);
+        assert_eq!(clock.advance(true, 0.), turn, "paused");
+        assert_eq!(light(turn).position, ray.position);
+        let aligned = clock.advance(true, 0.65);
+        assert_eq!(hand(aligned).yaw_degrees, 0.);
+        let done = clock.advance(true, 1.);
+        assert!(light(done).position.y < light(aligned).position.y);
+        assert!(light(done).position.x > light(aligned).position.x);
+        assert_eq!(clock.advance(true, 10.), done);
+        let restored = TideDial::default().advance(true, 0.);
+        assert_eq!(restored, done);
+        assert_eq!(hand(restored).yaw_degrees, 0.);
+        assert_eq!(light(restored).position, light(done).position);
+        let play = include_str!("../play_loop.rs");
+        assert!(play.contains("host.mechanism_open(solvane_game::towns::TIDE_DIAL)"));
+        let art = include_str!("landmarks/concord/refuge/instruments.rs");
+        assert!(!art.contains("set_place(") && !art.contains("mechanism_open("));
+    }
+
     #[test]
     fn spring_water_reuses_its_material_and_leaves_no_spray() {
         let mut world = World::new();
@@ -340,7 +460,13 @@ mod tests {
         assert_eq!(b.half, [4., 5., 6.]);
         assert_eq!((b.yaw_deg, b.pitch_deg), (72., -23.));
         for src in [
+            include_str!("landmarks/solkara.rs"),
+            include_str!("landmarks/solkara/relief.rs"),
+            include_str!("landmarks/solkara/garden.rs"),
+            include_str!("landmarks/solkara/lights.rs"),
             include_str!("landmarks/concord.rs"),
+            include_str!("landmarks/concord/refuge.rs"),
+            include_str!("landmarks/concord/refuge/instruments.rs"),
             include_str!("landmarks/cinderwick.rs"),
             include_str!("landmarks/bazaar.rs"),
             include_str!("landmarks/valenport/street/market.rs"),

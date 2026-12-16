@@ -2,6 +2,12 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.504 (2026-12-16)
+
+- Walk the Concord Span between Cinderwick and Solkara. Descend into the inspection pier to turn the pilot’s dial or take the public road straight across to the Ember Stair and the baths.
+- New Drakeborn start in Solkara. Meet Irrai and Rath, decide who keeps a pilot’s testimony, recruit a companion and hunt through the Salt Loom, the Blind Mint and the Sunken Lens.
+- Public passage keepers now stand at Way-Spires outside Valenport, Cinderwick and Solkara. Even enemies of the town watch can buy passage. Change at Cinderwick to travel between the other two stops.
+
 ## 0.503 (2026-12-16)
 
 - Nothing changes in play. The game's start, `prepare_play` (1,627 lines after the frame loop moved out in 0.500), is now 228 lines that call 15 named loaders in the old order: `prepare_land`, `prepare_places`, `prepare_life`, `demo_flags`, `demo_flags_late`, `prepare_world_books`, `gate_and_start`, `shot_starts`, `place_start`, `prepare_character`, `prepare_player_ui`, `prepare_map_and_bot`, `start_coop`, `prepare_party_and_hud` and `start_run_state`, each returning its values in a struct of the same name. 141 functions over 150 lines are left (prepare_play among them, at 228, mostly the list of the play loop's fields).

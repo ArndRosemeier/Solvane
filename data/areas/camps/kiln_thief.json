@@ -1,0 +1,14 @@
+{
+  "id": "kiln_thief",
+  "name": "Kiln thief",
+  "spread_m": 4,
+  "mobs": [
+    {
+      "creature": "kiln_thief",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}

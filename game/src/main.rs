@@ -1005,7 +1005,7 @@ fn town_arrived(
     let planned = towns
         .planned_of(id)
         .ok_or_else(|| bad(format!("the town {id} was drawn without a plan")))?;
-    folk.town_drawn(id, planned.clone()).map_err(bad)?;
+    folk.town_drawn(id, planned.clone(), towns.map().world_map()).map_err(bad)?;
     sounds.town_drawn(&planned, towns.fires_inside(id));
     Ok(())
 }
@@ -1727,6 +1727,30 @@ fn start_play(
     prepare_play(rules, character, front_demo, coop)?(prefs, travel, to_menu)
 }
 
+/// All host variants install the same physical mechanisms before restoring progress.
+/// Mutate only via WorldSites::install.
+#[derive(Clone)]
+struct WorldSites {
+    keep: solvane_game::dungeon::keep::SiteRules,
+    abbey: solvane_game::dungeon::veyn::SiteRules,
+    estate: solvane_game::dungeon::thornwall::SiteRules,
+    delves: solvane_game::dungeon::delves::DelveRules,
+    dial: Option<[f32; 3]>,
+}
+
+impl WorldSites {
+    fn install(&self, host: &mut Host) -> Result<(), String> {
+        self.keep.install(host)?;
+        self.abbey.install(host)?;
+        self.estate.install(host)?;
+        self.delves.install(host)?;
+        if let Some(at) = self.dial {
+            host.install_tide_dial(at)?;
+        }
+        Ok(())
+    }
+}
+
 /// Everything the play reads and builds before its first frame: the
 /// continent, the world's life, the start town's plan, the creature models,
 /// the saves. Arnd (2026-12-07): no hitches; a character entering from the
@@ -1744,13 +1768,13 @@ fn prepare_play(
         planned_clashes, pockets_plan, coop_demo, cloister, faction_demo, planned_camp_count,
         planned_clash_count, planned_pocket_count, thornwall_plan, veyn_plan, character, } =
         prepare_land(rules, character, &coop)?;
-    let Places { keep_rules, dungeon_looks, loader, map_towns, mut host, starts, delve_rules,
+    let Places { world_sites, dungeon_looks, loader, map_towns, mut host, starts,
         world_map, sites, delve_plan, delve_set, doorways, dungeon_props, gatehouse, keep_plan, } =
         prepare_places(&continent, &map_id, &character, joining, &area, rules, &veyn_rules, &thornwall_rules)?;
     let Life { wonders_file, camp_floors, camp_sites, wildlife, creature_models, peril,
         demo_camp, camp_plans, in_process, demo_host_camps, camp_ground, ambient, dressing_job,
         far_life, land_job, portal_stone, wonders, wonders_job, } =
-        prepare_life(&keep_rules, &thornwall_rules, &continent, camps, &humanoid_spec, &life_field, rules, &coop, guest_demo, &dungeon_looks, loader, &map_towns, joining, &mut host, looks, &area)?;
+        prepare_life(&world_sites.keep, &thornwall_rules, &continent, camps, &humanoid_spec, &life_field, rules, &coop, guest_demo, &dungeon_looks, loader, &map_towns, joining, &mut host, looks, &area)?;
     let Demos { items_demo, pet_demo, spell_demo, inn_demo, summon_demo, summoning, portal_demo,
         gate_demo, demo, approach, demo_spell, demo_to, faction_opened, gate_sink, hud_demo,
         inn_elapsed, inn_step, land_gap_told, portal_from_behind, quest_demo, walk_step, watch_demo,
@@ -1792,7 +1816,7 @@ fn prepare_play(
         prepare_map_and_bot(&continent, &pockets_plan, &character, peril, &map_towns, feet0, &book, style, &rig, &mut combat_hud, &kit, rules, &demo_camp, &start, &area, &camp_plans, &mut host, demo, joining, &slot_ids)?;
 
     let CoopStart { relay, make, } =
-        start_coop(&host, &quest_book, &keep_rules, &veyn_rules, &thornwall_rules, &delve_rules, &map_towns, &area, &continent, &world_map, &sites, rules)?;
+        start_coop(&host, &quest_book, &world_sites, &map_towns, &area, &continent, &world_map, &sites, rules)?;
     let stand_in: Box<dyn Fn() -> Host + Send> = Box::new({
         let map_towns = map_towns.clone();
         let area = area.clone();
@@ -1839,10 +1863,7 @@ fn prepare_play(
     let session = if let Some(camps) = demo_host_camps {
         // The host's world runs here without a screen; this screen joins it.
         let mut h = stand_in().with_continent(area.map.continent.clone());
-        keep_rules.install(&mut h).map_err(bad)?;
-        veyn_rules.install(&mut h).map_err(bad)?;
-        thornwall_rules.install(&mut h).map_err(bad)?;
-        delve_rules.install(&mut h).map_err(bad)?;
+        world_sites.install(&mut h).map_err(bad)?;
         h.set_travel_nodes(host.travel_nodes().to_vec()).map_err(bad)?;
         h.set_quests(quest_book.clone());
         solvane_game::camps::spawn(
@@ -2109,13 +2130,12 @@ fn prepare_land(rules: &'static Rules, character: Option<CharacterSave>, coop: &
 
 /// What `prepare_places` hands on to the rest of the setup.
 struct Places {
-    keep_rules: solvane_game::dungeon::keep::SiteRules,
+    world_sites: WorldSites,
     dungeon_looks: Vec<solvane_game::dungeon::DungeonLooks>,
     loader: solvane_game::land::LandLoader,
     map_towns: Arc<solvane_game::towns::MapTowns>,
     host: Host,
     starts: Starts,
-    delve_rules: solvane_game::dungeon::delves::DelveRules,
     world_map: Arc<solvane_areas::world::WorldMap>,
     sites: Vec<solvane_areas::Site>,
     delve_plan: Option<solvane_game::dungeon::delves::DelveSetPlan>,
@@ -2173,9 +2193,6 @@ fn prepare_places(continent: &Arc<Continent>, map_id: &String, character: &Optio
     let keep_plan = keep::Plan::prepare(&continent)?;
     let keep_rules = keep_plan.rules();
     let keep_plan = Some(keep_plan);
-    keep_rules.install(&mut host).map_err(bad)?;
-    veyn_rules.install(&mut host).map_err(bad)?;
-    thornwall_rules.install(&mut host).map_err(bad)?;
     let gatehouse = None;
     let delve_plan = solvane_game::dungeon::delves::DelveSetPlan::prepare(
         &continent,
@@ -2183,7 +2200,14 @@ fn prepare_places(continent: &Arc<Continent>, map_id: &String, character: &Optio
     )?;
     let delve_rules = delve_plan.rules();
     let delve_plan = Some(delve_plan);
-    delve_rules.install(&mut host).map_err(bad)?;
+    let world_sites = WorldSites {
+        keep: keep_rules,
+        abbey: veyn_rules.clone(),
+        estate: thornwall_rules.clone(),
+        delves: delve_rules,
+        dial: map_towns.concord_dial(),
+    };
+    world_sites.install(&mut host).map_err(bad)?;
     let delve_set = None;
     // Way-Spires and Star-Circles: the travel nodes the portal spells go to.
     let portal_looks =
@@ -2229,7 +2253,7 @@ fn prepare_places(continent: &Arc<Continent>, map_id: &String, character: &Optio
     let dungeon_props = solvane_game::dungeon::DungeonProps::load_all(
         &dungeon_looks, &root().join("assets/props"),
     )?;
-    Ok(Places { keep_rules, dungeon_looks, loader, map_towns, host, starts, delve_rules, world_map, sites, delve_plan, delve_set, doorways, dungeon_props, gatehouse, keep_plan })
+    Ok(Places { world_sites, dungeon_looks, loader, map_towns, host, starts, world_map, sites, delve_plan, delve_set, doorways, dungeon_props, gatehouse, keep_plan })
 }
 
 /// What `prepare_life` hands on to the rest of the setup.
@@ -3525,16 +3549,13 @@ struct CoopStart {
 }
 
 /// Co-op (alpha M6): the relay, and how a host world is made for a guest.
-fn start_coop(host: &Host, quest_book: &Arc<QuestBook>, keep_rules: &solvane_game::dungeon::keep::SiteRules, veyn_rules: &solvane_game::dungeon::veyn::SiteRules, thornwall_rules: &solvane_game::dungeon::thornwall::SiteRules, delve_rules: &solvane_game::dungeon::delves::DelveRules, map_towns: &Arc<solvane_game::towns::MapTowns>, area: &Arc<solvane_areas::Area>, continent: &Arc<Continent>, world_map: &Arc<solvane_areas::world::WorldMap>, sites: &Vec<solvane_areas::Site>, rules: &'static Rules) -> EngineResult<CoopStart> {
+fn start_coop(host: &Host, quest_book: &Arc<QuestBook>, world_sites: &WorldSites, map_towns: &Arc<solvane_game::towns::MapTowns>, area: &Arc<solvane_areas::Area>, continent: &Arc<Continent>, world_map: &Arc<solvane_areas::world::WorldMap>, sites: &Vec<solvane_areas::Site>, rules: &'static Rules) -> EngineResult<CoopStart> {
     // Co-op (alpha M6): the session, and for the co-op demos a peer in this process.
     let relay = net::Relay::new();
     let make: Box<dyn Fn(&solvane_game::host::WorldSnap, PlayerId) -> Result<Host, String> + Send> = Box::new({
         let map_nodes = host.travel_nodes().to_vec();
         let people = quest_book.clone();
-        let keep_rules = keep_rules.clone();
-        let veyn_rules = veyn_rules.clone();
-        let thornwall_rules = thornwall_rules.clone();
-        let delve_rules = delve_rules.clone();
+        let world_sites = world_sites.clone();
         let map_towns = map_towns.clone();
         let area = area.clone();
         let continent = continent.clone();
@@ -3557,10 +3578,7 @@ fn start_coop(host: &Host, quest_book: &Arc<QuestBook>, keep_rules: &solvane_gam
                 // A guest quotes the same desks from local data. Only the host accepts payment.
                 h.set_travel_nodes(map_nodes.clone())?;
                 h.set_quests(people.clone());
-                keep_rules.install(&mut h)?;
-                veyn_rules.install(&mut h)?;
-                thornwall_rules.install(&mut h)?;
-                delve_rules.install(&mut h)?;
+                world_sites.install(&mut h)?;
                 Ok(h.with_world_map(world_map.clone()))
             })
         }

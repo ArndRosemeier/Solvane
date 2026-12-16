@@ -14,7 +14,7 @@
   -3600,
   -4000,
   5600,
-  4512
+  5664
  ],
  "land": {
   "blend_m": 120,
@@ -454,7 +454,31 @@
   [[-1570, 3940], [-1554, 3912], [-1525, 3920], [-1510, 3956], [-1543, 3990], [-1568, 3978]],
   [[-1438, 3860], [-1400, 3824], [-1364, 3854], [-1386, 3908], [-1420, 3902]],
   [[-1470, 4132], [-1411, 4056], [-1368, 4070], [-1356, 4122], [-1416, 4182], [-1460, 4170]],
-  [[-1636, 4092], [-1616, 4068], [-1584, 4100], [-1592, 4146], [-1620, 4140]]
+  [[-1636, 4092], [-1616, 4068], [-1584, 4100], [-1592, 4146], [-1620, 4140]],
+  [
+   [-1280, 4265], [-1220, 4265], [-1177, 4294], [-1113, 4285],
+   [-1058, 4320], [-1001, 4306], [-930, 4342], [-841, 4313],
+   [-813, 4262], [-713, 4245], [-690, 4194], [-613, 4157],
+   [-574, 4168], [-495, 4087], [-417, 4060], [-398, 4114],
+   [-338, 4182], [-372, 4319], [-348, 4416], [-413, 4470],
+   [-399, 4560], [-348, 4612], [-375, 4684], [-290, 4778],
+   [-266, 4894], [-320, 4935], [-335, 5018], [-385, 5030],
+   [-407, 4993], [-482, 5016], [-525, 5123], [-499, 5198],
+   [-588, 5298], [-590, 5366], [-696, 5438], [-789, 5401],
+   [-855, 5430], [-922, 5398], [-1006, 5450], [-1099, 5422],
+   [-1135, 5489], [-1205, 5507], [-1271, 5450], [-1258, 5381],
+   [-1340, 5336], [-1458, 5368], [-1490, 5428], [-1572, 5391],
+   [-1622, 5297], [-1715, 5252], [-1733, 5162], [-1816, 5075],
+   [-1884, 5094], [-1960, 5015], [-1951, 4969], [-2022, 4881],
+   [-1995, 4785], [-2043, 4691], [-1982, 4656], [-1927, 4688],
+   [-1855, 4637], [-1856, 4577], [-1783, 4553], [-1720, 4490],
+   [-1701, 4434], [-1640, 4418], [-1576, 4363], [-1527, 4388],
+   [-1481, 4363], [-1476, 4310], [-1431, 4297], [-1384, 4340],
+   [-1343, 4329], [-1307, 4303]
+  ],
+  [[-745, 4188], [-716, 4142], [-681, 4134], [-699, 4176], [-721, 4195]],
+  [[-593, 4090], [-569, 4042], [-521, 4034], [-538, 4076]],
+  [[-1740, 4357], [-1684, 4300], [-1657, 4338], [-1683, 4379], [-1720, 4392]]
  ],
  "town_palettes": [
   {
@@ -465,6 +489,15 @@
    "timbers": [[81, 52, 36], [95, 62, 46], [66, 54, 51]],
    "arcades": 0.72, "balconies": 0.67, "spires": 0.16,
    "copper_roofs": 0.91, "pointed": false, "ashlar": true
+  },
+  {
+   "id": "ember",
+   "stones": [[86, 73, 71], [155, 74, 49], [103, 91, 83], [187, 103, 65]],
+   "paints": [[143, 45, 28], [205, 132, 38], [71, 95, 78], [115, 39, 30]],
+   "washes": [[213, 147, 92], [191, 107, 65], [228, 183, 123], [171, 83, 56]],
+   "timbers": [[64, 41, 32], [91, 57, 34], [77, 44, 28]],
+   "arcades": 0.86, "balconies": 0.52, "spires": 0.08,
+   "copper_roofs": 0.55, "pointed": false, "ashlar": true
   }
  ],
  "regions": [
@@ -1102,13 +1135,28 @@
    "levels": [1, 15],
    "biome": "cinderwick_the_brass_quays",
    "label_at": [-1510, 3370],
-   "outline": [[[-2460, 2630], [-620, 2630], [-440, 3200], [-590, 4030], [-960, 4320], [-1770, 4512], [-2350, 4480], [-2440, 4000], [-2690, 3200]]],
+   "outline": [[[-2460, 2630], [-620, 2630], [-440, 3200], [-590, 3960], [-774, 4125], [-1125, 4180], [-1445, 4230], [-1710, 4260], [-1770, 4450], [-2350, 4512], [-2440, 4000], [-2690, 3200]]],
    "base_m": 12,
    "relief_m": 3.5,
    "cliffs": true,
    "colour": "#718577",
    "alpha": true,
    "look": {"green": 0.7, "dry": 0.25, "wild": 0.66, "trees": 0.12, "tree": "pine", "rocks": 1.25}
+  },
+  {
+   "id": "solkara_the_ember_terraces",
+   "name": "Solkara & The Ember Terraces",
+   "continent": "ashen_archipelago",
+   "levels": [1, 10],
+   "biome": "solkara_the_ember_terraces",
+   "label_at": [-1130, 4935],
+   "outline": [[[-2350, 4512], [-1770, 4450], [-1710, 4260], [-1445, 4230], [-1125, 4180], [-774, 4125], [-590, 3960], [-315, 3890], [-90, 4420], [-115, 5090], [-680, 5620], [-1620, 5664], [-2115, 5265]]],
+   "base_m": 12,
+   "relief_m": 3.5,
+   "cliffs": true,
+   "colour": "#618765",
+   "alpha": true,
+   "look": {"green": 0.88, "dry": 0.14, "wild": 0.69, "trees": 0.58, "tree": "oak", "rocks": 1.12}
   }
  ],
  "ridges": [
@@ -1276,7 +1324,49 @@
    "id": "drowned_teeth",
    "line": [[-1640, 3830], [-1540, 3947], [-1607, 4100], [-1411, 4124], [-1403, 3865]],
    "height_m": 40, "half_width_m": 25
-  }
+  },
+  {
+   "id": "ember_shoulder",
+   "note": "The spine under the landing. The two higher shelves start behind the beacon so that the stair looks out over the whole crossing.",
+   "line": [[-1250, 4294], [-1250, 4430], [-1280, 4560], [-1210, 4760]],
+   "height_m": 14, "half_width_m": 178
+  },
+  {"id": "sun_bench", "line": [[-1375, 4460], [-1250, 4450], [-1150, 4460]], "height_m": 10, "half_width_m": 88},
+  {"id": "scale_court", "line": [[-1410, 4610], [-1240, 4640], [-1110, 4650]], "height_m": 11, "half_width_m": 122},
+  {"id": "dragons_jaw", "line": [[-1490, 4370], [-1430, 4395], [-1377, 4384]], "height_m": 71, "half_width_m": 42},
+  {"id": "gold_fang", "line": [[-1428, 4385], [-1422, 4407]], "height_m": 38, "half_width_m": 18},
+  {"id": "spring_shelf", "line": [[-1673, 4501], [-1580, 4485], [-1504, 4530]], "height_m": 22, "half_width_m": 123},
+  {"id": "black_comb", "line": [[-1060, 4383], [-993, 4410], [-909, 4399], [-856, 4464]], "height_m": 63, "half_width_m": 52},
+  {"id": "split_comb", "line": [[-994, 4395], [-968, 4415]], "height_m": 55, "half_width_m": 27},
+  {"id": "reef_spur", "line": [[-898, 4465], [-751, 4360], [-580, 4314], [-462, 4170]], "height_m": 86, "half_width_m": 77},
+  {"id": "reef_horn", "line": [[-643, 4290], [-606, 4327]], "height_m": 68, "half_width_m": 31},
+  {"id": "east_gallery", "line": [[-747, 4580], [-507, 4580]], "height_m": 18, "half_width_m": 146},
+  {"id": "east_brow", "line": [[-636, 4510], [-632, 4581], [-636, 4650]], "height_m": 13, "half_width_m": 41},
+  {"id": "potters_back", "line": [[-586, 4490], [-568, 4590], [-576, 4660]], "height_m": 15, "half_width_m": 48},
+  {"id": "west_gallery", "line": [[-1900, 4800], [-1660, 4800]], "height_m": 18, "half_width_m": 146},
+  {"id": "west_brow", "line": [[-1783, 4730], [-1788, 4800], [-1783, 4880]], "height_m": 13, "half_width_m": 41},
+  {"id": "moult_back", "line": [[-1839, 4714], [-1856, 4774], [-1845, 4872]], "height_m": 15, "half_width_m": 46},
+  {
+   "id": "obsidian_rim",
+   "note": "Dormant, broken north and east. A low pass between the two bowls leads back to the watch camp.",
+   "line": [[-1547, 4895], [-1630, 4988], [-1614, 5110], [-1525, 5197], [-1410, 5227], [-1326, 5170]],
+   "height_m": 102, "half_width_m": 72
+  },
+  {"id": "ash_horn", "line": [[-1643, 4992], [-1622, 5050]], "height_m": 68, "half_width_m": 35},
+  {"id": "black_mantle", "line": [[-1579, 5123], [-1502, 5210]], "height_m": 45, "half_width_m": 43},
+  {"id": "red_shard", "line": [[-1361, 4912], [-1299, 4969], [-1292, 5018]], "height_m": 79, "half_width_m": 51},
+  {"id": "red_shard_tooth", "line": [[-1291, 4965], [-1309, 4980]], "height_m": 51, "half_width_m": 22},
+  {"id": "watch_saddle", "line": [[-891, 4795], [-808, 4820], [-739, 4842]], "height_m": 17, "half_width_m": 127},
+  {"id": "ash_gate_shelf", "line": [[-1090, 5094], [-1090, 5320]], "height_m": 20, "half_width_m": 118},
+  {"id": "ash_brow", "line": [[-1174, 5257], [-1090, 5262], [-982, 5250]], "height_m": 28, "half_width_m": 44},
+  {
+   "id": "soot_glass_flank",
+   "line": [[-941, 5370], [-830, 5262], [-740, 5190], [-653, 5081], [-560, 5027]],
+   "height_m": 91, "half_width_m": 120
+  },
+  {"id": "soot_glass_cone", "line": [[-742, 5198], [-717, 5173]], "height_m": 167, "half_width_m": 97},
+  {"id": "soot_glass_lip", "line": [[-774, 5197], [-735, 5162], [-707, 5167]], "height_m": 45, "half_width_m": 27},
+  {"id": "broken_flue", "line": [[-600, 5030], [-550, 5058]], "height_m": 72, "half_width_m": 41}
  ],
  "rivers": [
   {
@@ -2230,7 +2320,35 @@
   {"id": "runners_cut", "name": "Runner's Cut", "class": "track", "width_m": 3, "surface": "gravel", "line": [[-1825, 3510], [-1920, 3460], [-2000, 3450], [-2070, 3380], [-2130, 3398], [-2187, 3380]]},
   {"id": "brine_run", "name": "Brine Run", "class": "track", "width_m": 3, "surface": "gravel", "line": [[-2070, 3380], [-2010, 3330], [-1990, 3265], [-1940, 3235], [-1900, 3172], [-1830, 3118], [-1800, 3118], [-1760, 3118], [-1670, 3160], [-1560, 3090], [-1460, 3100], [-1410, 3078], [-1370, 3078], [-1360, 3078]]},
   {"id": "shift_path", "name": "Shift Path", "class": "road", "width_m": 3, "surface": "gravel", "line": [[-1360, 3078], [-1360, 3050], [-1370, 3025], [-1370, 3010]]},
-  {"id": "slag_road", "name": "Slag Road", "class": "track", "width_m": 3, "surface": "gravel", "line": [[-1360, 3078], [-1280, 3100], [-1200, 3175], [-1100, 3166], [-1000, 3210], [-1020, 3280], [-1120, 3340], [-1150, 3440], [-1110, 3515]]}
+  {"id": "slag_road", "name": "Slag Road", "class": "track", "width_m": 3, "surface": "gravel", "line": [[-1360, 3078], [-1280, 3100], [-1200, 3175], [-1100, 3166], [-1000, 3210], [-1020, 3280], [-1120, 3340], [-1150, 3440], [-1110, 3515]]},
+  {
+   "id": "ember_stair", "name": "The Ember Stair", "class": "road", "width_m": 12, "surface": "flagstone",
+   "line": [[-1250, 4310], [-1250, 4375], [-1250, 4450], [-1250, 4650]]
+  },
+  {
+   "id": "bath_walk", "name": "Bath Walk", "class": "causeway", "width_m": 6, "surface": "flagstone",
+   "line": [[-1250, 4375], [-1200, 4400], [-1180, 4420], [-1160, 4440], [-1150, 4460], [-1150, 4520], [-1250, 4650]]
+  },
+  {
+   "id": "warm_spring_road", "name": "Warm-Spring Road", "class": "road", "width_m": 5, "surface": "flagstone",
+   "line": [[-1250, 4650], [-1450, 4650], [-1490, 4620], [-1515, 4550], [-1540, 4510], [-1600, 4520]]
+  },
+  {
+   "id": "west_hollow_path", "name": "The Molt", "class": "track", "width_m": 3, "surface": "gravel",
+   "line": [[-1490, 4620], [-1574, 4641], [-1615, 4677], [-1610, 4750], [-1640, 4800], [-1705, 4800]]
+  },
+  {
+   "id": "rim_causeway", "name": "Rim Causeway", "class": "road", "width_m": 6, "surface": "flagstone",
+   "line": [[-1250, 4650], [-1060, 4670], [-1000, 4700], [-945, 4782], [-901, 4822], [-810, 4820]]
+  },
+  {
+   "id": "east_hollow_path", "name": "The Potter's Track", "class": "track", "width_m": 3, "surface": "gravel",
+   "line": [[-1000, 4700], [-963, 4654], [-903, 4637], [-811, 4580], [-715, 4580]]
+  },
+  {
+   "id": "ash_gate_road", "name": "Ash Gate Road", "class": "road", "width_m": 4, "surface": "gravel",
+   "line": [[-810, 4820], [-823, 4883], [-917, 4920], [-952, 4994], [-1040, 5012], [-1090, 5050], [-1090, 5110], [-1090, 5165]]
+  }
  ],
  "maps": [
   {
@@ -2756,6 +2874,27 @@
    "footprint_m": 24,
    "ground": "pad"
   },
+  {
+   "id": "solkara",
+   "name": "Solkara",
+   "kind": "settlement",
+   "region": "solkara_the_ember_terraces",
+   "at": [-1250, 4650],
+   "footprint_m": 145,
+   "ground": "pad",
+   "size": "town",
+   "culture": "coastal",
+   "palette": "ember",
+   "farmland": false
+  },
+  {"id": "drowned_temple", "name": "The Drowned Temple", "kind": "landmark", "region": "solkara_the_ember_terraces", "at": [-1325, 4260], "footprint_m": 12, "ground": "offshore"},
+  {"id": "solkara_landing", "name": "Solkara Landing", "kind": "landmark", "region": "solkara_the_ember_terraces", "at": [-1250, 4310], "footprint_m": 30, "ground": "pad"},
+  {"id": "terrace_beacon", "name": "The Terrace Beacon", "kind": "landmark", "region": "solkara_the_ember_terraces", "at": [-1225, 4360], "footprint_m": 14, "ground": "pad"},
+  {"id": "sun_terrace", "name": "The Sun-Terrace", "kind": "landmark", "region": "solkara_the_ember_terraces", "at": [-1250, 4450], "footprint_m": 50, "ground": "pad"},
+  {"id": "solkara_way_spire", "name": "Solkara Way-Spire", "kind": "way_spire", "region": "solkara_the_ember_terraces", "at": [-1450, 4630], "footprint_m": 24, "ground": "pad"},
+  {"id": "warm_spring_cliffs", "name": "Warm-Spring Cliffs", "kind": "landmark", "region": "solkara_the_ember_terraces", "at": [-1600, 4520], "footprint_m": 24, "ground": "pad"},
+  {"id": "watch_camp_ember", "name": "Watch-Camp Ember", "kind": "landmark", "region": "solkara_the_ember_terraces", "at": [-810, 4820], "footprint_m": 24, "ground": "pad"},
+  {"id": "ash_gate", "name": "The Ash Gate", "kind": "landmark", "region": "solkara_the_ember_terraces", "at": [-1090, 5110], "footprint_m": 18, "ground": "pad"},
   {
    "id": "valenport_way_spire",
    "name": "Valenport Way-Spire",

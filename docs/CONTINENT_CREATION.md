@@ -42,10 +42,10 @@ encounters can then use the same named places in parallel.
 | Question for the brief | Outer Isle answer |
 | --- | --- |
 | What identifies this country before the HUD names it? | A broken volcanic rim behind copper roofs, steam and the long arches over the bay. |
-| How do I arrive and return? | Goblins start at the auction. Darra Coil at Valenport market opens a gate to the island spire. Ell Quayside sells the return passage at Cinderwick market. |
+| How do I arrive and return? | Goblins start at the auction. Use Darra Coil and Ell Quayside at the exterior Way-Spires. Take the Concord Span south for Solkara or buy passage from Ell. |
 | Why do I leave the safe streets? | A salvage badge has two owners. The dispute sends me to the beach and eventually to the abandoned works. |
 | What can I choose? | Take a fixed wage or share with the crew. Hunt drakes off the main route. Later decide what to do with the crew's names. |
-| What can I see but cannot yet reach? | The Concord Span continues for seventeen bays. A gate closes the road after the fourth. The market gate remains the way home. |
+| What draws me off the road? | The ring and the lit stair share the ninth pier. The road stays open even if nobody ever turns the dial. |
 | What proves the journey is complete? | A solo player can reach Old Overtime, operate the gate and return to Boro for a personal ending. A small party can finish together. |
 
 For a whole continent, draw the connections between regions first. Give
@@ -107,15 +107,27 @@ See [the spring recipe](../game/src/towns/landmarks/cinderwick/trail/springs.rs)
   can reach a point on the plan can still spend the night walking into a wall.
 - Make the same geometry supply rendering and movement. For example,
   [Concord](../game/src/towns/landmarks/concord.rs) uses one bridge profile
-  for the deck, collision and restored feet. Verify walking, stopping at
-  the gate and reloading halfway across.
+  for the deck, collision and restored feet. Verify both directions, a swimmer below
+  and a reload on the stair. Give each shore a view of the opposite skyline
+  without spawning the same bridge twice.
 - Add both keeper offers and physical landing nodes. Let
   `Host::validate_passages` check connectivity. A fare buys a public opening.
   Test a buyer, a follower, an expired opening and the return trip. A visit
-  by gate grants no personal spell attunement. Keep a safe landing and a
-  reachable keeper on both sides. See [public gates](EXPANSION.md#public-gates).
+  by gate grants no personal spell attunement. Put each neutral keeper
+  at an exterior Way-Spire. Test the landing, walk to the keeper and return
+  gate with the local watch set to attack on sight. Keep the whole path beyond
+  guard range. See [public gates](EXPANSION.md#public-gates).
 
 ### Starter life and the route inland
+
+**Preserve the old region’s sampling bounds when extending the map.**
+[region_samples](../areas/src/places.rs) draws seeded positions inside the
+bounding box of the region outline. Even moving a point out at sea can move
+the camps on land. When Solkara joined the map, shrinking Cinderwick’s
+southern bound from 4512 to 4480 left the Bell Thief without a harpy roost
+at the game’s 8 m resolution. The coarser 16 m check passed. Run
+`all_rare_hosts_survive_on_the_native_terrain` on the combined world before
+baking the atlas. Check the old island’s starter route as well as the new one.
 
 Design for one player, then check a companion and a small group. Keep
 residents at useful posts. Give the place motion through working machinery,

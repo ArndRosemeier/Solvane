@@ -9,7 +9,7 @@
     "sylvan": { "place": "oakhaven", "spot": "gate", "note": "Sylvans enter Oakhaven from the old-growth pines and follow the road to the market." },
     "giantkin": { "place": "oakhaven", "spot": "market", "note": "Verdant Compact or on their own; Kraghold lies on the Frozen Crown." },
     "goblin": { "place": "cinderwick", "spot": "market", "note": "The Brass Quays of the Outer Isle." },
-    "drakeborn": { "place": "valenport", "spot": "market", "note": "Ashen Dominion envoys and exiles, off the galleon." },
+    "drakeborn": { "place": "solkara", "spot": "market", "note": "At the pilot court on the Ember Terraces." },
     "umbral": { "place": "valenport", "spot": "market", "note": "Shadow Pact; the port asks the fewest questions." }
   }
 }

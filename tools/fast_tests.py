@@ -98,11 +98,14 @@ def main() -> int:
                       ("solvane_game", "every_quest_person_has_a_look_and_a_post_in_their_town"),
                       ("veyn_survey", "veyn_survey"), ("solvane_rules", "format_seven_world")]
         if "--isle" in sys.argv[1:]:
-            suites = [("solvane_game", "public_passages_clear_the_real_markets"),
+            suites = [("solvane_game", "public_passages_clear_the_real_stations"),
+                      ("solvane_game", "ember_both_processions_and_the_practice_mark_stay_open"),
                       ("solvane_game", "cinderwick_working_port_and_concord_approach"),
                       ("solvane_game", "cinderwick_trail_keeps_the_pins_and_return_lane_open"),
                       ("solvane_game", "real_map_delves_survey"),
                       ("world_life", "outer_isle_on_foot"),
+                      ("world_life", "solkara_solo_hunts_and_safe_return"),
+                      ("continent", "the_ember_stair_and_bath_walk_reach_the_same_high_market"),
                       ("solvane_game", "every_quest_person_has_a_look_and_a_post_in_their_town"),
                       ("solvane", "recruit_posts_fit_the_real_towns_and_leave_room_for_guards"),
                       ("hollows", "starter_hollows_are_accessible_on_the_live_land"),
