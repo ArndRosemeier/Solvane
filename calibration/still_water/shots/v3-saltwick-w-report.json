@@ -1,0 +1,440 @@
+{
+  "passed": true,
+  "status": "passed",
+  "problems": [],
+  "program": "Solvane",
+  "engine": "0.365",
+  "gpu": "NVIDIA GeForce RTX 5070 (Vulkan)",
+  "frames": 240,
+  "sim_seconds": 13.699963,
+  "wall_seconds": 65.6059492,
+  "loading_seconds": 57.5424986,
+  "wall_seconds_after_loading": 8.063450599999996,
+  "window": [
+    2400,
+    1350
+  ],
+  "screenshot": "C:\\Projekte\\Solvane-stillwater\\target\\verify\\solvane_game\\screenshot.png",
+  "image": null,
+  "checks": {
+    "a weapon is in the hand": {
+      "ok": true,
+      "runs": 240,
+      "failures": 0,
+      "first_failure_frame": null
+    },
+    "cats stand on the land": {
+      "ok": true,
+      "runs": 240,
+      "failures": 0,
+      "first_failure_frame": null
+    },
+    "mobs keep out of the camp fires": {
+      "ok": true,
+      "runs": 30000,
+      "failures": 0,
+      "first_failure_frame": null
+    },
+    "mobs stand on the land": {
+      "ok": true,
+      "runs": 30000,
+      "failures": 0,
+      "first_failure_frame": null
+    },
+    "the player stays on the land": {
+      "ok": true,
+      "runs": 240,
+      "failures": 0,
+      "first_failure_frame": null
+    }
+  },
+  "values": {
+    "anim_state": "idle",
+    "anim_states_seen": "idle walk",
+    "bard_weaves": 0,
+    "belt_lantern": true,
+    "bird takeoffs": 2,
+    "bot_phase": "Approach",
+    "bot_used": "",
+    "butterflies": 21,
+    "camera under a roof": "1.00",
+    "camp_fires": 46,
+    "cat coats": "black black ginger ginger grey grey tabby tabby",
+    "cats": 8,
+    "cats asleep": 1,
+    "cats perched": 4,
+    "character": "metahuman",
+    "chart_cells": 441,
+    "chart_places": 2,
+    "clip_bake_s": 0.0010234999936074018,
+    "coin": 0,
+    "combat_clips": 0,
+    "coop_code": "",
+    "corpses with loot": "",
+    "doorway_crossings": 0,
+    "doorways_open": 1,
+    "doorways_opened": 1,
+    "dungeon_lamps": 658,
+    "dungeon_props": 1248,
+    "eye_stops": 0.5080176591873169,
+    "face morphs": true,
+    "far_bodies": 132,
+    "far_meshes": 123,
+    "far_views": 0,
+    "farm animals": 226,
+    "feet": "-1979.2 9.7 -519.0",
+    "fight_s": 0.0,
+    "fireflies": 0,
+    "folk_dressed_s human": "7.6",
+    "folk_towns": "valenport",
+    "footsteps": 0,
+    "frames that took a slice of a town": 54,
+    "friends_joined": 0,
+    "ground_ready": true,
+    "held parts": 2,
+    "herds": 37,
+    "hinged_doors_closed": 0,
+    "hinged_doors_opened": 0,
+    "hits_seen": 0,
+    "humanoid_looks": 30,
+    "hunt": "tries 0 prey None hunted false who 0",
+    "in_combat": false,
+    "intents": 1,
+    "item events": "",
+    "items worn": 17,
+    "kills": 0,
+    "level": 10,
+    "levels_gained": 0,
+    "loading_frames": 1500,
+    "loading_longest_gap_s": 0.06254900246858597,
+    "log_tail": "Saltwick Cut is added to your map. | You discover The Brine-Glass Skylight. You gain 160 experience | You discover Saltwick Cut. You gain 166 experience | A wonder: The Brine-Glass Skylight (Daylight grotto). Written into your Wonders book (U).",
+    "loot glints": 0,
+    "mob_states_seen": "chant idle perch run sit sleep talk walk watch",
+    "mobs held by solids": 0,
+    "moon_0": "el 2 bearing 120",
+    "moon_1": "el -42 bearing 136",
+    "most_looking_at_targets": 0,
+    "moths": 0,
+    "moved_m": 0.0,
+    "music": "suncoast_2",
+    "music_battle": false,
+    "muted": true,
+    "named_up": "Bellspindle, Heatherback, Red Whorl, The Grey Gaze, Cackling Mazra",
+    "others_drawn": 0,
+    "piece_meshes": 447,
+    "planned_camps": 1501,
+    "planned_clashes": 3,
+    "planned_pockets": 859,
+    "player_hp": 492.5639953613281,
+    "quest_givers": 16,
+    "rift_open_frames": 0,
+    "rifts_opened": 0,
+    "sheet armour": 1049.0,
+    "sheet weapon dps": 18.5,
+    "site": "Saltwick Cut",
+    "sites_arrived": 1,
+    "sky_exposure": 1.0180001258850098,
+    "sky_hour": 16.41851806640625,
+    "sky_light": "1.114 0.856 0.559 amb 0.228",
+    "songbirds": 85,
+    "sound_beds": 1,
+    "sound_calls": 0,
+    "sound_sources": 427,
+    "sounds_of_the_fight": 26,
+    "sounds_played": 2,
+    "speed": 0.0,
+    "spell_effects_played": 0,
+    "stepped out of solids": 0,
+    "things carried": 0,
+    "top_bar_buttons": 6,
+    "town last steps: lights, livestock, cats, smoke (ms)": "[0.1, 2.7, 0.2, 0.2]",
+    "towns in the world": 1,
+    "towns that came in while playing": 1,
+    "towns that left the world": 0,
+    "towns_near_start": 1,
+    "travel_nodes": 7,
+    "waits for the ground after being put down": 0,
+    "watch_guards": "9 up of 9",
+    "weather": "clear",
+    "weather_lightning": 0.0,
+    "weather_lightning_peak": 0.0,
+    "weather_lightning_strikes": 0,
+    "weather_meteors": 0,
+    "weather_outdoor_rain": 0.0,
+    "weather_rain": 0.0,
+    "weather_spot": "none",
+    "weather_star_ash": 0.0,
+    "weather_wetness": 0.0,
+    "wild alarms": 0,
+    "wild animals": 2,
+    "wild dead": 0,
+    "wild groups": 1,
+    "wild units": 0,
+    "wonder_lamps": 55,
+    "wonder_lights_awake": 0,
+    "wonders": 26,
+    "wonders_found": 1,
+    "world_camps_awake": "23 of 1569",
+    "worst town slice (ms)": "2.4",
+    "xp": "326 / 4139",
+    "xp_debt": "0"
+  },
+  "settings": {
+    "width": 1376,
+    "height": 768,
+    "fullscreen": true,
+    "vsync": false,
+    "quality": "high",
+    "taa": true,
+    "msaa": null,
+    "tone_map": "agx",
+    "render_scale": 1.0,
+    "target_fps": 60.0,
+    "min_render_scale": 0.8,
+    "view_distance": null,
+    "audio": true,
+    "fixed_dt": null,
+    "whats_new_button": true
+  },
+  "env_overrides": [
+    "ENGINE_HEIGHT=1080",
+    "ENGINE_VERIFY=C:\\Projekte\\Solvane-stillwater\\target\\verify\\solvane_game",
+    "ENGINE_VERIFY_FRAMES=240",
+    "ENGINE_VERIFY_SHOTS=120,239",
+    "ENGINE_WIDTH=1920"
+  ],
+  "memory": {
+    "gpu_all_texture_mib": 1337,
+    "gpu_allocated_mib": 0,
+    "gpu_batches": 7215,
+    "gpu_buffer_mib": 5321,
+    "gpu_character_map_mib": 72,
+    "gpu_character_maps": 345,
+    "gpu_character_mib": 722,
+    "gpu_compact_models": 0,
+    "gpu_custom_materials": 13,
+    "gpu_geometry_mib": 3426,
+    "gpu_geometry_pages": 165,
+    "gpu_ground_layer_mib": 16,
+    "gpu_instance_mib": 344,
+    "gpu_materials": 370,
+    "gpu_memory_blocks": 121,
+    "gpu_mesh_mib": 3770,
+    "gpu_meshes": 8260,
+    "gpu_pages_live_mib": 3426,
+    "gpu_skinned": 141,
+    "gpu_skinned_models": 50,
+    "gpu_table_slots": 371,
+    "gpu_texture_mib": 34,
+    "gpu_textures": 85,
+    "vram_budget_mib": 11175,
+    "vram_used_mib": 6931
+  },
+  "world": {
+    "entities": 26848,
+    "animated": 141,
+    "lamps": 1582,
+    "bodies": 173,
+    "bodies_awake": 0,
+    "triggers": 0,
+    "joints": 0,
+    "characters": 1,
+    "labels_on_screen": 0,
+    "float_texts": 0,
+    "components": {
+      "Label": 126
+    },
+    "camera_eye": [
+      -1977.6527,
+      11.446934,
+      -519.0
+    ],
+    "camera_target": [
+      -1978.6404,
+      11.2905,
+      -519.0
+    ],
+    "first_entities": [
+      {
+        "id": 1,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      },
+      {
+        "id": 2,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      },
+      {
+        "id": 3,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      },
+      {
+        "id": 4,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      },
+      {
+        "id": 5,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      },
+      {
+        "id": 6,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      },
+      {
+        "id": 7,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      },
+      {
+        "id": 8,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      },
+      {
+        "id": 9,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      },
+      {
+        "id": 10,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      },
+      {
+        "id": 11,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      },
+      {
+        "id": 12,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      },
+      {
+        "id": 13,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      },
+      {
+        "id": 14,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      },
+      {
+        "id": 15,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      },
+      {
+        "id": 16,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      },
+      {
+        "id": 17,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      },
+      {
+        "id": 18,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      },
+      {
+        "id": 19,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      },
+      {
+        "id": 20,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      }
+    ]
+  }
+}
