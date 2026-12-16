@@ -3299,8 +3299,14 @@ mod tests {
 
     #[test]
     fn crag_gullies_and_ribs_share_one_fracture_field() {
-        let spec: recipes::ReliefSpec =
-            serde_json::from_str(r#"{"crags_m":[30,52,66]}"#).unwrap();
+        let recipe: recipes::RegionRecipe = serde_json::from_str(include_str!(
+            "../../data/world/veridia/biomes/cinderwick_the_brass_quays.json"
+        )).unwrap();
+        let spec = recipe.relief.expect("caldera relief");
+        // Even a perfect pair of masks would repeat the same stone if
+        // both roles resolved to one texture, as on the original rim.
+        assert_ne!(recipe.ground.cliff.set, recipe.ground.top.set);
+        assert!(recipe.ground.cliff.strata.is_some());
         let seed = relief_seed(42, 0);
         let mut bare = 0;
         let mut worn = 0;
