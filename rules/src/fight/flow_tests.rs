@@ -135,7 +135,7 @@ fn meditation_breaks_on_activity_and_empty_mana_never_stalls() {
 }
 
 #[test]
-fn harvest_can_release_before_rest_decay_takes_its_charges() {
+fn charges_survive_a_cast_and_stay_until_spent_out_of_a_fight() {
     let (mut f, p, _) = setup(24);
     f.units[p].pools.insert(Resource::LeyCharge, 3.);
     f.units[p].pools.insert(Resource::Mana, 0.);
@@ -145,9 +145,14 @@ fn harvest_can_release_before_rest_decay_takes_its_charges() {
     }
     assert_eq!(f.unit(p).pool(Resource::LeyCharge), 0.);
     assert!(f.unit(p).pool(Resource::Mana) >= 56.);
+    // Arnd (2026-12-16): charges are a resource to save for the next
+    // pull, so 30 s out of a fight (the old fade emptied them) takes none.
     f.units[p].pools.insert(Resource::LeyCharge, 3.);
-    f.step();
-    assert!(f.unit(p).pool(Resource::LeyCharge) < 3.);
+    for _ in 0..600 {
+        f.step();
+    }
+    assert!(!f.unit(p).engaged());
+    assert_eq!(f.unit(p).pool(Resource::LeyCharge), 3.);
 }
 
 #[test]

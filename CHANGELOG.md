@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.492 (2026-12-16)
+
+- Charges no longer fade after a fight (Arnd). Wizard Ley Charges, Paladin Zeal, Rogue Edge, Shadowknight Dread and Warrior Momentum stay until you spend them, so you can carry a full set into the next pull. Death still clears them. Ranger Focus, which fills by itself during a fight, still fades afterwards.
+
 ## 0.491 (2026-12-16)
 
 - Follow the missing wages of the Good Aunt's crew across the Outer Isle. Rissa Brass and Boro Rivet offer ten new quests with two mutually exclusive endings. The route links the starter hollows, Contraband Cove, Penny Springs, Last Shift Works and the Slag Tooth roost. Hunters can find opponents from level 1 through 15.

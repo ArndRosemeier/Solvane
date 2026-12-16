@@ -338,6 +338,8 @@ impl Rules {
                             && (p.decay_rest != 0.
                                 || p.regen_combat + p.regen_combat_pct <= 0.
                                 || p.regen_rest + p.regen_rest_pct <= 0.))
+                        // Charges are kept until spent (Arnd, 2026-12-16).
+                        || (p.decay_rest != 0. && p.regen_combat + p.regen_combat_pct <= 0.)
                 })
             {
                 return err(format!("{what}: invalid resource recovery"));
