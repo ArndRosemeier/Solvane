@@ -365,6 +365,16 @@ pub(super) struct ReportMotionOut {
     me_meditating: bool,
 }
 
+/// What the first half of a frame (`move_world`) hands to the second.
+pub(super) struct Moved {
+    intents_out: IntentsOut,
+    levels_out: LevelsOut,
+    ability_bar_out: AbilityBarOut,
+    move_player_out: MovePlayerOut,
+    mobs_out: MobsOut,
+    report_motion_out: ReportMotionOut,
+}
+
 /// What the `events` step of a frame hands to the later steps.
 pub(super) struct EventsOut {
     events: Vec<solvane_game::host::Stamped>,
@@ -425,122 +435,151 @@ impl PlayLoop {
         }
         let Some(me) = self.body else { return Ok(()) };
         let mut t = Tick { me, now: frame.time, parts };
-        let mut intents_out = self.intents(world, frame, &mut t)?;
+        let mut moved = self.move_world(world, frame, &mut t)?;
+        self.show_and_report(world, frame, &mut t, &mut moved)?;
+        Ok(())
+    }
+
+    /// The first half of a frame of play: input and rules, the player, the
+    /// towns, the animals and the mobs move.
+    fn move_world(&mut self, world: &mut World, frame: &Frame, t: &mut Tick) -> EngineResult<Moved> {
+        let mut intents_out = self.intents(world, frame, t)?;
         self.rules_ticks(world, frame, &mut intents_out)?;
-        self.clock_and_sites(world, frame, &mut t, &mut intents_out)?;
-        self.sky_and_weather(world, frame, &mut t)?;
+        self.clock_and_sites(world, frame, t, &mut intents_out)?;
+        self.sky_and_weather(world, frame, t)?;
         let mut levels_out = self.levels(world)?;
-        self.controls(world, frame, &mut t, &mut intents_out, &mut levels_out)?;
-        let mut ability_bar_out = self.ability_bar(
+        self.controls(world, frame, t, &mut intents_out, &mut levels_out)?;
+        let ability_bar_out = self.ability_bar(
             world,
             frame,
-            &mut t,
+            t,
             &mut intents_out,
             &mut levels_out,
         )?;
-        let mut move_player_out = self.move_player(world, frame, &mut t)?;
+        let mut move_player_out = self.move_player(world, frame, t)?;
         let mut towns_out = self.towns(
             world,
             frame,
-            &mut t,
+            t,
             &mut intents_out,
             &mut move_player_out,
         )?;
         let mut townsfolk_out = self.townsfolk(
             world,
             frame,
-            &mut t,
+            t,
             &mut intents_out,
             &mut move_player_out,
             &mut towns_out,
         )?;
-        self.wildlife(world, frame, &mut t, &mut move_player_out, &mut townsfolk_out)?;
-        self.sounds_and_animals(world, frame, &mut t, &mut move_player_out, &mut townsfolk_out)?;
-        let mut mobs_out = self.mobs(world, frame, &mut t, &mut intents_out)?;
+        self.wildlife(world, frame, t, &mut move_player_out, &mut townsfolk_out)?;
+        self.sounds_and_animals(world, frame, t, &mut move_player_out, &mut townsfolk_out)?;
+        let mut mobs_out = self.mobs(world, frame, t, &mut intents_out)?;
         self.pets_and_far_life(
             world,
             frame,
-            &mut t,
+            t,
             &mut intents_out,
             &mut move_player_out,
             &mut mobs_out,
         )?;
-        let mut report_motion_out = self.report_motion(world, frame, &mut t, &mut move_player_out)?;
+        let mut report_motion_out = self.report_motion(world, frame, t, &mut move_player_out)?;
         self.demo_walks_and_rig(
             world,
             frame,
-            &mut t,
+            t,
             &mut move_player_out,
             &mut report_motion_out,
         )?;
-        let mut events_out = self.events(world, &mut t, &mut report_motion_out)?;
-        let mut bodies_out = self.bodies(&mut t, &mut report_motion_out, &mut events_out)?;
+        Ok(Moved {
+            intents_out,
+            levels_out,
+            ability_bar_out,
+            move_player_out,
+            mobs_out,
+            report_motion_out,
+        })
+    }
+
+    /// The second half of a frame of play: events, bodies and the camera, the
+    /// HUD, the menus and the demo and verify reports.
+    fn show_and_report(&mut self, world: &mut World, frame: &Frame, t: &mut Tick, moved: &mut Moved) -> EngineResult<()> {
+        let Moved {
+            ref mut intents_out,
+            ref mut levels_out,
+            ref mut ability_bar_out,
+            ref mut move_player_out,
+            ref mut mobs_out,
+            ref mut report_motion_out,
+        } = *moved;
+        let mut events_out = self.events(world, t, report_motion_out)?;
+        let mut bodies_out = self.bodies(t, report_motion_out, &mut events_out)?;
         let mut clicks_out = self.clicks(
             world,
             frame,
-            &mut t,
-            &mut ability_bar_out,
-            &mut move_player_out,
+            t,
+            ability_bar_out,
+            move_player_out,
             &mut bodies_out,
         )?;
         self.staged_events(
             world,
-            &mut t,
-            &mut move_player_out,
-            &mut report_motion_out,
+            t,
+            move_player_out,
+            report_motion_out,
             &mut bodies_out,
             &mut clicks_out,
         )?;
         self.heard_and_rifts(
             world,
             frame,
-            &mut t,
-            &mut move_player_out,
-            &mut report_motion_out,
+            t,
+            move_player_out,
+            report_motion_out,
             &mut bodies_out,
         )?;
         self.camera(
             world,
             frame,
-            &mut t,
-            &mut intents_out,
-            &mut levels_out,
-            &mut move_player_out,
-            &mut report_motion_out,
+            t,
+            intents_out,
+            levels_out,
+            move_player_out,
+            report_motion_out,
             &mut events_out,
             &mut bodies_out,
         )?;
-        self.herd_cat_wild_shots(world, &mut t, &mut move_player_out)?;
-        self.camp_shot(world, &mut t, &mut intents_out, &mut move_player_out)?;
+        self.herd_cat_wild_shots(world, t, move_player_out)?;
+        self.camp_shot(world, t, intents_out, move_player_out)?;
         let mut marks_numbers_chart_out = self.marks_numbers_chart(
             world,
             frame,
-            &mut t,
-            &mut intents_out,
-            &mut move_player_out,
-            &mut mobs_out,
+            t,
+            intents_out,
+            move_player_out,
+            mobs_out,
             &mut bodies_out,
         )?;
         self.hud(
             world,
             frame,
-            &mut t,
-            &mut intents_out,
-            &mut levels_out,
-            &mut ability_bar_out,
+            t,
+            intents_out,
+            levels_out,
+            ability_bar_out,
             &mut events_out,
         )?;
         self.chat_and_map(
             world,
             frame,
-            &mut t,
-            &mut intents_out,
-            &mut move_player_out,
+            t,
+            intents_out,
+            move_player_out,
             &mut marks_numbers_chart_out,
         )?;
-        self.gate_and_menus(world, frame, &mut t, &mut intents_out, &mut levels_out)?;
-        self.demo_checks(world, frame, &mut t, &mut move_player_out)?;
-        self.portal_demo(world, frame, &mut t, &mut move_player_out, &mut report_motion_out)?;
+        self.gate_and_menus(world, frame, t, intents_out, levels_out)?;
+        self.demo_checks(world, frame, t, move_player_out)?;
+        self.portal_demo(world, frame, t, move_player_out, report_motion_out)?;
         let mut loot_and_trade_out = self.loot_and_trade(
             world,
             frame,
@@ -550,27 +589,27 @@ impl PlayLoop {
         self.death_and_quests(
             world,
             frame,
-            &mut t,
-            &mut levels_out,
-            &mut move_player_out,
+            t,
+            levels_out,
+            move_player_out,
             &mut events_out,
             &mut loot_and_trade_out,
         )?;
         self.field_guide(
             world,
             frame,
-            &mut t,
-            &mut intents_out,
-            &mut levels_out,
-            &mut report_motion_out,
+            t,
+            intents_out,
+            levels_out,
+            report_motion_out,
             &mut events_out,
             &mut loot_and_trade_out,
         )?;
-        self.top_bar(world, frame, &mut t, &mut levels_out, &mut move_player_out)?;
-        self.cheat_menu(world, frame, &mut t, &mut levels_out)?;
-        self.demo_steps(world, &mut t)?;
-        self.verify_reports(world, &mut t, &mut move_player_out, &mut report_motion_out)?;
-        self.game_menu_and_saves(world, frame, &mut t, &mut move_player_out)?;
+        self.top_bar(world, frame, t, levels_out, move_player_out)?;
+        self.cheat_menu(world, frame, t, levels_out)?;
+        self.demo_steps(world, t)?;
+        self.verify_reports(world, t, move_player_out, report_motion_out)?;
+        self.game_menu_and_saves(world, frame, t, move_player_out)?;
         Ok(())
     }
 
@@ -2313,35 +2352,7 @@ impl PlayLoop {
             if !mob_bodies.contains_key(&u) && !humanoids.want(&m.creature, creature_models)? {
                 continue;
             }
-            if let std::collections::btree_map::Entry::Vacant(slot) = mob_bodies.entry(u) {
-                let models = creature_models.looks.models_of(&m.creature).map_err(bad)?;
-                let model = models[m.variant % models.len()].clone();
-                let cm = &creature_models.models[&model];
-                // On the land, on a dungeon's floor or afloat, as when it moves.
-                let at = Vec3::new(
-                    m.feet[0],
-                    map_towns.body_y(m.feet, cm.height_m),
-                    m.feet[2],
-                );
-                let e = world.spawn_animated_shared(
-                    cm.model.clone(),
-                    Place::new(at.x, at.y, at.z)
-                        .with_yaw_deg(m.yaw_deg)
-                        .with_scale(cm.scale),
-                )?;
-                let graph = creature_models.mob_graph(&model, m, host.fight().unit(u));
-                world.set_anim_graph(e, graph)?;
-                let held = humanoids.outfit(world, e, &model)?;
-                slot.insert(MobBody {
-                    con: None,
-                    entity: e,
-                    model,
-                    feet: at,
-                    stride: MobStride::default(),
-                    held,
-                    fx: Default::default(),
-                });
-            }
+            Self::spawn_mob_body(world, mob_bodies, u, creature_models, m, map_towns, host, humanoids)?;
             // A visible mob can outlive a level change or a co-op rejoin.
             let body = mob_bodies.get_mut(&u).expect("spawned above");
             let con = Con::between(rules, viewer_level, m.level);
@@ -2412,55 +2423,99 @@ impl PlayLoop {
             let alive = unit.alive();
             world.set_anim_flag(mb.entity, "dead", !alive)?;
             let Some(m) = host.mob(u) else { continue };
-            let look = &creature_models.looks.models[&mb.model];
-            mb.fx.update(
-                world,
-                mb.entity,
-                creature_models.looks.volumes_of(&m.creature, &mb.model),
-                f,
-                o.yaw_deg,
-                look.scale,
-                alive,
-                frame.time,
-                frame.dt,
-                u as u32,
-            )?;
-            // What it is doing in its camp (sitting, sleeping, on watch).
-            creature_models.show_act(world, mb.entity, &mb.model, o.act)?;
-            if let Some(a) = &look.awakening {
-                a.show(world, mb.entity, m, unit)?;
-            }
-            if world.is_verifying() || demo || camp_shot.is_some() || keep_walk.is_some() {
-                if !o.act.is_idle() {
-                    camp_acts_seen.insert(o.act.id());
-                }
-                let on_patrol = host.patrol(m.camp).is_some();
-                if on_patrol && o.act == solvane_rules::world_rules::LifeAct::Walk && alive {
-                    patrol_walk_frames += 1;
-                    patrol_walk_stalls += (speed < 0.3) as u32;
-                }
-                // Nobody walks through a cook fire.
-                if host.fight().unit(u).alive() {
-                    world.check(
-                        "mobs keep out of the camp fires",
-                        camp_fires.iter().all(|c| c.distance(f) > 0.6),
-                    );
-                }
-                if let Some(s) = world.anim_state(mb.entity) {
-                    mob_states_seen.insert(s.to_string());
-                    if look.awakening.is_some() {
-                        if let Some(walk) = keep_walk {
-                            walk.sentry_states.insert(s.to_string());
-                        }
-                    }
-                }
-            }
+            Self::mob_animation(world, frame, creature_models, mb, m, f, &o, alive, u, unit, demo, camp_shot, keep_walk, camp_acts_seen, host, &mut patrol_walk_frames, &mut patrol_walk_stalls, speed, camp_fires, mob_states_seen)?;
         }
 
         parts.mark(world, "mobs");
         self.patrol_walk_frames = patrol_walk_frames;
         self.patrol_walk_stalls = patrol_walk_stalls;
         Ok(MobsOut { mobs_held, viewer_level })
+    }
+
+    /// Make a mob's body the first time it is seen: its model, label and place on the ground.
+    fn spawn_mob_body(world: &mut World, mob_bodies: &mut BTreeMap<UnitId, MobBody>, u: usize, creature_models: &CreatureModels, m: &solvane_game::host::Mob, map_towns: &Arc<solvane_game::towns::MapTowns>, host: &Host, humanoids: &solvane_game::humanoids::Humanoids) -> EngineResult<()> {
+        if let std::collections::btree_map::Entry::Vacant(slot) = mob_bodies.entry(u) {
+            let models = creature_models.looks.models_of(&m.creature).map_err(bad)?;
+            let model = models[m.variant % models.len()].clone();
+            let cm = &creature_models.models[&model];
+            // On the land, on a dungeon's floor or afloat, as when it moves.
+            let at = Vec3::new(
+                m.feet[0],
+                map_towns.body_y(m.feet, cm.height_m),
+                m.feet[2],
+            );
+            let e = world.spawn_animated_shared(
+                cm.model.clone(),
+                Place::new(at.x, at.y, at.z)
+                    .with_yaw_deg(m.yaw_deg)
+                    .with_scale(cm.scale),
+            )?;
+            let graph = creature_models.mob_graph(&model, m, host.fight().unit(u));
+            world.set_anim_graph(e, graph)?;
+            let held = humanoids.outfit(world, e, &model)?;
+            slot.insert(MobBody {
+                con: None,
+                entity: e,
+                model,
+                feet: at,
+                stride: MobStride::default(),
+                held,
+                fx: Default::default(),
+            });
+        }
+        Ok(())
+    }
+
+    /// One mob's animation this frame: its clip rules from the fight, camp acts and waking, and the verify counts.
+    fn mob_animation(world: &mut World, frame: &Frame, creature_models: &CreatureModels, mb: &mut MobBody, m: &solvane_game::host::Mob, f: Vec3, o: &solvane_game::host::MobOrder, alive: bool, u: usize, unit: &solvane_rules::fight::Unit, demo: bool, camp_shot: &Option<(Vec2, Vec3, String)>, keep_walk: &mut Option<keep_check::Walk>, camp_acts_seen: &mut BTreeSet<&'static str>, host: &Host, patrol_walk_frames_io: &mut u32, patrol_walk_stalls_io: &mut u32, speed: f32, camp_fires: &Vec<Vec3>, mob_states_seen: &mut BTreeSet<String>) -> EngineResult<()> {
+        let mut patrol_walk_frames = *patrol_walk_frames_io;
+        let mut patrol_walk_stalls = *patrol_walk_stalls_io;
+        let look = &creature_models.looks.models[&mb.model];
+        mb.fx.update(
+            world,
+            mb.entity,
+            creature_models.looks.volumes_of(&m.creature, &mb.model),
+            f,
+            o.yaw_deg,
+            look.scale,
+            alive,
+            frame.time,
+            frame.dt,
+            u as u32,
+        )?;
+        // What it is doing in its camp (sitting, sleeping, on watch).
+        creature_models.show_act(world, mb.entity, &mb.model, o.act)?;
+        if let Some(a) = &look.awakening {
+            a.show(world, mb.entity, m, unit)?;
+        }
+        if world.is_verifying() || demo || camp_shot.is_some() || keep_walk.is_some() {
+            if !o.act.is_idle() {
+                camp_acts_seen.insert(o.act.id());
+            }
+            let on_patrol = host.patrol(m.camp).is_some();
+            if on_patrol && o.act == solvane_rules::world_rules::LifeAct::Walk && alive {
+                patrol_walk_frames += 1;
+                patrol_walk_stalls += (speed < 0.3) as u32;
+            }
+            // Nobody walks through a cook fire.
+            if host.fight().unit(u).alive() {
+                world.check(
+                    "mobs keep out of the camp fires",
+                    camp_fires.iter().all(|c| c.distance(f) > 0.6),
+                );
+            }
+            if let Some(s) = world.anim_state(mb.entity) {
+                mob_states_seen.insert(s.to_string());
+                if look.awakening.is_some() {
+                    if let Some(walk) = keep_walk {
+                        walk.sentry_states.insert(s.to_string());
+                    }
+                }
+            }
+        }
+        *patrol_walk_frames_io = patrol_walk_frames;
+        *patrol_walk_stalls_io = patrol_walk_stalls;
+        Ok(())
     }
 
     /// Pets, far bodies and the other players.
@@ -3786,75 +3841,7 @@ impl PlayLoop {
                 },
             );
             parts.mark(world, "hud: frames and bars");
-            let sit_key = frame.input.pressed(keys.get(Action::Sit))
-                && !frame.ui.ctx().wants_keyboard_input();
-            if (out.meditate || sit_key) && !paused && !chatting {
-                session.act(host, who, Intent::Meditate);
-            }
-            if v.pet.is_some() && !paused {
-                let mut ui = frame.ui.skin(&menu_skin, frame.time).design_height(900.0);
-                for intent in pet_ui.draw(&mut ui, &host, who) {
-                    if intent == Intent::Pet(solvane_rules::fight::PetCommand::Dismiss) {
-                        // It vanishes here rather than playing its death.
-                        if let Some(pet) = host.player(who).and_then(|p| host.fight().pet_of(p.unit)) {
-                            pets.dismiss(pet);
-                        }
-                    }
-                    session.act(host, who, intent);
-                }
-            }
-            // A companion's orders panel, opened from its party frame.
-            if let Some(u) = out.companion {
-                companion_ui.toggle(u);
-            }
-            // SOLVANE_DEMO=hud: open the first companion's orders for the shot.
-            if hud_demo && hud_check.orders_due(now) {
-                if let Some(m) = party.iter().find(|m| m.companion) {
-                    companion_ui.toggle(m.unit);
-                }
-            }
-            if hud_demo {
-                world.report("companion_orders_open", companion_ui.open().is_some());
-                world.check(
-                    "companion frames offer orders",
-                    !hud_check.joined() || party.iter().any(|m| m.companion),
-                );
-            }
-            if let Some((row, m)) = party.iter().enumerate().find(|(_, m)| Some(m.unit) == companion_ui.open()) {
-                let ui = frame.ui.skin(&menu_skin, frame.time).design_height(900.0);
-                let order = match &peer {
-                    Some(Peer::Guests(group)) => group.iter().find(|bg| bg.name == m.name).map(|bg| bg.order()),
-                    _ => None,
-                };
-                let falls = roster
-                    .falls(&m.name, rules.session.party.companion_return_s)
-                    .unwrap_or_default();
-                let blocked = if paused {
-                    Some("Resume the game first.")
-                } else if !host.party_calm() {
-                    Some("Finish the fight first.")
-                } else {
-                    None
-                };
-                let card = solvane_game::companion_ui::CompanionCard {
-                    unit: m.unit,
-                    name: &m.name,
-                    subtitle: &m.subtitle,
-                    order,
-                    falls: [&falls[0], &falls[1]],
-                    part_blocked: blocked,
-                };
-                match companion_ui.draw(&ui, row, &card) {
-                    Some(solvane_game::companion_ui::CompanionPick::Order(o)) => {
-                        session.act(host, who, Intent::PartyChat(format!("{}, {}", m.name, o.phrase())));
-                    }
-                    Some(solvane_game::companion_ui::CompanionPick::Part) => {
-                        *hud_pick = Some(MenuPick::Part(m.name.clone()));
-                    }
-                    None => {}
-                }
-            }
-            parts.mark(world, "hud: pet and companion");
+            Self::hud_actions(world, frame, keys, &out, paused, chatting, session, host, who, &v, menu_skin, pet_ui, pets, companion_ui, hud_demo, hud_check, now, &party, peer, roster, rules, hud_pick, parts)?;
             // The HUD's own CPU time (building the egui shapes; a running
             // average, so first-use picture loads fade out), for the perf floor.
             hud_ms += (hud_t0.elapsed().as_secs_f32() * 1000.0 - hud_ms) * 0.05;
@@ -3890,6 +3877,80 @@ impl PlayLoop {
         }
         self.bar_shown = bar_shown;
         self.hud_ms = hud_ms;
+        Ok(())
+    }
+
+    /// What the HUD's clicks start: sitting, the pet's orders, a companion's orders panel and the HUD demo's shots.
+    fn hud_actions(world: &mut World, frame: &Frame, keys: &mut Keys, out: &solvane_game::combat_hud::HudOut, paused: bool, chatting: bool, session: &mut Session, host: &mut Host, who: PlayerId, v: &solvane_game::view::CombatView, menu_skin: &UiSkin, pet_ui: &mut solvane_game::pet_ui::PetUi, pets: &mut pets::Pets, companion_ui: &mut solvane_game::companion_ui::CompanionUi, hud_demo: bool, hud_check: &mut solvane_game::hud_check::HudCheck, now: f32, party: &Vec<solvane_game::view::PartyView>, peer: &Option<Peer>, roster: &companions::Roster, rules: &'static Rules, hud_pick: &mut Option<MenuPick>, parts: &mut Parts) -> EngineResult<()> {
+        let sit_key = frame.input.pressed(keys.get(Action::Sit))
+            && !frame.ui.ctx().wants_keyboard_input();
+        if (out.meditate || sit_key) && !paused && !chatting {
+            session.act(host, who, Intent::Meditate);
+        }
+        if v.pet.is_some() && !paused {
+            let mut ui = frame.ui.skin(&menu_skin, frame.time).design_height(900.0);
+            for intent in pet_ui.draw(&mut ui, &host, who) {
+                if intent == Intent::Pet(solvane_rules::fight::PetCommand::Dismiss) {
+                    // It vanishes here rather than playing its death.
+                    if let Some(pet) = host.player(who).and_then(|p| host.fight().pet_of(p.unit)) {
+                        pets.dismiss(pet);
+                    }
+                }
+                session.act(host, who, intent);
+            }
+        }
+        // A companion's orders panel, opened from its party frame.
+        if let Some(u) = out.companion {
+            companion_ui.toggle(u);
+        }
+        // SOLVANE_DEMO=hud: open the first companion's orders for the shot.
+        if hud_demo && hud_check.orders_due(now) {
+            if let Some(m) = party.iter().find(|m| m.companion) {
+                companion_ui.toggle(m.unit);
+            }
+        }
+        if hud_demo {
+            world.report("companion_orders_open", companion_ui.open().is_some());
+            world.check(
+                "companion frames offer orders",
+                !hud_check.joined() || party.iter().any(|m| m.companion),
+            );
+        }
+        if let Some((row, m)) = party.iter().enumerate().find(|(_, m)| Some(m.unit) == companion_ui.open()) {
+            let ui = frame.ui.skin(&menu_skin, frame.time).design_height(900.0);
+            let order = match &peer {
+                Some(Peer::Guests(group)) => group.iter().find(|bg| bg.name == m.name).map(|bg| bg.order()),
+                _ => None,
+            };
+            let falls = roster
+                .falls(&m.name, rules.session.party.companion_return_s)
+                .unwrap_or_default();
+            let blocked = if paused {
+                Some("Resume the game first.")
+            } else if !host.party_calm() {
+                Some("Finish the fight first.")
+            } else {
+                None
+            };
+            let card = solvane_game::companion_ui::CompanionCard {
+                unit: m.unit,
+                name: &m.name,
+                subtitle: &m.subtitle,
+                order,
+                falls: [&falls[0], &falls[1]],
+                part_blocked: blocked,
+            };
+            match companion_ui.draw(&ui, row, &card) {
+                Some(solvane_game::companion_ui::CompanionPick::Order(o)) => {
+                    session.act(host, who, Intent::PartyChat(format!("{}, {}", m.name, o.phrase())));
+                }
+                Some(solvane_game::companion_ui::CompanionPick::Part) => {
+                    *hud_pick = Some(MenuPick::Part(m.name.clone()));
+                }
+                None => {}
+            }
+        }
+        parts.mark(world, "hud: pet and companion");
         Ok(())
     }
 
@@ -4211,221 +4272,8 @@ impl PlayLoop {
         let MovePlayerOut { ref mut order, feet, .. } = *move_player_out;
         let ReportMotionOut { state, .. } = *report_motion_out;
         if portal_demo {
-            // 3 s in: cast to the spire; once the doorway stands open, walk
-            // through it and on a few steps.
-            // (The Gate's destination is there once it has been worked out.)
-            let known = host.travel_nodes().iter().any(|n| n.id == *demo_to);
-            // The Gate's list is up from second 1 to 3 (for a picture of it).
-            if gate_demo && portal_step == 0 {
-                *portal_menu = (now > 1.0 && now <= 3.0).then(|| demo_spell.to_string());
-            }
-            // From behind: first turn to where the way round the doorway
-            // will be free (it opens ahead of the caster, and a field wall
-            // may run there).
-            if portal_from_behind && portal_step == 0 && now > 2.0 {
-                let free = [180.0, 90.0, 270.0, 135.0, 225.0, 45.0, 315.0, 0.0]
-                    .into_iter()
-                    .map(|turn| order.yaw_deg + turn)
-                    .find(|yaw: &f32| {
-                        let y = yaw.to_radians();
-                        let at = feet
-                            + Vec3::new(y.sin(), 0.0, y.cos()) * solvane_game::host::DOOR_AHEAD_M;
-                        way_is_free(world, &continent, me, feet, &round_doorway(at, yaw + 180.0))
-                    });
-                world.check("a free way round the doorway", free.is_some());
-                if let Some(yaw_deg) = free {
-                    session.act(host, who, Intent::Face { yaw_deg });
-                }
-                portal_step = 20;
-            }
-            let start = if portal_from_behind { 20 } else { 0 };
-            if passage_demo && known && now > 3.0 && portal_step == 0 {
-                let person = "ell_quayside";
-                if let Some(at) = host.quest_person(person) {
-                    let yaw = host.quests().and_then(|b| b.person(person))
-                        .and_then(|p| p.passages.as_ref()).ok_or_else(|| bad("missing keeper"))?.yaw_deg;
-                    let (dx, dz) = yaw.to_radians().sin_cos();
-                    let (x, z) = (at[0] + dx * 1.4, at[2] + dz * 1.4);
-                    host.put_player(who, [x, continent.height(x, z) + 0.05, z], yaw);
-                    host.grant_coin(who, 10);
-                    let fare = host.desk(who, person).map_err(bad)?.passages.into_iter()
-                        .find(|f| f.to == *demo_to).ok_or_else(|| bad("no passage to Valenport"))?;
-                    if let Some(why) = fare.not_now {
-                        return Err(bad(why));
-                    }
-                    passage_duration = Some(fare.open_s);
-                    world.report("passage_copper", fare.price);
-                    session.act(host, who, Intent::OpenPassage {
-                        person: person.to_owned(), to: fare.to, price: fare.price,
-                    });
-                    portal_step = 1;
-                }
-            }
-            if !passage_demo && portal_step == start && now > 3.0 && known {
-                session.act(
-                    host,
-                    who,
-                    Intent::Portal {
-                        ability: demo_spell.into(),
-                        to: demo_to.clone(),
-                    },
-                );
-                portal_step = 1;
-            }
-            let open_s = passage_duration.unwrap_or(if gate_demo { 60.0 } else { 30.0 });
-            // (Not a dungeon's mouth, which stands for good.)
-            let open_since = (host.doorways().iter())
-                .find(|d| d.to.as_deref() == Some(demo_to.as_str()))
-                .map(|d| d.until.unwrap_or(0.0) - open_s);
-            // Round the doorway first (beside it, then behind it), then in
-            // through its back face.
-            let near = (host.doorways().iter())
-                .find(|d| d.to.as_deref() == Some(demo_to.as_str()))
-                .map(|d| d.near.clone());
-            if let (10..=12, Some(near)) = (portal_step, &near) {
-                let way = round_doorway(Vec3::from_array(near.at), near.yaw_deg);
-                let to = way[portal_step as usize - 10];
-                let d = Vec3::new(to.x - feet.x, 0.0, to.z - feet.z);
-                if crossed > 0 {
-                    portal_step = 2;
-                } else if portal_step < 12 && d.length() < 0.5 {
-                    portal_step += 1;
-                    // Round it at a run, in through its back at a walk.
-                    if portal_step == 12 {
-                        session.act(host, who, Intent::Walk(true));
-                    }
-                } else if angle_diff(d.x.atan2(d.z).to_degrees(), order.yaw_deg).abs() > 1.0 {
-                    session.act(
-                        host,
-                        who,
-                        Intent::Face {
-                            yaw_deg: d.x.atan2(d.z).to_degrees(),
-                        },
-                    );
-                }
-            }
-            if portal_step == 1 && open_since.is_some_and(|t| host.time_s() > t + 1.5) {
-                // (The Gate at a run, as one plays.)
-                session.act(
-                    host,
-                    who,
-                    Intent::Walk(!portal_from_behind && !gate_demo),
-                );
-                session.act(
-                    host,
-                    who,
-                    Intent::Move {
-                        forward: 1.0,
-                        right: 0.0,
-                    },
-                );
-                portal_step = if portal_from_behind { 10 } else { 2 };
-            }
-            if portal_step == 2 && crossed_at.is_some_and(|t| now > t + 4.0) {
-                session.act(
-                    host,
-                    who,
-                    Intent::Move {
-                        forward: 0.0,
-                        right: 0.0,
-                    },
-                );
-                portal_step = 3;
-            }
-            if crossed > 0 && state.grounded {
-                grounded_after_crossing += frame.dt;
-            }
-            if crossed > 0 {
-                let out = *came_out.get_or_insert(feet);
-                on_from_door_m =
-                    on_from_door_m.max(Vec3::new(feet.x - out.x, 0.0, feet.z - out.z).length());
-                world.report(
-                    "after the crossing: feet, ground, grounded, climbing, mantling, metres on",
-                    format!(
-                        "{:.2} {:.2} {:.2}, {:.2}, {}, {}, {}, {:.1}",
-                        feet.x,
-                        feet.y,
-                        feet.z,
-                        ground_at(&continent, feet),
-                        state.grounded,
-                        state.climbing,
-                        state.mantling,
-                        on_from_door_m
-                    ),
-                );
-            }
-            let spire = host.travel_nodes().iter().find(|n| n.id == *demo_to);
-            if let (Some(t), Some(n)) = (crossed_at, spire) {
-                if now > t + 4.5 {
-                    world.check("a portal doorway opened", doorways.opened >= 1);
-                    world.check("the player walked through the doorway", crossed >= 1);
-                    if portal_from_behind {
-                        // In from behind comes out behind the far end.
-                        let y = n.door_yaw.to_radians();
-                        let out = Vec3::new(y.sin(), 0.0, y.cos());
-                        world.check(
-                            "in from behind the doorway, out behind its far end",
-                            (feet - Vec3::from_array(n.door)).dot(out) < -0.5,
-                        );
-                    }
-                    // (Where it came out: it has walked on since.)
-                    let out = came_out.unwrap_or(feet);
-                    let d =
-                        Vec3::new(n.door[0], 0.0, n.door[2]).distance(Vec3::new(out.x, 0.0, out.z));
-                    world.check(
-                        if gate_demo {
-                            "the player came out at the Gate's destination"
-                        } else if passage_demo {
-                            "the goblin came out at the Valenport spire"
-                        } else {
-                            "the player came out at the West Way-Spire"
-                        },
-                        d < 15.0,
-                    );
-                    // Arnd (2026-12-10): out of the Gate onto Beacon Hill's
-                    // slope the character could not move at all.
-                    world.check(
-                        "the player walked on from the far end of the doorway",
-                        on_from_door_m > 2.0,
-                    );
-                    world.check(
-                        "solid ground under the player at the far end",
-                        grounded_after_crossing > 1.0 && feet.y > ground_at(&continent, feet) - 0.6,
-                    );
-                }
-            }
-            if now > 30.0 || (passage_demo && now > 14.0) {
-                world.check(
-                    "the portal opened and was crossed by second 30",
-                    crossed >= 1,
-                );
-            }
-            if gate_demo {
-                let not_ready: Vec<String> = (gate.destinations().destinations.iter())
-                    .zip(gate.ready())
-                    .filter_map(|(d, r)| match r {
-                        solvane_game::gate::Ready::No(why) => Some(format!("{}: {why}", d.id)),
-                        _ => None,
-                    })
-                    .collect();
-                if now > 20.0 {
-                    world.check(
-                        "the Gate is on the game master's bar",
-                        slot_ids.iter().any(|s| s == "gm_gate"),
-                    );
-                    world.check(
-                        "every destination of the Gate was worked out",
-                        gate.waiting() == 0,
-                    );
-                    world.check(
-                        "every destination of the Gate is ready",
-                        not_ready.is_empty(),
-                    );
-                }
-                world.report("gate_waiting", gate.waiting());
-                world.report("gate_not_ready", not_ready.join("; "));
-            }
-            world.report("portal_step", portal_step);
+            Self::portal_demo_walk(world, host, demo_to, gate_demo, &mut portal_step, portal_menu, now, demo_spell, portal_from_behind, order, feet, continent, me, session, who, passage_demo, &mut passage_duration, crossed, crossed_at)?;
+            Self::portal_demo_after(world, crossed, &state, &mut grounded_after_crossing, frame, &mut came_out, feet, &mut on_from_door_m, continent, host, demo_to, crossed_at, now, doorways, portal_from_behind, gate_demo, passage_demo, gate, slot_ids, portal_step)?;
         }
         world.report("doorways_opened", doorways.opened);
         world.report("doorways_open", doorways.open_count());
@@ -4438,6 +4286,231 @@ impl PlayLoop {
         self.on_from_door_m = on_from_door_m;
         self.passage_duration = passage_duration;
         self.portal_step = portal_step;
+        Ok(())
+    }
+
+    /// Before the crossing: open the doorway (by spell or through the Gate), walk round it and in through it.
+    fn portal_demo_walk(world: &mut World, host: &mut Host, demo_to: &String, gate_demo: bool, portal_step: &mut u32, portal_menu: &mut Option<String>, now: f32, demo_spell: &'static str, portal_from_behind: bool, order: &mut solvane_game::host::MoveOrder, feet: Vec3, continent: &Arc<Continent>, me: EntityId, session: &mut Session, who: PlayerId, passage_demo: bool, passage_duration: &mut Option<f32>, crossed: u32, crossed_at: Option<f32>) -> EngineResult<()> {
+        // 3 s in: cast to the spire; once the doorway stands open, walk
+        // through it and on a few steps.
+        // (The Gate's destination is there once it has been worked out.)
+        let known = host.travel_nodes().iter().any(|n| n.id == *demo_to);
+        // The Gate's list is up from second 1 to 3 (for a picture of it).
+        if gate_demo && *portal_step == 0 {
+            *portal_menu = (now > 1.0 && now <= 3.0).then(|| demo_spell.to_string());
+        }
+        // From behind: first turn to where the way round the doorway
+        // will be free (it opens ahead of the caster, and a field wall
+        // may run there).
+        if portal_from_behind && *portal_step == 0 && now > 2.0 {
+            let free = [180.0, 90.0, 270.0, 135.0, 225.0, 45.0, 315.0, 0.0]
+                .into_iter()
+                .map(|turn| order.yaw_deg + turn)
+                .find(|yaw: &f32| {
+                    let y = yaw.to_radians();
+                    let at = feet
+                        + Vec3::new(y.sin(), 0.0, y.cos()) * solvane_game::host::DOOR_AHEAD_M;
+                    way_is_free(world, &continent, me, feet, &round_doorway(at, yaw + 180.0))
+                });
+            world.check("a free way round the doorway", free.is_some());
+            if let Some(yaw_deg) = free {
+                session.act(host, who, Intent::Face { yaw_deg });
+            }
+            *portal_step = 20;
+        }
+        let start = if portal_from_behind { 20 } else { 0 };
+        if passage_demo && known && now > 3.0 && *portal_step == 0 {
+            let person = "ell_quayside";
+            if let Some(at) = host.quest_person(person) {
+                let yaw = host.quests().and_then(|b| b.person(person))
+                    .and_then(|p| p.passages.as_ref()).ok_or_else(|| bad("missing keeper"))?.yaw_deg;
+                let (dx, dz) = yaw.to_radians().sin_cos();
+                let (x, z) = (at[0] + dx * 1.4, at[2] + dz * 1.4);
+                host.put_player(who, [x, continent.height(x, z) + 0.05, z], yaw);
+                host.grant_coin(who, 10);
+                let fare = host.desk(who, person).map_err(bad)?.passages.into_iter()
+                    .find(|f| f.to == *demo_to).ok_or_else(|| bad("no passage to Valenport"))?;
+                if let Some(why) = fare.not_now {
+                    return Err(bad(why));
+                }
+                *passage_duration = Some(fare.open_s);
+                world.report("passage_copper", fare.price);
+                session.act(host, who, Intent::OpenPassage {
+                    person: person.to_owned(), to: fare.to, price: fare.price,
+                });
+                *portal_step = 1;
+            }
+        }
+        if !passage_demo && *portal_step == start && now > 3.0 && known {
+            session.act(
+                host,
+                who,
+                Intent::Portal {
+                    ability: demo_spell.into(),
+                    to: demo_to.clone(),
+                },
+            );
+            *portal_step = 1;
+        }
+        let open_s = passage_duration.unwrap_or(if gate_demo { 60.0 } else { 30.0 });
+        // (Not a dungeon's mouth, which stands for good.)
+        let open_since = (host.doorways().iter())
+            .find(|d| d.to.as_deref() == Some(demo_to.as_str()))
+            .map(|d| d.until.unwrap_or(0.0) - open_s);
+        // Round the doorway first (beside it, then behind it), then in
+        // through its back face.
+        let near = (host.doorways().iter())
+            .find(|d| d.to.as_deref() == Some(demo_to.as_str()))
+            .map(|d| d.near.clone());
+        if let (10..=12, Some(near)) = (*portal_step, &near) {
+            let way = round_doorway(Vec3::from_array(near.at), near.yaw_deg);
+            let to = way[*portal_step as usize - 10];
+            let d = Vec3::new(to.x - feet.x, 0.0, to.z - feet.z);
+            if crossed > 0 {
+                *portal_step = 2;
+            } else if *portal_step < 12 && d.length() < 0.5 {
+                *portal_step += 1;
+                // Round it at a run, in through its back at a walk.
+                if *portal_step == 12 {
+                    session.act(host, who, Intent::Walk(true));
+                }
+            } else if angle_diff(d.x.atan2(d.z).to_degrees(), order.yaw_deg).abs() > 1.0 {
+                session.act(
+                    host,
+                    who,
+                    Intent::Face {
+                        yaw_deg: d.x.atan2(d.z).to_degrees(),
+                    },
+                );
+            }
+        }
+        if *portal_step == 1 && open_since.is_some_and(|t| host.time_s() > t + 1.5) {
+            // (The Gate at a run, as one plays.)
+            session.act(
+                host,
+                who,
+                Intent::Walk(!portal_from_behind && !gate_demo),
+            );
+            session.act(
+                host,
+                who,
+                Intent::Move {
+                    forward: 1.0,
+                    right: 0.0,
+                },
+            );
+            *portal_step = if portal_from_behind { 10 } else { 2 };
+        }
+        if *portal_step == 2 && crossed_at.is_some_and(|t| now > t + 4.0) {
+            session.act(
+                host,
+                who,
+                Intent::Move {
+                    forward: 0.0,
+                    right: 0.0,
+                },
+            );
+            *portal_step = 3;
+        }
+        Ok(())
+    }
+
+    /// After the crossing: walking on from the far side, the checks on the passage and the Gate, and the end of the demo.
+    fn portal_demo_after(world: &mut World, crossed: u32, state: &CharacterState, grounded_after_crossing: &mut f32, frame: &Frame, came_out: &mut Option<Vec3>, feet: Vec3, on_from_door_m: &mut f32, continent: &Arc<Continent>, host: &Host, demo_to: &String, crossed_at: Option<f32>, now: f32, doorways: &Portals, portal_from_behind: bool, gate_demo: bool, passage_demo: bool, gate: &Gate, slot_ids: &Vec<String>, portal_step: u32) -> EngineResult<()> {
+        if crossed > 0 && state.grounded {
+            *grounded_after_crossing += frame.dt;
+        }
+        if crossed > 0 {
+            let out = *came_out.get_or_insert(feet);
+            *on_from_door_m =
+                on_from_door_m.max(Vec3::new(feet.x - out.x, 0.0, feet.z - out.z).length());
+            world.report(
+                "after the crossing: feet, ground, grounded, climbing, mantling, metres on",
+                format!(
+                    "{:.2} {:.2} {:.2}, {:.2}, {}, {}, {}, {:.1}",
+                    feet.x,
+                    feet.y,
+                    feet.z,
+                    ground_at(&continent, feet),
+                    state.grounded,
+                    state.climbing,
+                    state.mantling,
+                    on_from_door_m
+                ),
+            );
+        }
+        let spire = host.travel_nodes().iter().find(|n| n.id == *demo_to);
+        if let (Some(t), Some(n)) = (crossed_at, spire) {
+            if now > t + 4.5 {
+                world.check("a portal doorway opened", doorways.opened >= 1);
+                world.check("the player walked through the doorway", crossed >= 1);
+                if portal_from_behind {
+                    // In from behind comes out behind the far end.
+                    let y = n.door_yaw.to_radians();
+                    let out = Vec3::new(y.sin(), 0.0, y.cos());
+                    world.check(
+                        "in from behind the doorway, out behind its far end",
+                        (feet - Vec3::from_array(n.door)).dot(out) < -0.5,
+                    );
+                }
+                // (Where it came out: it has walked on since.)
+                let out = came_out.unwrap_or(feet);
+                let d =
+                    Vec3::new(n.door[0], 0.0, n.door[2]).distance(Vec3::new(out.x, 0.0, out.z));
+                world.check(
+                    if gate_demo {
+                        "the player came out at the Gate's destination"
+                    } else if passage_demo {
+                        "the goblin came out at the Valenport spire"
+                    } else {
+                        "the player came out at the West Way-Spire"
+                    },
+                    d < 15.0,
+                );
+                // Arnd (2026-12-10): out of the Gate onto Beacon Hill's
+                // slope the character could not move at all.
+                world.check(
+                    "the player walked on from the far end of the doorway",
+                    *on_from_door_m > 2.0,
+                );
+                world.check(
+                    "solid ground under the player at the far end",
+                    *grounded_after_crossing > 1.0 && feet.y > ground_at(&continent, feet) - 0.6,
+                );
+            }
+        }
+        if now > 30.0 || (passage_demo && now > 14.0) {
+            world.check(
+                "the portal opened and was crossed by second 30",
+                crossed >= 1,
+            );
+        }
+        if gate_demo {
+            let not_ready: Vec<String> = (gate.destinations().destinations.iter())
+                .zip(gate.ready())
+                .filter_map(|(d, r)| match r {
+                    solvane_game::gate::Ready::No(why) => Some(format!("{}: {why}", d.id)),
+                    _ => None,
+                })
+                .collect();
+            if now > 20.0 {
+                world.check(
+                    "the Gate is on the game master's bar",
+                    slot_ids.iter().any(|s| s == "gm_gate"),
+                );
+                world.check(
+                    "every destination of the Gate was worked out",
+                    gate.waiting() == 0,
+                );
+                world.check(
+                    "every destination of the Gate is ready",
+                    not_ready.is_empty(),
+                );
+            }
+            world.report("gate_waiting", gate.waiting());
+            world.report("gate_not_ready", not_ready.join("; "));
+        }
+        world.report("portal_step", portal_step);
         Ok(())
     }
 
@@ -5126,65 +5199,7 @@ impl PlayLoop {
         let carved = carved_at.map(|i| (&continent.dungeons[i], &dungeon_looks[i]));
         if world.is_verifying() || demo {
             // Self-checks for verify runs.
-            let ground = continent.height(feet.x, feet.z);
-            // (Not while SOLVANE_HERD, a cat shot or a far camp shot holds the camera
-            // far off: the land streams round the camera there, not the player.)
-            if shot_herd.is_none() && shot_cat.is_none() && !camp_eye_away {
-                // (On it, or under it in a dungeon's air.)
-                let on_land = feet.y > ground - 0.6 || carved.is_some();
-                if !on_land && !land_gap_told {
-                    // Where it first went wrong, for the verify report.
-                    land_gap_told = true;
-                    world.report(
-                        "land_gap_first",
-                        format!(
-                            "feet {:.1} {:.1} {:.1}, ground {ground:.1}",
-                            feet.x, feet.y, feet.z
-                        ),
-                    );
-                }
-                world.check("the player stays on the land", on_land);
-            }
-            if let Some(last) = last_feet {
-                moved_m += Vec3::new(feet.x - last.x, 0.0, feet.z - last.z).length();
-            }
-            last_feet = Some(feet);
-            was_airborne |= !state.grounded && feet.y > ground + 0.3;
-            for layer in [solvane_game::bodies::UPPER, solvane_game::bodies::FLINCH] {
-                if world.layer_weight(me, layer)? > 0.5 {
-                    states_seen.insert(format!("layer:{layer}"));
-                }
-            }
-            if let Some(s) = world.anim_state(me) {
-                states_seen.insert(s.to_string());
-            }
-            for (u, b) in mob_bodies.iter() {
-                let p = world.world_transform(b.entity)?.w_axis.truncate();
-                // Where the land, a dungeon's floor or the water holds it (the
-                // height the mob loop puts it at).
-                let tall = creature_models.models[&b.model].height_m;
-                let want = map_towns.body_y(p.to_array(), tall);
-                let on_land = (p.y - want).abs() < 0.3;
-                if !on_land && !mob_gap_told {
-                    // The first one that went wrong, for the verify report.
-                    mob_gap_told = true;
-                    let m = host.mob(*u);
-                    world.report(
-                        "mob_land_gap_first",
-                        format!(
-                            "{} at {:.1} {:.1} {:.1}, belongs at {want:.1} (land {:.1}, water {:?}), alive {}",
-                            m.map_or("?", |m| m.creature.as_str()),
-                            p.x,
-                            p.y,
-                            p.z,
-                            continent.height(p.x, p.z),
-                            continent.water_level(p.x, p.z),
-                            host.fight().unit(*u).alive()
-                        ),
-                    );
-                }
-                world.check("mobs stand on the land", on_land);
-            }
+            Self::verify_motion(world, continent, feet, shot_herd, &shot_cat, camp_eye_away, &carved, &mut land_gap_told, &mut last_feet, &mut moved_m, &mut was_airborne, &state, me, states_seen, mob_bodies, creature_models, map_towns, &mut mob_gap_told, host)?;
             if bot.phase() == solvane_game::bot::FightPhase::Done {
                 done_at.get_or_insert(now);
             }
@@ -5235,92 +5250,7 @@ impl PlayLoop {
                     format!("{clicks_right} of {clicks_tried}"),
                 );
             }
-            // With another process as the guest, the host stays a while longer,
-            // so the guest's own checks run before its host is gone.
-            let linger = if coop_demo && !in_process { 8.0 } else { 1.0 };
-            if (coop_demo || guest_demo) && done_at.is_some_and(|t| now > t + linger) {
-                // (Seen at any time: a guest in another process may be home again by now.)
-                world.check("the other player is drawn", other_drawn);
-                if coop_demo {
-                    world.check("a friend joined", friends_joined >= 1);
-                    if in_process {
-                        world.check("the friend received the world", matches!(&peer, Some(Peer::Guests(group)) if group.iter().any(|g| g.world().is_mirror())));
-                        world.check("the friend saw the blows", friend_seen.0 > 5);
-                        world.check("the friend saw the kill", friend_seen.1 >= 1);
-                    }
-                } else {
-                    world.check(
-                        "the guest plays in the host's world",
-                        host.is_mirror() && who != PlayerId(0),
-                    );
-                }
-                // Loading takes a varying number of frames: a co-op verify run
-                // asks for plenty and ends here, once its checks have run.
-                if engine::env::verify_run() {
-                    world.request_exit();
-                }
-            }
-            other_drawn |= others.count() >= 1;
-            world.report("others_drawn", others.count());
-            world.report("feet", format!("{:.1} {:.1} {:.1}", feet.x, feet.y, feet.z));
-            world.report("spell_effects_played", spell_fx.played);
-            world.report("rifts_opened", rifts.opened);
-            world.report("rift_open_frames", rifts.open_frames);
-            world.report("speed", speed);
-            world.report("moved_m", moved_m);
-            world.report("anim_state", world.anim_state(me).unwrap_or("").to_string());
-            world.report(
-                "anim_states_seen",
-                states_seen.iter().cloned().collect::<Vec<_>>().join(" "),
-            );
-            world.report(
-                "mob_states_seen",
-                mob_states_seen
-                    .iter()
-                    .cloned()
-                    .collect::<Vec<_>>()
-                    .join(" "),
-            );
-            world.report("intents", host.log().len());
-            world.report(
-                "site",
-                host.player(who)
-                    .and_then(|p| p.site.clone())
-                    .unwrap_or_default(),
-            );
-            world.report("sites_arrived", arrived);
-            world.report("footsteps", steps);
-            world.report("bot_phase", format!("{:?}", bot.phase()));
-            world.report("bot_used", bot.used.join(" "));
-            world.report("hits_seen", hits_seen);
-            world.report("kills", kills);
-            if let Some(p) = host.player(who) {
-                world.report("level", p.kit.level);
-                world.report(
-                    "xp",
-                    format!("{:.0} / {:.0}", p.kit.xp, rules.xp_to_next(p.kit.level)),
-                );
-                world.report("xp_debt", format!("{:.0}", p.kit.debt));
-                world.report("levels_gained", levels_gained);
-                if player_kills > 0 && demo {
-                    world.check("kills gave experience", p.kit.xp > 0.0 || levels_gained > 0);
-                }
-            }
-            world.report("fight_s", fight_s);
-            world.report("player_hp", host.fight().unit(my_unit).hp());
-            world.report("most_looking_at_targets", most_looking);
-            world.report("in_combat", in_fight);
-            world.report(
-                "log_tail",
-                combat_hud
-                    .log
-                    .iter()
-                    .rev()
-                    .take(6)
-                    .map(|(l, _)| l.clone())
-                    .collect::<Vec<_>>()
-                    .join(" | "),
-            );
+            Self::verify_party_end(world, coop_demo, in_process, guest_demo, done_at, now, &mut other_drawn, friends_joined, peer, &friend_seen, host, who, others, feet, spell_fx, rifts, speed, moved_m, me, states_seen, mob_states_seen, arrived, steps, bot, hits_seen, kills, rules, levels_gained, player_kills, demo, fight_s, my_unit, most_looking, in_fight, combat_hud)?;
         }
         self.done_at = done_at;
         self.land_gap_told = land_gap_told;
@@ -5329,6 +5259,171 @@ impl PlayLoop {
         self.moved_m = moved_m;
         self.other_drawn = other_drawn;
         self.was_airborne = was_airborne;
+        Ok(())
+    }
+
+    /// Verify checks on the player's footing, moves, animation layers and the mobs' bodies.
+    fn verify_motion(world: &mut World, continent: &Arc<Continent>, feet: Vec3, shot_herd: &Option<(Option<String>, usize)>, shot_cat: &Option<(bool, usize)>, camp_eye_away: bool, carved: &Option<(&Arc<solvane_areas::dungeon::Warren>, &solvane_game::dungeon::DungeonLooks)>, land_gap_told_io: &mut bool, last_feet_io: &mut Option<Vec3>, moved_m_io: &mut f32, was_airborne_io: &mut bool, state: &CharacterState, me: EntityId, states_seen: &mut BTreeSet<String>, mob_bodies: &BTreeMap<UnitId, MobBody>, creature_models: &CreatureModels, map_towns: &Arc<solvane_game::towns::MapTowns>, mob_gap_told_io: &mut bool, host: &Host) -> EngineResult<()> {
+        let mut land_gap_told = *land_gap_told_io;
+        let mut last_feet = *last_feet_io;
+        let mut moved_m = *moved_m_io;
+        let mut was_airborne = *was_airborne_io;
+        let mut mob_gap_told = *mob_gap_told_io;
+        let ground = continent.height(feet.x, feet.z);
+        // (Not while SOLVANE_HERD, a cat shot or a far camp shot holds the camera
+        // far off: the land streams round the camera there, not the player.)
+        if shot_herd.is_none() && shot_cat.is_none() && !camp_eye_away {
+            // (On it, or under it in a dungeon's air.)
+            let on_land = feet.y > ground - 0.6 || carved.is_some();
+            if !on_land && !land_gap_told {
+                // Where it first went wrong, for the verify report.
+                land_gap_told = true;
+                world.report(
+                    "land_gap_first",
+                    format!(
+                        "feet {:.1} {:.1} {:.1}, ground {ground:.1}",
+                        feet.x, feet.y, feet.z
+                    ),
+                );
+            }
+            world.check("the player stays on the land", on_land);
+        }
+        if let Some(last) = last_feet {
+            moved_m += Vec3::new(feet.x - last.x, 0.0, feet.z - last.z).length();
+        }
+        last_feet = Some(feet);
+        was_airborne |= !state.grounded && feet.y > ground + 0.3;
+        for layer in [solvane_game::bodies::UPPER, solvane_game::bodies::FLINCH] {
+            if world.layer_weight(me, layer)? > 0.5 {
+                states_seen.insert(format!("layer:{layer}"));
+            }
+        }
+        if let Some(s) = world.anim_state(me) {
+            states_seen.insert(s.to_string());
+        }
+        for (u, b) in mob_bodies.iter() {
+            let p = world.world_transform(b.entity)?.w_axis.truncate();
+            // Where the land, a dungeon's floor or the water holds it (the
+            // height the mob loop puts it at).
+            let tall = creature_models.models[&b.model].height_m;
+            let want = map_towns.body_y(p.to_array(), tall);
+            let on_land = (p.y - want).abs() < 0.3;
+            if !on_land && !mob_gap_told {
+                // The first one that went wrong, for the verify report.
+                mob_gap_told = true;
+                let m = host.mob(*u);
+                world.report(
+                    "mob_land_gap_first",
+                    format!(
+                        "{} at {:.1} {:.1} {:.1}, belongs at {want:.1} (land {:.1}, water {:?}), alive {}",
+                        m.map_or("?", |m| m.creature.as_str()),
+                        p.x,
+                        p.y,
+                        p.z,
+                        continent.height(p.x, p.z),
+                        continent.water_level(p.x, p.z),
+                        host.fight().unit(*u).alive()
+                    ),
+                );
+            }
+            world.check("mobs stand on the land", on_land);
+        }
+        *land_gap_told_io = land_gap_told;
+        *last_feet_io = last_feet;
+        *moved_m_io = moved_m;
+        *was_airborne_io = was_airborne;
+        *mob_gap_told_io = mob_gap_told;
+        Ok(())
+    }
+
+    /// Co-op and guest demos: the party's checks once the fight is over, and when the host may stop.
+    fn verify_party_end(world: &mut World, coop_demo: bool, in_process: bool, guest_demo: bool, done_at: Option<f32>, now: f32, other_drawn: &mut bool, friends_joined: u32, peer: &Option<Peer>, friend_seen: &(u32, u32), host: &Host, who: PlayerId, others: &Others, feet: Vec3, spell_fx: &SpellFx, rifts: &Rifts, speed: f32, moved_m: f32, me: EntityId, states_seen: &BTreeSet<String>, mob_states_seen: &BTreeSet<String>, arrived: u32, steps: u32, bot: &FightBot, hits_seen: u32, kills: u32, rules: &'static Rules, levels_gained: u32, player_kills: u32, demo: bool, fight_s: f32, my_unit: UnitId, most_looking: usize, in_fight: bool, combat_hud: &CombatHud) -> EngineResult<()> {
+        // With another process as the guest, the host stays a while longer,
+        // so the guest's own checks run before its host is gone.
+        let linger = if coop_demo && !in_process { 8.0 } else { 1.0 };
+        if (coop_demo || guest_demo) && done_at.is_some_and(|t| now > t + linger) {
+            // (Seen at any time: a guest in another process may be home again by now.)
+            world.check("the other player is drawn", *other_drawn);
+            if coop_demo {
+                world.check("a friend joined", friends_joined >= 1);
+                if in_process {
+                    world.check("the friend received the world", matches!(&peer, Some(Peer::Guests(group)) if group.iter().any(|g| g.world().is_mirror())));
+                    world.check("the friend saw the blows", friend_seen.0 > 5);
+                    world.check("the friend saw the kill", friend_seen.1 >= 1);
+                }
+            } else {
+                world.check(
+                    "the guest plays in the host's world",
+                    host.is_mirror() && who != PlayerId(0),
+                );
+            }
+            // Loading takes a varying number of frames: a co-op verify run
+            // asks for plenty and ends here, once its checks have run.
+            if engine::env::verify_run() {
+                world.request_exit();
+            }
+        }
+        *other_drawn |= others.count() >= 1;
+        world.report("others_drawn", others.count());
+        world.report("feet", format!("{:.1} {:.1} {:.1}", feet.x, feet.y, feet.z));
+        world.report("spell_effects_played", spell_fx.played);
+        world.report("rifts_opened", rifts.opened);
+        world.report("rift_open_frames", rifts.open_frames);
+        world.report("speed", speed);
+        world.report("moved_m", moved_m);
+        world.report("anim_state", world.anim_state(me).unwrap_or("").to_string());
+        world.report(
+            "anim_states_seen",
+            states_seen.iter().cloned().collect::<Vec<_>>().join(" "),
+        );
+        world.report(
+            "mob_states_seen",
+            mob_states_seen
+                .iter()
+                .cloned()
+                .collect::<Vec<_>>()
+                .join(" "),
+        );
+        world.report("intents", host.log().len());
+        world.report(
+            "site",
+            host.player(who)
+                .and_then(|p| p.site.clone())
+                .unwrap_or_default(),
+        );
+        world.report("sites_arrived", arrived);
+        world.report("footsteps", steps);
+        world.report("bot_phase", format!("{:?}", bot.phase()));
+        world.report("bot_used", bot.used.join(" "));
+        world.report("hits_seen", hits_seen);
+        world.report("kills", kills);
+        if let Some(p) = host.player(who) {
+            world.report("level", p.kit.level);
+            world.report(
+                "xp",
+                format!("{:.0} / {:.0}", p.kit.xp, rules.xp_to_next(p.kit.level)),
+            );
+            world.report("xp_debt", format!("{:.0}", p.kit.debt));
+            world.report("levels_gained", levels_gained);
+            if player_kills > 0 && demo {
+                world.check("kills gave experience", p.kit.xp > 0.0 || levels_gained > 0);
+            }
+        }
+        world.report("fight_s", fight_s);
+        world.report("player_hp", host.fight().unit(my_unit).hp());
+        world.report("most_looking_at_targets", most_looking);
+        world.report("in_combat", in_fight);
+        world.report(
+            "log_tail",
+            combat_hud
+                .log
+                .iter()
+                .rev()
+                .take(6)
+                .map(|(l, _)| l.clone())
+                .collect::<Vec<_>>()
+                .join(" | "),
+        );
         Ok(())
     }
 
@@ -5363,137 +5458,8 @@ impl PlayLoop {
             let autosave = matches!(request, Some(MenuPick::Save));
             // A pick from the HUD (parting with a companion) takes the menu's path.
             let request = request.or(hud_pick.take());
-            let mut save_now = false;
-            let mut leave = None;
-            if paused || request.is_some() {
-                let line = match &session {
-                    Session::Solo => None,
-                    Session::Hosting(_) if companion => Some(format!("Local party  ·  {} travelling", host.players().count())),
-                    Session::Hosting(hs) => Some(match hs.code() {
-                        Some(c) => format!("Friends join with the code {c}"),
-                        None => "Opening the world to friends...".to_string(),
-                    }),
-                    Session::Guest(_) => Some("You are a guest in a friend's world".to_string()),
-                };
-                let invite = matches!(session, Session::Solo);
-                let local_ready = (invite && in_process) || (companion && coop_code.is_some());
-                // Settings open over the menu; Done (or Escape) comes back to it.
-                let pick = if request.is_some() {
-                    request
-                } else if roster.open {
-                    roster.draw(frame, &menu_skin, now, &host, folk.givers(), played_s)
-                } else if prefs.borrow().ui.open {
-                    prefs.borrow_mut().screen(world, frame, &menu_skin)?;
-                    // Opened from the top bar or its key: done goes back to play.
-                    if settings_from_bar && !prefs.borrow().ui.open {
-                        settings_from_bar = false;
-                        paused = false;
-                    }
-                    None
-                } else {
-                    game_menu(
-                        frame,
-                        &menu_skin,
-                        now,
-                        host.calm(),
-                        saved_at,
-                        invite,
-                        line.as_deref(),
-                        rules,
-                        &host,
-                    )
-                };
-                match pick {
-                    Some(MenuPick::Recruit) if local_ready => {
-                        if let Ok(c) = roster.recruit(&host, folk.givers(), played_s) {
-                            let copy = Host::new(rules, solvane_game::host::OpenGround, "Joining", vec![]);
-                            if let Some(code) = coop_code.as_deref().filter(|_| companion) {
-                                add_local(peer, &relay, code, c, copy);
-                            } else {
-                                companion = true;
-                                *local_friend = Some((c, copy));
-                                *session = Session::Hosting(Box::new(HostSide::open(
-                                    net::memory_hub(&relay, &my_name), options(&my_name), host)));
-                            }
-                            paused = false;
-                        }
-                    }
-                    Some(MenuPick::Part(name)) if host.party_calm() => {
-                        let previous = writer.complete(roster, true).unwrap_or(Ok(()));
-                        match previous.and_then(|_| roster.save(&host, &map_id, played_s)) {
-                            Ok(()) => {
-                                if let Some(Peer::Guests(group)) = peer.as_mut() {
-                                    group.retain_mut(|bg| {
-                                        if bg.name != name {
-                                            return true;
-                                        }
-                                        if let Some(id) = bg.side.me() { host.leave(id); }
-                                        bg.side.leave();
-                                        false
-                                    });
-                                }
-                                roster.part_one(&name);
-                                companion_ui.close();
-                                // The last one gone: back to playing alone.
-                                if !matches!(&peer, Some(Peer::Guests(group)) if !group.is_empty()) {
-                                    *peer = None;
-                                    if let Session::Hosting(hs) = session { hs.leave(); }
-                                    *session = Session::Solo;
-                                    host.stop_publishing();
-                                    *relay = net::Relay::new();
-                                    *local_friend = None;
-                                    *coop_code = None;
-                                    companion = false;
-                                    roster.part();
-                                }
-                                save_now = true;
-                                combat_hud.say(format!("{name} heads home."), "gold");
-                            }
-                            Err(e) => {
-                                combat_hud.say(format!("{name} could not save: {}", e.0), "bad");
-                            }
-                        }
-                    }
-                    Some(MenuPick::Recruit) => roster.open = false,
-                    Some(MenuPick::Part(name)) => {
-                        combat_hud.say(format!("Finish the fight before {name} can leave."), "bad");
-                    }
-                    Some(MenuPick::Difficulty(mode)) => {
-                        host.choose_difficulty(mode);
-                    }
-                    Some(MenuPick::Manual) => {
-                        if let Err(message) = solvane_game::manual::open() {
-                            combat_hud.say(message, "bad");
-                        }
-                    }
-                    Some(MenuPick::Settings) => prefs.borrow_mut().ui.show(),
-                    Some(MenuPick::Invite) => {
-                        match HubConfig::load(&root()) {
-                            Ok(cfg) => {
-                                *session = Session::Hosting(Box::new(HostSide::open(
-                                    cfg.connect(&my_name),
-                                    options(&my_name),
-                                    host,
-                                )));
-                                combat_hud.say("Opening your world to friends...".into(), "gold");
-                            }
-                            Err(e) => combat_hud.say(format!("Co-op is not set up: {e}"), "bad"),
-                        }
-                        paused = false;
-                    }
-                    Some(MenuPick::Resume) => paused = false,
-                    Some(MenuPick::Save) => save_now = true,
-                    Some(MenuPick::ToMenu) => {
-                        save_now = true;
-                        leave = Some(true);
-                    }
-                    Some(MenuPick::Quit) => {
-                        save_now = true;
-                        leave = Some(false);
-                    }
-                    None => {}
-                }
-            }
+            let GameMenu { mut save_now, mut leave, } =
+                Self::game_menu(world, frame, &mut paused, &request, session, &mut companion, host, in_process, coop_code, roster, menu_skin, now, folk, played_s, prefs, &mut settings_from_bar, saved_at, rules, peer, relay, local_friend, my_name, writer, map_id, companion_ui, combat_hud, add_local, options)?;
             // SOLVANE_DEMO=front: save once the world has run a few seconds.
             if front_demo && now > 8.0 && front_check == 0 {
                 save_now = true;
@@ -5575,37 +5541,7 @@ impl PlayLoop {
                     }
                 }
             }
-            if front_demo && front_check == 1 {
-                front_check = 2;
-                let c = character.as_ref().expect("checked above");
-                let stem = solvane_rules::save::slug(&c.name);
-                let back = saves.load_character(&stem, version());
-                world.check(
-                    "the made character saves and loads back the same",
-                    back.as_ref().is_ok_and(|b| b == c),
-                );
-                // What differs, when it does: the fields by name.
-                match &back {
-                    Ok(b) if b != c => world.report("front_save_diff", save_diff(c, b)),
-                    Err(e) => world.report("front_save_diff", e.0.clone()),
-                    Ok(_) => {}
-                }
-                world.check(
-                    "the made character is an orc shaman",
-                    c.people == "orc" && c.class == "shaman",
-                );
-                world.check(
-                    "the saved place is where the character stands",
-                    c.place.as_ref().is_some_and(|p| {
-                        Vec3::from_array(p.feet).distance(feet) < 1.0 && p.map == *map_id
-                    }),
-                );
-                world.report("front_demo_character", c.name.clone());
-                world.report(
-                    "front_demo_save",
-                    saves.character_path(&stem).display().to_string(),
-                );
-            }
+            Self::menu_demo_report(world, front_demo, &mut front_check, &character, &saves, feet, &map_id)?;
             // Leaving: friends are told (they save and go home), a guest leaves the host.
             if leave.is_some() {
                 match session {
@@ -5637,4 +5573,182 @@ impl PlayLoop {
         Ok(())
     }
 
+    /// The game menu while paused or picked from the HUD: what the player chose, whether to save and whether to leave.
+    fn game_menu(world: &mut World, frame: &Frame, paused: &mut bool, request: &Option<MenuPick>, session: &mut Session, companion: &mut bool, host: &mut Host, in_process: bool, coop_code: &mut Option<String>, roster: &mut companions::Roster, menu_skin: &UiSkin, now: f32, folk: &Folk, played_s: f64, prefs: &Rc<RefCell<Prefs>>, settings_from_bar: &mut bool, saved_at: Option<f32>, rules: &'static Rules, peer: &mut Option<Peer>, relay: &mut net::Relay, local_friend: &mut Option<(CharacterSave, Host)>, my_name: &String, writer: &mut checkpoint::Writer, map_id: &String, companion_ui: &mut solvane_game::companion_ui::CompanionUi, combat_hud: &mut CombatHud, add_local: &Box<dyn Fn(&mut Option<Peer>, &net::Relay, &str, CharacterSave, Host)>, options: &Box<dyn Fn(&str) -> solvane_coop::HostOptions + Send>) -> EngineResult<GameMenu> {
+        let mut save_now = false;
+        let mut leave = None;
+        if *paused || request.is_some() {
+            let line = match &session {
+                Session::Solo => None,
+                Session::Hosting(_) if *companion => Some(format!("Local party  ·  {} travelling", host.players().count())),
+                Session::Hosting(hs) => Some(match hs.code() {
+                    Some(c) => format!("Friends join with the code {c}"),
+                    None => "Opening the world to friends...".to_string(),
+                }),
+                Session::Guest(_) => Some("You are a guest in a friend's world".to_string()),
+            };
+            let invite = matches!(session, Session::Solo);
+            let local_ready = (invite && in_process) || (*companion && coop_code.is_some());
+            // Settings open over the menu; Done (or Escape) comes back to it.
+            let pick = if request.is_some() {
+                request
+            } else if roster.open {
+                &roster.draw(frame, &menu_skin, now, &host, folk.givers(), played_s)
+            } else if prefs.borrow().ui.open {
+                prefs.borrow_mut().screen(world, frame, &menu_skin)?;
+                // Opened from the top bar or its key: done goes back to play.
+                if *settings_from_bar && !prefs.borrow().ui.open {
+                    *settings_from_bar = false;
+                    *paused = false;
+                }
+                &None
+            } else {
+                &game_menu(
+                    frame,
+                    &menu_skin,
+                    now,
+                    host.calm(),
+                    saved_at,
+                    invite,
+                    line.as_deref(),
+                    rules,
+                    &host,
+                )
+            };
+            match pick {
+                Some(MenuPick::Recruit) if local_ready => {
+                    if let Ok(c) = roster.recruit(&host, folk.givers(), played_s) {
+                        let copy = Host::new(rules, solvane_game::host::OpenGround, "Joining", vec![]);
+                        if let Some(code) = coop_code.as_deref().filter(|_| *companion) {
+                            add_local(peer, &relay, code, c, copy);
+                        } else {
+                            *companion = true;
+                            *local_friend = Some((c, copy));
+                            *session = Session::Hosting(Box::new(HostSide::open(
+                                net::memory_hub(&relay, &my_name), options(&my_name), host)));
+                        }
+                        *paused = false;
+                    }
+                }
+                Some(MenuPick::Part(name)) if host.party_calm() => {
+                    let previous = writer.complete(roster, true).unwrap_or(Ok(()));
+                    match previous.and_then(|_| roster.save(&host, &map_id, played_s)) {
+                        Ok(()) => {
+                            if let Some(Peer::Guests(group)) = peer.as_mut() {
+                                group.retain_mut(|bg| {
+                                    if bg.name != *name {
+                                        return true;
+                                    }
+                                    if let Some(id) = bg.side.me() { host.leave(id); }
+                                    bg.side.leave();
+                                    false
+                                });
+                            }
+                            roster.part_one(&name);
+                            companion_ui.close();
+                            // The last one gone: back to playing alone.
+                            if !matches!(&peer, Some(Peer::Guests(group)) if !group.is_empty()) {
+                                *peer = None;
+                                if let Session::Hosting(hs) = session { hs.leave(); }
+                                *session = Session::Solo;
+                                host.stop_publishing();
+                                *relay = net::Relay::new();
+                                *local_friend = None;
+                                *coop_code = None;
+                                *companion = false;
+                                roster.part();
+                            }
+                            save_now = true;
+                            combat_hud.say(format!("{name} heads home."), "gold");
+                        }
+                        Err(e) => {
+                            combat_hud.say(format!("{name} could not save: {}", e.0), "bad");
+                        }
+                    }
+                }
+                Some(MenuPick::Recruit) => roster.open = false,
+                Some(MenuPick::Part(name)) => {
+                    combat_hud.say(format!("Finish the fight before {name} can leave."), "bad");
+                }
+                Some(MenuPick::Difficulty(mode)) => {
+                    host.choose_difficulty(*mode);
+                }
+                Some(MenuPick::Manual) => {
+                    if let Err(message) = solvane_game::manual::open() {
+                        combat_hud.say(message, "bad");
+                    }
+                }
+                Some(MenuPick::Settings) => prefs.borrow_mut().ui.show(),
+                Some(MenuPick::Invite) => {
+                    match HubConfig::load(&root()) {
+                        Ok(cfg) => {
+                            *session = Session::Hosting(Box::new(HostSide::open(
+                                cfg.connect(&my_name),
+                                options(&my_name),
+                                host,
+                            )));
+                            combat_hud.say("Opening your world to friends...".into(), "gold");
+                        }
+                        Err(e) => combat_hud.say(format!("Co-op is not set up: {e}"), "bad"),
+                    }
+                    *paused = false;
+                }
+                Some(MenuPick::Resume) => *paused = false,
+                Some(MenuPick::Save) => save_now = true,
+                Some(MenuPick::ToMenu) => {
+                    save_now = true;
+                    leave = Some(true);
+                }
+                Some(MenuPick::Quit) => {
+                    save_now = true;
+                    leave = Some(false);
+                }
+                None => {}
+            }
+        }
+        Ok(GameMenu { save_now, leave })
+    }
+
+    /// SOLVANE_DEMO=front: the second play checks that the made character saved and loads back the same.
+    fn menu_demo_report(world: &mut World, front_demo: bool, front_check: &mut u32, character: &Option<CharacterSave>, saves: &SaveDir, feet: Vec3, map_id: &String) -> EngineResult<()> {
+        if front_demo && *front_check == 1 {
+            *front_check = 2;
+            let c = character.as_ref().expect("checked above");
+            let stem = solvane_rules::save::slug(&c.name);
+            let back = saves.load_character(&stem, version());
+            world.check(
+                "the made character saves and loads back the same",
+                back.as_ref().is_ok_and(|b| b == c),
+            );
+            // What differs, when it does: the fields by name.
+            match &back {
+                Ok(b) if b != c => world.report("front_save_diff", save_diff(c, b)),
+                Err(e) => world.report("front_save_diff", e.0.clone()),
+                Ok(_) => {}
+            }
+            world.check(
+                "the made character is an orc shaman",
+                c.people == "orc" && c.class == "shaman",
+            );
+            world.check(
+                "the saved place is where the character stands",
+                c.place.as_ref().is_some_and(|p| {
+                    Vec3::from_array(p.feet).distance(feet) < 1.0 && p.map == *map_id
+                }),
+            );
+            world.report("front_demo_character", c.name.clone());
+            world.report(
+                "front_demo_save",
+                saves.character_path(&stem).display().to_string(),
+            );
+        }
+        Ok(())
+    }
+
+}
+
+/// What `game_menu` hands on to the rest of the setup.
+struct GameMenu {
+    save_now: bool,
+    leave: Option<bool>,
 }
