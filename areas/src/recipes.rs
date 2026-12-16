@@ -673,6 +673,8 @@ pub struct Palette {
     /// The sets of cave walls and floors under the land, as places in
     /// `sets` ([`Palette::with_under_land`]).
     pub under_land: Option<[usize; 2]>,
+    /// How damp the caves are, 0..1 (`UnderLandSpec::damp`).
+    pub under_land_damp: f32,
 }
 
 /// The towns' trodden earth: the set at [`EARTH`].
@@ -796,6 +798,7 @@ impl Palette {
             sets,
             roles,
             under_land: None,
+            under_land_damp: 0.0,
         };
         palette.streets_without_stones()?;
         Ok(palette)
@@ -846,7 +849,11 @@ impl Palette {
                 self.sets.len()
             )));
         }
+        if !(0.0..=1.0).contains(&spec.damp) {
+            return Err(AreaError(format!("cave damp {} must be 0..1", spec.damp)));
+        }
         self.under_land = Some([walls, floors]);
+        self.under_land_damp = spec.damp;
         self.streets_without_stones()?;
         Ok(self)
     }

@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.523 (2026-12-16)
+
+- Delves and hollows closer to their paint-overs. The quest line ("The Cacklers' Stones: 1/2") no longer lands on the place name when you arrive: the name banner now stands below the quest notes. The mine hollows (the Boiler Sink and its kind) are lit by shorter, softer, less orange fires with a darker eye, so the rock between them falls dark instead of glowing orange from wall to wall. The caves are damp: wet patches on the rock that shine in the torchlight and small puddles in the floors' hollows (Engine 0.368, `GroundLayers::with_damp_under_land`; the biome's `under_land.damp`). Dungeon looks can set `eye_compensation_stops`. Two dungeon tests check determinism on fewer builds to stay under 100 ms.
+
 ## 0.522 (2026-12-16)
 
 - Nothing changes in play. New `docs/GARMENTS.md` for agents who make garments: layers, what dressing cuts and keeps since the leg-hole fix, skirts and rigid pieces in motion, mesh hygiene and the slow checks. AGENTS.md points to it.
