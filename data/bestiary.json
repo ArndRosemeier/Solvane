@@ -864,6 +864,7 @@
       ],
       "rank": "minion",
       "where": [
+        "solkara_the_ember_terraces",
         "suncoast_downs",
         "brambleford_vale",
         "oakhaven_the_pineward_march",
@@ -929,6 +930,7 @@
       ],
       "rank": "minion",
       "where": [
+        "solkara_the_ember_terraces",
         "grom_vash_the_red_crags",
         "the_eastern_bloodsteppe"
       ],
@@ -972,6 +974,7 @@
       ],
       "rank": "standard",
       "where": [
+        "solkara_the_ember_terraces",
         "valenport_the_harbor_wards",
         "suncoast_downs",
         "cinderwick_the_brass_quays"
@@ -2473,6 +2476,7 @@
       ],
       "rank": "standard",
       "where": [
+        "solkara_the_ember_terraces",
         "grom_vash_the_red_crags"
       ],
       "note": "Waits under outcrops and in boulder fields; out at night and dawn. 0.75 m to the sting."
@@ -2584,6 +2588,7 @@
       ],
       "rank": "standard",
       "where": [
+        "solkara_the_ember_terraces",
         "valenport_the_harbor_wards",
         "brambleford_vale",
         "oakhaven_the_pineward_march",
@@ -2829,6 +2834,7 @@
       ],
       "rank": "standard",
       "where": [
+        "solkara_the_ember_terraces",
         "valenport_the_harbor_wards",
         "suncoast_downs",
         "cinderwick_the_brass_quays"

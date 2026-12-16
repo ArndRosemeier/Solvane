@@ -155,13 +155,27 @@ fn tread(a: f32, b: f32) -> f32 {
     (a.max(b) + 0.047).min(a.min(b) + 0.21)
 }
 
+// Sample the full stone footprint on the town worker. The branch into the
+// baths changes the crossfall even when the middle of the road stays flat.
+fn step_top(start: f32, end: f32, ground: impl Fn(f32, f32) -> f32) -> f32 {
+    let (mut low, mut high) = (f32::INFINITY, f32::NEG_INFINITY);
+    for column in -12..=12 {
+        for z in [start, (start + end) * 0.5, end] {
+            let y = ground(column as f32 * 0.5, z);
+            low = low.min(y);
+            high = high.max(y);
+        }
+    }
+    tread(low, high)
+}
+
 fn processional(s: &mut Site<'_>, length: f32) -> EngineResult<()> {
     let stop = length - 26.;
     let mut start = 2.;
     let mut row = 0;
     while start + 0.02 < stop {
         let end = (start + 1.18_f32).min(stop);
-        let y = tread(s.ground(0., start).y, s.ground(0., end).y);
+        let y = step_top(start, end, |x, z| s.ground(x, z).y);
         let centre = v(0., y, (start + end) * 0.5);
         // A single unbroken collision surface under the staggered joints.
         s.solid(centre - Vec3::Y * 0.39, v(12., 0.39, end - start));
@@ -205,6 +219,9 @@ mod tests {
 
     #[test]
     fn deep_treads_never_build_a_wall_on_the_lower_approach() {
+        let fork = |x: f32, z: f32| 12. - (0.85 - (x - 3.).abs()).max(0.) + z * 0.08;
+        let y = step_top(0., 1., fork);
+        assert!(y > fork(3., 0.) && y - fork(3., 0.) < 0.22);
         for dz in [-0.46, -0.16, 0., 0.08, 0.22, 0.46] {
             let low = 12_f32.min(12. + dz);
             let y = tread(12., 12. + dz);

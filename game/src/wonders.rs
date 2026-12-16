@@ -2260,9 +2260,9 @@ mod tests {
         let data = data_dir();
         let props_root = default_props_dir();
         let file = WondersFile::load(&data).unwrap();
-        assert_eq!(file.places.len(), 17, "3 Gnollcrag + 10 Starter Hollows + 4 Mid-Level Delves");
+        assert_eq!(file.places.len(), 20, "3 Gnollcrag + 12 Starter Hollows + 5 Mid-Level Delves");
         assert_eq!(file.built_sites.len(), 6);
-        assert_eq!(file.total_places(), 23);
+        assert_eq!(file.total_places(), 26);
 
         // Validate phantom_stars WGSL compiles through Engine's naga validator.
         phantom_stars_material().check().unwrap();
@@ -2293,7 +2293,7 @@ mod tests {
         }
 
         // Verify every place's chamber exists and its centre sits in open air across
-        // Gnollcrag + all 10 Starter Hollows (built flat in < 10 ms).
+        // Gnollcrag + all starter hollows (built flat in < 10 ms).
         let warrens = all_warrens_flat();
         for pl in &file.places {
             let w = warrens
@@ -2553,6 +2553,7 @@ mod tests {
         assert_eq!(
             suppressed,
             BTreeSet::from([
+                ("silk_salt".to_string(), "room_2".to_string()),
                 ("boiler_sink".to_string(), "room_2".to_string()),
                 ("the_lost_assay".to_string(), "room_3".to_string()),
                 ("saltwick_cut".to_string(), "room_2".to_string()),

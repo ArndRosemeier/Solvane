@@ -511,7 +511,7 @@ mod tests {
             assert!(hubs.entry(&mentor.town).or_default().insert(r.level));
         }
         assert_eq!(classes, rules().classes.keys().collect());
-        assert_eq!(hubs.len(), 6);
+        assert_eq!(hubs.len(), 7);
         assert!(hubs
             .values()
             .all(|levels| levels.contains(&1) && levels.len() <= 3));

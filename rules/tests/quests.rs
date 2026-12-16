@@ -389,7 +389,10 @@ fn broken_content_is_refused_with_a_reason() {
     f.people[0].hail.push_str(" Ask me about [nothing here].");
     refused(f, "no topic `nothing here`");
     let mut f = base.clone();
-    f.quests[0].steps[0].targets = vec!["unicorn".into()];
+    let hunt = f.quests.iter_mut().flat_map(|q| &mut q.steps)
+        .find(|s| s.kind == solvane_rules::quests::StepKind::Kill)
+        .expect("a hunt");
+    hunt.targets = vec!["unicorn".into()];
     refused(f, "not a bestiary creature");
     let mut f = base.clone();
     for p in &mut f.people {
