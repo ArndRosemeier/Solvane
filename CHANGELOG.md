@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.512 (2026-12-16)
+
+- Nothing changes in play. The combat HUD's `CombatHud::draw` (715 lines) now draws each part of the HUD in its own function, in the old order: notices, breath and XP, the hotbar's ends, buffs, compass, recovery, meditation, the combat log, the target frame and the party frames. `draw` is 147 lines.
+
 ## 0.511 (2026-12-16)
 
 - Nothing changes in play. The wonders' `prepare_with_props` (760 lines) now hands each kind of part to its own function (`root_vault`, `wall_props`, `daylight_shaft`, `wall_murals`, `glow_worms`, `veins`, `motes`, `geodes`, `wisps`, `crystals`, `shallow_pool`, `mist`, `thermal_vent`), in the same order and from the same random numbers. It is 146 lines now. 133 functions over 150 lines are left.
