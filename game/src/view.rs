@@ -297,6 +297,10 @@ pub struct TargetView {
     pub level: u32,
     /// Difficulty relative to this viewer.
     pub con: crate::bodies::Con,
+    /// A mob's rank on its name (`ui.json` `rank_names`); plain for players.
+    pub look: engine::prelude::NameLook,
+    /// The rank said in the subtitle ("" for none and for players).
+    pub rank_word: String,
     /// Mob family ("gnoll") or class for players.
     pub kind: String,
     pub health: f32,
@@ -501,6 +505,12 @@ pub fn combat(host: &Host, who: PlayerId) -> Option<CombatView> {
             name: u.sheet().name.clone(),
             level: u.sheet().level,
             con: crate::bodies::Con::between(host.rules(), p.kit.level, u.sheet().level),
+            look: host.mob(t).map_or(engine::prelude::NameLook::PLAIN, |m| {
+                crate::bodies::rank_look(host.rules(), m.rank)
+            }),
+            rank_word: host.mob(t).map_or_else(String::new, |m| {
+                host.rules().ui.rank_names.of(m.rank).word.clone()
+            }),
             kind,
             health: (u.hp() / f.max_hp(t)).clamp(0.0, 1.0),
             cast: u
