@@ -2,6 +2,19 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.490 (2026-12-16)
+
+- The game spends less time per frame on its main thread (Engine 0.352). Characters no longer search the ground under their feet again every frame because of the weapon or lantern they carry, and moving props no longer make the engine rebuild its list of instanced draws each frame. Together that is about 2.5 ms per frame in a busy scene.
+- `hitch.log` and `ENGINE_CPU_TRACE=1` now name the HUD's pieces (numbers, chart, combat view, frames and bars, pet and companion, chat, map) and the pieces of the old "doorways and screens" part. The trace lists every part of the update, however small.
+
+## 0.489 (2026-12-16)
+
+- Port paving now follows the shore around bends. Look for pale edging, cart tracks, a narrow drain and salt-darkened stone. The surface stays level on the way to the piers (Engine 0.351).
+
+## 0.488 (2026-12-16)
+
+- Cinderwick’s cobbles darken around the well, stalls and walls. Rain has washed through patches of render beneath the windows. The quay now has staggered stacks of freight, coiled rope and worn wood.
+
 ## 0.487 (2026-12-15)
 
 - Fewer long freezes. Text written to the game's console can no longer stop the game, for example while you select text in the console window. The game now checks the screen's refresh rate off the main thread, and it builds the HUD's triangles on a thread of its own (Engine 0.350). If a long freeze still shows up, `hitch.log` now says how long the game spent outside its timed phases.
