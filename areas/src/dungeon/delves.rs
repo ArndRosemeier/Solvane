@@ -1099,16 +1099,10 @@ fn build_cistern(
 
     let c0 = world(0.0, GALLERY_DROP_M, 60.0);
     let c4 = world(0.0, GALLERY_DROP_M, 90.0);
-    // The long route wanders: its rooms sit off any grid (Arnd, 2026-12-16).
-    let c1 = world(side * 30.0 + j(&mut rng, 4.5), GALLERY_DROP_M, 58.0 + j(&mut rng, 4.0));
-    let c2 = world(side * 33.0 + j(&mut rng, 3.5), GALLERY_DROP_M, 90.0 + j(&mut rng, 3.0));
-    let c3 = world(side * 28.0 + j(&mut rng, 5.0), GALLERY_DROP_M, 122.0 + j(&mut rng, 4.0));
-
     let r0_half = [rng.range([8.2, 8.8]), rng.range([6.2, 6.8]), rng.range([8.2, 8.8])];
-    let r1_half = [rng.range([8.0, 9.0]), rng.range([6.2, 7.0]), rng.range([8.0, 9.0])];
-    let r2_half = [rng.range([8.2, 9.2]), rng.range([6.4, 7.2]), rng.range([8.2, 9.2])];
-    let r3_half = [rng.range([7.6, 8.4]), rng.range([6.0, 6.8]), rng.range([7.6, 8.4])];
     let r4_half = [rng.range([9.4, 10.2]), rng.range([7.4, 8.0]), rng.range([9.4, 10.2])];
+    let (c1, c2, c3, r1_half, r2_half, r3_half) =
+        cistern_route(&mut rng, side, &world, GALLERY_DROP_M);
 
     let rooms = vec![
         DelveRoom {
@@ -1379,6 +1373,86 @@ fn build_cistern(
     Ok(warren)
 }
 
+/// The cistern's long route (rooms 1, 2 and 3 on `side`), placed freely
+/// with sizes of their own (Arnd, 2026-12-16: no grid): a basin that may
+/// stretch into a hall, the gallery room, and a small shrine at the far
+/// end. Each keeps at least `ROCK_M` of rock from the others and from the
+/// entrance and climax rooms, which stay on the axis.
+#[allow(clippy::type_complexity)]
+fn cistern_route(
+    rng: &mut Rng,
+    side: f32,
+    world: &impl Fn(f32, f32, f32) -> [f32; 3],
+    drop_m: f32,
+) -> ([f32; 3], [f32; 3], [f32; 3], [f32; 3], [f32; 3], [f32; 3]) {
+    const ROCK_M: f32 = 9.0;
+    let fixed = [([0.0, 60.0], 8.8), ([0.0, 90.0], 10.2)];
+    let mut last = None;
+    for _ in 0..32 {
+        let r1 = [rng.range([7.0, 11.0]), rng.range([6.2, 7.0]), rng.range([6.5, 10.5])];
+        let r2 = [rng.range([7.5, 10.0]), rng.range([6.4, 7.2]), rng.range([7.5, 10.0])];
+        let r3 = [rng.range([5.6, 8.4]), rng.range([5.8, 6.8]), rng.range([5.6, 8.4])];
+        let p1 = [side * rng.range([27.0, 42.0]), rng.range([44.0, 72.0])];
+        let p2 = [side * rng.range([28.0, 44.0]), rng.range([82.0, 100.0])];
+        let p3 = [side * rng.range([12.0, 40.0]), rng.range([114.0, 140.0])];
+        let free = [(p1, r1[0].max(r1[2])), (p2, r2[0].max(r2[2])), (p3, r3[0].max(r3[2]))];
+        let all: Vec<([f32; 2], f32)> = free.iter().chain(&fixed).copied().collect();
+        let apart = all.iter().enumerate().all(|(i, (a, ra))| {
+            all[i + 1..]
+                .iter()
+                .all(|(b, rb)| (a[0] - b[0]).hypot(a[1] - b[1]) >= ra + rb + ROCK_M)
+        });
+        let rooms = (
+            world(p1[0], drop_m, p1[1]),
+            world(p2[0], drop_m, p2[1]),
+            world(p3[0], drop_m, p3[1]),
+            r1,
+            r2,
+            r3,
+        );
+        if apart {
+            return rooms;
+        }
+        last.get_or_insert(rooms);
+    }
+    // (Validation rejects a crowded attempt and the next seed tries again.)
+    last.expect("at least one try")
+}
+
+/// Korrath's hazard loop and fire-well, placed freely (Arnd, 2026-12-16: no
+/// grid): the fissure room out on `side`, the fire-well beyond the hall,
+/// each with sizes of its own and at least `ROCK_M` of rock from the hall
+/// (half 15 x 14.2 m at the axis, v 95) and from each other. Returns
+/// [u3, v3, u4, v4] and the two rooms' half sizes.
+fn basalt_far_rooms(rng: &mut Rng, side: f32) -> ([f32; 4], [f32; 3], [f32; 3]) {
+    const ROCK_M: f32 = 7.0;
+    let mut last = None;
+    for _ in 0..32 {
+        let r3 = [rng.range([7.5, 10.5]), rng.range([6.5, 7.2]), rng.range([7.0, 10.5])];
+        let r4 = [rng.range([9.5, 12.0]), rng.range([7.4, 8.2]), rng.range([9.0, 12.0])];
+        let p = [
+            side * rng.range([32.0, 44.0]),
+            rng.range([100.0, 118.0]),
+            rng.range([-8.0, 8.0]),
+            rng.range([128.0, 142.0]),
+        ];
+        let reach = |h: [f32; 3]| h[0].max(h[2]);
+        let gap = |a: [f32; 2], ra: f32, b: [f32; 2], rb: f32| {
+            (a[0] - b[0]).hypot(a[1] - b[1]) - ra - rb
+        };
+        let hall = ([0.0, 95.0], 15.0);
+        let ok = gap([p[0], p[1]], reach(r3), hall.0, hall.1) >= ROCK_M
+            && gap([p[2], p[3]], reach(r4), hall.0, hall.1) >= ROCK_M
+            && gap([p[0], p[1]], reach(r3), [p[2], p[3]], reach(r4)) >= ROCK_M;
+        if ok {
+            return (p, r3, r4);
+        }
+        last.get_or_insert((p, r3, r4));
+    }
+    // (Validation rejects a crowded attempt and the next seed tries again.)
+    last.expect("at least one try")
+}
+
 /// Build **Shattered Sump of Korrath** (Eastern Bloodsteppe, Lv 14–17):
 /// upper gallery overlook (`gallery_grate_0`), cantilevered `4.2 m` one-way
 /// `drop-in` into a tall basalt hall, optional Breathing Thermal Fissure side
@@ -1433,15 +1507,14 @@ fn build_basalt_sump(
     let c0 = world(0.0, UPPER_DROP_M, 60.0);
     let c1 = world(0.0, UPPER_DROP_M, 76.5);
     let c2 = world(0.0, LOWER_DROP_M, 95.0);
-    let c3 = world(side * 34.0 + j(&mut rng, 1.2), LOWER_DROP_M, 106.0 + j(&mut rng, 1.2));
-    let c4 = world(0.0, LOWER_DROP_M, 130.0);
+    let ([u3, v3, u4, v4], r3_half, r4_half) = basalt_far_rooms(&mut rng, side);
+    let c3 = world(u3, LOWER_DROP_M, v3);
+    let c4 = world(u4, LOWER_DROP_M, v4);
     let c5 = world(-side * 32.0, LOWER_DROP_M, 96.0);
 
     let r0_half = [rng.range([8.0, 8.6]), rng.range([6.0, 6.5]), rng.range([8.0, 8.5])];
     let r1_half = [10.4, 5.8, 4.4];
     let r2_half = [15.0, rng.range([11.2, 11.8]), 14.2];
-    let r3_half = [rng.range([8.8, 9.4]), rng.range([6.5, 7.0]), rng.range([8.8, 9.4])];
-    let r4_half = [rng.range([10.0, 10.6]), rng.range([7.4, 8.0]), rng.range([10.0, 10.6])];
     let r5_half = [10.2, rng.range([11.2, 11.7]), 11.2];
 
     let rooms = vec![
@@ -1572,7 +1645,7 @@ fn build_basalt_sump(
             a: r2,
             b: r4,
             kind: LinkKind::Open,
-            points: vec![c2, world(0.0, LOWER_DROP_M, 112.5), c4],
+            points: vec![c2, world(u4 * 0.5, LOWER_DROP_M, (95.0 + v4) * 0.5), c4],
             width_m: 5.6,
             height_m: 5.6,
         },
@@ -1689,7 +1762,7 @@ fn build_basalt_sump(
     }];
 
     // 6. Stable fixtures.
-    let reliquary_at = world(0.0, LOWER_DROP_M, 134.5);
+    let reliquary_at = world(u4, LOWER_DROP_M, v4 + 4.5);
     let reliquary_yaw = (spec.yaw_deg + 180.0).rem_euclid(360.0);
 
     let mut fixtures = vec![
@@ -1825,6 +1898,19 @@ fn build_basalt_sump(
     Ok(warren)
 }
 
+/// Where the gallery vault's free rooms stand (Arnd, 2026-12-16: no grid):
+/// the chancel's u on the upper storey, the transept-and-sump column `col`
+/// (the sump's ramp, hazard and chest go with it), the transept's own u and
+/// v near its foot, and the climax's u and v beyond the nave.
+fn vault_places(rng: &mut Rng, side: f32) -> [f32; 6] {
+    let u3 = side * rng.range([25.0, 33.0]);
+    let col = side * rng.range([30.0, 37.0]);
+    let (u6, v6) = (-side * rng.range([0.0, 6.0]), rng.range([126.0, 136.0]));
+    let u4 = col + rng.range([-1.5, 1.5]);
+    let v4 = 95.0 + rng.range([-2.0, 2.0]);
+    [u3, col, u4, v4, u6, v6]
+}
+
 /// Build the Ash-Censer Reliquary and Drowned Dynamo from one gallery plan.
 /// outer narthex with `seen-key` iron bars (`grate_0` sighting `key_source_0`),
 /// upper `gallery` overlooking a tall double-height nave, double-flight
@@ -1887,18 +1973,18 @@ fn build_gallery_vault(
     let c0 = world(0.0, UPPER_DROP_M, 60.0);
     let c1 = world(0.0, UPPER_DROP_M, 76.5);
     let c2 = world(0.0, LOWER_DROP_M, 95.0);
-    let c3 = world(side * 28.0, UPPER_DROP_M, 60.0);
-    let c4 = world(side * 30.0 + j(&mut rng, 1.0), LOWER_DROP_M, 95.0 + j(&mut rng, 1.0));
-    let c5 = world(side * 30.0, SUMP_DROP_M, 126.0);
-    let c6 = world(0.0, LOWER_DROP_M, 130.0);
+    let [u3, col, u4, v4, u6, v6] = vault_places(&mut rng, side);
+    let (c3, c4) = (world(u3, UPPER_DROP_M, 60.0), world(u4, LOWER_DROP_M, v4));
+    let c5 = world(col, SUMP_DROP_M, 126.0);
+    let c6 = world(u6, LOWER_DROP_M, v6);
 
     let r0_half = [rng.range([8.2, 8.6]), rng.range([6.2, 6.6]), rng.range([8.0, 8.5])];
     let r1_half = [10.4, 5.8, 4.4];
     let r2_half = [15.0, rng.range([11.4, 12.0]), 14.2];
-    let r3_half = [rng.range([7.6, 8.2]), rng.range([6.0, 6.5]), rng.range([7.6, 8.2])];
-    let r4_half = [rng.range([8.4, 9.0]), rng.range([6.6, 7.1]), rng.range([8.4, 9.0])];
+    let r3_half = [rng.range([6.5, 9.0]), rng.range([6.0, 6.5]), rng.range([6.5, 9.0])];
+    let r4_half = [rng.range([7.5, 10.5]), rng.range([6.6, 7.1]), rng.range([7.5, 10.5])];
     let r5_half = [8.8, 7.4, 8.8];
-    let r6_half = [rng.range([10.0, 10.6]), rng.range([7.6, 8.1]), rng.range([10.0, 10.6])];
+    let r6_half = [rng.range([9.5, 12.0]), rng.range([7.6, 8.1]), rng.range([9.0, 12.0])];
 
     let rooms = vec![
         DelveRoom {
@@ -1971,7 +2057,7 @@ fn build_gallery_vault(
     let door_h = 4.8f32.max(MIN_HEADROOM_M + 0.3);
 
     // `seen-key` grate straight from r0 to r3 along v = 60.
-    let grate_at = world(side * 14.0, UPPER_DROP_M, 60.0);
+    let grate_at = world(u3 * 0.5, UPPER_DROP_M, 60.0);
     let grate_yaw = (c3[0] - c0[0]).atan2(c3[2] - c0[2]).to_degrees().rem_euclid(360.0);
     let grate_pts = vec![c0, grate_at, c3];
 
@@ -1989,18 +2075,18 @@ fn build_gallery_vault(
     ];
 
     // Locked door passage straight along u = 0 from r2 to r6.
-    let lock_mid = world(0.0, LOWER_DROP_M, 113.5);
+    let lock_mid = world(u6 * 0.5, LOWER_DROP_M, (95.0 + v6) * 0.5);
     let lock_yaw = spec.yaw_deg;
     let lock_pts = vec![c2, lock_mid, c6];
 
     // Optional flooded sump swim-out ramp r4 -> r5 (gentle 2.1 m grade over 31 m).
     // Keep a dry landing beyond the widest possible bulge of the sump dome.
-    let sump_escape_at = world(side * 30.0, LOWER_DROP_M, 114.5);
+    let sump_escape_at = world(col, LOWER_DROP_M, 114.5);
     let sump_ramp_pts = vec![c4, sump_escape_at, c5];
 
     // Dry chest alcove rising out of the far rim of the flooded sump.
-    let sump_chest_end = world(side * 30.0, LOWER_DROP_M, 138.0);
-    let sump_chest_at = world(side * 30.0, LOWER_DROP_M, 136.5);
+    let sump_chest_end = world(col, LOWER_DROP_M, 138.0);
+    let sump_chest_at = world(col, LOWER_DROP_M, 136.5);
     let sump_chest_yaw = (spec.yaw_deg + 180.0).rem_euclid(360.0);
 
     // Barred-return quarantine shortcut along u = -side * 22 from r6 (y_lower)
@@ -2102,9 +2188,9 @@ fn build_gallery_vault(
     // 4. Stable fixtures.
     let key_source_id = format!("{}/key_source_0", spec.id);
     let key_name = if dynamo { "trip lever" } else { "Censer Sanctum Key" }.to_string();
-    let key_at = world(side * 25.5, UPPER_DROP_M, 60.0);
+    let key_at = world(u3 - side * 2.5, UPPER_DROP_M, 60.0);
     let key_yaw = (grate_yaw + 180.0).rem_euclid(360.0);
-    let reliquary_at = world(0.0, LOWER_DROP_M, 134.5);
+    let reliquary_at = world(u6, LOWER_DROP_M, v6 + 4.5);
     let reliquary_yaw = (spec.yaw_deg + 180.0).rem_euclid(360.0);
 
     let mut fixtures = vec![
@@ -2295,14 +2381,14 @@ fn build_gallery_vault(
             site: spec.id.clone(),
             kind: HazardKind::ThermalFissure,
             room: r5,
-            center: world(side * 30.0, LOWER_DROP_M, 111.0),
+            center: world(col, LOWER_DROP_M, 111.0),
             radius_m: 1.65,
             height_m: 3.2,
             period_s: 12.0,
             warn_frac: 0.25,
             active_frac: 0.25,
             damage_per_tick: 10.0,
-            escape_at: world(side * 30.0, LOWER_DROP_M, 107.5),
+            escape_at: world(col, LOWER_DROP_M, 107.5),
         });
     }
     mount_return_levers(&warren, &mut fixtures, world(ret_u, UPPER_DROP_M, 77.4), [-side * c, side * s])?;
