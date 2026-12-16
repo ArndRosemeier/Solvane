@@ -2482,55 +2482,28 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "slow: 100-seed sweep across all 3 delve archetypes (Cistern, BasaltSump, Reliquary)"]
+    #[ignore = "slow: 100-seed sweep across the shipped delve plans"]
     fn delve_seed_sweep_records_failures() {
-        let templates = [
-            DelveSpec {
-                id: "amber_weir_cistern".into(),
-                name: "Weir-Sluice Cistern".into(),
-                region: "the_amber_riverlands".into(),
-                town: "wayfarers_rest".into(),
-                theme: "cistern".into(),
-                archetype: DelveArchetype::Cistern,
-                levels: [9, 12],
-                seed: 1,
-                at: [2150.0, -500.0],
-                yaw_deg: 115.0,
-            },
-            DelveSpec {
-                id: "korrath_basalt_sump".into(),
-                name: "Shattered Sump of Korrath".into(),
-                region: "the_eastern_bloodsteppe".into(),
-                town: "nomad_caravan_oasis".into(),
-                theme: "basalt_sump".into(),
-                archetype: DelveArchetype::BasaltSump,
-                levels: [14, 17],
-                seed: 1,
-                at: [3570.0, 40.0],
-                yaw_deg: 215.0,
-            },
-            DelveSpec {
-                id: "ash_censer_reliquary".into(),
-                name: "Ash-Censer Reliquary".into(),
-                region: "the_ashen_marches".into(),
-                town: "ashbury".into(),
-                theme: "reliquary".into(),
-                archetype: DelveArchetype::Reliquary,
-                levels: [20, 24],
-                seed: 1,
-                at: [3230.0, 1990.0],
-                yaw_deg: 45.0,
-            },
-        ];
-        let mut logged_failures = Vec::new();
-        for mut spec in templates {
+        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../data/world/veridia/delves.json");
+        let mut logged_failures = 0;
+        for mut spec in DelveBook::read(&path).unwrap().sites {
+            let mut cases = std::collections::BTreeMap::new();
+            let mut retries = 0;
             for seed in 1u64..=100 {
                 spec.seed = seed;
                 let (w, rejects) = build_delve_checked(&spec, 55.0, |_, _| 55.0).unwrap();
-                assert!(w.delve().is_some());
-                logged_failures.extend(rejects);
+                retries += w.delve().unwrap().attempt;
+                logged_failures += rejects.len();
+                for reject in rejects {
+                    let entry = cases.entry(format!("{:?}", reject.rule)).or_insert((0, reject));
+                    entry.0 += 1;
+                }
+            }
+            eprintln!("{}: {retries} retries across 100 seeds", spec.id);
+            for (_, (count, example)) in cases {
+                eprintln!("  {count} diagnostics like {example}");
             }
         }
-        assert!(logged_failures.len() < 300);
+        assert!(logged_failures < 300, "{logged_failures} diagnostics");
     }
 }
