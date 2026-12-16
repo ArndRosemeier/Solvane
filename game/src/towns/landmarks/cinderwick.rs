@@ -61,7 +61,7 @@ impl Works {
 }
 
 /// A common windlass for the high sheaves and the two powered flywheels.
-fn wheel(r: f32) -> EngineResult<Mesh> {
+pub(crate) fn wheel(r: f32) -> EngineResult<Mesh> {
     let mut m = Mesh::new();
     let at = |i: usize, d: f32| {
         let (s, c) = (TAU * i as f32 / 24.).sin_cos();

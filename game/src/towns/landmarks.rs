@@ -10,6 +10,7 @@ use solvane_areas::continent::Continent;
 mod bazaar;
 mod brambleford;
 mod cinderwick;
+pub(crate) use cinderwick::wheel as flywheel;
 mod concord;
 pub(super) use concord::Concord;
 mod grom_vash;
