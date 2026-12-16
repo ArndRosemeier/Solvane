@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.515 (2026-12-16)
+
+- A slip from a wall is a real fall now (Arnd: "I just fall a bit lower and automatically cling to the wall again"). Once you lose your grip, or jump off a wall, your hands take no new hold on the way down, even with forward still held, until you stand on ground you could walk on or float in water. Then you can climb again. The slip also no longer ends early at the steep foot of the face you slid down. Engine 0.359 (`CharacterState::off_wall`).
+
 ## 0.514 (2026-12-16)
 
 - Nothing changes in play. The player's animation graph (`player_rig_as`, 576 lines) is built in named parts, in the old order: `load_player_model`, `bake_library_clips`, `rig_locos`, `rig_overlays`, `death_states`, `meditation_states` and `moving_states` (with `loco_transitions`, `swim_states` and `climb_states`).
