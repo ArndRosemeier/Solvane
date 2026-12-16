@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.498 (2026-12-16)
+
+- Engine 0.354. Nothing changes in play. Test runs of the game (demos under verify) now give the same pictures every time: they wait for the land they asked for instead of stopping at a time budget. `hitch.log` gains a line `changes` per slow frame: how many things the frame changed for drawing, and how many bytes. That number is the yardstick for the coming render thread work.
+
 ## 0.497 (2026-12-16)
 
 - Added a [continent creation guide](docs/CONTINENT_CREATION.md) with the Outer Isle build sequence, lessons from Cinderwick and checks for terrain, travel, solo play and small groups.
