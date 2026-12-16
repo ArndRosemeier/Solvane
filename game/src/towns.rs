@@ -853,6 +853,7 @@ pub struct NearTowns {
     /// How much of an arriving town one call hands over (more behind the
     /// loading screen, see [`NearTowns::draw_near`]).
     hand_over: HandOver,
+    spring_water: landmarks::SpringWater,
 }
 
 impl NearTowns {
@@ -869,6 +870,7 @@ impl NearTowns {
             fires: Default::default(),
             gone: Vec::new(),
             hand_over: HandOver::default(),
+            spring_water: Default::default(),
         }
     }
 
@@ -1120,7 +1122,7 @@ impl NearTowns {
         };
         let (mut town, art, lights) = towns.prepare(k, plan, self.look())?;
         if let Some(mut h) = art {
-            while !h.spawn_some(world, &mut here, all.solids)? {}
+            while !h.spawn_some(world, &mut here, &mut self.spring_water, all.solids)? {}
         }
         while !town.spawn_some(world, &mut here.spawned, all)? {}
         for step in [Last::Lights, Last::Livestock, Last::Cats, Last::Smoke] {
@@ -1215,7 +1217,12 @@ impl NearTowns {
             Stage::Arriving(mut built, mut here) => {
                 let t = std::time::Instant::now();
                 let done = if let Some(h) = built.art.as_mut() {
-                    if h.spawn_some(world, &mut here, self.hand_over.solids)? {
+                    if h.spawn_some(
+                        world,
+                        &mut here,
+                        &mut self.spring_water,
+                        self.hand_over.solids,
+                    )? {
                         built.art = None;
                     }
                     false

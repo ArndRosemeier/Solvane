@@ -37,11 +37,41 @@ pub(crate) fn beam(m: &mut Mesh, a: Vec3, b: Vec3, size: f32, color: Color) -> E
     crate::dungeon::add_turned_box(m, frame.position, axes, half, color)
 }
 
+/// One analytic water material for the lifetime of this world's town stream.
+/// Mutate only via SpringWater::bind. A visit never allocates a second material.
+#[derive(Default)]
+pub(super) struct SpringWater(Option<engine::texture::WaterMaterialId>);
+
+impl SpringWater {
+    fn bind(&mut self, world: &mut World, id: EntityId) -> EngineResult<()> {
+        let material = match self.0 {
+            Some(m) => m,
+            None => {
+                let m = world.create_water_material(engine::texture::WaterMaterialDesc {
+                    shallow: rgb(72, 143, 138),
+                    deep: rgb(20, 80, 85),
+                    depth_scale_m: 1.,
+                    wave_length_m: 0.57,
+                    wave_steepness: 0.268,
+                    wave_speed_m_s: 0.16,
+                    foam_width_m: 0.075,
+                    glint: 0.42,
+                })?;
+                self.0 = Some(m);
+                m
+            }
+        };
+        world.set_entity_material(id, Some(engine::world::SurfaceMaterialRef::Water(material)))
+    }
+}
+
 /// Mutate only via Art::add, Art::solid and Art::wheel during preparation,
 /// then drain via Art::spawn_some. Neither callers nor recipes own handles.
 #[derive(Default)]
 pub(crate) struct Art {
     meshes: Vec<(PreparedMesh, Place, Motion)>,
+    // Mutate only via Art::spring and Art::spawn_some.
+    springs: Vec<(PreparedMesh, Place, Vec<ParticleEmitter>)>,
     leaves: Option<(Vec<(PreparedMesh, f32)>, Place)>,
     solids: Vec<(Place, Vec3)>,
     // Mutate only via outpost. Each remote cluster gets its own walk raster.
@@ -86,6 +116,10 @@ impl Art {
 
     pub(crate) fn solid(&mut self, place: Place, half: Vec3) {
         self.solids.push((place, half));
+    }
+
+    fn spring(&mut self, mesh: Mesh, place: Place, spray: Vec<ParticleEmitter>) {
+        self.springs.push((mesh.prepare(), place, spray));
     }
 
     fn wheel(&mut self, mesh: Mesh, place: Place, degrees_per_sec: f32) {
@@ -146,6 +180,7 @@ impl Art {
         &mut self,
         world: &mut World,
         here: &mut Here,
+        water: &mut SpringWater,
         limit: usize,
     ) -> EngineResult<bool> {
         if self.solids.is_empty() {
@@ -164,6 +199,15 @@ impl Art {
             let id = world.spawn_lod_prepared(levels)?;
             here.spawned.sets.push(id);
             world.set_lod_places(id, &[at])?;
+            return Ok(false);
+        }
+        if let Some((mesh, place, spray)) = self.springs.pop() {
+            let id = world.place_prepared(mesh, place)?;
+            here.spawned.panes.push(id);
+            water.bind(world, id)?;
+            for emitter in spray {
+                here.emitters.push(world.particles_mut().start(emitter)?);
+            }
             return Ok(false);
         }
         if let Some((mesh, place, motion)) = self.meshes.pop() {
@@ -224,6 +268,44 @@ impl Wheel {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn spring_water_reuses_its_material_and_leaves_no_spray() {
+        let mut world = World::new();
+        let mut cache = SpringWater::default();
+        let initial = world.entity_count();
+        let mut last = None;
+        for _ in 0..2 {
+            let mut here = Here::default();
+            let mut art = Art::default();
+            let mut mesh = Mesh::new();
+            crate::land::quad(
+                &mut mesh,
+                &Mat4::IDENTITY,
+                [Vec3::ZERO, Vec3::Z, Vec3::X + Vec3::Z, Vec3::X],
+                Vec3::Y,
+                Color::rgba(100, 200, 200, 80),
+            )
+            .unwrap();
+            art.spring(
+                mesh,
+                Place::default(),
+                vec![ParticleEmitter::new(Vec3::ZERO)],
+            );
+            while !art
+                .spawn_some(&mut world, &mut here, &mut cache, 1)
+                .unwrap()
+            {}
+            assert_eq!(world.entity_count(), initial + 1);
+            let spray = here.emitters[0];
+            let material = cache.0.unwrap();
+            assert_eq!(last.unwrap_or(material), material);
+            last = Some(material);
+            assert!(here.take_out_some(&mut world, None, None, f32::INFINITY));
+            assert_eq!(world.entity_count(), initial);
+            assert!(world.particles_mut().stop(spray).is_err());
+        }
+    }
+
     #[test]
     fn distant_outposts_leave_the_intervening_land_grid_in_charge() {
         let mut art = Art::default();

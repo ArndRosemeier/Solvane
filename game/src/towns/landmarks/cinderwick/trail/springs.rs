@@ -5,7 +5,7 @@ use super::*;
 pub(super) fn build(s: &mut Site<'_>) -> EngineResult<()> {
     let mut water = Mesh::new();
     let mut rock = Mesh::new();
-    let mut foam = Mesh::new();
+    let mut spray = Vec::new();
     // Two springs feed one low pool. Leave a dry spur at the marker.
     let mut levels: Vec<Vec3> = Vec::new();
     for (x, z, r, step, feeds) in [
@@ -28,7 +28,16 @@ pub(super) fn build(s: &mut Site<'_>) -> EngineResult<()> {
         let level = down.map_or(high + 0.38, |q| (q.y + step).max(high + 0.46));
         let top = v(x, level, z);
         levels.push(top);
-        pool(&mut rock, &mut water, &mut foam, top, r, low - 0.64, down)?;
+        pool(
+            &mut rock,
+            &mut water,
+            &mut spray,
+            s.at.position,
+            top,
+            r,
+            low - 0.64,
+            down,
+        )?;
         for i in 0..4 {
             s.art.solid(
                 s.place(v(x, (level + low - 0.64) * 0.5, z))
@@ -40,14 +49,7 @@ pub(super) fn build(s: &mut Site<'_>) -> EngineResult<()> {
             s.art.steam.push(s.at.position + top + Vec3::Y * 0.04);
         }
     }
-    water.set_surface_material(SurfaceMaterial {
-        roughness: 0.14,
-        metallic: 0.24,
-        emission: 0.045,
-        ..SurfaceMaterial::DEFAULT
-    });
-    s.art.add(water, s.at);
-    s.art.add(foam, s.at);
+    s.art.spring(water, s.at, spray);
     texture_layer(NaturalLayer::Limestone).apply_scaled(&mut rock, 1.15)?;
     rock.set_growth(Growth {
         moss: 0.115,
@@ -156,7 +158,8 @@ pub(super) fn build(s: &mut Site<'_>) -> EngineResult<()> {
 fn pool(
     rock: &mut Mesh,
     water: &mut Mesh,
-    foam: &mut Mesh,
+    spray: &mut Vec<ParticleEmitter>,
+    origin: Vec3,
     top: Vec3,
     r: f32,
     floor: f32,
@@ -173,12 +176,18 @@ fn pool(
         let flutes = 0.026 * (a * 27. + seed).cos();
         (r * (1. + lobes + flutes), flutes)
     };
+    let outlet = down.map(|lower| (lower - top).with_y(0.).normalize());
     let rim = |a: f32| {
         let n = axis(a);
         let (reach, flutes) = radius(a);
         let p = top + n * reach;
-        let lip = 0.085 + 0.042 * (a * 9.).cos() + flutes;
-        let flare = r.min(2.) * (0.39 + 0.11 * (a * 7. + top.z).sin());
+        // Cut a weir through the crest. The sheet can leave at pool height.
+        let notch = outlet.map_or(0., |out| {
+            (1. - ((n - out).length() * r - 0.32).max(0.) / 0.22).max(0.)
+        });
+        let lip = (0.157 + 0.042 * (a * 9.).cos() + flutes) * (1. - notch) - 0.047 * notch;
+        // Keep the flared base behind the falling water, even on the short drop.
+        let flare = r.min(2.) * (0.39 + 0.11 * (a * 7. + top.z).sin()) * (1. - 0.78 * notch);
         let stain = (a * 18. + top.z).cos();
         let h = top.y - floor;
         [
@@ -193,10 +202,15 @@ fn pool(
             p - n * 0.37 - Vec3::Y * 0.073,
         ]
     };
-    let teal = rgb(15, 86, 96);
+
     let cream = rgb(255, 244, 211);
     let ochre = rgb(190, 119, 51);
-    drum(water, top - Vec3::Y * 0.045, Vec3::Y, 0.275, 0.09, teal)?;
+    // A real submerged floor shows through at the edge of the sheet.
+    let bed = rock.add_point(top - Vec3::Y * 0.48)?;
+    rock.set_point_color(bed, rgb(44, 94, 88))?;
+    let centre = wet(water, top, 0.67)?;
+    const RINGS: usize = 9;
+    let mut spokes = Vec::with_capacity(N);
     for i in 0..N {
         let a = i as f32 * step;
         let (p, q) = (rim(a), rim(a + step));
@@ -236,107 +250,171 @@ fn pool(
                 )?;
             }
         }
-        // Quiet patches alternate with a broken scum line tucked against
-        // the shelf. It follows the real lip, even round deep indentations.
-        if (a * 7. + top.z).sin() > -0.18 {
-            let strand = |theta: f32, w: f32| {
-                let d = radius(theta).0 - 0.375 - 0.044 * (theta * 14.).cos();
-                top + axis(theta) * (d - w) + Vec3::Y * 0.018
-            };
-            let width = 0.024 + 0.048 * stain;
-            quad(
-                foam,
-                &Mat4::IDENTITY,
-                [
-                    strand(a, 0.),
-                    strand(a + step, 0.),
-                    strand(a + step, width),
-                    strand(a, width * 0.65),
-                ],
-                Vec3::Y,
-                rgb(199, 226, 194),
-            )?;
+        let mut bottom = |at| -> EngineResult<_> {
+            let id = rock.add_point(at)?;
+            rock.set_point_color(id, rgb(158, 183, 142))?;
+            Ok(id)
+        };
+        let left = bottom(p[8])?;
+        let right = bottom(q[8])?;
+        rock.add_triangle(bed, right, left)?;
+
+        // Engine shades the continuous depth field. No flat rings of colour.
+        let mut spoke = Vec::with_capacity(RINGS);
+        let edge = (radius(a).0 - 0.195).max(0.1);
+        for j in 1..=RINGS {
+            let t = j as f32 / RINGS as f32;
+            let depth = 0.018
+                + (0.54 + 0.16 * (a * 6. + t * 7.).sin() + 0.075 * (a * 17. - t * 9.).cos())
+                    * (1. - t * t);
+            spoke.push(wet(water, top + axis(a) * edge * t, depth)?);
         }
-        // Winding caustics lose contrast as the shelf drops away.
-        for j in 0..10 {
-            let point = |theta: f32, k: usize| {
-                let t = k as f32 / 10.;
-                let d = 0.22 + (radius(theta).0 - 0.394) * t + 0.024 * (theta * 6. + t * 20.).sin();
-                top + axis(theta) * d - Vec3::Y * (0.012 * (theta * 5. + t * 36.).sin().abs())
-            };
-            let row = [
-                point(a, j),
-                point(a + step, j),
-                point(a + step, j + 1),
-                point(a, j + 1),
-            ];
-            let dye = teal.lerp(
-                rgb(168, 222, 193),
-                ((j as f32 / 10.).powi(3) + 0.041 * (a * 6. + j as f32).sin()).clamp(0., 1.),
-            );
-            quad(
-                water,
-                &Mat4::IDENTITY,
-                row,
-                (row[1] - row[0])
-                    .cross(row[3] - row[0])
-                    .normalize_or(Vec3::Y),
-                dye,
-            )?;
+        spokes.push(spoke);
+    }
+    for i in 0..N {
+        let a = &spokes[i];
+        let b = &spokes[(i + 1) % N];
+        water.add_triangle(centre, b[0], a[0])?;
+        for j in 1..RINGS {
+            water.add_quad(a[j - 1], b[j - 1], b[j], a[j])?;
         }
     }
-    if let Some(lower) = down {
-        let out = (lower - top).with_y(0.).normalize();
+
+    if let (Some(lower), Some(out)) = (down, outlet) {
+        let across = v(-out.z, 0., out.x);
         let angle = out.z.atan2(out.x);
-        let width = 0.61 / r;
-        let flow = |i: usize, j: usize| {
-            let f = i as f32 / 16. - 0.5;
-            let a = angle + f * width;
-            let lip = rim(a);
-            let d = lip[6] + axis(a) * 0.20 + Vec3::Y * 0.037;
-            let end =
-                top.lerp(lower, 0.735).with_y(lower.y - 0.042) + v(-out.z, 0., out.x) * (0.88 * f);
-            match j {
-                0 => lip[8],
-                1 => lip[7] + Vec3::Y * 0.022,
-                2 => d,
-                _ => {
-                    let t = (j as f32 - 2.) / 5.;
-                    let x = d.lerp(end, t);
-                    x.with_y(d.y + (end.y - d.y) * t * t)
-                }
-            }
-        };
-        for i in 0..16 {
-            for j in 0..7 {
-                let p = [
-                    flow(i, j),
-                    flow(i + 1, j),
-                    flow(i + 1, j + 1),
-                    flow(i, j + 1),
-                ];
-                let n = (p[1] - p[0]).cross(p[3] - p[0]).normalize_or(out);
-                let tint = if i % 3 == 0 {
-                    rgb(232, 246, 236)
-                } else {
-                    rgb(148, 205, 203)
+        let lip = top + out * (radius(angle).0 + 0.16);
+        let toe = top.lerp(lower, 0.765).with_y(lower.y - 0.026);
+        let fall = Fall::between(lip, toe);
+        // Share the flight with the entrained droplets. Narrow the veil as
+        // it accelerates and tear the edge into translucent strands.
+        let mut rows = Vec::new();
+        for j in 0..=14 {
+            let mut row = Vec::new();
+            for i in 0..=24 {
+                let f = i as f32 / 12. - 1.;
+                let a = angle + f * 0.32 / r;
+                let t = ((j as f32 - 2.) / 12.).max(0.);
+                let (sine, cosine) = (f * 13. + top.x + t * 2.).sin_cos();
+                let at = match j {
+                    0 => top + axis(a) * (radius(a).0 - 0.38) - Vec3::Y * 0.016,
+                    1 => top + axis(a) * (radius(a).0 - 0.08) + Vec3::Y * 0.009,
+                    _ => {
+                        fall.at(t)
+                            + across * f * (0.32 - 0.074 * t)
+                            + out * (0.026 * sine + 0.013 * (f * 39.).sin())
+                            + Vec3::Y * (0.007 * cosine)
+                    }
                 };
-                quad(foam, &Mat4::IDENTITY, p, n, tint)?;
+                let depth = (0.105 + 0.018 * sine + 0.009 * (f * 47. + t * 12.).sin())
+                    * (1. - 0.86 * t.powi(5))
+                    * (1. - 0.65 * f.abs().powi(5));
+                row.push(wet(water, at, depth)?);
+            }
+            rows.push(row);
+        }
+        for pair in rows.windows(2) {
+            for i in 0..24 {
+                water.add_quad(pair[0][i], pair[0][i + 1], pair[1][i + 1], pair[1][i])?;
             }
         }
-        let toe = flow(8, 7);
-        for i in 0..16 {
-            let a = i as f32 * TAU / 16.;
-            let p = toe + v(a.sin() * 0.49, 0.045, a.cos() * 0.34);
-            drum(
-                foam,
-                p,
-                Vec3::Y,
-                0.074 + 0.041 * (3. * a).sin(),
-                0.012,
-                rgb(213, 245, 233),
-            )?;
-        }
+        fall.spray(origin, out, spray);
     }
     Ok(())
+}
+
+// The water pass draws translucent faces only. Vertex alpha carries
+// depth in metres at SpringWater's one-metre depth scale.
+fn wet(mesh: &mut Mesh, at: Vec3, depth: f32) -> EngineResult<engine::mesh::PointId> {
+    let point = mesh.add_point(at)?;
+    mesh.set_point_color(
+        point,
+        Color::rgba(166, 215, 208, (depth.clamp(0.01, 0.9) * 255.) as u8),
+    )?;
+    Ok(point)
+}
+
+// Mutate only via Fall::between. A closed ornamental circuit, never a
+// terrain source. The end of the arc is just under the receiving surface.
+struct Fall {
+    lip: Vec3,
+    velocity: Vec3,
+    flight: f32,
+}
+
+impl Fall {
+    const GRAVITY: Vec3 = Vec3::new(0., -9.81, 0.);
+
+    fn between(lip: Vec3, toe: Vec3) -> Self {
+        let flight = (2. * (lip.y - toe.y) / -Self::GRAVITY.y).sqrt();
+        Self {
+            lip,
+            velocity: (toe - lip).with_y(0.) / flight,
+            flight,
+        }
+    }
+
+    fn at(&self, fraction: f32) -> Vec3 {
+        let t = self.flight * fraction;
+        self.lip + self.velocity * t + Self::GRAVITY * (0.5 * t * t)
+    }
+
+    fn spray(&self, origin: Vec3, out: Vec3, emitters: &mut Vec<ParticleEmitter>) {
+        let drops = |pos: Vec3, width| {
+            ParticleEmitter::new(origin + pos)
+                .with_orientation_xz(Vec2::new(out.x, out.z))
+                .with_shape(ParticleShape::Plane)
+                .with_spread(v(width, 0.012, 0.041))
+                .with_blend(ParticleBlend::Alpha)
+                .with_lighting(0.65)
+                .with_emissive_intensity(0.52)
+                .with_color(Color::rgba(208, 240, 244, 186))
+                .with_secondary_color(Color::rgba(177, 219, 224, 76))
+                .with_acceleration(Self::GRAVITY)
+                .with_turbulence(0.)
+                .with_size_variation(0.45)
+        };
+        let seed = self.lip.x.to_bits();
+        emitters.push(
+            drops(self.lip + Vec3::Y * 0.02, 0.28)
+                .with_velocity(self.velocity)
+                .with_velocity_jitter(Vec3::splat(0.093))
+                .with_velocity_stretch(0.75)
+                .with_seed(seed)
+                .with_rate(84.)
+                .with_size(0.024)
+                .with_lifetime(self.flight),
+        );
+        emitters.push(
+            drops(self.at(1.) + Vec3::Y * 0.062, 0.31)
+                .with_velocity(Vec3::Y * 1.22 + out * 0.31)
+                .with_velocity_jitter(v(0.52, 0.62, 0.52))
+                .with_seed(seed ^ 0x5EED)
+                .with_rate(54.)
+                .with_size(0.052)
+                .with_lifetime(0.29),
+        );
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn spill_and_spray_share_the_bounded_drop() {
+        for drop in [0.34, 0.79, 0.84, 2.] {
+            let lip = v(-1., drop, 2.);
+            let toe = v(-2., 0., 3.);
+            let fall = Fall::between(lip, toe);
+            assert!(fall.at(1.).distance(toe) < 1e-5);
+            assert!((fall.at(0.5).y - 0.75 * drop).abs() < 1e-5);
+            let mut spray = Vec::new();
+            fall.spray(Vec3::ZERO, (toe - lip).with_y(0.).normalize(), &mut spray);
+            assert_eq!(spray.len(), 2);
+            for emitter in spray {
+                emitter.validate().unwrap();
+            }
+        }
+    }
 }
