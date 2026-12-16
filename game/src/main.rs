@@ -2698,6 +2698,241 @@ fn prepare_play(
     let paused = false;
     let menu_skin = UiSkin::load(root().join("ui/skin.json"))?;
     let front_check = 0u32;
+    let PlayerUi { book, style, rig, mut combat_hud, kit, slot_ids, items, belt_lantern, came_out,
+        cheat_gate, cheat_stats, cheat_ui, crossed, crossed_at, entered_at, field_guide,
+        gate_spells, grounded_after_crossing, guest_aggro_off, guest_god, hinges, humanoids,
+        illusion_body, illusion_menu, illusion_spells, in_hand, inv_ui, is_banker, library,
+        lights_ab, my_hall, my_unit, on_from_door_m, outfit_looks, passage_duration, portal_menu,
+        portal_spells, portal_step, service_ui, settings_from_bar, trade_ui, wardrobe, who, top_bar,
+        memory_log, } =
+        prepare_player_ui(&character, joining, who, &host, rules, &base, &creature_models, humanoid_spec, &quest_book)?;
+    let MapAndBot { bot, charting, click, clicks_right, clicks_tried, face, face_shot, hide_hud,
+        items_check, known, landscape, lens_on, loot_click, map_shot, map_ui, numbers, numbers_seen,
+        persona, pocket_inspect, pocket_world, style_holds, target_marks, target_marks_seen, } =
+        prepare_map_and_bot(&continent, &pockets_plan, &character, peril, &map_towns, feet0, &book, style, &rig, &mut combat_hud, &kit, rules, &demo_camp, &start, &area, &camp_plans, &mut host, demo, joining, &slot_ids)?;
+
+    let CoopStart { relay, make, } =
+        start_coop(&host, &quest_book, &keep_rules, &veyn_rules, &thornwall_rules, &delve_rules, &map_towns, &area, &continent, &world_map, &sites, rules)?;
+    let stand_in: Box<dyn Fn() -> Host + Send> = Box::new({
+        let map_towns = map_towns.clone();
+        let area = area.clone();
+        let continent = continent.clone();
+        let world_map = world_map.clone();
+        let sites = sites.clone();
+        move || {
+            Host::new(
+                rules,
+                LandSpace {
+                    area: area.clone(),
+                    continent: Some(continent.clone()),
+                }.with_towns(map_towns.clone()),
+                area.region_name(),
+                sites.clone(),
+            )
+            .with_world_map(world_map.clone())
+        }
+    });
+    let PartyAndHud { my_name, local_friend, continuing, bard_music, body, cam, code_file,
+        companion, companion_ui, controls, coop_code, friend_seen, friends_joined, headless,
+        hud_pick, mob_bodies, mob_gap_told, mob_units, most_looking, other_drawn, others, over,
+        party_ui, pet_ui, rifts, roster, session_start_played_s, shot_view, sounds, spell_fx,
+        spells, stage, tour, ui_open, options, pets, soundtrack, } =
+        prepare_party_and_hud(&character, rules, in_process, demo, front_demo, &saves, &quest_book, &mut folk, &world_dir, coop_demo, &mut host, who, book, items, spell_demo, &continent, start_pitch, &start, played_s, &stand_in)?;
+    let RunState { arrival, arrived, art_ready, camp_acts_seen, camp_fires, casting, cave_cursor,
+        cave_lamps, cave_props, clash_seen, done_at, drawn_yaw, entry, fight_s, fight_started,
+        first, flinch_n, ground_waits, hits_seen, hud_warm, kills, last_feet, last_fight,
+        levels_gained, load_budget, mob_states_seen, moved_m, outdoor_shadows, patrol_seen_at,
+        patrol_walk_frames, patrol_walk_stalls, pending_camps, player_died, player_kills,
+        prepared_caves, shot_cat, shot_herd, shot_wild, states_seen, steps, swing_n, towns_left,
+        towns_near_start, was_airborne, enter_text, } =
+        start_run_state(&start, &character)?;
+    startup_mark("the rest of the play");
+    Ok(Box::new(move |prefs: Rc<RefCell<Prefs>>, travel: Option<TravelSong>, to_menu: ToMenu| -> EngineResult<Play> {
+    // The link to the hub lives on the main thread (its transport is not Send).
+    let mut peer: Option<Peer> = None;
+    let add_local: Box<dyn Fn(&mut Option<Peer>, &net::Relay, &str, CharacterSave, Host)> = Box::new(|peer: &mut Option<Peer>, relay: &net::Relay, code: &str, c: CharacterSave, copy: Host| {
+        let bg = net::BotGuest::join(net::memory_hub(relay, &c.name), code, version(), c, copy);
+        if let Peer::Guests(group) = peer.get_or_insert_with(|| Peer::Guests(Vec::new())) {
+            group.push(bg);
+        }
+    });
+    let session = if let Some(camps) = demo_host_camps {
+        // The host's world runs here without a screen; this screen joins it.
+        let mut h = stand_in().with_continent(area.map.continent.clone());
+        keep_rules.install(&mut h).map_err(bad)?;
+        veyn_rules.install(&mut h).map_err(bad)?;
+        thornwall_rules.install(&mut h).map_err(bad)?;
+        delve_rules.install(&mut h).map_err(bad)?;
+        h.set_travel_nodes(host.travel_nodes().to_vec()).map_err(bad)?;
+        h.set_quests(quest_book.clone());
+        solvane_game::camps::spawn(
+            &mut h,
+            camps,
+            &creature_models.looks,
+            |x, z| continent.height(x, z),
+            &camp_ground,
+        )
+        .map_err(bad)?;
+        for w in &continent.dungeons {
+            for (near, far, size) in solvane_game::dungeon::gate_ends(w) {
+                h.add_gate(near, far, size);
+            }
+        }
+        h.join("Hostling", feet0.to_array(), start.yaw_deg);
+        let side = HostSide::open(
+            net::memory_hub(&relay, "Hostling"),
+            options("Hostling"),
+            &mut h,
+        );
+        let mut hh = net::HeadlessHost { host: h, side };
+        let ground = |x: f32, z: f32| continent.height(x, z);
+        let code = (0..5)
+            .find_map(|_| {
+                hh.step(0, 0.0, clock_s, ground)
+                    .into_iter()
+                    .find_map(|n| match n {
+                        Notice::Opened { code } => Some(code),
+                        _ => None,
+                    })
+            })
+            .ok_or_else(|| bad("the in-process host did not open its world"))?;
+        peer = Some(Peer::Host(Box::new(hh)));
+        let c = character
+            .clone()
+            .expect("the guest demo makes its character");
+        Session::Guest(Box::new(GuestSide::join(
+            net::memory_hub(&relay, &my_name),
+            &code,
+            version(),
+            c,
+        )))
+    } else if local_friend.is_some() || !continuing.is_empty() {
+        Session::Hosting(Box::new(HostSide::open(
+            net::memory_hub(&relay, &my_name),
+            options(&my_name),
+            &mut host,
+        )))
+    } else {
+        match &coop {
+            Coop::Solo => Session::Solo,
+            Coop::Host => {
+                let cfg = HubConfig::load(&root()).map_err(bad)?;
+                Session::Hosting(Box::new(HostSide::open(
+                    cfg.connect(&my_name),
+                    options(&my_name),
+                    &mut host,
+                )))
+            }
+            Coop::Join(code) => {
+                let cfg = HubConfig::load(&root()).map_err(bad)?;
+                let c = character
+                    .clone()
+                    .ok_or_else(|| bad("joining a friend needs a made character"))?;
+                Session::Guest(Box::new(GuestSide::join(
+                    cfg.connect(&my_name),
+                    code,
+                    version(),
+                    c,
+                )))
+            }
+        }
+    };
+    let mut play = play_loop::PlayLoop {
+        add_local, air_follow, ambient, approach, area, arrival, arrived, art_ready, aug_demo,
+        aug_demo_from, aug_demo_rune, aug_demo_set, aug_ui, bar_shown, bar_ui, bard_music,
+        bars_demo, bars_demo_from, belt_lantern, body, bot, cam, came_out, camp_acts_seen,
+        camp_eye_away, camp_fires, camp_ground, camp_plans, camp_shot, casting, cave_cursor,
+        cave_lamps, cave_props, character, charting, cheat_gate, cheat_stats, cheat_ui, clash_seen,
+        click, clicks_right, clicks_tried, climb_check, climb_demo, clock_s, cloister, code_file,
+        combat_hud, companion, companion_ui, continent, continuing, controls, coop_code, coop_demo,
+        creature_models, crossed, crossed_at, death_check, death_demo, death_ui, delve_plan,
+        delve_set, demo, demo_spell, demo_to, done_at, doorways, drawn_scale, drawn_yaw,
+        dressing_job, dungeon_looks, dungeon_props, enter_text, entered_at, entry, face, face_shot,
+        face_weights, faction_demo, faction_opened, far_life, feet0, field_guide, fight_s,
+        fight_started, first, flinch_n, folk, forest_start, friend_seen, friends_joined,
+        front_check, front_demo, gate, gate_demo, gate_sink, gate_spells, gatehouse, glade_fog,
+        gravestones, ground_waits, grounded_after_crossing, guest_aggro_off, guest_demo, guest_god,
+        harbour_walk, headless, height_m, hide_hud, hinges, hits_seen, hollow_walk, host, hour,
+        hud_check, hud_demo, hud_ms, hud_pick, hud_warm, humanoids, illusion_body, illusion_menu,
+        illusion_spells, in_hand, in_process, inn_demo, inn_elapsed, inn_step, inv_ui, is_banker,
+        items_check, items_demo, keep_plan, keep_walk, kills, kit, known, land_gap_told,
+        land_loader, landscape, last_feet, last_fight, lens_on, levels_gained, library, light,
+        lights_ab, load_budget, local_friend, loot_click, make, map_id, map_shot, map_towns, map_ui,
+        memory_log, menu_skin, mob_bodies, mob_gap_told, mob_states_seen, mob_units, moons,
+        most_looking, moved_m, my_hall, my_name, my_unit, numbers, numbers_seen, on_from_door_m,
+        options, other_drawn, others, outdoor_shadows, outfit_looks, over, party_ui, passage_demo,
+        passage_duration, patrol_seen_at, patrol_walk_frames, patrol_walk_stalls, paused, peer,
+        pending_camps, persona, pet_demo, pet_ui, pets, planned_camp_count, planned_clash_count,
+        planned_pocket_count, played_s, player_died, player_kills, pocket_inspect, pocket_world,
+        pockets_plan, portal_demo, portal_from_behind, portal_menu, portal_spells, portal_step,
+        portal_stone, prefs, prepared_caves, quest_book, quest_check, quest_demo, quest_ui,
+        recovery_check, recovery_demo, region_airs, region_grades, region_mist, region_mists,
+        region_waters, relay, rifts, rig, roster, rules, saved_at, saves, scale, service_ui,
+        services_check, services_demo, session, session_start_played_s, settings_from_bar, shot_cat,
+        shot_herd, shot_view, shot_wild, since_save, sky_speed, slot_ids, solids_check, solids_demo,
+        sounds, soundtrack, spell_demo, spell_fx, spells, stage, start, states_seen, stepped_out,
+        steps, style_holds, summon_demo, summoning, swim_check, swim_demo, swing_n, talk_near,
+        target_marks, target_marks_seen, thornwall_plan, to_menu, top_bar, tour, towns,
+        towns_arrive, towns_left, towns_near_start, trade_check, trade_demo, trade_ui, travel,
+        ui_open, veil_check, veil_demo, veyn_plan, veyn_rules, veyn_walk, walk_step, wardrobe,
+        was_airborne, watch_demo, watch_stood, way_in, weather_sys, who, wildlife, wonders,
+        wonders_job, wonders_ui, world_save, writer,
+    };
+    Ok(Box::new(move |world: &mut World, frame: &Frame| play.frame(world, frame)))
+    }))
+}
+
+/// What `prepare_player_ui` hands on to the rest of the setup.
+struct PlayerUi {
+    book: ClipBook,
+    style: solvane_rules::data::WeaponStyle,
+    rig: PlayerRig,
+    combat_hud: CombatHud,
+    kit: solvane_game::host::Kit,
+    slot_ids: Vec<String>,
+    items: solvane_game::items_look::ItemLooks,
+    belt_lantern: solvane_game::lantern::BeltLantern,
+    came_out: Option<Vec3>,
+    cheat_gate: bool,
+    cheat_stats: (f32, Vec<String>),
+    cheat_ui: CheatUi,
+    crossed: u32,
+    crossed_at: Option<f32>,
+    entered_at: Option<f32>,
+    field_guide: solvane_game::field_guide::FieldGuide,
+    gate_spells: BTreeSet<String>,
+    grounded_after_crossing: f32,
+    guest_aggro_off: bool,
+    guest_god: bool,
+    hinges: solvane_game::doors::Doors,
+    humanoids: solvane_game::humanoids::Humanoids,
+    illusion_body: Option<solvane_game::illusion_body::IllusionBody>,
+    illusion_menu: Option<String>,
+    illusion_spells: BTreeSet<String>,
+    in_hand: Option<Held>,
+    inv_ui: InventoryUi,
+    is_banker: Box<dyn Fn(&str) -> bool + Send>,
+    library: solvane_game::library::Library,
+    lights_ab: LightAb,
+    my_hall: Option<&'static str>,
+    my_unit: UnitId,
+    on_from_door_m: f32,
+    outfit_looks: Option<solvane_game::items_look::ItemLooks>,
+    passage_duration: Option<f32>,
+    portal_menu: Option<String>,
+    portal_spells: BTreeSet<String>,
+    portal_step: u32,
+    service_ui: solvane_game::service_ui::ServiceUi,
+    settings_from_bar: bool,
+    trade_ui: solvane_game::trade_ui::TradeUi,
+    wardrobe: Option<solvane_game::outfit::Wardrobe>,
+    who: PlayerId,
+    top_bar: TopBar,
+    memory_log: memory_log::MemoryLog,
+}
+
+/// The player's windows: spell pickers, the top bar, the Gate, the illusion body, items, trading.
+fn prepare_player_ui(character: &Option<CharacterSave>, joining: bool, who: PlayerId, host: &Host, rules: &'static Rules, base: &Option<Base>, creature_models: &CreatureModels, humanoid_spec: solvane_game::humanoids::HumanoidSpec, quest_book: &Arc<QuestBook>) -> EngineResult<PlayerUi> {
     // SOLVANE_DEMO=menu: when this play's first frame ran (game time).
     let entered_at: Option<f32> = None;
     let (who, my_unit, kit, slot_ids) = match &character {
@@ -2839,6 +3074,38 @@ fn prepare_play(
     let service_ui = solvane_game::service_ui::ServiceUi::new(&root().join("ui"), rules)?;
     let bank_book = quest_book.clone();
     let is_banker: Box<dyn Fn(&str) -> bool + Send> = Box::new(move |id: &str| bank_book.person(id).is_some_and(|p| p.serves.as_deref() == Some("banker")));
+    Ok(PlayerUi { book, style, rig, combat_hud, kit, slot_ids, items, belt_lantern, came_out, cheat_gate, cheat_stats, cheat_ui, crossed, crossed_at, entered_at, field_guide, gate_spells, grounded_after_crossing, guest_aggro_off, guest_god, hinges, humanoids, illusion_body, illusion_menu, illusion_spells, in_hand, inv_ui, is_banker, library, lights_ab, my_hall, my_unit, on_from_door_m, outfit_looks, passage_duration, portal_menu, portal_spells, portal_step, service_ui, settings_from_bar, trade_ui, wardrobe, who, top_bar, memory_log })
+}
+
+/// What `prepare_map_and_bot` hands on to the rest of the setup.
+struct MapAndBot {
+    bot: FightBot,
+    charting: Charting,
+    click: solvane_game::pick::Click,
+    clicks_right: usize,
+    clicks_tried: usize,
+    face: solvane_game::face::Face,
+    face_shot: bool,
+    hide_hud: bool,
+    items_check: ItemsCheck,
+    known: Vec<String>,
+    landscape: bool,
+    lens_on: bool,
+    loot_click: LootClick,
+    map_shot: Option<String>,
+    map_ui: MapUi,
+    numbers: Numbers,
+    numbers_seen: usize,
+    persona: solvane_rules::save::Persona,
+    pocket_inspect: solvane_game::pockets::PocketInspectUi,
+    pocket_world: Option<solvane_game::pockets::PocketWorld>,
+    style_holds: Option<solvane_game::clips::StyleHolds>,
+    target_marks: Option<solvane_game::target_mark::TargetMarks>,
+    target_marks_seen: usize,
+}
+
+/// The world map and minimap, damage numbers, the target sign, and the demo bot's walk.
+fn prepare_map_and_bot(continent: &Arc<Continent>, pockets_plan: &Arc<solvane_areas::pockets::PocketPlan>, character: &Option<CharacterSave>, peril: solvane_game::world_map::Peril, map_towns: &Arc<solvane_game::towns::MapTowns>, feet0: Vec3, book: &ClipBook, style: solvane_rules::data::WeaponStyle, rig: &PlayerRig, combat_hud: &mut CombatHud, kit: &solvane_game::host::Kit, rules: &'static Rules, demo_camp: &Option<[f32; 2]>, start: &solvane_areas::data::Start, area: &Arc<solvane_areas::Area>, camp_plans: &Arc<Vec<solvane_game::camps::CampPlan>>, host: &mut Host, demo: bool, joining: bool, slot_ids: &Vec<String>) -> EngineResult<MapAndBot> {
     // The world map (M) and the minimap: the land as far as the character
     // has charted it (systems/MAP.md). SOLVANE_MAP=open opens the map at
     // the start (shots), =<zoom> opens it that close (1..6).
@@ -2956,7 +3223,17 @@ fn prepare_play(
         .filter(|h| has(h))
         .map(|h| h.to_string())
         .collect();
+    Ok(MapAndBot { bot, charting, click, clicks_right, clicks_tried, face, face_shot, hide_hud, items_check, known, landscape, lens_on, loot_click, map_shot, map_ui, numbers, numbers_seen, persona, pocket_inspect, pocket_world, style_holds, target_marks, target_marks_seen })
+}
 
+/// What `start_coop` hands on to the rest of the setup.
+struct CoopStart {
+    relay: net::Relay,
+    make: Box<dyn Fn(&solvane_game::host::WorldSnap, PlayerId) -> Result<Host, String> + Send>,
+}
+
+/// Co-op (alpha M6): the relay, and how a host world is made for a guest.
+fn start_coop(host: &Host, quest_book: &Arc<QuestBook>, keep_rules: &solvane_game::dungeon::keep::SiteRules, veyn_rules: &solvane_game::dungeon::veyn::SiteRules, thornwall_rules: &solvane_game::dungeon::thornwall::SiteRules, delve_rules: &solvane_game::dungeon::delves::DelveRules, map_towns: &Arc<solvane_game::towns::MapTowns>, area: &Arc<solvane_areas::Area>, continent: &Arc<Continent>, world_map: &Arc<solvane_areas::world::WorldMap>, sites: &Vec<solvane_areas::Site>, rules: &'static Rules) -> EngineResult<CoopStart> {
     // Co-op (alpha M6): the session, and for the co-op demos a peer in this process.
     let relay = net::Relay::new();
     let make: Box<dyn Fn(&solvane_game::host::WorldSnap, PlayerId) -> Result<Host, String> + Send> = Box::new({
@@ -2996,25 +3273,52 @@ fn prepare_play(
             })
         }
     });
-    let stand_in = {
-        let map_towns = map_towns.clone();
-        let area = area.clone();
-        let continent = continent.clone();
-        let world_map = world_map.clone();
-        let sites = sites.clone();
-        move || {
-            Host::new(
-                rules,
-                LandSpace {
-                    area: area.clone(),
-                    continent: Some(continent.clone()),
-                }.with_towns(map_towns.clone()),
-                area.region_name(),
-                sites.clone(),
-            )
-            .with_world_map(world_map.clone())
-        }
-    };
+    Ok(CoopStart { relay, make })
+}
+
+/// What `prepare_party_and_hud` hands on to the rest of the setup.
+struct PartyAndHud {
+    my_name: String,
+    local_friend: Option<(CharacterSave, Host)>,
+    continuing: Vec<CharacterSave>,
+    bard_music: BardMusic,
+    body: Option<EntityId>,
+    cam: Cam,
+    code_file: Option<String>,
+    companion: bool,
+    companion_ui: solvane_game::companion_ui::CompanionUi,
+    controls: Controls,
+    coop_code: Option<String>,
+    friend_seen: (u32, u32),
+    friends_joined: u32,
+    headless: BTreeSet<EntityId>,
+    hud_pick: Option<MenuPick>,
+    mob_bodies: BTreeMap<UnitId, MobBody>,
+    mob_gap_told: bool,
+    mob_units: Vec<UnitId>,
+    most_looking: usize,
+    other_drawn: bool,
+    others: Others,
+    over: Option<String>,
+    party_ui: solvane_game::party_ui::PartyUi,
+    pet_ui: solvane_game::pet_ui::PetUi,
+    rifts: Rifts,
+    roster: companions::Roster,
+    session_start_played_s: f64,
+    shot_view: Option<(f32, f32)>,
+    sounds: Sounds,
+    spell_fx: SpellFx,
+    spells: Option<spell_check::Review>,
+    stage: Stage,
+    tour: Vec<(Vec3, Vec3)>,
+    ui_open: bool,
+    options: Box<dyn Fn(&str) -> solvane_coop::HostOptions + Send>,
+    pets: pets::Pets,
+    soundtrack: Soundtrack,
+}
+
+/// The party (roster, companions, a local friend), the HUD's parts, other players' bodies, spell rifts, bards' songs and comparison cameras.
+fn prepare_party_and_hud(character: &Option<CharacterSave>, rules: &'static Rules, in_process: bool, demo: bool, front_demo: bool, saves: &SaveDir, quest_book: &Arc<QuestBook>, folk: &mut Folk, world_dir: &std::path::PathBuf, coop_demo: bool, host: &mut Host, who: PlayerId, book: ClipBook, items: solvane_game::items_look::ItemLooks, spell_demo: bool, continent: &Arc<Continent>, start_pitch: f32, start: &solvane_areas::data::Start, played_s: f64, stand_in: &Box<dyn Fn() -> Host + Send>) -> EngineResult<PartyAndHud> {
     let my_name = character
         .as_ref()
         .map_or_else(|| "Lorenzo".to_string(), |c| c.name.clone());
@@ -3025,7 +3329,7 @@ fn prepare_play(
         && setting("SOLVANE_COMPANION").is_some_and(|v| v.eq_ignore_ascii_case("bram"));
     let mut roster = match character.as_ref().filter(|_| in_process && !demo && !front_demo) {
         Some(hero) => companions::Roster::load(
-            rules, &saves, hero, &quest_book, &mut folk, &world_dir, companion,
+            rules, &saves, hero, &quest_book, &mut *folk, &world_dir, companion,
         )?,
         None => companions::Roster::default(),
     };
@@ -3066,7 +3370,7 @@ fn prepare_play(
     let spell_fx =
         SpellFx::load(&root().join("../data/fx.json"), &root().join("assets/fx")).map_err(bad)?;
     let spells = spell_demo
-        .then(|| spell_check::Review::load(&mut host, who, &continent, &spell_fx))
+        .then(|| spell_check::Review::load(&mut *host, who, &continent, &spell_fx))
         .transpose()?;
     // While a spell is cast, a rift at the caster shows its plane (data/planes.json).
     let rifts = Rifts::load(&root().join("../data/planes.json")).map_err(bad)?;
@@ -3126,6 +3430,60 @@ fn prepare_play(
                 .ok_or_else(|| bad(format!("SOLVANE_VIEW={v:?}: use turn,pitch in degrees")))?,
         ),
     };
+    Ok(PartyAndHud { my_name, local_friend, continuing, bard_music, body, cam, code_file, companion, companion_ui, controls, coop_code, friend_seen, friends_joined, headless, hud_pick, mob_bodies, mob_gap_told, mob_units, most_looking, other_drawn, others, over, party_ui, pet_ui, rifts, roster, session_start_played_s, shot_view, sounds, spell_fx, spells, stage, tour, ui_open, options, pets, soundtrack })
+}
+
+/// What `start_run_state` hands on to the rest of the setup.
+struct RunState {
+    arrival: solvane_game::arrival::Arrival,
+    arrived: u32,
+    art_ready: bool,
+    camp_acts_seen: BTreeSet<&'static str>,
+    camp_fires: Vec<Vec3>,
+    casting: Option<String>,
+    cave_cursor: usize,
+    cave_lamps: usize,
+    cave_props: usize,
+    clash_seen: bool,
+    done_at: Option<f32>,
+    drawn_yaw: f32,
+    entry: Option<solvane_game::arrival::Entry>,
+    fight_s: f32,
+    fight_started: Option<f32>,
+    first: bool,
+    flinch_n: usize,
+    ground_waits: u32,
+    hits_seen: u32,
+    hud_warm: bool,
+    kills: u32,
+    last_feet: Option<Vec3>,
+    last_fight: bool,
+    levels_gained: u32,
+    load_budget: std::time::Duration,
+    mob_states_seen: BTreeSet<String>,
+    moved_m: f32,
+    outdoor_shadows: Option<usize>,
+    patrol_seen_at: Option<Vec2>,
+    patrol_walk_frames: u32,
+    patrol_walk_stalls: u32,
+    pending_camps: Option<Option<BTreeMap<&'static str, Vec<engine::mesh::PreparedMesh>>>>,
+    player_died: bool,
+    player_kills: u32,
+    prepared_caves: Option<solvane_game::dungeon::DressingBatch>,
+    shot_cat: Option<(bool, usize)>,
+    shot_herd: Option<(Option<String>, usize)>,
+    shot_wild: Option<(Option<String>, usize)>,
+    states_seen: BTreeSet<String>,
+    steps: u32,
+    swing_n: usize,
+    towns_left: u32,
+    towns_near_start: Option<u32>,
+    was_airborne: bool,
+    enter_text: String,
+}
+
+/// The run's own state from its first frame: shots of herds, cats and wild groups, counters the checks read, loading steps.
+fn start_run_state(start: &solvane_areas::data::Start, character: &Option<CharacterSave>) -> EngineResult<RunState> {
     // SOLVANE_HERD=<n> or <stock>[:<n>] (sheep, swine:1, ...): a shot of a planted herd.
     let shot_herd = match setting("SOLVANE_HERD") {
         None => None,
@@ -3224,140 +3582,7 @@ fn prepare_play(
         } else {
             100
         });
-    startup_mark("the rest of the play");
-    Ok(Box::new(move |prefs: Rc<RefCell<Prefs>>, travel: Option<TravelSong>, to_menu: ToMenu| -> EngineResult<Play> {
-    // The link to the hub lives on the main thread (its transport is not Send).
-    let mut peer: Option<Peer> = None;
-    let add_local: Box<dyn Fn(&mut Option<Peer>, &net::Relay, &str, CharacterSave, Host)> = Box::new(|peer: &mut Option<Peer>, relay: &net::Relay, code: &str, c: CharacterSave, copy: Host| {
-        let bg = net::BotGuest::join(net::memory_hub(relay, &c.name), code, version(), c, copy);
-        if let Peer::Guests(group) = peer.get_or_insert_with(|| Peer::Guests(Vec::new())) {
-            group.push(bg);
-        }
-    });
-    let session = if let Some(camps) = demo_host_camps {
-        // The host's world runs here without a screen; this screen joins it.
-        let mut h = stand_in().with_continent(area.map.continent.clone());
-        keep_rules.install(&mut h).map_err(bad)?;
-        veyn_rules.install(&mut h).map_err(bad)?;
-        thornwall_rules.install(&mut h).map_err(bad)?;
-        delve_rules.install(&mut h).map_err(bad)?;
-        h.set_travel_nodes(host.travel_nodes().to_vec()).map_err(bad)?;
-        h.set_quests(quest_book.clone());
-        solvane_game::camps::spawn(
-            &mut h,
-            camps,
-            &creature_models.looks,
-            |x, z| continent.height(x, z),
-            &camp_ground,
-        )
-        .map_err(bad)?;
-        for w in &continent.dungeons {
-            for (near, far, size) in solvane_game::dungeon::gate_ends(w) {
-                h.add_gate(near, far, size);
-            }
-        }
-        h.join("Hostling", feet0.to_array(), start.yaw_deg);
-        let side = HostSide::open(
-            net::memory_hub(&relay, "Hostling"),
-            options("Hostling"),
-            &mut h,
-        );
-        let mut hh = net::HeadlessHost { host: h, side };
-        let ground = |x: f32, z: f32| continent.height(x, z);
-        let code = (0..5)
-            .find_map(|_| {
-                hh.step(0, 0.0, clock_s, ground)
-                    .into_iter()
-                    .find_map(|n| match n {
-                        Notice::Opened { code } => Some(code),
-                        _ => None,
-                    })
-            })
-            .ok_or_else(|| bad("the in-process host did not open its world"))?;
-        peer = Some(Peer::Host(Box::new(hh)));
-        let c = character
-            .clone()
-            .expect("the guest demo makes its character");
-        Session::Guest(Box::new(GuestSide::join(
-            net::memory_hub(&relay, &my_name),
-            &code,
-            version(),
-            c,
-        )))
-    } else if local_friend.is_some() || !continuing.is_empty() {
-        Session::Hosting(Box::new(HostSide::open(
-            net::memory_hub(&relay, &my_name),
-            options(&my_name),
-            &mut host,
-        )))
-    } else {
-        match &coop {
-            Coop::Solo => Session::Solo,
-            Coop::Host => {
-                let cfg = HubConfig::load(&root()).map_err(bad)?;
-                Session::Hosting(Box::new(HostSide::open(
-                    cfg.connect(&my_name),
-                    options(&my_name),
-                    &mut host,
-                )))
-            }
-            Coop::Join(code) => {
-                let cfg = HubConfig::load(&root()).map_err(bad)?;
-                let c = character
-                    .clone()
-                    .ok_or_else(|| bad("joining a friend needs a made character"))?;
-                Session::Guest(Box::new(GuestSide::join(
-                    cfg.connect(&my_name),
-                    code,
-                    version(),
-                    c,
-                )))
-            }
-        }
-    };
-    let mut play = play_loop::PlayLoop {
-        add_local, air_follow, ambient, approach, area, arrival, arrived, art_ready, aug_demo,
-        aug_demo_from, aug_demo_rune, aug_demo_set, aug_ui, bar_shown, bar_ui, bard_music,
-        bars_demo, bars_demo_from, belt_lantern, body, bot, cam, came_out, camp_acts_seen,
-        camp_eye_away, camp_fires, camp_ground, camp_plans, camp_shot, casting, cave_cursor,
-        cave_lamps, cave_props, character, charting, cheat_gate, cheat_stats, cheat_ui, clash_seen,
-        click, clicks_right, clicks_tried, climb_check, climb_demo, clock_s, cloister, code_file,
-        combat_hud, companion, companion_ui, continent, continuing, controls, coop_code, coop_demo,
-        creature_models, crossed, crossed_at, death_check, death_demo, death_ui, delve_plan,
-        delve_set, demo, demo_spell, demo_to, done_at, doorways, drawn_scale, drawn_yaw,
-        dressing_job, dungeon_looks, dungeon_props, enter_text, entered_at, entry, face, face_shot,
-        face_weights, faction_demo, faction_opened, far_life, feet0, field_guide, fight_s,
-        fight_started, first, flinch_n, folk, forest_start, friend_seen, friends_joined,
-        front_check, front_demo, gate, gate_demo, gate_sink, gate_spells, gatehouse, glade_fog,
-        gravestones, ground_waits, grounded_after_crossing, guest_aggro_off, guest_demo, guest_god,
-        harbour_walk, headless, height_m, hide_hud, hinges, hits_seen, hollow_walk, host, hour,
-        hud_check, hud_demo, hud_ms, hud_pick, hud_warm, humanoids, illusion_body, illusion_menu,
-        illusion_spells, in_hand, in_process, inn_demo, inn_elapsed, inn_step, inv_ui, is_banker,
-        items_check, items_demo, keep_plan, keep_walk, kills, kit, known, land_gap_told,
-        land_loader, landscape, last_feet, last_fight, lens_on, levels_gained, library, light,
-        lights_ab, load_budget, local_friend, loot_click, make, map_id, map_shot, map_towns, map_ui,
-        memory_log, menu_skin, mob_bodies, mob_gap_told, mob_states_seen, mob_units, moons,
-        most_looking, moved_m, my_hall, my_name, my_unit, numbers, numbers_seen, on_from_door_m,
-        options, other_drawn, others, outdoor_shadows, outfit_looks, over, party_ui, passage_demo,
-        passage_duration, patrol_seen_at, patrol_walk_frames, patrol_walk_stalls, paused, peer,
-        pending_camps, persona, pet_demo, pet_ui, pets, planned_camp_count, planned_clash_count,
-        planned_pocket_count, played_s, player_died, player_kills, pocket_inspect, pocket_world,
-        pockets_plan, portal_demo, portal_from_behind, portal_menu, portal_spells, portal_step,
-        portal_stone, prefs, prepared_caves, quest_book, quest_check, quest_demo, quest_ui,
-        recovery_check, recovery_demo, region_airs, region_grades, region_mist, region_mists,
-        region_waters, relay, rifts, rig, roster, rules, saved_at, saves, scale, service_ui,
-        services_check, services_demo, session, session_start_played_s, settings_from_bar, shot_cat,
-        shot_herd, shot_view, shot_wild, since_save, sky_speed, slot_ids, solids_check, solids_demo,
-        sounds, soundtrack, spell_demo, spell_fx, spells, stage, start, states_seen, stepped_out,
-        steps, style_holds, summon_demo, summoning, swim_check, swim_demo, swing_n, talk_near,
-        target_marks, target_marks_seen, thornwall_plan, to_menu, top_bar, tour, towns,
-        towns_arrive, towns_left, towns_near_start, trade_check, trade_demo, trade_ui, travel,
-        ui_open, veil_check, veil_demo, veyn_plan, veyn_rules, veyn_walk, walk_step, wardrobe,
-        was_airborne, watch_demo, watch_stood, way_in, weather_sys, who, wildlife, wonders,
-        wonders_job, wonders_ui, world_save, writer,
-    };
-    Ok(Box::new(move |world: &mut World, frame: &Frame| play.frame(world, frame)))
-    }))
+    Ok(RunState { arrival, arrived, art_ready, camp_acts_seen, camp_fires, casting, cave_cursor, cave_lamps, cave_props, clash_seen, done_at, drawn_yaw, entry, fight_s, fight_started, first, flinch_n, ground_waits, hits_seen, hud_warm, kills, last_feet, last_fight, levels_gained, load_budget, mob_states_seen, moved_m, outdoor_shadows, patrol_seen_at, patrol_walk_frames, patrol_walk_stalls, pending_camps, player_died, player_kills, prepared_caves, shot_cat, shot_herd, shot_wild, states_seen, steps, swing_n, towns_left, towns_near_start, was_airborne, enter_text })
 }
 
 /// Where a portal goes: a glass panel with one button per place, and
