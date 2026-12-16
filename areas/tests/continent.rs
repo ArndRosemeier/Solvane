@@ -23,6 +23,7 @@ fn veridia() -> &'static Continent {
             })
             .expect("recipes");
         recipes.landforms = vec![None; map.regions.len()];
+        recipes.minis = vec![None; map.regions.len()];
         Continent::with_recipes(map, Some(patch), 32.0, recipes)
     })
 }

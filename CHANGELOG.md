@@ -2,6 +2,12 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.506 (2026-12-16)
+
+- Small mesas stand on the flat lowlands and gentle hills of nine regions (Arnd's wish: shake up the flat land and the plain heightmap hills): Brambleford, Cinderwick, the Suncoast, Pineward, the Amber fields, the Ashen Marches, the Bloodsteppe, the Sundered Coast and Valenport's wards. They are buttes 7 to 14 m high with steep rocky sides, scree at the foot and a level top, about 100 to 200 m apart where they appear. Each stands whole or not at all, clear of roads, rivers, lakes, places, camps, pockets, monuments, delves and destinations, and off steep land. Red Crags (already mesas) and Duskhollow Fen (bog) get none. Data: biome recipe `mini_mesas` (a mesa spec with `max_slope`).
+- Brambleford, the Ashen Marches and the Amber fields get rock beds and joints on their cliff faces (`cliffs`); Amber's buttes are banded silt.
+- The land's clearance bake for mesas is about 10 times faster, so the continent builds in about the same time with all the new buttes.
+
 ## 0.505 (2026-12-16)
 
 - A mob's rank now shows on its name (Arnd's design). The name's colour is still its level; the letters carry the rank: Minions slanted and a bit smaller, Standards plain, Veterans bold with a silver edge, Bosses bold with a gold edge, Sovereigns bold with a glowing gold edge, each tier a little bigger. Nameplates over mobs and the target frame look the same, and the target's subtitle names the rank ("level 12 · Veteran gnoll"). Sizes, colours and widths are in `data/ui.json` `rank_names`. The world map's danger shading counts a Veteran as 3 levels up (was 1), a Boss 4 (was 3) and a Minion 2 down, closer to what their health and damage are worth. Engine 0.356 (`NameLook`).
