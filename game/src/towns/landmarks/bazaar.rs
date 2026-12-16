@@ -13,7 +13,7 @@ const HOOK: f32 = 2.45;
 const LOAD_X: f32 = 1.46;
 const SITE: &str = "salvage_beach";
 
-fn metal(m: &mut Mesh) {
+pub(super) fn metal(m: &mut Mesh) {
     // Dark iron albedo multiplied into copper hid every rivet in the
     // shade. Preserve the vertex alloys and break up the surface in world space.
     m.set_surface_material(SurfaceMaterial {
@@ -27,7 +27,7 @@ fn drum(m: &mut Mesh, p: Vec3, axis: Vec3, radius: f32, depth: f32, c: Color) ->
     m.append_translated(&Mesh::cylinder(p, axis, radius, depth, 24, c)?, Vec3::ZERO)
 }
 
-fn pipe(m: &mut Mesh, a: Vec3, b: Vec3, r: f32, c: Color) -> EngineResult<()> {
+pub(super) fn pipe(m: &mut Mesh, a: Vec3, b: Vec3, r: f32, c: Color) -> EngineResult<()> {
     let v = b - a;
     drum(
         m,
@@ -86,7 +86,7 @@ fn rotor(r: f32) -> EngineResult<Mesh> {
     Ok(m)
 }
 
-fn boiler(m: &mut Mesh, at: Vec3, wreck: bool) -> EngineResult<()> {
+pub(super) fn boiler(m: &mut Mesh, at: Vec3, wreck: bool) -> EngineResult<()> {
     let copper = if wreck {
         rgb(165, 84, 48)
     } else {

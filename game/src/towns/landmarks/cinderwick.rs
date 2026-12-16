@@ -10,6 +10,7 @@ use solvane_areas::continent::Continent;
 use std::f32::consts::TAU;
 
 mod roof;
+mod trail;
 
 fn iron() -> Color {
     rgb(74, 61, 57)
@@ -394,5 +395,6 @@ pub(super) fn build(plan: &TownPlan, land: &Continent, art: &mut Art) -> EngineR
         }
     }
     foundries(art, plan, &cranes)?;
-    super::bazaar::build(plan, land, art)
+    super::bazaar::build(plan, land, art)?;
+    trail::build(land, art)
 }
