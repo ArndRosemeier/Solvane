@@ -39,6 +39,7 @@ pub struct TownPalette {
     pub spires: Option<f64>,
     pub pointed: Option<bool>,
     pub ashlar: Option<bool>,
+    pub crested: Option<bool>,
 }
 
 /// Mutate only via WorldMap::town_recipe.

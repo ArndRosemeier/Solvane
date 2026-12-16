@@ -85,6 +85,7 @@ fn culture(style: &Architecture<'_>) -> Culture {
         c.spires = p.spires.unwrap_or(c.spires);
         c.pointed = p.pointed.unwrap_or(c.pointed);
         c.ashlar = p.ashlar.unwrap_or(c.ashlar);
+        c.crested = p.crested.unwrap_or(c.crested);
     }
     c
 }
@@ -1584,6 +1585,7 @@ mod tests {
         ] {
             assert!(!sibling.contains("Culture::"));
             assert!(!sibling.contains(".palette()"));
+            assert!(!sibling.contains(".crested"));
         }
     }
 
@@ -1592,17 +1594,22 @@ mod tests {
         let map = map();
         let flat = |_: f64, _: f64| 0.0;
         let mut built = 0;
+        let mut crested = Vec::new();
         for p in map.places.iter().filter(|p| p.kind == "settlement") {
             let known = map.town_recipe(p).unwrap().is_some();
             let site = town_site(&map, p, &flat);
             assert_eq!(site.is_some(), known, "{}", p.id);
             if let Some(s) = site {
                 built += 1;
+                if s.culture.crested {
+                    crested.push(p.id.as_str());
+                }
                 let roads = s.roads.as_ref().map_or(0, |r| r.len());
                 assert!(roads >= 1, "{} has no road out", p.id);
                 assert_eq!(s.radius, p.footprint_m.map(|f| f as f64));
             }
         }
+        assert_eq!(crested, ["solkara"]);
         assert!(built >= 6, "only {built} towns");
         let oak = map.places.iter().find(|p| p.id == "oakhaven").unwrap();
         let site = town_site(&map, oak, &flat).unwrap();
@@ -1818,6 +1825,27 @@ mod tests {
             assert!(tracks > 0, "{name} lost all field paths");
         }
         assert!(approaches >= 6);
+    }
+
+    #[test]
+    #[ignore = "slow: builds Solkara on the island terrain"]
+    fn solkara_builds_both_kinds_of_crested_front() {
+        use engine::settlement::town::Crest;
+        let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
+        let land =
+            crate::land::game_continent(&data, crate::land::game_area().unwrap(), 8.).unwrap();
+        let towns = MapTowns::new(Arc::new(land));
+        let town = towns.plan_of("solkara").unwrap();
+        let houses = &town.plan.buildings;
+        let count = |kind| houses.iter().filter(|b| b.style.crest == Some(kind)).count();
+        let basalt = count(Crest::Basalt);
+        let sunstone = count(Crest::Sunstone);
+        eprintln!(
+            "Solkara has {basalt} basalt and {sunstone} sunstone fronts among {} buildings",
+            houses.len()
+        );
+        assert!(basalt > 0 && sunstone > 0);
+        assert!(basalt + sunstone > houses.len() / 2);
     }
 
     #[test]
