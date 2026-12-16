@@ -6,7 +6,7 @@
 
 use crate::host::{Host, LOOT_RANGE_M};
 use crate::intent::PlayerId;
-use solvane_rules::augments::{AugmentDef, RuneBook};
+use solvane_rules::augments::AugmentDef;
 use solvane_rules::data::{Attr, Rarity};
 use solvane_rules::fight::UnitId;
 use solvane_rules::inventory::{coin_text, Goods, ItemId, Loc, Stack, Thing, PAPERDOLL};
@@ -91,8 +91,9 @@ pub struct Card {
     /// A quest takes it (one under way, or one not taken yet): marked, so
     /// the player thinks of its giver before selling it.
     pub quest: bool,
-    /// An augment rune the player can learn now: a click learns it.
-    pub learn: bool,
+    /// An augment rune the player's class can set into an ability: a click
+    /// opens the augment book on it.
+    pub set_rune: bool,
     /// An ability scroll the player can scribe now: a click scribes it.
     pub scribe: bool,
 }
@@ -464,35 +465,22 @@ pub(crate) fn rune_price(d: &AugmentDef, scale: f32) -> String {
     parts.join(" · ")
 }
 
-fn rune_card(
-    rules: &Rules,
-    class: &str,
-    book: &RuneBook,
-    g: &Goods,
-    id: ItemId,
-    count: u32,
-) -> Option<Card> {
+fn rune_card(rules: &Rules, class: &str, g: &Goods, id: ItemId, count: u32) -> Option<Card> {
     let def = rules.rune_augment(g)?;
     let grade = rules.rune_grade(g)?;
-    let can = rules.can_learn_rune(class, g, book);
-    let known = book.grade(&def.id);
-    let upgrade = known.is_some() && can.is_ok();
+    let can = rules.usable_rune(class, g);
     let factors = rules.rune_factors(def, 1, grade);
     let mut lines: Vec<Line> = vec![(
         format!("{} · {}", rarity_name(grade), rune_effect(def, factors)),
-        if upgrade { "good" } else { "quiet" },
+        "quiet",
     )];
-    if let Some(old) = known {
-        let current = rune_effect(def, rules.rune_factors(def, 1, old));
-        lines.push((format!("Known · {} · {current}", rarity_name(old)), "quiet"));
-    }
     lines.push((format!("Base effect · {}", def.text), "tip"));
     lines.push((format!("Rank I · {}", rune_price(def, factors.1)), "quiet"));
     lines.push(match &can {
-        Ok(()) if upgrade => ("Click in bags to upgrade · Keeps ranks".into(), "good"),
-        Ok(()) => ("Click in bags to learn it (K)".into(), "gold"),
+        Ok(_) => ("Click to set it into an ability (K)".into(), "gold"),
         Err(why) => (why.clone(), "bad"),
     });
+    lines.push(("One ability at a time, one point; taken out, it comes back".into(), "quiet"));
     let sells = rules.sell_price(g.value, 1, 0.0);
     lines.push((format!("Sells for {}", coin_text(sells)), "quiet"));
     Some(Card {
@@ -502,11 +490,11 @@ fn rune_card(
         rarity: Some(grade),
         count,
         lines,
-        upgrade,
+        upgrade: false,
         wear: vec![],
         broken: false,
         quest: false,
-        learn: can.is_ok(),
+        set_rune: can.is_ok(),
         scribe: false,
     })
 }
@@ -541,13 +529,12 @@ fn card(host: &Host, who: PlayerId, s: &Stack, upgrade: bool) -> Option<Card> {
                 wear: wear_indices(rules, class, item.slot),
                 broken: s.durability <= rules.items.durability.broken_at,
                 quest: false,
-                learn: false,
+                set_rune: false,
                 scribe: false,
             }
         }
         Thing::Goods(g) if rules.rune_augment(g).is_some() => {
-            let book = &host.player(who)?.kit.learned_augments;
-            rune_card(rules, class, book, g, s.id, s.count)?
+            rune_card(rules, class, g, s.id, s.count)?
         }
         Thing::Goods(g) if rules.scroll_ability(g).is_some() => {
             let (sclass, a) = rules.scroll_ability(g).expect("checked");
@@ -584,7 +571,7 @@ fn card(host: &Host, who: PlayerId, s: &Stack, upgrade: bool) -> Option<Card> {
                 wear: vec![],
                 broken: false,
                 quest: false,
-                learn: false,
+                set_rune: false,
                 scribe: can.is_ok(),
             }
         }
@@ -624,7 +611,7 @@ fn card(host: &Host, who: PlayerId, s: &Stack, upgrade: bool) -> Option<Card> {
                 wear: vec![],
                 broken: false,
                 quest: wanted.is_some() || only_quest,
-                learn: false,
+                set_rune: false,
                 scribe: false,
             }
         }
@@ -639,7 +626,7 @@ fn card(host: &Host, who: PlayerId, s: &Stack, upgrade: bool) -> Option<Card> {
             wear: vec![],
             broken: false,
             quest: false,
-            learn: false,
+            set_rune: false,
             scribe: false,
         },
     })
@@ -1149,30 +1136,24 @@ mod tests {
     use super::*;
 
     #[test]
-    fn rune_cards_compare_against_the_learned_grade_before_use() {
+    fn rune_cards_show_their_grade_and_open_the_book_for_their_class() {
         let rules = Rules::load(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data"))
             .unwrap();
         let rare = rules.graded_rune("searing", 10, Rarity::Rare).unwrap();
-        let old = rules.rune("searing", 10).unwrap();
-        let mut book = RuneBook::default();
-        let show = |book: &RuneBook, g: &Goods| {
-            rune_card(&rules, "paladin", book, g, ItemId(1), 1).unwrap()
-        };
-        let new = show(&book, &rare);
-        assert!(new.learn && !new.upgrade);
-        assert_eq!(new.rarity, Some(Rarity::Rare));
-        assert_eq!(new.lines[0].0, "Rare · 110% power");
-        rules.learn_rune("paladin", &old, &mut book).unwrap();
-        let better = show(&book, &rare);
-        assert!(better.learn && better.upgrade);
-        assert!(better.lines[1].0.contains("Uncommon · 100% power"));
-        rules.learn_rune("paladin", &rare, &mut book).unwrap();
-        for g in [&rare, &old] {
-            let card = show(&book, g);
-            assert!(!card.learn && !card.upgrade);
-        }
+        let show = |class: &str, g: &Goods| rune_card(&rules, class, g, ItemId(1), 1).unwrap();
+        let card = show("paladin", &rare);
+        assert!(card.set_rune && !card.upgrade);
+        assert_eq!(card.rarity, Some(Rarity::Rare));
+        assert_eq!(card.lines[0].0, "Rare · 110% power");
+        let foreign = (rules.augments.pools.iter())
+            .find(|(_, p)| !p.iter().any(|a| a == "searing"))
+            .map(|(c, _)| c.clone())
+            .unwrap();
+        let card = show(&foreign, &rare);
+        assert!(!card.set_rune);
+        assert!(card.lines.iter().any(|(t, s)| *s == "bad" && t.contains("cannot use")));
         let cleanse = rules.graded_rune("purifying", 10, Rarity::Rare).unwrap();
-        assert!(show(&book, &cleanse).lines[0].0.contains("surcharge"));
+        assert!(show("paladin", &cleanse).lines[0].0.contains("surcharge"));
     }
 
     #[test]

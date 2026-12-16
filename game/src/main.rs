@@ -2152,6 +2152,7 @@ fn prepare_play(
     let aug_demo = setting("SOLVANE_DEMO").is_some_and(|v| v == "augments");
     let mut aug_demo_from: Option<f32> = None;
     let mut aug_demo_set = false;
+    let mut aug_demo_rune: Option<String> = None;
     // SOLVANE_DEMO=bars: the action bars window opens, the last ability is
     // dragged onto bar I's last slot, bar II is shown, it closes (bar_ui.rs).
     let bars_demo = setting("SOLVANE_DEMO").is_some_and(|v| v == "bars");
@@ -6454,9 +6455,9 @@ fn prepare_play(
         if let Some(v) = item_view::inventory(&host, who, loot_click.open()) {
             if guiding {
                 for card in v.cells.iter().filter_map(|(_, card)| card.as_ref()) {
-                    guide.rune |= card.learn;
+                    guide.rune |= card.set_rune;
                     guide.scroll |= card.scribe;
-                    guide.upgrade |= card.upgrade && !card.learn;
+                    guide.upgrade |= card.upgrade && !card.set_rune;
                 }
             }
             for i in inv_ui.draw(frame, &v) {
@@ -6598,13 +6599,26 @@ fn prepare_play(
                 pocket_inspect.draw(frame, inspect_near, talk_near.is_some() || hint.is_some());
             }
         }
+        // A rune clicked in the bags: the augment book opens on it.
+        if let Some(at) = inv_ui.rune_clicked.take() {
+            let pick = (host.inventory(who).and_then(|inv| inv.get(at)))
+                .and_then(|s| match &s.thing {
+                    solvane_rules::inventory::Thing::Goods(g) => rules.rune_pick(g),
+                    _ => None,
+                });
+            if let Some(pick) = pick {
+                inv_ui.open = false;
+                aug_ui.open_on_rune(pick);
+            }
+        }
         if let Some(p) = host.player(who).filter(|_| !inv_ui.open) {
             let t = host.time_s();
+            let runes = solvane_game::augment_ui::carried_runes(rules, &p.inventory);
             let v = solvane_game::augment_ui::BookView {
                 class: &p.inventory.owner.class,
                 level: p.kit.level,
                 picks: &p.kit.augments,
-                learned: &p.kit.learned_augments,
+                runes: &runes,
                 busy: (p.respec.as_ref())
                     .map(|r| (r.ability.as_str(), (r.done_at - t).max(0.0), r.seconds)),
                 fighting: host.fight().unit(p.unit).engaged(),
@@ -6646,28 +6660,20 @@ fn prepare_play(
             if aug_demo {
                 let from = *aug_demo_from.get_or_insert(now);
                 let first = abilities_first(rules, v.class);
-                // Priced augments are learned from runes first (0.325): a
-                // Searing rune goes into the bags and is learned from there.
-                let rune_at = (host.inventory(who).into_iter())
-                    .flat_map(|inv| inv.cells())
-                    .find_map(|(loc, s)| match s.map(|s| &s.thing) {
-                        Some(solvane_rules::inventory::Thing::Goods(g))
-                            if rules.rune_augment(g).is_some_and(|d| d.id == "searing") =>
-                        {
-                            Some(loc)
-                        }
-                        _ => None,
-                    });
-                let known = v.learned.contains("searing");
-                if !known && rune_at.is_none() && now - from < 1.5 {
+                // Priced augments are runes (0.495): a Searing rune goes
+                // into the bags, and the book sets it into the first ability.
+                let rune = v.runes.iter().find_map(|(g, _)| {
+                    (rules.rune_augment(g).is_some_and(|d| d.id == "searing")).then(|| g.id.clone())
+                });
+                if rune.is_none() && now - from < 1.5 {
                     intents.push(Intent::Cheat(Cheat::Rune("searing".into())));
-                } else if let (false, Some(at)) = (known, rune_at) {
-                    intents.push(Intent::LearnAugment { from: at });
                 }
                 if now - from > 1.9 {
-                    world.check("the demo learned Searing from its rune by 2 s", known);
+                    world.check("the demo's Searing rune is in the bags by 2 s", rune.is_some() || aug_demo_set);
                 }
-                intents.extend(aug_ui.demo(now - from, &first, "searing"));
+                let pick = rune.or_else(|| aug_demo_rune.clone()).unwrap_or_default();
+                aug_demo_rune = Some(pick.clone());
+                intents.extend(aug_ui.demo(now - from, &first, &pick));
                 aug_demo_set |= v.busy.is_some();
                 world.check(
                     "the augment change started by 8 s",

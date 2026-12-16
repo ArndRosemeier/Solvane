@@ -43,16 +43,11 @@ impl Host {
         kit.quests = save.quests.clone();
         kit.standing = super::factions::Standings::from_save(save);
         kit.gm = save.gm;
-        // Picks a rule change made misfits (summons took any augment before
-        // 0.338) come off, and their points go back to the pool.
-        kit.augments = self.rules.drop_misfits(&save.class, &save.augments);
-        // A save from before runes keeps every priced augment it had put on.
-        kit.learned_augments = save.learned_augments.clone();
-        for id in save.augments.values().flatten() {
-            if self.rules.needs_rune(id).unwrap_or(false) {
-                kit.learned_augments.insert(id.clone());
-            }
-        }
+        // Picks a rule change made misfits come off (their points go back,
+        // their runes to the bags); an old learned book becomes runes.
+        let (picks, runes) = super::host_augments::joined_picks(self.rules, save);
+        kit.augments = picks;
+        kit.owed_runes = runes;
         kit.bars = save.bars.clone();
         let rest = save.home_stone_rest_at(solvane_rules::save::now_s());
         if rest > 0.0 {
@@ -149,7 +144,8 @@ impl Host {
         p.kit.standing.write_to(&mut out);
         out.gm = p.kit.gm;
         out.augments = p.kit.augments.clone();
-        out.learned_augments = p.kit.learned_augments.clone();
+        out.learned_augments = Default::default();
+        out.owed_runes = p.kit.owed_runes.clone();
         out.bars = p.kit.bars.clone();
         out.gravestone = p.kit.gravestone.clone();
         out.untrained = p.kit.untrained.clone();
@@ -667,9 +663,12 @@ mod tests {
         );
     }
 
+    /// A save from before runes were things (0.495): a priced augment put
+    /// on becomes a rune of the grade it had learned, set in the same place;
+    /// learned augments not on any ability come back as runes in the bags.
+    /// Guests and a reload see the same pet.
     #[test]
-    fn stronger_runes_refit_a_living_pet_and_survive_guest_respec_and_reload() {
-        use crate::intent::Intent;
+    fn old_learned_runes_become_runes_and_survive_guest_and_reload() {
         use solvane_rules::data::Rarity::{Rare, Uncommon};
 
         let r = rules();
@@ -679,116 +678,87 @@ mod tests {
         base.pet = Some("spirit_wolf".into());
         let ability = "call_spirit_wolf";
         let bond = "vigorous_bond";
-        // An equipped pre-rune pick is grandfathered at baseline.
-        base.augments.insert(ability.into(), vec![bond.into()]);
-        let mut grant = |grade, count| {
-            let thing = Thing::Goods(r.graded_rune(bond, base.level, grade).unwrap());
-            let taken = base
-                .inventory
-                .apply(r, ItemOp::Take { thing, count })
-                .unwrap();
-            base.inventory.find(taken.added.unwrap()).unwrap()
+        let pool = &r.augments.pools["shaman"];
+        let loose = (pool.iter())
+            .find(|a| r.needs_rune(a).unwrap() && a.as_str() != bond)
+            .unwrap()
+            .clone();
+        let rare = r.graded_rune(bond, 16, Rare).unwrap();
+        let mut new = base.clone();
+        new.augments.insert(ability.into(), vec![rare.id.clone()]);
+        let pet_hp = |save: &CharacterSave| {
+            let mut h = Host::new(r, OpenGround, "Downs", vec![]);
+            let who = h.join_saved(save, [0.; 3], 0.).unwrap();
+            let pet = h.fight.pet_of(h.player(who).unwrap().unit).unwrap();
+            h.fight.max_hp(pet)
         };
-        let rare = grant(Rare, 2);
-        let lesser = grant(Uncommon, 1);
+        let plain = pet_hp(&base);
+
+        let mut old = base.clone();
+        old.augments.insert(ability.into(), vec![bond.into()]);
+        old.learned_augments = serde_json::from_value(serde_json::json!({
+            bond: "rare",
+            loose.as_str(): "uncommon",
+        }))
+        .unwrap();
         let mut h = Host::new(r, OpenGround, "Downs", vec![]);
         h.join("Observer", [0.; 3], 0.);
-        let who = h.join_saved(&base, [0.; 3], 0.).unwrap();
-        let owner = h.player(who).unwrap().unit;
-        let pet = h.fight.pet_of(owner).unwrap();
-        let before = h.fight.max_hp(pet);
+        let who = h.join_saved(&old, [0.; 3], 0.).unwrap();
+        let k = &h.player(who).unwrap().kit;
+        assert_eq!(k.augments[ability], vec![rare.id.clone()]);
+        let owed = r.graded_rune(&loose, 16, Uncommon).unwrap();
+        assert_eq!(k.owed_runes, vec![owed.clone()]);
+        h.augment_tick(h.time_s());
+        assert!(h.player(who).unwrap().kit.owed_runes.is_empty());
+        let in_bags = (h.inventory(who).unwrap().cells().into_iter())
+            .any(|(_, s)| s.is_some_and(|s| matches!(&s.thing, Thing::Goods(g) if *g == owed)));
+        assert!(in_bags, "the loose learned rune is in the bags");
+        let pet = h.fight.pet_of(h.player(who).unwrap().unit).unwrap();
+        let improved = h.fight.max_hp(pet);
+        assert!(improved > plain);
+        assert_eq!(improved, pet_hp(&new), "the same as a save with the rune set");
+
         let mut publisher = Publisher::new();
         let snap = publisher.snapshot(&h, 0.);
         let mut guest =
             Host::from_snapshot(r, OpenGround, "Downs", vec![], None, &snap, who).unwrap();
-
-        h.apply_intent(who, Intent::LearnAugment { from: rare });
-        let improved = h.fight.max_hp(pet);
-        assert!(improved > before);
-        assert_eq!(h.fight.pet_of(owner), Some(pet));
-        let remaining = h.inventory(who).unwrap().clone();
-        assert_eq!(remaining.get(rare).unwrap().count, 1);
-        for from in [rare, lesser] {
-            h.apply_intent(who, Intent::LearnAugment { from });
-            assert_eq!(h.inventory(who).unwrap(), &remaining);
-            assert_eq!(h.fight.max_hp(pet), improved);
-        }
-
         let wire = serde_json::to_vec(&publisher.tick(&h, &[], 0.)).unwrap();
         guest
             .apply_tick(&serde_json::from_slice(&wire).unwrap(), who)
             .unwrap();
         assert_eq!(guest.fight.max_hp(pet), improved);
         let saved = guest
-            .character_save(who, &base, "Veridia", "veridia", 1., 1, "test")
+            .character_save(who, &old, "Veridia", "veridia", 1., 1, "test")
             .unwrap();
         let saved = CharacterSave::from_json(&saved.to_json(), "test").unwrap();
-        assert_eq!(saved.learned_augments.grade(bond), Some(Rare));
-
-        let mut back = Host::new(r, OpenGround, "Downs", vec![]);
-        let who = back.join_saved(&saved, [0.; 3], 0.).unwrap();
-        let pet = back.fight.pet_of(back.player(who).unwrap().unit).unwrap();
-        assert_eq!(back.fight.max_hp(pet), improved);
-        for picks in [vec![], vec![bond.to_string()]] {
-            let removed = picks.is_empty();
-            back.apply_intent(
-                who,
-                Intent::Augment {
-                    ability: ability.into(),
-                    picks,
-                },
-            );
-            let done = back.player(who).unwrap().respec.as_ref().unwrap().done_at;
-            back.augment_tick(done);
-            let learned = &back.player(who).unwrap().kit.learned_augments;
-            assert_eq!(learned.grade(bond), Some(Rare));
-            assert_eq!(back.fight.max_hp(pet) < before, removed);
-        }
-        assert_eq!(back.fight.max_hp(pet), improved);
+        assert!(saved.learned_augments.is_empty());
+        assert_eq!(saved.augments[ability], vec![rare.id.clone()]);
+        assert_eq!(pet_hp(&saved), improved);
     }
 
+    /// A rune set where a rule change no longer lets it go comes off and
+    /// back to the bags; runes still waiting for room stay owed in the save.
     #[test]
-    fn host_rune_upgrades_go_through_rules_before_consumption() {
-        let learn = include_str!("host_augments.rs");
-        let sheet = include_str!("host_items.rs");
-        let grant = learn.find(".learn_rune(").unwrap();
-        let consume = learn.find(".apply(self.rules, give)").unwrap();
-        assert!(grant < consume);
-        assert!(!learn.contains("learned_augments.insert("));
-        assert!(sheet.contains(".apply_augments_with("));
-        assert!(!sheet.contains(".apply_augments("));
-    }
-
-    /// Learned augments go into the save; a save from before runes keeps
-    /// every priced augment it had put on (it counts as learned).
-    #[test]
-    fn learned_augments_save_and_old_saves_keep_theirs() {
+    fn misfit_runes_go_back_to_the_bags() {
         let r = rules();
         let mut c = grakka();
         c.level = 12;
         c.inventory.owner.level = 12;
         let pool = &r.augments.pools["shaman"];
-        let priced: Vec<&String> = pool.iter().filter(|a| r.needs_rune(a).unwrap()).collect();
-        let ability = (r.class("shaman").unwrap().abilities.iter())
-            .filter(|a| a.level <= 12)
-            .find(|a| r.augment_fits("shaman", a, priced[0]).is_ok())
-            .unwrap()
-            .id
-            .clone();
-        c.augments.insert(ability, vec![priced[0].clone()]);
-        c.learned_augments.insert(priced[1].clone());
+        let wrong = (pool.iter())
+            .find(|a| r.needs_rune(a).unwrap() && !a.ends_with("_bond"))
+            .unwrap();
+        let rune = r.graded_rune(wrong, 12, solvane_rules::data::Rarity::Rare).unwrap();
+        c.augments.insert("call_spirit_wolf".into(), vec![rune.id.clone()]);
         let mut h = Host::new(r, OpenGround, "Downs", vec![]);
         let me = h.join_saved(&c, [0.0; 3], 0.0).unwrap();
         let k = &h.player(me).unwrap().kit;
-        assert!(
-            k.learned_augments.contains(priced[0]),
-            "placed before runes: kept"
-        );
-        assert!(k.learned_augments.contains(priced[1]));
+        assert!(!k.augments.contains_key("call_spirit_wolf"));
+        assert_eq!(k.owed_runes, vec![rune.clone()]);
         let back = h
             .character_save(me, &c, "Veridia", "suncoast_patch", 1.0, 1, "test")
             .unwrap();
-        assert_eq!(back.learned_augments.len(), 2);
+        assert_eq!(back.owed_runes, vec![rune]);
     }
 
     #[test]

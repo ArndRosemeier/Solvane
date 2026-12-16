@@ -126,6 +126,9 @@ pub struct InventoryUi {
     pub key: String,
     /// The loot window was shut this frame (Escape or its close button).
     pub loot_closed: bool,
+    /// A rune in the bags was clicked: where it lies. The game opens the
+    /// augment book on it (and takes this).
+    pub rune_clicked: Option<Loc>,
     /// Which worn bags have their window open, by bag slot.
     bags_open: Vec<bool>,
     clicks: CarryClicks,
@@ -143,6 +146,7 @@ impl InventoryUi {
             icons: BTreeMap::new(),
             open: false,
             loot_closed: false,
+            rune_clicked: None,
             bags_open: vec![],
             clicks: CarryClicks::default(),
             rules,
@@ -533,6 +537,7 @@ impl InventoryUi {
             if let Some(intent) = self.clicks.release(clicked, now, delay, free_bag_slot(v)) {
                 out.push(intent);
             }
+            self.rune_clicked = self.clicks.rune.take().or(self.rune_clicked);
         }
         if let Some((from, to)) = drop {
             let from = loc_of(v, from);
@@ -747,6 +752,8 @@ fn free_bag_slot(v: &InventoryView) -> Option<Loc> {
 #[derive(Default)]
 struct CarryClicks {
     first: Option<(Loc, ItemId, f64)>,
+    /// A rune clicked: the augment book opens on it (no intent of its own).
+    rune: Option<Loc>,
 }
 
 impl CarryClicks {
@@ -767,8 +774,8 @@ impl CarryClicks {
                 return Some(Intent::Item(ItemOp::Equip { from }));
             }
             self.first = Some((from, card.id, now));
-        } else if card.learn {
-            return Some(Intent::LearnAugment { from });
+        } else if card.set_rune {
+            self.rune = Some(from);
         } else if card.scribe {
             return Some(Intent::Scribe { from });
         } else if card.icon == "bag" {
@@ -876,7 +883,7 @@ mod tests {
             broken: false,
             upgrade: false,
             quest: false,
-            learn: false,
+            set_rune: false,
             scribe: false,
         }
     }
@@ -919,12 +926,10 @@ mod tests {
         let from = Loc::Pack(0);
         let mut item = gear(1);
         item.wear.clear();
-        item.learn = true;
-        assert_eq!(
-            clicks.release(Some((from, &item)), 1.0, 0.3, None),
-            Some(Intent::LearnAugment { from })
-        );
-        item.learn = false;
+        item.set_rune = true;
+        assert_eq!(clicks.release(Some((from, &item)), 1.0, 0.3, None), None);
+        assert_eq!(clicks.rune.take(), Some(from), "a rune opens the augment book");
+        item.set_rune = false;
         item.scribe = true;
         assert_eq!(
             clicks.release(Some((from, &item)), 1.1, 0.3, None),
