@@ -2,9 +2,13 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.525 (2026-12-16)
+
+- Solkara's Dragonkin build in basalt and sunstone. Swept fins run down red scale roofs, paired horns mark the inns and halls, and bronze screens catch light over the street. The world atlas has been baked again with the current terrain.
+
 ## 0.524 (2026-12-16)
 
-- Solkara's Dragonkin build in basalt and sunstone. Swept fins run down red scale roofs, paired horns mark the inns and halls, and bronze screens catch light over the street. Pins Engine 0.369.
+- Nothing changes in play. Engine 0.370 pinned: doorways reach Engine's drawing code as a per-frame list (stage 2 of its core refactor), with pictures unchanged. The pin also brings Engine 0.369 (swept ridge fins, scale tiles and stone fronts for town houses, used once a town asks for them).
 
 ## 0.523 (2026-12-16)
 
