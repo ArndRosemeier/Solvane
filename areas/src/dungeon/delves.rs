@@ -1713,12 +1713,12 @@ fn build_basalt_sump(
     Ok(warren)
 }
 
-/// Build **Ash-Censer Reliquary** (Ashen Marches, Lv 20–24):
+/// Build the Ash-Censer Reliquary and Drowned Dynamo from one gallery plan.
 /// outer narthex with `seen-key` iron bars (`grate_0` sighting `key_source_0`),
 /// upper `gallery` overlooking a tall double-height nave, double-flight
 /// `Architecture::stair` with solid stone mid-landing, 1:1 `lock-key` progress
 /// door (`keyed_door_0`), optional flooded sump side alcove (`Warren::pools` +
-/// dry swim-out ramp + `sump_chest_0`), climax Pale Astrolabe Nave
+/// dry swim-out ramp + `sump_chest_0`), climax room
 /// (`climax_reliquary`), and quarantine `barred-return` lever shortcut.
 fn build_gallery_vault(
     spec: &DelveSpec,

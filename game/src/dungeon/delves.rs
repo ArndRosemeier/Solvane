@@ -1855,6 +1855,34 @@ mod tests {
     }
 
     #[test]
+    fn dynamo_trip_works_across_storeys_and_leaves_the_paybox_optional() {
+        let w = single_delve("drowned_dynamo");
+        let plan = w.delve().unwrap();
+        let mut host = Host::new(
+            rules(),
+            WarrenSpace { warren: w.clone() },
+            "The Drowned Dynamo",
+            vec![],
+        );
+        DelveRules::from_warrens(std::slice::from_ref(&w)).install(&mut host).unwrap();
+        let switch = plan.fixture("drowned_dynamo/key_source_0").unwrap();
+        let gate = plan.fixture("drowned_dynamo/keyed_door_0").unwrap();
+        let (s, c) = gate.yaw_deg.to_radians().sin_cos();
+        let outside = [gate.at[0] - s * 1.4, gate.at[1], gate.at[2] - c * 1.4];
+        let ada = host.join("Ada", outside, gate.yaw_deg);
+        let bea = host.join("Bea", switch.at, switch.yaw_deg);
+        host.apply_intent(ada, Intent::Interact(gate.id.clone()));
+        assert!(!host.mechanism_open(&gate.id));
+        assert_eq!(host.mechanism_hint(bea), Some("Pull the trip lever"));
+        host.apply_intent(bea, Intent::Interact(switch.id.clone()));
+        assert!(host.mechanism_open(&switch.id));
+        assert!(!host.mechanism_open(&gate.id));
+        host.apply_intent(ada, Intent::Interact(gate.id.clone()));
+        assert!(host.mechanism_open(&gate.id));
+        assert!(!host.mechanism_open("drowned_dynamo/sump_chest_0"));
+    }
+
+    #[test]
     fn dynamo_clock_clears_the_player_and_has_a_back_wall() {
         verify_delve_dressing_props("drowned_dynamo");
         let w = single_delve("drowned_dynamo");

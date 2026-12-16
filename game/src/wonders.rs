@@ -2698,8 +2698,7 @@ mod tests {
         assert!(f.total_places() >= 12);
     }
 
-    /// Real-continent verification of all 14 wonders (3 Gnollcrag + The Last
-    /// Reins + 10 Starter Hollows) with full GLB prop loading on the real Veridia map.
+    /// Resolve every wonder with full GLB prop loading on the real Veridia map.
     #[test]
     #[ignore = "slow: loads real Veridia continent"]
     fn real_map_hollow_wonders_survey() {
