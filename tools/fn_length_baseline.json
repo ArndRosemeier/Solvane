@@ -53,7 +53,6 @@
   "game/src/front/appearance.rs::State::appearance": 216,
   "game/src/fx.rs::SpellFx::on_event": 151,
   "game/src/habitat_pockets.rs::PreparedHabitatModels::prepare": 212,
-  "game/src/habitat_pockets.rs::populate_one": 1729,
   "game/src/host.rs::Host::apply_intent": 232,
   "game/src/host_cheat.rs::Host::cheat": 164,
   "game/src/host_mechanisms.rs::tests::progress_key_shared_lifecycle_and_one_to_one_binding": 166,
