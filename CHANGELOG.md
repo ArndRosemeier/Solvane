@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.509 (2026-12-16)
+
+- A slip from a wall is a real fall now (Arnd: "I just fall a bit lower and automatically cling to the wall again"). Once you lose your grip, or jump off a wall, your hands take no new hold on the way down, even with forward still held, until you stand on ground you could walk on or float in water. Then you can climb again. The slip also no longer ends early at the steep foot of the face you slid down. Engine 0.359 (`CharacterState::off_wall`).
+
 ## 0.508 (2026-12-16)
 
 - Nothing changes in play. The program's `main` (480 lines) is now 148 lines that call named parts in the old order: `front_end_setup` (settings, demo switches, the front end), `open_title`, `start_direct_play` (SOLVANE_COOP and SOLVANE_PLAY), and in each frame `first_frame`, `front_frame` (the title room, the character screens and the way into the world) and `title_room_reports`. 134 functions over 150 lines are left.
