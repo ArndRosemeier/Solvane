@@ -579,6 +579,9 @@ impl Rules {
                 ));
             }
         }
+        if !(0.0..=1.0).contains(&lt.keepsake_chance) {
+            return err("loot.json: keepsake_chance must be in 0..1");
+        }
         for f in &self.mobs.families {
             let Some(family) = lt.mob_families.get(&f.id) else {
                 return err(format!("loot.json: mob_families has no `{}`", f.id));

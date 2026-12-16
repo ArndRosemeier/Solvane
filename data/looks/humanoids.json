@@ -935,6 +935,26 @@
         ]
       ]
     },
+    "terrace_robber": {
+      "style": "one_hand",
+      "main": "dagger",
+      "wear": [
+        [
+          "briefs",
+          "med-tunic",
+          "med-hose",
+          "ankle-boots"
+        ],
+        [
+          "briefs",
+          "med-tunic",
+          "med-hose",
+          "med-belt",
+          "med-mantle",
+          "ankle-boots"
+        ]
+      ]
+    },
     "red_briar_cutpurse": {
       "style": "one_hand",
       "main": "dagger",
