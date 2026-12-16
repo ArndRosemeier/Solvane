@@ -209,13 +209,13 @@
     }
   ],
   "mini_mesas": {
-    "note": "Low earthen buttes left standing between the river terraces.",
+    "note": "Earthen buttes of banded silt left standing between the river terraces.",
     "seed": 205,
     "scale_m": 140.0,
     "cover": 0.12,
-    "height_m": 6.0,
+    "height_m": 9.0,
     "tiers": 1,
-    "cliff": 0.55,
+    "cliff": 0.65,
     "cliff_m": 2.0,
     "talus_m": 10.0,
     "ragged": 0.5,
