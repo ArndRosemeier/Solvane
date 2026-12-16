@@ -223,9 +223,14 @@ pub struct CharacterSave {
     /// Ability augments put on: ability id → augment ids (`augments.rs`).
     #[serde(default)]
     pub augments: crate::augments::Picks,
-    /// Best grade per priced augment. Mutate only via Rules::learn_rune during play.
+    /// Saves from before runes were things (0.492): the best grade learned
+    /// per priced augment. Joining turns it into runes and writes it empty.
     #[serde(default, skip_serializing_if = "crate::augments::RuneBook::is_empty")]
     pub learned_augments: crate::augments::RuneBook,
+    /// Runes owed to the bags (taken out of an ability, or from an old
+    /// learned book) that did not fit yet: given as soon as there is room.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub owed_runes: Vec<crate::inventory::Goods>,
     /// The two action bars (`bars.rs`).
     #[serde(default)]
     pub bars: crate::bars::ActionBars,
@@ -456,6 +461,7 @@ impl Rules {
             gm: false,
             augments: Default::default(),
             learned_augments: Default::default(),
+            owed_runes: Default::default(),
             bars: Default::default(),
             buyback: vec![],
             home_stone_rest_s: 0.0,

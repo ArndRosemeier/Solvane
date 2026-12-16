@@ -90,9 +90,9 @@ lessons! {
     Bars => "bars", "Arrange your abilities",
         format!("Out of combat, press {} to edit bars.", key(A::ActionBars)),
         format!("Drag skills to slots. {} swaps bars.", key(A::SwitchBar));
-    Rune => "rune", "Learn from a rune",
-        format!("Press {}. Click a rune to learn it.", key(A::Bags)),
-        "A higher grade improves the augment.";
+    Rune => "rune", "Set a rune",
+        format!("Press {}. Click a rune to set it.", key(A::Bags)),
+        "Taken out, it comes back to your bags.";
     Augment => "augment", "Improve an ability",
         format!("Press {} and pick an ability.", key(A::Augments)),
         "Add an augment and Apply out of combat.";

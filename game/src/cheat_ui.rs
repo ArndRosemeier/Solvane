@@ -411,15 +411,15 @@ impl CheatUi {
                 }
                 if ui
                     .button(
-                        "cheat_learn_augments",
+                        "cheat_class_runes",
                         row(right, 6.0, 410.0),
-                        "Learn every augment of your class",
+                        "A rune of every augment of your class",
                         ButtonKind::Normal,
                         true,
                     )
                     .clicked
                 {
-                    pick = Some(CheatPick::Cheat(Cheat::LearnAugments));
+                    pick = Some(CheatPick::Cheat(Cheat::ClassRunes));
                 }
                 // A named item (the Library's Items) into the bags.
                 ui.text_field(

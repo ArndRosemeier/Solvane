@@ -173,13 +173,15 @@ pub struct Kit {
     /// for testing ([`crate::intent::Intent::Gm`]).
     #[serde(default)]
     pub gm: bool,
-    /// Ability augments put on (`augments.json`): ability id → augment ids,
-    /// a repeat being a higher rank (`solvane_rules::augments`).
+    /// Ability augments put on (`augments.json`): ability id → picks (a
+    /// neutral augment's id, or the id of the rune set into it), a repeat of
+    /// one augment being a higher rank (`solvane_rules::augments`).
     #[serde(default)]
     pub augments: solvane_rules::augments::Picks,
-    /// Best rune learned per augment. Mutate only via Host::learn_augment during play.
+    /// Runes waiting for room in the bags (taken out of an ability, or from
+    /// an old save's learned book). Mutate only via host_augments.rs.
     #[serde(default)]
-    pub learned_augments: solvane_rules::augments::RuneBook,
+    pub owed_runes: Vec<solvane_rules::inventory::Goods>,
     /// The two action bars (`solvane_rules::bars`).
     #[serde(default)]
     pub bars: solvane_rules::bars::ActionBars,
@@ -217,7 +219,7 @@ impl Kit {
             standing: Default::default(),
             gm: false,
             augments: Default::default(),
-            learned_augments: Default::default(),
+            owed_runes: Default::default(),
             bars: Default::default(),
             gravestone: None,
             untrained: Default::default(),
@@ -467,10 +469,14 @@ pub enum Event {
         who: PlayerId,
         ability: String,
     },
-    /// `who` learned a priced augment from its rune (the rune is used up).
-    AugmentLearned {
+    /// Runes moved between `who`'s bags and abilities, by name: `set` went
+    /// into an ability, `back` came out into the bags, `waiting` came out
+    /// but wait for room in the bags.
+    RunesMoved {
         who: PlayerId,
-        augment: String,
+        set: Vec<String>,
+        back: Vec<String>,
+        waiting: Vec<String>,
     },
     /// `who`'s action bars were arranged anew (or a learned ability found
     /// no free slot: `homeless` names those).
@@ -1691,7 +1697,6 @@ impl Host {
                 }
             }
             Intent::Augment { ability, picks } => self.start_augment(who, ability, picks),
-            Intent::LearnAugment { from } => self.learn_augment(who, from),
             Intent::Scribe { from } => self.scribe(who, from),
             Intent::SetBars(bars) => self.set_bars(who, *bars),
             Intent::Gm(on) => {
@@ -3192,51 +3197,63 @@ mod tests {
             .any(|e| matches!(&e.event, Event::AugmentRefused { who, .. } if *who == me)));
         assert!(h.player(me).unwrap().respec.is_none());
 
-        // A priced augment not learned from its rune yet: refused.
+        // A priced augment named plainly, not as a rune: refused.
         pick(&mut h, &["searing"]);
         assert!(h.take_events().iter().any(|e| matches!(&e.event,
             Event::AugmentRefused { who, why } if *who == me && why.contains("rune"))));
         assert!(h.player(me).unwrap().respec.is_none());
-        // Its rune, learned from the bags, is used up; a second one is kept.
-        let rune_at = |h: &Host| {
-            h.inventory(me).unwrap().cells().into_iter().find_map(|(loc, s)| {
-                matches!(s.map(|s| &s.thing),
-                    Some(solvane_rules::inventory::Thing::Goods(g)) if rules().rune_augment(g).is_some())
-                .then_some(loc)
-            })
+        // A rune not in the bags: refused.
+        // (The cheat makes its rune at the character's level, 10.)
+        let rune = rules().rune("searing", 10).unwrap();
+        pick(&mut h, &[&rune.id]);
+        assert!(h.take_events().iter().any(|e| matches!(&e.event,
+            Event::AugmentRefused { who, why } if *who == me && why.contains("not in your bags"))));
+        let runes = |h: &Host| {
+            (h.inventory(me).unwrap().cells().into_iter())
+                .filter_map(|(_, s)| match s.map(|s| &s.thing) {
+                    Some(solvane_rules::inventory::Thing::Goods(g)) if g.id == rune.id => {
+                        Some(s.unwrap().count)
+                    }
+                    _ => None,
+                })
+                .sum::<u32>()
         };
         h.apply_intent(me, Intent::Cheat(Cheat::Rune("searing".into())));
-        let at = rune_at(&h).expect("the rune is in the bags");
-        h.apply_intent(me, Intent::LearnAugment { from: at });
-        assert!(h.take_events().iter().any(|e| matches!(&e.event,
-            Event::AugmentLearned { who, augment } if *who == me && augment == "searing")));
-        assert!(rune_at(&h).is_none(), "learning uses the rune up");
-        assert!(h.player(me).unwrap().kit.learned_augments.contains("searing"));
-        h.apply_intent(me, Intent::Cheat(Cheat::Rune("searing".into())));
-        let at = rune_at(&h).unwrap();
-        h.apply_intent(me, Intent::LearnAugment { from: at });
-        assert!(h.take_events().iter().any(|e| matches!(&e.event,
-            Event::AugmentRefused { who, .. } if *who == me)));
-        assert!(rune_at(&h).is_some(), "a rune already known stays in the bags");
+        assert_eq!(runes(&h), 1);
 
-        // Putting one on takes apply_s (nothing to refund), then refits the sheet.
-        pick(&mut h, &["searing"]);
+        // Setting it in takes apply_s (nothing to refund), then refits the
+        // sheet; the rune leaves the bags only then.
+        pick(&mut h, &[&rune.id]);
         let apply_s = rules().augments.respec.apply_s;
         assert!(h.take_events().iter().any(|e| matches!(&e.event,
             Event::AugmentStarted { who, seconds, .. } if *who == me && (*seconds - apply_s).abs() < 1e-4)));
         assert_eq!(effects(&h), 0, "nothing changes before the time is up");
+        assert_eq!(runes(&h), 1);
         for _ in 0..((apply_s + 0.2) * TICK_HZ) as usize {
             h.tick();
         }
-        assert!(h
-            .take_events()
+        let ev = h.take_events();
+        assert!(ev
             .iter()
             .any(|e| matches!(&e.event, Event::AugmentsSet { who, .. } if *who == me)));
+        assert!(ev.iter().any(|e| matches!(&e.event,
+            Event::RunesMoved { who, set, back, .. } if *who == me && set.len() == 1 && back.is_empty())));
         assert_eq!(
             h.player(me).unwrap().kit.augments["sun_lance_smite"],
-            vec!["searing".to_string()]
+            vec![rune.id.clone()]
         );
+        assert_eq!(runes(&h), 0, "a set rune is no longer in the bags");
         assert!(effects(&h) > 0, "the sheet carries the augment");
+        // The same rune cannot go on a second ability: it is used here.
+        h.apply_intent(
+            me,
+            Intent::Augment {
+                ability: "flash_of_dawn".into(),
+                picks: vec![rune.id.clone()],
+            },
+        );
+        assert!(h.take_events().iter().any(|e| matches!(&e.event,
+            Event::AugmentRefused { who, why } if *who == me && why.contains("not in your bags"))));
 
         // A change under way is broken off when a fight starts.
         pick(&mut h, &[]);
@@ -3256,9 +3273,75 @@ mod tests {
             h.player(me).unwrap().kit.augments["sun_lance_smite"].len(),
             1
         );
+        assert_eq!(runes(&h), 0, "broken off: the rune stays set");
         // And none starts while fighting.
         pick(&mut h, &[]);
         assert!(h.player(me).unwrap().respec.is_none());
+    }
+
+    /// Taking a rune out gives the very same rune back to the bags, ready to
+    /// go on another ability; with the bags full it waits for room.
+    #[test]
+    fn a_rune_taken_out_comes_back_and_can_go_elsewhere() {
+        use solvane_rules::inventory::{ItemOp, Thing};
+        let mut h = host();
+        let me = h.join("Ava", [0.0, 0.0, 0.0], 0.0);
+        let rune = rules().graded_rune("warding", 1, solvane_rules::data::Rarity::Rare).unwrap();
+        let other = (rules().class("paladin").unwrap().abilities.iter())
+            .filter(|a| a.level <= 10 && a.id != "sun_lance_smite")
+            .find(|a| rules().augment_fits("paladin", a, "warding").is_ok())
+            .expect("a second ability takes Warding")
+            .id
+            .clone();
+        let set = |h: &mut Host, ability: &str, picks: Vec<String>| {
+            h.apply_intent(me, Intent::Augment { ability: ability.into(), picks });
+            let done = h.player(me).unwrap().respec.as_ref().map(|r| r.done_at);
+            h.augment_tick(done.expect("the change started"));
+        };
+        let count = |h: &Host| {
+            (h.inventory(me).unwrap().cells().into_iter())
+                .filter(|(_, s)| s.is_some_and(|s| matches!(&s.thing, Thing::Goods(g) if *g == rune)))
+                .count()
+        };
+        let give = ItemOp::Take { thing: Thing::Goods(rune.clone()), count: 1 };
+        h.players.get_mut(&me).unwrap().inventory.apply(rules(), give).unwrap();
+        set(&mut h, "sun_lance_smite", vec![rune.id.clone()]);
+        assert_eq!(count(&h), 0);
+        // Out again: back in the bags, whole.
+        set(&mut h, "sun_lance_smite", vec![]);
+        assert_eq!(count(&h), 1);
+        assert!(!h.player(me).unwrap().kit.augments.contains_key("sun_lance_smite"));
+        // And onto another ability.
+        set(&mut h, &other, vec![rune.id.clone()]);
+        assert_eq!(count(&h), 0);
+        // Bags full when it comes out: it waits, then comes when there is room.
+        h.apply_intent(
+            me,
+            Intent::Augment { ability: other.clone(), picks: vec![] },
+        );
+        let done = h.player(me).unwrap().respec.as_ref().unwrap().done_at;
+        let p = h.players.get_mut(&me).unwrap();
+        let mut filler = 0;
+        while p
+            .inventory
+            .apply(
+                rules(),
+                ItemOp::Take { thing: Thing::Goods(rules().trophy("gnoll", 1 + filler)), count: 1 },
+            )
+            .is_ok()
+        {
+            filler += 1;
+        }
+        h.augment_tick(done);
+        assert!(h.take_events().iter().any(|e| matches!(&e.event,
+            Event::RunesMoved { who, waiting, .. } if *who == me && waiting.len() == 1)));
+        assert_eq!(h.player(me).unwrap().kit.owed_runes, vec![rune.clone()]);
+        let p = h.players.get_mut(&me).unwrap();
+        let (at, _) = (p.inventory.cells().into_iter()).find(|(_, s)| s.is_some()).unwrap();
+        p.inventory.apply(rules(), ItemOp::Destroy { from: at }).unwrap();
+        h.augment_tick(done + 1.0);
+        assert_eq!(count(&h), 1);
+        assert!(h.player(me).unwrap().kit.owed_runes.is_empty());
     }
 
     #[test]

@@ -3,7 +3,9 @@
 //! augment shows what it does and the ability's new cast time and cost;
 //! "Apply" asks once more with the old and new side by side, then the host
 //! takes `respec.refund_s` + `respec.apply_s` out of a fight to make the change
-//! (`host_augments.rs`, `systems/AUGMENTS.md`).
+//! (`host_augments.rs`, `systems/AUGMENTS.md`). Below the ability: the free
+//! augments that fit (paid with points) and the runes in the bags that fit
+//! (each set into one ability; taken out, it goes back to the bags).
 
 use crate::host::Event;
 use crate::intent::{Intent, PlayerId};
@@ -11,7 +13,8 @@ use crate::item_view::{rarity_name, rarity_rgb, rune_effect, rune_price};
 use engine::egui::{pos2, vec2, Align2, Color32, Pos2, Rect, Vec2};
 use engine::prelude::*;
 use engine::ui_skin::{ButtonKind, Window};
-use solvane_rules::augments::{ranks, AugmentDef, Picks, RuneBook};
+use solvane_rules::augments::{is_rune_pick, pick_augment, pick_grade, ranks, AugmentDef, Picks};
+use solvane_rules::inventory::{Goods, Inventory, Thing};
 use solvane_rules::data::{Ability, Rarity, Resource};
 use solvane_rules::Rules;
 use crate::spell_card::{self, PetInfo};
@@ -61,7 +64,6 @@ pub fn with_picks(
     class: &str,
     ab: &Ability,
     picks: &[String],
-    learned: &RuneBook,
 ) -> Option<Ability> {
     let main = rules
         .class(class)
@@ -69,9 +71,67 @@ pub fn with_picks(
         .and_then(|c| c.pools.first())
         .map(|p| p.resource);
     rules
-        .augmented_with(class, ab, picks, main, learned)
+        .augmented(class, ab, picks, main)
         .ok()
         .map(|(a, _)| a)
+}
+
+/// The runes in the bags (not the bank), one entry per kind with its count,
+/// in the order first found.
+pub fn carried_runes(rules: &Rules, inv: &Inventory) -> Vec<(Goods, u32)> {
+    let mut out: Vec<(Goods, u32)> = vec![];
+    for (_, s) in inv.cells() {
+        let Some(s) = s else { continue };
+        let Thing::Goods(g) = &s.thing else { continue };
+        if rules.rune_augment(g).is_none() {
+            continue;
+        }
+        match out.iter_mut().find(|(h, _)| h.id == g.id) {
+            Some((_, n)) => *n += s.count,
+            None => out.push((g.clone(), s.count)),
+        }
+    }
+    out
+}
+
+/// What the tray under an ability offers: the free augments that fit it
+/// (paid with points) and the runes this class may set into it, with how
+/// many are left to add (bags, plus those it held before, less the draft).
+pub fn tray<'r>(
+    rules: &'r Rules,
+    class: &str,
+    ab: &Ability,
+    runes: &[(Goods, u32)],
+    old: &[String],
+    draft: &[String],
+) -> Vec<(String, &'r AugmentDef, Option<u32>)> {
+    let mut out: Vec<(String, &AugmentDef, Option<u32>)> = fitting(rules, class, ab)
+        .into_iter()
+        .filter(|d| d.price.is_free())
+        .map(|d| (d.id.clone(), d, None))
+        .collect();
+    let count = |v: &[String], pick: &str| v.iter().filter(|p| p.as_str() == pick).count() as u32;
+    let mut picks: Vec<(String, u32)> = runes.iter().map(|(g, n)| (g.id.clone(), *n)).collect();
+    for pick in old.iter().filter(|p| is_rune_pick(p)) {
+        if !picks.iter().any(|(p, _)| p == pick) {
+            picks.push((pick.clone(), 0));
+        }
+    }
+    let mut found = vec![];
+    for (pick, in_bags) in picks {
+        let Some(g) = rules.pick_rune(&pick) else { continue };
+        let Ok(def) = rules.usable_rune(class, &g) else { continue };
+        if rules.augment_fits(class, ab, &def.id).is_err() {
+            continue;
+        }
+        let left = (in_bags + count(old, &pick)).saturating_sub(count(draft, &pick));
+        found.push((pick, def, Some(left)));
+    }
+    found.sort_by(|a, b| {
+        (a.1.name.as_str(), pick_grade(&b.0)).cmp(&(b.1.name.as_str(), pick_grade(&a.0)))
+    });
+    out.extend(found);
+    out
 }
 
 /// The augments of the class's pool that fit `ab`.
@@ -83,7 +143,8 @@ pub fn fitting<'r>(rules: &'r Rules, class: &str, ab: &Ability) -> Vec<&'r Augme
         .collect()
 }
 
-/// Points not yet spent, with `ability`'s picks replaced by `draft`.
+/// Points not yet spent, with `ability`'s picks replaced by `draft` (runes
+/// take none: `Rules::takes_point`).
 pub fn points_left(
     rules: &Rules,
     class: &str,
@@ -93,12 +154,46 @@ pub fn points_left(
     draft: &[String],
 ) -> i64 {
     let have = rules.augment_points(class, level).unwrap_or(0) as i64;
-    let spent: usize = picks
-        .iter()
-        .filter(|(a, _)| a.as_str() != ability)
-        .map(|(_, v)| v.len())
-        .sum();
-    have - spent as i64 - draft.len() as i64
+    let spent = rules.points_spent(
+        (picks.iter())
+            .filter(|(a, _)| a.as_str() != ability)
+            .flat_map(|(_, v)| v),
+    );
+    have - spent as i64 - rules.points_spent(draft) as i64
+}
+
+/// "2 runes leave your bags, 1 comes back" for a change from `old` to `new`
+/// ("" when no rune moves).
+pub fn rune_moves(old: &[String], new: &[String]) -> String {
+    let runes = |v: &[String]| {
+        let mut v: Vec<String> = v.iter().filter(|p| is_rune_pick(p)).cloned().collect();
+        v.sort();
+        v
+    };
+    let (mut was, will) = (runes(old), runes(new));
+    let mut set = 0;
+    for p in will {
+        match was.iter().position(|w| *w == p) {
+            Some(i) => {
+                was.remove(i);
+            }
+            None => set += 1,
+        }
+    }
+    let n = |k: usize, one: &str, many: &str| match k {
+        1 => format!("1 rune {one}"),
+        _ => format!("{k} runes {many}"),
+    };
+    match (set, was.len()) {
+        (0, 0) => String::new(),
+        (s, 0) => n(s, "leaves your bags", "leave your bags"),
+        (0, b) => n(b, "comes back to your bags", "come back to your bags"),
+        (s, b) => format!(
+            "{}, {}",
+            n(s, "leaves your bags", "leave your bags"),
+            n(b, "comes back", "come back")
+        ),
+    }
 }
 
 /// "Searing II, Hobbling" (or "none").
@@ -142,8 +237,8 @@ pub struct BookView<'a> {
     pub class: &'a str,
     pub level: u32,
     pub picks: &'a Picks,
-    /// Priced augments learned from runes (neutral ones need none).
-    pub learned: &'a RuneBook,
+    /// The runes in the bags, by kind with their count (`carried_runes`).
+    pub runes: &'a [(Goods, u32)],
     /// The change under way: ability, seconds left, seconds in all.
     pub busy: Option<(&'a str, f32, f32)>,
     pub fighting: bool,
@@ -187,6 +282,9 @@ pub struct AugmentUi {
     details: Option<(String, AbilityDetails)>,
     /// The pet window opened from a summoning spell's (i).
     pet_info: PetInfo,
+    /// A rune clicked in the bags: the book opens on an ability it fits,
+    /// with its card shown.
+    pending_rune: Option<String>,
 }
 
 /// Where things sit on the screen (design units, 900 high).
@@ -277,6 +375,7 @@ impl AugmentUi {
             detail_scroll: 0.0,
             details: None,
             pet_info: PetInfo::default(),
+            pending_rune: None,
         })
     }
 
@@ -325,6 +424,14 @@ impl AugmentUi {
         self.pet_info.shown()
     }
 
+    /// Opens the book on the rune `pick` (its goods id), clicked in the bags:
+    /// on the chosen ability if the rune fits it, else the first that it fits.
+    pub fn open_on_rune(&mut self, pick: String) {
+        self.open = true;
+        self.confirm = false;
+        self.pending_rune = Some(pick);
+    }
+
     /// Opens or shuts the book (the top bar's button).
     pub fn set_open(&mut self, open: bool) {
         self.open = open;
@@ -370,12 +477,17 @@ impl AugmentUi {
                 format!("{} is changed", name(ability))
             }
             Event::AugmentRefused { who, why } if *who == me => why.clone(),
-            Event::AugmentLearned { who, augment } if *who == me => {
-                let n = self
-                    .rules
-                    .augment(augment)
-                    .map_or(augment.as_str(), |a| &a.name);
-                format!("{n} updated in your augment book (K)")
+            Event::RunesMoved { who, back, waiting, .. }
+                if *who == me && !(back.is_empty() && waiting.is_empty()) =>
+            {
+                let mut t = vec![];
+                if !back.is_empty() {
+                    t.push(format!("Back in your bags: {}", back.join(", ")));
+                }
+                if !waiting.is_empty() {
+                    t.push(format!("No room yet for {}: it waits", waiting.join(", ")));
+                }
+                t.join(". ")
             }
             _ => return,
         };
@@ -387,16 +499,18 @@ impl AugmentUi {
         self.ui_dir.join(&p).exists().then_some(p)
     }
 
-    fn emblem(&self, augment: &str) -> Option<String> {
-        let p = format!("icons/augments/{augment}.webp");
+    fn emblem(&self, pick: &str) -> Option<String> {
+        let p = format!("icons/augments/{}.webp", pick_augment(pick));
         self.ui_dir.join(&p).exists().then_some(p)
     }
 
-    fn gem(&self, ui: &SkinUi, book: &RuneBook, id: &str, at: Pos2, size: f32, alpha: f32) {
+    /// A pick as a gem: its augment's emblem, and a rune's grade as a diamond.
+    fn gem(&self, ui: &SkinUi, id: &str, at: Pos2, size: f32, alpha: f32) {
         if let Some(e) = self.emblem(id) {
             ui.picture(Rect::from_center_size(at, Vec2::splat(size)), &e, alpha);
         }
-        if let Some(grade) = book.grade(id) {
+        if is_rune_pick(id) {
+            let grade = pick_grade(id);
             ui.label_colored(
                 at + vec2(0.35, -0.35) * size,
                 Align2::CENTER_CENTER,
@@ -487,6 +601,21 @@ impl AugmentUi {
         let abs = abilities(rules, v.class, v.level);
         let none: Vec<String> = vec![];
         let have = |id: &str| v.picks.get(id).unwrap_or(&none).clone();
+        if let Some(pick) = self.pending_rune.take() {
+            let fits = |a: &Ability| rules.augment_fits(v.class, a, pick_augment(&pick)).is_ok();
+            let on = (abs.iter())
+                .find(|a| self.picked.as_deref() == Some(a.id.as_str()) && fits(a))
+                .or_else(|| abs.iter().find(|a| fits(a)));
+            if let Some(a) = on {
+                if self.picked.as_deref() != Some(a.id.as_str()) {
+                    self.picked = Some(a.id.clone());
+                    self.draft = have(&a.id);
+                    self.flights.clear();
+                }
+                self.focus = Some(pick);
+                self.focus_at = now;
+            }
+        }
         if self
             .picked
             .as_ref()
@@ -607,7 +736,7 @@ impl AugmentUi {
             return;
         };
         let old = have(&ab.id);
-        let new_ab = with_picks(rules, v.class, &ab, &self.draft, v.learned);
+        let new_ab = with_picks(rules, v.class, &ab, &self.draft);
         let left = points_left(rules, v.class, v.level, v.picks, &ab.id, &self.draft);
         if self.confirm {
             // The old-and-new panel alone over the backdrop.
@@ -671,7 +800,7 @@ impl AugmentUi {
             let hit = ui.hit_disc(("aug-draft", i), at, 30.0);
             let over = hit.hovered;
             let s = 56.0 * (0.6 + 0.4 * k) * if over { 1.15 } else { 1.0 };
-            self.gem(ui, v.learned, id, at, s, fade);
+            self.gem(ui, id, at, s, fade);
             if over {
                 hover = Some((id.clone(), true));
                 if hit.clicked {
@@ -688,9 +817,10 @@ impl AugmentUi {
         }
         self.flights.retain(|f| now - f.2 < 1.0);
 
-        // The tray: every augment that fits, a click adds it.
-        let fits = fitting(rules, v.class, &ab);
-        for (i, d) in fits.iter().enumerate() {
+        // The tray: the free augments that fit (points) and the runes in the
+        // bags that fit (each once); a click adds it.
+        let fits = tray(rules, v.class, &ab, v.runes, &old, &self.draft);
+        for (i, (pick, d, runes_left)) in fits.iter().enumerate() {
             let at = lay.tray(i, fits.len());
             let k = ease_out((age - 0.2 - 0.03 * i as f32) / 0.3);
             if k <= 0.0 {
@@ -699,28 +829,24 @@ impl AugmentUi {
             let at = at + vec2(0.0, 30.0 * (1.0 - k));
             let hit = ui.hit_disc(("aug-tray", i), at, 36.0);
             let over = hit.hovered;
-            let known = d.price.is_free() || v.learned.contains(&d.id);
-            let can = left > 0 && known;
-            let pulse = if d.price.is_free() {
+            let can = match runes_left {
+                Some(n) => *n > 0,
+                None => left > 0,
+            };
+            let pulse = if runes_left.is_none() {
                 1.0 + 0.03 * (now * 2.0 + i as f32).sin()
             } else {
                 1.0
             };
             let s = 72.0 * pulse * if over && can { 1.12 } else { 1.0 };
-            let alpha = k * if can {
-                1.0
-            } else if known {
-                0.4
-            } else {
-                0.25
-            };
-            self.gem(ui, v.learned, &d.id, at, s, alpha);
-            let (tag, col) = if d.price.is_free() {
-                ("FREE".to_string(), ui.skin().color("moon"))
-            } else if let Some(grade) = v.learned.grade(&d.id) {
-                (rarity_name(grade).to_string(), grade_color(grade))
-            } else {
-                ("NEEDS RUNE".to_string(), ui.skin().color("text_dim"))
+            let alpha = k * if can { 1.0 } else { 0.4 };
+            self.gem(ui, pick, at, s, alpha);
+            let (tag, col) = match runes_left {
+                None => ("FREE".to_string(), ui.skin().color("moon")),
+                Some(n) => {
+                    let grade = pick_grade(pick);
+                    (format!("{} ×{n}", rarity_name(grade)), grade_color(grade))
+                }
             };
             ui.label_colored(
                 at + vec2(0.0, 44.0),
@@ -730,20 +856,21 @@ impl AugmentUi {
                 col.gamma_multiply(alpha),
             );
             if over {
-                hover = Some((d.id.clone(), false));
+                hover = Some((pick.clone(), false));
                 if hit.clicked && can {
-                    self.draft.push(d.id.clone());
-                    self.focus = Some(d.id.clone());
+                    self.draft.push(pick.clone());
+                    self.focus = Some(pick.clone());
                     self.focus_at = now;
-                    self.flights.push((d.id.clone(), at, now));
+                    self.flights.push((pick.clone(), at, now));
                 }
             }
+            let _ = d;
         }
         let label_y = lay.tray_y - 48.0;
         let what = if left > 0 {
-            format!("Add an augment ({left} left)")
+            format!("Add an augment ({left} points left; runes need none)")
         } else {
-            "No points left: take one off to add another".to_string()
+            "No points left: runes still go on".to_string()
         };
         ui.label(
             pos2(lay.center.x, label_y),
@@ -840,7 +967,7 @@ impl AugmentUi {
             self.ability_card(ui, lay, v, ab, now_ab);
             return;
         };
-        let Ok(d) = rules.augment(&id) else { return };
+        let Ok(d) = rules.augment(pick_augment(&id)) else { return };
         if let Some(e) = self.emblem(&id) {
             ui.picture(
                 Rect::from_center_size(pos2(cx, r.min.y + 90.0), vec2(130.0, 130.0)),
@@ -851,14 +978,16 @@ impl AugmentUi {
         let mut y = r.min.y + 172.0;
         ui.label(pos2(cx, y), Align2::CENTER_CENTER, &d.name, "heading");
         // On the ring show the current rank. In the tray preview one more.
-        let current = ranks(&self.draft)
-            .into_iter()
-            .find(|p| p.augment == id)
-            .map_or(0, |p| p.rank);
-        let rank = (current + u32::from(!on)).max(1);
-        let factors = rules.augment_factors(d, rank, v.learned);
+        let mut with = self.draft.clone();
+        if !on {
+            with.push(id.clone());
+        }
+        let placed = ranks(&with).into_iter().find(|p| p.augment == d.id);
+        let rank = placed.as_ref().map_or(1, |p| p.rank);
+        let factors = placed.map_or((1.0, 1.0), |p| rules.placed_factors(d, &p));
         y += 28.0;
-        let (tag, col) = if let Some(grade) = v.learned.grade(&id) {
+        let (tag, col) = if is_rune_pick(&id) {
+            let grade = pick_grade(&id);
             let effect = rune_effect(d, factors);
             (
                 format!("{} · Rank {} · {effect}", rarity_name(grade), roman(rank)),
@@ -887,7 +1016,7 @@ impl AugmentUi {
         } else {
             next.push(id.clone());
         }
-        let after = with_picks(rules, v.class, ab, &next, v.learned);
+        let after = with_picks(rules, v.class, ab, &next);
         let good = ui.skin().color("good");
         let head = if on { "without it" } else { "with it" };
         ui.label(pos2(x + 70.0, y), Align2::LEFT_CENTER, "now", "small");
@@ -920,13 +1049,15 @@ impl AugmentUi {
             y += 30.0;
         }
         y += 10.0;
-        let known = d.price.is_free() || v.learned.contains(&d.id);
-        let hint = if on {
+        let rune = is_rune_pick(&id);
+        let hint = if on && rune {
+            "Set into the ability. Click it on the ring to take it out: the rune goes back to your bags.".to_string()
+        } else if on {
             "On the ability. Click it on the ring to take it off.".to_string()
-        } else if !known {
-            "Find or buy its rune, then click it in your bags to learn it.".to_string()
+        } else if rune {
+            "Click to set this rune into the ability. It is used only here, until you take it out.".to_string()
         } else if left > 0 {
-            "Click to add it.".to_string()
+            "Click to add it (one point).".to_string()
         } else {
             "No points left.".to_string()
         };
@@ -955,7 +1086,7 @@ impl AugmentUi {
         let key = format!(
             "{}|{:?}|{:?}|{:?}",
             ab.id,
-            self.draft.iter().map(|id| (id, v.learned.grade(id))).collect::<Vec<_>>(),
+            self.draft,
             (shown_ab.cast, shown_ab.costs.len()),
             v.sheet
                 .map(|s| (s.level, s.weapon_dps.to_bits(), s.spell_power.to_bits(), s.attack_power.to_bits()))
@@ -997,7 +1128,7 @@ impl AugmentUi {
         if out.pet_info {
             if let Some(p) = d.pet.clone() {
                 // The pet as the picks being edited would make it.
-                let boon = rules.pet_boon_with(v.class, ab, &self.draft, v.learned).ok();
+                let boon = rules.pet_boon(v.class, ab, &self.draft).ok();
                 self.pet_info
                     .open(rules, &p, v.level, Some(v.class), boon.as_ref());
             }
@@ -1032,7 +1163,7 @@ impl AugmentUi {
             self.confirm = false;
             return;
         }
-        let now_ab = with_picks(rules, v.class, ab, old, v.learned).unwrap_or_else(|| ab.clone());
+        let now_ab = with_picks(rules, v.class, ab, old).unwrap_or_else(|| ab.clone());
         let icon = self.icon(v.class, &ab.id);
         for (col, title, a, picks) in [
             (0.0, "Now", &now_ab, old.to_vec()),
@@ -1067,7 +1198,7 @@ impl AugmentUi {
                 let a_deg = -90.0 + i as f32 * 360.0 / n.max(1) as f32 + now * 6.0;
                 let at =
                     pos2(cx, y) + vec2(a_deg.to_radians().cos(), a_deg.to_radians().sin()) * 58.0;
-                self.gem(ui, v.learned, id, at, 30.0, 1.0);
+                self.gem(ui, id, at, 30.0, 1.0);
             }
             y += 92.0;
             let changed = |t: String, o: String| {
@@ -1100,6 +1231,15 @@ impl AugmentUi {
             &format!("The change takes {secs:.0} s out of a fight; a fight breaks it off."),
             "quiet",
         );
+        let moved = rune_moves(old, &self.draft);
+        if !moved.is_empty() {
+            ui.label(
+                pos2(r.center().x, r.max.y - 124.0),
+                Align2::CENTER_CENTER,
+                &moved,
+                "quiet",
+            );
+        }
         let ready = !v.fighting && v.busy.is_none();
         let ok =
             Rect::from_center_size(pos2(r.center().x - 90.0, r.max.y - 44.0), vec2(160.0, 44.0));
@@ -1154,47 +1294,72 @@ mod tests {
         let smite = abs.iter().find(|a| a.id == "sun_lance_smite").unwrap();
         let fits = fitting(r, "paladin", smite);
         assert!(fits.iter().any(|d| d.id == "searing"));
-        let with =
-            with_picks(r, "paladin", smite, &["searing".into()], &RuneBook::default()).unwrap();
+        let searing = r.graded_rune("searing", 10, Rarity::Uncommon).unwrap().id;
+        let with = with_picks(r, "paladin", smite, std::slice::from_ref(&searing)).unwrap();
         assert!(with.cast > smite.cast, "a priced augment adds cast time");
         assert_ne!(price_line(r, &with, 10), price_line(r, smite, 10));
-        // The cleanse keeps its effect, but a stronger rune lowers the
-        // price shown on a two-rank draft even before Apply is clicked.
+        // The cleanse keeps its effect, but stronger runes lower the price
+        // shown on a two-rank draft even before Apply is clicked.
         let heal = abs.iter().find(|a| a.id == "hearth_light_mend").unwrap();
-        let draft = ["purifying".into(), "purifying".into()];
-        let mut learned = RuneBook::default();
-        let before = with_picks(r, "paladin", heal, &draft, &learned).unwrap();
-        let rune = r.graded_rune("purifying", 10, Rarity::Rare).unwrap();
-        r.learn_rune("paladin", &rune, &mut learned).unwrap();
-        let after = with_picks(r, "paladin", heal, &draft, &learned).unwrap();
+        let rune = |grade| r.graded_rune("purifying", 10, grade).unwrap().id;
+        let plain = [rune(Rarity::Uncommon), rune(Rarity::Uncommon)];
+        let before = with_picks(r, "paladin", heal, &plain).unwrap();
+        let rare = [rune(Rarity::Rare), rune(Rarity::Rare)];
+        let after = with_picks(r, "paladin", heal, &rare).unwrap();
         assert!(after.cast < before.cast && after.cast > heal.cast);
         assert_ne!(price_line(r, &before, 10), price_line(r, &after, 10));
 
+        // Runes take no points; neutral picks do.
         let have = r.augment_points("paladin", 10).unwrap() as i64;
         let mut picks = Picks::new();
-        picks.insert("flash_of_dawn".into(), vec!["hobbling".into()]);
+        picks.insert("flash_of_dawn".into(), vec!["hobbling".into(), searing.clone()]);
+        let free = fits.iter().find(|d| d.price.is_free()).unwrap().id.clone();
         assert_eq!(
-            points_left(
-                r,
-                "paladin",
-                10,
-                &picks,
-                "sun_lance_smite",
-                &["searing".into()]
-            ),
+            points_left(r, "paladin", 10, &picks, "sun_lance_smite", &[searing.clone(), free]),
             have - 2
         );
+        assert_eq!(points_left(r, "paladin", 10, &picks, "flash_of_dawn", &[]), have);
         assert_eq!(
-            points_left(r, "paladin", 10, &picks, "flash_of_dawn", &[]),
-            have
-        );
-        assert_eq!(
-            picks_text(r, &["searing".into(), "searing".into(), "hobbling".into()]),
+            picks_text(r, &[searing.clone(), searing.clone(), "hobbling".into()]),
             format!(
                 "{} II, {}",
                 r.augment("searing").unwrap().name,
                 r.augment("hobbling").unwrap().name
             )
         );
+    }
+
+    /// The tray offers the free augments that fit and the runes in the bags
+    /// that fit, each as many times as there are runes; none it may not use.
+    #[test]
+    fn the_tray_offers_free_augments_and_carried_runes_only() {
+        let r = rules();
+        let abs = abilities(r, "paladin", 10);
+        let smite = abs.iter().find(|a| a.id == "sun_lance_smite").unwrap();
+        let rare = r.graded_rune("searing", 10, Rarity::Rare).unwrap();
+        let foreign = (r.augments.augments.iter())
+            .find(|a| !a.price.is_free() && !r.augments.pools["paladin"].contains(&a.id))
+            .unwrap();
+        let other = r.graded_rune(&foreign.id, 10, Rarity::Rare).unwrap();
+        let runes = vec![(rare.clone(), 2), (other, 1)];
+        let offered = tray(r, "paladin", smite, &runes, &[], &[]);
+        assert!(offered.iter().filter(|(_, _, n)| n.is_none()).all(|(_, d, _)| d.price.is_free()));
+        let priced: Vec<_> = offered.iter().filter(|(_, _, n)| n.is_some()).collect();
+        assert_eq!(priced.len(), 1, "only the paladin's rune, not unlearned ones");
+        assert_eq!((priced[0].0.as_str(), priced[0].2), (rare.id.as_str(), Some(2)));
+        // One in the draft leaves one; one set before counts as there.
+        let draft = vec![rare.id.clone()];
+        let left = |old: &[String], draft: &[String]| {
+            tray(r, "paladin", smite, &runes, old, draft)
+                .into_iter()
+                .find(|(p, _, _)| *p == rare.id)
+                .unwrap()
+                .2
+        };
+        assert_eq!(left(&[], &draft), Some(1));
+        assert_eq!(left(&draft, &draft), Some(2));
+        assert_eq!(rune_moves(&[], &draft), "1 rune leaves your bags");
+        assert_eq!(rune_moves(&draft, &[]), "1 rune comes back to your bags");
+        assert_eq!(rune_moves(&draft, &draft), "");
     }
 }
