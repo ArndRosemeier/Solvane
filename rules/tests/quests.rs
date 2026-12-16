@@ -459,11 +459,29 @@ fn veridias_objectives_have_real_places_and_encounters() {
                     .as_array()
                     .into_iter()
                     .flatten();
-                for camp in file["life"].as_array().unwrap().iter().chain(local_groups) {
+                let fixed = file["at_places"].as_array().into_iter().flatten();
+                for camp in file["life"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .chain(local_groups)
+                    .chain(fixed)
+                {
                     let name = camp["recipe"].as_str().unwrap();
                     let recipe = world_data(&format!("areas/camps/{name}.json"));
                     for m in recipe["mobs"].as_array().unwrap() {
                         ids.insert(m["creature"].as_str().unwrap().to_owned());
+                    }
+                }
+                // Only count guaranteed keepers at sites belonging to this town.
+                // A rare named substitute or a pack roll could strand a quest.
+                for (kind, foe) in [("hollows", "guardian"), ("delves", "climax")] {
+                    let sites = world_data(&format!("world/veridia/{kind}.json"));
+                    for site in sites["sites"].as_array().unwrap() {
+                        if site["town"] == *town {
+                            let theme = site["theme"].as_str().unwrap();
+                            ids.insert(encounters[kind][theme][foe].as_str().unwrap().to_owned());
+                        }
                     }
                 }
                 ids
@@ -680,6 +698,86 @@ fn both_sides_of_every_market_choice_pay_once_and_rejoin_after_a_save() {
         }
         assert_eq!(factions.len(), 2);
     }
+}
+
+#[test]
+fn the_good_aunt_keeps_serving_after_the_auction_and_pays_one_last_shift() {
+    let (b, r) = (book(), rules());
+    let (market, smith) = ("rissa_brass", "boro_rivet");
+    // A pre-expansion save can reopen the trail without replaying the sale.
+    let mut log = QuestLog::default();
+    log.done.insert("the_price_of_a_kitchen".into());
+    let ask = |log: &mut QuestLog, npc, word, level| {
+        let q = b.say(r, log, npc, word, &me(level)).unwrap().offer.unwrap();
+        b.accept(log, &q, level).unwrap();
+    };
+    let auction = b.say(r, &mut log, market, "auction", &me(6)).unwrap();
+    assert!(auction.keywords.contains(&"ledger".to_string()));
+    ask(&mut log, market, "invoice", 6);
+    ask(&mut log, smith, "springs", 6);
+    b.on_reach(&mut log, "contraband_cove");
+    b.on_kill(&mut log, "penny_steam");
+    b.on_reach(&mut log, "penny_springs");
+    for id in ["nineteen_and_a_half", "the_singing_pipes"] {
+        b.hail(r, &mut log, smith, &me(8)).unwrap();
+        assert!(log.done.contains(id));
+    }
+    ask(&mut log, smith, "works", 9);
+    ask(&mut log, smith, "clinker", 9);
+    assert_eq!(
+        b.can_take(&log, "clocking_off", 15),
+        Err(QuestRefusal::NotYet)
+    );
+    b.on_reach(&mut log, "last_shift");
+    b.on_kill(&mut log, "shift_clinker");
+    b.hail(r, &mut log, smith, &me(11)).unwrap();
+    b.hail(r, &mut log, smith, &me(11)).unwrap();
+    ask(&mut log, market, "ridge", 11);
+    ask(&mut log, market, "overtime", 12);
+    b.on_kill(&mut log, "old_overtime");
+    let paid = b.hail(r, &mut log, market, &me(15)).unwrap();
+    assert_eq!(paid.keywords, ["hall", "galley"]);
+    assert_eq!(log.active["a_hot_delivery"].step, 0);
+    b.on_kill(&mut log, "slag_wing");
+    b.hail(r, &mut log, market, &me(15)).unwrap();
+    let mut factions = std::collections::BTreeSet::new();
+    for (word, other) in [("hall", "galley"), ("galley", "hall")] {
+        let mut own = log.clone();
+        ask(&mut own, market, word, 15);
+        let hail = b.hail(r, &mut own, smith, &me(15)).unwrap();
+        assert!(hail.keywords.iter().any(|k| k == word));
+        let receipt = b.say(r, &mut own, smith, word, &me(15)).unwrap();
+        let Some(News::Completed { quest, .. }) = receipt.news.last() else {
+            panic!("missing pay for {word}");
+        };
+        factions.insert(b.quest(quest).unwrap().faction.clone().unwrap());
+        assert!(own.active.is_empty());
+        assert!(b
+            .say(r, &mut own, market, other, &me(15))
+            .unwrap()
+            .offer
+            .is_none());
+    }
+    assert_eq!(factions.len(), 2);
+}
+
+#[test]
+fn only_an_enchanter_can_unmask_the_seneschals_seal_at_the_market() {
+    let (b, r) = (book(), rules());
+    let mut log = QuestLog::default();
+    log.done.insert("the_crews_mark".into());
+    let (giver, quest) = ("rissa_brass", "the_cold_seal");
+    b.accept(&mut log, quest, 5).unwrap();
+    let mut mage = log.clone();
+    let mut who = me(6);
+    b.say(r, &mut log, giver, "wax", &who).unwrap();
+    assert_eq!(log.active[quest].step, 0);
+    b.on_kill(&mut log, "deep_barrow");
+    b.hail(r, &mut log, giver, &who).unwrap();
+    who.class = r.classes["enchanter"].name.clone();
+    b.say(r, &mut mage, giver, "wax", &who).unwrap();
+    assert!(mage.done.contains(quest));
+    assert_eq!(mage, log);
 }
 
 #[test]
