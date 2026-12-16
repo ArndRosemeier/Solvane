@@ -30,6 +30,12 @@ pub struct RegionRecipe {
     pub ground: GroundRecipe,
     #[serde(default)]
     pub mesas: Option<MesaSpec>,
+    /// Small mesas and buttes standing alone on its gentle land (flats and
+    /// rolling hills), so open country is not only heightmap swells: the
+    /// same landform at a small scale, kept off ground steeper than
+    /// [`MesaSpec::max_slope`] and clear of every placed thing.
+    #[serde(default)]
+    pub mini_mesas: Option<MesaSpec>,
     #[serde(default)]
     pub scatter: Option<ScatterRecipe>,
     /// GPU-driven biome ground clutter (Engine's `GroundLayers::with_scatter`).
@@ -414,6 +420,8 @@ pub struct GroundRecipe {
 /// A region's mesas: the numbers for Engine's `landform::Mesas`.
 #[derive(Debug, Clone, Deserialize)]
 pub struct MesaSpec {
+    #[serde(default)]
+    pub note: Option<String>,
     pub seed: u32,
     /// Typical size of a mesa and the gaps between them, metres.
     pub scale_m: f32,
@@ -442,6 +450,15 @@ pub struct MesaSpec {
     /// into the tops until no slope is steeper (their feet stay put).
     #[serde(default = "default_ease_slope")]
     pub ease_slope: f32,
+    /// Mini mesas only: none rise where the land under them is steeper than
+    /// this over ~60 m (rise per metre), so they stand on flats and gentle
+    /// hills, never on a valley side or another mesa.
+    #[serde(default = "default_max_slope")]
+    pub max_slope: f32,
+}
+
+fn default_max_slope() -> f32 {
+    0.12
 }
 
 fn default_ease_slope() -> f32 {
@@ -487,24 +504,72 @@ pub trait Landform: Send + Sync {
 pub struct RegionRecipes {
     pub recipes: Vec<Option<RegionRecipe>>,
     pub landforms: Vec<Option<Arc<dyn Landform>>>,
+    /// The landform of each region's [`RegionRecipe::mini_mesas`].
+    pub minis: Vec<Option<Arc<dyn Landform>>>,
+    /// Things placed by coordinates in the continent's data (pockets,
+    /// monuments, delves, hollows, destinations): centre and radius,
+    /// metres. Mini mesas stand clear of them.
+    pub placed: Vec<([f32; 2], f32)>,
+}
+
+/// The continent's data files that place things by coordinates, the list
+/// in each that holds them, and the radius kept clear round one without
+/// its own `radius_m`, metres.
+const PLACED: [(&str, &str, f32); 5] = [
+    ("pockets.json", "pockets", 40.0),
+    ("monuments.json", "monuments", 45.0),
+    ("delves.json", "sites", 60.0),
+    ("hollows.json", "sites", 60.0),
+    ("destinations.json", "destinations", 30.0),
+];
+
+/// Everything [`PLACED`] lists in a continent's data folder.
+fn placed_things(dir: &Path) -> Result<Vec<([f32; 2], f32)>, AreaError> {
+    let mut out = vec![];
+    for (file, list, radius) in PLACED {
+        let path = dir.join(file);
+        if !path.exists() {
+            continue;
+        }
+        let v: serde_json::Value = crate::read(&path)?;
+        for item in v.get(list).and_then(|l| l.as_array()).into_iter().flatten() {
+            let at = item
+                .get("at")
+                .or_else(|| item.get("where").and_then(|w| w.get("at")))
+                .and_then(|a| a.as_array());
+            let xz =
+                at.and_then(|a| Some([a.first()?.as_f64()? as f32, a.get(1)?.as_f64()? as f32]));
+            // One without coordinates names something placed elsewhere (a
+            // map place, a dungeon's camp), which is kept clear as itself.
+            let Some(xz) = xz else {
+                continue;
+            };
+            let own = item
+                .get("radius_m")
+                .and_then(|r| r.as_f64())
+                .map(|r| r as f32);
+            let aspect = item.get("aspect").and_then(|r| r.as_f64()).unwrap_or(1.0) as f32;
+            out.push((xz, own.map_or(radius, |r| r * aspect.max(1.0)).max(radius)));
+        }
+    }
+    Ok(out)
 }
 
 impl RegionRecipes {
     /// The recipes in `data/world/<continent>/biomes/` for the map's
     /// regions (by biome id), with the landform `make` builds for each
-    /// recipe that has mesas.
+    /// recipe that has mesas or mini mesas.
     pub fn load(
         data: &Path,
         continent: &str,
         map: &crate::world::WorldMap,
         make: impl Fn(&MesaSpec) -> Arc<dyn Landform>,
     ) -> Result<RegionRecipes, AreaError> {
-        let dir = data
-            .join("world")
-            .join(continent.to_lowercase())
-            .join("biomes");
+        let world = data.join("world").join(continent.to_lowercase());
+        let dir = world.join("biomes");
         let mut recipes = vec![];
         let mut landforms = vec![];
+        let mut minis = vec![];
         for r in &map.regions {
             let path = dir.join(format!("{}.json", r.biome));
             let recipe: Option<RegionRecipe> = if path.exists() {
@@ -523,15 +588,33 @@ impl RegionRecipes {
                 }
             }
             landforms.push(recipe.as_ref().and_then(|rc| rc.mesas.as_ref()).map(&make));
+            minis.push(
+                recipe
+                    .as_ref()
+                    .and_then(|rc| rc.mini_mesas.as_ref())
+                    .map(&make),
+            );
             recipes.push(recipe);
         }
-        Ok(RegionRecipes { recipes, landforms })
+        let placed = placed_things(&world)?;
+        Ok(RegionRecipes {
+            recipes,
+            landforms,
+            minis,
+            placed,
+        })
     }
 
     /// Recipes without landforms (tools and tests that need no Engine).
     pub fn flat(recipes: Vec<Option<RegionRecipe>>) -> RegionRecipes {
         let landforms = vec![None; recipes.len()];
-        RegionRecipes { recipes, landforms }
+        let minis = landforms.clone();
+        RegionRecipes {
+            recipes,
+            landforms,
+            minis,
+            placed: vec![],
+        }
     }
 }
 

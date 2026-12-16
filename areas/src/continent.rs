@@ -621,6 +621,11 @@ pub struct Continent {
 /// lakes, places and the coast), over the region's box.
 struct MesaField {
     region: usize,
+    /// The region's mini mesas ([`recipes::RegionRecipe::mini_mesas`]),
+    /// not its mesas.
+    mini: bool,
+    /// Width of its cliffs, metres ([`recipes::MesaSpec::cliff_m`]).
+    cliff_m: f32,
     bbox: [f32; 4],
     bias: Vec<f32>,
     /// Where roads leave the region's towns, and how far round them the
@@ -629,6 +634,79 @@ struct MesaField {
     ease_m: f32,
     /// The eased rise round each gate.
     eased: Vec<EaseRaster>,
+    /// Mini mesas: the buttes kept whole (they rise unbiased there; `bias`
+    /// is then dropped).
+    buttes: Option<Buttes>,
+    /// Rise of the first tier, metres.
+    height_m: f32,
+}
+
+/// A mini mesa field's kept buttes, on the grid cells over its box: which
+/// butte stands on each cell (1-based, 0 none), and the level each one's
+/// ground is taken at (the smoothed land under its top), so its top lies
+/// level on a gentle hill instead of tilting with it.
+struct Buttes {
+    i0: usize,
+    j0: usize,
+    nx: usize,
+    nz: usize,
+    id: Vec<u32>,
+    level: Vec<f32>,
+}
+
+impl Buttes {
+    /// The butte on the grid cell nearest a point, if any (0-based).
+    fn at(&self, g: &Grid, x: f32, z: f32) -> Option<usize> {
+        let i = ((x - g.x0) / g.cell).round() - self.i0 as f32;
+        let j = ((z - g.z0) / g.cell).round() - self.j0 as f32;
+        if i < 0.0 || j < 0.0 || i as usize >= self.nx || j as usize >= self.nz {
+            return None;
+        }
+        let id = self.id[j as usize * self.nx + i as usize];
+        (id > 0).then(|| id as usize - 1)
+    }
+}
+
+/// Land heights on a coarse lattice (smoothed, under a mini mesa field);
+/// NaN where none was needed.
+struct BaseLattice {
+    x0: f32,
+    z0: f32,
+    step: f32,
+    nx: usize,
+    nz: usize,
+    h: Vec<f32>,
+}
+
+impl BaseLattice {
+    /// Bilinear; `None` off the lattice or with no node near.
+    fn sample(&self, x: f32, z: f32) -> Option<f32> {
+        let (u, v) = ((x - self.x0) / self.step, (z - self.z0) / self.step);
+        if u < 0.0 || v < 0.0 {
+            return None;
+        }
+        let (i, j) = (u as usize, v as usize);
+        if i + 1 >= self.nx || j + 1 >= self.nz {
+            return None;
+        }
+        let (fu, fv) = (u - i as f32, v - j as f32);
+        // Over the corners it has (a butte near a missing node keeps a
+        // level top rather than a seam).
+        let (mut sum, mut wsum) = (0.0, 0.0);
+        for (di, dj, w) in [
+            (0, 0, (1.0 - fu) * (1.0 - fv)),
+            (1, 0, fu * (1.0 - fv)),
+            (0, 1, (1.0 - fu) * fv),
+            (1, 1, fu * fv),
+        ] {
+            let h = self.h[(j + dj) * self.nx + i + di];
+            if h.is_finite() {
+                sum += h * w;
+                wsum += w;
+            }
+        }
+        (wsum > 1e-3).then(|| sum / wsum)
+    }
 }
 
 /// A landform's rise eased round a gate, on a square raster.
@@ -707,6 +785,25 @@ fn lower_to_slope(v: &mut [f32], n: usize, step: f32) {
 }
 
 impl MesaField {
+    /// What to add to land `h` with this field's `rise` on it so a mini
+    /// mesa's tiers lie level at its butte's ground level plus their rise
+    /// (blended in up the cliff, so the face stays whole; on a slope the
+    /// uphill face is lower, never under a third of its rise). 0 for mesas.
+    fn level(&self, g: &Grid, x: f32, z: f32, h: f32, rise: f32) -> f32 {
+        if rise <= 0.0 {
+            return 0.0;
+        }
+        let Some(b) = &self.buttes else {
+            return 0.0;
+        };
+        let Some(base) = b.at(g, x, z).map(|i| b.level[i]).filter(|l| l.is_finite()) else {
+            return 0.0;
+        };
+        let w = smoothstep(0.0, self.height_m.max(0.1), rise);
+        let level = h + rise + w * (base - h);
+        level.max(h + rise * 0.3) - (h + rise)
+    }
+
     /// 1 within 60% of `ease_m` of a gate, fading to 0 at `ease_m`.
     fn ease(&self, x: f32, z: f32) -> f32 {
         self.gates
@@ -729,15 +826,7 @@ impl Continent {
     /// patch) set in unchanged.
     pub fn new(map: WorldMap, patch: Option<Arc<Area>>, cell_m: f32) -> Continent {
         let n = map.regions.len();
-        Continent::with_recipes(
-            map,
-            patch,
-            cell_m,
-            RegionRecipes {
-                recipes: vec![None; n],
-                landforms: vec![None; n],
-            },
-        )
+        Continent::with_recipes(map, patch, cell_m, RegionRecipes::flat(vec![None; n]))
     }
 
     /// [`Self::new`] with the regions' recipes (W2): their ground sets and
@@ -759,7 +848,10 @@ impl Continent {
         );
         let mut top = vec![[(0u8, 0u8); 3]; n];
         let mut topw = vec![[0.0f32; 3]; n];
-        let shaped = |ri: usize| recipes.landforms.get(ri).is_some_and(|l| l.is_some());
+        let shaped = |ri: usize| {
+            recipes.landforms.get(ri).is_some_and(|l| l.is_some())
+                || recipes.minis.get(ri).is_some_and(|l| l.is_some())
+        };
         // How wide each region's land falls to the sea.
         let shore_of: Vec<f32> = map
             .regions
@@ -878,10 +970,11 @@ impl Continent {
             }
         });
         let mesas = own
-            .into_iter()
+            .iter()
             .filter_map(|(ri, w)| {
-                let spec = recipes.recipes.get(ri)?.as_ref()?.mesas.clone()?;
-                Some(mesa_field(&map, &grid, &coast, ri, &w, &spec))
+                recipes.landforms.get(*ri)?.as_ref()?;
+                let spec = recipes.recipes.get(*ri)?.as_ref()?.mesas.clone()?;
+                Some(mesa_field(&map, &grid, &coast, *ri, w, &spec, false))
             })
             .collect();
         let (relief_grid, relief_fields) = relief_fields(&map, &recipes);
@@ -914,22 +1007,7 @@ impl Continent {
             bridges: vec![],
             floods: vec![],
         };
-        // The mesas cut back into slopes round town gates (before the
-        // roads, which read the land).
-        let eased: Vec<Vec<EaseRaster>> = c
-            .mesas
-            .iter()
-            .map(|f| {
-                let slope = c.recipes.recipes[f.region]
-                    .as_ref()
-                    .and_then(|r| r.mesas.as_ref())
-                    .map_or(1.0, |m| m.ease_slope);
-                f.gates.iter().map(|g| c.bake_ease(f, *g, slope)).collect()
-            })
-            .collect();
-        for (f, e) in c.mesas.iter_mut().zip(eased) {
-            f.eased = e;
-        }
+        c.finish_landforms(&own);
         c.bake_lakes();
         c.bake_rivers();
         c.bake_roads();
@@ -968,7 +1046,8 @@ impl Continent {
         }
         for f in &self.mesas {
             if in_box(&f.bbox, x, z) {
-                h += self.landform(f, x, z).rise;
+                let rise = self.landform(f, x, z).rise;
+                h += rise + f.level(&self.grid, x, z, h, rise);
             }
         }
         // Beside a town's gate the slopes a walker takes up are rock, not
@@ -1970,10 +2049,22 @@ impl Continent {
 
     /// The region's landform as it stands, no easing.
     fn landform_raw(&self, f: &MesaField, x: f32, z: f32) -> LandformSample {
-        let Some(Some(lf)) = self.recipes.landforms.get(f.region) else {
+        let forms = if f.mini {
+            &self.recipes.minis
+        } else {
+            &self.recipes.landforms
+        };
+        let Some(Some(lf)) = forms.get(f.region) else {
             return LandformSample::default();
         };
         let g = &self.grid;
+        if let Some(b) = &f.buttes {
+            // Mini mesas: whole buttes where kept, the rest none.
+            if b.at(g, x, z).is_none() {
+                return LandformSample::default();
+            }
+            return lf.sample(x, z, &|_, _| 0.0);
+        }
         let bias = |x: f32, z: f32| {
             if in_box(&f.bbox, x, z) {
                 g.sample(&f.bias, x, z)
@@ -2016,14 +2107,428 @@ impl Continent {
         self.mesas.iter().map(|f| f.ease(x, z)).fold(0.0, f32::max)
     }
 
-    /// The landform of region `region` at a point (cliff, talus, top), if it has one.
+    /// The landform of region `region` at a point (cliff, talus, top), if it
+    /// has one: its mesas and mini mesas together.
     pub fn landform_at(&self, region: usize, x: f32, z: f32) -> Option<LandformSample> {
-        let f = self.mesas.iter().find(|f| f.region == region)?;
-        Some(if in_box(&f.bbox, x, z) {
-            self.landform(f, x, z)
-        } else {
-            LandformSample::default()
-        })
+        self.landform_face(region, x, z).map(|(s, _)| s)
+    }
+
+    /// [`Self::landform_at`] and how much the cliff paint reaches over the
+    /// lip and down onto the talus head there, 0..1, so a coarse paint map
+    /// (6 m far off) still holds it on the face.
+    fn landform_face(&self, region: usize, x: f32, z: f32) -> Option<(LandformSample, f32)> {
+        let mut out: Option<(LandformSample, f32)> = None;
+        for f in self.mesas.iter().filter(|f| f.region == region) {
+            let s = if in_box(&f.bbox, x, z) {
+                self.landform(f, x, z)
+            } else {
+                LandformSample::default()
+            };
+            let face = if s.edge_m.is_finite() {
+                let e = s.edge_m;
+                smoothstep(-(f.cliff_m + 9.0), -(f.cliff_m + 4.0), e)
+                    * (1.0 - smoothstep(1.0, 4.0, e))
+            } else {
+                0.0
+            };
+            out = Some(match out {
+                None => (s, face),
+                Some((o, of)) => (
+                    LandformSample {
+                        rise: o.rise + s.rise,
+                        cliff: o.cliff.max(s.cliff),
+                        talus: o.talus.max(s.talus),
+                        top: o.top.max(s.top),
+                        edge_m: o.edge_m.max(s.edge_m),
+                    },
+                    of.max(face),
+                ),
+            });
+        }
+        out
+    }
+
+    /// The landforms' last steps, before the water and roads, which read
+    /// the land: the mesas cut back into slopes round town gates, then the
+    /// mini mesas on the gentle land the mesas, relief and ridges leave.
+    fn finish_landforms(&mut self, own: &[(usize, Vec<f32>)]) {
+        let eased: Vec<Vec<EaseRaster>> = self
+            .mesas
+            .iter()
+            .map(|f| {
+                let slope = self.recipes.recipes[f.region]
+                    .as_ref()
+                    .and_then(|r| r.mesas.as_ref())
+                    .map_or(1.0, |m| m.ease_slope);
+                f.gates
+                    .iter()
+                    .map(|g| self.bake_ease(f, *g, slope))
+                    .collect()
+            })
+            .collect();
+        for (f, e) in self.mesas.iter_mut().zip(eased) {
+            f.eased = e;
+        }
+        let minis = self.mini_fields(own);
+        self.mesas.extend(minis);
+    }
+
+    /// Bake where each region's mini mesas may rise: as its mesas' field,
+    /// then clear of every place and placed thing, and off land steeper than
+    /// their `max_slope` or under a mesa (on a lattice of 32 m or more, so
+    /// hills count, not knolls).
+    fn mini_fields(&self, own: &[(usize, Vec<f32>)]) -> Vec<MesaField> {
+        let mut out = vec![];
+        for (ri, w) in own {
+            if !self.recipes.minis.get(*ri).is_some_and(|m| m.is_some()) {
+                continue;
+            }
+            let Some(spec) = self
+                .recipes
+                .recipes
+                .get(*ri)
+                .and_then(|r| r.as_ref())
+                .and_then(|r| r.mini_mesas.as_ref())
+            else {
+                continue;
+            };
+            let mut f = mesa_field(&self.map, &self.grid, &self.coast, *ri, w, spec, true);
+            let lattice = self.keep_minis_clear(&mut f, spec);
+            self.keep_whole_buttes(&mut f, &lattice);
+            out.push(f);
+        }
+        out
+    }
+
+    /// Keep a mini mesa field's buttes whole: each butte with its talus
+    /// apron (a connected patch of the unbiased landform) stands where all
+    /// of it lies on open land and its top is more than a sliver, and is
+    /// gone otherwise, so none is cut into a strip along a road or a slope.
+    /// Each stands at the mean of `lattice` (the smoothed land) under its top.
+    fn keep_whole_buttes(&self, f: &mut MesaField, lattice: &BaseLattice) {
+        let Some(Some(lf)) = self.recipes.minis.get(f.region) else {
+            return;
+        };
+        let g = &self.grid;
+        let n = g.nx * g.nz;
+        let open = |b: f32| b > CLEAR_BIAS + 0.01;
+        // 1 under a butte or its apron, 2 on its top; only on open cells.
+        let mut cover = vec![0u8; n];
+        for (k, c) in cover.iter_mut().enumerate() {
+            if !open(f.bias[k]) {
+                continue;
+            }
+            let (x, z) = (
+                g.x0 + (k % g.nx) as f32 * g.cell,
+                g.z0 + (k / g.nx) as f32 * g.cell,
+            );
+            let s = lf.sample(x, z, &|_, _| 0.0);
+            if s.top > 0.5 {
+                *c = 2;
+            } else if s.rise > 0.05 || s.talus > 0.02 {
+                *c = 1;
+            }
+        }
+        let [bx0, bz0, bx1, bz1] = f.bbox;
+        let i0 = ((bx0 - g.x0) / g.cell).floor().max(0.0) as usize;
+        let j0 = ((bz0 - g.z0) / g.cell).floor().max(0.0) as usize;
+        let bnx = (((bx1 - g.x0) / g.cell).ceil() as usize + 1).min(g.nx).saturating_sub(i0);
+        let bnz = (((bz1 - g.z0) / g.cell).ceil() as usize + 1).min(g.nz).saturating_sub(j0);
+        let mut buttes = Buttes {
+            i0,
+            j0,
+            nx: bnx,
+            nz: bnz,
+            id: vec![0; bnx * bnz],
+            level: vec![],
+        };
+        let mut seen = vec![false; n];
+        let mut stack = vec![];
+        let mut patch = vec![];
+        for start in 0..n {
+            if cover[start] == 0 || seen[start] {
+                continue;
+            }
+            seen[start] = true;
+            stack.push(start);
+            patch.clear();
+            let (mut ok, mut top) = (true, 0usize);
+            while let Some(k) = stack.pop() {
+                patch.push(k);
+                top += usize::from(cover[k] == 2);
+                ok &= f.bias[k] > -0.95;
+                let (i, j) = (k % g.nx, k / g.nx);
+                let nbs = [
+                    (i > 0).then(|| k - 1),
+                    (i + 1 < g.nx).then(|| k + 1),
+                    (j > 0).then(|| k - g.nx),
+                    (j + 1 < g.nz).then(|| k + g.nx),
+                ];
+                for m in nbs {
+                    let Some(m) = m else {
+                        ok = false;
+                        continue;
+                    };
+                    // Running onto land it may not stand on.
+                    if !open(f.bias[m]) {
+                        ok = false;
+                    }
+                    if cover[m] != 0 && !seen[m] {
+                        seen[m] = true;
+                        stack.push(m);
+                    }
+                }
+            }
+            if ok && top >= 4 {
+                let (mut sum, mut count) = (0.0, 0.0);
+                for &k in &patch {
+                    let (i, j) = (k % g.nx, k / g.nx);
+                    if cover[k] == 2 {
+                        let at = (g.x0 + i as f32 * g.cell, g.z0 + j as f32 * g.cell);
+                        if let Some(h) = lattice.sample(at.0, at.1) {
+                            sum += h;
+                            count += 1.0;
+                        }
+                    }
+                    if (i0..i0 + bnx).contains(&i) && (j0..j0 + bnz).contains(&j) {
+                        let id = buttes.level.len() as u32 + 1;
+                        buttes.id[(j - j0) * bnx + i - i0] = id;
+                    }
+                }
+                buttes.level.push(if count > 0.0 { sum / count } else { f32::NAN });
+            }
+        }
+        f.buttes = Some(buttes);
+        f.bias = vec![];
+    }
+
+    /// Lower a mini mesa field's bias round places, placed things, steep
+    /// land and mesas; the smoothed land under it.
+    fn keep_minis_clear(&self, f: &mut MesaField, spec: &recipes::MesaSpec) -> BaseLattice {
+        self.minis_clear_of_places(f, spec.clear_m);
+        let (lattice, steep) = self.land_under_minis(f);
+        self.minis_off_steep_land(f, spec, &lattice, &steep);
+        lattice
+    }
+
+    /// Lower a mini mesa field's bias round every place and placed thing.
+    fn minis_clear_of_places(&self, f: &mut MesaField, clear: f32) {
+        let g = &self.grid;
+        let fade = clear;
+        let open = |b: f32| b > CLEAR_BIAS + 0.01;
+        // Round a point: every grid cell within its reach.
+        let away_from = |bias: &mut Vec<f32>, at: P2, near: f32| {
+            let reach = near + fade;
+            let i0 = (((at[0] - reach - g.x0) / g.cell).floor().max(0.0)) as usize;
+            let j0 = (((at[1] - reach - g.z0) / g.cell).floor().max(0.0)) as usize;
+            let i1 = (((at[0] + reach - g.x0) / g.cell).ceil().max(0.0) as usize).min(g.nx);
+            let j1 = (((at[1] + reach - g.z0) / g.cell).ceil().max(0.0) as usize).min(g.nz);
+            for j in j0..j1 {
+                let z = g.z0 + j as f32 * g.cell;
+                for i in i0..i1 {
+                    let k = j * g.nx + i;
+                    if !open(bias[k]) {
+                        continue;
+                    }
+                    let x = g.x0 + i as f32 * g.cell;
+                    let d = (at[0] - x).hypot(at[1] - z);
+                    let b = bias[k] - (1.0 - smoothstep(near, near + fade, d));
+                    bias[k] = b.max(CLEAR_BIAS);
+                }
+            }
+        };
+        for p in &self.map.places {
+            away_from(&mut f.bias, p.at, p.footprint_m.unwrap_or(30.0) + clear);
+        }
+        for (at, r) in &self.recipes.placed {
+            away_from(&mut f.bias, *at, r + clear);
+        }
+    }
+
+    /// The land under a mini mesa field on a coarse lattice (32 m or more,
+    /// so hills count, not knolls): smoothed heights (the level the tops
+    /// stand on) and how steep it is (1 on or under a mesa).
+    fn land_under_minis(&self, f: &MesaField) -> (BaseLattice, Vec<f32>) {
+        let g = &self.grid;
+        let [bx0, bz0, bx1, bz1] = f.bbox;
+        let open = |b: f32| b > CLEAR_BIAS + 0.01;
+        // How steep the land is under them, on a coarse lattice.
+        let step = (g.cell * 4.0).max(32.0);
+        let nx = ((bx1 - bx0) / step).ceil() as usize + 1;
+        let nz = ((bz1 - bz0) / step).ceil() as usize + 1;
+        let at = |i: usize, j: usize| (bx0 + i as f32 * step, bz0 + j as f32 * step);
+        let mut need = vec![false; nx * nz];
+        for j in 0..nz {
+            for i in 0..nx {
+                let (x, z) = at(i, j);
+                if open(g.sample(&f.bias, x, z)) {
+                    for (di, dj) in [
+                        (-1i64, -1i64),
+                        (0, -1),
+                        (1, -1),
+                        (-1, 0),
+                        (0, 0),
+                        (1, 0),
+                        (-1, 1),
+                        (0, 1),
+                        (1, 1),
+                    ] {
+                        let (u, v) = (i as i64 + di, j as i64 + dj);
+                        if (0..nx as i64).contains(&u) && (0..nz as i64).contains(&v) {
+                            need[v as usize * nx + u as usize] = true;
+                        }
+                    }
+                }
+            }
+        }
+        let mut h = vec![f32::NAN; nx * nz];
+        for k in 0..nx * nz {
+            if need[k] {
+                let (x, z) = at(k % nx, k / nx);
+                h[k] = self.shape(x, z);
+                // On or under a mesa: not for a mini mesa.
+                let under = self.mesas.iter().any(|m| {
+                    m.region == f.region && in_box(&m.bbox, x, z) && {
+                        let s = self.landform(m, x, z);
+                        s.rise > 1.0 || s.talus > 0.05
+                    }
+                });
+                if under {
+                    h[k] = f32::INFINITY;
+                }
+            }
+        }
+        let steep: Vec<f32> = (0..nx * nz)
+            .map(|k| {
+                let (i, j) = (k % nx, k / nx);
+                let hk = h[k];
+                if !hk.is_finite() {
+                    return 1.0;
+                }
+                let grad = |a: Option<usize>, b: Option<usize>| -> f32 {
+                    let ha = a.map(|a| h[a]).filter(|v| v.is_finite());
+                    let hb = b.map(|b| h[b]).filter(|v| v.is_finite());
+                    match (ha, hb) {
+                        (Some(a), Some(b)) => (b - a) / (2.0 * step),
+                        (Some(a), None) => (hk - a) / step,
+                        (None, Some(b)) => (b - hk) / step,
+                        (None, None) => 0.0,
+                    }
+                };
+                let gx = grad(
+                    i.checked_sub(1).map(|i| j * nx + i),
+                    (i + 1 < nx).then(|| j * nx + i + 1),
+                );
+                let gz = grad(
+                    j.checked_sub(1).map(|j| j * nx + i),
+                    (j + 1 < nz).then(|| (j + 1) * nx + i),
+                );
+                gx.hypot(gz)
+            })
+            .collect();
+        // Wide and round, so the mesas' outlines never follow the lattice:
+        // grown by a step (clear of a mesa's foot), then averaged over five.
+        let pass = |v: &[f32], r: i64, max: bool| -> Vec<f32> {
+            (0..nx * nz)
+                .map(|k| {
+                    let (i, j) = ((k % nx) as i64, (k / nx) as i64);
+                    let (mut acc, mut n) = (0.0f32, 0.0f32);
+                    for dj in -r..=r {
+                        for di in -r..=r {
+                            let (u, w) = (i + di, j + dj);
+                            if (0..nx as i64).contains(&u) && (0..nz as i64).contains(&w) {
+                                let x = v[w as usize * nx + u as usize];
+                                acc = if max { acc.max(x) } else { acc + x };
+                                n += 1.0;
+                            }
+                        }
+                    }
+                    if max {
+                        acc
+                    } else {
+                        acc / n
+                    }
+                })
+                .collect()
+        };
+        let steep = pass(&pass(&steep, 1, true), 2, false);
+        // The land smoothed over three lattice steps: the level the tops
+        // stand on.
+        let smooth: Vec<f32> = (0..nx * nz)
+            .map(|k| {
+                let (i, j) = ((k % nx) as i64, (k / nx) as i64);
+                let (mut sum, mut n) = (0.0, 0.0);
+                for dj in -1..=1 {
+                    for di in -1..=1 {
+                        let (u, v) = (i + di, j + dj);
+                        if (0..nx as i64).contains(&u) && (0..nz as i64).contains(&v) {
+                            let hv = h[v as usize * nx + u as usize];
+                            if hv.is_finite() {
+                                sum += hv;
+                                n += 1.0;
+                            }
+                        }
+                    }
+                }
+                if h[k].is_finite() && n > 0.0 {
+                    sum / n
+                } else {
+                    f32::NAN
+                }
+            })
+            .collect();
+        let lattice = BaseLattice {
+            x0: bx0,
+            z0: bz0,
+            step,
+            nx,
+            nz,
+            h: smooth,
+        };
+        (lattice, steep)
+    }
+
+    /// Lower a mini mesa field's bias where the land under it is steeper
+    /// than its `max_slope`, and where the land eases into the patch.
+    fn minis_off_steep_land(
+        &self,
+        f: &mut MesaField,
+        spec: &recipes::MesaSpec,
+        lattice: &BaseLattice,
+        steep: &[f32],
+    ) {
+        let g = &self.grid;
+        let fade = spec.clear_m;
+        let [bx0, bz0, bx1, bz1] = f.bbox;
+        let (step, nx, nz) = (lattice.step, lattice.nx, lattice.nz);
+        let open = |b: f32| b > CLEAR_BIAS + 0.01;
+        let max = spec.max_slope.max(0.01);
+        for j in 0..g.nz {
+            let z = g.z0 + j as f32 * g.cell;
+            if z < bz0 || z > bz1 {
+                continue;
+            }
+            for i in 0..g.nx {
+                let x = g.x0 + i as f32 * g.cell;
+                let k = j * g.nx + i;
+                if x < bx0 || x > bx1 || !open(f.bias[k]) {
+                    continue;
+                }
+                let (u, v) = ((x - bx0) / step, (z - bz0) / step);
+                let (iu, iv) = ((u as usize).min(nx - 2), (v as usize).min(nz - 2));
+                let (fu, fv) = (u - iu as f32, v - iv as f32);
+                let s = |i: usize, j: usize| steep[j * nx + i];
+                let a = s(iu, iv) + (s(iu + 1, iv) - s(iu, iv)) * fu;
+                let b = s(iu, iv + 1) + (s(iu + 1, iv + 1) - s(iu, iv + 1)) * fu;
+                let slope = a + (b - a) * fv;
+                // Nor where the land eases into the authored patch.
+                let patch = self.patch.as_ref().map_or(0.0, |p| {
+                    1.0 - smoothstep(PATCH_EASE_M, PATCH_EASE_M + fade, p.outside(x, z))
+                });
+                let b = f.bias[k] - smoothstep(max * 0.6, max, slope) - patch;
+                f.bias[k] = b.max(CLEAR_BIAS);
+            }
+        }
     }
 
     /// Ground paint weights outside the authored maps, over the regions'
@@ -2098,18 +2603,9 @@ impl Continent {
             match (recipe, roles.get(r).copied().flatten()) {
                 (Some(rc), Some(idx)) => {
                     let g = &rc.ground;
-                    let lf = self.landform_at(r, x, z).unwrap_or_default();
                     // The cliff set reaches a few metres over the lip and
-                    // down onto the talus head, so a coarse paint map (6 m
-                    // far off) still holds it on the face.
-                    let face = match rc.mesas.as_ref() {
-                        Some(m) if lf.edge_m.is_finite() => {
-                            let e = lf.edge_m;
-                            smoothstep(-(m.cliff_m + 9.0), -(m.cliff_m + 4.0), e)
-                                * (1.0 - smoothstep(1.0, 4.0, e))
-                        }
-                        _ => 0.0,
-                    };
+                    // down onto the talus head (`face`).
+                    let (lf, face) = self.landform_face(r, x, z).unwrap_or_default();
                     // The slopes laid back beside a town's gate are rock:
                     // banded beds and scree, not sand.
                     let gate_rock = if rc.mesas.is_some() {
@@ -2698,6 +3194,7 @@ fn mesa_field(
     region: usize,
     w: &[f32],
     spec: &recipes::MesaSpec,
+    mini: bool,
 ) -> MesaField {
     let r = &map.regions[region];
     let pts: Vec<P2> = r.outline.iter().flatten().copied().collect();
@@ -2705,7 +3202,11 @@ fn mesa_field(
     let clear = spec.clear_m;
     // Over a wide fade, so the mesas' own outlines bend away from what they
     // keep clear of: a road runs along a canyon floor, not through a trench.
-    let away = |d: f32, near: f32| -(1.0 - smoothstep(near, near + clear * 3.0, d));
+    // Mini mesas stand alone on open land: a narrower fade, and nearer the
+    // region's edge (its neighbour has its own).
+    let fade = if mini { clear } else { clear * 3.0 };
+    let inside = if mini { [0.25, 0.5] } else { [0.5, 0.85] };
+    let away = |d: f32, near: f32| -(1.0 - smoothstep(near, near + fade, d));
     let roads: Vec<(&[P2], f32)> = map
         .roads
         .iter()
@@ -2717,37 +3218,98 @@ fn mesa_field(
         .map(|r| (r.line.as_slice(), r.valley_m * 0.5 + clear))
         .collect();
     let mut bias = vec![CLEAR_BIAS; grid.len()];
-    for j in 0..grid.nz {
-        let z = grid.z0 + j as f32 * grid.cell;
-        if z < bbox[1] || z > bbox[3] {
-            continue;
-        }
-        for i in 0..grid.nx {
-            let x = grid.x0 + i as f32 * grid.cell;
-            if x < bbox[0] || x > bbox[2] {
-                continue;
-            }
+    // The grid cells over the box, and which of them the region holds.
+    let i0 = (((bbox[0] - grid.x0) / grid.cell).ceil().max(0.0) as usize).min(grid.nx);
+    let i1 = (((bbox[2] - grid.x0) / grid.cell).floor().max(-1.0) as isize + 1)
+        .clamp(0, grid.nx as isize) as usize;
+    let j0 = (((bbox[1] - grid.z0) / grid.cell).ceil().max(0.0) as usize).min(grid.nz);
+    let j1 = (((bbox[3] - grid.z0) / grid.cell).floor().max(-1.0) as isize + 1)
+        .clamp(0, grid.nz as isize) as usize;
+    let (bw, bh) = (i1.saturating_sub(i0), j1.saturating_sub(j0));
+    let at = |i: usize, j: usize| {
+        [
+            grid.x0 + i as f32 * grid.cell,
+            grid.z0 + j as f32 * grid.cell,
+        ]
+    };
+    for j in j0..j1 {
+        for i in i0..i1 {
             let k = j * grid.nx + i;
-            let mut b = CLEAR_BIAS * (1.0 - smoothstep(0.5, 0.85, w[k]));
-            if b <= CLEAR_BIAS + 0.01 {
-                continue;
+            let b = CLEAR_BIAS * (1.0 - smoothstep(inside[0], inside[1], w[k]));
+            if b > CLEAR_BIAS + 0.01 {
+                let p = at(i, j);
+                bias[k] = b + away(coast[k], clear * 2.0);
+                for pl in &map.places {
+                    // Towns and camps stand on open ground; hunting grounds
+                    // (a gulch, the flats) are the land itself.
+                    let built = pl.ground == "pad" || pl.ground == FLOODED || pl.size.is_some();
+                    let near = pl.footprint_m.unwrap_or(30.0) * if built { 1.1 } else { 0.3 };
+                    bias[k] += away((pl.at[0] - p[0]).hypot(pl.at[1] - p[1]), near);
+                }
             }
-            b += away(coast[k], clear * 2.0);
-            for (line, near) in roads.iter().chain(rivers.iter()) {
-                b += away(polyline_distance(line, [x, z], false), *near);
-            }
-            for l in &map.lakes {
-                b += away(polyline_distance(&l.outline, [x, z], true), clear);
-            }
-            for p in &map.places {
-                // Towns and camps stand on open ground; hunting grounds
-                // (a gulch, the flats) are the land itself.
-                let built = p.ground == "pad" || p.ground == FLOODED || p.size.is_some();
-                let near = p.footprint_m.unwrap_or(30.0) * if built { 1.1 } else { 0.3 };
-                b += away((p.at[0] - x).hypot(p.at[1] - z), near);
-            }
-            bias[k] = b.max(CLEAR_BIAS);
         }
+    }
+    // Each road, river and lake: its nearest distance over the cells its
+    // fade reaches, segment by segment, then its term (as summing
+    // `away(polyline_distance)` over every cell, without the far cells).
+    let lakes: Vec<(&[P2], f32)> = map
+        .lakes
+        .iter()
+        .map(|l| (l.outline.as_slice(), clear))
+        .collect();
+    let mut near_d = vec![f32::MAX; bw * bh];
+    let mut touched: Vec<usize> = vec![];
+    for (closed, (line, near)) in roads
+        .iter()
+        .chain(rivers.iter())
+        .map(|l| (false, l))
+        .chain(lakes.iter().map(|l| (true, l)))
+    {
+        let reach = near + fade;
+        let n = line.len();
+        let segs = if closed && n > 2 {
+            n
+        } else {
+            n.saturating_sub(1)
+        };
+        for s in 0..segs {
+            let (a, b) = (line[s], line[(s + 1) % n]);
+            let lo = |u: f32, v: f32, o: f32, c: f32, m: usize| {
+                (((u.min(v) - reach - o) / c).floor().max(0.0) as usize).min(m)
+            };
+            let hi = |u: f32, v: f32, o: f32, c: f32, m: usize| {
+                (((u.max(v) + reach - o) / c).ceil().max(0.0) as usize + 1).min(m)
+            };
+            let (ja, jb) = (
+                lo(a[1], b[1], grid.z0, grid.cell, j1).max(j0),
+                hi(a[1], b[1], grid.z0, grid.cell, j1),
+            );
+            let (ia, ib) = (
+                lo(a[0], b[0], grid.x0, grid.cell, i1).max(i0),
+                hi(a[0], b[0], grid.x0, grid.cell, i1),
+            );
+            for j in ja..jb {
+                for i in ia..ib {
+                    if bias[j * grid.nx + i] <= CLEAR_BIAS + 0.01 {
+                        continue;
+                    }
+                    let d = polyline_distance(&[a, b], at(i, j), false);
+                    let m = (j - j0) * bw + (i - i0);
+                    if near_d[m] == f32::MAX {
+                        touched.push(m);
+                    }
+                    near_d[m] = near_d[m].min(d);
+                }
+            }
+        }
+        for m in touched.drain(..) {
+            let k = (j0 + m / bw) * grid.nx + i0 + m % bw;
+            bias[k] += away(near_d[m], *near);
+            near_d[m] = f32::MAX;
+        }
+    }
+    for b in bias.iter_mut() {
+        *b = b.max(CLEAR_BIAS);
     }
     let gates = if spec.gate_ease_m > 0.0 {
         town_gates(map, &bbox)
@@ -2756,11 +3318,15 @@ fn mesa_field(
     };
     MesaField {
         region,
+        mini,
+        cliff_m: spec.cliff_m,
         bbox,
         bias,
         gates,
         ease_m: spec.gate_ease_m,
         eased: vec![],
+        buttes: None,
+        height_m: spec.height_m,
     }
 }
 
@@ -3404,6 +3970,50 @@ mod tests {
             (edge.profile(0.) - ((original[20] + original[21]) * 0.5 + BANK_RISE)).abs() < 0.001
         );
         assert!(edge.profile(0.) > centre.surface + 7.);
+    }
+
+    /// A mini mesa on a hillside: its top lies level at its butte's level
+    /// whatever the slope under it, its cliff stays whole (it rises all the
+    /// way up from its foot), and the uphill face keeps a third of its rise.
+    #[test]
+    fn mini_mesa_tops_lie_level_on_a_slope() {
+        let g = Grid::new([0.0, 0.0, 100.0, 100.0], 4.0);
+        let n = 5;
+        let mut id = vec![0u32; n * n];
+        id[2 * n + 2] = 1;
+        let f = MesaField {
+            region: 0,
+            mini: true,
+            cliff_m: 2.5,
+            bbox: [0.0, 0.0, 100.0, 100.0],
+            bias: vec![],
+            gates: vec![],
+            ease_m: 0.0,
+            eased: vec![],
+            buttes: Some(Buttes {
+                i0: 10,
+                j0: 10,
+                nx: n,
+                nz: n,
+                id,
+                level: vec![20.0],
+            }),
+            height_m: 8.0,
+        };
+        // The butte stands on the cell at (48, 48); land rises 0.2 per metre.
+        let land = |x: f32| 10.0 + 0.2 * x;
+        let top = |x: f32| {
+            let h = land(x);
+            h + 8.0 + f.level(&g, x, 48.0, h, 8.0)
+        };
+        assert!((top(47.0) - 28.0).abs() < 1e-4, "top at its level: {}", top(47.0));
+        assert!((top(49.0) - 28.0).abs() < 1e-4, "level across: {}", top(49.0));
+        // Higher land than the level: the face keeps a third of its rise.
+        let up = land(80.0) + 8.0 + f.level(&g, 48.0, 48.0, land(80.0), 8.0);
+        assert!((up - (land(80.0) + 8.0 * 0.3)).abs() < 1e-4, "uphill face: {up}");
+        // At the foot nothing changes, and off the butte nothing either.
+        assert_eq!(f.level(&g, 48.0, 48.0, 15.0, 0.0), 0.0);
+        assert_eq!(f.level(&g, 20.0, 20.0, 15.0, 8.0), 0.0);
     }
 
     /// A mesa beside a gate is cut back into a slope no steeper than asked:

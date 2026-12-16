@@ -201,5 +201,19 @@
     "depth_m": 0.8,
     "joint_m": 5.0,
     "rough_m": 0.25
+  },
+  "mini_mesas": {
+    "note": "Small limestone buttes among the terraced hills.",
+    "seed": 209,
+    "scale_m": 140.0,
+    "cover": 0.13,
+    "height_m": 9.0,
+    "tiers": 1,
+    "cliff": 0.6,
+    "cliff_m": 2.5,
+    "talus_m": 12.0,
+    "ragged": 0.5,
+    "clear_m": 25.0,
+    "max_slope": 0.22
   }
 }

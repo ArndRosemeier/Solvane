@@ -56,5 +56,19 @@
     "joint_m": 3.4,
     "rough_m": 0.25
   },
-  "coast": {"shore_m": 39.0, "ragged_m": 0.0}
+  "coast": {"shore_m": 39.0, "ragged_m": 0.0},
+  "mini_mesas": {
+    "note": "Lone basalt buttes on the lower ground between the crags.",
+    "seed": 202,
+    "scale_m": 150.0,
+    "cover": 0.1,
+    "height_m": 12.0,
+    "tiers": 1,
+    "cliff": 0.6,
+    "cliff_m": 3.0,
+    "talus_m": 14.0,
+    "ragged": 0.5,
+    "clear_m": 25.0,
+    "max_slope": 0.2
+  }
 }
