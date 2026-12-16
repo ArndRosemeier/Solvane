@@ -337,6 +337,14 @@ pub struct StairFlight {
 }
 
 impl StairFlight {
+    pub(super) const MAX_RISER_M: f32 = 0.20;
+
+    // The last few centimetres of rise depend on the rock at both landings.
+    // Add a tread when fitting a flight would otherwise leave a high step.
+    fn fitted_steps(rise: f32, nominal: u32) -> u32 {
+        nominal.max((rise / Self::MAX_RISER_M).ceil() as u32)
+    }
+
     pub fn riser_m(&self) -> f32 {
         if self.steps == 0 {
             f32::INFINITY
@@ -901,6 +909,34 @@ fn carved_pieces(
     pieces
 }
 
+/// Clear the lower floor beneath a stair or cantilever independently of the
+/// cavern's noisy perimeter. Leave the rounded end beyond the upper threshold.
+fn landing_bay(id: &str, bottom: [f32; 3], head: [f32; 3], height_m: f32) -> PieceDef {
+    PieceDef {
+        id: id.into(),
+        kind: PieceKind::Tunnel {
+            points: vec![bottom, head],
+            width_m: 5.6,
+            height_m,
+            daylight: false,
+        },
+    }
+}
+
+/// Cut the floor beyond the rail along the sightline to the lower hall.
+/// A level gallery can leave rock across the view when the hall narrows.
+fn gallery_window(
+    viewer: [f32; 3],
+    rail: [f32; 3],
+    mut end: [f32; 3],
+    target: [f32; 3],
+) -> Vec<[f32; 3]> {
+    let distance = |p: [f32; 3]| (p[0] - viewer[0]).hypot(p[2] - viewer[2]);
+    let grade = (target[1] - viewer[1]) / distance(target);
+    end[1] = rail[1] + grade * (distance(end) - distance(rail));
+    vec![viewer, rail, end]
+}
+
 fn carved_warren(
     spec: &DelveSpec,
     attempt_seed: u64,
@@ -1406,7 +1442,7 @@ fn build_basalt_sump(
     // Gallery overlook window along u = 0 from r1 (v=76.5) across solid rim
     // (v=79.0) into r2's upper air (v=86).
     let gallery_at = world(0.0, UPPER_DROP_M, 79.0);
-    let gallery_pts = vec![c1, gallery_at, world(0.0, UPPER_DROP_M, 86.0)];
+    let gallery_pts = gallery_window(c1, gallery_at, world(0.0, UPPER_DROP_M, 86.0), c2);
 
     // Drop-in cantilevered balcony at u = side * 7.6 from r1 into r2's upper air.
     let u_drop = side * 7.6;
@@ -1415,16 +1451,17 @@ fn build_basalt_sump(
         world(u_drop, UPPER_DROP_M, 85.2),
     ];
 
-    // Barred-return upper passage from r5's top stair landing (v=87.6) back to r0 (v=60).
+    // Break the upper passage at the top tread and slope its apron down
+    // into the lower cut. A level apron can leave a ledge across the stairs.
     let ret_u = -side * 32.0;
-    let stair_top_nom = world(ret_u, UPPER_DROP_M, 87.8);
-    let ret_p1 = world(ret_u, UPPER_DROP_M, 84.0);
+    let stair_top_nom = world(ret_u, UPPER_DROP_M, 83.5);
+    let apron = world(ret_u, UPPER_DROP_M + 1.3, 87.8);
     let ret_mid = world(ret_u, UPPER_DROP_M, 75.0);
     let ret_p2 = world(ret_u, UPPER_DROP_M, 66.0);
     let ret_turn = world(ret_u, UPPER_DROP_M, 60.0);
     let ret_yaw = spec.yaw_deg;
     let ret_lever = world(ret_u, UPPER_DROP_M, 76.65);
-    let ret_pts = vec![stair_top_nom, ret_p1, ret_mid, ret_p2, ret_turn, c0];
+    let ret_pts = vec![apron, stair_top_nom, ret_mid, ret_p2, ret_turn, c0];
 
     let mid_lower = |rng: &mut Rng, a: [f32; 3], b: [f32; 3]| -> [f32; 3] {
         [
@@ -1655,7 +1692,19 @@ fn build_basalt_sump(
     ];
 
     // 7. Emit carved `Warren` pieces from the same plan.
-    let pieces = carved_pieces(&rooms, &passages, &world, UPPER_DROP_M);
+    let mut pieces = carved_pieces(&rooms, &passages, &world, UPPER_DROP_M);
+    pieces.push(landing_bay(
+        "stair_bay",
+        world(ret_u, LOWER_DROP_M, 93.0),
+        world(ret_u, LOWER_DROP_M, 86.9),
+        9.0,
+    ));
+    pieces.push(landing_bay(
+        "drop_bay",
+        world(u_drop, LOWER_DROP_M, 91.0),
+        world(u_drop, LOWER_DROP_M, 85.0),
+        5.0,
+    ));
     let mut warren = carved_warren(spec, attempt_seed, &world, pieces, vec![], "Cyclic multi-storey delve")?;
     mount_return_levers(&warren, &mut fixtures, world(ret_u, UPPER_DROP_M, 77.4), [-side * c, side * s])?;
 
@@ -1663,7 +1712,6 @@ fn build_basalt_sump(
     // carved `floor_below` at both landings (within ±0.02 m).
     let stair_yaw = (spec.yaw_deg + 180.0).rem_euclid(360.0);
     let stair_bot_nom = world(ret_u, LOWER_DROP_M, 91.2);
-    let stair_top_nom = world(ret_u, UPPER_DROP_M, 83.5);
     let bot_probe = world(ret_u, LOWER_DROP_M, 91.55);
     let top_probe = world(ret_u, UPPER_DROP_M, 83.15);
     let y_bot = warren
@@ -1673,7 +1721,7 @@ fn build_basalt_sump(
         .floor_below([top_probe[0], top_probe[1] + 1.5, top_probe[2]], 3.5)
         .unwrap_or(y_upper);
     let rise_m = (y_top - y_bot).max(3.6);
-    let steps = 22u32;
+    let steps = StairFlight::fitted_steps(rise_m, 22);
     let stairs = vec![StairFlight {
         id: format!("{}/stair_0", spec.id),
         from_room: r5,
@@ -1865,13 +1913,15 @@ fn build_gallery_vault(
 
     // Gallery overlook window along u = 0 from r1 across solid rim (v=79.0) into r2's upper air.
     let gallery_at = world(0.0, UPPER_DROP_M, 79.0);
-    let gallery_pts = vec![c1, gallery_at, world(0.0, UPPER_DROP_M, 86.0)];
+    let gallery_pts = gallery_window(c1, gallery_at, world(0.0, UPPER_DROP_M, 86.0), c2);
 
     // Upper stair-head corridor at u = -side * 7.6 joining r1 to the top of flight_1.
     let u_st = -side * 7.6;
+    let f1_top_nom = world(u_st, UPPER_DROP_M, 79.0);
     let stair_head_pts = vec![
         world(u_st, UPPER_DROP_M, 76.5),
-        world(u_st, UPPER_DROP_M, 85.2),
+        f1_top_nom,
+        world(u_st, UPPER_DROP_M + 1.9, 85.2),
     ];
 
     // Locked door passage straight along u = 0 from r2 to r6.
@@ -1880,7 +1930,8 @@ fn build_gallery_vault(
     let lock_pts = vec![c2, lock_mid, c6];
 
     // Optional flooded sump swim-out ramp r4 -> r5 (gentle 2.1 m grade over 31 m).
-    let sump_escape_at = world(side * 30.0, LOWER_DROP_M, 116.5);
+    // Keep a dry landing beyond the widest possible bulge of the sump dome.
+    let sump_escape_at = world(side * 30.0, LOWER_DROP_M, 114.5);
     let sump_ramp_pts = vec![c4, sump_escape_at, c5];
 
     // Dry chest alcove rising out of the far rim of the flooded sump.
@@ -2138,18 +2189,12 @@ fn build_gallery_vault(
     // Level double-height stair bay carved out along the flank of r2 so both
     // stair flights and the mid-landing have guaranteed >= 4.5 m headroom
     // independent of dome wall noise while leaving solid rock under top landing.
-    pieces.push(PieceDef {
-        id: "stair_bay".into(),
-        kind: PieceKind::Tunnel {
-            points: vec![
-                world(u_st, LOWER_DROP_M, 93.0),
-                world(u_st, LOWER_DROP_M, 83.0),
-            ],
-            width_m: 5.6,
-            height_m: 9.0,
-            daylight: false,
-        },
-    });
+    pieces.push(landing_bay(
+        "stair_bay",
+        world(u_st, LOWER_DROP_M, 93.0),
+        world(u_st, LOWER_DROP_M, 82.4),
+        9.0,
+    ));
 
     let pool_id = format!("{}/sump_pool_0", spec.id);
     let pool_radius = 5.4f32;
@@ -2172,14 +2217,14 @@ fn build_gallery_vault(
             site: spec.id.clone(),
             kind: HazardKind::ThermalFissure,
             room: r5,
-            center: world(side * 30.0, LOWER_DROP_M, 113.0),
+            center: world(side * 30.0, LOWER_DROP_M, 111.0),
             radius_m: 1.65,
             height_m: 3.2,
             period_s: 12.0,
             warn_frac: 0.25,
             active_frac: 0.25,
             damage_per_tick: 10.0,
-            escape_at: world(side * 30.0, LOWER_DROP_M, 109.5),
+            escape_at: world(side * 30.0, LOWER_DROP_M, 107.5),
         });
     }
     mount_return_levers(&warren, &mut fixtures, world(ret_u, UPPER_DROP_M, 77.4), [-side * c, side * s])?;
@@ -2190,7 +2235,6 @@ fn build_gallery_vault(
     let f0_bot_nom = world(u_st, LOWER_DROP_M, 89.9);
     let f0_top_nom = world(u_st, UPPER_DROP_M, 86.05);
     let f1_bot_nom = world(u_st, UPPER_DROP_M, 82.85);
-    let f1_top_nom = world(u_st, UPPER_DROP_M, 79.0);
     let bot_probe = world(u_st, LOWER_DROP_M, 90.25);
     let top_probe = world(u_st, UPPER_DROP_M, 78.65);
     let y_bot = warren
@@ -2225,7 +2269,7 @@ fn build_gallery_vault(
             width_m: 3.2,
             rise_m: half_rise,
             run_m: 3.85,
-            steps: 11,
+            steps: StairFlight::fitted_steps(half_rise, 11),
         },
         StairFlight {
             id: format!("{}/stair_upper", spec.id),
@@ -2237,7 +2281,7 @@ fn build_gallery_vault(
             width_m: 3.2,
             rise_m: half_rise,
             run_m: 3.85,
-            steps: 11,
+            steps: StairFlight::fitted_steps(half_rise, 11),
         },
     ];
 

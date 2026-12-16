@@ -682,7 +682,12 @@ impl Warren {
             let ok = [height, height + 0.4]
                 .iter()
                 .all(|&h| self.open([base[0], floor_y + h, base[2]]) >= clear);
-            if ok {
+            // A recess can be open at hand height while the rock below it
+            // rises above the base. Pull the bracket forward to supported floor.
+            if ok && self.open(at(r, 1.4)) > 0.2
+                && self.dry_floor_below(at(r, 1.6), 3.5)
+                    .is_some_and(|y| (y - floor_y).abs() <= 0.45)
+            {
                 return Some(WallMount {
                     at: base,
                     gap: wall - r,
