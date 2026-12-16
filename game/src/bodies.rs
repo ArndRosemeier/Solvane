@@ -121,47 +121,8 @@ pub fn player_rig_as(
     abilities: &[Ability],
     character: Option<(&crate::character::Base, &solvane_rules::save::Look)>,
 ) -> EngineResult<PlayerRig> {
-    let (dir, file) = match character {
-        Some((b, _)) => (b.dir.clone(), b.file.clone()),
-        None => (
-            metahumans(root),
-            std::env::var("SOLVANE_CHARACTER")
-                .ok()
-                .filter(|v| !v.is_empty())
-                .unwrap_or_else(|| "actors-player.glb".into()),
-        ),
-    };
-    if !dir.join(&file).is_file() {
-        return Err(EngineError::InvalidValue(format!(
-            "missing asset: {} (the player's body; see systems/ASSETS.md)",
-            dir.join(&file).display()
-        )));
-    }
-    let mut model = crate::character::load_model(dir.join(&file), &dir)?;
-    let kind = "metahuman";
-    crate::portrait::prepare(&mut model, character.map(|(base, _)| &base.portrait));
-    crate::portrait::refine_eyes(&mut model)?;
-    let fit = character
-        .map(|(_, look)| crate::physique::Fit::for_player(&model, look))
-        .transpose()?
-        .flatten();
-    if let Some(fit) = fit {
-        fit.apply(&mut model, false);
-    }
-    if let Some((base, look)) = character {
-        crate::character::dress(&mut model, base, look)?;
-        if look.persona.disposition == solvane_rules::save::Disposition::Mischievous {
-            crate::face::add_smirk(&mut model);
-        }
-    } else {
-        // Legacy single-body export.
-        for hair in ["hair", "eyelashes", "eyebrows", "beard", "lashes"] {
-            model.set_look(hair, SurfaceLook::hair());
-        }
-        for cloth in ["shirt", "shorts"] {
-            model.set_look(cloth, SurfaceLook::cloth([0.25, 0.25, 0.25]));
-        }
-    }
+    let PlayerModel { mut model, fit, kind, dir, file, } =
+        load_player_model(character, root)?;
 
     // The combat clips, from the encrypted library (opened in memory only).
     let pack = clip_pack(root);
@@ -218,8 +179,141 @@ pub fn player_rig_as(
             ability_clips.insert(a.id.clone(), c);
         }
     }
+    let BakedClips { library, baked, started, } =
+        bake_library_clips(&pack, &mut wanted, &mut model, &mut speeds, &sit_up)?;
+    let has = |c: &str| model.find_clip(c).is_some();
+    let first = |v: &[String]| v.first().filter(|c| has(c)).cloned();
+    let mps = |c: &str, fallback: f32| {
+        speeds
+            .get(c)
+            .copied()
+            .filter(|s| *s > 0.3)
+            .unwrap_or(fallback)
+    };
+
+    let locos = rig_locos(&ready, &fwalk, &frun, &walk_back, &has, &run_back, &mps, &first)?;
+
+    let mut g = AnimGraph::new("idle").state(AnimState::looped("idle", "idle"));
+    let stand_fight = first(&ready);
+    if let Some(c) = &stand_fight {
+        g = g.state(AnimState::looped("ready", c.clone()));
+    }
+    for l in &locos {
+        g = g.state(AnimState::looped(l.state, l.clip.clone()).match_speed("speed", l.mps));
+    }
+    // One-shots on layers over the stance (Engine animation layers): swings
+    // and abilities on "upper", so a running player keeps running while the
+    // arms swing; standing still the whole body takes the clip (footwork).
+    // Flinches add on top of whatever plays ("flinch", additive).
+    let RigOverlays { swings, abilities_t, flinches, swing_hit_s, g, } =
+        rig_overlays(&attacks, g, &has, &model, &ability_clips, &flinch)?;
+    let DeathStates { has_death, g, } =
+        death_states(&death, g, &get_up, &first)?;
+    let MeditationStates { meditates, g, } =
+        meditation_states(&sit, &sit_up, library, g, &has, &first)?;
+    let mut g = moving_states(meditates, &stand_fight, &locos, has_death, &get_up, g, &tread, &swim_on, &swim_under, library, &model, &mps, &climb_hang, &climb_up, &climb_down, &climb_left, &climb_right, &climb_over, &climb_onto, &first)?;
+    // Footsteps where each foot really plants (Engine measures it from the
+    // clip: mocap often starts mid-stride, so fixed points of the loop
+    // sounded off the feet).
+    let mut footfalls = Vec::new();
+    for l in &locos {
+        let at = model.footfalls(&l.clip);
+        if at.is_empty() {
+            return Err(EngineError::InvalidValue(format!(
+                "player body {file}: no footfalls found in the `{}` clip ({})",
+                l.clip, l.state
+            )));
+        }
+        for t in &at {
+            g = g.event(l.clip.clone(), *t, "footstep");
+        }
+        footfalls.push((l.clip.clone(), at));
+    }
+    g.validate(&model)?;
+    Ok(PlayerRig {
+        fit,
+        model: Arc::new(model),
+        kind,
+        graph: g,
+        swings,
+        abilities: abilities_t,
+        flinches,
+        has_death,
+        swing_hit_s: swing_hit_s.unwrap_or(0.35),
+        baked,
+        bake_s: started.elapsed().as_secs_f32(),
+        garments: Some(dir.join("garments")),
+        footfalls,
+        file,
+    })
+}
+
+/// What `load_player_model` hands on to the rest of the setup.
+struct PlayerModel {
+    model: AnimatedModel,
+    fit: Option<crate::physique::Fit>,
+    kind: &'static str,
+    dir: PathBuf,
+    file: String,
+}
+
+/// The player's model: the chosen base (or SOLVANE_CHARACTER) with its fit and look.
+fn load_player_model(character: Option<(&crate::character::Base, &solvane_rules::save::Look)>, root: &Path) -> EngineResult<PlayerModel> {
+    let (dir, file) = match character {
+        Some((b, _)) => (b.dir.clone(), b.file.clone()),
+        None => (
+            metahumans(root),
+            std::env::var("SOLVANE_CHARACTER")
+                .ok()
+                .filter(|v| !v.is_empty())
+                .unwrap_or_else(|| "actors-player.glb".into()),
+        ),
+    };
+    if !dir.join(&file).is_file() {
+        return Err(EngineError::InvalidValue(format!(
+            "missing asset: {} (the player's body; see systems/ASSETS.md)",
+            dir.join(&file).display()
+        )));
+    }
+    let mut model = crate::character::load_model(dir.join(&file), &dir)?;
+    let kind = "metahuman";
+    crate::portrait::prepare(&mut model, character.map(|(base, _)| &base.portrait));
+    crate::portrait::refine_eyes(&mut model)?;
+    let fit = character
+        .map(|(_, look)| crate::physique::Fit::for_player(&model, look))
+        .transpose()?
+        .flatten();
+    if let Some(fit) = fit {
+        fit.apply(&mut model, false);
+    }
+    if let Some((base, look)) = character {
+        crate::character::dress(&mut model, base, look)?;
+        if look.persona.disposition == solvane_rules::save::Disposition::Mischievous {
+            crate::face::add_smirk(&mut model);
+        }
+    } else {
+        // Legacy single-body export.
+        for hair in ["hair", "eyelashes", "eyebrows", "beard", "lashes"] {
+            model.set_look(hair, SurfaceLook::hair());
+        }
+        for cloth in ["shirt", "shorts"] {
+            model.set_look(cloth, SurfaceLook::cloth([0.25, 0.25, 0.25]));
+        }
+    }
+    Ok(PlayerModel { model, fit, kind, dir, file })
+}
+
+/// What `bake_library_clips` hands on to the rest of the setup.
+struct BakedClips {
+    library: bool,
+    baked: usize,
+    started: std::time::Instant,
+}
+
+/// Bake the combat clips the rig wants from the encrypted library, and make the sit-down clip from the rise.
+fn bake_library_clips(pack: &PathBuf, wanted: &mut Vec<String>, model: &mut AnimatedModel, speeds: &mut BTreeMap<String, f32>, sit_up: &Vec<String>) -> EngineResult<BakedClips> {
     let started = std::time::Instant::now();
-    let mut baked = 0;
+    let mut baked: usize = 0;
     // SOLVANE_CLIPS=off leaves the library out on purpose (reported as
     // `combat_clips` 0); otherwise a missing library is an error.
     let library = std::env::var("SOLVANE_CLIPS").map_or(true, |v| v != "off");
@@ -236,7 +330,7 @@ pub fn player_rig_as(
         wanted.dedup();
         let names: Vec<&str> = wanted.iter().map(String::as_str).collect();
         for (name, mps) in
-            clipbake::add_library_clips(&mut model, &mut lib, &names, 30.0).map_err(bad)?
+            clipbake::add_library_clips(&mut *model, &mut lib, &names, 30.0).map_err(bad)?
         {
             speeds.insert(name, mps);
             baked += 1;
@@ -251,16 +345,11 @@ pub fn player_rig_as(
         let down = crate::clipbake::reversed(&crate::clipbake::cut_at(up, rise + 0.1), SIT_DOWN);
         model.clips.push(down);
     }
-    let has = |c: &str| model.find_clip(c).is_some();
-    let first = |v: &[String]| v.first().filter(|c| has(c)).cloned();
-    let mps = |c: &str, fallback: f32| {
-        speeds
-            .get(c)
-            .copied()
-            .filter(|s| *s > 0.3)
-            .unwrap_or(fallback)
-    };
+    Ok(BakedClips { library, baked, started })
+}
 
+/// The moving states: the model's own relaxed clips out of combat, the style's in combat, and walking backwards.
+fn rig_locos(ready: &Vec<String>, fwalk: &Vec<String>, frun: &Vec<String>, walk_back: &Vec<String>, has: &dyn Fn(&str) -> bool, run_back: &Vec<String>, mps: &dyn Fn(&str, f32) -> f32, first: &dyn Fn(&[String]) -> Option<String>) -> EngineResult<Vec<Loco>> {
     // Out of combat: the model's own relaxed clips; in combat, the style's.
     let mut locos = vec![];
     let mut add = |state: &'static str,
@@ -308,61 +397,17 @@ pub fn player_rig_as(
     }
     add("walk_back", first(&walk_back), 1.3, None, true, false);
     add("run_back", first(&run_back), 3.0, None, true, true);
+    Ok(locos)
+}
 
-    let mut g = AnimGraph::new("idle").state(AnimState::looped("idle", "idle"));
-    let stand_fight = first(&ready);
-    if let Some(c) = &stand_fight {
-        g = g.state(AnimState::looped("ready", c.clone()));
-    }
-    for l in &locos {
-        g = g.state(AnimState::looped(l.state, l.clip.clone()).match_speed("speed", l.mps));
-    }
-    // One-shots on layers over the stance (Engine animation layers): swings
-    // and abilities on "upper", so a running player keeps running while the
-    // arms swing; standing still the whole body takes the clip (footwork).
-    // Flinches add on top of whatever plays ("flinch", additive).
-    let upper = |clip: &str, trigger: &str| {
-        Overlay::new(UPPER, clip, When::trigger(trigger))
-            .play(LayerPlay::once().upper_body().fade_in(0.1).fade_out(0.25))
-            .whole_body_below("speed", WHOLE_BODY_MPS)
-    };
-    let mut swings = vec![];
-    for (i, c) in attacks.iter().filter(|c| has(c)).enumerate() {
-        let s = format!("swing_{i}");
-        g = g.overlay(upper(c, &s));
-        swings.push(s);
-    }
-    if swings.is_empty() && has("sword attack") {
-        g = g.overlay(upper("sword attack", "swing_0"));
-        swings.push("swing_0".into());
-    }
-    let swing_hit_s = swings.first().and_then(|s| {
-        let clip = if s == "swing_0" && attacks.is_empty() {
-            "sword attack".to_string()
-        } else {
-            attacks[0].clone()
-        };
-        model
-            .find_clip(&clip)
-            .map(|c| (c.duration * 0.42).clamp(0.15, 0.6))
-    });
-    let mut abilities_t = BTreeMap::new();
-    for (id, c) in &ability_clips {
-        if has(c) {
-            let s = format!("ab_{id}");
-            g = g.overlay(upper(c, &s));
-            abilities_t.insert(id.clone(), s);
-        }
-    }
-    let mut flinches = vec![];
-    for (i, c) in flinch.iter().filter(|c| has(c)).enumerate() {
-        let s = format!("flinch_{i}");
-        g = g.overlay(
-            Overlay::new(FLINCH, c.clone(), When::trigger(s.clone()))
-                .play(LayerPlay::once().additive().weight(0.6).fade(0.1)),
-        );
-        flinches.push(s);
-    }
+/// What `death_states` hands on to the rest of the setup.
+struct DeathStates {
+    has_death: bool,
+    g: AnimGraph,
+}
+
+/// Death, and getting up again when the clip is there.
+fn death_states(death: &Vec<String>, mut g: AnimGraph, get_up: &Vec<String>, first: &dyn Fn(&[String]) -> Option<String>) -> EngineResult<DeathStates> {
     let death_clip = first(&death);
     let has_death = death_clip.is_some();
     if let Some(c) = death_clip {
@@ -382,6 +427,17 @@ pub fn player_rig_as(
             )
             .blend(0.3);
     }
+    Ok(DeathStates { has_death, g })
+}
+
+/// What `meditation_states` hands on to the rest of the setup.
+struct MeditationStates {
+    meditates: bool,
+    g: AnimGraph,
+}
+
+/// Meditation: down into the kneel while the flag is on, up again when it goes off (an error when the library lacks the clips).
+fn meditation_states(sit: &Vec<String>, sit_up: &Vec<String>, library: bool, mut g: AnimGraph, has: &dyn Fn(&str) -> bool, first: &dyn Fn(&[String]) -> Option<String>) -> EngineResult<MeditationStates> {
     // Meditation: from standing into the kneel while the flag is on; getting
     // up when it goes off (moving or casting ends it in the fight).
     let (hold, up) = (first(&sit), first(&sit_up));
@@ -416,6 +472,11 @@ pub fn player_rig_as(
             .transition("meditate", "stand_up", When::flag("meditate", false))
             .blend(0.3);
     }
+    Ok(MeditationStates { meditates, g })
+}
+
+/// Locomotion from every state but death, then swimming and climbing (each whole, or an error when the library lacks a clip).
+fn moving_states(meditates: bool, stand_fight: &Option<String>, locos: &Vec<Loco>, has_death: bool, get_up: &Vec<String>, mut g: AnimGraph, tread: &Vec<String>, swim_on: &Vec<String>, swim_under: &Vec<String>, library: bool, model: &AnimatedModel, mps: &dyn Fn(&str, f32) -> f32, climb_hang: &Vec<String>, climb_up: &Vec<String>, climb_down: &Vec<String>, climb_left: &Vec<String>, climb_right: &Vec<String>, climb_over: &Vec<String>, climb_onto: &Vec<String>, first: &dyn Fn(&[String]) -> Option<String>) -> EngineResult<AnimGraph> {
     // Locomotion from every state but death: standing, then the moving ones.
     let mut from: Vec<String> = vec!["idle".into()];
     if meditates {
@@ -429,9 +490,112 @@ pub fn player_rig_as(
     if has_death && first(&get_up).is_some() {
         from.push("get_up".into());
     }
-    for f in &from {
+    g = loco_transitions(g, &from, &locos, &stand_fight);
+    // Swimming: from any state but death into the water's own, and back to
+    // standing where the bottom comes up (the stand rules above take over).
+    let mut every = from.clone();
+    let swims = [
+        ("tread", first(&tread)),
+        ("swim", first(&swim_on)),
+        ("dive", first(&swim_under)),
+    ];
+    if swims.iter().any(|(_, c)| c.is_none()) && library {
+        return Err(EngineError::InvalidValue(format!(
+            "the clip library lacks a swim clip (swim.tread, swim.forward, swim.under in data/looks/clips.json): {:?}",
+            swims.iter().map(|(s, c)| (s, c.is_some())).collect::<Vec<_>>()
+        )));
+    }
+    g = swim_states(g, &swims, &from, &mut every, &model, &mps);
+    // Climbing: on a wall from any state but death (out of the water too);
+    // the pull-up from the wall over the top, or straight onto a box from
+    // the ground; standing again when Engine lets go.
+    let on_wall = [
+        ("hang", first(&climb_hang)),
+        ("climb_up", first(&climb_up)),
+        ("climb_down", first(&climb_down)),
+        ("climb_left", first(&climb_left)),
+        ("climb_right", first(&climb_right)),
+    ];
+    let pulls = [
+        ("climb_over", first(&climb_over)),
+        ("climb_onto", first(&climb_onto)),
+    ];
+    let missing = on_wall.iter().chain(&pulls).any(|(_, c)| c.is_none());
+    if missing && library {
+        return Err(EngineError::InvalidValue(format!(
+            "the clip library lacks a climb clip (climb.* in data/looks/clips.json): {:?}",
+            on_wall
+                .iter()
+                .chain(&pulls)
+                .map(|(s, c)| (s, c.is_some()))
+                .collect::<Vec<_>>()
+        )));
+    }
+    g = climb_states(g, missing, &on_wall, &pulls, &every, &model);
+    Ok(g)
+}
+
+/// What `rig_overlays` hands on to the rest of the setup.
+struct RigOverlays {
+    swings: Vec<String>,
+    abilities_t: BTreeMap<String, String>,
+    flinches: Vec<String>,
+    swing_hit_s: Option<f32>,
+    g: AnimGraph,
+}
+
+/// One-shots on layers over the stance: swings and abilities on the upper body, flinches added on top.
+fn rig_overlays(attacks: &Vec<String>, mut g: AnimGraph, has: &dyn Fn(&str) -> bool, model: &AnimatedModel, ability_clips: &BTreeMap<String, String>, flinch: &Vec<String>) -> EngineResult<RigOverlays> {
+    let upper = |clip: &str, trigger: &str| {
+        Overlay::new(UPPER, clip, When::trigger(trigger))
+            .play(LayerPlay::once().upper_body().fade_in(0.1).fade_out(0.25))
+            .whole_body_below("speed", WHOLE_BODY_MPS)
+    };
+    let mut swings = vec![];
+    for (i, c) in attacks.iter().filter(|c| has(c)).enumerate() {
+        let s = format!("swing_{i}");
+        g = g.overlay(upper(c, &s));
+        swings.push(s);
+    }
+    if swings.is_empty() && has("sword attack") {
+        g = g.overlay(upper("sword attack", "swing_0"));
+        swings.push("swing_0".into());
+    }
+    let swing_hit_s = swings.first().and_then(|s| {
+        let clip = if s == "swing_0" && attacks.is_empty() {
+            "sword attack".to_string()
+        } else {
+            attacks[0].clone()
+        };
+        model
+            .find_clip(&clip)
+            .map(|c| (c.duration * 0.42).clamp(0.15, 0.6))
+    });
+    let mut abilities_t = BTreeMap::new();
+    for (id, c) in ability_clips {
+        if has(c) {
+            let s = format!("ab_{id}");
+            g = g.overlay(upper(c, &s));
+            abilities_t.insert(id.clone(), s);
+        }
+    }
+    let mut flinches = vec![];
+    for (i, c) in flinch.iter().filter(|c| has(c)).enumerate() {
+        let s = format!("flinch_{i}");
+        g = g.overlay(
+            Overlay::new(FLINCH, c.clone(), When::trigger(s.clone()))
+                .play(LayerPlay::once().additive().weight(0.6).fade(0.1)),
+        );
+        flinches.push(s);
+    }
+    Ok(RigOverlays { swings, abilities_t, flinches, swing_hit_s, g })
+}
+
+/// Locomotion: from every state but death into each moving state, and back to standing.
+fn loco_transitions(mut g: AnimGraph, from: &[String], locos: &[Loco], stand_fight: &Option<String>) -> AnimGraph {
+    for f in from {
         let is_once = matches!(f.as_str(), "get_up" | "sit_down" | "meditate" | "stand_up");
-        for l in &locos {
+        for l in locos {
             if l.state == f.as_str() {
                 continue;
             }
@@ -500,22 +664,13 @@ pub fn player_rig_as(
             }
         }
     }
-    // Swimming: from any state but death into the water's own, and back to
-    // standing where the bottom comes up (the stand rules above take over).
-    let mut every = from.clone();
-    let swims = [
-        ("tread", first(&tread)),
-        ("swim", first(&swim_on)),
-        ("dive", first(&swim_under)),
-    ];
-    if swims.iter().any(|(_, c)| c.is_none()) && library {
-        return Err(EngineError::InvalidValue(format!(
-            "the clip library lacks a swim clip (swim.tread, swim.forward, swim.under in data/looks/clips.json): {:?}",
-            swims.iter().map(|(s, c)| (s, c.is_some())).collect::<Vec<_>>()
-        )));
-    }
+    g
+}
+
+/// Swimming: the water's states, the ways between them and out, and the stroke sounds, when every clip is there.
+fn swim_states(mut g: AnimGraph, swims: &[(&'static str, Option<String>)], from: &[String], every: &mut Vec<String>, model: &AnimatedModel, mps: &dyn Fn(&str, f32) -> f32) -> AnimGraph {
     if swims.iter().all(|(_, c)| c.is_some()) {
-        for (state, clip) in &swims {
+        for (state, clip) in swims {
             let clip = clip.clone().expect("checked");
             let m = mps(&clip, 0.6);
             g = g.state(if *state == "tread" {
@@ -542,17 +697,17 @@ pub fn player_rig_as(
                 ]),
             }
         };
-        let mut all = from.clone();
+        let mut all = from.to_vec();
         all.extend(swims.iter().map(|(s, _)| s.to_string()));
-        every = all.clone();
+        *every = all.clone();
         for f in &all {
-            for (to, _) in &swims {
+            for (to, _) in swims {
                 if f != to {
                     g = g.transition(f.clone(), *to, into(to)).blend(0.35);
                 }
             }
         }
-        for (s, _) in &swims {
+        for (s, _) in swims {
             g = g
                 .transition(*s, "idle", When::flag("swim", false))
                 .blend(0.35);
@@ -567,36 +722,16 @@ pub fn player_rig_as(
                 .event(clip, half + 0.1, "stroke");
         }
     }
-    // Climbing: on a wall from any state but death (out of the water too);
-    // the pull-up from the wall over the top, or straight onto a box from
-    // the ground; standing again when Engine lets go.
-    let on_wall = [
-        ("hang", first(&climb_hang)),
-        ("climb_up", first(&climb_up)),
-        ("climb_down", first(&climb_down)),
-        ("climb_left", first(&climb_left)),
-        ("climb_right", first(&climb_right)),
-    ];
-    let pulls = [
-        ("climb_over", first(&climb_over)),
-        ("climb_onto", first(&climb_onto)),
-    ];
-    let missing = on_wall.iter().chain(&pulls).any(|(_, c)| c.is_none());
-    if missing && library {
-        return Err(EngineError::InvalidValue(format!(
-            "the clip library lacks a climb clip (climb.* in data/looks/clips.json): {:?}",
-            on_wall
-                .iter()
-                .chain(&pulls)
-                .map(|(s, c)| (s, c.is_some()))
-                .collect::<Vec<_>>()
-        )));
-    }
+    g
+}
+
+/// Climbing: the wall's states, the pull-ups and the ways on and off, when every clip is there.
+fn climb_states(mut g: AnimGraph, missing: bool, on_wall: &[(&'static str, Option<String>)], pulls: &[(&'static str, Option<String>)], every: &[String], model: &AnimatedModel) -> AnimGraph {
     if !missing {
-        for (state, clip) in &on_wall {
+        for (state, clip) in on_wall {
             g = g.state(AnimState::looped(*state, clip.clone().expect("checked")));
         }
-        for (state, clip) in &pulls {
+        for (state, clip) in pulls {
             let clip = clip.clone().expect("checked");
             let len = model.find_clip(&clip).map_or(MANTLE_S, |c| c.duration);
             g = g.state(AnimState::once(*state, clip).speed(len / MANTLE_S));
@@ -626,10 +761,10 @@ pub fn player_rig_as(
             }
         };
         let walls: Vec<String> = on_wall.iter().map(|(s, _)| s.to_string()).collect();
-        let mut sources = every.clone();
+        let mut sources = every.to_vec();
         sources.extend(walls.iter().cloned());
         for f in &sources {
-            for (to, _) in &on_wall {
+            for (to, _) in on_wall {
                 if f != to {
                     g = g.transition(f.clone(), *to, into(to)).blend(0.25);
                 }
@@ -640,7 +775,7 @@ pub fn player_rig_as(
                 .transition(f.clone(), "climb_over", When::flag("mantle", true))
                 .blend(0.2);
         }
-        for f in &every {
+        for f in every {
             g = g
                 .transition(f.clone(), "climb_onto", When::flag("mantle", true))
                 .blend(0.2);
@@ -655,40 +790,7 @@ pub fn player_rig_as(
                 .blend(0.3);
         }
     }
-    // Footsteps where each foot really plants (Engine measures it from the
-    // clip: mocap often starts mid-stride, so fixed points of the loop
-    // sounded off the feet).
-    let mut footfalls = Vec::new();
-    for l in &locos {
-        let at = model.footfalls(&l.clip);
-        if at.is_empty() {
-            return Err(EngineError::InvalidValue(format!(
-                "player body {file}: no footfalls found in the `{}` clip ({})",
-                l.clip, l.state
-            )));
-        }
-        for t in &at {
-            g = g.event(l.clip.clone(), *t, "footstep");
-        }
-        footfalls.push((l.clip.clone(), at));
-    }
-    g.validate(&model)?;
-    Ok(PlayerRig {
-        fit,
-        model: Arc::new(model),
-        kind,
-        graph: g,
-        swings,
-        abilities: abilities_t,
-        flinches,
-        has_death,
-        swing_hit_s: swing_hit_s.unwrap_or(0.35),
-        baked,
-        bake_s: started.elapsed().as_secs_f32(),
-        garments: Some(dir.join("garments")),
-        footfalls,
-        file,
-    })
+    g
 }
 
 /// A body in deep water, for its clips: afloat, and the head under.
