@@ -304,7 +304,7 @@
   "rank_names": {
     "minion":    { "word": "Minion",    "scale": 0.85, "bold": false, "italic": true,  "edge": null,      "edge_width": 0.0, "glow": 0.0 },
     "standard":  { "word": "",          "scale": 1.0,  "bold": false, "italic": false, "edge": null,      "edge_width": 0.0, "glow": 0.0 },
-    "veteran":   { "word": "Veteran",   "scale": 1.1,  "bold": true,  "italic": false, "edge": "#c9d2dc", "edge_width": 1.4, "glow": 0.0 },
+    "veteran":   { "word": "Veteran",   "scale": 1.1,  "bold": true,  "italic": false, "edge": "#dfe6ee", "edge_width": 1.8, "glow": 0.0 },
     "boss":      { "word": "Boss",      "scale": 1.2,  "bold": true,  "italic": false, "edge": "#e2b545", "edge_width": 2.0, "glow": 0.0 },
     "sovereign": { "word": "Sovereign", "scale": 1.3,  "bold": true,  "italic": false, "edge": "#f0c75a", "edge_width": 2.2, "glow": 2.5 },
     "note": "A mob's rank on its name (Arnd, 2026-12-16): the name's colour stays its level (con), the rank is the look of the letters. Minions slanted and smaller, Veterans and up bold and bigger with an edge outside a thin dark line (silver, gold, gold with a glow). Same look on the nameplate and the target frame; the target's subtitle says the word (empty: nothing). scale is times the name size; edge is #rrggbb or null; edge_width and glow are points at a 14 point name (Engine NameLook)."
