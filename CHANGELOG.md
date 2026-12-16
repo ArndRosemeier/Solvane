@@ -2,9 +2,25 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.511 (2026-12-16)
+## 0.515 (2026-12-16)
 
 - A slip from a wall is a real fall now (Arnd: "I just fall a bit lower and automatically cling to the wall again"). Once you lose your grip, or jump off a wall, your hands take no new hold on the way down, even with forward still held, until you stand on ground you could walk on or float in water. Then you can climb again. The slip also no longer ends early at the steep foot of the face you slid down. Engine 0.359 (`CharacterState::off_wall`).
+
+## 0.514 (2026-12-16)
+
+- Nothing changes in play. The player's animation graph (`player_rig_as`, 576 lines) is built in named parts, in the old order: `load_player_model`, `bake_library_clips`, `rig_locos`, `rig_overlays`, `death_states`, `meditation_states` and `moving_states` (with `loco_transitions`, `swim_states` and `climb_states`).
+
+## 0.513 (2026-12-16)
+
+- Nothing changes in play. The combat HUD's `CombatHud::draw` (715 lines) now draws each part of the HUD in its own function, in the old order: notices, breath and XP, the hotbar's ends, buffs, compass, recovery, meditation, the combat log, the target frame and the party frames. `draw` is 147 lines.
+
+## 0.512 (2026-12-16)
+
+- Hollows and delves no longer read as a grid. Hollow rooms come in five kinds (nooks, chambers, long halls, great caverns with pillars, low pillared halls) placed freely on the same room graph, with floors that step up and down. Their passages are squeezes, tunnels with a bay, wide galleries or tall rifts that curve and change width and height along the way. Delves keep every door, grate, lever, stair, drop and sump where it was. Their free rooms grow side lobes and bays, and their plain passages curve and change kind. Dressing groups follow a lobe to its far wall.
+
+## 0.511 (2026-12-16)
+
+- Nothing changes in play. The wonders' `prepare_with_props` (760 lines) now hands each kind of part to its own function (`root_vault`, `wall_props`, `daylight_shaft`, `wall_murals`, `glow_worms`, `veins`, `motes`, `geodes`, `wisps`, `crystals`, `shallow_pool`, `mist`, `thermal_vent`), in the same order and from the same random numbers. It is 146 lines now. 133 functions over 150 lines are left.
 
 ## 0.510 (2026-12-16)
 
