@@ -914,6 +914,14 @@ pub(crate) fn rope_bridge_parts(
 /// the drawn shore, which wanders round the carved one by up to a voxel,
 /// still cuts it.
 fn pool_water(warren: &Warren, pool: &Pool) -> EngineResult<StillWater> {
+    pool_water_over(pool, |p, max| warren.floor_below(p, max))
+}
+
+/// [`pool_water`] over any carved floor: `floor_below(point, max_drop)`.
+fn pool_water_over(
+    pool: &Pool,
+    floor_below: impl Fn([f32; 3], f32) -> Option<f32>,
+) -> EngineResult<StillWater> {
     const CELL: f32 = 0.5;
     const BANK: u32 = 3;
     let centre = Vec2::new(pool.at[0], pool.at[1]);
@@ -923,11 +931,7 @@ fn pool_water(warren: &Warren, pool: &Pool) -> EngineResult<StillWater> {
         if Vec2::new(x, z).distance(centre) > pool.radius_m + CELL {
             return Some(dry);
         }
-        Some(
-            warren
-                .floor_below([x, pool.level - 0.05, z], 40.0)
-                .unwrap_or(dry),
-        )
+        Some(floor_below([x, pool.level - 0.05, z], 40.0).unwrap_or(dry))
     };
     let water = StillWater::fill(
         pool.level,
@@ -956,37 +960,37 @@ mod tests {
     use std::path::PathBuf;
     use std::sync::Arc;
 
-    /// A delve's flooded sump is Engine's still water at the pool's level,
-    /// kept inside the pool's reach (never a coloured sheet).
+    /// A flooded sump is Engine's still water at the pool's level, joined to
+    /// its middle and kept inside its reach: a carved bowl beside a second
+    /// hollow under the level but behind dry rock (Gnollcrag's grotto beside
+    /// the cistern) floods only the bowl. Never a coloured sheet.
     #[test]
     fn dungeon_pools_are_engine_still_water() {
-        let path =
-            PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data/world/veridia/delves.json");
-        let delves = Warren::delves_flat(&path, 55.0).unwrap();
-        let mut pools = 0;
-        for w in &delves {
-            for pool in &w.file().pools {
-                let water = pool_water(w, pool).unwrap();
-                assert_eq!(water.level(), pool.level);
-                let far = pool.radius_m + 2.5;
-                for k in 0..8 {
-                    let a = k as f32 * std::f32::consts::FRAC_PI_4;
-                    let (x, z) = (pool.at[0] + a.cos() * far, pool.at[1] + a.sin() * far);
-                    assert_eq!(
-                        water.surface_at(x, z),
-                        None,
-                        "{} spills past its reach",
-                        pool.id
-                    );
-                }
-                pools += 1;
-            }
+        let pool = Pool {
+            id: "sump".into(),
+            at: [10.0, -4.0],
+            radius_m: 4.0,
+            level: 2.0,
+        };
+        // The bowl: 1.5 m deep at the middle, rising to the level 3 m out;
+        // the grotto: a pit 4.2 m east of the middle, behind a dry ridge.
+        let floor = |p: [f32; 3], _max: f32| {
+            let (x, z) = (p[0] - 10.0, p[2] + 4.0);
+            let bowl = 0.5 + (x.hypot(z) / 3.0).powi(2) * 1.5;
+            let grotto = 1.0 + ((x - 4.2).hypot(z) / 0.6).powi(2);
+            Some(bowl.min(grotto).min(3.0))
+        };
+        let water = pool_water_over(&pool, floor).unwrap();
+        assert_eq!(water.level(), pool.level);
+        assert_eq!(water.surface_at(10.0, -4.0), Some(2.0));
+        assert_eq!(water.surface_at(14.2, -4.0), None, "the grotto floods");
+        let far = pool.radius_m + 2.5;
+        for k in 0..8 {
+            let a = k as f32 * std::f32::consts::FRAC_PI_4;
+            let (x, z) = (10.0 + a.cos() * far, -4.0 + a.sin() * far);
+            assert_eq!(water.surface_at(x, z), None, "spills past its reach");
         }
-        assert!(pools > 0, "no delve has a pool to check");
-        let code = include_str!("dungeon.rs")
-            .split("mod tests {")
-            .next()
-            .unwrap();
+        let code = include_str!("dungeon.rs").split("mod tests {").next().unwrap();
         assert!(
             !code.contains("fn pool_sheet("),
             "pools are Engine water, not a sheet"

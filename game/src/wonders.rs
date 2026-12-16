@@ -164,7 +164,7 @@ fn default_pool_radius_frac() -> f32 {
     0.64
 }
 fn default_pool_depth() -> f32 {
-    0.18
+    0.4
 }
 fn default_mist_spread() -> f32 {
     0.85
@@ -1128,7 +1128,7 @@ pub fn prepare_with_props(
                         depth_m: *depth_m,
                         phantom_stars: *phantom_stars,
                     };
-                    shallow_pool(&mut out, w, &room, &pool, seed).map_err(err)?;
+                    shallow_pool(&mut out, w, &room, &pool, seed, props_dir.is_some()).map_err(err)?;
                 }
                 Part::Mist {
                     color,
@@ -1589,6 +1589,7 @@ fn shallow_pool(
     room: &Room,
     pool: &PoolPart,
     seed: u64,
+    textured: bool,
 ) -> EngineResult<()> {
     let c = room.map(pool.bay_offset);
     let level = room.floor(w, c) + pool.depth_m;
@@ -1598,10 +1599,15 @@ fn shallow_pool(
     let rim = if pool.phantom_stars {
         rgb(46, 42, 50)
     } else {
-        rgb(208, 202, 186)
+        rgb(232, 226, 214)
     };
+    let mut lip = basin.rim(&floor, rim)?;
+    if textured {
+        // Rimstone is travertine: its pits, bands and crust, not a smooth band.
+        travertine()?.apply_scaled(&mut lip, 1.2)?;
+    }
     out.meshes.push((
-        basin.rim(&floor, rim)?,
+        lip,
         vec![Place::new(c.x, 0.0, c.z)],
         MeshLook::Plain,
     ));
@@ -1621,6 +1627,18 @@ fn shallow_pool(
     Ok(())
 }
 
+/// The travertine texture set for rimstone lips, loaded once.
+fn travertine() -> EngineResult<&'static TextureLayer> {
+    static LAYER: std::sync::OnceLock<Result<TextureLayer, String>> = std::sync::OnceLock::new();
+    LAYER
+        .get_or_init(|| {
+            crate::material_assets::layer(crate::land::textures_dir().join("travertine"), 2.0)
+                .map_err(|e| e.to_string())
+        })
+        .as_ref()
+        .map_err(|e| EngineError::InvalidValue(format!("rimstone texture: {e}")))
+}
+
 /// A shallow pool on a chamber floor: the floor of a cave chamber is flat,
 /// so a lip of crust (rimstone) holds the water, as it does in real caves.
 /// Its shore wanders round the middle, and the water reaches just under the
@@ -1634,7 +1652,7 @@ struct Basin {
 
 impl Basin {
     /// Segments round the lip.
-    const AROUND: usize = 96;
+    const AROUND: usize = 160;
     /// Cell of the water's floor samples.
     const CELL: f32 = 0.2;
 
@@ -1688,33 +1706,46 @@ impl Basin {
     }
 
     /// Across the lip: out from the crest (m), height over the water (m),
-    /// or None to sit on the floor (sunk a little into it).
-    const PROFILE: [(f32, Option<f32>); 6] = [
-        (-0.42, None),
-        (-0.16, Some(0.02)),
-        (-0.05, Some(0.085)),
-        (0.12, Some(0.07)),
-        (0.42, Some(-0.04)),
-        (0.8, None),
+    /// or None to sit on the floor (sunk a little into it). A wall that
+    /// rises out of the water, a rounded crest, a long slope outside.
+    const PROFILE: [(f32, Option<f32>); 8] = [
+        (-0.45, None),
+        (-0.2, Some(-0.07)),
+        (-0.11, Some(0.035)),
+        (-0.03, Some(0.095)),
+        (0.07, Some(0.1)),
+        (0.22, Some(0.06)),
+        (0.47, Some(-0.06)),
+        (0.9, None),
     ];
     /// Which point of the profile is the crest.
-    const CREST: usize = 2;
+    const CREST: usize = 3;
 
     /// The lip's points round the pool (rows across it), relative to the
-    /// pool's middle at y 0, crusted and uneven all round.
-    fn lip(&self, floor: &dyn Fn(f32, f32) -> f32) -> Vec<[Vec3; 6]> {
+    /// pool's middle at y 0: lobed, lumpy and uneven all round, the way
+    /// rimstone grows, never a smooth band.
+    fn lip(&self, floor: &dyn Fn(f32, f32) -> f32) -> Vec<[Vec3; 8]> {
         let mut r = rng(self.wobble[0].to_bits() as u64);
+        let [a, b, c, d] = self.wobble;
+        let lump = |t: f32| {
+            0.025 * (11.0 * t + a).sin() + 0.015 * (23.0 * t + b).sin() + 0.01 * (41.0 * t + c).sin()
+        };
         (0..Self::AROUND)
             .map(|k| {
                 let angle = k as f32 / Self::AROUND as f32 * std::f32::consts::TAU;
                 let dir = Vec2::new(angle.cos(), angle.sin());
                 let crest = self.shore(angle);
+                let spread = 1.0 + 0.25 * (5.0 * angle + d).sin();
+                let bump = lump(angle);
                 Self::PROFILE.map(|(out, over)| {
-                    let d = crest + out + (r() - 0.5) * 0.05;
-                    let (x, z) = (dir.x * d, dir.y * d);
+                    let dist = crest + out * spread + (r() - 0.5) * 0.03;
+                    let (x, z) = (dir.x * dist, dir.y * dist);
                     let ground = floor(self.centre.x + x, self.centre.z + z);
                     let y = match over {
-                        Some(h) => (self.level + h + (r() - 0.5) * 0.03).max(ground + 0.03),
+                        Some(h) => {
+                            let rise = if h > 0.0 { bump } else { bump * 0.5 };
+                            (self.level + h + rise + (r() - 0.5) * 0.012).max(ground + 0.03)
+                        }
                         None => ground - 0.04,
                     };
                     Vec3::new(x, y, z)
@@ -2676,7 +2707,17 @@ mod tests {
         let level = room.floor(w, c) + default_pool_depth();
         let radius = (room.half.x.min(room.half.z) * 0.64).max(2.0);
         let basin = Basin::new(c, radius, level, 7);
-        let floor = |x: f32, z: f32| room.floor(w, Vec3::new(x, c.y, z));
+        // The chamber floor is flat under the pool (a few carved samples
+        // say so); the basin is then built over that floor, which keeps the
+        // test fast at opt-level 0 (thousands of carved-floor probes are not).
+        let ground = level - default_pool_depth();
+        for k in 0..8 {
+            let a = k as f32 / 8.0 * TAU;
+            let p = c + Vec3::new(a.cos(), 0.0, a.sin()) * radius * 0.8;
+            let y = room.floor(w, p);
+            assert!((y - ground).abs() < 0.25, "room_2 is not flat at {a}: {y} vs {ground}");
+        }
+        let floor = |_: f32, _: f32| ground;
         let water = basin.water(&floor).unwrap();
         assert_eq!(water.surface_at(c.x, c.z), Some(level));
         for k in 0..16 {
