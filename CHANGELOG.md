@@ -2,6 +2,12 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.494 (2026-12-16)
+
+- Cinderwick’s caldera now breaks into dark basalt ribs, weathered ash gullies and uneven summits. The Ashen Marches share one granite scale across outcrops and cliffs to keep the terrain palette at 64 layers.
+- Penny Springs has animated mineral water. Engine 0.353 bends ripples and carries foam down steep spills. Three falls feed the two lower basins, with spray at the rock lips and landings. The springs stay separate from the open-world flood simulation.
+- Slag-wings at Slag Tooth now have their own winged adult body, bite, gait and colours. The canyon hatchling keeps its original form. The bestiary also has a young lava drake, a frost drake and a crystal wyrm look.
+
 ## 0.493 (2026-12-16)
 
 - Wizards learn Harvest of the Ley at level 4 instead of 24 (Arnd: a wizard can only kill with mana, and running low is punishing). It still turns three Ley Charges into 56 mana.

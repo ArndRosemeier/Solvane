@@ -52,6 +52,13 @@ for creatures) for the painted style.
   given their own. If no painting exists the frame shows a gold target reticle
   (`icons/abilities/ranger/hunters_mark.webp`). Add a painting under the model ID to replace it.
 
+## Cinderwick drakes · 2026-12-16
+
+The original Slag-wing concept in AssetGenerator #284 provided the anatomy for a
+two-by-two OpenAI portrait sheet. From the upper left in reading order, the four
+coats are copper and charcoal, frost, juvenile lava and amethyst. Pack the tiles
+as 256 px WebP with a three-pixel inset. Oxblood uses the adult Slag-wing portrait.
+
 ## Creature portraits · 2026-12-13
 
 The 73 additional paintings in `img/portraits/creatures` use the built-in OpenAI image generator.

@@ -630,6 +630,50 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "slow: reading both full adult dragon skeletons and clips reached 121 ms in CI"]
+    fn adult_drakes_keep_their_wings_and_timed_bite() {
+        let looks = CreatureLooks::load(&data().join("looks/creatures.json")).unwrap();
+        let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("assets/creatures");
+        let mut checked = std::collections::BTreeSet::new();
+        for kind in [
+            "slag_wing",
+            "young_lava_drake",
+            "frost_drake",
+            "crystal_wyrm",
+        ] {
+            for id in looks.models_of(kind).unwrap() {
+                let look = &looks.models[id];
+                assert_eq!(look.hit_at, Some(0.5));
+                let path = look.path(id, &dir, &dir);
+                if checked.insert(path.clone()) {
+                    let doc = glb_metadata(&path).unwrap();
+                    for joint in ["wing.L", "wing.R", "tail5"] {
+                        assert!(
+                            doc["nodes"]
+                                .as_array()
+                                .unwrap()
+                                .iter()
+                                .any(|n| n["name"] == joint),
+                            "{kind} {joint}"
+                        );
+                    }
+                    for clip in ["Idle", "Walk", "Run", "Attack", "Death"] {
+                        assert!(
+                            doc["animations"]
+                                .as_array()
+                                .unwrap()
+                                .iter()
+                                .any(|a| a["name"] == clip),
+                            "{kind} {clip}"
+                        );
+                    }
+                }
+            }
+        }
+        assert!(checked.len() >= 2);
+    }
+
+    #[test]
     fn mirror_thrall_ships_glass_and_all_pet_motions() {
         let looks = CreatureLooks::load(&data().join("looks/creatures.json")).unwrap();
         let id = "creature_mirror_thrall";
