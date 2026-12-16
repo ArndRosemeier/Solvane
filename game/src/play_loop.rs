@@ -2352,6 +2352,7 @@ impl PlayLoop {
                     Label::new(m.name.clone())
                         .size(14.0)
                         .color(con.color())
+                        .look(crate::bodies::rank_look(rules, m.rank))
                         .above(cm.height_m + 0.35)
                         .max_distance(45.0),
                 )?;

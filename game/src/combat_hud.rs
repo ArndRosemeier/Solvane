@@ -799,7 +799,10 @@ impl CombatHud {
             let sub = if t.dead {
                 "Slain".to_string()
             } else {
-                format!("level {} · {}", t.level, t.kind)
+                match t.rank_word.as_str() {
+                    "" => format!("level {} · {}", t.level, t.kind),
+                    rank => format!("level {} · {rank} {}", t.level, t.kind),
+                }
             };
             let [r, g, b] = t.con.srgb();
             ui.target(
@@ -808,6 +811,7 @@ impl CombatHud {
                 &Target {
                     name: &t.name,
                     name_color: Some(Color32::from_rgb(r, g, b)),
+                    name_look: t.look,
                     subtitle: &sub,
                     image: target_image,
                     health: t.health,

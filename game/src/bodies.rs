@@ -1056,6 +1056,17 @@ pub fn model_extent(model: &AnimatedModel) -> (f32, f32) {
     (d.y.max(0.5), (d.x.max(d.z) * 0.5).max(0.1))
 }
 
+/// How a mob's rank shows on its name (`ui.json` `rank_names`): the colour
+/// stays its level ([`Con`]), the letters carry the rank.
+pub fn rank_look(rules: &solvane_rules::Rules, rank: solvane_rules::data::Rank) -> NameLook {
+    let r = rules.ui.rank_names.of(rank);
+    let look = NameLook::PLAIN.scale(r.scale).bold(r.bold).italic(r.italic);
+    match r.edge.as_deref().and_then(solvane_rules::endgame::hex_rgb) {
+        Some([cr, cg, cb]) => look.edge(rgb(cr, cg, cb), r.edge_width).glow(r.glow),
+        None => look,
+    }
+}
+
 /// The same combat comparison drives world labels, target HUD and map peril.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Con {

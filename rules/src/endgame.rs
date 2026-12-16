@@ -295,6 +295,58 @@ impl TargetDebuffs {
     }
 }
 
+/// How one mob rank looks on its name (`ui.json` `rank_names`): the
+/// name's colour is its level, the letters' look its rank.
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct RankName {
+    /// Said in the target's subtitle ("" for none).
+    pub word: String,
+    /// Times the name size.
+    pub scale: f32,
+    pub bold: bool,
+    pub italic: bool,
+    /// The edge round the letters, `#rrggbb`, or none.
+    pub edge: Option<String>,
+    /// Edge and glow width in points at a 14 point name.
+    pub edge_width: f32,
+    pub glow: f32,
+}
+
+/// A mob's rank on its name (Arnd, 2026-12-16).
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct RankNames {
+    pub minion: RankName,
+    pub standard: RankName,
+    pub veteran: RankName,
+    pub boss: RankName,
+    pub sovereign: RankName,
+    pub note: String,
+}
+
+impl RankNames {
+    pub fn of(&self, rank: Rank) -> &RankName {
+        match rank {
+            Rank::Minion => &self.minion,
+            Rank::Standard => &self.standard,
+            Rank::Veteran => &self.veteran,
+            Rank::Boss => &self.boss,
+            Rank::Sovereign => &self.sovereign,
+        }
+    }
+
+    fn all(&self) -> [(&'static str, &RankName); 5] {
+        [
+            ("minion", &self.minion),
+            ("standard", &self.standard),
+            ("veteran", &self.veteran),
+            ("boss", &self.boss),
+            ("sovereign", &self.sovereign),
+        ]
+    }
+}
+
 /// `#rrggbb` to its three bytes.
 pub fn hex_rgb(s: &str) -> Option<[u8; 3]> {
     let h = s.strip_prefix('#')?;
@@ -316,6 +368,7 @@ pub struct UiFile {
     pub threat: ThreatTell,
     pub target_marker: TargetMarker,
     pub target_debuffs: TargetDebuffs,
+    pub rank_names: RankNames,
 }
 
 impl Rules {
@@ -423,6 +476,22 @@ impl Rules {
         let td = &u.target_debuffs;
         if td.max == 0 || td.spacing <= 0.0 || td.below <= 0.0 || td.fallback.is_empty() {
             return e("ui.json: target_debuffs has a bad max, spacing, below or fallback".into());
+        }
+        for (name, r) in u.rank_names.all() {
+            let edge_ok = r.edge.as_deref().is_none_or(|h| hex_rgb(h).is_some());
+            if !(edge_ok
+                && r.scale > 0.0
+                && r.scale.is_finite()
+                && r.edge_width >= 0.0
+                && r.glow >= 0.0
+                && r.edge_width.is_finite()
+                && r.glow.is_finite())
+            {
+                return e(format!(
+                    "ui.json: rank_names.{name} needs scale > 0, edge #rrggbb or null, \
+                     edge_width and glow >= 0"
+                ));
+            }
         }
         // These dimensions also define the serialized character save layout.
         // Incompatible data must never silently change the meaning of a save.
