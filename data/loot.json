@@ -1,5 +1,5 @@
 {
-  "note": "Drops, affixes, aspects, regional bias and seeded items (GAPS LOT-01, LOT-05..07, LOT-12..13). The roller is rules/src/loot.rs. Data wins over the bible. Magic items (Uncommon and better) are rare from ordinary mobs so they feel special (Arnd, 2026-12-12): about 1 in 6 item drops of a Standard, 1 in 14 of a minion; bosses keep theirs. Very low level drops are plain: items.json mundane.",
+  "note": "Drops, affixes, aspects, regional bias and seeded items (GAPS LOT-01, LOT-05..07, LOT-12..13). The roller is rules/src/loot.rs. Data wins over the bible. Magic items (Uncommon and better) are rare from ordinary mobs so they feel special (Arnd, 2026-12-12): about 1 in 6 item drops of a Standard, 1 in 14 of a minion; bosses keep theirs. Very low level drops are plain: items.json mundane. Gear carriers use rank odds and can carry bags. A keepsake is one lost ring or trinket, independent of rank and level. Game animals carry neither. Authored treasure and guaranteed dungeon caches are separate.",
   "ranks": {
     "minion": {
       "item_chance": 0.06,
@@ -95,205 +95,229 @@
     "upgrade_chance": 0.1,
     "note": "Inside a dungeon each item has this chance to move up one rarity step (never past Exquisite from a non-Sovereign)."
   },
+  "keepsake_chance": 0.01,
   "mob_families": {
     "humanoid": {
       "trophy": "Scrap of Kit",
       "coin": true,
-      "trophy_chance": 0.0
+      "trophy_chance": 0.0,
+      "carry": "gear"
     },
     "humanoid_caster": {
       "trophy": "Torn Scroll",
       "coin": true,
-      "trophy_chance": 0.0
+      "trophy_chance": 0.0,
+      "carry": "gear"
     },
     "humanoid_archer": {
       "trophy": "Fletched Arrow",
       "coin": true,
-      "trophy_chance": 0.0
+      "trophy_chance": 0.0,
+      "carry": "gear"
     },
     "humanoid_healer": {
       "trophy": "Bundle of Herbs",
       "coin": true,
-      "trophy_chance": 0.0
+      "trophy_chance": 0.0,
+      "carry": "gear"
     },
     "beast": {
       "trophy": "Pelt",
       "coin": false,
       "trophy_chance": 0.9,
-      "item_mult": 0.5
+      "carry": "keepsake"
     },
     "skeleton": {
       "trophy": "Bone Shard",
       "coin": true,
-      "trophy_chance": 0.3
+      "trophy_chance": 0.3,
+      "carry": "gear"
     },
     "spectral": {
       "trophy": "Ectoplasm",
       "coin": true,
-      "trophy_chance": 0.4
+      "trophy_chance": 0.4,
+      "carry": "gear"
     },
     "construct": {
       "trophy": "Gear-Scrap",
       "coin": false,
-      "trophy_chance": 0.9
+      "trophy_chance": 0.9,
+      "carry": "keepsake"
     },
     "dragonkin": {
       "trophy": "Drake Scale",
       "coin": true,
-      "trophy_chance": 0.5
+      "trophy_chance": 0.5,
+      "carry": "keepsake"
     },
     "giant": {
       "trophy": "Giant's Knucklebone",
       "coin": true,
-      "trophy_chance": 0.4
+      "trophy_chance": 0.4,
+      "carry": "gear"
     },
     "gnoll": {
       "trophy": "Gnoll Fang",
       "coin": true,
-      "trophy_chance": 0.3
+      "trophy_chance": 0.3,
+      "carry": "gear"
     },
     "ursine": {
       "trophy": "Bear Pelt",
       "coin": false,
       "trophy_chance": 0.9,
-      "item_mult": 0.5
+      "carry": "keepsake"
     },
     "feline": {
       "trophy": "Cat Pelt",
       "coin": false,
       "trophy_chance": 0.9,
-      "item_mult": 0.5
+      "carry": "keepsake"
     },
     "reptile": {
       "trophy": "Scaled Hide",
       "coin": false,
       "trophy_chance": 0.9,
-      "item_mult": 0.5
+      "carry": "keepsake"
     },
     "basilisk": {
       "trophy": "Basilisk Scale",
       "coin": false,
       "trophy_chance": 0.9,
-      "item_mult": 0.5
+      "carry": "keepsake"
     },
     "boar": {
       "trophy": "Boar Tusk",
       "coin": false,
       "trophy_chance": 0.9,
-      "item_mult": 0.5
+      "carry": "keepsake"
     },
     "scorpion": {
       "trophy": "Scorpion Stinger",
       "coin": false,
       "trophy_chance": 0.9,
-      "item_mult": 0.5
+      "carry": "keepsake"
     },
     "crawler": {
       "trophy": "Chitin Shard",
       "coin": false,
       "trophy_chance": 0.9,
-      "item_mult": 0.5
+      "carry": "keepsake"
     },
     "spider": {
       "trophy": "Spider Silk",
       "coin": false,
       "trophy_chance": 0.9,
-      "item_mult": 0.5
+      "carry": "keepsake"
     },
     "fungal": {
       "trophy": "Spore Cap",
       "coin": false,
-      "trophy_chance": 0.9
+      "trophy_chance": 0.9,
+      "carry": "keepsake"
     },
     "treant": {
       "trophy": "Heartwood Splinter",
       "coin": false,
-      "trophy_chance": 0.9
+      "trophy_chance": 0.9,
+      "carry": "keepsake"
     },
     "ooze": {
       "trophy": "Ooze Gel",
       "coin": false,
-      "trophy_chance": 0.9
+      "trophy_chance": 0.9,
+      "carry": "keepsake"
     },
     "blighted": {
       "trophy": "Blighted Ichor",
       "coin": false,
-      "trophy_chance": 0.9
+      "trophy_chance": 0.9,
+      "carry": "keepsake"
     },
     "elemental_fire": {
       "trophy": "Ember Core",
       "coin": false,
-      "trophy_chance": 0.9
+      "trophy_chance": 0.9,
+      "carry": "keepsake"
     },
     "elemental_frost": {
       "trophy": "Rime Shard",
       "coin": false,
-      "trophy_chance": 0.9
+      "trophy_chance": 0.9,
+      "carry": "keepsake"
     },
     "elemental_storm": {
       "trophy": "Storm Glass",
       "coin": false,
-      "trophy_chance": 0.9
+      "trophy_chance": 0.9,
+      "carry": "keepsake"
     },
     "lich": {
       "trophy": "Phylactery Shard",
       "coin": true,
-      "trophy_chance": 0.3
+      "trophy_chance": 0.3,
+      "carry": "gear"
     },
     "outsider": {
       "trophy": "Planar Ash",
       "coin": false,
-      "trophy_chance": 0.9
+      "trophy_chance": 0.9,
+      "carry": "keepsake"
     },
     "naga": {
       "trophy": "Naga Scale",
       "coin": true,
-      "trophy_chance": 0.3
+      "trophy_chance": 0.3,
+      "carry": "gear"
     },
     "harpy": {
       "trophy": "Harpy Plume",
       "coin": false,
       "trophy_chance": 0.9,
-      "item_mult": 0.5
+      "carry": "keepsake"
     },
     "griffin": {
       "trophy": "Griffin Feather",
       "coin": false,
       "trophy_chance": 0.9,
-      "item_mult": 0.5
+      "carry": "keepsake"
     },
     "megafauna": {
       "trophy": "Great Tusk",
       "coin": false,
       "trophy_chance": 0.9,
-      "item_mult": 0.5
+      "carry": "keepsake"
     },
     "minotaur": {
       "trophy": "Minotaur Horn",
       "coin": true,
-      "trophy_chance": 0.4
+      "trophy_chance": 0.4,
+      "carry": "gear"
     },
     "ritualist": {
       "trophy": "Ritual Token",
       "coin": true,
-      "trophy_chance": 0.0
+      "trophy_chance": 0.0,
+      "carry": "gear"
     },
     "purifier": {
       "trophy": "Purifier Sigil",
       "coin": true,
-      "trophy_chance": 0.0
+      "trophy_chance": 0.0,
+      "carry": "gear"
     },
     "game": {
       "trophy": "Hide",
       "coin": false,
       "trophy_chance": 0.9,
-      "item_mult": 0.0
+      "carry": "none"
     },
     "small_game": {
       "trophy": "Small pelt",
       "coin": false,
       "trophy_chance": 0.9,
-      "item_mult": 0.0
+      "carry": "none"
     }
   },
   "trophy_value": 2.0,

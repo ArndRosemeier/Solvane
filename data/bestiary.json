@@ -2617,6 +2617,22 @@
       "note": "Young Cliff-Bandits who rob travellers on Valenport's landward roads. Start-town hunting that drops plain armour (Arnd, 2026-12-12: new characters start with only a weapon). A starter kind of the start towns' rings (starter_rings.json)."
     },
     {
+      "id": "terrace_robber",
+      "name": "Terrace robber",
+      "family": "humanoid",
+      "levels": [
+        1,
+        4
+      ],
+      "rank": "standard",
+      "where": [
+        "solkara_the_ember_terraces"
+      ],
+      "faction": "cliff_bandits",
+      "gear_chance": 0.35,
+      "note": "Cliff-Bandits waylay porters outside Solkara and wear what they steal from the brass caravans."
+    },
+    {
       "id": "red_briar_cutpurse",
       "name": "Red-Briar cutpurse",
       "family": "humanoid",
