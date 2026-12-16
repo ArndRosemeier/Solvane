@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.501 (2026-12-16)
+
+- Nothing changes in play. CI now stops new long functions: `tools/fn_length.py` fails on any new function over 150 lines in the game, rules, sim, coop, areas and song crates. The 143 that are longer today are listed in `tools/fn_length_baseline.json`: they may shrink but never grow (`--update` lowers their entries after a split, `--top 30` lists the longest). See "Short functions" in AGENTS.md.
+
 ## 0.500 (2026-12-16)
 
 - Nothing changes in play. The play's frame loop, a 4,100-line closure inside `prepare_play` in `game/src/main.rs`, is now `PlayLoop::frame` in `game/src/play_loop.rs`: 45 named steps in the same order (`load_world`, `intents`, `mobs`, `camera`, `hud`, `game_menu_and_saves` ...). A change that used to go into the closure goes into the step of that name. Verify runs before and after (fight bot, portal passage) gave the same checks, counts and pictures. Tests that read the game's source for call sites now read both files.
