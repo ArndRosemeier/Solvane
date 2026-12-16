@@ -106,7 +106,6 @@
   "game/src/wildlife.rs::Wildlife::update": 311,
   "game/src/wonders_ui.rs::WondersUi::draw": 190,
   "game/src/world_map.rs::MapUi::minimap": 228,
-  "game/src/world_map.rs::MapUi::screen": 413,
   "rules/src/augments.rs::Rules::validate_augments": 183,
   "rules/src/bestiary.rs::Rules::validate_bestiary": 176,
   "rules/src/endgame.rs::Rules::validate_endgame_ui": 176,
