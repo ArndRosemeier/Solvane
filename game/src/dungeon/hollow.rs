@@ -44,67 +44,46 @@ impl DungeonLooks {
             return recipe.arrange(w, h.yaw_deg);
         }
         if let Some(d) = w.delve() {
-            let mut themes: BTreeMap<String, Recipe> =
-                crate::data_file::read_json(&dir.join("delves.json")).map_err(bad)?;
-            let recipe = themes
-                .remove(&d.theme)
-                .ok_or_else(|| bad(format!("{}: no delve dressing for {}", w.id(), d.theme)))?;
-            return recipe.arrange(w, d.yaw_deg);
+            return Recipe::delve(dir, &d.theme)?.arrange(w, d.yaw_deg);
         }
         Self::load(dir, w.id())
     }
 }
 
-/// A recipe's props as (name, file), without arranging them in a warren:
-/// fails when a group names a prop the dressing lacks. `file` is the looks
-/// file (`hollows.json` or `delves.json`) and `theme` its entry.
 #[cfg(test)]
-pub(crate) fn recipe_prop_files(
-    dir: &Path,
-    file: &str,
-    theme: &str,
-) -> EngineResult<Vec<(String, String)>> {
-    let mut themes: BTreeMap<String, Recipe> =
-        crate::data_file::read_json(&dir.join(file)).map_err(bad)?;
-    let recipe = themes
-        .remove(theme)
-        .ok_or_else(|| bad(format!("no dressing for {theme}")))?;
-    recipe.dressing.validate()?;
-    for item in recipe.clusters.iter().flatten().chain(&recipe.heart) {
-        if !recipe.dressing.props.contains_key(&item.prop) {
-            return Err(bad(format!("{theme}: missing prop {:?}", item.prop)));
-        }
-    }
-    recipe
-        .dressing
-        .props
-        .iter()
-        .map(|(name, look)| {
-            let rel = if look.file.is_empty() {
-                prop_path(name)?.to_owned()
-            } else {
-                look.file.clone()
-            };
-            Ok((name.clone(), rel))
-        })
-        .collect()
+pub(super) fn delve_props(dir: &Path, theme: &str) -> EngineResult<Dressing> {
+    let recipe = Recipe::delve(dir, theme)?;
+    recipe.validate(theme)?;
+    Ok(recipe.dressing)
 }
 
 impl Recipe {
-    fn arrange(mut self, w: &Warren, yaw: f32) -> EngineResult<DungeonLooks> {
-        let d = &mut self.dressing;
+    fn delve(dir: &Path, theme: &str) -> EngineResult<Self> {
+        let mut themes: BTreeMap<String, Self> =
+            crate::data_file::read_json(&dir.join("delves.json")).map_err(bad)?;
+        themes.remove(theme).ok_or_else(|| bad(format!("no delve dressing for {theme}")))
+    }
+
+    fn validate(&self, id: &str) -> EngineResult<()> {
+        let d = &self.dressing;
         d.validate()?;
         if self.clusters.is_empty()
             || self.clusters.iter().any(Vec::is_empty)
             || self.heart.is_empty()
         {
-            return Err(bad(format!("{}: empty prop group", w.id())));
+            return Err(bad(format!("{id}: empty prop group")));
         }
         for item in self.clusters.iter().flatten().chain(&self.heart) {
             if !d.props.contains_key(&item.prop) {
-                return Err(bad(format!("{}: missing prop {:?}", w.id(), item.prop)));
+                return Err(bad(format!("{id}: missing prop {:?}", item.prop)));
             }
         }
+        Ok(())
+    }
+
+    fn arrange(mut self, w: &Warren, yaw: f32) -> EngineResult<DungeonLooks> {
+        self.validate(w.id())?;
+        let d = &mut self.dressing;
         let [x, _, z] = w.file().site.yard.at;
         let (sin, cos) = yaw.to_radians().sin_cos();
         for p in &mut d.places {

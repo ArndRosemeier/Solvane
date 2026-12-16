@@ -389,7 +389,10 @@ fn broken_content_is_refused_with_a_reason() {
     f.people[0].hail.push_str(" Ask me about [nothing here].");
     refused(f, "no topic `nothing here`");
     let mut f = base.clone();
-    f.quests[0].steps[0].targets = vec!["unicorn".into()];
+    let hunt = f.quests.iter_mut().flat_map(|q| &mut q.steps)
+        .find(|s| s.kind == solvane_rules::quests::StepKind::Kill)
+        .expect("a hunt");
+    hunt.targets = vec!["unicorn".into()];
     refused(f, "not a bestiary creature");
     let mut f = base.clone();
     for p in &mut f.people {
@@ -503,7 +506,7 @@ fn every_start_has_a_first_keyword_and_a_safe_local_round_trip() {
         .map(|s| (s["place"].as_str().unwrap(), s["spot"].as_str().unwrap()))
         .collect();
     let towns: std::collections::BTreeSet<_> = arrivals.iter().map(|(town, _)| *town).collect();
-    assert!(towns.contains("cinderwick") && towns.len() == 5);
+    assert!(towns.contains("cinderwick") && towns.contains("solkara") && towns.len() == 6);
     for (town, post) in arrivals {
         let local = |id: &str| {
             let p = b.person(id).unwrap();

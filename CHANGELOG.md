@@ -2,6 +2,34 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.509 (2026-12-16)
+
+- Wind breaks up the regular bands between ocean swells. Distant shores and tall summits fade out of the reflection where the camera loses sight of them. Updates Engine and its wgpu patches together to 0.360.
+
+## 0.508 (2026-12-16)
+
+- Nothing changes in play. The program's `main` (480 lines) is now 148 lines that call named parts in the old order: `front_end_setup` (settings, demo switches, the front end), `open_title`, `start_direct_play` (SOLVANE_COOP and SOLVANE_PLAY), and in each frame `first_frame`, `front_frame` (the title room, the character screens and the way into the world) and `title_room_reports`. 134 functions over 150 lines are left.
+
+## 0.507 (2026-12-16)
+
+- Nothing changes in play. The play loop's longest steps are split into named parts, so no step of a frame is over 150 lines now: the game menu (`game_menu`, `menu_demo_report`), the portal demo (`portal_demo_walk`, `portal_demo_after`), the verify reports (`verify_motion`, `verify_party_end`), the HUD's clicks (`hud_actions`), the mobs (`spawn_mob_body`, `mob_animation`), and the frame itself, which now runs `move_world` and then `show_and_report`. 135 functions over 150 lines are left.
+
+## 0.506 (2026-12-16)
+
+- Small mesas stand on the flat lowlands and gentle hills of nine regions (Arnd's wish: shake up the flat land and the plain heightmap hills): Brambleford, Cinderwick, the Suncoast, Pineward, the Amber fields, the Ashen Marches, the Bloodsteppe, the Sundered Coast and Valenport's wards. They are buttes 7 to 14 m high with steep rocky sides, scree at the foot and a level top, about 100 to 200 m apart where they appear. Each stands whole or not at all, clear of roads, rivers, lakes, places, camps, pockets, monuments, delves and destinations, and off steep land. Red Crags (already mesas) and Duskhollow Fen (bog) get none. Data: biome recipe `mini_mesas` (a mesa spec with `max_slope`).
+- Brambleford, the Ashen Marches and the Amber fields get rock beds and joints on their cliff faces (`cliffs`); Amber's buttes are banded silt.
+- The land's clearance bake for mesas is about 10 times faster, so the continent builds in about the same time with all the new buttes.
+
+## 0.505 (2026-12-16)
+
+- A mob's rank now shows on its name (Arnd's design). The name's colour is still its level; the letters carry the rank: Minions slanted and a bit smaller, Standards plain, Veterans bold with a silver edge, Bosses bold with a gold edge, Sovereigns bold with a glowing gold edge, each tier a little bigger. Nameplates over mobs and the target frame look the same, and the target's subtitle names the rank ("level 12 · Veteran gnoll"). Sizes, colours and widths are in `data/ui.json` `rank_names`. The world map's danger shading counts a Veteran as 3 levels up (was 1), a Boss 4 (was 3) and a Minion 2 down, closer to what their health and damage are worth. Engine 0.356 (`NameLook`).
+
+## 0.504 (2026-12-16)
+
+- Walk the Concord Span between Cinderwick and Solkara. Descend into the inspection pier to turn the pilot’s dial or take the public road straight across to the Ember Stair and the baths.
+- New Drakeborn start in Solkara. Meet Irrai and Rath, decide who keeps a pilot’s testimony, recruit a companion and hunt through the Salt Loom, the Blind Mint and the Sunken Lens.
+- Public passage keepers now stand at Way-Spires outside Valenport, Cinderwick and Solkara. Even enemies of the town watch can buy passage. Change at Cinderwick to travel between the other two stops.
+
 ## 0.503 (2026-12-16)
 
 - Nothing changes in play. The game's start, `prepare_play` (1,627 lines after the frame loop moved out in 0.500), is now 228 lines that call 15 named loaders in the old order: `prepare_land`, `prepare_places`, `prepare_life`, `demo_flags`, `demo_flags_late`, `prepare_world_books`, `gate_and_start`, `shot_starts`, `place_start`, `prepare_character`, `prepare_player_ui`, `prepare_map_and_bot`, `start_coop`, `prepare_party_and_hud` and `start_run_state`, each returning its values in a struct of the same name. 141 functions over 150 lines are left (prepare_play among them, at 228, mostly the list of the play loop's fields).

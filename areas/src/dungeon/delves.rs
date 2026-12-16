@@ -2390,16 +2390,27 @@ mod tests {
         solo_can_escape, validate_geometry, CONSERVATIVE_SWIM_MPS, MAX_SUMP_SWIM_S,
     };
 
-    /// Torches of the shipped attempts (attempt 0, checked by the validation
-    /// test) stand on their own storey's floor. Split in two so each half
-    /// stays a fast test.
-    fn torches_stand_on_their_own_storey(first: usize, count: usize) {
+    #[test]
+    fn gallery_torches_stand_on_their_own_storey() {
+        check_torch_floors(true);
+    }
+
+    #[test]
+    fn other_delve_torches_stand_on_their_own_storey() {
+        check_torch_floors(false);
+    }
+
+    fn check_torch_floors(galleries: bool) {
         use crate::dungeon::{LightKind, TORCH_HIGH_M};
         let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../data/world/veridia/delves.json");
         let sites = DelveBook::read(&path).unwrap().sites;
-        assert!(sites.len() <= 5, "a new delve: give the torch tests a third part");
-        for spec in sites.iter().skip(first).take(count) {
-            let w = build_single_attempt(spec, 55.0, spec.seed, 0).unwrap();
+        for spec in sites {
+            let gallery = matches!(spec.archetype, DelveArchetype::Reliquary | DelveArchetype::Dynamo);
+            if gallery != galleries {
+                continue;
+            }
+            // The determinism test below checks that every shipped seed uses attempt zero.
+            let w = build_single_attempt(&spec, 55., spec.seed, 0).unwrap();
             let spots = w.light_spots();
             let torches = spots.iter().filter(|s| s.kind == LightKind::Torch);
             assert!(torches.clone().next().is_some(), "{} lost all its torches", w.id());
@@ -2412,15 +2423,6 @@ mod tests {
         }
     }
 
-    #[test]
-    fn shipped_delve_torches_stand_on_their_own_storey() {
-        torches_stand_on_their_own_storey(0, 3);
-    }
-
-    #[test]
-    fn shipped_delve_torches_stand_on_their_own_storey_too() {
-        torches_stand_on_their_own_storey(3, 2);
-    }
 
     /// Builds all delves, asserts bit-identical repeatability, verifies all 6 `#385`
     /// spatial beats, and passes full Stage 1 + Stage 2 validation.
@@ -2435,6 +2437,7 @@ mod tests {
             "ash_censer_reliquary",
             "old_mariners_barrow_delve",
             "drowned_dynamo",
+            "the_sunken_lens",
         ];
         assert_eq!(a.len(), expected_ids.len());
         for (i, id) in expected_ids.iter().enumerate() {

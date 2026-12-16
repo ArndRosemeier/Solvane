@@ -286,12 +286,87 @@ pub struct TargetDebuffs {
 }
 
 impl TargetDebuffs {
+    fn validate(&self) -> Result<(), LoadError> {
+        if self.max == 0 || self.spacing <= 0.0 || self.below <= 0.0 || self.fallback.is_empty() {
+            let m = "ui.json: target_debuffs has a bad max, spacing, below or fallback";
+            return Err(LoadError(m.into()));
+        }
+        Ok(())
+    }
+
     /// The status icon id for a status with these tags.
     pub fn icon_for<'a>(&'a self, tags: &[String]) -> &'a str {
         self.icons
             .iter()
             .find(|[tag, _]| tags.iter().any(|t| t == tag))
             .map_or(self.fallback.as_str(), |[_, icon]| icon.as_str())
+    }
+}
+
+/// How one mob rank looks on its name (`ui.json` `rank_names`): the
+/// name's colour is its level, the letters' look its rank.
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct RankName {
+    /// Said in the target's subtitle ("" for none).
+    pub word: String,
+    /// Times the name size.
+    pub scale: f32,
+    pub bold: bool,
+    pub italic: bool,
+    /// The edge round the letters, `#rrggbb`, or none.
+    pub edge: Option<String>,
+    /// Edge and glow width in points at a 14 point name.
+    pub edge_width: f32,
+    pub glow: f32,
+}
+
+/// A mob's rank on its name (Arnd, 2026-12-16).
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct RankNames {
+    pub minion: RankName,
+    pub standard: RankName,
+    pub veteran: RankName,
+    pub boss: RankName,
+    pub sovereign: RankName,
+    pub note: String,
+}
+
+impl RankNames {
+    pub fn of(&self, rank: Rank) -> &RankName {
+        match rank {
+            Rank::Minion => &self.minion,
+            Rank::Standard => &self.standard,
+            Rank::Veteran => &self.veteran,
+            Rank::Boss => &self.boss,
+            Rank::Sovereign => &self.sovereign,
+        }
+    }
+
+    fn validate(&self) -> Result<(), LoadError> {
+        for (name, r) in self.all() {
+            let edge_ok = r.edge.as_deref().is_none_or(|h| hex_rgb(h).is_some());
+            let sized = r.scale > 0.0 && r.scale.is_finite();
+            let widths = r.edge_width >= 0.0 && r.glow >= 0.0;
+            if !(edge_ok && sized && widths && r.edge_width.is_finite() && r.glow.is_finite()) {
+                return Err(LoadError(format!(
+                    "ui.json: rank_names.{name} needs scale > 0, edge #rrggbb or null, \
+                     edge_width and glow >= 0"
+                )));
+            }
+        }
+        Ok(())
+    }
+
+    fn all(&self) -> [(&'static str, &RankName); 5] {
+        [
+            ("minion", &self.minion),
+            ("standard", &self.standard),
+            ("veteran", &self.veteran),
+            ("boss", &self.boss),
+            ("sovereign", &self.sovereign),
+        ]
     }
 }
 
@@ -316,6 +391,7 @@ pub struct UiFile {
     pub threat: ThreatTell,
     pub target_marker: TargetMarker,
     pub target_debuffs: TargetDebuffs,
+    pub rank_names: RankNames,
 }
 
 impl Rules {
@@ -420,10 +496,8 @@ impl Rules {
         {
             return e("ui.json: target_marker has a bad ring, party ring or chevron".into());
         }
-        let td = &u.target_debuffs;
-        if td.max == 0 || td.spacing <= 0.0 || td.below <= 0.0 || td.fallback.is_empty() {
-            return e("ui.json: target_debuffs has a bad max, spacing, below or fallback".into());
-        }
+        u.target_debuffs.validate()?;
+        u.rank_names.validate()?;
         // These dimensions also define the serialized character save layout.
         // Incompatible data must never silently change the meaning of a save.
         let bars = &u.controls.hotbars;

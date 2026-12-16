@@ -155,7 +155,7 @@ pub(super) fn build(s: &mut Site<'_>) -> EngineResult<()> {
     Ok(())
 }
 
-fn pool(
+pub(in crate::towns::landmarks) fn pool(
     rock: &mut Mesh,
     water: &mut Mesh,
     spray: &mut Vec<ParticleEmitter>,
@@ -323,16 +323,7 @@ fn pool(
     Ok(())
 }
 
-// The water pass draws translucent faces only. Vertex alpha carries
-// depth in metres at SpringWater's one-metre depth scale.
-fn wet(mesh: &mut Mesh, at: Vec3, depth: f32) -> EngineResult<engine::mesh::PointId> {
-    let point = mesh.add_point(at)?;
-    mesh.set_point_color(
-        point,
-        Color::rgba(166, 215, 208, (depth.clamp(0.01, 0.9) * 255.) as u8),
-    )?;
-    Ok(point)
-}
+use crate::towns::landmarks::wet;
 
 // Mutate only via Fall::between. A closed ornamental circuit, never a
 // terrain source. The end of the arc is just under the receiving surface.

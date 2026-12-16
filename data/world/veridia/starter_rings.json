@@ -175,6 +175,36 @@
         }
       ]
     },
+    "solkara": {
+      "note": "Sun-warmed rock shelters scorpions and young boars outside the garden walls.",
+      "groups": [
+        {
+          "recipe": "starter_scorpions",
+          "weight": 12
+        },
+        {
+          "recipe": "starter_warthog_piglets",
+          "weight": 8
+        },
+        {
+          "recipe": "starter_oozes",
+          "weight": 7
+        },
+        {
+          "recipe": "starter_field_rats",
+          "weight": 6
+        },
+        {
+          "recipe": "starter_bones",
+          "weight": 4
+        },
+        {
+          "recipe": "starter_dogs",
+          "weight": 3
+        }
+      ],
+      "roamers": [{"boss": "high_noon", "every_s": 1800, "out_s": 600}]
+    },
     "cinderwick": {
       "note": "Shore crabs pry badges off the beach combs. Kettleback walks the ring for ten minutes in every half hour.",
       "groups": [

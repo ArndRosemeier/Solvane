@@ -1803,13 +1803,12 @@ mod tests {
         );
     }
 
-    fn verify_delve_dressing_props(delve_id: &str) {
+    fn verify_delve_dressing_props(theme: &str) {
         let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
         let props_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("assets/props");
-        let delve = single_delve(delve_id);
-        let looks =
-            crate::dungeon::DungeonLooks::for_warren(&data.join("looks/dungeons"), &delve).unwrap();
-        for (name, look) in &looks.dressing.props {
+        let dressing =
+            crate::dungeon::hollow::delve_props(&data.join("looks/dungeons"), theme).unwrap();
+        for (name, look) in &dressing.props {
             let rel = if look.file.is_empty() {
                 crate::dungeon::hollow::prop_path(name).unwrap()
             } else {
@@ -1817,14 +1816,21 @@ mod tests {
             };
             assert!(
                 props_dir.join(rel).is_file(),
-                "{delve_id}: missing delve prop {name}: {rel}"
+                "{theme}: missing delve prop {name}: {rel}"
             );
         }
     }
 
     #[test]
     fn delve_dressing_recipe_resolves_and_all_props_exist() {
-        verify_delve_dressing_props("amber_weir_cistern");
+        // Check every distinct shipped theme here. The real map survey also
+        // places every group against its own carved walls, lights and fixtures.
+        let themes: std::collections::BTreeSet<_> =
+            delve_sites().into_iter().map(|s| s.theme).collect();
+        assert!(!themes.is_empty());
+        for theme in themes {
+            verify_delve_dressing_props(&theme);
+        }
         let props_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("assets/props");
         for rel in [
             "dungeon/prop_dungeon_portcullis.glb",
@@ -1837,35 +1843,6 @@ mod tests {
         ] {
             assert!(props_dir.join(rel).is_file(), "missing delve prop {rel}");
         }
-    }
-
-    #[test]
-    fn korrath_dressing_recipe_resolves_and_props_exist() {
-        verify_delve_dressing_props("korrath_basalt_sump");
-    }
-
-    #[test]
-    fn reliquary_dressing_recipe_resolves_and_props_exist() {
-        // The recipe alone (arranging a whole multi-storey delve takes over
-        // 100 ms at opt-level 0; the cistern and ship tests arrange theirs).
-        let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
-        let props_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("assets/props");
-        let spec = delve_sites()
-            .into_iter()
-            .find(|s| s.id == "ash_censer_reliquary")
-            .unwrap();
-        let looks = data.join("looks/dungeons");
-        let props =
-            crate::dungeon::hollow::recipe_prop_files(&looks, "delves.json", &spec.theme).unwrap();
-        assert!(!props.is_empty());
-        for (name, rel) in props {
-            assert!(props_dir.join(&rel).is_file(), "missing delve prop {name}: {rel}");
-        }
-    }
-
-    #[test]
-    fn ship_burial_dressing_resolves() {
-        verify_delve_dressing_props("old_mariners_barrow_delve");
     }
 
     #[test]
@@ -1898,7 +1875,6 @@ mod tests {
 
     #[test]
     fn dynamo_clock_clears_the_player_and_has_a_back_wall() {
-        verify_delve_dressing_props("drowned_dynamo");
         let w = single_delve("drowned_dynamo");
         let plan = w.delve().unwrap();
         let pose = dynamo::anchor(plan).to_matrix();
@@ -1927,6 +1903,8 @@ mod tests {
                 .find(|w| w.id() == id)
                 .unwrap_or_else(|| panic!("{id} missing on Veridia"));
             let plan = w.delve().expect("delve plan");
+            crate::dungeon::DungeonLooks::for_warren(&data.join("looks/dungeons"), w)
+                .unwrap_or_else(|e| panic!("{id} dressing: {e}"));
             let errs = solvane_areas::dungeon::validate_geometry(w, plan, |x, z| {
                 w.shape_height(x, z, land.height(x, z))
             });

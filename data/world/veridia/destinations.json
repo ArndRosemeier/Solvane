@@ -12,6 +12,8 @@
     { "id": "pockets", "name": "Pockets and landmarks" }
   ],
   "destinations": [
+    { "id": "solkara", "name": "Solkara, pilot court", "group": "towns", "where": { "place": "solkara", "spot": "market" } },
+    { "id": "ember_spire", "name": "Solkara Way-Spire", "group": "travel", "where": { "place": "solkara_way_spire", "back_m": 15 } },
     { "id": "cinderwick", "name": "Cinderwick, auction market", "group": "towns", "where": { "place": "cinderwick", "spot": "market" } },
     { "id": "outer_span", "name": "Outer Isle, Concord span", "group": "land", "where": { "place": "concord_abutment", "yaw_deg": 0, "back_m": 12 } },
     { "id": "quay_spire", "name": "Cinderwick Way-Spire", "group": "travel", "where": { "place": "cinderwick_way_spire", "back_m": 15 } },
