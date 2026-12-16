@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.532 (2026-12-16)
+
+- Assigned regional day, night, underground and combat playlists to all fifteen new areas so the soundtrack covers the expanded map.
+
 ## 0.531 (2026-12-16)
 
 - Darra Coil at Valenport now opens gates to the Frozen Crown, the Emerald Reach and the Verdant Rim. Each landing has a free passage home. Cinderwick and Solkara also have onward routes.
