@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.531 (2026-12-16)
+
+- No more hole at the hip under the arm on goblins in chain or plate. A garment's skin mask from the export now only hides skin where that garment is still drawn after dressing: hose left out under a gambeson no longer hides the skin there. Leg skin seen through, over 100 outfits: 212 cm² down to 176, and the slow leg check passes again (worst 9.4 cm²).
+
 ## 0.530 (2026-12-16)
 
 - The skirts of the jerkin, gambeson and hauberk, and the tunic under a jerkin, now swing as cloth on the player and party (Engine 0.372, pinned; was 0.371): the thigh no longer comes through a stiff skirt in a stride, and the hose stops showing through it in patches. What hangs off the legs swings, and so does a skirt lying on another swinging skirt; the rest stays bound to the body. The list is `data/looks/skirts.json`. Townsfolk and mobs keep stiff skirts. Cost: about 0.15 to 0.22 ms of CPU per nearby character per frame.

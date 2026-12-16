@@ -60,8 +60,9 @@ how a garment is built, not from the game code, so check these points first.
   faces turned in, draw as streaks (the tunic's front seam did this).
 - No zero-area sliver triangles at seams. Clean normals at the crotch and armpits: dressing uses
   normals to decide what covers what.
-- `hidesBodyVertices` only names skin that the garment really covers in every pose. Skin it names
-  is never drawn, so a mask reaching past the hem shows as a hole.
+- `hidesBodyVertices` only names skin that the garment really covers in every pose. The game hides
+  skin by masks only where two garments' masks overlap, and only where each garment is still drawn
+  after dressing (Solvane 0.531): hose left out under a gambeson no longer hides the hip.
 
 ## Checks before you merge
 

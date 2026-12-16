@@ -352,6 +352,43 @@ impl Wardrobe {
 /// The body's clips the dressing checks for cloth coming through (those it has).
 const CHECK_CLIPS: &[&str] = &["idle", "walk", "jog", "run"];
 
+/// How near (metres, at rest) a drawn point of a garment must be to a skin
+/// point for the garment's mask to still cover it.
+const MASK_REACH: f32 = 0.04;
+
+/// The vertices of `mask` (skin the garment's export says it covers) that a
+/// drawn face of the garment (`meshes`: points and the faces dressing left
+/// in) still lies over at rest.
+fn still_covered<'a>(
+    mask: &[u32],
+    skin: &[Vec3],
+    meshes: impl Iterator<Item = (&'a [Vec3], &'a [u32])>,
+) -> Vec<u32> {
+    let cell = |p: Vec3| (p / MASK_REACH).floor().as_ivec3();
+    let mut grid: std::collections::HashMap<engine::glam::IVec3, Vec<Vec3>> = Default::default();
+    for (points, faces) in meshes {
+        for &v in faces {
+            let p = points[v as usize];
+            grid.entry(cell(p)).or_default().push(p);
+        }
+    }
+    mask.iter()
+        .copied()
+        .filter(|&v| {
+            let p = skin[v as usize];
+            let c = cell(p);
+            (-1..=1).any(|x| {
+                (-1..=1).any(|y| {
+                    (-1..=1).any(|z| {
+                        grid.get(&(c + engine::glam::IVec3::new(x, y, z)))
+                            .is_some_and(|q| q.iter().any(|q| q.distance(p) <= MASK_REACH))
+                    })
+                })
+            })
+        })
+        .collect()
+}
+
 /// The exporter sees the resting body. Its masks may supplement the
 /// animated fit only where two garments independently cover a whole face
 /// and at least one extends beyond its neighbouring triangles. In particular,
@@ -469,7 +506,7 @@ impl Closet {
             .iter()
             .position(|m| m.material.starts_with(BODY_MATERIAL));
         // Keep the masks separate. A union can bridge an opening between garments.
-        let mut masks = Vec::new();
+        let mut masks: Vec<(usize, &[u32])> = Vec::new();
         let loose = self.free_hem.filter(|_| hem::exposed(wear));
         if let (Some(fit), None) = (loose, &self.tunic) {
             self.tunic = Some(fit.prepare(&self.body, &self.garments["med-tunic"].model)?);
@@ -491,8 +528,9 @@ impl Closet {
                         w.id
                     )));
                 }
-                if !g.file.hides.is_empty() && !masks.contains(&g.file.hides.as_slice()) {
-                    masks.push(g.file.hides.as_slice());
+                if !g.file.hides.is_empty() && !masks.iter().any(|m| m.1 == g.file.hides.as_slice())
+                {
+                    masks.push((parts.len(), g.file.hides.as_slice()));
                 }
             }
             let item = if loose.is_some() && w.id == "med-tunic" {
@@ -515,12 +553,25 @@ impl Closet {
         let (mut model, layers) = dresser.dress_garments(&parts)?;
         headwear::tuck(&mut model.meshes);
         if let Some(b) = body_index {
+            // A mask only counts where its garment is still drawn: hose
+            // left out under a gambeson no longer covers the skin there.
+            let worn: Vec<Vec<u32>> = masks
+                .iter()
+                .map(|&(gi, mask)| {
+                    let drawn = layers.iter().filter(|l| l.garment == Some(gi)).map(|l| {
+                        let m = &model.meshes[l.mesh];
+                        (m.positions.as_slice(), m.indices.as_slice())
+                    });
+                    still_covered(mask, &self.body.meshes[b].positions, drawn)
+                })
+                .collect();
+            let worn: Vec<&[u32]> = worn.iter().map(Vec::as_slice).collect();
             let skin = &mut model.meshes[b];
             trim_overlaps(
                 &mut skin.indices,
                 &self.body.meshes[b].indices,
                 skin.positions.len(),
-                &masks,
+                &worn,
             );
         }
         for l in &layers {
@@ -563,6 +614,21 @@ mod tests {
 
     fn game() -> PathBuf {
         PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+    }
+
+    #[test]
+    fn a_mask_only_covers_skin_where_its_garment_is_still_drawn() {
+        let skin = [Vec3::ZERO, Vec3::X, Vec3::Y];
+        let points = [
+            Vec3::new(0.0, 0.0, 0.01),
+            Vec3::new(1.0, 0.0, 0.01),
+            Vec3::Y,
+        ];
+        // Dressing left in only the face over the first skin point.
+        let faces = [0, 0, 0];
+        let kept = still_covered(&[0, 1, 2], &skin, [(&points[..], &faces[..])].into_iter());
+        assert_eq!(kept, [0]);
+        assert!(still_covered(&[0, 1], &skin, std::iter::empty()).is_empty());
     }
 
     #[test]
