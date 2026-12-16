@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.521 (2026-12-16)
+
+- Nothing changes in play. New `docs/GARMENTS.md` for agents who make garments: layers, what dressing cuts and keeps since the leg-hole fix, skirts and rigid pieces in motion, mesh hygiene and the slow checks. AGENTS.md points to it.
+
 ## 0.520 (2026-12-16)
 
 - Legs no longer turn see-through above leg armour, a tunic, jerkin, hauberk or robe (Engine 0.363, in the pinned 0.366). Hose that came through an outer piece in one pose was cut there, and the skin under it was already cut, so a stride showed a hole through the leg. Now hose is cut only where the outer layers hide it in every pose. Over all 20 bases in 8 outfits the leg skin that shows through fell from 7,859 cm² to 209 cm². In a stride the hose can now show through a jerkin or tunic skirt in patches where there was a hole before.

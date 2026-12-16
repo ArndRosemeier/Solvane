@@ -1,0 +1,80 @@
+# Making garments for Solvane
+
+Read this before you make or change a garment (clothes, armour, boots, gloves, headwear) or an
+outfit. Garments are made in Actors, exported per people, and put on in the game by Engine's
+dressing (`engine::dress`, README "Outfits"). Most clipping and see-through problems come from
+how a garment is built, not from the game code, so check these points first.
+
+## Where a garment comes from
+
+- Actors makes the garment and fits it to each base (`apps/viewer/scripts/mh-export.mjs`, see
+  `assets/metahuman/garments/README.md`). Every one of the 20 bases (10 peoples, female and male)
+  gets its own fitted copy in `assets/metahuman/peoples/<base>/garments/`. A garment fitted to one
+  base fails on another (`bodyVertexCount` must match).
+- The sidecar `<id>.json` holds `layer`, `tint`, `hidesBodyVertices` and `joints`. The tiers that
+  use it are in `data/looks/items.json`.
+- Colours you pick by eye are sRGB (hex). See Actors CLAUDE.md on `THREE.Color`.
+
+## Layers
+
+- `layer` decides what is over what. Higher is further out. Today: briefs 1.15, hose 2.15, wizard
+  robe 2.2, boots 2.2, tunic 2.6, gambeson 3.4, jerkin 3.6, hauberk 4.0, greaves 4.6, cuirass 4.8,
+  belt 5.2. Put a new garment between the ones it sits between, and give garments that overlap
+  different layers, so the order between them is clear.
+- Each layer is held a few millimetres off the one under it. A garment modelled
+  thick or baggy under a tight outer one comes through it. Keep inner garments close to the body
+  where something is worn over them.
+
+## What dressing cuts, and what it keeps
+
+- Skin under a garment, and an inner garment under an outer one, are cut away where they are
+  covered. Since Engine 0.363 an inner garment is cut only where the outer layers hide it **in
+  every checked pose** (idle, walk and jog). If it pokes through in one pose and is open to view
+  in another, it stays drawn, because cutting it there showed a hole through the leg (Solvane
+  0.520). So do not count on the cut to hide poke-through. The outer garment has to stay outside
+  the inner one in motion.
+- A garment whose rim the leg or arm moves out of (a greave, a vambrace, a skirt hem) is the risky
+  case. Check it in a stride, from the side.
+
+## Pieces that hang or bend
+
+- A skirt, tasset, robe or coat tail that hangs free must give way to the thighs. Engine simulates
+  a mesh as loose cloth when at least 10% of its points stand off the body (`LOOSE_SHARE`), or
+  when the garment is marked `.cloth(true)`. A mostly fitted mesh with a short stiff skirt (the
+  jerkin, the tunic under it) is not simulated: its skirt follows the hips, and the thigh pushes
+  through it in a stride. This is the main open problem (December 2026). Until it is fixed, prefer
+  skirts split into panels with slits at the front and sides, or skirts long and wide enough to be
+  simulated.
+- Rigid armour (plate, greaves, vambraces, pauldrons, belts, helmets) should be bound to one joint
+  each. A rigid piece that spans a bending joint (a greave over the knee) tears or lets the limb
+  through. Split it at the joint (cuisse above, greave below).
+- Boots and gloves: the hose or sleeve under them must end inside the boot or glove at every pose.
+  Give the boot top and the glove cuff room.
+
+## Mesh hygiene
+
+- Faces wound consistently outward. Inside-out strips, and panels that overlap at a seam with
+  faces turned in, draw as streaks (the tunic's front seam did this).
+- No zero-area sliver triangles at seams. Clean normals at the crotch and armpits: dressing uses
+  normals to decide what covers what.
+- `hidesBodyVertices` only names skin that the garment really covers in every pose. Skin it names
+  is never drawn, so a mask reaching past the hem shows as a hole.
+
+## Checks before you merge
+
+The fast tests don't dress garments. These are slow tests: they run only when Arnd starts or
+approves them, so ask him first. Run them in release from `game/`:
+
+- `every_base_wears_every_kit_without_clipping`: the clipping gate. It is a ratchet against
+  `game/clipping-baseline.json` (`[through, tears]` per base and kit). `GATE_BASES=a,b` narrows
+  it, and `GATE_UPDATE=1` writes counts that went down. It counts vertices that come through, not
+  holes.
+- `legs_never_show_through_any_kit`: at most 10 cm² of leg skin shows through in any base and kit
+  (`engine::dress::exposed_skin`). It catches holes, which the gate can't see.
+- `the_base_outfit_stays_over_the_skin_while_standing`, `starter_leggings_stay_covered`.
+- Look at it. Shoot idle, walk and jog from the front, side and back on a few peoples, including
+  goblin, halfling and giantkin (the extremes). Compare before and after side by side. A number
+  that goes down is not enough on its own: the meters can miss what a picture shows.
+
+The history of these problems and the meters is in the project memory notes on cloth clipping and
+leg holes.
