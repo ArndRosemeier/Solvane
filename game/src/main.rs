@@ -6440,6 +6440,7 @@ fn prepare_play(
         world.report("doorway_crossings", crossed);
         world.report("far_views", world.far_views().len());
 
+        parts.mark(world, "doorways and menus");
         // Loot: a click on a body (`clicked_corpse`, from the world pick) opens its loot
         // window, and bodies with loot for this player glint.
         if let Some(unit) = clicked_corpse {
@@ -6730,6 +6731,7 @@ fn prepare_play(
                 || portal_menu.is_some() || frame.ui.windows_open() > usize::from(field_guide.reviewing());
             field_guide.draw(frame, &menu_skin, &mut c.guide, &guide, &keys, rules, &p.kit.class, &mut prefs.borrow_mut());
         }
+        parts.mark(world, "screens: loot, trade, death");
         // The top bar over the HUD and the windows: a button per window, lit
         // while it is open. A click opens that window (and shuts the others)
         // or shuts it again.
@@ -6910,6 +6912,7 @@ fn prepare_play(
                 None => {}
             }
         }
+        parts.mark(world, "screens: top bar and cheats");
         if quest_demo {
             for i in quest_check.step(&mut host, who, &folk, &mut quest_ui, now) {
                 session.act(&mut host, who, i);
@@ -6965,7 +6968,7 @@ fn prepare_play(
                 demo && bot_done,
             );
         }
-        parts.mark(world, "doorways and screens");
+        parts.mark(world, "test runs (demos)");
         if world.is_verifying() || demo {
             // Self-checks for verify runs.
             let ground = continent.height(feet.x, feet.z);
