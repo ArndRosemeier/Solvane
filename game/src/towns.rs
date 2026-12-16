@@ -85,6 +85,7 @@ fn culture(style: &Architecture<'_>) -> Culture {
         c.spires = p.spires.unwrap_or(c.spires);
         c.pointed = p.pointed.unwrap_or(c.pointed);
         c.ashlar = p.ashlar.unwrap_or(c.ashlar);
+        c.crested = p.crested.unwrap_or(c.crested);
     }
     c
 }
@@ -1578,6 +1579,7 @@ mod tests {
         ] {
             assert!(!sibling.contains("Culture::"));
             assert!(!sibling.contains(".palette()"));
+            assert!(!sibling.contains(".crested"));
         }
     }
 
@@ -1586,17 +1588,22 @@ mod tests {
         let map = map();
         let flat = |_: f64, _: f64| 0.0;
         let mut built = 0;
+        let mut crested = Vec::new();
         for p in map.places.iter().filter(|p| p.kind == "settlement") {
             let known = map.town_recipe(p).unwrap().is_some();
             let site = town_site(&map, p, &flat);
             assert_eq!(site.is_some(), known, "{}", p.id);
             if let Some(s) = site {
                 built += 1;
+                if s.culture.crested {
+                    crested.push(p.id.as_str());
+                }
                 let roads = s.roads.as_ref().map_or(0, |r| r.len());
                 assert!(roads >= 1, "{} has no road out", p.id);
                 assert_eq!(s.radius, p.footprint_m.map(|f| f as f64));
             }
         }
+        assert_eq!(crested, ["solkara"]);
         assert!(built >= 6, "only {built} towns");
         let oak = map.places.iter().find(|p| p.id == "oakhaven").unwrap();
         let site = town_site(&map, oak, &flat).unwrap();
