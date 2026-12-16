@@ -1,6 +1,6 @@
 //! The Concord crossing. One profile owns the visible road, its rigid bodies,
 //! the host's walk surface and the feet restored after a save.
-//! The road rises for two bays, then rides high above the shipping lane.
+//! Two ramps cradle a level shipping lane. The pilot pier stays off the road.
 
 use super::{beam, span, Art};
 use crate::land::{add_arch, add_box};
@@ -8,9 +8,13 @@ use engine::prelude::*;
 use solvane_areas::continent::Continent;
 use std::f32::consts::{FRAC_PI_2, PI};
 
+mod refuge;
+
 const BAY: f32 = 40.;
 const BAYS: usize = 17;
-const GATE: usize = 4;
+const REFUGE: usize = 9;
+const LENGTH: f32 = BAY * BAYS as f32;
+const CLEARANCE: f32 = 32.;
 const HALF: f32 = 6.;
 const PIER: f32 = 3.2;
 const SPRING: f32 = 21.;
@@ -20,36 +24,76 @@ const APRON: f32 = 2. * BAY;
 #[derive(Clone, Copy)]
 pub(in crate::towns) struct Concord {
     foot: Vec3,
+    landing: Vec3,
     sea: f32,
+    beacon: Vec3,
+    temple: Vec3,
 }
 
 impl Concord {
     pub(in crate::towns) fn find(land: &Continent) -> Option<Self> {
-        let [x, z] = land
-            .map
-            .places
-            .iter()
-            .find(|p| p.id == "concord_abutment")?
-            .at;
+        let pad = |id: &str| {
+            let [x, z] = land.map.places.iter().find(|p| p.id == id)?.at;
+            Some(Vec3::new(x, land.height(x, z) + 0.045, z))
+        };
+        let foot = pad("concord_abutment")?;
+        let landing = pad("solkara_landing")?;
+        if foot.x != landing.x || landing.z - foot.z != LENGTH {
+            return None;
+        }
         Some(Self {
-            foot: Vec3::new(x, land.height(x, z) + 0.045, z),
+            foot,
+            landing,
             sea: land.map.frame.sea_level_m,
+            beacon: super::solkara::beacon(land)?,
+            temple: super::solkara::temple(land)?,
         })
+    }
+
+    /// Keep both skylines in the approach from the other shore. One Cinderwick
+    /// worker owns all 17 bays even if both ends are visible through portals.
+    pub(in crate::towns) fn stream_distance(self, id: &str, views: &[Vec3]) -> f32 {
+        let end = match id {
+            "cinderwick" => self.landing,
+            "solkara" => self.foot,
+            _ => return f32::MAX,
+        };
+        // The extra approach covers the refuge and the walk to the far market
+        // without extending the full town radius another 680 m out to sea.
+        crate::towns::view_distance([end.x, end.z], views) + crate::towns::NEAR_M - 450.
+    }
+
+    fn refuge(self) -> Vec3 {
+        Vec3::new(self.foot.x, self.sea, self.foot.z + REFUGE as f32 * BAY)
+    }
+
+    pub(in crate::towns) fn dial(self) -> [f32; 3] {
+        (self.refuge() + refuge::DIAL).to_array()
     }
 
     pub(in crate::towns) fn road(self) -> impl Iterator<Item = ([f32; 2], [f32; 2], f32, bool)> {
         let at = move |i: usize| [self.foot.x, self.foot.z + i as f32 * BAY];
-        (0..BAYS).map(move |i| (at(i), at(i + 1), HALF * 2., i < GATE))
+        (0..BAYS).map(move |i| (at(i), at(i + 1), HALF * 2., true))
     }
 
-    fn rise(self, s: f32) -> f32 {
-        (s / APRON).clamp(0., 1.) * (self.sea + 32. - self.foot.y).max(3.)
+    fn height(self, s: f32) -> f32 {
+        let crown = self.sea + CLEARANCE;
+        if s < APRON {
+            self.foot.y + (crown - self.foot.y) * (s / APRON)
+        } else if s > LENGTH - APRON {
+            self.landing.y + (crown - self.landing.y) * ((LENGTH - s) / APRON)
+        } else {
+            crown
+        }
     }
 
     pub(in crate::towns) fn deck(self, x: f32, z: f32) -> Option<f32> {
         let s = z - self.foot.z;
-        ((x - self.foot.x).abs() <= HALF && (0. ..=BAYS as f32 * BAY).contains(&s))
-            .then(|| self.foot.y + self.rise(s))
+        let dx = x - self.foot.x;
+        if dx.abs() <= HALF && (0. ..=LENGTH).contains(&s) {
+            return Some(self.height(s));
+        }
+        refuge::floor(dx, s - REFUGE as f32 * BAY).map(|h| self.sea + h)
     }
 
     pub(in crate::towns) fn floor(self, [x, y, z]: [f32; 3]) -> Option<f32> {
@@ -58,9 +102,13 @@ impl Concord {
     }
 
     pub(super) fn build(self, art: &mut Art) -> EngineResult<()> {
+        art.outpost(|post| self.crossing(post))
+    }
+
+    fn crossing(self, art: &mut Art) -> EngineResult<()> {
         // Short sections have independent culling bounds when seen end-on.
         for start in (0..BAYS).step_by(4) {
-            let at = self.foot + Vec3::Z * start as f32 * BAY;
+            let at = Vec3::new(self.foot.x, self.sea, self.foot.z + start as f32 * BAY);
             let mut section = Section {
                 at,
                 art,
@@ -70,17 +118,17 @@ impl Concord {
             };
             for i in start..(start + 4).min(BAYS) {
                 let s = i as f32 * BAY;
-                let here = Vec3::new(0., self.rise(s), (i - start) as f32 * BAY);
-                let next = Vec3::new(0., self.rise(s + BAY), here.z + BAY);
+                let here = Vec3::new(0., self.height(s) - at.y, (i - start) as f32 * BAY);
+                let next = Vec3::new(0., self.height(s + BAY) - at.y, here.z + BAY);
                 section.bay(here, next, i)?;
                 if i == 0 {
-                    section.pier(here, self.sea - at.y, i)?;
+                    section.pier(here, self, i)?;
                 }
-                section.pier(next, self.sea - at.y, i + 1)?;
+                section.pier(next, self, i + 1)?;
             }
             section.finish()?;
         }
-        Ok(())
+        refuge::build(art, self.refuge(), self.beacon, self.temple)
     }
 }
 
@@ -114,6 +162,11 @@ impl Section<'_> {
         self.glow.set_surface_material(SurfaceMaterial {
             emission: 3.5,
             ..SurfaceMaterial::DEFAULT
+        });
+        self.trim.set_surface_material(SurfaceMaterial {
+            roughness: 0.54,
+            metallic: 0.55,
+            ..SurfaceMaterial::METAL.with_variation(71., 3.5)
         });
         self.trim.append_translated(&self.glow, Vec3::ZERO)?;
         let at = Place {
@@ -164,7 +217,8 @@ impl Section<'_> {
 
     fn bay(&mut self, a: Vec3, b: Vec3, index: usize) -> EngineResult<()> {
         self.rail(a, b, -0.6, HALF * 2., 1.2, coping(), true)?;
-        let spring = a.y - SPRING;
+        // The level arch springs from the lower end on either shore.
+        let spring = a.y.min(b.y) - SPRING;
         let open = BAY - PIER * 2.;
         let mid = Vec3::new(0., spring, a.z + BAY * 0.5);
         let arch = Mat4::from_translation(mid) * Mat4::from_rotation_y(FRAC_PI_2);
@@ -174,21 +228,24 @@ impl Section<'_> {
             Vec3::new(open, SPRING - 2.2, 10.6),
             ashlar(),
         )?;
-        // A wedge above the level arch carries the rising approach.
+        self.cornice(mid, b.y - a.y)?;
+        for sign in [-1., 1.] {
+            self.parapet_run(a, b, index, arch, open, sign)?;
+        }
+        Ok(())
+    }
+
+    fn cornice(&mut self, mid: Vec3, rise: f32) -> EngineResult<()> {
         let mut wedge = Mat4::from_translation(mid + Vec3::Y * (SPRING - 2.25));
-        wedge.z_axis.y = (b.y - a.y) / BAY;
-        if b.y > a.y {
-            // Fill the triangular spandrel behind the sloping cornice.
-            let mut fill = Mat4::from_translation(mid + Vec3::Y * (SPRING - 2.25));
-            fill.y_axis.y = 1.;
-            let h = b.y - a.y;
+        wedge.z_axis.y = rise / BAY;
+        if rise != 0. {
+            let h = rise.abs();
             for k in 0..16 {
                 let d = BAY / 16.;
-                let mut m = fill;
-                m.w_axis.z += (k as f32 + 0.5) * d - BAY * 0.5;
-                add_box(
+                let offset = ((k as f32 + 0.5) * d - BAY * 0.5) * rise.signum();
+                block(
                     &mut self.stone,
-                    &m,
+                    mid + Vec3::new(0., SPRING - 2.25, offset),
                     Vec3::new(10.6, h * (k + 1) as f32 / 16., d),
                     ashlar(),
                 )?;
@@ -200,111 +257,135 @@ impl Section<'_> {
             &wedge,
             Vec3::new(10.65, 1.3, BAY),
             ashlar(),
-        )?;
-        for sign in [-1., 1.] {
-            let d = Vec3::X * (sign * 5.58);
-            self.rail(a + d, b + d, 0.65, 0.68, 1.3, ashlar(), true)?;
-            self.rail(a + d, b + d, 1.36, 0.84, 0.14, coping(), false)?;
-            self.rail(a + d, b + d, -1.16, 0.84, 0.30, shadow(), false)?;
-            self.rail(a + d, b + d, -1.52, 0.60, 0.39, coping(), false)?;
-            // A second arch ring projects beyond the spandrel. Dark joints and
-            // a proud keystone give each opening a readable rhythm at sea level.
-            for k in 0..23 {
-                let phi = PI * (k as f32 + 0.5) / 23.;
-                let key = k == 11;
-                let frame = arch
-                    * Mat4::from_translation(Vec3::Z * 5.46 * sign)
-                    * Mat4::from_rotation_z(phi - FRAC_PI_2)
-                    * Mat4::from_translation(Vec3::Y * (open * 0.5 - 0.10));
-                let dye = if k % 4 == 0 {
-                    rgb(217, 200, 172)
-                } else {
-                    coping()
-                };
-                add_box(
-                    &mut self.stone,
-                    &frame,
-                    Vec3::new(
-                        2.31,
-                        if key { 2.25 } else { 1.3 },
-                        if key { 0.9 } else { 0.5 },
-                    ),
-                    dye,
-                )?;
+        )
+    }
+
+    fn parapet_run(
+        &mut self,
+        a: Vec3,
+        b: Vec3,
+        index: usize,
+        arch: Mat4,
+        open: f32,
+        sign: f32,
+    ) -> EngineResult<()> {
+        let d = Vec3::X * (sign * 5.58);
+        let start = (index as f32 - REFUGE as f32) * BAY;
+        let [lo, hi] = refuge::opening(sign);
+        for (s, t) in [(start, lo.min(start + BAY)), (hi.max(start), start + BAY)] {
+            if s < t {
+                let from = a.lerp(b, (s - start) / BAY) + d;
+                let to = a.lerp(b, (t - start) / BAY) + d;
+                self.rail(from, to, 0.65, 0.68, 1.3, ashlar(), true)?;
+                self.rail(from, to, 1.36, 0.84, 0.14, coping(), false)?;
             }
-            for k in 1..8 {
-                let base = a.lerp(b, k as f32 / 8.) + d;
+        }
+        self.rail(a + d, b + d, -1.16, 0.84, 0.30, shadow(), false)?;
+        self.rail(a + d, b + d, -1.52, 0.60, 0.39, coping(), false)?;
+        // A second arch ring projects beyond the spandrel. Dark joints and
+        // a proud keystone give each opening a readable rhythm at sea level.
+        for k in 0..23 {
+            let phi = PI * (k as f32 + 0.5) / 23.;
+            let key = k == 11;
+            let frame = arch
+                * Mat4::from_translation(Vec3::Z * 5.46 * sign)
+                * Mat4::from_rotation_z(phi - FRAC_PI_2)
+                * Mat4::from_translation(Vec3::Y * (open * 0.5 - 0.10));
+            let dye = if k % 4 == 0 {
+                rgb(217, 200, 172)
+            } else {
+                coping()
+            };
+            add_box(
+                &mut self.stone,
+                &frame,
+                Vec3::new(
+                    2.31,
+                    if key { 2.25 } else { 1.3 },
+                    if key { 0.9 } else { 0.5 },
+                ),
+                dye,
+            )?;
+        }
+        for k in 1..8 {
+            if (lo..=hi).contains(&(start + BAY * k as f32 / 8.)) {
+                continue;
+            }
+            let base = a.lerp(b, k as f32 / 8.) + d;
+            block(
+                &mut self.stone,
+                base - Vec3::Y * 1.25,
+                Vec3::new(0.94, 2.77, 0.69),
+                coping(),
+            )?;
+            if k % 2 == 0 {
+                let light = base + Vec3::Y * 1.52;
                 block(
-                    &mut self.stone,
-                    base - Vec3::Y * 1.25,
-                    Vec3::new(0.94, 2.77, 0.69),
-                    coping(),
+                    &mut self.trim,
+                    light,
+                    Vec3::new(0.22, 0.86, 0.22),
+                    rgb(77, 57, 38),
                 )?;
-                if k % 2 == 0 {
-                    let light = base + Vec3::Y * 1.52;
-                    block(
-                        &mut self.trim,
-                        light,
-                        Vec3::new(0.22, 0.86, 0.22),
-                        rgb(77, 57, 38),
-                    )?;
-                    block(
-                        &mut self.glow,
-                        light + Vec3::Y * 0.86,
-                        Vec3::new(0.39, 0.61, 0.39),
-                        rgb(255, 175, 76),
-                    )?;
-                    block(
-                        &mut self.trim,
-                        light + Vec3::Y * 1.47,
-                        Vec3::new(0.59, 0.16, 0.59),
-                        rgb(118, 81, 39),
-                    )?;
-                    // Shade the bulb with bronze mullions and a stepped cap.
-                    for x in [-0.20, 0.20] {
-                        for z in [-0.20, 0.20] {
-                            block(
-                                &mut self.trim,
-                                light + Vec3::new(x, 0.81, z),
-                                Vec3::new(0.054, 0.68, 0.054),
-                                rgb(75, 47, 37),
-                            )?;
-                        }
-                    }
-                    for (y, width, rise) in
-                        [(0.8, 0.53, 0.1), (1.63, 0.40, 0.12), (1.75, 0.17, 0.17)]
-                    {
+                block(
+                    &mut self.glow,
+                    light + Vec3::Y * 0.86,
+                    Vec3::new(0.39, 0.61, 0.39),
+                    rgb(255, 175, 76),
+                )?;
+                block(
+                    &mut self.trim,
+                    light + Vec3::Y * 1.47,
+                    Vec3::new(0.59, 0.16, 0.59),
+                    rgb(118, 81, 39),
+                )?;
+                // Shade the bulb with bronze mullions and a stepped cap.
+                for x in [-0.20, 0.20] {
+                    for z in [-0.20, 0.20] {
                         block(
                             &mut self.trim,
-                            light + Vec3::Y * y,
-                            Vec3::new(width, rise, width),
-                            rgb(58, 118, 112),
+                            light + Vec3::new(x, 0.81, z),
+                            Vec3::new(0.054, 0.68, 0.054),
+                            rgb(75, 47, 37),
                         )?;
                     }
-                    if index < GATE && k == 4 && sign < 0. {
-                        self.art
-                            .lanterns
-                            .push(self.at + light + Vec3::Y * 1.12 + Vec3::X * 0.42);
-                    }
+                }
+                for (y, width, rise) in
+                    [(0.8, 0.53, 0.1), (1.63, 0.40, 0.12), (1.75, 0.17, 0.17)]
+                {
+                    block(
+                        &mut self.trim,
+                        light + Vec3::Y * y,
+                        Vec3::new(width, rise, width),
+                        rgb(58, 118, 112),
+                    )?;
+                }
+                if index % 4 == 0 && k == 4 && sign < 0. {
+                    self.art
+                        .lanterns
+                        .push(self.at + light + Vec3::Y * 1.12 + Vec3::X * 0.42);
                 }
             }
         }
         Ok(())
     }
 
-    fn pier(&mut self, p: Vec3, sea: f32, index: usize) -> EngineResult<()> {
-        let bed = Vec3::new(0., sea - 34., p.z);
+    fn pier(&mut self, p: Vec3, bridge: Concord, index: usize) -> EngineResult<()> {
+        let bed = Vec3::new(0., -34., p.z);
         let high = p.y - bed.y;
         let size = Vec3::new(10.75, high - 1.6, 2. * PIER);
         block(&mut self.stone, bed, size, ashlar())?;
         self.solid(bed, size);
-        let base = Vec3::new(0., sea - 8., p.z);
-        let rise = (p.y - sea - SPRING).max(0.);
+        let base = Vec3::new(0., -8., p.z);
+        // A level pier cap must clear the *lower* edge of the sloped
+        // deck, including the first level pier after either approach.
+        let s = index as f32 * BAY;
+        let lip = bridge.height((s - 3.9).max(0.)).min(bridge.height((s + 3.9).min(LENGTH)));
+        let drop = bridge.height(s) - lip;
         for (dy, w, h, z) in [
             (-SPRING - 0.8, 12.2, 0.8, 7.3),
             (-SPRING, 12.6, 0.46, 7.7),
-            (-2.2, 12.8, 1.1, 7.3),
-            (-1.1, 13., 1., 7.8),
+            (-2.2 - drop, 12.8, 1.1, 7.3),
+            (-1.1 - drop, 13., 1., 7.8),
         ] {
             block(
                 &mut self.stone,
@@ -313,7 +394,7 @@ impl Section<'_> {
                 coping(),
             )?;
         }
-        if rise > 0. {
+        if p.y > SPRING {
             // Broad stepped footings darken towards the tide mark.
             for (dy, w, h, z, dye) in [
                 (0., 14.6, 10.1, 10.2, shadow()),
@@ -329,10 +410,11 @@ impl Section<'_> {
         for sign in [-1., 1.] {
             let side = Vec3::X * 5.55 * sign;
             let top = p + side;
+            let end = if index == REFUGE && sign > 0. { -0.2 } else { 1.6 };
             block(
                 &mut self.stone,
                 top - Vec3::Y * SPRING,
-                Vec3::new(1.11, SPRING + 1.6, 2.65),
+                Vec3::new(1.11, SPRING + end, 2.65),
                 coping(),
             )?;
             for dz in [-2.4, 2.4] {
@@ -353,9 +435,6 @@ impl Section<'_> {
             if index % 4 == 0 || index == BAYS {
                 self.tower(top)?;
             }
-        }
-        if index == GATE || index == BAYS {
-            self.grille(p)?;
         }
         Ok(())
     }
@@ -402,48 +481,26 @@ impl Section<'_> {
         self.solid(p, Vec3::new(3.2, 6.32, 3.2));
         Ok(())
     }
-
-    fn grille(&mut self, p: Vec3) -> EngineResult<()> {
-        let bronze = rgb(104, 67, 40);
-        let lintel = Vec3::new(11.2, 0.72, 1.4);
-        block(&mut self.stone, p + Vec3::Y * 5.27, lintel, coping())?;
-        for k in -10..=10 {
-            block(
-                &mut self.trim,
-                p + Vec3::X * (k as f32 * 0.39),
-                Vec3::new(0.11, 5.3, 0.17),
-                bronze,
-            )?;
-        }
-        for h in [0.2, 1.7, 4.7] {
-            block(
-                &mut self.trim,
-                p + Vec3::Y * h,
-                Vec3::new(8.5, 0.19, 0.25),
-                bronze,
-            )?;
-        }
-        for sign in [-1., 1.] {
-            beam(
-                &mut self.trim,
-                p + Vec3::new(0., 1.7, -0.16),
-                p + Vec3::new(sign * 4., 4.7, -0.16),
-                0.14,
-                rgb(214, 157, 72),
-            )?;
-        }
-        self.solid(p, Vec3::new(8.6, 5.9, 0.25));
-        Ok(())
-    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::towns::{MapTowns, NEAR_M};
+
+    fn sample() -> Concord {
+        Concord {
+            foot: Vec3::new(10., 15., -4.),
+            landing: Vec3::new(10., 22., LENGTH - 4.),
+            sea: 0.,
+            beacon: Vec3::new(35., 60., 726.),
+            temple: Vec3::new(-65., 5., 626.),
+        }
+    }
+
     #[test]
     #[ignore = "slow: builds the Outer Isle, the Cinderwick harbour and the Concord road"]
     fn cinderwick_working_port_and_concord_approach() {
-        use crate::towns::MapTowns;
         let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
         let land = std::sync::Arc::new(
             crate::land::game_continent(&data, crate::land::game_area().unwrap(), 8.).unwrap(),
@@ -495,44 +552,68 @@ mod tests {
         );
         super::super::tests::check_quay(&towns, &town.plan, &land, &art);
         let span = Concord::find(&land).unwrap();
-        assert_eq!(towns.concord_road().take_while(|bay| bay.3).count(), GATE);
+        assert_eq!(towns.concord_road().take_while(|bay| bay.3).count(), BAYS);
         assert!(town.plan.farmland.props.is_empty());
-        let mut y = span.foot.y;
-        for i in 0..=GATE * 80 {
-            let at = span.foot + Vec3::Z * i as f32 * 0.5;
-            let deck = span.deck(at.x, at.z).unwrap();
-            assert!(land.height(at.x, at.z) < deck + 0.25, "buried at {at:?}");
-            assert_eq!(towns.restore_floor([at.x, y, at.z]), deck);
-            let blocked = art.solids.iter().any(|(place, half)| {
-                let p = Vec3::new(at.x, deck + 1., at.z);
-                (place.to_matrix().inverse().transform_point3(p).abs() - *half).max_element() <= 0.
-            });
-            assert_eq!(blocked, i == GATE * 80, "walk at {at:?}");
-            y = deck;
+        let cover = art.prepare_cover(Vec::new(), |x, z| {
+            span.deck(x, z).unwrap_or_else(|| land.height(x, z))
+        });
+        for dx in [-3.35, 0., 3.35] {
+            for reverse in [false, true] {
+                let mut y = if reverse { span.landing.y } else { span.foot.y };
+                for i in 0..=BAYS * 80 {
+                    let dist = i as f32 * 0.5;
+                    let x = span.foot.x + dx;
+                    let z = span.foot.z + if reverse { LENGTH - dist } else { dist };
+                    let deck = span.deck(x, z).unwrap();
+                    let at = Vec3::new(x, deck, z);
+                    assert!(land.height(x, z) < deck + 0.25, "buried at {at:?}");
+                    assert_eq!(towns.restore_floor([x, y, z]), deck);
+                    assert!(cover.sight.blocks(at + Vec3::Y * 0.05, at - Vec3::Y * 0.05), "hole at {at:?}");
+                    assert!(!cover.sight.blocks(at + Vec3::Y * 0.35, at + Vec3::Y * 1.95), "blocked at {at:?}");
+                    y = deck;
+                }
+            }
         }
+        refuge::check_walk(span, &towns, &cover);
     }
 
     #[test]
     fn concord_deck_rises_without_lifting_swimmers() {
-        let span = Concord {
-            foot: Vec3::new(10., 15., -4.),
-            sea: 0.,
-        };
-        let mut y = span.foot.y;
-        for i in 0..=GATE * 80 {
-            let z = span.foot.z + i as f32 * 0.5;
-            let deck = span.floor([10., y, z]).unwrap();
-            assert!((y - deck).abs() < 0.25);
-            assert_eq!(span.floor([10., 0., z]), None);
-            assert_eq!(span.floor([17., deck, z]), None);
-            y = deck;
+        let span = sample();
+        for (start, end) in [(span.foot, span.landing), (span.landing, span.foot)] {
+            let mut y = start.y;
+            let n = BAYS * 80;
+            for i in 0..=n {
+                let z = start.lerp(end, i as f32 / n as f32).z;
+                let deck = span.floor([start.x, y, z]).unwrap();
+                assert!((y - deck).abs() < 0.25);
+                assert_eq!(span.floor([start.x, 0., z]), None);
+                assert_eq!(span.floor([start.x + 19., deck, z]), None);
+                if (APRON..=LENGTH - APRON).contains(&(z - span.foot.z)) {
+                    assert_eq!(deck, CLEARANCE);
+                }
+                y = deck;
+            }
+            assert_eq!(y, end.y);
         }
-        assert_eq!(y, 32.);
+        assert!(span.road().all(|(_, _, width, open)| open && width == HALF * 2.));
+        assert!(span.deck(span.foot.x, span.landing.z + 0.1).is_none());
+    }
+
+    #[test]
+    fn concord_streams_from_both_approaches_and_the_pier() {
+        let span = sample();
+        for (owner, far) in [("solkara", span.foot), ("cinderwick", span.landing)] {
+            for p in [far, span.refuge(), far + Vec3::X * 300.] {
+                let views = [Vec3::X * 5000., p];
+                assert!(span.stream_distance(owner, &views) < NEAR_M);
+            }
+            assert!(span.stream_distance(owner, &[far + Vec3::Z * 3000.]) > NEAR_M);
+        }
         let town = include_str!("../../towns.rs");
         assert!(town.contains("span.floor(feet)") && town.contains("span.deck(x, z)"));
-        assert!(!town.contains("concord_abutment"));
-        assert!(span
-            .deck(10., span.foot.z + BAY * BAYS as f32 + 0.1)
-            .is_none());
+        assert_eq!(town.matches("self.towns.stream_distance(near, k)").count(), 2);
+        assert!(!town.contains("concord_abutment") && !town.contains("solkara_landing"));
+        assert!(!town.contains("refuge::") && !town.contains("span.height("));
     }
 }

@@ -264,6 +264,11 @@ pub struct MapTowns {
 }
 
 impl MapTowns {
+    /// Use the same map for passage posts, town planning and landmark positions.
+    pub fn world_map(&self) -> &WorldMap {
+        &self.land.map
+    }
+
     pub fn new(land: Arc<Continent>) -> MapTowns {
         let towns: Vec<_> = land
             .map
@@ -345,6 +350,20 @@ impl MapTowns {
     /// Atlas segments in world metres. The flag marks the road open to walkers.
     pub fn concord_road(&self) -> impl Iterator<Item = ([f32; 2], [f32; 2], f32, bool)> {
         self.concord.into_iter().flat_map(landmarks::Concord::road)
+    }
+
+    /// The pointer axle used for the pilot's optional observation.
+    pub fn concord_dial(&self) -> Option<[f32; 3]> {
+        self.concord.map(landmarks::Concord::dial)
+    }
+
+    /// Recheck the same approaches on arrival and eviction, including portals.
+    fn stream_distance(&self, near: &[Vec3], k: usize) -> f32 {
+        let town = &self.land.map.places[self.towns[k].place];
+        let centre = view_distance(town.at, near);
+        self.concord.map_or(centre, |span| {
+            centre.min(span.stream_distance(&town.id, near))
+        })
     }
 
     /// During play only read plans published by the town or tile worker.
@@ -990,8 +1009,7 @@ impl NearTowns {
 
     /// How far town `k` is from the nearest of `near` (m, on the map).
     fn dist(&self, near: &[Vec3], k: usize) -> f32 {
-        let p = &self.towns.land.map.places[self.towns.towns[k].place];
-        view_distance(p.at, near)
+        self.towns.stream_distance(near, k)
     }
 
     /// The town nearest to any of `near` (within `reach`) that is still far.
@@ -1303,8 +1321,8 @@ impl NearTowns {
         let far = self
             .collector
             .take(|k| {
-                let at = self.towns.land.map.places[self.towns.towns[k].place].at;
-                matches!(self.stage[k], Stage::Drawn(_)).then(|| view_distance(at, near))
+                matches!(self.stage[k], Stage::Drawn(_))
+                    .then(|| self.towns.stream_distance(near, k))
             })
             .or_else(|| {
                 // Normal distance expiry still works without a reported GPU budget.
