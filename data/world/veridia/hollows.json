@@ -1,9 +1,9 @@
 {
   "recipes": {
-    "mine": {"rooms": [3, 5], "radius_m": [8, 10], "vault_m": [6, 8], "passage_m": [6, 7.5], "branch": 0.2, "loop_chance": 1},
-    "barrow": {"rooms": [4, 6], "radius_m": [8.5, 10.5], "vault_m": [6.8, 8.5], "passage_m": [6, 8], "branch": 0.7, "loop_chance": 0.3},
-    "web": {"rooms": [3, 5], "radius_m": [8, 10.5], "vault_m": [7, 8.6], "passage_m": [5.6, 7.4], "branch": 0.9, "loop_chance": 0.8},
-    "den": {"rooms": [3, 4], "radius_m": [7.5, 9.5], "vault_m": [5.7, 7], "passage_m": [5.5, 7], "branch": 0.25, "loop_chance": 0.25}
+    "mine": {"rooms": [3, 5], "room_kinds": {"chamber": 2, "pillared": 2, "hall": 1, "nook": 1}, "keeper": "pillared", "passage_kinds": {"tunnel": 3, "gallery": 2, "squeeze": 1}, "branch": 0.2, "loop_chance": 1},
+    "barrow": {"rooms": [4, 6], "room_kinds": {"nook": 2, "hall": 2, "chamber": 2}, "keeper": "hall", "passage_kinds": {"tunnel": 2, "squeeze": 2, "gallery": 1}, "branch": 0.7, "loop_chance": 0.3},
+    "web": {"rooms": [3, 5], "room_kinds": {"chamber": 2, "nook": 2, "cavern": 1}, "keeper": "cavern", "passage_kinds": {"rift": 2, "tunnel": 2, "squeeze": 1}, "branch": 0.9, "loop_chance": 0.8},
+    "den": {"rooms": [3, 4], "room_kinds": {"nook": 2, "chamber": 2}, "keeper": "cavern", "passage_kinds": {"squeeze": 2, "tunnel": 2, "rift": 1}, "branch": 0.25, "loop_chance": 0.25}
   },
   "sites": [
     {"id": "silk_salt", "route": "smugglers", "name": "The Salt Loom", "town": "solkara", "theme": "web", "level": 3, "seed": 1584, "at": [-1710, 4800], "yaw_deg": 270},
