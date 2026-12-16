@@ -299,304 +299,295 @@ pub(super) struct PlayLoop {
     pub(super) writer: checkpoint::Writer,
 }
 
+/// A frame's own values every step reads: the player's body, the time and
+/// the hitch log's marks.
+pub(super) struct Tick {
+    me: EntityId,
+    now: f32,
+    parts: Parts,
+}
+
+/// What the `intents` step of a frame hands to the later steps.
+pub(super) struct IntentsOut {
+    sim_steps: u32,
+    party: bool,
+    chatting: bool,
+    esc: bool,
+    session_played_s: f64,
+    frozen: bool,
+    show_chat: bool,
+}
+
+/// What the `levels` step of a frame hands to the later steps.
+pub(super) struct LevelsOut {
+    keys: Keys,
+    look_speed: f32,
+    invert_y: bool,
+}
+
+/// What the `ability_bar` step of a frame hands to the later steps.
+pub(super) struct AbilityBarOut {
+    click_at: Option<Vec2>,
+    held: Vec<bool>,
+    bar_ids: Vec<Option<String>>,
+}
+
+/// What the `move_player` step of a frame hands to the later steps.
+pub(super) struct MovePlayerOut {
+    feet: Vec3,
+    carved_at: Option<usize>,
+    order: solvane_game::host::MoveOrder,
+}
+
+/// What the `towns` step of a frame hands to the later steps.
+pub(super) struct TownsOut {
+    near_towns: Vec<Vec3>,
+}
+
+/// What the `townsfolk` step of a frame hands to the later steps.
+pub(super) struct TownsfolkOut {
+    hour: f32,
+}
+
+/// What the `mobs` step of a frame hands to the later steps.
+pub(super) struct MobsOut {
+    mobs_held: u32,
+    viewer_level: u32,
+}
+
+/// What the `report_motion` step of a frame hands to the later steps.
+pub(super) struct ReportMotionOut {
+    state: CharacterState,
+    speed: f32,
+    back: bool,
+    in_fight: bool,
+    dead: bool,
+    me_meditating: bool,
+}
+
+/// What the `events` step of a frame hands to the later steps.
+pub(super) struct EventsOut {
+    events: Vec<solvane_game::host::Stamped>,
+    guide: solvane_game::field_guide::Context,
+    guiding: bool,
+}
+
+/// What the `bodies` step of a frame hands to the later steps.
+pub(super) struct BodiesOut {
+    bodies: Bodies,
+}
+
+/// What the `clicks` step of a frame hands to the later steps.
+pub(super) struct ClicksOut {
+    heard_at: BTreeMap<usize, Vec3>,
+    clicked_corpse: Option<usize>,
+}
+
+/// What the `marks_numbers_chart` step of a frame hands to the later steps.
+pub(super) struct MarksNumbersChartOut {
+    peril_enabled: bool,
+}
+
+/// What the `loot_and_trade` step of a frame hands to the later steps.
+pub(super) struct LootAndTradeOut {
+    talking: bool,
+    vendor_near: Option<String>,
+    exchanging: bool,
+    service_near: Option<String>,
+    banker_near: Option<String>,
+    exchange: Option<item_view::ExchangeView>,
+}
+
 impl PlayLoop {
+    /// One frame of play: each step in its own method below, in order.
     pub(super) fn frame(&mut self, world: &mut World, frame: &Frame) -> EngineResult<()> {
-        let PlayLoop {
-            ref mut add_local,
-            ref mut air_follow,
-            ref mut ambient,
-            approach,
-            ref mut area,
-            ref mut arrival,
-            mut arrived,
-            mut art_ready,
-            aug_demo,
-            mut aug_demo_from,
-            ref mut aug_demo_rune,
-            mut aug_demo_set,
-            ref mut aug_ui,
-            mut bar_shown,
-            ref mut bar_ui,
-            ref mut bard_music,
-            bars_demo,
-            mut bars_demo_from,
-            ref mut belt_lantern,
-            mut body,
-            ref mut bot,
-            ref mut cam,
-            mut came_out,
-            ref mut camp_acts_seen,
-            camp_eye_away,
-            ref mut camp_fires,
-            ref mut camp_ground,
-            ref mut camp_plans,
-            ref mut camp_shot,
-            ref mut casting,
-            mut cave_cursor,
-            mut cave_lamps,
-            mut cave_props,
-            ref mut character,
-            ref mut charting,
-            mut cheat_gate,
-            ref mut cheat_stats,
-            ref mut cheat_ui,
-            mut clash_seen,
-            ref mut click,
-            mut clicks_right,
-            mut clicks_tried,
-            ref mut climb_check,
-            climb_demo,
-            mut clock_s,
-            ref mut cloister,
-            ref mut code_file,
-            ref mut combat_hud,
-            mut companion,
-            ref mut companion_ui,
-            ref mut continent,
-            ref mut continuing,
-            ref mut controls,
-            ref mut coop_code,
-            coop_demo,
-            ref mut creature_models,
-            mut crossed,
-            mut crossed_at,
-            ref mut death_check,
-            death_demo,
-            ref mut death_ui,
-            ref mut delve_plan,
-            ref mut delve_set,
-            demo,
-            demo_spell,
-            ref mut demo_to,
-            mut done_at,
-            ref mut doorways,
-            mut drawn_scale,
-            mut drawn_yaw,
-            ref mut dressing_job,
-            ref mut dungeon_looks,
-            ref mut dungeon_props,
-            ref mut enter_text,
-            mut entered_at,
-            ref mut entry,
-            ref mut face,
-            face_shot,
-            ref mut face_weights,
-            faction_demo,
-            mut faction_opened,
-            ref mut far_life,
-            mut feet0,
-            ref mut field_guide,
-            mut fight_s,
-            mut fight_started,
-            mut first,
-            mut flinch_n,
-            ref mut folk,
-            forest_start,
-            mut friend_seen,
-            mut friends_joined,
-            mut front_check,
-            front_demo,
-            ref mut gate,
-            gate_demo,
-            gate_sink,
-            ref mut gate_spells,
-            ref mut gatehouse,
-            ref mut glade_fog,
-            ref mut gravestones,
-            mut ground_waits,
-            mut grounded_after_crossing,
-            mut guest_aggro_off,
-            guest_demo,
-            mut guest_god,
-            ref mut harbour_walk,
-            ref mut headless,
-            height_m,
-            hide_hud,
-            ref mut hinges,
-            mut hits_seen,
-            ref mut hollow_walk,
-            ref mut host,
-            hour,
-            ref mut hud_check,
-            hud_demo,
-            mut hud_ms,
-            ref mut hud_pick,
-            mut hud_warm,
-            ref mut humanoids,
-            ref mut illusion_body,
-            ref mut illusion_menu,
-            ref mut illusion_spells,
-            ref mut in_hand,
-            in_process,
-            inn_demo,
-            mut inn_elapsed,
-            mut inn_step,
-            ref mut inv_ui,
-            ref mut is_banker,
-            ref mut items_check,
-            items_demo,
-            ref mut keep_plan,
-            ref mut keep_walk,
-            mut kills,
-            ref mut kit,
-            ref mut known,
-            mut land_gap_told,
-            ref mut land_loader,
-            landscape,
-            mut last_feet,
-            mut last_fight,
-            mut lens_on,
-            mut levels_gained,
-            ref mut library,
-            ref mut light,
-            ref mut lights_ab,
-            ref mut load_budget,
-            ref mut local_friend,
-            ref mut loot_click,
-            ref mut make,
-            ref mut map_id,
-            ref mut map_shot,
-            ref mut map_towns,
-            ref mut map_ui,
-            ref mut memory_log,
-            ref mut menu_skin,
-            ref mut mob_bodies,
-            mut mob_gap_told,
-            ref mut mob_states_seen,
-            ref mut mob_units,
-            ref mut moons,
-            mut most_looking,
-            mut moved_m,
-            my_hall,
-            ref mut my_name,
-            mut my_unit,
-            ref mut numbers,
-            mut numbers_seen,
-            mut on_from_door_m,
-            ref mut options,
-            mut other_drawn,
-            ref mut others,
-            mut outdoor_shadows,
-            ref mut outfit_looks,
-            ref mut over,
-            ref mut party_ui,
-            passage_demo,
-            mut passage_duration,
-            mut patrol_seen_at,
-            mut patrol_walk_frames,
-            mut patrol_walk_stalls,
-            mut paused,
-            ref mut peer,
-            ref mut pending_camps,
-            ref mut persona,
-            pet_demo,
-            ref mut pet_ui,
-            ref mut pets,
-            planned_camp_count,
-            planned_clash_count,
-            planned_pocket_count,
-            mut played_s,
-            mut player_died,
-            mut player_kills,
-            ref mut pocket_inspect,
-            ref mut pocket_world,
-            ref mut pockets_plan,
-            portal_demo,
-            portal_from_behind,
-            ref mut portal_menu,
-            ref mut portal_spells,
-            mut portal_step,
-            ref mut portal_stone,
-            ref mut prefs,
-            ref mut prepared_caves,
-            ref mut quest_book,
-            ref mut quest_check,
-            quest_demo,
-            ref mut quest_ui,
-            ref mut recovery_check,
-            recovery_demo,
-            ref mut region_airs,
-            ref mut region_grades,
-            ref mut region_mist,
-            ref mut region_mists,
-            ref mut region_waters,
-            ref mut relay,
-            ref mut rifts,
-            ref mut rig,
-            ref mut roster,
-            rules,
-            mut saved_at,
-            ref mut saves,
-            scale,
-            ref mut service_ui,
-            ref mut services_check,
-            services_demo,
-            ref mut session,
-            session_start_played_s,
-            mut settings_from_bar,
-            shot_cat,
-            ref mut shot_herd,
-            shot_view,
-            ref mut shot_wild,
-            mut since_save,
-            sky_speed,
-            ref mut slot_ids,
-            ref mut solids_check,
-            solids_demo,
-            ref mut sounds,
-            ref mut soundtrack,
-            spell_demo,
-            ref mut spell_fx,
-            ref mut spells,
-            ref mut stage,
-            ref mut start,
-            ref mut states_seen,
-            mut stepped_out,
-            mut steps,
-            ref mut style_holds,
-            summon_demo,
-            ref mut summoning,
-            ref mut swim_check,
-            swim_demo,
-            mut swing_n,
-            ref mut talk_near,
-            ref mut target_marks,
-            mut target_marks_seen,
-            ref mut thornwall_plan,
-            ref mut to_menu,
-            ref mut top_bar,
-            ref mut tour,
-            ref mut towns,
-            towns_arrive,
-            mut towns_left,
-            mut towns_near_start,
-            ref mut trade_check,
-            trade_demo,
-            ref mut trade_ui,
-            ref mut travel,
-            mut ui_open,
-            ref mut veil_check,
-            veil_demo,
-            ref mut veyn_plan,
-            ref mut veyn_rules,
-            veyn_walk,
-            mut walk_step,
-            ref mut wardrobe,
-            mut was_airborne,
-            watch_demo,
-            mut watch_stood,
-            ref mut way_in,
-            ref mut weather_sys,
-            mut who,
-            ref mut wildlife,
-            ref mut wonders,
-            ref mut wonders_job,
-            ref mut wonders_ui,
-            ref mut world_save,
-            ref mut writer,
-        } = *self;
-        let done = (|| -> EngineResult<()> {
         let mut parts = Parts::start();
+        if !self.start_frame(world, frame, &mut parts)? {
+            return Ok(());
+        }
+        if !self.session_news(world, frame)? {
+            return Ok(());
+        }
+        if !self.saves_and_leaving(frame)? {
+            return Ok(());
+        }
+        if !self.load_world(world, frame, &mut parts)? {
+            return Ok(());
+        }
+        if !self.draw_start_towns(world, &mut parts)? {
+            return Ok(());
+        }
+        if !self.dress_caves(world, frame, &mut parts)? {
+            return Ok(());
+        }
+        if !self.place_player(world, frame, &mut parts)? {
+            return Ok(());
+        }
+        let Some(me) = self.body else { return Ok(()) };
+        let mut t = Tick { me, now: frame.time, parts };
+        let mut intents_out = self.intents(world, frame, &mut t)?;
+        self.rules_ticks(world, frame, &mut intents_out)?;
+        self.clock_and_sites(world, frame, &mut t, &mut intents_out)?;
+        self.sky_and_weather(world, frame, &mut t)?;
+        let mut levels_out = self.levels(world)?;
+        self.controls(world, frame, &mut t, &mut intents_out, &mut levels_out)?;
+        let mut ability_bar_out = self.ability_bar(
+            world,
+            frame,
+            &mut t,
+            &mut intents_out,
+            &mut levels_out,
+        )?;
+        let mut move_player_out = self.move_player(world, frame, &mut t)?;
+        let mut towns_out = self.towns(
+            world,
+            frame,
+            &mut t,
+            &mut intents_out,
+            &mut move_player_out,
+        )?;
+        let mut townsfolk_out = self.townsfolk(
+            world,
+            frame,
+            &mut t,
+            &mut intents_out,
+            &mut move_player_out,
+            &mut towns_out,
+        )?;
+        self.wildlife(world, frame, &mut t, &mut move_player_out, &mut townsfolk_out)?;
+        self.sounds_and_animals(world, frame, &mut t, &mut move_player_out, &mut townsfolk_out)?;
+        let mut mobs_out = self.mobs(world, frame, &mut t, &mut intents_out)?;
+        self.pets_and_far_life(
+            world,
+            frame,
+            &mut t,
+            &mut intents_out,
+            &mut move_player_out,
+            &mut mobs_out,
+        )?;
+        let mut report_motion_out = self.report_motion(world, frame, &mut t, &mut move_player_out)?;
+        self.demo_walks_and_rig(
+            world,
+            frame,
+            &mut t,
+            &mut move_player_out,
+            &mut report_motion_out,
+        )?;
+        let mut events_out = self.events(world, &mut t, &mut report_motion_out)?;
+        let mut bodies_out = self.bodies(&mut t, &mut report_motion_out, &mut events_out)?;
+        let mut clicks_out = self.clicks(
+            world,
+            frame,
+            &mut t,
+            &mut ability_bar_out,
+            &mut move_player_out,
+            &mut bodies_out,
+        )?;
+        self.staged_events(
+            world,
+            &mut t,
+            &mut move_player_out,
+            &mut report_motion_out,
+            &mut bodies_out,
+            &mut clicks_out,
+        )?;
+        self.heard_and_rifts(
+            world,
+            frame,
+            &mut t,
+            &mut move_player_out,
+            &mut report_motion_out,
+            &mut bodies_out,
+        )?;
+        self.camera(
+            world,
+            frame,
+            &mut t,
+            &mut intents_out,
+            &mut levels_out,
+            &mut move_player_out,
+            &mut report_motion_out,
+            &mut events_out,
+            &mut bodies_out,
+        )?;
+        self.herd_cat_wild_shots(world, &mut t, &mut move_player_out)?;
+        self.camp_shot(world, &mut t, &mut intents_out, &mut move_player_out)?;
+        let mut marks_numbers_chart_out = self.marks_numbers_chart(
+            world,
+            frame,
+            &mut t,
+            &mut intents_out,
+            &mut move_player_out,
+            &mut mobs_out,
+            &mut bodies_out,
+        )?;
+        self.hud(
+            world,
+            frame,
+            &mut t,
+            &mut intents_out,
+            &mut levels_out,
+            &mut ability_bar_out,
+            &mut events_out,
+        )?;
+        self.chat_and_map(
+            world,
+            frame,
+            &mut t,
+            &mut intents_out,
+            &mut move_player_out,
+            &mut marks_numbers_chart_out,
+        )?;
+        self.gate_and_menus(world, frame, &mut t, &mut intents_out, &mut levels_out)?;
+        self.demo_checks(world, frame, &mut t, &mut move_player_out)?;
+        self.portal_demo(world, frame, &mut t, &mut move_player_out, &mut report_motion_out)?;
+        let mut loot_and_trade_out = self.loot_and_trade(
+            world,
+            frame,
+            &mut events_out,
+            &mut clicks_out,
+        )?;
+        self.death_and_quests(
+            world,
+            frame,
+            &mut t,
+            &mut levels_out,
+            &mut move_player_out,
+            &mut events_out,
+            &mut loot_and_trade_out,
+        )?;
+        self.field_guide(
+            world,
+            frame,
+            &mut t,
+            &mut intents_out,
+            &mut levels_out,
+            &mut report_motion_out,
+            &mut events_out,
+            &mut loot_and_trade_out,
+        )?;
+        self.top_bar(world, frame, &mut t, &mut levels_out, &mut move_player_out)?;
+        self.cheat_menu(world, frame, &mut t, &mut levels_out)?;
+        self.demo_steps(world, &mut t)?;
+        self.verify_reports(world, &mut t, &mut move_player_out, &mut report_motion_out)?;
+        self.game_menu_and_saves(world, frame, &mut t, &mut move_player_out)?;
+        Ok(())
+    }
+
+    /// The first frame's setup (light, sky, weather, loading screen), the HUD
+    /// art while it loads, and the travel song.
+    fn start_frame(
+        &mut self,
+        world: &mut World,
+        frame: &Frame,
+        parts: &mut Parts,
+    ) -> EngineResult<bool> {
+        let PlayLoop { ref mut air_follow, mut art_ready, ref mut combat_hud, ref mut continent,
+            ref mut enter_text, mut first, hour, ref mut kit, ref mut known, last_fight,
+            ref mut light, ref mut lights_ab, ref mut map_ui, ref mut menu_skin, ref mut moons,
+            ref mut prefs, ref mut sounds, ref mut start, ref mut towns, ref mut travel,
+            ref mut weather_sys, .. } = *self;
+        let go = (|| -> EngineResult<bool> {
         if std::mem::take(&mut first) {
             world.set_view_distance(4000.0)?;
             apply_light(world, &light, hour)?;
@@ -640,6 +631,24 @@ impl PlayLoop {
             t.update(world, world.loading_shown(), last_fight, frame.dt)?;
             world.report("music_travel", t.playing().map_or("over", |t| &t.id));
         }
+        Ok(true)
+        })();
+        self.art_ready = art_ready;
+        self.first = first;
+        go
+    }
+
+    /// Co-op news: the session's, then a peer in this process (the co-op
+    /// demos), and what each notice means for this screen.
+    fn session_news(&mut self, world: &mut World, frame: &Frame) -> EngineResult<bool> {
+        let PlayLoop { ref mut add_local, ref mut cam, mut clock_s, ref mut code_file,
+            ref mut combat_hud, companion, ref mut continent, ref mut continuing,
+            ref mut coop_code, mut drawn_yaw, mut feet0, mut friend_seen, mut friends_joined,
+            ref mut host, ref mut local_friend, ref mut make, ref mut map_towns, mut my_unit,
+            ref mut outfit_looks, ref mut over, paused, ref mut peer, ref mut relay,
+            ref mut roster, rules, ref mut session, ref mut start, ref mut towns, towns_arrive,
+            ref mut wardrobe, mut who, .. } = *self;
+        let go = (|| -> EngineResult<bool> {
         // Co-op: the session's news first (a guest's world arrives here, also
         // while loading), then a peer in this process (the co-op demos).
         let mut notices = vec![];
@@ -753,6 +762,24 @@ impl PlayLoop {
                 }
             }
         }
+        Ok(true)
+        })();
+        self.clock_s = clock_s;
+        self.drawn_yaw = drawn_yaw;
+        self.feet0 = feet0;
+        self.friend_seen = friend_seen;
+        self.friends_joined = friends_joined;
+        self.my_unit = my_unit;
+        self.who = who;
+        go
+    }
+
+    /// A finished autosave, and leaving when the host is gone.
+    fn saves_and_leaving(&mut self, frame: &Frame) -> EngineResult<bool> {
+        let PlayLoop { ref mut character, ref mut charting, ref mut combat_hud, ref mut host,
+            ref mut map_id, ref mut over, played_s, ref mut roster, mut saved_at, ref mut saves,
+            ref mut session, ref mut to_menu, who, ref mut writer, .. } = *self;
+        let go = (|| -> EngineResult<bool> {
         // Poll without blocking during play. A departing guest must not
         // race a previous autosave when writing their final character.
         if let Some(result) = writer.complete(roster, over.is_some()) {
@@ -784,12 +811,33 @@ impl PlayLoop {
                 return Err(bad(format!("co-op: {reason}")));
             }
             to_menu.ask(Some(format!("Back from co-op: {reason}.")));
-            return Ok(());
+            return Ok(false);
         }
+        Ok(true)
+        })();
+        self.saved_at = saved_at;
+        go
+    }
+
+    /// Covered uploads, HUD warm-up, the land loader and the camps it
+    /// dresses; a guest waits for the host's world.
+    fn load_world(
+        &mut self,
+        world: &mut World,
+        frame: &Frame,
+        parts: &mut Parts,
+    ) -> EngineResult<bool> {
+        let PlayLoop { art_ready, ref mut cam, ref mut camp_fires, ref mut combat_hud,
+            ref mut continent, ref mut dressing_job, ref mut dungeon_props, feet0, ref mut host,
+            mut hud_warm, ref mut kit, ref mut land_loader, ref mut load_budget, ref mut map_ui,
+            ref mut over, ref mut pending_camps, ref mut pocket_world, ref mut pockets_plan,
+            ref mut prefs, ref mut prepared_caves, ref mut session, ref mut sounds,
+            mut towns_near_start, .. } = *self;
+        let go = (|| -> EngineResult<bool> {
         // Keep polling the session and UI above while a covered frame
         // drains. Never publish another slice into a backed-up renderer.
         if world.loading_uploads_pending() {
-            return Ok(());
+            return Ok(false);
         }
         // Give the procedural HUD textures their own covered update, separate
         // from the last cave, the avatar and its first physics step.
@@ -798,12 +846,12 @@ impl PlayLoop {
             map_ui.warm_minimap(frame, kit.level, prefs.borrow().opts.interface.map_peril);
             hud_warm = true;
             parts.mark(world, "HUD materials");
-            return Ok(());
+            return Ok(false);
         }
         if let Some(l) = land_loader.as_mut() {
             let Some(stats) = l.step(world, *load_budget)? else {
                 world.set_loading_progress(0.85 * l.progress());
-                return Ok(());
+                return Ok(false);
             };
             // The engine ticks the new stream at the end of *this* frame.
             // Start at the arrival point, before the avatar and its swept
@@ -830,11 +878,11 @@ impl PlayLoop {
             *pending_camps = Some(camp_props);
             world.set_loading_progress(0.85);
             parts.mark(world, "pockets");
-            return Ok(());
+            return Ok(false);
         }
         if pending_camps.is_some() {
             let Some(result) = dressing_job.poll() else {
-                return Ok(());
+                return Ok(false);
             };
             let (camps, caves) = result.map_err(bad)??;
             *prepared_caves = Some(caves);
@@ -846,14 +894,30 @@ impl PlayLoop {
             *camp_fires = dressed.fires;
             towns_near_start = Some(0);
             parts.mark(world, "camp dressing");
-            return Ok(());
+            return Ok(false);
         }
         parts.mark(world, "session");
         // A guest waits for the host's world before its ground loads.
         if session.guest() && !host.is_mirror() && over.is_none() {
             world.set_loading_progress(0.85);
-            return Ok(());
+            return Ok(false);
         }
+        Ok(true)
+        })();
+        self.hud_warm = hud_warm;
+        self.towns_near_start = towns_near_start;
+        go
+    }
+
+    /// Every town near the start before the world shows, then the built
+    /// sites (Keep, Thornwall, Saint Veyn, delves) and the portals.
+    fn draw_start_towns(&mut self, world: &mut World, parts: &mut Parts) -> EngineResult<bool> {
+        let PlayLoop { ref mut cloister, ref mut continent, ref mut delve_plan, ref mut delve_set,
+            ref mut doorways, feet0, ref mut folk, ref mut gatehouse, ref mut host,
+            ref mut keep_plan, ref mut load_budget, ref mut portal_stone, ref mut rifts,
+            ref mut sounds, ref mut thornwall_plan, ref mut towns, towns_arrive,
+            mut towns_near_start, ref mut veyn_plan, ref mut wonders_job, .. } = *self;
+        let go = (|| -> EngineResult<bool> {
         // Every town near the start before the world shows (no pop-in on
         // the first frames), as many per frame as the budget allows.
         if let Some(drawn) = towns_near_start.as_mut() {
@@ -870,13 +934,13 @@ impl PlayLoop {
                 }
                 if !done {
                     world.set_loading_progress(0.85);
-                    return Ok(());
+                    return Ok(false);
                 }
             }
             // The one-shot world handoff below consumes this result. Keep
             // servicing the window and co-op while the worker is unfinished.
             if wonders_job.as_ref().is_some_and(|job| !job.is_finished()) {
-                return Ok(());
+                return Ok(false);
             }
             world.report("towns_near_start", *drawn);
             towns_near_start = None;
@@ -910,8 +974,27 @@ impl PlayLoop {
                 *delve_set = Some(plan.spawn(world, &host)?);
             }
             parts.mark(world, "built sites and portals");
-            return Ok(());
+            return Ok(false);
         }
+        Ok(true)
+        })();
+        self.towns_near_start = towns_near_start;
+        go
+    }
+
+    /// The caves' dressing, a few a frame, then the wonders and the avatar.
+    fn dress_caves(
+        &mut self,
+        world: &mut World,
+        frame: &Frame,
+        parts: &mut Parts,
+    ) -> EngineResult<bool> {
+        let PlayLoop { mut body, ref mut cam, mut cave_cursor, mut cave_lamps, mut cave_props,
+            ref mut charting, ref mut continent, ref mut dungeon_props, ref mut entry,
+            ref mut face_weights, feet0, ref mut hinges, planned_camp_count, planned_clash_count,
+            planned_pocket_count, ref mut prepared_caves, ref mut rig, scale, ref mut sounds,
+            ref mut start, ref mut wonders, ref mut wonders_job, .. } = *self;
+        let go = (|| -> EngineResult<bool> {
         if let Some(caves) = prepared_caves.as_mut() {
             let began = std::time::Instant::now();
             let count = continent.dungeons.len();
@@ -932,7 +1015,7 @@ impl PlayLoop {
             parts.mark(world, "cave dressing");
             if cave_cursor < count {
                 world.set_loading_progress(0.85 + 0.05 * cave_cursor as f32 / count as f32);
-                return Ok(());
+                return Ok(false);
             }
             *prepared_caves = None;
             dungeon_props.clear();
@@ -981,13 +1064,31 @@ impl PlayLoop {
             world.set_loading_progress(0.90);
             // Give the renderer at least one covered sync for the avatar
             // and the last cave before the screen may fade.
-            return Ok(());
+            return Ok(false);
         }
+        Ok(true)
+        })();
+        self.body = body;
+        self.cave_cursor = cave_cursor;
+        self.cave_lamps = cave_lamps;
+        self.cave_props = cave_props;
+        go
+    }
+
+    /// The player's arrival: the first physics steps on loaded ground.
+    fn place_player(
+        &mut self,
+        world: &mut World,
+        frame: &Frame,
+        parts: &mut Parts,
+    ) -> EngineResult<bool> {
+        let PlayLoop { art_ready, body, ref mut entry, ref mut face_weights, ref mut host,
+            ref mut outfit_looks, ref mut rig, rules, ref mut sounds, ref mut wardrobe, who, .. } = *self;
         if let (Some(loading), Some(b)) = (entry.as_mut(), body) {
             // The short sounds are decoded by now, or nearly (a worker
             // thread does it while the land loads).
             if !art_ready || sounds.loading()?.is_some() {
-                return Ok(());
+                return Ok(false);
             }
             // The player's outfit: dressed on a thread while the land loads
             // (reading the garments and dressing took 260 ms in the first
@@ -1003,14 +1104,14 @@ impl PlayLoop {
                     }
                 }
                 if w.busy() {
-                    return Ok(());
+                    return Ok(false);
                 }
             }
             // No inputs or host movement while the first physics step runs
             // under cover. Next frame still polls co-op and checks uploads.
             let release = loading.poll(world, frame.time, frame.dt)?;
             parts.mark(world, "player arrival");
-            let Some(ready) = release else { return Ok(()) };
+            let Some(ready) = release else { return Ok(false) };
             *entry = None;
             world.report("character", rig.kind);
             world.report("combat_clips", rig.baked);
@@ -1024,8 +1125,21 @@ impl PlayLoop {
             world.hide_loading(solvane_game::loading::FADE_S);
             startup_mark("control");
         }
-        let Some(me) = body else { return Ok(()) };
-        let now = frame.time;
+        Ok(true)
+    }
+
+    /// 1. Intents: chat, Escape and the cheat menu; pause; the world's hour.
+    fn intents(
+        &mut self,
+        world: &mut World,
+        frame: &Frame,
+        t: &mut Tick,
+    ) -> EngineResult<IntentsOut> {
+        let PlayLoop { ref mut character, ref mut cheat_ui, mut clock_s, companion, demo,
+            ref mut host, ref mut inv_ui, ref mut map_ui, ref mut party_ui, mut paused,
+            mut played_s, ref mut roster, rules, ref mut session, session_start_played_s,
+            mut since_save, sky_speed, ref mut spells, who, .. } = *self;
+        let Tick { ref mut parts, .. } = *t;
         if let Some(review) = spells {
             review.begin_frame(frame.dt);
         }
@@ -1076,6 +1190,28 @@ impl PlayLoop {
         host.set_hour(SkyClock::sky_of(&rules.world, clock_s).0);
         // Vendors restock by the world's day (host_trade.rs).
         host.set_clock(clock_s);
+        self.clock_s = clock_s;
+        self.paused = paused;
+        self.played_s = played_s;
+        self.since_save = since_save;
+        Ok(IntentsOut { sim_steps, party, chatting, esc, session_played_s, frozen, show_chat })
+    }
+
+    /// The rules' ticks: the bot or the keys, the host, the co-op session.
+    fn rules_ticks(
+        &mut self,
+        world: &mut World,
+        frame: &Frame,
+        intents_out: &mut IntentsOut,
+    ) -> EngineResult<()> {
+        let PlayLoop { aug_demo, bars_demo, ref mut bot, ref mut camp_shot, climb_demo, clock_s,
+            ref mut combat_hud, mut companion, ref mut coop_code, death_demo, demo, faction_demo,
+            ref mut harbour_walk, ref mut hollow_walk, ref mut host, hud_demo, inn_demo,
+            items_demo, ref mut keep_walk, ref mut peer, played_s, portal_demo, quest_demo,
+            recovery_demo, ref mut relay, ref mut roster, rules, services_demo, ref mut session,
+            solids_demo, spell_demo, ref mut spells, summon_demo, ref mut summoning, swim_demo,
+            trade_demo, veil_demo, watch_demo, who, .. } = *self;
+        let IntentsOut { sim_steps, .. } = *intents_out;
         for _ in 0..sim_steps {
             world.begin_sim_step();
             host.tick();
@@ -1149,6 +1285,23 @@ impl PlayLoop {
                 }
             }
         }
+        self.companion = companion;
+        Ok(())
+    }
+
+    /// F8's hour, the co-op line, verify values and the built sites' ticks.
+    fn clock_and_sites(
+        &mut self,
+        world: &mut World,
+        frame: &Frame,
+        t: &mut Tick,
+        intents_out: &mut IntentsOut,
+    ) -> EngineResult<()> {
+        let PlayLoop { mut clock_s, ref mut cloister, companion, ref mut coop_code,
+            ref mut delve_set, friends_joined, ref mut gatehouse, ref mut host, rules,
+            ref mut session, .. } = *self;
+        let Tick { ref mut parts, .. } = *t;
+        let IntentsOut { party, .. } = *intents_out;
         // F8 skips an hour of the world clock: dusk and night without waiting.
         if frame
             .ui
@@ -1201,6 +1354,22 @@ impl PlayLoop {
             site.sync(world, &host, frame.dt)?;
         }
         parts.mark(world, "Saint Veyn");
+        self.clock_s = clock_s;
+        Ok(())
+    }
+
+    /// The sky and regional weather follow the world clock.
+    fn sky_and_weather(
+        &mut self,
+        world: &mut World,
+        frame: &Frame,
+        t: &mut Tick,
+    ) -> EngineResult<()> {
+        let PlayLoop { ref mut air_follow, ref mut cam, clock_s, ref mut combat_hud,
+            ref mut continent, ref mut glade_fog, ref mut light, ref mut pocket_world,
+            ref mut region_airs, ref mut region_grades, ref mut region_mist, ref mut region_mists,
+            ref mut region_waters, rules, ref mut weather_sys, .. } = *self;
+        let Tick { ref mut parts, .. } = *t;
         // The sky and regional weather follow the world clock.
         if let Some(mut sky) = world.physical_sky() {
             let (hour, day) = SkyClock::sky_of(&rules.world, clock_s);
@@ -1300,6 +1469,13 @@ impl PlayLoop {
                 }
             }
         }
+        Ok(())
+    }
+
+    /// The player's settings this frame: keys, mouse, sound levels.
+    fn levels(&mut self, world: &mut World) -> EngineResult<LevelsOut> {
+        let PlayLoop { ref mut bard_music, ref mut numbers, ref mut prefs, ref mut sounds,
+            ref mut soundtrack, .. } = *self;
         // The player's settings this frame: keys, mouse, levels, numbers.
         let (keys, look_speed, invert_y, levels) = {
             let p = prefs.borrow();
@@ -1314,6 +1490,27 @@ impl PlayLoop {
         sounds.mix(world, &levels);
         soundtrack.set_level(levels.soundtrack);
         bard_music.set_level(levels.bard);
+        Ok(LevelsOut { keys, look_speed, invert_y })
+    }
+
+    /// The keys and mouse in play: abilities, targets, windows, the camera.
+    fn controls(
+        &mut self,
+        world: &mut World,
+        frame: &Frame,
+        t: &mut Tick,
+        intents_out: &mut IntentsOut,
+        levels_out: &mut LevelsOut,
+    ) -> EngineResult<()> {
+        let PlayLoop { ref mut aug_ui, mut bar_shown, ref mut bar_ui, ref mut character,
+            companion, demo, front_demo, hide_hud, ref mut hinges, ref mut host, ref mut inv_ui,
+            ref mut is_banker, ref mut map_ui, mut paused, ref mut pocket_inspect,
+            ref mut pocket_world, ref mut prefs, ref mut quest_book, ref mut quest_ui,
+            ref mut roster, ref mut service_ui, ref mut session, mut settings_from_bar,
+            ref mut talk_near, ref mut trade_ui, who, ref mut wonders_ui, .. } = *self;
+        let Tick { me, now, .. } = *t;
+        let IntentsOut { chatting, .. } = *intents_out;
+        let LevelsOut { ref mut keys, .. } = *levels_out;
         if !demo && !paused && !chatting {
             let me_xz = world.world_transform(me)?.w_axis.truncate();
             map_ui.keys(frame, [me_xz.x, me_xz.z], keys.get(Action::Map));
@@ -1433,6 +1630,27 @@ impl PlayLoop {
                 pocket_inspect.close();
             }
         }
+        self.bar_shown = bar_shown;
+        self.paused = paused;
+        self.settings_from_bar = settings_from_bar;
+        Ok(())
+    }
+
+    /// The ability bar and its clicks.
+    fn ability_bar(
+        &mut self,
+        world: &mut World,
+        frame: &Frame,
+        t: &mut Tick,
+        intents_out: &mut IntentsOut,
+        levels_out: &mut LevelsOut,
+    ) -> EngineResult<AbilityBarOut> {
+        let PlayLoop { bar_shown, ref mut bar_ui, ref mut cam, ref mut click, ref mut controls,
+            demo, ref mut host, ref mut illusion_menu, ref mut illusion_spells, my_unit, paused,
+            ref mut portal_menu, ref mut portal_spells, ref mut session, ref mut slot_ids, who, .. } = *self;
+        let Tick { ref mut parts, .. } = *t;
+        let IntentsOut { chatting, esc, .. } = *intents_out;
+        let LevelsOut { ref mut keys, look_speed, invert_y, .. } = *levels_out;
         let auto_attack = host.fight().unit(my_unit).auto_attacking();
         // The bar grows as levels bring abilities.
         let sheet = host.fight().unit(my_unit).sheet();
@@ -1493,6 +1711,21 @@ impl PlayLoop {
         }
 
         parts.mark(world, "sky and ability bar");
+        Ok(AbilityBarOut { click_at, held, bar_ids })
+    }
+
+    /// 2. Engine carries out the host's move orders: the player.
+    fn move_player(
+        &mut self,
+        world: &mut World,
+        frame: &Frame,
+        t: &mut Tick,
+    ) -> EngineResult<MovePlayerOut> {
+        let PlayLoop { ref mut arrival, ref mut cam, ref mut continent, mut crossed,
+            mut crossed_at, drawn_scale, mut drawn_yaw, ref mut dungeon_looks, gate_sink,
+            mut ground_waits, ref mut host, mut last_feet, ref mut lights_ab, ref mut map_towns,
+            mut outdoor_shadows, scale, ref mut session, ref mut sounds, mut stepped_out, who, .. } = *self;
+        let Tick { me, now, ref mut parts, .. } = *t;
         // 2. Engine carries out the host's move orders: the player...
         let order = host.move_order(who).ok_or_else(|| bad("the player left"))?;
         if let Some(to) = order.teleport {
@@ -1586,8 +1819,8 @@ impl PlayLoop {
         }
         // Inside a dungeon the eye opens up less than outside (its looks
         // file), so the dark between two fires stays dark.
-        let carved = continent.dungeons.iter().zip(dungeon_looks.iter())
-            .find(|(w, _)| w.open((feet + Vec3::Y).to_array()) > 0.);
+        let carved_at = (continent.dungeons.iter()).position(|w| w.open((feet + Vec3::Y).to_array()) > 0.);
+        let carved = carved_at.map(|i| (&continent.dungeons[i], &dungeon_looks[i]));
         let inside = carved
             .filter(|_| continent.height(feet.x, feet.z) - feet.y > 6.0)
             .map(|(w, looks)| (w.is_walk_in(), looks.eye_brighter_stops));
@@ -1609,6 +1842,31 @@ impl PlayLoop {
             world.set_eye_adaptation(Some(eye.compensation(dark)?));
         }
         parts.mark(world, "moving");
+        self.crossed = crossed;
+        self.crossed_at = crossed_at;
+        self.drawn_yaw = drawn_yaw;
+        self.ground_waits = ground_waits;
+        self.last_feet = last_feet;
+        self.outdoor_shadows = outdoor_shadows;
+        self.stepped_out = stepped_out;
+        Ok(MovePlayerOut { feet, carved_at, order })
+    }
+
+    /// Towns near the player (and seen through doorways) come and go; doors.
+    fn towns(
+        &mut self,
+        world: &mut World,
+        frame: &Frame,
+        t: &mut Tick,
+        intents_out: &mut IntentsOut,
+        move_player_out: &mut MovePlayerOut,
+    ) -> EngineResult<TownsOut> {
+        let PlayLoop { ref mut arrival, ref mut doorways, ref mut folk, ref mut gate,
+            ref mut hinges, ref mut hollow_walk, ref mut host, inn_demo, ref mut memory_log,
+            ref mut sounds, ref mut towns, towns_arrive, mut towns_left, who, ref mut wildlife, .. } = *self;
+        let Tick { me, now, ref mut parts, .. } = *t;
+        let IntentsOut { session_played_s, .. } = *intents_out;
+        let MovePlayerOut { feet, .. } = *move_player_out;
         memory_log.sample(world, now, feet, || memory_log::TownMemory {
             pressure: towns.vram_pressure(),
             posts: folk.givers().len(),
@@ -1664,6 +1922,28 @@ impl PlayLoop {
         // The GM gate's destinations, as they are worked out.
         gate.poll(host, &wildlife).map_err(bad)?;
         parts.mark(world, "gate");
+        self.towns_left = towns_left;
+        Ok(TownsOut { near_towns })
+    }
+
+    /// The towns' people at their posts, landmarks, animals and daylight.
+    fn townsfolk(
+        &mut self,
+        world: &mut World,
+        frame: &Frame,
+        t: &mut Tick,
+        intents_out: &mut IntentsOut,
+        move_player_out: &mut MovePlayerOut,
+        towns_out: &mut TownsOut,
+    ) -> EngineResult<TownsfolkOut> {
+        let PlayLoop { ref mut camp_ground, clock_s, companion, ref mut continent,
+            ref mut creature_models, faction_demo, ref mut folk, forest_start, ref mut host,
+            played_s, ref mut roster, rules, ref mut session, ref mut talk_near, ref mut towns,
+            watch_demo, mut watch_stood, who, .. } = *self;
+        let Tick { now, ref mut parts, .. } = *t;
+        let IntentsOut { frozen, .. } = *intents_out;
+        let MovePlayerOut { feet, .. } = *move_player_out;
+        let TownsOut { ref mut near_towns, .. } = *towns_out;
         // The towns' people with a function at their posts, where the host can find them.
         {
             near_towns.push(world.camera().eye());
@@ -1769,6 +2049,25 @@ impl PlayLoop {
         towns.tick_animals(world, frame.dt, feet, daylight)?;
         solvane_game::towns::set_window_daylight(world, daylight)?;
         parts.mark(world, "townsfolk");
+        self.watch_stood = watch_stood;
+        Ok(TownsfolkOut { hour })
+    }
+
+    /// Wildlife (the host runs the herds), small life, pockets and wonders.
+    fn wildlife(
+        &mut self,
+        world: &mut World,
+        frame: &Frame,
+        t: &mut Tick,
+        move_player_out: &mut MovePlayerOut,
+        townsfolk_out: &mut TownsfolkOut,
+    ) -> EngineResult<()> {
+        let PlayLoop { ref mut ambient, ref mut charting, clock_s, ref mut combat_hud,
+            ref mut host, ref mut mob_bodies, ref mut pocket_world, rules, ref mut session,
+            ref mut weather_sys, who, ref mut wildlife, ref mut wonders, ref mut wonders_ui, .. } = *self;
+        let Tick { ref mut parts, .. } = *t;
+        let MovePlayerOut { feet, .. } = *move_player_out;
+        let TownsfolkOut { hour, .. } = *townsfolk_out;
         // The host's machine runs the herds (round its own player; animals
         // near any player are in the fight); a guest draws the host's.
         let wild = if session.guest() {
@@ -1860,6 +2159,24 @@ impl PlayLoop {
             world.report("wonders_found", found as u32);
         }
         parts.mark(world, "wonders");
+        Ok(())
+    }
+
+    /// The air of the place, the animals' checks and the humanoid camps.
+    fn sounds_and_animals(
+        &mut self,
+        world: &mut World,
+        frame: &Frame,
+        t: &mut Tick,
+        move_player_out: &mut MovePlayerOut,
+        townsfolk_out: &mut TownsfolkOut,
+    ) -> EngineResult<()> {
+        let PlayLoop { ref mut ambient, ref mut cam, ref mut continent, ref mut creature_models,
+            drawn_scale, drawn_yaw, ref mut host, ref mut humanoids, ref mut sounds,
+            ref mut towns, ref mut wildlife, .. } = *self;
+        let Tick { me, ref mut parts, .. } = *t;
+        let MovePlayerOut { feet, .. } = *move_player_out;
+        let TownsfolkOut { hour, .. } = *townsfolk_out;
         // The air of the place (its bed, birds, a forge near) and who calls.
         {
             use engine::critters::Habitat;
@@ -1956,6 +2273,24 @@ impl PlayLoop {
             // Named rares up in the world now (host_named.rs).
             world.report("named_up", host.named_up().join(", "));
         }
+        Ok(())
+    }
+
+    /// The mobs, on the land (they never fall through it).
+    fn mobs(
+        &mut self,
+        world: &mut World,
+        frame: &Frame,
+        t: &mut Tick,
+        intents_out: &mut IntentsOut,
+    ) -> EngineResult<MobsOut> {
+        let PlayLoop { ref mut camp_acts_seen, ref mut camp_fires, ref mut camp_plans,
+            ref mut camp_shot, ref mut creature_models, demo, ref mut host, ref mut humanoids,
+            ref mut keep_walk, ref mut kit, ref mut map_towns, ref mut mob_bodies,
+            ref mut mob_states_seen, ref mut mob_units, mut patrol_walk_frames,
+            mut patrol_walk_stalls, rules, who, .. } = *self;
+        let Tick { ref mut parts, .. } = *t;
+        let IntentsOut { frozen, .. } = *intents_out;
         // ... and the mobs, on the land (they never fall through it).
         let mut mobs_held = 0u32;
         let viewer_level = host.player(who).map_or(kit.level, |p| p.kit.level);
@@ -2123,6 +2458,28 @@ impl PlayLoop {
         }
 
         parts.mark(world, "mobs");
+        self.patrol_walk_frames = patrol_walk_frames;
+        self.patrol_walk_stalls = patrol_walk_stalls;
+        Ok(MobsOut { mobs_held, viewer_level })
+    }
+
+    /// Pets, far bodies and the other players.
+    fn pets_and_far_life(
+        &mut self,
+        world: &mut World,
+        frame: &Frame,
+        t: &mut Tick,
+        intents_out: &mut IntentsOut,
+        move_player_out: &mut MovePlayerOut,
+        mobs_out: &mut MobsOut,
+    ) -> EngineResult<()> {
+        let PlayLoop { ref mut combat_hud, ref mut continent, ref mut creature_models,
+            ref mut far_life, ref mut host, ref mut map_towns, my_unit, ref mut others,
+            ref mut pets, rules, ref mut session, ref mut spell_fx, ref mut summoning, who, .. } = *self;
+        let Tick { ref mut parts, .. } = *t;
+        let IntentsOut { frozen, .. } = *intents_out;
+        let MovePlayerOut { feet, .. } = *move_player_out;
+        let MobsOut { mobs_held, .. } = *mobs_out;
         let pet_dt = if frozen { 0.0 } else { frame.dt };
         if let Some(line) = pets.draw(world, &host, &creature_models, &map_towns, pet_dt, my_unit, spell_fx)? {
             combat_hud.say(line, "gold");
@@ -2152,6 +2509,20 @@ impl PlayLoop {
         }
 
         parts.mark(world, "other players");
+        Ok(())
+    }
+
+    /// 3. ... and reports back: the player's motion to the host.
+    fn report_motion(
+        &mut self,
+        world: &mut World,
+        frame: &Frame,
+        t: &mut Tick,
+        move_player_out: &mut MovePlayerOut,
+    ) -> EngineResult<ReportMotionOut> {
+        let PlayLoop { ref mut host, my_unit, ref mut session, who, .. } = *self;
+        let Tick { me, now, .. } = *t;
+        let MovePlayerOut { feet, .. } = *move_player_out;
         // 3. ... and reports back.
         let mut state = world.character(me).unwrap_or_default();
         // On a wall is out of the water (Engine keeps the last swim report).
@@ -2198,6 +2569,24 @@ impl PlayLoop {
         let me_unit = host.fight().unit(my_unit);
         let (in_fight, dead) = (me_unit.engaged(), !me_unit.alive());
         let me_meditating = me_unit.meditating();
+        Ok(ReportMotionOut { state, speed, back, in_fight, dead, me_meditating })
+    }
+
+    /// The demos' walks, and the player's rig driven by the motion.
+    fn demo_walks_and_rig(
+        &mut self,
+        world: &mut World,
+        frame: &Frame,
+        t: &mut Tick,
+        move_player_out: &mut MovePlayerOut,
+        report_motion_out: &mut ReportMotionOut,
+    ) -> EngineResult<()> {
+        let PlayLoop { approach, ref mut arrival, faction_demo, mut faction_opened, forest_start,
+            ref mut harbour_walk, ref mut hollow_walk, ref mut host, ref mut keep_walk, landscape,
+            ref mut quest_ui, ref mut rig, ref mut talk_near, mut walk_step, watch_stood, who, .. } = *self;
+        let Tick { me, now, ref mut parts, .. } = *t;
+        let MovePlayerOut { feet, .. } = *move_player_out;
+        let ReportMotionOut { state, speed, back, in_fight, dead, me_meditating, .. } = *report_motion_out;
         if faction_demo {
             world.check("the starter remains alive and out of combat", !in_fight && !dead);
             let id = if forest_start { "oakhaven_militia" } else { "valenport_guard" };
@@ -2266,7 +2655,7 @@ impl PlayLoop {
                 walk.step(world, host, who, frame.dt);
             }
         }
-        last_fight = in_fight;
+        self.last_fight = in_fight;
         rig.drive(
             world,
             me,
@@ -2287,11 +2676,32 @@ impl PlayLoop {
         )?;
 
         parts.mark(world, "reports");
+        self.faction_opened = faction_opened;
+        self.walk_step = walk_step;
+        Ok(())
+    }
+
+    /// 4. Events: clips start now; the rest goes on stage.
+    fn events(
+        &mut self,
+        world: &mut World,
+        t: &mut Tick,
+        report_motion_out: &mut ReportMotionOut,
+    ) -> EngineResult<EventsOut> {
+        let PlayLoop { ref mut aug_ui, ref mut bar_ui, ref mut casting, ref mut character,
+            mut clock_s, ref mut combat_hud, ref mut death_check, demo, ref mut doorways,
+            ref mut face, ref mut field_guide, mut fight_started, front_demo, hide_hud,
+            ref mut host, ref mut loot_click, ref mut mob_bodies, my_unit, ref mut others,
+            ref mut party_ui, ref mut pets, ref mut quest_book, ref mut quest_ui, ref mut rig,
+            rules, ref mut services_check, ref mut session, ref mut swim_check, mut swing_n,
+            ref mut trade_check, ref mut trade_ui, who, .. } = *self;
+        let Tick { me, now, .. } = *t;
+        let ReportMotionOut { speed, .. } = *report_motion_out;
         // 4. Events: clips start now; the rest goes on stage and shows
         // when the blow lands.
         let events = host.take_events();
         let guiding = !demo && !front_demo && !hide_hud;
-        let mut guide = solvane_game::field_guide::Context::default();
+        let guide = solvane_game::field_guide::Context::default();
         for e in &events {
             if let Some(c) = character.as_mut().filter(|_| guiding) {
                 field_guide.event(&mut c.guide, &e.event, who, my_unit, |id| host.mob(id).is_some());
@@ -2378,6 +2788,25 @@ impl PlayLoop {
                 _ => {}
             }
         }
+        self.clock_s = clock_s;
+        self.fight_started = fight_started;
+        self.swing_n = swing_n;
+        Ok(EventsOut { events, guide, guiding })
+    }
+
+    /// Where each body is this frame, and the staged events' timing.
+    fn bodies(
+        &mut self,
+        t: &mut Tick,
+        report_motion_out: &mut ReportMotionOut,
+        events_out: &mut EventsOut,
+    ) -> EngineResult<BodiesOut> {
+        let PlayLoop { ref mut creature_models, height_m, ref mut host, ref mut mob_bodies,
+            my_unit, ref mut others, ref mut pets, ref mut rifts, ref mut rig, ref mut spell_fx,
+            ref mut stage, .. } = *self;
+        let Tick { me, now, .. } = *t;
+        let ReportMotionOut { dead, .. } = *report_motion_out;
+        let EventsOut { ref mut events, .. } = *events_out;
         let mut swing_times: BTreeMap<UnitId, f32> = mob_bodies
             .iter()
             .map(|(u, b)| (*u, creature_models.models[&b.model].hit_s))
@@ -2415,7 +2844,7 @@ impl PlayLoop {
             );
         }
         stage.push(
-            events,
+            std::mem::take(events),
             now,
             &Blows {
                 host: &host,
@@ -2426,6 +2855,27 @@ impl PlayLoop {
             },
         );
 
+        Ok(BodiesOut { bodies })
+    }
+
+    /// What a click on the world picked (and the demos' clicks).
+    fn clicks(
+        &mut self,
+        world: &mut World,
+        frame: &Frame,
+        t: &mut Tick,
+        ability_bar_out: &mut AbilityBarOut,
+        move_player_out: &mut MovePlayerOut,
+        bodies_out: &mut BodiesOut,
+    ) -> EngineResult<ClicksOut> {
+        let PlayLoop { ref mut character, mut clicks_right, mut clicks_tried, ref mut cloister,
+            ref mut delve_set, demo, front_demo, ref mut gatehouse, ref mut headless, hide_hud,
+            ref mut hinges, ref mut host, ref mut items_check, mut most_looking, my_unit,
+            ref mut session, who, ref mut wildlife, .. } = *self;
+        let Tick { me, .. } = *t;
+        let AbilityBarOut { mut click_at, .. } = *ability_bar_out;
+        let MovePlayerOut { feet, .. } = *move_player_out;
+        let BodiesOut { ref mut bodies, .. } = *bodies_out;
         // A click on a unit: the living become the target; a dead mob is
         // `clicked_corpse` (looting it is the items' side).
         let view_px = Vec2::new(frame.width as f32, frame.height as f32);
@@ -2509,6 +2959,34 @@ impl PlayLoop {
                 Some((*u, m.w_axis.truncate() + Vec3::Y * b.height_m * 0.6))
             })
             .collect();
+        self.clicks_right = clicks_right;
+        self.clicks_tried = clicks_tried;
+        self.most_looking = most_looking;
+        ability_bar_out.click_at = click_at;
+        Ok(ClicksOut { heard_at, clicked_corpse })
+    }
+
+    /// Staged events show when the blow lands: effects, numbers, sounds.
+    fn staged_events(
+        &mut self,
+        world: &mut World,
+        t: &mut Tick,
+        move_player_out: &mut MovePlayerOut,
+        report_motion_out: &mut ReportMotionOut,
+        bodies_out: &mut BodiesOut,
+        clicks_out: &mut ClicksOut,
+    ) -> EngineResult<()> {
+        let PlayLoop { ref mut ambient, mut arrived, ref mut bard_music, ref mut cheat_ui,
+            ref mut combat_hud, ref mut face, mut fight_s, mut fight_started, mut flinch_n,
+            mut hits_seen, ref mut host, mut kills, mut levels_gained, my_unit, ref mut numbers,
+            ref mut others, mut player_died, mut player_kills, ref mut rifts, ref mut rig,
+            ref mut sounds, ref mut spell_fx, ref mut spells, ref mut stage, who,
+            ref mut wildlife, .. } = *self;
+        let Tick { me, now, .. } = *t;
+        let MovePlayerOut { feet, .. } = *move_player_out;
+        let ReportMotionOut { dead, .. } = *report_motion_out;
+        let BodiesOut { ref mut bodies, .. } = *bodies_out;
+        let ClicksOut { ref mut heard_at, .. } = *clicks_out;
         for e in stage.due(now) {
             if let Some((line, tone)) = view::log_line(&host, who, &e) {
                 combat_hud.say(line, tone.style());
@@ -2626,6 +3104,36 @@ impl PlayLoop {
                 _ => {}
             }
         }
+        self.arrived = arrived;
+        self.fight_s = fight_s;
+        self.fight_started = fight_started;
+        self.flinch_n = flinch_n;
+        self.hits_seen = hits_seen;
+        self.kills = kills;
+        self.levels_gained = levels_gained;
+        self.player_died = player_died;
+        self.player_kills = player_kills;
+        Ok(())
+    }
+
+    /// Music heard, animation events, the HUD's own sounds, rifts.
+    fn heard_and_rifts(
+        &mut self,
+        world: &mut World,
+        frame: &Frame,
+        t: &mut Tick,
+        move_player_out: &mut MovePlayerOut,
+        report_motion_out: &mut ReportMotionOut,
+        bodies_out: &mut BodiesOut,
+    ) -> EngineResult<()> {
+        let PlayLoop { ref mut ambient, ref mut area, ref mut bard_music, ref mut cam, clock_s,
+            ref mut continent, ref mut host, my_unit, paused, ref mut rifts, rules,
+            ref mut sounds, ref mut soundtrack, mut steps, ref mut swim_check, ref mut towns,
+            ref mut travel, mut ui_open, who, .. } = *self;
+        let Tick { me, now, ref mut parts, .. } = *t;
+        let MovePlayerOut { feet, .. } = *move_player_out;
+        let ReportMotionOut { state, in_fight, dead, .. } = *report_motion_out;
+        let BodiesOut { ref mut bodies, .. } = *bodies_out;
         let heard: Vec<Heard> = host
             .players()
             .map(|(id, p)| Heard {
@@ -2736,6 +3244,39 @@ impl PlayLoop {
 
         rifts.update(world, now, host.fight())?;
         parts.mark(world, "events, effects, music");
+        self.steps = steps;
+        self.ui_open = ui_open;
+        Ok(())
+    }
+
+    /// 5. Camera, outfit and face.
+    fn camera(
+        &mut self,
+        world: &mut World,
+        frame: &Frame,
+        t: &mut Tick,
+        intents_out: &mut IntentsOut,
+        levels_out: &mut LevelsOut,
+        move_player_out: &mut MovePlayerOut,
+        report_motion_out: &mut ReportMotionOut,
+        events_out: &mut EventsOut,
+        bodies_out: &mut BodiesOut,
+    ) -> EngineResult<()> {
+        let PlayLoop { ref mut belt_lantern, ref mut cam, clock_s, ref mut continent,
+            ref mut doorways, mut drawn_scale, drawn_yaw, ref mut face, face_shot,
+            ref mut face_weights, ref mut host, ref mut illusion_body, ref mut in_hand,
+            ref mut inv_ui, ref mut items_check, mut lens_on, ref mut lights_ab,
+            ref mut outfit_looks, paused, ref mut persona, pet_demo, ref mut quest_check,
+            quest_demo, ref mut quest_ui, ref mut rig, rules, shot_view, ref mut spells,
+            ref mut style_holds, ref mut summoning, ref mut trade_check, trade_demo,
+            ref mut wardrobe, who, .. } = *self;
+        let Tick { me, .. } = *t;
+        let IntentsOut { chatting, frozen, .. } = *intents_out;
+        let LevelsOut { ref mut keys, .. } = *levels_out;
+        let MovePlayerOut { feet, .. } = *move_player_out;
+        let ReportMotionOut { state, speed, in_fight, dead, me_meditating, .. } = *report_motion_out;
+        let EventsOut { ref mut guide, .. } = *events_out;
+        let BodiesOut { ref mut bodies, .. } = *bodies_out;
         // A Racial Illusion began or faded: the other people's body (or
         // the player's own again), made on a thread, takes over whole.
         if let Some(ib) = illusion_body.as_mut() {
@@ -2837,6 +3378,22 @@ impl PlayLoop {
         }
         // No doorway face between the camera and its player.
         doorways.clear_view(world, feet + Vec3::Y)?;
+        self.drawn_scale = drawn_scale;
+        self.lens_on = lens_on;
+        Ok(())
+    }
+
+    /// Shot cameras: a planted herd, a cat, a wild animal.
+    fn herd_cat_wild_shots(
+        &mut self,
+        world: &mut World,
+        t: &mut Tick,
+        move_player_out: &mut MovePlayerOut,
+    ) -> EngineResult<()> {
+        let PlayLoop { ref mut continent, shot_cat, ref mut shot_herd, ref mut shot_wild,
+            ref mut towns, ref mut wildlife, .. } = *self;
+        let Tick { now, .. } = *t;
+        let MovePlayerOut { feet, .. } = *move_player_out;
         // SOLVANE_HERD: a shot of the n-th planted herd (nearest first; of one stock when
         // named), from 7 m off on the player's side and 2.6 m up, aimed at its middle animal.
         if let (Some((stock, n)), Some(l)) = (shot_herd.as_ref(), towns.livestock()) {
@@ -2908,6 +3465,23 @@ impl PlayLoop {
                 world.look_at_up(eye, mid + Vec3::Y * 0.6, Vec3::Y);
             }
         }
+        Ok(())
+    }
+
+    /// SOLVANE_CAMP: the camera on a camp.
+    fn camp_shot(
+        &mut self,
+        world: &mut World,
+        t: &mut Tick,
+        intents_out: &mut IntentsOut,
+        move_player_out: &mut MovePlayerOut,
+    ) -> EngineResult<()> {
+        let PlayLoop { ref mut camp_acts_seen, ref mut camp_shot, mut clash_seen,
+            ref mut continent, ref mut far_life, ref mut host, mut patrol_seen_at,
+            patrol_walk_frames, patrol_walk_stalls, played_s, ref mut tour, veyn_walk, who, .. } = *self;
+        let Tick { ref mut parts, .. } = *t;
+        let IntentsOut { session_played_s, .. } = *intents_out;
+        let MovePlayerOut { feet, .. } = *move_player_out;
         if let Some((site, off, id)) = &camp_shot {
             let off = *off;
             // A camp that is no place (a pack, a patrol) is shot where its
@@ -3032,6 +3606,31 @@ impl PlayLoop {
             world.look_at_up(eye, focus, Vec3::Y);
         }
         parts.mark(world, "camera, outfit, face");
+        self.clash_seen = clash_seen;
+        self.patrol_seen_at = patrol_seen_at;
+        Ok(())
+    }
+
+    /// Target marks, rising numbers and the chart of discovery.
+    fn marks_numbers_chart(
+        &mut self,
+        world: &mut World,
+        frame: &Frame,
+        t: &mut Tick,
+        intents_out: &mut IntentsOut,
+        move_player_out: &mut MovePlayerOut,
+        mobs_out: &mut MobsOut,
+        bodies_out: &mut BodiesOut,
+    ) -> EngineResult<MarksNumbersChartOut> {
+        let PlayLoop { ref mut charting, ref mut combat_hud, demo, hide_hud, ref mut host,
+            hud_demo, ref mut inv_ui, ref mut map_shot, ref mut map_ui, my_unit, ref mut numbers,
+            mut numbers_seen, ref mut pockets_plan, ref mut prefs, rules, ref mut target_marks,
+            mut target_marks_seen, who, ref mut wildlife, .. } = *self;
+        let Tick { now, ref mut parts, .. } = *t;
+        let IntentsOut { frozen, .. } = *intents_out;
+        let MovePlayerOut { feet, .. } = *move_player_out;
+        let MobsOut { viewer_level, .. } = *mobs_out;
+        let BodiesOut { ref mut bodies, .. } = *bodies_out;
         // The sign on whoever the player (and the party) targets.
         {
             if target_marks.is_none() {
@@ -3094,6 +3693,34 @@ impl PlayLoop {
             world.report("chart_places", charting.chart.places.len());
         }
         parts.mark(world, "hud: chart");
+        self.numbers_seen = numbers_seen;
+        self.target_marks_seen = target_marks_seen;
+        Ok(MarksNumbersChartOut { peril_enabled })
+    }
+
+    /// The HUD (moon-glass skin).
+    fn hud(
+        &mut self,
+        world: &mut World,
+        frame: &Frame,
+        t: &mut Tick,
+        intents_out: &mut IntentsOut,
+        levels_out: &mut LevelsOut,
+        ability_bar_out: &mut AbilityBarOut,
+        events_out: &mut EventsOut,
+    ) -> EngineResult<()> {
+        let PlayLoop { mut bar_shown, ref mut cheat_ui, ref mut combat_hud, ref mut companion_ui,
+            hide_hud, ref mut host, ref mut hud_check, hud_demo, mut hud_ms, ref mut hud_pick,
+            ref mut humanoids, ref mut illusion_menu, ref mut illusion_spells, ref mut inv_ui,
+            ref mut kit, ref mut map_ui, ref mut menu_skin, ref mut mob_bodies, paused,
+            ref mut peer, ref mut pet_ui, ref mut pets, played_s, ref mut portal_menu,
+            ref mut portal_spells, ref mut roster, rules, ref mut session, who, ref mut wildlife,
+            .. } = *self;
+        let Tick { now, ref mut parts, .. } = *t;
+        let IntentsOut { chatting, .. } = *intents_out;
+        let LevelsOut { ref mut keys, .. } = *levels_out;
+        let AbilityBarOut { ref mut held, ref mut bar_ids, .. } = *ability_bar_out;
+        let EventsOut { ref mut guide, .. } = *events_out;
         if let Some(v) = (!inv_ui.open && !hide_hud && !map_ui.open && !cheat_ui.open)
             .then(|| view::combat(&host, who)).flatten()
         {
@@ -3261,6 +3888,31 @@ impl PlayLoop {
                 inv_ui.open = true;
             }
         }
+        self.bar_shown = bar_shown;
+        self.hud_ms = hud_ms;
+        Ok(())
+    }
+
+    /// Chat, the minimap or the map screen.
+    fn chat_and_map(
+        &mut self,
+        world: &mut World,
+        frame: &Frame,
+        t: &mut Tick,
+        intents_out: &mut IntentsOut,
+        move_player_out: &mut MovePlayerOut,
+        marks_numbers_chart_out: &mut MarksNumbersChartOut,
+    ) -> EngineResult<()> {
+        let PlayLoop { ref mut cam, ref mut charting, clock_s, ref mut continent, drawn_yaw,
+            ref mut dungeon_looks, ref mut folk, hide_hud, ref mut host, ref mut inv_ui,
+            ref mut map_shot, ref mut map_ui, ref mut menu_skin, my_hall, ref mut party_ui,
+            paused, ref mut prefs, ref mut quest_book, rules, ref mut session, ref mut sounds,
+            ref mut veyn_rules, who, .. } = *self;
+        let Tick { now, ref mut parts, .. } = *t;
+        let IntentsOut { party, show_chat, .. } = *intents_out;
+        let MovePlayerOut { feet, carved_at, .. } = *move_player_out;
+        let MarksNumbersChartOut { peril_enabled, .. } = *marks_numbers_chart_out;
+        let carved = carved_at.map(|i| (&continent.dungeons[i], &dungeon_looks[i]));
         if show_chat && !paused {
             if let Some(intent) = party_ui.draw(frame, &menu_skin, party) {
                 session.act(host, who, intent);
@@ -3323,6 +3975,25 @@ impl PlayLoop {
         }
 
         parts.mark(world, "hud: map");
+        Ok(())
+    }
+
+    /// Doorways, the Gate and the portal and illusion menus.
+    fn gate_and_menus(
+        &mut self,
+        world: &mut World,
+        frame: &Frame,
+        t: &mut Tick,
+        intents_out: &mut IntentsOut,
+        levels_out: &mut LevelsOut,
+    ) -> EngineResult<()> {
+        let PlayLoop { mut cheat_gate, ref mut combat_hud, demo, ref mut doorways, ref mut gate,
+            ref mut gate_spells, ref mut host, ref mut illusion_menu, ref mut kit,
+            ref mut menu_skin, paused, ref mut portal_menu, rules, ref mut session,
+            ref mut slot_ids, who, .. } = *self;
+        let Tick { now, .. } = *t;
+        let IntentsOut { chatting, .. } = *intents_out;
+        let LevelsOut { ref mut keys, .. } = *levels_out;
         // Doorways open, turn and close; a portal spell asks where to go.
         doorways.update(world, now)?;
         // The Gate picked in the cheat menu, once the GM powers are on the bar.
@@ -3419,6 +4090,24 @@ impl PlayLoop {
                 None => {}
             }
         }
+        self.cheat_gate = cheat_gate;
+        Ok(())
+    }
+
+    /// The demos' checks (climb, swim, death, veil, recovery, solids, inn).
+    fn demo_checks(
+        &mut self,
+        world: &mut World,
+        frame: &Frame,
+        t: &mut Tick,
+        move_player_out: &mut MovePlayerOut,
+    ) -> EngineResult<()> {
+        let PlayLoop { ref mut arrival, ref mut climb_check, ref mut continent,
+            ref mut death_check, ref mut host, inn_demo, mut inn_elapsed, mut inn_step,
+            ref mut recovery_check, ref mut session, ref mut solids_check, ref mut swim_check,
+            ref mut veil_check, ref mut way_in, who, .. } = *self;
+        let Tick { me, now, .. } = *t;
+        let MovePlayerOut { feet, .. } = *move_player_out;
         if let Some(c) = climb_check.as_mut() {
             let ground = |x: f32, z: f32| continent.height(x, z);
             for i in c.step(world, host, who, me, feet, &ground, now) {
@@ -3499,6 +4188,28 @@ impl PlayLoop {
                 );
             }
         }
+        self.inn_elapsed = inn_elapsed;
+        self.inn_step = inn_step;
+        Ok(())
+    }
+
+    /// The portal demo.
+    fn portal_demo(
+        &mut self,
+        world: &mut World,
+        frame: &Frame,
+        t: &mut Tick,
+        move_player_out: &mut MovePlayerOut,
+        report_motion_out: &mut ReportMotionOut,
+    ) -> EngineResult<()> {
+        let PlayLoop { mut came_out, ref mut continent, crossed, crossed_at, demo_spell,
+            ref mut demo_to, ref mut doorways, ref mut gate, gate_demo,
+            mut grounded_after_crossing, ref mut host, mut on_from_door_m, passage_demo,
+            mut passage_duration, portal_demo, portal_from_behind, ref mut portal_menu,
+            mut portal_step, ref mut session, ref mut slot_ids, who, .. } = *self;
+        let Tick { me, now, ref mut parts, .. } = *t;
+        let MovePlayerOut { ref mut order, feet, .. } = *move_player_out;
+        let ReportMotionOut { state, .. } = *report_motion_out;
         if portal_demo {
             // 3 s in: cast to the spire; once the doorway stands open, walk
             // through it and on a few steps.
@@ -3722,6 +4433,28 @@ impl PlayLoop {
         world.report("far_views", world.far_views().len());
 
         parts.mark(world, "doorways and menus");
+        self.came_out = came_out;
+        self.grounded_after_crossing = grounded_after_crossing;
+        self.on_from_door_m = on_from_door_m;
+        self.passage_duration = passage_duration;
+        self.portal_step = portal_step;
+        Ok(())
+    }
+
+    /// Loot, trading, player trades, the bank and services.
+    fn loot_and_trade(
+        &mut self,
+        world: &mut World,
+        frame: &Frame,
+        events_out: &mut EventsOut,
+        clicks_out: &mut ClicksOut,
+    ) -> EngineResult<LootAndTradeOut> {
+        let PlayLoop { ref mut character, ref mut combat_hud, companion, ref mut host,
+            ref mut inv_ui, ref mut is_banker, ref mut loot_click, ref mut quest_book,
+            ref mut quest_ui, rules, ref mut service_ui, ref mut session, ref mut talk_near,
+            ref mut trade_ui, who, ref mut wonders, ref mut wonders_ui, .. } = *self;
+        let EventsOut { guiding, ref mut guide, .. } = *events_out;
+        let ClicksOut { clicked_corpse, .. } = *clicks_out;
         // Loot: a click on a body (`clicked_corpse`, from the world pick) opens its loot
         // window, and bodies with loot for this player glint.
         if let Some(unit) = clicked_corpse {
@@ -3850,6 +4583,32 @@ impl PlayLoop {
         if let (Some(p), Some(w)) = (host.player(who).filter(|_| !inv_ui.open), wonders.as_ref()) {
             wonders_ui.draw(frame, &w.sites, &p.kit.discovered);
         }
+        Ok(LootAndTradeOut { talking, vendor_near, exchanging, service_near, banker_near, exchange })
+    }
+
+    /// Gravestones, death, quests and the action bars window.
+    fn death_and_quests(
+        &mut self,
+        world: &mut World,
+        frame: &Frame,
+        t: &mut Tick,
+        levels_out: &mut LevelsOut,
+        move_player_out: &mut MovePlayerOut,
+        events_out: &mut EventsOut,
+        loot_and_trade_out: &mut LootAndTradeOut,
+    ) -> EngineResult<()> {
+        let PlayLoop { aug_demo, mut aug_demo_from, ref mut aug_demo_rune, mut aug_demo_set,
+            ref mut aug_ui, mut bar_shown, ref mut bar_ui, bars_demo, mut bars_demo_from,
+            ref mut combat_hud, ref mut death_ui, ref mut gravestones, hide_hud, ref mut hinges,
+            ref mut host, ref mut inv_ui, ref mut kit, ref mut map_ui, ref mut pocket_inspect,
+            ref mut pocket_world, ref mut quest_book, ref mut quest_ui, ref mut roster, rules,
+            ref mut service_ui, ref mut session, ref mut talk_near, ref mut trade_ui, who, .. } = *self;
+        let Tick { me, now, .. } = *t;
+        let LevelsOut { ref mut keys, .. } = *levels_out;
+        let MovePlayerOut { feet, .. } = *move_player_out;
+        let EventsOut { ref mut guide, .. } = *events_out;
+        let LootAndTradeOut { talking, ref mut vendor_near, exchanging, ref mut service_near,
+            ref mut banker_near, .. } = *loot_and_trade_out;
         gravestones.sync(world, &host, who)?;
         if let Some(i) = death_ui.draw(frame, &host, who) {
             session.act(host, who, i);
@@ -3970,6 +4729,38 @@ impl PlayLoop {
                 session.act(host, who, i);
             }
         }
+        self.aug_demo_from = aug_demo_from;
+        self.aug_demo_set = aug_demo_set;
+        self.bar_shown = bar_shown;
+        self.bars_demo_from = bars_demo_from;
+        Ok(())
+    }
+
+    /// The field guide's progress.
+    fn field_guide(
+        &mut self,
+        world: &mut World,
+        frame: &Frame,
+        t: &mut Tick,
+        intents_out: &mut IntentsOut,
+        levels_out: &mut LevelsOut,
+        report_motion_out: &mut ReportMotionOut,
+        events_out: &mut EventsOut,
+        loot_and_trade_out: &mut LootAndTradeOut,
+    ) -> EngineResult<()> {
+        let PlayLoop { ref mut aug_ui, ref mut bar_ui, ref mut belt_lantern, ref mut character,
+            ref mut cheat_ui, companion, ref mut field_guide, ref mut gate_spells, ref mut host,
+            in_process, ref mut inv_ui, ref mut loot_click, ref mut map_ui, ref mut menu_skin,
+            paused, ref mut portal_menu, ref mut portal_spells, ref mut prefs, ref mut quest_book,
+            ref mut quest_ui, ref mut roster, rules, ref mut service_ui, ref mut slot_ids,
+            ref mut talk_near, ref mut trade_ui, who, ref mut wonders_ui, .. } = *self;
+        let Tick { ref mut parts, .. } = *t;
+        let IntentsOut { party, chatting, .. } = *intents_out;
+        let LevelsOut { ref mut keys, look_speed, .. } = *levels_out;
+        let ReportMotionOut { state, .. } = *report_motion_out;
+        let EventsOut { guiding, ref mut guide, .. } = *events_out;
+        let LootAndTradeOut { ref mut vendor_near, ref mut exchange, ref mut service_near,
+            ref mut banker_near, .. } = *loot_and_trade_out;
         // The guide only observes the existing local views. Its progress goes
         // into the same character snapshot as autosave, exit and guest leave.
         if let (Some(c), Some(p)) = (character.as_mut().filter(|_| guiding), host.player(who)) {
@@ -4018,6 +4809,25 @@ impl PlayLoop {
             field_guide.draw(frame, &menu_skin, &mut c.guide, &guide, &keys, rules, &p.kit.class, &mut prefs.borrow_mut());
         }
         parts.mark(world, "screens: loot, trade, death");
+        Ok(())
+    }
+
+    /// The top bar of window buttons.
+    fn top_bar(
+        &mut self,
+        world: &mut World,
+        frame: &Frame,
+        t: &mut Tick,
+        levels_out: &mut LevelsOut,
+        move_player_out: &mut MovePlayerOut,
+    ) -> EngineResult<()> {
+        let PlayLoop { ref mut aug_ui, bar_shown, ref mut bar_ui, ref mut character,
+            ref mut gate_spells, ref mut inv_ui, landscape, ref mut map_ui, ref mut menu_skin,
+            mut paused, ref mut portal_menu, ref mut prefs, ref mut quest_ui,
+            mut settings_from_bar, ref mut slot_ids, ref mut top_bar, ref mut wonders_ui, .. } = *self;
+        let Tick { now, .. } = *t;
+        let LevelsOut { ref mut keys, .. } = *levels_out;
+        let MovePlayerOut { feet, .. } = *move_player_out;
         // The top bar over the HUD and the windows: a button per window, lit
         // while it is open. A click opens that window (and shuts the others)
         // or shuts it again.
@@ -4084,6 +4894,25 @@ impl PlayLoop {
             }
             world.report("top_bar_buttons", shown.len());
         }
+        self.paused = paused;
+        self.settings_from_bar = settings_from_bar;
+        Ok(())
+    }
+
+    /// The cheat menu (Ctrl+Shift+F12).
+    fn cheat_menu(
+        &mut self,
+        world: &mut World,
+        frame: &Frame,
+        t: &mut Tick,
+        levels_out: &mut LevelsOut,
+    ) -> EngineResult<()> {
+        let PlayLoop { ref mut charting, mut cheat_gate, ref mut cheat_stats, ref mut cheat_ui,
+            mut clock_s, ref mut combat_hud, ref mut continent, mut guest_aggro_off,
+            mut guest_god, ref mut host, ref mut library, ref mut menu_skin, rules,
+            ref mut session, ref mut weather_sys, who, .. } = *self;
+        let Tick { now, ref mut parts, .. } = *t;
+        let LevelsOut { ref mut keys, .. } = *levels_out;
         // The cheat menu (Ctrl+Shift+F12): drawn over everything, carried
         // out here; rule changes go to the host as intents.
         if cheat_ui.open || cheat_ui.stats {
@@ -4199,6 +5028,21 @@ impl PlayLoop {
             }
         }
         parts.mark(world, "screens: top bar and cheats");
+        self.cheat_gate = cheat_gate;
+        self.clock_s = clock_s;
+        self.guest_aggro_off = guest_aggro_off;
+        self.guest_god = guest_god;
+        Ok(())
+    }
+
+    /// The scripted demos' steps.
+    fn demo_steps(&mut self, world: &mut World, t: &mut Tick) -> EngineResult<()> {
+        let PlayLoop { ref mut bot, demo, ref mut face, ref mut folk, ref mut host,
+            ref mut hud_check, hud_demo, ref mut in_hand, ref mut inv_ui, ref mut items_check,
+            items_demo, ref mut loot_click, ref mut quest_check, quest_demo, ref mut quest_ui,
+            ref mut service_ui, ref mut services_check, services_demo, ref mut session,
+            ref mut slot_ids, ref mut trade_check, trade_demo, ref mut trade_ui, who, .. } = *self;
+        let Tick { now, ref mut parts, .. } = *t;
         if quest_demo {
             for i in quest_check.step(host, who, &folk, quest_ui, now) {
                 session.act(host, who, i);
@@ -4255,6 +5099,31 @@ impl PlayLoop {
             );
         }
         parts.mark(world, "test runs (demos)");
+        Ok(())
+    }
+
+    /// Verify runs and demos: values and checks.
+    fn verify_reports(
+        &mut self,
+        world: &mut World,
+        t: &mut Tick,
+        move_player_out: &mut MovePlayerOut,
+        report_motion_out: &mut ReportMotionOut,
+    ) -> EngineResult<()> {
+        let PlayLoop { arrived, ref mut bot, camp_eye_away, clicks_right, clicks_tried,
+            ref mut combat_hud, ref mut continent, coop_demo, ref mut creature_models, demo,
+            mut done_at, ref mut dungeon_looks, fight_s, friend_seen, friends_joined, guest_demo,
+            hits_seen, ref mut host, in_process, kills, mut land_gap_told, mut last_feet,
+            levels_gained, ref mut map_towns, ref mut mob_bodies, mut mob_gap_told,
+            ref mut mob_states_seen, most_looking, mut moved_m, my_unit, ref mut numbers,
+            numbers_seen, mut other_drawn, ref mut others, ref mut peer, player_died,
+            player_kills, ref mut rifts, ref mut rig, rules, shot_cat, ref mut shot_herd,
+            ref mut sounds, ref mut spell_fx, ref mut states_seen, steps, mut was_airborne, who,
+            .. } = *self;
+        let Tick { me, now, .. } = *t;
+        let MovePlayerOut { feet, carved_at, .. } = *move_player_out;
+        let ReportMotionOut { state, speed, in_fight, .. } = *report_motion_out;
+        let carved = carved_at.map(|i| (&continent.dungeons[i], &dungeon_looks[i]));
         if world.is_verifying() || demo {
             // Self-checks for verify runs.
             let ground = continent.height(feet.x, feet.z);
@@ -4453,6 +5322,34 @@ impl PlayLoop {
                     .join(" | "),
             );
         }
+        self.done_at = done_at;
+        self.land_gap_told = land_gap_told;
+        self.last_feet = last_feet;
+        self.mob_gap_told = mob_gap_told;
+        self.moved_m = moved_m;
+        self.other_drawn = other_drawn;
+        self.was_airborne = was_airborne;
+        Ok(())
+    }
+
+    /// The game menu and saves (alpha M5).
+    fn game_menu_and_saves(
+        &mut self,
+        world: &mut World,
+        frame: &Frame,
+        t: &mut Tick,
+        move_player_out: &mut MovePlayerOut,
+    ) -> EngineResult<()> {
+        let PlayLoop { ref mut add_local, ref mut character, ref mut charting, clock_s,
+            ref mut combat_hud, mut companion, ref mut companion_ui, ref mut coop_code, demo,
+            mut entered_at, ref mut folk, mut front_check, front_demo, ref mut host,
+            ref mut hud_pick, in_process, ref mut local_friend, ref mut map_id, ref mut menu_skin,
+            ref mut my_name, ref mut options, mut paused, ref mut peer, played_s, ref mut prefs,
+            ref mut relay, ref mut roster, rules, mut saved_at, ref mut saves, ref mut session,
+            mut settings_from_bar, mut since_save, ref mut to_menu, who, ref mut world_save,
+            ref mut writer, .. } = *self;
+        let Tick { now, .. } = *t;
+        let MovePlayerOut { feet, .. } = *move_player_out;
         // The game menu and saves (alpha M5).
         if character.is_some() {
             // Only intercept close once this character is in the world and can be saved.
@@ -4730,86 +5627,14 @@ impl PlayLoop {
             world.report("paused", paused);
             world.report("played_s", played_s);
         }
-        Ok(())
-        })();
-        self.arrived = arrived;
-        self.art_ready = art_ready;
-        self.aug_demo_from = aug_demo_from;
-        self.aug_demo_set = aug_demo_set;
-        self.bar_shown = bar_shown;
-        self.bars_demo_from = bars_demo_from;
-        self.body = body;
-        self.came_out = came_out;
-        self.cave_cursor = cave_cursor;
-        self.cave_lamps = cave_lamps;
-        self.cave_props = cave_props;
-        self.cheat_gate = cheat_gate;
-        self.clash_seen = clash_seen;
-        self.clicks_right = clicks_right;
-        self.clicks_tried = clicks_tried;
-        self.clock_s = clock_s;
         self.companion = companion;
-        self.crossed = crossed;
-        self.crossed_at = crossed_at;
-        self.done_at = done_at;
-        self.drawn_scale = drawn_scale;
-        self.drawn_yaw = drawn_yaw;
         self.entered_at = entered_at;
-        self.faction_opened = faction_opened;
-        self.feet0 = feet0;
-        self.fight_s = fight_s;
-        self.fight_started = fight_started;
-        self.first = first;
-        self.flinch_n = flinch_n;
-        self.friend_seen = friend_seen;
-        self.friends_joined = friends_joined;
         self.front_check = front_check;
-        self.ground_waits = ground_waits;
-        self.grounded_after_crossing = grounded_after_crossing;
-        self.guest_aggro_off = guest_aggro_off;
-        self.guest_god = guest_god;
-        self.hits_seen = hits_seen;
-        self.hud_ms = hud_ms;
-        self.hud_warm = hud_warm;
-        self.inn_elapsed = inn_elapsed;
-        self.inn_step = inn_step;
-        self.kills = kills;
-        self.land_gap_told = land_gap_told;
-        self.last_feet = last_feet;
-        self.last_fight = last_fight;
-        self.lens_on = lens_on;
-        self.levels_gained = levels_gained;
-        self.mob_gap_told = mob_gap_told;
-        self.most_looking = most_looking;
-        self.moved_m = moved_m;
-        self.my_unit = my_unit;
-        self.numbers_seen = numbers_seen;
-        self.on_from_door_m = on_from_door_m;
-        self.other_drawn = other_drawn;
-        self.outdoor_shadows = outdoor_shadows;
-        self.passage_duration = passage_duration;
-        self.patrol_seen_at = patrol_seen_at;
-        self.patrol_walk_frames = patrol_walk_frames;
-        self.patrol_walk_stalls = patrol_walk_stalls;
         self.paused = paused;
-        self.played_s = played_s;
-        self.player_died = player_died;
-        self.player_kills = player_kills;
-        self.portal_step = portal_step;
         self.saved_at = saved_at;
         self.settings_from_bar = settings_from_bar;
         self.since_save = since_save;
-        self.stepped_out = stepped_out;
-        self.steps = steps;
-        self.swing_n = swing_n;
-        self.target_marks_seen = target_marks_seen;
-        self.towns_left = towns_left;
-        self.towns_near_start = towns_near_start;
-        self.ui_open = ui_open;
-        self.walk_step = walk_step;
-        self.was_airborne = was_airborne;
-        self.watch_stood = watch_stood;
-        self.who = who;
-        done
+        Ok(())
     }
+
 }
