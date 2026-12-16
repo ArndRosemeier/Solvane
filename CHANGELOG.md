@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.497 (2026-12-16)
+
+- Added a [continent creation guide](docs/CONTINENT_CREATION.md) with the Outer Isle build sequence, lessons from Cinderwick and checks for terrain, travel, solo play and small groups.
+
 ## 0.496 (2026-12-16)
 
 - **Harvest of the Ley reworked** (Arnd): a long 5 second cast that restores a third of the wizard's maximum mana, with a 2 minute cooldown. It still spends 3 Ley Charges. Casting it in a fight is a risk, and the cooldown stops wizards from going all out every pull. Player abilities may now carry a cooldown of 60 s or more (short ones are still refused: reserves pace the rotation).

@@ -1,5 +1,8 @@
 # Building beyond Veridia
 
+Start with [Building a playable continent](CONTINENT_CREATION.md) for the
+build order, lessons from the Outer Isle and checks before opening a route.
+
 ## What an author can use today
 
 The Outer Isle of the Ashen Archipelago sits south of Veridia on the same
