@@ -140,11 +140,13 @@ fn charges_survive_a_cast_and_stay_until_spent_out_of_a_fight() {
     f.units[p].pools.insert(Resource::LeyCharge, 3.);
     f.units[p].pools.insert(Resource::Mana, 0.);
     f.use_ability(p, "harvest_of_the_ley", None).unwrap();
-    for _ in 0..42 {
+    // A 5 s cast (Arnd, 2026-12-16) for a third of the pool.
+    for _ in 0..110 {
         f.step();
     }
     assert_eq!(f.unit(p).pool(Resource::LeyCharge), 0.);
-    assert!(f.unit(p).pool(Resource::Mana) >= 56.);
+    let max = f.unit(p).sheet().pool_max[&Resource::Mana];
+    assert!(f.unit(p).pool(Resource::Mana) >= max / 3. - 1.);
     // Arnd (2026-12-16): charges are a resource to save for the next
     // pull, so 30 s out of a fight (the old fade emptied them) takes none.
     f.units[p].pools.insert(Resource::LeyCharge, 3.);
@@ -178,14 +180,19 @@ fn repeated_utility_needs_charges_or_an_expired_ward() {
     f.units[p].pools.insert(Resource::Mana, 0.);
     f.engage();
     f.use_ability(p, "harvest_of_the_ley", None).unwrap();
-    for _ in 0..42 {
+    // A 5 s cast (Arnd, 2026-12-16) for a third of the pool.
+    for _ in 0..110 {
         f.step();
     }
     assert_eq!(f.unit(p).pool(Resource::LeyCharge), 0.);
-    assert!(f.unit(p).pool(Resource::Mana) >= 56.);
+    let max = f.unit(p).sheet().pool_max[&Resource::Mana];
+    assert!(f.unit(p).pool(Resource::Mana) >= max / 3. - 1.);
+    assert!(f.use_ability(p, "harvest_of_the_ley", None).is_err());
+    // Even with fresh charges, the next harvest waits two minutes.
+    f.units[p].pools.insert(Resource::LeyCharge, 3.);
     assert!(matches!(
         f.use_ability(p, "harvest_of_the_ley", None),
-        Err(Refused::Cost)
+        Err(Refused::Cooldown)
     ));
 }
 
@@ -386,7 +393,8 @@ fn every_class_spends_reserves_and_passive_pools_slow_down_together() {
         assert!(
             def.abilities
                 .iter()
-                .all(|a| a.cooldown == 0. && a.effects.cooldowns.is_empty()),
+                .all(|a| (a.cooldown == 0. || a.cooldown >= crate::load::LONG_COOLDOWN_S)
+                    && a.effects.cooldowns.is_empty()),
             "{class}"
         );
         for p in &def.pools {
