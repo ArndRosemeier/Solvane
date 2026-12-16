@@ -556,6 +556,83 @@ impl CombatHud {
         if me.clicked {
             out.target = Some(v.unit);
         }
+        Self::draw_meditation(v, &ui, &mut out, input);
+        Self::draw_recovery(v, &ui);
+
+        self.draw_party(show_party, input, v, &ui, &mut out);
+
+        Self::draw_compass(input, v, &ui, cx);
+
+        self.draw_target(v, &ui, cx, target_image, show_tot, &debuff_icons);
+
+        Self::draw_buffs(v, &buff_icons, &ui, &mut out);
+
+        // The ability arc and the cast bar on it.
+        let slots: Vec<AbilitySlot> = input
+            .bar
+            .iter()
+            .enumerate()
+            .map(|(i, at)| {
+                let key = input.keys.get(i).copied().unwrap_or("");
+                let pressed = held.get(i).copied().unwrap_or(false);
+                match at.and_then(|j| v.slots.get(j).map(|s| (j, s))) {
+                    Some((j, s)) => AbilitySlot {
+                        image: icons[j].as_deref(),
+                        key,
+                        cooldown_left: s.cooldown_left,
+                        cooldown_total: s.cooldown_total.max(0.1),
+                        usable: s.usable,
+                        pressed,
+                        active: s.active,
+                    },
+                    // An empty socket: dark glass with its key.
+                    None => AbilitySlot {
+                        image: None,
+                        key,
+                        cooldown_left: 0.0,
+                        cooldown_total: 0.1,
+                        usable: false,
+                        pressed: false,
+                        active: false,
+                    },
+                }
+            })
+            .collect();
+        let spread = (slots.len() as f32 - 1.0).max(1.0) * 1.4;
+        let bar = ui.hotbar(
+            "abilities",
+            &Hotbar {
+                center: pos2(cx, 2280.0),
+                radius: 1500.0,
+                spread_deg: spread,
+                slots: &slots,
+                // No global cooldown in Solvane: abilities wait only on their own.
+                gcd: 0.0,
+                cast: v.cast.as_ref().map(|(n, p)| (n.as_str(), *p)),
+            },
+        );
+        out.ability = bar.clicked;
+        Self::draw_bar_ends(spread, cx, input, &ui, &mut out, v, &bar);
+        Self::draw_breath_and_xp(v, cx, &ui);
+
+        self.draw_log(&ui);
+
+        // The bags, bottom right (I or B opens them too).
+        let bags = ui.round_button(
+            "bags",
+            ui.at(Anchor::BottomRight, vec2(80.0, 96.0)),
+            40.0,
+            Glyph::Bag,
+            "Bags  I",
+        );
+        out.bags = bags.clicked;
+
+        Self::draw_notices(input, cx, &ui);
+        out
+    }
+
+    /// The meditation toggle beside the player's portrait.
+    fn draw_meditation(v: &CombatView, ui: &SkinUi<'_>, out: &mut HudOut, input: &HudInput<'_>) {
         if let Some(on) = v.meditation {
             // Just outside the mana crescent. Keep the portrait's self-target click.
             let at = pos2(184.0, 157.0);
@@ -578,6 +655,10 @@ impl CombatHud {
                 );
             }
         }
+    }
+
+    /// Recovery chevrons beside the player's crescents, and the class's pips.
+    fn draw_recovery(v: &CombatView, ui: &SkinUi<'_>) {
         // Recovery: a stack of chevrons beside each crescent, lit by how
         // fast health (left, red) and the main pool (right, blue) refill.
         let gauges = [
@@ -633,7 +714,10 @@ impl CombatHud {
                 );
             }
         }
+    }
 
+    /// The other seats of the party and the pet below the player.
+    fn draw_party(&self, show_party: bool, input: &HudInput<'_>, v: &CombatView, ui: &SkinUi<'_>, out: &mut HudOut) {
         // Three other seats below the player. Keep chat clear at y = 560.
         // A pet has its own controls and never consumes a player seat.
         if show_party {
@@ -752,7 +836,10 @@ impl CombatHud {
                 ui.label_colored(left(18.), Align2::LEFT_CENTER, &back, "small", dim);
             }
         }
+    }
 
+    /// The compass, with the places ahead.
+    fn draw_compass(input: &HudInput<'_>, v: &CombatView, ui: &SkinUi<'_>, cx: f32) {
         // The compass, with the places ahead (only the nearest big one by name).
         if let Some(w) = input.walk {
             let yaw = bearing(w.heading_deg);
@@ -793,7 +880,10 @@ impl CombatHud {
             }
             ui.compass(pos2(cx, 58.0), 150.0, yaw, &marks);
         }
+    }
 
+    /// The target's portrait, its cast and the target of the target.
+    fn draw_target(&self, v: &CombatView, ui: &SkinUi<'_>, cx: f32, target_image: Option<&str>, show_tot: bool, debuff_icons: &Vec<String>) {
         // The target.
         if let Some(t) = &v.target {
             let sub = target_subtitle(t);
@@ -823,7 +913,7 @@ impl CombatHud {
                 let row: Vec<Buff> = t
                     .debuffs
                     .iter()
-                    .zip(&debuff_icons)
+                    .zip(debuff_icons)
                     .zip(&stacks)
                     .map(|((d, img), n)| Buff {
                         image: img,
@@ -858,12 +948,15 @@ impl CombatHud {
                 }
             }
         }
+    }
 
+    /// Buffs and debuffs, top right, with their tooltips.
+    fn draw_buffs(v: &CombatView, buff_icons: &Vec<String>, ui: &SkinUi<'_>, out: &mut HudOut) {
         // Buffs and debuffs, top right.
         let buffs: Vec<Buff> = v
             .buffs
             .iter()
-            .zip(&buff_icons)
+            .zip(buff_icons)
             .map(|(b, img)| Buff {
                 image: img,
                 left: b.left,
@@ -911,52 +1004,10 @@ impl CombatHud {
                 );
             }
         }
+    }
 
-        // The ability arc and the cast bar on it.
-        let slots: Vec<AbilitySlot> = input
-            .bar
-            .iter()
-            .enumerate()
-            .map(|(i, at)| {
-                let key = input.keys.get(i).copied().unwrap_or("");
-                let pressed = held.get(i).copied().unwrap_or(false);
-                match at.and_then(|j| v.slots.get(j).map(|s| (j, s))) {
-                    Some((j, s)) => AbilitySlot {
-                        image: icons[j].as_deref(),
-                        key,
-                        cooldown_left: s.cooldown_left,
-                        cooldown_total: s.cooldown_total.max(0.1),
-                        usable: s.usable,
-                        pressed,
-                        active: s.active,
-                    },
-                    // An empty socket: dark glass with its key.
-                    None => AbilitySlot {
-                        image: None,
-                        key,
-                        cooldown_left: 0.0,
-                        cooldown_total: 0.1,
-                        usable: false,
-                        pressed: false,
-                        active: false,
-                    },
-                }
-            })
-            .collect();
-        let spread = (slots.len() as f32 - 1.0).max(1.0) * 1.4;
-        let bar = ui.hotbar(
-            "abilities",
-            &Hotbar {
-                center: pos2(cx, 2280.0),
-                radius: 1500.0,
-                spread_deg: spread,
-                slots: &slots,
-                // No global cooldown in Solvane: abilities wait only on their own.
-                gcd: 0.0,
-                cast: v.cast.as_ref().map(|(n, p)| (n.as_str(), *p)),
-            },
-        );
-        out.ability = bar.clicked;
+    /// The ends of the ability arc: which bar is shown, auto-attack, and the slot's tooltip.
+    fn draw_bar_ends(spread: f32, cx: f32, input: &HudInput<'_>, ui: &SkinUi<'_>, out: &mut HudOut, v: &CombatView, bar: &engine::ui_skin::HotbarHit) {
         // Which bar is shown, at the arc's left end; clicking it shows the other.
         {
             let a = -(spread + 4.2_f32).to_radians();
@@ -1061,6 +1112,10 @@ impl CombatHud {
                 },
             );
         }
+    }
+
+    /// Breath under water, the experience notches and the auto-attack glow.
+    fn draw_breath_and_xp(v: &CombatView, cx: f32, ui: &SkinUi<'_>) {
         // Breath, while it is not full: a bar over the ability arc that
         // empties under water and turns red as it runs out.
         if let Some(b) = v.breath {
@@ -1129,7 +1184,10 @@ impl CombatHud {
                 "small",
             );
         }
+    }
 
+    /// The combat log, always shown.
+    fn draw_log(&self, ui: &SkinUi<'_>) {
         // The combat log is always there (systems/ENDGAME_UI.md).
         if !self.log.is_empty() {
             // A single kill can affect more factions than the short pane holds.
@@ -1150,17 +1208,10 @@ impl CombatHud {
                 .collect();
             ui.log(rect, &tail);
         }
+    }
 
-        // The bags, bottom right (I or B opens them too).
-        let bags = ui.round_button(
-            "bags",
-            ui.at(Anchor::BottomRight, vec2(80.0, 96.0)),
-            40.0,
-            Glyph::Bag,
-            "Bags  I",
-        );
-        out.bags = bags.clicked;
-
+    /// The place name as one arrives, a refusal, auto-run and the controls at first.
+    fn draw_notices(input: &HudInput<'_>, cx: f32, ui: &SkinUi<'_>) {
         // The place name as you arrive, a refusal, auto-run, the controls at first.
         if let Some(w) = input.walk {
             if let Some(b) = &w.banner {
@@ -1196,7 +1247,6 @@ impl CombatHud {
                 );
             }
         }
-        out
     }
 }
 

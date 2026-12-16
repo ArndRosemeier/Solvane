@@ -2599,6 +2599,7 @@ impl PlayLoop {
                         state.wall_normal.x,
                         state.wall_normal.z,
                     ),
+                    off_wall: state.off_wall,
                 },
             },
         );

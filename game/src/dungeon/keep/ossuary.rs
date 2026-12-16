@@ -6,7 +6,6 @@ use std::f32::consts::TAU;
 
 pub(super) struct Stone {
     pub(super) mesh: PreparedMesh,
-    pub(super) pool: PreparedMesh,
     pub(super) solids: Vec<(Place, Vec3)>,
     pub(super) lights: Vec<Lamp>,
 }
@@ -157,7 +156,7 @@ pub(super) fn build(origin: Vec3) -> EngineResult<Stone> {
         ..SurfaceMaterial::GLOWING
     });
     fittings.append_translated(&glow, Vec3::ZERO)?;
-    let pool = still_aisle(&mut fittings)?;
+    kerbs(&mut fittings)?;
     hall.mesh.append_translated(&fittings, Vec3::ZERO)?;
     crate::material_assets::layer(crate::land::textures_dir().join("concord_face"), 1.4)?
         .apply_triplanar(&mut hall.mesh)?;
@@ -168,7 +167,6 @@ pub(super) fn build(origin: Vec3) -> EngineResult<Stone> {
     })?;
     Ok(Stone {
         mesh: hall.mesh.prepare(),
-        pool,
         solids: hall.solids,
         lights,
     })
@@ -261,35 +259,32 @@ fn skulls(mesh: &mut Mesh, s: f32, base: Vec3, count: usize) -> EngineResult<()>
     Ok(())
 }
 
-// The same opaque, glassy surface as dungeon pools. Break the door's violet
-// streak into narrow crosswise glints that fade on the approach.
-fn still_aisle(trim: &mut Mesh) -> EngineResult<PreparedMesh> {
-    let mut water = Mesh::new();
-    let mut rows = vec![];
-    for i in 0..=176 {
-        let mut row = vec![];
-        let d = i as f32 * 0.125;
-        let ripple = (d * 15.3).sin() * 0.22 + (d * 4.8).cos() * 0.18;
-        for x in [-3.4f32, -2.14, -0.78, -0.32, 0., 0.32, 0.78, 2.14, 3.4] {
-            let k = (1. - x.abs()).max(0.) * (d / 22.).powi(2) * (0.58 + ripple);
-            let id = water.add_point([x, 0.1, -3. - d])?;
-            water.set_point_color(
-                id,
-                rgb(
-                    11 + (88. * k) as u8,
-                    15 + (49. * k) as u8,
-                    21 + (147. * k) as u8,
-                ),
-            )?;
-            row.push(id);
-        }
-        rows.push(row);
-    }
-    for pair in rows.windows(2) {
-        for j in 1..pair[0].len() {
-            water.add_quad(pair[0][j - 1], pair[0][j], pair[1][j], pair[1][j - 1])?;
-        }
-    }
+/// The wet way down the middle of the aisle: Engine's still water a hand
+/// deep over the paving (top at zero), from the vigil's arch to the vault,
+/// edged by the kerbs (it reaches just under them).
+pub(super) fn aisle_water(origin: Vec3) -> EngineResult<StillWater> {
+    const WIDE: f32 = 3.45;
+    let (from, to) = (-25., -3.);
+    let dry = origin.y + 1.;
+    StillWater::fill(
+        origin.y + 0.1,
+        Vec2::new(origin.x - WIDE - 0.5, origin.z + from - 0.5),
+        Vec2::new(origin.x + WIDE + 0.5, origin.z + to + 0.5),
+        0.125,
+        |x, z| {
+            let (x, z) = (x - origin.x, z - origin.z);
+            Some(if x.abs() <= WIDE && (from..=to).contains(&z) {
+                origin.y
+            } else {
+                dry
+            })
+        },
+    )
+    .map(|w| w.with_bank(0))
+}
+
+// The kerbs along the wet way, with a brass cap on every third stone.
+fn kerbs(trim: &mut Mesh) -> EngineResult<()> {
     for s in [-1., 1.] {
         for i in 0..22 {
             let z = -3.5 - i as f32;
@@ -307,11 +302,7 @@ fn still_aisle(trim: &mut Mesh) -> EngineResult<PreparedMesh> {
             }
         }
     }
-    water.set_surface_material(SurfaceMaterial {
-        roughness: 0.04,
-        ..SurfaceMaterial::DEFAULT
-    });
-    Ok(water.prepare())
+    Ok(())
 }
 
 // The whole seal, including its light, travels with the centred iron leaf.
