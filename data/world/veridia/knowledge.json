@@ -8,6 +8,7 @@
   "roads": ["kings_causeway", "shire_road", "steppe_highway", "watch_road", "crag_road", "fen_road", "blight_road", "coastal_spur"],
   "forests": ["oakhaven_the_pineward_march", "brambleford_vale", "duskhollow_fen"],
   "places": [
+    "solkara", "solkara_way_spire", "solkara_landing", "concord_abutment",
     "cinderwick", "cinderwick_way_spire", "valenport_way_spire", "valenport", "oakhaven", "brambleford", "grom_vash",
     "millwrights_crossing", "wayfarers_rest", "ashbury", "cider_press_commons",
     "three_arches_toll_bridge", "lighthouse_of_solarius",

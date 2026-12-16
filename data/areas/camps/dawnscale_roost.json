@@ -1,0 +1,14 @@
+{
+  "id": "dawnscale_roost",
+  "name": "Dawnscale",
+  "spread_m": 4,
+  "mobs": [
+    {
+      "creature": "dawnscale",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}

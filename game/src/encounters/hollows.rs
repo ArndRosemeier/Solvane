@@ -589,6 +589,7 @@ mod tests {
             ("ash_censer_reliquary", "reliquary_warden", 23),
             ("old_mariners_barrow_delve", "bosun_haldrick", 9),
             ("drowned_dynamo", "old_overtime", 15),
+            ("the_sunken_lens", "saar_the_lamplighter", 12),
         ];
         assert_eq!(delves.len(), guardians.len());
 

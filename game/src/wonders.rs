@@ -2247,6 +2247,7 @@ mod tests {
                     | "korrath_basalt_sump"
                     | "ash_censer_reliquary"
                     | "drowned_dynamo"
+                    | "the_sunken_lens"
             )
         });
         copy

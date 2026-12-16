@@ -14,6 +14,25 @@
   },
   "life_note": "No lying-down loop exists in either clip library: sleepers doze sitting.",
   "factions": {
+    "ember_blood_houses": {
+      "peoples": {
+        "drakeborn": 1.0
+      },
+      "women": 0.5,
+      "colours": {
+        "med-tunic": [
+          "#832c29",
+          "#542526"
+        ],
+        "med-mantle": [
+          "#deb244",
+          "#c9842d"
+        ],
+        "med-hose": [
+          "#39342c"
+        ]
+      }
+    },
     "cliff_bandits": {
       "peoples": {
         "human": 0.75,
@@ -287,6 +306,33 @@
     }
   },
   "creatures": {
+    "solkara_sun_guard": {
+      "style": "one_hand",
+      "main": "club",
+      "wear": [
+        [
+          "briefs",
+          "med-tunic",
+          "med-jerkin",
+          "med-vambraces",
+          "med-hose",
+          "med-belt",
+          "ankle-boots",
+          "med-mantle",
+          "leather-helmet"
+        ],
+        [
+          "briefs",
+          "med-tunic",
+          "med-jerkin",
+          "med-vambraces",
+          "med-hose",
+          "med-belt",
+          "ankle-boots",
+          "med-mantle"
+        ]
+      ]
+    },
     "cliff_bandit_cutthroat": {
       "style": "one_hand",
       "main": "sword_1h",

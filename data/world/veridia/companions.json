@@ -18,5 +18,8 @@
   {"name": "Alda", "level": 32, "class": "warrior", "people": "human", "body": "f", "trainer": "captain_dorran_vell", "outpost": "ashbury", "hair": "Hair_M_BobSlick", "height_m": 1.76},
   {"name": "Vekka", "level": 1, "people": "goblin", "body": "f", "trainer": "grib_wrench", "hair": "Hair_S_UpdoBuns", "height_m": 1.02, "class": "warrior"},
   {"name": "Bol", "level": 2, "people": "goblin", "body": "m", "trainer": "luma_wick", "hair": "Hair_S_Clean", "height_m": 0.93, "class": "shaman"},
-  {"name": "Siv", "level": 3, "people": "goblin", "body": "f", "trainer": "tiz_flux", "hair": "Hair_M_BobBangs", "height_m": 0.97, "class": "wizard"}
+  {"name": "Siv", "level": 3, "people": "goblin", "body": "f", "trainer": "tiz_flux", "hair": "Hair_M_BobBangs", "height_m": 0.97, "class": "wizard"},
+  {"name": "Isha", "level": 1, "people": "drakeborn", "body": "f", "trainer": "vorr", "hair": "Hair_S_UpdoBuns", "height_m": 1.85, "class": "warrior"},
+  {"name": "Torren", "level": 2, "people": "drakeborn", "body": "m", "trainer": "sha_last", "hair": "Hair_S_Clean", "height_m": 1.97, "class": "shaman"},
+  {"name": "Eri", "level": 3, "people": "drakeborn", "body": "f", "trainer": "sora_vell", "hair": "Hair_M_BobBangs", "height_m": 1.91, "class": "wizard"}
 ]

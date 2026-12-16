@@ -12,6 +12,7 @@ mod brambleford;
 mod cinderwick;
 pub(crate) use cinderwick::wheel as flywheel;
 mod concord;
+mod solkara;
 pub(super) use concord::Concord;
 mod grom_vash;
 mod valenport;
@@ -35,6 +36,17 @@ pub(crate) fn beam(m: &mut Mesh, a: Vec3, b: Vec3, size: f32, color: Color) -> E
     let axes = [Vec3::X, Vec3::Y, Vec3::Z].map(|v| frame.to_matrix().transform_vector3(v));
     let half = Vec3::new(size, size, a.distance(b) + 0.015) * 0.5;
     crate::dungeon::add_turned_box(m, frame.position, axes, half, color)
+}
+
+// The water pass draws translucent faces only. Vertex alpha carries
+// depth in metres at SpringWater's one-metre depth scale.
+fn wet(mesh: &mut Mesh, at: Vec3, depth: f32) -> EngineResult<engine::mesh::PointId> {
+    let point = mesh.add_point(at)?;
+    mesh.set_point_color(
+        point,
+        Color::rgba(166, 215, 208, (depth.clamp(0.01, 0.9) * 255.) as u8),
+    )?;
+    Ok(point)
 }
 
 /// One analytic water material for the lifetime of this world's town stream.
@@ -71,6 +83,7 @@ impl SpringWater {
 pub(crate) struct Art {
     meshes: Vec<(PreparedMesh, Place, Motion)>,
     // Mutate only via Art::spring and Art::spawn_some.
+    effects: Vec<ParticleEmitter>,
     springs: Vec<(PreparedMesh, Place, Vec<ParticleEmitter>)>,
     leaves: Option<(Vec<(PreparedMesh, f32)>, Place)>,
     solids: Vec<(Place, Vec3)>,
@@ -91,6 +104,7 @@ impl Art {
         let mut art = Self::default();
         match id {
             "valenport" => valenport::build(plan, land, &mut art)?,
+            "solkara" => solkara::build(land, &mut art)?,
             "cinderwick" => {
                 cinderwick::build(plan, land, &mut art)?;
                 if let Some(bridge) = Concord::find(land) {
@@ -116,6 +130,10 @@ impl Art {
 
     pub(crate) fn solid(&mut self, place: Place, half: Vec3) {
         self.solids.push((place, half));
+    }
+
+    fn emitter(&mut self, emitter: ParticleEmitter) {
+        self.effects.push(emitter);
     }
 
     fn spring(&mut self, mesh: Mesh, place: Place, spray: Vec<ParticleEmitter>) {
@@ -199,6 +217,10 @@ impl Art {
             let id = world.spawn_lod_prepared(levels)?;
             here.spawned.sets.push(id);
             world.set_lod_places(id, &[at])?;
+            return Ok(false);
+        }
+        if let Some(emitter) = self.effects.pop() {
+            here.emitters.push(world.particles_mut().start(emitter)?);
             return Ok(false);
         }
         if let Some((mesh, place, spray)) = self.springs.pop() {
@@ -340,7 +362,12 @@ mod tests {
         assert_eq!(b.half, [4., 5., 6.]);
         assert_eq!((b.yaw_deg, b.pitch_deg), (72., -23.));
         for src in [
+            include_str!("landmarks/solkara.rs"),
+            include_str!("landmarks/solkara/relief.rs"),
+            include_str!("landmarks/solkara/garden.rs"),
+            include_str!("landmarks/solkara/lights.rs"),
             include_str!("landmarks/concord.rs"),
+            include_str!("landmarks/concord/refuge.rs"),
             include_str!("landmarks/cinderwick.rs"),
             include_str!("landmarks/bazaar.rs"),
             include_str!("landmarks/valenport/street/market.rs"),

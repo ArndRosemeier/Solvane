@@ -8,6 +8,257 @@
   },
   "people": [
     {
+      "id": "irrai_gold",
+      "name": "Irrai of the Gold House",
+      "title": "Witness of the Scale-Court",
+      "people": "drakeborn",
+      "body": "f",
+      "town": "solkara",
+      "post": "market",
+      "hail": "Lost a duel, {name}? Sit beside the [loser]. If you have sea legs I need a reading from the [dial]. Ask about the [court], the [pilots] or [passage].",
+      "topics": {
+        "passage": {
+          "say": "Look for Tessar beside the Way-Spire west of town. She opens the way to Cinderwick. The stairs north lead to the Concord Span. Crossing on foot costs nothing."
+        },
+        "loser": {
+          "say": "By law the winner gets a song and the loser gets a witness. Rath lost his licence this morning. Take him this cup. He’s sitting by the smithy because it smells like a ship going out.",
+          "offer": "the_third_cup",
+          "after": "That was my aunt’s window. I owe you a witness fee. Ask Rath about his frame, or bring me a reading from the [dial]."
+        },
+        "dial": {
+          "say": "The road sight tells you where the high fire burns. At sea you look for the lower light. Take the lit stair at the great bronze ring and put your eye to the fork in the tide room.",
+          "offer": "a_third_glimmer",
+          "after": "A glimmer below the fork? I had put it down to a reflection. Rath saw it from behind a hill. Please keep that between us."
+        },
+        "court": {
+          "say": "Put his words in the Scale-Court record. My House will be called to answer for the lamps. Can you bear to have him cross-examined?",
+          "offer": "the_long_speech",
+          "after": "Rath has your answer. The pilots have already begun copying it."
+        },
+        "pilots": {
+          "say": "Give the frame back to the pilots. Their apprentices can learn the fault before their first crossing. There will be no hearing.",
+          "offer": "the_public_frame",
+          "after": "Rath has your answer. The pilots have already begun copying it."
+        }
+      }
+    },
+    {
+      "id": "rath_pilot",
+      "name": "Rath Three-Knots",
+      "title": "Defeated Pilot",
+      "people": "drakeborn",
+      "body": "m",
+      "town": "solkara",
+      "post": "smithy:2",
+      "hail": "They let me keep the coat. Want to hear about the [frame]? There’s work at the [loom] and the [mint]. For the long walk, ask about [embers], [scales] or the [lens].",
+      "topics": {
+        "court": {
+          "say": "The Gold House will have to read my words aloud."
+        },
+        "pilots": {
+          "say": "Every boat should carry its own copy."
+        },
+        "frame": {
+          "say": "A glasswing took my sighting frame. Look west past the spire. It will be keeping the brass in the nest it leaves in the sun. Bring it to the practice lights north of the market.",
+          "offer": "a_witness_in_brass",
+          "after": "Two flames come together and a third dances underneath. See the plate? ‘Refuge to any ship that makes the lights.’ Ask Irrai if the court or the pilots should hold my testimony."
+        },
+        "loom": {
+          "say": "The pilots used to spin sounding line in the Salt Loom. Something down there is still spinning. Cut the matron out before we pull another nest aboard.",
+          "offer": "salt_on_the_shuttle",
+          "after": "See how it tightens in water? We can still make a decent line of this. Try the [mint] next."
+        },
+        "mint": {
+          "say": "Someone is stamping safe passage marks on blank plates. Find out who runs the Blind Mint.",
+          "offer": "the_blind_stamp",
+          "after": "A neat stamp. It will fit the palm of a child. That’s who he had working the press. I have a job for you among the [embers]."
+        },
+        "embers": {
+          "say": "A living coal has learned to drink lamp oil. Catch one before we have to light the east road with candles.",
+          "offer": "oil_for_the_watch",
+          "after": "That oily trail goes south. Look for gold [scales] on the stones."
+        },
+        "scales": {
+          "say": "Young drakes carry polished stones home to the old one. Follow them to the Ash Gate. We could use a clear road.",
+          "offer": "the_warm_road",
+          "after": "There’s an oil smear under every scale. The scent leads down to the [lens]."
+        },
+        "lens": {
+          "say": "Saar used to get a fish for every lamp he found dark. He learned to put them out. Get past the ironwork and stop him swallowing the last lens.",
+          "offer": "the_lamp_eater",
+          "after": "The old glass holds two lights. I turned it in my hands all night. Just two. Which leaves us with the third."
+        }
+      }
+    },
+    {
+      "id": "tessar",
+      "name": "Tessar the Far-Sighted",
+      "title": "Passage Wizard",
+      "people": "drakeborn",
+      "body": "f",
+      "town": "solkara",
+      "post": "station:solkara_way_spire",
+      "hail": "A short way to Cinderwick. Change there for Valenport.",
+      "serves": "way_keeper",
+      "passages": {
+        "yaw_deg": 0,
+        "fares": [
+          {
+            "to": "cinderwick_way_spire",
+            "copper": 2
+          }
+        ]
+      }
+    },
+    {
+      "id": "senn_ash",
+      "name": "Senn Ash",
+      "title": "Outfitter",
+      "people": "drakeborn",
+      "body": "m",
+      "town": "solkara",
+      "post": "stall",
+      "hail": "I buy anything that survives the climb.",
+      "trade": "outfitter"
+    },
+    {
+      "id": "dara_gilt",
+      "name": "Dara Gilt",
+      "title": "Smith",
+      "people": "drakeborn",
+      "body": "f",
+      "town": "solkara",
+      "post": "smithy",
+      "hail": "A single hammer mark tells me whose work it is.",
+      "trade": "smith"
+    },
+    {
+      "id": "kava_salt",
+      "name": "Kava Salt",
+      "title": "Provisioner",
+      "people": "drakeborn",
+      "body": "f",
+      "town": "solkara",
+      "post": "stall:2",
+      "hail": "Flatbread for the crossing. It folds around a hot stone.",
+      "trade": "provisioner"
+    },
+    {
+      "id": "orek",
+      "name": "Orek",
+      "title": "Bowyer",
+      "people": "drakeborn",
+      "body": "m",
+      "town": "solkara",
+      "post": "workshop",
+      "hail": "Ash for bows. River cane for arrows.",
+      "trade": "bowyer"
+    },
+    {
+      "id": "miro_lacquer",
+      "name": "Miro Lacquer",
+      "title": "Dealer in Curios",
+      "people": "drakeborn",
+      "body": "f",
+      "town": "solkara",
+      "post": "stall:3",
+      "hail": "I pay well for glass that remembers the sea.",
+      "trade": "curios"
+    },
+    {
+      "id": "kora_steam",
+      "name": "Kora Steam",
+      "title": "Innkeeper",
+      "people": "drakeborn",
+      "body": "m",
+      "town": "solkara",
+      "post": "inn",
+      "hail": "Your room comes with a key to the baths.",
+      "serves": "innkeeper"
+    },
+    {
+      "id": "vel_of_the_steps",
+      "name": "Vel of the Steps",
+      "title": "Keeper of Names",
+      "people": "drakeborn",
+      "body": "f",
+      "town": "solkara",
+      "post": "temple",
+      "hail": "Even the lost can find this flame.",
+      "serves": "grave_keeper"
+    },
+    {
+      "id": "rassa_gold",
+      "name": "Rassa Gold",
+      "title": "Bonded Banker",
+      "people": "drakeborn",
+      "body": "f",
+      "town": "solkara",
+      "post": "hall",
+      "hail": "Two signatures to open the vault. Yours and mine.",
+      "serves": "banker"
+    },
+    {
+      "id": "vorr",
+      "name": "Vorr",
+      "title": "Hall of Arms",
+      "people": "drakeborn",
+      "body": "m",
+      "town": "solkara",
+      "post": "hall:2",
+      "hail": "Warriors, paladins and monks. Balance before strength.",
+      "serves": "trainer",
+      "hall": "arms"
+    },
+    {
+      "id": "sha_last",
+      "name": "Sha Last",
+      "title": "Hall of Faith",
+      "people": "drakeborn",
+      "body": "f",
+      "town": "solkara",
+      "post": "temple:2",
+      "hail": "Shamans, clerics and druids. Listen to the spring beneath us.",
+      "serves": "trainer",
+      "hall": "faith"
+    },
+    {
+      "id": "kess_way",
+      "name": "Kess Way",
+      "title": "Hall of Roads",
+      "people": "drakeborn",
+      "body": "m",
+      "town": "solkara",
+      "post": "inn:2",
+      "hail": "Rogues, bards and rangers. Start by counting the exits.",
+      "serves": "trainer",
+      "hall": "roads"
+    },
+    {
+      "id": "sora_vell",
+      "name": "Sora Vell",
+      "title": "Hall of the Arcane",
+      "people": "drakeborn",
+      "body": "f",
+      "town": "solkara",
+      "post": "workshop:2",
+      "hail": "Wizards, magicians and enchanters. Start with one light.",
+      "serves": "trainer",
+      "hall": "arcane"
+    },
+    {
+      "id": "marn_black",
+      "name": "Marn Black",
+      "title": "The Dusk Lodge",
+      "people": "drakeborn",
+      "body": "m",
+      "town": "solkara",
+      "post": "house",
+      "hail": "Necromancers and shadowknights. Bring the shade inside.",
+      "serves": "trainer",
+      "hall": "shadow"
+    },
+    {
       "id": "maren_holt",
       "name": "Maren Holt",
       "title": "Sergeant of the Valenport Yeomanry",
@@ -1162,7 +1413,7 @@
           "after": "The Good Aunt still serves breakfast. The [ledger] has work on both sides of the island."
         },
         "passage": {
-          "say": "Ell Quayside opens a gate to Valenport here at market. Walk through while it shines. Darra Coil at the far market can bring you home. The wizard sells the opening, so friends can follow you."
+          "say": "Ell Quayside stands at the spire west of town. She opens gates to Valenport and Solkara. The keepers beside those spires can bring you home. Prefer to walk? Follow Concord Rise east and turn south on the bridge."
         },
         "ledger": {
           "say": "The Lost [Assay] lies east. An Enchanter could read the [wax] right here. West, a strange [invoice] came in after the auction. Boro has jobs inland by the smithy. For old hands, the [ridge] and [overtime]. Need [help]?"
@@ -1273,14 +1524,18 @@
       "people": "goblin",
       "body": "f",
       "town": "cinderwick",
-      "post": "market",
-      "hail": "Bound for Valenport? Stay close and step through the gate together.",
+      "post": "station:cinderwick_way_spire",
+      "hail": "North to Valenport or south to Solkara? One fare opens the gate for everyone nearby.",
       "serves": "way_keeper",
       "passages": {
         "yaw_deg": 0,
         "fares": [
           {
             "to": "valenport_way_spire",
+            "copper": 2
+          },
+          {
+            "to": "solkara_way_spire",
             "copper": 2
           }
         ]
@@ -1293,11 +1548,11 @@
       "people": "goblin",
       "body": "f",
       "town": "valenport",
-      "post": "market",
-      "hail": "Bound for Cinderwick? Stay close and step through the gate together.",
+      "post": "station:valenport_way_spire",
+      "hail": "Bound for Cinderwick? Step through together.",
       "serves": "way_keeper",
       "passages": {
-        "yaw_deg": 180,
+        "yaw_deg": 0,
         "fares": [
           {
             "to": "cinderwick_way_spire",
@@ -1456,6 +1711,279 @@
     }
   ],
   "quests": [
+    {
+      "id": "the_third_cup",
+      "title": "A Cup for the Loser",
+      "level": 1,
+      "size": "normal",
+      "giver": "irrai_gold",
+      "requires": {
+        "level": 1
+      },
+      "summary": "Sit with a defeated pilot.",
+      "offer": "By law the winner gets a song and the loser gets a witness. Rath lost his licence this morning. Take him this cup. He’s sitting by the smithy because it smells like a ship going out.",
+      "steps": [
+        {
+          "kind": "talk",
+          "to": "rath_pilot",
+          "text": "Stay in Solkara. Hail Rath Three-Knots beside the smithy.",
+          "reply": "I saw the two lights meet. Then my keel caught on a doorstep. A woman leaned out of her window and asked for a lift. Tell Irrai I was sober."
+        }
+      ],
+      "back": "Return to Irrai at Solkara market.",
+      "done": "That was my aunt’s window. I owe you a witness fee. Ask Rath about his frame, or bring me a reading from the [dial].",
+      "emblem": "letter",
+      "equipment": true
+    },
+    {
+      "id": "a_third_glimmer",
+      "title": "A Third Glimmer",
+      "level": 2,
+      "size": "big",
+      "giver": "irrai_gold",
+      "requires": {
+        "level": 1
+      },
+      "summary": "Read the low sight in the Concord Span.",
+      "offer": "The road sight tells you where the high fire burns. At sea you look for the lower light. Take the lit stair at the great bronze ring and put your eye to the fork in the tide room.",
+      "steps": [
+        {
+          "kind": "discover",
+          "fixture": "concord/tide_dial",
+          "text": "Follow the north road onto the Concord Span. Descend the western stair opposite the ring. Use the bronze dial at the sea window below."
+        }
+      ],
+      "back": "Return to Irrai at Solkara market.",
+      "done": "A glimmer below the fork? I had put it down to a reflection. Rath saw it from behind a hill. Please keep that between us.",
+      "emblem": "eye",
+      "equipment": true
+    },
+    {
+      "id": "a_witness_in_brass",
+      "title": "A Witness in Brass",
+      "level": 4,
+      "size": "big",
+      "giver": "rath_pilot",
+      "requires": {
+        "level": 2
+      },
+      "summary": "Recover the frame and try the practice lights.",
+      "offer": "A glasswing took my sighting frame. Look west past the spire. It will be keeping the brass in the nest it leaves in the sun. Bring it to the practice lights north of the market.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "glasswing"
+          ],
+          "count": 1,
+          "text": "Hunt a Glasswing near the Warm-Spring Cliffs west of Solkara, beyond the Way-Spire."
+        },
+        {
+          "kind": "explore",
+          "place": "sun_terrace",
+          "text": "Take the north road to the Sun-Terrace. Look north from the west side of the practice court."
+        }
+      ],
+      "back": "Return to Rath Three-Knots by the smithy in Solkara.",
+      "done": "Two flames come together and a third dances underneath. See the plate? ‘Refuge to any ship that makes the lights.’ Ask Irrai if the court or the pilots should hold my testimony.",
+      "emblem": "eye",
+      "equipment": true
+    },
+    {
+      "id": "the_long_speech",
+      "title": "The Long Speech",
+      "level": 4,
+      "size": "big",
+      "giver": "irrai_gold",
+      "requires": {
+        "level": 1,
+        "done": [
+          "a_witness_in_brass"
+        ],
+        "choice": "pilot_testimony"
+      },
+      "summary": "Decide where Rath’s testimony belongs.",
+      "offer": "Put his words in the Scale-Court record. My House will be called to answer for the lamps. Can you bear to have him cross-examined?",
+      "steps": [
+        {
+          "kind": "talk",
+          "to": "rath_pilot",
+          "text": "Tell Rath ‘court’ by the smithy in Solkara.",
+          "reply": "Read every word. Especially the part about the woman in the window.",
+          "keyword": "court"
+        }
+      ],
+      "back": "Return to Rath Three-Knots by the smithy in Solkara.",
+      "done": "The Obsidian benches were full. For once the Gold House had to listen. I can live with that. Ask about [embers] on the east road.",
+      "emblem": "eye",
+      "turn_in": "rath_pilot",
+      "faction": "ember_blood_houses"
+    },
+    {
+      "id": "the_public_frame",
+      "title": "One Frame for Every Boat",
+      "level": 4,
+      "size": "big",
+      "giver": "irrai_gold",
+      "requires": {
+        "level": 1,
+        "done": [
+          "a_witness_in_brass"
+        ],
+        "choice": "pilot_testimony"
+      },
+      "summary": "Decide where Rath’s testimony belongs.",
+      "offer": "Give the frame back to the pilots. Their apprentices can learn the fault before their first crossing. There will be no hearing.",
+      "steps": [
+        {
+          "kind": "talk",
+          "to": "rath_pilot",
+          "text": "Tell Rath ‘pilots’ by the smithy in Solkara.",
+          "reply": "I’ll scratch the bearing on every brass plate myself.",
+          "keyword": "pilots"
+        }
+      ],
+      "back": "Return to Rath Three-Knots by the smithy in Solkara.",
+      "done": "Twelve copies on the first day. They still won’t let me sail, but someone just asked me to teach. Ask about [embers] on the east road.",
+      "emblem": "eye",
+      "turn_in": "rath_pilot",
+      "faction": "ember_blood_houses"
+    },
+    {
+      "id": "salt_on_the_shuttle",
+      "title": "Salt on the Shuttle",
+      "level": 4,
+      "size": "big",
+      "giver": "rath_pilot",
+      "requires": {
+        "level": 2
+      },
+      "summary": "The pilots used to spin sounding line in the Salt Loom.",
+      "offer": "The pilots used to spin sounding line in the Salt Loom. Something down there is still spinning. Cut the matron out before we pull another nest aboard.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "deep_web"
+          ],
+          "count": 1,
+          "text": "Take the west fork southwest of the spire to the Salt Loom. Defeat the Silk matron in the deep chamber."
+        }
+      ],
+      "back": "Return to Rath Three-Knots by the smithy in Solkara.",
+      "done": "See how it tightens in water? We can still make a decent line of this. Try the [mint] next.",
+      "emblem": "eye",
+      "equipment": true,
+      "faction": "ember_blood_houses"
+    },
+    {
+      "id": "the_blind_stamp",
+      "title": "The Blind Stamp",
+      "level": 7,
+      "size": "big",
+      "giver": "rath_pilot",
+      "requires": {
+        "level": 5
+      },
+      "summary": "Someone is stamping safe passage marks on blank plates.",
+      "offer": "Someone is stamping safe passage marks on blank plates. Find out who runs the Blind Mint.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "deep_mine"
+          ],
+          "count": 1,
+          "text": "Follow the east road and fork north toward the Blind Mint. Defeat the Goblin pit boss inside."
+        }
+      ],
+      "back": "Return to Rath Three-Knots by the smithy in Solkara.",
+      "done": "A neat stamp. It will fit the palm of a child. That’s who he had working the press. I have a job for you among the [embers].",
+      "emblem": "eye",
+      "equipment": true,
+      "faction": "ember_blood_houses"
+    },
+    {
+      "id": "oil_for_the_watch",
+      "title": "Oil for the Watch",
+      "level": 7,
+      "size": "big",
+      "giver": "rath_pilot",
+      "requires": {
+        "level": 5
+      },
+      "summary": "A living coal has learned to drink lamp oil.",
+      "offer": "A living coal has learned to drink lamp oil. Catch one before we have to light the east road with candles.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "kiln_thief"
+          ],
+          "count": 1,
+          "text": "Take the Rim Causeway east to Watch-Camp Ember. Defeat a Kiln thief near the camp."
+        }
+      ],
+      "back": "Return to Rath Three-Knots by the smithy in Solkara.",
+      "done": "That oily trail goes south. Look for gold [scales] on the stones.",
+      "emblem": "eye",
+      "equipment": true,
+      "faction": "ember_blood_houses"
+    },
+    {
+      "id": "the_warm_road",
+      "title": "The Warm Road",
+      "level": 9,
+      "size": "big",
+      "giver": "rath_pilot",
+      "requires": {
+        "level": 7
+      },
+      "summary": "Young drakes carry polished stones home to the old one.",
+      "offer": "Young drakes carry polished stones home to the old one. Follow them to the Ash Gate. We could use a clear road.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "dawnscale"
+          ],
+          "count": 1,
+          "text": "Turn south from Watch-Camp Ember. Hunt a Dawnscale beside the Ash Gate."
+        }
+      ],
+      "back": "Return to Rath Three-Knots by the smithy in Solkara.",
+      "done": "There’s an oil smear under every scale. The scent leads down to the [lens].",
+      "emblem": "eye",
+      "equipment": true,
+      "faction": "ember_blood_houses"
+    },
+    {
+      "id": "the_lamp_eater",
+      "title": "The Lamp Eater",
+      "level": 12,
+      "size": "big",
+      "giver": "rath_pilot",
+      "requires": {
+        "level": 10
+      },
+      "summary": "Saar used to get a fish for every lamp he found dark.",
+      "offer": "Saar used to get a fish for every lamp he found dark. He learned to put them out. Get past the ironwork and stop him swallowing the last lens.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "saar_the_lamplighter"
+          ],
+          "count": 1,
+          "text": "Enter the Sunken Lens south of the Ash Gate. Watch the hot fissures and take down Saar the Lamplighter in the mirror vault."
+        }
+      ],
+      "back": "Return to Rath Three-Knots by the smithy in Solkara.",
+      "done": "The old glass holds two lights. I turned it in my hands all night. Just two. Which leaves us with the third.",
+      "emblem": "eye",
+      "equipment": true,
+      "faction": "ember_blood_houses"
+    },
     {
       "id": "redjaws_by_the_road",
       "title": "Redjaws by the Road",

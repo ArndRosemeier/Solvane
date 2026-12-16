@@ -52,6 +52,22 @@
     "guard": "adventure idle"
   },
   "givers": {
+    "marn_black": {"wear": ["briefs", "med-tunic", "med-hose", "med-belt", "leather-boots", "med-jerkin", "med-mantle"], "colours": {"med-tunic": "#5a6a3a", "med-jerkin": "#3a2a1c", "med-mantle": "#deaa38"}, "hair": "#2a1a10", "pose": "idle"},
+    "sora_vell": {"wear": ["briefs", "med-tunic", "med-hose", "med-belt", "leather-boots", "med-mantle"], "colours": {"med-tunic": "#e8e0c8", "med-mantle": "#c25235"}, "hair": "#5b4030", "pose": "idle"},
+    "kess_way": {"wear": ["briefs", "med-tunic", "med-hose", "med-belt", "leather-boots", "med-jerkin", "med-mantle"], "colours": {"med-tunic": "#5a6a3a", "med-jerkin": "#3a2a1c", "med-mantle": "#268784"}, "hair": "#2a1a10", "pose": "idle"},
+    "sha_last": {"wear": ["briefs", "med-tunic", "med-hose", "med-belt", "leather-boots", "med-mantle"], "colours": {"med-tunic": "#e8e0c8", "med-mantle": "#deaa38"}, "hair": "#5b4030", "pose": "idle"},
+    "vorr": {"wear": ["briefs", "med-gambeson", "med-hose", "med-belt", "medieval-boots", "med-mantle"], "colours": {"med-gambeson": "#54332e", "med-mantle": "#c25235"}, "hair": "#983a27", "pose": "idle"},
+    "rassa_gold": {"wear": ["briefs", "med-tunic", "med-hose", "med-belt", "medieval-boots", "med-mantle"], "colours": {"med-tunic": "#3e3a52", "med-mantle": "#268784", "med-hose": "#983b22"}, "hair": "#9a8a70", "pose": "idle"},
+    "vel_of_the_steps": {"wear": ["briefs", "med-tunic", "med-hose", "med-belt", "leather-boots", "med-mantle"], "colours": {"med-tunic": "#e2dccb", "med-mantle": "#deaa38", "med-hose": "#2a464b"}, "hair": "#1a1410", "pose": "idle"},
+    "kora_steam": {"wear": ["briefs", "med-tunic", "med-hose", "med-belt", "leather-boots", "med-jerkin"], "colours": {"med-tunic": "#d8c8a4", "med-jerkin": "#6a4a2c", "med-hose": "#643024"}, "hair": "#6b5a44", "pose": "idle"},
+    "miro_lacquer": {"wear": ["briefs", "med-tunic", "med-hose", "med-belt", "medieval-boots", "med-mantle"], "colours": {"med-tunic": "#3e3a52", "med-mantle": "#268784", "med-hose": "#684773"}, "hair": "#9a8a70", "pose": "idle"},
+    "orek": {"wear": ["briefs", "med-tunic", "med-hose", "med-belt", "leather-boots", "med-jerkin"], "colours": {"med-tunic": "#6b5a44", "med-jerkin": "#4a3322", "med-hose": "#694229"}, "hair": "#a08060", "pose": "idle"},
+    "kava_salt": {"wear": ["briefs", "med-tunic", "med-hose", "med-belt", "leather-boots"], "colours": {"med-tunic": "#b96332"}, "hair": "#5b4030", "pose": "idle"},
+    "dara_gilt": {"wear": ["briefs", "med-tunic", "med-hose", "med-belt", "leather-boots", "med-jerkin"], "colours": {"med-tunic": "#6b5a44", "med-jerkin": "#4a3322", "med-hose": "#463a3b"}, "hair": "#a08060", "pose": "idle"},
+    "senn_ash": {"wear": ["briefs", "med-tunic", "med-hose", "med-belt", "medieval-boots", "med-mantle"], "colours": {"med-tunic": "#cdbb98", "med-mantle": "#deaa38"}, "hair": "#3b2618", "pose": "idle"},
+    "tessar": {"wear": ["briefs", "med-tunic", "med-hose", "med-belt", "leather-boots", "med-mantle"], "colours": {"med-tunic": "#e8e0c8", "med-mantle": "#c25235"}, "hair": "#5b4030", "pose": "idle"},
+    "rath_pilot": {"wear": ["briefs", "med-gambeson", "med-hose", "med-belt", "medieval-boots", "med-mantle"], "colours": {"med-gambeson": "#403138", "med-mantle": "#268784"}, "hair": "#983a27", "pose": "idle"},
+    "irrai_gold": {"wear": ["briefs", "med-gambeson", "med-hose", "med-belt", "medieval-boots", "med-mantle"], "colours": {"med-gambeson": "#75242a", "med-mantle": "#deaa38"}, "hair": "#4a3020", "pose": "idle"},
     "ell_quayside": {"wear": ["briefs", "med-tunic", "med-hose", "med-belt", "leather-boots", "med-mantle"], "colours": {"med-tunic": "#e8e0c8", "med-mantle": "#287476"}, "hair": "#5b4030", "pose": "idle"},
     "darra_coil": {"wear": ["briefs", "med-tunic", "med-hose", "med-belt", "leather-boots", "med-mantle"], "colours": {"med-tunic": "#e8e0c8", "med-mantle": "#287476"}, "hair": "#5b4030", "pose": "idle"},
     "rissa_brass": {"wear": ["briefs", "med-gambeson", "med-hose", "med-belt", "medieval-boots", "med-mantle"], "colours": {"med-gambeson": "#8c7a58", "med-mantle": "#e18c31"}, "hair": "#4a3020", "pose": "idle"},
@@ -1020,6 +1036,10 @@
     }
   },
   "watch": {
+    "solkara": {
+      "creature": "solkara_sun_guard",
+      "posts": [{"at": "market", "n": 2}, {"at": "inn", "n": 1}]
+    },
     "cinderwick": {
       "creature": "cinderwick_town_guard",
       "posts": [{"at": "market", "n": 2}, {"at": "inn", "n": 1}]

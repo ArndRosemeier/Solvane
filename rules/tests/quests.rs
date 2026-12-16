@@ -503,7 +503,7 @@ fn every_start_has_a_first_keyword_and_a_safe_local_round_trip() {
         .map(|s| (s["place"].as_str().unwrap(), s["spot"].as_str().unwrap()))
         .collect();
     let towns: std::collections::BTreeSet<_> = arrivals.iter().map(|(town, _)| *town).collect();
-    assert!(towns.contains("cinderwick") && towns.len() == 5);
+    assert!(towns.contains("cinderwick") && towns.contains("solkara") && towns.len() == 6);
     for (town, post) in arrivals {
         let local = |id: &str| {
             let p = b.person(id).unwrap();

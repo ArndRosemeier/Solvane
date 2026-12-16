@@ -913,7 +913,7 @@ mod tests {
                 routes += 1;
             }
         }
-        assert!(routes >= 2);
+        assert!(routes >= 4);
     }
 
     #[test]
@@ -922,7 +922,7 @@ mod tests {
         let map = Arc::new(solvane_areas::world::WorldMap::load(&data, "veridia").unwrap());
         let looks = crate::portals::PortalLooks::load(&data.join("looks/portals.json")).unwrap();
         let nodes = crate::portals::travel_nodes(&map, rules(), &looks, |_, _| 0.);
-        for broken in ["", "cinderwick_way_spire", "valenport_way_spire"] {
+        for broken in ["", "solkara_way_spire", "cinderwick_way_spire", "valenport_way_spire"] {
             let mut h = Host::new(rules(), crate::host::OpenGround, "Port", vec![])
                 .with_world_map(map.clone());
             let mut route = nodes.clone();
