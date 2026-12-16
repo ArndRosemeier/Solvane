@@ -2361,15 +2361,9 @@ impl PlayLoop {
             let body = mob_bodies.get_mut(&u).expect("spawned above");
             let con = Con::between(rules, viewer_level, m.level);
             if body.con != Some(con) {
-                let cm = &creature_models.models[&body.model];
-                world.set_label(
-                    body.entity,
-                    Label::new(m.name.clone())
-                        .size(14.0)
-                        .color(con.color())
-                        .above(cm.height_m + 0.35)
-                        .max_distance(45.0),
-                )?;
+                let height_m = creature_models.models[&body.model].height_m;
+                let label = crate::bodies::mob_label(rules, m, con, height_m);
+                world.set_label(body.entity, label)?;
                 body.con = Some(con);
             }
             let play_dt = if frozen { 0.0 } else { frame.dt };

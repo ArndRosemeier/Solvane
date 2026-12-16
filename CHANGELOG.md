@@ -2,9 +2,13 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.505 (2026-12-16)
+## 0.506 (2026-12-16)
 
 - Nothing changes in play. The play loop's longest steps are split into named parts, so no step of a frame is over 150 lines now: the game menu (`game_menu`, `menu_demo_report`), the portal demo (`portal_demo_walk`, `portal_demo_after`), the verify reports (`verify_motion`, `verify_party_end`), the HUD's clicks (`hud_actions`), the mobs (`spawn_mob_body`, `mob_animation`), and the frame itself, which now runs `move_world` and then `show_and_report`. 135 functions over 150 lines are left.
+
+## 0.505 (2026-12-16)
+
+- A mob's rank now shows on its name (Arnd's design). The name's colour is still its level; the letters carry the rank: Minions slanted and a bit smaller, Standards plain, Veterans bold with a silver edge, Bosses bold with a gold edge, Sovereigns bold with a glowing gold edge, each tier a little bigger. Nameplates over mobs and the target frame look the same, and the target's subtitle names the rank ("level 12 · Veteran gnoll"). Sizes, colours and widths are in `data/ui.json` `rank_names`. The world map's danger shading counts a Veteran as 3 levels up (was 1), a Boss 4 (was 3) and a Minion 2 down, closer to what their health and damage are worth. Engine 0.356 (`NameLook`).
 
 ## 0.504 (2026-12-16)
 
