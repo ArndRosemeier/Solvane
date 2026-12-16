@@ -19,8 +19,7 @@
     },
     {
       "resource": "dread",
-      "max": 3,
-      "decay_rest": 0.2
+      "max": 3
     }
   ],
   "attribute_profile": "hybrid",
