@@ -10,6 +10,7 @@ use std::f32::consts::TAU;
 mod cove;
 mod roost;
 mod springs;
+mod strand;
 mod works;
 
 const ROOST: &str = "slag_tooth_roost";
