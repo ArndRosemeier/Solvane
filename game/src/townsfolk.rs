@@ -519,6 +519,16 @@ fn post_spot_raw(plan: &TownPlan, kind: &str, nth: usize) -> Option<[f64; 3]> {
         "house" => building(BuildingKind::House),
         "well" => fixture(FixtureKind::Well),
         "stall" => fixture(FixtureKind::Stall),
+        "harbour" if nth == 1 => {
+            // Stand beside the town end of the ramp, facing the approach.
+            let [[x, z], [a, b]] = plan.harbour.as_ref()?.approach();
+            let yaw = (b - z).atan2(a - x);
+            Some([
+                x - yaw.sin() * 3.8,
+                z + yaw.cos() * 3.8,
+                yaw - std::f64::consts::FRAC_PI_2,
+            ])
+        }
         "market" if nth == 1 => {
             // At the market's edge nearest a stall, facing the middle.
             let s = (plan.fixtures.iter())
@@ -1342,6 +1352,11 @@ mod tests {
             let posts = sites.people(&book, &town, &map).unwrap();
             for (p, at) in &posts {
                 let s = at.spot;
+                if p.post == "harbour" {
+                    let [entry, _] = planned.plan.harbour.as_ref().unwrap().approach();
+                    let from_ramp = (s[0] - entry[0]).hypot(s[1] - entry[1]);
+                    assert!((2.5..=8.).contains(&from_ramp), "{} at {s:?}", p.id);
+                }
                 if at.deck.is_none() {
                     let [x, z, yaw] = s;
                     assert!(sites.free(x, z), "{} in {town} at {s:?}", p.id);

@@ -921,3 +921,62 @@ fn far_shores_have_a_direct_gate_and_a_sponsored_return() {
         assert!(fares(port).iter().any(|f| f.to == home && f.sponsored && f.copper == 0));
     }
 }
+
+#[test]
+fn the_harbour_copyist_accepts_one_delivery_after_the_leaf_is_recovered() {
+    let (r, b) = (rules(), book());
+    let erel = "erel_quay";
+    assert_eq!(b.person(erel).unwrap().post, "harbour");
+    let mut log = QuestLog::default();
+    let say = |log: &mut QuestLog, word| b.say(r, log, erel, word, &me(3)).unwrap().offer;
+    assert!(say(&mut log, "clean").is_none());
+    let recovery = say(&mut log, "letters").unwrap();
+    b.accept(&mut log, &recovery, 3).unwrap();
+    assert_eq!(b.drops(&log, "glade_poacher", &|_| 0).len(), 1);
+    b.on_items(&mut log, &|_| 1);
+    b.hail(r, &mut log, erel, &me(3)).unwrap();
+    assert!(log.done.contains(&recovery));
+    for (word, other, witness) in [
+        ("clean", "both", "miri_wick"),
+        ("both", "clean", "whittle_post"),
+    ] {
+        let mut branch = log.clone();
+        let delivery = say(&mut branch, word).unwrap();
+        b.accept(&mut branch, &delivery, 3).unwrap();
+        assert!(say(&mut branch, other).is_none());
+        assert!(b.has_talk(witness), "no Talk button for {witness}");
+        b.hail(r, &mut branch, witness, &me(3)).unwrap();
+        b.hail(r, &mut branch, erel, &me(3)).unwrap();
+        assert!(branch.done.contains(&delivery));
+        assert!(say(&mut branch, other).is_none());
+    }
+}
+
+#[test]
+fn the_fjord_and_jungle_stories_work_through_local_desks() {
+    let (r, b) = (rules(), book());
+    let mut log = QuestLog::default();
+    for (giver, word, level, witness) in [
+        ("varda_nine", "guest", 1, Some("torren_stone")),
+        ("orsa_trim", "lamp", 3, None),
+        ("nemi_scale", "skins", 12, Some("sevi_ash")),
+    ] {
+        assert!(b.has_talk(giver));
+        let id = b.say(r, &mut log, giver, word, &me(level)).unwrap().offer.unwrap();
+        b.accept(&mut log, &id, level).unwrap();
+        if word == "lamp" {
+            assert!(!b.on_kill(&mut log, "lamp_wolf").is_empty());
+            b.on_reach(&mut log, "lost_lamp_bend");
+        }
+        if word == "skins" {
+            assert_eq!(b.drops(&log, "moulting_basilisk", &|_| 0).len(), 1);
+            b.on_items(&mut log, &|_| 1);
+        }
+        if let Some(person) = witness {
+            assert!(b.has_talk(person), "no Talk button for {person}");
+            b.hail(r, &mut log, person, &me(level)).unwrap();
+        }
+        b.hail(r, &mut log, giver, &me(level)).unwrap();
+        assert!(log.done.contains(&id), "could not turn in {id}");
+    }
+}

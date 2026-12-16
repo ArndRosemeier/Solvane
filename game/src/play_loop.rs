@@ -1582,9 +1582,7 @@ impl PlayLoop {
                     paused = true;
                 }
             }
-            // The talk key by a vendor opens their wares; by anyone else, a talk.
-            // (Talking with a vendor, from their window's Talk button, the
-            // key belongs to the talk.)
+            // Once Talk is selected at a shop or service desk the dialogue owns the key.
             let talking = quest_ui.talking_to().is_some() && quest_ui.talking_to() == talk_near.as_deref();
             let vendor_near = (talk_near.as_deref())
                 .filter(|id| quest_book.person(id).is_some_and(|p| p.trade.is_some()))
@@ -1598,7 +1596,7 @@ impl PlayLoop {
             // By an innkeeper or a grave-keeper, their services.
             let service_near = (talk_near.as_deref())
                 .filter(|id| quest_book.person(id).is_some_and(|p| p.serves.is_some()))
-                .filter(|id| !is_banker(id));
+                .filter(|id| !talking && !is_banker(id));
             // By a banker, the vaults.
             let banker_near = (talk_near.as_deref()).filter(|id| is_banker(id));
             if trade_ui.bank_keys(&frame.input, frame.ui.ctx(), banker_near, keys.get(Action::Talk))
@@ -4609,7 +4607,7 @@ impl PlayLoop {
             .map(str::to_string);
         // A banker's vaults: shut out of reach, else drawn.
         let banker_near = service_near.clone().filter(|id| is_banker(id));
-        let service_near = service_near.filter(|id| !is_banker(id));
+        let service_near = service_near.filter(|id| !talking && !is_banker(id));
         if let Some(b) = trade_ui.bank_open().map(str::to_string) {
             match (host.bank_counter(who, &b), item_view::bank(&host, who, &b)) {
                 (Ok(_), Some(bv)) => {

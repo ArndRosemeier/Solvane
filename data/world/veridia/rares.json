@@ -1,6 +1,12 @@
 {
   "note": "Named rares (world population plan, wave 6): two per alpha region. Each named (a bestiary `bosses` entry with its own loot in loot.json seeded_items) shares a spot with one mob of a planned camp of `recipe` in `region`: the one of creature `stands_in_for` (its placeholder), in the camp whose placeholder level lies closest to two below the named's. Only one of the two is up at a time; each time the placeholder comes back, the named comes instead with ai.json respawn.named.placeholder_chance (game/src/host_named.rs).",
   "rares": [
+    {"named": "letter_opener", "region": "sylvaris_the_alabaster_spires", "recipe": "lynx_hunting", "stands_in_for": "pine_lynx"},
+    {"named": "vellum_widow", "region": "sylvaris_the_alabaster_spires", "recipe": "forest_spider_lair", "stands_in_for": "forest_spider"},
+    {"named": "tallow_tooth", "region": "kraghold_the_south_rim_fjord", "recipe": "wolf_pack", "stands_in_for": "grey_timber_wolf"},
+    {"named": "ninth_guest", "region": "kraghold_the_south_rim_fjord", "recipe": "black_bear_foraging", "stands_in_for": "black_bear"},
+    {"named": "green_pilot", "region": "the_verdant_rim_jungles", "recipe": "puma_prowling", "stands_in_for": "crownlands_puma"},
+    {"named": "mud_abbot", "region": "the_verdant_rim_jungles", "recipe": "alligator_pond", "stands_in_for": "mire_alligator"},
     {"named": "old_tolljaw", "region": "duskhollow_fen", "recipe": "alligator_pond", "stands_in_for": "mire_alligator", "existing_host": true},
     {"named": "elsin_of_the_reeds", "region": "duskhollow_fen", "recipe": "fen_banshee", "stands_in_for": "weeping_banshee", "existing_host": true},
     {"named": "korr_of_the_lost_clutch", "region": "solkara_the_ember_terraces", "recipe": "drake_hatchlings", "stands_in_for": "canyon_drake_hatchling"},

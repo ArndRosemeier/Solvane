@@ -158,6 +158,14 @@ accept it can differ. Count mutually exclusive choices once when estimating
 a player's progression. Check a full bag, a death, a late join and a reload
 between the shared lever and personal reward.
 
+At a coastal town, the `harbour` post follows the town end of the planned
+quay ramp. Erel at Moon-Tide Harbor is the example. Check the conversation
+space on the real town plan. A service desk or shop needs a Talk button
+even when the person only answers a question in someone else’s quest.
+`QuestBook::has_talk` covers those speakers, while `gives_quests` controls
+the map marker. Exercise both sides of a choice through the same desks a
+player will visit.
+
 ## 4. Give the place a recognisable face
 
 | What failed in play | What to change | Where to judge it |

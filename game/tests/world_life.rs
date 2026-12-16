@@ -1195,3 +1195,46 @@ fn solkara_solo_hunts_and_safe_return() {
     }
     check_island_roads(land, town);
 }
+
+#[test]
+#[ignore = "slow: checks the populated game continent at playing resolution"]
+fn far_shores_have_solo_hunts_and_safe_spire_approaches() {
+    use solvane_areas::world::polyline_distance;
+    let (land, life) = native();
+    let c = &land.continent;
+    let pin = |id: &str| c.map.places.iter().find(|p| p.id == id).unwrap().at;
+    for (town, gate, site, foe, level) in [
+        ("sylvaris", "sylvaris_way_spire", "glade_of_fallen_leaves", "glade_poacher", 3u32),
+        ("kraghold", "kraghold_way_spire", "lost_lamp_bend", "lamp_wolf", 3),
+        ("verdant_landing", "verdant_way_spire", "sloughing_ground", "moulting_basilisk", 12),
+    ] {
+        let arrival = [pin(gate), pin(town)];
+        let [x, z] = pin(site);
+        assert!(c.route(pin(town), [x, z]).is_some(), "{site}");
+        let mut singles = 0;
+        for camp in &life.camps {
+            let at = |[dx, dz]: [f32; 2]| [camp.at[0] + dx, camp.at[1] + dz];
+            for mob in &camp.mobs {
+                let p = at(mob.at);
+                assert!(polyline_distance(&arrival, p, false) > 40., "{} at {gate}", camp.id);
+                if mob.creature == foe {
+                    assert!(camp.patrol.is_none() && camp.mobs.len() == 1);
+                    assert!(mob.level.abs_diff(level) <= 1);
+                    assert!(camp.out(12., 0.) && camp.out(0., 0.));
+                    assert!((p[0] - x).hypot(p[1] - z) < 70.);
+                    assert!(c.water_level(p[0], p[1]).is_none_or(|h| h < c.height(p[0], p[1])));
+                    singles += 1;
+                }
+            }
+            if let Some(patrol) = &camp.patrol {
+                let path: Vec<_> = patrol.route.iter().copied().map(at).collect();
+                for i in 0..=20 {
+                    let [a, b] = arrival;
+                    let p = std::array::from_fn(|j| a[j] + (b[j] - a[j]) * i as f32 / 20.);
+                    assert!(polyline_distance(&path, p, false) > 40., "{} crosses {gate}", camp.id);
+                }
+            }
+        }
+        assert!(singles >= 2, "{foe} needs independent pulls near {site}");
+    }
+}

@@ -1,4 +1,5 @@
 {
+  "note": "Follow the lynx trail north of Sylvaris. Poachers guard the old post road in three separate watches.",
   "levels": {
     "anchors": [
       {
@@ -9,9 +10,88 @@
         "level": 1,
         "radius_m": 320,
         "note": "Landing by the white spires"
+      },
+      {
+        "at": [
+          6850,
+          380
+        ],
+        "level": 3,
+        "radius_m": 150,
+        "note": "Glade poacher"
+      },
+      {
+        "at": [
+          7150,
+          1000
+        ],
+        "level": 5,
+        "radius_m": 245
+      },
+      {
+        "at": [
+          6950,
+          140
+        ],
+        "level": 5,
+        "radius_m": 245
+      },
+      {
+        "at": [
+          7050,
+          1550
+        ],
+        "level": 7,
+        "radius_m": 245
       }
     ]
   },
-  "pockets": {},
-  "life": []
+  "pockets": {
+    "fallen_giant": 7,
+    "glade": 4,
+    "outcrop": 4,
+    "thicket": 3,
+    "copse": 2,
+    "tor": 1
+  },
+  "life": [
+    {
+      "recipe": "lynx_hunting",
+      "per_km2": 6
+    },
+    {
+      "recipe": "forest_spider_lair",
+      "per_km2": 8
+    },
+    {
+      "recipe": "boar_sounder",
+      "per_km2": 6
+    }
+  ],
+  "at_places": [
+    {
+      "place": "glade_of_fallen_leaves",
+      "recipe": "glade_watch",
+      "offset_m": [
+        -41,
+        -8
+      ]
+    },
+    {
+      "place": "glade_of_fallen_leaves",
+      "recipe": "glade_watch",
+      "offset_m": [
+        40,
+        14
+      ]
+    },
+    {
+      "place": "glade_of_fallen_leaves",
+      "recipe": "glade_watch",
+      "offset_m": [
+        12,
+        -53
+      ]
+    }
+  ]
 }

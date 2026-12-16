@@ -1,4 +1,5 @@
 {
+  "note": "Young basilisks moult southeast of the landing. Pumas watch the ridges and alligators surface in the ponds by day.",
   "levels": {
     "anchors": [
       {
@@ -9,9 +10,87 @@
         "level": 10,
         "radius_m": 320,
         "note": "The pilots’ gate"
+      },
+      {
+        "at": [
+          1285,
+          6540
+        ],
+        "level": 12,
+        "radius_m": 150,
+        "note": "Moulting basilisk"
+      },
+      {
+        "at": [
+          1600,
+          6400
+        ],
+        "level": 15,
+        "radius_m": 245
+      },
+      {
+        "at": [
+          1650,
+          6650
+        ],
+        "level": 18,
+        "radius_m": 245
+      },
+      {
+        "at": [
+          1050,
+          6890
+        ],
+        "level": 20,
+        "radius_m": 245
       }
     ]
   },
-  "pockets": {},
-  "life": []
+  "pockets": {
+    "outcrop": 3,
+    "tor": 2,
+    "gully": 3,
+    "pond": 7,
+    "boulder_field": 3
+  },
+  "life": [
+    {
+      "recipe": "puma_prowling",
+      "per_km2": 7
+    },
+    {
+      "recipe": "alligator_pond",
+      "per_km2": 7
+    },
+    {
+      "recipe": "stone_basilisk",
+      "per_km2": 5
+    }
+  ],
+  "at_places": [
+    {
+      "place": "sloughing_ground",
+      "recipe": "moulting_bask",
+      "offset_m": [
+        -40,
+        16
+      ]
+    },
+    {
+      "place": "sloughing_ground",
+      "recipe": "moulting_bask",
+      "offset_m": [
+        42,
+        8
+      ]
+    },
+    {
+      "place": "sloughing_ground",
+      "recipe": "moulting_bask",
+      "offset_m": [
+        6,
+        55
+      ]
+    }
+  ]
 }

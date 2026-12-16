@@ -3291,6 +3291,12 @@
     }
   ],
   "seeded_items": [
+    {"id": "letter_opener_keepsake", "name": "Postrunner’s Slippers", "source": "letter_opener", "base": "leather_feet", "rarity": "rare", "ilvl": 6, "material": "Soft suede with a leaf folded into each sole", "locked": [{"stat": "dex", "share": 0.5}, {"stat": "stealth_rating", "share": 0.5}], "signature": "moll_unheard_step", "prefixes": 0, "suffixes": 1, "pool_tags": ["skirmisher", "shadow"]},
+    {"id": "vellum_widow_keepsake", "name": "Copyist’s Cuffs", "source": "vellum_widow", "base": "leather_hands", "rarity": "rare", "ilvl": 7, "material": "Silk wound around two stained ivory nibs", "locked": [{"stat": "dex", "share": 0.5}, {"stat": "dot_power_pct", "share": 0.5}], "signature": "nettlecoil_weave", "prefixes": 0, "suffixes": 1, "pool_tags": ["skirmisher", "shadow"]},
+    {"id": "tallow_tooth_keepsake", "name": "Lamp-Lighter’s Mantle", "source": "tallow_tooth", "base": "pelt_cloak", "rarity": "rare", "ilvl": 7, "material": "Wolf fur with a horn clasp darkened by smoke", "locked": [{"stat": "dex", "share": 0.6}, {"stat": "move_speed_pct", "share": 0.4}], "signature": "greymane_frost_howl", "prefixes": 0, "suffixes": 1, "pool_tags": ["skirmisher", "dual"]},
+    {"id": "ninth_guest_keepsake", "name": "Supper Bell Ring", "source": "ninth_guest", "base": "band", "rarity": "rare", "ilvl": 10, "material": "Hammered brass from a split sledge bell", "locked": [{"stat": "attack_power", "share": 0.5}, {"stat": "max_hp", "share": 0.5}], "signature": "second_winding", "prefixes": 0, "suffixes": 1, "pool_tags": ["martial", "sustain"]},
+    {"id": "green_pilot_keepsake", "name": "Pilot’s Glint", "source": "green_pilot", "base": "band", "rarity": "rare", "ilvl": 16, "material": "Cat’s-eye set in a loop of dark glass", "locked": [{"stat": "crit_pct", "share": 0.5}, {"stat": "dex", "share": 0.5}], "signature": "amber_eye_pounce", "prefixes": 0, "suffixes": 1, "pool_tags": ["skirmisher", "dual"]},
+    {"id": "mud_abbot_keepsake", "name": "The Quiet Sounding", "source": "mud_abbot", "base": "amulet", "rarity": "rare", "ilvl": 19, "material": "A green tooth on a knotted sounding line", "locked": [{"stat": "spell_power", "share": 0.5}, {"stat": "max_mana", "share": 0.5}], "signature": "returning_chime", "prefixes": 0, "suffixes": 1, "pool_tags": ["arcane", "sustain"]},
     {
       "id": "rook_briar_sabre",
       "name": "Rook's Briar-Hilt Sabre",

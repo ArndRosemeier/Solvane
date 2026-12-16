@@ -1050,6 +1050,156 @@
       },
       "hair": "#5b4030",
       "pose": "idle"
+    },
+    "erel_quay": {
+      "wear": [
+        "briefs",
+        "med-tunic",
+        "med-hose",
+        "med-belt",
+        "medieval-boots",
+        "med-mantle"
+      ],
+      "colours": {
+        "med-tunic": "#cdbb98",
+        "med-mantle": "#426579"
+      },
+      "hair": "#c7b590",
+      "pose": "idle"
+    },
+    "miri_wick": {
+      "wear": [
+        "briefs",
+        "med-tunic",
+        "med-hose",
+        "med-belt",
+        "leather-boots",
+        "med-jerkin"
+      ],
+      "colours": {
+        "med-tunic": "#d8c8a4",
+        "med-jerkin": "#485d4b",
+        "med-hose": "#643024"
+      },
+      "hair": "#794b30",
+      "pose": "idle"
+    },
+    "sael_ink": {
+      "wear": [
+        "briefs",
+        "med-tunic",
+        "med-hose",
+        "med-belt",
+        "leather-boots",
+        "med-mantle"
+      ],
+      "colours": {
+        "med-tunic": "#e2dccb",
+        "med-mantle": "#566689",
+        "med-hose": "#2a464b"
+      },
+      "hair": "#362e28",
+      "pose": "idle"
+    },
+    "varda_nine": {
+      "wear": [
+        "briefs",
+        "med-tunic",
+        "med-hose",
+        "med-belt",
+        "leather-boots",
+        "med-jerkin"
+      ],
+      "colours": {
+        "med-tunic": "#d8c8a4",
+        "med-jerkin": "#82482d",
+        "med-hose": "#643024"
+      },
+      "hair": "#aaa090",
+      "pose": "idle"
+    },
+    "torren_stone": {
+      "wear": [
+        "briefs",
+        "med-tunic",
+        "med-hose",
+        "med-belt",
+        "leather-boots",
+        "med-mantle"
+      ],
+      "colours": {
+        "med-tunic": "#e2dccb",
+        "med-mantle": "#485261",
+        "med-hose": "#2a464b"
+      },
+      "hair": "#54352a",
+      "pose": "idle"
+    },
+    "orsa_trim": {
+      "wear": [
+        "briefs",
+        "med-tunic",
+        "med-hose",
+        "med-belt",
+        "medieval-boots",
+        "med-mantle"
+      ],
+      "colours": {
+        "med-tunic": "#cdbb98",
+        "med-mantle": "#956629"
+      },
+      "hair": "#42342e",
+      "pose": "idle"
+    },
+    "sevi_ash": {
+      "wear": [
+        "briefs",
+        "med-tunic",
+        "med-hose",
+        "med-belt",
+        "leather-boots",
+        "med-jerkin"
+      ],
+      "colours": {
+        "med-tunic": "#d8c8a4",
+        "med-jerkin": "#8e4934",
+        "med-hose": "#643024"
+      },
+      "hair": "#42332b",
+      "pose": "idle"
+    },
+    "iri_coal": {
+      "wear": [
+        "briefs",
+        "med-tunic",
+        "med-hose",
+        "med-belt",
+        "leather-boots",
+        "med-mantle"
+      ],
+      "colours": {
+        "med-tunic": "#e2dccb",
+        "med-mantle": "#865346",
+        "med-hose": "#2a464b"
+      },
+      "hair": "#4a2d21",
+      "pose": "idle"
+    },
+    "nemi_scale": {
+      "wear": [
+        "briefs",
+        "med-tunic",
+        "med-hose",
+        "med-belt",
+        "medieval-boots",
+        "med-mantle"
+      ],
+      "colours": {
+        "med-tunic": "#cdbb98",
+        "med-mantle": "#396853"
+      },
+      "hair": "#332820",
+      "pose": "idle"
     }
   },
   "watch": {

@@ -2,6 +2,12 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.536 (2026-12-16)
+
+- Meet Erel on the Moon-Tide quay and decide whose name to put on a letter. In Kraghold, settle a family argument at the inn and clear the supper sledge route. At Verdant Landing, trace a keeper’s mark on a basilisk skin.
+- Each landing has an inn for binding and recovery, a grave-keeper, a nearby solo hunt and two rare encounters with their own keepsakes. The wider forests, fjord and jungle now have roaming predators and occupied dens.
+- Shopkeepers and service workers who take part in quests have a Talk button, including witnesses who only speak during another person’s quest.
+
 ## 0.535 (2026-12-16)
 
 - Engine 0.373: butterflies, birds and moths no longer make the renderer sort and upload every batch of instanced things again in every frame (about 2 ms of each frame in a fight on the last measurement; the gain itself is not measured yet). `hitch.log` and the CPU trace now name every table the renderer makes anew (`rebuilds`).

@@ -1,6 +1,14 @@
 {
   "note": "How each bestiary creature looks in the game: its AssetGenerator model (game/assets/creatures/<model>.glb, built by `ag.py generate <model>` in AssetGenerator and copied here), the clip names in that file, and how fast the walk and run clips move (m/s, from AssetGenerator's catalogue) so their feet match the ground. `scale` resizes the model; `hit_at` is the share of the attack clip where the blow lands. `life` names a model's clips for camp life (ai.json camp_life acts: sit, eat, talk, laugh, watch, chant, sleep): it only goes to the spots of a camp where it can do something (the shaman's staff is too tall to sit or lie down with, the pup's arms too short to eat). A model may name its own `clips` (the cistern ooze has no run: it plays its walk faster). Bosses (bestiary `bosses`) are listed by their boss id. A model with a `file` is a licensed animal kept under the repository's assets/ (WildMesh3D in assets/wildmesh3d, see its LICENSE.md); it names its own clips and its standing height (`height_m`). A model with a `glb` is another model's file of game/assets/creatures drawn at its own scale (the bilge ooze is the cistern ooze, smaller). `volumes` draw a body that is mostly medium as Engine effect volumes round its model (game/src/fx_bodies.rs): the grave-wisp's veil and the dust devil's sand column; their model only carries the solid bits and the clips, and `height_m` gives their real height. A model with a `figure` is a body made of its element (the fire, air and water summons: `data/looks/summons.json`, game/src/element_body.rs): its file is never drawn, it only lends its clip timings.",
   "models": {
+    "named-letter_opener": {"walk_mps": 1.0, "run_mps": 7.0, "file": "wildmesh3d/lynx.glb", "height_m": 0.6, "clips": {"idle": "Idle", "walk": "walk_fwd_01", "run": "run_fwd_01", "attack": "hunting_success", "death": "dead_reaction_lft_01"}, "tint": [190, 170, 119], "scale": 1.3},
+    "named-vellum_widow": {"walk_mps": 0.873, "run_mps": 2.519, "glb": "creature_forest_spider", "tint": [199, 176, 139], "scale": 1.3},
+    "lamp_wolf": {"walk_mps": 1.2, "run_mps": 6.5, "scale": 1.058, "file": "wildmesh3d/grey-wolf.glb", "height_m": 0.9, "clips": {"idle": "Idle", "walk": "Walk", "run": "Run", "attack": "Attack_BiteForward", "death": "Death_Stand_L01"}, "tint": [175, 184, 199]},
+    "named-tallow_tooth": {"walk_mps": 1.2, "run_mps": 6.5, "scale": 1.495, "file": "wildmesh3d/grey-wolf.glb", "height_m": 0.9, "clips": {"idle": "Idle", "walk": "Walk", "run": "Run", "attack": "Attack_BiteForward", "death": "Death_Stand_L01"}, "tint": [212, 196, 160]},
+    "named-ninth_guest": {"walk_mps": 1.3, "run_mps": 7.5, "scale": 0.91, "file": "wildmesh3d/black-bear.glb", "height_m": 1.3, "clips": {"idle": "Idle", "walk": "WalkMedium_F", "run": "RunFast_F", "attack": "ClackTeeth", "death": "WalkSlowWounded2Lying"}, "tint": [157, 137, 123]},
+    "moulting_basilisk": {"walk_mps": 1.455, "run_mps": 5.185, "glb": "creature_stone_basilisk", "tint": [157, 185, 119], "scale": 0.92},
+    "named-green_pilot": {"walk_mps": 1.2, "run_mps": 8.0, "file": "wildmesh3d/puma.glb", "height_m": 0.75, "clips": {"idle": "Idle", "walk": "walk_fwd", "run": "run_fwd", "attack": "attack_fwd", "death": "dead_trot"}, "tint": [183, 146, 78], "scale": 1.3},
+    "named-mud_abbot": {"walk_mps": 0.6, "run_mps": 4.0, "scale": 1.04, "file": "wildmesh3d/alligator.glb", "height_m": 0.6, "clips": {"idle": "Idle", "walk": "Walk fwd", "run": "Sprint fwd", "attack": "Attack Aggressive fwd", "death": "Walk fwd injured dead reaction lft"}, "tint": [130, 160, 103]},
     "element_fire": { "figure": "fire", "glb": "creature_grave_wisp", "walk_mps": 1.0, "run_mps": 3.2, "hit_at": 0.4 },
     "element_air": { "figure": "air", "glb": "creature_grave_wisp", "walk_mps": 1.0, "run_mps": 3.2, "hit_at": 0.4 },
     "element_water": { "figure": "water", "glb": "creature_grave_wisp", "walk_mps": 1.0, "run_mps": 3.2, "hit_at": 0.4 },
@@ -278,6 +286,14 @@
     "deep-den-rare": {"walk_mps": 1.2, "run_mps": 6.5, "scale": 1.507, "file": "wildmesh3d/grey-wolf.glb", "height_m": 0.9, "clips": {"idle": "Idle", "walk": "Walk", "run": "Run", "attack": "Attack_BiteForward", "death": "Death_Stand_L01"}, "tint": [246, 192, 143]}
   },
   "creatures": {
+    "letter_opener": {"models": ["named-letter_opener"]},
+    "vellum_widow": {"models": ["named-vellum_widow"]},
+    "lamp_wolf": {"models": ["lamp_wolf"]},
+    "tallow_tooth": {"models": ["named-tallow_tooth"]},
+    "ninth_guest": {"models": ["named-ninth_guest"]},
+    "moulting_basilisk": {"models": ["moulting_basilisk"]},
+    "green_pilot": {"models": ["named-green_pilot"]},
+    "mud_abbot": {"models": ["named-mud_abbot"]},
     "earth_elemental": { "models": ["creature_earth_elemental"] },
     "fire_elemental": { "models": ["element_fire"] },
     "air_elemental": { "models": ["element_air"] },

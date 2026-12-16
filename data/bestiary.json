@@ -726,6 +726,9 @@
     }
   ],
   "creatures": [
+    {"id": "glade_poacher", "name": "Glade poacher", "family": "humanoid", "levels": [2, 4], "rank": "standard", "where": ["sylvaris_the_alabaster_spires"], "faction": "cliff_bandits"},
+    {"id": "lamp_wolf", "name": "Lamp wolf", "family": "beast", "levels": [2, 4], "rank": "standard", "where": ["kraghold_the_south_rim_fjord"]},
+    {"id": "moulting_basilisk", "name": "Moulting basilisk", "family": "basilisk", "levels": [11, 13], "rank": "standard", "where": ["the_verdant_rim_jungles"]},
     {"id": "solkara_sun_guard", "name": "Ember Terrace guard", "family": "humanoid", "levels": [32, 32], "rank": "veteran", "where": ["solkara_the_ember_terraces"], "faction": "ember_blood_houses"},
     {
       "id": "redjaw_pup",
@@ -1009,7 +1012,8 @@
       "where": [
         "suncoast_downs",
         "oakhaven_the_pineward_march",
-        "the_amber_riverlands"
+        "the_amber_riverlands",
+        "kraghold_the_south_rim_fjord"
       ],
       "note": "Packs of 3–5; flankers hamstring."
     },
@@ -1025,7 +1029,8 @@
       "where": [
         "oakhaven_the_pineward_march",
         "the_amber_riverlands",
-        "the_whispering_deepwood"
+        "the_whispering_deepwood",
+        "kraghold_the_south_rim_fjord"
       ]
     },
     {
@@ -1041,7 +1046,8 @@
         "brambleford_vale",
         "grom_vash_the_red_crags",
         "the_whispering_deepwood",
-        "the_verdant_rim_jungles"
+        "the_verdant_rim_jungles",
+        "sylvaris_the_alabaster_spires"
       ]
     },
     {
@@ -1070,7 +1076,8 @@
       "where": [
         "the_amber_riverlands",
         "the_eastern_bloodsteppe",
-        "the_ironspine_highlands"
+        "the_ironspine_highlands",
+        "the_verdant_rim_jungles"
       ]
     },
     {
@@ -1084,7 +1091,8 @@
       "rank": "standard",
       "where": [
         "oakhaven_the_pineward_march",
-        "brambleford_vale"
+        "brambleford_vale",
+        "sylvaris_the_alabaster_spires"
       ],
       "note": "A lone hunter of the pine woods and the vale's edges."
     },
@@ -2545,7 +2553,8 @@
       ],
       "rank": "standard",
       "where": [
-        "the_eastern_bloodsteppe"
+        "the_eastern_bloodsteppe",
+        "the_verdant_rim_jungles"
       ],
       "note": "A loner of the boulder fields and Bone-Cairn Ridge, out by day."
     },
@@ -2772,7 +2781,8 @@
       ],
       "rank": "standard",
       "where": [
-        "oakhaven_the_pineward_march"
+        "oakhaven_the_pineward_march",
+        "sylvaris_the_alabaster_spires"
       ],
       "note": "Waits by fallen giants and glade edges with webs strung between the trees (bible c06)."
     },
@@ -3015,7 +3025,8 @@
       ],
       "rank": "standard",
       "where": [
-        "oakhaven_the_pineward_march"
+        "oakhaven_the_pineward_march",
+        "kraghold_the_south_rim_fjord"
       ],
       "note": "A lone black bear foraging glades and thickets by day; smaller and shyer than the highland brown bear."
     },
@@ -3100,6 +3111,12 @@
     {"id": "deep_den", "guarantee_gear": true, "name": "Den alpha", "family": "beast", "levels": [3, 7], "rank": "veteran", "where": ["brambleford_vale", "oakhaven_the_pineward_march"]}
   ],
   "bosses": [
+    {"id": "letter_opener", "name": "The Letter Opener", "zone": "sylvaris_the_alabaster_spires", "place": "Along the lynx trails outside Sylvaris", "level": 6, "rank": "veteran", "family": "feline", "hp": 1.3, "damage": 1.1, "region": "emerald_reach", "relic_templates": ["Postrunner’s Slippers"], "abilities": [], "rotation": [{"ability": "pounce"}]},
+    {"id": "vellum_widow", "name": "The Vellum Widow", "zone": "sylvaris_the_alabaster_spires", "place": "In the deadfalls of the Alabaster Spires", "level": 7, "rank": "veteran", "family": "spider", "hp": 1.3, "damage": 1.1, "region": "emerald_reach", "relic_templates": ["Copyist’s Cuffs"], "abilities": [], "rotation": [{"ability": "web_snare"}, {"ability": "paralytic_bite"}]},
+    {"id": "tallow_tooth", "name": "Tallow-Tooth", "zone": "kraghold_the_south_rim_fjord", "place": "Among the packs above the South Rim Fjord", "level": 7, "rank": "veteran", "family": "beast", "hp": 1.3, "damage": 1.1, "region": "frozen_crown", "relic_templates": ["Lamp-Lighter’s Mantle"], "abilities": [], "rotation": [{"ability": "rend"}]},
+    {"id": "ninth_guest", "name": "The Ninth Guest", "zone": "kraghold_the_south_rim_fjord", "place": "Foraging near Kraghold by day", "level": 10, "rank": "veteran", "family": "ursine", "hp": 1.3, "damage": 1.1, "region": "frozen_crown", "relic_templates": ["Supper Bell Ring"], "abilities": [], "rotation": [{"ability": "maul"}]},
+    {"id": "green_pilot", "name": "The Green Pilot", "zone": "the_verdant_rim_jungles", "place": "On the ridges above Verdant Landing", "level": 16, "rank": "veteran", "family": "feline", "hp": 1.3, "damage": 1.1, "region": "ashen_archipelago", "relic_templates": ["Pilot’s Glint"], "abilities": [], "rotation": [{"ability": "pounce"}]},
+    {"id": "mud_abbot", "name": "The Mud Abbot", "zone": "the_verdant_rim_jungles", "place": "In the jungle pools by day", "level": 19, "rank": "veteran", "family": "reptile", "hp": 1.3, "damage": 1.1, "region": "ashen_archipelago", "relic_templates": ["The Quiet Sounding"], "abilities": [], "rotation": [{"ability": "death_roll"}]},
     {"id": "high_noon", "name": "High Noon", "zone": "solkara_the_ember_terraces", "place": "The Ember Terraces", "level": 8, "rank": "veteran", "family": "dragonkin", "hp": 1.33, "damage": 1.1, "region": "ashen_archipelago", "relic_templates": [], "abilities": [], "rotation": [{"ability": "fire_breath"}]},
     {"id": "korr_of_the_lost_clutch", "name": "Korr of the Lost Clutch", "zone": "solkara_the_ember_terraces", "place": "The Ember Terraces", "level": 9, "rank": "veteran", "family": "dragonkin", "hp": 1.33, "damage": 1.1, "region": "ashen_archipelago", "relic_templates": ["Clutch-Keeper’s Loop"], "abilities": [], "rotation": [{"ability": "fire_breath"}]},
     {"id": "old_tolljaw", "name": "Old Tolljaw", "zone": "duskhollow_fen", "place": "Among the reed beds by day", "level": 19, "rank": "veteran", "family": "reptile", "hp": 1.35, "damage": 1.1, "region": "veridia", "relic_templates": ["Tolljaw's Ferry Ring"], "abilities": [], "rotation": [{"ability": "death_roll"}], "note": "The ferrymen know the pale old bull by the brass toll ring caught on a tooth."},

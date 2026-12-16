@@ -226,35 +226,13 @@ impl ServiceUi {
         None
     }
 
-    /// Draw the desk and return the requested service.
-    /// `sheet`: the player's, for the numbers in a lesson's description.
-    pub fn draw(
-        &mut self,
-        frame: &Frame,
-        d: &Desk,
-        sheet: Option<&solvane_rules::sheet::Sheet>,
-    ) -> Option<Intent> {
-        if self.open.as_deref() != Some(d.person.as_str()) {
-            return None;
-        }
-        let portrait = self.portrait(d);
-        let skin = self.skin.clone();
-        let ui = frame.ui.skin(&skin, frame.time).design_height(900.0);
-        let size = ui.size();
-        let w = 1040.0_f32.min(size.x - 60.0);
-        let r = Rect::from_min_size(pos2((size.x - w) * 0.5, 120.0), vec2(w, 600.0));
-        if ui.window(Window::titled("service", r, &d.kind).margin(30.0)).closed {
-            self.close();
-            return None;
-        }
-        // Left: who they are and what they say.
-        let left = Rect::from_min_size(r.min + vec2(24.0, 56.0), vec2(330.0, r.height() - 80.0));
+    fn greeting(&self, ui: &SkinUi, left: Rect, d: &Desk) -> bool {
         let cx = left.center().x;
         ui.medallion(
             ("service", d.person.as_str()),
             pos2(cx, left.min.y + 84.0),
             70.0,
-            Glyph::Image(&portrait),
+            Glyph::Image(&self.portrait(d)),
             "",
             true,
             true,
@@ -271,10 +249,17 @@ impl ServiceUi {
             &d.title,
             "quiet",
         );
-        let page = Rect::from_min_size(
+        let mut page = Rect::from_min_size(
             pos2(left.min.x, t.max.y + 14.0),
             vec2(left.width(), left.max.y - t.max.y - 14.0),
         );
+        if d.talk {
+            page.max.y -= 50.;
+            let button = Rect::from_min_size(left.left_bottom() + vec2(24., -40.), vec2(left.width() - 48., 40.));
+            if ui.button("service-talk", button, "Talk", ButtonKind::Normal, true).clicked {
+                return true;
+            }
+        }
         let book = ui.book(("service-greet", d.person.as_str()), page, false);
         ui.ink_text(
             &book,
@@ -284,6 +269,35 @@ impl ServiceUi {
             "ink_body",
             0.15,
         );
+        false
+    }
+
+    /// Draw the desk and return the requested service.
+    /// `sheet`: the player's, for the numbers in a lesson's description.
+    pub fn draw(
+        &mut self,
+        frame: &Frame,
+        d: &Desk,
+        sheet: Option<&solvane_rules::sheet::Sheet>,
+    ) -> Option<Intent> {
+        if self.open.as_deref() != Some(d.person.as_str()) {
+            return None;
+        }
+        let skin = self.skin.clone();
+        let ui = frame.ui.skin(&skin, frame.time).design_height(900.0);
+        let size = ui.size();
+        let w = 1040.0_f32.min(size.x - 60.0);
+        let r = Rect::from_min_size(pos2((size.x - w) * 0.5, 120.0), vec2(w, 600.0));
+        if ui.window(Window::titled("service", r, &d.kind).margin(30.0)).closed {
+            self.close();
+            return None;
+        }
+        // Left: who they are and what they say.
+        let left = Rect::from_min_size(r.min + vec2(24.0, 56.0), vec2(330.0, r.height() - 80.0));
+        if self.greeting(&ui, left, d) {
+            self.close();
+            return Some(Intent::Hail { person: d.person.clone() });
+        }
 
         // Right: one row per offer.
         let right = Rect::from_min_max(

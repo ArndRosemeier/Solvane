@@ -37,10 +37,10 @@ use std::path::Path;
 
 /// Where a named person stands in their town. The game resolves it in the
 /// town's plan: a building of that kind (they stand at its door), a fixture
-/// of that kind, the market, or a gate in the town wall.
+/// of that kind, the market, a gate in the town wall or the harbour ramp.
 pub const POSTS: &[&str] = &[
     "inn", "hall", "temple", "smithy", "bakery", "workshop", "stable", "mill", "house", "well",
-    "stall", "market", "gate", "pineward",
+    "stall", "market", "gate", "harbour", "pineward",
 ];
 
 /// A post's kind and which of them (1: the one nearest the town's middle):
@@ -538,6 +538,8 @@ pub struct QuestBook {
     pub file: QuestFile,
     people: BTreeMap<String, usize>,
     quests: BTreeMap<String, usize>,
+    speakers: BTreeSet<String>,
+    givers: BTreeSet<String>,
 }
 
 impl QuestBook {
@@ -758,6 +760,27 @@ impl QuestBook {
                 )));
             }
         }
+        let mut book = QuestBook {
+            file,
+            people,
+            quests,
+            speakers: BTreeSet::new(),
+            givers: BTreeSet::new(),
+        };
+        book.check_dialogue()?;
+        Ok(book)
+    }
+
+    /// Build the same dialogue index for service desks, shops and the map
+    /// while checking the words a player can hear.
+    fn check_dialogue(&mut self) -> Result<(), LoadError> {
+        let err = |m: String| Err(LoadError(m));
+        let (file, quests) = (&self.file, &self.quests);
+        for q in &file.quests {
+            self.givers.insert(q.giver.clone());
+            self.givers.extend(q.turn_in.iter().cloned());
+            self.speakers.extend(q.steps.iter().filter_map(|s| s.to.clone()));
+        }
         // Every keyword a person says is one of their topics; offers name quests of theirs.
         for p in &file.people {
             let mut texts = vec![p.hail.as_str()];
@@ -815,26 +838,23 @@ impl QuestBook {
                 }
             }
         }
-        Ok(QuestBook {
-            file,
-            people,
-            quests,
-        })
+        Ok(())
     }
 
     pub fn person(&self, id: &str) -> Option<&Person> {
         self.people.get(id).map(|&i| &self.file.people[i])
     }
 
-    /// The person has something to talk about: topics to ask after, or a
-    /// quest they give or take back. A vendor with none only trades.
+    /// Also include a witness who only speaks during another person's quest.
     pub fn has_talk(&self, id: &str) -> bool {
-        self.person(id).is_some_and(|p| !p.topics.is_empty()) || self.gives_quests(id)
+        self.person(id).is_some_and(|p| !p.topics.is_empty())
+            || self.gives_quests(id)
+            || self.speakers.contains(id)
     }
 
     /// The person gives a quest or takes one back.
     pub fn gives_quests(&self, id: &str) -> bool {
-        (self.file.quests.iter()).any(|q| q.giver == id || q.turn_in.as_deref() == Some(id))
+        self.givers.contains(id)
     }
 
     pub fn quest(&self, id: &str) -> Option<&QuestDef> {

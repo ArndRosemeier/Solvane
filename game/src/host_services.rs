@@ -63,6 +63,7 @@ pub struct DeskOffer {
 /// A service person as a player meets them now.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Desk {
+    pub talk: bool,
     pub person: String,
     pub name: String,
     pub title: String,
@@ -163,6 +164,7 @@ impl Host {
             None => (vec![], None, None),
         };
         Ok(Desk {
+            talk: book.has_talk(person),
             person: person.to_string(),
             name: np.name.clone(),
             title: np.title.clone(),
@@ -460,6 +462,25 @@ mod tests {
 
     fn events(h: &mut Host) -> Vec<Event> {
         h.take_events().into_iter().map(|e| e.event).collect()
+    }
+
+    #[test]
+    fn far_shore_desks_keep_quest_dialogue_and_recovery_together() {
+        let (mut h, me) = host_at_inn();
+        for (inn, keeper, talks) in [
+            ("miri_wick", "sael_ink", false),
+            ("varda_nine", "torren_stone", true),
+            ("sevi_ash", "iri_coal", false),
+        ] {
+            h.set_quest_person(inn, [2., 0., 0.]);
+            h.set_quest_person(keeper, [-2., 0., 0.]);
+            let desk = h.desk(me, inn).unwrap();
+            assert!(desk.talk, "no dialogue at {inn}");
+            assert!(desk.offers.iter().any(|o| o.offer == Offer::Bind && o.price == 0));
+            let grave = h.desk(me, keeper).unwrap();
+            assert_eq!(grave.talk, talks, "{keeper}");
+            assert!(grave.offers.iter().any(|o| o.offer == Offer::Recall));
+        }
     }
 
     #[test]

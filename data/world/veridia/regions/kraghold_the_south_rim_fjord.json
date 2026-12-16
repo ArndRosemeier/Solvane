@@ -1,4 +1,5 @@
 {
+  "note": "The first sledge turns off the Supper Road here. Lone wolves trail the fish oil. Packs and foraging bears range farther inland.",
   "levels": {
     "anchors": [
       {
@@ -9,9 +10,88 @@
         "level": 3,
         "radius_m": 320,
         "note": "First turn above Kraghold"
+      },
+      {
+        "at": [
+          1920,
+          -5220
+        ],
+        "level": 3,
+        "radius_m": 150,
+        "note": "Lamp wolf"
+      },
+      {
+        "at": [
+          2220,
+          -5295
+        ],
+        "level": 6,
+        "radius_m": 245
+      },
+      {
+        "at": [
+          1870,
+          -5540
+        ],
+        "level": 8,
+        "radius_m": 245
+      },
+      {
+        "at": [
+          2300,
+          -5610
+        ],
+        "level": 10,
+        "radius_m": 245
       }
     ]
   },
-  "pockets": {},
-  "life": []
+  "pockets": {
+    "glade": 4,
+    "thicket": 4,
+    "tor": 2,
+    "boulder_field": 2,
+    "spring": 2,
+    "fallen_giant": 3
+  },
+  "life": [
+    {
+      "recipe": "wolf_pack",
+      "per_km2": 7
+    },
+    {
+      "recipe": "black_bear_foraging",
+      "per_km2": 6
+    },
+    {
+      "recipe": "bear_roaming",
+      "per_km2": 4
+    }
+  ],
+  "at_places": [
+    {
+      "place": "lost_lamp_bend",
+      "recipe": "lamp_watch",
+      "offset_m": [
+        -47,
+        -5
+      ]
+    },
+    {
+      "place": "lost_lamp_bend",
+      "recipe": "lamp_watch",
+      "offset_m": [
+        36,
+        -22
+      ]
+    },
+    {
+      "place": "lost_lamp_bend",
+      "recipe": "lamp_watch",
+      "offset_m": [
+        0,
+        -55
+      ]
+    }
+  ]
 }

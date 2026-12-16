@@ -306,6 +306,7 @@
     }
   },
   "creatures": {
+    "glade_poacher": {"style": "one_hand", "main": "dagger", "wear": [["briefs", "med-tunic", "med-hose", "med-belt", "med-mantle", "ankle-boots"]]},
     "solkara_sun_guard": {
       "style": "one_hand",
       "main": "club",

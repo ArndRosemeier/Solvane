@@ -1,5 +1,5 @@
 {
-  "note": "Veridia's named people and quests. A person with a `serves` (services.json kinds: innkeeper, grave_keeper, banker, trainer with a `hall`) gives a town service. A person with a `trade` (economy.json trades) is a vendor: talking to them opens their wares (alpha M4, rules/src/quests.rs). Public keepers stand at an exterior station named by station:<node>. Other people stand at a post in their town (a building kind, a fixture kind, the market or a gate; the game finds it in the town's plan). Hail a person: [keywords] in their words lead on; a topic may offer a quest. Steps: kill, collect (real things in the bags, taken at the hand-in: a quest thing `item` that `targets` drop with `chance` while the step is open, or with `trophy` a mob family's ordinary trophies, named as loot.json names them), explore (a place id of map.json), discover (study an opened key source at its fixture), talk. Rewards come from quests.json rewards by size at the quest's level. Every kill target must stand somewhere in the world (rules/tests/quests.rs checks encounters.json camps). Directions are in the words: no markers.",
+  "note": "Veridia's named people and quests. A person with a `serves` (services.json kinds: innkeeper, grave_keeper, banker, trainer with a `hall`) gives a town service. A person with a `trade` (economy.json trades) is a vendor: talking to them opens their wares (alpha M4, rules/src/quests.rs). Public keepers stand at an exterior station named by station:<node>. Other people stand at a post in their town (a building kind, a fixture kind, the market, harbour or a gate; the game finds it in the town's plan). Hail a person: [keywords] in their words lead on; a topic may offer a quest. Steps: kill, collect (real things in the bags, taken at the hand-in: a quest thing `item` that `targets` drop with `chance` while the step is open, or with `trophy` a mob family's ordinary trophies, named as loot.json names them), explore (a place id of map.json), discover (study an opened key source at its fixture), talk. Rewards come from quests.json rewards by size at the quest's level. Every kill target must stand somewhere in the world (rules/tests/quests.rs checks encounters.json camps). Directions are in the words: no markers.",
   "lines": {
     "too_low": "You have the right spirit, {name}, but come back when you have seen a little more of the road. (Level {level})",
     "not_yet": "Not yet. There is something else that wants doing first.",
@@ -98,7 +98,7 @@
       "body": "f",
       "town": "kraghold",
       "post": "station:kraghold_way_spire",
-      "hail": "Kraghold lies east. The Supper Road curls around the fjord. Come back here for free passage to Valenport.",
+      "hail": "Kraghold lies east. Varda keeps the inn and Orsa tends the road lamps by the houses. Return here for free passage to Valenport.",
       "serves": "way_keeper",
       "passages": {
         "yaw_deg": 0,
@@ -123,7 +123,7 @@
       "body": "m",
       "town": "sylvaris",
       "post": "station:sylvaris_way_spire",
-      "hail": "Go north to Sylvaris market, then west down to Moon-Tide Harbor. The city pays your way back to Valenport.",
+      "hail": "Go north to Sylvaris market, then west to Erel at Moon-Tide Harbor. The city pays your way back to Valenport.",
       "serves": "way_keeper",
       "passages": {
         "yaw_deg": 0,
@@ -148,7 +148,7 @@
       "body": "f",
       "town": "verdant_landing",
       "post": "station:verdant_way_spire",
-      "hail": "The pilots keep a free gate to Valenport. Follow the road east to the landing, then south for the black glass.",
+      "hail": "Follow the road east to Verdant Landing. Ask for Nemi by the houses before you enter the jungle. Passage back to Valenport is free.",
       "serves": "way_keeper",
       "passages": {
         "yaw_deg": 0,
@@ -1971,6 +1971,140 @@
       "hail": "Necromancers and shadowknights pay the same as everyone else.",
       "serves": "trainer",
       "hall": "shadow"
+    },
+    {
+      "id": "erel_quay",
+      "name": "Erel",
+      "title": "Harbour Copyist",
+      "people": "elf",
+      "body": "f",
+      "town": "sylvaris",
+      "post": "harbour",
+      "hail": "Hold this corner down for me. The wind has a taste for [letters].",
+      "topics": {
+        "letters": {
+          "say": "A letter for Morrow came back with its address rubbed out. I copied that name myself. The poachers took my ledger to the Glade of Fallen Leaves, due north of Sylvaris. Bring me the page before the next tide.",
+          "offer": "the_rubbed_address",
+          "after": "Hold it to the light. Two names, one on top of the other. The first is a witness. I can send a [clean] copy under the second name, or sign [both] in my own hand."
+        },
+        "clean": {
+          "say": "Ask Miri at the inn to send a clean copy with the laundry. The witness gets her letter. The harbour court will never learn who changed it.",
+          "offer": "one_name_by_water",
+          "after": "It went out with the wash. I shall keep the first name under the blotter, in case she ever asks."
+        },
+        "both": {
+          "say": "Take both names to the post carver in Morrow. He can put the first one back on the roll. When the court asks who broke the seal, give them my name.",
+          "offer": "two_names_by_road",
+          "after": "My stool will be empty at the hearing tomorrow. For the first time in a year, hers won’t be."
+        }
+      }
+    },
+    {
+      "id": "miri_wick",
+      "name": "Miri Wick",
+      "title": "Innkeeper",
+      "people": "sylvan",
+      "body": "f",
+      "town": "sylvaris",
+      "post": "inn",
+      "hail": "The rooms face the water. Tell me if the gulls learn the latch again.",
+      "serves": "innkeeper"
+    },
+    {
+      "id": "sael_ink",
+      "name": "Sael",
+      "title": "Keeper of Names",
+      "people": "elf",
+      "body": "m",
+      "town": "sylvaris",
+      "post": "house",
+      "hail": "I keep the old addresses. A soul can find its way by the smallest scrap.",
+      "serves": "grave_keeper"
+    },
+    {
+      "id": "varda_nine",
+      "name": "Varda Nine-Places",
+      "title": "Innkeeper",
+      "people": "human",
+      "body": "f",
+      "town": "kraghold",
+      "post": "inn",
+      "hail": "Bread for eight and a heel for the [guest].",
+      "serves": "innkeeper",
+      "topics": {
+        "guest": {
+          "say": "Take my breadboard to Torren by the houses. My grandson cut the word guest into it when he came home. Ask him what sort of guest keeps a key.",
+          "offer": "the_ninth_place",
+          "after": "That fool boy. Give me the knife. I can fit another name in here."
+        }
+      }
+    },
+    {
+      "id": "torren_stone",
+      "name": "Torren",
+      "title": "Stone-Judge",
+      "people": "human",
+      "body": "m",
+      "town": "kraghold",
+      "post": "house",
+      "hail": "If you lose your way in the snow, speak your name. I will answer.",
+      "serves": "grave_keeper"
+    },
+    {
+      "id": "orsa_trim",
+      "name": "Orsa Trimwick",
+      "title": "Lamp Trimmer",
+      "people": "human",
+      "body": "f",
+      "town": "kraghold",
+      "post": "house:2",
+      "hail": "A wolf can smell fish oil under six feet of snow. We’re short one [lamp].",
+      "topics": {
+        "lamp": {
+          "say": "We lost the first sledge lamp. Take the Supper Road northeast out of Kraghold, then cut left to Lost Lamp Bend. Drive off a lamp wolf and I can go up with fresh oil.",
+          "offer": "oil_on_the_snow",
+          "after": "You can tell the first sledge by ear. One long bell and a rattle of spoons. Go see Varda at the inn before they eat the lot."
+        }
+      }
+    },
+    {
+      "id": "sevi_ash",
+      "name": "Sevi Ash",
+      "title": "Innkeeper",
+      "people": "drakeborn",
+      "body": "m",
+      "town": "verdant_landing",
+      "post": "inn",
+      "hail": "Boots outside, please. Yesterday a pair walked halfway to the kitchen by themselves.",
+      "serves": "innkeeper"
+    },
+    {
+      "id": "iri_coal",
+      "name": "Iri Coal",
+      "title": "Keeper of Names",
+      "people": "human",
+      "body": "f",
+      "town": "verdant_landing",
+      "post": "house",
+      "hail": "A name written in ash will last as long as somebody traces it.",
+      "serves": "grave_keeper"
+    },
+    {
+      "id": "nemi_scale",
+      "name": "Nemi",
+      "title": "Rim Ranger",
+      "people": "drakeborn",
+      "body": "f",
+      "town": "verdant_landing",
+      "post": "house:2",
+      "hail": "My mother fed the little ones fish. I keep finding her mark on their [skins].",
+      "topics": {
+        "skins": {
+          "say": "A basilisk came right up to our door last night. Mother used to call them with a fish cut in the shape of a flame. Find a fresh skin on the Sloughing Ground. Sevi at the inn knows the old cuts.",
+          "offer": "a_flame_under_the_skin",
+          "after": "Then they’re still coming to the sound of the knife. I’ll take Sevi up to the ridge. We can feed them well away from the doors."
+        }
+      }
     }
   ],
   "quests": [
@@ -4099,6 +4233,171 @@
       "emblem": "letter",
       "faction": "cinderwick_night_market",
       "turn_in": "boro_rivet"
+    },
+    {
+      "id": "the_rubbed_address",
+      "title": "The Rubbed Address",
+      "level": 3,
+      "size": "normal",
+      "giver": "erel_quay",
+      "requires": {
+        "level": 1
+      },
+      "summary": "Recover the missing page of the forest post.",
+      "offer": "A letter for Morrow came back with its address rubbed out. I copied that name myself. The poachers took my ledger to the Glade of Fallen Leaves, due north of Sylvaris. Bring me the page before the next tide.",
+      "steps": [
+        {
+          "kind": "collect",
+          "targets": [
+            "glade_poacher"
+          ],
+          "item": "Creased Post Leaf",
+          "count": 1,
+          "text": "From Sylvaris market go due north to the Glade of Fallen Leaves. Recover the Creased Post Leaf from a Glade poacher at its edge."
+        }
+      ],
+      "back": "Return to Erel at the head of the quay, west of Sylvaris market.",
+      "done": "Hold it to the light. Two names, one on top of the other. The first is a witness. I can send a [clean] copy under the second name, or sign [both] in my own hand.",
+      "emblem": "letter"
+    },
+    {
+      "id": "one_name_by_water",
+      "title": "One Name by Water",
+      "level": 3,
+      "size": "small",
+      "giver": "erel_quay",
+      "requires": {
+        "level": 1,
+        "done": [
+          "the_rubbed_address"
+        ],
+        "choice": "erels_copy"
+      },
+      "summary": "Keep Erel’s name out of the inquiry.",
+      "offer": "Ask Miri at the inn to send a clean copy with the laundry. The witness gets her letter. The harbour court will never learn who changed it.",
+      "steps": [
+        {
+          "kind": "talk",
+          "to": "miri_wick",
+          "text": "Give Miri Wick at the Sylvaris inn the clean copy.",
+          "reply": "Slip it between the pillowcases. Our girl at Morrow will know which seam to pick."
+        }
+      ],
+      "back": "Return to Erel at the head of the quay, west of Sylvaris market.",
+      "done": "It went out with the wash. I shall keep the first name under the blotter, in case she ever asks.",
+      "emblem": "letter"
+    },
+    {
+      "id": "two_names_by_road",
+      "title": "Two Names by Road",
+      "level": 3,
+      "size": "small",
+      "giver": "erel_quay",
+      "requires": {
+        "level": 1,
+        "done": [
+          "the_rubbed_address"
+        ],
+        "choice": "erels_copy"
+      },
+      "summary": "Send the original and the correction under Erel’s seal.",
+      "offer": "Take both names to the post carver in Morrow. He can put the first one back on the roll. When the court asks who broke the seal, give them my name.",
+      "steps": [
+        {
+          "kind": "talk",
+          "to": "whittle_post",
+          "text": "Follow Silver-Bark Road northeast from Sylvaris, then turn right onto Wooden Fish Road to Whittle at Morrow Post market. Show him both names.",
+          "reply": "This is my sister’s mark. They struck her off the roll last winter. Tell Erel she can stay with us if the court comes calling."
+        }
+      ],
+      "back": "Return to Erel at the head of the quay, west of Sylvaris market.",
+      "done": "My stool will be empty at the hearing tomorrow. For the first time in a year, hers won’t be.",
+      "emblem": "letter"
+    },
+    {
+      "id": "oil_on_the_snow",
+      "title": "Oil on the Snow",
+      "level": 3,
+      "size": "normal",
+      "giver": "orsa_trim",
+      "requires": {
+        "level": 1
+      },
+      "summary": "Make the first bend safe for the supper sledge.",
+      "offer": "We lost the first sledge lamp. Take the Supper Road northeast out of Kraghold, then cut left to Lost Lamp Bend. Drive off a lamp wolf and I can go up with fresh oil.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "lamp_wolf"
+          ],
+          "count": 1,
+          "text": "Hunt a lamp wolf on the edge of Lost Lamp Bend, north-northeast of Kraghold and west of the Supper Road."
+        },
+        {
+          "kind": "explore",
+          "place": "lost_lamp_bend",
+          "text": "Walk to the centre of Lost Lamp Bend to check the sledge route for Orsa."
+        }
+      ],
+      "back": "Return to Orsa Trimwick by the houses in Kraghold.",
+      "done": "You can tell the first sledge by ear. One long bell and a rattle of spoons. Go see Varda at the inn before they eat the lot.",
+      "emblem": "eye"
+    },
+    {
+      "id": "the_ninth_place",
+      "title": "The Ninth Place",
+      "level": 1,
+      "size": "normal",
+      "giver": "varda_nine",
+      "requires": {
+        "level": 1
+      },
+      "summary": "Settle a family argument over a breadboard.",
+      "offer": "Take my breadboard to Torren by the houses. My grandson cut the word guest into it when he came home. Ask him what sort of guest keeps a key.",
+      "steps": [
+        {
+          "kind": "talk",
+          "to": "torren_stone",
+          "text": "Show the breadboard to Torren, the Stone-Judge, by the houses in Kraghold.",
+          "reply": "Turn it on its side. See the empty notch beside mine? My wife comes in on the first sledge. I wanted her to have a place before I told Gran."
+        }
+      ],
+      "back": "Bring the breadboard back to Varda Nine-Places at Kraghold inn.",
+      "done": "That fool boy. Give me the knife. I can fit another name in here.",
+      "emblem": "letter"
+    },
+    {
+      "id": "a_flame_under_the_skin",
+      "title": "A Flame Under the Skin",
+      "level": 12,
+      "size": "normal",
+      "giver": "nemi_scale",
+      "requires": {
+        "level": 10
+      },
+      "summary": "Trace the keeper’s mark on a shed skin.",
+      "offer": "A basilisk came right up to our door last night. Mother used to call them with a fish cut in the shape of a flame. Find a fresh skin on the Sloughing Ground. Sevi at the inn knows the old cuts.",
+      "steps": [
+        {
+          "kind": "collect",
+          "targets": [
+            "moulting_basilisk"
+          ],
+          "item": "Flame-Marked Skin",
+          "count": 1,
+          "text": "Head southeast from Verdant Landing to the Sloughing Ground. Loot a Flame-Marked Skin from a moulting basilisk."
+        },
+        {
+          "kind": "talk",
+          "to": "sevi_ash",
+          "text": "Show the skin to Sevi Ash at Verdant Landing inn.",
+          "reply": "That little fork at the bottom is mine. I’ve been putting the scraps out by the kitchen. I thought they’d forgotten."
+        }
+      ],
+      "back": "Return to Nemi by the houses in Verdant Landing.",
+      "done": "Then they’re still coming to the sound of the knife. I’ll take Sevi up to the ridge. We can feed them well away from the doors.",
+      "emblem": "eye"
     }
   ]
 }
