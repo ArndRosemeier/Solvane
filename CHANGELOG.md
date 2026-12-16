@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.524 (2026-12-16)
+
+- Nothing changes in play. Engine 0.370 pinned: doorways reach Engine's drawing code as a per-frame list (stage 2 of its core refactor), with pictures unchanged. The pin also brings Engine 0.369 (swept ridge fins, scale tiles and stone fronts for town houses, used once a town asks for them).
+
 ## 0.523 (2026-12-16)
 
 - Delves and hollows closer to their paint-overs. The quest line ("The Cacklers' Stones: 1/2") no longer lands on the place name when you arrive: the name banner now stands below the quest notes. The mine hollows (the Boiler Sink and its kind) are lit by shorter, softer, less orange fires with a darker eye, so the rock between them falls dark instead of glowing orange from wall to wall. The caves are damp: wet patches on the rock that shine in the torchlight and small puddles in the floors' hollows (Engine 0.368, `GroundLayers::with_damp_under_land`; the biome's `under_land.damp`). Dungeon looks can set `eye_compensation_stops`. Two dungeon tests check determinism on fewer builds to stay under 100 ms.
