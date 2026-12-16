@@ -4,7 +4,7 @@
 //! "Apply" asks once more with the old and new side by side, then the host
 //! takes `respec.refund_s` + `respec.apply_s` out of a fight to make the change
 //! (`host_augments.rs`, `systems/AUGMENTS.md`). Below the ability: the free
-//! augments that fit (paid with points) and the runes in the bags that fit
+//! augments that fit and the runes in the bags that fit
 //! (each set into one ability; taken out, it goes back to the bags).
 
 use crate::host::Event;
@@ -95,7 +95,7 @@ pub fn carried_runes(rules: &Rules, inv: &Inventory) -> Vec<(Goods, u32)> {
 }
 
 /// What the tray under an ability offers: the free augments that fit it
-/// (paid with points) and the runes this class may set into it, with how
+/// and the runes this class may set into it, with how
 /// many are left to add (bags, plus those it held before, less the draft).
 pub fn tray<'r>(
     rules: &'r Rules,
@@ -143,8 +143,8 @@ pub fn fitting<'r>(rules: &'r Rules, class: &str, ab: &Ability) -> Vec<&'r Augme
         .collect()
 }
 
-/// Points not yet spent, with `ability`'s picks replaced by `draft` (runes
-/// take none: `Rules::takes_point`).
+/// Points not yet spent, with `ability`'s picks replaced by `draft` (a rune
+/// takes one too: `Rules::takes_point`).
 pub fn points_left(
     rules: &Rules,
     class: &str,
@@ -829,10 +829,7 @@ impl AugmentUi {
             let at = at + vec2(0.0, 30.0 * (1.0 - k));
             let hit = ui.hit_disc(("aug-tray", i), at, 36.0);
             let over = hit.hovered;
-            let can = match runes_left {
-                Some(n) => *n > 0,
-                None => left > 0,
-            };
+            let can = left > 0 && runes_left.is_none_or(|n| n > 0);
             let pulse = if runes_left.is_none() {
                 1.0 + 0.03 * (now * 2.0 + i as f32).sin()
             } else {
@@ -868,9 +865,9 @@ impl AugmentUi {
         }
         let label_y = lay.tray_y - 48.0;
         let what = if left > 0 {
-            format!("Add an augment ({left} points left; runes need none)")
+            format!("Add an augment or set a rune ({left} points left)")
         } else {
-            "No points left: runes still go on".to_string()
+            "No points left: take one off to add another".to_string()
         };
         ui.label(
             pos2(lay.center.x, label_y),
@@ -1054,12 +1051,12 @@ impl AugmentUi {
             "Set into the ability. Click it on the ring to take it out: the rune goes back to your bags.".to_string()
         } else if on {
             "On the ability. Click it on the ring to take it off.".to_string()
-        } else if rune {
-            "Click to set this rune into the ability. It is used only here, until you take it out.".to_string()
-        } else if left > 0 {
-            "Click to add it (one point).".to_string()
-        } else {
+        } else if left <= 0 {
             "No points left.".to_string()
+        } else if rune {
+            "Click to set this rune into the ability (one point). It is used only here, until you take it out.".to_string()
+        } else {
+            "Click to add it (one point).".to_string()
         };
         ui.paragraph(pos2(x, y), w, &hint, "quiet");
     }
@@ -1309,14 +1306,14 @@ mod tests {
         assert!(after.cast < before.cast && after.cast > heal.cast);
         assert_ne!(price_line(r, &before, 10), price_line(r, &after, 10));
 
-        // Runes take no points; neutral picks do.
+        // Runes take a point like neutral picks.
         let have = r.augment_points("paladin", 10).unwrap() as i64;
         let mut picks = Picks::new();
         picks.insert("flash_of_dawn".into(), vec!["hobbling".into(), searing.clone()]);
         let free = fits.iter().find(|d| d.price.is_free()).unwrap().id.clone();
         assert_eq!(
             points_left(r, "paladin", 10, &picks, "sun_lance_smite", &[searing.clone(), free]),
-            have - 2
+            have - 4
         );
         assert_eq!(points_left(r, "paladin", 10, &picks, "flash_of_dawn", &[]), have);
         assert_eq!(

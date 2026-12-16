@@ -52,9 +52,9 @@ pub struct AugmentsFile {
 
 /// Priced augments are not given by levels (Arnd, 2026-12-12): they come as
 /// runes, found on a kill or (rarely) bought. A rune is a thing (Arnd,
-/// 2026-12-16): set into an ability it is that augment there, once; taken
-/// out it goes back to the bags whole, to be set somewhere else. Neutral
-/// (free) augments need no rune and are put on with points.
+/// 2026-12-16): set into an ability it is that augment there, once, using a
+/// point like every augment; taken out it goes back to the bags whole, to be
+/// set somewhere else. Neutral (free) augments need no rune.
 #[derive(Deserialize, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct RuneRule {
@@ -352,12 +352,11 @@ impl Rules {
         Ok(!self.augment(id)?.price.is_free())
     }
 
-    /// Whether a pick spends one of the character's augment points. Neutral
-    /// augments do; a rune pays for itself (Arnd, 2026-12-16: the rune is
-    /// the thing, usable once), so runes go on top of the points.
-    pub fn takes_point(&self, pick: &str) -> bool {
-        self.augment(pick_augment(pick))
-            .is_ok_and(|d| d.price.is_free())
+    /// Whether a pick spends one of the character's augment points: every
+    /// pick does, a rune too (Arnd, 2026-12-16: a rune needs both the thing
+    /// and a free point).
+    pub fn takes_point(&self, _pick: &str) -> bool {
+        true
     }
 
     /// Augment points spent by `picks`.
@@ -806,7 +805,7 @@ impl Rules {
 
     /// Puts a character's augment picks onto its sheet. Fails on an unknown
     /// ability or augment, one that does not fit, one outside the class pool,
-    /// or more neutral picks than the character has points (runes take none).
+    /// or more picks than the character has points (a rune takes one too).
     pub fn apply_augments(
         &self,
         sheet: &mut Sheet,

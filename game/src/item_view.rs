@@ -480,7 +480,7 @@ fn rune_card(rules: &Rules, class: &str, g: &Goods, id: ItemId, count: u32) -> O
         Ok(_) => ("Click to set it into an ability (K)".into(), "gold"),
         Err(why) => (why.clone(), "bad"),
     });
-    lines.push(("Set into one ability at a time; taken out, it comes back".into(), "quiet"));
+    lines.push(("One ability at a time, one point; taken out, it comes back".into(), "quiet"));
     let sells = rules.sell_price(g.value, 1, 0.0);
     lines.push((format!("Sells for {}", coin_text(sells)), "quiet"));
     Some(Card {

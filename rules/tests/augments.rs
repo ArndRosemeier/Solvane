@@ -510,8 +510,8 @@ fn runes_are_things_set_into_abilities() {
     fake.id = fake.id.replace(priced.as_str(), free);
     assert!(r.rune_augment(&fake).is_none());
 
-    // Runes take no augment point; neutral picks do.
-    assert!(r.takes_point(free) && !r.takes_point(&pick));
+    // A rune takes an augment point like a neutral pick (Arnd, 2026-12-16).
+    assert!(r.takes_point(free) && r.takes_point(&pick));
     let ab = r.class("paladin").unwrap().abilities[0].id.clone();
     let mut s = sheet(&r, "paladin", 1);
     assert_eq!(r.augment_points("paladin", 1).unwrap(), 0);
@@ -527,8 +527,8 @@ fn runes_are_things_set_into_abilities() {
     };
     let rune = r.graded_rune(rune_aug, 1, Rarity::Rare).unwrap().id;
     assert!(r
-        .apply_augments(&mut s.clone(), "paladin", &picks(&[(&ab, &[&rune, &rune])]))
-        .is_ok());
+        .apply_augments(&mut s.clone(), "paladin", &picks(&[(&ab, &[&rune])]))
+        .is_err());
     assert!(r
         .apply_augments(&mut s, "paladin", &picks(&[(&ab, &[free_aug.as_str()])]))
         .is_err());
