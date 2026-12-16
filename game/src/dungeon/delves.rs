@@ -1846,7 +1846,21 @@ mod tests {
 
     #[test]
     fn reliquary_dressing_recipe_resolves_and_props_exist() {
-        verify_delve_dressing_props("ash_censer_reliquary");
+        // The recipe alone (arranging a whole multi-storey delve takes over
+        // 100 ms at opt-level 0; the cistern and ship tests arrange theirs).
+        let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
+        let props_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("assets/props");
+        let spec = delve_sites()
+            .into_iter()
+            .find(|s| s.id == "ash_censer_reliquary")
+            .unwrap();
+        let looks = data.join("looks/dungeons");
+        let props =
+            crate::dungeon::hollow::recipe_prop_files(&looks, "delves.json", &spec.theme).unwrap();
+        assert!(!props.is_empty());
+        for (name, rel) in props {
+            assert!(props_dir.join(&rel).is_file(), "missing delve prop {name}: {rel}");
+        }
     }
 
     #[test]

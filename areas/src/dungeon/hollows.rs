@@ -219,25 +219,7 @@ fn realize(
             layout::pick(rng, &kinds_w)
         };
     }
-    // A room may sink below the entrance floor to stand taller; none rises.
-    let mut sink = vec![0.0f32; count];
-    let shapes: Vec<RoomShape> = (0..count)
-        .map(|cell| {
-            let yaw = rng.range([0.0, 360.0]);
-            if cell != order[0] {
-                sink[cell] = rng.range([0.0, 2.5]);
-            }
-            let mut shape = kind[cell].shape(rng, yaw, ROOF_OVER_FLOOR_M + 6.0);
-            // Tall rooms sink so their roofs stay under the limit.
-            sink[cell] = sink[cell].max(shape.top_m() - ROOF_OVER_FLOOR_M);
-            if cell == order[0] {
-                // The entrance keeps its floor: the ramp lands on it.
-                shape = RoomKind::Chamber.shape(rng, yaw, ROOF_OVER_FLOOR_M);
-                sink[cell] = 0.0;
-            }
-            shape
-        })
-        .collect();
+    let (shapes, sink) = room_shapes(&kind, order, rng);
     let reach: Vec<f32> = shapes.iter().map(|s| s.reach_m()).collect();
     let link_kind: Vec<PassageKind> = edges
         .iter()
@@ -275,29 +257,7 @@ fn realize(
         &fixed,
         ([0., -10.], [0., 40.], 12.),
     );
-    // Floors: each room below its parent by its own sink, the ramps no
-    // steeper than RAMP_GRADE over the rock between them.
-    let mut floor_of = vec![floor; count];
-    let rank = |c: usize| order.iter().position(|o| *o == c).unwrap_or(usize::MAX);
-    for &cell in order.iter().skip(1) {
-        // The neighbour it was reached from (the first in breadth order).
-        let parent = edges
-            .iter()
-            .filter_map(|&(a, b)| match (a == cell, b == cell) {
-                (true, _) => Some(b),
-                (_, true) => Some(a),
-                _ => None,
-            })
-            .min_by_key(|&n| rank(n))
-            .unwrap_or(order[0]);
-        let gap = (at[cell][0] - at[parent][0]).hypot(at[cell][1] - at[parent][1])
-            - reach[cell]
-            - reach[parent];
-        let most = RAMP_GRADE * gap.max(0.0);
-        floor_of[cell] = (floor - sink[cell])
-            .clamp(floor_of[parent] - most, floor_of[parent] + most)
-            .min(roof_limit - shapes[cell].top_m());
-    }
+    let floor_of = floors(order, edges, &at, &reach, &sink, &shapes, floor, roof_limit);
     let mid: Vec<[f32; 3]> = (0..count)
         .map(|c| {
             let p = world(at[c][0], 0., at[c][1]);
@@ -372,6 +332,84 @@ fn realize(
             return Err(format!("room {c} by the ramp ({d:.1} m)"));
         }
     }
+    Ok(emit(order, &shapes, &mid, world, floor, routes, sides))
+}
+
+/// Each cell's room shape for its kind, and how far its floor sinks below
+/// the entrance's. A room may sink to stand taller; none rises.
+fn room_shapes(kind: &[RoomKind], order: &[usize], rng: &mut Rng) -> (Vec<RoomShape>, Vec<f32>) {
+    let count = kind.len();
+    let mut sink = vec![0.0f32; count];
+    let shapes: Vec<RoomShape> = (0..count)
+        .map(|cell| {
+            let yaw = rng.range([0.0, 360.0]);
+            if cell != order[0] {
+                sink[cell] = rng.range([0.0, 2.5]);
+            }
+            let mut shape = kind[cell].shape(rng, yaw, ROOF_OVER_FLOOR_M + 6.0);
+            // Tall rooms sink so their roofs stay under the limit.
+            sink[cell] = sink[cell].max(shape.top_m() - ROOF_OVER_FLOOR_M);
+            if cell == order[0] {
+                // The entrance keeps its floor: the ramp lands on it.
+                shape = RoomKind::Chamber.shape(rng, yaw, ROOF_OVER_FLOOR_M);
+                sink[cell] = 0.0;
+            }
+            shape
+        })
+        .collect();
+    (shapes, sink)
+}
+
+/// Each room's floor: below its parent by its own sink, the ramps no
+/// steeper than RAMP_GRADE over the rock between them, and the roof under
+/// `roof_limit`.
+#[allow(clippy::too_many_arguments)]
+fn floors(
+    order: &[usize],
+    edges: &[(usize, usize)],
+    at: &[[f32; 2]],
+    reach: &[f32],
+    sink: &[f32],
+    shapes: &[RoomShape],
+    floor: f32,
+    roof_limit: f32,
+) -> Vec<f32> {
+    let count = at.len();
+    let mut floor_of = vec![floor; count];
+    let rank = |c: usize| order.iter().position(|o| *o == c).unwrap_or(usize::MAX);
+    for &cell in order.iter().skip(1) {
+        // The neighbour it was reached from (the first in breadth order).
+        let parent = edges
+            .iter()
+            .filter_map(|&(a, b)| match (a == cell, b == cell) {
+                (true, _) => Some(b),
+                (_, true) => Some(a),
+                _ => None,
+            })
+            .min_by_key(|&n| rank(n))
+            .unwrap_or(order[0]);
+        let gap = (at[cell][0] - at[parent][0]).hypot(at[cell][1] - at[parent][1])
+            - reach[cell]
+            - reach[parent];
+        let most = RAMP_GRADE * gap.max(0.0);
+        floor_of[cell] = (floor - sink[cell])
+            .clamp(floor_of[parent] - most, floor_of[parent] + most)
+            .min(roof_limit - shapes[cell].top_m());
+    }
+    floor_of
+}
+
+/// The carved pieces of a realized hollow: its rooms in breadth order, the
+/// mouth's ramp to the first, the links and the side cuts.
+fn emit(
+    order: &[usize],
+    shapes: &[RoomShape],
+    mid: &[[f32; 3]],
+    world: &impl Fn(f32, f32, f32) -> [f32; 3],
+    floor: f32,
+    routes: Vec<(usize, usize, layout::Route)>,
+    sides: Vec<(usize, usize, layout::Route)>,
+) -> Vec<PieceDef> {
     let mut pieces = vec![];
     for (i, &cell) in order.iter().enumerate() {
         let shape = &shapes[cell];
@@ -408,7 +446,7 @@ fn realize(
     for (i, (_, _, route)) in sides.into_iter().enumerate() {
         pieces.push(tunnel_piece(format!("side_cut_{i}"), route));
     }
-    Ok(pieces)
+    pieces
 }
 
 /// A routed passage as a carved tunnel.
@@ -464,7 +502,7 @@ impl Book {
                 || r.room_kinds
                     .values()
                     .chain(r.passage_kinds.values())
-                    .any(|w| !(*w > 0.0))
+                    .any(|w| w.is_nan() || *w <= 0.0)
                 || ![r.branch, r.loop_chance]
                     .iter()
                     .all(|v| (0.0..=1.0).contains(v))

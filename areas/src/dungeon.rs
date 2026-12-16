@@ -1067,35 +1067,7 @@ impl Warren {
                     yaw_deg,
                     lobes,
                     ..
-                } => {
-                    let domes = std::iter::once(([0.0, 0.0], *size))
-                        .chain(lobes.iter().map(|l| (l.at, l.size)));
-                    for (mid, size) in domes {
-                        if size[1] < MIN_HEADROOM_M {
-                            out.push(format!(
-                                "{}: {} m high, at least {MIN_HEADROOM_M}",
-                                d.id, size[1]
-                            ));
-                        }
-                        let ground = [(0.0, 0.0), (1.0, 0.0), (-1.0, 0.0), (0.0, 1.0), (0.0, -1.0)]
-                            .iter()
-                            .map(|(u, v)| {
-                                let (dx, dz) = chamber_to_map(*yaw_deg, mid);
-                                height(
-                                    at[0] + dx + u * size[0] * 0.7,
-                                    at[2] + dz + v * size[2] * 0.7,
-                                )
-                            })
-                            .fold(f32::MAX, f32::min);
-                        if ground - (at[1] + size[1]) < MIN_COVER_M {
-                            out.push(format!(
-                                "{}: {:.1} m of rock over the roof, at least {MIN_COVER_M}",
-                                d.id,
-                                ground - (at[1] + size[1])
-                            ));
-                        }
-                    }
-                }
+                } => chamber_problems(&d.id, *at, *size, *yaw_deg, lobes, &height, &mut out),
                 PieceKind::Shaft {
                     at,
                     radius_m,
@@ -1179,6 +1151,35 @@ impl Warren {
 }
 
 const TAU: f32 = std::f32::consts::TAU;
+
+/// A chamber's headroom and rock cover, for its main dome and each lobe.
+fn chamber_problems(
+    id: &str,
+    at: [f32; 3],
+    size: [f32; 3],
+    yaw_deg: f32,
+    lobes: &[Lobe],
+    height: &impl Fn(f32, f32) -> f32,
+    out: &mut Vec<String>,
+) {
+    let domes = std::iter::once(([0.0, 0.0], size)).chain(lobes.iter().map(|l| (l.at, l.size)));
+    for (mid, size) in domes {
+        if size[1] < MIN_HEADROOM_M {
+            out.push(format!("{id}: {} m high, at least {MIN_HEADROOM_M}", size[1]));
+        }
+        let (dx, dz) = chamber_to_map(yaw_deg, mid);
+        let ground = [(0.0, 0.0), (1.0, 0.0), (-1.0, 0.0), (0.0, 1.0), (0.0, -1.0)]
+            .iter()
+            .map(|(u, v)| height(at[0] + dx + u * size[0] * 0.7, at[2] + dz + v * size[2] * 0.7))
+            .fold(f32::MAX, f32::min);
+        if ground - (at[1] + size[1]) < MIN_COVER_M {
+            out.push(format!(
+                "{id}: {:.1} m of rock over the roof, at least {MIN_COVER_M}",
+                ground - (at[1] + size[1])
+            ));
+        }
+    }
+}
 
 /// A chamber's own (x, z) offset on the map (the other way round from
 /// what `open_in` does to a point).
@@ -1368,6 +1369,42 @@ fn rough(seed: u64, p: [f32; 3]) -> f32 {
     WALL_ROUGH_M * (0.6 * big + 0.3 * strata + 0.12 * fine)
 }
 
+/// How far inside a chamber's domes the point is (its own frame `l`, `v`
+/// over the floor): a dome whose roof height falls off towards the walls,
+/// the walls fairly straight for the lowest third, the outline bulging and
+/// baying where the diggers followed the rock; lobes run in with a rounded
+/// join.
+fn chamber_room(
+    l: [f32; 2],
+    v: f32,
+    at: [f32; 3],
+    size: &[f32; 3],
+    lobes: &[Lobe],
+    seed: u64,
+) -> f32 {
+    let dome = |lx: f32, lz: f32, size: &[f32; 3], key: f32| {
+        let q = ((lx / size[0]).powi(2) + (lz / size[2]).powi(2)).sqrt();
+        let dir = [lx / (q * size[0]).max(0.01), lz / (q * size[2]).max(0.01)];
+        let q = q / (1.0 + noise3(seed ^ 0x130, dir[0] * 1.3 + key, 0.0, dir[1] * 1.3) * 0.16);
+        let roof = size[1] * (1.0 - q.powf(3.0)).max(0.0).powf(0.42);
+        let wall_in = (1.0 - q) * size[0].min(size[2]);
+        (roof - v).min(wall_in)
+    };
+    let mut room = dome(l[0], l[1], size, at[0] * 0.01);
+    for (k, lobe) in lobes.iter().enumerate() {
+        // Far outside the lobe its dome cannot reach the join (the bulge
+        // widens it by less than 1/0.8): skip the noise there.
+        let (ox, oz) = (l[0] - lobe.at[0], l[1] - lobe.at[1]);
+        let q = ((ox / lobe.size[0]).powi(2) + (oz / lobe.size[2]).powi(2)).sqrt();
+        if (1.0 - q * 0.8) * lobe.size[0].min(lobe.size[2]) < room - LOBE_JOIN_M {
+            continue;
+        }
+        let key = at[0] * 0.01 + 3.7 * (k + 1) as f32;
+        room = smax(room, dome(ox, oz, &lobe.size, key), LOBE_JOIN_M);
+    }
+    room
+}
+
 /// How far inside one piece's air `p` is (metres; negative outside).
 fn open_in(pc: &Piece, p: [f32; 3], seed: u64) -> f32 {
     let dig = &pc.dig;
@@ -1436,28 +1473,7 @@ fn open_in(pc: &Piece, p: [f32; 3], seed: u64) -> f32 {
             let small = size[0].min(size[2]);
             let floor_n = noise3(seed ^ 0x13, p[0] * 0.3, 0.0, p[2] * 0.3) * FLOOR_ROUGH_M;
             let above = v - floor_n;
-            // A dome: the roof height falls off towards the walls; the walls
-            // stand fairly straight for the lowest third.
-            // The outline bulges and bays where the diggers followed the rock.
-            let dome = |lx: f32, lz: f32, size: &[f32; 3], key: f32| {
-                let q = ((lx / size[0]).powi(2) + (lz / size[2]).powi(2)).sqrt();
-                let dir = [lx / (q * size[0]).max(0.01), lz / (q * size[2]).max(0.01)];
-                let q =
-                    q / (1.0 + noise3(seed ^ 0x130, dir[0] * 1.3 + key, 0.0, dir[1] * 1.3) * 0.16);
-                let roof = size[1] * (1.0 - q.powf(3.0)).max(0.0).powf(0.42);
-                let wall_in = (1.0 - q) * size[0].min(size[2]);
-                (roof - v).min(wall_in)
-            };
-            let mut room = dome(lx, lz, size, at[0] * 0.01);
-            // Lobes run into the main dome with a rounded join.
-            for (k, l) in lobes.iter().enumerate() {
-                let key = at[0] * 0.01 + 3.7 * (k + 1) as f32;
-                room = smax(
-                    room,
-                    dome(lx - l.at[0], lz - l.at[1], &l.size, key),
-                    LOBE_JOIN_M,
-                );
-            }
+            let room = chamber_room([lx, lz], v, *at, size, lobes, seed);
             let o = above.min(room);
             let mut o = o
                 + dug(seed, p, o, above, dig)

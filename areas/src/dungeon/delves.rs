@@ -616,6 +616,46 @@ pub struct DelvePlan {
 }
 
 impl DelvePlan {
+    /// A plan with the spec's names and no drops, stairs, landings, hazards
+    /// or sumps (a builder adds its own with struct update).
+    #[allow(clippy::too_many_arguments)]
+    fn base(
+        spec: &DelveSpec,
+        attempt: u32,
+        axis: [f32; 2],
+        floor_y: f32,
+        graph: CyclicGraph,
+        rooms: Vec<DelveRoom>,
+        passages: Vec<DelvePassage>,
+        fixtures: Vec<DelveFixture>,
+    ) -> Self {
+        Self {
+            id: spec.id.clone(),
+            name: spec.name.clone(),
+            region: spec.region.clone(),
+            town: spec.town.clone(),
+            theme: spec.theme.clone(),
+            archetype: spec.archetype,
+            levels: spec.levels,
+            seed: spec.seed,
+            attempt,
+            yaw_deg: spec.yaw_deg,
+            axis,
+            floor_y,
+            graph,
+            rooms,
+            passages,
+            fixtures,
+            drops: vec![],
+            stairs: vec![],
+            landing_slabs: vec![],
+            hazards: vec![],
+            sumps: vec![],
+        }
+    }
+}
+
+impl DelvePlan {
     /// Every solid masonry jamb/lintel infill box across all doorways.
     pub fn infill_boxes(&self) -> Vec<InfillBox> {
         self.fixtures
@@ -862,14 +902,38 @@ fn settle_fixtures(warren: &mut Warren) {
 
 /// Project the room graph once, including the shared dry entrance ramp.
 /// The room order is the stable key used by camps, the map and fixtures.
+///
+/// Rooms not in `keep` grow lobes and bays away from their ways, and open
+/// passages without a fixture become squeezes, galleries, rifts or swelling
+/// tunnels that curve (`vary`); `passages` is updated to the routes carved,
+/// so the plan and the rock agree. `extra_ways` are more ways out of rooms
+/// (room, a point the way runs to) that a lobe must leave free, such as a
+/// lever's wall; the mouth into room 0 is added here.
+#[allow(clippy::too_many_arguments)]
 fn carved_pieces(
     rooms: &[DelveRoom],
-    passages: &[DelvePassage],
+    passages: &mut [DelvePassage],
+    fixtures: &[DelveFixture],
+    keep: &[usize],
+    extra_ways: &[(usize, [f32; 3])],
     world: &impl Fn(f32, f32, f32) -> [f32; 3],
     drop_m: f32,
+    seed: u64,
 ) -> Vec<PieceDef> {
+    let mouth = [
+        world(0.0, 0.0, 3.0),
+        world(0.0, 0.0, 8.0),
+        world(0.0, drop_m, 48.0),
+        rooms[0].center,
+    ];
+    let mut ways = extra_ways.to_vec();
+    ways.push((0, mouth[2]));
+    // No new roof comes nearer the ground at the yard than the rock cover
+    // asks, with room to spare where the land dips.
+    let roof_limit = world(0.0, 0.0, 0.0)[1] + 5.0 - super::MIN_COVER_M - 1.5;
+    let variety = vary::vary(rooms, passages, fixtures, keep, &ways, roof_limit, seed);
     let mut pieces = Vec::with_capacity(rooms.len() + passages.len() + 1);
-    for room in rooms {
+    for (room, lobes) in rooms.iter().zip(variety.lobes) {
         pieces.push(PieceDef {
             id: room.piece_id.clone(),
             kind: PieceKind::Chamber {
@@ -877,19 +941,14 @@ fn carved_pieces(
                 size: room.half,
                 yaw_deg: room.yaw_deg,
                 pillars: Some(Vec::new()),
-                lobes: vec![],
+                lobes,
             },
         });
     }
     pieces.push(PieceDef {
         id: "mouth".into(),
         kind: PieceKind::Tunnel {
-            points: vec![
-                world(0.0, 0.0, 3.0),
-                world(0.0, 0.0, 8.0),
-                world(0.0, drop_m, 48.0),
-                rooms[0].center,
-            ],
+            points: mouth.to_vec(),
             width_m: 8.5,
             height_m: 5.2,
             daylight: true,
@@ -897,7 +956,16 @@ fn carved_pieces(
             heights: vec![],
         },
     });
-    for p in passages {
+    for (p, route) in passages.iter_mut().zip(variety.routes) {
+        let (widths, heights) = match route {
+            Some(r) => {
+                p.points = r.points.clone();
+                p.width_m = r.width_m();
+                p.height_m = r.height_m();
+                (r.widths, r.heights)
+            }
+            None => (vec![], vec![]),
+        };
         pieces.push(PieceDef {
             id: format!("link_{}", p.link_id),
             kind: PieceKind::Tunnel {
@@ -905,8 +973,8 @@ fn carved_pieces(
                 width_m: p.width_m,
                 height_m: p.height_m,
                 daylight: false,
-                widths: vec![],
-                heights: vec![],
+                widths,
+                heights,
             },
         });
     }
@@ -981,6 +1049,7 @@ fn carved_warren(
 }
 
 mod ship;
+mod vary;
 
 /// Build **Weir-Sluice Cistern** (`seen-goal` grate, long route to key shrine,
 /// `lock-key` progress door, climax chamber + reliquary, `barred-return`
@@ -1030,9 +1099,10 @@ fn build_cistern(
 
     let c0 = world(0.0, GALLERY_DROP_M, 60.0);
     let c4 = world(0.0, GALLERY_DROP_M, 90.0);
-    let c1 = world(side * 30.0 + j(&mut rng, 1.5), GALLERY_DROP_M, 60.0 + j(&mut rng, 1.5));
-    let c2 = world(side * 32.0 + j(&mut rng, 1.5), GALLERY_DROP_M, 90.0 + j(&mut rng, 1.2));
-    let c3 = world(side * 30.0 + j(&mut rng, 1.5), GALLERY_DROP_M, 120.0 + j(&mut rng, 1.5));
+    // The long route wanders: its rooms sit off any grid (Arnd, 2026-12-16).
+    let c1 = world(side * 30.0 + j(&mut rng, 4.5), GALLERY_DROP_M, 58.0 + j(&mut rng, 4.0));
+    let c2 = world(side * 33.0 + j(&mut rng, 3.5), GALLERY_DROP_M, 90.0 + j(&mut rng, 3.0));
+    let c3 = world(side * 28.0 + j(&mut rng, 5.0), GALLERY_DROP_M, 122.0 + j(&mut rng, 4.0));
 
     let r0_half = [rng.range([8.2, 8.8]), rng.range([6.2, 6.8]), rng.range([8.2, 8.8])];
     let r1_half = [rng.range([8.0, 9.0]), rng.range([6.2, 7.0]), rng.range([8.0, 9.0])];
@@ -1129,7 +1199,7 @@ fn build_cistern(
         ]
     };
 
-    let passages = vec![
+    let mut passages = vec![
         DelvePassage {
             link_id: l_grate,
             a: r0,
@@ -1286,7 +1356,17 @@ fn build_cistern(
     ];
 
     // 5. Emit carved `Warren` pieces directly from the same plan.
-    let pieces = carved_pieces(&rooms, &passages, &world, GALLERY_DROP_M);
+    let lever_way = [c3[0] + s * 30.0, floor_y, c3[2] + c * 30.0]; // the sluice lever's wall
+    let pieces = carved_pieces(
+        &rooms,
+        &mut passages,
+        &fixtures,
+        &[],
+        &[(r3, lever_way)],
+        &world,
+        GALLERY_DROP_M,
+        attempt_seed,
+    );
     let mut warren = carved_warren(spec, attempt_seed, &world, pieces, vec![], "Cyclic mid-level delve")?;
 
     // 6. Fix both levers to the carved rock: the sluice-gate lever on room_3's
@@ -1294,29 +1374,8 @@ fn build_cistern(
     mount_key_lever(&warren, &mut fixtures, [c3[0], floor_y, c3[2]], [s, c])?;
     mount_return_levers(&warren, &mut fixtures, world(ret_u, GALLERY_DROP_M, 77.4), [-side * c, side * s])?;
 
-    warren.delve = Some(DelvePlan {
-        id: spec.id.clone(),
-        name: spec.name.clone(),
-        region: spec.region.clone(),
-        town: spec.town.clone(),
-        theme: spec.theme.clone(),
-        archetype: spec.archetype,
-        levels: spec.levels,
-        seed: spec.seed,
-        attempt,
-        yaw_deg: spec.yaw_deg,
-        axis: [s, c],
-        floor_y,
-        graph,
-        rooms,
-        passages,
-        fixtures,
-        drops: vec![],
-        stairs: vec![],
-        landing_slabs: vec![],
-        hazards: vec![],
-        sumps: vec![],
-    });
+    let plan = DelvePlan::base(spec, attempt, [s, c], floor_y, graph, rooms, passages, fixtures);
+    warren.delve = Some(plan);
     Ok(warren)
 }
 
@@ -1478,7 +1537,7 @@ fn build_basalt_sump(
         ]
     };
 
-    let passages = vec![
+    let mut passages = vec![
         DelvePassage {
             link_id: l_01,
             a: r0,
@@ -1699,7 +1758,22 @@ fn build_basalt_sump(
     ];
 
     // 7. Emit carved `Warren` pieces from the same plan.
-    let mut pieces = carved_pieces(&rooms, &passages, &world, UPPER_DROP_M);
+    // The gallery keeps its planned shape (the overlook and the drop are
+    // fitted to it); the hall's drop bay and the stairwell's stair bay stay
+    // free of lobes.
+    let mut pieces = carved_pieces(
+        &rooms,
+        &mut passages,
+        &fixtures,
+        &[r1],
+        &[
+            (r2, world(u_drop, LOWER_DROP_M, 80.0)),
+            (r5, world(ret_u, LOWER_DROP_M, 80.0)),
+        ],
+        &world,
+        UPPER_DROP_M,
+        attempt_seed,
+    );
     pieces.push(landing_bay(
         "stair_bay",
         world(ret_u, LOWER_DROP_M, 93.0),
@@ -1743,27 +1817,10 @@ fn build_basalt_sump(
     }];
 
     warren.delve = Some(DelvePlan {
-        id: spec.id.clone(),
-        name: spec.name.clone(),
-        region: spec.region.clone(),
-        town: spec.town.clone(),
-        theme: spec.theme.clone(),
-        archetype: spec.archetype,
-        levels: spec.levels,
-        seed: spec.seed,
-        attempt,
-        yaw_deg: spec.yaw_deg,
-        axis: [s, c],
-        floor_y: y_lower,
-        graph,
-        rooms,
-        passages,
-        fixtures,
         drops: vec![drop_lip],
         stairs,
-        landing_slabs: vec![],
         hazards,
-        sumps: vec![],
+        ..DelvePlan::base(spec, attempt, [s, c], y_lower, graph, rooms, passages, fixtures)
     });
     Ok(warren)
 }
@@ -1958,7 +2015,7 @@ fn build_gallery_vault(
     let ret_lever = world(ret_u, UPPER_DROP_M, 76.65);
     let ret_pts = vec![c6, ret_p0, ret_p1, ret_mid, ret_p2, ret_turn, c0];
 
-    let passages = vec![
+    let mut passages = vec![
         DelvePassage {
             link_id: l_seen_key,
             a: r0,
@@ -2182,7 +2239,19 @@ fn build_gallery_vault(
     ];
 
     // 5. Carved `Warren` pieces + flooded sump pool.
-    let mut pieces = carved_pieces(&rooms, &passages, &world, UPPER_DROP_M);
+    // The gallery and the flooded sump keep their planned shapes; the nave's
+    // stair bay and the dynamo's key lever wall in room_3 stay free.
+    let lever_way = [c3[0] + side * c * 30.0, c3[1], c3[2] - side * s * 30.0];
+    let mut pieces = carved_pieces(
+        &rooms,
+        &mut passages,
+        &fixtures,
+        &[r1, r5],
+        &[(r2, world(u_st, LOWER_DROP_M, 75.0)), (r3, lever_way)],
+        &world,
+        UPPER_DROP_M,
+        attempt_seed,
+    );
     // Dry chest shelf rising gently out of the far side of the flooded sump.
     pieces.push(PieceDef {
         id: "sump_shelf".into(),
@@ -2304,27 +2373,11 @@ fn build_gallery_vault(
     }];
 
     warren.delve = Some(DelvePlan {
-        id: spec.id.clone(),
-        name: spec.name.clone(),
-        region: spec.region.clone(),
-        town: spec.town.clone(),
-        theme: spec.theme.clone(),
-        archetype: spec.archetype,
-        levels: spec.levels,
-        seed: spec.seed,
-        attempt,
-        yaw_deg: spec.yaw_deg,
-        axis: [s, c],
-        floor_y: y_lower,
-        graph,
-        rooms,
-        passages,
-        fixtures,
-        drops: vec![],
         stairs,
         landing_slabs: vec![mid_landing],
         hazards,
         sumps,
+        ..DelvePlan::base(spec, attempt, [s, c], y_lower, graph, rooms, passages, fixtures)
     });
     Ok(warren)
 }
@@ -2337,11 +2390,16 @@ mod tests {
         solo_can_escape, validate_geometry, CONSERVATIVE_SWIM_MPS, MAX_SUMP_SWIM_S,
     };
 
-    #[test]
-    fn shipped_delve_torches_stand_on_their_own_storey() {
+    /// Torches of the shipped attempts (attempt 0, checked by the validation
+    /// test) stand on their own storey's floor. Split in two so each half
+    /// stays a fast test.
+    fn torches_stand_on_their_own_storey(first: usize, count: usize) {
         use crate::dungeon::{LightKind, TORCH_HIGH_M};
         let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../data/world/veridia/delves.json");
-        for w in Warren::delves_flat(&path, 55.0).unwrap() {
+        let sites = DelveBook::read(&path).unwrap().sites;
+        assert!(sites.len() <= 5, "a new delve: give the torch tests a third part");
+        for spec in sites.iter().skip(first).take(count) {
+            let w = build_single_attempt(spec, 55.0, spec.seed, 0).unwrap();
             let spots = w.light_spots();
             let torches = spots.iter().filter(|s| s.kind == LightKind::Torch);
             assert!(torches.clone().next().is_some(), "{} lost all its torches", w.id());
@@ -2352,6 +2410,16 @@ mod tests {
                 assert!((s.at[1] - rock - TORCH_HIGH_M).abs() <= 0.651, "{}: {s:?}", w.id());
             }
         }
+    }
+
+    #[test]
+    fn shipped_delve_torches_stand_on_their_own_storey() {
+        torches_stand_on_their_own_storey(0, 3);
+    }
+
+    #[test]
+    fn shipped_delve_torches_stand_on_their_own_storey_too() {
+        torches_stand_on_their_own_storey(3, 2);
     }
 
     /// Builds all delves, asserts bit-identical repeatability, verifies all 6 `#385`

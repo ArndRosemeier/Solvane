@@ -55,6 +55,41 @@ impl DungeonLooks {
     }
 }
 
+/// A recipe's props as (name, file), without arranging them in a warren:
+/// fails when a group names a prop the dressing lacks. `file` is the looks
+/// file (`hollows.json` or `delves.json`) and `theme` its entry.
+#[cfg(test)]
+pub(crate) fn recipe_prop_files(
+    dir: &Path,
+    file: &str,
+    theme: &str,
+) -> EngineResult<Vec<(String, String)>> {
+    let mut themes: BTreeMap<String, Recipe> =
+        crate::data_file::read_json(&dir.join(file)).map_err(bad)?;
+    let recipe = themes
+        .remove(theme)
+        .ok_or_else(|| bad(format!("no dressing for {theme}")))?;
+    recipe.dressing.validate()?;
+    for item in recipe.clusters.iter().flatten().chain(&recipe.heart) {
+        if !recipe.dressing.props.contains_key(&item.prop) {
+            return Err(bad(format!("{theme}: missing prop {:?}", item.prop)));
+        }
+    }
+    recipe
+        .dressing
+        .props
+        .iter()
+        .map(|(name, look)| {
+            let rel = if look.file.is_empty() {
+                prop_path(name)?.to_owned()
+            } else {
+                look.file.clone()
+            };
+            Ok((name.clone(), rel))
+        })
+        .collect()
+}
+
 impl Recipe {
     fn arrange(mut self, w: &Warren, yaw: f32) -> EngineResult<DungeonLooks> {
         let d = &mut self.dressing;
@@ -191,33 +226,57 @@ fn place_group(
 
 /// How far out along `dir` (in the chamber's own unit radii) a group's
 /// back row stands: just clear of the actual cut rock, so things meant to
-/// lean on a wall don't stand alone in the middle of the floor.
+/// lean on a wall don't stand alone in the middle of the floor. It walks
+/// out from the middle, so a bay or lobe beyond the planned outline takes
+/// the group to its own far wall.
 fn wall_reach(w: &Warren, id: &str, dir: [f32; 2]) -> Option<f32> {
     const CLEAR_M: f32 = 0.7;
-    let (mid, size, yaw) = w.file().pieces.iter().find_map(|p| match &p.kind {
+    let (mid, size, yaw, lobes) = w.file().pieces.iter().find_map(|p| match &p.kind {
         PieceKind::Chamber {
-            at, size, yaw_deg, ..
-        } if p.id == id => Some((*at, *size, *yaw_deg)),
+            at,
+            size,
+            yaw_deg,
+            lobes,
+            ..
+        } if p.id == id => Some((*at, *size, *yaw_deg, lobes)),
         _ => None,
     })?;
+    // As far as the room reaches in plan, in unit radii (plus a margin).
+    let reach_m = lobes
+        .iter()
+        .map(|l| l.at[0].hypot(l.at[1]) + l.size[0].max(l.size[2]))
+        .fold(size[0].max(size[2]), f32::max);
+    let last = reach_m / size[0].min(size[2]) + 0.3;
     // The probe height over the room's own floor: one floor search, then
     // only the cheap carved-air test along the ray.
     let ([_, floor, _], _) = w.chamber_spot(id, [0., 0.]).ok()?;
     let (s, c) = yaw.to_radians().sin_cos();
-    let mut r = 1.3f32;
-    while r > 0.35 {
+    let open_at = |r: f32| {
         let (lx, lz) = (dir[0] * r * size[0], dir[1] * r * size[2]);
-        let p = [
-            mid[0] + lx * c + lz * s,
-            floor + 0.6,
-            mid[2] - lx * s + lz * c,
-        ];
-        if w.open(p) >= CLEAR_M {
-            return Some(r);
-        }
-        r -= 0.05;
+        w.open([mid[0] + lx * c + lz * s, floor + 0.6, mid[2] - lx * s + lz * c]) >= CLEAR_M
+    };
+    // Rock thinner than a pillar is passed over: a pillar stands in the
+    // room, the wall is behind it.
+    const PILLAR_M: f32 = 4.0;
+    let step = 0.05f32;
+    let hop = (PILLAR_M / size[0].min(size[2]) / step).ceil() as usize;
+    let mut r = 0.35f32;
+    if !open_at(r) {
+        return None;
     }
-    None
+    let mut probe = r;
+    while probe + step <= last {
+        probe += step;
+        if open_at(probe) {
+            r = probe;
+        } else if !(1..=hop)
+            .map(|k| probe + k as f32 * step)
+            .any(|q| q <= last && open_at(q))
+        {
+            break;
+        }
+    }
+    Some(r)
 }
 
 pub(crate) fn in_route(w: &Warren, [x, y, z]: [f32; 3]) -> bool {
