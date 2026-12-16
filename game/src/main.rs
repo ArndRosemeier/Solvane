@@ -2213,491 +2213,21 @@ fn prepare_play(
     let region_mist = solvane_game::look::MistFollow::default();
     let glade_fog = solvane_game::habitat_pockets::GladeFogFollow::default();
     let light = light.region(&area.biome.id).map_err(bad)?.clone();
-    // The air follows the camera from region to region (SOLVANE_AIR=off: none).
-    let air_follow = light
-        .atmosphere
-        .clone()
-        .filter(|_| std::env::var("SOLVANE_AIR").map_or(true, |v| v != "off"))
-        .map(solvane_game::look::AirFollow::new);
-    let hour = setting("SOLVANE_HOUR")
-        .and_then(|h| h.parse::<f32>().ok())
-        .unwrap_or(light.hour);
-    // The world clock moves the sky (72 minutes a day); SOLVANE_CLOCK=stop holds it.
-    let sky_speed = SkyClock::speed_from(setting("SOLVANE_CLOCK").as_deref()).map_err(bad)?;
-    // M4: the world's named people and their quests (host), standing at their
-    // posts in their towns (townsfolk.rs), talking and the journal (quest_ui.rs).
-    let world_dir = root().join("../data/world").join(&continent_id);
-    let mut weather_file =
-        solvane_game::weather::WeatherFile::load(&world_dir.join("weather.json")).map_err(bad)?;
-    weather_file
-        .resolve_places(&continent.map)
-        .map_err(bad)?;
-    let weather_override = solvane_game::weather::WeatherOverride::from_env().map_err(bad)?;
-    let weather_sys = solvane_game::weather::WeatherSystem::new(weather_file, weather_override);
-    let quest_book = Arc::new(QuestBook::load(world_dir.join("quests.json"), rules).map_err(bad)?);
-    host.set_quests(quest_book.clone());
-    host.validate_passages().map_err(bad)?;
-    host.set_quest_places(solvane_game::host::quest_places(&continent.map, &quest_book).map_err(bad)?);
-    // Every town's market: its region's level band, and whether it is a capital.
-    host.set_markets(
-        (continent.map.places.iter())
-            .filter(|p| p.culture.is_some())
-            .filter_map(|p| {
-                let r = continent.map.regions.iter().find(|r| r.id == p.region)?;
-                Some((
-                    p.id.clone(),
-                    solvane_rules::trade::Market {
-                        levels: r.levels,
-                        capital: p.size.as_deref() == Some("capital"),
-                    },
-                ))
-            })
-            .collect(),
-    );
-    let mut folk = Folk::new(
-        &root(),
-        FolkSpec::load(&root()).map_err(bad)?,
-        quest_book.clone(),
-    )
-    .map_err(bad)?;
-    let quest_ui = QuestUi::new(
-        &root().join("ui"),
-        rules,
-        (continent.map.places.iter())
-            .map(|p| (p.id.clone(), p.name.clone()))
-            .collect(),
-    )?;
-    // Death: the fallen player's panel and the gravestones in the world
-    // (death_ui.rs, gravestone.rs; the rules in host_death.rs).
-    let death_ui = solvane_game::death_ui::DeathUi::new(&root().join("ui"))?;
-    let gravestones = solvane_game::gravestone::Gravestones::default();
-    // The Wonders of Veridia book (U, wonders_ui.rs).
-    let wonders_ui = solvane_game::wonders_ui::WondersUi::new(
-        &root().join("ui"),
-        wonders_file.kinds.keys().cloned(),
-        (continent.map.places.iter())
-            .map(|p| (p.id.clone(), p.name.clone()))
-            .chain(continent.dungeons.iter().map(|w| {
-                let name = continent
-                    .map
-                    .places
-                    .iter()
-                    .find(|p| p.id == w.id())
-                    .map_or_else(|| w.file().name.clone(), |p| p.name.clone());
-                (w.id().to_string(), name)
-            }))
-            .collect(),
-    )?;
-    // The augment book (K, augment_ui.rs).
-    let aug_ui = solvane_game::augment_ui::AugmentUi::new(&root().join("ui"), rules)?;
-    let bar_ui = solvane_game::bar_ui::BarUi::new(&root().join("ui"))?;
-    // The action bar the HUD shows (0 or 1; Z switches by default).
-    let bar_shown = 0usize;
-    let talk_near: Option<String> = None;
-    let mut start = area
-        .map
-        .start
-        .clone()
-        .ok_or_else(|| bad("the map has no start"))?;
-    // Where characters are put down (gate.rs): a new character's home town
-    // (starts.json) and the GM gate's destinations (destinations.json).
-    let spots = Arc::new(
-        solvane_game::gate::Land::new(continent.clone(), map_towns.clone(), &encounters)
-            .with_camps(camp_floors.iter().map(|(id, at, y)| (id.as_str(), *at, *y))),
-    );
-    let data_dir = root().join("../data");
-    let destinations = Destinations::load(&data_dir, &continent_id).map_err(bad)?;
-    let mut wrong = starts.problems(&continent.map, rules.races.keys().map(String::as_str));
-    wrong.extend(destinations.problems(&continent.map));
-    if !wrong.is_empty() {
-        return Err(bad(wrong.join("; ")));
-    }
-    // Every hollow, delve and pocket joins the file's lines (gate.rs).
-    let destinations = solvane_game::gate::with_found(destinations, &continent);
-    let gate = Gate::new(destinations, spots.clone());
-    // SOLVANE_START=<place id> (valenport, grom_vash, ...): start there
-    // instead, on the nearest road, facing along it.
-    // SOLVANE_START=<town>:inn (or :temple, :smithy, :bakery, :hall): five
-    // metres before the door of the town's first such house, facing it.
-    // SOLVANE_START=<town>:market: in the market, as a new character.
-    let mut way_in: Option<solvane_game::towns::WayIn> = None;
-    if let Some(v) = setting("SOLVANE_START") {
-        let (id, house) = match v.split_once(':') {
-            Some((id, house)) => (id.trim().to_string(), Some(house.trim().to_string())),
-            None => (v.clone(), None),
-        };
-        let place = continent
-            .map
-            .places
-            .iter()
-            .find(|p| p.id == id)
-            .ok_or_else(|| bad(format!("SOLVANE_START: no place {id} on the map")))?;
-        start.at = place.at;
-        if let Some(way) = continent.route(place.at, [0.0, 0.0]) {
-            if way.len() > 1 {
-                start.at = way[0];
-                start.yaw_deg = (way[1][0] - way[0][0])
-                    .atan2(way[1][1] - way[0][1])
-                    .to_degrees();
-            }
-            // A town: start out on that road past its wall, facing the gate,
-            // not in the market among the stalls.
-            if let Some(r) = place.footprint_m {
-                let reach = r + 30.0;
-                let far = |q: &[f32; 2]| (q[0] - place.at[0]).hypot(q[1] - place.at[1]);
-                // Where the road first crosses the circle `reach` round the town.
-                let cross = way.windows(2).find_map(|s| {
-                    let (a, b) = (far(&s[0]), far(&s[1]));
-                    (a <= reach && b > reach).then(|| {
-                        let t = (reach - a) / (b - a);
-                        [
-                            s[0][0] + (s[1][0] - s[0][0]) * t,
-                            s[0][1] + (s[1][1] - s[0][1]) * t,
-                        ]
-                    })
-                });
-                if let Some(q) = cross {
-                    start.at = q;
-                    let (dx, dz) = (place.at[0] - q[0], place.at[1] - q[1]);
-                    start.yaw_deg = dx.atan2(dz).to_degrees();
-                }
-            }
-        }
-        if house.as_deref() == Some("market") {
-            // The town's market, where most peoples' characters begin.
-            let town = map_towns
-                .plan_of(&id)
-                .ok_or_else(|| bad(format!("SOLVANE_START: {id} is not a town")))?;
-            let (at, yaw) = solvane_game::gate::market_spot(&town.plan).map_err(bad)?;
-            start.at = [at[0] as f32, at[1] as f32];
-            start.yaw_deg = yaw;
-        } else if let Some(house) = house {
-            use engine::settlement::town::BuildingKind as K;
-            let kind = match house.as_str() {
-                "inn" => K::Inn,
-                "temple" => K::Temple,
-                "smithy" => K::Smithy,
-                "bakery" => K::Bakery,
-                "hall" => K::Hall,
-                other => {
-                    return Err(bad(format!(
-                    "SOLVANE_START={id}:{other}: use market, inn, temple, smithy, bakery or hall"
-                )))
-                }
-            };
-            let town = map_towns
-                .plan_of(&id)
-                .ok_or_else(|| bad(format!("SOLVANE_START: {id} is not a town")))?;
-            let way = solvane_game::towns::way_in(&town.plan, kind, 5.0)
-                .ok_or_else(|| bad(format!("SOLVANE_START: {id} has no open {house}")))?;
-            start.at = [way.start[0], way.start[2]];
-            start.yaw_deg = way.yaw_deg;
-            way_in = Some(way);
-        }
-    }
-    // SOLVANE_CAMP=<camp id>[:<bearing>,<metres>,<height>]: a shot of that
-    // mob camp (encounters.json) from `metres` off on that compass bearing
-    // (yaw degrees: 0 from the south, 90 from the east), `height` above the
-    // ground. The player waits 30 m behind the camera, out of the camp's
-    // sight, and no bot plays: the camp goes about its life.
-    // With a camera distance of its own the camera stands far from the
-    // player, and the land streams round the camera, not the player.
-    let camp_eye_away = setting("SOLVANE_CAMP").is_some_and(|v| v.split(',').count() >= 4);
-    let camp_shot: Option<(Vec2, Vec3, String)> = match setting("SOLVANE_CAMP") {
-        None => None,
-        Some(v) => {
-            let (id, view) = match v.split_once(':') {
-                Some((id, view)) => (id.trim(), view),
-                None => (v.trim(), "200,13,3.2"),
-            };
-            let n: Vec<f32> = view
-                .split(',')
-                .filter_map(|t| t.trim().parse().ok())
-                .collect();
-            // A fourth number puts the camera that near instead, the player
-            // staying `metres` + 30 off (a close look at far bodies).
-            let (Some(site), [bearing, dist, height, ..]) =
-                (camp_sites.iter().find(|c| c.0 == id), n.as_slice())
-            else {
-                return Err(bad(format!(
-                    "SOLVANE_CAMP={v:?}: use <camp id>[:<bearing>,<metres>,<height>[,<camera metres>]], camps: {}",
-                    camp_sites
-                        .iter()
-                        .map(|c| c.0.as_str())
-                        .collect::<Vec<_>>()
-                        .join(", ")
-                )));
-            };
-            let at = Vec2::from(site.1);
-            let away = Vec2::new(bearing.to_radians().sin(), bearing.to_radians().cos());
-            let stand = at + away * (dist + 30.0);
-            start.at = stand.to_array();
-            start.yaw_deg = (-away.x).atan2(-away.y).to_degrees();
-            let eye = n.get(3).copied().unwrap_or(*dist);
-            Some((
-                at,
-                Vec3::new(away.x * eye, *height, away.y * eye),
-                id.to_string(),
-            ))
-        }
-    };
-    // A shot of a camp keeps it awake wherever it walks, and the patrols it
-    // is planned to meet, so their fight happens in front of the camera.
-    if let Some((_, _, id)) = &camp_shot {
-        let mut awake = vec![id.clone()];
-        for c in planned_clashes.iter().filter(|c| c.camps.contains(id)) {
-            awake.extend(c.camps.iter().cloned());
-        }
-        for id in awake {
-            if let Some(c) = host.camps().iter().position(|c| c.id == id) {
-                host.keep_awake(c);
-            }
-        }
-    }
-    if (pet_demo || spell_demo) && setting("SOLVANE_START").is_none() {
-        // Follow the Valenport road instead of running into its stone wall.
-        start.yaw_deg = 83.0;
-    }
-    // SOLVANE_AT=<x>,<z>[,<yaw>]: start at that spot of the map, for a shot
-    // of something that stands there (a camp, a doorway). With
-    // <x>,<y>,<z>,<yaw> the start is a dungeon's floor near that height.
-    let mut start_floor = None;
-    if let Some(v) = setting("SOLVANE_AT") {
-        let n: Vec<f32> = v
-            .split(',')
-            .map(|s| s.trim().parse::<f32>())
-            .collect::<Result<_, _>>()
-            .map_err(|e| bad(format!("SOLVANE_AT={v}: {e}")))?;
-        match n[..] {
-            [x, z] => start.at = [x, z],
-            [x, z, yaw] => {
-                start.at = [x, z];
-                start.yaw_deg = yaw;
-            }
-            [x, y, z, yaw] => {
-                start.at = [x, z];
-                start.yaw_deg = yaw;
-                start_floor = Some(
-                    solvane_game::dungeon::camp_floor(&continent, x, z, y)
-                        .map_err(|e| bad(format!("SOLVANE_AT={v}: {e}")))?,
-                );
-            }
-            _ => {
-                return Err(bad(format!(
-                    "SOLVANE_AT={v}: use x,z or x,z,yaw or x,y,z,yaw"
-                )))
-            }
-        }
-    }
-    if inn_demo && way_in.is_none() {
-        return Err(bad("SOLVANE_DEMO=inn needs SOLVANE_START=<town>:inn"));
-    }
-    // SOLVANE_WILD=<kind>[:n]: start 45 m from the nearest group of that
-    // kind, facing it, so the shot below finds one (it is an error if
-    // none lives within 4 km).
-    if let Some(kind) = setting("SOLVANE_WILD")
-        .map(|v| v.split(':').next().unwrap_or_default().trim().to_string())
-        .filter(|k| !k.is_empty() && k.parse::<usize>().is_err())
-    {
-        let from = Vec2::new(start.at[0], start.at[1]);
-        let site = wildlife.find(&kind, from, 4000.0)?.ok_or_else(|| {
-            bad(format!(
-                "SOLVANE_WILD={kind}: no group within 4 km of the start"
-            ))
-        })?;
-        let back = (from - site).normalize_or(Vec2::X);
-        let at = site + back * 45.0;
-        start.at = [at.x, at.y];
-        start.yaw_deg = (site.x - at.x).atan2(site.y - at.y).to_degrees();
-    }
-    // A new character begins in its people's town (starts.json); a saved
-    // one stands where it was, and SOLVANE_START and SOLVANE_WILD put the
-    // start elsewhere for development. (A guest arrives in the host's world.)
-    let new_here = character.as_ref().is_some_and(|c| {
-        let here = map_id.as_str();
-        !c.place.as_ref().is_some_and(|p| p.map == here)
-    });
-    let mut start_pitch = -9.;
-    if new_here
-        && !joining
-        && setting("SOLVANE_START").is_none()
-        && setting("SOLVANE_WILD").is_none()
-    {
-        let people = &character.as_ref().expect("new_here").people;
-        let home = starts.of(people).map_err(bad)?;
-        // (Plans the town: behind the loading screen.)
-        let end = spots.start(home).map_err(|e| {
-            bad(format!(
-                "starts.json: the start of the people {people}: {e}"
-            ))
-        })?;
-        start.at = [end.at[0], end.at[2]];
-        start.yaw_deg = end.yaw_deg;
-        if home.spot.as_deref() == Some("gate") {
-            start_pitch = -1.;
-        }
-        solvane_game::glog!(
-            "solvane: a new {people} begins in {}",
-            home.place.as_deref().unwrap_or("the world")
-        );
-    }
-    // Stand on the middle of the road, if the start is by one.
-    if let Some((d, w, q)) = area.road(start.at[0], start.at[1]) {
-        if d < w && continent.patch_at(start.at[0], start.at[1]).is_some() {
-            start.at = q;
-        }
-    }
-    let hollow_walk = (setting("SOLVANE_DEMO").as_deref() == Some("hollow"))
-        .then(|| hollow_check::Walk::new(&continent)).transpose()?;
-    if let Some(walk) = &hollow_walk {
-        start.at = [walk.from.x, walk.from.z];
-        start.yaw_deg = walk.yaw;
-        start_floor = None;
-    }
-    let harbour_walk = (setting("SOLVANE_DEMO").as_deref() == Some("harbour"))
-        .then(|| harbour_check::Walk::new(&map_towns)).transpose()?;
-    if let Some(walk) = &harbour_walk {
-        (start.at, start.yaw_deg) = walk.start();
-        start_floor = None;
-    }
-    let veyn_walk = setting("SOLVANE_DEMO").as_deref() == Some("veyn");
-    let keep_walk = (veyn_walk || setting("SOLVANE_DEMO").as_deref() == Some("keep"))
-        .then(|| keep_check::Walk::new(&continent)).transpose()?;
-    if let Some(walk) = &keep_walk {
-        start.at = walk.start();
-        start.yaw_deg = walk.yaw();
-        start_floor = None;
-    }
-    startup_mark("start spot");
-    let feet0 = Vec3::new(
-        start.at[0],
-        start_floor.unwrap_or_else(|| continent.height(start.at[0], start.at[1])) + 0.05,
-        start.at[1],
-    );
-    // A saved character stands where it was (on this map), else at the start.
-    let saves = SaveDir::new(default_save_root(), rules);
-    let world_save = match &character {
-        Some(_) if !joining => saves
-            .load_world(front::WORLD, version())
-            .map_err(bad)?
-            .unwrap_or_else(|| WorldSave::new(front::WORLD, version(), now_s())),
-        _ => WorldSave::new(front::WORLD, version(), now_s()),
-    };
-    let mut feet0 = feet0;
-    if let Some(p) = character
-        .as_ref()
-        .and_then(|c| c.place.as_ref())
-        .filter(|p| p.map == map_id)
-    {
-        // (In a dungeon: on its floor, not on the hill above.)
-        feet0 = Vec3::new(p.feet[0], map_towns.restore_floor(p.feet) + 0.05, p.feet[2]);
-        start.yaw_deg = p.yaw_deg;
-    }
-    // Gravestones remember whose world they stand in (host_death.rs).
-    host.set_world(format!(
-        "{}@{}",
-        front::WORLD,
-        character.as_ref().map_or("Lorenzo", |c| c.name.as_str())
-    ));
-    let who = match &character {
-        // A guest's player arrives with the host's world.
-        _ if joining => PlayerId(0),
-        Some(c) => host
-            .join_saved(c, feet0.to_array(), start.yaw_deg)
-            .map_err(bad)?,
-        None if summon_demo => host.join_as("Lorenzo",
-            summoning.as_ref().expect("summon demo").kit.clone(), feet0.to_array(), start.yaw_deg).map_err(bad)?,
-        None if veil_demo => host.join_as("Lorenzo",
-            solvane_game::host::Kit::new(solvane_game::veil_check::CLASS, "human", solvane_game::veil_check::LEVEL),
-            feet0.to_array(), start.yaw_deg).map_err(bad)?,
-        None if spell_demo => host.join_as("Lorenzo",
-            solvane_game::host::Kit::new("enchanter", "elf", 1), feet0.to_array(), start.yaw_deg).map_err(bad)?,
-        None if portal_demo && !gate_demo => {
-            let mut kit = solvane_game::host::Kit::new("wizard", "human", 40);
-            kit.attuned.insert(PORTAL_DEMO_TO.to_string());
-            host.join_as("Lorenzo", kit, feet0.to_array(), start.yaw_deg)
-                .map_err(bad)?
-        }
-        // The bars demo: a level 60 paladin, with more abilities than one bar holds.
-        None if bars_demo => {
-            let kit = solvane_game::host::Kit::new("paladin", "human", 60);
-            host.join_as("Lorenzo", kit, feet0.to_array(), start.yaw_deg)
-                .map_err(bad)?
-        }
-        None => host.join("Lorenzo", feet0.to_array(), start.yaw_deg),
-    };
-    // The items demo carries a bag found on a body, so its screen shows a bag
-    // window open beside the satchel.
-    if items_demo && !joining {
-        let level = host.player(who).map_or(1, |p| p.kit.level);
-        let bag = rules
-            .loot_bag(solvane_rules::data::Rarity::Rare, level)
-            .map_err(|e| bad(e.0))?;
-        host.grant_bag(who, bag);
-    }
-    // This machine's Heirloom Chest, for its own player only (host_bank.rs).
-    if character.is_some() && !joining {
-        host.set_heirloom(who, saves.load_heirloom().map_err(|e| bad(e.0))?);
-    }
-    if character.is_some() && !joining {
-        let laid = host.restore_world(&world_save);
-        solvane_game::glog!(
-            "solvane: world {} restored ({laid} mobs still dead)",
-            world_save.name
-        );
-    }
-    // SOLVANE_GM=1: the GM switch is on from the start (the cheat menu,
-    // Ctrl+Shift+F12, has it too): the game master's powers (data/gm.json) are on the bar.
-    if !joining && (gate_demo || setting("SOLVANE_GM").is_some_and(|v| v != "0")) {
-        host.apply_intent(who, Intent::Gm(true));
-    }
-    // A camp shot watches the camp go about its life: the waiting player
-    // walks past unnoticed (the cheat Aggro Off), so nothing near comes for it.
-    if !joining && (camp_shot.is_some() || hollow_walk.is_some() || keep_walk.is_some()) {
-        host.apply_intent(who, Intent::Cheat(Cheat::AggroOff(true)));
-    }
-    // The saved location can be far from the character's home. Start the
-    // nearest town here, alongside rig baking. Guests wait for Welcome.
-    let towns_arrive = setting("SOLVANE_TOWNS").as_deref() == Some("arrive");
-    let mut towns = solvane_game::towns::NearTowns::new(map_towns.clone())
-        .with_livestock(solvane_game::livestock::Livestock::load(&root())?)
-        .with_cats(solvane_game::town_cats::TownCats::load(
-            &root(),
-            continent.clone(),
-        )?);
-    if !joining && !towns_arrive {
-        towns.prepare_start(feet0)?;
-    }
-    // The character's look: its people's base, face sliders and height.
-    let base = character
-        .as_ref()
-        .map(|c| Base::find(&root(), &c.people, c.look.body))
-        .transpose()?;
-    let scale = match (&character, &base) {
-        (Some(c), Some(b)) => b.scale(&c.look),
-        _ => 1.0,
-    };
-    let face_weights = match (&character, &base) {
-        (Some(c), Some(b)) => solvane_game::character::face_weights(b, &c.look),
-        _ => vec![],
-    };
-    let height_m = character.as_ref().map_or(1.8, |c| c.look.height_m);
-    // The size the body is drawn at (a Racial Illusion's people may differ;
-    // the walker keeps `scale`).
-    let drawn_scale = scale;
-    let character = character;
-    let played_s = character.as_ref().map_or(0.0, |c| c.played_s);
-    let mut clock_s = world_save.clock_s;
-    // A new world (and SOLVANE_HOUR) starts at the region's hour; a saved one goes on.
-    if clock_s <= 0.0 || setting("SOLVANE_HOUR").is_some() {
-        clock_s = rules.world.world_s_at(0, hour as f64);
-    }
-    let writer = checkpoint::Writer::new(saves.clone()).map_err(bad)?;
-    let since_save = 0.0f32;
-    let saved_at: Option<f32> = None;
-    let paused = false;
-    let menu_skin = UiSkin::load(root().join("ui/skin.json"))?;
-    let front_check = 0u32;
+    let WorldBooks { mut start, hour, quest_book, mut folk, world_dir, air_follow, aug_ui,
+        bar_shown, bar_ui, death_ui, gravestones, quest_ui, sky_speed, talk_near, weather_sys,
+        wonders_ui, } =
+        prepare_world_books(&light, &continent_id, &continent, rules, &mut host, &wonders_file, &area)?;
+    let GateAndStart { way_in, spots, gate, } =
+        gate_and_start(&continent, &map_towns, &encounters, &camp_floors, &continent_id, &starts, rules, &mut start)?;
+    let ShotStarts { mut start_floor, camp_shot, camp_eye_away, } =
+        shot_starts(&camp_sites, &mut start, &planned_clashes, &mut host, pet_demo, spell_demo, &continent, inn_demo, &way_in, &wildlife)?;
+    let StartPlace { feet0, saves, world_save, hollow_walk, keep_walk, start_pitch, harbour_walk,
+        veyn_walk, } =
+        place_start(&character, &map_id, joining, &starts, &spots, &mut start, &area, &continent, &mut start_floor, &map_towns, rules)?;
+    let CharacterPrep { who, base, played_s, clock_s, drawn_scale, face_weights, front_check,
+        height_m, menu_skin, paused, saved_at, scale, since_save, towns, towns_arrive, writer,
+        character, } =
+        prepare_character(&mut host, character, joining, feet0, &start, summon_demo, &summoning, veil_demo, spell_demo, portal_demo, gate_demo, bars_demo, items_demo, rules, &saves, &world_save, &camp_shot, &hollow_walk, &keep_walk, &map_towns, &continent, hour)?;
     let PlayerUi { book, style, rig, mut combat_hud, kit, slot_ids, items, belt_lantern, came_out,
         cheat_gate, cheat_stats, cheat_ui, crossed, crossed_at, entered_at, field_guide,
         gate_spells, grounded_after_crossing, guest_aggro_off, guest_god, hinges, humanoids,
@@ -2880,6 +2410,583 @@ fn prepare_play(
     };
     Ok(Box::new(move |world: &mut World, frame: &Frame| play.frame(world, frame)))
     }))
+}
+
+/// What `prepare_world_books` hands on to the rest of the setup.
+struct WorldBooks {
+    start: solvane_areas::data::Start,
+    hour: f32,
+    quest_book: Arc<QuestBook>,
+    folk: Folk,
+    world_dir: std::path::PathBuf,
+    air_follow: Option<solvane_game::look::AirFollow>,
+    aug_ui: solvane_game::augment_ui::AugmentUi,
+    bar_shown: usize,
+    bar_ui: solvane_game::bar_ui::BarUi,
+    death_ui: solvane_game::death_ui::DeathUi,
+    gravestones: solvane_game::gravestone::Gravestones,
+    quest_ui: QuestUi,
+    sky_speed: f64,
+    talk_near: Option<String>,
+    weather_sys: solvane_game::weather::WeatherSystem,
+    wonders_ui: solvane_game::wonders_ui::WondersUi,
+}
+
+/// The air, the world clock, quests and markets, death, and the books the player opens.
+fn prepare_world_books(light: &RegionLight, continent_id: &String, continent: &Arc<Continent>, rules: &'static Rules, host: &mut Host, wonders_file: &solvane_game::wonders::WondersFile, area: &Arc<solvane_areas::Area>) -> EngineResult<WorldBooks> {
+    // The air follows the camera from region to region (SOLVANE_AIR=off: none).
+    let air_follow = light
+        .atmosphere
+        .clone()
+        .filter(|_| std::env::var("SOLVANE_AIR").map_or(true, |v| v != "off"))
+        .map(solvane_game::look::AirFollow::new);
+    let hour = setting("SOLVANE_HOUR")
+        .and_then(|h| h.parse::<f32>().ok())
+        .unwrap_or(light.hour);
+    // The world clock moves the sky (72 minutes a day); SOLVANE_CLOCK=stop holds it.
+    let sky_speed = SkyClock::speed_from(setting("SOLVANE_CLOCK").as_deref()).map_err(bad)?;
+    // M4: the world's named people and their quests (host), standing at their
+    // posts in their towns (townsfolk.rs), talking and the journal (quest_ui.rs).
+    let world_dir = root().join("../data/world").join(&continent_id);
+    let mut weather_file =
+        solvane_game::weather::WeatherFile::load(&world_dir.join("weather.json")).map_err(bad)?;
+    weather_file
+        .resolve_places(&continent.map)
+        .map_err(bad)?;
+    let weather_override = solvane_game::weather::WeatherOverride::from_env().map_err(bad)?;
+    let weather_sys = solvane_game::weather::WeatherSystem::new(weather_file, weather_override);
+    let quest_book = Arc::new(QuestBook::load(world_dir.join("quests.json"), rules).map_err(bad)?);
+    host.set_quests(quest_book.clone());
+    host.validate_passages().map_err(bad)?;
+    host.set_quest_places(solvane_game::host::quest_places(&continent.map, &quest_book).map_err(bad)?);
+    // Every town's market: its region's level band, and whether it is a capital.
+    host.set_markets(
+        (continent.map.places.iter())
+            .filter(|p| p.culture.is_some())
+            .filter_map(|p| {
+                let r = continent.map.regions.iter().find(|r| r.id == p.region)?;
+                Some((
+                    p.id.clone(),
+                    solvane_rules::trade::Market {
+                        levels: r.levels,
+                        capital: p.size.as_deref() == Some("capital"),
+                    },
+                ))
+            })
+            .collect(),
+    );
+    let folk = Folk::new(
+        &root(),
+        FolkSpec::load(&root()).map_err(bad)?,
+        quest_book.clone(),
+    )
+    .map_err(bad)?;
+    let quest_ui = QuestUi::new(
+        &root().join("ui"),
+        rules,
+        (continent.map.places.iter())
+            .map(|p| (p.id.clone(), p.name.clone()))
+            .collect(),
+    )?;
+    // Death: the fallen player's panel and the gravestones in the world
+    // (death_ui.rs, gravestone.rs; the rules in host_death.rs).
+    let death_ui = solvane_game::death_ui::DeathUi::new(&root().join("ui"))?;
+    let gravestones = solvane_game::gravestone::Gravestones::default();
+    // The Wonders of Veridia book (U, wonders_ui.rs).
+    let wonders_ui = solvane_game::wonders_ui::WondersUi::new(
+        &root().join("ui"),
+        wonders_file.kinds.keys().cloned(),
+        (continent.map.places.iter())
+            .map(|p| (p.id.clone(), p.name.clone()))
+            .chain(continent.dungeons.iter().map(|w| {
+                let name = continent
+                    .map
+                    .places
+                    .iter()
+                    .find(|p| p.id == w.id())
+                    .map_or_else(|| w.file().name.clone(), |p| p.name.clone());
+                (w.id().to_string(), name)
+            }))
+            .collect(),
+    )?;
+    // The augment book (K, augment_ui.rs).
+    let aug_ui = solvane_game::augment_ui::AugmentUi::new(&root().join("ui"), rules)?;
+    let bar_ui = solvane_game::bar_ui::BarUi::new(&root().join("ui"))?;
+    // The action bar the HUD shows (0 or 1; Z switches by default).
+    let bar_shown = 0usize;
+    let talk_near: Option<String> = None;
+    let start = area
+        .map
+        .start
+        .clone()
+        .ok_or_else(|| bad("the map has no start"))?;
+    Ok(WorldBooks { start, hour, quest_book, folk, world_dir, air_follow, aug_ui, bar_shown, bar_ui, death_ui, gravestones, quest_ui, sky_speed, talk_near, weather_sys, wonders_ui })
+}
+
+/// What `gate_and_start` hands on to the rest of the setup.
+struct GateAndStart {
+    way_in: Option<solvane_game::towns::WayIn>,
+    spots: Arc<solvane_game::gate::Land>,
+    gate: Gate,
+}
+
+/// Where characters are put down: the Gate's destinations and SOLVANE_START.
+fn gate_and_start(continent: &Arc<Continent>, map_towns: &Arc<solvane_game::towns::MapTowns>, encounters: &EncountersFile, camp_floors: &Vec<(String, [f32; 2], Option<f32>)>, continent_id: &String, starts: &Starts, rules: &'static Rules, start: &mut solvane_areas::data::Start) -> EngineResult<GateAndStart> {
+    // Where characters are put down (gate.rs): a new character's home town
+    // (starts.json) and the GM gate's destinations (destinations.json).
+    let spots = Arc::new(
+        solvane_game::gate::Land::new(continent.clone(), map_towns.clone(), &encounters)
+            .with_camps(camp_floors.iter().map(|(id, at, y)| (id.as_str(), *at, *y))),
+    );
+    let data_dir = root().join("../data");
+    let destinations = Destinations::load(&data_dir, &continent_id).map_err(bad)?;
+    let mut wrong = starts.problems(&continent.map, rules.races.keys().map(String::as_str));
+    wrong.extend(destinations.problems(&continent.map));
+    if !wrong.is_empty() {
+        return Err(bad(wrong.join("; ")));
+    }
+    // Every hollow, delve and pocket joins the file's lines (gate.rs).
+    let destinations = solvane_game::gate::with_found(destinations, &continent);
+    let gate = Gate::new(destinations, spots.clone());
+    // SOLVANE_START=<place id> (valenport, grom_vash, ...): start there
+    // instead, on the nearest road, facing along it.
+    // SOLVANE_START=<town>:inn (or :temple, :smithy, :bakery, :hall): five
+    // metres before the door of the town's first such house, facing it.
+    // SOLVANE_START=<town>:market: in the market, as a new character.
+    let mut way_in: Option<solvane_game::towns::WayIn> = None;
+    if let Some(v) = setting("SOLVANE_START") {
+        let (id, house) = match v.split_once(':') {
+            Some((id, house)) => (id.trim().to_string(), Some(house.trim().to_string())),
+            None => (v.clone(), None),
+        };
+        let place = continent
+            .map
+            .places
+            .iter()
+            .find(|p| p.id == id)
+            .ok_or_else(|| bad(format!("SOLVANE_START: no place {id} on the map")))?;
+        start.at = place.at;
+        if let Some(way) = continent.route(place.at, [0.0, 0.0]) {
+            if way.len() > 1 {
+                start.at = way[0];
+                start.yaw_deg = (way[1][0] - way[0][0])
+                    .atan2(way[1][1] - way[0][1])
+                    .to_degrees();
+            }
+            // A town: start out on that road past its wall, facing the gate,
+            // not in the market among the stalls.
+            if let Some(r) = place.footprint_m {
+                let reach = r + 30.0;
+                let far = |q: &[f32; 2]| (q[0] - place.at[0]).hypot(q[1] - place.at[1]);
+                // Where the road first crosses the circle `reach` round the town.
+                let cross = way.windows(2).find_map(|s| {
+                    let (a, b) = (far(&s[0]), far(&s[1]));
+                    (a <= reach && b > reach).then(|| {
+                        let t = (reach - a) / (b - a);
+                        [
+                            s[0][0] + (s[1][0] - s[0][0]) * t,
+                            s[0][1] + (s[1][1] - s[0][1]) * t,
+                        ]
+                    })
+                });
+                if let Some(q) = cross {
+                    start.at = q;
+                    let (dx, dz) = (place.at[0] - q[0], place.at[1] - q[1]);
+                    start.yaw_deg = dx.atan2(dz).to_degrees();
+                }
+            }
+        }
+        if house.as_deref() == Some("market") {
+            // The town's market, where most peoples' characters begin.
+            let town = map_towns
+                .plan_of(&id)
+                .ok_or_else(|| bad(format!("SOLVANE_START: {id} is not a town")))?;
+            let (at, yaw) = solvane_game::gate::market_spot(&town.plan).map_err(bad)?;
+            start.at = [at[0] as f32, at[1] as f32];
+            start.yaw_deg = yaw;
+        } else if let Some(house) = house {
+            use engine::settlement::town::BuildingKind as K;
+            let kind = match house.as_str() {
+                "inn" => K::Inn,
+                "temple" => K::Temple,
+                "smithy" => K::Smithy,
+                "bakery" => K::Bakery,
+                "hall" => K::Hall,
+                other => {
+                    return Err(bad(format!(
+                    "SOLVANE_START={id}:{other}: use market, inn, temple, smithy, bakery or hall"
+                )))
+                }
+            };
+            let town = map_towns
+                .plan_of(&id)
+                .ok_or_else(|| bad(format!("SOLVANE_START: {id} is not a town")))?;
+            let way = solvane_game::towns::way_in(&town.plan, kind, 5.0)
+                .ok_or_else(|| bad(format!("SOLVANE_START: {id} has no open {house}")))?;
+            start.at = [way.start[0], way.start[2]];
+            start.yaw_deg = way.yaw_deg;
+            way_in = Some(way);
+        }
+    }
+    Ok(GateAndStart { way_in, spots, gate })
+}
+
+/// What `shot_starts` hands on to the rest of the setup.
+struct ShotStarts {
+    start_floor: Option<f32>,
+    camp_shot: Option<(Vec2, Vec3, String)>,
+    camp_eye_away: bool,
+}
+
+/// Starts for shots: by a camp (SOLVANE_CAMP), at a spot (SOLVANE_AT), by a wild group (SOLVANE_WILD).
+fn shot_starts(camp_sites: &Vec<(String, [f32; 2])>, start: &mut solvane_areas::data::Start, planned_clashes: &Vec<solvane_areas::life::Clash>, host: &mut Host, pet_demo: bool, spell_demo: bool, continent: &Arc<Continent>, inn_demo: bool, way_in: &Option<solvane_game::towns::WayIn>, wildlife: &Wildlife) -> EngineResult<ShotStarts> {
+    // SOLVANE_CAMP=<camp id>[:<bearing>,<metres>,<height>]: a shot of that
+    // mob camp (encounters.json) from `metres` off on that compass bearing
+    // (yaw degrees: 0 from the south, 90 from the east), `height` above the
+    // ground. The player waits 30 m behind the camera, out of the camp's
+    // sight, and no bot plays: the camp goes about its life.
+    // With a camera distance of its own the camera stands far from the
+    // player, and the land streams round the camera, not the player.
+    let camp_eye_away = setting("SOLVANE_CAMP").is_some_and(|v| v.split(',').count() >= 4);
+    let camp_shot: Option<(Vec2, Vec3, String)> = match setting("SOLVANE_CAMP") {
+        None => None,
+        Some(v) => {
+            let (id, view) = match v.split_once(':') {
+                Some((id, view)) => (id.trim(), view),
+                None => (v.trim(), "200,13,3.2"),
+            };
+            let n: Vec<f32> = view
+                .split(',')
+                .filter_map(|t| t.trim().parse().ok())
+                .collect();
+            // A fourth number puts the camera that near instead, the player
+            // staying `metres` + 30 off (a close look at far bodies).
+            let (Some(site), [bearing, dist, height, ..]) =
+                (camp_sites.iter().find(|c| c.0 == id), n.as_slice())
+            else {
+                return Err(bad(format!(
+                    "SOLVANE_CAMP={v:?}: use <camp id>[:<bearing>,<metres>,<height>[,<camera metres>]], camps: {}",
+                    camp_sites
+                        .iter()
+                        .map(|c| c.0.as_str())
+                        .collect::<Vec<_>>()
+                        .join(", ")
+                )));
+            };
+            let at = Vec2::from(site.1);
+            let away = Vec2::new(bearing.to_radians().sin(), bearing.to_radians().cos());
+            let stand = at + away * (dist + 30.0);
+            start.at = stand.to_array();
+            start.yaw_deg = (-away.x).atan2(-away.y).to_degrees();
+            let eye = n.get(3).copied().unwrap_or(*dist);
+            Some((
+                at,
+                Vec3::new(away.x * eye, *height, away.y * eye),
+                id.to_string(),
+            ))
+        }
+    };
+    // A shot of a camp keeps it awake wherever it walks, and the patrols it
+    // is planned to meet, so their fight happens in front of the camera.
+    if let Some((_, _, id)) = &camp_shot {
+        let mut awake = vec![id.clone()];
+        for c in planned_clashes.iter().filter(|c| c.camps.contains(id)) {
+            awake.extend(c.camps.iter().cloned());
+        }
+        for id in awake {
+            if let Some(c) = host.camps().iter().position(|c| c.id == id) {
+                host.keep_awake(c);
+            }
+        }
+    }
+    if (pet_demo || spell_demo) && setting("SOLVANE_START").is_none() {
+        // Follow the Valenport road instead of running into its stone wall.
+        start.yaw_deg = 83.0;
+    }
+    // SOLVANE_AT=<x>,<z>[,<yaw>]: start at that spot of the map, for a shot
+    // of something that stands there (a camp, a doorway). With
+    // <x>,<y>,<z>,<yaw> the start is a dungeon's floor near that height.
+    let mut start_floor = None;
+    if let Some(v) = setting("SOLVANE_AT") {
+        let n: Vec<f32> = v
+            .split(',')
+            .map(|s| s.trim().parse::<f32>())
+            .collect::<Result<_, _>>()
+            .map_err(|e| bad(format!("SOLVANE_AT={v}: {e}")))?;
+        match n[..] {
+            [x, z] => start.at = [x, z],
+            [x, z, yaw] => {
+                start.at = [x, z];
+                start.yaw_deg = yaw;
+            }
+            [x, y, z, yaw] => {
+                start.at = [x, z];
+                start.yaw_deg = yaw;
+                start_floor = Some(
+                    solvane_game::dungeon::camp_floor(&continent, x, z, y)
+                        .map_err(|e| bad(format!("SOLVANE_AT={v}: {e}")))?,
+                );
+            }
+            _ => {
+                return Err(bad(format!(
+                    "SOLVANE_AT={v}: use x,z or x,z,yaw or x,y,z,yaw"
+                )))
+            }
+        }
+    }
+    if inn_demo && way_in.is_none() {
+        return Err(bad("SOLVANE_DEMO=inn needs SOLVANE_START=<town>:inn"));
+    }
+    // SOLVANE_WILD=<kind>[:n]: start 45 m from the nearest group of that
+    // kind, facing it, so the shot below finds one (it is an error if
+    // none lives within 4 km).
+    if let Some(kind) = setting("SOLVANE_WILD")
+        .map(|v| v.split(':').next().unwrap_or_default().trim().to_string())
+        .filter(|k| !k.is_empty() && k.parse::<usize>().is_err())
+    {
+        let from = Vec2::new(start.at[0], start.at[1]);
+        let site = wildlife.find(&kind, from, 4000.0)?.ok_or_else(|| {
+            bad(format!(
+                "SOLVANE_WILD={kind}: no group within 4 km of the start"
+            ))
+        })?;
+        let back = (from - site).normalize_or(Vec2::X);
+        let at = site + back * 45.0;
+        start.at = [at.x, at.y];
+        start.yaw_deg = (site.x - at.x).atan2(site.y - at.y).to_degrees();
+    }
+    Ok(ShotStarts { start_floor, camp_shot, camp_eye_away })
+}
+
+/// What `place_start` hands on to the rest of the setup.
+struct StartPlace {
+    feet0: Vec3,
+    saves: SaveDir,
+    world_save: WorldSave,
+    hollow_walk: Option<hollow_check::Walk>,
+    keep_walk: Option<keep_check::Walk>,
+    start_pitch: f32,
+    harbour_walk: Option<harbour_check::Walk>,
+    veyn_walk: bool,
+}
+
+/// Where the player starts: its people's town, the road, or where a saved character stood.
+fn place_start(character: &Option<CharacterSave>, map_id: &String, joining: bool, starts: &Starts, spots: &Arc<solvane_game::gate::Land>, start: &mut solvane_areas::data::Start, area: &Arc<solvane_areas::Area>, continent: &Arc<Continent>, start_floor: &mut Option<f32>, map_towns: &Arc<solvane_game::towns::MapTowns>, rules: &'static Rules) -> EngineResult<StartPlace> {
+    // A new character begins in its people's town (starts.json); a saved
+    // one stands where it was, and SOLVANE_START and SOLVANE_WILD put the
+    // start elsewhere for development. (A guest arrives in the host's world.)
+    let new_here = character.as_ref().is_some_and(|c| {
+        let here = map_id.as_str();
+        !c.place.as_ref().is_some_and(|p| p.map == here)
+    });
+    let mut start_pitch = -9.;
+    if new_here
+        && !joining
+        && setting("SOLVANE_START").is_none()
+        && setting("SOLVANE_WILD").is_none()
+    {
+        let people = &character.as_ref().expect("new_here").people;
+        let home = starts.of(people).map_err(bad)?;
+        // (Plans the town: behind the loading screen.)
+        let end = spots.start(home).map_err(|e| {
+            bad(format!(
+                "starts.json: the start of the people {people}: {e}"
+            ))
+        })?;
+        start.at = [end.at[0], end.at[2]];
+        start.yaw_deg = end.yaw_deg;
+        if home.spot.as_deref() == Some("gate") {
+            start_pitch = -1.;
+        }
+        solvane_game::glog!(
+            "solvane: a new {people} begins in {}",
+            home.place.as_deref().unwrap_or("the world")
+        );
+    }
+    // Stand on the middle of the road, if the start is by one.
+    if let Some((d, w, q)) = area.road(start.at[0], start.at[1]) {
+        if d < w && continent.patch_at(start.at[0], start.at[1]).is_some() {
+            start.at = q;
+        }
+    }
+    let hollow_walk = (setting("SOLVANE_DEMO").as_deref() == Some("hollow"))
+        .then(|| hollow_check::Walk::new(&continent)).transpose()?;
+    if let Some(walk) = &hollow_walk {
+        start.at = [walk.from.x, walk.from.z];
+        start.yaw_deg = walk.yaw;
+        *start_floor = None;
+    }
+    let harbour_walk = (setting("SOLVANE_DEMO").as_deref() == Some("harbour"))
+        .then(|| harbour_check::Walk::new(&map_towns)).transpose()?;
+    if let Some(walk) = &harbour_walk {
+        (start.at, start.yaw_deg) = walk.start();
+        *start_floor = None;
+    }
+    let veyn_walk = setting("SOLVANE_DEMO").as_deref() == Some("veyn");
+    let keep_walk = (veyn_walk || setting("SOLVANE_DEMO").as_deref() == Some("keep"))
+        .then(|| keep_check::Walk::new(&continent)).transpose()?;
+    if let Some(walk) = &keep_walk {
+        start.at = walk.start();
+        start.yaw_deg = walk.yaw();
+        *start_floor = None;
+    }
+    startup_mark("start spot");
+    let feet0 = Vec3::new(
+        start.at[0],
+        start_floor.unwrap_or_else(|| continent.height(start.at[0], start.at[1])) + 0.05,
+        start.at[1],
+    );
+    // A saved character stands where it was (on this map), else at the start.
+    let saves = SaveDir::new(default_save_root(), rules);
+    let world_save = match &character {
+        Some(_) if !joining => saves
+            .load_world(front::WORLD, version())
+            .map_err(bad)?
+            .unwrap_or_else(|| WorldSave::new(front::WORLD, version(), now_s())),
+        _ => WorldSave::new(front::WORLD, version(), now_s()),
+    };
+    let mut feet0 = feet0;
+    if let Some(p) = character
+        .as_ref()
+        .and_then(|c| c.place.as_ref())
+        .filter(|p| p.map == *map_id)
+    {
+        // (In a dungeon: on its floor, not on the hill above.)
+        feet0 = Vec3::new(p.feet[0], map_towns.restore_floor(p.feet) + 0.05, p.feet[2]);
+        start.yaw_deg = p.yaw_deg;
+    }
+    Ok(StartPlace { feet0, saves, world_save, hollow_walk, keep_walk, start_pitch, harbour_walk, veyn_walk })
+}
+
+/// What `prepare_character` hands on to the rest of the setup.
+struct CharacterPrep {
+    who: PlayerId,
+    base: Option<Base>,
+    played_s: f64,
+    clock_s: f64,
+    drawn_scale: f32,
+    face_weights: Vec<(String, f32)>,
+    front_check: u32,
+    height_m: f32,
+    menu_skin: UiSkin,
+    paused: bool,
+    saved_at: Option<f32>,
+    scale: f32,
+    since_save: f32,
+    towns: solvane_game::towns::NearTowns,
+    towns_arrive: bool,
+    writer: checkpoint::Writer,
+    character: Option<CharacterSave>,
+}
+
+/// The player's character as it enters: gravestones, the bank, the GM switch, its look and size, the world's hour, saving.
+fn prepare_character(host: &mut Host, character: Option<CharacterSave>, joining: bool, feet0: Vec3, start: &solvane_areas::data::Start, summon_demo: bool, summoning: &Option<pets::SummonDemo>, veil_demo: bool, spell_demo: bool, portal_demo: bool, gate_demo: bool, bars_demo: bool, items_demo: bool, rules: &'static Rules, saves: &SaveDir, world_save: &WorldSave, camp_shot: &Option<(Vec2, Vec3, String)>, hollow_walk: &Option<hollow_check::Walk>, keep_walk: &Option<keep_check::Walk>, map_towns: &Arc<solvane_game::towns::MapTowns>, continent: &Arc<Continent>, hour: f32) -> EngineResult<CharacterPrep> {
+    // Gravestones remember whose world they stand in (host_death.rs).
+    host.set_world(format!(
+        "{}@{}",
+        front::WORLD,
+        character.as_ref().map_or("Lorenzo", |c| c.name.as_str())
+    ));
+    let who = match &character {
+        // A guest's player arrives with the host's world.
+        _ if joining => PlayerId(0),
+        Some(c) => host
+            .join_saved(c, feet0.to_array(), start.yaw_deg)
+            .map_err(bad)?,
+        None if summon_demo => host.join_as("Lorenzo",
+            summoning.as_ref().expect("summon demo").kit.clone(), feet0.to_array(), start.yaw_deg).map_err(bad)?,
+        None if veil_demo => host.join_as("Lorenzo",
+            solvane_game::host::Kit::new(solvane_game::veil_check::CLASS, "human", solvane_game::veil_check::LEVEL),
+            feet0.to_array(), start.yaw_deg).map_err(bad)?,
+        None if spell_demo => host.join_as("Lorenzo",
+            solvane_game::host::Kit::new("enchanter", "elf", 1), feet0.to_array(), start.yaw_deg).map_err(bad)?,
+        None if portal_demo && !gate_demo => {
+            let mut kit = solvane_game::host::Kit::new("wizard", "human", 40);
+            kit.attuned.insert(PORTAL_DEMO_TO.to_string());
+            host.join_as("Lorenzo", kit, feet0.to_array(), start.yaw_deg)
+                .map_err(bad)?
+        }
+        // The bars demo: a level 60 paladin, with more abilities than one bar holds.
+        None if bars_demo => {
+            let kit = solvane_game::host::Kit::new("paladin", "human", 60);
+            host.join_as("Lorenzo", kit, feet0.to_array(), start.yaw_deg)
+                .map_err(bad)?
+        }
+        None => host.join("Lorenzo", feet0.to_array(), start.yaw_deg),
+    };
+    // The items demo carries a bag found on a body, so its screen shows a bag
+    // window open beside the satchel.
+    if items_demo && !joining {
+        let level = host.player(who).map_or(1, |p| p.kit.level);
+        let bag = rules
+            .loot_bag(solvane_rules::data::Rarity::Rare, level)
+            .map_err(|e| bad(e.0))?;
+        host.grant_bag(who, bag);
+    }
+    // This machine's Heirloom Chest, for its own player only (host_bank.rs).
+    if character.is_some() && !joining {
+        host.set_heirloom(who, saves.load_heirloom().map_err(|e| bad(e.0))?);
+    }
+    if character.is_some() && !joining {
+        let laid = host.restore_world(&world_save);
+        solvane_game::glog!(
+            "solvane: world {} restored ({laid} mobs still dead)",
+            world_save.name
+        );
+    }
+    // SOLVANE_GM=1: the GM switch is on from the start (the cheat menu,
+    // Ctrl+Shift+F12, has it too): the game master's powers (data/gm.json) are on the bar.
+    if !joining && (gate_demo || setting("SOLVANE_GM").is_some_and(|v| v != "0")) {
+        host.apply_intent(who, Intent::Gm(true));
+    }
+    // A camp shot watches the camp go about its life: the waiting player
+    // walks past unnoticed (the cheat Aggro Off), so nothing near comes for it.
+    if !joining && (camp_shot.is_some() || hollow_walk.is_some() || keep_walk.is_some()) {
+        host.apply_intent(who, Intent::Cheat(Cheat::AggroOff(true)));
+    }
+    // The saved location can be far from the character's home. Start the
+    // nearest town here, alongside rig baking. Guests wait for Welcome.
+    let towns_arrive = setting("SOLVANE_TOWNS").as_deref() == Some("arrive");
+    let mut towns = solvane_game::towns::NearTowns::new(map_towns.clone())
+        .with_livestock(solvane_game::livestock::Livestock::load(&root())?)
+        .with_cats(solvane_game::town_cats::TownCats::load(
+            &root(),
+            continent.clone(),
+        )?);
+    if !joining && !towns_arrive {
+        towns.prepare_start(feet0)?;
+    }
+    // The character's look: its people's base, face sliders and height.
+    let base = character
+        .as_ref()
+        .map(|c| Base::find(&root(), &c.people, c.look.body))
+        .transpose()?;
+    let scale = match (&character, &base) {
+        (Some(c), Some(b)) => b.scale(&c.look),
+        _ => 1.0,
+    };
+    let face_weights = match (&character, &base) {
+        (Some(c), Some(b)) => solvane_game::character::face_weights(b, &c.look),
+        _ => vec![],
+    };
+    let height_m = character.as_ref().map_or(1.8, |c| c.look.height_m);
+    // The size the body is drawn at (a Racial Illusion's people may differ;
+    // the walker keeps `scale`).
+    let drawn_scale = scale;
+    let character = character;
+    let played_s = character.as_ref().map_or(0.0, |c| c.played_s);
+    let mut clock_s = world_save.clock_s;
+    // A new world (and SOLVANE_HOUR) starts at the region's hour; a saved one goes on.
+    if clock_s <= 0.0 || setting("SOLVANE_HOUR").is_some() {
+        clock_s = rules.world.world_s_at(0, hour as f64);
+    }
+    let writer = checkpoint::Writer::new(saves.clone()).map_err(bad)?;
+    let since_save = 0.0f32;
+    let saved_at: Option<f32> = None;
+    let paused = false;
+    let menu_skin = UiSkin::load(root().join("ui/skin.json"))?;
+    let front_check = 0u32;
+    Ok(CharacterPrep { who, base, played_s, clock_s, drawn_scale, face_weights, front_check, height_m, menu_skin, paused, saved_at, scale, since_save, towns, towns_arrive, writer, character })
 }
 
 /// What `prepare_player_ui` hands on to the rest of the setup.
