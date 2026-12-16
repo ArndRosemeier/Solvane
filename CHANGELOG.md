@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.507 (2026-12-16)
+
+- Nothing changes in play. The play loop's longest steps are split into named parts, so no step of a frame is over 150 lines now: the game menu (`game_menu`, `menu_demo_report`), the portal demo (`portal_demo_walk`, `portal_demo_after`), the verify reports (`verify_motion`, `verify_party_end`), the HUD's clicks (`hud_actions`), the mobs (`spawn_mob_body`, `mob_animation`), and the frame itself, which now runs `move_world` and then `show_and_report`. 135 functions over 150 lines are left.
+
 ## 0.506 (2026-12-16)
 
 - Small mesas stand on the flat lowlands and gentle hills of nine regions (Arnd's wish: shake up the flat land and the plain heightmap hills): Brambleford, Cinderwick, the Suncoast, Pineward, the Amber fields, the Ashen Marches, the Bloodsteppe, the Sundered Coast and Valenport's wards. They are buttes 7 to 14 m high with steep rocky sides, scree at the foot and a level top, about 100 to 200 m apart where they appear. Each stands whole or not at all, clear of roads, rivers, lakes, places, camps, pockets, monuments, delves and destinations, and off steep land. Red Crags (already mesas) and Duskhollow Fen (bog) get none. Data: biome recipe `mini_mesas` (a mesa spec with `max_slope`).
