@@ -44,6 +44,10 @@ pub struct DungeonLooks {
     /// How far the eye may open up inside, in stops: low, so the dark
     /// between two fires stays dark.
     pub eye_brighter_stops: f32,
+    /// Where the eye settles inside, in stops (Engine's compensation): below 0 the rock
+    /// between two fires falls dark instead of being opened up to the fires' level.
+    #[serde(default)]
+    pub eye_compensation_stops: f32,
     /// What its dwellers built and left in it.
     pub dressing: Dressing,
 }

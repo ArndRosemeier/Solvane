@@ -24,6 +24,8 @@ pub(super) fn prop_path(key: &str) -> EngineResult<&'static str> {
 struct Recipe {
     lights: Lights,
     eye_brighter_stops: f32,
+    #[serde(default)]
+    eye_compensation_stops: f32,
     /// Places in metres relative to the yard centre, +Z into the hill.
     dressing: Dressing,
     /// Small groups in metres, +Z facing into the room.
@@ -139,6 +141,7 @@ impl Recipe {
             views: BTreeMap::new(),
             lights: self.lights,
             eye_brighter_stops: self.eye_brighter_stops,
+            eye_compensation_stops: self.eye_compensation_stops,
             dressing: self.dressing,
         })
     }

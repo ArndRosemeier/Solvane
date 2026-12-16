@@ -474,6 +474,9 @@ pub fn ground_layers(
     }
     if let Some([walls, floors]) = palette.under_land {
         layers = layers.with_under_land(UnderLand { walls, floors })?;
+        if palette.under_land_damp > 0.0 {
+            layers = layers.with_damp_under_land(palette.under_land_damp)?;
+        }
     }
     let rules = compile_gpu_scatter(palette, recipes, area)?;
     if !rules.is_empty() {

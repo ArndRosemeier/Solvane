@@ -1,10 +1,11 @@
 {
   "mine": {
     "eye_brighter_stops": 0.8,
+    "eye_compensation_stops": -1.0,
     "lights": {
-      "torch": {"color": [255, 197, 135], "strength": 1.85, "reach_m": 9},
-      "brazier": {"color": [255, 162, 94], "strength": 3.25, "reach_m": 10},
-      "fire": {"color": [255, 178, 114], "strength": 3.4, "reach_m": 10}
+      "torch": {"color": [255, 206, 158], "strength": 1.1, "reach_m": 6},
+      "brazier": {"color": [255, 184, 128], "strength": 1.8, "reach_m": 6.5},
+      "fire": {"color": [255, 192, 138], "strength": 1.9, "reach_m": 6.5}
     },
     "dressing": {
       "torch": "torch",
