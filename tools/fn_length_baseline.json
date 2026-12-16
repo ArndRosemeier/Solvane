@@ -19,7 +19,6 @@
   "game/src/augment_ui.rs::AugmentUi::screen": 374,
   "game/src/bank_ui.rs::TradeUi::draw_bank": 239,
   "game/src/bar_ui.rs::BarUi::screen": 375,
-  "game/src/camps.rs::plan": 527,
   "game/src/cheat_ui.rs::CheatUi::draw": 501,
   "game/src/cheat_ui.rs::CheatUi::library": 169,
   "game/src/class_overview.rs::ClassOverview::draw": 261,

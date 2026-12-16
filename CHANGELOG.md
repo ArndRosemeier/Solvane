@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.515 (2026-12-16)
+
+- Nothing changes in play. The camp planner (`camps::plan`, 527 lines) now plans each kind of camp in its own function: `bandit_hide_plan`, `waycamp_plan` and `watch_post_plan`, and the watch post's two looks are `gnoll_watch_post` and `stone_watch_post`. `plan` is about 110 lines.
+
 ## 0.514 (2026-12-16)
 
 - Nothing changes in play. The player's animation graph (`player_rig_as`, 576 lines) is built in named parts, in the old order: `load_player_model`, `bake_library_clips`, `rig_locos`, `rig_overlays`, `death_states`, `meditation_states` and `moving_states` (with `loco_transitions`, `swim_states` and `climb_states`).
