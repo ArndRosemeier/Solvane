@@ -74,7 +74,7 @@ impl Host {
     /// witness needs to stand beside it to read the lower sight.
     pub fn install_tide_dial(&mut self, at: [f32; 3]) -> Result<(), String> {
         self.install_mechanism(super::Mechanism::key_source(
-            "concord/tide_dial",
+            crate::towns::TIDE_DIAL,
             at,
             "Sight the drowned temple",
             "A third glimmer moves below the fork",
@@ -1012,11 +1012,11 @@ mod tests {
         let a = join("Ash");
         let b = join("Reed");
         let read = |h: &mut Host, w| {
-            h.apply_intent(w, Intent::Interact("concord/tide_dial".into()));
+            h.apply_intent(w, Intent::Interact(crate::towns::TIDE_DIAL.into()));
             h.quest_places_reached();
         };
         read(&mut h, a);
-        assert!(!h.mechanism_open("concord/tide_dial"));
+        assert!(!h.mechanism_open(crate::towns::TIDE_DIAL));
         h.put_player(a, dial, 0.);
         read(&mut h, a);
         assert_eq!(h.player(a).unwrap().kit.quests.active[quest].step, 1);

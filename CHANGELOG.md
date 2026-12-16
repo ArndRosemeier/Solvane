@@ -2,6 +2,12 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.503 (2026-12-16)
+
+- Walk the Concord Span between Cinderwick and Solkara. Descend into the inspection pier to turn the pilot’s dial or take the public road straight across to the Ember Stair and the baths.
+- New Drakeborn start in Solkara. Meet Irrai and Rath, decide who keeps a pilot’s testimony, recruit a companion and hunt through the Salt Loom, the Blind Mint and the Sunken Lens.
+- Public passage keepers now stand at Way-Spires outside Valenport, Cinderwick and Solkara. Even enemies of the town watch can buy passage. Change at Cinderwick to travel between the other two stops.
+
 ## 0.502 (2026-12-16)
 
 - Nothing changes in play. Two more giant functions are split into named parts: the habitat pockets' `populate_one` (1,729 lines) into one function per pocket kind in `game/src/habitat_pockets/` (woods, rocks, water, ruins), and the title room's `Title::build` (1,141 lines) into 17 parts (`build_room`, `build_orrery`, `build_table`, `build_griffin` ...). The title room looks the same before and after. 141 functions over 150 lines are left.
