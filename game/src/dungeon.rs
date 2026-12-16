@@ -420,6 +420,7 @@ struct PreparedCave {
     rings: Vec<(PreparedMesh, Place)>,
     glows: Vec<(PreparedMesh, Vec<Place>)>,
     surfaces: Vec<(PreparedMesh, Place)>,
+    waters: Vec<StillWater>,
 }
 
 impl DressingBatch {
@@ -617,20 +618,13 @@ impl DressingBatch {
             solids.extend(boxes);
         }
         // Still water in the pools (the land's water window would pour it down
-        // the tunnels): a dark, glassy sheet over the carved air at the pool's
-        // level. (Engine's water material on a free mesh draws stray triangles
-        // today, so the pools are opaque until Engine has still water for them.)
-        for pool in &warren.file().pools {
-            let mut sheet = pool_sheet(warren, pool)?;
-            sheet.set_surface_material(SurfaceMaterial {
-                roughness: 0.04,
-                ..SurfaceMaterial::DEFAULT
-            });
-            surfaces.push((
-                sheet.prepare(),
-                Place::new(pool.at[0], pool.level, pool.at[1]),
-            ));
-        }
+        // the tunnels): Engine's still water, drawn like the lakes and swum in.
+        let waters = warren
+            .file()
+            .pools
+            .iter()
+            .map(|pool| pool_water(warren, pool))
+            .collect::<EngineResult<Vec<_>>>()?;
         self.pending.push_back(PreparedCave {
             id: warren.id().to_owned(),
             seen: dress.seen_m,
@@ -646,6 +640,7 @@ impl DressingBatch {
             rings,
             glows,
             surfaces,
+            waters,
         });
         Ok(())
     }
@@ -686,6 +681,7 @@ impl DressingBatch {
             rings,
             glows,
             surfaces,
+            waters,
         } = self.pending.pop_front().expect("checked above");
         shown.fires = fires;
         for (mesh, at) in rings {
@@ -714,6 +710,9 @@ impl DressingBatch {
         }
         for (mesh, at) in surfaces {
             shown.entities.push(world.place_prepared(mesh, at)?);
+        }
+        for water in waters {
+            world.add_still_water(water)?;
         }
         Ok(shown)
     }
@@ -907,113 +906,45 @@ pub(crate) fn rope_bridge_parts(
     Ok((m, boxes))
 }
 
-/// A pool's surface around its middle: 0.5 m cells where the carved air
-/// reaches below the level, darker where it is deeper, and a ring of
-/// cells round them that lies under the rock, so the sheet's edge is cut
-/// by the banks (where the floor rises out of the water) and not by its
-/// cells.
-fn pool_sheet(warren: &Warren, pool: &Pool) -> EngineResult<Mesh> {
+/// A pool's water: wherever the carved floor lies under its level within
+/// its radius, joined to its middle (a hollow nearby whose floor lies under
+/// the level but behind dry rock, like Gnollcrag's grotto beside the
+/// cistern, stays dry). Rock at the level counts as bank, and the sheet runs
+/// three cells (1.5 m) on under it: wider than the ground's 1 m voxels, so
+/// the drawn shore, which wanders round the carved one by up to a voxel,
+/// still cuts it.
+fn pool_water(warren: &Warren, pool: &Pool) -> EngineResult<StillWater> {
     const CELL: f32 = 0.5;
-    const BANK: i32 = 3;
-    let n = (pool.radius_m / CELL).ceil() as i32 + 1 + BANK;
-    let side = (2 * n + 1) as usize;
-    let mut mesh = Mesh::new();
-    let mut ids: Vec<Option<PointId>> = vec![None; side * side];
-    let wet = |x: f32, z: f32| {
-        let p = [pool.at[0] + x, pool.level - 0.05, pool.at[1] + z];
-        warren
-            .floor_below(p, 40.0)
-            .map(|f| pool.level - f)
-            .filter(|d| *d > 0.0)
+    const BANK: u32 = 3;
+    let centre = Vec2::new(pool.at[0], pool.at[1]);
+    let reach = pool.radius_m + CELL * (BANK + 2) as f32;
+    let floor = |x: f32, z: f32| {
+        let dry = pool.level + 1.0;
+        if Vec2::new(x, z).distance(centre) > pool.radius_m + CELL {
+            return Some(dry);
+        }
+        Some(
+            warren
+                .floor_below([x, pool.level - 0.05, z], 40.0)
+                .unwrap_or(dry),
+        )
     };
-    let mut depths: Vec<Option<f32>> = vec![None; side * side];
-    for j in -n..=n {
-        for i in -n..=n {
-            let (x, z) = (i as f32 * CELL, j as f32 * CELL);
-            if x.hypot(z) <= pool.radius_m + CELL {
-                depths[(j + n) as usize * side + (i + n) as usize] = wet(x, z);
-            }
-        }
-    }
-    // Only the water joined to the pool's middle: a hollow nearby whose
-    // floor lies under the level but behind dry rock (Gnollcrag's grotto
-    // beside the cistern) stays dry, and the circle never cuts across it.
-    {
-        let idx = |i: i32, j: i32| (j + n) as usize * side + (i + n) as usize;
-        let start = (0..=n)
-            .flat_map(|r| (-r..=r).flat_map(move |j| (-r..=r).map(move |i| (i, j))))
-            .find(|&(i, j)| depths[idx(i, j)].is_some());
-        let mut joined = vec![false; side * side];
-        let mut todo: Vec<(i32, i32)> = start.into_iter().collect();
-        while let Some((i, j)) = todo.pop() {
-            if !(-n..=n).contains(&i) || !(-n..=n).contains(&j) {
-                continue;
-            }
-            let k = idx(i, j);
-            if joined[k] || depths[k].is_none() {
-                continue;
-            }
-            joined[k] = true;
-            todo.extend([(i + 1, j), (i - 1, j), (i, j + 1), (i, j - 1)]);
-        }
-        for (k, d) in depths.iter_mut().enumerate() {
-            if !joined[k] {
-                *d = None;
-            }
-        }
-    }
-    for j in -n..=n {
-        for i in -n..=n {
-            let (x, z) = (i as f32 * CELL, j as f32 * CELL);
-            let here = depths[(j + n) as usize * side + (i + n) as usize];
-            // The bank ring: near water, under the rock. Three cells
-            // (1.5 m) wide, wider than the ground's 1 m voxels: the drawn
-            // bank wanders round the carved one by up to a voxel, and a
-            // narrower ring let the sheet's square cells show at its edge.
-            let bank = || {
-                (-BANK..=BANK).any(|dj: i32| {
-                    (-BANK..=BANK).any(|di: i32| {
-                        let (a, b) = (i + di, j + dj);
-                        (-n..=n).contains(&a)
-                            && (-n..=n).contains(&b)
-                            && depths[(b + n) as usize * side + (a + n) as usize].is_some()
-                    })
-                })
-            };
-            let depth = match here {
-                Some(d) => d,
-                None if bank() => 0.0,
-                None => continue,
-            };
-            let id = mesh.add_point(Vec3::new(x, 0.0, z))?;
-            let k = (depth / 3.0).clamp(0.0, 1.0);
-            let mix = |a: f32, b: f32| (a + (b - a) * k) as u8;
-            mesh.set_point_color(
-                id,
-                Color::rgb(mix(44.0, 10.0), mix(52.0, 16.0), mix(46.0, 15.0)),
-            )?;
-            ids[(j + n) as usize * side + (i + n) as usize] = Some(id);
-        }
-    }
-    let at = |i: i32, j: i32| ids[(j + n) as usize * side + (i + n) as usize];
-    let mut any = false;
-    for j in -n..n {
-        for i in -n..n {
-            if let (Some(a), Some(b), Some(c), Some(d)) =
-                (at(i, j), at(i, j + 1), at(i + 1, j + 1), at(i + 1, j))
-            {
-                mesh.add_quad(a, b, c, d)?;
-                any = true;
-            }
-        }
-    }
-    if !any {
+    let water = StillWater::fill(
+        pool.level,
+        centre - Vec2::splat(reach),
+        centre + Vec2::splat(reach),
+        CELL,
+        floor,
+    )?
+    .joined_to(centre)
+    .with_bank(BANK);
+    if water.is_empty() {
         return Err(EngineError::InvalidValue(format!(
             "pool {}: no carved air at its level",
             pool.id
         )));
     }
-    Ok(mesh)
+    Ok(water)
 }
 
 #[cfg(test)]
@@ -1024,6 +955,43 @@ mod tests {
     use solvane_areas::Area;
     use std::path::PathBuf;
     use std::sync::Arc;
+
+    /// A delve's flooded sump is Engine's still water at the pool's level,
+    /// kept inside the pool's reach (never a coloured sheet).
+    #[test]
+    fn dungeon_pools_are_engine_still_water() {
+        let path =
+            PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data/world/veridia/delves.json");
+        let delves = Warren::delves_flat(&path, 55.0).unwrap();
+        let mut pools = 0;
+        for w in &delves {
+            for pool in &w.file().pools {
+                let water = pool_water(w, pool).unwrap();
+                assert_eq!(water.level(), pool.level);
+                let far = pool.radius_m + 2.5;
+                for k in 0..8 {
+                    let a = k as f32 * std::f32::consts::FRAC_PI_4;
+                    let (x, z) = (pool.at[0] + a.cos() * far, pool.at[1] + a.sin() * far);
+                    assert_eq!(
+                        water.surface_at(x, z),
+                        None,
+                        "{} spills past its reach",
+                        pool.id
+                    );
+                }
+                pools += 1;
+            }
+        }
+        assert!(pools > 0, "no delve has a pool to check");
+        let code = include_str!("dungeon.rs")
+            .split("mod tests {")
+            .next()
+            .unwrap();
+        assert!(
+            !code.contains("fn pool_sheet("),
+            "pools are Engine water, not a sheet"
+        );
+    }
 
     /// Every mob of every dungeon camp finds a floor near its camp's height
     /// (the game refuses to start otherwise).

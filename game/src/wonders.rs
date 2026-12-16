@@ -164,7 +164,7 @@ fn default_pool_radius_frac() -> f32 {
     0.64
 }
 fn default_pool_depth() -> f32 {
-    0.06
+    0.18
 }
 fn default_mist_spread() -> f32 {
     0.85
@@ -318,10 +318,12 @@ pub enum Part {
         #[serde(default)]
         at: [f32; 2],
     },
-    /// Clipped walkable glassy water sheet over the chamber floor, optionally
-    /// reflecting an inverted phantom starfield (`CustomMaterial`).
+    /// A shallow pool on the chamber floor held by a rimstone lip: Engine's
+    /// still water, or with `phantom_stars` a magic mirror reflecting an
+    /// inverted phantom starfield (`CustomMaterial`) in `color`.
     ShallowPool {
-        color: [u8; 3],
+        #[serde(default)]
+        color: Option<[u8; 3]>,
         #[serde(default = "default_pool_roughness")]
         roughness: f32,
         #[serde(default)]
@@ -639,6 +641,8 @@ pub struct PreparedWonders {
     ceilings: Vec<PreparedCeiling>,
     /// Procedural meshes and where they stand.
     meshes: Vec<(Mesh, Vec<Place>, MeshLook)>,
+    /// Still water in the pools.
+    waters: Vec<StillWater>,
     /// Multi-part `.glb` scene props already prepared off-thread (`Mesh::prepare`).
     props: Vec<(Vec<PreparedMesh>, Vec<Place>)>,
     /// Places of anchored wall/perimeter props (kept even when GLB decoding is skipped in fast tests).
@@ -737,6 +741,7 @@ pub fn prepare_with_props(
         swarms: vec![],
         ceilings: vec![],
         meshes: vec![],
+        waters: vec![],
         props: vec![],
         prop_anchors: vec![],
         lamps: vec![],
@@ -1115,27 +1120,15 @@ pub fn prepare_with_props(
                     depth_m,
                     phantom_stars,
                 } => {
-                    let c = room.map(*bay_offset);
-                    let center_floor = room.floor(w, c);
-                    let radius = (room.half.x.min(room.half.z) * *radius_frac).max(2.0);
-                    let sheet = shallow_pool_mesh(
-                        w,
-                        c,
-                        center_floor,
-                        radius,
-                        *depth_m,
-                        col(*color),
-                        *roughness,
-                        *phantom_stars,
-                    )
-                    .map_err(err)?;
-                    let look = if *phantom_stars {
-                        MeshLook::PhantomStars
-                    } else {
-                        MeshLook::NoShadow
+                    let pool = PoolPart {
+                        color: *color,
+                        roughness: *roughness,
+                        bay_offset: *bay_offset,
+                        radius_frac: *radius_frac,
+                        depth_m: *depth_m,
+                        phantom_stars: *phantom_stars,
                     };
-                    out.meshes
-                        .push((sheet, vec![Place::new(c.x, center_floor + *depth_m, c.z)], look));
+                    shallow_pool(&mut out, w, &room, &pool, seed).map_err(err)?;
                 }
                 Part::Mist {
                     color,
@@ -1578,108 +1571,231 @@ fn vent_fissure_mesh(radius: f32, color: Color) -> EngineResult<Mesh> {
     Ok(m)
 }
 
-/// Clipped walkable shallow glassy sheet following the carved chamber floor.
-#[allow(clippy::too_many_arguments)]
-fn shallow_pool_mesh(
-    w: &Warren,
-    center: Vec3,
-    center_floor: f32,
-    radius: f32,
-    depth_m: f32,
-    color: Color,
+/// One `shallow_pool` part, as written in the data.
+struct PoolPart {
+    color: Option<[u8; 3]>,
     roughness: f32,
+    bay_offset: [f32; 2],
+    radius_frac: f32,
+    depth_m: f32,
     phantom_stars: bool,
-) -> EngineResult<Mesh> {
-    const CELL: f32 = 0.5;
-    let n = (radius / CELL).ceil() as i32 + 2;
-    let side = (2 * n + 1) as usize;
-    let idx = |i: i32, j: i32| (j + n) as usize * side + (i + n) as usize;
-    let level = center_floor + depth_m;
-    let mut wet = vec![false; side * side];
-    for j in -n..=n {
-        for i in -n..=n {
-            let (x, z) = (i as f32 * CELL, j as f32 * CELL);
-            let dist = x.hypot(z);
-            if dist > radius {
-                continue;
-            }
-            if let Some(fy) = w.floor_below([center.x + x, center_floor + 2.0, center.z + z], 5.0) {
-                if (fy - center_floor).abs() < 0.75
-                    && w.open([center.x + x, level + 0.15, center.z + z]) > 0.05
-                {
-                    wet[idx(i, j)] = true;
+}
+
+/// A shallow pool on the chamber floor: its rimstone lip, and inside it
+/// Engine's still water, or the phantom-star mirror.
+fn shallow_pool(
+    out: &mut PreparedWonders,
+    w: &Warren,
+    room: &Room,
+    pool: &PoolPart,
+    seed: u64,
+) -> EngineResult<()> {
+    let c = room.map(pool.bay_offset);
+    let level = room.floor(w, c) + pool.depth_m;
+    let radius = (room.half.x.min(room.half.z) * pool.radius_frac).max(2.0);
+    let basin = Basin::new(c, radius, level, seed);
+    let floor = |x: f32, z: f32| room.floor(w, Vec3::new(x, c.y, z));
+    let rim = if pool.phantom_stars {
+        rgb(46, 42, 50)
+    } else {
+        rgb(208, 202, 186)
+    };
+    out.meshes.push((
+        basin.rim(&floor, rim)?,
+        vec![Place::new(c.x, 0.0, c.z)],
+        MeshLook::Plain,
+    ));
+    if !pool.phantom_stars {
+        out.waters.push(basin.water(&floor)?);
+        return Ok(());
+    }
+    // A magic mirror, not water: its own sheet, edged by the rim.
+    let color = pool.color.ok_or_else(|| {
+        EngineError::InvalidValue("a phantom-star pool needs its color".into())
+    })?;
+    out.meshes.push((
+        basin.mirror(col(color), pool.roughness)?,
+        vec![Place::new(c.x, level, c.z)],
+        MeshLook::PhantomStars,
+    ));
+    Ok(())
+}
+
+/// A shallow pool on a chamber floor: the floor of a cave chamber is flat,
+/// so a lip of crust (rimstone) holds the water, as it does in real caves.
+/// Its shore wanders round the middle, and the water reaches just under the
+/// lip, so the shoreline is where the water meets the lip's inner wall.
+struct Basin {
+    centre: Vec3,
+    radius: f32,
+    level: f32,
+    wobble: [f32; 4],
+}
+
+impl Basin {
+    /// Segments round the lip.
+    const AROUND: usize = 96;
+    /// Cell of the water's floor samples.
+    const CELL: f32 = 0.2;
+
+    fn new(centre: Vec3, radius: f32, level: f32, seed: u64) -> Basin {
+        let mut r = rng(seed ^ 0x9a1d);
+        Basin {
+            centre,
+            radius,
+            level,
+            wobble: [r() * 6.3, r() * 6.3, r() * 6.3, r() * 6.3],
+        }
+    }
+
+    /// The lip's crest from the middle, towards `angle` (radians).
+    fn shore(&self, angle: f32) -> f32 {
+        let [a, b, c, d] = self.wobble;
+        self.radius
+            * (1.0
+                + 0.06 * (3.0 * angle + a).sin()
+                + 0.035 * (5.0 * angle + b).sin()
+                + 0.02 * (9.0 * angle + c).sin()
+                + 0.01 * (17.0 * angle + d).sin())
+    }
+
+    /// Engine's still water inside the lip, up under its crest.
+    fn water(&self, floor: &dyn Fn(f32, f32) -> f32) -> EngineResult<StillWater> {
+        let dry = self.level + 1.0;
+        let reach = Vec2::splat(self.radius * 1.2 + 1.0);
+        let middle = Vec2::new(self.centre.x, self.centre.z);
+        let water = StillWater::fill(
+            self.level,
+            middle - reach,
+            middle + reach,
+            Self::CELL,
+            |x, z| {
+                let d = Vec2::new(x, z) - middle;
+                if d.length() > self.shore(d.y.atan2(d.x)) - 0.02 {
+                    return Some(dry);
                 }
+                Some(floor(x, z))
+            },
+        )?
+        .joined_to(middle)
+        .with_bank(1);
+        if water.is_empty() {
+            return Err(EngineError::InvalidValue(
+                "shallow_pool: the chamber floor is above the water".into(),
+            ));
+        }
+        Ok(water)
+    }
+
+    /// Across the lip: out from the crest (m), height over the water (m),
+    /// or None to sit on the floor (sunk a little into it).
+    const PROFILE: [(f32, Option<f32>); 6] = [
+        (-0.42, None),
+        (-0.16, Some(0.02)),
+        (-0.05, Some(0.085)),
+        (0.12, Some(0.07)),
+        (0.42, Some(-0.04)),
+        (0.8, None),
+    ];
+    /// Which point of the profile is the crest.
+    const CREST: usize = 2;
+
+    /// The lip's points round the pool (rows across it), relative to the
+    /// pool's middle at y 0, crusted and uneven all round.
+    fn lip(&self, floor: &dyn Fn(f32, f32) -> f32) -> Vec<[Vec3; 6]> {
+        let mut r = rng(self.wobble[0].to_bits() as u64);
+        (0..Self::AROUND)
+            .map(|k| {
+                let angle = k as f32 / Self::AROUND as f32 * std::f32::consts::TAU;
+                let dir = Vec2::new(angle.cos(), angle.sin());
+                let crest = self.shore(angle);
+                Self::PROFILE.map(|(out, over)| {
+                    let d = crest + out + (r() - 0.5) * 0.05;
+                    let (x, z) = (dir.x * d, dir.y * d);
+                    let ground = floor(self.centre.x + x, self.centre.z + z);
+                    let y = match over {
+                        Some(h) => (self.level + h + (r() - 0.5) * 0.03).max(ground + 0.03),
+                        None => ground - 0.04,
+                    };
+                    Vec3::new(x, y, z)
+                })
+            })
+            .collect()
+    }
+
+    /// The rimstone lip round the pool, standing on the floor: a steep wall
+    /// inside, a long slope outside. Built round the pool's middle at y 0
+    /// (place it at the middle's x and z).
+    fn rim(&self, floor: &dyn Fn(f32, f32) -> f32, color: Color) -> EngineResult<Mesh> {
+        let mut r = rng(self.wobble[1].to_bits() as u64);
+        let mut m = Mesh::new();
+        let mut rows = vec![];
+        for row in self.lip(floor) {
+            let mut ids = vec![];
+            for (i, p) in row.into_iter().enumerate() {
+                let id = m.add_point(p)?;
+                // Crust: paler on the crest, stained where the water wets it.
+                let crest = if i == Self::CREST || i == Self::CREST + 1 {
+                    0.06
+                } else {
+                    0.0
+                };
+                let wet = if i < Self::CREST { 0.78 } else { 1.0 };
+                m.set_point_color(id, scale(color, (0.82 + 0.18 * r() + crest) * wet))?;
+                ids.push(id);
+            }
+            rows.push(ids);
+        }
+        for k in 0..Self::AROUND {
+            let (a, b) = (&rows[k], &rows[(k + 1) % Self::AROUND]);
+            for i in 0..Self::PROFILE.len() - 1 {
+                // Seen from above: inside to outside along a row.
+                m.add_quad(a[i], a[i + 1], b[i + 1], b[i])?;
             }
         }
+        m.set_surface_material(SurfaceMaterial {
+            roughness: 0.82,
+            ..SurfaceMaterial::DEFAULT
+        });
+        Ok(m)
     }
-    // Flood-fill from center so disjoint side pockets stay dry.
-    let mut joined = vec![false; side * side];
-    if let Some(start) = (0..=n)
-        .flat_map(|r| (-r..=r).flat_map(move |j| (-r..=r).map(move |i| (i, j))))
-        .find(|&(i, j)| wet[idx(i, j)])
-    {
-        let mut todo = vec![start];
-        while let Some((i, j)) = todo.pop() {
-            if !(-n..=n).contains(&i) || !(-n..=n).contains(&j) {
-                continue;
-            }
-            let k = idx(i, j);
-            if joined[k] || !wet[k] {
-                continue;
-            }
-            joined[k] = true;
-            todo.extend([(i + 1, j), (i - 1, j), (i, j + 1), (i, j - 1)]);
+
+    /// A flat disc at the water's level out to under the lip, built round
+    /// the middle at y 0 (place it at the middle and the level).
+    fn mirror(&self, color: Color, roughness: f32) -> EngineResult<Mesh> {
+        let mut m = Mesh::new();
+        let middle = m.add_point(Vec3::ZERO)?;
+        m.set_point_normal(middle, Vec3::Y)?;
+        m.set_point_color(middle, color)?;
+        let mut ring = vec![];
+        for k in 0..Self::AROUND {
+            let angle = k as f32 / Self::AROUND as f32 * std::f32::consts::TAU;
+            let d = self.shore(angle) + 0.02;
+            let id = m.add_point(Vec3::new(angle.cos() * d, 0.0, angle.sin() * d))?;
+            m.set_point_normal(id, Vec3::Y)?;
+            m.set_point_color(id, color)?;
+            ring.push(id);
         }
-    }
-    let mut mesh = Mesh::new();
-    let mut ids: Vec<Option<PointId>> = vec![None; side * side];
-    for j in -n..=n {
-        for i in -n..=n {
-            let k = idx(i, j);
-            let inside = joined[k];
-            let rim = !inside
-                && [(-1, 0), (1, 0), (0, -1), (0, 1)]
-                    .iter()
-                    .any(|&(di, dj)| {
-                        let (a, b) = (i + di, j + dj);
-                        (-n..=n).contains(&a) && (-n..=n).contains(&b) && joined[idx(a, b)]
-                    });
-            if !inside && !rim {
-                continue;
-            }
-            let (x, z) = (i as f32 * CELL, j as f32 * CELL);
-            let y_off = if inside { 0.0 } else { -(depth_m + 0.04) };
-            let id = mesh.add_point(Vec3::new(x, y_off, z))?;
-            mesh.set_point_normal(id, Vec3::Y)?;
-            mesh.set_point_color(id, color)?;
-            ids[k] = Some(id);
+        for k in 0..Self::AROUND {
+            m.add_triangle(middle, ring[(k + 1) % Self::AROUND], ring[k])?;
         }
+        m.set_surface_material(SurfaceMaterial {
+            roughness,
+            metallic: 0.12,
+            ..SurfaceMaterial::DEFAULT
+        });
+        Ok(m)
     }
-    let mut any = false;
-    for j in -n..n {
-        for i in -n..n {
-            if let (Some(a), Some(b), Some(c), Some(d)) = (
-                ids[idx(i, j)],
-                ids[idx(i, j + 1)],
-                ids[idx(i + 1, j + 1)],
-                ids[idx(i + 1, j)],
-            ) {
-                mesh.add_quad(a, b, c, d)?;
-                any = true;
-            }
-        }
+}
+
+/// `c` darker (k < 1) or lighter (linear light).
+fn scale(c: Color, k: f32) -> Color {
+    Color {
+        r: c.r * k,
+        g: c.g * k,
+        b: c.b * k,
+        a: c.a,
     }
-    if !any {
-        return Err(EngineError::InvalidValue(
-            "shallow_pool: no open chamber floor found".into(),
-        ));
-    }
-    mesh.set_surface_material(SurfaceMaterial {
-        roughness,
-        metallic: if phantom_stars { 0.12 } else { 0.05 },
-        ..SurfaceMaterial::DEFAULT
-    });
-    Ok(mesh)
 }
 
 /// Smooth overhead arch curve from `start` to `apex`, clamped above `min_y`.
@@ -1966,6 +2082,9 @@ impl Wonders {
                     }
                 }
             }
+        }
+        for water in prepared.waters {
+            world.add_still_water(water)?;
         }
         for (parts, places) in prepared.props {
             if places.is_empty() {
@@ -2346,6 +2465,7 @@ mod tests {
             swarms: vec![],
             ceilings: vec![],
             meshes: vec![],
+            waters: vec![],
             props: vec![],
             prop_anchors: vec![],
             lamps: vec![],
@@ -2541,6 +2661,41 @@ mod tests {
         assert!(host2.player(who2).unwrap().kit.discovered.contains(&silk.id));
         assert!(!host2.discover_with_xp(who2, &silk.id, &silk.name, kind.xp));
         assert_eq!(host2.player(who2).unwrap().kit.xp, xp1);
+    }
+
+    /// Saltwick's salt pool is Engine's still water held by a rimstone lip:
+    /// water in the middle, none past the lip, and the lip's crest stands
+    /// above the water all round, so the water's edge is never a sheet's.
+    #[test]
+    fn saltwick_pool_is_still_water_held_by_its_rim() {
+        let data = data_dir();
+        let hollows = Warren::hollows_flat(&data.join("world/veridia/hollows.json"), 55.0).unwrap();
+        let w = hollows.iter().find(|h| h.id() == "saltwick_cut").unwrap();
+        let room = Room::find(w, "room_2").unwrap();
+        let c = room.map([0.08, 0.05]);
+        let level = room.floor(w, c) + default_pool_depth();
+        let radius = (room.half.x.min(room.half.z) * 0.64).max(2.0);
+        let basin = Basin::new(c, radius, level, 7);
+        let floor = |x: f32, z: f32| room.floor(w, Vec3::new(x, c.y, z));
+        let water = basin.water(&floor).unwrap();
+        assert_eq!(water.surface_at(c.x, c.z), Some(level));
+        for k in 0..16 {
+            let a = k as f32 / 16.0 * TAU;
+            let out = c + Vec3::new(a.cos(), 0.0, a.sin()) * (basin.shore(a) + 0.4);
+            assert_eq!(
+                water.surface_at(out.x, out.z),
+                None,
+                "water past the lip at {a}"
+            );
+        }
+        assert!(basin.rim(&floor, rgb(200, 200, 190)).is_ok());
+        let crest = (basin.lip(&floor).iter())
+            .map(|row| row[Basin::CREST].y)
+            .fold(f32::INFINITY, f32::min);
+        assert!(
+            crest > level + 0.04,
+            "the lip dips under the water: {crest} vs {level}"
+        );
     }
 
     /// Proves chamber brazier suppression is strictly data-driven from

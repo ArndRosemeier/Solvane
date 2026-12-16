@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.507 (2026-12-16)
+
+- The pools in the dungeons are real water now (Arnd: Saltwick Mine's pool "is not our water"). The Brine-Glass Skylight in Saltwick Mine, the Drowned Belfry and the Sluice-Glass Vault hold their water in a low rimstone lip and use the game's own water, the same as the lakes: it ripples, reflects the cave, shows the floor through it and gets darker where it is deeper. Before, each was a flat painted sheet with jagged edges. The flooded sumps of the delves and Gnollcrag's cistern are the same water, and so is the wet aisle in the Keep's ossuary. You wade through the shallow ones and swim in the deep ones. The Salt Mirror, the Counterfeit Sky and the Pale Astrolabe Nave keep their magic star mirrors, now edged by the same rim. Engine 0.358 (`StillWater`).
+
 ## 0.506 (2026-12-16)
 
 - Small mesas stand on the flat lowlands and gentle hills of nine regions (Arnd's wish: shake up the flat land and the plain heightmap hills): Brambleford, Cinderwick, the Suncoast, Pineward, the Amber fields, the Ashen Marches, the Bloodsteppe, the Sundered Coast and Valenport's wards. They are buttes 7 to 14 m high with steep rocky sides, scree at the foot and a level top, about 100 to 200 m apart where they appear. Each stands whole or not at all, clear of roads, rivers, lakes, places, camps, pockets, monuments, delves and destinations, and off steep land. Red Crags (already mesas) and Duskhollow Fen (bog) get none. Data: biome recipe `mini_mesas` (a mesa spec with `max_slope`).

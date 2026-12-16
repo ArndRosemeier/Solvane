@@ -41,7 +41,7 @@
       "suppress_braziers": true,
       "parts": [
         { "part": "daylight_shaft", "color": [210, 245, 255], "angle_deg": 36.0, "tilt_deg": 15.0, "intensity": 9.5, "crack_radius_m": 1.5, "haze_density": 0.045, "at": [0.05, 0.05] },
-        { "part": "shallow_pool", "color": [36, 178, 172], "roughness": 0.04, "bay_offset": [0.08, 0.05], "radius_frac": 0.64, "depth_m": 0.06 },
+        { "part": "shallow_pool", "bay_offset": [0.08, 0.05], "radius_frac": 0.64, "depth_m": 0.18 },
         { "part": "crystals", "crystal": [135, 242, 236, 220], "count": 3, "points": 8, "size_m": 0.85, "spread": 0.68, "glow": 0.7 },
         { "part": "geodes", "crystal": [165, 248, 244, 225], "count": 3, "size_m": 0.65, "spread": 0.72, "glow": 0.55 },
         { "part": "motes", "color": [215, 248, 255], "rate": 5.0, "spread": [0.55, 0.45, 0.55], "height_m": 2.4, "velocity": [0.0, -0.04, 0.0], "size_m": 0.022 }
@@ -54,7 +54,7 @@
       "found_m": 15,
       "suppress_braziers": true,
       "parts": [
-        { "part": "shallow_pool", "color": [12, 16, 24], "roughness": 0.02, "bay_offset": [0.0, 0.0], "radius_frac": 0.72, "depth_m": 0.06, "phantom_stars": true },
+        { "part": "shallow_pool", "color": [12, 16, 24], "roughness": 0.02, "bay_offset": [0.0, 0.0], "radius_frac": 0.72, "depth_m": 0.18, "phantom_stars": true },
         { "part": "glow_worms", "color": [220, 234, 255], "spacing_m": 0.6, "area": [0.82, 0.82], "glow": 3.8 },
         { "part": "sound", "emitter": "wonder_bell", "height_m": 2.2 }
       ]
@@ -147,7 +147,7 @@
       "suppress_braziers": true,
       "parts": [
         { "part": "daylight_shaft", "color": [205, 246, 255], "angle_deg": 34.0, "tilt_deg": 12.0, "intensity": 10.0, "crack_radius_m": 1.55, "haze_density": 0.045, "at": [0.0, 0.05] },
-        { "part": "shallow_pool", "color": [34, 182, 178], "roughness": 0.03, "bay_offset": [0.0, 0.0], "radius_frac": 0.62, "depth_m": 0.06 },
+        { "part": "shallow_pool", "bay_offset": [0.0, 0.0], "radius_frac": 0.62, "depth_m": 0.18 },
         { "part": "jellies", "core": [72, 232, 255], "skin": [132, 244, 255], "count": 5, "lamps": 4, "size_m": 0.72, "reach": [0.62, 0.18, 0.62], "height_m": 3.8 },
         { "part": "sound", "emitter": "wonder_seam", "height_m": 1.8 }
       ]
@@ -172,7 +172,7 @@
       "suppress_braziers": true,
       "parts": [
         { "part": "wall_murals", "color": [152, 212, 255], "count": 4, "size_m": 3.3, "height_m": 2.4, "emission": 3.8, "lamp_color": [132, 198, 255] },
-        { "part": "shallow_pool", "color": [10, 14, 22], "roughness": 0.02, "bay_offset": [0.0, 0.0], "radius_frac": 0.68, "depth_m": 0.06, "phantom_stars": true },
+        { "part": "shallow_pool", "color": [10, 14, 22], "roughness": 0.02, "bay_offset": [0.0, 0.0], "radius_frac": 0.68, "depth_m": 0.18, "phantom_stars": true },
         { "part": "mist", "color": [154, 196, 238], "density": 0.13, "height_m": 2.2, "falloff_m": 1.1, "glow": [24, 52, 82], "spread": 0.82 },
         { "part": "sound", "emitter": "wonder_bell", "height_m": 2.2 }
       ]
