@@ -4,7 +4,7 @@
   "ground": {
     "floor": {"set": "clover_meadow", "tile_m": 2.5},
     "scrub": {"set": "heather", "tile_m": 2.5},
-    "slope_cover": {"mat": {"set": "clover_meadow", "tile_m": 2.5}, "spread_m": 58, "share": 0.55},
+    "slope_cover": {"mat": {"set": "clover_meadow", "tile_m": 2.5}, "spread_m": 58, "share": 0.67},
     "scrub_share": 0.39,
     "scrub_m": 22.0,
     "scrub_edge": 0.16,
@@ -36,8 +36,8 @@
     "rock_tint": "#55525B",
     "talus_rocks": 0.94,
     "outcrop_rocks": 0.46,
-    "brush": 0.68,
-    "sprigs": 0.56,
+    "brush": 0.84,
+    "sprigs": 0.76,
     "ruins": 0.13
   },
   "cliffs": {

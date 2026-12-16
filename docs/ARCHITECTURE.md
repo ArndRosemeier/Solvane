@@ -6,6 +6,7 @@ See [Building beyond Veridia](EXPANSION.md) for map data, keeper fares and propo
 
 | Task | Use | Guard |
 | --- | --- | --- |
+| Place remote scenery for a town | `Art::outpost` during landmark preparation | `cinderwick_trail_keeps_the_pins_and_return_lane_open`, `outer_isle_on_foot_from_the_first_ring_to_the_last_shift` |
 | Select the patch and dungeon sources | `land::game_continent` → `Warren::for_continent` | `drafts_never_inherit_veridias_dungeons`, `game_land_gets_its_dungeons_only_from_the_loaded_continent` |
 | Resolve town and district architecture | `WorldMap::town_recipe` → `town_site` | `town_and_quarter_share_a_validated_palette`, `town_sites_use_the_same_style_for_the_whole_map` |
 | Add an inhabited island | `WorldMap::shorelines` → `WorldMap::landmass` and `Host::validate_passages` | `the_coast_mask_includes_islands_and_keeps_the_channel_open`, `inhabited_islands_need_a_public_round_trip`, `public_passages_clear_the_real_markets` |

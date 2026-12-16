@@ -1199,10 +1199,26 @@
    "line": [[-2192, 3530], [-2150, 3476]],
    "height_m": 54, "half_width_m": 41
   },
+  {"id": "runners_bluff", "line": [[-2215, 3345], [-2196, 3353]], "height_m": 16, "half_width_m": 11},
+  {"id": "smugglers_needle", "line": [[-2224, 3418], [-2214, 3422]], "height_m": 21, "half_width_m": 12},
+  {"id": "customs_rock", "line": [[-2085, 3295], [-2098, 3308]], "height_m": 27, "half_width_m": 16},
+  {"id": "penny_brow", "line": [[-1813, 3078], [-1802, 3089], [-1778, 3088]], "height_m": 6, "half_width_m": 12},
+  {"id": "copper_saddle", "line": [[-1760, 3048], [-1720, 3096]], "height_m": 16, "half_width_m": 22},
+  {"id": "calcite_comb", "line": [[-1848, 3062], [-1858, 3070]], "height_m": 23, "half_width_m": 20},
+  {"id": "fumarole", "line": [[-1592, 3018], [-1570, 3035]], "height_m": 40, "half_width_m": 33},
+  {"id": "broken_crucible", "line": [[-1450, 3005], [-1440, 3010]], "height_m": 33, "half_width_m": 22},
+  {"id": "crucible_tooth", "line": [[-1280, 3024], [-1265, 3010]], "height_m": 41, "half_width_m": 19},
+  {"id": "slag_buttress", "line": [[-986, 3170], [-970, 3198]], "height_m": 24, "half_width_m": 15},
+  {"id": "slag_foot", "line": [[-952, 3255], [-943, 3275]], "height_m": 18, "half_width_m": 16},
   {
    "id": "dynamo_back",
    "line": [[-1370, 3005], [-1370, 2877]],
    "height_m": 24, "half_width_m": 86
+  },
+  {
+   "id": "dynamo_cap",
+   "line": [[-1424, 2897], [-1370, 2883], [-1320, 2893]],
+   "height_m": 51, "half_width_m": 68
   },
   {
    "id": "dynamo_lintel",
@@ -2213,7 +2229,7 @@
   },
   {"id": "runners_cut", "name": "Runner's Cut", "class": "track", "width_m": 3, "surface": "gravel", "line": [[-1825, 3510], [-1920, 3460], [-2000, 3450], [-2070, 3380], [-2130, 3398], [-2187, 3380]]},
   {"id": "brine_run", "name": "Brine Run", "class": "track", "width_m": 3, "surface": "gravel", "line": [[-2070, 3380], [-2010, 3330], [-1990, 3265], [-1940, 3235], [-1900, 3172], [-1830, 3118], [-1800, 3118], [-1760, 3118], [-1670, 3160], [-1560, 3090], [-1460, 3100], [-1410, 3078], [-1370, 3078], [-1360, 3078]]},
-  {"id": "shift_path", "name": "Shift Path", "class": "track", "width_m": 3, "surface": "gravel", "line": [[-1360, 3078], [-1360, 3050], [-1370, 3025], [-1370, 3010]]},
+  {"id": "shift_path", "name": "Shift Path", "class": "road", "width_m": 3, "surface": "gravel", "line": [[-1360, 3078], [-1360, 3050], [-1370, 3025], [-1370, 3010]]},
   {"id": "slag_road", "name": "Slag Road", "class": "track", "width_m": 3, "surface": "gravel", "line": [[-1360, 3078], [-1280, 3100], [-1200, 3175], [-1100, 3166], [-1000, 3210], [-1020, 3280], [-1120, 3340], [-1150, 3440], [-1110, 3515]]}
  ],
  "maps": [

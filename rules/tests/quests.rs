@@ -706,6 +706,7 @@ fn the_good_aunt_keeps_serving_after_the_auction_and_pays_one_last_shift() {
     let (market, smith) = ("rissa_brass", "boro_rivet");
     // A pre-expansion save can reopen the trail without replaying the sale.
     let mut log = QuestLog::default();
+    log.done.insert("the_cartels_mark".into());
     log.done.insert("the_price_of_a_kitchen".into());
     let ask = |log: &mut QuestLog, npc, word, level| {
         let q = b.say(r, log, npc, word, &me(level)).unwrap().offer.unwrap();

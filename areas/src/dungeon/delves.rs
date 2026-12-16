@@ -2376,6 +2376,14 @@ mod tests {
         }
 
         let works = a[4].delve().unwrap();
+        for w in &a {
+            let [x, _, z] = w.file().site.yard.at;
+            let (s, c) = w.delve().unwrap().yaw_deg.to_radians().sin_cos();
+            for forward in [-17., 0., 3., 6.] {
+                assert!(w.entrance_lane(x + s * forward, z + c * forward));
+            }
+            assert!(!w.entrance_lane(x + c * 9., z - s * 9.));
+        }
         let switch = works.fixture("drowned_dynamo/key_source_0").unwrap();
         assert!(matches!(switch.kind, FixtureKind::KeySource { lever: Some(_), .. }));
         assert_eq!(works.sumps.len(), 1);

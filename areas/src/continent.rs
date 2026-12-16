@@ -3215,6 +3215,34 @@ mod tests {
     use super::*;
 
     #[test]
+    fn road_junction_grades_are_continuous_even_without_a_bridge() {
+        let road = |line: Vec<P2>, y| RoadLine {
+            id: "track".into(),
+            class: "track".into(),
+            profile: vec![y; line.len()],
+            line,
+            width_m: 3.,
+            fords: vec![],
+            bridges: vec![],
+        };
+        let mut roads = [
+            road(vec![[-30., 0.], [0., 0.], [30., 0.]], 10.),
+            road(vec![[0., 0.], [0., 5.], [0., 30.]], 7.),
+            road(vec![[0., -30.], [0., -5.], [0., 0.]], 8.),
+        ];
+        let graded: Vec<_> = roads.iter().map(|r| r.profile.clone()).collect();
+        carry_raises(&mut roads, &graded, [-100., -100., 100., 100.]);
+        for r in &roads {
+            assert_eq!(height_on(r, [0., 0.]), 10.);
+            for (p, h) in r.line.windows(2).zip(r.profile.windows(2)) {
+                let run = (p[1][0] - p[0][0]).hypot(p[1][1] - p[0][1]);
+                assert!((h[1] - h[0]).abs() <= max_grade(&r.class) * run);
+            }
+        }
+        assert_eq!(roads[1].profile[2], 7.);
+    }
+
+    #[test]
     fn ground_and_brush_share_patchy_rock_cover() {
         let spec: recipes::SlopeCover = serde_json::from_str(
             r#"{"mat":{"set":"pine_moss","tile_m":2.5},"spread_m":65,"share":0.5}"#,

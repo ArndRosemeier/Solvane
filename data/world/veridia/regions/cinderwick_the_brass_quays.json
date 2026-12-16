@@ -97,6 +97,22 @@
         ],
         "level": 15,
         "radius_m": 100
+      },
+      {
+        "at": [
+          -1995,
+          3220
+        ],
+        "level": 7,
+        "radius_m": 180
+      },
+      {
+        "at": [
+          -1658,
+          3178
+        ],
+        "level": 9,
+        "radius_m": 145
       }
     ]
   },
@@ -145,24 +161,24 @@
       "place": "last_shift",
       "recipe": "shift_pair",
       "offset_m": [
-        -100,
-        56
+        -132,
+        43
       ]
     },
     {
       "place": "last_shift",
       "recipe": "shift_clinker_vent",
       "offset_m": [
-        47,
-        10
+        48,
+        -5
       ]
     },
     {
       "place": "last_shift",
       "recipe": "slag_crust_vent",
       "offset_m": [
-        120,
-        12
+        121,
+        7
       ]
     },
     {
@@ -185,32 +201,120 @@
       "place": "slag_tooth_roost",
       "recipe": "slag_nest",
       "offset_m": [
-        -51,
-        -55
+        -63,
+        -46
       ]
     },
     {
       "place": "slag_tooth_roost",
       "recipe": "slag_wing_vent",
       "offset_m": [
-        -18,
-        -20
+        -35,
+        3
       ]
     },
     {
       "place": "slag_tooth_roost",
       "recipe": "slag_wing_vent",
       "offset_m": [
-        -62,
-        36
+        -70,
+        59
       ]
     },
     {
       "place": "slag_tooth_roost",
       "recipe": "slag_crust_vent",
       "offset_m": [
-        17,
-        68
+        28,
+        75
+      ]
+    },
+    {
+      "place": "contraband_cove",
+      "recipe": "cliff_bandit_lurkers",
+      "offset_m": [
+        62,
+        38
+      ]
+    },
+    {
+      "place": "contraband_cove",
+      "recipe": "drake_hatchlings",
+      "offset_m": [
+        145,
+        -50
+      ]
+    },
+    {
+      "place": "penny_springs",
+      "recipe": "cliff_bandit_lurkers",
+      "offset_m": [
+        -155,
+        95
+      ]
+    },
+    {
+      "place": "penny_springs",
+      "recipe": "penny_steam_vent",
+      "offset_m": [
+        -93,
+        22
+      ]
+    },
+    {
+      "place": "penny_springs",
+      "recipe": "penny_steam_vent",
+      "offset_m": [
+        154,
+        -12
+      ]
+    },
+    {
+      "place": "last_shift",
+      "recipe": "shift_clinker_vent",
+      "offset_m": [
+        -230,
+        15
+      ]
+    },
+    {
+      "place": "last_shift",
+      "recipe": "slag_crust_vent",
+      "offset_m": [
+        -161,
+        2
+      ]
+    },
+    {
+      "place": "last_shift",
+      "recipe": "shift_clinker_vent",
+      "offset_m": [
+        -67,
+        44
+      ]
+    },
+    {
+      "place": "last_shift",
+      "recipe": "shift_clinker_vent",
+      "offset_m": [
+        105,
+        77
+      ]
+    },
+    {
+      "place": "last_shift",
+      "recipe": "shift_pair",
+      "offset_m": [
+        157,
+        69
+      ]
+    },
+    {
+      "place": "slag_tooth_roost",
+      "recipe": "slag_wing_vent",
+      "offset_m": [
+        -121,
+        41
       ]
     }
   ]

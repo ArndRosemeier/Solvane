@@ -18,9 +18,13 @@ impl Walk {
         let w = land
             .dungeons
             .iter()
-            .find(|w| w.id() == id && w.hollow().is_some())
-            .ok_or_else(|| bad(format!("unknown hollow {id}")))?;
-        let yaw = w.hollow().unwrap().yaw_deg;
+            .find(|w| w.id() == id)
+            .ok_or_else(|| bad(format!("unknown dungeon {id}")))?;
+        let yaw = w
+            .hollow()
+            .map(|h| h.yaw_deg)
+            .or_else(|| w.delve().map(|d| d.yaw_deg))
+            .ok_or_else(|| bad(format!("{id} needs a hollow or delve entrance")))?;
         let (s, c) = yaw.to_radians().sin_cos();
         let [x, _, z] = w.file().site.yard.at;
         let (x, z) = (x - s * 17., z - c * 17.);

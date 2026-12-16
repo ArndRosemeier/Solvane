@@ -3258,13 +3258,7 @@ impl Land {
         let Some(c) = self.continent.as_ref() else {
             return 0.0;
         };
-        let near_gate = c.dungeons.iter().filter(|w| w.covers(x, z)).any(|w| {
-            w.file()
-                .gates
-                .iter()
-                .any(|g| (g.outside.at[0] - x).hypot(g.outside.at[2] - z) < 16.0)
-        });
-        if near_gate {
+        if c.dungeons.iter().any(|w| w.entrance_lane(x, z)) {
             return 0.0;
         }
         // Two rings, 3 and 6 m out: the foot reaches past the rock the
@@ -4526,6 +4520,8 @@ mod tests {
         assert!(!surface_cut(&w, 15., 0., -30.));
         assert!(!surface_cut(&w, 0., 0., 0.));
         let code = include_str!("land.rs").split("mod tests {").next().unwrap();
+        let foot = code.split_once("fn wall_foot(").unwrap().1;
+        assert!(foot.split_once("\n    }").unwrap().0.contains(".entrance_lane("));
         for entry in ["fn ground_cover(", "fn grain(", "fn wild("] {
             let body = code
                 .split_once(entry)

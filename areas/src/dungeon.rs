@@ -553,6 +553,18 @@ impl Warren {
         out.min(wall)
     }
 
+    /// Keep loose rock out of a generated entrance even if no gate is fitted.
+    /// The flat core of the apron follows the actual cut for both walk-in types.
+    pub fn entrance_lane(&self, x: f32, z: f32) -> bool {
+        if let Some(axis) = self.walk_in_axis() {
+            return self.apron(axis, x, z) >= 0.99;
+        }
+        self.covers(x, z)
+            && self.file.gates.iter().any(|g| {
+                (g.outside.at[0] - x).hypot(g.outside.at[2] - z) < 16.0
+            })
+    }
+
     /// How much of the site's trodden floor (the gorge's and the yard's) is
     /// at (x, z): 1 on it, easing to 0 a few metres up its walls. Keep trees
     /// and grass off it, lay trodden earth on it.
