@@ -2329,10 +2329,26 @@ mod tests {
     };
 
     #[test]
-    fn shipped_delve_torches_stand_on_their_own_storey() {
+    fn gallery_torches_stand_on_their_own_storey() {
+        check_torch_floors(true);
+    }
+
+    #[test]
+    fn other_delve_torches_stand_on_their_own_storey() {
+        check_torch_floors(false);
+    }
+
+    fn check_torch_floors(galleries: bool) {
         use crate::dungeon::{LightKind, TORCH_HIGH_M};
         let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../data/world/veridia/delves.json");
-        for w in Warren::delves_flat(&path, 55.0).unwrap() {
+        let sites = DelveBook::read(&path).unwrap().sites;
+        for spec in sites {
+            let gallery = matches!(spec.archetype, DelveArchetype::Reliquary | DelveArchetype::Dynamo);
+            if gallery != galleries {
+                continue;
+            }
+            // The determinism test below checks that every shipped seed uses attempt zero.
+            let w = build_single_attempt(&spec, 55., spec.seed, 0).unwrap();
             let spots = w.light_spots();
             let torches = spots.iter().filter(|s| s.kind == LightKind::Torch);
             assert!(torches.clone().next().is_some(), "{} lost all its torches", w.id());
