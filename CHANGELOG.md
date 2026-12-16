@@ -4,7 +4,13 @@ The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 wit
 
 ## 0.515 (2026-12-16)
 
-- Nothing changes in play. The camp planner (`camps::plan`, 527 lines) now plans each kind of camp in its own function: `bandit_hide_plan`, `waycamp_plan` and `watch_post_plan`, and the watch post's two looks are `gnoll_watch_post` and `stone_watch_post`. `plan` is about 110 lines.
+- Nothing changes in play. Five more of the longest functions are cut into named parts, called in the old order:
+  - The camp planner (`camps::plan`, 527 lines) plans each kind of camp in its own function: `bandit_hide_plan`, `waycamp_plan` and `watch_post_plan`. The watch post's two looks are `gnoll_watch_post` and `stone_watch_post`.
+  - The cheat menu (`CheatUi::draw`, 501 lines) draws one method per page: `page_player`, `page_world` and `page_logs`, with `player_right_column` and `teleport_cheat`.
+  - The combat log's `log_line` (493 lines) hands the non-fight events to `progress_line`, `death_and_magic_line`, `service_line` and `world_event_line`, in the old order.
+  - The open-land scatter (`Land::populate_open`, 418 lines) gets its rule share and its check from the methods `open_share` and `open_allowed`, with `deadwood_kind` and `populate_open_sites` beside them.
+  - The world map (`MapUi::screen`, 413 lines) draws in parts: `draw_land`, `place_marks`, `draw_region_names`, `draw_town_uses`, `draw_pins`, `draw_scale` and `draw_tips`.
+- The function-length baseline is down to 123 entries.
 
 ## 0.514 (2026-12-16)
 
