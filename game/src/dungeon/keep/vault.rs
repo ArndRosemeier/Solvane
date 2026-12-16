@@ -206,8 +206,7 @@ impl Wing {
         }
         world.place_prepared(self.stone.mesh, pose(origin))?;
         world.place_prepared(self.chapel, pose(origin))?;
-        let pool = world.place_prepared(self.stone.pool, pose(origin))?;
-        world.set_casts_shadow(pool, false)?;
+        world.add_still_water(ossuary::aisle_water(origin)?)?;
         let handle = world.place_prepared(self.handle, pose(origin + HANDLE + Vec3::Y))?;
         let grille = world.place_prepared(self.grille, pose(origin + SHRINE))?;
         let heart = world.place_prepared(self.heart, pose(origin - Vec3::Y * 8.))?;
