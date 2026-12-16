@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.514 (2026-12-16)
+
+- Nothing changes in play. The player's animation graph (`player_rig_as`, 576 lines) is built in named parts, in the old order: `load_player_model`, `bake_library_clips`, `rig_locos`, `rig_overlays`, `death_states`, `meditation_states` and `moving_states` (with `loco_transitions`, `swim_states` and `climb_states`).
+
 ## 0.513 (2026-12-16)
 
 - Nothing changes in play. The combat HUD's `CombatHud::draw` (715 lines) now draws each part of the HUD in its own function, in the old order: notices, breath and XP, the hotbar's ends, buffs, compass, recovery, meditation, the combat log, the target frame and the party frames. `draw` is 147 lines.
