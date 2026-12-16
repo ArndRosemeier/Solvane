@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.523 (2026-12-16)
+
+- Solkara's Dragonkin build in basalt and sunstone. Swept fins run down red scale roofs, paired horns mark the inns and halls, and bronze screens catch light over the street. Pins Engine 0.369.
+
 ## 0.522 (2026-12-16)
 
 - Nothing changes in play. New `docs/GARMENTS.md` for agents who make garments: layers, what dressing cuts and keeps since the leg-hole fix, skirts and rigid pieces in motion, mesh hygiene and the slow checks. AGENTS.md points to it.
