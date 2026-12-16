@@ -216,7 +216,7 @@ pub fn bag_size_key(rarity: Rarity) -> &'static str {
     }
 }
 
-const RARITIES: [Rarity; 5] = [
+pub(crate) const RARITIES: [Rarity; 5] = [
     Rarity::Common,
     Rarity::Uncommon,
     Rarity::Rare,

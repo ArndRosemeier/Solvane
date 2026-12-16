@@ -123,7 +123,6 @@
   "rules/src/fight/recovery.rs::Fight::recovery_rates": 166,
   "rules/src/inventory.rs::Inventory::apply_inner": 182,
   "rules/src/load.rs::Rules::validate": 217,
-  "rules/src/load.rs::Rules::validate_items": 309,
   "rules/src/load.rs::Rules::validate_pass3": 242,
   "rules/src/load.rs::Rules::validate_world": 186,
   "rules/src/loot.rs::Rules::assemble": 225,
