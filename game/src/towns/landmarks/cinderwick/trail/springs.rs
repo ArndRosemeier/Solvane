@@ -185,7 +185,7 @@ fn pool(
         let notch = outlet.map_or(0., |out| {
             (1. - ((n - out).length() * r - 0.32).max(0.) / 0.22).max(0.)
         });
-        let lip = (0.092 + 0.042 * (a * 9.).cos() + flutes) * (1. - notch) - 0.047 * notch;
+        let lip = (0.157 + 0.042 * (a * 9.).cos() + flutes) * (1. - notch) - 0.047 * notch;
         // Keep the flared base behind the falling water, even on the short drop.
         let flare = r.min(2.) * (0.39 + 0.11 * (a * 7. + top.z).sin()) * (1. - 0.78 * notch);
         let stain = (a * 18. + top.z).cos();
@@ -264,7 +264,9 @@ fn pool(
         let edge = (radius(a).0 - 0.195).max(0.1);
         for j in 1..=RINGS {
             let t = j as f32 / RINGS as f32;
-            let depth = 0.012 + (0.62 + 0.074 * (a * 6. + t * 7.).sin()) * (1. - t * t);
+            let depth = 0.018
+                + (0.54 + 0.16 * (a * 6. + t * 7.).sin() + 0.075 * (a * 17. - t * 9.).cos())
+                    * (1. - t * t);
             spoke.push(wet(water, top + axis(a) * edge * t, depth)?);
         }
         spokes.push(spoke);
@@ -304,7 +306,7 @@ fn pool(
                             + Vec3::Y * (0.007 * cosine)
                     }
                 };
-                let depth = (0.123 + 0.053 * sine + 0.019 * (f * 47.).sin())
+                let depth = (0.105 + 0.018 * sine + 0.009 * (f * 47. + t * 12.).sin())
                     * (1. - 0.86 * t.powi(5))
                     * (1. - 0.65 * f.abs().powi(5));
                 row.push(wet(water, at, depth)?);
@@ -364,9 +366,10 @@ impl Fall {
                 .with_shape(ParticleShape::Plane)
                 .with_spread(v(width, 0.012, 0.041))
                 .with_blend(ParticleBlend::Alpha)
-                .with_lighting(0.85)
-                .with_color(Color::rgba(215, 253, 248, 198))
-                .with_secondary_color(Color::rgba(159, 228, 223, 87))
+                .with_lighting(1.)
+                .with_emissive_intensity(0.)
+                .with_color(Color::rgba(162, 202, 207, 165))
+                .with_secondary_color(Color::rgba(131, 173, 176, 76))
                 .with_acceleration(Self::GRAVITY)
                 .with_turbulence(0.)
                 .with_size_variation(0.45)
@@ -376,10 +379,10 @@ impl Fall {
             drops(self.lip + Vec3::Y * 0.02, 0.28)
                 .with_velocity(self.velocity)
                 .with_velocity_jitter(Vec3::splat(0.093))
-                .with_velocity_stretch(0.38)
+                .with_velocity_stretch(0.75)
                 .with_seed(seed)
-                .with_rate(63.)
-                .with_size(0.042)
+                .with_rate(84.)
+                .with_size(0.024)
                 .with_lifetime(self.flight),
         );
         emitters.push(
@@ -388,7 +391,7 @@ impl Fall {
                 .with_velocity_jitter(v(0.52, 0.62, 0.52))
                 .with_seed(seed ^ 0x5EED)
                 .with_rate(54.)
-                .with_size(0.073)
+                .with_size(0.052)
                 .with_lifetime(0.29),
         );
     }

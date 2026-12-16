@@ -4,7 +4,7 @@
   "ground": {
     "floor": {"set": "clover_meadow", "tile_m": 2.5},
     "scrub": {"set": "heather", "tile_m": 2.5},
-    "slope_cover": {"mat": {"set": "clover_meadow", "tile_m": 2.5}, "spread_m": 58, "share": 0.67},
+    "slope_cover": {"mat": {"set": "clover_meadow", "tile_m": 2.5}, "spread_m": 49, "share": 0.73},
     "scrub_share": 0.39,
     "scrub_m": 22.0,
     "scrub_edge": 0.16,
@@ -15,11 +15,11 @@
     "outcrops": 0.13,
     "cliff": {
       "set": "basalt_face",
-      "tile_m": 2.7,
+      "tile_m": 1.65,
       "strata": {
-        "beds": ["#454348", "#67594F", "#555559", "#4B5050"],
+        "beds": ["#454348", "#554D49", "#555559", "#4B5050"],
         "bed_m": 9.0,
-        "strength": 0.66,
+        "strength": 0.105,
         "on_slopes": 0.44
       }
     },

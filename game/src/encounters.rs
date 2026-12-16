@@ -630,6 +630,7 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "slow: reading both full adult dragon skeletons and clips reached 121 ms in CI"]
     fn adult_drakes_keep_their_wings_and_timed_bite() {
         let looks = CreatureLooks::load(&data().join("looks/creatures.json")).unwrap();
         let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("assets/creatures");

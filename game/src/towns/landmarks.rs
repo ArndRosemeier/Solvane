@@ -48,14 +48,14 @@ impl SpringWater {
             Some(m) => m,
             None => {
                 let m = world.create_water_material(engine::texture::WaterMaterialDesc {
-                    shallow: rgb(106, 203, 181),
-                    deep: rgb(11, 100, 115),
+                    shallow: rgb(72, 143, 138),
+                    deep: rgb(20, 80, 85),
                     depth_scale_m: 1.,
-                    wave_length_m: 1.18,
-                    wave_steepness: 0.53,
-                    wave_speed_m_s: 0.31,
-                    foam_width_m: 0.17,
-                    glint: 0.75,
+                    wave_length_m: 0.57,
+                    wave_steepness: 0.268,
+                    wave_speed_m_s: 0.16,
+                    foam_width_m: 0.075,
+                    glint: 0.42,
                 })?;
                 self.0 = Some(m);
                 m
