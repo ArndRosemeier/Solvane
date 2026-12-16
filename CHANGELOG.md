@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.508 (2026-12-16)
+
+- Nothing changes in play. The program's `main` (480 lines) is now 148 lines that call named parts in the old order: `front_end_setup` (settings, demo switches, the front end), `open_title`, `start_direct_play` (SOLVANE_COOP and SOLVANE_PLAY), and in each frame `first_frame`, `front_frame` (the title room, the character screens and the way into the world) and `title_room_reports`. 134 functions over 150 lines are left.
+
 ## 0.507 (2026-12-16)
 
 - Nothing changes in play. The play loop's longest steps are split into named parts, so no step of a frame is over 150 lines now: the game menu (`game_menu`, `menu_demo_report`), the portal demo (`portal_demo_walk`, `portal_demo_after`), the verify reports (`verify_motion`, `verify_party_end`), the HUD's clicks (`hud_actions`), the mobs (`spawn_mob_body`, `mob_animation`), and the frame itself, which now runs `move_world` and then `show_and_report`. 135 functions over 150 lines are left.
