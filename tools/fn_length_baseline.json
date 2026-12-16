@@ -102,7 +102,6 @@
   "game/src/towns/landmarks/valenport/street/market.rs::Street::fit_counter": 204,
   "game/src/trade_check.rs::TradeCheck::step": 227,
   "game/src/trade_ui.rs::TradeUi::table_pane": 157,
-  "game/src/view.rs::log_line": 493,
   "game/src/weather.rs::WeatherFile::validate": 199,
   "game/src/weather.rs::WeatherSystem::step_lightning_and_thunder": 270,
   "game/src/wildlife.rs::Wildlife::update": 311,
