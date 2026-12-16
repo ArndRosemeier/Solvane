@@ -99,6 +99,6 @@
   },
   "coast": {
     "shore_m": 135,
-    "ragged_m": 3.0
+    "ragged_m": 0.0
   }
 }

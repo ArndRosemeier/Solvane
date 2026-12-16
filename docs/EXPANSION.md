@@ -26,9 +26,11 @@ keep their positions and visited map cells. Ships remain scenery.
   **bowl**. The Supper Road skirts the inner fjord to Sulfur Basin. At the
   head of the fjord, the Rune-Road leads up to the Last Fire. Its western
   fork climbs to the Last Table.
-* **Emerald Reach** — Walk north to Sylvaris and ask Eilin Silver about
-  the wooden **fish**. Follow Silver-Bark Road to the Watch-Tree, descend
-  to Morrow Post and return west along Wooden Fish Road. The Golden Spiral
+* **Emerald Reach** — Walk north to Sylvaris market. The harbour street
+  runs west to Moon-Tide Harbor and its piers. Public crossings use the
+  Way-Spire south of town. Ask Eilin Silver about the wooden **fish**.
+  Follow Silver-Bark Road to the Watch-Tree, descend to Morrow Post
+  and return west along Wooden Fish Road. The Golden Spiral
   and Ironspine pass are longer loops through Vael-Root and Khaz-Dûrn.
 * **Ashen Archipelago** — Walk east to Verdant Landing and ask Kett Shard
   about a **shard**. Follow Glass Road around the caldera, then turn north

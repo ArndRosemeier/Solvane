@@ -123,7 +123,7 @@
       "body": "m",
       "town": "sylvaris",
       "post": "station:sylvaris_way_spire",
-      "hail": "Walk north for Sylvaris. Beyond it, take the Golden Spiral to Vael-Root. The city pays your way back to Valenport.",
+      "hail": "Go north to Sylvaris market, then west down to Moon-Tide Harbor. The city pays your way back to Valenport.",
       "serves": "way_keeper",
       "passages": {
         "yaw_deg": 0,

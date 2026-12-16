@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.534 (2026-12-16)
+
+- Moon-Tide Harbor opens on the west coast of the Emerald Reach. Walk west from Sylvaris market to the quay and piers. The harbour appears on the map and in the GM gate under Land and landmarks.
+
 ## 0.533 (2026-12-16)
 
 - No more hole at the hip under the arm on goblins in chain or plate. A garment's skin mask from the export now only hides skin where that garment is still drawn after dressing: hose left out under a gambeson no longer hides the skin there. Leg skin seen through, over 100 outfits: 212 cm² down to 176, and the slow leg check passes again (worst 9.4 cm²).

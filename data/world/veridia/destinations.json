@@ -18,6 +18,7 @@
     { "id": "rune_road_spire", "name": "Rune-Road Way-Spire", "group": "travel", "where": { "place": "rune_road_spire", "back_m": 15 } },
     { "id": "last_table_circle", "name": "Last Table Star-Circle", "group": "travel", "where": { "place": "last_table_circle", "back_m": 15 } },
     { "id": "the_last_fire", "name": "The Last Fire", "group": "towns", "where": { "place": "the_last_fire", "spot": "market" } },
+    { "id": "moon_tide_harbor", "name": "Sylvaris, Moon-Tide Harbor", "group": "land", "where": { "place": "moon_tide_harbor", "yaw_deg": 270, "back_m": 0 } },
     { "id": "sylvaris", "name": "Sylvaris", "group": "towns", "where": { "place": "sylvaris", "spot": "market" } },
     { "id": "sylvaris_way_spire", "name": "Sylvaris Way-Spire", "group": "travel", "where": { "place": "sylvaris_way_spire", "back_m": 15 } },
     { "id": "vael_root", "name": "Vael-Root", "group": "towns", "where": { "place": "vael_root", "spot": "market" } },

@@ -611,6 +611,24 @@ mod tests {
         }
     }
 
+    #[test]
+    #[ignore = "slow: builds the real Sylvaris inlet and harbour at walking resolution"]
+    fn moon_tide_harbor_reaches_open_water_from_sylvaris_market() {
+        let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
+        let land = crate::land::game_continent(&data, crate::land::game_area().unwrap(), 8.).unwrap();
+        let land = std::sync::Arc::new(land);
+        let towns = crate::towns::MapTowns::new(land.clone());
+        let town = towns.plan_of("sylvaris").unwrap();
+        let plan = &town.plan;
+        let h = plan.harbour.as_ref().expect("Moon-Tide Harbor");
+        let art = Art::prepare("sylvaris", plan, &land).unwrap().unwrap_or_default();
+        let pin = land.map.places.iter().find(|p| p.id == "moon_tide_harbor").unwrap();
+        let [a, b] = h.approach();
+        println!("{} piers, approach {a:?} to {b:?}", h.piers.len());
+        assert!((pin.at[0] - a[0] as f32).hypot(pin.at[1] - a[1] as f32) < 40.);
+        check_quay(&towns, plan, &land, &art);
+    }
+
     fn check_port(towns: &crate::towns::MapTowns, plan: &TownPlan, land: &Continent, art: &Art) {
         check_quay(towns, plan, land, art);
         assert!(plan.wall.is_some());
