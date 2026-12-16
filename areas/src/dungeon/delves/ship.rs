@@ -236,7 +236,10 @@ pub(super) fn build(
             },
         },
     ];
-    let pieces = carved_pieces(&rooms, &passages, &world, DECK);
+    // The longship's hold and the boarding hall keep their planned shapes:
+    // the ship and the boarding stair are fitted to them.
+    let keep = [keeper, deck];
+    let pieces = carved_pieces(&rooms, &mut passages, &fixtures, &keep, &[], &world, DECK, seed);
     let mut warren = carved_warren(spec, seed, &world, pieces, vec![], "Ship burial")?;
     let landing = |[x, y, z]: [f32; 3], offset: f32| {
         warren
@@ -257,28 +260,10 @@ pub(super) fn build(
         run_m: 6.,
         steps: 12,
     };
+    let floor_y = ground - 5. - DECK;
     warren.delve = Some(DelvePlan {
-        id: spec.id.clone(),
-        name: spec.name.clone(),
-        region: spec.region.clone(),
-        town: spec.town.clone(),
-        theme: spec.theme.clone(),
-        archetype: spec.archetype,
-        levels: spec.levels,
-        seed: spec.seed,
-        attempt,
-        yaw_deg: spec.yaw_deg,
-        axis: [s, c],
-        floor_y: ground - 5. - DECK,
-        graph,
-        rooms,
-        passages,
-        fixtures,
         stairs: vec![stair],
-        drops: vec![],
-        landing_slabs: vec![],
-        hazards: vec![],
-        sumps: vec![],
+        ..DelvePlan::base(spec, attempt, [s, c], floor_y, graph, rooms, passages, fixtures)
     });
     Ok(warren)
 }
