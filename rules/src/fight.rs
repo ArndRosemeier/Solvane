@@ -2301,6 +2301,11 @@ impl<'r> Fight<'r> {
     }
 
     fn apply_threat_fx(&mut self, user: UnitId, target: UnitId, th: &ThreatFx) {
+        if th.wipe && !self.unnoticed(user) {
+            // Every foe forgets the user, whoever the ability aims at (a
+            // feign or a vanish aims at the user itself).
+            self.wipe_threat(user, th.wipe_chance);
+        }
         if !self.foes(target, user) || self.unnoticed(user) {
             return;
         }
@@ -2319,29 +2324,33 @@ impl<'r> Fight<'r> {
         if th.drop_pct > 0.0 {
             self.units[target].threat[user] *= 1.0 - th.drop_pct;
         }
-        if th.wipe {
-            let chance = if th.wipe_chance > 0.0 {
-                th.wipe_chance
-            } else {
-                1.0
-            };
-            if self.rng.chance(chance) {
-                for m in 0..self.units.len() {
-                    if self.foes(m, user) && self.forget_opponent(m, user) {
-                        self.units[m].idle_until = self.t + self.rules.combat.reacquire;
-                    }
+    }
+
+    /// Feign Death, Smoke-Bomb Vanish, Phase Veil: every foe forgets `user`
+    /// (`chance_in` 0 means it always works); a failed feign leaves them down.
+    fn wipe_threat(&mut self, user: UnitId, chance_in: f32) {
+        let chance = if chance_in > 0.0 { chance_in } else { 1.0 };
+        if self.rng.chance(chance) {
+            for m in 0..self.units.len() {
+                if self.foes(m, user) && self.forget_opponent(m, user) {
+                    self.units[m].idle_until = self.t + self.rules.combat.reacquire;
                 }
-                let who = self.units[user].sheet.name.clone();
-                self.say(|| format!("{who} drops off every threat list"));
-            } else {
-                // A failed feign leaves the user on the floor, still on every list (CMB-21).
-                let lock = self.t + self.rules.combat.feign_death.fail_lockout;
-                let u = &mut self.units[user];
-                u.locked_until = u.locked_until.max(lock);
-                u.swing_ready = u.swing_ready.max(lock);
-                let who = u.sheet.name.clone();
-                self.say(|| format!("{who}'s feign fails"));
             }
+            // A player who just slipped away must not swing straight back
+            // into the fight (and out of their own veil or feign).
+            if self.units[user].controlled {
+                self.units[user].swings = Swings::Off;
+            }
+            let who = self.units[user].sheet.name.clone();
+            self.say(|| format!("{who} drops off every threat list"));
+        } else {
+            // A failed feign leaves the user on the floor, still on every list (CMB-21).
+            let lock = self.t + self.rules.combat.feign_death.fail_lockout;
+            let u = &mut self.units[user];
+            u.locked_until = u.locked_until.max(lock);
+            u.swing_ready = u.swing_ready.max(lock);
+            let who = u.sheet.name.clone();
+            self.say(|| format!("{who}'s feign fails"));
         }
     }
 

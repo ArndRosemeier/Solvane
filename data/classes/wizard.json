@@ -351,7 +351,7 @@
     {
       "id": "harvest_of_the_ley",
       "name": "Harvest of the Ley",
-      "level": 24,
+      "level": 4,
       "costs": [
         {
           "resource": "ley_charge",
@@ -370,6 +370,36 @@
           }
         ]
       }
+    },
+    {
+      "id": "phase_veil",
+      "name": "Phase Veil",
+      "level": 24,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 40
+        }
+      ],
+      "target": "self",
+      "spell": true,
+      "effects": {
+        "statuses": [
+          {
+            "id": "phase_veil",
+            "on": "self",
+            "duration": 600,
+            "tags": [
+              "buff",
+              "invisible"
+            ]
+          }
+        ],
+        "threat": {
+          "wipe": true
+        }
+      },
+      "description": "Fade from sight in the middle of a fight. Every enemy forgets you, and you stay unseen while you walk or run away. Attacking or casting ends it."
     },
     {
       "id": "concussion",

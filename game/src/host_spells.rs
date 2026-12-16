@@ -428,6 +428,25 @@ mod tests {
     }
 
     #[test]
+    fn phase_veil_drops_the_wizard_out_of_a_fight_and_keeps_them_unseen() {
+        let mut h = host();
+        let me = h.join_as("Ava", Kit::new("wizard", "human", 24), [0., 0., 37.], 0.).unwrap();
+        let unit = h.player(me).unwrap().unit;
+        let gnoll = h.spawn_mob("redjaw_scout", 22, [0., 0., 40.], 180., 0, 0).unwrap();
+        h.tick();
+        assert!(h.fight().unit(gnoll).engaged(), "the gnoll goes for the wizard");
+        cast(&mut h, me, "phase_veil");
+        assert!(h.hidden(unit), "unseen");
+        assert_eq!(h.fight().unit(gnoll).threat_on(unit), 0.0, "forgotten");
+        h.player_mut_for_test(me).speed_mps = h.speeds().run_mps;
+        for _ in 0..(4.0 * TICK_HZ) as usize {
+            h.tick();
+        }
+        assert!(h.hidden(unit), "still unseen at a run");
+        assert_ne!(h.fight().unit(gnoll).target(), Some(unit), "the gnoll does not find them again");
+    }
+
+    #[test]
     fn a_click_on_the_buff_ends_invisibility() {
         let mut h = host();
         let me = h.join_as("Ava", Kit::new("wizard", "human", 14), [0.; 3], 0.).unwrap();
