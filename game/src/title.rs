@@ -1083,46 +1083,33 @@ impl Title {
     }
 
     fn build(&mut self, world: &mut World, moons: Vec<MoonSpec>) -> EngineResult<()> {
-        let mut sky = PhysicalSky::at_hour(self.hour);
-        sky.day = self.day;
-        sky.weather = SkyWeather {
-            cover: 0.3,
-            density: 0.5,
-            ..SkyWeather::CLEAR
-        };
-        world.set_physical_sky(Some(sky));
-        world.set_atmosphere(None)?;
-        // A few drifting cumulus, moonlit, give the sky depth and a slow
-        // motion behind the opening.
-        world.set_volumetric_clouds(Some(VolumetricClouds::cumulus().wind(1.5, 0.6)))?;
-        // The Crown's ribbon of debris left out here: seen this close
-        // through a long lens its stones read as snowflakes.
-        let moons = moons
-            .into_iter()
-            .map(|mut m| {
-                m.debris = 0.0;
-                m
-            })
-            .collect();
-        world.set_moons(moons)?;
-        world.set_eye_adaptation(None);
-        world.set_camera_lens(50.0, 0.05);
-        world.set_light_shafts(9.0)?;
-        // The land's night grade (the sky through the dome is the game's
-        // own night), a little more colour for the candlelit room.
-        let g = &self.grade;
-        world.set_color_grade(ColorGrade {
-            exposure: g.exposure - SKY_DIM_STOPS,
-            contrast: g.contrast,
-            saturation: (g.saturation + 0.3).min(1.0),
-            temperature: g.temperature * 0.5,
-            tint: 0.0,
-            shadows: Vec3::from_array(g.shadows),
-            highlights: Vec3::from_array(g.highlights),
-            vignette: g.vignette.max(0.3),
-            colors: ColorMix::NEUTRAL,
-        })?;
+        self.set_sky(world, moons)?;
 
+        let (stone, brass, brass_plain) = self.build_room(world)?;
+        let (profile, open_az) = self.build_opening(world, stone, brass)?;
+        self.build_opening_depth(world, &profile, open_az, stone)?;
+        self.build_dome(world, open_az, brass_plain, brass, &profile, stone)?;
+
+        self.build_orrery(world, brass, brass_plain)?;
+        let band_id = self.build_band(world, brass, brass_plain)?;
+
+        let (table_at, wood) = self.build_table(world)?;
+        self.build_atlas(world, table_at)?;
+        self.build_ink_pot(world, table_at)?;
+        let wax = self.build_astrolabe(world, brass)?;
+        self.build_candles(world, brass_plain, wax)?;
+        self.build_telescope(world, wood, brass_plain)?;
+
+        self.build_light(world)?;
+
+        self.build_cat(world, band_id)?;
+        self.build_griffin(world, stone)?;
+        self.built = true;
+        Ok(())
+    }
+
+    /// The room: its stone, the brass inlay, charts, shelves in oak cases and a banner.
+    fn build_room(&mut self, world: &mut World) -> EngineResult<(CustomMaterialId, CustomMaterialId, CustomMaterialId)> {
         // ---- the room
         let stone = world.add_material(
             CustomMaterial::new("title_stone", STONE_WGSL)
@@ -1190,6 +1177,11 @@ impl Title {
             at.y = 2.0;
             self.spawn(world, case, at, a + 180.0)?;
         }
+        Ok((stone, brass, brass_plain))
+    }
+
+    /// The opening in the wall, and the plinth and string course round it.
+    fn build_opening(&mut self, world: &mut World, stone: CustomMaterialId, brass: CustomMaterialId) -> EngineResult<(Vec<(f32, f32)>, f32)> {
         // The opening: centred on the scene's -Z turned 16 degrees right,
         // wide enough for both moons, from 3.4 m up over the dome's crown.
         // Its edges fall on the shell's own segments (96 round: 3.75 deg),
@@ -1258,6 +1250,11 @@ impl Title {
             let trim = self.spawn(world, trim, Vec3::ZERO, 0.0)?;
             world.set_custom_material(trim, stone)?;
         }
+        Ok((profile, open_az))
+    }
+
+    /// The opening's depth: stone jambs down both sides and a sill at the foot.
+    fn build_opening_depth(&mut self, world: &mut World, profile: &Vec<(f32, f32)>, open_az: f32, stone: CustomMaterialId) -> EngineResult<()> {
         // The opening's depth: the shell is 0.9 m thick there, with stone
         // jambs down both sides and a sill at the foot, so the sky reads as
         // seen through a wall, not as a picture on it.
@@ -1383,6 +1380,11 @@ impl Title {
             let id = self.spawn(world, reveal, Vec3::ZERO, 0.0)?;
             world.set_custom_material(id, stone)?;
         }
+        Ok(())
+    }
+
+    /// Brass ribs up the dome, the rim where wall meets dome, and the shutters.
+    fn build_dome(&mut self, world: &mut World, open_az: f32, brass_plain: CustomMaterialId, brass: CustomMaterialId, profile: &Vec<(f32, f32)>, stone: CustomMaterialId) -> EngineResult<()> {
         // Brass ribs up the dome, and a rim where the wall meets it.
         for k in 0..16 {
             let a = k as f32 * 22.5;
@@ -1464,7 +1466,11 @@ impl Title {
             world.set_custom_material(id, stone)?;
             self.shutters.push((id, side));
         }
+        Ok(())
+    }
 
+    /// The orrery: pedestal, globe and meridian, and the gimbal rings.
+    fn build_orrery(&mut self, world: &mut World, brass: CustomMaterialId, brass_plain: CustomMaterialId) -> EngineResult<()> {
         // ---- the orrery
         // Pedestal and foot.
         let foot = self.spawn(
@@ -1588,6 +1594,11 @@ impl Title {
                 speed,
             });
         }
+        Ok(())
+    }
+
+    /// The menu band on eight legs, and the plates set into its outer face.
+    fn build_band(&mut self, world: &mut World, brass: CustomMaterialId, brass_plain: CustomMaterialId) -> EngineResult<EntityId> {
         // The menu band on eight legs.
         let band_mesh = band(BAND_R, 0.3, BAND_H, brass_colour())?;
         let band_id = self.spawn(world, band_mesh, Vec3::new(HEART.x, BAND_Y, HEART.z), 0.0)?;
@@ -1708,7 +1719,11 @@ impl Title {
                 back,
             });
         }
+        Ok(band_id)
+    }
 
+    /// The old round table on its turned pedestal.
+    fn build_table(&mut self, world: &mut World) -> EngineResult<(Vec3, Color)> {
         // ---- the round table, candles, telescope
         // An old round table on a turned pedestal: worn edge, cup rings,
         // wax spots (WOOD_WGSL). On it an open star atlas, an ink pot with a
@@ -1803,6 +1818,11 @@ impl Title {
             let id = self.spawn(world, t, table_at, 0.0)?;
             world.set_custom_material(id, wood_mat)?;
         }
+        Ok((table_at, wood))
+    }
+
+    /// The star atlas, open on the table.
+    fn build_atlas(&mut self, world: &mut World, table_at: Vec3) -> EngineResult<()> {
         // The atlas, open: a leather cover and two pages of the star chart,
         // the pages bowed up a little at the spine.
         {
@@ -1831,6 +1851,11 @@ impl Title {
                 )?;
             }
         }
+        Ok(())
+    }
+
+    /// The ink pot and its quill.
+    fn build_ink_pot(&mut self, world: &mut World, table_at: Vec3) -> EngineResult<()> {
         // The ink pot and its quill.
         {
             let at = table_at + Vec3::new(0.38, 0.9, 0.3);
@@ -1891,6 +1916,11 @@ impl Title {
             quill.append_translated(&vane, Vec3::ZERO)?;
             self.spawn(world, quill, at + Vec3::Y * 0.02, 0.0)?;
         }
+        Ok(())
+    }
+
+    /// The astrolabe on its turned brass stand.
+    fn build_astrolabe(&mut self, world: &mut World, brass: CustomMaterialId) -> EngineResult<Color> {
         // The astrolabe's stand: a turned brass foot and a short post.
         {
             let all = |_: f32, _: f32| true;
@@ -1935,6 +1965,11 @@ impl Title {
         )?;
         world.set_custom_material(astro, brass)?;
         let wax = rgb(226, 208, 170);
+        Ok(wax)
+    }
+
+    /// The candles on the table, with their flames and light.
+    fn build_candles(&mut self, world: &mut World, brass_plain: CustomMaterialId, wax: Color) -> EngineResult<()> {
         let flame_mesh = {
             // A teardrop, 7 cm tall: round at the foot, drawn to a point.
             let prof: Vec<(f32, f32)> = (0..=12)
@@ -2028,6 +2063,11 @@ impl Title {
                 seed: k as f32 * 2.17 + 0.5,
             });
         }
+        Ok(())
+    }
+
+    /// The telescope on its tripod, aimed out of the opening.
+    fn build_telescope(&mut self, world: &mut World, wood: Color, brass_plain: CustomMaterialId) -> EngineResult<()> {
         // The telescope on its tripod, aimed out of the opening.
         let tel_at = TEL_AT;
         for k in 0..3 {
@@ -2075,7 +2115,11 @@ impl Title {
         self.entities.push(tube);
         world.set_custom_material(tube, brass_plain)?;
         self.telescope = Some(tube);
+        Ok(())
+    }
 
+    /// Light: moonlight through the opening and a dim cool fill.
+    fn build_light(&mut self, world: &mut World) -> EngineResult<()> {
         // ---- light: moonlight through the opening, a dim cool fill
         let beam_from = self.at(Vec3::new(3.0, 12.0, -9.0));
         let beam_dir = self.at(HEART - Vec3::new(3.0, 12.0, -9.0)).normalize();
@@ -2116,7 +2160,11 @@ impl Title {
             1.2 * LAMP_GAIN,
             14.0,
         ))?);
+        Ok(())
+    }
 
+    /// The cat, asleep on the band to the right of the plates.
+    fn build_cat(&mut self, world: &mut World, band_id: EntityId) -> EngineResult<()> {
         // ---- the cat, asleep on the band to the right of the plates
         if let Some(model) = self.cat_model.take() {
             let phi = 0.45 * PLATE_STEP;
@@ -2149,6 +2197,11 @@ impl Title {
                 glance_at: None,
             });
         }
+        Ok(())
+    }
+
+    /// The griffin on its nest above the opening, and the moonlight on its ledge.
+    fn build_griffin(&mut self, world: &mut World, stone: CustomMaterialId) -> EngineResult<()> {
         // ---- the griffin on its nest above the opening
         if let Some(model) = self.griffin_model.take() {
             let id = world.spawn_animated(model, Place::new(0.0, 0.0, 0.0))?;
@@ -2220,7 +2273,50 @@ impl Title {
             });
             world.set_animation_blend(id, 0.45)?;
         }
-        self.built = true;
+        Ok(())
+    }
+
+    /// The night sky and the grade, as seen through the observatory's opening.
+    fn set_sky(&mut self, world: &mut World, moons: Vec<MoonSpec>) -> EngineResult<()> {
+        let mut sky = PhysicalSky::at_hour(self.hour);
+        sky.day = self.day;
+        sky.weather = SkyWeather {
+            cover: 0.3,
+            density: 0.5,
+            ..SkyWeather::CLEAR
+        };
+        world.set_physical_sky(Some(sky));
+        world.set_atmosphere(None)?;
+        // A few drifting cumulus, moonlit, give the sky depth and a slow
+        // motion behind the opening.
+        world.set_volumetric_clouds(Some(VolumetricClouds::cumulus().wind(1.5, 0.6)))?;
+        // The Crown's ribbon of debris left out here: seen this close
+        // through a long lens its stones read as snowflakes.
+        let moons = moons
+            .into_iter()
+            .map(|mut m| {
+                m.debris = 0.0;
+                m
+            })
+            .collect();
+        world.set_moons(moons)?;
+        world.set_eye_adaptation(None);
+        world.set_camera_lens(50.0, 0.05);
+        world.set_light_shafts(9.0)?;
+        // The land's night grade (the sky through the dome is the game's
+        // own night), a little more colour for the candlelit room.
+        let g = &self.grade;
+        world.set_color_grade(ColorGrade {
+            exposure: g.exposure - SKY_DIM_STOPS,
+            contrast: g.contrast,
+            saturation: (g.saturation + 0.3).min(1.0),
+            temperature: g.temperature * 0.5,
+            tint: 0.0,
+            shadows: Vec3::from_array(g.shadows),
+            highlights: Vec3::from_array(g.highlights),
+            vignette: g.vignette.max(0.3),
+            colors: ColorMix::NEUTRAL,
+        })?;
         Ok(())
     }
 

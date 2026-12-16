@@ -59,6 +59,18 @@
       "seed": 1015,
       "at": [-1370, 3005],
       "yaw_deg": 180
+    },
+    {
+      "id": "the_sunken_lens",
+      "name": "The Sunken Lens",
+      "region": "solkara_the_ember_terraces",
+      "town": "solkara",
+      "theme": "sunken_lens",
+      "archetype": "basalt_sump",
+      "levels": [9, 12],
+      "seed": 1583,
+      "at": [-1090, 5170],
+      "yaw_deg": 0
     }
   ]
 }

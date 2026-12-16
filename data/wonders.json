@@ -212,6 +212,9 @@
     {"id": "thornwall_orangery_at_dusk", "dungeon": "thornwall_estate", "name": "The Orangery at Dusk", "plate": "wisp_water", "kind_name": "Lights under broken glass", "about": "The glass is mostly gone but the orange trees were never told. Small amber lights sit in their branches like fruit that has learned to glow, and when I stepped under the iron ribs they drifted down to meet me, then back towards the mere, as if the Gardener had sent them to see who had come.", "offset_m": [-50.0, 3.4, 134.0], "found_m": 10.0, "xp": 260, "wisps": {"reach_m": [6.5, 1.6, 6.5], "lead_m": [-56.0, 2.4, 147.0], "color": [255, 186, 96], "count": 8, "seed": 4812}}
   ],
   "places": [
+    {"id": "the_salt_mirror", "name": "The Salt Mirror", "kind": "daylight_grotto", "dungeon": "silk_salt", "chamber": "room_2", "seed": 1581, "suppress_braziers": true},
+    {"id": "the_last_stamp", "name": "The Last Stamp", "kind": "cinder_vent", "dungeon": "the_blind_mint", "chamber": "room_2", "seed": 1582},
+    {"id": "the_pilots_eye", "name": "The Pilot's Eye", "kind": "korrath_fire_well", "dungeon": "the_sunken_lens", "chamber": "room_4", "seed": 1583},
     {
       "id": "boiler_sink_exhaust",
       "name": "The Second Stroke",

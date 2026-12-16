@@ -230,6 +230,46 @@ fn roads_keep_their_grades_and_stay_dry() {
 }
 
 #[test]
+#[ignore = "slow: bakes Veridia and walks both lanes from Solkara Landing"]
+fn the_ember_stair_and_bath_walk_reach_the_same_high_market() {
+    let c = veridia();
+    let pin = |id: &str| c.map.places.iter().find(|p| p.id == id).unwrap().at;
+    let [x, z] = pin("solkara_landing");
+    let landing = c.height(x, z);
+    let [tx, tz] = pin("solkara");
+    assert!(landing > c.map.frame.sea_level_m);
+    assert!(c.height(tx, tz) > landing);
+    for offset in [-6., 0., 6.] {
+        assert!((c.height(x + offset, z) - landing).abs() < 0.05);
+    }
+    let [lx, lz] = pin("drowned_temple");
+    assert!(c.height(lx, lz) < c.map.frame.sea_level_m);
+    for id in ["ember_stair", "bath_walk"] {
+        let road = c.map.roads.iter().find(|r| r.id == id).unwrap();
+        for w in road.line.windows(2) {
+            let [dx, dz] = [0, 1].map(|i| w[1][i] - w[0][i]);
+            let length = dx.hypot(dz);
+            let steps = length.ceil() as usize;
+            for side in [-1.5, 0., 1.5] {
+                let mut last = None;
+                for i in 0..=steps {
+                    let t = i as f32 / steps as f32;
+                    let x = w[0][0] + dx * t + side * dz / length;
+                    let z = w[0][1] + dz * t - side * dx / length;
+                    let h = c.height(x, z);
+                    assert!(c.water_level(x, z).is_none_or(|water| h > water));
+                    if let Some(prev) = last {
+                        let step: f32 = h - prev;
+                        assert!(step.abs() < 0.45, "{id} at {x},{z} steps {step}");
+                    }
+                    last = Some(h);
+                }
+            }
+        }
+    }
+}
+
+#[test]
 #[ignore = "slow: 420 ms here, over the 100 ms fast-test limit"]
 fn every_crossing_is_over_its_river() {
     let c = veridia();

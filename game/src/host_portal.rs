@@ -288,10 +288,23 @@ impl Host {
         self.destination(who, self.node(network, to)?, Access::Spell)
     }
 
+    fn public_station(
+        &self,
+        np: &solvane_rules::quests::Person,
+        network: TravelNetwork,
+    ) -> Result<&TravelNode, String> {
+        let id = np.station().ok_or_else(|| format!("{} has no station", np.id))?;
+        self.node(network, id)
+            .ok()
+            .filter(|node| !node.broken)
+            .ok_or_else(|| format!("{} needs a working station on this network at {id}", np.id))
+    }
+
     /// Check the operator's list against this map before any town is streamed.
     pub fn validate_passages(&self) -> Result<(), String> {
         let book = self.quests().ok_or("missing quest book")?;
         let mut crossings = Vec::new();
+        let mut occupied = std::collections::BTreeSet::new();
         for np in &book.file.people {
             if let Some(list) = &np.passages {
                 let gate = self
@@ -300,14 +313,34 @@ impl Host {
                     .ok()
                     .and_then(|s| s.gate.as_ref())
                     .ok_or_else(|| format!("no gate for {}", np.id))?;
+                let home = self.public_station(np, gate.network)?;
+                if !occupied.insert(&home.id) {
+                    return Err(format!("duplicate public keeper at {}", home.id));
+                }
+                let origin = if let Some(map) = &self.world_map {
+                    let from = map.places.iter()
+                        .find(|p| p.id == np.town && p.kind == "settlement")
+                        .and_then(|p| map.landmass(p.at))
+                        .ok_or_else(|| format!("{} needs a town on land", np.id))?;
+                    let kind = gate.network.place_kind();
+                    let [x, z, _] = crate::townsfolk::station_spot(np, map)
+                        .ok_or_else(|| format!("missing station {}", home.id))?;
+                    if !map.places.iter().any(|p| {
+                        p.id == home.id && p.at == home.at && Some(p.kind.as_str()) == kind
+                    }) || map.landmass(home.at) != Some(from)
+                        || map.landmass([x as f32, z as f32]) != Some(from)
+                    {
+                        return Err(format!("{} needs a station on the land of {}", np.id, np.town));
+                    }
+                    Some((map, from))
+                } else {
+                    None
+                };
                 for fare in &list.fares {
                     let node = self.node(gate.network, &fare.to).map_err(|_| {
                         format!("{} cannot serve {} on this map and network", np.id, fare.to)
                     })?;
-                    if let Some(map) = self.world_map.as_ref().filter(|_| !node.broken) {
-                        let from = map.places.iter().find(|p| p.id == np.town)
-                            .and_then(|p| map.landmass(p.at))
-                            .ok_or_else(|| format!("{} needs a town on land", np.id))?;
+                    if let Some((map, from)) = origin.filter(|_| !node.broken) {
                         let to = map.landmass(node.at)
                             .ok_or_else(|| format!("{} lands at sea", node.id))?;
                         crossings.push((from, to));
@@ -363,6 +396,13 @@ impl Host {
             return Ok(vec![]);
         };
         let list = np.passages.as_ref().ok_or("No public routes")?;
+        self.public_station(np, gate.network)?;
+        if let Some(map) = &self.world_map {
+            let [x, z, _] = crate::townsfolk::station_spot(np, map).ok_or("No station")?;
+            if (at[0] - x as f32).hypot(at[2] - z as f32) > 0.1 {
+                return Err("The keeper is away from the station".into());
+            }
+        }
         let p = &self.players[&who];
         let unit = self.fight.unit(p.unit);
         if !unit.alive()

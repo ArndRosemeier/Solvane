@@ -138,6 +138,52 @@
       {"prop": "floor_grate", "at": [0.0, 0.45], "yaw_deg": 0}
     ]
   },
+  "sunken_lens": {
+    "eye_brighter_stops": 0.68,
+    "lights": {
+      "torch": {"color": [131, 224, 217], "strength": 2.25, "reach_m": 10.5},
+      "brazier": {"color": [255, 185, 71], "strength": 3.25, "reach_m": 11.5},
+      "fire": {"color": [255, 118, 48], "strength": 3.6, "reach_m": 11.0}
+    },
+    "dressing": {
+      "torch": "crypt_lantern",
+      "brazier": "brazier",
+      "frame": null,
+      "seen_m": 150,
+      "props": {
+        "crypt_lantern": {"scale": 1.85, "glow_m": 0.67},
+        "brazier": {"file": "gnoll/brazier.glb", "solid": [0.4, 0.6, 0.4]},
+        "floor_grate": {"file": "dungeon/prop_dungeon_floor_grate.glb", "scale": 1.35},
+        "wall_grille": {"file": "dungeon/prop_dungeon_wall_grille.glb", "scale": 1.15},
+        "stone_cairn": {"scale": 1.25},
+        "bone_pile": {"scale": 1.3},
+        "crate_prop": {"scale": 1.2, "solid": [0.3, 0.27, 0.28]}
+      },
+      "places": [
+        {"prop": "stone_cairn", "at": [-3.6, 1.8], "yaw_deg": 18, "scale": 1.35},
+        {"prop": "stone_cairn", "at": [3.6, 1.8], "yaw_deg": -24, "scale": 1.35},
+        {"prop": "brazier", "at": [-3.0, 0.2]},
+        {"prop": "brazier", "at": [3.0, 0.2]},
+        {"prop": "stone_cairn", "at": [-3.3, -1.7], "yaw_deg": 35}
+      ]
+    },
+    "clusters": [
+      [
+        {"prop": "floor_grate", "at": [0.0, 0.35], "yaw_deg": 0},
+        {"prop": "stone_cairn", "at": [-0.9, -0.2], "yaw_deg": 22},
+        {"prop": "stone_cairn", "at": [0.85, -0.25], "yaw_deg": -34}
+      ],
+      [
+        {"prop": "wall_grille", "at": [0.0, -0.25], "yaw_deg": 0},
+        {"prop": "crate_prop", "at": [-0.85, 0.3], "yaw_deg": 15}
+      ]
+    ],
+    "heart": [
+      {"prop": "stone_cairn", "at": [-1.45, -0.2], "yaw_deg": 14, "scale": 1.25},
+      {"prop": "stone_cairn", "at": [1.45, -0.2], "yaw_deg": -14, "scale": 1.25},
+      {"prop": "floor_grate", "at": [0.0, 0.45], "yaw_deg": 0}
+    ]
+  },
   "basalt_sump": {
     "eye_brighter_stops": 0.95,
     "lights": {
