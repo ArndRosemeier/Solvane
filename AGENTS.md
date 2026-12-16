@@ -80,6 +80,15 @@ same call sites. A new effect kind should work for any ability that uses it.
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for party message flow.
 
+## Short functions
+
+A function longer than 150 lines fails CI (`python3 -B tools/fn_length.py`, a second, no build).
+The long functions that were there before the guard (2026-12-16) are listed in
+`tools/fn_length_baseline.json`: they may shrink but never grow. When you add to one, put what
+you add into a function of its own with a name that says what it does; after shrinking one, run
+`python3 -B tools/fn_length.py --update`. Never add an entry to the baseline by hand.
+`--top 30` lists the longest. Long functions are merge hotspots when several agents work here.
+
 ## Show actions and state graphically
 
 Prefer recognizable icons and visual state cues wherever they convey the meaning.

@@ -78,6 +78,9 @@ jobs:
       # moves) build at opt-level 0: half the time (FAST_BUILD in tools/fast_tests.py). The
       # script passes --config flags, not CARGO_PROFILE_*: rust-cache keys on CARGO_* variables.
       # Examples build in the slow job.
+      # No new function over 150 lines; the long ones from before may shrink, never grow.
+      - name: Function length guard
+        run: python3 -B tools/fn_length.py
       - name: Check the player manual against game data
         run: |
           python3 -B tools/test_manual_data.py
