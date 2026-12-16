@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.517 (2026-12-16)
+
+- The delves no longer sit on a grid (Arnd: they "read as if on a grid that is just painted over"). Each delve now places its own rooms freely around its fixed route: the Weir-Sluice Cistern's three side rooms, the Basalt Sump's far rooms and the reliquary beyond them, the Gallery Vault's grate room, chest and reliquary rooms, and the five side rooms of the wreck all move and change size with the seed, with at least 7 to 9 m of rock between rooms. Keys, levers, grates, barred returns and drops move with their rooms, and every delve still passes all its checks on the first try, on flat ground and on the real land.
+
 ## 0.516 (2026-12-16)
 
 - The pools in the dungeons are real water now (Arnd: Saltwick Mine's pool "is not our water"). The Brine-Glass Skylight in Saltwick Mine and the Sluice-Glass Vault hold their water, 40 cm deep, in a lobed rimstone lip of travertine, and use the game's own water, the same as the lakes: it ripples, reflects the cave, shows the floor through it and gets darker where it is deeper. Before, each was a flat painted sheet with jagged edges. The flooded sumps of the delves and Gnollcrag's cistern are the same water, and so is the wet aisle in the Keep's ossuary. You wade through the shallow ones and swim in the deep ones. The Salt Mirror and the Pale Astrolabe Nave keep their magic star mirrors, now edged by the same rim. Engine 0.362 (`StillWater`).
