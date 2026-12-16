@@ -464,6 +464,52 @@ impl CheatUi {
                 _ => None,
             }));
         }
+        let k = self.teleport_cheat(ui, left, top, v, pick, row);
+        ui.label(
+            pos2(left + 600.0, top + k * 58.0 + 23.0),
+            Align2::LEFT_CENTER,
+            &format!("Named places: Gate ({})", v.gate_key),
+            "quiet",
+        );
+        if ui
+            .button(
+                "cheat_reveal",
+                row(left, 5.2, 410.0),
+                "Reveal the whole map",
+                ButtonKind::Normal,
+                true,
+            )
+            .clicked
+        {
+            *pick = Some(CheatPick::RevealMap);
+        }
+        let stats_label =
+            format!("Stats overlay: {}", if self.stats { "on" } else { "off" });
+        if ui
+            .button(
+                "cheat_stats",
+                row(right, 5.2, 410.0),
+                &stats_label,
+                switch(self.stats),
+                true,
+            )
+            .clicked
+        {
+            self.stats = !self.stats;
+            *pick = Some(CheatPick::Stats(self.stats));
+        }
+    }
+
+    /// The World page's teleport: x and z fields and the button that jumps there.
+    fn teleport_cheat(
+        &mut self,
+        ui: &SkinUi<'_>,
+        left: f32,
+        top: f32,
+        v: &CheatView<'_>,
+        pick: &mut Option<CheatPick>,
+        row: &dyn Fn(f32, f32, f32) -> Rect,
+    ) -> f32 {
         // Teleport.
         ui.label(
             pos2(left, top + 3.6 * 58.0),
@@ -505,39 +551,7 @@ impl CheatUi {
                 *pick = Some(CheatPick::Teleport { x, z });
             }
         }
-        ui.label(
-            pos2(left + 600.0, top + k * 58.0 + 23.0),
-            Align2::LEFT_CENTER,
-            &format!("Named places: Gate ({})", v.gate_key),
-            "quiet",
-        );
-        if ui
-            .button(
-                "cheat_reveal",
-                row(left, 5.2, 410.0),
-                "Reveal the whole map",
-                ButtonKind::Normal,
-                true,
-            )
-            .clicked
-        {
-            *pick = Some(CheatPick::RevealMap);
-        }
-        let stats_label =
-            format!("Stats overlay: {}", if self.stats { "on" } else { "off" });
-        if ui
-            .button(
-                "cheat_stats",
-                row(right, 5.2, 410.0),
-                &stats_label,
-                switch(self.stats),
-                true,
-            )
-            .clicked
-        {
-            self.stats = !self.stats;
-            *pick = Some(CheatPick::Stats(self.stats));
-        }
+        k
     }
 
     /// The Logs page: the game log, messages, hitch.log and frame and memory numbers, paged.
