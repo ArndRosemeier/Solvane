@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.519 (2026-12-16)
+
+- Nothing changes in play. Engine 0.366 is pinned (was 0.362): its drawing code no longer reads the world directly. It draws each frame from a scene: the frame's settings, lists filled once a frame (lamps, reflection probes, decals, far views, body effects, crowds) and a fixed set of lookups. This is stage 2 of the Engine core refactor that prepares drawing on its own thread. The pin also brings Engine 0.363 (legs stay drawn above leg armour) and 0.364 (still water with a surface the game shapes).
+
 ## 0.518 (2026-12-16)
 
 - Nothing changes in play. Five more of the longest functions are cut into named parts, called in the old order:
