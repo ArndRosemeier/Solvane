@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.500 (2026-12-16)
+
+- Nothing changes in play. The play's frame loop, a 4,100-line closure inside `prepare_play` in `game/src/main.rs`, is now `PlayLoop::frame` in `game/src/play_loop.rs`: 45 named steps in the same order (`load_world`, `intents`, `mobs`, `camera`, `hud`, `game_menu_and_saves` ...). A change that used to go into the closure goes into the step of that name. Verify runs before and after (fight bot, portal passage) gave the same checks, counts and pictures. Tests that read the game's source for call sites now read both files.
+
 ## 0.499 (2026-12-16)
 
 - Engine 0.354. Nothing changes in play. Test runs of the game (demos under verify) now give the same pictures every time: they wait for the land they asked for instead of stopping at a time budget. `hitch.log` gains a line `changes` per slow frame: how many things the frame changed for drawing, and how many bytes. That number is the yardstick for the coming render thread work.
