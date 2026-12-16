@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.537 (2026-12-16)
+
+- Engine 0.375: groundwork for drawing on its own thread. The drawing code no longer reads the world's entities: it keeps its own small record of each thing it draws. Nothing looks or plays differently. Also brings Engine 0.374 (curved walkways, not used by the game yet).
+
 ## 0.536 (2026-12-16)
 
 - Meet Erel on the Moon-Tide quay and decide whose name to put on a letter. In Kraghold, settle a family argument at the inn and clear the supper sledge route. At Verdant Landing, trace a keeper’s mark on a basilisk skin.
