@@ -104,6 +104,8 @@ def main() -> int:
                       ("solvane_game", "cinderwick_trail_keeps_the_pins_and_return_lane_open"),
                       ("solvane_game", "real_map_delves_survey"),
                       ("world_life", "outer_isle_on_foot"),
+                      ("world_life", "solkara_solo_hunts_and_safe_return"),
+                      ("continent", "the_ember_stair_and_bath_walk_reach_the_same_high_market"),
                       ("solvane_game", "every_quest_person_has_a_look_and_a_post_in_their_town"),
                       ("solvane", "recruit_posts_fit_the_real_towns_and_leave_room_for_guards"),
                       ("hollows", "starter_hollows_are_accessible_on_the_live_land"),

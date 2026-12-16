@@ -2358,6 +2358,7 @@ mod tests {
             "ash_censer_reliquary",
             "old_mariners_barrow_delve",
             "drowned_dynamo",
+            "the_sunken_lens",
         ];
         assert_eq!(a.len(), expected_ids.len());
         for (i, id) in expected_ids.iter().enumerate() {

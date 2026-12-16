@@ -6,8 +6,8 @@
     "den": {"rooms": [3, 4], "radius_m": [7.5, 9.5], "vault_m": [5.7, 7], "passage_m": [5.5, 7], "branch": 0.25, "loop_chance": 0.25}
   },
   "sites": [
-    {"id": "silk_salt", "route": "smugglers", "name": "The Salt Loom", "town": "solkara", "theme": "web", "level": 3, "seed": 1581, "at": [-1710, 4800], "yaw_deg": 270},
-    {"id": "the_blind_mint", "route": "vigil", "name": "The Blind Mint", "town": "solkara", "theme": "mine", "level": 6, "seed": 1582, "at": [-710, 4580], "yaw_deg": 90},
+    {"id": "silk_salt", "route": "smugglers", "name": "The Salt Loom", "town": "solkara", "theme": "web", "level": 3, "seed": 1584, "at": [-1710, 4800], "yaw_deg": 270},
+    {"id": "the_blind_mint", "route": "vigil", "name": "The Blind Mint", "town": "solkara", "theme": "mine", "level": 6, "seed": 1585, "at": [-710, 4580], "yaw_deg": 90},
     {"id": "boiler_sink", "route": "refuge", "name": "Boiler Sink", "town": "cinderwick", "theme": "mine", "level": 3, "seed": 1537, "at": [-1980, 3810], "yaw_deg": 280},
     {"id": "the_lost_assay", "route": "hunt", "name": "The Lost Assay", "town": "cinderwick", "theme": "barrow", "level": 6, "seed": 1538, "at": [-970, 3490], "yaw_deg": 85},
     {"id": "saltwick_cut", "route": "vigil", "name": "Saltwick Cut", "town": "valenport", "theme": "mine", "level": 3, "seed": 920, "at": [-2045, -493], "yaw_deg": 56},

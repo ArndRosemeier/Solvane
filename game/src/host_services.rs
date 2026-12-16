@@ -936,6 +936,13 @@ mod tests {
                 h.set_quest_person(&keeper.id, [x, land.height(x, z), z]);
                 let me = h.join_as("Brin", super::super::Kit::new("warrior", "goblin", 1),
                     [u, land.height(u, v), v], list.yaw_deg).unwrap();
+                let watch = &spec.watch[&keeper.town];
+                let faction = rules().creature(&watch.creature).unwrap().faction.clone().unwrap();
+                h.change_standing(me, &[(faction.clone(), -100_000.)]);
+                assert_eq!(
+                    rules().tier_of(h.standing_of(me, &faction)).guards,
+                    solvane_rules::society::Guards::Attack,
+                );
                 h.grant_coin(me, 10);
                 let desk = h.desk(me, &keeper.id).unwrap_or_else(|e| panic!("{} at {x},{z}: {e}", keeper.id));
                 let pass = desk.passages.iter().find(|p| p.to == fare.to).unwrap();
