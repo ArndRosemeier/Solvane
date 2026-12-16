@@ -877,6 +877,7 @@ fn carved_pieces(
                 size: room.half,
                 yaw_deg: room.yaw_deg,
                 pillars: Some(Vec::new()),
+                lobes: vec![],
             },
         });
     }
@@ -892,6 +893,8 @@ fn carved_pieces(
             width_m: 8.5,
             height_m: 5.2,
             daylight: true,
+            widths: vec![],
+            heights: vec![],
         },
     });
     for p in passages {
@@ -902,6 +905,8 @@ fn carved_pieces(
                 width_m: p.width_m,
                 height_m: p.height_m,
                 daylight: false,
+                widths: vec![],
+                heights: vec![],
             },
         });
     }
@@ -919,6 +924,8 @@ fn landing_bay(id: &str, bottom: [f32; 3], head: [f32; 3], height_m: f32) -> Pie
             width_m: 5.6,
             height_m,
             daylight: false,
+            widths: vec![],
+            heights: vec![],
         },
     }
 }
@@ -2184,6 +2191,8 @@ fn build_gallery_vault(
             width_m: 5.0,
             height_m: 5.2,
             daylight: false,
+            widths: vec![],
+            heights: vec![],
         },
     });
     // Level double-height stair bay carved out along the flank of r2 so both

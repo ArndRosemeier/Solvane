@@ -94,6 +94,8 @@ impl Site {
                     width_m: 6.,
                     height_m: 4.7,
                     daylight: true,
+                    widths: vec![],
+                    heights: vec![],
                 },
             },
             PieceDef {
@@ -103,6 +105,7 @@ impl Site {
                     size: [8.2, 7.2, 11.],
                     yaw_deg: 0.,
                     pillars: Some(vec![]),
+                    lobes: vec![],
                 },
             },
         ];
@@ -127,6 +130,8 @@ impl Site {
                     width_m,
                     height_m,
                     daylight: false,
+                    widths: vec![],
+                    heights: vec![],
                 },
             });
         }
