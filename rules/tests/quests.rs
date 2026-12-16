@@ -886,3 +886,38 @@ fn a_log_survives_a_save() {
     let back: QuestLog = serde_json::from_str(&serde_json::to_string(&log).unwrap()).unwrap();
     assert_eq!(back, log);
 }
+
+#[test]
+fn far_shores_errands_take_a_traveller_inland_and_home() {
+    let (r, b) = (rules(), book());
+    let routes: [(&str, &str, &[&str], &str); 3] = [
+        ("tor_skell", "bowl", &[], "pella_salt"),
+        ("eilin_silver", "fish", &["watch_tree_circle"], "whittle_post"),
+        ("kett_shard", "shard", &["soot_glass_spire", "third_fire_circle"], "auntie_mer"),
+    ];
+    for (giver, word, places, witness) in routes {
+        let mut log = QuestLog::default();
+        let offer = b.say(r, &mut log, giver, word, &me(1)).unwrap().offer.unwrap();
+        b.accept(&mut log, &offer, 1).unwrap();
+        for place in places {
+            assert!(!b.on_reach(&mut log, place).is_empty());
+        }
+        b.hail(r, &mut log, witness, &me(1)).unwrap();
+        let end = b.hail(r, &mut log, giver, &me(1)).unwrap();
+        assert!(end.news.iter().any(|n| matches!(n, News::Completed { .. })), "{end:?}");
+    }
+}
+
+#[test]
+fn far_shores_have_a_direct_gate_and_a_sponsored_return() {
+    let book = book();
+    let fares = |id: &str| {
+        let keeper = book.file.people.iter().find(|p| p.station() == Some(id)).unwrap();
+        &keeper.passages.as_ref().unwrap().fares
+    };
+    let home = "valenport_way_spire";
+    for port in ["kraghold_way_spire", "sylvaris_way_spire", "verdant_way_spire"] {
+        assert!(fares(home).iter().any(|f| f.to == port && f.copper > 0));
+        assert!(fares(port).iter().any(|f| f.to == home && f.sponsored && f.copper == 0));
+    }
+}

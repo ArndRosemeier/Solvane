@@ -2,6 +2,12 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.531 (2026-12-16)
+
+- Darra Coil at Valenport now opens gates to the Frozen Crown, the Emerald Reach and the Verdant Rim. Each landing has a free passage home. Cinderwick and Solkara also have onward routes.
+- Explore 15 surface regions with nine settlements, eleven roads, herds and three local errands. Ask Tor Skell about a bowl, Eilin Silver about a fish or Kett Shard about a shard. Existing starting towns stay in place.
+- Rebuilt both atlas layers. Terrain preparation limits regional distance scans to the area that can affect the blend, keeping the full masks for sculpted landforms.
+
 ## 0.530 (2026-12-16)
 
 - The skirts of the jerkin, gambeson and hauberk, and the tunic under a jerkin, now swing as cloth on the player and party (Engine 0.372, pinned; was 0.371): the thigh no longer comes through a stiff skirt in a stride, and the hose stops showing through it in patches. What hangs off the legs swings, and so does a skirt lying on another swinging skirt; the rest stays bound to the body. The list is `data/looks/skirts.json`. Townsfolk and mobs keep stiff skirts. Cost: about 0.15 to 0.22 ms of CPU per nearby character per frame.

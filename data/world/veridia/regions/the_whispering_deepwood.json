@@ -1,0 +1,17 @@
+{
+  "levels": {
+    "anchors": [
+      {
+        "at": [
+          7840,
+          -330
+        ],
+        "level": 12,
+        "radius_m": 320,
+        "note": "The meeting of the forest roads"
+      }
+    ]
+  },
+  "pockets": {},
+  "life": []
+}

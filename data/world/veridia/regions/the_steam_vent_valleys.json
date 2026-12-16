@@ -1,0 +1,17 @@
+{
+  "levels": {
+    "anchors": [
+      {
+        "at": [
+          3100,
+          -5480
+        ],
+        "level": 12,
+        "radius_m": 320,
+        "note": "Shelter at Sulfur Basin"
+      }
+    ]
+  },
+  "pockets": {},
+  "life": []
+}

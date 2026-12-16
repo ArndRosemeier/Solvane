@@ -1039,7 +1039,9 @@
       "rank": "standard",
       "where": ["solkara_the_ember_terraces", "suncoast_downs",
         "brambleford_vale",
-        "grom_vash_the_red_crags"
+        "grom_vash_the_red_crags",
+        "the_whispering_deepwood",
+        "the_verdant_rim_jungles"
       ]
     },
     {
@@ -1974,7 +1976,13 @@
         "suncoast_downs",
         "brambleford_vale",
         "oakhaven_the_pineward_march",
-        "the_amber_riverlands"
+        "the_amber_riverlands",
+        "kraghold_the_south_rim_fjord",
+        "the_steam_vent_valleys",
+        "sylvaris_the_alabaster_spires",
+        "vael_root_the_golden_canopy",
+        "the_whispering_deepwood",
+        "the_ironspine_highlands"
       ],
       "note": "Wild game (data/wildlife.json): keeps watch over the hinds and leads them away."
     },
@@ -1991,7 +1999,13 @@
         "suncoast_downs",
         "brambleford_vale",
         "oakhaven_the_pineward_march",
-        "the_amber_riverlands"
+        "the_amber_riverlands",
+        "kraghold_the_south_rim_fjord",
+        "the_steam_vent_valleys",
+        "sylvaris_the_alabaster_spires",
+        "vael_root_the_golden_canopy",
+        "the_whispering_deepwood",
+        "the_ironspine_highlands"
       ],
       "note": "Wild game: grazes at wood edges in groups of 3-6, runs at the first alarm."
     },
@@ -2008,7 +2022,13 @@
         "suncoast_downs",
         "brambleford_vale",
         "oakhaven_the_pineward_march",
-        "the_amber_riverlands"
+        "the_amber_riverlands",
+        "kraghold_the_south_rim_fjord",
+        "the_steam_vent_valleys",
+        "sylvaris_the_alabaster_spires",
+        "vael_root_the_golden_canopy",
+        "the_whispering_deepwood",
+        "khaz_durn_the_ironspine_gate"
       ],
       "note": "Wild game: alone, at wood edges; slinks off, then runs."
     },
@@ -2026,7 +2046,11 @@
         "suncoast_downs",
         "brambleford_vale",
         "oakhaven_the_pineward_march",
-        "the_amber_riverlands"
+        "the_amber_riverlands",
+        "kraghold_the_south_rim_fjord",
+        "sylvaris_the_alabaster_spires",
+        "vael_root_the_golden_canopy",
+        "khaz_durn_the_ironspine_gate"
       ],
       "note": "Small game: one blow; bolts for cover."
     },
@@ -2043,7 +2067,10 @@
         "suncoast_downs",
         "brambleford_vale",
         "oakhaven_the_pineward_march",
-        "the_amber_riverlands"
+        "the_amber_riverlands",
+        "sylvaris_the_alabaster_spires",
+        "vael_root_the_golden_canopy",
+        "the_verdant_rim_jungles"
       ],
       "note": "Small game: one blow; runs through the grass when disturbed."
     },

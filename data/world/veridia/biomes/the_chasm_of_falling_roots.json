@@ -1,0 +1,104 @@
+{
+  "id": "the_chasm_of_falling_roots",
+  "note": "The Morrow road descends among pale trunks and tall ferns to the cloven south coast.",
+  "ground": {
+    "floor": {
+      "set": "pine_litter",
+      "tile_m": 2.5
+    },
+    "scrub": {
+      "set": "pine_moss",
+      "tile_m": 2.5
+    },
+    "slope_cover": {
+      "mat": {
+        "set": "pine_moss",
+        "tile_m": 2.5
+      },
+      "spread_m": 39,
+      "share": 0.79
+    },
+    "scrub_share": 0.45,
+    "scrub_m": 28.0,
+    "scrub_edge": 0.15,
+    "tufts": 0.46,
+    "green": 0.69,
+    "soil": 0.52,
+    "top": {
+      "set": "granite",
+      "tile_m": 5.0
+    },
+    "outcrops": 0.11,
+    "cliff": {
+      "set": "granite",
+      "tile_m": 5.0
+    },
+    "talus": {
+      "set": "granite_scree",
+      "tile_m": 3.0
+    },
+    "road": {
+      "set": "forest_track",
+      "tile_m": 3.0
+    },
+    "ruts": {
+      "set": "forest_ruts",
+      "tile_m": 3.0
+    },
+    "verge": {
+      "set": "pine_litter",
+      "tile_m": 2.5
+    },
+    "town_earth": {
+      "set": "red_earth",
+      "tile_m": 3.0
+    },
+    "town_street": {
+      "set": "road_flags",
+      "tile_m": 4.0
+    },
+    "bank": {
+      "set": "granite_scree",
+      "tile_m": 3.0
+    },
+    "steep": [
+      0.36,
+      0.76
+    ]
+  },
+  "relief": {
+    "crags_m": [
+      65,
+      64,
+      78
+    ],
+    "swell_m": 3.7,
+    "swell_scale_m": 147.0,
+    "knoll_m": 2.1,
+    "knoll_scale_m": 63.0,
+    "knoll_cover": 0.49
+  },
+  "scatter": {
+    "tree": "fen_oak",
+    "trees": 1.63,
+    "shrub": "shrub",
+    "rock_tint": "#756759",
+    "talus_rocks": 0.89,
+    "outcrop_rocks": 0.49,
+    "brush": 0.65,
+    "sprigs": 0.52,
+    "ferns": 1.38,
+    "ruins": 0.07
+  },
+  "cliffs": {
+    "amount": 1.0,
+    "bed_m": 9.0,
+    "depth_m": 2.6,
+    "joint_m": 2.8,
+    "rough_m": 0.29
+  },
+  "coast": {
+    "shore_m": 57,
+    "ragged_m": 9.0
+  }
+}

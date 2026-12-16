@@ -1,0 +1,17 @@
+{
+  "levels": {
+    "anchors": [
+      {
+        "at": [
+          9360,
+          -1160
+        ],
+        "level": 1,
+        "radius_m": 320,
+        "note": "The iron gate"
+      }
+    ]
+  },
+  "pockets": {},
+  "life": []
+}

@@ -174,6 +174,40 @@ impl Grid {
         }
     }
 
+    /// Only run the distance transform over cells that can reach the blend
+    /// threshold. Keep the original scanlines so fractional cell sizes and
+    /// polygons crossing map edges rasterize identically to the full map.
+    fn region_distances(&self, rings: &[Vec<P2>], reach: f32) -> impl Iterator<Item = (usize, f32)> {
+        let mask = self.fill(rings);
+        let mut left = self.nx;
+        let mut top = self.nz;
+        let (mut right, mut bottom) = (0, 0);
+        for (j, row) in mask.chunks_exact(self.nx).enumerate() {
+            if let Some(i) = row.iter().position(|&b| b) {
+                top = top.min(j);
+                bottom = j + 1;
+                left = left.min(i);
+                right = right.max(row.iter().rposition(|&b| b).unwrap() + 1);
+            }
+        }
+        let pad = (reach / self.cell).ceil() as usize;
+        let x = left.saturating_sub(pad);
+        let y = top.saturating_sub(pad);
+        let nx = right.saturating_add(pad).min(self.nx).saturating_sub(x);
+        let nz = bottom.saturating_add(pad).min(self.nz).saturating_sub(y);
+        let stride = self.nx;
+        let local = Grid { nx, nz, ..*self };
+        let mut cells = Vec::with_capacity(local.len());
+        for j in y..y + nz {
+            let start = j * stride + x;
+            cells.extend_from_slice(&mask[start..start + nx]);
+        }
+        let distances = if right == 0 { Vec::new() } else { local.distance(&cells) };
+        distances.into_iter().enumerate().map(move |(k, d)| {
+            ((y + k / nx) * stride + x + k % nx, d)
+        })
+    }
+
     /// Distance in metres from every cell to the nearest `true` cell
     /// (0 on them): an exact Euclidean distance transform.
     fn distance(&self, mask: &[bool]) -> Vec<f32> {
@@ -852,35 +886,6 @@ impl Continent {
             recipes.landforms.get(ri).is_some_and(|l| l.is_some())
                 || recipes.minis.get(ri).is_some_and(|l| l.is_some())
         };
-        // How wide each region's land falls to the sea.
-        let shore_of: Vec<f32> = map
-            .regions
-            .iter()
-            .enumerate()
-            .map(|(ri, r)| {
-                let own = recipes
-                    .recipes
-                    .get(ri)
-                    .and_then(|x| x.as_ref())
-                    .and_then(|x| x.coast.as_ref())
-                    .map(|c| c.shore_m);
-                own.unwrap_or(if r.cliffs {
-                    map.land.cliff_shore_m
-                } else {
-                    map.land.shore_m
-                })
-            })
-            .collect();
-        let ragged_of: Vec<f32> = (0..map.regions.len())
-            .map(|ri| {
-                recipes
-                    .recipes
-                    .get(ri)
-                    .and_then(|x| x.as_ref())
-                    .and_then(|x| x.coast.as_ref())
-                    .map_or(0.0, |c| c.ragged_m)
-            })
-            .collect();
         let mut ragged = vec![0.0f32; n];
         // A coast's own character (sheer cliffs, a ragged line) stays inside
         // its region: it blends over ~100 m, not the land's few hundred, so
@@ -888,21 +893,30 @@ impl Continent {
         let mut coast_w = vec![0.0f32; n];
         let mut own: Vec<(usize, Vec<f32>)> = vec![];
         for (ri, r) in map.regions.iter().enumerate() {
-            let d = grid.distance(&grid.fill(&r.outline));
-            if shaped(ri) {
-                own.push((ri, d.iter().map(|d| (-d / blend).exp()).collect()));
-            }
-            for k in 0..n {
-                let w = (-d[k] / blend).exp();
-                if w < 1e-4 {
+            let coast = recipes.recipes.get(ri).and_then(Option::as_ref)
+                .and_then(|recipe| recipe.coast.as_ref());
+            let default_shore = if r.cliffs { map.land.cliff_shore_m } else { map.land.shore_m };
+            let width = coast.map_or(default_shore, |c| c.shore_m);
+            let variation = coast.map_or(0.0, |c| c.ragged_m);
+            // Shaped regions consume even the tiny tails when normalising
+            // their masks. All other regions have an exact cutoff.
+            const MIN_WEIGHT: f32 = 1e-4;
+            let mut weights = shaped(ri).then(|| vec![0.0; n]);
+            let reach = if weights.is_some() { f32::INFINITY } else { -blend * MIN_WEIGHT.ln() };
+            for (k, distance) in grid.region_distances(&r.outline, reach) {
+                let w = (-distance / blend).exp();
+                if let Some(values) = &mut weights {
+                    values[k] = w;
+                }
+                if w < MIN_WEIGHT {
                     continue;
                 }
                 sum_w[k] += w;
                 base[k] += w * r.base_m;
                 relief[k] += w * r.relief_m;
-                let wc = (-d[k] / COAST_BLEND_M).exp();
-                shore[k] += wc * shore_of[ri];
-                ragged[k] += wc * ragged_of[ri];
+                let wc = (-distance / COAST_BLEND_M).exp();
+                shore[k] += wc * width;
+                ragged[k] += wc * variation;
                 coast_w[k] += wc;
                 // Keep the three heaviest.
                 let (t, tw) = (&mut top[k], &mut topw[k]);
@@ -914,6 +928,9 @@ impl Continent {
                     tw[s] = w;
                     t[s] = (ri as u8, 0);
                 }
+            }
+            if let Some(values) = weights {
+                own.push((ri, values));
             }
         }
         for k in 0..n {
@@ -4039,6 +4056,26 @@ mod tests {
         // The top's edge moved back by its height over the slope (25 cells).
         let row = &v[10 * n..11 * n];
         assert!(row[32 + 23] < 40.0 && row[32 + 25] == 40.0, "{row:?}");
+    }
+
+    #[test]
+    fn cropped_region_blends_match_the_whole_map() {
+        let g = Grid::new([-90., -50., 70., 100.], 2.3);
+        let rings = vec![
+            vec![[-110., -40.], [-80., -40.], [-84., 5.]],
+            vec![[-41., 31.], [-28., 12.], [-20., 32.]],
+        ];
+        let full = g.distance(&g.fill(&rings));
+        for reach in [14., f32::INFINITY] {
+            let mut seen = vec![false; g.len()];
+            for (k, d) in g.region_distances(&rings, reach) {
+                assert_eq!(d, full[k]);
+                seen[k] = true;
+            }
+            assert!(full.iter().enumerate().all(|(k, &d)| d > reach || seen[k]));
+            assert_eq!(seen.iter().all(|&s| s), reach.is_infinite());
+        }
+        assert_eq!(g.region_distances(&[], 3.).count(), 0);
     }
 
     #[test]

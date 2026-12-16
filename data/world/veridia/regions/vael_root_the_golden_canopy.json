@@ -1,0 +1,17 @@
+{
+  "levels": {
+    "anchors": [
+      {
+        "at": [
+          7540,
+          -1240
+        ],
+        "level": 1,
+        "radius_m": 320,
+        "note": "The spiral groves"
+      }
+    ]
+  },
+  "pockets": {},
+  "life": []
+}

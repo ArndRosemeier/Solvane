@@ -46,7 +46,7 @@
     },
     "bank": {
       "set": "silt_bank",
-      "tile_m": 3.0
+      "tile_m": 4.0
     },
     "field": {
       "set": "stubble",

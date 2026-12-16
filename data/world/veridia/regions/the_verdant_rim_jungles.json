@@ -1,0 +1,17 @@
+{
+  "levels": {
+    "anchors": [
+      {
+        "at": [
+          895,
+          6390
+        ],
+        "level": 10,
+        "radius_m": 320,
+        "note": "The pilots’ gate"
+      }
+    ]
+  },
+  "pockets": {},
+  "life": []
+}

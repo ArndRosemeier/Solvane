@@ -8,7 +8,11 @@ Each folder is one texture set in the layout Engine's texgen layers use, loaded 
 - `orm.png`: occlusion (r), roughness (g)
 - `source.webp`: the generated photograph they were made from
 
-All are 1024 x 1024 and tile. Plate 07 uses 3 m per tile, 5 m for `ashlar` (its courses are
+The Frozen Crown’s `snow` is procedural. Engine’s
+`NaturalLayer::Snow.generate(512)` produces the three RGBA8 maps directly,
+including the height channel. It tiles at four metres.
+
+The original photographic sets are 1024 x 1024 and tile. Plate 07 uses 3 m per tile, 5 m for `ashlar` (its courses are
 small in the picture) and 2 m for `limestone`. The ground sets (`turf`, `verge`, `chalk_soil`,
 `stubble`, `road_flags`, `chalk_bank`) are Engine ground layers, painted on the Suncoast's streamed
 ground; their tile sizes are in the biome (`ground.paint`). `bark` is not used yet: Engine's trees take their

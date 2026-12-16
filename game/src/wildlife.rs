@@ -1191,8 +1191,8 @@ mod tests {
             for m in &k.members {
                 let def = rules.creature(&m.creature).expect("a bestiary creature");
                 assert!(
-                    k.regions.iter().any(|r| def.r#where.contains(r)),
-                    "{} lives in none of its kind's regions",
+                    k.regions.iter().all(|r| def.r#where.contains(r)),
+                    "{} has habitat outside its bestiary range",
                     m.creature
                 );
             }

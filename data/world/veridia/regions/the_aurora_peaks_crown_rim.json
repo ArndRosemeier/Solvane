@@ -1,0 +1,17 @@
+{
+  "levels": {
+    "anchors": [
+      {
+        "at": [
+          2360,
+          -7130
+        ],
+        "level": 56,
+        "radius_m": 320,
+        "note": "The last climb above the fjord"
+      }
+    ]
+  },
+  "pockets": {},
+  "life": []
+}

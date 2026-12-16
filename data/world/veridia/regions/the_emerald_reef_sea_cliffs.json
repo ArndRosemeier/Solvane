@@ -1,0 +1,17 @@
+{
+  "levels": {
+    "anchors": [
+      {
+        "at": [
+          3240,
+          5650
+        ],
+        "level": 26,
+        "radius_m": 320,
+        "note": "Sheltered croft above the reef"
+      }
+    ]
+  },
+  "pockets": {},
+  "life": []
+}

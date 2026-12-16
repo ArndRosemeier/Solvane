@@ -1,0 +1,17 @@
+{
+  "levels": {
+    "anchors": [
+      {
+        "at": [
+          4530,
+          -6290
+        ],
+        "level": 45,
+        "radius_m": 320,
+        "note": "Refuge at the Last Fire"
+      }
+    ]
+  },
+  "pockets": {},
+  "life": []
+}

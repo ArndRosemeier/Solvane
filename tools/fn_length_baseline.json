@@ -2,7 +2,7 @@
  "note": "Functions longer than tools/fn_length.py's LIMIT that were there before the guard (2026-12-16). Each may shrink, never grow; split, don't add.",
  "functions": {
   "areas/src/continent.rs::Continent::paint": 160,
-  "areas/src/continent.rs::Continent::with_recipes": 187,
+  "areas/src/continent.rs::Continent::with_recipes": 170,
   "areas/src/dungeon.rs::open_in": 156,
   "areas/src/dungeon/delves.rs::build_basalt_sump": 438,
   "areas/src/dungeon/delves.rs::build_cistern": 318,

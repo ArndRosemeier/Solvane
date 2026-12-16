@@ -9,7 +9,7 @@
  },
  "kinds": {
   "red_deer": {
-   "regions": ["suncoast_downs", "brambleford_vale", "oakhaven_the_pineward_march", "the_amber_riverlands"],
+   "regions": ["suncoast_downs", "brambleford_vale", "oakhaven_the_pineward_march", "the_amber_riverlands", "kraghold_the_south_rim_fjord", "the_steam_vent_valleys", "sylvaris_the_alabaster_spires", "vael_root_the_golden_canopy", "the_whispering_deepwood", "the_ironspine_highlands"],
    "habitat": ["wood_edge", "meadow"],
    "per_km2": 3.0,
    "group": [3, 6],
@@ -23,7 +23,7 @@
    "run_m": 90
   },
   "wild_boar": {
-   "regions": ["suncoast_downs", "brambleford_vale", "grom_vash_the_red_crags"],
+   "regions": ["suncoast_downs", "brambleford_vale", "grom_vash_the_red_crags", "the_whispering_deepwood", "the_verdant_rim_jungles"],
    "habitat": ["wood", "wood_edge"],
    "per_km2": 2.0,
    "members": [
@@ -35,7 +35,7 @@
    "run_m": 40
   },
   "fox": {
-   "regions": ["suncoast_downs", "brambleford_vale", "oakhaven_the_pineward_march", "the_amber_riverlands"],
+   "regions": ["suncoast_downs", "brambleford_vale", "oakhaven_the_pineward_march", "the_amber_riverlands", "kraghold_the_south_rim_fjord", "the_steam_vent_valleys", "sylvaris_the_alabaster_spires", "vael_root_the_golden_canopy", "the_whispering_deepwood", "khaz_durn_the_ironspine_gate"],
    "habitat": ["wood_edge"],
    "per_km2": 2.0,
    "members": [
@@ -47,7 +47,7 @@
    "run_m": 60
   },
   "rabbits": {
-   "regions": ["valenport_the_harbor_wards", "suncoast_downs", "brambleford_vale", "oakhaven_the_pineward_march", "the_amber_riverlands"],
+   "regions": ["valenport_the_harbor_wards", "suncoast_downs", "brambleford_vale", "oakhaven_the_pineward_march", "the_amber_riverlands", "kraghold_the_south_rim_fjord", "sylvaris_the_alabaster_spires", "vael_root_the_golden_canopy", "khaz_durn_the_ironspine_gate"],
    "habitat": ["meadow", "wood_edge"],
    "per_km2": 6.0,
    "members": [
@@ -59,7 +59,7 @@
    "run_m": 25
   },
   "pheasants": {
-   "regions": ["suncoast_downs", "brambleford_vale", "the_amber_riverlands"],
+   "regions": ["suncoast_downs", "brambleford_vale", "the_amber_riverlands", "sylvaris_the_alabaster_spires", "vael_root_the_golden_canopy", "the_verdant_rim_jungles"],
    "habitat": ["meadow", "wood_edge"],
    "per_km2": 3.0,
    "members": [

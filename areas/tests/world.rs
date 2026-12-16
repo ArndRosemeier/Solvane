@@ -31,9 +31,9 @@ fn regions_are_the_bestiary_zones() {
     let text = std::fs::read_to_string(data().join("bestiary.json")).unwrap();
     let b: serde_json::Value = serde_json::from_str(&text).unwrap();
     let zones = b["zones"].as_array().unwrap();
-    // Every mainland zone must still be present, including when a second
-    // continent shares the grid. A neighbouring region uses its real zone.
-    for z in zones.iter().filter(|z| z["continent"] == m.id.as_str()) {
+    // All surface homelands share the playable grid. The Under-Roots
+    // require a separate vertical layer beneath the Reach.
+    for z in zones.iter().filter(|z| z["continent"] != "under_roots") {
         let id = z["id"].as_str().unwrap();
         assert!(m.region(id).is_some(), "no region for zone {id}");
     }
@@ -211,5 +211,31 @@ fn solkara_hunts_leave_the_return_roads_clear() {
             count += 1;
         }
         assert!(count >= 2, "{place} needs a second solo pull");
+    }
+}
+
+#[test]
+fn far_shores_have_a_landing_and_a_destination_in_each_region() {
+    let m = veridia();
+    for (landing, homeland) in [
+        ("kraghold_way_spire", "frozen_crown"),
+        ("sylvaris_way_spire", "emerald_reach"),
+        ("verdant_way_spire", "ashen_archipelago"),
+    ] {
+        let start = m.places.iter().find(|p| p.id == landing).unwrap();
+        let mass = m.landmass(start.at).expect("landing on dry land");
+        assert_ne!(mass, 0);
+        let mut regions = std::collections::BTreeSet::new();
+        for p in m.places.iter().filter(|p| m.landmass(p.at) == Some(mass)) {
+            let r = m.region_at(p.at);
+            assert_eq!(r.id, p.region, "{}", p.id);
+            assert_eq!(m.region_continent(r), homeland);
+            regions.insert(&r.id);
+        }
+        for r in m.regions.iter().filter(|r| m.region_continent(r) == homeland) {
+            if r.label_at.and_then(|at| m.landmass(at)) == Some(mass) {
+                assert!(regions.contains(&r.id), "no destination in {}", r.id);
+            }
+        }
     }
 }

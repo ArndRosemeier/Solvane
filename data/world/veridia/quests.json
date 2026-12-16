@@ -91,6 +91,245 @@
       }
     },
     {
+      "id": "siv_horn",
+      "name": "Siv Horn",
+      "title": "Passage Wizard",
+      "people": "human",
+      "body": "f",
+      "town": "kraghold",
+      "post": "station:kraghold_way_spire",
+      "hail": "Kraghold lies east. The Supper Road curls around the fjord. Come back here for free passage to Valenport.",
+      "serves": "way_keeper",
+      "passages": {
+        "yaw_deg": 0,
+        "fares": [
+          {
+            "to": "valenport_way_spire",
+            "copper": 0,
+            "sponsored": true
+          },
+          {
+            "to": "cinderwick_way_spire",
+            "copper": 2
+          }
+        ]
+      }
+    },
+    {
+      "id": "oris_reed",
+      "name": "Oris Reed",
+      "title": "Passage Wizard",
+      "people": "elf",
+      "body": "m",
+      "town": "sylvaris",
+      "post": "station:sylvaris_way_spire",
+      "hail": "Walk north for Sylvaris. Beyond it, take the Golden Spiral to Vael-Root. The city pays your way back to Valenport.",
+      "serves": "way_keeper",
+      "passages": {
+        "yaw_deg": 0,
+        "fares": [
+          {
+            "to": "valenport_way_spire",
+            "copper": 0,
+            "sponsored": true
+          },
+          {
+            "to": "solkara_way_spire",
+            "copper": 2
+          }
+        ]
+      }
+    },
+    {
+      "id": "tal_glass",
+      "name": "Tal Glass",
+      "title": "Passage Wizard",
+      "people": "drakeborn",
+      "body": "f",
+      "town": "verdant_landing",
+      "post": "station:verdant_way_spire",
+      "hail": "The pilots keep a free gate to Valenport. Follow the road east to the landing, then south for the black glass.",
+      "serves": "way_keeper",
+      "passages": {
+        "yaw_deg": 0,
+        "fares": [
+          {
+            "to": "valenport_way_spire",
+            "copper": 0,
+            "sponsored": true
+          },
+          {
+            "to": "solkara_way_spire",
+            "copper": 2
+          }
+        ]
+      }
+    },
+    {
+      "id": "tor_skell",
+      "name": "Tor Skell",
+      "title": "Outfitter",
+      "people": "human",
+      "body": "m",
+      "town": "kraghold",
+      "post": "market",
+      "hail": "A good pack holds a week’s bread and leaves room for a friend’s share. Take a [bowl] up the road?",
+      "trade": "outfitter",
+      "topics": {
+        "bowl": {
+          "say": "Each winter the last house on the Supper Road sends us its count. This time they sent a bowl with a hole in it. Ask Pella at Sulfur Basin how many to lay for.",
+          "offer": "an_extra_bowl",
+          "after": "Four bowls then. The little one gets his own. He can grow into it."
+        }
+      }
+    },
+    {
+      "id": "niva_rime",
+      "name": "Niva Rime",
+      "title": "Provisioner",
+      "people": "human",
+      "body": "f",
+      "town": "kraghold",
+      "post": "stall",
+      "hail": "Smoked fish keeps on the Rune-Road. The broth is for here.",
+      "trade": "provisioner"
+    },
+    {
+      "id": "pella_salt",
+      "name": "Pella Salt",
+      "title": "Provisioner",
+      "people": "halfling",
+      "body": "f",
+      "town": "sulfur_basin",
+      "post": "market",
+      "hail": "Take water here. Up the pass it tastes of bad eggs.",
+      "trade": "provisioner"
+    },
+    {
+      "id": "varr_coal",
+      "name": "Varr Coal",
+      "title": "Provisioner",
+      "people": "human",
+      "body": "m",
+      "town": "the_last_fire",
+      "post": "market",
+      "hail": "Warm your hands first. Then tell me how many mouths.",
+      "trade": "provisioner"
+    },
+    {
+      "id": "eilin_silver",
+      "name": "Eilin Silver",
+      "title": "Outfitter",
+      "people": "elf",
+      "body": "f",
+      "town": "sylvaris",
+      "post": "market",
+      "hail": "The east road meets the Ironspine. A split sole can cost you the pass. Did you see the wooden [fish]?",
+      "trade": "outfitter",
+      "topics": {
+        "fish": {
+          "say": "Every fish on the Morrow road points away from water. My new map has them all swimming the other way. Follow the Silver-Bark Road to the Watch-Tree, then ask the carver at Morrow Post which way is home.",
+          "offer": "the_fish_points_home",
+          "after": "I’ll turn the fish and leave the arrows. No reason the map should speak only one language."
+        }
+      }
+    },
+    {
+      "id": "lorn_pear",
+      "name": "Lorn Pear",
+      "title": "Provisioner",
+      "people": "sylvan",
+      "body": "m",
+      "town": "sylvaris",
+      "post": "stall",
+      "hail": "Pears from the spiral groves. Mind the wasps.",
+      "trade": "provisioner"
+    },
+    {
+      "id": "sennel",
+      "name": "Sennel",
+      "title": "Provisioner",
+      "people": "sylvan",
+      "body": "f",
+      "town": "vael_root",
+      "post": "market",
+      "hail": "A little honey on the bread? The hives here are older than the road.",
+      "trade": "provisioner"
+    },
+    {
+      "id": "orrin_bell",
+      "name": "Orrin Bell",
+      "title": "Outfitter",
+      "people": "dwarf",
+      "body": "m",
+      "town": "khaz_durn",
+      "post": "market",
+      "hail": "Leave the mud at the threshold. Let me see what the climb did to your kit.",
+      "trade": "outfitter"
+    },
+    {
+      "id": "bren_heel",
+      "name": "Bren Heel",
+      "title": "Provisioner",
+      "people": "dwarf",
+      "body": "f",
+      "town": "khaz_durn",
+      "post": "stall",
+      "hail": "For the road south, take the hard cheese. For the road west, take two.",
+      "trade": "provisioner"
+    },
+    {
+      "id": "whittle_post",
+      "name": "Whittle",
+      "title": "Provisioner",
+      "people": "halfling",
+      "body": "m",
+      "town": "morrow",
+      "post": "market",
+      "hail": "I carve a fish for every traveller who makes it back from the roots.",
+      "trade": "provisioner"
+    },
+    {
+      "id": "kett_shard",
+      "name": "Kett Shard",
+      "title": "Outfitter",
+      "people": "drakeborn",
+      "body": "m",
+      "town": "verdant_landing",
+      "post": "market",
+      "hail": "A cloak for the wet side, stout boots for the glass. I have a [shard] that won’t cool.",
+      "trade": "outfitter",
+      "topics": {
+        "shard": {
+          "say": "A pilot brought this back wrapped in sailcloth. It’s still warm. Walk the Glass Road to the Soot-Glass spire, pass the Third Fire and ask Auntie Mer what she sees through it.",
+          "offer": "the_cold_side",
+          "after": "Those lines are my father’s. He was at the helm the night they lost the ship. Will you leave it on the cloth, please?"
+        }
+      }
+    },
+    {
+      "id": "ria_fire",
+      "name": "Ria Fire",
+      "title": "Provisioner",
+      "people": "human",
+      "body": "f",
+      "town": "verdant_landing",
+      "post": "stall",
+      "hail": "The pilots run the high road to Auntie’s Acre. Take water for the long bend.",
+      "trade": "provisioner"
+    },
+    {
+      "id": "auntie_mer",
+      "name": "Auntie Mer",
+      "title": "Provisioner",
+      "people": "human",
+      "body": "f",
+      "town": "aunties_acre",
+      "post": "market",
+      "hail": "That’s the whole acre. The salt wind has the rest. Have a plum.",
+      "trade": "provisioner"
+    },
+    {
       "id": "tessar",
       "name": "Tessar the Far-Sighted",
       "title": "Passage Wizard",
@@ -98,13 +337,21 @@
       "body": "f",
       "town": "solkara",
       "post": "station:solkara_way_spire",
-      "hail": "A short way to Cinderwick. Change there for Valenport.",
+      "hail": "Cinderwick for the market, Sylvaris for the forest roads, or Verdant Rim for the caldera.",
       "serves": "way_keeper",
       "passages": {
         "yaw_deg": 0,
         "fares": [
           {
             "to": "cinderwick_way_spire",
+            "copper": 2
+          },
+          {
+            "to": "verdant_way_spire",
+            "copper": 2
+          },
+          {
+            "to": "sylvaris_way_spire",
             "copper": 2
           }
         ]
@@ -1525,7 +1772,7 @@
       "body": "f",
       "town": "cinderwick",
       "post": "station:cinderwick_way_spire",
-      "hail": "North to Valenport or south to Solkara? One fare opens the gate for everyone nearby.",
+      "hail": "Kraghold for the fjord, Valenport for the mainland, Solkara for the terraces. One fare opens the gate for everyone nearby.",
       "serves": "way_keeper",
       "passages": {
         "yaw_deg": 0,
@@ -1536,6 +1783,10 @@
           },
           {
             "to": "solkara_way_spire",
+            "copper": 2
+          },
+          {
+            "to": "kraghold_way_spire",
             "copper": 2
           }
         ]
@@ -1549,13 +1800,25 @@
       "body": "f",
       "town": "valenport",
       "post": "station:valenport_way_spire",
-      "hail": "Bound for Cinderwick? Step through together.",
+      "hail": "North to Kraghold, east to Sylvaris, south to Cinderwick or the Verdant Rim. The three far shores keep a free gate home.",
       "serves": "way_keeper",
       "passages": {
         "yaw_deg": 0,
         "fares": [
           {
             "to": "cinderwick_way_spire",
+            "copper": 2
+          },
+          {
+            "to": "kraghold_way_spire",
+            "copper": 2
+          },
+          {
+            "to": "sylvaris_way_spire",
+            "copper": 2
+          },
+          {
+            "to": "verdant_way_spire",
             "copper": 2
           }
         ]
@@ -1711,6 +1974,90 @@
     }
   ],
   "quests": [
+    {
+      "id": "an_extra_bowl",
+      "title": "An Extra Bowl",
+      "level": 3,
+      "size": "normal",
+      "giver": "tor_skell",
+      "requires": {
+        "level": 1
+      },
+      "summary": "Carry the supper count around the fjord.",
+      "offer": "Each winter the last house on the Supper Road sends us its count. This time they sent a bowl with a hole in it. Ask Pella at Sulfur Basin how many to lay for.",
+      "steps": [
+        {
+          "kind": "talk",
+          "to": "pella_salt",
+          "text": "Follow the Supper Road north around the fjord, then southeast to Pella Salt at Sulfur Basin market.",
+          "reply": "Turn it over. See the tiny teeth marks? My son cut his first tooth on that rim. Three for supper, and one who eats off my knee."
+        }
+      ],
+      "back": "Bring the count back to Tor Skell in Kraghold market.",
+      "done": "Four bowls then. The little one gets his own. He can grow into it.",
+      "emblem": "letter"
+    },
+    {
+      "id": "the_fish_points_home",
+      "title": "The Fish Points Home",
+      "level": 4,
+      "size": "normal",
+      "giver": "eilin_silver",
+      "requires": {
+        "level": 1
+      },
+      "summary": "Find out why the waymarkers face uphill.",
+      "offer": "Every fish on the Morrow road points away from water. My new map has them all swimming the other way. Follow the Silver-Bark Road to the Watch-Tree, then ask the carver at Morrow Post which way is home.",
+      "steps": [
+        {
+          "kind": "explore",
+          "place": "watch_tree_circle",
+          "text": "Follow Silver-Bark Road north and then east to the Watch-Tree Star-Circle."
+        },
+        {
+          "kind": "talk",
+          "to": "whittle_post",
+          "text": "Take Root Descent south to Whittle at Morrow Post market.",
+          "reply": "They swim uphill to spawn. So did my mother. When she could no longer read the milestones, those fish still got her home."
+        }
+      ],
+      "back": "Take Wooden Fish Road west to Eilin Silver at Sylvaris market.",
+      "done": "I’ll turn the fish and leave the arrows. No reason the map should speak only one language.",
+      "emblem": "letter"
+    },
+    {
+      "id": "the_cold_side",
+      "title": "The Cold Side",
+      "level": 10,
+      "size": "normal",
+      "giver": "kett_shard",
+      "requires": {
+        "level": 1
+      },
+      "summary": "Trace a piece of warm glass around the crater.",
+      "offer": "A pilot brought this back wrapped in sailcloth. It’s still warm. Walk the Glass Road to the Soot-Glass spire, pass the Third Fire and ask Auntie Mer what she sees through it.",
+      "steps": [
+        {
+          "kind": "explore",
+          "place": "soot_glass_spire",
+          "text": "Take Glass Road south from Verdant Landing. Follow the rim east to the Soot-Glass Way-Spire."
+        },
+        {
+          "kind": "explore",
+          "place": "third_fire_circle",
+          "text": "Keep east along the rim to the Third Fire Star-Circle."
+        },
+        {
+          "kind": "talk",
+          "to": "auntie_mer",
+          "text": "Walk north on Third Fire Walk to Auntie Mer at the market in Auntie’s Acre.",
+          "reply": "I see your hand. Hold it over mine. Now you can see the lines of my palm too. The glass remembers the last warm thing it touched."
+        }
+      ],
+      "back": "Follow Pilots’ Way southwest and west to Kett Shard at Verdant Landing market.",
+      "done": "Those lines are my father’s. He was at the helm the night they lost the ship. Will you leave it on the cloth, please?",
+      "emblem": "letter"
+    },
     {
       "id": "the_third_cup",
       "title": "A Cup for the Loser",
