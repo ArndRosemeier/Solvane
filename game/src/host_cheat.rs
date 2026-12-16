@@ -115,20 +115,32 @@ impl Host {
                     Err(e) => format!("No rune: {e}"),
                 }
             }
-            Cheat::LearnAugments => {
+            Cheat::ClassRunes => {
                 let p = self.players.get_mut(&who).expect("looked up above");
                 let pool = (self.rules.augments.pools.get(&p.kit.class))
                     .cloned()
                     .unwrap_or_default();
-                let mut n = 0;
+                let (mut n, mut full) = (0, 0);
                 for id in pool {
-                    if self.rules.needs_rune(&id).unwrap_or(false)
-                        && p.kit.learned_augments.insert(id)
-                    {
-                        n += 1;
+                    if !self.rules.needs_rune(&id).unwrap_or(false) {
+                        continue;
+                    }
+                    let Ok(g) = self.rules.rune(&id, p.kit.level) else {
+                        continue;
+                    };
+                    let take = ItemOp::Take {
+                        thing: Thing::Goods(g),
+                        count: 1,
+                    };
+                    match p.inventory.apply(self.rules, take) {
+                        Ok(_) => n += 1,
+                        Err(_) => full += 1,
                     }
                 }
-                format!("Learned {n} augments")
+                match full {
+                    0 => format!("{n} runes in your bags"),
+                    _ => format!("{n} runes in your bags; {full} found no room"),
+                }
             }
             Cheat::Give(what) => {
                 let want = what.trim().to_lowercase();

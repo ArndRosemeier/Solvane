@@ -1311,7 +1311,7 @@ mod tests {
         assert_eq!(views(4. * reach), [Portals::far_eye(&a)]);
         assert!(views(5. * reach + 1.).is_empty());
 
-        let main = include_str!("main.rs");
+        let main = concat!(include_str!("main.rs"), include_str!("play_loop.rs"));
         assert!(main.contains("near_towns.extend(doorways.far_eyes())"));
         for src in [main, include_str!("towns.rs")] {
             assert!(!src.contains(".set_far_views("));

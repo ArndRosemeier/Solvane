@@ -157,6 +157,9 @@ still load and play, unheard, so a missing file still fails. Do not mute in any 
 
 ## Never design a 3D scene without a reference
 
+For new land, follow [Building a playable continent](docs/CONTINENT_CREATION.md)
+from the first journey through travel, route checks and visual review.
+
 Use the [scene quality bar](docs/SCENE_QUALITY.md) when planning and reviewing
 any environment, including generated terrain, roads, caves, rooms and encounters.
 Check the ordinary route and the reverse view alongside the hero frame.

@@ -179,7 +179,7 @@ mod tests {
 
     #[test]
     fn sentry_triggers_belong_to_the_animation_driver() {
-        let main = include_str!("../main.rs");
+        let main = concat!(include_str!("../main.rs"), include_str!("../play_loop.rs"));
         assert!(main.contains("creature_models.mob_graph("));
         assert!(main.contains("look.awakening"));
         for source in [

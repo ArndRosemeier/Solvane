@@ -292,7 +292,7 @@ mod tests {
                 }
             }
         }
-        let game_setup = include_str!("../main.rs");
+        let game_setup = concat!(include_str!("../main.rs"), include_str!("../play_loop.rs"));
         assert!(game_setup.contains("DungeonLooks::for_warren("));
         assert!(!game_setup.contains("DungeonLooks::load("));
     }

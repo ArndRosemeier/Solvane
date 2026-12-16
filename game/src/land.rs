@@ -4503,7 +4503,7 @@ mod tests {
         let source = include_str!("land.rs").split("mod tests {").next().unwrap();
         assert_eq!(source.matches("Warren::for_continent(data, &land)").count(), 1);
         assert!(source.contains("land.with_dungeons(sites)"));
-        for caller in [source, include_str!("main.rs")] {
+        for caller in [source, concat!(include_str!("main.rs"), include_str!("play_loop.rs"))] {
             for bypass in ["Warren::load", "Warren::hollows", "Warren::delves"] {
                 assert!(
                     !caller.contains(bypass),

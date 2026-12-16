@@ -2,6 +2,31 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.500 (2026-12-16)
+
+- Nothing changes in play. The play's frame loop, a 4,100-line closure inside `prepare_play` in `game/src/main.rs`, is now `PlayLoop::frame` in `game/src/play_loop.rs`: 45 named steps in the same order (`load_world`, `intents`, `mobs`, `camera`, `hud`, `game_menu_and_saves` ...). A change that used to go into the closure goes into the step of that name. Verify runs before and after (fight bot, portal passage) gave the same checks, counts and pictures. Tests that read the game's source for call sites now read both files.
+
+## 0.499 (2026-12-16)
+
+- Engine 0.354. Nothing changes in play. Test runs of the game (demos under verify) now give the same pictures every time: they wait for the land they asked for instead of stopping at a time budget. `hitch.log` gains a line `changes` per slow frame: how many things the frame changed for drawing, and how many bytes. That number is the yardstick for the coming render thread work.
+
+## 0.498 (2026-12-16)
+
+- Added four [concept views for the Concord Span and Solkara](calibration/concord_span/concept/README.md), from the pilot's bench to the Ember Terraces. The playable road still ends at the fourth bay.
+
+## 0.497 (2026-12-16)
+
+- Added a [continent creation guide](docs/CONTINENT_CREATION.md) with the Outer Isle build sequence, lessons from Cinderwick and checks for terrain, travel, solo play and small groups.
+
+## 0.496 (2026-12-16)
+
+- **Harvest of the Ley reworked** (Arnd): a long 5 second cast that restores a third of the wizard's maximum mana, with a 2 minute cooldown. It still spends 3 Ley Charges. Casting it in a fight is a risk, and the cooldown stops wizards from going all out every pull. Player abilities may now carry a cooldown of 60 s or more (short ones are still refused: reserves pace the rotation).
+
+## 0.495 (2026-12-16)
+
+- **Runes are things now** (Arnd: "I want the looted runes to be real things, only usable once. They can be taken out of an ability like all augments and put somewhere else"). A rune no longer teaches its augment: in the augment book (K) you set it into one ability, where it is that augment; like every augment it uses a point. Take it out and the same rune, grade and value, goes back to your bags, to set somewhere else, sell or trade. Two runes of one augment on one ability make rank II. The book shows only the free augments and the runes you carry; a click on a rune in your bags opens the book on an ability it fits. A rune that finds no room when it comes out waits and drops into your bags once a cell is free.
+- Old characters keep what they had: every priced augment they had put on becomes a rune of the grade they had learned, set in the same place, and each learned augment that was on no ability comes back as a rune in the bags. The cheat "Learn every augment" is now "A rune of every augment of your class".
+
 ## 0.494 (2026-12-16)
 
 - Cinderwick’s caldera now breaks into dark basalt ribs, weathered ash gullies and uneven summits. The Ashen Marches share one granite scale across outcrops and cliffs to keep the terrain palette at 64 layers.

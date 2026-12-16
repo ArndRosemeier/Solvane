@@ -358,7 +358,8 @@
           "amount": 3
         }
       ],
-      "cast": 2.0,
+      "cast": 5.0,
+      "cooldown": 120.0,
       "target": "self",
       "spell": true,
       "effects": {
@@ -366,10 +367,11 @@
           {
             "resource": "mana",
             "on": "self",
-            "amount": 56
+            "pct_of_max": 0.3333
           }
         ]
-      }
+      },
+      "description": "Draw the ley into yourself for a long, open cast and restore a third of your mana. Risky in a fight: five seconds is a long time to stand still."
     },
     {
       "id": "phase_veil",
