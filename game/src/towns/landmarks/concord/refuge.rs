@@ -270,7 +270,7 @@ impl Section<'_> {
         let [n, s] = opening(-1.);
         self.parapet(v((INNER - HALF) * 0.5, CLEARANCE, s), -HALF - INNER, 0.42)?;
         for z in [n, s] {
-            self.fork(v(-HALF, CLEARANCE + 1.3, z), Vec3::Z, 0.36)?;
+            Self::fork(&mut self.trim, v(-HALF, CLEARANCE + 1.3, z), Vec3::Z, 0.36)?;
         }
         Ok(())
     }

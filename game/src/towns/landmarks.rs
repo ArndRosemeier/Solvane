@@ -234,14 +234,23 @@ impl Art {
             return Ok(false);
         }
         if let Some((mesh, place, motion)) = self.meshes.pop() {
-            let id = world.place_prepared(mesh, place)?;
+            // Until the first host snapshot, show the surveyed pose so a
+            // restored sight never flicks back to the start of its travel.
+            let (initial, phase) = match motion {
+                Motion::Dial(part) => {
+                    let t = here.tide.0.unwrap_or(1.);
+                    (part.pose(place, t), t)
+                }
+                _ => (place, 0.),
+            };
+            let id = world.place_prepared(mesh, initial)?;
             here.spawned.panes.push(id);
             if !matches!(motion, Motion::Still) {
                 here.wheels.push(Wheel {
                     id,
                     place,
                     motion,
-                    phase: 0.,
+                    phase,
                 });
             }
         }
@@ -255,6 +264,55 @@ enum Motion {
     Spin(f32),
     Cargo,
     Cable,
+    Dial(Instrument),
+}
+
+/// One clock for both moving parts, even when they arrive on different
+/// frames. Mutate only via TideDial::advance from the host's permanent clue.
+#[derive(Default)]
+pub(super) struct TideDial(Option<f32>);
+
+impl TideDial {
+    pub(super) fn advance(&mut self, open: bool, dt: f32) -> f32 {
+        let t = match (self.0, open) {
+            (_, false) => 0.,
+            // Rejoining, reloading or streaming the pier back in never
+            // replays an interaction the observer did not witness.
+            (None, true) => 1.,
+            (Some(t), true) => (t + dt.max(0.) / 1.65).min(1.),
+        };
+        self.0 = Some(t);
+        t
+    }
+}
+
+#[derive(Clone, Copy)]
+enum Instrument {
+    Hand,
+    Glimmer,
+}
+
+impl Instrument {
+    fn pose(self, mut at: Place, t: f32) -> Place {
+        let ease = |v: f32| {
+            let u = v.clamp(0., 1.);
+            u * u * (3. - 2. * u)
+        };
+        match self {
+            Self::Hand => {
+                // Zero yaw is the surveyed bearing. The arm is modelled
+                // relative to the axle, so the counterweight travels too.
+                at.yaw_degrees += 76. * (1. - ease(t / 0.58));
+                at
+            }
+            Self::Glimmer => {
+                // First appears in the fork, then slips beneath it.
+                let drift = ease((t - 0.58) / 0.42);
+                at.position += Vec3::new(1.12, -0.61, 0.) * drift;
+                at.with_scale(ease((t - 0.48) / 0.13).max(0.001))
+            }
+        }
+    }
 }
 
 /// Mutate only via Wheel::advance while the owning town is drawn.
@@ -266,9 +324,17 @@ pub(super) struct Wheel {
 }
 
 impl Wheel {
-    pub(super) fn advance(&mut self, world: &mut World, dt: f32) -> EngineResult<()> {
+    pub(super) fn advance(&mut self, world: &mut World, dt: f32, tide: f32) -> EngineResult<()> {
         let mut next = self.place;
         match self.motion {
+            Motion::Dial(part) => {
+                if self.phase == tide {
+                    return Ok(());
+                }
+                self.phase = tide;
+                next = part.pose(self.place, tide);
+            }
+            _ if dt <= 0. => return Ok(()),
             Motion::Still => return Ok(()),
             Motion::Spin(rate) => {
                 self.phase = (self.phase + rate * dt).rem_euclid(360.);
@@ -291,6 +357,37 @@ impl Wheel {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn tide_hand_aligns_before_the_glimmer_parts_and_never_replays_on_reload() {
+        let mut clock = TideDial::default();
+        let hub = Place::new(9., 4., 1.);
+        let ray = Place::new(8., 4.6, 12.);
+        let hand = |t| Instrument::Hand.pose(hub, t);
+        let light = |t| Instrument::Glimmer.pose(ray, t);
+        let closed = clock.advance(false, 10.);
+        let turn = clock.advance(true, 0.4);
+        assert!(hand(closed).yaw_degrees > hand(turn).yaw_degrees);
+        assert!(hand(turn).yaw_degrees > 0.);
+        assert_eq!(hand(turn).position, hub.position);
+        assert_eq!(clock.advance(true, 0.), turn, "paused");
+        assert_eq!(light(turn).position, ray.position);
+        let aligned = clock.advance(true, 0.65);
+        assert_eq!(hand(aligned).yaw_degrees, 0.);
+        let done = clock.advance(true, 1.);
+        assert!(light(done).position.y < light(aligned).position.y);
+        assert!(light(done).position.x > light(aligned).position.x);
+        assert_eq!(clock.advance(true, 10.), done);
+        let restored = TideDial::default().advance(true, 0.);
+        assert_eq!(restored, done);
+        assert_eq!(hand(restored).yaw_degrees, 0.);
+        assert_eq!(light(restored).position, light(done).position);
+        let play = include_str!("../play_loop.rs");
+        assert!(play.contains("host.mechanism_open(solvane_game::towns::TIDE_DIAL)"));
+        let art = include_str!("landmarks/concord/refuge/instruments.rs");
+        assert!(!art.contains("set_place(") && !art.contains("mechanism_open("));
+    }
+
     #[test]
     fn spring_water_reuses_its_material_and_leaves_no_spray() {
         let mut world = World::new();

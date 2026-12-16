@@ -204,6 +204,8 @@ pub fn town_site<'a>(map: &WorldMap, place: &Place, height: GroundFn<'a>) -> Opt
 
 /// How near (m) the player starts for a town to be drawn behind the loading screen.
 pub const NEAR_M: f32 = 900.0;
+/// The permanent, host-owned lower sight on the Concord Span.
+pub const TIDE_DIAL: &str = "concord/tide_dial";
 /// How near (m) the player comes before a town starts to be built in the
 /// background while the game runs. Once built it waits until the player is
 /// within [`NEAR_M`]: drawn earlier, its thousand pieces only cost frames
@@ -776,6 +778,7 @@ struct Here {
     doors: Vec<DoorSite>,
     spawned: SpawnedTown,
     wheels: Vec<landmarks::Wheel>,
+    tide: landmarks::TideDial,
     lamps: Vec<LampId>,
     emitters: Vec<EmitterId>,
     fogs: Vec<LocalFogId>,
@@ -895,14 +898,18 @@ impl NearTowns {
 
     /// Leaving towns have already stopped ticking before eviction removes
     /// the first mesh. Never address a wheel after its town unloads.
-    pub fn tick_landmarks(&mut self, world: &mut World, dt: f32) -> EngineResult<()> {
-        if dt > 0. {
-            for stage in &mut self.stage {
-                if let Stage::Drawn(here) = stage {
-                    for wheel in &mut here.wheels {
-                        wheel.advance(world, dt)?;
-                    }
-                }
+    pub fn tick_landmarks(&mut self, world: &mut World, dt: f32, dial_open: bool) -> EngineResult<()> {
+        for stage in &mut self.stage {
+            // Synchronise the sight as each piece arrives. Other machinery
+            // starts only once the town has finished its normal handover.
+            let (here, running) = match stage {
+                Stage::Drawn(here) => (here, dt),
+                Stage::Arriving(_, here) | Stage::Finishing(_, here, _) => (here, 0.),
+                _ => continue,
+            };
+            let tide = here.tide.advance(dial_open, dt);
+            for wheel in &mut here.wheels {
+                wheel.advance(world, running, tide)?;
             }
         }
         Ok(())

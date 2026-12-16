@@ -1,6 +1,7 @@
-//! The lamps are the actual fires at Solkara, seen through the fork and
-//! beneath the plumb. Neither sight adds a second distant point of light.
+//! The pilot sights the actual fires at Solkara. Only the unexplained
+//! third glimmer is local to the inspection pier.
 use super::*;
+use crate::towns::landmarks::{Instrument, Motion};
 
 const RADIUS: f32 = 4.45;
 
@@ -29,15 +30,15 @@ impl Section<'_> {
         Ok(())
     }
 
-    pub(super) fn fork(&mut self, foot: Vec3, across: Vec3, width: f32) -> EngineResult<()> {
+    pub(super) fn fork(mesh: &mut Mesh, foot: Vec3, across: Vec3, width: f32) -> EngineResult<()> {
         let neck = foot + Vec3::Y * width * 1.2;
-        beam(&mut self.trim, foot, neck, width * 0.54, bronze())?;
-        boss(&mut self.trim, neck - Vec3::Y * width * 0.24, width * 0.4, width * 0.2, gold())?;
+        beam(mesh, foot, neck, width * 0.54, bronze())?;
+        boss(mesh, neck - Vec3::Y * width * 0.24, width * 0.4, width * 0.2, gold())?;
         for sign in [-1., 1.] {
             let knee = neck + (across * sign * 0.77 + Vec3::Y * 0.48) * width;
             let tip = neck + (across * sign + Vec3::Y * 1.55) * width;
-            beam(&mut self.trim, neck, knee, width * 0.33, bronze())?;
-            beam(&mut self.trim, knee, tip, width * 0.29, gold())?;
+            beam(mesh, neck, knee, width * 0.33, bronze())?;
+            beam(mesh, knee, tip, width * 0.29, gold())?;
         }
         Ok(())
     }
@@ -138,10 +139,36 @@ impl Section<'_> {
             beam(&mut self.trim, p + d * r, p + d * 0.98, 0.03, gold())?;
         }
         let aim = bearing(WINDOW_MARK, temple, DIAL.z + 1.59);
-        let foot = aim - Vec3::Y * 0.47;
         let hub = axis + Vec3::Y * 0.16;
-        beam(&mut self.trim, hub, foot, 0.14, gold())?;
-        beam(&mut self.trim, hub, DIAL, 0.13, bronze())?;
-        self.fork(foot, Vec3::X, 0.22)
+        let foot = aim - Vec3::Y * 0.47 - hub;
+        let mut hand = Mesh::new();
+        beam(&mut hand, Vec3::ZERO, foot, 0.14, gold())?;
+        beam(&mut hand, Vec3::ZERO, DIAL - hub, 0.13, bronze())?;
+        boss(&mut hand, DIAL - hub - Vec3::Y * 0.08, 0.14, 0.16, patina())?;
+        Self::fork(&mut hand, foot, Vec3::X, 0.22)?;
+        hand.set_surface_material(SurfaceMaterial::METAL.with_variation(71., 3.5));
+        self.art.animate(
+            hand,
+            Place { position: self.at + hub, ..Place::default() },
+            Motion::Dial(Instrument::Hand),
+        );
+
+        // Just beyond the sea window, well above the waterline. The surveyed
+        // ray through the fork conceals it in the true fire until it parts.
+        let start = bearing(WINDOW_MARK, temple, WINDOW + 6.);
+        let mut light = Mesh::new();
+        for (dy, r, h) in [(-0.09, 0.07, 0.16), (-0.15, 0.023, 0.39), (-0.27, 0.014, 0.08)] {
+            boss(&mut light, Vec3::Y * dy, r, h, rgb(255, 171, 83))?;
+        }
+        light.set_surface_material(SurfaceMaterial {
+            emission: 4.2,
+            ..SurfaceMaterial::DEFAULT
+        });
+        self.art.animate(
+            light,
+            Place { position: self.at + start, ..Place::default() },
+            Motion::Dial(Instrument::Glimmer),
+        );
+        Ok(())
     }
 }
