@@ -2,9 +2,13 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.498 (2026-12-16)
+## 0.499 (2026-12-16)
 
 - Engine 0.354. Nothing changes in play. Test runs of the game (demos under verify) now give the same pictures every time: they wait for the land they asked for instead of stopping at a time budget. `hitch.log` gains a line `changes` per slow frame: how many things the frame changed for drawing, and how many bytes. That number is the yardstick for the coming render thread work.
+
+## 0.498 (2026-12-16)
+
+- Added four [concept views for the Concord Span and Solkara](calibration/concord_span/concept/README.md), from the pilot's bench to the Ember Terraces. The playable road still ends at the fourth bay.
 
 ## 0.497 (2026-12-16)
 
