@@ -265,6 +265,7 @@ mod tests {
             include_str!("landmarks/cinderwick/trail.rs"),
             include_str!("landmarks/cinderwick/trail/cove.rs"),
             include_str!("landmarks/cinderwick/trail/springs.rs"),
+            include_str!("landmarks/cinderwick/trail/roost.rs"),
             include_str!("landmarks/cinderwick/trail/works.rs"),
             include_str!("landmarks/brambleford.rs"),
             include_str!("landmarks/brambleford/bank.rs"),

@@ -8,9 +8,11 @@ use solvane_areas::continent::Continent;
 use std::f32::consts::TAU;
 
 mod cove;
+mod roost;
 mod springs;
 mod works;
 
+const ROOST: &str = "slag_tooth_roost";
 const COVE: &str = "contraband_cove";
 const SPRINGS: &str = "penny_springs";
 const WORKS: &str = "last_shift";
@@ -114,6 +116,7 @@ pub(super) fn build(land: &Continent, art: &mut Art) -> EngineResult<()> {
         let draw = match pin.id.as_str() {
             COVE => cove::build as fn(&mut Site<'_>) -> EngineResult<()>,
             SPRINGS => springs::build,
+            ROOST => roost::build,
             WORKS => works::build,
             _ => continue,
         };
@@ -154,7 +157,7 @@ mod tests {
         let mut art = Art::default();
         build(&land, &mut art).unwrap();
         let cover = crate::space::TownCover::new(art.cover().collect());
-        for id in [COVE, SPRINGS, WORKS] {
+        for id in [COVE, SPRINGS, WORKS, ROOST] {
             let [x, z] = land.map.places.iter().find(|p| p.id == id).unwrap().at;
             assert!((x - town[0]).hypot(z - town[1]) + 45. < crate::towns::NEAR_M);
             let foot = |dx, dz| v(x + dx, land.height(x + dx, z + dz), z + dz);
@@ -163,9 +166,25 @@ mod tests {
                     .any(|b| (b.center[0] - x as f64).hypot(b.center[2] - z as f64) < 16.),
                 "missing {id}"
             );
+            if id == ROOST {
+                let [rx, rz] = roost::CENTER;
+                let eye = foot(-6., 0.) + Vec3::Y * 1.65;
+                let nest = foot(rx, rz) + Vec3::Y * 2.7;
+                assert!(
+                    !cover.blocks(eye, eye.lerp(nest, 0.79)),
+                    "the clutch is hidden from the west"
+                );
+            }
             for i in -3..=3 {
                 for j in 0..=32 {
                     let (u, t) = (i as f32 * 0.5, j as f32 * 0.25);
+                    if id == ROOST {
+                        let p = foot(-t, u);
+                        assert!(
+                            !cover.blocks(p + Vec3::Y * 0.15, p + Vec3::Y * 2.4),
+                            "west turn at {p:?}"
+                        );
+                    }
                     let p = if id == COVE { foot(t, u) } else { foot(u, t) };
                     assert!(
                         !cover.blocks(p + Vec3::Y * 0.15, p + Vec3::Y * 2.4),
