@@ -99,6 +99,12 @@ Give controls a short tooltip with the action and any reason it is unavailable.
 Keep text for details a picture cannot convey. Use the existing skin and icon
 recipes in `tools/icons/` and preload HUD art during loading.
 
+## Garments and outfits
+
+Before you make or change a garment or an outfit, read [docs/GARMENTS.md](docs/GARMENTS.md): layers,
+what dressing cuts and keeps, skirts and rigid pieces in motion, mesh hygiene, and the slow checks
+(clipping gate, leg holes) with how to look at the result.
+
 ## Running the game in a test
 
 [docs/TESTING.md](docs/TESTING.md) is the guide for any agent that runs the game to check a change:

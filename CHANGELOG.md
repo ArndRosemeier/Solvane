@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.522 (2026-12-16)
+
+- Nothing changes in play. New `docs/GARMENTS.md` for agents who make garments: layers, what dressing cuts and keeps since the leg-hole fix, skirts and rigid pieces in motion, mesh hygiene and the slow checks. AGENTS.md points to it.
+
 ## 0.521 (2026-12-16)
 
 - More of the game's water is real Engine water, drawn like the lakes and waded in, instead of a hand-coloured sheet:
