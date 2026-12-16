@@ -189,9 +189,12 @@ impl Peril {
                     continue;
                 }
                 count += 1;
+                // About as many levels as the rank's health times damage
+                // (mobs.json ranks) is worth on the level_delta table.
                 let bonus = match ranks.get(m.creature.as_str()) {
-                    Some(Rank::Veteran) => 1.,
-                    Some(Rank::Boss) => 3.,
+                    Some(Rank::Minion) => -2.,
+                    Some(Rank::Veteran) => 3.,
+                    Some(Rank::Boss) => 4.,
                     Some(Rank::Sovereign) => 5.,
                     _ => 0.,
                 };

@@ -796,11 +796,7 @@ impl CombatHud {
 
         // The target.
         if let Some(t) = &v.target {
-            let sub = if t.dead {
-                "Slain".to_string()
-            } else {
-                format!("level {} · {}", t.level, t.kind)
-            };
+            let sub = target_subtitle(t);
             let [r, g, b] = t.con.srgb();
             ui.target(
                 "target",
@@ -808,6 +804,7 @@ impl CombatHud {
                 &Target {
                     name: &t.name,
                     name_color: Some(Color32::from_rgb(r, g, b)),
+                    name_look: t.look,
                     subtitle: &sub,
                     image: target_image,
                     health: t.health,
@@ -1200,6 +1197,19 @@ impl CombatHud {
             }
         }
         out
+    }
+}
+
+
+/// The line under the target's name: its level, rank word and kind, or
+/// "Slain" ("level 12 · Veteran gnoll").
+fn target_subtitle(t: &crate::view::TargetView) -> String {
+    if t.dead {
+        return "Slain".to_string();
+    }
+    match t.rank_word.as_str() {
+        "" => format!("level {} · {}", t.level, t.kind),
+        rank => format!("level {} · {rank} {}", t.level, t.kind),
     }
 }
 
