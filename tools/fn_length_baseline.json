@@ -94,8 +94,6 @@
   "game/src/towns/landmarks/cinderwick.rs::crane": 155,
   "game/src/towns/landmarks/cinderwick/roof.rs::dress": 182,
   "game/src/towns/landmarks/cinderwick/trail/cove.rs::build": 215,
-  "game/src/towns/landmarks/cinderwick/trail/springs.rs::build": 152,
-  "game/src/towns/landmarks/cinderwick/trail/springs.rs::pool": 167,
   "game/src/towns/landmarks/valenport/ships.rs::wharf": 167,
   "game/src/towns/landmarks/valenport/street.rs::Street::sail_shade": 210,
   "game/src/towns/landmarks/valenport/street.rs::build": 273,

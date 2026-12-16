@@ -1557,12 +1557,12 @@ fn shallow_pool(
     let c = room.map(pool.bay_offset);
     let level = room.floor(w, c) + pool.depth_m;
     let radius = (room.half.x.min(room.half.z) * pool.radius_frac).max(2.0);
-    let basin = Basin::new(c, radius, level, seed);
     let floor = |x: f32, z: f32| room.floor(w, Vec3::new(x, c.y, z));
+    let basin = Basin::new(c, radius, level, seed).fitted(&floor);
     let rim = if pool.phantom_stars {
         rgb(46, 42, 50)
     } else {
-        rgb(232, 226, 214)
+        rgb(246, 240, 226)
     };
     let mut lip = basin.rim(&floor, rim)?;
     if textured {
@@ -1611,6 +1611,9 @@ struct Basin {
     radius: f32,
     level: f32,
     wobble: [f32; 4],
+    /// How far out the floor stays under the water, round the pool
+    /// (one entry per [`Basin::AROUND`] step; empty until fitted).
+    reach: Vec<f32>,
 }
 
 impl Basin {
@@ -1626,18 +1629,61 @@ impl Basin {
             radius,
             level,
             wobble: [r() * 6.3, r() * 6.3, r() * 6.3, r() * 6.3],
+            reach: vec![],
         }
+    }
+
+    /// Pull the lip in wherever the chamber floor rises near the water, so
+    /// the floor never pokes through it: walk out from the middle in each
+    /// direction until the floor comes within a hand of the surface, then
+    /// ease the line round the pool so it lobes rather than zigzags.
+    fn fitted(mut self, floor: &dyn Fn(f32, f32) -> f32) -> Basin {
+        const CLEAR: f32 = 0.08;
+        const STEP: f32 = 0.1;
+        let raw: Vec<f32> = (0..Self::AROUND)
+            .map(|k| {
+                let angle = k as f32 / Self::AROUND as f32 * std::f32::consts::TAU;
+                let dir = Vec2::new(angle.cos(), angle.sin());
+                let mut d = STEP;
+                while d < self.radius * 1.2 {
+                    let p = Vec2::new(self.centre.x, self.centre.z) + dir * d;
+                    if floor(p.x, p.y) > self.level - CLEAR {
+                        break;
+                    }
+                    d += STEP;
+                }
+                (d - 0.2).max(self.radius * 0.35)
+            })
+            .collect();
+        // Take the tightest reach nearby, then smooth it: the lip bows in
+        // round a rise without a notch.
+        let n = raw.len();
+        let tight: Vec<f32> = (0..n)
+            .map(|k| (0..7).map(|j| raw[(k + n + j - 3) % n]).fold(f32::INFINITY, f32::min))
+            .collect();
+        self.reach = (0..n)
+            .map(|k| (0..9).map(|j| tight[(k + n + j - 4) % n]).sum::<f32>() / 9.0)
+            .collect();
+        self
     }
 
     /// The lip's crest from the middle, towards `angle` (radians).
     fn shore(&self, angle: f32) -> f32 {
         let [a, b, c, d] = self.wobble;
-        self.radius
+        let n = self.reach.len();
+        let fit = if n == 0 {
+            f32::INFINITY
+        } else {
+            let u = angle.rem_euclid(std::f32::consts::TAU) / std::f32::consts::TAU * n as f32;
+            let (k, f) = (u.floor() as usize % n, u.fract());
+            self.reach[k] * (1.0 - f) + self.reach[(k + 1) % n] * f
+        };
+        fit.min(self.radius
             * (1.0
                 + 0.06 * (3.0 * angle + a).sin()
                 + 0.035 * (5.0 * angle + b).sin()
                 + 0.02 * (9.0 * angle + c).sin()
-                + 0.01 * (17.0 * angle + d).sin())
+                + 0.01 * (17.0 * angle + d).sin()))
     }
 
     /// Engine's still water inside the lip, up under its crest.
@@ -1672,14 +1718,14 @@ impl Basin {
     /// or None to sit on the floor (sunk a little into it). A wall that
     /// rises out of the water, a rounded crest, a long slope outside.
     const PROFILE: [(f32, Option<f32>); 8] = [
-        (-0.45, None),
-        (-0.2, Some(-0.07)),
-        (-0.11, Some(0.035)),
-        (-0.03, Some(0.095)),
-        (0.07, Some(0.1)),
-        (0.22, Some(0.06)),
-        (0.47, Some(-0.06)),
-        (0.9, None),
+        (-0.5, None),
+        (-0.22, Some(-0.08)),
+        (-0.12, Some(0.06)),
+        (-0.03, Some(0.15)),
+        (0.09, Some(0.16)),
+        (0.3, Some(0.09)),
+        (0.62, Some(-0.04)),
+        (1.1, None),
     ];
     /// Which point of the profile is the crest.
     const CREST: usize = 3;
@@ -1691,7 +1737,7 @@ impl Basin {
         let mut r = rng(self.wobble[0].to_bits() as u64);
         let [a, b, c, d] = self.wobble;
         let lump = |t: f32| {
-            0.025 * (11.0 * t + a).sin() + 0.015 * (23.0 * t + b).sin() + 0.01 * (41.0 * t + c).sin()
+            0.04 * (11.0 * t + a).sin() + 0.022 * (23.0 * t + b).sin() + 0.012 * (41.0 * t + c).sin()
         };
         (0..Self::AROUND)
             .map(|k| {
@@ -2717,6 +2763,15 @@ mod tests {
             crest > level + 0.04,
             "the lip dips under the water: {crest} vs {level}"
         );
+        // Where the floor rises east of the middle (as it does in room_2),
+        // the lip bows in ahead of the rise and no floor shows through.
+        let rise = |x: f32, _: f32| ground + ((x - c.x - 2.5) * 0.6).max(0.0);
+        let fitted = Basin::new(c, radius, level, 7).fitted(&rise);
+        // The floor comes within 8 cm of the surface 3.03 m out.
+        assert!(fitted.shore(0.0) < 3.03, "the lip stands beyond the rise");
+        assert!(fitted.shore(std::f32::consts::PI) > radius * 0.8, "the far side moved");
+        let water = fitted.water(&rise).unwrap();
+        assert_eq!(water.surface_at(c.x + 3.1, c.z), None, "water past the lip");
     }
 
     /// Proves chamber brazier suppression is strictly data-driven from

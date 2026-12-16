@@ -6,6 +6,7 @@ pub(super) fn baths(s: &mut Site<'_>) -> EngineResult<()> {
     let mut stone = Mesh::new();
     let mut water = Mesh::new();
     let mut spray = Vec::new();
+    let mut still = Vec::new();
     // Build upstream so every lip clears both the bank and its outlet.
     for chain in [
         [(-13., 23., 3.8), (-15., 30., 3.5), (-18., 36., 3.2)],
@@ -26,7 +27,7 @@ pub(super) fn baths(s: &mut Site<'_>) -> EngineResult<()> {
                 level = level.max(q.y + 1.67);
             }
             let top = at.with_y(level);
-            cinderwick::pool(&mut stone, &mut water, &mut spray, s.at.position, top, r, bottom, lower)?;
+            cinderwick::pool(&mut stone, &mut water, &mut spray, &mut still, s.at.position, top, r, bottom, lower)?;
             for k in 0..4 {
                 let c = s.at.position + top.with_y((bottom + level) * 0.5);
                 let pose = Place::new(c.x, c.y, c.z).with_yaw_deg(k as f32 * 45.);
@@ -40,7 +41,7 @@ pub(super) fn baths(s: &mut Site<'_>) -> EngineResult<()> {
     }
     texture_layer(NaturalLayer::Limestone).apply_scaled(&mut stone, 1.19)?;
     stone.set_growth(Growth { moss: 0.165, lichen: 0.06, stains: 0.58 })?;
-    s.art.spring(water, s.at, spray);
+    s.art.spring(water, s.at, spray, still);
     s.art.add(stone, s.at);
 
     for (i, (x, z, height)) in [

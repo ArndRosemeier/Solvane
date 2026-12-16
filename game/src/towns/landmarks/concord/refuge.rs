@@ -421,28 +421,16 @@ impl Section<'_> {
             let x = pool.w + (pool.e - pool.w) * i as f32 / 16.;
             block(&mut self.trim, v(x, ROOM - 0.05, p.z), v(0.037, 0.08, pool.s - pool.n), patina())?;
         }
-        // A contained surge well under the grate. Same water material as
-        // Penny Springs, never a new body of water in the terrain simulation.
-        let mut water = Mesh::new();
-        let mut rows = Vec::new();
-        for j in 0..=12 {
-            let z = pool.n + (pool.s - pool.n) * j as f32 / 12.;
-            let mut row = Vec::new();
-            for i in 0..=16 {
-                let x = pool.w + (pool.e - pool.w) * i as f32 / 16.;
-                let edge = (x - pool.w).min(pool.e - x).min(z - pool.n).min(pool.s - z);
-                let depth = (edge + 0.04).min(0.79);
-                row.push(crate::towns::landmarks::wet(&mut water, v(x, ROOM - 0.34, z), depth)?);
-            }
-            rows.push(row);
-        }
-        for pair in rows.windows(2) {
-            let (a, b) = (&pair[0], &pair[1]);
-            for i in 0..16 {
-                water.add_quad(a[i], b[i], b[i + 1], a[i + 1])?;
-            }
-        }
-        self.art.spring(water, Place { position: self.at, ..Place::default() }, Vec::new());
+        // A contained surge well under the grate: Engine still water over a
+        // floor that shelves from the kerbs to 0.79 m, never a body of water
+        // in the terrain simulation.
+        let level = self.at.y + ROOM - 0.34;
+        let (min, max) = (v(pool.w, 0., pool.n) + self.at, v(pool.e, 0., pool.s) + self.at);
+        let well = StillWater::fill(level, Vec2::new(min.x, min.z), Vec2::new(max.x, max.z), 0.1, |x, z| {
+            let edge = (x - min.x).min(max.x - x).min(z - min.z).min(max.z - z);
+            Some(level - (edge + 0.04).min(0.79))
+        })?;
+        self.art.spring(Mesh::new(), Place { position: self.at, ..Place::default() }, Vec::new(), vec![well]);
         Ok(())
     }
 }

@@ -99,7 +99,7 @@ fn probe_flood(make_water: fn() -> Water) {
             }
             assert_dry_routes(water);
             if tick == FEED {
-                assert!(sheet(water.region(), |p| water.sample(p))
+                assert!(sheet(water.region(), Vec3::ZERO, |p| water.sample(p))
                     .unwrap()
                     .is_some());
             }
@@ -278,12 +278,13 @@ fn wet_cells_resume_from_only_the_saved_clock_under_either_drain() {
 }
 
 #[test]
-fn sluice_mesh_shares_wet_corners_and_stays_local() {
+fn sluice_water_shares_wet_corners_and_stays_local() {
     // Two pairs of wet columns on opposite sides of the tomb. No solver
-    // startup or thread pool is needed to exercise the exact mesh path.
+    // startup or thread pool is needed to exercise the exact surface path.
     let region = WaterRegion::new(Vec2::new(4., -1.5), Vec2::new(5., 1.5), 0.5, -3., 3.);
-    assert!(sheet(&region, |_| None).unwrap().is_none());
-    let wet = sheet(&region, |p| {
+    let origin = Vec3::new(100., 10., -50.);
+    assert!(sheet(&region, origin, |_| None).unwrap().is_none());
+    let wet = sheet(&region, origin, |p| {
         assert_eq!(p.y, 2.);
         (!raised(p.x, p.z)).then_some(WaterSample {
             surface_y: 1.5,
@@ -295,20 +296,16 @@ fn sluice_mesh_shares_wet_corners_and_stays_local() {
         })
     })
     .unwrap()
-    .unwrap()
-    .build();
-    assert_eq!(wet.positions.len(), 12);
-    assert_eq!(wet.indices.len(), 24);
-    assert_eq!(wet.opaque_index_count, 0);
-    for tri in wet.indices.chunks_exact(3) {
-        let p = |i: usize| wet.positions[tri[i] as usize];
-        assert!((p(1) - p(0)).cross(p(2) - p(0)).y > 0.);
-        assert!(((p(0) + p(1) + p(2)) / 3.).z.abs() > 1.);
+    .unwrap();
+    // Engine still water in world space, at the simulated surface, one body
+    // per side of the tomb is fine: each side stays where its columns were.
+    let at = |x: f32, z: f32| wet.surface_at(origin.x + x, origin.z + z);
+    for z in [-1.25, 1.25] {
+        assert!((at(4.5, z).unwrap() - 11.5).abs() < 1e-4, "side {z}");
     }
-    for (p, color) in wet.positions.iter().zip(&wet.colors) {
-        assert_eq!(p.y, 1.5);
-        assert_eq!(color.x > 0.5, p.z > 0.);
-    }
+    assert_eq!(at(4.5, 0.), None, "water over the tomb");
+    assert_eq!(at(4.5, 3.), None, "water past the bank");
+    assert!(wet.depth_at(origin.x + 4.5, origin.z + 1.25).unwrap() > 0.);
     let surface = include_str!("../sluice.rs");
     let projection = include_str!("projection.rs");
     assert!(surface.lines().any(|line| line == "mod projection;"));
