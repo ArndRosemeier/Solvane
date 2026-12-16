@@ -538,7 +538,7 @@ mod tests {
             let Some(plan) = towns.plan_of(&place.id) else {
                 continue;
             };
-            let posts = folk.posts(&plan.plan, &place.id).unwrap();
+            let posts = folk.posts(&plan.plan, &place.id, &land.map).unwrap();
             let taken = posts
                 .iter()
                 .map(|(_, p)| [p.spot[0], p.spot[1]])

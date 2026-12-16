@@ -93,7 +93,7 @@ pub struct Person {
     pub body: String,
     /// The town they live in (a place id of the continent's map).
     pub town: String,
-    /// Where in the town (one of [`POSTS`]).
+    /// One of [`POSTS`], or `station:<travel node>` for a public keeper.
     pub post: String,
     /// The faction they belong to (`factions.json`), if any. A vendor's
     /// prices follow the player's standing with it.
@@ -120,6 +120,41 @@ pub struct Person {
 }
 
 impl Person {
+    /// Public keepers work at one named physical node outside the market.
+    pub fn station(&self) -> Option<&str> {
+        self.post.strip_prefix("station:").filter(|id| {
+            !id.is_empty() && id.bytes().all(|c| c.is_ascii_alphanumeric() || matches!(c, b'_' | b'-'))
+        })
+    }
+
+    fn check_post(&self, rules: &Rules) -> Result<(), LoadError> {
+        let keeper = self.serves.as_deref().map(|s| rules.service(s)).transpose()
+            .map_err(|e| LoadError(format!("person `{}`: {}", self.id, e.0)))?
+            .is_some_and(|s| s.gate.is_some());
+        if keeper {
+            let station = self.station().ok_or_else(|| {
+                LoadError(format!("person `{}`: a public keeper needs station:<node>", self.id))
+            })?;
+            if self.trade.is_some() || self.faction.is_some() {
+                return Err(LoadError(format!("person `{}`: a public keeper must be independent and sell only passage", self.id)));
+            }
+            if self.passages.as_ref().is_some_and(|list| {
+                list.valid() && list.fares.iter().all(|fare| fare.to != station)
+            }) {
+                return Ok(());
+            }
+        } else if self.passages.is_none() {
+            if post_kind(&self.post).is_some() {
+                return Ok(());
+            }
+            return Err(LoadError(format!(
+                "person `{}`: post `{}` is not one of {POSTS:?} or one of them with :N",
+                self.id, self.post
+            )));
+        }
+        Err(LoadError(format!("person `{}`: invalid or misplaced gate fares", self.id)))
+    }
+
     /// An independent stall has no standing check. Both maps and refusals point there.
     pub fn independent_merchant(&self) -> bool {
         self.trade.is_some() && self.faction.is_none()
@@ -531,24 +566,11 @@ impl QuestBook {
             if p.body != "f" && p.body != "m" {
                 return err(format!("person `{}`: body must be \"f\" or \"m\"", p.id));
             }
-            if post_kind(&p.post).is_none() {
-                return err(format!(
-                    "person `{}`: post `{}` is not one of {POSTS:?} (or one of them and `:N`, the Nth nearest the middle)",
-                    p.id, p.post
-                ));
-            }
+            p.check_post(rules)?;
             if let Some(t) = &p.trade {
                 rules
                     .trade(t)
                     .map_err(|e| LoadError(format!("person `{}`: {}", p.id, e.0)))?;
-            }
-            let keeper = p.serves.as_deref().map(|s| rules.service(s)).transpose()
-                .map_err(|e| LoadError(format!("person `{}`: {}", p.id, e.0)))?
-                .is_some_and(|s| s.gate.is_some());
-            match (keeper, &p.passages) {
-                (true, Some(list)) if list.valid() && p.trade.is_none() => {}
-                (false, None) => {}
-                _ => return err(format!("person `{}`: invalid or misplaced gate fares", p.id)),
             }
             match (p.serves.as_deref(), &p.hall) {
                 (Some("trainer"), Some(h)) if rules.services.halls.contains_key(h) => {}

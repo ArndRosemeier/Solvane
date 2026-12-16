@@ -32,6 +32,7 @@ use engine::settlement::town::{BuildingForm, BuildingKind, FixtureKind, TownBuil
 use engine::settlement::town_wall;
 use engine::townsfolk::plan_yaw_deg;
 use serde::Deserialize;
+use solvane_areas::world::WorldMap;
 use solvane_rules::quests::{Person, QuestBook};
 use solvane_rules::save::{Body, Look};
 use std::collections::{BTreeMap, BTreeSet};
@@ -163,8 +164,22 @@ pub fn town_posts(
     plan: &TownPlan,
     book: &QuestBook,
     town: &str,
+    map: &WorldMap,
 ) -> Result<Vec<(Person, StandingPost)>, String> {
-    PostSites::new(plan).people(book, town)
+    PostSites::new(plan).people(book, town, map)
+}
+
+/// Keep the neutral desk on the travel pad, off the axis of the arrival
+/// doorway. Plan yaw is measured from east, doorway yaw from south.
+pub fn station_spot(person: &Person, map: &WorldMap) -> Option<[f64; 3]> {
+    let id = person.station()?;
+    let node = map.places.iter().find(|p| p.id == id)?;
+    let yaw = person.passages.as_ref()?.yaw_deg;
+    Some([
+        f64::from(node.at[0]) + 9.,
+        f64::from(node.at[1]) + 6.,
+        f64::from(90. - yaw).to_radians(),
+    ])
 }
 
 /// Keep the floor and position together. Upper rooms, like the original
@@ -239,11 +254,19 @@ impl<'a> PostSites<'a> {
                 .is_some_and(|w| town_wall::wall_blocks(w, x, z, 0.8))
     }
 
-    fn people(&self, book: &QuestBook, town: &str) -> Result<Vec<(Person, StandingPost)>, String> {
+    fn people(&self, book: &QuestBook, town: &str, map: &WorldMap) -> Result<Vec<(Person, StandingPost)>, String> {
         let mut posts = Vec::new();
         let mut taken = Vec::new();
         for p in book.people_of(town) {
-            let at = self.resolve_post(&p.post, &taken).ok_or_else(|| {
+            let at = if p.station().is_some() {
+                // Never let the search for spare street room move a keeper
+                // across the pad or back to a potentially hostile street.
+                station_spot(p, map)
+                    .filter(|&[x, z, _]| self.free(x, z))
+                    .map(|spot| StandingPost { spot, deck: None })
+            } else {
+                self.resolve_post(&p.post, &taken)
+            }.ok_or_else(|| {
                 format!("quests.json: {} has no clear {} in {town}", p.id, p.post)
             })?;
             if at.deck.is_none() {
@@ -839,9 +862,10 @@ impl Folk {
         &self,
         plan: &TownPlan,
         place: &str,
+        map: &WorldMap,
     ) -> Result<Vec<(Person, StandingPost)>, String> {
         let sites = PostSites::new(plan);
-        let mut posts = sites.people(&self.book, place)?;
+        let mut posts = sites.people(&self.book, place, map)?;
         let mut taken: Vec<_> = posts
             .iter()
             .filter(|(_, s)| s.deck.is_none())
@@ -869,8 +893,8 @@ impl Folk {
 
     /// A town was drawn: its people with a function stand at their posts as
     /// soon as they are dressed. A town with nobody in it dresses nothing.
-    pub fn town_drawn(&mut self, place: &str, planned: Arc<Planned>) -> Result<(), String> {
-        let posts = self.posts(&planned.plan, place)?;
+    pub fn town_drawn(&mut self, place: &str, planned: Arc<Planned>, map: &WorldMap) -> Result<(), String> {
+        let posts = self.posts(&planned.plan, place, map)?;
         if let Some(w) = self.spec.watch.get(place) {
             if self.watched.insert(place.to_string()) {
                 let taken: Vec<[f64; 2]> = posts
@@ -1095,7 +1119,6 @@ impl Folk {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use solvane_areas::world::WorldMap;
 
     fn root() -> PathBuf {
         PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -1316,7 +1339,7 @@ mod tests {
             let planned = towns.plan_of(&town).expect("the game plans the town");
             let sites = PostSites::new(&planned.plan);
             let mut stood: Vec<(&str, [f64; 3])> = vec![];
-            let posts = sites.people(&book, &town).unwrap();
+            let posts = sites.people(&book, &town, &map).unwrap();
             for (p, at) in &posts {
                 let s = at.spot;
                 if at.deck.is_none() {
@@ -1357,7 +1380,7 @@ mod tests {
             let plan = &planned.plan;
             let book =
                 QuestBook::load(root().join("../data/world/veridia/quests.json"), &rules).unwrap();
-            let taken: Vec<[f64; 2]> = town_posts(plan, &book, town)
+            let taken: Vec<[f64; 2]> = town_posts(plan, &book, town, &map)
                 .unwrap()
                 .into_iter()
                 .map(|(_, at)| [at.spot[0], at.spot[1]])
