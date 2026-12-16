@@ -113,10 +113,21 @@ See [the spring recipe](../game/src/towns/landmarks/cinderwick/trail/springs.rs)
 - Add both keeper offers and physical landing nodes. Let
   `Host::validate_passages` check connectivity. A fare buys a public opening.
   Test a buyer, a follower, an expired opening and the return trip. A visit
-  by gate grants no personal spell attunement. Keep a safe landing and a
-  reachable keeper on both sides. See [public gates](EXPANSION.md#public-gates).
+  by gate grants no personal spell attunement. Put each neutral keeper
+  at an exterior Way-Spire. Test the landing, walk to the keeper and return
+  gate with the local watch set to attack on sight. Keep the whole path beyond
+  guard range. See [public gates](EXPANSION.md#public-gates).
 
 ### Starter life and the route inland
+
+**Preserve the old region’s sampling bounds when extending the map.**
+[region_samples](../areas/src/places.rs) draws seeded positions inside the
+bounding box of the region outline. Even moving a point out at sea can move
+the camps on land. When Solkara joined the map, shrinking Cinderwick’s
+southern bound from 4512 to 4480 left the Bell Thief without a harpy roost
+at the game’s 8 m resolution. The coarser 16 m check passed. Run
+`all_rare_hosts_survive_on_the_native_terrain` on the combined world before
+baking the atlas. Check the old island’s starter route as well as the new one.
 
 Design for one player, then check a companion and a small group. Keep
 residents at useful posts. Give the place motion through working machinery,
