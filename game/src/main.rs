@@ -6660,7 +6660,7 @@ fn prepare_play(
             if aug_demo {
                 let from = *aug_demo_from.get_or_insert(now);
                 let first = abilities_first(rules, v.class);
-                // Priced augments are runes (0.493): a Searing rune goes
+                // Priced augments are runes (0.494): a Searing rune goes
                 // into the bags, and the book sets it into the first ability.
                 let rune = v.runes.iter().find_map(|(g, _)| {
                     (rules.rune_augment(g).is_some_and(|d| d.id == "searing")).then(|| g.id.clone())

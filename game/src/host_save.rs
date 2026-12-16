@@ -663,7 +663,7 @@ mod tests {
         );
     }
 
-    /// A save from before runes were things (0.493): a priced augment put
+    /// A save from before runes were things (0.494): a priced augment put
     /// on becomes a rune of the grade it had learned, set in the same place;
     /// learned augments not on any ability come back as runes in the bags.
     /// Guests and a reload see the same pet.
