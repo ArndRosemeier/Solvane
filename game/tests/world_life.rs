@@ -1097,6 +1097,36 @@ fn outer_isle_on_foot_from_the_first_ring_to_the_last_shift() {
     check_island_roads(land, town);
 }
 
+#[test]
+#[ignore = "slow: walks all new roads at native resolution"]
+fn far_shores_have_dry_roads_there_and_back() {
+    let (land, _) = native();
+    let c = &land.continent;
+    let wildlife = solvane_game::wildlife::Wildlife::load(
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")),
+        land.area.clone(),
+        c.clone(),
+        0x3117_D11F,
+    ).unwrap();
+    for id in ["kraghold_way_spire", "sylvaris_way_spire", "verdant_way_spire"] {
+        let start = c.map.places.iter().find(|p| p.id == id).unwrap().at;
+        let mass = c.map.landmass(start).expect("a dry arrival");
+        let near = ["wild_boar", "rabbits", "red_deer", "pheasants", "fox"].iter().any(|kind| {
+            wildlife.find(kind, start.into(), 1500.).unwrap()
+                .is_some_and(|p| c.map.landmass([p.x, p.y]) == Some(mass))
+        });
+        assert!(near, "no wildlife within walking distance of {id}");
+        for p in &c.map.places {
+            if p.at == start || c.map.landmass(p.at) != Some(mass) {
+                continue;
+            }
+            assert!(c.route(start, p.at).is_some(), "{id} to {}", p.id);
+            assert!(c.route(p.at, start).is_some(), "{} to {id}", p.id);
+        }
+        check_island_roads(land, start);
+    }
+}
+
 fn check_island_roads(land: &CritterLand, town: [f32; 2]) {
     let c = &land.continent;
     for road in c

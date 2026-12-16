@@ -2,12 +2,20 @@
   "note": "What every citizen of Veridia knows of the land: drawn in ink on a new character's map (world map and minimap). Everything else is charted as the character (or their party) goes there. Ids are map.json ids. A change here needs the map art baked again: cargo run --release -p solvane_game --example atlas (systems/MAP.md).",
   "coast": true,
   "regions": "all",
-  "ridges": ["pineward_crest", "gnollcrag_tooth", "griffin_hills", "grom_vash_mesa"],
+  "ridges": [
+    "ironspine_crest", "aurora_crown", "frost_thane", "glass_horn", "outer_lip",
+    "pineward_crest", "gnollcrag_tooth", "griffin_hills", "grom_vash_mesa"],
   "rivers": ["valen", "dusk"],
   "lakes": ["mirrormere", "waymere", "fen_a"],
-  "roads": ["concord_rise", "ember_stair", "bath_walk", "warm_spring_road", "kings_causeway", "shire_road", "steppe_highway", "watch_road", "crag_road", "fen_road", "blight_road", "coastal_spur"],
-  "forests": ["oakhaven_the_pineward_march", "brambleford_vale", "duskhollow_fen"],
+  "roads": [
+    "supper_road", "rune_road", "silver_bark_road", "root_descent", "fish_post",
+    "pilot_way", "glass_road", "third_fire",
+    "concord_rise", "ember_stair", "bath_walk", "warm_spring_road", "kings_causeway", "shire_road", "steppe_highway", "watch_road", "crag_road", "fen_road", "blight_road", "coastal_spur"],
+  "forests": [
+    "sylvaris_the_alabaster_spires", "the_whispering_deepwood", "vael_root_the_golden_canopy", "the_verdant_rim_jungles",
+    "oakhaven_the_pineward_march", "brambleford_vale", "duskhollow_fen"],
   "places": [
+    "kraghold", "kraghold_way_spire", "sulfur_basin", "rune_road_spire", "last_table_circle", "the_last_fire", "sylvaris", "sylvaris_way_spire", "vael_root", "khaz_durn", "morrow", "watch_tree_circle", "ironspine_spire", "verdant_landing", "verdant_way_spire", "aunties_acre", "soot_glass_spire", "third_fire_circle",
     "solkara", "solkara_way_spire", "solkara_landing", "concord_abutment",
     "cinderwick", "cinderwick_way_spire", "valenport_way_spire", "valenport", "oakhaven", "brambleford", "grom_vash",
     "millwrights_crossing", "wayfarers_rest", "ashbury", "cider_press_commons",

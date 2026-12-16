@@ -5,17 +5,42 @@ build order, lessons from the Outer Isle and checks before opening a route.
 
 ## What an author can use today
 
-Two islands of the Ashen Archipelago share the streamed map with Veridia.
-Goblins start at Cinderwick auction market. New Drakeborn start at Solkara
-market. Existing characters keep their saved positions. Ships remain scenery.
+All surface regions in the bestiary share the streamed Veridia grid.
+Cinderwick and Solkara retain their starting markets. Existing characters
+keep their positions and visited map cells. Ships remain scenery.
 
 ### Getting there and home
 
 | Departure | Keeper beside the Way-Spire | Public destinations |
 | --- | --- | --- |
-| South of Valenport | Darra Coil | Cinderwick |
-| West of Cinderwick | Ell Quayside | Valenport and Solkara |
-| West of Solkara | Tessar the Far-Sighted | Cinderwick |
+| South of Valenport | Darra Coil | Cinderwick, Kraghold, Sylvaris, Verdant Rim |
+| West of Cinderwick | Ell Quayside | Valenport, Solkara, Kraghold |
+| West of Solkara | Tessar the Far-Sighted | Cinderwick, Verdant Rim, Sylvaris |
+| West of Kraghold | Siv Horn | Valenport (free), Cinderwick |
+| South of Sylvaris | Oris Reed | Valenport (free), Solkara |
+| West of Verdant Landing | Tal Glass | Valenport (free), Solkara |
+
+### Three journeys from the new landings
+
+* **Frozen Crown** — Walk east to Kraghold and ask Tor Skell about a
+  **bowl**. The Supper Road skirts the inner fjord to Sulfur Basin. At the
+  head of the fjord, the Rune-Road leads up to the Last Fire. Its western
+  fork climbs to the Last Table.
+* **Emerald Reach** — Walk north to Sylvaris and ask Eilin Silver about
+  the wooden **fish**. Follow Silver-Bark Road to the Watch-Tree, descend
+  to Morrow Post and return west along Wooden Fish Road. The Golden Spiral
+  and Ironspine pass are longer loops through Vael-Root and Khaz-Dûrn.
+* **Ashen Archipelago** — Walk east to Verdant Landing and ask Kett Shard
+  about a **shard**. Follow Glass Road around the caldera, then turn north
+  at the Third Fire. Return from Auntie’s Acre along Pilots’ Way.
+
+These are exploration routes with vendors and a first local story.
+The region files define level anchors for the map. Wild encounter plans,
+starter services and the underground descent still need their own passes.
+Keep the arrival paths clear as those populations come online. Run
+`python3 tools/fast_tests.py --isle` for the landing and road checks.
+
+### Crossing the Concord Span
 
 You can also cross for free. From Cinderwick take Concord Rise east and turn
 south onto the 680 m span. The road goes straight across. At the bronze ring,
@@ -148,7 +173,9 @@ the guard clearance along the walk from the exit to the desk in both directions.
 Use `way_keeper` for Way-Spires or `circle_keeper` for Star-Circles. Reserve
 a level, clear approach in the authored direction (0 faces +Z, 90 faces +X).
 Walk the route in both directions before shipping a stop. A keeper needs at
-least one unique, positively priced destination and cannot double as a trader.
+least one destination and cannot double as a trader. Each destination
+appears once. Paid fares have positive copper. Only an explicit
+`"sponsored": true` with zero copper opens a free gate.
 Only physical nodes in the corresponding network are eligible. Broken nodes
 stay visible with a refusal. GM destinations are excluded.
 
@@ -183,14 +210,12 @@ this document. They do not reserve work or authorize a Veridia retrofit.
 
 ### Continent drafts
 
-4. **Emerald Reach.** Connect Sylvaris, Vael-Root, Khaz-Dûrn and Nyx-Vael.
-   Trace a canopy walk, the Ironspine pass and the Under-Roots descent. Confirm
-   NPC reach, maps and respawn select the right floor at every overlap.
-5. **Ashen Archipelago.** Extend the route from Solkara into the Verdant Rim.
-   Preserve the free crossing and the right to travel without taking a side.
-6. **Frozen Crown.** Set Kraghold on the thawing shore. Give the fjord two
-   ways round, with shelters, markets and a visible approach to Steam-Vent
-   Valley. Follow the lights back to the long supper after dark.
+4. **Emerald Reach.** Build the canopy walk and the descent to Nyx-Vael.
+   Confirm NPC reach, maps and respawn select the right floor at every overlap.
+5. **Ashen Archipelago.** Give the reef pilots a stake in the glass trade.
+   Preserve the free return and the right to travel without taking a side.
+6. **Frozen Crown.** Give the ascent from the fjord lit shelters and a
+   visible approach to the steam vents. Follow the lights back to supper.
 
 ### First hours
 

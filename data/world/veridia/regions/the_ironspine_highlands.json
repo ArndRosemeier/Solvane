@@ -1,0 +1,17 @@
+{
+  "levels": {
+    "anchors": [
+      {
+        "at": [
+          9370,
+          190
+        ],
+        "level": 20,
+        "radius_m": 320,
+        "note": "High pass across the Ironspine"
+      }
+    ]
+  },
+  "pockets": {},
+  "life": []
+}

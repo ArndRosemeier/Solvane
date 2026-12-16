@@ -103,6 +103,7 @@ def main() -> int:
                       ("solvane_game", "cinderwick_working_port_and_concord_approach"),
                       ("solvane_game", "cinderwick_trail_keeps_the_pins_and_return_lane_open"),
                       ("solvane_game", "real_map_delves_survey"),
+                      ("world_life", "far_shores_have_dry_roads_there_and_back"),
                       ("world_life", "outer_isle_on_foot"),
                       ("world_life", "solkara_solo_hunts_and_safe_return"),
                       ("continent", "the_ember_stair_and_bath_walk_reach_the_same_high_market"),

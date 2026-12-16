@@ -423,7 +423,11 @@ impl Host {
                 let node = self
                     .node(gate.network, &fare.to)
                     .map_err(Refused::message)?;
-                let price = self.rules.buy_price(u64::from(fare.copper), 1, modifier);
+                let price = if fare.sponsored {
+                    0
+                } else {
+                    self.rules.buy_price(u64::from(fare.copper), 1, modifier)
+                };
                 let not_now = match self.destination(who, node, Access::Keeper) {
                     Err(why) => Some(why.message()),
                     _ if unit.engaged() || unit.casting() => {

@@ -204,7 +204,7 @@ impl ServiceUi {
             ui.label(
                 pos2(button.center().x, row.min.y + 9.),
                 Align2::CENTER_TOP,
-                &coin_text(passage.price),
+                &if passage.price == 0 { "Free".into() } else { coin_text(passage.price) },
                 "body",
             );
             let available = passage.not_now.is_none();

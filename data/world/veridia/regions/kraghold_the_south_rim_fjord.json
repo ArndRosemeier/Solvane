@@ -1,0 +1,17 @@
+{
+  "levels": {
+    "anchors": [
+      {
+        "at": [
+          1990,
+          -5020
+        ],
+        "level": 3,
+        "radius_m": 320,
+        "note": "First turn above Kraghold"
+      }
+    ]
+  },
+  "pockets": {},
+  "life": []
+}

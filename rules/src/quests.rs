@@ -67,13 +67,16 @@ pub struct Fare {
     /// A physical node in the loaded map. No GM destinations or coordinates.
     pub to: String,
     pub copper: u32,
+    /// Explicit opt-in so a mistyped zero cannot silently open a free route.
+    #[serde(default)]
+    pub sponsored: bool,
 }
 
 impl PassageList {
     fn valid(&self) -> bool {
         let mut seen = BTreeSet::new();
         self.yaw_deg.is_finite() && !self.fares.is_empty() && self.fares.iter().all(|fare| {
-            fare.copper > 0 && !fare.to.trim().is_empty()
+            (fare.copper == 0) == fare.sponsored && !fare.to.trim().is_empty()
                 && !fare.to.starts_with("gate:") && seen.insert(&fare.to)
         })
     }

@@ -1,0 +1,17 @@
+{
+  "levels": {
+    "anchors": [
+      {
+        "at": [
+          6850,
+          950
+        ],
+        "level": 1,
+        "radius_m": 320,
+        "note": "Landing by the white spires"
+      }
+    ]
+  },
+  "pockets": {},
+  "life": []
+}

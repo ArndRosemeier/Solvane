@@ -1,0 +1,17 @@
+{
+  "levels": {
+    "anchors": [
+      {
+        "at": [
+          3150,
+          -6460
+        ],
+        "level": 42,
+        "radius_m": 320,
+        "note": "The exposed Rune-Road saddle"
+      }
+    ]
+  },
+  "pockets": {},
+  "life": []
+}

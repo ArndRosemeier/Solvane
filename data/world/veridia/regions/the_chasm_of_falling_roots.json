@@ -1,0 +1,17 @@
+{
+  "levels": {
+    "anchors": [
+      {
+        "at": [
+          8230,
+          1210
+        ],
+        "level": 22,
+        "radius_m": 320,
+        "note": "The wooden fish post"
+      }
+    ]
+  },
+  "pockets": {},
+  "life": []
+}

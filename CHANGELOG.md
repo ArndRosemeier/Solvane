@@ -2,9 +2,15 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.531 (2026-12-16)
+## 0.532 (2026-12-16)
 
 - No more hole at the hip under the arm on goblins in chain or plate. A garment's skin mask from the export now only hides skin where that garment is still drawn after dressing: hose left out under a gambeson no longer hides the skin there. Leg skin seen through, over 100 outfits: 212 cm² down to 176, and the slow leg check passes again (worst 9.4 cm²).
+
+## 0.531 (2026-12-16)
+
+- Darra Coil at Valenport now opens gates to the Frozen Crown, the Emerald Reach and the Verdant Rim. Each landing has a free passage home. Cinderwick and Solkara also have onward routes.
+- Explore 15 surface regions with nine settlements, eleven roads, herds and three local errands. Ask Tor Skell about a bowl, Eilin Silver about a fish or Kett Shard about a shard. Existing starting towns stay in place.
+- Rebuilt both atlas layers. Terrain preparation limits regional distance scans to the area that can affect the blend, keeping the full masks for sculpted landforms.
 
 ## 0.530 (2026-12-16)
 

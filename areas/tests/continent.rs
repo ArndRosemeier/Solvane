@@ -356,7 +356,11 @@ fn the_sea_is_sea_and_the_land_is_land() {
         }
         let h = c.height(p.at[0], p.at[1]);
         let wet = c.water_level(p.at[0], p.at[1]).is_some_and(|l| l > h);
-        assert!(!wet, "{} at {:?} is under water", p.id, p.at);
+        if p.ground == "flooded" {
+            assert!(wet && c.flood_level(p.at[0], p.at[1]).is_some(), "{} lost its pool", p.id);
+        } else {
+            assert!(!wet, "{} at {:?} is under water", p.id, p.at);
+        }
     }
     let b = c.map.bounds;
     assert!(

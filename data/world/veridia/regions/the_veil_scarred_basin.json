@@ -1,0 +1,17 @@
+{
+  "levels": {
+    "anchors": [
+      {
+        "at": [
+          3730,
+          7080
+        ],
+        "level": 44,
+        "radius_m": 320,
+        "note": "The third fire"
+      }
+    ]
+  },
+  "pockets": {},
+  "life": []
+}

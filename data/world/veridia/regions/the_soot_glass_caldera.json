@@ -1,0 +1,17 @@
+{
+  "levels": {
+    "anchors": [
+      {
+        "at": [
+          1870,
+          7320
+        ],
+        "level": 27,
+        "radius_m": 320,
+        "note": "The exposed glass rim"
+      }
+    ]
+  },
+  "pockets": {},
+  "life": []
+}

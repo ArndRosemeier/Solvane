@@ -936,16 +936,25 @@ mod tests {
                 h.set_quest_person(&keeper.id, [x, land.height(x, z), z]);
                 let me = h.join_as("Brin", super::super::Kit::new("warrior", "goblin", 1),
                     [u, land.height(u, v), v], list.yaw_deg).unwrap();
-                let watch = &spec.watch[&keeper.town];
-                let faction = rules().creature(&watch.creature).unwrap().faction.clone().unwrap();
-                h.change_standing(me, &[(faction.clone(), -100_000.)]);
-                assert_eq!(
-                    rules().tier_of(h.standing_of(me, &faction)).guards,
-                    solvane_rules::society::Guards::Attack,
-                );
-                h.grant_coin(me, 10);
+                if let Some(watch) = spec.watch.get(&keeper.town) {
+                    let faction = rules().creature(&watch.creature).unwrap().faction.clone().unwrap();
+                    h.change_standing(me, &[(faction.clone(), -100_000.)]);
+                    assert_eq!(
+                        rules().tier_of(h.standing_of(me, &faction)).guards,
+                        solvane_rules::society::Guards::Attack,
+                    );
+                }
+                if fare.sponsored {
+                    let purse = h.player(me).unwrap().inventory.coin();
+                    if purse > 0 {
+                        h.player_mut_for_test(me).inventory.apply(rules(), ItemOp::Pay(purse)).unwrap();
+                    }
+                } else {
+                    h.grant_coin(me, 10);
+                }
                 let desk = h.desk(me, &keeper.id).unwrap_or_else(|e| panic!("{} at {x},{z}: {e}", keeper.id));
                 let pass = desk.passages.iter().find(|p| p.to == fare.to).unwrap();
+                assert_eq!(pass.price == 0, fare.sponsored);
                 assert_eq!(pass.not_now, None, "{}", keeper.id);
                 let before = h.player(me).unwrap().inventory.coin();
                 h.apply_intent(me, Intent::OpenPassage {
