@@ -40,11 +40,14 @@ how a garment is built, not from the game code, so check these points first.
 
 - A skirt, tasset, robe or coat tail that hangs free must give way to the thighs. Engine simulates
   a mesh as loose cloth when at least 10% of its points stand off the body (`LOOSE_SHARE`), or
-  when the garment is marked `.cloth(true)`. A mostly fitted mesh with a short stiff skirt (the
-  jerkin, the tunic under it) is not simulated: its skirt follows the hips, and the thigh pushes
-  through it in a stride. This is the main open problem (December 2026). Until it is fixed, prefer
-  skirts split into panels with slits at the front and sides, or skirts long and wide enough to be
-  simulated.
+  when the garment is marked `.cloth(true)`. A mostly fitted mesh with a short skirt (the jerkin,
+  the gambeson, the hauberk, the tunic under the jerkin) is not loose by itself: fitted, its skirt
+  follows the hips and the thigh pushes through it in a stride. On players these garments are
+  marked `.cloth(true)` from `data/looks/skirts.json` (Solvane 0.523, Engine 0.372): what hangs
+  off the legs swings, and so does a skirt lying on another swinging skirt (a jerkin's on a
+  tunic's). A new garment with a skirt goes into that list. Townsfolk and mobs keep their skirts
+  fitted, so they cost no cloth. Cost on players: about 0.15 to 0.22 ms per nearby character per
+  frame.
 - Rigid armour (plate, greaves, vambraces, pauldrons, belts, helmets) should be bound to one joint
   each. A rigid piece that spans a bending joint (a greave over the knee) tears or lets the limb
   through. Split it at the joint (cuisse above, greave below).
