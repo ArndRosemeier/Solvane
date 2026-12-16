@@ -2,6 +2,12 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.530 (2026-12-16)
+
+- The skirts of the jerkin, gambeson and hauberk, and the tunic under a jerkin, now swing as cloth on the player and party (Engine 0.372, pinned; was 0.371): the thigh no longer comes through a stiff skirt in a stride, and the hose stops showing through it in patches. What hangs off the legs swings, and so does a skirt lying on another swinging skirt; the rest stays bound to the body. The list is `data/looks/skirts.json`. Townsfolk and mobs keep stiff skirts. Cost: about 0.15 to 0.22 ms of CPU per nearby character per frame.
+- Hose is now left out only where a layer lies right beneath it, which closed a hole behind a halfling's thigh.
+- The clipping gate's baseline is reset (58,969 crossings over 100 outfits, was 52,620; mostly the gambeson inside the swinging hauberk skirt). The slow leg check still fails on goblin-m in chain and plate (10.7 cm² against 10) from an older hole at the hip, which is the next fix.
+
 ## 0.529 (2026-12-16)
 
 - In Gnollcrag, the Redjaw pup now follows the scout in single file along the dry cistern ledge. Both turn at the opening to the ooze grotto, clear of the rock wall.

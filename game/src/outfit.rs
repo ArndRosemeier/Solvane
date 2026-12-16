@@ -502,6 +502,10 @@ impl Closet {
                     g.file.layer,
                 )
                 .cloth(true)
+            } else if self.free_hem.is_some() && hem::swings(&w.id) {
+                // A skirt fitted to the thigh stands stiff and the leg comes
+                // through it in a stride: on players it swings as cloth.
+                engine::dress::Garment::new(&w.id, &g.model, g.file.layer).cloth(true)
             } else {
                 engine::dress::Garment::new(&w.id, &g.model, g.file.layer)
             };

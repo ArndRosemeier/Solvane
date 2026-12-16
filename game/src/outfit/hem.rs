@@ -22,6 +22,25 @@ fn profiles() -> &'static BTreeMap<String, Fit> {
     })
 }
 
+#[derive(Deserialize)]
+struct Skirts {
+    swing: Vec<String>,
+}
+
+/// Whether a player's garment `id` has a skirt that swings as cloth
+/// (`data/looks/skirts.json`): fitted, the thigh comes through it in a stride.
+pub(super) fn swings(id: &str) -> bool {
+    static SWING: OnceLock<Vec<String>> = OnceLock::new();
+    SWING
+        .get_or_init(|| {
+            serde_json::from_str::<Skirts>(include_str!("../../../data/looks/skirts.json"))
+                .expect("checked skirts")
+                .swing
+        })
+        .iter()
+        .any(|s| s == id)
+}
+
 pub(super) fn exposed(wear: &[Wear]) -> bool {
     wear.iter().any(|w| w.id == "med-tunic") && !wear.iter().any(|w| w.id == "med-jerkin")
 }
@@ -104,4 +123,5 @@ fn every_player_export_has_a_non_inverting_fit() {
     assert!(exposed(std::slice::from_ref(&tunic)));
     assert!(!exposed(&[item("med-jerkin"), tunic]));
     assert!(!exposed(&[item("wizard-robe")]));
+    assert!(swings("med-jerkin") && swings("med-hauberk") && !swings("med-cuirass"));
 }
