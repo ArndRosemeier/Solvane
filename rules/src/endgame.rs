@@ -286,6 +286,14 @@ pub struct TargetDebuffs {
 }
 
 impl TargetDebuffs {
+    fn validate(&self) -> Result<(), LoadError> {
+        if self.max == 0 || self.spacing <= 0.0 || self.below <= 0.0 || self.fallback.is_empty() {
+            let m = "ui.json: target_debuffs has a bad max, spacing, below or fallback";
+            return Err(LoadError(m.into()));
+        }
+        Ok(())
+    }
+
     /// The status icon id for a status with these tags.
     pub fn icon_for<'a>(&'a self, tags: &[String]) -> &'a str {
         self.icons
@@ -334,6 +342,21 @@ impl RankNames {
             Rank::Boss => &self.boss,
             Rank::Sovereign => &self.sovereign,
         }
+    }
+
+    fn validate(&self) -> Result<(), LoadError> {
+        for (name, r) in self.all() {
+            let edge_ok = r.edge.as_deref().is_none_or(|h| hex_rgb(h).is_some());
+            let sized = r.scale > 0.0 && r.scale.is_finite();
+            let widths = r.edge_width >= 0.0 && r.glow >= 0.0;
+            if !(edge_ok && sized && widths && r.edge_width.is_finite() && r.glow.is_finite()) {
+                return Err(LoadError(format!(
+                    "ui.json: rank_names.{name} needs scale > 0, edge #rrggbb or null, \
+                     edge_width and glow >= 0"
+                )));
+            }
+        }
+        Ok(())
     }
 
     fn all(&self) -> [(&'static str, &RankName); 5] {
@@ -473,26 +496,8 @@ impl Rules {
         {
             return e("ui.json: target_marker has a bad ring, party ring or chevron".into());
         }
-        let td = &u.target_debuffs;
-        if td.max == 0 || td.spacing <= 0.0 || td.below <= 0.0 || td.fallback.is_empty() {
-            return e("ui.json: target_debuffs has a bad max, spacing, below or fallback".into());
-        }
-        for (name, r) in u.rank_names.all() {
-            let edge_ok = r.edge.as_deref().is_none_or(|h| hex_rgb(h).is_some());
-            if !(edge_ok
-                && r.scale > 0.0
-                && r.scale.is_finite()
-                && r.edge_width >= 0.0
-                && r.glow >= 0.0
-                && r.edge_width.is_finite()
-                && r.glow.is_finite())
-            {
-                return e(format!(
-                    "ui.json: rank_names.{name} needs scale > 0, edge #rrggbb or null, \
-                     edge_width and glow >= 0"
-                ));
-            }
-        }
+        u.target_debuffs.validate()?;
+        u.rank_names.validate()?;
         // These dimensions also define the serialized character save layout.
         // Incompatible data must never silently change the meaning of a save.
         let bars = &u.controls.hotbars;
