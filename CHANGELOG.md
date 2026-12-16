@@ -2,6 +2,26 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.521 (2026-12-16)
+
+- More of the game's water is real Engine water, drawn like the lakes and waded in, instead of a hand-coloured sheet:
+  - The Keep's sluice: when the channel floods, its simulated water now shows as Engine water that follows the simulated surface down the channel and parts around the tomb.
+  - Penny Springs at Cinderwick and the bath terraces at Solkara: each terrace pool is still water held by its own rock bowl. The waterfalls between them stay as before.
+  - The surge well under the Concord refuge's grate.
+- The rimstone pool in Saltwick Mine (and the other wonder pools) has a rim that reads as stone: taller and paler, with lumps and a slope outside that comes down in small scalloped dams. Where the chamber floor rises, the rim moves in so that no dry floor pokes through the water.
+- Water in caves no longer shows bright streaks at the edge of the screen or a pale haze: Engine 0.367 lights and mirrors it only with the sky that reaches it. Engine 0.367 is pinned (was 0.366).
+
+## 0.520 (2026-12-16)
+
+- Legs no longer turn see-through above leg armour, a tunic, jerkin, hauberk or robe (Engine 0.363, in the pinned 0.366). Hose that came through an outer piece in one pose was cut there, and the skin under it was already cut, so a stride showed a hole through the leg. Now hose is cut only where the outer layers hide it in every pose. Over all 20 bases in 8 outfits the leg skin that shows through fell from 7,859 cm² to 209 cm². In a stride the hose can now show through a jerkin or tunic skirt in patches where there was a hole before.
+- New slow test `legs_never_show_through_any_kit`: no more than 10 cm² of leg in any base and kit (worst now 9.6 cm², goblin in plate).
+- The clipping gate's baseline is reset: 52,620 vertices through over 100 outfits, from 247. Hose and briefs that were cut away (making the holes) are drawn again, and the meter counts where they cross an outer piece. 40,060 of them are briefs inside the hose at the crotch, which never show in renders. Tears 34,534 (from 33,804).
+- The slow standing check (`the_base_outfit_stays_over_the_skin_while_standing`) now allows crossings up to 3 mm deep: briefs inside the hose and hose inside the boot tops, which are kept so no hole opens and never show.
+
+## 0.519 (2026-12-16)
+
+- Nothing changes in play. Engine 0.366 is pinned (was 0.362): its drawing code no longer reads the world directly. It draws each frame from a scene: the frame's settings, lists filled once a frame (lamps, reflection probes, decals, far views, body effects, crowds) and a fixed set of lookups. This is stage 2 of the Engine core refactor that prepares drawing on its own thread. The pin also brings Engine 0.363 (legs stay drawn above leg armour) and 0.364 (still water with a surface the game shapes).
+
 ## 0.518 (2026-12-16)
 
 - Nothing changes in play. Five more of the longest functions are cut into named parts, called in the old order:
