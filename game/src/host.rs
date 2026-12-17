@@ -1562,7 +1562,7 @@ impl Host {
             Intent::Shelter(inside) => {
                 p.sheltered = inside;
                 if inside && !self.rules.world.mounts.indoors {
-                    p.ride.mounted = false;
+                    p.ride.interrupt();
                 }
             }
             Intent::Meditate => self.meditate(who),
@@ -1698,7 +1698,7 @@ impl Host {
                         }
                     }
                 }
-                if on { p.ride.mounted = false; }
+                if on { p.ride.interrupt(); }
                 self.fight.set_auto_attack(unit, on);
                 // Swinging at a wild animal starts the fight with it (a camp
                 // mob has noticed the player long before it is in reach).
@@ -1771,7 +1771,7 @@ impl Host {
         let p = self.players.get_mut(&who).unwrap();
         let was = self.fight.unit(p.unit).meditating();
         if self.fight.toggle_meditation(p.unit) {
-            p.ride.mounted = false;
+            p.ride.interrupt();
         } else if !was {
             self.emit(Event::Refused { who, why: Refused::Meditation });
         }
@@ -1914,7 +1914,10 @@ impl Host {
                 let_go,
             });
         }
-        if p.dead_since.is_some() || self.fight.status_remaining(p.unit, "thrown").is_some() {
+        if p.dead_since.is_some()
+            || p.ride.changing()
+            || self.fight.status_remaining(p.unit, "thrown").is_some()
+        {
             p.jump = false;
             return Some(MoveOrder {
                 velocity: [0.0; 3],
@@ -2027,7 +2030,7 @@ impl Host {
             return;
         };
         if m.swimming || m.climb.holding() {
-            p.ride.mounted = false;
+            p.ride.interrupt();
         }
         let was_grounded = p.grounded;
         let (swimming, under) = (m.swimming, m.under);
@@ -2542,7 +2545,7 @@ impl Host {
                         died.push((*unit, *killer));
                     }
                     if let Some((who, p)) = self.players.iter_mut().find(|(_, p)| p.unit == *unit) {
-                        p.ride.mounted = false;
+                        p.ride.interrupt();
                         p.dead_since = Some(now);
                         p.forced = None;
                         fell.push(*who);
@@ -3134,7 +3137,7 @@ mod tests {
     }
 
     #[test]
-    fn riding_speed_and_recovery_follow_the_world_rules() {
+    fn riding_keeps_full_speed_on_long_trips() {
         let mut h = host();
         let who = h.join("Ava", [0.; 3], 0.);
         h.apply_intent(who, Intent::Ride);
@@ -3148,32 +3151,38 @@ mod tests {
                 right: 0.,
             },
         );
+        assert_eq!(h.move_order(who).unwrap().velocity, [0.; 3]);
+        for _ in 0..riding::MOUNT_TICKS {
+            h.riding_tick();
+        }
         let m = &rules().world.mounts;
         let horse = m.list.iter().find(|h| h.id == riding::COB).unwrap();
         let run = h.speeds().run_mps;
         assert!((h.move_order(who).unwrap().velocity[2] - run * (1. + horse.speed)).abs() < 0.001);
         h.player_mut_for_test(who).speed_mps = run;
         h.riding_tick();
-        let spent = h.player(who).unwrap().ride.spent;
-        assert!(spent > 0.);
-        h.apply_intent(who, Intent::Ride);
-        h.apply_intent(who, Intent::Ride);
-        assert_eq!(h.player(who).unwrap().ride.spent, spent);
-        for _ in 0..(TICK_HZ * m.stamina.pool / m.stamina.gallop_cost_per_s).ceil() as usize {
+        // A long gallop stays at the listed speed without rest stops.
+        for _ in 0..(TICK_HZ * 300.) as usize {
             h.riding_tick();
         }
-        let tired = run * (1. + horse.speed * m.stamina.trot_mult);
-        assert!((h.move_order(who).unwrap().velocity[2] - tired).abs() < 0.001);
-        assert!(crate::view::combat(&h, who).unwrap().riding.unwrap().1);
+        let gallop = 2. * run;
+        assert!((h.move_order(who).unwrap().velocity[2] - gallop).abs() < 0.001);
+        h.apply_intent(who, Intent::Ride);
+        assert_eq!(h.move_order(who).unwrap().velocity, [0.; 3]);
+        h.apply_intent(who, Intent::Ride);
+        assert!(!h.player(who).unwrap().ride.mounted);
+        for _ in 0..riding::DISMOUNT_TICKS {
+            h.riding_tick();
+        }
+        assert!(!h.player(who).unwrap().ride.in_saddle());
+        h.apply_intent(who, Intent::Ride);
+        for _ in 0..riding::MOUNT_TICKS {
+            h.riding_tick();
+        }
         h.apply_intent(who, Intent::Walk(true));
         assert_eq!(h.move_order(who).unwrap().velocity[2], h.speeds().walk_mps);
-        for _ in 0..(TICK_HZ * m.stamina.pool / m.stamina.trot_regain_per_s).ceil() as usize + 2 {
-            h.riding_tick();
-        }
-        assert_eq!(
-            crate::view::combat(&h, who).unwrap().riding,
-            Some((1., false))
-        );
+        h.apply_intent(who, Intent::Walk(false));
+        assert!((h.move_order(who).unwrap().velocity[2] - gallop).abs() < 0.001);
         h.apply_intent(who, Intent::Gm(false));
         h.riding_tick();
         assert!(!h.player(who).unwrap().ride.mounted);
@@ -3221,7 +3230,7 @@ mod tests {
         h.apply_intent(who, Intent::Gm(true));
         h.apply_intent(who, Intent::Ride);
         h.apply_intent(who, Intent::Shelter(true));
-        assert!(!h.player(who).unwrap().ride.mounted);
+        assert!(!h.player(who).unwrap().ride.in_saddle());
         h.apply_intent(who, Intent::Ride);
         assert!(!h.player(who).unwrap().ride.mounted);
         h.apply_intent(who, Intent::Shelter(false));

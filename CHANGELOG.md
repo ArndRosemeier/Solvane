@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.561 (2026-12-17)
+
+- The Greenhill Cob now gallops at twice normal running speed (10 m/s). Its four hooves land in sequence, then lift clear of the ground together. The rider leans forward and follows the saddle. Galloping no longer costs stamina or slows you down over time. Hold Shift to walk.
+- Press H outdoors to step up from the left and swing a leg over the saddle. Press H again while grounded to climb down. Movement pauses during the step, and co-op guests see the same progress.
+
 ## 0.560 (2026-12-17)
 
 - Ground textures no longer repeat in a grid. Every floor is laid in small cells, each shifted, turned and a little resized, so the same leaf or bark curl no longer shows up every few metres. Paving keeps its joints, and field rows and rock beds keep their direction (`data/looks/ground_tiling.json`). The ground is also lighter and darker in broad patches over metres (Engine 0.400).

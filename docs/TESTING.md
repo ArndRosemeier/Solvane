@@ -60,7 +60,7 @@ intent when what you want changes, not every frame.
 | `Move { forward, right }` | Hold a move, -1..1 each, relative to the facing. Zero stops. Cancels auto-run when `forward` is not 0. |
 | `Face { yaw_deg }` | Face this way. Engine yaw: 0 faces +Z, 90 faces +X; turning right lowers it. |
 | `Walk(bool)` | Walk instead of run while on. |
-| `Ride` | Mount or dismount outdoors with H. Use GM mode or buy the Greenhill Cob from a provisioner at level 15. Hold Shift to walk and recover stamina. |
+| `Ride` | Mount or dismount outdoors with H. Use GM mode or buy the Greenhill Cob from a provisioner at level 15. Hold Shift to walk. Release it to gallop indefinitely at twice normal running speed. Check the left-side climb, full-speed gallop and return to the ground from both the rider and guest views. |
 | `Shelter(bool)` | Report entering or leaving a building or cave. Entering dismounts the rider. |
 | `AutoRun(bool)` | Keep running forward without a held move. |
 | `Jump` | Jump once (refused in the air). |
