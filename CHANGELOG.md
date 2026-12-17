@@ -2,6 +2,16 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.569 (2026-12-17)
+
+- Foliage looks richer at no extra cost (Engine 0.405, measured on an RTX 5070: no change in GPU time). Tree crowns and bushes now catch the sun on their outer leaves instead of shading flat and dark, tufts of leaves light up one by one, sunlit leaves are warm yellow-green and shaded ones cool, and a crown with the sun behind it glows.
+- The meadows are a deeper, fresher green with a dark floor between the blades and light on the tips; willows are no longer lime, and box and field bushes no longer near-black. Before, after and the painted targets are in `calibration/foliage_beauty/`.
+
+## 0.568 (2026-12-17)
+
+- No more long stall after loading: the people of nearby camps, every camp that is awake and the start town's watch are dressed while the loading screen shows. A test run's first frame of play took 25 to 31 s at Valenport and now takes under 3 s; in play the guards stand there from the start instead of appearing 13 s late.
+- A camera tour (`SOLVANE_TOUR`) no longer sinks the player into the land: the player waits where it stands while the tour looks far off.
+
 ## 0.567 (2026-12-17)
 
 - Valenport stands in the bones of a far older, far grander imperial city. The Long Aqueduct crosses the roofs on two tiers of arches, 55 m high, with fallen bays, timber shoring, turf on its ledges and ivy down its piers. Giant columns line the Sea Road from the market to the sea gate, some snapped, some down to stumps, behind a triumphal arch. Two colossi stand at the harbour mouth: one whole, one broken at the waist with its head in the bay. Figures carved from our own people stand on the arch and on lone columns (`tools/statues/valenport.json`). Every piece is fitted to the town's real plan when the town is built, so it never buries a house, a street, a door or a mooring, and all of it is solid (`game/src/towns/landmarks/valenport/old_empire/`, references in `calibration/valenport_imperial/`).

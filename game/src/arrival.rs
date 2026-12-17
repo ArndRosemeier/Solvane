@@ -147,6 +147,8 @@ struct Waiting {
     at: Vec3,
     character: Character,
     waited_s: f32,
+    /// Held while the camera looks far off ([`Arrival::hold_for_view`]).
+    for_view: bool,
 }
 
 impl Arrival {
@@ -179,7 +181,30 @@ impl Arrival {
             at,
             character,
             waited_s: 0.0,
+            for_view: false,
         });
+    }
+
+    /// Keeps the body where it stands, out of the physics, while the camera
+    /// looks far off (a `SOLVANE_TOUR`): the ground streams round the camera,
+    /// so the ground under the body goes coarse and then away, and a walking
+    /// character sank 0.6 m into it and then fell through the world. Call it
+    /// every frame the view is away; [`Self::release_view`] lets it stand
+    /// again once its ground is loaded.
+    pub fn hold_for_view(&mut self, world: &mut World, me: EntityId, at: Vec3, character: Character) {
+        if self.waiting.is_none() {
+            self.hold(world, me, at, character);
+        }
+        if let Some(w) = self.waiting.as_mut() {
+            w.for_view = true;
+        }
+    }
+
+    /// The camera is back with the body: it stands again once its ground is loaded.
+    pub fn release_view(&mut self) {
+        if let Some(w) = self.waiting.as_mut() {
+            w.for_view = false;
+        }
     }
 
     /// Restore the character as soon as its ground arrives.
@@ -197,6 +222,9 @@ impl Arrival {
         let Some(w) = self.waiting.as_mut() else {
             return Ok(());
         };
+        if w.for_view {
+            return Ok(());
+        }
         if !loaded(world, w.at) {
             w.waited_s += dt;
             return check_wait(w.at, w.waited_s);
@@ -387,6 +415,27 @@ mod tests {
             "standing on the ground at home: {f}"
         );
         assert!(world.character(me).is_some_and(|s| s.grounded));
+    }
+
+    /// A tour's camera far off: the body stays put out of the physics,
+    /// even over loaded ground and past the ground wait, and stands again
+    /// once the view comes back.
+    #[test]
+    fn a_body_held_for_a_far_view_stays_until_released() {
+        let mut world = World::new();
+        let me = player(&mut world, Vec3::new(0.0, 0.05, 0.0));
+        let at = feet(&world, me);
+        let mut arrival = Arrival::default();
+        for _ in 0..3 {
+            arrival.hold_for_view(&mut world, me, at, Character::default());
+            arrival
+                .advance(&mut world, me, GROUND_WAIT_S, |_, _| true)
+                .unwrap();
+            assert!(arrival.waiting() && !world.is_character(me));
+        }
+        arrival.release_view();
+        arrival.advance(&mut world, me, DT, |_, _| true).unwrap();
+        assert!(!arrival.waiting() && world.is_character(me));
     }
 
     /// Ground already loaded: nothing waits, it stays a character.
