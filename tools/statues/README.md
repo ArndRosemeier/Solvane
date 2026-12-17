@@ -11,6 +11,10 @@ with
 blender -b --factory-startup --threads 2 --python-exit-code 1 --python tools/statues/bake.py -- tools/statues/founders.json
 ```
 
+`tools/statues/valenport.json` is the recipe of Valenport's imperial figures. Without the
+Blender program, Blender's Python module (`pip install bpy`) bakes too: `import bpy` first,
+then run `bake.py` with the same arguments after `--` (its helpers need Blender's `mathutils`).
+
 For a new carving, save a recipe like this as `reader.json`.
 
 ```json

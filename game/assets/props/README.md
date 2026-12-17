@@ -10,7 +10,9 @@ turned, cut and bent parts with procedural materials). No outside asset or licen
 
 Town statues use a separate [actor bake](../../../tools/statues/README.md)
 and the source actors’ asset terms. The two founders in `statues/` face local
--Z to match the town stonework workshop.
+-Z to match the town stonework workshop. The five `imperial_*` figures (a legate,
+a consul and a matron, two of them with a broken arm; `tools/statues/valenport.json`) stand on
+Valenport's triumphal arch and its lone columns.
 
 | Folder | Files | From |
 | --- | --- | --- |
@@ -19,6 +21,7 @@ and the source actors’ asset terms. The two founders in `statues/` face local
 | `camps/` | `prop_orc_yurt`, `prop_hide_rug`, `prop_pelt`, `prop_firewood_heap`, `prop_cook_spit`, `prop_caravan_cart` plus `prop_hanging_oak`, `prop_wall_tent`, `prop_gibbet_cage`, `prop_watchtower`, `prop_sun_banner`, `prop_stake_palisade`, `prop_supply_crates`, `prop_boardwalk` (Dawnwarden watch-camp, Hanging-Tree Crossroads), `prop_drowned_cottage`, `prop_drowned_cottage_fallen`, `prop_drowned_stone_house`, `prop_chapel_tower_ruin`, `prop_stone_well`, `prop_fallen_cross`, `prop_broken_fence`, `prop_cypress_knees`, `prop_drowned_stump`, `prop_lily_pads`, `prop_floating_debris` (the sunken village of Vane's Crossing, 2026-12-15) | AssetGenerator `mesh.source` models of their review references (`tools/fal3d.py`, recipes in `assets/sources/<id>/`, weathering layers on the spec), 512 px maps, built 2026-12-14 for the Iron Tusk caravan at Nomad Caravan Oasis (`game/src/encampment.rs`); keys in `habitat_pockets.rs` drop the `prop_` |
 | `dungeon/` | `prop_dungeon_cell_door`, `prop_dungeon_portcullis`, `prop_dungeon_floor_grate` (+ `_slab`, `_grate`), `prop_dungeon_wall_grille`, `prop_dungeon_chest` (+ `_base`, `_lid`), `prop_shrine_altar`, `prop_shrine_reliquary` (+ `_base`, `_lid`) | AssetGenerator `tools/props/dungeon.py` (issue #373), built 2026-12-13. Ids, sizes, origins and how the moving parts move: `data/looks/dungeon_props.json` (checked against the files by `game/src/dungeon_props.rs`). The `_lid` models have their hinge line at the origin; `_base`, `_slab` and `_grate` are what stays. Player-scale review: `calibration/dungeon_props/` |
 | `thornwall/` | `prop_thornwall_urn`, `prop_thornwall_headstone_round`, `prop_thornwall_headstone_shoulder`, `prop_thornwall_grave_cross`, `prop_thornwall_fountain`, `prop_thornwall_orangery`, each with `_lod1` and `_lod2` | AssetGenerator (AssetGenerator PR 280): the stones are `organic.sculpt` specs from `tools/props/thornwall.py`; the fountain and the orangery are `mesh.source` models of Muse concepts (`tools/fal3d.py`, the orangery's door cut by `assets/sources/prop_thornwall_orangery/door.py`). Built 2026-12-15 for Thornwall Estate, placed by `game/src/dungeon/thornwall/ornaments.rs` |
+| `valenport/` | `prop_colossus_emperor` (30 m), `prop_colossus_legs` (16 m, the broken one's lower half), `prop_colossus_head` (5 m, his fallen head), each with `_lod1` and `_lod2` | AssetGenerator: `mesh.source` models of Muse concepts (`tools/fal3d.py`, sources in `assets/sources/prop_colossus_*`). Built 2026-12-17 for Valenport's old empire, placed by `game/src/towns/landmarks/valenport/old_empire/colossi.rs` |
 
 Regenerate the dungeon set: in AssetGenerator run `python tools/props/dungeon.py` (writes the
 specs), then `python tools/ag.py generate <id>` for each id above, and copy
@@ -26,4 +29,3 @@ specs), then `python tools/ag.py generate <id>` for each id above, and copy
 names it; update `data/looks/dungeon_props.json` to match.
 
 The Redjaw gnolls build with timber lashed with rope, bone and red-dyed hide, never masonry.
-

@@ -82,7 +82,8 @@ fn approaches(
     }
 }
 
-pub(super) fn build(id: &str, plan: &TownPlan, land: &Continent, art: &mut Art) -> EngineResult<()> {
+/// Where the ships lie, and how many of them at a pier (those come first).
+pub(super) fn moorings(id: &str, plan: &TownPlan, land: &Continent) -> (Vec<Place>, usize) {
     let sea = land.map.frame.sea_level_m;
     let depth = |x, z| {
         // The estuary can be a few centimetres above sea level.
@@ -120,7 +121,6 @@ pub(super) fn build(id: &str, plan: &TownPlan, land: &Continent, art: &mut Art) 
     let moored = moorings.len();
     if let Some(h) = &plan.harbour {
         approaches(&h.piers, sea, &mut moorings, depth);
-        wharf(h, &plan.fixtures, land, art)?;
     }
     // Head farther into the bay if the pier approaches are dry.
     if let Some(h) = land
@@ -151,6 +151,14 @@ pub(super) fn build(id: &str, plan: &TownPlan, land: &Continent, art: &mut Art) 
                 }
             }
         }
+    }
+    (moorings, moored)
+}
+
+pub(super) fn build(id: &str, plan: &TownPlan, land: &Continent, art: &mut Art) -> EngineResult<()> {
+    let (moorings, moored) = moorings(id, plan, land);
+    if let Some(h) = &plan.harbour {
+        wharf(h, &plan.fixtures, land, art)?;
     }
     for (i, p) in moorings.into_iter().enumerate() {
         let at_pier = i < moored;
