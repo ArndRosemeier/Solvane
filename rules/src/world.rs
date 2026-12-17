@@ -143,7 +143,6 @@ pub struct ClimbSlip {
 pub struct Mounts {
     pub from_level: u32,
     pub list: Vec<MountDef>,
-    pub stamina: MountStamina,
     pub dismount: Dismount,
     pub indoors: bool,
     pub hitch_posts: String,
@@ -166,20 +165,8 @@ pub struct MountDef {
     #[serde(default)]
     pub glide: Option<f32>,
     #[serde(default)]
-    pub stamina: Option<bool>,
-    #[serde(default)]
     pub fall_damage_pct: Option<f32>,
     #[serde(default)]
-    pub note: String,
-}
-
-#[derive(Deserialize, Clone, Debug, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct MountStamina {
-    pub pool: f32,
-    pub gallop_cost_per_s: f32,
-    pub trot_regain_per_s: f32,
-    pub trot_mult: f32,
     pub note: String,
 }
 
