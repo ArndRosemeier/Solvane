@@ -242,7 +242,7 @@
       "body": "m",
       "town": "sylvaris",
       "post": "stall",
-      "hail": "Pears from the spiral groves. Mind the wasps.",
+      "hail": "Pears from the spiral groves. Mind the wasps. For the glass market, follow the road east and climb at the bend. Look for the spire over the falls.",
       "trade": "provisioner"
     },
     {
@@ -253,8 +253,52 @@
       "body": "f",
       "town": "vael_root",
       "post": "market",
-      "hail": "A little honey on the bread? The hives here are older than the road.",
+      "hail": "A little honey on the bread? Our hives are up in the hanging garden. Take the east road, climb the Bough Walk and follow the bees.",
       "trade": "provisioner"
+    },
+    {
+      "id": "ilva_prism",
+      "name": "Ilva",
+      "title": "Lens Cutter",
+      "people": "elf",
+      "body": "f",
+      "town": "sylvaris",
+      "post": "canopy:1",
+      "hail": "Hold it out over the rail. See the harbour in that drop of glass? Turn it and the ships sail upside down.",
+      "trade": "curios"
+    },
+    {
+      "id": "nair_reed",
+      "name": "Nair Reed",
+      "title": "Bowyer",
+      "people": "elf",
+      "body": "m",
+      "town": "sylvaris",
+      "post": "canopy:2",
+      "hail": "The worst of the salt comes up with the evening mist. Let me see how your string has weathered it.",
+      "trade": "bowyer"
+    },
+    {
+      "id": "marrel_hive",
+      "name": "Marrel",
+      "title": "Keeper of the Hives",
+      "people": "sylvan",
+      "body": "m",
+      "town": "vael_root",
+      "post": "canopy:1",
+      "hail": "Stand still a moment. There, she’s gone. They like the blue in the cloth. Would you like some comb for the road?",
+      "trade": "provisioner"
+    },
+    {
+      "id": "tilla_knot",
+      "name": "Tilla Knot",
+      "title": "Outfitter",
+      "people": "sylvan",
+      "body": "f",
+      "town": "vael_root",
+      "post": "canopy:2",
+      "hail": "Feel that give under your feet? A living bridge bends in the wind. I learnt to stitch a boot the same way.",
+      "trade": "outfitter"
     },
     {
       "id": "orrin_bell",

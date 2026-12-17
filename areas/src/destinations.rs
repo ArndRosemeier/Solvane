@@ -16,8 +16,8 @@ use std::path::Path;
 
 /// The spots of a town one can ask for by name: where its roads meet the
 /// market, outside it on a road, or before the door of an open house.
-pub const TOWN_SPOTS: [&str; 7] = [
-    "market", "gate", "inn", "temple", "smithy", "bakery", "hall",
+pub const TOWN_SPOTS: [&str; 8] = [
+    "market", "gate", "canopy", "inn", "temple", "smithy", "bakery", "hall",
 ];
 
 /// A place to stand, and the way one faces there. Exactly one of `place`,
@@ -115,6 +115,9 @@ impl Spot {
             }
             if self.wildlife.is_some() || place.is_some_and(|p| p.kind != "settlement") {
                 out.push(format!("{what}: spot `{s}` needs a settlement place"));
+            }
+            if s == "canopy" && place.is_some_and(|p| p.canopy.is_none()) {
+                out.push(format!("{what}: an upper crossing needs a canopy town"));
             }
             if self.place.is_none() {
                 out.push(format!("{what}: spot `{s}` needs a place"));

@@ -602,6 +602,7 @@ impl Flood {
 pub struct Continent {
     cloister: Option<veyn::Cloister>,
     estate: Option<thornwall::Estate>,
+    pub groves: Vec<canopy::Grove>,
     pub map: WorldMap,
     patch: Option<Patch>,
     grid: Grid,
@@ -1008,6 +1009,7 @@ impl Continent {
             habitat_pockets: None,
             cloister: None,
             estate: None,
+            groves: Vec::new(),
             map,
             patch,
             grid,
@@ -1031,9 +1033,15 @@ impl Continent {
         // After the roads: they keep the height of the land before the
         // flood, so a road into a sunken place runs on as a causeway.
         c.floods = c.bake_floods();
-        c.cloister = veyn::Cloister::survey(&c);
-        c.estate = thornwall::Estate::survey(&c);
+        c.survey_sites();
         c
+    }
+
+    /// These foundations depend on the finished road and flood heights.
+    fn survey_sites(&mut self) {
+        self.cloister = veyn::Cloister::survey(self);
+        self.estate = thornwall::Estate::survey(self);
+        self.groves = canopy::Grove::survey(self);
     }
 
     // ------------------------------------------------------------ layers
@@ -1382,6 +1390,7 @@ impl Continent {
         let h = self.pocketed(x, z, h);
         let h = self.cloister.map_or(h, |q| q.grade(x, z, h));
         let h = self.estate.map_or(h, |q| q.grade(x, z, h));
+        let h = self.groves.iter().fold(h, |h, g| g.grade(x, z, h));
         self.decked(x, z, self.banked(x, z, h))
     }
 
@@ -1639,6 +1648,9 @@ impl Continent {
 
     /// The water's surface at a point (sea, lake or river), `None` on dry land.
     pub fn water_level(&self, x: f32, z: f32) -> Option<f32> {
+        if let Some(y) = self.groves.iter().find_map(|g| g.water(x, z)) {
+            return (self.height(x, z) < y).then_some(y);
+        }
         if self.patch_at(x, z).is_some() {
             return None;
         }
@@ -4443,5 +4455,6 @@ fn graded_to_mouth(line: &[P2], surface: &mut [f32], end: f32, grade: f32) {
     }
 }
 
+pub mod canopy;
 pub mod thornwall;
 pub mod veyn;

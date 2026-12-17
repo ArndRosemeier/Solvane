@@ -2,6 +2,12 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.539 (2026-12-17)
+
+- Climb east from Sylvaris to Crown Crossing, where glass halls catch the light above Moon-Tide Harbor. At Vael-Root, take the Bough Walk into a hanging garden of living wood. Each upper city has 14 great trees, 27 connecting bridges and a market over a stepped river.
+- Four traders work in the upper courts. Both climbs are marked on the map and both crossings are in GM Gate. The existing markets, harbour, quests and character starts stay in place.
+- The Emerald Reach roads skirt the new ravines. Each region has its own light and water. Engine 0.383 supplies the walkable decks and animated falls. Town workers prepare the geometry and pools, and the town releases them when it leaves view.
+
 ## 0.538 (2026-12-17)
 
 - The game draws on a thread of its own (Engine 0.381): while one frame is being drawn, the game already computes the next. On Arnd's PC a fight went from 77 to 79 fps to 107 to 128, and from 66 to 93 with the full HUD on screen. It is switched on for everyone; `ENGINE_RENDER_THREAD=0` starts the game the old way, to compare or if something looks wrong.

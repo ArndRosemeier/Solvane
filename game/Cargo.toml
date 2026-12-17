@@ -18,6 +18,8 @@ portable = []
 
 [dependencies]
 engine = { workspace = true }
+engine_canopy = { workspace = true }
+engine_waterfalls = { workspace = true }
 solvane_rules = { path = "../rules" }
 solvane_areas = { path = "../areas" }
 solvane_coop = { path = "../coop" }

@@ -2195,6 +2195,9 @@ impl Land {
         x: f32,
         z: f32,
     ) -> bool {
+        if c.groves.iter().any(|g| g.path(x, z)) {
+            return false;
+        }
         if self.in_patch(x, z) {
             return false;
         }
@@ -3631,6 +3634,11 @@ impl WorldGenerator for Land {
     }
 
     fn water_level(&self, x: f32, z: f32) -> Option<f32> {
+        // The town owns its stepped pools. The stream window would join
+        // neighbouring pools across the vertical faces of the falls.
+        if self.continent.as_ref().is_some_and(|c| c.groves.iter().any(|g| g.water(x, z).is_some())) {
+            return None;
+        }
         // (A dungeon's pools are still water drawn by `spawn_dungeon`: the
         // water window would pour them down its tunnels.)
         self.continent

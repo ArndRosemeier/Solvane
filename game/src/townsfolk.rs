@@ -186,7 +186,41 @@ pub fn station_spot(person: &Person, map: &WorldMap) -> Option<[f64; 3]> {
 /// shop, are fitted to cottage solids and must not be moved to street level.
 pub struct StandingPost {
     pub spot: [f64; 3],
-    deck: Option<usize>,
+    deck: Option<RaisedPost>,
+}
+
+enum RaisedPost {
+    Pineward(usize),
+    Canopy { market: [f32; 2], rise: f32 },
+}
+
+impl StandingPost {
+    fn canopy(map: &WorldMap, town: &str, n: usize) -> Option<Self> {
+        let place = map.places.iter().find(|p| p.id == town)?;
+        let (counter, yaw) = crate::towns::canopy::court_post(n)?;
+        let base = place.canopy.as_ref()?.origin(place.at, 0.);
+        let p = Vec3::from_array(base) + counter;
+        Some(Self {
+            spot: [p.x.into(), p.z.into(), yaw],
+            deck: Some(RaisedPost::Canopy { market: place.at, rise: p.y }),
+        })
+    }
+
+    pub(crate) fn height(&self, plan: &TownPlan, ground: &dyn Fn(f32, f32) -> f32) -> EngineResult<f32> {
+        match self.deck {
+            Some(RaisedPost::Pineward(n)) => {
+                crate::pineward::keeper_height(plan, n, ground).ok_or_else(|| {
+                    EngineError::InvalidValue(format!("Pineward post {n} has no floor"))
+                })
+            }
+            Some(RaisedPost::Canopy { market: [x, z], rise }) => Ok(ground(x, z) + rise),
+            None => {
+                let [x, z, _] = self.spot;
+                let y = ground(x as f32, z as f32);
+                Ok(plan.harbour.as_ref().and_then(|h| h.floor(x, z)).map_or(y, |h| y.max(h as f32)))
+            }
+        }
+    }
 }
 
 /// A street post uses the ground height. Keep both feet off raised
@@ -264,6 +298,8 @@ impl<'a> PostSites<'a> {
                 station_spot(p, map)
                     .filter(|&[x, z, _]| self.free(x, z))
                     .map(|spot| StandingPost { spot, deck: None })
+            } else if let Some(("canopy", n)) = solvane_rules::quests::post_kind(&p.post) {
+                StandingPost::canopy(map, town, n)
             } else {
                 self.resolve_post(&p.post, &taken)
             }.ok_or_else(|| {
@@ -282,7 +318,7 @@ impl<'a> PostSites<'a> {
         if kind == "pineward" {
             return Some(StandingPost {
                 spot: crate::pineward::keeper_post(self.plan, nth)?,
-                deck: Some(nth),
+                deck: Some(RaisedPost::Pineward(nth)),
             });
         }
         self.street_post(post_spot_raw(self.plan, kind, nth)?, taken)
@@ -1062,26 +1098,16 @@ impl Folk {
     /// The town's people with a function go to their posts.
     fn put_out(&mut self, w: Waiting, ground: &dyn Fn(f32, f32) -> f32) -> EngineResult<()> {
         let plan = &w.planned.plan;
-        for (p, StandingPost { spot, deck }) in w.posts {
-            let (x, z) = (spot[0] as f32, spot[1] as f32);
-            let y = if let Some(n) = deck {
-                crate::pineward::keeper_height(plan, n, ground).ok_or_else(|| {
-                    EngineError::InvalidValue(format!("Pineward post {n} has no floor"))
-                })?
-            } else {
-                let ground = ground(x, z);
-                plan.harbour
-                    .as_ref()
-                    .and_then(|h| h.floor(x.into(), z.into()))
-                    .map_or(ground, |y| ground.max(y as f32))
-            };
+        for (p, post) in w.posts {
+            let [x, z, yaw] = post.spot;
+            let y = post.height(plan, ground)?;
             self.givers.push(Giver {
                 id: p.id,
                 name: p.name,
                 entity: None,
                 town: w.place.clone(),
-                feet: Vec3::new(x, y, z),
-                yaw_deg: plan_yaw_deg(spot[2]),
+                feet: Vec3::new(x as f32, y, z as f32),
+                yaw_deg: plan_yaw_deg(yaw),
             });
         }
         Ok(())
