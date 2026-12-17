@@ -280,6 +280,27 @@ impl Art {
         }
     }
 
+    /// One piece with its own levels of detail, nearest first: for work too
+    /// big to thin out by itself (stone drawn block by block near by).
+    fn levels(&mut self, levels: Vec<(Mesh, f32)>, at: Place) {
+        let levels = levels.into_iter().map(|(m, reach)| (m.prepare(), reach)).collect();
+        let part = Part { at, levels, detail: false };
+        self.meshes.push((Pieces::Fixed(vec![part]), at, Motion::Still));
+    }
+
+    /// Triangles in the nearest level of every fixed piece.
+    #[cfg(test)]
+    fn faces(&self) -> usize {
+        let near = |p: &Part| p.levels.first().map_or(0, |(m, _)| m.triangle_count());
+        self.meshes
+            .iter()
+            .map(|(pieces, _, _)| match pieces {
+                Pieces::Fixed(parts) => parts.iter().map(near).sum(),
+                Pieces::Moving(m) => m.triangle_count(),
+            })
+            .sum()
+    }
+
     // One trained canopy per town, prepared with the buildings and
     // evicted through the same list as the settlement's wild ivy.
     fn ivy(&mut self, model: IvyModel, at: Place) {
