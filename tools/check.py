@@ -1,0 +1,44 @@
+#!/usr/bin/env python3
+"""The check before every merge to main: what GitHub CI ran on every push until 2026-12-17.
+
+Tests run where the work is done, not on GitHub (Arnd, 2026-12-17: GitHub is congested at
+times, and we run the tests anyway). Exit 0 is green; merge only on green.
+
+    python3 tools/check.py           # function length, player manual, the fast tests
+    python3 tools/check.py --opt1    # the fast tests at the local dev opt-levels
+
+The limits are unchanged: every fast test 100 ms or less, the fast tests 2 minutes in all
+(tools/fast_tests.py). Slow tests (#[ignore = "slow: ..."]) and verify runs are not part of it:
+they run only when Arnd starts or approves them ("Run workflow" on the ci workflow, which now
+runs only by hand, or `cargo test -- --ignored`).
+"""
+
+import subprocess
+import sys
+import time
+
+STEPS = [
+    ("function length guard", ["python3", "-B", "tools/fn_length.py"]),
+    ("player manual data", ["python3", "-B", "tools/test_manual_data.py"]),
+    ("player manual is current", ["python3", "-B", "tools/build_manual.py", "--check"]),
+    ("fast tests", ["python3", "tools/fast_tests.py"]),
+]
+
+
+def main() -> int:
+    extra = sys.argv[1:]
+    for name, cmd in STEPS:
+        if name == "fast tests":
+            cmd = cmd + extra
+        start = time.monotonic()
+        print(f"check: {name} ...", flush=True)
+        if subprocess.run(cmd).returncode != 0:
+            print(f"check: FAILED at {name}", file=sys.stderr)
+            return 1
+        print(f"check: {name} ok ({time.monotonic() - start:.0f} s)", flush=True)
+    print("check: green")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

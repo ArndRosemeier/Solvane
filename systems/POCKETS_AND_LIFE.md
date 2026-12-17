@@ -501,7 +501,7 @@ The old `camps` block (count, gap\_m, spawns) and the 160 m cells go away once t
 
 ## 9. Checks and acceptance
 
-### Fast tests (CI, within the 2 minute budget)
+### Fast tests (tools/check.py, within the 2 minute budget)
 
 - **Loads and fits.** Every pocket kind, habitat profile, region life table and faction field loads; every kind named exists in the bestiary with a model; every level range lies inside its region's band.
 - **Rules hold.** On a small test continent: no pocket in water, on a road, in a town or on farmland; no two pockets overlap; no group's home lies where its profile forbids.

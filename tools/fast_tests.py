@@ -3,12 +3,12 @@
 less, and the whole run in 2 minutes. A test over 100 ms fails the run: make it lighter or mark
 it #[ignore = "slow: ..."] (the slow suite, run by hand: cargo test -- --ignored).
 
-    python tools/fast_tests.py            # what CI runs
-    python tools/fast_tests.py --opt1     # at the local dev opt-levels (CI builds at 0)
+    python tools/fast_tests.py            # part of tools/check.py, the check before a merge
+    python tools/fast_tests.py --opt1     # at the local dev opt-levels (the check builds at 0)
     python tools/fast_tests.py --build-only
 
 It builds the test binaries like `cargo test`, then runs each one from its crate's folder,
-one test and one binary at a time, so a test's time is its own (in parallel, CI's times swing).
+one test and one binary at a time, so a test's time is its own (in parallel, the times swing).
 Per-test times come from libtest's --report-time (unstable, so RUSTC_BOOTSTRAP=1 is set for
 the test binaries only: set for cargo it would rebuild every dependency). Examples and doc tests
 are not built here (examples build in the slow job; the crates have no doc tests).
@@ -24,7 +24,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 CRATES = ["solvane_rules", "solvane_sim", "solvane_coop", "solvane_areas", "solvane_game", "solvane_song"]
 LIMIT_S = 0.100
-# CI's build: the game's crates (rebuilt every run) and Engine with its wgpu (rebuilt whenever
+# The fast build: the game's crates (rebuilt every run) and Engine with its wgpu (rebuilt whenever
 # the pin moves, nearly every merge) at opt-level 0, half the compile time.
 # Other dependencies keep opt-level 3 and come from the cache.
 FAST_BUILD = [

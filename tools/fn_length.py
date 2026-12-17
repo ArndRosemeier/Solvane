@@ -2,13 +2,13 @@
 """How long the game's functions are, and the guard that keeps new ones short.
 
 A function of thousands of lines is a merge hotspot when several agents work in the repo, and
-it cannot be tested in parts. So a function longer than LIMIT lines fails CI, unless it is in
+it cannot be tested in parts. So a function longer than LIMIT lines fails the check (tools/check.py), unless it is in
 the baseline (tools/fn_length_baseline.json): the long functions that were there when the
 guard came in (2026-12-16). Those may shrink but never grow, and once one is under the limit
 it leaves the baseline for good. Split a long function into named phases rather than raise a
 number.
 
-    python tools/fn_length.py              # the check CI runs (no build, well under a second)
+    python tools/fn_length.py              # part of tools/check.py (no build, well under a second)
     python tools/fn_length.py --top 30     # the 30 longest functions
     python tools/fn_length.py --update     # after shrinking a baselined function: lower its entry
 

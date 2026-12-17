@@ -2,11 +2,15 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.542 (2026-12-17)
+## 0.543 (2026-12-17)
 
 - City doors now control interior visibility, including Pineward’s six homes. Distant lamps, fires and smoke sleep, and outdoor lamps dim in daylight.
 - Large landmarks draw in smaller sections. The great trees of Sylvaris and Vael-Root use simpler distant models. Townsfolk and individual watch posts sleep closer to town.
 - Keep loose pebbles off red-earth building pads and vegetation out of harbour decks, the Solkara stairs and Pineward walks. Includes Engine 0.389.
+
+## 0.542 (2026-12-17)
+
+- Tests run where the work is done, not on GitHub: `python3 tools/check.py` (function length, player manual, the fast tests) is the check before every merge to main. The ci workflow runs only by hand, for the slow suite and the route suites.
 
 ## 0.541 (2026-12-17)
 
