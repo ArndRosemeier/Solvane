@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.543 (2026-12-17)
+
+- Portal doorways and spell rifts show the land or pocket world behind them only while you are within 10 m and looking that way. Farther off a doorway glows in its own colour (ley doors blue, grove doors green, cave mouths dark, rifts in their plane's colours) and costs no more to draw than a wall; the view fades in over the last 2 m. The far end now starts loading 70 m away instead of 300 m, so open doorways and dungeon mouths keep far less land and fewer towns loaded. Engine 0.390 (`set_portal_view_distance`); the distance and colours are `doorway.view_m` and `doorway.far` in `data/looks/portals.json`, the rifts' glow `far_glow` in `data/planes.json`.
+
 ## 0.542 (2026-12-17)
 
 - Tests run where the work is done, not on GitHub: `python3 tools/check.py` (function length, player manual, the fast tests) is the check before every merge to main. The ci workflow runs only by hand, for the slow suite and the route suites.

@@ -49,6 +49,37 @@ pub struct DoorwaySize {
     pub open_s: f32,
     pub close_s: f32,
     pub close_sound: String,
+    /// A doorway's far side is drawn only while the player is this near
+    /// (Engine `set_portal_view_distance`); farther away it shows `far`.
+    pub view_m: f32,
+    pub far: FarColours,
+}
+
+/// What each kind of doorway shows where its far side is not drawn.
+#[derive(Clone, Debug, Deserialize)]
+pub struct FarColours {
+    pub ley: FarColour,
+    pub grove: FarColour,
+    pub cave: FarColour,
+}
+
+impl FarColours {
+    fn of(&self, look: DoorLook) -> &FarColour {
+        match look {
+            DoorLook::Ley => &self.ley,
+            DoorLook::Grove => &self.grove,
+            DoorLook::Cave => &self.cave,
+        }
+    }
+}
+
+/// An opening's colour from afar: sRGB at the middle and at the edge,
+/// times `glow` (linear light; bloom from about 1).
+#[derive(Clone, Debug, Deserialize)]
+pub struct FarColour {
+    pub centre: [u8; 3],
+    pub edge: [u8; 3],
+    pub glow: f32,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -205,7 +236,7 @@ fn edge_out(w: f32, h: f32, t: f32) -> Vec2 {
 }
 
 /// The opening: a flat fan facing local +Z, its middle at the origin.
-fn opening_mesh(w: f32, h: f32) -> EngineResult<Mesh> {
+fn opening_mesh(w: f32, h: f32, far: &FarColour) -> EngineResult<Mesh> {
     let mut m = Mesh::new();
     let mid = m.add_point((0.0, 0.0, 0.0))?;
     m.set_point_color(mid, rgb(0, 0, 0))?;
@@ -221,7 +252,7 @@ fn opening_mesh(w: f32, h: f32) -> EngineResult<Mesh> {
         // Counter-clockwise seen from +Z: the front.
         m.add_triangle(mid, ring[i], ring[(i + 1) % EDGE_POINTS])?;
     }
-    Ok(m)
+    m.opening_colour(col(far.centre), col(far.edge), far.glow)
 }
 
 /// A quad whose front faces `out`, whatever order its corners come in.
@@ -457,9 +488,12 @@ impl Portals {
 
     /// Preload a cast first, then the closest doorway's destination. Only
     /// the first view gets painted ground, grass and sun shadows. Match
-    /// Engine's reach so a permanent cave cannot keep distant towns loaded.
+    /// Engine's reach (`World::far_view_pull_m`: the view distance plus a
+    /// lead, so the far side is in when it is drawn) so a permanent cave
+    /// cannot keep distant towns loaded.
     fn destinations<'a>(
         eye: Vec3,
+        reach: f32,
         channel: Option<Vec3>,
         openings: impl Iterator<Item = [&'a DoorEnd; 2]>,
     ) -> Vec<Vec3> {
@@ -471,7 +505,7 @@ impl Portals {
                 } else {
                     (far, ends[0])
                 };
-                (distance <= engine::FAR_VIEW_PULL_M).then_some((distance, other))
+                (distance <= reach).then_some((distance, other))
             })
             .collect();
         doors.sort_by(|a, b| a.0.total_cmp(&b.0));
@@ -484,7 +518,8 @@ impl Portals {
 
     fn set_far_views(&mut self, world: &mut World) -> EngineResult<()> {
         let eyes = Self::destinations(
-            world.camera().eye(),
+            world.portal_view_from().unwrap_or(world.camera().eye()),
+            world.far_view_pull_m(),
             self.channel,
             self.shown.iter().map(|s| [&s.door.near, &s.door.far]),
         );
@@ -537,6 +572,7 @@ impl Portals {
             .size
             .map_or((size.width_m, size.height_m), |s| (s[0], s[1]));
         let seed = d.id.wrapping_mul(2_654_435_761);
+        let far = size.far.of(d.look).clone();
         let mut ends = vec![];
         for end in [&d.near, &d.far] {
             // A dungeon's gate sits in rock cut to its outline at the
@@ -550,12 +586,15 @@ impl Portals {
             let place = Place::new(mid.x, mid.y, mid.z)
                 .with_yaw_deg(end.yaw_deg)
                 .with_scale(0.02);
-            let opening = world.place(opening_mesh(w, h)?, place)?;
+            let opening = world.place(opening_mesh(w, h, &far)?, place)?;
             // A spell's doorway stands free, so it has a back: a second
             // opening facing the other way. A dungeon's mouth sits in rock.
             let back = match d.look {
                 DoorLook::Ley | DoorLook::Grove => Some(
-                    world.place(opening_mesh(w, h)?, place.with_yaw_deg(end.yaw_deg + 180.0))?,
+                    world.place(
+                        opening_mesh(w, h, &far)?,
+                        place.with_yaw_deg(end.yaw_deg + 180.0),
+                    )?,
                 ),
                 DoorLook::Cave => None,
             };
@@ -721,7 +760,13 @@ impl Portals {
     /// face of the doorway turned to it would show the other end's land
     /// instead of the player. That face steps aside until the camera has
     /// come through too.
+    ///
+    /// Also where doorways are drawn from: their far side only while the
+    /// player (not the camera, whose zoom would change it) is within
+    /// `doorway.view_m` (Arnd, 2026-12-17), rifts included.
     pub fn clear_view(&mut self, world: &mut World, chest: Vec3) -> EngineResult<()> {
+        world.set_portal_view_distance(Some(self.looks.doorway.view_m))?;
+        world.set_portal_view_from(Some(chest))?;
         let eye = world.camera().eye();
         for s in &mut self.shown {
             // The side of the doorway the eye is on, when the player is
@@ -1303,9 +1348,10 @@ mod tests {
 
     #[test]
     fn distant_gates_release_towns_and_terrain_from_either_side() {
-        let reach = engine::FAR_VIEW_PULL_M;
+        let reach = 10. + engine::FAR_VIEW_LEAD_M;
         let (a, b) = (end(0.), end(4. * reach));
-        let views = |x: f32| Portals::destinations(Vec3::X * x, None, [[&a, &b]].into_iter());
+        let views =
+            |x: f32| Portals::destinations(Vec3::X * x, reach, None, [[&a, &b]].into_iter());
         assert_eq!(views(reach), [Portals::far_eye(&b)]);
         assert!(views(reach + 1.).is_empty());
         assert_eq!(views(4. * reach), [Portals::far_eye(&a)]);
@@ -1327,7 +1373,7 @@ mod tests {
             .collect();
         let cast = Vec3::Z * 5000.;
         let openings = doors.iter().map(|[a, b]| [a, b]);
-        let views = Portals::destinations(Vec3::ZERO, Some(cast), openings);
+        let views = Portals::destinations(Vec3::ZERO, 300., Some(cast), openings);
         assert_eq!(views.len(), engine::MAX_FAR_VIEWS);
         assert_eq!(views[0], cast);
         for (i, view) in views.iter().enumerate().skip(1) {

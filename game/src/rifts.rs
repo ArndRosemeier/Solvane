@@ -38,6 +38,10 @@ pub struct PlanesTable {
     pub size: [f32; 2],
     pub open_s: f32,
     pub close_s: f32,
+    /// How bright a tear glows from afar, where its pocket is not drawn
+    /// (beyond the portal view distance): its plane's sky in the middle,
+    /// its rim colour at the edge, times this (linear light).
+    pub far_glow: f32,
     #[serde(default)]
     pub abilities: BTreeMap<String, String>,
     #[serde(default)]
@@ -135,6 +139,9 @@ impl PlanesTable {
         }
         if self.size[0] <= 0.0 || self.size[1] < 0.0 || self.open_s <= 0.0 || self.close_s <= 0.0 {
             return Err("size, open_s and close_s must be above 0".into());
+        }
+        if !(0.0..=20.0).contains(&self.far_glow) {
+            return Err(format!("far_glow {} (0 to 20)", self.far_glow));
         }
         Ok(())
     }
@@ -507,6 +514,19 @@ struct Pocket {
     rim: Color,
 }
 
+impl Pocket {
+    /// The tear onto this pocket as drawn past the portal view distance
+    /// (looks/portals.json `doorway.view_m`), where the pocket itself is
+    /// not drawn: its plane's sky in the middle fading to its rim colour.
+    fn from_afar(&self, seen: &Mesh, table: &PlanesTable) -> EngineResult<Mesh> {
+        let look = table.planes.get(&self.id).ok_or_else(|| {
+            EngineError::InvalidValue(format!("rift pocket {} has no plane", self.id))
+        })?;
+        let sky = colour(look.sky);
+        seen.clone().opening_colour(sky, self.rim, table.far_glow)
+    }
+}
+
 /// One drawn rift: an opening at the caster per plane (each joined to its
 /// own door in that plane's pocket) and a rim.
 struct Slot {
@@ -839,7 +859,7 @@ impl Rifts {
                 rims.push(rim);
                 let space = world.space(format!("plane_{}", p.id))?;
                 let h = world.place(
-                    seen.clone(),
+                    p.from_afar(&seen, &self.table)?,
                     Place::new(0.0, PARKED_Y, 0.0).with_scale(0.001),
                 )?;
                 let d = world.place_in(
