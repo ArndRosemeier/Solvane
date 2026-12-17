@@ -1118,18 +1118,13 @@ impl CombatHud {
     fn draw_breath_and_xp(v: &CombatView, cx: f32, ui: &SkinUi<'_>) {
         // Breath, while it is not full: a bar over the ability arc that
         // empties under water and turns red as it runs out.
-        let gauge = match v.riding {
-            Some((b, true)) => Some((b, "Horse recovering")),
-            Some((b, false)) => Some((b, "Horse stamina")),
-            None => v.breath.map(|b| (b, "Breath")),
-        };
-        if let Some((b, label)) = gauge {
+        if let Some(b) = v.breath {
             let r = Rect::from_center_size(pos2(cx, BREATH_BAR_Y), vec2(BREATH_BAR_W, 8.0));
             ui.notched_bar(r, b, 10);
             ui.label_colored(
                 r.left_center() - vec2(10.0, 0.0),
                 Align2::RIGHT_CENTER,
-                label,
+                "Breath",
                 "small",
                 ui.skin().color(if b < 0.25 { "bad" } else { "good" }),
             );

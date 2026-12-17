@@ -2,6 +2,20 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.563 (2026-12-17)
+
+- Road signs are lettered at last, in the style of the people who live nearby: every signpost at a crossroads or by a pocket names the real places down its roads and how far they are, on boards that point down those roads. Each people builds its own: painted oak fingerposts in human lands, round green boards under a little shingle roof among halflings, iron plates on a red war-stone under a horned skull by the orcs, driftwood on a copper pipe by the goblins, bronze on a basalt obelisk with a brazier by the drakeborn, leaf-shaped boards inlaid with silver by the elves, bark boards burnt into a living tree with a lantern by the sylvan, runes on bronze by the dwarves, a giant's plank and tusks on a monolith by the giantkin, and glowing violet letters on slate by the umbral (Engine 0.403). Braziers, lanterns and glowing letters light up near you, brighter at night.
+
+## 0.562 (2026-12-17)
+
+- The Greenhill Cob now gallops at twice normal running speed (10 m/s). Its four hooves land in sequence, then lift clear of the ground together. The rider leans forward and follows the saddle. Galloping no longer costs stamina or slows you down over time. Hold Shift to walk.
+- Press H outdoors to step up from the left and swing a leg over the saddle. Press H again while grounded to climb down. Movement pauses during the step, and co-op guests see the same progress.
+
+## 0.561 (2026-12-17)
+
+- The cheat menu's buttons work again after opening the Library: its page took the mouse wheel over the whole window and with it every click on the tabs and the close button. Lists and pages that scroll by the wheel now never take the clicks of the buttons in their window (Engine 0.401, 0.402). The same trap killed the buttons of a person's service desk whose offers fill more than one page, and the faction book's sort, Previous and Next.
+- The party chat line and the clue notes in pockets use the shared text field and window: the note has a close button, and Escape closes only the note when it is on top. A check now refuses hand-made egui layers in the game.
+
 ## 0.560 (2026-12-17)
 
 - Ground textures no longer repeat in a grid. Every floor is laid in small cells, each shifted, turned and a little resized, so the same leaf or bark curl no longer shows up every few metres. Paving keeps its joints, and field rows and rock beds keep their direction (`data/looks/ground_tiling.json`). The ground is also lighter and darker in broad patches over metres (Engine 0.400).

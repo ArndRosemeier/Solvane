@@ -19,6 +19,7 @@ use engine::glam::Mat4;
 use engine::mesh::AlbedoMap;
 use engine::particles::{ParticleBlend, ParticleShape, ParticleSilhouette, SizeOverLife};
 use engine::prelude::*;
+use engine::ui_skin::Window;
 use solvane_areas::noise::Rng;
 use solvane_areas::pockets::{
     Milestone, PlannedPocket, PocketAir, PocketKind, PocketPlan, Signpost, SIGNPOST_DRESS,
@@ -1307,21 +1308,17 @@ impl PocketInspectUi {
         self.open = None;
     }
 
-    /// Handle E (or Talk key when no NPC is near) & Escape, and close when walking away.
+    /// Handle E (or Talk key when no NPC is near), and close when walking away.
+    /// Escape and the close button belong to the note's window (`draw`).
     pub fn update(
         &mut self,
         input: &Input,
-        ctx: &engine::egui::Context,
         feet_xz: [f32; 2],
         near: Option<&Inspectable>,
         npc_near: bool,
         talk_key: Key,
         now: f32,
     ) -> Option<String> {
-        if ctx.input(|i| i.key_pressed(engine::egui::Key::Escape)) {
-            self.open = None;
-            return None;
-        }
         if let Some((item, _)) = &self.open {
             let d = (item.at[0] - feet_xz[0]).hypot(item.at[1] - feet_xz[1]);
             if d > INSPECT_CLOSE_M {
@@ -1359,14 +1356,17 @@ impl PocketInspectUi {
                 );
             }
         }
+        let mut closed = false;
         if let Some((item, since)) = &self.open {
             let rect = Rect::from_min_size(pos2(size.x - 620.0, 120.0), vec2(540.0, 265.0));
-            ui.block("pocket_inspect", rect.expand(14.0));
-            let page = ui.book(
+            // The shared window: its floor, close button and Escape.
+            let win = ui.window(Window::book(
                 ("pocket_inspect", item.id.as_str(), (*since * 100.0) as i64),
                 rect,
                 false,
-            );
+            ));
+            closed = win.closed;
+            let Some(page) = win.book else { return };
             let l = rect.min + vec2(40.0, 36.0);
             let w = rect.width() - 80.0;
             ui.ink_label(
@@ -1410,6 +1410,9 @@ impl PocketInspectUi {
                 0.0,
                 0.0,
             );
+        }
+        if closed {
+            self.open = None;
         }
     }
 }

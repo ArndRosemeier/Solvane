@@ -75,14 +75,15 @@ impl PartyUi {
             ("Action", "/meditate or /sit")
         };
         ui.label(pos2(36.0, 694.0), Align2::LEFT_CENTER, label, "body");
-        let opening = std::mem::take(&mut self.opening);
+        // The skin's own field, given the keyboard in the frame Enter opened it.
+        let editor = Rect::from_min_size(pos2(98.0, 677.0), vec2(width - 84.0, 34.0));
+        if std::mem::take(&mut self.opening) {
+            ui.focus_field("party-editor");
+        }
+        let focused = ui
+            .text_field("party-editor", editor, draft, hint, MAX_CHARS)
+            .focused;
         let ctx = frame.ui.ctx();
-        let scale = ctx.screen_rect().height() / 900.0;
-        let editor = Rect::from_min_size(
-            ctx.screen_rect().min + vec2(98.0, 677.0) * scale,
-            vec2(width - 84.0, 34.0) * scale,
-        );
-        let focused = edit(ctx, editor, draft, opening, hint);
         if window.closed || !focused {
             let text = self.draft.take()?;
             if !window.closed && ctx.input(|i| i.key_pressed(Key::Enter)) {
@@ -100,29 +101,6 @@ fn submit(raw: &str, in_party: bool) -> Option<Intent> {
         return Some(Intent::Meditate);
     }
     in_party.then_some(Intent::PartyChat(text))
-}
-
-// The skin's text_field has no keyboard-focus request. Give the editor
-// focus on Enter without reaching into the skin's private widget IDs.
-fn edit(ctx: &egui::Context, rect: Rect, draft: &mut String, opening: bool, hint: &str) -> bool {
-    egui::Area::new(egui::Id::new("party-editor"))
-        .order(egui::Order::Tooltip)
-        .fixed_pos(rect.min)
-        .fade_in(false)
-        .show(ctx, |ui| {
-            let response = ui.add_sized(
-                rect.size(),
-                egui::TextEdit::singleline(draft)
-                    .font(egui::FontId::proportional(rect.height() * 0.55))
-                    .char_limit(MAX_CHARS)
-                    .hint_text(hint),
-            );
-            if opening {
-                response.request_focus();
-            }
-            response.has_focus()
-        })
-        .inner
 }
 
 #[cfg(test)]
