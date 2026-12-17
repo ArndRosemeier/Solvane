@@ -82,7 +82,7 @@ fn neighbouring_buildings_and_door_thresholds_stay_put() {
     };
     styles.shape(&mut plots);
     assert_eq!(plots[0], inn);
-    assert_eq!(plots[1].wall, WallKind::Stone);
+    assert_eq!(plots[1].wall, WallKind::Plaster);
     assert_eq!(plots[2].wall, WallKind::Plaster);
     for b in &plots[1..] {
         assert_eq!(b.door, inn.door);
@@ -179,6 +179,71 @@ fn door_arch_preserves_the_opening_in_both_styles() -> EngineResult<()> {
         for mesh in [frame, &batch.glow] {
             for p in mesh.build().positions {
                 assert!(p.y >= door.t1 as f32 || p.x <= left || p.x >= right);
+            }
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn curved_walls_turn_at_free_corners_and_stop_at_shared_sides() -> EngineResult<()> {
+    let site = TownSite::new(1, 0., 0., 2., &|_, _| 3.);
+    let mut b = make_building(
+        0,
+        BuildingKind::Cottage,
+        0.,
+        0.,
+        1.,
+        0.,
+        0.,
+        1.,
+        3.65,
+        3.05,
+        false,
+        false,
+        false,
+        1,
+        &site,
+        &mut Rng::new(18),
+    );
+    b.style.people = 0;
+    for style in [Style::Crystal, Style::Arbor] {
+        for attached in [true, false] {
+            for floors in [1, 2] {
+                b.attached = attached;
+                b.floors = floors;
+                Styles(vec![Some(style)]).shape(std::slice::from_mut(&mut b));
+                let shell = house_shape(&b);
+                let mut batch = Batch::default();
+                batch.facade(style, &b, &shell, Vec3::ZERO, Vec3::X, Vec3::Z)?;
+                let body = if style == Style::Arbor {
+                    batch.wood
+                } else {
+                    batch.frame
+                };
+                let mesh = body.build();
+                assert!(mesh.normals.iter().all(|n| n.is_finite()));
+                let half = b.hu as f32;
+                let depth = b.hv as f32;
+                let front = &shell.storeys[0].walls[0];
+                let door = front.opens.iter().find(|o| o.door).unwrap();
+                let l = (front.a0 + door.s0) as f32;
+                let r = (front.a0 + door.s1) as f32;
+                let mut turn = false;
+                let mut flare = false;
+                for p in mesh.positions {
+                    assert!(p.is_finite());
+                    if attached {
+                        assert!(p.x.abs() <= half + 0.001);
+                    }
+                    if p.z <= -depth && p.y > 0. && p.y < door.t1 as f32 - 0.001 {
+                        assert!(p.x <= l + 0.001 || p.x >= r - 0.001);
+                    }
+                    turn |= p.x > half + 0.07 && p.z < -depth - 0.07;
+                    flare |= p.y >= shell.top as f32 - 0.001 && p.z < -depth - 0.75;
+                }
+                assert_eq!(turn, !attached);
+                assert!(flare);
             }
         }
     }

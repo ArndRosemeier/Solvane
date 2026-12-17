@@ -120,12 +120,17 @@ pub struct StoryPart {
     pub den: bool,
 }
 
+/// The dressing that puts a lettered road signpost in a story pocket: the
+/// wayfinding plan gives it arms down the roads beside it.
+pub const SIGNPOST_DRESS: &str = "signpost";
+
 /// One rule of a composed pocket's dressing: what to place and where.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Dress {
-    /// `prop:<key>` (a pocket `.glb` prop) or `lod:<family>` (an Engine rock,
-    /// tree, log or plant family of the pocket assets).
+    /// `prop:<key>` (a pocket `.glb` prop), `lod:<family>` (an Engine rock,
+    /// tree, log or plant family of the pocket assets) or `signpost` (a
+    /// lettered road signpost, see [`SIGNPOST_DRESS`]).
     pub what: String,
     /// Local `(right, forward)` spot; with `ring` it is the ring's middle.
     #[serde(default)]
@@ -603,6 +608,10 @@ pub struct Signpost {
     pub y: f32,
     pub junction: P2,
     pub arms: Vec<SignArm>,
+    /// The settlement nearest the signpost: its people made the sign.
+    pub town: String,
+    /// That settlement's `people`, when the map names one.
+    pub people: Option<String>,
 }
 
 /// A weathered Age II Silver Concord stone milestone beside a major road.
@@ -1084,6 +1093,94 @@ impl RoadGraph {
     }
 }
 
+/// The settlement nearest `at` and the people the map says live there.
+pub fn nearest_folk(c: &Continent, at: P2) -> (String, Option<String>) {
+    c.map
+        .places
+        .iter()
+        .filter(|p| p.kind == "settlement")
+        .min_by(|a, b| dist(a.at, at).total_cmp(&dist(b.at, at)))
+        .map_or((String::new(), None), |p| (p.id.clone(), p.people.clone()))
+}
+
+/// The ways leaving `jpt` (roads within 30 m of it, one step ~45 m along
+/// each) and, down each, the nearest named place by road: the arms of a
+/// signpost standing there, nearest first, at most four.
+fn sign_arms(
+    c: &Continent,
+    graph: &RoadGraph,
+    named_places: &[(String, String, P2, f32)],
+    jpt: P2,
+    min_ways: usize,
+) -> Vec<SignArm> {
+    let mut branches: Vec<(usize, P2, f32)> = vec![];
+    for (ri, road) in c.roads.iter().enumerate() {
+        let Some((k, d_min)) = road
+            .line
+            .iter()
+            .enumerate()
+            .map(|(k, p)| (k, dist(*p, jpt)))
+            .min_by(|a, b| a.1.total_cmp(&b.1))
+        else {
+            continue;
+        };
+        if d_min > 30.0 {
+            continue;
+        }
+        for dir in [-1isize, 1isize] {
+            let mut acc = 0.0f32;
+            let mut idx = k as isize;
+            while acc < 48.0 {
+                let next = idx + dir;
+                if next < 0 || next >= road.line.len() as isize {
+                    break;
+                }
+                acc += dist(road.line[idx as usize], road.line[next as usize]);
+                idx = next;
+            }
+            if acc >= 25.0 {
+                let target = road.line[idx as usize];
+                let yaw = yaw_deg_of(target[0] - jpt[0], target[1] - jpt[1]);
+                // Deduplicate nearly identical bearings.
+                let dup = branches.iter().any(|&(_, _, by)| {
+                    let mut diff = (yaw - by).abs();
+                    if diff > 180.0 {
+                        diff = 360.0 - diff;
+                    }
+                    diff < 28.0
+                });
+                if !dup {
+                    branches.push((ri, target, yaw));
+                }
+            }
+        }
+    }
+    if branches.len() < min_ways {
+        return vec![];
+    }
+    let mut arms: Vec<SignArm> = vec![];
+    for (ri, step_pt, yaw_deg) in &branches {
+        let Some(node) = graph.nearest_on_road(*ri, *step_pt) else {
+            continue;
+        };
+        if let Some((pid, name, distance_m)) =
+            graph.nearest_place_along(node, jpt, named_places)
+        {
+            if !arms.iter().any(|a| a.place_id == pid) {
+                arms.push(SignArm {
+                    label: name,
+                    place_id: pid,
+                    yaw_deg: *yaw_deg,
+                    distance_m,
+                });
+            }
+        }
+    }
+    arms.sort_by(|a, b| a.distance_m.total_cmp(&b.distance_m));
+    arms.truncate(4);
+    arms
+}
+
 fn plan_wayfinding(
     c: &Continent,
     pockets: &[PlannedPocket],
@@ -1135,51 +1232,8 @@ fn plan_wayfinding(
     //    outside major settlements whose center is a junction).
     let mut signposts: Vec<Signpost> = vec![];
     for (ji, &jpt) in junction_pts.iter().enumerate() {
-        // Collect outgoing branches from this junction (one step ~45 m along each
-        // road direction leaving `jpt`).
-        let mut branches: Vec<(usize, P2, f32)> = vec![];
-        for (ri, road) in c.roads.iter().enumerate() {
-            let Some((k, d_min)) = road
-                .line
-                .iter()
-                .enumerate()
-                .map(|(k, p)| (k, dist(*p, jpt)))
-                .min_by(|a, b| a.1.total_cmp(&b.1))
-            else {
-                continue;
-            };
-            if d_min > 30.0 {
-                continue;
-            }
-            for dir in [-1isize, 1isize] {
-                let mut acc = 0.0f32;
-                let mut idx = k as isize;
-                while acc < 48.0 {
-                    let next = idx + dir;
-                    if next < 0 || next >= road.line.len() as isize {
-                        break;
-                    }
-                    acc += dist(road.line[idx as usize], road.line[next as usize]);
-                    idx = next;
-                }
-                if acc >= 25.0 {
-                    let target = road.line[idx as usize];
-                    let yaw = yaw_deg_of(target[0] - jpt[0], target[1] - jpt[1]);
-                    // Deduplicate nearly identical bearings.
-                    let dup = branches.iter().any(|&(_, _, by)| {
-                        let mut diff = (yaw - by).abs();
-                        if diff > 180.0 {
-                            diff = 360.0 - diff;
-                        }
-                        diff < 28.0
-                    });
-                    if !dup {
-                        branches.push((ri, target, yaw));
-                    }
-                }
-            }
-        }
-        if branches.len() < 2 {
+        let arms = sign_arms(c, &graph, &named_places, jpt, 2);
+        if arms.is_empty() {
             continue;
         }
         // Pick a clean verge spot around the junction.
@@ -1200,36 +1254,40 @@ fn plan_wayfinding(
         let Some(at) = placed else {
             continue;
         };
-        let mut arms: Vec<SignArm> = vec![];
-        for (ri, step_pt, yaw_deg) in &branches {
-            let Some(node) = graph.nearest_on_road(*ri, *step_pt) else {
-                continue;
-            };
-            if let Some((pid, name, distance_m)) =
-                graph.nearest_place_along(node, jpt, &named_places)
-            {
-                if !arms.iter().any(|a| a.place_id == pid) {
-                    arms.push(SignArm {
-                        label: name,
-                        place_id: pid,
-                        yaw_deg: *yaw_deg,
-                        distance_m,
-                    });
-                }
-            }
-        }
-        if arms.is_empty() {
-            continue;
-        }
-        arms.sort_by(|a, b| a.distance_m.total_cmp(&b.distance_m));
-        arms.truncate(4);
+        let (town, people) = nearest_folk(c, at);
         signposts.push(Signpost {
             id: format!("signpost_{ji}"),
             at,
             y: c.height(at[0], at[1]),
             junction: jpt,
             arms,
+            town,
+            people,
         });
+    }
+    // A story pocket's own signpost (`"what": "signpost"` in its dress)
+    // stands where the pocket puts it and points down the roads beside it.
+    for p in pockets {
+        for (di, d) in p.spec.dress.iter().enumerate() {
+            if d.what != SIGNPOST_DRESS {
+                continue;
+            }
+            let at = p.world_xz(d.at[0], d.at[1]);
+            let arms = sign_arms(c, &graph, &named_places, at, 1);
+            if arms.is_empty() {
+                continue;
+            }
+            let (town, people) = nearest_folk(c, at);
+            signposts.push(Signpost {
+                id: format!("signpost_{}_{di}", p.spec.id),
+                at,
+                y: c.height(at[0], at[1]),
+                junction: at,
+                arms,
+                town,
+                people,
+            });
+        }
     }
 
     // 3. Place weathered Silver Concord stone milestones every ~450 m along

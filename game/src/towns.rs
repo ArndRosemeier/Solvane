@@ -396,6 +396,9 @@ impl MapTowns {
 
     /// Exact footprints, including the passages below raised decks.
     pub(crate) fn paved(&self, x: f32, z: f32) -> bool {
+        if self.holds.iter().any(|(site, _)| site.paved(x, z)) {
+            return true;
+        }
         let p = Vec2::new(x, z);
         if self
             .steps

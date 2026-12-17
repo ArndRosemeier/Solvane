@@ -2,6 +2,21 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.565 (2026-12-17)
+
+- Exposed ridges now break into angular faces across all 17 crag regions. Granite has darker beds, and loose rocks are mostly broken slabs and blocks.
+- The Ironspine now rises above Khaz-Dûrn in broken ridges. Spruce grow on ledges beside the ascent, and the fracture lines continue under the mountain into the great hall.
+- Weathering and pale veins pick out the carved faces of the founders. The surrounding granite shares the river gorges’ fractured stone geometry and follows the grain of each slab.
+- Vegetation now respects the paved ramps and hall floors in Khaz-Dûrn, Kraghold and Morrow Post.
+
+## 0.564 (2026-12-17)
+
+- Road signs are lettered at last, in the style of the people who live nearby: every signpost at a crossroads or by a pocket names the real places down its roads and how far they are, on boards that point down those roads. Each people builds its own: painted oak fingerposts in human lands, round green boards under a little shingle roof among halflings, iron plates on a red war-stone under a horned skull by the orcs, driftwood on a copper pipe by the goblins, bronze on a basalt obelisk with a brazier by the drakeborn, leaf-shaped boards inlaid with silver by the elves, bark boards burnt into a living tree with a lantern by the sylvan, runes on bronze by the dwarves, a giant's plank and tusks on a monolith by the giantkin, and glowing violet letters on slate by the umbral (Engine 0.403). Braziers, lanterns and glowing letters light up near you, brighter at night.
+
+## 0.563 (2026-12-17)
+
+- Elven homes have curved ivory walls, blue-green panels and gold trim. Sylvan homes have bowed timber walls, leaf carvings and branching supports. Both styles now have flared eaves and sheltered doorways.
+
 ## 0.562 (2026-12-17)
 
 - The Greenhill Cob now gallops at twice normal running speed (10 m/s). Its four hooves land in sequence, then lift clear of the ground together. The rider leans forward and follows the saddle. Galloping no longer costs stamina or slows you down over time. Hold Shift to walk.

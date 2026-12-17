@@ -22,7 +22,7 @@ use engine::prelude::*;
 use engine::ui_skin::Window;
 use solvane_areas::noise::Rng;
 use solvane_areas::pockets::{
-    Milestone, PlannedPocket, PocketAir, PocketKind, PocketPlan, Signpost,
+    Milestone, PlannedPocket, PocketAir, PocketKind, PocketPlan, Signpost, SIGNPOST_DRESS,
 };
 
 use crate::land::Looks;
@@ -44,12 +44,11 @@ pub fn props_dir() -> PathBuf {
     crate::game_root().join("assets/props")
 }
 
-/// All 61 QA-green `AssetGenerator` `.glb` props used by Veridia pockets,
+/// All 60 QA-green `AssetGenerator` `.glb` props used by Veridia pockets,
 /// frontier spillover vignettes, and road wayfinding (paths relative to
 /// `game/assets/props`; reuses `gnoll/palisade.glb`, `gnoll/totem.glb` and four
 /// camp props directly).
 pub const POCKET_PROP_FILES: &[(&str, &str)] = &[
-    ("road_signpost", "pockets/prop_road_signpost.glb"),
     ("concord_milestone", "pockets/prop_concord_milestone.glb"),
     ("waypost_lantern", "pockets/prop_waypost_lantern.glb"),
     (
@@ -317,6 +316,8 @@ pub(crate) fn scene_prop_meshes(path: &Path, props_root: &Path, key: &str) -> En
 /// and `dungeon::DungeonProps`).
 pub struct PocketAssets {
     props: BTreeMap<&'static str, Vec<PreparedMesh>>,
+    /// The wayfinding plan's signposts, lettered ([`crate::signs::prepare`]).
+    pub signposts: Vec<crate::signs::PreparedSign>,
     granite_boulder: Vec<PreparedLod>,
     granite_slab: Vec<PreparedLod>,
     granite_block: Vec<PreparedLod>,
@@ -363,8 +364,7 @@ impl PocketAssets {
         //    multi-material PBR & BLEND translucency (`Model::load_scene_with`).
         let mut props = BTreeMap::new();
         for &(key, rel) in POCKET_PROP_FILES {
-            let parts = load_scene_prop(&props_root.join(rel), props_root, key)?;
-            props.insert(key, parts);
+            props.insert(key, load_scene_prop(&props_root.join(rel), props_root, key)?);
         }
 
         // 2. Load texture layers for jointed granite, travertine ledges, & Concord masonry.
@@ -674,6 +674,7 @@ impl PocketAssets {
 
         Ok(Self {
             props,
+            signposts: Vec::new(),
             granite_boulder,
             granite_slab,
             granite_block,
@@ -864,6 +865,8 @@ pub struct PocketWorld {
     floaters: Vec<Floater>,
     anomalies: Vec<AnomalySite>,
     inspectables: Vec<Inspectable>,
+    /// Signposts' lanterns, braziers and glows.
+    sign_lamps: Vec<SignLamp>,
     /// Positional audio emitters `(sounds.json emitter kind, world pos)`.
     pub audio_emitters: Vec<(String, Vec3)>,
     time: f32,
@@ -885,7 +888,9 @@ impl PocketWorld {
         let assets = match assets {
             Some(a) => a,
             None => {
-                owned = PocketAssets::prepare(&crate::land::textures_dir(), &props_dir())?;
+                let mut a = PocketAssets::prepare(&crate::land::textures_dir(), &props_dir())?;
+                a.signposts = crate::signs::prepare(&plan.wayfinding.signposts, &crate::game_root().join("../data"))?;
+                owned = a;
                 &owned
             }
         };
@@ -927,9 +932,13 @@ impl PocketWorld {
             }
         }
 
+        let mut sign_lamps = Vec::new();
         for sp in &plan.wayfinding.signposts {
-            spawn_signpost(world, sp, height, &mut batch)?;
-            inspectables.push(signpost_inspectable(sp));
+            let sign = assets.signposts.iter().find(|s| s.id == sp.id).ok_or_else(|| {
+                EngineError::InvalidValue(format!("signpost {} was not prepared with the pocket assets", sp.id))
+            })?;
+            spawn_signpost(world, sp, sign, height, &mut sign_lamps)?;
+            inspectables.push(signpost_inspectable(sp, &sign.made));
         }
 
         for ms in &plan.wayfinding.milestones {
@@ -944,6 +953,7 @@ impl PocketWorld {
             floaters,
             anomalies,
             inspectables,
+            sign_lamps,
             audio_emitters,
             time: 0.0,
             animated_last_frame: 0,
@@ -958,11 +968,16 @@ impl PocketWorld {
         &mut self,
         world: &mut World,
         eye: Vec3,
-        _hour: f32,
+        hour: f32,
         star_ash_intensity: f32,
         dt: f32,
     ) -> EngineResult<()> {
         self.time += dt;
+        // 0 at night .. 1 by day, with an hour of dusk and dawn.
+        let daylight = ((hour - 5.5).min(19.5 - hour)).clamp(0.0, 1.0);
+        for l in &mut self.sign_lamps {
+            l.update(world, eye, daylight)?;
+        }
         let reach2 = ANIMATE_REACH_M * ANIMATE_REACH_M;
         let t = self.time;
         let mut count = 0usize;
@@ -1207,7 +1222,7 @@ pub fn format_distance(meters: f32) -> String {
 }
 
 /// Format an inspectable clue for a wooden road signpost.
-pub fn signpost_inspectable(sp: &Signpost) -> Inspectable {
+pub fn signpost_inspectable(sp: &Signpost, made: &str) -> Inspectable {
     let mut lines = Vec::with_capacity(sp.arms.len());
     for arm in &sp.arms {
         lines.push(format!(
@@ -1222,7 +1237,7 @@ pub fn signpost_inspectable(sp: &Signpost) -> Inspectable {
         at: sp.at,
         prompt_label: "Road Signpost".into(),
         title: "Crossroads Signpost".into(),
-        subtitle: "Carved Cedar Boards".into(),
+        subtitle: made.into(),
         body: lines.join("\n"),
     }
 }
@@ -1803,6 +1818,10 @@ fn spawn_composed(
 ) -> EngineResult<()> {
     let mut rng = Rng::new(p.spec.seed ^ 0xD8E5_5000);
     for (di, d) in p.spec.dress.iter().enumerate() {
+        if d.what == SIGNPOST_DRESS {
+            // Lettered and spawned with the wayfinding signposts.
+            continue;
+        }
         let Some((is_prop, key)) = dress_target(&d.what) else {
             return Err(EngineError::InvalidValue(format!(
                 "pocket {}: dress {di}: unknown '{}' (prop:<key> or lod:<family>)",
@@ -3406,20 +3425,76 @@ fn spawn_wildfire_scar(
 fn spawn_signpost(
     world: &mut World,
     sp: &Signpost,
+    sign: &crate::signs::PreparedSign,
     height: &dyn Fn(f32, f32) -> f32,
-    batch: &mut InstanceBatch,
+    lights: &mut Vec<SignLamp>,
 ) -> EngineResult<()> {
     let [x, z] = sp.at;
-    let y = height(x, z);
-    let primary_yaw = sp.arms.first().map_or(0.0, |a| a.yaw_deg);
-    batch.prop(
-        "road_signpost",
-        Place::new(x, y - 0.08, z)
-            .with_yaw_deg(primary_yaw)
-            .with_scale(1.12),
-    );
-    world.add_collider_box(Place::new(x, y + 1.3, z), Vec3::new(0.28, 1.35, 0.28))?;
+    let foot = Vec3::new(x, height(x, z), z);
+    // No yaw: each board already points down its own road.
+    let place = Place::new(foot.x, foot.y, foot.z);
+    for mesh in &sign.meshes {
+        let id = world.spawn_lod_prepared(vec![(mesh.clone(), PROP_SEEN_M)])?;
+        world.set_lod_places(id, &[place])?;
+    }
+    let (centre, half) = sign.solid;
+    world.add_collider_box(Place::new(foot.x + centre.x, foot.y + centre.y, foot.z + centre.z), half)?;
+    for l in &sign.lights {
+        lights.push(SignLamp::new(foot + l.at, l));
+    }
     Ok(())
+}
+
+/// A signpost's lantern, brazier or glow: lit near the camera, by night.
+pub(crate) struct SignLamp {
+    lamp: Lamp,
+    flames: Option<ParticleEmitter>,
+    live: Option<(LampId, Option<EmitterId>)>,
+}
+
+/// How near (m) the camera must be for a signpost's light to be lit.
+const SIGN_LIGHT_REACH_M: f32 = 70.0;
+
+impl SignLamp {
+    fn new(at: Vec3, l: &engine::settlement::signpost::SignLight) -> Self {
+        use engine::settlement::signpost::SignLightKind;
+        let color = rgb(l.color[0], l.color[1], l.color[2]);
+        let (lamp, flames) = match l.kind {
+            SignLightKind::Fire => (Lamp::fire(at), Some(ParticleEmitter::flames(at, 0.3))),
+            SignLightKind::Lamp => (Lamp::point(at, color, 2.5, 7.0), None),
+            SignLightKind::Glow => (Lamp::point(at, color, 1.2, 4.0), None),
+        };
+        Self { lamp, flames, live: None }
+    }
+
+    fn update(&mut self, world: &mut World, eye: Vec3, daylight: f32) -> EngineResult<()> {
+        let near = eye.distance_squared(self.lamp.position) < SIGN_LIGHT_REACH_M * SIGN_LIGHT_REACH_M;
+        match (&self.live, near) {
+            (None, true) => {
+                let lamp = world.add_lamp(self.lamp)?;
+                let fire = match &self.flames {
+                    Some(f) => Some(world.particles_mut().start(f.clone())?),
+                    None => None,
+                };
+                self.live = Some((lamp, fire));
+            }
+            (Some((lamp, fire)), false) => {
+                world.remove_lamp(*lamp);
+                if let Some(f) = fire {
+                    let _ = world.particles_mut().stop(*f);
+                }
+                self.live = None;
+            }
+            _ => {}
+        }
+        if let Some((lamp, _)) = &self.live {
+            let mut l = self.lamp;
+            // Flames burn by day too, but their light only shows at dusk.
+            l.intensity *= (1.0 - daylight).clamp(0.15, 1.0);
+            world.set_lamp(*lamp, l)?;
+        }
+        Ok(())
+    }
 }
 
 fn spawn_milestone(
@@ -3464,7 +3539,7 @@ mod tests {
             missing.is_empty(),
             "missing pocket prop .glb files: {missing:?}"
         );
-        assert_eq!(POCKET_PROP_FILES.len(), 61);
+        assert_eq!(POCKET_PROP_FILES.len(), 60);
     }
 
     /// Every dressing rule of a composed story pocket names a known prop or
@@ -3482,7 +3557,12 @@ mod tests {
             composed += 1;
             assert!(!p.dress.is_empty(), "{}: a composed pocket needs dress", p.id);
             for (i, d) in p.dress.iter().enumerate() {
-                assert!(dress_target(&d.what).is_some(), "{} dress {i}: unknown '{}'", p.id, d.what);
+                assert!(
+                    d.what == SIGNPOST_DRESS || dress_target(&d.what).is_some(),
+                    "{} dress {i}: unknown '{}'",
+                    p.id,
+                    d.what
+                );
                 assert!(d.count >= 1 && d.scale[0] > 0.0 && d.scale[0] <= d.scale[1], "{} dress {i}: count/scale", p.id);
                 if let Some([a, b]) = d.ring {
                     assert!(0.0 <= a && a <= b, "{} dress {i}: ring from..to", p.id);
@@ -3562,7 +3642,7 @@ mod tests {
         let plan = PocketPlan::load(&data, "veridia", &base).unwrap();
 
         let sp = plan.wayfinding.signposts.first().expect("a road signpost");
-        let clue = signpost_inspectable(sp);
+        let clue = signpost_inspectable(sp, "Painted oak");
         assert!(!clue.body.is_empty());
         assert!(clue.body.contains("leagues") || clue.body.contains("paces"));
 

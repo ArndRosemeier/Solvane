@@ -13,6 +13,7 @@ use solvane_areas::{
 };
 
 mod crown;
+mod facade;
 
 /// Indexed exactly like Engine's Style::people, including its exceptions
 /// for civic buildings. Never classify a plot a second time by bearing.
@@ -42,17 +43,19 @@ impl Styles {
             b.roof = RoofKind::Hip;
             b.pitch = 0.045;
             b.style.no_jetty = true;
+            b.style.stone_base = false;
             b.style.spires = false;
             b.style.shutters = Some(0.);
             b.style.balcony = false;
             let v = (b.seed % 16) as u8;
             match style {
                 Style::Crystal => {
-                    b.wall = WallKind::Stone;
+                    b.wall = WallKind::Plaster;
+                    b.style.wash = Some([229 - v, 241 - v, 236 - v]);
                     b.style.stone = Some([240 - v, 240 - v, 236 - v]);
                     b.style.timber = Some([177, 191, 190]);
                     b.style.paint = Some([58, 110 + v, 137]);
-                    b.style.ashlar = true;
+                    b.style.ashlar = false;
                     b.style.pointed = true;
                 }
                 Style::Arbor => {
@@ -86,20 +89,13 @@ impl Styles {
             let top = base + Vec3::Y * shell.top as f32;
             let roof = Roof {
                 centre: top,
-                across: u * (width + if b.attached { -0.15 } else { 0.26 }),
-                into: v * (depth + 0.33),
+                across: u * (width + if b.attached { -0.15 } else { 0.62 }),
+                into: v * (depth + 0.62),
                 seed: b.seed,
+                free_eaves: !b.attached,
             };
             batch.surrounds(style, &shell, base, u, v)?;
-            // Inset at party walls. Flare only at lintel height so a
-            // support never cuts across a door, window or the street.
-            for s in [-1., 1.] {
-                for t in [-1., 1.] {
-                    let foot = base + u * s * (width - 0.13) + v * t * depth;
-                    let cap = top + roof.across * s + roof.into * t;
-                    batch.pier(style, foot, cap)?;
-                }
-            }
+            batch.facade(style, b, &shell, base, u, v)?;
             // Leave temple drums, lanterns and their sightlines intact.
             batch.raise(style, roof, b.sanctuary.is_some())?;
         }
@@ -115,6 +111,7 @@ struct Roof {
     across: Vec3,
     into: Vec3,
     seed: u32,
+    free_eaves: bool,
 }
 
 #[derive(Default)]
@@ -138,6 +135,7 @@ impl Batch {
                 across: frame.transform_vector3(Vec3::X * 2.95),
                 into: frame.transform_vector3(Vec3::Z * 1.89),
                 seed,
+                free_eaves: false,
             },
             false,
         )
@@ -165,26 +163,7 @@ impl Batch {
             });
             art.add(self.glow, at);
         }
-        if !self.leaves.is_empty() {
-            let tree = engine::vegetation::tree_model(TreeSpecies::Linden, 75)?;
-            let frame = at.to_matrix();
-            let places = self
-                .leaves
-                .into_iter()
-                .enumerate()
-                .map(|(i, (p, h))| {
-                    let p = frame.transform_point3(p);
-                    Place::new(p.x, p.y, p.z)
-                        .with_scale(h / tree.height)
-                        .with_yaw_deg(i as f32 * 137.5)
-                })
-                .collect();
-            art.crowns(
-                vec![(tree.mid.prepare(), 98.), (tree.far.prepare(), 700.)],
-                places,
-            );
-        }
-        Ok(())
+        art.plant(at, TreeSpecies::Linden, 75, self.leaves)
     }
 }
 
