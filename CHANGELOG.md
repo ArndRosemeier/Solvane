@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.582 (2026-12-17)
+
+- Engine 0.413: faster frames with the picture kept. Characters seen only through a doorway are posed only when it shows them, the far light probes take turns, painted ground skips hidden patterns and far cliffs' fine maps, and the cloud shadow in the air takes fewer samples close by. Also brings Engine 0.412 (room changes stay local; coastal water, shadows and crowds culled per view).
+
 ## 0.581 (2026-12-17)
 
 - Grom-Vash, Cinderwick and Verdant Landing now mix long halls, staggered wings and open yards with rear passages. Smaller houses sit back from the street beside taller neighbours.
