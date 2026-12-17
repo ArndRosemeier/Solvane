@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.571 (2026-12-17)
+
+- At night the belt lantern lights your character evenly all over (Engine 0.407 `Lamp::even_on_carrier`): no more bright side and dark side, and no shadows swinging over the body as the lantern sways. The land and everyone around you are lit by the lantern as before, shadows included.
+
 ## 0.570 (2026-12-17)
 
 - Agent rules (no game change): agents merge their own finished work to main without asking, and start runs in their own cloud that take under 30 minutes without asking first. Longer runs and runs on Arnd's PCs are still asked for.

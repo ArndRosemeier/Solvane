@@ -83,8 +83,12 @@ impl BeltLantern {
                     Lamp::point(Vec3::ZERO, rgb(r, g, b), LIGHT_INTENSITY, LIGHT_RANGE_M)
                         .shadows(true)
                         .flicker(LIGHT_FLICKER)
-                        // Its bearer's own body does not darken the far side.
-                        .carried_by(body),
+                        // Its bearer's own body does not darken the far side,
+                        // and the bearer is lit evenly all over: light only on
+                        // the side facing the hip, swinging with every step,
+                        // was distracting (Arnd, 2026-12-17).
+                        .carried_by(body)
+                        .even_on_carrier(),
                 )?;
                 self.shown = Some((e, lamp));
                 self.at = None;
