@@ -40,7 +40,7 @@ use std::path::Path;
 /// of that kind, the market, a gate in the town wall or the harbour ramp.
 pub const POSTS: &[&str] = &[
     "inn", "hall", "temple", "smithy", "bakery", "workshop", "stable", "mill", "house", "well",
-    "stall", "market", "gate", "harbour", "pineward", "canopy",
+    "stall", "market", "gate", "harbour", "pineward",
 ];
 
 /// A post's kind and which of them (1: the one nearest the town's middle):
@@ -96,7 +96,7 @@ pub struct Person {
     pub body: String,
     /// The town they live in (a place id of the continent's map).
     pub town: String,
-    /// One of [`POSTS`], or `station:<travel node>` for a public keeper.
+    /// One of [`POSTS`], `venue:<id>`, or `station:<travel node>` for a public keeper.
     pub post: String,
     /// The faction they belong to (`factions.json`), if any. A vendor's
     /// prices follow the player's standing with it.
@@ -125,7 +125,15 @@ pub struct Person {
 impl Person {
     /// Public keepers work at one named physical node outside the market.
     pub fn station(&self) -> Option<&str> {
-        self.post.strip_prefix("station:").filter(|id| {
+        self.named_post("station:")
+    }
+
+    pub fn venue(&self) -> Option<&str> {
+        self.named_post("venue:")
+    }
+
+    fn named_post(&self, prefix: &str) -> Option<&str> {
+        self.post.strip_prefix(prefix).filter(|id| {
             !id.is_empty() && id.bytes().all(|c| c.is_ascii_alphanumeric() || matches!(c, b'_' | b'-'))
         })
     }
@@ -147,11 +155,11 @@ impl Person {
                 return Ok(());
             }
         } else if self.passages.is_none() {
-            if post_kind(&self.post).is_some() {
+            if self.venue().is_some() || post_kind(&self.post).is_some() {
                 return Ok(());
             }
             return Err(LoadError(format!(
-                "person `{}`: post `{}` is not one of {POSTS:?} or one of them with :N",
+                "person `{}`: post `{}` is not one of {POSTS:?} or one of them with :N or venue:<id>",
                 self.id, self.post
             )));
         }

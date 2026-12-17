@@ -2234,7 +2234,7 @@ impl PlayLoop {
             let place = solvane_game::sounds::Place {
                 hour,
                 roofed,
-                town,
+                town: town || self.map_towns.district_at(feet.to_array()).is_some(),
                 room: room.filter(|_| roofed),
                 land,
             };

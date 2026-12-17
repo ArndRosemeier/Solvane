@@ -511,7 +511,11 @@ mod tests {
             assert!(hubs.entry(&mentor.town).or_default().insert(r.level));
         }
         assert_eq!(classes, rules().classes.keys().collect());
-        assert_eq!(hubs.len(), 7);
+        let trainer_towns: BTreeSet<_> = book.all_people()
+            .filter(|p| p.serves.as_deref() == Some("trainer"))
+            .map(|p| &p.town)
+            .collect();
+        assert_eq!(hubs.keys().copied().collect::<BTreeSet<_>>(), trainer_towns);
         assert!(hubs
             .values()
             .all(|levels| levels.contains(&1) && levels.len() <= 3));

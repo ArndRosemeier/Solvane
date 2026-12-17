@@ -2,6 +2,12 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.549 (2026-12-17)
+
+- Follow two new errands from the markets into the crowns of Sylvaris and Vael-Root. Find five training halls in Sylvaris, a high inn in Vael-Root, banks, traders, keepers of the dead and three new recruits.
+- The atlas and minimap trace the actual bridges, tree walks and spirals. Companions follow the upper streets in single file. Raised services have named addresses shared by the map, townsfolk and travel.
+- Use Engine 0.394 to share the same walkable streets between rendered cities and headless town plans.
+
 ## 0.548 (2026-12-17)
 
 - Fix the startup failure when Veridia loads 65 ground texture sets including its caves. The game and Engine 0.393 now share a limit of 128, with four texture weights per paint cell.

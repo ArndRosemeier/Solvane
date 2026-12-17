@@ -31,7 +31,7 @@ pub struct Spot {
     /// before it, facing it.
     #[serde(default)]
     pub place: Option<String>,
-    /// In a town, one of [`TOWN_SPOTS`].
+    /// In a town, one of [`TOWN_SPOTS`] or `venue:<id>`.
     #[serde(default)]
     pub spot: Option<String>,
     /// A mob camp (`encounters.json` camp id): `back_m` before it, facing it.
@@ -73,6 +73,11 @@ pub struct Spot {
 }
 
 impl Spot {
+    /// Preserve the height returned by the town planner on arrival.
+    pub fn raised(spot: &str) -> bool {
+        spot == "canopy" || spot.starts_with("venue:")
+    }
+
     /// What is wrong with the spot on `map`, as sentences (`what` names it).
     pub fn problems(&self, map: &WorldMap, what: &str) -> Vec<String> {
         let mut out = vec![];
@@ -108,7 +113,11 @@ impl Spot {
             ));
         }
         if let Some(s) = &self.spot {
-            if !TOWN_SPOTS.contains(&s.as_str()) {
+            if let Some(id) = s.strip_prefix("venue:") {
+                if place.and_then(|p| p.venue(id)).is_none() {
+                    out.push(format!("{what}: unknown venue {id}"));
+                }
+            } else if !TOWN_SPOTS.contains(&s.as_str()) {
                 out.push(format!(
                     "{what}: unknown spot `{s}` (one of {TOWN_SPOTS:?})"
                 ));

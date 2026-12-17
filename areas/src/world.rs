@@ -12,6 +12,8 @@ use std::path::Path;
 use crate::{AreaError, Site, SiteKind};
 
 mod settlement;
+mod venue;
+pub use venue::{Venue, VenueKind};
 pub use settlement::{Architecture, TownCulture, TownPalette, TownRecipe};
 
 pub type P2 = [f32; 2];
@@ -230,6 +232,8 @@ pub struct Place {
     pub harbour: Option<Harbour>,
     #[serde(default)]
     pub canopy: Option<crate::continent::canopy::Site>,
+    #[serde(default)]
+    pub venues: Vec<Venue>,
 }
 
 /// A wall round a settlement.
@@ -383,6 +387,7 @@ impl WorldMap {
                     ));
                 }
             }
+            p.check_venues(say);
             if let Some(site) = &p.canopy {
                 if p.kind != "settlement" || site.entrance(self, p.at).is_none() {
                     say(format!("{}: upper town needs a market and room for the eastern approach", p.id));

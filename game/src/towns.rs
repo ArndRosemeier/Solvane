@@ -356,6 +356,16 @@ impl MapTowns {
         Some((from, to, g.approach().1))
     }
 
+    /// For the offline atlas baker. Reuse the physical walks so neither
+    /// the minimap nor the paper chart needs a second set of roads.
+    pub fn district_walks(&self) -> EngineResult<Vec<Vec<[f32; 2]>>> {
+        let mut lines = Vec::new();
+        for district in &self.canopies {
+            lines.extend(district.chart()?);
+        }
+        Ok(lines)
+    }
+
     /// Atlas segments in world metres. The flag marks the road open to walkers.
     pub fn concord_road(&self) -> impl Iterator<Item = ([f32; 2], [f32; 2], f32, bool)> {
         self.concord.into_iter().flat_map(landmarks::Concord::road)
@@ -436,6 +446,31 @@ impl MapTowns {
             .find(|d| self.land.map.places[d.site.town].id == id)
             .ok_or_else(|| format!("No upper crossing in {id}"))?
             .arrival().map_err(|e| e.to_string())
+    }
+
+    /// The player belongs to the town above the river only while they are
+    /// on a built walk. The same x,z in the ravine is still wilderness.
+    pub fn district_at(&self, feet: [f32; 3]) -> Option<&Place> {
+        self.canopies.iter().find_map(|d| {
+            d.network(feet)?;
+            Some(&self.land.map.places[d.site.town])
+        })
+    }
+
+    /// Hand off between the ordinary street map and a multilevel district
+    /// at its real entrance. Never force a cold plan while steering.
+    pub(crate) fn street_route(&self, feet: [f32;3], goal: [f32;3]) -> (Option<&crate::nav::streets::Streets>, [f32;3]) {
+        for d in &self.canopies {
+            let from = d.network(feet);
+            let to = d.network(goal);
+            match (from, to) {
+                (Some(net), Some(_)) => return (Some(net), goal),
+                (Some(net), None) if Vec3::from_array(feet).distance(Vec3::from_array(d.site.entry)) > 1. => return (Some(net), d.site.entry),
+                (None, Some(_)) => return (None, d.site.entry),
+                _ => {}
+            }
+        }
+        (None, goal)
     }
 
     fn canopy_floor(&self, feet: [f32; 3], loading: bool) -> Option<f32> {

@@ -1,6 +1,7 @@
 //! The town owns graphics for one visit. A much smaller triangle index stays
 //! valid for saves, NPCs and the host, even when the renderer has moved on.
 use super::Here;
+use crate::nav::streets::Streets;
 use engine::{architecture::FloorIndex, prelude::*, tree::TreeLod, vegetation::great_tree};
 use engine_canopy::{city, crossing, Design};
 use engine_waterfalls::{ActiveFall, PreparedFall, WaterfallMaterial};
@@ -22,24 +23,16 @@ pub(crate) fn court_bank(site: &Grove, x: f32, z: f32) -> bool {
     }
 }
 
-/// One counter on each side of the suspended court. Face the pedestrian
-/// ring and leave the bridge mouths and the main aisle clear.
-pub(crate) fn court_post(n: usize) -> Option<(Vec3, f64)> {
-    let side = match n {
-        1 => -1.,
-        2 => 1.,
-        _ => return None,
-    };
-    Some((
-        city::HEART + Vec3::Z * side * 17.,
-        -f64::from(side) * std::f64::consts::FRAC_PI_2,
-    ))
+struct Walk {
+    crossing: crossing::Crossing,
+    floor: FloorIndex,
+    network: Streets,
 }
 
 pub(super) struct District {
     pub site: Grove,
     plan: Option<Plan>,
-    walk: OnceLock<(crossing::Crossing, FloorIndex)>,
+    walk: OnceLock<Walk>,
 }
 
 impl District {
@@ -78,15 +71,19 @@ impl District {
         }
     }
     // Only on a planning thread or while restoring a save.
-    fn warm(&self) -> EngineResult<&(crossing::Crossing, FloorIndex)> {
+    fn warm(&self) -> EngineResult<&Walk> {
         if let Some(walk) = self.walk.get() {
             return Ok(walk);
         }
-        let plan = crossing::walk_streets(&self.sites()?, self.design(), self.streets())?;
-        Ok(self.walk.get_or_init(|| plan))
+        let plan = crossing::street_plan(&self.sites()?, self.design(), self.streets())?;
+        Ok(self.walk.get_or_init(|| Walk {
+            crossing: plan.crossing,
+            floor: plan.floor,
+            network: Streets::new(self.origin(), plan.lanes),
+        }))
     }
     pub fn arrival(&self) -> EngineResult<Vec3> {
-        let (crossing, _) = self.warm()?;
+        let crossing = &self.warm()?.crossing;
         Ok(self.origin() + crossing.middle - Vec3::Y * 1.72)
     }
     pub fn floor(&self, feet: [f32; 3], loading: bool) -> Option<f32> {
@@ -94,23 +91,39 @@ impl District {
         if !self.site.contains(x, z) && !self.site.path(x, z) {
             return None;
         }
-        let (_, floor) = if loading {
+        let walk = if loading {
             self.warm().ok()?
         } else {
             self.walk.get()?
         };
         let p = Vec3::new(x, y, z) - self.origin();
-        floor
+        walk.floor
             .height_at(p.x, p.z, p.y - 2., p.y + 0.46)
             .map(|h| h + self.origin().y)
+    }
+
+    pub(super) fn chart(&self) -> EngineResult<impl Iterator<Item = Vec<[f32;2]>> + '_> {
+        Ok(self.warm()?.network.walks().map(|line| {
+            line.iter().map(|p| [p.x, p.z]).collect()
+        }))
+    }
+
+    pub(super) fn network(&self, feet: [f32; 3]) -> Option<&Streets> {
+        self.floor(feet, false)?;
+        Some(&self.walk.get()?.network)
     }
 
     pub fn prepare(&self, land: &Continent) -> EngineResult<Build> {
         let sites = self.sites()?;
         let scene = crossing::build_streets(&sites, self.design(), self.streets())?;
         let crossing = scene.crossing;
+        let lanes = scene.walking_lanes();
         let mut b = scene.into_batches();
-        self.walk.get_or_init(|| (crossing, b.floor));
+        self.walk.get_or_init(|| Walk {
+            crossing,
+            floor: b.floor,
+            network: Streets::new(self.origin(), lanes),
+        });
         let offset = self.origin();
         let mut trees = Vec::new();
         for (i, s) in sites.iter().enumerate() {

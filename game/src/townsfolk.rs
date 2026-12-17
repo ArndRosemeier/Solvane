@@ -192,21 +192,33 @@ pub struct StandingPost {
     deck: Option<RaisedPost>,
 }
 
+#[derive(Clone, Copy)]
 enum RaisedPost {
     Pineward(usize),
-    Canopy { market: [f32; 2], rise: f32 },
+    Venue { market: [f32; 2], rise: f32 },
 }
 
 impl StandingPost {
-    fn canopy(map: &WorldMap, town: &str, n: usize) -> Option<Self> {
+    fn venue(map: &WorldMap, town: &str, id: &str) -> Option<Self> {
         let place = map.places.iter().find(|p| p.id == town)?;
-        let (counter, yaw) = crate::towns::canopy::court_post(n)?;
-        let base = place.canopy.as_ref()?.origin(place.at, 0.);
-        let p = Vec3::from_array(base) + counter;
+        let venue = place.venue(id)?;
+        let [x, rise, z] = place.venue_position(venue);
         Some(Self {
-            spot: [p.x.into(), p.z.into(), yaw],
-            deck: Some(RaisedPost::Canopy { market: place.at, rise: p.y }),
+            spot: [x.into(), z.into(), f64::from(venue.yaw_deg).to_radians()],
+            deck: Some(RaisedPost::Venue { market: place.at, rise }),
         })
+    }
+
+    // A recruit stands beside the mentor, on the same storey.
+    fn beside(&self, taken: &[[f64; 3]]) -> Option<Self> {
+        let [x, z, yaw] = self.spot;
+        for side in [1.8, -1.8] {
+            let (a,b) = (x - side * yaw.sin(), z + side * yaw.cos());
+            if taken.iter().all(|p| (p[0] - a).hypot(p[1] - b) >= 1.5) {
+                return Some(Self { spot: [a, b, yaw], deck: self.deck });
+            }
+        }
+        None
     }
 
     pub(crate) fn height(&self, plan: &TownPlan, ground: &dyn Fn(f32, f32) -> f32) -> EngineResult<f32> {
@@ -216,7 +228,7 @@ impl StandingPost {
                     EngineError::InvalidValue(format!("Pineward post {n} has no floor"))
                 })
             }
-            Some(RaisedPost::Canopy { market: [x, z], rise }) => Ok(ground(x, z) + rise),
+            Some(RaisedPost::Venue { market: [x, z], rise }) => Ok(ground(x, z) + rise),
             None => {
                 let [x, z, _] = self.spot;
                 let y = ground(x as f32, z as f32);
@@ -293,6 +305,7 @@ impl<'a> PostSites<'a> {
 
     fn people(&self, book: &QuestBook, town: &str, map: &WorldMap) -> Result<Vec<(Person, StandingPost)>, String> {
         let mut posts = Vec::new();
+        let mut venues = std::collections::BTreeSet::new();
         let mut taken = Vec::new();
         for p in book.people_of(town) {
             let at = if p.station().is_some() {
@@ -301,8 +314,11 @@ impl<'a> PostSites<'a> {
                 station_spot(p, map)
                     .filter(|&[x, z, _]| self.free(x, z))
                     .map(|spot| StandingPost { spot, deck: None })
-            } else if let Some(("canopy", n)) = solvane_rules::quests::post_kind(&p.post) {
-                StandingPost::canopy(map, town, n)
+            } else if let Some(id) = p.venue() {
+                if !venues.insert(id) {
+                    return Err(format!("quests.json: two keepers at {town}/{id}"));
+                }
+                StandingPost::venue(map, town, id)
             } else {
                 self.resolve_post(&p.post, &taken)
             }.ok_or_else(|| {
@@ -926,6 +942,7 @@ impl Folk {
             // feet, not the original building marker. Outposts have no mentor.
             let mentor = posts.iter().find(|(p, _)| p.id == recruit.mentor);
             let at = match mentor {
+                Some((_, post)) if post.deck.is_some() => post.beside(&taken),
                 Some((_, post)) => sites.street_post(post.spot, &taken),
                 None => sites.resolve_post(&person.post, &taken),
             }

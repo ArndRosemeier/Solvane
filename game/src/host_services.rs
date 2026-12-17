@@ -467,18 +467,19 @@ mod tests {
     #[test]
     fn far_shore_desks_keep_quest_dialogue_and_recovery_together() {
         let (mut h, me) = host_at_inn();
-        for (inn, keeper, talks) in [
-            ("miri_wick", "sael_ink", false),
-            ("varda_nine", "torren_stone", true),
-            ("sevi_ash", "iri_coal", false),
+        for (inn, keeper, inn_talk, keeper_talk) in [
+            ("miri_wick", "sael_ink", true, true),
+            ("torra_nest", "nemi_bark", false, true),
+            ("varda_nine", "torren_stone", true, true),
+            ("sevi_ash", "iri_coal", true, false),
         ] {
             h.set_quest_person(inn, [2., 0., 0.]);
             h.set_quest_person(keeper, [-2., 0., 0.]);
             let desk = h.desk(me, inn).unwrap();
-            assert!(desk.talk, "no dialogue at {inn}");
+            assert_eq!(desk.talk, inn_talk, "{inn}");
             assert!(desk.offers.iter().any(|o| o.offer == Offer::Bind && o.price == 0));
             let grave = h.desk(me, keeper).unwrap();
-            assert_eq!(grave.talk, talks, "{keeper}");
+            assert_eq!(grave.talk, keeper_talk, "{keeper}");
             assert!(grave.offers.iter().any(|o| o.offer == Offer::Recall));
         }
     }

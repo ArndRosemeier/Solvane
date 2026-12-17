@@ -2862,7 +2862,7 @@ fn gate_and_start(continent: &Arc<Continent>, map_towns: &Arc<solvane_game::town
                 }
             }
         }
-        if matches!(house.as_deref(), Some("market" | "canopy")) {
+        if house.as_deref().is_some_and(|s| s == "market" || solvane_areas::destinations::Spot::raised(s)) {
             let end = spots.start(&solvane_areas::destinations::Spot {
                 place: Some(id), spot: house, ..Default::default()
             }).map_err(bad)?;
@@ -2879,7 +2879,7 @@ fn gate_and_start(continent: &Arc<Continent>, map_towns: &Arc<solvane_game::town
                 "hall" => K::Hall,
                 other => {
                     return Err(bad(format!(
-                    "SOLVANE_START={id}:{other}: use market, canopy, inn, temple, smithy, bakery or hall"
+                    "SOLVANE_START={id}:{other}: use market, canopy, venue:<id>, inn, temple, smithy, bakery or hall"
                 )))
                 }
             };
@@ -3062,7 +3062,7 @@ fn place_start(character: &Option<CharacterSave>, map_id: &String, joining: bool
         })?;
         start.at = [end.at[0], end.at[2]];
         start.yaw_deg = end.yaw_deg;
-        if home.spot.as_deref() == Some("canopy") {
+        if home.spot.as_deref().is_some_and(solvane_areas::destinations::Spot::raised) {
             *start_floor = Some(end.at[1]);
         }
         if home.spot.as_deref() == Some("gate") {
