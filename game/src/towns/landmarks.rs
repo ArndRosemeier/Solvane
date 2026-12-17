@@ -1,7 +1,7 @@
 //! Landmarks belong to their town. Build on its worker, add a slice per
 //! frame, and keep every handle in the same eviction list as the houses.
 
-use super::{DoorSite, Here};
+use super::{effects::Exposure, DoorSite, Here};
 use engine::prelude::*;
 use engine::settlement::solids::SolidBox;
 use engine::settlement::town::TownPlan;
@@ -91,6 +91,7 @@ pub(crate) struct Art {
     homes: Vec<Home>,
     // Mutate only via Art::emitter and Art::spawn_some.
     effects: Vec<ParticleEmitter>,
+    fixtures: Vec<(Lamp, Exposure)>,
     // Mutate only via Art::spring and Art::spawn_some: the falls' veil (if
     // any), its spray, and the pools as Engine still water.
     springs: Vec<(Option<PreparedMesh>, Place, Vec<ParticleEmitter>, Vec<StillWater>)>,
@@ -398,6 +399,13 @@ impl Art {
             let id = world.spawn_lod_prepared(levels)?;
             here.spawned.sets.push(id);
             world.set_lod_places(id, &[at])?;
+            return Ok(false);
+        }
+        if !self.fixtures.is_empty() {
+            for _ in 0..limit.max(1) {
+                let Some((lamp, exposure)) = self.fixtures.pop() else { break };
+                here.effects.fixture(world, lamp, exposure)?;
+            }
             return Ok(false);
         }
         if let Some(emitter) = self.effects.pop() {

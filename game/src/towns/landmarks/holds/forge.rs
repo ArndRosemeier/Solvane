@@ -54,7 +54,7 @@ pub(super) fn build(b: &mut Works<'_>) -> EngineResult<()> {
                 )?;
             }
         }
-        for z in [30., 65., 94., 126., 174., 222.] {
+        for z in [30., 65., 94., 123., 171., 219.] {
             let p = v(s * 8., b.site.level(z) - b.site.rise, z);
             b.masonry(p + Vec3::Y, v(2., 3., 2.), basalt)?;
             b.lamp(p + Vec3::Y * 3.4, rgb(255, 154, 50))?;
@@ -65,11 +65,26 @@ pub(super) fn build(b: &mut Works<'_>) -> EngineResult<()> {
         let h = 38. - x.abs() * 0.5;
         b.masonry(v(x, h * 0.5, 235.), v(7.6, h, 8.), basalt)?;
         b.metal.add_box([x, h - 2., 235.], [7.9, 1., 9.], gold)?;
-        b.lights.add_box(
-            [x, h * 0.46, 230.9],
-            [1.3, h * 0.72, 0.3],
-            rgb(242, 117, 38),
+        let glow = rgb(245, 124, 32);
+        b.stone.add_box(
+            v(x, h * 0.46, 230.9),
+            v(3.9, h * 0.78, 0.42),
+            rgb(43, 37, 41),
         )?;
+        for dx in [-0.74, 0., 0.74] {
+            b.lights
+                .add_box(v(x + dx, h * 0.46, 230.6), v(0.39, h * 0.68, 0.25), glow)?;
+        }
+        for k in 1..6 {
+            b.metal.add_box(
+                v(x, h * (0.1 + k as f32 * 0.12), 230.42),
+                v(3.36, 0.42, 0.31),
+                basalt,
+            )?;
+        }
+        if i % 3 == 0 {
+            b.illuminate(v(x, 4., 229.6), glow, 10., 15.);
+        }
     }
     b.stone.add_box([0., 36., 106.], [30., 12., 16.], basalt)?;
     rune(&mut b.metal, v(0., 36., 97.8), 5., gold)
@@ -102,6 +117,35 @@ fn pier(b: &mut Works<'_>, x: f32, z: f32) -> EngineResult<()> {
         b.stone.add_box([x, y, z], [9., 3., 10.], rgb(80, 82, 94))?;
         b.metal
             .add_box([x, y + 1.5, z], [9.2, 0.4, 10.2], rgb(198, 151, 82))?;
+    }
+    let gold = rgb(193, 145, 71);
+    for s in SIDES {
+        let p = v(x, 0., z + 4.17 * s);
+        b.wood
+            .add_box(p + Vec3::Y * 16.5, v(5.1, 18., 0.27), rgb(26, 52, 98))?;
+        let front = p + Vec3::Z * s * 0.21;
+        rune(&mut b.metal, front + Vec3::Y * 15., 2.92, gold)?;
+        for d in SIDES {
+            let hem = front + Vec3::X * d * 2.35;
+            beam(
+                &mut b.metal,
+                hem + Vec3::Y * 7.6,
+                hem + Vec3::Y * 25.5,
+                0.14,
+                gold,
+            )?;
+            for h in [8., 8.65, 20.] {
+                beam(
+                    &mut b.metal,
+                    hem + Vec3::Y * h,
+                    front + Vec3::Y * (h + 1.6),
+                    0.17,
+                    gold,
+                )?;
+            }
+        }
+        b.metal
+            .add_box(front + Vec3::Y * 25.5, v(6., 0.44, 0.48), gold)?;
     }
     Ok(())
 }
