@@ -417,7 +417,6 @@ pub fn dress_faction(
     .looks)
 }
 
-/// Dresses every look of `faction`'s creatures (on a thread).
 /// One look of a faction: its creature, variant, people, body and seed.
 struct Plan {
     creature: String,
@@ -556,6 +555,7 @@ impl Dresser<'_> {
     }
 }
 
+/// Dresses every look of `faction`'s creatures (on a thread).
 fn build(
     root: PathBuf,
     spec: Arc<HumanoidSpec>,
