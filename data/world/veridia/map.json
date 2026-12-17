@@ -499,6 +499,7 @@
   [[4823, 6670], [4831, 6716], [4810, 6734], [4768, 6788], [4730, 6781], [4675, 6759], [4627, 6746], [4640, 6711], [4626, 6670], [4645, 6636], [4634, 6582], [4676, 6558], [4730, 6585], [4767, 6573], [4819, 6604], [4832, 6621]]
  ],
  "town_palettes": [
+  {"id": "harbour_wards", "wall_stairs": true},
   {
    "id": "verdigris",
    "stones": [[178, 160, 137], [145, 137, 122], [187, 169, 143], [118, 116, 113]],
@@ -2443,10 +2444,11 @@
    "ground": "pad",
    "size": "capital",
    "culture": "coastal",
+   "palette": "harbour_wards",
    "wall": {"kind": "stone", "height_m": 9, "towers_every_m": 70},
    "districts": [
-    {"culture": "dwarf", "bearing_deg": 60, "spread_deg": 30, "from": 0.45},
-    {"culture": "elf", "bearing_deg": 230, "spread_deg": 30, "from": 0.45}
+    {"culture": "dwarf", "palette": "harbour_wards", "bearing_deg": 60, "spread_deg": 30, "from": 0.45},
+    {"culture": "elf", "palette": "harbour_wards", "bearing_deg": 230, "spread_deg": 30, "from": 0.45}
    ],
    "harbour": {"at": [-2575, -600], "out": [-0.64, -0.77]},
    "features": [

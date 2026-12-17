@@ -317,7 +317,7 @@ All optional; combine freely with a demo.
 | --- | --- |
 | `SOLVANE_START=<place id>` | Start at a map place (`valenport`, `oakhaven`, `grom_vash`, `millwrights_crossing`, ... ids from the world map), on the nearest road, facing along it. |
 | `SOLVANE_START=<town>:market` | In the town's market. |
-| `SOLVANE_START=<town>:inn` (`:temple`, `:smithy`, `:bakery`, `:hall`) | 5 m before the door of the town's first such house, facing it. |
+| `SOLVANE_START=<town>:inn` (`:temple`, `:smithy`, `:bakery`, `:hall`) | 5 m before the door of the town's first such house, facing it. A house whose door steps run straight comes first: in Valenport tall flights run along the wall to a landing, and a walk straight at the door would meet the landing's side. |
 | `SOLVANE_AT=<x>,<z>[,<yaw>]` | Start at that map spot. `<x>,<y>,<z>,<yaw>`: a dungeon floor near that height. |
 | `SOLVANE_WILD=<kind>[:n]` | 45 m from the nearest group of that wild animal kind, facing it (error if none within 4 km). |
 | `SOLVANE_CAMP=<camp id>[:<bearing>,<metres>,<height>[,<camera metres>]]` | A shot of a mob camp (`encounters.json`) from that bearing and distance; the player waits out of sight with aggro off and no bot plays. |

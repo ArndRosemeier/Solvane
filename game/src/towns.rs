@@ -95,6 +95,7 @@ fn culture(style: &Architecture<'_>) -> Culture {
         c.pointed = p.pointed.unwrap_or(c.pointed);
         c.ashlar = p.ashlar.unwrap_or(c.ashlar);
         c.crested = p.crested.unwrap_or(c.crested);
+        c.wall_stairs = p.wall_stairs.unwrap_or(c.wall_stairs);
     }
     c
 }
@@ -752,9 +753,12 @@ pub struct WayIn {
 }
 
 /// The way into the first open building of `kind` in a plan, starting
-/// `out_m` before its door.
+/// `out_m` before its door. A house one walks straight up to comes first:
+/// door steps along the wall (Engine's `Style::side_steps`) turn at a
+/// landing, which a walk straight at the door cannot.
 pub fn way_in(plan: &TownPlan, kind: BuildingKind, out_m: f64) -> Option<WayIn> {
-    let b = open_buildings(plan).find(|b| b.kind == kind)?;
+    let of_kind = || open_buildings(plan).filter(|b| b.kind == kind);
+    let b = of_kind().find(|b| b.style.side_steps == 0).or_else(|| of_kind().next())?;
     let inside = plan_interior(b, InteriorUse::Own);
     let door = DoorSite::framed(b, &inside)?;
     let into = Vec3::new(b.vx as f32, 0., b.vz as f32);
@@ -1778,6 +1782,9 @@ mod tests {
         assert_eq!(site.culture.rampart, Rampart::Stone);
         assert!(site.harbour.is_some());
         assert_eq!(site.districts.len(), val.districts.len());
+        // Valenport's tall door steps keep to the house walls, in every quarter (Arnd, 2026-12-17).
+        assert!(site.culture.wall_stairs && site.districts.iter().all(|d| d.culture.wall_stairs));
+        assert!(!town_site(&map, oak, &flat).unwrap().culture.wall_stairs);
         // A quarter at bearing 90 (east) lies along +x.
         let q = District {
             culture: Culture::dwarf(),
