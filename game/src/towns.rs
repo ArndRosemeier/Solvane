@@ -263,6 +263,8 @@ pub struct MapTowns {
     canopies: Vec<canopy::District>,
     holds: Vec<(solvane_areas::continent::holds::Hold, crate::nav::streets::Streets)>,
     pub(crate) keep: Option<crate::dungeon::keep::Site>,
+    /// Thornwall's roofed buildings: their storeys and stairs.
+    estate: Option<Arc<crate::dungeon::thornwall::Floors>>,
     concord: Option<landmarks::Concord>,
     land: Arc<Continent>,
     towns: Vec<MapTown>,
@@ -322,6 +324,7 @@ impl MapTowns {
             }).collect(),
             canopies: land.groves.iter().map(|&g| canopy::District::new(g, &land)).collect(),
             keep: crate::dungeon::keep::Site::find(&land),
+            estate: land.estate().map(|e| Arc::new(crate::dungeon::thornwall::Floors::new(e))),
             concord: landmarks::Concord::find(&land),
             ports,
             steps: landmarks::step_bounds(&land),
@@ -508,6 +511,7 @@ impl MapTowns {
         self.keep
             .and_then(|site| site.stair_floor(feet))
             .or_else(|| self.land.cloister()?.crypt_floor(feet[0],feet[2]))
+            .or_else(|| self.estate.as_ref()?.floor(feet))
             .or_else(|| self.pineward.get().and_then(Option::as_ref).and_then(|g| g.floor(feet)))
             .or_else(|| self.concord.and_then(|span| span.floor(feet)))
             .or_else(|| self.canopy_floor(feet, false))
@@ -520,6 +524,9 @@ impl MapTowns {
         if let Some(y) = y {
             if let Some(deck) = self.keep.and_then(|k|k.stair_floor([x,y,z])).filter(|h|(*h-y).abs()<3.) {
                 return Ok(deck);
+            }
+            if let Some(storey) = self.estate.as_ref().and_then(|e| e.floor([x, y, z])) {
+                return Ok(storey);
             }
             return crate::dungeon::camp_floor(&self.land, x, z, y);
         }
