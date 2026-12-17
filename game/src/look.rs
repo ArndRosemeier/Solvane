@@ -390,6 +390,21 @@ pub struct MoonLook {
     /// throws on the land (`brightness`).
     #[serde(default = "one")]
     pub shine: f32,
+    /// A broken moon's core still burning, 0..1: light through its fissures
+    /// and torn side, and a halo (sky only, it lights nothing on the land).
+    #[serde(default)]
+    pub glow: f32,
+    /// Colour of that light (sRGB 0..255).
+    #[serde(default = "core_white")]
+    pub glow_color: [u8; 3],
+    /// A stream of rubble pouring from the torn side along the debris
+    /// ribbon, drifting away and tumbling, 0..1 (needs `debris`).
+    #[serde(default)]
+    pub shed: f32,
+}
+
+fn core_white() -> [u8; 3] {
+    [190, 215, 255]
 }
 
 fn one() -> f32 {
