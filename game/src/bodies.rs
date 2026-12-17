@@ -1272,11 +1272,13 @@ pub fn look_at_targets(
 }
 
 /// New mob bodies a frame of play may make. A camp that wakes brings eight
-/// mobs at once, and a body costs about a millisecond to make (its model,
-/// its clip rules, what it holds) and brings its maps to the renderer:
-/// all eight in one frame was a frame of 35 ms. Two a frame spreads the
-/// camp over four frames; the others stand unseen that much longer.
-pub const MOB_BODIES_PER_FRAME: u32 = 2;
+/// mobs at once, and a body costs one to two milliseconds to make (its
+/// model, its clip rules, what it holds) and brings its maps and materials
+/// to the renderer: all eight in one frame was a frame of 35 to 40 ms, two
+/// a frame still gave two or three frames of 25 to 30 ms. One a frame
+/// spreads the camp over eight frames; the others stand unseen that much
+/// longer (a twentieth of a second at 150 frames a second).
+pub const MOB_BODIES_PER_FRAME: u32 = 1;
 
 /// One frame's count of new mob bodies ([`MOB_BODIES_PER_FRAME`]).
 pub struct NewBodies {
@@ -1317,7 +1319,7 @@ mod tests {
             waiting -= made;
             frames += 1;
         }
-        assert_eq!(frames, 4);
+        assert_eq!(frames, 8usize.div_ceil(MOB_BODIES_PER_FRAME as usize));
         // A verify run makes them all in one frame.
         let mut frame = NewBodies::for_frame(true);
         assert!((0..8).all(|_| frame.admit()));

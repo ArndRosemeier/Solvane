@@ -2,6 +2,12 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.540 (2026-12-17)
+
+- Fights run faster on PCs whose processor cores have two hardware threads each: on Arnd's desktop a fight frame takes about 6.5 ms instead of 8.6 ms (about 150 frames a second instead of 116). Engine 0.385 keeps the game's thread, the drawing thread and their helpers on cores of their own; before, Windows put two of them on one core and both ran a third slower. `ENGINE_FRAME_OWN_CORES=0` switches it off.
+- A camp that wakes no longer stalls the game for a string of frames. The game makes its mobs' bodies one per frame, and Engine 0.386 brings a new body's textures to the graphics card a few per frame, so the frames after the camp appears are no longer hitches.
+- Engine 0.384 stops rebuilding the list of instanced draws in every frame with butterflies or birds in view. A verify run now fails when the renderer makes one of its tables anew in nearly every frame.
+
 ## 0.539 (2026-12-17)
 
 - Climb east from Sylvaris to Crown Crossing, where glass halls catch the light above Moon-Tide Harbor. At Vael-Root, take the Bough Walk into a hanging garden of living wood. Each upper city has 14 great trees, 27 connecting bridges and a market over a stepped river.
