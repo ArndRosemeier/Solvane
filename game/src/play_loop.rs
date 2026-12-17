@@ -1769,7 +1769,8 @@ impl PlayLoop {
         let PlayLoop { ref mut arrival, ref mut cam, ref mut continent, mut crossed,
             mut crossed_at, drawn_scale, mut drawn_yaw, ref mut dungeon_looks, gate_sink,
             mut ground_waits, ref mut host, mut last_feet, ref mut lights_ab, ref mut map_towns,
-            mut outdoor_shadows, scale, ref mut session, ref mut sounds, mut stepped_out, who, .. } = *self;
+            mut outdoor_shadows, played_s, scale, ref mut session, session_start_played_s,
+            ref mut sounds, mut stepped_out, ref tour, veyn_walk, who, .. } = *self;
         let Tick { me, now, ref mut parts, .. } = *t;
         // 2. Engine carries out the host's move orders: the player...
         let order = host.move_order(who).ok_or_else(|| bad("the player left"))?;
@@ -1796,6 +1797,14 @@ impl PlayLoop {
                     at.z
                 );
             }
+        }
+        // A tour's camera looks far off and the ground streams round it:
+        // the player waits where it stands until the view comes back.
+        if Self::tour_view(tour, veyn_walk, played_s - session_start_played_s).is_some() {
+            let at = world.world_transform(me)?.w_axis.truncate();
+            arrival.hold_for_view(world, me, at, walker(scale));
+        } else {
+            arrival.release_view();
         }
         arrival.tick(world, me, frame.dt)?;
         world.report("waits for the ground after being put down", ground_waits);
@@ -2301,7 +2310,7 @@ impl PlayLoop {
         // Humanoid camps a player draws near are dressed on a thread well
         // before they wake (220 m), so waking them costs the frame nothing.
         if frame.first || (frame.time * 2.0).floor() != ((frame.time - frame.dt) * 2.0).floor() {
-            Self::prepare_humanoids_near(host, humanoids)?;
+            Self::prepare_humanoids_near(host, humanoids, None)?;
         }
         if world.is_verifying() {
             world.report("humanoid_looks", humanoids.made);
@@ -2318,8 +2327,10 @@ impl PlayLoop {
     fn prepare_humanoids_near(
         host: &Host,
         humanoids: &mut solvane_game::humanoids::Humanoids,
+        also: Option<Vec3>,
     ) -> EngineResult<()> {
-        let near: Vec<[f32; 3]> = host.players().map(|(_, a)| a.feet).collect();
+        let mut near: Vec<[f32; 3]> = host.players().map(|(_, a)| a.feet).collect();
+        near.extend(also.map(|p| p.to_array()));
         let close = |at: [f32; 3]| {
             near.iter()
                 .any(|p| (p[0] - at[0]).hypot(p[2] - at[2]) < HUMANOID_PREPARE_M)
@@ -2340,15 +2351,16 @@ impl PlayLoop {
         Ok(())
     }
 
-    /// Under the loading screen: the humanoids round the players are dressed
-    /// while the land loads, and the screen stays up until they are (a verify
-    /// run waited for them in its first frame of play, 25 to 31 s at
-    /// Valenport, one faction after another; a game without verify showed
-    /// those camps that much later).
+    /// Under the loading screen: the humanoids round the players and round
+    /// where this player arrives (`feet0`: the host may still hold the
+    /// player at an older place) are dressed while the land loads, and the
+    /// screen stays up until they are. A verify run waited for them in its
+    /// first frame of play, 25 to 31 s at Valenport, one faction after
+    /// another; a game without verify showed those camps 13 and 32 s late.
     fn dress_humanoids_ahead(&mut self) -> EngineResult<()> {
-        let PlayLoop { ref mut creature_models, ref host, ref mut humanoids, .. } = *self;
+        let PlayLoop { ref mut creature_models, feet0, ref host, ref mut humanoids, .. } = *self;
         humanoids.tick(creature_models)?;
-        Self::prepare_humanoids_near(host, humanoids)
+        Self::prepare_humanoids_near(host, humanoids, Some(feet0))
     }
 
     /// The mobs, on the land (they never fall through it).
@@ -2373,6 +2385,16 @@ impl PlayLoop {
         // Keep only ids across the mutable movement step. Wildlife has its own renderer.
         mob_units.clear();
         mob_units.extend(host.mobs().filter(|m| m.wild.is_none()).map(|m| m.unit));
+        if engine::env::verify_run() {
+            // A verify run waits for the looks of a humanoid body it is about
+            // to make (`Humanoids::want`): start every faction first, so the
+            // waits overlap instead of adding up.
+            for m in host.mobs() {
+                if m.wild.is_none() && !m.gone && !mob_bodies.contains_key(&m.unit) {
+                    humanoids.prepare(&m.creature)?;
+                }
+            }
+        }
         for &u in mob_units.iter() {
             let Some(m) = host.mob(u) else { continue };
             if m.gone {
@@ -5246,22 +5268,14 @@ impl PlayLoop {
             numbers_seen, mut other_drawn, ref mut others, ref mut peer, player_died,
             player_kills, ref mut rifts, ref mut rig, rules, shot_cat, ref mut shot_herd,
             ref mut sounds, ref mut spell_fx, ref mut states_seen, steps, mut was_airborne, who,
-            ref tour, veyn_walk, played_s, session_start_played_s, .. } = *self;
+            .. } = *self;
         let Tick { me, now, .. } = *t;
         let MovePlayerOut { feet, carved_at, .. } = *move_player_out;
         let ReportMotionOut { state, speed, in_fight, .. } = *report_motion_out;
         let carved = carved_at.map(|i| (&continent.dungeons[i], &dungeon_looks[i]));
         if world.is_verifying() || demo {
-            // A tour's camera holds the view far off like a far camp shot: the
-            // land streams round the camera, and the player's own ground is
-            // coarse there (the feet stood 0.6 m under the land's height).
-            let tour_on = Self::tour_view(tour, veyn_walk, played_s - session_start_played_s).is_some();
-            if tour_on {
-                let under = continent.height(feet.x, feet.z) - feet.y;
-                world.report("tour_feet_under_land_m", format!("{under:.2}"));
-            }
             // Self-checks for verify runs.
-            Self::verify_motion(world, continent, feet, shot_herd, &shot_cat, camp_eye_away || tour_on, &carved, &mut land_gap_told, &mut last_feet, &mut moved_m, &mut was_airborne, &state, me, states_seen, mob_bodies, creature_models, map_towns, &mut mob_gap_told, host)?;
+            Self::verify_motion(world, continent, feet, shot_herd, &shot_cat, camp_eye_away, &carved, &mut land_gap_told, &mut last_feet, &mut moved_m, &mut was_airborne, &state, me, states_seen, mob_bodies, creature_models, map_towns, &mut mob_gap_told, host)?;
             if bot.phase() == solvane_game::bot::FightPhase::Done {
                 done_at.get_or_insert(now);
             }
