@@ -31,7 +31,7 @@ fn street(u: f64, setback: f64, width: f64, depth: f64, floors: i64) -> Lot {
     }
 }
 
-fn wing(hand: f64, setback: f64, length: f64, depth: f64, floors: i64) -> Lot {
+pub(super) fn wing(hand: f64, setback: f64, length: f64, depth: f64, floors: i64) -> Lot {
     // Grow outwards from the lane, never into its walking space.
     Lot {
         u: hand * (5.3 + depth * 0.5),

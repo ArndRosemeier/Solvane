@@ -121,7 +121,7 @@ impl WorldMap {
         }
         for place in &self.places {
             let recipe = self.town_recipe(place)?;
-            if place.street_courts > 0
+            if (place.street_courts > 0 || place.cross_lanes > 0)
                 && !recipe.is_some_and(|t| {
                     t.quarters.is_empty()
                         && matches!(
@@ -131,7 +131,7 @@ impl WorldMap {
                 })
             {
                 return Err(AreaError(format!(
-                    "{}: street_courts needs a single workshop, fortress or terrace style",
+                    "{}: street_courts and cross_lanes require a single workshop, fortress or terrace style",
                     place.id
                 )));
             }
@@ -235,6 +235,9 @@ mod tests {
     #[test]
     fn courts_need_a_supported_town_style() {
         let mut map = sample();
+        map.places[0].cross_lanes = 1;
+        assert!(map.check_towns().is_err());
+        map.places[0].cross_lanes = 0;
         map.places[0].street_courts = 2;
         assert!(map.check_towns().is_err());
         map.places[0].districts.clear();

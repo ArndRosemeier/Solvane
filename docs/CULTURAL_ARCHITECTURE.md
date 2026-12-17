@@ -157,3 +157,26 @@ beside every fixture. The test `courts_preserve_streets_and_open_doors`
 compares each plan to the original on the same terrain and samples these
 approaches. Inspect the steps on the downhill side at the harbour and
 follow the old quay road.
+
+## Connecting neighbourhoods
+
+Set `cross_lanes` on a single-style settlement in the map to cap the
+number of new through streets. Zero leaves the street network alone.
+The [lane planner](../game/src/towns/courts/links.rs) works after the
+original roads, homes, trades and street courts have their places.
+Both ends of each lane must meet an original street or the perimeter
+track. A lane has to support at least two homes. The value in the map
+is an upper bound because a slope, stream or protected yard may leave
+no room for a crossing.
+
+Keep the centre and both sides of the route clear. The planner tests
+the ground at intervals of at most 1.5 metres. It sets back woodpiles
+and troughs in Grom-Vash, workbenches and barrels in Cinderwick, and
+offerings and planting beds in Verdant Landing. The first pair of facing
+homes supports the local hanging decoration. A lane lined on only one
+side stays open overhead.
+
+After a change, check the routes with `courts_preserve_streets_and_open_doors`.
+It compares the same settlement with and without the crossings and
+tests the walks against buildings, fixtures and generated fences.
+Rebake the atlas so both map scales show the resulting blocks.

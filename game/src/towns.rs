@@ -237,7 +237,7 @@ const DUST_DENSITY: f32 = 0.012;
 /// streaming in or the town being drawn) and shared after.
 pub struct Planned {
     pub plan: TownPlan,
-    courts: Vec<courts::Court>,
+    spans: Vec<courts::StreetSpan>,
     pub(crate) sounds: Option<Arc<crate::sounds::TownSounds>>,
     /// Its streets, yards and fields as ground paint.
     pub ground: TownGround,
@@ -581,11 +581,11 @@ impl MapTowns {
                 let mut site = town_site(&land.map, place, &height)?;
                 site.water = Some(&depth);
                 let mut plan = plan_town(&site);
-                let courts = t.architecture.plan_streets(&mut plan, &site, place.street_courts);
+                let spans = t.architecture.plan_streets(&mut plan, &site, place);
                 let ground = TownGround::new(&plan, TownGroundStyle::for_plan(&plan));
                 let cat_spots = crate::town_cats::spots(&plan, land);
                 Some(Arc::new(Planned {
-                    courts,
+                    spans,
                     wear: wear::Wear::bake(&place.id, &plan),
                     sounds: crate::sounds::TownSounds::prepare(&plan, |x, z| land.height(x, z)),
                     plan,
@@ -617,7 +617,7 @@ impl MapTowns {
         } else {
             landmarks::Art::prepare(id, plan, &self.land)?
         };
-        self.towns[k].architecture.prepare(plan, &planned.courts, &mut art)?;
+        self.towns[k].architecture.prepare(plan, &planned.spans, &mut art)?;
         if let Some(h) = &art {
             lights.cottage_lamps.extend_from_slice(&h.lamps);
             lights.lanterns.extend_from_slice(&h.lanterns);

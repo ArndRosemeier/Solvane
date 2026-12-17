@@ -98,11 +98,11 @@ impl Styles {
         &self,
         plan: &mut TownPlan,
         site: &engine::settlement::town::TownSite,
-        limit: u8,
-    ) -> Vec<courts::Court> {
-        let courts = courts::fill(plan, site, self.0[0], limit);
+        place: &solvane_areas::world::Place,
+    ) -> Vec<courts::StreetSpan> {
+        let spans = courts::fill(plan, site, self.0[0], place.street_courts, place.cross_lanes);
         self.shape(&mut plan.buildings);
-        courts
+        spans
     }
 
     pub(super) fn shape(&self, buildings: &mut [TownBuilding]) {
@@ -213,7 +213,7 @@ impl Styles {
     pub(super) fn prepare(
         &self,
         plan: &TownPlan,
-        courts: &[courts::Court],
+        spans: &[courts::StreetSpan],
         art: &mut Option<Art>,
     ) -> EngineResult<()> {
         if self.0.iter().all(|s| *s == Street::Local) {
@@ -259,8 +259,8 @@ impl Styles {
             // Leave temple drums, lanterns and their sightlines intact.
             batch.raise(style, roof, b.sanctuary.is_some())?;
         }
-        for court in courts {
-            batch.common(plan, court)?;
+        for span in spans {
+            batch.common(plan, span)?;
         }
         batch.publish(
             art.get_or_insert_with(Art::default),

@@ -224,6 +224,9 @@ pub struct Place {
     /// Maximum number of public courts and of short street pairs on free frontage.
     #[serde(default)]
     pub street_courts: u8,
+    /// Maximum number of inhabited lanes connecting existing streets across open blocks.
+    #[serde(default)]
+    pub cross_lanes: u8,
     /// The authored map that builds it (e.g. the Suncoast patch).
     #[serde(default)]
     pub in_map: Option<String>,

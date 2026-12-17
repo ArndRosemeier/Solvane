@@ -9,12 +9,15 @@ use engine::settlement::{
     },
 };
 use solvane_areas::world::StreetStyle;
+const COURT_WIDTH: f64 = 9.6;
 mod clearance;
 mod layout;
+mod links;
 use layout::{Layout, Lot};
 
 #[derive(Clone, Copy, Debug)]
-pub(super) struct Court {
+pub(super) struct StreetSpan {
+    /// Index of the first of the two consecutive buildings carrying the span.
     pub first: usize,
     pub into: [f64; 2],
     pub style: StreetStyle,
@@ -95,7 +98,13 @@ impl Front {
         });
     }
 
-    fn court(self, plan: &mut TownPlan, style: StreetStyle, first: usize, layout: Layout) -> Court {
+    fn court(
+        self,
+        plan: &mut TownPlan,
+        style: StreetStyle,
+        first: usize,
+        layout: Layout,
+    ) -> StreetSpan {
         use std::f64::consts::{FRAC_PI_2, PI};
         use FixtureKind::*;
         let start = self.at(0., -self.half_road);
@@ -103,7 +112,7 @@ impl Front {
         plan.streets.push(TownStreet {
             kind: StreetKind::Lane,
             pts: vec![start[0], start[1], end[0], end[1]],
-            width: 9.6,
+            width: COURT_WIDTH,
             closed: false,
         });
         // Keep the walk from the street to the rear door and the cross
@@ -124,7 +133,7 @@ impl Front {
         self.fixture(plan, right, 3., near, PI);
         self.fixture(plan, back, -3., far, FRAC_PI_2);
         self.fixture(plan, Bench, 3., far, -FRAC_PI_2);
-        Court {
+        StreetSpan {
             first,
             style,
             into: [-self.uz, self.ux],
@@ -187,13 +196,19 @@ pub(super) fn fill(
     site: &TownSite,
     style: StreetStyle,
     limit: u8,
-) -> Vec<Court> {
-    if limit == 0 {
+    links: u8,
+) -> Vec<StreetSpan> {
+    if limit == 0 && links == 0 {
         return vec![];
     }
-    let choices = candidates(plan);
+    let original_streets = plan.streets.len();
+    let choices = if limit > 0 {
+        candidates(plan)
+    } else {
+        Vec::new()
+    };
     let mut space = clearance::Space::new(plan);
-    let mut courts = Vec::new();
+    let mut spans = Vec::new();
     let mut occupied = vec![];
     // Give complete commons first choice. A shallow frontage can still
     // support a pair of houses with a passage between them.
@@ -228,15 +243,27 @@ pub(super) fn fill(
                 continue;
             }
             if common {
-                courts.push(front.court(plan, style, first, layout));
+                spans.push(front.court(plan, style, first, layout));
             }
             space.reserve(bounds.clone());
             occupied.push(bounds);
             built += 1;
         }
     }
+    if links > 0 {
+        links::connect(
+            plan,
+            site,
+            style,
+            links,
+            original_streets,
+            &mut space,
+            &mut occupied,
+            &mut spans,
+        );
+    }
     clearance::trim_yards(plan, &occupied);
-    courts
+    spans
 }
 
 #[cfg(test)]
@@ -338,7 +365,7 @@ mod tests {
 
     // Follow the centre line from the street, then turn to each door.
     // Include a walker's radius beside furniture and the other buildings.
-    fn check_approaches(town: &TownPlan, court: &Court, lane: &TownStreet) {
+    fn check_approaches(town: &TownPlan, court: &StreetSpan, lane: &TownStreet) {
         use engine::settlement::{fixtures::fixture_blocks, town::dist_to_poly};
         let [dx, dz] = court.into;
         let (x, z) = (lane.pts[0], lane.pts[1]);
@@ -368,6 +395,44 @@ mod tests {
         }
     }
 
+    fn check_link(town: &TownPlan, old: &TownPlan, lane: &TownStreet) {
+        use engine::settlement::{
+            dress::yard_fence_spans, fixtures::fixture_blocks, geom2::dist_sq_point_seg,
+            town::dist_to_poly,
+        };
+        let p = &lane.pts;
+        for q in p.chunks_exact(2) {
+            assert!(
+                old.streets.iter().any(|r| {
+                    dist_to_line(&r.pts, q[0], q[1]) < 0.01
+                        || (r.closed && dist_to_poly(&r.pts, q[0], q[1]) < 0.01)
+                }),
+                "lane ends away from a street at {q:?}"
+            );
+        }
+        let fences = yard_fence_spans(town, &|_, _| true);
+        let len = (p[2] - p[0]).hypot(p[3] - p[1]);
+        let (dx, dz) = ((p[2] - p[0]) / len, (p[3] - p[1]) / len);
+        for i in 0..=200 {
+            let d = len * (i as f64 / 200.);
+            for u in [-1., 0., 1.] {
+                let x = p[0] + d * dx + u * dz;
+                let z = p[1] + d * dz - u * dx;
+                assert!(town.fixtures.iter().all(|f| !fixture_blocks(f, x, z, 0.5)));
+                assert!(town
+                    .buildings
+                    .iter()
+                    .all(|b| !point_in_poly(&b.poly, x, z) && dist_to_poly(&b.poly, x, z) > 0.5));
+                assert!(
+                    fences
+                        .iter()
+                        .all(|f| dist_sq_point_seg(x, z, f[0], f[1], f[2], f[3]) > 0.36),
+                    "fence in crossing at {x},{z}"
+                );
+            }
+        }
+    }
+
     #[test]
     #[ignore = "slow: build each courtyard town on its actual terrain"]
     fn courts_preserve_streets_and_open_doors() {
@@ -382,18 +447,61 @@ mod tests {
             land.water_level(x as f32, z as f32)
                 .map_or(-1., |w| w as f64 - height(x, z))
         };
-        for place in land.map.places.iter().filter(|p| p.street_courts > 0) {
+        for place in land
+            .map
+            .places
+            .iter()
+            .filter(|p| p.street_courts > 0 || p.cross_lanes > 0)
+        {
             let mut site = town_site(&land.map, place, &height).unwrap();
             site.water = Some(&water);
             let old = plan_town(&site);
             let drawn = towns.plan_of(&place.id).unwrap();
             let town = &drawn.plan;
-            assert!(!drawn.courts.is_empty(), "{}", place.id);
+            if place.street_courts > 0 {
+                assert!(!drawn.spans.is_empty(), "{}", place.id);
+            }
             assert!(town.streets.starts_with(&old.streets));
             assert!(town.fixtures.starts_with(&old.fixtures));
             let lanes = &town.streets[old.streets.len()..];
-            assert_eq!(lanes.len(), drawn.courts.len());
-            for (court, lane) in drawn.courts.iter().zip(lanes) {
+            let (courts, through) =
+                lanes.split_at(lanes.iter().take_while(|r| r.width == COURT_WIDTH).count());
+            assert!(through.len() <= place.cross_lanes as usize);
+            if place.cross_lanes > 0 {
+                assert!(!through.is_empty(), "{}", place.id);
+            }
+            for lane in through {
+                check_link(town, &old, lane);
+            }
+            if !through.is_empty() {
+                let mut before = old.clone();
+                let style = land.map.town_recipe(place).unwrap().unwrap().style.street();
+                fill(&mut before, &site, style, place.street_courts, 0);
+                assert!(town.streets.starts_with(&before.streets));
+                assert!(town.fixtures.starts_with(&before.fixtures));
+                for b in &before.buildings {
+                    assert_eq!(town.buildings[b.id].door, b.door);
+                }
+                let additions = &town.buildings[before.buildings.len()..];
+                assert!(additions.len() >= 2 * through.len());
+                for b in additions {
+                    for i in 0..=10 {
+                        let reach = i as f64 * 0.5;
+                        let (x, z) = (b.door[0] - b.vx * reach, b.door[1] - b.vz * reach);
+                        assert!(town
+                            .fixtures
+                            .iter()
+                            .all(|f| !engine::settlement::fixtures::fixture_blocks(f, x, z, 0.45)));
+                        if i == 10 {
+                            assert!(through
+                                .iter()
+                                .any(|r| dist_to_line(&r.pts, x, z) < r.width / 2.));
+                        }
+                    }
+                }
+            }
+            assert!(courts.len() <= drawn.spans.len());
+            for (court, lane) in drawn.spans.iter().zip(courts) {
                 check_approaches(town, court, lane);
             }
             assert_eq!(town.harbour_way(), old.harbour_way());

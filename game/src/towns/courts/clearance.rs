@@ -63,7 +63,7 @@ impl Space {
         ));
     }
 
-    pub(super) fn new(plan: &TownPlan) -> Self {
+    pub(super) fn lots(plan: &TownPlan) -> Self {
         let mut s = Self::empty(plan.outline.clone());
         s.reserve(plan.market.clone());
         for b in &plan.buildings {
@@ -98,6 +98,11 @@ impl Space {
                 s.square(p.x, p.z, p.size.max(1.) + 1.);
             }
         }
+        s
+    }
+
+    pub(super) fn new(plan: &TownPlan) -> Self {
+        let mut s = Self::lots(plan);
         for street in &plan.streets {
             let half = street.width * 0.5;
             for ends in street.pts.windows(4).step_by(2) {
@@ -110,18 +115,33 @@ impl Space {
         s
     }
 
-    pub(super) fn fits(&self, p: &Poly, site: &TownSite) -> bool {
+    pub(super) fn blocked(&self, p: &Poly) -> bool {
         let [x, z, r, b] = poly_bounds(p);
-        if self.taken.iter().any(|o| {
+        // A diagonal street can have a town-sized bounding box. Reject
+        // obstacle boxes outside the street's side lines before testing edges.
+        let (u, v) = (p[2] - p[0], p[3] - p[1]);
+        let max = u * u + v * v;
+        let tolerance = 0.01 * max.sqrt();
+        self.taken.iter().any(|o| {
             let [l, t, right, bottom] = o.bounds;
             x <= right + 0.01
                 && r >= l - 0.01
                 && z <= bottom + 0.01
                 && b >= t - 0.01
+                && {
+                    let mid = (0.5 * (l + right) - p[0]) * u + (0.5 * (t + bottom) - p[1]) * v;
+                    let radius = 0.5 * ((right - l) * u.abs() + (bottom - t) * v.abs()) + tolerance;
+                    mid + radius >= 0. && mid - radius <= max
+                }
                 && overlap(&o.poly, p)
-        }) || !p
-            .chunks_exact(2)
-            .all(|q| point_in_poly(&self.outline, q[0], q[1]))
+        })
+    }
+
+    pub(super) fn fits(&self, p: &Poly, site: &TownSite) -> bool {
+        if self.blocked(p)
+            || !p
+                .chunks_exact(2)
+                .all(|q| point_in_poly(&self.outline, q[0], q[1]))
         {
             return false;
         }

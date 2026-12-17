@@ -1,6 +1,6 @@
 //! Bridge the facing wings in the same material batches as the houses.
 //! All the weight hangs from the buildings. No posts in the walking lanes.
-use super::{courts::Court, crown::panel, Batch, Street};
+use super::{courts::StreetSpan, crown::panel, Batch, Street};
 use crate::towns::landmarks::beam;
 use engine::{prelude::*, settlement::town::TownPlan};
 const Y: Vec3 = Vec3::Y;
@@ -21,11 +21,11 @@ impl Span {
 }
 
 impl Batch {
-    pub(super) fn common(&mut self, plan: &TownPlan, court: &Court) -> EngineResult<()> {
+    pub(super) fn common(&mut self, plan: &TownPlan, mount: &StreetSpan) -> EngineResult<()> {
         let [x, z] = plan.centre;
-        let left = &plan.buildings[court.first];
-        let right = &plan.buildings[court.first + 1];
-        let into = Vec3::new(court.into[0] as f32, 0., court.into[1] as f32);
+        let left = &plan.buildings[mount.first];
+        let right = &plan.buildings[mount.first + 1];
+        let into = Vec3::new(mount.into[0] as f32, 0., mount.into[1] as f32);
         let timber = rgb(89, 55, 33);
         let gold = rgb(207, 139, 61);
         let mut sockets = [Vec3::ZERO; 2];
@@ -57,9 +57,9 @@ impl Batch {
             b: sockets[1],
             into,
         };
-        match court.style {
+        match mount.style {
             Street::Terrace => self.lintel(&span),
-            Street::Still | Street::WarTent => self.festoons(&span, court.style == Street::Still),
+            Street::Still | Street::WarTent => self.festoons(&span, mount.style == Street::Still),
             _ => unreachable!("street court style checked by WorldMap"),
         }
     }

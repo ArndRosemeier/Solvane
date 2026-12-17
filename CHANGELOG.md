@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.583 (2026-12-17)
+
+- New cross streets connect neighbourhoods in Grom-Vash, Cinderwick and Verdant Landing. Follow the pennants, workbenches and offering gardens to find the shortcuts.
+- The world map and minimap show the new lanes and homes.
+
 ## 0.582 (2026-12-17)
 
 - Engine 0.413: faster frames with the picture kept. Characters seen only through a doorway are posed only when it shows them, the far light probes take turns, painted ground skips hidden patterns and far cliffs' fine maps, and the cloud shadow in the air takes fewer samples close by. Also brings Engine 0.412 (room changes stay local; coastal water, shadows and crowds culled per view).
