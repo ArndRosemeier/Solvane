@@ -71,6 +71,18 @@ mod tests {
         for (slot, share) in course.slots.iter().zip(&piers) {
             assert!(*share <= 0. || aqueduct::fits(&ground, course.at(slot.t), course.dir));
         }
+        // Tall door steps keep to the house walls, out of the lanes (Arnd, 2026-12-17).
+        {
+            use engine::settlement::building::door_risers;
+            use engine::settlement::town::{BuildingForm, BuildingKind};
+            let tall = (town.plan.buildings.iter())
+                .filter(|b| b.form == BuildingForm::Framed && door_risers(b) >= 5);
+            let (along, straight): (Vec<_>, Vec<_>) = tall.partition(|b| b.style.side_steps != 0);
+            let kinds: Vec<_> = straight.iter().map(|b| (b.kind, door_risers(b))).collect();
+            println!("door steps: {} flights along the walls, straight {kinds:?}", along.len());
+            assert!(along.len() >= 30, "only {} flights along the walls", along.len());
+            assert!(straight.iter().all(|b| b.kind == BuildingKind::Smithy));
+        }
         let (columns, gate) = colonnade::census(&town.plan, &ground).unwrap();
         println!("sea road: {columns:?} columns (whole, snapped, stumps), arch at {gate:?}");
         assert!(columns.iter().sum::<usize>() >= 10 && columns[0] >= 3);
