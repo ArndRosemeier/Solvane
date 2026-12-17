@@ -22,9 +22,9 @@ use crate::character::{self, Base, Dice};
 use crate::clipbake;
 use crate::cliplib;
 // Full animated shopkeepers. Keep a hysteresis band even under pressure.
-const WAKE_M:f32=120.;
-const SLEEP_M:f32=155.;
-const KEEP_M:f32=195.;
+const WAKE_M: f32 = 120.;
+const SLEEP_M: f32 = 155.;
+const KEEP_M: f32 = 195.;
 use crate::outfit::{Wardrobe, Wear};
 use crate::towns::{view_distance, Planned};
 use actors_core::ClipLibraryClips;
@@ -1242,7 +1242,7 @@ mod tests {
         sync(&mut world, &[away], true, 0);
         sync(&mut world, &[away], false, 0);
         sync(&mut world, &[centre], true, 1);
-        sync(&mut world, &[centre+Vec3::Z*(KEEP_M+20.)],false,0);
+        sync(&mut world, &[centre + Vec3::Z * (KEEP_M + 20.)], false, 0);
         folk.town_gone(&mut world, town);
         assert!(folk.givers().is_empty());
         assert_eq!(world.resource_census().animated, 0);

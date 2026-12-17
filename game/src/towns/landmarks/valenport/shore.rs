@@ -366,7 +366,7 @@ pub(super) fn build(
         }
     }
     if flowers.point_count() > 0 {
-        art.add(flowers, Place::new(origin.x, 0., origin.z));
+        art.fixed(flowers, Place::new(origin.x, 0., origin.z), true);
     }
     Ok(())
 }

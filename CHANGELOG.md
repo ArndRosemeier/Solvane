@@ -2,6 +2,12 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.542 (2026-12-17)
+
+- City doors now control interior visibility, including Pineward’s six homes. Distant lamps, fires and smoke sleep, and outdoor lamps dim in daylight.
+- Large landmarks draw in smaller sections. The great trees of Sylvaris and Vael-Root use simpler distant models. Townsfolk and individual watch posts sleep closer to town.
+- Keep loose pebbles off red-earth building pads and vegetation out of harbour decks, the Solkara stairs and Pineward walks. Includes Engine 0.389.
+
 ## 0.541 (2026-12-17)
 
 - Six winding stairs in Vael-Root climb to three new crossings above the old streets. Follow the first pair around the trees on either side of the Bough Walk.

@@ -298,7 +298,7 @@ fn furnish(h: &mut Cottage, seed: u32, cloth: Color) -> EngineResult<()> {
     let parchment = rgb(215, 187, 129);
     let dark = rgb(68, 44, 31);
     let gold = rgb(185, 138, 63);
-    let m = &mut h.room;
+    let m = &mut h.furniture;
     m.add_box([0., 0.016, -0.20], [1.44, 0.023, 1.67], cloth)?;
     let carpet =
         Mat4::from_translation(Vec3::new(0., 0.031, -0.19)) * Mat4::from_rotation_x(FRAC_PI_2);
@@ -442,6 +442,8 @@ pub(super) fn bower(seed: u32) -> EngineResult<Cottage> {
         door: sill(front, JAMB, HEAD),
         mesh: Mesh::new(),
         room: Mesh::new(),
+        furniture: Mesh::new(),
+        half: Vec3::new(HALF, WALL * 0.5, DEPTH),
         lining: Mesh::new(),
         solids: Vec::with_capacity(9),
         lamps: [Vec3::ZERO; 2],

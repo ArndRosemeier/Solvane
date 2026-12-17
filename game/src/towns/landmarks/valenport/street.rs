@@ -15,8 +15,21 @@ struct Street {
     saffron: bool,
     stone: Mesh,
     oak: Mesh,
+    chips: Mesh,
     canvas: Mesh,
     amber: Mesh,
+}
+
+fn publish_wood(art: &mut Art, oak: Mesh, mut chips: Mesh, at: Place) -> EngineResult<()> {
+    super::add_oak(art, oak, at)?;
+    if chips.face_count() > 0 {
+        super::finish_oak(
+            &mut chips,
+            &engine::texgen::layer(engine::texgen::MedievalLayer::Oak),
+        )?;
+        art.fixed(chips, at, true);
+    }
+    Ok(())
 }
 
 pub(super) fn build(plan: &TownPlan, land: &solvane_areas::continent::Continent, art: &mut Art, saffron: bool) -> EngineResult<()> {
@@ -279,7 +292,7 @@ pub(super) fn build(plan: &TownPlan, land: &solvane_areas::continent::Continent,
         }
         art.add(s.stone, at);
     }
-    super::add_oak(art, s.oak, at)?;
+    publish_wood(art, s.oak, s.chips, at)?;
     if s.amber.face_count() > 0 {
         s.amber.set_surface_material(SurfaceMaterial {
             emission: 2.6,
@@ -384,9 +397,13 @@ impl Street {
             let a = (seed * 19 + j * 7) as f32 * 1.37;
             let (z, x) = a.sin_cos();
             let r = 0.47 / x.abs().max(z.abs());
-            let chip = offset(f, x*r, 0., z*r) * Mat4::from_rotation_y(a*2.7);
-            add_box(&mut self.oak, &chip, Vec3::new(0.072 + 0.04 * x, 0.014 + 0.008*z, 0.038),
-                if j % 3 == 0 { rgb(209, 157, 89) } else { strap })?;
+            let chip = offset(f, x * r, 0., z * r) * Mat4::from_rotation_y(a * 2.7);
+            add_box(
+                &mut self.chips,
+                &chip,
+                Vec3::new(0.072 + 0.04 * x, 0.014 + 0.008 * z, 0.038),
+                if j % 3 == 0 { rgb(209, 157, 89) } else { strap },
+            )?;
         }
         if seed % 6 == 5 {
             // Canvas bolts on a slatted pallet, bound to stop them rolling.

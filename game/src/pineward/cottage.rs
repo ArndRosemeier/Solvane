@@ -18,6 +18,8 @@ pub(super) struct Cottage {
     pub mesh: Mesh,
     pub lining: Mesh,
     pub room: Mesh,
+    pub furniture: Mesh,
+    pub half: Vec3,
     pub solids: Vec<(Place, Vec3)>,
     pub lamps: [Vec3; 2],
     pub door: DoorSite,
@@ -964,8 +966,9 @@ pub(super) fn cottage(variant: u32) -> EngineResult<Cottage> {
         0.64,
     )?;
     let porch = entrance(&mut m, &mut glass, &mut solids, front, paint)?;
+    let mut furniture = Mesh::new();
     let inside = furnish(
-        &mut room,
+        &mut furniture,
         &mut lining,
         &mut glass,
         &mut solids,
@@ -988,6 +991,8 @@ pub(super) fn cottage(variant: u32) -> EngineResult<Cottage> {
         mesh: m,
         lining,
         room,
+        furniture,
+        half: Vec3::new(HALF, WALL * 0.5, DEPTH),
         solids,
         lamps: [porch, inside],
         door: sill(front, JAMB, HEAD),

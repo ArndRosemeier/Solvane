@@ -2086,6 +2086,7 @@ impl PlayLoop {
             world,
             if frozen { 0. } else { frame.dt },
             host.mechanism_open(solvane_game::towns::TIDE_DIAL),
+            daylight,
         )?;
         towns.tick_animals(world, frame.dt, feet, daylight)?;
         solvane_game::towns::set_window_daylight(world, daylight)?;
