@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.575 (2026-12-17)
+
+- Leaves no longer shimmer more than before the foliage pass when the camera moves (Engine 0.408): each tuft of leaves keeps a steady seed and a gentler tilt, so neighbouring tufts stop jumping between light and dark from frame to frame. The lit outer leaves of 0.569 stay.
+
 ## 0.574 (2026-12-17)
 
 - Valenport gets three more works of the old empire. The Rotunda stands in the widest clearing inside the wall: a twelve-sided hall of giant piers and arches under a coffered dome 45 m up, broken open on one side so the coffers show from the street, the copper gone to old verdigris, scaffolding in the break and a treadwheel crane before it. The Sea Gate of the empire spans the port street just outside today's gate: two piers 22 m high, an arch, what is left of the attic, a carved figure on its pedestal and the stump of another, with the stumps of the old wall running off from both sides. Six lengths of that old wall, up to 16 m high, still stand round the town outside today's wall, with turf on top, ivy down the faces and their fallen blocks in the grass. All of it is solid and fitted to the real plan (`old_empire/rotunda.rs`, `shell.rs`, `seagate.rs`, `rampart.rs`; shots and the paint-over target in `calibration/valenport_imperial/`).
