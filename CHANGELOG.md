@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.563 (2026-12-17)
+
+- Elven homes have curved ivory walls, blue-green panels and gold trim. Sylvan homes have bowed timber walls, leaf carvings and branching supports. Both styles now have flared eaves and sheltered doorways.
+
 ## 0.562 (2026-12-17)
 
 - The Greenhill Cob now gallops at twice normal running speed (10 m/s). Its four hooves land in sequence, then lift clear of the ground together. The rider leans forward and follows the saddle. Galloping no longer costs stamina or slows you down over time. Hold Shift to walk.
