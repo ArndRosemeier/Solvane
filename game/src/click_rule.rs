@@ -38,11 +38,10 @@ const RAW: [&str; 14] = [
     "button_down(",
 ];
 
-/// What a window does through `ui.window`, never by hand.
-const BY_HAND: [&str; 2] = [".block(", "Key::Escape)"];
-
-/// Files of another owner, moved over by them (neon's pockets: Solvane issue 253).
-const NOT_YET: [&str; 1] = ["pockets.rs"];
+/// What a window does through `ui.window`, never by hand. A hand-made egui
+/// layer (`egui::Area`, `egui::Window`) lies outside the skin's input order:
+/// it takes clicks over any window, so a text line is `ui.text_field`.
+const BY_HAND: [&str; 4] = [".block(", "Key::Escape)", "egui::Area", "egui::Window"];
 
 /// How many lines above a read its `raw pointer:` note may stand.
 const NOTE_REACH: usize = 8;
@@ -109,7 +108,7 @@ fn windows_go_through_ui_window() {
     let mut bad = vec![];
     for p in sources() {
         let name = p.file_name().and_then(|n| n.to_str()).unwrap_or("");
-        if name == "click_rule.rs" || NOT_YET.contains(&name) {
+        if name == "click_rule.rs" {
             continue;
         }
         let text = std::fs::read_to_string(&p).unwrap();
@@ -125,8 +124,8 @@ fn windows_go_through_ui_window() {
     }
     assert!(
         bad.is_empty(),
-        "a window floor or Escape by hand; use ui.window(Window::titled/book/glass/bare(..)) \
-         (its `closed` is the close button or Escape) and frame.ui.escape_for_game():\n{}",
+        "a window floor, Escape or an egui layer by hand; use ui.window(Window::titled/book/glass/bare(..)) \
+         (its `closed` is the close button or Escape), frame.ui.escape_for_game() and ui.text_field:\n{}",
         bad.join("\n")
     );
 }

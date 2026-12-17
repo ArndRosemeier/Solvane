@@ -48,6 +48,8 @@ pub const FOLLOW_JUMP_M: f32 = 8.0;
 pub struct AvatarNet {
     pub name: String,
     pub kit: Kit,
+    #[serde(default)]
+    pub ride: super::riding::Ride,
     pub inventory: Inventory,
     pub home: [f32; 3],
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -213,6 +215,9 @@ pub struct NetTick {
     /// Players whose held move changed (and nothing else about them).
     #[serde(rename = "f", default, skip_serializing_if = "Vec::is_empty")]
     pub forward: Vec<(PlayerId, f32)>,
+    /// Mounting progress changes every tick. Keep it separate from inventory.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub rides: Vec<(PlayerId, super::riding::Ride)>,
     #[serde(rename = "c", default, skip_serializing_if = "Vec::is_empty")]
     pub corpses: Vec<(UnitId, Option<Vec<Corpse>>)>,
     /// Opening a fixture is monotonic. Live peers never close one on an occupant.
@@ -236,6 +241,7 @@ fn avatar_net(p: &Avatar) -> AvatarNet {
     AvatarNet {
         name: p.name.clone(),
         kit: p.kit.clone(),
+        ride: p.ride,
         inventory: p.inventory.clone(),
         home: p.home,
         dead_since: p.dead_since,
@@ -356,6 +362,32 @@ impl Publisher {
         snap
     }
 
+    fn publish_players(&mut self, host: &Host, t: &mut NetTick) {
+        for (w, p) in &host.players {
+            let net = avatar_net(p);
+            // The held move changes often and alone: it goes by itself,
+            // the rest (kit, things worn) only when it changes.
+            let sent = self.players.get(w);
+            if sent.is_some_and(|s| s.forward != net.forward) {
+                t.forward.push((*w, net.forward));
+            }
+            if sent.is_some_and(|s| s.ride != net.ride) {
+                t.rides.push((*w, net.ride));
+            }
+            let same = sent.is_some_and(|s| {
+                AvatarNet {
+                    ride: net.ride,
+                    forward: net.forward,
+                    ..s.clone()
+                } == net
+            });
+            if !same {
+                t.players.push((*w, net.clone()));
+            }
+            self.players.insert(*w, net);
+        }
+    }
+
     /// This tick: `events` (the host's stream since the last tick) and what
     /// changed.
     pub fn tick(&mut self, host: &Host, events: &[Stamped], clock_s: f64) -> NetTick {
@@ -459,25 +491,7 @@ impl Publisher {
                 t.mobs.push(net);
             }
         }
-        for (w, p) in &host.players {
-            let net = avatar_net(p);
-            // The held move changes often and alone: it goes by itself,
-            // the rest (kit, things worn) only when it changes.
-            let sent = self.players.get(w);
-            if sent.is_some_and(|s| s.forward != net.forward) {
-                t.forward.push((*w, net.forward));
-            }
-            let same = sent.is_some_and(|s| {
-                AvatarNet {
-                    forward: net.forward,
-                    ..s.clone()
-                } == net
-            });
-            if !same {
-                t.players.push((*w, net.clone()));
-            }
-            self.players.insert(*w, net);
-        }
+        self.publish_players(host, &mut t);
         let gone: Vec<PlayerId> = self
             .players
             .keys()
@@ -518,6 +532,7 @@ impl Publisher {
         self.count("m", &t.mobs);
         self.count("p", &t.players);
         self.count("f", &t.forward);
+        if !t.rides.is_empty() { self.count("rides", &t.rides); }
         self.count("c", &t.corpses);
         t
     }
@@ -764,6 +779,19 @@ impl Host {
         Ok(unit)
     }
 
+    fn apply_movement_changes(&mut self, t: &NetTick, me: PlayerId) {
+        for (w, ride) in &t.rides {
+            if let Some(p) = self.players.get_mut(w) {
+                p.ride = *ride;
+            }
+        }
+        for (w, f) in &t.forward {
+            if let Some(p) = self.players.get_mut(w).filter(|_| *w != me) {
+                p.forward = *f;
+            }
+        }
+    }
+
     /// One tick of the host's world on this copy. `me`: the guest's own
     /// player, whose movement stays the guest's.
     pub fn apply_tick(&mut self, t: &NetTick, me: PlayerId) -> Result<(), String> {
@@ -780,11 +808,7 @@ impl Host {
         self.restore_fixtures(&t.opened_fixtures);
         self.fight.set_time(t.fight_s);
         let seen: BTreeMap<UnitId, Seen> = t.seen.iter().copied().collect();
-        for (w, f) in &t.forward {
-            if let Some(p) = self.players.get_mut(w).filter(|_| *w != me) {
-                p.forward = *f;
-            }
-        }
+        self.apply_movement_changes(t, me);
         // Players' things first: their sheets are rebuilt before units are born.
         for (w, a) in &t.players {
             // A player born this tick is made by `born` below.
@@ -792,6 +816,7 @@ impl Host {
                 let refit = p.kit != a.kit || p.inventory != a.inventory || p.name != a.name;
                 p.name = a.name.clone();
                 p.kit = a.kit.clone();
+                p.ride = a.ride;
                 p.inventory = a.inventory.clone();
                 p.home = a.home;
                 p.dead_since = a.dead_since;
@@ -983,6 +1008,8 @@ fn avatar_from_net(a: &AvatarNet, unit: UnitId, feet: [f32; 3], yaw_deg: f32) ->
         site: a.site.clone(),
         region: a.region.clone(),
         region_from: [feet[0], feet[2]],
+        ride: a.ride,
+        sheltered: false,
         inventory: a.inventory.clone(),
         home: a.home,
         dead_since: a.dead_since,

@@ -2,6 +2,27 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.562 (2026-12-17)
+
+- The Greenhill Cob now gallops at twice normal running speed (10 m/s). Its four hooves land in sequence, then lift clear of the ground together. The rider leans forward and follows the saddle. Galloping no longer costs stamina or slows you down over time. Hold Shift to walk.
+- Press H outdoors to step up from the left and swing a leg over the saddle. Press H again while grounded to climb down. Movement pauses during the step, and co-op guests see the same progress.
+
+## 0.561 (2026-12-17)
+
+- The cheat menu's buttons work again after opening the Library: its page took the mouse wheel over the whole window and with it every click on the tabs and the close button. Lists and pages that scroll by the wheel now never take the clicks of the buttons in their window (Engine 0.401, 0.402). The same trap killed the buttons of a person's service desk whose offers fill more than one page, and the faction book's sort, Previous and Next.
+- The party chat line and the clue notes in pockets use the shared text field and window: the note has a close button, and Escape closes only the note when it is on top. A check now refuses hand-made egui layers in the game.
+
+## 0.560 (2026-12-17)
+
+- Ground textures no longer repeat in a grid. Every floor is laid in small cells, each shifted, turned and a little resized, so the same leaf or bark curl no longer shows up every few metres. Paving keeps its joints, and field rows and rock beds keep their direction (`data/looks/ground_tiling.json`). The ground is also lighter and darker in broad patches over metres (Engine 0.400).
+- The Ashen Marches' ash floor, the burnt ground and the ash litter are calmer: fewer bright and dark patches that catch the eye where a texture repeats (`tools/texture_maps.py --calm`).
+
+## 0.559 (2026-12-17)
+
+- At level 15, buy a Greenhill Cob from a provisioner. Press H outside to ride or dismount. Hold Shift to walk and recover stamina. You can change the key in Controls.
+- Friends see the rider in co-op. Attacking, swimming, climbing and going indoors put you back on foot. A hit can throw and daze you.
+- GM mode lets you try the horse without buying it. The loan ends when you turn GM mode off.
+
 ## 0.558 (2026-12-17)
 
 - Thornwall's manor is haunted on every floor: ivory skeletons in the great hall and under the fallen roof, a tome-bound spectre in the gallery and a weeping banshee in the chambers. Mobs know each storey's floor and keep to their own.

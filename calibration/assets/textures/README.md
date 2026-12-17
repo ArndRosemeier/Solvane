@@ -28,6 +28,9 @@ bark from one shared generated atlas, so a tree species with its own bark needs 
    (`--size 1024 --relief-blur 40 --bump 6 --band 0.1`). The tool makes the picture tile by
    laying a half-shifted copy over its edges and switching between the two along the path
    where they differ least (through joints and cracks), so even regular courses meet.
+   `--calm 0.6` also evens out light and dark patches a few tens of pixels wide and tames the
+   brightest and darkest specks, for busy sets whose repeats catch the eye (`ash_floor`,
+   `wildfire_ash` and `ash_litter` use it).
 
 | Set | Prompt |
 | --- | --- |

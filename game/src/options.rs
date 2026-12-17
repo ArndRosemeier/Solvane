@@ -205,6 +205,7 @@ pub enum Action {
     Gate,
     ActionBars,
     SwitchBar,
+    Ride,
     Sit,
     Lantern,
     Ability(u8),
@@ -237,6 +238,7 @@ impl Action {
             Action::Gate,
             Action::ActionBars,
             Action::SwitchBar,
+            Action::Ride,
             Action::Sit,
             Action::Lantern,
         ];
@@ -269,6 +271,7 @@ impl Action {
             Action::Gate => "gate".into(),
             Action::ActionBars => "action_bars".into(),
             Action::SwitchBar => "switch_bar".into(),
+            Action::Ride => "ride".into(),
             Action::Sit => "sit".into(),
             Action::Lantern => "lantern".into(),
             Action::Ability(n) => format!("ability_{n}"),
@@ -610,6 +613,7 @@ mod tests {
             }
         }
         assert_eq!(Action::Sit.default_key(), Key::X);
+        assert_eq!(Action::Ride.default_key(), Key::H);
     }
 
     #[test]

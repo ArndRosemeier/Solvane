@@ -67,6 +67,8 @@ mod swim;
 mod xp;
 #[path = "host_trade.rs"]
 pub mod trade;
+#[path = "host_riding.rs"]
+pub mod riding;
 #[path = "host_exchange.rs"]
 pub mod exchange;
 #[path = "host_death.rs"]
@@ -160,6 +162,8 @@ pub struct Kit {
     /// Personal first rewards, carried in guest snapshots. Mutate only via Host::loot.
     #[serde(default)]
     pub(crate) boss_rewards: items::BossRewards,
+    #[serde(default)]
+    pub mount: Option<String>,
     /// Way-Spires and Star-Circles touched (map place ids): portals go there.
     #[serde(default)]
     pub attuned: std::collections::BTreeSet<String>,
@@ -214,6 +218,7 @@ impl Kit {
             debt: 0.0,
             discovered: Default::default(),
             boss_rewards: Default::default(),
+            mount: None,
             attuned: Default::default(),
             quests: Default::default(),
             standing: Default::default(),
@@ -278,6 +283,9 @@ pub enum Refused {
     NoOne,
     NoFallen,
     NoPet,
+    NoHorse,
+    RideOutside,
+    RidingBusy,
     Meditation,
     NeedsKey,
     NeedsLever,
@@ -295,6 +303,9 @@ pub enum Refused {
 impl Refused {
     pub fn message(self) -> &'static str {
         match self {
+            Refused::NoHorse => "Buy a riding horse from a provisioner when you reach riding level",
+            Refused::RideOutside => "Call your horse on dry ground outdoors",
+            Refused::RidingBusy => "Stand up and finish fighting or casting before riding",
             Refused::Meditation => {
                 "Meditate while still, out of combat and between actions"
             }
@@ -731,6 +742,8 @@ pub struct Avatar {
     /// The held move, -1..1 forward and right of the facing.
     pub forward: f32,
     pub right: f32,
+    pub ride: riding::Ride,
+    pub sheltered: bool,
     pub walk: bool,
     pub auto_run: bool,
     jump: bool,
@@ -1208,6 +1221,8 @@ impl Host {
                 yaw_deg,
                 forward: 0.0,
                 right: 0.0,
+                ride: Default::default(),
+                sheltered: false,
                 walk: false,
                 auto_run: false,
                 jump: false,
@@ -1543,15 +1558,14 @@ impl Host {
         match intent {
             Intent::Interact(id) => self.interact(who, &id),
             Intent::OpenDoor(at) => self.open_door(who, at),
-            Intent::Meditate => {
-                let was = self.fight.unit(unit).meditating();
-                if !self.fight.toggle_meditation(unit) && !was {
-                    self.emit(Event::Refused {
-                        who,
-                        why: Refused::Meditation,
-                    });
+            Intent::Ride => self.toggle_ride(who),
+            Intent::Shelter(inside) => {
+                p.sheltered = inside;
+                if inside && !self.rules.world.mounts.indoors {
+                    p.ride.interrupt();
                 }
             }
+            Intent::Meditate => self.meditate(who),
             Intent::Pet(command) => {
                 if let Err(why) = self.order_pet(who, command) {
                     self.emit(Event::Refused { who, why });
@@ -1684,6 +1698,7 @@ impl Host {
                         }
                     }
                 }
+                if on { p.ride.interrupt(); }
                 self.fight.set_auto_attack(unit, on);
                 // Swinging at a wild animal starts the fight with it (a camp
                 // mob has noticed the player long before it is in reach).
@@ -1749,6 +1764,16 @@ impl Host {
                     });
                 }
             }
+        }
+    }
+
+    fn meditate(&mut self, who: PlayerId) {
+        let p = self.players.get_mut(&who).unwrap();
+        let was = self.fight.unit(p.unit).meditating();
+        if self.fight.toggle_meditation(p.unit) {
+            p.ride.interrupt();
+        } else if !was {
+            self.emit(Event::Refused { who, why: Refused::Meditation });
         }
     }
 
@@ -1889,7 +1914,10 @@ impl Host {
                 let_go,
             });
         }
-        if p.dead_since.is_some() {
+        if p.dead_since.is_some()
+            || p.ride.changing()
+            || self.fight.status_remaining(p.unit, "thrown").is_some()
+        {
             p.jump = false;
             return Some(MoveOrder {
                 velocity: [0.0; 3],
@@ -1947,8 +1975,7 @@ impl Host {
             v = [v[0] / len, 0.0, v[2] / len];
         }
         // Backing up is slower than running forward; slows and haste count.
-        let run = speeds.run_mps * self.fight.speed(p.unit)
-            / self.fight.unit(p.unit).sheet().move_speed.max(0.1);
+        let run = speeds.run_mps * riding::multiplier(self.rules, &self.fight, p);
         let swimming = p.swim.swimming;
         let run = if swimming {
             run * swim::swim_share(self.rules, &p.kit.race)
@@ -2002,6 +2029,9 @@ impl Host {
         let Some(p) = self.players.get_mut(&who) else {
             return;
         };
+        if m.swimming || m.climb.holding() {
+            p.ride.interrupt();
+        }
         let was_grounded = p.grounded;
         let (swimming, under) = (m.swimming, m.under);
         self.water_report(who, swimming, under);
@@ -2255,6 +2285,7 @@ impl Host {
         self.watch_notice();
         self.forget_warnings();
         self.fight.step();
+        self.riding_tick();
         self.follow_pets();
         self.breath_tick(1.0 / TICK_HZ);
         self.hazard_tick(now, 1.0 / TICK_HZ);
@@ -2501,6 +2532,7 @@ impl Host {
         let now = self.time_s();
         let (mut died, mut fell) = (vec![], vec![]);
         for e in self.fight.take_events() {
+            self.riding_event(&e);
             match &e {
                 FightEvent::Engaged { unit: target } | FightEvent::Hit { target, .. } => {
                     if let Some(m) = self.mobs.get_mut(target) {
@@ -2513,6 +2545,7 @@ impl Host {
                         died.push((*unit, *killer));
                     }
                     if let Some((who, p)) = self.players.iter_mut().find(|(_, p)| p.unit == *unit) {
+                        p.ride.interrupt();
                         p.dead_since = Some(now);
                         p.forced = None;
                         fell.push(*who);
@@ -3101,6 +3134,133 @@ mod tests {
         h.apply_intent(who, Intent::Cheat(Cheat::Die));
         assert_eq!(h.fight.pet_of(owner), None);
         assert!(!h.fight.unit(pet).alive());
+    }
+
+    #[test]
+    fn riding_keeps_full_speed_on_long_trips() {
+        let mut h = host();
+        let who = h.join("Ava", [0.; 3], 0.);
+        h.apply_intent(who, Intent::Ride);
+        assert!(!h.player(who).unwrap().ride.mounted);
+        h.apply_intent(who, Intent::Gm(true));
+        h.apply_intent(who, Intent::Ride);
+        h.apply_intent(
+            who,
+            Intent::Move {
+                forward: 1.,
+                right: 0.,
+            },
+        );
+        assert_eq!(h.move_order(who).unwrap().velocity, [0.; 3]);
+        for _ in 0..riding::MOUNT_TICKS {
+            h.riding_tick();
+        }
+        let m = &rules().world.mounts;
+        let horse = m.list.iter().find(|h| h.id == riding::COB).unwrap();
+        let run = h.speeds().run_mps;
+        assert!((h.move_order(who).unwrap().velocity[2] - run * (1. + horse.speed)).abs() < 0.001);
+        h.player_mut_for_test(who).speed_mps = run;
+        h.riding_tick();
+        // A long gallop stays at the listed speed without rest stops.
+        for _ in 0..(TICK_HZ * 300.) as usize {
+            h.riding_tick();
+        }
+        let gallop = 2. * run;
+        assert!((h.move_order(who).unwrap().velocity[2] - gallop).abs() < 0.001);
+        h.apply_intent(who, Intent::Ride);
+        assert_eq!(h.move_order(who).unwrap().velocity, [0.; 3]);
+        h.apply_intent(who, Intent::Ride);
+        assert!(!h.player(who).unwrap().ride.mounted);
+        for _ in 0..riding::DISMOUNT_TICKS {
+            h.riding_tick();
+        }
+        assert!(!h.player(who).unwrap().ride.in_saddle());
+        h.apply_intent(who, Intent::Ride);
+        for _ in 0..riding::MOUNT_TICKS {
+            h.riding_tick();
+        }
+        h.apply_intent(who, Intent::Walk(true));
+        assert_eq!(h.move_order(who).unwrap().velocity[2], h.speeds().walk_mps);
+        h.apply_intent(who, Intent::Walk(false));
+        assert!((h.move_order(who).unwrap().velocity[2] - gallop).abs() < 0.001);
+        h.apply_intent(who, Intent::Gm(false));
+        h.riding_tick();
+        assert!(!h.player(who).unwrap().ride.mounted);
+        assert!(h.player(who).unwrap().kit.mount.is_none());
+    }
+
+    #[test]
+    fn riding_hits_can_throw_and_temporarily_daze_the_rider() {
+        let mut h = host();
+        let who = h.join("Ava", [0.; 3], 0.);
+        h.apply_intent(who, Intent::Gm(true));
+        h.apply_intent(who, Intent::Ride);
+        let unit = h.player(who).unwrap().unit;
+        assert!(h.player(who).unwrap().ride.mounted);
+        for _ in 0..50 {
+            h.fight.harm(unit, 0.01, solvane_rules::fight::Cause::Swing);
+            h.drain_fight();
+            if !h.player(who).unwrap().ride.mounted {
+                break;
+            }
+        }
+        assert!(!h.player(who).unwrap().ride.mounted);
+        let duration = rules().world.mounts.dismount.daze_s;
+        assert_eq!(h.fight.status_remaining(unit, "thrown"), Some(duration));
+        h.apply_intent(
+            who,
+            Intent::Move {
+                forward: 1.,
+                right: 0.,
+            },
+        );
+        assert_eq!(h.move_order(who).unwrap().velocity, [0.; 3]);
+        h.apply_intent(who, Intent::Ride);
+        assert!(!h.player(who).unwrap().ride.mounted);
+        for _ in 0..(duration * TICK_HZ).ceil() as usize + 1 {
+            h.tick();
+        }
+        assert!(h.move_order(who).unwrap().velocity[2] > 0.);
+    }
+
+    #[test]
+    fn riding_stops_in_rooms_water_and_combat() {
+        let mut h = host();
+        let who = h.join("Ava", [0.; 3], 0.);
+        h.apply_intent(who, Intent::Gm(true));
+        h.apply_intent(who, Intent::Ride);
+        h.apply_intent(who, Intent::Shelter(true));
+        assert!(!h.player(who).unwrap().ride.in_saddle());
+        h.apply_intent(who, Intent::Ride);
+        assert!(!h.player(who).unwrap().ride.mounted);
+        h.apply_intent(who, Intent::Shelter(false));
+        h.apply_intent(who, Intent::Ride);
+        assert!(h.player(who).unwrap().ride.mounted);
+        let mut motion = Motion {
+            feet: [0.; 3],
+            grounded: true,
+            velocity: [0.; 3],
+            swimming: true,
+            under: false,
+            climb: Default::default(),
+        };
+        h.report_motion(who, motion);
+        assert!(!h.player(who).unwrap().ride.mounted);
+        motion.swimming = false;
+        h.report_motion(who, motion);
+        h.apply_intent(who, Intent::Ride);
+        assert!(h.player(who).unwrap().ride.mounted);
+        h.apply_intent(who, Intent::AutoAttack(true));
+        assert!(
+            h.player(who).unwrap().ride.mounted,
+            "a refused attack keeps the horse"
+        );
+        let foe = h
+            .spawn_mob("redjaw_scout", 20, [0., 0., 5.], 0., 0, 0)
+            .unwrap();
+        h.apply_intent(who, Intent::Target(Some(foe as u32)));
+        h.apply_intent(who, Intent::AutoAttack(true));
+        assert!(!h.player(who).unwrap().ride.mounted);
     }
 
     #[test]

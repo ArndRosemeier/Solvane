@@ -118,7 +118,7 @@
       {
         "id": "greenhill_cob",
         "name": "Greenhill Cob",
-        "speed": 0.35,
+        "speed": 1.0,
         "daze_resist": 0.2,
         "get": "vendor",
         "note": "Halfling and Goblin starter."
@@ -194,9 +194,8 @@
         "name": "Cinderwick Clockwork Strider",
         "speed": 0.58,
         "daze_resist": 0.5,
-        "stamina": false,
         "get": "crafted",
-        "note": "Tinkering; runs on coal or oil charges instead of stamina; headlamp light source."
+        "note": "Tinkering. Runs on coal or oil charges and provides a headlamp."
       },
       {
         "id": "dusk_stalker_shadow_panther",
@@ -241,13 +240,6 @@
         "note": "Summoned (Shadowknight utility, Lv 20)."
       }
     ],
-    "stamina": {
-      "pool": 100,
-      "gallop_cost_per_s": 2,
-      "trot_regain_per_s": 4,
-      "trot_mult": 0.6,
-      "note": "Galloping (the listed speed) drains mount stamina; out of stamina the mount trots at 60% of its bonus until it recovers."
-    },
     "dismount": {
       "on_hit_chance": 0.6,
       "daze_s": 1.5,

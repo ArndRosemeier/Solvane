@@ -272,7 +272,7 @@ impl Held {
         holds: Option<&StyleHolds>,
     ) -> EngineResult<()> {
         self.sync_parts(world, body, model, host, player, holds)?;
-        let veiled = world.body_fx().veils(body);
+        let veiled = player.ride.in_saddle() || world.body_fx().veils(body);
         for p in self.shown.iter().flat_map(|(_, _, parts)| parts) {
             if world.is_unseen(*p) != veiled {
                 world.set_unseen(*p, veiled)?;
