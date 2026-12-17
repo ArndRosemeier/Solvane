@@ -1,7 +1,7 @@
 //! The copper workers fit standing seams and ridge lanterns over the actual
 //! roof planes. Nothing extends into the playable storeys.
 use super::{beam, brass, copper, drum, iron, patina, Works};
-use crate::land::quad;
+use crate::{land::quad, towns::architecture::CopperRoof};
 use engine::prelude::*;
 use engine::settlement::building::{eave_of, house_shape, roof_at};
 use engine::settlement::town::{BuildingKind, RoofCover, RoofKind, TownBuilding};
@@ -11,7 +11,7 @@ pub(super) fn dress(
     w: &mut Works,
     b: &TownBuilding,
     base: Vec3,
-    occupied: bool,
+    role: CopperRoof,
 ) -> EngineResult<()> {
     if b.cover != RoofCover::Copper || b.sanctuary.is_some() || matches!(b.kind, BuildingKind::Mill)
     {
@@ -28,6 +28,85 @@ pub(super) fn dress(
     let u = Vec3::new(b.angle.cos() as f32, 0., b.angle.sin() as f32);
     let v = Vec3::new(b.vx as f32, 0., b.vz as f32);
     let centre = Vec3::new(b.cx as f32, b.floor_y as f32, b.cz as f32) - base;
+    // The street profile already trims every face on workshop plots.
+    if crate::towns::architecture::landmark(b) {
+        ironwork(w, b, &s, centre, u, v)?;
+    }
+    let point = |p: f64, q: f64| {
+        let (x, z) = if b.ridge_along_u {
+            (p, q + mid)
+        } else {
+            (q, p + mid)
+        };
+        centre + u * x as f32 + v * z as f32 + Vec3::Y * roof_at(b, &s, x, z) as f32
+    };
+    let hip = b.roof == RoofKind::Hip && a > d * 0.6;
+    let e = d + eave_of(b);
+    let end = if hip {
+        a + eave_of(b)
+    } else if b.attached && b.ridge_along_u {
+        a
+    } else {
+        a + 0.29
+    };
+    let ridge = if hip { (a - d).max(0.) } else { end };
+    let trim = if b.seed % 3 == 0 { brass() } else { copper() };
+    if ridge > 0.1 {
+        beam(
+            &mut w.frame,
+            point(-ridge, 0.),
+            point(ridge, 0.),
+            0.24,
+            trim,
+        )?;
+    }
+    for side in [-1., 1.] {
+        let q = side * e;
+        beam(&mut w.frame, point(-end, q), point(end, q), 0.22, trim)?;
+        for sign in [-1., 1.] {
+            beam(
+                &mut w.frame,
+                point(sign * ridge, 0.),
+                point(sign * end, q),
+                0.21,
+                brass(),
+            )?;
+        }
+        let ribs = (end / 0.85).ceil() as i32;
+        for i in (1 - ribs)..ribs {
+            let p = end * i as f64 / ribs as f64;
+            // Where a seam meets a hip, end it at the changing roof plane.
+            let fraction = if hip {
+                ((p.abs() - ridge) / (end - ridge)).max(0.)
+            } else {
+                0.
+            };
+            beam(
+                &mut w.frame,
+                point(p, q * fraction),
+                point(p, q),
+                0.085,
+                if i % 3 == 0 { trim } else { iron() },
+            )?;
+        }
+    }
+    if role == CopperRoof::Lantern && a.min(d) > 2.25 {
+        let p = point(0., 0.);
+        let scale = (a.min(d) as f32 * 0.36).clamp(0.86, 1.9);
+        let rise = if b.seed % 3 == 0 { 3.8 } else { 1.8 };
+        lantern(w, p, scale, rise, b.seed)?;
+    }
+    Ok(())
+}
+
+fn ironwork(
+    w: &mut Works,
+    b: &TownBuilding,
+    s: &engine::settlement::building::HouseShape,
+    centre: Vec3,
+    u: Vec3,
+    v: Vec3,
+) -> EngineResult<()> {
     // Fix the ironwork to each actual wall (including upper jetties).
     // Only the outside edges of openings get mouldings. Keep doors clear.
     for (level, floor) in s.storeys.iter().enumerate() {
@@ -122,70 +201,6 @@ pub(super) fn dress(
                 }
             }
         }
-    }
-    let point = |p: f64, q: f64| {
-        let (x, z) = if b.ridge_along_u {
-            (p, q + mid)
-        } else {
-            (q, p + mid)
-        };
-        centre + u * x as f32 + v * z as f32 + Vec3::Y * roof_at(b, &s, x, z) as f32
-    };
-    let hip = b.roof == RoofKind::Hip && a > d * 0.6;
-    let e = d + eave_of(b);
-    let end = if hip {
-        a + eave_of(b)
-    } else if b.attached && b.ridge_along_u {
-        a
-    } else {
-        a + 0.29
-    };
-    let ridge = if hip { (a - d).max(0.) } else { end };
-    let trim = if b.seed % 3 == 0 { brass() } else { copper() };
-    if ridge > 0.1 {
-        beam(
-            &mut w.frame,
-            point(-ridge, 0.),
-            point(ridge, 0.),
-            0.24,
-            trim,
-        )?;
-    }
-    for side in [-1., 1.] {
-        let q = side * e;
-        beam(&mut w.frame, point(-end, q), point(end, q), 0.22, trim)?;
-        for sign in [-1., 1.] {
-            beam(
-                &mut w.frame,
-                point(sign * ridge, 0.),
-                point(sign * end, q),
-                0.21,
-                brass(),
-            )?;
-        }
-        let ribs = (end / 0.85).ceil() as i32;
-        for i in (1 - ribs)..ribs {
-            let p = end * i as f64 / ribs as f64;
-            // Where a seam meets a hip, end it at the changing roof plane.
-            let fraction = if hip {
-                ((p.abs() - ridge) / (end - ridge)).max(0.)
-            } else {
-                0.
-            };
-            beam(
-                &mut w.frame,
-                point(p, q * fraction),
-                point(p, q),
-                0.085,
-                if i % 3 == 0 { trim } else { iron() },
-            )?;
-        }
-    }
-    if !occupied && a.min(d) > 2.25 && b.seed % 5 != 0 {
-        let p = point(0., 0.);
-        let scale = (a.min(d) as f32 * 0.36).clamp(0.86, 1.9);
-        let rise = if b.seed % 3 == 0 { 3.8 } else { 1.8 };
-        lantern(w, p, scale, rise, b.seed)?;
     }
     Ok(())
 }

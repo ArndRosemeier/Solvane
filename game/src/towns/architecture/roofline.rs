@@ -10,6 +10,9 @@ use engine::{
         town::{RoofCover, TownBuilding},
     },
 };
+mod watch;
+pub(in crate::towns) use watch::tusk;
+
 const SIDES: [f32; 2] = [-1., 1.];
 const Y: Vec3 = Vec3::Y;
 
@@ -249,7 +252,7 @@ impl Bay {
         rib(
             &mut b.frame,
             [
-                (p - Y * 0.22, 0.47),
+                (p - Y * (self.rise + 0.08), 0.47),
                 (p + Y * 0.54, 0.6),
                 (p + Y * 1.03, 0.2),
                 (p + Y * h, 0.21),
@@ -263,7 +266,7 @@ impl Bay {
                 (bend, 0.135),
                 (bend.lerp(q + Y * h * 0.8, 0.84), 0.135),
                 (q + Y * h * 0.64, 0.14),
-                (q - Y * 0.25, 0.19),
+                (q - Y * (self.rise + 0.08), 0.19),
             ],
             patina,
         )?;
@@ -308,13 +311,14 @@ impl Bay {
 impl Batch {
     pub(super) fn roofline(
         &mut self,
-        style: Street,
+        profile: super::Profile,
         b: &TownBuilding,
         shell: &HouseShape,
         base: Vec3,
         u: Vec3,
         v: Vec3,
     ) -> EngineResult<()> {
+        let style = profile.street;
         let bay = Bay {
             centre: base + Y * shell.top as f32 + v * ((shell.back + shell.front) * 0.5) as f32,
             across: u * (b.hu as f32 - if b.attached { 0.34 } else { 0. }),
@@ -326,7 +330,16 @@ impl Batch {
             Street::StoneHall | Street::Terrace => bay.stepped(self, style == Street::Terrace),
             Street::Longhouse | Street::Timber | Street::Quay => bay.ribs(self, style),
             Street::Eclipse => bay.eclipse(self),
-            Street::Still => bay.still(self),
+            Street::Still if profile.still => bay.still(self),
+            Street::Still => Ok(()),
+            Street::WarTent
+                if b.cover == RoofCover::Flat
+                    && b.hu.min(b.hv) >= 2.85
+                    && (matches!(b.kind, engine::settlement::town::BuildingKind::Hall)
+                        || b.seed % 5 == 0) =>
+            {
+                bay.watch(self)
+            }
             Street::WarTent if b.cover == RoofCover::Flat && b.seed % 3 == 0 => bay.hide(self),
             Street::WarTent => Ok(()),
             Street::Local | Street::Crystal | Street::Arbor => {

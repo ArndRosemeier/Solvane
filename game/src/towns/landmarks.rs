@@ -87,6 +87,8 @@ impl TownMaterials {
 /// then drain via Art::spawn_some. Neither callers nor recipes own handles.
 #[derive(Default)]
 pub(crate) struct Art {
+    // Plot ids reserved by the harbour. Consumed on the planning worker.
+    pub(super) industrial_roofs: Vec<usize>,
     canopy: Option<Box<super::canopy::Build>>,
     meshes: Vec<(Pieces, Place, Motion)>,
     // The batch in `meshes` that holds every piece with its own levels of

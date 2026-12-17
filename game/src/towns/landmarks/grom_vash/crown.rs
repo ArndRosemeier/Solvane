@@ -2,45 +2,12 @@
 //! the bronze drums, the awning pendants and the hall's broken skyline.
 //! Work in hall axes and keep every piece in one of Hall's six batches.
 
-use super::{add_box, beam, patch, quad, wall_frame, Hall, Tier};
+use super::{add_box, beam, patch, wall_frame, Hall, Tier};
 use engine::prelude::*;
 use std::f32::consts::TAU;
 
-/// Bend the horn out of its socket then turn the tip back towards its
-/// partner. The short bronze sleeve and the enamel share their end ring.
 pub(super) fn tusk(h: &mut Hall, frame: Mat4, hand: f32, size: f32) -> EngineResult<()> {
-    let sections = [
-        (0., -0.07, 0.138),
-        (0.094, 0.16, 0.129),
-        (0.144, 0.31, 0.104),
-        (0.171, 0.55, 0.079),
-        (0.147, 0.76, 0.052),
-        (0.044, 1., 0.006),
-    ];
-    let ring = |i: usize, j: usize| {
-        let (x, y, r) = sections[i];
-        let (s, c) = (TAU * j as f32 / 7.).sin_cos();
-        Vec3::new(hand * x + r * c, y, r * s - 0.24 * y) * size
-    };
-    for i in 0..sections.len() - 1 {
-        for j in 0..7 {
-            let a = ring(i, j);
-            let b = ring(i, j + 1);
-            let c = ring(i + 1, j + 1);
-            let d = ring(i + 1, j);
-            let outward = (d - a).cross(b - a).normalize();
-            let colour = [
-                rgb(111, 62, 40),
-                rgb(215, 151, 72),
-                rgb(180, 135, 86),
-                rgb(213, 176, 112),
-                rgb(235, 209, 161),
-            ][i];
-            let mesh = if i < 2 { &mut h.bronze } else { &mut h.basalt };
-            quad(mesh, &frame, [a, d, c, b], outward, colour)?;
-        }
-    }
-    Ok(())
+    crate::towns::architecture::tusk(&mut h.bronze, &mut h.basalt, frame, hand, size)
 }
 
 /// Paired stacks of red sandstone clasp the upper tiers. Keep an uninterrupted

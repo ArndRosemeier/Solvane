@@ -268,6 +268,7 @@ fn foundries(art: &mut Art, plan: &TownPlan, cranes: &[usize]) -> EngineResult<(
         .collect();
     roofs.sort_by_key(|b| (matches!(b.kind, BuildingKind::House), b.seed));
     let base = Place::new(plan.centre[0] as f32, 0., plan.centre[1] as f32);
+    art.industrial_roofs.extend_from_slice(cranes);
     let mut used = Vec::<Vec3>::new();
     let mut w = Works::default();
     for b in roofs {
@@ -283,6 +284,7 @@ fn foundries(art: &mut Art, plan: &TownPlan, cranes: &[usize]) -> EngineResult<(
             break;
         }
         used.push(roof);
+        art.industrial_roofs.push(b.id);
         let side = Vec3::new(b.angle.cos() as f32, 0., b.angle.sin() as f32);
         let low = (b.floor_y + b.floor_h * b.floors as f64) as f32;
         let twin = i % 3 == 0 && b.hu > 3.1;
@@ -360,12 +362,9 @@ fn foundries(art: &mut Art, plan: &TownPlan, cranes: &[usize]) -> EngineResult<(
         }
     }
     for b in &plan.buildings {
-        let occupied = cranes.contains(&b.id)
-            || used.iter().any(|p| {
-                (p.x + base.position.x - b.cx as f32).hypot(p.z + base.position.z - b.cz as f32)
-                    < 0.1
-            });
-        roof::dress(&mut w, b, base.position, occupied)?;
+        let use_of_roof =
+            super::super::architecture::CopperRoof::choose(b, art.industrial_roofs.contains(&b.id));
+        roof::dress(&mut w, b, base.position, use_of_roof)?;
     }
     if w.frame.face_count() > 0 {
         w.publish(art, base)?;

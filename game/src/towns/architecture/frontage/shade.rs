@@ -5,6 +5,71 @@ use super::{beam, gaps, Batch, Front, Street, TownBuilding, WallOpening, Y};
 use engine::prelude::*;
 
 impl Front {
+    /// Hang the company colours in a gap on the storey above the awning.
+    /// Keep the raised bronze fork and its crossbar off the windows.
+    pub(super) fn standard(
+        &self,
+        b: &mut Batch,
+        holes: &[WallOpening],
+        seed: u32,
+    ) -> EngineResult<()> {
+        let spans = gaps(
+            self.plane.len,
+            holes.iter().map(|o| (o.s0 as f32, o.s1 as f32)),
+        );
+        let Some((l, r)) = spans
+            .into_iter()
+            .max_by(|a, b| (a.1 - a.0).total_cmp(&(b.1 - b.0)))
+            .filter(|(l, r)| r - l > 1.1)
+        else {
+            return Ok(());
+        };
+        let w = ((r - l) * 0.39).min(1.03);
+        let x = (r + l) * 0.5;
+        let h = self.h - 0.42;
+        let gold = rgb(228, 157, 65);
+        let cloth = if seed & 2 == 0 {
+            rgb(167, 27, 17)
+        } else {
+            rgb(53, 38, 38)
+        };
+        let p = |s: f32, t: f32| {
+            self.pos(
+                x + s * w,
+                h * (1. - t) + 0.23 * t,
+                0.44 + 0.078 * (1. - s.abs()) + 0.07 * t,
+            )
+        };
+        beam(&mut b.frame, p(-1.16, 0.), p(1.16, 0.), 0.113, gold)?;
+        for hand in [-1., 1.] {
+            let at = |s, t| p(s * hand, t);
+            beam(
+                &mut b.frame,
+                self.pos(x + hand * w * 0.87, h, 0.),
+                at(0.87, 0.),
+                0.119,
+                self.trim,
+            )?;
+            b.hide_panel([at(0., 0.), at(1., 0.), at(1., 0.82), at(0., 1.)], cloth)?;
+            let raised = |s, t| at(s, t) + self.plane.out * 0.054;
+            for (a, d) in [
+                ((0.93, 0.), (0.93, 0.8)),
+                ((0.93, 0.8), (0., 0.97)),
+                ((0., 0.7), (0.52, 0.38)),
+                ((0.52, 0.38), (0.31, 0.17)),
+            ] {
+                beam(
+                    &mut b.frame,
+                    raised(a.0, a.1),
+                    raised(d.0, d.1),
+                    0.077,
+                    gold,
+                )?;
+            }
+        }
+        Ok(())
+    }
+
     pub(super) fn shade(
         &self,
         b: &mut Batch,
@@ -19,7 +84,11 @@ impl Front {
         if drop < 0.24 || width < 1.2 {
             return Ok(());
         }
-        let depth = if hide { 1.04 } else { 0.89 };
+        let depth = if hide {
+            1.04
+        } else {
+            0.87 + ((seed >> 3) % 4) as f32 * 0.105
+        };
         let count = (width / if hide { 2.1 } else { 1.32 })
             .round()
             .clamp(2., 6.) as u32;
@@ -40,6 +109,10 @@ impl Front {
         };
         let dye = if hide {
             [rgb(246, 78, 42), rgb(219, 54, 29), rgb(250, 88, 59)]
+        } else if seed & 16 != 0 {
+            [rgb(159, 65, 36), rgb(236, 181, 84), rgb(185, 87, 42)]
+        } else if seed & 32 != 0 {
+            [rgb(47, 120, 115), rgb(234, 195, 115), rgb(44, 104, 108)]
         } else {
             [rgb(248, 163, 58), rgb(58, 164, 159), rgb(240, 189, 90)]
         };

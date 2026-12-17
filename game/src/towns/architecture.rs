@@ -15,6 +15,58 @@ mod crown;
 mod facade;
 mod frontage;
 mod roofline;
+pub(super) use roofline::tusk;
+
+/// Keep the Engine's unique drums, mills, warehouses and seats of rule.
+pub(super) fn landmark(b: &TownBuilding) -> bool {
+    b.form != BuildingForm::Framed
+        || b.style.hoist
+        || b.style.crest.is_some()
+        || b.style.ruin.is_some()
+        || b.sanctuary.is_some()
+        || matches!(b.kind, BuildingKind::Mill | BuildingKind::Temple)
+        || matches!(b.trade.as_str(), "warehouse" | "ruler")
+}
+
+/// Choose the installation once for the roof and the shop below.
+/// A crane or furnace takes precedence over all smaller roof furniture.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub(super) enum CopperRoof {
+    Industrial,
+    Still,
+    Lantern,
+    Plain,
+}
+
+impl CopperRoof {
+    pub(super) fn choose(b: &TownBuilding, industrial: bool) -> Self {
+        if industrial {
+            Self::Industrial
+        } else if b.hu.min(b.hv) < 2.25 {
+            Self::Plain
+        } else if b.seed % 5 < 2 && !landmark(b) {
+            Self::Still
+        } else if b.seed % 5 == 4 {
+            Self::Plain
+        } else {
+            Self::Lantern
+        }
+    }
+}
+
+#[derive(Clone, Copy)]
+struct Profile {
+    street: Street,
+    still: bool,
+}
+
+impl Profile {
+    fn new(street: Street, b: &TownBuilding, industrial: &[usize]) -> Self {
+        let still = street == Street::Still
+            && CopperRoof::choose(b, industrial.contains(&b.id)) == CopperRoof::Still;
+        Self { street, still }
+    }
+}
 
 /// Indexed exactly like Engine's Style::people, including its exceptions
 /// for civic buildings. Never classify a plot a second time by bearing.
@@ -35,14 +87,7 @@ impl Styles {
             return Street::Local;
         }
         // Keep the Engine's unique drums, mills, warehouses and seats of rule.
-        if !matches!(style, Street::Crystal | Street::Arbor)
-            && (b.style.hoist
-                || b.style.ruin.is_some()
-                || b.style.crest.is_some()
-                || b.sanctuary.is_some()
-                || matches!(b.kind, BuildingKind::Mill | BuildingKind::Temple)
-                || matches!(b.trade.as_str(), "ruler" | "warehouse"))
-        {
+        if !matches!(style, Street::Crystal | Street::Arbor) && landmark(b) {
             return Street::Local;
         }
         style
@@ -97,7 +142,19 @@ impl Styles {
                         b.style.shutters = Some(0.);
                         b.style.awning = None;
                         b.style.stone = Some([165, 121, 82]);
-                        b.style.wash = Some([226, 151 + (b.seed % 27) as u8, 76]);
+                        b.cover = RoofCover::Copper;
+                        b.pitch = [0.09, 0.16, 0.24, 0.32][(b.seed >> 6) as usize % 4];
+                        if !b.attached && b.seed & 8 != 0 {
+                            b.roof = RoofKind::Gable;
+                        }
+                        b.style.wash = Some(
+                            [
+                                [218, 148, 64],
+                                [173, 90, 54],
+                                [114, 155, 126],
+                                [231, 178, 99],
+                            ][(b.seed >> 3) as usize % 4],
+                        );
                         b.style.timber = Some([55, 102, 91]);
                         b.style.paint = Some([42, 127, 125]);
                     }
@@ -146,6 +203,10 @@ impl Styles {
             return Ok(());
         }
         let [x, z] = plan.centre;
+        let industrial = art
+            .as_mut()
+            .map(|a| std::mem::take(&mut a.industrial_roofs))
+            .unwrap_or_default();
         let mut batch = Batch::default();
         for b in &plan.buildings {
             let style = self.style(b);
@@ -160,8 +221,9 @@ impl Styles {
                 Street::Crystal => Style::Crystal,
                 Street::Arbor => Style::Arbor,
                 other => {
-                    batch.frontage(other, b, &shell, base, u, v)?;
-                    batch.roofline(other, b, &shell, base, u, v)?;
+                    let profile = Profile::new(other, b, &industrial);
+                    batch.frontage(profile, b, &shell, base, u, v)?;
+                    batch.roofline(profile, b, &shell, base, u, v)?;
                     continue;
                 }
             };

@@ -77,10 +77,16 @@ look down from the opposite corner. Keep scale, lighting and framing fixed.
   A two-storey workshop needs an unbroken strip of wall all the way up.
   Allow the tarps to end either side of the pipe. Where there is no route,
   keep the machinery on the roof. Leave a side stair free of tanks.
+  At the next workshop, check the sill for spools, pipe offcuts or flasks.
+  From the harbour, look for gaps between the kettle loops and ridge
+  lanterns. Each crane and furnace reserves its entire roof by plot ID.
+  Use `CopperRoof::choose` for both the roof trim and street plumbing.
 * At Grom-Vash look back along the street under a hide. Paired uprights
   should spread towards their feet, with a binding above the load. Leave
-  the watch roof visible from above. In a street of taller buildings the
-  lower shelter should still carry the silhouette.
+  clear space around upper windows when hanging clan standards. From
+  across the market, look for bronze-bound tusks above the open galleries.
+  Use the hall’s horn profile on the watches and leave enough low
+  battlements between them to frame the Iron Tusk hall.
 * At Verdant Landing compare the battered supports with the vertical
   shoulders of Khaz-Dûrn. Follow the line of green ceramic over a door and
   a window. Narrow walls lose the bronze inlay first. Keep wide civic
@@ -104,8 +110,9 @@ Changing a palette alone cannot turn a stone hall into a tree crown.
 | `crystal`, `arbor` | The two canopy profiles. A canopy supplies its own style. |
 | `stone_hall`, `eclipse` | Dwarven shoulders or Umbral lancets for a surface plot. |
 | `longhouse` | Paired ridge ribs over a steep shingled gable. |
-| `war_tent` | Bound splayed posts supporting hides over the street and occasional rooftop shelters. |
-| `still`, `terrace` | Copper returns under split shades or a stepped stone arcade with glazed trim. |
+| `war_tent` | Splayed posts, hide shelters, clan standards and tusked watchtowers. |
+| `still` | Seamed copper roofs, workshop counters and pipe runs under split shades. |
+| `terrace` | Stepped stone arcades with glazed trim. |
 
 For a new variant, follow [the plot adapter](../game/src/towns/architecture.rs)
 through both planning and worker preparation. The [street supports](../game/src/towns/architecture/frontage.rs)

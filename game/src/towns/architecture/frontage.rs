@@ -301,13 +301,14 @@ impl Front {
 impl Batch {
     pub(super) fn frontage(
         &mut self,
-        style: Street,
+        profile: super::Profile,
         b: &TownBuilding,
         shell: &HouseShape,
         base: Vec3,
         u: Vec3,
         v: Vec3,
     ) -> EngineResult<()> {
+        let style = profile.street;
         for level in &shell.storeys {
             for w in &level.walls {
                 if b.attached && matches!(w.id, WallSide::Left | WallSide::Right) {
@@ -326,9 +327,17 @@ impl Batch {
                             front.war_hide(self, &w.opens, top, b)?;
                             continue;
                         }
-                        Street::Still => front.workshop(self, top, b, shell)?,
+                        Street::Still => front.workshop(self, top, b, shell, profile.still)?,
                         _ => {}
                     }
+                }
+                if style == Street::WarTent
+                    && w.id == WallSide::Front
+                    && level.y0 > 0.
+                    && !b.style.balcony
+                    && b.seed % 4 != 0
+                {
+                    front.standard(self, &w.opens, b.seed)?;
                 }
                 front.wall(self, &w.opens)?;
             }

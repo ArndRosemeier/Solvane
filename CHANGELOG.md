@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.578 (2026-12-17)
+
+- At Grom-Vash, bronze-bound tusks crown the street watches and clan standards hang above the hides.
+- Cinderwick’s workshops have copper seams, ridge lanterns, patchwork shades and stocked counters. The stills now leave the crane and furnace roofs clear.
+
 ## 0.577 (2026-12-17)
 
 - Cinderwick's workshop stills pipe downhill to copper receivers beside the door. Cut awnings leave the plumbing exposed.

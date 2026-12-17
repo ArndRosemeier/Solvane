@@ -12,8 +12,17 @@ impl Front {
         top: f32,
         house: &TownBuilding,
         shell: &HouseShape,
+        still: bool,
     ) -> EngineResult<()> {
         let len = self.plane.len;
+        let clear = (top + 0.14).max(2.42);
+        if house.style.side_steps == 0 && !house.style.arcade {
+            self.counter(b, shell, house.seed)?;
+        }
+        if !still {
+            let hem = 0.14 + ((house.seed >> 4) % 4) as f32 * 0.27;
+            return self.shade(b, hem, len - 0.15, clear, house.seed);
+        }
         let holes = shell
             .storeys
             .iter()
@@ -23,10 +32,6 @@ impl Front {
         let widest = gaps(len, holes)
             .into_iter()
             .max_by(|a, b| (a.1 - a.0).total_cmp(&(b.1 - b.0)));
-        let clear = (top + 0.14).max(2.42);
-        if house.style.side_steps == 0 {
-            self.counter(b, shell)?;
-        }
         let Some((l, r)) = widest.filter(|(l, r)| r - l > 0.63) else {
             return self.shade(b, 0.12, len - 0.12, clear, house.seed);
         };
@@ -80,7 +85,7 @@ impl Front {
 
     // A service hatch on the first deep sill. Keep the hardware below
     // the window and the angled braces inside its width.
-    fn counter(&self, b: &mut Batch, shell: &HouseShape) -> EngineResult<()> {
+    fn counter(&self, b: &mut Batch, shell: &HouseShape, seed: u32) -> EngineResult<()> {
         let front = &shell.storeys[0].walls[0];
         let Some(o) = front
             .opens
@@ -91,18 +96,78 @@ impl Front {
         };
         let w = (o.s1 - o.s0) as f32;
         let x = (o.s0 + o.s1) as f32 * 0.5;
-        let y = o.t0 as f32 - 0.12;
+        let y = o.t0 as f32 - 0.44;
         self.wall_piece(&mut b.wood, x, y, w, 0.14, 0.55, rgb(133, 76, 45))?;
         for s in [-1., 1.] {
             let pos = x + w * 0.34 * s;
             beam(
                 &mut b.wood,
-                self.pos(pos, y - 0.47, 0.025),
+                self.pos(pos, (y - 0.47).max(0.06), 0.025),
                 self.pos(pos, y - 0.07, 0.46),
                 0.108,
                 self.body,
             )?;
             self.wall_piece(&mut b.frame, pos, y, 0.075, 0.15, 0.57, self.trim)?;
+        }
+        let shelf = self.pos(x, y + 0.07, 0.31);
+        let along = self.plane.along;
+        let brass = rgb(226, 156, 62);
+        // The sill bounds both the brace and the stock. Alternate between
+        // nested pipe offcuts, spools of wire and beaten copper flasks.
+        if seed % 3 == 0 {
+            let sleeve = |p: Vec3, t| p + along * (w * t);
+            for (height, depth) in [(0.081, -0.09), (0.081, 0.09), (0.213, 0.)] {
+                let p = shelf + Y * height + self.plane.out * depth;
+                rib(
+                    &mut b.frame,
+                    [(sleeve(p, -0.42), 0.081), (sleeve(p, 0.42), 0.081)],
+                    self.trim,
+                )?;
+                for t in [-0.28, 0.24] {
+                    rib(
+                        &mut b.frame,
+                        [(sleeve(p, t), 0.09), (sleeve(p, t + 0.05), 0.09)],
+                        brass,
+                    )?;
+                }
+            }
+        } else {
+            let n = (w / 0.255).floor().clamp(2., 5.) as u32;
+            for i in 0..n {
+                let p = shelf + along * (w * ((i as f32 + 0.5) / n as f32 - 0.5));
+                let h = 0.21 + ((seed.wrapping_add(i)) % 3) as f32 * 0.055;
+                let dye = if i % 2 == 0 { self.trim } else { self.body };
+                if seed % 3 == 1 {
+                    rib(
+                        &mut b.frame,
+                        [
+                            (p, 0.107),
+                            (p + Y * 0.04, 0.107),
+                            (p + Y * 0.041, 0.078),
+                            (p + Y * (h - 0.04), 0.078),
+                            (p + Y * (h - 0.039), 0.107),
+                            (p + Y * h, 0.107),
+                        ],
+                        dye,
+                    )?;
+                } else {
+                    rib(
+                        &mut b.frame,
+                        [
+                            (p, 0.077),
+                            (p + Y * h * 0.56, 0.111),
+                            (p + Y * h * 0.8, 0.05),
+                            (p + Y * h, 0.05),
+                        ],
+                        dye,
+                    )?;
+                }
+                rib(
+                    &mut b.frame,
+                    [(p + Y * h * 0.41, 0.108), (p + Y * h * 0.55, 0.115)],
+                    brass,
+                )?;
+            }
         }
         Ok(())
     }

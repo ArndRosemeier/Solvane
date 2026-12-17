@@ -307,10 +307,58 @@ fn shared_roof_profiles_clear_real_rooms() -> EngineResult<()> {
         let styles = Styles(vec![style]);
         styles.shape(std::slice::from_mut(&mut b));
         assert_eq!(styles.style(&b), style);
+        if style == Still {
+            assert!(b.cover == RoofCover::Copper);
+            assert!(Profile::new(style, &b, &[]).still);
+            assert!(!Profile::new(style, &b, &[b.id]).still);
+            assert_eq!(CopperRoof::choose(&b, true), CopperRoof::Industrial);
+            let mut plot = b.clone();
+            for (seed, role) in [(7, CopperRoof::Lantern), (9, CopperRoof::Plain)] {
+                plot.seed = seed;
+                assert_eq!(CopperRoof::choose(&plot, false), role);
+            }
+        }
+        if style == WarTent {
+            let mut tower = b.clone();
+            tower.seed = 10;
+            let shell = house_shape(&tower);
+            let mut watch = Batch::default();
+            watch.roofline(
+                Profile::new(style, &tower, &[]),
+                &tower,
+                &shell,
+                Vec3::ZERO,
+                Vec3::X,
+                Vec3::Z,
+            )?;
+            let (_, hi) = watch.masonry.bounds().unwrap();
+            assert!(hi.y > shell.top as f32 + 8.);
+            let mut count = 0;
+            for mesh in [
+                watch.masonry,
+                watch.wood,
+                watch.frame,
+                watch.hide,
+                watch.glow,
+            ] {
+                count += mesh.face_count();
+                assert!(mesh.build().positions.iter().all(|p| p.is_finite()
+                    && p.x.abs() < tower.hu as f32
+                    && p.y > shell.top as f32 - 0.1));
+            }
+            assert!(count < 2000, "{count} faces in a single tower");
+        }
         let shell = house_shape(&b);
         assert_eq!(door(&old), door(&shell), "{style:?}");
         let mut batch = Batch::default();
-        batch.roofline(style, &b, &shell, Vec3::ZERO, Vec3::X, Vec3::Z)?;
+        batch.roofline(
+            Profile::new(style, &b, &[]),
+            &b,
+            &shell,
+            Vec3::ZERO,
+            Vec3::X,
+            Vec3::Z,
+        )?;
         let mut faces = 0;
         for mesh in [
             batch.masonry,
@@ -378,7 +426,14 @@ fn street_supports_clear_offset_doors_on_shared_plots() -> EngineResult<()> {
                 o.t1 as f32,
             );
             let mut batch = Batch::default();
-            batch.frontage(style, &b, &shell, Vec3::ZERO, Vec3::X, Vec3::Z)?;
+            batch.frontage(
+                Profile::new(style, &b, &[]),
+                &b,
+                &shell,
+                Vec3::ZERO,
+                Vec3::X,
+                Vec3::Z,
+            )?;
             let mut faces = 0;
             for mesh in [batch.masonry, batch.frame, batch.wood, batch.hide] {
                 faces += mesh.face_count();
@@ -440,7 +495,14 @@ fn three_streets_read_below_the_eaves() -> EngineResult<()> {
         Styles(vec![style]).shape(std::slice::from_mut(&mut b));
         let shell = house_shape(&b);
         let mut batch = Batch::default();
-        batch.frontage(style, &b, &shell, Vec3::ZERO, Vec3::X, Vec3::Z)?;
+        batch.frontage(
+            Profile::new(style, &b, &[]),
+            &b,
+            &shell,
+            Vec3::ZERO,
+            Vec3::X,
+            Vec3::Z,
+        )?;
         let front = shell.storeys[0].front as f32;
         if style == Terrace {
             assert_eq!(batch.hide.face_count(), 0);
