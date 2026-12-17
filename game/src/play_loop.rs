@@ -1124,8 +1124,9 @@ impl PlayLoop {
         frame: &Frame,
         parts: &mut Parts,
     ) -> EngineResult<bool> {
+        let humanoids_awaited = self.humanoids_awaited();
         let PlayLoop { art_ready, body, ref mut entry, ref mut face_weights, ref mut host,
-            ref humanoids, ref mut outfit_looks, ref mut rig, rules, ref mut sounds, ref mut wardrobe, who, .. } = *self;
+            ref mut outfit_looks, ref mut rig, rules, ref mut sounds, ref mut wardrobe, who, .. } = *self;
         if let (Some(loading), Some(b)) = (entry.as_mut(), body) {
             // The short sounds are decoded by now, or nearly (a worker
             // thread does it while the land loads).
@@ -1151,7 +1152,7 @@ impl PlayLoop {
             }
             // The humanoid camps round the player, dressed on threads since
             // the loading began (dress_humanoids_ahead).
-            if humanoids.busy() {
+            if humanoids_awaited {
                 return Ok(false);
             }
             // No inputs or host movement while the first physics step runs
@@ -2322,6 +2323,28 @@ impl PlayLoop {
         Ok(())
     }
 
+    /// The creatures of every camp and mob within [`HUMANOID_PREPARE_M`] of
+    /// a player or of `also` (the arrival spot).
+    fn creatures_near(host: &Host, also: Option<Vec3>) -> BTreeSet<String> {
+        let mut near: Vec<[f32; 3]> = host.players().map(|(_, a)| a.feet).collect();
+        near.extend(also.map(|p| p.to_array()));
+        let close = |at: [f32; 3]| {
+            near.iter()
+                .any(|p| (p[0] - at[0]).hypot(p[2] - at[2]) < HUMANOID_PREPARE_M)
+        };
+        let mut out = BTreeSet::new();
+        for (c, camp) in host.camps().iter().enumerate() {
+            let at = host
+                .patrol(c)
+                .map_or([camp.at[0], 0.0, camp.at[1]], |p| p.at);
+            if close(at) {
+                out.extend(camp.mobs.iter().map(|m| m.creature.clone()));
+            }
+        }
+        out.extend(host.mobs().filter(|m| !m.gone && close(m.feet)).map(|m| m.creature.clone()));
+        out
+    }
+
     /// Starts dressing, on threads, the humanoid looks of every camp and mob
     /// within [`HUMANOID_PREPARE_M`] of a player (each faction once).
     fn prepare_humanoids_near(
@@ -2329,26 +2352,25 @@ impl PlayLoop {
         humanoids: &mut solvane_game::humanoids::Humanoids,
         also: Option<Vec3>,
     ) -> EngineResult<()> {
-        let mut near: Vec<[f32; 3]> = host.players().map(|(_, a)| a.feet).collect();
-        near.extend(also.map(|p| p.to_array()));
-        let close = |at: [f32; 3]| {
-            near.iter()
-                .any(|p| (p[0] - at[0]).hypot(p[2] - at[2]) < HUMANOID_PREPARE_M)
-        };
-        for (c, camp) in host.camps().iter().enumerate() {
-            let at = host
-                .patrol(c)
-                .map_or([camp.at[0], 0.0, camp.at[1]], |p| p.at);
-            if close(at) {
-                for m in &camp.mobs {
-                    humanoids.prepare(&m.creature)?;
-                }
-            }
-        }
-        for m in host.mobs().filter(|m| !m.gone && close(m.feet)) {
-            humanoids.prepare(&m.creature)?;
+        for c in Self::creatures_near(host, also) {
+            humanoids.prepare(&c)?;
         }
         Ok(())
+    }
+
+    /// Whether the loading screen still waits for humanoid looks. A verify
+    /// run waits for all it started (every awake body is made in its first
+    /// frame of play). A game waits only for those round the arrival spot
+    /// and the start town's watch; far camps that never sleep (the
+    /// highwaymen, 26 to 39 s to dress) come in later, out of sight.
+    fn humanoids_awaited(&self) -> bool {
+        if engine::env::verify_run() {
+            return self.humanoids.busy();
+        }
+        Self::creatures_near(&self.host, Some(self.feet0))
+            .iter()
+            .chain(self.folk.pending_watches().iter().map(|w| &w.creature))
+            .any(|c| self.humanoids.pending(c))
     }
 
     /// Under the loading screen: the humanoids round the players and round
