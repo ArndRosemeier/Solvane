@@ -6,7 +6,7 @@
 
 use crate::pockets::format_distance;
 use engine::prelude::*;
-use engine::settlement::signpost::{signpost, SignArm, SignLight, SignStyle};
+use engine::settlement::signpost::{signpost, SignArm, SignLight, SignLightKind, SignStyle};
 use serde::Deserialize;
 use solvane_areas::pockets::Signpost;
 use std::collections::BTreeMap;
@@ -104,6 +104,42 @@ pub fn prepare(signposts: &[Signpost], data: &Path) -> EngineResult<Vec<Prepared
             solid: sign.solid,
         })
     })
+}
+
+/// How far off a signpost is drawn (m): a prop's reach.
+const SIGN_SEEN_M: f32 = 240.0;
+
+/// Puts a prepared signpost into the world with its foot at `(x, y, z)`,
+/// without yaw (each board already points down its own road), and the box
+/// one cannot walk through. Its lights are the caller's.
+pub fn spawn_at(world: &mut World, sign: &PreparedSign, x: f32, y: f32, z: f32) -> EngineResult<()> {
+    let place = Place::new(x, y, z);
+    for mesh in &sign.meshes {
+        let id = world.spawn_lod_prepared(vec![(mesh.clone(), SIGN_SEEN_M)])?;
+        world.set_lod_places(id, &[place])?;
+    }
+    let (c, half) = sign.solid;
+    world.add_collider_box(Place::new(x + c.x, y + c.y, z + c.z), half)?;
+    Ok(())
+}
+
+/// Lights a signpost's brazier, lantern or glowing letters for good, as a
+/// camp keeps its fires.
+pub fn light_always(world: &mut World, at: Vec3, l: &SignLight) -> EngineResult<()> {
+    let color = rgb(l.color[0], l.color[1], l.color[2]);
+    match l.kind {
+        SignLightKind::Fire => {
+            world.particles_mut().start(ParticleEmitter::flames(at, 0.3))?;
+            world.add_lamp(Lamp::fire(at))?;
+        }
+        SignLightKind::Lamp => {
+            world.add_lamp(Lamp::point(at, color, 2.5, 7.0))?;
+        }
+        SignLightKind::Glow => {
+            world.add_lamp(Lamp::point(at, color, 1.2, 4.0))?;
+        }
+    }
+    Ok(())
 }
 
 #[cfg(test)]

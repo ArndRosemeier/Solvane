@@ -64,7 +64,6 @@ pub const HABITAT_PROP_FILES: &[(&str, &str)] = &[
     ("watchtower", "camps/prop_watchtower.glb"),
     ("sun_banner", "camps/prop_sun_banner.glb"),
     ("stake_palisade", "camps/prop_stake_palisade.glb"),
-    ("signpost", "camps/prop_signpost.glb"),
     ("supply_crates", "camps/prop_supply_crates.glb"),
     ("boardwalk", "camps/prop_boardwalk.glb"),
     ("drowned_cottage", "camps/prop_drowned_cottage.glb"),

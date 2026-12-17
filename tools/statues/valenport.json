@@ -1,0 +1,67 @@
+{
+  "height_m": 5.6,
+  "colours": {"*": "d2cec4"},
+  "triangles": {"*": 800, "head": 1300, "skin_body": 700, "hair_core": 900, "wizard-robe": 1400, "monk-hood": 1000, "eyeL": 24, "eyeR": 24},
+  "statues": {
+    "imperial_legate": {
+      "actor": "human-m",
+      "garments": ["med-hose", "medieval-boots", "med-gambeson", "med-cuirass", "med-pauldrons", "med-vambraces", "med-greaves", "med-mantle"],
+      "hair": ["Hair_S_BrushCut", "Beard_Noble_Imperial"],
+      "pose": {
+        "head": {"degrees": [-6, -8, 0]},
+        "upperarm_r": {"aim": "lowerarm_r", "direction": [-0.45, 0.35, 0.8]},
+        "lowerarm_r": {"aim": "hand_r", "direction": [-0.25, 0.8, 0.55]},
+        "upperarm_l": {"aim": "lowerarm_l", "direction": [0.2, -1, 0.0]},
+        "lowerarm_l": {"aim": "hand_l", "direction": [0.12, -1, 0.3]}
+      }
+    },
+    "imperial_legate_broken": {
+      "actor": "human-m",
+      "garments": ["med-hose", "medieval-boots", "med-gambeson", "med-cuirass", "med-pauldrons", "med-vambraces", "med-greaves", "med-mantle"],
+      "hair": ["Hair_S_BrushCut", "Beard_Noble_Imperial"],
+      "pose": {
+        "head": {"degrees": [-6, -8, 0]},
+        "upperarm_r": {"aim": "lowerarm_r", "direction": [-0.45, 0.35, 0.8]},
+        "lowerarm_r": {"aim": "hand_r", "direction": [-0.25, 0.8, 0.55], "scale": 0.03},
+        "upperarm_l": {"aim": "lowerarm_l", "direction": [0.2, -1, 0.0]},
+        "lowerarm_l": {"aim": "hand_l", "direction": [0.12, -1, 0.3]}
+      }
+    },
+    "imperial_consul": {
+      "actor": "human-m",
+      "garments": ["wizard-robe", "ankle-boots", "med-mantle"],
+      "hair": ["Beard_Dwarf_FullSculpted"],
+      "pose": {
+        "head": {"degrees": [4, 10, 0]},
+        "upperarm_l": {"aim": "lowerarm_l", "direction": [0.12, -1, 0.08]},
+        "lowerarm_l": {"aim": "hand_l", "direction": [0.05, -0.15, 1]},
+        "upperarm_r": {"aim": "lowerarm_r", "direction": [-0.18, -1, 0.05]},
+        "lowerarm_r": {"aim": "hand_r", "direction": [-0.1, -1, 0.2]}
+      }
+    },
+    "imperial_consul_broken": {
+      "actor": "human-m",
+      "garments": ["wizard-robe", "ankle-boots", "med-mantle"],
+      "hair": ["Beard_Dwarf_FullSculpted"],
+      "pose": {
+        "head": {"degrees": [4, 10, 0]},
+        "upperarm_l": {"aim": "lowerarm_l", "direction": [0.12, -1, 0.08]},
+        "lowerarm_l": {"aim": "hand_l", "direction": [0.05, -0.15, 1], "scale": 0.03},
+        "upperarm_r": {"aim": "lowerarm_r", "direction": [-0.18, -1, 0.05]},
+        "lowerarm_r": {"aim": "hand_r", "direction": [-0.1, -1, 0.2]}
+      }
+    },
+    "imperial_matron": {
+      "actor": "human-f",
+      "garments": ["wizard-robe", "ankle-boots", "med-mantle", "monk-hood"],
+      "hair": [],
+      "pose": {
+        "head": {"degrees": [8, -6, 0]},
+        "upperarm_l": {"aim": "lowerarm_l", "direction": [0.15, -1, 0.1]},
+        "lowerarm_l": {"aim": "hand_l", "direction": [-0.7, -0.2, 0.7]},
+        "upperarm_r": {"aim": "lowerarm_r", "direction": [-0.15, -1, 0.1]},
+        "lowerarm_r": {"aim": "hand_r", "direction": [0.6, -0.5, 0.6]}
+      }
+    }
+  }
+}
