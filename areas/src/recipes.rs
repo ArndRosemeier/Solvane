@@ -710,6 +710,23 @@ pub const EARTH: usize = 6;
 pub const MUD: usize = 7;
 
 impl Palette {
+    /// Build the complete palette before loading any textures, including cave rock.
+    pub fn from_paint(p: &crate::data::Paint, recipes: &RegionRecipes) -> Result<Self, AreaError> {
+        let first = [
+            p.turf.clone(),
+            p.verge.clone(),
+            p.soil.clone(),
+            p.field.clone(),
+            p.road.clone(),
+            p.bank.clone(),
+        ];
+        let surface = Self::new(first, recipes)?;
+        match &p.under_land {
+            Some(under) => surface.with_under_land(under),
+            None => Ok(surface),
+        }
+    }
+
     /// `first` are the authored map's six roles; `recipes` the regions'.
     pub fn new(first: [PaintSet; 6], recipes: &RegionRecipes) -> Result<Palette, AreaError> {
         let mut sets: Vec<PaintSet> = first.into();
@@ -824,7 +841,7 @@ impl Palette {
         }
         if sets.len() > MAX_SETS {
             return Err(AreaError(format!(
-                "the regions' ground needs {} texture sets; Engine blends at most {MAX_SETS}",
+                "the regions need {} ground texture sets, but Engine supports at most {MAX_SETS}",
                 sets.len()
             )));
         }
@@ -883,7 +900,7 @@ impl Palette {
         let floors = place(&spec.floors);
         if self.sets.len() > MAX_SETS {
             return Err(AreaError(format!(
-                "the ground needs {} texture sets with the caves'; Engine blends at most {MAX_SETS}",
+                "the ground and caves need {} texture sets, but Engine supports at most {MAX_SETS}",
                 self.sets.len()
             )));
         }
@@ -902,8 +919,8 @@ impl Palette {
     }
 }
 
-/// Engine's `ground_paint::MAX_GROUND_LAYERS`.
-pub const MAX_SETS: usize = 64;
+/// Use the same capacity as Engine's renderer, including for offline maps.
+pub use engine_procgen::MAX_GROUND_LAYERS as MAX_SETS;
 
 #[cfg(test)]
 mod tests {
@@ -925,6 +942,45 @@ mod tests {
             strata: None,
             stones: None,
         }
+    }
+
+    #[test]
+    fn veridia_surface_and_caves_fit_together() {
+        let data = Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
+        let map = crate::world::WorldMap::load(&data, "veridia").unwrap();
+        let recipes =
+            RegionRecipes::flat(map.regions.iter().map(|r| Some(recipe(&r.biome))).collect());
+        let biome: crate::data::Biome =
+            crate::read(&data.join("areas/biomes/suncoast_downs.json")).unwrap();
+        let paint = biome.ground.paint.unwrap();
+        let pal = Palette::from_paint(&paint, &recipes).unwrap();
+        let [walls, floors] = pal.under_land.unwrap();
+        let caves = paint.under_land.unwrap();
+        assert_eq!(pal.sets[walls].set, caves.walls.set);
+        assert_eq!(pal.sets[floors].set, caves.floors.set);
+        assert!(pal.sets.len() <= MAX_SETS);
+    }
+
+    #[test]
+    fn cave_sets_can_cross_the_old_limit_and_fill_the_palette() {
+        let caves = crate::data::UnderLandSpec {
+            walls: set("cave_walls", 2.0),
+            floors: set("cave_floors", 2.0),
+            damp: 0.3,
+        };
+        let first = ["turf", "verge", "soil", "field", "road_flags", "bank"].map(|s| set(s, 3.0));
+        let surface = |count| {
+            let mut pal = Palette::new(first.clone(), &RegionRecipes::default()).unwrap();
+            pal.sets
+                .extend((pal.sets.len()..count).map(|i| set(&format!("surface_{i}"), 3.0)));
+            pal
+        };
+        for n in [63, 126] {
+            let pal = surface(n).with_under_land(&caves).unwrap();
+            assert_eq!(pal.under_land, Some([n, n + 1]));
+            assert_eq!(pal.with_under_land(&caves).unwrap().sets.len(), n + 2);
+        }
+        assert!(surface(127).with_under_land(&caves).is_err());
     }
 
     #[test]
