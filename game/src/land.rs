@@ -27,6 +27,8 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+#[cfg(test)]
+mod columns;
 pub(crate) mod fracture;
 mod gnollcrag;
 mod gorge;
