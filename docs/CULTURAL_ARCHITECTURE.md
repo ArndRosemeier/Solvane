@@ -141,8 +141,19 @@ perimeter track. The planner protects working fixtures and cuts occupied
 ground out of the remaining yard polygons so fences respect the new lanes.
 Only single-style settlements with a supported court design use this pass.
 
-When reviewing a court, walk from the old street through the hanging
-decorations to the rear door. Turn across the court between the side
-doors. At the harbour check the steps on the downhill side, then follow
-the old quay road. The test `courts_preserve_streets_and_open_doors`
-compares the new plan against the original on the same terrain.
+The [lot layouts](../game/src/towns/courts/layout.rs) use metres along the
+kerb and away from it. Grom-Vash starts with a long hall opposite a
+street-facing cottage. Cinderwick leads with a workshop yard and a lane
+between two rear houses. Verdant Landing starts with two offset wings and
+a house behind the gardens. A town cycles through the three layouts before
+repeating one. Reflect the entire group, including its door directions.
+Keep the first two houses ordered from left to right as seen from the road.
+They support the span, which marks the back passage in a workshop yard.
+
+Short rows pair a broad two-storey home with a smaller, recessed one.
+Leave room between them for a pedestrian route. When adding a layout,
+check both reflections, the crosswalk to each entrance and the space
+beside every fixture. The test `courts_preserve_streets_and_open_doors`
+compares each plan to the original on the same terrain and samples these
+approaches. Inspect the steps on the downhill side at the harbour and
+follow the old quay road.

@@ -10,10 +10,13 @@ use engine::settlement::{
 };
 use solvane_areas::world::StreetStyle;
 mod clearance;
+mod layout;
+use layout::{Layout, Lot};
 
 #[derive(Clone, Copy, Debug)]
 pub(super) struct Court {
     pub first: usize,
+    pub into: [f64; 2],
     pub style: StreetStyle,
 }
 
@@ -40,12 +43,13 @@ impl Front {
         rect(x, z, self.ux, self.uz, -self.uz, self.ux, half * 2., depth)
     }
 
-    fn house(self, plan: &mut TownPlan, site: &TownSite, u: f64, v: f64, turn: f64, width: f64) {
+    fn house(self, plan: &mut TownPlan, site: &TownSite, plot: Lot) {
         let id = plan.buildings.len();
-        let [x, z] = self.at(u, v);
-        let (ux, uz) = if turn == 0. {
+        let [x, z] = self.at(plot.u, plot.v);
+        let (ux, uz) = if !plot.inward {
             (self.ux, self.uz)
         } else {
+            let turn = -plot.u.signum();
             (-self.uz * turn, self.ux * turn)
         };
         // A separate seed range keeps these distinct from the original lots.
@@ -59,8 +63,8 @@ impl Front {
             uz,
             -uz,
             ux,
-            width * 0.5,
-            2.8,
+            plot.width * 0.5,
+            plot.depth * 0.5,
             false,
             false,
             false,
@@ -68,7 +72,7 @@ impl Front {
             site,
             &mut Rng::new(plan.seed ^ lot as u32),
         );
-        b.floors = if turn == 0. || b.seed % 3 != 0 { 2 } else { 1 };
+        b.floors = plot.floors;
         b.household = b.household.min(2);
         b.style.no_jetty = true;
         b.style.street_life = site.culture.street_life;
@@ -91,11 +95,11 @@ impl Front {
         });
     }
 
-    fn court(self, plan: &mut TownPlan, style: StreetStyle, first: usize) -> Court {
+    fn court(self, plan: &mut TownPlan, style: StreetStyle, first: usize, layout: Layout) -> Court {
         use std::f64::consts::{FRAC_PI_2, PI};
         use FixtureKind::*;
         let start = self.at(0., -self.half_road);
-        let end = self.at(0., 10.);
+        let end = self.at(0., if layout == Layout::Passage { 9. } else { 10. });
         plan.streets.push(TownStreet {
             kind: StreetKind::Lane,
             pts: vec![start[0], start[1], end[0], end[1]],
@@ -109,11 +113,22 @@ impl Front {
             StreetStyle::WarTent => [Trough, Chopblock, Woodpile],
             _ => [Garden, Offering, Garden],
         };
-        self.fixture(plan, left, -3., 2.4, 0.);
-        self.fixture(plan, right, 3., 2.4, PI);
-        self.fixture(plan, back, -3., 9.1, FRAC_PI_2);
-        self.fixture(plan, Bench, 3., 9.1, -FRAC_PI_2);
-        Court { first, style }
+        // Set the benches forward at a rear passage so both doorways
+        // open onto the same crosswalk. Keep the centre line free.
+        let (near, far) = match layout {
+            Layout::Passage => (2.1, 7.6),
+            Layout::Hall => (2.6, 9.8),
+            _ => (2.4, 9.1),
+        };
+        self.fixture(plan, left, -3., near, 0.);
+        self.fixture(plan, right, 3., near, PI);
+        self.fixture(plan, back, -3., far, FRAC_PI_2);
+        self.fixture(plan, Bench, 3., far, -FRAC_PI_2);
+        Court {
+            first,
+            style,
+            into: [-self.uz, self.ux],
+        }
     }
 }
 
@@ -197,17 +212,13 @@ pub(super) fn fill(
                 continue;
             }
             let first = plan.buildings.len();
-            // The wings face each other, with two open passages at
-            // the back. Both members of a shallow pair face the street.
-            for hand in [-1., 1.] {
-                if common {
-                    front.house(plan, site, hand * 8.3, 6., -hand, 8.6);
-                } else {
-                    front.house(plan, site, 4.6 * hand, 5.6, 0., 7.1);
-                }
-            }
-            if common {
-                front.house(plan, site, 0., 15., 0., 9.);
+            let layout = if common {
+                Layout::choose(style, built as usize)
+            } else {
+                Layout::Row
+            };
+            for plot in layout.lots(built as usize, plan.seed) {
+                front.house(plan, site, plot);
             }
             if !plan.buildings[first..]
                 .iter()
@@ -217,7 +228,7 @@ pub(super) fn fill(
                 continue;
             }
             if common {
-                courts.push(front.court(plan, style, first));
+                courts.push(front.court(plan, style, first, layout));
             }
             space.reserve(bounds.clone());
             occupied.push(bounds);
@@ -277,6 +288,87 @@ mod tests {
     }
 
     #[test]
+    fn mirrored_groups_fit_the_reserved_ground_and_keep_the_lane_open() {
+        for style in [
+            StreetStyle::WarTent,
+            StreetStyle::Terrace,
+            StreetStyle::Still,
+        ] {
+            for i in 0..6 {
+                let layout = Layout::choose(style, i);
+                assert_ne!(layout, Layout::choose(style, i + 1));
+                for seed in [0, 1, u32::MAX - 1, u32::MAX] {
+                    for form in [layout, Layout::Row] {
+                        let lots: Vec<_> = form.lots(i, seed).collect();
+                        assert!(lots[0].u < lots[1].u);
+                        let (half, depth) = if form == Layout::Row {
+                            (9.6, 9.8)
+                        } else {
+                            (12.6, 19.3)
+                        };
+                        let bounds = |b: &Lot| {
+                            let (w, d) = if b.inward {
+                                (b.depth, b.width)
+                            } else {
+                                (b.width, b.depth)
+                            };
+                            (b.u - w / 2., b.u + w / 2., b.v - d / 2., b.v + d / 2.)
+                        };
+                        for (k, lot) in lots.iter().enumerate() {
+                            let (l, r, start, end) = bounds(lot);
+                            assert!(
+                                l >= -half + 1.
+                                    && r <= half - 1.
+                                    && start >= 1.
+                                    && end <= depth - 1.
+                            );
+                            if form != Layout::Row {
+                                assert!(start >= 10. || l >= 4.8 || r <= -4.8);
+                            }
+                            for other in &lots[..k] {
+                                let (a, b, c, d) = bounds(other);
+                                assert!((l - b).max(a - r).max(start - d).max(c - end) >= 2.);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Follow the centre line from the street, then turn to each door.
+    // Include a walker's radius beside furniture and the other buildings.
+    fn check_approaches(town: &TownPlan, court: &Court, lane: &TownStreet) {
+        use engine::settlement::{fixtures::fixture_blocks, town::dist_to_poly};
+        let [dx, dz] = court.into;
+        let (x, z) = (lane.pts[0], lane.pts[1]);
+        for b in &town.buildings[court.first..court.first + 3] {
+            let v = dx * (b.door[0] - x) + dz * (b.door[1] - z);
+            let bend = [x + v * dx, z + v * dz];
+            for (p, q) in [([x, z], bend), (bend, [b.door[0], b.door[1]])] {
+                for step in 0..=50 {
+                    let t = step as f64 / 50.;
+                    let x = p[0] + t * (q[0] - p[0]);
+                    let z = p[1] + t * (q[1] - p[1]);
+                    assert!(
+                        town.fixtures.iter().all(|f| !fixture_blocks(f, x, z, 0.45)),
+                        "fixture near door {}",
+                        b.id
+                    );
+                    for other in &town.buildings[court.first..court.first + 3] {
+                        assert!(
+                            !point_in_poly(&other.poly, x, z)
+                                && dist_to_poly(&other.poly, x, z) > 0.45,
+                            "wall near door {}",
+                            b.id
+                        );
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
     #[ignore = "slow: build each courtyard town on its actual terrain"]
     fn courts_preserve_streets_and_open_doors() {
         use crate::towns::{town_site, MapTowns};
@@ -299,6 +391,11 @@ mod tests {
             assert!(!drawn.courts.is_empty(), "{}", place.id);
             assert!(town.streets.starts_with(&old.streets));
             assert!(town.fixtures.starts_with(&old.fixtures));
+            let lanes = &town.streets[old.streets.len()..];
+            assert_eq!(lanes.len(), drawn.courts.len());
+            for (court, lane) in drawn.courts.iter().zip(lanes) {
+                check_approaches(town, court, lane);
+            }
             assert_eq!(town.harbour_way(), old.harbour_way());
             for b in &old.buildings {
                 let after = &town.buildings[b.id];

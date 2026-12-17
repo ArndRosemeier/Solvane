@@ -2,10 +2,7 @@
 //! All the weight hangs from the buildings. No posts in the walking lanes.
 use super::{courts::Court, crown::panel, Batch, Street};
 use crate::towns::landmarks::beam;
-use engine::{
-    prelude::*,
-    settlement::town::{TownBuilding, TownPlan},
-};
+use engine::{prelude::*, settlement::town::TownPlan};
 const Y: Vec3 = Vec3::Y;
 
 struct Span {
@@ -28,21 +25,27 @@ impl Batch {
         let [x, z] = plan.centre;
         let left = &plan.buildings[court.first];
         let right = &plan.buildings[court.first + 1];
-        let back = &plan.buildings[court.first + 2];
-        let into = Vec3::new(back.vx as f32, 0., back.vz as f32);
+        let into = Vec3::new(court.into[0] as f32, 0., court.into[1] as f32);
         let timber = rgb(89, 55, 33);
         let gold = rgb(207, 139, 61);
-        let anchor = |b: &TownBuilding| {
-            let at = Vec3::new(
+        let mut sockets = [Vec3::ZERO; 2];
+        for (i, p) in sockets.iter_mut().enumerate() {
+            let b = [left, right][i];
+            let across = Vec3::new(into.z, 0., -into.x) * if i == 0 { 1. } else { -1. };
+            // Both walls can carry a bracket. Pick the inside, streetward
+            // corner even if the front door faces the road.
+            let forward = Vec3::new(b.vx as f32, 0., b.vz as f32);
+            let (side, depth) = if forward.dot(into).abs() > 0.5 {
+                (b.hu, b.hv)
+            } else {
+                (b.hv, b.hu)
+            };
+            *p = Vec3::new(
                 (b.cx - x) as f32,
                 (b.floor_y + b.floor_h) as f32,
                 (b.cz - z) as f32,
-            );
-            at - Vec3::new(b.vx as f32, 0., b.vz as f32) * b.hv as f32 - into * (b.hu as f32 - 0.18)
-        };
-        let mut sockets = [anchor(left), anchor(right)];
-        for (i, p) in sockets.iter_mut().enumerate() {
-            let across = Vec3::new(into.z, 0., -into.x) * if i == 0 { 1. } else { -1. };
+            ) + across * side as f32
+                - into * (depth as f32 - 0.18);
             let root = *p - across * 0.18;
             *p += across * 0.32 + Y * 1.16;
             beam(&mut self.wood, root, *p + Y * 0.26, 0.22, timber)?;

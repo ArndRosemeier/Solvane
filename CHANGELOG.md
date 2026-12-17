@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.581 (2026-12-17)
+
+- Grom-Vash, Cinderwick and Verdant Landing now mix long halls, staggered wings and open yards with rear passages. Smaller houses sit back from the street beside taller neighbours.
+- Pennants, lanterns and stepped lintels follow the new building corners.
+
 ## 0.580 (2026-12-17)
 
 - Grom-Vash, Cinderwick and Verdant Landing have new homes along their existing roads and side courts for supplies, craft work and offerings.
