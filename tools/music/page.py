@@ -35,6 +35,12 @@ GROUPS = [
         ("night_dark", "Night in the fen, the marches and on the Sundered Coast"),
     ]),
     ("Towns", [
+        ("khaz_durn_day", "Khaz-Dûrn by day"),
+        ("khaz_durn_night", "Khaz-Dûrn at night"),
+        ("kraghold_day", "Kraghold by day"),
+        ("kraghold_night", "Kraghold at night"),
+        ("morrow_day", "Nyx-Vael by day"),
+        ("morrow_night", "Nyx-Vael at night"),
         ("sylvaris_day", "Sylvaris by day"),
         ("sylvaris_night", "Sylvaris at night"),
         ("vael_root_day", "Vael-Root by day"),
@@ -185,7 +191,7 @@ input[type=range] { width: 100%; accent-color: var(--lamp); }
   </div>
 </header>
 <div id="lists"></div>
-<p style="color:var(--dim);font-size:13px;margin-top:40px;max-width:65ch">The canopy themes were scored locally. Other pieces use <!--MODEL--> through OpenRouter. The game plays Ogg Vorbis files; this page plays MP3 copies of them. In the game a piece is followed by silence, and a fight or a bard's music makes it step aside.</p>
+<p style="color:var(--dim);font-size:13px;margin-top:40px;max-width:65ch">The themes for Khaz-Dûrn, Kraghold, Nyx-Vael, Sylvaris and Vael-Root were scored locally. Other pieces use <!--MODEL--> through OpenRouter. The game plays Ogg Vorbis files; this page plays MP3 copies of them. In the game a piece is followed by silence, and a fight or a bard's music makes it step aside.</p>
 </main>
 <div id="deck"><div class="in">
   <div class="keys">

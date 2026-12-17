@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.551 (2026-12-17)
+
+- Listen for the answering hammer of Khaz-Dûrn, the horns of Kraghold and the glass echoes of Nyx-Vael. Each city has its own day and night themes from the market to the far side of the district.
+- Ask Orrin Bell about the hammer, Niva Rime about her mother’s song, or Whittle about the ashwood fish. Three short quests lead through the new districts and back.
+
 ## 0.550 (2026-12-17)
 
 - Climb east between the hammer bearers of Khaz-Dûrn, follow the rib arches north to Kraghold’s Winter Moot or descend south from Morrow Post to the Needle of Nyx-Vael.

@@ -569,10 +569,13 @@ mod tests {
     }
 
     #[test]
-    fn both_lower_markets_send_you_up_and_pay_on_return() {
+    fn market_stories_visit_each_district_and_pay_on_return() {
         let mut h = host();
         let me = h.join("Linn", [0.; 3], 0.);
         for (quest, giver, word, trader, keeper) in [
+            ("the_fourth_stroke", "orrin_bell", "hammer", "brakka", "drinn"),
+            ("the_broth_song", "niva_rime", "song", "helka", "arvi"),
+            ("a_fish_of_ash", "whittle_post", "fish", "sireth", "iseth"),
             ("a_light_in_the_register", "lorn_pear", "light", "ilva_prism", "sael_ink"),
             ("the_hive_that_walked", "sennel", "bees", "marrel_hive", "nemi_bark"),
         ] {
