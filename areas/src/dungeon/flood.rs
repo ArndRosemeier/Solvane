@@ -22,15 +22,6 @@ const PAD_CELLS: usize = 5;
 /// counted this deep).
 const FLOOR_REACH_M: f32 = 40.0;
 
-/// What lies under one corner, seen from just under the level.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub enum Under {
-    /// Carved air with its floor at this height, under the level.
-    Floor(f32),
-    /// Rock at the level: the bank (the ground stands at or above the water).
-    Rock,
-}
-
 /// A pool's water on a grid of corners `FLOOD_CELL_M` apart.
 #[derive(Clone, Debug)]
 pub struct Flood {
@@ -39,7 +30,9 @@ pub struct Flood {
     pub min: [f32; 2],
     pub nx: usize,
     pub nz: usize,
-    under: Vec<Under>,
+    /// Carved air just under the level at each corner the fill looked at
+    /// (the water and the ring round it); `None` where it never looked.
+    air: Vec<Option<bool>>,
     wet: Vec<bool>,
     /// The water reached its reach: the hollow is not closed.
     pub spilled: bool,
@@ -52,21 +45,20 @@ impl Flood {
         let half = ((pool.radius_m + FLOOD_REACH_M) / c).ceil() as i64;
         let n = (2 * half + 1) as usize;
         let origin = [pool.at[0] - half as f32 * c, pool.at[1] - half as f32 * c];
-        let sample = |i: usize, j: usize| {
+        // Air just under the level means a floor under it: one question a
+        // corner (the floor's height is the sheet's business, see
+        // [`Flood::sheet_floor`]).
+        let air = |i: usize, j: usize| {
             let p = [
                 origin[0] + i as f32 * c,
                 pool.level - 0.05,
                 origin[1] + j as f32 * c,
             ];
-            if warren.open(p) <= 0.0 {
-                return Under::Rock;
-            }
-            let floor = warren.floor_below(p, FLOOR_REACH_M);
-            Under::Floor(floor.unwrap_or(pool.level - FLOOR_REACH_M))
+            warren.open(p) > 0.0
         };
-        let mut seen: Vec<Option<Under>> = vec![None; n * n];
-        let get = |i: usize, j: usize, seen: &mut Vec<Option<Under>>| {
-            *seen[j * n + i].get_or_insert_with(|| sample(i, j))
+        let mut seen: Vec<Option<bool>> = vec![None; n * n];
+        let get = |i: usize, j: usize, seen: &mut Vec<Option<bool>>| {
+            *seen[j * n + i].get_or_insert_with(|| air(i, j))
         };
         // Start at the wet corner nearest the middle, within its radius.
         let mid = half as usize;
@@ -75,9 +67,7 @@ impl Flood {
         'find: for r in 0..=ring.min(mid) {
             for j in mid - r..=mid + r {
                 for i in mid - r..=mid + r {
-                    if i.abs_diff(mid).max(j.abs_diff(mid)) == r
-                        && matches!(get(i, j, &mut seen), Under::Floor(_))
-                    {
+                    if i.abs_diff(mid).max(j.abs_diff(mid)) == r && get(i, j, &mut seen) {
                         start = Some((i, j));
                         break 'find;
                     }
@@ -88,7 +78,7 @@ impl Flood {
         let mut spilled = false;
         let mut todo: Vec<(usize, usize)> = start.into_iter().collect();
         while let Some((i, j)) = todo.pop() {
-            if wet[j * n + i] || !matches!(get(i, j, &mut seen), Under::Floor(_)) {
+            if wet[j * n + i] || !get(i, j, &mut seen) {
                 continue;
             }
             wet[j * n + i] = true;
@@ -111,7 +101,7 @@ impl Flood {
                 min: pool.at,
                 nx: 0,
                 nz: 0,
-                under: vec![],
+                air: vec![],
                 wet: vec![],
                 spilled,
             };
@@ -125,11 +115,11 @@ impl Flood {
             (hi[1] + PAD_CELLS).min(n - 1),
         ];
         let (nx, nz) = (hi[0] - lo[0] + 1, hi[1] - lo[1] + 1);
-        let mut under = Vec::with_capacity(nx * nz);
+        let mut looked = Vec::with_capacity(nx * nz);
         let mut kept = Vec::with_capacity(nx * nz);
         for j in lo[1]..=hi[1] {
             for i in lo[0]..=hi[0] {
-                under.push(get(i, j, &mut seen));
+                looked.push(seen[j * n + i]);
                 kept.push(wet[j * n + i]);
             }
         }
@@ -138,7 +128,7 @@ impl Flood {
             min: [origin[0] + lo[0] as f32 * c, origin[1] + lo[1] as f32 * c],
             nx,
             nz,
-            under,
+            air: looked,
             wet: kept,
             spilled,
         }
@@ -172,17 +162,20 @@ impl Flood {
         self.corner(x, z).is_some_and(|k| self.wet[k])
     }
 
-    /// The floor the still water's sheet stands on at (x, z): the floor
-    /// under a wet corner, a height over the level on the bank (rock at the
-    /// level), and `None` where a floor lies under the level but the water
-    /// does not reach it (a hollow behind dry rock), so the sheet's bank
-    /// never runs over it.
-    pub fn sheet_floor(&self, x: f32, z: f32) -> Option<f32> {
+    /// The floor the still water's sheet stands on at (x, z), a corner of
+    /// the grid: the floor under a wet corner, a height over the level on
+    /// the bank (rock at the level), and `None` where a floor lies under
+    /// the level but the water does not reach it (a hollow behind dry rock),
+    /// so the sheet's bank never runs over it.
+    pub fn sheet_floor(&self, warren: &Warren, x: f32, z: f32) -> Option<f32> {
         let k = self.corner(x, z)?;
-        match self.under[k] {
-            Under::Floor(f) if self.wet[k] => Some(f),
-            Under::Floor(_) => None,
-            Under::Rock => Some(self.level + 1.0),
+        let under = [x, self.level - 0.05, z];
+        if self.wet[k] {
+            let floor = warren.floor_below(under, FLOOR_REACH_M);
+            return Some(floor.unwrap_or(self.level - FLOOR_REACH_M));
         }
+        // Past the ring the fill looked at, air is a hollow of its own.
+        let air = self.air[k].unwrap_or_else(|| warren.open(under) > 0.0);
+        (!air).then_some(self.level + 1.0)
     }
 }

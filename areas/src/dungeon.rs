@@ -26,7 +26,7 @@ mod hollows;
 pub mod layout;
 mod validate;
 use crate::noise::{fbm2, hash3, smoothstep, unit};
-pub use flood::{Flood, Under, FLOOD_CELL_M, FLOOD_REACH_M};
+pub use flood::{Flood, FLOOD_CELL_M, FLOOD_REACH_M};
 pub use cyclic::{Beat, CyclicGraph, GraphBuilder, LinkEdge, LinkKind, Pattern, RoomNode, RoomSize};
 pub use delves::{
     wall_lever, LeverMount, LEVER_PIVOT_M,
@@ -1935,8 +1935,8 @@ mod tests {
         assert_eq!(w.water_level(0.0, 8.0), None, "water in the rock");
         assert_eq!(w.dry_floor_below([3.5, 2.0, 0.0], 4.0), None);
         // The sheet's floor: rock at the level is bank, over the level.
-        assert_eq!(flood.sheet_floor(0.0, 7.0), Some(2.2));
-        assert!(flood.sheet_floor(0.0, 0.0).is_some_and(|f| f < 0.3));
+        assert_eq!(flood.sheet_floor(&w, 0.0, 7.0), Some(2.2));
+        assert!(flood.sheet_floor(&w, 0.0, 0.0).is_some_and(|f| f < 0.3));
         assert!(w.problems(|_, _| 50.0).iter().all(|p| !p.starts_with("pool")));
     }
 

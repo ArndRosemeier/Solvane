@@ -6,9 +6,7 @@ use crate::host::DoorEnd;
 use engine::prelude::*;
 use serde::Deserialize;
 use solvane_areas::continent::Continent;
-use solvane_areas::dungeon::{
-    Bridge, Flood, FrameSpot, LightKind, LightSpot, Pool, Warren, FLOOD_CELL_M,
-};
+use solvane_areas::dungeon::{Bridge, FrameSpot, LightKind, LightSpot, Warren, FLOOD_CELL_M};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
@@ -917,17 +915,12 @@ pub(crate) fn rope_bridge_parts(
 /// wanders round the carved one by up to a voxel, still cuts it.
 fn pool_water(warren: &Warren, index: usize) -> EngineResult<StillWater> {
     let pool = &warren.file().pools[index];
-    flood_water(pool, &warren.floods()[index])
-}
-
-/// [`pool_water`] from a flood.
-fn flood_water(pool: &Pool, flood: &Flood) -> EngineResult<StillWater> {
+    let flood = &warren.floods()[index];
     const BANK: u32 = 3;
-    if flood.is_empty() || flood.spilled {
+    if flood.spilled {
         return Err(EngineError::InvalidValue(format!(
-            "pool {}: {}",
-            pool.id,
-            if flood.spilled { "its hollow is open under the level" } else { "no carved air at its level" }
+            "pool {}: its hollow is open under the level",
+            pool.id
         )));
     }
     let [x1, z1] = flood.max();
@@ -936,7 +929,7 @@ fn flood_water(pool: &Pool, flood: &Flood) -> EngineResult<StillWater> {
         Vec2::from(flood.min),
         Vec2::new(x1, z1),
         FLOOD_CELL_M,
-        |x, z| flood.sheet_floor(x, z),
+        |x, z| flood.sheet_floor(warren, x, z),
     )?
     .with_bank(BANK);
     if water.is_empty() {
