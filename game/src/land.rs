@@ -442,7 +442,12 @@ pub fn ground_layers(
         .map(|s| crate::material_assets::layer(dir.join(&s.set), s.tile_m))
         .collect::<EngineResult<Vec<_>>>()?;
     let mut layers = GroundLayers::new(sets)?;
+    let laying = GroundTiling::load()?;
     for (i, s) in palette.sets.iter().enumerate() {
+        let tiling = laying.of(&s.set);
+        if tiling != Tiling::Hex {
+            layers = layers.with_tiling(i, tiling)?;
+        }
         if let Some([r, g, b]) = s.crop {
             layers = layers.with_crop(i, rgb(r, g, b), GRASS.distance)?;
         }
@@ -474,6 +479,31 @@ pub fn ground_layers(
         layers = layers.with_scatter_rules(rules)?;
     }
     Ok(layers)
+}
+
+/// How the ground's texture sets are laid (`data/looks/ground_tiling.json`):
+/// hex cells unless named upright (a direction to keep) or plain (paving).
+#[derive(serde::Deserialize)]
+struct GroundTiling {
+    upright: Vec<String>,
+    plain: Vec<String>,
+}
+
+impl GroundTiling {
+    fn load() -> EngineResult<Self> {
+        let path = crate::game_root().join("../data/looks/ground_tiling.json");
+        crate::data_file::read_json(&path).map_err(EngineError::InvalidValue)
+    }
+
+    fn of(&self, set: &str) -> Tiling {
+        if self.plain.iter().any(|s| s == set) {
+            Tiling::Plain
+        } else if self.upright.iter().any(|s| s == set) {
+            Tiling::Upright
+        } else {
+            Tiling::Hex
+        }
+    }
 }
 
 /// Compile data-driven `gpu_scatter` specs from `area` (Suncoast roles `0..6`)
@@ -4564,6 +4594,19 @@ pub const TREE_BLEND_FLOOR: f32 = 0.2;
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn ground_tiling_names_real_sets_once() {
+        let laying = GroundTiling::load().unwrap();
+        let mut seen = std::collections::HashSet::new();
+        for set in laying.upright.iter().chain(&laying.plain) {
+            assert!(textures_dir().join(set).join("albedo.png").exists(), "no texture set {set}");
+            assert!(seen.insert(set.clone()), "{set} is named twice");
+        }
+        assert_eq!(laying.of("road_flags"), Tiling::Plain);
+        assert_eq!(laying.of("stubble"), Tiling::Upright);
+        assert_eq!(laying.of("ash_floor"), Tiling::Hex);
+    }
 
     #[test]
     fn game_land_gets_its_dungeons_only_from_the_loaded_continent() {
