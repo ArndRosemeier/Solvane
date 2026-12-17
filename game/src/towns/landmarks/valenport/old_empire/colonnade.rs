@@ -6,7 +6,7 @@
 
 use super::super::super::Art;
 use super::fit::Ground;
-use super::stone::{cut, drum, fine, Stonework};
+use super::stone::{cut, drum, fine, Figure, Stonework};
 use engine::masonry::Shear;
 use engine::prelude::*;
 use engine::rng::SplitMix64;
@@ -87,6 +87,8 @@ struct Column {
     slot: usize,
     side: f32,
     fate: Fate,
+    /// The way to the road from here.
+    inward: Vec2,
 }
 
 fn fate(rng: &mut SplitMix64) -> Fate {
@@ -111,7 +113,7 @@ fn columns(way: &Way, ground: &Ground, gate: Option<f32>, rng: &mut SplitMix64) 
             let fate = fate(rng);
             let clear = gate.is_none_or(|g| (s - g).abs() > ARCH_PIER.z * 0.5 + FOOT_R + 2.);
             if clear && ground.free(at, FOOT_R) {
-                out.push(Column { at, slot, side, fate });
+                out.push(Column { at, slot, side, fate, inward: dir.perp() * -side });
             }
             s += PITCH;
             slot += 1;
@@ -121,8 +123,15 @@ fn columns(way: &Way, ground: &Ground, gate: Option<f32>, rng: &mut SplitMix64) 
 }
 
 /// One column on its plinth; `next` is the whole column after it in its
-/// row, which it shares a beam with.
-fn raise(c: &Column, next: Option<Vec2>, ground: &Ground, art: &mut Art, seed: u32) -> EngineResult<()> {
+/// row, which it shares a beam with. A whole column that stands `alone`
+/// (no beam either way) still carries its figure.
+fn raise(
+    c: &Column,
+    (next, alone): (Option<Vec2>, bool),
+    ground: &Ground,
+    art: &mut Art,
+    seed: u32,
+) -> EngineResult<()> {
     let foot = ground.foot(c.at, FOOT_R) - 0.6;
     let dir = next.map_or(Vec2::X, |n| (n - c.at).normalize_or(Vec2::X));
     let at = frame(c.at, foot, dir);
@@ -133,8 +142,12 @@ fn raise(c: &Column, next: Option<Vec2>, ground: &Ground, art: &mut Art, seed: u
     let top = match c.fate {
         Fate::Whole => {
             s.shaft(base, SHAFT_R, SHAFT, None, &drum())?;
-            let ruin = if next.is_some() { 0. } else { 0.6 };
+            let ruin = if next.is_some() || alone { 0. } else { 0.6 };
             s.block(base + Vec3::Y * SHAFT, CAPITAL, &fine(ruin))?;
+            if alone {
+                let feet = Vec3::new(c.at.x, foot + PLINTH.y + SHAFT + CAPITAL.y, c.at.y);
+                Figure::pick(seed >> 3).stand(art, feet, c.inward)?;
+            }
             PLINTH.y + SHAFT + CAPITAL.y
         }
         Fate::Snapped(low) | Fate::Stump(low) => {
@@ -240,7 +253,22 @@ fn gate(way: &Way, s: f32, ground: &Ground, art: &mut Art, seed: u32) -> EngineR
         Vec3::new(wide - 0.8, ATTIC, ARCH_PIER.z - 0.6),
         &cut(0.8),
     )?;
+    // Figures on the cornice over the columns; none where the column fell.
+    let frame = at.to_matrix();
+    for (k, (side, face)) in [(-1f32, -1f32), (-1., 1.), (1., -1.)].into_iter().enumerate() {
+        let on = Vec3::new(off * side, ARCH_PIER.y + 1.35, face * (ARCH_PIER.z * 0.5 + 1.25));
+        let front = frame.transform_vector3(Vec3::Z * face);
+        Figure::pick(seed + k as u32).stand(art, frame.transform_point3(on), Vec2::new(front.x, front.z))?;
+    }
     stone.publish(art, at)
+}
+
+/// Whether the column before `i` in its row lays a beam on it.
+fn joined(row: &[Column], i: usize) -> bool {
+    let c = &row[i];
+    i.checked_sub(1).map(|k| &row[k]).is_some_and(|p| {
+        p.fate == Fate::Whole && c.fate == Fate::Whole && p.side == c.side && p.slot + 1 == c.slot
+    })
 }
 
 pub(super) fn build(plan: &TownPlan, ground: &Ground, art: &mut Art) -> EngineResult<()> {
@@ -258,7 +286,8 @@ pub(super) fn build(plan: &TownPlan, ground: &Ground, art: &mut Art) -> EngineRe
         let next = row.get(i + 1).filter(|n| {
             c.fate == Fate::Whole && n.fate == Fate::Whole && n.side == c.side && n.slot == c.slot + 1
         });
-        raise(c, next.map(|n| n.at), ground, art, plan.seed ^ (i as u32 * 104_729 + 3))?;
+        let alone = c.fate == Fate::Whole && next.is_none() && !joined(&row, i);
+        raise(c, (next.map(|n| n.at), alone), ground, art, plan.seed ^ (i as u32 * 104_729 + 3))?;
         if c.fate != Fate::Whole {
             drums(c, ground, art, &mut rng)?;
         }

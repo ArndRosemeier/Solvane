@@ -17,6 +17,8 @@ const MID_M: f32 = 900.;
 /// The plain shapes show from the bay and from the road in.
 pub(super) const FAR_M: f32 = 2400.;
 /// How far the green on the stone shows: leaf by leaf, then as tufts.
+/// A figure twice life size shows this far.
+const FIGURE_M: f32 = 420.;
 const GREEN_NEAR_M: f32 = 110.;
 const GREEN_FAR_M: f32 = 800.;
 /// Sides of a round shaft seen from afar.
@@ -324,12 +326,68 @@ impl Stonework {
         }
         let mut levels = Vec::with_capacity(3);
         for (mut mesh, reach) in [(self.near, NEAR_M), (self.mid, MID_M), (self.far, FAR_M)] {
-            mesh.set_surface_material(SurfaceMaterial::STONE.with_variation(48., 5.));
-            texture_layer(FacadeLayer::Limestone).apply_triplanar(&mut mesh)?;
-            mesh.set_growth(Growth { moss: 0.5, lichen: 0.7, stains: 1. })?;
+            weather(&mut mesh)?;
             levels.push((mesh, reach));
         }
         art.levels(levels, at);
+        Ok(())
+    }
+}
+
+/// The old empire's limestone after its centuries: stained, mossed, crusted.
+fn weather(mesh: &mut Mesh) -> EngineResult<()> {
+    mesh.set_surface_material(SurfaceMaterial::STONE.with_variation(48., 5.));
+    texture_layer(FacadeLayer::Limestone).apply_triplanar(mesh)?;
+    mesh.set_growth(Growth { moss: 0.5, lichen: 0.7, stains: 1. })
+}
+
+/// The figures the empire set on its arches and columns: its legates, consuls
+/// and matrons, twice life size and more.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(super) enum Figure {
+    Legate,
+    /// The legate whose raised arm broke off at the elbow.
+    LegateBroken,
+    Consul,
+    /// The consul without his open hand.
+    ConsulBroken,
+    Matron,
+}
+
+impl Figure {
+    /// As fate deals them: one in three has lost something.
+    pub(super) fn pick(roll: u32) -> Self {
+        const DEAL: [Figure; 6] = [
+            Figure::Legate,
+            Figure::Consul,
+            Figure::Matron,
+            Figure::LegateBroken,
+            Figure::Matron,
+            Figure::ConsulBroken,
+        ];
+        DEAL[roll as usize % DEAL.len()]
+    }
+
+    fn file(self) -> &'static str {
+        match self {
+            Self::Legate => "imperial_legate.glb",
+            Self::LegateBroken => "imperial_legate_broken.glb",
+            Self::Consul => "imperial_consul.glb",
+            Self::ConsulBroken => "imperial_consul_broken.glb",
+            Self::Matron => "imperial_matron.glb",
+        }
+    }
+
+    /// Stands the figure with its soles at `feet`, looking along `front`:
+    /// one of our own people carved in the old stone (tools/statues,
+    /// valenport.json).
+    pub(super) fn stand(self, art: &mut Art, feet: Vec3, front: Vec2) -> EngineResult<()> {
+        let root = crate::pockets::props_dir().join("statues");
+        let mut mesh = crate::material_assets::mesh(root.join(self.file()), &root)?;
+        weather(&mut mesh)?;
+        // A carving faces its own -Z.
+        let yaw = (-front.x).atan2(-front.y).to_degrees();
+        art.levels(vec![(mesh, FIGURE_M)], Place::new(feet.x, feet.y, feet.z).with_yaw_deg(yaw));
         Ok(())
     }
 }
