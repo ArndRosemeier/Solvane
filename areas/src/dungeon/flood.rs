@@ -53,7 +53,11 @@ impl Flood {
         let n = (2 * half + 1) as usize;
         let origin = [pool.at[0] - half as f32 * c, pool.at[1] - half as f32 * c];
         let sample = |i: usize, j: usize| {
-            let p = [origin[0] + i as f32 * c, pool.level - 0.05, origin[1] + j as f32 * c];
+            let p = [
+                origin[0] + i as f32 * c,
+                pool.level - 0.05,
+                origin[1] + j as f32 * c,
+            ];
             if warren.open(p) <= 0.0 {
                 return Under::Rock;
             }
@@ -112,8 +116,14 @@ impl Flood {
                 spilled,
             };
         }
-        let lo = [lo[0].saturating_sub(PAD_CELLS), lo[1].saturating_sub(PAD_CELLS)];
-        let hi = [(hi[0] + PAD_CELLS).min(n - 1), (hi[1] + PAD_CELLS).min(n - 1)];
+        let lo = [
+            lo[0].saturating_sub(PAD_CELLS),
+            lo[1].saturating_sub(PAD_CELLS),
+        ];
+        let hi = [
+            (hi[0] + PAD_CELLS).min(n - 1),
+            (hi[1] + PAD_CELLS).min(n - 1),
+        ];
         let (nx, nz) = (hi[0] - lo[0] + 1, hi[1] - lo[1] + 1);
         let mut under = Vec::with_capacity(nx * nz);
         let mut kept = Vec::with_capacity(nx * nz);

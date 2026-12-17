@@ -552,6 +552,30 @@ impl Warren {
         self.floods().iter().find(|f| f.wet_at(x, z)).map(|f| f.level)
     }
 
+    /// Pools whose water finds no hollow at their middle, or runs on out of
+    /// an open one.
+    fn pool_problems(&self) -> Vec<String> {
+        let pools = self.file.pools.iter().zip(self.floods());
+        pools
+            .filter_map(|(pool, flood)| {
+                if flood.is_empty() {
+                    Some(format!(
+                        "pool {}: no carved air under its level near its middle",
+                        pool.id
+                    ))
+                } else if flood.spilled {
+                    Some(format!(
+                        "pool {}: its water runs on {FLOOD_REACH_M} m past its radius \
+                         (the hollow is open under the level)",
+                        pool.id
+                    ))
+                } else {
+                    None
+                }
+            })
+            .collect()
+    }
+
     /// Each pool's water, in the order of the file's pools: the carved
     /// hollow under its level joined to its middle.
     pub fn floods(&self) -> &[Flood] {
@@ -1153,16 +1177,7 @@ impl Warren {
                 ));
             }
         }
-        for (pool, flood) in self.file.pools.iter().zip(self.floods()) {
-            if flood.is_empty() {
-                out.push(format!("pool {}: no carved air under its level near its middle", pool.id));
-            } else if flood.spilled {
-                out.push(format!(
-                    "pool {}: its water runs on {FLOOD_REACH_M} m past its radius (the hollow is open under the level)",
-                    pool.id
-                ));
-            }
-        }
+        out.extend(self.pool_problems());
         for w in &self.file.wings {
             for id in &w.pieces {
                 if !ids.contains(&id.as_str()) {

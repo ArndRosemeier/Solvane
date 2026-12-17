@@ -6,7 +6,9 @@ use crate::host::DoorEnd;
 use engine::prelude::*;
 use serde::Deserialize;
 use solvane_areas::continent::Continent;
-use solvane_areas::dungeon::{Bridge, Flood, FrameSpot, LightKind, LightSpot, Pool, Warren, FLOOD_CELL_M};
+use solvane_areas::dungeon::{
+    Bridge, Flood, FrameSpot, LightKind, LightSpot, Pool, Warren, FLOOD_CELL_M,
+};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
@@ -623,12 +625,8 @@ impl DressingBatch {
         }
         // Still water in the pools (the land's water window would pour it down
         // the tunnels): Engine's still water, drawn like the lakes and swum in.
-        let waters = warren
-            .file()
-            .pools
-            .iter()
-            .enumerate()
-            .map(|(i, _)| pool_water(warren, i))
+        let waters = (0..warren.file().pools.len())
+            .map(|i| pool_water(warren, i))
             .collect::<EngineResult<Vec<_>>>()?;
         self.pending.push_back(PreparedCave {
             id: warren.id().to_owned(),
