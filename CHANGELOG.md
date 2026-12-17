@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.570 (2026-12-17)
+
+- Agent rules (no game change): agents merge their own finished work to main without asking, and start runs in their own cloud that take under 30 minutes without asking first. Longer runs and runs on Arnd's PCs are still asked for.
+
 ## 0.569 (2026-12-17)
 
 - Foliage looks richer at no extra cost (Engine 0.405, measured on an RTX 5070: no change in GPU time). Tree crowns and bushes now catch the sun on their outer leaves instead of shading flat and dark, tufts of leaves light up one by one, sunlit leaves are warm yellow-green and shaded ones cool, and a crown with the sun behind it glows.
