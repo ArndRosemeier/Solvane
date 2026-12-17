@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.573 (2026-12-17)
+
+- At night the belt lantern lights your character evenly all over (Engine 0.407 `Lamp::even_on_carrier`): no more bright side and dark side, and no shadows swinging over the body as the lantern sways. The land and everyone around you are lit by the lantern as before, shadows included.
+
 ## 0.572 (2026-12-17)
 
 - Towns and individual quarters now choose their building traditions independently of their colours. Morrow Post has slate fins, the northern settlements have ribbed longhouses and Verdant Landing has stepped roofs. Stepped doorways, braced posts and narrow arches follow the openings of each plot. Older towns also gain regional gables, copper stills and sheltered watch posts.
