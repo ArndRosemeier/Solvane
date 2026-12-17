@@ -57,15 +57,16 @@ fn scratch_copy(name: &str) -> PathBuf {
     let dst = std::env::temp_dir().join(format!("solvane_pin_{name}_{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dst);
     std::fs::create_dir_all(dst.join("classes")).unwrap();
-    for e in std::fs::read_dir(data_dir()).unwrap() {
-        let p = e.unwrap().path();
-        if p.extension().is_some_and(|x| x == "json") {
-            std::fs::copy(&p, dst.join(p.file_name().unwrap())).unwrap();
+    // Only the JSON bytes matter. Copying file metadata for every small
+    // file on Windows can spend the entire test budget before Rules::load.
+    for subdir in ["", "classes"] {
+        for entry in std::fs::read_dir(data_dir().join(subdir)).unwrap() {
+            let path = entry.unwrap().path();
+            if path.extension().is_some_and(|x| x == "json") {
+                let bytes = std::fs::read(&path).unwrap();
+                std::fs::write(dst.join(subdir).join(path.file_name().unwrap()), bytes).unwrap();
+            }
         }
-    }
-    for e in std::fs::read_dir(data_dir().join("classes")).unwrap() {
-        let p = e.unwrap().path();
-        std::fs::copy(&p, dst.join("classes").join(p.file_name().unwrap())).unwrap();
     }
     dst
 }
