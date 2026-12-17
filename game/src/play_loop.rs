@@ -2368,7 +2368,7 @@ impl PlayLoop {
         }
         Self::creatures_near(&self.host, Some(self.feet0))
             .iter()
-            .chain(self.folk.pending_watches().iter().map(|w| &w.creature))
+            .chain(&Self::watches_near(&self.folk, &self.map_towns, self.feet0))
             .any(|c| self.humanoids.pending(c))
     }
 
@@ -2380,7 +2380,8 @@ impl PlayLoop {
     /// first frame of play, 25 to 31 s at Valenport, one faction after
     /// another; a game without verify showed those camps 13 and 32 s late.
     fn dress_humanoids_ahead(&mut self) -> EngineResult<()> {
-        let PlayLoop { ref mut creature_models, feet0, ref folk, ref host, ref mut humanoids, .. } = *self;
+        let PlayLoop { ref mut creature_models, feet0, ref folk, ref host, ref mut humanoids,
+            ref map_towns, .. } = *self;
         humanoids.tick(creature_models)?;
         Self::prepare_humanoids_near(host, humanoids, Some(feet0))?;
         // Every mob awake now gets its body in the first frame of play,
@@ -2388,11 +2389,32 @@ impl PlayLoop {
         for m in host.mobs().filter(|m| m.wild.is_none() && !m.gone) {
             humanoids.prepare(&m.creature)?;
         }
-        // A drawn town's watch joins the host in the first frame of play.
-        for w in folk.pending_watches() {
-            humanoids.prepare(&w.creature)?;
+        // A town's watch joins the host in the first frame of play.
+        for c in Self::watches_near(folk, map_towns, feet0) {
+            humanoids.prepare(&c)?;
         }
         Ok(())
+    }
+
+    /// The guards of the town watches near `at` (from the start of the
+    /// loading, before the town is drawn: Valenport's watch took 6 to 16 s
+    /// to dress when it began only then), and of those drawn and waiting.
+    fn watches_near(
+        folk: &Folk,
+        map_towns: &solvane_game::towns::MapTowns,
+        at: Vec3,
+    ) -> BTreeSet<String> {
+        let places = &map_towns.world_map().places;
+        let mut out: BTreeSet<String> = (folk.spec().watch.iter())
+            .filter(|(id, _)| {
+                places.iter().any(|p| {
+                    p.id == **id && (p.at[0] - at.x).hypot(p.at[1] - at.z) < HUMANOID_PREPARE_M
+                })
+            })
+            .map(|(_, w)| w.creature.clone())
+            .collect();
+        out.extend(folk.pending_watches().iter().map(|w| w.creature.clone()));
+        out
     }
 
     /// The mobs, on the land (they never fall through it).
