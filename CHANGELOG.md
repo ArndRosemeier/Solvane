@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.556 (2026-12-17)
+
+- Two colossal dwarven founders guard the ascent to Khaz-Dûrn. The firelit road passes between their hammers and beneath a succession of vaulted galleries, blue standards and bronze inlay.
+- Added a reusable stonework kit and an offline tool for carving a posed, equipped actor into a static statue.
+
 ## 0.555 (2026-12-17)
 
 - The flooded sumps of the Ash-Censer Reliquary and the Drowned Dynamo fill their rooms to the walls. The water no longer stops in a jagged edge above a dry floor. The pool at the bottom of Gnollcrag's watch shaft fills the shaft the same way.

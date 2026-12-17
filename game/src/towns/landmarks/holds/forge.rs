@@ -1,195 +1,193 @@
-//! The paired founders stand under the uncut seam. The three cross
-//! galleries meet between the piers, with the hot work at the far end.
+//! The Ironspine builders cut a gate into the seam, then repeat its
+//! construction at each crossing. All positions are in the hold frame.
+use super::super::stonework::{block, section, Palette, Workshop};
 use super::*;
+mod founders;
+mod pass;
+
+fn ironspine() -> Palette {
+    Palette {
+        ash: rgb(147, 154, 164),
+        stone: rgb(92, 100, 117),
+        shadow: rgb(46, 51, 65),
+        bronze: rgb(186, 143, 78),
+        cloth: rgb(42, 72, 148),
+        light: rgb(247, 164, 85),
+    }
+}
 
 pub(super) fn build(b: &mut Works<'_>) -> EngineResult<()> {
+    let mut shop = Workshop::new(ironspine());
     b.vault(rgb(73, 72, 78))?;
-    let basalt = rgb(90, 91, 101);
-    let gold = rgb(203, 149, 72);
-    for s in SIDES {
-        b.masonry(v(39. * s, 18., 108.), v(56., 42., 12.), basalt)?;
-        for i in 0..5 {
-            let x = (14. + i as f32 * 11.) * s;
-            let h = 40. - i as f32 * 4.;
-            b.masonry(
-                v(x, h / 2. - 2., 101.),
-                v(8., h + 4., 9.),
-                rgb(115, 114, 119),
-            )?;
-            for y in [4., h - 6., h - 3.] {
-                b.metal.add_box([x, y, 101.], [8.6, 0.64, 9.7], gold)?;
-            }
-            if i > 0 {
-                b.wood
-                    .add_box([x, h * 0.49, 96.2], [4., h * 0.67, 0.32], rgb(28, 55, 104))?;
-                let p = v(x, h * 0.55, 95.96);
-                rune(&mut b.metal, p, 2., gold)?;
-            }
-        }
-        founder(b, s * 15.)?;
-        for z in [151., 200.] {
-            for x in [18. * s, 51. * s] {
-                pier(b, x, z)?;
-            }
-            let p = v(s * 18., 24., z);
-            beam(&mut b.stone, p, v(s * 6., 36., z), 5., basalt)?;
-            beam(
-                &mut b.metal,
-                p - Vec3::Z * 2.6,
-                v(s * 6., 36., z - 2.6),
-                0.45,
-                gold,
-            )?;
-            b.stone.add_box([s * 7., 39., z], [15., 10., 6.], basalt)?;
-        }
-        for i in 0..8 {
-            let z = 120. + 15. * i as f32;
-            let h = 16. + (i % 3) as f32 * 8.;
-            b.masonry(v(s * 59., h * 0.5, z), v(7., h, 11.), basalt)?;
-            for k in 0..3 {
-                b.lights.add_box(
-                    [s * 55.45, h - 4., z + k as f32 * 2.5 - 2.5],
-                    [0.2, 4., 0.74],
-                    rgb(255, 154, 58),
-                )?;
-            }
-        }
-        for z in [30., 65., 94., 123., 171., 219.] {
-            let p = v(s * 8., b.site.level(z) - b.site.rise, z);
-            b.masonry(p + Vec3::Y, v(2., 3., 2.), basalt)?;
-            b.lamp(p + Vec3::Y * 3.4, rgb(255, 154, 50))?;
-        }
-    }
-    for i in -5..=5 {
-        let x = i as f32 * 8.;
-        let h = 38. - x.abs() * 0.5;
-        b.masonry(v(x, h * 0.5, 235.), v(7.6, h, 8.), basalt)?;
-        b.metal.add_box([x, h - 2., 235.], [7.9, 1., 9.], gold)?;
-        let glow = rgb(245, 124, 32);
-        b.stone.add_box(
-            v(x, h * 0.46, 230.9),
-            v(3.9, h * 0.78, 0.42),
-            rgb(43, 37, 41),
-        )?;
-        for dx in [-0.74, 0., 0.74] {
-            b.lights
-                .add_box(v(x + dx, h * 0.46, 230.6), v(0.39, h * 0.68, 0.25), glow)?;
-        }
-        for k in 1..6 {
-            b.metal.add_box(
-                v(x, h * (0.1 + k as f32 * 0.12), 230.42),
-                v(3.36, 0.42, 0.31),
-                basalt,
-            )?;
-        }
-        if i % 3 == 0 {
-            b.illuminate(v(x, 4., 229.6), glow, 10., 15.);
-        }
-    }
-    b.stone.add_box([0., 36., 106.], [30., 12., 16.], basalt)?;
-    rune(&mut b.metal, v(0., 36., 97.8), 5., gold)
+    gate(b, &mut shop)?;
+    nave(b, &mut shop)?;
+    hearth(b, &mut shop)?;
+    pass::build(b, &mut shop)?;
+    shop.install(b.art, b.at)
 }
 
-fn rune(m: &mut Mesh, p: Vec3, r: f32, c: Color) -> EngineResult<()> {
+fn gate(b: &mut Works<'_>, w: &mut Workshop) -> EngineResult<()> {
+    let d = w.dye;
+    // The full-depth vault runs through the mouth of the cliff. Its
+    // opening clears the road all the way to the first cross street.
+    w.arch(v(0., 17.8, 94.8), 11., 20.)?;
+    b.masonry(v(0., 37., 107.), v(33., 12., 16.), d.shadow)?;
+    block(&mut w.cut, v(0., 32., 98.), v(32.6, 2., 7.), 1., d.stone)?;
+    w.arcade(v(0., 33., 96.), 9, 3.3, 1)?;
     for s in SIDES {
-        for t in SIDES {
-            beam(
-                m,
-                p + v(s * r * 0.68, 0., 0.),
-                p + v(0., t * r, 0.),
-                r * 0.13,
-                c,
-            )?;
-        }
-    }
-    beam(
-        m,
-        p - Vec3::Y * r * 1.35,
-        p + Vec3::Y * r * 1.35,
-        r * 0.12,
-        c,
-    )
-}
-
-fn pier(b: &mut Works<'_>, x: f32, z: f32) -> EngineResult<()> {
-    b.masonry(v(x, 21., z), v(7., 44., 8.), rgb(110, 110, 117))?;
-    for y in [2., 27., 35.] {
-        b.stone.add_box([x, y, z], [9., 3., 10.], rgb(80, 82, 94))?;
-        b.metal
-            .add_box([x, y + 1.5, z], [9.2, 0.4, 10.2], rgb(198, 151, 82))?;
-    }
-    let gold = rgb(193, 145, 71);
-    for s in SIDES {
-        let p = v(x, 0., z + 4.17 * s);
-        b.wood
-            .add_box(p + Vec3::Y * 16.5, v(5.1, 18., 0.27), rgb(26, 52, 98))?;
-        let front = p + Vec3::Z * s * 0.21;
-        rune(&mut b.metal, front + Vec3::Y * 15., 2.92, gold)?;
-        for d in SIDES {
-            let hem = front + Vec3::X * d * 2.35;
-            beam(
-                &mut b.metal,
-                hem + Vec3::Y * 7.6,
-                hem + Vec3::Y * 25.5,
-                0.14,
-                gold,
-            )?;
-            for h in [8., 8.65, 20.] {
-                beam(
-                    &mut b.metal,
-                    hem + Vec3::Y * h,
-                    front + Vec3::Y * (h + 1.6),
-                    0.17,
-                    gold,
-                )?;
+        b.masonry(v(39. * s, 17., 109.), v(56., 46., 13.), d.shadow)?;
+        // The tall inner piers frame the opening, the lower two split
+        // the wings into inhabited bays.
+        for (x, z, width, h) in [
+            (17.2, 99., 12.4, 48.),
+            (31., 99., 7.6, 43.),
+            (47., 101., 6.2, 36.),
+            (61., 102., 6., 32.),
+        ] {
+            let foot = v(s * x, -4., z);
+            b.solid(foot + Vec3::Y * h * 0.5, v(width, h, width));
+            w.pier(foot, width, h)?;
+            let front = foot - Vec3::Z * (width * 0.5);
+            if x > 20. {
+                w.standard(front + Vec3::Y * (h - 5.), width * 0.81, h * 0.62)?;
+                w.sigil(front + Vec3::Y * (h - 1.), width * 0.18)?;
             }
         }
-        b.metal
-            .add_box(front + Vec3::Y * 25.5, v(6., 0.44, 0.48), gold)?;
+        for (x, count, size) in [(25., 2, 2.4), (39.2, 3, 3.23), (54., 3, 2.76)] {
+            let origin = v(s * x, 0., 102.13);
+            for j in 0..4 {
+                let up = 3.2 + j as f32 * (size * 1.52 + 1.36);
+                w.arcade(origin + Vec3::Y * up, count, size, j + count)?;
+            }
+        }
+        let base = v(s * 17.35, 0., 88.);
+        b.solid(base + Vec3::Y * 0.15, v(12.4, 9.3, 12.));
+        founders::build(w, base, s)?;
     }
     Ok(())
 }
 
-fn founder(b: &mut Works<'_>, x: f32) -> EngineResult<()> {
-    let c = rgb(148, 145, 137);
-    let gold = rgb(190, 144, 72);
-    let p = |dx, y, d: f32| v(x + dx, y, 92. + d);
-    b.masonry(p(0., 0., 0.), v(11., 9., 10.), rgb(76, 80, 89))?;
-    b.metal.add_box(p(0., 4.5, 0.), [11.4, 0.6, 10.4], gold)?;
-    taper(&mut b.carved, p(0., 4., 0.), p(0., 21., 0.), 5., 3.7, c, 8)?;
+fn nave(b: &mut Works<'_>, w: &mut Workshop) -> EngineResult<()> {
+    let d = w.dye;
+    for z in [151., 200.] {
+        w.arch(v(0., 17., z - 4.1), 13.5, 8.2)?;
+        for s in SIDES {
+            for x in [18. * s, 51. * s] {
+                let foot = v(x, -0.65, z);
+                b.solid(foot + Vec3::Y * 21., v(9., 42., 9.));
+                w.pier(foot, 9., 42.)?;
+                w.standard(v(x, 28., z - 4.55), 5.45, 17.4)?;
+                w.sigil(v(x, 3.2, z - 4.5), 1.3)?;
+            }
+            w.arcade(v(s * 34.5, 25., z), 6, 4.35, 3)?;
+            block(
+                &mut w.cut,
+                v(s * 34.5, 24., z),
+                v(27., 2., 6.),
+                0.7,
+                d.stone,
+            )?;
+            w.arch(v(s * 34.5, 13.2, z - 2.85), 12., 5.7)?;
+        }
+    }
     for s in SIDES {
-        let a = p(4.3 * s, 19., 0.);
-        let elbow = p(s * 4.3, 14.7, -2.);
-        beam(&mut b.carved, a, elbow, 3.8, c)?;
-        beam(&mut b.carved, elbow, p(s, 14., -5.), 2.9, c)?;
-        b.metal.add_box(p(4.3 * s, 19., 0.), [4.4, 2., 7.], gold)?;
-        b.carved.add_box(p(1.7 * s, 5.6, -4.), [2.9, 2.4, 4.], c)?;
+        for i in 0..8 {
+            let z = 120. + 15. * i as f32;
+            let h = 16. + (i % 3) as f32 * 8.;
+            b.masonry(v(s * 59., h * 0.5, z), v(7., h, 11.), d.stone)?;
+            for k in 0..3 {
+                w.light.add_box(
+                    [s * 55.45, h - 4., z + k as f32 * 2.5 - 2.5],
+                    [0.2, 2.8, 0.52],
+                    d.light,
+                )?;
+            }
+        }
+        for z in [123., 171., 219.] {
+            let p = v(s * 8., 0., z);
+            b.solid(p + Vec3::Y, v(2., 3., 2.));
+            w.pier(p - Vec3::Y * 0.5, 2., 3.)?;
+            b.lamp(p + Vec3::Y * 3.4, d.light)?;
+        }
     }
-    b.carved.add_box(p(0., 22., -0.8), [5.5, 5.8, 5.3], c)?;
-    taper(
-        &mut b.metal,
-        p(0., 23., -1.),
-        p(0., 27., -1.),
-        4.2,
-        1.35,
-        gold,
-        8,
-    )?;
-    b.carved.add_box(p(0., 22., -3.7), [1., 2., 1.4], c)?;
-    for j in -2..=2 {
-        let dx = j as f32;
-        taper(
-            &mut b.carved,
-            p(dx, 21., -3.7),
-            p(dx * 0.64, 15. + dx.abs(), -4.6),
-            0.97,
-            0.28,
-            c,
-            6,
+    Ok(())
+}
+
+fn hearth(b: &mut Works<'_>, w: &mut Workshop) -> EngineResult<()> {
+    let d = w.dye;
+    for i in -5i32..=5 {
+        let x = i as f32 * 8.;
+        let h = 38. - x.abs() * 0.5;
+        let foot = v(x, 0., 235.);
+        b.masonry(foot + Vec3::Y * h * 0.5, v(7.6, h, 8.), d.stone)?;
+        w.arcade(v(x, h - 5., 230.8), 3, 2.5, i.unsigned_abs() as usize)?;
+        block(
+            &mut w.cut,
+            v(x, h - 6., 230.8),
+            v(7.88, 1.52, 3.7),
+            0.38,
+            d.ash,
         )?;
+        let p = v(x, 0., 230.82);
+        let slit = h - 9.;
+        w.cut
+            .add_box(p + Vec3::Y * slit * 0.51, v(4., slit, 0.52), d.shadow)?;
+        for dx in [-0.74, 0., 0.74] {
+            w.light.add_box(
+                p + v(dx, slit * 0.52, -0.28),
+                v(0.39, slit * 0.84, 0.16),
+                rgb(234, 116, 43),
+            )?;
+        }
+        for k in 1..6 {
+            w.metal.add_box(
+                p + v(0., slit * k as f32 / 6., -0.47),
+                v(3.42, 0.42, 0.34),
+                d.stone,
+            )?;
+        }
+        if i % 3 == 0 {
+            b.illuminate(p - Vec3::Z * 1.2 + Vec3::Y * 4., d.light, 10., 15.);
+        }
     }
-    b.metal.add_box(p(0., 11., -5.3), [1., 11., 1.], gold)?;
-    b.carved
-        .add_box(p(0., 7., -5.3), [8., 4., 3.5], rgb(85, 87, 90))?;
-    rune(&mut b.metal, p(0., 7., -7.15), 1.6, gold)
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn dressed_arch_respects_the_spring_line_and_span() -> EngineResult<()> {
+        for radius in [2.4, 11., 13.5] {
+            let at = v(5., 7., 8.);
+            let mut w = Workshop::new(ironspine());
+            w.arch(at, radius, 6.)?;
+            for layer in [&w.cut, &w.metal] {
+                let (lo, hi) = layer.bounds().unwrap();
+                assert!(lo.is_finite() && hi.is_finite());
+                assert!(lo.y >= at.y - 0.001 && hi.y > at.y + 0.84 * radius);
+                assert!(lo.x <= at.x - radius && hi.x >= at.x + radius);
+                assert!(lo.z < at.z && hi.z > at.z);
+            }
+        }
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "slow: imports both actor sculptures through the game model loader"]
+    fn stone_founders_stand_on_their_bases_and_clear_the_road() -> EngineResult<()> {
+        for file in ["royal.glb", "braids.glb"] {
+            let mut w = Workshop::new(ironspine());
+            let feet = v(17.35, 4.64, 88.);
+            w.statue(file, feet)?;
+            let (lo, hi) = w.cut.bounds().unwrap();
+            assert!((lo.y - feet.y).abs() < 0.01);
+            assert!((hi.y - feet.y - 25.8).abs() < 0.01);
+            assert!(lo.x > 11. && hi.x < feet.x + 6.4);
+            assert!(lo.z > feet.z - 6.6 && hi.z < feet.z + 4.8);
+            assert!((10000..18000).contains(&w.cut.face_count()));
+        }
+        Ok(())
+    }
 }
