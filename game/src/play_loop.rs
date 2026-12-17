@@ -2334,6 +2334,7 @@ impl PlayLoop {
         let IntentsOut { frozen, .. } = *intents_out;
         // ... and the mobs, on the land (they never fall through it).
         let mut mobs_held = 0u32;
+        let mut new_bodies = solvane_game::bodies::NewBodies::for_frame(engine::env::verify_run());
         let viewer_level = host.player(who).map_or(kit.level, |p| p.kit.level);
         // Keep only ids across the mutable movement step. Wildlife has its own renderer.
         mob_units.clear();
@@ -2351,7 +2352,11 @@ impl PlayLoop {
                 continue;
             }
             // A humanoid waits for its faction's looks to be dressed.
-            if !mob_bodies.contains_key(&u) && !humanoids.want(&m.creature, creature_models)? {
+            let fresh = !mob_bodies.contains_key(&u);
+            if fresh && !humanoids.want(&m.creature, creature_models)? {
+                continue;
+            }
+            if fresh && !new_bodies.admit() {
                 continue;
             }
             Self::spawn_mob_body(world, mob_bodies, u, creature_models, m, map_towns, host, humanoids)?;
