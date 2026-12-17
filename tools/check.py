@@ -10,7 +10,8 @@ times, and we run the tests anyway). Exit 0 is green; merge only on green.
 The limits are unchanged: every fast test 100 ms or less, the fast tests 2 minutes in all
 (tools/fast_tests.py). Slow tests (#[ignore = "slow: ..."]) and verify runs are not part of it:
 they run only when Arnd starts or approves them ("Run workflow" on the ci workflow, which now
-runs only by hand, or `cargo test -- --ignored`).
+runs only by hand, or `cargo test -- --ignored`), or when an agent runs them in its own cloud
+within 30 minutes (AGENTS.md).
 """
 
 import subprocess

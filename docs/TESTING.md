@@ -278,7 +278,7 @@ and no earned XP after 15 active minutes. The Companions panel shows the next re
 pause, a night at an inn, reload and a visit to a different town. Online
 sessions and local parties are separate.
 
-Run the focused slow tests with approval using
+Run the focused slow tests (no approval needed in an agent's cloud, see AGENTS.md) using
 `cargo test -p solvane_game --bin solvane companions::tests -- --ignored`.
 They check real town placement, the space left for guards and saving a party
 through a write failure, a reload and a death.
