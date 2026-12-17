@@ -43,12 +43,11 @@ pub fn props_dir() -> PathBuf {
     crate::game_root().join("assets/props")
 }
 
-/// All 61 QA-green `AssetGenerator` `.glb` props used by Veridia pockets,
+/// All 60 QA-green `AssetGenerator` `.glb` props used by Veridia pockets,
 /// frontier spillover vignettes, and road wayfinding (paths relative to
 /// `game/assets/props`; reuses `gnoll/palisade.glb`, `gnoll/totem.glb` and four
 /// camp props directly).
 pub const POCKET_PROP_FILES: &[(&str, &str)] = &[
-    ("road_signpost", "pockets/prop_road_signpost.glb"),
     ("concord_milestone", "pockets/prop_concord_milestone.glb"),
     ("waypost_lantern", "pockets/prop_waypost_lantern.glb"),
     (
@@ -364,8 +363,7 @@ impl PocketAssets {
         //    multi-material PBR & BLEND translucency (`Model::load_scene_with`).
         let mut props = BTreeMap::new();
         for &(key, rel) in POCKET_PROP_FILES {
-            let parts = load_scene_prop(&props_root.join(rel), props_root, key)?;
-            props.insert(key, parts);
+            props.insert(key, load_scene_prop(&props_root.join(rel), props_root, key)?);
         }
 
         // 2. Load texture layers for jointed granite, travertine ledges, & Concord masonry.
@@ -3538,7 +3536,7 @@ mod tests {
             missing.is_empty(),
             "missing pocket prop .glb files: {missing:?}"
         );
-        assert_eq!(POCKET_PROP_FILES.len(), 61);
+        assert_eq!(POCKET_PROP_FILES.len(), 60);
     }
 
     /// Every dressing rule of a composed story pocket names a known prop or
