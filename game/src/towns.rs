@@ -304,7 +304,7 @@ impl MapTowns {
             .filter_map(|(k, t)| land.map.places[t.place].harbour.is_some().then_some(k))
             .collect();
         MapTowns {
-            canopies: land.groves.iter().copied().map(canopy::District::new).collect(),
+            canopies: land.groves.iter().map(|&g| canopy::District::new(g, &land)).collect(),
             keep: crate::dungeon::keep::Site::find(&land),
             concord: landmarks::Concord::find(&land),
             ports,

@@ -2985,7 +2985,18 @@
   {"id": "sylvaris", "name": "Sylvaris", "kind": "settlement", "region": "sylvaris_the_alabaster_spires", "at": [6850, 760], "footprint_m": 156, "canopy": {"style":"crystal","offset":[442,38,120],"approach":"prism_ascent"}, "ground": "keep", "size": "town", "culture": "coastal", "palette": "silver_bough", "farmland": false, "harbour": {"at": [6740, 760], "out": [-1, 0]}},
   {"id": "moon_tide_harbor", "name": "Moon-Tide Harbor", "kind": "landmark", "region": "sylvaris_the_alabaster_spires", "at": [6755, 783], "ground": "keep"},
   {"id": "sylvaris_way_spire", "name": "Sylvaris Way-Spire", "kind": "way_spire", "region": "sylvaris_the_alabaster_spires", "at": [6850, 950], "footprint_m": 24, "ground": "pad"},
-  {"id": "vael_root", "name": "Vael-Root", "kind": "settlement", "region": "vael_root_the_golden_canopy", "at": [7540, -1240], "footprint_m": 86, "canopy": {"style":"arbor","offset":[562,24,120],"approach":"bough_ascent"}, "ground": "pad", "size": "village", "culture": "frontier", "palette": "silver_bough", "farmland": false},
+  {"id": "vael_root", "name": "Vael-Root", "kind": "settlement", "region": "vael_root_the_golden_canopy", "at": [7540, -1240], "footprint_m": 86, "canopy": {"style":"arbor","offset":[562,24,120],"approach":"bough_ascent", "plan":{
+    "trees": [
+      [-67, 0, 0, 154, 73], [96, 0, 0, 154, 132],
+      [-213, 3, 44, 163, 40], [224, 2, -43, 140, 80],
+      [-115, 10, 109, 145, 44], [157, 15, 151, 179, 69],
+      [-226, 19, 194, 183, 36], [254, 6, 66, 148, 70],
+      [-72, 23, 229, 154, 3], [126, 29, 270, 164, 8],
+      [-205, 36, 323, 158, 74], [257, 28, 277, 188, 56],
+      [-84, 50, 428, 177, 2], [99, 41, 390, 175, 7]
+    ],
+    "streets": [[0, 1], [0, 2], [0, 4], [1, 3], [1, 5], [2, 4], [2, 6], [3, 7], [4, 6], [5, 7], [4, 8], [5, 9], [6, 10], [7, 11], [8, 10], [9, 11], [8, 9], [8, 12], [9, 13], [10, 12], [11, 13], [12, 13], [0, 14], [4, 14], [5, 14], [8, 14]]
+  }}, "ground": "pad", "size": "village", "culture": "frontier", "palette": "silver_bough", "farmland": false},
   {"id": "khaz_durn", "name": "Khaz-Dûrn", "kind": "settlement", "region": "khaz_durn_the_ironspine_gate", "at": [9360, -1160], "footprint_m": 126, "ground": "pad", "size": "town", "culture": "human", "palette": "forge", "farmland": false},
   {"id": "morrow", "name": "Morrow Post", "kind": "settlement", "region": "the_chasm_of_falling_roots", "at": [8230, 1210], "footprint_m": 86, "ground": "pad", "size": "village", "culture": "frontier", "palette": "silver_bough", "farmland": false},
   {"id": "watch_tree_circle", "name": "Watch-Tree Star-Circle", "kind": "star_circle", "region": "the_whispering_deepwood", "at": [7840, -330], "footprint_m": 24, "ground": "pad"},

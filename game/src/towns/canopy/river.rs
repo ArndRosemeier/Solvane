@@ -29,17 +29,24 @@ pub(super) fn prepare(
     land: &Continent,
     g: Grove,
 ) -> EngineResult<(Vec<StillWater>, Vec<PreparedFall>)> {
-    let [x, _, z] = g.origin;
+    let [_, _, z] = g.origin;
     let mut start = z + MOUTH;
     let mut pools = Vec::new();
     let mut falls = Vec::new();
     for (i, drop) in FALLS.into_iter().map(Some).chain([None]).enumerate() {
         let end = z + drop.map_or(SOURCE, |l| l.z);
         let mid = 0.5 * (start + end);
+        // A pool follows the whole bend, even between two narrow lips.
+        let (mut west, mut east) = (g.center(end), g.center(end));
+        for j in 0..(end - start).ceil() as usize {
+            let at = g.center(start + j as f32);
+            west = west.min(at);
+            east = east.max(at);
+        }
         let pool = StillWater::fill(
             g.level(start),
-            Vec2::new(x - 54., start),
-            Vec2::new(x + 54., end),
+            Vec2::new(west - 40., start),
+            Vec2::new(east + 40., end),
             1.,
             |x, z| Some(land.height(x, z)),
         )?

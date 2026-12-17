@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.544 (2026-12-17)
+
+- Vael-Root’s heart tree stands on a dry shelf. The river bends east around the grove, and four bridges meet at the court. New streets climb the western hillside and cross above the falls.
+- Terrace braces follow the lean of their trees in both canopy cities. Broken ledges, projecting ribs and raised rock crests line both gorges.
+
 ## 0.543 (2026-12-17)
 
 - Portal doorways and spell rifts show the land or pocket world behind them only while you are within 10 m and looking that way. Farther off a doorway glows in its own colour (ley doors blue, grove doors green, cave mouths dark, rifts in their plane's colours) and costs no more to draw than a wall; the view fades in over the last 2 m. The far end now starts loading 70 m away instead of 300 m, so open doorways and dungeon mouths keep far less land and fewer towns loaded. Engine 0.390 (`set_portal_view_distance`); the distance and colours are `doorway.view_m` and `doorway.far` in `data/looks/portals.json`, the rifts' glow `far_glow` in `data/planes.json`.
