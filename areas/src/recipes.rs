@@ -718,7 +718,7 @@ impl Palette {
                 Some(r) => {
                     let mut out = [0; ROLES];
                     for (k, s) in r.ground.sets().iter().enumerate() {
-                        if k == TOWN_STREET {
+                        if matches!(k,TOWN_STREET | TOWN_EARTH) {
                             continue; // below, once every role's stones are in
                         }
                         let key = (s.set.clone(), s.tile_m.to_bits());
@@ -749,8 +749,11 @@ impl Palette {
             let (Some(r), Some(out)) = (r, out.as_mut()) else {
                 continue;
             };
-            let want = r.ground.sets()[TOWN_STREET];
-            out[TOWN_STREET] = match sets
+            // The GPU uses a global mask by layer. A town floor cannot
+            // inherit a biome's pebble scatter just because the art matches.
+            for slot in [TOWN_STREET,TOWN_EARTH] {
+            let want = r.ground.sets()[slot];
+            out[slot] = match sets
                 .iter()
                 .position(|s| s.set == want.set && s.tile_m == want.tile_m && s.stones.is_none())
             {
@@ -763,6 +766,7 @@ impl Palette {
                     sets.len() - 1
                 }
             };
+        }
         }
         // Dedicated micro-recipe pocket ground sets, registered once by name
         // (resolved via `Palette::index_of`, never hardcoded indices).
@@ -807,7 +811,7 @@ impl Palette {
     /// Every town street lies on a set without loose stones (the authored
     /// map's road, place 4, included).
     pub fn streets_without_stones(&self) -> Result<(), AreaError> {
-        let streets = self.roles.iter().flatten().map(|r| r[TOWN_STREET]);
+        let streets = self.roles.iter().flatten().flat_map(|r| [r[TOWN_STREET],r[TOWN_EARTH]]);
         for i in streets.chain([4]) {
             if let Some(st) = self.sets.get(i).filter(|s| s.stones.is_some()) {
                 return Err(AreaError(format!(
@@ -886,6 +890,21 @@ mod tests {
             joints: 0.0,
             strata: None,
             stones: None,
+        }
+    }
+
+    #[test]
+    fn red_earth_pads_do_not_share_the_bloodsteppe_pebble_layer() {
+        for swap in [false,true] {
+            let mut list=vec![Some(recipe("the_eastern_bloodsteppe")),Some(recipe("grom_vash_the_red_crags"))];
+            if swap {list.reverse();}
+            let first=["turf","verge","soil","field","road_flags","bank"].map(|s|set(s,3.0));
+            let pal=Palette::new(first,&RegionRecipes::flat(list)).unwrap();
+            let floor=pal.roles[usize::from(swap)].unwrap()[FLOOR];
+            let pad=pal.roles[usize::from(!swap)].unwrap()[TOWN_EARTH];
+            assert_eq!(pal.sets[pad].set,"red_earth");
+            assert_ne!(floor,pad);
+            assert!(pal.sets[floor].stones.is_some() && pal.sets[pad].stones.is_none());
         }
     }
 

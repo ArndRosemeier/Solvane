@@ -2949,6 +2949,7 @@ impl Land {
     }
 
     fn built_paving(&self, x: f32, z: f32) -> f32 {
+        if self.towns.as_ref().is_some_and(|t|t.paved(x,z)) {return 1.;}
         self.towns
             .as_ref()
             .and_then(|t| t.keep)

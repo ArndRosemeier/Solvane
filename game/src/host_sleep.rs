@@ -21,6 +21,9 @@ pub const SLEEP_M: f32 = 300.0;
 /// player is this near (m): far enough not to see it vanish.
 pub const OFF_HOURS_M: f32 = 150.0;
 
+const WATCH_WAKE:f32=145.;
+const WATCH_SLEEP:f32=195.;
+
 impl Host {
     /// Camps `camps` (indexes into the host's camps) sleep while no player
     /// is near; they start asleep.
@@ -99,6 +102,14 @@ impl Host {
                 })
                 .fold(f32::INFINITY, f32::min);
             let out = camp.out(self.hour, self.time_s());
+            if camp.watch.is_some() && out {
+                // Keep one persistent camp and its save IDs. Each post can
+                // sleep independently, even with a player at another gate.
+                if !asleep || near < WATCH_WAKE {
+                    self.watch_posts(c,&players, near);
+                }
+                continue;
+            }
             if asleep && near < WAKE_M && out {
                 self.wake_camp(c);
             } else if !asleep
@@ -108,6 +119,26 @@ impl Host {
                 self.put_camp_to_sleep(c);
             }
         }
+    }
+
+    fn watch_posts(&mut self,c:usize,players:&[[f32;3]],nearest:f32) {
+        let now=self.time_s();
+        let mut awake=nearest < WATCH_WAKE;
+        let mut changes=Vec::new();
+        for m in self.mobs.values().filter(|m|m.camp==c) {
+            let d=players.iter().map(|p| flat(*p,m.home)).fold(f32::INFINITY,f32::min);
+            if self.dozing.contains(&m.unit) {
+                if d < WATCH_WAKE { changes.push((m.unit,true)); awake=true; }
+            } else if m.dead_since.is_none() {
+                if d > WATCH_SLEEP && !m.returning && !self.fight.unit(m.unit).engaged() {
+                    changes.push((m.unit,false));
+                } else {awake=true;}
+            }
+        }
+        for (unit,wake) in changes {
+            if wake {self.wake_unit(unit);} else {self.doze(unit,now);}
+        }
+        self.sleepy.insert(c,!awake);
     }
 
     /// None of camp `c`'s living mobs is fighting or walking back.
@@ -156,7 +187,11 @@ impl Host {
             .copied()
             .filter(|u| self.mobs.get(u).is_some_and(|m| m.camp == c))
             .collect();
-        for unit in units {
+        for unit in units { self.wake_unit(unit); }
+        self.sleepy.insert(c,false);
+    }
+
+    fn wake_unit(&mut self,unit:UnitId) {
             self.dozing.remove(&unit);
             let home = self.mobs[&unit].home;
             self.fight.revive(unit, 1.0);
@@ -170,7 +205,5 @@ impl Host {
             }
             self.respawned.push(unit);
             self.emit(Event::MobSpawned { unit });
-        }
-        self.sleepy.insert(c, false);
     }
 }

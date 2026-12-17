@@ -13,6 +13,7 @@ mod cinderwick;
 pub(crate) use cinderwick::wheel as flywheel;
 mod concord;
 mod solkara;
+pub(super) use solkara::step_bounds;
 pub(super) use concord::Concord;
 mod grom_vash;
 mod valenport;

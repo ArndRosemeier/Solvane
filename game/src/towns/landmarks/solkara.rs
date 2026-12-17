@@ -169,9 +169,18 @@ fn step_top(start: f32, end: f32, ground: impl Fn(f32, f32) -> f32) -> f32 {
     tread(low, high)
 }
 
+const FIRST:f32=2.;
+const COURT_GAP:f32=26.;
+pub(crate) fn step_bounds(land:&Continent)->Option<(Vec2,Vec2)> {
+    let spot=|id:&str| land.map.places.iter().find(|p|p.id==id).map(|p|Vec2::from_array(p.at));
+    let foot=spot("solkara_landing")?;
+    let court=spot("sun_terrace")?;
+    Some((foot+Vec2::new(-6.,FIRST),Vec2::new(foot.x+6.,court.y-COURT_GAP)))
+}
+
 fn processional(s: &mut Site<'_>, length: f32) -> EngineResult<()> {
-    let stop = length - 26.;
-    let mut start = 2.;
+    let stop = length - COURT_GAP;
+    let mut start = FIRST;
     let mut row = 0;
     while start + 0.02 < stop {
         let end = (start + 1.18_f32).min(stop);

@@ -820,7 +820,7 @@ mod tests {
     #[test]
     fn guard_at_a_distant_post_wakes_and_sleeps_with_nearby_players() {
         let mut h = host();
-        watched_town(&mut h);
+        let first = watched_town(&mut h);
         let mut second = h.camps[0].mobs[0].clone();
         second.at = [600.0, 0.0];
         h.camps[0].mobs.push(second);
@@ -830,6 +830,10 @@ mod tests {
         h.put_player(who, [601.0, 0.0, 0.0], 0.0);
         h.tick();
         assert!(!h.camp_asleep(0));
+        assert!(h.dozing(first), "distant post must stay asleep");
+        h.put_player(who,[1.,0.,0.],0.);
+        h.tick();
+        assert!(!h.dozing(first));
         h.put_player(who, [1200.0, 0.0, 0.0], 0.0);
         h.tick();
         assert!(h.camp_asleep(0));

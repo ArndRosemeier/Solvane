@@ -137,6 +137,11 @@ impl Grove {
         }
     }
 
+    pub(crate) fn over_deck(&self,x:f32,z:f32)->bool {
+        let p=self.local(x,z);
+        walks::surface(p.x,p.y,self.stair_feet).is_some()
+    }
+
     /// Keep a walker under the bridge on the road, and one above it on the planks.
     pub(crate) fn floor(&self, [x, y, z]: [f32; 3]) -> Option<f32> {
         let p = self.local(x, z);

@@ -264,6 +264,7 @@ pub struct MapTowns {
     towns: Vec<MapTown>,
     // Mutate only via MapTowns::new. Most body queries are far from a port.
     ports: Vec<usize>,
+    steps: Option<(Vec2, Vec2)>,
     // Mutate only via MapTowns::pineward on a planning or loading thread.
     pineward: OnceLock<Option<crate::pineward::Grove>>,
 }
@@ -308,6 +309,7 @@ impl MapTowns {
             keep: crate::dungeon::keep::Site::find(&land),
             concord: landmarks::Concord::find(&land),
             ports,
+            steps:landmarks::step_bounds(&land),
             land,
             towns,
             pineward: OnceLock::new(),
@@ -361,6 +363,19 @@ impl MapTowns {
     /// The pointer axle used for the pilot's optional observation.
     pub fn concord_dial(&self) -> Option<[f32; 3]> {
         self.concord.map(landmarks::Concord::dial)
+    }
+
+    /// Exact footprints, including the passages below raised decks.
+    pub(crate) fn paved(&self,x:f32,z:f32) -> bool {
+        let p=Vec2::new(x,z);
+        if self.steps.is_some_and(|(lo,hi)|p.cmpge(lo).all() && p.cmple(hi).all()) {return true;}
+        if self.near_pineward(p,p) && self.pineward().is_some_and(|g|g.over_deck(x,z)) {return true;}
+        self.ports.iter().any(|&k|{
+            let t=&self.towns[k];
+            let at=self.land.map.places[t.place].at;
+            (x-at[0]).abs().max((z-at[1]).abs())<=t.reach && self.planned(k).is_some_and(|town|
+                town.plan.harbour.as_ref().and_then(|h|h.floor(x.into(),z.into())).is_some())
+        })
     }
 
     /// Recheck the same approaches on arrival and eviction, including portals.
