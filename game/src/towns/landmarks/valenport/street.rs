@@ -20,16 +20,9 @@ struct Street {
     amber: Mesh,
 }
 
-fn publish_wood(art: &mut Art, oak: Mesh, mut chips: Mesh, at: Place) -> EngineResult<()> {
+fn publish_wood(art: &mut Art, oak: Mesh, chips: Mesh, at: Place) -> EngineResult<()> {
     super::add_oak(art, oak, at)?;
-    if chips.face_count() > 0 {
-        super::finish_oak(
-            &mut chips,
-            &engine::texgen::layer(engine::texgen::MedievalLayer::Oak),
-        )?;
-        art.fixed(chips, at, true);
-    }
-    Ok(())
+    super::oak_part(art, chips, at, true)
 }
 
 pub(super) fn build(plan: &TownPlan, land: &solvane_areas::continent::Continent, art: &mut Art, saffron: bool) -> EngineResult<()> {

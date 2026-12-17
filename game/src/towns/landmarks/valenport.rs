@@ -20,10 +20,14 @@ use gate::compass;
 /// The oak map already carries colour, grain and roughness. The procedural
 /// wood profile would sample the unwrapped meshes at UV zero and bypass
 /// triplanar shading, including its opaque coverage at grazing angles.
-pub(super) fn add_oak(art: &mut Art, mut mesh: Mesh, at: Place) -> EngineResult<()> {
+pub(super) fn add_oak(art: &mut Art, mesh: Mesh, at: Place) -> EngineResult<()> {
+    oak_part(art, mesh, at, false)
+}
+
+fn oak_part(art: &mut Art, mut mesh: Mesh, at: Place, detail: bool) -> EngineResult<()> {
     if mesh.face_count() > 0 {
         finish_oak(&mut mesh, &texture_layer(MedievalLayer::Oak))?;
-        art.add(mesh, at);
+        art.fixed(mesh, at, detail);
     }
     Ok(())
 }

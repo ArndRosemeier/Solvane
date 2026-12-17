@@ -1805,15 +1805,13 @@ mod tests {
             towns.linked_doors().filter(|(_, r)| r.is_some()).count(),
             doors.len()
         );
-        // Somewhere no town is within reach of: Oakhaven is left behind.
-        let away = (1..40)
-            .map(|i| feet + Vec3::new(i as f32 * 250.0, 0.0, 0.0))
-            .find(|a| {
-                (land.map.places.iter())
-                    .filter(|p| p.kind == "settlement")
-                    .all(|p| (p.at[0] - a.x).hypot(p.at[1] - a.z) > PREPARE_M + 100.0)
-            })
-            .expect("open land beside Oakhaven");
+        // A new settlement can fill any gap along the road. Go beyond
+        // the easternmost town so the test always crosses the eviction radius.
+        let east = land.map.places.iter()
+            .filter(|p| p.kind == "settlement")
+            .map(|p| p.at[0])
+            .fold(feet.x, f32::max);
+        let away = Vec3::new(east + FORGET_M + 100., feet.y, feet.z);
         let mut gone = vec![];
         for _ in 0..100_000 {
             towns.update(&mut world, &[away]).unwrap();
