@@ -89,9 +89,7 @@ impl Site<'_> {
 
     fn publish(mut self) -> EngineResult<()> {
         if self.stone.face_count() > 0 {
-            self.stone
-                .set_surface_material(SurfaceMaterial::STONE.with_variation(48., 5.));
-            texture_layer(FacadeLayer::Limestone).apply_triplanar(&mut self.stone)?;
+            crate::towns::landmarks::limestone(&mut self.stone)?;
             self.stone.set_growth(Growth {
                 moss: 0.61,
                 lichen: 0.064,

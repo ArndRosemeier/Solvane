@@ -285,7 +285,7 @@ fn foundries(art: &mut Art, plan: &TownPlan, cranes: &[usize]) -> EngineResult<(
         }
         used.push(roof);
         art.industrial_roofs.push(b.id);
-        let side = Vec3::new(b.angle.cos() as f32, 0., b.angle.sin() as f32);
+        let (side, _) = crate::towns::architecture::plot_axes(b);
         let low = (b.floor_y + b.floor_h * b.floors as f64) as f32;
         let twin = i % 3 == 0 && b.hu > 3.1;
         let radius = if twin { 0.92 } else { 0.69 };

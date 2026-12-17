@@ -90,7 +90,7 @@
   "game/src/towns/landmarks/cinderwick/trail/cove.rs::build": 215,
   "game/src/towns/landmarks/valenport/ships.rs::wharf": 167,
   "game/src/towns/landmarks/valenport/street.rs::Street::sail_shade": 210,
-  "game/src/towns/landmarks/valenport/street.rs::build": 273,
+  "game/src/towns/landmarks/valenport/street.rs::build": 270,
   "game/src/towns/landmarks/valenport/street/market.rs::Garden::train": 201,
   "game/src/towns/landmarks/valenport/street/market.rs::Street::fit_counter": 204,
   "game/src/trade_check.rs::TradeCheck::step": 227,

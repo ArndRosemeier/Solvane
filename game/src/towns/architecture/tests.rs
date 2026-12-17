@@ -5,6 +5,10 @@ use engine::settlement::{
 };
 use solvane_areas::world::WorldMap;
 
+fn preset(styles: Vec<Street>) -> Styles {
+    Styles(styles.into_iter().map(Construction::from).collect())
+}
+
 #[test]
 fn lower_streets_and_mixed_quarters_follow_their_builders() {
     let map = WorldMap::load(
@@ -31,9 +35,12 @@ fn lower_streets_and_mixed_quarters_follow_their_builders() {
         ("verdant_landing", Terrace),
         ("aunties_acre", Quay),
     ] {
-        assert_eq!(at(id).0, [style], "{id}");
+        assert_eq!(at(id).0, [style.into()], "{id}");
     }
-    assert_eq!(at("valenport").0, [Local, StoneHall, Crystal]);
+    assert_eq!(
+        at("valenport").0,
+        [Local, StoneHall, Crystal].map(Construction::from)
+    );
 }
 
 #[test]
@@ -49,7 +56,10 @@ fn future_hamlets_and_private_plots_need_no_capital() {
         p.districts[0].culture = "human".into();
         let p = &map.places[0];
         let recipe = map.town_recipe(p).unwrap().unwrap();
-        assert_eq!(Styles::new(&recipe).0, [style, Street::Local]);
+        assert_eq!(
+            Styles::new(&recipe).0,
+            [style, Street::Local].map(Construction::from)
+        );
         assert_eq!(
             super::super::town_site(&map, p, &|_, _| 0.)
                 .unwrap()
@@ -81,7 +91,7 @@ fn neighbouring_buildings_and_door_thresholds_stay_put() {
         &site,
         &mut Rng::new(3),
     );
-    let styles = Styles(vec![Street::Local, Street::Crystal, Street::Arbor]);
+    let styles = preset(vec![Street::Local, Street::Crystal, Street::Arbor]);
     let mut plots = vec![inn.clone(); 3];
     for (i, b) in plots.iter_mut().enumerate() {
         b.style.people = i;
@@ -224,7 +234,7 @@ fn curved_walls_turn_at_free_corners_and_stop_at_shared_sides() -> EngineResult<
             for floors in [1, 2] {
                 b.attached = attached;
                 b.floors = floors;
-                Styles(vec![if style == Style::Crystal {
+                preset(vec![if style == Style::Crystal {
                     Street::Crystal
                 } else {
                     Street::Arbor
@@ -304,7 +314,7 @@ fn shared_roof_profiles_clear_real_rooms() -> EngineResult<()> {
             let hole = wall.opens.iter().find(|o| o.door).unwrap();
             (wall.b0, hole.s0, hole.s1, hole.t1)
         };
-        let styles = Styles(vec![style]);
+        let styles = preset(vec![style]);
         styles.shape(std::slice::from_mut(&mut b));
         assert_eq!(styles.style(&b), style);
         if style == Still {
@@ -412,7 +422,7 @@ fn street_supports_clear_offset_doors_on_shared_plots() -> EngineResult<()> {
         StoneHall, Longhouse, Eclipse, Terrace, Still, WarTent, Timber, Quay,
     ] {
         let mut b = b.clone();
-        Styles(vec![style]).shape(std::slice::from_mut(&mut b));
+        preset(vec![style]).shape(std::slice::from_mut(&mut b));
         for offset in [0.17, 1.9, 4.35] {
             let mut shell = house_shape(&b);
             let wall = &mut shell.storeys[0].walls[0];
@@ -492,7 +502,7 @@ fn three_streets_read_below_the_eaves() -> EngineResult<()> {
         b.style.hoist = false;
         b.style.side_steps = 0;
         b.seed = 6;
-        Styles(vec![style]).shape(std::slice::from_mut(&mut b));
+        preset(vec![style]).shape(std::slice::from_mut(&mut b));
         let shell = house_shape(&b);
         let mut batch = Batch::default();
         batch.frontage(
@@ -519,6 +529,109 @@ fn three_streets_read_below_the_eaves() -> EngineResult<()> {
         } else {
             assert!(hi.y <= shell.top as f32 + 0.1);
         }
+    }
+    Ok(())
+}
+
+#[test]
+fn the_same_hide_fits_a_quay_shop_and_an_orc_home() -> EngineResult<()> {
+    use engine::settlement::building::{roof_at, roof_rise};
+    let site = TownSite::new(1, 0., 0., 2., &|_, _| 0.);
+    for (half, depth, attached, seed) in [
+        (2.1, 2.4, true, 6),
+        (4.6, 3.2, false, 51),
+        (5.1, 4.2, false, 2049),
+        (3.3, 5.2, true, 4097),
+        (6.7, 7.5, true, 97),
+    ] {
+        let mut b = make_building(
+            0,
+            BuildingKind::Cottage,
+            0.,
+            0.,
+            1.,
+            0.,
+            0.,
+            1.,
+            half,
+            depth,
+            attached,
+            false,
+            false,
+            1,
+            &site,
+            &mut Rng::new(18),
+        );
+        b.style.hoist = false;
+        b.seed = seed;
+        let old = b.clone();
+        let mut other = b.clone();
+        let mixed = Construction {
+            street: Street::Quay,
+            supports: Street::WarTent,
+            walls: Some(solvane_areas::world::WallFabric::TimberOnStone),
+            roof: RoofCraft::Hide,
+            entrance: Entrance::Arcade,
+        };
+        Styles(vec![mixed]).shape(std::slice::from_mut(&mut other));
+        let homes = preset(vec![Street::WarTent]);
+        homes.shape(std::slice::from_mut(&mut b));
+        assert_eq!((b.roof, b.cover), (RoofKind::Gable, RoofCover::Shingle));
+        assert_eq!(b.door, old.door);
+        assert_eq!(b.poly, old.poly);
+        assert_eq!(
+            (other.roof, other.cover, other.pitch),
+            (b.roof, b.cover, b.pitch)
+        );
+        assert_eq!(other.wall, WallKind::Timber);
+        assert!(other.style.stone_base);
+        let mut shop = Batch::default();
+        shop.frontage(
+            Profile::new(mixed, &other, &[]),
+            &other,
+            &house_shape(&other),
+            Vec3::ZERO,
+            Vec3::X,
+            Vec3::Z,
+        )?;
+        assert!(shop.masonry.face_count() > 0 && shop.wood.face_count() > 0);
+        let shell = house_shape(&b);
+        let profile = Profile::new(Street::WarTent, &b, &[]);
+        let mut batch = Batch::default();
+        batch.roofline(profile, &b, &shell, Vec3::ZERO, Vec3::X, Vec3::Z)?;
+        let (lo, hi) = batch.hide.bounds().unwrap();
+        assert!(lo.z < shell.front as f32 && hi.z > shell.back as f32);
+        assert!(hi.y > (shell.top + roof_rise(&b, shell.front, shell.back)) as f32 + 0.4);
+        assert!(hi.x > half as f32 * 0.85 && lo.x < -half as f32 * 0.85);
+        let faces = batch.wood.face_count()
+            + batch.hide.face_count()
+            + batch.frame.face_count()
+            + batch.masonry.face_count();
+        assert!(faces < 2000, "{faces} faces");
+        for mesh in [&batch.wood, &batch.hide, &batch.frame, &batch.masonry] {
+            let built = mesh.build();
+            assert!(built.normals.iter().all(|n| n.is_finite()));
+            for p in built.positions {
+                assert!(p.is_finite());
+                if attached {
+                    assert!(p.x.abs() < half as f32);
+                }
+            }
+        }
+        // Exclude the gable infill and the hanging hem.
+        for p in batch.hide.build().positions {
+            if p.z.abs() < depth as f32 && p.x.abs() < hi.x - 0.01 {
+                assert!(
+                    p.y > roof_at(&b, &shell, p.x as f64, p.z as f64) as f32,
+                    "{p:?}"
+                );
+            }
+        }
+        let mut untouched = old.clone();
+        untouched.trade = "ruler".into();
+        let before = untouched.clone();
+        homes.shape(std::slice::from_mut(&mut untouched));
+        assert_eq!(untouched, before);
     }
     Ok(())
 }

@@ -156,9 +156,7 @@ fn shadow() -> Color {
 
 impl Section<'_> {
     fn finish(mut self) -> EngineResult<()> {
-        self.stone
-            .set_surface_material(SurfaceMaterial::STONE.with_variation(48., 5.));
-        texture_layer(FacadeLayer::Limestone).apply_triplanar(&mut self.stone)?;
+        crate::towns::landmarks::limestone(&mut self.stone)?;
         self.glow.set_surface_material(SurfaceMaterial {
             emission: 3.5,
             ..SurfaceMaterial::DEFAULT

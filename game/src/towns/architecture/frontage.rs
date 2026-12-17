@@ -32,6 +32,35 @@ fn gaps(len: f32, openings: impl Iterator<Item = (f32, f32)>) -> Vec<(f32, f32)>
     spans
 }
 
+/// A pier hugs an outside corner and centres itself between openings.
+/// The inward sign lets a post lean without crossing a window or doorway.
+struct Support {
+    x: f32,
+    width: f32,
+    inward: f32,
+}
+
+fn supports(
+    len: f32,
+    holes: &[WallOpening],
+    outside: f32,
+    inside: f32,
+) -> impl Iterator<Item = Support> {
+    let spans = gaps(len, holes.iter().map(|o| (o.s0 as f32, o.s1 as f32)));
+    spans.into_iter().map(move |(l, r)| {
+        let inward = if l < 0.05 {
+            1.
+        } else if r > len - 0.05 {
+            -1.
+        } else {
+            0.
+        };
+        let width = (r - l).min(if inward == 0. { inside } else { outside });
+        let x = (l + r - inward * (r - l - width)) * 0.5;
+        Support { x, width, inward }
+    })
+}
+
 struct Front {
     plane: Plane,
     h: f32,
@@ -120,7 +149,26 @@ impl Front {
                     self.trim,
                 )?;
             }
-            WarTent | Longhouse => {
+            WarTent => {
+                // Step the basalt shoe out to meet the splayed timber.
+                // Keep its full width inside the gap beside the opening.
+                pier(body, 0.31, 0.62, 1., 0.37)?;
+                pier(body, 0.75, 0.26, 0.82, 0.3)?;
+                let a = self.pos(x, 0.6, 0.23);
+                let d = self.pos(x, h - 0.04, 0.39);
+                beam(&mut b.wood, a, d, w * 0.72, rgb(82, 48, 34))?;
+                for t in [0.13, 0.82] {
+                    beam(
+                        &mut b.frame,
+                        a.lerp(d, t),
+                        a.lerp(d, t + 0.058),
+                        w * 0.94,
+                        rgb(175, 96, 44),
+                    )?;
+                }
+                self.wall_piece(&mut b.wood, x, h - 0.18, w, 0.31, 0.57, self.trim)?;
+            }
+            Longhouse => {
                 pier(body, h * 0.5, h, 0.68, 0.18)?;
                 beam(
                     &mut b.wood,
@@ -275,7 +323,8 @@ impl Front {
         for (i, d) in gap.into_iter().enumerate() {
             let w = (d * 0.5 - 0.05).min(match self.style {
                 Street::StoneHall | Street::Terrace => 0.75,
-                Street::Longhouse | Street::WarTent | Street::Eclipse => 0.48,
+                Street::Longhouse | Street::Eclipse => 0.48,
+                Street::WarTent => 0.83,
                 _ => 0.29,
             });
             if w > 0.12 {
@@ -308,29 +357,32 @@ impl Batch {
         u: Vec3,
         v: Vec3,
     ) -> EngineResult<()> {
-        let style = profile.street;
+        let style = profile.craft.supports;
         for level in &shell.storeys {
             for w in &level.walls {
                 if b.attached && matches!(w.id, WallSide::Left | WallSide::Right) {
                     continue;
                 }
                 let plane = Plane::new(w, base + Y * level.y0 as f32, u, v);
-                let front = Front::new(plane, (level.y1 - level.y0) as f32, style);
+                let height = (level.y1 - level.y0) as f32;
                 if w.id == WallSide::Front && level.y0 == 0. {
+                    use super::Entrance;
                     let top = w.opens.iter().map(|o| o.t1 as f32).fold(2.26, f32::max);
-                    match style {
-                        Street::Terrace => {
-                            front.arcade(self, &w.opens, top)?;
-                            continue;
+                    match profile.craft.entrance {
+                        Entrance::Arcade => Front::new(plane, height, Street::Terrace)
+                            .arcade(self, &w.opens, top)?,
+                        Entrance::Hide => Front::new(plane, height, Street::WarTent)
+                            .war_hide(self, &w.opens, top, b)?,
+                        Entrance::Workshop => {
+                            let front = Front::new(plane, height, Street::Still);
+                            front.workshop(self, top, b, shell, profile.still)?;
+                            front.wall(self, &w.opens)?;
                         }
-                        Street::WarTent => {
-                            front.war_hide(self, &w.opens, top, b)?;
-                            continue;
-                        }
-                        Street::Still => front.workshop(self, top, b, shell, profile.still)?,
-                        _ => {}
+                        Entrance::Wall => Front::new(plane, height, style).wall(self, &w.opens)?,
                     }
+                    continue;
                 }
+                let front = Front::new(plane, height, style);
                 if style == Street::WarTent
                     && w.id == WallSide::Front
                     && level.y0 > 0.

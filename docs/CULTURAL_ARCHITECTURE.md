@@ -110,7 +110,7 @@ Changing a palette alone cannot turn a stone hall into a tree crown.
 | `crystal`, `arbor` | The two canopy profiles. A canopy supplies its own style. |
 | `stone_hall`, `eclipse` | Dwarven shoulders or Umbral lancets for a surface plot. |
 | `longhouse` | Paired ridge ribs over a steep shingled gable. |
-| `war_tent` | Splayed posts, hide shelters, clan standards and tusked watchtowers. |
+| `war_tent` | Stone shoes, forked hide lodges, clan standards and tusked watchtowers. |
 | `still` | Seamed copper roofs, workshop counters and pipe runs under split shades. |
 | `terrace` | Stepped stone arcades with glazed trim. |
 
@@ -120,6 +120,69 @@ use the gaps between actual openings. The [roof profiles](../game/src/towns/arch
 start at the wall plate. Read `style.people` from the
 planned building. Preserve specialist structures such as the mill, hoist
 and temple. A camp, ruin or travelling caravan has its own layout system.
+
+## Composing a street
+
+An ordinary street can borrow individual parts from another tradition.
+Put a named palette in `town_palettes` in the continent's map. For example,
+a quay of travellers who pitch hide over the local timber frame could use
+the following palette.
+
+```json
+{
+  "id": "winter_quay",
+  "walls": "timber_on_stone",
+  "supports": "war_tent",
+  "roof": "hide",
+  "entrance": "arcade"
+}
+```
+
+Set `"street_style": "quay"` and `"palette": "winter_quay"` on the settlement
+or district. Road layout, people and music keep their existing sources.
+Omit any component to inherit it from the street.
+The same palette can serve more than one district.
+
+| Part | Values |
+| --- | --- |
+| Walls | `rubble`, `ashlar`, `timber`, `plaster`, `timber_on_stone`, `plaster_on_stone` |
+| Supports | `timber`, `quay`, `stone_hall`, `eclipse`, `longhouse`, `terrace`, `still`, `war_tent` |
+| Roof | `gable`, `ribbed`, `hide`, `fortress`, `stepped`, `fire`, `eclipse`, `copper` |
+| Entrance | `wall`, `hide`, `arcade`, `workshop` |
+
+The two `on_stone` variants require a masonry ground storey on multi-storey
+homes. Plain timber and plaster keep the local chance of a stone base.
+Supports follow the wall openings. A specialist entrance supplies its own
+posts across the ground-floor front.
+
+A copper still needs a workshop to receive its pipe. The map loader
+checks that the pair resolves together, including inherited choices.
+The `local`, `crystal` and `arbor` streets have their own construction
+systems and accept colour palettes without these structural overrides.
+The plot filter preserves specialist buildings and burrows.
+
+* The [presets and validation](../areas/src/world/settlement.rs) resolve
+  once per settlement or quarter. Add a new combination here or in a
+  palette. No town ID belongs in a construction rule.
+* For a new roof component, choose its weather roof in
+  [structure.rs](../game/src/towns/architecture/structure.rs) before Engine
+  computes the room and chimney. Fit the outer structure to those same
+  dimensions in [roofline.rs](../game/src/towns/architecture/roofline.rs).
+  Keep variant selection stable between planning and worker preparation.
+* A new entrance uses the actual wall plane and opening gaps in
+  [frontage.rs](../game/src/towns/architecture/frontage.rs). Use `supports`
+  to seat a post against a free corner or between openings. Check the
+  shared-wall case, shifted doors and both sides of the street.
+* Reuse the material batches, including the two-sided hide panels. The
+  town worker splits them into cells for streaming. Run the architecture
+  tests and rebake the atlas when the underlying roof or ridge changes.
+
+In Grom-Vash the `fortress` recipe keeps a stone watch above a suitably
+wide hall or watch plot. Other roofs use the [hide frame](../game/src/towns/architecture/roofline/hide.rs).
+The high fork, tusk sockets and fan braces draw from the building seed.
+Each roof follows the pitch of a sealed timber deck. The front ridge
+lifts higher than the rear, leaving room for the flue. The same `hide`
+roof can cover a whole street without any watches.
 
 ## Public courts and short streets
 

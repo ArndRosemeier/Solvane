@@ -25,8 +25,7 @@ pub(super) fn dress(
     } else {
         (depth, b.hu)
     };
-    let u = Vec3::new(b.angle.cos() as f32, 0., b.angle.sin() as f32);
-    let v = Vec3::new(b.vx as f32, 0., b.vz as f32);
+    let (u, v) = crate::towns::architecture::plot_axes(b);
     let centre = Vec3::new(b.cx as f32, b.floor_y as f32, b.cz as f32) - base;
     // The street profile already trims every face on workshop plots.
     if crate::towns::architecture::landmark(b) {

@@ -14,7 +14,10 @@ use crate::{AreaError, Site, SiteKind};
 mod settlement;
 mod venue;
 pub use venue::{Venue, VenueKind};
-pub use settlement::{Architecture, StreetStyle, TownCulture, TownPalette, TownRecipe};
+pub use settlement::{
+    Architecture, Construction, Entrance, RoofCraft, StreetStyle, TownCulture, TownPalette, TownRecipe,
+    WallFabric,
+};
 
 pub type P2 = [f32; 2];
 

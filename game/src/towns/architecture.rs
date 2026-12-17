@@ -8,7 +8,7 @@ use engine::settlement::{
 };
 use solvane_areas::{
     continent::canopy::Style,
-    world::{StreetStyle as Street, TownRecipe},
+    world::{Construction, Entrance, RoofCraft, StreetStyle as Street, TownRecipe},
 };
 
 mod commons;
@@ -16,7 +16,19 @@ mod crown;
 mod facade;
 mod frontage;
 mod roofline;
+mod structure;
 pub(super) use roofline::tusk;
+use structure::Profile;
+
+/// The two axes of a plot can have either handedness. Read the actual
+/// inward direction from the plan rather than deriving it from the yaw.
+pub(super) fn plot_axes(b: &TownBuilding) -> (Vec3, Vec3) {
+    let (sin, cos) = b.angle.sin_cos();
+    (
+        Vec3::new(cos as f32, 0., sin as f32),
+        Vec3::new(b.vx as f32, 0., b.vz as f32),
+    )
+}
 
 /// Keep the Engine's unique drums, mills, warehouses and seats of rule.
 pub(super) fn landmark(b: &TownBuilding) -> bool {
@@ -55,35 +67,21 @@ impl CopperRoof {
     }
 }
 
-#[derive(Clone, Copy)]
-struct Profile {
-    street: Street,
-    still: bool,
-}
-
-impl Profile {
-    fn new(street: Street, b: &TownBuilding, industrial: &[usize]) -> Self {
-        let still = street == Street::Still
-            && CopperRoof::choose(b, industrial.contains(&b.id)) == CopperRoof::Still;
-        Self { street, still }
-    }
-}
-
 /// Indexed exactly like Engine's Style::people, including its exceptions
 /// for civic buildings. Never classify a plot a second time by bearing.
-pub(super) struct Styles(Vec<Street>);
+pub(super) struct Styles(Vec<Construction>);
 
 impl Styles {
     pub(super) fn new(recipe: &TownRecipe<'_>) -> Self {
         Self(
-            std::iter::once(recipe.style.street())
-                .chain(recipe.quarters.iter().map(|(_, a)| a.street()))
+            std::iter::once(recipe.style.construction())
+                .chain(recipe.quarters.iter().map(|(_, a)| a.construction()))
                 .collect(),
         )
     }
 
     fn style(&self, b: &TownBuilding) -> Street {
-        let style = self.0[b.style.people];
+        let style = self.0[b.style.people].street;
         if b.form != BuildingForm::Framed {
             return Street::Local;
         }
@@ -100,112 +98,21 @@ impl Styles {
         site: &engine::settlement::town::TownSite,
         place: &solvane_areas::world::Place,
     ) -> Vec<courts::StreetSpan> {
-        let spans = courts::fill(plan, site, self.0[0], place.street_courts, place.cross_lanes);
+        let spans = courts::fill(
+            plan,
+            site,
+            self.0[0].street,
+            place.street_courts,
+            place.cross_lanes,
+        );
         self.shape(&mut plan.buildings);
         spans
     }
 
     pub(super) fn shape(&self, buildings: &mut [TownBuilding]) {
         for b in buildings {
-            let style = self.style(b);
-            match style {
-                Street::Local => continue,
-                Street::WarTent => {
-                    // The stretched street hide replaces the small stock door awning.
-                    b.style.awning = None;
-                    b.wall = WallKind::Stone;
-                    b.style.ashlar = false;
-                    b.style.stone = Some([169, 97 + (b.seed % 18) as u8, 72]);
-                    b.style.timber = Some([73, 44, 35]);
-                    b.style.paint = Some([127, 48, 34]);
-                    continue;
-                }
-                Street::Timber | Street::Quay | Street::Longhouse => {
-                    b.roof = RoofKind::Gable;
-                    b.ridge_along_u = false;
-                    if style == Street::Longhouse {
-                        b.cover = RoofCover::Shingle;
-                        b.pitch = 0.61;
-                        b.style.no_jetty = true;
-                        b.style.spires = false;
-                    }
-                    continue;
-                }
-                Street::Terrace | Street::StoneHall | Street::Eclipse | Street::Still => {
-                    b.cover = RoofCover::Slate;
-                    b.roof = RoofKind::Hip;
-                    b.pitch = 0.045;
-                    b.style.spires = false;
-                    b.style.no_jetty = true;
-                    b.style.crest = None;
-                    if style != Street::Still {
-                        b.wall = WallKind::Stone;
-                        b.style.ashlar = true;
-                        b.style.balcony = false;
-                        b.style.shutters = Some(0.);
-                    }
-                    if style == Street::Terrace {
-                        b.style.stone = Some([207, 165 + (b.seed % 17) as u8, 135]);
-                        b.style.paint = Some([38, 118, 110]);
-                        b.style.timber = Some([105, 59, 38]);
-                    }
-                    if style == Street::Still {
-                        b.style.balcony = false;
-                        b.style.shutters = Some(0.);
-                        b.style.awning = None;
-                        b.style.stone = Some([165, 121, 82]);
-                        b.cover = RoofCover::Copper;
-                        b.pitch = [0.09, 0.16, 0.24, 0.32][(b.seed >> 6) as usize % 4];
-                        if !b.attached && b.seed & 8 != 0 {
-                            b.roof = RoofKind::Gable;
-                        }
-                        b.style.wash = Some(
-                            [
-                                [218, 148, 64],
-                                [173, 90, 54],
-                                [114, 155, 126],
-                                [231, 178, 99],
-                            ][(b.seed >> 3) as usize % 4],
-                        );
-                        b.style.timber = Some([55, 102, 91]);
-                        b.style.paint = Some([42, 127, 125]);
-                    }
-                    if style == Street::Eclipse {
-                        b.style.stone = Some([67, 59, 86]);
-                        b.style.wash = Some([86, 76, 108]);
-                        b.style.paint = Some([104, 61, 115]);
-                        b.style.timber = Some([50, 39, 59]);
-                        b.style.pointed = true;
-                    }
-                    continue;
-                }
-                Street::Crystal | Street::Arbor => {}
-            }
-            // The original roof still closes the room, carries the chimney
-            // and drains under the arches. Keep its axis and original covering.
-            b.roof = RoofKind::Hip;
-            b.pitch = 0.045;
-            b.style.no_jetty = true;
-            b.style.stone_base = false;
-            b.style.spires = false;
-            b.style.shutters = Some(0.);
-            b.style.balcony = false;
-            let v = (b.seed % 16) as u8;
-            if style == Street::Crystal {
-                b.wall = WallKind::Plaster;
-                b.style.wash = Some([229 - v, 241 - v, 236 - v]);
-                b.style.stone = Some([240 - v, 240 - v, 236 - v]);
-                b.style.timber = Some([177, 191, 190]);
-                b.style.paint = Some([58, 110 + v, 137]);
-                b.style.ashlar = false;
-                b.style.pointed = true;
-            } else {
-                b.wall = WallKind::Plaster;
-                b.style.wash = Some([157 + v, 116 + v, 69 + v]);
-                b.style.stone = Some([132, 112, 80]);
-                b.style.timber = Some([105, 68 + v, 38]);
-                b.style.paint = Some([61, 93 + v, 53]);
-                b.style.pointed = false;
+            if self.style(b) != Street::Local {
+                Profile::new(self.0[b.style.people], b, &[]).shape(b);
             }
         }
     }
@@ -216,7 +123,7 @@ impl Styles {
         spans: &[courts::StreetSpan],
         art: &mut Option<Art>,
     ) -> EngineResult<()> {
-        if self.0.iter().all(|s| *s == Street::Local) {
+        if self.0.iter().all(|s| s.street == Street::Local) {
             return Ok(());
         }
         let [x, z] = plan.centre;
@@ -232,13 +139,12 @@ impl Styles {
             };
             let shell = house_shape(b);
             let base = Vec3::new((b.cx - x) as f32, b.floor_y as f32, (b.cz - z) as f32);
-            let u = Vec3::new(b.angle.cos() as f32, 0., b.angle.sin() as f32);
-            let v = Vec3::new(b.vx as f32, 0., b.vz as f32);
+            let (u, v) = plot_axes(b);
             let style = match style {
                 Street::Crystal => Style::Crystal,
                 Street::Arbor => Style::Arbor,
-                other => {
-                    let profile = Profile::new(other, b, &industrial);
+                _ => {
+                    let profile = Profile::new(self.0[b.style.people], b, &industrial);
                     batch.frontage(profile, b, &shell, base, u, v)?;
                     batch.roofline(profile, b, &shell, base, u, v)?;
                     continue;

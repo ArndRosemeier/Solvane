@@ -1,6 +1,6 @@
 //! A battered basalt arcade, with a bright line of glazed stone that
 //! continues from one opening to the next beneath the broad cornice.
-use super::{beam, gaps, Batch, Front, WallOpening};
+use super::{beam, Batch, Front, WallOpening};
 use engine::prelude::*;
 impl Front {
     pub(super) fn arcade(
@@ -17,19 +17,10 @@ impl Front {
             return self.wall(b, holes);
         }
         let h = top + room * 0.32;
-        for (l, r) in gaps(len, holes.iter().map(|o| (o.s0 as f32, o.s1 as f32))) {
-            let w = (r - l).min(1.58);
-            if w < 0.17 {
-                continue;
+        for support in super::supports(len, holes, 1.58, 1.58) {
+            if support.width >= 0.17 {
+                self.buttress(b, support.x, support.width, h)?;
             }
-            let x = if l < 0.05 {
-                l + w * 0.5
-            } else if r > len - 0.05 {
-                r - w * 0.5
-            } else {
-                (l + r) * 0.5
-            };
-            self.buttress(b, x, w, h)?;
         }
         let band = (self.h - h) * 0.5;
         let width = len - 0.04;

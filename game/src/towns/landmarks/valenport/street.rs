@@ -59,8 +59,7 @@ pub(super) fn build(plan: &TownPlan, land: &solvane_areas::continent::Continent,
         let Some(g) = shape.storeys.first() else {
             continue;
         };
-        let u = Vec3::new(b.angle.cos() as f32, 0., b.angle.sin() as f32);
-        let v = Vec3::new(b.vx as f32, 0., b.vz as f32);
+        let (u, v) = crate::towns::architecture::plot_axes(b);
         let origin = Vec3::new(
             (b.cx - cx) as f32,
             (b.floor_y + g.y0) as f32,
@@ -276,9 +275,7 @@ pub(super) fn build(plan: &TownPlan, land: &solvane_areas::continent::Continent,
     let at = Place::new(cx as f32, 0., cz as f32);
     market.publish(art, at)?;
     if s.stone.face_count() > 0 {
-        s.stone
-            .set_surface_material(SurfaceMaterial::STONE.with_variation(48., 5.));
-        texture_layer(FacadeLayer::Limestone).apply_triplanar(&mut s.stone)?;
+        crate::towns::landmarks::limestone(&mut s.stone)?;
         if saffron {
             use engine::settlement::{building::BuildingMat, draw::wall_growth};
             s.stone.set_growth(wall_growth(BuildingMat::Ashlar, 0.91, 0.8))?;

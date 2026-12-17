@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.584 (2026-12-17)
+
+- Grom-Vash's homes now stand under broad, stitched hide roofs. Look for the paired timber forks above the doors and the taller stone watches along the streets.
+
 ## 0.583 (2026-12-17)
 
 - New cross streets connect neighbourhoods in Grom-Vash, Cinderwick and Verdant Landing. Follow the pennants, workbenches and offering gardens to find the shortcuts.

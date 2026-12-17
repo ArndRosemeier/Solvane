@@ -124,9 +124,7 @@ struct Masonry {
 
 impl Masonry {
     fn publish(mut self, art: &mut Art, roof: Place) -> EngineResult<()> {
-        self.stone
-            .set_surface_material(SurfaceMaterial::STONE.with_variation(48., 5.));
-        texture_layer(FacadeLayer::Limestone).apply_triplanar(&mut self.stone)?;
+        crate::towns::landmarks::limestone(&mut self.stone)?;
         art.add(self.stone, roof);
         self.metal.set_surface_material(SurfaceMaterial {
             roughness: 0.42,

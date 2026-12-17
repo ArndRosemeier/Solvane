@@ -23,6 +23,13 @@ pub(crate) use valenport::shore;
 
 pub(crate) use brambleford::{clears, towpath};
 
+/// Keep the same mineral variation across new quays and ancient ruins.
+/// Each site can still apply its own weathering after this base finish.
+fn limestone(mesh: &mut Mesh) -> EngineResult<()> {
+    mesh.set_surface_material(SurfaceMaterial::STONE.with_variation(48., 5.));
+    texture_layer(FacadeLayer::Limestone).apply_triplanar(mesh)
+}
+
 // One frame for all cross beams, stringers, rail spans and inclined colliders.
 // a and b are on the centreline. Lift is measured normal to the span.
 pub(crate) fn span(a: Vec3, b: Vec3, lift: f32) -> Place {

@@ -203,31 +203,15 @@ impl Front {
         house: &TownBuilding,
     ) -> EngineResult<()> {
         let len = self.plane.len;
-        let spans = gaps(len, holes.iter().map(|o| (o.s0 as f32, o.s1 as f32)));
         let mut anchors = [0.16, len - 0.16];
         let clearance = (top + 0.13).max(2.42);
         // The feet lean away from the door but stay against the building.
         // On a side flight the ropes and uprights sit flush to the wall.
-        for (l, r) in spans {
-            let outer = l < 0.05 || r > len - 0.05;
-            let w = (r - l).min(if outer { 1.38 } else { 0.76 });
+        for support in super::supports(len, holes, 1.38, 0.76) {
+            let (x, w, side) = (support.x, support.width, support.inward);
             if w < 0.29 {
                 continue;
             }
-            let side = if l < 0.05 {
-                1.
-            } else if r > len - 0.05 {
-                -1.
-            } else {
-                0.
-            };
-            let x = if side > 0. {
-                l + w * 0.5
-            } else if side < 0. {
-                r - w * 0.5
-            } else {
-                (l + r) * 0.5
-            };
             let radius = (w * 0.22).min(0.205);
             let inset = w * 0.5 - radius - 0.045;
             let foot = x - side * inset;
@@ -271,7 +255,7 @@ impl Front {
                     rgb(192, 139, 72),
                 )?;
             }
-            if outer {
+            if side != 0. {
                 let index = usize::from(side < 0.);
                 anchors[index] = foot + (head - foot) * 0.78;
             }

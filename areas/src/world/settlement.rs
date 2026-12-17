@@ -39,10 +39,111 @@ pub enum StreetStyle {
     WarTent,
 }
 
+/// Independent parts of an ordinary street. Presets live here so the planner
+/// and renderer cannot disagree about the roof supporting a given entrance.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum RoofCraft {
+    #[serde(skip)]
+    Original,
+    Gable,
+    Ribbed,
+    Hide,
+    Fortress,
+    Stepped,
+    Fire,
+    Eclipse,
+    Copper,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Entrance {
+    Wall,
+    Hide,
+    Arcade,
+    Workshop,
+}
+
+/// Wall construction independent of the street colour and the outer frame.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum WallFabric {
+    Rubble,
+    Ashlar,
+    Timber,
+    Plaster,
+    TimberOnStone,
+    PlasterOnStone,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Construction {
+    pub street: StreetStyle,
+    pub supports: StreetStyle,
+    pub walls: Option<WallFabric>,
+    pub roof: RoofCraft,
+    pub entrance: Entrance,
+}
+
+impl From<StreetStyle> for Construction {
+    fn from(street: StreetStyle) -> Self {
+        use StreetStyle::*;
+        let (roof, entrance) = match street {
+            Local | Crystal | Arbor => (RoofCraft::Original, Entrance::Wall),
+            Timber | Quay => (RoofCraft::Gable, Entrance::Wall),
+            Longhouse => (RoofCraft::Ribbed, Entrance::Wall),
+            WarTent => (RoofCraft::Fortress, Entrance::Hide),
+            Still => (RoofCraft::Copper, Entrance::Workshop),
+            Terrace => (RoofCraft::Fire, Entrance::Arcade),
+            Eclipse => (RoofCraft::Eclipse, Entrance::Wall),
+            StoneHall => (RoofCraft::Stepped, Entrance::Wall),
+        };
+        Self {
+            street,
+            supports: street,
+            walls: None,
+            roof,
+            entrance,
+        }
+    }
+}
+
+impl Construction {
+    fn resolve(street: StreetStyle, palette: Option<&TownPalette>) -> Result<Self, String> {
+        let mut kit = Self::from(street);
+        let Some(p) = palette else { return Ok(kit) };
+        let custom =
+            p.roof.is_some() || p.entrance.is_some() || p.walls.is_some() || p.supports.is_some();
+        if custom && kit.roof == RoofCraft::Original {
+            return Err(format!(
+                "needs a framed street style for palette '{}'",
+                p.id
+            ));
+        }
+        kit.supports = p.supports.unwrap_or(kit.supports);
+        kit.walls = p.walls;
+        kit.roof = p.roof.unwrap_or(kit.roof);
+        kit.entrance = p.entrance.unwrap_or(kit.entrance);
+        // A still feeds the shop through one continuous copper pipe.
+        if (kit.roof == RoofCraft::Copper) != (kit.entrance == Entrance::Workshop) {
+            return Err(format!(
+                "palette '{}' must pair a copper roof with a workshop entrance",
+                p.id
+            ));
+        }
+        Ok(kit)
+    }
+}
+
 /// A named set of overrides for the Engine's built-in architectural styles.
 #[derive(Clone, Debug, Default, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct TownPalette {
+    pub supports: Option<StreetStyle>,
+    pub walls: Option<WallFabric>,
+    pub roof: Option<RoofCraft>,
+    pub entrance: Option<Entrance>,
     id: String,
     #[serde(default)]
     pub stones: Vec<[u8; 3]>,
@@ -68,7 +169,7 @@ pub struct TownPalette {
 #[derive(Debug)]
 pub struct Architecture<'a> {
     base: TownCulture,
-    street: StreetStyle,
+    construction: Construction,
     palette: Option<&'a TownPalette>,
 }
 
@@ -78,7 +179,11 @@ impl Architecture<'_> {
     }
 
     pub fn street(&self) -> StreetStyle {
-        self.street
+        self.construction.street
+    }
+
+    pub fn construction(&self) -> Construction {
+        self.construction
     }
 
     pub fn palette(&self) -> Option<&TownPalette> {
@@ -102,6 +207,14 @@ impl WorldMap {
             if p.id.trim().is_empty() || !ids.insert(&p.id) {
                 return Err(AreaError(format!(
                     "empty or repeated town palette '{}'",
+                    p.id
+                )));
+            }
+            if p.supports
+                .is_some_and(|s| Construction::from(s).roof == RoofCraft::Original)
+            {
+                return Err(AreaError(format!(
+                    "town palette '{}' needs framed supports",
                     p.id
                 )));
             }
@@ -185,9 +298,11 @@ impl WorldMap {
                     TownCulture::OrcFortress => StreetStyle::WarTent,
                     _ => StreetStyle::Local,
                 });
+                let construction = Construction::resolve(street, palette)
+                    .map_err(|why| AreaError(format!("{}: {part} {why}", p.id)))?;
                 Ok::<_, AreaError>(Architecture {
                     base,
-                    street,
+                    construction,
                     palette,
                 })
             };
@@ -230,6 +345,50 @@ mod tests {
 
     fn sample() -> WorldMap {
         serde_json::from_str(include_str!("../../tests/fixtures/town_palette.json")).unwrap()
+    }
+
+    #[test]
+    fn construction_can_mix_traditions_without_splitting_a_workshop() {
+        let mut map = sample();
+        map.places[0].street_style = Some(StreetStyle::Quay);
+        map.town_palettes[0] = serde_json::from_value(json!({
+            "id":"quay", "roof":"hide", "entrance":"arcade", "walls":"timber_on_stone", "supports":"war_tent"
+        }))
+        .unwrap();
+        let town = map.town_recipe(&map.places[0]).unwrap().unwrap();
+        for (area, street) in [
+            (&town.style, StreetStyle::Quay),
+            (&town.quarters[0].1, StreetStyle::StoneHall),
+        ] {
+            assert_eq!(
+                area.construction(),
+                Construction {
+                    street,
+                    supports: StreetStyle::WarTent,
+                    walls: Some(WallFabric::TimberOnStone),
+                    roof: RoofCraft::Hide,
+                    entrance: Entrance::Arcade
+                }
+            );
+        }
+        map.town_palettes[0].supports = Some(StreetStyle::Arbor);
+        assert!(map.check_towns().is_err());
+        map.town_palettes[0].supports = None;
+        map.town_palettes[0].roof = Some(RoofCraft::Copper);
+        assert!(map.check_towns().is_err());
+        map.town_palettes[0].entrance = Some(Entrance::Workshop);
+        map.check_towns().unwrap();
+        map.town_palettes[0].roof = None;
+        assert!(map.check_towns().is_err());
+        map.town_palettes[0].entrance = Some(Entrance::Hide);
+        for style in [StreetStyle::Crystal, StreetStyle::Arbor, StreetStyle::Local] {
+            map.places[0].street_style = Some(style);
+            assert!(map.check_towns().is_err());
+        }
+        assert!(
+            serde_json::from_value::<TownPalette>(json!({"id":"unused", "roof":"unknown"}))
+                .is_err()
+        );
     }
 
     #[test]

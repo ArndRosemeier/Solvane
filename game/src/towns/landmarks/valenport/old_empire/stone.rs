@@ -102,33 +102,36 @@ struct Courses<'a> {
 
 impl Courses<'_> {
     fn rows(&mut self, top: f32) -> Vec<[f32; 2]> {
-        let mut rows = vec![];
-        let mut y = 0.;
-        while y < top - 1e-3 {
-            let mut h = self.rng.range(self.m.course[0], self.m.course[1]);
-            if top - (y + h) < self.m.course[0] * 0.6 {
-                h = top - y;
-            }
-            rows.push([y, (y + h).min(top)]);
-            y += h;
-        }
-        rows
+        self.divide(top, self.m.course, 0.6, None)
     }
 
-    /// Stones along a course `len` long, breaking joint with the last.
+    /// The shortened first block breaks joint with the previous course.
     fn stones(&mut self, len: f32) -> Vec<[f32; 2]> {
-        let mut out = vec![];
+        let first = self.rng.range(self.m.block[0] * 0.4, self.m.block[1]);
+        let blocks = self.divide(len, self.m.block, 0.45, Some(first));
+        // Preserve the original roll ahead so later tints and joints stay put.
+        self.rng.range(self.m.block[0], self.m.block[1]);
+        blocks
+    }
+
+    fn divide(
+        &mut self,
+        len: f32,
+        [min, max]: [f32; 2],
+        stub: f32,
+        mut first: Option<f32>,
+    ) -> Vec<[f32; 2]> {
+        let mut spans = vec![];
         let mut x = 0.;
-        let mut next = self.rng.range(self.m.block[0] * 0.4, self.m.block[1]);
         while x < len - 1e-3 {
-            if len - (x + next) < self.m.block[0] * 0.45 {
-                next = len - x;
+            let mut size = first.take().unwrap_or_else(|| self.rng.range(min, max));
+            if len - (x + size) < min * stub {
+                size = len - x;
             }
-            out.push([x, (x + next).min(len)]);
-            x += next;
-            next = self.rng.range(self.m.block[0], self.m.block[1]);
+            spans.push([x, (x + size).min(len)]);
+            x += size;
         }
-        out
+        spans
     }
 
     fn tint(&mut self) -> f32 {
@@ -372,8 +375,7 @@ pub(super) fn tumbled(art: &mut Art, ground: &Ground, p: Vec2, rng: &mut SplitMi
 
 /// The old empire's limestone after its centuries: stained, mossed, crusted.
 fn weather(mesh: &mut Mesh) -> EngineResult<()> {
-    mesh.set_surface_material(SurfaceMaterial::STONE.with_variation(48., 5.));
-    texture_layer(FacadeLayer::Limestone).apply_triplanar(mesh)?;
+    crate::towns::landmarks::limestone(mesh)?;
     mesh.set_growth(Growth { moss: 0.5, lichen: 0.7, stains: 1. })
 }
 
