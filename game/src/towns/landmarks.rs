@@ -89,6 +89,9 @@ impl TownMaterials {
 pub(crate) struct Art {
     canopy: Option<Box<super::canopy::Build>>,
     meshes: Vec<(Pieces, Place, Motion)>,
+    // The batch in `meshes` that holds every piece with its own levels of
+    // detail. Mutate only via Art::levels.
+    sets: Option<usize>,
     glass: Vec<(PreparedMesh, Place)>,
     crowns: Vec<(Vec<(PreparedMesh, f32)>, Vec<Place>)>,
     homes: Vec<Home>,
@@ -302,11 +305,31 @@ impl Art {
     }
 
     /// One piece with its own levels of detail, nearest first: for work too
-    /// big to thin out by itself (stone drawn block by block near by).
+    /// big to thin out by itself (stone drawn block by block near by). All
+    /// such pieces share one batch, so they arrive a few a frame under the
+    /// same vertex cap as every other fixed piece.
     fn levels(&mut self, levels: Vec<(Mesh, f32)>, at: Place) {
         let levels = levels.into_iter().map(|(m, reach)| (m.prepare(), reach)).collect();
         let part = Part { at, levels, detail: false };
-        self.meshes.push((Pieces::Fixed(vec![part]), at, Motion::Still));
+        let batch = *self.sets.get_or_insert_with(|| {
+            self.meshes.push((Pieces::Fixed(Vec::new()), at, Motion::Still));
+            self.meshes.len() - 1
+        });
+        if let (Pieces::Fixed(parts), _, _) = &mut self.meshes[batch] {
+            parts.push(part);
+        }
+    }
+
+    /// Fixed pieces in all batches: each is one set of levels in the world.
+    #[cfg(test)]
+    fn parts(&self) -> usize {
+        self.meshes
+            .iter()
+            .map(|(pieces, _, _)| match pieces {
+                Pieces::Fixed(parts) => parts.len(),
+                Pieces::Moving(_) => 1,
+            })
+            .sum()
     }
 
     /// Triangles in the nearest level of every fixed piece.
@@ -943,10 +966,14 @@ mod tests {
         eprintln!("Valenport shoreline {plants:?}");
         assert!(plants.contains_key("slab") && plants.contains_key("cypress"));
         assert_eq!(art.lanterns.len(), 4);
+        println!("valenport: {} pieces in {} batches", art.parts(), art.meshes.len());
         assert!(art.meshes.len() <= 24, "harbour batch budget");
+        // The old empire's stone comes as about 70 pieces with their own
+        // levels in one batch, and about 60 solids (piers, columns, plinths).
+        assert!(art.parts() <= 190, "harbour and old stone piece budget");
         assert!(
-            art.solids.len() > 29 && art.solids.len() < 100,
-            "gate, piers and ships"
+            art.solids.len() > 29 && art.solids.len() < 140,
+            "gate, piers, ships and the old stone"
         );
         // The last bank once closed the mouth between two wet samples.
         let valen = land.rivers.iter().find(|r| r.id == "valen").unwrap();

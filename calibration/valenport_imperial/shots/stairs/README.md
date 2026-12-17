@@ -13,5 +13,6 @@ renderer), eye and focus as x, z, height over ground:
 | lane-2 | -2150,-451,2.2 -> -2180,-458,1.5 (the same lane from the gate) |
 | lane-3 | -2386,-604,2.2 -> -2360,-611,1.5 (arcaded row by the south wall) |
 
-In the plan 42 of 235 houses have such a flight (the tallest 17 steps); none is left that
-runs straight out with five steps or more, except a smithy whose forge takes both sides.
+In the plan 43 of 235 houses have such a flight, and none is left that runs straight out with
+five steps or more (slow test `valenport_keeps_its_giants_and_its_streets` prints and checks
+both). The old stone's piers and columns keep 0.8 m clear of every flight.

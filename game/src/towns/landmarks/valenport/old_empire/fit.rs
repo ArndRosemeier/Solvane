@@ -4,6 +4,7 @@
 //! shifts with the planner moves them and never buries a house.
 
 use engine::prelude::*;
+use engine::settlement::building::WALL_FLIGHT_OUT;
 use engine::settlement::geom2::point_in_poly;
 use engine::settlement::town::{dist_to_line, TownBuilding, TownPlan};
 use solvane_areas::continent::Continent;
@@ -15,6 +16,8 @@ use solvane_areas::continent::Continent;
 const HOUSE_GAP: f32 = 0.1;
 /// Clear ground kept before a door, m.
 const DOOR_GAP: f32 = 3.0;
+/// Round the strip that door steps along a house front take.
+const STAIR_GAP: f32 = 0.8;
 /// Clear verge kept beside a street's paving, m.
 const VERGE: f32 = 0.6;
 /// Clear ground kept round a well, stall or other fixture, m.
@@ -171,6 +174,18 @@ fn taken(plan: &TownPlan, streets: &[(Vec<f64>, f32)], ring: &[f64], reach: f32)
         let r = b.hu.hypot(b.hv) as f32 + HOUSE_GAP;
         raster.block_where(at - r, at + r, |p| to_house(b, p) < HOUSE_GAP);
         raster.block_disc(Vec2::new(b.door[0] as f32, b.door[1] as f32), DOOR_GAP);
+        // Door steps along the wall: the flight's strip before the front, and room to reach its foot.
+        if b.style.side_steps != 0 {
+            let out = WALL_FLIGHT_OUT as f32 + STAIR_GAP;
+            let (hu, hv) = (b.hu as f32 + STAIR_GAP, b.hv as f32);
+            let (ux, uz) = ((b.angle as f32).cos(), (b.angle as f32).sin());
+            let (vx, vz) = (b.vx as f32, b.vz as f32);
+            raster.block_where(at - r - out, at + r + out, |p| {
+                let d = p - at;
+                let (u, v) = (d.x * ux + d.y * uz, d.x * vx + d.y * vz);
+                u.abs() <= hu && v <= -hv && v >= -hv - out
+            });
+        }
     }
     for (line, half) in streets {
         raster.block_line(line, half + VERGE);

@@ -107,6 +107,6 @@ mod tests {
         assert!(ground.height(sites.head) < 0., "the head lies in the water");
         let mut art = Art::default();
         build(&town.plan, &land, &mut art).unwrap();
-        println!("{} pieces, {} solids, {} faces near", art.meshes.len(), art.solids.len(), art.faces());
+        println!("{} pieces, {} solids, {} faces near", art.parts(), art.solids.len(), art.faces());
     }
 }
