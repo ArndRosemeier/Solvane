@@ -17,8 +17,11 @@
 
 pub(crate) mod landmarks;
 pub(crate) mod canopy;
+pub(crate) mod boughs;
 mod effects;
 mod wear;
+#[cfg(test)]
+mod district_tests;
 
 use engine::prelude::*;
 use engine::settlement::building::WALL_THICK;
@@ -54,6 +57,10 @@ fn culture(style: &Architecture<'_>) -> Culture {
         TownCulture::Frontier => Culture::frontier(),
         TownCulture::Dwarf => Culture::dwarf(),
         TownCulture::Elf => Culture::elf(),
+        TownCulture::Sylvan => Culture {
+            name: "sylvan".into(),
+            ..Culture::frontier()
+        },
         TownCulture::OrcFortress => Culture::orc_fortress(),
     };
     if let Some(p) = style.palette() {
@@ -239,6 +246,7 @@ pub struct Planned {
 }
 
 struct MapTown {
+    boughs: boughs::Styles,
     /// Index into the map's places.
     place: usize,
     /// How far from the place its streets and fields may reach, m.
@@ -259,7 +267,10 @@ struct PreparedCover {
 /// streets and fields into the streamed ground ([`MapTowns::paint`]).
 pub struct MapTowns {
     canopies: Vec<canopy::District>,
+    holds: Vec<(solvane_areas::continent::holds::Hold, crate::nav::streets::Streets)>,
     pub(crate) keep: Option<crate::dungeon::keep::Site>,
+    /// Thornwall's roofed buildings: their storeys and stairs.
+    estate: Option<Arc<crate::dungeon::thornwall::Floors>>,
     concord: Option<landmarks::Concord>,
     land: Arc<Continent>,
     towns: Vec<MapTown>,
@@ -283,22 +294,20 @@ impl MapTowns {
             .places
             .iter()
             .enumerate()
-            .filter(|(_, p)| {
-                land.map
+            .filter_map(|(i, p)| {
+                let recipe = land.map
                     .town_recipe(p)
-                    .expect("WorldMap::load checked town styles")
-                    .is_some()
-            })
-            .map(|(i, p)| {
+                    .expect("WorldMap::load checked town styles")?;
                 let r = p.footprint_m.unwrap_or(120.0) as f64;
                 // Streets run a little past the farm edge (plan_town).
                 let reach = (r + farmland_reach(r) * 1.25 + 40.0) as f32;
-                MapTown {
+                Some(MapTown {
+                    boughs: boughs::Styles::new(&recipe, p),
                     place: i,
                     reach,
                     planned: OnceLock::new(),
                     cover: OnceLock::new(),
-                }
+                })
             })
             .collect();
         let ports = towns
@@ -312,8 +321,14 @@ impl MapTowns {
         });
         MapTowns {
             grove_bounds,
+            holds: land.holds.iter().map(|&site| {
+                let lanes = site.streets().into_iter()
+                    .map(|line| line.into_iter().map(Vec3::from_array).collect()).collect();
+                (site, crate::nav::streets::Streets::new(Vec3::ZERO, lanes))
+            }).collect(),
             canopies: land.groves.iter().map(|&g| canopy::District::new(g, &land)).collect(),
             keep: crate::dungeon::keep::Site::find(&land),
+            estate: land.estate().map(|e| Arc::new(crate::dungeon::thornwall::Floors::new(e))),
             concord: landmarks::Concord::find(&land),
             ports,
             steps: landmarks::step_bounds(&land),
@@ -354,6 +369,19 @@ impl MapTowns {
             to.y = self.land.height(to.x, to.z);
         }
         Some((from, to, g.approach().1))
+    }
+
+    /// For the offline atlas baker. Reuse the physical walks so neither
+    /// the minimap nor the paper chart needs a second set of roads.
+    pub fn district_walks(&self) -> EngineResult<Vec<Vec<[f32; 2]>>> {
+        let mut lines = Vec::new();
+        for district in &self.canopies {
+            lines.extend(district.chart()?);
+        }
+        for (_, network) in &self.holds {
+            lines.extend(network.walks().map(|l| l.iter().map(|p| [p.x, p.z]).collect()));
+        }
+        Ok(lines)
     }
 
     /// Atlas segments in world metres. The flag marks the road open to walkers.
@@ -400,6 +428,10 @@ impl MapTowns {
             let [x, _, z] = d.site.origin;
             centre = centre.min(view_distance([x, z + 180.], near));
         }
+        if let Some((site, _)) = self.holds.iter().find(|(h, _)| h.town == self.towns[k].place) {
+            let [x, _, z] = site.point(0., solvane_areas::continent::holds::HEART);
+            centre = centre.min(view_distance([x, z], near));
+        }
         self.concord.map_or(centre, |span| {
             centre.min(span.stream_distance(&town.id, near))
         })
@@ -438,6 +470,42 @@ impl MapTowns {
             .arrival().map_err(|e| e.to_string())
     }
 
+    /// The player belongs to the town above the river only while they are
+    /// on a built walk. The same x,z in the ravine is still wilderness.
+    pub fn district_at(&self, feet: [f32; 3]) -> Option<&Place> {
+        if let Some((site, _)) = self.holds.iter().find(|(h, _)| h.contains(feet[0], feet[2])) {
+            return Some(&self.land.map.places[site.town]);
+        }
+        self.canopies.iter().find_map(|d| {
+            d.network(feet)?;
+            Some(&self.land.map.places[d.site.town])
+        })
+    }
+
+    /// Hand off between the ordinary street map and a multilevel district
+    /// at its real entrance. Never force a cold plan while steering.
+    pub(crate) fn street_route(&self, feet: [f32;3], goal: [f32;3]) -> (Option<&crate::nav::streets::Streets>, [f32;3]) {
+        let raised = self.canopies.iter().map(|d| (d.site.entry, d.network(feet), d.network(goal)));
+        let ground = self.holds.iter().filter_map(|(h, net)| {
+            let inside = |p: [f32; 3]| h.contains(p[0], p[2]);
+            // Open plazas extend past the furthest lane. There the ordinary
+            // walk raster can find a path around the hearth and piers.
+            if (inside(feet) && !net.within_reach(feet)) || (inside(goal) && !net.within_reach(goal)) {
+                return None;
+            }
+            Some((h.entry, inside(feet).then_some(net), inside(goal).then_some(net)))
+        });
+        for (entry, from, to) in raised.chain(ground) {
+            match (from, to) {
+                (Some(net), Some(_)) => return (Some(net), goal),
+                (Some(net), None) if Vec3::from_array(feet).distance(Vec3::from_array(entry)) > 1. => return (Some(net), entry),
+                (None, Some(_)) => return (None, entry),
+                _ => {}
+            }
+        }
+        (None, goal)
+    }
+
     fn canopy_floor(&self, feet: [f32; 3], loading: bool) -> Option<f32> {
         self.canopies.iter().find_map(|d| d.floor(feet, loading))
     }
@@ -447,6 +515,7 @@ impl MapTowns {
         self.keep
             .and_then(|site| site.stair_floor(feet))
             .or_else(|| self.land.cloister()?.crypt_floor(feet[0],feet[2]))
+            .or_else(|| self.estate.as_ref()?.floor(feet))
             .or_else(|| self.pineward.get().and_then(Option::as_ref).and_then(|g| g.floor(feet)))
             .or_else(|| self.concord.and_then(|span| span.floor(feet)))
             .or_else(|| self.canopy_floor(feet, false))
@@ -459,6 +528,9 @@ impl MapTowns {
         if let Some(y) = y {
             if let Some(deck) = self.keep.and_then(|k|k.stair_floor([x,y,z])).filter(|h|(*h-y).abs()<3.) {
                 return Ok(deck);
+            }
+            if let Some(storey) = self.estate.as_ref().and_then(|e| e.floor([x, y, z])) {
+                return Ok(storey);
             }
             return crate::dungeon::camp_floor(&self.land, x, z, y);
         }
@@ -502,7 +574,8 @@ impl MapTowns {
                 };
                 let mut site = town_site(&land.map, place, &height)?;
                 site.water = Some(&depth);
-                let plan = plan_town(&site);
+                let mut plan = plan_town(&site);
+                t.boughs.shape(&mut plan.buildings);
                 let ground = TownGround::new(&plan, TownGroundStyle::for_plan(&plan));
                 let cat_spots = crate::town_cats::spots(&plan, land);
                 Some(Arc::new(Planned {
@@ -529,13 +602,14 @@ impl MapTowns {
         let town = prepare_town(plan, &height, look, true)?;
         let mut lights = InsideLights::of(plan);
         let id = &self.land.map.places[self.towns[k].place].id;
-        let art = if let Some(d) = self.canopies.iter().find(|d| d.site.town == self.towns[k].place) {
+        let mut art = if let Some(d) = self.canopies.iter().find(|d| d.site.town == self.towns[k].place) {
             Some(landmarks::Art::canopy(d.prepare(&self.land)?))
         } else if id == crate::pineward::TOWN {
             self.pineward().map(|g| g.prepare(&self.land)).transpose()?
         } else {
             landmarks::Art::prepare(id, plan, &self.land)?
         };
+        self.towns[k].boughs.prepare(plan, &mut art)?;
         if let Some(h) = &art {
             lights.cottage_lamps.extend_from_slice(&h.lamps);
             lights.lanterns.extend_from_slice(&h.lanterns);

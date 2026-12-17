@@ -2,6 +2,58 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.558 (2026-12-17)
+
+- Thornwall's manor is haunted on every floor: ivory skeletons in the great hall and under the fallen roof, a tome-bound spectre in the gallery and a weeping banshee in the chambers. Mobs know each storey's floor and keep to their own.
+- Every estate building has stood empty for decades: plaster fallen to the stone, boards missing, litter and dirt. The manor's roof has caved in over the front of the great hall, through both upper floors, onto a heap of slates and timber in a shaft of daylight (Engine 0.399 ruins).
+- The manor's stairs are real flights now: nosed treads, closed strings, newels and turned balusters, with balustrades round the stair wells.
+- No more grass and flowers growing on the floors of the estate's buildings.
+
+## 0.557 (2026-12-17)
+
+- The Pale Crown burns. A cold blue-white light shines through its cracks and its torn-open side, even on the dark half, and a soft halo surrounds it. A stream of tumbling boulders pours from the wound along its ribbon of debris, drifting slowly away. The Crown is also bigger and its face has sharp craters, but it lights the land as before.
+
+## 0.556 (2026-12-17)
+
+- Two colossal dwarven founders guard the ascent to Khaz-Dûrn. The firelit road passes between their hammers and beneath a succession of vaulted galleries, blue standards and bronze inlay.
+- Added a reusable stonework kit and an offline tool for carving a posed, equipped actor into a static statue.
+
+## 0.555 (2026-12-17)
+
+- The flooded sumps of the Ash-Censer Reliquary and the Drowned Dynamo fill their rooms to the walls. The water no longer stops in a jagged edge above a dry floor. The pool at the bottom of Gnollcrag's watch shaft fills the shaft the same way.
+- Swimming, the water's surface and where torches, chests and mobs may stand now follow the same flooded area.
+
+## 0.554 (2026-12-17)
+
+- Look for ivory arches and crystal roofs in Valenport’s Elven quarter and the lower streets of Sylvaris. Woven branches and living linden crowns shelter the streets of Vael-Root and Morrow Post.
+- Aelwen and Sedge have brought the same traditions to their homes above Pineward. Entrances and walking routes stay in place.
+
+## 0.553 (2026-12-17)
+
+- Follow inlaid paths through Khaz-Dûrn, Kraghold and Nyx-Vael. Shields mark halls, scales mark markets and stars mark sanctuaries. Look for an anvil, balances, wind chimes and other signs of each keeper’s trade.
+- Khaz-Dûrn has blue standards and bronze furnace grilles. A hide canopy circles Kraghold’s open hearth. Silver arches frame the descent into Nyx-Vael. Lamps beneath the vaults keep their light and colour during the day.
+
+## 0.552 (2026-12-17)
+
+- Water now rolls over uneven crests in Sylvaris and Vael-Root. The current carries foam down the falls and into the pools without a straight seam across the water.
+
+## 0.551 (2026-12-17)
+
+- Listen for the answering hammer of Khaz-Dûrn, the horns of Kraghold and the glass echoes of Nyx-Vael. Each city has its own day and night themes from the market to the far side of the district.
+- Ask Orrin Bell about the hammer, Niva Rime about her mother’s song, or Whittle about the ashwood fish. Three short quests lead through the new districts and back.
+
+## 0.550 (2026-12-17)
+
+- Climb east between the hammer bearers of Khaz-Dûrn, follow the rib arches north to Kraghold’s Winter Moot or descend south from Morrow Post to the Needle of Nyx-Vael.
+- Each district has a training hall, a bank, a third local service and a recruit. The atlas shows their approaches and companions can follow the streets.
+- The markets and existing routes remain in place. These are first passes at the three city centres.
+
+## 0.549 (2026-12-17)
+
+- Follow two new errands from the markets into the crowns of Sylvaris and Vael-Root. Find five training halls in Sylvaris, a high inn in Vael-Root, banks, traders, keepers of the dead and three new recruits.
+- The atlas and minimap trace the actual bridges, tree walks and spirals. Companions follow the upper streets in single file. Raised services have named addresses shared by the map, townsfolk and travel.
+- Use Engine 0.394 to share the same walkable streets between rendered cities and headless town plans.
+
 ## 0.548 (2026-12-17)
 
 - Fix the startup failure when Veridia loads 65 ground texture sets including its caves. The game and Engine 0.393 now share a limit of 128, with four texture weights per paint cell.

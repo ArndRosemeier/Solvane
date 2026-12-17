@@ -531,20 +531,32 @@ impl Bake<'_> {
         self.stamp_patch(&mut img, f);
         self.stamp_trees(&mut img, f);
         self.stamp_towns(&mut img);
+        self.stamp_crossings(&mut img);
+        img
+    }
+
+    fn stamp_crossings(&self, img: &mut Img) {
         let town = &self.look.town;
+        let walks = self.towns.district_walks().expect("upper streets");
+        // Draw all the lower strokes first to keep the joining mouths open.
+        let width = (4.5 / self.m).max(1.3);
+        for (w, colour) in [(width + 1.4, town.wall_dark), (width, town.paved)] {
+            for pair in walks.iter().flat_map(|line| line.windows(2)) {
+                self.seg_paint(img, self.px(pair[0]), self.px(pair[1]), w, colour, 1.);
+            }
+        }
         for (a, b, width, open) in self.towns.concord_road() {
             let (a, b) = (self.px(a), self.px(b));
             let w = width / self.m;
-            self.seg_paint(&mut img, a, b, w + 1., town.wall_dark, 1.);
-            self.seg_paint(&mut img, a, b, w, town.wall, 1.);
+            self.seg_paint(img, a, b, w + 1., town.wall_dark, 1.);
+            self.seg_paint(img, a, b, w, town.wall, 1.);
             if open {
-                self.seg_paint(&mut img, a, b, w * 0.62, town.paved, 1.);
+                self.seg_paint(img, a, b, w * 0.62, town.paved, 1.);
             }
             // Pier caps describe the cadence of the arches even at 4 m per pixel.
-            self.seg_paint(&mut img, a, a, w * 1.35, town.wall_dark, 1.);
-            self.seg_paint(&mut img, a, a, w, town.wall, 1.);
+            self.seg_paint(img, a, a, w * 1.35, town.wall_dark, 1.);
+            self.seg_paint(img, a, a, w, town.wall, 1.);
         }
-        img
     }
 
     /// One tree crown, shaded as lit from the north-west, with its shadow.
@@ -963,6 +975,9 @@ impl Bake<'_> {
     // Known roads: the Causeway as a double line, roads dashed.
     fn known_roads(&self, ink: &mut [f32], scale: f32) {
         let (w, h, m) = (self.w, self.h, self.m);
+        for line in self.towns.district_walks().expect("upper streets") {
+            polyline(ink, w, h, &line, |p| self.px(p), 1.15 * scale.sqrt(), 0.72, None);
+        }
         // The bridge is a public causeway even over unseen sea tiles.
         for (a, b, _, open) in self.towns.concord_road() {
             if open {

@@ -8,7 +8,15 @@ pub(super) struct Effects {
     sources: Vec<Source>,
 }
 
+/// A vaulted street can be shaded without being an enclosed Engine room.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum Exposure {
+    Open,
+    Sheltered,
+}
+
 struct Light {
+    exposure: Exposure,
     lamp: Lamp,
     room: Option<RoomId>,
     live: Option<LampId>,
@@ -23,8 +31,18 @@ struct Source {
 
 impl Effects {
     pub fn light(&mut self, world: &mut World, lamp: Lamp) -> EngineResult<()> {
+        self.fixture(world, lamp, Exposure::Open)
+    }
+
+    pub(super) fn fixture(
+        &mut self,
+        world: &mut World,
+        lamp: Lamp,
+        exposure: Exposure,
+    ) -> EngineResult<()> {
         let room = world.room_at(lamp.position);
         let mut light = Light {
+            exposure,
             lamp,
             room,
             live: None,
@@ -83,7 +101,7 @@ impl Light {
         let mut lamp = self.lamp;
         let reach = if self.live.is_some() { 90. } else { 75. };
         let d = world.camera().eye().distance_squared(lamp.position);
-        if self.room.is_none() {
+        if self.room.is_none() && self.exposure == Exposure::Open {
             lamp.intensity *= (1. - daylight).clamp(0., 1.);
         }
         if d > reach * reach
@@ -165,5 +183,26 @@ fn lamps_and_fire_follow_the_camera_and_visible_rooms() {
     assert_eq!(world.particles_mut().running(), 1);
     fx.remove(&mut world);
     assert_eq!(world.particles_mut().running(), 0);
+    assert_eq!(world.lamps().count(), 0);
+}
+
+#[test]
+fn covered_street_lamps_keep_their_colour_by_day_and_sleep_at_a_distance() {
+    let mut world = World::new();
+    let mut fx = Effects::default();
+    let lamp = Lamp::point(Vec3::ZERO, rgb(186, 121, 251), 4., 9.);
+    world.look_orbit(Vec3::ZERO, 0., 1., 0.);
+    fx.fixture(&mut world, lamp, Exposure::Sheltered).unwrap();
+    fx.light(&mut world, Lamp::fire(Vec3::X)).unwrap();
+    fx.tick(&mut world, 1.).unwrap();
+    assert_eq!(world.lamps().count(), 1);
+    assert_eq!(world.lamps().next().unwrap().1, &lamp);
+    world.look_orbit(Vec3::Z * 180., 0., 1., 0.);
+    fx.tick(&mut world, 1.).unwrap();
+    assert_eq!(world.lamps().count(), 0);
+    world.look_orbit(Vec3::ZERO, 0., 1., 0.);
+    fx.tick(&mut world, 0.).unwrap();
+    assert_eq!(world.lamps().count(), 2);
+    fx.remove(&mut world);
     assert_eq!(world.lamps().count(), 0);
 }

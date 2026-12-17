@@ -2573,14 +2573,16 @@ impl Host {
         let Some(p) = self.players.get(&who) else {
             return;
         };
-        // The nearest site the player stands in, by share of its radius.
-        let here = self
-            .sites
-            .iter()
-            .map(|s| (s, s.distance(x, z) / s.radius_m.max(1.0)))
-            .filter(|(_, r)| *r <= 1.0)
-            .min_by(|a, b| a.1.total_cmp(&b.1))
-            .map(|(s, _)| (s.name.clone(), s.kind));
+        let here = if let Some(town) = self.routes.raised_town(p.feet) {
+            Some((town.to_owned(), SiteKind::Town))
+        } else {
+            // The nearest site the player stands in, by share of its radius.
+            self.sites.iter()
+                .map(|s| (s, s.distance(x, z) / s.radius_m.max(1.0)))
+                .filter(|(_, r)| *r <= 1.0)
+                .min_by(|a, b| a.1.total_cmp(&b.1))
+                .map(|(s, _)| (s.name.clone(), s.kind))
+        };
         let before = p.site.clone();
         if before.as_deref() == here.as_ref().map(|h| h.0.as_str()) {
             return;

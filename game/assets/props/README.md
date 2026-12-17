@@ -8,6 +8,10 @@ They are this project's own: each is built by AssetGenerator
 (`python tools/ag.py generate <id>`, spec `assets/specs/<id>.json`, a `prop.assembly` of
 turned, cut and bent parts with procedural materials). No outside asset or licence is in them.
 
+Town statues use a separate [actor bake](../../../tools/statues/README.md)
+and the source actors’ asset terms. The two founders in `statues/` face local
+-Z to match the town stonework workshop.
+
 | Folder | Files | From |
 | --- | --- | --- |
 | `gnoll/` | `banner`, `brazier`, `cage`, `palisade`, `scaffold`, `throne`, `torch`, `totem`, `tunnel_frame`, `vat` | AssetGenerator `prop_gnoll_<name>` (written by `/mnt/project-files/gnollcrag/props/specs.py`), built 2026-12-07 |

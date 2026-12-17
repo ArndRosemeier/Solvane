@@ -374,6 +374,19 @@ impl Land {
             })
         };
         let end: Result<DoorEnd, String> = match spot.spot.as_deref().unwrap_or("market") {
+            s if s.starts_with("venue:") => {
+                let v = place.venue(&s[6..]).ok_or_else(|| format!("unknown {s} in {}", place.id))?;
+                let [x, rise, z] = place.venue_position(v);
+                let a = place.venue_yaw(v).to_radians();
+                let d = crate::townsfolk::TALK_FRONT_M as f32;
+                let y = self.continent.height(place.at[0], place.at[1]) + rise;
+                let mut at = [x + d * a.cos(), y, z + d * a.sin()];
+                at[1] = self.towns.restore_floor(at);
+                if (at[1] - y).abs() > 0.3 {
+                    return Err(format!("{} has no floor at {s}", place.id));
+                }
+                Ok(DoorEnd { at, yaw_deg: spot.yaw_deg.unwrap_or((-90. - place.venue_yaw(v)).rem_euclid(360.)) })
+            }
             "canopy" => self.towns.canopy_arrival(&place.id).map(|p| DoorEnd {
                 at: p.to_array(),
                 yaw_deg: spot.yaw_deg.unwrap_or(0.),
@@ -449,6 +462,23 @@ pub const FOUND_GROUPS: [(&str, &str); 2] = [
     ("pockets", "Pockets and landmarks"),
 ];
 
+/// The GM list and the maps use the same names as the service addresses.
+pub(crate) fn venue_stops(map: &solvane_areas::world::WorldMap)
+    -> impl Iterator<Item = solvane_areas::destinations::Destination> + '_ {
+    map.places.iter().flat_map(|p| {
+        p.venues.iter().map(move |v| solvane_areas::destinations::Destination {
+            id: format!("{}_{}", p.id, v.id),
+            name: format!("{}, {}", p.district_name(), v.name),
+            group: "towns".into(),
+            spot: Spot {
+                place: Some(p.id.clone()),
+                spot: Some(format!("venue:{}", v.id)),
+                ..Spot::default()
+            },
+        })
+    })
+}
+
 /// `list` with a line for every hollow and delve (at its entrance) and
 /// every pocket of `continent`, under [`FOUND_GROUPS`]; lines the file
 /// already has (by id) stay as written.
@@ -462,7 +492,7 @@ pub fn with_found(mut list: Destinations, continent: &Continent) -> Destinations
             });
         }
     }
-    let mut found = vec![];
+    let mut found: Vec<_> = venue_stops(&continent.map).collect();
     for w in &continent.dungeons {
         let kind = match (w.hollow(), w.delve()) {
             (Some(h), _) => format!("hollow {}", h.level),

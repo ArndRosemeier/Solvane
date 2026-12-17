@@ -13,6 +13,7 @@
 
 use engine::prelude::*;
 use serde::Deserialize;
+use solvane_areas::continent::{canopy::Grove, holds::Hold, Continent};
 use solvane_areas::world::WorldMap;
 use solvane_rules::world::WorldFile;
 use std::collections::{BTreeMap, BTreeSet};
@@ -370,28 +371,35 @@ pub enum Spot {
 }
 
 impl Spot {
-    /// The lower market, the climb and the upper city share a score.
-    /// Use the surveyed bounds so the music follows changes to the layout.
-    pub fn at(
+    /// Follow the same city from the market to the far side of the district,
+    /// even if the road changes biome or leads beneath a vault.
+    pub fn at(rules: &Rules, land: &Continent, region: &str, feet: Vec3, roofed: bool) -> Spot {
+        Self::in_map(rules, &land.map, &land.groves, &land.holds, region, feet, roofed)
+    }
+
+    fn in_map(
         rules: &Rules,
         map: &WorldMap,
-        groves: &[solvane_areas::continent::canopy::Grove],
+        groves: &[Grove],
+        holds: &[Hold],
         region: &str,
         feet: Vec3,
         roofed: bool,
     ) -> Spot {
         let region = region.to_string();
         let edge = rules.places.town_edge_m;
-        let upper = groves
+        let district = groves
             .iter()
-            .find(|g| g.contains(feet.x, feet.z) || g.path(feet.x, feet.z));
+            .find(|g| g.contains(feet.x, feet.z) || g.path(feet.x, feet.z))
+            .map(|g| g.town)
+            .or_else(|| holds.iter().find(|h| h.contains(feet.x, feet.z)).map(|h| h.town));
         let town = map
             .places
             .iter()
             .enumerate()
             .filter(|(_, p)| p.kind == "settlement")
             .filter_map(|(i, p)| {
-                let d = if upper.is_some_and(|g| g.town == i) {
+                let d = if district == Some(i) {
                     0.
                 } else {
                     let d = (p.at[0] - feet.x).hypot(p.at[1] - feet.z);
@@ -1509,9 +1517,10 @@ mod tests {
         // On the map: the village's ground is the town, a camp keeps the land's music.
         let map = WorldMap::load(&root().join("../data"), "veridia").unwrap();
         let at = |x: f32, z: f32, roofed| {
-            Spot::at(
+            Spot::in_map(
                 &b.deck.rules,
                 &map,
+                &[],
                 &[],
                 DOWNS,
                 Vec3::new(x, 0.0, z),
@@ -1555,7 +1564,7 @@ mod tests {
                 Vec3::new(x, y + 50., z),
                 Vec3::new(x + 120., y + 125., z + 380.),
             ] {
-                let spot = Spot::at(rules, &map, &[g], &p.region, feet, true);
+                let spot = Spot::in_map(rules, &map, &[g], &[], &p.region, feet, true);
                 for phase in ["day", "night"] {
                     assert_eq!(
                         rules.scene(&spot, phase).calm[0],
@@ -1564,6 +1573,30 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn music_follows_every_hold_street_and_leaves_the_wilderness_alone() {
+        let b = bench();
+        let rules = &b.deck.rules;
+        let map = WorldMap::load(&root().join("../data"), "veridia").unwrap();
+        let mut count = 0;
+        for (town, p) in map.places.iter().enumerate() {
+            let Some(site) = &p.hold else { continue };
+            count += 1;
+            let h = site.place(town, p.at, 0.);
+            let at = |feet| Spot::in_map(rules, &map, &[], &[h], &p.region, feet, true);
+            let market = at(Vec3::new(p.at[0], 0., p.at[1]));
+            for time in ["day", "night"] {
+                assert_eq!(rules.scene(&market, time).calm[0], format!("{}_{}", p.id, time));
+            }
+            for point in h.streets().into_iter().flatten() {
+                assert_eq!(at(Vec3::from_array(point)), market);
+            }
+            let outside = Vec3::from_array(h.point(150., 176.));
+            assert!(matches!(at(outside), Spot::Under { .. }));
+        }
+        assert!(count >= 3);
     }
 
     #[test]

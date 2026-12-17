@@ -77,14 +77,28 @@ The verify report has `music` (the id of the piece that sounds, or `silence`) an
 `music_battle`. `cargo test -p solvane_game --lib soundtrack` runs the director against a
 deck that plays in its head, and one piece through Engine's mixer without a sound card.
 
-## Canopy scores
+## City scores
 
 In `places.towns`, a settlement ID takes priority over the market culture.
-The same key applies to the market, approach and upper city. Each capital
-prefers its own day or night theme, then its companion arrangement.
-Render the four tracks of kind `score` with `python tools/music/canopy.py`.
-The script uses NumPy, SciPy and ffmpeg. The game streams the Ogg files
-through its usual mixer. The prompt field describes each score for the listening page.
+The market, approach and district share a score. The town boundary follows
+the surveyed grove or hold even under a stone roof. Morrow Post and Nyx-Vael
+share the key `morrow`. A fight still uses the local region's combat list.
+
+The first choice for each phase is its own theme. The companion arrangement
+is available when the first one has played recently. A change of hour lets
+the current piece finish. The game streams the Ogg files through its usual
+mixer. Synthesis and loudness matching happen offline.
+
+| Cities | Render from the repository root |
+| --- | --- |
+| Sylvaris and Vael-Root | `python3 tools/music/canopy.py` |
+| Khaz-Dûrn, Kraghold and Nyx-Vael | `python3 tools/music/holds.py` |
+
+Both scripts share `tools/music/ensemble.py` and need NumPy, SciPy and ffmpeg.
+Each bar gives the melody in eighth notes. Digits are scale degrees, a dash
+sustains the last note and a dot is a rest. Keep the track ID, description
+and measured duration in `data/soundtrack.json` and the listener headings
+in `tools/music/page.py`. Check the files with `python3 tools/music/make.py check`.
 
 ## Making other pieces
 

@@ -9,6 +9,8 @@
 //! stream in with their tiles): they are Engine solids, and a body slides
 //! round them step by step (`land::walk_body`).
 
+pub(crate) mod streets;
+use engine::prelude::Vec3;
 use solvane_areas::data::PartShape;
 use solvane_areas::{Area, Piece};
 use solvane_rules::fight::UnitId;
@@ -502,6 +504,7 @@ pub(crate) struct Routes {
     /// newest last), with the host time each was made.
     land: Vec<(f32, Arc<WalkMap>)>,
     detours: BTreeMap<UnitId, Detour>,
+    journeys: BTreeMap<UnitId, streets::Journey>,
 }
 
 const REPLAN_M: f32 = 1.5;
@@ -533,6 +536,7 @@ impl Routes {
     }
 
     pub(crate) fn clear(&mut self, unit: UnitId) {
+        self.journeys.remove(&unit);
         self.detours.remove(&unit);
     }
 
@@ -557,7 +561,7 @@ impl Routes {
     }
 
     pub(crate) fn active(&self, unit: UnitId) -> bool {
-        self.detours.contains_key(&unit)
+        self.detours.contains_key(&unit) || self.journeys.contains_key(&unit)
     }
 
     /// Searching across frames is normal. Only give up on the same goal
@@ -600,7 +604,16 @@ impl Routes {
             .or(self.field.as_ref())
     }
 
+    pub(crate) fn raised_town(&self, feet: [f32; 3]) -> Option<&str> {
+        Some(self.towns.as_ref()?.district_at(feet)?.district_name())
+    }
+
     pub(crate) fn clear_offset(&self, feet: [f32; 3], target: [f32; 3]) -> bool {
+        // Fall into single file where the party's lateral offset could
+        // put a follower over a rail or on the floor beneath the leader.
+        if self.raised_town(feet).is_some() {
+            return false;
+        }
         self.map_for(feet, false)
             .is_none_or(|m| m.clear([feet[0], feet[2]], [target[0], target[2]]))
     }
@@ -613,6 +626,22 @@ impl Routes {
         goal: [f32; 3],
         underground: bool,
     ) -> [f32; 3] {
+        let mut want = want;
+        let mut goal = goal;
+        if let Some(towns) = self.towns.as_ref().filter(|_| !underground) {
+            let (streets, destination) = towns.street_route(feet, goal);
+            if let Some(net) = streets {
+                self.detours.remove(&unit);
+                let next = streets::Journey::steer(&mut self.journeys, unit, net,
+                    Vec3::from_array(feet), Vec3::from_array(destination));
+                return if next.to_array() == goal { want } else { next.to_array() };
+            }
+            if destination != goal {
+                want = destination;
+                goal = destination;
+            }
+        }
+        self.journeys.remove(&unit);
         let at = [feet[0], feet[2]];
         let step = [want[0], want[2]];
         let goal = [goal[0], goal[2]];

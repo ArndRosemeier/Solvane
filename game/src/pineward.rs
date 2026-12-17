@@ -1,11 +1,10 @@
 //! Pineward, a cluster of homes on the first road into Oakhaven.
 //! Local +Z points into town. Placement, sight, restored feet and the
 //! streamed trees all use this same frame, derived from the actual road.
-use crate::towns::landmarks::Art;
-use crate::towns::DoorSite;
+use crate::towns::{boughs::Batch, landmarks::Art, DoorSite};
 use engine::prelude::*;
 use engine::settlement::town::TownPlan;
-use solvane_areas::continent::Continent;
+use solvane_areas::continent::{canopy::Style, Continent};
 
 mod bower;
 mod canopy;
@@ -34,6 +33,15 @@ fn upper_home(i: usize) -> Place {
     Place::new(c.x, c.y, c.z).with_yaw_deg(if c.z < 0. { 180. } else { 0. })
 }
 
+// Keeper numbers 2 and 3 belong to Aelwen and Sedge respectively.
+// The other two perches retain the local Pineward leaf roof.
+const UPPER_POSTS: [(usize, Option<Style>); 4] = [
+    (0, Some(Style::Crystal)),
+    (2, Some(Style::Arbor)),
+    (3, None),
+    (1, None),
+];
+
 fn post(n: usize) -> Option<(Vec3, Vec3)> {
     if n == 1 {
         let c = Vec3::new(walks::X, walks::Y, walks::Z);
@@ -42,7 +50,7 @@ fn post(n: usize) -> Option<(Vec3, Vec3)> {
             c - Vec3::Z * cottage::DEPTH,
         ));
     }
-    let i = *[0, 2, 3, 1].get(n.checked_sub(2)?)?;
+    let (i, _) = *UPPER_POSTS.get(n.checked_sub(2)?)?;
     let face = upper_home(i).to_matrix();
     Some((
         face.transform_point3(Vec3::new(1., 0., 0.1)),
@@ -227,9 +235,16 @@ impl Grove {
                 cottage::cottage(i as u32)?,
             )?;
         }
-        for i in 0..PERCHES.len() {
-            add_home(upper_home(i), bower::bower(i as u32)?)?;
+        let mut roofs = Batch::default();
+        for (i, style) in UPPER_POSTS {
+            let at = upper_home(i);
+            let seed = i as u32;
+            if let Some(style) = style {
+                roofs.perch(style, at, seed)?;
+            }
+            add_home(at, bower::bower(seed, style)?)?;
         }
+        roofs.publish(&mut art, self.pose(Place::default()))?;
         let (roots, needles) = limbs::supports(&mut boxes, |p| {
             let at = self.at(p.x, p.z);
             land.height(at.x, at.z) - self.origin.y

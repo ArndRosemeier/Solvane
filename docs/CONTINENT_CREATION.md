@@ -118,6 +118,48 @@ See [the spring recipe](../game/src/towns/landmarks/cinderwick/trail/springs.rs)
   gate with the local watch set to attack on sight. Keep the whole path beyond
   guard range. See [public gates](EXPANSION.md#public-gates).
 
+### Connecting a capital to its market
+
+Keep the existing market ID for travel, residents and saves. A second
+district can have its own display name. Nyx-Vael, for example, belongs to
+`morrow` and starts south of Morrow Post. Use `SOLVANE_START=morrow:market`
+to walk down from the post or `SOLVANE_START=morrow:venue:sireth` to arrive
+at the Listening Gallery.
+
+Choose one foundation on the settlement in `data/world/veridia/map.json`.
+
+- Use `canopy` when two streets can cross at different heights. The Engine
+  crossing supplies both the drawn walks and the headless plan.
+- Use `hold` for one continuous floor rising or descending from the market.
+  Set `facing`, `approach_m` (distance to the foot of the ramp) and `rise_m`.
+  [Hold](../areas/src/continent/holds.rs) grades the ground and defines each
+  street in local metres. The ramp begins at zero, with +Z into the district.
+  Local +X points east on a southbound approach. Join streets at identical
+  points and leave the market side of the ramp clear so followers can exit.
+  The town worker builds the [architecture](../game/src/towns/landmarks/holds.rs)
+  and its solids in that same frame. Give each new culture its own plan.
+  For cut stone, use the [stonework workshop](../game/src/towns/landmarks/stonework.rs).
+  Give it the local palette and place piers, arches, arcades, banners and
+  [actor statues](../tools/statues/README.md) in metres facing local -Z.
+  Install once per frame of reference to share materials and distance levels.
+  Keep collision on the structural volumes and leave the clear span open.
+  The [inlay](../game/src/towns/landmarks/holds/inlay.rs) follows the street
+  graph. A landing covers each junction past the ramp. Leave ten metres
+  between junctions to keep adjacent crests clear. Service signs use
+  the venue kind and face the same direction as the keeper.
+  Send coloured lamps through the town's fixture list. Use sheltered
+  exposure under a vault so daylight outside leaves those lamps lit.
+  Both exposures still sleep with distance and unload with their town.
+
+Name each service once in `venues`. A keeper uses `post: "venue:<id>"`.
+In a hold, author the position and facing locally, with Y relative to the
+floor. In a canopy, use offsets from the grove origin. Map pins, travel
+and conversation positions use that address. Put an approach landmark
+in common knowledge and give a market resident directions. Rebuild the atlas
+and manual. Exercise the arrival, the service and the return to market with
+`from_market_to_every_hold_and_back` or
+`canopy_towns_keep_the_upper_floor_and_release_the_river`.
+
 ### Starter life and the route inland
 
 **Preserve the old region’s sampling bounds when extending the map.**

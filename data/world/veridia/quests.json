@@ -8,6 +8,236 @@
   },
   "people": [
     {
+      "id": "brakka",
+      "name": "Brakka",
+      "title": "Master of the Hammer",
+      "people": "dwarf",
+      "body": "f",
+      "town": "khaz_durn",
+      "post": "venue:brakka",
+      "hail": "Set your feet to the ringing of the great hammer. Three strokes to close the gap, one to break a guard.",
+      "serves": "trainer",
+      "hall": "arms"
+    },
+    {
+      "id": "drinn",
+      "name": "Drinn",
+      "title": "Keeper of Ingots",
+      "people": "dwarf",
+      "body": "m",
+      "town": "khaz_durn",
+      "post": "venue:drinn",
+      "hail": "See the line in the floor? Nothing crosses it without a second weighing.",
+      "serves": "banker"
+    },
+    {
+      "id": "oskel",
+      "name": "Oskel",
+      "title": "Stone Reader",
+      "people": "dwarf",
+      "body": "m",
+      "town": "khaz_durn",
+      "post": "venue:oskel",
+      "hail": "I have cut your name once in wax. There is still time before I need the chisel.",
+      "serves": "grave_keeper"
+    },
+    {
+      "id": "helka",
+      "name": "Helka",
+      "title": "Speaker for the Storm",
+      "people": "giantkin",
+      "body": "f",
+      "town": "kraghold",
+      "post": "venue:helka",
+      "hail": "Before the first snow, we sit here and listen. When you can hear the sea through the wind, you are ready.",
+      "serves": "trainer",
+      "hall": "faith"
+    },
+    {
+      "id": "korm",
+      "name": "Korm",
+      "title": "Keeper of Pledges",
+      "people": "giantkin",
+      "body": "m",
+      "town": "kraghold",
+      "post": "venue:korm",
+      "hail": "We keep your goods under the stone. If you forget which one, my daughter remembers.",
+      "serves": "banker"
+    },
+    {
+      "id": "arvi",
+      "name": "Arvi",
+      "title": "Hearth Keeper",
+      "people": "giantkin",
+      "body": "m",
+      "town": "kraghold",
+      "post": "venue:arvi",
+      "hail": "Every traveller brings a pinch of salt. By midwinter we can taste the sea in the stew.",
+      "trade": "provisioner"
+    },
+    {
+      "id": "sireth",
+      "name": "Sireth",
+      "title": "Keeper of Quiet Ways",
+      "people": "umbral",
+      "body": "f",
+      "town": "morrow",
+      "post": "venue:sireth",
+      "hail": "Count the echoes of your heel on the slate. When the last one is gone, take another step.",
+      "serves": "trainer",
+      "hall": "roads"
+    },
+    {
+      "id": "vath",
+      "name": "Vath",
+      "title": "Keeper of Seals",
+      "people": "umbral",
+      "body": "m",
+      "town": "morrow",
+      "post": "venue:vath",
+      "hail": "Press your thumb here. The seal remembers the warmth of its owner.",
+      "serves": "banker"
+    },
+    {
+      "id": "iseth",
+      "name": "Iseth",
+      "title": "Keeper of the Last Lamp",
+      "people": "umbral",
+      "body": "f",
+      "town": "morrow",
+      "post": "venue:iseth",
+      "hail": "Every root brings down a little daylight. We save it for the journey back.",
+      "serves": "grave_keeper"
+    },
+    {
+      "id": "aelis_weight",
+      "name": "Aelis",
+      "title": "Keeper of the Scales",
+      "people": "elf",
+      "body": "f",
+      "town": "sylvaris",
+      "post": "venue:scales",
+      "hail": "Glass weights, sealed in the year of the flood. You can see at a glance if anyone has drilled one out.",
+      "serves": "banker"
+    },
+    {
+      "id": "theron_foil",
+      "name": "Theron Foil",
+      "title": "Hall of Arms",
+      "people": "elf",
+      "body": "m",
+      "town": "sylvaris",
+      "post": "venue:foil",
+      "hail": "Plant both feet on the bridge. Now hold your guard while the bridge moves.",
+      "serves": "trainer",
+      "hall": "arms"
+    },
+    {
+      "id": "vesper_bell",
+      "name": "Vesper Bell",
+      "title": "Hall of Faith",
+      "people": "elf",
+      "body": "f",
+      "town": "sylvaris",
+      "post": "venue:bells",
+      "hail": "Listen for the note that lingers after the bell falls still. That is where we begin.",
+      "serves": "trainer",
+      "hall": "faith"
+    },
+    {
+      "id": "liris_wake",
+      "name": "Liris Wake",
+      "title": "Hall of Roads",
+      "people": "elf",
+      "body": "f",
+      "town": "sylvaris",
+      "post": "venue:wind",
+      "hail": "I can tell you which ship came in this morning by the mud on your boots. What can you tell me about mine?",
+      "serves": "trainer",
+      "hall": "roads"
+    },
+    {
+      "id": "aevan_light",
+      "name": "Aevan",
+      "title": "Hall of the Arcane",
+      "people": "elf",
+      "body": "m",
+      "town": "sylvaris",
+      "post": "venue:prism",
+      "hail": "Catch the last ray in your palm. Good. Now keep it there until sunrise.",
+      "serves": "trainer",
+      "hall": "arcane"
+    },
+    {
+      "id": "sera_veil",
+      "name": "Sera Veil",
+      "title": "The Dusk Lodge",
+      "people": "elf",
+      "body": "f",
+      "town": "sylvaris",
+      "post": "venue:dusk",
+      "hail": "Every prism casts a shadow. The cutters throw that part away. We keep it.",
+      "serves": "trainer",
+      "hall": "shadow"
+    },
+    {
+      "id": "torra_nest",
+      "name": "Torra",
+      "title": "Innkeeper",
+      "people": "sylvan",
+      "body": "f",
+      "town": "vael_root",
+      "post": "venue:nest",
+      "hail": "The guest beds hang in pairs. Tug the green cord if the swaying keeps you up.",
+      "serves": "innkeeper"
+    },
+    {
+      "id": "moss_seal",
+      "name": "Moss",
+      "title": "Keeper of the Seed Vault",
+      "people": "sylvan",
+      "body": "m",
+      "town": "vael_root",
+      "post": "venue:vault",
+      "hail": "One acorn for the lock and its twin for the key. We keep them dry.",
+      "serves": "banker"
+    },
+    {
+      "id": "nemi_bark",
+      "name": "Nemi",
+      "title": "Tender of the Rings",
+      "people": "sylvan",
+      "body": "f",
+      "town": "vael_root",
+      "post": "venue:rings",
+      "hail": "I trace their names in the bark. The tree keeps them beneath the next ring.",
+      "serves": "grave_keeper"
+    },
+    {
+      "id": "arel_sap",
+      "name": "Arel",
+      "title": "Hall of Faith",
+      "people": "sylvan",
+      "body": "m",
+      "town": "vael_root",
+      "post": "venue:sap",
+      "hail": "Lay your hand here. You can feel the water rise all the way from the roots.",
+      "serves": "trainer",
+      "hall": "faith"
+    },
+    {
+      "id": "kiva_pod",
+      "name": "Kiva",
+      "title": "Hall of Roads",
+      "people": "sylvan",
+      "body": "f",
+      "town": "vael_root",
+      "post": "venue:pods",
+      "hail": "Hear those seed pods rattle? Try the crossing again. This time leave them sleeping.",
+      "serves": "trainer",
+      "hall": "roads"
+    },
+    {
       "id": "irrai_gold",
       "name": "Irrai of the Gold House",
       "title": "Witness of the Scale-Court",
@@ -191,8 +421,15 @@
       "body": "f",
       "town": "kraghold",
       "post": "stall",
-      "hail": "Smoked fish keeps on the Rune-Road. The broth is for here.",
-      "trade": "provisioner"
+      "hail": "Smoked fish keeps on the Rune-Road. The broth is for here. My mother had a [song] for making it.",
+      "trade": "provisioner",
+      "topics": {
+        "song": {
+          "say": "She always took the pot off at the last verse. I can only remember the first. Go north under the ribs of the Winter Moot and ask Helka if she knows the rest.",
+          "offer": "the_broth_song",
+          "after": "So there was no last verse. She was waiting for my father’s boat. Here, have a bowl while it’s hot."
+        }
+      }
     },
     {
       "id": "pella_salt",
@@ -223,7 +460,7 @@
       "people": "elf",
       "body": "f",
       "town": "sylvaris",
-      "post": "market",
+      "post": "venue:silk",
       "hail": "The east road meets the Ironspine. A split sole can cost you the pass. Did you see the wooden [fish]?",
       "trade": "outfitter",
       "topics": {
@@ -242,8 +479,15 @@
       "body": "m",
       "town": "sylvaris",
       "post": "stall",
-      "hail": "Pears from the spiral groves. Mind the wasps. For the glass market, follow the road east and climb at the bend. Look for the spire over the falls.",
-      "trade": "provisioner"
+      "hail": "Pears from the spiral groves. Mind the wasps. Have you ever seen a ship made of [light]?",
+      "trade": "provisioner",
+      "topics": {
+        "light": {
+          "say": "A ship with green sails comes into my window every morning. My sister sailed on one just like her. Take the Prism Ascent east of the market. Ask Ilva at the Lens Market what I am seeing.",
+          "offer": "a_light_in_the_register",
+          "after": "All those evenings I was shutting the shutters against the glare. Tonight I shall leave both open."
+        }
+      }
     },
     {
       "id": "sennel",
@@ -253,8 +497,15 @@
       "body": "f",
       "town": "vael_root",
       "post": "market",
-      "hail": "A little honey on the bread? Our hives are up in the hanging garden. Take the east road, climb the Bough Walk and follow the bees.",
-      "trade": "provisioner"
+      "hail": "Honey on the bread? You may have to fetch it yourself. Our [bees] have moved house.",
+      "trade": "provisioner",
+      "topics": {
+        "bees": {
+          "say": "Marrel says his empty hive has started singing. Take the east road up into the boughs and ask him what he put in it.",
+          "offer": "the_hive_that_walked",
+          "after": "A hive that walks on its own roots! I shall save the first spoonful for Nemi."
+        }
+      }
     },
     {
       "id": "ilva_prism",
@@ -263,7 +514,7 @@
       "people": "elf",
       "body": "f",
       "town": "sylvaris",
-      "post": "canopy:1",
+      "post": "venue:lens",
       "hail": "Hold it out over the rail. See the harbour in that drop of glass? Turn it and the ships sail upside down.",
       "trade": "curios"
     },
@@ -274,7 +525,7 @@
       "people": "elf",
       "body": "m",
       "town": "sylvaris",
-      "post": "canopy:2",
+      "post": "venue:bow",
       "hail": "The worst of the salt comes up with the evening mist. Let me see how your string has weathered it.",
       "trade": "bowyer"
     },
@@ -285,7 +536,7 @@
       "people": "sylvan",
       "body": "m",
       "town": "vael_root",
-      "post": "canopy:1",
+      "post": "venue:hives",
       "hail": "Stand still a moment. There, she’s gone. They like the blue in the cloth. Would you like some comb for the road?",
       "trade": "provisioner"
     },
@@ -296,7 +547,7 @@
       "people": "sylvan",
       "body": "f",
       "town": "vael_root",
-      "post": "canopy:2",
+      "post": "venue:knot",
       "hail": "Feel that give under your feet? A living bridge bends in the wind. I learnt to stitch a boot the same way.",
       "trade": "outfitter"
     },
@@ -308,8 +559,15 @@
       "body": "m",
       "town": "khaz_durn",
       "post": "market",
-      "hail": "Leave the mud at the threshold. Let me see what the climb did to your kit.",
-      "trade": "outfitter"
+      "hail": "Leave the mud at the threshold. Hear that [hammer]? Three blows from the forge and a fourth from my wall.",
+      "trade": "outfitter",
+      "topics": {
+        "hammer": {
+          "say": "My father used to answer the smiths through the stone. He’s been gone six winters. Take the east ramp between the founders and ask Brakka who’s answering now.",
+          "offer": "the_fourth_stroke",
+          "after": "Wedge it still? No. I think I’ll take down the shelves so I can hear him better."
+        }
+      }
     },
     {
       "id": "bren_heel",
@@ -330,8 +588,15 @@
       "body": "m",
       "town": "morrow",
       "post": "market",
-      "hail": "I carve a fish for every traveller who makes it back from the roots.",
-      "trade": "provisioner"
+      "hail": "I carve a fish for every traveller who makes it back from the roots. Someone’s left a little ashwood [fish] for me.",
+      "trade": "provisioner",
+      "topics": {
+        "fish": {
+          "say": "I’ve never set foot below. Who could have counted me coming home? Follow the violet lamps south into Nyx-Vael. Sireth hears everyone who passes.",
+          "offer": "a_fish_of_ash",
+          "after": "I’ve a fine place for it above the door. When the wind blows up the steps, it’ll swim."
+        }
+      }
     },
     {
       "id": "kett_shard",
@@ -2061,7 +2326,7 @@
       "people": "elf",
       "body": "m",
       "town": "sylvaris",
-      "post": "house",
+      "post": "venue:names",
       "hail": "I keep the old addresses. A soul can find its way by the smallest scrap.",
       "serves": "grave_keeper"
     },
@@ -2153,6 +2418,151 @@
   ],
   "quests": [
     {
+      "id": "the_fourth_stroke",
+      "title": "The Fourth Stroke",
+      "level": 1,
+      "size": "small",
+      "giver": "orrin_bell",
+      "requires": {
+        "level": 1
+      },
+      "summary": "Find the source of the answering blow in Khaz-Dûrn.",
+      "offer": "My father used to answer the smiths through the stone. He’s been gone six winters. Take the east ramp between the founders and ask Brakka who’s answering now.",
+      "steps": [
+        {
+          "kind": "talk",
+          "to": "brakka",
+          "text": "Go east between the hammer bearers. Turn right at the first crossing for Brakka in the Hall of Tempering.",
+          "reply": "I know that knock. He cut a sounding bar through the vault wall to warn us of a cave-in. Ask Drinn what they hung on the far end."
+        },
+        {
+          "kind": "talk",
+          "to": "drinn",
+          "text": "Take the middle crossing to the north side of the hall. Drinn keeps the Weighing Floor.",
+          "reply": "His old hammer. Every third stroke makes it swing against the stone. We could wedge it still, if Orrin likes."
+        }
+      ],
+      "back": "Walk west between the founders and return to Orrin Bell at the market.",
+      "done": "Wedge it still? No. I think I’ll take down the shelves so I can hear him better.",
+      "emblem": "letter"
+    },
+    {
+      "id": "the_broth_song",
+      "title": "The Broth Song",
+      "level": 1,
+      "size": "small",
+      "giver": "niva_rime",
+      "requires": {
+        "level": 1
+      },
+      "summary": "Recover a kitchen song from the giantkin of the Winter Moot.",
+      "offer": "She always took the pot off at the last verse. I can only remember the first. Go north under the ribs of the Winter Moot and ask Helka if she knows the rest.",
+      "steps": [
+        {
+          "kind": "talk",
+          "to": "helka",
+          "text": "Follow the rib arches north. Take the east side of the hearth ring to Helka at the Wind Seats.",
+          "reply": "Niva’s mother sang the boat song! The oarsmen sang the first verse. The shore crew answered. Arvi knows their part."
+        },
+        {
+          "kind": "talk",
+          "to": "arvi",
+          "text": "Follow the ring north to Arvi at the Great Cauldron.",
+          "reply": "“Haul away, haul away, till the keel kisses stone.” We sang it once for every boat still at sea. Tell Niva to keep a little broth warm for the last crew."
+        }
+      ],
+      "back": "Leave the Moot by the southern rib arches. Return to Niva Rime at the market stalls.",
+      "done": "So there was no last verse. She was waiting for my father’s boat. Here, have a bowl while it’s hot.",
+      "emblem": "letter"
+    },
+    {
+      "id": "a_fish_of_ash",
+      "title": "A Fish of Ash",
+      "level": 1,
+      "size": "small",
+      "giver": "whittle_post",
+      "requires": {
+        "level": 1
+      },
+      "summary": "Learn why someone carved Whittle a fish for a journey he never made.",
+      "offer": "I’ve never set foot below. Who could have counted me coming home? Follow the violet lamps south into Nyx-Vael. Sireth hears everyone who passes.",
+      "steps": [
+        {
+          "kind": "talk",
+          "to": "sireth",
+          "text": "Descend south from Morrow Post. Keep right of the Needle and turn west to Sireth in the Listening Gallery.",
+          "reply": "I heard a child climbing, counting every step out loud. She had a knife and a scrap of wood from the Court of the Last Lamp. Ask Iseth."
+        },
+        {
+          "kind": "talk",
+          "to": "iseth",
+          "text": "Continue south around the Needle. Find Iseth where the two paths rejoin at the Court of the Last Lamp.",
+          "reply": "Her brother got lost in the dark. Whittle kept calling down the steps until the boy found his voice and answered. She said the voice made the journey, even if his feet stayed home."
+        }
+      ],
+      "back": "Take either path around the Needle and climb north to Whittle at Morrow Post.",
+      "done": "I’ve a fine place for it above the door. When the wind blows up the steps, it’ll swim.",
+      "emblem": "letter"
+    },
+    {
+      "id": "a_light_in_the_register",
+      "title": "A Light in the Register",
+      "level": 1,
+      "size": "small",
+      "giver": "lorn_pear",
+      "requires": {
+        "level": 1
+      },
+      "summary": "Trace a ship of light from the harbour market to the Archive of Names.",
+      "offer": "A ship with green sails comes into my window every morning. My sister sailed on one just like her. Take the Prism Ascent east of the market. Ask Ilva at the Lens Market what I am seeing.",
+      "steps": [
+        {
+          "kind": "talk",
+          "to": "ilva_prism",
+          "text": "Take the eastern ascent, then the southeast bridge from the Silk Exchange to Ilva in the Lens Market.",
+          "reply": "Green sails? That is my harbour glass. It catches the last ship each cutter saw before leaving home. Sael keeps the names of the cutters. Ask him about the green one."
+        },
+        {
+          "kind": "talk",
+          "to": "sael_ink",
+          "text": "Cross southwest from the Lens Market to Sael at the Archive of Names.",
+          "reply": "Here she is. Lorn’s sister cut that pane herself. She left a note in the margin. “Tilt it west at sunset and wave. I shall see you.”"
+        }
+      ],
+      "back": "Go back across the Lens Market and down the Prism Ascent to Lorn Pear at the lower market.",
+      "done": "All those evenings I was shutting the shutters against the glare. Tonight I shall leave both open.",
+      "emblem": "letter"
+    },
+    {
+      "id": "the_hive_that_walked",
+      "title": "The Hive That Walked",
+      "level": 1,
+      "size": "small",
+      "giver": "sennel",
+      "requires": {
+        "level": 1
+      },
+      "summary": "Follow the missing bees into the boughs of Vael-Root.",
+      "offer": "Marrel says his empty hive has started singing. Take the east road up into the boughs and ask him what he put in it.",
+      "steps": [
+        {
+          "kind": "talk",
+          "to": "marrel_hive",
+          "text": "From the Woven Nest, cross southeast to Marrel at the Hanging Apiary.",
+          "reply": "Hold your ear to the wood. The hum is coming up through the floor. Nemi taps the trunks to find the hollows. Ask her where my bees have gone."
+        },
+        {
+          "kind": "talk",
+          "to": "nemi_bark",
+          "text": "Take the southwest bridge from the apiary to Nemi at the Grove of Names.",
+          "reply": "Right beneath my feet. They followed the scent of the wax I use to seal the names. Tell Sennel I shall leave a comb on her sill when the moon turns."
+        }
+      ],
+      "back": "Return down the Bough Walk to Sennel in the lower market.",
+      "done": "A hive that walks on its own roots! I shall save the first spoonful for Nemi.",
+      "emblem": "letter"
+    },
+    {
       "id": "an_extra_bowl",
       "title": "An Extra Bowl",
       "level": 3,
@@ -2199,7 +2609,7 @@
           "reply": "They swim uphill to spawn. So did my mother. When she could no longer read the milestones, those fish still got her home."
         }
       ],
-      "back": "Take Wooden Fish Road west to Eilin Silver at Sylvaris market.",
+      "back": "Take Wooden Fish Road west to Sylvaris. Find Eilin Silver at the Silk Exchange atop the Prism Ascent.",
       "done": "I’ll turn the fish and leave the arrows. No reason the map should speak only one language.",
       "emblem": "letter"
     },

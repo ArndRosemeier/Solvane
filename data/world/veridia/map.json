@@ -2976,16 +2976,40 @@
    "footprint_m": 24,
    "ground": "pad"
   },
-  {"id": "kraghold", "name": "Kraghold", "kind": "settlement", "region": "kraghold_the_south_rim_fjord", "at": [1770, -4920], "footprint_m": 126, "ground": "pad", "size": "town", "culture": "frontier", "palette": "whalebone", "farmland": false},
+  {"id": "kraghold", "name": "Kraghold", "kind": "settlement", "region": "kraghold_the_south_rim_fjord", "at": [1770, -4920], "footprint_m": 126, "ground": "pad", "size": "town", "culture": "frontier", "palette": "whalebone", "farmland": false, "hold": {"name": "Kraghold", "style": "moot", "facing": "north", "approach_m": 108, "rise_m": 14}, "venues": [
+    {"id": "helka", "name": "The Wind Seats", "kind": "temple", "at": [-50, 0, 176], "yaw_deg": 0},
+    {"id": "korm", "name": "Pledge Stones", "kind": "hall", "at": [50, 0, 176], "yaw_deg": 180},
+    {"id": "arvi", "name": "The Great Cauldron", "kind": "market", "at": [0, 0, 226], "yaw_deg": 270}
+  ]},
+  {"id": "winter_moot", "name": "Kraghold · Winter Moot", "kind": "landmark", "region": "kraghold_the_south_rim_fjord", "at": [1770, -5124], "ground": "keep"},
   {"id": "kraghold_way_spire", "name": "Kraghold Way-Spire", "kind": "way_spire", "region": "kraghold_the_south_rim_fjord", "at": [1580, -4920], "footprint_m": 24, "ground": "pad"},
   {"id": "sulfur_basin", "name": "Sulfur Basin Outpost", "kind": "settlement", "region": "the_steam_vent_valleys", "at": [3100, -5480], "footprint_m": 86, "ground": "pad", "size": "village", "culture": "frontier", "palette": "whalebone", "farmland": false},
   {"id": "rune_road_spire", "name": "Rune-Road Way-Spire", "kind": "way_spire", "region": "the_glacial_spine_rune_road", "at": [3150, -6460], "footprint_m": 24, "ground": "pad"},
   {"id": "last_table_circle", "name": "Last Table Star-Circle", "kind": "star_circle", "region": "the_aurora_peaks_crown_rim", "at": [2360, -7130], "footprint_m": 24, "ground": "pad"},
   {"id": "the_last_fire", "name": "The Last Fire", "kind": "settlement", "region": "the_sundered_fjord", "at": [4530, -6290], "footprint_m": 86, "ground": "pad", "size": "village", "culture": "frontier", "palette": "whalebone", "farmland": false},
-  {"id": "sylvaris", "name": "Sylvaris", "kind": "settlement", "region": "sylvaris_the_alabaster_spires", "at": [6850, 760], "footprint_m": 156, "canopy": {"style":"crystal","offset":[442,38,120],"approach":"prism_ascent"}, "ground": "keep", "size": "town", "culture": "coastal", "palette": "silver_bough", "farmland": false, "harbour": {"at": [6740, 760], "out": [-1, 0]}},
+  {"id": "sylvaris", "name": "Sylvaris", "kind": "settlement", "region": "sylvaris_the_alabaster_spires", "at": [6850, 760], "footprint_m": 156, "venues": [
+    {"id": "silk", "name": "Silk Exchange", "kind": "market", "at": [-58.602, 49.28, -8.139], "yaw_deg": 120},
+    {"id": "scales", "name": "Bank of the Silver Scales", "kind": "hall", "at": [52.162, 49.28, -13.255], "yaw_deg": 55},
+    {"id": "lens", "name": "Lens Market", "kind": "market", "at": [0, 63, 104], "yaw_deg": 90},
+    {"id": "bow", "name": "Reed Bowery", "kind": "workshop", "at": [0, 63, 138], "yaw_deg": -90},
+    {"id": "foil", "name": "Hall of Arms", "kind": "hall", "at": [-205.823, 51.52, 23.604], "yaw_deg": 45},
+    {"id": "wind", "name": "Hall of Roads", "kind": "hall", "at": [-119.864, 65.48, 118.93], "yaw_deg": 40},
+    {"id": "bells", "name": "Hall of Faith", "kind": "temple", "at": [127.695, 65.84, 92.307], "yaw_deg": 130},
+    {"id": "names", "name": "Archive of Names", "kind": "temple", "at": [-71.106, 76.28, 256.779], "yaw_deg": 315},
+    {"id": "prism", "name": "Hall of the Arcane", "kind": "hall", "at": [73.561, 78.48, 252.166], "yaw_deg": 220},
+    {"id": "dusk", "name": "Dusk Lodge", "kind": "hall", "at": [-133.226, 102.64, 401.09], "yaw_deg": 315}
+  ], "canopy": {"style":"crystal","offset":[442,38,120],"approach":"prism_ascent"}, "ground": "keep", "size": "town", "culture": "coastal", "palette": "silver_bough", "farmland": false, "harbour": {"at": [6740, 760], "out": [-1, 0]}},
   {"id": "moon_tide_harbor", "name": "Moon-Tide Harbor", "kind": "landmark", "region": "sylvaris_the_alabaster_spires", "at": [6755, 783], "ground": "keep"},
   {"id": "sylvaris_way_spire", "name": "Sylvaris Way-Spire", "kind": "way_spire", "region": "sylvaris_the_alabaster_spires", "at": [6850, 950], "footprint_m": 24, "ground": "pad"},
-  {"id": "vael_root", "name": "Vael-Root", "kind": "settlement", "region": "vael_root_the_golden_canopy", "at": [7540, -1240], "footprint_m": 86, "canopy": {"style":"arbor","offset":[562,24,120],"approach":"bough_ascent", "plan":{
+  {"id": "vael_root", "name": "Vael-Root", "kind": "settlement", "region": "vael_root_the_golden_canopy", "at": [7540, -1240], "footprint_m": 86, "venues": [
+    {"id": "nest", "name": "The Woven Nest Inn", "kind": "inn", "at": [-80.961, 49.28, -9.358], "yaw_deg": 55},
+    {"id": "vault", "name": "Seed Vault Bank", "kind": "hall", "at": [103.855, 49.28, -13.269], "yaw_deg": 135},
+    {"id": "hives", "name": "Hanging Apiary", "kind": "market", "at": [0, 63, 104], "yaw_deg": 90},
+    {"id": "knot", "name": "The Knot Market", "kind": "market", "at": [0, 63, 138], "yaw_deg": -90},
+    {"id": "rings", "name": "Grove of Names", "kind": "temple", "at": [-77.944, 72.28, 244.618], "yaw_deg": 315},
+    {"id": "sap", "name": "Sap Chapel · Faith", "kind": "temple", "at": [139.722, 81.48, 259.051], "yaw_deg": 145},
+    {"id": "pods", "name": "Seedpod Walk · Roads", "kind": "hall", "at": [-100.223, 106.64, 443.313], "yaw_deg": 305}
+  ], "canopy": {"style":"arbor","offset":[562,24,120],"approach":"bough_ascent", "plan":{
     "trees": [
       [-67, 0, 0, 154, 73], [96, 0, 0, 154, 132],
       [-213, 3, 44, 163, 40], [224, 2, -43, 140, 80],
@@ -2997,8 +3021,18 @@
     ],
     "streets": [[0, 1], [0, 2], [0, 4], [1, 3], [1, 5], [2, 4], [2, 6], [3, 7], [4, 6], [5, 7], [4, 8], [5, 9], [6, 10], [7, 11], [8, 10], [9, 11], [8, 9], [8, 12], [9, 13], [10, 12], [11, 13], [12, 13], [0, 14], [4, 14], [5, 14], [8, 14]]
   }}, "ground": "pad", "size": "village", "culture": "frontier", "palette": "silver_bough", "farmland": false},
-  {"id": "khaz_durn", "name": "Khaz-Dûrn", "kind": "settlement", "region": "khaz_durn_the_ironspine_gate", "at": [9360, -1160], "footprint_m": 126, "ground": "pad", "size": "town", "culture": "human", "palette": "forge", "farmland": false},
-  {"id": "morrow", "name": "Morrow Post", "kind": "settlement", "region": "the_chasm_of_falling_roots", "at": [8230, 1210], "footprint_m": 86, "ground": "pad", "size": "village", "culture": "frontier", "palette": "silver_bough", "farmland": false},
+  {"id": "khaz_durn", "name": "Khaz-Dûrn", "kind": "settlement", "region": "khaz_durn_the_ironspine_gate", "at": [9360, -1160], "footprint_m": 126, "ground": "pad", "size": "town", "culture": "human", "palette": "forge", "farmland": false, "hold": {"name": "Khaz-Dûrn", "style": "forge", "facing": "east", "approach_m": 108, "rise_m": 19}, "venues": [
+    {"id": "brakka", "name": "Hall of Tempering", "kind": "hall", "at": [-42, 0, 128], "yaw_deg": 0},
+    {"id": "drinn", "name": "The Weighing Floor", "kind": "market", "at": [42, 0, 176], "yaw_deg": 180},
+    {"id": "oskel", "name": "Ledger of Stone", "kind": "temple", "at": [0, 0, 226], "yaw_deg": 270}
+  ]},
+  {"id": "iron_gate", "name": "Khaz-Dûrn · Founders’ Gate", "kind": "landmark", "region": "khaz_durn_the_ironspine_gate", "at": [9564, -1160], "ground": "keep"},
+  {"id": "morrow", "name": "Morrow Post", "kind": "settlement", "region": "the_chasm_of_falling_roots", "at": [8230, 1210], "footprint_m": 86, "ground": "pad", "size": "village", "culture": "frontier", "palette": "silver_bough", "farmland": false, "hold": {"name": "Nyx-Vael", "style": "underroots", "facing": "south", "approach_m": 72, "rise_m": -24}, "venues": [
+    {"id": "sireth", "name": "The Listening Gallery", "kind": "hall", "at": [-46, 0, 176], "yaw_deg": 0},
+    {"id": "vath", "name": "The Sealed Court", "kind": "market", "at": [46, 0, 176], "yaw_deg": 180},
+    {"id": "iseth", "name": "Court of the Last Lamp", "kind": "temple", "at": [0, 0, 226], "yaw_deg": 270}
+  ]},
+  {"id": "nyx_vael", "name": "Nyx-Vael · The Under-Roots", "kind": "landmark", "region": "the_chasm_of_falling_roots", "at": [8230, 1378], "ground": "keep"},
   {"id": "watch_tree_circle", "name": "Watch-Tree Star-Circle", "kind": "star_circle", "region": "the_whispering_deepwood", "at": [7840, -330], "footprint_m": 24, "ground": "pad"},
   {"id": "ironspine_spire", "name": "Ironspine Way-Spire", "kind": "way_spire", "region": "the_ironspine_highlands", "at": [9370, 190], "footprint_m": 24, "ground": "pad"},
   {"id": "verdant_landing", "name": "Verdant Landing", "kind": "settlement", "region": "the_verdant_rim_jungles", "at": [1060, 6390], "footprint_m": 86, "ground": "pad", "size": "village", "culture": "coastal", "palette": "fired_glass", "farmland": false},

@@ -12,6 +12,8 @@ use std::path::Path;
 use crate::{AreaError, Site, SiteKind};
 
 mod settlement;
+mod venue;
+pub use venue::{Venue, VenueKind};
 pub use settlement::{Architecture, TownCulture, TownPalette, TownRecipe};
 
 pub type P2 = [f32; 2];
@@ -230,6 +232,10 @@ pub struct Place {
     pub harbour: Option<Harbour>,
     #[serde(default)]
     pub canopy: Option<crate::continent::canopy::Site>,
+    #[serde(default)]
+    pub hold: Option<crate::continent::holds::Site>,
+    #[serde(default)]
+    pub venues: Vec<Venue>,
 }
 
 /// A wall round a settlement.
@@ -381,6 +387,13 @@ impl WorldMap {
                         "{}: the {} quarter needs from in 0..1 and spread 0..90",
                         p.id, q.culture
                     ));
+                }
+            }
+            p.check_venues(say);
+            if let Some(h) = &p.hold {
+                if p.kind != "settlement" || p.canopy.is_some() || h.name.trim().is_empty()
+                    || !(40. ..=240.).contains(&h.approach_m) || h.rise_m.abs() > 32. {
+                    say(format!("{}: invalid ceremonial approach", p.id));
                 }
             }
             if let Some(site) = &p.canopy {

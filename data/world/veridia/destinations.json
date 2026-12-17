@@ -13,6 +13,7 @@
   ],
   "destinations": [
     { "id": "kraghold", "name": "Kraghold", "group": "towns", "where": { "place": "kraghold", "spot": "market" } },
+    {"id": "winter_moot", "name": "Kraghold · Winter Moot", "group": "towns", "where": {"place": "kraghold", "spot": "venue:helka"}},
     { "id": "kraghold_way_spire", "name": "Kraghold Way-Spire", "group": "travel", "where": { "place": "kraghold_way_spire", "back_m": 15 } },
     { "id": "sulfur_basin", "name": "Sulfur Basin Outpost", "group": "towns", "where": { "place": "sulfur_basin", "spot": "market" } },
     { "id": "rune_road_spire", "name": "Rune-Road Way-Spire", "group": "travel", "where": { "place": "rune_road_spire", "back_m": 15 } },
@@ -25,7 +26,9 @@
     { "id": "vael_root", "name": "Vael-Root", "group": "towns", "where": { "place": "vael_root", "spot": "market" } },
     { "id": "vael_root_canopy", "name": "Vael-Root, Bough Walk", "group": "towns", "where": { "place": "vael_root", "spot": "canopy" } },
     { "id": "khaz_durn", "name": "Khaz-Dûrn", "group": "towns", "where": { "place": "khaz_durn", "spot": "market" } },
+    {"id": "iron_gate", "name": "Khaz-Dûrn · Founders’ Gate", "group": "towns", "where": {"place": "khaz_durn", "spot": "venue:brakka"}},
     { "id": "morrow", "name": "Morrow Post", "group": "towns", "where": { "place": "morrow", "spot": "market" } },
+    {"id": "nyx_vael", "name": "Nyx-Vael · The Under-Roots", "group": "towns", "where": {"place": "morrow", "spot": "venue:sireth"}},
     { "id": "watch_tree_circle", "name": "Watch-Tree Star-Circle", "group": "travel", "where": { "place": "watch_tree_circle", "back_m": 15 } },
     { "id": "ironspine_spire", "name": "Ironspine Way-Spire", "group": "travel", "where": { "place": "ironspine_spire", "back_m": 15 } },
     { "id": "verdant_landing", "name": "Verdant Landing", "group": "towns", "where": { "place": "verdant_landing", "spot": "market" } },

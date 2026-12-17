@@ -569,6 +569,33 @@ mod tests {
     }
 
     #[test]
+    fn market_stories_visit_each_district_and_pay_on_return() {
+        let mut h = host();
+        let me = h.join("Linn", [0.; 3], 0.);
+        for (quest, giver, word, trader, keeper) in [
+            ("the_fourth_stroke", "orrin_bell", "hammer", "brakka", "drinn"),
+            ("the_broth_song", "niva_rime", "song", "helka", "arvi"),
+            ("a_fish_of_ash", "whittle_post", "fish", "sireth", "iseth"),
+            ("a_light_in_the_register", "lorn_pear", "light", "ilva_prism", "sael_ink"),
+            ("the_hive_that_walked", "sennel", "bees", "marrel_hive", "nemi_bark"),
+        ] {
+            h.set_quest_person(giver, [1., 0., 0.]);
+            h.set_quest_person(trader, [1., 60., 0.]);
+            h.set_quest_person(keeper, [1., 80., 0.]);
+            h.apply_intent(me, Intent::Ask { person: giver.into(), keyword: word.into() });
+            assert!(events(&mut h).iter().any(|e| matches!(e, Event::Said { reply, .. }
+                if reply.offer.as_deref() == Some(quest))));
+            h.apply_intent(me, Intent::AcceptQuest(quest.into()));
+            assert!(h.counter(me, trader).is_err());
+            for (id, y) in [(trader, 60.), (keeper, 80.), (giver, 0.)] {
+                h.put_player(me, [0., y, 0.], 0.);
+                h.apply_intent(me, Intent::Hail { person: id.into() });
+            }
+            assert!(h.player(me).unwrap().kit.quests.done.contains(quest), "{quest}");
+        }
+    }
+
+    #[test]
     fn first_return_needs_space_and_pays_only_once() {
         let mut h = host();
         let me = h

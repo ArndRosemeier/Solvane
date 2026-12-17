@@ -1,7 +1,7 @@
 //! Landmarks belong to their town. Build on its worker, add a slice per
 //! frame, and keep every handle in the same eviction list as the houses.
 
-use super::{DoorSite, Here};
+use super::{effects::Exposure, DoorSite, Here};
 use engine::prelude::*;
 use engine::settlement::solids::SolidBox;
 use engine::settlement::town::TownPlan;
@@ -16,6 +16,8 @@ mod solkara;
 pub(super) use solkara::step_bounds;
 pub(super) use concord::Concord;
 mod grom_vash;
+mod holds;
+mod stonework;
 mod valenport;
 pub(crate) use valenport::shore;
 
@@ -87,9 +89,12 @@ impl TownMaterials {
 pub(crate) struct Art {
     canopy: Option<Box<super::canopy::Build>>,
     meshes: Vec<(Pieces, Place, Motion)>,
+    glass: Vec<(PreparedMesh, Place)>,
+    crowns: Vec<(Vec<(PreparedMesh, f32)>, Vec<Place>)>,
     homes: Vec<Home>,
     // Mutate only via Art::emitter and Art::spawn_some.
     effects: Vec<ParticleEmitter>,
+    fixtures: Vec<(Lamp, Exposure)>,
     // Mutate only via Art::spring and Art::spawn_some: the falls' veil (if
     // any), its spray, and the pools as Engine still water.
     springs: Vec<(Option<PreparedMesh>, Place, Vec<ParticleEmitter>, Vec<StillWater>)>,
@@ -219,6 +224,10 @@ impl Art {
         land: &Continent,
     ) -> EngineResult<Option<Self>> {
         let mut art = Self::default();
+        if let Some(site) = land.holds.iter().find(|h| land.map.places[h.town].id == id) {
+            holds::build(*site, &land.map.places[site.town].venues, &mut art)?;
+            return Ok(Some(art));
+        }
         match id {
             "valenport" => valenport::build(plan, land, &mut art)?,
             "solkara" => solkara::build(land, &mut art)?,
@@ -233,6 +242,18 @@ impl Art {
             _ => return Ok(None),
         }
         Ok(Some(art))
+    }
+
+    pub(super) fn glass(&mut self, mesh: Mesh, place: Place) {
+        for (offset, part, _) in mesh.spatial_parts(32., 0.) {
+            let mut at = place;
+            at.position = place.to_matrix().transform_point3(offset);
+            self.glass.push((part.prepare(), at));
+        }
+    }
+
+    pub(super) fn crowns(&mut self, levels: Vec<(PreparedMesh, f32)>, places: Vec<Place>) {
+        self.crowns.push((levels, places));
     }
 
     pub(crate) fn add(&mut self, mesh: Mesh, place: Place) {
@@ -410,10 +431,36 @@ impl Art {
             }
             return Ok(false);
         }
+        if let Some((levels, places)) = self.crowns.pop() {
+            let id = world.spawn_lod_prepared(levels)?;
+            here.spawned.sets.push(id);
+            world.set_lod_places(id, &places)?;
+            world.set_lod_detail_unload(id, true)?;
+            return Ok(false);
+        }
+        if !self.glass.is_empty() {
+            let material = materials.canopy.glass(world)?;
+            for _ in 0..4 {
+                let Some((mesh, at)) = self.glass.pop() else { break };
+                let id = world.place_prepared(mesh, at)?;
+                here.spawned.panes.push(id);
+                world.set_custom_material(id, material)?;
+                world.set_casts_shadow(id, false)?;
+                world.set_exterior(id, true)?;
+            }
+            return Ok(false);
+        }
         if let Some((levels, at)) = self.leaves.take() {
             let id = world.spawn_lod_prepared(levels)?;
             here.spawned.sets.push(id);
             world.set_lod_places(id, &[at])?;
+            return Ok(false);
+        }
+        if !self.fixtures.is_empty() {
+            for _ in 0..limit.max(1) {
+                let Some((lamp, exposure)) = self.fixtures.pop() else { break };
+                here.effects.fixture(world, lamp, exposure)?;
+            }
             return Ok(false);
         }
         if let Some(emitter) = self.effects.pop() {

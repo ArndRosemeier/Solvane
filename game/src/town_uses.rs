@@ -97,6 +97,18 @@ pub fn uses_of(town: &str, plan: &TownPlan) -> Vec<TownUse> {
     out
 }
 
+fn venues_of(place: &solvane_areas::world::Place) -> impl Iterator<Item = TownUse> + '_ {
+    place.venues.iter().map(|v| {
+        let [x, _, z] = place.venue_position(v);
+        TownUse {
+            kind: v.kind.icon(),
+            name: v.name.clone(),
+            town: place.id.clone(),
+            at: [x, z],
+        }
+    })
+}
+
 /// Every town's usable places, arriving from a background thread.
 pub struct TownUses {
     rx: Receiver<Vec<TownUse>>,
@@ -121,10 +133,13 @@ impl TownUses {
         let count = ids.len();
         engine::parallel::spawn_background("town uses", move || {
             for (id, _) in ids {
-                let uses = towns
+                let mut uses = towns
                     .plan_of(&id)
                     .map(|p| uses_of(&id, &p.plan))
                     .unwrap_or_default();
+                if let Some(place) = towns.world_map().places.iter().find(|p| p.id == id) {
+                    uses.extend(venues_of(place));
+                }
                 if tx.send(uses).is_err() {
                     return;
                 }
@@ -166,6 +181,43 @@ mod tests {
     use solvane_areas::continent::Continent;
     use solvane_areas::world::WorldMap;
     use std::path::Path;
+
+    #[test]
+    fn a_venue_is_one_working_post_and_a_destination_in_the_same_town() {
+        let data = Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
+        let map = WorldMap::load(&data, "veridia").unwrap();
+        let rules = solvane_rules::Rules::load(&data).unwrap();
+        let book =
+            solvane_rules::quests::QuestBook::load(data.join("world/veridia/quests.json"), &rules)
+                .unwrap();
+        let mut stops = solvane_areas::destinations::Destinations::load(&data, "veridia").unwrap();
+        stops.destinations.extend(crate::gate::venue_stops(&map));
+        assert_eq!(stops.problems(&map), Vec::<String>::new());
+        let mut used = std::collections::BTreeSet::new();
+        for p in book.all_people() {
+            let Some(id) = p.venue() else { continue };
+            let town = map.places.iter().find(|t| t.id == p.town).unwrap();
+            assert!(
+                town.venue(id).is_some() && used.insert((&town.id, id)),
+                "{id}"
+            );
+        }
+        for place in &map.places {
+            for (v, pin) in place.venues.iter().zip(venues_of(place)) {
+                assert!(used.contains(&(&place.id, v.id.as_str())), "{}", pin.name);
+                let spot = format!("venue:{}", v.id);
+                assert!(
+                    stops
+                        .destinations
+                        .iter()
+                        .any(|d| d.spot.place.as_ref() == Some(&place.id)
+                            && d.spot.spot.as_ref() == Some(&spot)),
+                    "{}",
+                    pin.name
+                );
+            }
+        }
+    }
 
     /// Every town the game builds has somewhere to stay or trade, and its
     /// places lie inside the town.

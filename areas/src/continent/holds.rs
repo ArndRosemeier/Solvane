@@ -1,0 +1,210 @@
+//! A capital's ceremonial approach starts on the edge of its trade settlement.
+//! Everything, including the terrain cut, is surveyed in the same frame.
+use super::{smoothstep, Continent};
+use serde::Deserialize;
+
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum Style {
+    Forge,
+    Moot,
+    Underroots,
+}
+
+#[derive(Clone, Copy, Debug, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Facing {
+    East,
+    North,
+    South,
+    West,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Site {
+    pub name: String,
+    pub style: Style,
+    pub facing: Facing,
+    pub approach_m: f32,
+    pub rise_m: f32,
+}
+
+#[derive(Clone, Copy, Debug)]
+pub struct Hold {
+    pub town: usize,
+    pub style: Style,
+    pub entry: [f32; 3],
+    pub forward: [f32; 2],
+    pub rise: f32,
+}
+
+pub const RUN: f32 = 108.;
+pub const HEART: f32 = 176.;
+pub const END: f32 = 244.;
+
+impl Site {
+    fn direction(&self) -> [f32; 2] {
+        match self.facing {
+            Facing::North => [0., -1.],
+            Facing::East => [1., 0.],
+            Facing::South => [0., 1.],
+            Facing::West => [-1., 0.],
+        }
+    }
+
+    /// Lay out the site from its market, with or without a rendered terrain.
+    pub fn place(&self, town: usize, [x, z]: [f32; 2], datum: f32) -> Hold {
+        let [u, v] = self.direction();
+        Hold {
+            town,
+            style: self.style,
+            forward: [u, v],
+            rise: self.rise_m,
+            entry: [x + u * self.approach_m, datum, z + v * self.approach_m],
+        }
+    }
+
+    pub fn address(&self, market: [f32; 2], [x, y, z]: [f32; 3]) -> [f32; 3] {
+        let [east, floor, south] = self.place(0, market, 0.).point(x, z);
+        [east, floor + y, south]
+    }
+
+    pub fn yaw(&self) -> f32 {
+        let [u, v] = self.direction();
+        u.atan2(v).to_degrees()
+    }
+}
+
+impl Hold {
+    pub(super) fn survey(c: &Continent) -> Vec<Self> {
+        c.map
+            .places
+            .iter()
+            .enumerate()
+            .filter_map(|(town, p)| {
+                let site = p.hold.as_ref()?;
+                let [x, z] = p.at;
+                Some(site.place(town, p.at, c.height(x, z)))
+            })
+            .collect()
+    }
+
+    pub fn local(&self, x: f32, z: f32) -> [f32; 2] {
+        let [u, v] = self.forward;
+        let a = x - self.entry[0];
+        let b = z - self.entry[2];
+        [a * v - b * u, a * u + b * v]
+    }
+
+    pub fn point(&self, x: f32, z: f32) -> [f32; 3] {
+        let [u, v] = self.forward;
+        [
+            self.entry[0] + v * x + u * z,
+            self.entry[1] + self.level(z),
+            self.entry[2] - u * x + v * z,
+        ]
+    }
+
+    pub fn level(&self, z: f32) -> f32 {
+        self.rise * (z / RUN).clamp(0., 1.)
+    }
+
+    pub fn contains(&self, x: f32, z: f32) -> bool {
+        let [u, v] = self.local(x, z);
+        (0. ..=END).contains(&v) && u.abs() <= self.width(v)
+    }
+
+    fn width(&self, z: f32) -> f32 {
+        11. + 57. * smoothstep(42., 116., z)
+    }
+
+    pub(super) fn grade(&self, x: f32, z: f32, h: f32) -> f32 {
+        let [u, v] = self.local(x, z);
+        if u.abs() > 128. || !(-25. ..=END + 60.).contains(&v) {
+            return h;
+        }
+        let edge = (u.abs() - self.width(v)).max(v - END);
+        let blend = smoothstep(-25., -6., v) * (1. - smoothstep(0., 60., edge));
+        let shoulder = match self.style {
+            Style::Forge => 58.,
+            Style::Underroots => 46.,
+            Style::Moot => 0.,
+        } * smoothstep(45., 115., v)
+            * smoothstep(0., 33., edge);
+        h + (self.entry[1] + self.level(v) + shoulder - h) * blend
+    }
+
+    /// The forge has an axial nave, the moot an eight-sided ring and
+    /// the lower city twin processional ways around its central needle.
+    pub fn streets(&self) -> Vec<Vec<[f32; 3]>> {
+        let mut lines = vec![vec![(0., 0.), (0., RUN), (0., 128.)]];
+        if self.style == Style::Forge {
+            lines.push(vec![(0., 128.), (0., HEART), (0., 224.)]);
+            for z in [128., HEART, 224.] {
+                lines.push(vec![(-40., z), (0., z), (40., z)]);
+            }
+        }
+        for s in [-1., 1.] {
+            lines.push(match self.style {
+                Style::Forge => vec![(40. * s, 128.), (40. * s, HEART), (40. * s, 224.)],
+                Style::Moot => vec![
+                    (0., 128.),
+                    (34. * s, 142.),
+                    (48. * s, HEART),
+                    (34. * s, 210.),
+                    (0., 224.),
+                ],
+                Style::Underroots => vec![
+                    (0., 128.),
+                    (23. * s, 148.),
+                    (23. * s, HEART),
+                    (23. * s, 204.),
+                    (0., 224.),
+                ],
+            });
+        }
+        if self.style == Style::Underroots {
+            lines.push(vec![(-45., HEART), (-23., HEART)]);
+            lines.push(vec![(23., HEART), (45., HEART)]);
+        }
+        lines
+            .into_iter()
+            .map(|line| line.into_iter().map(|(x, z)| self.point(x, z)).collect())
+            .collect()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn addresses_follow_the_grade_in_every_direction() {
+        for facing in [Facing::North, Facing::South, Facing::East, Facing::West] {
+            for style in [Style::Forge, Style::Moot, Style::Underroots] {
+                let site = Site {
+                    name: String::from("Test"),
+                    style,
+                    facing,
+                    approach_m: 96.,
+                    rise_m: -24.,
+                };
+                let market = [-900., 1040.];
+                let h = site.place(2, market, 51.);
+                for [x, y, z] in h.streets().into_iter().flatten() {
+                    let [u, v] = h.local(x, z);
+                    assert!(h.contains(x, z));
+                    assert_eq!(site.address(market, [u, 0., v]), [x, y - 51., z]);
+                    assert_eq!(h.grade(x, z, 17.), y);
+                }
+                let [x, _, z] = h.point(0., -1.5);
+                assert!(
+                    !h.contains(x, z),
+                    "a returning companion must be free to leave"
+                );
+                assert_eq!(h.grade(market[0], market[1], 51.), 51.);
+            }
+        }
+    }
+}

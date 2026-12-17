@@ -47,7 +47,7 @@
     "note": "The song of the way in (`places.travel`): it starts as the title room's camera turns into the passage in the wall, while the front end's theme fades over `theme_fade_s`; it fades in over `fade_in_s` at `volume` and plays on while the world loads (if a piece runs out first, another follows). After the loading view has gone it lingers `linger_s` seconds, then fades out over `fade_out_s` and the land's music takes over; a fight, or the piece ending, cuts that short. The land's music waits while it plays."
   },
   "places": {
-    "note": "Where the player is decides the lists of pieces. `lands`: by map region (data/world/veridia/map.json), the lists for each phase of the day in the open (the world clock's phases, data/world.json `clock.phases`), `under` a roof outside a town (caves, barrows, dungeons), and in a fight (`combat`, `under_combat`). `towns`: by settlement id first, then culture, within the footprint plus `town_edge_m` or the upper city and its approach, by day (dawn to dusk) and by night; a culture that is not listed (camp, ruin) keeps the land's music. `menu`: the front end. `travel`: the way into the world (the loading tunnel), see `travel`.",
+    "note": "Where the player is decides the lists of pieces. `lands`: by map region (data/world/veridia/map.json), the lists for each phase of the day in the open (the world clock's phases, data/world.json `clock.phases`), `under` a roof outside a town (caves, barrows, dungeons), and in a fight (`combat`, `under_combat`). `towns`: by settlement id first, then culture, within the footprint plus `town_edge_m` or the surveyed district and its approach, by day (dawn to dusk) and by night; a culture that is not listed (camp, ruin) keeps the land's music. `menu`: the front end. `travel`: the way into the world (the loading tunnel), see `travel`.",
     "town_edge_m": 25,
     "lands": {
       "kraghold_the_south_rim_fjord": {
@@ -295,6 +295,18 @@
       }
     },
     "towns": {
+      "khaz_durn": {
+        "day": ["khaz_durn_day", "khaz_durn_night"],
+        "night": ["khaz_durn_night", "khaz_durn_day"]
+      },
+      "kraghold": {
+        "day": ["kraghold_day", "kraghold_night"],
+        "night": ["kraghold_night", "kraghold_day"]
+      },
+      "morrow": {
+        "day": ["morrow_day", "morrow_night"],
+        "night": ["morrow_night", "morrow_day"]
+      },
       "sylvaris": {
         "day": ["sylvaris_day", "sylvaris_night"],
         "night": ["sylvaris_night", "sylvaris_day"]
@@ -446,6 +458,18 @@
       "prompt": "Mood: sunset, long golden light turning to blue, the day's work done. Slow, 58 bpm, E-flat major. A solo viola and a solo horn over warm strings, a harp settling into slow chords." },
     { "id": "dusk_2", "title": "Lanterns", "list": "dusk", "seconds": 179.0, "kind": "calm",
       "prompt": "Mood: twilight, the first lanterns being lit, calm and homeward. Slow, 3/4 time, 60 bpm, G major to E minor. A lute and a soft recorder, later low strings." },
+    { "id": "khaz_durn_day", "title": "The Answering Hammer", "list": "khaz_durn_day", "seconds": 141.0, "kind": "score",
+      "prompt": "A three-stroke anvil call in D minor. Low horn and strings answer across the founders’ hall." },
+    { "id": "khaz_durn_night", "title": "After the Last Shift", "list": "khaz_durn_night", "seconds": 171.6, "kind": "score",
+      "prompt": "A quiet harp takes up the hammer tune in A minor over bowed strings and a small choir." },
+    { "id": "kraghold_day", "title": "The Wind Seats", "list": "kraghold_day", "seconds": 117.8, "kind": "score",
+      "prompt": "A pipe tune in F Mixolydian over a six-beat pulse, with frame drum and a distant horn." },
+    { "id": "kraghold_night", "title": "Across the Winter Sound", "list": "kraghold_night", "seconds": 146.4, "kind": "score",
+      "prompt": "The call returns in B-flat Mixolydian. Horn and pipe trade phrases across a slow rocking harp." },
+    { "id": "morrow_day", "title": "The Listening Gallery", "list": "morrow_day", "seconds": 168.8, "kind": "score",
+      "prompt": "A choir circles a falling semitone in B Phrygian. Glass drops answer in groups of three and two." },
+    { "id": "morrow_night", "title": "What the Roots Remember", "list": "morrow_night", "seconds": 196.5, "kind": "score",
+      "prompt": "A slower procession in A Phrygian. The choir recedes and a glass voice carries the tune home." },
     { "id": "sylvaris_day", "title": "Light Through the Spires", "list": "sylvaris_day", "seconds": 162.7, "kind": "score",
       "prompt": "Sylvaris in D Lydian. A high glass echo follows the pipe over a rising harp and strings." },
     { "id": "sylvaris_night", "title": "A Thousand Windows", "list": "sylvaris_night", "seconds": 192.8, "kind": "score",
