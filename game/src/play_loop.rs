@@ -1656,7 +1656,6 @@ impl PlayLoop {
                     .and_then(|pw| pw.inspect_near([me_xz.x, me_xz.z]));
                 pocket_inspect.update(
                     &frame.input,
-                    frame.ui.ctx(),
                     [me_xz.x, me_xz.z],
                     inspect_near,
                     talk_near.is_some() || fixture,
