@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.587 (2026-12-18)
+
+- New case study `docs/MOB_DENSITY_10X.md`: what ten times more overland mobs would cost, the two code limits that must change first, and a cheap plan that keeps distant mobs static.
+
 ## 0.586 (2026-12-17)
 
 - Cinderwick’s workshops now lean out over the lanes with timber window bays, off-centre copper gables and deep metal hoods over some of the smaller shops.
