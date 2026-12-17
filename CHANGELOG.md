@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.588 (2026-12-18)
+
+- Engine 0.414 adds terrain queries for stacked floors and ceilings. A new compatibility test checks the tunnel floor, the underside of the roof and the open land above each starter hollow.
+
 ## 0.587 (2026-12-18)
 
 - New case study `docs/MOB_DENSITY_10X.md`: what ten times more overland mobs would cost, the two code limits that must change first, and a cheap plan that keeps distant mobs static.

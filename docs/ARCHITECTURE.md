@@ -7,6 +7,7 @@ See [Building beyond Veridia](EXPANSION.md) for map data, keeper fares and propo
 | Task | Use | Guard |
 | --- | --- | --- |
 | Place remote scenery for a town | `Art::outpost` during landmark preparation | `cinderwick_trail_keeps_the_pins_and_return_lane_open`, `outer_isle_on_foot_from_the_first_ring_to_the_last_shift` |
+| Query several terrain levels at one location | Engine `TerrainColumn::new(&land, x, z)` over `Land::density` | `the_same_column_keeps_the_hollow_and_the_land_above_it` |
 | Select the patch and dungeon sources | `land::game_continent` → `Warren::for_continent` | `drafts_never_inherit_veridias_dungeons`, `game_land_gets_its_dungeons_only_from_the_loaded_continent` |
 | Resolve town and district architecture | `WorldMap::town_recipe` → `town_site` | `town_and_quarter_share_a_validated_palette`, `town_sites_use_the_same_style_for_the_whole_map` |
 | Add an inhabited island | `WorldMap::shorelines` → `WorldMap::landmass` and `Host::validate_passages` | `the_coast_mask_includes_islands_and_keeps_the_channel_open`, `inhabited_islands_need_a_public_round_trip`, `public_passages_clear_the_real_stations` |
@@ -54,6 +55,24 @@ See [Building beyond Veridia](EXPANSION.md) for map data, keeper fares and propo
 | Save a visiting character | `Host::character_save` | `guest_keeps_home_and_progress_across_autosave_and_exit` |
 | Recruit and save local copies | `companions::Roster` | `roster_round_trip_keeps_originals_and_cancels_exit_on_error` |
 | Route window input | Engine `ui.window` | `windows_go_through_ui_window`, `party_chat_keyboard_focus_send_and_cancel` |
+
+## Generated terrain at several levels
+
+`Land::height` gives the original ground. A generator can keep using this
+for its broad shape. `Land::density` combines that ground with carved air.
+Use `height_with` for one generated surface, or `TerrainColumn` to reuse
+the same base sample for a floor, ceiling and roof. Always bound the search.
+Missing support stays absent. A crossing alone does not establish walkability.
+
+`Warren::floor_below` serves a narrower purpose. It starts inside excavated
+air and refines the cave floor, even when planning a warren before the
+continent exists. The slow column test compares both answers under intact
+roofs. Live collision also includes voxel edits, cliff detail and placed
+objects, so keep contact queries on the live world.
+
+```sh
+cargo test --locked -p solvane_game --lib -- --ignored the_same_column_keeps_the_hollow
+```
 
 ## Ability execution
 
