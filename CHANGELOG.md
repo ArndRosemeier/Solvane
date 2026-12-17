@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.561 (2026-12-17)
+
+- The cheat menu's buttons work again after opening the Library: its page took the mouse wheel over the whole window and with it every click on the tabs and the close button. Lists and pages that scroll by the wheel now never take the clicks of the buttons in their window (Engine 0.401, 0.402). The same trap killed the buttons of a person's service desk whose offers fill more than one page, and the faction book's sort, Previous and Next.
+- The party chat line and the clue notes in pockets use the shared text field and window: the note has a close button, and Escape closes only the note when it is on top. A check now refuses hand-made egui layers in the game.
+
 ## 0.560 (2026-12-17)
 
 - Ground textures no longer repeat in a grid. Every floor is laid in small cells, each shifted, turned and a little resized, so the same leaf or bark curl no longer shows up every few metres. Paving keeps its joints, and field rows and rock beds keep their direction (`data/looks/ground_tiling.json`). The ground is also lighter and darker in broad patches over metres (Engine 0.400).
