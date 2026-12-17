@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.554 (2026-12-17)
+
+- Look for ivory arches and crystal roofs in Valenport’s Elven quarter and the lower streets of Sylvaris. Woven branches and living linden crowns shelter the streets of Vael-Root and Morrow Post.
+- Aelwen and Sedge have brought the same traditions to their homes above Pineward. Entrances and walking routes stay in place.
+
 ## 0.553 (2026-12-17)
 
 - Follow inlaid paths through Khaz-Dûrn, Kraghold and Nyx-Vael. Shields mark halls, scales mark markets and stars mark sanctuaries. Look for an anvil, balances, wind chimes and other signs of each keeper’s trade.
