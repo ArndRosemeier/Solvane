@@ -151,14 +151,22 @@ fn prepare(area: Arc<Area>, continent: Option<Arc<Continent>>) -> EngineResult<P
         Some(p) => Some(ground_layers(&p, recipes, &area)?),
         None => None,
     };
-    let pocket_assets = if continent.is_some() {
-        Some(crate::pockets::PocketAssets::prepare_with_looks(
-            &looks,
-            &textures_dir(),
-            &crate::pockets::props_dir(),
-        )?)
-    } else {
-        None
+    let pocket_assets = match &continent {
+        Some(c) => {
+            let mut a = crate::pockets::PocketAssets::prepare_with_looks(
+                &looks,
+                &textures_dir(),
+                &crate::pockets::props_dir(),
+            )?;
+            if let Some(plan) = &c.pockets {
+                a.signposts = crate::signs::prepare(
+                    &plan.wayfinding.signposts,
+                    &crate::game_root().join("../data"),
+                )?;
+            }
+            Some(a)
+        }
+        None => None,
     };
     let habitat_models = if continent.is_some() {
         Some(crate::habitat_pockets::PreparedHabitatModels::prepare(

@@ -1,0 +1,428 @@
+//! Curved outer walls built around the exact openings of the weather-tight
+//! inner rooms. A wall sweeps through a quarter turn at each free corner.
+//! Shared sides stop flush at the neighbouring plot.
+use super::{crown::rib, Batch, Style};
+use engine::{
+    prelude::*,
+    settlement::{
+        building::{HouseShape, WallSide},
+        town::TownBuilding,
+    },
+};
+use std::f32::consts::FRAC_PI_2;
+
+const Y: Vec3 = Vec3::Y;
+
+struct Wall {
+    origin: Vec3,
+    along: Vec3,
+    out: Vec3,
+    len: f32,
+    height: f32,
+    skirt: f32,
+    free: bool,
+    crystal: bool,
+    upper: bool,
+    last: bool,
+}
+
+impl Wall {
+    fn radius(&self, t: f32) -> f32 {
+        projection(t, self.crystal, self.upper, self.last)
+    }
+}
+
+pub(super) fn projection(t: f32, crystal: bool, upper: bool, last: bool) -> f32 {
+    let root = (1. - 4. * t).clamp(0., 1.);
+    let flare = ((t - 0.49) / 0.51).clamp(0., 1.);
+    let belly = if crystal {
+        0.
+    } else {
+        0.06 * (t * 6.).sin().max(0.)
+    };
+    0.125
+        + belly
+        + root * root * if upper { 0.22 } else { 0.205 }
+        + flare * flare * if last { 0.76 } else { 0.22 }
+}
+
+impl Wall {
+    fn pos(&self, s: f32, t: f32) -> Vec3 {
+        self.origin + self.along * s + self.out * self.radius(t) + Y * (t * self.height)
+    }
+
+    fn rows(&self, bottom: f32, top: f32) -> Vec<f32> {
+        let mut rows = vec![bottom];
+        for t in [0., 0.105, 0.26, 0.49, 0.68, 0.82, 0.92] {
+            if t > bottom + 0.001 && t < top - 0.001 {
+                rows.push(t);
+            }
+        }
+        rows.push(top);
+        rows
+    }
+
+    fn color(&self, t: f32) -> Color {
+        let (low, high) = if self.crystal {
+            (rgb(89, 157, 166), rgb(250, 246, 218))
+        } else {
+            (rgb(99, 60, 35), rgb(241, 183, 102))
+        };
+        low.lerp(high, (t * 3.5 + 0.24).clamp(0., 1.))
+    }
+
+    // One uninterrupted stretch beside, above or below a real opening.
+    fn panel(
+        &self,
+        m: &mut Mesh,
+        left: f32,
+        right: f32,
+        bottom: f32,
+        top: f32,
+    ) -> EngineResult<()> {
+        if right - left < 0.001 || top - bottom < 0.001 {
+            return Ok(());
+        }
+        for pair in self.rows(bottom, top).windows(2) {
+            let (a, b) = (pair[0], pair[1]);
+            let p = |s, t| self.pos(s, t);
+            face(
+                m,
+                [p(left, a), p(left, b), p(right, b), p(right, a)],
+                self.color((a + b) * 0.5),
+            )?;
+        }
+        if self.last && top == 1. {
+            let cap = |s| self.origin + self.along * s + Y * self.height;
+            face(
+                m,
+                [
+                    self.pos(left, 1.),
+                    cap(left),
+                    cap(right),
+                    self.pos(right, 1.),
+                ],
+                self.color(1.),
+            )?;
+        }
+        Ok(())
+    }
+
+    fn corner(&self, m: &mut Mesh) -> EngineResult<()> {
+        let center = self.origin + self.along * self.len;
+        let ring = |k: usize, t: f32| {
+            let (s, c) = (k as f32 * FRAC_PI_2 / 6.).sin_cos();
+            center + (self.out * c + self.along * s) * self.radius(t) + Y * t * self.height
+        };
+        let rows = self.rows(-self.skirt, 1.);
+        for k in 0..6 {
+            for pair in rows.windows(2) {
+                let (a, b) = (pair[0], pair[1]);
+                face(
+                    m,
+                    [ring(k, a), ring(k, b), ring(k + 1, b), ring(k + 1, a)],
+                    self.color((a + b) * 0.5),
+                )?;
+            }
+            if !self.last {
+                continue;
+            }
+            let top = center + Y * self.height;
+            let ids = [top, ring(k + 1, 1.), ring(k, 1.)].map(|p| m.add_point(p));
+            let [a, b, c] = ids;
+            let (a, b, c) = (a?, b?, c?);
+            for id in [a, b, c] {
+                m.set_point_color(id, self.color(1.))?;
+            }
+            m.add_triangle(a, b, c)?;
+        }
+        let stem = if self.crystal {
+            rgb(255, 235, 182)
+        } else {
+            rgb(137, 82, 43)
+        };
+        let side = (self.along - self.out).normalize();
+        let outward = (self.along + self.out).normalize();
+        for sign in [-1., 1.] {
+            let d = side * sign;
+            let foot = if sign < 0. {
+                self.pos(self.len - 0.48, 0.)
+            } else {
+                ring(6, 0.) - self.out * 0.48
+            };
+            let node = ring(3, 0.43) + outward * 0.09;
+            let bend = ring(3, 0.72) + outward * 0.18 + d * 0.15;
+            let end = if sign < 0. {
+                self.pos(self.len - 0.8, 1.)
+            } else {
+                ring(6, 1.) + self.out * (-0.8)
+            };
+            rib(
+                m,
+                [
+                    (foot - Y * self.skirt * self.height, 0.16),
+                    (foot + Y * 0.10, 0.18),
+                    (ring(3, 0.19) + d * 0.23 + outward * 0.08, 0.135),
+                    (node, 0.12),
+                    (bend, 0.13),
+                    (bend.lerp(end, 0.55) + Y * 0.13, 0.17),
+                    (end, 0.08),
+                ],
+                stem,
+            )?;
+        }
+        let point = |i| ring(3, i) + outward * 0.065;
+        rib(
+            m,
+            [
+                (point(0.), 0.22),
+                (point(0.28), 0.14),
+                (point(0.53), 0.105),
+                (point(0.76), 0.135),
+                (point(0.90), 0.155),
+                (point(1.), 0.19),
+            ],
+            stem,
+        )
+    }
+
+    // Bow out each clear bay into a tall petal. The coloured centre runs
+    // up a raised spine. The two sides turn independently towards the light.
+    fn bay(&self, m: &mut Mesh, l: f32, r: f32) -> EngineResult<()> {
+        self.panel(m, l, r, -self.skirt, 1.)?;
+        let width = r - l;
+        if width < 1.18 {
+            return Ok(());
+        }
+        let count = (width / 2.95).ceil() as usize;
+        let span = width / count as f32;
+        let half = (span * 0.41 - 0.09).min(1.05);
+        let (dark, light, trim) = if self.crystal {
+            (rgb(23, 89, 113), rgb(104, 199, 206), rgb(238, 193, 97))
+        } else {
+            (rgb(63, 80, 40), rgb(167, 189, 78), rgb(155, 87, 36))
+        };
+        for i in 0..count {
+            let mid = l + span * (i as f32 + 0.5);
+            let section = if self.crystal {
+                [
+                    (0.07, 0.07),
+                    (0.17, 0.58),
+                    (0.35, 0.96),
+                    (0.49, 1.),
+                    (0.68, 0.77),
+                    (0.82, 0.37),
+                    (0.92, 0.025),
+                ]
+            } else {
+                [
+                    (0.07, 0.06),
+                    (0.17, 0.44),
+                    (0.35, 0.83),
+                    (0.49, 1.),
+                    (0.68, 0.92),
+                    (0.82, 0.57),
+                    (0.92, 0.025),
+                ]
+            };
+            let spine = section.map(|(t, w)| {
+                let skew = if self.crystal {
+                    0.
+                } else {
+                    (t - 0.5) * half * 0.51
+                };
+                self.pos(mid + skew, t) + self.out * (0.059 + 0.16 * w)
+            });
+            for sign in [-1., 1.] {
+                let rim = std::array::from_fn::<_, 7, _>(|j| {
+                    let (_, w) = section[j];
+                    spine[j] + self.along * sign * half * w - self.out * 0.16 * w
+                });
+                for j in 0..6 {
+                    let mut q = [spine[j], spine[j + 1], rim[j + 1], rim[j]];
+                    if sign < 0. {
+                        q.reverse();
+                    }
+                    face(
+                        m,
+                        q,
+                        dark.lerp(light, if j < 3 { 0.19 * j as f32 } else { 0.82 }),
+                    )?;
+                }
+                let radius = if self.crystal { 0.039 } else { 0.074 };
+                rib(m, rim.map(|p| (p, radius)), trim)?;
+                if self.crystal {
+                    rib(
+                        m,
+                        [
+                            (spine[1], 0.025),
+                            (spine[2].lerp(rim[2], 0.56) + self.out * 0.016, 0.024),
+                            (rim[4], 0.019),
+                        ],
+                        trim,
+                    )?;
+                } else {
+                    for j in 1..4 {
+                        rib(
+                            m,
+                            [
+                                (spine[j], 0.027),
+                                (spine[j].lerp(rim[j + 1], 0.65) + self.out * 0.034, 0.019),
+                                (rim[j + 1], 0.01),
+                            ],
+                            rgb(201, 165, 73),
+                        )?;
+                    }
+                }
+            }
+            rib(m, spine.map(|p| (p, 0.028)), trim)?;
+        }
+        Ok(())
+    }
+
+    // Splayed reveals return the curved exterior to the old window frame.
+    fn reveal(&self, m: &mut Mesh, l: f32, r: f32, bottom: f32, top: f32) -> EngineResult<()> {
+        let lining = if self.crystal {
+            rgb(162, 200, 196)
+        } else {
+            rgb(134, 81, 39)
+        };
+        let inside = |s: f32, t: f32| self.origin + self.along * s + Y * (self.height * t);
+        for pair in self.rows(bottom, top).windows(2) {
+            let (a, b) = (pair[0], pair[1]);
+            face(
+                m,
+                [self.pos(l, a), self.pos(l, b), inside(l, b), inside(l, a)],
+                lining,
+            )?;
+            face(
+                m,
+                [inside(r, a), inside(r, b), self.pos(r, b), self.pos(r, a)],
+                lining,
+            )?;
+        }
+        // The two ends of an attached facade face away from each
+        // other. They have no common lintel or sill.
+        if l >= r {
+            return Ok(());
+        }
+        face(
+            m,
+            [
+                inside(l, top),
+                self.pos(l, top),
+                self.pos(r, top),
+                inside(r, top),
+            ],
+            lining,
+        )?;
+        if bottom > 0. {
+            face(
+                m,
+                [
+                    self.pos(l, bottom),
+                    inside(l, bottom),
+                    inside(r, bottom),
+                    self.pos(r, bottom),
+                ],
+                lining,
+            )?;
+        }
+        Ok(())
+    }
+}
+
+fn face(m: &mut Mesh, points: [Vec3; 4], color: Color) -> EngineResult<()> {
+    let [a, b, c, d] = points.map(|p| {
+        let id = m.add_point(p)?;
+        m.set_point_color(id, color)?;
+        Ok::<_, EngineError>(id)
+    });
+    m.add_quad(a?, b?, c?, d?)
+}
+
+impl Batch {
+    pub(super) fn facade(
+        &mut self,
+        style: Style,
+        b: &TownBuilding,
+        shell: &HouseShape,
+        base: Vec3,
+        u: Vec3,
+        v: Vec3,
+    ) -> EngineResult<()> {
+        for level in &shell.storeys {
+            for w in &level.walls {
+                if b.attached && matches!(w.id, WallSide::Left | WallSide::Right) {
+                    continue;
+                }
+                let edge = u * (w.a1 - w.a0) as f32 + v * (w.b1 - w.b0) as f32;
+                let along = edge.normalize();
+                let h = (level.y1 - level.y0) as f32;
+                let wall = Wall {
+                    origin: base + u * w.a0 as f32 + v * w.b0 as f32 + Y * level.y0 as f32,
+                    along,
+                    out: u * along.dot(v) - v * along.dot(u),
+                    len: edge.length(),
+                    height: h,
+                    skirt: if level.y0 == 0. {
+                        ((b.floor_y - b.ground_y) as f32 + 0.3).max(0.1) / h
+                    } else {
+                        0.
+                    },
+                    crystal: style == Style::Crystal,
+                    free: !b.attached,
+                    upper: level.y0 > 0.,
+                    last: level.y1 == shell.top,
+                };
+                self.wall(&wall, &w.opens)?;
+            }
+        }
+        Ok(())
+    }
+
+    fn wall(
+        &mut self,
+        wall: &Wall,
+        openings: &[engine::settlement::building::WallOpening],
+    ) -> EngineResult<()> {
+        let mut holes = openings.to_vec();
+        holes.sort_by(|a, b| a.s0.total_cmp(&b.s0));
+        let m = if wall.crystal {
+            &mut self.frame
+        } else {
+            &mut self.wood
+        };
+        let mut start = 0.;
+        let lower = -wall.skirt;
+        for o in holes {
+            let (l, r) = (o.s0 as f32, o.s1 as f32);
+            let (bottom, top) = (o.t0 as f32 / wall.height, o.t1 as f32 / wall.height);
+            wall.bay(m, start, l)?;
+            wall.panel(m, l, r, top, 1.)?;
+            // Return to the original threshold below the door. Keep
+            // the steps and the full entrance width clear.
+            if !o.door {
+                wall.panel(m, l, r, lower, bottom)?;
+            } else if lower < 0. {
+                let edge = |s: f32, t: f32| {
+                    wall.origin + wall.along * s + wall.out * 0.068 + Y * (t * wall.height)
+                };
+                face(
+                    m,
+                    [edge(l, lower), edge(l, 0.), edge(r, 0.), edge(r, lower)],
+                    wall.color(0.),
+                )?;
+            }
+            wall.reveal(m, l, r, bottom, top)?;
+            start = r;
+        }
+        wall.bay(m, start, wall.len)?;
+        if wall.free {
+            wall.corner(m)?;
+        } else {
+            wall.reveal(m, wall.len, 0., lower, 1.)?;
+        }
+        Ok(())
+    }
+}

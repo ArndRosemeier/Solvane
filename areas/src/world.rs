@@ -213,6 +213,10 @@ pub struct Place {
     pub size: Option<String>,
     #[serde(default)]
     pub culture: Option<String>,
+    /// Who lives there (a people of `data/races.json`): its signposts and
+    /// waymarks are made in their style (`data/signposts.json`).
+    #[serde(default)]
+    pub people: Option<String>,
     #[serde(default)]
     palette: Option<String>,
     /// The authored map that builds it (e.g. the Suncoast patch).
