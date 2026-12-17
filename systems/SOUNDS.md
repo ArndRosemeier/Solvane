@@ -20,7 +20,7 @@ soundtrack) and is only mixed here.
 - **No stand-ins.** The game checks at start that every set the data names has its files and
   that every weapon kind, creature family, damage type, ground and HUD moment has a sound
   (`SoundBook::problems`). Anything missing is an error that lists all of it; the same check is
-  a test in CI. A set in the data that nothing plays is an error too.
+  a fast test. A set in the data that nothing plays is an error too.
 
 ## Where things are
 

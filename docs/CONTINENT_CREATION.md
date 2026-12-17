@@ -193,7 +193,7 @@ renderer limitation in Engine when the shared path cannot express the look.
 
 Run commands at the repository root. Follow [the test rules](../AGENTS.md)
 and [PC and capture guide](TESTING.md) for approvals, locks, isolated saves
-and mute. The real-map and native steps below are separate from fast CI.
+and mute. The real-map and native steps below are separate from the fast tests.
 
 **Data.** Start with `cargo test --locked -p solvane_areas --test world --test destinations`.
 These tests cover the existing world. Give any new map its own fixture. Check

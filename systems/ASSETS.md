@@ -50,5 +50,5 @@ clips for work and the Mixamo library for a few stances (talking, kneeling, pray
   `cargo run --release -p solvane_game --example pack_clips -- <PrivateAssets>/mixamo/clips assets/mixamo/clips.pack`.
   The same library gives the same pack, byte for byte.
 
-CI checks out `assets/` without `metahuman/peoples/` (the tests load the player, its garments and
+The ci workflow (by hand) checks out `assets/` without `metahuman/peoples/` (the tests load the player, its garments and
 the clip pack, not the bases).
