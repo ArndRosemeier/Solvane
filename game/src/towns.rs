@@ -17,6 +17,7 @@
 
 pub(crate) mod landmarks;
 pub(crate) mod canopy;
+pub(crate) mod boughs;
 mod effects;
 mod wear;
 #[cfg(test)]
@@ -56,6 +57,10 @@ fn culture(style: &Architecture<'_>) -> Culture {
         TownCulture::Frontier => Culture::frontier(),
         TownCulture::Dwarf => Culture::dwarf(),
         TownCulture::Elf => Culture::elf(),
+        TownCulture::Sylvan => Culture {
+            name: "sylvan".into(),
+            ..Culture::frontier()
+        },
         TownCulture::OrcFortress => Culture::orc_fortress(),
     };
     if let Some(p) = style.palette() {
@@ -241,6 +246,7 @@ pub struct Planned {
 }
 
 struct MapTown {
+    boughs: boughs::Styles,
     /// Index into the map's places.
     place: usize,
     /// How far from the place its streets and fields may reach, m.
@@ -286,22 +292,20 @@ impl MapTowns {
             .places
             .iter()
             .enumerate()
-            .filter(|(_, p)| {
-                land.map
+            .filter_map(|(i, p)| {
+                let recipe = land.map
                     .town_recipe(p)
-                    .expect("WorldMap::load checked town styles")
-                    .is_some()
-            })
-            .map(|(i, p)| {
+                    .expect("WorldMap::load checked town styles")?;
                 let r = p.footprint_m.unwrap_or(120.0) as f64;
                 // Streets run a little past the farm edge (plan_town).
                 let reach = (r + farmland_reach(r) * 1.25 + 40.0) as f32;
-                MapTown {
+                Some(MapTown {
+                    boughs: boughs::Styles::new(&recipe, p),
                     place: i,
                     reach,
                     planned: OnceLock::new(),
                     cover: OnceLock::new(),
-                }
+                })
             })
             .collect();
         let ports = towns
@@ -563,7 +567,8 @@ impl MapTowns {
                 };
                 let mut site = town_site(&land.map, place, &height)?;
                 site.water = Some(&depth);
-                let plan = plan_town(&site);
+                let mut plan = plan_town(&site);
+                t.boughs.shape(&mut plan.buildings);
                 let ground = TownGround::new(&plan, TownGroundStyle::for_plan(&plan));
                 let cat_spots = crate::town_cats::spots(&plan, land);
                 Some(Arc::new(Planned {
@@ -590,13 +595,14 @@ impl MapTowns {
         let town = prepare_town(plan, &height, look, true)?;
         let mut lights = InsideLights::of(plan);
         let id = &self.land.map.places[self.towns[k].place].id;
-        let art = if let Some(d) = self.canopies.iter().find(|d| d.site.town == self.towns[k].place) {
+        let mut art = if let Some(d) = self.canopies.iter().find(|d| d.site.town == self.towns[k].place) {
             Some(landmarks::Art::canopy(d.prepare(&self.land)?))
         } else if id == crate::pineward::TOWN {
             self.pineward().map(|g| g.prepare(&self.land)).transpose()?
         } else {
             landmarks::Art::prepare(id, plan, &self.land)?
         };
+        self.towns[k].boughs.prepare(plan, &mut art)?;
         if let Some(h) = &art {
             lights.cottage_lamps.extend_from_slice(&h.lamps);
             lights.lanterns.extend_from_slice(&h.lanterns);

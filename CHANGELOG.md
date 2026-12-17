@@ -2,6 +2,16 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.555 (2026-12-17)
+
+- The flooded sumps of the Ash-Censer Reliquary and the Drowned Dynamo fill their rooms to the walls. The water no longer stops in a jagged edge above a dry floor. The pool at the bottom of Gnollcrag's watch shaft fills the shaft the same way.
+- Swimming, the water's surface and where torches, chests and mobs may stand now follow the same flooded area.
+
+## 0.554 (2026-12-17)
+
+- Look for ivory arches and crystal roofs in Valenport’s Elven quarter and the lower streets of Sylvaris. Woven branches and living linden crowns shelter the streets of Vael-Root and Morrow Post.
+- Aelwen and Sedge have brought the same traditions to their homes above Pineward. Entrances and walking routes stay in place.
+
 ## 0.553 (2026-12-17)
 
 - Follow inlaid paths through Khaz-Dûrn, Kraghold and Nyx-Vael. Shields mark halls, scales mark markets and stars mark sanctuaries. Look for an anvil, balances, wind chimes and other signs of each keeper’s trade.
