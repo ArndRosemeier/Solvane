@@ -418,6 +418,144 @@ pub fn dress_faction(
 }
 
 /// Dresses every look of `faction`'s creatures (on a thread).
+/// One look of a faction: its creature, variant, people, body and seed.
+struct Plan {
+    creature: String,
+    v: usize,
+    people: String,
+    body: Body,
+    seed: u64,
+}
+
+/// What dressing a faction's looks reads (shared by its groups, which are
+/// made side by side).
+struct Dresser<'a> {
+    root: &'a Path,
+    spec: &'a HumanoidSpec,
+    book: &'a ClipBook,
+    items: &'a ItemLooks,
+    rules: &'static Rules,
+    assets: PathBuf,
+    fl: &'a FactionLook,
+}
+
+impl Dresser<'_> {
+    /// The clips every look of a base needs: its styles' attack and death,
+    /// and the life acts.
+    fn style_clips(&self, style: WeaponStyle) -> Result<CreatureClips, String> {
+        let pick = |slot: &str| -> Result<String, String> {
+            self.book
+                .slot(style, slot)
+                .and_then(|c| c.all().iter().find(|n| !n.starts_with("pack:")).cloned())
+                .ok_or_else(|| format!("clips.json: style {} has no {slot}", style_key(style)))
+        };
+        Ok(CreatureClips {
+            idle: pick("idle")?,
+            walk: pick("walk.forward")?,
+            run: pick("run.forward")?,
+            attack: pick("attack")?,
+            death: pick("death")?,
+        })
+    }
+
+    /// The looks of one people and body: its base read, posed and dressed.
+    fn group(&self, people: &str, plans: &[&Plan]) -> Result<Vec<(String, HumanoidLook)>, String> {
+        let mut looks = vec![];
+        let mut held_cache: BTreeMap<String, Arc<crate::held::HeldModel>> = BTreeMap::new();
+        let body = plans[0].body;
+        let base = Base::find(self.root, people, body).map_err(|e| e.to_string())?;
+        let mut model = base.crowd_model().map_err(|e| e.to_string())?;
+        let mut clips: BTreeSet<String> = self.spec.life.values().cloned().collect();
+        for p in plans.iter() {
+            let c = self.style_clips(self.spec.creatures[&p.creature].style)?;
+            clips.extend([c.idle, c.walk, c.run, c.attack, c.death]);
+        }
+        crate::townsfolk::bake_poses(&mut model, &self.assets, &clips)?;
+        let mut wardrobe = Wardrobe::crowd(&base.garments(), Arc::new(model));
+        for p in plans.iter() {
+            let k = &self.spec.creatures[&p.creature];
+            let mut pick = Dice(p.seed ^ 0xc0105);
+            let wear: Vec<Wear> = k.wear[p.v % k.wear.len()]
+                .iter()
+                .map(|g| Wear {
+                    id: g.clone(),
+                    colour: self.fl.colours.get(g).and_then(|c| pick.pick(c)).cloned(),
+                })
+                .collect();
+            let mut m = wardrobe.dress(&wear).map_err(|e| e.to_string())?;
+            let look = crate::townsfolk::rolled_look(&base, body, p.seed, None);
+            character::dress(&mut m, &base, &look).map_err(|e| e.to_string())?;
+            let clips = self.style_clips(k.style)?;
+            let hit_s = m
+                .find_clip(&clips.attack)
+                .map_or(0.4, |c| (c.duration * 0.42).clamp(0.15, 0.6));
+            let scale = base.scale(&look);
+            // Weapons in hand.
+            let holds: StyleHolds = self.book
+                .holds
+                .get(style_key(k.style))
+                .copied()
+                .unwrap_or_default();
+            let tier = self.rules
+                .tier_for(
+                    self.rules
+                        .creature(&p.creature)
+                        .map(|c| c.levels[1])
+                        .or_else(|_| self.rules.boss(&p.creature).map(|b| b.level))
+                        .unwrap_or(10),
+                )
+                .tier;
+            let mut held = vec![];
+            for (side, base_id, hold) in [("r", &k.main, holds.main), ("l", &k.off, holds.off)] {
+                let Some(base_id) = base_id else { continue };
+                let file = self.items
+                    .held_model(base_id, tier)
+                    .ok_or_else(|| format!("no held model for {base_id}"))?;
+                if !held_cache.contains_key(&file) {
+                    let hm = read_model(self.root, &file)?;
+                    held_cache.insert(file.clone(), Arc::new(hm));
+                }
+                let hm = &held_cache[&file];
+                let grip = hm
+                    .marks
+                    .get("grip")
+                    .ok_or_else(|| format!("{file} has no grip mark"))?;
+                let mut hold = hold.unwrap_or_default();
+                hold.strap = hold.strap && hm.marks.contains_key("strap");
+                let local =
+                    hand_local(&m, side, grip, &hold, hm.marks.get("strap")).ok_or_else(|| {
+                        format!("the {people} base has no {side} hand with finger bones")
+                    })?;
+                held.push(HeldPart {
+                    bone: format!("hand_{side}"),
+                    meshes: hm.parts.clone(),
+                    local: place_of(local),
+                });
+            }
+            let height_m = look.height_m;
+            looks.push((
+                model_id(&p.creature, p.v),
+                HumanoidLook {
+                    people: people.to_string(),
+                    face: character::face_weights(&base, &look),
+                    model: CreatureModel {
+                        model: Arc::new(m),
+                        walk_mps: self.spec.walk_mps,
+                        run_mps: self.spec.run_mps,
+                        scale,
+                        hit_s,
+                        height_m,
+                        life: self.spec.life.iter().map(|(a, c)| (*a, c.clone())).collect(),
+                        clips,
+                    },
+                    held,
+                },
+            ));
+        }
+        Ok(looks)
+    }
+}
+
 fn build(
     root: PathBuf,
     spec: Arc<HumanoidSpec>,
@@ -433,13 +571,6 @@ fn build(
         .ok_or_else(|| format!("{FILE}: no faction {faction}"))?;
     let assets = crate::bodies::assets(&root);
     // Each look's people and body, by the faction's shares.
-    struct Plan {
-        creature: String,
-        v: usize,
-        people: String,
-        body: Body,
-        seed: u64,
-    }
     let mut plans = vec![];
     let total: f32 = fl.peoples.values().sum::<f32>().max(1e-6);
     for (id, k) in spec.creatures.iter().filter(|(id, _)| {
@@ -476,22 +607,6 @@ fn build(
             });
         }
     }
-    // The clips every look of a base needs: its styles' attack and death,
-    // and the life acts.
-    let style_clips = |style: WeaponStyle| -> Result<CreatureClips, String> {
-        let pick = |slot: &str| -> Result<String, String> {
-            book.slot(style, slot)
-                .and_then(|c| c.all().iter().find(|n| !n.starts_with("pack:")).cloned())
-                .ok_or_else(|| format!("clips.json: style {} has no {slot}", style_key(style)))
-        };
-        Ok(CreatureClips {
-            idle: pick("idle")?,
-            walk: pick("walk.forward")?,
-            run: pick("run.forward")?,
-            attack: pick("attack")?,
-            death: pick("death")?,
-        })
-    };
     let mut groups: BTreeMap<(String, &'static str), Vec<&Plan>> = BTreeMap::new();
     for p in &plans {
         groups
@@ -503,103 +618,17 @@ fn build(
     // they are made side by side, on this background thread's pool, as a
     // faction mixing four peoples took 26 to 39 s one after another.
     let groups: Vec<((String, &'static str), Vec<&Plan>)> = groups.into_iter().collect();
-    let dress_group = |((people, _), plans): &((String, &'static str), Vec<&Plan>)| -> Result<Vec<(String, HumanoidLook)>, String> {
-        let mut looks = vec![];
-        let mut held_cache: BTreeMap<String, Arc<crate::held::HeldModel>> = BTreeMap::new();
-        let body = plans[0].body;
-        let base = Base::find(&root, people, body).map_err(|e| e.to_string())?;
-        let mut model = base.crowd_model().map_err(|e| e.to_string())?;
-        let mut clips: BTreeSet<String> = spec.life.values().cloned().collect();
-        for p in plans.iter() {
-            let c = style_clips(spec.creatures[&p.creature].style)?;
-            clips.extend([c.idle, c.walk, c.run, c.attack, c.death]);
-        }
-        crate::townsfolk::bake_poses(&mut model, &assets, &clips)?;
-        let mut wardrobe = Wardrobe::crowd(&base.garments(), Arc::new(model));
-        for p in plans.iter() {
-            let k = &spec.creatures[&p.creature];
-            let mut pick = Dice(p.seed ^ 0xc0105);
-            let wear: Vec<Wear> = k.wear[p.v % k.wear.len()]
-                .iter()
-                .map(|g| Wear {
-                    id: g.clone(),
-                    colour: fl.colours.get(g).and_then(|c| pick.pick(c)).cloned(),
-                })
-                .collect();
-            let mut m = wardrobe.dress(&wear).map_err(|e| e.to_string())?;
-            let look = crate::townsfolk::rolled_look(&base, body, p.seed, None);
-            character::dress(&mut m, &base, &look).map_err(|e| e.to_string())?;
-            let clips = style_clips(k.style)?;
-            let hit_s = m
-                .find_clip(&clips.attack)
-                .map_or(0.4, |c| (c.duration * 0.42).clamp(0.15, 0.6));
-            let scale = base.scale(&look);
-            // Weapons in hand.
-            let holds: StyleHolds = book
-                .holds
-                .get(style_key(k.style))
-                .copied()
-                .unwrap_or_default();
-            let tier = rules
-                .tier_for(
-                    rules
-                        .creature(&p.creature)
-                        .map(|c| c.levels[1])
-                        .or_else(|_| rules.boss(&p.creature).map(|b| b.level))
-                        .unwrap_or(10),
-                )
-                .tier;
-            let mut held = vec![];
-            for (side, base_id, hold) in [("r", &k.main, holds.main), ("l", &k.off, holds.off)] {
-                let Some(base_id) = base_id else { continue };
-                let file = items
-                    .held_model(base_id, tier)
-                    .ok_or_else(|| format!("no held model for {base_id}"))?;
-                if !held_cache.contains_key(&file) {
-                    let hm = read_model(&root, &file)?;
-                    held_cache.insert(file.clone(), Arc::new(hm));
-                }
-                let hm = &held_cache[&file];
-                let grip = hm
-                    .marks
-                    .get("grip")
-                    .ok_or_else(|| format!("{file} has no grip mark"))?;
-                let mut hold = hold.unwrap_or_default();
-                hold.strap = hold.strap && hm.marks.contains_key("strap");
-                let local =
-                    hand_local(&m, side, grip, &hold, hm.marks.get("strap")).ok_or_else(|| {
-                        format!("the {people} base has no {side} hand with finger bones")
-                    })?;
-                held.push(HeldPart {
-                    bone: format!("hand_{side}"),
-                    meshes: hm.parts.clone(),
-                    local: place_of(local),
-                });
-            }
-            let height_m = look.height_m;
-            looks.push((
-                model_id(&p.creature, p.v),
-                HumanoidLook {
-                    people: people.clone(),
-                    face: character::face_weights(&base, &look),
-                    model: CreatureModel {
-                        model: Arc::new(m),
-                        walk_mps: spec.walk_mps,
-                        run_mps: spec.run_mps,
-                        scale,
-                        hit_s,
-                        height_m,
-                        life: spec.life.iter().map(|(a, c)| (*a, c.clone())).collect(),
-                        clips,
-                    },
-                    held,
-                },
-            ));
-        }
-        Ok(looks)
+    let dresser = Dresser {
+        root: &root,
+        spec: &spec,
+        book: &book,
+        items: &items,
+        rules,
+        assets,
+        fl,
     };
-    let looks = engine::parallel::build_all(&groups, |g| {
-        dress_group(g).map_err(EngineError::InvalidValue)
+    let looks = engine::parallel::build_all(&groups, |((people, _), plans)| {
+        dresser.group(people, plans).map_err(EngineError::InvalidValue)
     })
     .map_err(|e| e.to_string())?
     .into_iter()
