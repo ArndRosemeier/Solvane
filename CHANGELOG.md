@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.556 (2026-12-17)
+
+- The Pale Crown burns. A cold blue-white light shines through its cracks and its torn-open side, even on the dark half, and a soft halo surrounds it. A stream of tumbling boulders pours from the wound along its ribbon of debris, drifting slowly away. The Crown is also bigger and its face has sharp craters, but it lights the land as before.
+
 ## 0.555 (2026-12-17)
 
 - The flooded sumps of the Ash-Censer Reliquary and the Drowned Dynamo fill their rooms to the walls. The water no longer stops in a jagged edge above a dry floor. The pool at the bottom of Gnollcrag's watch shaft fills the shaft the same way.
