@@ -9,6 +9,7 @@ publish = false
 [workspace.dependencies]
 # One pinned Engine for the whole game. Move the rev on purpose, never implicitly.
 engine = { git = "https://github.com/ArndRosemeier/Engine", rev = "8fd11cdda9cb2e402167079d84cfe98d5d66180a" }
+engine_procgen = { git = "https://github.com/ArndRosemeier/Engine", rev = "8fd11cdda9cb2e402167079d84cfe98d5d66180a" }
 engine_canopy = { git = "https://github.com/ArndRosemeier/Engine", rev = "8fd11cdda9cb2e402167079d84cfe98d5d66180a" }
 engine_waterfalls = { git = "https://github.com/ArndRosemeier/Engine", rev = "8fd11cdda9cb2e402167079d84cfe98d5d66180a" }
 # Co-op relay client (gamehub's rust/ crate), pinned the same way.

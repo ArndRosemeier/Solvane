@@ -824,7 +824,7 @@ impl Palette {
         }
         if sets.len() > MAX_SETS {
             return Err(AreaError(format!(
-                "the regions' ground needs {} texture sets; Engine blends at most {MAX_SETS}",
+                "the regions need {} ground texture sets, but Engine supports at most {MAX_SETS}",
                 sets.len()
             )));
         }
@@ -883,7 +883,7 @@ impl Palette {
         let floors = place(&spec.floors);
         if self.sets.len() > MAX_SETS {
             return Err(AreaError(format!(
-                "the ground needs {} texture sets with the caves'; Engine blends at most {MAX_SETS}",
+                "the ground and caves need {} texture sets, but Engine supports at most {MAX_SETS}",
                 self.sets.len()
             )));
         }
@@ -902,8 +902,8 @@ impl Palette {
     }
 }
 
-/// Engine's `ground_paint::MAX_GROUND_LAYERS`.
-pub const MAX_SETS: usize = 64;
+/// Use the same capacity as Engine's renderer, including for offline maps.
+pub use engine_procgen::MAX_GROUND_LAYERS as MAX_SETS;
 
 #[cfg(test)]
 mod tests {
@@ -925,6 +925,28 @@ mod tests {
             strata: None,
             stones: None,
         }
+    }
+
+    #[test]
+    fn cave_sets_can_cross_the_old_limit_and_fill_the_palette() {
+        let caves = crate::data::UnderLandSpec {
+            walls: set("cave_walls", 2.0),
+            floors: set("cave_floors", 2.0),
+            damp: 0.3,
+        };
+        let first = ["turf", "verge", "soil", "field", "road_flags", "bank"].map(|s| set(s, 3.0));
+        let surface = |count| {
+            let mut pal = Palette::new(first.clone(), &RegionRecipes::default()).unwrap();
+            pal.sets
+                .extend((pal.sets.len()..count).map(|i| set(&format!("surface_{i}"), 3.0)));
+            pal
+        };
+        for n in [63, 126] {
+            let pal = surface(n).with_under_land(&caves).unwrap();
+            assert_eq!(pal.under_land, Some([n, n + 1]));
+            assert_eq!(pal.with_under_land(&caves).unwrap().sets.len(), n + 2);
+        }
+        assert!(surface(127).with_under_land(&caves).is_err());
     }
 
     #[test]

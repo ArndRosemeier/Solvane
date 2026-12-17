@@ -7,7 +7,7 @@
 //! what the calibration shots judge is what the game shows.
 
 use engine::glam::{Mat3, Vec2};
-use engine::ground_paint::{ScatterRule as GpuScatterRule, MAX_SCATTER_RULES};
+use engine::ground_paint::{GroundLayerMask, ScatterRule as GpuScatterRule, MAX_SCATTER_RULES};
 use engine::prelude::*;
 use engine::stream::{StreamSettings, Tile, WorldGenerator, WorldStream};
 use solvane_areas::bridges::DECK_OVERRUN_M;
@@ -511,7 +511,7 @@ pub fn compile_gpu_scatter(
                 "gpu_scatter in biome '{biome_id}': roles list must not be empty"
             )));
         }
-        let mut mask = 0u64;
+        let mut mask: GroundLayerMask = 0;
         for role in &spec.roles {
             let idx = resolve(role).ok_or_else(|| {
                 EngineError::InvalidValue(format!(
@@ -523,7 +523,7 @@ pub fn compile_gpu_scatter(
                     "gpu_scatter in biome '{biome_id}': role '{role}' resolved to layer {idx} of {layer_count}"
                 )));
             }
-            mask |= 1u64 << idx;
+            mask |= 1 << idx;
         }
         let candidate = build_gpu_scatter_rule(spec, mask)?;
         if let Some(existing) = out
@@ -567,11 +567,11 @@ pub fn compile_gpu_scatter(
     // Note: `alkali_crust` is intentionally excluded from pale Pebble scatter so
     // the Star-Glass Thicket salt pan never gets dotted with pale yellow pebbles.
     let or_into = |out: &mut Vec<GpuScatterRule>, kind: ScatterKind, sets: &[&str]| {
-        let mut extra = 0u64;
+        let mut extra: GroundLayerMask = 0;
         for name in sets {
             if let Some(idx) = palette.index_of(name) {
                 if idx < layer_count && idx < engine::ground_paint::MAX_GROUND_LAYERS {
-                    extra |= 1u64 << idx;
+                    extra |= 1 << idx;
                 }
             }
         }
@@ -609,7 +609,10 @@ fn suncoast_role_layer(role: &str) -> Option<usize> {
     }
 }
 
-fn build_gpu_scatter_rule(spec: &GpuScatterSpec, mask: u64) -> EngineResult<GpuScatterRule> {
+fn build_gpu_scatter_rule(
+    spec: &GpuScatterSpec,
+    mask: GroundLayerMask,
+) -> EngineResult<GpuScatterRule> {
     let kind = match spec.kind {
         GpuScatterKind::Pebble => ScatterKind::Pebble,
         GpuScatterKind::Twig => ScatterKind::Twig,
@@ -3515,7 +3518,7 @@ impl WorldGenerator for Land {
     }
 
     fn paint(&self, x: f32, z: f32) -> [f32; engine::ground_paint::MAX_GROUND_LAYERS] {
-        let p = match &self.continent {
+        let mut w = match &self.continent {
             Some(c) if !self.in_patch(x, z) => {
                 let mut open = c.paint(x, z, &self.roles);
                 let t = smoothstep(0.0, PAINT_EASE_M, c.outside_patch(x, z));
@@ -3537,8 +3540,6 @@ impl WorldGenerator for Land {
                 p
             }
         };
-        let mut w = [0.0; engine::ground_paint::MAX_GROUND_LAYERS];
-        w[..p.len()].copy_from_slice(&p);
         let region_roles = self
             .continent
             .as_ref()
@@ -4910,7 +4911,10 @@ mod tests {
             p.road.clone(),
             p.bank.clone(),
         ];
-        let pal = Palette::new(first, &recipes).unwrap();
+        let pal = Palette::new(first, &recipes)
+            .unwrap()
+            .with_under_land(p.under_land.as_ref().expect("Veridia has caves"))
+            .unwrap();
 
         // A red-earth building pad must never inherit the Bloodsteppe's
         // pebble mask. Its wild floor must keep that same rule.
@@ -4922,12 +4926,12 @@ mod tests {
             };
             if region.biome == "the_eastern_bloodsteppe" {
                 assert!(rules.iter().any(|r| r.kind == ScatterKind::Pebble
-                    && r.layer_mask & (1u64 << slots[recipes::FLOOR]) != 0));
+                    && r.layer_mask & (1 << slots[recipes::FLOOR]) != 0));
             }
             let pad = slots[recipes::TOWN_EARTH];
             if pal.sets[pad].set == "red_earth" {
                 assert!(
-                    rules.iter().all(|r| r.layer_mask & (1u64 << pad) == 0),
+                    rules.iter().all(|r| r.layer_mask & (1 << pad) == 0),
                     "{}",
                     region.biome
                 );
@@ -4957,9 +4961,9 @@ mod tests {
         );
 
         let valid_bits = if pal.sets.len() >= engine::ground_paint::MAX_GROUND_LAYERS {
-            u64::MAX
+            GroundLayerMask::MAX
         } else {
-            (1u64 << pal.sets.len()) - 1
+            (1 << pal.sets.len()) - 1
         };
         for r in &rules {
             assert_ne!(r.layer_mask, 0, "rule {:?} has empty layer_mask", r.kind);
@@ -4989,6 +4993,8 @@ mod tests {
 
         // Attach via ground_layers (end-to-end validation with Engine's GroundLayers).
         let gl = ground_layers(&pal, &recipes, &area).unwrap();
+        let caves = gl.under_land().unwrap();
+        assert_eq!(Some([caves.walls, caves.floors]), pal.under_land);
         assert!(gl.has_scatter());
         assert_eq!(gl.scatter().len(), rules.len());
     }
