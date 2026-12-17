@@ -204,7 +204,7 @@ impl StandingPost {
         let venue = place.venue(id)?;
         let [x, rise, z] = place.venue_position(venue);
         Some(Self {
-            spot: [x.into(), z.into(), f64::from(venue.yaw_deg).to_radians()],
+            spot: [x.into(), z.into(), f64::from(place.venue_yaw(venue)).to_radians()],
             deck: Some(RaisedPost::Venue { market: place.at, rise }),
         })
     }

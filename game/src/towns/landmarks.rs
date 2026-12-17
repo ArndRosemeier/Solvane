@@ -16,6 +16,7 @@ mod solkara;
 pub(super) use solkara::step_bounds;
 pub(super) use concord::Concord;
 mod grom_vash;
+mod holds;
 mod valenport;
 pub(crate) use valenport::shore;
 
@@ -219,6 +220,10 @@ impl Art {
         land: &Continent,
     ) -> EngineResult<Option<Self>> {
         let mut art = Self::default();
+        if let Some(site) = land.holds.iter().find(|h| land.map.places[h.town].id == id) {
+            holds::build(*site, &land.map.places[site.town].venues, &mut art)?;
+            return Ok(Some(art));
+        }
         match id {
             "valenport" => valenport::build(plan, land, &mut art)?,
             "solkara" => solkara::build(land, &mut art)?,

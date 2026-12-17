@@ -19,6 +19,8 @@ pub(crate) mod landmarks;
 pub(crate) mod canopy;
 mod effects;
 mod wear;
+#[cfg(test)]
+mod district_tests;
 
 use engine::prelude::*;
 use engine::settlement::building::WALL_THICK;
@@ -259,6 +261,7 @@ struct PreparedCover {
 /// streets and fields into the streamed ground ([`MapTowns::paint`]).
 pub struct MapTowns {
     canopies: Vec<canopy::District>,
+    holds: Vec<(solvane_areas::continent::holds::Hold, crate::nav::streets::Streets)>,
     pub(crate) keep: Option<crate::dungeon::keep::Site>,
     concord: Option<landmarks::Concord>,
     land: Arc<Continent>,
@@ -312,6 +315,11 @@ impl MapTowns {
         });
         MapTowns {
             grove_bounds,
+            holds: land.holds.iter().map(|&site| {
+                let lanes = site.streets().into_iter()
+                    .map(|line| line.into_iter().map(Vec3::from_array).collect()).collect();
+                (site, crate::nav::streets::Streets::new(Vec3::ZERO, lanes))
+            }).collect(),
             canopies: land.groves.iter().map(|&g| canopy::District::new(g, &land)).collect(),
             keep: crate::dungeon::keep::Site::find(&land),
             concord: landmarks::Concord::find(&land),
@@ -363,6 +371,9 @@ impl MapTowns {
         for district in &self.canopies {
             lines.extend(district.chart()?);
         }
+        for (_, network) in &self.holds {
+            lines.extend(network.walks().map(|l| l.iter().map(|p| [p.x, p.z]).collect()));
+        }
         Ok(lines)
     }
 
@@ -410,6 +421,10 @@ impl MapTowns {
             let [x, _, z] = d.site.origin;
             centre = centre.min(view_distance([x, z + 180.], near));
         }
+        if let Some((site, _)) = self.holds.iter().find(|(h, _)| h.town == self.towns[k].place) {
+            let [x, _, z] = site.point(0., solvane_areas::continent::holds::HEART);
+            centre = centre.min(view_distance([x, z], near));
+        }
         self.concord.map_or(centre, |span| {
             centre.min(span.stream_distance(&town.id, near))
         })
@@ -451,6 +466,9 @@ impl MapTowns {
     /// The player belongs to the town above the river only while they are
     /// on a built walk. The same x,z in the ravine is still wilderness.
     pub fn district_at(&self, feet: [f32; 3]) -> Option<&Place> {
+        if let Some((site, _)) = self.holds.iter().find(|(h, _)| h.contains(feet[0], feet[2])) {
+            return Some(&self.land.map.places[site.town]);
+        }
         self.canopies.iter().find_map(|d| {
             d.network(feet)?;
             Some(&self.land.map.places[d.site.town])
@@ -460,13 +478,21 @@ impl MapTowns {
     /// Hand off between the ordinary street map and a multilevel district
     /// at its real entrance. Never force a cold plan while steering.
     pub(crate) fn street_route(&self, feet: [f32;3], goal: [f32;3]) -> (Option<&crate::nav::streets::Streets>, [f32;3]) {
-        for d in &self.canopies {
-            let from = d.network(feet);
-            let to = d.network(goal);
+        let raised = self.canopies.iter().map(|d| (d.site.entry, d.network(feet), d.network(goal)));
+        let ground = self.holds.iter().filter_map(|(h, net)| {
+            let inside = |p: [f32; 3]| h.contains(p[0], p[2]);
+            // Open plazas extend past the furthest lane. There the ordinary
+            // walk raster can find a path around the hearth and piers.
+            if (inside(feet) && !net.within_reach(feet)) || (inside(goal) && !net.within_reach(goal)) {
+                return None;
+            }
+            Some((h.entry, inside(feet).then_some(net), inside(goal).then_some(net)))
+        });
+        for (entry, from, to) in raised.chain(ground) {
             match (from, to) {
                 (Some(net), Some(_)) => return (Some(net), goal),
-                (Some(net), None) if Vec3::from_array(feet).distance(Vec3::from_array(d.site.entry)) > 1. => return (Some(net), d.site.entry),
-                (None, Some(_)) => return (None, d.site.entry),
+                (Some(net), None) if Vec3::from_array(feet).distance(Vec3::from_array(entry)) > 1. => return (Some(net), entry),
+                (None, Some(_)) => return (None, entry),
                 _ => {}
             }
         }

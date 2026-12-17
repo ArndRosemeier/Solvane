@@ -127,6 +127,10 @@ impl Streets {
         self.links.iter().map(|l| l.points.as_slice())
     }
 
+    pub fn within_reach(&self, at: [f32; 3]) -> bool {
+        self.nearest(Vec3::from_array(at)).is_some()
+    }
+
     fn nearest(&self, at: Vec3) -> Option<(usize, usize)> {
         let [x, z] = cell(at);
         let mut best = None;

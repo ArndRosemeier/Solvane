@@ -2,6 +2,12 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.550 (2026-12-17)
+
+- Climb east between the hammer bearers of Khaz-Dûrn, follow the rib arches north to Kraghold’s Winter Moot or descend south from Morrow Post to the Needle of Nyx-Vael.
+- Each district has a training hall, a bank, a third local service and a recruit. The atlas shows their approaches and companions can follow the streets.
+- The markets and existing routes remain in place. These are first passes at the three city centres.
+
 ## 0.549 (2026-12-17)
 
 - Follow two new errands from the markets into the crowns of Sylvaris and Vael-Root. Find five training halls in Sylvaris, a high inn in Vael-Root, banks, traders, keepers of the dead and three new recruits.

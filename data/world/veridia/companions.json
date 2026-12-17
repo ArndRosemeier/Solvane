@@ -24,5 +24,8 @@
   {"name": "Eri", "level": 3, "people": "drakeborn", "body": "f", "trainer": "sora_vell", "hair": "Hair_M_BobBangs", "height_m": 1.91, "class": "wizard"},
   {"name": "Elun", "level": 2, "people": "elf", "body": "m", "trainer": "aevan_light", "hair": "Hair_S_LowPonytail", "height_m": 1.91, "class": "enchanter"},
   {"name": "Inelle", "level": 1, "people": "elf", "body": "f", "trainer": "theron_foil", "hair": "Hair_M_TwistedBraids", "height_m": 1.84, "class": "paladin"},
-  {"name": "Fern", "level": 1, "people": "sylvan", "body": "f", "trainer": "arel_sap", "hair": "Hair_L_Straight", "height_m": 1.73, "class": "druid"}
+  {"name": "Fern", "level": 1, "people": "sylvan", "body": "f", "trainer": "arel_sap", "hair": "Hair_L_Straight", "height_m": 1.73, "class": "druid"},
+  {"name": "Hildi", "level": 1, "people": "dwarf", "body": "f", "trainer": "brakka", "hair": "Hair_M_TwistedBraids", "height_m": 1.33, "class": "warrior"},
+  {"name": "Yrsa", "level": 1, "people": "giantkin", "body": "f", "trainer": "helka", "hair": "Hair_L_Straight", "height_m": 2.76, "class": "shaman"},
+  {"name": "Sivren", "level": 1, "people": "umbral", "body": "m", "trainer": "sireth", "hair": "Hair_S_Clean", "height_m": 1.81, "class": "rogue"}
 ]

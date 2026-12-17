@@ -8,6 +8,108 @@
   },
   "people": [
     {
+      "id": "brakka",
+      "name": "Brakka",
+      "title": "Master of the Hammer",
+      "people": "dwarf",
+      "body": "f",
+      "town": "khaz_durn",
+      "post": "venue:brakka",
+      "hail": "Set your feet to the ringing of the great hammer. Three strokes to close the gap, one to break a guard.",
+      "serves": "trainer",
+      "hall": "arms"
+    },
+    {
+      "id": "drinn",
+      "name": "Drinn",
+      "title": "Keeper of Ingots",
+      "people": "dwarf",
+      "body": "m",
+      "town": "khaz_durn",
+      "post": "venue:drinn",
+      "hail": "See the line in the floor? Nothing crosses it without a second weighing.",
+      "serves": "banker"
+    },
+    {
+      "id": "oskel",
+      "name": "Oskel",
+      "title": "Stone Reader",
+      "people": "dwarf",
+      "body": "m",
+      "town": "khaz_durn",
+      "post": "venue:oskel",
+      "hail": "I have cut your name once in wax. There is still time before I need the chisel.",
+      "serves": "grave_keeper"
+    },
+    {
+      "id": "helka",
+      "name": "Helka",
+      "title": "Speaker for the Storm",
+      "people": "giantkin",
+      "body": "f",
+      "town": "kraghold",
+      "post": "venue:helka",
+      "hail": "Before the first snow, we sit here and listen. When you can hear the sea through the wind, you are ready.",
+      "serves": "trainer",
+      "hall": "faith"
+    },
+    {
+      "id": "korm",
+      "name": "Korm",
+      "title": "Keeper of Pledges",
+      "people": "giantkin",
+      "body": "m",
+      "town": "kraghold",
+      "post": "venue:korm",
+      "hail": "We keep your goods under the stone. If you forget which one, my daughter remembers.",
+      "serves": "banker"
+    },
+    {
+      "id": "arvi",
+      "name": "Arvi",
+      "title": "Hearth Keeper",
+      "people": "giantkin",
+      "body": "m",
+      "town": "kraghold",
+      "post": "venue:arvi",
+      "hail": "Every traveller brings a pinch of salt. By midwinter we can taste the sea in the stew.",
+      "trade": "provisioner"
+    },
+    {
+      "id": "sireth",
+      "name": "Sireth",
+      "title": "Keeper of Quiet Ways",
+      "people": "umbral",
+      "body": "f",
+      "town": "morrow",
+      "post": "venue:sireth",
+      "hail": "Count the echoes of your heel on the slate. When the last one is gone, take another step.",
+      "serves": "trainer",
+      "hall": "roads"
+    },
+    {
+      "id": "vath",
+      "name": "Vath",
+      "title": "Keeper of Seals",
+      "people": "umbral",
+      "body": "m",
+      "town": "morrow",
+      "post": "venue:vath",
+      "hail": "Press your thumb here. The seal remembers the warmth of its owner.",
+      "serves": "banker"
+    },
+    {
+      "id": "iseth",
+      "name": "Iseth",
+      "title": "Keeper of the Last Lamp",
+      "people": "umbral",
+      "body": "f",
+      "town": "morrow",
+      "post": "venue:iseth",
+      "hail": "Every root brings down a little daylight. We save it for the journey back.",
+      "serves": "grave_keeper"
+    },
+    {
       "id": "aelis_weight",
       "name": "Aelis",
       "title": "Keeper of the Scales",
@@ -319,7 +421,7 @@
       "body": "f",
       "town": "kraghold",
       "post": "stall",
-      "hail": "Smoked fish keeps on the Rune-Road. The broth is for here.",
+      "hail": "Smoked fish keeps on the Rune-Road. The broth is for here. Look north for the ribs above the road. They lead to the Winter Moot.",
       "trade": "provisioner"
     },
     {
@@ -450,7 +552,7 @@
       "body": "m",
       "town": "khaz_durn",
       "post": "market",
-      "hail": "Leave the mud at the threshold. Let me see what the climb did to your kit.",
+      "hail": "Leave the mud at the threshold. Let me see what the climb did to your kit. Follow the east ramp between the stone founders for the training hall and vault.",
       "trade": "outfitter"
     },
     {
@@ -472,7 +574,7 @@
       "body": "m",
       "town": "morrow",
       "post": "market",
-      "hail": "I carve a fish for every traveller who makes it back from the roots.",
+      "hail": "I carve a fish for every traveller who makes it back from the roots. Take the south descent to Nyx-Vael. The purple lamps mark the way home.",
       "trade": "provisioner"
     },
     {

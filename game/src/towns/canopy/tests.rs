@@ -202,8 +202,6 @@ fn check_river(world: &World, land: &Continent, site: Grove) -> EngineResult<()>
     Ok(())
 }
 
-/// Repeated host decisions in both directions. Check between the samples too.
-/// This catches a graph that connects two decks through space or cuts a corner.
 fn check_journey(
     world: &World,
     towns: &Arc<MapTowns>,
@@ -211,44 +209,9 @@ fn check_journey(
     visit: Vec3,
     id: &str,
 ) -> EngineResult<()> {
-    use crate::nav::{Routes, WalkMap};
-    let entrance = Vec3::from_array(d.site.entry);
-    let mut routes = Routes::new(
-        Arc::new(WalkMap::open([-1., -1., 1., 1.])),
-        Some(towns.clone()),
-    );
-    let walk = d.warm()?;
-    for (start, end) in [(entrance, visit), (visit, entrance)] {
-        assert!(walk.network.path(start, end).is_some(), "unreachable {id}");
-        let mut p = start;
-        for _ in 0..8000 {
-            if p.distance(end) < 0.32 {
-                break;
-            }
-            let target = Vec3::from_array(routes.steer(
-                1,
-                p.to_array(),
-                end.to_array(),
-                end.to_array(),
-                false,
-            ));
-            let delta = (target - p).with_y(0.);
-            let mut next = p + delta.clamp_length_max(0.25);
-            next.y = d.floor(next.to_array(), false).unwrap_or_else(|| {
-                panic!("{id} left deck at {next:?} from {p:?} towards {target:?}")
-            });
-            assert!(
-                !world.solid_blocks(next, 0.30),
-                "{id} blocked at {next:?} towards {target:?}"
-            );
-            p = next;
-        }
-        assert!(
-            p.distance(end) < 0.32,
-            "{id} stopped at {p:?} before {end:?}"
-        );
-    }
-    Ok(())
+    super::super::district_tests::round_trip(world, towns, d.site.entry, visit, id, |p| {
+        d.floor(p, false)
+    })
 }
 
 fn check_banks(district: &District, sites: &[city::Site], land: &Continent) {

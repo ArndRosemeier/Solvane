@@ -605,7 +605,7 @@ impl Routes {
     }
 
     pub(crate) fn raised_town(&self, feet: [f32; 3]) -> Option<&str> {
-        Some(&self.towns.as_ref()?.district_at(feet)?.name)
+        Some(self.towns.as_ref()?.district_at(feet)?.district_name())
     }
 
     pub(crate) fn clear_offset(&self, feet: [f32; 3], target: [f32; 3]) -> bool {

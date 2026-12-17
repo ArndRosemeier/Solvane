@@ -2191,7 +2191,7 @@ impl Land {
         x: f32,
         z: f32,
     ) -> bool {
-        if c.groves.iter().any(|g| {
+        if c.holds.iter().any(|h| h.contains(x, z)) || c.groves.iter().any(|g| {
             g.path(x, z) || (crate::towns::canopy::court_bank(g, x, z)
                 && [FOREST.salt, GROVE.salt, LONE.salt, BANK.salt, SNAG.salt].contains(&rule.salt))
         }) {

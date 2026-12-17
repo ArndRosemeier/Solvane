@@ -377,7 +377,7 @@ impl Land {
             s if s.starts_with("venue:") => {
                 let v = place.venue(&s[6..]).ok_or_else(|| format!("unknown {s} in {}", place.id))?;
                 let [x, rise, z] = place.venue_position(v);
-                let a = v.yaw_deg.to_radians();
+                let a = place.venue_yaw(v).to_radians();
                 let d = crate::townsfolk::TALK_FRONT_M as f32;
                 let y = self.continent.height(place.at[0], place.at[1]) + rise;
                 let mut at = [x + d * a.cos(), y, z + d * a.sin()];
@@ -385,7 +385,7 @@ impl Land {
                 if (at[1] - y).abs() > 0.3 {
                     return Err(format!("{} has no floor at {s}", place.id));
                 }
-                Ok(DoorEnd { at, yaw_deg: spot.yaw_deg.unwrap_or((-90. - v.yaw_deg).rem_euclid(360.)) })
+                Ok(DoorEnd { at, yaw_deg: spot.yaw_deg.unwrap_or((-90. - place.venue_yaw(v)).rem_euclid(360.)) })
             }
             "canopy" => self.towns.canopy_arrival(&place.id).map(|p| DoorEnd {
                 at: p.to_array(),
@@ -468,7 +468,7 @@ pub(crate) fn venue_stops(map: &solvane_areas::world::WorldMap)
     map.places.iter().flat_map(|p| {
         p.venues.iter().map(move |v| solvane_areas::destinations::Destination {
             id: format!("{}_{}", p.id, v.id),
-            name: format!("{}, {}", p.name, v.name),
+            name: format!("{}, {}", p.district_name(), v.name),
             group: "towns".into(),
             spot: Spot {
                 place: Some(p.id.clone()),

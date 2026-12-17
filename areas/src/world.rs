@@ -233,6 +233,8 @@ pub struct Place {
     #[serde(default)]
     pub canopy: Option<crate::continent::canopy::Site>,
     #[serde(default)]
+    pub hold: Option<crate::continent::holds::Site>,
+    #[serde(default)]
     pub venues: Vec<Venue>,
 }
 
@@ -388,6 +390,12 @@ impl WorldMap {
                 }
             }
             p.check_venues(say);
+            if let Some(h) = &p.hold {
+                if p.kind != "settlement" || p.canopy.is_some() || h.name.trim().is_empty()
+                    || !(40. ..=240.).contains(&h.approach_m) || h.rise_m.abs() > 32. {
+                    say(format!("{}: invalid ceremonial approach", p.id));
+                }
+            }
             if let Some(site) = &p.canopy {
                 if p.kind != "settlement" || site.entrance(self, p.at).is_none() {
                     say(format!("{}: upper town needs a market and room for the eastern approach", p.id));

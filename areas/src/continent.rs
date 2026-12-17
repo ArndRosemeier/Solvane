@@ -506,6 +506,15 @@ struct Patch {
 }
 
 impl Patch {
+    fn placed(map: &WorldMap, area: Arc<Area>) -> Self {
+        let at = map.maps.first().map_or([0.0, 0.0], |m| m.at);
+        let b = area.map.bounds;
+        Self {
+            bounds: [b[0] + at[0], b[1] + at[1], b[2] + at[0], b[3] + at[1]],
+            area,
+        }
+    }
+
     /// How far a point lies outside the patch (0 inside).
     fn outside(&self, x: f32, z: f32) -> f32 {
         let b = self.bounds;
@@ -602,6 +611,7 @@ impl Flood {
 pub struct Continent {
     cloister: Option<veyn::Cloister>,
     estate: Option<thornwall::Estate>,
+    pub holds: Vec<holds::Hold>,
     pub groves: Vec<canopy::Grove>,
     pub map: WorldMap,
     patch: Option<Patch>,
@@ -979,14 +989,7 @@ impl Continent {
                 )
             })
             .collect();
-        let patch = patch.map(|area| {
-            let at = map.maps.first().map_or([0.0, 0.0], |m| m.at);
-            let b = area.map.bounds;
-            Patch {
-                bounds: [b[0] + at[0], b[1] + at[1], b[2] + at[0], b[3] + at[1]],
-                area,
-            }
-        });
+        let patch = patch.map(|area| Patch::placed(&map, area));
         let mesas = own
             .iter()
             .filter_map(|(ri, w)| {
@@ -1009,6 +1012,7 @@ impl Continent {
             habitat_pockets: None,
             cloister: None,
             estate: None,
+            holds: Vec::new(),
             groves: Vec::new(),
             map,
             patch,
@@ -1042,6 +1046,7 @@ impl Continent {
         self.cloister = veyn::Cloister::survey(self);
         self.estate = thornwall::Estate::survey(self);
         self.groves = canopy::Grove::survey(self);
+        self.holds = holds::Hold::survey(self);
     }
 
     // ------------------------------------------------------------ layers
@@ -1391,6 +1396,7 @@ impl Continent {
         let h = self.cloister.map_or(h, |q| q.grade(x, z, h));
         let h = self.estate.map_or(h, |q| q.grade(x, z, h));
         let h = self.groves.iter().fold(h, |h, g| g.grade(x, z, h));
+        let h = self.holds.iter().fold(h, |h, site| site.grade(x, z, h));
         self.decked(x, z, self.banked(x, z, h))
     }
 
@@ -4456,5 +4462,6 @@ fn graded_to_mouth(line: &[P2], surface: &mut [f32], end: f32, grade: f32) {
 }
 
 pub mod canopy;
+pub mod holds;
 pub mod thornwall;
 pub mod veyn;
