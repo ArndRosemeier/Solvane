@@ -156,12 +156,18 @@ still load and play, unheard, so a missing file still fails. Do not mute in any 
   the tests anyway). Before every merge to main run `python3 tools/check.py` (function length,
   player manual, the fast tests) on the branch with main merged in; exit 0 is green, merge only on
   green. Nothing runs on GitHub on push or pull request; the ci workflow runs only by hand.
-- **A fast test finishes in 100 ms or less** (Arnd, 2026-12-11; this rule comes first). Every
-  other test is slow: `#[ignore = "slow: <why>"]`. A test that needs a shared fixture taking
-  longer to build (a whole continent, the world life plan) is slow too. Slow tests run only when
-  Arnd starts them or approves them (a bug hunt): ask him first. Then `cargo test -- --ignored`,
-  or the `slow` job ("Run workflow" on the ci workflow, which runs every test). Verify runs
-  (`tools/verify.py`) are slow too. A slow suite never starts on its own.
+- **Merge when the work is ready; don't ask** (Arnd, 2026-12-17). With the check green, merge to
+  main yourself (through the merge queue): never ask Arnd whether to merge, and never wait for a
+  review. Going back to an earlier version is cheap, and he tries things out on main. A slow run in
+  an agent's own cloud container that should finish within 30 minutes needs no OK either; ask first
+  only for longer runs and for runs on his PCs.
+- **A fast test finishes in 100 ms or less** (Arnd, 2026-12-11; this rule comes first). Every other
+  test is slow: `#[ignore = "slow: <why>"]`. A test that needs a shared fixture taking longer to
+  build (a whole continent, the world life plan) is slow too. Slow tests run only when Arnd starts
+  them or approves them (a bug hunt): ask him first, unless it runs in an agent's cloud within 30
+  minutes (see "Merge when the work is ready"). Then `cargo test -- --ignored`, or the `slow` job
+  ("Run workflow" on the ci workflow, which runs every test). Verify runs (`tools/verify.py`) are
+  slow too. A slow suite never starts on its own.
 - **Test budget: 2 minutes**, and Arnd counts the whole run. `python tools/fast_tests.py` (part
   of the check) times every test on its own and fails any over 100 ms, and the whole run past
   2 minutes. Never raise either limit to fit a test: make it lighter or make it slow.

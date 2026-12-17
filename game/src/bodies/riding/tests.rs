@@ -6,6 +6,8 @@ fn riding_gait_tracks_ground_speed() {
     assert_eq!(GAITS[gait(2.)], "ride_walk");
     assert_eq!(GAITS[gait(4.)], "ride_trot");
     assert_eq!(GAITS[gait(10.)], "ride_gallop");
+    // The sound book gives every moving gait a hoofbeat volume.
+    assert_eq!(&GAITS[1..], crate::sounds::HOOF_GAITS);
 }
 
 #[test]
@@ -26,6 +28,18 @@ fn riding_gallop_plants_each_hoof_in_turn_and_lifts_all_four() {
             .map(|name| p.point(joint(m, name).unwrap()))
     };
     assert_eq!(points(0.), points(1.));
+    // A hoofbeat where each hoof plants, and every moving gait has beats.
+    // The hoof meets the ground as it eases in, a little before the stance
+    // above starts pushing back at full stride.
+    let beats = &horse.gaits[3].hooves;
+    assert_eq!(beats.len(), 4, "gallop beats {beats:?}");
+    for want in [0., 0.14, 0.36, 0.5] {
+        let near = |t: &f32| (-0.07..0.02).contains(&((t / duration - want + 0.5).rem_euclid(1.) - 0.5));
+        assert!(beats.iter().any(near), "gallop beats {beats:?}");
+    }
+    for g in &horse.gaits[1..3] {
+        assert!((2..=4).contains(&g.hooves.len()), "beats {:?}", g.hooves);
+    }
     for (i, t) in [0., 0.14, 0.36, 0.5].into_iter().enumerate() {
         let a = points(t + 0.02)[i];
         let b = points(t + 0.10)[i];
@@ -101,3 +115,4 @@ fn riding_boot_crosses_above_the_saddle_for_different_builds() {
         assert!(boot("settle").distance(boot("seat")) < 0.001, "{body}");
     }
 }
+

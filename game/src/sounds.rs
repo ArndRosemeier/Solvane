@@ -78,6 +78,10 @@ pub struct SetDef {
     /// A loop (a bed, a fire, a held spell): decoded when first wanted.
     #[serde(default)]
     pub looped: bool,
+    /// Instead of `hearing.same_set_gap_s`: hoofbeats of a gallop, and of
+    /// several horses, fall closer together than one doubled hit.
+    #[serde(default)]
+    pub gap_s: Option<f32>,
 }
 
 fn one() -> f32 {
@@ -242,6 +246,18 @@ pub struct StepSounds {
     pub hard_fall_m: f32,
     /// Swimming: in, each stroke, under, up.
     pub water: WaterSounds,
+    /// A ridden horse's hoofbeats.
+    pub hooves: HoofSounds,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct HoofSounds {
+    /// By ground, as for footsteps ([`GROUNDS`]).
+    pub grounds: BTreeMap<String, String>,
+    /// How loud a hoof lands in each gait ([`HOOF_GAITS`]): a gallop
+    /// strikes harder than a walk.
+    pub gaits: BTreeMap<String, f32>,
 }
 
 #[derive(Deserialize, Clone, Debug, PartialEq)]
@@ -422,6 +438,37 @@ pub const UI_SOUNDS: &[&str] = &[
 pub const GROUNDS: &[&str] = &[
     "grass", "dirt", "gravel", "stone", "wood", "sand", "mud", "water", "snow", "leaves",
 ];
+
+impl HoofSounds {
+    /// Pushes what is missing or never asked for onto `out`; gives the
+    /// sets named, by where they are named.
+    fn check(&self, out: &mut Vec<String>) -> Vec<(String, &String)> {
+        let mut sets = vec![];
+        for g in GROUNDS {
+            match self.grounds.get(*g) {
+                Some(s) => sets.push((format!("steps.hooves.grounds.{g}"), s)),
+                None => out.push(format!("steps.hooves.grounds: no line for `{g}`")),
+            }
+        }
+        for g in HOOF_GAITS {
+            match self.gaits.get(*g) {
+                Some(v) if (0.0..=2.0).contains(v) => {}
+                Some(v) => out.push(format!("steps.hooves.gaits.{g}: {v} is not 0..2")),
+                None => out.push(format!("steps.hooves.gaits: no line for `{g}`")),
+            }
+        }
+        for k in self.grounds.keys().filter(|k| !GROUNDS.contains(&k.as_str())) {
+            out.push(format!("steps.hooves.grounds.{k}: the game never asks for it"));
+        }
+        for k in self.gaits.keys().filter(|k| !HOOF_GAITS.contains(&k.as_str())) {
+            out.push(format!("steps.hooves.gaits.{k}: the game never asks for it"));
+        }
+        sets
+    }
+}
+
+/// The riding gaits whose clips carry hoofbeats (`bodies::riding`).
+pub const HOOF_GAITS: &[&str] = &["ride_walk", "ride_trot", "ride_gallop"];
 
 /// The places a bed is chosen for.
 pub const WILD_TIMES: &[&str] = &["dawn", "day", "dusk", "night"];
@@ -682,9 +729,8 @@ impl SoundBook {
                 None => out.push(format!("steps.grounds: no line for `{g}`")),
             }
         }
-        for (k, s) in &self.steps.gear {
-            w!(format!("steps.gear.{k}"), s);
-        }
+        let gear = self.steps.gear.iter().map(|(k, s)| (format!("steps.gear.{k}"), s));
+        gear.chain(self.steps.hooves.check(&mut out)).for_each(|(k, s)| w!(k, s));
         for s in [
             &self.steps.jump,
             &self.steps.land_soft,
@@ -1644,6 +1690,7 @@ pub struct SoundStats {
     pub played: u32,
     pub ui: u32,
     pub steps: u32,
+    pub hooves: u32,
     pub calls: u32,
     pub spots: u32,
     pub loops: u32,
@@ -1801,7 +1848,7 @@ impl Sounds {
     ) -> EngineResult<bool> {
         let def = self.def(set)?;
         if let Some((_, t)) = self.last.get(set) {
-            if self.now - t < self.book.hearing.same_set_gap_s {
+            if self.now - t < def.gap_s.unwrap_or(self.book.hearing.same_set_gap_s) {
                 return Ok(false);
             }
         }
@@ -1906,6 +1953,24 @@ impl Sounds {
         }
         if let Some(gear) = self.book.steps.gear.get(armour).cloned() {
             self.play(world, &gear, Some(at + Vec3::Y), gain, 1.0)?;
+        }
+        Ok(())
+    }
+
+    /// One hoof of a ridden horse landing on `ground` ([`GROUNDS`]) at
+    /// `at`, in `gait` ([`HOOF_GAITS`]).
+    pub fn hoof(&mut self, world: &mut World, at: Vec3, ground: &str, gait: &str) -> EngineResult<()> {
+        let hooves = &self.book.steps.hooves;
+        let (Some(set), Some(&gain)) = (hooves.grounds.get(ground), hooves.gaits.get(gait)) else {
+            return Err(EngineError::InvalidValue(format!(
+                "sounds: no hoofbeat on `{ground}` in gait `{gait}` (data/sounds.json steps.hooves)"
+            )));
+        };
+        let set = set.clone();
+        // Ambience, not a fight sound (Arnd, 2026-12-17): quiet, under the
+        // ambience knob, never in the way.
+        if self.play_on(world, &set, Some(at), gain, 1.0, true)? {
+            self.stats.hooves += 1;
         }
         Ok(())
     }

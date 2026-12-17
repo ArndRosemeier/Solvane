@@ -2,6 +2,36 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.573 (2026-12-17)
+
+- At night the belt lantern lights your character evenly all over (Engine 0.407 `Lamp::even_on_carrier`): no more bright side and dark side, and no shadows swinging over the body as the lantern sways. The land and everyone around you are lit by the lantern as before, shadows included.
+
+## 0.572 (2026-12-17)
+
+- Towns and individual quarters now choose their building traditions independently of their colours. Morrow Post has slate fins, the northern settlements have ribbed longhouses and Verdant Landing has stepped roofs. Stepped doorways, braced posts and narrow arches follow the openings of each plot. Older towns also gain regional gables, copper stills and sheltered watch posts.
+- The [building guide](docs/CULTURAL_ARCHITECTURE.md) covers all ten peoples. Town route tests now check room for a companion on both sides of the street.
+- The descent from Morrow Post now frames an eclipse over the Needle of Nyx-Vael. The roads divide around the monument and meet again at the Court of the Last Lamp.
+- Violet fungi mark the way to the Listening Gallery and amber lanterns mark the Sealed Court. Both streets pass under spire bridges lined with tiers of lit windows.
+- Great roots descend through a fractured stone ceiling. Nyx-Vael and Khaz-Dûrn now share the same construction for the rock above their halls.
+
+## 0.571 (2026-12-17)
+
+- Horses have hoofbeats: walking, trotting and galloping on a horse, each hoof sounds as it lands, on the ground beneath it (grass, dirt, gravel, stone, wood, water, mud, snow). They are quiet ambience, softer at a walk and a little fuller at a gallop, and other riders' horses are heard too. Listening page: https://claude.ai/artifact/XA4cYXneBhWMgVbcggsy58
+
+## 0.570 (2026-12-17)
+
+- Agent rules (no game change): agents merge their own finished work to main without asking, and start runs in their own cloud that take under 30 minutes without asking first. Longer runs and runs on Arnd's PCs are still asked for.
+
+## 0.569 (2026-12-17)
+
+- Foliage looks richer at no extra cost (Engine 0.405, measured on an RTX 5070: no change in GPU time). Tree crowns and bushes now catch the sun on their outer leaves instead of shading flat and dark, tufts of leaves light up one by one, sunlit leaves are warm yellow-green and shaded ones cool, and a crown with the sun behind it glows.
+- The meadows are a deeper, fresher green with a dark floor between the blades and light on the tips; willows are no longer lime, and box and field bushes no longer near-black. Before, after and the painted targets are in `calibration/foliage_beauty/`.
+
+## 0.568 (2026-12-17)
+
+- No more long stall after loading: the people of nearby camps, every camp that is awake and the start town's watch are dressed while the loading screen shows. A test run's first frame of play took 25 to 31 s at Valenport and now takes under 3 s; in play the guards stand there from the start instead of appearing 13 s late.
+- A camera tour (`SOLVANE_TOUR`) no longer sinks the player into the land: the player waits where it stands while the tour looks far off.
+
 ## 0.567 (2026-12-17)
 
 - Valenport stands in the bones of a far older, far grander imperial city. The Long Aqueduct crosses the roofs on two tiers of arches, 55 m high, with fallen bays, timber shoring, turf on its ledges and ivy down its piers. Giant columns line the Sea Road from the market to the sea gate, some snapped, some down to stumps, behind a triumphal arch. Two colossi stand at the harbour mouth: one whole, one broken at the waist with its head in the bay. Figures carved from our own people stand on the arch and on lone columns (`tools/statues/valenport.json`). Every piece is fitted to the town's real plan when the town is built, so it never buries a house, a street, a door or a mooring, and all of it is solid (`game/src/towns/landmarks/valenport/old_empire/`, references in `calibration/valenport_imperial/`).

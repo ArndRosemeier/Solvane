@@ -6,25 +6,13 @@ use solvane_areas::noise::{hash3, Rng};
 
 pub(super) fn build(b: &mut Works<'_>) -> EngineResult<()> {
     b.enclosure(rgb(70, 77, 89))?;
-    // The core seals the room against daylight between the split strata.
-    b.rock
-        .add_box([0., 47., HEART], [142., 10., 151.], rgb(57, 67, 82))?;
     let mut rock = Mesh::new();
     escarpment(&mut rock)?;
     for side in SIDES {
         shoulder(b, &mut rock, side)?;
     }
     apron(b, &mut rock)?;
-    let granite = crate::material_assets::layer(crate::land::textures_dir().join("granite"), 18.)?;
-    granite.apply_uv(&mut rock)?;
-    rock.set_surface_material(SurfaceMaterial::STONE.with_seed(159.));
-    rock.set_growth(Growth {
-        moss: 0.19,
-        lichen: 0.42,
-        stains: 0.76,
-    })?;
-    b.art.add(rock, b.at);
-    Ok(())
+    b.seal_vault(rock)
 }
 
 fn escarpment(mesh: &mut Mesh) -> EngineResult<()> {
@@ -47,16 +35,6 @@ fn escarpment(mesh: &mut Mesh) -> EngineResult<()> {
             if row == 0 {
                 brow(mesh, &mut rng, foot, height)?;
             }
-        }
-    }
-    // Pendant ribs break the long straight roof line seen from below.
-    for i in 0..15 {
-        let mut rng = Rng::new(hash3(0xad15, i, 0));
-        for col in -4..=4 {
-            let x = col as f32 * 15. + rng.range([-3., 3.]);
-            let y = rng.range([36., 41.]) - x.abs() * 0.075;
-            let p = v(x, y, 109. + i as f32 * 9.5);
-            split(&mut rng, p, v(12., 55. - y, 9.5), v(-2., 0., 2.)).draw(mesh)?;
         }
     }
     Ok(())

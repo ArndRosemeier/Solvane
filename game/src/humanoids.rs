@@ -382,6 +382,12 @@ impl Humanoids {
         Ok(out)
     }
 
+    /// Whether `creature`'s faction is being dressed now.
+    pub fn pending(&self, creature: &str) -> bool {
+        self.spec.has(creature)
+            && mob_faction(self.rules, creature).is_some_and(|f| self.building.contains_key(&f))
+    }
+
     /// Whether any faction is being dressed now.
     pub fn busy(&self) -> bool {
         !self.building.is_empty()

@@ -135,6 +135,14 @@
     "step/jump": {"n": 2, "volume": 0.3, "range_m": 30},
     "step/land_soft": {"n": 3, "volume": 0.5, "range_m": 30},
     "step/land_hard": {"n": 3, "volume": 0.7, "range_m": 30},
+    "step/hoof_grass": {"n": 8, "volume": 0.3, "pitch": [0.94, 1.06], "range_m": 30, "gap_s": 0.0},
+    "step/hoof_dirt": {"n": 8, "volume": 0.3, "pitch": [0.94, 1.06], "range_m": 30, "gap_s": 0.0},
+    "step/hoof_gravel": {"n": 8, "volume": 0.3, "pitch": [0.94, 1.06], "range_m": 30, "gap_s": 0.0},
+    "step/hoof_stone": {"n": 8, "volume": 0.3, "pitch": [0.94, 1.06], "range_m": 30, "gap_s": 0.0},
+    "step/hoof_wood": {"n": 8, "volume": 0.3, "pitch": [0.94, 1.06], "range_m": 30, "gap_s": 0.0},
+    "step/hoof_water": {"n": 8, "volume": 0.3, "pitch": [0.94, 1.06], "range_m": 30, "gap_s": 0.0},
+    "step/hoof_mud": {"n": 8, "volume": 0.3, "pitch": [0.94, 1.06], "range_m": 30, "gap_s": 0.0},
+    "step/hoof_snow": {"n": 8, "volume": 0.3, "pitch": [0.94, 1.06], "range_m": 30, "gap_s": 0.0},
     "ui/click": {"n": 3, "volume": 0.55, "pitch": [0.98, 1.02]},
     "ui/open": {"n": 2, "volume": 0.55, "pitch": [0.98, 1.02]},
     "ui/close": {"n": 2, "volume": 0.55, "pitch": [0.98, 1.02]},
@@ -532,6 +540,21 @@
       "stroke": "step/swim_stroke",
       "dive": "step/dive",
       "surface": "step/surface"
+    },
+    "hooves": {
+      "grounds": {
+        "grass": "step/hoof_grass",
+        "dirt": "step/hoof_dirt",
+        "gravel": "step/hoof_gravel",
+        "stone": "step/hoof_stone",
+        "wood": "step/hoof_wood",
+        "sand": "step/hoof_dirt",
+        "mud": "step/hoof_mud",
+        "water": "step/hoof_water",
+        "snow": "step/hoof_snow",
+        "leaves": "step/hoof_dirt"
+      },
+      "gaits": {"ride_walk": 0.6, "ride_trot": 0.8, "ride_gallop": 1.0}
     }
   },
   "ui": {

@@ -5,13 +5,34 @@ use super::{crown::rib, Batch, Style};
 use engine::{
     prelude::*,
     settlement::{
-        building::{HouseShape, WallSide},
+        building::{HouseShape, HouseWall, WallSide},
         town::TownBuilding,
     },
 };
 use std::f32::consts::FRAC_PI_2;
 
 const Y: Vec3 = Vec3::Y;
+
+/// Local metres from the start of an Engine wall, including reversed walls.
+pub(super) struct Plane {
+    pub origin: Vec3,
+    pub along: Vec3,
+    pub out: Vec3,
+    pub len: f32,
+}
+
+impl Plane {
+    pub(super) fn new(w: &HouseWall, base: Vec3, u: Vec3, v: Vec3) -> Self {
+        let edge = u * (w.a1 - w.a0) as f32 + v * (w.b1 - w.b0) as f32;
+        let along = edge.normalize();
+        Self {
+            origin: base + u * w.a0 as f32 + v * w.b0 as f32,
+            along,
+            out: u * along.dot(v) - v * along.dot(u),
+            len: edge.length(),
+        }
+    }
+}
 
 struct Wall {
     origin: Vec3,
@@ -356,14 +377,13 @@ impl Batch {
                 if b.attached && matches!(w.id, WallSide::Left | WallSide::Right) {
                     continue;
                 }
-                let edge = u * (w.a1 - w.a0) as f32 + v * (w.b1 - w.b0) as f32;
-                let along = edge.normalize();
+                let plane = Plane::new(w, base + Y * level.y0 as f32, u, v);
                 let h = (level.y1 - level.y0) as f32;
                 let wall = Wall {
-                    origin: base + u * w.a0 as f32 + v * w.b0 as f32 + Y * level.y0 as f32,
-                    along,
-                    out: u * along.dot(v) - v * along.dot(u),
-                    len: edge.length(),
+                    origin: plane.origin,
+                    along: plane.along,
+                    out: plane.out,
+                    len: plane.len,
                     height: h,
                     skirt: if level.y0 == 0. {
                         ((b.floor_y - b.ground_y) as f32 + 0.3).max(0.1) / h

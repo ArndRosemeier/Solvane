@@ -14,14 +14,26 @@ fn lower_streets_and_mixed_quarters_follow_their_builders() {
     .unwrap();
     let at = |id| {
         let p = map.places.iter().find(|p| p.id == id).unwrap();
-        Styles::new(&map.town_recipe(p).unwrap().unwrap(), p)
+        Styles::new(&map.town_recipe(p).unwrap().unwrap())
     };
-    assert_eq!(at("sylvaris").0, [Some(Style::Crystal)]);
-    for id in ["vael_root", "morrow"] {
-        assert_eq!(at(id).0, [Some(Style::Arbor)]);
+    use Street::*;
+    for (id, style) in [
+        ("sylvaris", Crystal),
+        ("vael_root", Arbor),
+        ("morrow", Eclipse),
+        ("khaz_durn", StoneHall),
+        ("kraghold", Longhouse),
+        ("sulfur_basin", Longhouse),
+        ("the_last_fire", Longhouse),
+        ("oakhaven", Timber),
+        ("cinderwick", Still),
+        ("grom_vash", WarTent),
+        ("verdant_landing", Terrace),
+        ("aunties_acre", Quay),
+    ] {
+        assert_eq!(at(id).0, [style], "{id}");
     }
-    assert_eq!(at("oakhaven").0, [None]);
-    assert_eq!(at("valenport").0, [None, None, Some(Style::Crystal)]);
+    assert_eq!(at("valenport").0, [Local, StoneHall, Crystal]);
 }
 
 #[test]
@@ -30,14 +42,14 @@ fn future_hamlets_and_private_plots_need_no_capital() {
         "../../../../areas/tests/fixtures/town_palette.json"
     ))
     .unwrap();
-    for (culture, style) in [("sylvan", Style::Arbor), ("elf", Style::Crystal)] {
+    for (culture, style) in [("sylvan", Street::Arbor), ("elf", Street::Crystal)] {
         let p = &mut map.places[0];
         p.size = Some("hamlet".into());
         p.culture = Some(culture.into());
         p.districts[0].culture = "human".into();
         let p = &map.places[0];
         let recipe = map.town_recipe(p).unwrap().unwrap();
-        assert_eq!(Styles::new(&recipe, p).0, [Some(style), None]);
+        assert_eq!(Styles::new(&recipe).0, [style, Street::Local]);
         assert_eq!(
             super::super::town_site(&map, p, &|_, _| 0.)
                 .unwrap()
@@ -69,7 +81,7 @@ fn neighbouring_buildings_and_door_thresholds_stay_put() {
         &site,
         &mut Rng::new(3),
     );
-    let styles = Styles(vec![None, Some(Style::Crystal), Some(Style::Arbor)]);
+    let styles = Styles(vec![Street::Local, Street::Crystal, Street::Arbor]);
     let mut plots = vec![inn.clone(); 3];
     for (i, b) in plots.iter_mut().enumerate() {
         b.style.people = i;
@@ -212,7 +224,12 @@ fn curved_walls_turn_at_free_corners_and_stop_at_shared_sides() -> EngineResult<
             for floors in [1, 2] {
                 b.attached = attached;
                 b.floors = floors;
-                Styles(vec![Some(style)]).shape(std::slice::from_mut(&mut b));
+                Styles(vec![if style == Style::Crystal {
+                    Street::Crystal
+                } else {
+                    Street::Arbor
+                }])
+                .shape(std::slice::from_mut(&mut b));
                 let shell = house_shape(&b);
                 let mut batch = Batch::default();
                 batch.facade(style, &b, &shell, Vec3::ZERO, Vec3::X, Vec3::Z)?;
@@ -245,6 +262,142 @@ fn curved_walls_turn_at_free_corners_and_stop_at_shared_sides() -> EngineResult<
                 assert_eq!(turn, !attached);
                 assert!(flare);
             }
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn shared_roof_profiles_clear_real_rooms() -> EngineResult<()> {
+    use Street::*;
+    let site = TownSite::new(1, 0., 0., 2., &|_, _| 0.);
+    for style in [
+        StoneHall, Longhouse, Eclipse, Terrace, Still, WarTent, Timber, Quay,
+    ] {
+        let mut b = make_building(
+            0,
+            BuildingKind::Cottage,
+            0.,
+            0.,
+            1.,
+            0.,
+            0.,
+            1.,
+            4.,
+            3.,
+            true,
+            false,
+            false,
+            1,
+            &site,
+            &mut Rng::new(18),
+        );
+        b.seed = 6;
+        b.style.hoist = false;
+        if style == WarTent {
+            b.cover = RoofCover::Flat;
+            b.pitch = 0.;
+        }
+        let old = house_shape(&b);
+        let door = |shape: &engine::settlement::building::HouseShape| {
+            let wall = &shape.storeys[0].walls[0];
+            let hole = wall.opens.iter().find(|o| o.door).unwrap();
+            (wall.b0, hole.s0, hole.s1, hole.t1)
+        };
+        let styles = Styles(vec![style]);
+        styles.shape(std::slice::from_mut(&mut b));
+        assert_eq!(styles.style(&b), style);
+        let shell = house_shape(&b);
+        assert_eq!(door(&old), door(&shell), "{style:?}");
+        let mut batch = Batch::default();
+        batch.roofline(style, &b, &shell, Vec3::ZERO, Vec3::X, Vec3::Z)?;
+        let mut faces = 0;
+        for mesh in [batch.masonry, batch.frame, batch.wood, batch.glow] {
+            faces += mesh.face_count();
+            if mesh.point_count() == 0 {
+                continue;
+            }
+            for p in mesh.build().positions {
+                assert!(
+                    p.is_finite() && p.y > 2.35 && p.x.abs() < b.hu as f32,
+                    "{style:?}: {p:?}"
+                );
+            }
+        }
+        assert!(faces > 0 && faces < 2000, "{style:?}: {faces}");
+    }
+    Ok(())
+}
+
+#[test]
+fn street_supports_clear_offset_doors_on_shared_plots() -> EngineResult<()> {
+    use Street::*;
+    let site = TownSite::new(1, 0., 0., 2., &|_, _| 0.);
+    let mut b = make_building(
+        0,
+        BuildingKind::Cottage,
+        0.,
+        0.,
+        1.,
+        0.,
+        0.,
+        1.,
+        4.,
+        3.,
+        true,
+        false,
+        false,
+        1,
+        &site,
+        &mut Rng::new(18),
+    );
+    b.attached = true;
+    b.floors = 2;
+    b.style.hoist = false;
+    for style in [
+        StoneHall, Longhouse, Eclipse, Terrace, Still, WarTent, Timber, Quay,
+    ] {
+        let mut b = b.clone();
+        Styles(vec![style]).shape(std::slice::from_mut(&mut b));
+        for offset in [0.17, 1.9, 4.35] {
+            let mut shell = house_shape(&b);
+            let wall = &mut shell.storeys[0].walls[0];
+            wall.opens.retain(|o| o.door);
+            let o = &mut wall.opens[0];
+            o.s1 = o.s1 - o.s0 + offset;
+            o.s0 = offset;
+            let (left, right, top) = (
+                (wall.a0 + o.s0) as f32,
+                (wall.a0 + o.s1) as f32,
+                o.t1 as f32,
+            );
+            let mut batch = Batch::default();
+            batch.frontage(style, &b, &shell, Vec3::ZERO, Vec3::X, Vec3::Z)?;
+            let mut faces = 0;
+            for mesh in [batch.masonry, batch.frame, batch.wood] {
+                faces += mesh.face_count();
+                if mesh.point_count() == 0 {
+                    continue;
+                }
+                let geometry = mesh.build();
+                for tri in geometry.indices.chunks_exact(3) {
+                    let points = [0, 1, 2].map(|i| geometry.positions[tri[i] as usize]);
+                    assert!(
+                        points
+                            .iter()
+                            .all(|p| p.is_finite() && p.x.abs() <= b.hu as f32 + 0.001),
+                        "{style:?} {points:?}"
+                    );
+                    assert!(
+                        points.iter().all(|p| p.z > 0.)
+                            || points.iter().all(|p| p.y >= top)
+                            || points.iter().all(|p| p.x <= left)
+                            || points.iter().all(|p| p.x >= right),
+                        "{style:?} blocked {offset} {points:?}"
+                    );
+                }
+            }
+            assert!(faces > 0 && faces < 2000, "{style:?} {faces}");
         }
     }
     Ok(())

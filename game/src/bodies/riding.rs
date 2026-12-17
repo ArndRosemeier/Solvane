@@ -2,10 +2,12 @@
 //! speed and gait switches. Only the player's physics body travels.
 mod bake;
 mod gallop;
+mod hooves;
 mod stirrup;
 mod tack;
 #[cfg(test)]
 mod tests;
+pub use hooves::HOOFBEAT;
 use super::{bad, PlayerRig};
 use crate::host::riding::Ride;
 use engine::anim::{sample_joint_matrices, AnimationClip, JointChannels, QuatTrack, Vec3Track};
@@ -21,6 +23,8 @@ struct Gait {
     back: Vec<Vec3>,
     reins: Vec<Mat4>,
     speed: f32,
+    /// Where a hoof lands in the clip, s (none while standing).
+    hooves: Vec<f32>,
 }
 
 struct Horse {
@@ -85,12 +89,14 @@ impl Horse {
                     bone.w_axis.truncate() + Vec3::new(0., 0.285, -0.045)
                 })
                 .collect();
+            let hooves = if i == 0 { vec![] } else { hooves::of_clip(&m, k)? };
             gaits.push(Gait {
                 duration,
                 times,
                 back,
                 reins,
                 speed,
+                hooves,
             });
         }
         // The animator starts at clip zero before the graph takes over.
@@ -130,6 +136,10 @@ fn states(mut g: AnimGraph, gaits: &[Gait], rider: bool) -> AnimGraph {
             g = g
                 .transition(name, "idle", When::flag("mounted", false))
                 .blend(0.13);
+        } else {
+            for &at in &gaits[i].hooves {
+                g = g.event(name, at, HOOFBEAT);
+            }
         }
     }
     g

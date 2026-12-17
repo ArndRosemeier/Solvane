@@ -17,7 +17,7 @@
 
 pub(crate) mod landmarks;
 pub(crate) mod canopy;
-pub(crate) mod boughs;
+pub(crate) mod architecture;
 mod effects;
 mod wear;
 #[cfg(test)]
@@ -247,7 +247,7 @@ pub struct Planned {
 }
 
 struct MapTown {
-    boughs: boughs::Styles,
+    architecture: architecture::Styles,
     /// Index into the map's places.
     place: usize,
     /// How far from the place its streets and fields may reach, m.
@@ -303,7 +303,7 @@ impl MapTowns {
                 // Streets run a little past the farm edge (plan_town).
                 let reach = (r + farmland_reach(r) * 1.25 + 40.0) as f32;
                 Some(MapTown {
-                    boughs: boughs::Styles::new(&recipe, p),
+                    architecture: architecture::Styles::new(&recipe),
                     place: i,
                     reach,
                     planned: OnceLock::new(),
@@ -579,7 +579,7 @@ impl MapTowns {
                 let mut site = town_site(&land.map, place, &height)?;
                 site.water = Some(&depth);
                 let mut plan = plan_town(&site);
-                t.boughs.shape(&mut plan.buildings);
+                t.architecture.shape(&mut plan.buildings);
                 let ground = TownGround::new(&plan, TownGroundStyle::for_plan(&plan));
                 let cat_spots = crate::town_cats::spots(&plan, land);
                 Some(Arc::new(Planned {
@@ -613,7 +613,7 @@ impl MapTowns {
         } else {
             landmarks::Art::prepare(id, plan, &self.land)?
         };
-        self.towns[k].boughs.prepare(plan, &mut art)?;
+        self.towns[k].architecture.prepare(plan, &mut art)?;
         if let Some(h) = &art {
             lights.cottage_lamps.extend_from_slice(&h.lamps);
             lights.lanterns.extend_from_slice(&h.lanterns);

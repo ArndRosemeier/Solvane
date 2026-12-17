@@ -412,6 +412,9 @@ impl PlayLoop {
     /// One frame of play: each step in its own method below, in order.
     pub(super) fn frame(&mut self, world: &mut World, frame: &Frame) -> EngineResult<()> {
         let mut parts = Parts::start();
+        if world.loading_shown() {
+            self.dress_humanoids_ahead()?;
+        }
         if !self.start_frame(world, frame, &mut parts)? {
             return Ok(());
         }
@@ -1121,6 +1124,7 @@ impl PlayLoop {
         frame: &Frame,
         parts: &mut Parts,
     ) -> EngineResult<bool> {
+        let humanoids_awaited = self.humanoids_awaited();
         let PlayLoop { art_ready, body, ref mut entry, ref mut face_weights, ref mut host,
             ref mut outfit_looks, ref mut rig, rules, ref mut sounds, ref mut wardrobe, who, .. } = *self;
         if let (Some(loading), Some(b)) = (entry.as_mut(), body) {
@@ -1145,6 +1149,11 @@ impl PlayLoop {
                 if w.busy() {
                     return Ok(false);
                 }
+            }
+            // The humanoid camps round the player, dressed on threads since
+            // the loading began (dress_humanoids_ahead).
+            if humanoids_awaited {
+                return Ok(false);
             }
             // No inputs or host movement while the first physics step runs
             // under cover. Next frame still polls co-op and checks uploads.
@@ -1760,7 +1769,8 @@ impl PlayLoop {
         let PlayLoop { ref mut arrival, ref mut cam, ref mut continent, mut crossed,
             mut crossed_at, drawn_scale, mut drawn_yaw, ref mut dungeon_looks, gate_sink,
             mut ground_waits, ref mut host, mut last_feet, ref mut lights_ab, ref mut map_towns,
-            mut outdoor_shadows, scale, ref mut session, ref mut sounds, mut stepped_out, who, .. } = *self;
+            mut outdoor_shadows, played_s, scale, ref mut session, session_start_played_s,
+            ref mut sounds, mut stepped_out, ref tour, veyn_walk, who, .. } = *self;
         let Tick { me, now, ref mut parts, .. } = *t;
         // 2. Engine carries out the host's move orders: the player...
         let order = host.move_order(who).ok_or_else(|| bad("the player left"))?;
@@ -1787,6 +1797,14 @@ impl PlayLoop {
                     at.z
                 );
             }
+        }
+        // A tour's camera looks far off and the ground streams round it:
+        // the player waits where it stands until the view comes back.
+        if Self::tour_view(tour, veyn_walk, played_s - session_start_played_s).is_some() {
+            let at = world.world_transform(me)?.w_axis.truncate();
+            arrival.hold_for_view(world, me, at, walker(scale));
+        } else {
+            arrival.release_view();
         }
         arrival.tick(world, me, frame.dt)?;
         world.report("waits for the ground after being put down", ground_waits);
@@ -2292,20 +2310,7 @@ impl PlayLoop {
         // Humanoid camps a player draws near are dressed on a thread well
         // before they wake (220 m), so waking them costs the frame nothing.
         if frame.first || (frame.time * 2.0).floor() != ((frame.time - frame.dt) * 2.0).floor() {
-            let near: Vec<[f32; 3]> = host.players().map(|(_, a)| a.feet).collect();
-            for (c, camp) in host.camps().iter().enumerate() {
-                let at = host
-                    .patrol(c)
-                    .map_or([camp.at[0], 0.0, camp.at[1]], |p| p.at);
-                if near
-                    .iter()
-                    .any(|p| (p[0] - at[0]).hypot(p[2] - at[2]) < HUMANOID_PREPARE_M)
-                {
-                    for m in &camp.mobs {
-                        humanoids.prepare(&m.creature)?;
-                    }
-                }
-            }
+            Self::prepare_humanoids_near(host, humanoids, None)?;
         }
         if world.is_verifying() {
             world.report("humanoid_looks", humanoids.made);
@@ -2315,6 +2320,101 @@ impl PlayLoop {
             world.report("named_up", host.named_up().join(", "));
         }
         Ok(())
+    }
+
+    /// The creatures of every camp and mob within [`HUMANOID_PREPARE_M`] of
+    /// a player or of `also` (the arrival spot).
+    fn creatures_near(host: &Host, also: Option<Vec3>) -> BTreeSet<String> {
+        let mut near: Vec<[f32; 3]> = host.players().map(|(_, a)| a.feet).collect();
+        near.extend(also.map(|p| p.to_array()));
+        let close = |at: [f32; 3]| {
+            near.iter()
+                .any(|p| (p[0] - at[0]).hypot(p[2] - at[2]) < HUMANOID_PREPARE_M)
+        };
+        let mut out = BTreeSet::new();
+        for (c, camp) in host.camps().iter().enumerate() {
+            let at = host
+                .patrol(c)
+                .map_or([camp.at[0], 0.0, camp.at[1]], |p| p.at);
+            if close(at) {
+                out.extend(camp.mobs.iter().map(|m| m.creature.clone()));
+            }
+        }
+        out.extend(host.mobs().filter(|m| !m.gone && close(m.feet)).map(|m| m.creature.clone()));
+        out
+    }
+
+    /// Starts dressing, on threads, the humanoid looks of every camp and mob
+    /// within [`HUMANOID_PREPARE_M`] of a player (each faction once).
+    fn prepare_humanoids_near(
+        host: &Host,
+        humanoids: &mut solvane_game::humanoids::Humanoids,
+        also: Option<Vec3>,
+    ) -> EngineResult<()> {
+        for c in Self::creatures_near(host, also) {
+            humanoids.prepare(&c)?;
+        }
+        Ok(())
+    }
+
+    /// Whether the loading screen still waits for humanoid looks. A verify
+    /// run waits for all it started (every awake body is made in its first
+    /// frame of play). A game waits only for those round the arrival spot
+    /// and the start town's watch; far camps that never sleep (the
+    /// highwaymen, 26 to 39 s to dress) come in later, out of sight.
+    fn humanoids_awaited(&self) -> bool {
+        if engine::env::verify_run() {
+            return self.humanoids.busy();
+        }
+        Self::creatures_near(&self.host, Some(self.feet0))
+            .iter()
+            .chain(&Self::watches_near(&self.folk, &self.map_towns, self.feet0))
+            .any(|c| self.humanoids.pending(c))
+    }
+
+    /// Under the loading screen: the humanoids round the players and round
+    /// where this player arrives (`feet0`: the host may still hold the
+    /// player at an older place), every awake one and the start town's
+    /// watch are dressed while the land loads, and the screen stays up
+    /// until they are. A verify run waited for them in its
+    /// first frame of play, 25 to 31 s at Valenport, one faction after
+    /// another; a game without verify showed those camps 13 and 32 s late.
+    fn dress_humanoids_ahead(&mut self) -> EngineResult<()> {
+        let PlayLoop { ref mut creature_models, feet0, ref folk, ref host, ref mut humanoids,
+            ref map_towns, .. } = *self;
+        humanoids.tick(creature_models)?;
+        Self::prepare_humanoids_near(host, humanoids, Some(feet0))?;
+        // Every mob awake now gets its body in the first frame of play,
+        // however far (camps that never sleep: the highwaymen at Valenport).
+        for m in host.mobs().filter(|m| m.wild.is_none() && !m.gone) {
+            humanoids.prepare(&m.creature)?;
+        }
+        // A town's watch joins the host in the first frame of play.
+        for c in Self::watches_near(folk, map_towns, feet0) {
+            humanoids.prepare(&c)?;
+        }
+        Ok(())
+    }
+
+    /// The guards of the town watches near `at` (from the start of the
+    /// loading, before the town is drawn: Valenport's watch took 6 to 16 s
+    /// to dress when it began only then), and of those drawn and waiting.
+    fn watches_near(
+        folk: &Folk,
+        map_towns: &solvane_game::towns::MapTowns,
+        at: Vec3,
+    ) -> BTreeSet<String> {
+        let places = &map_towns.world_map().places;
+        let mut out: BTreeSet<String> = (folk.spec().watch.iter())
+            .filter(|(id, _)| {
+                places.iter().any(|p| {
+                    p.id == **id && (p.at[0] - at.x).hypot(p.at[1] - at.z) < HUMANOID_PREPARE_M
+                })
+            })
+            .map(|(_, w)| w.creature.clone())
+            .collect();
+        out.extend(folk.pending_watches().iter().map(|w| w.creature.clone()));
+        out
     }
 
     /// The mobs, on the land (they never fall through it).
@@ -2339,6 +2439,16 @@ impl PlayLoop {
         // Keep only ids across the mutable movement step. Wildlife has its own renderer.
         mob_units.clear();
         mob_units.extend(host.mobs().filter(|m| m.wild.is_none()).map(|m| m.unit));
+        if engine::env::verify_run() {
+            // A verify run waits for the looks of a humanoid body it is about
+            // to make (`Humanoids::want`): start every faction first, so the
+            // waits overlap instead of adding up.
+            for m in host.mobs() {
+                if m.wild.is_none() && !m.gone && !mob_bodies.contains_key(&m.unit) {
+                    humanoids.prepare(&m.creature)?;
+                }
+            }
+        }
         for &u in mob_units.iter() {
             let Some(m) = host.mob(u) else { continue };
             if m.gone {
@@ -3231,6 +3341,7 @@ impl PlayLoop {
             world.report("music", soundtrack.playing().map_or("silence", |t| &t.id));
             world.report("music_battle", soundtrack.in_battle());
         }
+        let ground = Ground { ambient: &*ambient, area: &**area, cam: &*cam, continent: &**continent, towns: &*towns };
         for e in world.take_anim_events() {
             if e.name == "stroke" && e.entity == me {
                 sounds.stroke(world, feet + Vec3::Y * 1.3, 1.0)?;
@@ -3238,44 +3349,15 @@ impl PlayLoop {
                     c.stroke();
                 }
             }
+            if e.name == bodies::riding::HOOFBEAT {
+                // Any ridden horse, the player's own or a companion's.
+                let at = world.world_transform(e.entity)?.w_axis.truncate();
+                let ground = ground.under(world, sounds, at);
+                sounds.hoof(world, at, ground, &e.state)?;
+            }
             if e.name == "footstep" && state.grounded && e.entity == me {
                 steps += 1;
-                let on_road = match continent.patch_at(feet.x, feet.z) {
-                    Some(_) => area
-                        .road(feet.x, feet.z)
-                        .is_some_and(|(d, w, _)| d < w * 0.5),
-                    None => continent
-                        .road_at(feet.x, feet.z)
-                        .is_some_and(|r| r.distance < r.width_m * 0.5),
-                };
-                // What the foot comes down on: a floor, water, a street, a
-                // road, else the land's own cover.
-                use engine::critters::Habitat;
-                let paint = towns.map().paint(feet.x, feet.z);
-                // As the swimmer sees it: a pond overhead leaves a vault dry.
-                let wet = world
-                    .water_level_at(feet.x, feet.y, feet.z)
-                    .is_some_and(|l| l > feet.y + 0.03);
-                let ground = if cam.indoors > 0.5 && sounds.town_at(feet).1.is_some() {
-                    "wood"
-                } else if cam.indoors > 0.5 {
-                    "stone"
-                } else if wet {
-                    "water"
-                } else if paint.as_ref().is_some_and(|p| p.paved > 0.5) {
-                    "stone"
-                } else if paint.as_ref().is_some_and(|p| p.gravel > 0.5) || on_road {
-                    "gravel"
-                } else if paint.as_ref().is_some_and(|p| p.earth > 0.5) {
-                    "dirt"
-                } else {
-                    match ambient.habitat(feet.x, feet.z) {
-                        Habitat::Wood => "leaves",
-                        Habitat::Bare => "dirt",
-                        _ if continent.coast_distance(feet.x, feet.z).abs() < 12.0 => "sand",
-                        _ => "grass",
-                    }
-                };
+                let ground = ground.under(world, sounds, feet);
                 let armour = {
                     use solvane_game::sounds::Cast;
                     let cast = solvane_game::sounds::HostCast {
@@ -3664,9 +3746,7 @@ impl PlayLoop {
                 world.report("faction_fight_seen", clash_seen);
             }
         }
-        if !tour.is_empty() && (!veyn_walk || session_played_s < tour.len() as f64) {
-            let i = (session_played_s as usize).min(tour.len() - 1);
-            let (eye, focus) = tour[i];
+        if let Some((eye, focus)) = Self::tour_view(tour, veyn_walk, session_played_s) {
             world.look_at_up(eye, focus, Vec3::Y);
         }
         parts.mark(world, "camera, outfit, face");
@@ -5188,6 +5268,15 @@ impl PlayLoop {
         Ok(())
     }
 
+    /// The camera of a `SOLVANE_TOUR` this second of the session (eye,
+    /// focus), while the tour holds the view.
+    fn tour_view(tour: &[(Vec3, Vec3)], veyn_walk: bool, session_played_s: f64) -> Option<(Vec3, Vec3)> {
+        if tour.is_empty() || (veyn_walk && session_played_s >= tour.len() as f64) {
+            return None;
+        }
+        Some(tour[(session_played_s as usize).min(tour.len() - 1)])
+    }
+
     /// Verify runs and demos: values and checks.
     fn verify_reports(
         &mut self,
@@ -5764,4 +5853,56 @@ impl PlayLoop {
 struct GameMenu {
     save_now: bool,
     leave: Option<bool>,
+}
+
+/// What a foot or a hoof comes down on: the town, the land and the camera
+/// as this frame sees them.
+struct Ground<'a> {
+    ambient: &'a solvane_game::ambient::Ambient,
+    area: &'a solvane_areas::Area,
+    cam: &'a Cam,
+    continent: &'a Continent,
+    towns: &'a solvane_game::towns::NearTowns,
+}
+
+impl Ground<'_> {
+    /// A floor, water, a street, a road, else the land's own cover
+    /// (`sounds::GROUNDS`) at `feet`.
+    fn under(&self, world: &World, sounds: &Sounds, feet: Vec3) -> &'static str {
+        let Self { ambient, area, cam, continent, towns } = self;
+        let on_road = match continent.patch_at(feet.x, feet.z) {
+            Some(_) => area
+                .road(feet.x, feet.z)
+                .is_some_and(|(d, w, _)| d < w * 0.5),
+            None => continent
+                .road_at(feet.x, feet.z)
+                .is_some_and(|r| r.distance < r.width_m * 0.5),
+        };
+        use engine::critters::Habitat;
+        let paint = towns.map().paint(feet.x, feet.z);
+        // As the swimmer sees it: a pond overhead leaves a vault dry.
+        let wet = world
+            .water_level_at(feet.x, feet.y, feet.z)
+            .is_some_and(|l| l > feet.y + 0.03);
+        if cam.indoors > 0.5 && sounds.town_at(feet).1.is_some() {
+            "wood"
+        } else if cam.indoors > 0.5 {
+            "stone"
+        } else if wet {
+            "water"
+        } else if paint.as_ref().is_some_and(|p| p.paved > 0.5) {
+            "stone"
+        } else if paint.as_ref().is_some_and(|p| p.gravel > 0.5) || on_road {
+            "gravel"
+        } else if paint.as_ref().is_some_and(|p| p.earth > 0.5) {
+            "dirt"
+        } else {
+            match ambient.habitat(feet.x, feet.z) {
+                Habitat::Wood => "leaves",
+                Habitat::Bare => "dirt",
+                _ if continent.coast_distance(feet.x, feet.z).abs() < 12.0 => "sand",
+                _ => "grass",
+            }
+        }
+    }
 }
