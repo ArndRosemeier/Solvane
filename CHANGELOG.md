@@ -2,11 +2,15 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.543 (2026-12-17)
+## 0.544 (2026-12-17)
 
 - City doors now control interior visibility, including Pineward’s six homes. Distant lamps, fires and smoke sleep, and outdoor lamps dim in daylight.
 - Large landmarks draw in smaller sections. The great trees of Sylvaris and Vael-Root use simpler distant models. Townsfolk and individual watch posts sleep closer to town.
-- Keep loose pebbles off red-earth building pads and vegetation out of harbour decks, the Solkara stairs and Pineward walks. Includes Engine 0.389.
+- Keep loose pebbles off red-earth building pads and vegetation out of harbour decks, the Solkara stairs and Pineward walks.
+
+## 0.543 (2026-12-17)
+
+- Portal doorways and spell rifts show the land or pocket world behind them only while you are within 10 m and looking that way. Farther off a doorway glows in its own colour (ley doors blue, grove doors green, cave mouths dark, rifts in their plane's colours) and costs no more to draw than a wall; the view fades in over the last 2 m. The far end now starts loading 70 m away instead of 300 m, so open doorways and dungeon mouths keep far less land and fewer towns loaded. Engine 0.390 (`set_portal_view_distance`); the distance and colours are `doorway.view_m` and `doorway.far` in `data/looks/portals.json`, the rifts' glow `far_glow` in `data/planes.json`.
 
 ## 0.542 (2026-12-17)
 
