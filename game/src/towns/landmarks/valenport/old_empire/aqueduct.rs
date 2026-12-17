@@ -286,8 +286,8 @@ impl<'a> Works<'a> {
         let pick = engine::rng::lowbias32(i as u32 ^ 0x1F7) % 100;
         let side = if pick % 2 == 0 { 1. } else { -1. };
         let face = Vec3::Z * side;
-        if pick < 55 {
-            let reach = (top - foot - SUNK).min(9. + (pick % 14) as f32);
+        if pick < 75 {
+            let reach = (top - foot - SUNK).min(14. + (pick % 17) as f32);
             let at = Vec3::new(x, foot + SUNK, 0.) + face * (PIER.y * 0.5 + 0.08);
             s.climb(at, Vec3::X, face, [PIER.x * 0.9, reach]);
         }
@@ -418,7 +418,8 @@ fn shoring(works: &Works, i: usize, ground: &Ground, art: &mut Art) -> EngineRes
     if !feet().all(|(x, z)| ground.free(world(x, z), 0.9)) {
         return Ok(false);
     }
-    let oak = rgb(128, 98, 66);
+    // The oak map carries the colour: a pale tint keeps it from going black.
+    let oak = rgb(236, 226, 210);
     let ring = |x: f32| spring + (r * r - x * x).sqrt() - 0.4;
     let mut timber = Mesh::new();
     let mut low = f32::MAX;

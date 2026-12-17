@@ -12,13 +12,17 @@ use solvane_areas::continent::Continent;
 
 mod aqueduct;
 mod colonnade;
+mod colossi;
 mod fit;
 mod stone;
 
 pub(super) fn build(plan: &TownPlan, land: &Continent, art: &mut Art) -> EngineResult<()> {
     let ground = fit::Ground::new(plan, land, plan.radius as f32 + aqueduct::BEYOND + 20.);
     aqueduct::build(plan, &ground, art)?;
-    colonnade::build(plan, &ground, art)
+    colonnade::build(plan, &ground, art)?;
+    // The ships lie where they always lay: the colossi keep off them.
+    let (ships, _) = super::ships::moorings("valenport", plan, land);
+    colossi::build(plan, &ground, &ships, art)
 }
 
 #[cfg(test)]
@@ -71,6 +75,24 @@ mod tests {
         println!("sea road: {columns:?} columns (whole, snapped, stumps), arch at {gate:?}");
         assert!(columns.iter().sum::<usize>() >= 10 && columns[0] >= 3);
         assert!(gate.is_some(), "the arch finds its place off the market");
+        let (ships, _) = super::super::ships::moorings("valenport", &town.plan, &land);
+        let at: Vec<_> = ships.iter().map(|s| (s.position.x.round(), s.position.z.round(), s.scale)).collect();
+        println!("ships: {at:?}");
+        let sites = colossi::survey(&town.plan, &ground, &ships).expect("the colossi find the harbour mouth");
+        println!(
+            "colossi: whole {:?} ({:.1}), broken {:?} ({:.1}), head {:?} ({:.1}), facing {:?}",
+            sites.whole,
+            ground.height(sites.whole),
+            sites.broken,
+            ground.height(sites.broken),
+            sites.head,
+            ground.height(sites.head),
+            sites.facing
+        );
+        let harbour = colossi::Harbour { plan: town.plan.harbour.as_ref().unwrap(), ships: &ships };
+        assert!(colossi::open(&harbour, &ground, sites.whole) && colossi::open(&harbour, &ground, sites.broken));
+        assert!((sites.whole - sites.broken).length() > 40., "ships pass between them");
+        assert!(ground.height(sites.head) < 0., "the head lies in the water");
         let mut art = Art::default();
         build(&town.plan, &land, &mut art).unwrap();
         println!("{} pieces, {} solids, {} faces near", art.meshes.len(), art.solids.len(), art.faces());

@@ -11,14 +11,14 @@ use engine::rng::SplitMix64;
 use std::f32::consts::TAU;
 
 /// Out to here the stonework is drawn block by block, m.
-const NEAR_M: f32 = 220.;
+pub(super) const NEAR_M: f32 = 220.;
 /// Out to here its courses still show, stone by stone.
 const MID_M: f32 = 900.;
 /// The plain shapes show from the bay and from the road in.
-const FAR_M: f32 = 2400.;
+pub(super) const FAR_M: f32 = 2400.;
 /// How far the green on the stone shows: leaf by leaf, then as tufts.
 const GREEN_NEAR_M: f32 = 110.;
-const GREEN_FAR_M: f32 = 520.;
+const GREEN_FAR_M: f32 = 800.;
 /// Sides of a round shaft seen from afar.
 const ROUND: usize = 14;
 
@@ -192,22 +192,22 @@ fn coursed_shaft(
 /// every top the weather can reach, ivy up the shaded faces.
 fn turf() -> Ledge {
     Ledge {
-        moss_per_m: 2.2,
-        moss_size: 1.,
-        drape: 0.55,
-        tufts_per_m: 1.5,
-        tuft_height: 1.5,
-        cover: 0.55,
+        moss_per_m: 3.,
+        moss_size: 1.3,
+        drape: 0.9,
+        tufts_per_m: 2.2,
+        tuft_height: 1.9,
+        cover: 0.8,
         ..Ledge::default()
     }
 }
 
 fn creeper() -> Ivy {
     Ivy {
-        vines_per_m: 1.1,
+        vines_per_m: 2.4,
         reach: 1.,
-        sprig: 0.8,
-        density: 6.5,
+        sprig: 1.,
+        density: 8.5,
         hang: 6.5,
         strands_per_m: 0.7,
         color: rgb(84, 122, 58),
@@ -326,7 +326,7 @@ impl Stonework {
         for (mut mesh, reach) in [(self.near, NEAR_M), (self.mid, MID_M), (self.far, FAR_M)] {
             mesh.set_surface_material(SurfaceMaterial::STONE.with_variation(48., 5.));
             texture_layer(FacadeLayer::Limestone).apply_triplanar(&mut mesh)?;
-            mesh.set_growth(Growth { moss: 0.3, lichen: 0.65, stains: 0.8 })?;
+            mesh.set_growth(Growth { moss: 0.5, lichen: 0.7, stains: 1. })?;
             levels.push((mesh, reach));
         }
         art.levels(levels, at);
