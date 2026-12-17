@@ -3366,26 +3366,24 @@ impl WorldGenerator for Land {
         if self.in_patch(x, z) {
             return None;
         }
-        let bank = c
-            .groves
-            .iter()
-            .find(|g| g.contains(x, z) && gorge::bank(g, x, z));
-        let face = if let Some(g) = bank {
-            gorge::face(g, z, c.height(x, z))?
-        } else {
-            let spec = c
-                .recipes
-                .recipes
-                .get(c.scatter_region(x, z))?
-                .as_ref()?
-                .cliffs?;
-            CliffFace::new(spec.amount)
-                .beds(spec.bed_m)
-                .depth(spec.depth_m)
-                .joints(spec.joint_m)
-                .rough(spec.rough_m)
-                .seed(c.map.seed as u32)
-        };
+        // A second voxel bulge would push through the planar limestone.
+        if self.wall_rock.is_some()
+            && c.groves.iter().any(|g| g.contains(x, z) && gorge::bank(g, x, z))
+        {
+            return None;
+        }
+        let spec = c
+            .recipes
+            .recipes
+            .get(c.scatter_region(x, z))?
+            .as_ref()?
+            .cliffs?;
+        let face = CliffFace::new(spec.amount)
+            .beds(spec.bed_m)
+            .depth(spec.depth_m)
+            .joints(spec.joint_m)
+            .rough(spec.rough_m)
+            .seed(c.map.seed as u32);
         // Not on a road's bed, a site's floor or a lake's edge.
         // Rock only stands on steep ground, so a site's level floor needs no
         // test: its walls get rock right down to it.
@@ -3394,9 +3392,8 @@ impl WorldGenerator for Land {
         {
             return None;
         }
-        if bank.is_none()
-            && c.water_level(x, z)
-                .is_some_and(|l| l > c.height(x, z) - 1.0)
+        if c.water_level(x, z)
+            .is_some_and(|l| l > c.height(x, z) - 1.0)
         {
             return None;
         }
@@ -3667,6 +3664,11 @@ impl WorldGenerator for Land {
         self.populate_patch(tile)?;
         if let Some(c) = &self.continent {
             self.populate_open(c, tile)?;
+            if let Some(stone) = self.wall_rock.as_deref() {
+                for grove in &c.groves {
+                    gorge::stream(grove, tile, stone)?;
+                }
+            }
             self.populate_camp_beds(c, tile);
         }
         Ok(())
