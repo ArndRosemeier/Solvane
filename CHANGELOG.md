@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.576 (2026-12-17)
+
+- Looking up at a waterfall from the bank no longer shows a dark blue line across the crest (Engine 0.409).
+
 ## 0.575 (2026-12-17)
 
 - Leaves no longer shimmer more than before the foliage pass when the camera moves (Engine 0.408): each tuft of leaves keeps a steady seed and a gentler tilt, so neighbouring tufts stop jumping between light and dark from frame to frame. The lit outer leaves of 0.569 stay.
