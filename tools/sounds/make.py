@@ -291,6 +291,35 @@ def soften(x):
     return fade(y, 0.006, min(0.12, 0.45 * len(y) / RATE))
 
 
+def on_hit(x, lead_s=0.04, after_s=0.28, double_db=9.0):
+    """A cut that starts at its one hit (a hoof landing), for sounds the
+    game plays on the frame the hit happens: the onset of the loudest window
+    first, its ring-out after, at most `after_s`. None when a second hit
+    within `double_db` of it follows (two hooves in one cut) or the cut
+    ends while still loud."""
+    env = envelope_db(x)
+    if len(env) < 8:
+        return None
+    top = int(np.argmax(env))
+    peak = env[top]
+    on = top
+    while on > 0 and top - on < lead_s / 0.005 and env[on - 1] > peak - 24.0:
+        on -= 1
+    end = top
+    while end + 1 < len(env) and end - top < after_s / 0.005 and env[end + 1] > peak - 42.0:
+        end += 1
+    if end - top < 6 or env[end] > peak - 30.0:
+        return None
+    # A dip, then a rise back to near the peak: another hit.
+    low = peak
+    for e in env[top + 1 : end + 1]:
+        low = min(low, e)
+        if e > peak - double_db and e - low > 8.0:
+            return None
+    y = x[on * WIN : (end + 1) * WIN]
+    return fade(y, 0.002, min(0.08, 0.4 * len(y) / RATE))
+
+
 def pick_alike(cuts, want):
     """The `want` cuts closest to the set's middle in brightness and length,
     so a walk does not jump between a thud and a click."""
@@ -387,6 +416,8 @@ def process_set(job):
             cuts = cut_split(x.mean(axis=1), s["cap"])
             if s.get("soft"):
                 cuts = [c for c in (soften(c) for c in cuts if not cut_short(c)) if len(c) >= 0.1 * RATE]
+            if s.get("hit"):
+                cuts = [c for c in (on_hit(c) for c in cuts) if c is not None]
         else:
             cut = cut_one(x.mean(axis=1), s["cap"], s["tail_db"], s["gap_s"], s["whole"])
             cuts = [cut] if cut is not None else []
@@ -403,6 +434,9 @@ def process_set(job):
                 made.append(cuts.pop(0))
     if s.get("soft"):
         made = pick_alike(made, s["want"])
+    if s.get("dark"):
+        # A soft ground: the dullest thuds, never a click.
+        made = sorted(made, key=lambda m: centroid(m[0]))[: s["want"]]
     # A take with nothing to use only matters when the set comes up short.
     if len(made) < s["want"]:
         problems.append("%s: %d sounds, wanted %d (nothing to use in %s)" % (s["id"], len(made), s["want"], ", ".join(unused) or "no take"))

@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.571 (2026-12-17)
+
+- Horses have hoofbeats: walking, trotting and galloping on a horse, each hoof sounds as it lands, on the ground beneath it (grass, dirt, gravel, stone, wood, water, mud, snow). They are quiet ambience, softer at a walk and a little fuller at a gallop, and other riders' horses are heard too. Listening page: https://claude.ai/artifact/XA4cYXneBhWMgVbcggsy58
+
 ## 0.570 (2026-12-17)
 
 - Agent rules (no game change): agents merge their own finished work to main without asking, and start runs in their own cloud that take under 30 minutes without asking first. Longer runs and runs on Arnd's PCs are still asked for.

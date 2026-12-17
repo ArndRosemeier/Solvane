@@ -22,11 +22,12 @@ def S(id, prompt, n=3, cap=2.0, level=-18.0, tail="", end=FX, tail_db=-42.0):
                       want=n, cap=cap, level_db=level, tail_db=tail_db))
 
 
-def SPLIT(id, prompt, want, takes=3, cap=0.6, level=-22.0, end=FX, soft=False, **_):
+def SPLIT(id, prompt, want, takes=3, cap=0.6, level=-22.0, end=FX, soft=False, hit=False, dark=False, **_):
     """Several events per take, cut apart. `soft`: polished as quiet foley
-    (make.py `soften`), and only the most alike events kept."""
+    (make.py `soften`), and only the most alike events kept. `hit`: each
+    cut starts at its one hit, for sounds timed to a frame (make.py `on_hit`). `dark`: the dullest cuts kept (soft ground)."""
     _sets.append(dict(id=id, prompt="The sound of " + prompt + end, mode="split", n_takes=takes,
-                      want=want, cap=cap, level_db=level, soft=soft))
+                      want=want, cap=cap, level_db=level, soft=soft, hit=hit, dark=dark))
 
 
 def BED(id, prompt, n=2, takes=5, level=-34.0, end=", no voices, no music, no wind"):
@@ -195,7 +196,18 @@ S("step/surface", "a swimmer's head breaking up through the surface of a calm la
 SPLIT("step/snow", STEP % "fresh snow", 10, takes=4, soft=True)
 SPLIT("step/leaves", STEP.replace("steps,", "steps with silence between,") % "a firm forest path with a few dry leaves", 10, takes=5, soft=True)
 SPLIT("step/paws", "the soft padded paws of a large beast trotting on dry dirt, separate quick steps, close up", 5, takes=2, level=-25)
-SPLIT("step/hooves", "the hooves of a deer walking on firm earth, separate steps, close up", 5, takes=2, level=-25)
+# A ridden horse: one hoofbeat a sound, played where each hoof lands in the
+# walk, trot and gallop clips (gait sets the volume). Asked as a slow walk so
+# every hoof comes out apart and cuts clean.
+HOOF = "the hooves of a single heavy horse with iron shoes walking slowly on %s, separate clear hoofbeats with a short silence between each, recorded close and dry, natural foley"
+SPLIT("step/hoof_grass", HOOF % "a grassy meadow, soft muffled thuds", 8, takes=6, cap=0.5, hit=True, dark=True)
+SPLIT("step/hoof_dirt", HOOF % "a packed dirt road, dull solid thuds", 8, takes=6, cap=0.5, hit=True)
+SPLIT("step/hoof_gravel", HOOF % "a gravel road, a crunch with each hoof", 8, takes=6, cap=0.5, hit=True)
+SPLIT("step/hoof_stone", HOOF % "stone cobbles, hard clear clops", 8, takes=6, cap=0.5, hit=True)
+SPLIT("step/hoof_wood", HOOF % "a wooden plank bridge, hollow knocks", 8, takes=6, cap=0.5, hit=True)
+SPLIT("step/hoof_water", HOOF % "a shallow ford, a splash of water with each hoof", 8, takes=6, cap=0.7, hit=True)
+SPLIT("step/hoof_mud", HOOF % "wet deep mud, a sucking squelch with each hoof", 8, takes=6, cap=0.6, hit=True, dark=True)
+SPLIT("step/hoof_snow", HOOF % "fresh deep snow, a soft muffled crunch with each hoof", 8, takes=6, cap=0.5, hit=True, dark=True)
 SPLIT("step/gear_chain", "a chainmail shirt shifting very softly with each calm step of a walking warrior, a faint muted jingle every second, close and dry", 8, takes=3, level=-28, soft=True)
 SPLIT("step/gear_plate", "steel plate armour shifting softly with each calm step of a walking knight, a faint muted clink every second, close and dry", 8, takes=3, level=-28, soft=True)
 SPLIT("step/gear_leather", "leather armour and straps creaking very softly with each calm step of a walking ranger, a faint creak every second, close and dry", 6, takes=3, level=-29, soft=True)
