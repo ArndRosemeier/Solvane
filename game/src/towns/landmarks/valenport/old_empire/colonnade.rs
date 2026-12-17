@@ -136,14 +136,14 @@ fn raise(
     let dir = next.map_or(Vec2::X, |n| (n - c.at).normalize_or(Vec2::X));
     let at = frame(c.at, foot, dir);
     let mut s = Stonework::new(seed);
-    s.block(Vec3::ZERO, PLINTH, &cut(0.))?;
+    s.ashlar(Vec3::ZERO, PLINTH, &cut(0.))?;
     let base = Vec3::Y * PLINTH.y;
     let toward = (seed % 360) as f32;
     let top = match c.fate {
         Fate::Whole => {
             s.shaft(base, SHAFT_R, SHAFT, None, &drum())?;
             let ruin = if next.is_some() || alone { 0. } else { 0.6 };
-            s.block(base + Vec3::Y * SHAFT, CAPITAL, &fine(ruin))?;
+            s.ashlar(base + Vec3::Y * SHAFT, CAPITAL, &fine(ruin))?;
             if alone {
                 let feet = Vec3::new(c.at.x, foot + PLINTH.y + SHAFT + CAPITAL.y, c.at.y);
                 Figure::pick(seed >> 3).stand(art, feet, c.inward)?;
@@ -159,7 +159,7 @@ fn raise(
     if let Some(n) = next {
         let len = (n - c.at).length();
         let beam = Vec3::new(len - 0.4, BEAM.x, BEAM.y);
-        s.block(Vec3::new(len * 0.5, top, 0.), beam, &cut(0.5))?;
+        s.ashlar(Vec3::new(len * 0.5, top, 0.), beam, &cut(0.5))?;
     }
     art.solid(
         Place { position: at.position + Vec3::Y * (top * 0.5), ..at },
@@ -223,14 +223,14 @@ fn gate(way: &Way, s: f32, ground: &Ground, art: &mut Art, seed: u32) -> EngineR
     let col_h = ARCH_PIER.y - 1.6;
     for side in [-1f32, 1.] {
         let x = off * side;
-        stone.block(Vec3::new(x, 0., 0.), ARCH_PIER, &cut(0.))?;
+        stone.ashlar(Vec3::new(x, 0., 0.), ARCH_PIER, &cut(0.))?;
         for face in [-1f32, 1.] {
             let z = face * (ARCH_PIER.z * 0.5 + 1.25);
             let snapped = side * face > 0. && side > 0.;
             let shear = snapped.then_some(Shear { low: 8.5, high: 11.5, toward_deg: 200., ragged: 1.4 });
             stone.shaft(Vec3::new(x, 0., z), [1.15, 1.02], col_h, shear, &drum())?;
             if !snapped {
-                stone.block(Vec3::new(x, col_h, z), Vec3::new(2.9, 1.6, 2.9), &fine(0.))?;
+                stone.ashlar(Vec3::new(x, col_h, z), Vec3::new(2.9, 1.6, 2.9), &fine(0.))?;
             }
         }
         let middle = at.to_matrix().transform_point3(Vec3::new(x, ARCH_PIER.y * 0.5, 0.));
@@ -243,12 +243,12 @@ fn gate(way: &Way, s: f32, ground: &Ground, art: &mut Art, seed: u32) -> EngineR
         &cut(0.),
     )?;
     let wide = OPENING + ARCH_PIER.x * 2.;
-    stone.block(
+    stone.ashlar(
         Vec3::new(0., ARCH_PIER.y, 0.),
         Vec3::new(wide + 1.2, 1.5, ARCH_PIER.z + 4.2),
         &cut(0.25),
     )?;
-    stone.block(
+    stone.ashlar(
         Vec3::new(0., ARCH_PIER.y + 1.5, 0.),
         Vec3::new(wide - 0.8, ATTIC, ARCH_PIER.z - 0.6),
         &cut(0.8),

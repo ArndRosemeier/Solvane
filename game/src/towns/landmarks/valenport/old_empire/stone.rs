@@ -246,7 +246,7 @@ impl Stonework {
     }
 
     /// A block `size` across with the middle of its foot at `foot`.
-    pub(super) fn block(&mut self, foot: Vec3, size: Vec3, m: &Masonry) -> EngineResult<()> {
+    pub(super) fn ashlar(&mut self, foot: Vec3, size: Vec3, m: &Masonry) -> EngineResult<()> {
         let seed = self.seed();
         self.near.append_translated(&masonry_box(size, m, seed)?, foot)?;
         // A ruined top stands lower on average than its full height.

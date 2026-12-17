@@ -179,10 +179,10 @@ fn plinth(
     let at = Place::new(p.x, base, p.y).with_yaw_deg(yaw);
     let (step, top) = (quay_y + STEP_RISE - base, quay_y + RISE - base);
     let mut stone = Stonework::new(seed);
-    stone.block(Vec3::ZERO, Vec3::new(STEP, step, STEP), &cut(0.))?;
-    stone.block(Vec3::Y * step, Vec3::new(DIE, top - step - 1.3, DIE), &cut(0.))?;
+    stone.ashlar(Vec3::ZERO, Vec3::new(STEP, step, STEP), &cut(0.))?;
+    stone.ashlar(Vec3::Y * step, Vec3::new(DIE, top - step - 1.3, DIE), &cut(0.))?;
     let lip = if worn { 0.5 } else { 0. };
-    stone.block(Vec3::Y * (top - 1.3), Vec3::new(DIE + 1.5, 1.3, DIE + 1.5), &fine(lip))?;
+    stone.ashlar(Vec3::Y * (top - 1.3), Vec3::new(DIE + 1.5, 1.3, DIE + 1.5), &fine(lip))?;
     for (out, along) in [(Vec3::Z, Vec3::X), (Vec3::X, Vec3::Z), (Vec3::NEG_Z, Vec3::X), (Vec3::NEG_X, Vec3::Z)] {
         let edge = out * (STEP * 0.5) + Vec3::Y * step;
         stone.sod(edge - along * (STEP * 0.5), edge + along * (STEP * 0.5), out, (STEP - DIE) * 0.5);

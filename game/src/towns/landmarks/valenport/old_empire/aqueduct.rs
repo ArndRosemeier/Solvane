@@ -250,7 +250,7 @@ impl<'a> Works<'a> {
         let whole = share >= 1.;
         let top = foot + ((DECK - foot) * share).max(FOOTING);
         let size = Vec3::new(PIER.x, top - foot, PIER.y);
-        s.block(Vec3::new(x, foot, 0.), size, &cut(if whole { 0. } else { 0.85 }))?;
+        s.ashlar(Vec3::new(x, foot, 0.), size, &cut(if whole { 0. } else { 0.85 }))?;
         if size.y > FOOTING + SUNK {
             art.solid(
                 Place::new(p.x, self.base + (foot + top) * 0.5, p.y)
@@ -264,7 +264,7 @@ impl<'a> Works<'a> {
         }
         let (left, right) = (self.bay(i.checked_sub(1)), self.bay(Some(i)));
         let bare = left != Bay::Arcade && right != Bay::Arcade;
-        s.block(
+        s.ashlar(
             Vec3::new(x, DECK, 0.),
             Vec3::new(PIER.x + 0.8, CORNICE, PIER.y + 0.9),
             &cut(if bare { 0.7 } else { 0. }),
@@ -319,7 +319,7 @@ impl<'a> Works<'a> {
         } else {
             // Too low over the rising ground for an arch: a plain wall.
             let size = Vec3::new(gap + 0.02, DECK - foot, deep);
-            s.block(Vec3::new(mid, foot, 0.), size, &cut(0.))?;
+            s.ashlar(Vec3::new(mid, foot, 0.), size, &cut(0.))?;
             let p = self.course.at((self.course.slots[i].t + self.course.slots[i + 1].t) * 0.5);
             art.solid(
                 Place::new(p.x, self.base + (foot + DECK) * 0.5, p.y)
@@ -329,7 +329,7 @@ impl<'a> Works<'a> {
         }
         let ruin = if bay == Bay::Arch { 0.55 } else { 0. };
         let wide = PIER.y + 0.9;
-        s.block(Vec3::new(mid, DECK, 0.), Vec3::new(gap - 0.8, CORNICE, wide), &cut(ruin))?;
+        s.ashlar(Vec3::new(mid, DECK, 0.), Vec3::new(gap - 0.8, CORNICE, wide), &cut(ruin))?;
         if bay == Bay::Arch {
             // A deck open to the sky for centuries: scrub on top, ivy over
             // the lip.
@@ -361,7 +361,7 @@ fn springers(s: &mut Stonework, x: f32, side: f32) -> EngineResult<()> {
             0.,
         );
         let ruin = if k == 2 { 0.8 } else { 0. };
-        s.block(foot, Vec3::new(len, 2.1, PIER.y - 0.6), &cut(ruin))?;
+        s.ashlar(foot, Vec3::new(len, 2.1, PIER.y - 0.6), &cut(ruin))?;
     }
     Ok(())
 }
@@ -373,10 +373,10 @@ fn upper(s: &mut Stonework, x0: f32, x1: f32, ends: [bool; 2]) -> EngineResult<(
     let mid = (x0 + x1) * 0.5;
     let pier = Vec3::new(UPPER_PIER.x, UPPER, UPPER_PIER.y);
     let stone = fine(0.);
-    s.block(Vec3::new(x0, y, 0.), pier, &stone)?;
-    s.block(Vec3::new(mid, y, 0.), pier, &stone)?;
+    s.ashlar(Vec3::new(x0, y, 0.), pier, &stone)?;
+    s.ashlar(Vec3::new(mid, y, 0.), pier, &stone)?;
     if ends[1] {
-        s.block(Vec3::new(x1, y, 0.), pier, &stone)?;
+        s.ashlar(Vec3::new(x1, y, 0.), pier, &stone)?;
     }
     for (a, b) in [(x0, mid), (mid, x1)] {
         let gap = b - a - UPPER_PIER.x;
@@ -394,7 +394,7 @@ fn upper(s: &mut Stonework, x0: f32, x1: f32, ends: [bool; 2]) -> EngineResult<(
         x1 + if ends[1] { over } else { 0. },
     );
     let ruin = if ends[0] || ends[1] { 0.5 } else { 0.2 };
-    s.block(
+    s.ashlar(
         Vec3::new((a + b) * 0.5, y + UPPER, 0.),
         Vec3::new(b - a, CHANNEL, UPPER_PIER.y - 0.8),
         &fine(ruin),
@@ -468,10 +468,10 @@ fn rubble(course: &Course, i: usize, ground: &Ground, art: &mut Art, rng: &mut S
         }
         let mut heap = Stonework::new(rng.next_u64() as u32);
         let big = Vec3::new(rng.range(2.6, 4.), rng.range(1.3, 1.8), rng.range(1.7, 2.5));
-        heap.block(Vec3::ZERO, big, &cut(0.))?;
+        heap.ashlar(Vec3::ZERO, big, &cut(0.))?;
         if rng.chance(0.6) {
             let small = Vec3::new(rng.range(1.4, 2.2), rng.range(0.9, 1.3), rng.range(1.2, 1.8));
-            heap.block(Vec3::new(rng.range(-0.8, 0.8), big.y - 0.15, rng.range(-0.3, 0.3)), small, &fine(0.))?;
+            heap.ashlar(Vec3::new(rng.range(-0.8, 0.8), big.y - 0.15, rng.range(-0.3, 0.3)), small, &fine(0.))?;
         }
         // Tumbled, tipped and half sunk in the turf.
         let at = Place {
