@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.552 (2026-12-17)
+
+- Water now rolls over uneven crests in Sylvaris and Vael-Root. The current carries foam down the falls and into the pools without a straight seam across the water.
+
 ## 0.551 (2026-12-17)
 
 - Listen for the answering hammer of Khaz-Dûrn, the horns of Kraghold and the glass echoes of Nyx-Vael. Each city has its own day and night themes from the market to the far side of the district.
