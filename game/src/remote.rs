@@ -349,7 +349,7 @@ impl Others {
                 swimming: level.is_some_and(|l| l - f.y > swim.float_depth - 0.15),
                 under: level.is_some_and(|l| f.y + swim.eye_height < l),
             };
-            o.rig.ride(world, o.entity, p.ride.mounted, speed)?;
+            o.rig.ride(world, o.entity, p.ride, speed)?;
             o.sync_label(world, &p.name)?;
             o.rig.drive(
                 world,

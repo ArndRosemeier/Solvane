@@ -931,7 +931,7 @@ pub fn trade(host: &Host, who: PlayerId, vendor: &str) -> Option<TradeView> {
                 set_rune: false, scribe: false,
                 lines: vec![
                     (format!("Riding horse · Level {need}"), "gold"),
-                    (format!("+{:.0}% speed at full stamina", horse.speed * 100.0), "quiet"),
+                    (format!("+{:.0}% riding speed", horse.speed * 100.0), "quiet"),
                     ("Call mount / dismount outdoors. See Controls for your key.".into(), "quiet"),
                 ],
             },

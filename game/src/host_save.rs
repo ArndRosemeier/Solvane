@@ -434,11 +434,19 @@ mod tests {
         guest.apply_tick(&delta, who).unwrap();
         assert!(guest.player(who).unwrap().ride.mounted);
         assert!(!guest.player(observer).unwrap().ride.mounted);
+        for _ in 0..crate::host::riding::MOUNT_TICKS {
+            h.tick();
+            let delta = publisher.tick(&h, &[], 0.);
+            assert!(delta.players.is_empty());
+            guest.apply_tick(&delta, who).unwrap();
+            assert_eq!(guest.player(who).unwrap().ride, h.player(who).unwrap().ride);
+        }
+        assert!(!guest.player(who).unwrap().ride.changing());
         h.player_mut_for_test(who).speed_mps = h.speeds().run_mps;
         h.tick();
         let delta = publisher.tick(&h, &[], 0.);
         guest.apply_tick(&delta, who).unwrap();
-        assert!(guest.player(who).unwrap().ride.spent > 0.);
+        assert!(delta.rides.is_empty(), "a steady gallop needs no ride updates");
         assert_eq!(guest.player(who).unwrap().ride, h.player(who).unwrap().ride);
         let saved = h
             .character_save(who, &base, "Veridia", "veridia", 3.0, 7, "test")

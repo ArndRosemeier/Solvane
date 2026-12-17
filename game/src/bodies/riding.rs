@@ -1,18 +1,25 @@
 //! Shared horse clips and a fitted rider. Both graphs run from the same
 //! speed and gait switches. Only the player's physics body travels.
+mod bake;
+mod gallop;
+mod stirrup;
 mod tack;
+#[cfg(test)]
+mod tests;
 use super::{bad, PlayerRig};
+use crate::host::riding::Ride;
 use engine::anim::{sample_joint_matrices, AnimationClip, JointChannels, QuatTrack, Vec3Track};
 use engine::prelude::*;
 use std::path::Path;
 use std::sync::{Arc, OnceLock};
 
-const GAITS: [&str; 3] = ["seat", "ride_walk", "ride_trot"];
+const GAITS: [&str; 4] = ["seat", "ride_walk", "ride_trot", "ride_gallop"];
 
 struct Gait {
     duration: f32,
     times: Vec<f32>,
     back: Vec<Vec3>,
+    reins: Vec<Mat4>,
     speed: f32,
 }
 
@@ -34,8 +41,14 @@ impl Horse {
         let mut m = crate::character::load_model(dir.join("horse.glb"), &dir)?;
         let root = joint(&m, "root")?;
         let spine = joint(&m, "spine_03")?;
-        let mut gaits = vec![];
-        for (i, name) in ["Idle", "G0_Walk", "G1_Trot"].iter().enumerate() {
+        let mut gaits: Vec<Gait> = vec![];
+        for (i, name) in ["Idle", "G0_Walk", "G1_Trot", "ride_gallop"]
+            .iter()
+            .enumerate()
+        {
+            if i == 3 {
+                gallop::add(&mut m)?;
+            }
             let k = m
                 .clips
                 .iter()
@@ -46,21 +59,28 @@ impl Horse {
             let duration = c.duration;
             // WildMesh's locomotion is authored with displacement and the
             // walk starts part-way up the track. Preserve vertical travel.
-            let t = c.channels[root]
-                .translation
-                .as_mut()
-                .ok_or_else(|| bad("Missing horse root track"))?;
-            let travel = t.values.last().unwrap().distance(t.values[0]);
-            for v in &mut t.values {
-                v.x = 0.;
-                v.y = 0.;
-            }
+            let speed = if i == 3 {
+                gallop::SPEED
+            } else {
+                let t = c.channels[root]
+                    .translation
+                    .as_mut()
+                    .ok_or_else(|| bad("Missing horse root track"))?;
+                let travel = t.values.last().unwrap().distance(t.values[0]);
+                for v in &mut t.values {
+                    v.x = 0.;
+                    v.y = 0.;
+                }
+                travel / duration
+            };
             let n = (duration * 24.).ceil() as usize;
             let times: Vec<_> = (0..=n).map(|j| duration * j as f32 / n as f32).collect();
+            let mut reins = Vec::with_capacity(times.len());
             let back = times
                 .iter()
                 .map(|&time| {
                     let pose = sample_joint_matrices(&m, k, time);
+                    reins.push(pose[spine]);
                     let bone = pose[spine] * m.skeleton.inverse_bind[spine].inverse();
                     bone.w_axis.truncate() + Vec3::new(0., 0.285, -0.045)
                 })
@@ -69,9 +89,14 @@ impl Horse {
                 duration,
                 times,
                 back,
-                speed: travel / duration,
+                reins,
+                speed,
             });
         }
+        // The animator starts at clip zero before the graph takes over.
+        // Start standing so the first frame never blends from a moving leg.
+        let seat = m.clips.iter().position(|c| c.name == GAITS[0]).unwrap();
+        m.clips.swap(0, seat);
         tack::add(&mut m)?;
         let graph = states(AnimGraph::new(GAITS[0]), &gaits, false);
         graph.validate(&m)?;
@@ -84,6 +109,14 @@ impl Horse {
 }
 
 fn states(mut g: AnimGraph, gaits: &[Gait], rider: bool) -> AnimGraph {
+    if rider {
+        g = g
+            .state(stirrup::state())
+            .transition_any("mount_step", When::flag("stepping", true))
+            .blend(0.06)
+            .transition("mount_step", "idle", When::flag("mounted", false))
+            .blend(0.10);
+    }
     for (i, name) in GAITS.into_iter().enumerate() {
         let mut state = AnimState::looped(name, name);
         if i != 0 {
@@ -106,6 +139,8 @@ pub(super) struct Saddle {
     horse: Arc<Horse>,
     scale: f32,
     lift: f32,
+    progress: f32,
+    active: bool,
     entity: Option<EntityId>,
 }
 
@@ -131,7 +166,7 @@ impl Saddle {
         let lift = horse.gaits[0].back[0].y * scale - hip.y;
         for (name, gait) in GAITS.into_iter().zip(&horse.gaits) {
             let mut channels = pose.clone();
-            if name == "ride_trot" {
+            if matches!(name, "ride_trot" | "ride_gallop") {
                 // Fold forward slightly from the lower back and absorb the
                 // vertical impulse instead of locking the upper body upright.
                 let spine = joint(m, "spine_01")?;
@@ -144,7 +179,11 @@ impl Saddle {
                         .back
                         .iter()
                         .map(|p| {
-                            let bend = 0.09 + (p.y - center) * 0.85;
+                            let bend = if name == "ride_gallop" {
+                                0.49 + (p.y - center) * 1.1
+                            } else {
+                                0.09 + (p.y - center) * 0.85
+                            };
                             m.bind_local[spine].1 * Quat::from_axis_angle(axis, bend)
                         })
                         .collect(),
@@ -155,7 +194,14 @@ impl Saddle {
                 values: gait
                     .back
                     .iter()
-                    .map(|&v| to_parent.transform_point3(v * scale))
+                    .map(|&v| {
+                        let rise = if name == "ride_gallop" {
+                            0.06 - (v.y - 1.74) * 0.45
+                        } else {
+                            0.
+                        };
+                        to_parent.transform_point3((v + Vec3::Y * rise) * scale)
+                    })
                     .collect(),
             });
             m.clips.push(AnimationClip {
@@ -164,8 +210,12 @@ impl Saddle {
                 channels,
             });
         }
+        stirrup::hold_reins(m, &horse.gaits, scale)?;
+        stirrup::add(m, scale)?;
         Ok(Self {
             horse,
+            progress: 0.,
+            active: false,
             scale,
             lift,
             entity: None,
@@ -215,13 +265,21 @@ fn riding_pose(m: &AnimatedModel) -> EngineResult<Vec<JointChannels>> {
     Ok(channels)
 }
 
+fn gait(speed: f32) -> usize {
+    if speed < 0.25 {
+        0
+    } else if speed < 2.35 {
+        1
+    } else if speed < 5.4 {
+        2
+    } else {
+        3
+    }
+}
+
 impl PlayerRig {
     pub fn saddle_lift(&self, scale: f32) -> f32 {
-        if self.saddle.entity.is_some() {
-            self.saddle.lift * scale
-        } else {
-            0.
-        }
+        self.saddle.lift * scale * bake::ease(self.saddle.progress, 0.38, 0.73)
     }
 
     pub fn clear_mount(&mut self, world: &mut World) {
@@ -236,23 +294,42 @@ impl PlayerRig {
         &mut self,
         world: &mut World,
         body: EntityId,
-        mounted: bool,
+        ride: Ride,
         speed: f32,
     ) -> EngineResult<()> {
-        if !mounted && self.saddle.entity.is_none() {
+        let active = ride.in_saddle();
+        if !active && !self.saddle.active {
             return Ok(());
         }
-        world.set_anim_flag(body, "mounted", mounted)?;
-        if !mounted {
-            self.clear_mount(world);
-            world.set_foot_ik(body, Some(FootIk::default()))?;
-            for name in GAITS {
-                world.set_anim_flag(body, name, false)?;
-            }
-            return Ok(());
+        if active != self.saddle.active {
+            world.set_foot_ik(
+                body,
+                if active {
+                    None
+                } else {
+                    Some(FootIk::default())
+                },
+            )?;
+            self.saddle.active = active;
         }
+        let t = ride.progress();
+        self.saddle.progress = t;
+        world.set_anim_flag(body, "mounted", active)?;
+        world.set_anim_flag(body, "stepping", ride.changing())?;
+        world.set_anim_value(body, "stirrup", t)?;
         let mut place = crate::held::place_of(world.world_transform(body)?);
         place.scale *= self.saddle.scale;
+        let stride = speed / place.scale;
+        let g = if ride.changing() { 0 } else { gait(speed) };
+        world.set_anim_value(body, "stride", stride)?;
+        for (i, name) in GAITS.iter().enumerate() {
+            world.set_anim_flag(body, name, active && !ride.changing() && i == g)?;
+        }
+        // Give the rider space to step away before calling the horse.
+        if t < 0.23 {
+            self.clear_mount(world);
+            return Ok(());
+        }
         let id = if let Some(id) = self.saddle.entity {
             world.set_place(id, place)?;
             id
@@ -260,23 +337,12 @@ impl PlayerRig {
             let horse = &self.saddle.horse;
             let id = world.spawn_animated_shared(horse.model.clone(), place)?;
             world.set_anim_graph(id, horse.graph.clone())?;
-            world.set_foot_ik(body, None)?;
             self.saddle.entity = Some(id);
             id
         };
-        let stride = speed / place.scale;
-        let gait = if stride < 0.25 {
-            0
-        } else if stride < 2.3 {
-            1
-        } else {
-            2
-        };
-        for e in [body, id] {
-            world.set_anim_value(e, "stride", stride)?;
-            for (i, name) in GAITS.iter().enumerate() {
-                world.set_anim_flag(e, name, i == gait)?;
-            }
+        world.set_anim_value(id, "stride", stride)?;
+        for (i, name) in GAITS.iter().enumerate() {
+            world.set_anim_flag(id, name, i == g)?;
         }
         Ok(())
     }

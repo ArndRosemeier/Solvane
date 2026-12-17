@@ -66,7 +66,7 @@ impl Host {
         // before draining events, so a refused retry cannot retarget a cast.
         let p = self.players.get_mut(&who).unwrap();
         if hostile {
-            p.ride.mounted = false;
+            p.ride.interrupt();
         }
         if let Some(fallen) = fallen {
             p.raising = Some((id.clone(), fallen));
