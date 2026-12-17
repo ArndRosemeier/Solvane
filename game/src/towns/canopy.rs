@@ -1,0 +1,264 @@
+//! The town owns graphics for one visit. A much smaller triangle index stays
+//! valid for saves, NPCs and the host, even when the renderer has moved on.
+use super::Here;
+use engine::{architecture::FloorIndex, prelude::*, tree::TreeLod, vegetation::great_tree};
+use engine_canopy::{city, crossing, Design};
+use engine_waterfalls::{ActiveFall, PreparedFall, WaterfallMaterial};
+use solvane_areas::continent::{
+    canopy::{Grove, Style},
+    Continent,
+};
+use std::sync::OnceLock;
+mod river;
+mod roots;
+
+/// One counter on each side of the suspended court. Face the pedestrian
+/// ring and leave the six bridge mouths and the main aisle clear.
+pub(crate) fn court_post(n: usize) -> Option<(Vec3, f64)> {
+    let side = match n {
+        1 => -1.,
+        2 => 1.,
+        _ => return None,
+    };
+    Some((
+        city::HEART + Vec3::Z * side * 17.,
+        -f64::from(side) * std::f64::consts::FRAC_PI_2,
+    ))
+}
+
+pub(super) struct District {
+    pub site: Grove,
+    walk: OnceLock<(crossing::Crossing, FloorIndex)>,
+}
+
+impl District {
+    pub fn new(site: Grove) -> Self {
+        Self {
+            site,
+            walk: OnceLock::new(),
+        }
+    }
+    fn origin(&self) -> Vec3 {
+        Vec3::from_array(self.site.origin)
+    }
+    fn design(&self) -> Design {
+        Design {
+            style: match self.site.style {
+                Style::Crystal => engine_canopy::Style::Crystal,
+                Style::Arbor => engine_canopy::Style::Arbor,
+            },
+            approach: Some(Vec3::from_array(self.site.entry) - self.origin()),
+            figures: false,
+        }
+    }
+    // Only on a planning thread or while restoring a save.
+    fn warm(&self) -> EngineResult<&(crossing::Crossing, FloorIndex)> {
+        if let Some(walk) = self.walk.get() {
+            return Ok(walk);
+        }
+        let plan = crossing::walk_plan(&city::sites()?, self.design())?;
+        Ok(self.walk.get_or_init(|| plan))
+    }
+    pub fn arrival(&self) -> EngineResult<Vec3> {
+        let (crossing, _) = self.warm()?;
+        Ok(self.origin() + crossing.middle - Vec3::Y * 1.72)
+    }
+    pub fn floor(&self, feet: [f32; 3], loading: bool) -> Option<f32> {
+        let [x, y, z] = feet;
+        if !self.site.contains(x, z) && !self.site.path(x, z) {
+            return None;
+        }
+        let (_, floor) = if loading {
+            self.warm().ok()?
+        } else {
+            self.walk.get()?
+        };
+        let p = Vec3::new(x, y, z) - self.origin();
+        floor
+            .height_at(p.x, p.z, p.y - 2., p.y + 0.46)
+            .map(|h| h + self.origin().y)
+    }
+
+    pub fn prepare(&self, land: &Continent) -> EngineResult<Build> {
+        let sites = city::sites()?;
+        let scene = crossing::build(&sites, self.design())?;
+        let crossing = scene.crossing;
+        let mut b = scene.into_batches();
+        self.walk.get_or_init(|| (crossing, b.floor));
+        let offset = self.origin();
+        let mut trees = Vec::new();
+        for (i, s) in sites.iter().enumerate() {
+            let p = s.base.position + offset;
+            let detail = if i < 2 { TreeLod::Hero } else { TreeLod::Mid };
+            trees.push((
+                great_tree::mesh(&s.tree, detail)?.prepare(),
+                Place::new(p.x, p.y, p.z),
+            ));
+            b.solids.push(Solid::post(
+                s.base.position,
+                6.,
+                s.terrace.center.y - s.base.position.y,
+            ));
+        }
+        if self.site.style == Style::Arbor {
+            b.opaque.push(roots::grow(land, offset, &mut b.solids)?);
+        }
+        for solid in &mut b.solids {
+            match solid {
+                Solid::Box { center, .. } => *center += offset,
+                Solid::Post { foot, .. } => *foot += offset,
+            }
+        }
+        for place in &mut b.plants {
+            place.position += offset;
+        }
+        let (pools, falls) = river::prepare(land, self.site)?;
+        Ok(Build {
+            at: Place::new(offset.x, offset.y, offset.z),
+            deck: Some(b.deck),
+            solids: b.solids,
+            trees,
+            opaque: b.opaque,
+            panes: b.panes,
+            orchard: b.orchard,
+            plants: b.plants,
+            lamps: b.lamps.into_iter().map(|p| p + offset).collect(),
+            pools,
+            falls,
+        })
+    }
+}
+
+pub(super) struct Build {
+    at: Place,
+    deck: Option<PreparedMesh>,
+    solids: Vec<Solid>,
+    trees: Vec<(PreparedMesh, Place)>,
+    opaque: Vec<PreparedMesh>,
+    panes: Vec<PreparedMesh>,
+    orchard: Vec<(PreparedMesh, f32)>,
+    plants: Vec<Place>,
+    lamps: Vec<Vec3>,
+    falls: Vec<PreparedFall>,
+    pools: Vec<StillWater>,
+}
+
+#[derive(Default)]
+pub(super) struct Materials {
+    glass: Option<CustomMaterialId>,
+    falls: Option<WaterfallMaterial>,
+}
+
+#[derive(Default)]
+pub(super) struct Live {
+    solids: Option<SolidsId>,
+    falls: Vec<ActiveFall>,
+}
+
+impl Live {
+    pub fn remove(&mut self, world: &mut World) {
+        if let Some(id) = self.solids.take() {
+            world.remove_solids(id);
+        }
+        for f in self.falls.drain(..) {
+            f.remove(world);
+        }
+    }
+}
+
+impl Build {
+    /// Upper railings and posts share the town's sparse sight index. Inscribe
+    /// the box in each round trunk so its corners cannot block a clear shot.
+    pub(super) fn cover(&self) -> impl Iterator<Item = engine::settlement::solids::SolidBox> + '_ {
+        self.solids.iter().map(|s| {
+            let (center, half, yaw) = match *s {
+                Solid::Box {
+                    center,
+                    half,
+                    yaw_deg,
+                } => (center, half, yaw_deg),
+                Solid::Post {
+                    foot,
+                    radius,
+                    height,
+                } => {
+                    let r = radius * std::f32::consts::FRAC_1_SQRT_2;
+                    (
+                        foot + Vec3::Y * (height * 0.5),
+                        Vec3::new(r, height * 0.5, r),
+                        0.,
+                    )
+                }
+            };
+            engine::settlement::solids::SolidBox {
+                center: center.to_array().map(f64::from),
+                half: half.to_array().map(f64::from),
+                yaw_deg: yaw.into(),
+                pitch_deg: 0.,
+            }
+        })
+    }
+
+    // Each step belongs to NearTowns' ordinary frame and eviction budgets.
+    pub(super) fn spawn_some(
+        &mut self,
+        world: &mut World,
+        here: &mut Here,
+        materials: &mut Materials,
+    ) -> EngineResult<bool> {
+        if let Some(mesh) = self.deck.take() {
+            let id = world.place_prepared(mesh, self.at)?;
+            here.spawned.panes.push(id);
+            world.add_body(id, Body::fixed().shape(BodyShape::Mesh))?;
+            here.canopy.solids = Some(world.add_solids(std::mem::take(&mut self.solids))?);
+        } else if let Some((mesh, p)) = self.trees.pop() {
+            here.spawned.panes.push(world.place_prepared(mesh, p)?);
+        } else if let Some(pool) = self.pools.pop() {
+            here.still.push(world.add_still_water(pool)?);
+        } else if let Some(fall) = self.falls.pop() {
+            if materials.falls.is_none() {
+                materials.falls = Some(WaterfallMaterial::register(world)?);
+            }
+            here.canopy
+                .falls
+                .push(materials.falls.as_ref().unwrap().install(world, fall)?);
+        } else if !self.opaque.is_empty() {
+            for _ in 0..4 {
+                let Some(m) = self.opaque.pop() else { break };
+                here.spawned.panes.push(world.place_prepared(m, self.at)?);
+            }
+        } else if !self.panes.is_empty() {
+            let glass = match materials.glass {
+                Some(id) => id,
+                None => {
+                    let id = world.add_material(engine_canopy::glass())?;
+                    materials.glass = Some(id);
+                    id
+                }
+            };
+            for _ in 0..8 {
+                let Some(m) = self.panes.pop() else { break };
+                let id = world.place_prepared(m, self.at)?;
+                here.spawned.panes.push(id);
+                world.set_custom_material(id, glass)?;
+                world.set_casts_shadow(id, false)?;
+            }
+        } else if !self.orchard.is_empty() {
+            let id = world.spawn_lod_prepared(std::mem::take(&mut self.orchard))?;
+            here.spawned.sets.push(id);
+            world.set_lod_places(id, &self.plants)?;
+        } else if !self.lamps.is_empty() {
+            for _ in 0..8 {
+                let Some(p) = self.lamps.pop() else { break };
+                here.lamps
+                    .push(world.add_lamp(Lamp::point(p, rgb(255, 169, 79), 5.2, 10.))?);
+            }
+        } else {
+            return Ok(true);
+        }
+        Ok(false)
+    }
+}
+
+#[cfg(test)]
+mod tests;

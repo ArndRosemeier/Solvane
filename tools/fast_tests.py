@@ -102,6 +102,7 @@ def main() -> int:
                       ("solvane_game", "ember_both_processions_and_the_practice_mark_stay_open"),
                       ("solvane_game", "cinderwick_working_port_and_concord_approach"),
                       ("solvane_game", "moon_tide_harbor_reaches_open_water"),
+                      ("solvane_game", "canopy_towns_keep"),
                       ("solvane_game", "cinderwick_trail_keeps_the_pins_and_return_lane_open"),
                       ("solvane_game", "real_map_delves_survey"),
                       ("world_life", "far_shores_have_dry_roads_there_and_back"),

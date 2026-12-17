@@ -374,6 +374,10 @@ impl Land {
             })
         };
         let end: Result<DoorEnd, String> = match spot.spot.as_deref().unwrap_or("market") {
+            "canopy" => self.towns.canopy_arrival(&place.id).map(|p| DoorEnd {
+                at: p.to_array(),
+                yaw_deg: spot.yaw_deg.unwrap_or(0.),
+            }),
             "market" => market_spot(plan).and_then(on_street),
             "gate" if place.id == crate::pineward::TOWN => {
                 let (p, yaw) = self

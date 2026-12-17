@@ -6,6 +6,21 @@ the rules for runs on Arnd's PCs. Everything here is read from the code (`game/s
 `game/src/bot.rs`, `game/src/*_check.rs`, `game/src/intent.rs`, `game/src/host.rs`); when the
 code and this page differ, the code wins: fix this page.
 
+## The high streets of the Emerald Reach
+
+Use a fresh test save. In GM Gate, choose **Towns → Sylvaris, Crown Crossing** or
+**Towns → Vael-Root, Bough Walk**. The equivalent launch settings are
+`SOLVANE_START=sylvaris:canopy` and `SOLVANE_START=vael_root:canopy`.
+To test the public approach, use `:market` instead. Follow the east road to
+the climb marked on the map. Walk up to the first tree, take the bridge
+towards the central hall over the falls and trade on either side of its ring.
+Save there, return and walk back down. Check the harbour from Sylvaris.
+
+The slow island checks include `canopy_towns_keep_the_upper_floor_and_release_the_river`.
+It checks both arrivals, the route from the lower market, the climbing deck,
+character collision, upper trading posts, pool levels and eviction. The
+`far_shores_have_dry_roads_there_and_back` test covers the surrounding roads.
+
 ## Guide, group frames and loot
 
 The field guide runs for saved heroes during ordinary play. Demos suppress it.

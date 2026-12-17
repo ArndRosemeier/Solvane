@@ -39,7 +39,7 @@ pub(crate) fn beam(m: &mut Mesh, a: Vec3, b: Vec3, size: f32, color: Color) -> E
 }
 
 // The water pass draws translucent faces only. Vertex alpha carries
-// depth in metres at SpringWater's one-metre depth scale.
+// depth in metres at the spring material's one-metre depth scale.
 fn wet(mesh: &mut Mesh, at: Vec3, depth: f32) -> EngineResult<engine::mesh::PointId> {
     let point = mesh.add_point(at)?;
     mesh.set_point_color(
@@ -50,13 +50,16 @@ fn wet(mesh: &mut Mesh, at: Vec3, depth: f32) -> EngineResult<engine::mesh::Poin
 }
 
 /// One analytic water material for the lifetime of this world's town stream.
-/// Mutate only via SpringWater::bind. A visit never allocates a second material.
+/// Materials belong to the world and are shared across visits to every town.
 #[derive(Default)]
-pub(super) struct SpringWater(Option<engine::texture::WaterMaterialId>);
+pub(super) struct TownMaterials {
+    spring: Option<engine::texture::WaterMaterialId>,
+    canopy: super::canopy::Materials,
+}
 
-impl SpringWater {
-    fn bind(&mut self, world: &mut World, id: EntityId) -> EngineResult<()> {
-        let material = match self.0 {
+impl TownMaterials {
+    fn bind_spring(&mut self, world: &mut World, id: EntityId) -> EngineResult<()> {
+        let material = match self.spring {
             Some(m) => m,
             None => {
                 let m = world.create_water_material(engine::texture::WaterMaterialDesc {
@@ -69,7 +72,7 @@ impl SpringWater {
                     foam_width_m: 0.075,
                     glint: 0.42,
                 })?;
-                self.0 = Some(m);
+                self.spring = Some(m);
                 m
             }
         };
@@ -81,6 +84,7 @@ impl SpringWater {
 /// then drain via Art::spawn_some. Neither callers nor recipes own handles.
 #[derive(Default)]
 pub(crate) struct Art {
+    canopy: Option<Box<super::canopy::Build>>,
     meshes: Vec<(PreparedMesh, Place, Motion)>,
     // Mutate only via Art::emitter and Art::spawn_some.
     effects: Vec<ParticleEmitter>,
@@ -98,6 +102,10 @@ pub(crate) struct Art {
 }
 
 impl Art {
+    pub(super) fn canopy(build: super::canopy::Build) -> Self {
+        Self { canopy: Some(Box::new(build)), ..Self::default() }
+    }
+
     pub(super) fn prepare(
         id: &str,
         plan: &TownPlan,
@@ -197,6 +205,10 @@ impl Art {
             solids.extend(Self::boxes(post));
             walk.push(Arc::new(WalkMap::town(&solids[start..], &floor)));
         }
+        // The 2D walk grid below must remain independent of the elevated streets.
+        if let Some(canopy) = &self.canopy {
+            solids.extend(canopy.cover());
+        }
         super::PreparedCover {
             sight: crate::space::TownCover::new(solids),
             walk,
@@ -207,9 +219,15 @@ impl Art {
         &mut self,
         world: &mut World,
         here: &mut Here,
-        water: &mut SpringWater,
+        materials: &mut TownMaterials,
         limit: usize,
     ) -> EngineResult<bool> {
+        if let Some(build) = &mut self.canopy {
+            if !build.spawn_some(world, here, &mut materials.canopy)? {
+                return Ok(false);
+            }
+            self.canopy = None;
+        }
         if self.solids.is_empty() {
             self.solids = self.outposts.pop().unwrap_or_default();
         }
@@ -236,7 +254,7 @@ impl Art {
             if let Some(mesh) = falls {
                 let id = world.place_prepared(mesh, place)?;
                 here.spawned.panes.push(id);
-                water.bind(world, id)?;
+                materials.bind_spring(world, id)?;
             }
             for pool in pools {
                 here.still.push(world.add_still_water(pool)?);
@@ -404,7 +422,7 @@ mod tests {
     #[test]
     fn spring_water_reuses_its_material_and_leaves_no_spray() {
         let mut world = World::new();
-        let mut cache = SpringWater::default();
+        let mut cache = TownMaterials::default();
         let initial = world.entity_count();
         let mut last = None;
         for _ in 0..2 {
@@ -433,7 +451,7 @@ mod tests {
             assert_eq!(world.entity_count(), initial + 1);
             assert_eq!(world.still_waters().len(), 1, "the pool is Engine still water");
             let spray = here.emitters[0];
-            let material = cache.0.unwrap();
+            let material = cache.spring.unwrap();
             assert_eq!(last.unwrap_or(material), material);
             last = Some(material);
             assert!(here.take_out_some(&mut world, None, None, f32::INFINITY));

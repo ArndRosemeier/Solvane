@@ -16,6 +16,7 @@
 //! `camp`, `ruin`) give no site.
 
 pub(crate) mod landmarks;
+pub(crate) mod canopy;
 mod wear;
 
 use engine::prelude::*;
@@ -256,6 +257,7 @@ struct PreparedCover {
 /// demand: the same plan draws the town ([`NearTowns`]) and paints its
 /// streets and fields into the streamed ground ([`MapTowns::paint`]).
 pub struct MapTowns {
+    canopies: Vec<canopy::District>,
     pub(crate) keep: Option<crate::dungeon::keep::Site>,
     concord: Option<landmarks::Concord>,
     land: Arc<Continent>,
@@ -302,6 +304,7 @@ impl MapTowns {
             .filter_map(|(k, t)| land.map.places[t.place].harbour.is_some().then_some(k))
             .collect();
         MapTowns {
+            canopies: land.groves.iter().copied().map(canopy::District::new).collect(),
             keep: crate::dungeon::keep::Site::find(&land),
             concord: landmarks::Concord::find(&land),
             ports,
@@ -363,7 +366,11 @@ impl MapTowns {
     /// Recheck the same approaches on arrival and eviction, including portals.
     fn stream_distance(&self, near: &[Vec3], k: usize) -> f32 {
         let town = &self.land.map.places[self.towns[k].place];
-        let centre = view_distance(town.at, near);
+        let mut centre = view_distance(town.at, near);
+        if let Some(d) = self.canopies.iter().find(|d| d.site.town == self.towns[k].place) {
+            let [x, _, z] = d.site.origin;
+            centre = centre.min(view_distance([x, z + 180.], near));
+        }
         self.concord.map_or(centre, |span| {
             centre.min(span.stream_distance(&town.id, near))
         })
@@ -395,6 +402,17 @@ impl MapTowns {
         })
     }
 
+    pub(crate) fn canopy_arrival(&self, id: &str) -> Result<Vec3, String> {
+        self.canopies.iter()
+            .find(|d| self.land.map.places[d.site.town].id == id)
+            .ok_or_else(|| format!("No upper crossing in {id}"))?
+            .arrival().map_err(|e| e.to_string())
+    }
+
+    fn canopy_floor(&self, feet: [f32; 3], loading: bool) -> Option<f32> {
+        self.canopies.iter().find_map(|d| d.floor(feet, loading))
+    }
+
     /// Never wait for the background town planner while playing.
     fn raised_floor(&self, feet: [f32; 3]) -> Option<f32> {
         self.keep
@@ -402,6 +420,7 @@ impl MapTowns {
             .or_else(|| self.land.cloister()?.crypt_floor(feet[0],feet[2]))
             .or_else(|| self.pineward.get().and_then(Option::as_ref).and_then(|g| g.floor(feet)))
             .or_else(|| self.concord.and_then(|span| span.floor(feet)))
+            .or_else(|| self.canopy_floor(feet, false))
             .or_else(|| self.harbour_floor(feet, false))
     }
 
@@ -435,7 +454,8 @@ impl MapTowns {
         if self.near_pineward(at, at) {
             self.pineward();
         }
-        self.harbour_floor(feet, true)
+        self.canopy_floor(feet, true)
+            .or_else(|| self.harbour_floor(feet, true))
             .unwrap_or_else(|| self.ground_under(feet))
     }
 
@@ -480,7 +500,9 @@ impl MapTowns {
         let town = prepare_town(plan, &height, look, true)?;
         let mut lights = InsideLights::of(plan);
         let id = &self.land.map.places[self.towns[k].place].id;
-        let art = if id == crate::pineward::TOWN {
+        let art = if let Some(d) = self.canopies.iter().find(|d| d.site.town == self.towns[k].place) {
+            Some(landmarks::Art::canopy(d.prepare(&self.land)?))
+        } else if id == crate::pineward::TOWN {
             self.pineward().map(|g| g.prepare(&self.land)).transpose()?
         } else {
             landmarks::Art::prepare(id, plan, &self.land)?
@@ -775,6 +797,7 @@ enum Stage {
 /// 2026-12-11: Valenport filled its 8 GB and every frame waited).
 #[derive(Default)]
 struct Here {
+    canopy: canopy::Live,
     // Mutate only via NearTowns::publish. Released with the town's other handles.
     doors: Vec<DoorSite>,
     spawned: SpawnedTown,
@@ -821,6 +844,7 @@ impl Here {
                 return false;
             }
         }
+        self.canopy.remove(world);
         for l in self.lamps.drain(..) {
             world.remove_lamp(l);
         }
@@ -882,7 +906,7 @@ pub struct NearTowns {
     /// How much of an arriving town one call hands over (more behind the
     /// loading screen, see [`NearTowns::draw_near`]).
     hand_over: HandOver,
-    spring_water: landmarks::SpringWater,
+    materials: landmarks::TownMaterials,
 }
 
 impl NearTowns {
@@ -899,7 +923,7 @@ impl NearTowns {
             fires: Default::default(),
             gone: Vec::new(),
             hand_over: HandOver::default(),
-            spring_water: Default::default(),
+            materials: Default::default(),
         }
     }
 
@@ -1154,7 +1178,7 @@ impl NearTowns {
         };
         let (mut town, art, lights) = towns.prepare(k, plan, self.look())?;
         if let Some(mut h) = art {
-            while !h.spawn_some(world, &mut here, &mut self.spring_water, all.solids)? {}
+            while !h.spawn_some(world, &mut here, &mut self.materials, all.solids)? {}
         }
         while !town.spawn_some(world, &mut here.spawned, all)? {}
         for step in [Last::Lights, Last::Livestock, Last::Cats, Last::Smoke] {
@@ -1252,7 +1276,7 @@ impl NearTowns {
                     if h.spawn_some(
                         world,
                         &mut here,
-                        &mut self.spring_water,
+                        &mut self.materials,
                         self.hand_over.solids,
                     )? {
                         built.art = None;

@@ -228,6 +228,8 @@ pub struct Place {
     /// Where a coastal settlement's harbour goes.
     #[serde(default)]
     pub harbour: Option<Harbour>,
+    #[serde(default)]
+    pub canopy: Option<crate::continent::canopy::Site>,
 }
 
 /// A wall round a settlement.
@@ -360,6 +362,47 @@ impl WorldMap {
                 ring_set_distance(&a.outline, p).total_cmp(&ring_set_distance(&b.outline, p))
             })
             .expect("a map has regions")
+    }
+
+    fn check_construction(&self, say: &mut impl FnMut(String)) {
+        // Town walls, quarters and harbours say what Engine can build.
+        for p in &self.places {
+            if let Some(w) = &p.wall {
+                if w.kind != "palisade" && w.kind != "stone" {
+                    say(format!(
+                        "{}: wall kind {} is neither palisade nor stone",
+                        p.id, w.kind
+                    ));
+                }
+            }
+            for q in &p.districts {
+                if !(0.0..1.0).contains(&q.from) || !(0.0..=90.0).contains(&q.spread_deg) {
+                    say(format!(
+                        "{}: the {} quarter needs from in 0..1 and spread 0..90",
+                        p.id, q.culture
+                    ));
+                }
+            }
+            if let Some(site) = &p.canopy {
+                if p.kind != "settlement" || site.entrance(self, p.at).is_none() {
+                    say(format!("{}: upper town needs a market and room for the eastern approach", p.id));
+                }
+            }
+            if let Some(h) = &p.harbour {
+                let len = (h.out[0] * h.out[0] + h.out[1] * h.out[1]).sqrt();
+                let out = |s: f32| [h.at[0] + h.out[0] * s, h.at[1] + h.out[1] * s];
+                if (len - 1.0).abs() > 0.02 {
+                    say(format!("{}: harbour out is not a unit vector", p.id));
+                } else if self.shore_distance(h.at) > 30.0 {
+                    say(format!("{}: harbour is not on the shore", p.id));
+                } else if self.on_land(out(60.0)) || self.on_land(out(200.0)) {
+                    say(format!("{}: harbour does not face the sea", p.id));
+                }
+                if dist(h.at, p.at) > p.footprint_m.unwrap_or(0.0) {
+                    say(format!("{}: harbour lies outside its footprint", p.id));
+                }
+            }
+        }
     }
 
     /// Everything that is wrong with the map, as sentences; empty when it holds.
@@ -516,39 +559,7 @@ impl WorldMap {
         if let Err(e) = self.check_towns() {
             say(e.0);
         }
-        // Town walls, quarters and harbours say what Engine can build.
-        for p in &self.places {
-            if let Some(w) = &p.wall {
-                if w.kind != "palisade" && w.kind != "stone" {
-                    say(format!(
-                        "{}: wall kind {} is neither palisade nor stone",
-                        p.id, w.kind
-                    ));
-                }
-            }
-            for q in &p.districts {
-                if !(0.0..1.0).contains(&q.from) || !(0.0..=90.0).contains(&q.spread_deg) {
-                    say(format!(
-                        "{}: the {} quarter needs from in 0..1 and spread 0..90",
-                        p.id, q.culture
-                    ));
-                }
-            }
-            if let Some(h) = &p.harbour {
-                let len = (h.out[0] * h.out[0] + h.out[1] * h.out[1]).sqrt();
-                let out = |s: f32| [h.at[0] + h.out[0] * s, h.at[1] + h.out[1] * s];
-                if (len - 1.0).abs() > 0.02 {
-                    say(format!("{}: harbour out is not a unit vector", p.id));
-                } else if self.shore_distance(h.at) > 30.0 {
-                    say(format!("{}: harbour is not on the shore", p.id));
-                } else if self.on_land(out(60.0)) || self.on_land(out(200.0)) {
-                    say(format!("{}: harbour does not face the sea", p.id));
-                }
-                if dist(h.at, p.at) > p.footprint_m.unwrap_or(0.0) {
-                    say(format!("{}: harbour lies outside its footprint", p.id));
-                }
-            }
-        }
+        self.check_construction(&mut say);
         // Every settlement needs a road. Streets form one connected network
         // per landmass. The transport service covers open water.
         let net = road_networks(&self.roads);

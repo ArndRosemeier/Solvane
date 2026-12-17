@@ -1846,10 +1846,10 @@ fn prepare_play(
         bar_shown, bar_ui, death_ui, gravestones, quest_ui, sky_speed, talk_near, weather_sys,
         wonders_ui, } =
         prepare_world_books(&light, &continent_id, &continent, rules, &mut host, &wonders_file, &area)?;
-    let GateAndStart { way_in, spots, gate, } =
+    let GateAndStart { way_in, spots, gate, gate_floor } =
         gate_and_start(&continent, &map_towns, &encounters, &camp_floors, &continent_id, &starts, rules, &mut start)?;
     let ShotStarts { mut start_floor, camp_shot, camp_eye_away, } =
-        shot_starts(&camp_sites, &mut start, &planned_clashes, &mut host, pet_demo, spell_demo, &continent, inn_demo, &way_in, &wildlife)?;
+        shot_starts(&camp_sites, &mut start, &planned_clashes, &mut host, pet_demo, spell_demo, &continent, inn_demo, &way_in, &wildlife, gate_floor)?;
     let StartPlace { feet0, saves, world_save, hollow_walk, keep_walk, start_pitch, harbour_walk,
         veyn_walk, } =
         place_start(&character, &map_id, joining, &starts, &spots, &mut start, &area, &continent, &mut start_floor, &map_towns, rules)?;
@@ -2789,6 +2789,7 @@ fn prepare_world_books(light: &RegionLight, continent_id: &String, continent: &A
 
 /// What `gate_and_start` hands on to the rest of the setup.
 struct GateAndStart {
+    gate_floor: Option<f32>,
     way_in: Option<solvane_game::towns::WayIn>,
     spots: Arc<solvane_game::gate::Land>,
     gate: Gate,
@@ -2817,6 +2818,7 @@ fn gate_and_start(continent: &Arc<Continent>, map_towns: &Arc<solvane_game::town
     // SOLVANE_START=<town>:inn (or :temple, :smithy, :bakery, :hall): five
     // metres before the door of the town's first such house, facing it.
     // SOLVANE_START=<town>:market: in the market, as a new character.
+    let mut gate_floor = None;
     let mut way_in: Option<solvane_game::towns::WayIn> = None;
     if let Some(v) = setting("SOLVANE_START") {
         let (id, house) = match v.split_once(':') {
@@ -2860,14 +2862,13 @@ fn gate_and_start(continent: &Arc<Continent>, map_towns: &Arc<solvane_game::town
                 }
             }
         }
-        if house.as_deref() == Some("market") {
-            // The town's market, where most peoples' characters begin.
-            let town = map_towns
-                .plan_of(&id)
-                .ok_or_else(|| bad(format!("SOLVANE_START: {id} is not a town")))?;
-            let (at, yaw) = solvane_game::gate::market_spot(&town.plan).map_err(bad)?;
-            start.at = [at[0] as f32, at[1] as f32];
-            start.yaw_deg = yaw;
+        if matches!(house.as_deref(), Some("market" | "canopy")) {
+            let end = spots.start(&solvane_areas::destinations::Spot {
+                place: Some(id), spot: house, ..Default::default()
+            }).map_err(bad)?;
+            start.at = [end.at[0], end.at[2]];
+            start.yaw_deg = end.yaw_deg;
+            gate_floor = Some(end.at[1]);
         } else if let Some(house) = house {
             use engine::settlement::town::BuildingKind as K;
             let kind = match house.as_str() {
@@ -2878,7 +2879,7 @@ fn gate_and_start(continent: &Arc<Continent>, map_towns: &Arc<solvane_game::town
                 "hall" => K::Hall,
                 other => {
                     return Err(bad(format!(
-                    "SOLVANE_START={id}:{other}: use market, inn, temple, smithy, bakery or hall"
+                    "SOLVANE_START={id}:{other}: use market, canopy, inn, temple, smithy, bakery or hall"
                 )))
                 }
             };
@@ -2892,7 +2893,7 @@ fn gate_and_start(continent: &Arc<Continent>, map_towns: &Arc<solvane_game::town
             way_in = Some(way);
         }
     }
-    Ok(GateAndStart { way_in, spots, gate })
+    Ok(GateAndStart { way_in, spots, gate, gate_floor })
 }
 
 /// What `shot_starts` hands on to the rest of the setup.
@@ -2903,7 +2904,7 @@ struct ShotStarts {
 }
 
 /// Starts for shots: by a camp (SOLVANE_CAMP), at a spot (SOLVANE_AT), by a wild group (SOLVANE_WILD).
-fn shot_starts(camp_sites: &Vec<(String, [f32; 2])>, start: &mut solvane_areas::data::Start, planned_clashes: &Vec<solvane_areas::life::Clash>, host: &mut Host, pet_demo: bool, spell_demo: bool, continent: &Arc<Continent>, inn_demo: bool, way_in: &Option<solvane_game::towns::WayIn>, wildlife: &Wildlife) -> EngineResult<ShotStarts> {
+fn shot_starts(camp_sites: &Vec<(String, [f32; 2])>, start: &mut solvane_areas::data::Start, planned_clashes: &Vec<solvane_areas::life::Clash>, host: &mut Host, pet_demo: bool, spell_demo: bool, continent: &Arc<Continent>, inn_demo: bool, way_in: &Option<solvane_game::towns::WayIn>, wildlife: &Wildlife, gate_floor: Option<f32>) -> EngineResult<ShotStarts> {
     // SOLVANE_CAMP=<camp id>[:<bearing>,<metres>,<height>]: a shot of that
     // mob camp (encounters.json) from `metres` off on that compass bearing
     // (yaw degrees: 0 from the south, 90 from the east), `height` above the
@@ -2970,8 +2971,9 @@ fn shot_starts(camp_sites: &Vec<(String, [f32; 2])>, start: &mut solvane_areas::
     // SOLVANE_AT=<x>,<z>[,<yaw>]: start at that spot of the map, for a shot
     // of something that stands there (a camp, a doorway). With
     // <x>,<y>,<z>,<yaw> the start is a dungeon's floor near that height.
-    let mut start_floor = None;
+    let mut start_floor = if camp_shot.is_none() { gate_floor } else { None };
     if let Some(v) = setting("SOLVANE_AT") {
+        start_floor = None;
         let n: Vec<f32> = v
             .split(',')
             .map(|s| s.trim().parse::<f32>())
@@ -3016,6 +3018,7 @@ fn shot_starts(camp_sites: &Vec<(String, [f32; 2])>, start: &mut solvane_areas::
         })?;
         let back = (from - site).normalize_or(Vec2::X);
         let at = site + back * 45.0;
+        start_floor = None;
         start.at = [at.x, at.y];
         start.yaw_deg = (site.x - at.x).atan2(site.y - at.y).to_degrees();
     }
@@ -3059,6 +3062,9 @@ fn place_start(character: &Option<CharacterSave>, map_id: &String, joining: bool
         })?;
         start.at = [end.at[0], end.at[2]];
         start.yaw_deg = end.yaw_deg;
+        if home.spot.as_deref() == Some("canopy") {
+            *start_floor = Some(end.at[1]);
+        }
         if home.spot.as_deref() == Some("gate") {
             start_pitch = -1.;
         }
