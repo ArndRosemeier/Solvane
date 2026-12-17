@@ -740,6 +740,9 @@ fn row_note(w: &WareRow) -> (String, &'static str) {
 }
 
 fn deal(v: &TradeView, pick: Pick, tab: Tab, w: &WareRow) -> Intent {
+    if w.horse {
+        return Intent::Trade(TradeOp::Horse { vendor: v.vendor.clone() });
+    }
     let index = w.card.id.0 as u32;
     let _ = (pick, tab);
     match pick {

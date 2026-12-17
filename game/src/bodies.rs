@@ -8,6 +8,7 @@
 //! [`ClipBook`]) for players and `data/looks/creatures.json` for creatures.
 
 mod awakening;
+mod riding;
 
 use crate::clipbake;
 use crate::clips::ClipBook;
@@ -53,6 +54,7 @@ struct Loco {
 
 /// How a player body animates: the graph, and which triggers exist.
 pub struct PlayerRig {
+    saddle: riding::Saddle,
     fit: Option<crate::physique::Fit>,
     pub model: Arc<AnimatedModel>,
     /// "metahuman", for reports.
@@ -179,6 +181,7 @@ pub fn player_rig_as(
             ability_clips.insert(a.id.clone(), c);
         }
     }
+    let saddle = riding::Saddle::fit(root, &mut model)?;
     let BakedClips { library, baked, started, } =
         bake_library_clips(&pack, &mut wanted, &mut model, &mut speeds, &sit_up)?;
     let has = |c: &str| model.find_clip(c).is_some();
@@ -193,7 +196,7 @@ pub fn player_rig_as(
 
     let locos = rig_locos(&ready, &fwalk, &frun, &walk_back, &has, &run_back, &mps, &first)?;
 
-    let mut g = AnimGraph::new("idle").state(AnimState::looped("idle", "idle"));
+    let mut g = saddle.states(AnimGraph::new("idle").state(AnimState::looped("idle", "idle")));
     let stand_fight = first(&ready);
     if let Some(c) = &stand_fight {
         g = g.state(AnimState::looped("ready", c.clone()));
@@ -231,6 +234,7 @@ pub fn player_rig_as(
     }
     g.validate(&model)?;
     Ok(PlayerRig {
+        saddle,
         fit,
         model: Arc::new(model),
         kind,

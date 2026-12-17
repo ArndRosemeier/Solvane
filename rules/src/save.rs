@@ -169,6 +169,9 @@ pub struct CharacterSave {
     #[serde(default)]
     pub discovered: std::collections::BTreeSet<String>,
     /// Bosses whose guaranteed seeded reward this character has collected.
+    /// Purchased riding animal. The rider always logs in on foot.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mount: Option<String>,
     pub boss_rewards: std::collections::BTreeSet<String>,
     /// The land seen and the places found, for the world map (`chart.rs`).
     #[serde(default)]
@@ -439,6 +442,7 @@ impl Rules {
             xp: 0,
             debt: 0.0,
             discovered: Default::default(),
+            mount: None,
             boss_rewards: Default::default(),
             chart: Default::default(),
             guide: GuideProgress::default(),

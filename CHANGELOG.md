@@ -2,6 +2,12 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.555 (2026-12-17)
+
+- At level 15, buy a Greenhill Cob from a provisioner. Press H outside to ride or dismount. Hold Shift to walk and recover stamina. You can change the key in Controls.
+- Friends see the rider in co-op. Attacking, swimming, climbing and going indoors put you back on foot. A hit can throw and daze you.
+- GM mode lets you try the horse without buying it. The loan ends when you turn GM mode off.
+
 ## 0.554 (2026-12-17)
 
 - Look for ivory arches and crystal roofs in Valenport’s Elven quarter and the lower streets of Sylvaris. Woven branches and living linden crowns shelter the streets of Vael-Root and Morrow Post.

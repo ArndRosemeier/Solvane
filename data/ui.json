@@ -25,6 +25,7 @@
       "gate": ["Gate (GM)", "G"],
       "action_bars": ["Action bars", "N"],
       "switch_bar": ["Switch bar", "Z"],
+      "ride": ["Call mount / dismount", "H"],
       "sit": ["Sit / stand (meditate)", "X"],
       "lantern": ["Belt lantern", "L"],
       "ability_1": ["Ability 1", "1"],

@@ -72,6 +72,14 @@ struct Other {
     casting: Option<String>,
 }
 
+impl Other {
+    fn despawn(mut self, world: &mut World) {
+        self.held.clear(world);
+        self.rig.clear_mount(world);
+        world.despawn(self.entity);
+    }
+}
+
 /// Every other player's body.
 pub struct Others {
     root: PathBuf,
@@ -201,8 +209,7 @@ impl Others {
             .collect();
         for w in gone {
             if let Some(o) = self.bodies.remove(&w) {
-                o.held.clear(world);
-                world.despawn(o.entity);
+                o.despawn(world);
             }
             self.building.remove(&w);
         }
@@ -212,8 +219,7 @@ impl Others {
                 // or faded: a new body.
                 if !o.appearance.matches(p) {
                     if let Some(o) = self.bodies.remove(w) {
-                        o.held.clear(world);
-                        world.despawn(o.entity);
+                        o.despawn(world);
                     }
                 }
             }
@@ -330,6 +336,7 @@ impl Others {
                 swimming: level.is_some_and(|l| l - f.y > swim.float_depth - 0.15),
                 under: level.is_some_and(|l| f.y + swim.eye_height < l),
             };
+            o.rig.ride(world, o.entity, p.ride.mounted, speed)?;
             o.rig.drive(
                 world,
                 o.entity,

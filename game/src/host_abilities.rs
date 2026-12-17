@@ -57,6 +57,7 @@ impl Host {
         {
             return Err(Refused::NotAFoe);
         }
+        let hostile = ab.target == TargetKind::Enemy;
         self.fight
             .use_ability(unit, &id, target)
             .map_err(|r| Refused::from_fight(&r))?;
@@ -64,6 +65,9 @@ impl Host {
         // Even instant casts queue Used. Save the choices only on success,
         // before draining events, so a refused retry cannot retarget a cast.
         let p = self.players.get_mut(&who).unwrap();
+        if hostile {
+            p.ride.mounted = false;
+        }
         if let Some(fallen) = fallen {
             p.raising = Some((id.clone(), fallen));
         }
