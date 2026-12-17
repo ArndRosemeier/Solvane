@@ -1,5 +1,6 @@
 //! Fractured limestone on the canopy rivers. The terrain carries the
 //! continuous bank. Solid, flat-shaded facets break its silhouette.
+use super::{wet_rock, Models};
 use engine::{prelude::*, stream::Tile};
 use solvane_areas::{
     continent::canopy::{Grove, FALLS, MOUTH, SOURCE},
@@ -12,7 +13,12 @@ pub(super) fn bank(g: &Grove, x: f32, z: f32) -> bool {
 
 /// Stream with the terrain workers. Assign a whole joint to one tile,
 /// independent of which neighbouring tiles happen to be resident.
-pub(super) fn stream(g: &Grove, tile: &mut Tile, stone: &TextureLayer) -> EngineResult<()> {
+pub(super) fn stream(
+    g: &Grove,
+    tile: &mut Tile,
+    stone: &TextureLayer,
+    models: &Models,
+) -> EngineResult<()> {
     let [x, y, z] = g.origin;
     if tile.max().x < x - 65.
         || tile.min().x > x + 120.
@@ -22,15 +28,27 @@ pub(super) fn stream(g: &Grove, tile: &mut Tile, stone: &TextureLayer) -> Engine
         return Ok(());
     }
     let mut mesh = Mesh::new();
-    survey(g, |x, z| tile.contains(x, z), |slab| slab.draw(&mut mesh))?;
+    let mut plants = Vec::new();
+    survey(
+        g,
+        |x, z| tile.contains(x, z),
+        |slab| {
+            slab.draw(&mut mesh)?;
+            slab.plants(g, |kind, seed, place| {
+                if let Some(model) = models.by_kind(kind, seed) {
+                    plants.push((model, place));
+                }
+            });
+            Ok(())
+        },
+    )?;
+    for (model, place) in plants {
+        tile.place(model, place);
+    }
     if mesh.face_count() > 0 {
         stone.apply_uv(&mut mesh)?;
         mesh.set_surface_material(SurfaceMaterial::STONE.with_seed(371.));
-        mesh.set_growth(Growth {
-            moss: 0.26,
-            lichen: 0.21,
-            stains: 0.34,
-        })?;
+        mesh.set_growth(wet_rock::GROWTH)?;
         tile.spawn_solid(mesh, Place::new(x, y, z));
     }
     Ok(())
@@ -194,6 +212,14 @@ impl Joint {
 }
 
 impl Slab {
+    fn plants(&self, g: &Grove, plant: impl FnMut(&'static str, u64, Place)) {
+        let origin = Vec3::from_array(g.origin);
+        let [a, b] = if self.side > 0. { [1, 2] } else { [2, 1] };
+        let edge = [a, b].map(|i| origin + self.rings[1][i]);
+        let foot = origin + (self.rings[0][1] + self.rings[0][2]) * 0.5;
+        wet_rock::colonise(edge, foot, g.level(foot.z), plant);
+    }
+
     fn draw(&self, mesh: &mut Mesh) -> EngineResult<()> {
         let mut quad = |mut f: [usize; 4]| -> EngineResult<()> {
             if self.side < 0. {

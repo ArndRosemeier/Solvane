@@ -543,11 +543,7 @@ impl PreparedHabitatModels {
             lichen: 0.16,
             stains: 0.28,
         });
-        let mossy_g = Some(Growth {
-            moss: 0.34,
-            lichen: 0.38,
-            stains: 0.36,
-        });
+        let mossy_g = Some(crate::land::wet_rock::GROWTH);
         let monolith_g = Some(Growth {
             moss: 0.32,
             lichen: 0.55,
