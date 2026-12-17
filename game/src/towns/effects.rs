@@ -1,0 +1,169 @@
+//! Mutate only via Effects. A sleeping source owns no lamp or particle
+//! slot. Existing particles finish their lives when the source stops.
+use engine::prelude::*;
+
+#[derive(Default)]
+pub(super) struct Effects {
+    lights: Vec<Light>,
+    sources: Vec<Source>,
+}
+
+struct Light {
+    lamp: Lamp,
+    room: Option<RoomId>,
+    live: Option<LampId>,
+}
+
+struct Source {
+    emitter: ParticleEmitter,
+    reach: f32,
+    room: Option<RoomId>,
+    live: Option<EmitterId>,
+}
+
+impl Effects {
+    pub fn light(&mut self, world: &mut World, lamp: Lamp) -> EngineResult<()> {
+        let room = world.room_at(lamp.position);
+        let mut light = Light {
+            lamp,
+            room,
+            live: None,
+        };
+        light.update(world, 0., world.room_at(world.camera().eye()))?;
+        self.lights.push(light);
+        Ok(())
+    }
+
+    pub fn add(
+        &mut self,
+        world: &mut World,
+        emitter: ParticleEmitter,
+        reach: f32,
+    ) -> EngineResult<()> {
+        let room = world.room_at(emitter.position());
+        let mut source = Source {
+            emitter,
+            room,
+            reach,
+            live: None,
+        };
+        source.update(world)?;
+        self.sources.push(source);
+        Ok(())
+    }
+
+    pub fn tick(&mut self, world: &mut World, daylight: f32) -> EngineResult<()> {
+        let inside = world.room_at(world.camera().eye());
+        for light in &mut self.lights {
+            light.update(world, daylight, inside)?;
+        }
+        for source in &mut self.sources {
+            source.update(world)?;
+        }
+        Ok(())
+    }
+
+    pub fn remove(&mut self, world: &mut World) {
+        for id in self.lights.drain(..).filter_map(|l| l.live) {
+            world.remove_lamp(id);
+        }
+        for id in self.sources.drain(..).filter_map(|s| s.live) {
+            let _ = world.particles_mut().stop(id);
+        }
+    }
+}
+
+impl Light {
+    fn update(
+        &mut self,
+        world: &mut World,
+        daylight: f32,
+        inside: Option<RoomId>,
+    ) -> EngineResult<()> {
+        let mut lamp = self.lamp;
+        let reach = if self.live.is_some() { 90. } else { 75. };
+        let d = world.camera().eye().distance_squared(lamp.position);
+        if self.room.is_none() {
+            lamp.intensity *= (1. - daylight).clamp(0., 1.);
+        }
+        if d > reach * reach
+            || lamp.intensity < 0.02
+            || self.room.is_some_and(|r| !world.room_visible(r))
+        {
+            if let Some(id) = self.live.take() {
+                world.remove_lamp(id);
+            }
+            return Ok(());
+        }
+        lamp.shadows &= d < 28. * 28. && self.room == inside;
+        if let Some(id) = self.live {
+            if world.lamp(id) != Some(&lamp) {
+                world.set_lamp(id, lamp)?;
+            }
+        } else {
+            let id = world.add_lamp(lamp)?;
+            self.live = Some(id);
+            world.set_lamp_room(id, self.room)?;
+        }
+        Ok(())
+    }
+}
+
+impl Source {
+    fn update(&mut self, world: &mut World) -> EngineResult<()> {
+        let reach = self.reach + if self.live.is_some() { 20. } else { 0. };
+        let awake = world
+            .camera()
+            .eye()
+            .distance_squared(self.emitter.position())
+            <= reach * reach
+            && self.room.is_none_or(|r| world.room_visible(r));
+        match (awake, self.live) {
+            (true, None) => self.live = Some(world.particles_mut().start(self.emitter)?),
+            (false, Some(id)) => {
+                world.particles_mut().stop(id)?;
+                self.live = None;
+            }
+            _ => {}
+        }
+        Ok(())
+    }
+}
+
+#[test]
+fn lamps_and_fire_follow_the_camera_and_visible_rooms() {
+    let mut world = World::new();
+    let mut fx = Effects::default();
+    let room = world
+        .add_room(Room::new(Vec3::ZERO, Vec3::splat(3.)))
+        .unwrap();
+    let look = |w: &mut World, z| {
+        w.look_orbit(Vec3::new(0., 0., z), 0., 1., 0.);
+        w.update_room_visibility(1.);
+    };
+    look(&mut world, 0.);
+    fx.light(&mut world, Lamp::fire(Vec3::ZERO)).unwrap();
+    fx.light(&mut world, Lamp::fire(Vec3::X * 6.)).unwrap();
+    fx.add(&mut world, ParticleEmitter::flames(Vec3::ZERO, 0.35), 70.)
+        .unwrap();
+    fx.tick(&mut world, 1.).unwrap();
+    assert_eq!(world.lamps().count(), 1);
+    assert!(world.lamps().next().unwrap().1.shadows);
+    assert_eq!(world.particles_mut().running(), 1);
+    look(&mut world, 12.);
+    fx.tick(&mut world, 1.).unwrap();
+    assert!(!world.room_visible(room));
+    assert_eq!(world.lamps().count(), 0);
+    assert_eq!(world.particles_mut().running(), 0);
+    fx.tick(&mut world, 0.).unwrap();
+    assert_eq!(world.lamps().count(), 1);
+    look(&mut world, 200.);
+    fx.tick(&mut world, 0.).unwrap();
+    assert_eq!(world.lamps().count(), 0);
+    look(&mut world, 0.);
+    fx.tick(&mut world, 0.).unwrap();
+    assert_eq!(world.particles_mut().running(), 1);
+    fx.remove(&mut world);
+    assert_eq!(world.particles_mut().running(), 0);
+    assert_eq!(world.lamps().count(), 0);
+}

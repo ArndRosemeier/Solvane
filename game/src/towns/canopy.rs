@@ -117,7 +117,10 @@ impl District {
             let p = s.base.position + offset;
             let detail = if i < 2 { TreeLod::Hero } else { TreeLod::Mid };
             trees.push((
-                great_tree::mesh(&s.tree, detail)?.prepare(),
+                vec![
+                    (great_tree::mesh(&s.tree, detail)?.prepare(), 320.),
+                    (great_tree::mesh(&s.tree, TreeLod::Far)?.prepare(), 3000.),
+                ],
                 Place::new(p.x, p.y, p.z),
             ));
             b.solids.push(Solid::post(
@@ -160,7 +163,7 @@ pub(super) struct Build {
     at: Place,
     deck: Option<PreparedMesh>,
     solids: Vec<Solid>,
-    trees: Vec<(PreparedMesh, Place)>,
+    trees: Vec<(Vec<(PreparedMesh, f32)>, Place)>,
     opaque: Vec<PreparedMesh>,
     panes: Vec<PreparedMesh>,
     orchard: Vec<(PreparedMesh, f32)>,
@@ -239,7 +242,10 @@ impl Build {
             world.add_body(id, Body::fixed().shape(BodyShape::Mesh))?;
             here.canopy.solids = Some(world.add_solids(std::mem::take(&mut self.solids))?);
         } else if let Some((mesh, p)) = self.trees.pop() {
-            here.spawned.panes.push(world.place_prepared(mesh, p)?);
+            let id = world.spawn_lod_prepared(mesh)?;
+            here.spawned.sets.push(id);
+            world.set_lod_places(id, &[p])?;
+            world.set_lod_detail_unload(id, true)?;
         } else if let Some(pool) = self.pools.pop() {
             here.still.push(world.add_still_water(pool)?);
         } else if let Some(fall) = self.falls.pop() {
@@ -277,8 +283,8 @@ impl Build {
         } else if !self.lamps.is_empty() {
             for _ in 0..8 {
                 let Some(p) = self.lamps.pop() else { break };
-                here.lamps
-                    .push(world.add_lamp(Lamp::point(p, rgb(255, 169, 79), 5.2, 10.))?);
+                here.effects
+                    .light(world, Lamp::point(p, rgb(255, 169, 79), 5.2, 10.))?;
             }
         } else {
             return Ok(true);

@@ -2,6 +2,13 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.545 (2026-12-17)
+
+- City doors now control interior visibility, including Pineward’s six homes. Distant lamps, fires and smoke sleep, and outdoor lamps dim in daylight.
+- Large landmarks draw in smaller sections. The great trees of Sylvaris and Vael-Root use simpler distant models. Townsfolk and individual watch posts sleep closer to town.
+- Keep loose pebbles off red-earth building pads and vegetation out of harbour decks, the Solkara stairs and Pineward walks.
+- Engine 0.392 skips character, crowd and water sheet draws hidden behind scenery.
+
 ## 0.544 (2026-12-17)
 
 - Vael-Root’s heart tree stands on a dry shelf. The river bends east around the grove, and four bridges meet at the court. New streets climb the western hillside and cross above the falls.

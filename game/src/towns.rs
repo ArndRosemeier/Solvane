@@ -17,6 +17,7 @@
 
 pub(crate) mod landmarks;
 pub(crate) mod canopy;
+mod effects;
 mod wear;
 
 use engine::prelude::*;
@@ -264,8 +265,10 @@ pub struct MapTowns {
     towns: Vec<MapTown>,
     // Mutate only via MapTowns::new. Most body queries are far from a port.
     ports: Vec<usize>,
+    steps: Option<(Vec2, Vec2)>,
     // Mutate only via MapTowns::pineward on a planning or loading thread.
     pineward: OnceLock<Option<crate::pineward::Grove>>,
+    grove_bounds: Option<(Vec2, f32)>,
 }
 
 impl MapTowns {
@@ -303,11 +306,17 @@ impl MapTowns {
             .enumerate()
             .filter_map(|(k, t)| land.map.places[t.place].harbour.is_some().then_some(k))
             .collect();
+        let grove_bounds = towns.iter().find_map(|t| {
+            let p = &land.map.places[t.place];
+            (p.id == crate::pineward::TOWN).then(|| (Vec2::from_array(p.at), t.reach))
+        });
         MapTowns {
+            grove_bounds,
             canopies: land.groves.iter().map(|&g| canopy::District::new(g, &land)).collect(),
             keep: crate::dungeon::keep::Site::find(&land),
             concord: landmarks::Concord::find(&land),
             ports,
+            steps: landmarks::step_bounds(&land),
             land,
             towns,
             pineward: OnceLock::new(),
@@ -316,14 +325,8 @@ impl MapTowns {
 
     /// Reject distant tiles and saved positions before asking for a town plan.
     pub(crate) fn near_pineward(&self, min: Vec2, max: Vec2) -> bool {
-        self.towns.iter().any(|t| {
-            let p = &self.land.map.places[t.place];
-            if p.id != crate::pineward::TOWN {
-                return false;
-            }
-            let at = Vec2::from_array(p.at);
-            at.distance_squared(at.clamp(min, max)) < t.reach * t.reach
-        })
+        self.grove_bounds
+            .is_some_and(|(at, r)| at.distance_squared(at.clamp(min, max)) < r * r)
     }
 
     pub(crate) fn pineward(&self) -> Option<&crate::pineward::Grove> {
@@ -361,6 +364,32 @@ impl MapTowns {
     /// The pointer axle used for the pilot's optional observation.
     pub fn concord_dial(&self) -> Option<[f32; 3]> {
         self.concord.map(landmarks::Concord::dial)
+    }
+
+    /// Exact footprints, including the passages below raised decks.
+    pub(crate) fn paved(&self, x: f32, z: f32) -> bool {
+        let p = Vec2::new(x, z);
+        if self
+            .steps
+            .is_some_and(|(lo, hi)| p.cmpge(lo).all() && p.cmple(hi).all())
+        {
+            return true;
+        }
+        if self.near_pineward(p, p) && self.pineward().is_some_and(|g| g.over_deck(x, z)) {
+            return true;
+        }
+        self.ports.iter().any(|&k| {
+            let t = &self.towns[k];
+            let at = self.land.map.places[t.place].at;
+            (x - at[0]).abs().max((z - at[1]).abs()) <= t.reach
+                && self.planned(k).is_some_and(|town| {
+                    town.plan
+                        .harbour
+                        .as_ref()
+                        .and_then(|h| h.floor(x.into(), z.into()))
+                        .is_some()
+                })
+        })
     }
 
     /// Recheck the same approaches on arrival and eviction, including portals.
@@ -669,23 +698,22 @@ pub fn way_in(plan: &TownPlan, kind: BuildingKind, out_m: f64) -> Option<WayIn> 
 /// oven, and a lamp in each lantern hung from the beams.
 fn light_inside(world: &mut World, lights: &InsideLights, here: &mut Here) -> EngineResult<()> {
     for &at in &lights.fires {
-        (here.lamps).push(world.add_lamp(Lamp::fire(at).intensity(6.0).range(9.0))?);
-        (here.emitters).push(
-            world
-                .particles_mut()
-                .start(ParticleEmitter::flames(at, 0.35))?,
-        );
+        here.effects
+            .light(world, Lamp::fire(at).intensity(6.).range(9.))?;
+        here.effects
+            .add(world, ParticleEmitter::flames(at, 0.35), 70.)?;
     }
-    // Close-set lamps on either side of the door share a small room.
     for &at in &lights.cottage_lamps {
-        here.lamps.push(
-            world.add_lamp(Lamp::point(at, Color::rgb(255, 230, 200), 0.62, 3.8).flicker(0.08))?,
-        );
+        here.effects.light(
+            world,
+            Lamp::point(at, Color::rgb(255, 230, 200), 0.62, 3.8).flicker(0.08),
+        )?;
     }
     for &at in &lights.lanterns {
-        (here.lamps).push(
-            world.add_lamp(Lamp::point(at, Color::rgb(255, 212, 170), 3.5, 9.0).flicker(0.15))?,
-        );
+        here.effects.light(
+            world,
+            Lamp::point(at, Color::rgb(255, 212, 170), 3.5, 9.).flicker(0.15),
+        )?;
     }
     Ok(())
 }
@@ -803,8 +831,9 @@ struct Here {
     spawned: SpawnedTown,
     wheels: Vec<landmarks::Wheel>,
     tide: landmarks::TideDial,
-    lamps: Vec<LampId>,
-    emitters: Vec<EmitterId>,
+    effects: effects::Effects,
+    door_links: Vec<Option<OpeningId>>,
+    cottages: Vec<RoomId>,
     fogs: Vec<LocalFogId>,
     herds: Vec<HerdId>,
     cats: Option<CatTownId>,
@@ -845,16 +874,17 @@ impl Here {
             }
         }
         self.canopy.remove(world);
-        for l in self.lamps.drain(..) {
-            world.remove_lamp(l);
+        self.effects.remove(world);
+        for (_, room) in std::mem::take(&mut self.spawned.rooms) {
+            world.remove_room(room);
         }
+        for room in self.cottages.drain(..) {
+            world.remove_room(room);
+        }
+        self.spawned.doors.clear();
         for w in self.still.drain(..) {
             // Already gone (the world was reset) is fine: it is out either way.
             let _ = world.remove_still_water(w);
-        }
-        for e in self.emitters.drain(..) {
-            // Already gone (a burst that ended) is fine: it is out either way.
-            let _ = world.particles_mut().stop(e);
         }
         for f in self.fogs.drain(..) {
             world.local_fog_mut().remove(f);
@@ -929,7 +959,13 @@ impl NearTowns {
 
     /// Leaving towns have already stopped ticking before eviction removes
     /// the first mesh. Never address a wheel after its town unloads.
-    pub fn tick_landmarks(&mut self, world: &mut World, dt: f32, dial_open: bool) -> EngineResult<()> {
+    pub fn tick_landmarks(
+        &mut self,
+        world: &mut World,
+        dt: f32,
+        dial_open: bool,
+        daylight: f32,
+    ) -> EngineResult<()> {
         for stage in &mut self.stage {
             // Synchronise the sight as each piece arrives. Other machinery
             // starts only once the town has finished its normal handover.
@@ -938,6 +974,7 @@ impl NearTowns {
                 Stage::Arriving(_, here) | Stage::Finishing(_, here, _) => (here, 0.),
                 _ => continue,
             };
+            here.effects.tick(world, daylight)?;
             let tide = here.tide.advance(dial_open, dt);
             for wheel in &mut here.wheels {
                 wheel.advance(world, running, tide)?;
@@ -955,7 +992,30 @@ impl NearTowns {
         })
     }
 
+    pub(crate) fn linked_doors(&self) -> impl Iterator<Item = (&DoorSite, Option<OpeningId>)> {
+        self.stage
+            .iter()
+            .filter_map(|s| match s {
+                Stage::Drawn(here) => Some(here.doors.iter().zip(here.door_links.iter().copied())),
+                _ => None,
+            })
+            .flatten()
+    }
+
     fn publish(&mut self, k: usize, mut here: Box<Here>, inside: InsideLights) {
+        // Engine portals are at the facade. The leaf is half a wall
+        // thickness further inside. Match once rather than every tick.
+        here.door_links = inside
+            .doors
+            .iter()
+            .map(|site| {
+                here.spawned
+                    .doors
+                    .iter()
+                    .find(|(sill, _)| sill.distance_squared(site.at) < 0.5 * 0.5)
+                    .map(|&(_, id)| id)
+            })
+            .collect();
         here.doors = inside.doors;
         self.fires.insert(k, inside.fires);
         self.stage[k] = Stage::Drawn(here);
@@ -1447,29 +1507,29 @@ impl NearTowns {
                         .with_lifetime(4.5)
                         .with_rate(4.)
                         .with_seed(i as u32 + 302);
-                    here.emitters.push(world.particles_mut().start(steam)?);
+                    here.effects.add(world, steam, 240.)?;
                 }
                 for (k, c) in chimney_tops(plan).into_iter().enumerate() {
                     if k % 3 == 0 {
                         let at = Vec3::new(c[0] as f32, c[1] as f32, c[2] as f32);
-                        (here.emitters).push(
-                            world
-                                .particles_mut()
-                                .start(ParticleEmitter::smoke(at, 0.9).with_rate(6.0))?,
-                        );
+                        here.effects.add(
+                            world,
+                            ParticleEmitter::smoke(at, 0.9).with_rate(6.),
+                            175.,
+                        )?;
                     }
                 }
                 if let Some(w) = &plan.wall {
                     for b in beacons(w) {
                         let at = Vec3::new(b[0] as f32, b[1] as f32, b[2] as f32);
-                        let particles = world.particles_mut();
-                        here.emitters
-                            .push(particles.start(ParticleEmitter::flames(at, 0.8))?);
-                        here.emitters.push(
-                            particles.start(ParticleEmitter::smoke(at + Vec3::Y * 0.8, 0.5))?,
-                        );
-                        here.lamps
-                            .push(world.add_lamp(Lamp::fire(at + Vec3::Y * 0.4))?);
+                        here.effects
+                            .add(world, ParticleEmitter::flames(at, 0.8), 150.)?;
+                        here.effects.add(
+                            world,
+                            ParticleEmitter::smoke(at + Vec3::Y * 0.8, 0.5),
+                            185.,
+                        )?;
+                        here.effects.light(world, Lamp::fire(at + Vec3::Y * 0.4))?;
                     }
                 }
                 // A war town's braziers: flames in each, a lamp in every other one,
@@ -1496,15 +1556,13 @@ impl NearTowns {
                     here.fogs.push(fog);
                     for (k, b) in f.fires().into_iter().enumerate() {
                         let at = Vec3::new(b[0] as f32, b[1] as f32 + 0.2, b[2] as f32);
-                        (here.emitters).push(
-                            world
-                                .particles_mut()
-                                .start(ParticleEmitter::flames(at, 0.45))?,
-                        );
+                        here.effects
+                            .add(world, ParticleEmitter::flames(at, 0.45), 100.)?;
                         if k % 2 == 0 {
-                            here.lamps.push(world.add_lamp(
-                                Lamp::fire(at + Vec3::Y * 0.3).intensity(4.0).range(8.0),
-                            )?);
+                            here.effects.light(
+                                world,
+                                Lamp::fire(at + Vec3::Y * 0.3).intensity(4.).range(8.),
+                            )?;
                         }
                     }
                 }
@@ -1739,16 +1797,21 @@ mod tests {
                 .any(|d| d.at.to_array() == path.door && d.yaw_deg == path.yaw_deg));
         }
         assert!(world.entity_count() > entities + 100, "the town is drawn");
+        let hearth = towns.fires_inside("oakhaven")[0];
+        world.look_orbit(hearth, 0., 1., 0.5);
+        towns.tick_landmarks(&mut world, 0., false, 0.).unwrap();
         assert!(world.lamps().count() > lamps, "its lamps are lit");
-        // Somewhere no town is within reach of: Oakhaven is left behind.
-        let away = (1..40)
-            .map(|i| feet + Vec3::new(i as f32 * 250.0, 0.0, 0.0))
-            .find(|a| {
-                (land.map.places.iter())
-                    .filter(|p| p.kind == "settlement")
-                    .all(|p| (p.at[0] - a.x).hypot(p.at[1] - a.z) > PREPARE_M + 100.0)
-            })
-            .expect("open land beside Oakhaven");
+        assert_eq!(
+            towns.linked_doors().filter(|(_, r)| r.is_some()).count(),
+            doors.len()
+        );
+        // A new settlement can fill any gap along the road. Go beyond
+        // the easternmost town so the test always crosses the eviction radius.
+        let east = land.map.places.iter()
+            .filter(|p| p.kind == "settlement")
+            .map(|p| p.at[0])
+            .fold(feet.x, f32::max);
+        let away = Vec3::new(east + FORGET_M + 100., feet.y, feet.z);
         let mut gone = vec![];
         for _ in 0..100_000 {
             towns.update(&mut world, &[away]).unwrap();
@@ -1760,6 +1823,7 @@ mod tests {
         assert_eq!(gone, ["oakhaven"]);
         assert_eq!(towns.door_sites().count(), 0);
         assert_eq!(world.entity_count(), entities, "every piece and pane left");
+        assert_eq!(world.room_count(), (0, 0, 0));
         assert_eq!(world.lamps().count(), lamps, "every lamp went out");
         assert_eq!(towns.drawn(), 0);
         assert!(towns.fires_inside("oakhaven").is_empty());

@@ -556,7 +556,7 @@ pub fn compile_gpu_scatter(
                 rc.id
             ))
         })?;
-        let resolve = |role: &str| region_role_slot(role).map(|slot| role_indices[slot]);
+        let resolve = |role: &str| recipes::region_role_slot(role).map(|slot| role_indices[slot]);
         for spec in &rc.gpu_scatter {
             push_spec(&mut out, &rc.id, spec, &resolve)?;
         }
@@ -605,23 +605,6 @@ fn suncoast_role_layer(role: &str) -> Option<usize> {
         "field" | "stubble" => Some(3),
         "road" => Some(4),
         "bank" => Some(5),
-        _ => None,
-    }
-}
-
-fn region_role_slot(role: &str) -> Option<usize> {
-    match role {
-        "floor" => Some(recipes::FLOOR),
-        "scrub" => Some(recipes::SCRUB),
-        "top" => Some(recipes::TOP),
-        "cliff" => Some(recipes::CLIFF),
-        "talus" => Some(recipes::TALUS),
-        "road" => Some(recipes::ROAD),
-        "verge" => Some(recipes::VERGE),
-        "bank" => Some(recipes::BANK),
-        "ruts" => Some(recipes::RUTS),
-        "field" => Some(recipes::FIELD),
-        "town_earth" => Some(recipes::TOWN_EARTH),
         _ => None,
     }
 }
@@ -2950,6 +2933,9 @@ impl Land {
     }
 
     fn built_paving(&self, x: f32, z: f32) -> f32 {
+        if self.towns.as_ref().is_some_and(|t| t.paved(x, z)) {
+            return 1.;
+        }
         self.towns
             .as_ref()
             .and_then(|t| t.keep)
@@ -4924,6 +4910,30 @@ mod tests {
         ];
         let pal = Palette::new(first, &recipes).unwrap();
 
+        // A red-earth building pad must never inherit the Bloodsteppe's
+        // pebble mask. Its wild floor must keep that same rule.
+        let rules = compile_gpu_scatter(&pal, &recipes, &area).unwrap();
+        let mut pads = 0;
+        for (region, slots) in map.regions.iter().zip(&pal.roles) {
+            let Some(slots) = slots else {
+                continue;
+            };
+            if region.biome == "the_eastern_bloodsteppe" {
+                assert!(rules.iter().any(|r| r.kind == ScatterKind::Pebble
+                    && r.layer_mask & (1u64 << slots[recipes::FLOOR]) != 0));
+            }
+            let pad = slots[recipes::TOWN_EARTH];
+            if pal.sets[pad].set == "red_earth" {
+                assert!(
+                    rules.iter().all(|r| r.layer_mask & (1u64 << pad) == 0),
+                    "{}",
+                    region.biome
+                );
+                pads += 1;
+            }
+        }
+        assert!(pads >= 6);
+
         // Count raw authored specs across Suncoast + all region recipes.
         let raw_count: usize = area.biome.gpu_scatter.len()
             + recipes
@@ -4932,7 +4942,6 @@ mod tests {
                 .flatten()
                 .map(|r| r.gpu_scatter.len())
                 .sum::<usize>();
-        let rules = compile_gpu_scatter(&pal, &recipes, &area).unwrap();
         assert!(!rules.is_empty(), "expected compiled GPU scatter rules");
         assert!(
             rules.len() <= MAX_SCATTER_RULES,

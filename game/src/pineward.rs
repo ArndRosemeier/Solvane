@@ -137,6 +137,11 @@ impl Grove {
         }
     }
 
+    pub(crate) fn over_deck(&self, x: f32, z: f32) -> bool {
+        let p = self.local(x, z);
+        p.abs().max_element() < 40. && walks::surface(p.x, p.y, self.stair_feet).is_some()
+    }
+
     /// Keep a walker under the bridge on the road, and one above it on the planks.
     pub(crate) fn floor(&self, [x, y, z]: [f32; 3]) -> Option<f32> {
         let p = self.local(x, z);
@@ -199,9 +204,12 @@ impl Grove {
             // The six interiors share oak grain and the town's day/night glass.
             engine::texgen::layer(engine::texgen::MedievalLayer::Oak)
                 .apply_triplanar(&mut home.lining)?;
-            for part in [home.room, home.lining, home.mesh] {
-                art.add(part, placed);
-            }
+            art.home(
+                placed,
+                home.half,
+                *doors.last().unwrap(),
+                [home.mesh, home.room, home.lining, home.furniture],
+            );
             boxes.extend(home.solids.into_iter().map(|(mut p, h)| {
                 p.position = frame.transform_point3(p.position);
                 p.yaw_degrees += base.yaw_degrees;

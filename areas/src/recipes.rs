@@ -636,6 +636,24 @@ pub const TOWN_EARTH: usize = 10;
 pub const TOWN_STREET: usize = 11;
 pub const SLOPE_COVER: usize = 12;
 
+/// Shared by the palette allocator and GPU scatter mask compiler.
+pub fn region_role_slot(role: &str) -> Option<usize> {
+    match role {
+        "floor" => Some(FLOOR),
+        "scrub" => Some(SCRUB),
+        "top" => Some(TOP),
+        "cliff" => Some(CLIFF),
+        "talus" => Some(TALUS),
+        "road" => Some(ROAD),
+        "verge" => Some(VERGE),
+        "bank" => Some(BANK),
+        "ruts" => Some(RUTS),
+        "field" => Some(FIELD),
+        "town_earth" => Some(TOWN_EARTH),
+        _ => None,
+    }
+}
+
 impl GroundRecipe {
     /// The sets by role: floor, scrub, top, cliff, talus, road, verge,
     /// bank, ruts (the road's own set where it has none), field (the
@@ -718,7 +736,7 @@ impl Palette {
                 Some(r) => {
                     let mut out = [0; ROLES];
                     for (k, s) in r.ground.sets().iter().enumerate() {
-                        if k == TOWN_STREET {
+                        if matches!(k, TOWN_STREET | TOWN_EARTH) {
                             continue; // below, once every role's stones are in
                         }
                         let key = (s.set.clone(), s.tile_m.to_bits());
@@ -743,26 +761,42 @@ impl Palette {
                 }
             });
         }
-        // Town streets: the set without loose stones (a copy of a road's set
-        // that has them), so no paved street is strewn with pebbles.
+        // The GPU scatters by layer even where no CPU stones were authored.
+        let mut scattered = vec![false; sets.len()];
+        for (r, slots) in recipes.recipes.iter().zip(&roles) {
+            let (Some(r), Some(slots)) = (r, slots) else {
+                continue;
+            };
+            for role in r.gpu_scatter.iter().flat_map(|spec| &spec.roles) {
+                if let Some(slot) = region_role_slot(role).filter(|&i| i != TOWN_EARTH) {
+                    scattered[slots[slot]] = true;
+                }
+            }
+        }
         for (r, out) in recipes.recipes.iter().zip(roles.iter_mut()) {
             let (Some(r), Some(out)) = (r, out.as_mut()) else {
                 continue;
             };
-            let want = r.ground.sets()[TOWN_STREET];
-            out[TOWN_STREET] = match sets
-                .iter()
-                .position(|s| s.set == want.set && s.tile_m == want.tile_m && s.stones.is_none())
-            {
-                Some(i) => i,
-                None => {
-                    sets.push(PaintSet {
-                        stones: None,
-                        ..want.clone()
-                    });
-                    sets.len() - 1
-                }
-            };
+            // The GPU uses a global mask by layer. A town floor cannot
+            // inherit a biome's pebble scatter just because the art matches.
+            for slot in [TOWN_STREET, TOWN_EARTH] {
+                let want = r.ground.sets()[slot];
+                out[slot] = match sets.iter().enumerate().position(|(i, s)| {
+                    s.set == want.set
+                        && s.tile_m == want.tile_m
+                        && s.stones.is_none()
+                        && !scattered.get(i).copied().unwrap_or(false)
+                }) {
+                    Some(i) => i,
+                    None => {
+                        sets.push(PaintSet {
+                            stones: None,
+                            ..want.clone()
+                        });
+                        sets.len() - 1
+                    }
+                };
+            }
         }
         // Dedicated micro-recipe pocket ground sets, registered once by name
         // (resolved via `Palette::index_of`, never hardcoded indices).
@@ -807,7 +841,11 @@ impl Palette {
     /// Every town street lies on a set without loose stones (the authored
     /// map's road, place 4, included).
     pub fn streets_without_stones(&self) -> Result<(), AreaError> {
-        let streets = self.roles.iter().flatten().map(|r| r[TOWN_STREET]);
+        let streets = self
+            .roles
+            .iter()
+            .flatten()
+            .flat_map(|r| [r[TOWN_STREET], r[TOWN_EARTH]]);
         for i in streets.chain([4]) {
             if let Some(st) = self.sets.get(i).filter(|s| s.stones.is_some()) {
                 return Err(AreaError(format!(
@@ -886,6 +924,27 @@ mod tests {
             joints: 0.0,
             strata: None,
             stones: None,
+        }
+    }
+
+    #[test]
+    fn red_earth_pads_do_not_share_the_bloodsteppe_pebble_layer() {
+        for swap in [false, true] {
+            let mut list = vec![
+                Some(recipe("the_eastern_bloodsteppe")),
+                Some(recipe("grom_vash_the_red_crags")),
+            ];
+            if swap {
+                list.reverse();
+            }
+            let first =
+                ["turf", "verge", "soil", "field", "road_flags", "bank"].map(|s| set(s, 3.0));
+            let pal = Palette::new(first, &RegionRecipes::flat(list)).unwrap();
+            let floor = pal.roles[usize::from(swap)].unwrap()[FLOOR];
+            let pad = pal.roles[usize::from(!swap)].unwrap()[TOWN_EARTH];
+            assert_eq!(pal.sets[pad].set, "red_earth");
+            assert_ne!(floor, pad);
+            assert!(pal.sets[floor].stones.is_some() && pal.sets[pad].stones.is_none());
         }
     }
 

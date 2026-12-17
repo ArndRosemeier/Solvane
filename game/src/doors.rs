@@ -94,6 +94,7 @@ struct Door {
     site: DoorSite,
     leaves: Vec<EntityId>,
     swing: Swing,
+    opening: Option<OpeningId>,
     seen: bool,
     into: Vec3,
 }
@@ -116,6 +117,7 @@ impl Door {
             site,
             leaves,
             swing,
+            opening: None,
             seen: true,
         })
     }
@@ -141,6 +143,9 @@ impl Door {
                     && across.abs() < self.site.width * 0.5 + 0.65
             });
         if self.swing.step(requested, occupied, dt) {
+            if let Some(id) = self.opening {
+                world.set_opening_open(id, self.swing.fraction > 0.)?;
+            }
             for (i, &e) in self.leaves.iter().enumerate() {
                 world.set_place(e, self.swing.pose(&self.site, i, self.leaves.len()))?;
             }
@@ -258,9 +263,23 @@ impl Doors {
             }
         }
         let mut budget = 4u32;
-        for site in towns.door_sites() {
+        for (site, opening) in towns.linked_doors() {
+            // Keep the leaves until the distant closed facade takes over.
+            let distance = engine::settlement::draw::TOWN_NEAR + 45.;
+            if world.camera().eye().distance_squared(site.at) > distance * distance
+                && !self
+                    .walkers
+                    .iter()
+                    .any(|p| p.distance_squared(site.at) < distance * distance)
+            {
+                if let Some(id) = opening {
+                    world.set_opening_open(id, false)?;
+                }
+                continue;
+            }
             let key = site.at.to_array().map(f32::to_bits);
             if let Some(d) = self.streamed.get_mut(&key) {
+                d.opening = opening;
                 d.seen = true
             } else if budget > 0
                 || self
@@ -268,8 +287,12 @@ impl Doors {
                     .iter()
                     .any(|p| p.distance_squared(site.at) < 100.)
             {
-                self.streamed
-                    .insert(key, Door::spawn(world, *site, &self.town)?);
+                let mut door = Door::spawn(world, *site, &self.town)?;
+                door.opening = opening;
+                if let Some(id) = opening {
+                    world.set_opening_open(id, false)?;
+                }
+                self.streamed.insert(key, door);
                 budget = budget.saturating_sub(1);
             }
         }

@@ -13,6 +13,7 @@ mod cinderwick;
 pub(crate) use cinderwick::wheel as flywheel;
 mod concord;
 mod solkara;
+pub(super) use solkara::step_bounds;
 pub(super) use concord::Concord;
 mod grom_vash;
 mod valenport;
@@ -85,7 +86,8 @@ impl TownMaterials {
 #[derive(Default)]
 pub(crate) struct Art {
     canopy: Option<Box<super::canopy::Build>>,
-    meshes: Vec<(PreparedMesh, Place, Motion)>,
+    meshes: Vec<(Pieces, Place, Motion)>,
+    homes: Vec<Home>,
     // Mutate only via Art::emitter and Art::spawn_some.
     effects: Vec<ParticleEmitter>,
     // Mutate only via Art::spring and Art::spawn_some: the falls' veil (if
@@ -99,6 +101,111 @@ pub(crate) struct Art {
     pub(crate) steam: Vec<Vec3>,
     pub(super) lanterns: Vec<Vec3>,
     pub(crate) doors: Vec<DoorSite>,
+}
+
+enum Pieces {
+    Moving(PreparedMesh),
+    Fixed(Vec<Part>),
+}
+
+struct Part {
+    at: Place,
+    levels: Vec<(PreparedMesh, f32)>,
+    detail: bool,
+}
+
+enum Location {
+    Shared,
+    Inside(RoomId),
+    Outside,
+}
+
+impl Part {
+    fn spawn(self, world: &mut World, here: &mut Here, location: Location) -> EngineResult<()> {
+        let id = world.spawn_lod_prepared(self.levels)?;
+        here.spawned.sets.push(id);
+        world.set_lod_places(id, &[self.at])?;
+        world.set_lod_detail_unload(id, true)?;
+        for e in world.lod_levels(id)? {
+            if self.detail {
+                world.set_casts_shadow(e, false)?;
+            }
+            match location {
+                Location::Inside(room) => world.set_room(e, Some(room))?,
+                Location::Outside => world.set_exterior(e, true)?,
+                Location::Shared => {}
+            }
+        }
+        Ok(())
+    }
+}
+
+struct Home {
+    at: Place,
+    half: Vec3,
+    door: DoorSite,
+    shell: Vec<(PreparedMesh, f32)>,
+    trim: PreparedMesh,
+    inside: [PreparedMesh; 2],
+}
+
+impl Home {
+    fn spawn(self, world: &mut World, here: &mut Here) -> EngineResult<()> {
+        let frame = self.at.to_matrix();
+        let h = self.half;
+        let room = world.add_room(
+            Room::new(frame.transform_point3(Vec3::Y * h.y), h)
+                .rotated(Quat::from_rotation_y(self.at.yaw_degrees.to_radians())),
+        )?;
+        here.cottages.push(room);
+        let d = self.door;
+        let normal = Quat::from_rotation_y(d.yaw_deg.to_radians()) * Vec3::Z;
+        let id = world.add_opening(
+            Opening::rect(room, None, d.at, normal, d.width, d.height),
+            true,
+        )?;
+        here.spawned.doors.push((d.at, id));
+        // Enclose both styles of lancet, including the recessed frame.
+        let mut window = |centre: Vec3, axis: Vec3, width, height| -> EngineResult<()> {
+            let at = frame.transform_point3(centre);
+            world.add_opening(
+                Opening::rect(room, None, at, frame.transform_vector3(axis), width, height),
+                true,
+            )?;
+            Ok(())
+        };
+        for s in [-1., 1.] {
+            window(Vec3::new(h.x * s, 0.65, 0.), Vec3::X, 1.8, 1.6)?;
+            for z in [-h.z, h.z] {
+                window(Vec3::new(1.4 * s, 0.65, z), Vec3::Z, 1.25, 1.6)?;
+            }
+        }
+        if h.z > 1.5 {
+            window(Vec3::new(0., 2.5, -h.z), Vec3::Z, 1., 1.)?;
+        }
+        // The enclosing walls and window frames are seen from both sides.
+        Part {
+            at: self.at,
+            levels: self.shell,
+            detail: false,
+        }
+        .spawn(world, here, Location::Shared)?;
+        Part {
+            at: self.at,
+            levels: vec![(self.trim, 120.)],
+            detail: true,
+        }
+        .spawn(world, here, Location::Shared)?;
+        for mesh in self.inside {
+            Part {
+                at: self.at,
+                levels: vec![(mesh, 70.)],
+                detail: false,
+            }
+            .spawn(world, here, Location::Inside(room))?;
+        }
+        Ok(())
+    }
 }
 
 impl Art {
@@ -129,7 +236,48 @@ impl Art {
     }
 
     pub(crate) fn add(&mut self, mesh: Mesh, place: Place) {
-        self.animate(mesh, place, Motion::Still);
+        self.fixed(mesh, place, false);
+    }
+
+    pub(crate) fn home(
+        &mut self,
+        at: Place,
+        half: Vec3,
+        door: DoorSite,
+        [shell, trim, lining, furniture]: [Mesh; 4],
+    ) {
+        let far = shell.simplified(0.35);
+        self.homes.push(Home {
+            shell: vec![(shell.prepare(), 185.), (far.prepare(), 850.)],
+            at,
+            half,
+            door,
+            trim: trim.prepare(),
+            inside: [lining.prepare(), furniture.prepare()],
+        });
+    }
+
+    // Keep material batches on the worker, split their draw bounds into
+    // local cells. Only explicitly disposable decoration loses its shadow.
+    fn fixed(&mut self, mesh: Mesh, place: Place, detail: bool) {
+        let mut parts = Vec::new();
+        for (offset, part, _) in mesh.spatial_parts(48., 0.) {
+            let mut at = place;
+            at.position = place.to_matrix().transform_point3(offset);
+            let mut levels = Vec::new();
+            if !detail && part.face_count() > 2500 {
+                let far = part.simplified(0.35);
+                levels.push((part.prepare(), 265.));
+                levels.push((far.prepare(), 2400.));
+            } else {
+                levels.push((part.prepare(), if detail { 95. } else { 2400. }));
+            }
+            parts.push(Part { at, levels, detail });
+        }
+        if !parts.is_empty() {
+            self.meshes
+                .push((Pieces::Fixed(parts), place, Motion::Still));
+        }
     }
 
     // One trained canopy per town, prepared with the buildings and
@@ -162,7 +310,8 @@ impl Art {
     }
 
     fn animate(&mut self, mesh: Mesh, place: Place, motion: Motion) {
-        self.meshes.push((mesh.prepare(), place, motion));
+        self.meshes
+            .push((Pieces::Moving(mesh.prepare()), place, motion));
     }
 
     fn outpost(&mut self, draw: impl FnOnce(&mut Self) -> EngineResult<()>) -> EngineResult<()> {
@@ -247,7 +396,7 @@ impl Art {
             return Ok(false);
         }
         if let Some(emitter) = self.effects.pop() {
-            here.emitters.push(world.particles_mut().start(emitter)?);
+            here.effects.add(world, emitter, 240.)?;
             return Ok(false);
         }
         if let Some((falls, place, spray, pools)) = self.springs.pop() {
@@ -260,11 +409,35 @@ impl Art {
                 here.still.push(world.add_still_water(pool)?);
             }
             for emitter in spray {
-                here.emitters.push(world.particles_mut().start(emitter)?);
+                here.effects.add(world, emitter, 240.)?;
             }
             return Ok(false);
         }
-        if let Some((mesh, place, motion)) = self.meshes.pop() {
+        if let Some(home) = self.homes.pop() {
+            home.spawn(world, here)?;
+            return Ok(false);
+        }
+        if let Some((Pieces::Fixed(parts), _, _)) = self.meshes.last_mut() {
+            // One material at a time, with a cap for small, sparse cells.
+            let mut vertices = 0;
+            for _ in 0..8 {
+                let Some(part) = parts.pop() else {
+                    break;
+                };
+                vertices += part
+                    .levels
+                    .iter()
+                    .map(|(m, _)| m.vertex_count())
+                    .sum::<usize>();
+                part.spawn(world, here, Location::Outside)?;
+                if vertices >= 50000 {
+                    break;
+                }
+            }
+            if parts.is_empty() {
+                self.meshes.pop();
+            }
+        } else if let Some((Pieces::Moving(mesh), place, motion)) = self.meshes.pop() {
             // Until the first host snapshot, show the surveyed pose so a
             // restored sight never flicks back to the start of its travel.
             let (initial, phase) = match motion {
@@ -365,7 +538,11 @@ impl Wheel {
                 self.phase = tide;
                 next = part.pose(self.place, tide);
             }
-            _ if dt <= 0. => return Ok(()),
+            _ if dt <= 0.
+                || self.place.position.distance_squared(world.camera().eye()) > 300. * 300. =>
+            {
+                return Ok(())
+            }
             Motion::Still => return Ok(()),
             Motion::Spin(rate) => {
                 self.phase = (self.phase + rate * dt).rem_euclid(360.);
@@ -420,6 +597,37 @@ mod tests {
     }
 
     #[test]
+    fn distant_beds_have_independent_bounds_and_cast_no_shadows() {
+        let mut art = Art::default();
+        let mut mesh = Mesh::new();
+        for x in [5., 185.] {
+            crate::land::quad(
+                &mut mesh,
+                &Mat4::from_translation(Vec3::X * x),
+                [Vec3::ZERO, Vec3::Z, Vec3::X + Vec3::Z, Vec3::X],
+                Vec3::Y,
+                Color::rgb(200, 100, 10),
+            )
+            .unwrap();
+        }
+        art.fixed(mesh, Place::default(), true);
+        let mut world = World::new();
+        let mut here = Here::default();
+        let mut cache = TownMaterials::default();
+        while !art
+            .spawn_some(&mut world, &mut here, &mut cache, 1)
+            .unwrap()
+        {}
+        assert_eq!(here.spawned.sets.len(), 2);
+        for &id in &here.spawned.sets {
+            for e in world.lod_levels(id).unwrap() {
+                assert!(!world.entity(e).unwrap().casts_shadow());
+            }
+        }
+        assert!(here.take_out_some(&mut world, None, None, f32::INFINITY));
+    }
+
+    #[test]
     fn spring_water_reuses_its_material_and_leaves_no_spray() {
         let mut world = World::new();
         let mut cache = TownMaterials::default();
@@ -449,15 +657,19 @@ mod tests {
                 .unwrap()
             {}
             assert_eq!(world.entity_count(), initial + 1);
-            assert_eq!(world.still_waters().len(), 1, "the pool is Engine still water");
-            let spray = here.emitters[0];
+            assert_eq!(
+                world.still_waters().len(),
+                1,
+                "the pool is Engine still water"
+            );
+            assert_eq!(world.particles_mut().running(), 1);
             let material = cache.spring.unwrap();
             assert_eq!(last.unwrap_or(material), material);
             last = Some(material);
             assert!(here.take_out_some(&mut world, None, None, f32::INFINITY));
             assert_eq!(world.entity_count(), initial);
             assert_eq!(world.still_waters().len(), 0, "the pool left with the town");
-            assert!(world.particles_mut().stop(spray).is_err());
+            assert_eq!(world.particles_mut().running(), 0);
         }
     }
 

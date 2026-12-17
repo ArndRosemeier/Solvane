@@ -631,7 +631,11 @@ mod tests {
 
     /// A town's watch of one Valenport guard at the town's middle.
     fn watched_town(h: &mut Host) -> UnitId {
-        let camp = crate::encounters::Camp {
+        watch_posts(h, false)
+    }
+
+    fn watch_posts(h: &mut Host, pair: bool) -> UnitId {
+        let mut camp = crate::encounters::Camp {
             id: "watch_valenport".into(),
             name: "The watch".into(),
             at: [0.0, 0.0],
@@ -657,8 +661,16 @@ mod tests {
                 perch_y: None,
             }],
         };
+        if pair {
+            let mut second = camp.mobs[0].clone();
+            second.at = [600., 0.];
+            camp.mobs.push(second);
+        }
         h.spawn_camps(vec![camp], |_, _, _| Ok(0.0)).unwrap();
-        h.mobs().find(|m| m.camp == 0).unwrap().unit
+        h.mobs()
+            .find(|m| m.camp == 0 && m.home[0] < 10.)
+            .unwrap()
+            .unit
     }
 
     #[test]
@@ -820,19 +832,31 @@ mod tests {
     #[test]
     fn guard_at_a_distant_post_wakes_and_sleeps_with_nearby_players() {
         let mut h = host();
-        watched_town(&mut h);
-        let mut second = h.camps[0].mobs[0].clone();
-        second.at = [600.0, 0.0];
-        h.camps[0].mobs.push(second);
+        let first = watch_posts(&mut h, true);
+        let second = h
+            .mobs()
+            .find(|m| m.camp == 0 && m.unit != first)
+            .unwrap()
+            .unit;
         let who = h.join("Wren", [1200.0, 0.0, 0.0], 0.0);
         h.let_camps_sleep([0]);
         assert!(h.camp_asleep(0));
         h.put_player(who, [601.0, 0.0, 0.0], 0.0);
         h.tick();
         assert!(!h.camp_asleep(0));
+        assert!(h.dozing(first), "distant post must stay asleep");
+        assert!(!h.dozing(second));
+        h.put_player(who, [1., 0., 0.], 0.);
+        h.tick();
+        assert!(!h.dozing(first));
+        assert!(h.dozing(second));
         h.put_player(who, [1200.0, 0.0, 0.0], 0.0);
         h.tick();
         assert!(h.camp_asleep(0));
+        h.put_player(who, [1., 0., 0.], 0.);
+        h.tick();
+        h.keep_awake(0);
+        assert!(!h.dozing(second) && !h.may_sleep(0));
     }
 
     #[test]
