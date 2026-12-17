@@ -19,7 +19,7 @@ builders regenerate it directly from `data/` with the release version, without c
 the checkout. Keep player-facing fields in `tools/manual_data.py`. Leave calculations
 that need a live character to the game.
 
-CI runs `python3 -B tools/test_manual_data.py` and `python3 -B tools/build_manual.py --check`.
+`tools/check.py` (the check before every merge) runs `python3 -B tools/test_manual_data.py` and `python3 -B tools/build_manual.py --check`.
 For a browser check with Playwright and Chromium, run `python3 -B website/test_manual.py`.
 Pass an extracted website directory as its argument to test a packaged edition.
 

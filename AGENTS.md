@@ -11,7 +11,7 @@ shaders with looks as data. This file adds what is particular to Solvane.
 - **Player text:** use `description` for abilities, utilities, classes and difficulties.
   `note` is internal. Keep numbers in the effects and let the shared spell card format them.
 - **Player manual:** after editing game data run `python3 -B tools/build_manual.py` and include
-  any changed `website/manual-data.js`. CI checks it. See `website/README.md` for packaging.
+  any changed `website/manual-data.js`. `tools/check.py` checks it. See `website/README.md` for packaging.
 - **Engine:** Solvane is pinned to a rev of [ArndRosemeier/Engine](https://github.com/ArndRosemeier/Engine)
   (`Cargo.toml`: the `engine` dependency and the `wgpu`/`wgpu-core` patches, bumped together).
   When Engine lacks something, add it to Engine as a general feature, not a Solvane workaround.
@@ -86,7 +86,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for party message flow.
 
 ## Short functions
 
-A function longer than 150 lines fails CI (`python3 -B tools/fn_length.py`, a second, no build).
+A function longer than 150 lines fails the check (`python3 -B tools/fn_length.py`, a second, no build).
 The long functions that were there before the guard (2026-12-16) are listed in
 `tools/fn_length_baseline.json`: they may shrink but never grow. When you add to one, put what
 you add into a function of its own with a name that says what it does; after shrinking one, run
@@ -149,21 +149,26 @@ Arnd (2026-12-08): a test run of the game on his computers must not make a sound
 Arnd knows. The switch is Engine's own mute (`game/src/main.rs` `muted()`): music and sounds
 still load and play, unheard, so a missing file still fails. Do not mute in any other place.
 
-## Tests and the CI budget
+## Tests and the check before merging
 
+- **Tests run here, not on GitHub** (Arnd, 2026-12-17: GitHub is congested at times, and we run
+  the tests anyway). Before every merge to main run `python3 tools/check.py` (function length,
+  player manual, the fast tests) on the branch with main merged in; exit 0 is green, merge only on
+  green. Nothing runs on GitHub on push or pull request; the ci workflow runs only by hand.
 - **A fast test finishes in 100 ms or less** (Arnd, 2026-12-11; this rule comes first). Every
   other test is slow: `#[ignore = "slow: <why>"]`. A test that needs a shared fixture taking
   longer to build (a whole continent, the world life plan) is slow too. Slow tests run only when
   Arnd starts them or approves them (a bug hunt): ask him first. Then `cargo test -- --ignored`,
   or the `slow` job ("Run workflow" on the ci workflow, which runs every test). Verify runs
-  (`tools/verify.py`) are slow too. A slow suite never starts on its own (no push or path triggers).
-- **CI test budget: 2 minutes**, and Arnd counts the whole run. `python tools/fast_tests.py` is
-  what CI runs: it times every test on its own and fails any over 100 ms, and the whole run past
+  (`tools/verify.py`) are slow too. A slow suite never starts on its own.
+- **Test budget: 2 minutes**, and Arnd counts the whole run. `python tools/fast_tests.py` (part
+  of the check) times every test on its own and fails any over 100 ms, and the whole run past
   2 minutes. Never raise either limit to fit a test: make it lighter or make it slow.
-- **CI builds the game's crates at opt-level 0** (dependencies at 3), skips
-  the examples (the slow job builds them) and checks out only what the fast tests read (no
-  MetaHuman files, world bible or calibration but its crates' sources). A test that reads a new
-  file outside that checkout fails in CI: add its folder to the sparse list in `ci.yml`.
+- **The fast tests build the game's crates at opt-level 0** (dependencies at 3) and skip the
+  examples (the slow job builds them). The ci workflow, when started by hand, checks out only
+  what the fast tests read (no MetaHuman files, world bible or calibration but its crates'
+  sources): a test that reads a new file outside that checkout needs its folder in the sparse
+  list in `ci.yml`.
 
 ## Never design a 3D scene without a reference
 
