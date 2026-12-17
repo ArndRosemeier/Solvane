@@ -280,6 +280,7 @@ fn main() -> EngineResult<()> {
                     world,
                     &camp_plans,
                     &|x, z| c.height(x as f32, z as f32) as f64,
+                    &c,
                     camp_props.as_ref(),
                 )?;
                 world.report("piece_meshes", meshes);

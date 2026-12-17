@@ -3431,14 +3431,7 @@ fn spawn_signpost(
 ) -> EngineResult<()> {
     let [x, z] = sp.at;
     let foot = Vec3::new(x, height(x, z), z);
-    // No yaw: each board already points down its own road.
-    let place = Place::new(foot.x, foot.y, foot.z);
-    for mesh in &sign.meshes {
-        let id = world.spawn_lod_prepared(vec![(mesh.clone(), PROP_SEEN_M)])?;
-        world.set_lod_places(id, &[place])?;
-    }
-    let (centre, half) = sign.solid;
-    world.add_collider_box(Place::new(foot.x + centre.x, foot.y + centre.y, foot.z + centre.z), half)?;
+    crate::signs::spawn_at(world, sign, foot.x, foot.y, foot.z)?;
     for l in &sign.lights {
         lights.push(SignLamp::new(foot + l.at, l));
     }

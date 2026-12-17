@@ -24,4 +24,14 @@ fn main() {
         println!("{} at {:?} near {} ({:.0} m): {}", s.id, s.at, near.0, near.1, arms.join(" | "));
     }
     println!("milestones {}", plan.wayfinding.milestones.len());
+    // The signpost a camp stands at a crossroads village (camps::SIGNPOST).
+    for p in c.map.places.iter().filter(|p| p.id == "hanging_tree_crossroads") {
+        match solvane_areas::pockets::signpost_at(&c, "camp", p.at) {
+            Some(s) => {
+                let arms: Vec<String> = s.arms.iter().map(|a| format!("{} {:.0}m @{:.0}", a.label, a.distance_m, a.yaw_deg)).collect();
+                println!("camp sign at {} ({:?}, {}): {}", p.id, s.people, s.town, arms.join(" | "));
+            }
+            None => println!("camp sign at {}: no road", p.id),
+        }
+    }
 }

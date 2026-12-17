@@ -1103,6 +1103,61 @@ pub fn nearest_folk(c: &Continent, at: P2) -> (String, Option<String>) {
         .map_or((String::new(), None), |p| (p.id.clone(), p.people.clone()))
 }
 
+/// The places a signpost may name: settlements, way-spires, dungeons and
+/// star circles, with their footprints.
+fn named_places(c: &Continent) -> Vec<(String, String, P2, f32)> {
+    c.map
+        .places
+        .iter()
+        .filter(|p| {
+            matches!(
+                p.kind.as_str(),
+                "settlement" | "way_spire" | "dungeon" | "star_circle"
+            )
+        })
+        .map(|p| {
+            (
+                p.id.clone(),
+                p.name.clone(),
+                p.at,
+                p.footprint_m.unwrap_or(40.0),
+            )
+        })
+        .collect()
+}
+
+/// A signpost standing at `at` beside one road or more, its arms down each
+/// way; none when no road with a named place along it passes within 30 m.
+fn roadside_sign(
+    c: &Continent,
+    graph: &RoadGraph,
+    named_places: &[(String, String, P2, f32)],
+    id: String,
+    at: P2,
+) -> Option<Signpost> {
+    let arms = sign_arms(c, graph, named_places, at, 1);
+    if arms.is_empty() {
+        return None;
+    }
+    let (town, people) = nearest_folk(c, at);
+    Some(Signpost {
+        id,
+        at,
+        y: c.height(at[0], at[1]),
+        junction: at,
+        arms,
+        town,
+        people,
+    })
+}
+
+/// A lettered signpost that something other than the wayfinding plan puts
+/// down (a camp at a crossroads): arms down the roads beside `at`, made by
+/// the people of the nearest settlement. None when no road passes by.
+pub fn signpost_at(c: &Continent, id: impl Into<String>, at: P2) -> Option<Signpost> {
+    roadside_sign(c, &RoadGraph::build(c), &named_places(c), id.into(), at)
+}
+
 /// The ways leaving `jpt` (roads within 30 m of it, one step ~45 m along
 /// each) and, down each, the nearest named place by road: the arms of a
 /// signpost standing there, nearest first, at most four.
@@ -1187,25 +1242,7 @@ fn plan_wayfinding(
     spec: &WayfindingSpec,
 ) -> WayfindingPlan {
     let graph = RoadGraph::build(c);
-    let named_places: Vec<(String, String, P2, f32)> = c
-        .map
-        .places
-        .iter()
-        .filter(|p| {
-            matches!(
-                p.kind.as_str(),
-                "settlement" | "way_spire" | "dungeon" | "star_circle"
-            )
-        })
-        .map(|p| {
-            (
-                p.id.clone(),
-                p.name.clone(),
-                p.at,
-                p.footprint_m.unwrap_or(40.0),
-            )
-        })
-        .collect();
+    let named_places = named_places(c);
 
     // 1. Discover road junctions where 2+ roads meet within 25 m.
     let mut junction_pts: Vec<P2> = vec![];
@@ -1273,20 +1310,8 @@ fn plan_wayfinding(
                 continue;
             }
             let at = p.world_xz(d.at[0], d.at[1]);
-            let arms = sign_arms(c, &graph, &named_places, at, 1);
-            if arms.is_empty() {
-                continue;
-            }
-            let (town, people) = nearest_folk(c, at);
-            signposts.push(Signpost {
-                id: format!("signpost_{}_{di}", p.spec.id),
-                at,
-                y: c.height(at[0], at[1]),
-                junction: at,
-                arms,
-                town,
-                people,
-            });
+            let id = format!("signpost_{}_{di}", p.spec.id);
+            signposts.extend(roadside_sign(c, &graph, &named_places, id, at));
         }
     }
 

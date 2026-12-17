@@ -5,7 +5,7 @@ The Dawnwarden witch-hunters' watch-camp where the Fen & Blight Road and the Bli
 `game/src/encampment.rs` `watch_camp`: the camp stands in the widest gap between the roads
 (`life_camps::yaw_off_roads`), its mouth to the crossroads. Props are AssetGenerator models
 (`prop_hanging_oak`, `prop_wall_tent`, `prop_gibbet_cage`, `prop_watchtower`, `prop_sun_banner`,
-`prop_stake_palisade`, `prop_signpost`, `prop_supply_crates`; game/assets/props/camps).
+`prop_stake_palisade`, `prop_supply_crates` (the signpost is lettered by Engine, `camps::SIGNPOST`); game/assets/props/camps).
 
 - `concept/hanging_tree.webp`: free concept from the bible text (Meta Muse, no input picture).
 - `shots/frame-1-300.webp`: first in-game frame, `SOLVANE_HOUR=16
