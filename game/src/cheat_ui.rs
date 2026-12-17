@@ -188,7 +188,7 @@ impl CheatUi {
         let path = self.hitch_path.clone();
         let (tx, rx) = channel();
         engine::parallel::spawn_background("cheat menu log", move || {
-            crate::glog!("solvane: cheat menu reads {}", path.display());
+            crate::gnote!("solvane: cheat menu reads {}", path.display());
             let lines = match std::fs::read(&path) {
                 Ok(bytes) => {
                     let tail = &bytes[bytes.len().saturating_sub(256 * 1024)..];

@@ -1088,8 +1088,9 @@ impl Parts {
 /// Humanoid camps this near a player are dressed ahead of waking (m).
 const HUMANOID_PREPARE_M: f32 = 600.0;
 
-/// Start-up timing before the world shows: each step of 50 ms or more goes
-/// to stderr with its time, so a slow start names its cause.
+/// Start-up timing before the world shows: each step of 50 ms or more is
+/// noted with its time (the cheat menu's log; the console with
+/// `SOLVANE_VERBOSE=1`), so a slow start names its cause.
 fn startup_mark(step: &str) {
     use std::sync::Mutex;
     use std::time::Instant;
@@ -1099,7 +1100,7 @@ fn startup_mark(step: &str) {
     let (first, prev) = last.unwrap_or((now, now));
     let ms = (now - prev).as_secs_f64() * 1000.0;
     if ms >= 50.0 {
-        eprintln!(
+        solvane_game::gnote!(
             "solvane: start-up {step} {ms:.0} ms (at {:.1} s)",
             (now - first).as_secs_f64()
         );
@@ -1179,7 +1180,7 @@ fn main() -> EngineResult<()> {
                 play = None;
                 world.reset();
                 world.check("the world is empty after the reset", world.entity_count() == 0);
-                solvane_game::glog!("solvane: back to the menu (world reset {})", world.generation());
+                solvane_game::gnote!("solvane: back to the menu (world reset {})", world.generation());
                 world.show_loading(solvane_game::loading::screen(&options_skin, "Back to the hall..."));
                 let kept = front.take();
                 let load = engine::parallel::spawn_background("menu load", move || {
@@ -1315,7 +1316,7 @@ fn front_end_setup(rules: &'static Rules) -> EngineResult<FrontEndSetup> {
         Prefs::load(options::path(&default_save_root(), test_run)).map_err(bad)?,
     ));
     if let Some(p) = prefs.borrow().path() {
-        println!("solvane: settings in {}", p.display());
+        solvane_game::gnote!("solvane: settings in {}", p.display());
     }
     // SOLVANE_OPTIONS_SHOT=<page>: the Settings screen opens on that page
     // (Display, Graphics, Sound, Controls, Interface), for verify shots;
@@ -3071,7 +3072,7 @@ fn place_start(character: &Option<CharacterSave>, map_id: &String, joining: bool
         if home.spot.as_deref() == Some("gate") {
             start_pitch = -1.;
         }
-        solvane_game::glog!(
+        solvane_game::gnote!(
             "solvane: a new {people} begins in {}",
             home.place.as_deref().unwrap_or("the world")
         );
@@ -3202,7 +3203,7 @@ fn prepare_character(host: &mut Host, character: Option<CharacterSave>, joining:
     }
     if character.is_some() && !joining {
         let laid = host.restore_world(&world_save);
-        solvane_game::glog!(
+        solvane_game::gnote!(
             "solvane: world {} restored ({laid} mobs still dead)",
             world_save.name
         );
@@ -3401,7 +3402,7 @@ fn prepare_player_ui(character: &Option<CharacterSave>, joining: bool, who: Play
         &abilities,
         base.as_ref().zip(character.as_ref().map(|c| &c.look)),
     )?;
-    solvane_game::glog!(
+    solvane_game::gnote!(
         "solvane: player {} with {} combat clips baked in {:.1} s",
         rig.kind,
         rig.baked,

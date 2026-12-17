@@ -286,7 +286,7 @@ impl Others {
                 .weapon
                 .style;
             self.made += 1;
-            crate::glog!(
+            crate::gnote!(
                 "solvane: {} is drawn ({} clips baked in {:.1} s)",
                 p.name,
                 b.rig.baked,

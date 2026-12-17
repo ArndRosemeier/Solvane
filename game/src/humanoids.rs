@@ -325,7 +325,7 @@ impl Humanoids {
     }
 
     fn take(&mut self, built: Built, models: &mut CreatureModels) {
-        crate::glog!(
+        crate::gnote!(
             "solvane: {} looks of {} dressed in {:.1} s",
             built.looks.len(),
             built.faction,
