@@ -21,10 +21,12 @@
 mod catalog;
 mod cyclic;
 mod delves;
+mod flood;
 mod hollows;
 pub mod layout;
 mod validate;
 use crate::noise::{fbm2, hash3, smoothstep, unit};
+pub use flood::{Flood, Under, FLOOD_CELL_M, FLOOD_REACH_M};
 pub use cyclic::{Beat, CyclicGraph, GraphBuilder, LinkEdge, LinkKind, Pattern, RoomNode, RoomSize};
 pub use delves::{
     wall_lever, LeverMount, LEVER_PIVOT_M,
@@ -234,7 +236,12 @@ pub fn tunnel_profile(given: &[f32], base: f32, i: usize, t: f32) -> f32 {
     }
 }
 
-/// Still water: inside the circle the water stands at `level`.
+/// Still water at `level`: it fills the carved hollow under the level that
+/// is joined to `at` (the warren's [`Flood`]), walls to walls and up to
+/// where the floor climbs out, never a circle ending in the air. `radius_m`
+/// is the pool's size as planned: the middle is looked for within it, and
+/// the water may reach [`FLOOD_REACH_M`] past it before the hollow counts as
+/// open (a problem).
 #[derive(Deserialize, Clone, Debug)]
 #[serde(deny_unknown_fields)]
 pub struct Pool {
@@ -379,6 +386,8 @@ pub struct Warren {
     /// Everything carved, x z (min, max) and the lowest floor.
     min: [f32; 3],
     max: [f32; 3],
+    /// Where each pool's water stands, filled on the first question.
+    floods: std::sync::OnceLock<Vec<Flood>>,
 }
 
 /// Wall roughness (metres) and how deep the floor noise goes.
@@ -453,6 +462,7 @@ impl Warren {
             pieces,
             min,
             max,
+            floods: std::sync::OnceLock::new(),
         })
     }
 
@@ -536,13 +546,17 @@ impl Warren {
         }
     }
 
-    /// The water's surface at (x, z) inside the warren's pools.
+    /// The water's surface at (x, z) inside the warren's pools: wherever
+    /// a pool's flood stands (see [`Flood`]).
     pub fn water_level(&self, x: f32, z: f32) -> Option<f32> {
-        self.file
-            .pools
-            .iter()
-            .find(|w| (x - w.at[0]).hypot(z - w.at[1]) < w.radius_m)
-            .map(|w| w.level)
+        self.floods().iter().find(|f| f.wet_at(x, z)).map(|f| f.level)
+    }
+
+    /// Each pool's water, in the order of the file's pools: the carved
+    /// hollow under its level joined to its middle.
+    pub fn floods(&self) -> &[Flood] {
+        self.floods
+            .get_or_init(|| self.file.pools.iter().map(|p| Flood::of(self, p)).collect())
     }
 
     /// The site's shaping of the ground height (gorge and yard), applied
@@ -1136,6 +1150,16 @@ impl Warren {
                 out.push(format!(
                     "bridge {}: {} m wide (at least 1.6), sag {} m (at most a tenth of its length)",
                     b.id, b.width_m, b.sag_m
+                ));
+            }
+        }
+        for (pool, flood) in self.file.pools.iter().zip(self.floods()) {
+            if flood.is_empty() {
+                out.push(format!("pool {}: no carved air under its level near its middle", pool.id));
+            } else if flood.spilled {
+                out.push(format!(
+                    "pool {}: its water runs on {FLOOD_REACH_M} m past its radius (the hollow is open under the level)",
+                    pool.id
                 ));
             }
         }
@@ -1860,6 +1884,45 @@ mod tests {
         }))
         .unwrap();
         Warren::new(file).unwrap()
+    }
+
+    /// A room with a pool in its middle and a smaller one beside it behind
+    /// rock, both floors under the pool's level.
+    fn pool_rooms() -> Warren {
+        let file: WarrenFile = serde_json::from_value(serde_json::json!({
+            "id": "p", "name": "P", "place": "p", "seed": 7,
+            "site": {
+                "gorge": { "from": [0, 0, -100], "to": [0, 0, -60], "width_m": [10, 20], "wall_steep": 2.5 },
+                "yard": { "at": [0, 0, -60], "radius_m": 15, "wall_steep": 2.5 }
+            },
+            "pieces": [
+                { "id": "room", "kind": "chamber", "at": [0, 0, 0], "size": [5, 5, 5], "pillars": [] },
+                { "id": "side", "kind": "chamber", "at": [12, 0, 0], "size": [3, 5, 3], "pillars": [] }
+            ],
+            "pools": [{ "id": "sump", "at": [0, 0], "radius_m": 2, "level": 1.2 }]
+        }))
+        .unwrap();
+        Warren::new(file).unwrap()
+    }
+
+    /// A pool fills its hollow to the walls, not a circle of its radius
+    /// (which ended in the air over a dry floor under its surface), and a
+    /// hollow behind dry rock stays dry. Everyone reads the same water.
+    #[test]
+    fn a_pool_fills_its_hollow_to_the_walls() {
+        let w = pool_rooms();
+        let flood = &w.floods()[0];
+        assert!(!flood.is_empty() && !flood.spilled);
+        assert_eq!(w.water_level(0.0, 0.0), Some(1.2));
+        assert_eq!(w.water_level(3.5, 0.0), Some(1.2), "past its radius, still the room");
+        assert_eq!(w.water_level(0.0, -3.5), Some(1.2));
+        assert_eq!(w.water_level(12.0, 0.0), None, "the room beside it floods");
+        assert_eq!(w.water_level(0.0, 8.0), None, "water in the rock");
+        assert_eq!(w.dry_floor_below([3.5, 2.0, 0.0], 4.0), None);
+        // The sheet's floor: rock at the level is bank, over the level.
+        assert_eq!(flood.sheet_floor(0.0, 7.0), Some(2.2));
+        assert!(flood.sheet_floor(0.0, 0.0).is_some_and(|f| f < 0.3));
+        assert!(w.problems(|_, _| 50.0).iter().all(|p| !p.starts_with("pool")));
     }
 
     #[test]

@@ -6,7 +6,7 @@ use crate::host::DoorEnd;
 use engine::prelude::*;
 use serde::Deserialize;
 use solvane_areas::continent::Continent;
-use solvane_areas::dungeon::{Bridge, FrameSpot, LightKind, LightSpot, Pool, Warren};
+use solvane_areas::dungeon::{Bridge, Flood, FrameSpot, LightKind, LightSpot, Pool, Warren, FLOOD_CELL_M};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
@@ -627,7 +627,8 @@ impl DressingBatch {
             .file()
             .pools
             .iter()
-            .map(|pool| pool_water(warren, pool))
+            .enumerate()
+            .map(|(i, _)| pool_water(warren, i))
             .collect::<EngineResult<Vec<_>>>()?;
         self.pending.push_back(PreparedCave {
             id: warren.id().to_owned(),
@@ -910,41 +911,35 @@ pub(crate) fn rope_bridge_parts(
     Ok((m, boxes))
 }
 
-/// A pool's water: wherever the carved floor lies under its level within
-/// its radius, joined to its middle (a hollow nearby whose floor lies under
-/// the level but behind dry rock, like Gnollcrag's grotto beside the
-/// cistern, stays dry). Rock at the level counts as bank, and the sheet runs
-/// three cells (1.5 m) on under it: wider than the ground's 1 m voxels, so
-/// the drawn shore, which wanders round the carved one by up to a voxel,
-/// still cuts it.
-fn pool_water(warren: &Warren, pool: &Pool) -> EngineResult<StillWater> {
-    pool_water_over(pool, |p, max| warren.floor_below(p, max))
+/// A pool's water: the warren's flood of it (the carved hollow under its
+/// level joined to its middle, walls to walls; see `solvane_areas`'
+/// `Flood`), so the sheet, swimming and what may stand where agree. Rock
+/// at the level is bank, and the sheet runs three cells (1.5 m) on under
+/// it: wider than the ground's 1 m voxels, so the drawn shore, which
+/// wanders round the carved one by up to a voxel, still cuts it.
+fn pool_water(warren: &Warren, index: usize) -> EngineResult<StillWater> {
+    let pool = &warren.file().pools[index];
+    flood_water(pool, &warren.floods()[index])
 }
 
-/// [`pool_water`] over any carved floor: `floor_below(point, max_drop)`.
-fn pool_water_over(
-    pool: &Pool,
-    floor_below: impl Fn([f32; 3], f32) -> Option<f32>,
-) -> EngineResult<StillWater> {
-    const CELL: f32 = 0.5;
+/// [`pool_water`] from a flood.
+fn flood_water(pool: &Pool, flood: &Flood) -> EngineResult<StillWater> {
     const BANK: u32 = 3;
-    let centre = Vec2::new(pool.at[0], pool.at[1]);
-    let reach = pool.radius_m + CELL * (BANK + 2) as f32;
-    let floor = |x: f32, z: f32| {
-        let dry = pool.level + 1.0;
-        if Vec2::new(x, z).distance(centre) > pool.radius_m + CELL {
-            return Some(dry);
-        }
-        Some(floor_below([x, pool.level - 0.05, z], 40.0).unwrap_or(dry))
-    };
+    if flood.is_empty() || flood.spilled {
+        return Err(EngineError::InvalidValue(format!(
+            "pool {}: {}",
+            pool.id,
+            if flood.spilled { "its hollow is open under the level" } else { "no carved air at its level" }
+        )));
+    }
+    let [x1, z1] = flood.max();
     let water = StillWater::fill(
-        pool.level,
-        centre - Vec2::splat(reach),
-        centre + Vec2::splat(reach),
-        CELL,
-        floor,
+        flood.level,
+        Vec2::from(flood.min),
+        Vec2::new(x1, z1),
+        FLOOD_CELL_M,
+        |x, z| flood.sheet_floor(x, z),
     )?
-    .joined_to(centre)
     .with_bank(BANK);
     if water.is_empty() {
         return Err(EngineError::InvalidValue(format!(
@@ -964,35 +959,39 @@ mod tests {
     use std::path::PathBuf;
     use std::sync::Arc;
 
-    /// A flooded sump is Engine's still water at the pool's level, joined to
-    /// its middle and kept inside its reach: a carved bowl beside a second
-    /// hollow under the level but behind dry rock (Gnollcrag's grotto beside
-    /// the cistern) floods only the bowl. Never a coloured sheet.
+    /// A flooded sump is Engine's still water at the pool's level over the
+    /// warren's flood of it: the whole room under the level, walls to walls
+    /// (a circle of its radius ended in the air over a dry floor under its
+    /// surface, the delves' staircase edge), and a room beside it behind dry
+    /// rock stays dry. Never a coloured sheet.
     #[test]
     fn dungeon_pools_are_engine_still_water() {
-        let pool = Pool {
-            id: "sump".into(),
-            at: [10.0, -4.0],
-            radius_m: 4.0,
-            level: 2.0,
-        };
-        // The bowl: 1.5 m deep at the middle, rising to the level 3 m out;
-        // the grotto: a pit 4.2 m east of the middle, behind a dry ridge.
-        let floor = |p: [f32; 3], _max: f32| {
-            let (x, z) = (p[0] - 10.0, p[2] + 4.0);
-            let bowl = 0.5 + (x.hypot(z) / 3.0).powi(2) * 1.5;
-            let grotto = 1.0 + ((x - 4.2).hypot(z) / 0.6).powi(2);
-            Some(bowl.min(grotto).min(3.0))
-        };
-        let water = pool_water_over(&pool, floor).unwrap();
-        assert_eq!(water.level(), pool.level);
-        assert_eq!(water.surface_at(10.0, -4.0), Some(2.0));
-        assert_eq!(water.surface_at(14.2, -4.0), None, "the grotto floods");
-        let far = pool.radius_m + 2.5;
+        let file: solvane_areas::dungeon::WarrenFile = serde_json::from_value(serde_json::json!({
+            "id": "p", "name": "P", "place": "p", "seed": 7,
+            "site": {
+                "gorge": { "from": [0, 0, -100], "to": [0, 0, -60], "width_m": [10, 20], "wall_steep": 2.5 },
+                "yard": { "at": [0, 0, -60], "radius_m": 15, "wall_steep": 2.5 }
+            },
+            "pieces": [
+                { "id": "room", "kind": "chamber", "at": [0, 0, 0], "size": [5, 5, 5], "pillars": [] },
+                { "id": "side", "kind": "chamber", "at": [12, 0, 0], "size": [3, 5, 3], "pillars": [] }
+            ],
+            "pools": [{ "id": "sump", "at": [0, 0], "radius_m": 2, "level": 1.2 }]
+        }))
+        .unwrap();
+        let warren = Warren::new(file).unwrap();
+        let water = pool_water(&warren, 0).unwrap();
+        assert_eq!(water.level(), 1.2);
+        assert_eq!(water.surface_at(0.0, 0.0), Some(1.2));
+        for (x, z) in [(3.5, 0.0), (-3.5, 0.0), (0.0, 3.5), (2.5, -2.5)] {
+            assert_eq!(water.surface_at(x, z), Some(1.2), "dry floor under the level at {x}, {z}");
+            assert_eq!(warren.water_level(x, z), Some(1.2), "the warren disagrees at {x}, {z}");
+        }
+        assert_eq!(water.surface_at(12.0, 0.0), None, "the side room floods");
         for k in 0..8 {
             let a = k as f32 * std::f32::consts::FRAC_PI_4;
-            let (x, z) = (10.0 + a.cos() * far, -4.0 + a.sin() * far);
-            assert_eq!(water.surface_at(x, z), None, "spills past its reach");
+            let (x, z) = (a.cos() * 8.0, a.sin() * 8.0);
+            assert_eq!(water.depth_at(x, z), None, "the sheet runs on past its bank at {x}, {z}");
         }
         let code = include_str!("dungeon.rs").split("mod tests {").next().unwrap();
         assert!(
