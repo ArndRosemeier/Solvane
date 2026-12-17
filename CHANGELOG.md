@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.547 (2026-12-17)
+
+- Fix the startup failure when Veridia loads 65 ground texture sets including its caves. The game and Engine 0.393 now share a limit of 128, with four texture weights per paint cell.
+
 ## 0.546 (2026-12-17)
 
 - The gorges at Vael-Root and Sylvaris now have slanted limestone faces, fractured ledges and angular rock at the waterline.

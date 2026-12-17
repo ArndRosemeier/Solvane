@@ -420,22 +420,11 @@ pub fn palette(area: &Area, continent: Option<&Continent>) -> EngineResult<Optio
     let Some(p) = &area.biome.ground.paint else {
         return Ok(None);
     };
-    let first = [
-        p.turf.clone(),
-        p.verge.clone(),
-        p.soil.clone(),
-        p.field.clone(),
-        p.road.clone(),
-        p.bank.clone(),
-    ];
     let none = RegionRecipes::default();
     let recipes = continent.map_or(&none, |c| &c.recipes);
-    let err = |e: solvane_areas::AreaError| EngineError::InvalidValue(e.to_string());
-    let mut palette = Palette::new(first, recipes).map_err(err)?;
-    if let Some(under) = &p.under_land {
-        palette = palette.with_under_land(under).map_err(err)?;
-    }
-    Ok(Some(palette))
+    Palette::from_paint(p, recipes)
+        .map(Some)
+        .map_err(|e| EngineError::InvalidValue(e.to_string()))
 }
 
 /// The palette's sets as Engine ground layers, in its order, with data-driven
@@ -4903,18 +4892,7 @@ mod tests {
         })
         .unwrap();
         let p = area.biome.ground.paint.as_ref().unwrap();
-        let first = [
-            p.turf.clone(),
-            p.verge.clone(),
-            p.soil.clone(),
-            p.field.clone(),
-            p.road.clone(),
-            p.bank.clone(),
-        ];
-        let pal = Palette::new(first, &recipes)
-            .unwrap()
-            .with_under_land(p.under_land.as_ref().expect("Veridia has caves"))
-            .unwrap();
+        let pal = Palette::from_paint(p, &recipes).unwrap();
 
         // A red-earth building pad must never inherit the Bloodsteppe's
         // pebble mask. Its wild floor must keep that same rule.
