@@ -215,7 +215,7 @@ pub struct NetTick {
     /// Players whose held move changed (and nothing else about them).
     #[serde(rename = "f", default, skip_serializing_if = "Vec::is_empty")]
     pub forward: Vec<(PlayerId, f32)>,
-    /// Stamina changes every tick. Never send the whole inventory for it.
+    /// Mounting progress changes every tick. Keep it separate from inventory.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub rides: Vec<(PlayerId, super::riding::Ride)>,
     #[serde(rename = "c", default, skip_serializing_if = "Vec::is_empty")]

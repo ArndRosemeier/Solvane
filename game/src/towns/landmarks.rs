@@ -89,6 +89,9 @@ impl TownMaterials {
 pub(crate) struct Art {
     canopy: Option<Box<super::canopy::Build>>,
     meshes: Vec<(Pieces, Place, Motion)>,
+    // The batch in `meshes` that holds every piece with its own levels of
+    // detail. Mutate only via Art::levels.
+    sets: Option<usize>,
     glass: Vec<(PreparedMesh, Place)>,
     crowns: Vec<(Vec<(PreparedMesh, f32)>, Vec<Place>)>,
     homes: Vec<Home>,
@@ -252,6 +255,36 @@ impl Art {
         }
     }
 
+    /// One worker-built model for the whole stand. Root positions are
+    /// local to the landmark, with individual heights in metres.
+    pub(super) fn plant(
+        &mut self,
+        at: Place,
+        species: TreeSpecies,
+        variant: u32,
+        roots: Vec<(Vec3, f32)>,
+    ) -> EngineResult<()> {
+        if !roots.is_empty() {
+            let tree = engine::vegetation::tree_model(species, variant)?;
+            let frame = at.to_matrix();
+            let places = roots
+                .into_iter()
+                .enumerate()
+                .map(|(i, (p, h))| {
+                    let p = frame.transform_point3(p);
+                    Place::new(p.x, p.y, p.z)
+                        .with_scale(h / tree.height)
+                        .with_yaw_deg(i as f32 * 137.5)
+                })
+                .collect();
+            self.crowns(
+                vec![(tree.mid.prepare(), 98.), (tree.far.prepare(), 700.)],
+                places,
+            );
+        }
+        Ok(())
+    }
+
     pub(super) fn crowns(&mut self, levels: Vec<(PreparedMesh, f32)>, places: Vec<Place>) {
         self.crowns.push((levels, places));
     }
@@ -299,6 +332,47 @@ impl Art {
             self.meshes
                 .push((Pieces::Fixed(parts), place, Motion::Still));
         }
+    }
+
+    /// One piece with its own levels of detail, nearest first: for work too
+    /// big to thin out by itself (stone drawn block by block near by). All
+    /// such pieces share one batch, so they arrive a few a frame under the
+    /// same vertex cap as every other fixed piece.
+    fn levels(&mut self, levels: Vec<(Mesh, f32)>, at: Place) {
+        let levels = levels.into_iter().map(|(m, reach)| (m.prepare(), reach)).collect();
+        let part = Part { at, levels, detail: false };
+        let batch = *self.sets.get_or_insert_with(|| {
+            self.meshes.push((Pieces::Fixed(Vec::new()), at, Motion::Still));
+            self.meshes.len() - 1
+        });
+        if let (Pieces::Fixed(parts), _, _) = &mut self.meshes[batch] {
+            parts.push(part);
+        }
+    }
+
+    /// Fixed pieces in all batches: each is one set of levels in the world.
+    #[cfg(test)]
+    fn parts(&self) -> usize {
+        self.meshes
+            .iter()
+            .map(|(pieces, _, _)| match pieces {
+                Pieces::Fixed(parts) => parts.len(),
+                Pieces::Moving(_) => 1,
+            })
+            .sum()
+    }
+
+    /// Triangles in the nearest level of every fixed piece.
+    #[cfg(test)]
+    fn faces(&self) -> usize {
+        let near = |p: &Part| p.levels.first().map_or(0, |(m, _)| m.triangle_count());
+        self.meshes
+            .iter()
+            .map(|(pieces, _, _)| match pieces {
+                Pieces::Fixed(parts) => parts.iter().map(near).sum(),
+                Pieces::Moving(m) => m.triangle_count(),
+            })
+            .sum()
     }
 
     // One trained canopy per town, prepared with the buildings and
@@ -922,10 +996,14 @@ mod tests {
         eprintln!("Valenport shoreline {plants:?}");
         assert!(plants.contains_key("slab") && plants.contains_key("cypress"));
         assert_eq!(art.lanterns.len(), 4);
+        println!("valenport: {} pieces in {} batches", art.parts(), art.meshes.len());
         assert!(art.meshes.len() <= 24, "harbour batch budget");
+        // The old empire's stone comes as about 70 pieces with their own
+        // levels in one batch, and about 60 solids (piers, columns, plinths).
+        assert!(art.parts() <= 190, "harbour and old stone piece budget");
         assert!(
-            art.solids.len() > 29 && art.solids.len() < 100,
-            "gate, piers and ships"
+            art.solids.len() > 29 && art.solids.len() < 140,
+            "gate, piers, ships and the old stone"
         );
         // The last bank once closed the mouth between two wet samples.
         let valen = land.rivers.iter().find(|r| r.id == "valen").unwrap();

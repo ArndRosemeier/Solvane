@@ -8,6 +8,10 @@ const LEATHER: Vec4 = Vec4::new(0.115, 0.045, 0.018, 1.);
 const BRASS: Vec4 = Vec4::new(0.81, 0.47, 0.12, 1.);
 const WOOL: Vec4 = Vec4::new(0.035, 0.14, 0.14, 1.);
 
+pub(super) fn grip(sign: f32) -> Vec3 {
+    Vec3::new(sign * 0.14, 2.04, 0.35)
+}
+
 struct Tack {
     mesh: SkinMesh,
     back: usize,
@@ -116,7 +120,7 @@ impl Tack {
         );
         self.strap(
             &[
-                (Vec3::new(sign * 0.14, 2.04, 0.35), 0.),
+                (grip(sign), 0.),
                 (Vec3::new(sign * 0.194, 1.96, 0.53), 0.12),
                 (Vec3::new(sign * 0.238, 1.82, 0.75), 0.43),
                 (Vec3::new(sign * 0.194, 1.739, 1.02), 0.78),

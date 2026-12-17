@@ -11,6 +11,7 @@ use solvane_areas::continent::Continent;
 use std::f32::consts::{FRAC_PI_2, TAU};
 
 mod gate;
+mod old_empire;
 mod ships;
 pub(crate) mod shore;
 mod street;
@@ -90,6 +91,7 @@ pub(super) fn build(plan: &TownPlan, land: &Continent, art: &mut Art) -> EngineR
         }
     }
     gate::build(plan, art)?;
+    old_empire::build(plan, land, art)?;
     port("valenport", plan, land, art, false)
 }
 

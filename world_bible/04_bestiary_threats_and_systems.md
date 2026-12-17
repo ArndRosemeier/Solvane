@@ -59,7 +59,7 @@ Solvane uses a two-tier mount philosophy: **Horses (`[Actors Ready]`)** provide 
 
 #### Tier 1–2: Solvane Horse Breeds (`[Actors Ready]` — `packages/animal/src/horse.ts`)
 Built directly on `horse.ts` (**9 presets**, modular tack `saddlecloth`, `saddle`, `stirrups`, `bridle`, `bit`, `saddle` bone, and `Mount`/`RIDE` pose):
-- **Greenhill Cob** (`Pony chestnut`): Halfling & Goblin borderlands starter mount (+35% speed, nimble hill stamina).
+- **Greenhill Cob** (`Pony chestnut`): Halfling & Goblin borderlands starter mount (twice normal running speed, sustained for the whole journey).
 - **Valenport Courser** (`Bay` / `Chestnut`): Standard central-province road horse (+50% speed, balanced saddlebags).
 - **Sunsteppe Windrunner** (`Arabian grey` / `Palomino` / `Buckskin`): Fastest road/plain sprinter (+65% speed, lighter poise).
 - **Crownlands War-Charger** (`Black` / `Dapple grey`): Heavy knightly barding (+60% speed, high daze/dismount resistance).
@@ -319,7 +319,7 @@ Powered by the Engine's dynamic GI, lamps and weather, darkness and climate are 
 
 Solvane rejects instant click-anywhere map teleportation because **geography creates adventure, regional economies, and memorable journeys**.
 
-1. **Overland Mounts (`horse.ts` & Exotic Regional Steeds):** Physical mounts power cross-province road travel with stamina, terrain affinities, upgradeable tack/saddlebags, and automatic **Hitch-Post Stabling** outside tight dungeon entrances.
+1. **Overland Mounts (`horse.ts` & Exotic Regional Steeds):** Physical mounts power cross-province road travel with terrain affinities, upgradeable tack/saddlebags, and automatic **Hitch-Post Stabling** outside tight dungeon entrances.
 2. **Scheduled Valenport Galleons & Coastal Ferries:** Real-time ships sail between **Valenport**, island outposts, and frost-harbors on live schedules of **roughly 12–18 minutes** ([Chapter 03 §1.2](./03_world_gazetteer_and_dungeons.md)). Passengers fish off the stern, trade stories, and occasionally repel **Abyssal Sea Serpents** or boarding raiders mid-voyage.
    - *Modern QoL — Harbor Schedules & Catch-Up Skiff:* Dockside bell-boards show exact countdowns, and a paid **Harbor Skiff** lets latecomers catch a departing galleon for up to 60 seconds—so a missed boat never costs a long wait without sacrificing physical voyages.
 3. **Wizard Way-Spires & Druid Star-Circles:** **Wizards** (via ancient arcane Way-Spires) and **Druids** (via wilderness Star-Circles) teleport themselves and full **1–4 player parties** across Solvane after physically attuning each node. A party without a Wizard or Druid can hire NPC **Way-Spire Keepers** or buy single-use *Spire-Stones*, at a price and only with good faction standing.

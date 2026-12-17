@@ -2717,7 +2717,7 @@ impl PlayLoop {
             }
         }
         self.last_fight = in_fight;
-        rig.ride(world, me, host.player(who).is_some_and(|p| p.ride.mounted), speed)?;
+        rig.ride(world, me, host.player(who).map(|p| p.ride).unwrap_or_default(), speed)?;
         rig.drive(
             world,
             me,

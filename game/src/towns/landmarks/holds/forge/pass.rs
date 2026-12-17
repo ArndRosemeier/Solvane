@@ -14,27 +14,6 @@ pub(super) fn build(b: &mut Works<'_>, w: &mut Workshop) -> EngineResult<()> {
             let end = at(z - 1.17);
             parapet(b, w, a, end)?;
         }
-        // Break up the square outer corners of the vault with a split
-        // buttress of slanted rock. The high peaks tuck into the roof.
-        for i in 0..8 {
-            let t = i as f32;
-            let x = (62.8 + 3.1 * t) * s;
-            let z = 95. + (t * 3.1 + s).sin() * 6. + (t * 1.7).cos() * 6.;
-            let h = 38. + (t * 2.7).sin() * 11. + s * 4.;
-            let base = v(x, -9., z);
-            let ledge = v(x + 5.4 * s, h * 0.49, z + 4.);
-            let colour = rgb(89, 91, 97);
-            section(&mut b.rock, base, [9., 20.], ledge, [8., 12.], 2., colour)?;
-            section(
-                &mut b.rock,
-                ledge - Vec3::Y * 3.,
-                [9., 16.],
-                v(x + 1.6 * s, h, z + 9.),
-                [5., 11.],
-                1.2,
-                colour,
-            )?;
-        }
     }
     Ok(())
 }

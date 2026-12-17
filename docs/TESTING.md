@@ -60,7 +60,7 @@ intent when what you want changes, not every frame.
 | `Move { forward, right }` | Hold a move, -1..1 each, relative to the facing. Zero stops. Cancels auto-run when `forward` is not 0. |
 | `Face { yaw_deg }` | Face this way. Engine yaw: 0 faces +Z, 90 faces +X; turning right lowers it. |
 | `Walk(bool)` | Walk instead of run while on. |
-| `Ride` | Mount or dismount outdoors with H. Use GM mode or buy the Greenhill Cob from a provisioner at level 15. Hold Shift to walk and recover stamina. |
+| `Ride` | Mount or dismount outdoors with H. Use GM mode or buy the Greenhill Cob from a provisioner at level 15. Hold Shift to walk. Release it to gallop indefinitely at twice normal running speed. Check the left-side climb, full-speed gallop and return to the ground from both the rider and guest views. |
 | `Shelter(bool)` | Report entering or leaving a building or cave. Entering dismounts the rider. |
 | `AutoRun(bool)` | Keep running forward without a held move. |
 | `Jump` | Jump once (refused in the air). |
@@ -319,7 +319,7 @@ All optional; combine freely with a demo.
 | --- | --- |
 | `SOLVANE_START=<place id>` | Start at a map place (`valenport`, `oakhaven`, `grom_vash`, `millwrights_crossing`, ... ids from the world map), on the nearest road, facing along it. |
 | `SOLVANE_START=<town>:market` | In the town's market. |
-| `SOLVANE_START=<town>:inn` (`:temple`, `:smithy`, `:bakery`, `:hall`) | 5 m before the door of the town's first such house, facing it. |
+| `SOLVANE_START=<town>:inn` (`:temple`, `:smithy`, `:bakery`, `:hall`) | 5 m before the door of the town's first such house, facing it. A house whose door steps run straight comes first: in Valenport tall flights run along the wall to a landing, and a walk straight at the door would meet the landing's side. |
 | `SOLVANE_AT=<x>,<z>[,<yaw>]` | Start at that map spot. `<x>,<y>,<z>,<yaw>`: a dungeon floor near that height. |
 | `SOLVANE_WILD=<kind>[:n]` | 45 m from the nearest group of that wild animal kind, facing it (error if none within 4 km). |
 | `SOLVANE_CAMP=<camp id>[:<bearing>,<metres>,<height>[,<camera metres>]]` | A shot of a mob camp (`encounters.json`) from that bearing and distance; the player waits out of sight with aggro off and no bot plays. |

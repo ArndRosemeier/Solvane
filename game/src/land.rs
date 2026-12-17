@@ -27,8 +27,10 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+pub(crate) mod fracture;
 mod gnollcrag;
 mod gorge;
+pub mod outcrops;
 pub(crate) mod wet_rock;
 
 /// Solvane's own texture sets (made from generated photographs; see the
@@ -151,14 +153,22 @@ fn prepare(area: Arc<Area>, continent: Option<Arc<Continent>>) -> EngineResult<P
         Some(p) => Some(ground_layers(&p, recipes, &area)?),
         None => None,
     };
-    let pocket_assets = if continent.is_some() {
-        Some(crate::pockets::PocketAssets::prepare_with_looks(
-            &looks,
-            &textures_dir(),
-            &crate::pockets::props_dir(),
-        )?)
-    } else {
-        None
+    let pocket_assets = match &continent {
+        Some(c) => {
+            let mut a = crate::pockets::PocketAssets::prepare_with_looks(
+                &looks,
+                &textures_dir(),
+                &crate::pockets::props_dir(),
+            )?;
+            if let Some(plan) = &c.pockets {
+                a.signposts = crate::signs::prepare(
+                    &plan.wayfinding.signposts,
+                    &crate::game_root().join("../data"),
+                )?;
+            }
+            Some(a)
+        }
+        None => None,
     };
     let habitat_models = if continent.is_some() {
         Some(crate::habitat_pockets::PreparedHabitatModels::prepare(
@@ -382,6 +392,7 @@ impl LandLoader {
             bridges,
             monuments,
             solid: self.solid,
+            rock_layers: ground_layers.as_ref().map_or_else(Vec::new, |g| g.layers().to_vec()),
             wall_rock: ground_layers
                 .as_ref()
                 .and_then(|g| g.layers().get(g.under_land()?.walls).cloned()),
@@ -454,7 +465,7 @@ pub fn ground_layers(
         if s.joints > 0.0 {
             layers = layers.with_joints(i, s.joints.min(1.0))?;
         }
-        if let Some(st) = &s.strata {
+        if let Some(st) = s.strata.as_ref().or_else(|| laying.strata.get(&s.set)) {
             let mut beds = [rgb(0, 0, 0); 4];
             for (k, hex) in st.beds.iter().enumerate() {
                 beds[k] = hex_rgb(hex)?;
@@ -487,6 +498,10 @@ pub fn ground_layers(
 struct GroundTiling {
     upright: Vec<String>,
     plain: Vec<String>,
+    /// The palette deduplicates texture sets across biomes. Keep shared
+    /// stone defaults here, with explicit recipe strata taking precedence.
+    #[serde(default)]
+    strata: BTreeMap<String, solvane_areas::data::StrataSpec>,
 }
 
 impl GroundTiling {
@@ -1612,6 +1627,8 @@ pub struct Land {
     monuments: Vec<crate::monuments::BuiltMonument>,
     /// Scattered trees and rocks stop walkers (Engine solids on each tile).
     solid: bool,
+    /// Shared references to the terrain palette, never decoded per tile.
+    rock_layers: Vec<Arc<TextureLayer>>,
     /// Share the cut wall's maps with its high relief.
     wall_rock: Option<Arc<TextureLayer>>,
     /// Per region with a recipe: its ground roles' places in the palette.
@@ -2101,12 +2118,10 @@ impl Land {
         };
         let sand = recipe.and_then(|r| r.stone.as_deref()) == Some("sandstone");
         let rock = || {
-            let i = ((x * 7.0 + z * 13.0).abs() as usize) % 3;
-            if sand {
-                ["sand_boulder", "sand_block", "sand_slab"][i]
-            } else {
-                ["boulder", "block", "slab"][i]
-            }
+            // Reserve water-worn boulders for an occasional exception.
+            // Hash position rather than cycling silhouettes in rows.
+            let roll = noise::hash3(seed, (x * 4.).floor() as i64, (z * 4.).floor() as i64);
+            fracture::loose_stone(roll, sand)
         };
         let (amount, kind) = match rule.salt {
             1 => (clump(140.0, ((trees - 0.6) / 2.4).clamp(0.0, 0.95)), tree),
@@ -2137,11 +2152,7 @@ impl Land {
                 (
                     (recipe.map_or(0.0, |r| r.talus_rocks) * smoothstep(0.05, 0.6, talus))
                         .max(outcrop),
-                    if sand {
-                        ["sand_block", "sand_slab", "sand_block", "sand_boulder"]
-                    } else {
-                        ["block", "slab", "block", "boulder"]
-                    }[((x * 5.0 + z * 11.0).abs() as usize) % 4],
+                    rock(),
                 )
             }
             7 => {
@@ -2159,7 +2170,7 @@ impl Land {
             ),
             8 => (
                 recipe.map_or(0.0, |r| r.monoliths) * (0.35 + 0.65 * clump(180.0, 0.5)),
-                ["boulder", "block", "slab"][((x * 7.0 + z * 13.0).abs() as usize) % 3],
+                rock(),
             ),
             16 => (
                 {
@@ -3712,6 +3723,13 @@ impl WorldGenerator for Land {
         self.populate_patch(tile)?;
         if let Some(c) = &self.continent {
             self.populate_open(c, tile)?;
+            outcrops::stream(c, tile, &self.roles, &self.rock_layers, |x, z| {
+                self.building_clear(x, z)
+                    || self.pocket_clear(x, z)
+                    || self.habitat_clear(x, z)
+                    || self.built_paving(x, z) > 0.
+                    || self.under_deck(x, z)
+            })?;
             if let Some(stone) = self.wall_rock.as_deref() {
                 for grove in &c.groves {
                     gorge::stream(grove, tile, stone, &self.models)?;
@@ -4602,6 +4620,9 @@ mod tests {
         for set in laying.upright.iter().chain(&laying.plain) {
             assert!(textures_dir().join(set).join("albedo.png").exists(), "no texture set {set}");
             assert!(seen.insert(set.clone()), "{set} is named twice");
+        }
+        for set in laying.strata.keys() {
+            assert!(textures_dir().join(set).join("albedo.png").exists(), "no texture set {set}");
         }
         assert_eq!(laying.of("road_flags"), Tiling::Plain);
         assert_eq!(laying.of("stubble"), Tiling::Upright);

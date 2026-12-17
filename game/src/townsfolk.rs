@@ -273,8 +273,10 @@ impl<'a> Footprint<'a> {
                 .iter()
                 .chain(&e.posts)
                 .any(|f| overlaps(f.u0, f.u1, f.v0, f.v1))
-            || e.ramp
-                .is_some_and(|r| overlaps(r.u0, r.u1, r.low[0], r.high[0]))
+            || e.ramp.is_some_and(|r| {
+                let [u0, u1, v0, v1] = r.bounds();
+                overlaps(u0, u1, v0, v1)
+            })
     }
 }
 
@@ -1334,7 +1336,7 @@ mod tests {
         let raw = [x - 1.2, z + 1.4];
         assert!(footprint.blocks(raw[0], raw[1]), "on the landing");
         let ramp = footprint.entrance.ramp.unwrap();
-        let foot = hall.cx + ramp.low[0];
+        let foot = hall.cx + ramp.foot[1];
         assert!(footprint.blocks(foot, z), "at the first step");
         assert!(!footprint.blocks(foot - 0.81, z));
         assert!(footprint.blocks(2., 12.), "in a corner tower");

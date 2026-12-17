@@ -41,6 +41,9 @@ pub struct TownPalette {
     pub pointed: Option<bool>,
     pub ashlar: Option<bool>,
     pub crested: Option<bool>,
+    /// Tall door steps run along the house fronts to a landing at the door,
+    /// not out into the street (Engine's `Culture::wall_stairs`).
+    pub wall_stairs: Option<bool>,
 }
 
 /// Mutate only via WorldMap::town_recipe.

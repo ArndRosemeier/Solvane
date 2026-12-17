@@ -143,6 +143,12 @@ Choose one foundation on the settlement in `data/world/veridia/map.json`.
   [actor statues](../tools/statues/README.md) in metres facing local -Z.
   Install once per frame of reference to share materials and distance levels.
   Keep collision on the structural volumes and leave the clear span open.
+  Where the building meets a cliff, use the [fractured slab](../game/src/land/fracture.rs)
+  shared with the river gorges. Give each slab a bedding direction and
+  texture scale, then call `apply_uv` on the batch. The [Ironspine example](../game/src/towns/landmarks/holds/forge/mountain.rs)
+  seats the spurs on a sealed vault, keeps the gallery clear and roots
+  spruce on the actual cap faces. `Art::plant` shares a model and distance
+  levels across the stand. Supply local positions and tree heights in metres.
   The [inlay](../game/src/towns/landmarks/holds/inlay.rs) follows the street
   graph. A landing covers each junction past the ramp. Leave ten metres
   between junctions to keep adjacent crests clear. Service signs use
@@ -212,6 +218,7 @@ player will visit.
 
 | What failed in play | What to change | Where to judge it |
 | --- | --- | --- |
+| Rounded crags and rock shoulders | Use the shared planes in `areas/src/continent/bedrock.rs` for exposed rock. Keep the smooth noise for softer ground. The `crags_m` recipe controls height and scale. The terrain worker in `game/src/land/outcrops.rs` adds solid slabs beyond that height on steep ground. It shares `fracture::split` with the Ironspine. Keep routes clear when changing the size of the outcrops. The shared granite beds live in `data/looks/ground_tiling.json`. | Survey the skyline, the near face and the road grade. Include the cliff pass in previews. |
 | A repeating rock stamp covered the mountain | Break the silhouette into unequal peaks, ribs and gullies. Carry the fracture pattern into the material. Keep strata quiet enough that they do not form new stripes. | From the market, across the valley and close to a face |
 | Green detail disappeared at a distance | Let `ground.slope_cover` feed both distant moss and nearby brush. Reserve bare hot rock, sheer faces and the waterline. | Walk through the change in detail, then look back |
 | Stalls and machinery looked unused | Identify the job. Give a hoist a load path, a winch bearings, a stall tied fabric and partly unpacked stock. Let ivy and damp collect where they could grow. | Eye height beside a stall, behind the building and from the road |
