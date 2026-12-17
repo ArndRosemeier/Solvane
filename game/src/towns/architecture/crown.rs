@@ -41,7 +41,7 @@ fn facet(mesh: &mut Mesh, [a, b, c]: [Vec3; 3], color: Color) -> EngineResult<()
 }
 
 // Two-sided roof panels have a different normal on each side.
-fn panel(mesh: &mut Mesh, [a, b, c]: [Vec3; 3], color: Color) -> EngineResult<()> {
+pub(super) fn panel(mesh: &mut Mesh, [a, b, c]: [Vec3; 3], color: Color) -> EngineResult<()> {
     for side in [[a, b, c], [a, c, b]] {
         let [a, b, c] = side.map(|p| {
             let id = mesh.add_point(p)?;

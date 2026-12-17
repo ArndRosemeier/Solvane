@@ -73,10 +73,21 @@ look down from the opposite corner. Keep scale, lighting and framing fixed.
   the quay, and that the mill yard reads from the river.
 * At Sulfur Basin Outpost, follow the crossed ribs down to the braced
   opening. Check their rhythm over a longer hall as well.
-* At Cinderwick the roof still carries too much of the identity. Follow
-  the pipe down into a workshop in the next study. At Grom-Vash the
-  parapet hides most of the shelter from a pedestrian. Try a low watch
-  post beside the gate.
+* At Cinderwick follow the copper return from the still to its gauge.
+  A two-storey workshop needs an unbroken strip of wall all the way up.
+  Allow the tarps to end either side of the pipe. Where there is no route,
+  keep the machinery on the roof. Leave a side stair free of tanks.
+* At Grom-Vash look back along the street under a hide. Paired uprights
+  should spread towards their feet, with a binding above the load. Leave
+  the watch roof visible from above. In a street of taller buildings the
+  lower shelter should still carry the silhouette.
+* At Verdant Landing compare the battered supports with the vertical
+  shoulders of Khaz-Dûrn. Follow the line of green ceramic over a door and
+  a window. Narrow walls lose the bronze inlay first. Keep wide civic
+  stairs and the deep court for the civic buildings.
+
+See the [three street studies](../calibration/streets/concept/README.md)
+and [matched camera review](../calibration/streets/reference/README.md).
 
 ## Authoring ordinary plots
 
@@ -93,8 +104,8 @@ Changing a palette alone cannot turn a stone hall into a tree crown.
 | `crystal`, `arbor` | The two canopy profiles. A canopy supplies its own style. |
 | `stone_hall`, `eclipse` | Dwarven shoulders or Umbral lancets for a surface plot. |
 | `longhouse` | Paired ridge ribs over a steep shingled gable. |
-| `war_tent` | Occasional tensioned hides on a fortress roof. |
-| `still`, `terrace` | Copper apparatus or stepped masonry around a bronze lip. |
+| `war_tent` | Bound splayed posts supporting hides over the street and occasional rooftop shelters. |
+| `still`, `terrace` | Copper returns under split shades or a stepped stone arcade with glazed trim. |
 
 For a new variant, follow [the plot adapter](../game/src/towns/architecture.rs)
 through both planning and worker preparation. The [street supports](../game/src/towns/architecture/frontage.rs)

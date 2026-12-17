@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.577 (2026-12-17)
+
+- Cinderwick's workshop stills pipe downhill to copper receivers beside the door. Cut awnings leave the plumbing exposed.
+- Heavy timber braces carry scalloped hides over the streets of Grom-Vash. At Verdant Landing the doorways sit between sloping stone piers beneath a turquoise cornice.
+
 ## 0.576 (2026-12-17)
 
 - Looking up at a waterfall from the bank no longer shows a dark blue line across the crest (Engine 0.409).

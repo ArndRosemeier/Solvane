@@ -312,7 +312,13 @@ fn shared_roof_profiles_clear_real_rooms() -> EngineResult<()> {
         let mut batch = Batch::default();
         batch.roofline(style, &b, &shell, Vec3::ZERO, Vec3::X, Vec3::Z)?;
         let mut faces = 0;
-        for mesh in [batch.masonry, batch.frame, batch.wood, batch.glow] {
+        for mesh in [
+            batch.masonry,
+            batch.frame,
+            batch.wood,
+            batch.glow,
+            batch.hide,
+        ] {
             faces += mesh.face_count();
             if mesh.point_count() == 0 {
                 continue;
@@ -374,7 +380,7 @@ fn street_supports_clear_offset_doors_on_shared_plots() -> EngineResult<()> {
             let mut batch = Batch::default();
             batch.frontage(style, &b, &shell, Vec3::ZERO, Vec3::X, Vec3::Z)?;
             let mut faces = 0;
-            for mesh in [batch.masonry, batch.frame, batch.wood] {
+            for mesh in [batch.masonry, batch.frame, batch.wood, batch.hide] {
                 faces += mesh.face_count();
                 if mesh.point_count() == 0 {
                     continue;
@@ -398,6 +404,58 @@ fn street_supports_clear_offset_doors_on_shared_plots() -> EngineResult<()> {
                 }
             }
             assert!(faces > 0 && faces < 2000, "{style:?} {faces}");
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn three_streets_read_below_the_eaves() -> EngineResult<()> {
+    use Street::*;
+    let site = TownSite::new(1, 0., 0., 2., &|_, _| 0.);
+    for style in [Still, WarTent, Terrace] {
+        let mut b = make_building(
+            0,
+            BuildingKind::Cottage,
+            0.,
+            0.,
+            1.,
+            0.,
+            0.,
+            1.,
+            4.,
+            3.2,
+            false,
+            false,
+            false,
+            1,
+            &site,
+            &mut Rng::new(18),
+        );
+        b.floors = 1;
+        b.floor_h = 3.65;
+        b.style.hoist = false;
+        b.style.side_steps = 0;
+        b.seed = 6;
+        Styles(vec![style]).shape(std::slice::from_mut(&mut b));
+        let shell = house_shape(&b);
+        let mut batch = Batch::default();
+        batch.frontage(style, &b, &shell, Vec3::ZERO, Vec3::X, Vec3::Z)?;
+        let front = shell.storeys[0].front as f32;
+        if style == Terrace {
+            assert_eq!(batch.hide.face_count(), 0);
+            let (lo, _) = batch.masonry.bounds().unwrap();
+            assert!(lo.z < front - 0.52, "cornice");
+        } else {
+            let (lo, hi) = batch.hide.bounds().unwrap();
+            assert!(lo.y > 2.25 && hi.y < b.floor_h as f32 && lo.z < front - 0.9);
+            assert!(batch.hide.build().normals.iter().all(|n| n.is_finite()));
+        }
+        let (lo, hi) = batch.frame.bounds().unwrap();
+        if style == Still {
+            assert!(hi.y > shell.top as f32 && lo.y < 0.24, "feed to receiver");
+        } else {
+            assert!(hi.y <= shell.top as f32 + 0.1);
         }
     }
     Ok(())

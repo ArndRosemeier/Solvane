@@ -13,6 +13,12 @@ use engine::{
 const SIDES: [f32; 2] = [-1., 1.];
 const Y: Vec3 = Vec3::Y;
 
+/// Shared anchor for the kettle and the copper return to the street.
+pub(super) fn kettle(seed: u32, half: f32, depth: f32) -> (f32, f32) {
+    let side = if seed & 1 == 0 { 1. } else { -1. };
+    (half * side * 0.43, depth * 0.285)
+}
+
 struct Bay {
     centre: Vec3,
     across: Vec3,
@@ -232,7 +238,12 @@ impl Bay {
         let copper = rgb(170, 90, 44);
         let patina = rgb(58, 119, 107);
         let s = if self.seed & 1 == 0 { 1. } else { -1. };
-        let p = self.at(s * 0.43, self.rise, -0.43);
+        let (x, z) = kettle(self.seed, self.across.length(), self.into.length() * 2.);
+        let p = self.at(
+            x / self.across.length(),
+            self.rise,
+            z / self.into.length() - 1.,
+        );
         let q = self.at(-s * 0.41, self.rise, 0.28);
         let h = 1.6 + (self.seed % 7) as f32 * 0.27;
         rib(
@@ -285,7 +296,7 @@ impl Bay {
             )?;
             beam(&mut b.wood, d - Y * 0.38, d + Y * 0.49, 0.18, iron)?;
             let side = [a, d, ridge + self.into * 0.27, ridge - self.into * 0.27];
-            crate::land::quad(&mut b.wood, &Mat4::IDENTITY, side, Y, oxblood)?;
+            b.hide_panel(side, oxblood)?;
             for (p, q) in [(a, side[3]), (d, side[2])] {
                 beam(&mut b.frame, p, q, 0.12, iron)?;
             }

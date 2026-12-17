@@ -10,7 +10,27 @@ use engine::{
         town::TownBuilding,
     },
 };
+mod shade;
+mod terrace;
+mod workshop;
+
 const Y: Vec3 = Vec3::Y;
+
+/// Clear intervals in metres along a wall, after projecting every relevant
+/// opening. A tall pipe must also miss the windows on the floors above.
+fn gaps(len: f32, openings: impl Iterator<Item = (f32, f32)>) -> Vec<(f32, f32)> {
+    let mut holes: Vec<_> = openings.collect();
+    holes.sort_unstable_by(|a, b| a.0.total_cmp(&b.0));
+    let mut spans = Vec::new();
+    let mut start = 0.04f32;
+    for (a, b) in holes.into_iter().chain([(len, len)]) {
+        if a - start > 0.12 {
+            spans.push((start, a - 0.04));
+        }
+        start = start.max(b + 0.04);
+    }
+    spans
+}
 
 struct Front {
     plane: Plane,
@@ -294,9 +314,31 @@ impl Batch {
                     continue;
                 }
                 let plane = Plane::new(w, base + Y * level.y0 as f32, u, v);
-                Front::new(plane, (level.y1 - level.y0) as f32, style).wall(self, &w.opens)?;
+                let front = Front::new(plane, (level.y1 - level.y0) as f32, style);
+                if w.id == WallSide::Front && level.y0 == 0. {
+                    let top = w.opens.iter().map(|o| o.t1 as f32).fold(2.26, f32::max);
+                    match style {
+                        Street::Terrace => {
+                            front.arcade(self, &w.opens, top)?;
+                            continue;
+                        }
+                        Street::WarTent => {
+                            front.war_hide(self, &w.opens, top, b)?;
+                            continue;
+                        }
+                        Street::Still => front.workshop(self, top, b, shell)?,
+                        _ => {}
+                    }
+                }
+                front.wall(self, &w.opens)?;
             }
         }
         Ok(())
     }
+}
+
+#[test]
+fn riser_avoids_overlapping_windows_on_different_floors() {
+    let clear = gaps(8., [(3.5, 6.), (0., 2.), (2.5, 4.), (7., 8.)].into_iter());
+    assert_eq!(clear, vec![(2.04, 2.46), (6.04, 6.96)]);
 }

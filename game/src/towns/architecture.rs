@@ -52,7 +52,17 @@ impl Styles {
         for b in buildings {
             let style = self.style(b);
             match style {
-                Street::Local | Street::WarTent => continue,
+                Street::Local => continue,
+                Street::WarTent => {
+                    // The stretched street hide replaces the small stock door awning.
+                    b.style.awning = None;
+                    b.wall = WallKind::Stone;
+                    b.style.ashlar = false;
+                    b.style.stone = Some([169, 97 + (b.seed % 18) as u8, 72]);
+                    b.style.timber = Some([73, 44, 35]);
+                    b.style.paint = Some([127, 48, 34]);
+                    continue;
+                }
                 Street::Timber | Street::Quay | Street::Longhouse => {
                     b.roof = RoofKind::Gable;
                     b.ridge_along_u = false;
@@ -76,6 +86,20 @@ impl Styles {
                         b.style.ashlar = true;
                         b.style.balcony = false;
                         b.style.shutters = Some(0.);
+                    }
+                    if style == Street::Terrace {
+                        b.style.stone = Some([207, 165 + (b.seed % 17) as u8, 135]);
+                        b.style.paint = Some([38, 118, 110]);
+                        b.style.timber = Some([105, 59, 38]);
+                    }
+                    if style == Street::Still {
+                        b.style.balcony = false;
+                        b.style.shutters = Some(0.);
+                        b.style.awning = None;
+                        b.style.stone = Some([165, 121, 82]);
+                        b.style.wash = Some([226, 151 + (b.seed % 27) as u8, 76]);
+                        b.style.timber = Some([55, 102, 91]);
+                        b.style.paint = Some([42, 127, 125]);
                     }
                     if style == Street::Eclipse {
                         b.style.stone = Some([67, 59, 86]);
@@ -178,10 +202,18 @@ pub(crate) struct Batch {
     glass: Mesh,
     masonry: Mesh,
     glow: Mesh,
+    hide: Mesh,
     leaves: Vec<(Vec3, f32)>,
 }
 
 impl Batch {
+    /// A cut of hide can be seen from either side. Use the same material for
+    /// the rooftop shelter and the street canopy, including its hanging edge.
+    fn hide_panel(&mut self, [a, b, c, d]: [Vec3; 4], tint: Color) -> EngineResult<()> {
+        crown::panel(&mut self.hide, [a, b, c], tint)?;
+        crown::panel(&mut self.hide, [a, c, d], tint)
+    }
+
     /// Pineward's existing corner branches already carry the loft. Fit
     /// the crown to their four tips in the same frame as the door.
     pub(crate) fn perch(&mut self, style: Style, at: Place, seed: u32) -> EngineResult<()> {
@@ -220,6 +252,11 @@ impl Batch {
             engine::texgen::layer(engine::texgen::MedievalLayer::Oak)
                 .apply_triplanar(&mut self.wood)?;
             art.add(self.wood, at);
+        }
+        if self.hide.face_count() > 0 {
+            engine::texgen::layer(engine::texgen::MedievalLayer::Hide)
+                .apply_triplanar(&mut self.hide)?;
+            art.add(self.hide, at);
         }
         if self.glow.face_count() > 0 {
             self.glow.set_surface_material(SurfaceMaterial {
