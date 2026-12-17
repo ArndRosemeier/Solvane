@@ -887,7 +887,7 @@
           "sink_m": 0.02,
           "tint": [92, 86, 80]
         },
-        { "what": "prop:road_signpost", "at": [5.5, 3], "yaw_deg": -20 },
+        { "what": "signpost", "at": [5.5, 3], "yaw_deg": -20 },
         {
           "what": "lod:mossy_boulder",
           "at": [0, 0],
@@ -3749,7 +3749,7 @@
       "anchor": [5, -6],
       "dress": [
         {
-          "what": "prop:road_signpost",
+          "what": "signpost",
           "at": [5, -6],
           "yaw_deg": 90,
           "scale": [1.0, 1.0]

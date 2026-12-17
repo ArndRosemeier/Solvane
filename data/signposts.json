@@ -1,0 +1,15 @@
+{
+  "note": "Road signposts in the style of the people living close by (Arnd, 2026-12-17: consistent and beautiful, in the design language of the nearest people). A signpost takes the people of its nearest settlement (map.json `people`); `style` is one of Engine's built-in signpost styles (engine::settlement::signpost::SignStyle::preset), `made` is what the inspect card says the sign is made of. Concepts: calibration/signposts/concept/.",
+  "peoples": {
+    "human": { "style": "oak_fingerpost", "made": "Painted oak, letters cut deep" },
+    "halfling": { "style": "hedge_post", "made": "Apple wood under a shingle hat, painted by hand" },
+    "orc": { "style": "war_stone", "made": "Red crag stone, iron plates daubed in ochre" },
+    "goblin": { "style": "pipe_post", "made": "Copper pipe and driftwood, stencilled" },
+    "drakeborn": { "style": "flame_obelisk", "made": "Basalt and hammered bronze, a fire kept on top" },
+    "elf": { "style": "silver_leaf", "made": "Pale birch leaves inlaid with silver" },
+    "sylvan": { "style": "living_tree", "made": "A living tree, its bark slabs burnt with names" },
+    "dwarf": { "style": "bronze_stele", "made": "Basalt stele, bronze plates cut with runes" },
+    "giantkin": { "style": "tusk_monolith", "made": "A standing stone crowned with mammoth tusks" },
+    "umbral": { "style": "lichen_slate", "made": "Slate and fungus-marble, letters of living lichen" }
+  }
+}
