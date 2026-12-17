@@ -53,6 +53,7 @@ fn all_four_camp_stages_build_valid_plans_with_spots_solids_and_trodden_rings() 
                 shelters: 2,
                 totem: true,
                 stones: 3,
+                mark: Some(solvane_areas::life::ShelterMark::Vane([72, 132, 74])),
             },
         ),
         mk(

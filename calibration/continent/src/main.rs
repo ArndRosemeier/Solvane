@@ -98,7 +98,7 @@ fn main() -> EngineResult<()> {
         &camp_pads,
     ));
     let c = Arc::new(unshaped.with_habitat_pockets(habitat_plan.clone()));
-    let camp_plans = Arc::new(solvane_game::camps::plans(&camps, |x, z| c.height(x, z), |x, z| c.water_level(x, z)));
+    let camp_plans = Arc::new(solvane_game::camps::world_plans(&camps, &c));
     let habitat_stops: Vec<(String, [f32; 2], f32, f32)> = if view == "habitat_tour" {
         build_habitat_tour_stops(&habitat_plan, &camps)
     } else {

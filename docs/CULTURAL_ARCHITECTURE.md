@@ -265,3 +265,61 @@ After a change, check the routes with `courts_preserve_streets_and_open_doors`.
 It compares the same settlement with and without the crossings and
 tests the walks against buildings, fixtures and generated fences.
 Rebake the atlas so both map scales show the resulting blocks.
+
+## Beyond the capitals
+
+A settlement can share a culture and a street profile with its neighbours
+and still have a recognisable trade. Set `local_work` on a planned place
+in [map.json](../data/world/veridia/map.json). The choice is independent
+of town size, region, music and the makeup of its population. Leaving it
+out preserves the existing design.
+
+| Local work | Where to look | What to look for |
+|---|---|---|
+| `forestry` | Oakhaven | Forest greens, steep hoods and branching antlers above the taproom |
+| `hop_farm` | Brambleford outskirts | Green drying racks on the farm plots beyond the burrows |
+| `coaching` | Millwright’s Crossing | A spoked wheel under a blue gable |
+| `market` | Wayfarer’s Rest | Striped merchant cloth, scalloped hems and hanging lamps |
+| `orchard` | Cider-Press Commons | Apple trellises following round doors, slatted covers at the shops |
+| `vigil` | Ashbury | Darkened timbers, mourning cloth and caged fire |
+| `hot_springs` | Sulfur Basin Outpost | Slats and paired copper vents, with steam on working buildings |
+| `hearth` | The Last Fire | Red windbreaks under projecting peaks, amber lights on the ends |
+| `ferry` | Morrow Post | Violet lamps and dark cloth at street level above Nyx-Vael |
+| `rain_garden` | Verdant Landing | Upturned green shades with planted rims over the basalt arcades |
+| `shipwrights` | Auntie’s Acre | Rigged spars and salvaged sailcloth |
+
+The [worker](../game/src/towns/architecture/livelihood.rs) reads the
+actual ground floor. Its lintel height changes with the storey. Project
+from the door along the wall normal, keep the full swing clear and reserve
+the projection in `Overhangs` after the public crossings. A burrow uses
+the cut face of the mound. Leave party walls, temple drums, hoists,
+special plots and visiting quarters to their own builders. The existing
+town batches own the materials, plants and vent emitters. For a new
+combination, run `local_work_reaches_each_street_and_clears_the_walk`
+with ignored tests enabled and inspect both the inn and a small home.
+
+### Choose the owner of the site
+
+* A permanent, unstaffed station can use `outpost` on a clear map pad.
+  Scholars’ Cliff Camp uses `survey` around a brass armillary. Watch-Camp
+  Ember uses `fire_watch` with a raised signal fire and a tower. Keep a
+  20 m pad or larger and test every intersecting road. Both flow through
+  [world_plans](../game/src/camps.rs) in the game and continent calibration.
+  The station adds no combatants or other gameplay services.
+* For a camp with inhabitants, keep the encounter plan in charge. Nomad
+  Caravan Oasis carries paired tusks on the yurts. Hanging-Tree Crossroads
+  has a sun wheel on the watchtower. Give a bivouac a `site.mark` in its
+  camp recipe, for example `{"chimes": [78, 188, 154]}`. Goblin scrappers
+  hang scrap chimes, gnolls display trophies, raiders fly streamers and
+  the militia sets a signalling vane. Concealed cliff hideouts stay low. Vane’s Crossing
+  remains a flooded ruin with its drowned inhabitants.
+* For a fixed scene use [pockets.json](../data/world/veridia/pockets.json).
+  Check the Bandit’s Chine, Red-Briar Fort, Blood-Fang Outcamp, Oasis
+  Outskirts, Three-Arches Toll and Iron Quarantine Wall. Set `solid` on
+  barriers. Rendering and navigation consume the same seeded placement
+  sequence, including the draws for tilt and scatter. Append extra props
+  after existing scatters to keep earlier placements stable.
+* Existing bespoke sites keep their builders, including the canopy seats,
+  the great holds, the harbour capitals, Beacon Hill, the timber yards and
+  the outlying Cinderwick works. Animal dens, wrecks, shrines, abandoned
+  fires and drowned landings do not receive inhabited street furniture.

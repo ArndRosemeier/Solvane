@@ -165,6 +165,8 @@ pub enum CampSite {
         totem: bool,
         #[serde(default)]
         stones: usize,
+        #[serde(default)]
+        mark: Option<solvane_areas::life::ShelterMark>,
     },
     /// A hidden camp tucked inside cover (copse, thicket, gully): low-smoke
     /// fire ring, canvas tent, stacked crates & barrels, log seats, lookout.

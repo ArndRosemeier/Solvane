@@ -129,18 +129,16 @@ fn yaw_off_roads(continent: &Continent, at: [f32; 2], seed: u32) -> f32 {
             }
         }
     }
-    widest_gap(&mut bearings).map_or(((seed % 360) as f32).rem_euclid(360.0), |gap| {
-        (gap + 90.0).rem_euclid(360.0)
-    })
+    watch_yaw(&mut bearings, (seed % 360) as f32)
 }
 
-#[cfg(test)]
-pub(crate) fn widest_gap_for_test(bearings: &mut [f32]) -> Option<f32> {
-    widest_gap(bearings)
+/// Put the watch on the open side of a junction (local -X).
+pub(crate) fn watch_yaw(bearings: &mut [f32], fallback: f32) -> f32 {
+    widest_gap(bearings).map_or(fallback, |gap| (gap + 90.).rem_euclid(360.))
 }
 
 /// The middle of the widest gap between bearings (deg), if there are any.
-fn widest_gap(bearings: &mut [f32]) -> Option<f32> {
+pub(crate) fn widest_gap(bearings: &mut [f32]) -> Option<f32> {
     bearings.sort_by(f32::total_cmp);
     let n = bearings.len();
     (0..n)
@@ -417,22 +415,23 @@ pub fn camp_of(p: PlannedCamp) -> Camp {
 }
 
 fn camp_of_oriented(p: PlannedCamp, yaw_deg: f32) -> Camp {
-    let site = p.site.map(|(shelters, totem, stones)| match p.stage {
+    let site = p.site.map(|kit| match p.stage {
         CampStage::Bivouac => CampSite::Bivouac {
             seed: p.seed,
-            shelters,
-            totem,
-            stones,
+            shelters: kit.shelters,
+            totem: kit.totem,
+            stones: kit.stones,
+            mark: kit.mark,
         },
         CampStage::BanditHide => CampSite::BanditHide {
             seed: p.seed,
-            shelters: shelters.clamp(1, 4),
+            shelters: kit.shelters.clamp(1, 4),
             yaw_deg,
             faction: p.faction.clone(),
         },
         CampStage::Waycamp => CampSite::Waycamp {
             seed: p.seed,
-            shelters: shelters.clamp(1, 4),
+            shelters: kit.shelters.clamp(1, 4),
             yaw_deg,
             faction: p.faction.clone(),
         },

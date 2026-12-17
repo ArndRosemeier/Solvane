@@ -4,6 +4,7 @@
   "name": "Militia watch post",
   "faction": "oakhaven_militia",
   "site": {
+    "mark": {"vane": [72, 132, 74]},
     "shelters": [
       1,
       1

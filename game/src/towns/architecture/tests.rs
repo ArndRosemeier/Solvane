@@ -757,3 +757,83 @@ fn cinderwick_service_walks_leave_headroom_over_the_lane() -> EngineResult<()> {
     assert!(bays > 0 && bays <= candidates);
     Ok(())
 }
+
+#[test]
+#[ignore = "slow: build each populated settlement and test the actual openings"]
+fn local_work_reaches_each_street_and_clears_the_walk() -> EngineResult<()> {
+    use solvane_areas::world::LocalWork;
+    let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
+    let land = std::sync::Arc::new(crate::land::game_continent(
+        &data,
+        crate::land::game_area()?,
+        8.,
+    )?);
+    let towns = crate::towns::MapTowns::new(land.clone());
+    let mut missing = vec![];
+    let mut visited = 0;
+    for place in &land.map.places {
+        let Some(work) = place.local_work else {
+            continue;
+        };
+        visited += 1;
+        let town = towns.plan_of(&place.id).unwrap();
+        let [x, z] = town.plan.centre;
+        let mut space = Overhangs::new(&town.plan);
+        for span in &town.spans {
+            Batch::default().common(&town.plan, span, &mut space)?;
+        }
+        let mut covered = 0;
+        let mut inns = 0;
+        let mut vents = 0;
+        for b in &town.plan.buildings {
+            let at = Vec3::new((b.cx - x) as f32, b.floor_y as f32, (b.cz - z) as f32);
+            let mut batch = Batch::default();
+            let (u, v) = plot_axes(b);
+            if b.form == BuildingForm::Burrow {
+                batch.bower(b, at, u, -v, Some(work), &mut space)?;
+                if work == LocalWork::Orchard {
+                    assert!(!batch.leaves.is_empty());
+                }
+            } else {
+                batch.provide(work, b, &house_shape(b), at, (u, v), &mut space)?;
+            }
+            if batch.wood.face_count() == 0 {
+                continue;
+            }
+            covered += 1;
+            vents += batch.vents.len();
+            inns += usize::from(b.kind == BuildingKind::Inn);
+            let mut faces = 0;
+            for mesh in [batch.wood, batch.frame, batch.glow, batch.hide] {
+                faces += mesh.face_count();
+                if mesh.face_count() == 0 {
+                    continue;
+                }
+                let built = mesh.build();
+                for p in built.positions {
+                    let d = p - at;
+                    let clear = if b.form == BuildingForm::Burrow {
+                        d.dot(u).abs() > 1.1 || d.y > 1.91
+                    } else {
+                        d.y > 2.32
+                    };
+                    assert!(p.is_finite() && clear, "{} {} {d:?}", place.id, b.id);
+                }
+            }
+            assert!(faces < 1700, "{work:?} {faces}");
+        }
+        eprintln!(
+            "{}: {covered} covered, {inns} inns, {vents} vents",
+            place.id
+        );
+        if covered < 2
+            || (work != LocalWork::HopFarm && inns == 0)
+            || (work == LocalWork::HotSprings && vents == 0)
+        {
+            missing.push(&place.id);
+        }
+    }
+    assert!(visited >= 11);
+    assert!(missing.is_empty(), "{missing:?}");
+    Ok(())
+}

@@ -4,6 +4,7 @@
   "name": "Blood-Fang outcamp",
   "faction": "blood_fang_exiles",
   "site": {
+    "mark": {"streamers": [186, 50, 40]},
     "shelters": [
       1,
       2

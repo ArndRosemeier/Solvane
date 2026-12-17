@@ -914,7 +914,7 @@ mod tests {
     #[test]
     fn widest_gap_points_between_the_roads() {
         let mut b = vec![10.0, 170.0, 95.0];
-        let g = crate::life_camps::widest_gap_for_test(&mut b).unwrap();
+        let g = crate::life_camps::widest_gap(&mut b).unwrap();
         assert!((g - 270.0).abs() < 1.0, "{g}");
     }
 }

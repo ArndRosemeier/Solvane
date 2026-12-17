@@ -21,6 +21,30 @@ pub enum TownCulture {
     OrcFortress,
 }
 
+/// Local building practices can cross cultural boundaries.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum LocalWork {
+    Forestry,
+    Coaching,
+    Market,
+    Orchard,
+    Vigil,
+    HotSprings,
+    Hearth,
+    RainGarden,
+    Shipwrights,
+    Ferry,
+    HopFarm,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Outpost {
+    Survey,
+    FireWatch,
+}
+
 /// The construction of ordinary buildings. Independent of road layout,
 /// inhabitants and dyes. A quarter can keep its own style in a host city.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
@@ -234,6 +258,25 @@ impl WorldMap {
         }
         for place in &self.places {
             let recipe = self.town_recipe(place)?;
+            if place.local_work.is_some() && recipe.is_none() {
+                return Err(AreaError(format!(
+                    "{}: local_work requires a town plan",
+                    place.id
+                )));
+            }
+            if place.outpost.is_some()
+                && (recipe.is_some()
+                    || !matches!(place.kind.as_str(), "settlement" | "landmark" | "camp")
+                    || place.culture.as_deref() == Some("ruin")
+                    || place.in_map.is_some()
+                    || place.ground != "pad"
+                    || place.footprint_m.unwrap_or_default() < 20.)
+            {
+                return Err(AreaError(format!(
+                    "{}: outpost requires its own 20 m pad",
+                    place.id
+                )));
+            }
             if (place.street_courts > 0 || place.cross_lanes > 0)
                 && !recipe.is_some_and(|t| {
                     t.quarters.is_empty()
@@ -389,6 +432,23 @@ mod tests {
             serde_json::from_value::<TownPalette>(json!({"id":"unused", "roof":"unknown"}))
                 .is_err()
         );
+    }
+
+    #[test]
+    fn a_field_station_needs_its_own_ground() {
+        let mut map = sample();
+        map.places[0].local_work = Some(LocalWork::Coaching);
+        map.check_towns().unwrap();
+        map.places[0].outpost = Some(Outpost::Survey);
+        assert!(map.check_towns().is_err());
+        map.places[0].kind = "landmark".into();
+        assert!(map.check_towns().is_err());
+        map.places[0].local_work = None;
+        map.places[0].ground = "pad".into();
+        map.places[0].footprint_m = Some(19.);
+        assert!(map.check_towns().is_err());
+        map.places[0].footprint_m = Some(20.);
+        map.check_towns().unwrap();
     }
 
     #[test]

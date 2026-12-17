@@ -1,6 +1,5 @@
 //! Mob camps that are places (`encounters.json` / `life_camps.rs`: a camp with
-//! a `site`): all 4 camp stages (`bivouac`, `bandit_hide`, `waycamp`,
-//! `watch_post`) flow through one canonical [`CampPlan`] seam.
+//! a `site`) and map outposts share a single [`CampPlan`] layout.
 //!
 //! - [`plan`] / [`plans`] lay out every camp stage's spots, trodden earth,
 //!   clearing radius, fires, solids, and props (pure, deterministic).
@@ -29,6 +28,8 @@ use solvane_rules::world_rules::SpotKind;
 
 #[path = "encampment.rs"]
 mod encampment;
+mod outposts;
+mod fieldwork;
 
 /// How weathered a bivouac's wood and hides look (0 new .. 1 old).
 const AGE: f32 = 0.45;
@@ -58,8 +59,7 @@ pub struct CampProp {
     pub place: Place,
 }
 
-/// Canonical plan for any of the 4 camp stages (`bivouac`, `bandit_hide`,
-/// `waycamp`, `watch_post`).
+/// Canonical layout for encounter camps, village camps and permanent outposts.
 #[derive(Clone, Debug)]
 pub struct CampPlan {
     /// Centre (x, z) in world metres.
@@ -80,7 +80,7 @@ pub struct CampPlan {
     pub fires: Vec<CampFire>,
     /// Walk-blocking solids (used by both `WalkMap` and Engine `World::add_solids`).
     solids: Vec<CampSolid>,
-    /// Placed props for `bandit_hide`, `waycamp`, and `watch_post`.
+    /// Additional props and fittings, including attachments to Engine bivouacs.
     pub props: Vec<CampProp>,
     /// Underlying Engine bivouac plan when the stage is `Bivouac`.
     bivouac: Option<Arc<EngineCampPlan>>,
@@ -150,6 +150,7 @@ pub fn plan(camp: &Camp, height: &(dyn Fn(f64, f64) -> f64 + Sync)) -> Option<Ca
             shelters,
             totem,
             stones,
+            mark,
         } => {
             let mut site = BivouacSite::new(*seed, at[0] as f64, at[1] as f64, *shelters, height);
             site.totem = *totem;
@@ -182,7 +183,7 @@ pub fn plan(camp: &Camp, height: &(dyn Fn(f64, f64) -> f64 + Sync)) -> Option<Ca
                 mud: 0.0,
                 fires,
                 solids,
-                props: Vec::new(),
+                props: fieldwork::marks(&bp, *mark),
                 bivouac: Some(Arc::new(bp)),
             })
         }
@@ -842,6 +843,14 @@ pub fn life_look(looks: &CreatureLooks, m: &Mob) -> Result<LifeLook, String> {
     })
 }
 
+/// One ordered list for the renderer, trodden ground, collision and navigation.
+pub fn world_plans(camps: &[Camp], land: &solvane_areas::continent::Continent) -> Vec<CampPlan> {
+    let height = |x, z| land.height(x, z);
+    let mut result = plans(camps, height, |x, z| land.water_level(x, z));
+    result.extend(outposts::stations(&land.map, height));
+    result
+}
+
 /// The plans of the camps that are places, on ground `height`. Props that
 /// float (`FLOATING_PROPS`: lily pads, wreckage) are lifted onto the water
 /// `water` says lies there, and left out where there is none: lily pads
@@ -1101,14 +1110,17 @@ pub fn prepare(
         if let Some(bp) = &p.bivouac {
             bivouacs.push((prepare_camp(bp, height, AGE)?, Arc::clone(bp)));
         } else {
-            for (k, prop) in p.props.iter().enumerate() {
-                if prop.key == SIGNPOST {
-                    sign_spots.push((format!("camp_signpost_{ci}_{k}"), prop.place.position));
-                } else {
-                    prop_batches.entry(prop.key).or_default().push(prop.place);
+            extra_solids.extend(p.solids.iter().map(post));
+        }
+        for (k, prop) in p.props.iter().enumerate() {
+            if prop.key == SIGNPOST {
+                sign_spots.push((format!("camp_signpost_{ci}_{k}"), prop.place.position));
+            } else {
+                prop_batches.entry(prop.key).or_default().push(prop.place);
+                if let Some(key) = fieldwork::mount(prop.key) {
+                    prop_batches.entry(key).or_default().push(prop.place);
                 }
             }
-            extra_solids.extend(p.solids.iter().map(post));
         }
         fires.extend_from_slice(&p.fires);
     }
@@ -1150,7 +1162,10 @@ pub fn prepare(
                 rock.far.set_growth(g)?;
                 batches.push(Batch::model(rock.lod_levels(), places));
             }
-            _ => batches.push(Batch::Prop(key, places)),
+            _ => match fieldwork::model(key)? {
+                Some(mesh) => batches.push(Batch::Model(vec![(mesh.prepare(), 320.)], places)),
+                None => batches.push(Batch::Prop(key, places)),
+            },
         }
     }
     Ok(PreparedCamps {

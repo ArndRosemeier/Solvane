@@ -3,6 +3,7 @@
   "id": "goblin_scavengers",
   "name": "Goblin scavengers",
   "site": {
+    "mark": {"chimes": [78, 188, 154]},
     "shelters": [
       1,
       2

@@ -2,6 +2,12 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.589 (2026-12-18)
+
+- Eleven settlements now show local trades in the street, from the fruit trellises of Cider-Press Commons to the vented workshops of Sulfur Basin and the sailcloth shades at Auntie’s Acre.
+- Built Scholars’ Cliff Camp and Watch-Camp Ember on their map sites. Added faction colours and roof fittings to field camps, yurts and watchtowers.
+- Dressed six roadside and raider sites. NPC routes now respect the same placed barricades as players, including the open lane through the Iron Quarantine Wall.
+
 ## 0.588 (2026-12-18)
 
 - Engine 0.414 adds terrain queries for stacked floors and ceilings. A new compatibility test checks the tunnel floor, the underside of the roof and the open land above each starter hollow.

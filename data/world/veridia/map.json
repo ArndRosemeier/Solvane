@@ -2461,7 +2461,7 @@
    ]
   },
   {
-   "id": "oakhaven",
+   "id": "oakhaven", "local_work": "forestry",
    "name": "Oakhaven",
    "kind": "settlement",
    "people": "human",
@@ -2479,7 +2479,7 @@
    ]
   },
   {
-   "id": "brambleford",
+   "id": "brambleford", "local_work": "hop_farm",
    "name": "Brambleford",
    "kind": "settlement",
    "people": "halfling",
@@ -2513,7 +2513,7 @@
    ]
   },
   {
-   "id": "millwrights_crossing",
+   "id": "millwrights_crossing", "local_work": "coaching",
    "name": "Millwright's Crossing",
    "kind": "settlement",
    "people": "human",
@@ -2525,7 +2525,7 @@
    "street_style": "timber", "culture": "human"
   },
   {
-   "id": "wayfarers_rest",
+   "id": "wayfarers_rest", "local_work": "market",
    "name": "Wayfarer's Rest",
    "kind": "settlement",
    "people": "human",
@@ -2537,7 +2537,7 @@
    "street_style": "timber", "culture": "human"
   },
   {
-   "id": "cider_press_commons",
+   "id": "cider_press_commons", "local_work": "orchard",
    "name": "Cider-Press Commons",
    "kind": "settlement",
    "people": "halfling",
@@ -2586,7 +2586,7 @@
    "note": "Sunken village: roofs and walls standing in the fen water."
   },
   {
-   "id": "ashbury",
+   "id": "ashbury", "local_work": "vigil",
    "name": "Ashbury",
    "kind": "settlement",
    "people": "human",
@@ -2601,7 +2601,7 @@
    ]
   },
   {
-   "id": "scholars_cliff_camp",
+   "id": "scholars_cliff_camp", "outpost": "survey",
    "name": "Scholars' Cliff Camp",
    "kind": "settlement",
    "people": "human",
@@ -2985,7 +2985,7 @@
   {"id": "sun_terrace", "name": "The Sun-Terrace", "kind": "landmark", "region": "solkara_the_ember_terraces", "at": [-1250, 4450], "footprint_m": 50, "ground": "pad"},
   {"id": "solkara_way_spire", "name": "Solkara Way-Spire", "kind": "way_spire", "region": "solkara_the_ember_terraces", "at": [-1450, 4630], "footprint_m": 24, "ground": "pad"},
   {"id": "warm_spring_cliffs", "name": "Warm-Spring Cliffs", "kind": "landmark", "region": "solkara_the_ember_terraces", "at": [-1600, 4520], "footprint_m": 24, "ground": "pad"},
-  {"id": "watch_camp_ember", "name": "Watch-Camp Ember", "kind": "landmark", "region": "solkara_the_ember_terraces", "at": [-810, 4820], "footprint_m": 24, "ground": "pad"},
+  {"id": "watch_camp_ember", "outpost": "fire_watch", "name": "Watch-Camp Ember", "kind": "landmark", "region": "solkara_the_ember_terraces", "at": [-810, 4820], "footprint_m": 24, "ground": "pad"},
   {"id": "ash_gate", "name": "The Ash Gate", "kind": "landmark", "region": "solkara_the_ember_terraces", "at": [-1090, 5110], "footprint_m": 18, "ground": "pad"},
   {
    "id": "valenport_way_spire",
@@ -3003,10 +3003,10 @@
   ]},
   {"id": "winter_moot", "name": "Kraghold · Winter Moot", "kind": "landmark", "region": "kraghold_the_south_rim_fjord", "at": [1770, -5124], "ground": "keep"},
   {"id": "kraghold_way_spire", "name": "Kraghold Way-Spire", "kind": "way_spire", "region": "kraghold_the_south_rim_fjord", "at": [1580, -4920], "footprint_m": 24, "ground": "pad"},
-  {"id": "sulfur_basin", "name": "Sulfur Basin Outpost", "kind": "settlement", "people": "giantkin", "region": "the_steam_vent_valleys", "at": [3100, -5480], "footprint_m": 86, "ground": "pad", "size": "village", "street_style": "longhouse", "culture": "frontier", "palette": "whalebone", "farmland": false},
+  {"id": "sulfur_basin", "local_work": "hot_springs", "name": "Sulfur Basin Outpost", "kind": "settlement", "people": "giantkin", "region": "the_steam_vent_valleys", "at": [3100, -5480], "footprint_m": 86, "ground": "pad", "size": "village", "street_style": "longhouse", "culture": "frontier", "palette": "whalebone", "farmland": false},
   {"id": "rune_road_spire", "name": "Rune-Road Way-Spire", "kind": "way_spire", "region": "the_glacial_spine_rune_road", "at": [3150, -6460], "footprint_m": 24, "ground": "pad"},
   {"id": "last_table_circle", "name": "Last Table Star-Circle", "kind": "star_circle", "region": "the_aurora_peaks_crown_rim", "at": [2360, -7130], "footprint_m": 24, "ground": "pad"},
-  {"id": "the_last_fire", "name": "The Last Fire", "kind": "settlement", "people": "human", "region": "the_sundered_fjord", "at": [4530, -6290], "footprint_m": 86, "ground": "pad", "size": "village", "street_style": "longhouse", "culture": "frontier", "palette": "whalebone", "farmland": false},
+  {"id": "the_last_fire", "local_work": "hearth", "name": "The Last Fire", "kind": "settlement", "people": "human", "region": "the_sundered_fjord", "at": [4530, -6290], "footprint_m": 86, "ground": "pad", "size": "village", "street_style": "longhouse", "culture": "frontier", "palette": "whalebone", "farmland": false},
   {"id": "sylvaris", "name": "Sylvaris", "kind": "settlement", "people": "elf", "region": "sylvaris_the_alabaster_spires", "at": [6850, 760], "footprint_m": 156, "venues": [
     {"id": "silk", "name": "Silk Exchange", "kind": "market", "at": [-58.602, 49.28, -8.139], "yaw_deg": 120},
     {"id": "scales", "name": "Bank of the Silver Scales", "kind": "hall", "at": [52.162, 49.28, -13.255], "yaw_deg": 55},
@@ -3047,7 +3047,7 @@
     {"id": "oskel", "name": "Ledger of Stone", "kind": "temple", "at": [0, 0, 226], "yaw_deg": 270}
   ]},
   {"id": "iron_gate", "name": "Khaz-Dûrn · Founders’ Gate", "kind": "landmark", "region": "khaz_durn_the_ironspine_gate", "at": [9564, -1160], "ground": "keep"},
-  {"id": "morrow", "name": "Morrow Post", "kind": "settlement", "people": "umbral", "region": "the_chasm_of_falling_roots", "at": [8230, 1210], "footprint_m": 86, "ground": "pad", "size": "village", "street_style": "eclipse", "culture": "frontier", "palette": "silver_bough", "farmland": false, "hold": {"name": "Nyx-Vael", "style": "underroots", "facing": "south", "approach_m": 72, "rise_m": -24}, "venues": [
+  {"id": "morrow", "local_work": "ferry", "name": "Morrow Post", "kind": "settlement", "people": "umbral", "region": "the_chasm_of_falling_roots", "at": [8230, 1210], "footprint_m": 86, "ground": "pad", "size": "village", "street_style": "eclipse", "culture": "frontier", "palette": "silver_bough", "farmland": false, "hold": {"name": "Nyx-Vael", "style": "underroots", "facing": "south", "approach_m": 72, "rise_m": -24}, "venues": [
     {"id": "sireth", "name": "The Listening Gallery", "kind": "hall", "at": [-46, 0, 176], "yaw_deg": 0},
     {"id": "vath", "name": "The Sealed Court", "kind": "market", "at": [46, 0, 176], "yaw_deg": 180},
     {"id": "iseth", "name": "Court of the Last Lamp", "kind": "temple", "at": [0, 0, 226], "yaw_deg": 270}
@@ -3055,9 +3055,9 @@
   {"id": "nyx_vael", "name": "Nyx-Vael · The Under-Roots", "kind": "landmark", "region": "the_chasm_of_falling_roots", "at": [8230, 1378], "ground": "keep"},
   {"id": "watch_tree_circle", "name": "Watch-Tree Star-Circle", "kind": "star_circle", "region": "the_whispering_deepwood", "at": [7840, -330], "footprint_m": 24, "ground": "pad"},
   {"id": "ironspine_spire", "name": "Ironspine Way-Spire", "kind": "way_spire", "region": "the_ironspine_highlands", "at": [9370, 190], "footprint_m": 24, "ground": "pad"},
-  {"id": "verdant_landing", "name": "Verdant Landing", "kind": "settlement", "people": "drakeborn", "region": "the_verdant_rim_jungles", "at": [1060, 6390], "footprint_m": 86, "ground": "pad", "street_courts": 4, "cross_lanes": 1, "size": "village", "street_style": "terrace", "culture": "coastal", "palette": "fired_glass", "farmland": false},
+  {"id": "verdant_landing", "local_work": "rain_garden", "name": "Verdant Landing", "kind": "settlement", "people": "drakeborn", "region": "the_verdant_rim_jungles", "at": [1060, 6390], "footprint_m": 86, "ground": "pad", "street_courts": 4, "cross_lanes": 1, "size": "village", "street_style": "terrace", "culture": "coastal", "palette": "fired_glass", "farmland": false},
   {"id": "verdant_way_spire", "name": "Verdant Rim Way-Spire", "kind": "way_spire", "region": "the_verdant_rim_jungles", "at": [895, 6390], "footprint_m": 24, "ground": "pad"},
-  {"id": "aunties_acre", "name": "Auntie’s Acre", "kind": "settlement", "people": "human", "region": "the_emerald_reef_sea_cliffs", "at": [3240, 5650], "footprint_m": 86, "ground": "pad", "size": "village", "street_style": "quay", "culture": "coastal", "palette": "fired_glass", "farmland": false},
+  {"id": "aunties_acre", "local_work": "shipwrights", "name": "Auntie’s Acre", "kind": "settlement", "people": "human", "region": "the_emerald_reef_sea_cliffs", "at": [3240, 5650], "footprint_m": 86, "ground": "pad", "size": "village", "street_style": "quay", "culture": "coastal", "palette": "fired_glass", "farmland": false},
   {"id": "soot_glass_spire", "name": "Soot-Glass Way-Spire", "kind": "way_spire", "region": "the_soot_glass_caldera", "at": [1870, 7320], "footprint_m": 24, "ground": "pad"},
   {"id": "third_fire_circle", "name": "Third Fire Star-Circle", "kind": "star_circle", "region": "the_veil_scarred_basin", "at": [3730, 7080], "footprint_m": 24, "ground": "pad"},
   {"id": "glade_of_fallen_leaves", "name": "Glade of Fallen Leaves", "kind": "landmark", "region": "sylvaris_the_alabaster_spires", "at": [6850, 380], "footprint_m": 20, "ground": "keep"},

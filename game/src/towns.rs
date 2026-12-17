@@ -603,9 +603,16 @@ impl MapTowns {
         &self,
         k: usize,
         planned: &Planned,
-        look: TownLook,
+        mut look: TownLook,
     ) -> EngineResult<(PreparedTown, Option<landmarks::Art>, InsideLights)> {
+        use solvane_areas::world::LocalWork::*;
         let plan = &planned.plan;
+        let work = self.land.map.places[self.towns[k].place].local_work;
+        // Kept masonry at working ports and refuges. At the old-town default
+        // pale lichen covers even the dressed stone around the entrances.
+        if matches!(work, Some(Ferry | RainGarden | Shipwrights | Hearth | HotSprings)) {
+            look.age = look.age.min(0.10);
+        }
         let height = |x: f64, z: f64| self.land.height(x as f32, z as f32) as f64;
         let town = prepare_town(plan, &height, look, true)?;
         let mut lights = InsideLights::of(plan);
@@ -617,7 +624,7 @@ impl MapTowns {
         } else {
             landmarks::Art::prepare(id, plan, &self.land)?
         };
-        self.towns[k].architecture.prepare(plan, &planned.spans, &mut art)?;
+        self.towns[k].architecture.prepare(plan, &planned.spans, work, &mut art)?;
         if let Some(h) = &art {
             lights.cottage_lamps.extend_from_slice(&h.lamps);
             lights.lanterns.extend_from_slice(&h.lanterns);

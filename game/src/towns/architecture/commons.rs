@@ -142,14 +142,18 @@ impl Batch {
         Ok(())
     }
 
-    fn lantern(&mut self, p: Vec3, trim: Color) -> EngineResult<()> {
+    pub(super) fn lantern(&mut self, p: Vec3, trim: Color) -> EngineResult<()> {
+        self.lantern_glass(p, trim, rgb(244, 145, 54))
+    }
+
+    pub(super) fn lantern_glass(&mut self, p: Vec3, trim: Color, glass: Color) -> EngineResult<()> {
         beam(&mut self.frame, p, p - Y * 0.28, 0.067, trim)?;
         beam(
             &mut self.glow,
             p - Y * 0.26,
             p - Y * 0.68,
             0.28,
-            rgb(244, 145, 54),
+            glass,
         )?;
         for y in [0.26, 0.68] {
             beam(&mut self.frame, p - Y * y, p - Y * (y + 0.07), 0.38, trim)?;

@@ -2379,11 +2379,7 @@ fn prepare_life(keep_rules: &solvane_game::dungeon::keep::SiteRules, thornwall_r
         camps.iter().map(|c| (c.id.clone(), c.at, c.y)).collect();
     // Camps that are places (fire, lean-tos, tents, watch posts): planned on the
     // shaped land here, built in the world once LandLoader finishes.
-    let camp_plans = Arc::new(solvane_game::camps::plans(
-        &camps,
-        |x, z| continent.height(x, z),
-        |x, z| continent.water_level(x, z),
-    ));
+    let camp_plans = Arc::new(solvane_game::camps::world_plans(&camps, &continent));
     // Floor probes, geometry and packing run beside the land job. The
     // renderer receives only the completed plans, in stable map order.
     let dressing_job = {

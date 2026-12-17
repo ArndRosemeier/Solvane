@@ -13,10 +13,12 @@ use solvane_areas::{
 
 mod commons;
 mod crown;
+pub(crate) use crown::{panel, rib};
 mod facade;
 mod frontage;
 mod overhangs;
 use overhangs::Overhangs;
+mod livelihood;
 mod roofline;
 mod structure;
 mod works;
@@ -112,6 +114,11 @@ impl Styles {
             place.cross_lanes,
         );
         self.shape(&mut plan.buildings);
+        if let Some(work) = place.local_work {
+            for b in &mut plan.buildings {
+                livelihood::dye(work, b);
+            }
+        }
         spans
     }
 
@@ -127,9 +134,10 @@ impl Styles {
         &self,
         plan: &TownPlan,
         spans: &[courts::StreetSpan],
+        work: Option<solvane_areas::world::LocalWork>,
         art: &mut Option<Art>,
     ) -> EngineResult<()> {
-        if self.0.iter().all(|s| s.street == Street::Local) {
+        if work.is_none() && self.0.iter().all(|s| s.street == Street::Local) {
             return Ok(());
         }
         let [x, z] = plan.centre;
@@ -144,13 +152,21 @@ impl Styles {
         }
         for b in &plan.buildings {
             let style = self.style(b);
-            if style == Street::Local {
-                continue;
-            };
-            let shell = house_shape(b);
             let base = Vec3::new((b.cx - x) as f32, b.floor_y as f32, (b.cz - z) as f32);
             let (u, v) = plot_axes(b);
+            if b.form == BuildingForm::Burrow {
+                batch.bower(b, base, u, -v, work, &mut space)?;
+                continue;
+            }
+            if style == Street::Local && work.is_none() {
+                continue;
+            }
+            let shell = house_shape(b);
+            if let Some(work) = work {
+                batch.provide(work, b, &shell, base, (u, v), &mut space)?;
+            }
             let style = match style {
+                Street::Local => continue,
                 Street::Crystal => Style::Crystal,
                 Street::Arbor => Style::Arbor,
                 _ => {

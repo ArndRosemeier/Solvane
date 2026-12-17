@@ -3,6 +3,7 @@
   "id": "duskfang_bivouac",
   "name": "Duskfang camp",
   "site": {
+    "mark": {"trophies": [142, 115, 176]},
     "shelters": [
       1,
       2

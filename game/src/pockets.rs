@@ -9,6 +9,8 @@
 //! [`PocketAssets::prepare`] (invoked by [`crate::land::LandLoader`]), keeping
 //! the main gameplay thread hitch-free.
 
+mod placement;
+
 use std::collections::BTreeMap;
 use std::f32::consts::{PI, TAU};
 use std::path::{Path, PathBuf};
@@ -1171,6 +1173,13 @@ pub fn block(walk: &mut WalkMap, plan: &PocketPlan) {
     for p in &plan.pockets {
         let anchor = p.anchor_xz();
         walk.block_box(anchor, [0.8, 0.8], p.spec.yaw_deg);
+        if p.spec.dress.iter().any(|d| d.solid.is_some()) {
+            for pose in placement::placements(p) {
+                if let Some([x, _, z]) = pose.rule.solid {
+                    walk.block_box(pose.pt, [x * pose.scale, z * pose.scale], pose.yaw);
+                }
+            }
+        }
         match p.spec.kind {
             PocketKind::CrownScar => {
                 walk.block_box(p.spec.at, [3.2, 3.2], p.spec.yaw_deg);
@@ -1816,83 +1825,44 @@ fn spawn_composed(
     height: &dyn Fn(f32, f32) -> f32,
     batch: &mut InstanceBatch,
 ) -> EngineResult<()> {
-    let mut rng = Rng::new(p.spec.seed ^ 0xD8E5_5000);
-    for (di, d) in p.spec.dress.iter().enumerate() {
-        if d.what == SIGNPOST_DRESS {
-            // Lettered and spawned with the wayfinding signposts.
-            continue;
-        }
+    for pose in placement::placements(p) {
+        let d = pose.rule;
         let Some((is_prop, key)) = dress_target(&d.what) else {
             return Err(EngineError::InvalidValue(format!(
-                "pocket {}: dress {di}: unknown '{}' (prop:<key> or lod:<family>)",
-                p.spec.id, d.what
+                "pocket {}: unknown '{}' (prop:<key> or lod:<family>)", p.spec.id, d.what
             )));
         };
-        for i in 0..d.count {
-            let (lx, lz, dir) = match d.ring {
-                Some([r0, r1]) => {
-                    let a = match d.arc_deg {
-                        Some([a0, a1]) => {
-                            let t = if d.count > 1 {
-                                (i as f32 + rng.range([0.2, 0.8])) / d.count as f32
-                            } else {
-                                0.5
-                            };
-                            (a0 + (a1 - a0) * t).to_radians()
-                        }
-                        None => (i as f32 + rng.range([0.15, 0.85])) * TAU / d.count as f32,
-                    };
-                    let rad = rng.range([r0, r1]);
-                    // Local forward is +z: angle 0 points forward.
-                    (d.at[0] + a.sin() * rad, d.at[1] + a.cos() * rad, Some(a))
-                }
-                None => (d.at[0], d.at[1], None),
-            };
-            let pt = p.world_xz(lx, lz);
-            let s = rng.range(d.scale);
-            let face = match (d.face.as_deref(), dir) {
-                (Some("in"), Some(a)) => a.to_degrees() + 180.0,
-                (Some("out"), Some(a)) => a.to_degrees(),
-                _ => 0.0,
-            };
-            let yaw = match d.yaw_deg {
-                Some(y) => p.spec.yaw_deg + face + y,
-                None if d.face.is_some() => p.spec.yaw_deg + face + rng.range([-20.0, 20.0]),
-                None => rng.range([0.0, 360.0]),
-            };
-            let y = height(pt[0], pt[1]) - d.sink_m * s;
-            let mut place = Place::new(pt[0], y, pt[1]).with_yaw_deg(yaw);
-            if d.tilt_deg > 0.0 {
-                place = place
-                    .with_pitch_deg(rng.range([-d.tilt_deg, d.tilt_deg]))
-                    .with_roll_deg(rng.range([-d.tilt_deg, d.tilt_deg]));
-            }
-            place = match d.stretch {
-                Some([sx, sy, sz]) => place.with_stretch(Vec3::new(sx * s, sy * s, sz * s)),
-                None => place.with_scale(s),
-            };
-            if let Some([r, g, b]) = d.tint {
-                place = place.with_tint(rgb(r, g, b));
-            }
-            if is_prop {
-                batch.prop(key, place);
-            } else {
-                batch.lod(key, i as usize, place);
-            }
-            if let Some([hx, hy, hz]) = d.solid {
-                world.add_collider_box(
-                    Place::new(pt[0], y + hy * s, pt[1]).with_yaw_deg(yaw),
-                    Vec3::new(hx * s, hy * s, hz * s),
-                )?;
-            }
-            if let Some(l) = d.lamp {
-                world.add_lamp(Lamp::point(
-                    Vec3::new(pt[0], y + l.height_m, pt[1]),
-                    rgb(l.color[0], l.color[1], l.color[2]),
-                    l.intensity,
-                    l.range_m,
-                ))?;
-            }
+        let (pt, yaw, s) = (pose.pt, pose.yaw, pose.scale);
+        let y = height(pt[0], pt[1]) - d.sink_m * s;
+        let mut place = Place::new(pt[0], y, pt[1]).with_yaw_deg(yaw);
+        if let Some([pitch, roll]) = pose.tilt {
+            place = place.with_pitch_deg(pitch).with_roll_deg(roll);
+        }
+        place = match d.stretch {
+            Some([sx, sy, sz]) => place.with_stretch(Vec3::new(sx * s, sy * s, sz * s)),
+            None => place.with_scale(s),
+        };
+        if let Some([r, g, b]) = d.tint {
+            place = place.with_tint(rgb(r, g, b));
+        }
+        if is_prop {
+            batch.prop(key, place);
+        } else {
+            batch.lod(key, pose.index, place);
+        }
+        if let Some([hx, hy, hz]) = d.solid {
+            world.add_collider_box(
+                Place::new(pt[0], y + hy * s, pt[1]).with_yaw_deg(yaw),
+                Vec3::new(hx * s, hy * s, hz * s),
+            )?;
+        }
+        if let Some(l) = d.lamp {
+            world.add_lamp(Lamp::point(
+                Vec3::new(pt[0], y + l.height_m, pt[1]),
+                rgb(l.color[0], l.color[1], l.color[2]),
+                l.intensity,
+                l.range_m,
+            ))?;
         }
     }
     Ok(())

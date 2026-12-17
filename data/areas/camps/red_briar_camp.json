@@ -4,6 +4,7 @@
   "name": "Red-Briar camp",
   "faction": "red_briar_highwaymen",
   "site": {
+    "mark": {"streamers": [144, 38, 53]},
     "shelters": [
       1,
       3

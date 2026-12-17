@@ -288,9 +288,21 @@ pub enum CampStage {
     SunkenVillage,
 }
 
+/// Equipment lashed to a bivouac's front posts, with its local dye.
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum ShelterMark {
+    Streamers([u8; 3]),
+    Vane([u8; 3]),
+    Trophies([u8; 3]),
+    Chimes([u8; 3]),
+}
+
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SiteRecipe {
+    #[serde(default)]
+    pub mark: Option<ShelterMark>,
     /// Visual stage for this camp (defaults to `bivouac`).
     #[serde(default)]
     pub stage: Option<CampStage>,
@@ -301,6 +313,17 @@ pub struct SiteRecipe {
     /// Standing stones behind the totem (when it has one).
     #[serde(default)]
     pub stones: [u32; 2],
+}
+
+impl SiteRecipe {
+    fn check(&self, id: &str, why: &mut Vec<String>) {
+        if self.shelters[0] < 1 || self.shelters[0] > self.shelters[1] || self.shelters[1] > 6 {
+            why.push(format!("camp recipe {id}: 1 to 6 shelters"));
+        }
+        if self.mark.is_some() && self.stage.unwrap_or_default() != CampStage::Bivouac {
+            why.push(format!("camp recipe {id}: shelter marks need a bivouac"));
+        }
+    }
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -629,9 +652,7 @@ impl LifeData {
                 why.push(format!("camp recipe {id}: a site or a patrol, not both"));
             }
             if let Some(s) = &r.site {
-                if s.shelters[0] < 1 || s.shelters[0] > s.shelters[1] || s.shelters[1] > 6 {
-                    why.push(format!("camp recipe {id}: 1 to 6 shelters"));
-                }
+                s.check(id, &mut why);
                 if r.mobs.iter().any(|m| m.role.is_none()) {
                     why.push(format!("camp recipe {id}: everyone at a site has a role"));
                 }
@@ -817,6 +838,15 @@ fn centre(rings: &[Vec<P2>]) -> P2 {
     ]
 }
 
+/// Equipment rolled once for the site, shared by simulation and scenery.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SiteEquipment {
+    pub shelters: usize,
+    pub totem: bool,
+    pub stones: usize,
+    pub mark: Option<ShelterMark>,
+}
+
 /// A camp the plan put on the land.
 #[derive(Clone, Debug, PartialEq)]
 pub struct PlannedCamp {
@@ -828,8 +858,7 @@ pub struct PlannedCamp {
     /// The level field here, rounded.
     pub level: u32,
     pub seed: u32,
-    /// Shelters, totem and stones of its bivouac.
-    pub site: Option<(usize, bool, usize)>,
+    pub site: Option<SiteEquipment>,
     /// Visual stage for camps with a site (defaults to `Bivouac`).
     pub stage: CampStage,
     /// Its round (relative to `at`) and pauses.
@@ -2178,7 +2207,7 @@ fn make(
         } else {
             0
         };
-        (shelters, totem, stones)
+        SiteEquipment { shelters, totem, stones, mark: s.mark }
     });
     let patrol = match &recipe.patrol {
         Some(p) => {

@@ -1415,7 +1415,7 @@
         { "kind": "bandit_hide", "at": [10, -10], "radius_m": 12.0 }
       ],
       "dress": [
-        { "what": "prop:tent_canvas", "at": [9, -9], "yaw_deg": 200, "scale": [1.0, 1.0] },
+        { "what": "prop:tent_canvas", "tint": [119, 133, 103], "at": [9, -9], "yaw_deg": 200, "scale": [1.0, 1.0] },
         {
           "what": "prop:campfire_ring",
           "at": [5, -6],
@@ -1473,7 +1473,11 @@
           "ring": [1.0, 14],
           "count": 2,
           "scale": [0.35, 0.6]
-        }
+        },
+        {"what": "prop:bedroll", "at": [7, -11], "yaw_deg": 110},
+        {"what": "prop:canvas_bundle", "at": [10, -6], "yaw_deg": 38},
+        {"what": "prop:pelt", "at": [6, -8], "yaw_deg": 69},
+        {"what": "prop:firewood_heap", "at": [3, -8], "yaw_deg": 153}
       ],
       "anchor": [7, -4],
       "by": "coast"
@@ -2173,7 +2177,7 @@
           "solid": [1.6, 1.2, 0.3]
         },
         {
-          "what": "prop:tent_canvas",
+          "what": "prop:tent_canvas", "tint": [198, 110, 84],
           "at": [0, 0],
           "ring": [9, 15],
           "count": 5,
@@ -2187,7 +2191,7 @@
           "lamp": { "color": [255, 150, 80], "intensity": 2.2, "range_m": 12.0, "height_m": 0.6 }
         },
         {
-          "what": "prop:camp_banner",
+          "what": "prop:camp_banner", "tint": [199, 57, 51],
           "at": [0, 19],
           "ring": [0, 4],
           "count": 2,
@@ -2238,7 +2242,13 @@
           "ring": [1.0, 20],
           "count": 3,
           "scale": [0.35, 0.6]
-        }
+        },
+        {"what": "prop:camp_banner", "at": [-7, 18], "yaw_deg": 0, "tint": [199, 57, 51], "scale": [1.43, 1.43]},
+        {"what": "prop:camp_banner", "at": [7, 18], "yaw_deg": 0, "tint": [199, 57, 51], "scale": [1.43, 1.43]},
+        {"what": "prop:supply_crates", "at": [-5, 6], "yaw_deg": 25},
+        {"what": "prop:half_log_bench", "at": [-3, 1], "yaw_deg": 86},
+        {"what": "prop:half_log_bench", "at": [1, -3], "yaw_deg": 6},
+        {"what": "prop:firewood_heap", "at": [4, 3], "yaw_deg": 121}
       ],
       "anchor": [0, 4]
     },
@@ -2811,7 +2821,7 @@
       ],
       "dress": [
         {
-          "what": "prop:tent_canvas",
+          "what": "prop:tent_canvas", "tint": [179, 133, 85],
           "at": [0, 0],
           "ring": [8, 14],
           "count": 4,
@@ -2825,7 +2835,7 @@
           "lamp": { "color": [255, 140, 70], "intensity": 2.0, "range_m": 10.0, "height_m": 0.5 }
         },
         {
-          "what": "prop:camp_banner",
+          "what": "prop:camp_banner", "tint": [227, 38, 19],
           "at": [0, 0],
           "ring": [12, 15],
           "count": 3,
@@ -2875,7 +2885,13 @@
           "ring": [1.0, 16],
           "count": 5,
           "scale": [0.35, 0.6]
-        }
+        },
+        {"what": "prop:antler_totem", "at": [-4, 5], "yaw_deg": 148},
+        {"what": "prop:antler_totem", "at": [4, 5], "yaw_deg": 216},
+        {"what": "prop:pelt", "at": [-3, -2], "yaw_deg": 32},
+        {"what": "prop:pelt", "at": [3, -2], "yaw_deg": 140},
+        {"what": "prop:firewood_heap", "at": [-1, -5], "yaw_deg": 89},
+        {"what": "prop:bedroll", "at": [5, 0], "yaw_deg": 4, "tint": [170, 86, 52]}
       ],
       "anchor": [0, -6]
     },
@@ -3002,7 +3018,7 @@
       ],
       "dress": [
         { "what": "lod:reed", "at": [0, 0], "ring": [10, 15], "count": 18, "scale": [0.8, 1.2] },
-        { "what": "prop:tent_canvas", "at": [-14, -10], "yaw_deg": 30, "scale": [1.0, 1.0] },
+        { "what": "prop:tent_canvas", "tint": [179, 133, 85], "at": [-14, -10], "yaw_deg": 30, "scale": [1.0, 1.0] },
         {
           "what": "prop:waypost_lantern",
           "at": [-12, -6],
@@ -3044,7 +3060,12 @@
           "ring": [9.0, 16],
           "count": 2,
           "scale": [0.35, 0.6]
-        }
+        },
+        {"what": "prop:water_trough", "at": [-9, -6], "yaw_deg": -12},
+        {"what": "prop:canvas_bundle", "at": [-11, -9], "yaw_deg": -35},
+        {"what": "prop:barrel", "at": [-10, -10], "yaw_deg": 50},
+        {"what": "prop:sandstone_windbreak", "at": [-14, -13], "yaw_deg": -5},
+        {"what": "prop:pelt", "at": [-14, -7], "yaw_deg": 24}
       ],
       "anchor": [-12, -8]
     },
@@ -3715,7 +3736,21 @@
           "count": 3,
           "scale": [0.35, 0.6],
           "sink_m": 0.05
-        }
+        },
+        {"what": "prop:stake_palisade", "at": [-15, 3], "yaw_deg": 90, "tint": [112, 106, 114], "solid": [0.43, 0.97, 1.36], "stretch": [1, 1.52, 1], "sink_m": 0.09},
+        {"what": "prop:stake_palisade", "at": [-12.3, 3], "yaw_deg": 90, "tint": [112, 106, 114], "solid": [0.43, 0.97, 1.36], "stretch": [1, 1.52, 1], "sink_m": 0.09},
+        {"what": "prop:stake_palisade", "at": [-9.6, 3], "yaw_deg": 90, "tint": [112, 106, 114], "solid": [0.43, 0.97, 1.36], "stretch": [1, 1.52, 1], "sink_m": 0.09},
+        {"what": "prop:stake_palisade", "at": [-6.9, 3], "yaw_deg": 90, "tint": [112, 106, 114], "solid": [0.43, 0.97, 1.36], "stretch": [1, 1.52, 1], "sink_m": 0.09},
+        {"what": "prop:stake_palisade", "at": [5.1, 3], "yaw_deg": 90, "tint": [112, 106, 114], "solid": [0.43, 0.97, 1.36], "stretch": [1, 1.52, 1], "sink_m": 0.09},
+        {"what": "prop:stake_palisade", "at": [7.8, 3], "yaw_deg": 90, "tint": [112, 106, 114], "solid": [0.43, 0.97, 1.36], "stretch": [1, 1.52, 1], "sink_m": 0.09},
+        {"what": "prop:stake_palisade", "at": [10.5, 3], "yaw_deg": 90, "tint": [112, 106, 114], "solid": [0.43, 0.97, 1.36], "stretch": [1, 1.52, 1], "sink_m": 0.09},
+        {"what": "prop:stake_palisade", "at": [13.2, 3], "yaw_deg": 90, "tint": [112, 106, 114], "solid": [0.43, 0.97, 1.36], "stretch": [1, 1.52, 1], "sink_m": 0.09},
+        {"what": "prop:camp_banner", "at": [-6.7, 1.7], "yaw_deg": -170, "tint": [66, 106, 171]},
+        {"what": "prop:camp_banner", "at": [5, 1.7], "yaw_deg": -170, "tint": [66, 106, 171]},
+        {"what": "prop:tent_canvas", "at": [10, -1], "yaw_deg": -150, "tint": [181, 204, 185], "solid": [0.96, 0.68, 1.14]},
+        {"what": "prop:supply_crates", "at": [8, -2], "yaw_deg": 22},
+        {"what": "prop:firewood_heap", "at": [13, -3], "yaw_deg": 173},
+        {"what": "prop:campfire_ring", "at": [13, -6], "yaw_deg": 0, "lamp": {"color": [245, 118, 45], "intensity": 2.2, "range_m": 9, "height_m": 0.5}}
       ]
     },
     {
@@ -3811,7 +3846,12 @@
           "tilt_deg": 5,
           "sink_m": 0.02,
           "tint": [150, 140, 122]
-        }
+        },
+        {"what": "prop:tent_canvas", "at": [7, 0], "yaw_deg": -94, "tint": [173, 144, 82], "solid": [0.96, 0.68, 1.14]},
+        {"what": "prop:camp_banner", "at": [7, -3], "yaw_deg": -90, "tint": [186, 116, 56]},
+        {"what": "prop:supply_crates", "at": [8, 3], "yaw_deg": -74},
+        {"what": "prop:flour_sacks", "at": [6, 3], "yaw_deg": -100},
+        {"what": "prop:half_log_bench", "at": [5, 0], "yaw_deg": 90}
       ]
     },
     {

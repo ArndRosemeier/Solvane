@@ -9,7 +9,7 @@ use std::f32::consts::TAU;
 
 const Y: Vec3 = Vec3::Y;
 
-pub(super) fn rib<const N: usize>(
+pub(crate) fn rib<const N: usize>(
     mesh: &mut Mesh,
     path: [(Vec3, f32); N],
     color: Color,
@@ -41,7 +41,7 @@ fn facet(mesh: &mut Mesh, [a, b, c]: [Vec3; 3], color: Color) -> EngineResult<()
 }
 
 // Two-sided roof panels have a different normal on each side.
-pub(super) fn panel(mesh: &mut Mesh, [a, b, c]: [Vec3; 3], color: Color) -> EngineResult<()> {
+pub(crate) fn panel(mesh: &mut Mesh, [a, b, c]: [Vec3; 3], color: Color) -> EngineResult<()> {
     for side in [[a, b, c], [a, c, b]] {
         let [a, b, c] = side.map(|p| {
             let id = mesh.add_point(p)?;

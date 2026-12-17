@@ -15,8 +15,8 @@ mod settlement;
 mod venue;
 pub use venue::{Venue, VenueKind};
 pub use settlement::{
-    Architecture, Construction, Entrance, RoofCraft, StreetStyle, TownCulture, TownPalette, TownRecipe,
-    WallFabric,
+    Architecture, Construction, Entrance, LocalWork, Outpost, RoofCraft, StreetStyle, TownCulture,
+    TownPalette, TownRecipe, WallFabric,
 };
 
 pub type P2 = [f32; 2];
@@ -216,6 +216,12 @@ pub struct Place {
     pub size: Option<String>,
     #[serde(default)]
     pub culture: Option<String>,
+    /// Local livelihood layered onto the town's construction.
+    #[serde(default)]
+    pub local_work: Option<LocalWork>,
+    /// Permanent field station independent of the encounter population.
+    #[serde(default)]
+    pub outpost: Option<Outpost>,
     /// Who lives there (a people of `data/races.json`): its signposts and
     /// waymarks are made in their style (`data/signposts.json`).
     #[serde(default)]
