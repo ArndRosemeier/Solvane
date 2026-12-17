@@ -4,6 +4,11 @@
 //! Use [`crate::glog!`] where one would write `eprintln!`: the line goes to
 //! stderr as before and into a ring of the last [`KEEP`] lines, with the
 //! seconds since the game started. Any thread may log.
+//!
+//! Routine notes (a town came in, start-up timing, a clip bake) use
+//! [`crate::gnote!`]: they are kept for the cheat menu but stay off the
+//! console, so the terminal shows only what matters (Arnd, 2026-12-17).
+//! `SOLVANE_VERBOSE=1`, verify runs and demos print them too.
 
 use std::collections::VecDeque;
 use std::sync::{Mutex, OnceLock};
@@ -30,6 +35,29 @@ fn ring() -> &'static Mutex<Ring> {
 /// Writes `line` to stderr and keeps it (see the module docs).
 pub fn line(line: String) {
     eprintln!("{line}");
+    keep(line);
+}
+
+/// Keeps `line` for the cheat menu; prints it only when [`verbose`].
+pub fn note(line: String) {
+    if verbose() {
+        eprintln!("{line}");
+    }
+    keep(line);
+}
+
+/// Whether routine notes go to the console as well: `SOLVANE_VERBOSE=1`,
+/// a verify run or a demo (test runs read their console).
+pub fn verbose() -> bool {
+    static ON: OnceLock<bool> = OnceLock::new();
+    *ON.get_or_init(|| {
+        engine::env::flag("SOLVANE_VERBOSE", false)
+            || engine::env::verify_run()
+            || engine::env::text("SOLVANE_DEMO").is_some()
+    })
+}
+
+fn keep(line: String) {
     if let Ok(mut r) = ring().lock() {
         let t = r.start.elapsed().as_secs_f32();
         r.lines.push_back((t, line));
@@ -59,6 +87,15 @@ macro_rules! glog {
     };
 }
 
+/// A routine note: kept for the cheat menu's log page, on the console
+/// only when [`game_log::verbose`](crate::game_log::verbose).
+#[macro_export]
+macro_rules! gnote {
+    ($($arg:tt)*) => {
+        $crate::game_log::note(format!($($arg)*))
+    };
+}
+
 #[cfg(test)]
 mod tests {
     #[test]
@@ -67,5 +104,13 @@ mod tests {
         assert!(super::lines()
             .iter()
             .any(|l| l.ends_with("game log test 7")));
+    }
+
+    #[test]
+    fn notes_are_kept_for_the_cheat_menu() {
+        crate::gnote!("game note test {}", 8);
+        assert!(super::lines()
+            .iter()
+            .any(|l| l.ends_with("game note test 8")));
     }
 }

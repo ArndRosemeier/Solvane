@@ -970,7 +970,7 @@ impl PlayLoop {
             if !towns_arrive {
                 let (came, done) = towns.draw_near(world, feet0, *load_budget)?;
                 for id in came {
-                    solvane_game::glog!("solvane: drew the town {id}");
+                    solvane_game::gnote!("solvane: drew the town {id}");
                     town_arrived(folk, sounds, &towns, &id)?;
                     *drawn += 1;
                 }
@@ -1791,7 +1791,7 @@ impl PlayLoop {
             arrival.put(world, me, at, walker(scale))?;
             if arrival.waiting() {
                 ground_waits += 1;
-                solvane_game::glog!(
+                solvane_game::gnote!(
                     "solvane: put down at {:.0} {:.0}: waiting for the ground there",
                     at.x,
                     at.z
@@ -1869,7 +1869,7 @@ impl PlayLoop {
             crossed += 1;
             crossed_at = Some(now);
             sounds.portal_step(world, feet + Vec3::Y)?;
-            solvane_game::glog!("solvane: through a doorway to {:.0} {:.0}", feet.x, feet.z);
+            solvane_game::gnote!("solvane: through a doorway to {:.0} {:.0}", feet.x, feet.z);
         }
         // Inside a dungeon the eye opens up less than outside (its looks
         // file), so the dark between two fires stays dark.
@@ -1932,7 +1932,7 @@ impl PlayLoop {
         near_towns.extend(doorways.far_eyes());
         if let Some(id) = towns.update(world, &near_towns)? {
             let a = towns.arrivals();
-            solvane_game::glog!(
+            solvane_game::gnote!(
                 "solvane: the town {id} came in over {} frames, by {now:.1} s (worst slice {:.1} ms; lights, livestock, cats, smoke {:.1?} ms)",
                 a.frames, a.worst_slice_ms, a.last_steps_ms
             );
@@ -1941,7 +1941,7 @@ impl PlayLoop {
         // Towns everyone has gone far from leave the world, their folk and
         // sounds with them (they come back when someone returns).
         for id in towns.take_gone() {
-            solvane_game::glog!("solvane: the town {id} left the world, by {now:.1} s");
+            solvane_game::gnote!("solvane: the town {id} left the world, by {now:.1} s");
             folk.town_gone(world, &id);
             if let Some(p) = towns.planned_of(&id) {
                 sounds.town_gone(world, &p);

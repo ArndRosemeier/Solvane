@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.579 (2026-12-17)
+
+- **A quiet terminal while playing** (Arnd: "a lot of debug spam"). Engine 0.411 no longer prints its `instance cull per frame` and full-sync lines because the game keeps a hitch log; they show only with `ENGINE_CPU_TRACE=1`. The game's routine notes (start-up steps, towns coming in and leaving, clip bakes, doorways, where the settings are) go to the cheat menu's Logs page instead of the console (`gnote!`); verify runs, demos and `SOLVANE_VERBOSE=1` still print them. Warnings and errors still reach the console.
+
 ## 0.578 (2026-12-17)
 
 - At Grom-Vash, bronze-bound tusks crown the street watches and clan standards hang above the hides.

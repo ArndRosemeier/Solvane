@@ -533,7 +533,10 @@ steps wait for workers. For ordinary timing leave `ENGINE_VERIFY`,
   demo without a HUD when using the landscape camera, so measure normal play
   separately before quoting player FPS.
 - **The game log**: everything the game prints (`glog!` lines, stderr), also kept in memory and
-  shown in the cheat menu's Logs page.
+  shown in the cheat menu's Logs page. Routine notes (`gnote!`: start-up steps of 50 ms or more,
+  towns coming in and leaving, clip bakes, doorways) are kept there too but reach stderr only in
+  verify runs, demos or with `SOLVANE_VERBOSE=1`, so a played game's terminal stays quiet.
+  Engine's periodic `ENGINE_CPU_TRACE` lines print only when that switch is set.
 - **`report.json`** of a verify run, as above.
 
 ## Cheats while testing
