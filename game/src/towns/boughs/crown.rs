@@ -9,7 +9,11 @@ use std::f32::consts::TAU;
 
 const Y: Vec3 = Vec3::Y;
 
-fn rib<const N: usize>(mesh: &mut Mesh, path: [(Vec3, f32); N], color: Color) -> EngineResult<()> {
+pub(super) fn rib<const N: usize>(
+    mesh: &mut Mesh,
+    path: [(Vec3, f32); N],
+    color: Color,
+) -> EngineResult<()> {
     let n = if path.iter().all(|p| p.1 < 0.1) { 4 } else { 6 };
     let shape: [_; 6] = std::array::from_fn(|i| Vec2::from_angle(TAU * i as f32 / n as f32));
     let samples = path.map(|(center, r)| Section {
@@ -34,6 +38,19 @@ fn facet(mesh: &mut Mesh, [a, b, c]: [Vec3; 3], color: Color) -> EngineResult<()
     let c = point(c, [0., 1.])?;
     mesh.add_triangle(a, b, c)?;
     mesh.add_triangle(c, b, a)
+}
+
+// Two-sided roof panels have a different normal on each side.
+fn panel(mesh: &mut Mesh, [a, b, c]: [Vec3; 3], color: Color) -> EngineResult<()> {
+    for side in [[a, b, c], [a, c, b]] {
+        let [a, b, c] = side.map(|p| {
+            let id = mesh.add_point(p)?;
+            mesh.set_point_color(id, color)?;
+            Ok::<_, EngineError>(id)
+        });
+        mesh.add_triangle(a?, b?, c?)?;
+    }
+    Ok(())
 }
 
 impl Batch {
@@ -63,25 +80,60 @@ impl Batch {
                     if rise < 0.19 {
                         continue;
                     }
-                    let lintel = origin
-                        + along * ((o.s1 + o.s0) * 0.5) as f32
-                        + Y * o.t1 as f32
-                        + out * 0.115;
+                    let height = (level.y1 - level.y0) as f32;
+                    let head = o.t1 as f32;
                     let width = ((o.s1 - o.s0) * 0.5) as f32;
                     let r = if o.door { 0.122 } else { 0.069 };
-                    let high = lintel + Y * rise + out * 0.09;
+                    let at = |y: f32| {
+                        let depth = super::facade::projection(
+                            y / height,
+                            crystal,
+                            level.y0 > 0.,
+                            level.y1 == shell.top,
+                        );
+                        origin
+                            + along * ((o.s1 + o.s0) * 0.5) as f32
+                            + Y * y
+                            + out * (depth + r * 0.68)
+                    };
+                    let lip = if o.door { 0.48 } else { 0.10 };
+                    let high = at(head + rise) + out * lip;
+                    if !o.door {
+                        let sill = at(o.t0 as f32);
+                        let side = along * (width + r + 0.039);
+                        rib(
+                            frame,
+                            [
+                                (sill - side, r),
+                                (sill + out * 0.045, r * 1.12),
+                                (sill + side, r),
+                            ],
+                            trim,
+                        )?;
+                    }
                     for sign in [-1., 1.] {
-                        let edge = lintel + along * sign * (width + r + 0.039);
-                        let foot = edge - Y * (o.t1 - o.t0) as f32;
-                        let bend = along * sign * if crystal { 0.065 } else { 0.16 };
-                        let knee = edge + Y * rise * 0.39 + bend * 0.22;
-                        let shoulder =
-                            knee.lerp(high, 0.42) + Y * rise * if crystal { 0.07 } else { 0.24 };
+                        let side = along * sign * (width + r + 0.039);
+                        let edge = at(head) + side;
+                        let foot = at(o.t0 as f32) + side;
+                        let bend = along * sign * if crystal { 0.065 } else { 0.13 };
+                        let knee = at(head + rise * 0.33) + side + out * lip * 0.72;
+                        let shoulder = at(head + rise * 0.68)
+                            + side * if crystal { 0.55 } else { 0.72 }
+                            + out * lip * 0.98;
                         rib(
                             frame,
                             [
                                 (foot, r * 1.14),
-                                (foot.lerp(edge, 0.42) + bend, r * 0.70),
+                                (
+                                    at(o.t0 as f32 + (head - o.t0 as f32) * 0.35) + side + bend,
+                                    r * 0.75,
+                                ),
+                                (
+                                    at(o.t0 as f32 + (head - o.t0 as f32) * 0.72)
+                                        + side
+                                        + bend * 0.75,
+                                    r * 0.85,
+                                ),
                                 (edge, r),
                                 (knee, r * 0.81),
                                 (shoulder, r * 0.65),
@@ -90,14 +142,24 @@ impl Batch {
                             tone,
                         )?;
                         if o.door {
-                            // A second fork spreads over the door, leaving the full reveal clear.
+                            // A projecting, leaf-shaped hood tied back to the eave.
+                            let root = at(head + rise) - out * r;
+                            let wing = root + side * 1.48;
+                            let tint = if crystal {
+                                rgb(67, 154, 166)
+                            } else {
+                                rgb(130, 152, 64)
+                            };
+                            panel(frame, [knee, shoulder, wing], tint)?;
+                            panel(frame, [shoulder, high, wing], tint)?;
+                            panel(frame, [high, root, wing], tint)?;
                             rib(
                                 frame,
                                 [
-                                    (foot.lerp(edge, 0.65), r * 0.62),
+                                    (at(head * 0.72) + side + bend * 0.75, r * 0.62),
                                     (edge + bend * 1.45 + out * 0.11, r * 0.65),
-                                    (knee + along * sign * 0.38 + out * 0.12, r * 0.48),
-                                    (high + along * sign * (width + 0.85), 0.024),
+                                    (knee + along * sign * 0.29, r * 0.48),
+                                    (wing, 0.035),
                                 ],
                                 trim,
                             )?;
@@ -117,47 +179,13 @@ impl Batch {
         Ok(())
     }
 
-    pub(super) fn pier(&mut self, style: Style, foot: Vec3, cap: Vec3) -> EngineResult<()> {
-        let neck = foot.with_y(cap.y - 0.9);
-        let elbow = neck.lerp(cap, 0.42) - Y * 0.12;
-        match style {
-            Style::Crystal => rib(
-                &mut self.frame,
-                [
-                    (foot, 0.15),
-                    (foot + Y * 0.44, 0.097),
-                    (neck, 0.078),
-                    (elbow, 0.11),
-                    (cap, 0.18),
-                ],
-                rgb(225, 230, 218),
-            ),
-            Style::Arbor => {
-                let turn = Y.cross(cap - foot).normalize_or_zero() * 0.095;
-                for sign in [-1., 1.] {
-                    rib(
-                        &mut self.wood,
-                        [
-                            (foot, 0.16),
-                            (foot.lerp(neck, 0.42) + turn * sign, 0.095),
-                            (neck - turn * sign, 0.086),
-                            (elbow, 0.12),
-                            (cap + turn * sign, 0.14),
-                        ],
-                        rgb(161, 112, 61),
-                    )?;
-                }
-                Ok(())
-            }
-        }
-    }
-
     pub(super) fn raise(&mut self, style: Style, roof: Roof, sanctuary: bool) -> EngineResult<()> {
         let Roof {
             centre: c,
             across: u,
             into: v,
             seed,
+            ..
         } = roof;
         let size = u.length().min(v.length()).clamp(1.7, 6.);
         let h = size * (0.82 + 0.057 * (seed % 9) as f32);
@@ -181,14 +209,37 @@ impl Batch {
             } else {
                 0.39 + 0.05 * ((seed as usize + i) % 5) as f32
             };
-            let mid = a.lerp(b, skew);
+            let mid = a.lerp(b, skew) + Y * (h * 0.14);
             let peak = mid + Y * h * if crystal { 0.70 } else { 0.59 };
             peaks[i] = peak;
-            rib(
-                frame,
-                [(a, 0.14), (mid, 0.10), (b, 0.14)],
-                if crystal { gold } else { bark },
-            )?;
+            // The broad eave curls up to the lantern and rolls down to
+            // meet the corner forks. Keep loft roofs inside their walk.
+            let spread = if roof.free_eaves { 0.37 } else { 0. };
+            let out = (mid - c).with_y(0.).normalize();
+            let lip = mid + out * spread;
+            let trim = if crystal { gold } else { rgb(201, 137, 53) };
+            let cover = if crystal {
+                rgb(58, 145, 164)
+            } else {
+                rgb(111, 145, 53)
+            };
+            for p in [a, b] {
+                let origin = p.lerp(c, 0.08) + Y * 0.04;
+                let start = p + out * spread * 0.61;
+                let bottom = start.lerp(lip, 0.41) - Y * h * 0.102;
+                let lower = start.lerp(lip, 0.75) - Y * h * 0.083;
+                rib(
+                    frame,
+                    [(p, 0.15), (bottom, 0.12), (lower, 0.09), (lip, 0.07)],
+                    trim,
+                )?;
+                let ridge = mid.lerp(c, 0.24) + Y * h * 0.18;
+                panel(frame, [origin, p, bottom], cover)?;
+                panel(frame, [origin, bottom, ridge], cover)?;
+                panel(frame, [ridge, bottom, lower], cover)?;
+                panel(frame, [ridge, lower, lip], cover)?;
+                rib(frame, [(bottom, 0.04), (ridge, 0.03)], trim)?;
+            }
             for end in [a, b] {
                 let fork = end.lerp(mid, 0.14) + Y * h * 0.38;
                 let tip = if crystal { peak } else { peak.lerp(end, -0.23) };
@@ -274,6 +325,7 @@ impl Batch {
             across: u,
             into: v,
             seed,
+            ..
         } = roof;
         let frame = &mut self.wood;
         let bark = rgb(161, 112, 61);
