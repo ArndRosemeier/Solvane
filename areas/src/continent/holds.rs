@@ -53,7 +53,8 @@ impl Site {
         }
     }
 
-    fn place(&self, town: usize, [x, z]: [f32; 2], datum: f32) -> Hold {
+    /// Lay out the site from its market, with or without a rendered terrain.
+    pub fn place(&self, town: usize, [x, z]: [f32; 2], datum: f32) -> Hold {
         let [u, v] = self.direction();
         Hold {
             town,

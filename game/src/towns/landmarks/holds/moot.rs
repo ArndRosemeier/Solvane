@@ -47,7 +47,8 @@ pub(super) fn build(b: &mut Works<'_>) -> EngineResult<()> {
             b.masonry(v(x, 5., z), v(14., 12., 7.), grey)?;
             standing_stone(b, v(x, 11., z), 23. - i as f32 * 4.)?;
         }
-        b.lamp(v(6. * s, 3., 230.), embers)?;
+        b.masonry(v(6. * s, 1., 228.), v(2., 2.4, 2.), grey)?;
+        b.lamp(v(6. * s, 3.2, 228.), embers)?;
     }
     let centre = v(0., 0., HEART);
     b.masonry(centre, v(17., 3., 17.), grey)?;
@@ -60,26 +61,109 @@ pub(super) fn build(b: &mut Works<'_>) -> EngineResult<()> {
         if i % 2 == 0 {
             b.lamp(p + Vec3::Y * 4. - d * 2., embers)?;
         }
-        let coal = centre + d * 5.;
-        taper(
-            &mut b.lights,
-            coal + Vec3::Y,
-            coal - d * 2. + Vec3::Y * (5. + (i % 3) as f32),
-            2.,
-            0.1,
-            embers,
-            7,
-        )?;
+        let next = a + TAU / 12.;
+        let q = centre + v(next.sin(), 0., next.cos()) * 27.;
+        valance(b, p, q, i)?;
     }
+    hearth(b, centre)
+}
+
+// A scalloped hide between the tusks. A continuous lower hem frames the
+// fire without cutting the views through the ring at traveller height.
+fn valance(b: &mut Works<'_>, p: Vec3, q: Vec3, index: usize) -> EngineResult<()> {
+    let edge = |t: f32, drop: f32| {
+        let over = p.lerp(q, t);
+        let inward = (v(0., 0., HEART) - over).normalize();
+        over + inward * (1.42 - drop * 0.21) + Vec3::Y * (15. - (t * TAU * 0.5).sin() * 1.65 - drop)
+    };
+    let hide = if index % 3 == 0 {
+        rgb(110, 40, 31)
+    } else {
+        rgb(157, 58, 27)
+    };
+    let hem = rgb(219, 157, 84);
+    let face = (q - p).cross(Vec3::Y);
+    for i in 0..6 {
+        let t = i as f32 / 6.;
+        let u = (i + 1) as f32 / 6.;
+        let low = |f: f32| edge(f, 2.3 + 1.6 * (1. - (2. * f - 1.).abs()));
+        let cloth = [edge(t, 0.), edge(u, 0.), low(u), low(t)];
+        let n = (cloth[1] - cloth[0]).cross(cloth[3] - cloth[0]).normalize();
+        for side in SIDES {
+            quad(&mut b.wood, &Mat4::IDENTITY, cloth, n * side, hide)?;
+        }
+        beam(&mut b.wood, cloth[0], cloth[1], 0.2, rgb(62, 43, 32))?;
+        beam(&mut b.metal, cloth[2], cloth[3], 0.16, hem)?;
+    }
+    for side in SIDES {
+        let centre = edge(0.5, 1.25) + face.normalize() * side * 0.12;
+        let spine = Vec3::Y * 1.55;
+        let wing = (q - p).normalize() * 0.92;
+        beam(
+            &mut b.metal,
+            centre - spine,
+            centre + spine * 0.57,
+            0.16,
+            hem,
+        )?;
+        for s in SIDES {
+            beam(
+                &mut b.metal,
+                centre - spine * 0.55,
+                centre + s * wing,
+                0.15,
+                hem,
+            )?;
+        }
+    }
+    Ok(())
+}
+
+fn hearth(b: &mut Works<'_>, centre: Vec3) -> EngineResult<()> {
+    let y = Vec3::Y;
+    let iron = rgb(72, 49, 42);
+    let brass = rgb(166, 93, 42);
+    let coal = centre + y * 3.;
+    taper(&mut b.metal, centre + y, coal, 6., 9., iron, 20)?;
     taper(
         &mut b.metal,
-        centre + Vec3::Y,
-        centre + Vec3::Y * 3.,
-        7.,
-        10.,
-        rgb(86, 55, 42),
-        18,
-    )
+        coal - y * 0.27,
+        coal + y * 0.06,
+        9.2,
+        9.35,
+        brass,
+        20,
+    )?;
+    taper(
+        &mut b.lights,
+        coal,
+        coal + y * 0.12,
+        8.36,
+        8.1,
+        rgb(196, 55, 14),
+        20,
+    )?;
+    let radial = |i: usize, n: usize| {
+        let a = i as f32 * TAU / n as f32;
+        v(a.sin(), 0., a.cos())
+    };
+    for i in 0..18 {
+        let d = radial(i, 18);
+        let foot = coal + d * 7.;
+        let end = coal + radial(i + 2, 18) * 1.46 + y * (1.9 + (i % 3) as f32 * 0.53);
+        taper(&mut b.wood, foot, end, 0.87, 0.53, rgb(58, 36, 29), 6)?;
+    }
+    for i in 0..5 {
+        let p = coal + radial(i, 5) * 3.76 + y * 1.35;
+        b.illuminate(p, rgb(255, 131, 49), 16., 16.);
+        let at = b.at.to_matrix().transform_point3(p);
+        b.art.emitter(
+            ParticleEmitter::flames(at, 4.1)
+                .with_rate(48.)
+                .with_seed(850 + i as u32),
+        );
+    }
+    Ok(())
 }
 
 fn horn(b: &mut Works<'_>, base: Vec3, extent: Vec3) -> EngineResult<()> {

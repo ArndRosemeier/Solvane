@@ -5,8 +5,13 @@ Instrumental pieces (Ogg Vorbis, about 3 minutes each), played by
 
 ## Where they come from
 
-The four `sylvaris_*` and `vael_root_*` pieces have original scores and synthesized voices.
-Run `python tools/music/canopy.py` with NumPy, SciPy and ffmpeg to render those locally.
+The ten city themes are original scores with synthesized instruments.
+Rebuild them locally with NumPy, SciPy and ffmpeg.
+
+- `python3 tools/music/canopy.py` renders Sylvaris and Vael-Root.
+- `python3 tools/music/holds.py` renders Khaz-Dûrn, Kraghold and Nyx-Vael
+  (the `morrow_*` files, shared with Morrow Post).
+
 The model and service terms below apply only to the other pieces.
 
 The original collection was **generated with Google's Lyria 3 Pro music model** (`google/lyria-3-pro-preview`,

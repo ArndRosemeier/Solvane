@@ -138,6 +138,13 @@ Choose one foundation on the settlement in `data/world/veridia/map.json`.
   points and leave the market side of the ramp clear so followers can exit.
   The town worker builds the [architecture](../game/src/towns/landmarks/holds.rs)
   and its solids in that same frame. Give each new culture its own plan.
+  The [inlay](../game/src/towns/landmarks/holds/inlay.rs) follows the street
+  graph. A landing covers each junction past the ramp. Leave ten metres
+  between junctions to keep adjacent crests clear. Service signs use
+  the venue kind and face the same direction as the keeper.
+  Send coloured lamps through the town's fixture list. Use sheltered
+  exposure under a vault so daylight outside leaves those lamps lit.
+  Both exposures still sleep with distance and unload with their town.
 
 Name each service once in `venues`. A keeper uses `post: "venue:<id>"`.
 In a hold, author the position and facing locally, with Y relative to the

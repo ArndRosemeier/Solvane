@@ -33,6 +33,7 @@ pub(super) fn prepare(
     let mut start = z + MOUTH;
     let mut pools = Vec::new();
     let mut falls = Vec::new();
+    let mut outgoing = Vec::new();
     for (i, drop) in FALLS.into_iter().map(Some).chain([None]).enumerate() {
         let end = z + drop.map_or(SOURCE, |l| l.z);
         let mid = 0.5 * (start + end);
@@ -51,29 +52,25 @@ pub(super) fn prepare(
             |x, z| Some(land.height(x, z)),
         )?
         .joined_to(Vec2::new(g.center(mid), mid));
-        let mut wakes = Vec::new();
-        if let Some(l) = drop {
-            for fall in sheets(g, l, 300 + i as u32 * 53) {
-                wakes.push(fall.plunge_flow(&pool)?);
-                falls.push(fall.prepare()?);
-            }
+        let incoming: Vec<_> = drop
+            .into_iter()
+            .flat_map(|l| sheets(g, l, 300 + i as u32 * 53))
+            .collect();
+        for fall in &incoming {
+            falls.push(fall.prepare()?);
         }
-        pools.push(pool.with_surface_flow(|p| {
+        pools.push(Waterfall::join_pool(pool, &incoming, &outgoing, |p| {
             let draw = if i > 0 {
                 (1. - (p.y - start) / 16.).max(0.)
             } else {
                 0.
             };
-            let mut velocity =
+            let velocity =
                 Vec2::new(g.center(p.y - 0.5) - g.center(p.y + 0.5), -1.) * (0.73 + 1.48 * draw);
-            let mut foam = 0.55 * draw * draw;
-            for wake in &wakes {
-                let (jet, f) = wake(p);
-                velocity = velocity.lerp(jet, f);
-                foam = foam.max(f);
-            }
+            let foam = 0.55 * draw * draw;
             (velocity, foam)
         })?);
+        outgoing = incoming;
         start = end + 1.;
     }
     Ok((pools, falls))

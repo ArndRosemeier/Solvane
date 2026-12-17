@@ -6,17 +6,9 @@ degree starting at 1, a dash sustains it and a dot is a rest. Each bar
 has eight eighth notes in Sylvaris and six in Vael-Root.
 """
 import math
-import subprocess
-import tempfile
-from pathlib import Path
 
-import numpy as np
-from scipy import signal
-from scipy.io import wavfile
+from ensemble import Ensemble, write_all
 
-from make import OUT, data, loudness, seconds
-
-RATE = 44100
 # The high fourth in the glass theme returns over the second-inversion
 # dominant. The bough dance leans on the natural sixth of the Dorian mode.
 GLASS = [
@@ -37,65 +29,14 @@ CHORDS = {
 }
 
 
-class Score:
+class Score(Ensemble):
     def __init__(self, city, night):
-        self.city, self.night = city, night
         self.glass = city == "sylvaris"
-        self.rng = np.random.default_rng(431 + int(night) + 2 * self.glass)
-        self.root = (62 if self.glass else 64) - (5 if night else 0)
-        self.mode = [0, 2, 4, 6, 7, 9, 11] if self.glass else [0, 2, 3, 5, 7, 9, 10]
-        self.meter = 8 if self.glass else 6
+        root = (62 if self.glass else 64) - (5 if night else 0)
+        mode = [0, 2, 4, 6, 7, 9, 11] if self.glass else [0, 2, 3, 5, 7, 9, 10]
         tempo = (74 if self.glass else 85) - 12 * night
-        self.tick = 30 / tempo
-        self.bar = self.meter * self.tick
-        self.audio = np.zeros((int((48 * self.bar + 7) * RATE), 2), dtype=np.float32)
-
-    def note(self, instrument, start, degree, duration, level, pan):
-        octave, step = divmod(degree - 1, 7)
-        midi = self.root + self.mode[step] + 12 * octave
-        hz = 440 * 2 ** ((midi - 69) / 12)
-        i = int(RATE * (0.25 + start + self.rng.uniform(-0.018, 0.018)))
-        if instrument in ("harp", "glass", "wood"):
-            wave = self.strike(instrument, hz)
-        else:
-            wave = self.sustain(instrument, hz, duration)
-        wave *= level * self.rng.uniform(0.90, 1.06)
-        window = self.audio[i:i+len(wave)]
-        for k, side in enumerate((-1, 1)):
-            window[:, k] += wave[:len(window)] * math.sqrt(0.5 + 0.5 * side * pan)
-
-    def strike(self, voice, hz):
-        partials, decay = {
-            "glass": ([(1, 1), (2.007, .27), (3.99, .13), (5.43, .052)], 1.02),
-            "harp": ([(1, 1), (2, .5), (3.002, .22), (4.009, .08), (5.017, .08)], .64),
-            "wood": ([(1, 1), (2, .23), (3.96, .14), (9.1, .05)], .23),
-        }[voice]
-        t = np.arange(int(6 * decay * RATE), dtype=np.float32) / RATE
-        wave = np.zeros_like(t)
-        for f, gain in partials:
-            wave += gain * np.sin(2 * np.pi * f * hz * t) * np.exp(-t * f**.65 / decay)
-        return wave * (1 - np.exp(-t * 270))
-
-    def sustain(self, voice, hz, duration):
-        flute = voice == "pipe"
-        attack, release = (.062, .105) if flute else (min(duration * .4, .55), .51)
-        t = np.arange(int(RATE * (duration + 6 * release)), dtype=np.float32) / RATE
-        env = (1 - np.exp(-t / attack)) * np.exp(-np.maximum(t - duration, 0) / release)
-        pulse = np.sin(t * self.rng.uniform(28, 33) + self.rng.uniform(0, 6))
-        phase = 2 * np.pi * hz * t + hz * .00048 * pulse * (1 - np.exp(-t * 4))
-        if flute:
-            phase += hz * .0032 * np.exp(-t * 38)
-            air = self.rng.normal(size=len(t)).astype('f')
-            breath = signal.sosfilt(signal.butter(2, [950, 4100], fs=RATE, btype="bandpass", output="sos"), air)
-            wave = np.sin(phase) + .21 * np.sin(2 * phase) + .084 * np.sin(3 * phase)
-            wave += breath * (.04 + .14 * np.exp(-t * 16))
-        else:
-            wave = np.zeros_like(t)
-            for detune in [-.0032, .0003, .0036]:
-                p = phase * (1 + detune) + self.rng.uniform(0, 6)
-                for k, gain in enumerate([.49, .24, .12, .063, .04, .02], 1):
-                    wave += gain * np.sin(k * p)
-        return wave * env * (1 + .038 * pulse)
+        super().__init__(city, night, 431 + int(night) + 2 * self.glass, root,
+                         mode, 8 if self.glass else 6, tempo)
 
     def play_bar(self, bar, chord, tune, verse):
         g, night = self.glass, self.night
@@ -122,17 +63,10 @@ class Score:
             if bar in (0, 2, 4):
                 self.note("glass" if g else "harp", at + self.tick, root + 7, 0, .052, .5)
             return
-        assert len(tune) == self.meter
-        for j, symbol in enumerate(tune):
-            if not symbol.isdigit():
-                continue
-            length = 1
-            while j + length < self.meter and tune[j + length] == "-":
-                length += 1
+        for j, pitch, length in self.melody(tune):
             lead = "pipe"
             if verse in (0, 2, 5) or (night and verse == 4):
                 lead = "glass" if g else "harp"
-            pitch = int(symbol)
             t = at + j * self.tick
             self.note(lead, t, pitch, self.tick * (length - .18), .144 * swell, .21)
             if g and j == 0 and verse in (1, 3, 4):
@@ -143,34 +77,8 @@ class Score:
             tune = (GLASS if self.glass else BOUGH)[section].split()
             for bar, chord in enumerate(CHORDS[self.city][section]):
                 self.play_bar(verse * 8 + bar, int(chord), tune[bar], verse)
-        # Diffuse stereo tails with independent reflections in the two channels.
-        dry = self.audio.mean(axis=1)
-        t = np.arange(4 * RATE) / RATE
-        for k in range(2):
-            ir = self.rng.normal(size=len(t)) * np.exp(-t * (2 if self.glass else 3.1))
-            ir[:int(.036 * RATE)] = 0
-            ir = signal.sosfilt(signal.butter(2, 4600, fs=RATE, output="sos"), ir)
-            ir *= .41 / np.linalg.norm(ir)
-            self.audio[:, k] += signal.oaconvolve(dry, ir.astype('f'))[:len(dry)]
-        self.audio[-6*RATE:] *= np.linspace(1., 0., 6 * RATE)[:, None]
-        return .72 * np.tanh(self.audio * 1.8)
-
-
-def write(city, night, folder, settings):
-    name = city + ("_night" if night else "_day")
-    raw = folder / (name + ".wav")
-    wavfile.write(raw, RATE, Score(city, night).render())
-    i, peak = loudness(raw)
-    gain = min(settings["loudness_lufs"] - i, -1.5 - peak)
-    out = OUT / (name + ".ogg")
-    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(raw), "-af", f"volume={gain}dB",
-                    "-c:a", "libvorbis", "-q:a", str(settings["vorbis_quality"]), str(out)], check=True)
-    print(name, round(seconds(out), 1), loudness(out), flush=True)
-    raw.unlink()
+        return self.finish(2 if self.glass else 3.1)
 
 
 if __name__ == "__main__":
-    with tempfile.TemporaryDirectory() as folder:
-        for city in CHORDS:
-            for night in (False, True):
-                write(city, night, Path(folder), data()["made_with"])
+    write_all(Score(city, night) for city in CHORDS for night in (False, True))

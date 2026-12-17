@@ -421,8 +421,15 @@
       "body": "f",
       "town": "kraghold",
       "post": "stall",
-      "hail": "Smoked fish keeps on the Rune-Road. The broth is for here. Look north for the ribs above the road. They lead to the Winter Moot.",
-      "trade": "provisioner"
+      "hail": "Smoked fish keeps on the Rune-Road. The broth is for here. My mother had a [song] for making it.",
+      "trade": "provisioner",
+      "topics": {
+        "song": {
+          "say": "She always took the pot off at the last verse. I can only remember the first. Go north under the ribs of the Winter Moot and ask Helka if she knows the rest.",
+          "offer": "the_broth_song",
+          "after": "So there was no last verse. She was waiting for my father’s boat. Here, have a bowl while it’s hot."
+        }
+      }
     },
     {
       "id": "pella_salt",
@@ -552,8 +559,15 @@
       "body": "m",
       "town": "khaz_durn",
       "post": "market",
-      "hail": "Leave the mud at the threshold. Let me see what the climb did to your kit. Follow the east ramp between the stone founders for the training hall and vault.",
-      "trade": "outfitter"
+      "hail": "Leave the mud at the threshold. Hear that [hammer]? Three blows from the forge and a fourth from my wall.",
+      "trade": "outfitter",
+      "topics": {
+        "hammer": {
+          "say": "My father used to answer the smiths through the stone. He’s been gone six winters. Take the east ramp between the founders and ask Brakka who’s answering now.",
+          "offer": "the_fourth_stroke",
+          "after": "Wedge it still? No. I think I’ll take down the shelves so I can hear him better."
+        }
+      }
     },
     {
       "id": "bren_heel",
@@ -574,8 +588,15 @@
       "body": "m",
       "town": "morrow",
       "post": "market",
-      "hail": "I carve a fish for every traveller who makes it back from the roots. Take the south descent to Nyx-Vael. The purple lamps mark the way home.",
-      "trade": "provisioner"
+      "hail": "I carve a fish for every traveller who makes it back from the roots. Someone’s left a little ashwood [fish] for me.",
+      "trade": "provisioner",
+      "topics": {
+        "fish": {
+          "say": "I’ve never set foot below. Who could have counted me coming home? Follow the violet lamps south into Nyx-Vael. Sireth hears everyone who passes.",
+          "offer": "a_fish_of_ash",
+          "after": "I’ve a fine place for it above the door. When the wind blows up the steps, it’ll swim."
+        }
+      }
     },
     {
       "id": "kett_shard",
@@ -2396,6 +2417,93 @@
     }
   ],
   "quests": [
+    {
+      "id": "the_fourth_stroke",
+      "title": "The Fourth Stroke",
+      "level": 1,
+      "size": "small",
+      "giver": "orrin_bell",
+      "requires": {
+        "level": 1
+      },
+      "summary": "Find the source of the answering blow in Khaz-Dûrn.",
+      "offer": "My father used to answer the smiths through the stone. He’s been gone six winters. Take the east ramp between the founders and ask Brakka who’s answering now.",
+      "steps": [
+        {
+          "kind": "talk",
+          "to": "brakka",
+          "text": "Go east between the hammer bearers. Turn right at the first crossing for Brakka in the Hall of Tempering.",
+          "reply": "I know that knock. He cut a sounding bar through the vault wall to warn us of a cave-in. Ask Drinn what they hung on the far end."
+        },
+        {
+          "kind": "talk",
+          "to": "drinn",
+          "text": "Take the middle crossing to the north side of the hall. Drinn keeps the Weighing Floor.",
+          "reply": "His old hammer. Every third stroke makes it swing against the stone. We could wedge it still, if Orrin likes."
+        }
+      ],
+      "back": "Walk west between the founders and return to Orrin Bell at the market.",
+      "done": "Wedge it still? No. I think I’ll take down the shelves so I can hear him better.",
+      "emblem": "letter"
+    },
+    {
+      "id": "the_broth_song",
+      "title": "The Broth Song",
+      "level": 1,
+      "size": "small",
+      "giver": "niva_rime",
+      "requires": {
+        "level": 1
+      },
+      "summary": "Recover a kitchen song from the giantkin of the Winter Moot.",
+      "offer": "She always took the pot off at the last verse. I can only remember the first. Go north under the ribs of the Winter Moot and ask Helka if she knows the rest.",
+      "steps": [
+        {
+          "kind": "talk",
+          "to": "helka",
+          "text": "Follow the rib arches north. Take the east side of the hearth ring to Helka at the Wind Seats.",
+          "reply": "Niva’s mother sang the boat song! The oarsmen sang the first verse. The shore crew answered. Arvi knows their part."
+        },
+        {
+          "kind": "talk",
+          "to": "arvi",
+          "text": "Follow the ring north to Arvi at the Great Cauldron.",
+          "reply": "“Haul away, haul away, till the keel kisses stone.” We sang it once for every boat still at sea. Tell Niva to keep a little broth warm for the last crew."
+        }
+      ],
+      "back": "Leave the Moot by the southern rib arches. Return to Niva Rime at the market stalls.",
+      "done": "So there was no last verse. She was waiting for my father’s boat. Here, have a bowl while it’s hot.",
+      "emblem": "letter"
+    },
+    {
+      "id": "a_fish_of_ash",
+      "title": "A Fish of Ash",
+      "level": 1,
+      "size": "small",
+      "giver": "whittle_post",
+      "requires": {
+        "level": 1
+      },
+      "summary": "Learn why someone carved Whittle a fish for a journey he never made.",
+      "offer": "I’ve never set foot below. Who could have counted me coming home? Follow the violet lamps south into Nyx-Vael. Sireth hears everyone who passes.",
+      "steps": [
+        {
+          "kind": "talk",
+          "to": "sireth",
+          "text": "Descend south from Morrow Post. Keep right of the Needle and turn west to Sireth in the Listening Gallery.",
+          "reply": "I heard a child climbing, counting every step out loud. She had a knife and a scrap of wood from the Court of the Last Lamp. Ask Iseth."
+        },
+        {
+          "kind": "talk",
+          "to": "iseth",
+          "text": "Continue south around the Needle. Find Iseth where the two paths rejoin at the Court of the Last Lamp.",
+          "reply": "Her brother got lost in the dark. Whittle kept calling down the steps until the boy found his voice and answered. She said the voice made the journey, even if his feet stayed home."
+        }
+      ],
+      "back": "Take either path around the Needle and climb north to Whittle at Morrow Post.",
+      "done": "I’ve a fine place for it above the door. When the wind blows up the steps, it’ll swim.",
+      "emblem": "letter"
+    },
     {
       "id": "a_light_in_the_register",
       "title": "A Light in the Register",

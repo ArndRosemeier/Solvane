@@ -192,6 +192,17 @@ pub(super) struct Materials {
     falls: Option<WaterfallMaterial>,
 }
 
+impl Materials {
+    pub(super) fn glass(&mut self, world: &mut World) -> EngineResult<CustomMaterialId> {
+        if let Some(id) = self.glass {
+            return Ok(id);
+        }
+        let id = world.add_material(engine_canopy::glass())?;
+        self.glass = Some(id);
+        Ok(id)
+    }
+}
+
 #[derive(Default)]
 pub(super) struct Live {
     solids: Option<SolidsId>,
@@ -274,14 +285,7 @@ impl Build {
                 here.spawned.panes.push(world.place_prepared(m, self.at)?);
             }
         } else if !self.panes.is_empty() {
-            let glass = match materials.glass {
-                Some(id) => id,
-                None => {
-                    let id = world.add_material(engine_canopy::glass())?;
-                    materials.glass = Some(id);
-                    id
-                }
-            };
+            let glass = materials.glass(world)?;
             for _ in 0..8 {
                 let Some(m) = self.panes.pop() else { break };
                 let id = world.place_prepared(m, self.at)?;

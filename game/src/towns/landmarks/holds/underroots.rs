@@ -26,7 +26,9 @@ pub(super) fn build(b: &mut Works<'_>) -> EngineResult<()> {
                 pale,
                 6,
             )?;
-            b.lamp(p + v(-s, 4., -1.6), lamp)?;
+            let hook = p + v(-s, 5., -2.);
+            beam(&mut b.metal, p + Vec3::Y * 5., hook, 0.19, pale)?;
+            b.lamp(hook - Vec3::Y, lamp)?;
         }
         for i in 0..6 {
             let z = 122. + 21.5 * i as f32;
@@ -96,6 +98,7 @@ pub(super) fn build(b: &mut Works<'_>) -> EngineResult<()> {
             4,
         )?;
     }
+    threshold(b, slate, pale)?;
     for i in -3..=3 {
         let x = i as f32 * 5.;
         let top = v(x, 40., 117.);
@@ -173,6 +176,63 @@ fn root(b: &mut Works<'_>, p: Vec3, s: f32, length: f32) -> EngineResult<()> {
                 0.06,
                 rgb(103, 84, 108),
                 6,
+            )?;
+        }
+    }
+    Ok(())
+}
+
+// Recessed silver tracery at the vault mouth. Echo the pointed arch on
+// the far wall of the gallery and frame the Needle from the descent.
+fn threshold(b: &mut Works<'_>, slate: Color, silver: Color) -> EngineResult<()> {
+    let violet = rgb(130, 92, 181);
+    for s in SIDES {
+        for j in 0..3 {
+            let z = 103.4 - j as f32 * 0.75;
+            let x = 11.6 + j as f32 * 1.13;
+            let profile = [
+                v(x * s, -0.5, z),
+                v(x * s, 14., z),
+                v(x * 0.79 * s, 20., z),
+                v(x * 0.48 * s, 24., z),
+                v(0., 28., z),
+            ];
+            for pair in profile.windows(2) {
+                beam(&mut b.carved, pair[0], pair[1], 1.3, slate)?;
+                let near = Vec3::Z * 0.7;
+                beam(&mut b.metal, pair[0] - near, pair[1] - near, 0.26, silver)?;
+            }
+        }
+        for i in 0..5 {
+            let x = (19. + i as f32 * 8.) * s;
+            let h = 29. - i as f32 * 3.;
+            b.stone
+                .add_box(v(x, h / 2., 103.5), v(5.6, h, 1.8), rgb(38, 33, 49))?;
+            for d in SIDES {
+                let base = v(x + d * 2.7, 0., 102.44);
+                let top = base + Vec3::Y * (h - 5.);
+                beam(&mut b.carved, base, top, 0.53, silver)?;
+                beam(&mut b.carved, top, v(x, h, 102.44), 0.53, silver)?;
+                let cut = v(x + d * 1.27, h * 0.5, 102.42);
+                for k in SIDES {
+                    beam(
+                        &mut b.metal,
+                        cut,
+                        v(x, h * 0.5 + k * 3., 102.42),
+                        0.22,
+                        silver,
+                    )?;
+                }
+            }
+            let at = v(x, h * 0.5, 102.38);
+            taper(
+                &mut b.lights,
+                at - Vec3::Y * 1.6,
+                at + Vec3::Y * 1.6,
+                0.28,
+                0.06,
+                violet,
+                5,
             )?;
         }
     }

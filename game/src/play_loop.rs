@@ -3208,8 +3208,7 @@ impl PlayLoop {
             let now = soundtrack::Now {
                 spot: Spot::at(
                     soundtrack.rules(),
-                    &continent.map,
-                    &continent.groves,
+                    &continent,
                     region,
                     feet,
                     cam.indoors > 0.5,

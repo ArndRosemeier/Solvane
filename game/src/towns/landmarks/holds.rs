@@ -7,7 +7,10 @@ use engine::prelude::*;
 use engine::texgen::{layer, FacadeLayer, MedievalLayer, NaturalLayer};
 use solvane_areas::continent::holds::{Hold, Style, END, HEART, RUN};
 use std::f32::consts::TAU;
+mod counters;
+mod fittings;
 mod forge;
+mod inlay;
 mod moot;
 mod underroots;
 
@@ -107,21 +110,6 @@ impl Works<'_> {
         self.stone.add_box(centre, size, c)
     }
 
-    fn lamp(&mut self, p: Vec3, c: Color) -> EngineResult<()> {
-        self.art.lamps.push(self.at.to_matrix().transform_point3(p));
-        self.metal
-            .add_box(p - Vec3::Y * 0.9, [1.6, 0.25, 1.6], rgb(168, 121, 68))?;
-        taper(
-            &mut self.lights,
-            p - Vec3::Y * 0.8,
-            p + Vec3::Y * 1.35,
-            0.75,
-            0.08,
-            c,
-            7,
-        )
-    }
-
     // A recessed, open-front desk behind the keeper. Leave the sides of
     // the post free for the recruit and the visitor's approach.
     fn station(&mut self, address: &solvane_areas::world::Venue) -> EngineResult<()> {
@@ -150,13 +138,22 @@ impl Works<'_> {
                 trim,
             )?;
             beam(&mut self.wood, corner, corner + outward * 3., 0.36, c)?;
-            self.lamp(corner + outward * 2.85 - Vec3::Y * 0.65, light)?;
+            let eave = corner + outward * 2.85;
+            beam(
+                &mut self.wood,
+                corner - Vec3::Y * 1.52,
+                eave - outward * 0.97,
+                0.22,
+                c,
+            )?;
+            self.lamp(eave - Vec3::Y * 0.89, light)?;
         }
         for d in [0., 1.5, 3.] {
             let a = origin + outward * d + Vec3::Y * height;
             beam(&mut self.wood, a - side * 3.2, a + side * 3.2, 0.35, c)?;
         }
-        Ok(())
+        self.furnish(origin + Vec3::Y * 1.535, side, outward, trim, address.kind)?;
+        self.awning(origin + Vec3::Y * height, outward, side, trim, address.kind)
     }
 
     fn pave(&mut self) -> EngineResult<()> {
@@ -187,6 +184,8 @@ impl Works<'_> {
             Vec3::Y,
             c,
         )?;
+        // Bridge the ten metres between the graded ramp and the plaza.
+        self.stone.add_box([0., -0.44, 113.], [12., 1., 10.], c)?;
         self.stone
             .add_box([0., -0.44, HEART], [128., 1., END - RUN], c)?;
         for side in SIDES {
@@ -195,7 +194,7 @@ impl Works<'_> {
                     .add_box([side * x, 0.08, 118.], [0.14, 0.05, 20.], rgb(184, 144, 82))?;
             }
         }
-        Ok(())
+        self.inlay()
     }
 
     // Fractured lintel and flanks. Bury the rim beyond the terrain cut.
