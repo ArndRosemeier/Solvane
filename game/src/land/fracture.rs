@@ -1,0 +1,108 @@
+//! A jointed rock with a foot, broken shoulder and crown. Rings are ordered
+//! counterclockwise from above. A reflected bank reverses the winding.
+//! The grain belongs to the bed, independent of which face is exposed.
+use engine::prelude::*;
+use solvane_areas::noise::Rng;
+
+pub(crate) struct Slab {
+    pub rings: [[Vec3; 6]; 3],
+    pub side: f32,
+    pub color: Color,
+    pub grain: Vec3,
+    pub metres: f32,
+}
+
+impl Slab {
+    pub fn draw(&self, mesh: &mut Mesh) -> EngineResult<()> {
+        let mut quad = |mut f: [usize; 4]| -> EngineResult<()> {
+            if self.side < 0. {
+                f.reverse();
+            }
+            let p = f.map(|i| self.rings[i / 6][i % 6]);
+            // Project the bedding onto each fracture plane. Each slab has
+            // its own scale and dip, so joints break up the repeating grain.
+            let n = (p[2] - p[0]).cross(p[3] - p[1]).normalize();
+            let u = self.grain.cross(n).try_normalize().unwrap_or(Vec3::Z);
+            let v = n.cross(u);
+            let [a, b, c, d] = p.map(|point| {
+                let id = mesh.add_point(point)?;
+                mesh.set_point_color(id, self.color)?;
+                mesh.set_point_uv(id, [point.dot(u) / self.metres, point.dot(v) / self.metres])?;
+                Ok::<_, EngineError>(id)
+            });
+            mesh.add_quad(a?, b?, c?, d?)
+        };
+        for start in [0, 6] {
+            for i in 0..6 {
+                let a = start + i;
+                let b = start + (i + 1) % 6;
+                quad([a, b, b + 6, a + 6])?;
+            }
+        }
+        quad([3, 2, 1, 0])?;
+        quad([5, 4, 3, 0])?;
+        quad([12, 13, 14, 15])?;
+        quad([12, 15, 16, 17])
+    }
+}
+
+/// A broad fracture, a nearly vertical face and a chipped sloping crown.
+/// Size measures half-width, full rise and half-depth. The three rings
+/// share the same footprint and slip so neighbouring facets meet exactly.
+pub(crate) fn split(rng: &mut Rng, foot: Vec3, size: Vec3, drift: Vec3) -> Slab {
+    let dip = rng.range([0.09, 0.36]);
+    let twist = rng.range([-0.38, 0.38]);
+    let toe = rng.range([0.36, 0.8]);
+    let heel = rng.range([0.26, 0.81]);
+    let shape = [
+        (1., 0.),
+        (toe, -1.),
+        (-heel, -1.),
+        (-1., 0.),
+        (-0.65, 1.),
+        (0.78, 1.),
+    ];
+    let mut rings = [[Vec3::ZERO; 6]; 3];
+    for (i, (u, t)) in shape.into_iter().enumerate() {
+        let x = size.x * u;
+        let z = size.z * (t + twist * u);
+        let offset = Vec3::new(x, 0., z);
+        let slope = (x * dip - z * 0.14).clamp(-size.y * 0.17, size.y * 0.17);
+        let h = size.y + slope;
+        let mid = rng.range([0.62, 0.88]);
+        let base = (size.y * 0.08).min(1.7);
+        rings[0][i] = foot + offset * 0.91 + Vec3::Y * rng.range([-base, 0.]);
+        rings[1][i] = foot + offset + (drift + Vec3::Y * h) * mid;
+        rings[2][i] = foot + offset * rng.range([0.54, 0.86]) + drift + Vec3::Y * h;
+    }
+    Slab {
+        rings,
+        side: 1.,
+        color: rgb(63, 83, 114).lerp(rgb(146, 162, 183), rng.range([0., 1.])),
+        grain: Vec3::new(-dip, 1., twist * 0.42).normalize(),
+        metres: rng.range([13., 26.]),
+    }
+}
+
+/// Open-ground rocks share the same mix in both stone palettes. Shore
+/// pebbles, authored rocks and cliff-foot scree have their own shapes.
+pub(super) fn loose_stone(roll: u64, sand: bool) -> &'static str {
+    let kinds = if sand {
+        ["sand_boulder", "sand_block", "sand_slab"]
+    } else {
+        ["boulder", "block", "slab"]
+    };
+    kinds[match roll % 16 {
+        0 => 0,
+        1..=8 => 1,
+        _ => 2,
+    }]
+}
+
+#[test]
+fn loose_stone_is_predominantly_broken() {
+    for sand in [true, false] {
+        let rounded = (0..16).filter(|&i| loose_stone(i, sand).ends_with("boulder"));
+        assert_eq!(rounded.count(), 1);
+    }
+}

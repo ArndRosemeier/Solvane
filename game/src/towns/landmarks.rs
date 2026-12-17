@@ -252,6 +252,36 @@ impl Art {
         }
     }
 
+    /// One worker-built model for the whole stand. Root positions are
+    /// local to the landmark, with individual heights in metres.
+    pub(super) fn plant(
+        &mut self,
+        at: Place,
+        species: TreeSpecies,
+        variant: u32,
+        roots: Vec<(Vec3, f32)>,
+    ) -> EngineResult<()> {
+        if !roots.is_empty() {
+            let tree = engine::vegetation::tree_model(species, variant)?;
+            let frame = at.to_matrix();
+            let places = roots
+                .into_iter()
+                .enumerate()
+                .map(|(i, (p, h))| {
+                    let p = frame.transform_point3(p);
+                    Place::new(p.x, p.y, p.z)
+                        .with_scale(h / tree.height)
+                        .with_yaw_deg(i as f32 * 137.5)
+                })
+                .collect();
+            self.crowns(
+                vec![(tree.mid.prepare(), 98.), (tree.far.prepare(), 700.)],
+                places,
+            );
+        }
+        Ok(())
+    }
+
     pub(super) fn crowns(&mut self, levels: Vec<(PreparedMesh, f32)>, places: Vec<Place>) {
         self.crowns.push((levels, places));
     }

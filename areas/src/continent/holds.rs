@@ -39,6 +39,10 @@ pub struct Hold {
     pub rise: f32,
 }
 
+/// Half widths of the stone deck, shared by the mesh and ground painting.
+/// The graded shoulders beyond these edges remain available to vegetation.
+pub const RAMP_HALF: f32 = 6.;
+pub const HALL_HALF: f32 = 64.;
 pub const RUN: f32 = 108.;
 pub const HEART: f32 = 176.;
 pub const END: f32 = 244.;
@@ -110,6 +114,12 @@ impl Hold {
         self.rise * (z / RUN).clamp(0., 1.)
     }
 
+    pub fn paved(&self, x: f32, z: f32) -> bool {
+        let [across, along] = self.local(x, z);
+        (0. ..=END).contains(&along)
+            && across.abs() <= if along < RUN { RAMP_HALF } else { HALL_HALF }
+    }
+
     pub fn contains(&self, x: f32, z: f32) -> bool {
         let [u, v] = self.local(x, z);
         (0. ..=END).contains(&v) && u.abs() <= self.width(v)
@@ -126,13 +136,25 @@ impl Hold {
         }
         let edge = (u.abs() - self.width(v)).max(v - END);
         let blend = smoothstep(-25., -6., v) * (1. - smoothstep(0., 60., edge));
-        let shoulder = match self.style {
+        let shoulder = self.shoulder(u, v, edge);
+        h + (self.entry[1] + self.level(v) + shoulder - h) * blend
+    }
+
+    /// Cut a broken scarp beyond the graded floor. The toe stays outside
+    /// the walking surface and the seam fades back into the parent hill.
+    fn shoulder(&self, u: f32, v: f32, edge: f32) -> f32 {
+        if edge <= 0. || edge >= 60. || v <= 45. {
+            return 0.;
+        }
+        let height = match self.style {
             Style::Forge => 58.,
             Style::Underroots => 46.,
-            Style::Moot => 0.,
-        } * smoothstep(45., 115., v)
-            * smoothstep(0., 33., edge);
-        h + (self.entry[1] + self.level(v) + shoulder - h) * blend
+            Style::Moot => return 0.,
+        };
+        let dip = super::bedrock::plane(0x5ca7, (u + v * 0.4) / 23., v / 32.);
+        let step = (edge - 6. - 9. * dip).max(0.);
+        let bed = (step / 13.).min(1.) * 0.61 + ((step - 14.) / 8.).clamp(0., 1.) * 0.39;
+        height * bed * (1. + 0.55 * dip) * ((v - 45.) / 70.).min(1.)
     }
 
     /// The forge has an axial nave, the moot an eight-sided ring and
@@ -192,6 +214,18 @@ mod tests {
                 };
                 let market = [-900., 1040.];
                 let h = site.place(2, market, 51.);
+                for (u, v, paved) in [
+                    (0., -1., false),
+                    (RAMP_HALF, RUN - 1., true),
+                    (RAMP_HALF + 1., RUN - 1., false),
+                    (HALL_HALF, RUN, true),
+                    (HALL_HALF + 1., HEART, false),
+                    (-HALL_HALF, END, true),
+                    (0., END + 1., false),
+                ] {
+                    let [x, _, z] = h.point(u, v);
+                    assert_eq!(h.paved(x, z), paved);
+                }
                 for [x, y, z] in h.streets().into_iter().flatten() {
                     let [u, v] = h.local(x, z);
                     assert!(h.contains(x, z));

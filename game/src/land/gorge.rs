@@ -1,6 +1,6 @@
 //! Fractured limestone on the canopy rivers. The terrain carries the
 //! continuous bank. Solid, flat-shaded facets break its silhouette.
-use super::{wet_rock, Models};
+use super::{fracture::Slab, wet_rock, Models};
 use engine::{prelude::*, stream::Tile};
 use solvane_areas::{
     continent::canopy::{Grove, FALLS, MOUTH, SOURCE},
@@ -78,14 +78,6 @@ struct Joint {
     clearance: f32,
     bend: f32,
     dip: f32,
-}
-
-struct Slab {
-    rings: [[Vec3; 6]; 3],
-    side: f32,
-    color: Color,
-    grain: Vec3,
-    metres: f32,
 }
 
 fn outcrop(
@@ -218,38 +210,6 @@ impl Slab {
         let edge = [a, b].map(|i| origin + self.rings[1][i]);
         let foot = origin + (self.rings[0][1] + self.rings[0][2]) * 0.5;
         wet_rock::colonise(edge, foot, g.level(foot.z), plant);
-    }
-
-    fn draw(&self, mesh: &mut Mesh) -> EngineResult<()> {
-        let mut quad = |mut f: [usize; 4]| -> EngineResult<()> {
-            if self.side < 0. {
-                f.reverse();
-            }
-            let p = f.map(|i| self.rings[i / 6][i % 6]);
-            // Project the bedding onto each fracture plane. Each slab has
-            // its own scale and dip, so joints break up the repeating grain.
-            let n = (p[2] - p[0]).cross(p[3] - p[1]).normalize();
-            let u = self.grain.cross(n).try_normalize().unwrap_or(Vec3::Z);
-            let v = n.cross(u);
-            let [a, b, c, d] = p.map(|point| {
-                let id = mesh.add_point(point)?;
-                mesh.set_point_color(id, self.color)?;
-                mesh.set_point_uv(id, [point.dot(u) / self.metres, point.dot(v) / self.metres])?;
-                Ok::<_, EngineError>(id)
-            });
-            mesh.add_quad(a?, b?, c?, d?)
-        };
-        for start in [0, 6] {
-            for i in 0..6 {
-                let a = start + i;
-                let b = start + (i + 1) % 6;
-                quad([a, b, b + 6, a + 6])?;
-            }
-        }
-        quad([3, 2, 1, 0])?;
-        quad([5, 4, 3, 0])?;
-        quad([12, 13, 14, 15])?;
-        quad([12, 15, 16, 17])
     }
 }
 
