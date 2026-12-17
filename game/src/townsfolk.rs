@@ -1157,6 +1157,12 @@ impl Folk {
         std::mem::take(&mut self.new_watches)
     }
 
+    /// The town watches waiting for [`Self::take_watches`] (their guards'
+    /// looks can be dressed ahead).
+    pub fn pending_watches(&self) -> &[NewWatch] {
+        &self.new_watches
+    }
+
     /// The people with a function standing in the world.
     pub fn givers(&self) -> &[Giver] {
         &self.givers

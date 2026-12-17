@@ -2353,14 +2353,25 @@ impl PlayLoop {
 
     /// Under the loading screen: the humanoids round the players and round
     /// where this player arrives (`feet0`: the host may still hold the
-    /// player at an older place) are dressed while the land loads, and the
-    /// screen stays up until they are. A verify run waited for them in its
+    /// player at an older place), every awake one and the start town's
+    /// watch are dressed while the land loads, and the screen stays up
+    /// until they are. A verify run waited for them in its
     /// first frame of play, 25 to 31 s at Valenport, one faction after
     /// another; a game without verify showed those camps 13 and 32 s late.
     fn dress_humanoids_ahead(&mut self) -> EngineResult<()> {
-        let PlayLoop { ref mut creature_models, feet0, ref host, ref mut humanoids, .. } = *self;
+        let PlayLoop { ref mut creature_models, feet0, ref folk, ref host, ref mut humanoids, .. } = *self;
         humanoids.tick(creature_models)?;
-        Self::prepare_humanoids_near(host, humanoids, Some(feet0))
+        Self::prepare_humanoids_near(host, humanoids, Some(feet0))?;
+        // Every mob awake now gets its body in the first frame of play,
+        // however far (camps that never sleep: the highwaymen at Valenport).
+        for m in host.mobs().filter(|m| m.wild.is_none() && !m.gone) {
+            humanoids.prepare(&m.creature)?;
+        }
+        // A drawn town's watch joins the host in the first frame of play.
+        for w in folk.pending_watches() {
+            humanoids.prepare(&w.creature)?;
+        }
+        Ok(())
     }
 
     /// The mobs, on the land (they never fall through it).
