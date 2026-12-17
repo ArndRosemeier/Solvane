@@ -1,7 +1,9 @@
 //! The old empire under Valenport. Today's merchant town lives inside the
 //! bones of a far older and far grander city: an aqueduct over the roofs, a
-//! colonnade down the Sea Road, a triumphal arch off the market. All of it
-//! is breaking down, and all of it is fitted to the town as planned, so the
+//! colonnade down the Sea Road, a triumphal arch off the market, a domed
+//! hall broken open in the widest clearing, the Sea Gate over the port
+//! street and lengths of the old wall outside today's. All of it is
+//! breaking down, and all of it is fitted to the town as planned, so the
 //! giants stand only where the town has left them room.
 //! References: calibration/valenport_imperial (concept views, paint-overs).
 
@@ -14,15 +16,25 @@ mod aqueduct;
 mod colonnade;
 mod colossi;
 mod fit;
+mod rampart;
+mod rotunda;
+mod seagate;
+mod shell;
 mod stone;
 
 pub(super) fn build(plan: &TownPlan, land: &Continent, art: &mut Art) -> EngineResult<()> {
-    let ground = fit::Ground::new(plan, land, plan.radius as f32 + aqueduct::BEYOND + 20.);
+    let mut ground = fit::Ground::new(plan, land, plan.radius as f32 + aqueduct::BEYOND + 20.);
+    // The Rotunda takes the widest clearing first; the rest keep off it.
+    rotunda::build(plan, &mut ground, art)?;
+    // The Sea Gate stands where the port street leaves the wall; the Sea
+    // Road's columns keep off its piers.
+    seagate::build(plan, &mut ground, art)?;
     aqueduct::build(plan, &ground, art)?;
     colonnade::build(plan, &ground, art)?;
     // The ships lie where they always lay: the colossi keep off them.
     let (ships, _) = super::ships::moorings("valenport", plan, land);
-    colossi::build(plan, &ground, &ships, art)
+    colossi::build(plan, &ground, &ships, art)?;
+    rampart::build(plan, &ground, art)
 }
 
 #[cfg(test)]
@@ -40,6 +52,36 @@ mod tests {
         let towns = MapTowns::new(land.clone());
         let town = towns.plan_of("valenport").unwrap();
         let ground = fit::Ground::new(&town.plan, &land, town.plan.radius as f32 + aqueduct::BEYOND + 20.);
+        for b in town.plan.buildings.iter().filter(|b| b.kind == engine::settlement::town::BuildingKind::Temple || b.trade == "ruler") {
+            println!(
+                "{:?} {}: at ({:.0},{:.0}) hu {:.1} hv {:.1} floors {} x {:.1} floor_y {:.1} angle {:.2} door {:?} sanctuary {:?} clear {:.1}",
+                b.kind, b.trade, b.cx, b.cz, b.hu, b.hv, b.floors, b.floor_h, b.floor_y, b.angle, b.door, b.sanctuary,
+                ground.clear(Vec2::new(b.cx as f32, b.cz as f32))
+            );
+        }
+        let site = rotunda::survey(&town.plan, &ground).unwrap();
+        println!(
+            "rotunda: at ({:.0},{:.0}), {:.1} m to a side, broken towards {:?}, {:.0} m from the market",
+            site.centre.x,
+            site.centre.y,
+            site.apothem,
+            site.toward,
+            site.centre.distance(Vec2::new(town.plan.centre[0] as f32, town.plan.centre[1] as f32))
+        );
+        assert!(site.apothem > 14. && ground.clear(site.centre) >= site.reach());
+        let gate = seagate::survey(&town.plan, &ground).expect("the Sea Gate finds room outside the harbour gate");
+        println!("sea gate: at ({:.0},{:.0}), opening {:.1} m, out {:?}", gate.at.x, gate.at.y, gate.opening, gate.out);
+        let lengths = rampart::survey(&town.plan, &ground);
+        let old: Vec<String> = lengths
+            .iter()
+            .map(|l| format!("({:.0},{:.0}) {:?}", l.at.x, l.at.y, l.bays.iter().map(|h| h.round()).collect::<Vec<_>>()))
+            .collect();
+        println!("old wall: {} lengths: {}", lengths.len(), old.join(" "));
+        assert!(lengths.len() >= 3, "lengths of the old wall stand outside today's");
+        if let Some(w) = &town.plan.wall {
+            println!("wall: {:?} height {} thick {} tower_h {} half {}, {} towers, {} gates, {} ring points", w.kind, w.height, w.thick, w.tower_h, w.tower_half, w.towers.len(), w.gates.len(), w.ring.len() / 2);
+            for g in &w.gates { println!("  gate {g:?}"); }
+        }
         let course = aqueduct::survey(&town.plan, &ground).unwrap();
         let (piers, bays) = aqueduct::erode(&course, town.plan.seed as u64);
         let standing = piers.iter().filter(|p| **p > 0.).count();

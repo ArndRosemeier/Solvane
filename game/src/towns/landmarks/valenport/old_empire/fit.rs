@@ -5,6 +5,7 @@
 
 use engine::prelude::*;
 use engine::settlement::building::WALL_FLIGHT_OUT;
+use engine::settlement::dress::yard_fence_spans;
 use engine::settlement::geom2::point_in_poly;
 use engine::settlement::town::{dist_to_line, TownBuilding, TownPlan};
 use solvane_areas::continent::Continent;
@@ -18,6 +19,8 @@ const HOUSE_GAP: f32 = 0.1;
 const DOOR_GAP: f32 = 3.0;
 /// Round the strip that door steps along a house front take.
 const STAIR_GAP: f32 = 0.8;
+/// Clear ground kept beside a yard's fence or hedge, m.
+const FENCE_GAP: f32 = 0.7;
 /// Clear verge kept beside a street's paving, m.
 const VERGE: f32 = 0.6;
 /// Clear ground kept round a well, stall or other fixture, m.
@@ -130,6 +133,19 @@ impl Raster {
         }
     }
 
+    /// Takes a disc after measuring: every cell is at most as clear as its
+    /// way to the disc's rim.
+    fn take_disc(&mut self, at: Vec2, r: f32) {
+        for i in 0..self.n {
+            for j in 0..self.n {
+                let p = self.origin + (Vec2::new(j as f32, i as f32) + 0.5) * CELL;
+                let d = ((p - at).length() - r - CELL).max(0.);
+                let cell = &mut self.clear[i * self.n + j];
+                *cell = cell.min(d);
+            }
+        }
+    }
+
     /// Clear ground round `p`, m; none off the raster.
     fn at(&self, p: Vec2) -> f32 {
         let q = ((p - self.origin) / CELL).floor();
@@ -147,6 +163,8 @@ pub(super) struct Ground<'a> {
     streets: Vec<(Vec<f64>, f32)>,
     ring: Vec<f64>,
     raster: Raster,
+    /// Ground the old works took for themselves: middle and reach.
+    claims: Vec<(Vec2, f32)>,
 }
 
 /// Distance from (x, z) to a building's footprint (0 inside).
@@ -187,6 +205,10 @@ fn taken(plan: &TownPlan, streets: &[(Vec<f64>, f32)], ring: &[f64], reach: f32)
             });
         }
     }
+    // The back yards' fences and hedges, as the town draws them.
+    for span in yard_fence_spans(plan, &|_, _| true) {
+        raster.block_line(&span, FENCE_GAP);
+    }
     for (line, half) in streets {
         raster.block_line(line, half + VERGE);
     }
@@ -220,7 +242,14 @@ impl<'a> Ground<'a> {
             .collect();
         let ring = plan.wall.as_ref().map(|w| closed(&w.ring)).unwrap_or_default();
         let raster = taken(plan, &streets, &ring, reach);
-        Self { plan, land, streets, ring, raster }
+        Self { plan, land, streets, ring, raster, claims: vec![] }
+    }
+
+    /// Takes the ground within `r` of `p` for one of the old works, so the
+    /// works placed after it keep off.
+    pub(super) fn claim(&mut self, p: Vec2, r: f32) {
+        self.raster.take_disc(p, r);
+        self.claims.push((p, r));
     }
 
     /// Clear ground round `p`, m: how far the nearest house, door, street,
@@ -247,7 +276,8 @@ impl<'a> Ground<'a> {
                 d >= r + half + VERGE
             }
         });
-        streets && self.dry(p) && self.off_houses(p, r) && self.off_works(p, r)
+        let claims = self.claims.iter().all(|(q, taken)| (p - *q).length() >= r + taken);
+        streets && claims && self.dry(p) && self.off_houses(p, r) && self.off_works(p, r)
     }
 
     pub(super) fn height(&self, p: Vec2) -> f32 {
@@ -297,6 +327,15 @@ impl<'a> Ground<'a> {
             && w.towers.iter().all(|t| (p - at(t.x, t.z)).length() >= reach)
     }
 
+    /// How far `p` is from the middle of the town's wall, m (far off in a
+    /// town without one).
+    pub(super) fn to_wall(&self, p: Vec2) -> f32 {
+        if self.ring.is_empty() {
+            return f32::MAX;
+        }
+        dist_to_line(&self.ring, p.x as f64, p.y as f64) as f32
+    }
+
     /// How far along `origin + dir * t` (t >= 0) the line leaves the wall,
     /// or `None` in a town without one or when it never crosses.
     pub(super) fn wall_crossing(&self, origin: Vec2, dir: Vec2, reach: f32) -> Option<f32> {
@@ -343,5 +382,21 @@ mod tests {
         }
         assert!(wide > 100, "open ground stays open");
         assert_eq!(raster.at(Vec2::new(200., 0.)), 0., "nothing is free off the raster");
+    }
+
+    #[test]
+    fn ground_one_work_takes_is_gone_for_the_next() {
+        let mut raster = Raster::new(Vec2::ZERO, 40.);
+        raster.block_disc(Vec2::new(-30., 0.), 2.);
+        raster.measure();
+        let before = raster.at(Vec2::new(20., 0.));
+        assert!(before > 40.);
+        raster.take_disc(Vec2::new(10., 0.), 6.);
+        assert_eq!(raster.at(Vec2::new(10., 3.)), 0., "inside the taken disc");
+        let beside = raster.at(Vec2::new(20., 0.));
+        assert!(beside <= 4. && beside >= 3., "4 m from its rim: {beside}");
+        // Ground nearer the old obstacle than the new one keeps its measure.
+        let far = Vec2::new(-24., 0.);
+        assert!(raster.at(far) <= 4. && raster.at(far) >= 2.4);
     }
 }

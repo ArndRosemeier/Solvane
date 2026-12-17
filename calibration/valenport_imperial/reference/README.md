@@ -39,3 +39,30 @@ with its head in the bay; a larger cracked dome under scaffolding).
 5. A larger cracked dome with scaffolding.
 6. The town wall and gate: stains, ivy, fallen blocks at the foot (the targets age them a lot).
 7. Houses: worn plaster, stalls, pots (in every target, but the monuments come first).
+
+## Second pass (2026-12-17): Rotunda, Sea Gate, old wall
+
+`po-harbour2.webp` repaints `shots/pass2/harbour-air.jpg` (the `continent` calibration program, release,
+`CONT_VIEW=shot_list CONT_HOUR=16.5`, 1376x768, camera `-2700,-680,45` looking at `-2590,-530,10`: eye, eye
+height over the ground, target, target height). Same model (`meta/muse-image-2`), prompt: "Repaint this same
+frame as a finished high-end video game screenshot: same camera, same composition, keep every shape and every
+building exactly where it is. An old harbour town built inside the ruins of a far older, far grander imperial
+city: the giant ruined sea gate arch over the port street, the tall broken columns, the round rotunda with its
+cracked verdigris copper dome, the broken aqueduct behind, the spire, the town wall, the quay, the ship, the
+broken colossus in the foreground. Make the old stone pale weathered ivory limestone in huge blocks with dark
+rain streaks, missing blocks, moss, ivy and small trees growing from ledges; make the town houses lived-in
+plaster with terracotta roofs; rich detailed ground with paving, grass, rubble and fallen blocks. Realism just
+below photographic, clearly game graphics, warm late afternoon light, sea haze, no text."
+
+The target keeps the layout as built, so the monuments' places and sizes hold. What it has that the frame
+lacks:
+
+1. The dome's copper is old: dull grey-green, even, over nearly the whole shell. Done after this picture
+   (was bright green on three quarters of the stones).
+2. Ivy over the gate's piers and the wall stumps, shrubs at every foot. Partly done (ivy on both piers).
+3. Dark streaks down every old face, and a warmer, dirtier stone. Open: the old stone still reads clean
+   and pale from the air.
+4. The sand outside the wall carries scrub, tufts and stones; ours is a bare sheet (the region's ground,
+   not the town's).
+5. Today's wall is stained and has plants on its top (item 6 of the first list, still open: Engine weathers
+   town walls close to its maximum already).

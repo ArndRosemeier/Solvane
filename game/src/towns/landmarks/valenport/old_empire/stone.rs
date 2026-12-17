@@ -4,6 +4,7 @@
 //! its plain shapes from across the bay, all in one frame.
 
 use super::super::super::Art;
+use super::fit::Ground;
 use crate::land::{add_arch, add_box};
 use engine::masonry::{masonry_arch, masonry_box, Architecture, Masonry, Shear, Tower};
 use engine::prelude::*;
@@ -71,14 +72,19 @@ pub(super) fn drum() -> Masonry {
 
 /// One flat stone: `p` runs bottom left, bottom right, top right, top left;
 /// darker at its foot, as a cut block is under its own edge.
-fn flat_stone(mesh: &mut Mesh, p: [Vec3; 4], normals: [Vec3; 2], tint: f32) -> EngineResult<()> {
+pub(super) fn flat_stone(mesh: &mut Mesh, p: [Vec3; 4], normals: [Vec3; 2], tint: f32) -> EngineResult<()> {
+    flat_face(mesh, p, normals, Color { r: tint, g: tint, b: tint, a: 1. })
+}
+
+/// A flat face in any colour, shaded like [`flat_stone`].
+pub(super) fn flat_face(mesh: &mut Mesh, p: [Vec3; 4], normals: [Vec3; 2], tint: Color) -> EngineResult<()> {
     let mut ids = Vec::with_capacity(4);
     for (i, at) in p.iter().enumerate() {
         let id = mesh.add_point(*at)?;
         // Left and right edges may face differently (a round shaft).
         mesh.set_point_normal(id, normals[usize::from(i == 1 || i == 2)])?;
-        let shade = tint * if i < 2 { 0.8 } else { 0.94 };
-        mesh.set_point_color(id, Color { r: shade, g: shade, b: shade, a: 1. })?;
+        let shade = if i < 2 { 0.8 } else { 0.94 };
+        mesh.set_point_color(id, Color { r: tint.r * shade, g: tint.g * shade, b: tint.b * shade, a: 1. })?;
         ids.push(id);
     }
     let face = (p[1] - p[0]).cross(p[2] - p[0]);
@@ -288,6 +294,14 @@ impl Stonework {
         self.far.append_translated(&far, Vec3::ZERO)
     }
 
+    /// Work made stone by stone elsewhere (a dome's shell): `cut` shows near
+    /// by, `plain` from further off.
+    pub(super) fn skin(&mut self, cut: &Mesh, plain: &Mesh) -> EngineResult<()> {
+        self.near.append_translated(cut, Vec3::ZERO)?;
+        self.mid.append_translated(plain, Vec3::ZERO)?;
+        self.far.append_translated(plain, Vec3::ZERO)
+    }
+
     /// Turf and scrub along a top's lip from `a` to `b`, which faces `out`
     /// and runs `depth` m back.
     pub(super) fn sod(&mut self, a: Vec3, b: Vec3, out: Vec3, depth: f32) {
@@ -332,6 +346,28 @@ impl Stonework {
         art.levels(levels, at);
         Ok(())
     }
+}
+
+/// A fallen block or two at `p` where they came down and nobody carted them
+/// off: tumbled, tipped and half sunk in the turf.
+pub(super) fn tumbled(art: &mut Art, ground: &Ground, p: Vec2, rng: &mut SplitMix64) -> EngineResult<()> {
+    let mut heap = Stonework::new(rng.next_u64() as u32);
+    let big = Vec3::new(rng.range(2.6, 4.), rng.range(1.3, 1.8), rng.range(1.7, 2.5));
+    heap.ashlar(Vec3::ZERO, big, &cut(0.))?;
+    if rng.chance(0.6) {
+        let small = Vec3::new(rng.range(1.4, 2.2), rng.range(0.9, 1.3), rng.range(1.2, 1.8));
+        heap.ashlar(Vec3::new(rng.range(-0.8, 0.8), big.y - 0.15, rng.range(-0.3, 0.3)), small, &fine(0.))?;
+    }
+    let at = Place {
+        pitch_degrees: rng.range(-16., 16.),
+        roll_degrees: rng.range(-20., 20.),
+        ..Place::new(p.x, ground.foot(p, 2.) - 0.45, p.y).with_yaw_deg(rng.range(0., 360.))
+    };
+    art.solid(
+        Place::new(p.x, at.position.y + big.y * 0.5, p.y).with_yaw_deg(at.yaw_degrees),
+        big * 0.5,
+    );
+    heap.publish(art, at)
 }
 
 /// The old empire's limestone after its centuries: stained, mossed, crusted.
