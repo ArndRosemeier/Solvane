@@ -492,7 +492,6 @@ fn build(
             death: pick("death")?,
         })
     };
-    let mut looks = vec![];
     let mut groups: BTreeMap<(String, &'static str), Vec<&Plan>> = BTreeMap::new();
     for p in &plans {
         groups
@@ -500,19 +499,24 @@ fn build(
             .or_default()
             .push(p);
     }
-    let mut held_cache: BTreeMap<String, Arc<crate::held::HeldModel>> = BTreeMap::new();
-    for ((people, _), plans) in groups {
+    // Each people and body is a base of its own (read, posed, dressed):
+    // they are made side by side, on this background thread's pool, as a
+    // faction mixing four peoples took 26 to 39 s one after another.
+    let groups: Vec<((String, &'static str), Vec<&Plan>)> = groups.into_iter().collect();
+    let dress_group = |((people, _), plans): &((String, &'static str), Vec<&Plan>)| -> Result<Vec<(String, HumanoidLook)>, String> {
+        let mut looks = vec![];
+        let mut held_cache: BTreeMap<String, Arc<crate::held::HeldModel>> = BTreeMap::new();
         let body = plans[0].body;
-        let base = Base::find(&root, &people, body).map_err(|e| e.to_string())?;
+        let base = Base::find(&root, people, body).map_err(|e| e.to_string())?;
         let mut model = base.crowd_model().map_err(|e| e.to_string())?;
         let mut clips: BTreeSet<String> = spec.life.values().cloned().collect();
-        for p in &plans {
+        for p in plans.iter() {
             let c = style_clips(spec.creatures[&p.creature].style)?;
             clips.extend([c.idle, c.walk, c.run, c.attack, c.death]);
         }
         crate::townsfolk::bake_poses(&mut model, &assets, &clips)?;
         let mut wardrobe = Wardrobe::crowd(&base.garments(), Arc::new(model));
-        for p in plans {
+        for p in plans.iter() {
             let k = &spec.creatures[&p.creature];
             let mut pick = Dice(p.seed ^ 0xc0105);
             let wear: Vec<Wear> = k.wear[p.v % k.wear.len()]
@@ -592,7 +596,15 @@ fn build(
                 },
             ));
         }
-    }
+        Ok(looks)
+    };
+    let looks = engine::parallel::build_all(&groups, |g| {
+        dress_group(g).map_err(EngineError::InvalidValue)
+    })
+    .map_err(|e| e.to_string())?
+    .into_iter()
+    .flatten()
+    .collect();
     Ok(Built {
         faction,
         looks,
