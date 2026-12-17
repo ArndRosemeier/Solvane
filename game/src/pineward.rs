@@ -1,7 +1,7 @@
 //! Pineward, a cluster of homes on the first road into Oakhaven.
 //! Local +Z points into town. Placement, sight, restored feet and the
 //! streamed trees all use this same frame, derived from the actual road.
-use crate::towns::{boughs::Batch, landmarks::Art, DoorSite};
+use crate::towns::{architecture::Batch, landmarks::Art, DoorSite};
 use engine::prelude::*;
 use engine::settlement::town::TownPlan;
 use solvane_areas::continent::{canopy::Style, Continent};

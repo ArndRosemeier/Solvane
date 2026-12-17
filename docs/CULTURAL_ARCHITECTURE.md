@@ -1,0 +1,104 @@
+# How the peoples of Solvane build
+
+Use this guide with the [peoples of Solvane](../world_bible/02_peoples_classes_and_factions.md)
+and [scene review](SCENE_QUALITY.md). Identify the builder from the way a street
+takes a load, admits light and meets the land. Cover the signs and imagine the
+street in greyscale. A traveller should still be able to give directions.
+
+## From a capital to an ordinary street
+
+| Builders | What carries the city | An ordinary room and its neighbour | The way home after dark |
+| --- | --- | --- | --- |
+| Human | Follow the local trade. Streets meet at a working yard, market or quay. Valenport reuses monumental ruins. | Pitched bays share a wall. A mill has a hoist, an inn shelters arriving carts, a watch hall looks down the road. | A hanging lantern and a visible threshold. Keep workshop fires warmer than the lanes. |
+| Halfling | A low bank folds over the rooms. Paths follow the contour towards river mills and presses. | Round doors, turf backs and clustered chimney pots. A working barn can rise above the bank. | Low, warm windows under the grass. Follow the oven smoke upstream. |
+| Elf | Silver trunks and cantilevers carry light across open air. Frame the valley between observatories. | Faceted glass sails spring from pale, fine ribs. The edges lift away from the room and leave light between adjacent crowns. | Cool transmitted light above warm inhabited terraces. A clear line from one bridge to the next. |
+| Sylvan | Grow a route around the host tree. Climb by a spiral, turn at a fork and cross under tension. | Heartwood splits around openings and rejoins above. Branches carry living crowns of different ages. Leave the underside in shade. | Small lights in the forks and a warm hollow behind leaves. Preserve a view down through the branches. |
+| Dwarf | Remove stone to open a hall. The rock above the void must be visible. Carry the weight down through battered piers. | Recess the room behind broad shoulders, stepped lintels and a low stone cap. Repeat the profile of the gate at the scale of a doorway. | A narrow bronze reflector catches furnace light deep in the recess. The biggest opening leads inside. |
+| Umbral | Occupy the space beneath the roots. Two processional ways divide around one tall blade and rejoin at the furthest court. | Slender paired fins, recessed lancets, purple-black slate and an occasional suspended eclipse. Dense façades open onto quiet courts. | Violet growth leads to the Listening Gallery, amber to the Sealed Court. Keep the Needle the brightest continuous rim. |
+| Giantkin | Build a windbreak on the rim. Wide, heavy seats of stone carry long roofs tied down with immense curved ribs. | Repeated bone frames bind the two eaves across a deep ridge. Tie the ribs at the crown. Save the largest span for a shared hearth. | A low line of embers under the ridge. Follow the sheltered side towards the fire. |
+| Orc | Brace the edge of a defended plateau. A broad bare arena is the centre of activity. | Splayed red stone or iron feet take a low hide roof. Lashings and outward forks follow the line of tension. | Bronze drums and watch fires mark a change of direction. Keep the approach clear for a charge. |
+| Goblin | Build the next room on whatever the last shift left standing. Piers, cranes and elevated pipes form a second street. | An uneven service deck carries a copper still, its feed pipe and a lower vent. Trace the flow back to a workshop. | Small coloured gauge lights and bright workbenches under dark machinery. |
+| Drakeborn | Stack broad, receding platforms around an open court. Preserve a view of sky above the fire. | A low basalt stair profile rises to an open bronze rim. Glass and channels follow the terraces. Reserve the full ziggurat for civic use. | A continuous lip of reflected fire on the upper step, with darker colonnades below. |
+
+## Where two peoples meet
+
+* At the same scale, elves span a gap with crystal. Sylvans grow around it.
+  The two can share woodland colours. Their supports and the view through
+  their roofs should tell them apart.
+* Khaz-Dûrn and Nyx-Vael share fractured bedrock. A dwarf doorway feels as
+  heavy as the mountain. An Umbral street draws the eye up between the fins.
+* In the Frozen Crown, a human refuge can borrow the longhouse from its
+  neighbours. The Last Fire shares a building tradition with Sulfur Basin.
+  In the archipelago, the pilots of Auntie's Acre share materials with
+  Verdant Landing but keep a working waterfront of their own.
+* Valenport's dwarven and elven quarters share the city's street levels,
+  stair rules and trading customs. At a boundary, a doorway belongs to
+  the builder of its plot, even when it opens onto another people's square.
+
+## Before extending a tradition
+
+1. Show an ordinary home, a service frontage and a civic span on the ground.
+   Compare a narrow attached plot with a free corner. Test the street both
+   ways and from the neighbouring district. Save a view at walking height.
+2. Draw a section through the load and the usable room. Trace every support
+   to ground or parent structure. Test an offset doorway, party walls,
+   a sloping approach, a chimney and a temple. Preserve working doors,
+   keeper sightlines, roads, companion clearance and return paths.
+3. Build from the plot's actual walls, eaves and openings on the settlement
+   worker. Batch by material and use the existing town draw and removal
+   paths. Reserve complex tracery for close views. Match the silhouette
+   after a distance change, an unload and a return.
+4. Judge one ordinary, unlabelled street before copying a recipe to new land.
+   If a city can only be identified by its central monument, the everyday
+   buildings still need work.
+
+These are design targets. A skyline study establishes only part of a street.
+Upper walks need proper landings and navigation before they can carry players.
+
+## Reading the first street studies
+
+Compare the same one-storey cottage on an 8 × 6.4 m plot. Use seed 6, a
+3.65 m storey and a flat watch roof at Grom-Vash. Start at the door, then
+look down from the opposite corner. Keep scale, lighting and framing fixed.
+
+* Compare Morrow Post with the surface entrance at Khaz-Dûrn. The former
+  repeats a pointed arch at two heights. The latter carries its lintel on
+  wide piers. Check both against the underground halls before adding more
+  surface buildings.
+* Look down on Verdant Landing from a terrace. At street height the low
+  steps can read like a dwarf cornice. Keep the bronze basin visible from
+  above and give civic stairs a generous landing.
+* Compare the two gables at Auntie's Acre and Millwright's Crossing.
+  Family resemblance is intentional. Check that the jib is visible along
+  the quay, and that the mill yard reads from the river.
+* At Sulfur Basin Outpost, follow the crossed ribs down to the braced
+  opening. Check their rhythm over a longer hall as well.
+* At Cinderwick the roof still carries too much of the identity. Follow
+  the pipe down into a workshop in the next study. At Grom-Vash the
+  parapet hides most of the shelter from a pedestrian. Try a low watch
+  post beside the gate.
+
+## Authoring ordinary plots
+
+Set `street_style` on a planned settlement or on one of its districts in
+[map.json](../data/world/veridia/map.json). The [town recipe](../areas/src/world/settlement.rs)
+resolves this once. `people` identifies residents, `culture` sets the Engine
+planning defaults and `palette` supplies finishes and local preferences.
+Changing a palette alone cannot turn a stone hall into a tree crown.
+
+| Street style | Use |
+| --- | --- |
+| `local` | Keep the local Engine design, including the halfling burrow. |
+| `timber`, `quay` | Framed gables and the projecting waterfront light. |
+| `crystal`, `arbor` | The two canopy profiles. A canopy supplies its own style. |
+| `stone_hall`, `eclipse` | Dwarven shoulders or Umbral lancets for a surface plot. |
+| `longhouse` | Paired ridge ribs over a steep shingled gable. |
+| `war_tent` | Occasional tensioned hides on a fortress roof. |
+| `still`, `terrace` | Copper apparatus or stepped masonry around a bronze lip. |
+
+For a new variant, follow [the plot adapter](../game/src/towns/architecture.rs)
+through both planning and worker preparation. The [street supports](../game/src/towns/architecture/frontage.rs)
+use the gaps between actual openings. The [roof profiles](../game/src/towns/architecture/roofline.rs)
+start at the wall plate. Read `style.people` from the
+planned building. Preserve specialist structures such as the mill, hoist
+and temple. A camp, ruin or travelling caravan has its own layout system.

@@ -2,6 +2,14 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.572 (2026-12-17)
+
+- Towns and individual quarters now choose their building traditions independently of their colours. Morrow Post has slate fins, the northern settlements have ribbed longhouses and Verdant Landing has stepped roofs. Stepped doorways, braced posts and narrow arches follow the openings of each plot. Older towns also gain regional gables, copper stills and sheltered watch posts.
+- The [building guide](docs/CULTURAL_ARCHITECTURE.md) covers all ten peoples. Town route tests now check room for a companion on both sides of the street.
+- The descent from Morrow Post now frames an eclipse over the Needle of Nyx-Vael. The roads divide around the monument and meet again at the Court of the Last Lamp.
+- Violet fungi mark the way to the Listening Gallery and amber lanterns mark the Sealed Court. Both streets pass under spire bridges lined with tiers of lit windows.
+- Great roots descend through a fractured stone ceiling. Nyx-Vael and Khaz-Dûrn now share the same construction for the rock above their halls.
+
 ## 0.571 (2026-12-17)
 
 - Horses have hoofbeats: walking, trotting and galloping on a horse, each hoof sounds as it lands, on the ground beneath it (grass, dirt, gravel, stone, wood, water, mud, snow). They are quiet ambience, softer at a walk and a little fuller at a gallop, and other riders' horses are heard too. Listening page: https://claude.ai/artifact/XA4cYXneBhWMgVbcggsy58

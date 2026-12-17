@@ -82,13 +82,22 @@ fn from_market_to_every_hold_and_back() -> EngineResult<()> {
             map.path(m, [entry.x, entry.z], 500_000).is_some(),
             "{id}: market to ramp"
         );
-        for p in net.walks().flatten() {
-            assert!(!world.solid_blocks(*p, 0.42), "{id}: blocked {p:?}");
-            let floor = land.height(p.x, p.z);
-            assert!(
-                (floor - p.y).abs() < 0.25,
-                "{id}: floor {floor} under {p:?}"
-            );
+        for segment in net.walks().flat_map(|lane| lane.windows(2)) {
+            // The centreline alone misses pillars that clip a companion
+            // walking alongside the player. Sample both sides between nodes.
+            let (a, b) = (segment[0], segment[1]);
+            let across = Vec3::Y.cross(b - a).normalize_or_zero();
+            for t in [0., 0.5, 1.] {
+                for offset in [-1., 0., 1.] {
+                    let p = a.lerp(b, t) + across * offset;
+                    assert!(!world.solid_blocks(p, 0.42), "{id}: blocked {p:?}");
+                    let floor = land.height(p.x, p.z);
+                    assert!(
+                        (floor - p.y).abs() < 0.25,
+                        "{id}: floor {floor} under {p:?}"
+                    );
+                }
+            }
         }
         let mut count = 0;
         for stop in

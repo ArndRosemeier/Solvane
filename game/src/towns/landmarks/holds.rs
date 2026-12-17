@@ -13,6 +13,7 @@ mod forge;
 mod inlay;
 mod moot;
 mod underroots;
+mod vault;
 
 const SIDES: [f32; 2] = [-1., 1.];
 fn v(x: f32, y: f32, z: f32) -> Vec3 {
@@ -205,42 +206,5 @@ impl Works<'_> {
             self.masonry(v(70. * s, 19., HEART), v(16., 44., 144.), tint)?;
         }
         self.masonry(v(0., 20., END), v(132., 46., 14.), tint)
-    }
-
-    fn vault(&mut self, tint: Color) -> EngineResult<()> {
-        self.enclosure(tint)?;
-        // A pitched frustum with a wide foot can cut through a hall.
-        // Keep the strata level across the nave, break only the outside
-        // skyline and spring the side arches from beyond the galleries.
-        for i in 0..9 {
-            let z = 119. + i as f32 * 15.;
-            for j in -2..=2 {
-                let t = (i * 17 + j * 31) as f32;
-                let x = j as f32 * 28. + 3. * t.cos();
-                let h = 72. + (t * 2.7).sin() * 8. - 0.17 * x.abs();
-                let foot = if j == 0 { 40. } else { 36. + 3. * t.cos() };
-                taper(
-                    &mut self.rock,
-                    v(x, foot, z),
-                    v(x, h, z),
-                    24.,
-                    8. + t.sin() * 4.,
-                    tint,
-                    7,
-                )?;
-            }
-            for s in SIDES {
-                taper(
-                    &mut self.rock,
-                    v(69. * s, 18., z),
-                    v(69. * s, 48., z),
-                    9.,
-                    28.,
-                    tint,
-                    7,
-                )?;
-            }
-        }
-        self.rock.add_box([0., 47., HEART], [144., 10., 151.], tint)
     }
 }

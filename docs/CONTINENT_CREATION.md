@@ -120,6 +120,8 @@ See [the spring recipe](../game/src/towns/landmarks/cinderwick/trail/springs.rs)
 
 ### Connecting a capital to its market
 
+Read [How the peoples of Solvane build](CULTURAL_ARCHITECTURE.md) before choosing a street profile.
+
 Keep the existing market ID for travel, residents and saves. A second
 district can have its own display name. Nyx-Vael, for example, belongs to
 `morrow` and starts south of Morrow Post. Use `SOLVANE_START=morrow:market`
@@ -149,6 +151,13 @@ Choose one foundation on the settlement in `data/world/veridia/map.json`.
   seats the spurs on a sealed vault, keeps the gallery clear and roots
   spruce on the actual cap faces. `Art::plant` shares a model and distance
   levels across the stand. Supply local positions and tree heights in metres.
+  For buried halls, pass the outer rock mesh to
+  [seal_vault](../game/src/towns/landmarks/holds/vault.rs) once. It closes
+  the roof and carries the fractures onto the underside. Keep the ceiling
+  clear of the street silhouette. In [Nyx-Vael](../game/src/towns/landmarks/holds/underroots.rs)
+  the taproots frame the eclipse from either end of the procession. Violet
+  marks the Listening Gallery and amber marks the Sealed Court. Check both
+  branches at eye level, including the return from the Court of the Last Lamp.
   The [inlay](../game/src/towns/landmarks/holds/inlay.rs) follows the street
   graph. A landing covers each junction past the ramp. Leave ten metres
   between junctions to keep adjacent crests clear. Service signs use
