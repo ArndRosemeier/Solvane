@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.542 (2026-12-17)
+
+- Tests run where the work is done, not on GitHub: `python3 tools/check.py` (function length, player manual, the fast tests) is the check before every merge to main. The ci workflow runs only by hand, for the slow suite and the route suites.
+
 ## 0.541 (2026-12-17)
 
 - Six winding stairs in Vael-Root climb to three new crossings above the old streets. Follow the first pair around the trees on either side of the Bough Walk.
