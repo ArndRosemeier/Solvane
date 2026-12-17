@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.560 (2026-12-17)
+
+- Ground textures no longer repeat in a grid. Every floor is laid in small cells, each shifted, turned and a little resized, so the same leaf or bark curl no longer shows up every few metres. Paving keeps its joints, and field rows and rock beds keep their direction (`data/looks/ground_tiling.json`). The ground is also lighter and darker in broad patches over metres (Engine 0.400).
+- The Ashen Marches' ash floor, the burnt ground and the ash litter are calmer: fewer bright and dark patches that catch the eye where a texture repeats (`tools/texture_maps.py --calm`).
+
 ## 0.559 (2026-12-17)
 
 - At level 15, buy a Greenhill Cob from a provisioner. Press H outside to ride or dismount. Hold Shift to walk and recover stamina. You can change the key in Controls.

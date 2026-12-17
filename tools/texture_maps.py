@@ -72,6 +72,21 @@ def seamless(a, band):
     return a * m[..., None] + rolled * (1 - m[..., None]) if a.ndim == 3 else a * m + rolled * (1 - m)
 
 
+def calm(lin, size, k):
+    """Even out patches a few tens of pixels wide and pull the outliers (a white curl of
+    bark, a black char) towards the rest: what the eye finds again in every repeat."""
+    lum = lin @ np.array([0.2126, 0.7152, 0.0722])
+    mid = blur(lum, size / 24)
+    out = lin * (np.mean(lum) / np.maximum(mid, 1e-4))[..., None] ** (0.7 * k)
+    lum2 = out @ np.array([0.2126, 0.7152, 0.0722])
+    # Soft limit in log brightness: within about two deviations nothing changes.
+    lg = np.log(np.maximum(lum2, 1e-4))
+    m, sd = np.mean(lg), np.std(lg)
+    lim = sd * (2.6 - 1.2 * k)
+    soft = m + lim * np.tanh((lg - m) / lim)
+    return out * np.exp(soft - lg)[..., None]
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("photo")
@@ -80,6 +95,13 @@ def main():
     ap.add_argument("--relief-blur", type=float, default=40, help="pixels: features wider than this are not relief")
     ap.add_argument("--bump", type=float, default=6, help="normal strength")
     ap.add_argument("--band", type=float, default=0.1, help="share of the edge blended to tile")
+    ap.add_argument(
+        "--calm",
+        type=float,
+        default=0.0,
+        help="0..1: also even out light and dark patches a few tens of pixels wide and tame the "
+        "brightest and darkest specks, so a busy set does not show where it repeats",
+    )
     args = ap.parse_args()
 
     img = Image.open(args.photo).convert("RGB").resize((args.size, args.size), Image.LANCZOS)
@@ -91,6 +113,8 @@ def main():
     # Broad shading (a lighter corner, a dark band) is lighting, not colour.
     broad = blur(lum, args.size / 6)
     flat = lin * (np.mean(lum) / np.maximum(broad, 1e-4))[..., None] ** 0.6
+    if args.calm > 0:
+        flat = calm(flat, args.size, args.calm)
     albedo = np.clip(flat, 0, 1) ** (1 / 2.2)
 
     # Height: brightness relative to its surroundings.
