@@ -2,6 +2,43 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.560 (2026-12-17)
+
+- Ground textures no longer repeat in a grid. Every floor is laid in small cells, each shifted, turned and a little resized, so the same leaf or bark curl no longer shows up every few metres. Paving keeps its joints, and field rows and rock beds keep their direction (`data/looks/ground_tiling.json`). The ground is also lighter and darker in broad patches over metres (Engine 0.400).
+- The Ashen Marches' ash floor, the burnt ground and the ash litter are calmer: fewer bright and dark patches that catch the eye where a texture repeats (`tools/texture_maps.py --calm`).
+
+## 0.559 (2026-12-17)
+
+- At level 15, buy a Greenhill Cob from a provisioner. Press H outside to ride or dismount. Hold Shift to walk and recover stamina. You can change the key in Controls.
+- Friends see the rider in co-op. Attacking, swimming, climbing and going indoors put you back on foot. A hit can throw and daze you.
+- GM mode lets you try the horse without buying it. The loan ends when you turn GM mode off.
+
+## 0.558 (2026-12-17)
+
+- Thornwall's manor is haunted on every floor: ivory skeletons in the great hall and under the fallen roof, a tome-bound spectre in the gallery and a weeping banshee in the chambers. Mobs know each storey's floor and keep to their own.
+- Every estate building has stood empty for decades: plaster fallen to the stone, boards missing, litter and dirt. The manor's roof has caved in over the front of the great hall, through both upper floors, onto a heap of slates and timber in a shaft of daylight (Engine 0.399 ruins).
+- The manor's stairs are real flights now: nosed treads, closed strings, newels and turned balusters, with balustrades round the stair wells.
+- No more grass and flowers growing on the floors of the estate's buildings.
+
+## 0.557 (2026-12-17)
+
+- The Pale Crown burns. A cold blue-white light shines through its cracks and its torn-open side, even on the dark half, and a soft halo surrounds it. A stream of tumbling boulders pours from the wound along its ribbon of debris, drifting slowly away. The Crown is also bigger and its face has sharp craters, but it lights the land as before.
+
+## 0.556 (2026-12-17)
+
+- Two colossal dwarven founders guard the ascent to Khaz-Dûrn. The firelit road passes between their hammers and beneath a succession of vaulted galleries, blue standards and bronze inlay.
+- Added a reusable stonework kit and an offline tool for carving a posed, equipped actor into a static statue.
+
+## 0.555 (2026-12-17)
+
+- The flooded sumps of the Ash-Censer Reliquary and the Drowned Dynamo fill their rooms to the walls. The water no longer stops in a jagged edge above a dry floor. The pool at the bottom of Gnollcrag's watch shaft fills the shaft the same way.
+- Swimming, the water's surface and where torches, chests and mobs may stand now follow the same flooded area.
+
+## 0.554 (2026-12-17)
+
+- Look for ivory arches and crystal roofs in Valenport’s Elven quarter and the lower streets of Sylvaris. Woven branches and living linden crowns shelter the streets of Vael-Root and Morrow Post.
+- Aelwen and Sedge have brought the same traditions to their homes above Pineward. Entrances and walking routes stay in place.
+
 ## 0.553 (2026-12-17)
 
 - Follow inlaid paths through Khaz-Dûrn, Kraghold and Nyx-Vael. Shields mark halls, scales mark markets and stars mark sanctuaries. Look for an anvil, balances, wind chimes and other signs of each keeper’s trade.

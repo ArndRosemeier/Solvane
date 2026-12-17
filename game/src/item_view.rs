@@ -798,6 +798,7 @@ pub const LOOT_WINDOW_M: f32 = LOOT_RANGE_M;
 /// One row of a vendor's table or of the buy-back list.
 #[derive(Clone, Debug, PartialEq)]
 pub struct WareRow {
+    pub horse: bool,
     pub card: Card,
     /// What it costs this player now, copper.
     pub price: u64,
@@ -894,6 +895,7 @@ pub fn trade(host: &Host, who: PlayerId, vendor: &str) -> Option<TradeView> {
         // The vendor's own words on what it costs, not what it sells for.
         card.lines.retain(|(l, _)| !l.starts_with("Sells for"));
         Some(WareRow {
+            horse: false,
             card,
             price,
             afford: price <= coin,
@@ -918,6 +920,22 @@ pub fn trade(host: &Host, who: PlayerId, vendor: &str) -> Option<TradeView> {
             r.card.lines.insert(1, ("Loom-Forged".into(), "gold"));
         }
         wares.push(r);
+    }
+    if let Some((horse, price)) = host.horse_offer(who, &counter) {
+        let need = rules.world.mounts.from_level;
+        wares.push(WareRow {
+            horse: true, price, afford: price <= coin, usable: level >= need, loom_forged: false,
+            card: Card {
+                id: ItemId(u64::MAX), name: horse.name.clone(), icon: "saddle".into(),
+                rarity: None, count: 1, upgrade: false, wear: vec![], broken: false, quest: false,
+                set_rune: false, scribe: false,
+                lines: vec![
+                    (format!("Riding horse · Level {need}"), "gold"),
+                    (format!("+{:.0}% speed at full stamina", horse.speed * 100.0), "quiet"),
+                    ("Call mount / dismount outdoors. See Controls for your key.".into(), "quiet"),
+                ],
+            },
+        });
     }
     let buyback = (host.buyback(who).iter().enumerate())
         .filter_map(|(i, s)| {

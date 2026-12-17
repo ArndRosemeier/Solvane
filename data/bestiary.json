@@ -990,12 +990,13 @@
       "family": "skeleton",
       "levels": [
         6,
-        16
+        17
       ],
       "rank": "standard",
       "where": [
         "gnollcrag_warrens",
-        "suncoast_downs"
+        "suncoast_downs",
+        "thornwall_estate"
       ],
       "faction": "ossuary_court",
       "note": "Suncoast: the barrows after dusk, Lv 6-9 (pockets spec 6)."
@@ -1328,9 +1329,9 @@
       "id": "haunted_tome",
       "name": "Tome-bound spectre",
       "family": "spectral",
-      "levels": [20, 22],
+      "levels": [18, 22],
       "rank": "standard",
-      "where": ["duskhollow_keep"],
+      "where": ["duskhollow_keep", "thornwall_estate"],
       "faction": "ossuary_court",
       "note": "The reader trapped in each haunted volume rises when the shelves are disturbed."
     },
@@ -1343,7 +1344,7 @@
         26
       ],
       "rank": "standard",
-      "where": ["duskhollow_keep", "duskhollow_fen"],
+      "where": ["duskhollow_keep", "duskhollow_fen", "thornwall_estate"],
       "faction": "ossuary_court"
     },
     {

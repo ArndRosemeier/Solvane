@@ -17,6 +17,7 @@ pub(super) use solkara::step_bounds;
 pub(super) use concord::Concord;
 mod grom_vash;
 mod holds;
+mod stonework;
 mod valenport;
 pub(crate) use valenport::shore;
 
@@ -88,6 +89,8 @@ impl TownMaterials {
 pub(crate) struct Art {
     canopy: Option<Box<super::canopy::Build>>,
     meshes: Vec<(Pieces, Place, Motion)>,
+    glass: Vec<(PreparedMesh, Place)>,
+    crowns: Vec<(Vec<(PreparedMesh, f32)>, Vec<Place>)>,
     homes: Vec<Home>,
     // Mutate only via Art::emitter and Art::spawn_some.
     effects: Vec<ParticleEmitter>,
@@ -241,6 +244,18 @@ impl Art {
         Ok(Some(art))
     }
 
+    pub(super) fn glass(&mut self, mesh: Mesh, place: Place) {
+        for (offset, part, _) in mesh.spatial_parts(32., 0.) {
+            let mut at = place;
+            at.position = place.to_matrix().transform_point3(offset);
+            self.glass.push((part.prepare(), at));
+        }
+    }
+
+    pub(super) fn crowns(&mut self, levels: Vec<(PreparedMesh, f32)>, places: Vec<Place>) {
+        self.crowns.push((levels, places));
+    }
+
     pub(crate) fn add(&mut self, mesh: Mesh, place: Place) {
         self.fixed(mesh, place, false);
     }
@@ -392,6 +407,25 @@ impl Art {
                     break;
                 };
                 here.spawned.solids.push(world.add_collider_box(p, h)?);
+            }
+            return Ok(false);
+        }
+        if let Some((levels, places)) = self.crowns.pop() {
+            let id = world.spawn_lod_prepared(levels)?;
+            here.spawned.sets.push(id);
+            world.set_lod_places(id, &places)?;
+            world.set_lod_detail_unload(id, true)?;
+            return Ok(false);
+        }
+        if !self.glass.is_empty() {
+            let material = materials.canopy.glass(world)?;
+            for _ in 0..4 {
+                let Some((mesh, at)) = self.glass.pop() else { break };
+                let id = world.place_prepared(mesh, at)?;
+                here.spawned.panes.push(id);
+                world.set_custom_material(id, material)?;
+                world.set_casts_shadow(id, false)?;
+                world.set_exterior(id, true)?;
             }
             return Ok(false);
         }

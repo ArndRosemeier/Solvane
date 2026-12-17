@@ -33,6 +33,7 @@ pub const TRADE_M: f32 = super::TALK_M + 1.5;
 /// What a player asks of a vendor (a quests.json person id).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub enum TradeOp {
+    Horse { vendor: String },
     /// Buy `count` of ware `ware` (its index on the table).
     Buy { vendor: String, ware: u32, count: u32 },
     /// Sell `count` of the stack at `from`.
@@ -46,7 +47,8 @@ pub enum TradeOp {
 impl TradeOp {
     pub fn vendor(&self) -> &str {
         match self {
-            TradeOp::Buy { vendor, .. }
+            TradeOp::Horse { vendor }
+            | TradeOp::Buy { vendor, .. }
             | TradeOp::Sell { vendor, .. }
             | TradeOp::BuyBack { vendor, .. }
             | TradeOp::Repair { vendor, .. } => vendor,
@@ -249,6 +251,15 @@ impl Host {
         let rules = self.rules;
         let level = self.players.get(&who).map_or(1, |p| p.kit.level);
         let (item_op, said, after) = match &op {
+            TradeOp::Horse { .. } => {
+                let Some((horse, price)) = self.horse_offer(who, &counter) else {
+                    return self.trade_refused(who, "No riding horse available".into());
+                };
+                if level < rules.world.mounts.from_level {
+                    return self.trade_refused(who, format!("Riding requires level {}", rules.world.mounts.from_level));
+                }
+                (ItemOp::Pay(price), horse.name.clone(), After::Horse(horse.id.clone()))
+            }
             TradeOp::Buy { vendor, ware, count } => {
                 let Some(stall) = self.stall(vendor) else {
                     return self.trade_refused(who, "There is nothing for sale".into());
@@ -339,9 +350,27 @@ impl Host {
             Ok(d) => d,
             Err(why) => return self.emit(Event::ItemRefused { who, why }),
         };
+        let (worn_changed, sold) = self.finish_trade(who, &counter, &done, after);
+        if worn_changed {
+            self.refit(who);
+        }
+        self.quest_items(who);
+        self.emit(Event::Traded {
+            who,
+            vendor: counter.vendor,
+            what: said,
+            coin: done.coin,
+            sold,
+        });
+    }
+
+    fn finish_trade(&mut self, who: PlayerId, counter: &Counter, done: &solvane_rules::inventory::Done, after: After) -> (bool, Option<(u64, u32, u32)>) {
+        let rules = self.rules;
+        let p = self.players.get_mut(&who).unwrap();
         let mut worn_changed = done.worn_changed;
         let mut sold = None;
         match after {
+            After::Horse(id) => p.kit.mount = Some(id),
             After::Bought { ware, count } => {
                 // A bag goes straight onto the back when a bag slot is free.
                 if let Some(id) = done.added {
@@ -373,22 +402,13 @@ impl Host {
             }
             After::Repaired => worn_changed |= done.coin != 0,
         }
-        if worn_changed {
-            self.refit(who);
-        }
-        self.quest_items(who);
-        self.emit(Event::Traded {
-            who,
-            vendor: counter.vendor,
-            what: said,
-            coin: done.coin,
-            sold,
-        });
+        (worn_changed, sold)
     }
 }
 
 /// What a trade does once the item op went through.
 enum After {
+    Horse(String),
     Bought { ware: u32, count: u32 },
     Sold(Sold),
     BoughtBack(usize, f32),
@@ -432,6 +452,49 @@ mod tests {
         let me = h.join("Ava", [0.0, 0.0, 2.0], 180.0);
         h.grant_coin(me, 100_000);
         (h, me)
+    }
+
+    #[test]
+    fn riding_purchase_uses_the_counter_and_charges_only_once() {
+        let (mut h, me) = smithy();
+        let vendor = "pell_harrow";
+        let buy = Intent::Trade(TradeOp::Horse {
+            vendor: vendor.into(),
+        });
+        h.set_quest_person(vendor, [0.0; 3]);
+        let before = coin(&h, me);
+        h.apply_intent(me, buy.clone());
+        assert_eq!(coin(&h, me), before);
+        assert!(h.player(me).unwrap().kit.mount.is_none());
+        let level = rules().world.mounts.from_level;
+        h.apply_intent(me, Intent::Cheat(crate::intent::Cheat::SetLevel(level)));
+        h.apply_intent(
+            me,
+            Intent::Trade(TradeOp::Horse {
+                vendor: "odran_flint".into(),
+            }),
+        );
+        assert!(h.player(me).unwrap().kit.mount.is_none());
+        h.stall(vendor).unwrap();
+        let view = crate::item_view::trade(&h, me, vendor).unwrap();
+        let price = view.wares.iter().find(|row| row.horse).unwrap().price;
+        assert!(price > 0);
+        h.grant_coin(me, price);
+        let coins = coin(&h, me);
+        h.set_quest_person(vendor, [100.0; 3]);
+        h.apply_intent(me, buy.clone());
+        assert_eq!(coin(&h, me), coins);
+        h.set_quest_person(vendor, [0.0; 3]);
+        h.apply_intent(me, buy.clone());
+        h.apply_intent(me, buy);
+        assert_eq!(coin(&h, me), coins - price);
+        h.apply_intent(me, Intent::Ride);
+        assert!(h.player(me).unwrap().ride.mounted);
+        assert!(!crate::item_view::trade(&h, me, vendor)
+            .unwrap()
+            .wares
+            .iter()
+            .any(|r| r.horse));
     }
 
     fn coin(h: &Host, me: PlayerId) -> u64 {

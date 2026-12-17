@@ -110,6 +110,10 @@ pub enum Intent {
     Item(solvane_rules::inventory::ItemOp),
     /// Only the sending player's summon. No caller-supplied pet or owner id.
     Pet(solvane_rules::fight::PetCommand),
+    /// Whistle for the owned horse, or get down.
+    Ride,
+    /// The local physics scene crossed a room or dungeon boundary.
+    Shelter(bool),
     /// Toggle meditation for the sending player.
     Meditate,
     /// A fixed dungeon fixture. Only the host knows its position, cost and contents.

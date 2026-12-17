@@ -1,0 +1,68 @@
+{
+  "actor": "dwarf-m",
+  "height_m": 25.8,
+  "proportions": [1.32, 1, 1.12],
+  "garments": ["med-hose", "medieval-boots", "med-hauberk", "med-greaves", "gauntlet-gloves"],
+  "pose": {
+    "head": {"degrees": [15, 0, 0], "scale": 1.22},
+    "upperarm_l": {"aim": "lowerarm_l", "direction": [0.05, -0.168, 0.109]},
+    "upperarm_r": {"aim": "lowerarm_r", "direction": [-0.05, -0.159, 0.13]},
+    "lowerarm_l": {"aim": "hand_l", "direction": [-0.144, -0.006, 0.134]},
+    "lowerarm_r": {"aim": "hand_r", "direction": [0.144, -0.099, 0.107]},
+    "hand_l": {"aim": "middle_01_l", "direction": [-1, 0, 0.53], "up_joint": "index_01_l", "up": [0, 1, 0]},
+    "hand_r": {"aim": "middle_01_r", "direction": [1, 0, 0.53], "up_joint": "index_01_r", "up": [0, 1, 0]},
+    "thigh_l": {"degrees": [0, 0, 5]},
+    "thigh_r": {"degrees": [0, 0, -5]},
+    "index_01_l": {"aim": "index_02_l", "direction": [-0.8, 0, -0.52]},
+    "index_02_l": {"aim": "index_03_l", "direction": [-0.12, 0, -1]},
+    "middle_01_l": {"aim": "middle_02_l", "direction": [-0.8, 0, -0.52]},
+    "middle_02_l": {"aim": "middle_03_l", "direction": [-0.12, 0, -1]},
+    "ring_01_l": {"aim": "ring_02_l", "direction": [-0.8, 0, -0.52]},
+    "ring_02_l": {"aim": "ring_03_l", "direction": [-0.12, 0, -1]},
+    "pinky_01_l": {"aim": "pinky_02_l", "direction": [-0.8, 0, -0.52]},
+    "pinky_02_l": {"aim": "pinky_03_l", "direction": [-0.12, 0, -1]},
+    "index_01_r": {"aim": "index_02_r", "direction": [0.8, 0, -0.52]},
+    "index_02_r": {"aim": "index_03_r", "direction": [0.12, 0, -1]},
+    "middle_01_r": {"aim": "middle_02_r", "direction": [0.8, 0, -0.52]},
+    "middle_02_r": {"aim": "middle_03_r", "direction": [0.12, 0, -1]},
+    "ring_01_r": {"aim": "ring_02_r", "direction": [0.8, 0, -0.52]},
+    "ring_02_r": {"aim": "ring_03_r", "direction": [0.12, 0, -1]},
+    "pinky_01_r": {"aim": "pinky_02_r", "direction": [0.8, 0, -0.52]},
+    "pinky_02_r": {"aim": "pinky_03_r", "direction": [0.12, 0, -1]}
+  },
+  "landmarks": ["head", "upperarm_l", "upperarm_r", "lowerarm_l", "lowerarm_r", "hand_l", "hand_r", "middle_01_l", "middle_02_l", "middle_03_l", "middle_01_r", "middle_02_r", "middle_03_r"],
+  "colours": {
+    "*": "999897",
+    "head": "adaaa6",
+    "skin_body": "999897",
+    "eyeL": "696362",
+    "eyeR": "696362",
+    "beard": "a7a4a0",
+    "beard_clasp": "cd9e54",
+    "med-hose": "696974",
+    "med-hauberk": "91919a",
+    "gauntlet-gloves": "a5a198"
+  },
+  "triangles": {
+    "*": 850,
+    "head": 3700,
+    "skin_body": 1150,
+    "eyeL": 160,
+    "eyeR": 160,
+    "gauntlet-gloves": 3400,
+    "beard": 2600,
+    "med-hauberk": 2200
+  },
+  "statues": {
+    "royal": {
+      "hair": [
+        "Beard_Dwarf_RoyalRinged"
+      ]
+    },
+    "braids": {
+      "hair": [
+        "Beard_Dwarf_TwinBraids"
+      ]
+    }
+  }
+}

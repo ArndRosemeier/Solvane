@@ -1475,6 +1475,52 @@ impl<'r> Fight<'r> {
             && u.cast.as_ref().is_none_or(|c| c.ability.cast_while_moving)
     }
 
+    /// A mount competes with movement buffs, then snares slow both.
+    pub fn riding_multiplier(&self, id: UnitId, bonus: f32) -> f32 {
+        let (mut buff, mut snare) = (0.0, 0.0);
+        for s in &self.units[id].statuses {
+            for m in &s.def.mods {
+                if m.stat == Stat::MoveSpeedPct {
+                    let lv = self.units[s.source].sheet.level.max(1) as f32 - 1.0;
+                    let delta = (m.value + m.per_level * lv) * s.stacks as f32;
+                    buff += delta.max(0.0);
+                    snare += delta.min(0.0);
+                }
+            }
+        }
+        self.rules.world.speed_mult(buff, bonus, snare)
+    }
+
+    /// Roll only on a damaging hit to a rider, using the fight's replayable RNG.
+    pub fn thrown_from_mount(&mut self, unit: UnitId, resistance: f32) -> bool {
+        let d = &self.rules.world.mounts.dismount;
+        if !self.rng.chance(d.on_hit_chance * (1.0 - resistance)) {
+            return false;
+        }
+        self.give_status(
+            unit,
+            &StatusDef {
+                id: "thrown".into(),
+                duration: d.daze_s,
+                cc: Some(Cc::Stun),
+                on: Who::Caster,
+                toggle: false,
+                tags: vec![],
+                mods: vec![],
+                periodic: None,
+                absorb: None,
+                upkeep: None,
+                procs: vec![],
+                group: None,
+                max_stacks: 1,
+                break_chance_on_hit: 0.0,
+                resist: None,
+                unresistable: true,
+            },
+        );
+        true
+    }
+
     /// How fast the unit runs now (m/s; slows and haste included).
     pub fn speed(&self, id: UnitId) -> f32 {
         (self.units[id].sheet.move_speed * (1.0 + self.stat(id, Stat::MoveSpeedPct))).max(0.0)

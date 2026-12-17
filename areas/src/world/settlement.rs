@@ -17,6 +17,7 @@ pub enum TownCulture {
     Frontier,
     Dwarf,
     Elf,
+    Sylvan,
     OrcFortress,
 }
 
@@ -52,6 +53,20 @@ pub struct Architecture<'a> {
 impl Architecture<'_> {
     pub fn base(&self) -> TownCulture {
         self.base
+    }
+
+    /// The Emerald Reach also has older sites with coastal or frontier
+    /// street plans. Only the silver-bough variants use canopy architecture.
+    pub fn bough(&self) -> Option<crate::continent::canopy::Style> {
+        use crate::continent::canopy::Style;
+        let silver = self.palette.is_some_and(|p| p.id == "silver_bough");
+        match self.base {
+            TownCulture::Elf => Some(Style::Crystal),
+            TownCulture::Sylvan => Some(Style::Arbor),
+            TownCulture::Coastal if silver => Some(Style::Crystal),
+            TownCulture::Frontier if silver => Some(Style::Arbor),
+            _ => None,
+        }
     }
 
     pub fn palette(&self) -> Option<&TownPalette> {

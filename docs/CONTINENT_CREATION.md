@@ -138,6 +138,11 @@ Choose one foundation on the settlement in `data/world/veridia/map.json`.
   points and leave the market side of the ramp clear so followers can exit.
   The town worker builds the [architecture](../game/src/towns/landmarks/holds.rs)
   and its solids in that same frame. Give each new culture its own plan.
+  For cut stone, use the [stonework workshop](../game/src/towns/landmarks/stonework.rs).
+  Give it the local palette and place piers, arches, arcades, banners and
+  [actor statues](../tools/statues/README.md) in metres facing local -Z.
+  Install once per frame of reference to share materials and distance levels.
+  Keep collision on the structural volumes and leave the clear span open.
   The [inlay](../game/src/towns/landmarks/holds/inlay.rs) follows the street
   graph. A landing covers each junction past the ramp. Leave ten metres
   between junctions to keep adjacent crests clear. Service signs use

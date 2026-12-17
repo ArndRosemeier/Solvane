@@ -1,7 +1,7 @@
 //! Monumental districts. Build and batch once on the settlement worker.
 //! The stone floor follows the continent's grade, so collision, terrain,
 //! route planning and a cold arrival agree before the meshes are streamed.
-use super::{beam, Art};
+use super::{beam, stonework::taper, Art};
 use crate::land::quad;
 use engine::prelude::*;
 use engine::texgen::{layer, FacadeLayer, MedievalLayer, NaturalLayer};
@@ -99,7 +99,7 @@ impl Works<'_> {
         Ok(())
     }
 
-    fn masonry(&mut self, centre: Vec3, size: Vec3, c: Color) -> EngineResult<()> {
+    fn solid(&mut self, centre: Vec3, size: Vec3) {
         self.art.solid(
             Place {
                 position: self.at.to_matrix().transform_point3(centre),
@@ -107,6 +107,10 @@ impl Works<'_> {
             },
             size * 0.5,
         );
+    }
+
+    fn masonry(&mut self, centre: Vec3, size: Vec3, c: Color) -> EngineResult<()> {
+        self.solid(centre, size);
         self.stone.add_box(centre, size, c)
     }
 
@@ -237,37 +241,4 @@ impl Works<'_> {
         }
         self.rock.add_box([0., 47., HEART], [144., 10., 151.], tint)
     }
-}
-
-/// A faceted horn, root or dressed stone shaft, including both end faces.
-fn taper(m: &mut Mesh, a: Vec3, b: Vec3, r: f32, t: f32, c: Color, n: usize) -> EngineResult<()> {
-    let axis = (b - a).normalize();
-    let x = axis.any_orthonormal_vector();
-    let z = axis.cross(x);
-    let at = |i: usize| {
-        let (sin, cos) = (TAU * i as f32 / n as f32).sin_cos();
-        x * cos + z * sin
-    };
-    for i in 0..n {
-        let (u, w) = (at(i), at(i + 1));
-        let p = [a + u * r, a + w * r, b + w * t, b + u * t];
-        let normal = (p[1] - p[0]).cross(p[3] - p[0]).normalize();
-        quad(m, &Mat4::IDENTITY, p, normal, c)?;
-        if i > 0 && i + 1 < n {
-            for (o, r, d) in [(a, r, -axis), (b, t, axis)] {
-                let mut ids = Vec::new();
-                for radial in [at(0), u, w] {
-                    let id = m.add_point(o + radial * r)?;
-                    m.set_point_normal(id, d)?;
-                    m.set_point_color(id, c)?;
-                    ids.push(id);
-                }
-                if o == a {
-                    ids.reverse();
-                }
-                m.add_face(&ids)?;
-            }
-        }
-    }
-    Ok(())
 }
