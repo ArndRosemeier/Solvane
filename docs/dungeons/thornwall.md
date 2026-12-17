@@ -17,7 +17,9 @@ A walled garden estate gone to ruin on the terrace between the King's Causeway a
   - The cypress avenue, wild hedges and box beds are in `garden.rs`. The red linen markers along the foot of the terrace share the abbey’s animated ties.
 - **Walk-in buildings** include the gate lodge, stables, coach house, chapel and three-storey manor. The forecourt path turns towards the manor door at `MANOR_DOOR` ([12, 100]).
   - The ground-floor hall leads to a stair against the east wall. Cross the gallery to climb the west stair to the private chambers.
-  - `houses::layout` gives Engine the same interior for the visible rooms, physics, ground-floor routing and combat sight. Upper storeys use player physics. The estate navigation map still has a single surface per cell.
+  - `houses::layout` gives Engine the same interior for the visible rooms, physics, routing and combat sight. `houses::Floors` knows every storey and stair: mob heights (`MapTowns::raised_floor`, `camp_floor`) and one walk map per upper storey of the manor (`SiteRules::upper`, with the stair wells and the hole fenced off). Mobs keep to their own floor.
+  - Every building is an Engine ruin (`Style::ruin`, `houses::ruin`): plaster fallen to the stone, boards gone, litter and dirt; the coach house least, the manor most. The manor's roof fell in over the front of the great hall (`RoofFall` a 9, b -3.75, through both upper floors); the wreck lies on the hall floor and daylight falls through all three storeys. Keep the hole clear of the stairs (a ±21) and the chambers' partitions (b 1.5).
+  - No grass or flowers grow on the floors of the roofed buildings (`thornwall::under_roof`, used by `land.rs`).
   - Run `cargo test -p solvane_game --lib the_estate_can_be_entered_and_left_on_foot -- --ignored` to walk the five entries, both stair flights and the orangery in both directions.
 - **Props** are AssetGenerator models in `game/assets/props/thornwall/`: urns, headstones, crosses, the dry fountain with the bronze Lady, and the orangery.
   - The specs and sources are in AssetGenerator (`tools/props/thornwall.py`, plus `assets/sources/prop_thornwall_*` for the fountain and orangery).
@@ -26,6 +28,7 @@ A walled garden estate gone to ruin on the terrace between the King's Causeway a
 - **Camps** are in `data/encounters.json` under `maps.thornwall_estate`, in estate-local coordinates. `Camp::place_in_site` rotates each formation, facing, shelter and patrol with the lane.
   - The Red-Briar highwaymen hold the lower terrace. Captain Rook, the last Thornwall heir, holds the coach house.
   - River mist-wraiths, ivory skeletons and a weeping banshee haunt the upper terrace.
+  - The manor is haunted on every floor: ivory skeletons in the great hall and under the fallen roof, a tome-bound spectre by the gallery's shelves, a weeping banshee in the chambers. A camp in a building gives `y`, the height of its floor over the gate (hall 2.0, gallery 6.2, chambers 10.4); `every_manor_storey_is_haunted_and_its_mobs_stand_on_a_whole_floor` checks them.
 - **Wonders** are `thornwall_singing_fountain` and `thornwall_orangery_at_dusk` in `data/wonders.json`, under `built_sites`. Both are placed through `wonders::BuiltFrame`.
 
 ## Still to build

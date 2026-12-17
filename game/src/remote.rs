@@ -134,7 +134,7 @@ impl Others {
         self.bodies
             .values()
             .find(|o| o.appearance.unit == unit)
-            .map(|o| (o.entity, o.height_m))
+            .map(|o| (o.entity, o.drawn_height()))
     }
 
     /// Every drawn body: unit, entity, height.
