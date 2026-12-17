@@ -2470,8 +2470,15 @@ mod tests {
             }
         }
 
+    }
+
+    // Split from the props and sounds check above: with flooded pools (0.555) the two
+    // together passed 100 ms.
+    #[test]
+    fn wonders_sit_in_open_air_in_their_dungeons() {
+        let file = WondersFile::load(&data_dir()).unwrap();
         // Verify every place's chamber exists and its centre sits in open air across
-        // Gnollcrag + all starter hollows (built flat in < 10 ms).
+        // Gnollcrag + all starter hollows.
         let warrens = all_warrens_flat();
         for pl in &file.places {
             let w = warrens
