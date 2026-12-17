@@ -2882,7 +2882,7 @@ impl PlayLoop {
             Body {
                 entity: me,
                 alive: !dead,
-                height_m,
+                height_m: height_m + rig.saddle_lift(self.drawn_scale),
             },
         );
         for (u, e, h) in others.units() {

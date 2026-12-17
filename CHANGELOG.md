@@ -2,11 +2,21 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.555 (2026-12-17)
+## 0.557 (2026-12-17)
 
 - At level 15, buy a Greenhill Cob from a provisioner. Press H outside to ride or dismount. Hold Shift to walk and recover stamina. You can change the key in Controls.
 - Friends see the rider in co-op. Attacking, swimming, climbing and going indoors put you back on foot. A hit can throw and daze you.
 - GM mode lets you try the horse without buying it. The loan ends when you turn GM mode off.
+
+## 0.556 (2026-12-17)
+
+- Two colossal dwarven founders guard the ascent to Khaz-Dûrn. The firelit road passes between their hammers and beneath a succession of vaulted galleries, blue standards and bronze inlay.
+- Added a reusable stonework kit and an offline tool for carving a posed, equipped actor into a static statue.
+
+## 0.555 (2026-12-17)
+
+- The flooded sumps of the Ash-Censer Reliquary and the Drowned Dynamo fill their rooms to the walls. The water no longer stops in a jagged edge above a dry floor. The pool at the bottom of Gnollcrag's watch shaft fills the shaft the same way.
+- Swimming, the water's surface and where torches, chests and mobs may stand now follow the same flooded area.
 
 ## 0.554 (2026-12-17)
 
