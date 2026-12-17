@@ -505,6 +505,13 @@ steps wait for workers. For ordinary timing leave `ENGINE_VERIFY`,
   as before, `=1` puts even a verify run on the drawing thread (its report then counts the
   frames in `drawn_beside`): run both to compare timings or to see whether a fault comes from
   the thread.
+  Since Engine 0.385 the frame's threads (main, drawing, frame workers) keep to one hardware
+  thread per core on Windows PCs with six or more two-thread cores; the first line of the CPU
+  trace says so. `ENGINE_FRAME_OWN_CORES=0` switches it off (on Arnd's desktop a fight frame
+  is then 8.6 ms instead of 6.5 ms). Since Engine 0.386 a new body's maps go up a few per
+  frame, and the game makes a waking camp's bodies a few per frame (`bodies::NewBodies`); a
+  verify run makes and uploads everything in the frame it appears. The hitch log names the
+  parts of an arrival: `materials.*`, `maps.*`, `skinned.*`.
   Search for `WARNING sustained slowdown` to find repeated stalls. Engine warns once
   when two consecutive blocks of 60 gameplay frames each contain at least 12 slow
   frames. Two blocks with fewer than six each rearm it. The summary describes the

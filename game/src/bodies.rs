@@ -1271,9 +1271,59 @@ pub fn look_at_targets(
     looking
 }
 
+/// New mob bodies a frame of play may make. A camp that wakes brings eight
+/// mobs at once, and a body costs one to two milliseconds to make (its
+/// model, its clip rules, what it holds) and brings its maps and materials
+/// to the renderer: all eight in one frame was a frame of 35 to 40 ms, two
+/// a frame still gave two or three frames of 25 to 30 ms. One a frame
+/// spreads the camp over eight frames; the others stand unseen that much
+/// longer (a twentieth of a second at 150 frames a second).
+pub const MOB_BODIES_PER_FRAME: u32 = 1;
+
+/// One frame's count of new mob bodies ([`MOB_BODIES_PER_FRAME`]).
+pub struct NewBodies {
+    made: u32,
+    limit: u32,
+}
+
+impl NewBodies {
+    /// `all_at_once` for a verify run, which makes every body in the frame
+    /// its mob appears (the same frames every time).
+    pub fn for_frame(all_at_once: bool) -> Self {
+        Self {
+            made: 0,
+            limit: if all_at_once { u32::MAX } else { MOB_BODIES_PER_FRAME },
+        }
+    }
+
+    /// Whether another body may be made this frame; counts it if so.
+    pub fn admit(&mut self) -> bool {
+        let admitted = self.made < self.limit;
+        self.made += u32::from(admitted);
+        admitted
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_waking_camp_gets_its_bodies_over_several_frames() {
+        let mut waiting = 8;
+        let mut frames = 0;
+        while waiting > 0 {
+            let mut frame = NewBodies::for_frame(false);
+            let made = (0..waiting).filter(|_| frame.admit()).count();
+            assert!((1..=MOB_BODIES_PER_FRAME as usize).contains(&made));
+            waiting -= made;
+            frames += 1;
+        }
+        assert_eq!(frames, 8usize.div_ceil(MOB_BODIES_PER_FRAME as usize));
+        // A verify run makes them all in one frame.
+        let mut frame = NewBodies::for_frame(true);
+        assert!((0..8).all(|_| frame.admit()));
+    }
 
     #[test]
     #[ignore = "slow: loads the player's MetaHuman and bakes its clips"]
