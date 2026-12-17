@@ -19,6 +19,7 @@ struct Gait {
     duration: f32,
     times: Vec<f32>,
     back: Vec<Vec3>,
+    reins: Vec<Mat4>,
     speed: f32,
 }
 
@@ -40,7 +41,7 @@ impl Horse {
         let mut m = crate::character::load_model(dir.join("horse.glb"), &dir)?;
         let root = joint(&m, "root")?;
         let spine = joint(&m, "spine_03")?;
-        let mut gaits = vec![];
+        let mut gaits: Vec<Gait> = vec![];
         for (i, name) in ["Idle", "G0_Walk", "G1_Trot", "ride_gallop"]
             .iter()
             .enumerate()
@@ -74,10 +75,12 @@ impl Horse {
             };
             let n = (duration * 24.).ceil() as usize;
             let times: Vec<_> = (0..=n).map(|j| duration * j as f32 / n as f32).collect();
+            let mut reins = Vec::with_capacity(times.len());
             let back = times
                 .iter()
                 .map(|&time| {
                     let pose = sample_joint_matrices(&m, k, time);
+                    reins.push(pose[spine]);
                     let bone = pose[spine] * m.skeleton.inverse_bind[spine].inverse();
                     bone.w_axis.truncate() + Vec3::new(0., 0.285, -0.045)
                 })
@@ -86,6 +89,7 @@ impl Horse {
                 duration,
                 times,
                 back,
+                reins,
                 speed,
             });
         }
@@ -176,7 +180,7 @@ impl Saddle {
                         .iter()
                         .map(|p| {
                             let bend = if name == "ride_gallop" {
-                                0.28 + (p.y - center) * 1.3
+                                0.49 + (p.y - center) * 1.1
                             } else {
                                 0.09 + (p.y - center) * 0.85
                             };
@@ -206,6 +210,7 @@ impl Saddle {
                 channels,
             });
         }
+        stirrup::hold_reins(m, &horse.gaits, scale)?;
         stirrup::add(m, scale)?;
         Ok(Self {
             horse,

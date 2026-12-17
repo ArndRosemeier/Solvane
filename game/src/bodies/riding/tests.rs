@@ -67,6 +67,22 @@ fn riding_boot_crosses_above_the_saddle_for_different_builds() {
         let dir = super::super::metahumans(root).join("peoples").join(body);
         let mut m = crate::character::load_model(dir.join("character.glb"), &dir).unwrap();
         let saddle = Saddle::fit(root, &mut m).unwrap();
+        let rest = saddle.horse.gaits[0].reins[0].inverse();
+        for (name, gait) in GAITS.into_iter().zip(&saddle.horse.gaits) {
+            let k = m.clips.iter().position(|c| c.name == name).unwrap();
+            for (&time, back) in gait.times.iter().zip(&gait.reins) {
+                let pose = bake::Pose::sample(&m, k, time);
+                for (hand, sign) in [("hand_l", 1.), ("hand_r", -1.)] {
+                    let wrist = pose.point(joint(&m, hand).unwrap()) / saddle.scale;
+                    let grip = (*back * rest).transform_point3(tack::grip(sign));
+                    let distance = wrist.distance(grip);
+                    assert!(
+                        distance < 0.13,
+                        "{body} {name} {hand} wrist to rein {distance}"
+                    );
+                }
+            }
+        }
         let pos = |name: &str, part: &str| {
             let k = m.clips.iter().position(|c| c.name == name).unwrap();
             let p = bake::Pose::sample(&m, k, 0.);

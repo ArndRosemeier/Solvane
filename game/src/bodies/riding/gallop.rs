@@ -142,7 +142,7 @@ pub(super) fn add(m: &mut AnimatedModel) -> EngineResult<()> {
         p.rotate(
             m,
             neck,
-            Quat::from_rotation_x(0.20 - 0.13 * (angle - 0.35).sin()),
+            Quat::from_rotation_x(-0.22 - 0.10 * (angle - 0.35).sin()),
         );
         p.rotate(
             m,

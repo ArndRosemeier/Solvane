@@ -41,6 +41,46 @@ fn limb(m: &AnimatedModel, p: &mut Pose, bones: [usize; 3], goal: Vec3, pole: Ve
     p.rotate(m, c, tip * rotation(p.global[c]).inverse());
 }
 
+// Reins are skinned to the horse's back at the grip. Fit each wrist to
+// that moving point as the spine leans forward, once on the body worker.
+pub(super) fn hold_reins(m: &mut AnimatedModel, gaits: &[Gait], scale: f32) -> EngineResult<()> {
+    let rest = gaits[0].reins[0].inverse();
+    let seat = m.clips.len() - gaits.len();
+    let seated = Pose::sample(m, seat, 0.);
+    for (side, sign) in [("l", 1.), ("r", -1.)] {
+        let bone = |s: &str| joint(m, &format!("{s}_{side}"));
+        let arm = [bone("upperarm")?, bone("lowerarm")?, bone("hand")?];
+        let hand = rotation(seated.global[arm[2]]);
+        let grip = rest.transform_point3(tack::grip(sign));
+        for (i, gait) in gaits.iter().enumerate() {
+            let k = seat + i;
+            let mut rotations = [const { Vec::new() }; 3];
+            for (&time, back) in gait.times.iter().zip(&gait.reins) {
+                let mut p = Pose::sample(m, k, time);
+                let wrist = back.transform_point3(grip) + Vec3::new(0., 0.035, -0.07);
+                limb(
+                    m,
+                    &mut p,
+                    arm,
+                    wrist * scale,
+                    Vec3::new(0.38 * sign, -1., -0.8),
+                    hand,
+                );
+                for (track, j) in rotations.iter_mut().zip(arm) {
+                    track.push(p.local[j].1);
+                }
+            }
+            for (values, j) in rotations.into_iter().zip(arm) {
+                m.clips[k].channels[j].rotation = Some(QuatTrack {
+                    times: gait.times.clone(),
+                    values,
+                });
+            }
+        }
+    }
+    Ok(())
+}
+
 pub(super) fn add(m: &mut AnimatedModel, scale: f32) -> EngineResult<()> {
     let index = |name: &str| {
         m.clips
