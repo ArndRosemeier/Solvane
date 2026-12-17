@@ -2,9 +2,14 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.556 (2026-12-17)
+## 0.557 (2026-12-17)
 
 - The Pale Crown burns. A cold blue-white light shines through its cracks and its torn-open side, even on the dark half, and a soft halo surrounds it. A stream of tumbling boulders pours from the wound along its ribbon of debris, drifting slowly away. The Crown is also bigger and its face has sharp craters, but it lights the land as before.
+
+## 0.556 (2026-12-17)
+
+- Two colossal dwarven founders guard the ascent to Khaz-Dûrn. The firelit road passes between their hammers and beneath a succession of vaulted galleries, blue standards and bronze inlay.
+- Added a reusable stonework kit and an offline tool for carving a posed, equipped actor into a static statue.
 
 ## 0.555 (2026-12-17)
 
