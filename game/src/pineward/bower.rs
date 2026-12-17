@@ -2,6 +2,7 @@
 //! Coordinates in deck metres, door towards -Z, pine behind the workbench.
 
 use super::cottage::{block, glow, herb_box, lamp, sill, timber, Cottage};
+use super::Style;
 use crate::land::{add_cylinder, quad};
 use engine::prelude::*;
 use engine::rng::SplitMix64;
@@ -76,6 +77,7 @@ fn wall(
     frame: Mat4,
     centre: f32,
     width: f32,
+    style: Option<Style>,
     rng: &mut SplitMix64,
 ) -> EngineResult<()> {
     timber(
@@ -91,7 +93,12 @@ fn wall(
     for i in 0..count {
         let z = -rng.range(0.026, 0.056);
         let warp = rng.range(-0.027, 0.027);
-        let tone = rgb(72, 40, 29).lerp(rgb(159, 92, 55), rng.range(0.16, 0.84));
+        let (shade, light) = match style {
+            Some(Style::Crystal) => (rgb(160, 185, 190), rgb(247, 241, 220)),
+            Some(Style::Arbor) => (rgb(88, 52, 33), rgb(178, 114, 55)),
+            None => (rgb(72, 40, 29), rgb(159, 92, 55)),
+        };
+        let tone = shade.lerp(light, rng.range(0.16, 0.84));
         let p = |x, t| Vec3::new(x + warp * t, WALL * t, z + 0.013 * t);
         quad(
             &mut h.mesh,
@@ -217,8 +224,12 @@ pub(super) fn leaf(
     Ok(())
 }
 
-fn doorway(h: &mut Cottage, frame: Mat4) -> EngineResult<()> {
-    let warm = rgb(153, 101, 57);
+fn doorway(h: &mut Cottage, frame: Mat4, style: Option<Style>) -> EngineResult<()> {
+    let warm = if style == Some(Style::Crystal) {
+        rgb(222, 225, 214)
+    } else {
+        rgb(153, 101, 57)
+    };
     timber(
         &mut h.lining,
         &mut h.solids,
@@ -436,7 +447,7 @@ fn furnish(h: &mut Cottage, seed: u32, cloth: Color) -> EngineResult<()> {
     Ok(())
 }
 
-pub(super) fn bower(seed: u32) -> EngineResult<Cottage> {
+pub(super) fn bower(seed: u32, style: Option<Style>) -> EngineResult<Cottage> {
     let front = Mat4::from_translation(-Vec3::Z * DEPTH);
     let mut h = Cottage {
         door: sill(front, JAMB, HEAD),
@@ -467,14 +478,14 @@ pub(super) fn bower(seed: u32) -> EngineResult<Cottage> {
         [2. * HALF, 0.103, 2. * DEPTH],
         rgb(208, 196, 175),
     )?;
-    wall(&mut h, back, 0., HALF * 2., &mut rng)?;
-    doorway(&mut h, front)?;
+    wall(&mut h, back, 0., HALF * 2., style, &mut rng)?;
+    doorway(&mut h, front, style)?;
     for s in [-1., 1.] {
         let middle = (HALF + JAMB) * 0.5;
-        wall(&mut h, front, s * middle, HALF - JAMB, &mut rng)?;
+        wall(&mut h, front, s * middle, HALF - JAMB, style, &mut rng)?;
         let side =
             Mat4::from_translation(Vec3::X * (HALF * s)) * Mat4::from_rotation_y(-s * FRAC_PI_2);
-        wall(&mut h, side, 0., DEPTH * 2., &mut rng)?;
+        wall(&mut h, side, 0., DEPTH * 2., style, &mut rng)?;
         for (face, x) in [(front, s * middle), (side, 0.), (back, s * 1.25)] {
             window(
                 &mut h.room,
@@ -523,7 +534,9 @@ pub(super) fn bower(seed: u32) -> EngineResult<Cottage> {
             )?;
         }
     }
-    roof::roof(&mut h.mesh, seed, &mut rng)?;
+    if style.is_none() {
+        roof::roof(&mut h.mesh, seed, &mut rng)?;
+    }
     furnish(&mut h, seed, cloth)?;
     let outside = Vec3::new(if seed % 2 == 0 { -1.105 } else { 1.105 }, 1.82, -1.513);
     let inside = Vec3::new(-1.16, 2.12, 0.43);
@@ -539,7 +552,7 @@ pub(super) fn bower(seed: u32) -> EngineResult<Cottage> {
         lamp(&mut h.room, &mut glass, inside)?,
     ];
     h.mesh.set_growth(Growth {
-        moss: 0.19,
+        moss: if style == Some(Style::Crystal) { 0.02 } else { 0.19 },
         lichen: 0.047,
         stains: 0.19,
     })?;
@@ -553,7 +566,16 @@ mod tests {
 
     #[test]
     fn bower_open_aisle_and_resident_fit_below_the_eaves() {
-        let house = bower(0).unwrap();
+        let house = bower(0, None).unwrap();
+        for style in [Style::Arbor, Style::Crystal] {
+            let covered = bower(0, Some(style)).unwrap();
+            assert_eq!(covered.door.at, house.door.at);
+            assert_eq!(covered.half, house.half);
+            assert_eq!(covered.solids.len(), house.solids.len());
+            for ((p, h), (q, k)) in covered.solids.iter().zip(&house.solids) {
+                assert_eq!((p.to_matrix(), h), (q.to_matrix(), k));
+            }
+        }
         assert!(house.solids.len() <= 10);
         let clear = |at: Vec3, r: f32| {
             house.solids.iter().all(|(p, half)| {
