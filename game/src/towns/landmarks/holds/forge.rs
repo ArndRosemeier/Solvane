@@ -3,6 +3,7 @@
 use super::super::stonework::{block, section, Palette, Workshop};
 use super::*;
 mod founders;
+mod mountain;
 mod pass;
 
 fn ironspine() -> Palette {
@@ -10,7 +11,7 @@ fn ironspine() -> Palette {
         ash: rgb(147, 154, 164),
         stone: rgb(92, 100, 117),
         shadow: rgb(46, 51, 65),
-        bronze: rgb(186, 143, 78),
+        bronze: rgb(166, 129, 83),
         cloth: rgb(42, 72, 148),
         light: rgb(247, 164, 85),
     }
@@ -18,7 +19,7 @@ fn ironspine() -> Palette {
 
 pub(super) fn build(b: &mut Works<'_>) -> EngineResult<()> {
     let mut shop = Workshop::new(ironspine());
-    b.vault(rgb(73, 72, 78))?;
+    mountain::build(b)?;
     gate(b, &mut shop)?;
     nave(b, &mut shop)?;
     hearth(b, &mut shop)?;

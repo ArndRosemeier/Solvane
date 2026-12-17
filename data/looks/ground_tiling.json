@@ -17,5 +17,13 @@
     "ashlar",
     "concord_ashlar",
     "rubble"
-  ]
+  ],
+  "strata": {
+    "granite": {
+      "beds": ["#444B56", "#545862", "#3B4653", "#5A5D65"],
+      "bed_m": 12.0,
+      "strength": 0.60,
+      "on_slopes": 0.42
+    }
+  }
 }

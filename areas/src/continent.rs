@@ -3745,19 +3745,12 @@ fn crag(spec: &recipes::ReliefSpec, seed: u64, x: f32, z: f32, h: f32) -> Crag {
     let scale = spacing.max(1.);
     let u = (0.96 * x + 0.28 * z) / scale;
     let v = (0.96 * z - 0.28 * x) / scale;
-    // Broad saddles and individual summits interrupt a long ridge. Bend
-    // narrower buttresses round them. Folded noise gives a hard arris
-    // where it crosses zero and broader troughs between outcrops.
+    // Keep the watershed and broad saddles. Break the exposed faces
+    // into planar ribs, with the same seams in the distant ground paint.
     let massif = fbm2(seed ^ 0xC2A6, x / (2.1 * scale), z / (2.1 * scale), 2);
-    let rib = fbm2(seed ^ 0x7E1D, u * 1.65 + massif * 0.58, v * 0.87, 3).abs();
-    // The altitude term cuts across contours. On the steep caldera
-    // wall a metre in the map plane can represent many vertical metres.
-    let rill = fbm2(seed ^ 0xF107, u * 3.8 + h * 0.018, v * 2.4 - rib * 0.36, 2);
-    let relief = massif * 1.04 + (0.24 - rib) * 0.98 + rill * 0.56;
+    let (rise, seam) = bedrock::fractures(seed, u, v, h);
+    let relief = massif * 1.04 + rise;
     let fade = smoothstep(foot, foot + amount, h);
-    // Outer rock wears into the gullies. Transfer only exposed
-    // rock after moss, never outcrop paint from the valley floor.
-    let seam = rib + 0.38 * rill + 0.11 * massif;
     Crag {
         rise: amount * fade * relief.clamp(-0.88, 1.1),
         weathering: 0.93 * fade * smoothstep(0.18, 0.43, seam),
@@ -4461,6 +4454,7 @@ fn graded_to_mouth(line: &[P2], surface: &mut [f32], end: f32, grade: f32) {
     }
 }
 
+mod bedrock;
 pub mod canopy;
 pub mod holds;
 pub mod thornwall;

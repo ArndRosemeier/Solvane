@@ -3,7 +3,7 @@
 use super::{beam, Art};
 use crate::land::quad;
 use engine::prelude::*;
-use engine::texgen::{layer, FacadeLayer, MedievalLayer};
+use engine::texgen::{layer, MedievalLayer};
 use std::f32::consts::TAU;
 
 mod heraldry;
@@ -60,7 +60,18 @@ impl Workshop {
 
     pub fn install(mut self, art: &mut Art, at: Place) -> EngineResult<()> {
         if self.cut.point_count() > 0 {
-            layer(FacadeLayer::Stucco).apply_triplanar(&mut self.cut)?;
+            let marble = crate::material_assets::layer(
+                crate::land::textures_dir().join("marble_face"),
+                10.6,
+            )?;
+            marble.apply_triplanar(&mut self.cut)?;
+            self.cut
+                .set_surface_material(SurfaceMaterial::STONE.with_seed(628.));
+            self.cut.set_growth(Growth {
+                moss: 0.045,
+                lichen: 0.13,
+                stains: 0.36,
+            })?;
             art.add(self.cut, at);
         }
         if self.cloth.point_count() > 0 {
@@ -77,9 +88,9 @@ impl Workshop {
         for (mut mesh, detail) in [(self.metal, false), (self.fine, true)] {
             if mesh.point_count() > 0 {
                 mesh.set_surface_material(SurfaceMaterial {
-                    metallic: 0.48,
-                    roughness: 0.42,
-                    ..SurfaceMaterial::DEFAULT
+                    metallic: 0.57,
+                    roughness: 0.51,
+                    ..SurfaceMaterial::DEFAULT.with_variation(48., 3.)
                 });
                 art.fixed(mesh, at, detail);
             }

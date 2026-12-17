@@ -163,26 +163,7 @@ impl Batch {
             });
             art.add(self.glow, at);
         }
-        if !self.leaves.is_empty() {
-            let tree = engine::vegetation::tree_model(TreeSpecies::Linden, 75)?;
-            let frame = at.to_matrix();
-            let places = self
-                .leaves
-                .into_iter()
-                .enumerate()
-                .map(|(i, (p, h))| {
-                    let p = frame.transform_point3(p);
-                    Place::new(p.x, p.y, p.z)
-                        .with_scale(h / tree.height)
-                        .with_yaw_deg(i as f32 * 137.5)
-                })
-                .collect();
-            art.crowns(
-                vec![(tree.mid.prepare(), 98.), (tree.far.prepare(), 700.)],
-                places,
-            );
-        }
-        Ok(())
+        art.plant(at, TreeSpecies::Linden, 75, self.leaves)
     }
 }
 

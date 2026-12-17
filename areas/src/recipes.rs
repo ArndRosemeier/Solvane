@@ -134,6 +134,13 @@ pub struct ReliefSpec {
     pub maze: f32,
 }
 
+impl ReliefSpec {
+    /// Lower limit for exposed bedrock, shared by terrain and streamed outcrops.
+    pub fn crag_foot(&self) -> Option<f32> {
+        self.crags_m.filter(|r| r[1] > 0.).map(|r| r[0])
+    }
+}
+
 fn swell_scale() -> f32 {
     280.0
 }

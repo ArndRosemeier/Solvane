@@ -5,7 +5,7 @@ use super::{beam, stonework::taper, Art};
 use crate::land::quad;
 use engine::prelude::*;
 use engine::texgen::{layer, FacadeLayer, MedievalLayer, NaturalLayer};
-use solvane_areas::continent::holds::{Hold, Style, END, HEART, RUN};
+use solvane_areas::continent::holds::{Hold, Style, END, HALL_HALF, HEART, RAMP_HALF, RUN};
 use std::f32::consts::TAU;
 mod counters;
 mod fittings;
@@ -170,7 +170,7 @@ impl Works<'_> {
         let a = v(0., y, 0.);
         let b = v(0., 0., RUN);
         for side in SIDES {
-            let d = Vec3::X * side * 6.;
+            let d = Vec3::X * side * RAMP_HALF;
             beam(&mut self.stone, a + d, b + d, 0.64, c)?;
             beam(
                 &mut self.metal,
@@ -180,7 +180,7 @@ impl Works<'_> {
                 rgb(218, 169, 92),
             )?;
         }
-        let d = Vec3::X * 5.98;
+        let d = Vec3::X * (RAMP_HALF - 0.02);
         quad(
             &mut self.stone,
             &Mat4::from_translation(Vec3::Y * 0.075),
@@ -188,12 +188,10 @@ impl Works<'_> {
             Vec3::Y,
             c,
         )?;
-        // Bridge the ten metres between the graded ramp and the plaza.
-        self.stone.add_box([0., -0.44, 113.], [12., 1., 10.], c)?;
         self.stone
-            .add_box([0., -0.44, HEART], [128., 1., END - RUN], c)?;
+            .add_box([0., -0.44, HEART], [HALL_HALF * 2., 1., END - RUN], c)?;
         for side in SIDES {
-            for x in [5.6, 6.1] {
+            for x in [RAMP_HALF - 0.4, RAMP_HALF + 0.1] {
                 self.metal
                     .add_box([side * x, 0.08, 118.], [0.14, 0.05, 20.], rgb(184, 144, 82))?;
             }
@@ -201,12 +199,16 @@ impl Works<'_> {
         self.inlay()
     }
 
-    // Fractured lintel and flanks. Bury the rim beyond the terrain cut.
-    fn vault(&mut self, tint: Color) -> EngineResult<()> {
+    // The daylight cut stays open between the wings.
+    fn enclosure(&mut self, tint: Color) -> EngineResult<()> {
         for s in SIDES {
             self.masonry(v(70. * s, 19., HEART), v(16., 44., 144.), tint)?;
         }
-        self.masonry(v(0., 20., END), v(132., 46., 14.), tint)?;
+        self.masonry(v(0., 20., END), v(132., 46., 14.), tint)
+    }
+
+    fn vault(&mut self, tint: Color) -> EngineResult<()> {
+        self.enclosure(tint)?;
         // A pitched frustum with a wide foot can cut through a hall.
         // Keep the strata level across the nave, break only the outside
         // skyline and spring the side arches from beyond the galleries.
