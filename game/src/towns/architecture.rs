@@ -1,6 +1,6 @@
 //! One style per plot, from planning through mesh generation. Keep the
 //! usable rooms, doors, party walls and roads in the Engine's town plan.
-use super::landmarks::Art;
+use super::{courts, landmarks::Art};
 use engine::prelude::*;
 use engine::settlement::{
     building::house_shape,
@@ -11,6 +11,7 @@ use solvane_areas::{
     world::{StreetStyle as Street, TownRecipe},
 };
 
+mod commons;
 mod crown;
 mod facade;
 mod frontage;
@@ -91,6 +92,17 @@ impl Styles {
             return Street::Local;
         }
         style
+    }
+
+    pub(super) fn plan_streets(
+        &self,
+        plan: &mut TownPlan,
+        site: &engine::settlement::town::TownSite,
+        limit: u8,
+    ) -> Vec<courts::Court> {
+        let courts = courts::fill(plan, site, self.0[0], limit);
+        self.shape(&mut plan.buildings);
+        courts
     }
 
     pub(super) fn shape(&self, buildings: &mut [TownBuilding]) {
@@ -198,7 +210,12 @@ impl Styles {
         }
     }
 
-    pub(super) fn prepare(&self, plan: &TownPlan, art: &mut Option<Art>) -> EngineResult<()> {
+    pub(super) fn prepare(
+        &self,
+        plan: &TownPlan,
+        courts: &[courts::Court],
+        art: &mut Option<Art>,
+    ) -> EngineResult<()> {
         if self.0.iter().all(|s| *s == Street::Local) {
             return Ok(());
         }
@@ -241,6 +258,9 @@ impl Styles {
             batch.facade(style, b, &shell, base, u, v)?;
             // Leave temple drums, lanterns and their sightlines intact.
             batch.raise(style, roof, b.sanctuary.is_some())?;
+        }
+        for court in courts {
+            batch.common(plan, court)?;
         }
         batch.publish(
             art.get_or_insert_with(Art::default),

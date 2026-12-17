@@ -18,6 +18,7 @@
 pub(crate) mod landmarks;
 pub(crate) mod canopy;
 pub(crate) mod architecture;
+mod courts;
 mod effects;
 mod wear;
 #[cfg(test)]
@@ -236,6 +237,7 @@ const DUST_DENSITY: f32 = 0.012;
 /// streaming in or the town being drawn) and shared after.
 pub struct Planned {
     pub plan: TownPlan,
+    courts: Vec<courts::Court>,
     pub(crate) sounds: Option<Arc<crate::sounds::TownSounds>>,
     /// Its streets, yards and fields as ground paint.
     pub ground: TownGround,
@@ -579,10 +581,11 @@ impl MapTowns {
                 let mut site = town_site(&land.map, place, &height)?;
                 site.water = Some(&depth);
                 let mut plan = plan_town(&site);
-                t.architecture.shape(&mut plan.buildings);
+                let courts = t.architecture.plan_streets(&mut plan, &site, place.street_courts);
                 let ground = TownGround::new(&plan, TownGroundStyle::for_plan(&plan));
                 let cat_spots = crate::town_cats::spots(&plan, land);
                 Some(Arc::new(Planned {
+                    courts,
                     wear: wear::Wear::bake(&place.id, &plan),
                     sounds: crate::sounds::TownSounds::prepare(&plan, |x, z| land.height(x, z)),
                     plan,
@@ -599,9 +602,10 @@ impl MapTowns {
     fn prepare(
         &self,
         k: usize,
-        plan: &TownPlan,
+        planned: &Planned,
         look: TownLook,
     ) -> EngineResult<(PreparedTown, Option<landmarks::Art>, InsideLights)> {
+        let plan = &planned.plan;
         let height = |x: f64, z: f64| self.land.height(x as f32, z as f32) as f64;
         let town = prepare_town(plan, &height, look, true)?;
         let mut lights = InsideLights::of(plan);
@@ -613,7 +617,7 @@ impl MapTowns {
         } else {
             landmarks::Art::prepare(id, plan, &self.land)?
         };
-        self.towns[k].architecture.prepare(plan, &mut art)?;
+        self.towns[k].architecture.prepare(plan, &planned.courts, &mut art)?;
         if let Some(h) = &art {
             lights.cottage_lamps.extend_from_slice(&h.lamps);
             lights.lanterns.extend_from_slice(&h.lanterns);
@@ -1217,7 +1221,7 @@ impl NearTowns {
             let Some(planned) = towns.planned(k) else {
                 return Ok(None);
             };
-            let (town, art, lights) = towns.prepare(k, &planned.plan, look)?;
+            let (town, art, lights) = towns.prepare(k, &planned, look)?;
             // The animal models are read here, not in a frame.
             let herds = (shelf.as_ref())
                 .map(|s| s.prepare(&planned.plan))
@@ -1308,7 +1312,6 @@ impl NearTowns {
             self.stage[k] = Stage::Drawn(Box::default());
             return Ok(None);
         };
-        let plan = &planned.plan;
         // In one go (with the ground: the fences and hedges round the back
         // yards too), keeping what went in so it can come out again.
         let mut here = Box::<Here>::default();
@@ -1317,7 +1320,7 @@ impl NearTowns {
             vertices: usize::MAX,
             solids: usize::MAX,
         };
-        let (mut town, art, lights) = towns.prepare(k, plan, self.look())?;
+        let (mut town, art, lights) = towns.prepare(k, &planned, self.look())?;
         if let Some(mut h) = art {
             while !h.spawn_some(world, &mut here, &mut self.materials, all.solids)? {}
         }

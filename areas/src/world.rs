@@ -221,6 +221,9 @@ pub struct Place {
     palette: Option<String>,
     #[serde(default)]
     street_style: Option<StreetStyle>,
+    /// Maximum number of public courts and of short street pairs on free frontage.
+    #[serde(default)]
+    pub street_courts: u8,
     /// The authored map that builds it (e.g. the Suncoast patch).
     #[serde(default)]
     pub in_map: Option<String>,

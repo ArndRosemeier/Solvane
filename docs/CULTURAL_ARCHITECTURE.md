@@ -120,3 +120,29 @@ use the gaps between actual openings. The [roof profiles](../game/src/towns/arch
 start at the wall plate. Read `style.people` from the
 planned building. Preserve specialist structures such as the mill, hoist
 and temple. A camp, ruin or travelling caravan has its own layout system.
+
+## Public courts and short streets
+
+Set `street_courts` on a settlement in `data/world/veridia/map.json`.
+The default is zero. A value of four allows up to four three-house courts
+and four pairs of street-facing homes. A court gets first choice of space.
+A narrow gap can hold a pair. The planner leaves an unsuitable site empty.
+
+| Street style | Public use | From the road |
+| --- | --- | --- |
+| `war_tent` | Water, firewood and a chopping block for the watch | Red and black pennants between the wings |
+| `still` | A stall and workbench for the copper workers | Striped bunting and suspended lanterns |
+| `terrace` | A quiet place for offerings between gardens | A stepped lintel in turquoise and gold |
+
+The [planner](../game/src/towns/courts.rs) adds homes to the original
+plan before ground paint, collision, town life and rendering consume it.
+Keep the original indices stable. Frontages follow the roads, lanes and
+perimeter track. The planner protects working fixtures and cuts occupied
+ground out of the remaining yard polygons so fences respect the new lanes.
+Only single-style settlements with a supported court design use this pass.
+
+When reviewing a court, walk from the old street through the hanging
+decorations to the rear door. Turn across the court between the side
+doors. At the harbour check the steps on the downhill side, then follow
+the old quay road. The test `courts_preserve_streets_and_open_doors`
+compares the new plan against the original on the same terrain.

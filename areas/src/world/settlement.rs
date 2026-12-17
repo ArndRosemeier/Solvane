@@ -120,7 +120,21 @@ impl WorldMap {
             }
         }
         for place in &self.places {
-            self.town_recipe(place)?;
+            let recipe = self.town_recipe(place)?;
+            if place.street_courts > 0
+                && !recipe.is_some_and(|t| {
+                    t.quarters.is_empty()
+                        && matches!(
+                            t.style.street(),
+                            StreetStyle::Still | StreetStyle::WarTent | StreetStyle::Terrace
+                        )
+                })
+            {
+                return Err(AreaError(format!(
+                    "{}: street_courts needs a single workshop, fortress or terrace style",
+                    place.id
+                )));
+            }
         }
         Ok(())
     }
@@ -216,6 +230,18 @@ mod tests {
 
     fn sample() -> WorldMap {
         serde_json::from_str(include_str!("../../tests/fixtures/town_palette.json")).unwrap()
+    }
+
+    #[test]
+    fn courts_need_a_supported_town_style() {
+        let mut map = sample();
+        map.places[0].street_courts = 2;
+        assert!(map.check_towns().is_err());
+        map.places[0].districts.clear();
+        map.places[0].street_style = Some(StreetStyle::Still);
+        map.check_towns().unwrap();
+        map.places[0].street_style = Some(StreetStyle::Local);
+        assert!(map.check_towns().is_err());
     }
 
     #[test]
