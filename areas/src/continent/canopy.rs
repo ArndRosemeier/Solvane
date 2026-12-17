@@ -1,5 +1,6 @@
 //! The upper city's shelf and its river share one local frame with the
 //! walk from the lower market. A platform never flattens the town below.
+mod banks;
 use super::{smoothstep, Continent};
 use serde::Deserialize;
 
@@ -16,6 +17,16 @@ pub struct Site {
     /// East, rise above the market and south, in metres.
     pub offset: [f32; 3],
     pub approach: String,
+    pub plan: Option<Plan>,
+}
+
+/// Local metres, mature height and seed for each founding tree. Street
+/// ends are tree indices, followed by the central court.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Plan {
+    pub trees: [(f32, f32, f32, f32, u64); 14],
+    pub streets: Vec<(usize, usize)>,
 }
 
 impl Site {
@@ -112,7 +123,19 @@ impl Grove {
     }
 
     pub fn center(&self, z: f32) -> f32 {
-        self.origin[0] + 14. * ((z - self.origin[2]) * 0.029).sin()
+        let v = z - self.origin[2];
+        let offset = match self.style {
+            Style::Crystal => 14. * (v * 0.029).sin(),
+            Style::Arbor => {
+                // Both turns finish clear of the lips and plunge pools.
+                // Keep the heart tree on the western shelf for its whole spread.
+                let bend = smoothstep(4., 54., v) * (1. - smoothstep(205., 292., v));
+                let stream = 12. * (v * 0.027).sin();
+                let reach = 63. + 10. * (v * 0.043 + 2.5).sin();
+                stream + (reach - stream) * bend
+            }
+        };
+        self.origin[0] + offset
     }
     pub fn level(&self, z: f32) -> f32 {
         FALLS
@@ -156,39 +179,7 @@ impl Grove {
         let slope = smoothstep(self.entry[0] + 8., self.origin[0] - 144., x)
             .max(smoothstep(-80., 0., v) * smoothstep(-340., -270., u));
         let shoulder = self.origin[1] + v.max(0.) * 0.116 + 7. + 1.2 * (u * 0.09 + v * 0.07).sin();
-        let mut plateau = original + (shoulder - original) * slope;
-        if u.abs() < 64. {
-            let d = (x - self.center(z)).abs();
-            let y = self.level(z);
-            // Weather the banks in world space so the two ravines have
-            // different silhouettes. Preserve the width at each spill lip.
-            let crags = crate::noise::fbm2(0xc18f, x / 21., z / 19., 3);
-            let mut radius = 20. + 5. * crags;
-            let mut bed = y - 8.;
-            let mut ridge = 0_f32;
-            for l in FALLS {
-                let dz = v - l.z;
-                let blend = (1. - dz.abs() / if dz >= 0. { 16. } else { 27. }).max(0.);
-                radius += (l.width * 0.5 + if dz < 0. { 6. } else { 0. } - radius) * blend;
-                if (0. ..6.).contains(&dz) {
-                    bed += (y - 0.55 - bed) * (1. - dz / 6.).powi(2);
-                }
-                if let Some(mid) = l.split {
-                    let at = (x - self.center(z) - mid).hypot(dz * 0.45);
-                    ridge = ridge
-                        .max((1. - at / 3.8).max(0.) * if dz < 0. { l.height + 12. } else { 9. });
-                }
-            }
-            let bank = plateau.max(y + 4.);
-            let shore = smoothstep(radius - 1., radius + 12., d);
-            let strata = crate::noise::fbm2(0xbade, x / 6., z / 8., 3);
-            let shore = shore
-                + shore * (1. - shore) * (strata * 0.7 + (23. * shore + v * 0.22).sin() * 0.16);
-            let cap = smoothstep(MOUTH - 1., MOUTH + 12., v)
-                * (1. - smoothstep(SOURCE - 12., SOURCE + 1., v));
-            let channel = bed + (bank - bed) * shore + ridge;
-            plateau += (channel - plateau) * cap * (1. - smoothstep(35., 46., d));
-        }
-        original + (plateau - original) * edge
+        let plateau = original + (shoulder - original) * slope;
+        original + (self.carve(x, z, plateau) - original) * edge
     }
 }

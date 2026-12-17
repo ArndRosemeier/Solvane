@@ -312,7 +312,7 @@ impl MapTowns {
         });
         MapTowns {
             grove_bounds,
-            canopies: land.groves.iter().copied().map(canopy::District::new).collect(),
+            canopies: land.groves.iter().map(|&g| canopy::District::new(g, &land)).collect(),
             keep: crate::dungeon::keep::Site::find(&land),
             concord: landmarks::Concord::find(&land),
             ports,

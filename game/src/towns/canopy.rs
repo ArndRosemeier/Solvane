@@ -5,7 +5,7 @@ use engine::{architecture::FloorIndex, prelude::*, tree::TreeLod, vegetation::gr
 use engine_canopy::{city, crossing, Design};
 use engine_waterfalls::{ActiveFall, PreparedFall, WaterfallMaterial};
 use solvane_areas::continent::{
-    canopy::{Grove, Style},
+    canopy::{Grove, Plan, Style},
     Continent,
 };
 use std::sync::OnceLock;
@@ -16,11 +16,14 @@ mod roots;
 /// The bank beneath the rib vault or living arches needs room for their feet.
 pub(crate) fn court_bank(site: &Grove, x: f32, z: f32) -> bool {
     let c = city::HEART + Vec3::from_array(site.origin);
-    (x - c.x).abs() < 65. && (z - c.z).abs() < 35.
+    match site.style {
+        Style::Crystal => (x - c.x).abs() < 65. && (z - c.z).abs() < 35.,
+        Style::Arbor => (x - c.x).hypot(z - c.z) < 33.,
+    }
 }
 
 /// One counter on each side of the suspended court. Face the pedestrian
-/// ring and leave the six bridge mouths and the main aisle clear.
+/// ring and leave the bridge mouths and the main aisle clear.
 pub(crate) fn court_post(n: usize) -> Option<(Vec3, f64)> {
     let side = match n {
         1 => -1.,
@@ -35,16 +38,32 @@ pub(crate) fn court_post(n: usize) -> Option<(Vec3, f64)> {
 
 pub(super) struct District {
     pub site: Grove,
+    plan: Option<Plan>,
     walk: OnceLock<(crossing::Crossing, FloorIndex)>,
 }
 
 impl District {
-    pub fn new(site: Grove) -> Self {
+    pub fn new(site: Grove, land: &Continent) -> Self {
         Self {
+            plan: land.map.places[site.town]
+                .canopy
+                .as_ref()
+                .and_then(|c| c.plan.clone()),
             site,
             walk: OnceLock::new(),
         }
     }
+    fn sites(&self) -> EngineResult<Vec<city::Site>> {
+        match &self.plan {
+            Some(plan) => city::plant(&plan.trees),
+            None => city::sites(),
+        }
+    }
+
+    fn streets(&self) -> &[(usize, usize)] {
+        self.plan.as_ref().map_or(city::STREETS, |p| &p.streets)
+    }
+
     fn origin(&self) -> Vec3 {
         Vec3::from_array(self.site.origin)
     }
@@ -63,7 +82,7 @@ impl District {
         if let Some(walk) = self.walk.get() {
             return Ok(walk);
         }
-        let plan = crossing::walk_plan(&city::sites()?, self.design())?;
+        let plan = crossing::walk_streets(&self.sites()?, self.design(), self.streets())?;
         Ok(self.walk.get_or_init(|| plan))
     }
     pub fn arrival(&self) -> EngineResult<Vec3> {
@@ -87,8 +106,8 @@ impl District {
     }
 
     pub fn prepare(&self, land: &Continent) -> EngineResult<Build> {
-        let sites = city::sites()?;
-        let scene = crossing::build(&sites, self.design())?;
+        let sites = self.sites()?;
+        let scene = crossing::build_streets(&sites, self.design(), self.streets())?;
         let crossing = scene.crossing;
         let mut b = scene.into_batches();
         self.walk.get_or_init(|| (crossing, b.floor));

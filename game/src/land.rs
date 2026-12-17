@@ -28,6 +28,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 mod gnollcrag;
+mod gorge;
 
 /// Solvane's own texture sets (made from generated photographs; see the
 /// README there).
@@ -3365,12 +3366,26 @@ impl WorldGenerator for Land {
         if self.in_patch(x, z) {
             return None;
         }
-        let spec = c
-            .recipes
-            .recipes
-            .get(c.scatter_region(x, z))?
-            .as_ref()?
-            .cliffs?;
+        let bank = c
+            .groves
+            .iter()
+            .find(|g| g.contains(x, z) && gorge::bank(g, x, z));
+        let face = if let Some(g) = bank {
+            gorge::face(g, z, c.height(x, z))?
+        } else {
+            let spec = c
+                .recipes
+                .recipes
+                .get(c.scatter_region(x, z))?
+                .as_ref()?
+                .cliffs?;
+            CliffFace::new(spec.amount)
+                .beds(spec.bed_m)
+                .depth(spec.depth_m)
+                .joints(spec.joint_m)
+                .rough(spec.rough_m)
+                .seed(c.map.seed as u32)
+        };
         // Not on a road's bed, a site's floor or a lake's edge.
         // Rock only stands on steep ground, so a site's level floor needs no
         // test: its walls get rock right down to it.
@@ -3379,8 +3394,9 @@ impl WorldGenerator for Land {
         {
             return None;
         }
-        if c.water_level(x, z)
-            .is_some_and(|l| l > c.height(x, z) - 1.0)
+        if bank.is_none()
+            && c.water_level(x, z)
+                .is_some_and(|l| l > c.height(x, z) - 1.0)
         {
             return None;
         }
@@ -3412,14 +3428,7 @@ impl WorldGenerator for Land {
         {
             return None;
         }
-        Some(
-            CliffFace::new(spec.amount)
-                .beds(spec.bed_m)
-                .depth(spec.depth_m)
-                .joints(spec.joint_m)
-                .rough(spec.rough_m)
-                .seed(c.map.seed as u32),
-        )
+        Some(face)
     }
 
     fn carved_below(&self, min: Vec2, max: Vec2) -> Option<f32> {

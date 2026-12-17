@@ -32,8 +32,32 @@ fn canopy_towns_keep_the_upper_floor_and_release_the_river() -> EngineResult<()>
             .find(|d| d.spot.place.as_ref() == Some(id) && d.spot.spot.as_deref() == Some("canopy"))
             .unwrap();
         let feet = Vec3::from_array(gate.start(&spot.spot).unwrap().at);
-        for &(x, y, z, _, _) in &city::TREES {
-            let root = Vec3::from_array(site.origin) + Vec3::new(x, y, z);
+        let district = District::new(*site, &land);
+        let sites = district.sites()?;
+        if site.style == Style::Arbor {
+            let heart = district.origin() + city::HEART;
+            for x in [-23., 0., 23.] {
+                for z in [-23., 0., 23.] {
+                    let p = heart + Vec3::new(x, 0., z);
+                    let ground = land.height(p.x, p.z);
+                    assert!(ground > site.level(p.z) + 2., "wet heart tree at {p:?}");
+                }
+            }
+        }
+        for tree in &sites {
+            let root = district.origin() + tree.base.position;
+            for l in tree
+                .tree
+                .limbs()
+                .iter()
+                .filter(|l| l.kind == great_tree::LimbKind::Root)
+            {
+                let tip = root + l.joints.last().unwrap().center;
+                assert!(
+                    land.height(tip.x, tip.z) >= tip.y,
+                    "exposed root tip {tip:?}"
+                );
+            }
             assert!(
                 land.height(root.x, root.z) >= root.y,
                 "floating root at {root:?}"
@@ -57,7 +81,7 @@ fn canopy_towns_keep_the_upper_floor_and_release_the_river() -> EngineResult<()>
             .find(|d| d.site.town == site.town)
             .unwrap();
         check_approach(&world, deck, &land)?;
-        let trunk = deck.origin() + Vec3::new(city::TREES[0].0, 10., city::TREES[0].2);
+        let trunk = deck.origin() + sites[0].base.position + Vec3::Y * 10.;
         assert!(towns.blocks_sight(trunk - Vec3::X * 10., trunk + Vec3::X * 10.));
         let town = towns.plan_of(id).unwrap();
         let (market, _) = crate::gate::market_spot(&town.plan).unwrap();
@@ -117,7 +141,7 @@ fn canopy_towns_keep_the_upper_floor_and_release_the_river() -> EngineResult<()>
 
 fn check_approach(world: &World, d: &District, land: &Continent) -> EngineResult<()> {
     let a = Vec3::from_array(d.site.entry);
-    let target = city::sites()?[0].terrace.center + d.origin();
+    let target = d.sites()?[0].terrace.center + d.origin();
     let direction = (target - a).with_y(0.).normalize();
     let b = target - direction * 32.;
     let (_, floor) = d.warm()?;
