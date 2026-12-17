@@ -2,6 +2,13 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.558 (2026-12-17)
+
+- Thornwall's manor is haunted on every floor: ivory skeletons in the great hall and under the fallen roof, a tome-bound spectre in the gallery and a weeping banshee in the chambers. Mobs know each storey's floor and keep to their own.
+- Every estate building has stood empty for decades: plaster fallen to the stone, boards missing, litter and dirt. The manor's roof has caved in over the front of the great hall, through both upper floors, onto a heap of slates and timber in a shaft of daylight (Engine 0.399 ruins).
+- The manor's stairs are real flights now: nosed treads, closed strings, newels and turned balusters, with balustrades round the stair wells.
+- No more grass and flowers growing on the floors of the estate's buildings.
+
 ## 0.557 (2026-12-17)
 
 - The Pale Crown burns. A cold blue-white light shines through its cracks and its torn-open side, even on the dark half, and a soft halo surrounds it. A stream of tumbling boulders pours from the wound along its ribbon of debris, drifting slowly away. The Crown is also bigger and its face has sharp craters, but it lights the land as before.

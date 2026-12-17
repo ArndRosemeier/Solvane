@@ -14,7 +14,8 @@ use engine::settlement::interior::{
 use engine::settlement::rng::Rng;
 use engine::settlement::solids::append_open_building_solids;
 use engine::settlement::town::{
-    make_building, BuildingKind, RoofCover, RoofKind, TownBuilding, TownSite, WallKind,
+    make_building, BuildingKind, RoofCover, RoofFall, RoofKind, Ruin, TownBuilding, TownSite,
+    WallKind,
 };
 
 struct Spec {
@@ -192,8 +193,130 @@ impl Rooms {
     }
 }
 
-fn buildings(site: Site) -> Vec<TownBuilding> {
-    let height = |u: f64, v: f64| f64::from(site.level(u as f32, v as f32));
+/// The roofed buildings' floors, for the bodies the game moves itself
+/// (mobs, pets): every storey less its holes, and every flight between
+/// them. Heights in world metres; positions in the estate's frame.
+pub(crate) struct Floors {
+    site: Site,
+    houses: Vec<HouseFloors>,
+}
+
+struct HouseFloors {
+    b: TownBuilding,
+    plan: InteriorPlan,
+}
+
+impl HouseFloors {
+    /// (a, b) in the building's frame of the estate point (u, v).
+    fn local(&self, u: f64, v: f64) -> (f64, f64) {
+        let (du, dv) = (u - self.b.cx, v - self.b.cz);
+        let (ux, uz) = (self.b.angle.cos(), self.b.angle.sin());
+        (du * ux + dv * uz, du * self.b.vx + dv * self.b.vz)
+    }
+
+    /// Every floor under (a, b) above the building's floor: the storeys
+    /// not open there, and a flight's slope.
+    fn heights(&self, a: f64, b: f64) -> Vec<f64> {
+        let mut out = vec![];
+        for (k, st) in self.plan.storeys.iter().enumerate() {
+            let inside = |q: &InteriorFixture| {
+                (a - q.a).abs() < q.w / 2. && (b - q.b).abs() < q.d / 2.
+            };
+            let open = self.plan.fixtures.iter().any(|f| {
+                f.storey == k && matches!(f.kind, K::Well | K::Fallen) && inside(f)
+            });
+            if a > st.a0 && a < st.a1 && b > st.b0 && b < st.b1 && !open {
+                out.push(st.y);
+            }
+        }
+        for s in &self.plan.stairs {
+            let run = s.steps as f64 * s.tread;
+            let along = (a - s.a) * s.da + (b - s.b) * s.db;
+            let across = (a - s.a) * -s.db + (b - s.b) * s.da;
+            if (0.0..=run).contains(&along) && across.abs() <= s.w / 2. {
+                out.push(self.plan.storeys[s.storey].y + along / run * s.steps as f64 * s.riser);
+            }
+        }
+        out
+    }
+}
+
+fn house_floors() -> Vec<HouseFloors> {
+    buildings()
+        .into_iter()
+        .map(|b| HouseFloors {
+            plan: layout(&b),
+            b,
+        })
+        .collect()
+}
+
+/// The floor under estate (u, v) for feet at `y`, all heights over the
+/// gate: the highest built floor not above the knees, else the lowest.
+fn floor_in(houses: &[HouseFloors], [u, y, v]: [f64; 3]) -> Option<f64> {
+    houses.iter().find_map(|h| {
+        let (a, b) = h.local(u, v);
+        let all: Vec<f64> = h.heights(a, b).into_iter().map(|f| h.b.floor_y + f).collect();
+        all.iter()
+            .copied()
+            .filter(|&f| f <= y + 0.75)
+            .reduce(f64::max)
+            .or_else(|| all.iter().copied().reduce(f64::min))
+    })
+}
+
+impl Floors {
+    pub(crate) fn new(estate: solvane_areas::continent::thornwall::Estate) -> Self {
+        Self {
+            site: Site(estate),
+            houses: house_floors(),
+        }
+    }
+
+    /// The floor a body whose feet are at `y` stands on at world (x, z):
+    /// the highest built floor not above its knees, else the lowest one.
+    /// None outside the roofed buildings.
+    pub(crate) fn floor(&self, [x, y, z]: [f32; 3]) -> Option<f32> {
+        let [u, v] = self.site.0.local(x, z);
+        let base = self.site.0.floor();
+        let at = [u.into(), f64::from(y - base), v.into()];
+        floor_in(&self.houses, at).map(|f| base + f as f32)
+    }
+
+    /// The manor's upper storeys (world floor height) and the holes in
+    /// each (stair wells, where the roof fell through): a body walking
+    /// there must keep out of them. Boxes as Engine's solids.
+    pub(crate) fn manor_storeys(&self) -> Vec<(f32, Vec<(Place, Vec3)>)> {
+        let base = self.site.0.floor();
+        let Some(h) = self.houses.iter().find(|h| h.b.kind == BuildingKind::Hall) else {
+            return vec![];
+        };
+        let (b, plan) = (&h.b, &h.plan);
+        (1..plan.storeys.len())
+            .map(|k| {
+                let y = plan.storeys[k].y;
+                let holes = plan
+                    .fixtures
+                    .iter()
+                    .filter(|f| f.storey == k && matches!(f.kind, K::Well | K::Fallen))
+                    .map(|f| {
+                        // As Engine turns a building's boxes (solids::yaw_of).
+                        let c = crate::towns::in_building(b, f.a, y + 0.1, f.b);
+                        let yaw = b.vx.atan2(b.vz).to_degrees() as f32;
+                        let place = self.site.place(c.x, c.y, c.z, yaw);
+                        (place, Vec3::new(f.w as f32 / 2., 0.35, f.d as f32 / 2.))
+                    })
+                    .collect();
+                (base + (b.floor_y + y) as f32, holes)
+            })
+            .collect()
+    }
+}
+
+/// The estate's roofed buildings, in its frame (heights over the gate).
+fn buildings() -> Vec<TownBuilding> {
+    use solvane_areas::continent::thornwall::level;
+    let height = |u: f64, v: f64| f64::from(level([u as f32, v as f32]));
     let mut town = TownSite::new(0x7407_9a11, 0., 0., 1., &height);
     town.culture.stones = vec![[150, 155, 158], [142, 147, 150], [160, 163, 164]];
     town.culture.ashlar = true;
@@ -216,7 +339,7 @@ pub(super) fn build(
     let mut all = BuildingMesh::default();
     let mut rooms = Rooms::default();
     let mut boxes = Vec::new();
-    for b in buildings(site) {
+    for b in buildings() {
         let plan = layout(&b);
         all.append(&open_building_mesh(&b, [0.; 3], true, false));
         rooms.furnish(site, &b, &plan)?;
@@ -426,7 +549,30 @@ fn building(i: usize, spec: &Spec, town: &TownSite, rng: &mut Rng) -> TownBuildi
     b.style.paint = Some([70, 78, 64]);
     // Never `heavy`: that lays dwarves' dark basalt, not limestone.
     b.style.heavy = false;
+    b.style.ruin = Some(ruin(spec.kind));
     b
+}
+
+/// Decades empty: worn and littered everywhere, the coach house least (the
+/// highwaymen keep it), and the manor's roof fallen in over the front of
+/// the great hall, through both upper floors. The hole keeps clear of the
+/// stairs at both ends and of the chambers' partitions (b 1.5).
+fn ruin(kind: BuildingKind) -> Ruin {
+    let decay = match kind {
+        BuildingKind::Hall => 0.85,
+        BuildingKind::Temple => 0.7,
+        BuildingKind::Cottage => 0.6,
+        BuildingKind::Stable => 0.5,
+        _ => 0.35,
+    };
+    let fall = (kind == BuildingKind::Hall).then_some(RoofFall {
+        a: 9.0,
+        b: -3.75,
+        ha: 3.0,
+        hb: 2.75,
+        floors: 2,
+    });
+    Ruin { decay, fall }
 }
 
 #[test]
@@ -489,7 +635,7 @@ fn the_estate_can_be_entered_and_left_on_foot() {
             "no sight {outer:?} to {inner:?}"
         );
     };
-    for b in buildings(site) {
+    for b in buildings() {
         let plan = layout(&b);
         let at = |a, y, v| {
             let p = crate::towns::in_building(&b, a, y, v);
@@ -534,4 +680,36 @@ fn the_estate_can_be_entered_and_left_on_foot() {
     let approach = |d| centre.transform_point3(Vec3::Z * d);
     threshold(&mut world, approach(10.), approach(5.));
     round_trip(&mut world, &[approach(10.), approach(5.)]);
+}
+
+#[test]
+fn every_manor_storey_is_haunted_and_its_mobs_stand_on_a_whole_floor() {
+    let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
+    let file = crate::encounters::EncountersFile::load(&data.join("encounters.json")).unwrap();
+    let houses = house_floors();
+    let manor = houses.iter().find(|h| h.b.kind == BuildingKind::Hall).unwrap();
+    let mut haunted = vec![false; manor.plan.storeys.len()];
+    for camp in &file.maps["thornwall_estate"].camps {
+        let Some(y) = camp.y else { continue };
+        for mob in &camp.mobs {
+            let [u, v] = [camp.at[0] + mob.at[0], camp.at[1] + mob.at[1]].map(f64::from);
+            let y = f64::from(y);
+            let floor = floor_in(&houses, [u, y, v]).unwrap_or(f64::NAN);
+            assert!((floor - y).abs() < 0.3, "{} stands at {y}, its floor is {floor}", camp.id);
+            let (a, b) = manor.local(u, v);
+            let k = manor
+                .plan
+                .storeys
+                .iter()
+                .position(|s| (manor.b.floor_y + s.y - y).abs() < 0.3)
+                .unwrap();
+            haunted[k] = true;
+            for f in manor.plan.fixtures.iter().filter(|f| f.storey == k) {
+                let clear = if f.kind == K::Wreck { 2.0 } else { 0.3 };
+                let inside = (a - f.a).abs() < f.w / 2. + clear && (b - f.b).abs() < f.d / 2. + clear;
+                assert!(!inside, "{} stands in a {:?}", camp.id, f.kind);
+            }
+        }
+    }
+    assert_eq!(haunted, vec![true; haunted.len()], "a storey of the manor stands empty");
 }

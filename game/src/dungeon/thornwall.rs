@@ -23,6 +23,8 @@ mod houses;
 mod ornaments;
 mod stone;
 
+pub(crate) use houses::Floors;
+
 /// Where the player arrives by the lane, outside the gate.
 pub const START: [f32; 2] = [0., -24.];
 /// The stable yard's view of the house: the first hunting spot.
@@ -85,6 +87,16 @@ pub(crate) const ORANGERY: ([f32; 2], f32) = ([-50., 134.], 11.);
 /// towards the court and the east wing.
 pub(crate) const ORANGERY_DOOR_YAW: f32 = 140.;
 
+/// Whether the estate point (u, v) lies on the floor of one of its roofed
+/// buildings (with a little of their walls): no grass, flowers or scatter
+/// grow there.
+pub(crate) fn under_roof([u, v]: [f32; 2]) -> bool {
+    [LODGE, STABLES, COACH_HOUSE, CHAPEL, HOUSE].iter().any(|f| {
+        let ([u0, u1], [v0, v1]) = f.extent();
+        (u0 - 0.6..u1 + 0.6).contains(&u) && (v0 - 0.6..v1 + 0.6).contains(&v)
+    })
+}
+
 #[derive(Clone, Copy)]
 pub(crate) struct Site(Estate);
 
@@ -116,6 +128,9 @@ pub struct Plan {
 pub struct SiteRules {
     site: Site,
     cover: BuiltCover,
+    /// The manor's upper storeys, one walk map each (the ground floor is
+    /// on `cover`, with the grounds).
+    upper: Vec<BuiltCover>,
 }
 
 impl crate::wonders::BuiltFrame for SiteRules {
@@ -138,6 +153,9 @@ impl SiteRules {
 
     pub fn install(&self, host: &mut Host) -> Result<(), String> {
         host.install_built_cover(self.cover.clone());
+        for storey in &self.upper {
+            host.install_built_cover(storey.clone());
+        }
         Ok(())
     }
 
@@ -150,6 +168,8 @@ impl SiteRules {
     ) -> Result<Vec<Camp>, EncounterError> {
         let mut camps = file.camps(SITE, rules, looks)?;
         for camp in &mut camps {
+            // A camp up in the manor names its floor's height over the gate.
+            camp.y = camp.y.map(|h| self.site.0.floor() + h);
             camp.place_in_site(self.site.0.world(camp.at), self.site.yaw());
         }
         Ok(camps)
@@ -163,14 +183,38 @@ impl Plan {
         })?);
         let stone = stone::Stone::prepare(site)?;
         let floor = site.0.floor();
+        let floors = Floors::new(site.0);
+        // Inside the manor, only its own walls and furniture.
+        let manor = {
+            let ([u0, u1], [v0, v1]) = HOUSE.extent();
+            stone
+                .solids
+                .iter()
+                .filter(|(p, _)| {
+                    let [u, v] = site.0.local(p.position.x, p.position.z);
+                    (u0 - 1.0..u1 + 1.0).contains(&u) && (v0 - 1.0..v1 + 1.0).contains(&v)
+                })
+                .cloned()
+                .collect::<Vec<_>>()
+        };
+        let upper = floors
+            .manor_storeys()
+            .into_iter()
+            .map(|(y, holes)| {
+                let mut boxes = manor.clone();
+                boxes.extend(holes);
+                BuiltCover::new(super::fittings::boxes(&boxes), y)
+            })
+            .collect();
         let cover =
             BuiltCover::stepped(super::fittings::boxes(&stone.solids), floor, move |x, z| {
                 let [u, v] = site.0.local(x, z);
-                floor + site.level(u, v)
+                let ground = floor + site.level(u, v);
+                floors.floor([x, ground, z]).unwrap_or(ground)
             });
         Ok(Self {
             stone,
-            rules: SiteRules { site, cover },
+            rules: SiteRules { site, cover, upper },
         })
     }
 
@@ -196,6 +240,17 @@ mod tests {
             || b.0[1] + gap <= a.0[0]
             || a.1[1] + gap <= b.1[0]
             || b.1[1] + gap <= a.1[0]
+    }
+
+    #[test]
+    fn nothing_grows_on_the_floors_of_the_roofed_buildings() {
+        let [u, v] = MANOR_DOOR;
+        assert!(under_roof([u, v + 2.]), "inside the manor's door");
+        assert!(under_roof(HOUSE.at));
+        assert!(under_roof(LODGE.at) && under_roof(CHAPEL.at) && under_roof(STABLES.at));
+        assert!(!under_roof([u, v - 3.]), "the forecourt before the door");
+        assert!(!under_roof(FOUNTAIN));
+        assert!(!under_roof(YARD));
     }
 
     #[test]

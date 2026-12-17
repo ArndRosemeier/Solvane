@@ -2944,6 +2944,14 @@ impl Land {
         self.continent.as_ref().and_then(|c| c.estate()).is_some_and(|site| site.inside(x, z))
     }
 
+    /// Inside one of Thornwall's roofed buildings: nothing grows through the floor.
+    fn estate_roofed(&self, x: f32, z: f32) -> bool {
+        self.continent
+            .as_ref()
+            .and_then(|c| c.estate())
+            .is_some_and(|site| crate::dungeon::thornwall::under_roof(site.local(x, z)))
+    }
+
     fn built_paving(&self, x: f32, z: f32) -> f32 {
         if self.towns.as_ref().is_some_and(|t| t.paved(x, z)) {
             return 1.;
@@ -3454,7 +3462,7 @@ impl WorldGenerator for Land {
             _ => self.area.cover(x, z).green,
         };
         let town = self.town_paint(x, z).map_or(1.0, |t| t.green);
-        let site = if self.excavated(x, z) || self.under_deck(x, z) {
+        let site = if self.excavated(x, z) || self.under_deck(x, z) || self.estate_roofed(x, z) {
             0.
         } else {
             1. - self.site_floor(x, z)
@@ -3478,7 +3486,7 @@ impl WorldGenerator for Land {
     }
 
     fn grain(&self, x: f32, z: f32) -> f32 {
-        if self.excavated(x, z) || self.under_deck(x, z) {
+        if self.excavated(x, z) || self.under_deck(x, z) || self.estate_roofed(x, z) {
             return 0.;
         }
         let own = match &self.continent {
@@ -3503,7 +3511,7 @@ impl WorldGenerator for Land {
     }
 
     fn wild(&self, x: f32, z: f32) -> f32 {
-        if self.excavated(x, z) || self.under_deck(x, z) {
+        if self.excavated(x, z) || self.under_deck(x, z) || self.estate_roofed(x, z) {
             return 0.;
         }
         let own = match &self.continent {

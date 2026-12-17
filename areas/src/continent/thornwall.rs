@@ -34,6 +34,18 @@ pub struct Estate {
     c: f32,
 }
 
+/// The finished ground's height above the gate at (u, v): the lower
+/// terrace, the stair's slope, the upper terrace.
+pub fn level([_, v]: [f32; 2]) -> f32 {
+    if v <= STEP_V {
+        0.
+    } else if v >= TOP_V {
+        RISE
+    } else {
+        RISE * (v - STEP_V) / (TOP_V - STEP_V)
+    }
+}
+
 impl Estate {
     pub(super) fn survey(land: &Continent) -> Option<Self> {
         land.map.places.iter().find(|p| p.id == SITE)?;
@@ -59,14 +71,8 @@ impl Estate {
     }
 
     /// The finished ground's height above the gate at a local point.
-    pub fn level(self, [_, v]: [f32; 2]) -> f32 {
-        if v <= STEP_V {
-            0.
-        } else if v >= TOP_V {
-            RISE
-        } else {
-            RISE * (v - STEP_V) / (TOP_V - STEP_V)
-        }
+    pub fn level(self, at: [f32; 2]) -> f32 {
+        level(at)
     }
 
     pub fn yaw(self) -> f32 {

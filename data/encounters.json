@@ -280,7 +280,16 @@
           "mobs": [{ "creature": "mist_wraith", "level": 18, "yaw_deg": 180 }] },
         { "id": "thornwall_orangery_walk", "name": "The orangery walk", "at": [-38, 128],
           "patrol": { "route": [[0, 0], [10, 0]], "pause_s": [4, 8] },
-          "mobs": [{ "creature": "mist_wraith", "level": 19 }] }
+          "mobs": [{ "creature": "mist_wraith", "level": 19 }] },
+        { "id": "thornwall_great_hall", "name": "The great hall", "at": [6, 114], "y": 2.0,
+          "mobs": [{ "creature": "ivory_skeleton", "level": 16, "yaw_deg": 200 },
+                   { "creature": "ivory_skeleton", "level": 17, "at": [-2.5, 1], "yaw_deg": 170 }] },
+        { "id": "thornwall_fallen_roof", "name": "Under the fallen roof", "at": [28, 106], "y": 2.0,
+          "mobs": [{ "creature": "ivory_skeleton", "level": 17, "yaw_deg": 240 }] },
+        { "id": "thornwall_gallery", "name": "The library gallery", "at": [24, 116], "y": 6.2,
+          "mobs": [{ "creature": "haunted_tome", "level": 18, "yaw_deg": 180 }] },
+        { "id": "thornwall_chambers", "name": "The lady's chambers", "at": [-5, 116], "y": 10.4,
+          "mobs": [{ "creature": "weeping_banshee", "level": 19, "yaw_deg": 150 }] }
       ]
     },
     "gnollcrag_warrens": {
