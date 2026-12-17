@@ -319,11 +319,11 @@ fn shared_roof_profiles_clear_real_rooms() -> EngineResult<()> {
         assert_eq!(styles.style(&b), style);
         if style == Still {
             assert!(b.cover == RoofCover::Copper);
-            assert!(Profile::new(style, &b, &[]).still);
-            assert!(!Profile::new(style, &b, &[b.id]).still);
+            assert!(Profile::new(style, &b, &[]).still());
+            assert!(!Profile::new(style, &b, &[b.id]).still());
             assert_eq!(CopperRoof::choose(&b, true), CopperRoof::Industrial);
             let mut plot = b.clone();
-            for (seed, role) in [(7, CopperRoof::Lantern), (9, CopperRoof::Plain)] {
+            for (seed, role) in [(7, CopperRoof::Lantern), (9, CopperRoof::Loft)] {
                 plot.seed = seed;
                 assert_eq!(CopperRoof::choose(&plot, false), role);
             }
@@ -633,5 +633,104 @@ fn the_same_hide_fits_a_quay_shop_and_an_orc_home() -> EngineResult<()> {
         homes.shape(std::slice::from_mut(&mut untouched));
         assert_eq!(untouched, before);
     }
+    Ok(())
+}
+
+#[test]
+fn copper_workshops_fit_the_party_walls_and_respect_reserved_roofs() -> EngineResult<()> {
+    let site = TownSite::new(1, 0., 0., 2., &|_, _| 0.);
+    for (width, depth, seed) in [
+        (2.25, 2.25, 0),
+        (3.8, 2.7, 9),
+        (6.1, 5.3, 196),
+        (5.4, 4., 204),
+    ] {
+        let mut b = make_building(
+            0,
+            BuildingKind::Cottage,
+            0.,
+            0.,
+            1.,
+            0.,
+            0.,
+            1.,
+            width,
+            depth,
+            true,
+            false,
+            false,
+            1,
+            &site,
+            &mut Rng::new(18),
+        );
+        b.style.hoist = false;
+        b.seed = seed;
+        preset(vec![Street::Still]).shape(std::slice::from_mut(&mut b));
+        let shell = house_shape(&b);
+        let mut batch = Batch::default();
+        for reserved in [true, false] {
+            let ids = [b.id];
+            let profile = Profile::new(Street::Still, &b, if reserved { &ids } else { &[] });
+            batch.roofline(profile, &b, &shell, Vec3::ZERO, Vec3::X, Vec3::Z)?;
+            if reserved {
+                assert_eq!(
+                    batch.frame.face_count() + batch.wood.face_count() + batch.glow.face_count(),
+                    0
+                );
+                assert!(batch.vents.is_empty());
+            } else {
+                assert_eq!(batch.vents.len(), usize::from(profile.still()));
+                assert!(batch.glow.face_count() > 0 && batch.wood.face_count() > 0);
+            }
+        }
+        let mut faces = 0;
+        for mesh in [batch.frame, batch.wood, batch.glow] {
+            faces += mesh.face_count();
+            let built = mesh.build();
+            assert!(built.normals.iter().all(|n| n.is_finite()));
+            for p in built.positions {
+                assert!(
+                    p.is_finite() && p.x.abs() < width as f32 && p.y > shell.top as f32 - 0.24,
+                    "{seed} {p:?}"
+                );
+            }
+        }
+        assert!(faces < 2000, "{seed} {faces}");
+    }
+    Ok(())
+}
+
+#[test]
+#[ignore = "slow: measure the crossings against the actual street surface"]
+fn cinderwick_service_walks_leave_headroom_over_the_lane() -> EngineResult<()> {
+    let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
+    let land = std::sync::Arc::new(crate::land::game_continent(
+        &data,
+        crate::land::game_area()?,
+        8.,
+    )?);
+    let towns = crate::towns::MapTowns::new(land.clone());
+    let town = towns.plan_of("cinderwick").unwrap();
+    let [x, z] = town.plan.centre;
+    let mut count = 0;
+    for span in &town.spans {
+        let mut batch = Batch::default();
+        batch.common(&town.plan, span)?;
+        if batch.hide.face_count() > 0 {
+            continue;
+        } // Market flags on the narrow passages.
+        count += 1;
+        let mut faces = 0;
+        for mesh in [batch.frame, batch.wood, batch.glow] {
+            faces += mesh.face_count();
+            for p in mesh.build().positions {
+                let clear = p.y - land.height(x as f32 + p.x, z as f32 + p.z);
+                assert!(clear > 2.65, "{} leaves {clear} metres", span.first);
+            }
+        }
+        assert!(faces < 2000, "{faces} faces");
+    }
+    eprintln!("{count} service crossings on {} spans", town.spans.len());
+    assert!(count >= 2 && count < town.spans.len());
     Ok(())
 }

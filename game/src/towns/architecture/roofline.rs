@@ -10,18 +10,14 @@ use engine::{
         town::TownBuilding,
     },
 };
+mod copper;
 mod hide;
 mod watch;
+pub(super) use copper::boiler;
 pub(in crate::towns) use watch::tusk;
 
 const SIDES: [f32; 2] = [-1., 1.];
 const Y: Vec3 = Vec3::Y;
-
-/// Shared anchor for the kettle and the copper return to the street.
-pub(super) fn kettle(seed: u32, half: f32, depth: f32) -> (f32, f32) {
-    let side = if seed & 1 == 0 { 1. } else { -1. };
-    (half * side * 0.43, depth * 0.285)
-}
 
 struct Bay {
     centre: Vec3,
@@ -237,50 +233,6 @@ impl Bay {
         }
         Ok(())
     }
-
-    fn still(&self, b: &mut Batch) -> EngineResult<()> {
-        let copper = rgb(170, 90, 44);
-        let patina = rgb(58, 119, 107);
-        let s = if self.seed & 1 == 0 { 1. } else { -1. };
-        let (x, z) = kettle(self.seed, self.across.length(), self.into.length() * 2.);
-        let p = self.at(
-            x / self.across.length(),
-            self.rise,
-            z / self.into.length() - 1.,
-        );
-        let q = self.at(-s * 0.41, self.rise, 0.28);
-        let h = 1.6 + (self.seed % 7) as f32 * 0.27;
-        rib(
-            &mut b.frame,
-            [
-                (p - Y * (self.rise + 0.08), 0.47),
-                (p + Y * 0.54, 0.6),
-                (p + Y * 1.03, 0.2),
-                (p + Y * h, 0.21),
-            ],
-            copper,
-        )?;
-        let bend = p + Y * h * 0.8;
-        rib(
-            &mut b.frame,
-            [
-                (bend, 0.135),
-                (bend.lerp(q + Y * h * 0.8, 0.84), 0.135),
-                (q + Y * h * 0.64, 0.14),
-                (q - Y * (self.rise + 0.08), 0.19),
-            ],
-            patina,
-        )?;
-        for level in [0.28, 0.63, h - 0.09] {
-            let r = if level < 1. { 0.64 } else { 0.32 };
-            rib(
-                &mut b.frame,
-                [(p + Y * level, r), (p + Y * (level + 0.12), r)],
-                patina,
-            )?;
-        }
-        Ok(())
-    }
 }
 
 impl Batch {
@@ -313,8 +265,7 @@ impl Batch {
                 },
             ),
             Eclipse => bay.eclipse(self),
-            Copper if profile.still => bay.still(self),
-            Copper => Ok(()),
+            Copper => bay.copper(self, b, shell, profile.copper),
             Fortress if profile.watch => bay.watch(self),
             Fortress | Hide => bay.hide(self, b),
             Original => unreachable!("handled before roofline"),

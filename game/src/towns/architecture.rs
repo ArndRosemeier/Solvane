@@ -17,6 +17,7 @@ mod facade;
 mod frontage;
 mod roofline;
 mod structure;
+mod works;
 pub(super) use roofline::tusk;
 use structure::Profile;
 
@@ -48,6 +49,7 @@ pub(super) enum CopperRoof {
     Industrial,
     Still,
     Lantern,
+    Loft,
     Plain,
 }
 
@@ -59,6 +61,8 @@ impl CopperRoof {
             Self::Plain
         } else if b.seed % 5 < 2 && !landmark(b) {
             Self::Still
+        } else if b.seed % 5 == 4 && b.hu.min(b.hv) >= 2.7 && !landmark(b) {
+            Self::Loft
         } else if b.seed % 5 == 4 {
             Self::Plain
         } else {
@@ -191,6 +195,7 @@ pub(crate) struct Batch {
     masonry: Mesh,
     glow: Mesh,
     hide: Mesh,
+    vents: Vec<Vec3>,
     leaves: Vec<(Vec3, f32)>,
 }
 
@@ -253,6 +258,10 @@ impl Batch {
             });
             art.add(self.glow, at);
         }
+        // Vent positions stay local until the worker publishes the town.
+        let frame = at.to_matrix();
+        art.steam
+            .extend(self.vents.into_iter().map(|p| frame.transform_point3(p)));
         art.plant(at, TreeSpecies::Linden, 75, self.leaves)
     }
 }

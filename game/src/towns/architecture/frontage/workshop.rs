@@ -1,9 +1,9 @@
 //! A continuous loop from the rooftop still to a street receiver. Choose
 //! the widest uninterrupted strip of wall before cutting the awning.
-use super::super::{crown::rib, roofline::kettle};
+use super::super::{crown::rib, roofline::boiler};
 use super::{beam, gaps, Batch, Front, HouseShape, TownBuilding, Y};
 use engine::prelude::*;
-use engine::settlement::building::{roof_rise, WallSide};
+use engine::settlement::building::WallSide;
 
 impl Front {
     pub(super) fn workshop(
@@ -37,9 +37,7 @@ impl Front {
         };
         let x = (l + r) * 0.5;
         let radius = ((r - l) * 0.38).min(0.42);
-        let half = house.hu as f32 - if house.attached { 0.34 } else { 0. };
-        let (u, z) = kettle(house.seed, half, (shell.back - shell.front) as f32);
-        let h = shell.top as f32 + roof_rise(house, shell.front, shell.back) as f32 + 0.69;
+        let (u, h, z) = boiler(house, shell);
         let start = self.pos(u + len * 0.5, h, -z);
         let end = self.pos(x, h, 0.33);
         let turn = (start - end).normalize();

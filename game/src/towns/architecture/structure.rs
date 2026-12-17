@@ -8,23 +8,27 @@ use super::{
 #[derive(Clone, Copy)]
 pub(super) struct Profile {
     pub craft: Construction,
-    pub still: bool,
+    pub copper: Option<CopperRoof>,
     pub watch: bool,
 }
 
 impl Profile {
     pub fn new(craft: impl Into<Construction>, b: &TownBuilding, industrial: &[usize]) -> Self {
         let craft = craft.into();
-        let still = craft.roof == RoofCraft::Copper
-            && CopperRoof::choose(b, industrial.contains(&b.id)) == CopperRoof::Still;
+        let copper = (craft.roof == RoofCraft::Copper)
+            .then(|| CopperRoof::choose(b, industrial.contains(&b.id)));
         let watch = craft.roof == RoofCraft::Fortress
             && b.hu.min(b.hv) >= 2.85
             && (b.kind == BuildingKind::Hall || b.seed % 5 == 0);
         Self {
             craft,
-            still,
+            copper,
             watch,
         }
+    }
+
+    pub fn still(self) -> bool {
+        self.copper == Some(CopperRoof::Still)
     }
 
     pub fn shape(self, b: &mut TownBuilding) {

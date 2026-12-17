@@ -375,7 +375,7 @@ impl Batch {
                             .war_hide(self, &w.opens, top, b)?,
                         Entrance::Workshop => {
                             let front = Front::new(plane, height, Street::Still);
-                            front.workshop(self, top, b, shell, profile.still)?;
+                            front.workshop(self, top, b, shell, profile.still())?;
                             front.wall(self, &w.opens)?;
                         }
                         Entrance::Wall => Front::new(plane, height, style).wall(self, &w.opens)?,

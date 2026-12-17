@@ -111,7 +111,7 @@ Changing a palette alone cannot turn a stone hall into a tree crown.
 | `stone_hall`, `eclipse` | Dwarven shoulders or Umbral lancets for a surface plot. |
 | `longhouse` | Paired ridge ribs over a steep shingled gable. |
 | `war_tent` | Stone shoes, forked hide lodges, clan standards and tusked watchtowers. |
-| `still` | Seamed copper roofs, workshop counters and pipe runs under split shades. |
+| `still` | Seamed copper roofs, boiler decks and winding houses above workshop counters and split shades. |
 | `terrace` | Stepped stone arcades with glazed trim. |
 
 For a new variant, follow [the plot adapter](../game/src/towns/architecture.rs)
@@ -157,6 +157,17 @@ posts across the ground-floor front.
 
 A copper still needs a workshop to receive its pipe. The map loader
 checks that the pair resolves together, including inherited choices.
+Cranes and furnaces reserve their roofs first. The remaining copper plots
+choose a boiler, a winding house, a roof lantern or bare seams by size
+and seed. The [boiler outlet](../game/src/towns/architecture/roofline/copper.rs)
+locates both the machine and the pipe down to the shop. Up to five
+spaced stacks per town feed the existing steam emitters.
+
+The [service deck](../game/src/towns/architecture/works.rs) also carries
+the pipe main across a `still` street. A crossing needs overlapping
+walls on a planned street span. Its walking boards are scenery above the
+player route. Keep the public lane underneath clear.
+
 The `local`, `crystal` and `arbor` streets have their own construction
 systems and accept colour palettes without these structural overrides.
 The plot filter preserves specialist buildings and burrows.
@@ -194,7 +205,7 @@ A narrow gap can hold a pair. The planner leaves an unsuitable site empty.
 | Street style | Public use | From the road |
 | --- | --- | --- |
 | `war_tent` | Water, firewood and a chopping block for the watch | Red and black pennants between the wings |
-| `still` | A stall and workbench for the copper workers | Striped bunting and suspended lanterns |
+| `still` | A stall and workbench for the copper workers | Boarded pipe crossings on aligned walls, bunting and lanterns in narrow passages |
 | `terrace` | A quiet place for offerings between gardens | A stepped lintel in turquoise and gold |
 
 The [planner](../game/src/towns/courts.rs) adds homes to the original

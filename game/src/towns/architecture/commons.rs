@@ -3,6 +3,7 @@
 use super::{courts::StreetSpan, crown::panel, Batch, Street};
 use crate::towns::landmarks::beam;
 use engine::{prelude::*, settlement::town::TownPlan};
+mod gantry;
 const Y: Vec3 = Vec3::Y;
 
 struct Span {
@@ -28,10 +29,12 @@ impl Batch {
         let into = Vec3::new(mount.into[0] as f32, 0., mount.into[1] as f32);
         let timber = rgb(89, 55, 33);
         let gold = rgb(207, 139, 61);
+        let mut ends = [0.; 2];
         let mut sockets = [Vec3::ZERO; 2];
+        let toward_lane = |i| Vec3::new(into.z, 0., -into.x) * if i == 0 { 1. } else { -1. };
         for (i, p) in sockets.iter_mut().enumerate() {
             let b = [left, right][i];
-            let across = Vec3::new(into.z, 0., -into.x) * if i == 0 { 1. } else { -1. };
+            let across = toward_lane(i);
             // Both walls can carry a bracket. Pick the inside, streetward
             // corner even if the front door faces the road.
             let forward = Vec3::new(b.vx as f32, 0., b.vz as f32);
@@ -46,6 +49,17 @@ impl Batch {
                 (b.cz - z) as f32,
             ) + across * side as f32
                 - into * (depth as f32 - 0.18);
+            ends[i] = p.dot(into) + 2. * depth as f32 - 0.18;
+        }
+        // A service crossing needs both walls at the same station. Staggered
+        // or narrow entrances still take the lighter hanging market lights.
+        if mount.style == Street::Still {
+            if let Some(deck) = gantry::crossing(sockets, ends, into) {
+                return self.gantry(deck, sockets.map(|p| p.y), left.seed);
+            }
+        }
+        for (i, p) in sockets.iter_mut().enumerate() {
+            let across = toward_lane(i);
             let root = *p - across * 0.18;
             *p += across * 0.32 + Y * 1.16;
             beam(&mut self.wood, root, *p + Y * 0.26, 0.22, timber)?;
