@@ -72,6 +72,35 @@ struct Other {
     casting: Option<String>,
 }
 
+impl Other {
+    fn drawn_height(&self) -> f32 {
+        self.height_m + self.rig.saddle_lift(self.scale)
+    }
+
+    fn sync_label(&self, world: &mut World, name: &str) -> EngineResult<()> {
+        let above = self.drawn_height() + 0.3;
+        if let Some(label) = world.label(self.entity) {
+            if label.above == above && label.text == name {
+                return Ok(());
+            }
+        }
+        world.set_label(
+            self.entity,
+            Label::new(name)
+                .size(15.0)
+                .color(rgb(150, 210, 255))
+                .above(above)
+                .max_distance(60.0),
+        )
+    }
+
+    fn despawn(mut self, world: &mut World) {
+        self.held.clear(world);
+        self.rig.clear_mount(world);
+        world.despawn(self.entity);
+    }
+}
+
 /// Every other player's body.
 pub struct Others {
     root: PathBuf,
@@ -105,14 +134,14 @@ impl Others {
         self.bodies
             .values()
             .find(|o| o.appearance.unit == unit)
-            .map(|o| (o.entity, o.height_m))
+            .map(|o| (o.entity, o.drawn_height()))
     }
 
     /// Every drawn body: unit, entity, height.
     pub fn units(&self) -> Vec<(UnitId, EntityId, f32)> {
         self.bodies
             .values()
-            .map(|o| (o.appearance.unit, o.entity, o.height_m))
+            .map(|o| (o.appearance.unit, o.entity, o.drawn_height()))
             .collect()
     }
 
@@ -201,8 +230,7 @@ impl Others {
             .collect();
         for w in gone {
             if let Some(o) = self.bodies.remove(&w) {
-                o.held.clear(world);
-                world.despawn(o.entity);
+                o.despawn(world);
             }
             self.building.remove(&w);
         }
@@ -212,8 +240,7 @@ impl Others {
                 // or faded: a new body.
                 if !o.appearance.matches(p) {
                     if let Some(o) = self.bodies.remove(w) {
-                        o.held.clear(world);
-                        world.despawn(o.entity);
+                        o.despawn(world);
                     }
                 }
             }
@@ -253,14 +280,6 @@ impl Others {
             }
             world.set_anim_graph(e, b.rig.graph())?;
             world.set_foot_ik(e, Some(FootIk::default()))?;
-            world.set_label(
-                e,
-                Label::new(p.name.clone())
-                    .size(15.0)
-                    .color(rgb(150, 210, 255))
-                    .above(b.height_m + 0.3)
-                    .max_distance(60.0),
-            )?;
             let style = rules
                 .class(&p.kit.class)
                 .map_err(|e| EngineError::InvalidValue(e.to_string()))?
@@ -330,6 +349,8 @@ impl Others {
                 swimming: level.is_some_and(|l| l - f.y > swim.float_depth - 0.15),
                 under: level.is_some_and(|l| f.y + swim.eye_height < l),
             };
+            o.rig.ride(world, o.entity, p.ride.mounted, speed)?;
+            o.sync_label(world, &p.name)?;
             o.rig.drive(
                 world,
                 o.entity,

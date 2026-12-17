@@ -603,6 +603,8 @@ struct Cam {
     /// close, so it stands in the room with the player and not out in the
     /// street looking in through the door.
     indoors: f32,
+    /// Smoothed change in eye height when mounting and dismounting.
+    saddle: f32,
     /// 0 on land, 1 swimming (eased): the camera comes down and close,
     /// just over the water, so the swimmer fills the frame.
     swim: f32,
@@ -662,7 +664,7 @@ impl Cam {
         // The pivot sits above the head, so the player stands low in the frame.
         // A swimmer's head is at the surface: the pivot comes down to just over
         // it, and under it to the diver's back; a climber's to the shoulders.
-        let mut lift = 2.15;
+        let mut lift = 2.15 + self.saddle;
         if let Some(s) = self.surface {
             lift += (s + SWIM_PIVOT_M - feet.y - lift) * self.swim;
             lift += (1.2 - lift) * self.under;
@@ -3770,6 +3772,7 @@ fn prepare_party_and_hud(character: &Option<CharacterSave>, rules: &'static Rule
         distance: 6.2,
         yaw: start.yaw_deg,
         indoors: 0.0,
+        saddle: 0.0,
         swim: 0.0,
         under: 0.0,
         wall: 0.0,

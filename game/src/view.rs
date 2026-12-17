@@ -229,6 +229,8 @@ pub struct CombatView {
     pub xp: XpView,
     /// Breath left (0..1) while it is not full: under water, or just up.
     pub breath: Option<f32>,
+    /// Remaining stamina and whether the horse needs a rest.
+    pub riding: Option<(f32, bool)>,
     /// How fast health and the main pool come back, and why.
     pub recovery: crate::recovery_view::RecoveryView,
 }
@@ -572,6 +574,10 @@ pub fn combat(host: &Host, who: PlayerId) -> Option<CombatView> {
             need: host.rules().xp_to_next(p.kit.level),
             debt: p.kit.debt,
         },
+        riding: p.ride.mounted.then(|| {
+            let pool = host.rules().world.mounts.stamina.pool;
+            (1.0 - p.ride.spent / pool, p.ride.recovering)
+        }),
         breath: {
             let left = crate::host::breath_left(host.rules(), p.swim.breath_used_s);
             (left < 0.999).then_some(left)

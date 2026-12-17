@@ -2587,6 +2587,10 @@ impl PlayLoop {
             state.swimming = false;
             state.head_under = false;
         }
+        let sheltered = move_player_out.carved_at.is_some() || world.room_at(feet + Vec3::Y).is_some();
+        if host.player(who).is_some_and(|p| p.sheltered != sheltered) {
+            session.act(host, who, Intent::Shelter(sheltered));
+        }
         host.guest_breath(frame.dt);
         host.report_motion(
             who,
@@ -2714,6 +2718,7 @@ impl PlayLoop {
             }
         }
         self.last_fight = in_fight;
+        rig.ride(world, me, host.player(who).is_some_and(|p| p.ride.mounted), speed)?;
         rig.drive(
             world,
             me,
@@ -2877,7 +2882,7 @@ impl PlayLoop {
             Body {
                 entity: me,
                 alive: !dead,
-                height_m,
+                height_m: height_m + rig.saddle_lift(self.drawn_scale),
             },
         );
         for (u, e, h) in others.units() {
@@ -3340,6 +3345,7 @@ impl PlayLoop {
         if let Some(ib) = illusion_body.as_mut() {
             let want = host.player(who).and_then(|p| p.kit.illusion.clone());
             if let Some(made) = ib.update(want.as_deref())? {
+                rig.clear_mount(world);
                 *rig = made.rig;
                 drawn_scale = made.scale;
                 *face_weights = made.face;
@@ -3428,6 +3434,7 @@ impl PlayLoop {
             items_check.doll_cam(world, me, feet, drawn_yaw);
         } else {
             cam.body(feet.y, &state, frame.dt);
+            cam.saddle += (rig.saddle_lift(drawn_scale) - cam.saddle) * (1. - (-9. * frame.dt).exp());
             cam.place(world, me, feet, frame.dt);
             world.report("camera under a roof", format!("{:.2}", cam.indoors));
         }
@@ -3885,6 +3892,10 @@ impl PlayLoop {
 
     /// What the HUD's clicks start: sitting, the pet's orders, a companion's orders panel and the HUD demo's shots.
     fn hud_actions(world: &mut World, frame: &Frame, keys: &mut Keys, out: &solvane_game::combat_hud::HudOut, paused: bool, chatting: bool, session: &mut Session, host: &mut Host, who: PlayerId, v: &solvane_game::view::CombatView, menu_skin: &UiSkin, pet_ui: &mut solvane_game::pet_ui::PetUi, pets: &mut pets::Pets, companion_ui: &mut solvane_game::companion_ui::CompanionUi, hud_demo: bool, hud_check: &mut solvane_game::hud_check::HudCheck, now: f32, party: &Vec<solvane_game::view::PartyView>, peer: &Option<Peer>, roster: &companions::Roster, rules: &'static Rules, hud_pick: &mut Option<MenuPick>, parts: &mut Parts) -> EngineResult<()> {
+        if !paused && !chatting && !frame.ui.ctx().wants_keyboard_input()
+            && frame.input.pressed(keys.get(Action::Ride)) {
+            session.act(host, who, Intent::Ride);
+        }
         let sit_key = frame.input.pressed(keys.get(Action::Sit))
             && !frame.ui.ctx().wants_keyboard_input();
         if (out.meditate || sit_key) && !paused && !chatting {

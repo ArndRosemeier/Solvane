@@ -39,6 +39,7 @@ impl Host {
         kit.xp = save.xp as f32;
         kit.debt = save.debt;
         kit.discovered = save.discovered.clone();
+        kit.mount = save.mount.clone();
         kit.boss_rewards = super::items::BossRewards::from_save(save);
         kit.quests = save.quests.clone();
         kit.standing = super::factions::Standings::from_save(save);
@@ -135,6 +136,7 @@ impl Host {
             out.difficulty = self.fight.difficulty();
         }
         out.inventory = p.inventory.to_save();
+        out.mount = p.kit.mount.clone();
         out.level = p.kit.level;
         out.xp = p.kit.xp.round().max(0.0) as u64;
         out.debt = p.kit.debt;
@@ -411,6 +413,42 @@ mod tests {
         let mut h = Host::new(r, OpenGround, "Downs", vec![]);
         let who = h.join_saved(&again, [0.0; 3], 0.0).unwrap();
         assert!(on_sheet(&h, who), "a learned utility stays learned");
+    }
+
+    #[test]
+    fn riding_persists_ownership_and_replicates_without_inventory_churn() {
+        use crate::intent::Intent;
+        let r = rules();
+        let mut h = Host::new(r, OpenGround, "Downs", vec![]);
+        let mut base = magician(r.world.mounts.from_level);
+        base.mount = Some(crate::host::riding::COB.into());
+        let observer = h.join("Observer", [0.0; 3], 90.0);
+        let who = h.join_saved(&base, [0.0; 3], 0.0).unwrap();
+        let mut publisher = Publisher::new();
+        let snap = publisher.snapshot(&h, 0.0);
+        let mut guest = Host::from_snapshot(r, OpenGround, "Downs", vec![], None, &snap, who).unwrap();
+        h.apply_intent(who, Intent::Ride);
+        let delta = publisher.tick(&h, &[], 0.0);
+        assert_eq!(delta.rides.len(), 1);
+        assert!(delta.players.is_empty());
+        guest.apply_tick(&delta, who).unwrap();
+        assert!(guest.player(who).unwrap().ride.mounted);
+        assert!(!guest.player(observer).unwrap().ride.mounted);
+        h.player_mut_for_test(who).speed_mps = h.speeds().run_mps;
+        h.tick();
+        let delta = publisher.tick(&h, &[], 0.);
+        guest.apply_tick(&delta, who).unwrap();
+        assert!(guest.player(who).unwrap().ride.spent > 0.);
+        assert_eq!(guest.player(who).unwrap().ride, h.player(who).unwrap().ride);
+        let saved = h
+            .character_save(who, &base, "Veridia", "veridia", 3.0, 7, "test")
+            .unwrap();
+        let saved = serde_json::from_slice(&serde_json::to_vec(&saved).unwrap()).unwrap();
+        let mut fresh = Host::new(r, OpenGround, "Downs", vec![]);
+        let who = fresh.join_saved(&saved, [0.; 3], 0.).unwrap();
+        assert!(!fresh.player(who).unwrap().ride.mounted);
+        fresh.apply_intent(who, Intent::Ride);
+        assert!(fresh.player(who).unwrap().ride.mounted);
     }
 
     #[test]
