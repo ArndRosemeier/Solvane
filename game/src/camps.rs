@@ -1076,7 +1076,13 @@ pub struct PreparedCamps {
     fires: Vec<CampFire>,
     extra_solids: Vec<Solid>,
     batches: Vec<Batch>,
+    /// Lettered signposts (prop key [`SIGNPOST`]) with their feet.
+    signs: Vec<(crate::signs::PreparedSign, Vec3)>,
 }
+
+/// The camp prop key of a lettered road signpost: it is built for where it
+/// stands (the roads beside it, the people nearby), not loaded from a file.
+pub const SIGNPOST: &str = "signpost";
 
 /// Prepare all procedural geometry and placement lists on a worker while the
 /// land loader decodes the shared scene props. Only one camp's raw meshes
@@ -1084,17 +1090,23 @@ pub struct PreparedCamps {
 pub fn prepare(
     plans: &[CampPlan],
     height: &(dyn Fn(f64, f64) -> f64 + Sync),
+    land: &solvane_areas::continent::Continent,
 ) -> EngineResult<PreparedCamps> {
     let mut bivouacs = Vec::new();
     let mut fires = Vec::new();
     let mut extra_solids = Vec::new();
     let mut prop_batches: BTreeMap<&'static str, Vec<Place>> = BTreeMap::new();
-    for p in plans {
+    let mut sign_spots = Vec::new();
+    for (ci, p) in plans.iter().enumerate() {
         if let Some(bp) = &p.bivouac {
             bivouacs.push((prepare_camp(bp, height, AGE)?, Arc::clone(bp)));
         } else {
-            for prop in &p.props {
-                prop_batches.entry(prop.key).or_default().push(prop.place);
+            for (k, prop) in p.props.iter().enumerate() {
+                if prop.key == SIGNPOST {
+                    sign_spots.push((format!("camp_signpost_{ci}_{k}"), prop.place.position));
+                } else {
+                    prop_batches.entry(prop.key).or_default().push(prop.place);
+                }
             }
             extra_solids.extend(p.solids.iter().map(post));
         }
@@ -1146,7 +1158,32 @@ pub fn prepare(
         fires,
         extra_solids,
         batches,
+        signs: prepare_signs(&sign_spots, land)?,
     })
+}
+
+/// Letters the camps' signposts for the roads beside them. A signpost with
+/// no road by it is a planning error: a blank board is what this replaced.
+fn prepare_signs(
+    spots: &[(String, Vec3)],
+    land: &solvane_areas::continent::Continent,
+) -> EngineResult<Vec<(crate::signs::PreparedSign, Vec3)>> {
+    let mut posts = Vec::new();
+    for (id, foot) in spots {
+        let sp = solvane_areas::pockets::signpost_at(land, id.clone(), [foot.x, foot.z])
+            .ok_or_else(|| {
+                EngineError::InvalidValue(format!(
+                    "camp signpost {id} at ({:.0}, {:.0}) has no road beside it",
+                    foot.x, foot.z
+                ))
+            })?;
+        posts.push(sp);
+    }
+    if posts.is_empty() {
+        return Ok(Vec::new());
+    }
+    let signs = crate::signs::prepare(&posts, &crate::game_root().join("../data"))?;
+    Ok(signs.into_iter().zip(spots.iter().map(|s| s.1)).collect())
 }
 
 impl PreparedCamps {
@@ -1191,6 +1228,12 @@ impl PreparedCamps {
                     .range(f.range),
             )?;
         }
+        for (sign, foot) in &self.signs {
+            crate::signs::spawn_at(world, sign, foot.x, foot.y, foot.z)?;
+            for l in &sign.lights {
+                crate::signs::light_always(world, *foot + l.at, l)?;
+            }
+        }
         if !self.extra_solids.is_empty() {
             out.solids += self.extra_solids.len();
             world.add_solids(self.extra_solids)?;
@@ -1224,9 +1267,10 @@ pub fn dress_with_props(
     world: &mut World,
     plans: &[CampPlan],
     height: &(dyn Fn(f64, f64) -> f64 + Sync),
+    land: &solvane_areas::continent::Continent,
     prepared_props: Option<&BTreeMap<&'static str, Vec<PreparedMesh>>>,
 ) -> EngineResult<CampDress> {
-    let prepared = prepare(plans, height)?;
+    let prepared = prepare(plans, height, land)?;
     let mut props = BTreeMap::new();
     for batch in &prepared.batches {
         let Batch::Prop(key, _) = batch else { continue };
@@ -1248,8 +1292,45 @@ pub fn dress(
     world: &mut World,
     plans: &[CampPlan],
     height: &(dyn Fn(f64, f64) -> f64 + Sync),
+    land: &solvane_areas::continent::Continent,
 ) -> EngineResult<CampDress> {
-    dress_with_props(world, plans, height, None)
+    dress_with_props(world, plans, height, land, None)
+}
+
+/// A small square of land with one village and no roads, built in a few
+/// milliseconds.
+#[cfg(test)]
+fn roadless_land() -> solvane_areas::continent::Continent {
+    let map: solvane_areas::world::WorldMap = serde_json::from_str(
+        r##"{
+        "id": "t", "seed": 7, "bounds": [-120, -120, 120, 120],
+        "frame": {"x": "east", "z": "south", "sea_level_m": 0},
+        "land": {"blend_m": 20, "relief_scale_m": 200, "relief_octaves": 1,
+                 "shore_m": 20, "cliff_shore_m": 10},
+        "coast": [[-110, -110], [110, -110], [110, 110], [-110, 110]],
+        "regions": [{"id": "r", "name": "R", "levels": [1, 5], "biome": "r",
+            "outline": [[[-120, -120], [120, -120], [120, 120], [-120, 120]]],
+            "base_m": 30, "relief_m": 0, "cliffs": false, "colour": "#888888", "alpha": true}],
+        "ridges": [], "rivers": [], "lakes": [], "roads": [], "maps": [],
+        "places": [{"id": "v", "name": "V", "kind": "settlement", "region": "r",
+            "at": [0, 0], "footprint_m": 40, "ground": "pad", "size": "hamlet", "people": "human"}]
+    }"##,
+    )
+    .expect("map");
+    solvane_areas::continent::Continent::new(map, None, 32.0)
+}
+
+/// The watch-camp's signpost is lettered for the roads beside it; where no
+/// road passes, preparing the camp fails instead of standing a blank board.
+#[test]
+fn a_camp_signpost_needs_a_road_to_name() {
+    let mut plan = encampment::watch_camp([10., 20.], 30., 11, &|_, _| 3.);
+    plan.props.retain(|p| p.key == SIGNPOST);
+    assert_eq!(plan.props.len(), 1, "the watch-camp stands one signpost");
+    let err = prepare(std::slice::from_ref(&plan), &|_, _| 3., &roadless_land())
+        .err()
+        .expect("a signpost with no road beside it is an error");
+    assert!(err.to_string().contains("has no road beside it"), "{err}");
 }
 
 #[test]
@@ -1257,7 +1338,8 @@ fn camp_handoff_requires_loader_props_and_instances_each_material_once() {
     let mut plan = encampment::watch_camp([10., 20.], 30., 11, &|_, _| 3.);
     plan.props.retain(|p| p.key == "wall_tent");
     assert!(plan.props.len() > 1);
-    let build = || prepare(std::slice::from_ref(&plan), &|_, _| 3.).unwrap();
+    let land = roadless_land();
+    let build = || prepare(std::slice::from_ref(&plan), &|_, _| 3., &land).unwrap();
     let mut world = World::new();
     let before = world.entity_count();
     // A real asset key cannot silently trigger synchronous disk fallback.

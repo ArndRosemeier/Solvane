@@ -2394,6 +2394,7 @@ fn prepare_life(keep_rules: &solvane_game::dungeon::keep::SiteRules, thornwall_r
             let camps = solvane_game::camps::prepare(
                 &camps,
                 &|x, z| map.height(x as f32, z as f32) as f64,
+                &map,
             )?;
             let mut caves = solvane_game::dungeon::DressingBatch::default();
             for (w, look) in map.dungeons.iter().zip(&looks) {

@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.566 (2026-12-17)
+
+- The signpost at the Hanging-Tree Crossroads watch-camp is lettered too, like every other road sign: it names Duskhollow Keep, Ashbury and Wayfarer's Rest down their roads, with their distances, in the painted oak of the human lands. The blank signpost model is gone; a camp signpost with no road beside it now stops the loading with an error instead of standing blank.
+
 ## 0.565 (2026-12-17)
 
 - Exposed ridges now break into angular faces across all 17 crag regions. Granite has darker beds, and loose rocks are mostly broken slabs and blocks.

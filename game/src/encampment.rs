@@ -513,10 +513,11 @@ pub fn watch_camp(at: [f32; 2], yaw: f32, seed: u32, h_at: &dyn Fn(f32, f32) -> 
         );
     }
 
-    // The crossroads' signpost at the corner of the camp.
+    // The crossroads' signpost at the corner of the camp, lettered for the
+    // roads beside it when the camp is prepared (camps::SIGNPOST).
     let sign = put(
         &mut props,
-        "signpost",
+        crate::camps::SIGNPOST,
         -ROAD_M - 1.0,
         -ROAD_M - 4.0,
         45.0 + jitter(10.0),
