@@ -22,7 +22,12 @@ impl Span {
 }
 
 impl Batch {
-    pub(super) fn common(&mut self, plan: &TownPlan, mount: &StreetSpan) -> EngineResult<()> {
+    pub(super) fn common(
+        &mut self,
+        plan: &TownPlan,
+        mount: &StreetSpan,
+        space: &mut super::Overhangs<'_>,
+    ) -> EngineResult<()> {
         let [x, z] = plan.centre;
         let left = &plan.buildings[mount.first];
         let right = &plan.buildings[mount.first + 1];
@@ -55,9 +60,22 @@ impl Batch {
         // or narrow entrances still take the lighter hanging market lights.
         if mount.style == Street::Still {
             if let Some(deck) = gantry::crossing(sockets, ends, into) {
+                space.reserve(
+                    deck.centre,
+                    deck.u * (deck.half + 0.28),
+                    into * (deck.depth + 0.83),
+                );
                 return self.gantry(deck, sockets.map(|p| p.y), left.seed);
             }
         }
+        // Include the two diagonal braces behind a span of lanterns.
+        let across = toward_lane(0);
+        let half = (sockets[1] - sockets[0]) * 0.5;
+        space.reserve(
+            sockets[0] + half + into * 0.56,
+            half + across * 0.26,
+            into * 1.23,
+        );
         for (i, p) in sockets.iter_mut().enumerate() {
             let across = toward_lane(i);
             let root = *p - across * 0.18;

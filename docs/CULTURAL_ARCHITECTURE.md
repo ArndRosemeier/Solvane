@@ -163,6 +163,17 @@ and seed. The [boiler outlet](../game/src/towns/architecture/roofline/copper.rs)
 locates both the machine and the pipe down to the shop. Up to five
 spaced stacks per town feed the existing steam emitters.
 
+The `still` supports can project one [window bay](../game/src/towns/architecture/frontage/oriel.rs)
+around one or two upper windows. The Engine keeps the original openings,
+panes and room. Try the front wall first and then an exposed end. Reserve
+the pipe crossing first in [overhangs.rs](../game/src/towns/architecture/overhangs.rs).
+Check the full cap against neighbouring plots and earlier projections in
+the town's horizontal plane. The copper riser occupies a strip of the front
+wall on every storey. Choose a peaked copper cap or a raised vent from
+the plot seed. In paired bays the solid strip between panes can carry
+louvres or a pressure gauge. A one-storey workshop can use the same
+folded cap as a hood above its shopfront.
+
 The [service deck](../game/src/towns/architecture/works.rs) also carries
 the pipe main across a `still` street. A crossing needs overlapping
 walls on a planned street span. Its walking boards are scenery above the

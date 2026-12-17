@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.586 (2026-12-17)
+
+- Cinderwick’s workshops now lean out over the lanes with timber window bays, off-centre copper gables and deep metal hoods over some of the smaller shops.
+
 ## 0.585 (2026-12-17)
 
 - Cinderwick’s workshops now share overhead copper pipes across the lanes. Look up for steam rising from railed boiler decks and winches hanging from the rooftop sheds.

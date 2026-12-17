@@ -5,24 +5,16 @@ use super::{beam, gaps, Batch, Front, HouseShape, TownBuilding, Y};
 use engine::prelude::*;
 use engine::settlement::building::WallSide;
 
-impl Front {
-    pub(super) fn workshop(
-        &self,
-        b: &mut Batch,
-        top: f32,
-        house: &TownBuilding,
-        shell: &HouseShape,
-        still: bool,
-    ) -> EngineResult<()> {
-        let len = self.plane.len;
-        let clear = (top + 0.14).max(2.42);
-        if house.style.side_steps == 0 && !house.style.arcade {
-            self.counter(b, shell, house.seed)?;
-        }
-        if !still {
-            let hem = 0.14 + ((house.seed >> 4) % 4) as f32 * 0.27;
-            return self.shade(b, hem, len - 0.15, clear, house.seed);
-        }
+#[derive(Clone, Copy)]
+pub(super) struct Riser {
+    pub centre: f32,
+    radius: f32,
+}
+
+impl Riser {
+    /// Pick one vertical strip through every storey. The receiver below
+    /// and the projecting bays above must agree on where this pipe runs.
+    pub fn fit(shell: &HouseShape, len: f32) -> Option<Self> {
         let holes = shell
             .storeys
             .iter()
@@ -32,11 +24,39 @@ impl Front {
         let widest = gaps(len, holes)
             .into_iter()
             .max_by(|a, b| (a.1 - a.0).total_cmp(&(b.1 - b.0)));
-        let Some((l, r)) = widest.filter(|(l, r)| r - l > 0.63) else {
-            return self.shade(b, 0.12, len - 0.12, clear, house.seed);
+        let (l, r) = widest.filter(|(l, r)| r - l > 0.63)?;
+        Some(Self {
+            centre: (l + r) * 0.5,
+            radius: ((r - l) * 0.38).min(0.42),
+        })
+    }
+}
+
+impl Front {
+    pub(super) fn workshop(
+        &self,
+        b: &mut Batch,
+        top: f32,
+        house: &TownBuilding,
+        shell: &HouseShape,
+        riser: Option<Riser>,
+    ) -> EngineResult<()> {
+        let len = self.plane.len;
+        let clear = (top + 0.14).max(2.42);
+        let awning = |b: &mut Batch, from: f32, to: f32, seed: u32| {
+            if house.floors == 1 && seed & 4 != 0 && to - from > 2.1 && self.h - clear > 0.51 {
+                self.copper_hood(b, from, to, clear + 0.13, 1.36, seed)
+            } else {
+                self.shade(b, from, to, clear, seed)
+            }
         };
-        let x = (l + r) * 0.5;
-        let radius = ((r - l) * 0.38).min(0.42);
+        if house.style.side_steps == 0 && !house.style.arcade {
+            self.counter(b, shell, house.seed)?;
+        }
+        let Some(Riser { centre: x, radius }) = riser else {
+            let hem = 0.14 + ((house.seed >> 4) % 4) as f32 * 0.27;
+            return awning(b, hem, len - 0.15, house.seed);
+        };
         let (u, h, z) = boiler(house, shell);
         let start = self.pos(u + len * 0.5, h, -z);
         let end = self.pos(x, h, 0.33);
@@ -77,8 +97,8 @@ impl Front {
                 metal,
             )?;
         }
-        self.shade(b, 0.12, x - 0.23, clear, house.seed)?;
-        self.shade(b, x + 0.23, len - 0.12, clear, house.seed.wrapping_add(1))
+        awning(b, 0.12, x - 0.23, house.seed)?;
+        awning(b, x + 0.23, len - 0.12, house.seed.wrapping_add(1))
     }
 
     // A service hatch on the first deep sill. Keep the hardware below
@@ -196,24 +216,39 @@ impl Front {
         for y in [1.73, 2.18] {
             rib(&mut b.frame, [(p(y), 0.18), (p(y + 0.07), 0.18)], self.trim)?;
         }
-        let dial = self.pos(x, 1.52, 0.53);
+        self.gauge(b, self.pos(x, 1.52, 0.53), 0.18)
+    }
+
+    /// The small receiver dial and the large street-facing pressure
+    /// instrument share the same face, bezel and needle.
+    pub(super) fn gauge(&self, b: &mut Batch, dial: Vec3, r: f32) -> EngineResult<()> {
         let out = self.plane.out;
+        let m = &mut b.frame;
+        rib(m, [(dial - out * 0.17, r * 0.84), (dial, r)], self.trim)?;
         rib(
-            &mut b.frame,
-            [(dial - out * 0.17, 0.15), (dial, 0.18)],
-            self.trim,
-        )?;
-        rib(
-            &mut b.frame,
-            [(dial, 0.137), (dial + out * 0.03, 0.137)],
+            m,
+            [(dial, r * 0.77), (dial + out * 0.03, r * 0.77)],
             rgb(245, 213, 147),
         )?;
         let pin = dial + out * 0.047;
+        if r > 0.3 {
+            for i in -2..=2 {
+                let (s, c) = (i as f32 * 0.63).sin_cos();
+                let bearing = (Y * c + self.plane.along * s) * r;
+                beam(
+                    m,
+                    pin + bearing * 0.51,
+                    pin + bearing * 0.64,
+                    0.031,
+                    self.body,
+                )?;
+            }
+        }
         beam(
-            &mut b.frame,
+            m,
             pin,
-            pin + Y * 0.087 + self.plane.along * 0.05,
-            0.027,
+            pin + (Y * 0.48 + self.plane.along * 0.28) * r,
+            0.15 * r,
             rgb(50, 27, 17),
         )
     }

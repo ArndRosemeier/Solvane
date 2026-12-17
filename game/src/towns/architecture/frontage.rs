@@ -10,6 +10,7 @@ use engine::{
         town::TownBuilding,
     },
 };
+mod oriel;
 mod shade;
 mod terrace;
 mod workshop;
@@ -354,10 +355,16 @@ impl Batch {
         b: &TownBuilding,
         shell: &HouseShape,
         base: Vec3,
-        u: Vec3,
-        v: Vec3,
+        (u, v): (Vec3, Vec3),
+        space: &mut super::Overhangs<'_>,
     ) -> EngineResult<()> {
         let style = profile.craft.supports;
+        let riser = if profile.still() {
+            workshop::Riser::fit(shell, 2. * b.hu as f32)
+        } else {
+            None
+        };
+        let mut projected = false;
         for level in &shell.storeys {
             for w in &level.walls {
                 if b.attached && matches!(w.id, WallSide::Left | WallSide::Right) {
@@ -375,7 +382,7 @@ impl Batch {
                             .war_hide(self, &w.opens, top, b)?,
                         Entrance::Workshop => {
                             let front = Front::new(plane, height, Street::Still);
-                            front.workshop(self, top, b, shell, profile.still())?;
+                            front.workshop(self, top, b, shell, riser)?;
                             front.wall(self, &w.opens)?;
                         }
                         Entrance::Wall => Front::new(plane, height, style).wall(self, &w.opens)?,
@@ -383,6 +390,15 @@ impl Batch {
                     continue;
                 }
                 let front = Front::new(plane, height, style);
+                if style == Street::Still
+                    && level.y0 > 0.
+                    && w.id != WallSide::Back
+                    && !projected
+                    && !b.style.balcony
+                {
+                    let pipe = if w.id == WallSide::Front { riser } else { None };
+                    projected = front.oriel(self, b, &w.opens, pipe, space)?;
+                }
                 if style == Street::WarTent
                     && w.id == WallSide::Front
                     && level.y0 > 0.

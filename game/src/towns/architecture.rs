@@ -15,6 +15,8 @@ mod commons;
 mod crown;
 mod facade;
 mod frontage;
+mod overhangs;
+use overhangs::Overhangs;
 mod roofline;
 mod structure;
 mod works;
@@ -136,6 +138,10 @@ impl Styles {
             .map(|a| std::mem::take(&mut a.industrial_roofs))
             .unwrap_or_default();
         let mut batch = Batch::default();
+        let mut space = Overhangs::new(plan);
+        for span in spans {
+            batch.common(plan, span, &mut space)?;
+        }
         for b in &plan.buildings {
             let style = self.style(b);
             if style == Street::Local {
@@ -149,7 +155,7 @@ impl Styles {
                 Street::Arbor => Style::Arbor,
                 _ => {
                     let profile = Profile::new(self.0[b.style.people], b, &industrial);
-                    batch.frontage(profile, b, &shell, base, u, v)?;
+                    batch.frontage(profile, b, &shell, base, (u, v), &mut space)?;
                     batch.roofline(profile, b, &shell, base, u, v)?;
                     continue;
                 }
@@ -168,9 +174,6 @@ impl Styles {
             batch.facade(style, b, &shell, base, u, v)?;
             // Leave temple drums, lanterns and their sightlines intact.
             batch.raise(style, roof, b.sanctuary.is_some())?;
-        }
-        for span in spans {
-            batch.common(plan, span)?;
         }
         batch.publish(
             art.get_or_insert_with(Art::default),

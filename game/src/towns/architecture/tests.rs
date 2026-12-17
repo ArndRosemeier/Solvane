@@ -441,8 +441,8 @@ fn street_supports_clear_offset_doors_on_shared_plots() -> EngineResult<()> {
                 &b,
                 &shell,
                 Vec3::ZERO,
-                Vec3::X,
-                Vec3::Z,
+                (Vec3::X, Vec3::Z),
+                &mut Overhangs::default(),
             )?;
             let mut faces = 0;
             for mesh in [batch.masonry, batch.frame, batch.wood, batch.hide] {
@@ -510,8 +510,8 @@ fn three_streets_read_below_the_eaves() -> EngineResult<()> {
             &b,
             &shell,
             Vec3::ZERO,
-            Vec3::X,
-            Vec3::Z,
+            (Vec3::X, Vec3::Z),
+            &mut Overhangs::default(),
         )?;
         let front = shell.storeys[0].front as f32;
         if style == Terrace {
@@ -591,8 +591,8 @@ fn the_same_hide_fits_a_quay_shop_and_an_orc_home() -> EngineResult<()> {
             &other,
             &house_shape(&other),
             Vec3::ZERO,
-            Vec3::X,
-            Vec3::Z,
+            (Vec3::X, Vec3::Z),
+            &mut Overhangs::default(),
         )?;
         assert!(shop.masonry.face_count() > 0 && shop.wood.face_count() > 0);
         let shell = house_shape(&b);
@@ -713,9 +713,10 @@ fn cinderwick_service_walks_leave_headroom_over_the_lane() -> EngineResult<()> {
     let town = towns.plan_of("cinderwick").unwrap();
     let [x, z] = town.plan.centre;
     let mut count = 0;
+    let mut space = Overhangs::new(&town.plan);
     for span in &town.spans {
         let mut batch = Batch::default();
-        batch.common(&town.plan, span)?;
+        batch.common(&town.plan, span, &mut space)?;
         if batch.hide.face_count() > 0 {
             continue;
         } // Market flags on the narrow passages.
@@ -732,5 +733,27 @@ fn cinderwick_service_walks_leave_headroom_over_the_lane() -> EngineResult<()> {
     }
     eprintln!("{count} service crossings on {} spans", town.spans.len());
     assert!(count >= 2 && count < town.spans.len());
+    let place = land
+        .map
+        .places
+        .iter()
+        .find(|p| p.id == "cinderwick")
+        .unwrap();
+    let styles = Styles::new(&land.map.town_recipe(place).unwrap().unwrap());
+    let art = Art::prepare(&place.id, &town.plan, &land)?.unwrap();
+    let services = space.count();
+    let mut candidates = 0;
+    for b in &town.plan.buildings {
+        if styles.style(b) != Street::Still || b.floors < 2 {
+            continue;
+        }
+        candidates += 1;
+        let base = Vec3::new((b.cx - x) as f32, b.floor_y as f32, (b.cz - z) as f32);
+        let profile = Profile::new(styles.0[b.style.people], b, &art.industrial_roofs);
+        Batch::default().frontage(profile, b, &house_shape(b), base, plot_axes(b), &mut space)?;
+    }
+    let bays = space.count() - services;
+    eprintln!("{bays} projecting bays on {candidates} upper-storey plots");
+    assert!(bays > 0 && bays <= candidates);
     Ok(())
 }
