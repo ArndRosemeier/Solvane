@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.569 (2026-12-17)
+
+- Foliage looks richer at no extra cost (Engine 0.405, measured on an RTX 5070: no change in GPU time). Tree crowns and bushes now catch the sun on their outer leaves instead of shading flat and dark, tufts of leaves light up one by one, sunlit leaves are warm yellow-green and shaded ones cool, and a crown with the sun behind it glows.
+- The meadows are a deeper, fresher green with a dark floor between the blades and light on the tips; willows are no longer lime, and box and field bushes no longer near-black. Before, after and the painted targets are in `calibration/foliage_beauty/`.
+
 ## 0.568 (2026-12-17)
 
 - No more long stall after loading: the people of nearby camps, every camp that is awake and the start town's watch are dressed while the loading screen shows. A test run's first frame of play took 25 to 31 s at Valenport and now takes under 3 s; in play the guards stand there from the start instead of appearing 13 s late.
