@@ -29,6 +29,7 @@ use std::sync::Arc;
 
 mod gnollcrag;
 mod gorge;
+pub(crate) mod wet_rock;
 
 /// Solvane's own texture sets (made from generated photographs; see the
 /// README there).
@@ -1253,6 +1254,16 @@ pub fn sprig_kind(shrub: &str) -> &'static str {
 /// variant), made on every core; no `World` needed.
 fn generate_models() -> EngineResult<ModelSets> {
     let mut out = vec![];
+    for (name, variants) in plant_variants()? {
+        add_plant_models(&mut out, name, &variants);
+    }
+    wet_rock::prepare(&mut out)?;
+    add_hedges(&mut out)?;
+    add_rocks(&mut out)?;
+    Ok(out)
+}
+
+fn plant_variants() -> EngineResult<Vec<(&'static str, Vec<TreeModel>)>> {
     let cyp = build_all(&[0u32, 1, 2], |&k| tree_model(TreeSpecies::Cypress, k))?;
     let oak = build_all(&[0u32, 1], |&k| tree_model(TreeSpecies::Oak, k))?;
     let shrub = build_all(&[0u32, 1, 2], |&k| shrub_model(k))?;
@@ -1359,7 +1370,7 @@ fn generate_models() -> EngineResult<ModelSets> {
     let fern = build_all(&[0u32, 1, 2], |&k| fern_model(k))?;
     // Reeds in the shallows of lakes and slow rivers.
     let reed = build_all(&[0u32, 1, 2], |&k| reed_model(k))?;
-    for (name, set) in [
+    Ok(vec![
         ("cypress", cyp),
         ("oak", oak),
         ("shrub", shrub),
@@ -1388,46 +1399,51 @@ fn generate_models() -> EngineResult<ModelSets> {
         ("oak_log", oak_log),
         ("fern", fern),
         ("reed", reed),
-    ] {
-        let footing = |t: &TreeModel| match name {
-            // One steps over a log (and the trunk solid is upright).
-            "shrub" | "dry_shrub" | "rust_shrub" | "pine_log" | "oak_log" | "mossy_oak_log"
-            | "birch_log" | "fern" | "reed" => Footing::None,
-            "pine_stump" | "oak_stump" | "mossy_oak_stump" | "birch_stump" => Footing::Trunk {
-                radius: t.trunk_radius,
-                height: t.height,
-            },
-            // A cypress is green to the ground: most of its column is solid.
-            "cypress" | "poplar" => Footing::Trunk {
-                radius: t.trunk_radius.max(t.crown_radius * 0.6),
-                height: t.height * 0.8,
-            },
-            // The trunk up to the crown: one walks under the branches.
-            _ => Footing::Trunk {
-                radius: t.trunk_radius,
-                height: t.height * 0.6,
-            },
-        };
+    ])
+}
+
+fn add_plant_models(out: &mut ModelSets, name: &str, set: &[TreeModel]) {
+    let footing = |t: &TreeModel| match name {
+        // One steps over a log (and the trunk solid is upright).
+        "shrub" | "dry_shrub" | "rust_shrub" | "pine_log" | "oak_log" | "mossy_oak_log"
+        | "birch_log" | "fern" | "reed" => Footing::None,
+        "pine_stump" | "oak_stump" | "mossy_oak_stump" | "birch_stump" => Footing::Trunk {
+            radius: t.trunk_radius,
+            height: t.height,
+        },
+        // A cypress is green to the ground: most of its column is solid.
+        "cypress" | "poplar" => Footing::Trunk {
+            radius: t.trunk_radius.max(t.crown_radius * 0.6),
+            height: t.height * 0.8,
+        },
+        // The trunk up to the crown: one walks under the branches.
+        _ => Footing::Trunk {
+            radius: t.trunk_radius,
+            height: t.height * 0.6,
+        },
+    };
+    out.push((
+        name.to_string(),
+        true,
+        set.iter()
+            .map(|t| (lod_levels(name, t), footing(t)))
+            .collect(),
+    ));
+    // The low sprigs over the open ground (recipe `sprigs`) are the
+    // region's shrubs, shrunk: ground cover, drawn only near.
+    if matches!(name, "shrub" | "dry_shrub" | "rust_shrub") {
+        let sprig = format!("sprig_{name}");
         out.push((
-            name.to_string(),
+            sprig.clone(),
             true,
             set.iter()
-                .map(|t| (lod_levels(name, t), footing(t)))
+                .map(|t| (lod_levels(&sprig, t), Footing::None))
                 .collect(),
         ));
-        // The low sprigs over the open ground (recipe `sprigs`) are the
-        // region's shrubs, shrunk: ground cover, drawn only near.
-        if matches!(name, "shrub" | "dry_shrub" | "rust_shrub") {
-            let sprig = format!("sprig_{name}");
-            out.push((
-                sprig.clone(),
-                true,
-                set.iter()
-                    .map(|t| (lod_levels(&sprig, t), Footing::None))
-                    .collect(),
-            ));
-        }
     }
+}
+
+fn add_hedges(out: &mut ModelSets) -> EngineResult<()> {
     // Hedgerow sections for field edges (recipe farmland `bounds.hedge`).
     let blossom = Bloom::new(rgb(246, 242, 228), 0.3);
     for (name, hedge) in [
@@ -1454,6 +1470,10 @@ fn generate_models() -> EngineResult<ModelSets> {
                 .collect(),
         ));
     }
+    Ok(())
+}
+
+fn add_rocks(out: &mut ModelSets) -> EngineResult<()> {
     // Broken Concord marble (AssetGenerator props, shared with the pockets):
     // a column's drum and its base with a stump on it.
     let props = crate::pockets::props_dir();
@@ -1507,7 +1527,7 @@ fn generate_models() -> EngineResult<ModelSets> {
             set.iter().map(|r| (r.lod_levels(), footing(r))).collect(),
         ));
     }
-    Ok(out)
+    Ok(())
 }
 
 fn prepare_models() -> EngineResult<ModelSets<(PreparedMesh, f32)>> {
@@ -3656,7 +3676,7 @@ impl WorldGenerator for Land {
             self.populate_open(c, tile)?;
             if let Some(stone) = self.wall_rock.as_deref() {
                 for grove in &c.groves {
-                    gorge::stream(grove, tile, stone)?;
+                    gorge::stream(grove, tile, stone, &self.models)?;
                 }
             }
             self.populate_camp_beds(c, tile);
