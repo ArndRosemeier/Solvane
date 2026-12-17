@@ -46,6 +46,13 @@ soundtrack) and is only mixed here.
   `soften` (`soft=True` in the catalogue), played quietly. A step sounds where the foot really
   plants in the walk or run clip (Engine `AnimatedModel::footfalls`, events set in
   `bodies.rs`), not at fixed points of the loop.
+- **Hoofbeats** of a ridden horse (any rider's), by the same grounds (`steps.hooves`), louder at
+  the gallop than the walk (`gaits`). They are ambience, not a fight sound (Arnd, 2026-12-17):
+  quiet, on the ambience bus. Each clip of the horse's walk, trot and gallop carries a
+  `hoofbeat` event where a hoof comes down (`bodies/riding/hooves.rs` finds it in the clip);
+  the sounds are cut to start on their hit (`hit=True`, make.py `on_hit`), soft grounds keep the
+  dullest cuts (`dark=True`). A set's `gap_s` lets a gallop's beats fall closer together than
+  `hearing.same_set_gap_s`.
 - **HUD**: clicks, windows, loot by rarity, coins, equipping by armour weight, quests, errors.
   Only for the player at this screen.
 - **Animals and idle mobs** call now and then when in earshot (`animals.calls`): farm stock
@@ -97,6 +104,7 @@ plays, so the checks on sounds hold in a mute run.
 
 - `sounds.on_event(world, &event, &host, own, &where_is)` for each staged event.
 - `sounds.step(world, feet, ground, armour, gain)` when a foot lands.
+- `sounds.hoof(world, at, ground, gait)` when a horse's hoof lands (the `hoofbeat` event).
 - `sounds.ui(world, "click")` for a HUD moment by name (`UI_SOUNDS` lists them).
 - `sounds.add_emitter("campfire", at)` for something that sounds where it stands (a camp's
   fire and cookpot, a hearth, a torch, a fountain). `sounds.town_drawn(plan, fires, ground)`

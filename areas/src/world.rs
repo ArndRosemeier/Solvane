@@ -14,7 +14,7 @@ use crate::{AreaError, Site, SiteKind};
 mod settlement;
 mod venue;
 pub use venue::{Venue, VenueKind};
-pub use settlement::{Architecture, TownCulture, TownPalette, TownRecipe};
+pub use settlement::{Architecture, StreetStyle, TownCulture, TownPalette, TownRecipe};
 
 pub type P2 = [f32; 2];
 
@@ -219,6 +219,8 @@ pub struct Place {
     pub people: Option<String>,
     #[serde(default)]
     palette: Option<String>,
+    #[serde(default)]
+    street_style: Option<StreetStyle>,
     /// The authored map that builds it (e.g. the Suncoast patch).
     #[serde(default)]
     pub in_map: Option<String>,
@@ -260,6 +262,8 @@ pub struct Quarter {
     pub culture: String,
     #[serde(default)]
     palette: Option<String>,
+    #[serde(default)]
+    street_style: Option<StreetStyle>,
     /// The wedge's middle as a compass bearing from the centre (0 north, 90 east).
     pub bearing_deg: f32,
     /// Half the wedge's angle.

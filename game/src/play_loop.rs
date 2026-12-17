@@ -3341,6 +3341,7 @@ impl PlayLoop {
             world.report("music", soundtrack.playing().map_or("silence", |t| &t.id));
             world.report("music_battle", soundtrack.in_battle());
         }
+        let ground = Ground { ambient: &*ambient, area: &**area, cam: &*cam, continent: &**continent, towns: &*towns };
         for e in world.take_anim_events() {
             if e.name == "stroke" && e.entity == me {
                 sounds.stroke(world, feet + Vec3::Y * 1.3, 1.0)?;
@@ -3348,44 +3349,15 @@ impl PlayLoop {
                     c.stroke();
                 }
             }
+            if e.name == bodies::riding::HOOFBEAT {
+                // Any ridden horse, the player's own or a companion's.
+                let at = world.world_transform(e.entity)?.w_axis.truncate();
+                let ground = ground.under(world, sounds, at);
+                sounds.hoof(world, at, ground, &e.state)?;
+            }
             if e.name == "footstep" && state.grounded && e.entity == me {
                 steps += 1;
-                let on_road = match continent.patch_at(feet.x, feet.z) {
-                    Some(_) => area
-                        .road(feet.x, feet.z)
-                        .is_some_and(|(d, w, _)| d < w * 0.5),
-                    None => continent
-                        .road_at(feet.x, feet.z)
-                        .is_some_and(|r| r.distance < r.width_m * 0.5),
-                };
-                // What the foot comes down on: a floor, water, a street, a
-                // road, else the land's own cover.
-                use engine::critters::Habitat;
-                let paint = towns.map().paint(feet.x, feet.z);
-                // As the swimmer sees it: a pond overhead leaves a vault dry.
-                let wet = world
-                    .water_level_at(feet.x, feet.y, feet.z)
-                    .is_some_and(|l| l > feet.y + 0.03);
-                let ground = if cam.indoors > 0.5 && sounds.town_at(feet).1.is_some() {
-                    "wood"
-                } else if cam.indoors > 0.5 {
-                    "stone"
-                } else if wet {
-                    "water"
-                } else if paint.as_ref().is_some_and(|p| p.paved > 0.5) {
-                    "stone"
-                } else if paint.as_ref().is_some_and(|p| p.gravel > 0.5) || on_road {
-                    "gravel"
-                } else if paint.as_ref().is_some_and(|p| p.earth > 0.5) {
-                    "dirt"
-                } else {
-                    match ambient.habitat(feet.x, feet.z) {
-                        Habitat::Wood => "leaves",
-                        Habitat::Bare => "dirt",
-                        _ if continent.coast_distance(feet.x, feet.z).abs() < 12.0 => "sand",
-                        _ => "grass",
-                    }
-                };
+                let ground = ground.under(world, sounds, feet);
                 let armour = {
                     use solvane_game::sounds::Cast;
                     let cast = solvane_game::sounds::HostCast {
@@ -5881,4 +5853,56 @@ impl PlayLoop {
 struct GameMenu {
     save_now: bool,
     leave: Option<bool>,
+}
+
+/// What a foot or a hoof comes down on: the town, the land and the camera
+/// as this frame sees them.
+struct Ground<'a> {
+    ambient: &'a solvane_game::ambient::Ambient,
+    area: &'a solvane_areas::Area,
+    cam: &'a Cam,
+    continent: &'a Continent,
+    towns: &'a solvane_game::towns::NearTowns,
+}
+
+impl Ground<'_> {
+    /// A floor, water, a street, a road, else the land's own cover
+    /// (`sounds::GROUNDS`) at `feet`.
+    fn under(&self, world: &World, sounds: &Sounds, feet: Vec3) -> &'static str {
+        let Self { ambient, area, cam, continent, towns } = self;
+        let on_road = match continent.patch_at(feet.x, feet.z) {
+            Some(_) => area
+                .road(feet.x, feet.z)
+                .is_some_and(|(d, w, _)| d < w * 0.5),
+            None => continent
+                .road_at(feet.x, feet.z)
+                .is_some_and(|r| r.distance < r.width_m * 0.5),
+        };
+        use engine::critters::Habitat;
+        let paint = towns.map().paint(feet.x, feet.z);
+        // As the swimmer sees it: a pond overhead leaves a vault dry.
+        let wet = world
+            .water_level_at(feet.x, feet.y, feet.z)
+            .is_some_and(|l| l > feet.y + 0.03);
+        if cam.indoors > 0.5 && sounds.town_at(feet).1.is_some() {
+            "wood"
+        } else if cam.indoors > 0.5 {
+            "stone"
+        } else if wet {
+            "water"
+        } else if paint.as_ref().is_some_and(|p| p.paved > 0.5) {
+            "stone"
+        } else if paint.as_ref().is_some_and(|p| p.gravel > 0.5) || on_road {
+            "gravel"
+        } else if paint.as_ref().is_some_and(|p| p.earth > 0.5) {
+            "dirt"
+        } else {
+            match ambient.habitat(feet.x, feet.z) {
+                Habitat::Wood => "leaves",
+                Habitat::Bare => "dirt",
+                _ if continent.coast_distance(feet.x, feet.z).abs() < 12.0 => "sand",
+                _ => "grass",
+            }
+        }
+    }
 }

@@ -8,7 +8,7 @@
 //! [`ClipBook`]) for players and `data/looks/creatures.json` for creatures.
 
 mod awakening;
-mod riding;
+pub mod riding;
 
 use crate::clipbake;
 use crate::clips::ClipBook;
