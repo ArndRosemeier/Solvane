@@ -69,7 +69,7 @@ impl Way {
 }
 
 /// A frame at `p` whose local +X points along `dir`.
-fn frame(p: Vec2, y: f32, dir: Vec2) -> Place {
+pub(super) fn frame(p: Vec2, y: f32, dir: Vec2) -> Place {
     Place::new(p.x, y, p.y).with_yaw_deg(-dir.y.atan2(dir.x).to_degrees())
 }
 

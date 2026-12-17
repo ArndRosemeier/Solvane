@@ -7,7 +7,7 @@
 
 use super::super::super::{beam, Art};
 use super::fit::Ground;
-use super::stone::{cut, fine, Stonework};
+use super::stone::{cut, fine, tumbled, Stonework};
 use engine::prelude::*;
 use engine::rng::{smoothstep, SplitMix64};
 use engine::settlement::town::{StreetKind, TownPlan, TownStreet};
@@ -466,24 +466,7 @@ fn rubble(course: &Course, i: usize, ground: &Ground, art: &mut Art, rng: &mut S
         if !ground.free(p, 2.6) {
             continue;
         }
-        let mut heap = Stonework::new(rng.next_u64() as u32);
-        let big = Vec3::new(rng.range(2.6, 4.), rng.range(1.3, 1.8), rng.range(1.7, 2.5));
-        heap.ashlar(Vec3::ZERO, big, &cut(0.))?;
-        if rng.chance(0.6) {
-            let small = Vec3::new(rng.range(1.4, 2.2), rng.range(0.9, 1.3), rng.range(1.2, 1.8));
-            heap.ashlar(Vec3::new(rng.range(-0.8, 0.8), big.y - 0.15, rng.range(-0.3, 0.3)), small, &fine(0.))?;
-        }
-        // Tumbled, tipped and half sunk in the turf.
-        let at = Place {
-            pitch_degrees: rng.range(-16., 16.),
-            roll_degrees: rng.range(-20., 20.),
-            ..Place::new(p.x, ground.foot(p, 2.) - 0.45, p.y).with_yaw_deg(rng.range(0., 360.))
-        };
-        art.solid(
-            Place::new(p.x, at.position.y + big.y * 0.5, p.y).with_yaw_deg(at.yaw_degrees),
-            big * 0.5,
-        );
-        heap.publish(art, at)?;
+        tumbled(art, ground, p, rng)?;
     }
     Ok(())
 }

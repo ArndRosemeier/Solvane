@@ -998,11 +998,12 @@ mod tests {
         assert_eq!(art.lanterns.len(), 4);
         println!("valenport: {} pieces in {} batches", art.parts(), art.meshes.len());
         assert!(art.meshes.len() <= 24, "harbour batch budget");
-        // The old empire's stone comes as about 70 pieces with their own
-        // levels in one batch, and about 60 solids (piers, columns, plinths).
-        assert!(art.parts() <= 190, "harbour and old stone piece budget");
+        // The old empire's stone comes as about 150 pieces with their own
+        // levels in one batch, and about 130 solids (piers, columns, plinths,
+        // the Rotunda's sides, the old wall's bays).
+        assert!(art.parts() <= 280, "harbour and old stone piece budget");
         assert!(
-            art.solids.len() > 29 && art.solids.len() < 140,
+            art.solids.len() > 29 && art.solids.len() < 215,
             "gate, piers, ships and the old stone"
         );
         // The last bank once closed the mouth between two wet samples.
