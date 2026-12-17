@@ -1,5 +1,5 @@
 {
-  "note": "The background music (systems/SOUNDTRACK.md): recorded pieces that play quietly under the game, picked by where the player is, with silence between them. `game/src/soundtrack.rs` reads this file and plays the pieces of `tracks` from assets/music/<id>.ogg; tools/music/make.py made them.",
+  "note": "The background music (systems/SOUNDTRACK.md): recorded pieces that play quietly under the game, picked by where the player is, with silence between them. `game/src/soundtrack.rs` reads this file and plays the pieces of `tracks` from assets/music/<id>.ogg; tools/music/canopy.py renders the canopy themes locally. Other tracks use tools/music/make.py.",
   "play": {
     "volume": 0.3,
     "fade_in_s": 5,
@@ -47,7 +47,7 @@
     "note": "The song of the way in (`places.travel`): it starts as the title room's camera turns into the passage in the wall, while the front end's theme fades over `theme_fade_s`; it fades in over `fade_in_s` at `volume` and plays on while the world loads (if a piece runs out first, another follows). After the loading view has gone it lingers `linger_s` seconds, then fades out over `fade_out_s` and the land's music takes over; a fight, or the piece ending, cuts that short. The land's music waits while it plays."
   },
   "places": {
-    "note": "Where the player is decides the lists of pieces. `lands`: by map region (data/world/veridia/map.json), the lists for each phase of the day in the open (the world clock's phases, data/world.json `clock.phases`), `under` a roof outside a town (caves, barrows, dungeons), and in a fight (`combat`, `under_combat`). `towns`: by the culture of a settlement of the map, within its footprint plus `town_edge_m`, by day (dawn to dusk) and by night; a culture that is not listed (camp, ruin) keeps the land's music. `menu`: the front end. `travel`: the way into the world (the loading tunnel), see `travel`.",
+    "note": "Where the player is decides the lists of pieces. `lands`: by map region (data/world/veridia/map.json), the lists for each phase of the day in the open (the world clock's phases, data/world.json `clock.phases`), `under` a roof outside a town (caves, barrows, dungeons), and in a fight (`combat`, `under_combat`). `towns`: by settlement id first, then culture, within the footprint plus `town_edge_m` or the upper city and its approach, by day (dawn to dusk) and by night; a culture that is not listed (camp, ruin) keeps the land's music. `menu`: the front end. `travel`: the way into the world (the loading tunnel), see `travel`.",
     "town_edge_m": 25,
     "lands": {
       "kraghold_the_south_rim_fjord": {
@@ -295,6 +295,14 @@
       }
     },
     "towns": {
+      "sylvaris": {
+        "day": ["sylvaris_day", "sylvaris_night"],
+        "night": ["sylvaris_night", "sylvaris_day"]
+      },
+      "vael_root": {
+        "day": ["vael_root_day", "vael_root_night"],
+        "night": ["vael_root_night", "vael_root_day"]
+      },
       "human": {
         "day": ["town", "town_frontier"],
         "night": ["town_night"]
@@ -438,6 +446,14 @@
       "prompt": "Mood: sunset, long golden light turning to blue, the day's work done. Slow, 58 bpm, E-flat major. A solo viola and a solo horn over warm strings, a harp settling into slow chords." },
     { "id": "dusk_2", "title": "Lanterns", "list": "dusk", "seconds": 179.0, "kind": "calm",
       "prompt": "Mood: twilight, the first lanterns being lit, calm and homeward. Slow, 3/4 time, 60 bpm, G major to E minor. A lute and a soft recorder, later low strings." },
+    { "id": "sylvaris_day", "title": "Light Through the Spires", "list": "sylvaris_day", "seconds": 162.7, "kind": "score",
+      "prompt": "Sylvaris in D Lydian. A high glass echo follows the pipe over a rising harp and strings." },
+    { "id": "sylvaris_night", "title": "A Thousand Windows", "list": "sylvaris_night", "seconds": 192.8, "kind": "score",
+      "prompt": "The crystal theme in A Lydian. Glass takes the melody over widely spaced harp notes." },
+    { "id": "vael_root_day", "title": "Round the Elder Tree", "list": "vael_root_day", "seconds": 108.6, "kind": "score",
+      "prompt": "A climbing pipe dance in E Dorian, in six, with wood tapping the second beat." },
+    { "id": "vael_root_night", "title": "Beneath the Boughs", "list": "vael_root_night", "seconds": 125.4, "kind": "score",
+      "prompt": "A slower B Dorian cradle song on the bough dance, played on harp and pipe." },
     { "id": "town_1", "title": "Market Morning", "list": "town", "seconds": 176.7, "kind": "calm",
       "prompt": "Mood: a small human town by day, people about their work, friendly and unhurried. Moderate, 84 bpm, G major. A lute and a recorder in a light Renaissance-like dance, soft tambourine, a viola da gamba bass." },
     { "id": "town_2", "title": "Limestone Lanes", "list": "town", "seconds": 175.8, "kind": "calm",

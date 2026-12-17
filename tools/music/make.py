@@ -67,7 +67,7 @@ def generate(args):
     raw = Path(args.raw)
     raw.mkdir(parents=True, exist_ok=True)
     only = set(args.only.split(",")) if args.only else None
-    todo = [t for t in d["tracks"] if not (raw / f"{t['id']}.mp3").exists() and (not only or t["id"] in only)]
+    todo = [t for t in d["tracks"] if t["kind"] != "score" and not (raw / f"{t['id']}.mp3").exists() and (not only or t["id"] in only)]
     print(len(todo), "to make")
 
     def one(t):
@@ -111,6 +111,8 @@ def encode(args):
     target = d["made_with"]["loudness_lufs"]
 
     def one(t):
+        if t["kind"] == "score":
+            return None
         src, dst = raw / f"{t['id']}.mp3", OUT / f"{t['id']}.ogg"
         if not src.exists():
             return f"{t['id']}: no raw file"

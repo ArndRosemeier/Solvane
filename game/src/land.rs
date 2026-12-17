@@ -2195,7 +2195,10 @@ impl Land {
         x: f32,
         z: f32,
     ) -> bool {
-        if c.groves.iter().any(|g| g.path(x, z)) {
+        if c.groves.iter().any(|g| {
+            g.path(x, z) || (crate::towns::canopy::court_bank(g, x, z)
+                && [FOREST.salt, GROVE.salt, LONE.salt, BANK.salt, SNAG.salt].contains(&rule.salt))
+        }) {
             return false;
         }
         if self.in_patch(x, z) {

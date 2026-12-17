@@ -1,8 +1,7 @@
 # The background music (soundtrack)
 
 Recorded pieces play quietly under the game: a piece that fits where the player is, then
-silence, then another. They are for long sessions, so there are many of them (96, about
-4.5 hours) and none comes back before the others of its place have been heard.
+silence, then another. They are for long sessions, so there are over four hours of music and none comes back before the others of its place have been heard.
 
 This is not the bard's music ([MUSIC.md](MUSIC.md)): that is made while it plays, by the
 `song` crate, and it comes first. The background music makes room for it.
@@ -78,7 +77,16 @@ The verify report has `music` (the id of the piece that sounds, or `silence`) an
 `music_battle`. `cargo test -p solvane_game --lib soundtrack` runs the director against a
 deck that plays in its head, and one piece through Engine's mixer without a sound card.
 
-## Making pieces
+## Canopy scores
+
+In `places.towns`, a settlement ID takes priority over the market culture.
+The same key applies to the market, approach and upper city. Each capital
+prefers its own day or night theme, then its companion arrangement.
+Render the four tracks of kind `score` with `python tools/music/canopy.py`.
+The script uses NumPy, SciPy and ffmpeg. The game streams the Ogg files
+through its usual mixer. The prompt field describes each score for the listening page.
+
+## Making other pieces
 
 [`tools/music/make.py`](../tools/music/make.py) makes them with Google Lyria (3 Pro, through
 OpenRouter, about $0.08 a piece). A piece is an entry in `tracks` with its `prompt`; the

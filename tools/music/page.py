@@ -35,6 +35,10 @@ GROUPS = [
         ("night_dark", "Night in the fen, the marches and on the Sundered Coast"),
     ]),
     ("Towns", [
+        ("sylvaris_day", "Sylvaris by day"),
+        ("sylvaris_night", "Sylvaris at night"),
+        ("vael_root_day", "Vael-Root by day"),
+        ("vael_root_night", "Vael-Root at night"),
         ("town", "Human towns and villages"),
         ("town_harbor", "Valenport"),
         ("town_halfling", "Halfling towns"),
@@ -181,7 +185,7 @@ input[type=range] { width: 100%; accent-color: var(--lamp); }
   </div>
 </header>
 <div id="lists"></div>
-<p style="color:var(--dim);font-size:13px;margin-top:40px;max-width:65ch">Made with <!--MODEL--> through OpenRouter. The game plays Ogg Vorbis files; this page plays MP3 copies of them. In the game a piece is followed by silence, and a fight or a bard's music makes it step aside.</p>
+<p style="color:var(--dim);font-size:13px;margin-top:40px;max-width:65ch">The canopy themes were scored locally. Other pieces use <!--MODEL--> through OpenRouter. The game plays Ogg Vorbis files; this page plays MP3 copies of them. In the game a piece is followed by silence, and a fight or a bard's music makes it step aside.</p>
 </main>
 <div id="deck"><div class="in">
   <div class="keys">
@@ -222,7 +226,7 @@ function build() {
       for (const t of mine) {
         order.push(t.id);
         const li = document.createElement("li");
-        li.innerHTML = `<div class="line"><button class="row"><span class="glyph">&#9654;</span><span class="title"></span><span class="id"></span><span class="len"></span></button><button class="swap" aria-pressed="false">Replace</button></div><details><summary>What Lyria was asked for</summary><p></p></details>`;
+        li.innerHTML = `<div class="line"><button class="row"><span class="glyph">&#9654;</span><span class="title"></span><span class="id"></span><span class="len"></span></button><button class="swap" aria-pressed="false">Replace</button></div><details><summary>About the music</summary><p></p></details>`;
         li.querySelector(".title").textContent = t.title;
         li.querySelector(".id").textContent = t.id;
         li.querySelector(".len").textContent = clock(t.seconds);

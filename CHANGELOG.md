@@ -2,6 +2,12 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.541 (2026-12-17)
+
+- Six winding stairs in Vael-Root climb to three new crossings above the old streets. Follow the first pair around the trees on either side of the Bough Walk.
+- The tree beneath Vael-Root’s court now grows from the riverbed. In Sylvaris, fluted arches reach from the banks to the suspended court. Engine 0.387 breaks up the repeating rock on exposed cliffs throughout the world.
+- Sylvaris and Vael-Root each have their own day and night themes, from the market up into the canopy.
+
 ## 0.540 (2026-12-17)
 
 - Fights run faster on PCs whose processor cores have two hardware threads each: on Arnd's desktop a fight frame takes about 6.5 ms instead of 8.6 ms (about 150 frames a second instead of 116). Engine 0.385 keeps the game's thread, the drawing thread and their helpers on cores of their own; before, Windows put two of them on one core and both ran a third slower. `ENGINE_FRAME_OWN_CORES=0` switches it off.

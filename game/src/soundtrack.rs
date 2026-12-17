@@ -124,7 +124,7 @@ impl Land {
     }
 }
 
-/// The lists of pieces of the towns of one culture.
+/// The lists of pieces of a named settlement or a whole culture.
 #[derive(Deserialize, Clone, Debug)]
 #[serde(deny_unknown_fields)]
 pub struct Town {
@@ -361,7 +361,7 @@ pub fn missing_files(root: &Path) -> Vec<PathBuf> {
 pub enum Spot {
     /// The front end.
     Menu,
-    /// In a settlement the map gives a culture with music of its own.
+    /// Town music key (settlement id first, otherwise culture).
     Town { region: String, culture: String },
     /// Under a roof outside a town: a cave, a barrow, a dungeon.
     Under { region: String },
@@ -370,18 +370,42 @@ pub enum Spot {
 }
 
 impl Spot {
-    /// The spot at `feet` in `region` of the map: a settlement's ground (its
-    /// footprint and a little more) before the land round it.
-    pub fn at(rules: &Rules, map: &WorldMap, region: &str, feet: Vec3, roofed: bool) -> Spot {
+    /// The lower market, the climb and the upper city share a score.
+    /// Use the surveyed bounds so the music follows changes to the layout.
+    pub fn at(
+        rules: &Rules,
+        map: &WorldMap,
+        groves: &[solvane_areas::continent::canopy::Grove],
+        region: &str,
+        feet: Vec3,
+        roofed: bool,
+    ) -> Spot {
         let region = region.to_string();
         let edge = rules.places.town_edge_m;
-        let town = (map.places.iter())
-            .filter(|p| p.kind == "settlement")
-            .filter_map(|p| {
-                let culture = p.culture.as_ref()?;
-                rules.places.towns.get(culture)?;
-                let d = (p.at[0] as f32 - feet.x).hypot(p.at[1] as f32 - feet.z);
-                (d < p.footprint_m? + edge).then_some((d, culture))
+        let upper = groves
+            .iter()
+            .find(|g| g.contains(feet.x, feet.z) || g.path(feet.x, feet.z));
+        let town = map
+            .places
+            .iter()
+            .enumerate()
+            .filter(|(_, p)| p.kind == "settlement")
+            .filter_map(|(i, p)| {
+                let d = if upper.is_some_and(|g| g.town == i) {
+                    0.
+                } else {
+                    let d = (p.at[0] - feet.x).hypot(p.at[1] - feet.z);
+                    if d >= p.footprint_m? + edge {
+                        return None;
+                    }
+                    d
+                };
+                let (key, _) = rules
+                    .places
+                    .towns
+                    .get_key_value(&p.id)
+                    .or_else(|| rules.places.towns.get_key_value(p.culture.as_ref()?))?;
+                Some((d, key))
             })
             .min_by(|a, b| a.0.total_cmp(&b.0));
         match town {
@@ -1485,12 +1509,61 @@ mod tests {
         // On the map: the village's ground is the town, a camp keeps the land's music.
         let map = WorldMap::load(&root().join("../data"), "veridia").unwrap();
         let at = |x: f32, z: f32, roofed| {
-            Spot::at(&b.deck.rules, &map, DOWNS, Vec3::new(x, 0.0, z), roofed)
+            Spot::at(
+                &b.deck.rules,
+                &map,
+                &[],
+                DOWNS,
+                Vec3::new(x, 0.0, z),
+                roofed,
+            )
         };
         assert_eq!(at(-1050.0, -230.0, true), village.spot);
         assert!(matches!(at(-1050.0, -100.0, false), Spot::Wild { .. }));
         assert!(matches!(at(-1050.0, -100.0, true), Spot::Under { .. }));
         assert!(matches!(at(2050.0, 750.0, false), Spot::Wild { .. }));
+    }
+
+    #[test]
+    fn canopy_music_follows_the_walk_from_the_market() {
+        let b = bench();
+        let rules = &b.deck.rules;
+        let map = WorldMap::load(&root().join("../data"), "veridia").unwrap();
+        for (town, p) in map
+            .places
+            .iter()
+            .enumerate()
+            .filter(|(_, p)| p.canopy.is_some())
+        {
+            let site = p.canopy.as_ref().unwrap();
+            let entry = map
+                .places
+                .iter()
+                .find(|q| q.id == site.approach)
+                .unwrap()
+                .at;
+            let g = solvane_areas::continent::canopy::Grove {
+                town,
+                style: site.style,
+                origin: site.origin(p.at, 0.),
+                entry: [entry[0], 0., entry[1]],
+            };
+            let [x, y, z] = g.origin;
+            for feet in [
+                Vec3::new(p.at[0], 0., p.at[1]),
+                Vec3::from_array(g.entry),
+                Vec3::new(x, y + 50., z),
+                Vec3::new(x + 120., y + 125., z + 380.),
+            ] {
+                let spot = Spot::at(rules, &map, &[g], &p.region, feet, true);
+                for phase in ["day", "night"] {
+                    assert_eq!(
+                        rules.scene(&spot, phase).calm[0],
+                        format!("{}_{}", p.id, phase)
+                    );
+                }
+            }
+        }
     }
 
     #[test]
