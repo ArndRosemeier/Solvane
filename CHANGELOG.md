@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.567 (2026-12-17)
+
+- Valenport stands in the bones of a far older, far grander imperial city. The Long Aqueduct crosses the roofs on two tiers of arches, 55 m high, with fallen bays, timber shoring, turf on its ledges and ivy down its piers. Giant columns line the Sea Road from the market to the sea gate, some snapped, some down to stumps, behind a triumphal arch. Two colossi stand at the harbour mouth: one whole, one broken at the waist with its head in the bay. Figures carved from our own people stand on the arch and on lone columns (`tools/statues/valenport.json`). Every piece is fitted to the town's real plan when the town is built, so it never buries a house, a street, a door or a mooring, and all of it is solid (`game/src/towns/landmarks/valenport/old_empire/`, references in `calibration/valenport_imperial/`).
+- Valenport's tall door steps run along the house fronts up to a small landing at the door, instead of standing three metres out into the lanes. 43 houses have such a flight, townsfolk walk the turn, and a well or stall that stood in the way moves aside (Engine 0.404; town palettes take `"wall_stairs": true`, see `harbour_wards` in map.json).
+
 ## 0.566 (2026-12-17)
 
 - The signpost at the Hanging-Tree Crossroads watch-camp is lettered too, like every other road sign: it names Duskhollow Keep, Ashbury and Wayfarer's Rest down their roads, with their distances, in the painted oak of the human lands. The blank signpost model is gone; a camp signpost with no road beside it now stops the loading with an error instead of standing blank.
