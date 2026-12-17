@@ -9,8 +9,15 @@ use solvane_areas::continent::{
     Continent,
 };
 use std::sync::OnceLock;
+mod abutments;
 mod river;
 mod roots;
+
+/// The bank beneath the rib vault or living arches needs room for their feet.
+pub(crate) fn court_bank(site: &Grove, x: f32, z: f32) -> bool {
+    let c = city::HEART + Vec3::from_array(site.origin);
+    (x - c.x).abs() < 65. && (z - c.z).abs() < 35.
+}
 
 /// One counter on each side of the suspended court. Face the pedestrian
 /// ring and leave the six bridge mouths and the main aisle clear.
@@ -100,9 +107,10 @@ impl District {
                 s.terrace.center.y - s.base.position.y,
             ));
         }
-        if self.site.style == Style::Arbor {
-            b.opaque.push(roots::grow(land, offset, &mut b.solids)?);
-        }
+        b.opaque.push(match self.site.style {
+            Style::Arbor => roots::grow(land, offset, &mut b.solids)?,
+            Style::Crystal => abutments::vault(land, offset, &mut b.solids)?,
+        });
         for solid in &mut b.solids {
             match solid {
                 Solid::Box { center, .. } => *center += offset,

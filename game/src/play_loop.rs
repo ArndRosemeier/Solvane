@@ -3208,6 +3208,7 @@ impl PlayLoop {
                 spot: Spot::at(
                     soundtrack.rules(),
                     &continent.map,
+                    &continent.groves,
                     region,
                     feet,
                     cam.indoors > 0.5,

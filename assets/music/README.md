@@ -1,11 +1,15 @@
 # The background music
 
-96 instrumental pieces (Ogg Vorbis, about 3 minutes each), played by
+Instrumental pieces (Ogg Vorbis, about 3 minutes each), played by
 `game/src/soundtrack.rs` as `data/soundtrack.json` says ([systems/SOUNDTRACK.md](../../systems/SOUNDTRACK.md)).
 
 ## Where they come from
 
-Every piece was **generated with Google's Lyria 3 Pro music model** (`google/lyria-3-pro-preview`,
+The four `sylvaris_*` and `vael_root_*` pieces have original scores and synthesized voices.
+Run `python tools/music/canopy.py` with NumPy, SciPy and ffmpeg to render those locally.
+The model and service terms below apply only to the other pieces.
+
+The original collection was **generated with Google's Lyria 3 Pro music model** (`google/lyria-3-pro-preview`,
 through OpenRouter) on 2026-12-07 for this game, from the prompt recorded with the piece in
 `data/soundtrack.json` (`tracks[].prompt` between the halves of `made_with.frames`).
 `tools/music/make.py` makes them again; a new take is a different piece.
