@@ -627,3 +627,28 @@ fn trophies_of_one_family_stack_across_levels_and_keep_their_worth() {
     );
     assert!(inv.get(Loc::Pack(5)).is_none());
 }
+
+/// Arnd (2026-12-18): only behaviour decides what stacks. A rune found at level 10 and one
+/// found at level 30 set the same augment, so they stack and stay runes of their grade; a
+/// rune of another grade does not.
+#[test]
+fn runes_that_set_the_same_augment_stack_whatever_level_dropped_them() {
+    let r = rules();
+    let mut inv = Inventory::new(r, owner("wizard", 30), 0);
+    let take = |inv: &mut Inventory, g: Goods| {
+        inv.apply(r, ItemOp::Take { thing: Thing::Goods(g), count: 1 }).unwrap();
+    };
+    let low = r.graded_rune("searing", 10, Rarity::Rare).unwrap();
+    let high = r.graded_rune("searing", 30, Rarity::Rare).unwrap();
+    assert_ne!(low.value, high.value, "the level only sets the worth");
+    take(&mut inv, low.clone());
+    take(&mut inv, high.clone());
+    let s = inv.get(Loc::Pack(0)).unwrap();
+    assert_eq!(s.count, 2, "one stack");
+    let Thing::Goods(g) = &s.thing else { panic!("goods") };
+    assert_eq!(g.value, (low.value + high.value).div_ceil(2));
+    assert_eq!(r.rune_grade(g), Some(Rarity::Rare), "still a rare rune");
+    assert_eq!(r.rune_pick(g).and_then(|p| r.pick_rune(&p)).as_ref(), Some(g), "set and taken out, the same rune");
+    take(&mut inv, r.graded_rune("searing", 10, Rarity::Uncommon).unwrap());
+    assert_eq!(inv.get(Loc::Pack(1)).unwrap().count, 1, "another grade, another stack");
+}
