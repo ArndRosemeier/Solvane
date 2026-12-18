@@ -118,8 +118,10 @@ const FOG_M: f32 = 30.0;
 const PANEL_W: f32 = 2.8;
 const PANEL_BOTTOM: f32 = -1.0;
 const PANEL_SPRING: f32 = 0.3;
-/// The plane they hang in (just inside the wall).
+/// The plane their frames stand in (just inside the wall).
 const PANEL_X: f32 = HALF_W - 0.05;
+/// How deep the pictures are set into the wall, in niches.
+const NICHE: f32 = 0.24;
 /// The arches: how far they stand in from the wall, and their depth.
 const RIB_IN: f32 = 0.17;
 const RIB_DEPTH: f32 = 0.26;
@@ -1076,7 +1078,13 @@ fn wall_light(p: Vec3, panels: &[&Panel], bays: &[(i64, f32)]) -> (f32, f32, f32
         // Light spills onto the wall beside the painting and the vault and
         // floor in front of it.
         let same = if p.x * pn.side > 0.0 { 1.0 } else { 0.35 };
-        let k = (-(d.z * d.z) / 3.4 - (d.y * d.y) / 2.6).exp() * same;
+        let k = if p.y <= FLOOR + 0.01 {
+            // A pool of its light on the floor before it.
+            let off = HALF_W - p.x * pn.side;
+            (-(d.z * d.z) / 3.0 - (off * off) / 2.0).exp() * 0.9
+        } else {
+            (-(d.z * d.z) / 3.4 - (d.y * d.y) / 2.6).exp() * same
+        };
         let pc = glow_colour(PAINTINGS[pn.pic].1);
         c = (c.0 + pc.0 * k, c.1 + pc.1 * k, c.2 + pc.2 * k);
     }
@@ -1205,6 +1213,97 @@ fn walls(
     painter.add(Shape::mesh(haze));
 }
 
+/// The top of a painting's outline at `u` (0..1 along it): straight sides
+/// up to [`PANEL_SPRING`], then a round arch.
+fn panel_top(u: f32) -> f32 {
+    let rad = PANEL_W * 0.5;
+    PANEL_SPRING + rad * (1.0 - (2.0 * u - 1.0).powi(2)).max(0.0).sqrt()
+}
+
+/// A point of painting `p` at `u` along it (from the viewer's left) and
+/// height `y`, in the plane `x` from the passage's middle.
+fn panel_point(p: &Panel, u: f32, y: f32, x: f32) -> Vec3 {
+    let z0 = p.z - PANEL_W * 0.5;
+    // Left wall: the viewer faces -x, so its left is +z.
+    let z = if p.side < 0.0 {
+        z0 + (1.0 - u) * PANEL_W
+    } else {
+        z0 + u * PANEL_W
+    };
+    Vec3::new(p.side * x, y, z)
+}
+
+/// The outline of a painting in (u, height): up its left side, over the
+/// arch, down its right side and back along the sill.
+fn panel_outline() -> Vec<(f32, f32)> {
+    let mut out = vec![(0.0, PANEL_BOTTOM)];
+    out.extend((0..=24).map(|j| {
+        let u = j as f32 / 24.0;
+        (u, panel_top(u))
+    }));
+    out.extend([(1.0, PANEL_BOTTOM), (0.0, PANEL_BOTTOM)]);
+    out
+}
+
+/// The sides of a painting's niche, between the wall and the picture: the
+/// passage's stone, lit by the picture toward the back. Drawn after the
+/// picture, so the near side hides its edge as the eye passes.
+fn niche(
+    painter: &Pen,
+    view: &View,
+    p: &Panel,
+    stone: Option<egui::TextureId>,
+    f: f32,
+    alpha: f32,
+) {
+    let glow = glow_colour(PAINTINGS[p.pic].1);
+    let shade = |deep: bool| {
+        let (base, lit) = if deep { (0.30, 0.55) } else { (0.10, 0.12) };
+        let c = (
+            40.0 * base + glow.0 * lit,
+            40.0 * base + glow.1 * lit,
+            60.0 * base + glow.2 * lit,
+        );
+        let c = scale3(c, 1.0 - f);
+        if stone.is_some() {
+            solid(scale3(c, 1.6), alpha)
+        } else {
+            solid(scale3(c, 0.5), alpha)
+        }
+    };
+    let mut m = Mesh::with_texture(stone.unwrap_or_default());
+    let uv = |s: f32, d: f32| {
+        if stone.is_some() {
+            pos2(s / 2.4, d / 2.4)
+        } else {
+            WHITE_UV
+        }
+    };
+    let mut s = 0.0;
+    let mut last: Option<Vec3> = None;
+    for (i, &(u, y)) in panel_outline().iter().enumerate() {
+        let front = panel_point(p, u, y, PANEL_X);
+        if let Some(l) = last {
+            s += (front - l).length();
+        }
+        last = Some(front);
+        for (x, deep) in [(PANEL_X, false), (HALF_W + NICHE, true)] {
+            let w = panel_point(p, u, y, x);
+            m.vertices.push(Vertex {
+                pos: view.at(Vec3::new(w.x, w.y, w.z.max(NEAR))),
+                uv: uv(s, x - PANEL_X),
+                color: shade(deep),
+            });
+        }
+        if i > 0 {
+            let b = (i as u32 - 1) * 2;
+            m.add_triangle(b, b + 1, b + 3);
+            m.add_triangle(b, b + 3, b + 2);
+        }
+    }
+    painter.add(Shape::mesh(m));
+}
+
 /// Where a painting's columns stand (u 0..1 along it, from the viewer's
 /// left): a steady share of their depth apart, as the walls' rings
 /// ([`depth_steps`]), so the picture keeps its shape as the eye passes; at
@@ -1245,21 +1344,11 @@ fn panel(
 ) {
     let (path, avg) = PAINTINGS[p.pic];
     let z0 = p.z - PANEL_W * 0.5;
-    let rad = PANEL_W * 0.5;
-    let apex = PANEL_SPRING + rad;
-    let h = apex - PANEL_BOTTOM;
-    // The outline (bottom left round the arch to bottom right), in u 0..1
-    // along the wall (from the side the viewer sees as left) and height.
-    let top = |u: f32| PANEL_SPRING + rad * (1.0 - (2.0 * u - 1.0).powi(2)).max(0.0).sqrt();
-    let world = |u: f32, y: f32| -> Vec3 {
-        // Left wall: the viewer faces -x, so its left is +z.
-        let z = if p.side < 0.0 {
-            z0 + (1.0 - u) * PANEL_W
-        } else {
-            z0 + u * PANEL_W
-        };
-        Vec3::new(p.side * PANEL_X, y, z)
-    };
+    let h = PANEL_SPRING + PANEL_W * 0.5 - PANEL_BOTTOM;
+    // The outline in u 0..1 along the wall (from the side the viewer sees
+    // as left) and height; the frame stands in the wall's plane.
+    let top = panel_top;
+    let world = |u: f32, y: f32| panel_point(p, u, y, PANEL_X);
     let mid = p.z.max(NEAR);
     let f = view.fog(mid);
     let px = view.focal * PANEL_W / mid;
@@ -1300,7 +1389,7 @@ fn panel(
         let yt = top(u);
         for r in 0..=ROWS {
             let y = PANEL_BOTTOM + (yt - PANEL_BOTTOM) * r as f32 / ROWS as f32;
-            let w = world(u, y);
+            let w = panel_point(p, u, y, HALF_W + NICHE);
             let at = view.at(Vec3::new(w.x, w.y, w.z.max(NEAR)));
             let v = 1.0 - (y - PANEL_BOTTOM) / h;
             under.vertices.push(Vertex {
@@ -1375,15 +1464,14 @@ fn panel(
         painter.add(Shape::mesh(pic));
         painter.add(Shape::mesh(haze));
     }
+    let stone = skin_ui.image_texture(STONE, width, true).map(|s| s.0);
+    niche(painter, view, p, stone, f, alpha);
 
     // The frame: bronze moulding round the outline, a gold edge, the glass lip.
-    let mut outline: Vec<Vec3> = vec![world(0.0, PANEL_BOTTOM)];
-    for j in 0..=24 {
-        let u = j as f32 / 24.0;
-        outline.push(world(u, top(u)));
-    }
-    outline.push(world(1.0, PANEL_BOTTOM));
-    outline.push(world(0.0, PANEL_BOTTOM));
+    let outline: Vec<Vec3> = panel_outline()
+        .into_iter()
+        .map(|(u, y)| world(u, y))
+        .collect();
     let bronze = mix3((40.0, 28.0, 22.0), FOG, f);
     let gold = mix3((236.0, 182.0, 96.0), FOG, f * 0.8);
     for pair in outline.windows(2) {
