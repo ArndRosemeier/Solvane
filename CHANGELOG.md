@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.604 (2026-12-18)
+
+- The Pale Crown shines at every phase. At new moon its burning core lights the dark face from within and the cracks glow brighter, so it stays a sight on every night of its week. The phases still show.
+
 ## 0.603 (2026-12-18)
 
 - Woods and meadows now carry on beyond the last individual trees, even on Low. Distant crowns take their colour and height from the trees that grow there. Their transition follows the current detail setting and automatic tuning.
