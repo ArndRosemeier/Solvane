@@ -120,6 +120,34 @@ fn a_veteran_leaves_its_spot_walks_the_ring_and_is_its_old_self_once_it_ends() {
 }
 
 #[test]
+fn a_veteran_of_a_patrol_walks_on_in_its_file() {
+    let c: Camp = serde_json::from_str(
+        r#"{ "id": "walkers", "name": "Patrol", "at": [0.0, 0.0],
+             "patrol": { "route": [[0.0, 0.0], [30.0, 0.0], [30.0, 40.0]], "pause_s": [4.0, 6.0] },
+             "mobs": [ { "creature": "redjaw_scout", "level": 9 },
+                       { "creature": "redjaw_scout", "level": 9, "at": [1.2, 2.2] } ] }"#,
+    )
+    .unwrap();
+    let mut h = Host::new(rules(), OpenGround, "Downs", vec![]);
+    camps::spawn(&mut h, vec![c], &looks(), |_, _| 0.0, |_, _, _| Ok(0.0)).unwrap();
+    let u = h.mobs().map(|m| m.unit).max().unwrap();
+    assert!(h.can_be_veteran(u));
+    h.make_veteran(u, 3).unwrap();
+    assert_eq!(h.mob(u).unwrap().rank, Rank::Veteran);
+    assert!(h.roam_of(u).is_none(), "no ring of its own");
+    let start = h.mob(u).unwrap().feet;
+    for _ in 0..(20.0 * 20.0) as usize {
+        h.tick();
+        for _ in 0..3 {
+            frame(&mut h, 1.0 / 60.0);
+        }
+    }
+    let m = h.mob(u).unwrap();
+    assert!(flat(m.feet, start) > 5.0, "it walked on with the patrol");
+    assert!(flat(m.feet, m.home) < 4.0, "at its place in the file");
+}
+
+#[test]
 fn about_two_in_a_hundred_come_as_veterans_and_only_where_they_may() {
     let mut camps_ = Vec::new();
     for i in 0..60 {

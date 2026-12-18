@@ -68,7 +68,9 @@ fn main() -> Result<(), String> {
     );
     // Veterans (veterans.json): the camps with a ring to roam, and the mobs
     // there that may come as one.
-    let ringed: Vec<_> = camps.iter().filter(|c| !c.roam.is_empty()).collect();
+    let ringed: Vec<_> = (camps.iter())
+        .filter(|c| !c.roam.is_empty() || c.patrol.is_some())
+        .collect();
     let may = ringed
         .iter()
         .flat_map(|c| &c.mobs)
@@ -78,8 +80,12 @@ fn main() -> Result<(), String> {
                 .is_ok_and(|d| rules.has_veterans(&d.family, d.rank))
         })
         .count();
+    let patrols = camps.iter().filter(|c| c.patrol.is_some()).count();
+    let perched = camps.iter().filter(|c| !c.perches.is_empty()).count();
     println!(
-        "veteran rings: {} of {} camps; {may} mobs may be veterans, about {:.0} at a time",
+        "veterans: {} of {} camps have a ring or are a patrol ({patrols} patrols, \
+         {perched} on perches); \
+         {may} mobs may be veterans, about {:.0} at a time",
         ringed.len(),
         camps.len(),
         may as f32 * rules.veterans.chance

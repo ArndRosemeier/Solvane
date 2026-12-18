@@ -9,8 +9,9 @@
 //!   body (`size`).
 //! - It roams: it leaves its camp's spots and walks the camp's ring
 //!   (`Camp::roam`, found on the land when the camps were planned), standing
-//!   a while at each point. It fights alone: its camp is not pulled with it
-//!   from across the ring, nor it with its camp (only by the link radius).
+//!   a while at each point. On its round it fights alone: its camp is not
+//!   pulled with it from across the ring, nor it with its camp (only by the
+//!   link radius). A veteran of a patrol walks on in its file.
 //! - Only the host rolls and roams; a guest's copy takes the veteran's seed
 //!   from the host (`MobNet::veteran`) and makes the same name and sheet.
 
@@ -65,7 +66,9 @@ impl Host {
             return false;
         };
         let paired = self.named.contains_key(&unit) || self.named.values().any(|p| *p == unit);
-        let ring = camp.roam.len() >= self.rules.veterans.roam.min_points;
+        // A ring round its camp to roam, or a patrol it walks with.
+        let ring = camp.roam.len() >= self.rules.veterans.roam.min_points
+            || self.patrols.contains_key(&m.camp);
         let perched = camp
             .mobs
             .get(m.variant)
@@ -109,7 +112,7 @@ impl Host {
         camp: usize,
         pace: impl Fn(&Mob) -> Result<f32, String>,
     ) -> Result<(), String> {
-        if self.camps[camp].roam.is_empty() {
+        if self.camps[camp].roam.is_empty() && !self.patrols.contains_key(&camp) {
             return Ok(());
         }
         let mut units: Vec<UnitId> = (self.mobs.values())

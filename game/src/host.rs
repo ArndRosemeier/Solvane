@@ -2417,7 +2417,7 @@ impl Host {
                     continue;
                 }
                 // A veteran fights alone: no camp-wide pull either way.
-                let loner = me.veteran.is_some() || o.veteran.is_some();
+                let loner = self.roaming(mob) || self.roaming(o.unit);
                 let camp = o.camp == me.camp && !loner;
                 if !camp && o.creature != me.creature && !(loner && o.camp == me.camp) {
                     continue;
