@@ -91,7 +91,11 @@ What comes of it, and who reads it:
 - **Rock in the air** (`Continent::rock_at`, `rock_peak`): hard beds jut over
   weak ones, a narrow cleft's lips may close into a roof, and passages run
   through blocks at the level of the land. `Land::density` adds it and
-  `Land::solid_above` bounds it, so near voxels and far tiles agree. A
+  `Land::solid_above` bounds it, so near voxels and far tiles agree. Its
+  spans are measured from the ground itself: where a cliff's blocks stand
+  out of the wall the Engine hands the voxels the face's height, and
+  `Land::density_on_face` takes that for the land only (measured from the
+  face, every bed climbed over its rim as teeth and slivers). A
   point's own rule knows nothing of its neighbours, so the beds that jut
   are laid once (`District::lay_juts`, on the continent's finished land) and
   only what is held stays. Held is judged on the far land's lattice: the

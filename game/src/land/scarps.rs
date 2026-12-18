@@ -176,6 +176,17 @@ fn clad(
                 continue;
             };
             let q = column + run.uphill * t;
+            // The wall stands behind the whole block, to its top: a block
+            // of the top course otherwise stands over the rim as a tooth,
+            // and one at a wall's corner hangs half in the air.
+            let behind = [-0.85, 0., 0.85].map(|side| {
+                let p = q + Vec2::new(right.x, right.z) * (side * width * 0.5) + run.uphill * BEDDED;
+                height(p.x, p.y)
+            });
+            let rise = rise.min(behind.into_iter().fold(f32::MAX, f32::min) - RIM - y);
+            if rise < LEAST_RISE {
+                continue;
+            }
             let block = Block {
                 at: Vec3::new(q.x - origin.x, y, q.y - origin.y),
                 right,
@@ -200,6 +211,10 @@ fn clad(
 
 /// How far a block is bedded into the wall behind its face, metres.
 const BEDDED: f32 = 1.2;
+/// A block's top stays this far under the land behind it, metres.
+const RIM: f32 = 0.3;
+/// A block lower than this is left out, metres.
+const LEAST_RISE: f32 = 1.6;
 
 /// One block of a course, in the frame of its face: `right` along the
 /// wall, up, and `uphill` into it. `at` is the foot of its face's middle.
@@ -301,6 +316,8 @@ fn a_sheer_run_is_clad_once_with_blocks_bedded_in_its_face() -> EngineResult<()>
             assert!(n.x < 0.5, "a face at {p} looks into the wall: {n}");
         }
         assert!(model.positions.iter().any(|p| p.y > 26.), "up to the top");
+        let over = model.positions.iter().map(|p| p.y).fold(f32::MIN, f32::max);
+        assert!(over <= 30., "a block stands {} m over the rim: a tooth", over - 30.);
     }
     assert_eq!(runs, 1, "one cell owns the stretch");
     assert!(survey(&|x, _| x * 0.5, 2, 0).is_none(), "a slope is no wall");

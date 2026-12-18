@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.623 (2026-12-18)
+
+- The rims of the chalk walls are clean from close by: the teeth, slivers and small arcs that stood on them are gone, and so are the flakes that hung before nearby walls. Where a wall's blocks stand out of its face, the overhanging beds were lifted with them and climbed over the rim. Needs Engine 0.425, which tells the land the ground and the face apart (`density_on_face`).
+- A block on a sheer wall never stands taller than the wall behind it.
+
 ## 0.622 (2026-12-18)
 
 - Solkara winds around the First Flame. Follow the bronze arcade from the pilot court past crescent workshops and out to the basalt and sunstone homes. Four roads cut across the spiral.
