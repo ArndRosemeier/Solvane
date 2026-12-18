@@ -584,17 +584,24 @@ fn summoned_elemental_follows_and_replicates() {
         .expect("a new magician can summon");
     assert_eq!(host.fight().unit(id).pet_kind(), Some("earth_elemental"));
     assert!(host.fight().distance(owner, id) > 1.0);
+    // Fight::summon replaces a living summon when the new cast completes.
+    // A joining guest must see only the replacement alive.
+    let first = id;
     host.apply_intent(who, cast);
-    assert!(host
-        .take_events()
-        .iter()
-        .any(|e| matches!(e.event, Event::Refused { .. })));
+    assert_eq!(host.fight().pet_of(owner), Some(first));
+    for _ in 0..80 {
+        host.tick();
+    }
+    let id = host.fight().pet_of(owner).unwrap();
+    assert_ne!(id, first);
+    assert!(!host.fight().unit(first).alive());
     host.put_player(who, [60., 4., 0.], 0.0);
     host.tick();
     assert!(host.fight().distance(owner, id) < 2.0);
     let snap = solvane_game::host::Publisher::new().snapshot(&host, 0.0);
     let copy = make(&snap, who).unwrap();
     assert_eq!(copy.fight().pet_of(owner), Some(id));
+    assert!(!copy.fight().unit(first).alive());
     assert_eq!(copy.fight().unit(id).pet_kind(), Some("earth_elemental"));
     // The guest protocol packs positions in centimetres.
     for (a, b) in copy
@@ -615,4 +622,79 @@ fn summoned_elemental_follows_and_replicates() {
     }
     host.leave(who);
     assert!(!host.fight().unit(id).alive());
+}
+
+/// With SOLVANE_TEST_LIVE_HUB=1 this also checks the configured relay, in a
+/// private room with disposable characters. Normally the test stays offline.
+#[test]
+#[ignore = "slow: a complete 4096-mob world through both snapshot workers"]
+fn a_full_world_opens_once_and_a_late_guest_keeps_up() {
+    use solvane_game::coop::{host_options, HubConfig};
+    use std::time::{Duration, Instant};
+
+    let relay = Relay::new();
+    let live = std::env::var("SOLVANE_TEST_LIVE_HUB").as_deref() == Ok("1");
+    let config =
+        live.then(|| HubConfig::load(std::path::Path::new(env!("CARGO_MANIFEST_DIR"))).unwrap());
+    let connect = |name| match &config {
+        Some(cfg) => cfg.connect(name),
+        None => memory_hub(&relay, name),
+    };
+    let (mut h, _) = world();
+    for i in 1..4096 {
+        let feet = [200.0 + i as f32 * 0.317, 0.0, (i % 79) as f32 * 1.71];
+        h.spawn_mob("redjaw_scout", 4, feet, i as f32 * 0.071, i, 0)
+            .unwrap();
+    }
+    let raw = solvane_game::host::Publisher::new().snapshot(&h, 0.0);
+    assert!(serde_json::to_value(&raw).unwrap().to_string().len() > 1 << 20);
+    let mut options = host_options(rules(), BUILD, "Veridia", "Test host");
+    options.public = false;
+    let mut side = HostSide::open(connect("Test host"), options, &mut h);
+    let mut guest: Option<GuestSide> = None;
+    let mut copy = stand_in();
+    let start = Instant::now();
+    let mut welcome = None;
+    while start.elapsed() < Duration::from_secs(30) {
+        for notice in side.poll(&mut h, |_, _| ([-58.0, 0.0, 0.0], 90.0)) {
+            if let Notice::Failed { reason } = notice {
+                panic!("{reason}");
+            }
+        }
+        if side.code().is_some() {
+            h.tick();
+            side.publish(&mut h, 1000.0).unwrap();
+            if h.tick_count() == 1 {
+                assert_eq!(side.bytes_out(), 0, "birth delta sent before opening state");
+            }
+        }
+        if guest.is_none() && side.bytes_by_part().get("snap").copied().unwrap_or(0) > 0 {
+            let bytes = side.bytes_by_part()["snap"];
+            assert!((16384..(1 << 20) - 128).contains(&bytes));
+            eprintln!("opening snapshot: {bytes} bytes");
+            guest = Some(GuestSide::join(
+                connect("Bram"),
+                side.code().unwrap(),
+                BUILD,
+                character("Bram", "human", "warrior", 10),
+            ));
+        }
+        if let Some(g) = &mut guest {
+            for notice in g.poll(&mut copy, make) {
+                match notice {
+                    Notice::Over { reason } => panic!("{reason}"),
+                    Notice::Welcome { .. } => welcome = Some(copy.tick_count()),
+                    _ => {}
+                }
+            }
+            if welcome.is_some_and(|t| copy.tick_count() >= t + 5) {
+                assert_eq!(copy.mobs().count(), 4096);
+                assert_eq!(copy.player(PlayerId(1)).unwrap().name, "Bram");
+                side.leave();
+                return;
+            }
+        }
+        std::thread::sleep(Duration::from_millis(if live { 50 } else { 2 }));
+    }
+    panic!("guest did not receive the world and five subsequent ticks");
 }

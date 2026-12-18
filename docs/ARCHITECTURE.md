@@ -6,6 +6,7 @@ See [Building beyond Veridia](EXPANSION.md) for map data, keeper fares and propo
 
 | Task | Use | Guard |
 | --- | --- | --- |
+| Send the initial co-op world or a resync | `HostSide::publish` → `solvane_coop::Host::snapshot` → `snapshot::pack`, then `Guest::poll` in tick order | `one_relay_state_round_trips_and_rejects_bad_data`, `a_full_world_opens_once_and_a_late_guest_keeps_up` |
 | Place remote scenery for a town | `Art::outpost` during landmark preparation | `cinderwick_trail_keeps_the_pins_and_return_lane_open`, `outer_isle_on_foot_from_the_first_ring_to_the_last_shift` |
 | Add a rock span above ground | `LandLoader::with_chalk_window` → `Land::density` and `Land::solid_above` | `a_rotated_window_keeps_its_opening_and_its_bounds`, `CONT_VIEW=window` |
 | Query several terrain levels at one location | Engine `TerrainColumn::new(&land, x, z)` over `Land::density` | `the_same_column_keeps_the_hollow_and_the_land_above_it` |

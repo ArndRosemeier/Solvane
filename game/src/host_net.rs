@@ -320,6 +320,10 @@ impl Publisher {
         Self::default()
     }
 
+    pub(crate) fn has_baseline(&self) -> bool {
+        self.clock_sent.is_some()
+    }
+
     /// The whole world now. What follows is sent from here on.
     pub fn snapshot(&mut self, host: &Host, clock_s: f64) -> WorldSnap {
         let n = host.fight.units().len();
@@ -362,7 +366,6 @@ impl Publisher {
         }
         self.fixtures_sent
             .get_or_insert((snap.opened_fixtures.len(), snap.sluice));
-        self.count("snap", &snap);
         snap
     }
 

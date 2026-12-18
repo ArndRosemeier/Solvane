@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.626 (2026-12-18)
+
+- Fixed co-op disconnecting immediately after the invite code appeared. The host now sends the initial world once, compressed, and keeps subsequent updates in order while it is being prepared. Host and friends must update together.
+
 ## 0.625 (2026-12-18)
 
 - The loose rocks of the Suncoast are chalk: white flat-faced blocks and slabs broken along the beds, in the walls' own rock with its flint seams, tipped as they fell and lying in the ground. The brown round boulders are gone from the downs and from the feet of the walls. A region's recipe names its stone (`scatter.stone`: granite, sandstone or chalk); a name it does not know stops the load.
