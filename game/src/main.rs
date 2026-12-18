@@ -1109,7 +1109,14 @@ fn startup_mark(step: &str) {
     *last = Some((first, now));
 }
 
+/// The system's allocator, with a report in the log when memory runs out
+/// (see `memory_watch`).
+#[global_allocator]
+static ALLOCATOR: solvane_game::memory_watch::Guarded = solvane_game::memory_watch::Guarded;
+
 fn main() -> EngineResult<()> {
+    solvane_game::memory_watch::start_clock();
+    solvane_game::memory_watch::watch();
     startup_mark("begin");
     // The rules live as long as the game (the fight borrows them).
     let rules: &'static Rules =
@@ -1168,6 +1175,10 @@ fn main() -> EngineResult<()> {
     Engine::run_with_settings("Solvane", settings, move |world, frame| {
         if frame.first {
             first_frame(world, mute)?;
+        }
+        // The world's counts for the memory reports, every few seconds.
+        if frame.first || (frame.time / 5.0).floor() != ((frame.time - frame.dt) / 5.0).floor() {
+            solvane_game::memory_watch::census(world);
         }
         // The player's display and graphics settings, and Ctrl+Enter's full screen kept.
         prefs.borrow_mut().keep_in_step(world)?;

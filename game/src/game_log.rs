@@ -79,6 +79,18 @@ pub fn lines() -> Vec<String> {
     )
 }
 
+/// Hands the last `n` kept lines, oldest first, to `out` as (seconds, text),
+/// without allocating; nothing when another thread holds the log (the
+/// out-of-memory report in [`crate::memory_watch`] uses it).
+pub fn write_last(n: usize, out: &mut dyn FnMut(f32, &str)) {
+    if let Ok(r) = ring().try_lock() {
+        let skip = r.lines.len().saturating_sub(n);
+        for (t, l) in r.lines.iter().skip(skip) {
+            out(*t, l);
+        }
+    }
+}
+
 /// `eprintln!` that the cheat menu's log page also shows.
 #[macro_export]
 macro_rules! glog {
