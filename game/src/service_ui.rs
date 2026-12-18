@@ -296,7 +296,7 @@ impl ServiceUi {
         let left = Rect::from_min_size(r.min + vec2(24.0, 56.0), vec2(330.0, r.height() - 80.0));
         if self.greeting(&ui, left, d) {
             self.close();
-            return Some(Intent::Hail { person: d.person.clone() });
+            return Some(Intent::converse(&d.person, None));
         }
 
         // Right: one row per offer.

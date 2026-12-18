@@ -1,0 +1,33 @@
+{
+  "id": "sky_roost_of_vaelryx",
+  "name": "Sky-Roost of Vaelryx",
+  "place": "last_table_circle",
+  "seed": 330004,
+  "note": "A split under the crown. The hot draft climbs west to the hoard. Follow the cold one east to the broken titans.",
+  "site": {"yard": {"at": [2360, 184, -7152], "radius_m": 5, "wall_steep": 2.5}, "gorge": {"from": [2360, 188, -7132], "to": [2360, 184, -7152], "width_m": [8, 10], "wall_steep": 2.5}},
+  "entrances": [
+    {"tunnel": "wind_cut", "name": "Sky-Roost of Vaelryx"}
+  ],
+  "wings": [
+    {"name": "The Wind-Bridge Ascent & Wyvern Aerie", "levels": [52, 56], "pieces": ["aerie", "wind_cut"]},
+    {"name": "The Gallery of Fallen Titans", "levels": [54, 58], "pieces": ["broken_wing", "fallen_titans", "aerie_to_broken_wing", "broken_wing_to_fallen_titans"]},
+    {"name": "The Hoard-Caverns of Frozen Gold", "levels": [56, 59], "pieces": ["frozen_gold", "aerie_to_frozen_gold"]},
+    {"name": "The Crown-Rim Perch of Vaelryx", "levels": [58, 60], "pieces": ["winter_eye", "crown_rim", "frozen_gold_to_winter_eye", "fallen_titans_to_winter_eye", "winter_eye_to_crown_rim"]}
+  ],
+  "pools": [],
+  "pieces": [
+    {"id": "aerie", "kind": "chamber", "at": [2360, 197, -7228], "size": [22, 18, 22], "pillars": []},
+    {"id": "wind_cut", "kind": "tunnel", "points": [[2360, 184, -7155], [2360, 184, -7162], [2360, 197, -7204], [2360, 197, -7228]], "width_m": 10, "height_m": 6, "daylight": true},
+    {"id": "broken_wing", "kind": "chamber", "at": [2422, 207, -7299], "size": [21, 18, 21], "pillars": []},
+    {"id": "frozen_gold", "kind": "chamber", "at": [2300, 209, -7315], "size": [30, 25, 30], "pillars": []},
+    {"id": "fallen_titans", "kind": "chamber", "at": [2427, 216, -7382], "size": [30, 26, 30], "pillars": []},
+    {"id": "winter_eye", "kind": "chamber", "at": [2327, 219, -7396], "size": [19, 17, 19], "pillars": []},
+    {"id": "crown_rim", "kind": "chamber", "at": [2360, 229, -7487], "size": [37, 32, 37], "pillars": []},
+    {"id": "aerie_to_broken_wing", "kind": "tunnel", "points": [[2360, 197, -7228], [2375.13, 197, -7245.32], [2407.53, 207, -7282.43], [2422, 207, -7299]], "width_m": 13, "height_m": 10},
+    {"id": "aerie_to_frozen_gold", "kind": "tunnel", "points": [[2360, 197, -7228], [2346.94, 197, -7246.93], [2317.6, 209, -7289.48], [2300, 209, -7315]], "width_m": 13, "height_m": 10},
+    {"id": "broken_wing_to_fallen_titans", "kind": "tunnel", "points": [[2422, 207, -7299], [2423.32, 207, -7320.96], [2425.14, 216, -7351.06], [2427, 216, -7382]], "width_m": 13, "height_m": 10},
+    {"id": "frozen_gold_to_winter_eye", "kind": "tunnel", "points": [[2300, 209, -7315], [2309.8, 209, -7344.41], [2320.68, 219, -7377.03], [2327, 219, -7396]], "width_m": 13, "height_m": 10},
+    {"id": "fallen_titans_to_winter_eye", "kind": "tunnel", "points": [[2427, 216, -7382], [2396.3, 216, -7386.3], [2346.81, 219, -7393.23], [2327, 219, -7396]], "width_m": 13, "height_m": 10},
+    {"id": "winter_eye_to_crown_rim", "kind": "tunnel", "points": [[2327, 219, -7396], [2333.82, 219, -7414.8], [2347.05, 229, -7451.28], [2360, 229, -7487]], "width_m": 13, "height_m": 10}
+  ]
+}

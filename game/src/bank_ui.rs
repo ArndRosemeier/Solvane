@@ -120,51 +120,13 @@ impl TradeUi {
         let mid = Rect::from_min_size(pos2(left.max.x + 24.0, 96.0), vec2(600.0, 690.0));
         let right = Rect::from_min_max(pos2(mid.max.x + 24.0, 96.0), pos2(x0 + total, 786.0));
 
-        // The banker.
-        ui.glass_panel(left, [8.0, 40.0, 8.0, 8.0]);
-        let cx = left.center().x;
-        ui.medallion(
-            ("banker", v.banker.as_str()),
-            pos2(cx, left.min.y + 112.0),
-            78.0,
-            Glyph::Image(&portrait),
-            "",
-            true,
-            true,
-        );
-        let t = ui.label(
-            pos2(cx, left.min.y + 206.0),
-            Align2::CENTER_TOP,
-            &v.name,
-            "title",
-        );
-        let t = ui.label(
-            pos2(cx, t.max.y + 4.0),
-            Align2::CENTER_TOP,
-            &v.title,
-            "quiet",
-        );
-        let page = Rect::from_min_size(
-            pos2(left.min.x + 22.0, t.max.y + 16.0),
-            vec2(left.width() - 44.0, 250.0),
-        );
-        let book = ui.book(("bank-greet", v.banker.as_str()), page, false);
-        ui.ink_text(
-            &book,
-            page.min + vec2(26.0, 24.0),
-            page.width() - 52.0,
-            &v.greeting,
-            "ink_body",
-            0.15,
-        );
-        let style = if v.sanctum_open { "good" } else { "quiet" };
-        ui.paragraph(
-            pos2(left.min.x + 26.0, page.max.y + 18.0),
-            left.width() - 52.0,
-            &v.sanctum_line,
-            style,
-        );
-
+        banker(&ui, v, left, &portrait);
+        let talk = Rect::from_min_size(pos2(left.min.x + 24., left.max.y - 64.), vec2(left.width() - 48., 38.));
+        if ui.button("bank-talk", talk, "Talk", ButtonKind::Normal, true).clicked {
+            self.close_bank();
+            out.push(Intent::converse(&v.banker, None));
+            return out;
+        }
         // The chest: the vault or the Heirloom Chest.
         let title = if self.heirloom_tab {
             "Heirloom Chest"
@@ -391,4 +353,52 @@ impl TradeUi {
         }
         out
     }
+}
+
+fn banker(ui: &SkinUi, v: &BankView, left: Rect, portrait: &str) {
+    // The banker.
+    ui.glass_panel(left, [8.0, 40.0, 8.0, 8.0]);
+    let cx = left.center().x;
+    ui.medallion(
+        ("banker", v.banker.as_str()),
+        pos2(cx, left.min.y + 112.0),
+        78.0,
+        Glyph::Image(portrait),
+        "",
+        true,
+        true,
+    );
+    let t = ui.label(
+        pos2(cx, left.min.y + 206.0),
+        Align2::CENTER_TOP,
+        &v.name,
+        "title",
+    );
+    let t = ui.label(
+        pos2(cx, t.max.y + 4.0),
+        Align2::CENTER_TOP,
+        &v.title,
+        "quiet",
+    );
+    let page = Rect::from_min_size(
+        pos2(left.min.x + 22.0, t.max.y + 16.0),
+        vec2(left.width() - 44.0, 250.0),
+    );
+    let book = ui.book(("bank-greet", v.banker.as_str()), page, false);
+    ui.ink_text(
+        &book,
+        page.min + vec2(26.0, 24.0),
+        page.width() - 52.0,
+        &v.greeting,
+        "ink_body",
+        0.15,
+    );
+    let style = if v.sanctum_open { "good" } else { "quiet" };
+    ui.paragraph(
+        pos2(left.min.x + 26.0, page.max.y + 18.0),
+        left.width() - 52.0,
+        &v.sanctum_line,
+        style,
+    );
+
 }

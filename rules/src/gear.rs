@@ -234,6 +234,50 @@ impl Rules {
         )
     }
 
+    /// Stable across reconnects and previews. Only the host grants the chosen item.
+    pub fn quest_gear(
+        &self,
+        class: &str,
+        q: &crate::quests::QuestDef,
+    ) -> Result<Vec<Item>, LoadError> {
+        use crate::world_rules::ItemReward;
+        if !q.equipment {
+            return Ok(vec![]);
+        }
+        let Some(ItemReward::Roll { choice, rarity }) = self.quests.rewards.item.get(&q.size) else {
+            return Err(LoadError(format!("no equipment tier for {}", q.id)));
+        };
+        let seed = q.id.bytes().chain(class.bytes()).fold(0xcbf29ce484222325u64,
+            |s, b| (s ^ u64::from(b)).wrapping_mul(0x100000001b3));
+        let cl = self.class(class)?;
+        let weapon = weapon_slot(cl.weapon.style);
+        let slots = if cl.attribute_profile == "caster" {
+            [Slot::Chest, Slot::Legs, weapon]
+        } else {
+            [weapon, Slot::Chest, Slot::Legs]
+        };
+        slots.into_iter().take(*choice as usize).enumerate().map(|(i, slot)| {
+            let roll = seed.wrapping_add(i as u64);
+            let base = if slot == weapon {
+                self.primary_weapon_base(class, roll)?
+            } else {
+                let bases = self.kit_bases(class, slot)?;
+                *bases.get((roll % bases.len().max(1) as u64) as usize)
+                    .ok_or_else(|| LoadError(format!("no {slot:?} reward for {class}")))?
+            };
+            self.build_item(&ItemSpec {
+                base: base.to_owned(),
+                rarity: *rarity,
+                ilvl: q.level,
+                region: None,
+                lineage: None,
+                quality: None,
+                crafted: false,
+                class: Some(class.to_owned()),
+            }, roll)
+        }).collect()
+    }
+
     /// The first return replaces one starting piece. A caster gets protection,
     /// an archer a bow, other fighters their own weapon style. Try armour if the
     /// preferred slot is already improved. Returning late never scales the prize

@@ -1042,6 +1042,7 @@ fn watch_camp(
             radius: w.radius as f32,
         }),
         perches: Vec::new(),
+        roam: Vec::new(),
         mobs: (w.posts.iter())
             .map(|(at, yaw)| CampMob {
                 creature: w.creature.clone(),

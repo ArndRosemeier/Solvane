@@ -1,0 +1,35 @@
+{
+  "id": "vault_of_the_pale_conclave",
+  "name": "Vault of the Pale Conclave",
+  "place": "vault_of_the_pale_conclave",
+  "seed": 330002,
+  "note": "The sea got into the catalogue. North of the tide line the mirrors still answer. South, the siphons still draw.",
+  "site": {"yard": {"at": [-2070, 1, 1630], "radius_m": 5, "wall_steep": 2.5}, "gorge": {"from": [-2090, 5, 1630], "to": [-2070, 1, 1630], "width_m": [8, 10], "wall_steep": 2.5}},
+  "entrances": [
+    {"tunnel": "air_lock", "pin": "conclave_air_lock", "name": "Pale Conclave · Air-Lock"}
+  ],
+  "wings": [
+    {"name": "The Drowned Seawall & Air-Lock Vestibule", "levels": [42, 45], "pieces": ["vestibule", "air_lock"]},
+    {"name": "The Hall of Fractured Mirrors", "levels": [44, 48], "pieces": ["index", "fractured_mirrors", "vestibule_to_index", "index_to_fractured_mirrors"]},
+    {"name": "The Ley-Siphon Conservatory", "levels": [46, 50], "pieces": ["conservatory", "index_to_conservatory"]},
+    {"name": "The Astrolabe Chamber of the Sundering", "levels": [49, 52], "pieces": ["meridian", "astrolabe", "fractured_mirrors_to_meridian", "conservatory_to_meridian", "meridian_to_astrolabe"]}
+  ],
+  "pools": [
+    {"id": "vestibule_water", "at": [-1995, 1630], "level": -11.62, "radius_m": 15}
+  ],
+  "pieces": [
+    {"id": "vestibule", "kind": "chamber", "at": [-1995, -12, 1630], "size": [17, 14, 17], "pillars": []},
+    {"id": "air_lock", "kind": "tunnel", "points": [[-2067, 1, 1630], [-2060, 1, 1630], [-2014, -12, 1630], [-1995, -12, 1630]], "width_m": 10, "height_m": 6, "daylight": true},
+    {"id": "index", "kind": "chamber", "at": [-1929, -7, 1630], "size": [19, 16, 19], "pillars": []},
+    {"id": "fractured_mirrors", "kind": "chamber", "at": [-1920, -14, 1552], "size": [25, 22, 25], "pillars": []},
+    {"id": "conservatory", "kind": "chamber", "at": [-1923, -14, 1707], "size": [26, 22, 26], "pillars": []},
+    {"id": "meridian", "kind": "chamber", "at": [-1846, -15, 1630], "size": [21, 17, 21], "pillars": []},
+    {"id": "astrolabe", "kind": "chamber", "at": [-1762, -19, 1630], "size": [34, 30, 34], "pillars": []},
+    {"id": "vestibule_to_index", "kind": "tunnel", "points": [[-1995, -12, 1630], [-1977.0, -12, 1630.0], [-1949.0, -7, 1630.0], [-1929, -7, 1630]], "width_m": 10, "height_m": 8},
+    {"id": "index_to_fractured_mirrors", "kind": "tunnel", "points": [[-1929, -7, 1630], [-1926.71, -7, 1610.13], [-1922.98, -14, 1577.83], [-1920, -14, 1552]], "width_m": 10, "height_m": 8},
+    {"id": "index_to_conservatory", "kind": "tunnel", "points": [[-1929, -7, 1630], [-1927.45, -7, 1649.94], [-1925.1, -14, 1680.08], [-1923, -14, 1707]], "width_m": 10, "height_m": 8},
+    {"id": "fractured_mirrors_to_meridian", "kind": "tunnel", "points": [[-1920, -14, 1552], [-1902.11, -14, 1570.86], [-1861.14, -15, 1614.04], [-1846, -15, 1630]], "width_m": 10, "height_m": 8},
+    {"id": "conservatory_to_meridian", "kind": "tunnel", "points": [[-1923, -14, 1707], [-1903.91, -14, 1687.91], [-1861.56, -15, 1645.56], [-1846, -15, 1630]], "width_m": 10, "height_m": 8},
+    {"id": "meridian_to_astrolabe", "kind": "tunnel", "points": [[-1846, -15, 1630], [-1824.0, -15, 1630.0], [-1797.0, -19, 1630.0], [-1762, -19, 1630]], "width_m": 10, "height_m": 8}
+  ]
+}

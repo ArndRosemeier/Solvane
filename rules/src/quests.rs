@@ -189,6 +189,12 @@ pub struct Topic {
 #[derive(Deserialize, Serialize, Clone, Debug, PartialEq, Default)]
 #[serde(deny_unknown_fields)]
 pub struct Requires {
+    #[serde(default)]
+    pub class: Option<String>,
+    #[serde(default)]
+    pub race: Option<String>,
+    #[serde(default)]
+    pub standing: Option<StandingGate>,
     /// Lowest character level.
     #[serde(default)]
     pub level: u32,
@@ -311,15 +317,7 @@ impl Step {
             return false;
         }
         match &self.trophy {
-            // A family's trophies are `trophy_<family>_<value>` (`Rules::trophy`).
-            Some(f) => {
-                g.kind == "trophy"
-                    && g.id
-                        .strip_prefix("trophy_")
-                        .and_then(|r| r.strip_prefix(f.as_str()))
-                        .and_then(|r| r.strip_prefix('_'))
-                        .is_some_and(|v| !v.is_empty() && v.bytes().all(|b| b.is_ascii_digit()))
-            }
+            Some(f) => g.trophy_family() == Some(f.as_str()),
             None => self.quest_thing().is_some_and(|t| t.id == g.id),
         }
     }
@@ -333,6 +331,10 @@ fn full() -> f32 {
 #[derive(Deserialize, Serialize, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct QuestDef {
+    #[serde(default)]
+    pub daily: bool,
+    #[serde(default)]
+    pub objectives: BTreeMap<String, Objective>,
     pub id: String,
     pub title: String,
     /// The quest's level: its XP and coin are paid at this level.
@@ -398,6 +400,8 @@ pub struct QuestFile {
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Default)]
 #[serde(deny_unknown_fields)]
 pub struct Active {
+    #[serde(default)]
+    pub progress: BTreeMap<String, u32>,
     /// The step it is on (`steps.len()`: every step done, back to the turn-in person).
     pub step: usize,
     /// Kills or places counted on this step; on a collect step, how many of
@@ -409,6 +413,8 @@ pub struct Active {
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Default)]
 #[serde(deny_unknown_fields)]
 pub struct QuestLog {
+    #[serde(default)]
+    pub paid_day: BTreeMap<String, u64>,
     #[serde(default)]
     pub active: BTreeMap<String, Active>,
     #[serde(default)]
@@ -493,6 +499,11 @@ pub struct Reply {
     pub offer: Option<String>,
     /// What talking did to quests (a talk step done, a quest handed in).
     pub news: Vec<News>,
+    /// Pending turn-ins are previews. No progress or payment until confirmed.
+    #[serde(default)]
+    pub review: Vec<String>,
+    #[serde(default)]
+    pub keyword: Option<String>,
 }
 
 /// Why a quest could not be taken.
@@ -543,11 +554,26 @@ fn fill(text: &str, who: &Speaker) -> String {
 /// A continent's people and quests, checked against the rules.
 #[derive(Clone, Debug)]
 pub struct QuestBook {
+    thresholds: BTreeMap<String, f32>,
     pub file: QuestFile,
     people: BTreeMap<String, usize>,
     quests: BTreeMap<String, usize>,
     speakers: BTreeSet<String>,
     givers: BTreeSet<String>,
+}
+
+mod validate;
+mod objectives;
+pub use objectives::{Access, Goal, Objective, StandingGate};
+
+/// Discoverable quest sites. The game places these same identifiers.
+pub mod fixtures {
+    pub const NICHE: &str = "saint_veyn/niche";
+    pub const REGISTER: &str = "saint_veyn/register";
+    pub const BOOK: &str = "saint_veyn/ledger";
+    pub const SEAL: &str = "saint_veyn/dispensary";
+    pub const TIDE_DIAL: &str = "concord/tide_dial";
+    pub(super) const ALL: &[&str] = &[NICHE, REGISTER, BOOK, SEAL, TIDE_DIAL];
 }
 
 impl QuestBook {
@@ -628,20 +654,8 @@ impl QuestBook {
                     return Err(at(format!("unknown turn-in person `{t}`")));
                 }
             }
-            for k in ["kill_equivalents", "coin_hours", "faction"] {
-                let has = match k {
-                    "kill_equivalents" => {
-                        rules.quests.rewards.kill_equivalents.contains_key(&q.size)
-                    }
-                    "coin_hours" => rules.quests.rewards.coin_hours.contains_key(&q.size),
-                    _ => rules.quests.rewards.faction.contains_key(&q.size),
-                };
-                if !has {
-                    return Err(at(format!(
-                        "size `{}` has no quests.json rewards.{k}",
-                        q.size
-                    )));
-                }
+            if !rules.quests.rewards.kill_equivalents.contains_key(&q.size) {
+                return Err(at(format!("unknown reward size {}", q.size)));
             }
             if let Some(f) = &q.faction {
                 rules.faction(f).map_err(|e| at(e.0))?;
@@ -768,14 +782,26 @@ impl QuestBook {
                 )));
             }
         }
+        Self::index(file, people, quests, rules)
+    }
+
+    fn index(
+        file: QuestFile,
+        people: BTreeMap<String, usize>,
+        quests: BTreeMap<String, usize>,
+        rules: &Rules,
+    ) -> Result<Self, LoadError> {
         let mut book = QuestBook {
             file,
             people,
             quests,
             speakers: BTreeSet::new(),
             givers: BTreeSet::new(),
+            thresholds: BTreeMap::new(),
         };
         book.check_dialogue()?;
+        book.check_paths(rules)?;
+        book.check_objectives(rules)?;
         Ok(book)
     }
 
@@ -865,6 +891,16 @@ impl QuestBook {
         self.givers.contains(id)
     }
 
+    /// Only available offers and ready hand-ins take priority over a service pin.
+    pub fn quest_pin<'a>(&self, log: &QuestLog, level: impl Into<Access<'a>>, person: &str) -> bool {
+        let level = level.into();
+        self.gives_quests(person) && (self.person(person).is_some_and(|p|
+            p.topics.values().filter_map(|t| t.offer.as_deref())
+                .any(|id| self.can_take(log, id, level).is_ok()))
+            || log.active.iter().any(|(id, active)| self.quest(id).is_some_and(|q|
+                active.ready(q) && self.turn_in_of(q) == person)))
+    }
+
     pub fn quest(&self, id: &str) -> Option<&QuestDef> {
         self.quests.get(id).map(|&i| &self.file.quests[i])
     }
@@ -872,7 +908,11 @@ impl QuestBook {
     /// Every place an explore step names (the game checks them against its map).
     pub fn places(&self) -> BTreeSet<String> {
         (self.file.quests.iter())
-            .flat_map(|q| q.steps.iter().filter_map(|s| s.place.clone()))
+            .flat_map(|q| q.steps.iter().filter_map(|s| s.place.clone())
+                .chain(q.objectives.values().filter_map(|o| match &o.goal {
+                    Goal::Explore { place } => Some(place.clone()),
+                    _ => None,
+                })))
             .collect()
     }
 
@@ -897,22 +937,14 @@ impl QuestBook {
             keywords: keywords(&text),
             text,
             offer: None,
-            news: vec![],
+            ..Reply::default()
         }
     }
 
     /// Whether `log` may take `quest` at `level`.
-    pub fn can_take(&self, log: &QuestLog, quest: &str, level: u32) -> Result<(), QuestRefusal> {
+    pub fn can_take<'a>(&self, log: &QuestLog, quest: &str, level: impl Into<Access<'a>>) -> Result<(), QuestRefusal> {
         let q = self.quest(quest).ok_or(QuestRefusal::Unknown)?;
-        if log.done.contains(quest) {
-            return Err(QuestRefusal::Done);
-        }
-        if log.active.contains_key(quest) {
-            return Err(QuestRefusal::OnIt);
-        }
-        if level < q.requires.level {
-            return Err(QuestRefusal::TooLow(q.requires.level));
-        }
+        self.eligible(log, q, level.into())?;
         if q.requires.done.iter().any(|d| !log.done.contains(d)) {
             return Err(QuestRefusal::NotYet);
         }
@@ -951,20 +983,38 @@ impl QuestBook {
         person: &str,
         who: &Speaker,
     ) -> Result<Reply, LoadError> {
+        self.hail_for(rules, log, person, who, who.level.into())
+    }
+
+    pub fn hail_for(
+        &self,
+        rules: &Rules,
+        log: &mut QuestLog,
+        person: &str,
+        who: &Speaker,
+        access: Access<'_>,
+    ) -> Result<Reply, LoadError> {
         let p = self
             .person(person)
             .ok_or_else(|| LoadError(format!("no person `{person}`")))?;
-        // A quest handed back comes first, then a talk step, then the greeting.
+        // Resolve every ready hand-in in journal order, before ordinary dialogue.
         let ids: Vec<String> = log.active.keys().cloned().collect();
+        let mut words = Vec::new();
+        let day = access.day;
+        let mut payments = Vec::new();
         for id in ids {
-            if let Some((done, news)) = self.hand_in(rules, log, p, &id)? {
-                let mut r = self.reply(p, &done, who);
-                r.news.push(news);
-                return Ok(r);
+            if let Some((done, news)) = self.hand_in(rules, log, p, &id, day)? {
+                words.push(done);
+                payments.push(news);
             }
         }
+        if !payments.is_empty() {
+            let mut r = self.reply(p, &words.join("\n\n"), who);
+            r.news = payments;
+            return Ok(r);
+        }
         if let Some(r) = self.talk_step(rules, log, p, None, who) {
-            return self.then_hand_in(rules, log, p, r, who);
+            return self.then_hand_in(rules, log, p, r, who, access.day);
         }
         Ok(self.reply(p, &p.hail, who))
     }
@@ -978,12 +1028,24 @@ impl QuestBook {
         keyword: &str,
         who: &Speaker,
     ) -> Result<Reply, LoadError> {
+        self.say_for(rules, log, person, keyword, who, who.level.into())
+    }
+
+    pub fn say_for(
+        &self,
+        rules: &Rules,
+        log: &mut QuestLog,
+        person: &str,
+        keyword: &str,
+        who: &Speaker,
+        access: Access<'_>,
+    ) -> Result<Reply, LoadError> {
         let p = self
             .person(person)
             .ok_or_else(|| LoadError(format!("no person `{person}`")))?;
         let k = keyword.trim().to_lowercase();
         if let Some(r) = self.talk_step(rules, log, p, Some(&k), who) {
-            return self.then_hand_in(rules, log, p, r, who);
+            return self.then_hand_in(rules, log, p, r, who, access.day);
         }
         let Some(t) = p.topics.get(&k) else {
             return Ok(self.reply(p, &self.file.lines.unknown, who));
@@ -991,7 +1053,7 @@ impl QuestBook {
         let Some(offer) = &t.offer else {
             return Ok(self.reply(p, &t.say, who));
         };
-        match self.can_take(log, offer, who.level) {
+        match self.can_take(log, offer, access) {
             Ok(()) => {
                 let mut r = self.reply(p, &t.say, who);
                 r.offer = Some(offer.clone());
@@ -1054,15 +1116,19 @@ impl QuestBook {
         log: &mut QuestLog,
         p: &Person,
         id: &str,
+        day: u64,
     ) -> Result<Option<(String, News)>, LoadError> {
         let Some(q) = self.quest(id) else {
             return Ok(None);
         };
-        let ready = log.active.get(id).is_some_and(|a| a.step >= q.steps.len());
+        let ready = log.active.get(id).is_some_and(|a| a.ready(q));
         if !ready || self.turn_in_of(q) != p.id {
             return Ok(None);
         }
-        let reward = self.reward(rules, q)?;
+        let reward = self.payout(rules, q, log.active.get(id))?;
+        if q.daily {
+            log.paid_day.insert(id.to_owned(), day);
+        }
         log.active.remove(id);
         log.done.insert(id.to_string());
         Ok(Some((
@@ -1082,6 +1148,7 @@ impl QuestBook {
         p: &Person,
         mut r: Reply,
         who: &Speaker,
+        day: u64,
     ) -> Result<Reply, LoadError> {
         let ids: Vec<String> = (r.news.iter())
             .filter_map(|n| match n {
@@ -1090,7 +1157,7 @@ impl QuestBook {
             })
             .collect();
         for id in ids {
-            if let Some((done, news)) = self.hand_in(rules, log, p, &id)? {
+            if let Some((done, news)) = self.hand_in(rules, log, p, &id, day)? {
                 r.text = format!("{} {}", r.text, fill(&done, who));
                 r.keywords = keywords(&r.text);
                 r.news.push(news);
@@ -1103,6 +1170,10 @@ impl QuestBook {
         let a = log.active.get_mut(id).expect("advancing an active quest");
         a.step += 1;
         a.have = 0;
+        let q = self.quest(id).expect("advancing a known quest");
+        if a.step >= q.steps.len() && !a.ready(q) {
+            return vec![News::Progress { quest: id.into(), step: a.step, have: 1, need: 1 }];
+        }
         vec![News::Advanced {
             quest: id.to_string(),
             step: a.step,
@@ -1110,11 +1181,11 @@ impl QuestBook {
     }
 
     /// Takes `quest`.
-    pub fn accept(
+    pub fn accept<'a>(
         &self,
         log: &mut QuestLog,
         quest: &str,
-        level: u32,
+        level: impl Into<Access<'a>>,
     ) -> Result<News, QuestRefusal> {
         self.can_take(log, quest, level)?;
         log.active.insert(quest.to_string(), Active::default());
@@ -1145,6 +1216,7 @@ impl QuestBook {
                 news.extend(self.count(log, &id, s));
             }
         }
+        news.extend(self.credit_parallel(log, |g| matches!(g, Goal::Kill { target, .. } if target == creature)));
         news
     }
 
@@ -1260,23 +1332,33 @@ impl QuestBook {
 
     /// The character came to `place`. Reaching a town cannot prove a discovery.
     pub fn on_reach(&self, log: &mut QuestLog, place: &str) -> Vec<News> {
-        self.visit(log, |s| {
+        let mut events = self.visit(log, |s| {
             s.kind == StepKind::Explore && s.place.as_deref() == Some(place)
-        })
+        });
+        events.extend(self.credit_parallel(log, |g| matches!(g, Goal::Explore { place: id } if id == place)));
+        events
     }
 
     /// Only ask the host to check clues a character currently needs.
     pub fn clues<'a>(&'a self, log: &'a QuestLog) -> impl Iterator<Item = &'a str> {
-        log.active.iter().filter_map(move |(id, active)| {
-            self.quest(id)?.steps.get(active.step)?.fixture.as_deref()
+        log.active.iter().flat_map(move |(id, active)| {
+            self.quest(id).into_iter().flat_map(move |q| {
+                q.steps.get(active.step).and_then(|s| s.fixture.as_deref()).into_iter()
+                    .chain(q.objectives.iter().filter_map(move |(key, obj)| match &obj.goal {
+                        Goal::Discover { fixture } if !active.met(key, obj) => Some(fixture.as_str()),
+                        _ => None,
+                    }))
+            })
         })
     }
 
     /// The host has verified this character can study an open fixture.
     pub fn on_discovery(&self, log: &mut QuestLog, fixture: &str) -> Vec<News> {
-        self.visit(log, |s| {
+        let mut events = self.visit(log, |s| {
             s.kind == StepKind::Discover && s.fixture.as_deref() == Some(fixture)
-        })
+        });
+        events.extend(self.credit_parallel(log, |g| matches!(g, Goal::Discover { fixture: id } if id == fixture)));
+        events
     }
 
     fn visit(&self, log: &mut QuestLog, matches: impl Fn(&Step) -> bool) -> Vec<News> {
@@ -1331,6 +1413,9 @@ impl QuestBook {
         Some(match q.steps.get(a.step) {
             Some(s) if s.count > 1 => format!("{} ({}/{})", s.text, a.have, s.count),
             Some(s) => s.text.clone(),
+            None if !a.ready(q) => q.objectives.iter()
+                .find(|(key, o)| o.bonus_xp.is_none() && !a.met(key, o))
+                .map_or_else(|| q.back.clone(), |(_, o)| o.text.clone()),
             None => q.back.clone(),
         })
     }

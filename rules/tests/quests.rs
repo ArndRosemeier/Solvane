@@ -371,7 +371,7 @@ fn the_abbot_contract_is_independent_of_the_evidence_choice() {
     let paid = b.hail(r, &mut log, giver, &who).unwrap();
     assert!(
         matches!(paid.news.as_slice(), [News::Completed { reward, .. }]
-        if reward.coin > 0 && reward.xp == r.quest_xp(34, "big").unwrap())
+        if reward.coin > 0 && reward.xp == r.quest_xp(34, "boss").unwrap())
     );
     assert!(log.done.contains(quest));
     assert_eq!(log.active["after_the_seal"].step, 0);
@@ -445,13 +445,36 @@ fn veridias_objectives_have_real_places_and_encounters() {
         .collect();
     // Outside hand-built encounters each starter region supplies actual
     // camp recipes. A creature in another region won't satisfy this check.
+    // A guaranteed keeper can be at the giver's town or at a town the
+    // quest explicitly takes us to on the way. Random substitutes never count.
+    // These sites exist independently of a region's optional camp recipes.
+    let mut keepers = std::collections::BTreeSet::new();
+    for (kind, foe) in [("hollows", "guardian"), ("delves", "climax")] {
+        let sites = world_data(&format!("world/veridia/{kind}.json"));
+        for site in sites["sites"].as_array().unwrap() {
+            let town = site["town"].as_str().unwrap();
+            let theme = site["theme"].as_str().unwrap();
+            let target = encounters[kind][theme][foe].as_str().unwrap();
+            keepers.insert((town.to_owned(), target.to_owned()));
+        }
+    }
     let mut local = std::collections::BTreeMap::new();
     for q in &b.file.quests {
-        for id in q.steps.iter().flat_map(|step| &step.targets) {
+        let additional = q.objectives.values().filter_map(|o| match &o.goal {
+            solvane_rules::quests::Goal::Kill { target, .. } => Some(target),
+            _ => None,
+        });
+        for id in q.steps.iter().flat_map(|step| &step.targets).chain(additional) {
             if creatures.contains(id.as_str()) {
                 continue;
             }
             let town = &b.person(&q.giver).unwrap().town;
+            let prior = q.steps.iter().take_while(|s| !s.targets.contains(id))
+                .filter_map(|s| s.place.as_ref());
+            if std::iter::once(town).chain(prior)
+                .any(|place| keepers.contains(&(place.clone(), id.clone()))) {
+                continue;
+            }
             let nearby = local.entry(town).or_insert_with(|| {
                 let at = places.iter().find(|p| p["id"] == *town).unwrap();
                 let region = at["region"].as_str().unwrap();
@@ -474,17 +497,6 @@ fn veridias_objectives_have_real_places_and_encounters() {
                     let recipe = world_data(&format!("areas/camps/{name}.json"));
                     for m in recipe["mobs"].as_array().unwrap() {
                         ids.insert(m["creature"].as_str().unwrap().to_owned());
-                    }
-                }
-                // Only count guaranteed keepers at sites belonging to this town.
-                // A rare named substitute or a pack roll could strand a quest.
-                for (kind, foe) in [("hollows", "guardian"), ("delves", "climax")] {
-                    let sites = world_data(&format!("world/veridia/{kind}.json"));
-                    for site in sites["sites"].as_array().unwrap() {
-                        if site["town"] == *town {
-                            let theme = site["theme"].as_str().unwrap();
-                            ids.insert(encounters[kind][theme][foe].as_str().unwrap().to_owned());
-                        }
                     }
                 }
                 ids
@@ -657,7 +669,9 @@ fn both_sides_of_every_market_choice_pay_once_and_rejoin_after_a_save() {
                 .standing
                 .iter()
                 .any(|(f, delta)| f == faction && *delta > 0.0));
-            assert!(r.quest_xp(1, &start.size).unwrap() + reward.xp >= r.xp_to_next(1));
+            // The two in-town errands leave some of level one for the hunt.
+            let fraction = (r.quest_xp(1, &start.size).unwrap() + reward.xp) / r.xp_to_next(1);
+            assert!((0.5..1.0).contains(&fraction), "{id} pays {fraction}");
             let mut log = serde_json::from_slice(&serde_json::to_vec(&log).unwrap()).unwrap();
             assert!(matches!(
                 b.accept(&mut log, &other, 5),
@@ -668,8 +682,8 @@ fn both_sides_of_every_market_choice_pay_once_and_rejoin_after_a_save() {
                 .unwrap()
                 .news
                 .is_empty());
-            let hunt = offer(&mut log, contact, hunt, 2);
-            b.accept(&mut log, &hunt, 2).unwrap();
+            let hunt = offer(&mut log, contact, hunt, 1);
+            b.accept(&mut log, &hunt, 1).unwrap();
             let q = b.quest(&hunt).unwrap();
             for _ in 0..2 {
                 b.on_kill(&mut log, &q.steps[0].targets[0]);
@@ -871,7 +885,7 @@ fn the_scout_report_leads_through_the_three_real_bosses_and_back_to_supper() {
     b.hail(r, &mut log, captain, &me(16)).unwrap();
     let final_reply = b.hail(r, &mut log, cook, &me(16)).unwrap();
     assert!(
-        matches!(final_reply.news.as_slice(), [News::Completed { reward, .. }] if reward.xp == r.quest_xp(16, "big").unwrap())
+        matches!(final_reply.news.as_slice(), [News::Completed { reward, .. }] if reward.xp == r.quest_xp(16, "boss").unwrap())
     );
     assert_eq!(b.can_take(&log, last, 16), Err(QuestRefusal::Done));
     assert!(b.hail(r, &mut log, cook, &me(16)).unwrap().news.is_empty());
@@ -1006,5 +1020,267 @@ fn the_hollow_sun_can_be_visited_in_stages_or_joined_at_the_watch() {
         }
         b.hail(r, &mut log, smith, &me(level)).unwrap();
         assert!(log.done.contains(&id));
+    }
+}
+
+#[test]
+fn quest_paths_must_be_playable_from_a_clean_log() {
+    let source = book().file;
+    let reject = |change: fn(&mut QuestFile)| {
+        let mut f = source.clone();
+        change(&mut f);
+        assert!(QuestBook::new(f, rules()).is_err());
+    };
+    reject(|f| f.people.iter_mut().find(|p| p.id == "rath_pilot").unwrap().hail = "[frame]".into());
+    reject(|f| f.quests.iter_mut().flat_map(|q| &mut q.steps).find(|s| s.fixture.is_some()).unwrap().fixture = Some("typo".into()));
+    reject(|f| f.quests.iter_mut().flat_map(|q| &mut q.steps).find(|s| s.to.is_some()).unwrap().count = 2);
+    reject(|f| f.quests.iter_mut().flat_map(|q| &mut q.steps).find(|s| s.place.is_some()).unwrap().count = 2);
+    reject(|f| {
+        let (a,b) = f.quests.split_at_mut(1);
+        a[0].requires.done.push(b[0].id.clone());
+        b[0].requires.done.push(a[0].id.clone());
+    });
+    reject(|f| f.quests[0].requires.done = vec!["the_long_speech".into(), "the_public_frame".into()]);
+    reject(|f| {
+        let mut goods = f.quests.iter_mut().flat_map(|q| &mut q.steps).filter(|s| s.quest_thing().is_some());
+        let name = goods.next().unwrap().item.clone();
+        goods.next().unwrap().item = name;
+    });
+}
+
+#[test]
+fn quest_gear_matches_the_class_and_quest_even_for_late_returns() {
+    let r = rules();
+    let b = book();
+    for class in r.classes.keys() {
+        for id in [
+            "the_linnet_by_land", "clocking_off", "a_proper_sunset", "the_empty_skin",
+            "the_errant_star", "the_fourth_place", "a_kettle_for_the_sky",
+        ] {
+            let q = b.quest(id).unwrap();
+            let items = r.quest_gear(class, q).unwrap();
+            assert_eq!(items.len(), 3);
+            for item in items {
+                assert_eq!(item.ilvl, q.level);
+                assert_eq!(format!("{:?}", item.rarity), if q.level == 1 { "Uncommon" } else { "Rare" });
+                assert!(r.can_use(class, r.base(&item.base).unwrap()).unwrap());
+            }
+        }
+    }
+}
+
+#[test]
+fn both_testimonies_lead_to_different_walks_and_only_the_chosen_one() {
+    let b = book();
+    for (word, vote, open, locked) in [
+        (
+            "court",
+            "the_long_speech",
+            "the_courts_sightline",
+            "the_first_apprentice",
+        ),
+        (
+            "pilots",
+            "the_public_frame",
+            "the_first_apprentice",
+            "the_courts_sightline",
+        ),
+    ] {
+        let mut log = QuestLog::default();
+        log.done.insert("a_witness_in_brass".into());
+        b.accept(&mut log, vote, 6).unwrap();
+        let reply = b.hail(rules(), &mut log, "rath_pilot", &me(6)).unwrap();
+        assert!(reply.keywords.iter().any(|k| k == word));
+        b.say(rules(), &mut log, "rath_pilot", word, &me(6))
+            .unwrap();
+        assert!(log.done.contains(vote));
+        assert!(b.can_take(&log, locked, 6).is_err());
+        b.accept(&mut log, open, 6).unwrap();
+        for step in &b.quest(open).unwrap().steps {
+            assert!(!b
+                .on_reach(&mut log, step.place.as_deref().unwrap())
+                .is_empty());
+        }
+        assert!(b.quest_pin(&log, 6, "irrai_gold"));
+        b.hail(rules(), &mut log, "irrai_gold", &me(6)).unwrap();
+        assert!(log.done.contains(open));
+        assert!(b.can_take(&log, locked, 6).is_err());
+    }
+}
+
+#[test]
+fn thornwall_and_the_caravan_road_can_be_completed_in_order() {
+    use solvane_rules::quests::StepKind;
+    let b = book();
+    let mut log = QuestLog::default();
+    for id in [
+        "the_empty_coach",
+        "room_on_the_box",
+        "the_portrait_sitter",
+        "where_the_dust_turns",
+        "water_between_stones",
+        "the_buried_river",
+        "the_winter_line",
+        "a_whistle_of_bone",
+        "a_rider_under_water",
+        "the_green_breath",
+        "the_first_crack",
+        "steam_in_the_snow",
+        "the_high_water_mark",
+        "under_a_second_sky",
+    ] {
+        let q = b.quest(id).unwrap();
+        let speaker = me(q.level);
+        let keyword = b
+            .person(&q.giver)
+            .unwrap()
+            .topics
+            .iter()
+            .find(|(_, topic)| topic.offer.as_deref() == Some(id))
+            .unwrap()
+            .0;
+        let offer = b
+            .say(rules(), &mut log, &q.giver, keyword, &speaker)
+            .unwrap();
+        assert_eq!(offer.offer.as_deref(), Some(id));
+        b.accept(&mut log, id, q.level).unwrap();
+        for step in &q.steps {
+            match step.kind {
+                StepKind::Explore => {
+                    assert!(!b
+                        .on_reach(&mut log, step.place.as_deref().unwrap())
+                        .is_empty());
+                }
+                StepKind::Kill => {
+                    for _ in 0..step.count {
+                        assert!(!b.on_kill(&mut log, &step.targets[0]).is_empty());
+                    }
+                }
+                StepKind::Talk => {
+                    b.hail(rules(), &mut log, step.to.as_deref().unwrap(), &speaker)
+                        .unwrap();
+                }
+                _ => panic!("unhandled route for {id}"),
+            }
+        }
+        b.hail(rules(), &mut log, &q.giver, &speaker).unwrap();
+        assert!(log.done.contains(id), "{id}");
+    }
+}
+
+#[test]
+fn the_patrol_is_parallel_optional_and_paid_once_per_world_day() {
+    use solvane_rules::quests::Access;
+    let r = rules();
+    let b = book();
+    let id = "a_runners_boots";
+    let p = "vek_sixcups";
+    let q = b.quest(id).unwrap();
+    let at = |day| Access { day, level: 6, ..Default::default() };
+    let mut log = QuestLog::default();
+    for day in [4, 5] {
+        let offer = b.say_for(r, &mut log, p, "bounty", &me(6), at(day)).unwrap();
+        assert_eq!(offer.offer.as_deref(), Some(id));
+        b.accept(&mut log, id, at(day)).unwrap();
+        if day == 4 {
+            b.on_reach(&mut log, "red_scrub_flats");
+            b.on_reach(&mut log, "hyena_gulch");
+            assert!(b.on_reach(&mut log, "hyena_gulch").is_empty());
+        }
+        log = serde_json::from_slice(&serde_json::to_vec(&log).unwrap()).unwrap();
+        for _ in 0..3 {
+            b.on_kill(&mut log, "war_hyena");
+        }
+        if day == 5 {
+            assert!(b.hail_for(r, &mut log, p, &me(6), at(day)).unwrap().news.is_empty());
+            assert!(!log.active[id].ready(q));
+            b.on_reach(&mut log, "red_scrub_flats");
+        }
+        assert!(log.active[id].ready(q));
+        let reply = b.hail_for(r, &mut log, p, &me(6), at(day)).unwrap();
+        let [News::Completed { reward, .. }] = reply.news.as_slice() else { panic!("{reply:?}") };
+        let base = b.reward(r, q).unwrap();
+        assert_eq!(reward.xp, base.xp * if day == 4 { 2. } else { 1. });
+        assert_eq!(reward.coin, base.coin);
+        assert!(log.done.contains(id));
+        log = serde_json::from_slice(&serde_json::to_vec(&log).unwrap()).unwrap();
+        assert_eq!(b.can_take(&log, id, at(day)), Err(QuestRefusal::Done));
+        assert_eq!(b.can_take(&log, id, at(day - 1)), Err(QuestRefusal::Done));
+    }
+}
+
+#[test]
+fn every_offer_gate_applies_to_acceptance_too() {
+    use solvane_rules::quests::{Access, StandingGate};
+    let mut file = book().file;
+    let id = "a_runners_boots";
+    let req = &mut file.quests.iter_mut().find(|q| q.id == id).unwrap().requires;
+    req.race = Some("orc".into());
+    req.class = Some("warrior".into());
+    req.standing = Some(StandingGate { faction: "iron_tusk_clans".into(), tier: "indifferently".into() });
+    let b = QuestBook::new(file, rules()).unwrap();
+    let high = [("iron_tusk_clans".to_string(), 1000.)].into_iter().collect();
+    let low = [("iron_tusk_clans".to_string(), -3000.)].into_iter().collect();
+    let eligible = Access { level: 6, day: 0, class: "warrior", race: "orc", standing: Some(&high) };
+    let mut log = QuestLog::default();
+    for blocked in [
+        Access { race: "elf", ..eligible },
+        Access { class: "wizard", ..eligible },
+        Access { standing: Some(&low), ..eligible },
+    ] {
+        let reply = b.say_for(rules(), &mut log, "vek_sixcups", "bounty", &me(6), blocked).unwrap();
+        assert!(reply.offer.is_none());
+        assert_eq!(b.accept(&mut log, id, blocked), Err(QuestRefusal::NotYet));
+    }
+    assert!(b.accept(&mut log, id, eligible).is_ok());
+}
+
+#[test]
+fn the_four_expeditions_pay_in_either_order_and_the_hunts_are_optional() {
+    let (b, r) = (book(), rules());
+    for (id, word) in [
+        ("the_empty_skin", "scales"),
+        ("the_errant_star", "astrolabe"),
+        ("the_fourth_place", "supper"),
+        ("a_kettle_for_the_sky", "whistle"),
+    ] {
+        let q = b.quest(id).unwrap();
+        let base = b.reward(r, q).unwrap();
+        let main = &q.steps[0].targets[0];
+        let mut kills = vec![main.as_str()];
+        let mut hunt = None;
+        for obj in q.objectives.values() {
+            let solvane_rules::quests::Goal::Kill { target, count: 1 } = &obj.goal else {
+                panic!("{id} needs named opponents")
+            };
+            if obj.bonus_xp.is_some() {
+                hunt = Some(target);
+            } else {
+                kills.push(target);
+            }
+        }
+        assert_eq!(kills.len(), 3);
+        for reverse in [false, true] {
+            let mut log = QuestLog::default();
+            let reply = b.say_for(r, &mut log, &q.giver, word, &me(60), 60.into()).unwrap();
+            assert_eq!(reply.offer.as_deref(), Some(id));
+            b.accept(&mut log, id, 60).unwrap();
+            if reverse {
+                kills.reverse();
+            }
+            for boss in &kills {
+                assert!(!log.active[id].ready(q));
+                b.on_kill(&mut log, boss);
+            }
+            assert!(log.active[id].ready(q));
+            if let (true, Some(extra)) = (reverse, hunt) {
+                b.on_kill(&mut log, extra);
+            }
+            let reply = b.hail_for(r, &mut log, &q.giver, &me(60), 60.into()).unwrap();
+            let [News::Completed { reward, .. }] = reply.news.as_slice() else { panic!("{reply:?}") };
+            assert_eq!(reward.xp > base.xp, reverse && hunt.is_some());
+            assert_eq!(reward.coin, base.coin);
+            assert!(log.done.contains(id));
+        }
     }
 }

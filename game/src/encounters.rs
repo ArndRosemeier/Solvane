@@ -80,6 +80,12 @@ pub struct Camp {
     /// `updraft_monoliths`) for `way == "perch"` groups (harpies, griffins, drakes).
     #[serde(skip)]
     pub perches: Vec<solvane_areas::pockets::PerchPoint>,
+    /// The ring a veteran of this camp roams (host_veterans.rs): points on
+    /// dry, walkable land round the camp, in order round it. The plan
+    /// finds them (`life_camps::roam_ring`, heights 0); `Host::spawn_camps`
+    /// puts them on the ground. Empty: its mobs have no veterans.
+    #[serde(skip)]
+    pub roam: Vec<[f32; 3]>,
 }
 
 impl Camp {

@@ -263,9 +263,13 @@ pub fn camps(
                 .habitats
                 .get(&p.recipe)
                 .is_some_and(|h| h.way == "perch");
+            let (seed, walks) = (p.seed, p.patrol.is_none() && !is_perch);
             let mut camp = camp_of_oriented(p, yaw);
             if is_perch {
                 assign_perches(continent, &plan.pockets, &life.kinds, &mut camp);
+            }
+            if walks {
+                camp.roam = roam_ring(continent, camp.at, seed, &rules.veterans.roam);
             }
             camp
         })
@@ -281,6 +285,39 @@ pub fn camps(
         kinds: life.kinds,
         field,
     })
+}
+
+/// The ring a veteran of the camp at `at` roams (`veterans.json` roam):
+/// points round it, in order, on dry land not far above or below the camp,
+/// with dry land on the way out to each. Too few: none.
+pub fn roam_ring(
+    continent: &Continent,
+    at: [f32; 2],
+    seed: u32,
+    r: &solvane_rules::veterans::Roam,
+) -> Vec<[f32; 3]> {
+    let ground = continent.height(at[0], at[1]);
+    let dry = |x: f32, z: f32| continent.water_level(x, z).is_none();
+    let unit = |k: u64| engine::rng::unit_of_u64(engine::rng::mix64(((seed as u64) << 16) ^ k));
+    let start = unit(0) * std::f32::consts::TAU;
+    let step = std::f32::consts::TAU / r.points as f32;
+    let mut ring = Vec::new();
+    for k in 0..r.points {
+        let a = start + step * (k as f32 + (unit(2 * k as u64 + 1) - 0.5) * 0.5);
+        let d = r.radius_m[0] + (r.radius_m[1] - r.radius_m[0]) * unit(2 * k as u64 + 2);
+        let (x, z) = (at[0] + d * a.sin(), at[1] + d * a.cos());
+        let way_dry = (1..=4).all(|i| {
+            let t = i as f32 / 4.0;
+            dry(at[0] + (x - at[0]) * t, at[1] + (z - at[1]) * t)
+        });
+        if way_dry && (continent.height(x, z) - ground).abs() <= r.max_rise_m {
+            ring.push([x, 0.0, z]);
+        }
+    }
+    if ring.len() < r.min_points {
+        ring.clear();
+    }
+    ring
 }
 
 /// Resolve canonical elevated [`PerchPoint`]s near a `way == "perch"` camp from
@@ -484,6 +521,7 @@ fn camp_of_oriented(p: PlannedCamp, yaw_deg: f32) -> Camp {
         starter: p.starter,
         window: p.window,
         perches: Vec::new(),
+        roam: Vec::new(),
         patrol: p.patrol.map(|(route, pause_s)| Patrol {
             route,
             pause_s,

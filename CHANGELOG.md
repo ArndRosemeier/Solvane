@@ -2,6 +2,53 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.600 (2026-12-18)
+
+- The Frost-Thane now faces the entrance with the carved crown on stone piers behind him. The lintel leaves room for his head and weapon. Skadi keeps her own hall of blue standards.
+
+## 0.599 (2026-12-18)
+
+- Four expeditions lead into the Ziggurat of the Shattered Fang, the Vault of the Pale Conclave, the Hall of the Frost-Thane and the Sky-Roost of Vaelryx. Ask Kett Shard, Ysolde Varre, Varr Coal or Niva Rime. Hunt the three principal foes in each site in any order. Vorak and Brakk are optional outdoor bounties.
+- Added 19 named drops and ten signature effects. The Vault air-lock has its own marker, separate from the offshore survey. Generated braziers leave the walking line clear.
+
+## 0.598 (2026-12-18)
+
+- Ask Vek Six-Cups at the gate of Grom-Vash for today’s bounty. Hunt the hyenas and scout the flats in either order. Visit the gulch before handing in for extra XP. The patrol pays once per Solvanic day.
+- Quest authors can combine ordered steps with parallel objectives, optional bonuses and class, race or reputation requirements. Dialogue, journal, pins and the host use the same eligibility and reward rules.
+
+## 0.597 (2026-12-18)
+
+- Veterans roam the wild. Each time a creature of the world's camps returns, about one in fifty comes back as a veteran: tougher, worth more experience, a little taller, with its own name edged in silver ("Old Scarjaw", "Krenna Laughing-Death", "Sir Osric of Saltmarch"). About fifty are out across Veridia at any time, at every level.
+- A veteran leaves its camp and walks a round of the land nearby, and fights alone. A veteran in a patrol walks on with it.
+- Every veteran leaves a keepsake named after it, such as "Orrin's Short Sword" or "Old Greymuzzle's Torc", uncommon or better and fit for your class, and its other loot is better too. Names and keepsakes are generated (data/veterans.json), never authored one by one.
+- Cheat menu: "Make the target a veteran" to try one at once.
+
+## 0.596 (2026-12-18)
+
+- Eighteen quests take adventurers from the four mainland delves to the upper floor of Thornwall and out onto the Eastern Bloodsteppe. Vek Six-Cups has work beyond Grom-Vash. Ask about the wind.
+- The two versions of Rath’s testimony and the two copies of Erel’s letter now lead to different journeys. Ask the original witness about your decision after the hand-in.
+- Follow the Elder Thaw from Kraghold to the Last Fire. At Valenport, Ysolde needs a surface survey above the Pale Conclave. The vault itself remains closed.
+
+## 0.595 (2026-12-18)
+
+- Solkara’s pilot now offers both versions of his testimony. The quest loader checks dialogue paths, prerequisites, discovery sites, quest goods and reward tiers.
+- Review hand-ins and choose equipment rolled for your class at the quest level. Dungeon finales pay a new boss tier. Short conversations pay less, and four routes have clearer directions.
+- The journal has pages, completed quests, previous clues, tracking and an abandon confirmation. Ask about a word by typing it, revisit earlier answers and talk at the bank. Gold map pins follow available work and ready returns.
+- Guests can visit town desks away from the host. Full bags leave a guest’s quest drop on the body. Quest goods stay out of the bank. Hand-ins make room before awarding gear and roll back together on failure.
+
+## 0.594 (2026-12-18)
+
+- A beast standing under a stair, or with its head behind a railing, can be hit again and fights back. Sight used to be tested only at eye height, so a wolf pup under the Pineward stairs and the player beside it could neither attack the other. Cover now has to hide a unit's eyes and its body below them.
+
+## 0.593 (2026-12-18)
+
+- Things stack when they behave the same, whatever level dropped them. Augment runes of one augment and grade now stack like trophies do; the stack keeps what its runes were worth.
+
+## 0.592 (2026-12-18)
+
+- Pelts, fangs and other trophies of one kind now stack, whatever the level of the beast that left them. A stack is worth what its pieces were worth, and pelts already in your bags join it.
+- Renamed "Small pelt" to "Small Pelt".
+
 ## 0.591 (2026-12-18)
 
 - Opened the Hollow Sun beneath the downs west of Brambleford. Two entrances lead to 29 chambers across five wings, starting at level 5 and descending to Solenne the Unsetting at level 25.

@@ -409,13 +409,11 @@ pub fn rune_icon(icon: &str) -> Option<String> {
         .map(|a| format!("icons/augments/{a}.webp"))
 }
 
-/// The icon of a kill trophy (`trophy_<family>_<value>`, `Rules::trophy`): its family's own
+/// The icon of a kill trophy (`trophy_<family>`, `Rules::trophy`): its family's own
 /// picture, `icons/items/trophy_<family>.webp`, so a pelt, a fang and a gear-scrap look apart.
 /// `None` for an id that is not a trophy.
 pub fn trophy_icon(id: &str) -> Option<String> {
-    let (family, value) = id.strip_prefix("trophy_")?.rsplit_once('_')?;
-    let digits = !value.is_empty() && value.bytes().all(|b| b.is_ascii_digit());
-    (!family.is_empty() && digits).then(|| format!("icons/items/trophy_{family}.webp"))
+    solvane_rules::inventory::trophy_family(id).map(|f| format!("icons/items/trophy_{f}.webp"))
 }
 
 /// Paperdoll indices where `slot` can be worn.
@@ -1196,7 +1194,7 @@ mod tests {
         assert_eq!(gnoll.as_deref(), Some("icons/items/trophy_gnoll.webp"));
         let rabbit = trophy_icon("trophy_small_game_3");
         assert_eq!(rabbit.as_deref(), Some("icons/items/trophy_small_game.webp"));
-        assert_eq!(trophy_icon("trophy_gnoll"), None);
+        assert_eq!(trophy_icon("trophy_gnoll").as_deref(), gnoll.as_deref());
         assert_eq!(trophy_icon("sword_1h"), None);
         for family in rules.loot.mob_families.keys() {
             let icon = trophy_icon(&rules.trophy(family, 7).id).unwrap();

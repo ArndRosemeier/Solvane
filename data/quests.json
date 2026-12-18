@@ -16,20 +16,22 @@
   },
   "dialogue": {
     "mode": "hail_and_keywords",
-    "turn_in": "give window",
-    "note": "Hail an NPC; it answers with text in which [keywords] are clickable (classic EverQuest), and typing a keyword works too. Turn-ins: drag items and coin into the NPC's give window."
+    "turn_in": "review",
+    "note": "Hail an NPC; it answers with text in which [keywords] are clickable (classic EverQuest), and typing a keyword works too. Review the reward at hand-in. Required items leave your bags when you confirm."
   },
   "rewards": {
     "kill_equivalents": {
       "small": 1.05,
       "normal": 2.1,
       "big": 4.2,
+      "boss": 8.4,
       "relic_stage": 8.75
     },
     "coin_hours": {
       "small": 0.05,
       "normal": 0.1,
       "big": 0.25,
+      "boss": 0.4,
       "relic_stage": 0.5
     },
     "item": {
@@ -41,12 +43,18 @@
         "choice": 3,
         "rarity": "rare"
       },
+      "boss": {
+        "choice": 3,
+        "rarity": "rare"
+      },
       "relic_stage": "seeded relic stage"
     },
     "faction": {
       "small": 25,
       "normal": 50,
-      "big": 100
+      "big": 100,
+      "boss": 125,
+      "relic_stage": 150
     },
     "note": "Quest XP = kill_xp(quest level) × white XP × kill equivalents. Item rewards: a choice of 3 items rolled for the player's class at the quest level."
   },
@@ -56,7 +64,7 @@
   },
   "bounty": {
     "repeat": "solvanic_day",
-    "note": "Bounty boards in towns: repeatable once per Solvanic day, small rewards."
+    "note": "Ask the local keeper about a bounty. Each daily contract pays once per Solvanic day, with small rewards."
   },
   "trainers": {
     "where": "guild hall masters in the towns (services.json halls; quests.json people with serves trainer)",

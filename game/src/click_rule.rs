@@ -112,13 +112,18 @@ fn windows_go_through_ui_window() {
             continue;
         }
         let text = std::fs::read_to_string(&p).unwrap();
-        if !BY_HAND.iter().any(|r| text.contains(r)) {
-            continue;
-        }
-        for (n, l) in text.lines().enumerate() {
-            let code = l.split("//").next().unwrap_or("");
-            if BY_HAND.iter().any(|r| code.contains(r)) {
-                bad.push(format!("{}:{}: {}", p.display(), n + 1, l.trim()));
+        // Only the lines with a match (a line by line walk of every source
+        // took this test past the 100 ms limit at opt-level 0).
+        for r in BY_HAND {
+            for (i, _) in text.match_indices(r) {
+                let start = text[..i].rfind('\n').map_or(0, |p| p + 1);
+                let l = text[start..].lines().next().unwrap_or("");
+                let code = l.split("//").next().unwrap_or("");
+                let n = text[..start].lines().count() + 1;
+                let at = format!("{}:{}: {}", p.display(), n, l.trim());
+                if code.contains(r) && !bad.contains(&at) {
+                    bad.push(at);
+                }
             }
         }
     }

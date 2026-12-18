@@ -602,6 +602,16 @@ impl<'a> MapPerson<'a> {
         })
     }
 
+    /// Live map view. The catalog view above remains useful for inspecting all roles.
+    pub fn live(rules: &solvane_rules::Rules, book: &'a QuestBook, id: &str,
+        at: [f32; 2], hall: Option<&str>, kit: &crate::host::Kit, day: u64) -> Option<Self> {
+        let mut pin = Self::new(rules, book, id, at, hall)?;
+        if pin.role == Role::Quest && !book.quest_pin(&kit.quests, kit.quest_access(day), id) {
+            pin.role = Role::service(rules, book.person(id)?)?;
+        }
+        Some(pin)
+    }
+
     /// The lit brass stud crowns the familiar pin without adding a clickable widget.
     fn draw(&self, ui: &engine::ui_skin::SkinUi, p: Pos2, size: f32, hover: Option<Pos2>) -> bool {
         let size = if self.my_trainer {
@@ -642,6 +652,10 @@ impl Role {
         if book.gives_quests(&p.id) {
             return Some(Role::Quest);
         }
+        Self::service(rules, p)
+    }
+
+    fn service(rules: &solvane_rules::Rules, p: &Person) -> Option<Role> {
         if p.trade.is_some() {
             return Some(Role::Merchant);
         }

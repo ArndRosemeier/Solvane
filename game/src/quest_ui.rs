@@ -10,6 +10,8 @@
 
 #[path = "faction_ui.rs"]
 mod factions;
+#[path = "quest_pages.rs"]
+mod pages;
 
 use crate::host::{Event, Host};
 use crate::intent::{Intent, PlayerId};
@@ -60,6 +62,11 @@ pub struct QuestUi {
     /// The key that opens it, as its title names it (follows Settings).
     pub key: String,
     picked: Option<String>,
+    pages: pages::Pages,
+    talk_key: String,
+    keyword: String,
+    choices: Vec<(String, u32)>,
+    history: Vec<Talk>,
     /// Short notes (quest taken, 2/4, done) and when they came.
     notes: Vec<(String, f32)>,
 }
@@ -85,6 +92,11 @@ impl QuestUi {
             factions: Default::default(),
             key: crate::top_bar::key_name(crate::options::Action::Journal.default_key()),
             picked: None,
+            pages: Default::default(),
+            talk_key: crate::top_bar::key_name(crate::options::Action::Talk.default_key()),
+            keyword: String::new(),
+            choices: vec![],
+            history: vec![],
             notes: vec![],
         })
     }
@@ -119,10 +131,18 @@ impl QuestUi {
     }
 
     /// Follows the host's events for `me`: answers open the talk, quest news become notes.
-    pub fn on_event(&mut self, ev: &Event, me: PlayerId, book: &QuestBook, now: f32) {
+    pub fn on_event(&mut self, ev: &Event, me: PlayerId, book: &QuestBook, now: f32) -> Option<String> {
         let title = |q: &str| book.quest(q).map_or(q.to_string(), |q| q.title.clone());
         match ev {
             Event::Said { who, reply } if *who == me => {
+                self.keyword.clear();
+                self.choices.clear();
+                if let Some(old) = self.talk.take().filter(|t| t.person == reply.person) {
+                    if self.history.len() >= 16 { self.history.remove(0); }
+                    if old.reply.review.is_empty() { self.history.push(old); }
+                } else {
+                    self.history.clear();
+                }
                 self.talk = Some(Talk {
                     person: reply.person.clone(),
                     reply: reply.clone(),
@@ -135,13 +155,17 @@ impl QuestUi {
                     News::Progress {
                         quest, have, need, ..
                     } if *need > 1 => format!("{}: {have}/{need}", title(quest)),
-                    News::Progress { .. } => return,
-                    News::Advanced { quest, .. } => {
+                    News::Progress { .. } => return None,
+                    News::Advanced { quest, step } => {
                         let line = book
                             .quest(quest)
                             .map(|q| q.title.clone())
                             .unwrap_or_default();
-                        format!("{line}: the next step is in your journal")
+                        if book.quest(quest).is_some_and(|q| *step >= q.steps.len()) {
+                            format!("{line}: ready to turn in")
+                        } else {
+                            format!("{line}: new directions in your journal")
+                        }
                     }
                     News::Completed { quest, reward } => {
                         if self.picked.as_deref() == Some(quest) {
@@ -161,7 +185,13 @@ impl QuestUi {
             Event::QuestRefused { who, why, .. } if *who == me => {
                 self.notes.push((refusal_text(why), now));
             }
-            _ => {}
+            _ => return None,
+        }
+        match ev {
+            Event::Said { reply, .. } => Some(format!("{}: {}",
+                book.person(&reply.person).map_or(reply.person.as_str(), |p| &p.name),
+                reply.text.replace('\n', " "))),
+            _ => self.notes.last().map(|(line, _)| line.clone()),
         }
     }
 
@@ -175,15 +205,15 @@ impl QuestUi {
         talk: Key,
     ) -> Vec<Intent> {
         self.key = crate::top_bar::key_name(journal);
+        self.talk_key = crate::top_bar::key_name(talk);
         let mut out = vec![];
         if input.pressed(journal) {
+            self.pages.confirm = None;
             self.journal = !self.journal;
         }
         if input.pressed(talk) {
             if let Some(p) = near {
-                out.push(Intent::Hail {
-                    person: p.to_string(),
-                });
+                out.push(Intent::converse(p, None));
             }
         }
         // Walking away ends the talk.
@@ -213,7 +243,7 @@ impl QuestUi {
         let Some(p) = host.player(who) else {
             return vec![];
         };
-        let (log, level) = (&p.kit.quests, p.kit.level);
+        let (log, access) = (&p.kit.quests, p.kit.quest_access(host.trade_day()));
         let mut out = vec![];
         let now = frame.time;
         let skin = self.skin.clone();
@@ -224,12 +254,20 @@ impl QuestUi {
             ui.label(
                 pos2(size.x * 0.5, size.y - 190.0),
                 Align2::CENTER_CENTER,
-                &format!("F  Talk to {}", p.name),
+                &format!("{}  Talk to {}", self.talk_key, p.name),
                 "tip",
             );
         }
         if let Some(t) = self.talk.clone() {
-            self.talk_page(&ui, book, log, level, &t, now, &mut out);
+            self.talk_page(&ui, book, log, access, &t, now, &p.inventory, &mut out);
+        } else if !self.journal {
+            if let Some(id) = self.pages.tracked.as_deref() {
+                if let Some((q, line)) = book.quest(id).zip(book.journal_line(log, id)) {
+                    let at = pos2(size.x - 338., 350.);
+                    ui.label(at, Align2::LEFT_TOP, &format!("Lv {}   {}", q.level, q.title), "tip");
+                    ui.paragraph(at + vec2(0., 32.), 310., &line, "body");
+                }
+            }
         }
         if self.journal {
             self.journal_book(&ui, book, log, host, who, &mut out);
@@ -248,9 +286,10 @@ impl QuestUi {
         ui: &SkinUi,
         book: &QuestBook,
         log: &QuestLog,
-        level: u32,
+        access: solvane_rules::quests::Access<'_>,
         t: &Talk,
         now: f32,
+        inventory: &solvane_rules::inventory::Inventory,
         out: &mut Vec<Intent>,
     ) {
         let Some(person) = book.person(&t.person) else {
@@ -303,12 +342,12 @@ impl QuestUi {
             0.25,
         );
         if let Some(k) = said.clicked {
-            out.push(Intent::Ask {
-                person: t.person.clone(),
-                keyword: k.to_lowercase(),
-            });
+            out.push(Intent::converse(&t.person, Some(k.to_lowercase())));
         }
         let mut y = l.y + 98.0 + said.height + 22.0;
+        if !t.reply.review.is_empty() {
+            y = self.review(ui, &page, book, log, t, inventory, pos2(l.x, y), w, out);
+        }
         if let Some(q) = t.reply.offer.as_deref().and_then(|q| book.quest(q)) {
             ui.ink_rule(&page, pos2(l.x, y), pos2(l.x + w, y), said.end);
             y += 14.0;
@@ -316,7 +355,7 @@ impl QuestUi {
                 &page,
                 pos2(l.x, y),
                 Align2::LEFT_TOP,
-                &q.title,
+                &format!("Lv {}   {}", q.level, q.title),
                 "ink_label",
                 said.end,
                 0.0,
@@ -331,10 +370,10 @@ impl QuestUi {
                 said.end + 0.1,
             );
             y += h + 10.0;
-            let reward = self.reward_text(book, q);
+            let reward = self.reward_text(book, log, q);
             let (h, _) = ui.ink_text(&page, pos2(l.x, y), w, &reward, "ink_note", said.end + 0.2);
             y += h + 18.0;
-            let can = book.can_take(log, &q.id, level);
+            let can = book.can_take(log, &q.id, access);
             let take = Rect::from_min_size(pos2(l.x, y), vec2(170.0, 44.0));
             let later = Rect::from_min_size(pos2(l.x + 190.0, y), vec2(150.0, 44.0));
             let ready = page.age > 0.4;
@@ -349,7 +388,7 @@ impl QuestUi {
                 .clicked
             {
                 out.push(Intent::AcceptQuest(q.id.clone()));
-                self.talk = None;
+                out.push(Intent::converse(&t.person, None));
             }
             if ui
                 .button(
@@ -377,8 +416,10 @@ impl QuestUi {
                 );
             }
         }
+        self.dialogue_controls(ui, t, pos2(l.x, y + 6.), w, now, out);
+        y += 50.;
         // Next frame the page fits what it holds.
-        self.talk_h = (y - rect.min.y + 44.0).clamp(300.0, 680.0);
+        self.talk_h = (y - rect.min.y + 44.0).clamp(340.0, 770.0);
         let _ = now;
     }
 
@@ -395,6 +436,7 @@ impl QuestUi {
         let rect = Rect::from_center_size(pos2(size.x * 0.5, 450.0), vec2(1100.0, 640.0));
         let win = ui.window(Window::book("journal", rect, true));
         if win.closed {
+            self.pages.confirm = None;
             self.journal = false;
             return;
         }
@@ -435,101 +477,7 @@ impl QuestUi {
             0.1,
             0.0,
         );
-        let ids: Vec<&String> = log.active.keys().collect();
-        if self
-            .picked
-            .as_ref()
-            .is_none_or(|p| !log.active.contains_key(p))
-        {
-            self.picked = ids.first().map(|s| s.to_string());
-        }
-        let mut y = l.y + 96.0;
-        for (i, id) in ids.iter().enumerate() {
-            let Some(q) = book.quest(id) else { continue };
-            let row = Rect::from_min_size(pos2(l.x, y - 4.0), vec2(lw, 40.0));
-            let picked = self.picked.as_deref() == Some(id.as_str());
-            let style = if picked { "ink_label" } else { "ink_body" };
-            ui.ink_label(
-                &page,
-                pos2(l.x + 8.0, y),
-                Align2::LEFT_TOP,
-                &q.title,
-                style,
-                0.15 + i as f32 * 0.1,
-                0.0,
-            );
-            ui.ink_rule(
-                &page,
-                pos2(l.x, y + 34.0),
-                pos2(l.x + lw, y + 34.0),
-                0.2 + i as f32 * 0.1,
-            );
-            // The whole row picks it (no button: the title stays ink on the page).
-            if ui.hit_rect(("journal-row", id.as_str()), row).clicked {
-                self.picked = Some(id.to_string());
-            }
-            y += 46.0;
-        }
-        if ids.is_empty() {
-            ui.ink_text(
-                &page,
-                pos2(l.x, y),
-                lw,
-                "No quests yet. Some people in the towns have work for those who ask: talk to them (F). Vendors trade; one with work too has a Talk button in their window.",
-                "ink_note",
-                0.2,
-            );
-        }
-        let r = page.right.min + vec2(56.0, 44.0);
-        let rw = page.right.width() - 112.0;
-        if let Some(q) = self.picked.as_deref().and_then(|p| book.quest(p)) {
-            let giver = book.person(&q.giver);
-            ui.ink_label(&page, r, Align2::LEFT_TOP, &q.title, "ink_title", 0.2, 0.0);
-            if let Some(g) = giver {
-                ui.ink_label(
-                    &page,
-                    r + vec2(0.0, 44.0),
-                    Align2::LEFT_TOP,
-                    &format!("Asked of me by {}, {}", g.name, self.place_name(&g.town)),
-                    "ink_sub",
-                    0.3,
-                    0.0,
-                );
-            }
-            let (h1, e1) = ui.ink_text(&page, r + vec2(0.0, 92.0), rw, &q.summary, "ink_body", 0.4);
-            let line = (book.journal_line(log, &q.id))
-                .unwrap_or_else(|| format!("{} is not under way", q.id));
-            ui.ink_rule(
-                &page,
-                r + vec2(0.0, 108.0 + h1),
-                r + vec2(rw, 108.0 + h1),
-                e1,
-            );
-            let (h2, e2) = ui.ink_text(&page, r + vec2(0.0, 122.0 + h1), rw, &line, "ink_note", e1);
-            let give_up =
-                Rect::from_min_size(pos2(r.x, page.right.max.y - 92.0), vec2(150.0, 40.0));
-            let reward = self.reward_text(book, q);
-            ui.ink_text(
-                &page,
-                r + vec2(0.0, 140.0 + h1 + h2),
-                rw,
-                &reward,
-                "ink_note",
-                e2,
-            );
-            if ui
-                .button(
-                    ("give-up", q.id.as_str()),
-                    give_up,
-                    "Give up",
-                    ButtonKind::Danger,
-                    page.age > 0.5,
-                )
-                .clicked
-            {
-                out.push(Intent::AbandonQuest(q.id.clone()));
-            }
-        }
+        self.journal_pages(ui, &page, book, log, out);
     }
 }
 
@@ -543,12 +491,17 @@ impl QuestUi {
     }
 
     /// "Reward: 1,200 XP, 3 silver 20 copper" (a data error shows as itself).
-    fn reward_text(&self, book: &QuestBook, q: &solvane_rules::quests::QuestDef) -> String {
-        match book.reward(self.rules, q) {
+    fn reward_text(&self, book: &QuestBook, log: &QuestLog, q: &solvane_rules::quests::QuestDef) -> String {
+        match book.payout(self.rules, q, log.active.get(&q.id)) {
             Ok(r) => {
                 let mut text = format!("Reward: {:.0} XP, {}", r.xp, coin_text(r.coin));
+                if q.daily { text.push_str(" · Daily bounty"); }
                 if q.equipment {
-                    text.push_str(", a gear upgrade if needed");
+                    if let Some(solvane_rules::world_rules::ItemReward::Roll { choice, rarity }) =
+                        self.rules.quests.rewards.item.get(&q.size)
+                    {
+                        text.push_str(&format!(", choose 1 of {choice} {rarity:?} items (Lv {})", q.level));
+                    }
                 }
                 // Let the page wrap the list. A single pledge can affect six factions.
                 for (i, (id, value)) in r.standing.into_iter().enumerate() {

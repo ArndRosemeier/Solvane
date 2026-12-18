@@ -1,4 +1,4 @@
-//! Reusable observatory fittings. Each casting is made once on the land
+//! Reusable dungeon landmarks. Each casting is made once on the land
 //! worker. Both the colliders and the batched instances use its local frame.
 use super::{add_turned_box, bad, glow};
 use crate::towns::{
@@ -15,6 +15,7 @@ use std::collections::BTreeMap;
 use std::f32::consts::{PI, TAU};
 
 mod clock;
+mod relics;
 
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -37,6 +38,13 @@ enum Form {
     Sunrise,
     Watch,
     Arcade,
+    Fangs,
+    Rift,
+    Mirrors,
+    Standards,
+    HighSeat,
+    Spines,
+    Hoard,
 }
 
 #[derive(Default)]
@@ -143,6 +151,10 @@ impl Casting {
             Form::Forge => m.balance()?,
             Form::Stall => m.broken()?,
             Form::Prism | Form::Pool => m.crystals(form == Form::Pool)?,
+            Form::Fangs | Form::Rift => m.fangs(form == Form::Rift)?,
+            Form::Mirrors => m.mirrors()?,
+            Form::Standards | Form::HighSeat => m.standard(form == Form::HighSeat)?,
+            Form::Spines | Form::Hoard => m.spines(form == Form::Hoard)?,
         }
         Ok(m)
     }

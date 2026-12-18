@@ -1651,6 +1651,7 @@ impl PlayLoop {
             let speak_near = talk_near.as_deref().filter(|id| roster.at(id).is_none())
                 .filter(|_| (vendor_near.is_none() && service_near.is_none() && banker_near.is_none()) || talking);
             wonders_ui.keys(&frame.input, frame.ui.ctx(), keys.get(Action::Wonders));
+            if !frame.ui.ctx().wants_keyboard_input() {
             for i in quest_ui.keys(
                 &frame.input,
                 speak_near,
@@ -1658,6 +1659,7 @@ impl PlayLoop {
                 keys.get(Action::Talk),
             ) {
                 session.act(host, who, i);
+            }
             }
             if !inv_ui.open && !map_ui.open && !quest_ui.open() {
                 let inspect_near = pocket_world
@@ -2001,6 +2003,9 @@ impl PlayLoop {
         // The towns' people with a function at their posts, where the host can find them.
         {
             near_towns.push(world.camera().eye());
+            if !companion && !matches!(session, Session::Solo) {
+                host.guest_posts(who, towns).map_err(bad)?;
+            }
             roster.sync(folk, played_s, matches!(session, Session::Solo) || companion);
             folk.tick(world, &near_towns, towns.vram_pressure(), &|x, z| {
                 continent.height(x, z)
@@ -2472,9 +2477,9 @@ impl PlayLoop {
             Self::spawn_mob_body(world, mob_bodies, u, creature_models, m, map_towns, host, humanoids)?;
             // A visible mob can outlive a level change or a co-op rejoin.
             let body = mob_bodies.get_mut(&u).expect("spawned above");
-            let con = Con::between(rules, viewer_level, m.level);
+            let (con, grow) = (Con::between(rules, viewer_level, m.level), m.body_scale(rules));
             if body.con != Some(con) {
-                let height_m = creature_models.models[&body.model].height_m;
+                let height_m = creature_models.models[&body.model].height_m * grow;
                 let label = crate::bodies::mob_label(rules, m, con, height_m);
                 world.set_label(body.entity, label)?;
                 body.con = Some(con);
@@ -2510,7 +2515,7 @@ impl PlayLoop {
                 .stride
                 .advance(f - mb.feet, play_dt, o.velocity, o.teleport.is_some());
             mb.feet = f;
-            let scale = creature_models.models[&mb.model].scale;
+            let scale = creature_models.models[&mb.model].scale * grow;
             world.set_place(
                 mb.entity,
                 Place::new(f.x, f.y, f.z)
@@ -2559,7 +2564,7 @@ impl PlayLoop {
                 cm.model.clone(),
                 Place::new(at.x, at.y, at.z)
                     .with_yaw_deg(m.yaw_deg)
-                    .with_scale(cm.scale),
+                    .with_scale(cm.scale * m.body_scale(host.rules())),
             )?;
             let graph = creature_models.mob_graph(&model, m, host.fight().unit(u));
             world.set_anim_graph(e, graph)?;
@@ -2894,7 +2899,14 @@ impl PlayLoop {
                 c.saw(&e.event, who);
             }
             doorways.on_event(world, &e.event, now)?;
-            quest_ui.on_event(&e.event, who, &quest_book, now);
+            if let Some(line) = quest_ui.on_event(&e.event, who, &quest_book, now) {
+                combat_hud.say(line, view::Tone::Quiet.style());
+            }
+            if matches!(&e.event, Event::Quest { who: id, .. } if *id == who)
+                && rules.session.save.autosave_events.iter().any(|key| key == "quest_change")
+            {
+                self.since_save = rules.session.save.autosave_seconds;
+            }
             trade_ui.on_event(&e.event, who, now);
             trade_ui.on_exchange_event(&e.event, who, now);
             if let Some((line, style)) =
@@ -4095,10 +4107,11 @@ impl PlayLoop {
                 .filter(|m| floor.as_ref().map_or(!m.underground, |f| f.shows(m.feet)))
                 .map(|m| [m.feet[0], m.feet[2]])
                 .collect();
+            let day = host.trade_day();
             let people: Vec<MapPerson> = (folk.givers().iter())
                 .filter(|g| (g.feet.x - feet.x).hypot(g.feet.z - feet.z) < 520.0)
                 .filter(|g| floor.as_ref().is_none_or(|f| f.shows(g.feet.to_array())))
-                .filter_map(|g| MapPerson::new(rules, &quest_book, &g.id, [g.feet.x, g.feet.z], my_hall))
+                .filter_map(|g| MapPerson::live(rules, &quest_book, &g.id, [g.feet.x, g.feet.z], my_hall, &host.player(who)?.kit, day))
                 .collect();
             let player = host.player(who);
             let (hour, day) = SkyClock::sky_of(&rules.world, clock_s);
@@ -4675,6 +4688,9 @@ impl PlayLoop {
             if let Err(why) = host.counter(who, &v) {
                 trade_ui.close();
                 combat_hud.say(why, view::Tone::Quiet.style());
+                if talk_near.as_deref() == Some(&v) && quest_book.has_talk(&v) {
+                    session.act(host, who, Intent::converse(&v, None));
+                }
             } else {
                 host.stall(&v);
                 if let Some(tv) = item_view::trade(&host, who, &v) {

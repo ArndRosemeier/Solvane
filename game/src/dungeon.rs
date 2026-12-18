@@ -12,7 +12,7 @@ use std::path::Path;
 
 pub mod delves;
 mod hollow;
-mod observatory;
+mod landmarks;
 pub(crate) use hollow::in_route;
 mod fittings;
 mod linen;
@@ -41,7 +41,7 @@ pub struct DungeonLooks {
     /// Calibration cameras: absolute eye and look points.
     pub views: BTreeMap<String, View>,
     #[serde(default)]
-    pub observatory: Vec<observatory::Setting>,
+    pub landmarks: Vec<landmarks::Setting>,
     /// The light of its torches, braziers and fires.
     pub lights: Lights,
     /// How far the eye may open up inside, in stops: low, so the dark
@@ -568,7 +568,9 @@ impl DressingBatch {
         // The flames' and coals' glow: one small shape, many places.
         let mut flames: Vec<Place> = vec![];
         let mut coals: Vec<Place> = vec![];
-        let spots = warren.light_spots_without_braziers(suppressed_braziers);
+        let mut spots = warren.light_spots_without_braziers(suppressed_braziers);
+        // Keep the generated fire bowls and their colliders off the walkable centreline.
+        spots.retain(|s| !matches!(s.kind, LightKind::Brazier) || !in_route(warren, s.foot()));
         let mut fixtures = cave_lights(&spots, looks, &mut rings, &mut lamps, &mut fires)?;
         // Timber frames across the tunnels, as wide as the tunnel and no
         // higher than it; the posts' feet a little in the floor.
@@ -629,8 +631,8 @@ impl DressingBatch {
             };
             lamps.push(lamp);
         }
-        if !looks.observatory.is_empty() {
-            observatory::prepare(warren, &looks.observatory, &mut glows, &mut lamps, &mut solids)?;
+        if !looks.landmarks.is_empty() {
+            landmarks::prepare(warren, &looks.landmarks, &mut glows, &mut lamps, &mut solids)?;
         }
         let keep_clear = litter_clearance(warren, dress, &stands, &solids, &spots, &anchors);
         let litter = crate::cave_litter::prepare_litter(warren, &keep_clear, &mut self.models)?;

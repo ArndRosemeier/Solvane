@@ -39,3 +39,18 @@ pine green (#3D5241); warm 2400 K firelight against cool grey daylight; no text"
    barrels and kegs: dressing is the difference between a cave and a warren.
 6. **Rooms are big.** The hall and the cistern are wide and high (room for the camera and for a
    boss fight with adds); tunnels are 6-7 m, never cramped.
+
+## Relic encounters
+
+[Four composition studies](relic-encounters.png) for the authored chambers. These are concept art. For engine captures use the named views in each dungeon’s looks file.
+
+### Prompt
+
+FOUR separate game camera perspectives of original fantasy Solvane. Submerged library lit by fractured aqua mirrors and great brass astrolabe framing a lich. Basalt steps, copper sun disks, green serpents and purple rift above altar of volcanic ziggurat. Ice-blue mead hall with rectangular rune-cut pillars and amber braziers flanking giant king. Angled dark obsidian ribs framing a dragon and its gold in cold light.
+
+### Composition
+
+- Float the clock and the mirrors above the party. Use a wet threshold to mark the descent below the shore.
+- Repeat the green fangs of the forecourt at the split altar. Keep the violet tear visible from below.
+- March pairs of blue standards toward the high seat. Break the horizontal beam with an ascending crown of blades.
+- Turn the ribs inward above the dragons. Alternate the cold light of the gallery with gold chains over the hoard.

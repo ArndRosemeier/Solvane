@@ -257,7 +257,9 @@ impl Host {
         let sharers: Vec<_> = self
             .players
             .iter()
-            .filter(|(_, p)| super::flat(p.feet, m.feet) <= range)
+            .filter(|(_, p)| p.dead_since.is_none()
+                && solvane_rules::fight::same_floor(p.feet, m.feet)
+                && super::flat(p.feet, m.feet) <= range)
             .map(|(who, _)| *who)
             .collect();
         let credit = KillCredit {
@@ -278,6 +280,13 @@ impl Host {
             return;
         };
         let creature = m.creature.clone();
+        // A veteran: its rank's drops, and a keepsake named for it.
+        let keepsake = m.veteran.and_then(|seed| {
+            ctx.rank = solvane_rules::data::Rank::Veteran;
+            let family = self.rules.creature(&creature).ok()?.family.clone();
+            let owner = self.rules.veteran_name(&family, seed).ok()?.owner;
+            Some((family, owner, m.level))
+        });
         // Same game seed, same kill tick, same mob: same drop (replays, co-op).
         let seed = self
             .loot_seed
@@ -302,13 +311,25 @@ impl Host {
             } else {
                 engine::rng::mix64(seed ^ ((u64::from(who.0) + 1) << 48))
             };
-            if let Ok(drop) = self.rules.roll_drop(&ctx, personal) {
+            if let Ok(mut drop) = self.rules.roll_drop(&ctx, personal) {
+                if let Some((family, owner, level)) = &keepsake {
+                    match self.rules.veteran_keepsake(
+                        family,
+                        owner,
+                        *level,
+                        Some(&kit.class),
+                        engine::rng::mix64(personal ^ 0x4B45_4550),
+                    ) {
+                        Ok(item) => drop.items.push(item),
+                        Err(e) => crate::glog!("solvane: veteran keepsake: {e}"),
+                    }
+                }
                 self.leave_loot(
                     unit,
                     who,
                     drop,
                     &ctx.family,
-                    (who == owner).then_some(&creature),
+                    (who == owner && sharers.contains(&who)).then_some(&creature),
                 );
             }
         }
@@ -373,7 +394,16 @@ impl Host {
                 None => things.push((t, 1)),
             }
         }
+        self.put_loot(unit, who, things);
+    }
+
+    pub(super) fn put_loot(&mut self, unit: UnitId, who: PlayerId, things: Vec<(Thing, u32)>) {
         if !things.is_empty() {
+            let piles = self.corpses.entry(unit).or_default();
+            if let Some(pile) = piles.iter_mut().find(|c| c.owner == who) {
+                pile.things.extend(things);
+                return;
+            }
             let best = things
                 .iter()
                 .filter_map(|(t, _)| match t {
@@ -382,10 +412,7 @@ impl Host {
                     Thing::Goods(_) => None,
                 })
                 .max();
-            self.corpses
-                .entry(unit)
-                .or_default()
-                .push(Corpse { owner: who, things });
+            piles.push(Corpse { owner: who, things });
             self.emit(Event::LootReady {
                 who,
                 corpse: unit,

@@ -377,6 +377,13 @@ impl CheatUi {
         if b("die", 7.0, "Die (try death and the gravestone)", ButtonKind::Danger, true) {
             *pick = Some(CheatPick::Cheat(Cheat::Die));
         }
+        let veteran = match &v.target {
+            Some(t) => format!("Make {t} a veteran"),
+            None => "Make the target a veteran (none)".into(),
+        };
+        if b("veteran", 8.0, &veteran, ButtonKind::Normal, v.target.is_some()) {
+            *pick = Some(CheatPick::Cheat(Cheat::VeteranTarget));
+        }
         self.player_right_column(v, ui, right, pick, top, row, &b);
     }
 

@@ -125,6 +125,15 @@ pub enum Intent {
     HomeStone,
     /// Buy one public opening. Price only guards against a changed quote.
     OpenPassage { person: String, to: String, price: u64 },
+    /// Empty choices request a preview. The host reruns the same conversation
+    /// on confirmation, validating both the quest ids and the item indices.
+    Converse { person: String, keyword: Option<String>, choices: Vec<(String, u32)> },
+}
+
+impl Intent {
+    pub fn converse(person: &str, keyword: Option<String>) -> Self {
+        Self::Converse { person: person.to_owned(), keyword, choices: vec![] }
+    }
 }
 
 /// The cheat menu's switches and deeds (Ctrl+Shift+F12, `game/src/cheat_ui.rs`).
@@ -149,6 +158,9 @@ pub enum Cheat {
     Die,
     /// The current target dies at once (no XP: nobody killed it).
     KillTarget,
+    /// The current target (an ordinary mob of a camp with a ring) becomes a
+    /// veteran, out on its round (to try veterans without waiting for one).
+    VeteranTarget,
     /// Puts the player at `feet`, facing `yaw_deg` (the game waits for the
     /// ground there to load).
     PutAt { feet: [f32; 3], yaw_deg: f32 },

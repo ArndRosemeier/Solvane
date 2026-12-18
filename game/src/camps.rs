@@ -928,6 +928,10 @@ pub fn spawn(
             )?;
         }
     }
+    // Now and then one of them is a veteran, out on its round.
+    for i in 0..plans.len() {
+        host.start_veterans(first + i, |m| life_look(looks, m).map(|l| l.walk_mps))?;
+    }
     // The world plan's camps sleep until a player comes near.
     host.let_camps_sleep(sleepy);
     Ok(())

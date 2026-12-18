@@ -1,0 +1,126 @@
+{
+  "note": "Veterans (Arnd, 2026-12-18): rare, tougher versions of ordinary mobs of the world's planned camps, at every level. Each time such a mob comes into the world (the world's start, each respawn) it is a veteran at `chance`; then it has the Veteran rank (mobs.json ranks: hit points, damage, XP; loot.json ranks: better drops), a generated name and a keepsake on its body, and it roams a ring of points round its camp instead of keeping to its camp's spots. Nothing is authored per veteran: the generator (rules/src/veterans.rs) builds names from a family's style and word lists (a family's lists replace the style's of the same key), and the keepsake from the style's bases. Forms: `{key}` is a word from list `key` as written, `{Key}` the same with a capital; `owner` is how the keepsake names it (`{owner}'s {base}`). `*` in bases: any base but mount tack; a looter's class gets a base it can use where there is one. `never`: families that never turn veteran (game animals).",
+  "chance": 0.02,
+  "ranks": ["minion", "standard"],
+  "size": 1.12,
+  "roam": {
+    "points": 7,
+    "min_points": 4,
+    "radius_m": [22, 46],
+    "pause_s": [4, 12],
+    "max_rise_m": 7,
+    "walk_mps": 1.3,
+    "stall_s": 6
+  },
+  "keepsake": {
+    "name": "{owner}'s {base}",
+    "rarity": {"uncommon": 0.72, "rare": 0.24, "exquisite": 0.04}
+  },
+  "never": ["game", "small_game"],
+  "styles": {
+    "creature": {
+      "forms": [
+        {"name": "{a}{b}", "owner": "{a}{b}"},
+        {"name": "Old {a}{b}", "owner": "Old {a}{b}"},
+        {"name": "{a}-{B}", "owner": "{a}-{B}"},
+        {"name": "{a}{b} the {title}", "owner": "{a}{b}"}
+      ],
+      "lists": {
+        "a": ["Grey", "Tallow", "Rot", "Ash", "Scar", "Mire", "Iron", "Bone", "Ember", "Frost", "Thorn", "Blood", "Gall", "Hollow", "Rust", "Moss", "Pale", "Soot", "Flint", "Briar", "Ragged", "Crook", "Sallow", "Grim", "Salt", "Stone", "Mud", "Dusk", "Bitter", "Notch"],
+        "b": ["muzzle", "tooth", "claw", "jaw", "hide", "back", "fang", "eye", "tail", "maw", "ear", "flank", "snout", "hock"],
+        "title": ["Elder", "Unbroken", "Lame", "Patient", "Hungry", "Unseen", "Cunning", "Restless", "Gaunt", "Old Terror", "Widowmaker", "Last of the Litter"]
+      },
+      "bases": ["amulet", "torc", "band", "signet", "charm"]
+    },
+    "people": {
+      "forms": [
+        {"name": "{given} {byname}", "owner": "{given}"},
+        {"name": "{given} the {title}", "owner": "{given}"},
+        {"name": "Old {given}", "owner": "Old {given}"}
+      ],
+      "lists": {
+        "given": ["Brask", "Hela", "Orrin", "Vesk", "Marda", "Tobin", "Ysolt", "Garrow", "Petra", "Corvin", "Esk", "Juna", "Ralf", "Sabeth", "Dunmore", "Ilse", "Kettle", "Moira", "Anselm", "Tamsin", "Wenlow", "Agna", "Fennick", "Brannoc", "Lisbet", "Hobb", "Odile", "Varro", "Nessa", "Cutter"],
+        "byname": ["Ninefingers", "Half-Ear", "Saltbeard", "Crowfoot", "Ironhand", "Blackwater", "Longknife", "Coldbrook", "Ashgrin", "Redsleeve", "Threetoes", "Gallows-Cheat", "Mudlark", "Tallowtongue", "Hookjaw", "Lantern-Eye"],
+        "title": ["Grim", "Red", "Lame", "Elder", "Patient", "Unbowed", "Twice-Hanged", "Quiet", "Wolf", "Butcher", "Lucky", "Debtless"]
+      },
+      "bases": ["*"]
+    },
+    "dead": {
+      "forms": [
+        {"name": "{given} the {title}", "owner": "{given}"},
+        {"name": "Sir {given} of {place}", "owner": "Sir {given}"},
+        {"name": "{given} {byname}", "owner": "{given}"}
+      ],
+      "lists": {
+        "given": ["Aldric", "Morwen", "Eadric", "Sabine", "Hollis", "Wystan", "Ottilie", "Godric", "Aveline", "Leofric", "Isolde", "Bertrand", "Edith", "Osric", "Rowena", "Cuthbert"],
+        "title": ["Unburied", "Hollow", "Unquiet", "Forsworn", "Drowned", "Ashen", "Faithless", "Unshriven", "Long-Dead", "Mourned", "Nameless Knight", "Last Sentry"],
+        "place": ["the Barrows", "Low Ford", "the Grey Mile", "Saltmarch", "the Sunken Chapel", "Crow Hill", "the Old Toll", "Weeping Bridge"],
+        "byname": ["Coldhand", "Graveborn", "Dustveil", "Bellringer", "Lanternless", "Ninth-Bell"]
+      },
+      "bases": ["*"]
+    },
+    "force": {
+      "forms": [
+        {"name": "{a}{b}", "owner": "{a}{b}"},
+        {"name": "The {a}{b}", "owner": "the {a}{b}"},
+        {"name": "{a}{b} the {title}", "owner": "{a}{b}"}
+      ],
+      "lists": {
+        "a": ["Hollow", "Still", "Old", "Grave", "Deep", "Bright", "Broken", "Whisper", "Long", "Black"],
+        "b": ["heart", "core", "wake", "born", "song", "mantle", "crown", "veil", "spire", "knell"],
+        "title": ["Unbound", "Wakeful", "Patient", "Restless", "Undying", "First-Made", "Unchained", "Errant"]
+      },
+      "bases": ["amulet", "torc", "band", "signet", "charm", "reliquary"]
+    }
+  },
+  "families": {
+    "humanoid": {"style": "people"},
+    "humanoid_caster": {"style": "people"},
+    "humanoid_archer": {"style": "people"},
+    "humanoid_healer": {"style": "people"},
+    "ritualist": {"style": "people"},
+    "purifier": {"style": "people"},
+    "gnoll": {"style": "people", "lists": {
+      "given": ["Grakk", "Ruuk", "Sharra", "Vrask", "Hekka", "Torg", "Yarra", "Ghul", "Krenna", "Mawk", "Skarr", "Ulga"],
+      "byname": ["Bonegnaw", "Redmane", "Laughing-Death", "Gutripper", "Ashpelt", "Skullbiter", "Two-Packs", "Carrion-Mother"],
+      "title": ["Cackler", "Packbreaker", "Elder", "Starved", "Scarred", "Unbowed"]
+    }},
+    "giant": {"style": "people", "lists": {
+      "given": ["Hrolm", "Bergild", "Thrund", "Ymma", "Skald", "Gorm", "Haldis", "Brokk"],
+      "byname": ["Hillbreaker", "Oakfist", "Stonehewer", "Cloudshoulder", "Riverwader", "Bouldertoss"]
+    }},
+    "minotaur": {"style": "people", "lists": {
+      "given": ["Asterion", "Korvak", "Mavra", "Duruk", "Helka", "Torrak"],
+      "byname": ["Gorehorn", "Ironhoof", "Mazewalker", "Splithorn", "Bloodbellow"]
+    }},
+    "naga": {"style": "people", "lists": {
+      "given": ["Sythra", "Nassir", "Ilshe", "Vaskha", "Seshet", "Orrix"],
+      "byname": ["Coilmother", "Deepscale", "Tidesinger", "Pearl-Eye", "Saltfang"]
+    }},
+    "skeleton": {"style": "dead"},
+    "spectral": {"style": "dead"},
+    "lich": {"style": "dead"},
+    "beast": {"style": "creature"},
+    "ursine": {"style": "creature", "lists": {"b": ["paw", "back", "hide", "muzzle", "tooth", "claw", "maw", "scruff"]}},
+    "feline": {"style": "creature", "lists": {"b": ["paw", "stripe", "whisker", "fang", "tail", "eye", "ear", "claw"]}},
+    "boar": {"style": "creature", "lists": {"b": ["tusk", "bristle", "snout", "hide", "back", "hock"]}},
+    "reptile": {"style": "creature", "lists": {"b": ["scale", "belly", "jaw", "snout", "tail", "eye", "back"]}},
+    "basilisk": {"style": "creature", "lists": {"b": ["gaze", "scale", "crest", "eye", "jaw", "tail"]}},
+    "dragonkin": {"style": "creature", "lists": {"b": ["scale", "wing", "horn", "claw", "crest", "tail"]}},
+    "scorpion": {"style": "creature", "lists": {"b": ["sting", "pincer", "tail", "shell", "claw"]}},
+    "crawler": {"style": "creature", "lists": {"b": ["shell", "claw", "leg", "pincer", "carapace"]}},
+    "spider": {"style": "creature", "lists": {"b": ["spinner", "fang", "leg", "silk", "weave", "eyes"]}},
+    "harpy": {"style": "creature", "lists": {"b": ["wing", "talon", "feather", "shriek", "crest"]}},
+    "griffin": {"style": "creature", "lists": {"b": ["wing", "talon", "feather", "beak", "crest"]}},
+    "megafauna": {"style": "creature", "lists": {"b": ["tusk", "horn", "hide", "back", "trunk", "hoof"]}},
+    "ooze": {"style": "creature", "lists": {"b": ["drip", "slick", "gullet", "pool", "rind"]}},
+    "fungal": {"style": "creature", "lists": {"b": ["cap", "spore", "stalk", "gill", "rot"]}},
+    "treant": {"style": "creature", "lists": {"b": ["bark", "root", "bough", "knot", "limb", "heart"]}},
+    "blighted": {"style": "creature", "lists": {"b": ["blight", "canker", "rot", "maw", "hide", "eye"]}},
+    "construct": {"style": "force", "lists": {"a": ["Rust", "Cog", "Iron", "Brass", "Slag", "Rivet", "Anvil", "Cinder", "Lead", "Tin"], "b": ["wheel", "gear", "hammer", "core", "plate", "hinge"]}},
+    "elemental_fire": {"style": "force", "lists": {"a": ["Ember", "Cinder", "Ash", "Kindle", "Smoulder", "Brand", "Pyre"]}},
+    "elemental_frost": {"style": "force", "lists": {"a": ["Rime", "Hoar", "Sleet", "Glacier", "Frost", "Winter", "Shiver"]}},
+    "elemental_storm": {"style": "force", "lists": {"a": ["Gale", "Thunder", "Squall", "Tempest", "Lightning", "Storm", "Rain"]}},
+    "outsider": {"style": "force"}
+  }
+}
