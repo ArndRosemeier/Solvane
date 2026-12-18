@@ -34,46 +34,37 @@ pub const FADE_S: f32 = 1.6;
 
 /// The paintings on the walls (paths from the skin's folder, `ui/`) and
 /// the colour of the light each throws on the stone round it (its average,
-/// made once from the picture). The world paintings are the world bible's
-/// (`world_bible/art/`, made smaller), the homelands the front end's.
-const PAINTINGS: [(&str, [u8; 3]); 19] = [
+/// made once from the picture). Most are the game itself: screenshots of
+/// its towns and places, repainted only in their light, the player and
+/// the HUD taken out (Arnd, 2026-12-18: the pictures must not promise what
+/// the game does not have; `calibration/loading/README.md`). Four are the
+/// world bible's (`world_bible/art/`, made smaller): the sky, the land,
+/// its history and its peoples.
+const PAINTINGS: [(&str, [u8; 3]); 18] = [
     ("../assets/loading/pale_crown_horizon.webp", [33, 49, 68]),
-    ("../assets/front/homeland_human.webp", [118, 108, 94]),
-    (
-        "../assets/loading/emerald_reach_underroots.webp",
-        [73, 68, 50],
-    ),
-    ("../assets/front/homeland_elf.webp", [72, 97, 116]),
+    ("../assets/loading/valenport.webp", [136, 127, 99]),
+    ("../assets/loading/blood_steppe.webp", [193, 122, 82]),
+    ("../assets/loading/sylvaris.webp", [135, 123, 105]),
     (
         "../assets/loading/veridia_heartland_vista.webp",
         [120, 112, 81],
     ),
-    ("../assets/front/homeland_dwarf.webp", [72, 76, 91]),
-    (
-        "../assets/loading/frozen_crown_elder_war.webp",
-        [62, 85, 101],
-    ),
-    ("../assets/front/homeland_orc.webp", [120, 63, 36]),
-    (
-        "../assets/loading/ashen_archipelago_ruins.webp",
-        [68, 64, 55],
-    ),
-    ("../assets/front/homeland_halfling.webp", [89, 87, 79]),
+    ("../assets/loading/khaz_durn.webp", [98, 84, 87]),
+    ("../assets/loading/fens.webp", [94, 94, 82]),
+    ("../assets/loading/grom_vash.webp", [125, 96, 90]),
+    ("../assets/loading/concord_span.webp", [180, 136, 101]),
+    ("../assets/loading/brambleford.webp", [137, 149, 114]),
     (
         "../assets/loading/moon_sundering_cataclysm.webp",
         [44, 54, 61],
     ),
-    ("../assets/front/homeland_sylvan.webp", [52, 59, 59]),
-    (
-        "../assets/loading/torchlit_dungeon_delve.webp",
-        [33, 40, 45],
-    ),
-    ("../assets/front/homeland_giantkin.webp", [64, 90, 122]),
+    ("../assets/loading/vael_root.webp", [130, 124, 103]),
+    ("../assets/loading/deep_kennel.webp", [94, 47, 24]),
+    ("../assets/loading/nyx_vael.webp", [103, 93, 108]),
     ("../assets/loading/ten_peoples_lineup.webp", [66, 74, 79]),
-    ("../assets/front/homeland_goblin.webp", [58, 65, 75]),
-    ("../assets/loading/ashen_blight_wardens.webp", [53, 61, 72]),
-    ("../assets/front/homeland_umbral.webp", [60, 65, 93]),
-    ("../assets/front/homeland_drakeborn.webp", [78, 71, 71]),
+    ("../assets/loading/cinderwick.webp", [133, 124, 115]),
+    ("../assets/loading/blighted_abbey_matron.webp", [77, 62, 59]),
+    ("../assets/loading/thornwall.webp", [161, 128, 80]),
 ];
 
 /// The stone of the walls and floor, tiling (`game/assets/loading/stone.webp`).
@@ -792,7 +783,7 @@ fn draw(
     let seed = seed();
     let order = |k: i64, side: usize| -> usize {
         let n = PAINTINGS.len() as i64;
-        // Steps of 7 through 19 pictures visit them all before repeating.
+        // Steps of 7 through 18 pictures visit them all before repeating.
         ((k * 2 + side as i64) * 7 + seed as i64).rem_euclid(n) as usize
     };
     let panels: Vec<Panel> = bays
