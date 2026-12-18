@@ -2,9 +2,21 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.606 (2026-12-18)
+## 0.609 (2026-12-18)
 
 - Screenshots: F10 takes one, Shift+F10 one without the HUD (no bars, windows, names or numbers, only the world). They are saved in your Pictures folder under Solvane as solvane-0001.png, solvane-0002.png and so on, and a short note shows where each went. The picture is written in the background, so taking one does not stall the game (Engine 0.421).
+
+## 0.608 (2026-12-18)
+
+- The paintings in the loading tunnel sit in stone niches set into the wall, so they gain depth as you fly past, and each one throws a pool of its colour onto the floor in front of it.
+
+## 0.607 (2026-12-18)
+
+- Baron Aldric Vane's vault no longer shuts anyone in. Its sealed door still needs House Vane's signet from the aisle, but from the baron's side the seal now lifts by hand, so a player put inside (the GM Gate's "Ossuary (Baron Aldric)" line, a save brought from another world) can always walk out.
+
+## 0.606 (2026-12-18)
+
+- The stone in the loading tunnel no longer wobbles as you fly down it. Walls, vault, floor and paintings are laid in rings close enough together that the texture stays put (under half a pixel off, even at 4K; it drifted up to 11 px before).
 
 ## 0.605 (2026-12-18)
 

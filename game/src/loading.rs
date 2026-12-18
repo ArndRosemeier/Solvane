@@ -118,8 +118,10 @@ const FOG_M: f32 = 30.0;
 const PANEL_W: f32 = 2.8;
 const PANEL_BOTTOM: f32 = -1.0;
 const PANEL_SPRING: f32 = 0.3;
-/// The plane they hang in (just inside the wall).
+/// The plane their frames stand in (just inside the wall).
 const PANEL_X: f32 = HALF_W - 0.05;
+/// How deep the pictures are set into the wall, in niches.
+const NICHE: f32 = 0.24;
 /// The arches: how far they stand in from the wall, and their depth.
 const RIB_IN: f32 = 0.17;
 const RIB_DEPTH: f32 = 0.26;
@@ -1066,7 +1068,7 @@ enum Item<'a> {
 
 /// The light a point of wall gets: a little from the night, coloured light
 /// from the paintings near it, pale light from the glass arches.
-fn wall_light(p: Vec3, panels: &[Panel], bays: &[(i64, f32)]) -> (f32, f32, f32) {
+fn wall_light(p: Vec3, panels: &[&Panel], bays: &[(i64, f32)]) -> (f32, f32, f32) {
     let mut c = (24.0, 24.0, 50.0);
     for pn in panels {
         let d = p - pn.centre();
@@ -1076,7 +1078,13 @@ fn wall_light(p: Vec3, panels: &[Panel], bays: &[(i64, f32)]) -> (f32, f32, f32)
         // Light spills onto the wall beside the painting and the vault and
         // floor in front of it.
         let same = if p.x * pn.side > 0.0 { 1.0 } else { 0.35 };
-        let k = (-(d.z * d.z) / 3.4 - (d.y * d.y) / 2.6).exp() * same;
+        let k = if p.y <= FLOOR + 0.01 {
+            // A pool of its light on the floor before it.
+            let off = HALF_W - p.x * pn.side;
+            (-(d.z * d.z) / 3.0 - (off * off) / 2.0).exp() * 0.9
+        } else {
+            (-(d.z * d.z) / 3.4 - (d.y * d.y) / 2.6).exp() * same
+        };
         let pc = glow_colour(PAINTINGS[pn.pic].1);
         c = (c.0 + pc.0 * k, c.1 + pc.1 * k, c.2 + pc.2 * k);
     }
@@ -1110,6 +1118,27 @@ fn glow_colour(avg: [u8; 3]) -> (f32, f32, f32) {
     (sat(c.0), sat(c.1), sat(c.2))
 }
 
+/// Depths from `near` to `far` for rings of vertices with a texture laid
+/// flat between them (egui draws no perspective-correct texture): each
+/// ring a share of its depth past the last, chosen so that the flat-laid
+/// texture stands at most about 0.3 px off where it belongs on screen,
+/// with a lens of `focal` px, wherever it slides between the rings. The
+/// error grows with focal x share squared / depth (0.23 px measured on the
+/// walls with focal 599 px); no step is longer than `max_step` m.
+fn depth_steps(near: f32, far: f32, focal: f32, max_step: f32) -> Vec<f32> {
+    const PX: f32 = 0.3;
+    const K: f32 = 0.757;
+    let mut zs = vec![near];
+    let mut z = near;
+    while z < far {
+        let d = z.max(NEAR);
+        let share = (PX * d / (K * focal.max(1.0))).sqrt().clamp(0.012, 0.08);
+        z = (z + (d * share).max(0.01).min(max_step)).min(far);
+        zs.push(z);
+    }
+    zs
+}
+
 /// The stone of walls, vault and floor, lit, then the end's light over it.
 #[allow(clippy::too_many_arguments)]
 fn walls(
@@ -1124,19 +1153,23 @@ fn walls(
     alpha: f32,
     width: f32,
 ) {
-    // Depths of the rings of vertices: close together near the eye (the
-    // texture is laid flat on each triangle), farther apart away from it.
-    let mut zs = vec![near0];
-    while *zs.last().unwrap_or(&view.far) < view.far {
-        let z = zs[zs.len() - 1];
-        zs.push((z * 1.09 + 0.12).min(view.far));
-    }
+    // Depths of the rings of vertices, a steady share of the depth apart
+    // ([`depth_steps`]): the stone is laid flat on each triangle and slides
+    // through the rings as the eye flies on, so rings far apart let it swim.
+    let zs = depth_steps(near0, view.far, view.focal, f32::INFINITY);
     let stone = skin_ui.image_texture(STONE, width, true);
     let mut mesh = Mesh::with_texture(stone.map(|s| s.0).unwrap_or_default());
     let mut haze = Mesh::default();
     const TILE: f32 = 2.4;
     for (zi, &z) in zs.iter().enumerate() {
         let f = view.fog(z);
+        // Only the paintings and arches near this ring light it.
+        let near_panels: Vec<&Panel> = panels.iter().filter(|pn| (pn.z - z).abs() <= 4.0).collect();
+        let near_bays: Vec<(i64, f32)> = bays
+            .iter()
+            .copied()
+            .filter(|b| (b.1 - z).abs() <= 2.5)
+            .collect();
         for (i, &(p, s, _)) in prof.pts.iter().enumerate() {
             let w = Vec3::new(p.x, p.y, z);
             let at = view.at(w);
@@ -1144,7 +1177,7 @@ fn walls(
             // Stone right beside the eye stays dark (it would fill the edges).
             let near = ((z - 0.3) / 3.0).clamp(0.4, 1.0);
             let c = scale3(
-                wall_light(w, panels, bays),
+                wall_light(w, &near_panels, &near_bays),
                 if floor { 0.8 * near } else { near },
             );
             let tex = if stone.is_some() {
@@ -1180,6 +1213,123 @@ fn walls(
     painter.add(Shape::mesh(haze));
 }
 
+/// The top of a painting's outline at `u` (0..1 along it): straight sides
+/// up to [`PANEL_SPRING`], then a round arch.
+fn panel_top(u: f32) -> f32 {
+    let rad = PANEL_W * 0.5;
+    PANEL_SPRING + rad * (1.0 - (2.0 * u - 1.0).powi(2)).max(0.0).sqrt()
+}
+
+/// A point of painting `p` at `u` along it (from the viewer's left) and
+/// height `y`, in the plane `x` from the passage's middle.
+fn panel_point(p: &Panel, u: f32, y: f32, x: f32) -> Vec3 {
+    let z0 = p.z - PANEL_W * 0.5;
+    // Left wall: the viewer faces -x, so its left is +z.
+    let z = if p.side < 0.0 {
+        z0 + (1.0 - u) * PANEL_W
+    } else {
+        z0 + u * PANEL_W
+    };
+    Vec3::new(p.side * x, y, z)
+}
+
+/// The outline of a painting in (u, height): up its left side, over the
+/// arch, down its right side and back along the sill.
+fn panel_outline() -> Vec<(f32, f32)> {
+    let mut out = vec![(0.0, PANEL_BOTTOM)];
+    out.extend((0..=24).map(|j| {
+        let u = j as f32 / 24.0;
+        (u, panel_top(u))
+    }));
+    out.extend([(1.0, PANEL_BOTTOM), (0.0, PANEL_BOTTOM)]);
+    out
+}
+
+/// The sides of a painting's niche, between the wall and the picture: the
+/// passage's stone, lit by the picture toward the back. Drawn after the
+/// picture, so the near side hides its edge as the eye passes.
+fn niche(
+    painter: &Pen,
+    view: &View,
+    p: &Panel,
+    stone: Option<egui::TextureId>,
+    f: f32,
+    alpha: f32,
+) {
+    let glow = glow_colour(PAINTINGS[p.pic].1);
+    let shade = |deep: bool| {
+        let (base, lit) = if deep { (0.30, 0.55) } else { (0.10, 0.12) };
+        let c = (
+            40.0 * base + glow.0 * lit,
+            40.0 * base + glow.1 * lit,
+            60.0 * base + glow.2 * lit,
+        );
+        let c = scale3(c, 1.0 - f);
+        if stone.is_some() {
+            solid(scale3(c, 1.6), alpha)
+        } else {
+            solid(scale3(c, 0.5), alpha)
+        }
+    };
+    let mut m = Mesh::with_texture(stone.unwrap_or_default());
+    let uv = |s: f32, d: f32| {
+        if stone.is_some() {
+            pos2(s / 2.4, d / 2.4)
+        } else {
+            WHITE_UV
+        }
+    };
+    let mut s = 0.0;
+    let mut last: Option<Vec3> = None;
+    for (i, &(u, y)) in panel_outline().iter().enumerate() {
+        let front = panel_point(p, u, y, PANEL_X);
+        if let Some(l) = last {
+            s += (front - l).length();
+        }
+        last = Some(front);
+        for (x, deep) in [(PANEL_X, false), (HALF_W + NICHE, true)] {
+            let w = panel_point(p, u, y, x);
+            m.vertices.push(Vertex {
+                pos: view.at(Vec3::new(w.x, w.y, w.z.max(NEAR))),
+                uv: uv(s, x - PANEL_X),
+                color: shade(deep),
+            });
+        }
+        if i > 0 {
+            let b = (i as u32 - 1) * 2;
+            m.add_triangle(b, b + 1, b + 3);
+            m.add_triangle(b, b + 3, b + 2);
+        }
+    }
+    painter.add(Shape::mesh(m));
+}
+
+/// Where a painting's columns stand (u 0..1 along it, from the viewer's
+/// left): a steady share of their depth apart, as the walls' rings
+/// ([`depth_steps`]), so the picture keeps its shape as the eye passes; at
+/// least twelve, for the arch. `z0`: its near end, `side` its wall.
+fn panel_columns(z0: f32, side: f32, focal: f32) -> Vec<f32> {
+    // (A part nearer than NEAR is held there: one column for it.)
+    let lo = z0.max(NEAR).min(z0 + PANEL_W);
+    let mut zs = depth_steps(lo, z0 + PANEL_W, focal, PANEL_W / 12.0);
+    if lo > z0 {
+        zs.insert(0, z0);
+    }
+    let mut us: Vec<f32> = zs
+        .into_iter()
+        .map(|z| {
+            let k = ((z - z0) / PANEL_W).clamp(0.0, 1.0);
+            if side < 0.0 {
+                1.0 - k
+            } else {
+                k
+            }
+        })
+        .collect();
+    us.sort_by(f32::total_cmp);
+    us
+}
+
 /// One painting: the picture in an arched bronze frame with a moon-glass lip.
 #[allow(clippy::too_many_arguments)]
 fn panel(
@@ -1194,21 +1344,11 @@ fn panel(
 ) {
     let (path, avg) = PAINTINGS[p.pic];
     let z0 = p.z - PANEL_W * 0.5;
-    let rad = PANEL_W * 0.5;
-    let apex = PANEL_SPRING + rad;
-    let h = apex - PANEL_BOTTOM;
-    // The outline (bottom left round the arch to bottom right), in u 0..1
-    // along the wall (from the side the viewer sees as left) and height.
-    let top = |u: f32| PANEL_SPRING + rad * (1.0 - (2.0 * u - 1.0).powi(2)).max(0.0).sqrt();
-    let world = |u: f32, y: f32| -> Vec3 {
-        // Left wall: the viewer faces -x, so its left is +z.
-        let z = if p.side < 0.0 {
-            z0 + (1.0 - u) * PANEL_W
-        } else {
-            z0 + u * PANEL_W
-        };
-        Vec3::new(p.side * PANEL_X, y, z)
-    };
+    let h = PANEL_SPRING + PANEL_W * 0.5 - PANEL_BOTTOM;
+    // The outline in u 0..1 along the wall (from the side the viewer sees
+    // as left) and height; the frame stands in the wall's plane.
+    let top = panel_top;
+    let world = |u: f32, y: f32| panel_point(p, u, y, PANEL_X);
     let mid = p.z.max(NEAR);
     let f = view.fog(mid);
     let px = view.focal * PANEL_W / mid;
@@ -1222,7 +1362,7 @@ fn panel(
         }
         None => 0.0,
     };
-    const COLS: usize = 12;
+    let us = panel_columns(z0, p.side, view.focal);
     const ROWS: usize = 10;
     // Behind the picture (and before it shows): dark glass glowing in its colour.
     let back = mix3(
@@ -1245,12 +1385,11 @@ fn panel(
         (1.0, aspect / want)
     };
     let lum = 1.0 - f;
-    for j in 0..=COLS {
-        let u = j as f32 / COLS as f32;
+    for (j, &u) in us.iter().enumerate() {
         let yt = top(u);
         for r in 0..=ROWS {
             let y = PANEL_BOTTOM + (yt - PANEL_BOTTOM) * r as f32 / ROWS as f32;
-            let w = world(u, y);
+            let w = panel_point(p, u, y, HALF_W + NICHE);
             let at = view.at(Vec3::new(w.x, w.y, w.z.max(NEAR)));
             let v = 1.0 - (y - PANEL_BOTTOM) / h;
             under.vertices.push(Vertex {
@@ -1325,15 +1464,14 @@ fn panel(
         painter.add(Shape::mesh(pic));
         painter.add(Shape::mesh(haze));
     }
+    let stone = skin_ui.image_texture(STONE, width, true).map(|s| s.0);
+    niche(painter, view, p, stone, f, alpha);
 
     // The frame: bronze moulding round the outline, a gold edge, the glass lip.
-    let mut outline: Vec<Vec3> = vec![world(0.0, PANEL_BOTTOM)];
-    for j in 0..=24 {
-        let u = j as f32 / 24.0;
-        outline.push(world(u, top(u)));
-    }
-    outline.push(world(1.0, PANEL_BOTTOM));
-    outline.push(world(0.0, PANEL_BOTTOM));
+    let outline: Vec<Vec3> = panel_outline()
+        .into_iter()
+        .map(|(u, y)| world(u, y))
+        .collect();
     let bronze = mix3((40.0, 28.0, 22.0), FOG, f);
     let gold = mix3((236.0, 182.0, 96.0), FOG, f * 0.8);
     for pair in outline.windows(2) {
@@ -1578,5 +1716,57 @@ mod tests {
     fn every_picture_is_there() {
         let root = Path::new(env!("CARGO_MANIFEST_DIR"));
         assert_eq!(missing_files(root), Vec::<PathBuf>::new());
+    }
+
+    /// The farthest the stone laid flat between rings (as egui draws it)
+    /// lands from where it belongs, in pixels, on the left wall seen down
+    /// the passage with a lens of `focal` px on a `w` x `h` screen.
+    fn worst_swim(zs: &[f32], focal: f32, w: f32, h: f32) -> f32 {
+        let x = -HALF_W;
+        let at = |y: f32, z: f32| Vec2::new(focal * x / z, -focal * y / z);
+        let ys: Vec<f32> = (0..4)
+            .map(|i| FLOOR + (SPRING - FLOOR) * i as f32 / 3.0)
+            .collect();
+        let mut worst = 0.0f32;
+        for z in zs.windows(2) {
+            for y in ys.windows(2) {
+                let corners = [(y[0], z[0]), (y[1], z[0]), (y[1], z[1]), (y[0], z[1])];
+                for tri in [[0, 1, 2], [0, 2, 3]] {
+                    let p = tri.map(|i| corners[i]);
+                    for a in 0..=8 {
+                        for b in 0..=8 - a {
+                            let (a, b) = (a as f32 / 8.0, b as f32 / 8.0);
+                            let c = 1.0 - a - b;
+                            let s = at(p[0].0, p[0].1) * a
+                                + at(p[1].0, p[1].1) * b
+                                + at(p[2].0, p[2].1) * c;
+                            if s.x.abs() > w * 0.5 || s.y.abs() > h * 0.5 {
+                                continue;
+                            }
+                            // The depth the texture shows there, and the true one.
+                            let shown = p[0].1 * a + p[1].1 * b + p[2].1 * c;
+                            let z = focal * x / s.x;
+                            let y = -s.y * z / focal;
+                            worst = worst.max((at(y, shown) - s).length());
+                        }
+                    }
+                }
+            }
+        }
+        worst
+    }
+
+    /// The stone on the walls must not swim as the eye flies on (Arnd,
+    /// 2026-12-18: "wobbling up and down wall textures"): the rings stood
+    /// 9 % of their depth apart and let it drift 4 px at 768 lines.
+    #[test]
+    fn the_stone_holds_still_on_the_walls() {
+        for (w, h) in [(1376.0f32, 768.0f32), (1920.0, 1080.0), (3840.0, 2160.0)] {
+            let focal = h.max(w * 0.5) * 0.78;
+            let zs = depth_steps(NEAR, FAR, focal, f32::INFINITY);
+            let swim = worst_swim(&zs, focal, w, h);
+            assert!(swim < 0.5, "{w}x{h}: {swim} px");
+            assert!(zs.len() < 260, "{w}x{h}: {} rings", zs.len());
+        }
     }
 }
