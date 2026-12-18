@@ -2,9 +2,17 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.607 (2026-12-18)
+## 0.609 (2026-12-18)
 
 - Walk far enough away from a targeted mob or animal (100 m) and it drops out of your target. Party members stay selected at any distance.
+
+## 0.608 (2026-12-18)
+
+- The paintings in the loading tunnel sit in stone niches set into the wall, so they gain depth as you fly past, and each one throws a pool of its colour onto the floor in front of it.
+
+## 0.607 (2026-12-18)
+
+- Baron Aldric Vane's vault no longer shuts anyone in. Its sealed door still needs House Vane's signet from the aisle, but from the baron's side the seal now lifts by hand, so a player put inside (the GM Gate's "Ossuary (Baron Aldric)" line, a save brought from another world) can always walk out.
 
 ## 0.606 (2026-12-18)
 

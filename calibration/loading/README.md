@@ -97,3 +97,22 @@ should be the real one right from the start."
 - Main-thread cost of the passage in the wall (`LOADING_WAY=1` in `loading_view` reports it): about
   3.2 ms a frame on the cloud's CPU (the loading screen itself, on its own thread, about 1.5 ms).
   The end's light is one shaded disc (it was 40 discs, each cut to the mouth).
+
+## Still stone, niches (2026-12-18)
+
+Arnd: "The startup tunnel has wobbling up and down wall textures."
+
+- egui lays a texture flat on each triangle. The wall rings stood 9 % of their depth apart and
+  stayed with the eye while the stone slid through them: the stone swam by up to 4 px at 768
+  lines (11 px at 4K). `depth_steps` spaces rings and painting columns for under 0.3 px (test
+  `the_stone_holds_still_on_the_walls`). Solvane 0.606.
+- The paintings sit in niches 0.24 m deep (`NICHE`, `niche`): stone sides lit by the picture
+  toward the back, drawn after the picture so the near side hides its edge. Each painting throws
+  a pool of its light on the floor before it (`wall_light`). Shot `shots/niches-f60.webp`.
+- A mirrored reflection of each painting in the floor was tried and dropped: it lands in a thin
+  strip by the wall and did not read.
+- `reference/paintover-niches-f60.webp` (Meta Muse 2, `--ref` the niches shot, "repaint this
+  same frame ... rich and luminous ..."): the new target. Work list against it: a warm wet
+  sheen on the flagstones with golden pools; a thick violet mist bank rolling down the middle
+  distance into the end light; thick crystalline glass arches with an inner glow; bevelled bronze
+  arches with gold edges; rougher stone with relief catching the paintings' colours.

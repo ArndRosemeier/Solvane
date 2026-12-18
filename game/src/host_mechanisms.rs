@@ -119,6 +119,9 @@ enum Action {
         locked_hint: String,
         /// Opened by pulling a lever, so a refusal names the lever, not a key.
         by_lever: bool,
+        /// Opens without the key from behind (against its yaw): a sealed
+        /// room never shuts in whoever stands in it.
+        from_behind: bool,
     },
     Sluice {
         blocked: bool,
@@ -228,6 +231,16 @@ impl Mechanism {
         self
     }
 
+    /// A progress door that opens without its key from behind (the side its
+    /// yaw faces away from): whoever is inside the room it seals (put there
+    /// by the Gate, a save from another world, a portal) can always leave.
+    pub fn opens_from_behind(mut self) -> Self {
+        if let Action::ProgressDoor { from_behind, .. } = &mut self.action {
+            *from_behind = true;
+        }
+        self
+    }
+
     /// 1-to-1 progress-bound door: blocks sight and crossing while closed;
     /// requires a nearby player to interact once `key_source_id` is recorded
     /// in `opened_fixtures`, then opens permanently.
@@ -253,6 +266,7 @@ impl Mechanism {
                 key_source_id: key_source_id.into(),
                 locked_hint: format!("Requires {key_name}"),
                 by_lever: false,
+                from_behind: false,
             },
         }
     }
@@ -1421,12 +1435,8 @@ impl Host {
             }
             Action::Unlock(..) => "Unlock door",
             Action::KeySource { label, .. } => label.as_str(),
-            Action::ProgressDoor {
-                key_source_id,
-                locked_hint,
-                ..
-            } => {
-                if self.mechanism_open(key_source_id) {
+            Action::ProgressDoor { locked_hint, .. } => {
+                if self.progress_door_usable(who, m) {
                     "Unlock door"
                 } else {
                     locked_hint.as_str()
@@ -1434,6 +1444,23 @@ impl Host {
             }
             Action::Cache { label, .. } => *label,
         })
+    }
+
+    /// Whether `who` may work `m` now: anything but a progress door always;
+    /// a progress door once its key is found, or from behind when it
+    /// [opens from behind](Mechanism::opens_from_behind).
+    fn progress_door_usable(&self, who: PlayerId, m: &Mechanism) -> bool {
+        let Action::ProgressDoor {
+            leaf,
+            key_source_id,
+            from_behind,
+            ..
+        } = &m.action
+        else {
+            return true;
+        };
+        self.mechanism_open(key_source_id)
+            || (*from_behind && self.players.get(&who).is_some_and(|p| leaf.side(p.feet) < 0.))
     }
 
     /// Standing at a shut barred return on the side without the lever: the
@@ -1466,10 +1493,7 @@ impl Host {
         if let Err(why) = self.reach_fixture(who, m) {
             return self.emit(Event::Refused { who, why });
         }
-        let has_progress_key = match &m.action {
-            Action::ProgressDoor { key_source_id, .. } => self.mechanism_open(key_source_id),
-            _ => true,
-        };
+        let has_progress_key = self.progress_door_usable(who, m);
         let p = self.players.get_mut(&who).expect("reachable player");
         if p.exchange.is_some() {
             return self.emit(Event::Refused {
