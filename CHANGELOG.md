@@ -2,6 +2,18 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.605 (2026-12-18)
+
+- Riding into a river no longer stops the game with "unknown entity". The horse leaves the moment its rider starts to swim, and a hoofbeat it had just struck no longer looks for it (Engine 0.419).
+
+## 0.604 (2026-12-18)
+
+- The Pale Crown shines at every phase. At new moon its burning core lights the dark face from within and the cracks glow brighter, so it stays a sight on every night of its week. The phases still show.
+
+## 0.603 (2026-12-18)
+
+- Woods and meadows now carry on beyond the last individual trees, even on Low. Distant crowns take their colour and height from the trees that grow there. Their transition follows the current detail setting and automatic tuning.
+
 ## 0.602 (2026-12-18)
 
 - The Suncoast Downs south of the King's Causeway are chalk country now (issue 656): white scarps up to about 120 m face the road and Millwright's Crossing, their tops fall as long grass ramps towards the sea, and clefts split them into unequal plateaus, benches and detached slabs. All of it comes from one recipe (`district` in the region's biome file): one bedding and two joint families, so every wall, ledge and gorge reads as cut from the same rock.
