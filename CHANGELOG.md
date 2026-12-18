@@ -2,10 +2,16 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.621 (2026-12-18)
+## 0.622 (2026-12-18)
 
 - Solkara winds around the First Flame. Follow the bronze arcade from the pilot court past crescent workshops and out to the basalt and sunstone homes. Four roads cut across the spiral.
 - Both runs of mineral baths on the Concord approach have flowing cascades. Water breaks over the stone lips and spreads into the pools below.
+
+## 0.621 (2026-12-18)
+
+- No leftovers of cutting on the chalk walls any more: the needles on a rim, the posts with a cap and the thin bars with a window under them are gone. They stood where the land had been cut away (a gorge's mouth, a way up onto a plateau) after the overhanging beds were laid, so the beds rested on the ground below and not on a wall. A bed is now held only by a wall at its own height.
+- Where two cuts ran close together, a thin blade of the plateau stood between them at full height. Nothing of the district stands thinner than about 8 m any more, land or rock.
+- A narrow overhanging bed could end in a straight cut, as if sawn off. Fixed.
 
 ## 0.620 (2026-12-18)
 
