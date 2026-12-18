@@ -2,9 +2,14 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.617 (2026-12-18)
+## 0.618 (2026-12-18)
 
 - The loading tunnel is richer: rougher stone walls, a floor of worn flagstones that shines wet with the end's light and the paintings' colours, a violet mist rolling down the middle, moon-glass arches cut like crystal and hammered bronze arches with a gold edge.
+
+## 0.617 (2026-12-18)
+
+- Fields lie only where someone lives to work them. A field needs a farming village or town within about a quarter hour's walk (in full to 450 m from its edge, none past 950 m) and a cart's way to it: not across a lake, over a river without a road, or up a cliff. A road alone grows no field any more. Round Valenport, Millwright's Crossing, Brambleford and the Cider-Press the fields now gather about their homes; the scattered ones on the open downs and north of the river are gone (1.4 to 0.8 sq km in the south-west).
+- The hand-built square at the start follows the same rule: Millwright's Crossing farms its western part and the barley by the start, the rest is open down, with more of it left to long grass and flowers where nobody grazes.
 
 ## 0.616 (2026-12-18)
 

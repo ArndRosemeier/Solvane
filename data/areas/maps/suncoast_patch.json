@@ -12,6 +12,17 @@
     ],
     "yaw_deg": -4.0
   },
+  "homes_note": "Who works the patch's fields: Millwright's Crossing, 900 m up the causeway. Its barley reaches the western part of the patch; east of that nobody lives near enough, so the land is down and meadow.",
+  "homes": [
+    {
+      "place": "millwrights_crossing",
+      "at": [
+        -1050.0,
+        -300.0
+      ],
+      "footprint_m": 70.0
+    }
+  ],
   "fields_at_note": "Hand touch (game reference f80): barley on the rise right of the road at the start, so the first view has gold against the green.",
   "fields_at": [
     [

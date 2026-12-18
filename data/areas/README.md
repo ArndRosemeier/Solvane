@@ -23,6 +23,10 @@ Rules every map is held to (tests in `areas/tests/`):
 - **Clear ways:** no POI or scatter on a road or inside a hand spot.
 - **Fields have edges:** every field edge is a dry-stone wall or a hedgerow (`ground.bounds` in the
   biome), with a gateway now and then; the roads have walls in runs. Fields grow ripe grain.
+- **Fields where someone lives to work them:** a map names its `homes` (farming settlements of
+  the continent's map) and the biome's `ground.fields.home_m` says how far their fields reach,
+  the same numbers as the continent's recipe (`farmland.home_m`). Out of every home's reach no
+  field grows, a `fields_at` hand touch included, and more of the downs goes wild.
 - **Painted, never flat:** where the biome has `ground.paint`, every point of ground is a mix of
   its texture sets (turf, verge, worn soil, field, road, bank) that adds up to the whole; the
   road is painted flags whose edge wanders into the verge, not a ribbon laid on top.
