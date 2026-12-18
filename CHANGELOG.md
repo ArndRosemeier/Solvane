@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.606 (2026-12-18)
+
+- The stone in the loading tunnel no longer wobbles as you fly down it. Walls, vault, floor and paintings are laid in rings close enough together that the texture stays put (under half a pixel off, even at 4K; it drifted up to 11 px before).
+
 ## 0.605 (2026-12-18)
 
 - Riding into a river no longer stops the game with "unknown entity". The horse leaves the moment its rider starts to swim, and a hoofbeat it had just struck no longer looks for it (Engine 0.419).
