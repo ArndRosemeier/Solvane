@@ -4088,6 +4088,7 @@ impl PlayLoop {
         }
         parts.mark(world, "hud: chat");
         // The minimap over the HUD, or the map screen instead of it.
+        let mut gm_go = None;
         if !inv_ui.open && !hide_hud {
             let floor = if map_ui.open {
                 None
@@ -4117,7 +4118,17 @@ impl PlayLoop {
                 .collect();
             let player = host.player(who);
             let (hour, day) = SkyClock::sky_of(&rules.world, clock_s);
+            // The GM switch shows the GM layers, with every living mob.
+            let gm = player.is_some_and(|p| p.kit.gm);
+            let gm_mobs: Vec<solvane_game::world_map::GmMob> = match gm && map_ui.open {
+                true => (host.mobs().filter(|m| !m.gone && m.dead_since.is_none()))
+                    .map(|m| ([m.feet[0], m.feet[2]], m.level))
+                    .collect(),
+                false => Vec::new(),
+            };
             let mv = MapView {
+                gm,
+                gm_mobs: &gm_mobs,
                 people: &people,
                 me: [feet.x, feet.z],
                 yaw_deg: drawn_yaw,
@@ -4131,6 +4142,7 @@ impl PlayLoop {
             };
             if map_ui.open {
                 map_ui.screen(frame, &charting, &mv);
+                gm_go = map_ui.gm.teleport.take().filter(|_| gm);
                 if map_ui.peril_enabled != peril_enabled {
                     prefs.borrow_mut().set_map_peril(map_ui.peril_enabled);
                 }
@@ -4142,6 +4154,12 @@ impl PlayLoop {
             }
             world.report("map_tiles_shown", map_ui.tiles_shown());
             world.report("map_attractions", map_ui.attractions.len());
+        }
+        // The GM's Ctrl+click on the map: go there (as the cheat menu's teleport).
+        if let Some([x, z]) = gm_go {
+            let feet = [x, continent.height(x, z), z];
+            session.act(host, who, Intent::Cheat(Cheat::PutAt { feet, yaw_deg: drawn_yaw }));
+            map_ui.open = false;
         }
 
         parts.mark(world, "hud: map");

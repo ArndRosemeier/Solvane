@@ -245,6 +245,10 @@ mod interior;
 pub use interior::Floor;
 mod peril;
 pub use peril::Peril;
+mod gm;
+pub use gm::GmSource;
+mod gm_ui;
+pub use gm_ui::{GmMap, GmMob, Overlay};
 
 enum Job {
     Peril {
@@ -571,6 +575,10 @@ pub struct MapView<'a> {
     pub day: u32,
     /// Named townsfolk standing near: where, who and what they do.
     pub people: &'a [MapPerson<'a>],
+    /// The GM switch is on: the map shows the GM layers (`gm_ui.rs`).
+    pub gm: bool,
+    /// With it, every living mob (filled only while the map is open).
+    pub gm_mobs: &'a [GmMob],
 }
 
 /// A named person on the map and minimap.
@@ -803,6 +811,11 @@ pub struct MapUi {
     chart_shared: Option<(u64, Arc<Chart>)>,
     pending: VecDeque<Done>,
     opened_at: f32,
+    /// The GM layers (shown only with the GM switch on).
+    pub gm: GmMap,
+    /// The GM's "reveal everything": tiles are painted from a full chart.
+    reveal: bool,
+    full_chart: Option<Arc<Chart>>,
 }
 
 /// A place on the open world map: where its symbol and name go (`MapUi::screen`).
@@ -823,6 +836,7 @@ impl MapUi {
         world: &str,
         skin: UiSkin,
         survey: Peril,
+        gm: GmSource,
         places: &[MapPlace],
     ) -> Result<MapUi, String> {
         let art = MapArt::start(atlas::atlas_dir(assets, world))?;
@@ -855,6 +869,9 @@ impl MapUi {
             chart_shared: None,
             pending: VecDeque::new(),
             opened_at: 0.0,
+            gm: GmMap::new(gm),
+            reveal: false,
+            full_chart: None,
         })
     }
 
@@ -890,6 +907,16 @@ impl MapUi {
     }
 
     fn shared(&mut self, charting: &Charting) -> Arc<Chart> {
+        if self.reveal {
+            return self
+                .full_chart
+                .get_or_insert_with(|| {
+                    let mut all = charting.chart.clone();
+                    all.reveal_all();
+                    Arc::new(all)
+                })
+                .clone();
+        }
         match &self.chart_shared {
             Some((g, c)) if *g == charting.gen => c.clone(),
             _ => {
@@ -897,6 +924,18 @@ impl MapUi {
                 self.chart_shared = Some((charting.gen, c.clone()));
                 c
             }
+        }
+    }
+
+    /// The GM's "reveal everything": repaint the land from a full chart
+    /// (or from the character's own again).
+    fn set_reveal(&mut self, on: bool) {
+        if on != self.reveal {
+            self.reveal = on;
+            self.full_chart = None;
+            self.tiles.clear();
+            self.asked.clear();
+            self.mini = None;
         }
     }
 
@@ -979,7 +1018,11 @@ impl MapUi {
                     img,
                 } => {
                     let key = (level, col, row);
-                    self.asked.remove(&key);
+                    // Not asked for (any more): painted before the GM's
+                    // reveal was switched.
+                    if self.asked.remove(&key).is_none() {
+                        continue;
+                    }
                     match self.tiles.get_mut(&key) {
                         Some(s) => {
                             s.tex.set(img, egui::TextureOptions::LINEAR);
@@ -1486,39 +1529,16 @@ impl MapUi {
         let win = ui.window(
             Window::bare("worldmap", Rect::from_min_size(pos2(0.0, 0.0), size)).no_close_button(),
         );
-        // The page has the map's shape; the legend stands to its right.
-        let aspect = (b[2] - b[0]) / (b[3] - b[1]);
-        let legend_w = 238.0;
-        let ph = 780.0_f32.min((size.x - legend_w - 66.).max(1.) / aspect);
-        let pw = ph * aspect;
-        let left = (size.x - (pw + 34.0 + legend_w)) * 0.5;
-        let page = Rect::from_min_size(pos2(left, 66.0 + (780. - ph) * 0.5), vec2(pw, ph));
+        self.set_reveal(v.gm && self.gm.shows(Overlay::Reveal));
+        let (page, gm_panel, legend_w) = Self::layout(b, size, v.gm);
         let book = ui.book("worldmap", page, false);
         let vp = page.shrink(4.0);
-        // The view: whole map at zoom 1, up to 6x.
+        // The view: whole map at zoom 1, up to 6x (the GM closer still).
         let fit = ((b[2] - b[0]) / vp.width()).max((b[3] - b[1]) / vp.height());
         let ctx = frame.ui.ctx().clone();
-        // Dragging pans and the wheel zooms: on the page itself (not on a
-        // window over it).
         let pan = ui.wheel_rect("worldmap-pan", vp);
         let hover = ui.pointer().filter(|p| vp.contains(*p));
-        if let Some(p) = hover {
-            let scroll = pan.wheel.y;
-            if scroll.abs() > 0.1 {
-                let before = self.to_map(p, vp, fit);
-                self.zoom = (self.zoom * (1.0 + scroll * 0.0025)).clamp(1.0, 6.0);
-                let after = self.to_map(p, vp, fit);
-                self.centre[0] += before[0] - after[0];
-                self.centre[1] += before[1] - after[1];
-            }
-            if pan.pressed {
-                let d = ctx.input(|i| i.pointer.delta())
-                    / (frame.ui.ctx().screen_rect().height() / 900.0);
-                let mpu = fit / self.zoom;
-                self.centre[0] -= d.x * mpu;
-                self.centre[1] -= d.y * mpu;
-            }
-        }
+        self.pan_zoom(frame, &pan, hover, vp, fit, if v.gm { 24.0 } else { 6.0 });
         let mpu = fit / self.zoom;
         let zoom = self.zoom;
         // Keep the land in view.
@@ -1537,33 +1557,28 @@ impl MapUi {
         self.draw_land(&ctx, mpu, centre, hw, hh, b, charting, &ui, vp, &to_ui);
         // One translucent sheet under all live ink. Its coordinates are
         // independent of tile LOD, discovery and the pan/zoom cache.
-        if self.peril_enabled {
-            if let Some((_, tex)) = self
-                .wash
-                .as_ref()
-                .filter(|(level, _)| *level == self.viewer)
-            {
-                let extent = Rect::from_min_max(to_ui([b[0], b[1]]), to_ui([b[2], b[3]]));
-                ui.texture(
-                    extent,
-                    tex.id(),
-                    Rect::from_min_max(pos2(0., 0.), pos2(1., 1.)),
-                    Some(vp),
-                    1.,
-                );
-            }
+        if let Some((_, tex)) = (self.wash.as_ref())
+            .filter(|(level, _)| self.peril_enabled && *level == self.viewer)
+        {
+            let extent = Rect::from_min_max(to_ui([b[0], b[1]]), to_ui([b[2], b[3]]));
+            let full = Rect::from_min_max(pos2(0., 0.), pos2(1., 1.));
+            ui.texture(extent, tex.id(), full, Some(vp), 1.);
         }
+        let view = [centre[0] - hw, centre[1] - hh, centre[0] + hw, centre[1] + hh];
+        let gm_tip = v.gm.then(|| self.gm_layers(frame, &ui, &book, &pan, hover, vp, mpu, view, v, &to_ui)).flatten();
         ui.page_edges(page, 1.0);
         let age = frame.time - self.opened_at;
         let fade = |start: f32| ((age - start) / 0.5).clamp(0.0, 1.0);
         // Places, biggest first: work out where symbols and names go, so the
         // region names can keep clear of them.
-        let marks = Self::place_marks(charting, &vp, zoom, &ui, &fade, &to_ui);
+        let marks = Self::place_marks(charting, self.reveal, &vp, zoom, &ui, &fade, &to_ui);
         // Region names (known to all): moved up or down off any place's name
-        // and the compass.
+        // and the compass. The GM's region borders name them with their levels.
         let compass_at = page.right_bottom() + vec2(-78.0, -82.0);
         let compass = Rect::from_center_size(compass_at, vec2(140.0, 140.0));
-        Self::draw_region_names(charting, &ui, &vp, &compass, &marks, &fade, &to_ui);
+        if !(v.gm && self.gm.shows(Overlay::Regions)) {
+            Self::draw_region_names(charting, self.reveal, &ui, &vp, &compass, &marks, &fade, &to_ui);
+        }
         let mut hovered: Option<&MapPlace> = None;
         for m in &marks {
             ui.picture(
@@ -1579,29 +1594,23 @@ impl MapUi {
         // Close in, the towns' usable places where one has been.
         let mut use_tip = self.draw_town_uses(zoom, &vp, charting, &ui, &fade, &hover, &to_ui);
         self.draw_pins(zoom, v, &vp, &ui, hover, &mut use_tip, &to_ui);
-        // Title, hint and the scale.
-        ui.label(
-            page.min + vec2(34.0, 40.0),
-            Align2::LEFT_CENTER,
-            &crate::top_bar::titled("Map of Veridia", &self.key),
-            "ink_title",
-        );
-        ui.label(
-            page.min + vec2(36.0, 76.0),
-            Align2::LEFT_CENTER,
-            if self.peril_enabled {
-                "Hover to judge the peril."
-            } else {
-                "Charted as you explore."
-            },
-            "ink_sub",
-        );
+        self.draw_titles(&ui, page);
         let lg = Rect::from_min_size(pos2(page.max.x + 34.0, 66.0), vec2(legend_w, 780.0));
         self.legend(&ui, lg);
+        if let Some(panel) = gm_panel {
+            let under = hover.map(|p| self.to_map(p, vp, fit));
+            self.gm.panel(&ui, panel, under);
+        }
         // The compass: the minimap's brass ring, north up.
         ui.compass_rose("worldmap-compass", compass_at, 44.0, 0.0);
         self.draw_scale(mpu, &page, &ui, &book);
-        self.draw_tips(&hovered, &use_tip, &pan, &hover, &compass, vp, fit, charting, &ui, &to_ui);
+        if let (None, None, Some((p, title, lines))) = (hovered, &use_tip, &gm_tip) {
+            let lines: Vec<(&str, &str)> = lines.iter().map(|l| (l.as_str(), "tip")).collect();
+            let tip = engine::ui_skin::Tooltip { title, title_color: None, lines: &lines, width: 300.0 };
+            ui.tooltip("map-gm-camp", *p + vec2(16.0, 12.0), &tip);
+        } else {
+            self.draw_tips(&hovered, &use_tip, &pan, &hover, &compass, vp, fit, charting, &ui, &to_ui);
+        }
         let close = ui.round_button(
             "map-close",
             ui.at(Anchor::TopRight, vec2(42.0, 38.0)),
@@ -1619,6 +1628,92 @@ impl MapUi {
             self.open = false;
         }
         self.open
+    }
+
+    /// The page (the map's shape), the GM panel left of it when the GM
+    /// switch is on, and the legend's width (it stands to the page's right).
+    fn layout(b: [f32; 4], size: Vec2, gm: bool) -> (Rect, Option<Rect>, f32) {
+        let aspect = (b[2] - b[0]) / (b[3] - b[1]);
+        let legend_w = 238.0;
+        let gm_w = if gm { 250.0 + 34.0 } else { 0.0 };
+        let ph = 780.0_f32.min((size.x - legend_w - gm_w - 66.).max(1.) / aspect);
+        let pw = ph * aspect;
+        let left = gm_w + (size.x - gm_w - (pw + 34.0 + legend_w)) * 0.5;
+        let page = Rect::from_min_size(pos2(left, 66.0 + (780. - ph) * 0.5), vec2(pw, ph));
+        let panel = gm.then(|| Rect::from_min_size(pos2(left - gm_w, 66.0), vec2(250.0, 780.0)));
+        (page, panel, legend_w)
+    }
+
+    /// Dragging pans and the wheel zooms: on the page itself (not on a
+    /// window over it).
+    fn pan_zoom(&mut self, frame: &Frame, pan: &engine::ui_skin::Hit, hover: Option<Pos2>, vp: Rect, fit: f32, max_zoom: f32) {
+        let Some(p) = hover else { return };
+        let ctx = frame.ui.ctx();
+        let scroll = pan.wheel.y;
+        if scroll.abs() > 0.1 {
+            let before = self.to_map(p, vp, fit);
+            self.zoom = (self.zoom * (1.0 + scroll * 0.0025)).clamp(1.0, max_zoom);
+            let after = self.to_map(p, vp, fit);
+            self.centre[0] += before[0] - after[0];
+            self.centre[1] += before[1] - after[1];
+        }
+        if pan.pressed {
+            let d = ctx.input(|i| i.pointer.delta()) / (ctx.screen_rect().height() / 900.0);
+            let mpu = fit / self.zoom;
+            self.centre[0] -= d.x * mpu;
+            self.centre[1] -= d.y * mpu;
+        }
+    }
+
+    /// The GM layers: washes and marks over the land, and a Ctrl+click on
+    /// the page asks to go there. Returns the tooltip of the camp under the
+    /// pointer.
+    #[allow(clippy::too_many_arguments)]
+    fn gm_layers(
+        &mut self,
+        frame: &Frame,
+        ui: &SkinUi<'_>,
+        book: &engine::ui_skin::Book,
+        pan: &engine::ui_skin::Hit,
+        hover: Option<Pos2>,
+        vp: Rect,
+        mpu: f32,
+        view: [f32; 4],
+        v: &MapView,
+        to_ui: &dyn Fn([f32; 2]) -> Pos2,
+    ) -> Option<(Pos2, String, Vec<String>)> {
+        let ctx = frame.ui.ctx();
+        self.gm.poll(ctx);
+        let px_per_unit = ctx.screen_rect().height() / 900.0 * ctx.pixels_per_point();
+        self.gm.want(view, mpu, px_per_unit, frame.time);
+        self.gm.draw_rasters(ui, vp, to_ui);
+        if pan.clicked && ctx.input(|i| i.modifiers.ctrl) {
+            if let Some(p) = hover {
+                let o = to_ui([0.0, 0.0]);
+                self.gm.teleport = Some([(p.x - o.x) * mpu, (p.y - o.y) * mpu]);
+            }
+        }
+        self.gm.draw_marks(ui, book, vp, mpu, hover, v.gm_mobs, to_ui)
+    }
+
+    /// The page's title and the hint under it.
+    fn draw_titles(&self, ui: &SkinUi<'_>, page: Rect) {
+        ui.label(
+            page.min + vec2(34.0, 40.0),
+            Align2::LEFT_CENTER,
+            &crate::top_bar::titled("Map of Veridia", &self.key),
+            "ink_title",
+        );
+        ui.label(
+            page.min + vec2(36.0, 76.0),
+            Align2::LEFT_CENTER,
+            if self.peril_enabled {
+                "Hover to judge the peril."
+            } else {
+                "Charted as you explore."
+            },
+            "ink_sub",
+        );
     }
 
     /// Close in, the towns' usable places where one has been; the one under the pointer for its tip.
@@ -1829,13 +1924,13 @@ impl MapUi {
     }
 
     /// Places, biggest first: where symbols and names go, so the region names can keep clear of them.
-    fn place_marks<'p>(charting: &'p Charting, vp: &Rect, zoom: f32, ui: &SkinUi<'_>, fade: &dyn Fn(f32) -> f32, to_ui: &dyn Fn([f32; 2]) -> Pos2) -> Vec<Mark<'p>> {
+    fn place_marks<'p>(charting: &'p Charting, reveal: bool, vp: &Rect, zoom: f32, ui: &SkinUi<'_>, fade: &dyn Fn(f32) -> f32, to_ui: &dyn Fn([f32; 2]) -> Pos2) -> Vec<Mark<'p>> {
         let mut marks: Vec<Mark> = Vec::new();
         for rank in 0..4u8 {
             for place in charting
                 .places
                 .iter()
-                .filter(|p| p.rank() == rank && charting.knows(p))
+                .filter(|p| p.rank() == rank && (reveal || charting.knows(p)))
             {
                 let p = to_ui(place.at);
                 if !vp.shrink(10.0).contains(p) {
@@ -1889,8 +1984,10 @@ impl MapUi {
     }
 
     /// Region names (known to all): moved up or down off any place's name and the compass.
+    #[allow(clippy::too_many_arguments)]
     fn draw_region_names(
         charting: &Charting,
+        reveal: bool,
         ui: &SkinUi<'_>,
         vp: &Rect,
         compass: &Rect,
@@ -1899,7 +1996,7 @@ impl MapUi {
         to_ui: &dyn Fn([f32; 2]) -> Pos2,
     ) {
         for (id, name, at) in &charting.regions {
-            if !charting.know.knows_region(id) {
+            if !reveal && !charting.know.knows_region(id) {
                 continue;
             }
             let text = spaced(name);

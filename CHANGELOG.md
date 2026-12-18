@@ -2,9 +2,13 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.619 (2026-12-18)
+## 0.620 (2026-12-18)
 
 - A screenshot now shows that it was taken: a camera shutter clicks, and a small glass pane at the top says "Screenshot saved" with the file's path (or why it failed), above every window and the HUD. A quick Shift+F10 is no longer mistaken for plain F10 (Engine 0.423).
+
+## 0.619 (2026-12-18)
+
+- GM layers on the world map: with the GM switch on, a panel beside the map shows the land as it is built, one wash at a time (relief, slope, regions, landforms with tunnels and overhangs, fields and the homes that farm them, woods, mob levels, where one cannot walk to) and any marks over it (contours, a coordinate grid, region borders with their levels, every camp and patrol, every living mob, tunnels and ways up, everything revealed). It reads the land under the pointer, zooms in to 24x, and Ctrl+click takes you there.
 
 ## 0.618 (2026-12-18)
 
