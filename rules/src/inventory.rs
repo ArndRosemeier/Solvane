@@ -768,12 +768,14 @@ impl Inventory {
         match at {
             Loc::Pack(i) if (i as usize) < self.pack.len() => Ok(()),
             Loc::Vault(_) | Loc::Heirloom(_) if stack.thing.conjured() => Err(Refusal::Conjured),
+            Loc::Vault(_) | Loc::Heirloom(_)
+                if matches!(&stack.thing, Thing::Goods(g) if g.kind == crate::quests::QUEST_KIND) =>
+            {
+                Err(Refusal::QuestBound)
+            }
             Loc::Vault(i) if (i as usize) < Self::vault_size(rules) => Ok(()),
             // Only where the machine's chest was laid in (never a guest's on a host).
-            Loc::Heirloom(i) if (i as usize) < self.heirloom.len() => match &stack.thing {
-                Thing::Goods(g) if g.kind == crate::quests::QUEST_KIND => Err(Refusal::QuestBound),
-                _ => Ok(()),
-            },
+            Loc::Heirloom(i) if (i as usize) < self.heirloom.len() => Ok(()),
             Loc::Bag { bag, cell } => match self.bag(bag) {
                 Some((_, n)) if (cell as u32) < n => match &stack.thing {
                     Thing::Bag(_)
@@ -1110,6 +1112,7 @@ impl Inventory {
                 return Err(Refusal::BagNotEmpty);
             }
         }
+        self.fits(rules, &a, to)?;
         // Equal goods stack.
         if let Some(b) = &b {
             if a.thing.stacks_with(&b.thing) {
@@ -1122,7 +1125,6 @@ impl Inventory {
                 return self.remove(from, n);
             }
         }
-        self.fits(rules, &a, to)?;
         if let Some(b) = &b {
             self.fits(rules, b, from)?;
             if let (Loc::BagSlot(t), false) = (to, matches!(from, Loc::BagSlot(_))) {

@@ -217,7 +217,7 @@ pub fn town_site<'a>(map: &WorldMap, place: &Place, height: GroundFn<'a>) -> Opt
 /// How near (m) the player starts for a town to be drawn behind the loading screen.
 pub const NEAR_M: f32 = 900.0;
 /// The permanent, host-owned lower sight on the Concord Span.
-pub const TIDE_DIAL: &str = "concord/tide_dial";
+pub use solvane_rules::quests::fixtures::TIDE_DIAL;
 /// How near (m) the player comes before a town starts to be built in the
 /// background while the game runs. Once built it waits until the player is
 /// within [`NEAR_M`]: drawn earlier, its thousand pieces only cost frames
@@ -657,6 +657,31 @@ impl MapTowns {
         self.towns
             .iter()
             .any(|t| t.cover.get().is_some_and(|c| c.sight.blocks(a, b)))
+    }
+
+    /// Read only the stream bounds here. Planning and post resolution run
+    /// on a worker even for towns outside the local rendering bubble.
+    pub(crate) fn guest_town(&self, guests: &[Vec3], known: &std::collections::BTreeSet<String>) -> Option<String> {
+        self.towns.iter().enumerate()
+            .map(|(k, t)| (k, &self.land.map.places[t.place].id))
+            .filter(|(_, id)| !known.contains(*id))
+            .map(|(k, id)| (self.stream_distance(guests, k), id))
+            .filter(|(distance, _)| *distance <= NEAR_M)
+            .min_by(|a, b| a.0.total_cmp(&b.0)).map(|(_, id)| id.clone())
+    }
+
+    pub(crate) fn service_posts(&self, id: &str, book: &solvane_rules::quests::QuestBook)
+        -> Result<Vec<(String, [f32; 3])>, String>
+    {
+        if book.people_of(id).next().is_none() { return Ok(vec![]); }
+        let town = self.plan_of(id).ok_or_else(|| format!("No plan for {id}"))?;
+        crate::townsfolk::town_posts(&town.plan, book, id, self.world_map())?
+            .into_iter().map(|(person, post)| {
+                let [x, z, _] = post.spot;
+                let y = post.height(&town.plan, &|x,z| self.land.height(x,z))
+                    .map_err(|e| e.to_string())?;
+                Ok((person.id, [x as f32, y, z as f32]))
+            }).collect()
     }
 
     /// The plan of the town at the map place `id` (planned on first use).

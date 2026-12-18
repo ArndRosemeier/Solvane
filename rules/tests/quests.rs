@@ -371,7 +371,7 @@ fn the_abbot_contract_is_independent_of_the_evidence_choice() {
     let paid = b.hail(r, &mut log, giver, &who).unwrap();
     assert!(
         matches!(paid.news.as_slice(), [News::Completed { reward, .. }]
-        if reward.coin > 0 && reward.xp == r.quest_xp(34, "big").unwrap())
+        if reward.coin > 0 && reward.xp == r.quest_xp(34, "boss").unwrap())
     );
     assert!(log.done.contains(quest));
     assert_eq!(log.active["after_the_seal"].step, 0);
@@ -657,7 +657,9 @@ fn both_sides_of_every_market_choice_pay_once_and_rejoin_after_a_save() {
                 .standing
                 .iter()
                 .any(|(f, delta)| f == faction && *delta > 0.0));
-            assert!(r.quest_xp(1, &start.size).unwrap() + reward.xp >= r.xp_to_next(1));
+            // The two in-town errands leave some of level one for the hunt.
+            let fraction = (r.quest_xp(1, &start.size).unwrap() + reward.xp) / r.xp_to_next(1);
+            assert!((0.5..1.0).contains(&fraction), "{id} pays {fraction}");
             let mut log = serde_json::from_slice(&serde_json::to_vec(&log).unwrap()).unwrap();
             assert!(matches!(
                 b.accept(&mut log, &other, 5),
@@ -668,8 +670,8 @@ fn both_sides_of_every_market_choice_pay_once_and_rejoin_after_a_save() {
                 .unwrap()
                 .news
                 .is_empty());
-            let hunt = offer(&mut log, contact, hunt, 2);
-            b.accept(&mut log, &hunt, 2).unwrap();
+            let hunt = offer(&mut log, contact, hunt, 1);
+            b.accept(&mut log, &hunt, 1).unwrap();
             let q = b.quest(&hunt).unwrap();
             for _ in 0..2 {
                 b.on_kill(&mut log, &q.steps[0].targets[0]);
@@ -871,7 +873,7 @@ fn the_scout_report_leads_through_the_three_real_bosses_and_back_to_supper() {
     b.hail(r, &mut log, captain, &me(16)).unwrap();
     let final_reply = b.hail(r, &mut log, cook, &me(16)).unwrap();
     assert!(
-        matches!(final_reply.news.as_slice(), [News::Completed { reward, .. }] if reward.xp == r.quest_xp(16, "big").unwrap())
+        matches!(final_reply.news.as_slice(), [News::Completed { reward, .. }] if reward.xp == r.quest_xp(16, "boss").unwrap())
     );
     assert_eq!(b.can_take(&log, last, 16), Err(QuestRefusal::Done));
     assert!(b.hail(r, &mut log, cook, &me(16)).unwrap().news.is_empty());
@@ -1006,5 +1008,48 @@ fn the_hollow_sun_can_be_visited_in_stages_or_joined_at_the_watch() {
         }
         b.hail(r, &mut log, smith, &me(level)).unwrap();
         assert!(log.done.contains(&id));
+    }
+}
+
+#[test]
+fn quest_paths_must_be_playable_from_a_clean_log() {
+    let source = book().file;
+    let reject = |change: fn(&mut QuestFile)| {
+        let mut f = source.clone();
+        change(&mut f);
+        assert!(QuestBook::new(f, rules()).is_err());
+    };
+    reject(|f| f.people.iter_mut().find(|p| p.id == "rath_pilot").unwrap().hail = "[frame]".into());
+    reject(|f| f.quests.iter_mut().flat_map(|q| &mut q.steps).find(|s| s.fixture.is_some()).unwrap().fixture = Some("typo".into()));
+    reject(|f| f.quests.iter_mut().flat_map(|q| &mut q.steps).find(|s| s.to.is_some()).unwrap().count = 2);
+    reject(|f| f.quests.iter_mut().flat_map(|q| &mut q.steps).find(|s| s.place.is_some()).unwrap().count = 2);
+    reject(|f| {
+        let (a,b) = f.quests.split_at_mut(1);
+        a[0].requires.done.push(b[0].id.clone());
+        b[0].requires.done.push(a[0].id.clone());
+    });
+    reject(|f| f.quests[0].requires.done = vec!["the_long_speech".into(), "the_public_frame".into()]);
+    reject(|f| {
+        let mut goods = f.quests.iter_mut().flat_map(|q| &mut q.steps).filter(|s| s.quest_thing().is_some());
+        let name = goods.next().unwrap().item.clone();
+        goods.next().unwrap().item = name;
+    });
+}
+
+#[test]
+fn quest_gear_matches_the_class_and_quest_even_for_late_returns() {
+    let r = rules();
+    let b = book();
+    for class in r.classes.keys() {
+        for id in ["the_linnet_by_land", "clocking_off", "a_proper_sunset"] {
+            let q = b.quest(id).unwrap();
+            let items = r.quest_gear(class, q).unwrap();
+            assert_eq!(items.len(), 3);
+            for item in items {
+                assert_eq!(item.ilvl, q.level);
+                assert_eq!(format!("{:?}", item.rarity), if q.level == 1 { "Uncommon" } else { "Rare" });
+                assert!(r.can_use(class, r.base(&item.base).unwrap()).unwrap());
+            }
+        }
     }
 }

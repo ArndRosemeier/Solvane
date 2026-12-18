@@ -17,7 +17,12 @@ use std::sync::Arc;
 
 /// Mutate only via Host::set_quest_person.
 #[derive(Default)]
-pub(super) struct Posts(std::collections::BTreeMap<String, [f32; 3]>);
+pub(super) struct Posts {
+    feet: std::collections::BTreeMap<String, [f32; 3]>,
+    prepared: std::collections::BTreeSet<String>,
+    pending: Option<std::thread::JoinHandle<Result<Vec<(String, [f32; 3])>, String>>>,
+    next_check: u64,
+}
 
 /// Speech, service and trade need the same floor. A customer standing
 /// under a raised shop can be within five metres of its keeper.
@@ -92,7 +97,33 @@ impl Host {
 
     /// Where the named people stand now (the game puts them in the towns).
     pub fn set_quest_person(&mut self, id: &str, feet: [f32; 3]) {
-        self.quest_people.0.insert(id.to_string(), feet);
+        self.quest_people.feet.insert(id.to_string(), feet);
+    }
+
+    /// Guests get the same authoritative desks without spawning a second
+    /// town's scenery, watch, actors or sound in the host's local world.
+    pub fn guest_posts(&mut self, local: PlayerId, towns: &crate::towns::NearTowns) -> Result<(), String> {
+        if self.is_mirror() { return Ok(()); }
+        if let Some(job) = &self.quest_people.pending {
+            if !job.is_finished() { return Ok(()); }
+            let job = self.quest_people.pending.take().unwrap();
+            for (id, feet) in job.join().map_err(|_| "Town post worker failed")?? {
+                self.set_quest_person(&id, feet);
+            }
+        }
+        if self.players.len() <= 1 || self.tick < self.quest_people.next_check { return Ok(()); }
+        self.quest_people.next_check = self.tick + 10;
+        let Some(book) = self.quest_book.clone() else { return Ok(()); };
+        let guests: Vec<_> = self.players().filter(|(id, _)| *id != local)
+            .map(|(_, p)| p.feet.into()).collect();
+        let map = towns.map();
+        if let Some(id) = map.guest_town(&guests, &self.quest_people.prepared) {
+            self.quest_people.prepared.insert(id.clone());
+            self.quest_people.pending = Some(std::thread::Builder::new()
+                .name("town-posts".into()).spawn(move || map.service_posts(&id, &book))
+                .map_err(|e| e.to_string())?);
+        }
+        Ok(())
     }
 
     /// The places quests send players to; a player within `radius` of one
@@ -103,7 +134,7 @@ impl Host {
 
     /// Where a named person stands, if they are in the world.
     pub fn quest_person(&self, id: &str) -> Option<[f32; 3]> {
-        self.quest_people.0.get(id).copied()
+        self.quest_people.feet.get(id).copied()
     }
 
     fn speaker(&self, who: PlayerId) -> Option<Speaker> {
@@ -122,7 +153,7 @@ impl Host {
 
     /// Whether `who` may talk to `person` now; refuses (an event) if not.
     fn may_talk(&mut self, who: PlayerId, person: &str) -> bool {
-        let (Some(p), Some(at)) = (self.players.get(&who), self.quest_people.0.get(person)) else {
+        let (Some(p), Some(at)) = (self.players.get(&who), self.quest_people.feet.get(person)) else {
             self.emit(Event::Refused {
                 who,
                 why: Refused::NoOne,
@@ -143,15 +174,10 @@ impl Host {
         self.quest_book.is_some()
     }
 
-    pub(super) fn hail(&mut self, who: PlayerId, person: &str) {
-        self.talk(who, person, None);
-    }
-
-    pub(super) fn ask(&mut self, who: PlayerId, person: &str, keyword: &str) {
-        self.talk(who, person, Some(keyword));
-    }
-
-    fn talk(&mut self, who: PlayerId, person: &str, keyword: Option<&str>) {
+    pub(super) fn talk(
+        &mut self, who: PlayerId, person: &str, keyword: Option<&str>,
+        choices: Option<&[(String, u32)]>,
+    ) {
         if !self.may_talk(who, person) {
             return;
         }
@@ -179,53 +205,37 @@ impl Host {
                 return;
             }
         };
-        let mut bag = None;
-        let mut failure = None;
-        for n in &reply.news {
-            let News::Completed { quest, .. } = n else {
-                continue;
-            };
-            if !book.quest(quest).is_some_and(|q| q.equipment) {
-                continue;
-            }
-            let inv = bag.get_or_insert_with(|| p.inventory.clone());
-            let seed = quest
-                .bytes()
-                .fold(self.loot_seed ^ u64::from(who.0), |s, b| {
-                    engine::rng::mix64(s ^ u64::from(b))
-                });
-            match rules.first_upgrade(inv, seed) {
-                Ok(Some(item)) => {
-                    let name = item.name.clone();
-                    let thing = Thing::Gear(Box::new(item));
-                    if let Err(why) = inv.apply(rules, ItemOp::Take { thing, count: 1 }) {
-                        failure = Some(format!(
-                            "{} Make room and speak to me again.",
-                            why.message()
-                        ));
-                        break;
-                    }
-                    reply.text.push_str(&format!("\n\nReceived {name}."));
-                }
-                Ok(None) => reply
-                    .text
-                    .push_str("\n\nYou already have better equipment."),
-                Err(e) => {
-                    failure = Some(format!("Equipment unavailable ({e}). Please try again."));
-                    break;
-                }
+        let completed: Vec<_> = reply.news.iter().filter_map(|n| match n {
+            News::Completed { quest, .. } => Some(quest.clone()),
+            _ => None,
+        }).collect();
+        if let Some(selected) = choices {
+            if !selected.iter().map(|(id, _)| id).eq(&completed) {
+                let reply = Reply {
+                    person: person.into(),
+                    text: if completed.is_empty() { "Things have changed. Speak to me again." }
+                        else { "Ready to hand in?" }.into(),
+                    review: completed,
+                    keyword: keyword.map(str::to_owned),
+                    ..Reply::default()
+                };
+                self.emit(Event::Said { who, reply });
+                return;
             }
         }
-        if let Some(reason) = failure {
-            reply.news.clear();
-            reply.offer = None;
-            reply.keywords.clear();
-            reply.text = reason;
-            self.emit(Event::Said { who, reply });
-            return;
-        }
-        if let Some(inv) = bag {
-            p.inventory = inv;
+        if !completed.is_empty() {
+            let mut inv = p.inventory.clone();
+            match Self::hand_over(rules, &book, &mut inv, &completed, choices) {
+                Ok(receipt) => {
+                    p.inventory = inv;
+                    reply.text.push_str(&receipt);
+                }
+                Err(text) => {
+                    let reply = Reply { person: person.into(), text, ..Reply::default() };
+                    self.emit(Event::Said { who, reply });
+                    return;
+                }
+            }
         }
         p.kit.quests = next;
         let news = reply.news.clone();
@@ -313,11 +323,14 @@ impl Host {
             }
             let mut taken = vec![];
             for g in self.quest_drops(w, unit, &creature) {
-                let (name, thing) = (g.name.clone(), Thing::Goods(g));
+                let (name, thing) = (g.name.clone(), Thing::Goods(g.clone()));
                 let p = self.players.get_mut(&w).expect("listed above");
                 match p.inventory.apply(rules, ItemOp::Take { thing, count: 1 }) {
                     Ok(_) => taken.push(name),
-                    Err(why) => self.emit(Event::ItemRefused { who: w, why }),
+                    Err(why) => {
+                        self.put_loot(unit, w, vec![(Thing::Goods(g), 1)]);
+                        self.emit(Event::ItemRefused { who: w, why });
+                    }
                 }
             }
             if !taken.is_empty() {
@@ -393,21 +406,25 @@ impl Host {
     /// (what each step asked for), or the quest given up. A quest thing has
     /// no other use, so none of it stays behind either way; trophies are
     /// ordinary loot and stay unless handed in.
-    fn quest_things_leave(&mut self, who: PlayerId, quest: &str, handed_in: bool) {
-        let Some(book) = self.quest_book.clone() else {
-            return;
-        };
-        let rules = self.rules;
-        let Some(p) = self.players.get_mut(&who) else {
-            return;
-        };
+    fn quest_things_leave(
+        rules: &solvane_rules::Rules, book: &QuestBook, inv: &mut Inventory,
+        quest: &str, handed_in: bool,
+    ) -> Result<(), String> {
         for s in book.takes(quest) {
             let mut left = match (s.trophy.is_some(), handed_in) {
                 (true, true) => s.count,
                 (true, false) => 0,
                 (false, _) => u32::MAX,
             };
-            let stacks: Vec<(Loc, u32)> = (p.inventory.cells().into_iter())
+            if handed_in && held(inv, s) < s.count {
+                return Err("You no longer have everything I need.".into());
+            }
+            // Sweep old saves' banked quest goods too. Ordinary banked trophies stay.
+            let mut cells = inv.cells();
+            if s.trophy.is_none() {
+                cells.extend(inv.vault(rules));
+            }
+            let stacks: Vec<(Loc, u32)> = cells.into_iter()
                 .filter_map(|(l, st)| st.map(|st| (l, st)))
                 .filter(|(_, st)| matches!(&st.thing, Thing::Goods(g) if s.takes(g)))
                 .map(|(l, st)| (l, st.count))
@@ -417,14 +434,37 @@ impl Host {
                 if count == 0 {
                     break;
                 }
-                if p.inventory
-                    .apply(rules, ItemOp::Give { from, count })
-                    .is_ok()
-                {
-                    left -= count;
-                }
+                inv.apply(rules, ItemOp::Give { from, count }).map_err(|why| why.message())?;
+                left -= count;
             }
         }
+        Ok(())
+    }
+
+    fn hand_over(
+        rules: &solvane_rules::Rules, book: &QuestBook, inv: &mut Inventory,
+        completed: &[String], choices: Option<&[(String, u32)]>,
+    ) -> Result<String, String> {
+        for id in completed {
+            Self::quest_things_leave(rules, book, inv, id, true)?;
+        }
+        let mut receipt = String::new();
+        for (i, id) in completed.iter().enumerate() {
+            let q = book.quest(id).expect("completed by this book");
+            if !q.equipment { continue; }
+            let gear = rules.quest_gear(&inv.owner.class, q).map_err(|e| e.to_string())?;
+            // Scripted conversations take the first upgrade, otherwise the first piece.
+            let index = choices.map_or_else(
+                || gear.iter().position(|g| inv.is_upgrade(rules, g)).unwrap_or(0),
+                |c| c[i].1 as usize,
+            );
+            let item = gear.into_iter().nth(index).ok_or("Choose one of the offered items.")?;
+            receipt.push_str(&format!("\n\nReceived {}.", item.name));
+            let thing = Thing::Gear(Box::new(item));
+            inv.apply(rules, ItemOp::Take { thing, count: 1 })
+                .map_err(|why| format!("{} Make room and speak to me again.", why.message()))?;
+        }
+        Ok(receipt)
     }
 
     /// Check map visits and reachable discoveries for each active journal on the host tick.
@@ -469,11 +509,20 @@ impl Host {
     /// Tells the world and pays what a quest finished brings.
     fn quest_news(&mut self, who: PlayerId, news: News) {
         if let News::Abandoned { quest } = &news {
-            self.quest_things_leave(who, &quest.clone(), false);
+            if let (Some(book), Some(p)) = (&self.quest_book, self.players.get_mut(&who)) {
+                let _ = Self::quest_things_leave(self.rules, book, &mut p.inventory, quest, false);
+                for pile in self.corpses.values_mut().flatten().filter(|c| c.owner == who) {
+                    pile.things.retain(|(t, _)| !matches!(t, Thing::Goods(g)
+                        if book.takes(quest).iter().any(|s| s.trophy.is_none() && s.takes(g))));
+                }
+                self.corpses.retain(|_, piles| {
+                    piles.retain(|c| !c.things.is_empty());
+                    !piles.is_empty()
+                });
+            }
         }
         if let News::Completed { quest, reward } = &news {
             let (quest, reward) = (quest.clone(), reward.clone());
-            self.quest_things_leave(who, &quest, true);
             if let Some(p) = self.players.get_mut(&who) {
                 if reward.coin > 0 {
                     let _ = p.inventory.apply(self.rules, ItemOp::Coin(reward.coin));
@@ -637,8 +686,13 @@ mod tests {
             .0;
         let before = h.player(me).unwrap().kit.clone();
         let _ = events(&mut h);
-        let turn_in = Intent::Hail {
-            person: giver.into(),
+        let preview = Intent::converse(giver, None);
+        h.apply_intent(me, preview);
+        assert!(events(&mut h).iter().any(|e| matches!(e, Event::Said { reply, .. }
+            if reply.review == [id] && reply.news.is_empty())));
+        assert_eq!(h.player(me).unwrap().kit, before);
+        let turn_in = Intent::Converse {
+            person: giver.into(), keyword: None, choices: vec![(id.into(), 2)],
         };
         h.apply_intent(me, turn_in.clone());
         assert_eq!(h.player(me).unwrap().kit, before);
@@ -659,6 +713,8 @@ mod tests {
             .any(|e| matches!(e, Event::Said { reply, .. }
             if reply.text.contains("Received "))));
         let paid = h.inventory(me).unwrap().clone();
+        let wanted = rules().quest_gear("paladin", h.quests().unwrap().quest(id).unwrap()).unwrap();
+        assert!(paid.cells().iter().any(|(_, cell)| cell.and_then(|s| s.thing.gear()) == Some(&wanted[2])));
         h.apply_intent(me, turn_in);
         assert_eq!(h.inventory(me).unwrap(), &paid);
         assert!(!events(&mut h).iter().any(|e| matches!(e, Event::Xp { .. })));
@@ -923,6 +979,90 @@ mod tests {
             h.player(friend).unwrap().kit.quests.active["the_cacklers_stones"].have,
             1
         );
+    }
+
+    #[test]
+    fn full_bag_sharer_can_return_for_a_personal_drop_and_cannot_bank_it() {
+        let mut h = host();
+        let me = h.join("Ava", [0.;3], 0.);
+        let guest = h.join("Bram", [1.,0.,0.], 0.);
+        let above = h.join("Cade", [1.,9.,0.], 0.);
+        for w in [guest, above] {
+            h.demo_quest(w, "the_cacklers_stones", vec![]);
+        }
+        let inv = &mut h.players.get_mut(&guest).unwrap().inventory;
+        let fill = Thing::Gear(Box::new(rules().starting_weapon(&inv.owner.class, 9).unwrap().1));
+        while inv.apply(rules(), ItemOp::Take { thing:fill.clone(), count:1 }).is_ok() {}
+        let from = inv.cells().into_iter().find(|(_,s)|s.is_some_and(|s|s.thing==fill)).unwrap().0;
+        let body = kill(&mut h, me, "redjaw_bone_cackler");
+        assert_eq!(count_of(&h, above, "Bone Fetish"),0);
+        assert_eq!(count_of(&h, guest, "Bone Fetish"),0);
+        assert_eq!(h.corpses().filter(|(u,c)| *u==body && c.owner==guest).count(),1);
+        let (_,pile) = h.corpses().find(|(u,c)| *u==body && c.owner==guest).unwrap();
+        let i = pile.things.iter().position(|(t,_)| matches!(t,Thing::Goods(g) if g.name=="Bone Fetish")).unwrap();
+        h.players.get_mut(&guest).unwrap().inventory.apply(rules(),ItemOp::Give{from,count:1}).unwrap();
+        h.loot(guest,body,Some(i));
+        assert_eq!(count_of(&h, guest, "Bone Fetish"),1);
+        let inv=&mut h.players.get_mut(&guest).unwrap().inventory;
+        let from=inv.cells().into_iter().find(|(_,s)|s.is_some_and(|s|matches!(&s.thing,Thing::Goods(g) if g.name=="Bone Fetish"))).unwrap().0;
+        assert!(matches!(inv.apply(rules(), ItemOp::Move{from,to:Loc::Vault(0)}),Err(solvane_rules::inventory::Refusal::QuestBound)));
+    }
+
+    #[test]
+    #[ignore = "slow: builds a distant guest's town"]
+    fn guest_can_talk_without_streaming_a_town_on_the_host() {
+        use crate::towns::{MapTowns, NearTowns};
+        use solvane_areas::{continent::Continent, world::WorldMap};
+        let mut h = host();
+        let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
+        let map = WorldMap::load(&data, "veridia").unwrap();
+        let keeper = "mercer_quill";
+        let town = &h.quests().unwrap().person(keeper).unwrap().town;
+        let [x,z] = map.places.iter().find(|p| &p.id==town).unwrap().at;
+        let towns = NearTowns::new(Arc::new(MapTowns::new(Arc::new(Continent::new(map,None,16.)))));
+        let me = h.join("Ava", [x+5000.,0.,z],0.);
+        let guest = h.join("Bram",[x,0.,z],0.);
+        h.guest_posts(me,&towns).unwrap();
+        let start = std::time::Instant::now();
+        while h.quest_person(keeper).is_none() {
+            assert!(start.elapsed().as_secs()<30);
+            std::thread::sleep(std::time::Duration::from_millis(5));
+            h.tick += 10;
+            h.guest_posts(me,&towns).unwrap();
+        }
+        let feet = h.quest_person(keeper).unwrap();
+        h.put_player(guest,feet,0.);
+        h.apply_intent(guest,Intent::converse(keeper,None));
+        h.apply_intent(me,Intent::converse(keeper,None));
+        let ev = events(&mut h);
+        assert!(ev.iter().any(|e|matches!(e,Event::Said{who,..} if *who==guest)));
+        assert!(ev.iter().any(|e|matches!(e,Event::Refused{who,why:Refused::TooFar} if *who==me)));
+        assert_eq!(towns.drawn(),0);
+    }
+
+
+    #[test]
+    fn collect_hand_in_frees_the_last_slot_before_awarding_equipment() {
+        let mut h=host();
+        let id="the_cacklers_stones";
+        let mut file=h.quests().unwrap().file.clone();
+        let q=file.quests.iter_mut().find(|q|q.id==id).unwrap();
+        q.equipment=true;
+        let fetish=Thing::Goods(q.steps[0].quest_thing().unwrap());
+        h.set_quests(Arc::new(QuestBook::new(file,rules()).unwrap()));
+        let guest=h.join("Ava",[0.;3],0.);
+        h.set_quest_person("maren_holt",[0.;3]);
+        h.demo_quest(guest,id,vec![(fetish,2)]);
+        let inv=&mut h.players.get_mut(&guest).unwrap().inventory;
+        let fill = Thing::Gear(Box::new(rules().starting_weapon(&inv.owner.class, 9).unwrap().1));
+        while inv.apply(rules(),ItemOp::Take{thing:fill.clone(),count:1}).is_ok() {}
+        let claim=|index| Intent::Converse{person:"maren_holt".into(),keyword:None,choices:vec![(id.into(),index)]};
+        h.apply_intent(guest,claim(3));
+        assert_eq!(count_of(&h,guest,"Bone Fetish"),2);
+        assert!(!h.player(guest).unwrap().kit.quests.done.contains(id));
+        h.apply_intent(guest,claim(0));
+        assert_eq!(count_of(&h,guest,"Bone Fetish"),0);
+        assert!(h.player(guest).unwrap().kit.quests.done.contains(id));
     }
 
     #[test]

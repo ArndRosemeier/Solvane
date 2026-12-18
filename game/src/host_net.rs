@@ -813,7 +813,12 @@ impl Host {
         for (w, a) in &t.players {
             // A player born this tick is made by `born` below.
             if let Some(p) = self.players.get_mut(w) {
-                let refit = p.kit != a.kit || p.inventory != a.inventory || p.name != a.name;
+                // Keep this aligned with sheet_for. Journal ticks, discovery
+                // and standing changes do not alter any combat inputs.
+                let refit = p.inventory != a.inventory || p.name != a.name
+                    || p.kit.race != a.kit.race || p.kit.gm != a.kit.gm
+                    || p.kit.untrained != a.kit.untrained || p.kit.augments != a.kit.augments
+                    || p.kit.gravestone.is_some() != a.kit.gravestone.is_some();
                 p.name = a.name.clone();
                 p.kit = a.kit.clone();
                 p.ride = a.ride;

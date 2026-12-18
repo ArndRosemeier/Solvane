@@ -2,6 +2,13 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.595 (2026-12-18)
+
+- Solkara’s pilot now offers both versions of his testimony. The quest loader checks dialogue paths, prerequisites, discovery sites, quest goods and reward tiers.
+- Review hand-ins and choose equipment rolled for your class at the quest level. Dungeon finales pay a new boss tier. Short conversations pay less, and four routes have clearer directions.
+- The journal has pages, completed quests, previous clues, tracking and an abandon confirmation. Ask about a word by typing it, revisit earlier answers and talk at the bank. Gold map pins follow available work and ready returns.
+- Guests can visit town desks away from the host. Full bags leave a guest’s quest drop on the body. Quest goods stay out of the bank. Hand-ins make room before awarding gear and roll back together on failure.
+
 ## 0.594 (2026-12-18)
 
 - A beast standing under a stair, or with its head behind a railing, can be hit again and fights back. Sight used to be tested only at eye height, so a wolf pup under the Pineward stairs and the player beside it could neither attack the other. Cover now has to hide a unit's eyes and its body below them.

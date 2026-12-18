@@ -125,6 +125,15 @@ pub enum Intent {
     HomeStone,
     /// Buy one public opening. Price only guards against a changed quote.
     OpenPassage { person: String, to: String, price: u64 },
+    /// Empty choices request a preview. The host reruns the same conversation
+    /// on confirmation, validating both the quest ids and the item indices.
+    Converse { person: String, keyword: Option<String>, choices: Vec<(String, u32)> },
+}
+
+impl Intent {
+    pub fn converse(person: &str, keyword: Option<String>) -> Self {
+        Self::Converse { person: person.to_owned(), keyword, choices: vec![] }
+    }
 }
 
 /// The cheat menu's switches and deeds (Ctrl+Shift+F12, `game/src/cheat_ui.rs`).

@@ -257,7 +257,9 @@ impl Host {
         let sharers: Vec<_> = self
             .players
             .iter()
-            .filter(|(_, p)| super::flat(p.feet, m.feet) <= range)
+            .filter(|(_, p)| p.dead_since.is_none()
+                && solvane_rules::fight::same_floor(p.feet, m.feet)
+                && super::flat(p.feet, m.feet) <= range)
             .map(|(who, _)| *who)
             .collect();
         let credit = KillCredit {
@@ -308,7 +310,7 @@ impl Host {
                     who,
                     drop,
                     &ctx.family,
-                    (who == owner).then_some(&creature),
+                    (who == owner && sharers.contains(&who)).then_some(&creature),
                 );
             }
         }
@@ -373,7 +375,16 @@ impl Host {
                 None => things.push((t, 1)),
             }
         }
+        self.put_loot(unit, who, things);
+    }
+
+    pub(super) fn put_loot(&mut self, unit: UnitId, who: PlayerId, things: Vec<(Thing, u32)>) {
         if !things.is_empty() {
+            let piles = self.corpses.entry(unit).or_default();
+            if let Some(pile) = piles.iter_mut().find(|c| c.owner == who) {
+                pile.things.extend(things);
+                return;
+            }
             let best = things
                 .iter()
                 .filter_map(|(t, _)| match t {
@@ -382,10 +393,7 @@ impl Host {
                     Thing::Goods(_) => None,
                 })
                 .max();
-            self.corpses
-                .entry(unit)
-                .or_default()
-                .push(Corpse { owner: who, things });
+            piles.push(Corpse { owner: who, things });
             self.emit(Event::LootReady {
                 who,
                 corpse: unit,

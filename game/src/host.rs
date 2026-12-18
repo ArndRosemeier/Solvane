@@ -1737,17 +1737,15 @@ impl Host {
             Intent::Loot { corpse, index } => {
                 self.loot(who, corpse as UnitId, index.map(|i| i as usize))
             }
-            Intent::Hail { person } => self.hail(who, &person),
-            Intent::Ask { person, keyword } => self.ask(who, &person, &keyword),
+            Intent::Converse { person, keyword, choices } =>
+                self.talk(who, &person, keyword.as_deref(), Some(&choices)),
+            Intent::Hail { person } => self.talk(who, &person, None, None),
+            Intent::Ask { person, keyword } => self.talk(who, &person, Some(&keyword), None),
             Intent::AcceptQuest(quest) => self.accept_quest(who, &quest),
             Intent::AbandonQuest(quest) => self.abandon_quest(who, &quest),
             Intent::Trade(op) => self.trade(who, op),
             Intent::Service(op) => self.serve(who, op),
-            Intent::HomeStone => {
-                if let Err(why) = self.use_home_stone(who) {
-                    self.emit(Event::HomeStoneRefused { who, why });
-                }
-            }
+            Intent::HomeStone => self.try_home_stone(who),
             Intent::OpenPassage { person, to, price } => {
                 if let Err(why) = self.open_passage(who, &person, &to, price) {
                     self.emit(Event::ServiceRefused { who, why });
@@ -4610,5 +4608,13 @@ mod tests {
         assert_eq!(h.fight().units().len(), n);
         assert_eq!(h.mob(fox).unwrap().name, "Red fox");
         assert!(h.fight().unit(fox).alive());
+    }
+}
+
+impl Host {
+    fn try_home_stone(&mut self, who: PlayerId) {
+        if let Err(why) = self.use_home_stone(who) {
+            self.emit(Event::HomeStoneRefused { who, why });
+        }
     }
 }

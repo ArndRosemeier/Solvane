@@ -277,7 +277,7 @@ impl TradeUi {
                 .button("trade-talk", b, &format!("Talk to {}", first_name(&v.name)), ButtonKind::Normal, true)
                 .clicked
             {
-                out.push(Intent::Hail { person: v.vendor.clone() });
+                out.push(Intent::converse(&v.vendor, None));
                 self.close();
             }
         }
