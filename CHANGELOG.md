@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.613 (2026-12-18)
+
+- The website now opens with a griffin flying across the Pale Crown. Explore fourteen in-game screenshots, listen to city themes and compare the light at Ironspine Gate from day to dusk.
+
 ## 0.612 (2026-12-18)
 
 - Tusk-Mother Brakk now strides outside the Hall of the Frost-Thane as a woolly mammoth. In the Shattered Fang, look for High Hierophant Ssketh’s crowned hood and eye sceptre, the twin blades of the Naga priestesses and the Scale-Kin guards’ spears and shields.

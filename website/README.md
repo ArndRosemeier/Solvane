@@ -7,6 +7,11 @@ the server. Serve .webp as image/webp, .ogg as audio/ogg, .svg as image/svg+xml
 and .ttf as font/ttf. For local preview, use
 `python -m http.server 8080 --directory website --bind 127.0.0.1`.
 
+Run `python3 -B website/test_gallery.py` with Playwright and Chromium to
+check the homepage at eight viewport sizes, gallery navigation, both image
+comparisons and music playback. Pass an extracted website directory as the
+argument to test a packaged copy.
+
 ## Player manual
 
 The site and Windows installer both ship `manual.html` with its local scripts, fonts and
@@ -51,14 +56,47 @@ The build does not sign executables. Windows may show a publisher warning.
 
 The opening illustration is original Solvane cover art generated with OpenAI
 ImageGen. The other landscapes are world bible illustrations 01, 03, 04, 06
-and 07. They depict the setting and planned locations. The separate gallery
-uses in-game frames from calibration/regions (Pineward tour59 v4 and Red
-Crags road2 haze), night (crown 22h), pockets (Harpy Ledges walk and
-Highland Shrine), and the Gnollcrag camera tour described below.
+and 07. They depict the setting and planned locations. The In game tab uses
+14 player captures from two batches, including the five in the opening strip.
+Files in `media/views/` retain the original PNG dimensions, framing and game UI
+as WebP at quality 91. The `-small.webp` thumbnails are 640 pixels wide at
+quality 84. Each link points directly to its full-size counterpart. Give each
+entry a unique ID, place, scene and description. Use the optional `wide` class
+for a landscape spanning two columns.
 
+The City studies tab contains twelve 1440 × 810 frames from
+Solvane 0.581 with Engine 0.411. The camera uses the town loader, regional
+lighting and terrain heights with simplified surrounding terrain and no HUD
+or residents. Both Sylvaris views are aerial. The lead camera looks from (−15, 204, 83)
+toward (8, 54, 162) in local metres at 10:13 with a 59° field of view.
+The reverse looks from (−18, 187, 150) toward (6, 43, 73) at 10:39 with
+a 64° field of view.
+The Ironspine comparison uses
+the same position, lens and framing in the afternoon and at dusk. The frames are
+encoded as WebP at quality 91 without retouching. Five city study
+previews use 640 × 360 copies at quality 85 (the `-small.webp` files). Keep the two gate views
+aligned when replacing them.
+
+The six city themes are the original Ogg files from `assets/music/`.
+Each city link in the opening strip targets a gallery entry by ID.
+An optional `data-track` names the music file without its extension.
 The logo, class sigils, globe texture and orrery theme are from Solvane.
 See [asset credits](../assets/README.md) and the font notices in fonts/.
 Audio starts only on request. The static page respects reduced motion.
+
+## Flight over the castle
+
+The six-second pass uses the adult griffin’s Fly and Glide clips with a
+bank and a tucked flight pose. Only the 12 × 12 transparent WebP atlas
+ships. The page draws the 224-pixel frames at 24 fps on the sky canvas
+and skips the download when reduced motion is enabled.
+
+To refresh the animation, serve the repository root locally with
+Three.js 0.186.0 available at `node_modules/three` and the game GLB at
+`game/assets/creatures/creature_adult_griffin.glb`. Open
+`website/tools/flight.html` in Chromium with WebGL enabled. After rendering,
+use **Save flight atlas** and replace `website/media/griffin.webp`.
+These build dependencies stay out of both the website ZIP and the launcher.
 
 ## Behind the game
 
@@ -79,9 +117,9 @@ rule 7 of `scaffold/AGENTS.md.template`. The Red Crags illustrate the
 general scene workflow. Under `calibration/regions/red_crags/`, the AI
 references are `concept/c1.webp` and `reference/road2-paintover.webp`,
 copied as `crags-concept.webp` and `crags-target.webp` respectively.
-Only the In engine slider compares actual game captures at the same
+The In engine slider in this chapter compares game captures at the same
 camera. Its left side uses `shots/road2-v1.png` encoded as
-`crags-first.webp`. Its right side reuses the gallery's `crags.webp`
+`crags-first.webp`. Its right side uses `crags.webp`
 from `shots/road2-haze.png`.
 
 ## Gnollcrag camera tour

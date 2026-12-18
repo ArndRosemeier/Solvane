@@ -14,6 +14,8 @@
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" class="icons" aria-hidden="true">
+  <symbol id="expand" viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></symbol>
+  <symbol id="note" viewBox="0 0 24 24"><path d="M9 17V5l12-3v13M9 9l12-3"/><ellipse cx="6" cy="18" rx="3" ry="2.5"/><ellipse cx="18" cy="16" rx="3" ry="2.5"/></symbol>
   <symbol id="windows" viewBox="0 0 24 24"><path fill="currentColor" d="M1 4l9-1.3v8.5H1zm10.5-1.5L23 1v10.2H11.5zM1 12.7h9v8.5L1 20zm10.5 0H23V23l-11.5-1.6z"/></symbol>
   <symbol id="down" viewBox="0 0 24 24"><path d="M12 2v13m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
   <symbol id="next" viewBox="0 0 24 24"><path d="m8 3 9 9-9 9"/></symbol>
@@ -26,10 +28,14 @@
 <header>
   <a href="#home" aria-label="Solvane home"><img src="mark.svg" width="56" height="56" alt=""></a>
   <nav id="navigation" aria-label="Main">
-    <a href="#home" aria-current="location">Home</a><a href="#world">World</a><a href="#classes">Classes</a><a href="#gallery">Gallery</a>
+    <a href="#home" aria-current="location">Home</a><a href="#gallery">Gallery</a><a href="#world">World</a><a href="#classes">Classes</a>
     <a href="#engine">Engine</a><a href="#development">Development</a><a href="manual.html">Manual</a>
   </nav>
-  <a class="source" href="https://github.com/ArndRosemeier/Solvane" aria-label="Solvane on GitHub"><svg><use href="#github"/></svg><span>GitHub</span></a>
+  <button id="sound" aria-pressed="false" aria-label="Title music">
+    <span class="wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+    <span>Music off</span>
+  </button>
+  <audio loop preload="none" src="media/orrery.ogg"></audio>
   <a class="outline" href="https://github.com/ArndRosemeier/Solvane/releases/latest/download/Play-Solvane.exe" download><svg><use href="#down"/></svg>Download</a>
   <button class="menu" aria-label="Menu" aria-expanded="false" aria-controls="navigation"><svg viewBox="0 0 24 24"><path d="M1 5h22M1 12h22M1 19h22"/></svg></button>
 </header>
@@ -37,22 +43,15 @@
 <section id="home" aria-label="Solvane">
   <div class="art"><img class="active" src="media/crown.webp" fetchpriority="high" alt="Cover art of a red-cloaked traveller facing a castle beneath the shattered moon"></div>
   <canvas id="sky" aria-hidden="true"></canvas>
-  <div class="intro">
-    <h1><img src="media/logo.webp" alt="Solvane" width="1457" height="501" fetchpriority="high"><span class="alpha">Alpha</span></h1>
-    <p>A high fantasy RPG for 1–4 players</p>
-    <a class="gold" href="https://github.com/ArndRosemeier/Solvane/releases/latest/download/Play-Solvane.exe" download><svg><use href="#windows"/></svg>Download for Windows</a>
-    <small>Free · Windows 10/11 x64 · 10 GB free space</small>
+  <div class="poster">
+    <div class="intro">
+      <h1><img src="media/logo.webp" alt="Solvane" width="1457" height="501" fetchpriority="high"><span class="alpha">Open Alpha</span></h1>
+      <p>A high fantasy RPG for 1–4 players</p>
+      <a class="gold" href="https://github.com/ArndRosemeier/Solvane/releases/latest/download/Play-Solvane.exe" download><svg><use href="#windows"/></svg>Download for Windows</a>
+      <small>Free · Windows 10/11 x64 · 10 GB free space</small>
+    </div>
   </div>
   <div class="controls">
-    <button id="sound" aria-pressed="false" aria-label="Title music">
-      <span class="wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
-      <span>Sound off</span>
-    </button>
-    <audio loop preload="none" src="media/orrery.ogg"></audio>
-    <a href="#world" class="explore" aria-label="Explore the world">
-      Explore
-      <svg viewBox="0 0 52 24"><path d="m1 3 25 12L51 3M14 13l12 9 12-9"/><path fill="currentColor" d="m26 1 4 4-4 5-4-5z"/></svg>
-    </a>
     <div class="slides" role="group" aria-label="Concept art">
       <button class="prev" aria-label="Previous artwork"><svg><use href="#next"/></svg></button>
       <button data-art="crown" aria-pressed="true"><img src="media/crown-small.webp" alt="The Pale Crown"></button>
@@ -60,6 +59,106 @@
       <button data-art="reach" aria-pressed="false"><img src="media/reach-small.webp" alt="Emerald Reach"></button>
       <button data-art="frost" aria-pressed="false"><img src="media/frost-small.webp" alt="The Frozen Crown"></button>
       <button class="next" aria-label="Next artwork"><svg><use href="#next"/></svg></button>
+    </div>
+  </div>
+  <div class="cities" role="group" aria-label="Featured in-game screenshots">
+    <div class="city-rule"><a href="#gallery"><span>In-game screenshots</span></a></div>
+    <div class="strip">
+      <a href="#view-sylvaris" data-city="view-sylvaris"><img src="media/views/sylvaris-small.webp" alt=""><span>Sylvaris</span><svg aria-hidden="true"><use href="#expand"/></svg></a>
+      <a href="#view-khaz-durn" data-city="view-khaz-durn"><img src="media/views/khaz-durn-small.webp" alt=""><span>Khaz-Dûrn</span><svg aria-hidden="true"><use href="#expand"/></svg></a>
+      <a href="#view-vael-root" data-city="view-vael-root"><img src="media/views/vael-root-small.webp" alt=""><span>Vael-Root</span><svg aria-hidden="true"><use href="#expand"/></svg></a>
+      <a href="#view-nyx-vael" data-city="view-nyx-vael"><img src="media/views/nyx-vael-small.webp" alt=""><span>Nyx-Vael</span><svg aria-hidden="true"><use href="#expand"/></svg></a>
+      <a href="#view-cinderwick" data-city="view-cinderwick"><img src="media/views/cinderwick-small.webp" alt=""><span>Cinderwick</span><svg aria-hidden="true"><use href="#expand"/></svg></a>
+    </div>
+  </div>
+</section>
+<section id="gallery">
+  <small>Gallery</small>
+  <h2>Across Solvane</h2>
+  <div class="filters stages" role="group" aria-label="Gallery collections" hidden>
+    <button aria-pressed="true" aria-controls="game-shots">In game</button>
+    <button aria-pressed="false" aria-controls="city-shots">City studies</button>
+    <button aria-pressed="false" aria-controls="art-shots">Concept art</button>
+  </div>
+  <div id="game-shots" class="collection" data-kind="In-game screenshot">
+    <div class="grid">
+      <a id="view-valenport" href="media/views/valenport.webp" class="wide" data-place="Valenport" data-scene="The harbour wards">
+        <img loading="lazy" src="media/views/valenport-small.webp" alt="A traveller looks across a wildflower meadow to the lighthouse and a ship at the harbour mouth."><span>Valenport</span>
+      </a>
+      <a id="view-khaz-durn" href="media/views/khaz-durn.webp" data-place="Khaz-Dûrn" data-scene="Ironspine Gate" data-track="khaz_durn_night">
+        <img loading="lazy" src="media/views/khaz-durn-small.webp" alt="A road lined with braziers runs between two stone founders into the mountain."><span>Khaz-Dûrn</span>
+      </a>
+      <a id="view-sylvaris" href="media/views/sylvaris.webp" data-place="Sylvaris" data-scene="Above the falls" data-track="sylvaris_day">
+        <img loading="lazy" src="media/views/sylvaris-small.webp" alt="Sunlight catches the crystal tips beneath a glass walkway high above a waterfall."><span>Sylvaris</span>
+      </a>
+      <a id="view-nyx-vael" href="media/views/nyx-vael.webp" data-place="Nyx-Vael" data-scene="The undercity" data-track="morrow_night">
+        <img loading="lazy" src="media/views/nyx-vael-small.webp" alt="Violet mushrooms light the paving stones between black towers and a ring of light."><span>Nyx-Vael</span>
+      </a>
+      <a id="view-brambleford" href="media/views/brambleford.webp" data-place="Brambleford" data-scene="The halfling hills">
+        <img loading="lazy" src="media/views/brambleford-small.webp" alt="Smoke rises from a row of turf roofs dotted with wildflowers."><span>Brambleford</span>
+      </a>
+      <a id="view-fens" href="media/views/fens.webp" data-place="Duskhollow Fen" data-scene="The drowned village">
+        <img loading="lazy" src="media/views/fens-small.webp" alt="Figures wade between flooded cottages under the willows."><span>Duskhollow Fen</span>
+      </a>
+      <a id="view-thornwall" href="media/views/thornwall.webp" data-place="Thornwall Estate" data-scene="The Singing Fountain">
+        <img loading="lazy" src="media/views/thornwall-small.webp" alt="A lantern bearer stands atop the courtyard fountain. A wraith waits in the doorway."><span>Thornwall Estate</span>
+      </a>
+      <a id="view-vael-root" href="media/views/vael-root.webp" data-place="Vael-Root" data-scene="In the canopy" data-track="vael_root_day">
+        <img loading="lazy" src="media/views/vael-root-small.webp" alt="Amber lights shine through interwoven branches above the treetop bridges."><span>Vael-Root</span>
+      </a>
+      <a id="view-blood-steppe" href="media/views/blood-steppe.webp" data-place="The Bloodsteppe" data-scene="Beyond the way-spire">
+        <img loading="lazy" src="media/views/blood-steppe-small.webp" alt="White trees and jagged crystals stand at the edge of a red plain."><span>The Bloodsteppe</span>
+      </a>
+      <a id="view-cinderwick" href="media/views/cinderwick.webp" class="wide" data-place="Cinderwick" data-scene="The docks at dusk">
+        <img loading="lazy" src="media/views/cinderwick-small.webp" alt="A crane holds a crate above the smoking chimneys as the dock lights come on."><span>Cinderwick</span>
+      </a>
+      <a id="view-grom-vash" href="media/views/grom-vash.webp" data-place="Grom-Vash" data-scene="The watch fires">
+        <img loading="lazy" src="media/views/grom-vash-small.webp" alt="Smoke curls above the orc stronghold, its walls still lit by the last rays of sun."><span>Grom-Vash</span>
+      </a>
+      <a id="view-span" href="media/views/span.webp" data-place="The Concord Span" data-scene="The island crossing">
+        <img loading="lazy" src="media/views/span-small.webp" alt="Two rows of lanterns trace the long stone bridge over turquoise shallows."><span>The Concord Span</span>
+      </a>
+      <a id="view-deep-kennel" href="media/views/deep-kennel.webp" data-place="The Deep Kennel" data-scene="War-Chief Ironmaw">
+        <img loading="lazy" src="media/views/deep-kennel-small.webp" alt="Redjaw guards flank the war-chief in front of a spiked throne strewn with bones."><span>The Deep Kennel</span>
+      </a>
+      <a id="view-matron" href="media/views/matron.webp" data-place="Saint Veyn" data-scene="The Blight-Swollen Matron">
+        <img loading="lazy" src="media/views/matron-small.webp" alt="The Matron waits among the candlelit beds beneath the stained glass of the Infirmary Nave."><span>Saint Veyn</span>
+      </a>
+    </div>
+  </div>
+  <div id="city-shots" class="collection" data-kind="Engine preview">
+    <p>Rendered in the game engine with simplified surroundings and no residents. Open a view to play the city’s music.</p>
+    <figure class="comparison gate-light">
+      <div class="split-view">
+        <img loading="lazy" src="media/gate-dusk.webp" width="1440" height="810" alt="The bridge to Ironspine Gate at dusk">
+        <img loading="lazy" src="media/ironspine.webp" width="1440" height="810" alt="The same bridge in afternoon light">
+        <span aria-hidden="true"></span>
+        <input type="range" min="0" max="100" value="50" aria-label="Change the light at Ironspine Gate" aria-describedby="gate-help" data-left="day" data-right="dusk">
+      </div>
+      <figcaption id="gate-help">Day <span>Drag across Ironspine Gate</span> Dusk</figcaption>
+    </figure>
+    <div class="grid">
+      <a id="ironspine" href="media/ironspine.webp" data-track="khaz_durn_day" data-place="Khaz-Dûrn"><img loading="lazy" src="media/ironspine-small.webp" alt="Two stone founders guard the bridge into the mountain."><span>Ironspine Gate</span></a>
+      <a id="boughs" href="media/boughs.webp" data-track="vael_root_day" data-place="Vael-Root"><img loading="lazy" src="media/boughs-small.webp" alt="Vines hang from arched bridges on the way to the glowing heart tree."><span>Bough Walk</span></a>
+      <a id="needle" href="media/needle.webp" data-track="morrow_night" data-place="Nyx-Vael"><img loading="lazy" src="media/needle-small.webp" alt="A ring of gold frames the black monolith under the cavern roof."><span>The Needle</span></a>
+      <a id="cascade" href="media/cascade.webp" data-track="sylvaris_day" data-place="Sylvaris"><img loading="lazy" src="media/cascade-small.webp" alt="From above the crystal spire, two waterfalls are visible between the bridges."><span>Above Sylvaris</span></a>
+      <a id="hearth" href="media/hearth.webp" data-track="kraghold_day" data-place="Kraghold"><img loading="lazy" src="media/hearth-small.webp" alt="Runestones flank a circle of ivory ribs on the far side of the inlaid square."><span>The gathering grounds</span></a>
+      <a id="gate-dusk" href="media/gate-dusk.webp" data-track="khaz_durn_night" data-place="Khaz-Dûrn"><img loading="lazy" src="media/gate-dusk.webp" alt="Braziers light the road between the founders as the mountain falls into shade."><span>The gate at dusk</span></a>
+      <a id="founder" href="media/founder.webp" data-track="khaz_durn_day" data-place="Khaz-Dûrn"><img loading="lazy" src="media/founder.webp" alt="A crowned guardian rests both hands on the haft of his hammer."><span>A founder in stone</span></a>
+      <a id="root-falls" href="media/root-falls.webp" data-track="vael_root_day" data-place="Vael-Root"><img loading="lazy" src="media/root-falls.webp" alt="Water pours over mossy limestone beneath the high bridges."><span>The lower falls</span></a>
+      <a id="lanterns" href="media/lanterns.webp" data-track="morrow_night" data-place="Nyx-Vael"><img loading="lazy" src="media/lanterns.webp" alt="Violet lanterns line the bridge through the pointed arch."><span>Lantern road</span></a>
+      <a id="crown-crossing" href="media/crown-crossing.webp" data-track="sylvaris_day" data-place="Sylvaris"><img loading="lazy" src="media/crown-crossing.webp" alt="A luminous crystal spire rises where the bridges meet above the gorge."><span>Crown Crossing</span></a>
+      <a id="ribs" href="media/ribs.webp" data-track="kraghold_day" data-place="Kraghold"><img loading="lazy" src="media/ribs.webp" alt="Firelight catches the clan banners that hang around the hearth."><span>The great hearth</span></a>
+      <a id="iron-hall" href="media/iron-hall.webp" data-track="khaz_durn_day" data-place="Khaz-Dûrn"><img loading="lazy" src="media/iron-hall.webp" alt="Bands of gold trace the raised vaults of the inner hall."><span>Under Ironspine</span></a>
+    </div>
+  </div>
+  <div id="art-shots" class="collection" data-kind="Concept art">
+    <p>Illustrations from the cover and world bible.</p>
+    <div class="grid">
+      <a href="media/crown.webp"><img loading="lazy" src="media/crown.webp" alt="The Pale Crown"><span>The Pale Crown</span></a>
+      <a href="media/veridia.webp"><img loading="lazy" src="media/veridia.webp" alt="Veridia"><span>Veridia</span></a>
+      <a href="media/reach.webp"><img loading="lazy" src="media/reach.webp" alt="Emerald Reach"><span>Emerald Reach</span></a>
+      <a href="media/frost.webp"><img loading="lazy" src="media/frost.webp" alt="The Frozen Crown"><span>The Frozen Crown</span></a>
     </div>
   </div>
 </section>
@@ -82,18 +181,6 @@
     <h3>Enchanter</h3><p>Turn one battle into several smaller ones. Lull a foe, beguile another and send a glass duelist into the fray.</p>
   </div>
   <a id="class-guide" class="textlink" href="manual.html#classes/enchanter">Class guide &amp; abilities <svg aria-hidden="true"><use href="#next"/></svg></a>
-</section>
-<section id="gallery">
-  <small>In-game screenshots</small>
-  <h2>Across Veridia</h2>
-  <div class="grid">
-    <button><img loading="lazy" src="media/pineward.webp" alt="The Pineward road"></button>
-    <button><img loading="lazy" src="media/night.webp" alt="Moonrise in the Suncoast Downs"></button>
-    <button><img loading="lazy" src="media/hill.webp" alt="Harpy Ledges"></button>
-    <button><img loading="lazy" src="media/crags.webp" alt="The Red Crags"></button>
-    <button><img loading="lazy" src="media/gnollcrag.webp" alt="The Veined Shrine in Gnollcrag Warrens"></button>
-    <button><img loading="lazy" src="media/shrine.webp" alt="Highland Shrine"></button>
-  </div>
 </section>
 <section class="chapter" id="engine" aria-labelledby="engine-title">
   <div class="spread">
@@ -189,7 +276,7 @@
     </div>
     <div class="study">
       <small>The Red Crags</small>
-      <div class="stages" role="group" aria-label="Red Crags development stages">
+      <div class="stages study-tabs" role="group" aria-label="Red Crags development stages">
         <button aria-pressed="false" aria-controls="concept">Concept</button>
         <button aria-pressed="false" aria-controls="target">Paint-over</button>
         <button aria-pressed="true" aria-controls="renders">In engine</button>
@@ -203,11 +290,11 @@
         <figcaption>AI paint-over of the first engine pass. Notice the broken rock at the foot of the cliffs.</figcaption>
       </figure>
       <figure class="comparison" id="renders">
-        <div class="crags">
+        <div class="split-view">
           <img loading="lazy" src="media/crags.webp" width="1376" height="768" alt="The Red Crags road with warm dust haze, scattered stones and scrub">
           <img loading="lazy" src="media/crags-first.webp" width="1376" height="768" alt="An early pass of the same canyon">
           <span aria-hidden="true"></span>
-          <input type="range" min="0" max="100" value="38" aria-label="Reveal the first pass of the Red Crags" aria-describedby="compare-help">
+          <input type="range" min="0" max="100" value="38" data-left="first pass" data-right="later pass" aria-label="Reveal the first pass of the Red Crags" aria-describedby="compare-help">
         </div>
         <figcaption id="compare-help">First pass <span>Slide to compare</span> Later pass</figcaption>
       </figure>
@@ -223,13 +310,18 @@
 <footer>
   <a href="#home"><img src="mark.svg" width="42" height="42" alt=""> Solvane</a>
   <a href="manual.html">Player manual</a>
-  <a href="https://github.com/ArndRosemeier/Solvane">Source code</a>
+  <a class="source" href="https://github.com/ArndRosemeier/Solvane"><svg aria-hidden="true"><use href="#github"/></svg>GitHub</a>
   <a href="https://github.com/ArndRosemeier/Solvane/issues">Report a bug</a>
   <a href="https://github.com/ArndRosemeier/Solvane/blob/main/assets/README.md">Asset credits</a>
 </footer>
-<dialog id="viewer" aria-label="In-game screenshots">
+<dialog id="viewer" aria-label="Gallery viewer">
   <button class="close" aria-label="Close"><svg><use href="#close"/></svg></button>
-  <figure><img alt=""><figcaption aria-live="polite"></figcaption></figure>
+  <figure>
+    <a id="full-view" target="_blank" rel="noopener" aria-label="Open full-size image in a new tab"><img alt=""></a>
+    <figcaption aria-live="polite"><small></small><strong></strong><span></span></figcaption>
+  </figure>
+  <button id="listen" aria-pressed="false" hidden><svg aria-hidden="true"><use href="#note"/></svg><span>Play city theme</span></button>
+  <audio id="theme" preload="none" loop></audio>
   <button class="prev" aria-label="Previous screenshot"><svg><use href="#next"/></svg></button>
   <button class="next" aria-label="Next screenshot"><svg><use href="#next"/></svg></button>
 </dialog>
