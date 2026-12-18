@@ -73,17 +73,27 @@ pub fn stream(land: &Continent, tile: &mut Tile, looks: &Looks) -> EngineResult<
     Ok(())
 }
 
-fn build(land: &Continent, tile: &mut Tile, looks: &Looks, p: &Portal, seed: u32) -> EngineResult<()> {
-    // The opening is the tunnel's own section: upright to the spring, then
-    // a point (areas' `Opening::ceiling`).
-    let spring = p.height * 0.55;
+/// The portal's wall with its opening: the tunnel's own section, upright
+/// to the spring and then a point (areas' `Opening::ceiling`). A pointed
+/// arch stands taller than half its span, so over a wide, low bore it
+/// springs lower than the bore does.
+fn wall(p: &Portal, seed: u32) -> EngineResult<Architecture> {
+    let rise = (p.height * 0.45).max(p.span * 0.5 * STEEP);
+    let spring = p.height - rise;
     let size = Vec3::new(p.span + 2. * SHOULDER, p.height + LINTEL, DEPTH);
     let masonry = Masonry {
         missing: 0.004,
         chipped: 0.5,
         ..Masonry::default()
     };
-    let wall = Architecture::pointed(size, p.span, spring, p.height - spring, &masonry, seed)?;
+    Architecture::pointed(size, p.span, spring, rise, &masonry, seed)
+}
+
+/// The least rise of a portal's arch, in half spans.
+const STEEP: f32 = 1.06;
+
+fn build(land: &Continent, tile: &mut Tile, looks: &Looks, p: &Portal, seed: u32) -> EngineResult<()> {
+    let wall = wall(p, seed)?;
     let yaw = p.out.x.atan2(p.out.y).to_degrees();
     // The foot a little into the ground, so no gap shows under a jamb.
     let foot = Vec3::new(p.at.x, land.height(p.at.x, p.at.y) - 0.4, p.at.y);
@@ -108,6 +118,23 @@ mod tests {
     use super::*;
     use crate::land::{areas_dir, game_area, game_continent};
 
+    /// A made tunnel may be wider than it is high (7.2 to 8.4 m wide, 7.4
+    /// to 8.4 m high). Its portal took the bore's spring, which left the
+    /// arch too flat to build: the whole tile failed (two tiles by the
+    /// big north scarp, since 0.610).
+    #[test]
+    fn a_portal_stands_at_the_widest_and_lowest_bore() {
+        let p = Portal {
+            at: Vec2::ZERO,
+            out: Vec2::Y,
+            span: 8.4,
+            height: 7.4,
+        };
+        assert!(Architecture::pointed(Vec3::new(13.2, 9.6, DEPTH), 8.4, 7.4 * 0.55, 7.4 * 0.45, &Masonry::default(), 1).is_err());
+        let wall = wall(&p, 1).expect("the arch springs lower");
+        assert!(wall.solids().len() >= 3, "jambs and a head");
+    }
+
     #[test]
     #[ignore = "slow: builds Veridia"]
     fn every_made_tunnel_has_a_portal_at_each_mouth_facing_out() {
@@ -129,6 +156,7 @@ mod tests {
                 assert!(c.rock_at(front.x, front.y).is_none(), "rock before the portal at {front}");
                 assert!(c.rock_at(back.x, back.y).is_some(), "no roof behind the portal at {back}");
                 assert!(p.span >= 7. && p.height >= 7.);
+                wall(p, 1).expect("the portal's arch can be built");
             }
             assert!(stand[0].out.dot(stand[1].out) < -0.9, "the two portals face apart");
         }

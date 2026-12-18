@@ -569,6 +569,11 @@ impl District {
         if self.cut_at([x, z]).is_some_and(|o| o.over < 2.0) || self.ramp_at([x, z]).is_some_and(|o| o.over < 4.0) {
             return rock;
         }
+        // So does the way to a passage's mouth: a bed left across the
+        // gully hung before the portal as a bar, the wall's face behind it.
+        if self.passage_at([x, z]).is_some_and(|o| o.over < 4.0) {
+            return rock;
+        }
         let seed = self.frame.seed;
         // Overhangs come and go along a wall, over a few hundred metres,
         // and keep off what is kept clear. How far a bed juts changes by
