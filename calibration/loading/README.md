@@ -116,3 +116,24 @@ Arnd: "The startup tunnel has wobbling up and down wall textures."
   sheen on the flagstones with golden pools; a thick violet mist bank rolling down the middle
   distance into the end light; thick crystalline glass arches with an inner glow; bevelled bronze
   arches with gold edges; rougher stone with relief catching the paintings' colours.
+
+## Pictures of the game itself (2026-12-18)
+
+Arnd: "it still has some pictures that overpromise ... either replace those or actually build
+things that are depicted there." The homeland paintings and four world paintings showed things
+the game does not have (a dragon, a giant citadel above the clouds, a jungle ziggurat, an
+unbuilt archipelago) and all of them a finish the game does not reach yet.
+
+- 14 of the 18 pictures are now Arnd's own screenshots (F10, project files
+  `loading-tunnel/arnd-shots/`): Valenport, Sylvaris, Khaz-Dûrn, Grom-Vash, Brambleford, Vael-Root,
+  Nyx-Vael, Cinderwick, the Blood Steppe, the Fens, the Concord Span, Deep Kennel, the Blighted
+  Abbey's Matron, Thornwall.
+- Each is repainted in its light only (Meta Muse 2, `--ref` the screenshot, 21:9): "Repaint this
+  same frame, same camera, keep every shape, every building and every material exactly as it is.
+  Remove the player character standing in the foreground and fill in the ground behind it
+  naturally. Remove every on-screen interface element ... Do not add objects, ornaments or detail
+  that are not there. Only improve the light and colour ...". Repaints in project files
+  `loading-tunnel/repaint/`; cropped to the frame's shape (2.8 x 2.7) round a chosen middle.
+- Kept from the world bible: the Pale Crown, the heartland vista, the Moon-Sundering (history)
+  and the ten peoples. Kraghold (giantkin) and Solkara (drakeborn) have no picture until there
+  is a screenshot of each.

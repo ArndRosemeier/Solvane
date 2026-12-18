@@ -35,10 +35,10 @@ for (const d of all("dialog")) {
 }
 
 const sound = $("#sound");
-const music = $("audio");
+const music = $("header audio");
 music.volume = .4;
 function showSound() {
-  sound.lastElementChild.textContent = music.paused ? "Sound off" : "Sound on";
+  sound.lastElementChild.textContent = music.paused ? "Music off" : "Music on";
   sound.setAttribute("aria-pressed", !music.paused);
 }
 music.onplaying = music.onpause = showSound;
@@ -88,18 +88,102 @@ const changeArt = carousel($(".slides"), thumbs.length, i => {
 });
 thumbs.forEach((b,i) => b.onclick = () => changeArt(i));
 
-const shots = all(".grid img");
+// The same photos power the opening strip and the three gallery collections.
 const viewer = $("#viewer");
-const changeShot = carousel(viewer, shots.length, i => {
-  const photo = shots[i];
-  $("#viewer img").src = photo.src;
-  $("#viewer img").alt = photo.alt;
-  $("#viewer figcaption").textContent = photo.alt + "  ·  " + (i + 1) + " / " + shots.length;
-});
-shots.forEach((photo,i) => photo.parentElement.onclick = () => {
-  changeShot(i);
+const theme = $("#theme");
+const listen = $("#listen");
+const filters = $(".filters");
+let pictures = [], current = 0, resumeTitle = false;
+function selectCollection(id) {
+  for (const button of filters.children) {
+    const selected = button.getAttribute("aria-controls") === id;
+    button.setAttribute("aria-pressed", selected);
+    document.getElementById(button.getAttribute("aria-controls")).hidden = !selected;
+  }
+}
+filters.hidden = false;
+for (const button of filters.children) {
+  button.onclick = () => selectCollection(button.getAttribute("aria-controls"));
+}
+const linkedPhoto = document.getElementById(location.hash.slice(1));
+selectCollection(linkedPhoto?.closest(".collection")?.id || "game-shots");
+
+function showTrack() {
+  listen.setAttribute("aria-pressed", !theme.paused);
+  listen.lastElementChild.textContent = theme.paused ? "Play city theme" : "Pause city theme";
+}
+theme.volume = .45;
+theme.onplay = theme.onpause = showTrack;
+async function playTheme() {
+  try { await theme.play(); }
+  catch (error) {
+    if (error.name !== "AbortError") listen.lastElementChild.textContent = "Audio unavailable";
+  }
+}
+listen.onclick = () => {
+  if (!theme.paused) return theme.pause();
+  resumeTitle ||= !music.paused;
+  music.pause();
+  playTheme();
+};
+function stopTheme() {
+  theme.pause();
+  if (resumeTitle) music.play().catch(showSound);
+  resumeTitle = false;
+}
+viewer.onclose = stopTheme;
+
+function showPhoto(index) {
+  current = (index + pictures.length) % pictures.length;
+  const photo = pictures[current];
+  const {place, track, scene} = photo.dataset;
+  const kind = photo.closest(".collection").dataset.kind;
+  const caption = scene || photo.querySelector("span").textContent;
+  const image = $("#viewer img");
+  image.alt = photo.querySelector("img").alt;
+  image.src = photo.href;
+  $("#full-view").href = photo.href;
+  $("#viewer small").textContent = kind + "  ·  " + (current + 1) + " / " + pictures.length;
+  $("#viewer strong").textContent = place ? place + " · " + caption : caption;
+  $("#viewer figcaption span").textContent = place ? image.alt : "";
+  listen.hidden = !track;
+  if (!track) return stopTheme();
+  if (theme.dataset.track !== track) {
+    const playing = !theme.paused;
+    theme.dataset.track = track;
+    theme.src = "media/" + track + ".ogg";
+    showTrack();
+    if (playing) playTheme();
+  }
+}
+function openPhoto(photo) {
+  pictures = [...photo.parentElement.querySelectorAll("a")];
+  showPhoto(pictures.indexOf(photo));
   viewer.showModal();
-});
+}
+for (const link of all(".grid a, [data-city]")) {
+  link.onclick = event => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    openPhoto(link.dataset.city ? document.getElementById(link.dataset.city) : link);
+  };
+}
+$("#viewer .prev").onclick = () => showPhoto(current - 1);
+$("#viewer .next").onclick = () => showPhoto(current + 1);
+viewer.onkeydown = e => {
+  if (e.key === "ArrowLeft") showPhoto(current - 1);
+  if (e.key === "ArrowRight") showPhoto(current + 1);
+};
+let touch;
+viewer.ontouchstart = e => { touch = e.touches.length === 1 ? e.touches[0] : null; };
+viewer.ontouchcancel = () => { touch = null; };
+viewer.ontouchend = e => {
+  if (!touch || !e.changedTouches.length) return;
+  const dx = touch.clientX - e.changedTouches[0].clientX;
+  const dy = touch.clientY - e.changedTouches[0].clientY;
+  if (Math.abs(dx) > Math.max(50, Math.abs(dy) * 2)) showPhoto(current + Math.sign(dx));
+  touch = null;
+};
 
 // Plan views from Solvane's Warren::hollows_flat, relative to each entrance yard.
 // The two mines come first so visitors can compare the same recipe with two seeds.
@@ -138,7 +222,7 @@ const changePlan = carousel(plans, hollows.length, i => {
 });
 changePlan(0);
 
-const stages = all(".stages button");
+const stages = all(".study-tabs button");
 for (const stage of stages) {
   stage.onclick = () => {
     for (const button of stages) {
@@ -148,13 +232,15 @@ for (const stage of stages) {
   };
 }
 
-const compare = $(".crags input");
-function revealFirstPass() {
-  compare.parentElement.style.setProperty("--split", compare.value + "%");
-  compare.setAttribute("aria-valuetext", compare.value + "% first pass, " + (100 - compare.value) + "% later pass");
+for (const compare of all(".split-view input")) {
+  function reveal() {
+    const {left, right} = compare.dataset;
+    compare.parentElement.style.setProperty("--split", compare.value + "%");
+    compare.setAttribute("aria-valuetext", compare.value + "% " + left + ", " + (100 - compare.value) + "% " + right);
+  }
+  compare.oninput = reveal;
+  reveal();
 }
-compare.oninput = revealFirstPass;
-revealFirstPass();
 
 for (const [name, description] of Object.entries(CALLINGS)) {
   const button = document.createElement("button");
@@ -179,7 +265,7 @@ for (const [name, description] of Object.entries(CALLINGS)) {
 function animate(canvas, fps, draw) {
   let last = 0, visible = false, frame;
   function tick(now) {
-    if (now - last >= 1000 / fps || !last) {
+    if (now - last >= 1000 / fps - .5 || !last) {
       draw(Math.min(.1, (now - last) / 1000), now / 1000);
       last = now;
     }
@@ -196,7 +282,47 @@ function animate(canvas, fps, draw) {
   reduced.addEventListener("change",refresh);
 }
 
+// Follow the moon in the cover's own coordinates, including its mobile crop.
+function flightOverCastle() {
+  const cover = $(".art img");
+  const frames = new Image();
+  frames.fetchPriority = "low";
+  let elapsed = 0, moonX, moonY, scale;
+  function align() {
+    const rect = cover.getBoundingClientRect();
+    const art = $(".art");
+    scale = Math.max(rect.height, rect.width * 941/1672);
+    const width = scale * 1672/941;
+    const anchor = parseFloat(getComputedStyle(cover).objectPosition) / 100;
+    moonX = art.offsetLeft + cover.offsetLeft + (rect.width-width)*anchor + width*.746;
+    moonY = art.offsetTop + scale*.133;
+  }
+  new ResizeObserver(align).observe(cover);
+  addEventListener("resize", align);
+  return (ctx, dt) => {
+    if (reduced.matches || !cover.classList.contains("active")) {
+      elapsed = 0;
+      return;
+    }
+    if (!frames.src) frames.src = "media/griffin.webp";
+    if (!frames.complete || !frames.naturalWidth || !scale) return;
+    elapsed = (elapsed + dt) % 22;
+    const t = elapsed - .7;
+    if (t < 0 || t >= 6) return;
+    // Cross the moon in a glide, then climb past the camera on the downstroke.
+    const size = scale * (.098 + .028*t + .31*(t/6)**5);
+    const x = moonX + scale * (.34 - .106*t);
+    const y = moonY + scale * (.044*(3.2-t) + .025*Math.sin(t*1.35-4.32)
+                              - .074*Math.max(t-4.2,0)**3);
+    const i = Math.floor(t * 24);
+    ctx.globalAlpha = Math.min(1,t/1.35);
+    ctx.drawImage(frames, i%12*224, Math.floor(i/12)*224, 224,224, x-size/2,y-size/2,size,size);
+    ctx.globalAlpha = 1;
+  };
+}
+
 function nightSky(canvas) {
+  const flight = flightOverCastle();
   const ctx = canvas.getContext("2d");
   const stars = Array.from({length:95}, () => [Math.random(), Math.random()*.54, Math.random()*6]);
   const sparks = Array.from({length:82}, () => ({
@@ -219,6 +345,7 @@ function nightSky(canvas) {
         ctx.fillRect(x*w+.5,y*h-3,1,8);
       }
     }
+    flight(ctx, dt);
     ctx.fillStyle = "#ffd181";
     ctx.shadowColor = "#ff7319";
     ctx.shadowBlur = 6;

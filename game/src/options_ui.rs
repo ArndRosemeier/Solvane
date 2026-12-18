@@ -445,13 +445,16 @@ impl OptionsUi {
         let all = Action::all();
         let per = all.len().div_ceil(2);
         let y0 = top + 66.0;
+        // Rows close enough that every action and the two lines of fixed
+        // keys stand above the page's buttons.
+        const ROW: f32 = 24.0;
         for (i, a) in all.iter().enumerate() {
             let (x, y) = if i < per {
-                (left, y0 + i as f32 * 30.0)
+                (left, y0 + i as f32 * ROW)
             } else {
-                (right, y0 + (i - per) as f32 * 30.0)
+                (right, y0 + (i - per) as f32 * ROW)
             };
-            let r = Rect::from_min_size(pos2(x, y), vec2(col_w, 27.0));
+            let r = Rect::from_min_size(pos2(x, y), vec2(col_w, ROW - 2.0));
             let waiting = self.listening == Some(*a);
             let kind = if waiting {
                 ButtonKind::Primary
@@ -479,11 +482,17 @@ impl OptionsUi {
                 "value",
             );
         }
-        let fixed_y = y0 + per as f32 * 30.0 + 6.0;
+        let fixed_y = y0 + per as f32 * ROW + 4.0;
         ui.label(
             pos2(left, fixed_y),
             Align2::LEFT_TOP,
             "Fixed: Escape menu / clear target, Ctrl+Enter full screen, Ctrl+Shift+F12 cheats, right mouse turns, left mouse looks round.",
+            "quiet",
+        );
+        ui.label(
+            pos2(left, fixed_y + 18.0),
+            Align2::LEFT_TOP,
+            "F10 screenshot, Shift+F10 screenshot without the HUD (saved in Pictures/Solvane).",
             "quiet",
         );
     }
