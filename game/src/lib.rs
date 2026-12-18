@@ -102,6 +102,7 @@ pub mod veil_check;
 pub mod recovery_view;
 pub mod remote;
 pub mod rifts;
+pub mod screenshots;
 pub mod scrying;
 pub mod sky_clock;
 pub mod solids_check;
