@@ -32,10 +32,13 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 pub use gamehub;
+mod snapshot;
+use snapshot::Job;
+use std::collections::VecDeque;
 
 /// Bumped when the messages below change shape. Host and guests must agree on it and on the
 /// game build.
-pub const PROTOCOL: u32 = 1;
+pub const PROTOCOL: u32 = 2;
 
 /// The `game` field of a Solvane room's meta, so lobbies of a shared app can tell rooms apart.
 pub const GAME: &str = "solvane";
@@ -60,7 +63,12 @@ pub trait Game {
     /// One entry of the host's event stream (cast started, hit, death, ...).
     type Event: Serialize + DeserializeOwned + Clone;
     /// The whole world as a guest needs it to start.
-    type Snapshot: Serialize + DeserializeOwned;
+    type Snapshot: Serialize + DeserializeOwned + Send + 'static;
+    /// Keep small test worlds synchronous. A full game supplies a worker initializer.
+    fn large_snapshot(_world: &Self::Snapshot) -> bool {
+        false
+    }
+    fn background_thread() {}
     /// A player's character: what a guest brings and takes home.
     type Character: Serialize + DeserializeOwned + Clone;
 }
@@ -241,6 +249,10 @@ pub struct Host<G: Game, T: Transport = gamehub::Socket> {
     guests: BTreeMap<PlayerId, GuestSeat>,
     closing: bool,
     bytes_out: u64,
+    snapshot_bytes: u64,
+    // Mutate only via snapshot, publish and flush_snapshot. Deltas may not overtake their base.
+    encoding: Option<Job<Value>>,
+    following: VecDeque<Value>,
     _game: PhantomData<G>,
 }
 
@@ -260,6 +272,9 @@ impl<G: Game, T: Transport> Host<G, T> {
             guests: BTreeMap::new(),
             closing: false,
             bytes_out: 0,
+            snapshot_bytes: 0,
+            encoding: None,
+            following: VecDeque::new(),
             _game: PhantomData,
         }
     }
@@ -305,6 +320,11 @@ impl<G: Game, T: Transport> Host<G, T> {
     /// Everything that happened since the last call. Call it once a frame, before the tick.
     pub fn poll(&mut self) -> Vec<HostEvent<G>> {
         let mut out = Vec::new();
+        if let Err(e) = self.flush_snapshot() {
+            self.hub.close();
+            out.push(HostEvent::Lost { reason: e.0 });
+            return out;
+        }
         for e in self.hub.poll() {
             match e {
                 Event::Joined { room, .. } if self.code.is_none() => {
@@ -444,10 +464,45 @@ impl<G: Game, T: Transport> Host<G, T> {
     }
 
     /// The whole world after `tick`. Guests start (and restart) from it.
-    pub fn snapshot(&mut self, tick: u64, snapshot: &G::Snapshot) -> Result<(), CoopError> {
-        let data = serde_json::to_value(SnapshotWire { tick, snapshot })?;
-        self.bytes_out += data.to_string().len() as u64;
+    pub fn snapshot(&mut self, tick: u64, snapshot: G::Snapshot) -> Result<(), CoopError> {
+        if self.snapshot_pending() {
+            return Err(CoopError("a snapshot is still being sent".into()));
+        }
+        let large = G::large_snapshot(&snapshot);
+        let wire = SnapshotWire { tick, snapshot };
+        if large {
+            self.encoding = Some(Job::start(G::background_thread, move || {
+                snapshot::pack(wire)
+            })?);
+        } else {
+            self.send_snapshot(snapshot::pack(wire)?);
+        }
+        Ok(())
+    }
+
+    pub fn snapshot_pending(&self) -> bool {
+        self.encoding.is_some()
+    }
+
+    pub fn snapshot_bytes(&self) -> u64 {
+        self.snapshot_bytes
+    }
+
+    fn send_snapshot(&mut self, data: Value) {
+        let bytes = data.as_str().expect("base64 state").len() as u64 + 2;
+        self.bytes_out += bytes;
+        self.snapshot_bytes += bytes;
         self.hub.set_state(data);
+    }
+
+    fn flush_snapshot(&mut self) -> Result<(), CoopError> {
+        if let Some(result) = self.encoding.as_ref().and_then(Job::poll) {
+            self.encoding = None;
+            self.send_snapshot(result?);
+            for delta in self.following.drain(..) {
+                self.hub.send_delta(delta);
+            }
+        }
         Ok(())
     }
 
@@ -468,7 +523,11 @@ impl<G: Game, T: Transport> Host<G, T> {
             acks,
         })?;
         self.bytes_out += data.to_string().len() as u64;
-        self.hub.send_delta(data);
+        if self.snapshot_pending() {
+            self.following.push_back(data);
+        } else {
+            self.hub.send_delta(data);
+        }
         Ok(())
     }
 
@@ -572,6 +631,9 @@ pub struct Guest<G: Game, T: Transport = gamehub::Socket> {
     next_intent: u64,
     /// The world as the relay replays it on joining, held back until the host welcomes us.
     held: Vec<GuestEvent<G>>,
+    // Mutate only via poll. Decode one state at a time, before its following events.
+    decoding: Option<Job<SnapshotWire<G::Snapshot>>>,
+    incoming: VecDeque<Event>,
     /// Intents not sent yet, and when the last batch went.
     queue: Vec<Value>,
     last_send: Option<Instant>,
@@ -591,6 +653,8 @@ impl<G: Game, T: Transport> Guest<G, T> {
             base: None,
             next_intent: 0,
             held: Vec::new(),
+            decoding: None,
+            incoming: VecDeque::new(),
             queue: Vec::new(),
             last_send: None,
         }
@@ -661,6 +725,31 @@ impl<G: Game, T: Transport> Guest<G, T> {
         }
     }
 
+    fn start_snapshot(&mut self, data: Value, out: &mut Vec<GuestEvent<G>>) {
+        if data.as_str().is_some_and(|s| s.len() > 16384) {
+            match Job::start(G::background_thread, move || snapshot::unpack(data)) {
+                Ok(job) => self.decoding = Some(job),
+                Err(e) => self.receive_snapshot(Err(e), out),
+            }
+        } else {
+            self.receive_snapshot(snapshot::unpack(data), out);
+        }
+    }
+
+    fn receive_snapshot(
+        &mut self,
+        result: Result<SnapshotWire<G::Snapshot>, CoopError>,
+        out: &mut Vec<GuestEvent<G>>,
+    ) {
+        match result {
+            Ok(SnapshotWire { tick, snapshot }) => {
+                self.base = Some(tick);
+                self.world(GuestEvent::Snapshot { tick, snapshot }, out);
+            }
+            Err(e) => self.end(GuestEvent::Lost { reason: e.0 }, out),
+        }
+    }
+
     fn end(&mut self, e: GuestEvent<G>, out: &mut Vec<GuestEvent<G>>) {
         self.held.clear();
         if self.state != GuestState::Done {
@@ -674,14 +763,33 @@ impl<G: Game, T: Transport> Guest<G, T> {
     pub fn poll(&mut self) -> Vec<GuestEvent<G>> {
         let mut out = Vec::new();
         self.flush(false);
-        for e in self.hub.poll() {
-            if self.state == GuestState::Done {
-                break;
+        self.incoming.extend(self.hub.poll());
+        while self.state != GuestState::Done {
+            if let Some(job) = &self.decoding {
+                let Some(result) = job.poll() else { break };
+                self.decoding = None;
+                self.receive_snapshot(result, &mut out);
+                continue;
             }
+            let Some(e) = self.incoming.pop_front() else {
+                break;
+            };
             match e {
                 Event::Joined { room, host, .. } => {
                     let meta: Option<RoomMeta> = serde_json::from_value(room.meta).ok();
                     match meta {
+                        Some(m) if m.game == GAME && m.proto != PROTOCOL => {
+                            self.end(
+                                GuestEvent::Refused {
+                                    reason: format!(
+                                        "version: host {}, you {}",
+                                        m.build, self.build
+                                    ),
+                                },
+                                &mut out,
+                            );
+                            continue;
+                        }
                         Some(m) if m.game == GAME => {}
                         _ => {
                             self.end(
@@ -714,18 +822,7 @@ impl<G: Game, T: Transport> Guest<G, T> {
                 Event::Error { code, req: Some(_) } if self.state == GuestState::Joining => {
                     self.end(GuestEvent::Refused { reason: code }, &mut out);
                 }
-                Event::State { data, .. } => {
-                    if let Ok(s) = serde_json::from_value::<SnapshotWire<G::Snapshot>>(data) {
-                        self.base = Some(s.tick);
-                        self.world(
-                            GuestEvent::Snapshot {
-                                tick: s.tick,
-                                snapshot: s.snapshot,
-                            },
-                            &mut out,
-                        );
-                    }
-                }
+                Event::State { data, .. } => self.start_snapshot(data, &mut out),
                 Event::Delta { data, .. } => {
                     let Some(base) = self.base else { continue };
                     let Ok(t) = serde_json::from_value::<TickWire<G::Event>>(data) else {

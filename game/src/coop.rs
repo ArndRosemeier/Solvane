@@ -39,6 +39,14 @@ impl solvane_coop::Game for Net {
     type Intent = Intent;
     type Event = NetTick;
     type Snapshot = WorldSnap;
+
+    fn large_snapshot(world: &WorldSnap) -> bool {
+        world.units.len() > 64
+    }
+
+    fn background_thread() {
+        engine::parallel::background_thread();
+    }
     type Character = CharacterSave;
 }
 
@@ -188,7 +196,9 @@ impl HostSide {
         mut beside: impl FnMut(&Host, PlayerId) -> ([f32; 3], f32),
     ) -> Vec<Notice> {
         let mut out = vec![];
-        for e in self.hub.poll() {
+        let events = self.hub.poll();
+        self.publisher.parts.insert("snap", self.hub.snapshot_bytes());
+        for e in events {
             match e {
                 HostEvent::Opened { code } => {
                     self.code = Some(code.clone());
@@ -254,15 +264,21 @@ impl HostSide {
             return Ok(());
         }
         let events = host.take_net_events();
-        let tick = self.publisher.tick(host, &events, clock_s);
-        self.hub
-            .publish(host.tick_count(), std::slice::from_ref(&tick))
-            .map_err(|e| e.0)?;
-        if std::mem::take(&mut self.snapshot_due) {
+        // The opening snapshot already contains this tick. A delta before it
+        // would send every birth twice and no guest could apply it. Later
+        // snapshots still need the tick for guests already in the world.
+        if self.publisher.has_baseline() {
+            let tick = self.publisher.tick(host, &events, clock_s);
+            self.hub
+                .publish(host.tick_count(), std::slice::from_ref(&tick))
+                .map_err(|e| e.0)?;
+        }
+        if self.snapshot_due && !self.hub.snapshot_pending() {
             let snap = self.publisher.snapshot(host, clock_s);
             self.hub
-                .snapshot(host.tick_count(), &snap)
+                .snapshot(host.tick_count(), snap)
                 .map_err(|e| e.0)?;
+            self.snapshot_due = false;
         }
         Ok(())
     }

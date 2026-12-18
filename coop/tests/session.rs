@@ -151,7 +151,7 @@ impl<T: Transport> HostGame<T> {
         self.host.publish(self.tick, &events).unwrap();
         // At the tick boundary: the snapshot holds this tick's events, the next tick does not.
         if need_snapshot {
-            self.host.snapshot(self.tick, &self.world).unwrap();
+            self.host.snapshot(self.tick, self.world.clone()).unwrap();
         }
     }
 }
