@@ -66,6 +66,29 @@ zoomed in (zoom 3 and closer), where the player has been. `game/src/town_uses.rs
 the same town plans the game draws, on a thread of its own, nearest town first. Icons:
 `game/ui/img/map/use/` (README there).
 
+## GM layers
+
+With the GM switch on (cheat menu, Ctrl+Shift+F12) the map screen gets a **GM layers** panel left
+of the page, zooms in to 24x, and reads the land itself rather than the baked atlas (Arnd,
+2026-12-18: "everything that helps to understand the areas").
+
+- **Land** (one wash at a time): relief (height tint and hillshade, roads, water), slope (15°,
+  30°, 45°), regions, landforms (cliff, talus, flat top; rock overhead; natural ways and made
+  tunnels), fields and homes (`field_at`, `home_share`), woods (`land::tree_cover`), mob levels
+  (the level field), reach on foot (level ground one cannot walk to from a road or a place in
+  view; only at 6 m samples or finer).
+- **Overlays** (any): contours, coordinate grid, region borders with level ranges, camps and
+  patrols (colour by level, size by rank, gold ring a rare, hollow underground; hover for the
+  camp), live mobs, tunnels and ways up with the districts' boxes, and *reveal everything*
+  (the land painted and every place shown as if charted; the save keeps its own chart).
+- Under the pointer the panel reads x, z, height, slope, region, mob level, landform, field,
+  homes and wood. **Ctrl+click** the map to go there (the cheat menu's teleport).
+- Code: `game/src/world_map/gm.rs` (`GmSource` gathered in play preparation, the `Surveyor`
+  thread sampling the window in view, a coarse pass then a fine one of at most 160,000 samples,
+  all washes coloured there) and `gm_ui.rs` (`GmMap`: the panel, the marks, the reading). The
+  main thread only uploads the shown wash and reads the finished grid. A new kind of land
+  feature gets a flag on `gm::Sample` and a colour in `landform`; a new wash a `Layer`.
+
 ## The art
 
 - Two baked layers in 512 px JPEG tiles, `assets/map/veridia/{painted,ink}/z<level>_<c>_<r>.jpg`,
