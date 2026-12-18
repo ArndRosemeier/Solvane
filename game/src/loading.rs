@@ -1066,7 +1066,7 @@ enum Item<'a> {
 
 /// The light a point of wall gets: a little from the night, coloured light
 /// from the paintings near it, pale light from the glass arches.
-fn wall_light(p: Vec3, panels: &[Panel], bays: &[(i64, f32)]) -> (f32, f32, f32) {
+fn wall_light(p: Vec3, panels: &[&Panel], bays: &[(i64, f32)]) -> (f32, f32, f32) {
     let mut c = (24.0, 24.0, 50.0);
     for pn in panels {
         let d = p - pn.centre();
@@ -1110,6 +1110,27 @@ fn glow_colour(avg: [u8; 3]) -> (f32, f32, f32) {
     (sat(c.0), sat(c.1), sat(c.2))
 }
 
+/// Depths from `near` to `far` for rings of vertices with a texture laid
+/// flat between them (egui draws no perspective-correct texture): each
+/// ring a share of its depth past the last, chosen so that the flat-laid
+/// texture stands at most about 0.3 px off where it belongs on screen,
+/// with a lens of `focal` px, wherever it slides between the rings. The
+/// error grows with focal x share squared / depth (0.23 px measured on the
+/// walls with focal 599 px); no step is longer than `max_step` m.
+fn depth_steps(near: f32, far: f32, focal: f32, max_step: f32) -> Vec<f32> {
+    const PX: f32 = 0.3;
+    const K: f32 = 0.757;
+    let mut zs = vec![near];
+    let mut z = near;
+    while z < far {
+        let d = z.max(NEAR);
+        let share = (PX * d / (K * focal.max(1.0))).sqrt().clamp(0.012, 0.08);
+        z = (z + (d * share).max(0.01).min(max_step)).min(far);
+        zs.push(z);
+    }
+    zs
+}
+
 /// The stone of walls, vault and floor, lit, then the end's light over it.
 #[allow(clippy::too_many_arguments)]
 fn walls(
@@ -1124,19 +1145,23 @@ fn walls(
     alpha: f32,
     width: f32,
 ) {
-    // Depths of the rings of vertices: close together near the eye (the
-    // texture is laid flat on each triangle), farther apart away from it.
-    let mut zs = vec![near0];
-    while *zs.last().unwrap_or(&view.far) < view.far {
-        let z = zs[zs.len() - 1];
-        zs.push((z * 1.09 + 0.12).min(view.far));
-    }
+    // Depths of the rings of vertices, a steady share of the depth apart
+    // ([`depth_steps`]): the stone is laid flat on each triangle and slides
+    // through the rings as the eye flies on, so rings far apart let it swim.
+    let zs = depth_steps(near0, view.far, view.focal, f32::INFINITY);
     let stone = skin_ui.image_texture(STONE, width, true);
     let mut mesh = Mesh::with_texture(stone.map(|s| s.0).unwrap_or_default());
     let mut haze = Mesh::default();
     const TILE: f32 = 2.4;
     for (zi, &z) in zs.iter().enumerate() {
         let f = view.fog(z);
+        // Only the paintings and arches near this ring light it.
+        let near_panels: Vec<&Panel> = panels.iter().filter(|pn| (pn.z - z).abs() <= 4.0).collect();
+        let near_bays: Vec<(i64, f32)> = bays
+            .iter()
+            .copied()
+            .filter(|b| (b.1 - z).abs() <= 2.5)
+            .collect();
         for (i, &(p, s, _)) in prof.pts.iter().enumerate() {
             let w = Vec3::new(p.x, p.y, z);
             let at = view.at(w);
@@ -1144,7 +1169,7 @@ fn walls(
             // Stone right beside the eye stays dark (it would fill the edges).
             let near = ((z - 0.3) / 3.0).clamp(0.4, 1.0);
             let c = scale3(
-                wall_light(w, panels, bays),
+                wall_light(w, &near_panels, &near_bays),
                 if floor { 0.8 * near } else { near },
             );
             let tex = if stone.is_some() {
@@ -1178,6 +1203,32 @@ fn walls(
     }
     painter.add(Shape::mesh(mesh));
     painter.add(Shape::mesh(haze));
+}
+
+/// Where a painting's columns stand (u 0..1 along it, from the viewer's
+/// left): a steady share of their depth apart, as the walls' rings
+/// ([`depth_steps`]), so the picture keeps its shape as the eye passes; at
+/// least twelve, for the arch. `z0`: its near end, `side` its wall.
+fn panel_columns(z0: f32, side: f32, focal: f32) -> Vec<f32> {
+    // (A part nearer than NEAR is held there: one column for it.)
+    let lo = z0.max(NEAR).min(z0 + PANEL_W);
+    let mut zs = depth_steps(lo, z0 + PANEL_W, focal, PANEL_W / 12.0);
+    if lo > z0 {
+        zs.insert(0, z0);
+    }
+    let mut us: Vec<f32> = zs
+        .into_iter()
+        .map(|z| {
+            let k = ((z - z0) / PANEL_W).clamp(0.0, 1.0);
+            if side < 0.0 {
+                1.0 - k
+            } else {
+                k
+            }
+        })
+        .collect();
+    us.sort_by(f32::total_cmp);
+    us
 }
 
 /// One painting: the picture in an arched bronze frame with a moon-glass lip.
@@ -1222,7 +1273,7 @@ fn panel(
         }
         None => 0.0,
     };
-    const COLS: usize = 12;
+    let us = panel_columns(z0, p.side, view.focal);
     const ROWS: usize = 10;
     // Behind the picture (and before it shows): dark glass glowing in its colour.
     let back = mix3(
@@ -1245,8 +1296,7 @@ fn panel(
         (1.0, aspect / want)
     };
     let lum = 1.0 - f;
-    for j in 0..=COLS {
-        let u = j as f32 / COLS as f32;
+    for (j, &u) in us.iter().enumerate() {
         let yt = top(u);
         for r in 0..=ROWS {
             let y = PANEL_BOTTOM + (yt - PANEL_BOTTOM) * r as f32 / ROWS as f32;
@@ -1578,5 +1628,57 @@ mod tests {
     fn every_picture_is_there() {
         let root = Path::new(env!("CARGO_MANIFEST_DIR"));
         assert_eq!(missing_files(root), Vec::<PathBuf>::new());
+    }
+
+    /// The farthest the stone laid flat between rings (as egui draws it)
+    /// lands from where it belongs, in pixels, on the left wall seen down
+    /// the passage with a lens of `focal` px on a `w` x `h` screen.
+    fn worst_swim(zs: &[f32], focal: f32, w: f32, h: f32) -> f32 {
+        let x = -HALF_W;
+        let at = |y: f32, z: f32| Vec2::new(focal * x / z, -focal * y / z);
+        let ys: Vec<f32> = (0..4)
+            .map(|i| FLOOR + (SPRING - FLOOR) * i as f32 / 3.0)
+            .collect();
+        let mut worst = 0.0f32;
+        for z in zs.windows(2) {
+            for y in ys.windows(2) {
+                let corners = [(y[0], z[0]), (y[1], z[0]), (y[1], z[1]), (y[0], z[1])];
+                for tri in [[0, 1, 2], [0, 2, 3]] {
+                    let p = tri.map(|i| corners[i]);
+                    for a in 0..=8 {
+                        for b in 0..=8 - a {
+                            let (a, b) = (a as f32 / 8.0, b as f32 / 8.0);
+                            let c = 1.0 - a - b;
+                            let s = at(p[0].0, p[0].1) * a
+                                + at(p[1].0, p[1].1) * b
+                                + at(p[2].0, p[2].1) * c;
+                            if s.x.abs() > w * 0.5 || s.y.abs() > h * 0.5 {
+                                continue;
+                            }
+                            // The depth the texture shows there, and the true one.
+                            let shown = p[0].1 * a + p[1].1 * b + p[2].1 * c;
+                            let z = focal * x / s.x;
+                            let y = -s.y * z / focal;
+                            worst = worst.max((at(y, shown) - s).length());
+                        }
+                    }
+                }
+            }
+        }
+        worst
+    }
+
+    /// The stone on the walls must not swim as the eye flies on (Arnd,
+    /// 2026-12-18: "wobbling up and down wall textures"): the rings stood
+    /// 9 % of their depth apart and let it drift 4 px at 768 lines.
+    #[test]
+    fn the_stone_holds_still_on_the_walls() {
+        for (w, h) in [(1376.0f32, 768.0f32), (1920.0, 1080.0), (3840.0, 2160.0)] {
+            let focal = h.max(w * 0.5) * 0.78;
+            let zs = depth_steps(NEAR, FAR, focal, f32::INFINITY);
+            let swim = worst_swim(&zs, focal, w, h);
+            assert!(swim < 0.5, "{w}x{h}: {swim} px");
+            assert!(zs.len() < 260, "{w}x{h}: {} rings", zs.len());
+        }
     }
 }
