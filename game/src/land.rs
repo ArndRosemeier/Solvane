@@ -31,6 +31,7 @@ mod chalk;
 pub use chalk::ChalkWindow;
 #[cfg(test)]
 mod columns;
+mod foliage;
 pub(crate) mod fracture;
 mod gnollcrag;
 mod gorge;
@@ -121,7 +122,7 @@ type Kept = (
 /// What the loading thread makes: everything that needs no `World`.
 struct Prepared {
     looks: Looks,
-    models: ModelSets<(PreparedMesh, f32)>,
+    models: PreparedModels,
     bridges: Vec<BridgeParts>,
     monuments: Vec<crate::monuments::BuiltMonument>,
     ground_layers: Option<GroundLayers>,
@@ -372,8 +373,8 @@ impl LandLoader {
                 .map_err(|_| {
                     EngineError::InvalidValue("the land loading thread panicked".into())
                 })??;
-            let mut m = Models::default();
-            for (name, tree, set) in p.models {
+            let mut m = Models { crowns: p.models.crowns, ..Models::default() };
+            for (name, tree, set) in p.models.sets {
                 let mut ids = vec![];
                 for (levels, footing) in set {
                     let id = world.spawn_lod_prepared(levels)?;
@@ -1179,6 +1180,7 @@ impl Looks {
 /// The LOD models scattered and placed: trees and rocks.
 #[derive(Clone, Default)]
 pub struct Models {
+    crowns: foliage::CrownMap,
     trees: BTreeMap<String, Vec<LodId>>,
     rocks: BTreeMap<String, Vec<LodId>>,
     footing: BTreeMap<LodId, Footing>,
@@ -1364,9 +1366,12 @@ pub fn sprig_kind(shrub: &str) -> &'static str {
 
 /// The tree and rock models (name, tree or rock, the LOD levels of each
 /// variant), made on every core; no `World` needed.
-fn generate_models() -> EngineResult<ModelSets> {
+fn generate_models(crowns: &mut foliage::CrownMap) -> EngineResult<ModelSets> {
     let mut out = vec![];
     for (name, variants) in plant_variants()? {
+        if let Some(crown) = variants.iter().find_map(TreeModel::far_foliage) {
+            crowns.insert(name, crown);
+        }
         add_plant_models(&mut out, name, &variants);
     }
     wet_rock::prepare(&mut out)?;
@@ -1642,9 +1647,15 @@ fn add_rocks(out: &mut ModelSets) -> EngineResult<()> {
     Ok(())
 }
 
-fn prepare_models() -> EngineResult<ModelSets<(PreparedMesh, f32)>> {
+struct PreparedModels {
+    sets: ModelSets<(PreparedMesh, f32)>,
+    crowns: foliage::CrownMap,
+}
+
+fn prepare_models() -> EngineResult<PreparedModels> {
+    let mut crowns = foliage::CrownMap::new();
     let mut models = Vec::new();
-    for (name, tree, variants) in generate_models()? {
+    for (name, tree, variants) in generate_models(&mut crowns)? {
         let mut prepared = Vec::with_capacity(variants.len());
         for (levels, footing) in variants {
             let meshes = levels
@@ -1655,7 +1666,7 @@ fn prepare_models() -> EngineResult<ModelSets<(PreparedMesh, f32)>> {
         }
         models.push((name, tree, prepared));
     }
-    Ok(models)
+    Ok(PreparedModels { sets: models, crowns })
 }
 
 /// Engine place of a model piece (a tree or a rock).
@@ -1721,6 +1732,11 @@ struct OpenRule {
     clear: f32,
     /// Sunk into the ground by this share of its height (rocks).
     sink: f32,
+}
+
+struct PlantingSite {
+    foot: f32,
+    brush_ground: Option<(f32, f32)>,
 }
 
 const FOREST: OpenRule = OpenRule {
@@ -1909,15 +1925,10 @@ impl Land {
         }
     }
 
-    /// Is the point in one of this rule's clumps?
-    fn in_clump(&self, rule: &ScatterRule, x: f32, z: f32) -> bool {
-        if rule.coverage >= 1.0 || rule.patch_m <= 0.0 {
-            return true;
-        }
-        let seed = self.area.seed() ^ (rule.id.len() as u64 * 0x9E37);
-        let v =
-            noise::fbm2(seed, x / (rule.patch_m * 2.5), z / (rule.patch_m * 2.5), 3) * 0.5 + 0.5;
-        v > 1.0 - rule.coverage * 1.4
+    fn patch_site(&self, rule: &ScatterRule, x: f32, z: f32) -> bool {
+        foliage::patch_margin(&self.area, rule, x, z) > 0.
+            && self.area.allows(rule, x, z)
+            && !self.building_clear(x, z)
     }
 
     /// The patch holds the point (always, without a continent).
@@ -1940,12 +1951,7 @@ impl Land {
                 .density(rule.density)
                 .scale_range(rule.scale[0], rule.scale[1])
                 .on_ground(|x, z| area.height(x, z) - 0.15)
-                .only_where(|x, z| {
-                    self.in_patch(x, z)
-                        && self.in_clump(rule, x, z)
-                        && area.allows(rule, x, z)
-                        && !self.building_clear(x, z)
-                })
+                .only_where(|x, z| self.in_patch(x, z) && self.patch_site(rule, x, z))
                 .places()?;
             for (i, p) in places.into_iter().enumerate() {
                 let Some(model) = self
@@ -1974,15 +1980,9 @@ impl Land {
     fn populate_open(&self, c: &Continent, tile: &mut Tile) -> EngineResult<()> {
         let (min, max) = (tile.min(), tile.max());
         let seed = c.map.seed;
-        // Where the woods stand: the forest's own clumps, thinner among groves.
-        let woods = |x: f32, z: f32, trees: f32| {
-            let v = noise::fbm2(seed ^ 0x51, x / 140.0, z / 140.0, 3) * 0.5 + 0.5;
-            let cover = ((trees - 0.6) / 2.4).clamp(0.0, 0.95);
-            smoothstep(1.0 - cover, 1.0 - cover + 0.08, v).max((trees * 0.15).min(0.3))
-        };
         // A rule's share at a point for the region that holds it there.
         let share = |rule: &OpenRule, x: f32, z: f32, ground: Option<(f32, f32)>| {
-            self.open_share(c, seed, &woods, rule, x, z, ground)
+            self.open_share(c, rule, x, z, ground)
         };
         // The colour a region lays on its rocks.
         let tint = |x: f32, z: f32| -> Option<Color> {
@@ -2150,12 +2150,9 @@ impl Land {
     }
 
     /// A rule's share at a point for the region that holds it there (`populate_open`).
-    #[allow(clippy::too_many_arguments)]
     fn open_share<'c>(
         &self,
         c: &'c Continent,
-        seed: u64,
-        woods: &dyn Fn(f32, f32, f32) -> f32,
         rule: &OpenRule,
         x: f32,
         z: f32,
@@ -2165,6 +2162,23 @@ impl Land {
             tree_region(c, x, z)
         } else {
             c.scatter_region(x, z)
+        };
+        self.regional_share(c, region, rule, x, z, ground)
+    }
+
+    fn regional_share<'c>(
+        &self,
+        c: &'c Continent,
+        region: usize,
+        rule: &OpenRule,
+        x: f32,
+        z: f32,
+        ground: Option<(f32, f32)>,
+    ) -> Option<(f32, &'c str)> {
+        let seed = c.map.seed;
+        // Where the woods stand: the forest's own clumps, thinner among groves.
+        let woods = |x: f32, z: f32, trees: f32| {
+            foliage::forest(seed, x, z, trees).max((trees * 0.15).min(0.3))
         };
         let recipe = c
             .recipes
@@ -2178,12 +2192,7 @@ impl Land {
             .and_then(|r| r.tree.as_deref())
             .unwrap_or(look.tree.as_str());
         let shrub = recipe.and_then(|r| r.shrub.as_deref()).unwrap_or("shrub");
-        let clump = |scale: f32, cover: f32| {
-            let v = noise::fbm2(seed ^ (rule.salt as u64 * 0x51), x / scale, z / scale, 3)
-                * 0.5
-                + 0.5;
-            smoothstep(1.0 - cover, 1.0 - cover + 0.08, v)
-        };
+        let clump = |scale, cover| foliage::clump(seed, rule, x, z, scale, cover);
         let sand = recipe.and_then(|r| r.stone.as_deref()) == Some("sandstone");
         let rock = || {
             // Reserve water-worn boulders for an occasional exception.
@@ -2193,13 +2202,13 @@ impl Land {
         };
         let (amount, kind) = match rule.salt {
             1 => {
-                let wood = clump(140.0, ((trees - 0.6) / 2.4).clamp(0.0, 0.95));
+                let wood = foliage::forest(seed, x, z, trees);
                 match recipe.and_then(|r| hanger(c, r, x, z, tree, &clump)) {
                     Some(lee) if lee.0 > wood => lee,
                     _ => (wood, tree),
                 }
             }
-            2 => (clump(60.0, (trees * 0.25).min(0.6)), tree),
+            2 => (foliage::grove(seed, x, z, trees), tree),
             3 => (
                 (trees * 0.8).min(1.0),
                 if recipe.and_then(|r| r.tree.as_deref()).is_some() {
@@ -2305,111 +2314,10 @@ impl Land {
         x: f32,
         z: f32,
     ) -> bool {
-        if c.holds.iter().any(|h| h.contains(x, z)) || c.groves.iter().any(|g| {
-            g.path(x, z) || (crate::towns::canopy::court_bank(g, x, z)
-                && [FOREST.salt, GROVE.salt, LONE.salt, BANK.salt, SNAG.salt].contains(&rule.salt))
-        }) {
+        let Some(PlantingSite { foot, brush_ground }) = self.planting_site(c, rule, x, z, None) else {
             return false;
-        }
-        if self.in_patch(x, z) {
-            return false;
-        }
-        let h = c.height(x, z);
-        let brush_slope = (rule.salt == BRUSH.salt).then(|| c.slope(x, z));
-        let reed = rule.salt == REED.salt;
-        if reed {
-            // Only in the shallows and on the wet edge of fresh water (no sea).
-            let shallow = c
-                .water_level(x, z)
-                .is_some_and(|l| l >= 1.0 && (-REED_BANK_M..=REED_DEPTH_M).contains(&(l - h)));
-            if !shallow || c.slope(x, z) > rule.max_slope {
-                return false;
-            }
-        } else if rule.salt == TALUS.salt && h < 1.0 {
-            // Fallen blocks lie in the shallows under sea-cliffs too.
-            if !(-2.5..1.0).contains(&h) || c.sea_cliff_foot(x, z) < 0.2 {
-                return false;
-            }
-        } else if rule.salt == RUIN.salt && h < 1.0 {
-            // Fallen columns also lie in the sea's shallows at the cliff foot.
-            if !(-2.5..1.0).contains(&h) || !(-45.0..0.0).contains(&c.coast_distance(x, z)) {
-                return false;
-            }
-        } else if c.water_level(x, z).is_some_and(|l| l > h - 0.3)
-            || h < 1.0
-            || brush_slope.unwrap_or_else(|| c.slope(x, z)) > rule.max_slope
-        {
-            return false;
-        }
-        if c.road_at(x, z)
-            .is_some_and(|r| r.distance < r.width_m * 0.5 + rule.clear)
-        {
-            return false;
-        }
-        if rule.salt == BANK.salt {
-            if share(rule, x, z, brush_slope.map(|s| (h, s))).is_none() {
-                return false;
-            }
-            // On the bank: near a river's edge or a lake's shore.
-            let river = c.river_at(x, z).is_some_and(|r| {
-                let d = r.distance - r.width_m * 0.5;
-                !r.in_lake && (BANK_TREE_M[0]..BANK_TREE_M[1]).contains(&d)
-            });
-            if !river
-                && !(BANK_TREE_M[0]..BANK_TREE_M[1] + 4.0).contains(&c.lake_distance(x, z))
-            {
-                return false;
-            }
-            if c.ford_or_bridge_near(x, z) {
-                return false;
-            }
-        } else if !reed
-            && c.river_at(x, z)
-                .is_some_and(|r| r.distance < r.width_m * 0.5 + rule.clear + 2.0)
-        {
-            return false;
-        }
-        if c.map.places.iter().any(|p| {
-            p.kind == "settlement"
-                && (p.at[0] - x).hypot(p.at[1] - z) < p.footprint_m.unwrap_or(0.0)
-        }) {
-            return false;
-        }
-        if self.towns.as_ref().is_some_and(|t| t.farmed(x, z))
-            || self.building_clear(x, z)
-            || self.pocket_clear(x, z)
-            || self.habitat_clear(x, z)
-        {
-            return false;
-        }
-        // Nothing in the fields; ground cover on the strips round them.
-        let field = c.field_at(x, z);
-        if field > 0.05 && !(rule.salt == SPRIG.salt && field < 0.5) {
-            return false;
-        }
-        // A dungeon's yard and gorge floor stay open, and nothing
-        // stands where a dungeon cut the ground away (it would float).
-        // Only at the foot of its walls: fallen blocks, sprigs and ferns.
-        let foot = if self.site_floor(x, z) > 0.05 {
-            let f = match rule.salt {
-                11 | 12 | 14 => self.wall_foot(x, z),
-                _ => 0.0,
-            };
-            if f <= 0.0 {
-                return false;
-            }
-            f
-        } else {
-            1.0
         };
-        if self.excavated(x, z) || self.under_deck(x, z) {
-            return false;
-        }
-        // Nothing under hanging rock, nor on a way through the blocks.
-        if c.rock_at(x, z).is_some() || c.on_passage(x, z, 3.0) {
-            return false;
-        }
-        let Some((amount, _)) = share(rule, x, z, brush_slope.map(|s| (h, s))) else {
+        let Some((amount, _)) = share(rule, x, z, brush_ground) else {
             return false;
         };
         // Plants crowd a wall's foot, where nothing treads.
@@ -2423,6 +2331,120 @@ impl Land {
             (x * 4.0) as i64,
             (z * 4.0) as i64,
         )) < amount * foot
+    }
+
+    /// Shared by individual plants and continuous distant stands. The
+    /// far grid already knows the height. Only brush needs the slope back.
+    fn planting_site(
+        &self,
+        c: &Continent,
+        rule: &OpenRule,
+        x: f32,
+        z: f32,
+        height: Option<f32>,
+    ) -> Option<PlantingSite> {
+        if c.holds.iter().any(|h| h.contains(x, z)) || c.groves.iter().any(|g| {
+            g.path(x, z) || (crate::towns::canopy::court_bank(g, x, z)
+                && [FOREST.salt, GROVE.salt, LONE.salt, BANK.salt, SNAG.salt].contains(&rule.salt))
+        }) {
+            return None;
+        }
+        if self.in_patch(x, z) {
+            return None;
+        }
+        let h = height.unwrap_or_else(|| c.height(x, z));
+        let brush_slope = (rule.salt == BRUSH.salt).then(|| c.slope(x, z));
+        let reed = rule.salt == REED.salt;
+        if reed {
+            // Only in the shallows and on the wet edge of fresh water (no sea).
+            let shallow = c
+                .water_level(x, z)
+                .is_some_and(|l| l >= 1.0 && (-REED_BANK_M..=REED_DEPTH_M).contains(&(l - h)));
+            if !shallow || c.slope(x, z) > rule.max_slope {
+                return None;
+            }
+        } else if rule.salt == TALUS.salt && h < 1.0 {
+            // Fallen blocks lie in the shallows under sea-cliffs too.
+            if !(-2.5..1.0).contains(&h) || c.sea_cliff_foot(x, z) < 0.2 {
+                return None;
+            }
+        } else if rule.salt == RUIN.salt && h < 1.0 {
+            // Fallen columns also lie in the sea's shallows at the cliff foot.
+            if !(-2.5..1.0).contains(&h) || !(-45.0..0.0).contains(&c.coast_distance(x, z)) {
+                return None;
+            }
+        } else if c.water_level(x, z).is_some_and(|l| l > h - 0.3)
+            || h < 1.0
+            || brush_slope.unwrap_or_else(|| c.slope(x, z)) > rule.max_slope
+        {
+            return None;
+        }
+        if c.road_at(x, z)
+            .is_some_and(|r| r.distance < r.width_m * 0.5 + rule.clear)
+        {
+            return None;
+        }
+        if rule.salt == BANK.salt {
+            // On the bank: near a river's edge or a lake's shore.
+            let river = c.river_at(x, z).is_some_and(|r| {
+                let d = r.distance - r.width_m * 0.5;
+                !r.in_lake && (BANK_TREE_M[0]..BANK_TREE_M[1]).contains(&d)
+            });
+            if !river
+                && !(BANK_TREE_M[0]..BANK_TREE_M[1] + 4.0).contains(&c.lake_distance(x, z))
+            {
+                return None;
+            }
+            if c.ford_or_bridge_near(x, z) {
+                return None;
+            }
+        } else if !reed
+            && c.river_at(x, z)
+                .is_some_and(|r| r.distance < r.width_m * 0.5 + rule.clear + 2.0)
+        {
+            return None;
+        }
+        if c.map.places.iter().any(|p| {
+            p.kind == "settlement"
+                && (p.at[0] - x).hypot(p.at[1] - z) < p.footprint_m.unwrap_or(0.0)
+        }) {
+            return None;
+        }
+        if self.towns.as_ref().is_some_and(|t| t.farmed(x, z))
+            || self.building_clear(x, z)
+            || self.pocket_clear(x, z)
+            || self.habitat_clear(x, z)
+        {
+            return None;
+        }
+        // Nothing in the fields; ground cover on the strips round them.
+        let field = c.field_at(x, z);
+        if field > 0.05 && !(rule.salt == SPRIG.salt && field < 0.5) {
+            return None;
+        }
+        // A dungeon's yard and gorge floor stay open, and nothing
+        // stands where a dungeon cut the ground away (it would float).
+        // Only at the foot of its walls: fallen blocks, sprigs and ferns.
+        let foot = if self.site_floor(x, z) > 0.05 {
+            let f = match rule.salt {
+                11 | 12 | 14 => self.wall_foot(x, z),
+                _ => 0.0,
+            };
+            if f <= 0.0 {
+                return None;
+            }
+            f
+        } else {
+            1.0
+        };
+        if self.excavated(x, z) || self.under_deck(x, z) {
+            return None;
+        }
+        // Nothing under hanging rock, nor on a way through the blocks.
+        if c.rock_at(x, z).is_some() || c.on_passage(x, z, 3.0) {
+            return None;
+        }
+        Some(PlantingSite { foot, brush_ground: brush_slope.map(|s| (h, s)) })
     }
 
     /// Reeds in a bog camp's beds ([`crate::camps::CampGrounds::bed`]), off
@@ -3592,6 +3614,10 @@ impl WorldGenerator for Land {
             .reduce(f32::min)
     }
 
+    fn far_foliage(&self, x: f32, z: f32, height: f32, green: f32) -> Option<engine::stream::FarFoliage> {
+        self.distant_cover(x, z, height, green)
+    }
+
     fn ground_cover(&self, x: f32, z: f32) -> Option<GroundCover> {
         let green = match &self.continent {
             Some(c) if !self.in_patch(x, z) => c.look_at(x, z).0,
@@ -4659,22 +4685,14 @@ pub fn tree_cover(area: &Area, c: &Continent, x: f32, z: f32) -> f32 {
             if !tree || rule.coverage >= 1.0 || rule.patch_m <= 0.0 {
                 continue;
             }
-            // The clump field of `Land::in_clump`, kept soft at its edge.
-            let seed = area.seed() ^ (rule.id.len() as u64 * 0x9E37);
-            let n = noise::fbm2(seed, x / (rule.patch_m * 2.5), z / (rule.patch_m * 2.5), 3) * 0.5
-                + 0.5;
-            let edge = 1.0 - rule.coverage * 1.4;
-            v = v.max(smoothstep(edge - 0.02, edge + 0.04, n));
+            let margin = foliage::patch_margin(area, rule, x, z);
+            v = v.max(smoothstep(-0.02, 0.04, margin));
         }
         return v;
     }
     let look = &c.wooded_look(tree_region(c, x, z));
-    let clump = |salt: u64, scale: f32, cover: f32| {
-        let n = noise::fbm2(c.map.seed ^ (salt * 0x51), x / scale, z / scale, 3) * 0.5 + 0.5;
-        smoothstep(1.0 - cover, 1.0 - cover + 0.08, n)
-    };
-    let forest = clump(1, 140.0, ((look.trees - 0.6) / 2.4).clamp(0.0, 0.95));
-    let grove = clump(2, 60.0, (look.trees * 0.25).min(0.6));
+    let forest = foliage::forest(c.map.seed, x, z, look.trees);
+    let grove = foliage::grove(c.map.seed, x, z, look.trees);
     forest.max(grove * 0.7)
 }
 

@@ -143,3 +143,48 @@ fn the_chalk_rim_stays_attached_to_the_piers() {
     }
     assert!(remaining.is_empty(), "{} detached samples", remaining.len());
 }
+
+#[test]
+#[ignore = "slow: grows trees and samples the actual Veridia planting rules"]
+fn distant_woods_follow_the_same_clearings_and_species_as_real_trees() {
+    let mut land = veridia();
+    for (name, variants) in plant_variants().unwrap() {
+        if let Some(crown) = variants.iter().find_map(TreeModel::far_foliage) {
+            land.models.crowns.insert(name, crown);
+        }
+    }
+    let c = land.continent.as_ref().unwrap();
+    let mut woods = 0;
+    let mut pasture = 0;
+    let mut clearings = 0;
+    for x in (-2000..1200).step_by(48).map(|p| p as f32) {
+        for z in (-3500..0).step_by(48).map(|p| p as f32) {
+            let h = land.height(x, z);
+            if h < 1. || land.in_patch(x, z) || land.water_level(x, z).is_some_and(|w| w >= h) {
+                continue;
+            }
+            let green = land.ground_cover(x, z).unwrap().green;
+            let sample = land.far_foliage(x, z, h, green);
+            let wooded = sample.filter(|f| f.height > 0.);
+            if c.road_at(x, z).is_some_and(|r| r.distance < r.width_m * 0.5)
+                || c.field_at(x, z) > 0.05
+            {
+                assert!(sample.is_none());
+                clearings += 1;
+            }
+            if let Some(crown) = wooded {
+                assert!([&FOREST, &GROVE].iter().any(|rule| {
+                    let Some((_, name)) = land.open_share(c, rule, x, z, None) else {
+                        return false;
+                    };
+                    land.planting_site(c, rule, x, z, None).is_some()
+                        && land.models.crowns.get(name).is_some_and(|m| m.color == crown.color)
+                }));
+                woods += 1;
+            } else if sample.is_some() {
+                pasture += 1;
+            }
+        }
+    }
+    assert!(woods > 0 && clearings > 0 && pasture > 0, "{woods} {clearings} {pasture}");
+}
