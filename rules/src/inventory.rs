@@ -62,7 +62,8 @@ pub struct ItemId(pub u64);
 /// Stackable goods: trophies (pelts, fangs, scrap), potions, materials.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 pub struct Goods {
-    /// What it is (`trophy_gnoll`); equal ids stack.
+    /// What it is (`trophy_gnoll`). Goods that behave the same stack, whatever they are worth
+    /// (`Goods::stacks_with`).
     pub id: String,
     pub name: String,
     /// Stack class (`economy.json` → `inventory.stack`: trophy, consumable, material, ammo,
@@ -72,6 +73,64 @@ pub struct Goods {
     pub value: u64,
     /// Stone, for one.
     pub weight: f32,
+}
+
+/// The mob family of a trophy id: `trophy_<family>` (`Rules::trophy`), or the older
+/// `trophy_<family>_<value>` that saves made before 0.592 still hold.
+pub fn trophy_family(id: &str) -> Option<&str> {
+    let rest = id.strip_prefix("trophy_")?;
+    let family = match rest.rsplit_once('_') {
+        Some((f, v)) if !v.is_empty() && v.bytes().all(|b| b.is_ascii_digit()) => f,
+        _ => rest,
+    };
+    (!family.is_empty()).then_some(family)
+}
+
+impl Goods {
+    /// The family of a kill trophy; `None` for other goods.
+    pub fn trophy_family(&self) -> Option<&str> {
+        (self.kind == "trophy")
+            .then(|| trophy_family(&self.id))
+            .flatten()
+    }
+
+    /// What the thing is, without what it is worth: its id with a trailing `_<value>` taken
+    /// off. A rune's id names its worth (`augment_rare:searing_57`, so that a rune set into an
+    /// ability comes back the same), and trophies from saves before 0.592 did too.
+    fn what(&self) -> &str {
+        (self.id.strip_suffix(&self.value.to_string()))
+            .and_then(|r| r.strip_suffix('_'))
+            .filter(|r| !r.is_empty())
+            .unwrap_or(&self.id)
+    }
+
+    /// Whether `other` goes onto the same stack: goods that behave the same stack, whatever
+    /// they are worth (Arnd, 2026-12-18). A level-3 wolf's pelt and a level-9 wolf's pelt are
+    /// both a Pelt; a Searing rune found at level 10 and one found at level 30 set the same
+    /// augment. One family's trophies stack under their old ids too.
+    pub fn stacks_with(&self, other: &Goods) -> bool {
+        self.kind == other.kind
+            && match (self.trophy_family(), other.trophy_family()) {
+                (Some(a), Some(b)) => a == b,
+                _ => self.what() == other.what(),
+            }
+    }
+
+    /// Adds `n` of `other` to the `count` already here: the value for one becomes the mean of
+    /// the two, so the stack is worth what its pieces were worth, and an id that names the
+    /// value names the new one.
+    fn absorb(&mut self, count: u32, other: &Goods, n: u32) {
+        if self.value == other.value {
+            return;
+        }
+        let total = self.value as u128 * count as u128 + other.value as u128 * n as u128;
+        let pieces = (count + n).max(1) as u128;
+        let value = ((total + pieces / 2) / pieces) as u64;
+        if self.what() != self.id {
+            self.id = format!("{}_{value}", self.what());
+        }
+        self.value = value;
+    }
 }
 
 /// A bag: worn in a bag slot it adds cells.
@@ -126,7 +185,17 @@ impl Thing {
         }
     }
     fn stacks_with(&self, other: &Thing) -> bool {
-        matches!((self, other), (Thing::Goods(a), Thing::Goods(b)) if a == b)
+        matches!((self, other), (Thing::Goods(a), Thing::Goods(b)) if a.stacks_with(b))
+    }
+}
+
+impl Stack {
+    /// Puts `n` of `thing` (which stacks with this) onto this stack.
+    fn absorb(&mut self, thing: &Thing, n: u32) {
+        if let (Thing::Goods(mine), Thing::Goods(theirs)) = (&mut self.thing, thing) {
+            mine.absorb(self.count, theirs, n);
+        }
+        self.count += n;
     }
 }
 
@@ -699,12 +768,14 @@ impl Inventory {
         match at {
             Loc::Pack(i) if (i as usize) < self.pack.len() => Ok(()),
             Loc::Vault(_) | Loc::Heirloom(_) if stack.thing.conjured() => Err(Refusal::Conjured),
+            Loc::Vault(_) | Loc::Heirloom(_)
+                if matches!(&stack.thing, Thing::Goods(g) if g.kind == crate::quests::QUEST_KIND) =>
+            {
+                Err(Refusal::QuestBound)
+            }
             Loc::Vault(i) if (i as usize) < Self::vault_size(rules) => Ok(()),
             // Only where the machine's chest was laid in (never a guest's on a host).
-            Loc::Heirloom(i) if (i as usize) < self.heirloom.len() => match &stack.thing {
-                Thing::Goods(g) if g.kind == crate::quests::QUEST_KIND => Err(Refusal::QuestBound),
-                _ => Ok(()),
-            },
+            Loc::Heirloom(i) if (i as usize) < self.heirloom.len() => Ok(()),
             Loc::Bag { bag, cell } => match self.bag(bag) {
                 Some((_, n)) if (cell as u32) < n => match &stack.thing {
                     Thing::Bag(_)
@@ -998,7 +1069,7 @@ impl Inventory {
             if let Some(s) = p {
                 if s.thing.stacks_with(&thing) && s.count < max {
                     let n = left.min(max - s.count);
-                    s.count += n;
+                    s.absorb(&thing, n);
                     left -= n;
                     first.get_or_insert(s.id);
                 }
@@ -1041,6 +1112,7 @@ impl Inventory {
                 return Err(Refusal::BagNotEmpty);
             }
         }
+        self.fits(rules, &a, to)?;
         // Equal goods stack.
         if let Some(b) = &b {
             if a.thing.stacks_with(&b.thing) {
@@ -1049,11 +1121,10 @@ impl Inventory {
                 if n == 0 {
                     return Err(Refusal::NoRoom);
                 }
-                self.place(to)?.as_mut().expect("b").count += n;
+                self.place(to)?.as_mut().expect("b").absorb(&a.thing, n);
                 return self.remove(from, n);
             }
         }
-        self.fits(rules, &a, to)?;
         if let Some(b) = &b {
             self.fits(rules, b, from)?;
             if let (Loc::BagSlot(t), false) = (to, matches!(from, Loc::BagSlot(_))) {
@@ -1111,7 +1182,8 @@ impl Inventory {
 
 impl Rules {
     /// A kill's trophy as goods (a pelt, a fang, gear-scrap): named by the mob family
-    /// (`loot.json` → `mob_families.<family>.trophy`), worth `value` copper; equal ones stack.
+    /// (`loot.json` → `mob_families.<family>.trophy`), worth `value` copper. One family's
+    /// trophies share one id, so they stack whatever they are worth.
     pub fn trophy(&self, family: &str, value: u64) -> Goods {
         let name = self
             .loot
@@ -1121,7 +1193,7 @@ impl Rules {
             .filter(|n| !n.is_empty())
             .unwrap_or_else(|| "Trophy".into());
         Goods {
-            id: format!("trophy_{family}_{value}"),
+            id: format!("trophy_{family}"),
             name,
             kind: "trophy".into(),
             value,

@@ -280,7 +280,7 @@
       "body": "m",
       "town": "solkara",
       "post": "smithy:2",
-      "hail": "They let me keep the coat. Want to hear about the [frame]? There’s work at the [loom] and the [mint]. For the long walk, ask about [embers], [scales] or the [lens].",
+      "hail": "They let me keep the coat. Want to hear about the [frame]? I can tell you what the [court] heard, or what the [pilots] saw. There’s work at the [loom] and the [mint]. For the long walk, ask about [embers], [scales] or the [lens].",
       "topics": {
         "court": {
           "say": "The Gold House will have to read my words aloud."
@@ -823,7 +823,7 @@
       "town": "millwrights_crossing",
       "post": "market",
       "faction": "valenport_yeomanry",
-      "hail": "Hold there, {name}. The Yeomanry keeps the Crossing and the road both, though the road is the harder half these days. If you've a blade and a free afternoon, the [Redjaws] would like a word with it. And if you've had words with them already, the Yeomanry pays for their [fangs].",
+      "hail": "Hold there, {name}. The Yeomanry keeps the Crossing and the [road] both, though the road is the harder half these days. If you've a blade and a free afternoon, the [Redjaws] would like a word with it. And if you've had words with them already, the Yeomanry pays for their [fangs].",
       "topics": {
         "redjaws": {
           "say": "Gnolls. Redjaw scouts out of the north, the ones with the rust-red manes and the laughs you can hear across a valley. They've a cookfire on the downs, east along the road past the old milestone, a little north of it where the grass is trampled flat. Four of them dead would tell the rest the road is ours. Will you see to it?",
@@ -969,7 +969,7 @@
       "town": "valenport",
       "post": "gate",
       "faction": "valenport_admiralty",
-      "hail": "Welcome to Valenport, {name}. The Admiralty keeps the sea and I keep the gate. If you've business in the [harbour] wards, I'm the one to ask. Mind the [lighthouse] at dusk, it's a sight. Have you come about [customs], the [crew], a [seal] or the [verdict]?",
+      "hail": "Welcome to Valenport, {name}. The Admiralty keeps the sea and I keep the gate. [Maren] keeps the road beyond it. If you've business in the [harbour] wards, I'm the one to ask. Mind the [lighthouse] at dusk, it's a sight. Have you come about [customs], the [crew], a [seal] or the [verdict]?",
       "topics": {
         "lighthouse": {
           "say": "The Lighthouse of Solarius, south-west of our market, where the sea-wall ends. The keepers sent no word this morning and the lamp was late last night. I can't leave the gate. Walk out and see that all is well, would you?",
@@ -2586,7 +2586,7 @@
       "id": "an_extra_bowl",
       "title": "An Extra Bowl",
       "level": 3,
-      "size": "normal",
+      "size": "small",
       "giver": "tor_skell",
       "requires": {
         "level": 1
@@ -2748,7 +2748,7 @@
       "id": "the_long_speech",
       "title": "The Long Speech",
       "level": 4,
-      "size": "big",
+      "size": "small",
       "giver": "irrai_gold",
       "requires": {
         "level": 1,
@@ -2778,7 +2778,7 @@
       "id": "the_public_frame",
       "title": "One Frame for Every Boat",
       "level": 4,
-      "size": "big",
+      "size": "small",
       "giver": "irrai_gold",
       "requires": {
         "level": 1,
@@ -2977,7 +2977,7 @@
           "trophy": "gnoll",
           "item": "Gnoll Fang",
           "count": 3,
-          "text": "Loot Gnoll Fangs from the bodies of Redjaw gnolls. Scouts, pups and guards carry them, though not every jaw gives up a clean one."
+          "text": "Follow the road east from Millwright's Crossing past the milestone. Look north for the Redjaw cookfire and loot Gnoll Fangs. Scouts, pups and guards carry them, though not every jaw gives up a clean one."
         }
       ],
       "back": "Bring the Gnoll Fangs to Sergeant Maren Holt at the market of Millwright's Crossing.",
@@ -3191,7 +3191,8 @@
       "id": "the_last_benediction",
       "title": "The Last Benediction",
       "level": 34,
-      "size": "big",
+      "size": "boss",
+      "equipment": true,
       "giver": "oren_vale",
       "faction": "quarantine_wardens",
       "requires": { "level": 30 },
@@ -3201,7 +3202,7 @@
         {
           "kind": "kill",
           "targets": ["abbot_veyn"],
-          "text": "Descend behind the altar. At the middle of the burial hall take the passage into the reliquary. Defeat Abbot Veyn (34). Follow the unbroken light on the floor when he prays."
+          "text": "Follow Blight Road south-east from Ashbury to Saint Veyn. Use the arcade ledger and the still’s seal to reach the nave. Descend behind the altar. At the middle of the burial hall take the passage into the reliquary. Defeat Abbot Veyn (34). Follow the unbroken light on the floor when he prays."
         }
       ],
       "back": "Take the drain stairs back to daylight. Report to Oren Vale at Ashbury market.",
@@ -3283,7 +3284,8 @@
       "id": "six_names_in_ink",
       "title": "Six Names in Ink",
       "level": 26,
-      "size": "big",
+      "size": "boss",
+      "equipment": true,
       "giver": "hester_fenn",
       "faction": "order_of_the_dawnwarden",
       "requires": { "level": 24, "done": ["six_familiar_voices"] },
@@ -3461,7 +3463,7 @@
         {
           "kind": "explore",
           "place": "ash_well_cisterns",
-          "text": "Follow Crag Road south from Grom-Vash. About 470 m south of the market, turn east off the road for 180 m to the Ash-Well Cisterns."
+          "text": "Follow Crag Road south from Grom-Vash. About 470 m south of the market, look for the Ash-Well Cisterns below the mesa, about 80 m east of a line due south from the market."
         }
       ],
       "back": "Return to Urda Redclay in the gold cloak at Grom-Vash market.",
@@ -3556,7 +3558,8 @@
       "id": "the_third_call",
       "title": "The Third Call",
       "level": 16,
-      "size": "big",
+      "size": "boss",
+      "equipment": true,
       "giver": "aldric_thorne",
       "faction": "pineward_rangers",
       "requires": {
@@ -3608,7 +3611,7 @@
       "id": "linnet_customs",
       "title": "One Bell for Customs",
       "level": 1,
-      "size": "big",
+      "size": "small",
       "giver": "nellis_stern",
       "turn_in": "ysolde_varre",
       "faction": "valenport_admiralty",
@@ -3638,7 +3641,7 @@
       "id": "linnet_crew",
       "title": "Six Shares of Salt",
       "level": 1,
-      "size": "big",
+      "size": "small",
       "giver": "nellis_stern",
       "turn_in": "ysolde_varre",
       "faction": "valenport_mariners_guild",
@@ -3672,7 +3675,7 @@
       "giver": "ysolde_varre",
       "faction": "valenport_admiralty",
       "requires": {
-        "level": 2,
+        "level": 1,
         "after_choice": "linnet"
       },
       "summary": "Identify who used the dead clerk's seal.",
@@ -3742,7 +3745,7 @@
       "id": "bell_at_dusk",
       "title": "The Bell at Dusk",
       "level": 5,
-      "size": "big",
+      "size": "small",
       "giver": "nellis_stern",
       "faction": "valenport_merchant_senate",
       "requires": {
@@ -3771,7 +3774,7 @@
       "id": "watchers_lanterns",
       "title": "Light the Wall",
       "level": 1,
-      "size": "big",
+      "size": "small",
       "giver": "bryn_pine",
       "turn_in": "aldric_thorne",
       "faction": "oakhaven_militia",
@@ -3801,7 +3804,7 @@
       "id": "watchers_silence",
       "title": "Oil for the Blind",
       "level": 1,
-      "size": "big",
+      "size": "small",
       "giver": "bryn_pine",
       "turn_in": "aldric_thorne",
       "faction": "pineward_rangers",
@@ -3836,7 +3839,7 @@
       "turn_in": "bryn_pine",
       "faction": "pineward_rangers",
       "requires": {
-        "level": 2,
+        "level": 1,
         "after_choice": "night_watch"
       },
       "summary": "Quiet two creatures in the March and listen for Kit.",
@@ -3892,7 +3895,7 @@
       "id": "the_answering_call",
       "title": "The Cook's Countersign",
       "level": 5,
-      "size": "big",
+      "size": "small",
       "giver": "bryn_pine",
       "faction": "pineward_rangers",
       "requires": {
@@ -3921,7 +3924,7 @@
       "id": "common_hedge",
       "title": "A Gap in the Hedge",
       "level": 1,
-      "size": "big",
+      "size": "small",
       "giver": "fenna_crust",
       "turn_in": "ludo_tongs",
       "faction": "brambleford_shire_wardens",
@@ -3951,7 +3954,7 @@
       "id": "common_furrow",
       "title": "The Last Ploughshare",
       "level": 1,
-      "size": "big",
+      "size": "small",
       "giver": "fenna_crust",
       "turn_in": "ludo_tongs",
       "faction": "merchant_guild_of_veridia",
@@ -3986,7 +3989,7 @@
       "turn_in": "fenna_crust",
       "faction": "brambleford_shire_wardens",
       "requires": {
-        "level": 2,
+        "level": 1,
         "after_choice": "last_strip"
       },
       "summary": "Drive off two raiders at the edge of the vale.",
@@ -4044,7 +4047,7 @@
       "id": "the_last_sheaf",
       "title": "An Alarm for the Vale",
       "level": 5,
-      "size": "big",
+      "size": "small",
       "giver": "fenna_crust",
       "faction": "brambleford_shire_wardens",
       "requires": {
@@ -4156,7 +4159,7 @@
       "id": "a_proper_sunset",
       "title": "A Proper Sunset",
       "level": 25,
-      "size": "big",
+      "size": "boss",
       "giver": "ludo_tongs",
       "requires": {
         "level": 22
@@ -4170,7 +4173,7 @@
             "solenne_unsetting"
           ],
           "count": 1,
-          "text": "Take Watch Gate west of Brambleford. Cross the Water Clock and the Burnt Ephemeris. Follow the great arches in the last wing to Solenne beneath the black sun."
+          "text": "From Brambleford head 760 m west and 50 m south to Watch Gate. Cross the Water Clock and the Burnt Ephemeris. Follow the great arches in the last wing to Solenne beneath the black sun."
         }
       ],
       "back": "Return to Ludo Tongs at the Brambleford smithy.",
@@ -4182,7 +4185,7 @@
       "id": "jar_watch",
       "title": "Cold Water for Iron",
       "level": 1,
-      "size": "big",
+      "size": "small",
       "giver": "urda_redclay",
       "turn_in": "vek_sixcups",
       "faction": "iron_tusk_clans",
@@ -4212,7 +4215,7 @@
       "id": "jar_caravan",
       "title": "The Stranger's Mouth",
       "level": 1,
-      "size": "big",
+      "size": "small",
       "giver": "urda_redclay",
       "turn_in": "vek_sixcups",
       "faction": "cinderwick_trade_cartels",
@@ -4247,7 +4250,7 @@
       "turn_in": "urda_redclay",
       "faction": "iron_tusk_clans",
       "requires": {
-        "level": 2,
+        "level": 1,
         "after_choice": "first_draw"
       },
       "summary": "Clear two ambushes near the mesa.",
@@ -4301,7 +4304,7 @@
       "id": "the_seventh_cup",
       "title": "The Seventh Cup",
       "level": 5,
-      "size": "big",
+      "size": "small",
       "giver": "urda_redclay",
       "faction": "iron_tusk_clans",
       "requires": {
@@ -4354,7 +4357,7 @@
       "id": "the_cartels_mark",
       "title": "A Wage on an Empty Net",
       "level": 1,
-      "size": "big",
+      "size": "small",
       "giver": "rissa_brass",
       "requires": {
         "level": 1,
@@ -4384,7 +4387,7 @@
       "id": "the_crews_mark",
       "title": "Eighteen Shares and a Claw",
       "level": 1,
-      "size": "big",
+      "size": "small",
       "giver": "rissa_brass",
       "requires": {
         "level": 1,
@@ -4417,7 +4420,7 @@
       "size": "normal",
       "giver": "boro_rivet",
       "requires": {
-        "level": 2,
+        "level": 1,
         "after_choice": "comb_claim"
       },
       "summary": "Free the beach combs from two shore crabs.",
@@ -4731,7 +4734,7 @@
       "id": "clocking_off",
       "title": "Clocking Off",
       "level": 15,
-      "size": "big",
+      "size": "boss",
       "giver": "rissa_brass",
       "requires": {
         "level": 12,
@@ -4931,7 +4934,7 @@
       "id": "the_ninth_place",
       "title": "The Ninth Place",
       "level": 1,
-      "size": "normal",
+      "size": "small",
       "giver": "varda_nine",
       "requires": {
         "level": 1

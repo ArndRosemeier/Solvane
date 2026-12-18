@@ -311,15 +311,7 @@ impl Step {
             return false;
         }
         match &self.trophy {
-            // A family's trophies are `trophy_<family>_<value>` (`Rules::trophy`).
-            Some(f) => {
-                g.kind == "trophy"
-                    && g.id
-                        .strip_prefix("trophy_")
-                        .and_then(|r| r.strip_prefix(f.as_str()))
-                        .and_then(|r| r.strip_prefix('_'))
-                        .is_some_and(|v| !v.is_empty() && v.bytes().all(|b| b.is_ascii_digit()))
-            }
+            Some(f) => g.trophy_family() == Some(f.as_str()),
             None => self.quest_thing().is_some_and(|t| t.id == g.id),
         }
     }
@@ -493,6 +485,11 @@ pub struct Reply {
     pub offer: Option<String>,
     /// What talking did to quests (a talk step done, a quest handed in).
     pub news: Vec<News>,
+    /// Pending turn-ins are previews. No progress or payment until confirmed.
+    #[serde(default)]
+    pub review: Vec<String>,
+    #[serde(default)]
+    pub keyword: Option<String>,
 }
 
 /// Why a quest could not be taken.
@@ -548,6 +545,18 @@ pub struct QuestBook {
     quests: BTreeMap<String, usize>,
     speakers: BTreeSet<String>,
     givers: BTreeSet<String>,
+}
+
+mod validate;
+
+/// Discoverable quest sites. The game places these same identifiers.
+pub mod fixtures {
+    pub const NICHE: &str = "saint_veyn/niche";
+    pub const REGISTER: &str = "saint_veyn/register";
+    pub const BOOK: &str = "saint_veyn/ledger";
+    pub const SEAL: &str = "saint_veyn/dispensary";
+    pub const TIDE_DIAL: &str = "concord/tide_dial";
+    pub(super) const ALL: &[&str] = &[NICHE, REGISTER, BOOK, SEAL, TIDE_DIAL];
 }
 
 impl QuestBook {
@@ -628,20 +637,8 @@ impl QuestBook {
                     return Err(at(format!("unknown turn-in person `{t}`")));
                 }
             }
-            for k in ["kill_equivalents", "coin_hours", "faction"] {
-                let has = match k {
-                    "kill_equivalents" => {
-                        rules.quests.rewards.kill_equivalents.contains_key(&q.size)
-                    }
-                    "coin_hours" => rules.quests.rewards.coin_hours.contains_key(&q.size),
-                    _ => rules.quests.rewards.faction.contains_key(&q.size),
-                };
-                if !has {
-                    return Err(at(format!(
-                        "size `{}` has no quests.json rewards.{k}",
-                        q.size
-                    )));
-                }
+            if !rules.quests.rewards.kill_equivalents.contains_key(&q.size) {
+                return Err(at(format!("unknown reward size {}", q.size)));
             }
             if let Some(f) = &q.faction {
                 rules.faction(f).map_err(|e| at(e.0))?;
@@ -776,6 +773,7 @@ impl QuestBook {
             givers: BTreeSet::new(),
         };
         book.check_dialogue()?;
+        book.check_paths(rules)?;
         Ok(book)
     }
 
@@ -865,6 +863,15 @@ impl QuestBook {
         self.givers.contains(id)
     }
 
+    /// Only available offers and ready hand-ins take priority over a service pin.
+    pub fn quest_pin(&self, log: &QuestLog, level: u32, person: &str) -> bool {
+        self.gives_quests(person) && (self.person(person).is_some_and(|p|
+            p.topics.values().filter_map(|t| t.offer.as_deref())
+                .any(|id| self.can_take(log, id, level).is_ok()))
+            || log.active.iter().any(|(id, active)| self.quest(id).is_some_and(|q|
+                active.step >= q.steps.len() && self.turn_in_of(q) == person)))
+    }
+
     pub fn quest(&self, id: &str) -> Option<&QuestDef> {
         self.quests.get(id).map(|&i| &self.file.quests[i])
     }
@@ -897,7 +904,7 @@ impl QuestBook {
             keywords: keywords(&text),
             text,
             offer: None,
-            news: vec![],
+            ..Reply::default()
         }
     }
 
@@ -954,14 +961,20 @@ impl QuestBook {
         let p = self
             .person(person)
             .ok_or_else(|| LoadError(format!("no person `{person}`")))?;
-        // A quest handed back comes first, then a talk step, then the greeting.
+        // Resolve every ready hand-in in journal order, before ordinary dialogue.
         let ids: Vec<String> = log.active.keys().cloned().collect();
+        let mut words = Vec::new();
+        let mut payments = Vec::new();
         for id in ids {
             if let Some((done, news)) = self.hand_in(rules, log, p, &id)? {
-                let mut r = self.reply(p, &done, who);
-                r.news.push(news);
-                return Ok(r);
+                words.push(done);
+                payments.push(news);
             }
+        }
+        if !payments.is_empty() {
+            let mut r = self.reply(p, &words.join("\n\n"), who);
+            r.news = payments;
+            return Ok(r);
         }
         if let Some(r) = self.talk_step(rules, log, p, None, who) {
             return self.then_hand_in(rules, log, p, r, who);

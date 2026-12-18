@@ -465,6 +465,37 @@ mod tests {
         );
     }
 
+    #[test]
+    fn a_beast_under_the_stairs_and_a_player_beside_them_see_each_other() {
+        use crate::space::{cover_hides, eye, TownCover};
+        use crate::towns::landmarks::Art;
+        let (_, boxes) = walks([0., 0.]).unwrap();
+        let cover = TownCover::new(Art::boxes(&boxes).collect());
+        let blocks = |p, q| cover.blocks(p, q);
+        let mut eyes_hidden = 0;
+        // Wherever a wolf pup fits below the flight, up to the porch.
+        for i in 0..=26 {
+            let z = 1.0 + i as f32 * 0.2;
+            // The two piles at mid-flight may hide a beast standing behind one.
+            if (z - (FOOT + FRONT) * 0.5).abs() < 0.4 {
+                continue;
+            }
+            let beast = [X, 0., z];
+            for side in [-1., 1.] {
+                let player = [X + side * (STAIR + 1.4), 0., z];
+                assert!(
+                    !cover_hides(beast, player, blocks) && !cover_hides(player, beast, blocks),
+                    "hidden under the stairs at z={z}"
+                );
+                eyes_hidden += usize::from(blocks(eye(beast), eye(player)));
+            }
+        }
+        // The railing and treads cut the eye line here: the low line saves it.
+        assert!(eyes_hidden > 4, "{eyes_hidden}");
+        // A beast up on the porch is still out of sight of one under it.
+        assert!(cover_hides([X, Y, Z], [X, 0., Z], blocks));
+    }
+
     fn check_walk(ground: [f32; 2], route: &[[f32; 2]]) {
         let (_, boxes) = walks(ground).unwrap();
         for (x, y) in [(-X, ground[0]), (X, ground[1])] {

@@ -564,3 +564,91 @@ fn every_character_carries_a_home_stone_and_old_saves_get_theirs() {
     assert!(back.has_home_stone(), "and keeps it through the next save");
     assert!(inv.to_save().has_home_stone());
 }
+
+/// Arnd (2026-12-18): pelts from wolves of different levels lay in separate cells. One
+/// family's trophies stack whatever they are worth, the stack keeps their worth, and a pelt
+/// from a save made before (value in the id) joins the stack too.
+#[test]
+fn trophies_of_one_family_stack_across_levels_and_keep_their_worth() {
+    let r = rules();
+    let mut inv = Inventory::new(r, owner("ranger", 10), 0);
+    let take = |inv: &mut Inventory, g: Goods, count| {
+        inv.apply(
+            r,
+            ItemOp::Take {
+                thing: Thing::Goods(g),
+                count,
+            },
+        )
+        .unwrap();
+    };
+    take(&mut inv, r.trophy("beast", 10), 1);
+    take(&mut inv, r.trophy("beast", 20), 1);
+    let old = Goods {
+        id: "trophy_beast_30".into(),
+        ..r.trophy("beast", 30)
+    };
+    take(&mut inv, old, 1);
+    let pelts = inv.get(Loc::Pack(0)).unwrap();
+    assert_eq!(pelts.count, 3, "three pelts, one stack");
+    assert_eq!(pelts.thing.value(), 20, "worth what the three were worth");
+    assert!(inv.get(Loc::Pack(1)).is_none());
+
+    // A cat's pelt is another trophy and keeps its own cell.
+    take(&mut inv, r.trophy("feline", 20), 1);
+    assert_eq!(inv.get(Loc::Pack(1)).unwrap().thing.name(), "Cat Pelt");
+    assert_eq!(inv.get(Loc::Pack(0)).unwrap().count, 3);
+
+    // Split off and dropped back, a pelt joins the stack again.
+    inv.apply(
+        r,
+        ItemOp::Split {
+            from: Loc::Pack(0),
+            count: 1,
+            to: Loc::Pack(5),
+        },
+    )
+    .unwrap();
+    take(&mut inv, r.trophy("beast", 2), 1);
+    inv.apply(
+        r,
+        ItemOp::Move {
+            from: Loc::Pack(5),
+            to: Loc::Pack(0),
+        },
+    )
+    .unwrap();
+    let pelts = inv.get(Loc::Pack(0)).unwrap();
+    assert_eq!(pelts.count, 4);
+    assert_eq!(
+        pelts.thing.value(),
+        16,
+        "(20 + 20 + 2 + 20) / 4 = 15.5, rounded"
+    );
+    assert!(inv.get(Loc::Pack(5)).is_none());
+}
+
+/// Arnd (2026-12-18): only behaviour decides what stacks. A rune found at level 10 and one
+/// found at level 30 set the same augment, so they stack and stay runes of their grade; a
+/// rune of another grade does not.
+#[test]
+fn runes_that_set_the_same_augment_stack_whatever_level_dropped_them() {
+    let r = rules();
+    let mut inv = Inventory::new(r, owner("wizard", 30), 0);
+    let take = |inv: &mut Inventory, g: Goods| {
+        inv.apply(r, ItemOp::Take { thing: Thing::Goods(g), count: 1 }).unwrap();
+    };
+    let low = r.graded_rune("searing", 10, Rarity::Rare).unwrap();
+    let high = r.graded_rune("searing", 30, Rarity::Rare).unwrap();
+    assert_ne!(low.value, high.value, "the level only sets the worth");
+    take(&mut inv, low.clone());
+    take(&mut inv, high.clone());
+    let s = inv.get(Loc::Pack(0)).unwrap();
+    assert_eq!(s.count, 2, "one stack");
+    let Thing::Goods(g) = &s.thing else { panic!("goods") };
+    assert_eq!(g.value, (low.value + high.value).div_ceil(2));
+    assert_eq!(r.rune_grade(g), Some(Rarity::Rare), "still a rare rune");
+    assert_eq!(r.rune_pick(g).and_then(|p| r.pick_rune(&p)).as_ref(), Some(g), "set and taken out, the same rune");
+    take(&mut inv, r.graded_rune("searing", 10, Rarity::Uncommon).unwrap());
+    assert_eq!(inv.get(Loc::Pack(1)).unwrap().count, 1, "another grade, another stack");
+}

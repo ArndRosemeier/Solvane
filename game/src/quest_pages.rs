@@ -1,0 +1,390 @@
+//! Navigation is local. Preview and confirmation both go through the host.
+use super::*;
+use engine::egui::Pos2;
+use engine::ui_skin::Book;
+use solvane_rules::{inventory::Inventory, quests::QuestDef};
+
+#[derive(Default)]
+pub(super) struct Pages {
+    pub tracked: Option<String>,
+    completed: bool,
+    start: usize,
+    detail: usize,
+    pub(super) confirm: Option<String>,
+}
+
+impl QuestUi {
+    pub(super) fn dialogue_controls(
+        &mut self,
+        ui: &SkinUi,
+        t: &Talk,
+        at: Pos2,
+        w: f32,
+        now: f32,
+        out: &mut Vec<Intent>,
+    ) {
+        let cell = |x, width| Rect::from_min_size(at + vec2(x, 0.), vec2(width, 36.));
+        if ui
+            .button(
+                "talk-back",
+                cell(0., 84.),
+                "Back",
+                ButtonKind::Normal,
+                !self.history.is_empty(),
+            )
+            .clicked
+        {
+            if let Some(mut old) = self.history.pop() {
+                old.since = now;
+                self.talk = Some(old);
+                self.choices.clear();
+            }
+        }
+        if ui
+            .button(
+                "talk-hail",
+                cell(92., 94.),
+                "Re-hail",
+                ButtonKind::Normal,
+                true,
+            )
+            .clicked
+        {
+            out.push(Intent::converse(&t.person, None));
+        }
+        ui.text_field(
+            "talk-input",
+            cell(194., w - 278.),
+            &mut self.keyword,
+            "Keyword",
+            48,
+        );
+        if ui
+            .button(
+                "talk-ask",
+                cell(w - 78., 78.),
+                "Ask",
+                ButtonKind::Normal,
+                !self.keyword.trim().is_empty(),
+            )
+            .clicked
+        {
+            out.push(Intent::converse(
+                &t.person,
+                Some(self.keyword.trim().to_lowercase()),
+            ));
+        }
+    }
+
+    pub(super) fn review(
+        &mut self,
+        ui: &SkinUi,
+        page: &Book,
+        book: &QuestBook,
+        t: &Talk,
+        inv: &Inventory,
+        mut at: Pos2,
+        w: f32,
+        out: &mut Vec<Intent>,
+    ) -> f32 {
+        let Some(id) = t.reply.review.get(self.choices.len()) else {
+            return at.y;
+        };
+        let Some(q) = book.quest(id) else { return at.y };
+        ui.ink_label(
+            page,
+            at,
+            Align2::LEFT_TOP,
+            &format!("Lv {}   {}", q.level, q.title),
+            "ink_label",
+            0.15,
+            0.,
+        );
+        at.y += 34.;
+        let (h, _) = ui.ink_text(page, at, w, &self.reward_text(book, q), "ink_note", 0.2);
+        at.y += h + 14.;
+        let Ok(items) = self.rules.quest_gear(&inv.owner.class, q) else {
+            ui.label(at, Align2::LEFT_TOP, "Equipment unavailable.", "tip");
+            return at.y + 38.;
+        };
+        let last = self.choices.len() + 1 == t.reply.review.len();
+        for index in 0..items.len().max(1) {
+            let action = if last { "Hand in" } else { "Next" };
+            let label = if let Some(item) = items.get(index) {
+                let up = if inv.is_upgrade(self.rules, item) {
+                    "  • Upgrade"
+                } else {
+                    ""
+                };
+                format!("{action}   ·   {}{up}", item.name)
+            } else {
+                action.into()
+            };
+            if ui
+                .button(
+                    ("claim", id, index),
+                    Rect::from_min_size(at, vec2(w, 42.)),
+                    &label,
+                    ButtonKind::Primary,
+                    page.age > 0.35,
+                )
+                .clicked
+            {
+                self.choices.push((id.clone(), index as u32));
+                if last {
+                    out.push(Intent::Converse {
+                        person: t.person.clone(),
+                        keyword: t.reply.keyword.clone(),
+                        choices: std::mem::take(&mut self.choices),
+                    });
+                    self.talk = None;
+                }
+            }
+            at.y += 48.;
+        }
+        at.y
+    }
+
+    pub(super) fn journal_pages(
+        &mut self,
+        ui: &SkinUi,
+        page: &Book,
+        book: &QuestBook,
+        log: &QuestLog,
+        out: &mut Vec<Intent>,
+    ) {
+        let l = page.left.min + vec2(56., 44.);
+        let w = page.left.width() - 112.;
+        let switch = Rect::from_min_size(l + vec2(w - 136., 44.), vec2(136., 36.));
+        let tab = if self.pages.completed {
+            "Active"
+        } else {
+            "Completed"
+        };
+        if ui
+            .button("journal-history", switch, tab, ButtonKind::Normal, true)
+            .clicked
+        {
+            self.pages.completed = !self.pages.completed;
+            self.pages.start = 0;
+            self.picked = None;
+        }
+        let mut ids: Vec<_> = if self.pages.completed {
+            log.done.iter().collect()
+        } else {
+            log.active.keys().collect()
+        };
+        ids.retain(|id| book.quest(id).is_some());
+        ids.sort_by_key(|id| book.quest(id).unwrap().level);
+        let count = (((page.left.height() - 218.) / 46.).floor() as usize).max(1);
+        let n = ids.len().div_ceil(count).max(1);
+        self.pages.start = self.pages.start.min(n - 1);
+        let bottom = page.left.max.y - 90.;
+        if n > 1 {
+            navigate(
+                ui,
+                "journal-list",
+                pos2(l.x, bottom),
+                w,
+                &mut self.pages.start,
+                n,
+            );
+        }
+        let visible = &ids[self.pages.start * count..];
+        if !visible
+            .iter()
+            .take(count)
+            .any(|id| Some(id.as_str()) == self.picked.as_deref())
+        {
+            self.select_quest(visible.first().map(|id| id.to_string()));
+        }
+        if ids.is_empty() {
+            let text = if self.pages.completed {
+                "No quests completed yet."
+            } else {
+                "Ask about work in town. Merchants and keepers also have a Talk button."
+            };
+            ui.ink_text(page, l + vec2(0., 100.), w, text, "ink_note", 0.2);
+        }
+        for (i, id) in visible.iter().take(count).enumerate() {
+            let q = book.quest(id).unwrap();
+            let ready = log.active.get(*id).is_some_and(|a| a.step >= q.steps.len());
+            let text = format!(
+                "{:2}   {}{}",
+                q.level,
+                if ready { "Ready · " } else { "" },
+                q.title
+            );
+            let at = l + vec2(0., 98. + 46. * i as f32);
+            let style = if self.picked.as_deref() == Some(id.as_str()) {
+                "ink_label"
+            } else {
+                "ink_note"
+            };
+            ui.ink_label(page, at, Align2::LEFT_TOP, &text, style, 0.12, 0.);
+            ui.ink_rule(page, at + vec2(0., 34.), at + vec2(w, 34.), 0.15);
+            if ui
+                .hit_rect(
+                    ("journal-row", id.as_str()),
+                    Rect::from_min_size(at, vec2(w, 40.)),
+                )
+                .clicked
+            {
+                self.select_quest(Some(id.to_string()));
+            }
+        }
+        if let Some(q) = self.picked.as_deref().and_then(|id| book.quest(id)) {
+            self.detail(ui, page, book, log, q, out);
+        }
+    }
+
+    fn select_quest(&mut self, id: Option<String>) {
+        self.picked = id;
+        self.pages.detail = 0;
+        self.pages.confirm = None;
+    }
+
+    fn detail(
+        &mut self,
+        ui: &SkinUi,
+        page: &Book,
+        book: &QuestBook,
+        log: &QuestLog,
+        q: &QuestDef,
+        out: &mut Vec<Intent>,
+    ) {
+        let r = page.right.min + vec2(56., 44.);
+        let w = page.right.width() - 112.;
+        ui.ink_label(page, r, Align2::LEFT_TOP, &q.title, "ink_label", 0.15, 0.);
+        if let Some(g) = book.person(&q.giver) {
+            let by = format!(
+                "Lv {}   ·   {}, {}",
+                q.level,
+                g.name,
+                self.place_name(&g.town)
+            );
+            ui.ink_text(page, r + vec2(0., 40.), w, &by, "ink_note", 0.2);
+        }
+        let step = log.active.get(&q.id).map_or(q.steps.len(), |a| a.step);
+        let mut leaves = vec![
+            (
+                "Journal",
+                book.journal_line(log, &q.id)
+                    .unwrap_or_else(|| q.done.clone()),
+            ),
+            ("Reward", self.reward_text(book, q)),
+            ("Offered", q.offer.clone()),
+        ];
+        for s in q.steps.iter().take(step) {
+            leaves.push(("Completed", s.text.clone()));
+        }
+        let bottom = page.right.max.y - 90.;
+        self.pages.detail = self.pages.detail.min(leaves.len() - 1);
+        navigate(
+            ui,
+            "journal-detail",
+            pos2(r.x, bottom - 58.),
+            w,
+            &mut self.pages.detail,
+            leaves.len(),
+        );
+        let (heading, body) = &leaves[self.pages.detail];
+        let h = if self.pages.detail == 0 {
+            ui.ink_text(page, r + vec2(0., 94.), w, &q.summary, "ink_body", 0.25)
+                .0
+                + 12.
+        } else {
+            0.
+        };
+        ui.ink_label(
+            page,
+            r + vec2(0., 94. + h),
+            Align2::LEFT_TOP,
+            heading,
+            "ink_label",
+            0.3,
+            0.,
+        );
+        ui.ink_text(page, r + vec2(0., 130. + h), w, body, "ink_note", 0.32);
+        if self.pages.completed {
+            return;
+        }
+        let confirming = self.pages.confirm.as_ref() == Some(&q.id);
+        let tracked = self.pages.tracked.as_ref() == Some(&q.id);
+        let left = Rect::from_min_size(pos2(r.x, bottom), vec2(w * 0.42, 40.));
+        let right = Rect::from_min_size(pos2(r.x + w * 0.46, bottom), vec2(w * 0.54, 40.));
+        if ui
+            .button(
+                "track",
+                left,
+                if confirming {
+                    "Cancel"
+                } else if tracked {
+                    "Untrack"
+                } else {
+                    "Track"
+                },
+                ButtonKind::Normal,
+                true,
+            )
+            .clicked
+        {
+            if confirming {
+                self.pages.confirm = None;
+            } else {
+                self.pages.tracked = (!tracked).then(|| q.id.clone());
+            }
+        }
+        if ui
+            .button(
+                ("abandon", &q.id, confirming),
+                right,
+                if confirming {
+                    "Confirm abandon"
+                } else {
+                    "Give up"
+                },
+                ButtonKind::Danger,
+                page.age > 0.4,
+            )
+            .clicked
+        {
+            if confirming {
+                out.push(Intent::AbandonQuest(q.id.clone()));
+                self.pages.confirm = None;
+            } else {
+                self.pages.confirm = Some(q.id.clone());
+            }
+        }
+    }
+}
+
+fn navigate(ui: &SkinUi, key: &str, at: Pos2, w: f32, index: &mut usize, total: usize) {
+    for (forward, x, label, enabled) in [
+        (false, 0., "Previous", *index > 0),
+        (true, w - 116., "Next", *index + 1 < total),
+    ] {
+        if ui
+            .button(
+                (key, forward),
+                Rect::from_min_size(at + vec2(x, 0.), vec2(116., 36.)),
+                label,
+                ButtonKind::Normal,
+                enabled,
+            )
+            .clicked
+        {
+            if forward {
+                *index += 1;
+            } else {
+                *index -= 1;
+            }
+        }
+    }
+    ui.label(
+        at + vec2(w / 2., 18.),
+        Align2::CENTER_CENTER,
+        &format!("{} / {}", *index + 1, total),
+        "ink_note",
+    );
+}
