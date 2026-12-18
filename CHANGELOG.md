@@ -2,10 +2,14 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.620 (2026-12-18)
+## 0.621 (2026-12-18)
 
 - Solkara winds around the First Flame. Follow the bronze arcade from the pilot court past crescent workshops and out to the basalt and sunstone homes. Four roads cut across the spiral.
 - Both runs of mineral baths on the Concord approach have flowing cascades. Water breaks over the stone lips and spreads into the pools below.
+
+## 0.620 (2026-12-18)
+
+- A screenshot now shows that it was taken: a camera shutter clicks, and a small glass pane at the top says "Screenshot saved" with the file's path (or why it failed), above every window and the HUD. A quick Shift+F10 is no longer mistaken for plain F10 (Engine 0.423).
 
 ## 0.619 (2026-12-18)
 
