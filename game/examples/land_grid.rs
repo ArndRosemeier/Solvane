@@ -31,7 +31,7 @@ fn main() {
     let rows = n.div_ceil(threads);
     std::thread::scope(|s| {
         for (t, chunk) in grid.chunks_mut(rows * n * BYTES).enumerate() {
-            let (c, palette) = (&c, &palette);
+            let (c, palette, area) = (&c, &palette, &area);
             s.spawn(move || {
                 for (k, cell) in chunk.chunks_mut(BYTES).enumerate() {
                     let (i, j) = (k % n, t * rows + k / n);
@@ -51,9 +51,14 @@ fn main() {
                         .road_at(x, z)
                         .is_some_and(|r| r.distance < r.width_m * 0.5);
                     let water = c.water_level(x, z).is_some_and(|l| l > h) || h < 0.0;
+                    // The hand-built patch keeps its own fields.
+                    let field = match c.outside_patch(x, z) <= 0.0 {
+                        true => area.cover(x, z).in_field as u8 as f32,
+                        false => c.field_at(x, z),
+                    };
                     cell[4..].copy_from_slice(&[
                         best as u8,
-                        byte(c.field_at(x, z)),
+                        byte(field),
                         byte(form.cliff),
                         byte(form.talus),
                         byte(form.top),

@@ -79,6 +79,7 @@
     "warp_m": 9.0,
     "near_road_m": 500.0,
     "far_share": 0.35,
+    "home_m": [450.0, 950.0],
     "grain": 1.0,
     "green": 0.1,
     "orchard": 0.0,

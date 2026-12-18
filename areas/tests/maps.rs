@@ -257,10 +257,55 @@ fn fields_exist_but_do_not_cover_everything() {
     let share = fields as f32 / n as f32;
     println!("fields cover {:.0}%", share * 100.0);
     assert!(
-        share > 0.08 && share < 0.45,
+        share > 0.01 && share < 0.45,
         "fields cover {:.0}%",
         share * 100.0
     );
+}
+
+/// The patch and the continent grow fields by one rule: the patch's homes
+/// are farming settlements of the continent's map, where that map has them,
+/// and both reach as far.
+#[test]
+fn the_patchs_homes_are_farming_places_of_the_continent() {
+    use solvane_areas::{data::MapFile, world::WorldMap};
+    let data = dir().join("..");
+    let json = |path: PathBuf| -> serde_json::Value {
+        serde_json::from_str(&std::fs::read_to_string(&path).expect("file")).expect("json")
+    };
+    let patch: MapFile =
+        serde_json::from_value(json(dir().join("maps/suncoast_patch.json"))).expect("map");
+    let world = WorldMap::load(&data, "veridia").expect("veridia");
+    assert!(!patch.homes.is_empty(), "the patch has barley, so someone farms it");
+    for h in &patch.homes {
+        let p = world.places.iter().find(|p| p.id == h.place);
+        let p = p.unwrap_or_else(|| panic!("{} is no place of Veridia", h.place));
+        assert!(p.farms(), "{} does not farm", h.place);
+        assert_eq!((p.at, p.footprint_m), (h.at, Some(h.footprint_m)), "{}", h.place);
+    }
+    let own = json(dir().join(format!("biomes/{}.json", patch.biome)));
+    let far = json(data.join(format!("world/veridia/biomes/{}.json", patch.biome)));
+    assert_eq!(own["ground"]["fields"]["home_m"], far["farmland"]["home_m"]);
+}
+
+#[test]
+#[ignore = "slow: loads the patch, about 100 ms"]
+fn no_field_of_the_patch_lies_out_of_a_homes_reach() {
+    let a = patch();
+    let b = a.map.bounds;
+    let (mut fields, mut z) = (0, b[1]);
+    while z <= b[3] {
+        let mut x = b[0];
+        while x <= b[2] {
+            if a.cover(x, z).in_field {
+                fields += 1;
+                assert!(a.home_share(x, z) > 0.0, "a field at ({x}, {z}) with nobody near");
+            }
+            x += 10.0;
+        }
+        z += 10.0;
+    }
+    assert!(fields > 0);
 }
 
 #[test]
@@ -324,5 +369,6 @@ fn the_ground_is_painted_whole_and_the_road_stays_clear_of_wild_grass() {
         wild += (w > 0.5) as usize;
     }
     // Some of the land is left wild, most is grazed.
+    println!("{wild} of 400 points wild");
     assert!(wild > 10 && wild < 200, "{wild} of 400 points wild");
 }

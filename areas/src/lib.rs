@@ -123,6 +123,10 @@ pub struct Area {
 
 use world::{dist2, seg_dist};
 
+/// How much more of the downs goes wild, and how much fuller its patches
+/// grow, out of every home's reach than beside one.
+const UNKEPT_WILD: f32 = 0.25;
+
 /// Local (x, z) turned by Engine yaw and moved to `at`.
 fn to_world(at: [f32; 2], yaw_deg: f32, l: [f32; 2]) -> [f32; 2] {
     let (s, c) = yaw_deg.to_radians().sin_cos();
@@ -216,6 +220,12 @@ impl Area {
             .cell_range()
             .filter(|&(u, v)| area.field_cell(u, v))
             .collect();
+        if let Some(p) = area.map.fields_at.iter().find(|p| area.home_share(p[0], p[1]) <= 0.0) {
+            return bad(format!(
+                "fields_at ({}, {}) has no home of the map within reach to work it",
+                p[0], p[1]
+            ));
+        }
         let f = &area.biome.ground.fields;
         let forced: Vec<(i64, i64)> = area
             .map
@@ -424,8 +434,20 @@ impl Area {
         (u0..=u1).flat_map(move |u| (v0..=v1).map(move |v| (u, v)))
     }
 
-    /// Is this cell of the field grid a field (chosen, near enough a road to
-    /// be farmed, and gentle at its centre)?
+    /// How much of its fields the land at a point keeps, 0..1, by how far it
+    /// lies from the nearest home of the map (the continent's rule,
+    /// `Continent::home_share`). Nobody near: no field, whatever road passes.
+    pub fn home_share(&self, x: f32, z: f32) -> f32 {
+        let reach = self.biome.ground.fields.home_m;
+        let near = |h: &Home| {
+            let edge = (h.at[0] - x).hypot(h.at[1] - z) - h.footprint_m;
+            farmland::home_nearness(reach, edge)
+        };
+        self.map.homes.iter().map(near).fold(0.0, f32::max)
+    }
+
+    /// Is this cell of the field grid a field (chosen, near enough a home and
+    /// a road to be farmed, and gentle at its centre)?
     fn field_cell(&self, cu: i64, cv: i64) -> bool {
         let f = &self.biome.ground.fields;
         let seed = self.map.seed;
@@ -433,10 +455,12 @@ impl Area {
             (cu as f32 + 0.5) * f.cell_m[0],
             (cv as f32 + 0.5) * f.cell_m[1],
         );
-        // Farms keep near the roads.
+        // Someone lives near enough to work it, and of their land the fields
+        // keep near the roads.
+        let home = self.home_share(centre[0], centre[1]);
         let road_d = self.road(centre[0], centre[1]).map_or(f32::MAX, |r| r.0);
         let near = 1.0 - smoothstep(f.near_road_m * 0.6, f.near_road_m, road_d);
-        let share = f.share * (f.far_share + (1.0 - f.far_share) * near);
+        let share = f.share * home * (f.far_share + (1.0 - f.far_share) * near);
         // Cells come in sizes: some fields are two cells long.
         let pair = (unit(hash3(seed ^ 0xF1E1E, cu, 0)) < 0.5) as i64 * cv.rem_euclid(2);
         if unit(hash3(seed ^ 0xF1E1D, cu, cv.div_euclid(2) * 2 + pair)) >= share {
@@ -542,9 +566,12 @@ impl Area {
         }
         // Steeper banks go ungrazed.
         w = w.max(noise::smoothstep(0.22, 0.4, self.slope(x, z)) * 0.8);
-        // Patches on the open downs.
-        let patch = noise::smoothstep(0.35, 0.7, noise::fbm2(seed + 1, x / 23.0, z / 23.0, 3));
-        (w.max(patch * 0.6) * off_road * (1.0 - self.rubble(x, z))).clamp(0.0, 1.0)
+        // Patches on the open downs, fuller where nobody lives near enough to
+        // graze them down or put the land under the plough.
+        let unkept = UNKEPT_WILD * (1.0 - self.home_share(x, z));
+        let rough = noise::fbm2(seed + 1, x / 23.0, z / 23.0, 3);
+        let patch = noise::smoothstep(0.35 - unkept, 0.7 - unkept, rough);
+        (w.max(patch * (0.6 + unkept)) * off_road * (1.0 - self.rubble(x, z))).clamp(0.0, 1.0)
     }
 
     /// How much of each painted role covers a point, in the order turf,

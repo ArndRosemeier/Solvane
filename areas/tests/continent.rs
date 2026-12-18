@@ -563,7 +563,9 @@ fn suncoast_fields_stand_by_the_roads_with_walls_round_them() {
         .position(|r| r.biome == "suncoast_downs")
         .expect("suncoast");
     // Along the roads through the Suncoast outside the patch, a good part
-    // of the land beside them is field.
+    // of the land beside them is field where a village is near, and none of
+    // it where nobody lives to work it: a road alone grows no field.
+    let farm = c.farm(sun).expect("the Suncoast farms");
     let (mut near, mut field) = (0, 0);
     for road in &c.roads {
         for p in road.line.iter().step_by(3) {
@@ -572,9 +574,11 @@ fn suncoast_fields_stand_by_the_roads_with_walls_round_them() {
             }
             for side in [-40.0f32, 40.0] {
                 let (x, z) = (p[0] + side, p[1] + side * 0.5);
-                near += 1;
+                let home = c.home_share(sun, farm, x, z);
+                near += (home > 0.6) as usize;
                 if c.field_at(x, z) > 0.5 {
-                    field += 1;
+                    assert!(home > 0.0, "a field at ({x}, {z}) with nobody near");
+                    field += (home > 0.6) as usize;
                     assert!(c.grain_at(x, z) > 0.5, "barley stands in a field");
                     assert!(c.water_level(x, z).is_none(), "no field in the water");
                 }
