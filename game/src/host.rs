@@ -113,6 +113,10 @@ pub const CORPSE_S: f32 = 30.0;
 /// How far tab targeting reaches.
 pub const TAB_RANGE_M: f32 = 45.0;
 
+/// A player who moves this far from a targeted mob loses the target, metres.
+/// Past the click reach (80 m from the camera), so a fresh click never drops.
+pub const TARGET_DROP_M: f32 = 100.0;
+
 /// How fast Engine may carry out a forced move (charge, knockback), m/s.
 pub const FORCED_MPS: f32 = 24.0;
 
@@ -1814,6 +1818,24 @@ impl Host {
         v.into_iter().map(|x| x.0).collect()
     }
 
+    /// A mob (or wild animal) left far behind drops out of the player's
+    /// target. Allies stay selected at any distance (party frames pick them).
+    fn forget_far_targets(&mut self) {
+        let far: Vec<(PlayerId, UnitId)> = self
+            .players
+            .iter()
+            .filter_map(|(who, p)| {
+                let t = self.fight.unit(p.unit).target()?;
+                let foe = self.fight.unit(t).side() != Side::Players;
+                (foe && self.fight.distance(p.unit, t) > TARGET_DROP_M).then_some((*who, p.unit))
+            })
+            .collect();
+        for (who, unit) in far {
+            self.fight.clear_target(unit);
+            self.emit(Event::Targeted { who, target: None });
+        }
+    }
+
     fn next_tab_target(&self, who: PlayerId) -> Option<UnitId> {
         let order = self.tab_order(who);
         let cur = self
@@ -2322,6 +2344,7 @@ impl Host {
         self.illusion_tick();
         self.exchange_watch();
         self.quest_places_reached();
+        self.forget_far_targets();
     }
 
     /// Mobs notice players within their aggro radius (ai.json), and pull
@@ -2799,6 +2822,27 @@ mod tests {
         assert!(h.take_events().iter().any(|e| matches!(
             e.event, Event::Refused { who: id, why: Refused::Meditation } if id == other
         )));
+    }
+
+    #[test]
+    fn a_mob_left_far_behind_drops_out_of_the_target_but_an_ally_stays() {
+        let mut h = host();
+        let who = h.join("Ava", [0.; 3], 0.);
+        let friend = h.join("Bram", [0.; 3], 0.);
+        let unit = h.players[&who].unit;
+        let foe = h.spawn_mob("redjaw_scout", 1, [TARGET_DROP_M - 10., 0., 0.], 0., 0, 0).unwrap();
+        h.apply_intent(who, Intent::Target(Some(foe as u32)));
+        h.tick();
+        assert_eq!(h.fight.unit(unit).target(), Some(foe), "still in reach");
+        h.put_player(who, [-20., 0., 0.], 0.);
+        let _ = h.take_events();
+        h.tick();
+        assert_eq!(h.fight.unit(unit).target(), None, "dropped past {TARGET_DROP_M} m");
+        assert!(h.take_events().iter().any(|e| matches!(e.event, Event::Targeted { who: w, target: None } if w == who)));
+        h.apply_intent(who, Intent::Target(Some(h.players[&friend].unit as u32)));
+        h.put_player(who, [-500., 0., 0.], 0.);
+        h.tick();
+        assert_eq!(h.fight.unit(unit).target(), Some(h.players[&friend].unit));
     }
 
     #[test]
