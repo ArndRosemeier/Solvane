@@ -2,7 +2,7 @@
 //! counterclockwise from above. A reflected bank reverses the winding.
 //! The grain belongs to the bed, independent of which face is exposed.
 use engine::prelude::*;
-use solvane_areas::noise::Rng;
+use solvane_areas::{noise::Rng, recipes::Stone};
 
 pub(crate) struct Slab {
     pub rings: [[Vec3; 6]; 3],
@@ -84,13 +84,14 @@ pub(crate) fn split(rng: &mut Rng, foot: Vec3, size: Vec3, drift: Vec3) -> Slab 
     }
 }
 
-/// Open-ground rocks share the same mix in both stone palettes. Shore
+/// Open-ground rocks share the same mix in the granite and sandstone
+/// palettes; chalk never wears round, so it has no boulder. Shore
 /// pebbles, authored rocks and cliff-foot scree have their own shapes.
-pub(super) fn loose_stone(roll: u64, sand: bool) -> &'static str {
-    let kinds = if sand {
-        ["sand_boulder", "sand_block", "sand_slab"]
-    } else {
-        ["boulder", "block", "slab"]
+pub(super) fn loose_stone(roll: u64, stone: Stone) -> &'static str {
+    let kinds = match stone {
+        Stone::Granite => ["boulder", "block", "slab"],
+        Stone::Sandstone => ["sand_boulder", "sand_block", "sand_slab"],
+        Stone::Chalk => ["chalk_slab", "chalk_block", "chalk_slab"],
     };
     kinds[match roll % 16 {
         0 => 0,
@@ -99,10 +100,21 @@ pub(super) fn loose_stone(roll: u64, sand: bool) -> &'static str {
     }]
 }
 
+/// The blocks and slabs lying at a wall's foot, in the region's stone.
+pub(super) fn foot_stone(pick: usize, stone: Stone) -> &'static str {
+    let kinds = match stone {
+        Stone::Granite => ["block", "slab"],
+        Stone::Sandstone => ["sand_block", "sand_slab"],
+        Stone::Chalk => ["chalk_block", "chalk_slab"],
+    };
+    kinds[pick % 2]
+}
+
 #[test]
 fn loose_stone_is_predominantly_broken() {
-    for sand in [true, false] {
-        let rounded = (0..16).filter(|&i| loose_stone(i, sand).ends_with("boulder"));
-        assert_eq!(rounded.count(), 1);
+    for stone in [Stone::Granite, Stone::Sandstone, Stone::Chalk] {
+        let rounded = (0..16).filter(|&i| loose_stone(i, stone).ends_with("boulder"));
+        assert_eq!(rounded.count(), usize::from(stone != Stone::Chalk), "{stone:?}");
+        assert!((0..2).all(|i| !foot_stone(i, stone).ends_with("boulder")));
     }
 }

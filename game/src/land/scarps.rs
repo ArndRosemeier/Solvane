@@ -187,13 +187,17 @@ fn clad(
             if rise < LEAST_RISE {
                 continue;
             }
+            let out = rng.range([0.35, 1.]) + rng.range([0., 0.6]);
             let block = Block {
                 at: Vec3::new(q.x - origin.x, y, q.y - origin.y),
                 right,
+                up: Vec3::Y,
                 uphill,
                 half: width * 0.5,
                 rise,
-                out: rng.range([0.35, 1.]) + rng.range([0., 0.6]),
+                out,
+                deep: out + BEDDED,
+                back: false,
                 turn: rng.range([-0.1, 0.1]),
                 lean: 0.07 + rng.range([-0.03, 0.03]),
                 skew: [rng.range([-0.25, 0.25]), rng.range([-0.25, 0.25])],
@@ -221,11 +225,16 @@ const LEAST_RISE: f32 = 1.6;
 struct Block {
     at: Vec3,
     right: Vec3,
+    up: Vec3,
     uphill: Vec3,
     half: f32,
     rise: f32,
     /// How far the face stands out of the wall.
     out: f32,
+    /// From the face to the back, metres.
+    deep: f32,
+    /// Whether the back is drawn: a block in a wall has none to show.
+    back: bool,
     /// The face's turn and backward lean, as slopes.
     turn: f32,
     lean: f32,
@@ -247,12 +256,12 @@ impl Block {
         let x = sx * self.half + (z + self.out) * self.skew[side];
         // Top and bottom are the same bedding plane, a bed apart.
         let y = up + self.dip.x * x + self.dip.y * z;
-        self.at + self.right * x + Vec3::Y * y + self.uphill * z
+        self.at + self.right * x + self.up * y + self.uphill * z
     }
 
     fn draw(&self, mesh: &mut Mesh) -> EngineResult<()> {
         let chip = self.chip.min(self.rise * 0.4);
-        let deep = self.out + BEDDED;
+        let deep = self.deep;
         // Per side: foot and brow of the face, front and back of the top, back of the foot.
         let ring = |side| {
             [
@@ -282,8 +291,63 @@ impl Block {
         face(&[r[0], r[1], r[2], r[4]])?;
         face(&[r[2], r[3], r[4]])?;
         face(&[l[4], l[2], l[1], l[0]])?;
-        face(&[l[4], l[3], l[2]])
+        face(&[l[4], l[3], l[2]])?;
+        if self.back {
+            face(&[l[4], r[4], r[3], l[3]])?;
+        }
+        Ok(())
     }
+}
+
+/// How far a fallen block goes on under the ground, metres.
+const ROOT: f32 = 1.1;
+
+/// A block fallen from a face, lying loose: the same flat faces between
+/// two beds and two joints, whole, tipped as it came to rest and sunk in
+/// until no corner of its foot hangs in the air. Built round the middle of
+/// its footprint with the ground at 0. With the mesh: how far it reaches
+/// from its middle, and its top.
+pub fn fallen(slab: bool, seed: u64) -> EngineResult<(Mesh, f32, f32)> {
+    let mut rng = Rng::new(hash3(0xFA11, seed as i64, i64::from(slab)));
+    let (half, rise, deep) = if slab {
+        (rng.range([1.1, 1.9]), rng.range([0.45, 0.8]), rng.range([1.6, 2.6]))
+    } else {
+        (rng.range([0.8, 1.4]), rng.range([1., 1.7]), rng.range([1.3, 2.1]))
+    };
+    // Tipped a little about both level axes (a slab lies flatter).
+    let most = if slab { 0.2 } else { 0.38 };
+    let turn = Quat::from_rotation_z(rng.range([-most, most])) * Quat::from_rotation_x(rng.range([-most, most]));
+    // It goes on into the ground, so it also lies in a slope (and when
+    // the scatter makes it larger) with nothing of its foot in the air.
+    let block = |at: Vec3| Block {
+        at,
+        right: turn * Vec3::X,
+        up: turn * Vec3::Y,
+        uphill: turn * Vec3::Z,
+        half,
+        rise: rise + ROOT,
+        out: deep * 0.5,
+        deep,
+        back: true,
+        turn: 0.08,
+        lean: 0.06,
+        skew: [0.2, -0.15],
+        chip: if slab { 0.2 } else { 0.45 },
+        dip: Vec2::ZERO,
+        color: rgb(236, 236, 236),
+    };
+    // Where it lies when its foot's highest corner is just under the ground.
+    let rough = block(Vec3::ZERO);
+    let foot = [(0, None), (1, None), (0, Some(deep)), (1, Some(deep))].map(|(side, z)| rough.corner(side, 0., z));
+    let middle = foot.iter().sum::<Vec3>() / 4.;
+    let sunk = foot.iter().map(|p| p.y).fold(f32::MIN, f32::max) + ROOT;
+    let mut mesh = Mesh::new();
+    block(Vec3::new(-middle.x, -sunk, -middle.z)).draw(&mut mesh)?;
+    let (min, max) = mesh
+        .bounds()
+        .ok_or_else(|| EngineError::InvalidValue("a fallen block has no points".into()))?;
+    let reach = min.x.abs().max(max.x).max(min.z.abs()).max(max.z);
+    Ok((mesh, reach, max.y))
 }
 
 #[cfg(test)]
@@ -320,6 +384,19 @@ fn a_sheer_run_is_clad_once_with_blocks_bedded_in_its_face() -> EngineResult<()>
         assert!(over <= 30., "a block stands {} m over the rim: a tooth", over - 30.);
     }
     assert_eq!(runs, 1, "one cell owns the stretch");
+    // A fallen block is whole, flat-faced and lies in the ground.
+    for (slab, seed) in [(false, 11), (false, 12), (true, 11), (true, 13)] {
+        let (mesh, reach, top) = fallen(slab, seed)?;
+        let model = mesh.build();
+        let middle = model.positions.iter().sum::<Vec3>() / model.positions.len() as f32;
+        for (p, n) in model.positions.iter().zip(&model.normals) {
+            assert!(n.dot(*p - middle) > 0., "a face at {p} looks into the block: {n}");
+        }
+        let low = model.positions.iter().map(|p| p.y).fold(f32::MAX, f32::min);
+        assert!(low < -1. && top > 0.3 && top < 2.6, "it lies in the ground: {low} to {top}");
+        assert!((0.8..3.4).contains(&reach), "reach {reach}");
+        assert!(model.positions.len() <= 64, "a few flat faces: {}", model.positions.len());
+    }
     assert!(survey(&|x, _| x * 0.5, 2, 0).is_none(), "a slope is no wall");
     Ok(())
 }

@@ -843,7 +843,7 @@ fn region_look<'a>(c: &'a Continent, pk: &ResolvedHabitatPocket) -> RegionLook<'
         (true, false) => "oak_stump",
         (false, _) => "pine_stump",
     };
-    let rock_family = if recipe.and_then(|r| r.stone.as_deref()) == Some("sandstone")
+    let rock_family = if recipe.map(|r| r.stone) == Some(solvane_areas::recipes::Stone::Sandstone)
         || matches!(
             region_id,
             "grom_vash_the_red_crags" | "the_eastern_bloodsteppe"

@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.625 (2026-12-18)
+
+- The loose rocks of the Suncoast are chalk: white flat-faced blocks and slabs broken along the beds, in the walls' own rock with its flint seams, tipped as they fell and lying in the ground. The brown round boulders are gone from the downs and from the feet of the walls. A region's recipe names its stone (`scatter.stone`: granite, sandstone or chalk); a name it does not know stops the load.
+
 ## 0.624 (2026-12-18)
 
 - The made tunnel in the west of the Suncoast has its worked portals. Its bore is wider than it is high, and the portal's pointed arch was too flat to build, which left the two pieces of land at its mouths empty (no trees, no rocks, no portal). A portal's arch now springs lower over a wide bore.

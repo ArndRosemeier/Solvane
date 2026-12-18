@@ -1657,6 +1657,27 @@ fn add_rocks(out: &mut ModelSets) -> EngineResult<()> {
             set.iter().map(|r| (r.lod_levels(), footing(r))).collect(),
         ));
     }
+    add_chalk(out)
+}
+
+/// The set and scale of the chalk walls (the Suncoast's `cliff` ground):
+/// what falls from them is of the same rock.
+const CHALK_SET: (&str, f32) = ("chalk_cliff", 8.0);
+
+/// Chalk breaks along its beds into flat-faced blocks and slabs and never
+/// wears round (recipe `stone` "chalk"): the blocks of the scarps, fallen.
+fn add_chalk(out: &mut ModelSets) -> EngineResult<()> {
+    let chalk = crate::material_assets::layer(textures_dir().join(CHALK_SET.0), CHALK_SET.1)?;
+    for (name, slab) in [("chalk_block", false), ("chalk_slab", true)] {
+        let mut set = vec![];
+        for k in 0..3 {
+            let (mut mesh, foot, height) = scarps::fallen(slab, k + 11)?;
+            chalk.apply_triplanar(&mut mesh)?;
+            mesh.set_surface_material(SurfaceMaterial::STONE.with_seed(163.));
+            set.push((vec![LodLevel::new(mesh, 320.0)], Footing::Rock { foot, height }));
+        }
+        out.push((name.to_string(), false, set));
+    }
     Ok(())
 }
 
@@ -2208,12 +2229,12 @@ impl Land {
             .unwrap_or(look.tree.as_str());
         let shrub = recipe.and_then(|r| r.shrub.as_deref()).unwrap_or("shrub");
         let clump = |scale, cover| foliage::clump(seed, rule, x, z, scale, cover);
-        let sand = recipe.and_then(|r| r.stone.as_deref()) == Some("sandstone");
+        let stone = recipe.map(|r| r.stone).unwrap_or_default();
         let rock = || {
             // Reserve water-worn boulders for an occasional exception.
             // Hash position rather than cycling silhouettes in rows.
             let roll = noise::hash3(seed, (x * 4.).floor() as i64, (z * 4.).floor() as i64);
-            fracture::loose_stone(roll, sand)
+            fracture::loose_stone(roll, stone)
         };
         let (amount, kind) = match rule.salt {
             1 => {
@@ -2303,11 +2324,7 @@ impl Land {
             }
             14 => (
                 0.85 * self.wall_foot(x, z),
-                if sand {
-                    ["sand_block", "sand_slab"]
-                } else {
-                    ["block", "slab"]
-                }[((x * 5.0 + z * 11.0).abs() as usize) % 2],
+                fracture::foot_stone((x * 5.0 + z * 11.0).abs() as usize, stone),
             ),
             9 | 10 => {
                 let woods = woods(x, z, trees);
