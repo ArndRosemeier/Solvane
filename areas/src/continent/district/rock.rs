@@ -176,17 +176,12 @@ impl District {
         let whole = self.uncut(&col, x, z);
         // Rock hangs in the air: none of it under the land's own surface.
         let mut rock = Rock {
-            floor: self.pierce([x, z], whole).rise,
+            floor: self.capped(x, z, self.pierce([x, z], whole).rise),
             ..Rock::default()
         };
-        // The roof of a passage: the block as it stood, above the arch. Only
-        // rock roofs it; through the talus it is an open gully.
-        if let Some(o) = roof {
-            let low = o.ceiling();
-            let lit = self.passages.iter().any(|p| p.under_shaft([x, z]));
-            if whole.talus < 0.05 && whole.rise - low >= LEAST_ROOF_M && !lit {
-                rock.push(low, whole.rise);
-            }
+        // The roof of a passage: as high as the land beside it stands.
+        if let Some([low, high]) = roof.and_then(|_| self.roof_span([x, z], whole)) {
+            rock.push(low, self.capped(x, z, high));
         }
         // (Cut to the land, whatever is left of a bed stands on it.)
         for s in juts.into_iter().flat_map(|j| j.iter()) {
@@ -304,10 +299,41 @@ impl District {
             }
         }
         rows.retain(|_, r| !r.is_empty());
-        let roots = self.keep_held(&mut rows, &mut top, step);
-        let mut juts = self.cut_to_held(&rows, &roots, land, step);
-        self.drop_loose(&mut juts, land);
-        juts
+        // What is loose from close by goes after the lattice has held it,
+        // and may be what held a neighbour on the lattice: so again, until
+        // the lattice finds every row it kept in what was laid.
+        loop {
+            let roots = self.keep_held(&mut rows, &mut top, step);
+            let mut juts = self.cut_to_held(&rows, &roots, land, step);
+            self.drop_loose(&mut juts, land);
+            if Self::forget_lost(&mut rows, &juts, &mut |k| (land(at(k)[0], at(k)[1]), top(k)), step) == 0 {
+                return juts;
+            }
+        }
+    }
+
+    /// Take the rows out that the laid beds no longer hold at their
+    /// lattice point; how many went. `ground` gives the district's base and
+    /// the land's top at a point.
+    fn forget_lost(
+        rows: &mut HashMap<(i32, i32), Vec<(i32, bool)>>,
+        juts: &Juts,
+        ground: &mut dyn FnMut((i32, i32)) -> (f32, f32),
+        step: f32,
+    ) -> usize {
+        let mut lost = 0;
+        for (&k, col) in rows.iter_mut() {
+            let (base, own) = ground(k);
+            let spans = juts.get(&(k.0 * Self::LATTICE_CELLS, k.1 * Self::LATTICE_CELLS));
+            let before = col.len();
+            col.retain(|r| {
+                let y = r.0 as f32 * step;
+                spans.is_some_and(|s| s.iter().any(|s| (base + s[0]).max(own) < y && y < base + s[1]))
+            });
+            lost += before - col.len();
+        }
+        rows.retain(|_, col| !col.is_empty());
+        lost
     }
 
     /// Take out what is left loose from close by: a corner of a bed that
@@ -367,16 +393,24 @@ impl District {
         });
     }
 
-    /// Mark the rock that is held. By the land: the lattice point under it
-    /// or beside it is in the ground. By rock that is held: along the
-    /// lattice's edges.
+    /// Mark the rock that is held: a bed juts out of a wall, so at its own
+    /// level it reaches the land, straight (the lattice point beside it is
+    /// in the ground) or through held rock of that level.
+    ///
+    /// The ground under a bed holds nothing, nor does the bed below it:
+    /// where the land was cut away after the rule had laid its beds (a
+    /// cleft's mouth, a way up, a road's room), what was left of them
+    /// stood on the ground underneath, held from below: needles on the
+    /// rim, a post with a cap, a bar across two of them with a window
+    /// under it (Arnd, 2026-12-18: "clear remnants of cutting"). What is
+    /// one lattice point thin goes as well: a finger, a bar.
     ///
     /// Returns the roots: per lattice point, the heights at which rock
     /// stands in for the land there, so that a bed the lattice joins to the
     /// land also meets it from close by. (Between two lattice points the
     /// land's face and the bed's own end can lie a metre or two apart: a
     /// slot of air that the lattice never sees and a walker does.) Under a
-    /// bed that the ground holds from below, down to that ground; beside
+    /// held bed that lies right on the ground, down to that ground; beside
     /// one that the wall holds, the bed's level on into the wall.
     fn keep_held(
         &self,
@@ -385,37 +419,75 @@ impl District {
         step: f32,
     ) -> Roots {
         const AROUND: [(i32, i32); 4] = [(1, 0), (-1, 0), (0, 1), (0, -1)];
-        let mut open = vec![];
-        let mut roots = Roots::new();
-        for (&k, col) in rows.iter_mut() {
-            let own = top(k);
-            let beside = AROUND.map(|(a, b)| ((k.0 + a, k.1 + b), top((k.0 + a, k.1 + b))));
-            for (n, held) in col.iter_mut() {
-                let y = *n as f32 * step;
-                let level = [y - 0.5 * step, y + 0.5 * step];
-                if y - step <= own {
-                    *held = true;
-                    roots.entry(k).or_default().push([own - 1.0, level[1]]);
-                }
-                for (at, _) in beside.iter().filter(|(_, h)| *h >= y) {
-                    *held = true;
-                    roots.entry(*at).or_default().push(level);
-                }
-                if *held {
-                    open.push((k, *n));
+        loop {
+            for col in rows.values_mut() {
+                col.iter_mut().for_each(|r| r.1 = false);
+            }
+            let mut open = vec![];
+            for (&k, col) in rows.iter_mut() {
+                let beside = AROUND.map(|(a, b)| top((k.0 + a, k.1 + b)));
+                for (n, held) in col.iter_mut() {
+                    if beside.iter().any(|h| *h >= *n as f32 * step) {
+                        *held = true;
+                        open.push((k, *n));
+                    }
                 }
             }
+            while let Some((k, n)) = open.pop() {
+                for (a, b) in AROUND {
+                    let k = (k.0 + a, k.1 + b);
+                    let Some(row) = rows.get_mut(&k).and_then(|col| col.iter_mut().find(|r| r.0 == n))
+                    else {
+                        continue;
+                    };
+                    if !row.1 {
+                        row.1 = true;
+                        open.push((k, n));
+                    }
+                }
+            }
+            for col in rows.values_mut() {
+                col.retain(|r| r.1);
+            }
+            rows.retain(|_, col| !col.is_empty());
+            // Thin: nothing solid on either side of it, across or along.
+            let mut thin = vec![];
+            for (&k, col) in rows.iter() {
+                for &(n, _) in col {
+                    let mut solid = |a: i32, b: i32| {
+                        let at = (k.0 + a, k.1 + b);
+                        top(at) >= n as f32 * step
+                            || rows.get(&at).is_some_and(|col| col.iter().any(|r| r.0 == n))
+                    };
+                    if !((solid(1, 0) || solid(-1, 0)) && (solid(0, 1) || solid(0, -1))) {
+                        thin.push((k, n));
+                    }
+                }
+            }
+            if thin.is_empty() {
+                break;
+            }
+            for (k, n) in thin {
+                if let Some(col) = rows.get_mut(&k) {
+                    col.retain(|r| r.0 != n);
+                }
+            }
+            rows.retain(|_, col| !col.is_empty());
         }
-        while let Some((k, n)) = open.pop() {
-            let level = AROUND.iter().map(|(a, b)| ((k.0 + a, k.1 + b), n));
-            for (k, n) in level.chain([(k, n + 1), (k, n - 1)]) {
-                let Some(row) = rows.get_mut(&k).and_then(|col| col.iter_mut().find(|r| r.0 == n))
-                else {
-                    continue;
-                };
-                if !row.1 {
-                    row.1 = true;
-                    open.push((k, n));
+        let mut roots = Roots::new();
+        for (&k, col) in rows.iter() {
+            let own = top(k);
+            for &(n, _) in col {
+                let y = n as f32 * step;
+                let level = [y - 0.5 * step, y + 0.5 * step];
+                if y - step <= own {
+                    roots.entry(k).or_default().push([own - 1.0, level[1]]);
+                }
+                for (a, b) in AROUND {
+                    let at = (k.0 + a, k.1 + b);
+                    if top(at) >= y {
+                        roots.entry(at).or_default().push(level);
+                    }
                 }
             }
         }
@@ -588,25 +660,34 @@ impl RockPeaks {
         let nx = ((x1 - x0) / PEAK_CELL_M).ceil().max(1.0) as usize;
         let nz = ((z1 - z0) / PEAK_CELL_M).ceil().max(1.0) as usize;
         let mut top = vec![f32::MIN; nx * nz];
+        let cell = |v: f32, o: f32, n: usize| ((v - o) / PEAK_CELL_M).floor().clamp(0.0, n as f32 - 1.0) as usize;
+        // Rock of height `high` within `reach` metres of a point.
+        let mut note = |x: f32, z: f32, reach: f32, high: f32| {
+            for j in cell(z - reach, z0, nz)..=cell(z + reach, z0, nz) {
+                for i in cell(x - reach, x0, nx)..=cell(x + reach, x0, nx) {
+                    top[j * nx + i] = top[j * nx + i].max(high + 4.0);
+                }
+            }
+        };
+        // The roofs of passages are many metres wide: found by sampling.
         let per = (PEAK_CELL_M / PEAK_STEP_M) as usize;
         for j in 0..nz * per {
             for i in 0..nx * per {
                 let x = x0 + (i as f32 + 0.5) * PEAK_STEP_M;
                 let z = z0 + (j as f32 + 0.5) * PEAK_STEP_M;
-                let Some(rock) = d.rock(x, z) else {
-                    continue;
-                };
-                let high = height(x, z) - d.sample(x, z).rise + rock.top();
-                // A jut narrower than the step may reach into the next cell.
-                let (ci, cj) = ((i / per) as i64, (j / per) as i64);
-                for (a, b) in [(0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)] {
-                    let (a, b) = (ci + a, cj + b);
-                    if a >= 0 && b >= 0 && (a as usize) < nx && (b as usize) < nz {
-                        let k = b as usize * nx + a as usize;
-                        top[k] = top[k].max(high + 4.0);
-                    }
+                if let Some(rock) = d.rock(x, z) {
+                    note(x, z, PEAK_STEP_M, height(x, z) - d.sample(x, z).rise + rock.top());
                 }
             }
+        }
+        // The beds that jut are known cell by cell, and a narrow one slips
+        // between the samples: its rock was then cut off along the edge of
+        // a survey cell, straight as a saw (Arnd, 2026-12-18: "clear
+        // remnants of cutting").
+        for (k, spans) in &d.juts {
+            let (x, z) = (k.0 as f32 * District::JUT_CELL_M, k.1 as f32 * District::JUT_CELL_M);
+            let high = spans.iter().map(|s| s[1]).fold(f32::MIN, f32::max);
+            note(x, z, District::JUT_CELL_M, height(x, z) - d.sample(x, z).rise + high);
         }
         RockPeaks {
             x0,

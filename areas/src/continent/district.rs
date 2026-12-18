@@ -392,7 +392,21 @@ pub struct District {
     datum: Vec<f32>,
     /// min x, min z, max x, max z of everything it raises.
     pub bbox: [f32; 4],
+    /// The most the district raises the land at each node of a 4 m raster
+    /// over its box, once what stands thinner than the far land can draw
+    /// is taken out ([`District::thin_cap`]).
+    cap_raster: Raster,
+    cap: Vec<f32>,
 }
+
+/// A top's own unevenness over a few metres never counts as a remnant.
+const THIN_SLACK_M: f32 = 1.5;
+
+/// The raster the thin remnants are found on: the far land's own lattice
+/// step, metres. What stands on fewer than three of its nodes across goes.
+const CAP_CELL_M: f32 = 4.0;
+/// A node stands alone when it is this much over both its neighbours, metres.
+const LONE_M: f32 = 2.5;
 
 impl District {
     /// Bake region `region`'s district on continent `c` (before the water
@@ -478,6 +492,12 @@ impl District {
             datum_raster,
             datum,
             bbox,
+            cap_raster: {
+                // On the far land's own lattice: its points are the nodes.
+                let on = |v: f32| (v / CAP_CELL_M).floor() * CAP_CELL_M;
+                Raster::new([on(bbox[0]), on(bbox[1]), bbox[2], bbox[3]], CAP_CELL_M)
+            },
+            cap: vec![],
         };
         d.clear = clearance(&d.raster, &|q| (ground.feet)(unbend(seed, q)));
         let levels = d.levels(&mut slabs, groups);
@@ -494,6 +514,7 @@ impl District {
         d.cuts = d.open_mouths();
         d.passages = passage::trace(&d.frame, spec, &slabs, &located, ground.travelled, &|p| d.roofs(p));
         d.lay_ramps();
+        d.cap = d.thin_cap();
         if ground.juts_now {
             d.lay_juts(ground.land);
         }
@@ -682,10 +703,77 @@ impl District {
 
     /// The district at a point: nothing outside its box.
     pub fn sample(&self, x: f32, z: f32) -> DistrictSample {
+        let mut s = self.as_cut(x, z);
+        s.rise = self.capped(x, z, s.rise);
+        s
+    }
+
+    /// A rise at a point, taken down to what stands there once nothing is
+    /// thinner than the far land can draw ([`Self::thin_cap`]).
+    fn capped(&self, x: f32, z: f32, rise: f32) -> f32 {
+        let Some(cell) = self.cap_raster.cell(x, z).filter(|_| !self.cap.is_empty()) else {
+            return rise;
+        };
+        let most = self.cap_raster.lerp(&self.cap, cell);
+        if rise > most + THIN_SLACK_M { most } else { rise }
+    }
+
+    /// The district at a point as its blocks, cuts and ways leave it,
+    /// thin remnants and all.
+    fn as_cut(&self, x: f32, z: f32) -> DistrictSample {
         let Some(col) = self.column(x, z) else {
             return DistrictSample::default();
         };
         self.pierce([x, z], self.uncut(&col, x, z))
+    }
+
+    /// Where two cuts run close together (a cleft's mouth beside a way up,
+    /// a ravine along a wall's face, a joint beside a road's room), a blade
+    /// of the block is left standing between them at its full height: a fin
+    /// a few metres thick, a needle where two blades cross (Arnd,
+    /// 2026-12-18: "clear remnants of cutting"). No rule of the blocks makes
+    /// such a thing on purpose, and the far land, drawn on a 4 m lattice,
+    /// shows it as spikes.
+    ///
+    /// So the rock's top as the sky sees it (the land, or a passage's roof)
+    /// is opened on that lattice: what stands on fewer than three nodes
+    /// across is taken down to what stands beside it. The result is a
+    /// ceiling one node wider than what is left, so no wall that stays
+    /// loses its edge to the raster; between the nodes it runs straight
+    /// ([`Self::capped`]). What that node of growth still leaves alone (the
+    /// spur of a kept wall, a point of its ragged edge) goes after it
+    /// ([`take_down_lone`]).
+    fn thin_cap(&self) -> Vec<f32> {
+        let r = &self.cap_raster;
+        let rise: Vec<f32> = (0..r.nx * r.nz)
+            .map(|k| {
+                // The rock's top as the sky sees it: a tunnel's roof, not
+                // its floor.
+                let [x, z] = r.at(k);
+                let Some(col) = self.column(x, z) else {
+                    return 0.0;
+                };
+                let whole = self.uncut(&col, x, z);
+                let land = self.pierce([x, z], whole).rise;
+                self.roof_span([x, z], whole).map_or(land, |roof| land.max(roof[1]))
+            })
+            .collect();
+        let worn = around(r, &rise, f32::min);
+        let opened = around(r, &worn, f32::max);
+        let mut cap = around(r, &opened, f32::max);
+        // The node of growth keeps a spur of a kept wall, and a wall's own
+        // ragged edge can leave a point alone: those go one by one.
+        for _ in 0..32 {
+            let stands: Vec<f32> = rise
+                .iter()
+                .zip(&cap)
+                .map(|(v, c)| if *v > c + THIN_SLACK_M { *c } else { *v })
+                .collect();
+            if take_down_lone(r, &stands, &mut cap) == 0 {
+                break;
+            }
+        }
+        cap
     }
 
     /// `whole` with the passages and the clefts' mouths cut through it: the
@@ -699,6 +787,28 @@ impl District {
             (Some(a), Some(b)) => Some(if a.over < b.over { a } else { b }),
             (a, b) => a.or(b),
         };
+        Self::opened(whole, nearest)
+    }
+
+    /// `whole` as it stands over a passage: with the ways up and the
+    /// clefts' mouths cut into it, and the passage not.
+    fn over_passages(&self, at: P2, whole: DistrictSample) -> DistrictSample {
+        Self::opened(self.climb(at, whole), self.cut_at(at))
+    }
+
+    /// The roof of a passage over a point, `[low, high]` above the
+    /// district's base: the block as it stands there, above the arch. Only
+    /// rock roofs it (through the talus it is an open gully), and only a
+    /// roof thick enough to stand; under a shaft it is open to the sky.
+    fn roof_span(&self, at: P2, whole: DistrictSample) -> Option<[f32; 2]> {
+        let o = self.passage_at(at).filter(|o| o.over < o.wall())?;
+        let (low, high) = (o.ceiling(), self.over_passages(at, whole).rise);
+        let lit = || self.passages.iter().any(|p| p.under_shaft(at));
+        (whole.talus < 0.05 && high - low >= passage::LEAST_ROOF_M && !lit()).then_some([low, high])
+    }
+
+    /// `whole` with an opening cut down through it.
+    fn opened(whole: DistrictSample, nearest: Option<Opening>) -> DistrictSample {
         let Some(o) = nearest.filter(|_| whole.rise > 0.0) else {
             return whole;
         };
@@ -1074,6 +1184,65 @@ impl<'a> Blocked<'a> {
             inside(&l.outline, p) || crate::world::polyline_distance(&l.outline, p, true) < clear
         })
     }
+}
+
+/// Lower `cap` at every node of `stands` that stands alone, more than
+/// [`LONE_M`] over both its neighbours across and along (a needle, and so
+/// each node of a blade askew to the raster), or as one of three such in a
+/// row (a blade along it), to what stands beside it. How many were lowered.
+fn take_down_lone(r: &Raster, stands: &[f32], cap: &mut [f32]) -> usize {
+    let (nx, nz) = (r.nx as i64, r.nz as i64);
+    let v = |i: i64, j: i64| stands[(j * nx + i) as usize];
+    let beside = |i: i64, j: i64, a: (i64, i64)| v(i + a.0, j + a.1).max(v(i - a.0, j - a.1));
+    let lone = |i: i64, j: i64, a: (i64, i64)| {
+        i > 0 && j > 0 && i < nx - 1 && j < nz - 1 && beside(i, j, a) < v(i, j) - LONE_M
+    };
+    let mut down = vec![];
+    for j in 1..nz - 1 {
+        for i in 1..nx - 1 {
+            const X: (i64, i64) = (1, 0);
+            const Z: (i64, i64) = (0, 1);
+            if lone(i, j, X) && lone(i, j, Z) {
+                down.push((i, j, beside(i, j, X).max(beside(i, j, Z))));
+            }
+            for (thin, run) in [(X, Z), (Z, X)] {
+                if (-1..=1).all(|n| lone(i + run.0 * n, j + run.1 * n, thin)) {
+                    down.extend((-1..=1).map(|n| {
+                        let (i, j) = (i + run.0 * n, j + run.1 * n);
+                        (i, j, beside(i, j, thin))
+                    }));
+                }
+            }
+        }
+    }
+    let mut lowered = 0;
+    for (i, j, to) in down {
+        let k = (j * nx + i) as usize;
+        if to < cap[k] {
+            cap[k] = to;
+            lowered += 1;
+        }
+    }
+    lowered
+}
+
+/// A node's value and its eight neighbours', folded with `pick` (the least:
+/// the raster worn back by a node; the most: grown by one).
+fn around(r: &Raster, f: &[f32], pick: fn(f32, f32) -> f32) -> Vec<f32> {
+    let (nx, nz) = (r.nx as i64, r.nz as i64);
+    (0..nx * nz)
+        .map(|k| {
+            let (i, j) = (k % nx, k / nx);
+            let mut out = f[k as usize];
+            for (a, b) in [(-1, -1), (0, -1), (1, -1), (-1, 0), (1, 0), (-1, 1), (0, 1), (1, 1)] {
+                let (i, j) = (i + a, j + b);
+                if i >= 0 && j >= 0 && i < nx && j < nz {
+                    out = pick(out, f[(j * nx + i) as usize]);
+                }
+            }
+            out
+        })
+        .collect()
 }
 
 /// Per node of `r`, how far it is to the nearest node that `feet` keeps
