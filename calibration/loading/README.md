@@ -137,3 +137,31 @@ unbuilt archipelago) and all of them a finish the game does not reach yet.
 - Kept from the world bible: the Pale Crown, the heartland vista, the Moon-Sundering (history)
   and the ten peoples. Kraghold (giantkin) and Solkara (drakeborn) have no picture until there
   is a screenshot of each.
+
+## Wet floor, mist, crystal and bronze (2026-12-18)
+
+Arnd: "Also do your suggested improvements to the tunnel, good ideas" (the
+work list of the niches paint-over above).
+
+- Stone: `stone.webp` is a new Muse texture (rough dark fieldstone with deep
+  joints), greyed and matched to the old one's brightness. The floor has its
+  own `floor.webp` (worn flagstones), seams blended so it tiles. Prompts:
+  "Seamless tileable texture, flat orthographic front view of a rough old
+  dungeon wall of dark grey-blue fieldstone blocks in irregular courses,
+  chipped and broken edges, cracks, deep dark recessed mortar joints" and
+  "Seamless tileable texture, flat orthographic top-down view of an old worn
+  flagstone floor of large irregular rectangular dark grey stone slabs,
+  chipped corners, cracks, worn smooth hollows, grit and dust in the deep
+  joints" (meta/muse-image-2, 1024 px).
+- Wet floor: a sheen laid on the same flagstone texture (so joints stay
+  dark): the end's light down the middle, grazing, and each painting's
+  colour pooled before it (`floor_sheen`, `wall_light`).
+- Mist: `mist_bank`, puffs with a body that hides some of the floor and a
+  crown lit from the end, thickest from 2 to 20 m down the middle.
+- Glass arches: `glass_face`, three strips of facets each lit on its own,
+  so the band breaks into bright and dark planes like cut crystal.
+- Bronze arches: hammered (each run of the band a little lighter or darker)
+  with a gold ridge along the outer bevel.
+
+Shot: `shots/polish-f60.webp`. Still short of the paint-over: the floor is
+cooler and its stones bigger, and the mist is a soft mass, not billows.

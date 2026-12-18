@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.617 (2026-12-18)
+
+- The loading tunnel is richer: rougher stone walls, a floor of worn flagstones that shines wet with the end's light and the paintings' colours, a violet mist rolling down the middle, moon-glass arches cut like crystal and hammered bronze arches with a gold edge.
+
 ## 0.616 (2026-12-18)
 
 - No flakes of rock hang in front of the chalk walls' rims any more. Overhanging beds are laid on the same 4 m grid the far land is drawn on, each joined to the land along it and rooted in the wall that holds it, so they stay whole from far away and from close by.
