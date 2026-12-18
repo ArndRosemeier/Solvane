@@ -19,6 +19,24 @@ impl crate::host::Mob {
             Some(&rules.creature(&self.creature).ok()?.family)
         }
     }
+
+    /// What the target frame calls its kind: the family, or for a veteran
+    /// (whose name is its own) the creature it is a veteran of.
+    pub fn kind<'a>(&self, rules: &'a solvane_rules::Rules) -> Option<&'a str> {
+        if self.veteran.is_some() {
+            return Some(&rules.creature(&self.creature).ok()?.name);
+        }
+        self.family(rules)
+    }
+
+    /// How much bigger than its model its body is drawn (a veteran's).
+    pub fn body_scale(&self, rules: &solvane_rules::Rules) -> f32 {
+        if self.veteran.is_some() {
+            rules.veterans.size
+        } else {
+            1.0
+        }
+    }
 }
 
 /// How long a place name stays on screen, seconds (with its fades).
@@ -498,7 +516,7 @@ pub fn combat(host: &Host, who: PlayerId) -> Option<CombatView> {
         let u = f.unit(t);
         let kind = host.mob(t).map_or_else(
             || p.kit.class.clone(),
-            |m| m.family(host.rules()).unwrap_or_default().to_owned(),
+            |m| m.kind(host.rules()).unwrap_or_default().to_owned(),
         );
         TargetView {
             unit: t,

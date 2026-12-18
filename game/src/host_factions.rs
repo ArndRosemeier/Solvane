@@ -652,6 +652,7 @@ mod tests {
                 radius: 60.0,
             }),
             perches: Vec::new(),
+            roam: Vec::new(),
             mobs: vec![crate::encounters::CampMob {
                 creature: "valenport_town_guard".into(),
                 level: 40,

@@ -65,6 +65,8 @@ pub mod sleep;
 mod swim;
 #[path = "host_xp.rs"]
 mod xp;
+#[path = "host_veterans.rs"]
+mod veterans;
 #[path = "host_trade.rs"]
 pub mod trade;
 #[path = "host_riding.rs"]
@@ -92,6 +94,7 @@ pub use items::{
 pub use life::{Life, LifeLook, Spot};
 pub use net::{follow, AvatarNet, Born, MobNet, NetTick, Publisher, Seen, WorldSnap};
 pub use patrol::PatrolWalk;
+pub use veterans::Roam;
 pub use portal::{
     gate_node_id, rest_text, DoorEnd, DoorLook, Doorway, Passage, TravelNode, ATTUNE_M, DOOR_AHEAD_M,
     GATE_HERE_M, HERE_M,
@@ -849,6 +852,8 @@ pub struct Mob {
     /// The faction it fights for (bestiary `faction`): its team in the
     /// fight, and how it meets players by standing (host_factions.rs).
     pub faction: Option<String>,
+    /// A veteran (host_veterans.rs): the seed of its name and sheet.
+    pub veteran: Option<u64>,
 }
 
 /// How a wild animal meets people (`data/wildlife.json` behaviour).
@@ -973,6 +978,10 @@ pub struct Host {
     // Mutate only via pair_named.
     named: BTreeMap<UnitId, UnitId>,
     held: std::collections::BTreeSet<UnitId>,
+    /// Veterans on their rounds (host_veterans.rs), and each camp mob's
+    /// walk for when it roams.
+    roams: BTreeMap<UnitId, veterans::Roam>,
+    walk_paces: BTreeMap<UnitId, f32>,
     /// Each faction's team in the fight (host_factions.rs).
     teams: BTreeMap<String, u16>,
     /// The team of each faction's town watch (host_factions.rs).
@@ -1053,6 +1062,8 @@ impl Host {
             dozing: Default::default(),
             named: BTreeMap::new(),
             held: Default::default(),
+            roams: BTreeMap::new(),
+            walk_paces: BTreeMap::new(),
             teams,
             watch_teams: BTreeMap::new(),
             warned: BTreeMap::new(),
@@ -1287,6 +1298,8 @@ impl Host {
                 }
             }
             let pairs = camp.named.clone();
+            let mut camp = camp;
+            self.ground_roam(&mut camp, &floor);
             self.camps.push(camp);
             for [n, p] in pairs {
                 self.pair_named(c, n, p)?;
@@ -1362,6 +1375,7 @@ impl Host {
                 act: LifeAct::Idle,
                 life: None,
                 faction,
+                veteran: None,
             },
         );
         self.bind_fixture_actor(creature, unit);
@@ -1445,6 +1459,7 @@ impl Host {
                 act: LifeAct::Idle,
                 life: None,
                 faction: None,
+                veteran: None,
             },
         );
         self.emit(Event::MobSpawned { unit });
@@ -2121,7 +2136,9 @@ impl Host {
                 let own_way = m.returning
                     || (!u.engaged()
                         && !u.charmed()
-                        && (m.life.is_some() || self.patrols.contains_key(&m.camp)));
+                        && (m.life.is_some()
+                            || self.patrols.contains_key(&m.camp)
+                            || self.roaming(unit)));
                 // Held back until the fight's place is well ahead (the far
                 // side of a fence): the body leads, so nothing fights
                 // through what it cannot walk through.
@@ -2190,7 +2207,9 @@ impl Host {
         let stroll = if u.engaged() || u.charmed() {
             None
         } else {
-            self.life_walk(m).or_else(|| self.patrol_walk(m, speed))
+            (self.life_walk(m))
+                .or_else(|| self.patrol_walk(m, speed))
+                .or_else(|| self.roam_walk(m))
         };
         let (want, pace) = if m.returning {
             (m.home, speed)
@@ -2295,6 +2314,7 @@ impl Host {
         self.corpses_and_respawns(now);
         self.life_tick(now);
         self.patrol_tick(now);
+        self.roam_tick(now);
         self.sleep_tick();
         self.portal_tick(now);
         self.augment_tick(now);
@@ -2394,8 +2414,10 @@ impl Host {
                 {
                     continue;
                 }
-                let camp = o.camp == me.camp;
-                if !camp && o.creature != me.creature {
+                // A veteran fights alone: no camp-wide pull either way.
+                let loner = self.roaming(mob) || self.roaming(o.unit);
+                let camp = o.camp == me.camp && !loner;
+                if !camp && o.creature != me.creature && !(loner && o.camp == me.camp) {
                     continue;
                 }
                 let linked = if pacified(mob) || pacified(o.unit) {
@@ -2502,6 +2524,8 @@ impl Host {
         }
         let back: Vec<UnitId> = back.into_iter().map(|u| self.named_turn(u)).collect();
         for unit in back {
+            // Whatever it was, it may come back as a veteran (or not).
+            self.veteran_turn(unit);
             // One whose camp sleeps comes back when the camp wakes.
             if self.camp_asleep(self.mobs[&unit].camp) {
                 self.doze(unit, now);

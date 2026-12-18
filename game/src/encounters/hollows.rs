@@ -180,6 +180,7 @@ impl EncountersFile {
                 starter: false,
                 window: None,
                 perches: vec![],
+                roam: Vec::new(),
             };
             check_camp(&camp, rules, looks)?;
             camps.push(camp);
@@ -325,6 +326,7 @@ impl EncountersFile {
                 starter: false,
                 window: None,
                 perches: vec![],
+                roam: Vec::new(),
             };
             check_camp(&camp, rules, looks)?;
             camps.push(camp);

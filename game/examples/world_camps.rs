@@ -66,6 +66,30 @@ fn main() -> Result<(), String> {
         life.pockets.len(),
         life.clashes.len()
     );
+    // Veterans (veterans.json): the camps with a ring to roam, and the mobs
+    // there that may come as one.
+    let ringed: Vec<_> = (camps.iter())
+        .filter(|c| !c.roam.is_empty() || c.patrol.is_some())
+        .collect();
+    let may = ringed
+        .iter()
+        .flat_map(|c| &c.mobs)
+        .filter(|m| {
+            rules
+                .creature(&m.creature)
+                .is_ok_and(|d| rules.has_veterans(&d.family, d.rank))
+        })
+        .count();
+    let patrols = camps.iter().filter(|c| c.patrol.is_some()).count();
+    let perched = camps.iter().filter(|c| !c.perches.is_empty()).count();
+    println!(
+        "veterans: {} of {} camps have a ring or are a patrol ({patrols} patrols, \
+         {perched} on perches); \
+         {may} mobs may be veterans, about {:.0} at a time",
+        ringed.len(),
+        camps.len(),
+        may as f32 * rules.veterans.chance
+    );
     let Some(out) = out else { return Ok(()) };
     let list: Vec<serde_json::Value> = camps
         .iter()

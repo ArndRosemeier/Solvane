@@ -71,7 +71,7 @@ class ManualDataTests(unittest.TestCase):
                 "looks/peoples", "services", "world/veridia/hollows", "world/veridia/delves",
                 "world/veridia/starter_rings", "world/veridia/knowledge", "economy",
                 "world/veridia/starts", "world/veridia/map", "world/veridia/quests",
-                "world/veridia/companions", "combat", "classes/warrior", "world",
+                "world/veridia/companions", "combat", "classes/warrior", "world", "veterans",
             ):
                 target = Path("data") / (name + ".json")
                 row = read(ROOT / target)
@@ -83,6 +83,8 @@ class ManualDataTests(unittest.TestCase):
                     row["controls"]["keyboard_mouse"]["talk"] = ["Speak", "V"]
                 elif name == "combat":
                     row["difficulty"]["test"] = {"recovery": 0.123}
+                elif name == "veterans":
+                    row["chance"] = 0.0456
                 elif name == "classes/warrior":
                     row["abilities"] = [{
                         "id": "test", "name": "Test", "level": 9,
@@ -98,6 +100,7 @@ class ManualDataTests(unittest.TestCase):
             self.assertEqual(book["party"]["companion_return_s"], 777)
             self.assertEqual(book["home_stone"]["rest_s"], 1234)
             self.assertEqual(book["difficulty"][-1]["recovery"], 0.123)
+            self.assertEqual(book["veterans"]["chance"], 0.0456)
             self.assertEqual(book["difficulty"][-1]["hp"], 1)
             spell, = book["classes"][0]["abilities"]
             self.assertEqual(spell["cooldown"], 17)

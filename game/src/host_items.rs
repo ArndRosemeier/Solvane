@@ -280,6 +280,13 @@ impl Host {
             return;
         };
         let creature = m.creature.clone();
+        // A veteran: its rank's drops, and a keepsake named for it.
+        let keepsake = m.veteran.and_then(|seed| {
+            ctx.rank = solvane_rules::data::Rank::Veteran;
+            let family = self.rules.creature(&creature).ok()?.family.clone();
+            let owner = self.rules.veteran_name(&family, seed).ok()?.owner;
+            Some((family, owner, m.level))
+        });
         // Same game seed, same kill tick, same mob: same drop (replays, co-op).
         let seed = self
             .loot_seed
@@ -304,7 +311,19 @@ impl Host {
             } else {
                 engine::rng::mix64(seed ^ ((u64::from(who.0) + 1) << 48))
             };
-            if let Ok(drop) = self.rules.roll_drop(&ctx, personal) {
+            if let Ok(mut drop) = self.rules.roll_drop(&ctx, personal) {
+                if let Some((family, owner, level)) = &keepsake {
+                    match self.rules.veteran_keepsake(
+                        family,
+                        owner,
+                        *level,
+                        Some(&kit.class),
+                        engine::rng::mix64(personal ^ 0x4B45_4550),
+                    ) {
+                        Ok(item) => drop.items.push(item),
+                        Err(e) => crate::glog!("solvane: veteran keepsake: {e}"),
+                    }
+                }
                 self.leave_loot(
                     unit,
                     who,
