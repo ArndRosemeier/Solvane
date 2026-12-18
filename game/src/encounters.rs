@@ -681,6 +681,48 @@ mod tests {
         assert!(checked.len() >= 2);
     }
 
+    fn check_motions(looks: &CreatureLooks, id: &str, doc: &serde_json::Value) {
+        let look = &looks.models[id];
+        let clips = look.clips.as_ref().unwrap_or(&looks.clips);
+        let animations = doc["animations"].as_array().unwrap();
+        let core = [&clips.idle, &clips.walk, &clips.run, &clips.attack, &clips.death];
+        for name in core.into_iter().chain(look.life.values()) {
+            assert!(
+                animations.iter().any(|a| a["name"] == name.as_str()),
+                "{id} missing {name}"
+            );
+        }
+    }
+
+    #[test]
+    #[ignore = "slow: reads four full animated GLB headers including their skin and clip data"]
+    fn relic_expeditions_ship_distinct_bodies_with_their_own_rigs() {
+        let looks = CreatureLooks::load(&data().join("looks/creatures.json")).unwrap();
+        let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("assets/creatures");
+        let mut files = std::collections::BTreeSet::new();
+        for (kind, joints) in [
+            ("tusk_mother_brakk", ["trunk", "hind_foot.L"]),
+            ("high_hierophant_ssketh", ["wrist.R", "tail4"]),
+            ("naga_priestess", ["wrist.R", "tail4"]),
+            ("scale_kin_spear_guard", ["tail", "leg_foot.R"]),
+        ] {
+            let ids = looks.models_of(kind).unwrap();
+            assert!(!ids.is_empty(), "{kind}");
+            for id in ids {
+                let path = looks.models[id].path(id, &dir, &dir);
+                let doc = glb_metadata(&path).unwrap();
+                assert!(files.insert(path), "{kind} reuses another creature's model");
+                let bones = doc["skins"][0]["joints"].as_array().unwrap();
+                for joint in joints {
+                    assert!(bones.iter().any(|i| {
+                        doc["nodes"][i.as_u64().unwrap() as usize]["name"] == joint
+                    }), "{kind} missing {joint}");
+                }
+                check_motions(&looks, id, &doc);
+            }
+        }
+    }
+
     #[test]
     fn mirror_thrall_ships_glass_and_all_pet_motions() {
         let looks = CreatureLooks::load(&data().join("looks/creatures.json")).unwrap();
@@ -689,20 +731,7 @@ mod tests {
         let look = &looks.models[id];
         let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("assets/creatures");
         let doc = glb_metadata(&look.path(id, &dir, &dir)).unwrap();
-        let clips = look.clips.as_ref().unwrap_or(&looks.clips);
-        let animations = doc["animations"].as_array().unwrap();
-        for name in [
-            &clips.idle,
-            &clips.walk,
-            &clips.run,
-            &clips.attack,
-            &clips.death,
-        ] {
-            assert!(
-                animations.iter().any(|a| a["name"] == name.as_str()),
-                "{name}"
-            );
-        }
+        check_motions(&looks, id, &doc);
         let materials = doc["materials"].as_array().unwrap();
         let glass = materials
             .iter()

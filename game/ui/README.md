@@ -122,6 +122,19 @@ and sixteen by nine.
 >
 > Row 3: a young warthog piglet, a pale fluffy spider hatchling, a small tawny field rat.
 
+#### Relic expeditions (2026-12-18)
+
+These four target portraits use the same OpenAI image generator and common prompt, adjusted
+to two rows of two tiles. The species descriptions follow the [model recipes](../../tools/creatures/relics/).
+Each tile has the usual three-pixel inset and a 256 px WebP export. Its filename follows the GLB stem.
+
+| Sheet position | Character and distinguishing features |
+| --- | --- |
+| Top left | Brakk, a reddish woolly mammoth with bronze hoop earrings and gold cuffs on her curved ivory tusks |
+| Top right | Ssketh, an emerald naga with a flared cobra hood, a crown of gold rays and a bronze gorget |
+| Bottom left | The indigo naga priestess with a turquoise throat, fine fangs and hoop earrings |
+| Bottom right | The olive Scale-Kin spear-guard with an amber crest, jade armor and an obsidian spearhead |
+
 ## The augment screen (2026-12-10)
 
 - `icons/augments/<id>.webp`: one emblem per augment, a hexagonal gem (moonstone for the free

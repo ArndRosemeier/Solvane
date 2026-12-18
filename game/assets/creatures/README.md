@@ -1,7 +1,7 @@
 # Creature models
 
 Rigged, animated creatures the camps draw (`data/looks/creatures.json` says which bestiary
-creature wears which file). They are this project's own: each is built by AssetGenerator
+creature wears which file). They are this project's own: most are built by AssetGenerator
 (`python tools/ag.py generate <id>`, spec `assets/specs/<id>.json`) from a source mesh in
 AssetGenerator `assets/sources/<id>/`, which fal's Hunyuan3D v3 (image to 3D) made from a
 modelling turnaround that Meta Muse drew from Solvane's concept sheets
@@ -83,3 +83,35 @@ and gilt filigree. Both the HUD portrait and the spell icon use this art.
 The animated surface uses variable alpha coverage and the existing reflection
 path. It has no secondary camera or dynamic probe. Check the relief, the silver
 edge and the rear view in daylight and in a dark room using the pet demo.
+
+## Relic expeditions
+
+The source for the four expedition models lives in [tools/creatures/relics](../../../tools/creatures/relics/).
+The scripts write AssetGenerator `prop.assembly` specs with bones, blended skins, procedural
+surfaces and animation keys. The regular creature graph plays the exported clips. The
+game runs no part of the generators.
+
+- `brakk.py` builds `creature_tusk_mother_brakk.glb`. The mammoth plants her feet in a
+  staggered gait, curls her trunk and drives her tusks upward on impact.
+- `fang.py` builds `creature_high_hierophant_ssketh.glb` and `creature_naga_priestess.glb`.
+  Five joints pass a wave down each tail. Ssketh casts through the eye of his sceptre and
+  the priestess strikes with a pair of ritual knives.
+- The same design supplies `creature_scale_kin_spear_guard.glb`. His stance, spear thrust,
+  shield and Watch clip belong to a separate two-legged rig.
+
+Use a clean [AssetGenerator checkout](https://github.com/ArndRosemeier/AssetGenerator/tree/b4903f44e8db67d8103506707a85e3e0a1b12786)
+at the linked revision. The source scripts need Python, NumPy and Pillow. For the Blender
+step, set `BLENDER_PYTHON` to a Python 3.11 executable with `bpy==4.5.9`, `numpy<2` and
+`manifold3d==4.0.0` installed. From the Solvane root run
+
+```sh
+python3 -B tools/creatures/relics/build.py --ag ../AssetGenerator
+python3 -B tools/creatures/relics/build.py --ag ../AssetGenerator --generate
+```
+
+Append `brakk`, `ssketh`, `priestess` or `guard` to limit either command. Both commands
+overwrite those creatures' generated JSON in AssetGenerator's `assets/specs/`. Inspect the
+body and animation sheets in its `assets/out/look/` before using `--generate`. That option
+runs Blender's export and round-trip checks and copies the finished GLBs here. Keep the
+speeds and `hit_at` in [creatures.json](../../../data/looks/creatures.json) in sync with
+the stride length, clip duration and impact pose when changing the motions.
