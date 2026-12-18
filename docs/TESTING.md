@@ -1,5 +1,11 @@
 # Testing the game: how a run steers a character
 
+For the [chalk window](../calibration/chalk_window/README.md), use the
+`continent` calibration with `CONT_VIEW=window` for six fixed stops or
+`CONT_VIEW=window_ride` for a continuous 640 m pass at `CONT_SPEED` m/s.
+The stops check clearance against loaded voxels. The ride exits at the end
+of the route. Use a fresh `ENGINE_HITCH_LOG` for each run.
+
 This is for any agent (Claude, Codex, ...) that runs Solvane to check a change: what starts a
 test run, how the character is moved in it, where to put it and the camera, what comes back, and
 the rules for runs on Arnd's PCs. Everything here is read from the code (`game/src/main.rs`,

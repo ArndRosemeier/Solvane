@@ -27,6 +27,8 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+mod chalk;
+pub use chalk::ChalkWindow;
 #[cfg(test)]
 mod columns;
 pub(crate) mod fracture;
@@ -197,6 +199,7 @@ fn prepare(area: Arc<Area>, continent: Option<Arc<Continent>>) -> EngineResult<P
 /// on a thread, then the pieces go in group by group within a time budget,
 /// then the ground stream is set up (see [`spawn_land`]).
 pub struct LandLoader {
+    window: Option<ChalkWindow>,
     area: Arc<Area>,
     continent: Option<Arc<Continent>>,
     towns: Option<Arc<MapTowns>>,
@@ -226,6 +229,7 @@ impl LandLoader {
         let habitat_pockets = continent.as_ref().and_then(|c| c.habitat_pockets.clone());
         let (a, c) = (area.clone(), continent.clone());
         LandLoader {
+            window: None,
             area,
             continent,
             towns,
@@ -246,6 +250,12 @@ impl LandLoader {
             pieces: None,
             stats: None,
         }
+    }
+
+    /// Place a chalk headland in the streamed density field for calibration.
+    pub fn with_chalk_window(mut self, window: ChalkWindow) -> Self {
+        self.window = Some(window);
+        self
     }
 
     /// Take the background-prepared pocket assets once the loading thread has
@@ -378,9 +388,39 @@ impl LandLoader {
         let chalk = area.rock_rgb();
         let flowers = area.biome.ground.flowers;
         let pal = palette(area, self.continent.as_deref())?;
+        let ground_layers = match (ground_layers, &self.window, &self.continent, &pal) {
+            (Some(layers), Some(window), Some(c), Some(p)) => {
+                let centre = window.centre();
+                let cliff = p
+                    .sets
+                    .iter()
+                    .position(|s| s.set == "bedded_limestone")
+                    .or_else(|| {
+                        p.roles
+                            .get(c.region_index(centre.x, centre.z))?
+                            .map(|r| r[recipes::CLIFF])
+                    });
+                Some(match cliff {
+                    Some(index) => {
+                        let beds = [
+                            rgb(195, 188, 171),
+                            rgb(190, 179, 167),
+                            rgb(175, 169, 159),
+                            rgb(207, 198, 180),
+                        ];
+                        layers
+                            .with_strata(index, Strata::new(beds, 2.3))?
+                            .with_exposed_rock(index)?
+                    }
+                    None => layers,
+                })
+            }
+            (layers, ..) => layers,
+        };
         let pocket_layers = pal.as_ref().map(PocketLayers::from_palette).transpose()?;
         let habitat_layers = pal.as_ref().map(HabitatLayers::from_palette);
         let land = Land {
+            window: self.window.take(),
             area: area.clone(),
             continent: self.continent.clone(),
             towns: self.towns.clone(),
@@ -1605,6 +1645,7 @@ pub fn model_place(p: &Piece, size: Vec3) -> Place {
 /// The streamed world: the authored area (the Suncoast patch), set into
 /// its continent when there is one.
 pub struct Land {
+    window: Option<ChalkWindow>,
     pub area: Arc<Area>,
     pub continent: Option<Arc<Continent>>,
     /// The map's towns, painted into the ground.
@@ -3418,6 +3459,7 @@ impl WorldGenerator for Land {
 
     fn density(&self, p: Vec3, ground: f32) -> f32 {
         let d = ground - p.y;
+        let d = self.window.as_ref().map_or(d, |w| w.add(p, d));
         match self.continent.as_ref().and_then(|c| c.dungeon_at(p.x, p.z)) {
             Some(w) => w.carve([p.x, p.y, p.z], d),
             None => d,
@@ -3489,6 +3531,10 @@ impl WorldGenerator for Land {
             return None;
         }
         Some(face)
+    }
+
+    fn solid_above(&self, min: Vec2, max: Vec2) -> Option<f32> {
+        self.window.as_ref()?.peak(min, max)
     }
 
     fn carved_below(&self, min: Vec2, max: Vec2) -> Option<f32> {
@@ -3723,6 +3769,9 @@ impl WorldGenerator for Land {
 
     fn populate(&self, tile: &mut Tile) -> EngineResult<()> {
         self.populate_patch(tile)?;
+        if let Some(window) = &self.window {
+            window.dress(self, tile);
+        }
         if let Some(c) = &self.continent {
             self.populate_open(c, tile)?;
             outcrops::stream(c, tile, &self.roles, &self.rock_layers, |x, z| {

@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.590 (2026-12-18)
+
+- Engine 0.415 keeps distant arches open and road paint off exposed rock. The optional Suncoast calibration takes a route under a fractured limestone arch, checking the road surface and roof in the same terrain column.
+
 ## 0.589 (2026-12-18)
 
 - Eleven settlements now show local trades in the street, from the fruit trellises of Cider-Press Commons to the vented workshops of Sulfur Basin and the sailcloth shades at Auntie’s Acre.
