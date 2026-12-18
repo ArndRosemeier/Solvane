@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.599 (2026-12-18)
+
+- Four expeditions lead into the Ziggurat of the Shattered Fang, the Vault of the Pale Conclave, the Hall of the Frost-Thane and the Sky-Roost of Vaelryx. Ask Kett Shard, Ysolde Varre, Varr Coal or Niva Rime. Hunt the three principal foes in each site in any order. Vorak and Brakk are optional outdoor bounties.
+- Added 19 named drops and ten signature effects. The Vault air-lock has its own marker, separate from the offshore survey. Generated braziers leave the walking line clear.
+
 ## 0.598 (2026-12-18)
 
 - Ask Vek Six-Cups at the gate of Grom-Vash for today’s bounty. Hunt the hyenas and scout the flats in either order. Visit the gulch before handing in for extra XP. The patrol pays once per Solvanic day.

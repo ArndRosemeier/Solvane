@@ -8,6 +8,9 @@ use serde::Deserialize;
 pub struct Entrance {
     /// A named daylight passage, starting 3 m inside its apron.
     pub tunnel: String,
+    /// Separate discovery when the dungeon id already marks a surface survey.
+    #[serde(default)]
+    pub pin: Option<String>,
     pub name: String,
 }
 
@@ -106,7 +109,7 @@ impl Warren {
                 .zip(&self.file.entrances)
                 .enumerate()
                 .map(|(i, (m, e))| Mouth {
-                    id: if i == 0 { self.id() } else { &e.tunnel },
+                    id: e.pin.as_deref().unwrap_or(if i == 0 { self.id() } else { &e.tunnel }),
                     name: &e.name,
                     at: m.at,
                     axis: m.axis,

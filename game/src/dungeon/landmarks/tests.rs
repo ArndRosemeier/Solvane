@@ -23,6 +23,13 @@ fn the_two_gates_lead_into_one_connected_network() {
         let [x, _, z] = m.at;
         assert!(w.entrance_lane(x, z) && w.hollow_exclusion(x, z));
     }
+    connected(&w, 25, 2);
+    let mut bad = w.file().clone();
+    bad.entrances[1].tunnel = "black_sun".into();
+    assert!(Warren::new(bad).is_err());
+}
+
+fn connected(w: &Warren, min_rooms: usize, mouths: usize) {
     let mut rooms = Vec::new();
     let mut ends = Vec::new();
     for p in &w.file().pieces {
@@ -34,10 +41,10 @@ fn the_two_gates_lead_into_one_connected_network() {
             _ => panic!("add a connectivity check for {}", p.id),
         }
     }
-    assert!(rooms.len() >= 25);
+    assert!(rooms.len() >= min_rooms);
     let gateways: Vec<_> = ends.iter().filter(|e| e.2).map(|e| e.1).collect();
-    assert_eq!(gateways.len(), 2);
-    assert_ne!(gateways[0], gateways[1]);
+    assert_eq!(gateways.len(), mouths);
+    assert!(gateways.windows(2).all(|pair| pair[0] != pair[1]));
     // Bidirectional links, including a way out from every boss. Removing
     // either entrance leaves the whole network reachable from the other.
     for start in gateways {
@@ -59,9 +66,6 @@ fn the_two_gates_lead_into_one_connected_network() {
         }
         assert_eq!(seen.len(), rooms.len());
     }
-    let mut bad = w.file().clone();
-    bad.entrances[1].tunnel = "black_sun".into();
-    assert!(Warren::new(bad).is_err());
 }
 
 #[test]
@@ -113,11 +117,93 @@ fn a_relic_and_a_champion_for_each_wing() {
     assert_eq!(champions.len(), 5);
 }
 
+/// Follow the authored targets instead of keeping a second list of boss ids.
+/// Check the same camp lookup and combat sheet used by the host.
 #[test]
-#[ignore = "slow: full terrain, carving, camp clearance and both approaches"]
-fn walk_the_hollow_sun() {
+fn relic_fights_have_one_live_home_each() {
+    let rules = super::super::host_rules();
+    let quests: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(data().join("quests.json")).unwrap()).unwrap();
+    let targets: BTreeSet<_> = quests["relics"]["lines"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .flat_map(|line| line["steps"].as_array().unwrap())
+        .filter(|s| matches!(s["kind"].as_str(), Some("kill" | "trial")))
+        .map(|s| s["target"].as_str().unwrap())
+        .collect();
+    assert!(targets.len() >= 14);
+    let book = EncountersFile::load(&data().join("encounters.json")).unwrap();
+    let models = CreatureLooks::load(&data().join("looks/creatures.json")).unwrap();
+    let mut found = BTreeSet::new();
+    for w in Warren::load_all(&data().join("dungeons")).unwrap() {
+        let camps = book.dungeon_camps(&w, rules, &models).unwrap();
+        let mut count = 0;
+        for camp in &camps {
+            for m in &camp.mobs {
+                if !targets.contains(m.creature.as_str()) {
+                    continue;
+                }
+                let b = rules.boss(&m.creature).unwrap();
+                assert!(found.insert(b.id.as_str()), "duplicate {}", b.id);
+                let sheet = rules.boss_sheet(&b.id, "normal").unwrap();
+                assert_eq!(sheet.level, m.level);
+                let loot = rules
+                    .drop_context(&b.id, m.level, b.dungeon.is_some())
+                    .unwrap();
+                assert!(!loot.seeded_pool.is_empty(), "{}", b.id);
+                let names: BTreeSet<_> = loot
+                    .seeded_pool
+                    .iter()
+                    .map(|id| {
+                        let item = rules.roll_seeded(id, 17).unwrap();
+                        assert!(item.aspect.is_some());
+                        item.name
+                    })
+                    .collect();
+                for name in &b.relic_templates {
+                    assert!(names.iter().any(|s| s.starts_with(name.as_str())), "{name}");
+                }
+                let p = [
+                    camp.at[0] + m.at[0],
+                    camp.y.unwrap() + 1.,
+                    camp.at[1] + m.at[1],
+                ];
+                if let Some(site) = &b.dungeon {
+                    assert_eq!(site, w.id());
+                    assert!(w.wing_label(p).is_some(), "{}", b.id);
+                } else {
+                    assert!(w.open(p) < 0.);
+                    assert!(w
+                        .mouths()
+                        .any(|e| (e.at[0] - p[0]).hypot(e.at[2] - p[2]) < 90.));
+                }
+                count += 1;
+            }
+        }
+        if count > 0 {
+            assert!(w.mouths().all(|m| m.id != w.file().place));
+            connected(&w, 1, 1);
+        }
+    }
+    assert_eq!(found, targets);
+}
+
+#[test]
+#[ignore = "slow: full terrain, carving, camp clearance and all approaches"]
+fn walk_authored_wings() {
     let c = crate::land::game_continent(&data(), crate::land::game_area().unwrap(), 8.).unwrap();
-    let w = c.dungeons.iter().find(|w| w.id() == "hollow_sun").unwrap();
+    for w in c
+        .dungeons
+        .iter()
+        .filter(|w| w.is_walk_in() && !w.file().wings.is_empty())
+    {
+        println!("surveying {}", w.id());
+        walk(&c, w);
+    }
+}
+
+fn walk(c: &solvane_areas::continent::Continent, w: &Warren) {
     let issues = w.problems(|x, z| c.height(x, z));
     assert!(issues.is_empty(), "{issues:?}");
     let look = DungeonLooks::for_warren(&data().join("looks/dungeons"), w).unwrap();
@@ -135,6 +221,14 @@ fn walk_the_hollow_sun() {
             );
         }
     };
+    let book = EncountersFile::load(&data().join("encounters.json")).unwrap();
+    for camp in &book.maps[w.id()].camps {
+        for mob in &camp.mobs {
+            let (x, z) = (camp.at[0] + mob.at[0], camp.at[1] + mob.at[1]);
+            let y = super::super::camp_floor(c, x, z, camp.y.unwrap()).unwrap();
+            solid_free(Vec3::new(x, y + 1., z));
+        }
+    }
     for m in w.mouths() {
         let mut y = m.at[1];
         for i in -3..=25 {

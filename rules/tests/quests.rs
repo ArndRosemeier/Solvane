@@ -1053,7 +1053,10 @@ fn quest_gear_matches_the_class_and_quest_even_for_late_returns() {
     let r = rules();
     let b = book();
     for class in r.classes.keys() {
-        for id in ["the_linnet_by_land", "clocking_off", "a_proper_sunset"] {
+        for id in [
+            "the_linnet_by_land", "clocking_off", "a_proper_sunset", "the_empty_skin",
+            "the_errant_star", "the_fourth_place", "a_kettle_for_the_sky",
+        ] {
             let q = b.quest(id).unwrap();
             let items = r.quest_gear(class, q).unwrap();
             assert_eq!(items.len(), 3);
@@ -1230,4 +1233,54 @@ fn every_offer_gate_applies_to_acceptance_too() {
         assert_eq!(b.accept(&mut log, id, blocked), Err(QuestRefusal::NotYet));
     }
     assert!(b.accept(&mut log, id, eligible).is_ok());
+}
+
+#[test]
+fn the_four_expeditions_pay_in_either_order_and_the_hunts_are_optional() {
+    let (b, r) = (book(), rules());
+    for (id, word) in [
+        ("the_empty_skin", "scales"),
+        ("the_errant_star", "astrolabe"),
+        ("the_fourth_place", "supper"),
+        ("a_kettle_for_the_sky", "whistle"),
+    ] {
+        let q = b.quest(id).unwrap();
+        let base = b.reward(r, q).unwrap();
+        let main = &q.steps[0].targets[0];
+        let mut kills = vec![main.as_str()];
+        let mut hunt = None;
+        for obj in q.objectives.values() {
+            let solvane_rules::quests::Goal::Kill { target, count: 1 } = &obj.goal else {
+                panic!("{id} needs named opponents")
+            };
+            if obj.bonus_xp.is_some() {
+                hunt = Some(target);
+            } else {
+                kills.push(target);
+            }
+        }
+        assert_eq!(kills.len(), 3);
+        for reverse in [false, true] {
+            let mut log = QuestLog::default();
+            let reply = b.say_for(r, &mut log, &q.giver, word, &me(60), 60.into()).unwrap();
+            assert_eq!(reply.offer.as_deref(), Some(id));
+            b.accept(&mut log, id, 60).unwrap();
+            if reverse {
+                kills.reverse();
+            }
+            for boss in &kills {
+                assert!(!log.active[id].ready(q));
+                b.on_kill(&mut log, boss);
+            }
+            assert!(log.active[id].ready(q));
+            if let (true, Some(extra)) = (reverse, hunt) {
+                b.on_kill(&mut log, extra);
+            }
+            let reply = b.hail_for(r, &mut log, &q.giver, &me(60), 60.into()).unwrap();
+            let [News::Completed { reward, .. }] = reply.news.as_slice() else { panic!("{reply:?}") };
+            assert_eq!(reward.xp > base.xp, reverse && hunt.is_some());
+            assert_eq!(reward.coin, base.coin);
+            assert!(log.done.contains(id));
+        }
+    }
 }

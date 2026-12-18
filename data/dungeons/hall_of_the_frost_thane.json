@@ -1,0 +1,33 @@
+{
+  "id": "hall_of_the_frost_thane",
+  "name": "Hall of the Frost-Thane",
+  "place": "the_last_fire",
+  "seed": 330003,
+  "note": "Two feasting companies face each other across the ramparts. The smith keeps the north furnace lit while the jarlkona drinks to the south.",
+  "site": {"yard": {"at": [4630, 92, -6410], "radius_m": 5, "wall_steep": 2.5}, "gorge": {"from": [4610, 96, -6410], "to": [4630, 92, -6410], "width_m": [8, 10], "wall_steep": 2.5}},
+  "entrances": [
+    {"tunnel": "skull_gate", "name": "Hall of the Frost-Thane"}
+  ],
+  "wings": [
+    {"name": "The Brazier Ramparts & Gate of Skulls", "levels": [48, 52], "pieces": ["ramparts", "skull_gate"]},
+    {"name": "The Great Mead-Hall of the Jotun", "levels": [50, 56], "pieces": ["mead_hall", "ramparts_to_mead_hall"]},
+    {"name": "The Rune-Anvil Barracks & Foundry", "levels": [52, 56], "pieces": ["barracks", "rune_anvil", "ramparts_to_barracks", "barracks_to_rune_anvil"]},
+    {"name": "The Throne of the Frost-Thane", "levels": [55, 58], "pieces": ["oath_table", "throne", "mead_hall_to_oath_table", "rune_anvil_to_oath_table", "oath_table_to_throne"]}
+  ],
+  "pools": [],
+  "pieces": [
+    {"id": "ramparts", "kind": "chamber", "at": [4699, 82, -6410], "size": [17, 15, 17], "pillars": []},
+    {"id": "skull_gate", "kind": "tunnel", "points": [[4633, 92, -6410], [4640, 92, -6410], [4680, 82, -6410], [4699, 82, -6410]], "width_m": 10, "height_m": 6, "daylight": true},
+    {"id": "barracks", "kind": "chamber", "at": [4740, 82, -6475], "size": [20, 18, 20], "pillars": []},
+    {"id": "rune_anvil", "kind": "chamber", "at": [4806, 81, -6447], "size": [26, 22, 26], "pillars": []},
+    {"id": "mead_hall", "kind": "chamber", "at": [4778, 81, -6354], "size": [27, 22, 27], "pillars": []},
+    {"id": "oath_table", "kind": "chamber", "at": [4855, 82, -6396], "size": [20, 17, 20], "pillars": []},
+    {"id": "throne", "kind": "chamber", "at": [4888, 84, -6315], "size": [32, 26, 32], "pillars": []},
+    {"id": "ramparts_to_barracks", "kind": "tunnel", "points": [[4699, 82, -6410], [4708.6, 82, -6425.22], [4728.8, 82, -6457.24], [4740, 82, -6475]], "width_m": 13, "height_m": 10},
+    {"id": "barracks_to_rune_anvil", "kind": "tunnel", "points": [[4740, 82, -6475], [4759.33, 82, -6466.8], [4781.14, 81, -6457.54], [4806, 81, -6447]], "width_m": 13, "height_m": 10},
+    {"id": "ramparts_to_mead_hall", "kind": "tunnel", "points": [[4699, 82, -6410], [4713.68, 82, -6399.59], [4755.16, 81, -6370.19], [4778, 81, -6354]], "width_m": 13, "height_m": 10},
+    {"id": "mead_hall_to_oath_table", "kind": "tunnel", "points": [[4778, 81, -6354], [4802.58, 81, -6367.41], [4836.56, 82, -6385.94], [4855, 82, -6396]], "width_m": 13, "height_m": 10},
+    {"id": "rune_anvil_to_oath_table", "kind": "tunnel", "points": [[4806, 81, -6447], [4824.71, 81, -6427.53], [4840.45, 82, -6411.14], [4855, 82, -6396]], "width_m": 13, "height_m": 10},
+    {"id": "oath_table_to_throne", "kind": "tunnel", "points": [[4855, 82, -6396], [4862.92, 82, -6376.55], [4875.55, 84, -6345.56], [4888, 84, -6315]], "width_m": 13, "height_m": 10}
+  ]
+}

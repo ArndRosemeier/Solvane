@@ -1,0 +1,46 @@
+{
+  "views": {"frozen_gold": {"eye": [2302, 211, -7291], "look": [2300, 214, -7315]}, "fallen_titans": {"eye": [2429, 218, -7358], "look": [2427, 221, -7382]}, "crown_rim": {"eye": [2362, 231, -7463], "look": [2360, 234, -7487]}},
+  "lights": {"torch": {"color": [157, 179, 255], "strength": 1.5, "reach_m": 7.0}, "brazier": {"color": [255, 190, 97], "strength": 2.6, "reach_m": 8.0}, "fire": {"color": [157, 179, 255], "strength": 3.4, "reach_m": 10.0}},
+  "eye_brighter_stops": 1.3,
+  "eye_compensation_stops": -0.4,
+  "landmarks": [
+    {"chamber": "aerie", "form": "spines", "yaw_deg": -90},
+    {"chamber": "broken_wing", "form": "standards", "yaw_deg": -90},
+    {"chamber": "frozen_gold", "form": "hoard", "yaw_deg": -90},
+    {"chamber": "fallen_titans", "form": "spines", "yaw_deg": -90},
+    {"chamber": "winter_eye", "form": "prism", "yaw_deg": -90},
+    {"chamber": "crown_rim", "form": "hoard", "yaw_deg": -90}
+  ],
+  "dressing": {
+    "props": {"torch": {"file": "gnoll/torch.glb", "scale": 1.15}, "crypt_lantern": {"scale": 1.85, "glow_m": 0.67}, "brazier": {"file": "gnoll/brazier.glb", "solid": [0.4, 0.6, 0.4]}, "stone_cairn": {"scale": 1.15}},
+    "torch": "torch",
+    "brazier": "brazier",
+    "seen_m": 95,
+    "places": [
+      {"prop": "brazier", "in": "aerie", "at": [-0.28, -0.68], "scale": 1.32},
+      {"prop": "stone_cairn", "in": "aerie", "at": [0.24, -0.76], "scale": 1.6, "yaw_deg": -37},
+      {"prop": "brazier", "in": "aerie", "at": [0.28, 0.68], "scale": 1.32},
+      {"prop": "stone_cairn", "in": "aerie", "at": [-0.24, 0.76], "scale": 1.6, "yaw_deg": 37},
+      {"prop": "brazier", "in": "broken_wing", "at": [-0.28, -0.68], "scale": 1.32},
+      {"prop": "stone_cairn", "in": "broken_wing", "at": [0.24, -0.76], "scale": 1.6, "yaw_deg": -37},
+      {"prop": "brazier", "in": "broken_wing", "at": [0.28, 0.68], "scale": 1.32},
+      {"prop": "stone_cairn", "in": "broken_wing", "at": [-0.24, 0.76], "scale": 1.6, "yaw_deg": 37},
+      {"prop": "brazier", "in": "frozen_gold", "at": [-0.28, -0.68], "scale": 1.32},
+      {"prop": "stone_cairn", "in": "frozen_gold", "at": [0.43, -0.67], "scale": 1.6, "yaw_deg": -37},
+      {"prop": "brazier", "in": "frozen_gold", "at": [0.28, 0.68], "scale": 1.32},
+      {"prop": "stone_cairn", "in": "frozen_gold", "at": [-0.24, 0.76], "scale": 1.6, "yaw_deg": 37},
+      {"prop": "brazier", "in": "fallen_titans", "at": [-0.28, -0.68], "scale": 1.32},
+      {"prop": "stone_cairn", "in": "fallen_titans", "at": [0.24, -0.76], "scale": 1.6, "yaw_deg": -37},
+      {"prop": "brazier", "in": "fallen_titans", "at": [0.28, 0.68], "scale": 1.32},
+      {"prop": "stone_cairn", "in": "fallen_titans", "at": [-0.24, 0.76], "scale": 1.6, "yaw_deg": 37},
+      {"prop": "brazier", "in": "winter_eye", "at": [-0.28, -0.68], "scale": 1.32},
+      {"prop": "stone_cairn", "in": "winter_eye", "at": [0.03, -0.8], "scale": 1.6, "yaw_deg": -37},
+      {"prop": "brazier", "in": "winter_eye", "at": [0.28, 0.68], "scale": 1.32},
+      {"prop": "stone_cairn", "in": "winter_eye", "at": [-0.43, 0.67], "scale": 1.6, "yaw_deg": 37},
+      {"prop": "brazier", "in": "crown_rim", "at": [-0.28, -0.68], "scale": 1.32},
+      {"prop": "stone_cairn", "in": "crown_rim", "at": [0.24, -0.76], "scale": 1.6, "yaw_deg": -37},
+      {"prop": "brazier", "in": "crown_rim", "at": [0.28, 0.68], "scale": 1.32},
+      {"prop": "stone_cairn", "in": "crown_rim", "at": [-0.14, 0.78], "scale": 1.6, "yaw_deg": 37}
+    ]
+  }
+}

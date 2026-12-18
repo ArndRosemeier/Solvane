@@ -1,0 +1,46 @@
+{
+  "views": {"fractured_mirrors": {"eye": [-1942, -12, 1554], "look": [-1920, -9, 1552]}, "conservatory": {"eye": [-1946, -12, 1709], "look": [-1923, -9, 1707]}, "astrolabe": {"eye": [-1786, -17, 1632], "look": [-1762, -14, 1630]}},
+  "lights": {"torch": {"color": [123, 215, 243], "strength": 1.5, "reach_m": 7.0}, "brazier": {"color": [250, 195, 112], "strength": 2.6, "reach_m": 8.0}, "fire": {"color": [123, 215, 243], "strength": 3.4, "reach_m": 10.0}},
+  "eye_brighter_stops": 1.3,
+  "eye_compensation_stops": -0.4,
+  "landmarks": [
+    {"chamber": "vestibule", "form": "prism", "yaw_deg": 0},
+    {"chamber": "index", "form": "dial", "yaw_deg": 0},
+    {"chamber": "fractured_mirrors", "form": "mirrors", "yaw_deg": 0},
+    {"chamber": "conservatory", "form": "prism", "yaw_deg": -110},
+    {"chamber": "meridian", "form": "mirrors", "yaw_deg": 0},
+    {"chamber": "astrolabe", "form": "eclipse", "yaw_deg": 0}
+  ],
+  "dressing": {
+    "props": {"torch": {"file": "gnoll/torch.glb", "scale": 1.15}, "crypt_lantern": {"scale": 1.85, "glow_m": 0.67}, "brazier": {"file": "gnoll/brazier.glb", "solid": [0.4, 0.6, 0.4]}, "concord_column_base": {"solid": [0.45, 1.35, 0.45]}},
+    "torch": "torch",
+    "brazier": "brazier",
+    "seen_m": 95,
+    "places": [
+      {"prop": "crypt_lantern", "in": "vestibule", "at": [-0.28, -0.68], "scale": 1.32},
+      {"prop": "concord_column_base", "in": "vestibule", "at": [0.24, -0.76], "scale": 1.6, "yaw_deg": -37},
+      {"prop": "crypt_lantern", "in": "vestibule", "at": [0.28, 0.68], "scale": 1.32},
+      {"prop": "concord_column_base", "in": "vestibule", "at": [-0.24, 0.76], "scale": 1.6, "yaw_deg": 37},
+      {"prop": "crypt_lantern", "in": "index", "at": [-0.28, -0.68], "scale": 1.32},
+      {"prop": "concord_column_base", "in": "index", "at": [0.34, -0.72], "scale": 1.6, "yaw_deg": -37},
+      {"prop": "crypt_lantern", "in": "index", "at": [0.28, 0.68], "scale": 1.32},
+      {"prop": "concord_column_base", "in": "index", "at": [-0.24, 0.76], "scale": 1.6, "yaw_deg": 37},
+      {"prop": "crypt_lantern", "in": "fractured_mirrors", "at": [-0.28, -0.68], "scale": 1.32},
+      {"prop": "concord_column_base", "in": "fractured_mirrors", "at": [0.24, -0.76], "scale": 1.6, "yaw_deg": -37},
+      {"prop": "crypt_lantern", "in": "fractured_mirrors", "at": [0.28, 0.68], "scale": 1.32},
+      {"prop": "concord_column_base", "in": "fractured_mirrors", "at": [-0.24, 0.76], "scale": 1.6, "yaw_deg": 37},
+      {"prop": "crypt_lantern", "in": "conservatory", "at": [-0.28, -0.68], "scale": 1.32},
+      {"prop": "concord_column_base", "in": "conservatory", "at": [0.24, -0.76], "scale": 1.6, "yaw_deg": -37},
+      {"prop": "crypt_lantern", "in": "conservatory", "at": [0.28, 0.68], "scale": 1.32},
+      {"prop": "concord_column_base", "in": "conservatory", "at": [-0.24, 0.76], "scale": 1.6, "yaw_deg": 37},
+      {"prop": "crypt_lantern", "in": "meridian", "at": [-0.28, -0.68], "scale": 1.32},
+      {"prop": "concord_column_base", "in": "meridian", "at": [0.24, -0.76], "scale": 1.6, "yaw_deg": -37},
+      {"prop": "crypt_lantern", "in": "meridian", "at": [0.28, 0.68], "scale": 1.32},
+      {"prop": "concord_column_base", "in": "meridian", "at": [-0.24, 0.76], "scale": 1.6, "yaw_deg": 37},
+      {"prop": "crypt_lantern", "in": "astrolabe", "at": [-0.28, -0.68], "scale": 1.32},
+      {"prop": "concord_column_base", "in": "astrolabe", "at": [0.24, -0.76], "scale": 1.6, "yaw_deg": -37},
+      {"prop": "crypt_lantern", "in": "astrolabe", "at": [0.28, 0.68], "scale": 1.32},
+      {"prop": "concord_column_base", "in": "astrolabe", "at": [-0.24, 0.76], "scale": 1.6, "yaw_deg": 37}
+    ]
+  }
+}

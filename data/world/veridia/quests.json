@@ -438,13 +438,18 @@
       "body": "f",
       "town": "kraghold",
       "post": "stall",
-      "hail": "Smoked fish keeps on the Rune-Road. The broth is for here. My mother had a [song] for making it.",
+      "hail": "Smoked fish keeps on the Rune-Road. The broth is for here. My mother had a [song] for making it. Do you hear that [whistle]?",
       "trade": "provisioner",
       "topics": {
         "song": {
           "say": "She always took the pot off at the last verse. I can only remember the first. Go north under the ribs of the Winter Moot and ask Helka if she knows the rest.",
           "offer": "the_broth_song",
           "after": "So there was no last verse. She was waiting for my father’s boat. Here, have a bowl while it’s hot."
+        },
+        "whistle": {
+          "say": "It starts at the Last Table and you can hear it all the way to Kraghold. Three dragons are drawing breath together. Last time I heard it we lost the whole north road under the ice. Take your strongest company.",
+          "offer": "a_kettle_for_the_sky",
+          "after": "Hear that? That’s the kettle. Just the kettle. I think I’ll let it sing a little longer."
         }
       }
     },
@@ -479,8 +484,15 @@
       "body": "m",
       "town": "the_last_fire",
       "post": "market",
-      "hail": "Warm your hands first. Then tell me how many mouths.",
-      "trade": "provisioner"
+      "hail": "Warm your hands first. Then tell me how many mouths. We’ve three uninvited guests for [supper].",
+      "trade": "provisioner",
+      "topics": {
+        "supper": {
+          "say": "Every frost the smith, the jarlkona and the king demand a place at our table. We set three empty plates and carry half the stores up the hill. Yesterday a runner came down for a fourth plate. This ends now.",
+          "offer": "the_fourth_place",
+          "after": "I laid a fourth place anyway. Sit down. You’ll have to carve."
+        }
+      }
     },
     {
       "id": "eilin_silver",
@@ -635,13 +647,18 @@
       "body": "m",
       "town": "verdant_landing",
       "post": "market",
-      "hail": "A cloak for the wet side, stout boots for the glass. I have a [shard] that won’t cool.",
+      "hail": "A cloak for the wet side, stout boots for the glass. I have a [shard] that won’t cool. Have you seen the [scales] on the tide?",
       "trade": "outfitter",
       "topics": {
         "shard": {
           "say": "A pilot brought this back wrapped in sailcloth. It’s still warm. Walk the Glass Road to the Soot-Glass spire, pass the Third Fire and ask Auntie Mer what she sees through it.",
           "offer": "the_cold_side",
           "after": "Those lines are my father’s. He was at the helm the night they lost the ship. Will you leave it on the cloth, please?"
+        },
+        "scales": {
+          "say": "Every day a bigger skin washes up on the beach. Yesterday we cut six cloaks out of one. Ssketh is feeding something up there. Take the priest, the keeper of the sluice and whatever comes out of the last skin.",
+          "offer": "the_empty_skin",
+          "after": "No skins this morning. Just a little scrap of green. I cut you a clasp from it."
         }
       }
     },
@@ -1028,7 +1045,7 @@
       "town": "valenport",
       "post": "gate",
       "faction": "valenport_admiralty",
-      "hail": "Welcome to Valenport, {name}. The Admiralty keeps the sea and I keep the gate. [Maren] keeps the road beyond it. If you've business in the [harbour] wards, I'm the one to ask. Mind the [lighthouse] at dusk, it's a sight. Have you come about [customs], the [crew], a [seal] or the [verdict]? I also need a steady hand for the [shoals].",
+      "hail": "Welcome to Valenport, {name}. The Admiralty keeps the sea and I keep the gate. [Maren] keeps the road beyond it. If you've business in the [harbour] wards, I'm the one to ask. Mind the [lighthouse] at dusk, it's a sight. Have you come about [customs], the [crew], a [seal] or the [verdict]? I also need a steady hand for the [shoals]. Still seeing two skies? I’ve traced the second to an [astrolabe].",
       "topics": {
         "lighthouse": {
           "say": "The Lighthouse of Solarius, south-west of our market, where the sea-wall ends. The keepers sent no word this morning and the lamp was late last night. I can't leave the gate. Walk out and see that all is well, would you?",
@@ -1059,6 +1076,11 @@
           "say": "The last survivor of the Silver Sovereign says they steered by two skies. The one in the water had different stars. I need a sounding over the wreck and another at the old Conclave vault. Stay on the surface. Whatever shattered the Conclave is still down there.",
           "offer": "under_a_second_sky",
           "after": "The same stars at both soundings. That puts the whole channel inside the tear. I’ll send a cutter to turn the ships back."
+        },
+        "astrolabe": {
+          "say": "The cutter came back with its log written backwards. The arch-librarian is copying our charts into her glass and the Titan gives her light to work by. Break their hold and silence the magister who turns the stars.",
+          "offer": "the_errant_star",
+          "after": "I set a bowl of water on the gatehouse roof. One moon in the bowl, one in the sky. We can sail tonight."
         }
       }
     },
@@ -5671,6 +5693,200 @@
       "done": "The little one wants to know if it’s safe to wear his good boots again. I told him to run just as fast in them.",
       "emblem": "eye",
       "faction": "iron_tusk_clans"
+    },
+    {
+      "id": "the_empty_skin",
+      "title": "The Empty Skin",
+      "level": 48,
+      "size": "boss",
+      "giver": "kett_shard",
+      "requires": {
+        "level": 43
+      },
+      "summary": "Break the three powers of the Shattered Fang in any order. Vorak is an extra bounty.",
+      "offer": "Every day a bigger skin washes up on the beach. Yesterday we cut six cloaks out of one. Ssketh is feeding something up there. Take the priest, the keeper of the sluice and whatever comes out of the last skin.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "azzaroth"
+          ],
+          "count": 1,
+          "text": "From the Third Fire Star-Circle walk 100 m east to the Ziggurat. Both branches meet at the Split Stair. Climb east to Azzaroth at the Rift-Altar."
+        }
+      ],
+      "objectives": {
+        "high_hierophant_ssketh": {
+          "text": "Take the north fork at the forecourt. Defeat High Hierophant Ssketh in the Hall of Shed Scales. Bring a cure for the venom.",
+          "goal": {
+            "kind": "kill",
+            "target": "high_hierophant_ssketh",
+            "count": 1
+          }
+        },
+        "kaelor_rift_scarred": {
+          "text": "Follow the south fork through the jade locks to Kaelor in the flooded sluice. Interrupt his lightning.",
+          "goal": {
+            "kind": "kill",
+            "target": "kaelor_rift_scarred",
+            "count": 1
+          }
+        },
+        "gorge_king_vorak": {
+          "text": "Extra bounty. Look for Gorge-King Vorak about 55 m east and 40 m south of the Third Fire. Stay north to avoid him.",
+          "goal": {
+            "kind": "kill",
+            "target": "gorge_king_vorak",
+            "count": 1
+          },
+          "bonus_xp": "normal"
+        }
+      },
+      "back": "Return to Kett Shard at the market in Verdant Landing.",
+      "done": "No skins this morning. Just a little scrap of green. I cut you a clasp from it.",
+      "emblem": "eye",
+      "equipment": true
+    },
+    {
+      "id": "the_errant_star",
+      "title": "The Errant Star",
+      "level": 52,
+      "size": "boss",
+      "giver": "ysolde_varre",
+      "requires": {
+        "level": 47
+      },
+      "summary": "Defeat all three keepers of the Pale Conclave in any order.",
+      "offer": "The cutter came back with its log written backwards. The arch-librarian is copying our charts into her glass and the Titan gives her light to work by. Break their hold and silence the magister who turns the stars.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "magister_malveron"
+          ],
+          "count": 1,
+          "text": "From the Vault shallows on the Sundered Coast swim 120 m north and 30 m east. Walk into the cliff facing east. Past the index, either branch leads to the meridian and east to Malveron."
+        }
+      ],
+      "objectives": {
+        "arch_librarian_seraphine": {
+          "text": "Turn north at the index to find Arch-Librarian Seraphine in the Hall of Fractured Mirrors.",
+          "goal": {
+            "kind": "kill",
+            "target": "arch_librarian_seraphine",
+            "count": 1
+          }
+        },
+        "star_ash_titan": {
+          "text": "Turn south at the index to destroy the Star-Ash Titan in the conservatory. Watch for its gravity well.",
+          "goal": {
+            "kind": "kill",
+            "target": "star_ash_titan",
+            "count": 1
+          }
+        }
+      },
+      "back": "Bring the true bearing to Ysolde Varre at Valenport’s land gate.",
+      "done": "I set a bowl of water on the gatehouse roof. One moon in the bowl, one in the sky. We can sail tonight.",
+      "emblem": "eye",
+      "equipment": true
+    },
+    {
+      "id": "the_fourth_place",
+      "title": "The Fourth Place",
+      "level": 58,
+      "size": "boss",
+      "giver": "varr_coal",
+      "requires": {
+        "level": 53
+      },
+      "summary": "Defeat the Frost-Thane and his court in any order. Brakk is an extra bounty.",
+      "offer": "Every frost the smith, the jarlkona and the king demand a place at our table. We set three empty plates and carry half the stores up the hill. Yesterday a runner came down for a fourth plate. This ends now.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "king_torvald"
+          ],
+          "count": 1,
+          "text": "From The Last Fire head 100 m east and 120 m north to Skull Gate. Both wings meet at the oath table. Turn south-east from there to confront King Torvald."
+        }
+      ],
+      "objectives": {
+        "war_smith_hrungnir": {
+          "text": "Take the north fork at the ramparts. Pass the barracks to silence War-Smith Hrungnir at the rune anvil.",
+          "goal": {
+            "kind": "kill",
+            "target": "war_smith_hrungnir",
+            "count": 1
+          }
+        },
+        "jarlkona_skadi": {
+          "text": "Take the south-east fork at the ramparts to defeat Jarlkona Skadi in the mead hall.",
+          "goal": {
+            "kind": "kill",
+            "target": "jarlkona_skadi",
+            "count": 1
+          }
+        },
+        "tusk_mother_brakk": {
+          "text": "Extra bounty. Tusk-Mother Brakk grazes 30 m east and 130 m north of The Last Fire. Stay east of her if you want the gate first.",
+          "goal": {
+            "kind": "kill",
+            "target": "tusk_mother_brakk",
+            "count": 1
+          },
+          "bonus_xp": "normal"
+        }
+      },
+      "back": "Report to Varr Coal at the market in The Last Fire.",
+      "done": "I laid a fourth place anyway. Sit down. You’ll have to carve.",
+      "emblem": "eye",
+      "equipment": true
+    },
+    {
+      "id": "a_kettle_for_the_sky",
+      "title": "A Kettle for the Sky",
+      "level": 60,
+      "size": "boss",
+      "giver": "niva_rime",
+      "requires": {
+        "level": 55
+      },
+      "summary": "Slay the three dragons of the Sky-Roost in any order.",
+      "offer": "It starts at the Last Table and you can hear it all the way to Kraghold. Three dragons are drawing breath together. Last time I heard it we lost the whole north road under the ice. Take your strongest company.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "vaelryx"
+          ],
+          "count": 1,
+          "text": "From Kraghold travel 590 m east and 2.21 km north to the Last Table Star-Circle. The Sky-Roost opens 22 m north. Both wings lead to the winter eye. Climb north from there to Vaelryx."
+        }
+      ],
+      "objectives": {
+        "aurelion_cinder_wing": {
+          "text": "Follow the warm draft west from the aerie. Defeat Aurelion the Cinder-Wing above the frozen gold.",
+          "goal": {
+            "kind": "kill",
+            "target": "aurelion_cinder_wing",
+            "count": 1
+          }
+        },
+        "kaelithra": {
+          "text": "Turn east at the aerie and pass the broken wing. Defeat Kaelithra among the fallen titans.",
+          "goal": {
+            "kind": "kill",
+            "target": "kaelithra",
+            "count": 1
+          }
+        }
+      },
+      "back": "Return to Niva Rime at her stall in Kraghold.",
+      "done": "Hear that? That’s the kettle. Just the kettle. I think I’ll let it sing a little longer.",
+      "emblem": "eye",
+      "equipment": true
     }
   ]
 }

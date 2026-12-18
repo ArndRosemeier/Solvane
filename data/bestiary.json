@@ -582,7 +582,7 @@
           "name": "The Drowned Sluice-Temples",
           "levels": [
             38,
-            43
+            45
           ]
         },
         {
@@ -664,7 +664,7 @@
           "name": "The Great Mead-Hall of the Jotun",
           "levels": [
             50,
-            55
+            56
           ]
         },
         {
@@ -5122,6 +5122,7 @@
     },
     {
       "id": "kaelithra",
+      "relic_templates": ["The Stormward"],
       "name": "Kaelithra, Warden of the Veil-Gate",
       "dungeon": "sky_roost_of_vaelryx",
       "place": "Gallery of Fallen Titans",
@@ -5363,6 +5364,7 @@
     },
     {
       "id": "tusk_mother_brakk",
+      "relic_templates": ["Torc of the Winter Herd"],
       "name": "Tusk-Mother Brakk",
       "place": "Outside the Hall of the Frost-Thane",
       "level": 52,
@@ -5460,6 +5462,7 @@
     },
     {
       "id": "gorge_king_vorak",
+      "relic_templates": ["The Last Crossing"],
       "name": "Gorge-King Vorak",
       "place": "Drowned bridges below the Ziggurat",
       "level": 44,

@@ -24,7 +24,7 @@ Declare `entrances` in the dungeon file. Each entry names a daylight tunnel and 
 
 Keep layout and wing membership in `data/dungeons/`, encounters in `data/encounters.json`, and the set of chamber fittings and camera views in `data/looks/dungeons/`. In long level arcades the first and last spans belong to their rooms. Only internal spans receive ribs. Rotate fittings with `yaw_deg` to leave the approach paths open. The [calibration notes](../../calibration/hollow_sun/reference/README.md) cover visual review.
 
-Run `cargo test -p solvane_game --lib dungeon::observatory:: -- --include-ignored` for camp and relic coverage, both approaches, every metre along the tunnels, and clearance against the actual placed props.
+Run `cargo test -p solvane_game --lib dungeon::landmarks:: -- --include-ignored` for camp and relic coverage, both approaches, every metre along the tunnels, and clearance against the actual placed props.
 
 ## Old Mariner's Barrow
 
@@ -52,3 +52,18 @@ The haunted garden estate west of the Wayfarer's Rest (levels 12-20) has its gro
 [Saint Veyn's route study](saint-veyn.md) follows Blight Road to the gate. It covers the four wings, a measured first circuit through the quarantine cloister, the concept views and the missing gameplay support. The next step is a walkable blockout.
 
 For [the Pale Conclave](https://github.com/ArndRosemeier/Solvane/issues/387) prototype the view from the drowned seawall toward the astrolabe and a dry retreat before committing to a whole underwater wing. Both need their own references and route tests.
+
+## The four expeditions
+
+All four sites are open without the quest. Each has a loop through two branches and a final approach. A party can split its visits across sessions. Take the relevant commission before fighting for quest credit. The three principal kills count in any order. The outdoor hunts award extra XP up to hand-in.
+
+| Commission | Where to ask | Mouth (east, south) | Branches and finale |
+| --- | --- | --- | --- |
+| The Empty Skin | Kett Shard in Verdant Landing, **scales** | Shattered Fang (3830, 7080) | North to Ssketh (43), south to Kaelor (45). Ascend the Split Stair to Azzaroth (48). Vorak (44) hunts south of the approach. |
+| The Errant Star | Ysolde Varre in Valenport, **astrolabe** | Pale Conclave air-lock (−2070, 1630) | From the index take the north passage to Seraphine (47) or the south to the Titan (50). Meet at the meridian and head east to Malveron (52). The survey offshore has its own discovery. |
+| The Fourth Place | Varr Coal in The Last Fire, **supper** | Frost-Thane (4630, −6410) | North to Hrungnir (54), south-east to Skadi (56). Turn south-east at the oath table for Torvald (58). Brakk (52) grazes west of the gate. |
+| A Kettle for the Sky | Niva Rime in Kraghold, **whistle** | Sky-Roost (2360, −7152) | West to Aurelion (57), east to Kaelithra (58). Climb north from the winter eye to Vaelryx (60). |
+
+These are encounters and ordinary commissions. The Class Relic crafting stages, faction requirements and Veil-Seal turn-ins are separate progression systems. Reused rigs stand in for several creatures, particularly Brakk, Ssketh and the scale-kin. The fights use the existing combat sheets. The limitations recorded in the bestiary, including simulated mirror images and missing airborne reinforcements, still apply.
+
+Run the room calibration with `WARREN_ID=ziggurat_of_the_shattered_fang GNOLL_VIEW=rift_altar cargo run -p gnollcrag`. Other final views are `astrolabe`, `throne` and `crown_rim`. The calibration shows the environment without combatants.

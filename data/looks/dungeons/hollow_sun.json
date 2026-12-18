@@ -3,7 +3,7 @@
   "lights": {"torch": {"color": [255, 194, 136], "strength": 1.5, "reach_m": 7.0}, "brazier": {"color": [255, 186, 126], "strength": 2.6, "reach_m": 8.0}, "fire": {"color": [255, 178, 114], "strength": 3.4, "reach_m": 10.0}},
   "eye_brighter_stops": 1.3,
   "eye_compensation_stops": -0.4,
-  "observatory": [
+  "landmarks": [
     {"chamber": "coin_steps", "form": "stall", "yaw_deg": -25},
     {"chamber": "false_dawn", "form": "dial"},
     {"chamber": "scrap_loft", "form": "stall", "yaw_deg": -35},

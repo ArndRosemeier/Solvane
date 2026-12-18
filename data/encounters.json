@@ -80,6 +80,48 @@
     }
   },
   "maps": {
+    "ziggurat_of_the_shattered_fang": {
+      "camps": [
+        {"id": "ziggurat_drowned_crossing", "name": "Drowned Crossing", "at": [3785, 7122], "y": 75, "mobs": [{"creature": "gorge_king_vorak", "level": 44, "at": [0, 0], "yaw_deg": -90}]},
+        {"id": "ziggurat_forecourt", "name": "Forecourt", "at": [3907, 7080], "y": 72, "mobs": [{"creature": "scale_kin_spear_guard", "level": 37, "at": [0, -2], "yaw_deg": -90}, {"creature": "scale_kin_spear_guard", "level": 38, "at": [0, 2], "yaw_deg": -90}]},
+        {"id": "ziggurat_jade_locks", "name": "Jade Locks", "at": [3965, 7129], "y": 72, "mobs": [{"creature": "jade_serpent_construct", "level": 40, "at": [0, -2], "yaw_deg": -90}, {"creature": "naga_priestess", "level": 39, "at": [0, 2], "yaw_deg": -90}]},
+        {"id": "ziggurat_shed_scales", "name": "Shed Scales", "at": [3974, 7020], "y": 79, "mobs": [{"creature": "high_hierophant_ssketh", "level": 43, "at": [0, 0], "yaw_deg": -90}]},
+        {"id": "ziggurat_sluice_vault", "name": "Sluice Vault", "at": [4035, 7141], "y": 68, "mobs": [{"creature": "kaelor_rift_scarred", "level": 45, "at": [0, 0], "yaw_deg": -90}]},
+        {"id": "ziggurat_split_stair", "name": "Split Stair", "at": [4048, 7063], "y": 80, "mobs": [{"creature": "veil_spawn", "level": 46, "at": [0, 0], "yaw_deg": -90}]},
+        {"id": "ziggurat_rift_altar", "name": "Rift Altar", "at": [4125, 7063], "y": 88, "mobs": [{"creature": "azzaroth", "level": 48, "at": [0, 0], "yaw_deg": -90}]}
+      ]
+    },
+    "vault_of_the_pale_conclave": {
+      "camps": [
+        {"id": "vault_vestibule", "name": "Vestibule", "at": [-1995, 1630], "y": -12, "mobs": [{"creature": "conclave_ritualist", "level": 43, "at": [0, -2], "yaw_deg": -90}, {"creature": "conclave_ritualist", "level": 42, "at": [0, 2], "yaw_deg": -90}]},
+        {"id": "vault_index", "name": "Index", "at": [-1929, 1630], "y": -7, "mobs": [{"creature": "mirror_wraith", "level": 44, "at": [0, -2], "yaw_deg": -90}, {"creature": "conclave_archmage", "level": 44, "at": [0, 2], "yaw_deg": -90}]},
+        {"id": "vault_fractured_mirrors", "name": "Fractured Mirrors", "at": [-1920, 1552], "y": -14, "mobs": [{"creature": "arch_librarian_seraphine", "level": 47, "at": [0, 0], "yaw_deg": -90}]},
+        {"id": "vault_conservatory", "name": "Conservatory", "at": [-1923, 1707], "y": -14, "mobs": [{"creature": "star_ash_titan", "level": 50, "at": [0, 0], "yaw_deg": -90}]},
+        {"id": "vault_meridian", "name": "Meridian", "at": [-1846, 1630], "y": -15, "mobs": [{"creature": "star_ash_golem", "level": 49, "at": [0, -2], "yaw_deg": -90}, {"creature": "conclave_ritualist", "level": 49, "at": [0, 2], "yaw_deg": -90}]},
+        {"id": "vault_astrolabe", "name": "Astrolabe", "at": [-1762, 1630], "y": -19, "mobs": [{"creature": "magister_malveron", "level": 52, "at": [0, 0], "yaw_deg": -90}]}
+      ]
+    },
+    "hall_of_the_frost_thane": {
+      "camps": [
+        {"id": "hall_winter_graze", "name": "Winter Graze", "at": [4560, -6420], "y": 96, "mobs": [{"creature": "tusk_mother_brakk", "level": 52, "at": [0, 0], "yaw_deg": -90}]},
+        {"id": "hall_ramparts", "name": "Ramparts", "at": [4699, -6410], "y": 82, "mobs": [{"creature": "polar_war_bear", "level": 48, "at": [0, -2], "yaw_deg": -90}, {"creature": "frost_troll", "level": 49, "at": [0, 2], "yaw_deg": -90}]},
+        {"id": "hall_barracks", "name": "Barracks", "at": [4740, -6475], "y": 82, "mobs": [{"creature": "obsidian_berserker", "level": 52, "at": [0, 0], "yaw_deg": -90}]},
+        {"id": "hall_rune_anvil", "name": "Rune Anvil", "at": [4806, -6447], "y": 81, "mobs": [{"creature": "war_smith_hrungnir", "level": 54, "at": [0, 0], "yaw_deg": -90}]},
+        {"id": "hall_mead_hall", "name": "Mead Hall", "at": [4778, -6354], "y": 81, "mobs": [{"creature": "jarlkona_skadi", "level": 56, "at": [0, 0], "yaw_deg": -90}]},
+        {"id": "hall_oath_table", "name": "Oath Table", "at": [4855, -6396], "y": 82, "mobs": [{"creature": "honor_guard", "level": 55, "at": [0, -2], "yaw_deg": -90}, {"creature": "honor_guard", "level": 55, "at": [0, 2], "yaw_deg": -90}]},
+        {"id": "hall_throne", "name": "Throne", "at": [4888, -6315], "y": 84, "mobs": [{"creature": "king_torvald", "level": 58, "at": [0, 0], "yaw_deg": -90}]}
+      ]
+    },
+    "sky_roost_of_vaelryx": {
+      "camps": [
+        {"id": "sky_aerie", "name": "Aerie", "at": [2360, -7228], "y": 197, "mobs": [{"creature": "frost_drake", "level": 52, "at": [0, 0], "yaw_deg": 0}]},
+        {"id": "sky_broken_wing", "name": "Broken Wing", "at": [2422, -7299], "y": 207, "mobs": [{"creature": "crystal_wyrm", "level": 54, "at": [0, 0], "yaw_deg": 0}]},
+        {"id": "sky_frozen_gold", "name": "Frozen Gold", "at": [2300, -7315], "y": 209, "mobs": [{"creature": "aurelion_cinder_wing", "level": 57, "at": [0, 0], "yaw_deg": 0}]},
+        {"id": "sky_fallen_titans", "name": "Fallen Titans", "at": [2427, -7382], "y": 216, "mobs": [{"creature": "kaelithra", "level": 58, "at": [0, 0], "yaw_deg": 0}]},
+        {"id": "sky_winter_eye", "name": "Winter Eye", "at": [2327, -7396], "y": 219, "mobs": [{"creature": "veil_herald", "level": 58, "at": [0, 0], "yaw_deg": 0}]},
+        {"id": "sky_crown_rim", "name": "Crown Rim", "at": [2360, -7487], "y": 229, "mobs": [{"creature": "vaelryx", "level": 60, "at": [0, 0], "yaw_deg": 0}]}
+      ]
+    },
     "hollow_sun": {
       "camps": [
         {"id": "sun_coin_steps", "name": "Coin Steps", "at": [-245, -1050], "y": 30, "mobs": [{"creature": "brass_picker", "level": 5, "at": [0, 0], "yaw_deg": 82}]},
