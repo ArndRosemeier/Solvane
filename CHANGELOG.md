@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.609 (2026-12-18)
+
+- The banks and island of Brambleford’s Mill-Pond slope into the water. Lake shores across the world use the same graded profile. River stones vary across the ground and give way to the local rock or vegetation on steep banks.
+
 ## 0.608 (2026-12-18)
 
 - The paintings in the loading tunnel sit in stone niches set into the wall, so they gain depth as you fly past, and each one throws a pool of its colour onto the floor in front of it.
