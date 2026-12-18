@@ -77,14 +77,32 @@ fn main() {
         .iter()
         .map(|r| format!("\"{}\"", r.id))
         .collect();
-    // The ways through the districts' blocks: the middle line and the width.
+    // The ways through the districts' blocks: kind, middle line, side
+    // rooms, roof holes and mouths.
     let passages: Vec<String> = c
         .districts
         .iter()
-        .flat_map(|d| d.passages())
-        .map(|(line, w)| {
-            let points: Vec<String> = line.iter().map(|p| format!("[{}, {}]", p[0], p[1])).collect();
-            format!("{{\"width\": {w}, \"line\": [{}]}}", points.join(", "))
+        .flat_map(|d| d.ways())
+        .map(|w| {
+            let pt = |p: &[f32; 2]| format!("[{}, {}]", p[0], p[1]);
+            let line: Vec<String> = w.line.iter().map(pt).collect();
+            let wide: Vec<String> = w.wide_m.iter().map(|x| format!("{x:.1}")).collect();
+            let rooms: Vec<String> = w
+                .rooms
+                .iter()
+                .map(|(neck, room, r)| format!("[{}, {}, {r:.1}]", pt(neck), pt(room)))
+                .collect();
+            let shafts: Vec<String> = w.shafts.iter().map(|(c, r)| format!("[{}, {r:.1}]", pt(c))).collect();
+            let mouths: Vec<String> = w.mouths.iter().map(|(m, _)| pt(m)).collect();
+            format!(
+                "{{\"made\": {}, \"line\": [{}], \"wide\": [{}], \"rooms\": [{}], \"shafts\": [{}], \"mouths\": [{}]}}",
+                w.kind == solvane_areas::continent::PassageKind::Made,
+                line.join(", "),
+                wide.join(", "),
+                rooms.join(", "),
+                shafts.join(", "),
+                mouths.join(", ")
+            )
         })
         .collect();
     let mut f = std::fs::File::create(format!("{out}.json")).expect("json");

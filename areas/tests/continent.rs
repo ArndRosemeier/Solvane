@@ -887,18 +887,22 @@ fn the_suncoast_district_buries_no_road_place_or_patch() {
     assert!(tall > 80.0, "the tallest scarp is {tall:.0} m");
 }
 
-/// A rider gets through every tunnel of the Suncoast's district: the floor
-/// has no step, and the rock hangs well over a rider's head.
+/// The Suncoast's tunnels can be used: a made one takes a rider (no step
+/// in the floor, the rock well over a rider's head, a cart's width), a
+/// natural one a walker, and each runs a good way under rock.
 #[test]
 #[ignore = "slow: needs the shared Veridia continent (~0.4 s to build); over the 100 ms fast-test limit"]
-fn a_rider_gets_through_every_suncoast_tunnel() {
+fn the_suncoast_tunnels_take_a_rider_where_made_and_a_walker_where_natural() {
+    use solvane_areas::continent::PassageKind;
     let c = veridia();
-    let ways: Vec<_> = c.districts.iter().flat_map(|d| d.passages()).collect();
-    assert!(ways.len() >= 2, "{} tunnels", ways.len());
-    for (line, wide) in ways {
-        assert!(wide >= 9.0);
+    let ways: Vec<_> = c.districts.iter().flat_map(|d| d.ways()).collect();
+    let made = ways.iter().filter(|w| w.kind == PassageKind::Made).count();
+    assert!(made >= 1 && ways.len() - made >= 2, "{made} made tunnels of {}", ways.len());
+    for way in ways {
+        let rider = way.kind == PassageKind::Made;
+        let (least_wide, least_high) = if rider { (7.0, 6.5) } else { (3.0, 2.8) };
         let mut roofed = 0.0;
-        for w in line.windows(2) {
+        for (k, w) in way.line.windows(2).enumerate() {
             let len = (w[1][0] - w[0][0]).hypot(w[1][1] - w[0][1]);
             let (a, b) = (c.height(w[0][0], w[0][1]), c.height(w[1][0], w[1][1]));
             assert!(
@@ -907,12 +911,179 @@ fn a_rider_gets_through_every_suncoast_tunnel() {
                 b - a,
                 w[1]
             );
+            assert!(way.wide_m[k + 1] >= least_wide, "{:.1} m wide at {:?}", way.wide_m[k + 1], w[1]);
             if let Some((rock, rise)) = c.rock_at(w[1][0], w[1][1]) {
                 let low = rock.spans().iter().map(|s| s[0]).fold(f32::MAX, f32::min);
-                assert!(low - rise >= 7.0, "headroom {:.1} m at {:?}", low - rise, w[1]);
+                assert!(low - rise >= least_high, "headroom {:.1} m at {:?}", low - rise, w[1]);
                 roofed += len;
             }
         }
-        assert!(roofed >= 40.0, "only {roofed:.0} m of the way at {:?} is under rock", line[0]);
+        assert!(roofed >= 40.0, "only {roofed:.0} m of the way at {:?} is under rock", way.line[0]);
+        // The day goes out inside (Arnd, 2026-12-18: daylight stood in the
+        // far end of a tunnel): well in from the mouths the roof shuts the
+        // sky out, 8 m or more over a walker; out in front of them it does not.
+        let dark = way
+            .line
+            .iter()
+            .filter(|p| c.roof_top(p[0], p[1]).is_some_and(|top| top - c.height(p[0], p[1]) >= 8.0))
+            .count();
+        assert!(dark >= 5, "only {dark} of {} steps of the way at {:?} are out of the daylight", way.line.len(), way.line[0]);
+        for end in [way.line[0], way.line[way.line.len() - 1]] {
+            assert!(c.roof_top(end[0], end[1]).is_none(), "no daylight at the way's end {end:?}");
+        }
     }
+    // Under a bed that only juts from a wall one stands in daylight.
+    let d = &c.districts[0];
+    let (mut under_juts, mut dark) = (0, 0);
+    for k in 0..600 * 600 {
+        let (x, z) = (d.bbox[0] + (k % 600) as f32 * 5.0, d.bbox[1] + (k / 600) as f32 * 5.0);
+        if x > d.bbox[2] || z > d.bbox[3] || c.rock_at(x, z).is_none() || c.on_passage(x, z, 12.0) {
+            continue;
+        }
+        under_juts += 1;
+        dark += c.roof_top(x, z).is_some() as usize;
+    }
+    assert!(under_juts > 500, "only {under_juts} points under jutting beds");
+    assert!(dark * 10 < under_juts, "{dark} of {under_juts} points under jutting beds are shut from the sky");
+}
+
+/// No rock of the Suncoast's district hangs in the air by itself: every
+/// jutting bed and every roof is joined to the land, straight or through
+/// other rock (Arnd, 2026-12-18: beds floating in the sky where a rule
+/// for gorges had roofed open walls, and crumbs where overhangs ended).
+#[test]
+#[ignore = "slow: surveys the Suncoast district's rock on a 2 m grid"]
+fn no_rock_of_the_suncoast_floats() {
+    use solvane_areas::continent::District;
+    let c = veridia();
+    let d = c
+        .districts
+        .iter()
+        .find(|d| c.map.regions[d.region].id == "suncoast_downs")
+        .expect("the Suncoast has a district");
+    // The cells the district's jutting beds are laid in.
+    const STEP: f32 = District::JUT_CELL_M;
+    let nx = ((d.bbox[2] - d.bbox[0]) / STEP) as usize;
+    let nz = ((d.bbox[3] - d.bbox[1]) / STEP) as usize;
+    let at = |k: usize| {
+        (d.bbox[0] + ((k % nx) as f32 + 0.5) * STEP, d.bbox[1] + ((k / nx) as f32 + 0.5) * STEP)
+    };
+    // Per cell: the land's top, and the rock's spans over it, in world height.
+    let mut top = vec![0.0f32; nx * nz];
+    let mut spans: Vec<Vec<([f32; 2], bool)>> = vec![vec![]; nx * nz];
+    let mut columns = 0;
+    for k in 0..nx * nz {
+        let (x, z) = at(k);
+        let h = c.height(x, z);
+        top[k] = h;
+        if let Some((rock, rise)) = c.rock_at(x, z) {
+            let base = h - rise;
+            spans[k] = rock.spans().iter().map(|s| ([base + s[0], base + s[1]], false)).collect();
+            columns += 1;
+        }
+    }
+    assert!(columns > 10_000, "only {columns} columns of rock over the land");
+    let around = |k: usize| {
+        let (i, j) = ((k % nx) as i64, (k / nx) as i64);
+        [(1, 0), (-1, 0), (0, 1), (0, -1)].into_iter().filter_map(move |(a, b)| {
+            let (i, j) = (i + a, j + b);
+            (i >= 0 && j >= 0 && (i as usize) < nx && (j as usize) < nz)
+                .then(|| j as usize * nx + i as usize)
+        })
+    };
+    // Held by the land: it starts on its own ground, or the land beside it
+    // reaches into it. (The land under the district slopes a little from
+    // cell to cell, so a little less than the district itself asks.)
+    let mut open = vec![];
+    for k in 0..nx * nz {
+        for s in 0..spans[k].len() {
+            let [low, _] = spans[k][s].0;
+            if low <= top[k] + 0.6 || around(k).any(|n| top[n] >= low + 0.4) {
+                spans[k][s].1 = true;
+                open.push((k, s));
+            }
+        }
+    }
+    // Held by rock that is held.
+    while let Some((k, s)) = open.pop() {
+        let [low, high] = spans[k][s].0;
+        for n in around(k) {
+            for t in 0..spans[n].len() {
+                let ([l, h], held) = spans[n][t];
+                if !held && l.max(low) + 0.4 <= h.min(high) {
+                    spans[n][t].1 = true;
+                    open.push((n, t));
+                }
+            }
+        }
+    }
+    let mut adrift = vec![];
+    for k in 0..nx * nz {
+        for (s, held) in &spans[k] {
+            if !held {
+                let (x, z) = at(k);
+                adrift.push((x, z, s[0], s[1], top[k]));
+            }
+        }
+    }
+    if std::env::var("ADRIFT_LIST").is_ok() {
+        println!("{columns} columns of rock");
+        for a in &adrift {
+            println!("adrift {:.0} {:.0} span {:.0}..{:.0} land {:.0}", a.0, a.1, a.2, a.3, a.4);
+        }
+    }
+    assert!(
+        adrift.is_empty(),
+        "{} columns of rock float, the first at {:.0} {:.0} from {:.0} to {:.0} m (land {:.0} m)",
+        adrift.len(),
+        adrift[0].0,
+        adrift[0].1,
+        adrift[0].2,
+        adrift[0].3,
+        adrift[0].4
+    );
+}
+
+/// A gorge opens onto the land and a plateau can be walked onto (Arnd,
+/// 2026-12-18: "It has no entrance or exit right now"). Where a cleft ends
+/// at the open, the wall it splits lay across its end; and every top stood
+/// behind walls all round. Each mouth is cut through to the land, and ways
+/// up climb from the foot of a wall to its top at a grade a horse takes.
+#[test]
+#[ignore = "slow: needs the shared Veridia continent (~0.4 s to build); over the 100 ms fast-test limit"]
+fn the_suncoast_gorges_open_onto_the_land_and_ways_lead_up_to_the_tops() {
+    let c = veridia();
+    // The land along a line, every 3 m: the steepest step, and both ends.
+    let walk = |line: &[[f32; 2]]| {
+        let (mut steepest, mut last) = (0.0f32, None::<f32>);
+        let first = c.height(line[0][0], line[0][1]);
+        for w in line.windows(2) {
+            let len = (w[1][0] - w[0][0]).hypot(w[1][1] - w[0][1]);
+            let n = (len / 3.0).ceil().max(1.0) as usize;
+            for k in 0..=n {
+                let t = k as f32 / n as f32;
+                let h = c.height(w[0][0] + (w[1][0] - w[0][0]) * t, w[0][1] + (w[1][1] - w[0][1]) * t);
+                if let Some(l) = last {
+                    steepest = steepest.max((h - l).abs() / (len / n as f32));
+                }
+                last = Some(h);
+            }
+        }
+        (steepest, first, last.unwrap())
+    };
+    let mouths: Vec<_> = c.districts.iter().flat_map(|d| d.mouth_cuts()).collect();
+    assert!(mouths.len() >= 3, "only {} gorge mouths are cut open", mouths.len());
+    for line in &mouths {
+        let (steepest, ..) = walk(line);
+        assert!(steepest <= 0.6, "a step of {steepest:.2} in the mouth at {:?}", line[0]);
+    }
+    let ways: Vec<_> = c.districts.iter().flat_map(|d| d.ways_up()).collect();
+    assert!(ways.len() >= 4, "only {} ways up", ways.len());
+    let mut high = 0;
+    for line in &ways {
+        let (steepest, foot, top) = walk(line);
+        assert!(steepest <= 0.6, "a step of {steepest:.2} in the way up from {:?}", line[0]);
+        high += (top - foot >= 40.0) as usize;
+    }
+    assert!(high >= 3, "only {high} ways climb 40 m or more");
 }

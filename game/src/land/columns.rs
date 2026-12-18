@@ -23,6 +23,9 @@ fn veridia() -> Land {
         monuments: vec![],
         solid: false,
         rock_layers: vec![],
+        looks: Arc::new(super::Looks {
+            layers: Default::default(),
+        }),
         wall_rock: None,
         roles: vec![],
         field_walls: None,

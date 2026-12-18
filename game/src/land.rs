@@ -37,6 +37,7 @@ mod gnollcrag;
 mod gorge;
 pub mod outcrops;
 mod scarps;
+pub mod tunnel_mouths;
 pub(crate) mod wet_rock;
 
 /// Solvane's own texture sets (made from generated photographs; see the
@@ -288,10 +289,21 @@ impl LandLoader {
                     None => layers,
                 })
             }
-            (Some(layers), None, Some(c), Some(p)) => Some(match district_rock_layer(c, p) {
-                Some(index) => layers.with_exposed_rock(index)?,
-                None => layers,
-            }),
+            (Some(layers), None, Some(c), Some(p)) => {
+                let layers = match district_rock_layer(c, p) {
+                    Some(index) => layers.with_exposed_rock(index)?,
+                    None => layers,
+                };
+                // A tunnel through a district's rock shows that rock inside.
+                let mut own: Vec<usize> = c
+                    .districts
+                    .iter()
+                    .filter_map(|d| Some(p.roles.get(d.region)?.as_ref()?[recipes::CLIFF]))
+                    .collect();
+                own.sort_unstable();
+                own.dedup();
+                Some(own.into_iter().try_fold(layers, GroundLayers::with_rock_of_the_land)?)
+            }
             (layers, ..) => layers,
         })
     }
@@ -456,6 +468,7 @@ impl LandLoader {
                 .and_then(|g| g.layers().get(g.under_land()?.walls).cloned()),
             roles: pal.map_or(vec![], |p| p.roles),
             field_walls,
+            looks: Arc::new(looks),
         };
         let mut stream_settings = StreamSettings::default();
         if let Some(cd) = self.content_distance {
@@ -1710,6 +1723,8 @@ pub struct Land {
     rock_layers: Vec<Arc<TextureLayer>>,
     /// Share the cut wall's maps with its high relief.
     wall_rock: Option<Arc<TextureLayer>>,
+    /// The stone looks of what the land builds on its tiles (tunnel portals).
+    looks: Arc<Looks>,
     /// Per region with a recipe: its ground roles' places in the palette.
     roles: Vec<Option<[usize; recipes::ROLES]>>,
     /// The dry-stone wall sections the continent's field walls are built
@@ -3482,6 +3497,14 @@ impl Land {
             .is_some_and(|w| surface_cut(w, x, self.height(x, z), z))
     }
 
+    /// Under rock that hangs over the land (a tunnel's roof, an overhang):
+    /// no rain and little light reach the ground, so no grass or flowers.
+    fn under_rock(&self, x: f32, z: f32) -> bool {
+        self.continent
+            .as_ref()
+            .is_some_and(|c| c.rock_at(x, z).is_some())
+    }
+
     /// Under a bridge's deck: no grass, flowers or scatter (where the
     /// ground eases up to the road at the ends they would show through).
     fn under_deck(&self, x: f32, z: f32) -> bool {
@@ -3550,6 +3573,13 @@ impl WorldGenerator for Land {
             .joints(spec.joint_m)
             .rough(spec.rough_m)
             .seed(c.map.seed as u32);
+        // The walls of a tunnel people cut are worked: pick marks, no
+        // blocks standing out into the way.
+        let face = if c.in_made_passage(x, z, 4.0) {
+            face.depth(0.3).rough(0.08)
+        } else {
+            face
+        };
         // Not on a road's bed, a site's floor or a lake's edge.
         // Rock only stands on steep ground, so a site's level floor needs no
         // test: its walls get rock right down to it.
@@ -3594,6 +3624,16 @@ impl WorldGenerator for Land {
         Some(face)
     }
 
+    /// Under a tunnel's roof or a natural bridge the sky is shut out, as
+    /// in a cave: no sun, no sky light (and the belt lantern lights itself).
+    fn land_top(&self, x: f32, z: f32) -> f32 {
+        let ground = self.height(x, z);
+        self.continent
+            .as_ref()
+            .and_then(|c| c.roof_top(x, z))
+            .map_or(ground, |roof| roof.max(ground))
+    }
+
     fn solid_above(&self, min: Vec2, max: Vec2) -> Option<f32> {
         let window = self.window.as_ref().and_then(|w| w.peak(min, max));
         let rock = self
@@ -3624,7 +3664,7 @@ impl WorldGenerator for Land {
             _ => self.area.cover(x, z).green,
         };
         let town = self.town_paint(x, z).map_or(1.0, |t| t.green);
-        let site = if self.excavated(x, z) || self.under_deck(x, z) || self.estate_roofed(x, z) {
+        let site = if self.excavated(x, z) || self.under_deck(x, z) || self.estate_roofed(x, z) || self.under_rock(x, z) {
             0.
         } else {
             1. - self.site_floor(x, z)
@@ -3648,7 +3688,7 @@ impl WorldGenerator for Land {
     }
 
     fn grain(&self, x: f32, z: f32) -> f32 {
-        if self.excavated(x, z) || self.under_deck(x, z) || self.estate_roofed(x, z) {
+        if self.excavated(x, z) || self.under_deck(x, z) || self.estate_roofed(x, z) || self.under_rock(x, z) {
             return 0.;
         }
         let own = match &self.continent {
@@ -3673,7 +3713,7 @@ impl WorldGenerator for Land {
     }
 
     fn wild(&self, x: f32, z: f32) -> f32 {
-        if self.excavated(x, z) || self.under_deck(x, z) || self.estate_roofed(x, z) {
+        if self.excavated(x, z) || self.under_deck(x, z) || self.estate_roofed(x, z) || self.under_rock(x, z) {
             return 0.;
         }
         let own = match &self.continent {
@@ -3857,6 +3897,7 @@ impl WorldGenerator for Land {
             scarps::stream(c, tile, &self.roles, &self.rock_layers, |x, z| {
                 self.building_clear(x, z) || self.pocket_clear(x, z) || self.habitat_clear(x, z)
             })?;
+            tunnel_mouths::stream(c, tile, &self.looks)?;
             if let Some(stone) = self.wall_rock.as_deref() {
                 for grove in &c.groves {
                     gorge::stream(grove, tile, stone, &self.models)?;
@@ -4786,6 +4827,7 @@ mod tests {
         assert_eq!(laying.of("road_flags"), Tiling::Plain);
         assert_eq!(laying.of("stubble"), Tiling::Upright);
         assert_eq!(laying.of("ash_floor"), Tiling::Hex);
+        assert_eq!(laying.of("river_stones"), Tiling::Hex);
     }
 
     #[test]

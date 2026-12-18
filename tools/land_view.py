@@ -85,6 +85,21 @@ def world_overlay(draw, meta, scale):
         draw.text((x + 6, y - 6), place["id"], fill=(120, 0, 0))
     a, b = px((-500, -500)), px((500, 500))
     draw.rectangle([a[0], a[1], b[0], b[1]], outline=(0, 0, 0), width=1)
+    # Tunnels: made ones red, natural ones orange, with their side rooms,
+    # roof holes (blue) and mouths (white).
+    for way in meta.get("passages", []):
+        ink = (220, 0, 40) if way["made"] else (255, 140, 0)
+        draw.line([px(p) for p in way["line"]], fill=ink, width=3 if way["made"] else 2)
+        for neck, room, r in way["rooms"]:
+            (x, y), k = px(room), r / step * scale
+            draw.line([px(neck), (x, y)], fill=ink, width=1)
+            draw.ellipse([x - k, y - k, x + k, y + k], outline=ink, width=2)
+        for centre, r in way["shafts"]:
+            (x, y), k = px(centre), max(r / step * scale, 2)
+            draw.ellipse([x - k, y - k, x + k, y + k], fill=(60, 160, 255))
+        for mouth in way["mouths"]:
+            x, y = px(mouth)
+            draw.ellipse([x - 3, y - 3, x + 3, y + 3], fill=(255, 255, 255), outline=ink)
 
 
 def draw_map(meta, out, cameras=()):
