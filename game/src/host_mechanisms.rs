@@ -5,7 +5,7 @@
 use super::{interaction_distance, Event, Host, PlayerId, Pos, Refused, Space};
 use crate::{
     nav::WalkMap,
-    space::{eye, TownCover},
+    space::{cover_hides, eye, TownCover},
 };
 use engine::{glam::Vec3, settlement::solids::SolidBox};
 use solvane_areas::dungeon::{HazardKind, HazardPhase, HazardZone};
@@ -370,9 +370,9 @@ impl Space for Interior {
         self.base.distance(a, b)
     }
     fn sees(&self, a: Pos, b: Pos) -> bool {
-        !self.opaque.blocks(eye(a), eye(b))
-            && !self.rooms.iter().any(|room| room.blocks(eye(a), eye(b)))
-            && self.base.sees(a, b)
+        !cover_hides(a, b, |p, q| {
+            self.opaque.blocks(p, q) || self.rooms.iter().any(|room| room.blocks(p, q))
+        }) && self.base.sees(a, b)
     }
 }
 

@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.594 (2026-12-18)
+
+- A beast standing under a stair, or with its head behind a railing, can be hit again and fights back. Sight used to be tested only at eye height, so a wolf pup under the Pineward stairs and the player beside it could neither attack the other. Cover now has to hide a unit's eyes and its body below them.
+
 ## 0.593 (2026-12-18)
 
 - Things stack when they behave the same, whatever level dropped them. Augment runes of one augment and grade now stack like trophies do; the stack keeps what its runes were worth.
