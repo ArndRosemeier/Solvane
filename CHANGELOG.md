@@ -2,6 +2,15 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.620 (2026-12-18)
+
+- Solkara winds around the First Flame. Follow the bronze arcade from the pilot court past crescent workshops and out to the basalt and sunstone homes. Four roads cut across the spiral.
+- Both runs of mineral baths on the Concord approach have flowing cascades. Water breaks over the stone lips and spreads into the pools below.
+
+## 0.619 (2026-12-18)
+
+- GM layers on the world map: with the GM switch on, a panel beside the map shows the land as it is built, one wash at a time (relief, slope, regions, landforms with tunnels and overhangs, fields and the homes that farm them, woods, mob levels, where one cannot walk to) and any marks over it (contours, a coordinate grid, region borders with their levels, every camp and patrol, every living mob, tunnels and ways up, everything revealed). It reads the land under the pointer, zooms in to 24x, and Ctrl+click takes you there.
+
 ## 0.618 (2026-12-18)
 
 - The loading tunnel is richer: rougher stone walls, a floor of worn flagstones that shines wet with the end's light and the paintings' colours, a violet mist rolling down the middle, moon-glass arches cut like crystal and hammered bronze arches with a gold edge.
