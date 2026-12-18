@@ -113,7 +113,7 @@
   "scatter": {
     "tree": "cypress",
     "shrub": "shrub",
-    "rock_tint": "#E6E2D6",
+    "stone": "chalk",
     "talus_rocks": 0.4,
     "gorge_ferns": 0.7, "hanger": 0.5, "hanger_trees": ["stone_pine", "olive", "cypress", "stone_pine", "olive"],
     "brush": 0.25,

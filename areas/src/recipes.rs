@@ -414,10 +414,9 @@ pub struct ScatterRecipe {
     /// Colour laid on the region's rocks, "#rrggbb" (sRGB).
     #[serde(default)]
     pub rock_tint: Option<String>,
-    /// The stone of its rocks: "granite" (grey rock face, the default) or
-    /// "sandstone" (warm banded beds, like the region's cliffs).
+    /// The stone of its loose rocks.
     #[serde(default)]
-    pub stone: Option<String>,
+    pub stone: Stone,
     /// Fallen blocks on the talus at the foot of cliffs, 0..1.
     #[serde(default)]
     pub talus_rocks: f32,
@@ -782,6 +781,19 @@ pub const BANK: usize = 7;
 pub const RUTS: usize = 8;
 pub const FIELD: usize = 9;
 pub const TOWN_EARTH: usize = 10;
+/// The stone a region's loose rocks are of (recipe `scatter.stone`).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Stone {
+    /// Grey rock face.
+    #[default]
+    Granite,
+    /// Warm banded beds, like the region's cliffs.
+    Sandstone,
+    /// White flat-faced blocks broken along the beds, never worn round.
+    Chalk,
+}
+
 /// A town's paved streets: always a set without loose stones.
 pub const TOWN_STREET: usize = 11;
 pub const SLOPE_COVER: usize = 12;
