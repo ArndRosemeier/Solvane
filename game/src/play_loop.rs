@@ -3472,8 +3472,9 @@ impl PlayLoop {
         {
             // The belt lantern: lit under the rock and at night, or by its key.
             let feet = world.world_transform(me)?.w_axis.truncate();
-            let under_rock = continent.dungeon_at(feet.x, feet.z).is_some()
-                && feet.y < continent.height(feet.x, feet.z) - 1.0;
+            let under_rock = (continent.dungeon_at(feet.x, feet.z).is_some()
+                && feet.y < continent.height(feet.x, feet.z) - 1.0)
+                || solvane_game::lantern::under_a_roof(world, feet);
             let toggle = !paused && !chatting
                 && !frame.ui.ctx().wants_keyboard_input()
                 && frame.input.pressed(keys.get(Action::Lantern));

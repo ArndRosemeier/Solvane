@@ -1,7 +1,7 @@
 //! The belt lantern: a small lantern hung at the player's hip, so a dark
 //! place can be lit without a hand given up for a torch. It swings on its
 //! hook as the hips move, and lights itself in the dark (under the rock in
-//! a dungeon, or at night) and goes out again in daylight; its key turns it
+//! a dungeon or a tunnel, or at night) and goes out again in daylight; its key turns it
 //! on or off by hand, which holds until the dark next comes or goes.
 
 use engine::prelude::*;
@@ -25,6 +25,21 @@ const NIGHT_FROM_H: f32 = 20.0;
 const NIGHT_UNTIL_H: f32 = 6.0;
 /// The bone it hangs from.
 const HIP_BONE: &str = "pelvis";
+
+/// A walker this far under the land's top is out of the daylight, m (the
+/// lighting itself takes the sun and the sky away from 4 to 8 m under it).
+const UNDER_M: f32 = 6.0;
+
+/// Is the walker under a roof the daylight does not reach: in a tunnel
+/// through a block, under a natural bridge (Arnd, 2026-12-18: the lantern
+/// lights itself in a tunnel)? Read from the lighting's own map of the
+/// land's top, so the lantern comes on exactly where the day goes out.
+pub fn under_a_roof(world: &World, feet: Vec3) -> bool {
+    world
+        .land_top()
+        .and_then(|top| top.sample(feet.x, feet.z))
+        .is_some_and(|top| top - feet.y > UNDER_M)
+}
 
 pub struct BeltLantern {
     mesh: Mesh,
@@ -54,7 +69,8 @@ impl BeltLantern {
     }
 
     /// Every frame: `toggle` when its key was pressed, `under_rock` when
-    /// the player is in a dungeon under the land, `hour` the sky's (0..24).
+    /// the player is in a dungeon under the land or under a tunnel's roof,
+    /// `hour` the sky's (0..24).
     pub fn update(
         &mut self,
         world: &mut World,

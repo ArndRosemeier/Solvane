@@ -1082,11 +1082,6 @@ impl Continent {
                 h = relieve(self.map.seed, *ri, spec, k, h, x, z);
             }
         }
-        for d in &self.districts {
-            if in_box(&d.bbox, x, z) {
-                h += d.sample(x, z).rise;
-            }
-        }
         for f in &self.mesas {
             if in_box(&f.bbox, x, z) {
                 let rise = self.landform(f, x, z).rise;
@@ -1108,6 +1103,16 @@ impl Continent {
             if out < PATCH_EASE_M {
                 let w = smoothstep(0.0, PATCH_EASE_M, out);
                 h = p.area.height(x, z) + (h - p.area.height(x, z)) * w;
+            }
+        }
+        // A district's blocks stand on the land as it now is, at their full
+        // height: they keep off the patch themselves. (Eased into the patch
+        // with the land, a block stood lower than the rock that hangs from
+        // it, which is measured from its foot: beds and tunnel roofs then
+        // stood over their own walls, in the air. Arnd, 2026-12-18.)
+        for d in &self.districts {
+            if in_box(&d.bbox, x, z) {
+                h += d.sample(x, z).rise;
             }
         }
         h
@@ -2188,6 +2193,43 @@ impl Continent {
         self.districts
             .iter()
             .any(|d| in_box(&d.bbox, x, z) && d.on_passage(x, z, margin))
+    }
+
+    /// The top of the rock that shuts the sky out over a point, as a world
+    /// height: a tunnel's roof or a natural bridge, with rock or higher
+    /// land a good way off on every side. `None` in the open, and under a
+    /// bed that merely juts from a wall (the ground there is lit from the
+    /// side). For the lighting (`Land::land_top`) and the belt lantern.
+    pub fn roof_top(&self, x: f32, z: f32) -> Option<f32> {
+        const AWAY_M: f32 = 24.0;
+        let (rock, rise) = self.rock_at(x, z)?;
+        let base = self.height(x, z) - rise;
+        let under = base + rock.spans().iter().map(|s| s[0]).fold(f32::MAX, f32::min);
+        let diagonal = AWAY_M * std::f32::consts::FRAC_1_SQRT_2;
+        let shut = [
+            (AWAY_M, 0.0),
+            (-AWAY_M, 0.0),
+            (0.0, AWAY_M),
+            (0.0, -AWAY_M),
+            (diagonal, diagonal),
+            (diagonal, -diagonal),
+            (-diagonal, diagonal),
+            (-diagonal, -diagonal),
+        ]
+        .iter()
+        .all(|(dx, dz)| {
+            let (px, pz) = (x + dx, z + dz);
+            self.rock_at(px, pz).is_some() || self.height(px, pz) > under
+        });
+        shut.then(|| base + rock.top())
+    }
+
+    /// Is this point in a tunnel people cut (or within `margin` metres of
+    /// its floor)? Its walls are worked rock.
+    pub fn in_made_passage(&self, x: f32, z: f32, margin: f32) -> bool {
+        self.districts.iter().any(|d| {
+            in_box(&d.bbox, x, z) && d.passage_kind_at(x, z, margin) == Some(PassageKind::Made)
+        })
     }
 
     /// How sheltered the ground is, 0..1: under a district's tall scarps,
@@ -4541,7 +4583,7 @@ fn graded_to_mouth(line: &[P2], surface: &mut [f32], end: f32, grade: f32) {
 mod bedrock;
 pub mod canopy;
 mod district;
-pub use district::{District, DistrictSample, Edge as DistrictEdge, Rock, RockPeaks};
+pub use district::{District, DistrictSample, Edge as DistrictEdge, PassageKind, Rock, RockPeaks, Way};
 pub mod holds;
 pub mod thornwall;
 pub mod veyn;
