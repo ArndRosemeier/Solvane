@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.607 (2026-12-18)
+
+- Baron Aldric Vane's vault no longer shuts anyone in. Its sealed door still needs House Vane's signet from the aisle, but from the baron's side the seal now lifts by hand, so a player put inside (the GM Gate's "Ossuary (Baron Aldric)" line, a save brought from another world) can always walk out.
+
 ## 0.606 (2026-12-18)
 
 - The stone in the loading tunnel no longer wobbles as you fly down it. Walls, vault, floor and paintings are laid in rings close enough together that the texture stays put (under half a pixel off, even at 4K; it drifted up to 11 px before).
