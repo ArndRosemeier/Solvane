@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.614 (2026-12-18)
+
+- The website now opens with a griffin flying across the Pale Crown. Explore fourteen in-game screenshots, listen to city themes and compare the light at Ironspine Gate from day to dusk.
+
 ## 0.613 (2026-12-18)
 
 - Screenshots: F10 takes one, Shift+F10 one without the HUD (no bars, windows, names or numbers, only the world). They are saved in your Pictures folder under Solvane as solvane-0001.png, solvane-0002.png and so on, and a short note shows where each went. The picture is written in the background, so taking one does not stall the game (Engine 0.421).
