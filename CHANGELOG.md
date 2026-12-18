@@ -2,9 +2,13 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.611 (2026-12-18)
+## 0.612 (2026-12-18)
 
 - Screenshots: F10 takes one, Shift+F10 one without the HUD (no bars, windows, names or numbers, only the world). They are saved in your Pictures folder under Solvane as solvane-0001.png, solvane-0002.png and so on, and a short note shows where each went. The picture is written in the background, so taking one does not stall the game (Engine 0.421).
+
+## 0.611 (2026-12-18)
+
+- Walk far enough away from a targeted mob or animal (100 m) and it drops out of your target. Party members stay selected at any distance.
 
 ## 0.610 (2026-12-18)
 
