@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.624 (2026-12-18)
+
+- The made tunnel in the west of the Suncoast has its worked portals. Its bore is wider than it is high, and the portal's pointed arch was too flat to build, which left the two pieces of land at its mouths empty (no trees, no rocks, no portal). A portal's arch now springs lower over a wide bore.
+- No bar of rock hangs across the way to a tunnel's mouth: an overhanging bed was left spanning the gully before the west portal of the made tunnel by the south coast. The way to a mouth stands open to the sky.
+
 ## 0.623 (2026-12-18)
 
 - The rims of the chalk walls are clean from close by: the teeth, slivers and small arcs that stood on them are gone, and so are the flakes that hung before nearby walls. Where a wall's blocks stand out of its face, the overhanging beds were lifted with them and climbed over the rim. Needs Engine 0.425, which tells the land the ground and the face apart (`density_on_face`).
