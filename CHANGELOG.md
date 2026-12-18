@@ -2,7 +2,7 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.606 (2026-12-18)
+## 0.607 (2026-12-18)
 
 - No rock floats over the Suncoast chalk any more: overhanging beds are laid so that each one is held by the land or by rock that is held, and the blocks near the hand-built land round the aqueduct stand at their full height under their overhangs.
 - Gorges open onto the land. Where a gorge ended at the open, the outer wall ran across its mouth and shut it; each mouth is now cut through to the ground outside.
@@ -10,6 +10,10 @@ The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 wit
 - Tunnels come in two kinds. Natural ones follow the joints, change width, open into chambers and have side rooms and holes in the roof. Made ones are straight, one arched section from end to end, with worked portals. They run under the tall blocks and their walls keep the chalk.
 - A tunnel is dark inside by day (Engine 0.420: the daylight no longer stands in its far end and moves off as you walk in), and the belt lantern lights itself under a tunnel's roof.
 - Loading the continent takes about half a second longer (laying the beds and walking the district for its ways up).
+
+## 0.606 (2026-12-18)
+
+- The stone in the loading tunnel no longer wobbles as you fly down it. Walls, vault, floor and paintings are laid in rings close enough together that the texture stays put (under half a pixel off, even at 4K; it drifted up to 11 px before).
 
 ## 0.605 (2026-12-18)
 
