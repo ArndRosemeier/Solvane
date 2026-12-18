@@ -413,7 +413,7 @@ pub fn rune_icon(icon: &str) -> Option<String> {
 /// picture, `icons/items/trophy_<family>.webp`, so a pelt, a fang and a gear-scrap look apart.
 /// `None` for an id that is not a trophy.
 pub fn trophy_icon(id: &str) -> Option<String> {
-    rules::inventory::trophy_family(id).map(|f| format!("icons/items/trophy_{f}.webp"))
+    solvane_rules::inventory::trophy_family(id).map(|f| format!("icons/items/trophy_{f}.webp"))
 }
 
 /// Paperdoll indices where `slot` can be worn.
