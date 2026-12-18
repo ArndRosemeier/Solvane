@@ -8,3 +8,7 @@ and animated by AssetGenerator's kit (`mesh.source` specs, `assets/specs/creatur
 
 They are Arnd Rosemeier's own work and ship with the game under the same terms as the rest of
 this repository. Rebuild one with `python tools/ag.py generate <id>` in AssetGenerator.
+
+The four [relic expedition creatures](README.md#relic-expeditions) are original procedural
+models made with AssetGenerator from Solvane's own geometry and animation recipes.
+They ship under the same terms as the rest of this repository.

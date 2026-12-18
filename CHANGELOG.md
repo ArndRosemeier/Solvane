@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.610 (2026-12-18)
+
+- Tusk-Mother Brakk now strides outside the Hall of the Frost-Thane as a woolly mammoth. In the Shattered Fang, look for High Hierophant Ssketh’s crowned hood and eye sceptre, the twin blades of the Naga priestesses and the Scale-Kin guards’ spears and shields.
+
 ## 0.609 (2026-12-18)
 
 - The banks and island of Brambleford’s Mill-Pond slope into the water. Lake shores across the world use the same graded profile. River stones vary across the ground and give way to the local rock or vegetation on steep banks.
