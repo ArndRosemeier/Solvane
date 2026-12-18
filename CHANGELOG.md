@@ -2,6 +2,12 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.596 (2026-12-18)
+
+- Eighteen quests take adventurers from the four mainland delves to the upper floor of Thornwall and out onto the Eastern Bloodsteppe. Vek Six-Cups has work beyond Grom-Vash. Ask about the wind.
+- The two versions of Rath’s testimony and the two copies of Erel’s letter now lead to different journeys. Ask the original witness about your decision after the hand-in.
+- Follow the Elder Thaw from Kraghold to the Last Fire. At Valenport, Ysolde needs a surface survey above the Pale Conclave. The vault itself remains closed.
+
 ## 0.595 (2026-12-18)
 
 - Solkara’s pilot now offers both versions of his testimony. The quest loader checks dialogue paths, prerequisites, discovery sites, quest goods and reward tiers.

@@ -263,14 +263,25 @@
         "court": {
           "say": "Put his words in the Scale-Court record. My House will be called to answer for the lamps. Can you bear to have him cross-examined?",
           "offer": "the_long_speech",
-          "after": "Rath has your answer. The pilots have already begun copying it."
+          "after": "Rath gave his testimony in full. Now the Gold House wants an [appeal]."
         },
         "pilots": {
           "say": "Give the frame back to the pilots. Their apprentices can learn the fault before their first crossing. There will be no hearing.",
           "offer": "the_public_frame",
-          "after": "Rath has your answer. The pilots have already begun copying it."
+          "after": "Every pilot has a copy now. You should meet Rath’s first [apprentice]."
+        },
+        "appeal": {
+          "say": "The court says Rath invented the woman in the window. Stand at the terrace beacon and look down to the landing. Then take the same sight from below. A witness should have the courtesy to get her feet wet.",
+          "offer": "the_courts_sightline",
+          "after": "The wardens could see her all along. I shall have the benches turned to face the window when they hear the appeal."
+        },
+        "apprentice": {
+          "say": "His pupil can set a perfect bearing on dry land. Which is a fine start, if she ever means to pilot a cart. Walk the western line and bring back a course she can sail.",
+          "offer": "the_first_apprentice",
+          "after": "She took the boat out before breakfast. Rath watched from the quay with both hands clamped over his mouth. Didn’t give her a single order."
         }
-      }
+      },
+      "faction": "ember_blood_houses"
     },
     {
       "id": "rath_pilot",
@@ -318,7 +329,8 @@
           "offer": "the_lamp_eater",
           "after": "The old glass holds two lights. I turned it in my hands all night. Just two. Which leaves us with the third."
         }
-      }
+      },
+      "faction": "vanguard_of_solkara"
     },
     {
       "id": "siv_horn",
@@ -403,13 +415,18 @@
       "body": "m",
       "town": "kraghold",
       "post": "market",
-      "hail": "A good pack holds a week’s bread and leaves room for a friend’s share. Take a [bowl] up the road?",
+      "hail": "A good pack holds a week’s bread and leaves room for a friend’s share. Take a [bowl] up the road? Watch your footing in the [thaw].",
       "trade": "outfitter",
       "topics": {
         "bowl": {
           "say": "Each winter the last house on the Supper Road sends us its count. This time they sent a bowl with a hole in it. Ask Pella at Sulfur Basin how many to lay for.",
           "offer": "an_extra_bowl",
           "after": "Four bowls then. The little one gets his own. He can grow into it."
+        },
+        "thaw": {
+          "say": "The Stoneborn used to cross our fjord on foot this time of year. One came back yesterday with both boots full of seawater. He says something under the ice was breathing. See how far the cracks run.",
+          "offer": "the_first_crack",
+          "after": "That far already? I’ll take rope out to the road tonight. Find Pella Salt at Sulfur Basin. Ask her about the steam."
         }
       }
     },
@@ -439,8 +456,20 @@
       "body": "f",
       "town": "sulfur_basin",
       "post": "market",
-      "hail": "Take water here. Up the pass it tastes of bad eggs.",
-      "trade": "provisioner"
+      "hail": "Take water here. Above the [steam] vents it tastes of bad eggs.",
+      "trade": "provisioner",
+      "topics": {
+        "steam": {
+          "say": "When the vents go cold the heat has to go somewhere. The giants say a sleeping dragon turns over. If the snow has melted all the way to the spire we’re going to need somewhere higher to sleep.",
+          "offer": "steam_in_the_snow",
+          "after": "There’s a shelf above the springs where we can pitch tents. You’ve given us time to carry the old folk up. Come back before you head to the high [shelter]."
+        },
+        "shelter": {
+          "say": "One of the giants came down and put his thumb against the wall of my store. That high, he said. He was pointing above the roof. Varr needs to know where to pitch the tents. Take the high road.",
+          "offer": "the_high_water_mark",
+          "after": "Good. Give me a hand with this bolt of wool. We’ll sew a strip of red into every coat so we can count them in the snow."
+        }
+      }
     },
     {
       "id": "varr_coal",
@@ -885,7 +914,7 @@
       "town": "ashbury",
       "post": "market",
       "faction": "order_of_the_silver_beak",
-      "hail": "In my family we leave one place empty at supper. A hundred years of cold soup for [Lysa] Marr. If you have the dyer's cuff, we should talk about that [sample].",
+      "hail": "In my family we leave one place empty at supper. A hundred years of cold soup for [Lysa] Marr. If you have the dyer's cuff, we should talk about that [sample]. Can you smell the [incense] from here?",
       "topics": {
         "lysa": {
           "say": "Lysa dyed linen here. The abbey sent her home in good health, they said. Read the register in the nave and find where she really went. Oren in the rust cloak knows the way through the glasshouse.",
@@ -896,6 +925,11 @@
           "say": "The blue on her cuff might tell the Silver Beak what Veyn added to his medicine. Testing it will destroy the only evidence the Wardens could show the families. Shall I test it?",
           "offer": "the_colour_that_held",
           "after": "The first girl to drink the new draught asked for bread. I brought the whole loaf."
+        },
+        "incense": {
+          "say": "That sweet smell is carrying fever right through my masks. I’ve tried vinegar, charcoal, even wool soaked in brandy. The brandy was a mistake. Help me put out the burner at the source.",
+          "offer": "the_green_breath",
+          "after": "Take a breath. Wet earth, cabbage and horse dung. Beautiful."
         }
       }
     },
@@ -908,7 +942,7 @@
       "town": "wayfarers_rest",
       "post": "market",
       "faction": "order_of_the_dawnwarden",
-      "hail": "I led six riders to Duskhollow, {name}. All six came home on foot. Ask me about the [horses] before you take the fen road. And if you hear a [dinner bell], keep walking.",
+      "hail": "I led six riders to Duskhollow, {name}. All six came home on foot. Ask me about the [horses] before you take the fen road. And if you hear a [dinner bell], keep walking. East is the [sluice]. West, the road the empty [coach] takes.",
       "topics": {
         "horses": {
           "say": "We tied them by the stables. When we came back the reins were cut clean through and there were claw marks in the cobbles. I saw a stone wing fold against the east wall. Will you go after the gargoyle?",
@@ -929,6 +963,26 @@
           "say": "Six names on the baron's roll of the dead, in fresh ink. My six. Vane sold every soul in that keep to the Hollow King and now he wants my riders too. Will you go down into the vault?",
           "offer": "six_names_in_ink",
           "after": "The ink faded before our eyes. We put our own names back in the muster book this morning."
+        },
+        "sluice": {
+          "say": "The river stopped twice yesterday. You could see the old ford under the ferry, and a man on a horse down there, trying to turn a wheel. Something in that cistern is working him like a mule.",
+          "offer": "a_rider_under_water",
+          "after": "The ferryman found a horseshoe on his deck. He’s nailed it over the door with the open end up. Reckons we’re owed some luck."
+        },
+        "coach": {
+          "say": "I saw the driver duck as he went past. An arrow in the seat beside him and a little hand pressed against the glass. I followed as far as the Briars at the gate. Get through that watch. Find out who has the reins.",
+          "offer": "the_empty_coach",
+          "after": "Rook. I taught him to drive a pair when he could barely see over the splash board. Ask me about [rook] when you’re ready."
+        },
+        "rook": {
+          "say": "He used to let the children sit up on the box. Now he takes a purse for every child he brings through those gates. I want him off that seat for good.",
+          "offer": "room_on_the_box",
+          "after": "The driver came back alone. He says the little girl in the coach wore a dress with a high lace collar. Nobody’s worn those in a hundred years. We need to look in the [gallery]."
+        },
+        "gallery": {
+          "say": "There’s a portrait upstairs of a child in a lace collar. A traveller once told me her eyes follow you from the frame, and the book on the stand reads out whatever you’re thinking. It knows her way home.",
+          "offer": "the_portrait_sitter",
+          "after": "The coach came through at first light. This time there was a little girl up on the box. She waved as they took the road out of the fen."
         }
       }
     },
@@ -940,7 +994,7 @@
       "body": "m",
       "town": "millwrights_crossing",
       "post": "well",
-      "hail": "Eh? Oh, a traveller. Mind the water, it's cold and it's honest. I've lived at the Crossing sixty years and I still don't trust the [downs] after dark. And there's the [letter], if you're going west.",
+      "hail": "Eh? Oh, a traveller. Mind the water, it's cold and it's honest. I've lived at the Crossing sixty years and I still don't trust the [downs] after dark. And there's the [letter], if you're going west. Hear the [bosun] when the mill stops?",
       "topics": {
         "downs": {
           "say": "Pretty by day. Barley gold to the sea. But the old Silver Concord left its bones up there: the [aqueduct], all broken arches and wisps, and the [beacon] on the hill that nobody lights. Walk up and look at both before you go chasing gnolls, and tell me if the wisps are still dancing. My eyes aren't what they were.",
@@ -957,6 +1011,11 @@
           "say": "My granddaughter's letter. She's a sailor's wife in Valenport, and the Harbour-Warden at the land gate, Ysolde Varre, knows every house in the harbour wards. Would you carry it to her? The roads aren't kind to an old man's knees.",
           "offer": "a_letter_for_the_harbour",
           "after": "Ysolde got it to her? Bless you. She writes back now and then, which is more than her father ever did."
+        },
+        "bosun": {
+          "say": "Three short pipes at the change of watch. My apprentice dropped his flour sack and walked straight into the river. We fished him out, but he’s learning to tie knots in his sleep. Can you reach the ship burial on the far side of the downs?",
+          "offer": "a_whistle_of_bone",
+          "after": "He slept till noon. I had to grind thirty sacks myself and I’ve never been so glad of a sore back."
         }
       }
     },
@@ -969,7 +1028,7 @@
       "town": "valenport",
       "post": "gate",
       "faction": "valenport_admiralty",
-      "hail": "Welcome to Valenport, {name}. The Admiralty keeps the sea and I keep the gate. [Maren] keeps the road beyond it. If you've business in the [harbour] wards, I'm the one to ask. Mind the [lighthouse] at dusk, it's a sight. Have you come about [customs], the [crew], a [seal] or the [verdict]?",
+      "hail": "Welcome to Valenport, {name}. The Admiralty keeps the sea and I keep the gate. [Maren] keeps the road beyond it. If you've business in the [harbour] wards, I'm the one to ask. Mind the [lighthouse] at dusk, it's a sight. Have you come about [customs], the [crew], a [seal] or the [verdict]? I also need a steady hand for the [shoals].",
       "topics": {
         "lighthouse": {
           "say": "The Lighthouse of Solarius, south-west of our market, where the sea-wall ends. The keepers sent no word this morning and the lamp was late last night. I can't leave the gate. Walk out and see that all is well, would you?",
@@ -995,6 +1054,11 @@
         },
         "verdict": {
           "say": "Ask Nellis Stern about that in the market when you reach level 4."
+        },
+        "shoals": {
+          "say": "The last survivor of the Silver Sovereign says they steered by two skies. The one in the water had different stars. I need a sounding over the wreck and another at the old Conclave vault. Stay on the surface. Whatever shattered the Conclave is still down there.",
+          "offer": "under_a_second_sky",
+          "after": "The same stars at both soundings. That puts the whole channel inside the tear. I’ll send a cutter to turn the ships back."
         }
       }
     },
@@ -1247,7 +1311,7 @@
       "body": "m",
       "town": "grom_vash",
       "post": "gate",
-      "hail": "Drink, {name}. The [water] is free. The cup I want back. Here for the [watch], [caravan], [tracks] or the last [trial]?",
+      "hail": "Drink, {name}. The [water] is free. The cup I want back. Here for the [watch], [caravan], [tracks] or the last [trial]? If you run with the caravans, taste the [wind].",
       "topics": {
         "water": {
           "say": "Urda Redclay wears gold in the market. She's kept this gate in water longer than I've been alive."
@@ -1265,6 +1329,26 @@
         },
         "trial": {
           "say": "Ask Urda Redclay about that in the market when you reach level 4."
+        },
+        "wind": {
+          "say": "Close your eyes. That grit on your teeth came up from the south. The last three caravans came through the east gate with clean wheels. Walk the two approaches for me. I want to know just how wide a turn they’re making.",
+          "offer": "where_the_dust_turns",
+          "after": "Wide enough to miss every well we guard. Someone’s watering those beasts out on the [flats]."
+        },
+        "flats": {
+          "say": "My grandmother could carry a mouthful of water for a day if a child needed it. A caravan drinks half a river. Follow those wheels down to the Pillar of Korrath. Take a good look at the cracks.",
+          "offer": "water_between_stones",
+          "after": "Wet stone. So the old stream runs under the steppe after all. I’ll send word to the [oasis]."
+        },
+        "oasis": {
+          "say": "They found a hole where the river comes up for air. The first man down sent up a rope with all the hair burned off it. The next one sent up half a spear. You’ll want company for this.",
+          "offer": "the_buried_river",
+          "after": "They offered me first drink when the river came up. I gave it to a mule. Nobody worked harder for it. Are you up for a run to the [cairns]?"
+        },
+        "cairns": {
+          "say": "The herds will remember the dry track. Send the first animals east at the ridge or every beast after them will walk past the new water. Take the line yourself before you tell me it can be done.",
+          "offer": "the_winter_line",
+          "after": "Then I’m coming too. Three years at this gate and all I’ve seen of the steppe is what sticks to a wheel."
         }
       }
     },
@@ -2319,14 +2403,25 @@
         "clean": {
           "say": "Ask Miri at the inn to send a clean copy with the laundry. The witness gets her letter. The harbour court will never learn who changed it.",
           "offer": "one_name_by_water",
-          "after": "It went out with the wash. I shall keep the first name under the blotter, in case she ever asks."
+          "after": "It went out with the wash. I shall keep the first name under the [blotter], in case she ever asks."
         },
         "both": {
           "say": "Take both names to the post carver in Morrow. He can put the first one back on the roll. When the court asks who broke the seal, give them my name.",
           "offer": "two_names_by_road",
-          "after": "My stool will be empty at the hearing tomorrow. For the first time in a year, hers won’t be."
+          "after": "My stool will be empty at the [hearing] tomorrow. For the first time in a year, hers won’t be."
+        },
+        "blotter": {
+          "say": "She came back for her name. I had it under my elbow the whole time. If I leave this desk the clerks will follow. Could you lay the scrap among the fallen leaves for her?",
+          "offer": "under_the_blotter",
+          "after": "There’s a leaf on my stool. Still green. I think we can stop looking over our shoulders."
+        },
+        "hearing": {
+          "say": "They say she couldn’t have reached the hearing in time. Go up the Prism Ascent yourself. Then take the southern path to the spire. The court will have to hear someone who’s actually walked it.",
+          "offer": "a_chair_in_the_light",
+          "after": "They offered me my old place back. I asked for two chairs. We’ll take turns writing down what the other one sees."
         }
-      }
+      },
+      "faction": "high_council_of_sylvaris"
     },
     {
       "id": "miri_wick",
@@ -2394,7 +2489,8 @@
           "offer": "oil_on_the_snow",
           "after": "You can tell the first sledge by ear. One long bell and a rattle of spoons. Go see Varda at the inn before they eat the lot."
         }
-      }
+      },
+      "faction": "hearth_clans_of_kraghold"
     },
     {
       "id": "sevi_ash",
@@ -2433,7 +2529,8 @@
           "offer": "a_flame_under_the_skin",
           "after": "Then they’re still coming to the sound of the knife. I’ll take Sevi up to the ridge. We can feed them well away from the doors."
         }
-      }
+      },
+      "faction": "wardens_of_the_reach"
     }
   ],
   "quests": [
@@ -2769,7 +2866,7 @@
         }
       ],
       "back": "Return to Rath Three-Knots by the smithy in Solkara.",
-      "done": "The Obsidian benches were full. For once the Gold House had to listen. I can live with that. Ask about [embers] on the east road.",
+      "done": "The Obsidian benches were full. For once the Gold House had to listen. Ask Irrai what the court said afterwards. Ask about [embers] on the east road.",
       "emblem": "eye",
       "turn_in": "rath_pilot",
       "faction": "ember_blood_houses"
@@ -2799,7 +2896,7 @@
         }
       ],
       "back": "Return to Rath Three-Knots by the smithy in Solkara.",
-      "done": "Twelve copies on the first day. They still won’t let me sail, but someone just asked me to teach. Ask about [embers] on the east road.",
+      "done": "Twelve copies on the first day. They still won’t let me sail, but someone just asked me to teach. Ask Irrai how the pilots took it. Ask about [embers] on the east road.",
       "emblem": "eye",
       "turn_in": "rath_pilot",
       "faction": "ember_blood_houses"
@@ -4870,7 +4967,7 @@
         }
       ],
       "back": "Return to Erel at the head of the quay, west of Sylvaris market.",
-      "done": "It went out with the wash. I shall keep the first name under the blotter, in case she ever asks.",
+      "done": "It went out with the wash. I shall keep the first name under the [blotter], in case she ever asks.",
       "emblem": "letter"
     },
     {
@@ -4897,7 +4994,7 @@
         }
       ],
       "back": "Return to Erel at the head of the quay, west of Sylvaris market.",
-      "done": "My stool will be empty at the hearing tomorrow. For the first time in a year, hers won’t be.",
+      "done": "My stool will be empty at the [hearing] tomorrow. For the first time in a year, hers won’t be.",
       "emblem": "letter"
     },
     {
@@ -4984,6 +5081,547 @@
       "back": "Return to Nemi by the houses in Verdant Landing.",
       "done": "Then they’re still coming to the sound of the knife. I’ll take Sevi up to the ridge. We can feed them well away from the doors.",
       "emblem": "eye"
+    },
+    {
+      "id": "a_whistle_of_bone",
+      "title": "A Whistle of Bone",
+      "level": 9,
+      "size": "big",
+      "giver": "tobin_marsh",
+      "requires": {
+        "level": 9
+      },
+      "summary": "Silence the boatswain who calls the drowned to work.",
+      "offer": "Three short pipes at the change of watch. My apprentice dropped his flour sack and walked straight into the river. We fished him out, but he’s learning to tie knots in his sleep. Can you reach the ship burial on the far side of the downs?",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "bosun_haldrick"
+          ],
+          "count": 1,
+          "text": "From Millwright's Crossing travel 1.6 km east and 1.27 km south to Old Mariner's Barrow. Work through the ship burial and defeat Bosun Haldrick at the boarding stair."
+        }
+      ],
+      "back": "Find Old Tobin by the well at Millwright's Crossing.",
+      "done": "He slept till noon. I had to grind thirty sacks myself and I’ve never been so glad of a sore back.",
+      "emblem": "eye",
+      "faction": "valenport_yeomanry",
+      "equipment": true
+    },
+    {
+      "id": "a_rider_under_water",
+      "title": "A Rider Under Water",
+      "level": 12,
+      "size": "big",
+      "giver": "hester_fenn",
+      "requires": {
+        "level": 12
+      },
+      "summary": "Clear the Weir-Sluice Cistern for the ferrymen.",
+      "offer": "The river stopped twice yesterday. You could see the old ford under the ferry, and a man on a horse down there, trying to turn a wheel. Something in that cistern is working him like a mule.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "cistern_warden"
+          ],
+          "count": 1,
+          "text": "From Wayfarer's Rest head 350 m east and 260 m south. Enter the Weir-Sluice Cistern, open the inner way and defeat the Cistern Warden in the Sluice-Glass Vault."
+        }
+      ],
+      "back": "Return to Hester Fenn at the market in Wayfarer's Rest.",
+      "done": "The ferryman found a horseshoe on his deck. He’s nailed it over the door with the open end up. Reckons we’re owed some luck.",
+      "emblem": "eye",
+      "faction": "merchant_guild_of_veridia",
+      "equipment": true
+    },
+    {
+      "id": "the_empty_coach",
+      "title": "The Empty Coach",
+      "level": 13,
+      "size": "big",
+      "giver": "hester_fenn",
+      "requires": {
+        "level": 13
+      },
+      "summary": "Find out why the Thornwall coach has stopped carrying passengers.",
+      "offer": "I saw the driver duck as he went past. An arrow in the seat beside him and a little hand pressed against the glass. I followed as far as the Briars at the gate. Get through that watch. Find out who has the reins.",
+      "steps": [
+        {
+          "kind": "explore",
+          "place": "thornwall_estate",
+          "text": "From Wayfarer's Rest go 535 m west and 370 m south to Thornwall Estate."
+        },
+        {
+          "kind": "kill",
+          "targets": [
+            "red_briar_highwayman"
+          ],
+          "count": 2,
+          "text": "Break the gate watch. Defeat two Red Briar highwaymen on the way into the yard."
+        }
+      ],
+      "back": "Return to Hester Fenn at the market in Wayfarer's Rest.",
+      "done": "Rook. I taught him to drive a pair when he could barely see over the splash board. Ask me about [rook] when you’re ready.",
+      "emblem": "eye",
+      "faction": "valenport_yeomanry"
+    },
+    {
+      "id": "room_on_the_box",
+      "title": "Room on the Box",
+      "level": 16,
+      "size": "big",
+      "giver": "hester_fenn",
+      "requires": {
+        "level": 16,
+        "done": [
+          "the_empty_coach"
+        ]
+      },
+      "summary": "Break Captain Rook’s hold on the coach house.",
+      "offer": "He used to let the children sit up on the box. Now he takes a purse for every child he brings through those gates. I want him off that seat for good.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "captain_rook_thornwall"
+          ],
+          "count": 1,
+          "text": "From Wayfarer's Rest go 535 m west and 370 m south to Thornwall Estate. Pass the gate and yard. Defeat Captain Rook in the coach house."
+        }
+      ],
+      "back": "Return to Hester Fenn at the market in Wayfarer's Rest.",
+      "done": "The driver came back alone. He says the little girl in the coach wore a dress with a high lace collar. Nobody’s worn those in a hundred years. We need to look in the [gallery].",
+      "emblem": "eye",
+      "faction": "valenport_yeomanry",
+      "equipment": true
+    },
+    {
+      "id": "the_portrait_sitter",
+      "title": "The Portrait Sitter",
+      "level": 18,
+      "size": "boss",
+      "giver": "hester_fenn",
+      "requires": {
+        "level": 18,
+        "done": [
+          "room_on_the_box"
+        ]
+      },
+      "summary": "Follow the lost passenger into Thornwall’s upper rooms.",
+      "offer": "There’s a portrait upstairs of a child in a lace collar. A traveller once told me her eyes follow you from the frame, and the book on the stand reads out whatever you’re thinking. It knows her way home.",
+      "steps": [
+        {
+          "kind": "explore",
+          "place": "thornwall_estate",
+          "text": "From Wayfarer's Rest go 535 m west and 370 m south to Thornwall Estate."
+        },
+        {
+          "kind": "kill",
+          "targets": [
+            "haunted_tome"
+          ],
+          "count": 1,
+          "text": "Enter the great house and climb to the gallery. Silence the Tome-bound spectre."
+        }
+      ],
+      "back": "Return to Hester Fenn at the market in Wayfarer's Rest.",
+      "done": "The coach came through at first light. This time there was a little girl up on the box. She waved as they took the road out of the fen.",
+      "emblem": "eye",
+      "faction": "order_of_the_dawnwarden",
+      "equipment": true
+    },
+    {
+      "id": "the_green_breath",
+      "title": "The Green Breath",
+      "level": 23,
+      "size": "boss",
+      "giver": "tessa_wynne",
+      "requires": {
+        "level": 23
+      },
+      "summary": "End the green smoke drifting out of the Ash-Censer Reliquary.",
+      "offer": "That sweet smell is carrying fever right through my masks. I’ve tried vinegar, charcoal, even wool soaked in brandy. The brandy was a mistake. Help me put out the burner at the source.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "reliquary_warden"
+          ],
+          "count": 1,
+          "text": "Head 740 m south and 70 m west from Ashbury to the Ash-Censer Reliquary. Defeat the Reliquary Warden in the Pale Astrolabe Nave."
+        }
+      ],
+      "back": "Return to Tessa Wynne in Ashbury market.",
+      "done": "Take a breath. Wet earth, cabbage and horse dung. Beautiful.",
+      "emblem": "eye",
+      "faction": "order_of_the_silver_beak",
+      "equipment": true
+    },
+    {
+      "id": "where_the_dust_turns",
+      "title": "Where the Dust Turns",
+      "level": 6,
+      "size": "normal",
+      "giver": "vek_sixcups",
+      "requires": {
+        "level": 6
+      },
+      "summary": "Check the caravan’s two approaches to Grom-Vash.",
+      "offer": "Close your eyes. That grit on your teeth came up from the south. The last three caravans came through the east gate with clean wheels. Walk the two approaches for me. I want to know just how wide a turn they’re making.",
+      "steps": [
+        {
+          "kind": "explore",
+          "place": "ash_well_cisterns",
+          "text": "From Grom-Vash walk 470 m south to the Ash-Well Cisterns just east of the line of the road."
+        },
+        {
+          "kind": "explore",
+          "place": "hyena_gulch",
+          "text": "Double back towards Grom-Vash. Head 650 m east of the market into Hyena Gulch."
+        }
+      ],
+      "back": "Return to Vek Six-Cups at the gate of Grom-Vash.",
+      "done": "Wide enough to miss every well we guard. Someone’s watering those beasts out on the [flats].",
+      "emblem": "eye",
+      "faction": "iron_tusk_clans"
+    },
+    {
+      "id": "water_between_stones",
+      "title": "Water Between Stones",
+      "level": 10,
+      "size": "big",
+      "giver": "vek_sixcups",
+      "requires": {
+        "level": 10,
+        "done": [
+          "where_the_dust_turns"
+        ]
+      },
+      "summary": "Trace the hidden water route to the Shattered Pillar.",
+      "offer": "My grandmother could carry a mouthful of water for a day if a child needed it. A caravan drinks half a river. Follow those wheels down to the Pillar of Korrath. Take a good look at the cracks.",
+      "steps": [
+        {
+          "kind": "explore",
+          "place": "red_scrub_flats",
+          "text": "Strike south-east out of Grom-Vash. Red Scrub Flats lie 360 m east and 870 m south of the market."
+        },
+        {
+          "kind": "explore",
+          "place": "shattered_pillar_of_korrath",
+          "text": "From the centre of the flats go 160 m west and 280 m south to the Shattered Pillar of Korrath."
+        }
+      ],
+      "back": "Return to Vek Six-Cups at the gate of Grom-Vash.",
+      "done": "Wet stone. So the old stream runs under the steppe after all. I’ll send word to the [oasis].",
+      "emblem": "eye",
+      "faction": "iron_tusk_clans"
+    },
+    {
+      "id": "the_buried_river",
+      "title": "The Buried River",
+      "level": 17,
+      "size": "boss",
+      "giver": "vek_sixcups",
+      "requires": {
+        "level": 17,
+        "done": [
+          "water_between_stones"
+        ]
+      },
+      "summary": "Restore the underground stream feeding the nomad camp.",
+      "offer": "They found a hole where the river comes up for air. The first man down sent up a rope with all the hair burned off it. The next one sent up half a spear. You’ll want company for this.",
+      "steps": [
+        {
+          "kind": "explore",
+          "place": "nomad_caravan_oasis",
+          "text": "Go south through the Bloodsteppe. The Nomad Caravan Oasis lies 1.3 km south and 150 m west of the Shattered Pillar, almost due south of Grom-Vash."
+        },
+        {
+          "kind": "kill",
+          "targets": [
+            "basalt_matriarch"
+          ],
+          "count": 1,
+          "text": "From the oasis head 530 m west and 240 m south into the Shattered Sump of Korrath. Slay the Basalt Matriarch at the Korrath Fire-Well."
+        }
+      ],
+      "back": "Return to Vek Six-Cups at the gate of Grom-Vash.",
+      "done": "They offered me first drink when the river came up. I gave it to a mule. Nobody worked harder for it. Are you up for a run to the [cairns]?",
+      "emblem": "eye",
+      "faction": "iron_tusk_clans",
+      "equipment": true
+    },
+    {
+      "id": "the_winter_line",
+      "title": "The Winter Line",
+      "level": 21,
+      "size": "big",
+      "giver": "vek_sixcups",
+      "requires": {
+        "level": 21,
+        "done": [
+          "the_buried_river"
+        ]
+      },
+      "summary": "Walk the whole winter migration route before the herds move.",
+      "offer": "The herds will remember the dry track. Send the first animals east at the ridge or every beast after them will walk past the new water. Take the line yourself before you tell me it can be done.",
+      "steps": [
+        {
+          "kind": "explore",
+          "place": "bone_cairn_ridge",
+          "text": "Head south-west to Bone Cairn Ridge, 600 m west and 1.15 km south of Grom-Vash."
+        },
+        {
+          "kind": "explore",
+          "place": "bloodsteppe_way_spire",
+          "text": "From the ridge go 1 km east and 550 m south to the Bloodsteppe Way-Spire."
+        },
+        {
+          "kind": "explore",
+          "place": "nomad_caravan_oasis",
+          "text": "Turn south-west. The caravan oasis is 350 m west and 750 m south of the spire."
+        }
+      ],
+      "back": "Return to Vek Six-Cups at the gate of Grom-Vash.",
+      "done": "Then I’m coming too. Three years at this gate and all I’ve seen of the steppe is what sticks to a wheel.",
+      "emblem": "eye",
+      "faction": "iron_tusk_clans"
+    },
+    {
+      "id": "the_courts_sightline",
+      "title": "The Court’s Sightline",
+      "level": 6,
+      "size": "normal",
+      "giver": "irrai_gold",
+      "requires": {
+        "level": 6,
+        "done": [
+          "the_long_speech"
+        ]
+      },
+      "summary": "Test Rath’s testimony from the two official sighting points.",
+      "offer": "The court says Rath invented the woman in the window. Stand at the terrace beacon and look down to the landing. Then take the same sight from below. A witness should have the courtesy to get her feet wet.",
+      "steps": [
+        {
+          "kind": "explore",
+          "place": "terrace_beacon",
+          "text": "Head north from Solkara market for 290 m. Find the Terrace Beacon just east of the road."
+        },
+        {
+          "kind": "explore",
+          "place": "solkara_landing",
+          "text": "Descend 50 m north and 25 m west to Solkara Landing below the beacon."
+        }
+      ],
+      "back": "Report to Irrai of the Gold House in Solkara market.",
+      "done": "The wardens could see her all along. I shall have the benches turned to face the window when they hear the appeal.",
+      "emblem": "eye",
+      "faction": "ember_blood_houses"
+    },
+    {
+      "id": "the_first_apprentice",
+      "title": "The First Apprentice",
+      "level": 6,
+      "size": "normal",
+      "giver": "irrai_gold",
+      "requires": {
+        "level": 6,
+        "done": [
+          "the_public_frame"
+        ]
+      },
+      "summary": "Take the first pilot trained on Rath’s frame safely out of harbour.",
+      "offer": "His pupil can set a perfect bearing on dry land. Which is a fine start, if she ever means to pilot a cart. Walk the western line and bring back a course she can sail.",
+      "steps": [
+        {
+          "kind": "explore",
+          "place": "warm_spring_cliffs",
+          "text": "Go west past the Way-Spire to the Warm-Spring Cliffs, 350 m west and 130 m north of Solkara market."
+        },
+        {
+          "kind": "explore",
+          "place": "solkara_landing",
+          "text": "Trace the coast 350 m east and 210 m north to Solkara Landing."
+        }
+      ],
+      "back": "Report to Irrai of the Gold House in Solkara market.",
+      "done": "She took the boat out before breakfast. Rath watched from the quay with both hands clamped over his mouth. Didn’t give her a single order.",
+      "emblem": "eye",
+      "faction": "vanguard_of_solkara"
+    },
+    {
+      "id": "the_first_crack",
+      "title": "The First Crack",
+      "level": 10,
+      "size": "big",
+      "giver": "tor_skell",
+      "requires": {
+        "level": 10
+      },
+      "summary": "Follow the first signs of the Elder Thaw above Kraghold.",
+      "offer": "The Stoneborn used to cross our fjord on foot this time of year. One came back yesterday with both boots full of seawater. He says something under the ice was breathing. See how far the cracks run.",
+      "steps": [
+        {
+          "kind": "explore",
+          "place": "winter_moot",
+          "text": "Climb north from Kraghold market for 200 m to the Winter Moot."
+        },
+        {
+          "kind": "explore",
+          "place": "lost_lamp_bend",
+          "text": "Follow the road east from the Moot, then north to Lost Lamp Bend, 150 m east and 300 m north of Kraghold."
+        }
+      ],
+      "back": "Return to Tor Skell in Kraghold market.",
+      "done": "That far already? I’ll take rope out to the road tonight. Find Pella Salt at Sulfur Basin. Ask her about the steam.",
+      "emblem": "eye",
+      "faction": "hearth_clans_of_kraghold"
+    },
+    {
+      "id": "steam_in_the_snow",
+      "title": "Steam in the Snow",
+      "level": 26,
+      "size": "normal",
+      "giver": "pella_salt",
+      "requires": {
+        "level": 26,
+        "done": [
+          "the_first_crack"
+        ]
+      },
+      "summary": "Look for the Stoneborn warning on the road to the Rune Road Spire.",
+      "offer": "When the vents go cold the heat has to go somewhere. The giants say a sleeping dragon turns over. If the snow has melted all the way to the spire we’re going to need somewhere higher to sleep.",
+      "steps": [
+        {
+          "kind": "explore",
+          "place": "rune_road_spire",
+          "text": "From Sulfur Basin follow the pass north for 980 m. The Rune Road Spire stands 50 m east of the line through the market."
+        }
+      ],
+      "back": "Return to Pella Salt at the Sulfur Basin market.",
+      "done": "There’s a shelf above the springs where we can pitch tents. You’ve given us time to carry the old folk up. Come back before you head to the high [shelter].",
+      "emblem": "eye",
+      "faction": "northern_druids_of_sylvara"
+    },
+    {
+      "id": "under_a_second_sky",
+      "title": "Under a Second Sky",
+      "level": 38,
+      "size": "big",
+      "giver": "ysolde_varre",
+      "requires": {
+        "level": 38
+      },
+      "summary": "Survey the Veil-Tear off the Sundered Coast from the surface.",
+      "offer": "The last survivor of the Silver Sovereign says they steered by two skies. The one in the water had different stars. I need a sounding over the wreck and another at the old Conclave vault. Stay on the surface. Whatever shattered the Conclave is still down there.",
+      "steps": [
+        {
+          "kind": "explore",
+          "place": "wreck_of_the_silver_sovereign",
+          "text": "Follow the coast south from Valenport. The wreck of the Silver Sovereign lies on the rocks about 2.36 km south of the city, nearly due south of the harbour."
+        },
+        {
+          "kind": "explore",
+          "place": "vault_of_the_pale_conclave",
+          "text": "From the wreck head 330 m east and 95 m north to the shallows above the Vault of the Pale Conclave. Survey the surface only."
+        }
+      ],
+      "back": "Return north to Ysolde Varre at Valenport’s land gate.",
+      "done": "The same stars at both soundings. That puts the whole channel inside the tear. I’ll send a cutter to turn the ships back.",
+      "emblem": "eye",
+      "faction": "valenport_admiralty"
+    },
+    {
+      "id": "under_the_blotter",
+      "title": "Under the Blotter",
+      "level": 5,
+      "size": "normal",
+      "giver": "erel_quay",
+      "requires": {
+        "level": 5,
+        "done": [
+          "one_name_by_water"
+        ]
+      },
+      "summary": "Carry a private answer to the glade.",
+      "offer": "She came back for her name. I had it under my elbow the whole time. If I leave this desk the clerks will follow. Could you lay the scrap among the fallen leaves for her?",
+      "steps": [
+        {
+          "kind": "explore",
+          "place": "glade_of_fallen_leaves",
+          "text": "From the centre of Sylvaris take the northern path for 380 m into the Glade of Fallen Leaves."
+        }
+      ],
+      "back": "Return to Erel Quay at the harbour in Sylvaris.",
+      "done": "There’s a leaf on my stool. Still green. I think we can stop looking over our shoulders.",
+      "emblem": "eye",
+      "faction": "singers_of_the_deep_root"
+    },
+    {
+      "id": "a_chair_in_the_light",
+      "title": "A Chair in the Light",
+      "level": 5,
+      "size": "normal",
+      "giver": "erel_quay",
+      "requires": {
+        "level": 5,
+        "done": [
+          "two_names_by_road"
+        ]
+      },
+      "summary": "Make a public record of the witness’s route to court.",
+      "offer": "They say she couldn’t have reached the hearing in time. Go up the Prism Ascent yourself. Then take the southern path to the spire. The court will have to hear someone who’s actually walked it.",
+      "steps": [
+        {
+          "kind": "explore",
+          "place": "prism_ascent",
+          "text": "From the centre of Sylvaris cross 150 m east to the Prism Ascent."
+        },
+        {
+          "kind": "explore",
+          "place": "sylvaris_way_spire",
+          "text": "Retrace the crossing west, then walk 190 m south from the heart of Sylvaris to the Way-Spire."
+        }
+      ],
+      "back": "Return to Erel Quay at the harbour in Sylvaris.",
+      "done": "They offered me my old place back. I asked for two chairs. We’ll take turns writing down what the other one sees.",
+      "emblem": "eye",
+      "faction": "high_council_of_sylvaris"
+    },
+    {
+      "id": "the_high_water_mark",
+      "title": "The High Water Mark",
+      "level": 46,
+      "size": "big",
+      "giver": "pella_salt",
+      "requires": {
+        "level": 46,
+        "done": [
+          "steam_in_the_snow"
+        ]
+      },
+      "summary": "Carry the Stoneborn warning over the ice to the Last Fire.",
+      "offer": "One of the giants came down and put his thumb against the wall of my store. That high, he said. He was pointing above the roof. Varr needs to know where to pitch the tents. Take the high road.",
+      "steps": [
+        {
+          "kind": "explore",
+          "place": "rune_road_spire",
+          "text": "Take the pass 980 m north from Sulfur Basin to the Rune-Road Way-Spire."
+        },
+        {
+          "kind": "talk",
+          "to": "varr_coal",
+          "text": "Follow the high road east. Varr Coal keeps the market at the Last Fire, 1.38 km east and 170 m south of the spire.",
+          "reply": "Above a giant’s thumb? We’ll take the tents down. There’s an old quarry further up. Tell Pella she can send the children first."
+        }
+      ],
+      "back": "Retrace the high road to the Rune-Road Way-Spire and go south to Pella at Sulfur Basin.",
+      "done": "Good. Give me a hand with this bolt of wool. We’ll sew a strip of red into every coat so we can count them in the snow.",
+      "emblem": "eye",
+      "faction": "hearth_clans_of_kraghold",
+      "equipment": true
     }
   ]
 }
