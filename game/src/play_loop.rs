@@ -3474,7 +3474,8 @@ impl PlayLoop {
             let feet = world.world_transform(me)?.w_axis.truncate();
             let under_rock = (continent.dungeon_at(feet.x, feet.z).is_some()
                 && feet.y < continent.height(feet.x, feet.z) - 1.0)
-                || solvane_game::lantern::under_a_roof(world, feet);
+                || solvane_game::lantern::under_a_roof(world, feet)
+                || continent.rock_overhead(feet.x, feet.y, feet.z);
             let toggle = !paused && !chatting
                 && !frame.ui.ctx().wants_keyboard_input()
                 && frame.input.pressed(keys.get(Action::Lantern));

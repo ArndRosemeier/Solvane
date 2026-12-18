@@ -93,16 +93,22 @@ What comes of it, and who reads it:
   through blocks at the level of the land. `Land::density` adds it and
   `Land::solid_above` bounds it, so near voxels and far tiles agree. A
   point's own rule knows nothing of its neighbours, so the beds that jut
-  are laid once on a 2 m grid (`District::lay_juts`) and only what is held
-  stays: by the land under or beside it, or by rock that is held. Nothing
-  floats.
+  are laid once (`District::lay_juts`, on the continent's finished land) and
+  only what is held stays. Held is judged on the far land's lattice: the
+  world's 4 m points, where the Engine draws far rock and the outer voxels,
+  joined along the lattice's edges. A bed held through anything thinner came
+  out as flakes at the rim. The beds keep their own shape in 2 m cells
+  between the points, get a root into the land that holds them, and lose
+  what is still loose from close by. Nothing floats, from far or near.
 - **Ways through** (`district/passage.rs`, recipe `passages`, `passages_made`):
   natural passages follow the joints, change width, open into chambers and
   have side rooms and holes in the roof. Made ones are straight, one arched
   section, and get worked portals (`game/src/land/tunnel_mouths.rs`).
   `Continent::roof_top` tells `Land::land_top` where a roof shuts the sky
-  out, so a tunnel is dark by day, and `lantern::under_a_roof` lights the
-  belt lantern there.
+  out, so a tunnel is dark by day: from its mouth on, rising over the first
+  24 m, so the day fades in the same from every camera. The belt lantern
+  lights there (`lantern::under_a_roof`) and under any rock overhead
+  (`Continent::rock_overhead`): rather once too often.
 - **Ways out and up** (`district/cuts.rs`): the wall a cleft splits runs
   across the cleft's end, so each mouth is cut open to the land
   (`open_mouths`). The district is then walked on a grid from its border,
