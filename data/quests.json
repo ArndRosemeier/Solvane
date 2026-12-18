@@ -64,7 +64,7 @@
   },
   "bounty": {
     "repeat": "solvanic_day",
-    "note": "Bounty boards in towns: repeatable once per Solvanic day, small rewards."
+    "note": "Ask the local keeper about a bounty. Each daily contract pays once per Solvanic day, with small rewards."
   },
   "trainers": {
     "where": "guild hall masters in the towns (services.json halls; quests.json people with serves trainer)",

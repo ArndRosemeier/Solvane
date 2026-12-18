@@ -604,9 +604,9 @@ impl<'a> MapPerson<'a> {
 
     /// Live map view. The catalog view above remains useful for inspecting all roles.
     pub fn live(rules: &solvane_rules::Rules, book: &'a QuestBook, id: &str,
-        at: [f32; 2], hall: Option<&str>, kit: &crate::host::Kit) -> Option<Self> {
+        at: [f32; 2], hall: Option<&str>, kit: &crate::host::Kit, day: u64) -> Option<Self> {
         let mut pin = Self::new(rules, book, id, at, hall)?;
-        if pin.role == Role::Quest && !book.quest_pin(&kit.quests, kit.level, id) {
+        if pin.role == Role::Quest && !book.quest_pin(&kit.quests, kit.quest_access(day), id) {
             pin.role = Role::service(rules, book.person(id)?)?;
         }
         Some(pin)

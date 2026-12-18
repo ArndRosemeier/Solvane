@@ -187,13 +187,15 @@ impl Host {
         // What is handed in must be in the bags now.
         self.quest_items(who);
         let rules = self.rules;
+        let day = self.trade_day();
         let p = self.players.get_mut(&who).expect("checked in may_talk");
+        let access = p.kit.quest_access(day);
         // A hand-in commits the journal and its equipment together, even
         // when a single reply completes several quests.
         let mut next = p.kit.quests.clone();
         let r = match keyword {
-            None => book.hail(rules, &mut next, person, &speaker),
-            Some(k) => book.say(rules, &mut next, person, k, &speaker),
+            None => book.hail_for(rules, &mut next, person, &speaker, access),
+            Some(k) => book.say_for(rules, &mut next, person, k, &speaker, access),
         };
         let mut reply: Reply = match r {
             Ok(r) => r,
@@ -256,11 +258,14 @@ impl Host {
                 return;
             }
         }
+        let day = self.trade_day();
         let Some(p) = self.players.get_mut(&who) else {
             return;
         };
-        match book.accept(&mut p.kit.quests, quest, p.kit.level) {
+        let mut next = p.kit.quests.clone();
+        match book.accept(&mut next, quest, p.kit.quest_access(day)) {
             Ok(news) => {
+                p.kit.quests = next;
                 self.quest_news(who, news);
                 // Fangs looted before the quest was taken count from the start.
                 self.quest_items(who);

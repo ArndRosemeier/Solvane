@@ -110,7 +110,7 @@
   "rules/src/load.rs::Rules::validate_pass3": 242,
   "rules/src/load.rs::Rules::validate_world": 186,
   "rules/src/loot.rs::Rules::assemble": 225,
-  "rules/src/quests.rs::QuestBook::new": 201,
+  "rules/src/quests.rs::QuestBook::new": 192,
   "rules/src/sheet.rs::Rules::player_sheet_with": 157,
   "rules/src/society.rs::Rules::validate_society": 249,
   "rules/src/world.rs::Rules::validate_world_file": 163,

@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.598 (2026-12-18)
+
+- Ask Vek Six-Cups at the gate of Grom-Vash for today’s bounty. Hunt the hyenas and scout the flats in either order. Visit the gulch before handing in for extra XP. The patrol pays once per Solvanic day.
+- Quest authors can combine ordered steps with parallel objectives, optional bonuses and class, race or reputation requirements. Dialogue, journal, pins and the host use the same eligibility and reward rules.
+
 ## 0.597 (2026-12-18)
 
 - Veterans roam the wild. Each time a creature of the world's camps returns, about one in fifty comes back as a veteran: tougher, worth more experience, a little taller, with its own name edged in silver ("Old Scarjaw", "Krenna Laughing-Death", "Sir Osric of Saltmarch"). About fifty are out across Veridia at any time, at every level.

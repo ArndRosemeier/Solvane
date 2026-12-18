@@ -460,7 +460,11 @@ fn veridias_objectives_have_real_places_and_encounters() {
     }
     let mut local = std::collections::BTreeMap::new();
     for q in &b.file.quests {
-        for id in q.steps.iter().flat_map(|step| &step.targets) {
+        let additional = q.objectives.values().filter_map(|o| match &o.goal {
+            solvane_rules::quests::Goal::Kill { target, .. } => Some(target),
+            _ => None,
+        });
+        for id in q.steps.iter().flat_map(|step| &step.targets).chain(additional) {
             if creatures.contains(id.as_str()) {
                 continue;
             }
@@ -1159,4 +1163,71 @@ fn thornwall_and_the_caravan_road_can_be_completed_in_order() {
         b.hail(rules(), &mut log, &q.giver, &speaker).unwrap();
         assert!(log.done.contains(id), "{id}");
     }
+}
+
+#[test]
+fn the_patrol_is_parallel_optional_and_paid_once_per_world_day() {
+    use solvane_rules::quests::Access;
+    let r = rules();
+    let b = book();
+    let id = "a_runners_boots";
+    let p = "vek_sixcups";
+    let q = b.quest(id).unwrap();
+    let at = |day| Access { day, level: 6, ..Default::default() };
+    let mut log = QuestLog::default();
+    for day in [4, 5] {
+        let offer = b.say_for(r, &mut log, p, "bounty", &me(6), at(day)).unwrap();
+        assert_eq!(offer.offer.as_deref(), Some(id));
+        b.accept(&mut log, id, at(day)).unwrap();
+        if day == 4 {
+            b.on_reach(&mut log, "red_scrub_flats");
+            b.on_reach(&mut log, "hyena_gulch");
+            assert!(b.on_reach(&mut log, "hyena_gulch").is_empty());
+        }
+        log = serde_json::from_slice(&serde_json::to_vec(&log).unwrap()).unwrap();
+        for _ in 0..3 {
+            b.on_kill(&mut log, "war_hyena");
+        }
+        if day == 5 {
+            assert!(b.hail_for(r, &mut log, p, &me(6), at(day)).unwrap().news.is_empty());
+            assert!(!log.active[id].ready(q));
+            b.on_reach(&mut log, "red_scrub_flats");
+        }
+        assert!(log.active[id].ready(q));
+        let reply = b.hail_for(r, &mut log, p, &me(6), at(day)).unwrap();
+        let [News::Completed { reward, .. }] = reply.news.as_slice() else { panic!("{reply:?}") };
+        let base = b.reward(r, q).unwrap();
+        assert_eq!(reward.xp, base.xp * if day == 4 { 2. } else { 1. });
+        assert_eq!(reward.coin, base.coin);
+        assert!(log.done.contains(id));
+        log = serde_json::from_slice(&serde_json::to_vec(&log).unwrap()).unwrap();
+        assert_eq!(b.can_take(&log, id, at(day)), Err(QuestRefusal::Done));
+        assert_eq!(b.can_take(&log, id, at(day - 1)), Err(QuestRefusal::Done));
+    }
+}
+
+#[test]
+fn every_offer_gate_applies_to_acceptance_too() {
+    use solvane_rules::quests::{Access, StandingGate};
+    let mut file = book().file;
+    let id = "a_runners_boots";
+    let req = &mut file.quests.iter_mut().find(|q| q.id == id).unwrap().requires;
+    req.race = Some("orc".into());
+    req.class = Some("warrior".into());
+    req.standing = Some(StandingGate { faction: "iron_tusk_clans".into(), tier: "indifferently".into() });
+    let b = QuestBook::new(file, rules()).unwrap();
+    let high = [("iron_tusk_clans".to_string(), 1000.)].into_iter().collect();
+    let low = [("iron_tusk_clans".to_string(), -3000.)].into_iter().collect();
+    let eligible = Access { level: 6, day: 0, class: "warrior", race: "orc", standing: Some(&high) };
+    let mut log = QuestLog::default();
+    for blocked in [
+        Access { race: "elf", ..eligible },
+        Access { class: "wizard", ..eligible },
+        Access { standing: Some(&low), ..eligible },
+    ] {
+        let reply = b.say_for(rules(), &mut log, "vek_sixcups", "bounty", &me(6), blocked).unwrap();
+        assert!(reply.offer.is_none());
+        assert_eq!(b.accept(&mut log, id, blocked), Err(QuestRefusal::NotYet));
+    }
+    assert!(b.accept(&mut log, id, eligible).is_ok());
 }

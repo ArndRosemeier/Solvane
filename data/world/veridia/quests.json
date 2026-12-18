@@ -1,5 +1,5 @@
 {
-  "note": "Veridia's named people and quests. A person with a `serves` (services.json kinds: innkeeper, grave_keeper, banker, trainer with a `hall`) gives a town service. A person with a `trade` (economy.json trades) is a vendor: talking to them opens their wares (alpha M4, rules/src/quests.rs). Public keepers stand at an exterior station named by station:<node>. Other people stand at a post in their town (a building kind, a fixture kind, the market, harbour or a gate; the game finds it in the town's plan). Hail a person: [keywords] in their words lead on; a topic may offer a quest. Steps: kill, collect (real things in the bags, taken at the hand-in: a quest thing `item` that `targets` drop with `chance` while the step is open, or with `trophy` a mob family's ordinary trophies, named as loot.json names them), explore (a place id of map.json), discover (study an opened key source at its fixture), talk. Rewards come from quests.json rewards by size at the quest's level. Every kill target must stand somewhere in the world (rules/tests/quests.rs checks encounters.json camps). Directions are in the words: no markers.",
+  "note": "Veridia's named people and quests. A person with a `serves` (services.json kinds: innkeeper, grave_keeper, banker, trainer with a `hall`) gives a town service. A person with a `trade` (economy.json trades) is a vendor: talking to them opens their wares (alpha M4, rules/src/quests.rs). Public keepers stand at an exterior station named by station:<node>. Other people stand at a post in their town (a building kind, a fixture kind, the market, harbour or a gate; the game finds it in the town's plan). Hail a person: [keywords] in their words lead on; a topic may offer a quest. Steps: kill, collect (real things in the bags, taken at the hand-in: a quest thing `item` that `targets` drop with `chance` while the step is open, or with `trophy` a mob family's ordinary trophies, named as loot.json names them), explore (a place id of map.json), discover (study an opened key source at its fixture), talk. Rewards come from quests.json rewards by size at the quest's level. Daily quests reset on the next Solvanic day after payment. Named objectives run alongside the ordered steps until hand-in. An objective with bonus_xp is optional and pays only that tier of XP. Keep objective keys stable across saves. Every kill target must stand somewhere in the world (rules/tests/quests.rs checks encounters.json camps). Directions are in the words: no markers.",
   "lines": {
     "too_low": "You have the right spirit, {name}, but come back when you have seen a little more of the road. (Level {level})",
     "not_yet": "Not yet. There is something else that wants doing first.",
@@ -1311,8 +1311,13 @@
       "body": "m",
       "town": "grom_vash",
       "post": "gate",
-      "hail": "Drink, {name}. The [water] is free. The cup I want back. Here for the [watch], [caravan], [tracks] or the last [trial]? If you run with the caravans, taste the [wind].",
+      "hail": "Drink, {name}. The [water] is free. The cup I want back. Here for the [watch], [caravan], [tracks] or the last [trial]? If you run with the caravans, taste the [wind]. Ask me about today’s [bounty].",
       "topics": {
+        "bounty": {
+          "say": "My runners are coming home with teeth marks in their boots. Take three war hyenas off the road and check the Red Scrub Flats, in either order. I’ll pay extra if you scout Hyena Gulch as well.",
+          "offer": "a_runners_boots",
+          "after": "That’s enough for one day. I’ll have a fresh patrol for you tomorrow."
+        },
         "water": {
           "say": "Urda Redclay wears gold in the market. She's kept this gate in water longer than I've been alive."
         },
@@ -5622,6 +5627,50 @@
       "emblem": "eye",
       "faction": "hearth_clans_of_kraghold",
       "equipment": true
+    },
+    {
+      "id": "a_runners_boots",
+      "title": "A Runner’s Boots",
+      "level": 6,
+      "size": "small",
+      "daily": true,
+      "giver": "vek_sixcups",
+      "requires": {
+        "level": 5
+      },
+      "summary": "Daily patrol. Check the flats and hunt three war hyenas in either order. Scout the gulch for extra XP.",
+      "offer": "My runners are coming home with teeth marks in their boots. Take three war hyenas off the road and check the Red Scrub Flats, in either order. I’ll pay extra if you scout Hyena Gulch as well.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "war_hyena"
+          ],
+          "count": 3,
+          "text": "Kill three war hyenas in Hyena Gulch or the Red Scrub Flats south-east of Grom-Vash."
+        }
+      ],
+      "objectives": {
+        "flats": {
+          "text": "Patrol Red Scrub Flats, 360 m east and 870 m south of Grom-Vash.",
+          "goal": {
+            "kind": "explore",
+            "place": "red_scrub_flats"
+          }
+        },
+        "gulch": {
+          "text": "Scout Hyena Gulch, 650 m east of Grom-Vash.",
+          "goal": {
+            "kind": "explore",
+            "place": "hyena_gulch"
+          },
+          "bonus_xp": "small"
+        }
+      },
+      "back": "Report to Vek at the gate of Grom-Vash. You may still scout Hyena Gulch for the bonus.",
+      "done": "The little one wants to know if it’s safe to wear his good boots again. I told him to run just as fast in them.",
+      "emblem": "eye",
+      "faction": "iron_tusk_clans"
     }
   ]
 }

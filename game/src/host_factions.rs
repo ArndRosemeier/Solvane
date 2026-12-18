@@ -19,6 +19,20 @@ use std::collections::BTreeMap;
 #[serde(transparent)]
 pub(crate) struct Standings(BTreeMap<String, f32>);
 
+impl super::Kit {
+    /// Quest sponsors use lasting reputation. A temporary disguise does not
+    /// change a character's identity or unlock class and faction stories.
+    pub fn quest_access(&self, day: u64) -> solvane_rules::quests::Access<'_> {
+        solvane_rules::quests::Access {
+            day,
+            class: &self.class,
+            race: &self.race,
+            level: self.level,
+            standing: Some(&self.standing.0),
+        }
+    }
+}
+
 impl Standings {
     pub(super) fn from_save(save: &solvane_rules::save::CharacterSave) -> Self {
         Self(save.standing.clone())

@@ -243,7 +243,7 @@ impl QuestUi {
         let Some(p) = host.player(who) else {
             return vec![];
         };
-        let (log, level) = (&p.kit.quests, p.kit.level);
+        let (log, access) = (&p.kit.quests, p.kit.quest_access(host.trade_day()));
         let mut out = vec![];
         let now = frame.time;
         let skin = self.skin.clone();
@@ -259,7 +259,7 @@ impl QuestUi {
             );
         }
         if let Some(t) = self.talk.clone() {
-            self.talk_page(&ui, book, log, level, &t, now, &p.inventory, &mut out);
+            self.talk_page(&ui, book, log, access, &t, now, &p.inventory, &mut out);
         } else if !self.journal {
             if let Some(id) = self.pages.tracked.as_deref() {
                 if let Some((q, line)) = book.quest(id).zip(book.journal_line(log, id)) {
@@ -286,7 +286,7 @@ impl QuestUi {
         ui: &SkinUi,
         book: &QuestBook,
         log: &QuestLog,
-        level: u32,
+        access: solvane_rules::quests::Access<'_>,
         t: &Talk,
         now: f32,
         inventory: &solvane_rules::inventory::Inventory,
@@ -346,7 +346,7 @@ impl QuestUi {
         }
         let mut y = l.y + 98.0 + said.height + 22.0;
         if !t.reply.review.is_empty() {
-            y = self.review(ui, &page, book, t, inventory, pos2(l.x, y), w, out);
+            y = self.review(ui, &page, book, log, t, inventory, pos2(l.x, y), w, out);
         }
         if let Some(q) = t.reply.offer.as_deref().and_then(|q| book.quest(q)) {
             ui.ink_rule(&page, pos2(l.x, y), pos2(l.x + w, y), said.end);
@@ -370,10 +370,10 @@ impl QuestUi {
                 said.end + 0.1,
             );
             y += h + 10.0;
-            let reward = self.reward_text(book, q);
+            let reward = self.reward_text(book, log, q);
             let (h, _) = ui.ink_text(&page, pos2(l.x, y), w, &reward, "ink_note", said.end + 0.2);
             y += h + 18.0;
-            let can = book.can_take(log, &q.id, level);
+            let can = book.can_take(log, &q.id, access);
             let take = Rect::from_min_size(pos2(l.x, y), vec2(170.0, 44.0));
             let later = Rect::from_min_size(pos2(l.x + 190.0, y), vec2(150.0, 44.0));
             let ready = page.age > 0.4;
@@ -491,10 +491,11 @@ impl QuestUi {
     }
 
     /// "Reward: 1,200 XP, 3 silver 20 copper" (a data error shows as itself).
-    fn reward_text(&self, book: &QuestBook, q: &solvane_rules::quests::QuestDef) -> String {
-        match book.reward(self.rules, q) {
+    fn reward_text(&self, book: &QuestBook, log: &QuestLog, q: &solvane_rules::quests::QuestDef) -> String {
+        match book.payout(self.rules, q, log.active.get(&q.id)) {
             Ok(r) => {
                 let mut text = format!("Reward: {:.0} XP, {}", r.xp, coin_text(r.coin));
+                if q.daily { text.push_str(" · Daily bounty"); }
                 if q.equipment {
                     if let Some(solvane_rules::world_rules::ItemReward::Roll { choice, rarity }) =
                         self.rules.quests.rewards.item.get(&q.size)

@@ -4107,10 +4107,11 @@ impl PlayLoop {
                 .filter(|m| floor.as_ref().map_or(!m.underground, |f| f.shows(m.feet)))
                 .map(|m| [m.feet[0], m.feet[2]])
                 .collect();
+            let day = host.trade_day();
             let people: Vec<MapPerson> = (folk.givers().iter())
                 .filter(|g| (g.feet.x - feet.x).hypot(g.feet.z - feet.z) < 520.0)
                 .filter(|g| floor.as_ref().is_none_or(|f| f.shows(g.feet.to_array())))
-                .filter_map(|g| MapPerson::live(rules, &quest_book, &g.id, [g.feet.x, g.feet.z], my_hall, &host.player(who)?.kit))
+                .filter_map(|g| MapPerson::live(rules, &quest_book, &g.id, [g.feet.x, g.feet.z], my_hall, &host.player(who)?.kit, day))
                 .collect();
             let player = host.player(who);
             let (hour, day) = SkyClock::sky_of(&rules.world, clock_s);

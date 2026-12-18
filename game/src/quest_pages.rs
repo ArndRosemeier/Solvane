@@ -81,6 +81,7 @@ impl QuestUi {
         ui: &SkinUi,
         page: &Book,
         book: &QuestBook,
+        log: &QuestLog,
         t: &Talk,
         inv: &Inventory,
         mut at: Pos2,
@@ -101,7 +102,7 @@ impl QuestUi {
             0.,
         );
         at.y += 34.;
-        let (h, _) = ui.ink_text(page, at, w, &self.reward_text(book, q), "ink_note", 0.2);
+        let (h, _) = ui.ink_text(page, at, w, &self.reward_text(book, log, q), "ink_note", 0.2);
         at.y += h + 14.;
         let Ok(items) = self.rules.quest_gear(&inv.owner.class, q) else {
             ui.label(at, Align2::LEFT_TOP, "Equipment unavailable.", "tip");
@@ -208,7 +209,7 @@ impl QuestUi {
         }
         for (i, id) in visible.iter().take(count).enumerate() {
             let q = book.quest(id).unwrap();
-            let ready = log.active.get(*id).is_some_and(|a| a.step >= q.steps.len());
+            let ready = log.active.get(*id).is_some_and(|a| a.ready(q));
             let text = format!(
                 "{:2}   {}{}",
                 q.level,
@@ -265,16 +266,22 @@ impl QuestUi {
             );
             ui.ink_text(page, r + vec2(0., 40.), w, &by, "ink_note", 0.2);
         }
-        let step = log.active.get(&q.id).map_or(q.steps.len(), |a| a.step);
+        let active = log.active.get(&q.id).filter(|_| !self.pages.completed);
+        let step = active.map_or(q.steps.len(), |a| a.step);
         let mut leaves = vec![
             (
                 "Journal",
-                book.journal_line(log, &q.id)
+                active.and_then(|_| book.journal_line(log, &q.id))
                     .unwrap_or_else(|| q.done.clone()),
             ),
-            ("Reward", self.reward_text(book, q)),
+            ("Reward", self.reward_text(book, log, q)),
             ("Offered", q.offer.clone()),
         ];
+        if let Some(active) = active {
+            if !q.objectives.is_empty() {
+                leaves.insert(1, ("Objectives", active.objective_lines(q).join("\n")));
+            }
+        }
         for s in q.steps.iter().take(step) {
             leaves.push(("Completed", s.text.clone()));
         }
