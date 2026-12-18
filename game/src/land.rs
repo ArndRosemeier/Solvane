@@ -4827,6 +4827,7 @@ mod tests {
         assert_eq!(laying.of("road_flags"), Tiling::Plain);
         assert_eq!(laying.of("stubble"), Tiling::Upright);
         assert_eq!(laying.of("ash_floor"), Tiling::Hex);
+        assert_eq!(laying.of("river_stones"), Tiling::Hex);
     }
 
     #[test]

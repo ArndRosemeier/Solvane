@@ -2692,6 +2692,23 @@ impl Continent {
         }
     }
 
+    /// Loose sediment settles on shallow margins. Leave steep cuts to
+    /// the region's rock and slope cover, even right beside the water.
+    fn bank_paint(&self, x: f32, z: f32, h: f32, slope: f32) -> f32 {
+        let mut bank = 1.0 - smoothstep(1.2, 2.5, h);
+        if let Some(r) = self.river_at(x, z) {
+            let from_edge = r.distance - r.width_m * 0.5;
+            let near = 1.0 - smoothstep(2.0, BANK_M + 4.0, from_edge);
+            bank = bank.max(near * sediment(h - r.surface));
+        }
+        for lake in &self.lakes {
+            if in_box(&lake.bbox, x, z) {
+                bank = bank.max(sediment(h - lake.level));
+            }
+        }
+        bank * (1.0 - smoothstep(0.35, 0.8, slope))
+    }
+
     /// Ground paint weights outside the authored maps, over the regions'
     /// [`recipes::Palette`]: the Suncoast roles (turf, verge, soil, field,
     /// road, bank) where a region has no recipe, its own sets where it has
@@ -2719,23 +2736,7 @@ impl Continent {
             road = 1.0 - smoothstep(half - 1.0, half + 0.8, r.distance);
             verge = (1.0 - smoothstep(half + 1.0, half + 3.0, r.distance)) * (1.0 - road);
         }
-        // Banks: by rivers and lakes and on the beach.
-        let mut bank: f32 = 0.0;
-        if let Some(r) = self.river_at(x, z) {
-            bank = bank.max(
-                1.0 - smoothstep(
-                    r.width_m * 0.5 + 2.0,
-                    r.width_m * 0.5 + BANK_M + 4.0,
-                    r.distance,
-                ),
-            );
-        }
-        for l in &self.lakes {
-            if in_box(&l.bbox, x, z) {
-                bank = bank.max(1.0 - smoothstep(l.level + 0.6, l.level + 1.6, h));
-            }
-        }
-        bank = bank.max(1.0 - smoothstep(1.2, 2.5, h));
+        let bank = self.bank_paint(x, z, h, slope);
         // Ragged sea-cliffs and stacks: the face within a few metres is cliff
         // all the way down to the water (a coarse paint map far off would
         // otherwise smear the shore or the heath up the face).
@@ -3706,26 +3707,50 @@ fn raise_to_deck(line: &[P2], profile: &mut [f32], span: &Span, max: f32, cleara
     let _ = (span.from, span.to);
 }
 
+/// Keep the bed covered but let vegetation return above the waterline.
+fn sediment(above_water: f32) -> f32 {
+    1.0 - smoothstep(0.25, 1.25, above_water)
+}
+
 impl LakeShape {
+    /// Meet the mapped waterline from either side. Spread larger changes
+    /// over more ground, varying the grade along the shore. The cubic
+    /// starts with a slope at the water and eases into the original land.
+    fn grade(&self, h: f32, distance: f32, limit: f32, x: f32, z: f32) -> f32 {
+        let rise = h - self.level;
+        let run = (3.4 * rise.abs()).max(1.6);
+        if distance >= limit.min(run * 1.3) {
+            return h;
+        }
+        let variation = fbm2(0x1a4e, x / 19.0, z / 19.0, 2).clamp(-1.0, 1.0);
+        let width = limit.min(run * (1.0 + 0.3 * variation));
+        let t = (distance / width).min(1.0);
+        self.level + rise * t * (1.0 + t * (1.0 - t))
+    }
+
     /// The ground at a point with this lake's bed and lip.
     fn shape(&self, h: f32, x: f32, z: f32) -> f32 {
         if !in_box(&self.bbox, x, z) {
             return h;
         }
         let p = [x, z];
-        let d = polyline_distance(&self.outline, p, true);
+        let mut d = polyline_distance(&self.outline, p, true);
         if inside(&self.outline, p) {
-            if let Some((at, r)) = self.island {
-                let di = (x - at[0]).hypot(z - at[1]);
-                if di < r {
-                    return h.max(self.level + 1.5 * (1.0 - di / r));
-                }
-            }
             let slope = (self.depth_m * 4.0).max(30.0);
             let bed = self.level - 0.4 - (self.depth_m - 0.4) * smoothstep(0.0, slope, d);
-            h.min(bed)
+            if let Some((at, r)) = self.island {
+                let to_island = (x - at[0]).hypot(z - at[1]) - r;
+                if to_island < 0.0 {
+                    let top = h.max(self.level - 1.5 * to_island / r);
+                    return self.grade(top, -to_island, r * 0.75, x, z);
+                }
+                // The island has its own beach, with the deep bed beyond.
+                d = d.min(to_island);
+            }
+            self.grade(h.min(bed), d, LAKE_LIP_M, x, z)
         } else if d < LAKE_LIP_M {
-            h.max(self.level + LAKE_LIP_RISE * (1.0 - smoothstep(0.0, LAKE_LIP_M, d)))
+            let lip = self.level + LAKE_LIP_RISE * (1.0 - smoothstep(0.0, LAKE_LIP_M, d));
+            self.grade(h.max(lip), d, LAKE_LIP_M, x, z)
         } else {
             h
         }
@@ -4265,6 +4290,34 @@ mod tests {
     }
 
     #[test]
+    fn lake_and_island_banks_meet_at_water_level_without_a_step() {
+        let lake = LakeShape {
+            id: "pond".into(),
+            outline: vec![[-80., -80.], [80., -80.], [80., 80.], [-80., 80.]],
+            level: 50.,
+            depth_m: 3.,
+            island: Some(([0., 0.], 22.)),
+            bbox: [-112., -112., 112., 112.],
+        };
+        for land in [48., 54., 63.] {
+            let height = |x| lake.shape(land, x, 0.);
+            for (edge, dry) in [(80., 1.), (22., -1.)] {
+                assert_eq!(height(edge), lake.level);
+                for step in 1..=12 {
+                    let d = step as f32 * 0.25;
+                    let wet = height(edge - dry * d);
+                    let bank = height(edge + dry * d);
+                    assert!(wet < lake.level && bank > lake.level);
+                    assert!((bank - wet) < 1.6 * d);
+                }
+            }
+            assert_eq!(height(0.), land.max(51.5));
+            assert_eq!(height(45.), 47.);
+            assert_eq!(height(111.), land);
+        }
+    }
+
+    #[test]
     fn grading_holds_the_limit() {
         let line: Vec<P2> = (0..50).map(|i| [i as f32 * 10.0, 0.0]).collect();
         let raw: Vec<f32> = (0..50).map(|i| if i < 25 { 0.0 } else { 40.0 }).collect();
@@ -4459,6 +4512,11 @@ mod tests {
         .expect("map");
         let c = Continent::new(map, None, 32.0);
         let r = c.river_at(0.0, 0.0).expect("river");
+        // Even inside the bank band, pebbles need a low, shallow surface.
+        let edge = r.width_m * 0.5;
+        assert_eq!(c.bank_paint(0., edge, r.surface, 0.2), 1.);
+        assert_eq!(c.bank_paint(0., edge, r.surface, 1.), 0.);
+        assert_eq!(c.bank_paint(0., edge, r.surface + 2., 0.2), 0.);
         assert!(
             c.laked(0.0, 170.0) > r.surface + 3.0,
             "the town should stand well above the river (the case to test)"
