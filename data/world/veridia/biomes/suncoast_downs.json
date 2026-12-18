@@ -232,7 +232,9 @@
     "outlier": 0.1,
     "combe_m": 14.0,
     "overhang_m": 14.0,
-    "passages": 6,
+    "ways_up": 12, "passages": 8,
+    "passages_made": 2,
+    "roof_m": 22.0,
     "passage_m": [40.0, 340.0],
     "road_clear_m": [34.0, 150.0],
     "place_clear_m": 60.0
