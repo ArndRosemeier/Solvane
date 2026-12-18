@@ -2,6 +2,13 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.616 (2026-12-18)
+
+- No flakes of rock hang in front of the chalk walls' rims any more. Overhanging beds are laid on the same 4 m grid the far land is drawn on, each joined to the land along it and rooted in the wall that holds it, so they stay whole from far away and from close by.
+- Daylight in a tunnel stays where it is. It fades in under the roof over the first 25 m from the mouth, the same from wherever one looks; before, a lit stretch ended in black and moved off as one walked in (Engine 0.422: the light probes round the camera no longer carry the sky's light under the land).
+- The belt lantern lights itself under any rock overhead: in a tunnel from its mouth on, in side rooms and chambers, under an overhanging wall. Rather once too often than not.
+- No black patches on a wall under an overhang by day: only a way through a block counts as a roof for the light.
+
 ## 0.615 (2026-12-18)
 
 - The loading tunnel now shows the game itself: fourteen of its pictures are screenshots of real places (Valenport, Sylvaris, Khaz-Dûrn, Grom-Vash, Brambleford, Vael-Root, Nyx-Vael, Cinderwick, the Blood Steppe, the Fens, the Concord Span, Deep Kennel, the Blighted Abbey and Thornwall), repainted only in their light. The paintings of things the game does not have yet are gone. The Pale Crown, the heartland, the Moon-Sundering and the ten peoples stay.
