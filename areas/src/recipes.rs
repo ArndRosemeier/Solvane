@@ -60,6 +60,105 @@ pub struct RegionRecipe {
     /// How its land meets the sea, instead of the map's shore widths.
     #[serde(default)]
     pub coast: Option<CoastSpec>,
+    /// A country of fault blocks standing out of its land: tilted plateaus
+    /// with sheer scarps, clefts, benches and detached remnants
+    /// ([`crate::continent::District`]).
+    #[serde(default)]
+    pub district: Option<DistrictSpec>,
+}
+
+/// A region's district of fault blocks ([`RegionRecipe::district`]): one
+/// bedding and two joint families for the whole country, so every scarp,
+/// cleft and ledge in it reads as cut from the same rock. Bearings are
+/// degrees from +x (east) towards +z (south).
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DistrictSpec {
+    #[serde(default)]
+    pub note: Option<String>,
+    pub seed: u32,
+    /// The beds' strike: the long joints run this way and the beds fall at
+    /// right angles to it (a quarter turn on, towards +z at strike 0).
+    pub strike_deg: f32,
+    /// The cross joints' bearing.
+    pub joint_deg: f32,
+    /// How steeply the beds fall, rise per metre: a block's top is a ramp
+    /// down-dip and a scarp up-dip.
+    pub dip: f32,
+    /// Typical joint spacing across the strike and along it, metres: the
+    /// size of the slabs a scarp breaks into.
+    pub slab_m: [f32; 2],
+    /// A parent block: this many slab rows across the strike, about this
+    /// long along it, metres.
+    pub block_rows: u32,
+    pub block_m: f32,
+    /// Share of the parent blocks left standing.
+    pub cover: f32,
+    /// Chance that two standing neighbours are one plateau (the rest are
+    /// split by a cleft): along the strike (one long scarp), and down the
+    /// dip (one long ramp; split, a second scarp stands behind the first).
+    pub fuse: [f32; 2],
+    /// The least scarp worth standing, and the height where the tops level
+    /// off, metres.
+    pub rise_m: [f32; 2],
+    /// Where a block's top meets the land at its down-dip end, metres above
+    /// it: below zero the ramp runs out into the land before the block ends.
+    pub toe_m: [f32; 2],
+    /// How far a bench lies below the top, metres (the fallen and lowered
+    /// slabs at a block's edge stand at it).
+    pub bench_m: f32,
+    /// The beds from the top down: [thickness in metres, 1 for a hard bed
+    /// that stands sheer or 0 for a weak one that weathers back to a
+    /// ledge]. The column repeats below the last.
+    pub beds: Vec<[f32; 2]>,
+    /// Share of a scarp that is rock face (the rest is the talus below).
+    pub cliff: f32,
+    /// How steep the talus lies, rise per metre.
+    pub talus: f32,
+    /// Width of the clefts between split blocks, metres (half each side of
+    /// the joint).
+    pub cleft_m: [f32; 2],
+    /// Of the slabs on a block's rim: the shares that fell, that stand
+    /// lower as a bench, and that stand detached behind a narrow cleft.
+    pub fall: f32,
+    pub lower: f32,
+    pub detach: f32,
+    /// Chance of a detached remnant on a free slab beside a block.
+    #[serde(default)]
+    pub outlier: f32,
+    /// Dry valleys down the dip slopes, this deep, metres: they notch the
+    /// scarps' skyline where they meet it.
+    #[serde(default)]
+    pub combe_m: f32,
+    /// How far a thick hard bed juts out over the softer bed under it,
+    /// metres (0: no overhangs). Over a narrow cleft the top bed's lips
+    /// reach further and here and there close into a roof.
+    #[serde(default)]
+    pub overhang_m: f32,
+    /// How many passages run through the blocks from one cleft to the
+    /// next (tunnels at the level of the land), and the least and most a
+    /// passage may be long, metres.
+    #[serde(default)]
+    pub passages: u32,
+    #[serde(default = "district_passage_m")]
+    pub passage_m: [f32; 2],
+    /// Clear ground each side of a road, metres: the least (a defile) and
+    /// the most (a vale); it wanders between them along the road.
+    pub road_clear_m: [f32; 2],
+    /// Clear ground round a settlement beyond its farmland, round any other
+    /// place or placed thing, and beside rivers and lakes, metres.
+    pub place_clear_m: f32,
+    /// Clear ground round the hand-built map, metres.
+    #[serde(default = "district_patch_clear")]
+    pub patch_clear_m: f32,
+}
+
+fn district_passage_m() -> [f32; 2] {
+    [40.0, 260.0]
+}
+
+fn district_patch_clear() -> f32 {
+    140.0
 }
 
 /// A region's own coast ([`RegionRecipe::coast`]).
@@ -301,6 +400,13 @@ pub struct ScatterRecipe {
     /// Fallen blocks on the talus at the foot of cliffs, 0..1.
     #[serde(default)]
     pub talus_rocks: f32,
+    /// Woods in the shelter of the district's scarps (hangers), 0..1.
+    #[serde(default)]
+    pub hanger: f32,
+    /// The hanger's trees: it grows in stands of one kind each, a kind
+    /// named twice gets twice the stands. None: the region's tree.
+    #[serde(default)]
+    pub hanger_trees: Vec<String>,
     /// Blocks and slabs where bare rock breaks through the floor
     /// (`ground.outcrops`), so an outcrop stands up out of the soil, 0..1.
     #[serde(default)]
@@ -323,6 +429,10 @@ pub struct ScatterRecipe {
     /// Ferns (bracken) on the floor of the woods, thinner in the open, 0..1.
     #[serde(default)]
     pub ferns: f32,
+    /// Ferns on the dark floors of a district's gorges, where no tree
+    /// gets enough sun, 0..1.
+    #[serde(default)]
+    pub gorge_ferns: f32,
     /// Stumps and fallen logs among the trees (of the region's tree kind), 0..1.
     #[serde(default)]
     pub deadwood: f32,
@@ -563,6 +673,18 @@ fn placed_things(dir: &Path) -> Result<Vec<([f32; 2], f32)>, AreaError> {
 }
 
 impl RegionRecipes {
+    /// Does region `ri`'s recipe raise the land in forms of its own (mesas,
+    /// mini mesas, a district)?
+    pub fn shaped(&self, ri: usize) -> bool {
+        self.landforms.get(ri).is_some_and(|l| l.is_some())
+            || self.minis.get(ri).is_some_and(|l| l.is_some())
+            || self
+                .recipes
+                .get(ri)
+                .and_then(Option::as_ref)
+                .is_some_and(|r| r.district.is_some())
+    }
+
     /// The recipes in `data/world/<continent>/biomes/` for the map's
     /// regions (by biome id), with the landform `make` builds for each
     /// recipe that has mesas or mini mesas.

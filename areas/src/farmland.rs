@@ -141,10 +141,7 @@ impl Continent {
         }) {
             return false;
         }
-        if self
-            .landform_at(r, x, z)
-            .is_some_and(|l| l.cliff + l.talus + l.top > 0.05)
-        {
+        if !self.cell_clear_of_landforms(r, f, cu, cv) {
             return false;
         }
         // Gentle all over, not only at the middle.
@@ -152,6 +149,19 @@ impl Continent {
         [(0.0, 0.0), (a, b), (-a, b), (a, -b), (-a, -b)]
             .iter()
             .all(|(dx, dz)| self.slope(x + dx, z + dz) <= f.max_slope)
+    }
+
+    /// No cliff, scree or raised block reaches into the cell: a field lies
+    /// whole on open land, so its corners count as much as its middle.
+    fn cell_clear_of_landforms(&self, r: usize, f: &FarmSpec, cu: i64, cv: i64) -> bool {
+        (0..9).all(|k| {
+            let (u, v) = ((k % 3) as f32 * 0.5, (k / 3) as f32 * 0.5);
+            let [x, z] =
+                self.farm_point(r, f, (cu as f32 + u) * f.cell_m[0], (cv as f32 + v) * f.cell_m[1]);
+            !self
+                .landform_at(r, x, z)
+                .is_some_and(|l| l.cliff + l.talus + l.top > 0.05 || l.rise > 0.5)
+        })
     }
 
     /// Is this field cell an orchard?

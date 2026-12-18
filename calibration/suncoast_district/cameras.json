@@ -1,0 +1,14 @@
+{
+  "note": "Repeatable cameras along the Suncoast route (issue 656): eye x, z and metres above its ground; look x, z and metres above the ground there. tools/land_view.py draws them without a GPU; the continent scene takes the same numbers as CONT_EYE and CONT_LOOK.",
+  "cameras": [
+    {"id": "a_village", "what": "From the last houses of Millwright's Crossing, towards the downs.", "eye": [-1000, -230, 2.5], "look": [-650, 420, 30]},
+    {"id": "b_causeway", "what": "On the King's Causeway where the fields end.", "eye": [-620, -210, 2.5], "look": [-760, 480, 25]},
+    {"id": "c_aqueduct", "what": "From the Broken Aqueduct, south-west.", "eye": [-190, 180, 2.5], "look": [-800, 760, 30]},
+    {"id": "d_beacon", "what": "From Beacon Hill over the country to the sea.", "eye": [-120, 420, 6], "look": [-520, 1100, 10]},
+    {"id": "e_roosts", "what": "Reverse: from the Sea-Cliff Roosts back inland.", "eye": [-495, 1293, 2.5], "look": [-620, 700, 30]},
+    {"id": "f_coast", "what": "Off-road stop in the south-east, looking west along the scarps.", "eye": [300, 1150, 2.5], "look": [-500, 950, 30]},
+    {"id": "g_air", "what": "Overview from the air above the patch, south-west.", "eye": [-100, 300, 260], "look": [-700, 900, 0]},
+    {"id": "h_gorge", "what": "On the floor of a deep narrow gorge (walls about 65 m, floor about 20 m): the broken rock close up.", "eye": [-439, 952, 2.5], "look": [-509, 912, 22]},
+    {"id": "i_tunnel", "what": "In the gully before the west mouth of a tunnel through a block.", "eye": [-185, 1306, 2.5], "look": [-110, 1322, 5]}
+  ]
+}
