@@ -2,6 +2,14 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.601 (2026-12-18)
+
+- The Suncoast Downs south of the King's Causeway are chalk country now (issue 656): white scarps up to about 120 m face the road and Millwright's Crossing, their tops fall as long grass ramps towards the sea, and clefts split them into unequal plateaus, benches and detached slabs. All of it comes from one recipe (`district` in the region's biome file): one bedding and two joint families, so every wall, ledge and gorge reads as cut from the same rock.
+- Gorges run between the blocks, with hard beds hanging over softer ones and, here and there, lips that close into a roof. Passages lead through blocks at the level of the land. A deep narrow gorge is too dark for trees and grows ferns; where the sun reaches the floor, stone pines, olives and cypresses stand in the walls' lee.
+- Rock is broken, not moulded (Engine 0.416): cliff faces are beds, joint columns and stepped blocks with flat faces, steep ground shows the planes it is made of, and courses of chalk blocks stand bedded into every sheer wall, in a new chalk surface whose flint seams run level.
+- Roads, places, camps and the hand-built land round the aqueduct keep clear ground. Fields keep off the chalk.
+- First version: the tunnels are short and plain so far, the far view of the walls is softer than the near one, and the world map does not show the district yet.
+
 ## 0.600 (2026-12-18)
 
 - The Frost-Thane now faces the entrance with the carved crown on stone piers behind him. The lintel leaves room for his head and weapon. Skadi keeps her own hall of blue standards.

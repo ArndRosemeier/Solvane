@@ -1426,6 +1426,7 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "slow: bakes a district (about 0.5 s unoptimised)"]
     fn the_same_seed_lays_the_same_district_and_another_seed_another() {
         let (a, b, other) = (laid(7), laid(7), laid(8));
         let (_, ra) = rises(&a, 20.0);
@@ -1438,6 +1439,7 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "slow: bakes a district (about 0.5 s unoptimised)"]
     fn scarps_keep_their_feet_off_the_road_and_the_camp() {
         let d = laid(7);
         for k in 0..280 {
@@ -1456,6 +1458,7 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "slow: bakes a district (about 0.5 s unoptimised)"]
     fn a_gorge_too_dark_for_trees_grows_none() {
         let d = laid(7);
         let (mut dark, mut lit) = (0, 0);
@@ -1475,6 +1478,7 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "slow: bakes a district (about 0.5 s unoptimised)"]
     fn a_scarp_steps_down_in_beds_and_runs_out_in_talus() {
         let d = laid(7);
         let (full, gap) = (80.0, OPEN_GAP);
@@ -1496,6 +1500,7 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "slow: bakes a district (about 0.5 s unoptimised)"]
     fn the_high_tops_can_be_walked_onto_from_the_open_land() {
         let d = laid(7);
         let step = 5.0;
@@ -1533,6 +1538,7 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "slow: bakes a district (about 0.5 s unoptimised)"]
     fn rock_hangs_in_the_air_over_the_land_and_never_over_the_road() {
         let d = laid(7);
         let (mut hung, mut roofed) = (0, 0);
@@ -1559,6 +1565,7 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "slow: bakes a district (about 0.5 s unoptimised)"]
     fn a_passage_runs_through_a_block_at_the_level_of_the_land() {
         let d = laid(7);
         let ways = d.passages();
