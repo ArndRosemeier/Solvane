@@ -99,7 +99,19 @@ What comes of it, and who reads it:
   joined along the lattice's edges. A bed held through anything thinner came
   out as flakes at the rim. The beds keep their own shape in 2 m cells
   between the points, get a root into the land that holds them, and lose
-  what is still loose from close by. Nothing floats, from far or near.
+  what is still loose from close by (again and again, until the lattice
+  finds every row it kept). Nothing floats, from far or near. A bed is held
+  only at its own level, by a wall or by held rock of that level: the ground
+  under it holds nothing. Where the land was cut away after the rule (a
+  cleft's mouth, a way up), what was left stood on the ground as needles,
+  posts with caps and bars over windows. A row one lattice point thin goes
+  too. `RockPeaks` takes the beds cell by cell (a narrow one slips between
+  samples, and was then cut off straight along a survey cell's edge).
+- **No thin remnants** (`District::thin_cap`, `capped`): two cuts close
+  together leave a blade of the block between them. The district's top as the
+  sky sees it is opened on the 4 m lattice (less than three nodes across
+  goes), and lone nodes and blades of three are taken down after that. The
+  land (`sample`) and the passages' roofs take the same ceiling.
 - **Ways through** (`district/passage.rs`, recipe `passages`, `passages_made`):
   natural passages follow the joints, change width, open into chambers and
   have side rooms and holes in the roof. Made ones are straight, one arched
