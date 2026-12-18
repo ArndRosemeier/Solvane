@@ -49,6 +49,10 @@ the replay log shows them; each one answers with `Event::Cheated` (a "Cheat: ...
   override as `SOLVANE_WEATHER`).
 - **Teleport** to map x, z: put down on the land there; the game waits for the ground to load
   (`arrival.rs`). Off the map is refused.
+- **Teleport to a dungeon entrance** closes the menu and puts you outside the selected
+  entrance, facing in. Choose **The Hollow Sun · Pickers’ Gate** for the opening wing or
+  **The Hollow Sun · Watch Gate** for the northern shortcut. These buttons use each dungeon's
+  named walk-in entrances and work without enabling GM powers or discovering the gates first.
 - **Reveal the whole map**: every cell charted, every place found (kept in the character's save).
 - **Stats overlay**: the frame and memory numbers on the right edge, twice a second (hidden while the menu is open).
 
