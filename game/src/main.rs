@@ -1832,7 +1832,7 @@ fn prepare_play(
     let Places { world_sites, dungeon_looks, loader, map_towns, mut host, starts,
         world_map, sites, delve_plan, delve_set, doorways, dungeon_props, gatehouse, keep_plan, } =
         prepare_places(&continent, &map_id, &character, joining, &area, rules, &veyn_rules, &thornwall_rules)?;
-    let Life { wonders_file, camp_floors, camp_sites, wildlife, creature_models, peril,
+    let Life { wonders_file, camp_floors, camp_sites, wildlife, creature_models, peril, gm_source,
         demo_camp, camp_plans, in_process, demo_host_camps, camp_ground, ambient, dressing_job,
         far_life, land_job, portal_stone, wonders, wonders_job, } =
         prepare_life(&world_sites.keep, &thornwall_rules, &continent, camps, &humanoid_spec, &life_field, rules, &coop, guest_demo, &dungeon_looks, loader, &map_towns, joining, &mut host, looks, &area)?;
@@ -1874,7 +1874,7 @@ fn prepare_play(
     let MapAndBot { bot, charting, click, clicks_right, clicks_tried, face, face_shot, hide_hud,
         items_check, known, landscape, lens_on, loot_click, map_shot, map_ui, numbers, numbers_seen,
         persona, pocket_inspect, pocket_world, style_holds, target_marks, target_marks_seen, } =
-        prepare_map_and_bot(&continent, &pockets_plan, &character, peril, &map_towns, feet0, &book, style, &rig, &mut combat_hud, &kit, rules, &demo_camp, &start, &area, &camp_plans, &mut host, demo, joining, &slot_ids)?;
+        prepare_map_and_bot(&continent, &pockets_plan, &character, peril, gm_source, &map_towns, feet0, &book, style, &rig, &mut combat_hud, &kit, rules, &demo_camp, &start, &area, &camp_plans, &mut host, demo, joining, &slot_ids)?;
 
     let CoopStart { relay, make, } =
         start_coop(&host, &quest_book, &world_sites, &map_towns, &area, &continent, &world_map, &sites, rules)?;
@@ -2325,6 +2325,7 @@ struct Life {
     wildlife: Wildlife,
     creature_models: CreatureModels,
     peril: solvane_game::world_map::Peril,
+    gm_source: solvane_game::world_map::GmSource,
     demo_camp: Option<[f32; 2]>,
     camp_plans: Arc<Vec<solvane_game::camps::CampPlan>>,
     in_process: bool,
@@ -2371,6 +2372,8 @@ fn prepare_life(keep_rules: &solvane_game::dungeon::keep::SiteRules, thornwall_r
     let peril = solvane_game::world_map::Peril::survey(
         &continent, life_field, &camps, rules,
     );
+    // The GM map layers' sources (the land is only sampled when a GM looks).
+    let gm_source = solvane_game::world_map::GmSource::new(continent, area, life_field, &camps, rules);
     let demo_camp = camps.iter().find(|c| c.id == DEMO_CAMP).map(|c| c.at);
     // The in-process host of the guest demo gets the same camps.
     // (With SOLVANE_COOP the demos use the real server and another process.)
@@ -2451,7 +2454,7 @@ fn prepare_life(keep_rules: &solvane_game::dungeon::keep::SiteRules, thornwall_r
         0x3117_D11F,
     )?;
     wildlife.check(rules)?;
-    Ok(Life { wonders_file, camp_floors, camp_sites, wildlife, creature_models, peril, demo_camp, camp_plans, in_process, demo_host_camps, camp_ground, ambient, dressing_job, far_life, land_job, portal_stone, wonders, wonders_job })
+    Ok(Life { wonders_file, camp_floors, camp_sites, wildlife, creature_models, peril, gm_source, demo_camp, camp_plans, in_process, demo_host_camps, camp_ground, ambient, dressing_job, far_life, land_job, portal_stone, wonders, wonders_job })
 }
 
 /// What `demo_flags` hands on to the rest of the setup.
@@ -3485,7 +3488,7 @@ struct MapAndBot {
 }
 
 /// The world map and minimap, damage numbers, the target sign, and the demo bot's walk.
-fn prepare_map_and_bot(continent: &Arc<Continent>, pockets_plan: &Arc<solvane_areas::pockets::PocketPlan>, character: &Option<CharacterSave>, peril: solvane_game::world_map::Peril, map_towns: &Arc<solvane_game::towns::MapTowns>, feet0: Vec3, book: &ClipBook, style: solvane_rules::data::WeaponStyle, rig: &PlayerRig, combat_hud: &mut CombatHud, kit: &solvane_game::host::Kit, rules: &'static Rules, demo_camp: &Option<[f32; 2]>, start: &solvane_areas::data::Start, area: &Arc<solvane_areas::Area>, camp_plans: &Arc<Vec<solvane_game::camps::CampPlan>>, host: &mut Host, demo: bool, joining: bool, slot_ids: &Vec<String>) -> EngineResult<MapAndBot> {
+fn prepare_map_and_bot(continent: &Arc<Continent>, pockets_plan: &Arc<solvane_areas::pockets::PocketPlan>, character: &Option<CharacterSave>, peril: solvane_game::world_map::Peril, gm_source: solvane_game::world_map::GmSource, map_towns: &Arc<solvane_game::towns::MapTowns>, feet0: Vec3, book: &ClipBook, style: solvane_rules::data::WeaponStyle, rig: &PlayerRig, combat_hud: &mut CombatHud, kit: &solvane_game::host::Kit, rules: &'static Rules, demo_camp: &Option<[f32; 2]>, start: &solvane_areas::data::Start, area: &Arc<solvane_areas::Area>, camp_plans: &Arc<Vec<solvane_game::camps::CampPlan>>, host: &mut Host, demo: bool, joining: bool, slot_ids: &Vec<String>) -> EngineResult<MapAndBot> {
     // The world map (M) and the minimap: the land as far as the character
     // has charted it (systems/MAP.md). SOLVANE_MAP=open opens the map at
     // the start (shots), =<zoom> opens it that close (1..6).
@@ -3502,6 +3505,7 @@ fn prepare_map_and_bot(continent: &Arc<Continent>, pockets_plan: &Arc<solvane_ar
         &continent.map.id,
         UiSkin::load(root().join("ui/skin.json"))?,
         peril,
+        gm_source,
         &charting.places,
     )
     .map_err(bad)?;
