@@ -35,6 +35,7 @@ pub(crate) mod fracture;
 mod gnollcrag;
 mod gorge;
 pub mod outcrops;
+mod scarps;
 pub(crate) mod wet_rock;
 
 /// Solvane's own texture sets (made from generated photographs; see the
@@ -252,6 +253,48 @@ impl LandLoader {
         }
     }
 
+    /// The ground layers with the layer that rock standing over the land is
+    /// drawn in: the chalk window's limestone, or a district's own cliff.
+    fn rock_layers(
+        &self,
+        ground_layers: Option<GroundLayers>,
+        pal: Option<&Palette>,
+    ) -> EngineResult<Option<GroundLayers>> {
+        Ok(match (ground_layers, &self.window, &self.continent, pal) {
+            (Some(layers), Some(window), Some(c), Some(p)) => {
+                let centre = window.centre();
+                let cliff = p
+                    .sets
+                    .iter()
+                    .position(|s| s.set == "bedded_limestone")
+                    .or_else(|| {
+                        p.roles
+                            .get(c.region_index(centre.x, centre.z))?
+                            .map(|r| r[recipes::CLIFF])
+                    });
+                Some(match cliff {
+                    Some(index) => {
+                        let beds = [
+                            rgb(195, 188, 171),
+                            rgb(190, 179, 167),
+                            rgb(175, 169, 159),
+                            rgb(207, 198, 180),
+                        ];
+                        layers
+                            .with_strata(index, Strata::new(beds, 2.3))?
+                            .with_exposed_rock(index)?
+                    }
+                    None => layers,
+                })
+            }
+            (Some(layers), None, Some(c), Some(p)) => Some(match district_rock_layer(c, p) {
+                Some(index) => layers.with_exposed_rock(index)?,
+                None => layers,
+            }),
+            (layers, ..) => layers,
+        })
+    }
+
     /// Place a chalk headland in the streamed density field for calibration.
     pub fn with_chalk_window(mut self, window: ChalkWindow) -> Self {
         self.window = Some(window);
@@ -388,35 +431,7 @@ impl LandLoader {
         let chalk = area.rock_rgb();
         let flowers = area.biome.ground.flowers;
         let pal = palette(area, self.continent.as_deref())?;
-        let ground_layers = match (ground_layers, &self.window, &self.continent, &pal) {
-            (Some(layers), Some(window), Some(c), Some(p)) => {
-                let centre = window.centre();
-                let cliff = p
-                    .sets
-                    .iter()
-                    .position(|s| s.set == "bedded_limestone")
-                    .or_else(|| {
-                        p.roles
-                            .get(c.region_index(centre.x, centre.z))?
-                            .map(|r| r[recipes::CLIFF])
-                    });
-                Some(match cliff {
-                    Some(index) => {
-                        let beds = [
-                            rgb(195, 188, 171),
-                            rgb(190, 179, 167),
-                            rgb(175, 169, 159),
-                            rgb(207, 198, 180),
-                        ];
-                        layers
-                            .with_strata(index, Strata::new(beds, 2.3))?
-                            .with_exposed_rock(index)?
-                    }
-                    None => layers,
-                })
-            }
-            (layers, ..) => layers,
-        };
+        let ground_layers = self.rock_layers(ground_layers, pal.as_ref())?;
         let pocket_layers = pal.as_ref().map(PocketLayers::from_palette).transpose()?;
         let habitat_layers = pal.as_ref().map(HabitatLayers::from_palette);
         let land = Land {
@@ -2177,7 +2192,13 @@ impl Land {
             fracture::loose_stone(roll, sand)
         };
         let (amount, kind) = match rule.salt {
-            1 => (clump(140.0, ((trees - 0.6) / 2.4).clamp(0.0, 0.95)), tree),
+            1 => {
+                let wood = clump(140.0, ((trees - 0.6) / 2.4).clamp(0.0, 0.95));
+                match recipe.and_then(|r| hanger(c, r, x, z, tree, &clump)) {
+                    Some(lee) if lee.0 > wood => lee,
+                    _ => (wood, tree),
+                }
+            }
             2 => (clump(60.0, (trees * 0.25).min(0.6)), tree),
             3 => (
                 (trees * 0.8).min(1.0),
@@ -2250,12 +2271,11 @@ impl Land {
             12 => {
                 // Thick in the woods' shade, in patches; a few out in the open.
                 let shade = woods(x, z, trees);
-                (
-                    recipe.map_or(0.0, |r| r.ferns)
-                        * (0.1 + 0.9 * shade)
-                        * (0.45 + 0.55 * clump(25.0, 0.55)),
-                    "fern",
-                )
+                let patches = 0.45 + 0.55 * clump(25.0, 0.55);
+                let wood = recipe.map_or(0.0, |r| r.ferns) * (0.1 + 0.9 * shade);
+                // And on a gorge's floor too dark for trees.
+                let gorge = recipe.map_or(0.0, |r| r.gorge_ferns) * c.gorge_shade(x, z);
+                (wood.max(gorge) * patches, "fern")
             }
             14 => (
                 0.85 * self.wall_foot(x, z),
@@ -2383,6 +2403,10 @@ impl Land {
             1.0
         };
         if self.excavated(x, z) || self.under_deck(x, z) {
+            return false;
+        }
+        // Nothing under hanging rock, nor on a way through the blocks.
+        if c.rock_at(x, z).is_some() || c.on_passage(x, z, 3.0) {
             return false;
         }
         let Some((amount, _)) = share(rule, x, z, brush_slope.map(|s| (h, s))) else {
@@ -3470,6 +3494,11 @@ impl WorldGenerator for Land {
     fn density(&self, p: Vec3, ground: f32) -> f32 {
         let d = ground - p.y;
         let d = self.window.as_ref().map_or(d, |w| w.add(p, d));
+        // A district's jutting beds and roofed clefts stand over the land.
+        let d = match self.continent.as_ref().and_then(|c| c.rock_at(p.x, p.z)) {
+            Some((rock, rise)) => d.max(rock.solid(p.y - (ground - rise))),
+            None => d,
+        };
         match self.continent.as_ref().and_then(|c| c.dungeon_at(p.x, p.z)) {
             Some(w) => w.carve([p.x, p.y, p.z], d),
             None => d,
@@ -3544,7 +3573,15 @@ impl WorldGenerator for Land {
     }
 
     fn solid_above(&self, min: Vec2, max: Vec2) -> Option<f32> {
-        self.window.as_ref()?.peak(min, max)
+        let window = self.window.as_ref().and_then(|w| w.peak(min, max));
+        let rock = self
+            .continent
+            .as_ref()
+            .and_then(|c| c.rock_peak([min.x, min.y], [max.x, max.y]));
+        match (window, rock) {
+            (Some(a), Some(b)) => Some(a.max(b)),
+            (a, b) => a.or(b),
+        }
     }
 
     fn carved_below(&self, min: Vec2, max: Vec2) -> Option<f32> {
@@ -3790,6 +3827,9 @@ impl WorldGenerator for Land {
                     || self.habitat_clear(x, z)
                     || self.built_paving(x, z) > 0.
                     || self.under_deck(x, z)
+            })?;
+            scarps::stream(c, tile, &self.roles, &self.rock_layers, |x, z| {
+                self.building_clear(x, z) || self.pocket_clear(x, z) || self.habitat_clear(x, z)
             })?;
             if let Some(stone) = self.wall_rock.as_deref() {
                 for grove in &c.groves {
@@ -4636,6 +4676,46 @@ pub fn tree_cover(area: &Area, c: &Continent, x: f32, z: f32) -> f32 {
     let forest = clump(1, 140.0, ((look.trees - 0.6) / 2.4).clamp(0.0, 0.95));
     let grove = clump(2, 60.0, (look.trees * 0.25).min(0.6));
     forest.max(grove * 0.7)
+}
+
+/// The ground layer a district's overhanging rock is drawn in: its own
+/// region's cliff. The Engine has one such layer for the whole land, so the
+/// first district with overhangs names it.
+fn district_rock_layer(c: &Continent, p: &Palette) -> Option<usize> {
+    let d = c.districts.iter().find(|d| d.overhangs())?;
+    Some(p.roles.get(d.region)?.as_ref()?[recipes::CLIFF])
+}
+
+/// A stand of one kind of tree in a hanger is about this wide, metres.
+const STAND_M: f32 = 48.0;
+
+/// A hanger: the wood out of the wind under a district's scarps (its
+/// share and its tree), where the region's recipe grows one.
+fn hanger<'c>(
+    c: &Continent,
+    recipe: &'c solvane_areas::recipes::ScatterRecipe,
+    x: f32,
+    z: f32,
+    tree: &'c str,
+    clump: &dyn Fn(f32, f32) -> f32,
+) -> Option<(f32, &'c str)> {
+    if recipe.hanger <= 0.0 {
+        return None;
+    }
+    let lee = recipe.hanger * c.shelter_at(x, z) * (0.45 + 0.55 * clump(42.0, 0.8));
+    // Stands of one kind each, their edges wandering.
+    let kinds = &recipe.hanger_trees;
+    if kinds.is_empty() {
+        return Some((lee, tree));
+    }
+    let seed = c.map.seed ^ 0x4a9e;
+    let wander = noise::fbm2(seed, x / 40.0, z / 40.0, 2) * 20.0;
+    let stand = noise::hash3(
+        seed,
+        ((x + wander) / STAND_M).floor() as i64,
+        ((z - wander) / STAND_M).floor() as i64,
+    );
+    Some((lee, kinds[(stand % kinds.len() as u64) as usize].as_str()))
 }
 
 /// The region whose trees stand at a point (the forest, grove and lone-tree

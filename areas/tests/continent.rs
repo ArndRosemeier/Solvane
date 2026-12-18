@@ -816,3 +816,103 @@ fn every_bridge_rests_on_its_banks() {
         }
     }
 }
+
+/// The Suncoast's district of chalk blocks (issue 656) stands on the real
+/// map without burying anything that was there: roads, places, the
+/// hand-built patch, rivers.
+#[test]
+#[ignore = "slow: needs the shared Veridia continent (~0.4 s to build); over the 100 ms fast-test limit"]
+fn the_suncoast_district_buries_no_road_place_or_patch() {
+    let c = veridia();
+    let d = c
+        .districts
+        .iter()
+        .find(|d| c.map.regions[d.region].id == "suncoast_downs")
+        .expect("the Suncoast has a district");
+    let inside = |p: [f32; 2]| {
+        p[0] > d.bbox[0] && p[0] < d.bbox[2] && p[1] > d.bbox[1] && p[1] < d.bbox[3]
+    };
+    let clear = |p: [f32; 2], what: &str| {
+        let s = d.sample(p[0], p[1]);
+        assert!(s.rise < 0.05, "{:.1} m of chalk on {what} at {p:?}", s.rise);
+        assert!(c.rock_at(p[0], p[1]).is_none(), "rock hangs over {what} at {p:?}");
+    };
+    let mut checked = 0;
+    for road in &c.map.roads {
+        for w in road.line.windows(2) {
+            let len = (w[1][0] - w[0][0]).hypot(w[1][1] - w[0][1]);
+            for k in 0..=(len / 6.0) as usize {
+                let t = (k as f32 * 6.0 / len).min(1.0);
+                let p = [w[0][0] + (w[1][0] - w[0][0]) * t, w[0][1] + (w[1][1] - w[0][1]) * t];
+                if inside(p) {
+                    clear(p, &road.id);
+                    checked += 1;
+                }
+            }
+        }
+    }
+    assert!(checked > 100, "only {checked} road points near the district");
+    for place in c.map.places.iter().filter(|p| inside(p.at)) {
+        let r = place.footprint_m.unwrap_or(30.0);
+        for k in 0..24 {
+            let a = k as f32 * std::f32::consts::TAU / 24.0;
+            for share in [0.0, 0.5, 1.0] {
+                let p = [place.at[0] + r * share * a.cos(), place.at[1] + r * share * a.sin()];
+                clear(p, &place.id);
+            }
+        }
+    }
+    // The hand-built patch and a strip round it.
+    for k in 0..=104 {
+        let t = -520.0 + k as f32 * 10.0;
+        for p in [[t, -520.0], [t, 520.0], [-520.0, t], [520.0, t]] {
+            clear(p, "the patch's edge");
+        }
+    }
+    // The district is there at all, and tall.
+    let mut tall = 0.0f32;
+    for k in 0..200 * 200 {
+        let x = d.bbox[0] + (d.bbox[2] - d.bbox[0]) * ((k % 200) as f32 + 0.5) / 200.0;
+        let z = d.bbox[1] + (d.bbox[3] - d.bbox[1]) * ((k / 200) as f32 + 0.5) / 200.0;
+        let s = d.sample(x, z);
+        tall = tall.max(s.rise);
+        if s.rise > 0.5 {
+            assert!(
+                c.field_at(x, z) < 0.3,
+                "a field on the chalk at {x:.0} {z:.0} ({:.0} m up)",
+                s.rise
+            );
+        }
+    }
+    assert!(tall > 80.0, "the tallest scarp is {tall:.0} m");
+}
+
+/// A rider gets through every tunnel of the Suncoast's district: the floor
+/// has no step, and the rock hangs well over a rider's head.
+#[test]
+#[ignore = "slow: needs the shared Veridia continent (~0.4 s to build); over the 100 ms fast-test limit"]
+fn a_rider_gets_through_every_suncoast_tunnel() {
+    let c = veridia();
+    let ways: Vec<_> = c.districts.iter().flat_map(|d| d.passages()).collect();
+    assert!(ways.len() >= 2, "{} tunnels", ways.len());
+    for (line, wide) in ways {
+        assert!(wide >= 9.0);
+        let mut roofed = 0.0;
+        for w in line.windows(2) {
+            let len = (w[1][0] - w[0][0]).hypot(w[1][1] - w[0][1]);
+            let (a, b) = (c.height(w[0][0], w[0][1]), c.height(w[1][0], w[1][1]));
+            assert!(
+                (b - a).abs() <= 0.35 * len,
+                "a step of {:.1} m in {len:.0} m at {:?}",
+                b - a,
+                w[1]
+            );
+            if let Some((rock, rise)) = c.rock_at(w[1][0], w[1][1]) {
+                let low = rock.spans().iter().map(|s| s[0]).fold(f32::MAX, f32::min);
+                assert!(low - rise >= 7.0, "headroom {:.1} m at {:?}", low - rise, w[1]);
+                roofed += len;
+            }
+        }
+        assert!(roofed >= 40.0, "only {roofed:.0} m of the way at {:?} is under rock", line[0]);
+    }
+}

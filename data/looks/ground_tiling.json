@@ -16,7 +16,8 @@
     "river_stones",
     "ashlar",
     "concord_ashlar",
-    "rubble"
+    "rubble",
+    "chalk_cliff"
   ],
   "strata": {
     "granite": {

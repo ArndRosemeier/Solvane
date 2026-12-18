@@ -73,6 +73,39 @@ it meets a joint. Tree and shrub roots use `TerrainColumn` to check the
 upper surface and its neighbours before placing any model on a worker.
 Calibration opts in explicitly.
 
+## Districts of fault blocks
+
+A region's recipe can carry a `district` (`DistrictSpec`, see
+`data/world/veridia/biomes/suncoast_downs.json`): one bedding and two joint
+families for the whole country. `District::bake` lays slabs along the
+joints, fuses them into unequal plateaus or splits them by clefts, lets rim
+slabs fall, stand lower as benches or stand detached, and keeps roads,
+places, placed things and the hand-built patch clear. It runs once on the
+continent worker and stores rasters, so `Continent::shape` only looks up.
+
+What comes of it, and who reads it:
+
+- **Height and paint** (`DistrictSample`): scarps step down in hard and weak
+  beds and run out in talus. Tops are open land. The lip and the foot of a
+  wall are painted rock.
+- **Rock in the air** (`Continent::rock_at`, `rock_peak`): hard beds jut over
+  weak ones, a narrow cleft's lips may close into a roof, and passages run
+  through blocks at the level of the land. `Land::density` adds it and
+  `Land::solid_above` bounds it, so near voxels and far tiles agree.
+- **Broken faces** (`game/src/land/scarps.rs`): courses of flat-faced blocks
+  bedded into every sheer run, in the wall's own texture set, one solid mesh
+  per tile. Rock is planes and edges, never moulded.
+- **Light and shelter** (`shelter_at`, `gorge_shade`): a wall's lee grows
+  stands of trees (`hanger_trees`), but a gorge much deeper than it is wide
+  is too dark for them and grows ferns (`gorge_ferns`).
+- **Fields** keep off cliffs, talus and raised blocks with the whole cell.
+
+Tools without a GPU: `cargo run --release -p solvane_game --example land_grid
+-- <cx> <cz> <size> <step> <out>`, then `python3 -B tools/land_view.py
+map|eye|tour` for a shaded map with roads and places and eye-level
+silhouettes. Cameras, concept views and the paint-over for the Suncoast are
+in `calibration/suncoast_district/`.
+
 `Land::height` gives the original ground. A generator can keep using this
 for its broad shape. `Land::density` adds any rock and then carves air from the combined solid.
 Use `height_with` for one generated surface, or `TerrainColumn` to reuse

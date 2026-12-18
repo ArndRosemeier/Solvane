@@ -653,6 +653,10 @@ pub struct Continent {
     pub recipes: RegionRecipes,
     /// The regions with a landform: where it may rise.
     mesas: Vec<MesaField>,
+    /// The regions' districts of fault blocks ([`District`]).
+    pub districts: Vec<District>,
+    /// Where each district has rock over the land ([`Continent::rock_peak`]).
+    rock_peaks: Vec<RockPeaks>,
     /// Which cells of the regions' field grids are fields ([`crate::farmland`]).
     pub(crate) farm_cells: crate::farmland::FarmCells,
     /// The regions' own relief (recipe `relief`): a coarse grid and, per
@@ -893,10 +897,7 @@ impl Continent {
         );
         let mut top = vec![[(0u8, 0u8); 3]; n];
         let mut topw = vec![[0.0f32; 3]; n];
-        let shaped = |ri: usize| {
-            recipes.landforms.get(ri).is_some_and(|l| l.is_some())
-                || recipes.minis.get(ri).is_some_and(|l| l.is_some())
-        };
+        let shaped = |ri: usize| recipes.shaped(ri);
         let mut ragged = vec![0.0f32; n];
         // A coast's own character (sheer cliffs, a ragged line) stays inside
         // its region: it blends over ~100 m, not the land's few hundred, so
@@ -1002,6 +1003,8 @@ impl Continent {
         let mut c = Continent {
             recipes,
             mesas,
+            districts: vec![],
+            rock_peaks: vec![],
             relief_grid,
             relief_fields,
             farm_cells: Default::default(),
@@ -1047,6 +1050,11 @@ impl Continent {
         self.estate = thornwall::Estate::survey(self);
         self.groves = canopy::Grove::survey(self);
         self.holds = holds::Hold::survey(self);
+        self.rock_peaks = self
+            .districts
+            .iter()
+            .map(|d| RockPeaks::survey(d, &|x, z| self.height(x, z)))
+            .collect();
     }
 
     // ------------------------------------------------------------ layers
@@ -1072,6 +1080,11 @@ impl Continent {
             let k = self.relief_grid.sample(w, x, z);
             if k > 1e-3 {
                 h = relieve(self.map.seed, *ri, spec, k, h, x, z);
+            }
+        }
+        for d in &self.districts {
+            if in_box(&d.bbox, x, z) {
+                h += d.sample(x, z).rise;
             }
         }
         for f in &self.mesas {
@@ -2148,11 +2161,65 @@ impl Continent {
         self.landform_face(region, x, z).map(|(s, _)| s)
     }
 
+    /// The rock that overhangs the land at a point (a district's jutting
+    /// beds and roofed clefts), and the district's rise there: the rock's
+    /// spans are measured from the land's height less that rise.
+    pub fn rock_at(&self, x: f32, z: f32) -> Option<(Rock, f32)> {
+        self.rock_peak([x, z], [x, z])?;
+        self.districts
+            .iter()
+            .filter(|d| in_box(&d.bbox, x, z))
+            .find_map(|d| Some((d.rock(x, z)?, d.sample(x, z).rise)))
+    }
+
+    /// The highest rock that overhangs the land in the rectangle `min..max`
+    /// (a little over it), if any does: cheap, for the stream's
+    /// `solid_above`.
+    pub fn rock_peak(&self, min: P2, max: P2) -> Option<f32> {
+        self.rock_peaks
+            .iter()
+            .filter_map(|p| p.peak(min, max))
+            .reduce(f32::max)
+    }
+
+    /// Is this point on the floor of a way through a district's blocks (a
+    /// tunnel or its gullies), or within `margin` metres of it?
+    pub fn on_passage(&self, x: f32, z: f32, margin: f32) -> bool {
+        self.districts
+            .iter()
+            .any(|d| in_box(&d.bbox, x, z) && d.on_passage(x, z, margin))
+    }
+
+    /// How sheltered the ground is, 0..1: under a district's tall scarps,
+    /// on their talus and in their clefts, where woods grow out of the wind.
+    pub fn shelter_at(&self, x: f32, z: f32) -> f32 {
+        self.districts
+            .iter()
+            .filter(|d| in_box(&d.bbox, x, z))
+            .map(|d| d.sample(x, z).shelter)
+            .fold(0.0, f32::max)
+    }
+
+    /// How dark the floor of a district's gorge is, 0..1: 1 where the sun
+    /// never reaches it, so no tree grows there, only what lives in shade.
+    pub fn gorge_shade(&self, x: f32, z: f32) -> f32 {
+        self.districts
+            .iter()
+            .filter(|d| in_box(&d.bbox, x, z))
+            .map(|d| d.sample(x, z).shade)
+            .fold(0.0, f32::max)
+    }
+
     /// [`Self::landform_at`] and how much the cliff paint reaches over the
     /// lip and down onto the talus head there, 0..1, so a coarse paint map
     /// (6 m far off) still holds it on the face.
     fn landform_face(&self, region: usize, x: f32, z: f32) -> Option<(LandformSample, f32)> {
         let mut out: Option<(LandformSample, f32)> = None;
+        for d in self.districts.iter().filter(|d| d.region == region) {
+            if in_box(&d.bbox, x, z) {
+                out = Some((d.sample(x, z).into(), 0.0));
+            }
+        }
         for f in self.mesas.iter().filter(|f| f.region == region) {
             let s = if in_box(&f.bbox, x, z) {
                 self.landform(f, x, z)
@@ -2203,6 +2270,15 @@ impl Continent {
             .collect();
         for (f, e) in self.mesas.iter_mut().zip(eased) {
             f.eased = e;
+        }
+        // The districts stand on the land so far, one after the other.
+        for (ri, w) in own {
+            let spec = self.recipes.recipes[*ri]
+                .as_ref()
+                .and_then(|r| r.district.clone());
+            if let Some(d) = spec.and_then(|spec| District::bake(self, *ri, &spec, w)) {
+                self.districts.push(d);
+            }
         }
         let minis = self.mini_fields(own);
         self.mesas.extend(minis);
@@ -2428,6 +2504,14 @@ impl Continent {
                         s.rise > 1.0 || s.talus > 0.05
                     }
                 });
+                // Nor on a district's plateaus or within reach of their feet.
+                let under = under
+                    || self.districts.iter().any(|d| {
+                        d.region == f.region && in_box(&d.bbox, x, z) && {
+                            let s = d.sample(x, z);
+                            s.rise > 1.0 || s.edge_m > -40.0
+                        }
+                    });
                 if under {
                     h[k] = f32::INFINITY;
                 }
@@ -4456,6 +4540,8 @@ fn graded_to_mouth(line: &[P2], surface: &mut [f32], end: f32, grade: f32) {
 
 mod bedrock;
 pub mod canopy;
+mod district;
+pub use district::{District, DistrictSample, Edge as DistrictEdge, Rock, RockPeaks};
 pub mod holds;
 pub mod thornwall;
 pub mod veyn;

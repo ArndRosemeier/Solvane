@@ -1,0 +1,308 @@
+//! Broken rock on a district's scarps. The terrain carries the wall, but
+//! its voxels round every edge. Flat-faced blocks with sharp edges lie in
+//! courses on each sheer run, bedded into the face: the planes and
+//! corners that say rock. One solid mesh per tile, built on its worker.
+use super::outcrops;
+use engine::{prelude::*, stream::Tile};
+use solvane_areas::{
+    continent::Continent,
+    noise::{hash3, Rng},
+    recipes::{CLIFF, ROLES},
+};
+use std::{collections::BTreeMap, sync::Arc};
+
+/// One cell of the lattice clads the stretch of wall whose middle lies in it.
+const CELL: f32 = 9.;
+/// The lowest sheer run that gets slabs, metres.
+const LEAST: f32 = 6.;
+const STEP: f32 = 0.5;
+/// Rise per step that counts as sheer (a weak bed's slope and its ledge do not).
+const SHEER: f32 = 1.2 * STEP;
+/// Slabs keep this far from a passage's line, so its mouths stay open.
+const MOUTH: f32 = 10.;
+
+/// A sheer run of a face: the middle of its foot line, the way up the
+/// slope and the heights of its foot and its top.
+#[derive(Clone, Copy, Debug)]
+struct Run {
+    mid: Vec2,
+    uphill: Vec2,
+    foot: f32,
+    top: f32,
+}
+
+/// The owner is the tile containing the run's middle, so a run is clad
+/// once whatever the tile size.
+pub fn stream(
+    land: &Continent,
+    tile: &mut Tile,
+    roles: &[Option<[usize; ROLES]>],
+    layers: &[Arc<TextureLayer>],
+    reserved: impl Fn(f32, f32) -> bool,
+) -> EngineResult<()> {
+    let (min, max) = (tile.min(), tile.max());
+    let near = |b: &[f32; 4]| min.x <= b[2] && max.x >= b[0] && min.y <= b[3] && max.y >= b[1];
+    if layers.is_empty() || !land.districts.iter().any(|d| near(&d.bbox)) {
+        return Ok(());
+    }
+    let height = |x: f32, z: f32| land.height(x, z);
+    let mut groups = BTreeMap::new();
+    let origin = tile.centre();
+    let start = (min / CELL).floor().as_i64vec2();
+    let end = (max / CELL).ceil().as_i64vec2();
+    for i in start.x..end.x {
+        for j in start.y..end.y {
+            let Some(run) = survey(&height, i, j) else {
+                continue;
+            };
+            let (x, z) = (run.mid.x, run.mid.y);
+            if !tile.contains(x, z) || land.on_passage(x, z, MOUTH) {
+                continue;
+            }
+            let Some(indices) = roles.get(land.scatter_region(x, z)).copied().flatten() else {
+                continue;
+            };
+            if !outcrops::clear(land, x, z, &reserved) {
+                continue;
+            }
+            let mut rng = Rng::new(hash3(land.map.seed ^ 0x5ca2, i, j));
+            let mesh = groups.entry(indices[CLIFF]).or_insert_with(Mesh::new);
+            clad(mesh, &mut rng, &height, run, origin)?;
+        }
+    }
+    for (layer, mut mesh) in groups {
+        // The wall's own set at the wall's own scale, its beds level.
+        layers[layer].apply_triplanar(&mut mesh)?;
+        mesh.set_surface_material(SurfaceMaterial::STONE.with_seed(163.));
+        mesh.set_growth(Growth {
+            moss: 0.,
+            lichen: 0.1,
+            stains: 0.15,
+        })?;
+        tile.spawn_solid(mesh, Place::new(origin.x, 0., origin.y));
+    }
+    Ok(())
+}
+
+/// The sheer run whose middle lies in cell `(i, j)`, if one does.
+fn survey(height: &impl Fn(f32, f32) -> f32, i: i64, j: i64) -> Option<Run> {
+    let base = Vec2::new(i as f32, j as f32) * CELL;
+    // No wall crosses a cell whose corners and middle lie level.
+    let spots = [(0., 0.), (1., 0.), (0., 1.), (1., 1.), (0.5, 0.5)];
+    let (lo, hi) = spots.iter().fold((f32::MAX, f32::MIN), |(lo, hi), (u, v)| {
+        let h = height(base.x + u * CELL, base.y + v * CELL);
+        (lo.min(h), hi.max(h))
+    });
+    if hi - lo < LEAST {
+        return None;
+    }
+    let mut best: Option<(f32, Vec2, Vec2)> = None;
+    for a in 0..3 {
+        for b in 0..3 {
+            let p = base + Vec2::new(a as f32 + 0.5, b as f32 + 0.5) * (CELL / 3.);
+            let g = Vec2::new(
+                height(p.x + 1.5, p.y) - height(p.x - 1.5, p.y),
+                height(p.x, p.y + 1.5) - height(p.x, p.y - 1.5),
+            ) / 3.;
+            let grade = g.length();
+            if grade > 1.6 && best.is_none_or(|(most, ..)| grade > most) {
+                best = Some((grade, p, g / grade));
+            }
+        }
+    }
+    let (_, probe, uphill) = best?;
+    // The profile up the slope through the probe, and its sheer steps.
+    let n = (2. * CELL / STEP) as usize;
+    let at = |k: usize| probe + uphill * (k as f32 * STEP - CELL);
+    let h: Vec<f32> = (0..=n).map(|k| height(at(k).x, at(k).y)).collect();
+    let sheer = |k: usize| h[k + 1] - h[k] > SHEER;
+    let mid = n / 2;
+    let seed = (0..=4)
+        .flat_map(|d| [mid.saturating_sub(d), (mid + d).min(n - 1)])
+        .find(|&k| sheer(k))?;
+    let (mut lo, mut hi) = (seed, seed + 1);
+    while lo > 0 && sheer(lo - 1) {
+        lo -= 1;
+    }
+    while hi < n && sheer(hi) {
+        hi += 1;
+    }
+    if h[hi] - h[lo] < LEAST {
+        return None;
+    }
+    let middle = (at(lo) + at(hi)) * 0.5;
+    let inside = middle.cmpge(base).all() && middle.cmplt(base + CELL).all();
+    inside.then_some(Run {
+        mid: middle,
+        uphill,
+        foot: h[lo],
+        top: h[hi],
+    })
+}
+
+/// Courses of blocks up the run, as rock breaks along its beds: each
+/// block a few flat faces between two bedding planes and two joints,
+/// standing a little out of the wall where the wall stands at its own
+/// height. Many places stay bare, so the wall shows between them.
+fn clad(
+    mesh: &mut Mesh,
+    rng: &mut Rng,
+    height: &impl Fn(f32, f32) -> f32,
+    run: Run,
+    origin: Vec2,
+) -> EngineResult<()> {
+    let uphill = Vec3::new(run.uphill.x, 0., run.uphill.y);
+    let right = Vec3::Y.cross(uphill);
+    // The beds dip the same way through the whole run.
+    let dip = Vec2::new(rng.range([-0.05, 0.05]), rng.range([-0.03, 0.03]));
+    let mut y = run.foot - 0.5;
+    while y < run.top - 1.5 {
+        let rise = rng.range([2.2, 5.]).min(run.top - y + 0.4);
+        let mut along = -CELL * 0.5 - rng.range([0., 3.]);
+        while along < CELL * 0.5 {
+            let width = rng.range([3., 7.5]);
+            let centre = along + width * 0.5;
+            along += width;
+            if !rng.chance(0.62) {
+                continue;
+            }
+            // Where the wall stands at the block's middle height.
+            let column = run.mid + Vec2::new(right.x, right.z) * centre;
+            let level = y + rise * 0.5;
+            let Some(t) = (-12..=12).map(|k| k as f32 * STEP).find(|&t| {
+                let q = column + run.uphill * t;
+                height(q.x, q.y) >= level
+            }) else {
+                continue;
+            };
+            let q = column + run.uphill * t;
+            let block = Block {
+                at: Vec3::new(q.x - origin.x, y, q.y - origin.y),
+                right,
+                uphill,
+                half: width * 0.5,
+                rise,
+                out: rng.range([0.35, 1.]) + rng.range([0., 0.6]),
+                turn: rng.range([-0.1, 0.1]),
+                lean: 0.07 + rng.range([-0.03, 0.03]),
+                skew: [rng.range([-0.25, 0.25]), rng.range([-0.25, 0.25])],
+                chip: rng.range([0.15, 0.5]) + if rng.chance(0.3) { 0.5 } else { 0. },
+                dip,
+                // The set is the rock's colour: a block only varies in lightness.
+                color: rgb(226, 226, 226).lerp(rgb(255, 255, 255), rng.range([0., 1.])),
+            };
+            block.draw(mesh)?;
+        }
+        y += rise;
+    }
+    Ok(())
+}
+
+/// How far a block is bedded into the wall behind its face, metres.
+const BEDDED: f32 = 1.2;
+
+/// One block of a course, in the frame of its face: `right` along the
+/// wall, up, and `uphill` into it. `at` is the foot of its face's middle.
+struct Block {
+    at: Vec3,
+    right: Vec3,
+    uphill: Vec3,
+    half: f32,
+    rise: f32,
+    /// How far the face stands out of the wall.
+    out: f32,
+    /// The face's turn and backward lean, as slopes.
+    turn: f32,
+    lean: f32,
+    /// How each end joint runs out of square, as a slope.
+    skew: [f32; 2],
+    /// The broken top edge: how far down the face and back along the top.
+    chip: f32,
+    dip: Vec2,
+    color: Color,
+}
+
+impl Block {
+    /// A corner: `side` 0 left or 1 right, `up` metres above the foot,
+    /// `z` metres into the wall from the face (the face itself at None).
+    fn corner(&self, side: usize, up: f32, z: Option<f32>) -> Vec3 {
+        let sx = side as f32 * 2. - 1.;
+        let face = -self.out + sx * self.half * self.turn + (up - self.rise * 0.5) * self.lean;
+        let z = z.map_or(face, |z| face + z);
+        let x = sx * self.half + (z + self.out) * self.skew[side];
+        // Top and bottom are the same bedding plane, a bed apart.
+        let y = up + self.dip.x * x + self.dip.y * z;
+        self.at + self.right * x + Vec3::Y * y + self.uphill * z
+    }
+
+    fn draw(&self, mesh: &mut Mesh) -> EngineResult<()> {
+        let chip = self.chip.min(self.rise * 0.4);
+        let deep = self.out + BEDDED;
+        // Per side: foot and brow of the face, front and back of the top, back of the foot.
+        let ring = |side| {
+            [
+                self.corner(side, 0., None),
+                self.corner(side, self.rise - chip, None),
+                self.corner(side, self.rise, Some(chip * 0.7)),
+                self.corner(side, self.rise, Some(deep)),
+                self.corner(side, 0., Some(deep)),
+            ]
+        };
+        let (l, r) = (ring(0), ring(1));
+        let mut face = |points: &[Vec3]| -> EngineResult<()> {
+            let mut ids = Vec::with_capacity(4);
+            for point in points {
+                let id = mesh.add_point(*point)?;
+                mesh.set_point_color(id, self.color)?;
+                ids.push(id);
+            }
+            mesh.add_face(&ids)
+        };
+        // Counter-clockwise seen from outside: face, broken edge, top, foot.
+        face(&[l[0], l[1], r[1], r[0]])?;
+        face(&[l[1], l[2], r[2], r[1]])?;
+        face(&[l[2], l[3], r[3], r[2]])?;
+        face(&[l[0], r[0], r[4], l[4]])?;
+        // The two joints, each a flat five-sided end.
+        face(&[r[0], r[1], r[2], r[4]])?;
+        face(&[r[2], r[3], r[4]])?;
+        face(&[l[4], l[2], l[1], l[0]])?;
+        face(&[l[4], l[3], l[2]])
+    }
+}
+
+#[cfg(test)]
+/// A wall 30 m high along z, its foot at x = 20, with a little batter.
+fn wall(x: f32, _z: f32) -> f32 {
+    ((x - 20.) / 0.07).clamp(0., 30.)
+}
+
+#[test]
+fn a_sheer_run_is_clad_once_with_blocks_bedded_in_its_face() -> EngineResult<()> {
+    let mut runs = 0;
+    for i in 0..6 {
+        let Some(run) = survey(&wall, i, 0) else {
+            continue;
+        };
+        runs += 1;
+        assert!((run.foot, run.top) == (0., 30.), "the whole run: {run:?}");
+        assert!(run.uphill.x > 0.99 && (20.0..22.2).contains(&run.mid.x));
+        let mut mesh = Mesh::new();
+        clad(&mut mesh, &mut Rng::new(7), &wall, run, Vec2::ZERO)?;
+        let model = mesh.build();
+        assert!(model.positions.len() > 100, "courses up the wall");
+        for p in &model.positions {
+            let out = 20. + p.y.clamp(0., 30.) * 0.07 - p.x;
+            assert!(p.is_finite() && (-2.6..2.6).contains(&out), "{p} stands {out} m out");
+        }
+        assert!(model.positions.iter().any(|p| p.x < 19.6), "blocks stand out of the face");
+        // Every face looks outward: away from the wall, up, down or along it.
+        for (p, n) in model.positions.iter().zip(&model.normals) {
+            assert!(n.x < 0.5, "a face at {p} looks into the wall: {n}");
+        }
+        assert!(model.positions.iter().any(|p| p.y > 26.), "up to the top");
+    }
+    assert_eq!(runs, 1, "one cell owns the stretch");
+    assert!(survey(&|x, _| x * 0.5, 2, 0).is_none(), "a slope is no wall");
+    Ok(())
+}

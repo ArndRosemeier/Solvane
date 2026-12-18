@@ -103,7 +103,7 @@ fn survey(c: &Continent, x: f32, z: f32, foot: f32) -> Option<Face> {
 
 // Keep the full horizontal extent off roads, water and settlements. Test
 // the footprint against smaller reserved sites too, before emitting a mesh.
-fn clear(c: &Continent, x: f32, z: f32, reserved: &impl Fn(f32, f32) -> bool) -> bool {
+pub(super) fn clear(c: &Continent, x: f32, z: f32, reserved: &impl Fn(f32, f32) -> bool) -> bool {
     if c.road_at(x, z)
         .is_some_and(|r| r.distance < REACH + r.width_m * 0.5)
         || c.river_at(x, z)

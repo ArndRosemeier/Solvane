@@ -21,6 +21,9 @@ shaders with looks as data. This file adds what is particular to Solvane.
 | Task | Use | Guard |
 | --- | --- | --- |
 | Place remote scenery for a town | `Art::outpost` during landmark preparation | `cinderwick_trail_keeps_the_pins_and_return_lane_open`, `outer_isle_on_foot_from_the_first_ring_to_the_last_shift` |
+| Raise a district of plateaus, gorges and tunnels | recipe `district` → `District::bake` → `Continent::shape`; rock in the air (overhangs, tunnel roofs) through `Continent::rock_at` → `Land::density` and `solid_above` | `scarps_keep_their_feet_off_the_road_and_the_camp`, `a_passage_runs_through_a_block_at_the_level_of_the_land`, `the_suncoast_district_buries_no_road_place_or_patch` |
+| Put broken rock on a sheer face (rock is planes and edges, never moulded) | Engine `CliffFace` (broken unless `worn`) under `scarps::stream`, in a set laid `plain` | `a_sheer_run_is_clad_once_with_blocks_bedded_in_its_face` |
+| Plant by light and shelter under scarps | `Continent::shelter_at` and `gorge_shade` in `Land::open_share` (`hanger`, the fern rule) | `a_gorge_too_dark_for_trees_grows_none` |
 | Add a rock span above ground | `LandLoader::with_chalk_window` → `Land::density` and `Land::solid_above` | `a_rotated_window_keeps_its_opening_and_its_bounds`, `CONT_VIEW=window` |
 | Query several terrain levels at one location | Engine `TerrainColumn::new(&land, x, z)` over `Land::density` | `the_same_column_keeps_the_hollow_and_the_land_above_it` |
 | Select the patch and dungeon sources | `land::game_continent` → `Warren::for_continent` | `drafts_never_inherit_veridias_dungeons`, `game_land_gets_its_dungeons_only_from_the_loaded_continent` |
