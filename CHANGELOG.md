@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.611 (2026-12-18)
+
+- Walk far enough away from a targeted mob or animal (100 m) and it drops out of your target. Party members stay selected at any distance.
+
 ## 0.610 (2026-12-18)
 
 - No rock floats over the Suncoast chalk any more: overhanging beds are laid so that each one is held by the land or by rock that is held, and the blocks near the hand-built land round the aqueduct stand at their full height under their overhangs.
