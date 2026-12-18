@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.612 (2026-12-18)
+
+- Tusk-Mother Brakk now strides outside the Hall of the Frost-Thane as a woolly mammoth. In the Shattered Fang, look for High Hierophant Ssketh’s crowned hood and eye sceptre, the twin blades of the Naga priestesses and the Scale-Kin guards’ spears and shields.
+
 ## 0.611 (2026-12-18)
 
 - Walk far enough away from a targeted mob or animal (100 m) and it drops out of your target. Party members stay selected at any distance.
