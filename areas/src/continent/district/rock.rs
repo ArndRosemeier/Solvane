@@ -94,6 +94,18 @@ impl District {
         self.passage_at([x, z]).is_some_and(|o| o.over < margin)
     }
 
+    /// The kind of the passage whose floor this point lies on or within
+    /// `margin` metres of, and half its floor's width there.
+    pub fn passage_room(&self, x: f32, z: f32, margin: f32) -> Option<(super::PassageKind, f32)> {
+        self.passage_at([x, z]).filter(|o| o.over < margin).map(|o| (o.kind, o.half_m))
+    }
+
+    /// The floor of the way through the blocks that this point lies on (a
+    /// tunnel, a side room, a mouth's gully): none beside it.
+    pub fn passage_floor(&self, x: f32, z: f32) -> Option<super::PassageFloor> {
+        self.passages.iter().filter_map(|p| p.floor([x, z])).min_by(|a, b| a.off_m.total_cmp(&b.off_m))
+    }
+
     /// The kind of the passage whose floor this point lies on, or within
     /// `margin` metres of.
     pub fn passage_kind_at(&self, x: f32, z: f32, margin: f32) -> Option<super::PassageKind> {

@@ -263,6 +263,8 @@ fn main() -> EngineResult<()> {
     let mut last = Instant::now();
     let mut per_region: BTreeMap<String, Vec<f32>> = BTreeMap::new();
     let mut last_eye: Option<Vec3> = None;
+    let carries_lantern = setting("CONT_LANTERN").is_some_and(|v| v == "1");
+    let mut shot_lantern: Option<LampId> = None;
     let mut frame_no = 0u64;
     // The towns on the map, drawn when the camera comes near (the game's loader).
     let mut towns = solvane_game::towns::NearTowns::new(std::sync::Arc::new(
@@ -506,6 +508,15 @@ fn main() -> EngineResult<()> {
             };
             let (yaw, pitch) = yaw_pitch(eye, look);
             world.look_first_person(eye, yaw, pitch);
+            // CONT_LANTERN=1: the player's lantern at the camera's hip, for
+            // shots under a roof (a tunnel is as dark here as in the game).
+            if carries_lantern {
+                let at = eye - Vec3::Y * 0.7;
+                match shot_lantern {
+                    Some(lamp) => world.set_lamp_position(lamp, at)?,
+                    None => shot_lantern = Some(world.add_lamp(solvane_game::lantern::light(at))?),
+                }
+            }
             let forward = (look - eye).normalize_or(Vec3::Z);
             let wx = weather_sys.update(
                 world,

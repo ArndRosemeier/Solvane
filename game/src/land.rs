@@ -37,6 +37,7 @@ mod gnollcrag;
 mod gorge;
 pub mod outcrops;
 mod scarps;
+pub(crate) mod tunnel_floor;
 pub mod tunnel_mouths;
 pub(crate) mod wet_rock;
 
@@ -1226,6 +1227,26 @@ impl Models {
         }
     }
 
+    /// How far a rock reaches from its middle at scale 1, metres (0 for
+    /// anything else).
+    fn reach(&self, model: LodId) -> f32 {
+        match self.footing.get(&model) {
+            Some(&Footing::Rock { foot, .. }) => foot,
+            _ => 0.0,
+        }
+    }
+
+    /// A rock's size where `rule` lays it: on the floor of a way through
+    /// the rock no larger than its kind may reach ([`tunnel_floor::Lies`]),
+    /// so that the middle stays clear.
+    fn fitted(&self, model: LodId, rule: &OpenRule, size: f32) -> f32 {
+        let reach = tunnel_floor::Lies::of(rule.salt).map(|l| l.reach()).filter(|r| *r > 0.0);
+        match (reach, self.reach(model)) {
+            (Some(reach), foot) if foot > 0.0 => size.min(reach / foot),
+            _ => size,
+        }
+    }
+
     /// A hedgerow section's length, height and thickness at scale 1.
     pub fn hedge_size(&self, model: LodId) -> Option<Vec3> {
         match *self.footing.get(&model)? {
@@ -1668,13 +1689,18 @@ const CHALK_SET: (&str, f32) = ("chalk_cliff", 8.0);
 /// wears round (recipe `stone` "chalk"): the blocks of the scarps, fallen.
 fn add_chalk(out: &mut ModelSets) -> EngineResult<()> {
     let chalk = crate::material_assets::layer(textures_dir().join(CHALK_SET.0), CHALK_SET.1)?;
-    for (name, slab) in [("chalk_block", false), ("chalk_slab", true)] {
+    use scarps::Fallen;
+    for (name, kind, seen_m) in [
+        ("chalk_block", Fallen::Block, 320.0),
+        ("chalk_slab", Fallen::Slab, 320.0),
+        ("chalk_rubble", Fallen::Rubble, 110.0),
+    ] {
         let mut set = vec![];
         for k in 0..3 {
-            let (mut mesh, foot, height) = scarps::fallen(slab, k + 11)?;
+            let (mut mesh, foot, height) = scarps::fallen(kind, k + 11)?;
             chalk.apply_triplanar(&mut mesh)?;
             mesh.set_surface_material(SurfaceMaterial::STONE.with_seed(163.));
-            set.push((vec![LodLevel::new(mesh, 320.0)], Footing::Rock { foot, height }));
+            set.push((vec![LodLevel::new(mesh, seen_m)], Footing::Rock { foot, height }));
         }
         out.push((name.to_string(), false, set));
     }
@@ -1939,6 +1965,27 @@ const FOOT: OpenRule = OpenRule {
     clear: 1.0,
     sink: 0.35,
 };
+/// Small broken stone on the floor of a way through the rock
+/// ([`tunnel_floor`]: along the walls, off the trodden middle).
+const RUBBLE: OpenRule = OpenRule {
+    salt: 19,
+    spacing: 0.9,
+    density: 0.9,
+    scale: [0.5, 1.1],
+    max_slope: f32::MAX,
+    clear: 1.0,
+    sink: 0.08,
+};
+/// Blocks fallen from a tunnel's roof and walls, where its floor has room.
+const FALLEN: OpenRule = OpenRule {
+    salt: 20,
+    spacing: 2.8,
+    density: 0.85,
+    scale: [0.5, 1.3],
+    max_slope: f32::MAX,
+    clear: 2.0,
+    sink: 0.1,
+};
 /// Fallen blocks on the talus under cliffs (regions with landforms).
 const TALUS: OpenRule = OpenRule {
     salt: 6,
@@ -1949,6 +1996,15 @@ const TALUS: OpenRule = OpenRule {
     clear: 3.0,
     sink: 0.3,
 };
+
+/// Would a rock that `rule` lays beside a way through the blocks (a tunnel's
+/// mouth, its gully) lie across it? One that reaches `reach` metres from
+/// its middle may not touch the way's floor: the scatter keeps its middles
+/// 3 m off, but a talus block is larger than that. (What a tunnel's own
+/// rules lay on its floor keeps to its walls: [`tunnel_floor`].)
+fn bars_a_way(c: &Continent, rule: &OpenRule, x: f32, z: f32, reach: f32) -> bool {
+    tunnel_floor::Lies::of(rule.salt).is_none() && c.on_passage(x, z, reach)
+}
 
 impl Land {
     /// Keep a streamed model and its scaled footing on the same tile.
@@ -2038,7 +2094,7 @@ impl Land {
             |rule: &OpenRule, x: f32, z: f32| self.open_allowed(c, seed, &share, rule, x, z);
         for rule in [
             &FOREST, &GROVE, &LONE, &SHRUB, &BRUSH, &ROCK, &TALUS, &MONOLITH, &STUMP, &LOG, &SPRIG,
-            &FERN, &REED, &FOOT, &BANK, &SNAG, &RUIN,
+            &FERN, &REED, &FOOT, &BANK, &SNAG, &RUIN, &RUBBLE, &FALLEN,
         ] {
             let places = Scatter::new(tile.seed() ^ rule.salt.wrapping_mul(0x2F6B_3A1D))
                 .rect(min.x, min.y, max.x, max.y)
@@ -2093,7 +2149,10 @@ impl Land {
                         .with_roll_deg(lean)
                         .with_stretch(Vec3::new(s * 0.75, s * 3.6, s * 0.65))
                 } else if rule.sink > 0.0 {
-                    let s = p.scale * 1.4;
+                    let s = self.models.fitted(model, rule, p.scale * 1.4);
+                    if bars_a_way(c, rule, p.position.x, p.position.z, self.models.reach(model) * s) {
+                        continue;
+                    }
                     let at = p.position - Vec3::Y * s * rule.sink;
                     let place = Place::new(at.x, at.y, at.z)
                         .with_yaw_deg(p.yaw_degrees)
@@ -2319,13 +2378,18 @@ impl Land {
                 let patches = 0.45 + 0.55 * clump(25.0, 0.55);
                 let wood = recipe.map_or(0.0, |r| r.ferns) * (0.1 + 0.9 * shade);
                 // And on a gorge's floor too dark for trees.
-                let gorge = recipe.map_or(0.0, |r| r.gorge_ferns) * c.gorge_shade(x, z);
-                (wood.max(gorge) * patches, "fern")
+                let ferns = recipe.map_or(0.0, |r| r.gorge_ferns);
+                // And before a tunnel's mouth and under a hole in its roof.
+                let way = if c.passage_floor(x, z).is_some() { 1.0 } else { c.gorge_shade(x, z) };
+                (wood.max(ferns * way) * patches, "fern")
             }
             14 => (
                 0.85 * self.wall_foot(x, z),
                 fracture::foot_stone((x * 5.0 + z * 11.0).abs() as usize, stone),
             ),
+            // On a tunnel's floor: how much, `planting_site` says.
+            19 => (1.0, fracture::rubble_stone((x * 5.0 + z * 11.0).abs() as usize, stone)),
+            20 => (1.0, fracture::foot_stone((x * 5.0 + z * 11.0).abs() as usize, stone)),
             9 | 10 => {
                 let woods = woods(x, z, trees);
                 let kind = deadwood_kind(rule.salt, tree);
@@ -2472,10 +2536,23 @@ impl Land {
         if self.excavated(x, z) || self.under_deck(x, z) {
             return None;
         }
-        // Nothing under hanging rock, nor on a way through the blocks.
-        if c.rock_at(x, z).is_some() || c.on_passage(x, z, 3.0) {
+        // Nothing under hanging rock. On a way through the blocks only what
+        // fell from its walls and what the sky lets grow, off its middle.
+        let lies = tunnel_floor::Lies::of(rule.salt);
+        let roofed = c.rock_at(x, z).is_some();
+        let foot = if c.on_passage(x, z, 3.0) {
+            let floor = c.passage_floor(x, z)?;
+            let heaps = foliage::clump(c.map.seed, rule, x, z, 7.0, 0.55);
+            let share = tunnel_floor::share(&floor, lies?, roofed, heaps);
+            if share <= 0.0 {
+                return None;
+            }
+            foot * share
+        } else if roofed || lies.is_some_and(|l| l != tunnel_floor::Lies::Ferns) {
             return None;
-        }
+        } else {
+            foot
+        };
         Some(PlantingSite { foot, brush_ground: brush_slope.map(|s| (h, s)) })
     }
 
@@ -3598,11 +3675,14 @@ impl WorldGenerator for Land {
             .rough(spec.rough_m)
             .seed(c.map.seed as u32);
         // The walls of a tunnel people cut are worked: pick marks, no
-        // blocks standing out into the way.
-        let face = if c.in_made_passage(x, z, 4.0) {
-            face.depth(0.3).rough(0.08)
-        } else {
-            face
+        // blocks standing out into the way. And in a natural one the
+        // blocks of its two walls leave a walker's way between them.
+        let face = match c.passage_room(x, z, 4.0) {
+            Some((kind, half_m)) => {
+                let face = face.depth(tunnel_floor::wall_depth(kind, half_m, spec.depth_m));
+                if kind == solvane_areas::continent::PassageKind::Made { face.rough(0.08) } else { face }
+            }
+            None => face,
         };
         // Not on a road's bed, a site's floor or a lake's edge.
         // Rock only stands on steep ground, so a site's level floor needs no

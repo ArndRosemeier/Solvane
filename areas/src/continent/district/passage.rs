@@ -86,6 +86,20 @@ pub struct Way {
     pub mouths: Vec<(P2, P2)>,
 }
 
+/// The floor of a passage under a point, as what lies on it sees it
+/// (`District::passage_floor`).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Floor {
+    pub kind: Kind,
+    /// Metres to the nearest middle line (the way through, or a neck into
+    /// a side room): where one walks.
+    pub off_m: f32,
+    /// Half the floor's width where the point lies deepest in it, metres.
+    pub half_m: f32,
+    /// Under a hole in the roof.
+    pub shaft: bool,
+}
+
 /// A passage at a point: how far the point lies outside the floor (below
 /// zero on it), and the section there.
 #[derive(Clone, Copy, Debug)]
@@ -191,6 +205,18 @@ impl Passage {
             shafts: self.shafts.clone(),
             mouths: self.mouths.clone(),
         }
+    }
+
+    /// The floor under a world point: none beside it. Of all the middle
+    /// lines (the way through, and each neck into a side room) the nearest
+    /// counts, whether or not its own floor holds the point: what lies by
+    /// one wall must not stand in a doorway beside it.
+    pub fn floor(&self, q: P2) -> Option<Floor> {
+        let o = self.at(q).filter(|o| o.over <= 0.0)?;
+        let stretches = self.line.windows(2).map(|w| (w[0].at, w[1].at));
+        let necks = self.rooms.iter().map(|r| (r[0].at, r[1].at));
+        let off_m = stretches.chain(necks).map(|(a, b)| seg_dist(q, a, b).0).fold(o.off, f32::min);
+        Some(Floor { kind: self.kind, off_m, half_m: o.half_m, shaft: self.under_shaft(q) })
     }
 
     /// Is this world point under a hole in the roof?
