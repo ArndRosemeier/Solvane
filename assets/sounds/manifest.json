@@ -6174,6 +6174,30 @@
    "take": "ui/said.t2",
    "mode": "one"
   },
+  "ui/shutter_1.ogg": {
+   "seconds": 0.363,
+   "peak_db": -1.1,
+   "rms_db": -25.0,
+   "prompt": "The sound of a single crisp mechanical camera shutter click, a soft quick snap of an old film camera, very short, no voices, no melody, no music",
+   "take": "ui/shutter.t1",
+   "mode": "one"
+  },
+  "ui/shutter_2.ogg": {
+   "seconds": 0.228,
+   "peak_db": -1.5,
+   "rms_db": -24.1,
+   "prompt": "The sound of a single crisp mechanical camera shutter click, a soft quick snap of an old film camera, very short, no voices, no melody, no music",
+   "take": "ui/shutter.t2",
+   "mode": "one"
+  },
+  "ui/shutter_3.ogg": {
+   "seconds": 0.338,
+   "peak_db": -1.0,
+   "rms_db": -24.8,
+   "prompt": "The sound of a single crisp mechanical camera shutter click, a soft quick snap of an old film camera, very short, no voices, no melody, no music",
+   "take": "ui/shutter.t3",
+   "mode": "one"
+  },
   "ui/target_1.ogg": {
    "seconds": 0.438,
    "peak_db": -8.6,

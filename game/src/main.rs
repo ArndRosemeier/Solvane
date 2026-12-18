@@ -1164,14 +1164,14 @@ fn main() -> EngineResult<()> {
     let mut travel: Option<TravelSong> = None;
     // The longest the title room's passage took to draw (ms).
     let mut way_ms = 0.0f32;
-    let mut screenshots = solvane_game::screenshots::Screenshots::default(); // F10, Shift+F10
+    let mut screenshots = solvane_game::screenshots::Screenshots::new(&root())?; // F10, Shift+F10
     Engine::run_with_settings("Solvane", settings, move |world, frame| {
         if frame.first {
             first_frame(world, mute)?;
         }
         // The player's display and graphics settings, and Ctrl+Enter's full screen kept.
         prefs.borrow_mut().keep_in_step(world)?;
-        screenshots.frame(world, frame, &options_skin);
+        screenshots.frame(world, frame, &options_skin)?;
         if let Some(p) = play.as_mut() {
             let r = p(world, frame);
             prefs.borrow().overlay(world, frame, &options_skin);
